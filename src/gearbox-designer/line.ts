@@ -25,6 +25,7 @@ import type { GearboxDesign } from './design.ts';
 import { mainAxle } from './line-car.ts';
 import { designLayout } from './to-spec.ts';
 import { designDiff, designDifferential, designLaunch, designVehicle, type DesignEngine, type DesignVehicle, type LinkGrip } from './vehicle.ts';
+import type { GearboxRecordId } from '../data/ids.ts';
 
 export type LineDrive = OneAxleDrive | TwoAxleDrive;
 
@@ -51,7 +52,7 @@ const sameDevice = (d: GearboxDesign, device: AxleDevice): boolean => {
  * of that proportion. The differential is the main axle's, and stays that axle's own device until the design's fields
  * say otherwise.
  */
-export function designDriveline(d: GearboxDesign, base: Driveline, gearboxId: string): Driveline {
+export function designDriveline(d: GearboxDesign, base: Driveline, gearboxId: GearboxRecordId): Driveline {
   const main = mainAxle(base);
   const own = base[main]!;
   const scale = (d.type === 'dct' ? 1 : d.finalDrive) / own.finalDrive.ratio;

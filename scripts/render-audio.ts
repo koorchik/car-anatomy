@@ -26,6 +26,8 @@ import { engineFacts } from '../src/data/engines.ts';
 import { lapTyreOf } from '../src/data/lap-tyre.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
+import { askedCar } from './asked-car.ts';
 
 const FS = 48000;
 const OUT = '.tmp/audio';
@@ -182,7 +184,7 @@ export interface DriveHooks {
  * an upshift into every gear, braking to a stop and idle in neutral. The worklet's way: the synth steps the engine
  * every 16 samples and the driver acts between blocks of 128.
  */
-export function renderDrive(carId: string, story?: Partial<StoryOptions>, stepSamples = 16, hooks: DriveHooks = {}): DriveRender {
+export function renderDrive(carId: BodyCarId, story?: Partial<StoryOptions>, stepSamples = 16, hooks: DriveHooks = {}): DriveRender {
   const car = carById(carId);
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
@@ -233,7 +235,7 @@ export interface LapRender {
  * the lap, the lap-trace load taking the trace's revs, their rate and the throttle every 50 ms (`locked`: the old way,
  * the revs held through lockedRpm and the throttle on the pedal, which has no boost). `seconds` cuts the lap short.
  */
-export function renderLap(carId: string, tyre: TyreId = lapTyreOf(carId), locked = false, seconds = Infinity): LapRender {
+export function renderLap(carId: BodyCarId, tyre: TyreId = lapTyreOf(carId), locked = false, seconds = Infinity): LapRender {
   const car = carById(carId);
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
@@ -304,7 +306,7 @@ if (process.argv[1]?.endsWith('render-audio.ts') && process.argv.includes('--lap
   // A car's lap as the oil page plays it: `npm run render-audio -- --lap civic-type-r-fk8`.
   mkdirSync(OUT, { recursive: true });
   const ids = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-  for (const id of ids.length ? ids : ['civic-type-r-fk8']) {
+  for (const id of (ids.length ? ids : ['civic-type-r-fk8']).map(askedCar)) {
     for (const locked of [false, true]) {
       const out = renderLap(id, undefined, locked);
       const file = `${OUT}/${id}-lap${locked ? '-locked' : ''}.wav`;
@@ -333,7 +335,7 @@ if (process.argv[1]?.endsWith('render-audio.ts') && process.argv.includes('--lap
 } else if (process.argv[1]?.endsWith('render-audio.ts') && process.argv.includes('--drive')) {
   // A car driven with its engine on its drivetrain: `npm run render-audio -- --drive bmw-m3-e30`.
   mkdirSync(OUT, { recursive: true });
-  for (const id of process.argv.slice(2).filter((a) => a !== '--drive')) {
+  for (const id of process.argv.slice(2).filter((a) => a !== '--drive').map(askedCar)) {
     const { l, r, story } = renderDrive(id);
     const file = `${OUT}/${id}-drive.wav`;
     writeFileSync(file, floatToWav(l, r, FS));

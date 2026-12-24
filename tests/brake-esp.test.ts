@@ -21,6 +21,7 @@ import { MooseSearch } from '../src/suspension/moose.ts';
 import { newSkidpadTrace, SKIDPAD_RADIUS_M, SkidpadRun } from '../src/suspension/skidpad.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
@@ -115,7 +116,7 @@ describe('stability control on wet and snow', { timeout: 60_000 }, () => {
   // The prototype of the research had the GT4 at 97 % on wet at 8° too, with the front tyre on both axles. On its own
   // wider rear tyres it holds that, at 4 %, and loses the road from 9° on.
   it('without it the same steering spins the car: the GT4 on snow at 8°, on wet at 14°, the Tesla on both at 8°', () => {
-    const off = (car: string, tyre: 'semi' | 'street', surface: 'wet' | 'snow', deg = 8): number => Math.abs(dwell({ car, tyre, surface, esp: false }, (deg * DEG) as Rad).first);
+    const off = (car: BodyCarId, tyre: 'semi' | 'street', surface: 'wet' | 'snow', deg = 8): number => Math.abs(dwell({ car, tyre, surface, esp: false }, (deg * DEG) as Rad).first);
     expect(off(GT4, 'semi', 'snow')).toBeGreaterThan(0.8);
     expect(off(GT4, 'semi', 'wet')).toBeLessThan(0.35);
     expect(off(GT4, 'semi', 'wet', 14)).toBeGreaterThan(0.5);

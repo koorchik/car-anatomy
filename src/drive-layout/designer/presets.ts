@@ -5,6 +5,7 @@
 import { factoryDesign, resolveDriveline } from './constraints.ts';
 import type { DrivelineDesign } from './design.ts';
 import { DONOR_IDS } from './donors.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export interface DrivelinePreset {
   /** The donor's id for a car as made. */
@@ -13,7 +14,7 @@ export interface DrivelinePreset {
   design(): DrivelineDesign;
 }
 
-const asked = (id: string, donor: string, patch: Partial<DrivelineDesign>): DrivelinePreset => ({ id, factory: false, design: () => resolveDriveline({ ...factoryDesign(donor), ...patch }) });
+const asked = (id: string, donor: BodyCarId, patch: Partial<DrivelineDesign>): DrivelinePreset => ({ id, factory: false, design: () => resolveDriveline({ ...factoryDesign(donor), ...patch }) });
 
 /** @source drivetrains/designer-presets */
 export const DRIVELINE_PRESETS: readonly DrivelinePreset[] = [

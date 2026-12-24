@@ -57,6 +57,7 @@ import { CarLapRunner } from './lap-runner.ts';
 // The tachometer and the start button are styled by the engine pages' file, as on the gearbox pages.
 import '../engines/engines.css';
 import './lap.css';
+import type { CarId } from '../../data/ids.ts';
 
 registerLoad('lap-trace', LapTraceLoad);
 
@@ -273,7 +274,7 @@ export class CarLapMode {
 
   /** For checks in the browser console. */
   get debug(): {
-    car: string | null; ready: boolean; time: number; playing: boolean; speed: number; sound: boolean; s: number; rpm: number; data: CarLapData | null;
+    car: CarId | null; ready: boolean; time: number; playing: boolean; speed: number; sound: boolean; s: number; rpm: number; data: CarLapData | null;
     engine: { state: string; rpm: number; boost: number } | null;
   } {
     const snap = this.ctx.audio.snapshot;

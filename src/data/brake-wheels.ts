@@ -4,8 +4,9 @@
 import { parseTyreSize, type TyreSize } from '../vehicle/tyre-size.ts';
 import { carById } from './cars.ts';
 import { electricCarById } from './electric-cars.ts';
+import type { BodyCarId } from './ids.ts';
 
-export function wheelSizeOf(car: string, axle: 'front' | 'rear'): TyreSize {
+export function wheelSizeOf(car: BodyCarId, axle: 'front' | 'rear'): TyreSize {
   const record = carById(car) ?? electricCarById(car);
   if (!record) throw new Error(`No car ${car}`);
   return parseTyreSize((axle === 'rear' ? record.tyre.sizeRear : undefined) ?? record.tyre.size);

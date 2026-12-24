@@ -1,8 +1,9 @@
 import type { GearboxArticle } from '../../drivetrain/catalogue.ts';
 import type { GearboxTextEn } from './apply-gearbox.ts';
+import type { GearboxId } from '../../data/ids.ts';
 
 /** English for the power-split page's record, by record id. */
-export const GEARBOX_POWER_SPLIT_EN: Record<string, GearboxTextEn> = {
+export const GEARBOX_POWER_SPLIT_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>> = {
   'power-split': {
     verifyNote:
       'Every tooth count of both planetary gearsets, the counter gears and the final drive, and the planet counts, come from the teardown in the ORNL/TM-2010/253 report (Table 2.6). They give a ring-to-differential ratio of 3.268; Toyota states 3.267. ' +

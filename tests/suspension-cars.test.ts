@@ -11,8 +11,9 @@ import { runSkidpad, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
 import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { REAL_BRAKING, REAL_SKIDPADS } from './real-suspensions.ts';
+import type { SuspensionCarId } from '../src/data/suspension-links.ts';
 
-const skidpadG = (page: string, car: string): number => {
+const skidpadG = (page: string, car: SuspensionCarId): number => {
   const p = suspensionPage(page)!;
   const c = pageCar(p, car)!;
   return runSkidpad(rollChassis(rollSpec(c.design, car))).result.limitAy / G;

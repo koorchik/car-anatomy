@@ -5,7 +5,7 @@
 // designer) has no record to transfer weight with and laps as a point mass (L1); the page says which.
 
 import { lapAwdDrive, lapCarDrive } from '../data/car-drive.ts';
-import { CARS } from '../data/cars.ts';
+import { carById } from '../data/cars.ts';
 import type { Design, PublishedFigures } from '../designer/design.ts';
 import { awdSteadyTopSpeed } from '../drivetrain/awd-figures.ts';
 import { awdPowertrain, drivetrainPowertrain } from '../drivetrain/powertrain.ts';
@@ -65,7 +65,7 @@ export function lapPowertrain(design: Design, published: PublishedFigures | null
  * The level of the lap this car gets: the canonical one for a car with a record, the point lap (L1) for the generic car
  * (an engine outside the page's cars), which has no centre of mass, wheelbase or tracks to transfer weight with.
  */
-export const lapLevelOf = (car: VehicleSpec): LapLevel => (car.carId && CARS[car.carId] ? CANONICAL_LAP_LEVEL : 'L1');
+export const lapLevelOf = (car: VehicleSpec): LapLevel => (car.carId && carById(car.carId) ? CANONICAL_LAP_LEVEL : 'L1');
 
 /** @source lubrication/numerics */
 function cachedLap(level: LapLevel, design: Design, published: PublishedFigures | null, car: VehicleSpec, tyre: TyreId): LapTrace {
@@ -74,7 +74,7 @@ function cachedLap(level: LapLevel, design: Design, published: PublishedFigures 
   const hit = laps.get(key);
   if (hit) return hit;
   const pt = lapPowertrain(design, published, car);
-  const record = level === 'L2' && car.carId ? CARS[car.carId] : undefined;
+  const record = level === 'L2' && car.carId ? carById(car.carId) : undefined;
   const lap = record ? transferLap(testTrack(), car, TYRES[tyre], pt, gripChassisFor(record, TYRES[tyre])) : simulateLap(testTrack(), car, TYRES[tyre], pt);
   if (laps.size > 24) laps.clear();
   laps.set(key, lap);

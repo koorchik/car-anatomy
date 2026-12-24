@@ -16,6 +16,7 @@ import type { ChartModel } from '../../drivetrains/layout/time-chart.ts';
 import { num, surfaceName } from '../words.ts';
 import { ReplayDeck, row } from './deck.ts';
 import { runNote } from './words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 /** A stop of three seconds takes ten in 'Readable'. */
 const READABLE = 0.3;
@@ -26,7 +27,7 @@ const POINTS = 320;
 const TIE_M = 0.25;
 
 /** Why a donor cannot make this run; null for one that can. */
-export const stopProblem = (car: string): string | null => (canStop(car) ? null : t('Підвіски цього авто в нас ще немає, а без неї цілого авто не зупинити. Перші й десяті стопи в таблиці є.'));
+export const stopProblem = (car: BodyCarId): string | null => (canStop(car) ? null : t('Підвіски цього авто в нас ще немає, а без неї цілого авто не зупинити. Перші й десяті стопи в таблиці є.'));
 
 export class StopDeck extends ReplayDeck<'stop'> {
   readonly id = 'stop' as const;

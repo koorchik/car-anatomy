@@ -17,6 +17,7 @@ import { brakeChassis } from './brake-stops.ts';
 import { carBodyById } from './car-bodies.ts';
 import { electricDriveById } from './k2-electric.ts';
 import { REGEN } from './brake-regen.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. @source brakes/blend-defaults */
 const SIMULATOR_N_PER_M = 5000;
@@ -24,7 +25,7 @@ const SIMULATOR_N_PER_M = 5000;
 const PUMP_PA = Pa(180e5);
 
 export interface BlendRequest {
-  car: string;
+  car: BodyCarId;
   fromKmh: Kmh;
   /** The brake force asked for over the car's weight: the deceleration in g without the air and the rolling. */
   askG: number;

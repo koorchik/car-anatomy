@@ -11,6 +11,7 @@ import { heatRunOf, type HeatRequest } from '../src/data/brake-heat.ts';
 import { carById } from '../src/data/cars.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { askedCar } from './asked-car.ts';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=') as [string, string]));
 const num = (key: string): number | undefined => (args[key] === undefined ? undefined : Number(args[key]));
@@ -18,7 +19,7 @@ const num = (key: string): number | undefined => (args[key] === undefined ? unde
 const given = <T extends object>(fields: { [K in keyof T]: T[K] | undefined }): Partial<T> =>
   Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) as Partial<T>;
 
-const car = args.car ?? 'porsche-718-cayman-gt4';
+const car = askedCar(args.car ?? 'porsche-718-cayman-gt4');
 const gear = args.gear === undefined ? undefined : Number(args.gear) - 1;
 const speed = args.speed === undefined ? undefined : Ms(Number(args.speed) / 3.6);
 const heat = given<HeatRunOptions>({ airflow: args.ducts ? DUCT_FACTOR : undefined, water: num('water'), stand: args.stand === undefined ? undefined : S(Number(args.stand)) });

@@ -22,6 +22,7 @@ import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { VehicleLoad, type VehicleCommand, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { awdDrive, DCCD_NM, LC100, onWholeChassis, STI, YARIS } from './awd-load.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const H = 1 / 3000;
 const ICE = 0.1;
@@ -95,7 +96,7 @@ describe('the load of a driveline', () => {
     expect(load.frame().driveline).toBeUndefined();
   });
 
-  it.each([STI, YARIS, LC100])('%s: the crank outside, the gears of its box, the rear shaft as the propshaft, the same from its Driveline and its AwdCar', (carId) => {
+  it.each([STI, YARIS, LC100] as const)('%s: the crank outside, the gears of its box, the rear shaft as the propshaft, the same from its Driveline and its AwdCar', (carId) => {
     const d = awdDrive(carId);
     const spec = vehicleLoadSpec(d);
     expect(spec).toEqual(vehicleLoadSpec(buildAwdDrive(carId)));
@@ -109,7 +110,7 @@ describe('the load of a driveline', () => {
   });
 
   it('knows what each car has between its axles', () => {
-    const of = (carId: string) => vehicleLoadSpec(awdDrive(carId)).driveline!;
+    const of = (carId: BodyCarId) => vehicleLoadSpec(awdDrive(carId)).driveline!;
     expect(of(STI)).toMatchObject({ coupling: null, range: null, clutch: -1, dog: -1, dogEngaged: false });
     expect(of(STI).lock).toBeGreaterThanOrEqual(0);
     expect(of(YARIS)).toMatchObject({ coupling: { def: { maxNm: 1300, lagS: 0.1, control: 'predictive' } }, range: null, lock: -1 });

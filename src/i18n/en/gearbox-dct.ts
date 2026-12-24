@@ -1,8 +1,9 @@
 import type { GearboxArticle } from '../../drivetrain/catalogue.ts';
 import type { GearboxTextEn } from './apply-gearbox.ts';
+import type { GearboxId } from '../../data/ids.ts';
 
 /** English for the dual-clutch page, by record id. */
-export const GEARBOX_DCT_EN: Record<string, GearboxTextEn> = {
+export const GEARBOX_DCT_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>> = {
   dct: {
     verifyNote:
       'The ratios 4.89 / 3.17 / 2.15 / 1.56 / 1.18 / 0.94 / 0.76 / 0.61, the reverse 3.99, the final drive 3.39 with its constant pair of 0.92 and the clutch diameters of 221 and 168 mm come from Porsche\'s technical specifications of the 911 Carrera T with PDK. ' +

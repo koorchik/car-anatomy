@@ -69,7 +69,7 @@ describe('the disc', () => {
 
   // UN R13-H, Annex 3, 2.2, asks 2.44 m/s² of a car that has lost a part of its brakes, with 500 N on the pedal at most, and
   // FMVSS 135 the same 168 m from 100 km/h of one that has lost its booster.
-  it.each(['bmw-m3-e30', 'porsche-718-cayman-gt4', 'luaz-969m'])('%s: brakes at 2.44 m/s² with 500 N and no booster', (id) => {
+  it.each(['bmw-m3-e30', 'porsche-718-cayman-gt4', 'luaz-969m'] as const)('%s: brakes at 2.44 m/s² with 500 N and no booster', (id) => {
     const car = carById(id)!;
     const torques = wheelTorques(brakesOf(id)!.spec, 500, { boosterFailed: true });
     const force = [FL, FR, RL, RR].reduce((sum, w) => sum + torques[w]!, 0) / rollingRadiusM(parseTyreSize(car.tyre.size));
@@ -114,7 +114,7 @@ describe('the booster', () => {
   });
 
   it('leaves less pressure when it fails, at any foot', () => {
-    for (const spec of [E30, GT4, TESLA, LUAZ]) {
+    for (const spec of [E30, GT4, TESLA, LUAZ] as const) {
       for (const foot of [20, 100, 300, 500]) expect(press(spec, foot, { boosterFailed: true }).pressure[FL]!).toBeLessThan(press(spec, foot).pressure[FL]!);
       const none = press({ ...spec, booster: { kind: 'none' } }, 100);
       expect(press(spec, 100, { boosterFailed: true }).bar).toEqual(none.bar);
@@ -151,7 +151,7 @@ describe('the booster', () => {
   });
 
   it('has a way back from the pressure to the foot', () => {
-    for (const spec of [E30, GT4, TESLA, LUAZ]) {
+    for (const spec of [E30, GT4, TESLA, LUAZ] as const) {
       const hydraulics = new Hydraulics(spec);
       for (const foot of [10, 60, 150, 400]) {
         const s = press(spec, foot);
@@ -186,7 +186,7 @@ describe('two circuits', () => {
     const diagonal: BrakeSpec = { ...E30, circuits: 'diagonal' };
     const s = press(diagonal, 200, { broken: [true, false] });
     expect([...s.pressure].map((p) => p > 0)).toEqual([false, true, true, false]);
-    expect([FL, FR, RL, RR].map((w) => circuitOf('diagonal', w))).toEqual([0, 1, 1, 0]);
+    expect(([FL, FR, RL, RR] as const).map((w) => circuitOf('diagonal', w))).toEqual([0, 1, 1, 0]);
     const whole = wheelTorques(diagonal, 200);
     const half = wheelTorques(diagonal, 200, { broken: [true, false] });
     expect(half.reduce((a, b) => a + b) / whole.reduce((a, b) => a + b)).toBeCloseTo(0.5, 9);
@@ -290,7 +290,7 @@ describe('the pressure of each wheel', () => {
   });
 
   it('asks each wheel for its own torque and no other', () => {
-    for (const spec of [E30, LUAZ]) {
+    for (const spec of [E30, LUAZ] as const) {
       const brakes = new ColdBrakes(spec);
       for (let w = 0; w < WHEELS; w++) {
         const pressure = [0, 0, 0, 0];

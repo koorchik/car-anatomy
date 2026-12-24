@@ -25,6 +25,7 @@ import { peakTorque } from '../src/engine/torque-map.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { engineById } from '../src/data/engines.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const KMH_PER_MS = 3.6;
 
@@ -129,7 +130,7 @@ function liveTo100(raw: unknown): { live: number; panel: number; maxStepS: numbe
 }
 
 describe('a designed drive on the road (stage V9c)', () => {
-  const design = (donor: string, patch: Partial<DrivelineDesign>) => ({ donor, driveline: { design: resolveDriveline({ ...factoryDesign(donor), ...patch }) } });
+  const design = (donor: CarId, patch: Partial<DrivelineDesign>) => ({ donor, driveline: { design: resolveDriveline({ ...factoryDesign(donor), ...patch }) } });
 
   it.each([
     ['the Civic with a designed all-wheel drive', BUILDS['the Civic with a designed all-wheel drive']],
@@ -187,7 +188,7 @@ describe('the way into the drive', () => {
     for (const donor of DONORS) expect(driveProblem(evaluateBuild(factoryBuild(donor.id))), donor.id).toBeNull();
     const civic = evaluateBuild(BUILDS['the Civic as made']);
     // A donor without the overview's 3D: none is left among the donors, so one is made up.
-    const away = { ...civic, donor: { ...civic.donor, id: 'no-such-car' } };
+    const away = { ...civic, donor: { ...civic.donor, id: 'no-such-car' as CarId } };
     expect(driveProblem(away)).toBe('donor');
     expect(() => driveOfPerformance(away)).toThrow();
     expect(driveProblem({ ...civic, chassisDesign: null })).toBe('chassis');

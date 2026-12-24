@@ -32,6 +32,7 @@ import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrai
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
+import type { BodyCarId, CatalogueEngineId, GearboxId } from '../ids.ts';
 
 const PDK_992: GearboxRecord = {
   id: 'dct',
@@ -181,19 +182,20 @@ const PDK_718_GT4: GearboxRecord = {
  */
 export interface DctCar {
   name: string;
-  car: string | null;
-  engine: string;
+  car: BodyCarId | null;
+  engine: CatalogueEngineId;
   /** Odd (0) or even (1): the clutch that carries reverse, as the maker states it. */
   reverseSide: 0 | 1;
   /** Clutch diameters as published, mm; null when estimated. */
   clutchMm: [number, number] | null;
 }
 
-export const DCT_CARS: Readonly<Record<string, DctCar>> = {
+const CARS_BY_BOX = {
   dct: { name: 'Porsche 911 Carrera T (992)', car: 'porsche-911-carrera-t-992', engine: 'b6/porsche-992-carrera-3-0', reverseSide: 0, clutchMm: [221, 168] },
   'dct/vw-dq250-golf-gtd': { name: 'Volkswagen Golf GTD (Mk7)', car: null, engine: 'i4d/vw-20-tdi-ea288', reverseSide: 0, clutchMm: null },
   'dct/porsche-718-cayman-gt4': { name: 'Porsche 718 Cayman GT4 (2021)', car: 'porsche-718-cayman-gt4', engine: 'b6/porsche-718-gt4-4-0-pdk', reverseSide: 0, clutchMm: null },
-};
+} as const satisfies Partial<Record<GearboxId, DctCar>>;
+export const DCT_CARS: Readonly<Partial<Record<string, DctCar>>> = CARS_BY_BOX;
 
 // The article (stage K13). Two clutches, two input shafts, the odd and even halves, pre-selection and the clutch-to-
 // clutch shift without a break in traction: research §8 (VW SSP 308, Porsche's PDK article, KAIST); a downshift needs

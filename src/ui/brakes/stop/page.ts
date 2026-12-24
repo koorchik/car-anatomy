@@ -33,6 +33,8 @@ import { StopView, type StopLaneWords } from './stop-view.ts';
 import { carName, laneMark, laneNote, laneTag, optionName, presetTitle, secondsText, tyreName } from './words.ts';
 import '../brakes.css';
 import './stop.css';
+import { oneOf } from '../../../shared/parse.ts';
+import { STOP_CARS } from './comparison.ts';
 
 /** The section's own class with its tool row and controls, and this page's over it. */
 const BODY_CLASSES = 'section-brakes brakes-stop';
@@ -402,7 +404,7 @@ export class StopPage {
     onSegment(this.el('brs-hot'), (hot) => this.edit(editShared(this.c, { hot: hot === 'hot' })));
     this.el('brs-reset').addEventListener('click', () => this.edit(DEFAULT_COMPARISON));
     this.c.lanes.forEach((_, i) => {
-      this.el(`brs-lane-${i}-car`).addEventListener('change', (event) => this.edit(editLane(this.c, i, { car: value(event) })));
+      this.el(`brs-lane-${i}-car`).addEventListener('change', (event) => this.edit(editLane(this.c, i, { car: oneOf(STOP_CARS, value(event)) ?? this.c.lanes[i]!.car })));
       const own = (choice: OwnChoice, read: (v: string) => LaneChoice[OwnChoice]): void =>
         this.el(`brs-lane-${i}-${choice}`).addEventListener('change', (event) => this.edit(editLane(this.c, i, { [choice]: value(event) === '' ? undefined : read(value(event)) })));
       own('tyre', (v) => v as TyreId);

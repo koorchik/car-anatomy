@@ -14,6 +14,7 @@ import type { TyreId } from '../../vehicle/vehicle.ts';
 import { brakesB, brakesOn, editOnPage, pageBase, rememberedB, type Query } from './page-brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
 import { tyresOf } from './tyre-list.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export interface SplitSetup {
   brakes: BrakeDesign;
@@ -45,7 +46,7 @@ export const splitKmhMax = ({ onLeft, onRight }: Pick<SplitSetup, 'onLeft' | 'on
 const DEG = Math.PI / 180;
 
 /** As the scene opens: ice on the left, a usual unit and the core's own driver. */
-export const splitFactory = (car: string, tyre: TyreId): SplitSetup => ({
+export const splitFactory = (car: BodyCarId, tyre: TyreId): SplitSetup => ({
   brakes: pageBase(car),
   steers: true,
   handRate: Math.round(DEFAULT_HANDS.rate / DEG),
@@ -108,7 +109,7 @@ export function splitRequest(s: SplitSetup): StopRequest {
 }
 
 /** The steering wheel turns this many times further than the front wheels about the straight, as the car's chassis record has it. */
-export function steeringRatioOf(car: string): number {
+export function steeringRatioOf(car: BodyCarId): number {
   const steering = chassisCarById(car)?.steering;
   if (!steering || !('ratioCentre' in steering)) throw new Error(`${car}: no published steering ratio`);
   return steering.ratioCentre;

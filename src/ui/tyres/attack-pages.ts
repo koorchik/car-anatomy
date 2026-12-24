@@ -7,11 +7,12 @@ import type { CarRecord } from '../../vehicle/car.ts';
 import { lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { attackTarget, hasAttack } from './attack-target.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 const FIRST_CAR = 'porsche-718-cayman-gt4';
 
 /** The car named on a type, or the page's first one where there is none or it does not lap, with the other track types beside it as ghosts. */
-export const attackTypeHref = (type: TyreId, carId: string = FIRST_CAR): string => {
+export const attackTypeHref = (type: TyreId, carId: BodyCarId = FIRST_CAR): string => {
   const car = hasAttack(carId) ? carId : FIRST_CAR;
   const { section, page, path, query } = attackTarget(car, type)!;
   return formatRoute({ section, page, path, query: { ...(car === FIRST_CAR ? {} : { c: car }), t: query!.t! } });

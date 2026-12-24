@@ -5,6 +5,7 @@ import type { SectionEntry } from '../../shell/registry.ts';
 import { SECTIONS } from '../../shell/registry.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { CompareState } from './state.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /** `#/brakes/stop` for the car on the first lane's tyres and on this road; null while no such page is registered. */
 export function stopHref(state: CompareState, sections: readonly SectionEntry[] = SECTIONS): string | null {
@@ -15,7 +16,7 @@ export function stopHref(state: CompareState, sections: readonly SectionEntry[] 
 }
 
 /** `#/tyres/attack` for a car on tyres of this type; null while no such page is registered. */
-export function attackHref(type: TyreId, car: string, sections: readonly SectionEntry[] = SECTIONS): string | null {
+export function attackHref(type: TyreId, car: BodyCarId, sections: readonly SectionEntry[] = SECTIONS): string | null {
   const page = sections.find((entry) => entry.id === 'tyres')?.pages?.find((p) => p.key === 'attack');
   if (!page) return null;
   return `${page.href}${page.href.includes('?') ? '&' : '?'}${new URLSearchParams({ t: type, c: car })}`;

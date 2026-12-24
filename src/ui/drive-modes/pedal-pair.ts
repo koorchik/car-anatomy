@@ -16,6 +16,7 @@ import { k2Runs } from '../drivetrains/k2-runner.ts';
 import { ModeGauge } from './gauge.ts';
 import { modeSentence } from './words.ts';
 import './pedal-pair.css';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /** Seconds of the run that are played, and how long its last moment stays, of the visitor's time. The run itself is longer,
  *  so that the mark of the last gear played is known. */
@@ -35,7 +36,7 @@ export function modePair(set: DriveModeSet, chosen: string): readonly [string, s
 }
 
 /** The run of a car in a mode: a part of the pedal held on a dry flat road. */
-export const pedalRequest = (car: string, mode: string): K2Request => ({ car, lane: 'own', surfaceMu: DRY, mode, run: { kind: 'pedal' } });
+export const pedalRequest = (car: BodyCarId, mode: string): K2Request => ({ car, lane: 'own', surfaceMu: DRY, mode, run: { kind: 'pedal' } });
 
 interface Side {
   root: HTMLElement;
@@ -84,7 +85,7 @@ export class PedalPair {
   }
 
   /** Shows `car` (its short name `name`) in the mode chosen and the one it is set against. */
-  show(car: string, name: string, set: DriveModeSet, chosen: string): void {
+  show(car: BodyCarId, name: string, set: DriveModeSet, chosen: string): void {
     const modes = modePair(set, chosen);
     const key = [car, ...modes].join(' ');
     if (key === this.key) return;

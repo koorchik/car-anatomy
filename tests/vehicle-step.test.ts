@@ -406,7 +406,7 @@ describe('on the lift (stage C2)', () => {
 
 describe('on the whole chassis (stage C6a)', () => {
   // The car builder's factory builds on the free car of the suspensions (road-chassis.ts), with the straight's run.
-  const drives = Object.fromEntries(['civic-type-r-fk8', 'porsche-911-carrera-t-992'].map((id) => [id, driveOf(factoryBuild(id))]));
+  const drives = Object.fromEntries((['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const).map((id) => [id, driveOf(factoryBuild(id))]));
   const civicRun = drives['civic-type-r-fk8']!;
   const onRoad = (d = civicRun) => {
     const sim = new EngineSim(synthConfig(d.engine).sim);

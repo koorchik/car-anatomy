@@ -39,6 +39,7 @@ import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep, type HowStepId } from './steps.ts';
 import type { PagePoint } from './turn-dials.ts';
 import { buildGuest, disposeGuest, GearedCar, ghostLift, nextFrame, type Guest } from './whole-car.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** From the front left and a little above, as in the overview: the last step's direction. */
 const HOME = HOW_STEPS[HOW_STEPS.length - 1]!.from;
@@ -192,7 +193,7 @@ export class HowScene {
    * Puts another car on the last step, under the same camera and as large as it is beside the present one, which goes on
    * turning until the other is ready. False when the visitor has asked for something else meanwhile.
    */
-  async putCar(id: string): Promise<boolean> {
+  async putCar(id: CarId): Promise<boolean> {
     const asked = ++this.asked;
     if (id === this.shown.car.id) return true;
     let guest: Guest | null = null;

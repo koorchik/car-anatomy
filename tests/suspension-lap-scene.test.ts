@@ -13,9 +13,10 @@ import { timeAtDistance } from '../src/vehicle/lap.ts';
 import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 import { Metres } from '../src/shared/units.ts';
 import { lapSceneData, type LapSceneData } from '../src/ui/suspensions/lap-job.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const cache = new Map<string, LapSceneData>();
-const data = (car: string, tyre: TyreId): LapSceneData => {
+const data = (car: CarId, tyre: TyreId): LapSceneData => {
   const key = `${car}/${tyre}`;
   let d = cache.get(key);
   if (!d) {

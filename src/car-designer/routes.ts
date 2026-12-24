@@ -64,7 +64,7 @@ export type BuildSource = 'link' | 'broken-link' | 'donor' | 'kept' | 'default';
  */
 export function buildFromRoute(route: Pick<Route, 'path'>): { raw: unknown; source: BuildSource } {
   const [first, second] = route.path;
-  if (first === 'from') return { raw: factoryBuild(second && donorById(second) ? second : DEFAULT_DONOR), source: 'donor' };
+  if (first === 'from') return { raw: factoryBuild(donorById(second ?? '')?.id ?? DEFAULT_DONOR), source: 'donor' };
   if (first) {
     const raw = decodeBuildRaw(first);
     if (raw) return { raw, source: 'link' };

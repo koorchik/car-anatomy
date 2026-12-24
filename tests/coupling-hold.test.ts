@@ -6,6 +6,7 @@ import { PAIR_CARS } from '../src/data/driveline-pairs.ts';
 import { pairCar } from '../src/data/pair-cars.ts';
 import { BothAxlesCar, type PairDrive } from '../src/drive-layout/pair-rig.ts';
 import { RELEASE_LAG_S } from '../src/drivetrain/control/coupling.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const Q5 = 'audi-q5-fy';
 const MACAN = 'porsche-macan-95b';
@@ -33,7 +34,7 @@ class Watched {
   private readonly driven: 0 | 2;
   private t = 0;
 
-  constructor(id: string) {
+  constructor(id: BodyCarId) {
     this.car = pairCar(id) as BothAxlesCar;
     this.driven = this.car.rig.ad.awd.centre.frontShare === 1 ? 0 : 2;
     this.ice = this.driven === 0 ? 'ice-front' : 'ice-rear';
@@ -79,7 +80,7 @@ describe('a steady hill with ice under the driven axle', () => {
   }
 
   it('a coupling that never lets its axle go keeps to one share as well', () => {
-    for (const id of [YARIS, C4]) {
+    for (const id of [YARIS, C4] as const) {
       const w = new Watched(id);
       const late = w.drive(30, { throttle: 0.2, road: w.ice, grade: 0.09 }).filter((s) => s.t > 20);
       expect(swing(late), id).toBeLessThan(0.02);

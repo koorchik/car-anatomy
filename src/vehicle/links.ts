@@ -3,6 +3,7 @@
 // which ones exist the caller says through a PageIndex, because sections land one by one.
 
 import type { CarRecord } from './car.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 export type LinkSection = 'engines' | 'sump' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'brakes' | 'car';
 
@@ -20,7 +21,7 @@ export interface CarLink {
 export interface PageIndex {
   has(section: LinkSection, target: string): boolean;
   /** Whether the page shows this car as its own (a suspension page lists its real cars); true where the index is silent. */
-  lists(section: LinkSection, target: string, carId: string): boolean;
+  lists(section: LinkSection, target: string, carId: BodyCarId): boolean;
 }
 
 /**
@@ -29,7 +30,7 @@ export interface PageIndex {
  */
 export function pageIndex(
   tests: Partial<Record<LinkSection, (target: string) => boolean>>,
-  lists: Partial<Record<LinkSection, (target: string, carId: string) => boolean>> = {},
+  lists: Partial<Record<LinkSection, (target: string, carId: BodyCarId) => boolean>> = {},
 ): PageIndex {
   return { has: (section, target) => tests[section]?.(target) ?? false, lists: (section, target, carId) => lists[section]?.(target, carId) ?? true };
 }

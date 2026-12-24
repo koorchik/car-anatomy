@@ -1,8 +1,9 @@
 // English for the gearboxes of the four-wheel-drive cars (src/data/gearboxes/awd.ts), by record id. They have no page of their own.
 
 import type { GearboxTextEn } from './apply-gearbox.ts';
+import type { GearboxId } from '../../data/ids.ts';
 
-export const GEARBOX_AWD_EN: Record<string, GearboxTextEn> = {
+export const GEARBOX_AWD_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>> = {
   'audi-0b5': {
     verifyNote:
       'The tooth counts of all seven gears (48:13, 47:21, 53:34, 47:40, 43:47, 38:51, 37:60) and of reverse (53:18) come from Audi’s workshop manual for the first Q5, for the 155 kW 2.0 TFSI engine. ' +

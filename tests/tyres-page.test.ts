@@ -25,6 +25,7 @@ import { clampNote } from '../src/ui/tyres/setup-panel.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, PRESSURE, WATER, type TyreSettings } from '../src/ui/tyres/state-code.ts';
 import { floatTests, waterCurves } from '../src/ui/tyres/water-chart.ts';
 import { allowed, COMPARE_CARS, DEFAULT_STATE, DEFAULT_TYPES, DIFFERS, factorySizes, queryOf, SPEED, stateOf, TELLING_KMH, TEMPERATURE, typesOf, withType, type CompareState } from '../src/ui/tyres/state.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const at = (change: Partial<CompareState> = {}): Comparison => compare(allowed({ ...DEFAULT_STATE, ...change }));
 const lost = (c: Comparison): string[] => c.lanes.filter((lane) => lane.outcome === 'leaves').map((lane) => lane.type);
@@ -65,7 +66,7 @@ describe('the address', () => {
     expect(stateOf({ car: 'none' }).car).toBe(DEFAULT_STATE.car);
     // The page's first car needs its key beside another car's `car=`; the car come from needs none.
     for (const car of ['civic-type-r-fk8', DEFAULT_STATE.car, 'bmw-m3-e30']) {
-      const { c } = queryOf(allowed({ ...DEFAULT_STATE, car }), civic);
+      const { c } = queryOf(allowed({ ...DEFAULT_STATE, car: car as BodyCarId }), civic);
       expect(c, car).toBe(car === civic.car ? undefined : car);
       expect(stateOf({ ...civic, ...(c === undefined ? {} : { c }) }).car, car).toBe(car);
     }
@@ -237,7 +238,7 @@ describe('five of one type', () => {
   });
 
   it('come in at the speed the best of them just holds, so that the difference is seen', () => {
-    for (const differ of ['width', 'pressure', 'tread'] as const) for (const water of [0, 4, 8]) for (const car of ['porsche-718-cayman-gt4', 'luaz-969m']) {
+    for (const differ of ['width', 'pressure', 'tread'] as const) for (const water of [0, 4, 8]) for (const car of ['porsche-718-cayman-gt4', 'luaz-969m'] as const) {
       const c = at({ differ, car, water: Millimetres(water) });
       expect(mpsToKmh(c.speed), `${differ} ${water}`).toBeCloseTo(c.telling, 9);
       expect(best(c).outcome, `${differ} ${water}`).toBe('holds');

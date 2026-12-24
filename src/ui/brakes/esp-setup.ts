@@ -13,6 +13,7 @@ import type { TyreId } from '../../vehicle/vehicle.ts';
 import { readChanges, writeChanges } from './changes.ts';
 import { brakesOn, editOnPage, pageBase } from './page-brakes.ts';
 import { tyresOf } from './tyre-list.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export const ESP_EVENTS = ['dwell', 'moose', 'gas'] as const;
 export type EspEvent = (typeof ESP_EVENTS)[number];
@@ -49,12 +50,12 @@ export const BEND_M = 40;
 export const BEND_KMH = 40;
 
 /** A car with motors has a straight start alone (brake-esp-scene.ts). */
-export const placesOf = (car: string): readonly GasPlace[] => (startsOnMotors(car) ? ['start'] : GAS_PLACES);
+export const placesOf = (car: BodyCarId): readonly GasPlace[] => (startsOnMotors(car) ? ['start'] : GAS_PLACES);
 
 /** The road an event opens on, where it tells the most: a wet one for steering, ice under one side, snow under all four. */
 export const eventRoad = (event: EspEvent, place: GasPlace): SurfaceId => (event !== 'gas' || place === 'bend' ? 'wet' : place === 'side' ? 'ice' : 'snow');
 
-export const espFactory = (page: BrakePageId, car: string, tyre: TyreId): EspSetup => ({
+export const espFactory = (page: BrakePageId, car: BodyCarId, tyre: TyreId): EspSetup => ({
   brakes: pageBase(car),
   espEvent: 'dwell',
   espLate: false,

@@ -78,6 +78,7 @@ import { ThirdSpringPanel } from './third-spring-panel.ts';
 import { StripChart } from './strip-chart.ts';
 import './suspensions.css';
 import './scene-regions.css';
+import { isBodyCarId } from '../../data/ids.ts';
 
 /** The corner seen from the inboard side and a little from the front: the strut, the arm, the rack and the shaft. */
 const HOME: readonly [number, number, number] = [-0.72, 0.42, 0.8];
@@ -391,7 +392,7 @@ export class SuspensionSection implements Section {
     this.writeSweep();
     const spec = this.pageCorner.axle;
     this.setupPanel.setFactory(factorySetup(this.pageCorner));
-    this.setupPanel.setWheel({ type: this.pageCorner.tyre, size: this.pageCorner.tyreSize, car: choice.car?.link.car ?? null, axle: this.end === 'F' ? 0 : 1 });
+    this.setupPanel.setWheel({ type: this.pageCorner.tyre, size: this.pageCorner.tyreSize, car: isBodyCarId(choice.car?.link.car) ? choice.car.link.car : null, axle: this.end === 'F' ? 0 : 1 });
     this.setupPanel.setAdjusters({ camber: !!spec.linkage.strut, toe: spec.linkage.rods.some((r) => r.steer) });
     this.tieDzM = 0;
     this.rack = 0;

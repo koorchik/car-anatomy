@@ -12,13 +12,13 @@
 // Front-axle frame of the car, like plan.ts.
 
 import type { AxleName, Driveline, DrivenAxle, MotorAxleDef } from '../../drivetrain/driveline-record.ts';
-import type { CarPackaging, CarRecord, Vec3 } from '../../vehicle/car.ts';
+import type { CarBody, CarPackaging, Vec3 } from '../../vehicle/car.ts';
 import type { ShellCar } from '../car/body-shell.ts';
 import { deviceOf, OUTER_JOINT_IN_M, wheelsOf, type AxlePlan, type CarPlan, type DrivePlan, type FinalPlan } from './plan.ts';
 
 /** The records a car with motors on its axles is drawn from: no engine, no gearbox, and as much of a car as has neither. */
 export interface ElectricInputs {
-  car: Pick<CarRecord, 'id' | 'body' | 'tyre' | 'dimensions'>;
+  car: Pick<CarBody, 'id' | 'body' | 'tyre' | 'dimensions'>;
   /** `power` is motors. */
   driveline: Driveline;
 }

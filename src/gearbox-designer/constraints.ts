@@ -21,6 +21,7 @@ import { engineSource } from './engine-source.ts';
 import { ownLine, rideable } from './line-car.ts';
 import { bevelMaxFace, designBuild, faceFor, handRatios } from './to-spec.ts';
 import { compoundClears, maxModuleFor, minModuleFor, pickCylPair, pickFinal } from './teeth.ts';
+import { isCarId, type CarId } from '../data/ids.ts';
 
 export interface Range {
   min: number;
@@ -292,7 +293,7 @@ export function resolveGearboxDesign(input: GearboxDesign): GearboxDesign {
   d.drive = axleOutside(d.type) ? 'rwd' : oneOf(raw.drive, DRIVE_CHOICES, 'fwd');
 
   // The car first: the clutch's limit needs its engine.
-  d.car = typeof raw.car === 'string' && rideable(raw.car) ? raw.car : D.car;
+  d.car = isCarId(raw.car) && rideable(raw.car) ? raw.car : D.car;
   // A car that drives both axles leaves no axle to choose: the box is laid out the way its engine stands.
   if (ownLine(d.car) && !axleOutside(d.type)) d.drive = CARS[d.car]!.mount.axis === 'longitudinal' ? 'rwd' : 'fwd';
   d.engine = typeof raw.engine === 'string' && engineSource(raw.engine) ? raw.engine : D.engine;
@@ -495,7 +496,7 @@ const validTyreSize = (s: string): boolean => {
 };
 
 /** The base car's tyre on the driven axle. */
-export function drivenSize(car: string, drive: GearboxDesign['drive']): string {
+export function drivenSize(car: CarId, drive: GearboxDesign['drive']): string {
   const c = CARS[car]!;
   return drive === 'rwd' ? (c.tyre.sizeRear ?? c.tyre.size) : c.tyre.size;
 }

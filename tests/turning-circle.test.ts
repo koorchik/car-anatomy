@@ -15,6 +15,7 @@ import { resolveChassis } from '../src/suspension-designer/constraints.ts';
 import { publishedSteering } from '../src/suspension-designer/car-steering.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
 import { chassisToSpec, lockShown } from '../src/suspension-designer/to-spec.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const DEG = Math.PI / 180;
 const L = 2.65;
@@ -90,7 +91,7 @@ describe('a real car steers as its maker says', () => {
     });
 
     it(`${id}: the car overview and the steering scene turn its wheels to one lock`, () => {
-      const lock = carChassis(CARS[id]!, CHASSIS_CARS[id]!, {}, { typicalJoints: true }).front.lock!;
+      const lock = carChassis(CARS[id as CarId]!, CHASSIS_CARS[id as CarId]!, {}, { typicalJoints: true }).front.lock!;
       const s = steeringOf(id);
       expect(s.lock.left).toBeCloseTo(lock.innerRad, 5);
       expect(s.lock.right).toBeCloseTo(lock.outerRad, 5);

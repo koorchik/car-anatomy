@@ -34,6 +34,7 @@ import { G } from '../src/vehicle/constants.ts';
 import { ROAD_SURFACE_IDS, SURFACE_IDS, SURFACE_MU, type RoadSurfaceId } from '../src/vehicle/surface.ts';
 import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const CIVIC = 'civic-type-r-fk8';
 const SNOW_ORDER = ['touring', 'offroad', 'allseason', 'winter', 'nordic', 'studded'] as const;
@@ -168,7 +169,7 @@ describe('one wheel on ice of the front-driven car on studs, whose two limits st
 });
 
 describe('the steps on ice of a car with both axles driven', () => {
-  const build = (id: string) => buildTwoAxleDrive(id);
+  const build = (id: BodyCarId) => buildTwoAxleDrive(id);
   const pages = LAYOUT_PAGES.filter((p) => stepsOf(p.id, 'ice', build).length > 0).map((p) => p.id);
 
   it('put each type on the hill worked out for it, and leave the low range on the car’s own tyres', () => {
@@ -184,7 +185,7 @@ describe('the steps on ice of a car with both axles driven', () => {
   it('are true on the hardest tyre too: the open centre stands on its hill and the locked one climbs it', { timeout: 60_000 }, () => {
     for (const tyre of ['offroad', 'studded'] as const) {
       const [level, hill] = stepsOf('centre-lsd', 'ice', build, tyre);
-      const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(hill!.scene.car, o) });
+      const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(hill!.scene.car as BodyCarId, o) });
       applyAwdScene(rig, hill!.scene, tyre);
       rig.advance(8);
       expect(rig.readings().v, tyre).toBeLessThan(0.02);

@@ -33,15 +33,16 @@ import type { DamperDef, DifferentialDef, VariatorDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 import { ratioLimits } from './variator.ts';
 import type { Source } from '../shared/stated.ts';
+import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
 
 const RPM = 30 / Math.PI;
 
 /** What the drivetrain needs to know about a CVT car on top of its shared record. */
 export interface CvtCar {
   /** Shared car id. */
-  car: string;
+  car: BodyCarId;
   /** Gearbox record of the CVT. */
-  gearbox: string;
+  gearbox: GearboxRecordId;
   /** Front drive shaft to the front wheels (and, on all-wheel drive, the rear pinion to the rear wheels), as published. */
   finalDrive: FinalDriveDesc;
   differential: DifferentialDef;

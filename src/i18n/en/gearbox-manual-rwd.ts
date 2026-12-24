@@ -1,8 +1,9 @@
 import type { GearboxArticle } from '../../drivetrain/catalogue.ts';
 import type { GearboxTextEn } from './apply-gearbox.ts';
+import type { GearboxId } from '../../data/ids.ts';
 
 /** English for the manual-rwd gearbox page, by record id. */
-export const GEARBOX_MANUAL_RWD_EN: Record<string, GearboxTextEn> = {
+export const GEARBOX_MANUAL_RWD_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>> = {
   'manual-rwd': {
     verifyNote:
       'The gear ratios 3.717 / 2.403 / 1.766 / 1.263 / 1.000, the 4.234 reverse and the tooth counts of every pair (constant mesh 23/38, the speeds 16/36, 22/32, 29/31 and 34/26, reverse 16/41) come from FISA homologation forms N-5327 and A-5327, which BMW Motorsport filed for the M3. ' +

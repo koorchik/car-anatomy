@@ -9,19 +9,20 @@ import { k2RampIndex, k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { k2Duration, newK2Moment, sampleK2, type K2Moment, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { RAMP_HANDBRAKE_NM, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
 import { TORSEN_TBR } from '../src/drivetrain/awd-rig.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const CARS = ['toyota-land-cruiser-100', 'subaru-wrx-sti-va', 'toyota-gr-yaris', 'luaz-969m'] as const;
 const DRY: K2Request['surfaceMu'] = [1, 1, 1, 1];
 /** The wheel that leaves the ground: the rear one of the ramp's side. */
 const RL = 2;
 
-const request = (car: string, step: RampStep): K2Request => {
+const request = (car: BodyCarId, step: RampStep): K2Request => {
   const { run, ...setting } = rampSetting(buildTwoAxleDrive(car).awd.centre, step);
   return { car, lane: 'own', figures: { cgHeightM: cgHeightOf(carById(car)!).m }, surfaceMu: DRY, ...setting, run };
 };
 
 const runs = new Map<string, K2Record>();
-const record = (car: string, step: RampStep): K2Record => runs.get(`${car} ${step}`)!;
+const record = (car: BodyCarId, step: RampStep): K2Record => runs.get(`${car} ${step}`)!;
 const at = (r: K2Record, t: number): K2Moment => sampleK2(r, t, newK2Moment());
 const end = (r: K2Record): K2Moment => at(r, k2Duration(r));
 /** The first moment that is so, s. */

@@ -21,6 +21,7 @@ import { RL } from '../../vehicle/wheel-bus.ts';
 import { readChanges, writeChanges } from './changes.ts';
 import { brakesOn, editOnPage, pageBase } from './page-brakes.ts';
 import { tyresOf } from './tyre-list.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export interface BrakeSetup {
   brakes: BrakeDesign;
@@ -37,7 +38,7 @@ export const BOOT_KG = { min: 0, max: 200, step: 10 } as const;
 export const SHARE_RANGE = { min: 0.4, max: 0.95, step: 0.005 } as const;
 
 /** The page's car as made, on a dry road. */
-export const factorySetup = (car: string, page: PageBalance): BrakeSetup => ({ brakes: pageBase(car), ebd: false, bootKg: 0, tyre: page.tyre, surface: 'dry' });
+export const factorySetup = (car: BodyCarId, page: PageBalance): BrakeSetup => ({ brakes: pageBase(car), ebd: false, bootKg: 0, tyre: page.tyre, surface: 'dry' });
 
 /** The car with the boot loaded, and its brakes, for the core. */
 export const loadedCar = (car: BrakeCar, setup: BrakeSetup): BrakeCar => (setup.bootKg > 0 ? withRearLoad(car, Kg(setup.bootKg)) : car);

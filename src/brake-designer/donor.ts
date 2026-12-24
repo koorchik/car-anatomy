@@ -16,6 +16,7 @@ import { onSurface, steadyLimits } from '../suspension/lap.ts';
 import { G } from '../vehicle/constants.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 export interface BrakeDonor {
   readonly heat: HeatCar;
@@ -33,7 +34,7 @@ export interface BrakeDonor {
 const donors = new Map<string, BrakeDonor>();
 
 /** A donor on these tyres and this road; its own tyres and a dry road by default. The same object for the same asking. */
-export function donorOf(car: string, tyre?: TyreId, surface: SurfaceId = 'dry'): BrakeDonor {
+export function donorOf(car: BodyCarId, tyre?: TyreId, surface: SurfaceId = 'dry'): BrakeDonor {
   const record = carBodyById(car);
   if (!record) throw new Error(`no car ${car}`);
   const id = tyre ?? record.tyre.id;

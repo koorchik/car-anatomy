@@ -4,6 +4,7 @@
 
 import type { DrivenAxle, Driveline } from '../src/drivetrain/driveline-record.ts';
 import type { ElectricInputs } from '../src/scene/driveline/electric-plan.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const AXLE: DrivenAxle = {
   finalDrive: { ratio: 9, teeth: null, kind: 'helical' },
@@ -13,8 +14,11 @@ const AXLE: DrivenAxle = {
   hubRatio: null,
 };
 
+/** No car of the site: the sample stands on the bench of the models alone. */
+const DEMO_CAR = 'electric-demo' as BodyCarId;
+
 const DRIVELINE: Driveline = {
-  car: 'electric-demo',
+  car: DEMO_CAR,
   power: {
     motors: {
       front: { maxNm: 219, maxKw: 137, maxRpm: 17000, machine: 'induction' },
@@ -36,7 +40,7 @@ const DRIVELINE: Driveline = {
 
 export const ELECTRIC_DEMO: ElectricInputs = {
   car: {
-    id: 'electric-demo',
+    id: DEMO_CAR,
     body: { frontShare: 0.499, cgHeightM: 0.46, wheelbaseM: 2.875, trackFrontM: 1.58, trackRearM: 1.58, inertia: null, seat: null },
     tyre: { size: '235/45 R18', id: 'street' },
   },

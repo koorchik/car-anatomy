@@ -31,6 +31,7 @@ import { sizedVertical } from '../src/vehicle/tyre-rating.ts';
 import { outerDiameterM, parseTyreSize } from '../src/vehicle/tyre-size.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 /** The hot hatch of the lap stands in for the cars of the lap tests: a lap answers friction alike in every car. */
 const LAP_CAR = SUMP_CARS.find((c) => c.vehicle.carId === 'civic-type-r-fk8')!;
@@ -101,7 +102,7 @@ const DEEP_WATER = Millimetres(8);
 const signed = (x: number, digits = 1): string => `${x >= 0 ? '+' : ''}${x.toFixed(digits)}`;
 
 /** Other tyres on the front axle, each next to the factory one under the same static load. */
-function frontTyres(carId: string, type: TyreId): void {
+function frontTyres(carId: CarId, type: TyreId): void {
   const car = CARS[carId]!;
   const factory = parseTyreSize(car.tyre.size);
   const vertical = sizedVertical(type, factory);

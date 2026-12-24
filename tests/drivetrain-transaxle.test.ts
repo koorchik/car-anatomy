@@ -20,11 +20,12 @@ import { gateLayout } from '../src/ui/gearboxes/gate.ts';
 import { carDriveOf } from '../src/drivetrain/car-model.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { TransaxleDesc } from '../src/drivetrain/layouts/transaxle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const DT = 1 / 3000;
 const CARS = ['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const;
 
-function rig(carId: string) {
+function rig(carId: BodyCarId) {
   const cd = buildCarDrive(carId);
   const load = new VehicleLoad(vehicleLoadSpec(cd));
   const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(carId)!.engine)!)).sim);
@@ -40,7 +41,7 @@ function rig(carId: string) {
 }
 
 /** Up through 1, 2, 3 on part throttle, then off the gas and down to second; what the downshift did to the car. */
-function downshift(carId: string, revMatch: boolean) {
+function downshift(carId: BodyCarId, revMatch: boolean) {
   const r = rig(carId);
   r.sim.start();
   r.run(1.5);

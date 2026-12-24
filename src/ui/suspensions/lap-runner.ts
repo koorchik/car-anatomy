@@ -6,16 +6,17 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { WorkerJobs } from '../../shared/worker-jobs.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { LapSceneData } from './lap-job.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** The laps the scene keeps: every oil-page car on three tyres would be a score of laps, a visitor looks at a few. */
 const KEEP = 8;
 
 export class LapRunner {
-  private readonly jobs = new WorkerJobs<{ car: string; tyre: TyreId }, LapSceneData>(() => new Worker(new URL('./lap-worker.ts', import.meta.url), { type: 'module' }));
+  private readonly jobs = new WorkerJobs<{ car: CarId; tyre: TyreId }, LapSceneData>(() => new Worker(new URL('./lap-worker.ts', import.meta.url), { type: 'module' }));
   private readonly kept = new Map<string, Promise<LapSceneData>>();
 
   /** The laps of record `car` on `tyre`. */
-  get(car: string, tyre: TyreId): Promise<LapSceneData> {
+  get(car: CarId, tyre: TyreId): Promise<LapSceneData> {
     const key = `${car}/${tyre}`;
     const hit = this.kept.get(key);
     if (hit) return hit;
@@ -28,7 +29,7 @@ export class LapRunner {
   }
 
   /** The job on this thread. */
-  private here(car: string, tyre: TyreId): Promise<LapSceneData> {
+  private here(car: CarId, tyre: TyreId): Promise<LapSceneData> {
     return withDictionaries(['engine-common', 'lubrication-common', 'engine-records', 'gearbox-records'], () => import('./lap-job.ts')).then((m) => m.lapSceneData(car, tyre));
   }
 }

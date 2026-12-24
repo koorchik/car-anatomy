@@ -10,7 +10,7 @@
 // typical geometry, then the typical tyre and track, then the typical axle of its end. No text here: a limit names its
 // reason with a code (LimitReason), and the page words it.
 
-import { CARS } from '../data/cars.ts';
+import { isCarId } from '../data/ids.ts';
 import { CROSS_PLY_ASPECT } from '../vehicle/tyre-size.ts';
 import { RIM_CLEARANCE_M } from '../suspension/templates/tyre-height.ts';
 import {
@@ -316,7 +316,7 @@ function typed(input: unknown): ChassisDesign {
     if (typeof d === 'number') out[key] = isNumber(v) ? v : d;
     else if (typeof d === 'boolean') out[key] = typeof v === 'boolean' ? v : d;
   }
-  out.car = typeof own(src, 'car') === 'string' && Object.hasOwn(CARS, own(src, 'car') as string) ? own(src, 'car') : null;
+  out.car = isCarId(own(src, 'car')) ? own(src, 'car') : null;
   out.drive = oneOf(DRIVES, own(src, 'drive'), DEFAULT_CHASSIS.drive);
   out.tyre = oneOf(TYRES, own(src, 'tyre'), DEFAULT_CHASSIS.tyre);
   out.dampers = oneOf(DAMPER_KINDS, own(src, 'dampers'), DEFAULT_CHASSIS.dampers);

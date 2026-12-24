@@ -9,6 +9,7 @@ import { sourceLinks } from '../../source-links.ts';
 import { esc, num } from '../words.ts';
 import { measuredFor, ownTyre, type Lane } from './comparison.ts';
 import { tyreName } from './words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 const metres = (m: MeasuredStop): string => t('{m} м', { m: num(m.metres, 1) });
 
@@ -16,7 +17,7 @@ const metres = (m: MeasuredStop): string => t('{m} м', { m: num(m.metres, 1) })
 const which = (m: MeasuredStop): string[] => [...(m.stop === 'mean' ? [t('середнє кількох зупинок')] : m.stop === 'cold' ? [t('холодні гальма')] : []), ...(m.tyres === null ? [t('шини не названо')] : [])];
 
 /** The tyres the tester drove on, by the site's kind of them and by their own name; the source may keep silent. */
-const tyresOfTest = (car: string, m: MeasuredStop): string =>
+const tyresOfTest = (car: BodyCarId, m: MeasuredStop): string =>
   m.tyres === null ? t('шини не названо') : t('шини {kind}, {tyres}', { kind: tyreName(m.kind ?? ownTyre(car)).toLowerCase(), tyres: esc(m.tyres) });
 
 const byline = (m: MeasuredStop): string => (m.source ? sourceLinks([m.source]) : esc(m.by ?? ''));

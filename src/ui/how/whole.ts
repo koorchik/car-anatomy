@@ -9,9 +9,10 @@ import type { SectionId } from '../../shell/routes.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { addressOpen, allHref, esc, fromStep } from './others.ts';
 import { HOW_CAR } from './steps.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** The cars of the last step under the names people call them by: the route's own, one with its engine behind, one that pulls. */
-export const WHOLE_CARS: ReadonlyArray<{ id: string; name: string }> = [
+export const WHOLE_CARS: ReadonlyArray<{ id: CarId; name: string }> = [
   { id: HOW_CAR, name: 'BMW M3' },
   { id: 'porsche-911-carrera-t-992', name: 'Porsche 911' },
   { id: 'civic-type-r-fk8', name: 'Honda Civic' },
@@ -64,10 +65,10 @@ export interface Door {
 }
 
 /** The way into the overview of a car, and back to this step. */
-export const overviewDoor = (car: string): string => fromStep(`#/car/${car}`, 'whole');
+export const overviewDoor = (car: CarId): string => fromStep(`#/car/${car}`, 'whole');
 
 /** The doors now: a section still to come has none. The builder is not among them: it is a way on (onward.ts). `car`: the one on the stage, which its overview shows. */
-export function doors(car: string, count: (section: DoorSection) => number | undefined, open: (hash: string) => boolean = addressOpen): Door[] {
+export function doors(car: CarId, count: (section: DoorSection) => number | undefined, open: (hash: string) => boolean = addressOpen): Door[] {
   const tables = DOOR_SECTIONS.flatMap((section): Door[] => {
     const href = allHref(section, 'whole');
     return href && open(href) ? [{ href, label: doorLabel(section, count(section)), table: section, id: section }] : [];
@@ -77,7 +78,7 @@ export function doors(car: string, count: (section: DoorSection) => number | und
 }
 
 /** The doors on the card, in place of the other steps' row «Other ways». Quiet: the numbers come after the card, a live region. */
-export const doorsHtml = (car: string, count: (section: DoorSection) => number | undefined): string =>
+export const doorsHtml = (car: CarId, count: (section: DoorSection) => number | undefined): string =>
   `<nav class="how-doors" aria-label="${esc(t('Каталоги й огляд авто'))}" aria-live="off">${doors(car, count)
     .map(({ href, label, table, id }) => `<a class="btn" href="${esc(href)}" data-door="${id}"${table ? ' data-table' : ''}>${esc(label)}</a>`)
     .join('')}</nav>`;

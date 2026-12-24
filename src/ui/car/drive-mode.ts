@@ -86,6 +86,7 @@ import { DriveOil } from './drive-oil.ts';
 import { focusQuery } from './modes.ts';
 import '../engines/engines.css';
 import { registerLoad } from '../../engine/load-registry.ts';
+import type { CarId } from '../../data/ids.ts';
 
 registerLoad('vehicle', VehicleLoad);
 
@@ -138,10 +139,10 @@ const levelsOf = (d: DriveBuild): CentreLevels | null => ('awd' in d.cd && !d.bu
 export type DriveRoad = 'straight' | 'lap';
 
 /** What the drive shows: a ready car of the overview, or the visitor's build from a link or from memory. */
-export type DriveChoice = { kind: 'car'; id: string } | { kind: 'build'; build: CarBuild };
+export type DriveChoice = { kind: 'car'; id: CarId } | { kind: 'build'; build: CarBuild };
 
 /** A ready car's choice. */
-export const carChoice = (id: string): DriveChoice => ({ kind: 'car', id });
+export const carChoice = (id: CarId): DriveChoice => ({ kind: 'car', id });
 
 /** The choice of a link's code; null when it is no build, or a build on a donor the drive cannot show (`donors`). */
 export function linkChoice(code: string, donors: readonly string[]): DriveChoice | null {

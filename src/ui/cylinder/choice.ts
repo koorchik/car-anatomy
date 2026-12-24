@@ -69,7 +69,7 @@ const hrefOf = (id: string): string => formatRoute({ section: 'engines', page: '
 /** The neighbours of an engine on the page's list. */
 export function cylinderWalk(id: string): { prev: WalkLink; next: WalkLink } {
   const n = CYLINDER_ENGINES.length;
-  const at = CYLINDER_ENGINES.indexOf(id);
+  const at = CYLINDER_ENGINES.findIndex((one) => one === id);
   const link = (i: number): WalkLink => {
     const to = CYLINDER_ENGINES[(i + n) % n]!;
     return { href: hrefOf(to), title: engineFacts(to)?.name ?? to };

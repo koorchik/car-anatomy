@@ -12,10 +12,11 @@ import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, LINKED_SCENE_PAGES, type BrakePageId } 
 import { brakeCarOf, ownForceShare } from './brake-cars.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** A second car whose ideal curve the balance scene draws beside the page's: where this car's split comes from. */
 export interface SplitTwin {
-  readonly car: string;
+  readonly car: BodyCarId;
   readonly name: string;
   /** The deceleration the split was chosen to be ideal for on that car, g. */
   readonly idealAtG: number;
@@ -35,7 +36,7 @@ export interface PageBalance {
 export interface BrakePage {
   readonly id: BrakePageId;
   /** The shared id of the car the page stands on. */
-  readonly car: string;
+  readonly car: BodyCarId;
   readonly title: () => string;
   /** A line of what the type is, for its card in the table. */
   readonly about: () => string;

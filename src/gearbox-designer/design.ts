@@ -12,6 +12,7 @@
 
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
+import type { CarId } from '../data/ids.ts';
 
 /**
  * Layshaft and transaxle (stage K9a); a dual-clutch box on layouts/dct.ts and a sequential dog box on
@@ -177,7 +178,7 @@ export interface GearboxDesign {
 
   // The car.
   /** Catalogue car whose body the design rides on: wheelbase, centre of mass height, the other axle's tyres, wheels. */
-  car: string;
+  car: CarId;
   /** Catalogue engine: page or page/variant. */
   engine: string;
   /** Driving mass with the driver, kg. */

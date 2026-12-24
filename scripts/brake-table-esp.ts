@@ -8,9 +8,10 @@ import { brakeChassis } from '../src/data/brake-stops.ts';
 import { G } from '../src/vehicle/constants.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const DEG = 180 / Math.PI;
-const CARS: ReadonlyArray<readonly [string, string, TyreId]> = [
+const CARS: ReadonlyArray<readonly [string, BodyCarId, TyreId]> = [
   ['E30', 'bmw-m3-e30', 'street'],
   ['GT4', 'porsche-718-cayman-gt4', 'semi'],
   ['Tesla', 'tesla-model-3-lr-awd', 'street'],

@@ -1,8 +1,9 @@
 // Written by «node scripts/sources.ts write» from sources/: do not edit (docs/sources.md).
 
 import type { Stated } from '../../shared/stated.ts';
+import type { BodyCarId } from '../ids.ts';
 
-export const STATED: Readonly<Record<string, Stated>> = {
+export const STATED: Readonly<Partial<Record<BodyCarId, Stated>>> = {
   'bmw-m3-e30': {
     sources: [
       'https://historicdb.fia.com/sites/default/files/car_attachment/1662735601/homologation_form_number_5327_group_a.pdf',

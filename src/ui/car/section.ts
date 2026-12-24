@@ -61,6 +61,7 @@ import { CAR_MODES, carHasMode, carModeHref, carModeTabHref, focusQuery, type Ca
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from './overview-keys.ts';
 import './car.css';
+import type { CarId } from '../../data/ids.ts';
 
 /** From the front left and a little above: the nose, the side and the engine under the bonnet. */
 const HOME: readonly [number, number, number] = [0.82, 0.42, 0.92];
@@ -128,7 +129,7 @@ export class CarSection implements Section {
    * link's build, which the drive's chunk decodes (the overview does not load the builder). Null: not the drive.
    */
   private drive: DriveMode | null = null;
-  private driveWanted: { car: string } | { code: string } | null = null;
+  private driveWanted: { car: CarId } | { code: string } | null = null;
   /** The title of the build on the road, over the donor's modes; null with a ready car. */
   private build: ((modes: PageMode[]) => TitleState) | 'loading' | null = null;
   /** The drive's road the address asks for (`road=lap`: the test circuit, stage C6b). */
@@ -269,9 +270,9 @@ export class CarSection implements Section {
   }
 
   /** The system the visitor last went into a section from, for this car. */
-  private came(carId: string): CarSystem | null {
+  private came(carId: CarId): CarSystem | null {
     try {
-      const raw = JSON.parse(sessionStorage.getItem(CAME_KEY) ?? 'null') as { car?: string; system?: string } | null;
+      const raw = JSON.parse(sessionStorage.getItem(CAME_KEY) ?? 'null') as { car?: CarId; system?: string } | null;
       return raw?.car === carId && isCarSystem(raw.system) ? raw.system : null;
     } catch {
       return null;
@@ -341,7 +342,7 @@ export class CarSection implements Section {
   }
 
   /** On the straight with a build's drive, or off it; the drive's code loads the first time, the build evaluates in portions. */
-  private setDrive(wanted: { car: string } | { code: string } | null): void {
+  private setDrive(wanted: { car: CarId } | { code: string } | null): void {
     if (JSON.stringify(wanted) === JSON.stringify(this.driveWanted) && (!wanted || this.drive?.on)) return;
     this.driveWanted = wanted;
     const ticket = ++this.liftTicket;
@@ -585,7 +586,7 @@ export class CarSection implements Section {
   }
 
   /** Puts a car on the stage, built the first time it is shown. True when it arrived now. */
-  private showCar(carId: string, swap?: DriveAssembly): boolean {
+  private showCar(carId: CarId, swap?: DriveAssembly): boolean {
     const car = carById(carId)!;
     const key = swap ? `${carId}|${swap.key}` : carId;
     this.designedDrive = swap?.driveline?.target ?? null;

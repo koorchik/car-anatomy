@@ -3,10 +3,11 @@
 
 import { lapSceneData } from './lap-job.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
+import type { CarId } from '../../data/ids.ts';
 
 interface Request {
   id: number;
-  car: string;
+  car: CarId;
   tyre: TyreId;
 }
 

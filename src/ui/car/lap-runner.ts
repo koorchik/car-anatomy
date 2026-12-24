@@ -5,13 +5,14 @@
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { WorkerJobs } from '../../shared/worker-jobs.ts';
 import type { CarLapData } from './lap-job.ts';
+import type { CarId } from '../../data/ids.ts';
 
 export class CarLapRunner {
-  private readonly jobs = new WorkerJobs<{ car: string }, CarLapData>(() => new Worker(new URL('./lap-worker.ts', import.meta.url), { type: 'module' }));
+  private readonly jobs = new WorkerJobs<{ car: CarId }, CarLapData>(() => new Worker(new URL('./lap-worker.ts', import.meta.url), { type: 'module' }));
   private readonly kept = new Map<string, Promise<CarLapData>>();
 
   /** The replay of record `car`. */
-  get(car: string): Promise<CarLapData> {
+  get(car: CarId): Promise<CarLapData> {
     const hit = this.kept.get(car);
     if (hit) return hit;
     const job = this.jobs.ask({ car }).catch(() => this.here(car));
@@ -22,7 +23,7 @@ export class CarLapRunner {
   }
 
   /** The job on this thread. */
-  private here(car: string): Promise<CarLapData> {
+  private here(car: CarId): Promise<CarLapData> {
     return withDictionaries(['engine-common', 'lubrication-common', 'engine-records', 'gearbox-records'], () => import('./lap-job.ts')).then((m) => m.carLapData(car));
   }
 }

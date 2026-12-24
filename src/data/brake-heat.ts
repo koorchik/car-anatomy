@@ -31,10 +31,11 @@ import { carById } from './cars.ts';
 import { DESIGN_ENGINE_PREFIX } from './design-engines.ts';
 import { fourWheelDrive } from './driveline-drive.ts';
 import { engineById, engineFacts } from './engines.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** Which run of which car. Plain data: it goes to the worker as it is. A lap is always dry. */
 export interface HeatRequest {
-  car: string;
+  car: BodyCarId;
   /** One of the car's `options` (BrakeOption.id); by default the brakes of the record itself, on the GT4 its ceramic discs. */
   option?: string | null;
   /** Brakes of a panel in place of the car's: `option` is then not read, and `change` is made on these. */
@@ -50,7 +51,7 @@ export interface HeatRequest {
 }
 
 /** The brakes of a car, or of one of its options. */
-export function brakeSpecOf(car: string, option: string | null = null): BrakeSpec {
+export function brakeSpecOf(car: BodyCarId, option: string | null = null): BrakeSpec {
   const record = brakesOf(car);
   const spec = option === null ? record?.spec : record?.options.find((o) => o.id === option)?.spec;
   if (!spec) throw new Error(`${car} has no brakes${option === null ? '' : ` ${option}`} here`);
@@ -58,7 +59,7 @@ export function brakeSpecOf(car: string, option: string | null = null): BrakeSpe
 }
 
 /** The engine through the gears of a car, both ways. A part-time drive is out, as on any road with grip. */
-function overrunFor(car: string): Overrun {
+function overrunFor(car: BodyCarId): Overrun {
   const drive = fourWheelDrive(car) ?? buildCarDrive(car);
   if (!('awd' in drive)) {
     const { axle, map, spinLoss: spin } = drive;
@@ -99,12 +100,12 @@ function pullOfFigure(car: CarBody): (v: Ms) => N {
 const cars = new Map<string, HeatCar>();
 
 /** A car on these tyres and this road; its own tyres by default. It brakes on them as the stops of brake-stops.ts do. */
-export const heatCarOf = (id: string, tyre?: TyreId, surface: SurfaceId = 'dry'): HeatCar => carOn(id, tyre, surface, false);
+export const heatCarOf = (id: BodyCarId, tyre?: TyreId, surface: SurfaceId = 'dry'): HeatCar => carOn(id, tyre, surface, false);
 
 /** The same car for hotLaps: with the one μ both ways that the canonical lap has, so that its tyres hold just what the lap asks. */
-export const lapCarOf = (id: string, tyre?: TyreId): HeatCar => carOn(id, tyre, 'dry', true);
+export const lapCarOf = (id: BodyCarId, tyre?: TyreId): HeatCar => carOn(id, tyre, 'dry', true);
 
-function carOn(id: string, tyre: TyreId | undefined, surface: SurfaceId, lap: boolean): HeatCar {
+function carOn(id: BodyCarId, tyre: TyreId | undefined, surface: SurfaceId, lap: boolean): HeatCar {
   const car = carBodyById(id);
   if (!car) throw new Error(`no car ${id}`);
   const key = `${id} ${tyre ?? car.tyre.id} ${surface} ${lap}`;

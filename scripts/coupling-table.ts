@@ -62,7 +62,7 @@ if (on('low')) {
 
 if (on('ramp')) {
   console.log('\nThe ramp: how far past its foot the front axle gets, m, and the handbrake it left on, N·m a wheel');
-  for (const car of ['toyota-land-cruiser-100', 'subaru-wrx-sti-va', 'toyota-gr-yaris']) {
+  for (const car of ['toyota-land-cruiser-100', 'subaru-wrx-sti-va', 'toyota-gr-yaris'] as const) {
     const figures = { cgHeightM: cgHeightOf(carById(car)!).m };
     const said = RAMP_STEPS.map((step) => {
       const { run, ...setting } = rampSetting(awdCarById(car)!.centre, step);

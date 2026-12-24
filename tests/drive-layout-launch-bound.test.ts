@@ -19,6 +19,7 @@ import {
 import { clampSetup, launchCarOf, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 // docs/research/drivetrains.md §3.2: thrust over weight for front drive, rear drive, 50:50, 41:59 and s_f*.
 const TABLE: Record<string, { dry: number[]; snow: number[] }> = {
@@ -30,8 +31,8 @@ const TABLE: Record<string, { dry: number[]; snow: number[] }> = {
   'toyota-land-cruiser-100': { dry: [0.48, 0.53, 0.83, 0.95, 0.38], snow: [0.16, 0.14, 0.29, 0.24, 0.51] },
 };
 
-const carOf = (id: string, change: Partial<LaunchSetup> = {}): LaunchCar => launchCarOf(carById(id)!, layoutOfCar(id)!.powerHp, { ...factorySetup(carById(id)!), ...change });
-const own = (id: string) => (carById(id)!.drive === 'awd' ? 'split' : (carById(id)!.drive as 'fwd' | 'rwd'));
+const carOf = (id: BodyCarId, change: Partial<LaunchSetup> = {}): LaunchCar => launchCarOf(carById(id)!, layoutOfCar(id)!.powerHp, { ...factorySetup(carById(id)!), ...change });
+const own = (id: BodyCarId) => (carById(id)!.drive === 'awd' ? 'split' : (carById(id)!.drive as 'fwd' | 'rwd'));
 
 describe('the textbook bound', () => {
   it('gives the research table at one friction for every tyre', () => {
@@ -106,7 +107,7 @@ describe('the bound on the tyres of the model', () => {
   });
 
   it('ends the lead of the all-wheel drive at v*_own, past v*_awd', () => {
-    for (const id of ['porsche-718-cayman-gt4', 'civic-type-r-fk8', 'porsche-911-carrera-t-992']) {
+    for (const id of ['porsche-718-cayman-gt4', 'civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const) {
       const car = carOf(id);
       const vOwn = powerCrossover(car, laneLimit(car, own(id), 0.5).thrustN);
       const vAwd = powerCrossover(car, laneLimit(car, 'ideal', 0.5).thrustN);

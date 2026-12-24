@@ -10,8 +10,9 @@ import { CornerBrakeModel, discCorner, type BrakeTemperatures } from '../../src/
 import { CORNER_BRAKE_PARTS } from '../../src/scene/brakes/corner-parts.ts';
 import type { HeatMode } from '../../src/scene/brakes/heat-material.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import type { BodyCarId } from '../../src/data/ids.ts';
 
-const CARS: Record<string, { title: string; car: string; option?: string }> = {
+const CARS: Record<string, { title: string; car: BodyCarId; option?: string }> = {
   pccb: { title: '718 GT4, PCCB', car: 'porsche-718-cayman-gt4' },
   gt4: { title: '718 GT4, чавун', car: 'porsche-718-cayman-gt4', option: 'iron' },
   e30: { title: 'BMW M3 E30', car: 'bmw-m3-e30' },

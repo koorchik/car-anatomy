@@ -7,6 +7,8 @@ import { LAYOUT_PAGES, layoutPage, type DriveLayoutId, type DriveLayoutPage, typ
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { formatRoute, type Route } from '../../shell/routes.ts';
 import { OPEN_LAYOUTS, type OpenLayoutId } from './open-layouts.ts';
+import type { BodyCarId } from '../../data/ids.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export interface LayoutPageRow {
   /** The page's article, fetched after its English. */
@@ -30,17 +32,16 @@ export const LAYOUT_ROWS: Readonly<Record<OpenLayoutId, LayoutPageRow>> = {
 export const layoutOpen = (id: string): id is OpenLayoutId => OPEN_LAYOUTS.some((open) => open === id);
 
 /** The address of a layout's page; a car other than its own stands after it. */
-export const layoutHref = (id: DriveLayoutId, car?: string): string =>
+export const layoutHref = (id: DriveLayoutId, car?: BodyCarId): string =>
   formatRoute({ section: 'drivetrains', page: 'catalogue', path: car && car !== layoutPage(id)!.car ? [id, car] : [id], query: {} });
 
 /** The page of two cars beside each other (stage W6); with a scene, the two of them on the move (stage W8). */
-export const pairHref = (a: string, b: string, scene?: 'launch' | 'corner'): string => formatRoute({ section: 'drivetrains', page: 'pair', path: [a, b], query: scene ? { s: scene } : {} });
+export const pairHref = (a: BodyCarId, b: BodyCarId, scene?: 'launch' | 'corner'): string => formatRoute({ section: 'drivetrains', page: 'pair', path: [a, b], query: scene ? { s: scene } : {} });
 
 /** The page and the car an address asks for: a layout nobody knows or whose page is still to come gives null, a car the page has not its own. */
-export function layoutOfRoute(route: Route, pages: readonly DriveLayoutPage[] = LAYOUT_PAGES): { id: OpenLayoutId; car: string } | null {
+export function layoutOfRoute(route: Route, pages: readonly DriveLayoutPage[] = LAYOUT_PAGES): { id: OpenLayoutId; car: BodyCarId } | null {
   const id = route.path[0] ?? '';
   const page = pages.find((p) => p.id === id);
   if (!page || !layoutOpen(id)) return null;
-  const car = route.path[1];
-  return { id, car: car !== undefined && page.variants.includes(car) ? car : page.car };
+  return { id, car: oneOf(page.variants, route.path[1]) ?? page.car };
 }

@@ -27,6 +27,7 @@ import { linkedParts, pageLinks } from '../src/ui/drivetrains/layout/links.ts';
 import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
 import { LAYOUT_ROWS } from '../src/ui/drivetrains/pages.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -38,7 +39,7 @@ type Page = (typeof PAGES)[number];
 const LEVELS = centreLevelsOf('subaru-wrx-sti-va')!;
 const carOf = (id: Page): string => layoutPage(id)!.car;
 const flowOf = (id: Page): TwoAxleFlow => {
-  const records = drivelineRecords(carOf(id));
+  const records = drivelineRecords(carOf(id) as BodyCarId);
   return new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id) });
 };
 /** The rig of the page with a change made, going. */
@@ -125,7 +126,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
   });
 
   it('stands its driveline in the car with the overlays on its own shafts, wheels and clutches', () => {
-    const records = drivelineRecords(carOf(id));
+    const records = drivelineRecords(carOf(id) as BodyCarId);
     const engine = buildEngine(carEngineSpec(records.car.engine)!);
     const model = new DrivelineModel({ car: records.car, driveline: records.driveline, engine, gearbox: gearboxSpec(records.gearbox) }, { quality: 'low' });
     const { plan } = model;
@@ -157,7 +158,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
   });
 
   it('has an article with its sources, and links that open', async () => {
-    const records = drivelineRecords(carOf(id));
+    const records = drivelineRecords(carOf(id) as BodyCarId);
     const article = await LAYOUT_ROWS[id].article();
     const links = pageLinks(records);
     const html = layoutArticleHtml({ article, records, stock: flowOf(id).stock, links, compareHref: null });
@@ -176,7 +177,7 @@ describe('the rig of these pages', () => {
     // The section of the gearboxes demonstrates these three; the 911 is this section's own.
     for (const id of ['full-time', 'centre-lsd', 'hang-on'] as const) {
       const car = carOf(id);
-      const [a, b] = [0, 1].map(() => new AwdRig({ build: (o) => buildTwoAxleDrive(car, o) })) as [AwdRig, AwdRig];
+      const [a, b] = [0, 1].map(() => new AwdRig({ build: (o) => buildTwoAxleDrive(car as BodyCarId, o) })) as [AwdRig, AwdRig];
       b.setMass({});
       b.setInput(null);
       b.setCentreLevel(0);
@@ -477,8 +478,8 @@ describe('the articles of the four-wheel drives', () => {
   const uk = (v: number, digits = 0): string => v.toFixed(digits).replace('.', ',');
 
   it('tell the figures of the records and of the model', async () => {
-    for (const id of PAGES) expect(await words(id), id).toContain(`${uk(cgHeightOf(drivelineRecords(carOf(id)).car).m, 2)} м`);
-    const { awd } = twoAxleDrive(drivelineRecords(carOf('full-time')));
+    for (const id of PAGES) expect(await words(id), id).toContain(`${uk(cgHeightOf(drivelineRecords(carOf(id) as BodyCarId).car).m, 2)} м`);
+    const { awd } = twoAxleDrive(drivelineRecords(carOf('full-time') as BodyCarId));
     expect(await words('full-time')).toContain(uk(awd.transfer!.low / awd.transfer!.high, 3));
     const sti = await words('centre-lsd');
     const front = flowOf('centre-lsd').four.split;

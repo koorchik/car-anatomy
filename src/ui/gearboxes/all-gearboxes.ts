@@ -17,6 +17,7 @@ import { t } from '../../i18n/t.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import { DIFFERENTIAL_PAGE_CAR, LAYOUT_PAGE_OF_CAR, LAYOUT_PAGE_OF_VARIANT, layoutPathOf } from '../../vehicle/car-systems.ts';
 import { GEARBOX_PAGES_SHOWN } from './load.ts';
+import { keysOf } from '../../shared/keys.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -141,7 +142,7 @@ const drivetrainsCard = (): CatalogueCardData => ({
   sub: t('Міжосьові диференціали, муфти й роздавальна коробка'),
   group: afterTheBox(),
   // A car with motors never was on the page that moved.
-  links: Object.keys({ ...LAYOUT_PAGE_OF_CAR, ...LAYOUT_PAGE_OF_VARIANT }).filter((car) => carById(car)?.drive === 'awd').map((car) => ({ href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: layoutPathOf(car)!, query: {} }), title: carById(car)!.name })),
+  links: keysOf({ ...LAYOUT_PAGE_OF_CAR, ...LAYOUT_PAGE_OF_VARIANT }).filter((car) => carById(car)?.drive === 'awd').map((car) => ({ href: formatRoute({ section: 'drivetrains', page: 'catalogue', path: layoutPathOf(car)!, query: {} }), title: carById(car)!.name })),
 });
 
 /** The table: a card for every page shown, each with every gearbox of it. `titleOf` names a page as its item does. */

@@ -15,7 +15,7 @@ import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const own = (o: Record<string, unknown>, key: string): unknown => (Object.hasOwn(o, key) ? o[key] : undefined);
 
-export function encodeBuild(b: CarBuild): string {
+export function encodeBuild(b: LinkedBuild): string {
   const out: Record<string, unknown> = { donor: b.donor };
   out.engine = 'catalogue' in b.engine ? { catalogue: b.engine.catalogue } : { code: encodeDesign(b.engine.design) };
   if (b.gearbox) out.gearbox = 'design' in b.gearbox ? { code: encodeGearboxDesign(b.gearbox.design) } : b.gearbox;
@@ -64,4 +64,7 @@ export function decodeBuildRaw(text: string): Record<string, unknown> | null {
 export function decodeBuild(text: string): CarBuild | null {
   const raw = decodeBuildRaw(text);
   return raw ? resolveBuild(raw) : null;
-}
+}/** A build as a link has it: resolveBuild has still to find its car and its engine. */
+export type LinkedBuild = Omit<CarBuild, 'donor' | 'engine'> & { donor: string; engine: { catalogue: string } | Extract<CarBuild['engine'], { design: unknown }> };
+
+

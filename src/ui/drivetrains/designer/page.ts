@@ -16,7 +16,7 @@ import { DESIGN_KEYS, factoryDesign, isFactory, resolveDriveline } from '../../.
 import type { DesignValue } from '../../../drive-layout/designer/controls.ts';
 import type { DesignKey, DrivelineDesign } from '../../../drive-layout/designer/design.ts';
 import { diagnoseDriveline, worstOf } from '../../../drive-layout/designer/diagnostics.ts';
-import { DEFAULT_DONOR } from '../../../drive-layout/designer/donors.ts';
+import { DEFAULT_DONOR, DONOR_IDS } from '../../../drive-layout/designer/donors.ts';
 import { editDesign } from '../../../drive-layout/designer/edit.ts';
 import { engineAxisOf, turnEngine, type EngineAxis } from '../../../drive-layout/designer/engine-axis.ts';
 import { evaluateDriveline, type DrivelinePerformance } from '../../../drive-layout/designer/evaluate.ts';
@@ -45,6 +45,8 @@ import { DesignStage } from './stage.ts';
 import { designerTitle } from './title.ts';
 import { ADDED, presetNote, turnNote } from './words.ts';
 import './designer.css';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { oneOf } from '../../../shared/parse.ts';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
@@ -226,7 +228,10 @@ export class DrivetrainDesignerPage {
   /** One change from the panel, with what follows from it (editDesign), and what it moved. */
   private edit(key: DesignKey, value: DesignValue): void {
     const was = this.design;
-    if (key === 'donor') return this.setDesign(editDesign(was, { donor: value as string }), presetNote(presetById(value as string)!));
+    if (key === 'donor') {
+      const donor = oneOf(DONOR_IDS, value) ?? was.donor;
+      return this.setDesign(editDesign(was, { donor }), presetNote(presetById(donor)!));
+    }
     if (this.before?.key !== key) this.before = { key, metrics: shownMetrics(this.perf, this.site) };
     const next = editDesign(was, { [key]: value });
     this.evaluate(next);
@@ -262,7 +267,7 @@ export class DrivetrainDesignerPage {
     );
   }
 
-  private gotSite(donor: string, seconds: number | null): void {
+  private gotSite(donor: BodyCarId, seconds: number | null): void {
     if (this.sites.has(donor)) return;
     this.sites.set(donor, seconds);
     if (this.design.donor !== donor) return;

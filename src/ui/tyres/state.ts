@@ -13,6 +13,7 @@ import type { TyreDims } from '../../vehicle/tyre-rating.ts';
 import { parseTyreSize } from '../../vehicle/tyre-size.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, type TyreSettings } from './state-code.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export { SPEED, TEMPERATURE } from './state-code.ts';
 
@@ -23,7 +24,7 @@ export const DIFFERS = ['type', 'width', 'pressure', 'tread'] as const;
 export type Differ = (typeof DIFFERS)[number];
 
 export interface CompareState extends TyreSettings {
-  readonly car: string;
+  readonly car: BodyCarId;
   /** Five different types, in the order of the lanes. Where the types do not differ, all five cars stand on the first. */
   readonly types: readonly TyreId[];
   readonly surface: RoadSurfaceId;
@@ -34,17 +35,20 @@ export interface CompareState extends TyreSettings {
 export const TELLING_KMH: Readonly<Record<RoadSurfaceId, KmPerH>> = { dry: KmPerH(84), wet: KmPerH(68), snow: KmPerH(43), ice: KmPerH(30) };
 
 export const DEFAULT_TYPES: readonly TyreId[] = ['touring', 'allseason', 'winter', 'semi', 'studded'];
-const FIRST_CAR = 'porsche-718-cayman-gt4';
+const FIRST_CAR: BodyCarId = 'porsche-718-cayman-gt4';
 
 /** Every car the grip model takes, the 718 Cayman GT4 first, the others by name. */
 export const COMPARE_CARS: readonly CarBody[] = [...CAR_LIST, ...ELECTRIC_CARS].sort(
   (a, b) => Number(b.id === FIRST_CAR) - Number(a.id === FIRST_CAR) || a.name.localeCompare(b.name, 'en'),
 );
 
+/** The car of a list's value, the first one for a value that names none. */
+export const carNamed = (value: string): BodyCarId => COMPARE_CARS.find((car) => car.id === value)?.id ?? FIRST_CAR;
+
 const sizes = new Map<string, PerAxle<TyreDims>>();
 
 /** The sizes a car was made with, front and rear, the same two objects at every call. */
-export function factorySizes(carId: string): PerAxle<TyreDims> {
+export function factorySizes(carId: BodyCarId): PerAxle<TyreDims> {
   let pair = sizes.get(carId);
   if (!pair) {
     const { tyre } = COMPARE_CARS.find((car) => car.id === carId)!;
@@ -92,7 +96,7 @@ function listOf(types: readonly TyreId[]): string | null {
 }
 
 /** The car the page opens on when its own key `c=` names none: the one the visitor came from (`car=`), else the first. */
-const openingCar = (query: Readonly<Record<string, string>>): string => COMPARE_CARS.find((car) => car.id === query.car)?.id ?? FIRST_CAR;
+const openingCar = (query: Readonly<Record<string, string>>): BodyCarId => COMPARE_CARS.find((car) => car.id === query.car)?.id ?? FIRST_CAR;
 
 /** `opens`: the settings a page opens with, where they are not the site's usual ones (encode). */
 export const stateOf = (query: Readonly<Record<string, string>>, opens?: TyreSettings): CompareState =>

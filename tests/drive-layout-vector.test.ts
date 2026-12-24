@@ -21,6 +21,7 @@ import {
 import { twinClutchNoDrive, withFrontSlip, type TwinClutchGeometry } from '../src/drive-layout/vectoring-limits.ts';
 import { AUDI_STAGE, DEAD_M, figuresOf, limitsText, lockText, TIGHT_M, vectorRace, vectorSteps, WIDE_M, type VectorLaneId, type VectorRace } from '../src/ui/drivetrains/layout/vector-race.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const FOCUS = 'ford-focus-rs-mk3';
 const GT4 = 'porsche-718-cayman-gt4';
@@ -32,7 +33,7 @@ const recordOf = (r: K2Request): K2Record => {
   if (!kept.has(key)) kept.set(key, k2RunOf(r).finish());
   return kept.get(key)!;
 };
-const raceIn = (id: string, change: Partial<VectorSetup> = {}, lead?: number): VectorRace => {
+const raceIn = (id: BodyCarId, change: Partial<VectorSetup> = {}, lead?: number): VectorRace => {
   const records = drivelineRecords(id);
   const cg = cgHeightOf(records.car).m;
   const stock = records.driveline.driven === 'both' ? fourStockOf(records, cg, centreLevelsOf(id)) : stockOf(records, cg);
@@ -163,7 +164,7 @@ describe('the devices side by side', () => {
   });
 
   it('have the GT4 turned in by its own brake, where its locking differential alone straightens it', RUNS, () => {
-    for (const radiusM of [WIDE_M, DEAD_M]) {
+    for (const radiusM of [WIDE_M, DEAD_M] as const) {
       const race = raceIn(GT4, { radiusM });
       expect(race.lanes.map((l) => l.id)).toEqual(['brakes', 'open']);
       const [ptv, bare] = figuresOf(race, runsOf(race)) as VectorFigures[];
@@ -210,7 +211,7 @@ describe('the scene of the vector', () => {
   });
 
   it('runs every step and says figures that bear its title out', RUNS, () => {
-    for (const id of [FOCUS, GT4]) {
+    for (const id of [FOCUS, GT4] as const) {
       const { records } = raceIn(id);
       for (const step of vectorSteps(records)) {
         const race = raceIn(id, step.vector);

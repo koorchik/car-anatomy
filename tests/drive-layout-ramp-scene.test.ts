@@ -29,34 +29,35 @@ import { rampCaption, rampOutcome, rampResult, rampState } from '../src/ui/drive
 import { num } from '../src/ui/drivetrains/words.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../src/vehicle/car.ts';
 import { LOW_SPEED_MS, tyreFor } from '../src/vehicle/tyre.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const LC = 'toyota-land-cruiser-100';
 const STI = 'subaru-wrx-sti-va';
 const GR = 'toyota-gr-yaris';
 const LUAZ = 'luaz-969m';
-const centreOf = (id: string): CentreDef => buildTwoAxleDrive(id).awd.centre;
+const centreOf = (id: BodyCarId): CentreDef => buildTwoAxleDrive(id).awd.centre;
 const FR = 1;
 const RL = 2;
 
-const request = (id: string, step: RampStep): K2Request => ({ car: id, lane: 'own', figures: { cgHeightM: cgHeightOf(carById(id)!).m }, surfaceMu: [1, 1, 1, 1], ...rampSetting(centreOf(id), step) });
+const request = (id: BodyCarId, step: RampStep): K2Request => ({ car: id, lane: 'own', figures: { cgHeightM: cgHeightOf(carById(id)!).m }, surfaceMu: [1, 1, 1, 1], ...rampSetting(centreOf(id), step) });
 const SHAFTS = ['front-left', 'front-right', 'rear-left', 'rear-right', 'front-prop', 'rear-prop'];
-const poseOf = (id: string, record: K2Record): RampPose =>
+const poseOf = (id: BodyCarId, record: K2Record): RampPose =>
   new RampPose(
     { car: carById(id)!, driveline: drivelineById(id)!, tyre: tyreFor(carById(id)!).set, surfaceMu: 1, ground: 'dry', shafts: SHAFTS, clutches: FOUR_CLUTCHES, stiffness: { half: 1e4, prop: 1e4 }, fullW: 5e4, frontShare: 0.5 },
     record,
   );
-const planOf = (id: string): CarPlan => {
+const planOf = (id: BodyCarId): CarPlan => {
   const car = carById(id)!;
   return planDriveline({ car, driveline: drivelineById(id)!, engine: buildEngine(carEngineSpec(car.engine)!), gearbox: gearboxSpec(drivelineRecords(id).gearbox) });
 };
 const rim = (pose: RampPose, wheel = RL): number => pose.moment.kappa[wheel]! * Math.max(LOW_SPEED_MS, Math.abs(pose.moment.vx[wheel]!));
 
 const poses = new Map<string, RampPose>();
-const run = (id: string, step: RampStep): RampPose => poses.get(`${id} ${step}`)!;
+const run = (id: BodyCarId, step: RampStep): RampPose => poses.get(`${id} ${step}`)!;
 
 beforeAll(() => {
   for (const step of RAMP_STEPS) poses.set(`${STI} ${step}`, poseOf(STI, k2RunOf(request(STI, step)).finish()));
-  for (const id of [LC, GR, LUAZ]) poses.set(`${id} lock`, poseOf(id, k2RunOf(request(id, 'lock')).finish()));
+  for (const id of [LC, GR, LUAZ] as const) poses.set(`${id} lock`, poseOf(id, k2RunOf(request(id, 'lock')).finish()));
 }, 120_000);
 
 describe('where the scene is', () => {
@@ -70,13 +71,13 @@ describe('where the scene is', () => {
   });
 
   it('asks for four different runs', () => {
-    for (const id of [LC, STI, GR, LUAZ]) expect(new Set(RAMP_STEPS.map((step) => k2Key(request(id, step)))).size, id).toBe(RAMP_STEPS.length);
+    for (const id of [LC, STI, GR, LUAZ] as const) expect(new Set(RAMP_STEPS.map((step) => k2Key(request(id, step)))).size, id).toBe(RAMP_STEPS.length);
   });
 });
 
 describe('the words of the steps', () => {
   it('say the figures of the model and no others', () => {
-    for (const id of [LC, STI, GR, LUAZ])
+    for (const id of [LC, STI, GR, LUAZ] as const)
       for (const step of RAMP_STEPS) {
         const { title, text } = rampCaption(step, { link: ownLink(centreOf(id)), slipLimited: id !== LC && id !== LUAZ });
         expect(`${title} ${text}`, `${id} ${step}`).not.toMatch(/NaN|undefined|\{/);
@@ -109,7 +110,7 @@ describe('the words of the steps', () => {
   });
 
   it('with the axles tied go on without a wheel that spins, and have a line for a light front one that slips with it', () => {
-    for (const id of [LC, STI, GR, LUAZ]) {
+    for (const id of [LC, STI, GR, LUAZ] as const) {
       const pose = run(id, 'lock');
       const states = new Set<string>();
       for (let t = 0; t <= pose.endS; t += 1 / 60) {
@@ -168,7 +169,7 @@ describe('the pose of the car on the ramp', () => {
   });
 
   it('draws the car’s wheels on the ramp and the road, and the lifted one over it', () => {
-    for (const id of [LC, STI, GR, LUAZ]) {
+    for (const id of [LC, STI, GR, LUAZ] as const) {
       const car = carById(id)!;
       const plan = planOf(id);
       const pose = run(id, 'lock');

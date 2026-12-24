@@ -21,11 +21,12 @@ import { fullLoadNm } from '../src/engine/torque-map.ts';
 import { G } from '../src/vehicle/constants.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const MACAN = 'porsche-macan-95b';
 const Q5 = 'audi-q5-fy';
 const DRY: K2Request['surfaceMu'] = [1, 1, 1, 1];
-const modesIn = (car: string) => driveModesOfCar(car)!.modes;
+const modesIn = (car: BodyCarId) => driveModesOfCar(car)!.modes;
 
 const at = (r: K2Record, i: number, c: K2CarChannel): number => r.data[i * K2_STRIDE + carChannel(c)]!;
 /** Engine speed as each gear is left, rpm: a third of a second before the next one holds. */

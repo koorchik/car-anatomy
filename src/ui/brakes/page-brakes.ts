@@ -18,6 +18,7 @@ import { BY_WIRE_PEDAL } from '../../data/brake-by-wire.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { PA_PER_BAR } from '../../brakes/units.ts';
 import { readChanges, writeB } from './changes.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export type Query = Readonly<Record<string, string>>;
 export type BrakesPatch = Partial<BrakeDesign>;
@@ -25,7 +26,7 @@ export type BrakesPatch = Partial<BrakeDesign>;
 const bases = new Map<string, BrakeDesign>();
 
 /** The page's start: the car's own brakes, and with its anti-lock what a usual unit does on a road that differs from side to side. */
-export function pageBase(car: string): BrakeDesign {
+export function pageBase(car: BodyCarId): BrakeDesign {
   let made = bases.get(car);
   if (!made) {
     const own = factoryBrakes(car);
@@ -36,7 +37,7 @@ export function pageBase(car: string): BrakeDesign {
 }
 
 /** The page's brakes with these changes, whoever wrote them: a link may ask for what cannot be built. */
-export function brakesOn(car: string, asked: unknown): BrakeDesign {
+export function brakesOn(car: BodyCarId, asked: unknown): BrakeDesign {
   const base = pageBase(car);
   if (typeof asked !== 'object' || asked === null || Array.isArray(asked)) return base;
   // The page is about its type: an axle keeps its kind of brake.
@@ -50,7 +51,7 @@ export function brakesPatch(d: BrakeDesign): BrakesPatch {
   return Object.fromEntries(DESIGN_KEYS.filter((key) => d[key] !== base[key]).map((key) => [key, d[key]]));
 }
 
-export const brakesFromQuery = (query: Query, car: string): BrakeDesign => brakesOn(car, readChanges(query.b).brakes);
+export const brakesFromQuery = (query: Query, car: BodyCarId): BrakeDesign => brakesOn(car, readChanges(query.b).brakes);
 
 /** `b` with these brakes in it, the scenes' fields kept. */
 export function brakesB(d: BrakeDesign, b: string | undefined): string | null {
@@ -182,7 +183,7 @@ export const BY_WIRE_OPTION = 'by-wire';
 const pick = (d: BrakeDesign, keys: readonly DesignKey[]): BrakesPatch => Object.fromEntries(keys.map((key) => [key, d[key]]));
 
 /** Sets of brakes to change over to at one tap; empty where the car came with one. A tap leaves what the visitor did to the rest. */
-export function pageOptions(car: string): readonly PageOption[] {
+export function pageOptions(car: BodyCarId): readonly PageOption[] {
   const own = pageBase(car);
   if (own.regen) {
     const wire = editOnPage(own, 'booster', 'by-wire');

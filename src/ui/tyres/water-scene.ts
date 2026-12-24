@@ -27,6 +27,7 @@ import { LOOKS, looksHtml, WATER_FIGURES, waterAboutHtml, waterDashHtml, waterFi
 import { asNew, asWorn, CHART_SPEEDS, CHART_TESTS, dryCurve, readWater, RUN_S, runSpeed, waterQueryOf, WATER_OPENS, waterStateOf, WAY, wayOf, type WaterReading } from './water-reading.ts';
 import { WayView } from './water-way-view.ts';
 import { mm, num, speedText } from './words.ts';
+import { carNamed } from './state.ts';
 
 /** From where the wheel is seen: under the glass, a little ahead of it; and beside it, where the wedge shows its height. */
 const FROM: Readonly<Record<Look, readonly [number, number, number]>> = { below: [0.4, -0.86, 0.42], aside: [1, 0.1, 0.12] };
@@ -103,7 +104,7 @@ export class WaterScene implements TypeScene {
       this.aim();
       setSegment(this.looks, this.look);
     });
-    host.el('tyw-car').addEventListener('change', (event) => host.edit({ car: (event.target as HTMLSelectElement).value }, null));
+    host.el('tyw-car').addEventListener('change', (event) => host.edit({ car: carNamed((event.target as HTMLSelectElement).value) }, null));
     host.el('tyw-reset').addEventListener('click', () => {
       this.run = null;
       host.edit(WATER_OPENS, null);

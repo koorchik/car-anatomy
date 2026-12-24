@@ -13,6 +13,7 @@ import type { TyreId } from '../../vehicle/vehicle.ts';
 import { brakesOn, pageBase } from './page-brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
 import { tyresOf } from './tyre-list.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export const ABS_WHEELS = ['front', 'rear'] as const;
 export type AbsWheel = (typeof ABS_WHEELS)[number];
@@ -33,7 +34,7 @@ export const KMH_STEP = 10;
 const KMH_MAX: Readonly<Record<SurfaceId, number>> = { dry: 200, wet: 160, snow: 100, ice: 60, gravel: 120 };
 export const kmhMax = (surface: SurfaceId): number => KMH_MAX[surface];
 
-export const absFactory = (car: string, tyre: TyreId): AbsSetup => ({ brakes: pageBase(car), absWheel: 'front', absKmh: 100, tyre, surface: 'dry' });
+export const absFactory = (car: BodyCarId, tyre: TyreId): AbsSetup => ({ brakes: pageBase(car), absWheel: 'front', absKmh: 100, tyre, surface: 'dry' });
 
 /** A setup from anywhere, a link included, with only what the scene can show. */
 export function clampAbs(asked: Readonly<Record<string, unknown>>, factory: AbsSetup): AbsSetup {

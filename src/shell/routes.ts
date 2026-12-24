@@ -6,7 +6,8 @@ import { tyrePage } from '../data/tyres.ts';
 import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import { HOW_STEP_IDS, howReturn } from './how-steps.ts';
 
-export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspensions' | 'tyres' | 'brakes';
+export const SECTION_IDS = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
 
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */

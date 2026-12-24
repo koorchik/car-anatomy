@@ -9,6 +9,7 @@ import type { SuspensionPageId } from '../../data/suspension-links.ts';
 import { sourceLinks } from '../source-links.ts';
 import { unverifiedWords } from './unverified.ts';
 import { asAxle, onAxle, type Axle } from './axle.ts';
+import type { SuspensionCarId } from '../../data/suspension-links.ts';
 
 export interface PageChoice {
   page: SuspensionPage;
@@ -30,7 +31,7 @@ export function choiceOf(path: readonly string[], query: Readonly<Record<string,
 }
 
 /** The address of a page or one of its cars. */
-export const choiceHref = (page: string, car: string | null = null): string => `#/suspensions/${page}${car ? `/${car}` : ''}`;
+export const choiceHref = (page: string, car: SuspensionCarId | null = null): string => `#/suspensions/${page}${car ? `/${car}` : ''}`;
 
 /** The path of a choice, as the router writes it. */
 export const choicePath = (c: PageChoice): string[] => (c.car ? [c.page.id, c.car.link.car] : [c.page.id]);

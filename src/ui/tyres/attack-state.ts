@@ -15,10 +15,11 @@ import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import { hasAttack } from './attack-target.ts';
 import { factorySizes } from './state.ts';
 import { AIR, onStep, PRESSURE, TEMPERATURE } from './state-code.ts';
+import type { CarId } from '../../data/ids.ts';
 
 export const LAPS = { min: 1, max: 15, step: 1 } as const;
 
-const FIRST_CAR = 'porsche-718-cayman-gt4';
+const FIRST_CAR: CarId = 'porsche-718-cayman-gt4';
 /** The cars that lap here, the 718 Cayman GT4 first, the others by name. */
 export const ATTACK_CARS: readonly CarRecord[] = CAR_LIST.filter(({ id }) => hasAttack(id)).sort(
   (a, b) => Number(b.id === FIRST_CAR) - Number(a.id === FIRST_CAR) || a.name.localeCompare(b.name, 'en'),
@@ -31,7 +32,7 @@ export const MOST_GHOSTS = 3;
 /** What a run is worked out from. */
 export interface AttackSettings {
   /** Id of its record. */
-  readonly car: string;
+  readonly car: CarId;
   readonly tyre: TyreId;
   /** Width over the factory tyre's, on the front and on the rear axle. */
   readonly wideFront: Millimetres;

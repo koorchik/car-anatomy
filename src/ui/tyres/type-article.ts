@@ -14,6 +14,7 @@ import { attackTypeHref } from './attack-pages.ts';
 import { sourceHtml } from './evidence.ts';
 import { testOf, TYPE_FACTS } from './type-facts.ts';
 import { degrees, esc, inSentence, mm, num, surfaceName } from './words.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export { alignmentHtml } from './alignment-article.ts';
 export { MarksArticle, marksHtml } from './marks-article.ts';
@@ -100,7 +101,7 @@ const TRACK: readonly TyreId[] = TYRE_GROUPS.track;
 /** A track type's way to its laps, on the page's car; the page keeps the address up with the car (showAttackLink). */
 const attackHtml = (id: TyreId): string => (TRACK.includes(id) ? `<p>${t('Для кола головне тепло: гума гріється коло за колом, а холодна тримає гірше.')} <a id="typ-attack" href="${attackTypeHref(id)}">${t('Подивитися цей тип на час')}</a></p>` : '');
 
-export function showAttackLink(link: HTMLElement | null, id: TyreId, car: string): void {
+export function showAttackLink(link: HTMLElement | null, id: TyreId, car: BodyCarId): void {
   link?.setAttribute('href', attackTypeHref(id, car));
 }
 

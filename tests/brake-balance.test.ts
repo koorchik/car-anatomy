@@ -15,8 +15,9 @@ import { G } from '../src/vehicle/constants.ts';
 import { SURFACE_IDS, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
-const car = (id: string): BrakeCar => brakeCarOf(carBodyById(id)!);
+const car = (id: BodyCarId): BrakeCar => brakeCarOf(carBodyById(id)!);
 const GT4 = car('porsche-718-cayman-gt4');
 const GT3 = car('porsche-911-gt3-991-2');
 const E30 = car('bmw-m3-e30');
@@ -244,7 +245,7 @@ describe('the car at a pedal', () => {
     }
   });
 
-  it.each(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'subaru-wrx-sti-va'])('%s brakes here on the grip the brake designer stops it with', (id) => {
+  it.each(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'subaru-wrx-sti-va'] as const)('%s brakes here on the grip the brake designer stops it with', (id) => {
     const body = carBodyById(id)!;
     // One μ for every load against the tyres' own peaks under the loads of the stop: a few hundredths either way.
     for (const tyre of [body.tyre.id, 'street'] as const) expect(Math.abs(tyreGrip(body, tyre, 'dry').mu / donorOf(id, tyre).tyreG - 1), tyre).toBeLessThan(0.05);

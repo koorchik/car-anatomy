@@ -21,7 +21,7 @@
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
-import { CARS } from '../../data/cars.ts';
+import { carById } from '../../data/cars.ts';
 import { carEngineSpec } from '../../data/car-engine.ts';
 import { engineHref } from '../../data/design-engines.ts';
 import { driveCarById } from '../../data/drive-cars.ts';
@@ -446,7 +446,7 @@ export class GearboxSection implements Section {
   private pageData(id: string): PageData {
     const page = GEARBOX_PAGES.find((p) => p.id === id.split('/')[0])!;
     const record = [page.base, ...page.variants].find((r) => r.id === id)!;
-    const car = record.car ? CARS[record.car] : undefined;
+    const car = record.car ? carById(record.car) : undefined;
     const spec = car ? carEngineSpec(car.engine) : undefined;
     if (!car || !spec) throw new Error(`${id}: the page needs its car and the car's engine`);
     // A layshaft box needs its car's final drive; a transaxle has its own, in a car without a DriveCar too.
@@ -468,7 +468,7 @@ export class GearboxSection implements Section {
   private showPage(): void {
     const d = this.data;
     const { record, layout } = d;
-    const car = record.car ? CARS[record.car]! : null;
+    const car = record.car ? carById(record.car)! : null;
     const facts = car ? engineFacts(car.engine) : undefined;
     const engineName = facts?.engineCode ? facts.engineCode : d.engine.spec.example;
     this.sub = gearboxSubHtml(record.name, car?.name ?? null, car ? { href: engineHref(car.engine), name: engineName, powerHp: facts?.powerHp ?? 0 } : null, (v) => num(v));
@@ -564,7 +564,7 @@ export class GearboxSection implements Section {
         close: () => this.closeCarDemo(),
       });
       const { record } = this.data;
-      return carDemoIds({ fourWheelDrive: !!record.car && CARS[record.car]?.drive === 'awd', amt: !!record.amt }).map(car);
+      return carDemoIds({ fourWheelDrive: !!record.car && carById(record.car)?.drive === 'awd', amt: !!record.amt }).map(car);
     }
     if (!this.data.layout.demo) return [];
     const lab = (id: string): DemoEntry => ({
@@ -794,7 +794,7 @@ export class GearboxSection implements Section {
       if (!module) return;
       const { record } = this.data;
       if (ticket !== this.modeTicket || this.away || !record.car || !this.carModeOffered()) return;
-      this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`, (tyre) => this.writeTyre(tyre));
+      this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${carById(record.car!)!.engine}?m=dyno`, (tyre) => this.writeTyre(tyre));
       this.mode = 'drive';
       if (this.askedTyre) this.car.panel.settings.tyre = this.askedTyre;
       this.askedTyre = null;

@@ -28,12 +28,13 @@ import { DYNO_RUNS } from '../src/ui/dyno/dyno-panel.ts';
 import { wheelSlip } from '../src/ui/gearboxes/wheel-road.ts';
 import type { Run } from '../src/ui/dyno/runs.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const CAR = 'bmw-m3-e30';
 const DT = 1 / 3000;
 
 function rig(car: string = CAR) {
-  const cd = buildCarDrive(car);
+  const cd = buildCarDrive(car as BodyCarId);
   const load = new VehicleLoad(vehicleLoadSpec(cd));
   const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(car)!.engine)!)).sim);
   sim.attach(new LoadedCrank(cd.map, load));
@@ -241,7 +242,7 @@ describe('the full dash in the car', () => {
     expect(kj(up.result)).toBeGreaterThan(1.2 * kj(level.result));
   }, 120_000);
 
-  it.each(['civic-type-r-fk8', 'porsche-911-carrera-t-992'])('demonstration 2 on %s (a transaxle, stage K6a): stalls when dropped, and pulls up its hill with gas', (car) => {
+  it.each(['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const)('demonstration 2 on %s (a transaxle, stage K6a): stalls when dropped, and pulls up its hill with gas', (car) => {
     const stall = runDemoStep(() => pullAwayDemo(), 1, 40, car);
     expect(stall.r.sim.state).toBe('off');
     // The Civic's clutch is sized for 400 N·m: on the same pedal it takes hold faster than the E30's, so the foot waits

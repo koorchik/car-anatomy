@@ -8,6 +8,7 @@ import { AbsCornerModel } from '../../src/scene/brakes/abs-corner.ts';
 import type { SurfaceId } from '../../src/vehicle/surface.ts';
 import { rollingRadiusM } from '../../src/vehicle/tyre-size.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import type { BodyCarId } from '../../src/data/ids.ts';
 
 const CARS: Record<string, string> = { 'porsche-718-cayman-gt4': '718 GT4', 'bmw-m3-e30': 'BMW M3 E30', 'tesla-model-3-lr-awd': 'Tesla Model 3' };
 
@@ -26,7 +27,7 @@ export default defineModel({
     { key: 'low', label: 'Деталізація телефона', kind: 'toggle', value: false, rebuild: true },
   ],
   create(values) {
-    const car = values.car as string;
+    const car = values.car as BodyCarId;
     const axle = values.axle as 'front' | 'rear';
     const tyre = wheelSizeOf(car, axle);
     const rollingM = rollingRadiusM(tyre);

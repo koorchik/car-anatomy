@@ -15,6 +15,7 @@ import type { CarPerformance } from './evaluate.ts';
 import type { ResolveNote } from './resolve.ts';
 import type { DiameterBound } from './tyres.ts';
 import { archTrouble } from './wheel-arch.ts';
+import type { CarId } from '../data/ids.ts';
 
 export type Severity = 'fatal' | 'warning' | 'note';
 
@@ -25,7 +26,7 @@ export interface CarDiagnostic {
   text: string;
   fix?: string;
   /** Where the site shows it: the timed laps on these tyres. */
-  link?: { to: 'attack'; type: TyreId; car: string };
+  link?: { to: 'attack'; type: TyreId; car: CarId };
 }
 
 /** Thresholds [ours]. @source vehicle/build-thresholds */

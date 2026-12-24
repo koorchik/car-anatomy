@@ -160,7 +160,7 @@ describe('the brake system', () => {
 
 describe('ten stops', () => {
   // (1)
-  it.each([GT4, E30, LUAZ, TESLA])('%s: what the car loses, its brakes, tyres, engine and the air take', (car) => {
+  it.each([GT4, E30, LUAZ, TESLA] as const)('%s: what the car loses, its brakes, tyres, engine and the air take', (car) => {
     const it = heatRunOf({ car, run: { kind: 'stops', stops: 3, gear: car === TESLA ? null : 2 }, heat: { insulated: true } });
     const before = sum(it.system.heat.map((h) => h.stored));
     const { energy, stops } = it.finish().result;
@@ -176,7 +176,7 @@ describe('ten stops', () => {
 
   // (2)
   it('the first is the same on iron and on ceramic: the tyres stop the car', () => {
-    const [iron, ceramic] = [IRON, CERAMIC].map((option) => run({ car: GT4, option, tyre: 'semi', run: { kind: 'stops', stops: 1 } }).result.stops[0]!);
+    const [iron, ceramic] = ([IRON, CERAMIC] as const).map((option) => run({ car: GT4, option, tyre: 'semi', run: { kind: 'stops', stops: 1 } }).result.stops[0]!);
     expect(iron!.missing).toBe(0);
     expect(ceramic!.missing).toBe(0);
     expect(Math.abs(iron!.metres / ceramic!.metres - 1)).toBeLessThan(0.005);

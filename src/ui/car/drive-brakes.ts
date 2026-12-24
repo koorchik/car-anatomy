@@ -18,6 +18,7 @@ import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import './drive-brakes.css';
+import type { CarId } from '../../data/ids.ts';
 
 const FORMAT = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 });
 const num = (v: number): string => FORMAT.format(v);
@@ -78,7 +79,7 @@ const discLine = (b: LiveBrakesFrame, left: number, right: number): string =>
   t('Зараз: ліворуч {l} °C, праворуч {r} °C, а на самій поверхні {fl} і {fr} °C.', { l: num(b.discC[left]!), r: num(b.discC[right]!), fl: num(b.faceC[left]!), fr: num(b.faceC[right]!) });
 
 /** Where the heat of these brakes is taken apart: the car's own on their page, a build's in the brake designer; null for brakes with neither. */
-export function heatScene(car: string, design: BrakeDesign | null): RouteTarget | null {
+export function heatScene(car: CarId, design: BrakeDesign | null): RouteTarget | null {
   if (design) return { section: 'brakes', page: 'designer', path: [encodeBrakes(design)], query: { s: 'heat', car } };
   const page = BRAKE_PAGE_IDS.find((id) => BRAKE_PAGE_CAR[id] === car && OPEN_BRAKE_PAGES.includes(id));
   return page ? { section: 'brakes', page: 'catalogue', path: [page], query: { s: 'heat', car } } : null;
@@ -99,7 +100,7 @@ export class DriveBrakes {
   private readonly cardBody: HTMLElement;
   private readonly parts = new Map<string, HTMLElement>();
   private readonly shown = new Map<string, string>();
-  private car: string | null = null;
+  private car: CarId | null = null;
   private cold = false;
   private fading = false;
   /** keptFade, and the car's time it is of, s. */
@@ -136,7 +137,7 @@ export class DriveBrakes {
   }
 
   /** The car on the crank, by its id, whether its load has brakes of its own, and the build's design of them, if they are not the car's; null puts everything away. */
-  setCar(car: string | null, own: boolean, design: BrakeDesign | null = null): void {
+  setCar(car: CarId | null, own: boolean, design: BrakeDesign | null = null): void {
     this.car = own ? car : null;
     this.now = null;
     this.fading = false;

@@ -36,6 +36,7 @@ import { stripFigures, stripSvg } from '../src/ui/drivetrains/layout/strip.ts';
 import { compareCarOf } from '../src/ui/drivetrains/race.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS, type OpenLayoutId } from '../src/ui/drivetrains/open-layouts.ts';
 import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -45,7 +46,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const ONE_AXLE = LAYOUT_PAGES.filter((p) => p.group === 'one-axle').map((p) => p.id);
 const OPEN = LAYOUT_PAGES.filter((p) => scenesOf(p.id).length > 0).map((p) => p.id);
 const carOf = (id: DriveLayoutId): string => layoutPage(id)!.car;
-const flowOf = (car: string): OneAxleFlow => new OneAxleFlow(drivelineRecords(car), { cgHeightM: cgHeightOf(carById(car)!).m });
+const flowOf = (car: string): OneAxleFlow => new OneAxleFlow(drivelineRecords(car as BodyCarId), { cgHeightM: cgHeightOf(carById(car)!).m });
 const GT4 = 'porsche-718-cayman-gt4';
 
 describe.each(ONE_AXLE)('the flow of power on the page %s', (id) => {
@@ -185,7 +186,7 @@ describe('the rig of the layout pages', () => {
   });
 
   it('holds the car on a grade until it pulls, whichever axle is driven', () => {
-    for (const car of [GT4, 'civic-type-r-fk8']) {
+    for (const car of [GT4, 'civic-type-r-fk8'] as const) {
       const rig = flowOf(car);
       rig.apply(editDriveline(rig.setup, { grade: 0.2, input: 0.6 }, rig.stock));
       rig.restart();
@@ -397,7 +398,7 @@ describe('the articles', () => {
   const uk = (v: number, digits = 0): string => v.toFixed(digits).replace('.', ',');
 
   it.each(['fwd', 'fr', 'mr', 'rr'] as const)('%s tells the figures of the records', async (id) => {
-    const { car } = drivelineRecords(carOf(id));
+    const { car } = drivelineRecords(carOf(id) as BodyCarId);
     const words = await text(id);
     const { stock } = flowOf(car.id);
     expect(words).toContain(`${uk(100 * car.body.frontShare)}:${uk(100 * (1 - car.body.frontShare))}`);
@@ -459,7 +460,7 @@ describe('the pages and their addresses', () => {
       expect(route.section, hash).toBe('drivetrains');
       return { ...layoutOfRoute(route)!, query: route.query };
     };
-    const [sti, yaris, lc] = ['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100'];
+    const [sti, yaris, lc] = ['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100'] as const;
     expect(at('#/gearboxes/awd')).toEqual({ id: 'centre-lsd', car: sti, query: {} });
     expect(at(`#/gearboxes/awd/${sti}`)).toEqual({ id: 'centre-lsd', car: sti, query: {} });
     expect(at(`#/gearboxes/awd/${yaris}`)).toEqual({ id: 'hang-on', car: yaris, query: {} });
@@ -475,7 +476,7 @@ describe('the pages and their addresses', () => {
     const items = DRIVETRAIN_CATALOGUE.items();
     for (const item of items) {
       const id = item.id as DriveLayoutId;
-      expect(item.href).toBe(OPEN.includes(id) ? layoutHref(id) : compareHref(carOf(id)));
+      expect(item.href).toBe(OPEN.includes(id) ? layoutHref(id) : compareHref(carOf(id) as BodyCarId));
       expect(item.href).toBe(layoutItemHref(id));
       expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(item.href!))?.item).toBe(id);
     }
@@ -493,7 +494,7 @@ describe('the pages and their addresses', () => {
 });
 
 describe.each(ONE_AXLE)('the page %s', (id) => {
-  const records = drivelineRecords(carOf(id));
+  const records = drivelineRecords(carOf(id) as BodyCarId);
 
   it('stands its driveline in the car with the overlays on its own shafts, wheels and clutch', () => {
     const engine = buildEngine(engineById(records.car.engine)!);
@@ -525,7 +526,7 @@ describe.each(ONE_AXLE)('the page %s', (id) => {
   it('has an article with its sources, and links that open', async () => {
     const article = await LAYOUT_ROWS[id as keyof typeof LAYOUT_ROWS].article();
     const links = pageLinks(records);
-    const html = layoutArticleHtml({ article, records, stock: flowOf(carOf(id)).stock, links, compareHref: compareHref(carOf(id)) });
+    const html = layoutArticleHtml({ article, records, stock: flowOf(carOf(id)).stock, links, compareHref: compareHref(carOf(id) as BodyCarId) });
     expect(article.sources.length).toBeGreaterThan(0);
     for (const { href } of links) expect(parseRoute(href).section).not.toBe('not-found');
     for (const other of article.seeAlso) expect(html.includes(`href="${layoutItemHref(other).replaceAll('&', '&amp;')}"`), other).toBe(layoutShown(other));

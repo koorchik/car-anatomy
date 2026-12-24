@@ -2,7 +2,7 @@
 // of GEARBOX_PAGES_SHOWN, each with its real gearboxes, and the cards of the
 // table 'All transmissions'. Comes with the section's chunk (registry.ts).
 
-import { CARS } from '../../data/cars.ts';
+import { carById } from '../../data/cars.ts';
 import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
 import { t } from '../../i18n/t.ts';
@@ -41,7 +41,7 @@ function variantsOf(id: string): CatalogueVariant[] {
   const records = [page.base, ...page.variants];
   if (records.length < 2) return [];
   return records.map((r) => {
-    const car = r.car ? CARS[r.car] : undefined;
+    const car = r.car ? carById(r.car) : undefined;
     return { id: r.id, href: href(r.id), title: () => (car ? `${car.name} · ${r.name}` : r.name) };
   });
 }

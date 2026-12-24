@@ -9,9 +9,10 @@ import { catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures, type CarFigures } from '../suspension-designer/page-cars.ts';
 import { carById } from './cars.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** Layouts of the stand-ins, front and rear, by shared car id. */
-const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
+const STAND_INS: Readonly<Partial<Record<BodyCarId, CarFigures['layouts']>>> = {
   // An independent front axle and a solid rear one on links (its AwdCar record): the kind of locator is typical.
   'toyota-land-cruiser-100': ['double-wishbone', 'live-axle'],
   // MacPherson struts in front and double wishbones behind: Toyota (GB)'s launch release of 2020, the record's source.
@@ -34,8 +35,8 @@ export function k2ChassisDesign(id: string): ChassisDesign | undefined {
   const entry = catalogueEntry(id);
   if (entry) return entry.design;
   const car = carById(id);
-  if (!car || !Object.hasOwn(STAND_INS, id)) return undefined;
-  if (!made.has(id)) made.set(id, { ...figuresDesign(recordFigures(car, STAND_INS[id]!)), tyre: car.tyre.id });
+  if (!car || !STAND_INS[car.id]) return undefined;
+  if (!made.has(id)) made.set(id, { ...figuresDesign(recordFigures(car, STAND_INS[car.id]!)), tyre: car.tyre.id });
   return made.get(id);
 }
 

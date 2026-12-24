@@ -15,15 +15,16 @@ import { layoutHref, layoutOfRoute, layoutOpen } from './pages.ts';
 import { compareCarOf, raceOf } from './race.ts';
 import { layoutShort } from './short-names.ts';
 import { groupName, j1952Name, laneName, num, weightPct } from './words.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /** The comparison's address for a car. */
-export const compareHref = (car: string): string => formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car } });
+export const compareHref = (car: BodyCarId): string => formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car } });
 
 /** Where a layout is shown: its own page, or the comparison while it has none. */
 export const layoutItemHref = (id: DriveLayoutId): string => (layoutOpen(id) ? layoutHref(id) : compareHref(layoutPage(id)!.car));
 
 /** Whether the comparison races this car. */
-export const layoutCompared = (car: string): boolean => layoutOfCar(car) !== undefined;
+export const layoutCompared = (car: BodyCarId): boolean => layoutOfCar(car) !== undefined;
 
 /** Whether a layout is shown anywhere yet: on its own page, or in the comparison, which races only some of the cars. */
 export const layoutShown = (id: DriveLayoutId): boolean => layoutOpen(id) || layoutCompared(layoutPage(id)!.car);

@@ -31,7 +31,7 @@ describe('the load ladder', () => {
   it.each([
     ['bmw-m3-e30', 32],
     ['civic-type-r-fk8', 16],
-  ])('takes the steps 1, 2, 3 in order under a synthetic load, the real synth with the %s on the crank', (id, coarse) => {
+  ] as const)('takes the steps 1, 2, 3 in order under a synthetic load, the real synth with the %s on the crank', (id, coarse) => {
     // The worklet's loop on a fake clock: process() takes the block's time a model of the thread's work gives, from what
     // the synth does now: the engine's voice, the car's step (half as often at 32 samples) and the gears' voice (light at
     // the second rung). Together 1.7 blocks: no phone keeps up, so the ladder climbs to the top.

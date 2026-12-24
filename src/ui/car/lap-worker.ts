@@ -2,10 +2,11 @@
 // a frame. One request at a time; the answer carries the request's id.
 
 import { carLapData } from './lap-job.ts';
+import type { CarId } from '../../data/ids.ts';
 
 interface Request {
   id: number;
-  car: string;
+  car: CarId;
 }
 
 const scope = self as unknown as { onmessage: ((e: MessageEvent<Request>) => void) | null; postMessage(message: unknown): void };

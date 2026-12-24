@@ -15,6 +15,7 @@ import { brakesOn, pageBase } from './page-brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
 import { BOOT_KG } from './setup.ts';
 import { tyresOf } from './tyre-list.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export const HEAT_RUNS = ['stops', 'descent', 'laps'] as const;
 export type HeatRunKind = (typeof HEAT_RUNS)[number];
@@ -60,7 +61,7 @@ export const HEAT_RANGES: Readonly<Record<HeatNumber, { min: number; max: number
 
 /** What of the page's car the setup depends on. */
 export interface HeatPage {
-  car: string;
+  car: BodyCarId;
   tyre: TyreId;
   /** The site drives its lap with an engine, and the plan gives the laps to the car for the track. */
   laps: boolean;

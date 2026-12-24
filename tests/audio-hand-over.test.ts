@@ -13,6 +13,7 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import type { LoadCommand } from '../src/engine/load.ts';
 import { lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
 import { frame, standIns, thread } from './audio-thread.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 let DriveClass: typeof Drive;
 let ShellAudio: typeof import('../src/shell/audio-host.ts').ShellAudio;
@@ -35,7 +36,7 @@ const vehicle = (cmd: Record<string, unknown>): LoadCommand => ({ kind: 'vehicle
 
 describe('a car at full throttle over a mute and an unmute', () => {
   /** Third gear, flat out: 1.2 s on, then 1.2 s more, with a mute before the first and an unmute before the second. */
-  async function pull(id: string, muted: boolean) {
+  async function pull(id: CarId, muted: boolean) {
     const b = driveOf(factoryBuild(id));
     const d = new DriveClass(b.engine);
     await d.ensureAudio();
@@ -69,7 +70,7 @@ describe('a car at full throttle over a mute and an unmute', () => {
     return { from, speeds, boostDrop, accel, end: d.snapshot() };
   }
 
-  it.each(['civic-type-r-fk8', 'bmw-m3-e30'])('%s pulls on as if nothing had happened', async (id) => {
+  it.each(['civic-type-r-fk8', 'bmw-m3-e30'] as const)('%s pulls on as if nothing had happened', async (id) => {
     const kept = await pull(id, false);
     const over = await pull(id, true);
     // The visitor's car is on boost where it has a turbo, and well below its rev limit, so nothing but the hand-over

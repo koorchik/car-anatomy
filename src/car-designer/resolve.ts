@@ -20,7 +20,7 @@ import { resolveBrakes } from '../brake-designer/constraints.ts';
 import { factoryBrakes } from '../brake-designer/defaults.ts';
 import { sameDesign } from '../brake-designer/design.ts';
 import { onDonor } from '../brake-designer/edit.ts';
-import { engineById } from '../data/engines.ts';
+import { engineById, isCatalogueEngineId } from '../data/engines.ts';
 import { ALL_GEARBOXES, gearboxById } from '../data/gearboxes.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import { drivelineById } from '../data/drivelines.ts';
@@ -35,7 +35,7 @@ import { DIFF_CHOICES, type DiffChoice, type GearboxDesign, type GearboxType } f
 import { catalogueEntry } from '../suspension-designer/catalogue.ts';
 import { resolveChassis } from '../suspension-designer/constraints.ts';
 import { isFactory as isOwnDriveline, resolveDriveline as resolveDrivelineDesign } from '../drive-layout/designer/constraints.ts';
-import { CARS } from '../data/cars.ts';
+import { carById } from '../data/cars.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import {
@@ -46,6 +46,7 @@ import { designable, onAxles } from './driveline.ts';
 import { gearboxBase, ownDiff } from './own.ts';
 import { catalogueEngine, catalogueGearbox, catalogueSuspension } from './recognise.ts';
 import { diameterBound, drivenTyreSize, resolveTyre, tyresOnAxles, validSize, type DiameterBound } from './tyres.ts';
+import type { BodyCarId, GearboxId } from '../data/ids.ts';
 
 export { donorGearboxType, drivenTyreSize, validSize };
 
@@ -64,7 +65,7 @@ export type ResolveNote =
   | { id: 'driveline-donor' }
   | { id: 'brakes' }
   /** Brakes made for another car, of its id, on this one's rims. */
-  | { id: 'brakes-donor'; made: string };
+  | { id: 'brakes-donor'; made: BodyCarId };
 
 type EngineAxis = EngineMount['axis'];
 
@@ -77,7 +78,7 @@ const round = (v: number, step: number): number => Number((Math.round(v / step) 
 /** How a catalogue gearbox's engine sat in its car: a transverse transaxle and a longitudinal one are different units. */
 const gearboxAxis = (id: string): EngineAxis | undefined => {
   const g = gearboxById(id);
-  return g?.car ? CARS[g.car]?.mount.axis : undefined;
+  return g?.car ? carById(g.car)?.mount.axis : undefined;
 };
 
 /**
@@ -87,7 +88,7 @@ const gearboxAxis = (id: string): EngineAxis | undefined => {
  */
 export function gearboxChoices(car: CarRecord): string[] {
   const type = donorGearboxType(car);
-  return [car.gearbox, ...ALL_GEARBOXES.map((g) => g.id)].filter((id, i, all): id is string => {
+  return [car.gearbox, ...ALL_GEARBOXES.map((g) => g.id)].filter((id, i, all): id is GearboxId => {
     if (!id || all.indexOf(id) !== i) return false;
     const g = gearboxById(id);
     return !!g && !!g.car && (id === car.gearbox || !!driveCarById(g.car)) && g.layout.kind === type && gearboxAxis(id) === car.mount.axis;
@@ -102,7 +103,7 @@ function resolveEngine(raw: unknown, car: CarRecord, notes: ResolveNote[]): Buil
   if (isObject(raw)) {
     const id = own(raw, 'catalogue');
     if (typeof id === 'string') {
-      if (engineById(id)) return { catalogue: id };
+      if (isCatalogueEngineId(id)) return { catalogue: id };
       notes.push({ id: 'engine', asked: id.slice(0, 40) });
     } else {
       // Read the way the engine designer reads its links, so a design of any shape builds and links back unchanged.

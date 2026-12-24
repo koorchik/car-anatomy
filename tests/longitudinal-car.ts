@@ -6,6 +6,7 @@ import type { GearboxRecord } from '../src/drivetrain/catalogue.ts';
 import { DECOUPLE_ESTIMATE, type CouplingDef } from '../src/drivetrain/control/coupling.ts';
 import { drivelineOfAwdCar, twoAxleDrive, type Driveline, type InterAxleLink, type TwoAxleDrive } from '../src/drivetrain/driveline.ts';
 import type { DctDesc } from '../src/drivetrain/layouts/dct.ts';
+import type { GearboxId } from '../src/data/ids.ts';
 
 const base = buildAwdDrive('subaru-wrx-sti-va');
 const SPIRAL = [11, 43] as const;
@@ -43,7 +44,7 @@ export const oneShaftDesc = (outputAhead?: boolean): DctDesc => ({
 });
 
 const box: GearboxRecord = {
-  id: 'test/one-shaft-dct', name: 'test', car: null, layout: { kind: 'dct', desc: oneShaftDesc(true) },
+  id: 'test/one-shaft-dct' as GearboxId, name: 'test', car: null, layout: { kind: 'dct', desc: oneShaftDesc(true) },
   published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, verifyNote: '', sources: [], secondary: [], unverified: [],
 };
 

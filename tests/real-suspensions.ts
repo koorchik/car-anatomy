@@ -2,10 +2,12 @@
 // suspension-cars). Each row names its source and its level as docs/suspension-research/real_car_data.md grades it;
 // a figure without a primary or a printed road-test source does not belong here.
 
+import type { SuspensionCarId } from '../src/data/suspension-links.ts';
+
 export interface RealSkidpad {
   /** The page and car (src/data/suspensions/<page>.ts) whose design the model runs. */
   page: string;
-  car: string;
+  car: SuspensionCarId;
   /** Lateral acceleration held on the skidpad, g, and the circle's diameter, ft. */
   g: number;
   diameterFt: number;
@@ -26,7 +28,7 @@ export const REAL_SKIDPADS: readonly RealSkidpad[] = [
 
 export interface RealBraking {
   page: string;
-  car: string;
+  car: SuspensionCarId;
   /** The speed braked from, m/s, and the distance to rest, m. */
   fromMs: number;
   distanceM: number;

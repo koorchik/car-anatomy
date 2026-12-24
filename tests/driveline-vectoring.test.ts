@@ -85,7 +85,7 @@ class Turn {
     this.chassis.v = v;
     this.chassis.preStep(this.veh.bus);
     const { bus, solver } = this.veh;
-    for (const i of [FL, FR, RL, RR]) bus.omega[i] = bus.vx[i]! / bus.rEff[i]!;
+    for (const i of [FL, FR, RL, RR] as const) bus.omega[i] = bus.vx[i]! / bus.rEff[i]!;
     const mean = (bus.omega[FL]! + bus.omega[FR]!) / 2;
     const { core } = solver;
     // Rigid on the front wheels: the through shaft, the housing and the sides go with them until the tyres say otherwise.
@@ -289,7 +289,7 @@ describe('a differential with superposition stages', () => {
   });
 
   it('works on the one driven axle of a DriveCar too, a transaxle\'s included', () => {
-    for (const id of ['bmw-m3-e30', 'civic-type-r-fk8']) {
+    for (const id of ['bmw-m3-e30', 'civic-type-r-fk8'] as const) {
       const { car, drive, gearbox, map } = buildCarDrive(id);
       const line = drivelineOfDriveCar(drive);
       const axle = line.driven as 'front' | 'rear';
@@ -539,7 +539,7 @@ describe('what the record refuses', () => {
       expect(drivelineOfAwdCar(drive.awd).rear).toEqual(drive.driveline.rear);
       const plain = twoAxleDrive({ ...records(), driveline: drive.driveline }, { rearDifferential: { kind: 'open' } });
       expect(plain.core.elements.ids.filter((id) => id.includes('side-clutch'))).toEqual([]);
-      expect(plain.core.members).toEqual(expect.arrayContaining([DIFF_CASE, SIDE_LEFT, SIDE_RIGHT].flatMap((id) => [FRONT + id, REAR + id])));
+      expect(plain.core.members).toEqual(expect.arrayContaining(([DIFF_CASE, SIDE_LEFT, SIDE_RIGHT] as const).flatMap((id) => [FRONT + id, REAR + id])));
     }
   });
 });

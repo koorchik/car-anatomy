@@ -8,13 +8,14 @@ import { newStopMoment, sampleStop, stopDuration, type StopRecord } from '../src
 import { USUAL_SPLIT_CONTROL } from '../src/brakes/split.ts';
 import { Kmh, M, Rad, S } from '../src/brakes/units.ts';
 import { patchWidthM, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
 const DEG = Math.PI / 180;
 const ICE_LEFT: StopRequest['surface'] = ['ice', 'dry', 'ice', 'dry'];
 
-const split = (car: string, more: Partial<StopRequest>): StopRecord =>
+const split = (car: BodyCarId, more: Partial<StopRequest>): StopRecord =>
   stopRunOf({ car, fromKmh: Kmh(80), reactionS: S(0.4), surface: ICE_LEFT, onRoad: true, sides: USUAL_SPLIT_CONTROL, ...more }).finish();
 const endY = (r: StopRecord): number => sampleStop(r, stopDuration(r), newStopMoment()).y;
 
@@ -56,7 +57,7 @@ describe('a stop on it', () => {
     expect(patchWidthM(E30)).toBeGreaterThan(0.15);
   });
 
-  it.each([E30, GT4])('%s: hands keep the car in its lane; without them it turns and leaves for the dry side', (car) => {
+  it.each([E30, GT4] as const)('%s: hands keep the car in its lane; without them it turns and leaves for the dry side', (car) => {
     const [held, let_go] = [split(car, { hands: DEFAULT_HANDS }), split(car, {})];
     expect(held.result.end).toBe('stopped');
     expect(held.result.maxYaw).toBeLessThan(10 * DEG);

@@ -14,6 +14,7 @@ import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { IntoCar } from '../../widgets/into-car.ts';
 import { tyresOf } from '../tyre-list.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 export const DESIGNER_SCENES = ['heat', 'balance', 'stop'] as const;
 export type DesignerSceneId = (typeof DESIGNER_SCENES)[number];
@@ -26,12 +27,12 @@ export interface PageState {
   surface: SurfaceId;
 }
 
-export const ownTyre = (car: string): TyreId => carBodyById(car)!.tyre.id;
+export const ownTyre = (car: BodyCarId): TyreId => carBodyById(car)!.tyre.id;
 
 type Query = Record<'s' | 't' | 'g', string | null>;
 
 /** The keys of the address for a state: null for what is usual, so that a design's address stays as short as it can. */
-export const stateQuery = ({ scene, tyre, surface }: PageState, car: string): Query => ({
+export const stateQuery = ({ scene, tyre, surface }: PageState, car: BodyCarId): Query => ({
   s: scene === DESIGNER_SCENES[0] ? null : scene,
   t: tyre === ownTyre(car) ? null : tyre,
   g: surface === 'dry' ? null : surface,
@@ -40,7 +41,7 @@ export const stateQuery = ({ scene, tyre, surface }: PageState, car: string): Qu
 const known = <T extends string>(list: readonly T[], value: string | undefined, or: T): T => (list.includes(value as T) ? (value as T) : or);
 
 /** The state an address asks for; what it does not name stays as `now` has it, or is the usual one. */
-export function stateFromQuery(query: Readonly<Record<string, string>>, car: string, now?: PageState): PageState {
+export function stateFromQuery(query: Readonly<Record<string, string>>, car: BodyCarId, now?: PageState): PageState {
   const own = ownTyre(car);
   return {
     scene: known(DESIGNER_SCENES, query.s, DESIGNER_SCENES[0]),

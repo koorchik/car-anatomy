@@ -14,6 +14,7 @@ import type { DamperPreset } from '../suspension/setup.ts';
 import type { SpringType } from '../suspension/spring-types.ts';
 import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import { TYRE_IDS } from '../vehicle/vehicle.ts';
+import type { CarId } from '../data/ids.ts';
 
 /** Layouts the designer builds: every axle whose core exists. A steered front axle has links, or is a live axle steered
  *  by a drag link (P13-core); the rear takes any. The pushrod is a double wishbone whose spring and damper a rocker
@@ -200,7 +201,7 @@ type Suffixed<S extends string> = { [K in keyof AxleParams as `${K & string}${S}
 
 export interface CarParams {
   /** The shared car the design started from (src/data/cars.ts), or null. It keeps that car's road load (to-spec.ts). */
-  car: string | null;
+  car: CarId | null;
   /** Mass on the road, driver included, kg; share of it on the front axle; centre of mass above the road, mm. */
   massKg: number;
   frontShare: number;

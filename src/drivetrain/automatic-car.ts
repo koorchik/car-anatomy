@@ -32,14 +32,15 @@ import { stableStep } from './modes.ts';
 import type { DifferentialDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 import type { Source } from '../shared/stated.ts';
+import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
 
 
 /** What the drivetrain needs to know about a car with an automatic, on top of its shared record. */
 export interface AutomaticCar {
   /** Shared car id. */
-  car: string;
+  car: BodyCarId;
   /** Gearbox record of the automatic. */
-  gearbox: string;
+  gearbox: GearboxRecordId;
   finalDrive: FinalDriveDesc;
   differential: DifferentialDef;
   driveline: DrivelineGeometry;

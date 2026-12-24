@@ -23,12 +23,14 @@ import { G } from '../../../vehicle/constants.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { tyresOf } from '../tyre-list.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { oneOf } from '../../../shared/parse.ts';
 
 export const LANES = 4;
 
 /** What a lane may have of its own; what is left out is as for all four. */
 export interface LaneChoice {
-  car: string;
+  car: BodyCarId;
   tyre?: TyreId;
   surface?: SurfaceId;
   abs?: boolean;
@@ -52,7 +54,7 @@ export interface Comparison {
 
 /** A lane with everything settled: what its run is asked with. */
 export interface Lane {
-  car: string;
+  car: BodyCarId;
   tyre: TyreId;
   surface: SurfaceId;
   /** Whether an ABS works in it: never in a car without. */
@@ -76,21 +78,21 @@ export const REACTION_MARKS = [
 ] as const;
 export type ReactionMark = (typeof REACTION_MARKS)[number]['id'];
 
-export const STOP_CARS: readonly string[] = BRAKE_RECORDS.map((r) => r.car);
+export const STOP_CARS: readonly BodyCarId[] = BRAKE_RECORDS.map((r) => r.car);
 
 /** The tyres a car stands on until somebody changes them: those its page of the section opens on. */
-export const ownTyre = (car: string): TyreId => BRAKE_PAGES.find((p) => p.car === car)?.balance?.tyre ?? carBodyById(car)!.tyre.id;
+export const ownTyre = (car: BodyCarId): TyreId => BRAKE_PAGES.find((p) => p.car === car)?.balance?.tyre ?? carBodyById(car)!.tyre.id;
 
 /** Every tyre a lane may have. */
-export const laneTyres = (car: string): readonly TyreId[] => tyresOf(ownTyre(car));
+export const laneTyres = (car: BodyCarId): readonly TyreId[] => tyresOf(ownTyre(car));
 
 const ALL_TYRES: readonly TyreId[] = [...new Set(STOP_CARS.flatMap((car) => [...laneTyres(car)]))];
 
 /** What all four may stand on together: the shared list, the old cars' own tyres after it. */
 export const sharedTyres = (): readonly TyreId[] => ALL_TYRES;
 
-export const hasAbs = (car: string): boolean => brakesOf(car)!.spec.abs;
-export const optionsOf = (car: string): readonly string[] => brakesOf(car)!.options.map((o) => o.id);
+export const hasAbs = (car: BodyCarId): boolean => brakesOf(car)!.spec.abs;
+export const optionsOf = (car: BodyCarId): readonly string[] => brakesOf(car)!.options.map((o) => o.id);
 
 // ---- The prepared comparisons, which ItemNav and ← → walk
 
@@ -177,12 +179,12 @@ export function clampComparison(asked: { readonly [K in keyof Comparison]?: unkn
   const shared = {
     speedKmh: Kmh(number(asked.speedKmh, d.speedKmh, SPEED)),
     reactionS: S(number(asked.reactionS, d.reactionS, REACTION)),
-    surface: SURFACE_IDS.includes(asked.surface as SurfaceId) ? (asked.surface as SurfaceId) : d.surface,
-    tyre: sharedTyres().includes(asked.tyre as TyreId) ? (asked.tyre as TyreId) : null,
+    surface: oneOf(SURFACE_IDS, asked.surface) ?? d.surface,
+    tyre: oneOf(sharedTyres(), asked.tyre),
     abs: asked.abs !== false,
     hot: asked.hot === true,
   };
-  const given = (Array.isArray(asked.lanes) ? (asked.lanes as unknown[]) : []).filter((l): l is LaneChoice => typeof l === 'object' && l !== null && STOP_CARS.includes((l as LaneChoice).car)).slice(0, LANES);
+  const given = (Array.isArray(asked.lanes) ? (asked.lanes as unknown[]) : []).filter((l): l is LaneChoice => typeof l === 'object' && l !== null && oneOf(STOP_CARS, (l as { car?: unknown }).car) !== null).slice(0, LANES);
   // Fewer cars than lanes: the others of the site stand beside them.
   const rest = STOP_CARS.filter((car) => !given.some((l) => l.car === car)).map((car): LaneChoice => ({ car }));
   const lanes = [...given, ...rest, ...STOP_CARS.map((car): LaneChoice => ({ car }))].slice(0, LANES);
@@ -228,15 +230,21 @@ function laneCode({ car, tyre, surface, abs, hot, option }: LaneChoice): string 
   return [car, ...own.filter((x) => x !== undefined)].join('.');
 }
 
-function readLane(code: string): LaneChoice {
-  const [car, ...words] = code.split('.');
-  const lane: LaneChoice = { car: car! };
+/** The lane a code names, null for a car the page has not. */
+function readLane(code: string): LaneChoice | null {
+  const [asked, ...words] = code.split('.');
+  const car = oneOf(STOP_CARS, asked);
+  if (car === null) return null;
+  const lane: LaneChoice = { car };
   for (const word of words) {
     if (word === WORDS.abs || word === WORDS.noabs) lane.abs = word === WORDS.abs;
     else if (word === WORDS.hot || word === WORDS.cold) lane.hot = word === WORDS.hot;
-    else if (SURFACE_IDS.includes(word as SurfaceId)) lane.surface = word as SurfaceId;
-    else if (sharedTyres().includes(word as TyreId)) lane.tyre = word as TyreId;
-    else lane.option = word;
+    else {
+      const [surface, tyre] = [oneOf(SURFACE_IDS, word), oneOf(sharedTyres(), word)];
+      if (surface) lane.surface = surface;
+      else if (tyre) lane.tyre = tyre;
+      else lane.option = word;
+    }
   }
   return lane;
 }

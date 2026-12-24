@@ -8,6 +8,7 @@
 import type { DifferentialDef } from './spec.ts';
 import type { SuperpositionDef } from './vectoring-axle.ts';
 import type { Source } from '../shared/stated.ts';
+import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
 
 /**
  * A point in the car's FRONT-AXLE frame (ISO 8855: x forward, y left, z up, metres; origin on the road under the
@@ -80,9 +81,9 @@ export interface DrivelineDynamics {
 
 export interface DriveCar {
   /** Shared car id. */
-  car: string;
+  car: BodyCarId;
   /** Gearbox record: page or page/variant ('manual-rwd'). */
-  gearbox: string;
+  gearbox: GearboxRecordId;
   finalDrive: FinalDriveDesc;
   differential: DifferentialDef;
   /** Superposition stages on the open differential (stage V1c); two clutches need another driven axle to be driven from. */

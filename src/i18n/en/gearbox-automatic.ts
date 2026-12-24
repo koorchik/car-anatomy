@@ -1,8 +1,9 @@
 import type { GearboxArticle } from '../../drivetrain/catalogue.ts';
 import type { GearboxTextEn } from './apply-gearbox.ts';
+import type { GearboxId } from '../../data/ids.ts';
 
 /** English for the automatic gearbox page, by record id. */
-export const GEARBOX_AUTOMATIC_EN: Record<string, GearboxTextEn> = {
+export const GEARBOX_AUTOMATIC_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>> = {
   automatic: {
     verifyNote:
       'The gear ratios, the reverse and the final drive come from Toyota\'s 2024 technical specifications of the GR Supra, and the joins between the sets, the shift matrix and the 500 N·m torque rating from ZF\'s manual. We took the gearset teeth 48/96, 54/96, 60/96 and 24/102 from the English Wikipedia, ' +

@@ -16,6 +16,7 @@ import {
   axleKeyOf, axleOf, PARK_KEYS, parkingShoes, type AxleEnd, type AxleKey, type AxleParams, type BrakeDesign, type CarKey, type CarParams, type DesignKey, type ShoeParams,
 } from './design.ts';
 import { DEFAULT_DONOR, discRoomMm, drumRoomMm, factoryBrakes, hasMotors, isDonor, rimMm } from './defaults.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 /** Why a limit sits where it does, or a choice had to give way, when something else sets it. */
 export type LimitReason =
@@ -100,7 +101,7 @@ function shoeRange(key: ShoeSize, s: ShoeParams, drum: Range): Range {
 }
 
 /** Limits of one parameter of an axle, given the others of it. */
-function axleRange(car: string, end: AxleEnd, key: AxleNumericKey, a: AxleParams): Range {
+function axleRange(car: BodyCarId, end: AxleEnd, key: AxleNumericKey, a: AxleParams): Range {
   if (isShoeSize(key)) {
     const room = drumRoomMm(rimMm(car, end));
     return shoeRange(key, a, { min: 60, max: Math.min(200, room), maxWhy: room < 200 ? 'rim' : undefined });

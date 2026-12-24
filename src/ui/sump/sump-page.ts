@@ -5,7 +5,7 @@
 // canonical one (L2); an address opens it at ls= (metres from the start, from another page) or lt= (seconds into this
 // page's own lap), and the sound follows it with the engine under load (src/vehicle/lap-trace-load.ts), boost and all.
 
-import { engineById, engineFacts } from '../../data/engines.ts';
+import { engineById, engineFacts, isCatalogueEngineId } from '../../data/engines.ts';
 import { oilMark } from '../../data/stated-systems.ts';
 import { DEFAULT_SUMP_CAR, genericCar, SUMP_CARS, sumpCarFor, type SumpCar } from '../../data/sump-cars.ts';
 import { sectorName, TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -392,7 +392,7 @@ export class SumpPage {
     if (car) return { source: { kind: 'car', car }, params };
     // A catalogue engine outside the selection rides in the generic car.
     const spec = engineById(path);
-    if (spec && spec.layout.kind !== 'wankel') {
+    if (spec && isCatalogueEngineId(path) && spec.layout.kind !== 'wankel') {
       const facts = engineFacts(path);
       return { source: { kind: 'car', car: { engineId: path, vehicle: genericCar(spec.example, facts?.powerHp ?? 300), well: 'middle', note: '', sources: [], secondary: [], unverified: ['massKg'] } }, params };
     }

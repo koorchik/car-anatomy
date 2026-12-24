@@ -8,7 +8,7 @@
 // to its ratios, so taking a pair back to the picker changes little. What the records do not say (synchronisers,
 // damper, the Civic's clutch, the differentials' missing values) is the core's estimate, as the whole model takes it.
 
-import { CARS } from '../data/cars.ts';
+import { carById } from '../data/cars.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import { engineById } from '../data/engines.ts';
 import { ALL_GEARBOXES } from '../data/gearboxes.ts';
@@ -30,12 +30,13 @@ import { mainAxle, ownLine } from './line-car.ts';
 import { designDiff } from './vehicle.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, GEAR_COUNTS, ladder, type GearboxDesign, type GearboxType, type PairSetting } from './design.ts';
 import { clampToHold, clutchHoldNm } from './vehicle.ts';
+import { isCarId, type BodyCarId } from '../data/ids.ts';
 
 /**
  * Porsche's US specifications give the 911 Carrera T's manual a 9.0 in (229 mm) clutch; the others take the core's 228 mm.
  * @source gearboxes/published-clutch
  */
-const PUBLISHED_CLUTCH_MM: Readonly<Record<string, number>> = { 'porsche-911-carrera-t-992': 229 };
+const PUBLISHED_CLUTCH_MM: Readonly<Partial<Record<BodyCarId, number>>> = { 'porsche-911-carrera-t-992': 229 };
 /** @source gearboxes/dry-clutch */
 const DEFAULT_CLUTCH_MM = 228;
 
@@ -58,14 +59,14 @@ const mostCommon = (values: number[]): number => {
 };
 
 /** The same parts of a car whose engine turns both axles (line.ts): the axle a design's own fields set, and the clutch. */
-function awdParts(carId: string): Pick<DriveCar, 'finalDrive' | 'differential'> & { dynamics: { clutch: Driveline['clutch'] } } | null {
-  const line = ownLine(carId);
+function awdParts(carId: BodyCarId): Pick<DriveCar, 'finalDrive' | 'differential'> & { dynamics: { clutch: Driveline['clutch'] } } | null {
+  const line = isCarId(carId) ? ownLine(carId) : null;
   if (!line) return null;
   const { finalDrive, device } = line[mainAxle(line)]!;
   return { finalDrive, differential: device.kind === 'twin-clutch' || device.kind === 'superposition' ? { kind: 'open' } : device, dynamics: { clutch: line.clutch } };
 }
 
-const copyName = (record: GearboxRecord, carId: string): string => `${record.name} · ${CARS[carId]!.name}`;
+const copyName = (record: GearboxRecord, carId: BodyCarId): string => `${record.name} · ${carById(carId)!.name}`;
 
 const catalogueNames = new Set(
   ALL_GEARBOXES.flatMap((g) => {
@@ -80,7 +81,7 @@ export const changedName = (name: string): string => (catalogueNames.has(name) ?
 /** A catalogue gearbox in its car as a design; throws for a record hasDesignCopy (copyable.ts) refuses. */
 export function designFromRecord(record: GearboxRecord): GearboxDesign {
   if (!record.car) throw new Error(`${record.id} sits in no car`);
-  const car = CARS[record.car]!;
+  const car = carById(record.car)!;
   const drive = driveCarById(record.car) ?? awdParts(record.car);
   if (!drive) throw new Error(`no DriveCar for ${record.car}`);
   const layout = record.layout;
@@ -167,7 +168,7 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
  * car's, as for every copy. It keeps the record as its factory: the figures the page compares with are the record's.
  */
 function dctDesignFromRecord(record: GearboxRecord): GearboxDesign {
-  const car = CARS[record.car!]!;
+  const car = carById(record.car!)!;
   const drive = driveCarById(record.car!)!;
   if (record.layout.kind !== 'dct') throw new Error(`${record.id} is no dual-clutch box`);
   const desc = record.layout.desc;

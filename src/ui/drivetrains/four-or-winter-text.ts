@@ -5,8 +5,9 @@ import { t } from '../../i18n/t.ts';
 import { stopHref } from '../widgets/shoe.ts';
 import type { FourOrWinter } from './four-or-winter.ts';
 import { esc, num } from './words.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
-export function fourOrWinterText({ surface, four, two }: FourOrWinter, carId: string): string {
+export function fourOrWinterText({ surface, four, two }: FourOrWinter, carId: BodyCarId): string {
   const figures = { a: num(two.pullG, 2), b: num(four.pullG, 2) };
   const pull =
     two.pullG > four.pullG

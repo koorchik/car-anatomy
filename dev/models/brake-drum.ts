@@ -7,8 +7,9 @@ import { brakesOf } from '../../src/data/brake-records.ts';
 import { DrumBrakeModel } from '../../src/scene/brakes/drum-brake.ts';
 import { drumSetup, pressAt, type DrumSetup } from '../../src/scene/brakes/drum-layout.ts';
 import { defineModel } from '../model-api.ts';
+import type { BodyCarId } from '../../src/data/ids.ts';
 
-const DRUMS: Array<{ value: string; label: string; car: string; axle: 'front' | 'rear' }> = [
+const DRUMS: Array<{ value: string; label: string; car: BodyCarId; axle: 'front' | 'rear' }> = [
   { value: 'luaz-front', label: 'ЛуАЗ-969М, спереду', car: 'luaz-969m', axle: 'front' },
   { value: 'luaz-rear', label: 'ЛуАЗ-969М, ззаду', car: 'luaz-969m', axle: 'rear' },
   { value: 'e30', label: 'BMW M3 E30, ручник у диску', car: 'bmw-m3-e30', axle: 'rear' },

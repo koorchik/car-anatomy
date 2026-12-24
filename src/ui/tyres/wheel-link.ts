@@ -13,6 +13,7 @@ import { outerDiameterM } from '../../vehicle/tyre-size.ts';
 import { sizeWith } from './lanes.ts';
 import { COMPARE_CARS, DEFAULT_STATE, factorySizes, queryOf } from './state.ts';
 import { DEFAULT_SETTINGS, onStep, PRESSURE, type TyreSettings } from './state-code.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export interface Wheel {
   readonly type: TyreChoice;
@@ -24,7 +25,7 @@ export interface Wheel {
   readonly pressure: BarGauge;
 }
 
-type Fitted = Pick<TyreSettings, 'axle' | 'front' | 'rear' | 'profile'> & { readonly car: string; readonly size: TyreDims };
+type Fitted = Pick<TyreSettings, 'axle' | 'front' | 'rear' | 'profile'> & { readonly car: BodyCarId; readonly size: TyreDims };
 
 const widthOn = (axle: Axle, change: Millimetres): Pick<TyreSettings, 'front' | 'rear'> =>
   axle === 0 ? { front: change, rear: DEFAULT_SETTINGS.rear } : { front: DEFAULT_SETTINGS.front, rear: change };
@@ -66,9 +67,10 @@ export function nearestWheel(size: TyreDims): Fitted {
 }
 
 const ownWheel = ({ car, axle }: Wheel): Fitted | null => {
-  if (!COMPARE_CARS.some(({ id }) => id === car)) return null;
+  const own = COMPARE_CARS.find(({ id }) => id === car)?.id;
+  if (!own) return null;
   const { front, rear, profile } = DEFAULT_SETTINGS;
-  return { car: car!, axle, front, rear, profile, size: factorySizes(car!)[axle] };
+  return { car: own, axle, front, rear, profile, size: factorySizes(own)[axle] };
 };
 
 const same = (a: TyreDims, b: TyreDims): boolean => a.widthMm === b.widthMm && a.aspect === b.aspect && a.rimIn === b.rimIn;

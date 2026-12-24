@@ -9,13 +9,14 @@ import { t } from '../../i18n/t.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { TYRE_MU } from '../../vehicle/tyre-data.ts';
 import { num } from './words.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /** Share of the tyres' peak the protocol's driver keeps to, and how long a shift by hand leaves the clutch open, s. */
 export const DRIVER_GRIP = 0.98;
 export const HAND_SHIFT_S = 0.25;
 
 /** Whether the car's gearbox hands the drive over without letting go of it: two clutches. */
-function shiftsUnderPower(carId: string): boolean {
+function shiftsUnderPower(carId: BodyCarId): boolean {
   const power = drivelineById(carId)?.power;
   return !!power && 'gearbox' in power && power.gearbox.startsWith('dct/');
 }

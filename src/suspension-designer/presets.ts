@@ -46,7 +46,7 @@ function build(car: Partial<CarParams>, front: DesignLayout, rear: DesignLayout,
 export const CATALOGUE_PRESETS: readonly ChassisPreset[] = CHASSIS_CATALOGUE.map((entry) => ({
   id: entry.id,
   // A make and model reads the same in both languages.
-  name: CARS[entry.id]!.name,
+  name: CARS[entry.id].name,
   note: t('Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число й підсилювач керма та діаметри стабілізаторів теж, де їх називає документ, а решта керма типова.'),
   kind: 'catalogue',
   design: once(() => entry.design),

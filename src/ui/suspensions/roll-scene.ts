@@ -43,6 +43,8 @@ import {
   chryslerHtml, inertiaNote, loadLegendHtml, rollRows, understeerCaption, wheelsCaption, type RollFacts,
 } from './roll-text.ts';
 import { PAGE_COLORS } from './travel-scene.ts';
+import type { SuspensionCarId } from '../../data/suspension-links.ts';
+import { isCarId } from '../../data/ids.ts';
 
 /** Where the scene opens: the lateral acceleration, g. */
 const OPENING_G = 0.6;
@@ -102,7 +104,7 @@ export type SceneAxle = RollAxle | RollBeamAxle | RollSolidAxle;
 /** The box and its relay linkage an independent front axle is drawn with, null for a rack. A page car whose front stands
  *  in for one the designer cannot build keeps the rack: the linkage of its own box is not the relay one
  *  (src/suspension-designer/steering-cars.ts, the Beetle). */
-export function frontRelay(design: ChassisDesign, carId: string | null): RelayGear | null {
+export function frontRelay(design: ChassisDesign, carId: SuspensionCarId | null): RelayGear | null {
   if (carId !== null && SUSPENSION_PAGES.some((p) => p.cars.some((c) => c.link.car === carId && c.frontStandIn))) return null;
   const steering = chassisToSpec(design).steering;
   return steering && !steering.beam ? relayGear(steering.gear) : null;
@@ -111,7 +113,7 @@ export function frontRelay(design: ChassisDesign, carId: string | null): RelayGe
 /** The two axles of a design as the whole-car models draw them (the roll and the pitch scenes): a twist beam (stage
  *  P6a) or a solid axle (stage P6b) whole, an independent one as its two corners, with
  *  the steering gear of the page car `carId` (frontRelay). */
-export function sceneAxles(design: ChassisDesign, carId: string | null = null): [SceneAxle, SceneAxle] {
+export function sceneAxles(design: ChassisDesign, carId: SuspensionCarId | null = null): [SceneAxle, SceneAxle] {
   const axle = (end: 'F' | 'R', which: 'front' | 'rear'): SceneAxle => {
     const a = axleOf(design, end);
     if (isSolid(a.layout)) {
@@ -131,9 +133,10 @@ export function sceneAxles(design: ChassisDesign, carId: string | null = null): 
 }
 
 /** A real car's glass shell from P7-geom for the whole-car view, where the car has one. */
-export function sceneShell(carId: string | null): CarChassis | null {
-  if (!carId || !Object.hasOwn(CHASSIS_CARS, carId) || !Object.hasOwn(CARS, carId)) return null;
-  return carChassis(CARS[carId]!, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+export function sceneShell(carId: SuspensionCarId | null): CarChassis | null {
+  const chassis = isCarId(carId) ? CHASSIS_CARS[carId] : undefined;
+  if (!isCarId(carId) || !chassis) return null;
+  return carChassis(CARS[carId], chassis, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
 }
 
 /** The scene's tools under the stage: the lateral acceleration, the view, the construction. */
@@ -345,12 +348,12 @@ export class RollScene {
   }
 
   /** The car's key: what it is, its bars and the lowering. */
-  private keyOf(design: ChassisDesign, carId: string | null, lowered: boolean): string {
+  private keyOf(design: ChassisDesign, carId: SuspensionCarId | null, lowered: boolean): string {
     return JSON.stringify([carId, design, lowered]);
   }
 
   /** Builds (or finds) the chassis of a design and everything the scene reads from it at once. */
-  private build(design: ChassisDesign, carId: string | null, lowered: boolean): Built {
+  private build(design: ChassisDesign, carId: SuspensionCarId | null, lowered: boolean): Built {
     const key = this.keyOf(design, carId, lowered);
     const hit = this.cache.get(key);
     if (hit) return hit;
@@ -449,7 +452,7 @@ export class RollScene {
     this.showCamberChart();
   }
 
-  private newModel(design: ChassisDesign, carId: string | null, chassis: Chassis): RollModel {
+  private newModel(design: ChassisDesign, carId: SuspensionCarId | null, chassis: Chassis): RollModel {
     return new RollModel({
       view: this.view,
       chassis,

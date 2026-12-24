@@ -29,6 +29,7 @@ import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import type { VehicleLoad, VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { STI, YARIS } from './awd-load.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const E30 = 'bmw-m3-e30';
@@ -41,7 +42,7 @@ const SPLIT: TractionRequest['surface'] = ['ice', 'dry', 'ice', 'dry'];
 
 const at = (r: K2Record, t: number) => sampleK2(r, t, newK2Moment());
 const atEnd = (r: K2Record) => at(r, k2Duration(r));
-const start = (car: string, surface: TractionRequest['surface'], traction: boolean): K2Record => tractionRunOf({ car, surface, traction }).finish();
+const start = (car: BodyCarId, surface: TractionRequest['surface'], traction: boolean): K2Record => tractionRunOf({ car, surface, traction }).finish();
 /** Mean over the run after `from` s of what `of` reads. */
 function mean(r: K2Record, from: number, of: (m: ReturnType<typeof newK2Moment>) => number): number {
   const m = newK2Moment();
@@ -84,7 +85,7 @@ describe('a start on a road that is slippery all over', () => {
 
   it('with four driven wheels it holds them by the estimated speed, and is no slower for it', () => {
     const { spec } = brakesOf(GT4)!;
-    for (const car of [STI, YARIS]) {
+    for (const car of [STI, YARIS] as const) {
       for (const surface of ['ice', 'snow'] as const) {
         const [spun, held] = [false, true].map((on) => new K2Run(carOnBrakes(car, spec, on), { ...TRACTION_START, surfaceMu: underWheels(surface) }).finish());
         expect(atEnd(held!).x / atEnd(spun!).x, `${car}, ${surface}`).toBeGreaterThan(1.03);
@@ -100,7 +101,7 @@ describe('a start on a road that is slippery all over', () => {
 
 describe('wheels that the flywheel spins', () => {
   /** The gas down before the clutch bites (droppedStart). */
-  const dropped = (id: string, traction: boolean, road: (t: number) => SurfaceId) => droppedStart(carOnBrakes(id, (brakesOf(id) ?? brakesOf(GT4)!).spec, traction), road);
+  const dropped = (id: BodyCarId, traction: boolean, road: (t: number) => SurfaceId) => droppedStart(carOnBrakes(id, (brakesOf(id) ?? brakesOf(GT4)!).spec, traction), road);
 
   it.each([[E30, 1.1, 1.15, 1.05], [GT4, 1, 1.08, 1.02], [STI, 0.97, 1.05, 1.05]] as const)('%s: a clutch that bites an engine at its limit costs no way against spinning wheels', (id, dry, wet, snow) => {
     for (const [road, gain] of [['dry', dry], ['wet', wet], ['snow', snow]] as const) {
@@ -231,7 +232,7 @@ describe('the gas floored in a wet bend', () => {
 describe('a car that has no need of it', () => {
   it.each([...CARS, STI, YARIS])('%s: a dry road at part throttle is the same to the bit', (car) => {
     const [plain, own] = [false, true].map((on) => {
-      const run = onCrank(carOnBrakes(car, (brakesOf(car) ?? brakesOf(GT4)!).spec, on), 'dry');
+      const run = onCrank(carOnBrakes(car as BodyCarId, (brakesOf(car as BodyCarId) ?? brakesOf(GT4)!).spec, on), 'dry');
       run.sim.startImmediately();
       run.sim.pedal = 0.3;
       run.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
@@ -315,6 +316,6 @@ describe('as one of the electronics', () => {
       if (a.load.chassis.v !== b.load.chassis.v) throw new Error(`the copy parts at step ${i}`);
     }
     expect(b.load.snapshot().values).toEqual(a.load.snapshot().values);
-    expect([FL, FR, RL, RR].map((w) => b.load.vehicle.bus.omega[w])).toEqual([FL, FR, RL, RR].map((w) => a.load.vehicle.bus.omega[w]));
+    expect(([FL, FR, RL, RR] as const).map((w) => b.load.vehicle.bus.omega[w])).toEqual([FL, FR, RL, RR].map((w) => a.load.vehicle.bus.omega[w]));
   }, RUNS_MS);
 });

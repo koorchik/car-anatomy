@@ -46,6 +46,7 @@ import './layout.css';
 import './awd.css';
 import './split.css';
 import './electric.css';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
@@ -286,7 +287,7 @@ export class LayoutPages implements PanelHost {
 
   // ---- The car ----
 
-  private setCar(id: OpenLayoutId, car: string): void {
+  private setCar(id: OpenLayoutId, car: BodyCarId): void {
     // Two cars of one layout are there to be set against each other: the road, the grade and the torque at the input stay.
     const kept = this.page?.id === id ? { grounds: this.setup.grounds, grade: this.setup.grade, input: this.setup.input, ...(this.setup.tyre ? { tyre: this.setup.tyre } : {}) } : null;
     this.joints = null;
@@ -301,7 +302,7 @@ export class LayoutPages implements PanelHost {
     this.loadArticle(id, car);
   }
 
-  private loadArticle(id: OpenLayoutId, car: string): void {
+  private loadArticle(id: OpenLayoutId, car: BodyCarId): void {
     const about = this.el('dlp-about');
     const { made } = this;
     const code = LAYOUT_ROWS[id].article();

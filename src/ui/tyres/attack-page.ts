@@ -61,6 +61,7 @@ import { sizeWith } from './lanes.ts';
 import { widthText } from './setup-panel.ts';
 import { factorySizes } from './state.ts';
 import { bar, degrees, esc, inSentence, mm, num, sizeText, speedText } from './words.ts';
+import { hasAttack } from './attack-target.ts';
 
 const BODY_CLASS = 'tyres-attack';
 const PANEL_CLOSED = 'panel-closed';
@@ -166,7 +167,10 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
     audio.level.onChange(() => this.action.setVolume(audio.level.volume));
     onSegment(this.el('tya-speed'), (v) => this.setSpeed(v === '4' ? 4 : 1));
     this.el('tya-restart').addEventListener('click', () => this.toLap(0, Metres(0)));
-    this.el('tya-car').addEventListener('change', (e) => this.edit({ car: (e.target as HTMLSelectElement).value }));
+    this.el('tya-car').addEventListener('change', (e) => {
+      const { value } = e.target as HTMLSelectElement;
+      if (hasAttack(value)) this.edit({ car: value });
+    });
     this.el('tya-tyre').addEventListener('change', (e) => this.edit(withTyre(this.state, (e.target as HTMLSelectElement).value as TyreId)));
     for (let seat = 0; seat < MOST_GHOSTS; seat++) {
       this.el(`tya-ghost-${seat}`).addEventListener('change', (e) => this.edit({ ghosts: withGhost(this.state, seat, ((e.target as HTMLSelectElement).value || null) as TyreId | null) }));

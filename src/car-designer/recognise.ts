@@ -15,6 +15,7 @@ import type { DrivelineChoice } from './build.ts';
 import { chassisOnTyres } from './chassis-in-car.ts';
 import { drivenFrontShare } from './driveline.ts';
 import { gearboxCopy, type DiffFields } from './own.ts';
+import type { EngineId } from '../data/ids.ts';
 
 /** The same plain data, numbers within `tol`. */
 function same(a: unknown, b: unknown, tol: number): boolean {
@@ -31,7 +32,7 @@ const without = <T extends object>(o: T, keys: readonly string[]): Partial<T> =>
 const PIN_DEG = 0.051;
 
 /** The catalogue engine this design is, but for its sump and oil (a build keeps those apart); the donor's own first. */
-export function catalogueEngine(d: Design, car: CarRecord): string | null {
+export function catalogueEngine(d: Design, car: CarRecord): EngineId | null {
   const named = CATALOGUE_CHOICES.filter((c) => c.name.endsWith(d.name)).map((c) => c.id);
   for (const id of d.name ? [car.engine, ...named.filter((x) => x !== car.engine)] : []) {
     const copy = designFromSpec(engineById(id)!);

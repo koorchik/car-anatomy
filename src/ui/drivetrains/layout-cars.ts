@@ -11,15 +11,16 @@ import type { Route } from '../../shell/routes.ts';
 import type { PageAction } from '../../shell/title-block.ts';
 import { layoutHref, layoutOfRoute, layoutOpen } from './pages.ts';
 import { layoutShort } from './short-names.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /** The cars a page lets the visitor choose from, its own first; none while it has only one or is still to open. */
-const choiceOf = ({ id, car, variants }: DriveLayoutPage): readonly string[] => (variants.length && layoutOpen(id) ? [car, ...variants] : []);
+const choiceOf = ({ id, car, variants }: DriveLayoutPage): readonly BodyCarId[] => (variants.length && layoutOpen(id) ? [car, ...variants] : []);
 
 /** The page's own car goes by the layout's id, as the own example of every section's item does. */
-const variantId = (page: DriveLayoutPage, car: string): string => (car === page.car ? page.id : car);
+const variantId = (page: DriveLayoutPage, car: BodyCarId): string => (car === page.car ? page.id : car);
 
-export const carYears = (car: string): string => carBodyById(car)!.years.replace('-', '–');
-export const carLine = (car: string): string => `${carBodyById(car)!.name}, ${carYears(car)}`;
+export const carYears = (car: BodyCarId): string => carBodyById(car)!.years.replace('-', '–');
+export const carLine = (car: BodyCarId): string => `${carBodyById(car)!.name}, ${carYears(car)}`;
 
 export const layoutVariants = (page: DriveLayoutPage): CatalogueVariant[] =>
   choiceOf(page).map((car) => ({ id: variantId(page, car), href: layoutHref(page.id, car), title: () => carLine(car) }));

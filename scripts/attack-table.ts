@@ -13,6 +13,7 @@ import { AttackRun, bestLap } from '../src/tyres/attack.ts';
 import { tyreVertical } from '../src/vehicle/tyre-data.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { RL, WHEELS } from '../src/vehicle/wheel-bus.ts';
+import { askedRecordCar } from './asked-car.ts';
 
 const [carId = 'porsche-718-cayman-gt4', laps = '10'] = process.argv.slice(2);
 const scene = SUMP_CARS.find((c) => c.vehicle.carId === carId);
@@ -30,7 +31,7 @@ for (const [air, road] of DAYS) {
   console.log(`\nair ${air} °C, road ${road} °C: seconds a lap; the hotter rear wheel after the last one, skin / bulk °C, bar`);
   for (const tyre of TYPES) {
     const bar = BarGauge(tyreVertical(tyre).nominalBar);
-    const run = new AttackRun(attackSpec(CARS[carId]!, scene.vehicle, powertrain, {
+    const run = new AttackRun(attackSpec(CARS[askedRecordCar(carId)], scene.vehicle, powertrain, {
       tyre, sizes: null, pressures: [bar, bar], air: Celsius(air), road: Celsius(road), laps: +laps, pace: 'flat-out', resetAfter: null,
     }));
     while (!run.advance(1)) passes++;

@@ -31,6 +31,7 @@ import { SCENE_MODULES, sceneModule } from './scenes.ts';
 import { showSuspensionLink } from './suspension-link.ts';
 import { esc } from './words.ts';
 import './brakes.css';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
@@ -82,7 +83,7 @@ export class BrakePages implements SceneHost, DemoStage {
   /** The brakes of a demonstration's step, over the visitor's own, which stay in the address. */
   private worn: BrakeDesign | null = null;
   /** The visitor's design, read once for an address. */
-  private read: { car: string; b: string | undefined; design: BrakeDesign } | null = null;
+  private read: { car: BodyCarId; b: string | undefined; design: BrakeDesign } | null = null;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;

@@ -31,6 +31,7 @@ import { espFigures, espTables } from './brake-table-esp.ts';
 import { splitTables } from './brake-table-split.ts';
 import { tractionTables } from './brake-table-traction.ts';
 import { stopTables } from './brake-table-stops.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 /** Fit: a constant was set by it. Check: none was. Later: its model is not built yet. None: nothing to hold it against. */
 type Status = 'fit' | 'check' | 'none';
@@ -61,7 +62,7 @@ const KMH_PER_MPH = 1.609344;
 const M_PER_FT = 0.3048;
 
 /** The stop from 100 km/h with every brake beyond the tyres and the ideal anti-lock: cold brakes, as the first stop is. */
-function firstStop(car: string, tyre: TyreId): number {
+function firstStop(car: BodyCarId, tyre: TyreId): number {
   const spec = rollSpec(catalogueEntry(car)!.design, car);
   return brakingDistance(rollChassis({ ...spec, tyre }), 100 / 3.6)!;
 }
@@ -78,7 +79,7 @@ around('E30 100–0, street', 'auto motor und sport 2022, 39.5 m', 'check', firs
 }
 rows.push({ what: 'LuAZ 80–0, 1360 kg', source: 'owner’s manual, 1989', status: 'none', target: '≤ 50.7 m', model: 'a norm, not a measurement; the model stops the car with its driver alone' });
 {
-  const off = (car: string, tyre: TyreId): number =>
+  const off = (car: BodyCarId, tyre: TyreId): number =>
     Math.max(...[0.3, 0.7, 1].map((z) => {
       const { fz } = settleAt(brakeChassis(car, tyre), { ax: -z * G });
       const settled = (fz[0]! + fz[1]!) / (fz[0]! + fz[1]! + fz[2]! + fz[3]!);
@@ -152,7 +153,7 @@ figure('Ten stops, lost before the last', AMS, 'check', ten[ten.length - 2]!.aft
   around('E30 pressure at 1 g', 'docs/research/brakes.md, 1', 'check', new WheelFriction(brakesOf(E30)!.spec.front).pressureFor(torque, COLD_MU.street, true) / PA_PER_BAR, 65, 0.1, 'bar');
 }
 for (const surface of ['dry', 'wet'] as const) {
-  const cycles = (car: string, tyre: TyreId): Float64Array => stopRunOf({ car, tyre, surface, fromKmh: Kmh(100) }).finish().result.cyclesPerS;
+  const cycles = (car: BodyCarId, tyre: TyreId): Float64Array => stopRunOf({ car, tyre, surface, fromKmh: Kmh(100) }).finish().result.cyclesPerS;
   figure(`ABS cycles, GT4, ${surface}, front`, 'BMW, Fundamentals of ABS', 'check', cycles(GT4, 'semi')[0]!, 2, 15, 'Hz', 1);
   figure(`ABS cycles, E30, ${surface}, the busiest wheel`, 'BMW, Fundamentals of ABS', 'check', Math.max(...cycles(E30, 'street')), 2, 15, 'Hz', 1);
 }

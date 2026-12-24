@@ -30,6 +30,7 @@ import { compareText } from '../src/ui/brakes/abs-words.ts';
 import { ownTyre, requestOf, type Lane } from '../src/ui/brakes/stop/comparison.ts';
 import { StopClock } from '../src/ui/brakes/stop-clock.ts';
 import { PeakSlip } from '../src/drive-layout/overlay-frame.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -245,8 +246,8 @@ describe('the clock', () => {
 
 const balance: BrakeSetup = factorySetup(E30, brakePage('floating')!.balance!);
 const FULL_G = 1.8;
-const balanceOf = (car: string): PageBalance => BRAKE_PAGES.find((p) => p.car === car)!.balance!;
-const ask = (car: string, setup: BrakeSetup, flat: Partial<FlatSetup> = {}): StopRequest => flatRequest(car, balanceOf(car), setup, { ...FLAT_FACTORY, ...flat }, carBodyById(car)!.published.vmaxKmh, FULL_G);
+const balanceOf = (car: BodyCarId): PageBalance => BRAKE_PAGES.find((p) => p.car === car)!.balance!;
+const ask = (car: BodyCarId, setup: BrakeSetup, flat: Partial<FlatSetup> = {}): StopRequest => flatRequest(car, balanceOf(car), setup, { ...FLAT_FACTORY, ...flat }, carBodyById(car)!.published.vmaxKmh, FULL_G);
 
 /** The page's car with that share of the force at the front. */
 const shared = (share: number): BrakeSetup => ({ ...balance, brakes: withPageShare(balance.brakes, balanceOf(E30), share) });

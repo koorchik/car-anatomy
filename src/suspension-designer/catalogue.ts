@@ -31,10 +31,11 @@ import { axleGeometry, axleStiffnessNm, wheelCentreZM } from './geometry.ts';
 import { chassisToSpec } from './to-spec.ts';
 import { onTyre } from './tyre-fit.ts';
 import { publishedRack } from './car-steering.ts';
+import type { CarId } from '../data/ids.ts';
 
 /** A chassis of the catalogue: its id (the shared car id for a real car) and its design. */
 export interface ChassisCatalogueEntry {
-  id: string;
+  id: CarId;
   design: ChassisDesign;
 }
 
@@ -111,7 +112,6 @@ export function designFromCar(car: CarRecord, chassis: ChassisCar, drive?: Drive
 /** The real cars of the catalogue, by shared car id: every car with a chassis (src/data/chassis.ts). */
 export const CHASSIS_CATALOGUE: readonly ChassisCatalogueEntry[] = Object.values(CHASSIS_CARS).map((chassis) => {
   const car = CARS[chassis.car];
-  if (!car) throw new Error(`The chassis of ${chassis.car} has no car record`);
   return { id: car.id, design: designFromCar(car, chassis, driveCarById(car.id)) };
 });
 

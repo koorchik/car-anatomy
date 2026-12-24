@@ -37,7 +37,7 @@ import { stopHref } from './pages.ts';
 import { roomForBoth } from './room.ts';
 import { holdsTo, laneName, limitText, reason, verdict } from './says.ts';
 import { boundNote, SetupPanel } from './setup-panel.ts';
-import { allowed, DEFAULT_STATE, factorySizes, queryOf, stateOf, withType, type CompareState, type Differ } from './state.ts';
+import { allowed, carNamed, DEFAULT_STATE, factorySizes, queryOf, stateOf, withType, type CompareState, type Differ } from './state.ts';
 import { floatTests, waterCurves, waterKey, type WaterCurve } from './water-chart.ts';
 import { WaterView } from './water-view.ts';
 import { degrees, esc, inSentence, mm, num, signed, sizeText, speedText, surfaceName } from './words.ts';
@@ -111,7 +111,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
       if (lane !== undefined) this.follows(Number(lane));
     });
     this.el<HTMLInputElement>('ty-speed').addEventListener('input', (e) => this.edit({ speed: Number((e.target as HTMLInputElement).value) as KmPerH }));
-    this.el('ty-car').addEventListener('change', (e) => this.edit({ car: (e.target as HTMLSelectElement).value }));
+    this.el('ty-car').addEventListener('change', (e) => this.edit({ car: carNamed((e.target as HTMLSelectElement).value) }));
     for (const select of this.typeSelects()) {
       select.addEventListener('change', () => {
         const lane = Number(select.dataset.lane);

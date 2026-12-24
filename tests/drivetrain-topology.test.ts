@@ -18,6 +18,7 @@ import { ZF8HP_GEARS } from '../src/data/gearboxes/zf-8hp.ts';
 import {
   DIFF, ENGINE_CARRIER, MG1, MG1_ROTOR, MG2, MG2_ROTOR, mg1StillOutput, powerSplitSpec, REDUCTION_CARRIER, RING, splitKinematics, type PowerSplitDesc,
 } from '../src/drivetrain/layouts/power-split.ts';
+import type { BodyCarId, CarId } from '../src/data/ids.ts';
 
 const e30Record = gearboxById('manual-rwd')!;
 const e30 = buildGearbox(gearboxSpec(e30Record));
@@ -27,7 +28,7 @@ const civic = buildGearbox(gearboxSpec(civicRecord));
 const p992Record = gearboxById('manual-transaxle/porsche-911-carrera-t-992')!;
 const p992 = buildGearbox(gearboxSpec(p992Record));
 /** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
-const drivelineGearbox = (id: string): string | undefined => {
+const drivelineGearbox = (id: BodyCarId): string | undefined => {
   const power = drivelineById(id)?.power;
   return power && 'gearbox' in power ? power.gearbox : undefined;
 };
@@ -47,7 +48,7 @@ describe('catalogue', () => {
     // A power-split car has no clutch and so no DriveCar: its hybrid record names the box instead (stage K15b); a
     // four-wheel-drive car's AWD record does (stage K16a), or its Driveline where an AWD record cannot describe it (V4b, V4d).
     for (const record of ALL_GEARBOXES.filter((g) => g.car !== null)) {
-      expect(DRIVE_CARS[record.car!]?.gearbox ?? hybridCarById(record.car!)?.gearbox ?? awdCarById(record.car!)?.gearbox ?? drivelineGearbox(record.car!), record.id).toBe(record.id);
+      expect(DRIVE_CARS[record.car! as CarId]?.gearbox ?? hybridCarById(record.car!)?.gearbox ?? awdCarById(record.car!)?.gearbox ?? drivelineGearbox(record.car!), record.id).toBe(record.id);
     }
   });
 
@@ -416,7 +417,7 @@ describe('ZF 8HP: four planetary sets, five elements', () => {
     const record = gearboxById(id)!;
     return { record, box: buildGearbox(gearboxSpec(record)), desc: record.layout.desc as PlanetaryDesc };
   };
-  const all = ['automatic', 'zf-8hp45', 'zf-8hp70', 'zf-8hp50'].map(zf);
+  const all = (['automatic', 'zf-8hp45', 'zf-8hp70', 'zf-8hp50'] as const).map(zf);
   const hp51 = all[0]!.box;
   const elements = ['A', 'B', 'C', 'D', 'E'];
   const combos = (k: number, from = 0): string[][] =>

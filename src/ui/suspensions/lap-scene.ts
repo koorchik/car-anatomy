@@ -36,11 +36,12 @@ import { attackTarget } from '../tyres/attack-target.ts';
 import {
   lapArticleHtml, lapLegendHtml, levelLine, momentLine, num, overCaption, sectorOf, timesLine, worstCaption,
 } from './lap-text.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** The cars of the scene: the oil page's, by record id. */
 const LAP_CARS = SUMP_CARS.map((c) => ({ id: c.car!, name: c.vehicle.name, engineId: c.engineId }));
 export const DEFAULT_LAP_CAR = LAP_CARS[0]!.id;
-export const isLapCar = (id: string): boolean => LAP_CARS.some((c) => c.id === id);
+export const isLapCar = (id: string): id is CarId => LAP_CARS.some((c) => c.id === id);
 
 /** Real seconds between two writes of the numbers. */
 const WRITE_EVERY_S = 0.2;
@@ -149,7 +150,10 @@ export class LapScene {
     this.gc = gripChassisFor(CARS[this.car]!, TYRES[this.tyre]);
     $('susp-lap-gg').append(this.gg.element);
     $('susp-lap-map').append(this.map.element);
-    $<HTMLSelectElement>('susp-lap-car').addEventListener('change', (e) => this.choose({ car: (e.target as HTMLSelectElement).value }));
+    $<HTMLSelectElement>('susp-lap-car').addEventListener('change', (e) => {
+      const { value } = e.target as HTMLSelectElement;
+      if (isLapCar(value)) this.choose({ car: value });
+    });
     onSegment($('susp-lap-tyre'), (v) => this.choose({ tyre: v as TyreId }));
     $('susp-lap-point').addEventListener('click', () => this.setPoint(!this.point));
     $('susp-lap-go').addEventListener('click', () => this.go());
@@ -206,12 +210,12 @@ export class LapScene {
   }
 
   /** For checks in the browser console. */
-  get debug(): { car: string; tyre: TyreId; point: boolean; playing: boolean; tau: number; data: LapSceneData | null; wheels: WheelGrip } {
+  get debug(): { car: CarId; tyre: TyreId; point: boolean; playing: boolean; tau: number; data: LapSceneData | null; wheels: WheelGrip } {
     return { car: this.car, tyre: this.tyre, point: this.point, playing: this.playing, tau: this.tau, data: this.data, wheels: this.wheels };
   }
 
   /** Another car or tyre: the laps are asked for again, the place on the lap kept by its distance. */
-  choose(c: { car?: string; tyre?: TyreId }, record = true): void {
+  choose(c: { car?: CarId; tyre?: TyreId }, record = true): void {
     const car = c.car && isLapCar(c.car) ? c.car : this.car;
     // A car on its own tyres gives way to another on its own; tyres the visitor chose go with him.
     const tyre = c.tyre ?? (this.tyre === lapTyreOf(this.car) ? lapTyreOf(car) : this.tyre);

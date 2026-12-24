@@ -11,6 +11,7 @@ import { REGEN } from '../../data/brake-regen.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { brakesOn, pageBase } from './page-brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export interface RegenSetup {
   readonly brakes: BrakeDesign;
@@ -39,7 +40,7 @@ export const REGEN_RANGES: Readonly<Record<RegenNumber, { min: number; max: numb
 const worn = (brakes: BrakeDesign): Pick<RegenSetup, 'brakes' | 'scheme'> => ({ brakes, scheme: brakes.booster === 'by-wire' ? 'by-wire' : REGEN[brakes.car]!.scheme });
 
 /** The scene's calm stop on the car's own pedal, with a battery that takes all of it. */
-export const factoryRegen = (car: string): RegenSetup => ({
+export const factoryRegen = (car: BodyCarId): RegenSetup => ({
   askG: 0.2, fromKmh: 100, soc: DEFAULT_SOC, batteryC: DEFAULT_BATTERY_C, mode: 'blend', surface: 'dry', ...worn(pageBase(car)),
 });
 

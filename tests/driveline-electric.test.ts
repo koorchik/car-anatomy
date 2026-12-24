@@ -18,6 +18,7 @@ import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import { longitudinalOf, tyreAt } from '../src/vehicle/tyre.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const H = 1 / 3000;
 const MASS = 1875;
@@ -39,7 +40,7 @@ const AXLE: DrivenAxle = {
   hubRatio: null,
 };
 const DEMO: Driveline = {
-  car: 'demo',
+  car: 'demo' as BodyCarId,
   power: { motors: { front: FRONT_DEF, rear: REAR_DEF } },
   driven: 'both',
   transfer: null,
@@ -492,7 +493,7 @@ describe('the description', () => {
     run(r, 0.5);
     expect(r.chassis.v).toBeGreaterThan(0.5);
     const refuse = (change: Partial<Driveline>) => () => demo(change);
-    expect(refuse({ car: 'another' })).toThrow(/body/);
+    expect(refuse({ car: 'another' as BodyCarId })).toThrow(/body/);
     expect(refuse({ power: { gearbox: 'manual-rwd' } })).toThrow(/motors/);
     expect(refuse({ power: { motors: { front: null, rear: REAR_DEF } } })).toThrow(/front/);
     expect(refuse({ driven: 'rear' })).toThrow(/front/);

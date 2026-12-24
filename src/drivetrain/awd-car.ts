@@ -8,6 +8,7 @@ import type { DrivelineGeometry, FinalDriveDesc, PropshaftDef } from './drive-ca
 import type { DifferentialDef } from './spec.ts';
 import type { VectoringUnit } from './vectoring-axle.ts';
 import type { Source } from '../shared/stated.ts';
+import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
 
 /**
  * The device between the front and the rear output (stage K16a; research §13, §14).
@@ -93,9 +94,9 @@ export interface AwdAxle {
 
 export interface AwdCar {
   /** Shared car id. */
-  car: string;
+  car: BodyCarId;
   /** Gearbox record: its output feeds the transfer case or, without one, the centre device. */
-  gearbox: string;
+  gearbox: GearboxRecordId;
   transfer: TransferDef | null;
   centre: CentreDef;
   front: AwdAxle;

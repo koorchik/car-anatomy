@@ -38,6 +38,7 @@ import { findingHtml, tableHtml } from '../src/ui/brakes/designer/results.ts';
 import { brakeDesignerRoute, designFromPath, DESIGNER_SCENES, ownTyre, presetFromPath, stateFromQuery, type PageState } from '../src/ui/brakes/designer/route.ts';
 import { designerTitle } from '../src/ui/brakes/designer/title.ts';
 import { brakeLine, donorName, fieldHelp, fieldName, FINDINGS, fullName, GROUP_NAMES, GROUPS, groupOf, lawText, madeNote, METRICS, noMetric, numberText, ONLY, optionName, presetName, presetNote, REASONS, RUN_NAMES, runNote, SCENE_NAMES, tryText } from '../src/ui/brakes/designer/words.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -58,7 +59,7 @@ const perfOf = (d: BrakeDesign): BrakePerformance => perfs.get(d) ?? perfs.set(d
 /** Laps that leave every finding of the track to say. */
 const HOT = { ring: [Celsius(900), Celsius(900)], fluid: Celsius(300), laps: 5 } as const;
 const drums = brakePresets().find((p) => p.id === 'gt4-drums')!.design;
-const usual = (car: string): PageState => ({ scene: 'heat', tyre: ownTyre(car), surface: 'dry' });
+const usual = (car: BodyCarId): PageState => ({ scene: 'heat', tyre: ownTyre(car), surface: 'dry' });
 
 describe('The words of the brake designer', () => {
   it('name and explain every control, and every option of it differently', () => {

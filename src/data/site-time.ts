@@ -10,9 +10,10 @@ import { carById } from './cars.ts';
 import { fourWheelDrive } from './driveline-drive.ts';
 import { electricCarById } from './electric-cars.ts';
 import { electricRunOf } from './k2-electric.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** Null for a car that does not get to 100. */
-export function siteZeroTo100(carId: string): number | null {
+export function siteZeroTo100(carId: BodyCarId): number | null {
   if (electricCarById(carId)) return electricRunOf({ car: carId, lane: 'own', surfaceMu: [1, 1, 1, 1] }).finish().to100KmhS;
   const four = fourWheelDrive(carId);
   if (four) return awdDynamicRun(four).zeroTo100S;

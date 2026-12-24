@@ -25,9 +25,10 @@ import { carEngineSpec } from './car-engine.ts';
 import { k2ChassisDesign } from './k2-chassis.ts';
 import { withFigures, type K2Figures, type K2Request } from './k2-car.ts';
 import { electricChassis } from './electric-chassis.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** Layouts of the donors without a chassis, front and rear: the makers' own, but for the LuAZ, whose front trailing arms no layout of a steered axle has. */
-const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
+const STAND_INS: Readonly<Partial<Record<BodyCarId, CarFigures['layouts']>>> = {
   'porsche-911-carrera-4-992': ['macpherson', 'multilink'],
   'luaz-969m': ['double-wishbone', 'trailing-arm'],
 };

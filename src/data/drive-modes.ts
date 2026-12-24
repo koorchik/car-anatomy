@@ -27,6 +27,8 @@ import { carById } from './cars.ts';
 import { drivelineById } from './drivelines.ts';
 import { allSources, statedOf, type Source } from '../shared/stated.ts';
 import { STATED } from './stated/drive-modes.ts';
+import type { BodyCarId, GearboxId } from './ids.ts';
+import { keysOf } from '../shared/keys.ts';
 
 export interface DriveMode extends DriveModeDef {
   /** The name on the car's switch: a proper name, the same in every language. */
@@ -58,7 +60,7 @@ const PORSCHE: readonly DriveMode[] = [
 ];
 
 /** @source gearboxes/drive-modes */
-const MODES: Readonly<Record<string, readonly DriveMode[]>> = {
+const MODES: Readonly<Partial<Record<BodyCarId | GearboxId, readonly DriveMode[]>>> = {
   'porsche-macan-pdk': PORSCHE,
   // The 718 GT4 has a PDK Sport button in place of the modes (its owner's manual of model year 2021, p. 165): up and down at higher
   // revs, and no upshift to seventh by itself. Its Launch Control asks for no mode, so its start is the same in both.
@@ -74,9 +76,9 @@ const MODES: Readonly<Record<string, readonly DriveMode[]>> = {
 };
 
 /** What the site has of a box; the register finds its rows by the same name. */
-export const DRIVE_MODES: ReadonlyArray<readonly [string, DriveModeSet]> = Object.entries(MODES).map(([box, modes]) => {
+export const DRIVE_MODES: ReadonlyArray<readonly [string, DriveModeSet]> = keysOf(MODES).map((box) => {
   const stated = statedOf(STATED, box);
-  return [box, { modes, sources: allSources(stated), unverified: stated.unverified }];
+  return [box, { modes: MODES[box]!, sources: allSources(stated), unverified: stated.unverified }];
 });
 const SETS: ReadonlyMap<string, DriveModeSet> = new Map(DRIVE_MODES);
 
@@ -87,7 +89,7 @@ export const driveModesOfBox = (gearboxId: string | null | undefined): DriveMode
 export const MODE_BOXES: readonly string[] = Object.keys(MODES);
 
 /** The modes of a car as it is made. */
-export function driveModesOfCar(carId: string): DriveModeSet | null {
+export function driveModesOfCar(carId: BodyCarId): DriveModeSet | null {
   const power = drivelineById(carId)?.power;
   return driveModesOfBox(power && 'gearbox' in power ? power.gearbox : carById(carId)?.gearbox);
 }

@@ -13,6 +13,7 @@ import type { BrakeSpec, DiscBrake, DrumBrake, ParkingBrake, Shoes } from '../..
 import { M, N, PA_PER_BAR, Pa, type Nm } from '../../brakes/units.ts';
 import { brakesOn, pageBase, type Query } from './page-brakes.ts';
 import { readChanges, writeB } from './changes.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export type ServoBy = 'pedal' | 'hand';
 
@@ -78,7 +79,7 @@ const worn = (brakes: BrakeDesign, disc: boolean): Pick<ServoSetup, 'brakes' | '
 const OWN = ['disc', 'back', 'by', 'mu', 'grab', 'bar', 'handN', 'gradePct'] as const satisfies ReadonlyArray<keyof ServoSetup>;
 
 /** As the page opens: the car's own rear drum, forwards, by the pedal; for the lever, the standard's slope. */
-export const servoFactory = (car: string, { drum }: ServoRig): ServoSetup => ({
+export const servoFactory = (car: BodyCarId, { drum }: ServoRig): ServoSetup => ({
   ...worn(pageBase(car), false),
   back: false,
   by: 'pedal',

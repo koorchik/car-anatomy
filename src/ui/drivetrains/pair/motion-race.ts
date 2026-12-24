@@ -14,6 +14,7 @@ import type { CarRecord } from '../../../vehicle/car.ts';
 import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
 import { parseTyreSize } from '../../../vehicle/tyre-size.ts';
+import { isCarId, type BodyCarId, type CarId } from '../../../data/ids.ts';
 
 export type { MotionScene };
 export const MOTION_SCENES: readonly MotionScene[] = ['launch', 'corner'];
@@ -31,12 +32,12 @@ export interface MotionSetup {
 }
 export const MOTION_START: MotionSetup = Object.freeze({ surface: 'snow', corner: CORNER_STOCK, alike: false });
 
-export type PairIds = readonly [string, string];
+export type PairIds = readonly [CarId, CarId];
 
 /** Whether both cars can be run on the whole car's model. */
-export const canMove = (ids: PairIds): boolean => ids.every(hasK2Car);
+export const canMove = (ids: readonly [BodyCarId, BodyCarId]): ids is PairIds => ids.every((id) => isCarId(id) && hasK2Car(id));
 
-export const recordOf = (id: string): CarRecord => carById(id)!;
+export const recordOf = (id: CarId): CarRecord => carById(id)!;
 
 const staggered = ({ tyre }: CarRecord): boolean => tyre.sizeRear !== undefined && tyre.sizeRear !== tyre.size;
 
@@ -44,7 +45,7 @@ const staggered = ({ tyre }: CarRecord): boolean => tyre.sizeRear !== undefined 
 const FITS_WIDTH = 0.8;
 
 /** Which car of the pair changes its tyres and whose it gets: the one with two sizes the other's one size. Null when neither or both have two, or the other's would not do. */
-export function tyreSwap(ids: PairIds): { side: 0 | 1; from: string } | null {
+export function tyreSwap(ids: PairIds): { side: 0 | 1; from: CarId } | null {
   const [a, b] = ids.map((id) => staggered(recordOf(id)));
   if (a === b) return null;
   const side = a ? 0 : 1;
@@ -57,7 +58,7 @@ export function motionRequests(scene: MotionScene, ids: PairIds, setup: MotionSe
   const mu = scene === 'launch' ? SURFACE_MU[setup.surface] : 1;
   // As the launch of a layout page, but for the speed it ends at: what is compared here is the way.
   const run: K2Request['run'] = scene === 'launch' ? { toKmh: 0, toM: START_M } : cornerRun(setup.corner);
-  const one = (id: string): K2Request => ({ car: id, lane: 'own', sized: true, figures: { cgHeightM: cgHeightOf(recordOf(id)).m }, surfaceMu: [mu, mu, mu, mu], run });
+  const one = (id: CarId): K2Request => ({ car: id, lane: 'own', sized: true, figures: { cgHeightM: cgHeightOf(recordOf(id)).m }, surfaceMu: [mu, mu, mu, mu], run });
   const swap = tyreSwap(ids);
   return [...ids.map(one), ...(swap ? [{ ...one(ids[swap.side]), tyresOf: swap.from }] : [])];
 }
@@ -79,12 +80,12 @@ export function playedRuns(ids: PairIds, runs: MotionRuns, alike: boolean): read
 }
 
 /** The most the car's coupling holds, N·m; null for a car without one. */
-export function couplingOf(id: string): number | null {
+export function couplingOf(id: CarId): number | null {
   const { link } = drivelineById(id)!;
   return link?.kind === 'coupling' ? link.coupling.maxNm : null;
 }
 
-export const startOf = (id: string, record: K2Record, surface: StartSurface): StartResult => startResult(record, tyreFor(recordOf(id)).set, SURFACE_MU[surface], couplingOf(id));
+export const startOf = (id: CarId, record: K2Record, surface: StartSurface): StartResult => startResult(record, tyreFor(recordOf(id)).set, SURFACE_MU[surface], couplingOf(id));
 export const gasOf = (ids: PairIds, runs: readonly K2Record[]): readonly [GasResult, GasResult] => {
   const end = sharedEndS(runs);
   return [gasResult(runs[0]!, couplingOf(ids[0]), end), gasResult(runs[1]!, couplingOf(ids[1]), end)];

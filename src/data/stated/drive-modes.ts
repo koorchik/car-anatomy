@@ -1,8 +1,9 @@
 // Written by «node scripts/sources.ts write» from sources/: do not edit (docs/sources.md).
 
 import type { Stated } from '../../shared/stated.ts';
+import type { BodyCarId, GearboxId } from '../ids.ts';
 
-export const STATED: Readonly<Record<string, Stated>> = {
+export const STATED: Readonly<Partial<Record<BodyCarId | GearboxId, Stated>>> = {
   'porsche-macan-pdk': {
     sources: [
       'https://newsroom.porsche.com/pdf/ff58c04d-0f94-4c82-a778-be44a0d82653',

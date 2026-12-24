@@ -23,6 +23,7 @@ import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const H = 1 / 3000;
 const RAD = Math.PI / 30;
@@ -73,7 +74,7 @@ describe('18. four-wheel drive', () => {
       const anchors = ad.core.springs.anchor;
       expect([...anchors].filter((a) => a >= 0).sort(), awd.car).toEqual([FL, FR, RL, RR].sort());
       for (const id of [...FRONT_HALFSHAFTS, ...REAR_HALFSHAFTS, FRONT_SHAFT, REAR_SHAFT]) expect(ad.core.springs.ids, `${awd.car} ${id}`).toContain(id);
-      expect(CARS[awd.car]!.drive, awd.car).toBe('awd');
+      expect(CARS[awd.car as CarId]!.drive, awd.car).toBe('awd');
       expect(gearboxById(awd.gearbox)?.car, awd.car).toBe(awd.car);
     }
   });
@@ -179,7 +180,7 @@ describe('18. four-wheel drive', () => {
     const held = (range: 'high' | 'low'): number => {
       const veh = heldEngine(ad, 1500);
       setRange(veh.solver, range);
-      for (const i of [FL, FR, RL, RR]) veh.bus.brakeNm[i] = 5000;
+      for (const i of [FL, FR, RL, RR] as const) veh.bus.brakeNm[i] = 5000;
       const clutch = elementIndex(veh.solver.core, CLUTCH);
       veh.solver.command[clutch] = 0.15;
       while (veh.time < 2) veh.step(H);

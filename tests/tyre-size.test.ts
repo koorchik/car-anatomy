@@ -28,6 +28,7 @@ import { TYRE_MU, TYRE_SETS, tyreVertical, type TyreChoice } from '../src/vehicl
 import { FILE_SIZE, loadRatio, nominalLoadN, rhyneStiffnessNm, sizedVertical, type TyreDims } from '../src/vehicle/tyre-rating.ts';
 import { CROSS_PLY_ASPECT, parseTyreSize } from '../src/vehicle/tyre-size.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const G = 9.80665;
 const KINDS: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
@@ -173,7 +174,7 @@ describe('the kind of a tyre', () => {
     // Braking over cornering of five cars tested by one magazine each: 1.02–1.15 (docs/suspension-model.md). The street
     // tyre's friction comes from laps, which brake and turn, so it is one along and across (BRAKING_OVER_CORNERING), and a
     // car whose suspension keeps its tyres upright corners a little harder than it brakes: the model stands lower here.
-    for (const id of ['civic-type-r-fk8', 'porsche-718-cayman-gt4', 'subaru-wrx-sti-va']) {
+    for (const id of ['civic-type-r-fk8', 'porsche-718-cayman-gt4', 'subaru-wrx-sti-va'] as const) {
       const p = estimate(CHASSIS_CATALOGUE.find((e) => e.id === id)!.design);
       expect(p.brakingAcc / p.skidpadAcc, id).toBeGreaterThan(0.95);
       expect(p.brakingAcc / p.skidpadAcc, id).toBeLessThan(1.2);
@@ -188,7 +189,7 @@ describe('a car’s tyres are of its time', () => {
     for (const c of PAGE_CARS) {
       if (c.design.tyre === 'slick') continue;
       const first = Number(/\d{4}/.exec(c.link.years)![0]);
-      const record = CARS[c.link.car];
+      const record = CARS[c.link.car as CarId];
       expect(c.design.tyre, `${c.link.car} ${c.link.years}`).toBe(record ? record.tyre.id : first < CLASSIC_UNTIL ? 'classic' : everyday.includes(c.link.car) ? 'touring' : 'street');
     }
   });

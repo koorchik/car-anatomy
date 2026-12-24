@@ -3,7 +3,7 @@
 // node scripts/tyre-heat-table.ts [car] [air, °C] [road, °C] [laps]   What the figures mean: docs/tyre-model.md.
 
 import { engineById, engineFacts } from '../src/data/engines.ts';
-import { CARS } from '../src/data/cars.ts';
+import { carById } from '../src/data/cars.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
@@ -23,7 +23,7 @@ import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const [carId = 'porsche-718-cayman-gt4', air = '20', road = '30', laps = '10'] = process.argv.slice(2);
 const scene = SUMP_CARS.find((c) => c.vehicle.carId === carId);
-const car = CARS[carId];
+const car = carById(carId);
 if (!scene || !car) throw new Error(`${carId}: not a car of the oil page`);
 const design = designFromSpec(engineById(scene.engineId)!);
 

@@ -16,6 +16,8 @@ import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { CornerSolver } from '../src/suspension/solve.ts';
 import type { LayoutId, Vec3 } from '../src/suspension/spec.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
+import type { CarId } from '../src/data/ids.ts';
+import { keysOf } from '../src/shared/keys.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -23,8 +25,8 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const { ChassisModel, chassisFrame } = await import('../src/scene/suspension/chassis-model.ts');
 const { bodyShape } = await import('../src/scene/car/body-shell.ts');
 
-const IDS = Object.keys(CHASSIS_CARS);
-const chassisOf = (id: string): CarChassis => carChassis(CARS[id]!, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+const IDS = keysOf(CHASSIS_CARS);
+const chassisOf = (id: CarId): CarChassis => carChassis(CARS[id]!, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
 const built = new Map(IDS.map((id) => [id, chassisOf(id)]));
 const models = new Map(IDS.map((id) => [id, new ChassisModel(built.get(id)!)]));
 
@@ -72,8 +74,8 @@ describe('chassis records', () => {
   });
 
   it.each(IDS)('%s: the car record names the layouts its chassis builds', (id) => {
-    const car = CARS[id]!;
-    const c = CHASSIS_CARS[id]!;
+    const car = CARS[id as CarId]!;
+    const c = CHASSIS_CARS[id as CarId]!;
     expect(c.car).toBe(id);
     expect(car.suspension).toEqual({ front: c.front.layout, rear: c.rear.layout });
     for (const layout of [car.suspension!.front, car.suspension!.rear]) expect(LAYOUTS).toContain(layout);
@@ -83,7 +85,7 @@ describe('chassis records', () => {
   it('gives the Civic a dual-axis strut and the 911 a plain one, both with a five-link rear', () => {
     expect(CHASSIS_CARS['civic-type-r-fk8']!.front).toEqual({ layout: 'macpherson', knuckle: 'dual-axis' });
     expect(CHASSIS_CARS['porsche-911-carrera-t-992']!.front).toEqual({ layout: 'macpherson', knuckle: 'plain' });
-    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992']) expect(built.get(id)!.rear.corner.axle.linkage.rods).toHaveLength(5);
+    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const) expect(built.get(id)!.rear.corner.axle.linkage.rods).toHaveLength(5);
   });
 
   it('gives the 718 Cayman GT4 struts at all four corners, the rear ones held by a toe link and driven', () => {
@@ -102,7 +104,7 @@ describe('chassis records', () => {
 });
 
 describe.each(IDS)('%s', (id) => {
-  const car = CARS[id]!;
+  const car = CARS[id as CarId]!;
   const chassis = built.get(id)!;
   const model = models.get(id)!;
   const anchors = model.anchors();
@@ -144,7 +146,7 @@ describe.each(IDS)('%s', (id) => {
 
   it('starts the halfshafts at the gearbox’s inner joints, and only on the driven axle', () => {
     // A car whose gearbox the gearbox section does not have yet has the template's joints (carChassis).
-    const drive = DRIVE_CARS[id];
+    const drive = DRIVE_CARS[id as CarId];
     if (!drive) return;
     const driven = car.drive === 'fwd' ? 'front' : 'rear';
     const other = driven === 'front' ? 'rear' : 'front';
@@ -168,7 +170,7 @@ describe.each(IDS)('%s', (id) => {
     const lock = chassis.front.lock!;
     const outer = lock.outerRad;
     // Both wheels together turn the car in the maker's circle.
-    const published = middleDiameterM(CHASSIS_CARS[id]!.turning, chassis.front.wheel.tyreWidthM);
+    const published = middleDiameterM(CHASSIS_CARS[id as CarId]!.turning, chassis.front.wheel.tyreWidthM);
     expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, car.body.trackFrontM / 2)).toBeCloseTo(published, 2);
     // Within the 25–35° of road cars, and the left wheel in by that much at the lock's rack.
     expect((outer * 180) / Math.PI).toBeGreaterThan(25);

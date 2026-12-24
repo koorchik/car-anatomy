@@ -19,6 +19,7 @@ import { carParams } from './defaults.ts';
 import { typicalAxleWith } from './tyre-fit.ts';
 import { axleOf, designOf, isSolid, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
 import { designCorner, TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
+import type { SuspensionCarId } from '../data/suspension-links.ts';
 
 /** A bar as the scene offers it: none, the car's own, a thick one (THICK_BAR_MM or more), or a diameter in mm. */
 export type BarChoice = 'none' | 'factory' | 'thick' | number;
@@ -130,14 +131,14 @@ export function withBars(design: ChassisDesign, front: BarChoice, rear: BarChoic
 }
 
 /** NHTSA rows of the scene's cars that NHTSA measured (body-estimate.ts): the 190 of 1987 is the W201. */
-const NHTSA_ROW: Record<string, string> = { 'mercedes-190-w201': '1987 Mercedes 190 (V158)' };
+const NHTSA_ROW: Partial<Record<SuspensionCarId, string>> = { 'mercedes-190-w201': '1987 Mercedes 190 (V158)' };
 
 /** Where the whole car's inertias come from in the scene. */
 export type InertiaSource = 'nhtsa' | 'maker' | 'estimate';
 
 /** The chassis spec of a design for the scene: the catalogue's, with NHTSA's inertias where NHTSA measured the car
  *  (scaled to the design's mass, as to-spec.ts scales a record's). @source suspension/typical-chassis */
-export function rollSpec(design: ChassisDesign, carId: string | null): ChassisSpec {
+export function rollSpec(design: ChassisDesign, carId: SuspensionCarId | null): ChassisSpec {
   const spec = catalogueChassis(design);
   const row = carId ? NHTSA_CARS.find((r) => r.car === NHTSA_ROW[carId]) : undefined;
   if (!row) return spec;

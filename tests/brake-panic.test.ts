@@ -6,10 +6,11 @@ import { panicStory, SPIN_RAD } from '../src/brakes/runs/panic.ts';
 import { STOP_STRIDE, stopCarAt, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { Kmh, RadS } from '../src/brakes/units.ts';
 import { stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const DEG = Math.PI / 180;
 type Panel = NonNullable<StopRequest['panel']>;
-const request = (car: string, frontShare: number, kmh: number, panel: Partial<Panel> = {}, more: Partial<StopRequest> = {}): StopRequest => ({
+const request = (car: BodyCarId, frontShare: number, kmh: number, panel: Partial<Panel> = {}, more: Partial<StopRequest> = {}): StopRequest => ({
   car, fromKmh: Kmh(kmh), yawRate: RadS(0.03), ...more,
   panel: { split: { frontShare, valve: { kind: 'none' } }, decelG: 1.8, foot: 'to-lock', ...panel },
 });
