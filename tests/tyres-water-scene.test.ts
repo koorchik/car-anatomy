@@ -11,7 +11,7 @@ import { allowed, COMPARE_CARS, type CompareState } from '../src/ui/tyres/state.
 import { PRESSURE, ROLLS, WATER } from '../src/ui/tyres/state-code.ts';
 import { asNew, asWorn, CHART_SPEEDS, CHART_TESTS, dryCurve, placeOnWay, readWater, RUN, RUN_S, runEnds, runSpeed, WATER_OPENS, waterQueryOf, waterStateOf, WAY, wayOf } from '../src/ui/tyres/water-reading.ts';
 import { missedCase } from '../src/ui/tyres/water-markup.ts';
-import { dryTo, flowAt, heapAt, newShape, pressedAt, roomAt, waterAt, type WaterShape } from '../src/scene/tyres/water-surface.ts';
+import { carryFleck, dryTo, heapAt, newShape, pressedAt, roomAt, waterAt, type WaterShape } from '../src/scene/tyres/water-surface.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -133,8 +133,9 @@ describe('the controls and the address', () => {
     ['speed', { rolls: KmPerH(70) }], ['water', { water: Millimetres(4) }], ['tread', { tread: Millimetres(3) }], ['width', { front: Millimetres(-20) }],
     ['pressure', { pressure: 0.3 as CompareState['pressure'] }], ['temperature', { temperature: 5 as CompareState['temperature'] }], ['car', { car: COMPARE_CARS.find((car) => car.id !== TOURING.car)!.id }],
   ])('%s moves what the scene shows', (_name, change) => {
-    expect(set(change)).not.toEqual(TOURING);
-    expect(readWater(set(change))).not.toEqual(readWater(TOURING));
+    // What the model makes of the setting, not the setting itself, which a reading repeats.
+    const outcome = ({ dry: share, floats, friction }: ReturnType<typeof readWater>) => ({ share, floats, friction });
+    expect(outcome(readWater(set(change)))).not.toEqual(outcome(readWater(TOURING)));
   });
 
   it('opens on the water of the tests under a front wheel, and carries back every setting but those', () => {
@@ -193,11 +194,17 @@ describe('the surface of the water', () => {
   });
 
   it('sends the foam into a groove while the print stands, aside at its edge, and straight on under a floating tyre', () => {
+    const carried = (of: WaterShape, x: number, z: number) => {
+      const fleck = { x, z };
+      carryFleck(of, fleck);
+      expect(fleck.z).toBe(z);
+      return fleck.x;
+    };
     const s = shape({ dry: 1 });
-    expect(flowAt(s, 0.3, 3)).toBe(0.3);
-    expect(Math.abs(flowAt(s, 0.3, 0))).toBeLessThan(0.1);
-    expect(flowAt(s, 0.95, 0)).toBeGreaterThan(s.half);
-    expect(flowAt(shape({ dry: 0 }), 0.3, 0)).toBe(0.3);
+    expect(carried(s, 0.3, 3)).toBe(0.3);
+    expect(Math.abs(carried(s, 0.3, 0))).toBeLessThan(0.1);
+    expect(carried(s, 0.95, 0)).toBeGreaterThan(s.half);
+    expect(carried(shape({ dry: 0 }), 0.3, 0)).toBe(0.3);
   });
 });
 

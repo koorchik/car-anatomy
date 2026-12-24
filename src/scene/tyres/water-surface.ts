@@ -50,7 +50,7 @@ export const dryTo = ({ front, dry }: WaterShape): number => front * (2 * dry - 
 export const riseOf = ({ film, dry }: WaterShape): number => RISE * film * (1 - dry);
 
 const inGroove = ({ grooves }: WaterShape, x: number): boolean => {
-  for (const { from, to } of grooves) if (x >= from && x <= to) return true;
+  for (let i = 0; i < grooves.length; i++) if (x >= grooves[i]!.from && x <= grooves[i]!.to) return true;
   return false;
 };
 
@@ -89,30 +89,38 @@ export function pressedAt(s: WaterShape, x: number, z: number): number {
   return Math.min(1, Math.max(0, (heapAt(s, x, z) / room - 0.6) / 0.4));
 }
 
+/** A fleck of foam on the water: across and along. */
+export interface Fleck {
+  x: number;
+  z: number;
+}
+
 /** From how far ahead of the print the tyre gathers the water. */
 const GATHERS = 1.1;
 
 /**
- * Where a fleck of foam that lay at `x` on the open road goes past the tyre: into the nearest groove while the print
- * stands on the road, aside from its edges and where there is no groove, and straight on under a tyre that floats.
+ * Takes a fleck that lay at `x` on the open road past the tyre: into the nearest groove while the print stands on the
+ * road, aside from its edges and where there is no groove, and straight on under a tyre that floats. In a record, not
+ * in numbers: a frame moves a hundred, and V8 boxes every fraction handed to a function it does not inline.
  */
-export function flowAt(s: WaterShape, x: number, z: number): number {
-  if (Math.abs(x) > s.half || s.dry === 0) return x;
-  const near = Math.min(1, Math.max(0, (s.front + GATHERS - z) / GATHERS));
-  if (near === 0) return x;
-  let to = Math.sign(x || 1) * (s.half + 0.12 + 0.25 * Math.abs(x / s.half));
-  if (Math.abs(x) < 0.8 * s.half) {
+export function carryFleck(s: WaterShape, fleck: Fleck): void {
+  const { half, front, dry, grooves } = s;
+  const { x } = fleck;
+  if (Math.abs(x) > half || dry === 0) return;
+  const near = Math.min(1, Math.max(0, (front + GATHERS - fleck.z) / GATHERS));
+  if (near === 0) return;
+  let to = Math.sign(x || 1) * (half + 0.12 + 0.25 * Math.abs(x / half));
+  if (Math.abs(x) < 0.8 * half) {
     let best = Infinity;
-    for (const { from, to: end } of s.grooves) {
-      const middle = (from + end) / 2;
+    for (let i = 0; i < grooves.length; i++) {
+      const groove = grooves[i]!;
+      const middle = (groove.from + groove.to) / 2;
       const off = Math.abs(middle - x);
-      if (off < best) {
-        best = off;
-        // Kept in its place across the groove, so that they do not all run in one line.
-        to = middle + 0.3 * (end - from) * Math.sin(40 * x);
-      }
+      if (off >= best) continue;
+      best = off;
+      // Kept in its place across the groove, so that they do not all run in one line.
+      to = middle + 0.3 * (groove.to - groove.from) * Math.sin(40 * x);
     }
   }
-  const smooth = near * near * (3 - 2 * near);
-  return x + (to - x) * smooth * Math.sqrt(s.dry);
+  fleck.x = x + (to - x) * near * near * (3 - 2 * near) * Math.sqrt(dry);
 }

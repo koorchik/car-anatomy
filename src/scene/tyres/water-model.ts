@@ -19,7 +19,7 @@ import { flattenOnRoad, flattenUniforms, setFlatten } from './flatten.ts';
 import { ringGeometry, shapeRing } from './patch-model.ts';
 import { casingGeometry, outlineOf, pitchGeometry, RIM_SHARE, roundTheTyre, studsGeometry, TREAD_PATTERNS, type Outline } from './tread-pattern.ts';
 import { WATER_PARTS } from './water-parts.ts';
-import { dryTo, flowAt, groovesOf, newShape, pressedAt, riseOf, waterAt, type Groove, type WaterShape } from './water-surface.ts';
+import { carryFleck, dryTo, groovesOf, newShape, pressedAt, riseOf, waterAt, type Fleck, type Groove, type WaterShape } from './water-surface.ts';
 
 export interface WaterLook {
   readonly type: TyreId;
@@ -93,6 +93,7 @@ export class WaterModel implements SceneModel<WaterFrame> {
   private casing!: THREE.Mesh;
   private rim!: THREE.Mesh;
   private readonly shape = newShape();
+  private readonly fleck: Fleck = { x: 0.5, z: 0.5 };
   private poured = '';
   private lifted = 0;
   private stands = 0;
@@ -237,15 +238,15 @@ export class WaterModel implements SceneModel<WaterFrame> {
 
   /** The foam lies on the water of the road and comes with it. */
   private carry(rolled: number): void {
-    const s = this.shape;
+    const { shape: s, fleck } = this;
     const at = this.flecks.instanceMatrix.array;
     const { width, length } = ROAD;
     for (let i = 0; i < FLECKS; i++) {
       // More of it in the wheel's own way, where there is something to see.
-      const x = (scatter(i, 1) - 0.5) * (i % 3 ? 2.3 * s.half : 0.94 * width);
-      const z = length / 2 - (((scatter(i, 2) * length + rolled) % length) + length) % length;
-      const across = flowAt(s, x, z);
-      place(at, i, 0.6 + 0.8 * scatter(i, 3), across, Math.max(0.004, 0.6 * waterAt(s, across, z)), z, 5);
+      fleck.x = (scatter(i, 1) - 0.5) * (i % 3 ? 2.3 * s.half : 0.94 * width);
+      fleck.z = length / 2 - (((scatter(i, 2) * length + rolled) % length) + length) % length;
+      carryFleck(s, fleck);
+      place(at, i, 0.6 + 0.8 * scatter(i, 3), fleck.x, Math.max(0.004, 0.6 * waterAt(s, fleck.x, fleck.z)), fleck.z, 5);
     }
     this.flecks.instanceMatrix.needsUpdate = true;
   }
