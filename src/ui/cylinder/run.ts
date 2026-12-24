@@ -22,7 +22,7 @@ import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-
 import type { Engine } from '../../engine/kinematics.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
 import { exhaustBarFor } from '../../engine/torque-ripple.ts';
-import { liveTiming, restingState } from '../../engine/valve-control.ts';
+import { liveTiming, restingState, shiftAtLoad } from '../../engine/valve-control.ts';
 import { mmToM, type BarGauge, type CrankDegrees, type CrankRpm, type Joules, type KelvinAbsolute, type Kilograms, type Millimetres, type Pascals } from '../../shared/units.ts';
 import type { PageCycle, PageRun } from './kind.ts';
 import { chargeTemperature, clampSetup, clampSpark, evaporationOf, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type LiftKey, type PetrolId, type ValveKey } from './setup.ts';
@@ -76,7 +76,7 @@ interface Manifold {
 }
 
 const VALVES = ['exhaustOpens', 'exhaustCloses', 'intakeOpens', 'intakeCloses', 'exhaustLift', 'intakeLift'] as const satisfies ReadonlyArray<ValveKey | LiftKey>;
-/** The engine's own valves at some revs with the throttle open. */
+/** The engine's own valves at some revs and throttle. */
 interface Gear {
   cylinder: Cylinder;
   /** The same as the sliders have it. */
@@ -126,7 +126,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** The same of an engine whose main cam does all the work. */
   private phases: ReadonlyArray<Breath> | null = null;
   private readonly manifolds = new Map<CrankRpm, Manifold>();
-  private readonly gears = new Map<CrankRpm, Gear>();
+  private readonly gears = new Map<string, Gear>();
   private from: ChargeState | null = null;
   /** Setups searched lately, for the way back to one of them. */
   private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks; from: ChargeState }> = [];
@@ -180,32 +180,43 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   }
 
   /**
-   * The engine's own valves at some revs, as its computer has the phasers there; as they rest while the page has not worked
-   * the engine out yet. A second, short cam stays out: the makers count its opening from a millimetre of lift and the core
-   * from the seat, so on this cam the cylinder would never empty.
+   * The engine's own valves at some revs and throttle, as its computer has the phasers there; as they rest while the page
+   * has not worked the engine out yet. A second, short cam stays out: the makers count its opening from a millimetre of lift
+   * and the core from the seat, so on this cam the cylinder would never empty.
    */
-  gearAt(rpm: CrankRpm): Gear {
-    const known = this.gears.get(rpm);
+  gearAt({ rpm, throttle }: Pick<CylinderSetup, 'rpm' | 'throttle'>): Gear {
+    const key = `${rpm} ${throttle}`;
+    const known = this.gears.get(key);
     if (known) return known;
     const { engine, phases } = this;
     const { vvt } = engine.spec;
-    const state = vvt && phases && { ...restingState(), intakeShift: atRevs(phases, rpm, 'intakeShift'), exhaustShift: atRevs(phases, rpm, 'exhaustShift'), highCam: true };
+    const shift = (part: number, full: 'intakeShift' | 'exhaustShift'): number => shiftAtLoad(part, atRevs(phases!, rpm, full), throttle);
+    const state = vvt && phases && { ...restingState(), intakeShift: shift(vvt.partIntake, 'intakeShift'), exhaustShift: shift(vvt.partExhaust, 'exhaustShift'), highCam: true };
     const cylinder = state ? cylinderOf(engine, liveTiming(engine.timing, vvt, state)) : this.own;
-    const gear: Gear = { cylinder, valves: valvesOf(cylinder) };
-    const { exhaustOpens, exhaustCloses, intakeOpens, intakeCloses, exhaustLift, intakeLift } = clampSetup({ ...this.factory, ...gear.valves }, engine);
-    gear.valves = { exhaustOpens, exhaustCloses, intakeOpens, intakeCloses, exhaustLift, intakeLift };
-    if (phases) this.gears.set(rpm, gear);
+    const gear: Gear = { cylinder, valves: this.offered(cylinder) };
+    if (phases) this.gears.set(key, gear);
     return gear;
   }
 
-  /** The setup at other revs: valves the visitor has not touched go where the engine's computer has them there. */
-  atSpeed(setup: CylinderSetup, rpm: CrankRpm): CylinderSetup {
-    return this.moved({ ...setup, rpm }, this.gearAt(setup.rpm).valves);
+  /** The engine's valves with its phasers parked, as the sliders have them. */
+  get resting(): Gear['valves'] {
+    return this.offered(this.own);
   }
 
-  /** With the engine's own valves of its revs in place of those that are still `were`. */
+  /** The valves of a cylinder on the steps of the sliders. */
+  private offered(cylinder: Cylinder): Gear['valves'] {
+    const { exhaustOpens, exhaustCloses, intakeOpens, intakeCloses, exhaustLift, intakeLift } = clampSetup({ ...this.factory, ...valvesOf(cylinder) }, this.engine);
+    return { exhaustOpens, exhaustCloses, intakeOpens, intakeCloses, exhaustLift, intakeLift };
+  }
+
+  /** The setup at other revs or another throttle: valves the visitor has not touched go where the engine's computer has them there. */
+  drivenAt(setup: CylinderSetup, at: Partial<Pick<CylinderSetup, 'rpm' | 'throttle'>>): CylinderSetup {
+    return this.moved({ ...setup, ...at }, this.gearAt(setup).valves);
+  }
+
+  /** With the engine's own valves of its revs and throttle in place of those that are still `were`. */
   private moved(setup: CylinderSetup, were: Gear['valves']): CylinderSetup {
-    const own = this.gearAt(setup.rpm).valves;
+    const own = this.gearAt(setup).valves;
     const out = { ...setup };
     for (const key of VALVES) if (setup[key] === were[key]) Object.assign(out, { [key]: own[key] });
     return out;
@@ -223,7 +234,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
       const exhaust = valveClearance({ ...design, compression, lift: s.exhaustLift }, { exhaustOpen: s.exhaustOpens, exhaustClose: s.exhaustCloses, ...SHUT.intake });
       return Math.min(exhaust, valveClearance({ ...design, compression, lift: s.intakeLift }, { ...SHUT.exhaust, intakeOpen: s.intakeOpens, intakeClose: s.intakeCloses }));
     };
-    return Math.max(0, Math.min(0, clear(factory), clear({ ...factory, ...this.gearAt(setup.rpm).valves })) - clear(setup));
+    return Math.max(0, Math.min(0, clear(factory), clear({ ...factory, ...this.gearAt(setup).valves })) - clear(setup));
   }
 
   /** As the page opens: nothing to put back. */
@@ -335,7 +346,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** The engine's own cylinder with what the visitor changed: the sliders round, so an untouched value stays the engine's. */
   private cylinder(setup: CylinderSetup): Cylinder {
     const { factory } = this;
-    const { cylinder: own, valves } = this.gearAt(setup.rpm);
+    const { cylinder: own, valves } = this.gearAt(setup);
     const same = VALVES.every((key) => setup[key] === valves[key]);
     if (same && setup.compression === factory.compression) return own;
     const turn = (key: 'exhaustOpens' | 'exhaustCloses' | 'intakeOpens' | 'intakeCloses', is: CrankDegrees): CrankDegrees => (setup[key] === valves[key] ? is : setup[key]);
@@ -374,7 +385,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
       const fill = of('fillRatio');
       const own = { boost: Math.max(0, of('boostBar')) as BarGauge, back: of('backpressureBar') as BarGauge, air: of('chargeAirK') as KelvinAbsolute };
       const trial = this.operating({ ...factory, rpm: setup.rpm }, (1.05e5 * Math.max(0.5, fill)) as Pascals, own);
-      const inlet = (yield* chargeSearch(this.gearAt(setup.rpm).cylinder, trial, airPerCylinder(engine, fill))).intakePressure;
+      const inlet = (yield* chargeSearch(this.gearAt({ rpm: setup.rpm, throttle: factory.throttle }).cylinder, trial, airPerCylinder(engine, fill))).intakePressure;
       open = { inlet, ...own };
       manifolds.set(setup.rpm, open);
     }

@@ -24,7 +24,7 @@ import { evaporatedIn } from './evaporation.ts';
 import { flameHolding, newFlame, raySolidAngle } from './flame.ts';
 import { AIR, burntGas, enthalpy, freshMixture, gamma, heatCapacity, internalEnergy, PETROL_VAPOUR_R, type Gas } from './gas.ts';
 import { COMBUSTION_SPEED, MOTORED_EXPONENT, SWIRL_CLOSED, SWIRL_OPEN, wallTemperature, woschni } from './heat-loss.ts';
-import { JET_FRONT, jetDelay } from './prechamber.ts';
+import { JET_FRONT, JET_STIR, jetDelay } from './prechamber.ts';
 import { liftShare, openArea, orificeFlow } from './valve-flow.ts';
 
 /** Mean pressures are work over the swept volume. */
@@ -290,7 +290,7 @@ function driveStep(
     const jets = s.operating.prechamber === true;
     const front = jets ? flame.front * JET_FRONT : flame.front;
     const behind = Math.min(density * front * laminar * burning, left);
-    const swallowed = Math.min(density * front * (jets ? u : feltTurbulence(u, flame.radius)) * burning, left - behind);
+    const swallowed = Math.min(density * front * (jets ? Math.max(JET_STIR * u, feltTurbulence(u, flame.radius)) : feltTurbulence(u, flame.radius)) * burning, left - behind);
     // The swallowed gas burns out as d(waiting)/dt = inflow − waiting/τ, solved exactly for a steady inflow.
     const x = burning / burnOutTime(laminar, u, density);
     const gone = -Math.expm1(-x);

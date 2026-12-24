@@ -234,7 +234,9 @@ describe('the diesel\'s demonstration', () => {
       expect(a.fuel / b.fuel, id).toBeCloseTo(0.5, 1);
       expect(a.air / b.air, id).toBeCloseTo(1, 1);
       expect(a.burnt, id).toBeGreaterThan(0.99);
-      expect(a.efficiency, id).toBeGreaterThan(0.98 * b.efficiency);
+      // The fire is as good; what pushing the same air through costs can still outweigh it, and then the step says so.
+      expect(a.grossPressure / a.fuel, id).toBeGreaterThan(b.grossPressure / b.fuel);
+      expect(half!.text.includes('прокачати те саме повітря'), id).toBe(a.efficiency < b.efficiency);
       expect(a.exhaustTemperature, id).toBeLessThan(b.exhaustTemperature - 100);
     }
   });

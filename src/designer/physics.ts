@@ -58,7 +58,7 @@ const CYCLE_REALISM = 0.825; // real indicated efficiency relative to the ideal 
  * how it falls with speed and size, both here and in the work it costs. Calibrated on exhaust temperature near peak power.
  * @source engines/wall-heat
  */
-const WALL_UNITS = { petrol: 0.25, diesel: 0.25, rotary: 0.15 };
+const WALL_UNITS = { petrol: 0.24, diesel: 0.24, rotary: 0.15 };
 /** Mean heat capacity of exhaust gas between the intake and T, J/(kg K): CP_BASE + CP_SLOPE T. Tables give 1095 up to 700 K, 1165 up to 1100, 1210 up to 1400. @source engines/exhaust-heat-capacity */
 const CP_BASE = 1025;
 /** @source engines/exhaust-heat-capacity */

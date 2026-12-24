@@ -173,7 +173,7 @@ export class ValveDial {
       handle.knob.setAttribute('cy', p.y.toFixed(2));
     }
     const value = (key: ControlKey): number => this.handles.get(key)!.value;
-    const { valves } = run.gearAt(run.setup.rpm);
+    const { valves } = run.gearAt(run.setup);
     for (const [side, opens, closes] of [['exhaust', 'exhaustOpens', 'exhaustCloses'], ['intake', 'intakeOpens', 'intakeCloses']] as const) {
       this.arcs[side].setAttribute('d', arc(value(opens), value(closes), R[side]));
       this.factory[side].setAttribute('d', arc(valves[opens], valves[closes], R[side]));

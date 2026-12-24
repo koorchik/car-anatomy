@@ -12,10 +12,14 @@ const TYPICAL_BMEP = { petrol: 10, diesel: 10 };
 /** How much more a boosted engine usually gives [estimate: 18 bar, within the 15 to 25 of the same page]. @source combustion/article-torque */
 const BOOST_GAIN = 1.8;
 /** Friction as a mean pressure at middling speed, bar [estimate: the usual range is 1 to 2]. @source combustion/article-torque */
-const FRICTION_BAR = { petrol: 1.4, diesel: 1.8 };
-/** Gross mean pressure a full atmospheric charge gives in the cylinder model, bar, about. A diesel's is at λ 1: its fuel, and with it the work, falls as λ grows. @source combustion/full-load-charge */
-const GROSS_PER_CHARGE = { petrol: 11, diesel: 13.3 };
-/** Where an engine gives its greatest torque when nobody published it, of its red line [estimate]. */
+export const FRICTION_BAR = { petrol: 1.4, diesel: 1.8 };
+/**
+ * Gross mean pressure an atmosphere in the manifold gives, bar: a petrol engine's as measured on Honda's L15B7, a diesel's in
+ * the cylinder model and at λ 1, for its fuel, and with it the work, falls as λ grows.
+ * @source combustion/full-load-charge
+ */
+export const GROSS_PER_CHARGE = { petrol: 12.5, diesel: 13.3 };
+/** Where an engine gives its greatest torque when nobody published it, of its red line [estimate]. @source combustion/article-torque */
 const TORQUE_SPEED = { petrol: 0.6, diesel: 0.45 };
 
 /** The engine at its greatest torque; what is not known is a usual engine's. */
@@ -24,7 +28,7 @@ export interface FullLoad extends PressureConditions {
   rpm?: number | null;
 }
 
-/** What the crank gets at full load, N·m, the friction on top of it, and the speed. */
+/** What the crank gets at full load, N·m, the friction on top of it, and the speed. @source combustion/full-load-charge */
 function fullLoad(engine: Engine, load: FullLoad): { mean: number; friction: number; rpm: number } {
   const { fuel, aspiration, redlineRpm } = engine.spec;
   // Torque of one bar of mean pressure over the four strokes: 1e5 Pa on the swept volume, over 4π.

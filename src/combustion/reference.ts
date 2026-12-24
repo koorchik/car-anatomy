@@ -102,6 +102,69 @@ export const sandiaAt = (bar: number): { cylinder: Cylinder; operating: Operatin
   operating: { ...FULL_THROTTLE, speed: CrankRpm(1400), intakePressure: Pascals(bar * 1e5), intakeTemperature: KelvinAbsolute(303), exhaustPressure: Pascals(1.05e5) },
 });
 
+/** A point of Honda's turbo four on the EPA's bench: what was measured, in the bench's own units. */
+export interface BoostedPoint {
+  /** Research octane of its petrol. */
+  octane: number;
+  speed: CrankRpm;
+  /** Air of one cylinder and cycle, kg: the injectors' fuel by λ. */
+  air: number;
+  manifold: KelvinAbsolute;
+  /** In the intake manifold, bar. */
+  inlet: number;
+  /** In front of the turbine, bar. */
+  exhaust: number;
+  lambda: number;
+  spark: CrankDegrees;
+  /** Mean pressure at the crank, bar. */
+  brake: number;
+  /** In front of the turbine, °C. */
+  turbine: number;
+  /** Of the intake cam forward and of the exhaust cam back, degrees. */
+  cams: readonly [intake: number, exhaust: number];
+}
+/** @source combustion/reference-l15b7 */
+const boosted = (octane: number, speed: number, airMg: number, manifold: number, inlet: number, exhaust: number, lambda: number, spark: number, brake: number, turbine: number, intakeCam: number, exhaustCam: number): BoostedPoint => ({
+  octane, speed: CrankRpm(speed), air: airMg * 1e-6, manifold: KelvinAbsolute(manifold), inlet, exhaust, lambda, spark: CrankDegrees(spark), brake, turbine, cams: [intakeCam, exhaustCam],
+});
+/**
+ * Honda's L15B7, 1.5 L with a turbine and direct injection, on the EPA's bench with petrol of 96 and of 91 octane (SAE
+ * 2018-01-0319 and its data set): points with little overlap, so that no air is lost through the cylinder. The spark is what
+ * the engine's computer chose.
+ * @source combustion/reference-l15b7
+ */
+export const L15B7_POINTS: readonly BoostedPoint[] = [
+  boosted(96.1, 1501, 542, 306, 1.26, 1.2, 0.99, 3, 14.3, 680, 26, 27),
+  boosted(96.1, 2000, 512, 309, 1.27, 1.25, 0.99, -1, 14.4, 742, 22, 20),
+  boosted(96.1, 2501, 513, 309, 1.3, 1.37, 0.99, -5.3, 15.1, 762, 23, 20),
+  boosted(96.1, 2501, 606, 313, 1.47, 1.55, 0.99, -3.2, 17.3, 672, 22, 24),
+  boosted(96.1, 3001, 552, 311, 1.45, 1.54, 0.99, -5, 16.2, 827, 24, 19),
+  boosted(96.1, 3501, 493, 311, 1.35, 1.59, 0.99, -8.9, 14.6, 817, 29, 8),
+  boosted(91, 1501, 442, 308, 1.06, 1.02, 1, 1, 11.5, 649, 26, 19),
+  boosted(91, 1999, 503, 310, 1.2, 1.21, 0.99, 0.1, 13.2, 740, 21, 20),
+  boosted(91, 2500, 476, 309, 1.19, 1.29, 0.99, -4.1, 13.3, 757, 27, 19),
+  boosted(91, 2501, 655, 314, 1.47, 1.55, 0.93, -0.3, 17.1, 664, 22, 24),
+  boosted(91, 2999, 463, 310, 1.27, 1.45, 0.99, -8.4, 13.3, 765, 41, 12),
+  boosted(91, 3001, 665, 314, 1.48, 1.55, 0.82, 0.2, 16.8, 676, 18, 18),
+];
+/**
+ * The engine at one of them. Bore, stroke and compression are Honda's; the cams at rest are read back from the effective
+ * ratios and the overlap the EPA gives for every phase, and opened from the seat; valve sizes, lift and rod are ours. The
+ * cylinder is then given the measured air, not the manifold's pressure: the core has no waves in its pipes.
+ * @source combustion/reference-l15b7
+ */
+export const l15b7At = (p: BoostedPoint): { cylinder: Cylinder; operating: Operating } => ({
+  cylinder: {
+    ...SQUARE_HALF_LITRE, bore: Metres(0.073), stroke: Metres(0.0895), rod: Metres(0.133), compression: 10.6,
+    intake: { count: 2, diameter: Metres(0.029), lift: Metres(0.0085), opens: CrankDegrees(367 - p.cams[0]), closes: CrankDegrees(623 - p.cams[0]) },
+    exhaust: { count: 2, diameter: Metres(0.025), lift: Metres(0.0085), opens: CrankDegrees(116 + p.cams[1]), closes: CrankDegrees(380 + p.cams[1]) },
+  },
+  operating: {
+    speed: p.speed, intakePressure: Pascals(p.inlet * 1e5), intakeTemperature: p.manifold, exhaustPressure: Pascals(p.exhaust * 1e5), lambda: p.lambda, spark: p.spark,
+    fuel: { ...PETROL, octane: p.octane },
+  },
+});
+
 /** Cetane 51 is the least EN 590 allows; heat and air as fuels.ts of the designer has them. @source combustion/reference-fuels */
 export const DIESEL: Diesel = { airPerFuel: 14.5, heat: JoulesPerKg(42.7e6), cetane: 51 };
 

@@ -1224,7 +1224,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         lambda: 1,
         headerLength: 905,
         headerDia: 30,
-        pipeDia: 42,
+        pipeDia: 43,
         pipeLength: 2340,
         muffler: 'road',
         mufflerOpen: 0.18,
@@ -2074,7 +2074,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         // [estimate] Porsche names lift switching on both sides, not the small lobe nor the speed.
         camSwitch: 'both',
         switchKind: 'pin',
-        switchRpm: 2000,
+        switchRpm: 2600,
         lowLift: 5,
         lowDuration: 225,
         bore: 91,
@@ -2091,6 +2091,8 @@ const WRITTEN: Record<string, WrittenPage> = {
         runnerLength: 700,
         runnerDia: 35,
         boostBar: 1.4,
+        // [estimate] An air-to-water cooler with a circuit of its own; with the usual 0.7 no spark would be late enough at 1700 rpm.
+        intercooler: 0.8,
         turboSizeHp: 240,
         lambda: 0.9,
         headerLength: 499,

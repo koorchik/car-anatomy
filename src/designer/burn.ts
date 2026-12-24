@@ -11,7 +11,7 @@ const EXPANSION = 1.3;
 /** Swept share of the stroke at θ degrees past TDC, over θ²: (π/180)²/4 with a rod of 1.6 strokes. @source engines/peak-pressure */
 const TRAVEL = 9.5e-5;
 /** Share of the heat a burn has given, the walls' part taken off, by the angle its pressure peaks [fitted; a diesel's burn is spread and held back for the sake of its peak]. @source engines/peak-pressure */
-const FELT_HEAT = { petrol: 0.515, diesel: 0.25 };
+const FELT_HEAT = { petrol: 0.525, diesel: 0.25 };
 /** Where the pressure peaks at the best timing, degrees after TDC, and how far it moves with a degree of timing [fitted]. @source engines/peak-pressure */
 const PEAK_ANGLE = { petrol: 16, diesel: 11 };
 /** @source engines/peak-pressure */
