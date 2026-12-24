@@ -35,7 +35,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { tabLabel } from '../../shell/menu-model.ts';
 import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
-import { fillPartCard } from '../../shell/part-card.ts';
+import { fillPartCard, measurePartCard } from '../../shell/part-card.ts';
 import type { PageMode, TitleState } from '../../shell/title-block.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
@@ -275,7 +275,7 @@ export class CarSection implements Section {
     const card = this.ctx.slots.partCard;
     fillPartCard(card, { name: this.hoverCards[system]?.name ?? '', text: t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.') });
     card.hidden = false;
-    const rect = card.getBoundingClientRect();
+    const rect = measurePartCard(card);
     card.style.left = `${Math.min(window.innerWidth - rect.width - 12, Math.max(12, x - rect.width / 2))}px`;
     card.style.top = `${Math.max(60, y - rect.height - 18)}px`;
   }

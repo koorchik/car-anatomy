@@ -4,7 +4,6 @@
 
 import { t } from '../i18n/t.ts';
 import type { PartInfo } from '../scene/parts-registry.ts';
-import { dashMode } from './dash-edges.ts';
 import type { Route } from './routes.ts';
 
 /** Writes a part's words into the card, with its «×». A section with a card of its own to show writes it here as well. */
@@ -13,13 +12,28 @@ export function fillPartCard(card: HTMLElement, { name, text }: PartInfo): void 
 }
 
 /**
- * What an open card belongs to: the page with its mode, scene and focus, and the step of its demonstration. The rest of
- * an address goes on by itself under the card (the moment of a lap), and so does a designer's code, which is written a
- * moment after a change.
+ * How large the card is with its words, before it is placed. From the page's corner: where it stood last may have left it
+ * less room than its words want, and measured there it came out narrower than it is in its new place, past the edge.
+ */
+export function measurePartCard(card: HTMLElement): DOMRect {
+  card.style.left = card.style.top = '0';
+  return card.getBoundingClientRect();
+}
+
+/**
+ * The keys of an address that go on by themselves under a card, or follow a slider a moment after it: the moment of a
+ * lap, the oil's level, a design's code.
+ */
+const MOVING_KEYS: ReadonlySet<string> = new Set(['ls', 'lt', 'o', 'b', 'y']);
+
+/**
+ * What an open card belongs to: the address (the page, its mode, scene and focus, the car or the tyre on it) and the
+ * step of its demonstration, without what moves in the address by itself, a designer's code among it.
  */
 export function partCardPlace(route: Route, demo: { id: string; step: number } | null): string {
-  const page = route.page === 'designer' ? [] : route.path;
-  return [route.section, route.page, ...page, dashMode(route), route.query.focus ?? '', demo ? `${demo.id} ${demo.step}` : ''].join('/');
+  const path = route.page === 'designer' ? [] : route.path;
+  const query = Object.entries(route.query).filter(([key]) => !MOVING_KEYS.has(key)).map(([key, value]) => `${key}=${value}`);
+  return [route.section, route.page, ...path, ...query.sort(), demo ? `${demo.id} ${demo.step}` : ''].join('/');
 }
 
 export class PartCard {

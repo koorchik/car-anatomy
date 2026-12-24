@@ -1,7 +1,7 @@
 // When the card of a part closes by itself (src/shell/part-card.ts).
 
 import { describe, expect, it, vi } from 'vitest';
-import { fillPartCard, PartCard, partCardPlace } from '../src/shell/part-card.ts';
+import { fillPartCard, measurePartCard, PartCard, partCardPlace } from '../src/shell/part-card.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 
 describe('the place an open card belongs to', () => {
@@ -14,6 +14,8 @@ describe('the place an open card belongs to', () => {
       ['#/car/bmw-m3-e30', '#/car/bmw-m3-e30?m=lift'],
       ['#/car/bmw-m3-e30?focus=engine', '#/car/bmw-m3-e30'],
       ['#/suspensions/macpherson?s=bump', '#/suspensions/macpherson?s=road'],
+      ['#/drivetrains?c=bmw-m3-e30', '#/drivetrains?c=civic-type-r-fk8'],
+      ['#/engines/i4?l=oil', '#/engines/i4'],
     ];
     for (const [a, b] of pairs) expect(at(a), `${a} ${b}`).not.toBe(at(b));
     const page = '#/gearboxes/manual-rwd';
@@ -23,6 +25,7 @@ describe('the place an open card belongs to', () => {
   it('stays while a lap moves its moment and a designer writes its code', () => {
     expect(at('#/suspensions/macpherson?s=lap&ls=10')).toBe(at('#/suspensions/macpherson?s=lap&ls=940'));
     expect(at('#/gearboxes/designer/abc')).toBe(at('#/gearboxes/designer/abd'));
+    expect(at('#/sump/b6?o=0')).toBe(at('#/sump/b6?o=-1'));
   });
 });
 
@@ -46,6 +49,13 @@ describe('the card', () => {
     go('c');
     card.update();
     expect(element.hidden).toBe(true);
+  });
+
+  it('is measured from the corner of the page, not from where it stood last', () => {
+    const style = { left: '300px', top: '200px' };
+    // Shrunk to what is left of a 390 px screen beside it, as the browser does it.
+    const card = { style, getBoundingClientRect: () => ({ width: Math.min(290, 390 - parseFloat(style.left)) }) };
+    expect(measurePartCard(card as unknown as HTMLElement).width).toBe(290);
   });
 
   it('has a named «×», which closes it, while a click on its words does not', () => {

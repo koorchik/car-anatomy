@@ -3,7 +3,7 @@
 
 import { t } from '../i18n/t.ts';
 import type { Stage } from '../scene/stage.ts';
-import { fillPartCard } from './part-card.ts';
+import { fillPartCard, measurePartCard } from './part-card.ts';
 
 const PARTS_LEARNED_KEY = 'parts-learned';
 
@@ -107,7 +107,7 @@ export function partUi(stage: Stage, { canvas, tip, card, callout }: PartElement
       partsLearned();
       fillPartCard(card, picked.info);
       card.hidden = false;
-      const rect = card.getBoundingClientRect();
+      const rect = measurePartCard(card);
       const x = Math.min(window.innerWidth - rect.width - 12, Math.max(12, event.clientX + 14));
       const y = Math.max(60, event.clientY - rect.height - 10);
       card.style.left = `${x}px`;
