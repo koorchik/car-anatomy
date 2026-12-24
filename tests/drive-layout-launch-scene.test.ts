@@ -167,7 +167,7 @@ describe('the steps on the GT4', () => {
     }
   });
 
-  it("only the owner's car has the owner's step", () => {
+  it("only the GT4 has the step against its own other layouts", () => {
     expect(launchSteps(GT4).map((s) => s.id)).toEqual(['dry', 'snow', 'crossover', 'owner']);
     expect(launchSteps('bmw-m3-e30').map((s) => s.id)).toEqual(['dry', 'snow', 'crossover']);
   });
