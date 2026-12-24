@@ -353,8 +353,9 @@ describe('the ghosts and the run set aside', () => {
 
   it('say which axle overheats first, and whether it is the driven one', () => {
     const says = (car: string, tyre: TyreId): string => {
-      const { settings, result } = runOf({ car, tyre, laps: 10 });
-      return overheatText(overheatsFirst(result.laps, tyre), carOf(settings));
+      // The laps alone: the canonical one of four cars would take as long again.
+      const settings = settingsOf(state({ car, tyre, laps: 8 }));
+      return overheatText(overheatsFirst(runAttack(specOf(requestOf(settings))).laps, tyre), carOf(settings));
     };
     expect(says('civic-type-r-fk8', 'street')).toContain('передня вісь: вона і повертає, і везе');
     expect(says(ATTACK_CAR.id, 'street')).toContain('задня вісь: вона і тримає');
@@ -444,11 +445,16 @@ describe('coming to the laps and leaving them', () => {
   const body = element();
   const shell = { keys: [] as readonly string[], title: '', orbit: true, shadows: true, card: true, moves: 0, model: null as unknown, address: '' };
 
+  /** The page's own elements by their selectors, so that what it wrote can be read back. */
+  const written = new Map<string, HTMLElement>();
+  const root = { ...element(), querySelector: (at: string) => written.get(at) ?? written.set(at, element()).get(at)! } as unknown as HTMLElement;
+
   function context(): SectionContext {
+    written.clear();
     const slot = () => ({ parent: element(), add: () => undefined });
     const level = { volume: 0.8, muted: false, onChange: () => undefined, setVolume: () => undefined, setMuted: () => undefined };
     return {
-      slots: { status: slot(), panel: slot(), results: slot(), dash: slot(), root: element(), partCard: element() },
+      slots: { status: slot(), panel: slot(), results: slot(), dash: slot(), root, partCard: element() },
       audio: { level, suspend: () => (audio.suspended = true), resume: () => (audio.suspended = false) },
       keys: { bind: () => undefined, use: (contexts: readonly string[]) => (shell.keys = contexts) },
       panels: { frame: () => undefined, setOpen: () => undefined, isOpen: () => true, relayout: () => undefined },
@@ -549,6 +555,60 @@ describe('coming to the laps and leaving them', () => {
     for (let k = 0; k < 100; k++) page.frame(0.02);
     expect(advance).not.toHaveBeenCalled();
     advance.mockRestore();
+    page.leave();
+  }, 40_000);
+
+  it('builds only the model its address asks for', async () => {
+    const { AttackPage } = await import('../src/ui/tyres/attack-page.ts');
+    const page = new AttackPage();
+    page.mount(context());
+    models.length = 0;
+    page.enter(parseRoute('#/tyres/attack?c=bmw-m3-e46&t=street'), null);
+    expect(models).toEqual(['bmw-m3-e46']);
+    page.leave();
+  });
+
+  it('never shows a seat the run of the type that has just left it', async () => {
+    const { AttackPage } = await import('../src/ui/tyres/attack-page.ts');
+    const page = new AttackPage();
+    page.mount(context());
+    page.enter(parseRoute(`#/tyres/attack?t=semi,slick,street&y=${queryOf({ ...DEFAULT_ATTACK, laps: 1 }).y}`), null);
+    await vi.waitFor(() => expect(page.debug.rivals.map((run) => run?.done)).toEqual([true, true]), 20_000);
+    const seats = (): (TyreId | undefined)[] => page.debug.rivals.map((run) => run?.request.tyre);
+    expect(seats()).toEqual(['slick', 'street']);
+    // Before the new list of runs is even asked for.
+    page['edit']({ ghosts: ['street', 'touring'] });
+    expect(seats()).toEqual(['street', undefined]);
+    page['edit'](withTyre(page.debug.state, 'street'));
+    expect(page.debug.state.ghosts).toEqual(['semi', 'touring']);
+    // The scene still plays the semi-slick, which is no ghost of itself.
+    expect(seats()).toEqual([undefined, undefined]);
+    page.leave();
+  }, 40_000);
+
+  it('goes on saying that the laps failed while the ghosts still come', async () => {
+    const { AttackPage } = await import('../src/ui/tyres/attack-page.ts');
+    const page = new AttackPage();
+    page.mount(context());
+    const one = (tyres: string): string => `#/tyres/attack?t=${tyres}&y=${queryOf({ ...DEFAULT_ATTACK, laps: 1 }).y}`;
+    page.enter(parseRoute(one('semi')), null);
+    await vi.waitFor(() => expect(page.debug.shown?.done).toBe(true), 20_000);
+    const says = (): string | null => written.get('#tya-says')!.textContent;
+    expect(says()).toContain('Найшвидше коло');
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const advance = vi.spyOn(AttackRun.prototype, 'advance').mockImplementationOnce(() => {
+      throw new Error('broken');
+    });
+    page.enter(parseRoute(one('street,slick')), null);
+    await vi.waitFor(() => expect(LocalWorker.messages.filter((m) => 'done' in m)).toHaveLength(2), 20_000);
+    expect(quiet).toHaveBeenCalled();
+    expect(says()).toContain('не вдалося порахувати');
+    advance.mockRestore();
+    quiet.mockRestore();
+    // Asked for again, they come.
+    page.enter(parseRoute(one('street,slick')), null);
+    await vi.waitFor(() => expect(page.debug.shown?.request.tyre).toBe('street'), 20_000);
+    expect(says()).toContain('Найшвидше коло');
     page.leave();
   }, 40_000);
 });

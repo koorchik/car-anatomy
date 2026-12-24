@@ -110,6 +110,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   private readonly runs = new Map<string, SetRun>();
   /** The ghosts' runs beside the one shown, seat by seat; null for one not begun. */
   private rivals: readonly (SetRun | null)[] = [];
+  /** The visitor's own run asked for last could not be worked out. */
+  private failed = false;
   /** The run set aside to compare with. */
   private aside: SetRun | null = null;
   /** The slider a hand is on: its changes until it lets go count as one. */
@@ -191,14 +193,15 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   enter(route: Route, _from: Route | null): void {
     const arriving = !this.present;
     const state = stateOf(route.query);
+    const changed = !sameSettings(state, this.state);
     if (arriving) {
-      // The camera's place hangs on the ghosts: it opens where it belongs and does not travel there.
-      this.state = { ...this.state, ghosts: state.ghosts };
+      // The camera's place hangs on the ghosts: it opens where it belongs and does not travel there. And before the
+      // first run the address alone says whose model to build.
+      this.state = this.shown ? { ...this.state, ghosts: state.ghosts } : state;
       this.takePlaces();
     }
     clearTimeout(this.addressTimer);
     this.landing = lapDistanceOf(route.query) ?? this.landing;
-    const changed = !sameSettings(state, this.state);
     if (changed || arriving) this.grasp();
     this.set(state);
     this.ask();
@@ -265,12 +268,13 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
       frameState.temperature[w] = moment.tread[w]!;
       frameState.slide[w] = moment.slide[w]!;
     }
-    frameState.ghosts.forEach((ghost, seat) => {
+    for (let seat = 0; seat < frameState.ghosts.length; seat++) {
+      const ghost = frameState.ghosts[seat]!;
       const run = this.rivals[seat];
       const ahead = run ? ghostAhead(run.result.laps, this.state.lap, this.clock, moment.car.s) : null;
       ghost.hidden = ahead === null;
-      ghost.ahead = ahead ?? Metres(0);
-    });
+      if (ahead !== null) ghost.ahead = ahead;
+    }
     model.update(frameState);
     this.map.move(moment.car.index, frameState.ghosts);
     this.hear();
@@ -298,6 +302,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   /** The visitor's run first, then the ghosts'. */
   private ask(): void {
     clearTimeout(this.askTimer);
+    this.failed = false;
     const { state, shown } = this;
     const wanted = [state.tyre, ...state.ghosts].map((tyre): AttackSettings => ({ ...settingsOf(state), tyre }));
     const concerns = ({ settings }: SetRun): boolean => [state, shown?.settings].some((one) => one && sameSettings({ ...settings, tyre: one.tyre }, one));
@@ -315,11 +320,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     if (own) {
       const { shown } = this;
       if (result.failed) {
-        // Beside the button the lap's clock would write over it.
-        this.put('tya-says', t('Кола не вдалося порахувати. Відкрий сторінку ще раз.'));
-        this.put('tya-overheat', '');
-        this.put('tya-wear', '');
-        if (!this.lapShown) this.action.setStatus('');
+        this.failed = true;
+        this.sayFailed();
         return;
       }
       if (shown?.result.done && shown.result !== result && !result.done && shown.settings.car === settings.car) return;
@@ -329,6 +331,14 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     }
     this.lineUp();
     this.writeRun();
+  }
+
+  /** In the panel, for beside the button the lap's clock would write over it. */
+  private sayFailed(): void {
+    this.put('tya-says', t('Кола не вдалося порахувати. Відкрий сторінку ще раз.'));
+    this.put('tya-overheat', '');
+    this.put('tya-wear', '');
+    if (!this.lapShown) this.action.setStatus('');
   }
 
   /** The ghosts the panel has, as far as they drove the very laps the scene plays. */
@@ -549,6 +559,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   private set(state: AttackState): void {
     this.keepPlace(() => (this.state = state));
     if (!this.shown) this.dress(state);
+    // At once, though the runs are asked for a little later: a seat must not show the gap of the type that left it.
+    this.lineUp();
     this.callGhosts();
     this.writePanel();
     this.showTitle();
@@ -641,7 +653,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     const strip = stripOf(result.laps, result.canonical, lines.map((line) => line.laps));
     this.strip.draw(strip, lapsDriven(settings), lines.map((line) => line.colour));
     this.strip.select(this.state.lap);
-    if (result.done) {
+    if (this.failed) this.sayFailed();
+    else if (result.done) {
       this.put('tya-says', runText(strip, result.laps, settings));
       this.put('tya-overheat', overheatText(overheatsFirst(result.laps, settings.tyre), carOf(settings)));
       this.put('tya-wear', this.wearText(result));
