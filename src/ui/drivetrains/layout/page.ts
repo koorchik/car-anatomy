@@ -252,9 +252,7 @@ export class LayoutPages implements PanelHost {
 
   /** The tyres into the address: a plain one has the car on its own. */
   private writeTyre(): void {
-    const { t: _t, ...query } = this.ctx.router.current.query;
-    const { tyre } = this.setup;
-    this.ctx.router.replace({ query: tyre ? { ...query, t: tyre } : query });
+    this.ctx.router.amend('drivetrains', { t: this.setup.tyre ?? null });
   }
 
   get current(): LayoutScene | undefined {

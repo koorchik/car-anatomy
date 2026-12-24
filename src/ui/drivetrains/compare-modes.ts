@@ -3,14 +3,17 @@
 // W8, `?s=launch|corner`). All of them show the same ModeTabs. Light: the host asks it which page an address is.
 
 import { t } from '../../i18n/t.ts';
-import { addressOf, type Route } from '../../shell/routes.ts';
+import { addressOf, sectionQuery, type Route } from '../../shell/routes.ts';
 import type { PageMode } from '../../shell/title-block.ts';
 
 export type MotionScene = 'launch' | 'corner';
 export type CompareMode = 'compare' | 'pair' | MotionScene;
 
 /** The scene of two cars on the move an address asks for; null: none. */
-export const motionSceneOf = (route: Pick<Route, 'page' | 'query'>): MotionScene | null => (route.page === 'pair' && (route.query.s === 'launch' || route.query.s === 'corner') ? route.query.s : null);
+export function motionSceneOf({ page, query }: Pick<Route, 'page' | 'query'>): MotionScene | null {
+  const { s } = sectionQuery('drivetrains', query);
+  return page === 'pair' && (s === 'launch' || s === 'corner') ? s : null;
+}
 
 export interface ComparePair {
   /** The pair the tabs keep; the page's own first pair when left out. */

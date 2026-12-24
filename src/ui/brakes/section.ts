@@ -313,9 +313,9 @@ export class BrakePages implements SceneHost, DemoStage {
 
   turnTo(id: BrakeSceneId, drop: string | null): void {
     const { router } = this.ctx;
-    const { demo, ...query } = router.current.query;
+    const { demo } = router.current.query;
     this.worn = null;
-    router.replace({ query: { ...query, ...(demo && demo !== drop ? { demo } : {}), s: id === scenesHere(this.page.id)[0] ? null : id } });
+    router.amend('brakes', { ...(demo && demo !== drop ? {} : { demo: null }), s: id === scenesHere(this.page.id)[0] ? null : id });
     this.showScene(id, router.current.query, false);
     this.showTitle();
   }

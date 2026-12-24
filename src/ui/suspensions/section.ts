@@ -736,7 +736,7 @@ export class SuspensionSection implements Section {
     if (scene === 'lap') {
       this.lapScene.open(this.choice.car?.link.car ?? null, route.query);
       // The tyres the scene kept from before stay in the address, whatever link brought the visitor here.
-      this.ctx.router.replace({ query: { ...route.query, ...this.lapScene.addressKeys() } });
+      this.ctx.router.amend('suspensions', this.lapScene.addressKeys());
     }
     if (this.shown) {
       this.setScene(scene, fix);

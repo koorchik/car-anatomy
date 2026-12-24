@@ -278,9 +278,8 @@ export class DrivetrainsSection implements Section {
 
   /** The road and the tyres into the address: a plain one is dry and shod for the weather. */
   private writeRoad(): void {
-    const { g: _g, t: _t, ...query } = this.ctx.router.current.query;
     const { surface = 'dry' } = this.change;
-    this.ctx.router.replace({ query: { ...query, ...(surface === 'dry' ? {} : { g: surface }), ...(this.tyre === 'weather' ? {} : { t: this.tyre }) } });
+    this.ctx.router.amend('drivetrains', { g: surface === 'dry' ? null : surface, t: this.tyre === 'weather' ? null : this.tyre });
   }
 
   /** The two cars of the summer and winter table, on the road shown when it is ice and on snow otherwise. */

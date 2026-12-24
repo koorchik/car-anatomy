@@ -11,7 +11,8 @@ export type { RouteTarget } from './routes.ts';
 
 /**
  * Changes to the current route: what is left out stays as it is, the whole query included. A query given stands in place
- * of the current one, and amend() is for changing a key or two of it.
+ * of the current one, and amend() is for changing a key or two of it. Without a section it may have any section's keys,
+ * which suits the shell; a page names its section, here or to amend(), and the compiler checks its keys and values.
  */
 export type RoutePatch = Destination | { section?: undefined; page?: string; path?: string[]; query?: QueryPatch };
 
