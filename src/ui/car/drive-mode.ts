@@ -61,6 +61,7 @@ import { clampPedal } from '../../drivetrain/elements.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { roadColours, RoadRoom } from '../../scene/car/road-look.ts';
 import { RoadModel } from '../../scene/car/road-model.ts';
@@ -231,7 +232,7 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
     <button class="btn drive-tyres-open" id="drive-tyres-open" type="button"></button>
     <label class="drive-pace" id="drive-pace-row" hidden><span>${t('Темп')}</span>
       <input type="range" id="drive-pace" min="${Math.round(PACE_RANGE[0] * 100)}" max="${Math.round(PACE_RANGE[1] * 100)}" step="5" value="${Math.round(DEFAULT_PACE * 100)}" aria-label="${t('Темп водія, відсотків швидкості канонічного кола')}" />
-      <output id="drive-pace-out">${Math.round(DEFAULT_PACE * 100)} %</output></label>
+      <output id="drive-pace-out">${percentText(Math.round(DEFAULT_PACE * 100))}</output></label>
     <p class="drive-text" id="drive-caption-text" aria-live="polite"></p>
     <p class="drive-text" id="drive-no-road" hidden>${t('Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.')}</p>
     <p class="drive-split" id="drive-lap-split" hidden></p>
@@ -439,7 +440,7 @@ export class DriveMode {
     });
     this.$<HTMLInputElement>('drive-pace').addEventListener('input', (event) => {
       this.pace = Number((event.target as HTMLInputElement).value) / 100;
-      this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
+      this.$('drive-pace-out').textContent = percentText(Math.round(this.pace * 100));
       this.engineDrive?.loadCommand({ kind: 'vehicle', action: 'pace', value: this.pace });
     });
     this.$('drive-lap-gears').addEventListener('click', () => {
@@ -718,7 +719,7 @@ export class DriveMode {
     this.mapCard.show(lap && this.on);
     this.gauges.dataset.road = this.roadKind;
     this.$<HTMLInputElement>('drive-pace').value = String(Math.round(this.pace * 100));
-    this.$('drive-pace-out').textContent = `${Math.round(this.pace * 100)} %`;
+    this.$('drive-pace-out').textContent = percentText(Math.round(this.pace * 100));
     this.shownLap = { now: '', last: '', n: '', note: '', noteKey: '', gears: '', split: '' };
     this.$('drive-lap-split').hidden = !lap;
     this.caption.classList.remove('drive-has-split');

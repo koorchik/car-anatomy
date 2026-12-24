@@ -12,6 +12,7 @@ import { gearboxCausesOf, type GearboxCause } from '../../gearbox-designer/sensi
 import { fullRun } from '../../gearbox-designer/drive-run.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { DESIGNER_WORDS } from '../widgets/designer-actions.ts';
 import { GEAR_COLOURS, movePlayhead, runSvg, tractionSvg } from './charts.ts';
 
@@ -222,7 +223,7 @@ export class GearboxResultsPanel {
       .map((g, i) => {
         const s = perf.strength[i];
         const shift = drops.get(g.gear);
-        const pct = (v: number | undefined): string => (v === undefined ? '—' : `${Math.round(v * 100)}%`);
+        const pct = (v: number | undefined): string => (v === undefined ? '—' : percentText(Math.round(v * 100)));
         const over = (v: number | undefined): string => (v !== undefined && v > 1 ? ' class="gbd-over"' : v !== undefined && v > WEAR_LOAD ? ' class="gbd-wear"' : '');
         return `<tr><th scope="row"><i class="gbd-swatch" style="background:${GEAR_COLOURS[i % GEAR_COLOURS.length]}"></i>${g.gear}</th><td>${g.pair ? `${g.pair.teeth[0]}/${g.pair.teeth[1]}` : t('пряма')}</td><td>${num(g.ratio, 3)}</td><td>${g.step === null ? '' : num(g.step, 2)}</td><td>${num(g.kmhAtLimit)}</td><td>${shift ? num(shift.rpmAfter) : ''}</td><td${over(s?.bending)}>${pct(s?.bending)}</td><td${over(s?.contact)}>${pct(s?.contact)}</td></tr>`;
       })
@@ -272,7 +273,7 @@ export class GearboxResultsPanel {
         return `<div class="limit"><button type="button" class="limit-row limit-${zone}" data-limit="${item.id}" aria-expanded="${open}">
             <span class="limit-name">${escapeHtml(item.name)}</span>
             <span class="limit-track"><i style="width:${Math.min(100, item.load * 100).toFixed(1)}%"></i></span>
-            <span class="limit-value">${Math.round(item.load * 100)}%</span>
+            <span class="limit-value">${percentText(Math.round(item.load * 100))}</span>
           </button>${body}</div>`;
       })
       .join('');
@@ -295,8 +296,8 @@ export class GearboxResultsPanel {
     const rows: Array<[string, string]> = [
       [t('Оберти на 100 і 120 км/год у вищій'), t('{a} і {b} об/хв', { a: num(perf.topRpmAt100), b: num(perf.topRpmAt120) })],
       [t('Смуга потужності'), t('{a}–{b} об/хв', { a: num(perf.powerBand[0]), b: num(perf.powerBand[1]) })],
-      [t('Найкрутіший ухил рушання'), `${num(perf.startGradePct)} %`],
-      ...(perf.iceGradePct === null ? [] : [[t('Ухил, коли одне ведуче колесо на льоду'), `${num(perf.iceGradePct, 1)} %`] as [string, string]]),
+      [t('Найкрутіший ухил рушання'), percentText(num(perf.startGradePct))],
+      ...(perf.iceGradePct === null ? [] : [[t('Ухил, коли одне ведуче колесо на льоду'), percentText(num(perf.iceGradePct, 1))] as [string, string]]),
       ...this.shiftRows(),
       ...sync,
       [t('Запас зчеплення'), num(c.margin, 2)],

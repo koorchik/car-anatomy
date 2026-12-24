@@ -9,6 +9,7 @@ import { causesOf, type Cause, type Probe } from '../../designer/sensitivity.ts'
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { publishedText } from '../published.ts';
 import { RpmChart, type ChartSeries } from './chart.ts';
 
@@ -316,7 +317,7 @@ export class DesignerResults {
           <button type="button" class="limit-row limit-${zone}" data-metric="${item.id}" aria-expanded="${open}">
             <span class="limit-name">${escapeHtml(item.name)}</span>
             <span class="limit-track"><i style="width:${Math.min(100, item.load * 100).toFixed(1)}%"></i></span>
-            <span class="limit-value">${percent}%</span>
+            <span class="limit-value">${percentText(percent)}</span>
           </button>${body}</div>`;
       })
       .join('');
@@ -345,7 +346,7 @@ export class DesignerResults {
       .map((c) => `<i style="flex-grow:${(e[c.key] / total).toFixed(4)};background:${c.color}"></i>`)
       .join('');
     const legend = ENERGY.filter((c) => e[c.key] / total > 0.004)
-      .map((c) => `<span class="legend-item"><i style="background:${c.color}"></i>${c.name} ${num((e[c.key] / total) * 100)}%</span>`)
+      .map((c) => `<span class="legend-item"><i style="background:${c.color}"></i>${c.name} ${percentText(num((e[c.key] / total) * 100))}</span>`)
       .join('');
     return `<div class="energy-bar">${segments}</div><div class="legend">${legend}</div>
       <p class="note">${t('На піку потужності. Лише частина енергії палива доходить до вала, решта стає теплом.')}</p>`;
@@ -376,7 +377,7 @@ export class DesignerResults {
       row(t('Питома потужність'), t('{value} к.с./л', { value: num(peak.powerHp / Math.max(litres, 0.01)) })),
       row(t('Середній ефективний тиск'), t('{value} бар', { value: num(perf.peakTorque.bmepBar, 1) })),
       row(t('Найкраща питома витрата'), perf.bestBsfc.bsfc < 2000 ? t('{value} г/кВт·год', { value: num(perf.bestBsfc.bsfc) }) : t('немає')),
-      row(t('Найвищий ККД'), perf.bestBsfc.bsfc < 2000 ? `${num(brakeEfficiency(perf.bestBsfc.bsfc, fuel.lhv) * 100)}%` : t('немає')),
+      row(t('Найвищий ККД'), perf.bestBsfc.bsfc < 2000 ? percentText(num(brakeEfficiency(perf.bestBsfc.bsfc, fuel.lhv) * 100)) : t('немає')),
       row(t('Витрата на піку потужності'), t('{value} л/год', { value: num(peak.fuelLh, 1) })),
       row(t('Маса, оцінка'), t('{value} кг', { value: num(perf.massKg) })),
       row(t('Потужність на кілограм'), t('{value} к.с./кг', { value: num(peak.powerHp / perf.massKg, 2) })),

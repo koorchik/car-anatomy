@@ -22,6 +22,7 @@ import type { DifferentialDef } from '../../../drivetrain/spec.ts';
 import { peakTorque } from '../../../engine/torque-map.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { percentText } from '../../../i18n/units.ts';
 import { DIFF_AXLE_PARTS } from '../../../scene/gearbox/axle-parts.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../../../scene/gearbox/axle-model.ts';
 import { CardanBenchModel, type BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
@@ -250,7 +251,7 @@ export class DifferentialSection implements Section {
     this.sub = words.sub;
     this.el('gbf-article').innerHTML = words.html;
     const names: Record<DiffDevice, string> = { open: t('вільний'), plate: t('пакетний'), helical: t('гвинтовий'), locked: t('заблокований') };
-    this.el('gbf-limits').innerHTML = DIFF_DEVICES.map((d) => `<div><dt>${names[d]}</dt><dd>${num(100 * this.limits[d].grade, 1)} %</dd></div>`).join('');
+    this.el('gbf-limits').innerHTML = DIFF_DEVICES.map((d) => `<div><dt>${names[d]}</dt><dd>${percentText(num(100 * this.limits[d].grade, 1))}</dd></div>`).join('');
     const o = this.limits.open;
     this.el('gbf-limit-calc').textContent = t('Лід тримає {ice} Н під навантаженням колеса, кочення {roll} Н, маса {m} кг. Вільний дає обом колесам момент льоду: sin θ = (2·{ice} − {roll}) / ({m}·9,81). Самоблок дає сухому колесу TBR моментів льоду, заблокований — усе, що воно тримає.', {
       ice: num(o.iceN),

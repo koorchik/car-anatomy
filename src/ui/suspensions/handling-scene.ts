@@ -17,6 +17,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
@@ -658,7 +659,7 @@ export class HandlingScene {
     setSegment(this.$('susp-handling-tyre'), design.tyre);
     const rear = this.$<HTMLInputElement>('susp-handling-rear');
     if (document.activeElement !== rear) rear.value = String(Math.round(this.edits.rearSteer * 100));
-    this.$('susp-handling-rear-value').textContent = `${signed(this.edits.rearSteer * 100, 0)} %`;
+    this.$('susp-handling-rear-value').textContent = percentText(signed(this.edits.rearSteer * 100, 0));
     setSegment(this.$('susp-handling-camera'), this.camera);
     const m = this.manoeuvre;
     setSegment(this.$('susp-handling-manoeuvre'), m);
@@ -873,7 +874,7 @@ export class HandlingScene {
       return [
         ['yaw', t('Швидкість рискання'), t('{value}°/с', { value: fmt(this.sample.r * DEG, 1) })],
         ['response', t('Час реакції'), r ? t('{value} с', { value: fmt(r.responseTime, 2) }) : '—'],
-        ['overshoot', t('Перерегулювання рискання'), r ? `${fmt(r.overshoot * 100, 0)} %` : '—'],
+        ['overshoot', t('Перерегулювання рискання'), r ? percentText(fmt(r.overshoot * 100, 0)) : '—'],
       ];
     }
     if (run instanceof MooseSearch) {
@@ -1009,7 +1010,7 @@ export class HandlingScene {
       return `<div class="susp-bd-row">
           <span class="susp-bd-label">${termLabel(term)}</span>
           <span class="susp-bd-bar"><i style="--c: ${TERM_COLORS[term]}; ${v >= 0 ? 'left: 50%' : `right: 50%`}; width: ${width.toFixed(1)}%"></i></span>
-          <span class="susp-bd-value">${t('{value}°/g', { value: signed(v * DEG, 2) })} <small>${fmt(share, 0)} %</small></span>
+          <span class="susp-bd-value">${t('{value}°/g', { value: signed(v * DEG, 2) })} <small>${percentText(fmt(share, 0))}</small></span>
         </div>`;
     }).join('');
     box.innerHTML = `${head}${rows}

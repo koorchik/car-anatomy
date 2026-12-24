@@ -10,6 +10,7 @@ import type { CarDrive } from '../../drivetrain/car-model.ts';
 import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { dashKeys } from '../../shell/key-words.ts';
 import { shodShare, shoeOf, type Shoe } from '../../tyres/shoes.ts';
 import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
@@ -319,7 +320,7 @@ export class DrivePanel {
     this.el<HTMLInputElement>('gbx-rev-match').checked = s.revMatch;
     this.el<HTMLInputElement>('gbx-hints').checked = s.hints;
     this.el<HTMLInputElement>('gbx-grade').value = String(s.gradePct);
-    this.el('gbx-grade-value').textContent = `${fmt(s.gradePct)} %`;
+    this.el('gbx-grade-value').textContent = percentText(fmt(s.gradePct));
     for (const button of this.el('gbx-surface').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.surface === s.surface));
     this.el<HTMLSelectElement>('gbx-tyre').value = s.tyre;
     this.el('gbx-tyre-note').textContent = shoeNote(s.tyre, s.surface);

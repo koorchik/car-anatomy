@@ -9,6 +9,7 @@ import type { AwdDrive } from '../../drivetrain/awd.ts';
 import { centreCommand, clampLevel, levelNm, type CentreLevels } from '../../drivetrain/control/centre-level.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { CENTRE_KEY_CONTEXT, centreKeys } from './centre-keys.ts';
@@ -143,8 +144,8 @@ export class CentreDash {
     if (!car || !r) return null;
     if (this.shows === 'torque') {
       const pct = r.frontShare === null ? null : Math.round(100 * r.frontShare);
-      this.write('front', pct === null ? '—' : `${pct} %`);
-      this.write('rear', pct === null ? '—' : `${100 - pct} %`);
+      this.write('front', pct === null ? '—' : percentText(pct));
+      this.write('rear', pct === null ? '—' : percentText(100 - pct));
       const width = `${pct ?? 0}%`;
       if (this.shown.get('fill') !== width) {
         this.shown.set('fill', width);

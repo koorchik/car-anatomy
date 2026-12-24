@@ -5,6 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { LOAD_SHARE } from '../../scene/palette.ts';
 import { PITCH_COLORS } from '../../scene/suspension/pitch-model.ts';
 import { rearSplitN, type PitchState } from '../../suspension/pitch.ts';
@@ -55,12 +56,12 @@ export function pitchRows(s: PitchState, f: PitchFacts): RollRow[] {
     },
   ];
   if (!driving) {
-    rows.push({ id: 'anti-dive', label: t('Анти-клювання'), value: `${pct(f.braking[0])} %` });
-    rows.push({ id: 'anti-lift', label: t('Анти-підйом ззаду на гальмах'), value: `${pct(f.braking[1])} %` });
+    rows.push({ id: 'anti-dive', label: t('Анти-клювання'), value: percentText(pct(f.braking[0])) });
+    rows.push({ id: 'anti-lift', label: t('Анти-підйом ззаду на гальмах'), value: percentText(pct(f.braking[1])) });
   }
   if (driving || !braking) {
-    if (f.driven[1]) rows.push({ id: 'anti-squat', label: t('Анти-присідання'), value: `${pct(f.drive[1])} %` });
-    if (f.driven[0]) rows.push({ id: 'anti-lift-front', label: t('Анти-підйом спереду під газом'), value: `${pct(f.drive[0])} %` });
+    if (f.driven[1]) rows.push({ id: 'anti-squat', label: t('Анти-присідання'), value: percentText(pct(f.drive[1])) });
+    if (f.driven[0]) rows.push({ id: 'anti-lift-front', label: t('Анти-підйом спереду під газом'), value: percentText(pct(f.drive[0])) });
   }
   rows.push({
     id: 'axles',

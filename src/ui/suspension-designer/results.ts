@@ -5,6 +5,7 @@
 // pale ghost on every graph. Figures follow every change at once; the graphs come with them, from curves.ts.
 
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { G } from '../../suspension/forces.ts';
 import type { ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import type { InvariantPoints } from '../../suspension/evaluate.ts';
@@ -40,9 +41,9 @@ export function headlineRows(perf: ChassisPerformance, steering: SteeringPerform
     ['ride', t('Частота кузова F / R'), pair(hz(f.rideHz), hz(r.rideHz))],
     ['zeta', t('Демпфування кузова F / R'), pair(fmt(f.body.zeta, 2), fmt(r.body.zeta, 2))],
     ['comfort', t('Прискорення кузова на дорозі'), t('{value} м/с²', { value: fmt(perf.comfortAw, 2) })],
-    ['grip', t('Зчеплення на поганій дорозі'), `${fmt(perf.roughGrip * 100, 1)}%`],
+    ['grip', t('Зчеплення на поганій дорозі'), percentText(fmt(perf.roughGrip * 100, 1))],
     ['roll', t('Крен'), t('{value}°/g', { value: fmt(perf.rollPerG * DEG, 1) })],
-    ['transfer', t('Частка перенесення спереду'), `${fmt(perf.frontTransferShare * 100, 0)}%`],
+    ['transfer', t('Частка перенесення спереду'), percentText(fmt(perf.frontTransferShare * 100, 0))],
     ['understeer', t('Недостатня поворотність'), `${t('{value}°/g', { value: fmt(perf.understeerPerG * DEG, 2) })}${critical}`],
     ['skidpad', t('Межа на скідпеді'), t('{value} g', { value: fmt(perf.skidpadAcc / G, 2) })],
     ['braking', t('Гальмівний шлях 100–0 з ABS'), t('{value} м', { value: fmt(perf.brakingM, 1) })],

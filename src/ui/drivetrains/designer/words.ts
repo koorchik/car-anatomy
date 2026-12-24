@@ -14,6 +14,7 @@ import type { DesignRunKind, RunProblem } from '../../../drive-layout/designer/r
 import type { AxleName, CouplingPlace } from '../../../drivetrain/awd-car.ts';
 import type { DrivenAxles } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
+import { withUnit } from '../../../i18n/units.ts';
 import type { AddedPart } from '../../../scene/driveline/design-inputs.ts';
 import { num, splitLabel } from '../words.ts';
 
@@ -200,14 +201,10 @@ export const NUMBER_LOOKS: Record<NumberKey, NumberLook> = {
   motorKwF: { by: 1, digits: 0, unit: t('кВт') }, motorKwR: { by: 1, digits: 0, unit: t('кВт') },
 };
 
-/** A number beside its unit; the language says whether a per cent stands apart. */
-const inUnit = (n: string, unit: string): string =>
-  unit === '%' ? t('{n} %', { n }) : !unit || unit === '°' || unit === '×' ? `${n}${unit}` : `${n} ${unit}`;
-
 /** A number of a design with its unit. */
 export function valueText(key: NumberKey, value: number): string {
   const look = NUMBER_LOOKS[key];
-  return inUnit(num(value * look.by, look.digits), look.unit);
+  return withUnit(num(value * look.by, look.digits), look.unit);
 }
 
 // ---- The design in a line ----
@@ -307,7 +304,7 @@ export const METRIC_NOTES: Partial<Record<DriveMetricId, Word>> = {
 
 export const metricText = (id: DriveMetricId, value: number): string => {
   const { digits, unit } = METRICS[id];
-  return inUnit(num(value, digits), unit);
+  return withUnit(num(value, digits), unit);
 };
 
 // ---- Findings ----

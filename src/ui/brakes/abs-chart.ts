@@ -6,6 +6,7 @@
 import { VALVE } from '../../brakes/control.ts';
 import { STOP_STRIDE, stopCarAt, stopWheelAt, type StopRecord } from '../../brakes/runs/stop-record.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { Tyre } from '../../vehicle/tyre.ts';
 import { slipCurve } from './abs-playback.ts';
 import { esc, num } from './words.ts';
@@ -53,7 +54,7 @@ export class SlipChart {
     const base = S.h - S.bottom;
     this.el('frame').innerHTML = `${lines.map((mu) => `<path class="brk-c-grid" d="M${S.left} ${r1(this.y(mu))}H${S.w - S.right}"/><text class="brk-c-num" x="${S.left - 4}" y="${r1(this.y(mu) + 4)}" text-anchor="end">${num(mu, step < 0.1 ? 2 : 1)}</text>`).join('')}
       <path class="brk-c-axis" d="M${S.left} ${S.top}V${base}H${S.w - S.right}"/>
-      ${[0, 50, 100].map((p) => `<text class="brk-c-num" x="${r1(this.x(p / 100))}" y="${base + 16}" text-anchor="${p === 0 ? 'start' : p === 100 ? 'end' : 'middle'}">${p === 100 ? esc(t('заблоковано')) : `${p} %`}</text>`).join('')}
+      ${[0, 50, 100].map((p) => `<text class="brk-c-num" x="${r1(this.x(p / 100))}" y="${base + 16}" text-anchor="${p === 0 ? 'start' : p === 100 ? 'end' : 'middle'}">${p === 100 ? esc(t('заблоковано')) : percentText(p)}</text>`).join('')}
       <text class="brk-c-name" x="${S.w - S.right}" y="${base - 6}" text-anchor="end">${esc(t('ковзання →'))}</text>`;
   }
 

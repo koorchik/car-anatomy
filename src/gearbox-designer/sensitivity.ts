@@ -4,6 +4,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { percentText } from '../i18n/units.ts';
 import { offeredRange } from './module-fit.ts';
 import type { GearboxControl } from './controls.ts';
 import type { GearboxDesign } from './design.ts';
@@ -78,7 +79,7 @@ function describe(before: GearboxMetric, after: GearboxMetric): GearboxEffect | 
   if (before.format === 'load') {
     const size = Math.abs(b - a) * 100;
     if (size < 1) return null;
-    return { id: before.id, name: before.name, text: `${Math.round(a * 100)}→${Math.round(b * 100)}%`, size: size * 1.1 };
+    return { id: before.id, name: before.name, text: `${Math.round(a * 100)}→${percentText(Math.round(b * 100))}`, size: size * 1.1 };
   }
   if (before.format === 'db') {
     const size = Math.abs(b - a);
@@ -89,7 +90,7 @@ function describe(before: GearboxMetric, after: GearboxMetric): GearboxEffect | 
   const size = (Math.abs(b - a) / Math.max(Math.abs(a), 1e-6)) * 100;
   if (size < 1) return null;
   if (before.format === 'rpm') return { id: before.id, name: before.name, text: `${rpmText(a)}→${rpmText(b)}`, size };
-  return { id: before.id, name: before.name, text: `${b > a ? '+' : '−'}${Math.round(size)}%`, size };
+  return { id: before.id, name: before.name, text: `${b > a ? '+' : '−'}${percentText(Math.round(size))}`, size };
 }
 
 /** Differences worth showing, biggest first. */

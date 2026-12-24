@@ -5,6 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { CornerSpec } from '../../suspension/spec.ts';
 import { axleModes, ownThirdWheelNm, type AxleModes } from '../../suspension/third-spring.ts';
 
@@ -18,7 +19,7 @@ const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale
 const pct = (now: number, was: number): string => {
   const p = ((now - was) / was) * 100;
   const digits = Math.abs(p) < 10 ? 1 : 0;
-  return `${p >= 0 ? '+' : '−'}${fmt(Math.abs(p), digits)} %`;
+  return `${p >= 0 ? '+' : '−'}${percentText(fmt(Math.abs(p), digits))}`;
 };
 
 const barHtml = (id: 'heave' | 'roll', label: string): string => `<div class="susp-bar" data-third="${id}" style="--c: ${COLORS[id]}">

@@ -7,6 +7,7 @@
 
 import { encodeDesign } from '../../designer/codec.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { Route } from '../../shell/routes.ts';
 import { DesignerPage, designerAddress } from '../designer/designer-page.ts';
 import { designerFigures, designerTitle } from './designer-title.ts';
@@ -74,7 +75,7 @@ export class DesignerHost {
         const percent = Math.round(share * 100);
         $('health-bar').style.width = `${percent}%`;
         $('health-bar').classList.toggle('low', share < 0.35);
-        $('health-value').textContent = `${percent}%`;
+        $('health-value').textContent = percentText(percent);
         $('health').setAttribute('aria-valuenow', String(percent));
         if (suffering) s.cards.strain.set({ text: t('Зношується: {part}', { part: suffering.toLowerCase() }), tone: 'warn' });
         s.cards.strain.show(!!suffering);

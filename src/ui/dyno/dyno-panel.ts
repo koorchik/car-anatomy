@@ -17,6 +17,7 @@ import { HP_PER_KW, powerKw, type EngineTorqueMap } from '../../engine/torque-ma
 import { registerLoad } from '../../engine/load-registry.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { RunStore } from '../../shell/section.ts';
 import { RpmChart, type ChartSeries } from '../designer/chart.ts';
 import { publishedText } from '../published.ts';
@@ -201,7 +202,7 @@ export class DynoPanel {
             <button type="button" class="btn small" data-act="point">${t('Записати точку')}</button>
             <button type="button" class="btn small" data-act="steps">${t('Пройти точки')}</button>
             <select class="param-select small" data-el="step-throttle" aria-label="${t('Газ для точок')}">
-              ${THROTTLES.map((v) => `<option value="${v}">${Math.round(v * 100)}%</option>`).join('')}
+              ${THROTTLES.map((v) => `<option value="${v}">${percentText(Math.round(v * 100))}</option>`).join('')}
             </select>
           </div>
           <div class="dyno-row" data-el="hold-row3" hidden>
@@ -733,7 +734,7 @@ export class DynoPanel {
     this.$('hp').textContent = num(hp);
     this.$('kw').textContent = num(kw);
     const auto = r?.load.automatic ? ` ${t('авто')}` : '';
-    this.$('throttle').textContent = `${num(this.shown.throttle * 100)}%${auto}`;
+    this.$('throttle').textContent = `${percentText(num(this.shown.throttle * 100))}${auto}`;
     const manifold = this.shown.manifold;
     this.$('manifold').textContent = `${manifold > 0.005 ? '+' : manifold < -0.005 ? '−' : ''}${num(Math.abs(manifold), 2)}`;
     this.$('formula').textContent = t('{kw} кВт = {nm} Н·м × {rpm} об/хв ÷ 9549 = {hp} к.с.', { kw: num(kw), nm: num(nm), rpm: num(rpm), hp: num(hp) });
