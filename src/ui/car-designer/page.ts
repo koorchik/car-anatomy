@@ -20,13 +20,13 @@
 // The page is shown by the car section (src/ui/car/host.ts) as one of its pages: it gets the section's context and
 // borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
-import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
+import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildBrakes, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
 import { DEFAULT_DONOR, DONORS, factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
-import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
+import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, brakesJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
 import { comparedWith, planPut } from '../../car-designer/put.ts';
 import { keepBuild, keepPrevious, previousBuild, takePut } from '../../car-designer/store.ts';
@@ -463,7 +463,7 @@ export class CarDesignerPage {
     const router = this.ctx.router;
     const suspension = suspensionJump(p);
     const driveline = drivelineJump(p);
-    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), driveline: driveline ? router.href(driveline) : null, suspension: suspension ? router.href(suspension) : null };
+    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), driveline: driveline ? router.href(driveline) : null, suspension: suspension ? router.href(suspension) : null, brakes: router.href(brakesJump(p)) };
   }
 
   /** The title's line, the headline and the results. */
@@ -564,6 +564,7 @@ export class CarDesignerPage {
       const kept: string[] = [];
       if (p.build.suspension) kept.push(t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.'));
       if (!drawsBuildDrive(p)) kept.push(t('Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.'));
+      if (!drawsBuildBrakes(p)) kept.push(t('Барабани в авто 3D ще не малює: на їхньому місці типові диски.'));
       text = kept.join(' ');
     }
     if (text) note.set({ text, tone: 'info' });

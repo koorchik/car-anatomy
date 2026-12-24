@@ -2,9 +2,13 @@
 // explained. A factory build of every donor has no fatal diagnosis (tests/car-build). Each diagnosis reads a figure of
 // a section's model (evaluate.ts); the thresholds are ours and named below.
 
+import { factoryBrakes } from '../brake-designer/defaults.ts';
+import { diagnoseBrakes, type BrakeDiagnosis } from '../brake-designer/diagnostics.ts';
 import { SUMP_NAMES } from '../designer/lubrication.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { donorName, FINDINGS } from '../data/brake-finding-words.ts';
+import { brakesOfBuild, brakesOverRimMm } from './brakes.ts';
 import type { CarPerformance } from './evaluate.ts';
 import type { ResolveNote } from './resolve.ts';
 
@@ -65,9 +69,65 @@ export function noteText(n: ResolveNote): { title: string; text: string } {
       return { title: t('Привід не прочитано'), text: t('Привід із посилання не прочитався, тож авто їде зі своїм.') };
     case 'driveline-donor':
       return { title: t('Привід не став'), text: t('Привід із посилання зроблено для іншого авто, тож це їде зі своїм.') };
+    case 'brakes':
+      return { title: t('Гальма не прочитано'), text: t('Гальма з посилання не прочиталися, тож в авто стоять його власні.') };
+    case 'brakes-donor':
+      return { title: t('Гальма іншого авто'), text: t('Гальма зроблено для {car}, тож їх підігнано під ободи цього авто.', { car: donorName(n.made) }) };
     case 'lubrication-rotary':
       return { title: t('Картер не змінюється'), text: t('Модель картера охоплює лише поршневі двигуни, тож роторний лишається зі своїм мащенням.') };
   }
+}
+
+const RANK: Record<Severity, number> = { fatal: 0, warning: 1, note: 2 };
+
+/**
+ * By how much more of its own figure a finding that the donor has too becomes news [ours]: a part of it, or so many g of
+ * the critical deceleration, which may stand near 0.
+ * @source brakes/worse-finding
+ */
+const WORSE_BY = 0.2;
+/** @source brakes/worse-finding */
+const REAR_FIRST_WORSE_G = 0.1;
+
+/** Whether the build's brakes do the same wrong no worse than the donor's: as severe, and by a figure near the donor's. */
+function asBefore(now: BrakeDiagnosis, was: BrakeDiagnosis): boolean {
+  if (was.id !== now.id || was.values.axle !== now.values.axle || was.values.circuit !== now.values.circuit || RANK[was.severity] > RANK[now.severity]) return false;
+  const grows = (key: string): boolean => now.values[key]! <= was.values[key]! * (1 + WORSE_BY);
+  const falls = (key: string): boolean => now.values[key]! >= was.values[key]! * (1 - WORSE_BY);
+  switch (now.id) {
+    case 'rear-first':
+      return now.values.z! >= was.values.z! - REAR_FIRST_WORSE_G;
+    case 'weak':
+    case 'no-booster':
+    case 'one-circuit':
+      return grows('metres');
+    case 'pedal-heavy':
+    case 'axle-weak':
+      return falls('g');
+    case 'fade':
+    case 'pedal-fade':
+      return grows('times');
+    case 'disc-hot':
+    case 'track-hot':
+      return grows('temp');
+    case 'descent-lost':
+      return falls('after');
+    case 'parking':
+    case 'parking-tyres':
+      return falls('grade');
+    case 'pedal-long':
+    case 'fluid-boils':
+    case 'self-lock':
+      return true;
+  }
+}
+
+/** What the brake designer finds in the build's brakes and does not find, or finds clearly milder, in the donor's own on the donor as made. */
+export function newFindings({ build, donor, brakes, donorBrakes }: Pick<CarPerformance, 'build' | 'donor' | 'brakes' | 'donorBrakes'>): BrakeDiagnosis[] {
+  if (brakes === donorBrakes) return [];
+  const known = diagnoseBrakes(factoryBrakes(donor.id), donorBrakes);
+  const found = diagnoseBrakes(brakesOfBuild(build), brakes);
+  return found.filter((f) => !known.some((k) => asBefore(f, k)));
 }
 
 export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
@@ -145,6 +205,15 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
     add('balance', 'note', t('Розподіл маси змінився'), t('На передню вісь припадає {now}% ваги замість {was}%.', { now: n0(p.frontShare * 100), was: n0(p.donor.body.frontShare * 100) }));
   }
 
+  // The brakes, as the brake designer judges them, but for what it says of the donor as made.
+  for (const f of newFindings(p)) {
+    const { title, text, fix } = FINDINGS[f.id];
+    add(['brakes', f.id, ...(f.values.axle === undefined ? [] : [f.values.axle])].join('-'), f.severity, title(f.values), text(f.values), fix?.(f.values));
+  }
+  brakesOverRimMm(p.build, p.car).forEach((over, k) => {
+    if (over > 0) add(`brakes-rim-${k}`, 'warning', k ? t('Заднє гальмо не вміщується в обід') : t('Переднє гальмо не вміщується в обід'), t('Воно на {mm} мм більше, ніж пускає обід вибраних шин.', { mm: n0(Math.ceil(over)) }), t('Більший обід або менший диск чи барабан.'));
+  });
+
   // Gearing.
   // An ideal box puts v_max at the engine's peak power: where that is the rev limit, the limiter is the best there is.
   // The advice is the gearbox model's own (vmax-cure.ts); one the car cannot go faster by is none, and then the limiter
@@ -173,6 +242,5 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
     add('sump', 'note', t('Інший картер'), height ? `${where} ${height}` : where);
   }
 
-  const order: Record<Severity, number> = { fatal: 0, warning: 1, note: 2 };
-  return out.sort((a, b) => order[a.severity] - order[b.severity]);
+  return out.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
 }
