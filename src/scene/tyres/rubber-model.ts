@@ -8,7 +8,7 @@
 // that the cut faces the stage's light and the block slides to the visitor's right.
 
 import * as THREE from 'three';
-import type { Celsius, FrictionCoefficient, Millimetres } from '../../shared/units.ts';
+import { Celsius, FrictionCoefficient, type Millimetres } from '../../shared/units.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { newTread } from '../../tyres/shod.ts';
 import { Arrows, arrowHeadGeometry, arrowShaftGeometry, overlayMaterial } from '../arrows.ts';
@@ -127,6 +127,10 @@ export class RubberModel implements SceneModel<RubberFrame> {
   private readonly forces = new THREE.Group();
   private readonly frame = new THREE.Mesh(new THREE.BoxGeometry(...FRAME.size));
   private readonly place = new THREE.Matrix4();
+  /** What the block has taken its shape from, and the share of a sipe that fills there; NaN is none yet. */
+  private tread = Celsius(Number.NaN);
+  private friction = FrictionCoefficient(Number.NaN);
+  private fills = 0;
 
   constructor(kind: RubberKind) {
     this.kind = kind;
@@ -242,6 +246,7 @@ float alongAt(vec3 at) { float low = 1.0 - rootward(at.y); return aLamella + (at
 
   private build(): void {
     const { type, road } = this.kind;
+    this.tread = Celsius(Number.NaN);
     let ground = this.roads.get(road);
     if (!ground) this.roads.set(road, (ground = roadGeometry(road)));
     this.road.geometry = ground;
@@ -268,23 +273,37 @@ float alongAt(vec3 at) { float low = 1.0 - rootward(at.y); return aLamella + (at
   }
 
   update({ tread, friction, travel, filled }: RubberFrame): void {
-    const { look, uniforms, height } = this;
+    if (tread !== this.tread || friction !== this.friction) {
+      this.tread = tread;
+      this.friction = friction;
+      this.takeShape();
+    }
+    const { uPress, uFill } = this.uniforms;
+    uPress.value.z = travel;
+    uFill.value.y = this.fills * filled;
+    this.poseRoad(travel);
+  }
+
+  /** What the temperature and the friction make of the block. They stand still while it slides, so a frame of the slide does none of this. */
+  private takeShape(): void {
+    const { look, uniforms, height, tread, friction } = this;
     const { type, road } = this.kind;
     lookOf(type, road, tread, look);
     const bottom = road === 'ice' ? look.film : road === 'snow' ? 0 : -look.settle;
     const lean = DRAG_LEAN * friction;
-    const { half } = this.lamellae;
-    uniforms.uPress.value.set(look.settle, look.lag, travel);
-    uniforms.uBlock.value.set(height, bottom, lean, this.lamellae.middles.length > 1 ? look.open / (2 * half) : 0);
+    const { half, middles } = this.lamellae;
+    uniforms.uPress.value.x = look.settle;
+    uniforms.uPress.value.y = look.lag;
+    uniforms.uBlock.value.set(height, bottom, lean, middles.length > 1 ? look.open / (2 * half) : 0);
     uniforms.uRoad.value.y = road === 'snow' ? 1 : road === 'ice' && look.film < 0.12 ? 1 : 0;
+    uniforms.uFill.value.x = look.open / 2;
     // A wedge of snow fills most of a sipe; water rises in it only as far as there is any.
-    uniforms.uFill.value.set(look.open / 2, (road === 'snow' ? 0.8 : 0.5 * Math.min(1, look.film)) * filled);
+    this.fills = road === 'snow' ? 0.8 : 0.5 * Math.min(1, look.film);
     uniforms.uSmear.value = look.smear;
     this.film.scale.y = Math.max(0.001, look.film);
     this.film.visible = road === 'ice' && look.film > 0.01;
     this.root.position.y = bottom + height;
     this.poseStuds();
-    this.poseRoad(travel);
     this.warm(tread);
 
     this.forces.position.y = bottom;

@@ -12,10 +12,13 @@ import { TYRE_PAGES } from '../src/data/tyres.ts';
 import { hasStuds, holdingShare, lookOf, moodOf, newLook, offOptimum, sipesOf, type RubberRoad } from '../src/scene/tyres/rubber-look.ts';
 import { BLOCK, held, indentAt, PRESS_GLSL, ROAD_PERIOD, roadAt, STONES, type Press } from '../src/scene/tyres/rubber-press.ts';
 import { Celsius, FrictionCoefficient, Millimetres } from '../src/shared/units.ts';
+import { neighbourHref } from '../src/shell/catalogue.ts';
+import { parseRoute } from '../src/shell/routes.ts';
 import { surfaceGrip } from '../src/tyres/grip.ts';
 import { TYRE_TYPES } from '../src/tyres/types.ts';
 import { treadState } from '../src/tyres/warmth.ts';
 import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
+import { TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { readRubber, rubberCurve, rubberQueryOf, rubberStateOf } from '../src/ui/tyres/rubber-reading.ts';
 import { allowed, type CompareState } from '../src/ui/tyres/state.ts';
 import { decode, encode } from '../src/ui/tyres/state-code.ts';
@@ -183,6 +186,11 @@ describe('the friction the page says', () => {
     expect(readRubber(state('winter', { surface: 'snow' }))).toMatchObject({ says: 'packs', best: null });
   });
 
+  it('stays the scene shown on the step to the next type', () => {
+    const route = parseRoute('#/tyres/winter?s=rubber&g=ice');
+    expect(neighbourHref(TYRE_CATALOGUE, route, { href: '#/tyres/nordic' })).toMatch(/^#\/tyres\/nordic\?.*s=rubber/);
+  });
+
   it('keeps its road and its temperature in the address, and takes no wet road', () => {
     expect(rubberStateOf('street', { g: 'wet' }).surface).toBe('dry');
     expect(rubberQueryOf(rubberStateOf('street', {}))).toMatchObject({ g: undefined, y: undefined });
@@ -256,8 +264,11 @@ describe('the block in 3D', () => {
         for (let i = 0; i < n; i++) {
           s += 0.7;
           f.travel = s % 96;
-          f.tread = -(i % 20) - 0.5;
-          f.friction = 0.1 + (i % 10) * 0.01;
+          // They stand still through a slide; a hand on the slider moves them now and then.
+          if (i % 100 === 0) {
+            f.tread = -(i % 1900) / 100 - 0.5;
+            f.friction = 0.1 + (i % 1000) * 0.0001;
+          }
           f.filled = (i % 7) / 7;
           model.update(f);
         }

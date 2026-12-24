@@ -62,7 +62,7 @@ export const TYRE_CATALOGUE: SectionCatalogue = {
   },
   count: () => TYRE_IDS.length,
   types: ({ n, of }) => t('Тип {n} з {of}', { n, of }),
-  keep: ['g', 'c', 'x', 'y'],
+  keep: ['g', 'c', 'x', 'y', 's'],
   table: async () => ({
     intro: t('Типи шин за тертям на трьох дорогах: яку частку ваги авто шина може втримати вбік чи гальмуванням. Типи, а не марки: цифри з відкритих тестів, а де їх немає, оцінка.'),
     cards: TYRE_IDS.map((id) => ({
