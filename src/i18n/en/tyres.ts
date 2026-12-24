@@ -212,7 +212,8 @@ export const TYRES_EN: Record<string, string> = {
   'відгук передніх шин': 'response of the front tires',
   'відгук задніх шин': 'response of the rear tires',
   'було 0': 'was 0',
-  'Без води протектор у цій моделі нічого не міняє.': 'Without water the tread changes nothing in this model.',
+  'На мокрій дорозі без калюж протектор у моделі нічого не міняє.':
+    'On a wet road without puddles the tread changes nothing in the model.',
   'Шини вже спливли, тож тримати нічим.': 'The tires are afloat already, so there is nothing to hold with.',
   'Решта тут майже не міняється.': 'The rest hardly changes here.',
   'Тут ця зміна майже нічого не дає.': 'Here this change does next to nothing.',
@@ -250,8 +251,12 @@ export const TYRES_EN: Record<string, string> = {
     'It is the grooves that take {water} of water away: a new tire floats at {a}, one worn to {last} already at {b}. Their rubber is the same.',
   'У сліка канавок немає, тож глибина його гуми води не відводить: і новий, і стертий спливають на {a}.':
     'A slick has no grooves, so the depth of its rubber takes no water away: new or worn, it floats at {a}.',
-  'У сліка канавок немає, тож глибина його гуми в цьому порівнянні нічого не міняє.':
-    'A slick has no grooves, so the depth of its rubber changes nothing in this comparison.',
+  'На сухому стертий слік у моделі тримає трохи більше, на {gain} км/год: тонша гума менше гнеться (оцінка за виміром дорожньої шини).':
+    'On a dry road a worn slick holds a little more in the model, by {gain} km/h: thinner rubber bends less (an estimate from a measured road tire).',
+  'На сухому стерта шина тримає трохи більше, на {gain} км/год: нижчі блоки протектора менше гнуться. Так виміряли на стенді одну дорожню шину. Але в калюжі ця сама шина спливе на {b}, а нова на {a}.':
+    'On a dry road a worn tire holds a little more, by {gain} km/h: lower blocks of the tread bend less. That was measured on a bench on one road tire. But in a puddle this same tire floats at {b}, and the new one at {a}.',
+  'У сліка канавок немає, тож на такій дорозі глибина його гуми в моделі нічого не міняє.':
+    'A slick has no grooves, so on such a road the depth of its rubber changes nothing in the model.',
   'Те, що в моделі {types} не поступаються тут зимовим, не доведено: їх міряли в іншому тесті й на іншому авто, а порівняння в холоді ми не знайшли.':
     'That {types} tires keep up with the winter ones here in the model is not proven: they were measured in another test on another car, and we found no comparison in the cold.',
   'У воді {water} канавки в усіх п’яти однаково не встигають: усі спливають на {a}.':
@@ -260,10 +265,10 @@ export const TYRES_EN: Record<string, string> = {
   'Воду {water} відводять навіть стерті канавки. Додай води, і різниця з’явиться.': 'Even worn grooves take {water} of water away. Add water and the difference appears.',
   'Для {water} води замало й нових канавок: нова шина спливає на {a}, а стерта до {last} на {b}.':
     'For {water} of water even new grooves are not enough: a new tire floats at {a}, one worn to {last} at {b}.',
-  'Насправді стерта шина на снігу тримає гірше, бо їй нема чим зачепитися. Ні цього, ні зносу на льоду модель ще не рахує: протектор у ній працює лише у воді.':
-    'In reality a worn tire holds snow worse, for it has nothing to bite with. The model counts neither that nor wear on ice yet: its tread works in water only.',
-  'Без калюж глибина канавок у моделі нічого не міняє: вона знає лише, як вони відводять воду. Додай води, і різниця з’явиться.':
-    'Without puddles the depth of the grooves changes nothing in the model: it only knows how they take water away. Add water and the difference appears.',
+  'Насправді стерта шина на снігу тримає гірше, бо їй нема чим зачепитися. Ні цього, ні зносу на льоду порівняння ще не рахує.':
+    'In truth a worn tire holds worse on snow, for it has nothing to bite with. Neither that nor wear on ice is in this comparison yet.',
+  'На мокрій дорозі без калюж глибина канавок у моделі нічого не міняє. Додай води, і різниця з’явиться.':
+    'On a wet road without puddles the depth of the grooves changes nothing in the model. Add water and the difference will show.',
   'У воді {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.':
     'In {water} of water the grooves count along with the rubber: {first} float first, at {a}, {last} last, at {b}.',
   'Воду {water} канавки всіх п’яти ще відводять, тож вирішує гума, як і на тонкій плівці.':
