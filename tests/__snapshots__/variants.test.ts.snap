@@ -3,7 +3,9 @@
 exports[`real engines of each layout > the model’s warnings on real engines change only on purpose 1`] = `
 {
   "b2": [],
-  "b2/bmw-700": [],
+  "b2/bmw-700": [
+    "warning:runner-choke",
+  ],
   "b2/bmw-r1250": [
     "warning:knock-limited",
   ],
@@ -18,8 +20,12 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   ],
   "b4/gr86-fa24": [],
   "b4/impreza-ej201": [],
-  "b4/porsche-718-2-0": [],
-  "b4/porsche-718-2-5": [],
+  "b4/porsche-718-2-0": [
+    "warning:knock-limited",
+  ],
+  "b4/porsche-718-2-5": [
+    "warning:knock-limited",
+  ],
   "b4/subaru-ej253": [],
   "b4/subaru-fb25": [],
   "b6": [],
@@ -55,9 +61,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   ],
   "i2/honda-n360": [],
   "i2/tata-nano": [],
-  "i3": [
-    "warning:knock-limited",
-  ],
+  "i3": [],
   "i3/bmw-i8-15": [],
   "i3/daewoo-matiz-08": [],
   "i3/fiesta-10-ecoboost": [],

@@ -10,7 +10,7 @@
 // - F_t/(c_γ·b): how far the load bends the teeth, with c_γ the mesh stiffness per face width (MESH_STIFFNESS) and b
 //   the narrower face; r (STIFFNESS_RIPPLE): the share of that bending that comes and goes once per tooth on a plain
 //   spur pair.
-// - c(ε_α, ε_β) = (ε_α/1.43)^(−0.6)·(1 + (2.5·ε_β)²)^(−1/2) (whineFactor): how much an overlap of teeth smooths the
+// - c(ε_α, ε_β) = (ε_α/1.43)^(−0.6)·(1 + (2.3·ε_β)²)^(−1/2) (whineFactor): how much an overlap of teeth smooths the
 //   mesh, fitted on NASA's rig (research §18.1). A helical tooth enters along a slanting line, so the stiffness changes
 //   little over a tooth: at ε_β 1.6 the loaded whine of the E30's second is a quarter of a spur pair's.
 //
@@ -30,8 +30,8 @@ import type { Gearbox } from './topology.ts';
 export const BASE_EPS_ALPHA = 1.43;
 /** Exponent of the transverse overlap: a spur pair at ε_α 2.1 is 2 dB quieter than at 1.43 (NASA, research §18.1). @source sound/whine-factor */
 export const EPS_ALPHA_EXPONENT = -0.6;
-/** Weight of the axial overlap, fitted on NASA's three helical sets: 2.25, 2.73 and 2.46 (research §18.1). @source sound/whine-factor */
-export const EPS_BETA_WEIGHT = 2.5;
+/** Weight of the axial overlap, fitted on NASA's three helical sets: 2.08, 2.54 and 2.51 (research §18.1). @source sound/whine-factor */
+export const EPS_BETA_WEIGHT = 2.3;
 /**
  * Mesh stiffness per mm of face width, N/(mm·µm) [estimate after ISO 6336-1's approximate value c_γ ≈ 20 for solid
  * steel spur and helical gears; to check against the standard].

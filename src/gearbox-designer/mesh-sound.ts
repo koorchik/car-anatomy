@@ -1,7 +1,7 @@
 // The designer's gear whine in numbers (gearbox plan, the designer's model: sound; stage K9b): the mesh frequency of
 // every loaded mesh in every forward gear at 3000 rpm, f = z·n/60, and its level relative to a straight-cut pair of
 // ε_α 1.43 by the overlap law of research §18.1 [fitted to NASA TM-106511]:
-// c = (ε_α/1.43)^−0.6·(1 + (2.5·ε_β)²)^−1/2, L = 20·lg c dB. A direct gear has no loaded mesh and is silent. A crown
+// c = (ε_α/1.43)^−0.6·(1 + (2.3·ε_β)²)^−1/2, L = 20·lg c dB. A direct gear has no loaded mesh and is silent. A crown
 // wheel is left out: the core keeps it as its equivalent spur pair, without the spiral that quietens a real one.
 // Plain maths: no DOM, no text.
 

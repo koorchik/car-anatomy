@@ -202,10 +202,10 @@ describe('1. the whine sounds at the tooth frequency z·n/60, with sidebands at 
 describe('2. straight teeth against helical ones', () => {
   // NASA TM-106511, figures 7 and 8 (research §18.1): composite sound power at nine speed and torque points, dB.
   const NASA: Array<{ name: string; epsAlpha: number; epsBeta: number; levels: number[] }> = [
-    { name: 'spur baseline', epsAlpha: 1.43, epsBeta: 0, levels: [84.5, 85, 85, 85.5, 87, 87.5, 93.5, 95.5, 94] },
+    { name: 'spur baseline', epsAlpha: 1.43, epsBeta: 0, levels: [84.5, 85, 85.5, 86, 87, 87.5, 93.5, 92, 91] },
     { name: 'helical 20°', epsAlpha: 1.38, epsBeta: 1.25, levels: [73, 74, 76, 78, 77, 75, 90.5, 86, 84] },
     { name: 'helical 27°', epsAlpha: 1.37, epsBeta: 1.76, levels: [70.5, 71.5, 72.5, 74, 74, 73, 81, 80, 78.5] },
-    { name: 'helical HCR 34°', epsAlpha: 2.12, epsBeta: 2.25, levels: [65, 66, 67, 70, 70, 70, 77, 81, 80] },
+    { name: 'helical HCR 34°', epsAlpha: 2.12, epsBeta: 2.25, levels: [65, 65.5, 67, 71.5, 70, 69, 77, 76, 76] },
   ];
   const mean = (x: number[]): number => x.reduce((a, b) => a + b, 0) / x.length;
 
@@ -223,7 +223,7 @@ describe('2. straight teeth against helical ones', () => {
   it('demonstration 5 on the E30: «Лише коробка», the pull in second, and straight teeth are at least 8 dB louder', () => {
     const helical = pullDb(secondGearPull(E30, { part: 'gears' }));
     const straight = pullDb(secondGearPull(E30, { part: 'gears', spur: true }));
-    // NASA's helical set with an overlap of 1.25 is 9.3 dB under the spur one; this pair's is 1.17, so a little less.
+    // NASA's helical set with an overlap of 1.25 is 8.7 dB under the spur one; this pair's is 1.17, so a little less.
     expect(straight - helical).toBeGreaterThanOrEqual(8);
     // The demonstration's own figure from the shift matrix agrees with the rendered sound to 1.5 dB.
     const box = buildCarDrive(E30).box;
