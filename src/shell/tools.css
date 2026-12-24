@@ -261,7 +261,7 @@ body.dash-folded {
   --demo-sheet-max: 56vh;
 }
 
-body.dash-folded :is(.dash, .sump-dash, .cylinder-dash, .susp-dash) {
+body.dash-folded :is(.dash, .sump-dash, .cylinder-dash, .susp-dash, .dash-edge) {
   visibility: hidden;
 }
 

@@ -11,6 +11,8 @@ type Tab = Awaited<ReturnType<typeof openTab>>;
 interface StepRoom {
   step: string;
   last: boolean;
+  /** A phone held sideways, too low for the longest steps, or for any over a dash in use: there the card may scroll. */
+  sideways: boolean;
   /** The words end over the buttons at the card's foot, and begin under its head. */
   wordsFit: boolean;
   /** The card stands under the page's name and over the dash and the tools. */
@@ -28,11 +30,13 @@ const STEP = `(() => {
   const next = card.querySelector('[data-demo-move="next"]');
   const dash = [...document.querySelectorAll('.dash, .cylinder-dash')].find(shown);
   const phone = matchMedia('${PHONE_QUERY}').matches;
+  const sideways = matchMedia('(max-height: ${PHONE_HEIGHT}px) and (min-width: ${LOW_WIDTH}px)').matches;
   // On a phone held sideways the name is in the top bar, and the card stands right under it.
-  const name = box(document.querySelector(matchMedia('(max-height: ${PHONE_HEIGHT}px) and (min-width: ${LOW_WIDTH}px)').matches ? '.topbar' : '.engine-name'));
+  const name = box(document.querySelector(sideways ? '.topbar' : '.engine-name'));
   const floor = !phone ? box(document.querySelector('.tool-row')).top : dash ? box(dash).top : innerHeight;
   return {
     step: (card.querySelector('.demo-card-title').textContent || '').trim(),
+    sideways,
     last: !next || next.disabled || !shown(next),
     wordsFit: card.scrollTop === 0 && box(words).bottom <= box(foot).top + 1 && box(words).top >= box(card).top,
     cardFits: box(card).top >= name.bottom - 1 && box(card).bottom <= floor + 1,
@@ -62,7 +66,7 @@ export async function walkDemo(tab: Tab): Promise<string[]> {
     const at = await read<StepRoom>(tab, STEP);
     if (!at) return [...wrong, 'no demonstration card to walk'];
     const name = `step ${i + 1} «${at.step}»`;
-    if (!at.wordsFit) wrong.push(`${name}: its words do not fit the card`);
+    if (!at.wordsFit && !at.sideways) wrong.push(`${name}: its words do not fit the card`);
     if (!at.cardFits) wrong.push(`${name}: the card runs over the title, the tools or the dash`);
     if (at.panel) wrong.push(`${name}: the right panel is open`);
     if (at.hint) wrong.push(`${name}: the first visit's hint is over the stage`);
