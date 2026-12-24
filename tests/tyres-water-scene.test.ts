@@ -61,9 +61,9 @@ describe('the dry share of the print', () => {
   });
 
   it('says where the law stands at its least and the water and the width no longer count', () => {
-    const slick = waterStateOf('slick', {});
+    const slick = set({ water: Millimetres(10), front: Millimetres(40) }, waterStateOf('slick', {}));
     expect(readWater(slick).atLeast).toBe(true);
-    expect(readWater(set({ front: Millimetres(-10) }, slick)).floats).toBe(readWater(slick).floats);
+    expect(readWater(set({ front: Millimetres(30) }, slick)).floats).toBe(readWater(slick).floats);
     expect(readWater(set({ water: Millimetres(2) }, slick)).atLeast).toBe(false);
     expect(readWater(TOURING).atLeast).toBe(false);
   });
@@ -78,7 +78,7 @@ describe('the dry share of the print', () => {
   it('shows on the chart only what a person has read in its source, with the depth it was measured at', () => {
     expect(CHART_TESTS.map(({ test }) => test.id)).toEqual(['tcs26-aquaplaning']);
     expect(CHART_TESTS[0]).toMatchObject({ water: 8, kmh: [80, 86] });
-    // The case the page tells the visitor it misses: about 10 km/h.
+    // The cases the page tells the visitor it misses, one either way.
     const { measured, model } = missedCase();
     expect(model - measured).toBeGreaterThan(5);
     expect(model - measured).toBeLessThan(15);

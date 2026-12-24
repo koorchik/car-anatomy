@@ -1,0 +1,6 @@
+{"field": "dry.band", "found": 0.07, "doc": "adac/continental-sportcontact7-im-test", "also": ["adac/continental-premiumcontact-7-im-test-2"], "quote": "trockene Fahrbahn in m (34,8-39,5)", "verdict": "derived", "read": "2026-12-24", "note": "Half the spread of the field over its middle, as friction: 6 %, and 7 % on the other summer tyres."}
+{"field": "wet.mu", "found": 0.72, "doc": "adac/continental-sportcontact7-im-test", "quote": "nasser Asphalt in m (28,4 – 45,1)", "verdict": "derived", "read": "2026-12-24", "note": "v²/(2·g·d) of the whole car with its anti-lock: 0.89 to 0.56, and the middle of them."}
+{"field": "wet.band", "found": 0.23, "doc": "adac/continental-sportcontact7-im-test", "quote": "nasser Asphalt in m (28,4 – 45,1)", "verdict": "derived", "read": "2026-12-24", "note": "Half the spread of the field over its middle, as friction."}
+{"field": "snow.mu", "basis": "estimate", "note": "Nobody took a sport summer tyre to the snow; a little under the 0.16 of an ordinary one."}
+{"field": "ice.ofNordic", "basis": "estimate", "note": "The summer tyre of the VTI is not named, so its 0.65 stands for both kinds."}
+{"field": "tread", "found": 8, "unit": "mm", "doc": "tyres/tcs-winterreifen-ratgeber-2026", "at": "page 11", "quote": "Sommerreifen rund 8 mm", "verdict": "confirms", "read": "2026-12-24"}

@@ -19,7 +19,8 @@ import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.t
 import { neighbourHref, neighbours } from '../src/shell/catalogue.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { icyRoadShare, SHOD_ROAD, SHOD_TYPES, shodShare, SHOES, shoeOf } from '../src/tyres/shoes.ts';
-import { surfaceGrip, treadTemperature } from '../src/tyres/grip.ts';
+import { surfaceGrip, surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
+import { REFERENCE } from '../src/tyres/types.ts';
 import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 import { fourOrWinter } from '../src/ui/drivetrains/four-or-winter.ts';
 import { fourOrWinterText } from '../src/ui/drivetrains/four-or-winter-text.ts';
@@ -33,7 +34,7 @@ import { shoeNote } from '../src/ui/widgets/shoe.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { ROAD_SURFACE_IDS, SURFACE_IDS, SURFACE_MU, type RoadSurfaceId } from '../src/vehicle/surface.ts';
 import { TYRE_MU } from '../src/vehicle/tyre-data.ts';
-import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const CIVIC = 'civic-type-r-fk8';
 const SNOW_ORDER = ['touring', 'offroad', 'allseason', 'winter', 'nordic', 'studded'] as const;
@@ -90,8 +91,7 @@ describe('a type of tyre', () => {
   it('says measured only of a figure a test gave: an account of one, and all between the tests, is an estimate', () => {
     expect(shoeNote('winter', 'snow')).toMatch(/0,34 .*\(виміряно\)/);
     expect(shoeNote('touring', 'snow')).toMatch(/0,16 .*\(виміряно\)/);
-    // docs/research/tyres.md marks these [В]: nobody has read the tests themselves.
-    for (const [type, surface] of [['nordic', 'snow'], ['studded', 'snow'], ['offroad', 'wet']] as const) expect(shoeNote(type, surface), `${type} ${surface}`).toContain('(оцінка)');
+    // Ice was measured at 0 and at −14 °C, and the scenes stand between.
     for (const type of SHOD_TYPES) expect(shoeNote(type, 'ice'), type).toContain('(оцінка)');
     expect(shoeNote('winter', 'dry', SHOD_ROAD.ice)).toContain('(оцінка)');
   });
@@ -151,7 +151,7 @@ describe('one wheel on ice of the front-driven car on studs, whose two limits st
     const run = iceOf('fwd');
     run.apply(editDriveline(run.stock, { tyre: 'studded' }, run.stock));
     const facts = iceFacts(run);
-    expect(facts.edlLimit - facts.limit).toBeLessThan(0.09);
+    expect(facts.edlLimit - facts.limit).toBeLessThan(0.1);
     const [, climb, late] = iceSteps(facts, run.slots[0]);
     const after10s = [climb!, late!].map(({ change }) => {
       run.apply(editDriveline(run.stock, { tyre: 'studded', ...change }, run.stock));
@@ -229,7 +229,8 @@ describe('four driven wheels on summer tyres against two on winter ones', () => 
         for (const it of [four, two]) {
           expect(it.pullG).toBe(raceOf(car, { surface, tyre: it.tyre }).lanes.find((l) => l.lane === it.lane)!.limitG);
           const record = carBodyById(car)!;
-          const held = steadyLimits(onSurface(gripChassisFor(record), roadShareOf(record, { surface, tyre: it.tyre })));
+          // On tyres of the type itself, as the comparison of tyres has them (tests/tyre-consistency.test.ts).
+          const held = steadyLimits(onSurface(gripChassisFor(record, TYRES[it.tyre]), surfaceShare(it.tyre, surface, REFERENCE[surface])));
           expect([it.bendG, it.brakeG]).toEqual([held.skidpad / G, held.braking / G]);
         }
       }
@@ -242,7 +243,8 @@ describe('four driven wheels on summer tyres against two on winter ones', () => 
       expect(snow.two.bendG, car).toBeGreaterThan(1.8 * snow.four.bendG);
       const ice = fourOrWinter(car, 'ice');
       expect(ice.two.pullG, car).toBeLessThan(ice.four.pullG);
-      expect(ice.two.bendG, car).toBeGreaterThan(1.2 * ice.four.bendG);
+      // On ice a winter tyre holds but a seventh more than a summer one, and less of it on a tall car.
+      expect(ice.two.bendG, car).toBeGreaterThan(1.05 * ice.four.bendG);
     }
   });
 

@@ -73,9 +73,9 @@ export interface Chain {
   readonly only: OnlyWhere | null;
 }
 
-/** Water of the tests that name its depth. */
+/** Water of the tests that name its depth. @source tyres/spin-up */
 export const PUDDLE = Millimetres(8);
-/** Less than a twentieth of a per cent is no change. */
+/** Less than a twentieth of a per cent is no change. @source tyres/numerics */
 const MOVED = 0.0005;
 export const moved = (effect: Effect): boolean => Math.abs(effect.change) >= MOVED;
 

@@ -57,8 +57,8 @@ function widerNotBigger(type: TyreId): TypeStep[] {
 }
 
 /** The speed of the demonstration, and half of it. */
-const FAST = KmPerH(80);
-const HALF = KmPerH(40);
+const FAST = KmPerH(70);
+const HALF = KmPerH(35);
 
 function aquaplaning(type: TyreId): TypeStep[] {
   const roll = (change: (state: CompareState) => CompareState, rolls: KmPerH) => {

@@ -1,0 +1,4 @@
+{"field": "wet.mu", "found": 0.29, "doc": "tyres/2026-autobild-track-day-tyre-test", "quote": "| 113.8 m | +66.60 m", "verdict": "derived", "read": "2026-12-24", "note": "0.46 of what four semi-slicks of the test held beside it (52.6 m), and theirs is 0.62."}
+{"field": ["snow.mu", "ice.ofNordic"], "basis": "estimate", "note": "No test on snow or ice was found: such a tread has few edges and its compound is hard in the cold, so it stands below the road tyre."}
+{"field": "grooves", "basis": "derived", "from": ["tread"], "by": "a slick is a tyre without grooves"}
+{"field": "tread", "basis": "estimate", "note": "A racing slick has no tread, only rubber to wear; a few millimetres of it."}
