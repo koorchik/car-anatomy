@@ -19,11 +19,11 @@ export { MarksArticle, marksHtml } from './marks-article.ts';
 
 interface TypeArticle {
   /** What the tyre is and what it is made of. */
-  what(): string;
-  wins(): string;
-  loses(): string;
+  what: () => string;
+  wins: () => string;
+  loses: () => string;
   /** Anything more the page says of it, markup. */
-  more?(): string;
+  more?: () => string;
 }
 
 const link = (id: keyof typeof TYRE_SOURCES): string => sourceHtml({ source: id });
