@@ -3,7 +3,9 @@
 import type { AxleEnd } from '../../brakes/balance.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { ValveKind } from './setup.ts';
 
 /** One a number of digits: toLocaleString makes a formatter at every call, and the dash writes ten numbers a frame. */
@@ -38,3 +40,12 @@ export const valveName = (id: ValveKind): string =>
   })[id]();
 
 export const axleName = (end: AxleEnd): string => (end === 'front' ? t('передня вісь') : t('задня вісь'));
+
+/** Water, snow, ice and gravel take one share of the dry grip off every type here (SURFACE_MU), until the section goes by the type (stage T5d of the tyres). */
+export const everyTyreAlike = (): string => t('Вода, сніг, лід і гравій тут поки забирають у кожної шини однакову частку сухого зчеплення. Справжні зимові й шиповані спиняють на снігу та льоду раніше за літні, а слік пізніше.');
+
+/** Under the choice of tyres: what they hold, and what the road they are on does not know of them. */
+export function tyreNote(tyre: TyreId, surfaces: readonly SurfaceId[]): string {
+  const dry = t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(TYRE_MU[tyre] * BRAKING_OVER_CORNERING[tyre], 2) });
+  return surfaces.some((s) => s !== 'dry') ? `${dry}. ${everyTyreAlike()}` : dry;
+}

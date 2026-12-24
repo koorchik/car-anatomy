@@ -33,7 +33,7 @@ import { SplitWheel, splitWheelHtml, wheelText } from './split-wheel.ts';
 import { betterSide, differsText, splitCard, splitCompare, splitNotesHtml, wheelRate } from './split-words.ts';
 import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
-import { num, pct, surfaceName } from './words.ts';
+import { num, pct, surfaceName, tyreNote } from './words.ts';
 import './split.css';
 
 /** 'Readable': the hands' first moves can be followed. */
@@ -390,7 +390,7 @@ export class SplitScene implements SceneBody {
     put('brk-sp-onLeft-note', holds(setup.onLeft));
     put('brk-sp-onRight-note', betterSide(setup) === 0 ? t('те саме, що ліворуч: крутити нема чому') : holds(setup.onRight));
     put('brk-sp-splitKmh-note', '');
-    put('brk-sp-tyre-note', t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(this.tyre.mu, 2) }));
+    put('brk-sp-tyre-note', tyreNote(setup.tyre, [setup.onLeft, setup.onRight]));
     put('brk-sp-a-is', kept ? t('A — ваш заїзд: {what}', { what: differsText(kept, setup, this.steeringRatio) }) : setup.steers ? t('A — той самий заїзд, але водій відпустив кермо') : t('A — той самий заїзд, але водій тримає кермо'));
     put('brk-sp-keep', kept ? t('Прибрати A') : t('Запам’ятати як A'));
     host.el('brk-sp-keep').setAttribute('aria-pressed', String(kept !== null));

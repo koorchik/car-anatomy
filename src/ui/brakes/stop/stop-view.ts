@@ -215,7 +215,8 @@ export class StopView {
       this.car(this.plans[i]!, this.moments[i]!, scale, view);
       g.restore();
       const nose = start + this.moments[i]!.x * perM;
-      this.lyingText(r, i, nose, road, strip);
+      const measuredM = p.measuredM[i];
+      this.lyingText(r, i, nose, road, strip, measuredM === null || measuredM === undefined ? null : start + (r.reactionM + measuredM) * perM);
       g.restore();
     });
     this.ticks(start, end, this.width / 110, (u, label) => this.text(label, u, this.height - 4, 11.5, this.c.dim, 'center'));
@@ -231,15 +232,18 @@ export class StopView {
     }
   }
 
-  private lyingText(r: LaneResult, i: number, nose: number, road: Road, strip: number): void {
+  /** `markU` is where the mark of the measured stop stands: the metres go behind it rather than under it. */
+  private lyingText(r: LaneResult, i: number, nose: number, road: Road, strip: number, markU: number | null): void {
     const m = this.moments[i]!;
     const size = Math.min(24, strip * 0.4);
     const y = road.mid + size / 3;
     if (r.failed && !r.tipped) this.text(t('не вийшло порахувати'), nose + 12, y, 13, this.c.bad, 'left');
     else if (m.phase === 'tipped') this.text(t('перекидається вперед'), nose + 12, y, 13, this.c.bad, 'left', 600);
     else if (m.phase === 'waiting') this.text(t('рахую…'), nose + 12, y, 13, this.c.dim, 'left');
-    else if (m.phase === 'stopped') this.text(t('{m} м', { m: num(totalM(r)!) }), nose + 10, y, size, this.c.bone, 'left', 600, DISPLAY);
-    else if (m.phase === 'braking') this.text(num(3.6 * m.v), nose + 10, y, size * 0.8, this.c.dim, 'left', 600, DISPLAY);
+    else if (m.phase === 'stopped') {
+      const under = markU !== null && markU > nose + 4 && markU < nose + 10 + 3 * size;
+      this.text(t('{m} м', { m: num(totalM(r)!) }), under ? markU + 10 : nose + 10, y, size, this.c.bone, 'left', 600, DISPLAY);
+    } else if (m.phase === 'braking') this.text(num(3.6 * m.v), nose + 10, y, size * 0.8, this.c.dim, 'left', 600, DISPLAY);
   }
 
   // ---- The lanes standing up

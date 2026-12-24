@@ -295,6 +295,21 @@ describe('what the page says', () => {
     expect(text(c)).toMatch(/На слизькому.*ЛуАЗ-969М/);
   });
 
+  it('that a road other than a dry one does not know the winter tyre yet', () => {
+    const winter = (surface: 'dry' | 'snow'): string => text(editShared(DEFAULT_COMPARISON, { surface, tyre: 'winter' }));
+    expect(winter('snow')).toMatch(/однакову частку сухого зчеплення/);
+    expect(winter('dry')).not.toMatch(/однакову частку/);
+  });
+
+  it('that on gravel an ABS makes the way longer, where there is one', () => {
+    const c = editShared(DEFAULT_COMPARISON, { surface: 'gravel' });
+    const [withAbs, without] = [c, editShared(c, { abs: false })].map((x) => stopFor(lanesOf(x).find((l) => l.car === 'bmw-m3-e30')!, 100).result.brakingM);
+    expect(withAbs).toBeGreaterThan(without!);
+    expect(text(c)).toMatch(/На гравії ABS подовжує шлях/);
+    expect(text(editShared(c, { abs: false }))).not.toMatch(/На гравії/);
+    expect(text(DEFAULT_COMPARISON)).not.toMatch(/На гравії/);
+  });
+
   it('that hot brakes change nothing while the pedal has force left', () => {
     const c = { ...withPreset(DEFAULT_COMPARISON, PRESETS.find((p) => p.id === 'heat')!), speedKmh: Kmh(60) };
     const hot = stopFor({ ...M3, hot: true }, 60);

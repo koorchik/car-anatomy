@@ -38,7 +38,7 @@ import { balanceLegendHtml } from './balance-legend.ts';
 import { balanceNotesHtml } from './balance-notes.ts';
 import { cardReachPx, type BrakeScene, type SceneDemo, type SceneHost } from './scene.ts';
 import { factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, VALVES, type BrakeSetup, type SetupNumber, type ValveKind } from './setup.ts';
-import { axleName, inG, num, pct, surfaceName, valveName } from './words.ts';
+import { axleName, inG, num, pct, surfaceName, valveName, tyreNote } from './words.ts';
 
 /** The pedal at the floor asks for this, g: past what any road tyre holds, as a car without ABS would lock its wheels [illustration]. */
 export const FULL_PEDAL_G = 1.8;
@@ -547,13 +547,7 @@ export class BalanceScene implements BrakeScene {
         ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(mu, 2), locked: num(slideMu, 2) })
         : t('шина тримає {n} від ваги, що на неї тисне', { n: num(mu, 2) }),
     );
-    const dryMu = num(mu / SURFACE_MU[setup.surface], 2);
-    put(
-      'brk-tyre-note',
-      setup.surface === 'dry'
-        ? t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: dryMu })
-        : t('на сухому μ {n}. Мокре, сніг, лід і гравій поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно', { n: dryMu }),
-    );
+    put('brk-tyre-note', tyreNote(setup.tyre, [setup.surface]));
     setSegment(host.el('brk-valve'), setup.valve);
     setSegment(host.el('brk-surface'), setup.surface);
     setSegment(host.el('brk-tyre'), setup.tyre);

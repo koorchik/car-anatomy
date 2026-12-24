@@ -15,7 +15,7 @@ import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
-import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 import type { StopWorkerAnswer, StopWorkerRequest } from '../src/data/brake-stops-worker.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
@@ -209,6 +209,27 @@ describe('the anti-lock', () => {
       });
     }
   }
+
+  // The same on every other tyre the pages offer, from the slowest speed they do, where the gain is the least. Slicks on a
+  // hard road are the one exception (docs/brake-model.md): a wheel let go there flies past the car's speed and breaks away
+  // again, for some tenths of a metre.
+  it('needs no longer way from 30 km/h on any tyre but slicks, and on those a little longer at the most', () => {
+    for (const car of [E30, GT4, TESLA]) for (const tyre of ['nordic', 'street', 'semi', 'classic', 'slick'] as const) for (const surface of ROAD_SURFACE_IDS) {
+      const [abs, locked] = [true, false].map((electronics) => stop({ car, tyre, surface, fromKmh: 30, electronics }).result.brakingM);
+      expect(abs! / locked!, `${car}, ${tyre}, ${surface}`).toBeLessThan(tyre === 'slick' && (surface === 'dry' || surface === 'wet') ? 1.08 : 1);
+    }
+  }, 60_000);
+
+  // The suspension designer, which the chassis comes from, knows four types and takes the rest for the street tyre.
+  it('stops every type of tyre by its own friction, the electric car too', () => {
+    for (const car of [E30, TESLA]) {
+      for (const tyre of TYRE_IDS) expect(brakeChassis(car, tyre).spec.tyre, `${car}, ${tyre}`).toBe(tyre);
+      const types = (['winter', 'touring', 'street', 'track200', 'semi'] as const).map((tyre) => stop({ car, tyre, fromKmh: 100 }).result.brakingM);
+      for (let i = 1; i < types.length; i++) expect(types[i]!, car).toBeLessThan(types[i - 1]!);
+      // Nearly as its μ: the rise of the pressure and the air are the rest.
+      expect(types[0]! / types[2]!).toBeCloseTo(1 / TYRE_MU.winter, 1);
+    }
+  }, 60_000);
 
   // The wedge of stones before a sliding wheel (SURFACE_PLOUGH): an anti-lock that keeps the wheels turning goes without it.
   it('on gravel alone it needs the longer way', () => {
