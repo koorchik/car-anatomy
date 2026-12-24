@@ -1339,13 +1339,12 @@
 @media (min-width: 861px) and (min-height: 501px) {
   /* --cards-top: where the column starts, which the systems' card measures its room from. */
   body[data-section='engines'] .status-cards {
-    --cards-top: max(calc(var(--hint-bottom, 120px) + var(--s-3)), calc(var(--top-h) + var(--forces-card-h, 0px) + 18px));
-    top: var(--cards-top);
+    --cards-top: max(calc(max(var(--hint-bottom, 120px), var(--status-clear, 0px)) + var(--s-3)), calc(var(--top-h) + var(--forces-card-h, 0px) + 18px));
     width: min(330px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
   }
 
   body[data-section='engines']:has(.tool-systems.aside:not([data-section-away])) .status-cards {
-    --cards-top: calc(var(--top-h) + max(78px, var(--forces-card-h, 0px) + 18px) + var(--systems-aside-h, 52px) + 10px);
+    --cards-top: max(calc(var(--status-clear, 0px) + var(--s-3)), calc(var(--top-h) + max(78px, var(--forces-card-h, 0px) + 18px) + var(--systems-aside-h, 52px) + 10px));
   }
 
   body[data-section='engines'] .status-card[data-card='systems'] {

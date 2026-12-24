@@ -39,8 +39,10 @@ export const MODEL_PROBE = `(() => {
     const s = b.getSize(b.min.clone());
     return s.y < 0.12 * Math.max(s.x, s.z);
   };
+  // The lift and the dyno the model stands on are the hall's, not the model's.
+  const within = (o, group) => { for (let p = o; p; p = p.parent) if (p === group) return true; return false; };
   const outside = (o) => { for (let p = o; p; p = p.parent) { if (p.userData.noFit) return true; if (p === root) return false; } return true; };
-  stage.scene.traverse((o) => { if (o.isMesh && o.visible && (o === stage.floor || (outside(o) && flat(o)))) hidden.push(o); });
+  stage.scene.traverse((o) => { if ((o.isMesh || o.isLine) && o.visible && (o === stage.floor || within(o, stage.extras) || (outside(o) && flat(o)))) hidden.push(o); });
   for (const o of hidden) o.visible = false;
   const W = Math.round(innerWidth / 4);
   const H = Math.round(innerHeight / 4);
@@ -89,7 +91,11 @@ export const MODEL_PROBE = `(() => {
     if (pixels > most.pixels) most = { name: (el.className || el.tagName) + ' «' + el.textContent.replace(/\\s+/g, ' ').trim().slice(0, 40) + '»', pixels };
   }
   const title = under(items.flatMap(rects));
-  const cardBoxes = [...document.querySelectorAll('#status-cards .status-card')].filter(shown).map((el) => el.getBoundingClientRect());
+  const cardBoxes = [...document.querySelectorAll('#status-cards .status-card')].filter(shown).map((el) => {
+    // A long column scrolls: what its list hides is not over anything.
+    const [card, list] = [el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()];
+    return { left: card.left, right: card.right, top: Math.max(card.top, list.top), bottom: Math.min(card.bottom, list.bottom) };
+  }).filter((b) => b.bottom > b.top);
   const row = document.querySelector('.tool-row');
   const rowBox = shown(row) ? row.getBoundingClientRect() : null;
   const share = (n) => Math.round((n / count) * 1000) / 1000;

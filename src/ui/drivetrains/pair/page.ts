@@ -47,6 +47,10 @@ const GROUND_Y = -0.2;
 const READABLE = 0.25;
 /** The longest step of a slow frame, s. */
 const MAX_STEP_S = 1 / 20;
+/** The names under the cars, px. */
+const NAMES_PX = 34;
+/** The window's height from which the cars leave the names a line of their own, px. */
+const NAMES_FROM_PX = 800;
 const FIGURES_EVERY = 0.1;
 /** What is run before the pair is shown, s of its own time, in slices, for at most so many milliseconds of a frame. */
 const AHEAD_S = 6;
@@ -170,10 +174,13 @@ export class PairPage {
     this.places.giveBack();
   }
 
-  layout({ width, small }: Viewport): PanelSizes {
+  layout({ width, height, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: dashHeight(168, small), rightLabel: t('Про пару') };
+    const dash = dashHeight(168, small);
+    // The names stand under the cars' noses: the cars leave them a line over the tool row, where the window has it to give.
+    const tools = this.ctx.slots.root.querySelector<HTMLElement>('.view-tools')?.offsetHeight ?? 0;
+    return { right: 380, left: 320, dash, rightLabel: t('Про пару'), ...(small || height < NAMES_FROM_PX ? {} : { cover: { bottom: dash + tools + NAMES_PX } }) };
   }
 
   laidOut(): void {

@@ -48,7 +48,7 @@ export interface Place {
 export const STEPS_BACK: readonly number[] = [1, 1.09, 1.18, 1.28, 1.4, 1.55, 1.75, 2];
 
 /** The words may lie over this much of the outline: it is drawn round the parts' boxes, whose corners are empty. */
-const TOUCH = 0.025;
+const TOUCH = 0.02;
 /** The outline may pass the stage's edges by this much of its area. */
 const PAST = 0.03;
 /** The raster of the places tried, px. */

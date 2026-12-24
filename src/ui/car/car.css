@@ -324,16 +324,6 @@ body.section-car.car-lap .dash {
   display: flex;
 }
 
-/* The drive's cards (its words, the lap's map, the live oil) stack taller than a laptop's stage: the column stops above
- * the dash and scrolls, instead of running under it. */
-@media (min-width: 861px) and (min-height: 501px) {
-  body.section-car.car-lift .status-cards {
-    max-height: max(200px, calc(100dvh - max(var(--hint-bottom, 120px), var(--top-h), var(--status-clear, 0px)) - var(--dash-h) - 2 * var(--s-3)));
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-}
-
 /* The scenario's card takes the place of the first visit's note about the parts. */
 body.section-car.car-lift #parts-callout {
   display: none;

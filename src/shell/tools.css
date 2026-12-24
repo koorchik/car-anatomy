@@ -114,8 +114,9 @@
   /* A page that hides the hint (the suspensions) leaves it at 0: the cards still keep under the top bar. */
   --cards-top: calc(max(var(--hint-bottom, 120px), var(--top-h), var(--status-clear, 0px)) + var(--s-3));
   top: var(--cards-top);
-  /* Down to the tool row and no further: on a low stage the list scrolls. */
-  max-height: calc(100vh - var(--cards-top) - var(--dash-h) - var(--tool-row-h, 62px) - 2 * var(--s-3));
+  /* Down to the dash, or to the tool row where that reaches under the column (--cards-foot, app.ts), and no further: on a
+   * low stage the list scrolls. */
+  max-height: calc(100vh - var(--cards-top) - var(--dash-h) - var(--cards-foot, 0px) - var(--s-3));
   right: calc(var(--panel-w) + 18px);
   width: min(280px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
   display: flex;
@@ -134,6 +135,7 @@
   gap: var(--s-2);
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
   pointer-events: auto;
 }
 

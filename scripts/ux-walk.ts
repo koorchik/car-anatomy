@@ -4,7 +4,8 @@
 // page, a TitleBlock no taller than a third of a phone's screen, no sideways scroll, no error in the console, no control
 // lying under another region or outside the screen (ux-reach.ts, which also counts the ones too small for a finger), and the
 // ToolRow's groups in the order View → Speed → Tools with the four speeds always there (hidden behind one line where
-// nothing moves). On the home page it checks the
+// nothing moves), and the title's words over at most TITLE_SHARE of the model's outline on a desktop (ux-model.ts).
+// On the home page it checks the
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
 // on every section's card. Every gearbox demonstration's address (?demo=, src/ui/gearboxes/demo-card.ts) is a screen
 // too, which must show the DemoCard under the page's h1 with the room of an open demonstration (src/shell/demo-room.ts):

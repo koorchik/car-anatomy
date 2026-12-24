@@ -27,7 +27,7 @@ const over = (glass: string, scene: number[]): number[] => {
 
 describe('the ground of the words over the stage', () => {
   it.each(['status-glass', 'tools-glass'])('--%s holds 4.5 : 1 for both inks over white and over black', (glass) => {
-    for (const scene of [[255, 255, 255], [0, 0, 0]]) for (const ink of ['bone', 'bone-dim']) expect(contrast(hex(token(ink)), over(glass, scene)), `${ink} on ${glass} over ${scene}`).toBeGreaterThanOrEqual(4.5);
+    for (const scene of [[255, 255, 255], [0, 0, 0]]) for (const ink of ['bone', 'bone-dim']) expect(contrast(hex(token(ink)), over(glass, scene)), `${ink} on ${glass} over ${scene.join()}`).toBeGreaterThanOrEqual(4.5);
   });
 
   it('stands behind every line that has no button’s ground of its own', () => {

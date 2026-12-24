@@ -469,7 +469,10 @@ export class Shell {
     new ResizeObserver(() => this.keepHintClear()).observe(hint);
     // On a phone the first visit's hint stands over their strip, whose title may take two lines and which a tap opens.
     const cards = this.elements.statusCards;
-    new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`);
+      this.cardsFoot();
+    }).observe(cards);
     // The words of a step, a chart or a lab's controls that came into its card: a phone's sheet grew with them.
     this.demoSize.observe(this.elements.demoCard);
     this.relayout();
@@ -914,6 +917,15 @@ export class Shell {
     };
   }
 
+  /** What the tool row takes of the status cards' column: its height where it reaches under it, else nothing. */
+  private cardsFoot(): void {
+    const { statusCards, tools } = this.elements;
+    const [cards, row] = [statusCards.getBoundingClientRect(), tools.getBoundingClientRect()];
+    if (cards.width === 0) return;
+    const under = row.width > 0 && row.right > cards.left && row.left < cards.right;
+    document.documentElement.style.setProperty('--cards-foot', `${under ? Math.ceil(row.height) + 12 : 0}px`);
+  }
+
   /** Where the page's title block ends, for what stands under it. */
   private titleBottom(): void {
     const title = this.root.querySelector('.engine-name');
@@ -1028,6 +1040,7 @@ export class Shell {
     this.stage.resize(width, height, insets, this.stageRoom(insets, dashH, sizes.cover, this.wordsOver(true)));
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
+    this.cardsFoot();
     section.laidOut?.();
     // The page may have taken its own button of the left panel in or out as it was laid out.
     this.resultsButton(sizes.left > 0, small);
