@@ -315,11 +315,6 @@ export class Drive {
     if (this.lockedRpm !== null) this.post({ type: 'lock', rpm: this.lockedRpm, running: true });
   }
 
-  private startLocal(): void {
-    this.local.start();
-    if (this.lockedRpm !== null) this.local.startImmediately();
-  }
-
   /**
    * The visitor's start: the engine starts as soon as the sound is there. The first time that takes the download of the
    * audio thread's code, and a stop or a halt meanwhile (the visitor pressed the button again, or left the page) takes
@@ -343,6 +338,11 @@ export class Drive {
   /** A start waits for the sound: to the visitor the engine is already starting, and a second press takes it back. */
   get startPending(): boolean {
     return this.waiting !== null;
+  }
+
+  private startLocal(): void {
+    this.local.start();
+    if (this.lockedRpm !== null) this.local.startImmediately();
   }
 
   stop(): void {

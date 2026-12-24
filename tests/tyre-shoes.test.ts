@@ -38,7 +38,7 @@ import type { TyreId } from '../src/vehicle/vehicle.ts';
 const CIVIC = 'civic-type-r-fk8';
 const SNOW_ORDER = ['touring', 'offroad', 'allseason', 'winter', 'nordic', 'studded'] as const;
 const ICE_ORDER = ['offroad', 'touring', 'allseason', 'winter', 'nordic', 'studded'] as const;
-const rises = (values: readonly number[]): void => values.slice(1).forEach((v, i) => expect(v, `${values}`).toBeGreaterThan(values[i]!));
+const rises = (values: readonly number[]): void => values.slice(1).forEach((v, i) => expect(v, values.join()).toBeGreaterThan(values[i]!));
 const MOUNTED = Object.keys(TYRE_MU) as TyreId[];
 
 describe('shod for the weather', () => {

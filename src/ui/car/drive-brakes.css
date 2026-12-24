@@ -72,7 +72,7 @@ body.section-car .dash > .brake-col[hidden] {
 
 /* A warning comes in sight: on top of the drive's own cards, which fill a laptop's column. A phone's cards open upwards
  * from their strip, so there it stays the last, right over it. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .status-card[data-card='drive-brakes'] {
     order: -1;
   }
@@ -92,7 +92,7 @@ body.section-car .dash > .brake-col[hidden] {
 
 /* One column more than the other cars' dash: a laptop takes the narrow columns of car.css earlier, and a narrow window
  * scrolls the dash sideways as a phone does (as centre-dash.css has it). */
-@media (min-width: 861px) and (max-width: 1400px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1400px) {
   body.section-car .dash:has(> .brake-col:not([hidden])) {
     overflow-x: auto;
     scrollbar-width: thin;

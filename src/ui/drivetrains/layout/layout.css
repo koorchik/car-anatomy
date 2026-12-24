@@ -440,7 +440,7 @@ body.section-drive-layout .scale-bar {
 }
 
 /* A laptop: the tool row on one line leaves the car its height. */
-@media (min-width: 861px) and (max-width: 1599px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1599px) {
   body.section-drive-layout .view-tools {
     gap: var(--s-2) var(--s-3);
   }
@@ -456,7 +456,7 @@ body.section-drive-layout .scale-bar {
 }
 
 /* A small laptop or a tablet: a column keeps the width it can be read at, and the dash scrolls sideways past what it holds. */
-@media (min-width: 861px) and (max-width: 1399px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1399px) {
   body.section-drive-layout .dash {
     overflow: auto hidden;
   }
@@ -470,7 +470,7 @@ body.section-drive-layout .scale-bar {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The phone's dash is lower: where to listen from gives way to the state, as on the engines' pages, and so does the
      volume, which a phone has on its side. The mute stands beside the smaller buttons, so four lines of state fit. */
   .dash > .action-col:has(.dlp-listen) {
@@ -667,7 +667,7 @@ body.section-drive-layout .scale-bar {
 }
 
 /* On a phone the dash scrolls sideways: each column keeps the width its rows need. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dlp-launch-lanes {
     flex: 0 0 352px;
   }

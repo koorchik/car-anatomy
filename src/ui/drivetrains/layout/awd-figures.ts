@@ -7,7 +7,7 @@ import type { OverlayFrame } from '../../../drive-layout/overlay-frame.ts';
 import type { CentreMode } from '../../../drivetrain/awd-rig.ts';
 import { t } from '../../../i18n/t.ts';
 import { num, pct, signed } from '../words.ts';
-import { loadRow, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
+import { loadRow, WHEEL_NAMES, WHEEL_SHORT, wheelLegend } from './flow-scene.ts';
 import type { SceneHost } from './scene.ts';
 
 export interface FourFigures {
@@ -58,7 +58,8 @@ export const fourFiguresHtml = (p: string): string => `<h3>${t('Момент м�
           .map(([key, label]) => `<tr${key === 'half' ? ` id="${p}-half" hidden` : ''}><th scope="row">${label}</th>${[0, 1, 2, 3].map((k) => `<td id="${p}-${key}-${k}"></td>`).join('')}</tr>`)
           .join('')}
       </tbody>
-    </table>`;
+    </table>
+    ${wheelLegend()}`;
 
 /** What the coupling holds, in a line: its lag shows here. */
 const couplingText = (f: FourFigures, mode: CentreMode): string => (mode === 'coupling' ? ` ${t('Диски стиснуто на {nm} Н·м.', { nm: num(f.couplingNm) })}` : '');

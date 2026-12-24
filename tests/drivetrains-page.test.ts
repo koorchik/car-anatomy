@@ -274,7 +274,9 @@ describe('the layouts on the comparison', () => {
   it('are a row of chips, one for each open page in the order of the pages, one driven axle first', () => {
     const went: string[] = [];
     const chips = layoutChips((href) => went.push(href));
-    expect(new Set(chips.map((c) => c.chips)).size).toBe(1);
+    // Named by the row, 'Open the type:', since they lead to pages rather than filter, and folded behind 'N more'.
+    expect(chips.map((c) => [c.chips, c.named])).toEqual(chips.map(() => ['Відкрити тип', true]));
+    for (const chip of chips) expect(chip.hint!.length, chip.label).toBeGreaterThanOrEqual(chip.label.length);
     for (const chip of chips) chip.run();
     const open = LAYOUT_PAGES.filter((p) => (OPEN_LAYOUTS as readonly string[]).includes(p.id));
     expect(went).toEqual(open.map((p) => `#/drivetrains/${p.id}`));

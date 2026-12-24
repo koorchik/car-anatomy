@@ -81,3 +81,14 @@ describe('visual tokens', () => {
     for (const token of ['--warn', '--bad', '--s-1', '--s-6', '--r-1', '--r-2', '--r-pill', '--z-stage', '--z-dialog']) expect(base, token).toContain(`${token}:`);
   });
 });
+
+describe("an article's words", () => {
+  // Written in the engines' file, they reached the drives' and the brakes' articles only after a visit to an engine.
+  it("are styled by the shell for every section, never by one section's file", () => {
+    const words = ['.lead', '.figures', '.note', '.note.small', '.verify', '.pros-cons ul', '.cars'];
+    const selectors = (file: string): string[] =>
+      [...readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1]!.split(',').map((s) => s.trim()));
+    expect(selectors('src/shell/shell.css')).toEqual(expect.arrayContaining(words));
+    for (const file of files('src').filter((f) => !f.startsWith('src/shell/'))) expect(selectors(file).filter((s) => words.includes(s)), file).toEqual([]);
+  });
+});

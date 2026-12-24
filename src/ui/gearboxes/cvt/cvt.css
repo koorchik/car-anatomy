@@ -152,7 +152,7 @@
   color: var(--bone);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* A phone: the ratio, the page's main figure, stays by its heading. */
   .gbx-gears-col.gbc-figures-col h4 span {
     display: inline;

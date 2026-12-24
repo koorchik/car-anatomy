@@ -29,7 +29,8 @@ import { DctModel, type DctFrame } from '../../../scene/gearbox/dct-model.ts';
 import { GEARBOX_PARTS } from '../../../scene/gearbox/parts.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
+import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../../shell/section.ts';
 import { dctShiftCases, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
 import { Tacho } from '../../widgets/tacho.ts';
@@ -52,7 +53,6 @@ type Run = DctLabResult['run'];
 
 const PAGE_ID = 'dct';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.dct;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** From the front left and above: the clutches, both output shafts and the reverse shaft show. */
 const HOME: [number, number, number] = [-1, 0.55, 0.3];
@@ -101,8 +101,10 @@ export class DctSection implements Section {
   private explode = 0;
   private glow = true;
   private engineOn = false;
-  /** The page has opened slowed down once; later visits keep the visitor's choice. */
-  private slowed = false;
+  /** The speed the page opens at: slowed down at first, since a shift takes a few tenths of a second; then as it was left. */
+  private speed: { mode: TimeMode; factor: number } = { mode: 'slowdown', factor: START_SLOWDOWN };
+  /** The page takes its speed on the way in, not while it is shown. */
+  private entered = false;
   /** Engine speed in the frame shown, rpm. */
   private rpmShown = 0;
   private homedFor: FreezeOptions | null = null;
@@ -193,8 +195,9 @@ export class DctSection implements Section {
       this.present();
     }
     if (from === null) this.ctx.time.refresh();
-    // The first visit opens slowed down: a shift takes a few tenths of a second.
-    if (!this.slowed) this.slowed = this.ctx.time.set('slowdown', START_SLOWDOWN);
+    // Its own speed (open), not one chosen for the pages after it.
+    if (!this.entered) this.ctx.time.open(this.speed.mode, this.speed.factor);
+    this.entered = true;
     this.showTitle();
   }
 
@@ -242,6 +245,8 @@ export class DctSection implements Section {
 
   leave(): void {
     this.away = true;
+    this.speed = { mode: this.ctx.time.mode, factor: this.ctx.time.factor };
+    this.entered = false;
     const drive = this.drive;
     drive.lock(null);
     drive.setPedal(0);
@@ -372,7 +377,7 @@ export class DctSection implements Section {
     this.measureTools();
     this.buildModel();
     this.model?.setView(view.mode);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small);
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
@@ -383,8 +388,8 @@ export class DctSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new DctModel(this.box, this.desc, { quality: window.innerWidth <= PHONE ? 'low' : 'high' });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new DctModel(this.box, this.desc, { quality: phoneLayout() ? 'low' : 'high' });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -443,7 +448,7 @@ export class DctSection implements Section {
     this.el('gbd-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -461,7 +466,7 @@ export class DctSection implements Section {
     } else if (which !== 'lab' && this.lab) {
       this.lab = null;
     }
-    if (which) this.ctx.time.set('slowdown', START_SLOWDOWN);
+    if (which) this.ctx.time.open('slowdown', START_SLOWDOWN);
     this.showStep();
     this.again();
   }

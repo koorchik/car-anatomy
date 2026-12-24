@@ -25,9 +25,9 @@ const KEEP = 24;
 const pause = (): Promise<void> => new Promise((done) => setTimeout(done));
 
 /** The key of a request, in one order of its fields: the same description, the same run. */
-export const k2Key = ({ car, lane, design, figures: f = {}, splitFront, surfaceMu, devices, lockCentre, centreClutch, lashScale, brakes, sideSplit, mode, run = {} }: K2Request): string => {
+export const k2Key = ({ car, lane, design, figures: f = {}, splitFront, surfaceMu, devices, lockCentre, centreClutch, lashScale, brakes, sideSplit, mode, sized, tyresOf, run = {} }: K2Request): string => {
   // What most requests do not have, by name: absent, it leaves the key as it was.
-  const more = inOrder({ design, lashScale, brakes, sideSplit, mode }) as unknown[];
+  const more = inOrder({ design, lashScale, brakes, sideSplit, mode, sized, tyresOf }) as unknown[];
   return JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, inOrder(devices), lockCentre, centreClutch, runKey(run), ...(more.length ? [more] : [])]);
 };
 

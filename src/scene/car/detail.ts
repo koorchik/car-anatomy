@@ -128,6 +128,11 @@ export class CarDetail {
     if (meshes.length) this.focusOnly.set(model, meshes);
   }
 
+  /** Whether any of `meshes` is one that `model` leaves out in the overview. */
+  leavesOut(model: object, meshes: ReadonlySet<THREE.Mesh>): boolean {
+    return this.focusOnly.get(model)?.some((mesh) => meshes.has(mesh)) ?? false;
+  }
+
   /** Full detail for the models in `full`, the overview's for every other one. */
   set(full: ReadonlySet<object>): void {
     this.full = full;

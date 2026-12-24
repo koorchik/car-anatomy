@@ -141,7 +141,9 @@ describe('the card and the way between the steps', () => {
     expect(howCardHtml(2)).toContain(HOW_STEPS[2]!.title());
     expect(howCardHtml(2)).not.toContain('disabled');
     expect(howCardHtml(0)).toMatch(/data-demo-move="prev" disabled/);
-    expect(howCardHtml(HOW_STEPS.length - 1)).toMatch(/data-demo-move="next" disabled/);
+    // The last step has no «Next» with nowhere to go: the ways on from the route stand in its place (how-way-back.test.ts).
+    expect(howCardHtml(HOW_STEPS.length - 1)).not.toContain('data-demo-move="next"');
+    expect(howCardHtml(HOW_STEPS.length - 1)).toMatch(/data-demo-move="prev">/);
     // A page is not closed like a demonstration.
     expect(howCardHtml(2)).not.toContain('data-demo-move="close"');
   });
@@ -155,6 +157,8 @@ describe('the card and the way between the steps', () => {
     expect(nav(4).next!.href).toBe('#/how/differential');
     expect(nav(9).next).toBeUndefined();
     expect(nav(4).kind).toBe('tool');
+    // «All cars» is not the way on here: a quiet button, and a phone leaves the walk to the card.
+    expect(nav(4)).toMatchObject({ all: { quiet: true }, onCard: true });
   });
 
   it('turns with a swipe across the card, not with a scroll or a tap', () => {

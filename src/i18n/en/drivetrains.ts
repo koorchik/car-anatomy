@@ -52,6 +52,11 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   // The race and its legend (race-view.ts, markup.ts)
   'Ціле авто': 'Whole car',
   'Хто рушить першим': 'Who pulls away first',
+  'Передній, задній чи повний: хто рушить першим': 'Front, rear or all-wheel drive: who pulls away first',
+  'Відкрити тип': 'Open the type',
+  'Сконструюй свій привід': 'Design your own drivetrain',
+  'Обери ведучі осі, муфти й самоблоки справжньому авто, а тоді подивись, як воно рушає на сухому, на снігу й на льоду.':
+    'Pick the driven axles, clutches and limited-slip differentials of a real car, then watch it pull away on a dry road, on snow and on ice.',
   'Старт': 'Start',
   'Пауза': 'Pause',
   'Старт або пауза': 'Start or pause',
@@ -221,6 +226,9 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   // Why a scene is inactive on one of its cars (src/data/drive-layouts.ts)
   'Ця сцена про шестерні 41:59 і муфту DCCD, а їх має лише WRX STI. Свій самоблок Q5 показує в «Потоці потужності».':
     'This scene is about the 41:59 gears and the DCCD clutch, which only the WRX STI has. The Q5 shows its own limited-slip center in “Power flow”.',
+  'Слизький старт': 'Slippery start',
+  'Газ у повороті': 'Gas in a turn',
+  'Повної моделі одного з цих авто ще немає, тож заїзду для пари не порахувати': 'One of these cars has no full model yet, so the pair cannot be run',
 
   // The choice of tyres and what it does beside the drive (section.ts, four-or-winter-text.ts)
   'Шини': 'Tires',

@@ -4,7 +4,7 @@
 
 /* A page on the shared regions has the whole stage's width for its TitleBlock, so that ItemNav with the designer's
  * link stays one row between the panels; a page not on them keeps the narrower block its own markup was laid out for. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .engine-name:has(> .title-shared:not([hidden])) {
     max-width: min(680px, calc(100vw - var(--panel-w, 0px) - var(--left-w, 0px) - var(--s-6)));
   }
@@ -34,7 +34,7 @@
 /* ItemNav stands at one height on every page of a section, so that a second click on 'Next' in the same place goes on
  * again: the Crumbs take the height of their tallest link, the name stays on one line, a size or more smaller where the
  * stage is too narrow for it (title-block.ts sets data-fit), and so does the line under it on a catalogue page. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .title-nav {
     min-height: 27px;
   }
@@ -144,7 +144,7 @@
 }
 
 /* 'Change parameters': on a desktop the parameters stand open beside the model. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .item-nav .item-change {
     display: none;
   }
@@ -156,7 +156,7 @@
   background: var(--tools-glass);
 }
 
-/* The chips keep two rows; the rest stand behind the last one, 'N more ▾' (chip-fold.ts). */
+/* The chips keep two rows, a page's own (.action-chips) one, or two when it is named; the rest stand behind the last one, 'N more ▾' (chip-fold.ts). */
 .variant-chips {
   display: flex;
   flex-wrap: wrap;
@@ -175,7 +175,8 @@
 }
 
 /* The whole list, opened: on a ground of its own, as on a low screen it lies over the tool row. */
-.variant-chips:has(.chip-more[aria-expanded='true']) {
+.variant-chips:has(.chip-more[aria-expanded='true']),
+.action-chips:has(.chip-more[aria-expanded='true']) {
   background: var(--petrol);
   border-radius: var(--r-1);
   box-shadow: 0 0 0 var(--s-1) var(--petrol);
@@ -194,6 +195,10 @@
   padding: var(--s-1) 0;
   list-style: none;
   min-width: 220px;
+  /* A dozen scenes are taller than a small phone: the list scrolls (title-block.ts says where its top is). */
+  max-height: calc(100dvh - var(--mode-menu-top, 50dvh) - var(--s-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--petrol);
   border: 1px solid var(--rule);
   border-radius: var(--r-2);
@@ -231,11 +236,13 @@
   border-radius: var(--r-2);
 }
 
-/* A row of chips among the actions (the car's systems) takes a row of its own. */
+/* The chips among the actions (the car's systems) take a line of their own, and one only until they are opened;
+ * opened, they lie over what stands under the title and move none of it (foldRow). */
 .action-chips {
   display: flex;
   flex-wrap: wrap;
   flex-basis: 100%;
+  align-items: center;
   gap: var(--s-1);
 }
 
@@ -265,7 +272,7 @@
 
 /* A section being fetched: its name and two grey lines over the stage, its head in the panel, «Завантажую…». */
 .engine-name.loading > :not(.title-nav):not(.section-loading) {
-  visibility: hidden;
+  display: none;
 }
 
 .section-loading {
@@ -274,6 +281,22 @@
 
 .section-loading p {
   margin: 0 0 var(--s-2);
+}
+
+/* A phone hides the title's other lines: not what became of the page. */
+.engine-name .section-loading p {
+  display: block;
+}
+
+/* A part of the page that did not come: under the title and over the model, so on a backing of its own. */
+.section-loading.of-part {
+  width: fit-content;
+  margin-top: var(--s-2);
+  padding: var(--s-3);
+  border-left: 3px solid var(--bad);
+  border-radius: var(--r-1);
+  background: var(--status-glass);
+  color: var(--bone);
 }
 
 .section-loading .loading-name {
@@ -337,6 +360,9 @@
 
 /* The table «Усі …» (catalogue-table.ts): one grid of cards for every section. */
 .cat-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
   margin-top: var(--s-2);
 }
 
@@ -353,6 +379,11 @@
 
 .cat-group:first-of-type {
   margin-top: 0;
+}
+
+/* The first heading under cards that stand in no group. */
+.cat-grid + .cat-group {
+  margin-top: var(--s-5);
 }
 
 .cat-grid {
@@ -509,7 +540,7 @@ a.cat-card-link:hover {
   color: var(--bone-dim);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The block takes the tool row's width, so ItemNav's arrows stand at its edges on every page and in every mode, not
    * only where a wide row (the car's chips) stretches the block; the lap of a car has none. */
   .engine-name:has(> .title-shared:not([hidden])) {
@@ -520,6 +551,11 @@ a.cat-card-link:hover {
   .item-nav {
     flex-wrap: nowrap;
     align-self: stretch;
+  }
+
+  /* The sheet of a route's step has Back and Next of its own; the table stays in the sheet «Розділи» (menu.ts). */
+  .item-nav.on-card {
+    display: none;
   }
 
   .item-nav .btn {
@@ -631,6 +667,11 @@ a.cat-card-link:hover {
     font-size: 12.5px;
   }
 
+  /* The row that scrolls cuts off what stands outside a chip: the ring of the focus goes inside. */
+  .action-chips .chip:focus-visible {
+    outline-offset: -2px;
+  }
+
   .section-loading .loading-name {
     font-size: 26px;
   }
@@ -719,7 +760,7 @@ a.cat-card-link:hover {
   }
 }
 
-@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 860px) and (prefers-reduced-motion: reduce), (max-height: 500px) and (prefers-reduced-motion: reduce) {
   .panel.sheet {
     transition: none;
   }

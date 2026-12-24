@@ -344,6 +344,16 @@ button.chip {
   border-radius: 3px;
   padding: 1px 8px;
   background: rgba(14, 42, 51, 0.72);
+  /* The way back gives up its room before a tab of the section is cut: it takes fewer words (menu.ts), and holds its
+   * width only at its shortest. */
+  flex: 0 1000 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.back-to-car[data-shortest] {
+  flex-shrink: 0;
+  max-width: 60%;
 }
 
 .back-to-car:hover {
@@ -524,6 +534,68 @@ button.chip {
   background: var(--petrol);
 }
 
+/* The words of an article, the same in every section: a section's own file would style them only once it has come. */
+.lead {
+  font-size: 19px;
+  line-height: 1.32;
+  margin: 0 0 16px;
+  font-weight: 500;
+}
+
+.figures {
+  margin: 0;
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+
+.figures > div {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.figures dt {
+  color: var(--bone-dim);
+  font-size: 13.5px;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.note {
+  color: var(--bone-dim);
+  font-size: 13.5px;
+  line-height: 1.42;
+}
+
+.note.small {
+  margin-top: 22px;
+  font-size: 12.5px;
+}
+
+.verify {
+  margin-top: 10px;
+  font-size: 13px;
+  border-left: 3px solid var(--ignition);
+  padding-left: 9px;
+  color: var(--bone-dim);
+}
+
+.pros-cons ul,
+.cars {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.pros-cons li,
+.cars li {
+  margin-bottom: 3px;
+}
+
 .models-about-card {
   width: min(100%, 640px);
 }
@@ -572,6 +644,10 @@ button.chip {
 .not-found-card p {
   color: var(--bone-dim);
   margin: 0 0 18px;
+}
+
+.not-found-retry {
+  margin-bottom: var(--s-4);
 }
 
 .not-found-links {
@@ -1082,7 +1158,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Small screens: panel becomes a sheet, the picture and the controls stay together. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   :root {
     --dash-h: 176px;
     --panel-w: 0px;
@@ -1266,7 +1342,7 @@ input[type='range']::-moz-range-thumb {
   margin-top: 18px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .sections {
     display: none;
   }
@@ -1287,7 +1363,7 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
 
   .topbar {
     min-width: 0;
@@ -1329,7 +1405,7 @@ input[type='range']::-moz-range-thumb {
   border-top: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .scale-bar {
     right: 12px;
     bottom: calc(var(--dash-h) + 12px);
@@ -1382,7 +1458,7 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 4px 14px rgba(0, 15, 20, 0.35);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .parts-callout {
     bottom: calc(var(--dash-h) + var(--tools-h, 80px) + 12px);
     width: max-content;
@@ -1420,7 +1496,7 @@ input[type='range']::-moz-range-thumb {
   cursor: default;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .lang-switch {
     margin-right: 2px;
   }
@@ -1431,7 +1507,7 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
 
   /* Above the view buttons, whose row is full on a phone: under the title block, whose bottom the shell measures. */
   .scale-bar {

@@ -9,19 +9,20 @@ import { t } from '../../../i18n/t.ts';
 import type { PairFigures, PairLabelKind } from '../../../scene/driveline/pair-model.ts';
 import type { TorqueStep, TorqueStepKind } from '../../../scene/driveline/torque-path.ts';
 import type { WalkLink } from '../../../shell/title-block.ts';
+import type { MotionScene } from '../compare-modes.ts';
 import { pairHref } from '../pages.ts';
 import { num, pct, weightPct } from '../words.ts';
 
 /** A car's name without the body's code and the badge of its drive: two of them stand on one line. */
 export const shortName = (name: string): string => name.replace(/ \([^)]*\)$/, '').replace(/ (quattro|Long Range AWD)$/, '');
 
-/** The ready pairs on either side of the one shown, round the table; from any other pair, its two ends. */
-export function pairWalk(shown: DrivelinePair | undefined): { prev: WalkLink; next: WalkLink } {
+/** The ready pairs on either side of the one shown, round the table; from any other pair, its two ends. A scene on the move stays. */
+export function pairWalk(shown: DrivelinePair | undefined, scene?: MotionScene): { prev: WalkLink; next: WalkLink } {
   const n = DRIVELINE_PAIRS.length;
   const at = shown ? DRIVELINE_PAIRS.indexOf(shown) : -1;
   const link = (i: number): WalkLink => {
     const pair = DRIVELINE_PAIRS[(i + n) % n]!;
-    return { href: pairHref(pair.a, pair.b), title: pair.label() };
+    return { href: pairHref(pair.a, pair.b, scene), title: pair.label() };
   };
   return at < 0 ? { prev: link(n - 1), next: link(0) } : { prev: link(at - 1), next: link(at + 1) };
 }
