@@ -349,6 +349,12 @@ describe('the ghosts and the run set aside', () => {
     const firsts = cold.map(({ result }) => result.laps[0]!.trace.lapTime);
     expect(text.includes('програє')).toBe(firsts[1]! > Math.min(firsts[0]!, firsts[2]!));
     expect(firstLapText(firstLaps([cold[0]!]), [cold[0]!])).toBe('');
+    // A first lap that is the fastest loses nothing, and no figure of nothing is written.
+    const [dearest, next] = first;
+    expect(text).toContain('ця втрата');
+    const free = firstLapText([dearest!, { ...next!, loses: Seconds(0) }], cold);
+    expect(free).toContain('не коштує нічого');
+    expect(free).not.toContain('0,0 с');
   });
 
   it('say which axle overheats first, and whether it is the driven one', () => {

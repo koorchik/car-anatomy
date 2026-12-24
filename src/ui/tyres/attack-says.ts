@@ -104,9 +104,11 @@ const TELLING_S = 0.3;
 export function firstLapText(first: readonly FirstLap[], runs: readonly SetRun[]): string {
   const [dearest, next] = first;
   if (!dearest || !next || dearest.loses < TELLING_S || dearest.loses - next.loses < 0.1 || runs.some((run) => run.settings.pace === 'warm')) return '';
-  const says = [t('Холодне перше коло найдорожче обходиться типу «{type}»: на {a} с повільніше за власне найшвидше. У типу «{next}» ця втрата {b} с.', {
-    type: TYRE_NAMES[dearest.tyre], a: num(dearest.loses, 1), next: TYRE_NAMES[next.tyre], b: num(next.loses, 1),
-  })];
+  const says = [
+    t('Холодне перше коло найдорожче обходиться типу «{type}»: на {a} с повільніше за власне найшвидше.', { type: TYRE_NAMES[dearest.tyre], a: num(dearest.loses, 1) }),
+    // On a hot road a road tyre's first lap may be its fastest.
+    next.loses < 0.05 ? t('Типу «{next}» воно не коштує нічого.', { next: TYRE_NAMES[next.tyre] }) : t('У типу «{next}» ця втрата {b} с.', { next: TYRE_NAMES[next.tyre], b: num(next.loses, 1) }),
+  ];
   const timed = runs.map(({ settings, result }) => {
     const times = result.laps.map((lap) => lap.trace.lapTime);
     return { tyre: settings.tyre, first: times[0]!, best: Math.min(...times) };
