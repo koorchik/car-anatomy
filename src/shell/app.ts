@@ -424,12 +424,14 @@ export class Shell {
     // decide (a variant list, the way back to the car, a row of demonstrations): a fixed place crossed them.
     // The status cards keep clear of it too, where the stage is too narrow for both side by side.
     const title = this.root.querySelector<HTMLElement>('.engine-name');
+    let keepUnderTitle: (() => void) | null = null;
     if (title) {
       const css = document.documentElement.style;
-      new ResizeObserver(() => {
+      keepUnderTitle = () => {
         css.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`);
         this.status.keepClear(title);
-      }).observe(title);
+      };
+      new ResizeObserver(keepUnderTitle).observe(title);
     }
     // The status cards stand under the hint of the keys, whose lines each page's keys decide.
     const hint = this.elements.hint;
@@ -461,6 +463,9 @@ export class Shell {
       // The first section came because nobody else claims the address; it waits behind the card, ready for a link.
       if (!routeEntry(route, this.sections)) this.lose(route);
     }
+    // Before the first picture, not after it: a card that stands under a name of three rows would jump into its place.
+    this.tools.measure();
+    keepUnderTitle?.();
     requestAnimationFrame(this.frame);
   }
 
