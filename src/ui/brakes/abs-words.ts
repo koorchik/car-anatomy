@@ -50,7 +50,8 @@ export function nowCard(now: Now): StatusCardContent | null {
 
 /** What the two stops say side by side. */
 export function compareText(withAbs: StopResult, without: StopResult): string {
-  const [a, b] = [withAbs.brakingM, without.brakingM];
+  // As the metres above them are written, so that the difference is theirs.
+  const [a, b] = [withAbs, without].map((r) => Math.round(10 * r.brakingM) / 10) as [number, number];
   const by = Math.abs(b - a);
   // The sign stays with its number.
   if (by < 0.02 * a) return t('Тут різниці майже немає: ABS лишає авто кероване, але не коротить шлях.');
@@ -85,7 +86,7 @@ export function absNotesHtml(blended: boolean): string {
     </ul>
     <p class="brk-note">${t('Модулятор стоїть під капотом. Тут його збільшено в {n} раза й поставлено біля колеса, а клапанів показано лише два, саме цього колеса.', { n: num(MODULATOR_SCALE, 1) })}</p>
     <h3>${t('Де ABS програє')}</h3>
-    <p>${t('На пухкому гравії гальмівний шлях із ABS у середньому на 27 % довший: так виміряла американська NHTSA на дев’яти авто. Заблоковане колесо нагортає перед собою клин із камінців, і він гальмує. Такої дороги наша модель шини поки не має.')}</p>
+    <p>${t('На пухкому гравії гальмівний шлях із ABS у середньому на 27 % довший: так виміряла американська NHTSA на дев’яти авто. Заблоковане колесо нагортає перед собою клин із камінців, і він гальмує. Оберіть дорогу «Гравій»: клин у моделі підібрано саме під цей вимір.')}</p>
     <h3>${t('Чого модель не враховує')}</h3>
     <p>${t('Датчики коліс тут без шуму, а клапани завжди однаково швидкі. Гальма холодні.')}${blended ? ` ${t('Мотори тут не гальмують: зупиняють самі колодки.')}` : ''}</p>`;
 }

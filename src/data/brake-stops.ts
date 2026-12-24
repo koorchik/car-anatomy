@@ -18,7 +18,7 @@ import type { BrakeSpec } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
 import { Kg, Ms, RadS, type Kmh, type M, type Ms2, type N, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
-import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
+import { catalogueEntry, shodChassis } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures } from '../suspension-designer/page-cars.ts';
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
@@ -105,7 +105,7 @@ export function brakeChassis(id: string, tyre?: TyreId, loadKg = 0): Chassis {
     if (!design || !own) throw new Error(`${id}: no chassis to brake on`);
     // The springs of a design go by the load they carry, so a loaded car here sits as an unloaded one does.
     const load = loadKg > 0 ? loadedFigures(design, loadKg) : {};
-    made = buildChassis(catalogueChassis({ ...design, ...load, tyre: tyre ?? own }));
+    made = buildChassis(shodChassis({ ...design, ...load }, tyre ?? own));
   }
   chassisMade.set(key, made);
   return made;

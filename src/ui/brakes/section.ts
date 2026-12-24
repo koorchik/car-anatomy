@@ -23,7 +23,7 @@ import { brakeArticleHtml } from './article.ts';
 import { DemoPlayer, type DemoStage } from './demo-player.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
-import { SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
+import { LEFT_PX, SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
 import { showSuspensionLink } from './suspension-link.ts';
 import { esc } from './words.ts';
@@ -31,7 +31,6 @@ import './brakes.css';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
-const LEFT_PX = 320;
 const BODY_CLASS = 'section-brakes';
 const PANEL_CLOSED = 'panel-closed';
 /** The page writes its address this long after the last change, so that a slider does not write it at every step. */
@@ -274,7 +273,8 @@ export class BrakePages implements SceneHost, DemoStage {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
-        fillSiteFigures(about, car);
+        // On the page's tyres, as its scenes and the page of stopping distances have it: one car, one figure.
+        fillSiteFigures(about, car, page.balance?.tyre);
         about.scrollTop = 0;
       },
       // The shell has said so, and asks for it again (ctx.loading).

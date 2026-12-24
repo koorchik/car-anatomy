@@ -19,6 +19,7 @@ import { publishedHtml, publishedShort } from '../src/ui/brakes/stop/published.t
 import { curveM, heatEffect, laneAt, laneResult, newLaneMoment, reactionMetres, roadLoadShare, shownM, speedAt, standings, totalM, totalS, type LaneResult } from '../src/ui/brakes/stop/results.ts';
 import { saysOf, tooFast } from '../src/ui/brakes/stop/says.ts';
 import { stopKey } from '../src/ui/brakes/stop/runs.ts';
+import { metresFrom } from '../src/ui/brakes/stop/stop-view.ts';
 
 // The stops of the page are worked out here in full: seconds of a busy machine for those on ice.
 vi.setConfig({ testTimeout: 120_000 });
@@ -295,6 +296,21 @@ describe('what the page says', () => {
     expect(text(c)).toMatch(/На слизькому.*ЛуАЗ-969М/);
   });
 
+  it('that a road other than a dry one does not know the winter tyre yet', () => {
+    const winter = (surface: 'dry' | 'snow'): string => text(editShared(DEFAULT_COMPARISON, { surface, tyre: 'winter' }));
+    expect(winter('snow')).toMatch(/однакову частку сухого зчеплення/);
+    expect(winter('dry')).not.toMatch(/однакову частку/);
+  });
+
+  it('that on gravel an ABS makes the way longer, where there is one', () => {
+    const c = editShared(DEFAULT_COMPARISON, { surface: 'gravel' });
+    const [withAbs, without] = [c, editShared(c, { abs: false })].map((x) => stopFor(lanesOf(x).find((l) => l.car === 'bmw-m3-e30')!, 100).result.brakingM);
+    expect(withAbs).toBeGreaterThan(without!);
+    expect(text(c)).toMatch(/На гравії ABS подовжує шлях/);
+    expect(text(editShared(c, { abs: false }))).not.toMatch(/На гравії/);
+    expect(text(DEFAULT_COMPARISON)).not.toMatch(/На гравії/);
+  });
+
   it('that hot brakes change nothing while the pedal has force left', () => {
     const c = { ...withPreset(DEFAULT_COMPARISON, PRESETS.find((p) => p.id === 'heat')!), speedKmh: Kmh(60) };
     const hot = stopFor({ ...M3, hot: true }, 60);
@@ -351,4 +367,17 @@ it('keeps a stop’s key to what its run depends on', () => {
   expect(comparisonQuery(editShared(DEFAULT_COMPARISON, { reactionS: S(2) })).b).not.toBeNull();
   const key = (c: Comparison): string => stopKey({ request: requestOf(laneOf(c, 0), c.speedKmh), hot: false });
   expect(key(editShared(DEFAULT_COMPARISON, { reactionS: S(2) }))).toBe(key(DEFAULT_COMPARISON));
+});
+
+describe('the picture', () => {
+  // The E30 on road tyres: 71 m beside a magazine's 74, whose mark went through the figure like a strike.
+  it('writes the metres clear of the mark of the measured stop', () => {
+    const [gap, length] = [7, 21];
+    expect(metresFrom(100, null, gap, length)).toBe(107);
+    for (let mark = 60; mark < 160; mark++) {
+      const from = metresFrom(100, mark, gap, length);
+      expect(from, `mark at ${mark}`).toBeGreaterThanOrEqual(100 + gap);
+      expect(mark <= from - 6 || mark >= from + length, `mark at ${mark}`).toBe(true);
+    }
+  });
 });

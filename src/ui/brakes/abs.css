@@ -48,6 +48,18 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
   border-radius: var(--r-2);
 }
 
+/* No room for the wheel and the strip both (AbsScene.cover): the panel of figures says the same in numbers. */
+.brk-a-strip.squeezed {
+  visibility: hidden;
+}
+
+/* Beside the card of a demonstration (tools.css), which reaches down to the tools */
+@media (min-width: 861px) {
+  body:has(.demo-card:not([hidden])) .brk-a-strip {
+    left: calc(var(--stage-left, 0px) + 18px + min(360px, calc(100vw - var(--stage-left, 0px) - var(--stage-right, 0px) - 36px)) + var(--s-2));
+  }
+}
+
 .brk-a-strip[hidden] {
   display: none;
 }
