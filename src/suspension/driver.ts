@@ -12,6 +12,14 @@
 // rising demand (the skidpad's) would leave. The steer is held to a largest angle and a largest rate, as a human's
 // hands are.
 //
+// The integral alone cannot carry what a fast car asks for. With an understeer gradient K, rad per m/s², a steady turn of
+// curvature κ takes L·κ + K·u²·κ of steer, and at 300 km/h the second part is ten times the first. Pure pursuit gives only
+// the first at once and the rest comes with the integral's lag, so the car swings about its line: from 180 km/h on that is
+// hardly damped. The integral of the distance adds to it the more the faster the car goes, for one steer moves a fast car
+// sideways sooner: with it the swing grows by itself from about 60 km/h on, on every car. So a driver who knows the car
+// (PathFollower.understeer) steers for both parts at once and leaves the integral what is left, and one who drives fast
+// goes without the integral of the distance (docs/vehicle-model.md, the section on steering the straight).
+//
 // The driver's parameters are part of the scenario (look-ahead time, its least distance, the steer rate, the gains)
 // and are the same for every car it drives. No DOM, nothing allocated per step.
 
@@ -38,7 +46,8 @@ export interface DriverParams {
 
 /** The driver of the scenes [our choice, not a measured driver]: 1 s of look-ahead and at least 6 m, 30° of road-wheel
  *  steer at 25°/s, the yaw rate caught up in about half a second, the speed held within a few tenths of a metre per
- *  second. @source suspension/driver */
+ *  second. For the seconds and the speeds of a skidpad: on a long straight from 60 km/h on it weaves (see the header).
+ *  @source suspension/driver */
 export const DEFAULT_DRIVER: DriverParams = Object.freeze({
   previewS: 1,
   previewMinM: 6,
@@ -186,12 +195,18 @@ export class StraightPath implements Path {
   }
 }
 
+/** The driver knows the car's understeer up to this lateral acceleration, m/s²: the end of the range its gradient is taken
+ *  over (LINEAR_RANGE_G of skidpad.ts). Past it only the integral answers. @source vehicle/straight-steering */
+export const KNOWN_ACC = 0.4 * G;
+
 /** Pure pursuit with an integral of the cross-track error, a steer limit and a steer rate limit. */
 export class PathFollower {
   readonly params: DriverParams;
   readonly wheelbaseM: number;
   /** Distance from the centre of mass back to the rear axle, m: pure pursuit steers the rear axle along the path. */
   readonly rearM: number;
+  /** The car's understeer gradient as the driver knows it, rad per m/s²: 0 for one who has to find it out. */
+  readonly understeer: number;
   /** The road-wheel steer it holds, rad. */
   steer = 0;
   /** The last cross-track error, m (positive: right of the path). */
@@ -200,8 +215,9 @@ export class PathFollower {
   private readonly at: PathPoint = { s: 0, offset: 0 };
   private readonly p = new Float64Array(2);
 
-  constructor(wheelbaseM: number, rearM: number, params: DriverParams = DEFAULT_DRIVER) {
+  constructor(wheelbaseM: number, rearM: number, params: DriverParams = DEFAULT_DRIVER, understeer = 0) {
     this.params = params;
+    this.understeer = understeer;
     this.wheelbaseM = wheelbaseM;
     this.rearM = rearM;
   }
@@ -237,13 +253,15 @@ export class PathFollower {
     const lateral = -sy * dx + cy * dy;
     const l2 = dx * dx + dy * dy;
     const curvature = (2 * lateral) / Math.max(l2, 1e-6);
-    const kinematic = Math.atan(this.wheelbaseM * curvature);
+    // The steer of a steady turn on that curvature: the kinematic one and what the car's understeer adds.
+    const pull = Math.max(-KNOWN_ACC, Math.min(KNOWN_ACC, u * u * curvature));
+    const known = Math.atan(this.wheelbaseM * curvature) + this.understeer * pull;
     // Turning slower than the curvature asks, steer more; the integral stops growing while the steer is held at its
     // limit.
     if (p.steerLeak) this.integral -= this.integral * Math.min(1, p.steerLeak * dt);
-    const want = kinematic + this.integral;
+    const want = known + this.integral;
     if (Math.abs(want) < p.maxSteerRad) this.integral += dt * (p.yawIntegral * (u * curvature - yawRate) + p.pathIntegral * this.offset);
-    const target = Math.max(-p.maxSteerRad, Math.min(p.maxSteerRad, kinematic + this.integral));
+    const target = Math.max(-p.maxSteerRad, Math.min(p.maxSteerRad, known + this.integral));
     const step = p.steerRateRad * dt;
     this.steer += Math.max(-step, Math.min(step, target - this.steer));
     return this.steer;
