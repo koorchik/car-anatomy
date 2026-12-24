@@ -186,6 +186,7 @@ export const ENGINE_UI_EN: Record<string, string> = {
   'привод клапанів': 'valvetrain',
   'тип наддуву': 'boost type',
   'тиск наддуву': 'boost pressure',
+  'ефективність інтеркулера': 'intercooler effectiveness',
   'розмір турбіни': 'turbocharger size',
   'довжину випускних труб': 'exhaust primary length',
   'тип упорскування': 'injection type',
