@@ -1,9 +1,9 @@
-// The menu on the page: the sections in the top bar, the tabs of the section shown over its page's name, 'Back to the car'
-// when the visitor came from a car, and on a phone the sheet 'Sections' with all of them. What it shows comes from
-// menu-model.ts; this module only draws it (Tab stays in the open sheet: modal.ts).
+// The menu on the page: the sections in the top bar, the pages of the section shown over its page's name, 'Back to the
+// car' when the visitor came from a car, and on a phone the sheet 'Sections' with all of them and the modes of a page.
+// What it shows comes from menu-model.ts; this module only draws it (Tab stays in the open sheet: modal.ts).
 
 import { t } from '../i18n/t.ts';
-import { backForms, backLabel, backToCar, menuItems, onCar, type MenuItem } from './menu-model.ts';
+import { backForms, backLabel, backToCar, crumbTabs, menuItems, onCar, type MenuItem } from './menu-model.ts';
 import { keepFocusInModals } from './modal.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
@@ -25,7 +25,7 @@ export function tabsHtml(item: Pick<MenuItem, 'tabs'>): string {
 
 /** A row that scrolls sideways (the section's tabs, a phone's chips or modes) brings the one shown to its start, unless it is in sight. */
 export function showCurrent(row: Element): void {
-  const current = row.querySelector('[aria-current]');
+  const current = row.querySelector('[aria-current], [aria-pressed="true"]');
   if (!current) return;
   if (row.scrollWidth <= row.clientWidth) return;
   const at = current.getBoundingClientRect();
@@ -75,7 +75,8 @@ export class ShellMenu {
     const el = this.el;
     el.nav.innerHTML = items.map(itemHtml).join('');
     const here = items.find((item) => item.current);
-    el.tabs.innerHTML = here && here.tabs.length > 1 ? tabsHtml(here) : '';
+    const crumbs = crumbTabs(here?.tabs ?? []);
+    el.tabs.innerHTML = crumbs.length > 1 ? tabsHtml({ tabs: crumbs }) : '';
     el.tabs.hidden = el.tabs.innerHTML === '';
     // The same place says 'Back to the car' to a visitor who came from one, and 'On the car' on a page of a car's part.
     el.back.hidden = back === null && on === null;

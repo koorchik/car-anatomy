@@ -156,7 +156,7 @@
   background: var(--tools-glass);
 }
 
-/* The chips keep two rows; the rest stand behind the last one, 'N more ▾' (chip-fold.ts). */
+/* The chips keep two rows, a page's own (.action-chips) one, or two when it is named; the rest stand behind the last one, 'N more ▾' (chip-fold.ts). */
 .variant-chips {
   display: flex;
   flex-wrap: wrap;
@@ -232,18 +232,14 @@
   border-radius: var(--r-2);
 }
 
-/* A row of chips among the actions (the car's systems) takes a row of its own. */
+/* The chips among the actions (the car's systems) take a line of their own, and one only until they are opened;
+ * opened, they lie over what stands under the title and move none of it (foldRow). */
 .action-chips {
   display: flex;
   flex-wrap: wrap;
   flex-basis: 100%;
   align-items: center;
   gap: var(--s-1);
-}
-
-/* Opened, it lies over what stands under the title and moves none of it: the block keeps the height it has folded. */
-.action-chips:has(.chip-more[aria-expanded='true']) {
-  margin-bottom: calc(-1 * var(--fold-over, 0px));
 }
 
 /* The right panel's tabs (panels.ts): «Про …» and «Налаштувати», under its head. */
@@ -649,6 +645,11 @@ a.cat-card-link:hover {
   .action-chips .chip {
     flex: none;
     font-size: 12.5px;
+  }
+
+  /* The row that scrolls cuts off what stands outside a chip: the ring of the focus goes inside. */
+  .action-chips .chip:focus-visible {
+    outline-offset: -2px;
   }
 
   .section-loading .loading-name {

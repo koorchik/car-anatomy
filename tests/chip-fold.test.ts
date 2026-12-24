@@ -1,5 +1,5 @@
-// A row of chips that keeps two rows (src/shell/chip-fold.ts): all of them where they fit, else the first ones with room
-// left for «ще N ▾» after them, and always the one shown.
+// A row of chips that keeps two rows, or a page's own that keeps one (src/shell/chip-fold.ts): all of them where they fit,
+// else the first ones with room left for «ще N ▾» after them, and always the one shown.
 
 import { describe, expect, it } from 'vitest';
 import { foldChips, type ChipRow } from '../src/shell/chip-fold.ts';
@@ -46,6 +46,19 @@ describe('a folded row of chips', () => {
     expect(foldChips(row(chips, { current: 5, room: 150 }))).toEqual([5]);
     // And none when none is shown: the button alone keeps the row to its lines.
     expect(foldChips(row(chips, { label: 90, current: -1, room: 200, rows: 1 }))).toEqual([]);
+  });
+
+  it('keeps a page’s own chips to one row, the pressed one among them', () => {
+    // About as wide as the Civic's fifteen systems.
+    const chips = [68, 157, 252, 70, 138, 129, 63, 119, 143, 69, 57, 111, 71, 74, 62];
+    const one = (current: number): number[] => foldChips(row(chips, { rows: 1, gap: 4, more: 71, current }))!;
+    expect(one(-1)).toEqual([0, 1, 2, 3]);
+    for (let current = 0; current < chips.length; current++) {
+      const shown = one(current);
+      expect(shown, `${current}`).toContain(current);
+      expect(lines([...shown.map((i) => chips[i]!), 71], 4, 680), `${current}`).toBe(1);
+    }
+    expect(foldChips(row(chips.slice(0, 4), { rows: 1, gap: 4 }))).toBeNull();
   });
 
   it('does not take a third row for a fraction of a pixel', () => {

@@ -7,7 +7,7 @@
 import { t } from '../i18n/t.ts';
 import type { PageKind } from './catalogue.ts';
 import { chipFoldHtml, foldRow, toggleFold } from './chip-fold.ts';
-import type { MenuTab } from './menu-model.ts';
+import { crumbTabs, type MenuTab } from './menu-model.ts';
 import { showCurrent, tabsHtml } from './menu.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -39,7 +39,8 @@ export interface PageAction {
   menu?: string;
   /**
    * Drawn as a chip (the shared .chip), in one row with the chips next to it that carry the same name: the row's name
-   * for a screen reader ('Car systems'). Left out, the action is a button.
+   * for a screen reader ('Car systems'). A desktop's row keeps to one line (two when `named`), the rest behind 'N more ▾', and the pressed
+   * chip never hides (chip-fold.ts). Left out, the action is a button.
    */
   chips?: string;
   /**
@@ -48,7 +49,7 @@ export interface PageAction {
    */
   fold?: string;
   /**
-   * The name of the row stands before its chips, 'Open the type:', and the row keeps to its lines with the rest behind
+   * The name of the row stands before its chips, 'Open the type:', and the row keeps to two lines with the rest behind
    * 'N more ▾', as the variants' does (chip-fold.ts). Every chip of the row carries it.
    */
   named?: boolean;
@@ -180,7 +181,8 @@ export type Region = (typeof REGIONS)[number];
 
 export function crumbsHtml(crumbs: NonNullable<TitleBlockModel['crumbs']>): string {
   const back = crumbs.back ? `<a class="back-to-car" href="${esc(crumbs.back.href)}">${esc(crumbs.back.label)}</a>` : '';
-  const tabs = crumbs.tabs.length > 1 ? `<nav class="subtabs" aria-label="${esc(t('Сторінки розділу'))}">${tabsHtml({ tabs: crumbs.tabs })}</nav>` : '';
+  const pages = crumbTabs(crumbs.tabs);
+  const tabs = pages.length > 1 ? `<nav class="subtabs" aria-label="${esc(t('Сторінки розділу'))}">${tabsHtml({ tabs: pages })}</nav>` : '';
   return back || tabs ? `<div class="title-nav" data-region="crumbs">${back}${tabs}</div>` : '';
 }
 
@@ -234,12 +236,14 @@ export function actionsHtml(actions: readonly PageAction[]): string {
     }
     let j = i;
     while (j < actions.length && actions[j]!.chips === row) j++;
+    // A row behind a button of its own (fold) opens whole: no second 'N more ▾' inside it.
     const { fold, named } = actions[i]!;
     if (fold !== undefined) {
       const pressed = actions.slice(i, j).find((a) => a.pressed);
       parts.push(`<button class="btn chips-open" type="button" aria-expanded="false" aria-label="${esc(pressed ? `${row}: ${pressed.label}` : row)}">${esc(pressed ? `${fold}: ${pressed.label}` : fold)} ▾</button>`);
     }
-    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}"${fold === undefined ? '' : ' hidden'}>${named ? chipLabelHtml(row) : ''}${actions.slice(i, j).map(button).join('')}${named ? chipFoldHtml() : ''}</div>`);
+    const lines = fold !== undefined ? ' hidden' : named ? '' : ' data-fold-rows="1"';
+    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}"${lines}>${named ? chipLabelHtml(row) : ''}${actions.slice(i, j).map(button).join('')}${fold === undefined ? chipFoldHtml() : ''}</div>`);
     i = j;
   }
   return `<div class="page-actions" data-region="actions">${parts.join('')}</div>`;
@@ -315,7 +319,9 @@ function fitSteps(block: HTMLElement, names: readonly string[] | undefined): voi
 /** Brings a folded row of chips out under its button, or puts it back; written anew (a chip chosen), it is folded. */
 function openChips(button: HTMLElement, open: boolean): void {
   button.setAttribute('aria-expanded', String(open));
-  (button.nextElementSibling as HTMLElement).hidden = !open;
+  const row = button.nextElementSibling as HTMLElement;
+  row.hidden = !open;
+  if (open) showCurrent(row);
 }
 
 /**
@@ -356,6 +362,8 @@ export class TitleBlock {
   private readonly drawn = new Map<Region, { html: string; node: Element | null }>();
   private actions: readonly PageAction[] = [];
   private stepNames: readonly string[] | undefined;
+  /** The width the rows were last fitted into, px. */
+  private fitted = 0;
   /** The reason shown under the tabs for an inactive mode tapped, and the timer that takes it away. */
   private why: { node: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
   /** The focus a row taken away had, for the same row of the page that comes in its place (a section's pages change). */
@@ -405,11 +413,13 @@ export class TitleBlock {
         return;
       }
       const at = event.target as HTMLElement;
-      const fold = at.closest?.('.chips-open') ?? at.closest?.('.action-chips')?.previousElementSibling;
+      const row = at.closest?.('.action-chips, .variant-chips');
+      const fold = at.closest?.('.chips-open') ?? row?.querySelector('[data-chip-more]') ?? row?.previousElementSibling;
       // A row already folded leaves Esc to the page, which closes the system's card with it.
-      if (event.key === 'Escape' && fold instanceof HTMLButtonElement && fold.getAttribute('aria-expanded') === 'true') {
+      if (event.key === 'Escape' && fold instanceof HTMLButtonElement && fold.matches('.chips-open, [data-chip-more]') && fold.getAttribute('aria-expanded') === 'true') {
         event.preventDefault();
-        openChips(fold, false);
+        if (fold.matches('.chips-open')) openChips(fold, false);
+        else toggleFold(fold);
         fold.focus();
         return;
       }
@@ -448,6 +458,7 @@ export class TitleBlock {
     if ((this.drawn.get('modes')?.html ?? '') !== (rows?.modes ?? '')) this.explainMode(null);
     let after: Element | null = null;
     let changed = false;
+    let refocus: (() => void) | null = null;
     for (const region of REGIONS) {
       if (region === 'crumbs') continue;
       const html = rows?.[region] ?? '';
@@ -461,6 +472,8 @@ export class TitleBlock {
       const key = focusKey(itemsOf(was?.node), document.activeElement);
       if (key) this.lostFocus = { region, key };
       else if (this.lostFocus && document.activeElement !== document.body) this.lostFocus = null;
+      // A phone's row of chips stays where it was scrolled to; another page's row, under a name of its own, starts anew.
+      const scrolled = new Map([...(was?.node?.querySelectorAll('.action-chips') ?? [])].map((row) => [row.getAttribute('aria-label'), row.scrollLeft]));
       was?.node?.remove();
       let node: Element | null = null;
       if (html) {
@@ -471,11 +484,16 @@ export class TitleBlock {
           if (after) after.after(node);
           else this.el.prepend(node);
           if (region === 'variants' || region === 'modes') showCurrent(node);
+          for (const row of node.querySelectorAll('.action-chips')) {
+            row.scrollLeft = scrolled.get(row.getAttribute('aria-label')) ?? 0;
+            showCurrent(row);
+          }
           if (this.lostFocus?.region === region) {
             const target = focusAgain(itemsOf(node), this.lostFocus.key);
-            // A chip chosen from a folded row: the row is folded again, and its button has the focus.
-            const chips = target?.closest<HTMLElement>('.action-chips');
-            (chips?.hidden ? (chips.previousElementSibling as HTMLElement) : target)?.focus();
+            // After the rows are folded: a chip may have folded away, or its whole row, and the focus then stands on the
+            // button that brings it back.
+            const chips = target?.closest<HTMLElement>('.action-chips, .variant-chips');
+            refocus = () => (chips?.hidden ? (chips.previousElementSibling as HTMLElement) : target?.hidden ? chips?.querySelector<HTMLElement>('[data-chip-more]') : target)?.focus();
             this.lostFocus = null;
           }
         }
@@ -487,6 +505,7 @@ export class TitleBlock {
     // A row written again after the tabs went in between them and the reason under them.
     if (this.why) this.drawn.get('modes')?.node?.after(this.why.node);
     if (changed) this.fit();
+    refocus?.();
   }
 
   /** Fits the name, the line under it, the neighbours' buttons and the chips into the block's width now; again when that changes. */
@@ -495,7 +514,14 @@ export class TitleBlock {
     fitSteps(this.el, this.stepNames);
     fitLine(this.el.querySelector('h1'));
     fitLine(this.el.querySelector('.title-sub'));
-    for (const button of this.el.querySelectorAll('[data-chip-more]')) foldRow(button.parentElement!);
+    const rows = this.el.querySelectorAll<HTMLElement>('.variant-chips, .action-chips');
+    for (const chips of rows) foldRow(chips);
+    // A screen turned, or a window made as narrow as a phone's: the row that scrolls now starts from its first chip, and
+    // the one shown may stand past its end. Only then, or it would take a row the visitor scrolled out of their hands.
+    const width = this.el.clientWidth;
+    if (width === this.fitted) return;
+    this.fitted = width;
+    for (const chips of rows) showCurrent(chips);
   }
 
   /** Runs the action under `key` (D runs the demonstrations'); false when the page has none. */

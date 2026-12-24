@@ -122,7 +122,7 @@ describe('the title block', () => {
     });
     const actions = html.match(/<div class="page-actions" data-region="actions">(.*)<\/div><\/div>$/)![1]!;
     expect(actions).toMatch(/^<button class="btn" type="button" data-action="demos">/);
-    expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button></div>');
+    expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто" data-fold-rows="1"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button><button class="chip chip-more" type="button" data-chip-more aria-expanded="false" hidden></button></div>');
   });
 
   it('names a row of chips before them and keeps the rest of it behind «ще N ▾», where the page asks', () => {
@@ -137,5 +137,7 @@ describe('the title block', () => {
     expect(row(false)).toContain('<button class="btn chips-open" type="button" aria-expanded="false" aria-label="Системи авто">Системи ▾</button>');
     expect(row(true)).toContain('aria-label="Системи авто: Двигун">Системи: Двигун ▾</button>');
     expect(row(false)).toContain('<div class="action-chips" role="group" aria-label="Системи авто" hidden>');
+    // Opened, it shows them all: no 'N more ▾' inside a row that has a button of its own.
+    expect(row(false)).not.toContain('data-chip-more');
   });
 });

@@ -229,6 +229,15 @@ body.section-drivetrains .hint {
     flex: 1 1 0;
     min-width: 0;
   }
+
+  /* Opened, they take the whole width under the button: beside it the list would run down into the dash. */
+  body.section-drivetrains .page-actions:has(.chip-more[aria-expanded='true']) {
+    flex-wrap: wrap;
+  }
+
+  body.section-drivetrains .action-chips:has(.chip-more[aria-expanded='true']) {
+    flex-basis: 100%;
+  }
 }
 
 /* A laptop: the tool row on one line and a shorter legend leave the lanes their height. */

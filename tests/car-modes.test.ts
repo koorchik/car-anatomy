@@ -1,11 +1,12 @@
 // The car's modes as tabs (stage U9a, the plan of one layout, ModeTabs): the overview, the lift, the drive and the lap
-// of one car under its `?m=`, in one order in the page's ModeTabs and in the section's tabs of the menu (the whole-car
-// plan, navigation); a tab leads to the mode of the car shown, and the cars' catalogue keeps the mode from car to car.
+// of one car under its `?m=`, in one order in the page's ModeTabs and in the phone's sheet of the sections (the whole-car
+// plan, navigation), and not in the Crumbs; a tab leads to the mode of the car shown, and the cars'
+// catalogue keeps the mode from car to car.
 
 import { describe, expect, it } from 'vitest';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { encodeBuild } from '../src/car-designer/codec.ts';
-import { menuItems } from '../src/shell/menu-model.ts';
+import { crumbTabs, menuItems } from '../src/shell/menu-model.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { Router } from '../src/shell/router.ts';
@@ -70,6 +71,22 @@ describe('the car’s modes', () => {
     for (const broken of ['abc', 'bnVsbA', '%25']) expect(carTabs(`#/car/designer/${broken}?m=drive`).find((tab) => tab.key === 'overview')!.href, broken).toBe(`#/car/${OVERVIEW_CARS[0]}`);
     // From another section the tabs lead to the first car's modes, as the registry lists them.
     expect(menuItems(SECTIONS, parseRoute('#/engines/i4')).find((item) => item.id === 'car')!.tabs.map((tab) => tab.href)).toEqual(car.pages!.map((p) => p.href));
+  });
+
+  it('has one place for the modes: the Crumbs keep the pages alone, and the overview is the one shown in every mode', () => {
+    const crumbs = (hash: string) => crumbTabs(carTabs(hash)).map((tab) => [tab.label, tab.href, tab.current]);
+    for (const mode of CAR_MODES) {
+      expect(crumbs(carModeHref('civic-type-r-fk8', mode)), mode).toEqual([
+        ['Огляд', '#/car/civic-type-r-fk8', true],
+        ['Як працює авто', '#/how', false],
+        ['Зібрати авто', '#/car/designer', false],
+      ]);
+    }
+    expect(crumbs('#/how').map(([, , current]) => current)).toEqual([false, true, false]);
+    expect(crumbs('#/car/designer').map(([, , current]) => current)).toEqual([false, false, true]);
+    // The registry says which tabs are modes, and they are the page's ModeTabs; no other section has any.
+    expect(car.pages!.filter((p) => p.mode).map((p) => p.key)).toEqual(CAR_MODES.slice(1));
+    for (const entry of SECTIONS) if (entry !== car) expect(entry.pages!.some((p) => p.mode), entry.id).toBe(false);
   });
 
   it('keeps the mode and its road in the address while a system is in focus and after it', () => {
