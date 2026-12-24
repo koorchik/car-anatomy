@@ -94,10 +94,10 @@ export function sideForceMoment(fy: number, mz: number, trailM: number, caster: 
 }
 
 /** Inflation pressure the standstill rule uses, Pa: a typical 2.3 bar (an estimate).
- *  @source suspension/steering-torque */
+ *  @source suspension/standstill-torque */
 export const TYRE_PRESSURE_PA = 2.3e5;
 
-/** Moment to twist one tyre on the spot, N·m: (μ/3)·√(F_z³/p) (see the header). @source suspension/steering-torque */
+/** Moment to twist one tyre on the spot, N·m: (μ/3)·√(F_z³/p) (see the header). @source suspension/standstill-torque */
 export const standstillMoment = (mu: number, fz: number, pressurePa = TYRE_PRESSURE_PA): number =>
   (mu / 3) * Math.sqrt((fz * fz * fz) / pressurePa);
 
