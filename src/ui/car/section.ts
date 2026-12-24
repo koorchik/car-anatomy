@@ -128,7 +128,6 @@ export class CarSection implements Section {
   private relaying = false;
   /** The car's lap (`?m=lap`, stage C3b), a chunk of its own loaded the first time; the model its camera was set for. */
   private lap: CarLapMode | null = null;
-  private lapLoading: Promise<CarLapMode> | null = null;
   private lapViewFor: CarAssembly | null = null;
   /** «On the lift» once its chunk has loaded, and a count against late loads. */
   private lift: LiftMode | null = null;
@@ -360,11 +359,18 @@ export class CarSection implements Section {
     }
     void (async () => {
       // The drive runs the car builder's models: their text comes with them.
-      const m = await withDictionaries(
+      const code = withDictionaries(
         ['car', 'drive-modes', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
         () => import('./drive-mode.ts'),
       );
+      this.ctx.loading.part(code);
+      const m = await code.catch(() => null);
       if (ticket !== this.liftTicket || !this.shown) return;
+      if (!m) {
+        // The shell has said so; its button opens the address again, which asks for the drive anew.
+        this.driveWanted = null;
+        return;
+      }
       // A link that is no build, or a build the drive cannot take yet (driveProblem: another donor, a chassis
       // without a model, a box its driver cannot shift): the first car's drive instead, under its own address
       // (replace opens nothing by itself), with a line that says so.
@@ -433,20 +439,29 @@ export class CarSection implements Section {
       this.ctx.panels.relayout();
     };
     if (this.lap) return go(this.lap);
-    this.lapLoading ??= withDictionaries(['lubrication', 'presets', 'systems'], () => import('./lap-mode.ts')).then((m) => (this.lap = new m.CarLapMode(this.ctx)));
-    void this.lapLoading.then(go);
+    const code = withDictionaries(['lubrication', 'presets', 'systems'], () => import('./lap-mode.ts'));
+    this.ctx.loading.part(code);
+    code.then(
+      (m) => {
+        // The mode puts its cards into the shared page as it is made: not under another section or page.
+        if (this.shown) go((this.lap ??= new m.CarLapMode(this.ctx)));
+      },
+      // The shell has said so; its button opens the address again.
+      () => undefined,
+    );
   }
 
   /** Back to the overview from the lap: the car level and turning slowly from the overview's side again. */
   private closeLap(): void {
     if (!this.lap?.isActive) return;
     this.lap.leave();
+    const stage = this.ctx.stage;
+    // Another car opened from the lap already stands as the overview frames it; the slow turn is the page's, not the car's.
     if (this.model && this.lapViewFor === this.model) {
-      const stage = this.ctx.stage;
       stage.release(this.model);
       stage.setModel(this.model, { home: HOME, frameScale: overviewFrameScale(this.model.group) });
-      stage.setOrbit(true);
     }
+    if (this.lapViewFor) stage.setOrbit(true);
     this.lapViewFor = null;
     this.posed = null;
     this.ctx.keys.use([this.id]);
@@ -468,15 +483,22 @@ export class CarSection implements Section {
       }
       return;
     }
-    const enter = (lift: LiftMode): void => {
+    const enter = (make: () => LiftMode): void => {
+      // The mode puts its card and keys into the shared page as it is made: not once the visitor has gone elsewhere.
       if (ticket !== this.liftTicket || !this.shown || !this.model) return;
-      this.lift = lift;
-      lift.enter(this.model);
+      this.lift ??= make();
+      this.lift.enter(this.model);
       this.afterLift();
     };
-    if (this.lift) enter(this.lift);
+    if (this.lift) return enter(() => this.lift!);
     // The car's drive takes the engine's torque map from the designer's code, whose presets carry their own English.
-    else void withDictionaries(['presets'], () => import('./lift-mode.ts')).then((m) => enter(this.lift ?? new m.LiftMode(this.ctx)));
+    const code = withDictionaries(['presets'], () => import('./lift-mode.ts'));
+    this.ctx.loading.part(code);
+    code.then(
+      (m) => enter(() => new m.LiftMode(this.ctx)),
+      // The shell has said so; its button opens the address again.
+      () => undefined,
+    );
   }
 
   /** The lift came or went: the page's dash and the time it offers. */

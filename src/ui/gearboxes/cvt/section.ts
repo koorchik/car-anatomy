@@ -62,6 +62,8 @@ const COMPUTE_SLICE_S = 0.02;
 const COMPUTE_MS = 8;
 /** The slow-down's factors and the one the page opens with. */
 const SLOWDOWN = [0.5, 0.25, 0.1] as const;
+/** What the demonstration opens at: slow enough to see the sheaves and read the caption. */
+const DEMO_SLOWDOWN = 0.25;
 /** How long the end of the run stays before it plays again by itself, s. */
 const END_PAUSE_S = 3;
 
@@ -176,6 +178,8 @@ export class CvtSection implements Section {
     if (this.away) this.resume();
     // The section around the page asked for its time modes before this page was its current one.
     if (from === null) this.ctx.time.refresh();
+    // A demonstration the address names plays while the page mounts, before the page's own speeds can be set.
+    if (from === null && this.demo) this.ctx.time.open('slowdown', DEMO_SLOWDOWN);
     this.schedule();
     this.showTitle();
   }
@@ -195,6 +199,7 @@ export class CvtSection implements Section {
         },
         run: (step) => this.playDemo(step),
         close: () => {
+          if (this.demo) this.ctx.time.restore();
           this.demo = false;
         },
       },
@@ -396,8 +401,8 @@ export class CvtSection implements Section {
     const mode = DEMO_MODES[step] ?? DEMO_MODES[0]!;
     if (mode !== this.mode) this.setMode(mode);
     this.again();
-    // Slow enough to see the sheaves and read the caption; a visitor who has changed it keeps his own.
-    if (opened) this.ctx.time.set('slowdown', 0.25);
+    // A visitor who has changed the speed since keeps his own.
+    if (opened) this.ctx.time.open('slowdown', DEMO_SLOWDOWN);
   }
 
   private async toggleIgnition(): Promise<void> {

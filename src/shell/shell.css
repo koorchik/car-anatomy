@@ -646,6 +646,10 @@ button.chip {
   margin: 0 0 18px;
 }
 
+.not-found-retry {
+  margin-bottom: var(--s-4);
+}
+
 .not-found-links {
   display: flex;
   flex-direction: column;
