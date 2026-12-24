@@ -2,8 +2,7 @@
 // source, whether the model was fitted on it or only checked, and the model's own figure.
 // node scripts/brake-table.ts   What each row means: docs/brake-model.md.
 //
-// A row whose model comes with a later stage says which; that stage puts the figure in. Exit code 1 when a computed
-// figure is out of its band.
+// Exit code 1 when a computed figure is out of its band.
 
 import { BOILING, boilingPoint } from '../src/brakes/fluid.ts';
 import { COLD_MU, WheelFriction } from '../src/brakes/friction.ts';
@@ -28,11 +27,12 @@ import { drivingMassKg } from '../src/vehicle/mass.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { blendTables } from './brake-table-blend.ts';
+import { espFigures, espTables } from './brake-table-esp.ts';
 import { splitTables } from './brake-table-split.ts';
 import { stopTables } from './brake-table-stops.ts';
 
 /** Fit: a constant was set by it. Check: none was. Later: its model is not built yet. None: nothing to hold it against. */
-type Status = 'fit' | 'check' | 'later' | 'none';
+type Status = 'fit' | 'check' | 'none';
 
 interface Row {
   what: string;
@@ -50,7 +50,6 @@ function figure(what: string, source: string, status: Status, value: number, fro
 }
 const around = (what: string, source: string, status: Status, value: number, target: number, share: number, unit: string, digits = 0): void =>
   figure(what, source, status, value, target * (1 - share), target * (1 + share), unit, digits);
-const later = (what: string, source: string, target: string, stage: string): void => void rows.push({ what, source, status: 'later', target, model: `stage ${stage}` });
 
 const GT4 = 'porsche-718-cayman-gt4';
 const E30 = 'bmw-m3-e30';
@@ -156,7 +155,11 @@ for (const surface of ['dry', 'wet'] as const) {
   figure(`ABS cycles, GT4, ${surface}, front`, 'BMW, Fundamentals of ABS', 'check', cycles(GT4, 'semi')[0]!, 2, 15, 'Hz', 1);
   figure(`ABS cycles, E30, ${surface}, the busiest wheel`, 'BMW, Fundamentals of ABS', 'check', Math.max(...cycles(E30, 'street')), 2, 15, 'Hz', 1);
 }
-later('ESP, sine with dwell', 'FMVSS 126', '≤ 35 % after 1 s, ≤ 20 % after 1.75 s, ≥ 1.83 m', 'BE1');
+for (const { car, first, second, aside } of espFigures()) {
+  figure(`${car}, ESP, sine with dwell, yaw after 1 s`, 'FMVSS 126, S5.2.1', 'check', first * 100, 0, 35, '%', 1);
+  figure(`${car}, ESP, sine with dwell, yaw after 1.75 s`, 'FMVSS 126, S5.2.2', 'check', second * 100, 0, 20, '%', 1);
+  rows.push({ what: `${car}, ESP, sine with dwell, way aside`, source: 'FMVSS 126, S5.2.3', status: 'check', target: 'over 1.83 m', model: `${aside.toFixed(2)} m`, ok: aside >= 1.83 });
+}
 figure('Share of the pads in the heat', VOLVO, 'fit', pads * 100, 4.5, 8.5, '%', 1);
 figure('Share of the vanes in the convection', VOLVO, 'fit', vanes * 100, 45, 61, '%');
 
@@ -172,4 +175,5 @@ console.log(`Boiling, dry / wet (FMVSS 116): ${(Object.keys(BOILING) as (keyof t
 stopTables();
 splitTables();
 blendTables();
+espTables();
 if (rows.some((r) => r.ok === false)) process.exitCode = 1;
