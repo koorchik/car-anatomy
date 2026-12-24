@@ -30,7 +30,7 @@ const engineZ = (engine: Engine, bellhousing: Millimetres, z: number): number =>
  */
 export function boxFrame(spec: GearboxSpec): { bellhousing: Millimetres; stubs: [GearboxPoint, GearboxPoint] } {
   const { bellhousing, stubs } = spec.kind === 'dct' ? dctFrame(spec) : transaxleFrame(spec);
-  return { bellhousing: Millimetres(bellhousing), stubs };
+  return { bellhousing, stubs };
 }
 
 /** A gearbox-frame point in the car frame. @source gearboxes/gearbox-place */

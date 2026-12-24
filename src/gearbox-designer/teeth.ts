@@ -18,7 +18,7 @@
 
 import { centreDistance, helixForCentre, shiftSumForCentre, undercut } from '../drivetrain/gear-geometry.ts';
 import { gcd, type PairPick } from '../drivetrain/gear-pick.ts';
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { Degrees, Millimetres, RAD_PER_DEG } from '../shared/units.ts';
 import { HELIX_SPREAD, MAX_HELIX, MAX_TEETH, MIN_TEETH, type FinalSetting, type PairSetting, type ReverseSetting } from './design.ts';
 
 /** A pair as the layout gets it, with what the picker made of it. */
@@ -37,7 +37,7 @@ export interface PickedPair extends PairSetting {
  * Least profile shift with which the generating rack does not undercut this gear, signed (gear-geometry.ts undercut()).
  * @source gearboxes/undercut
  */
-export const undercutLimit = (teeth: number, helix: number, pressureAngle: number): number => undercut(teeth, 0, helix, pressureAngle).minShift;
+export const undercutLimit = (teeth: number, helix: number, pressureAngle: number): number => undercut(teeth, 0, Degrees(helix), Degrees(pressureAngle)).minShift;
 
 const upToThousandth = (v: number): number => Math.ceil(v * 1000 - 1e-6) / 1000;
 
@@ -51,7 +51,7 @@ export const smallGearShift = (teeth: number, helix = 0, pressureAngle = 20): nu
 /** Fewest teeth an unshifted gear has without undercut at this pressure angle and helix (spur: 17 at 20°, 22 at 17.5°). */
 export function unshiftedMinTeeth(pressureAngle: number, helix = 0): number {
   let z = MIN_TEETH;
-  while (undercut(z, 0, helix, pressureAngle).undercut) z++;
+  while (undercut(z, 0, Degrees(helix), Degrees(pressureAngle)).undercut) z++;
   return z;
 }
 
@@ -121,7 +121,7 @@ function withShifts(p: PairPick, shiftSum: number, req: CylRequest): Candidate |
   if (p.helix === 0) return null;
   const small = p.teeth[0] <= p.teeth[1] ? 0 : 1;
   const sum = smallGearShift(p.teeth[small], p.helix, alpha) + upToThousandth(undercutLimit(p.teeth[1 - small]!, p.helix, alpha));
-  const helix = helixForCentre(req.centreMm, req.module, p.teeth[0], p.teeth[1], alpha, sum);
+  const helix = helixForCentre(Millimetres(req.centreMm), Millimetres(req.module), p.teeth[0], p.teeth[1], Degrees(alpha), sum);
   const [lo, hi] = helixRange(req.helix);
   if (!(helix >= lo - 1e-9 && helix <= hi + 1e-9)) return null;
   const shifted = pairShift(p.teeth, sum, helix, alpha);
@@ -142,9 +142,9 @@ function candidates(req: CylRequest, shiftSum: number, onlySum?: number): Candid
   const scan = (coprimeOnly: boolean): Candidate[] => {
     const found: Candidate[] = [];
     for (let sum = onlySum ?? 2 * MIN_TEETH; sum <= (onlySum ?? 2 * MAX_TEETH); sum++) {
-      const helix = spur ? 0 : helixForCentre(req.centreMm, req.module, 1, sum - 1, alpha, shiftSum);
+      const helix = spur ? Degrees(0) : helixForCentre(Millimetres(req.centreMm), Millimetres(req.module), 1, sum - 1, Degrees(alpha), shiftSum);
       const fits = spur
-        ? Math.abs(centreDistance(req.module, 1, sum - 1, 0, alpha, shiftSum) - req.centreMm) < 1e-6
+        ? Math.abs(centreDistance(Millimetres(req.module), 1, sum - 1, Degrees(0), Degrees(alpha), shiftSum) - req.centreMm) < 1e-6
         : Number.isFinite(helix) && helix >= lo - 1e-9 && helix <= hi + 1e-9;
       if (!fits) continue;
       const first = Math.max(MIN_TEETH, sum - MAX_TEETH);
@@ -179,7 +179,7 @@ export function spurSums(centreMm: number, module: number, pressureAngle: number
   for (let sum = Math.floor(z0) - 2; sum <= Math.ceil(z0) + 2; sum++) {
     if (sum < 2 * MIN_TEETH) continue;
     const exact = Math.abs((module * sum) / 2 - centreMm) < 1e-9;
-    const shiftSum = exact ? 0 : shiftSumForCentre(centreMm, module, 1, sum - 1, 0, pressureAngle);
+    const shiftSum = exact ? 0 : shiftSumForCentre(Millimetres(centreMm), Millimetres(module), 1, sum - 1, Degrees(0), Degrees(pressureAngle));
     if (Number.isFinite(shiftSum) && Math.abs(shiftSum) <= 1) out.push({ sum, shiftSum });
   }
   return out;
@@ -263,8 +263,8 @@ export const handReverse = (r: ReverseSetting, shift?: number[]): PickedReverse 
 /** The smallest unshifted idler clear of undercut whose axis sits at least IDLER_OFFSET·a off the shafts' line. */
 function pickIdler(a: number, m: number, alpha: number, z1: number, z2: number, x1: number, x2: number): number | null {
   for (let zi = unshiftedMinTeeth(alpha); zi <= MAX_TEETH; zi++) {
-    const d1 = centreDistance(m, z1, zi, 0, alpha, x1);
-    const d2 = centreDistance(m, zi, z2, 0, alpha, x2);
+    const d1 = centreDistance(Millimetres(m), z1, zi, Degrees(0), Degrees(alpha), x1);
+    const d2 = centreDistance(Millimetres(m), zi, z2, Degrees(0), Degrees(alpha), x2);
     const h = idlerOffset(a, d1, d2);
     if (h >= IDLER_OFFSET * a) return zi;
   }
@@ -325,8 +325,8 @@ export function pickReverse(kind: 'layshaft' | 'transaxle', ratio: number, centr
 export function compoundClears(teeth: readonly number[], m: number, helix: number, a: number, pressureAngle: number, clearance: number): boolean {
   const [zIn, zI1, zI2, zOut] = teeth as [number, number, number, number];
   const shaft = shaftRadius(a);
-  const d1 = centreDistance(m, zIn, zI1, helix, pressureAngle);
-  const d2 = centreDistance(m, zI2, zOut, helix, pressureAngle);
+  const d1 = centreDistance(Millimetres(m), zIn, zI1, Degrees(helix), Degrees(pressureAngle));
+  const d2 = centreDistance(Millimetres(m), zI2, zOut, Degrees(helix), Degrees(pressureAngle));
   const tip = (z: number) => tipRadius(z, m, helix, 0) + shaft + clearance;
   return tip(zIn) <= a + 1e-9 && tip(zOut) <= a + 1e-9 && tip(zI1) <= d2 + 1e-9 && tip(zI2) <= d1 + 1e-9;
 }
@@ -344,8 +344,8 @@ function compoundReverse(ratio: number, a: number, m: number, faceWidth: number,
       for (let zI1 = min; zI1 <= min + 45; zI1++) {
         const zOut = Math.round((ratio * zIn * zI2) / zI1);
         if (zOut < min || zOut > MAX_TEETH) continue;
-        const d1 = centreDistance(m, zIn, zI1, 0, pressureAngle);
-        const d2 = centreDistance(m, zI2, zOut, 0, pressureAngle);
+        const d1 = centreDistance(Millimetres(m), zIn, zI1, Degrees(0), Degrees(pressureAngle));
+        const d2 = centreDistance(Millimetres(m), zI2, zOut, Degrees(0), Degrees(pressureAngle));
         const h = idlerOffset(a, d1, d2);
         if (!(h >= 0.25 * a)) continue;
         if (!compoundClears([zIn, zI1, zI2, zOut], m, 0, a, pressureAngle, 2)) continue;

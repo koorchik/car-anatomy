@@ -14,7 +14,7 @@ import { DrivePose } from '../src/drivetrain/drive-pose.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { MetresPerS } from '../src/shared/units.ts';
+import { MetresPerS, Seconds } from '../src/shared/units.ts';
 import { carReadings } from '../src/ui/gearboxes/car-readings.ts';
 import { wheelSlip } from '../src/ui/gearboxes/wheel-road.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
@@ -43,7 +43,7 @@ describe('the car mode', () => {
     const { load, sim, story } = drive();
     const seen = { gears: new Set<string>(), clutch: new Set<string>(), top: 0 };
     let n = 0;
-    runStory(story, 1 / 3000, 90, () => {
+    runStory(story, Seconds(1 / 3000), 90, () => {
       if (n++ % 300) return;
       const r = carReadings(snapshotOf(sim, load))!;
       expect(r.kmh).toBe(Math.round(Math.abs(load.chassis.v) * 3.6));
@@ -68,9 +68,9 @@ describe('the car mode', () => {
     const members = cd.box.members.map((id) => spec.drivetrain.members.indexOf(id));
     let checked = 0;
     let n = 0;
-    runStory(story, 1 / 3000, 20, () => {
+    runStory(story, Seconds(1 / 3000), 20, () => {
       if (n++ % 1500) return;
-      const p = pose.update(structuredClone(load.frame()), 0.5);
+      const p = pose.update(structuredClone(load.frame()), Seconds(0.5));
       members.forEach((m, i) => expect(p.angles[i]!).toBeCloseTo(solver.memberAngle(m), 9));
       // Every mesh: the two gears' angles keep the ratio of their teeth (ω_a·z_a = −ω_b·z_b, so θ too, from zero).
       for (const mesh of cd.box.meshes) {
@@ -92,8 +92,8 @@ describe('the car mode', () => {
     const third = cd.box.states.find((s) => s.name === '3')!;
     const frame = (lever: string, gear: string, clutch: number) => ({ ...load.frame(), lever, gear, clutch });
     const run = (seconds: number, f: ReturnType<typeof frame>) => {
-      let p = pose.update(f, 0);
-      for (let t = 0; t < seconds; t += 1 / 60) p = pose.update(f, 1 / 60);
+      let p = pose.update(f, Seconds(0));
+      for (let t = 0; t < seconds; t += 1 / 60) p = pose.update(f, Seconds(1 / 60));
       return p;
     };
     // Pushed, the synchroniser still working: the sleeve waits part way, and nothing glows yet.
@@ -109,7 +109,7 @@ describe('the car mode', () => {
     expect(moved.map(Math.abs)).toEqual([1]);
     third.meshLoads!.forEach((m, j) => expect(p.meshPower[j]!).toBeCloseTo(m.power * 0.5, 9));
     // Into fourth: out of third to neutral first, then in.
-    p = pose.update(frame('4', 'N', 0), 0.05);
+    p = pose.update(frame('4', 'N', 0), Seconds(0.05));
     expect(Object.values(p.sleeves).filter((v) => v !== 0)).toHaveLength(1);
     p = run(1, frame('4', '4', 1));
     expect(Object.values(p.sleeves).filter((v) => v !== 0).map(Math.abs)).toEqual([1]);
@@ -120,7 +120,7 @@ describe('the car mode', () => {
   it('fills a frame in place for the main-thread copy, the same figures as a new one', () => {
     const { load, story } = drive();
     const kept = load.frame();
-    runStory(story, 1 / 3000, 6, () => undefined);
+    runStory(story, Seconds(1 / 3000), 6, () => undefined);
     const fresh = load.frame();
     expect(load.frame(kept)).toBe(kept);
     expect(kept).toEqual(fresh);

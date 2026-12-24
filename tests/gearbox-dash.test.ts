@@ -29,7 +29,7 @@ import { wheelSlip } from '../src/ui/gearboxes/wheel-road.ts';
 import type { Run } from '../src/ui/dyno/runs.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
-import { Metres, MetresPerS, RadPerS, Seconds } from '../src/shared/units.ts';
+import { Metres, MetresPerS, NewtonMetres, RadPerS, Seconds } from '../src/shared/units.ts';
 
 const CAR = 'bmw-m3-e30';
 const DT = 1 / 3000;
@@ -93,7 +93,7 @@ describe('the full dash in the car', () => {
     let base = 0;
     let checked = 0;
     let n = 0;
-    runStory(story, DT, 90, () => {
+    runStory(story, Seconds(DT), 90, () => {
       if (n++ % 100) return;
       const f = load.frame();
       const core = load.vehicle.solver.energy[clutch]!;
@@ -344,7 +344,7 @@ describe('the full dash in the car', () => {
     const curve = tr.gears[1]!;
     const i = 20;
     const omegaIn = (curve.kmh[i]! / 3.6 / cd.radius[cd.driven[0]]!) * g2.ratio * cd.axle.ratio;
-    expect(curve.force[i]!).toBeCloseTo(forceFromInput(cd, g2, mapTorque(cd.map)((omegaIn * 30) / Math.PI)!, omegaIn), 6);
+    expect(curve.force[i]!).toBeCloseTo(forceFromInput(cd, g2, NewtonMetres(mapTorque(cd.map)((omegaIn * 30) / Math.PI)!), RadPerS(omegaIn)), 6);
     // The road on a 15 % grade needs more than on the level at every speed.
     const hill = traction(cd, gradeRad(15), null);
     hill.road.force.forEach((f, k) => expect(f).toBeGreaterThan(tr.road.force[k]!));

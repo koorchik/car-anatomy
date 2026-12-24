@@ -34,7 +34,7 @@ import type { GearboxType } from '../src/gearbox-designer/design.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { designFromRecord, withGearboxType } from '../src/gearbox-designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { M_PER_SCENE, MetresPerS, Radians } from '../src/shared/units.ts';
+import { M_PER_SCENE, Metres, MetresPerS, Radians } from '../src/shared/units.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec } from '../src/vehicle/car.ts';
@@ -181,7 +181,7 @@ describe('a drive of the drivetrain designer', () => {
     expect(of(designedDrive(CIVIC, { ...dog, dogEngaged: true })).chassisDesign!.driveFront).toBe(own(CIVIC));
     expect(of(designedDrive(CIVIC, { ...dog, dogEngaged: false })).chassisDesign!.driveFront).toBe(0.9);
     // Only the centre of mass moved: the tyres' drive is split as before.
-    expect(of(designedDrive('subaru-wrx-sti-va', { cgHeightM: 0.6 })).chassisDesign!.driveFront).toBe(own('subaru-wrx-sti-va'));
+    expect(of(designedDrive('subaru-wrx-sti-va', { cgHeightM: Metres(0.6) })).chassisDesign!.driveFront).toBe(own('subaru-wrx-sti-va'));
   });
 
   it('keeps the differential the visitor chose last: the one of a gearbox put in after the drive', () => {
@@ -378,7 +378,7 @@ function sampleBuilds(): CarBuild[] {
     resolveBuild({ ...sti, driveline: { driven: 'rear' } }),
     resolveBuild({ ...civic, driveline: { driven: 'both', frontShare: 0.35 }, tyre: { id: 'semi', size: '265/30 R20' } }),
     resolveBuild({ ...civic, driveline: { design: designedDrive('civic-type-r-fk8', { driven: 'both', cls: 'permanent', centreSplit: 0.3, deviceR: 'plate' }) }, finalDrive: 4.4 }),
-    resolveBuild({ ...sti, driveline: { design: designedDrive('subaru-wrx-sti-va', { driven: 'both', cls: 'coupling', cgHeightM: 0.6 }) } }),
+    resolveBuild({ ...sti, driveline: { design: designedDrive('subaru-wrx-sti-va', { driven: 'both', cls: 'coupling', cgHeightM: Metres(0.6) }) } }),
     resolveBuild({ ...civic, brakes: { design: factoryBrakes('porsche-718-cayman-gt4') } }),
     resolveBuild({ ...sti, brakes: { design: editBrakes(factoryBrakes('subaru-wrx-sti-va'), { brakeR: 'drum', booster: 'none', ducts: true }) }, tyre: { id: 'semi', size: '265/30 R18' } }),
   ];

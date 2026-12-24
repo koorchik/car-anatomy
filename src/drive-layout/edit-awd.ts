@@ -14,6 +14,7 @@ import { centreCommand, clampLevel, type CentreLevels } from '../drivetrain/cont
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
 import type { BrakeControlDef } from '../drivetrain/driveline-record.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
+import type { NewtonMetres, Seconds } from '../shared/units.ts';
 
 /** What the visitor may put in each axle's differential. */
 export type FourAxleDevice = 'open' | 'plate' | 'helical' | 'locked' | 'twin-clutch';
@@ -51,8 +52,8 @@ export interface FourWheelSetup {
   /** The level of the centre's lock, 0 open to the top one locked; 0 on a car without levels. */
   readonly level: number;
   /** The coupling: its most, N·m at the gearbox output, its lag, s, and what it closes by. */
-  readonly couplingNm: number;
-  readonly lagS: number;
+  readonly couplingNm: NewtonMetres;
+  readonly lagS: Seconds;
   readonly control: 'slip' | 'predictive';
   /** How much faster than the road the axle behind the coupling is geared to turn, so that the coupling passes torque to it. */
   readonly overspeed: number;
@@ -140,17 +141,19 @@ export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null, brak
 /** The block with a change made, inside the ranges; another centre device brings its own figures back to the stock ones. */
 export function editFour(four: FourWheelSetup, change: Partial<FourWheelSetup>, stock: FourWheelSetup): FourWheelSetup {
   const next: { -readonly [K in keyof FourWheelSetup]: FourWheelSetup[K] } = { ...four, ...change, car: four.car };
+  // The same record with its figures as plain numbers, for the loops over them.
+  const figures: Record<(typeof NUMBERS)[number], number> = next;
   if (!four.car.modes.includes(next.centre)) next.centre = four.centre;
   if (next.centre !== four.centre) {
     // The lead of the hung axle is in its final drive, whatever stands before it.
-    for (const key of NUMBERS) if (key !== 'overspeed' && change[key] === undefined) next[key] = stock[key];
+    for (const key of NUMBERS) if (key !== 'overspeed' && change[key] === undefined) figures[key] = stock[key];
     if (change.control === undefined) next.control = stock.control;
   }
   // A coupling car's front axle takes the whole of what the gearbox gives: there is no split to set.
   const fixed = stock.split === 0 || stock.split === 1;
   for (const key of NUMBERS) {
     const { min, max } = FOUR_RANGES[key];
-    next[key] = key === 'split' && fixed ? stock.split : Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : four[key];
+    figures[key] = key === 'split' && fixed ? stock.split : Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : four[key];
   }
   next.level = four.car.levels ? clampLevel(four.car.levels, next.level) : 0;
   if (next.control !== 'slip' && next.control !== 'predictive') next.control = four.control;

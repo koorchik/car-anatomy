@@ -37,7 +37,7 @@ type Unit =
   | 'rad' | 'deg' | 'rad/m' | 'rad/s' | 'rad/s²' | 'rpm' | 'rpm/s'
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
   | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N·m/rad' | 'N·m·s/rad' | 'N/rad' | 'N/m' | 'N/mm' | 'N·s/m' | 'N·s²/m²'
-  | 'J' | 'W' | 'kW' | 'hp'
+  | 'J' | 'W' | 'kW' | 'hp' | 'V' | 'A·h'
   | 'Pa' | 'kPa' | 'MPa' | 'bar' | 'L/s' | 'L/min' | 'L/h' | 'kg/s'
   | '°C' | 'K' | 'J/kg' | 'MJ/kg' | 'g/kWh' | 'J/(kg·K)' | 'J/K' | 'W/(m²·K)' | 'W/(m·K)' | 'kg/m³' | 'kg/L'
   | '1';
@@ -198,6 +198,11 @@ export const Kilowatts = same as Maker<Kilowatts>;
 /** Metric horsepower, 75 kgf·m/s. */
 export type MetricHp = Quantity<'hp'>;
 export const MetricHp = same as Maker<MetricHp>;
+/** A battery's voltage and how much charge it holds. */
+export type Volts = Quantity<'V'>;
+export const Volts = same as Maker<Volts>;
+export type AmpereHours = Quantity<'A·h'>;
+export const AmpereHours = same as Maker<AmpereHours>;
 
 // Pressure, flow, temperature.
 export type Pascals = Quantity<'Pa'>;

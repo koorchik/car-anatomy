@@ -22,6 +22,7 @@ import { twinClutchNoDrive, withFrontSlip, type TwinClutchGeometry } from '../sr
 import { AUDI_STAGE, DEAD_M, figuresOf, limitsText, lockText, TIGHT_M, vectorRace, vectorSteps, WIDE_M, type VectorLaneId, type VectorRace } from '../src/ui/drivetrains/layout/vector-race.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Kilograms, Metres, Seconds } from '../src/shared/units.ts';
 
 const FOCUS = 'ford-focus-rs-mk3';
 const GT4 = 'porsche-718-cayman-gt4';
@@ -36,7 +37,7 @@ const recordOf = (r: K2Request): K2Record => {
 const raceIn = (id: BodyCarId, change: Partial<VectorSetup> = {}, lead?: number): VectorRace => {
   const records = drivelineRecords(id);
   const cg = cgHeightOf(records.car).m;
-  const stock = records.driveline.driven === 'both' ? fourStockOf(records, cg, centreLevelsOf(id)) : stockOf(records, cg);
+  const stock = records.driveline.driven === 'both' ? fourStockOf(records, Metres(cg), centreLevelsOf(id)) : stockOf(records, Metres(cg));
   const setup = lead === undefined ? stock : { ...stock, four: { ...stock.four!, lead } };
   return vectorRace(records, setup, stock, editVector(VECTOR_STOCK, change));
 };
@@ -47,10 +48,10 @@ const alone = (race: VectorRace, id: VectorLaneId): VectorFigures => {
   const record = recordOf(race.lanes.find((l) => l.id === id)!.request);
   return vectorFigures(record, [trackFrontM, trackRearM], arcOf(record));
 };
-const yawNm = (radiusM: number, hold: boolean, pullG = 0.1): number => alone(raceIn(FOCUS, { radiusM, hold, pullG }), 'clutches').yawNm;
+const yawNm = (radiusM: number, hold: boolean, pullG = 0.1): number => alone(raceIn(FOCUS, { radiusM: Metres(radiusM), hold, pullG }), 'clutches').yawNm;
 
 const body = drivelineRecords(FOCUS).car.body;
-const car: VectorCar = { massKg: 1600, wheelbaseM: body.wheelbaseM, trackM: body.trackRearM, radiusM: 0.33 };
+const car: VectorCar = { massKg: Kilograms(1600), wheelbaseM: body.wheelbaseM, trackM: body.trackRearM, radiusM: Metres(0.33) };
 const record: TwinClutchGeometry = { overspeed: 0.018, trackM: body.trackRearM, wheelbaseM: body.wheelbaseM };
 
 describe('the formula of the yaw moment', () => {
@@ -59,23 +60,23 @@ describe('the formula of the yaw moment', () => {
     expect(from).toBeCloseTo(4.9, 0);
     expect(to).toBeCloseTo(37.5, 0);
     for (const r of [from + 0.05, 7, 15, 25, to - 0.05]) {
-      expect(twinClutchYawNm(car, record, VECTOR_STOCK, r), `${r} m`).toBe(0);
-      expect(twinClutchYawNm(car, record, { ...VECTOR_STOCK, hold: true }, r), `${r} m, held`).toBeLessThan(car.massKg * 0.1);
+      expect(twinClutchYawNm(car, record, VECTOR_STOCK, Metres(r)), `${r} m`).toBe(0);
+      expect(twinClutchYawNm(car, record, { ...VECTOR_STOCK, hold: true }, Metres(r)), `${r} m, held`).toBeLessThan(car.massKg * 0.1);
     }
-    expect(twinClutchYawNm(car, record, { ...VECTOR_STOCK, hold: true }, DEAD_M)).toBeLessThan(-300);
+    expect(twinClutchYawNm(car, record, { ...VECTOR_STOCK, hold: true }, Metres(DEAD_M))).toBeLessThan(-300);
     // 55 % of a tenth of the weight, 90 : 10 between the wheels of the axle.
     const whole = 0.8 * 0.55 * 0.1 * car.massKg * 9.81 * (car.trackM / 2);
-    expect(twinClutchYawNm(car, record, VECTOR_STOCK, TIGHT_M)).toBeCloseTo(whole, -1);
-    expect(twinClutchYawNm(car, record, VECTOR_STOCK, 100)).toBeCloseTo(whole, -1);
+    expect(twinClutchYawNm(car, record, VECTOR_STOCK, Metres(TIGHT_M))).toBeCloseTo(whole, -1);
+    expect(twinClutchYawNm(car, record, VECTOR_STOCK, Metres(100))).toBeCloseTo(whole, -1);
     // With enough lead no radius is out of reach.
     expect(twinClutchNoDrive({ ...record, overspeed: 0.08 })).toBeNull();
   });
 
   it('lets a superposition stage push from five tracks on, and a brake on every radius', () => {
     const limit = 5 * car.trackM;
-    expect(superpositionYawNm(car, AUDI_STAGE, limit - 0.1)).toBe(0);
-    expect(superpositionYawNm(car, AUDI_STAGE, DEAD_M)).toBeGreaterThan(500);
-    expect(superpositionYawNm(car, AUDI_STAGE, 100)).toBeLessThanOrEqual((AUDI_STAGE.maxDeltaNm * car.trackM) / (2 * car.radiusM));
+    expect(superpositionYawNm(car, AUDI_STAGE, Metres(limit - 0.1))).toBe(0);
+    expect(superpositionYawNm(car, AUDI_STAGE, Metres(DEAD_M))).toBeGreaterThan(500);
+    expect(superpositionYawNm(car, AUDI_STAGE, Metres(100))).toBeLessThanOrEqual((AUDI_STAGE.maxDeltaNm * car.trackM) / (2 * car.radiusM));
     expect(brakeYawNm(car)).toBeGreaterThan(300);
   });
 
@@ -100,17 +101,17 @@ describe('the clutches of the Focus RS on the circle', () => {
     let above = Number.POSITIVE_INFINITY;
     let below = 0;
     for (const radiusM of [15, 20, 25, 30, 35, 45]) {
-      const race = raceIn(FOCUS, { radiusM, hold: true });
+      const race = raceIn(FOCUS, { radiusM: Metres(radiusM), hold: true });
       if (alone(race, 'clutches').yawNm > 0) above = Math.min(above, radiusM);
       else below = Math.max(below, radiusM);
     }
     expect(below).toBeLessThan(above);
     const middle = (below + above) / 2;
-    const run = recordOf(raceIn(FOCUS, { radiusM: above, hold: true }).lanes[0]!.request);
+    const run = recordOf(raceIn(FOCUS, { radiusM: Metres(above), hold: true }).lanes[0]!.request);
     let slip = 0;
     let n = 0;
     for (let t = GAS_S + 0.3; t <= GAS_S + 1.5; t += run.sampleS, n++) {
-      sampleK2(run, t, m);
+      sampleK2(run, Seconds(t), m);
       slip += (m.kappa[0]! + m.kappa[1]!) / 2;
     }
     const withSlip = twinClutchNoDrive(withFrontSlip(record, slip / n))!.to;
@@ -119,7 +120,7 @@ describe('the clutches of the Focus RS on the circle', () => {
   });
 
   it('push the car in on 15 m too once their housing runs further ahead', RUNS, () => {
-    expect(alone(raceIn(FOCUS, { radiusM: DEAD_M }, 0.08), 'clutches').yawNm).toBeGreaterThan(200);
+    expect(alone(raceIn(FOCUS, { radiusM: Metres(DEAD_M) }, 0.08), 'clutches').yawNm).toBeGreaterThan(200);
   });
 });
 
@@ -127,10 +128,10 @@ describe('the devices side by side', () => {
   it('push with the thrust the slider names, in whatever gear the circle is driven', RUNS, () => {
     const m = newK2Moment();
     for (const [radiusM, pullG] of [[15, 0.1], [50, 0.1], [50, 0.3], [100, 0.05]] as const) {
-      const run = recordOf(raceIn(FOCUS, { radiusM, pullG }).lanes.find((l) => l.id === 'open')!.request);
+      const run = recordOf(raceIn(FOCUS, { radiusM: Metres(radiusM), pullG }).lanes.find((l) => l.id === 'open')!.request);
       let sum = 0;
       let n = 0;
-      for (let t = GAS_S + 0.3; t <= GAS_S + 1.5; t += run.sampleS, n++) sum += sampleK2(run, t, m).fx.reduce((a, b) => a + b, 0);
+      for (let t = GAS_S + 0.3; t <= GAS_S + 1.5; t += run.sampleS, n++) sum += sampleK2(run, Seconds(t), m).fx.reduce((a, b) => a + b, 0);
       expect(sum / n / (1599 * 9.81) / pullG, `${pullG} g on ${radiusM} m`).toBeGreaterThan(0.9);
       expect(sum / n / (1599 * 9.81) / pullG, `${pullG} g on ${radiusM} m`).toBeLessThan(1.1);
     }
@@ -138,7 +139,7 @@ describe('the devices side by side', () => {
 
   it('leave the stage open below five tracks, where its case is too slow whatever its tyres slip', RUNS, () => {
     expect(TIGHT_M).toBeLessThan(5 * car.trackM);
-    expect(Math.abs(alone(raceIn(FOCUS, { radiusM: TIGHT_M }), 'stage').yawNm)).toBeLessThan(60);
+    expect(Math.abs(alone(raceIn(FOCUS, { radiusM: Metres(TIGHT_M) }), 'stage').yawNm)).toBeLessThan(60);
   });
 
   it('have the brake turn the car in and lose more speed over the same way than the clutches', RUNS, () => {
@@ -165,7 +166,7 @@ describe('the devices side by side', () => {
 
   it('have the GT4 turned in by its own brake, where its locking differential alone straightens it', RUNS, () => {
     for (const radiusM of [WIDE_M, DEAD_M] as const) {
-      const race = raceIn(GT4, { radiusM });
+      const race = raceIn(GT4, { radiusM: Metres(radiusM) });
       expect(race.lanes.map((l) => l.id)).toEqual(['brakes', 'open']);
       const [ptv, bare] = figuresOf(race, runsOf(race)) as VectorFigures[];
       expect(bare!.yawNm, `${radiusM} m`).toBeLessThan(0);
@@ -182,12 +183,12 @@ describe('the scene of the vector', () => {
   });
 
   it('keeps what is set inside its ranges, and the steering of a tight circle nearer', () => {
-    expect(editVector(VECTOR_STOCK, { radiusM: 2000, pullG: 3 })).toEqual({ radiusM: VECTOR_RANGES.radiusM.max, pullG: VECTOR_RANGES.pullG.max, hold: false });
-    expect(editVector(VECTOR_STOCK, { radiusM: Number.NaN })).toEqual(VECTOR_STOCK);
+    expect(editVector(VECTOR_STOCK, { radiusM: Metres(2000), pullG: 3 })).toEqual({ radiusM: VECTOR_RANGES.radiusM.max, pullG: VECTOR_RANGES.pullG.max, hold: false });
+    expect(editVector(VECTOR_STOCK, { radiusM: Metres(Number.NaN) })).toEqual(VECTOR_STOCK);
     expect(isStockVector(editVector(VECTOR_STOCK, { hold: true }))).toBe(false);
-    expect(vectorRun({ ...VECTOR_STOCK, radiusM: 5 }).driver).toBe(TIGHT_DRIVER);
+    expect(vectorRun({ ...VECTOR_STOCK, radiusM: Metres(5) }).driver).toBe(TIGHT_DRIVER);
     expect(vectorRun(VECTOR_STOCK).driver).toBe(CORNER_DRIVER);
-    expect((vectorSpeedKmh(50) / 3.6) ** 2 / 50).toBeCloseTo(0.4 * 9.81, 1);
+    expect((vectorSpeedKmh(Metres(50)) / 3.6) ** 2 / 50).toBeCloseTo(0.4 * 9.81, 1);
   });
 
   it('says the radii in every case the lead may give', () => {
@@ -204,10 +205,10 @@ describe('the scene of the vector', () => {
     expect(Math.hypot(least + body.trackFrontM / 2, body.wheelbaseM)).toBeCloseTo(5.9, 6);
     expect(Math.abs(TIGHT_M - least)).toBeLessThan(0.05);
     expect(TIGHT_M).toBeLessThan(twinClutchNoDrive(record)!.from);
-    expect(lockText(raceIn(FOCUS, { radiusM: TIGHT_M }))).toBe('');
-    expect(lockText(raceIn(FOCUS, { radiusM: 4 }))).toContain('4,5 м');
-    expect(lockText(raceIn(GT4, { radiusM: 4 }))).toContain('4,4 м');
-    expect(lockText(raceIn(GT4, { radiusM: DEAD_M }))).toBe('');
+    expect(lockText(raceIn(FOCUS, { radiusM: Metres(TIGHT_M) }))).toBe('');
+    expect(lockText(raceIn(FOCUS, { radiusM: Metres(4) }))).toContain('4,5 м');
+    expect(lockText(raceIn(GT4, { radiusM: Metres(4) }))).toContain('4,4 м');
+    expect(lockText(raceIn(GT4, { radiusM: Metres(DEAD_M) }))).toBe('');
   });
 
   it('runs every step and says figures that bear its title out', RUNS, () => {

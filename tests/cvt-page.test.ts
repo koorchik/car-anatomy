@@ -7,6 +7,7 @@ import type { CvtMode } from '../src/drivetrain/control/cvt.ts';
 import { cvtRun, type CvtSample } from '../src/drivetrain/cvt-runs.ts';
 import { reductionRatio } from '../src/drivetrain/layouts/cvt.ts';
 import { ratioLimits } from '../src/drivetrain/variator.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { caption, cvtPhase, DEMO_MODES, ECO_CRUISE_KMH, ECO_PEDAL, type CvtPhase } from '../src/ui/gearboxes/cvt/demo.ts';
 
 const cd = buildCvtDrive('subaru-forester-sj');
@@ -24,7 +25,7 @@ const phases = (mode: CvtMode, samples: readonly CvtSample[]): CvtPhase[] => {
 
 describe('the CVT page’s runs', () => {
   it('the eco run passes through every phase in order and ends in the overdrive, under 2000 rpm', () => {
-    const run = cvtRun(cd, { mode: 'eco', pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH, seconds: 30 });
+    const run = cvtRun(cd, { mode: 'eco', pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH, seconds: Seconds(30) });
     expect(phases('eco', run.samples)).toEqual(['hold', 'launch', 'pull', 'ease', 'top']);
     const end = run.samples[run.samples.length - 1]!;
     expect(end.rpm).toBeLessThan(2000);
@@ -37,7 +38,7 @@ describe('the CVT page’s runs', () => {
   }, 60_000);
 
   it('the sport run holds its revs and never claims the overdrive', () => {
-    const run = cvtRun(cd, { mode: 'sport', seconds: 30 });
+    const run = cvtRun(cd, { mode: 'sport', seconds: Seconds(30) });
     expect(phases('sport', run.samples)).toEqual(['hold', 'launch', 'pull']);
     expect(DEMO_MODES).toEqual(['sport', 'eco']);
   }, 60_000);

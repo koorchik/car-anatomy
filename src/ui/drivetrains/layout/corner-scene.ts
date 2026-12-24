@@ -31,6 +31,7 @@ import { gainScale, OVERLAY_LEGEND } from '../../../scene/driveline/overlay-lege
 import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { M } from '../../../scene/driveline/train.ts';
 import { POWER } from '../../../scene/palette.ts';
+import { Metres, MetricHp, Radians, Seconds } from '../../../shared/units.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
@@ -95,7 +96,7 @@ const AXLES = ['front', 'rear'] as const;
 const gripRow = (axle: (typeof AXLES)[number], label: string): string =>
   `<div class="dlp-load"><span>${label}</span><b id="dlp-corner-${axle}"></b><span class="dlp-load-bar dlp-grip" aria-hidden="true"><i id="dlp-corner-${axle}-bar"></i><i class="dlp-grip-taken" id="dlp-corner-${axle}-taken"></i></span><small id="dlp-corner-${axle}-note"></small></div>`;
 
-const newPlane = (): PlanePose => ({ x: 0, y: 0, yaw: 0 });
+const newPlane = (): PlanePose => ({ x: Metres(0), y: Metres(0), yaw: Radians(0) });
 
 /** A car of the race as it is played. */
 interface Going {
@@ -341,7 +342,7 @@ export class CornerScene implements LayoutScene {
     const { car, driveline } = host.records;
     const both = driveline.driven === 'both';
     const scales = both ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
-    const { wheelPowerW } = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, factorySetup(car));
+    const { wheelPowerW } = launchCarOf(car, MetricHp(LAYOUT_CARS[car.id]!.powerHp), factorySetup(car));
     const base = {
       car, tyre: tyreFor(car).set, surfaceMu: race.share, ground: 'dry', shafts: host.stage.overlays.labels.map((l) => l.id), clutches: host.stage.clutches, stiffness: scales.stiffness, fullW: wheelPowerW,
     } as const;
@@ -360,8 +361,8 @@ export class CornerScene implements LayoutScene {
       const color = this.colours![lane.color];
       const trails =
         k === 0
-          ? new WheelTrails(wheels.map(([x, y]) => ({ path: pathOf(record, place, x - this.cg[0], y), widthM: TRAIL_M })), { color })
-          : new WheelTrails([{ path: pathOf(record, place, plan.rear.wheels[0][0] - this.cg[0], 0), widthM: GHOST_TRAIL_M }], { color, from: Math.round(GAS_S / record.sampleS) });
+          ? new WheelTrails(wheels.map(([x, y]) => ({ path: pathOf(record, place, Metres(x - this.cg[0]), Metres(y)), widthM: TRAIL_M })), { color })
+          : new WheelTrails([{ path: pathOf(record, place, Metres(plan.rear.wheels[0][0] - this.cg[0]), Metres(0)), widthM: GHOST_TRAIL_M }], { color, from: Math.round(GAS_S / record.sampleS) });
       ground.on.add(trails.mesh);
       const pose = new CornerPose({ ...base, driveline: k === 0 ? driveline : { front: null, rear: null } }, record);
       return { lane, record, place, trails, pose, before: pose.read(GAS_S).understeer, at: newPlane() };
@@ -484,7 +485,7 @@ export class CornerScene implements LayoutScene {
     const { model } = host.stage;
     const middle = model.plan.midX - this.cg[0];
     for (const { pose, place, at, trails, record } of going) {
-      place.at(pose.read(this.clock), at, middle);
+      place.at(pose.read(Seconds(this.clock)), at, middle);
       trails.upTo(this.clock / record.sampleS);
     }
     own.pose.frame(this.pose);

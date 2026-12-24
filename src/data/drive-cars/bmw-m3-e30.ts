@@ -26,11 +26,11 @@
 // line to an outer joint 0.08 m inboard of the wheel centre at half the 1424 mm track); a 15″ wheel with its tyre,
 // hub and disc 0.9 kg·m² (gearbox plan).
 
-import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { defineDriveCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/drive-cars.ts';
 
-export const BMW_M3_E30: DriveCar = {
+export const BMW_M3_E30 = defineDriveCar({
   car: 'bmw-m3-e30',
   gearbox: 'manual-rwd',
   finalDrive: { ratio: 3.25, teeth: [12, 39], kind: 'hypoid' },
@@ -52,4 +52,4 @@ export const BMW_M3_E30: DriveCar = {
     wheelInertia: 0.9,
   },
   ...statedOf(STATED, 'bmw-m3-e30'),
-};
+});

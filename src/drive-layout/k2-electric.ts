@@ -10,6 +10,7 @@
 import { MotorControl } from '../drivetrain/control/motors.ts';
 import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { stableStep } from '../drivetrain/modes.ts';
+import { type KmPerH, type Metres, type MetresPerS, type MetresPerS2, Seconds, Watts } from '../shared/units.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
 import { newBodyPose, RoadChassis } from '../vehicle/road-chassis.ts';
@@ -23,15 +24,15 @@ export interface ElectricLaunch {
   /** Each wheel's surface as a share of dry friction, FL, FR, RL, RR. */
   surfaceMu: [number, number, number, number];
   /** The run ends once both are behind, km/h and m, or after `maxS` seconds from the start, or with the car on its back. */
-  toKmh: number;
-  toM: number;
-  maxS: number;
+  toKmh: KmPerH;
+  toM: Metres;
+  maxS: Seconds;
 }
 
 /** The car stands this long before the start, as the other run's does while its engine settles: it sits down on its springs, s. @source drivetrains/numerics */
 const SETTLE_S = 0.5;
 /** The driver's foot goes down in this time, s [our choice: a brisk stamp]. @source drivetrains/electric-scene */
-export const FOOT_S = 0.2;
+export const FOOT_S = Seconds(0.2);
 const HUNDRED = 100 / 3.6;
 const STRIP_M = 100;
 
@@ -41,18 +42,18 @@ export class ElectricK2Run {
   readonly vehicle: VehicleStep;
   readonly chassis: RoadChassis;
   readonly control: MotorControl;
-  readonly stepS: number;
+  readonly stepS: Seconds;
   done = false;
   /** Ended by the car going over backwards. */
   overturned = false;
   /** Seconds since the pedal began to move; NaN before that. */
   t = Number.NaN;
   /** The most the motors gave together at their rotors in the run, W. */
-  peakW = 0;
+  peakW = 0 as Watts;
   private readonly every: number;
   private readonly rows: Float64Array[] = [];
   private readonly body = newBodyPose();
-  private readonly input: { v: number; ax: number; wheelV: ArrayLike<number> };
+  private readonly input: { v: MetresPerS; ax: MetresPerS2; wheelV: ArrayLike<number> };
   /** Steps since the car was put on the road, and since the start. */
   private steps = 0;
   private since = 0;
@@ -63,16 +64,16 @@ export class ElectricK2Run {
   private to100MS: number | null = null;
 
   /** `stepS` asks for a step of its own, taken even past the drivetrain's stable one: the convergence test. */
-  constructor(drive: ElectricDrive, chassis: Chassis, protocol: ElectricLaunch, stepS?: number) {
+  constructor(drive: ElectricDrive, chassis: Chassis, protocol: ElectricLaunch, stepS?: Seconds) {
     this.protocol = protocol;
     this.chassis = new RoadChassis({ chassis: chassisCore(chassis), tyre: drive.tyre, radius: Array.from(drive.radius) });
     this.chassis.surfaceMu.set(protocol.surfaceMu);
     this.vehicle = electricVehicle(drive, this.chassis, this.chassis.bus);
     this.control = new MotorControl(drive.control);
-    this.input = { v: 0, ax: 0, wheelV: this.chassis.bus.vx };
+    this.input = { v: 0 as MetresPerS, ax: 0 as MetresPerS2, wheelV: this.chassis.bus.vx };
     // A whole number of steps per sample.
     this.every = Math.ceil(K2_SAMPLE_S / (stepS ?? Math.min(K2_STEP_S, stableStep(drive.core))) - 1e-9);
-    this.stepS = K2_SAMPLE_S / this.every;
+    this.stepS = Seconds(K2_SAMPLE_S / this.every);
   }
 
   /** Up to `steps` steps more; true once the run has ended. */
@@ -90,7 +91,7 @@ export class ElectricK2Run {
   get record(): K2Record {
     const data = new Float64Array(this.rows.length * K2_STRIDE);
     this.rows.forEach((row, i) => data.set(row, i * K2_STRIDE));
-    return { sampleS: K2_SAMPLE_S, samples: this.rows.length, data, gears: [], to100KmhS: this.to100KmhS, to100MS: this.to100MS, overturned: this.overturned, spun: false, steady: true };
+    return { sampleS: K2_SAMPLE_S, samples: this.rows.length, data, gears: [], to100KmhS: this.to100KmhS as Seconds | null, to100MS: this.to100MS as Seconds | null, overturned: this.overturned, spun: false, steady: true };
   }
 
   private step(): void {
@@ -115,7 +116,7 @@ export class ElectricK2Run {
       this.done = this.overturned = true;
       return;
     }
-    this.peakW = Math.max(this.peakW, control.powerW);
+    this.peakW = Watts(Math.max(this.peakW, control.powerW));
     this.since++;
     const from = this.t;
     this.t = this.since * h;

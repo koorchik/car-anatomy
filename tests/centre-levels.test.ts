@@ -14,7 +14,7 @@ import { liftLoadSpec } from '../src/drivetrain/lift-load.ts';
 import { SLIP } from '../src/drivetrain/solver.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { Seconds } from '../src/shared/units.ts';
+import { NewtonMetres, Seconds } from '../src/shared/units.ts';
 import { centreState } from '../src/ui/car/centre-dash.ts';
 import { CentreMeter, shareOf, whole, type CentreReadings } from '../src/ui/car/centre-readings.ts';
 import { VehicleLoad, type VehicleCommand, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -168,8 +168,8 @@ describe('the dash', () => {
 
   it('starts from the figures of the first frame, and has none for a car without a centre', () => {
     const f = structuredClone(rig(drive.spec).load.frame());
-    f.driveline!.frontNm = 100;
-    f.driveline!.rearNm = 300;
+    f.driveline!.frontNm = NewtonMetres(100);
+    f.driveline!.rearNm = NewtonMetres(300);
     f.driveline!.lockHeld = true;
     expect(new CentreMeter(cd).step(f)).toMatchObject({ frontNm: 100 * cd.awd.front.finalDrive.ratio, frontShare: 0.25, held: true });
     delete (f as { driveline?: unknown }).driveline;

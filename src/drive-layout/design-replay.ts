@@ -6,7 +6,7 @@
 // is drawn, so the picture agrees with itself also where the drawn teeth stand for a pair the box holds
 // (scene/driveline/design-inputs.ts). Wheels go FL, FR, RL, RR; pairs go front, rear. No DOM, no three.js, no text.
 
-import { Newtons } from '../shared/units.ts';
+import { type Kilowatts, type Metres, NewtonMetres, NewtonMetresPerRad, Newtons, Radians, RadPerS, Seconds, Watts } from '../shared/units.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
@@ -20,24 +20,24 @@ const share = (value: number, full: number): number => Math.min(1, Math.abs(valu
 export interface ReplayCar {
   /** Final drive as drawn (ring gear over pinion) and the hub's reduction, of each axle; null for one that is not driven. */
   axles: readonly [ReplayAxle | null, ReplayAxle | null];
-  tracksM: readonly [number, number];
+  tracksM: readonly [Metres, Metres];
   tyre: MfSet;
   peak: PeakSlip;
   /** Friction of the road as a share of the dry one. */
   surfaceMu: number;
   /** Torque that lights a halfshaft and a shaft along the car fully, N·m. */
-  fullNm: { half: number; prop: number };
+  fullNm: { half: NewtonMetres; prop: NewtonMetres };
   /** The axle that hangs on a clutch, whose slip heats it; null: no clutch between the axles. */
   hung: 'front' | 'rear' | null;
   /** Capacity of that clutch, N·m; 0 where it is not known. */
-  couplingNm: number;
+  couplingNm: NewtonMetres;
   /** Turns of the drawn shaft ahead of that clutch for one of the first axle's differential case (aheadRatio): it runs with
    *  the axle that is always driven, and only a shut clutch brings the other one to its speed. */
   ahead: number;
   /** The axles are tied through the run: the part-time dog is shut. */
   locked: boolean;
   /** Peak power of the front and the rear motor, kW; null for a car with an engine. */
-  motorKw: readonly [number, number] | null;
+  motorKw: readonly [Kilowatts, Kilowatts] | null;
 }
 
 export interface ReplayAxle {
@@ -68,7 +68,7 @@ export function replayWay(r: K2Record): ReplayWay {
   const m = newK2Moment();
   let was = { omega: 0, v: 0 };
   for (let i = 0; i < r.samples; i++) {
-    sampleK2(r, i * r.sampleS, m);
+    sampleK2(r, Seconds(i * r.sampleS), m);
     const now = { omega: (m.rpm * Math.PI) / 30, v: m.v };
     if (i > 0) {
       turn[i] = turn[i - 1]! + ((was.omega + now.omega) / 2) * r.sampleS;
@@ -80,14 +80,14 @@ export function replayWay(r: K2Record): ReplayWay {
 }
 
 /** One of them at `t` seconds. */
-export function wayAt(values: Float64Array, sampleS: number, t: number): number {
+export function wayAt(values: Float64Array, sampleS: Seconds, t: Seconds): number {
   const at = Math.min(values.length - 1, Math.max(0, t / sampleS));
   const i = Math.min(Math.floor(at), Math.max(0, values.length - 2));
   return values[i]! + ((values[i + 1] ?? values[i]!) - values[i]!) * (at - i);
 }
 
 /** The shafts, the wheels and the road; `turn` is the engine's angle at the moment, rad, `way` what the car has gone, m. */
-export function replayFrame(m: K2Moment, car: ReplayCar, turn: number, way: number, out: DrivelineFrame): void {
+export function replayFrame(m: K2Moment, car: ReplayCar, turn: Radians, way: Metres, out: DrivelineFrame): void {
   const { angles } = out;
   const glow = out.glowWheels as number[];
   angles.engine = turn;
@@ -99,21 +99,21 @@ export function replayFrame(m: K2Moment, car: ReplayCar, turn: number, way: numb
     const hub = axle?.hub ?? 1;
     for (const s of [0, 1] as const) {
       const wheel = 2 * a + s;
-      at.sides[s] = m.angle[wheel]! * hub;
-      angles.wheels[wheel] = m.angle[wheel]!;
+      at.sides[s] = (m.angle[wheel]! * hub) as Radians;
+      angles.wheels[wheel] = Radians(m.angle[wheel]!);
       angles.roads[wheel] = way;
       glow[wheel] = axle ? share(halfNm(m, wheel, axle), car.fullNm.half) : 0;
     }
-    at.diffCase = (at.sides[0] + at.sides[1]) / 2;
-    at.prop = at.pinion = at.diffCase * (axle?.ratio ?? 1);
+    at.diffCase = Radians((at.sides[0] + at.sides[1]) / 2);
+    at.prop = at.pinion = Radians(at.diffCase * (axle?.ratio ?? 1));
     if (!axle) continue;
     centre += at.prop;
     driven++;
   }
-  angles.centreCase = driven ? centre / driven : 0;
+  angles.centreCase = Radians(driven ? centre / driven : 0);
   if (car.hung) {
     const [first, second] = car.hung === 'front' ? [1, 0] : [0, 1];
-    angles.centreCase = angles.axles[second]!.prop = angles.axles[first]!.diffCase * car.ahead;
+    angles.centreCase = angles.axles[second]!.prop = Radians(angles.axles[first]!.diffCase * car.ahead);
   }
   const [front, rear] = car.axles;
   out.glowFront = front ? share(propNm(m, 0, front), car.fullNm.prop) : 0;
@@ -122,7 +122,7 @@ export function replayFrame(m: K2Moment, car: ReplayCar, turn: number, way: numb
   if (car.motorKw) {
     const power = (a: 0 | 1): number => {
       const axle = car.axles[a];
-      return axle ? motorPowerShare(propNm(m, a, axle), ((m.omega[2 * a]! + m.omega[2 * a + 1]!) / 2) * axle.hub * axle.ratio, car.motorKw![a]) : 0;
+      return axle ? motorPowerShare(NewtonMetres(propNm(m, a, axle)), RadPerS(((m.omega[2 * a]! + m.omega[2 * a + 1]!) / 2) * axle.hub * axle.ratio), car.motorKw![a]) : 0;
     };
     out.motors = [power(0), power(1)];
   }
@@ -158,17 +158,17 @@ export function replayOverlay(m: K2Moment, car: ReplayCar, shafts: readonly stri
     const axle = car.axles[a];
     const nm = !axle ? 0 : along ? propNm(m, a, axle) : halfNm(m, 2 * a + (second === 'left' ? 0 : 1), axle);
     out.shaftNm[i] = nm;
-    out.shaftJ[i] = twistEnergyJ(nm, along ? stiffness.prop : stiffness.half);
+    out.shaftJ[i] = twistEnergyJ(NewtonMetres(nm), NewtonMetresPerRad(along ? stiffness.prop : stiffness.half));
   }
   for (let i = 0; i < clutches.length; i++) out.clutchW[i] = clutches[i] === 'clutch' ? Math.abs(m.crankNm * m.clutchSlip) : centreHeatW(m, car);
 }
 
 /** Friction power of the clutch an axle hangs on, W: its torque at the difference of the two shafts' speeds. */
-export function centreHeatW(m: K2Moment, car: ReplayCar): number {
-  if (!car.hung) return 0;
+export function centreHeatW(m: K2Moment, car: ReplayCar): Watts {
+  if (!car.hung) return Watts(0);
   const a = car.hung === 'front' ? 0 : 1;
   const nm = a === 0 ? m.shaftFrontNm : m.shaftRearNm;
-  return Math.abs(nm * (m.shaftFrontRad - m.shaftRearRad));
+  return Watts(Math.abs(nm * (m.shaftFrontRad - m.shaftRearRad)));
 }
 
 /** Drive force of the front axle as a share of both, 0–1; null while the car is hardly driven. @source drivetrains/numerics */

@@ -43,7 +43,7 @@ import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { chassisCore, chassisFromCore } from '../src/suspension/chassis-core.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
-import { BarGauge, Celsius, CrankNm, CrankRadPerS, Metres, MetresPerS, Millimetres, Radians, Seconds } from '../src/shared/units.ts';
+import { BarGauge, Celsius, CrankNm, CrankRadPerS, Metres, MetresPerS, Millimetres, NewtonMetres, Radians, Seconds } from '../src/shared/units.ts';
 import type { CarHeatSpec } from '../src/tyres/car-heat.ts';
 import { rubberOf } from '../src/tyres/rubber.ts';
 import { TYRE_TYPES } from '../src/tyres/types.ts';
@@ -93,7 +93,7 @@ describe('the step does not matter', () => {
     const story = new DriveStory(cd, load, sim);
     const speeds: number[] = [];
     let next = 0;
-    runStory(story, dt, 12, () => {
+    runStory(story, Seconds(dt), 12, () => {
       if (story.time >= next * 0.1 - 1e-9) {
         speeds.push(load.chassis.v);
         next++;
@@ -124,7 +124,7 @@ describe('snapshot and restore', () => {
     const { sim, load } = rig();
     const story = new DriveStory(cd, load, sim);
     // Into second gear at full throttle: a clutch that has slipped and heated, sleeves moved, tyres deflected.
-    runStory(story, 1 / 3000, 9.3);
+    runStory(story, Seconds(1 / 3000), 9.3);
     expect(load.control.gearIn(load.vehicle.solver)).toBe('2');
     // A road set by a command: the car's commands are not replayed on the other thread, so it travels in the state.
     load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0.04), surfaceMu: [1, 1, 1, 0.5] });
@@ -174,7 +174,7 @@ describe('snapshot and restore', () => {
   it('a step of no time (a frame of dt = 0) moves nothing and leaves no NaN behind', () => {
     const { sim, load } = rig();
     const story = new DriveStory(cd, load, sim);
-    runStory(story, 1 / 1000, 5);
+    runStory(story, Seconds(1 / 1000), 5);
     const before = load.snapshot().values;
     sim.step(Seconds(0));
     expect(load.snapshot().values).toEqual(before);
@@ -201,7 +201,7 @@ describe('the scripted drive (stage K2c acceptance)', () => {
   let reached = false;
   let ran = false;
   let stalled = false;
-  runStory(story, 1 / 3000, 90, () => {
+  runStory(story, Seconds(1 / 3000), 90, () => {
     ran ||= sim.state === 'running';
     if (ran && sim.state !== 'running') stalled = true;
     // From the moment the engine first reaches the band until the clutch locks.
@@ -323,10 +323,10 @@ describe('on the lift (stage C2)', () => {
 
   it('with a preload it passes exactly the preload to the braked wheel (TBR 1); with a bias ratio the preload plus S·T_case', () => {
     const P = 40;
-    const plain = lift({ kind: 'helical', tbr: 1, preloadNm: P }, 24, 5).mean;
+    const plain = lift({ kind: 'helical', tbr: 1, preloadNm: NewtonMetres(P) }, 24, 5).mean;
     expect(plain.wl).toBe(0);
     expect(Math.abs(plain.tl - plain.tr - P)).toBeLessThan(0.05);
-    const biased = lift({ kind: 'helical', tbr: 2.5, preloadNm: P }, 24, 5);
+    const biased = lift({ kind: 'helical', tbr: 2.5, preloadNm: NewtonMetres(P) }, 24, 5);
     const m = biased.mean;
     const S = lockOfTbr(2.5);
     expect(m.wl).toBe(0);
@@ -538,7 +538,7 @@ describe('on the whole chassis (stage C6a)', () => {
     const heated = (type: TyreId, widthMm: number) => ({ rubber: rubberOf(type), width: Millimetres(widthMm), radius: Metres(0.33), pressure: BarGauge(2.3) });
     const heat: CarHeatSpec = { front: heated('semi', 245), rear: heated('semi', 245), air: Celsius(5), road: Celsius(8), surface: ['dry', 'wet', 'dry', 'dry'], water: Millimetres(1) };
     const story = rig(heat);
-    runStory(new DriveStory(cd, story.load, story.sim), 1 / 3000, 9.3);
+    runStory(new DriveStory(cd, story.load, story.sim), Seconds(1 / 3000), 9.3);
     const straight = { ...civicRun, spec: { ...civicRun.spec, heat } };
     const cases = [
       [story.load, new VehicleLoad(structuredClone({ ...spec, heat }))],

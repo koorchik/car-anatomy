@@ -11,6 +11,7 @@ import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { PLANETARY_PARTS } from '../src/scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel } from '../src/scene/gearbox/planetary-model.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
+import { CrankRpm, Seconds } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -44,7 +45,7 @@ describe('the converter model', () => {
   it('shows no vortex when the oil does not circulate, and turns as one with the input without a frame of its own', () => {
     model.update({ ...table.frame(), converter: { pump: 1, turbine: 1, stator: 1, flow: 0, strength: 0 } });
     expect(view.vortex.visible).toBe(false);
-    table.step(0.1, 600);
+    table.step(Seconds(0.1), CrankRpm(600));
     model.update(table.frame());
     const input = table.frame().angles[box.members.indexOf(box.spec.input)]!;
     const wrapped = input - Math.floor(input / (2 * Math.PI)) * 2 * Math.PI;

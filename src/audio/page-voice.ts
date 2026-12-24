@@ -179,7 +179,7 @@ export class PageVoice {
   }
 
   private knock(joules: number): void {
-    const sound: GearSound = { crunchHz: 0, clunkJ: 0, lashJ: joules, whine: this.whine };
+    const sound: GearSound = { crunchHz: 0 as Hertz, clunkJ: 0 as Joules, lashJ: joules as Joules, whine: this.whine };
     this.gears.set(sound);
   }
 

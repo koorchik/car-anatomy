@@ -22,11 +22,11 @@
 // 0.08 m inboard of the wheel centre at half the 1534 mm rear track); a wheel with its tyre, hub and disc 1.3 kg·m² (the 20″ rear with its 295/30
 // tyre; the model takes one figure for all four).
 
-import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { defineDriveCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/drive-cars.ts';
 
-export const PORSCHE_718_CAYMAN_GT4: DriveCar = {
+export const PORSCHE_718_CAYMAN_GT4 = defineDriveCar({
   car: 'porsche-718-cayman-gt4',
   gearbox: 'dct/porsche-718-cayman-gt4',
   finalDrive: { ratio: 3.62, teeth: null, kind: 'spiral-bevel' },
@@ -42,4 +42,4 @@ export const PORSCHE_718_CAYMAN_GT4: DriveCar = {
     wheelInertia: 1.3,
   },
   ...statedOf(STATED, 'porsche-718-cayman-gt4'),
-};
+});

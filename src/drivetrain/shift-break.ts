@@ -3,6 +3,7 @@
 // synchroniser of the next gear needs it to slow the input side, the whole clutch disc with it (elements.ts
 // discInertia). A dual-clutch box does not break the drive and does not ask. No DOM, no text.
 
+import { Millimetres, NewtonMetres, type Newtons, RadPerS, type Seconds } from '../shared/units.ts';
 import type { CarDrive } from './car-model.ts';
 import { discInertia, estimatedSynchro } from './elements.ts';
 import { coneTorque, syncTime } from './synchro-math.ts';
@@ -14,10 +15,10 @@ export type ShiftedDrive = Pick<CarDrive, 'box' | 'gears' | 'spinLoss' | 'launch
 /**
  * The break of every upshift k → k+1 from the input speed `omega`, s: at least `openS`, the sleeve pushed with `forceN`.
  */
-export function shiftBreaks(cd: ShiftedDrive, omega: number, openS: number, forceN: number): number[] {
+export function shiftBreaks(cd: ShiftedDrive, omega: RadPerS, openS: Seconds, forceN: Newtons): Seconds[] {
   const { clutch } = cd.launch;
   if (!clutch) return cd.gears.slice(1).map(() => openS);
-  const inputInertia = inputSideInertia(cd.box, discInertia(2 * clutch.rOut, clutch.faces / 2));
+  const inputInertia = inputSideInertia(cd.box, discInertia(Millimetres(2 * clutch.rOut), clutch.faces / 2));
   // The rings follow the gear pairs' centre distance, which any mesh of the input shaft has.
   const { input } = cd.box.spec;
   const estimated = estimatedSynchro(cd.box.meshes.find((m) => m.memberA === input || m.memberB === input)!.axisDistance);
@@ -28,12 +29,12 @@ export function shiftBreaks(cd: ShiftedDrive, omega: number, openS: number, forc
     const mean = (omega * (1 + share)) / 2;
     const t = syncTime({
       inputInertia,
-      inputSpeedChange: omega * (1 - share),
+      inputSpeedChange: RadPerS(omega * (1 - share)),
       ratio: loose.ratio,
       coneNm: coneTorque(loose.def ?? estimated, forceN),
-      dragNm: cd.spinLoss.a + cd.spinLoss.b * mean,
+      dragNm: NewtonMetres(cd.spinLoss.a + cd.spinLoss.b * mean),
       direction: 'up',
     });
     return Math.max(openS, t);
-  });
+  }) as Seconds[];
 }

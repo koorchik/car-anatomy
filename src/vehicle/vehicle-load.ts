@@ -24,7 +24,7 @@ import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/c
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
 import type { TractionControl } from '../brakes/traction.ts';
 import type { State } from '../shared/state.ts';
-import type { Celsius, Joules, MetresPerS2, NewtonMetres, RadPerS, Seconds, WheelNm } from '../shared/units.ts';
+import type { Celsius, CrankRpm, Joules, MetresPerS2, NewtonMetres, RadPerS, Seconds, WheelNm } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
@@ -193,7 +193,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     const { mode } = this;
     this.dct?.setMode(mode);
     if (this.driveline?.coupling) this.driveline.coupling.mode = mode && mode.coupling;
-    this.control.idleRaiseRpm = mode?.idleRaiseRpm ?? 0;
+    this.control.idleRaiseRpm = mode?.idleRaiseRpm ?? 0 as CrankRpm;
     if (!this.launch) return;
     this.launch.how = mode?.launch ?? null;
     this.launch.swapTime = (mode?.shift.time ?? 1) as Seconds;
@@ -265,14 +265,14 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     }
     const rattle = this.rattle;
     if (rattle && rattle.impacts > 0) {
-      sound.rattle = (sound.rattle ?? 0) + rattle.impactSpeed;
-      rattle.impactSpeed = 0;
+      sound.rattle = ((sound.rattle ?? 0) + rattle.impactSpeed) as RadPerS;
+      rattle.impactSpeed = 0 as RadPerS;
       rattle.impacts = 0;
     }
     const s = this.vehicle.solver;
     if (s.lashHits > 0) {
-      sound.lashJ = (sound.lashJ ?? 0) + s.lashEnergy;
-      s.lashEnergy = 0;
+      sound.lashJ = ((sound.lashJ ?? 0) + s.lashEnergy) as Joules;
+      s.lashEnergy = 0 as Joules;
       s.lashHits = 0;
     }
     return sound;

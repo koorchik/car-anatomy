@@ -2,23 +2,24 @@
 // taken off: the figures of the Tesla Model 3 Long Range AWD, whose own record is src/data/electric-cars/ and
 // src/data/drivelines/tesla-model-3-lr-awd.ts. Nothing a visitor sees reads this file.
 
+import { defineDriveline } from '../src/drivetrain/define-record.ts';
 import type { DrivenAxle, Driveline } from '../src/drivetrain/driveline-record.ts';
 import type { ElectricInputs } from '../src/scene/driveline/electric-plan.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
-import { Metres } from '../src/shared/units.ts';
+import { Metres, Millimetres } from '../src/shared/units.ts';
 
 const AXLE: DrivenAxle = {
   finalDrive: { ratio: 9, teeth: null, kind: 'helical' },
   device: { kind: 'open' },
   shaft: null,
-  halfshaft: { diameterMm: 28, lengthM: 0.55 },
+  halfshaft: { diameterMm: Millimetres(28), lengthM: Metres(0.55) },
   hubRatio: null,
 };
 
 /** No car of the site: the sample stands on the bench of the models alone. */
 const DEMO_CAR = 'electric-demo' as BodyCarId;
 
-const DRIVELINE: Driveline = {
+const DRIVELINE = defineDriveline({
   car: DEMO_CAR,
   power: {
     motors: {
@@ -37,7 +38,7 @@ const DRIVELINE: Driveline = {
   driveline: { diffOutputs: {}, propshaft: null },
   sources: [],
   unverified: [],
-};
+});
 
 export const ELECTRIC_DEMO: ElectricInputs = {
   car: {

@@ -28,7 +28,7 @@
 
 ## Коробки й трансмісії
 
-Дані: файл на сторінку в `src/data/gearboxes/` з англійським текстом у `src/i18n/en/gearbox-<сторінка>.ts` (за id запису, як каталог двигунів) і реєстр `src/data/gearboxes.ts`; трансмісія авто `DriveCar` (`src/drivetrain/drive-car.ts`) — файл на авто в `src/data/drive-cars/` за спільним id авто. Реконструйовані зубці, модулі й міжосьову пояснює `verifyNote`.
+Дані: файл на сторінку в `src/data/gearboxes/` з англійським текстом у `src/i18n/en/gearbox-<сторінка>.ts` (за id запису, як каталог двигунів) і реєстр `src/data/gearboxes.ts`; трансмісія авто `DriveCar` (`src/drivetrain/drive-car.ts`) — файл на авто в `src/data/drive-cars/` за спільним id авто. Усі ці файли, разом з `awd-cars/`, `automatic-cars/`, `cvt-cars/`, `hybrid-cars/`, `bikes/` і `drivelines/`, пишуть голі числа, а типи з одиницями дає функція `define…` із `src/drivetrain/define-record.ts`. Реконструйовані зубці, модулі й міжосьову пояснює `verifyNote`.
 
 `CarRecord.gearbox` повнопривідного авто стає не `null` разом із компоновкою для огляду, як у WRX STI: тоді воно й донор конструктора авто; решті лишай `null`.
 

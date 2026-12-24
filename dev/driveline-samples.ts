@@ -18,7 +18,7 @@ import type { DrivelineGeometry } from '../src/drivetrain/drive-car.ts';
 import type { AxleName, Driveline, InterAxleLink } from '../src/drivetrain/driveline-record.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { DrivelineInputs } from '../src/scene/driveline/plan.ts';
-import { Metres } from '../src/shared/units.ts';
+import { Metres, Millimetres, NewtonMetres, NewtonMetreSecondsPerRad, Seconds } from '../src/shared/units.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { lineOf, oneShaftDesc } from '../tests/longitudinal-car.ts';
 import type { CarId, EngineId } from '../src/data/ids.ts';
@@ -56,11 +56,11 @@ const hungFront = (link: InterAxleLink): DrivelineInputs =>
     front: {
       ...d.rear!,
       device: { kind: 'open' },
-      shaft: { tubeOuterMm: 45, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: false, lengthM: 1.61 },
+      shaft: { tubeOuterMm: Millimetres(45), tubeWallMm: Millimetres(2), couplingNmPerRad: null, ujoints: 2, centreBearing: false, lengthM: Metres(1.61) },
     },
     driveline: {
-      diffOutputs: { ...d.driveline.diffOutputs, front: [0, 0.12, 0.33] },
-      propshaft: { points: [[-1.93, 0, 0.315], [-0.32, 0, 0.33]] },
+      diffOutputs: { ...d.driveline.diffOutputs, front: [Metres(0), Metres(0.12), Metres(0.33)] },
+      propshaft: { points: [[Metres(-1.93), Metres(0), Metres(0.315)], [Metres(-0.32), Metres(0), Metres(0.33)]] },
     },
   }));
 
@@ -101,8 +101,8 @@ function probe({ name, engine, body, tyre, dimensions, link, frontShaft, joints:
       ...line,
       car: name as CarId,
       driveline: {
-        diffOutputs: { front: [0, front, z], rear: [back, rear, z] },
-        propshaft: { points: [[-0.6, 0, z], [(back - 0.36) / 2, 0, z - 0.03], [back + 0.24, 0, z]] },
+        diffOutputs: { front: [Metres(0), Metres(front), Metres(z)], rear: [Metres(back), Metres(rear), Metres(z)] },
+        propshaft: { points: [[Metres(-0.6), Metres(0), Metres(z)], [Metres((back - 0.36) / 2), Metres(0), Metres(z - 0.03)], [Metres(back + 0.24), Metres(0), Metres(z)]] },
         frontShaft,
       },
     },
@@ -110,7 +110,7 @@ function probe({ name, engine, body, tyre, dimensions, link, frontShaft, joints:
 }
 
 /** A tube on the car's left, clear of the box: its height at the unit and at the pinion. */
-const besideBox = (z: number): DrivelineGeometry['frontShaft'] => ({ points: [[-0.51, 0.124, z], [-0.118, 0.12, z + 0.012]] });
+const besideBox = (z: number): DrivelineGeometry['frontShaft'] => ({ points: [[Metres(-0.51), Metres(0.124), Metres(z)], [Metres(-0.118), Metres(0.12), Metres(z + 0.012)]] });
 /** The side of a tall estate, the three cars' alike. */
 const SUV: NonNullable<CarRecord['dimensions']>['profile'] = { bonnetFront: [Metres(0.72), Metres(0.98)], cowl: [Metres(-0.6), Metres(1.16)], roofX: [Metres(-1.4), Metres(-2.95)] };
 const Q5_2008 = { wheelbaseM: Metres(2.807), trackFrontM: Metres(1.617), trackRearM: Metres(1.613) };
@@ -121,8 +121,8 @@ export const SAMPLES: Readonly<Record<string, () => DrivelineInputs>> = {
   'part-time': () => withHubs(changed('subaru-wrx-sti-va', () => ({ link: { kind: 'dog', primary: 'front', engaged: true, freewheelHubs: false } })), LUAZ_HUB_RATIO),
   /** Rear beam always driven behind a transfer case, the front axle behind a dog with freewheeling hubs. */
   'part-time-transfer': () => changed('toyota-land-cruiser-100', () => ({ link: { kind: 'dog', primary: 'rear', engaged: true, freewheelHubs: true } })),
-  'front-coupling': () => hungFront({ kind: 'coupling', primary: 'rear', coupling: { maxNm: 400, lagS: 0.1, control: 'predictive' }, overspeed: 0 }),
-  'front-viscous': () => hungFront({ kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: 10 }, frontShare: 0, lock: false } }),
+  'front-coupling': () => hungFront({ kind: 'coupling', primary: 'rear', coupling: { maxNm: NewtonMetres(400), lagS: Seconds(0.1), control: 'predictive' }, overspeed: 0 }),
+  'front-viscous': () => hungFront({ kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(10) }, frontShare: 0, lock: false } }),
   /** Self-locking centre gears behind the gearbox, 40 : 60, and a shaft beside the box to the front axle. */
   'q5-self-locking': () => probe({
     name: 'q5-self-locking', engine: 'i4/audi-20-tfsi-155', body: Q5_2008, tyre: { size: '235/65 R17', id: 'street' }, joints: [0.13, 0.17, 0.335],
@@ -134,14 +134,14 @@ export const SAMPLES: Readonly<Record<string, () => DrivelineInputs>> = {
   'q5-ultra': () => probe({
     name: 'q5-ultra', engine: 'i4/audi-20-tfsi-195', body: Q5_2020, tyre: { size: '235/65 R17', id: 'street' }, joints: [0.13, 0.19, 0.335],
     dimensions: { lengthM: Metres(4.682), widthM: Metres(1.893), heightM: Metres(1.662), frontOverhangM: Metres(0.9), rearOverhangM: Metres(0.962), groundClearanceM: Metres(0.2), shape: 'wagon', profile: SUV },
-    link: { kind: 'coupling', primary: 'front', coupling: { maxNm: 600, lagS: 0.05, control: 'predictive', decouple: DECOUPLE_ESTIMATE }, overspeed: 0, place: 'gearbox', decoupler: 'right' },
+    link: { kind: 'coupling', primary: 'front', coupling: { maxNm: NewtonMetres(600), lagS: Seconds(0.05), control: 'predictive', decouple: DECOUPLE_ESTIMATE }, overspeed: 0, place: 'gearbox', decoupler: 'right' },
     frontShaft: 'inside',
   }),
   /** The rear axle driven, the front one behind a coupling at the gearbox over a shaft beside it. */
   'macan-like': () => probe({
     name: 'macan-like', engine: 'i4/porsche-macan-20', body: { wheelbaseM: Metres(2.807), trackFrontM: Metres(1.655), trackRearM: Metres(1.651) }, tyre: { size: '235/55 R19', sizeRear: '255/50 R19', id: 'street' }, joints: [0.13, 0.17, 0.335],
     dimensions: { lengthM: Metres(4.726), widthM: Metres(1.922), heightM: Metres(1.621), frontOverhangM: Metres(0.92), rearOverhangM: Metres(0.999), groundClearanceM: Metres(0.2), shape: 'wagon', profile: SUV },
-    link: { kind: 'coupling', primary: 'rear', coupling: { maxNm: 500, lagS: 0.05, control: 'predictive' }, overspeed: 0, place: 'gearbox' },
+    link: { kind: 'coupling', primary: 'rear', coupling: { maxNm: NewtonMetres(500), lagS: Seconds(0.05), control: 'predictive' }, overspeed: 0, place: 'gearbox' },
     frontShaft: besideBox(0.335),
   }),
 };

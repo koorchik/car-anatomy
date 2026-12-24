@@ -23,6 +23,7 @@ import type { AwdDrive } from '../../../drivetrain/awd.ts';
 import { twoAxleDrive, type AxleName } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { COUPLING_CHART } from '../../../scene/palette.ts';
+import { Metres } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { lagText, num } from '../words.ts';
@@ -242,7 +243,7 @@ export class TimelineScene implements LayoutScene {
 
   private car(setup: DrivelineSetup): TimelineCar {
     const { records } = this.host;
-    return { records, cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id), setup };
+    return { records, cgHeightM: Metres(cgHeightOf(records.car).m), levels: centreLevelsOf(records.car.id), setup };
   }
 
   /** The step from its beginning. */

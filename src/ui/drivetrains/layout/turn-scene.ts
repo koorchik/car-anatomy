@@ -22,7 +22,7 @@ import { axleSpeedRatio } from '../../../drive-layout/windup.ts';
 import { twoAxleDrive } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { DRIVE_OVERLAY } from '../../../scene/palette.ts';
-import { Seconds } from '../../../shared/units.ts';
+import { KmPerH, Metres, Newtons, Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
@@ -183,7 +183,7 @@ export class TurnScene implements LayoutScene {
     this.present = true;
     this.turn = tightTurnOf(car.id);
     const weight = drivingMassKg(car) * G;
-    this.car = turnCarOf(twoAxleDrive(records), stage.props, [weight * car.body.frontShare, weight * (1 - car.body.frontShare)]);
+    this.car = turnCarOf(twoAxleDrive(records), stage.props, [Newtons(weight * car.body.frontShare), Newtons(weight * (1 - car.body.frontShare))]);
     this.surface = 'dry';
     this.tied = true;
     this.run = this.other = null;
@@ -253,8 +253,8 @@ export class TurnScene implements LayoutScene {
         this.redraw();
       }
     }
-    sampleK2(run.record, this.at, moment);
-    turnFrame(run, this.at, moment, this.car, pose);
+    sampleK2(run.record, Seconds(this.at), moment);
+    turnFrame(run, Seconds(this.at), moment, this.car, pose);
     turnOverlay(run, moment, this.car, host.stage.overlay);
     host.stage.draw(pose);
     this.since += dt;
@@ -281,7 +281,7 @@ export class TurnScene implements LayoutScene {
     const mu = TURN_MU[this.surface];
     return {
       car: car.id, lane: 'own', figures: { cgHeightM: cgHeightOf(car).m }, surfaceMu: [mu, mu, mu, mu], lockCentre: tied, lashScale: TURN_LASH,
-      run: { kind: 'tight-turn', radiusM: this.turn.radiusM, speedKmh: this.turn.speedKmh, coastAtS: TURN_COAST_S, maxS: TURN_MAX_S },
+      run: { kind: 'tight-turn', radiusM: Metres(this.turn.radiusM), speedKmh: KmPerH(this.turn.speedKmh), coastAtS: TURN_COAST_S, maxS: TURN_MAX_S },
     };
   }
 
@@ -415,7 +415,7 @@ export class TurnScene implements LayoutScene {
 
   /** How many times faster the front axle has to go, by the closed form. */
   private get ratio(): number {
-    return axleSpeedRatio(this.host.records.car.body.wheelbaseM, this.turn.radiusM);
+    return axleSpeedRatio(this.host.records.car.body.wheelbaseM, Metres(this.turn.radiusM));
   }
 
   private verdict({ tied, steady }: TurnRun): string {

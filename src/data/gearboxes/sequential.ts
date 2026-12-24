@@ -14,14 +14,15 @@
 // 105 km/h may belong to one of them: the four-speed set gives about 90 km/h at the limiter, and the page says so.
 // The modules, the centre distance, the dog rings and the drum's tracks are our reconstruction.
 
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { recordText } from '../../i18n/english.ts';
-import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import type { GearboxArticle, GearboxPage } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
 
-const CG125: GearboxRecord = {
+const CG125 = defineGearbox({
   id: 'sequential',
   name: GEARBOX_PAGE_NAMES['sequential']!,
   // The page's motorcycle is a BikeRecord (src/data/bikes/), not a car: a named car must have a DriveCar.
@@ -59,7 +60,7 @@ const CG125: GearboxRecord = {
     'Первинна передача 4,055 (73/18) і зірочки 15 і 41 — з тієї самої таблиці Hartford; у Haynes така сама первинна в британських CG125 до 1985 року, а пізніші п’ятиступінчасті мають 3,333 й інші зірочки. ' +
     'Модулі 2 і 1,5 мм, міжосьова 49 мм, кулачкові кільця й доріжки барабана — наша реконструкція.',
   ...statedOf(STATED, 'sequential'),
-};
+});
 
 // The article (stage K17a). Research §5: the drum, the dog clutch, few big dogs with wide windows and back-cut faces,
 // flat shifts up with an ignition cut and blips down; motorcycles carry nearly all dog boxes in the world.

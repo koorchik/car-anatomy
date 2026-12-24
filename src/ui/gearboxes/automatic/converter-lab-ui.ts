@@ -14,7 +14,7 @@ import { CONVERTER_SR, CONVERTER_TR, stallTorque } from '../../../drivetrain/con
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import type { ConverterFrame } from '../../../scene/gearbox/converter-mesh.ts';
-import { RPM_PER_RAD_S } from '../../../shared/units.ts';
+import { CrankRpm, RPM_PER_RAD_S } from '../../../shared/units.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const TAU = Math.PI * 2;
@@ -284,7 +284,7 @@ export class ConverterLabUi {
       const ps: number[] = [];
       const qs: number[] = [];
       for (let n = x0; n <= x1; n += 50) {
-        const q = stallTorque(n, r.kStall);
+        const q = stallTorque(CrankRpm(n), r.kStall);
         if (q > y1) break;
         ps.push(n);
         qs.push(q);

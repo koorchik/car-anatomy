@@ -15,7 +15,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { brakeTorque, mapValue } from '../engine/torque-map.ts';
-import { type Newtons, Seconds } from '../shared/units.ts';
+import { CrankRpm, MetresPerS, Newtons, RadPerS, Seconds } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
@@ -29,15 +29,15 @@ import { LOCKED } from './solver.ts';
 
 export interface StoryOptions {
   /** Idle before the first gear, s. */
-  idleS: number;
+  idleS: Seconds;
   /** Upshift at this engine speed, rpm. */
-  shiftRpm: number;
+  shiftRpm: CrankRpm;
   /** Full throttle in the top gear, s. */
-  topS: number;
+  topS: Seconds;
   /** Brake pedal, 0…1, from TOP to the stop. */
   brake: number;
   /** Idle in neutral at the end, s. */
-  endIdleS: number;
+  endIdleS: Seconds;
   /**
    * Shift down a gear at a time while braking, each once the engine would turn no faster than DOWN_SHARE of shiftRpm
    * in the lower gear, down to second (the sound's test 7 hears shifts both ways). Off: the car brakes in top gear.
@@ -64,17 +64,17 @@ export function driverView(d: CarDrive | AwdDrive): CarDrive {
 
 /** About the S14's power peak (6750 rpm) and 750 rpm under its limiter; a rule of thumb for any engine below. @source gearboxes/story-driver */
 export const defaultStory = (cd: CarDrive): StoryOptions => ({
-  idleS: 2.5,
-  shiftRpm: Math.round((cd.map.limitRpm * 0.9) / 100) * 100,
-  topS: 3,
+  idleS: Seconds(2.5),
+  shiftRpm: CrankRpm(Math.round((cd.map.limitRpm * 0.9) / 100) * 100),
+  topS: Seconds(3),
   brake: 0.55,
-  endIdleS: 2,
+  endIdleS: Seconds(2),
 });
 
 /** A downshift while braking waits until the lower gear would turn the engine at this share of shiftRpm [estimate]. @source gearboxes/story-driver */
 const DOWN_SHARE = 0.7;
 /** The foot comes off before an upshift in this time, s [estimate]. @source gearboxes/story-driver */
-export const LIFT_S = 0.1;
+export const LIFT_S = Seconds(0.1);
 /** The lever waits this long in first before the pull-away, s [estimate]. @source gearboxes/story-driver */
 const SETTLE_S = 0.4;
 /** The driver's foot follows what they want with this time constant, s [estimate]. @source gearboxes/story-driver */
@@ -93,19 +93,19 @@ export interface ShiftRecord {
   from: string;
   to: string;
   /** When the lever moved, s, the engine speed then, rpm, and the road speed, m/s. */
-  t: number;
-  rpmBefore: number;
-  speedBefore: number;
+  t: Seconds;
+  rpmBefore: CrankRpm;
+  speedBefore: MetresPerS;
   /** rpmBefore · i_new / i_old. */
-  rpmDrop: number;
+  rpmDrop: CrankRpm;
   /** When the clutch locked in the new gear, s, the engine speed then, rpm, and the road speed, m/s; null until then. */
-  tLocked: number | null;
-  rpmLocked: number | null;
-  speedLocked: number | null;
+  tLocked: Seconds | null;
+  rpmLocked: CrankRpm | null;
+  speedLocked: MetresPerS | null;
   /** rpmDrop · speedLocked / speedBefore: the drop with the road speed the car gained or lost while the clutch was open. */
-  rpmAtLock: number | null;
+  rpmAtLock: CrankRpm | null;
   /** The driven wheels' speed through the final drive and the new gear at the lock, rpm: the tyres' slip included. */
-  rpmWheels: number | null;
+  rpmWheels: CrankRpm | null;
 }
 
 /** @source gearboxes/story-driver */
@@ -115,12 +115,12 @@ export class DriveStory {
   readonly sim: EngineSim;
   readonly o: StoryOptions;
   phase: StoryPhase = 'start';
-  time = 0;
+  time = 0 as Seconds;
   readonly shifts: ShiftRecord[] = [];
   /** The downshifts while braking (StoryOptions.downshift), as 'from→to', with the time they were asked for, s. */
-  readonly downshifts: Array<{ shift: string; t: number }> = [];
+  readonly downshifts: Array<{ shift: string; t: Seconds }> = [];
   /** Highest road speed, m/s. */
-  topSpeed = 0;
+  topSpeed = 0 as MetresPerS;
   private phaseTime = 0;
   private gear = 0;
   private want = 0;
@@ -138,7 +138,7 @@ export class DriveStory {
     this.o = load.dct ? { ...o, keepFoot: true } : o;
     if (load.dct) load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
     const share = cd.car.drive === 'fwd' ? cd.car.body.frontShare : 1 - cd.car.body.frontShare;
-    this.peakSlip = slipFor(cd, Number.POSITIVE_INFINITY, (drivingMassKg(cd.car) * G * share) / 2);
+    this.peakSlip = slipFor(cd, Newtons(Number.POSITIVE_INFINITY), Newtons((drivingMassKg(cd.car) * G * share) / 2));
     this.tyre = longitudinalOf(cd.tyre);
   }
 
@@ -166,7 +166,7 @@ export class DriveStory {
     for (const i of cd.driven) force += GRIP_SHARE * this.tyre.peakMu(bus.fz[i]! as Newtons) * bus.fz[i]! * bus.surfaceMu[i]!;
     const gear = cd.gears[this.gear]!;
     const wheel = cd.driven.reduce((s, i) => s + bus.omega[i]!, 0) / cd.driven.length;
-    const torque = inputForForce(cd, gear, force, wheel * cd.axle.ratio * gear.ratio);
+    const torque = inputForForce(cd, gear, Newtons(force), RadPerS(wheel * cd.axle.ratio * gear.ratio));
     // The pedal that gives that torque at the present speed (LoadedCrank: charge = pedal × the steady boost ratio);
     // brakeTorque rises with the charge, so bisect.
     const ratio = mapValue(cd.map, cd.map.pressureRatio, sim.rpm);
@@ -198,7 +198,7 @@ export class DriveStory {
     const from = cd.gears[this.gear]!;
     const to = cd.gears[this.gear + 1]!;
     this.shifts.push({
-      from: from.name, to: to.name, t: this.time, rpmBefore: sim.rpm, speedBefore: load.chassis.v, rpmDrop: (sim.rpm * to.ratio) / from.ratio,
+      from: from.name, to: to.name, t: this.time, rpmBefore: sim.rpm, speedBefore: load.chassis.v, rpmDrop: CrankRpm((sim.rpm * to.ratio) / from.ratio),
       tLocked: null, rpmLocked: null, speedLocked: null, rpmAtLock: null, rpmWheels: null,
     });
     this.gear++;
@@ -207,12 +207,12 @@ export class DriveStory {
   }
 
   /** Acts for the coming step of dt: the pedal, the lever and the brake. */
-  drive(dt: number): void {
+  drive(dt: Seconds): void {
     const { load, sim, o, cd } = this;
     const control = load.control;
     const solver = load.vehicle.solver;
     const v = load.chassis.v;
-    this.topSpeed = Math.max(this.topSpeed, v);
+    this.topSpeed = MetresPerS(Math.max(this.topSpeed, v));
     const command = (gear: string) => load.command({ kind: 'vehicle', action: 'gear', gear });
     switch (this.phase) {
       case 'start':
@@ -253,10 +253,10 @@ export class DriveStory {
           rec.tLocked = this.time;
           rec.rpmLocked = sim.rpm;
           rec.speedLocked = v;
-          rec.rpmAtLock = (rec.rpmDrop * v) / rec.speedBefore;
+          rec.rpmAtLock = CrankRpm((rec.rpmDrop * v) / rec.speedBefore);
           const bus = load.vehicle.bus;
           const wheel = cd.driven.reduce((sum, i) => sum + bus.omega[i]!, 0) / cd.driven.length;
-          rec.rpmWheels = wheel * cd.axle.ratio * cd.gears[this.gear]!.ratio * RPM;
+          rec.rpmWheels = CrankRpm(wheel * cd.axle.ratio * cd.gears[this.gear]!.ratio * RPM);
           this.to('pull');
         }
         break;
@@ -289,15 +289,15 @@ export class DriveStory {
     sim.pedal += (this.want - sim.pedal) * Math.min(1, dt / FOOT_S);
     this.feel(dt);
     this.phaseTime += dt;
-    this.time += dt;
+    this.time = Seconds(this.time + dt);
   }
 }
 
 /** Steps engine and car through the story at dt without sound; `each` sees every step. */
-export function runStory(story: DriveStory, dt: number, maxS = 90, each?: () => void): void {
+export function runStory(story: DriveStory, dt: Seconds, maxS = 90, each?: () => void): void {
   while (!story.done && story.time < maxS) {
     story.drive(dt);
-    story.sim.step(Seconds(dt));
+    story.sim.step(dt);
     each?.();
   }
 }

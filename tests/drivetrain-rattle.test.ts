@@ -15,7 +15,7 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { Hertz, Seconds } from '../src/shared/units.ts';
+import { Hertz, Joules, RadPerS, Seconds } from '../src/shared/units.ts';
 import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts';
 
 const CAR = 'bmw-m3-e30';
@@ -49,14 +49,14 @@ describe('rattle at idle in neutral with the clutch up (LuK 1994)', () => {
   it('turns the strikes into a knock of 1–4 kHz in the voice', () => {
     const fs = 48000;
     const voice = new GearVoice(Hertz(fs));
-    const sound: GearSound = { crunchHz: 0, clunkJ: 0, rattle: disc.rattleSpeed };
+    const sound: GearSound = { crunchHz: Hertz(0), clunkJ: Joules(0), rattle: disc.rattleSpeed };
     voice.set(sound);
     expect(sound.rattle).toBe(0);
     let energy = 0;
     for (let i = 0; i < 2400; i++) energy += voice.next() ** 2;
     expect(energy).toBeGreaterThan(0);
     const quiet = new GearVoice(Hertz(fs));
-    quiet.set({ crunchHz: 0, clunkJ: 0, rattle: 0 });
+    quiet.set({ crunchHz: Hertz(0), clunkJ: Joules(0), rattle: RadPerS(0) });
     expect(quiet.idle).toBe(true);
   });
 });
@@ -81,7 +81,7 @@ describe('the car on the page, without the firing torque', () => {
         sim.step(Seconds(dt));
         knocks += s.lashHits;
         s.lashHits = 0;
-        s.lashEnergy = 0;
+        s.lashEnergy = Joules(0);
       }
     };
     command({ action: 'autoClutch', on: true });
@@ -124,7 +124,7 @@ describe('a loose gear at rest on its shaft', () => {
       // A car come to rest and rocking gently on its tyres: the gear's mesh turns it to and fro by a few
       // ten-thousandths of a radian, far less than its backlash, with its shaft standing.
       speeds[0] = 1e-2 * Math.sin(2 * Math.PI * 5 * i * dt);
-      r.update(solver, dt);
+      r.update(solver, Seconds(dt));
     }
     expect(r.total).toBe(0);
   });

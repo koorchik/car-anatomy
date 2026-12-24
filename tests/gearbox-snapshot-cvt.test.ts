@@ -8,6 +8,7 @@ import { buildCvtDrive } from '../src/data/car-drive.ts';
 import { cvtLoadSpec } from '../src/drivetrain/cvt-car.ts';
 import { cvtRun } from '../src/drivetrain/cvt-runs.ts';
 import { ratioLimits, variatorLength } from '../src/drivetrain/variator.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const round = (v: number, digits = 4): number => Math.round(v * 10 ** digits) / 10 ** digits || 0;
 
@@ -37,7 +38,7 @@ describe('the gearbox page cvt', () => {
   });
 
   it('replays the same sport run: revs, ratio and speed every second of the first ten', () => {
-    const run = cvtRun(cd, { mode: 'sport', seconds: 10, every: 1 });
+    const run = cvtRun(cd, { mode: 'sport', seconds: Seconds(10), every: Seconds(1) });
     expect(run.samples.map((x) => ({ t: round(x.t, 2), kmh: round(x.kmh, 1), rpm: Math.round(x.rpm), overall: round(x.overall, 3) }))).toMatchSnapshot();
   }, 60_000);
 });

@@ -11,7 +11,7 @@ import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
-import { Hertz, Seconds } from '../src/shared/units.ts';
+import { Hertz, Joules, RadPerS, Seconds } from '../src/shared/units.ts';
 
 const FS = 48000;
 const BLOCK = 128;
@@ -135,7 +135,7 @@ describe('the light gear voice (the second rung)', () => {
     const tone = { count: 1, hz: Float64Array.of(700), shaftHz: Float64Array.of(0), level: Float64Array.of(0.1), coast: 0 };
     const out = new Float64Array(FS / 2);
     for (let i = 0; i < out.length; i++) {
-      if (i % 16 === 0) v.set({ crunchHz: 0, clunkJ: 0, whine: tone });
+      if (i % 16 === 0) v.set({ crunchHz: Hertz(0), clunkJ: Joules(0), whine: tone });
       out[i] = v.whine();
     }
     return out.subarray(FS / 4);
@@ -154,7 +154,7 @@ describe('the light gear voice (the second rung)', () => {
     const energy = (light: boolean): number => {
       const v = new GearVoice(Hertz(FS));
       v.light = light;
-      v.set({ crunchHz: 0, clunkJ: 0, rattle: 20 });
+      v.set({ crunchHz: Hertz(0), clunkJ: Joules(0), rattle: RadPerS(20) });
       let e = 0;
       for (let i = 0; i < 2000; i++) e += v.next() ** 2;
       return e;

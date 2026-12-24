@@ -16,7 +16,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
-import type { MetresPerS, Radians } from '../shared/units.ts';
+import type { MetresPerS, Newtons, Radians, Seconds } from '../shared/units.ts';
 import type { RoadChassis } from '../vehicle/road-chassis.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
@@ -50,11 +50,11 @@ export const LEVER_NM_S = 80;
 const GOES_MS = 0.02;
 
 export class RampDriver {
-  readonly speedMs: number;
+  readonly speedMs: MetresPerS;
   /** Seconds since the car last got further, once it is up to its pace. */
-  stoodS = 0;
+  stoodS = 0 as Seconds;
   /** Seconds since it last moved at all, rocking in place included. */
-  quietS = 0;
+  quietS = 0 as Seconds;
   /** A wheel has let go, and the clutch is up. */
   spinning = false;
   /** The front brakes hold the car from rolling back. */
@@ -74,7 +74,7 @@ export class RampDriver {
   private lever = 0;
   private leverMost = 0;
 
-  constructor(load: VehicleLoad, map: EngineTorqueMap, speedMs: number) {
+  constructor(load: VehicleLoad, map: EngineTorqueMap, speedMs: MetresPerS) {
     const launch = load.spec.launch!;
     const first = launch.gears[0]!;
     const gear = load.control.spec.gears[first.index]!;
@@ -110,18 +110,18 @@ export class RampDriver {
   }
 
   /** What the ramp pushes the car back with, N. */
-  get slopeN(): number {
+  get slopeN(): Newtons {
     const { car } = this.road;
     const { fz } = this.load.vehicle.bus;
     let n = 0;
     for (let i = 0; i < WHEELS; i++) n += fz[i]! * car.tanSlope[i]!;
-    return n;
+    return n as Newtons;
   }
 
   /** What the drive pushes the car on with, N, the front brakes left out: the front shafts' torque and the rear tyres' push. */
-  get pullN(): number {
+  get pullN(): Newtons {
     const { bus } = this.load.vehicle;
-    return (bus.driveNm[FL]! + bus.driveNm[FR]!) / this.radius + bus.fx[RL]! + bus.fx[RR]!;
+    return ((bus.driveNm[FL]! + bus.driveNm[FR]!) / this.radius + bus.fx[RL]! + bus.fx[RR]!) as Newtons;
   }
 
   /** How far the fastest rim runs ahead of its road, m/s. */
@@ -133,14 +133,14 @@ export class RampDriver {
   }
 
   /** Sets the pedals and the brakes for the coming step. */
-  step(sim: EngineSim, dt: number): void {
+  step(sim: EngineSim, dt: Seconds): void {
     const { car } = this.road;
     const { control } = this.load;
     if (car.x > this.furthest + STANDS_M) {
       this.furthest = car.x;
-      this.stoodS = 0;
-    } else if (this.aim >= this.speedMs) this.stoodS += dt;
-    this.quietS = Math.abs(car.u) > QUIET_MS ? 0 : this.quietS + dt;
+      this.stoodS = 0 as Seconds;
+    } else if (this.aim >= this.speedMs) this.stoodS = (this.stoodS + dt) as Seconds;
+    this.quietS = (Math.abs(car.u) > QUIET_MS ? 0 : this.quietS + dt) as Seconds;
     this.pull(dt);
     if (this.spinning) {
       if (this.clutch > 0) {

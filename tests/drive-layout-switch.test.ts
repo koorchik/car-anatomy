@@ -5,6 +5,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { carById } from '../src/data/cars.ts';
 import { layoutPage } from '../src/data/drive-layouts.ts';
+import { Metres } from '../src/shared/units.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import type { SectionContext } from '../src/shell/section.ts';
 
@@ -97,7 +98,7 @@ describe('another car of the same layout', () => {
     pages = new LayoutPages();
     pages.mount(context());
     at('#/drivetrains/fwd?s=steer');
-    pages.edit({ grounds: ['ice', 'dry', 'dry', 'snow'], grade: 0.2, input: 0.8, cgHeightM: 0.7, device: 'locked' });
+    pages.edit({ grounds: ['ice', 'dry', 'dry', 'snow'], grade: 0.2, input: 0.8, cgHeightM: Metres(0.7), device: 'locked' });
   });
 
   it('keeps the scene and the road, and is built once', () => {

@@ -82,7 +82,7 @@ import { dashHeight } from '../widgets/dash-size.ts';
 import { stopIn } from '../../data/published-figures.ts';
 import { factoryModelHtml, publishedOf, publishedText, type FigureRow } from '../widgets/factory-model.ts';
 import { footPedalKeys } from '../widgets/foot-pedal.ts';
-import { CrankRpm, Milliseconds, Radians } from '../../shared/units.ts';
+import { CrankRpm, Milliseconds, Radians, Seconds } from '../../shared/units.ts';
 import { buildArticleHtml } from './build-article.ts';
 export { buildTitle } from './build-title.ts';
 import { CarDash } from './car-dash.ts';
@@ -1004,7 +1004,7 @@ export class DriveMode {
     this.tyres.frame(v);
     this.modes.frame(v);
 
-    const pose = this.pose.update(v, dt);
+    const pose = this.pose.update(v, Seconds(dt));
     const e = frame.engine;
     e.theta = snap.angle;
     e.rpm = snap.rpm;

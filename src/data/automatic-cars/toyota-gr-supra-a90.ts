@@ -11,11 +11,11 @@
 // the halfshafts 26 mm steel over 0.55 m; a 19-inch wheel with its tyre, hub and disc 1.2 kg·m² (as the converter lab
 // had it).
 
-import type { AutomaticCar } from '../../drivetrain/automatic-car.ts';
+import { defineAutomaticCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/automatic-cars.ts';
 
-export const TOYOTA_GR_SUPRA_A90: AutomaticCar = {
+export const TOYOTA_GR_SUPRA_A90 = defineAutomaticCar({
   car: 'toyota-gr-supra-a90',
   gearbox: 'automatic',
   finalDrive: { ratio: 3.15, teeth: null, kind: 'hypoid' },
@@ -36,4 +36,4 @@ export const TOYOTA_GR_SUPRA_A90: AutomaticCar = {
     wheelInertia: 1.2,
   },
   ...statedOf(STATED, 'toyota-gr-supra-a90'),
-};
+});

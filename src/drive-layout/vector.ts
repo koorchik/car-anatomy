@@ -13,6 +13,7 @@
 
 import { BRAKE_YAW_PER_TURN } from '../drivetrain/control/brakes.ts';
 import { LEAD_BAND, YAW_PER_TURN, type VectoringSplit } from '../drivetrain/control/vectoring.ts';
+import { type Joules, type Kilograms, type KmPerH, Metres, type MetresPerS, type NewtonMetres, type Radians, Seconds } from '../shared/units.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { G } from '../vehicle/constants.ts';
 import { CORNER_DRIVER, GAS_S } from './corner.ts';
@@ -26,7 +27,7 @@ import { twinClutchMargin, type TwinClutchGeometry } from './vectoring-limits.ts
 
 export interface VectorSetup {
   /** Radius of the circle, m, and the thrust the gas asks for, as a share of the car's weight. */
-  readonly radiusM: number;
+  readonly radiusM: Metres;
   readonly pullG: number;
   /** The twin clutch stays closed where its wheel outruns the housing, in place of letting go. */
   readonly hold: boolean;
@@ -40,7 +41,7 @@ export const VECTOR_RANGES: Readonly<Record<VectorNumber, { min: number; max: nu
 };
 
 /** A wide turn on light gas: there the clutches push the outer wheel. @source drivetrains/vector-scene */
-export const VECTOR_STOCK: VectorSetup = Object.freeze({ radiusM: 50, pullG: 0.1, hold: false });
+export const VECTOR_STOCK: VectorSetup = Object.freeze({ radiusM: Metres(50), pullG: 0.1, hold: false });
 
 /** Lateral acceleration of the steady turn, a share of g, the same on every radius [our choice: a brisk turn every road tyre holds]. @source drivetrains/vector-scene */
 export const VECTOR_LATERAL_G = 0.4;
@@ -53,7 +54,7 @@ const TIGHT_FROM_M = 10;
 /** How long the record goes on after the gas, s. @source drivetrains/vector-scene */
 const AFTER_S = 2;
 
-export const vectorSpeedKmh = (radiusM: number): number => 3.6 * Math.sqrt(VECTOR_LATERAL_G * G * radiusM);
+export const vectorSpeedKmh = (radiusM: Metres): KmPerH => (3.6 * Math.sqrt(VECTOR_LATERAL_G * G * radiusM)) as KmPerH;
 
 export function editVector(setup: VectorSetup, change: Partial<VectorSetup>): VectorSetup {
   const within = (key: VectorNumber): number => {
@@ -62,7 +63,7 @@ export function editVector(setup: VectorSetup, change: Partial<VectorSetup>): Ve
     if (v === undefined || !Number.isFinite(v)) return setup[key];
     return Number((Math.round(Math.min(max, Math.max(min, v)) / step) * step).toFixed(6));
   };
-  return { radiusM: within('radiusM'), pullG: within('pullG'), hold: typeof change.hold === 'boolean' ? change.hold : setup.hold };
+  return { radiusM: within('radiusM') as Metres, pullG: within('pullG'), hold: typeof change.hold === 'boolean' ? change.hold : setup.hold };
 }
 
 export const isStockVector = (s: VectorSetup): boolean => s.radiusM === VECTOR_STOCK.radiusM && s.pullG === VECTOR_STOCK.pullG && s.hold === VECTOR_STOCK.hold;
@@ -70,7 +71,7 @@ export const isStockVector = (s: VectorSetup): boolean => s.radiusM === VECTOR_S
 export function vectorRun({ radiusM, pullG }: VectorSetup): { kind: 'circle' } & Partial<CircleRun> {
   const driver: DriverParams = radiusM < TIGHT_FROM_M ? TIGHT_DRIVER : CORNER_DRIVER;
   // `pullG` stands in the place of the pedal: full gas would be asked for without it.
-  return { kind: 'circle', radiusM, speedKmh: vectorSpeedKmh(radiusM), step: { atS: GAS_S, pedal: 1, pullG, hands: 'held' }, maxS: GAS_S + AFTER_S, driver };
+  return { kind: 'circle', radiusM, speedKmh: vectorSpeedKmh(radiusM), step: { atS: GAS_S, pedal: 1, pullG, hands: 'held' }, maxS: (GAS_S + AFTER_S) as Seconds, driver };
 }
 
 export const fordSplit = (hold: boolean): VectoringSplit => ({ ...FORD_SPLIT, hold });
@@ -78,73 +79,73 @@ export const fordSplit = (hold: boolean): VectoringSplit => ({ ...FORD_SPLIT, ho
 // ---- The formula ----
 
 export interface VectorCar {
-  massKg: number;
-  wheelbaseM: number;
+  massKg: Kilograms;
+  wheelbaseM: Metres;
   /** Track and rolling radius of the axle with the unit, m. */
-  trackM: number;
-  radiusM: number;
+  trackM: Metres;
+  radiusM: Metres;
 }
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
 /** Yaw moment of the twin clutch on a circle, N·m: Ford's split of the thrust, as far as the housing leads the outer wheel. */
-export function twinClutchYawNm(car: VectorCar, geometry: TwinClutchGeometry, s: VectorSetup, atRadiusM = s.radiusM): number {
+export function twinClutchYawNm(car: VectorCar, geometry: TwinClutchGeometry, s: VectorSetup, atRadiusM = s.radiusM): NewtonMetres {
   const lead = clamp(twinClutchMargin(geometry, atRadiusM) / (atRadiusM * LEAD_BAND), s.hold ? -1 : 0, 1);
   const axleN = FORD_SPLIT.share * s.pullG * car.massKg * G;
   const outer = FORD_SPLIT.outer * lead;
   // The inner wheel is always slower than the housing. Let go, the outer clutch takes the inner one's torque with it.
   const inner = s.hold ? 1 - FORD_SPLIT.outer : Math.min(1 - FORD_SPLIT.outer, outer);
-  return ((outer - inner) * axleN * car.trackM) / 2;
+  return (((outer - inner) * axleN * car.trackM) / 2) as NewtonMetres;
 }
 
 /** The same of a superposition stage `ratio` faster than the differential's case, no more than `maxDeltaNm` between the wheels. */
-export function superpositionYawNm(car: VectorCar, unit: { ratio: number; maxDeltaNm: number }, atRadiusM: number): number {
+export function superpositionYawNm(car: VectorCar, unit: { ratio: number; maxDeltaNm: NewtonMetres }, atRadiusM: Metres): NewtonMetres {
   const lead = clamp((unit.ratio - car.trackM / (2 * atRadiusM)) / LEAD_BAND, 0, 1);
-  return lead * Math.min(car.massKg * car.wheelbaseM * YAW_PER_TURN * VECTOR_LATERAL_G * G, (unit.maxDeltaNm * car.trackM) / (2 * car.radiusM));
+  return (lead * Math.min(car.massKg * car.wheelbaseM * YAW_PER_TURN * VECTOR_LATERAL_G * G, (unit.maxDeltaNm * car.trackM) / (2 * car.radiusM))) as NewtonMetres;
 }
 
 /** And of the brake on the inner wheel: it needs no lead, so it is the same on every radius. */
-export const brakeYawNm = (car: VectorCar): number => car.massKg * car.wheelbaseM * BRAKE_YAW_PER_TURN * VECTOR_LATERAL_G * G;
+export const brakeYawNm = (car: VectorCar): NewtonMetres => (car.massKg * car.wheelbaseM * BRAKE_YAW_PER_TURN * VECTOR_LATERAL_G * G) as NewtonMetres;
 
 // ---- What the figures are made of ----
 
 /** The window of the figures, s after the gas: the clutches and the tyres have answered, and the speed has hardly changed. @source drivetrains/vector-scene */
-export const VECTOR_FROM_S = 0.3;
+export const VECTOR_FROM_S = Seconds(0.3);
 /** @source drivetrains/vector-scene */
-export const VECTOR_TO_S = 1.5;
+export const VECTOR_TO_S = Seconds(1.5);
 
 export interface VectorFigures {
   /** Mean yaw moment of the wheels' thrust over the window, N·m, and the mean understeer angle, rad. */
-  yawNm: number;
-  understeer: number;
+  yawNm: NewtonMetres;
+  understeer: Radians;
   /** Speed once the car has gone `arcM` from the gas on, m/s. */
-  speedMs: number;
+  speedMs: MetresPerS;
   /** Heat of the brakes and of the wheels' clutches from the gas on over the same way, J. */
-  brakeJ: number;
-  clutchJ: number;
+  brakeJ: Joules;
+  clutchJ: Joules;
 }
 
 /** How far a car goes in its record from the gas on, m. */
-export function arcOf(record: K2Record): number {
+export function arcOf(record: K2Record): Metres {
   const v = carChannel('v');
   let arc = 0;
   for (let i = Math.round(GAS_S / record.sampleS); i < record.samples - 1; i++) arc += record.data[i * K2_STRIDE + v]! * record.sampleS;
-  return arc;
+  return arc as Metres;
 }
 
 /** The figures of a lane over the way every lane has gone (`arcM`, the shortest of arcOf). */
-export function vectorFigures(record: K2Record, tracksM: readonly [number, number], arcM: number): VectorFigures {
+export function vectorFigures(record: K2Record, tracksM: readonly [Metres, Metres], arcM: Metres): VectorFigures {
   const m = newK2Moment();
-  const out: VectorFigures = { yawNm: 0, understeer: 0, speedMs: 0, brakeJ: 0, clutchJ: 0 };
+  const out: VectorFigures = { yawNm: 0 as NewtonMetres, understeer: 0 as Radians, speedMs: 0 as MetresPerS, brakeJ: 0 as Joules, clutchJ: 0 as Joules };
   let n = 0;
   for (let t = GAS_S + VECTOR_FROM_S; t <= Math.min(k2Duration(record), GAS_S + VECTOR_TO_S) + 1e-9; t += record.sampleS) {
-    sampleK2(record, t, m);
-    out.yawNm += driveYawNm(m.fx, tracksM);
-    out.understeer += m.understeer;
+    sampleK2(record, t as Seconds, m);
+    out.yawNm = (out.yawNm + driveYawNm(m.fx, tracksM)) as NewtonMetres;
+    out.understeer = (out.understeer + m.understeer) as Radians;
     n++;
   }
-  out.yawNm /= Math.max(1, n);
-  out.understeer /= Math.max(1, n);
+  out.yawNm = (out.yawNm / Math.max(1, n)) as NewtonMetres;
+  out.understeer = (out.understeer / Math.max(1, n)) as Radians;
   const { data, sampleS } = record;
   const from = Math.round(GAS_S / sampleS);
   const read = (i: number, channel: number): number => data[i * K2_STRIDE + channel]!;
@@ -153,9 +154,9 @@ export function vectorFigures(record: K2Record, tracksM: readonly [number, numbe
   let i = from;
   for (; i < record.samples - 1 && arc < arcM - 1e-6; i++) {
     arc += read(i, carChannel('v')) * sampleS;
-    out.clutchJ += all(i, 'sideW') * sampleS;
+    out.clutchJ = (out.clutchJ + all(i, 'sideW') * sampleS) as Joules;
   }
-  out.speedMs = read(i, carChannel('v'));
-  out.brakeJ = all(i, 'brakeJ') - all(from, 'brakeJ');
+  out.speedMs = read(i, carChannel('v')) as MetresPerS;
+  out.brakeJ = (all(i, 'brakeJ') - all(from, 'brakeJ')) as Joules;
   return out;
 }

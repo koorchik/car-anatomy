@@ -24,7 +24,7 @@ import { createLoad } from '../src/engine/loads.ts';
 import type { CrankInput } from '../src/engine/load.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
-import { CrankNm, CrankRadPerS, KmPerH, RAD_S_PER_RPM, Seconds } from '../src/shared/units.ts';
+import { CrankNm, CrankRadPerS, KmPerH, MetresPerS, RAD_S_PER_RPM, Seconds } from '../src/shared/units.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { RL, RR } from '../src/vehicle/wheel-bus.ts';
@@ -67,7 +67,7 @@ describe('the PDK\'s gears in the car', () => {
     for (const g of cd.gears) {
       const veh = carVehicle(cd);
       const v = 20;
-      setRolling(cd, veh, v, g);
+      setRolling(cd, veh, MetresPerS(v), g);
       const s = veh.solver;
       const crank = s.core.members.indexOf('crank');
       const engine = s.memberSpeed(crank);
@@ -89,7 +89,7 @@ describe('the gearbox section\'s standing start', () => {
     let swaps = 0;
     let was = '';
     dynamicRun(cd, {
-      maxS: 12,
+      maxS: Seconds(12),
       observe: (veh, phase) => {
         if (phase === 'swap') worst = Math.min(worst, (veh.chassis as LongitudinalChassis).ax);
         if (phase === 'swap' && was !== 'swap') swaps++;
@@ -181,7 +181,7 @@ describe('the car on the crank with its PDK', () => {
     const manual = driveOf(factoryBuild('porsche-911-carrera-t-992'));
     let least = Infinity;
     dynamicRun(manual.cd as CarDrive, {
-      maxS: 8,
+      maxS: Seconds(8),
       observe: (veh, phase) => {
         if (phase === 'shift') least = Math.min(least, (veh.chassis as LongitudinalChassis).ax);
       },
@@ -254,7 +254,7 @@ describe('the car on the crank with its PDK', () => {
     const b = new VehicleLoad(drive.spec);
     const J = drive.map.inertia;
     const crank = { omega: 2000 * RAD_S_PER_RPM };
-    const input = (c: { omega: number }): CrankInput => ({ omega: CrankRadPerS(c.omega), pedal: 1, engineNm: CrankNm(fullLoadTorque(drive.map, c.omega)), engineInertia: J, state: 'running' });
+    const input = (c: { omega: number }): CrankInput => ({ omega: CrankRadPerS(c.omega), pedal: 1, engineNm: fullLoadTorque(drive.map, CrankRadPerS(c.omega)), engineInertia: J, state: 'running' });
     const step = (load: VehicleLoad, c: { omega: number }): void => {
       const i = input(c);
       const tq = load.step(i, Seconds(DT));

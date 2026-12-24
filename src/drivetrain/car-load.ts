@@ -5,7 +5,7 @@
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
 import { fullLoadNm, peakTorque } from '../engine/torque-map.ts';
-import { CrankRpm, type KilogramSquareMetres, Seconds } from '../shared/units.ts';
+import { CrankNm, type KilogramSquareMetres, Metres, Newtons, Seconds, type WheelNm } from '../shared/units.ts';
 import { brakeFrontShare } from '../vehicle/brake-share.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
@@ -44,12 +44,12 @@ export const BRAKE_FLOORED_G = 1.2;
  * front to rear by the site's one rule (brakeFrontShare), or by `front`, the share of a car whose own brakes the site
  * has on record (src/brakes/force-share.ts).
  */
-export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>, front?: number): number[] {
+export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>, front?: number): WheelNm[] {
   const { car } = cd;
   front ??= brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
   const force = BRAKE_FLOORED_G * drivingMassKg(car) * G;
   const at = (i: number) => (force * (i === FL || i === FR ? front : 1 - front) * cd.radius[i]!) / 2;
-  return [at(FL), at(FR), at(RL), at(RR)];
+  return [at(FL), at(FR), at(RL), at(RR)] as WheelNm[];
 }
 
 /**
@@ -82,7 +82,7 @@ export function manualSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore): Manua
     input: memberIndex(core, cd.box.spec.input),
     output: memberIndex(core, cd.box.spec.output),
     gears,
-    sleeveN: dual ? DCT_SLEEVE_N : RUN.sleeveN,
+    sleeveN: Newtons(dual ? DCT_SLEEVE_N : RUN.sleeveN),
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
     ...(cd.gearbox.amt ? { amt: { ...cd.gearbox.amt, peakNm: peakTorque(cd.map).nm, limitRpm: cd.map.limitRpm } } : {}),
@@ -101,18 +101,18 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
     ratios: cd.gears.map((g) => g.ratio),
     efficiencies: cd.gears.map((g) => g.efficiency),
     finalDrive: 'awd' in cd ? overallRatio(cd, cd.gears[0]!.name) / cd.gears[0]!.ratio : cd.axle.ratio,
-    radiusM,
+    radiusM: Metres(radiusM),
     idleRpm: cd.map.idleRpm,
     limitRpm: cd.map.limitRpm,
-    fullLoadNm: (rpm) => fullLoadNm(cd.map, CrankRpm(rpm)),
+    fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
   });
   // Ahead of the final drives the output is a shaft of the box, which turns that much faster and against the crank.
   const ahead = control.gears[0]!.ratio < 0;
   const perOutput = ahead && 'awd' in cd ? (-radiusM * cd.gears[0]!.ratio) / overallRatio(cd, cd.gears[0]!.name) : radiusM;
   const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
   return {
-    ...control, manual, map, radiusM: perOutput, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
-    idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,
+    ...control, manual, map, radiusM: Metres(perOutput), roadWheels: undriven, roadRadiusM: Metres(cd.radius[undriven[0]]!),
+    idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: CrankNm(POWER_OFF_SHARE * peakTorque(cd.map).nm),
   };
 }
 

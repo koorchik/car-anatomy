@@ -47,6 +47,7 @@ import { ADDED, presetNote, turnNote } from './words.ts';
 import './designer.css';
 import type { BodyCarId } from '../../../data/ids.ts';
 import { oneOf } from '../../../shared/parse.ts';
+import type { Seconds } from '../../../shared/units.ts';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
@@ -64,7 +65,7 @@ export class DrivetrainDesignerPage {
   stage!: DesignStage;
   private readonly labels = document.createElement('div');
   /** The site's 0–100 of the donors asked about so far. */
-  private readonly sites = new Map<string, number | null>();
+  private readonly sites = new Map<string, Seconds | null>();
   private perf: DrivelinePerformance = evaluateDriveline(factoryDesign(DEFAULT_DONOR));
   /** The design the visitor kept to compare with; null: the donor as made. */
   private pinned: DrivelineDesign | null = null;
@@ -269,9 +270,9 @@ export class DrivetrainDesignerPage {
 
   private gotSite(donor: BodyCarId, seconds: number | null): void {
     if (this.sites.has(donor)) return;
-    this.sites.set(donor, seconds);
+    this.sites.set(donor, seconds as Seconds | null);
     if (this.design.donor !== donor) return;
-    this.perf = evaluateDriveline(this.design, { siteTo100S: seconds });
+    this.perf = evaluateDriveline(this.design, { siteTo100S: seconds as Seconds | null });
     this.before = null;
     if (this.present) this.write();
   }

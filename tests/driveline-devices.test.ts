@@ -24,7 +24,7 @@ import { dynamicRun, quasiStaticRun } from '../src/drivetrain/runs.ts';
 import { DrivetrainSolver, LOCKED, SLIP } from '../src/drivetrain/solver.ts';
 import type { ViscousHumpDef } from '../src/drivetrain/spec.ts';
 import { setState, stateOf } from '../src/shared/state.ts';
-import { RAD_S_PER_RPM } from '../src/shared/units.ts';
+import { JoulesPerKelvin, KelvinDifference, MetresPerS, NewtonMetres, NewtonMetreSecondsPerRad, RAD_S_PER_RPM, Seconds } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
@@ -40,7 +40,7 @@ const withCentre = (centre: CentreDef, change: (awd: AwdCar) => Partial<AwdCar> 
   return awdDriveOf({ ...base, awd: { ...awd, ...change(awd) } });
 };
 const coupled = (primary: 'front' | 'rear', overspeed = 0, maxNm = 300): AwdDrive =>
-  withCentre({ device: { kind: 'coupling', maxNm, lagS: 0.1, control: 'predictive' }, frontShare: primary === 'front' ? 1 : 0, lock: false, overspeed });
+  withCentre({ device: { kind: 'coupling', maxNm: NewtonMetres(maxNm), lagS: Seconds(0.1), control: 'predictive' }, frontShare: primary === 'front' ? 1 : 0, lock: false, overspeed });
 
 const shaft = (s: DrivetrainSolver, id: string): number => s.springApplied[s.core.springs.ids.indexOf(id)]!;
 const speed = (s: DrivetrainSolver, id: string): number => s.memberSpeed(memberIndex(s.core, id));
@@ -60,7 +60,7 @@ function bench(ad: AwdDrive, o: { front: number; rear: number; caseNm: number; s
     s.anchorSpeed[RL] = s.anchorSpeed[RR] = o.rear * up;
     s.memberTorque[c] = o.caseNm * Math.min(1, Math.max(0, t / 0.2 - 1));
     o.each?.(s, t);
-    s.step(H);
+    s.step(Seconds(H));
     for (let k = 0; k < 4; k++) s.anchorAngle[k]! += H * s.anchorSpeed[k]!;
   }
   return s;
@@ -100,7 +100,7 @@ describe('a coupling passes torque only from the faster shaft: the rear axle dri
       each: (solver, t) => {
         control ??= new CouplingControl(solver, device, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
         // The pedal goes down at 0.5 s; before it, a control that asks for nothing.
-        if (t >= 0.5) control.step(solver, H, 1);
+        if (t >= 0.5) control.step(solver, Seconds(H), 1);
         at.push(control.capacity);
       },
     });
@@ -290,7 +290,7 @@ describe('a part-time drive: a dog and no centre gears', () => {
 describe('the rig and the figures on cars with these devices', () => {
   const rigOf = (ad: AwdDrive) => new AwdRig({ build: (o) => awdDriveOf(ad, o) });
   const crown = withCentre({ device: { kind: 'torsen' }, frontShare: 0.4, lock: false, lockToFront: 0.3, lockToRear: 0.25 });
-  const gearless = withCentre({ device: { kind: 'viscous', nmPerRadS: 20 }, frontShare: 0, lock: false, overspeed: 0.01 });
+  const gearless = withCentre({ device: { kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(20) }, frontShare: 0, lock: false, overspeed: 0.01 });
 
   it('every centre the rig offers builds, and a comparison device brings nothing of the own one', () => {
     for (const ad of [crown, gearless, partTime('front')]) {
@@ -317,7 +317,7 @@ describe('the rig and the figures on cars with these devices', () => {
     rig.setGround(1, 'ice');
     rig.go(true);
     // Still gathering speed: once the car has caught up with the held engine nothing pulls at either end.
-    rig.advance(1);
+    rig.advance(Seconds(1));
     const r = rig.readings();
     expect(Math.abs(r.frontShaftNm)).toBeLessThan(0.05 * r.rearShaftNm);
     expect(r.v).toBeGreaterThan(2);
@@ -338,7 +338,7 @@ describe('the rig and the figures on cars with these devices', () => {
       const ad = awdDriveOf({ ...base, car: { ...base.car, tyre: { ...base.car.tyre, size: '225/35 R18', sizeRear: size } }, awd: coupled(primary).awd });
       const radius = ad.radius[primary === 'front' ? FL : RL]!;
       // Both at the same engine speed, so the same torque.
-      return { n: awdWheelForceN(ad, ad.gears[0]!, 10 * radius)!, radius, eta: ad[primary].efficiency };
+      return { n: awdWheelForceN(ad, ad.gears[0]!, MetresPerS(10 * radius))!, radius, eta: ad[primary].efficiency };
     };
     const [f, r] = [force('front'), force('rear')];
     expect(f.radius).toBeLessThan(0.97 * r.radius);
@@ -363,7 +363,7 @@ describe('hub reductions', () => {
   it("the LuAZ's crawler gear comes to 38.4 overall: 7.2 × 4.125 × 1.294", () => {
     const ad = partTime('front');
     expect((overallRatio(ad, '1') / ad.gears[0]!.ratio) * 7.2).toBeCloseTo(38.4, 1);
-    expect(awdWheelForceN(ad, ad.gears[0]!, 2 / LUAZ_HUBS)! / awdWheelForceN(partTime('front', { hubRatio: null }), ad.gears[0]!, 2)!).toBeCloseTo(LUAZ_HUBS, 2);
+    expect(awdWheelForceN(ad, ad.gears[0]!, MetresPerS(2 / LUAZ_HUBS))! / awdWheelForceN(partTime('front', { hubRatio: null }), ad.gears[0]!, MetresPerS(2))!).toBeCloseTo(LUAZ_HUBS, 2);
   });
 
   it('a self-locking differential ahead of the hubs keeps its bias at the wheels', () => {
@@ -447,10 +447,10 @@ describe('a torque-sensing centre with a value each way: the front share stops a
 
 describe('a viscous coupling with its hump', () => {
   // A light coupling with short times, so that the heating fits a test [no real car's figures].
-  const hump: ViscousHumpDef = { maxNm: 900, onK: 60, offK: 20, heatJPerK: 50, coolingS: 3 };
+  const hump: ViscousHumpDef = { maxNm: NewtonMetres(900), onK: KelvinDifference(60), offK: KelvinDifference(20), heatJPerK: JoulesPerKelvin(50), coolingS: Seconds(3) };
   const C = 2;
   const viscous = (frontShare: number, own: ViscousHumpDef | null = hump): AwdDrive =>
-    withCentre({ device: { kind: 'viscous', nmPerRadS: C, ...(own ? { hump: own } : {}) }, frontShare, lock: false });
+    withCentre({ device: { kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(C), ...(own ? { hump: own } : {}) }, frontShare, lock: false });
   const controlled = (ad: AwdDrive, solver: DrivetrainSolver) => new ViscousHumpControl(solver, humpOf(ad.centre)!, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
 
   it('no gears, rear driven (the 993 and 996 Carrera 4): the front gets c·Δω, and only from slip', () => {
@@ -474,7 +474,7 @@ describe('a viscous coupling with its hump', () => {
     let touched = -1;
     let before = 0;
     const each = (x: DrivetrainSolver) => {
-      control.step(x, H);
+      control.step(x, Seconds(H));
       if (!control.touching) before = shaft(x, REAR_SHAFT);
       else if (touched < 0) touched = x.time;
     };
@@ -495,7 +495,7 @@ describe('a viscous coupling with its hump', () => {
     bench(ad, {
       front: 30, rear: 30, caseNm: 0, seconds: 3 * hump.coolingS, solver: s,
       each: (x) => {
-        control.step(x, H);
+        control.step(x, Seconds(H));
         if (released < 0 && !control.touching) released = x.time;
         // The wheels have come to one speed and the plates have caught the shafts: from here they turn as one.
         if (caught === null && x.time - start > 0.3) [caught, rise] = [between(x), control.riseK];
@@ -522,7 +522,7 @@ describe('a viscous coupling with its hump', () => {
     const dw = (2 / 3) * Math.sqrt((hump.onK * hump.heatJPerK) / (C * hump.coolingS));
     const s = new DrivetrainSolver(ad.core);
     const control = controlled(ad, s);
-    bench(ad, { front: 30 + dw / base.awd.rear.finalDrive.ratio, rear: 30, caseNm: 0, seconds: 5 * hump.coolingS, solver: s, each: (x) => control.step(x, H) });
+    bench(ad, { front: 30 + dw / base.awd.rear.finalDrive.ratio, rear: 30, caseNm: 0, seconds: 5 * hump.coolingS, solver: s, each: (x) => control.step(x, Seconds(H)) });
     expect(control.riseK).toBeCloseTo((4 / 9) * hump.onK, 0);
     expect(control.touching).toBe(false);
   });
@@ -531,7 +531,7 @@ describe('a viscous coupling with its hump', () => {
     const ad = viscous(1);
     const [a, b] = [new DrivetrainSolver(ad.core), new DrivetrainSolver(ad.core)];
     const [ca, cb] = [controlled(ad, a), controlled(ad, b)];
-    const run = (s: DrivetrainSolver, c: ViscousHumpControl, seconds: number) => bench(ad, { front: 40, rear: 30, caseNm: 0, seconds, solver: s, each: (x) => c.step(x, H) });
+    const run = (s: DrivetrainSolver, c: ViscousHumpControl, seconds: number) => bench(ad, { front: 40, rear: 30, caseNm: 0, seconds, solver: s, each: (x) => c.step(x, Seconds(H)) });
     run(a, ca, 2);
     expect(ca.touching).toBe(true);
     expect(setState(b, stateOf(a))).toBe(true);
@@ -545,9 +545,9 @@ describe('a viscous coupling with its hump', () => {
   });
 
   it('runs in the standing start of the site, and has no place in an axle', () => {
-    const run = awdDynamicRun(viscous(0.41), { maxS: 2 });
+    const run = awdDynamicRun(viscous(0.41), { maxS: Seconds(2) });
     expect(run.speeds.at(-1)!).toBeGreaterThan(5);
-    expect(() => buildAwdDrive(STI, { rearDifferential: { kind: 'viscous', nmPerRadS: 20, hump } })).toThrow(/between the axles/);
+    expect(() => buildAwdDrive(STI, { rearDifferential: { kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(20), hump } })).toThrow(/between the axles/);
   });
 });
 
@@ -555,7 +555,7 @@ describe('the description reads the devices both ways', () => {
   const records = (): DrivelineRecords => ({ car: base.car, driveline: drivelineOfAwdCar(base.awd), gearbox: base.gearbox, map: base.map });
 
   it('a coupling, a dog and hubs come back as they went', () => {
-    const coupling = { maxNm: 500, lagS: 0.1, control: 'slip' } as const;
+    const coupling = { maxNm: NewtonMetres(500), lagS: Seconds(0.1), control: 'slip' } as const;
     const links: InterAxleLink[] = [
       { kind: 'coupling', primary: 'rear', coupling, overspeed: 0.01 },
       { kind: 'coupling', primary: 'front', coupling, overspeed: 0 },
@@ -584,10 +584,10 @@ describe('the description reads the devices both ways', () => {
   it('refuses a record with more between the axles than its link can say', () => {
     const dog: CentreDef = { device: { kind: 'open' }, frontShare: 1, lock: true, partTime: { engaged: false } };
     const read = (centre: CentreDef) => () => drivelineOfAwdCar({ ...base.awd, centre });
-    expect(read({ ...dog, clutchNm: 300 })).toThrow(/only its dog/);
-    expect(read({ ...dog, device: { kind: 'viscous', nmPerRadS: 20 } })).toThrow(/only its dog/);
+    expect(read({ ...dog, clutchNm: NewtonMetres(300) })).toThrow(/only its dog/);
+    expect(read({ ...dog, device: { kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(20) } })).toThrow(/only its dog/);
     expect(read({ ...coupled('rear').awd.centre, lockToFront: 0.2, lockToRear: 0.2 })).toThrow(/coupling/);
-    expect(() => withCentre({ ...dog, clutchNm: 300 })).toThrow(/only its dog/);
+    expect(() => withCentre({ ...dog, clutchNm: NewtonMetres(300) })).toThrow(/only its dog/);
   });
 
   it('refuses hubs that let go of an axle always driven', () => {

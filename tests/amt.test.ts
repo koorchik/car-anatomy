@@ -89,10 +89,10 @@ describe('the actuator across threads', () => {
     const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(CAR)!.engine)!)).sim);
     sim.attach(new LoadedCrank(cd.map, load));
     load.command({ kind: 'vehicle', action: 'amt', on: true });
-    const story = new DriveStory(cd, load, sim, { ...defaultStory(cd), idleS: 0.3, keepFoot: true });
+    const story = new DriveStory(cd, load, sim, { ...defaultStory(cd), idleS: Seconds(0.3), keepFoot: true });
     const dt = 1 / 2000;
     while (!(load.amt!.phase === 'sync' && story.shifts.length === 1) && story.time < 30) {
-      story.drive(dt);
+      story.drive(Seconds(dt));
       sim.step(Seconds(dt));
     }
     expect(load.amt!.phase).toBe('sync');
@@ -129,12 +129,12 @@ describe('a downshift asked of the actuator', () => {
     const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(CAR)!.engine)!)).sim);
     sim.attach(new LoadedCrank(cd.map, load));
     load.command({ kind: 'vehicle', action: 'amt', on: true });
-    const story = new DriveStory(cd, load, sim, { ...defaultStory(cd), idleS: 0.3, keepFoot: true });
+    const story = new DriveStory(cd, load, sim, { ...defaultStory(cd), idleS: Seconds(0.3), keepFoot: true });
     const dt = 1 / 2000;
     const m = load.control;
     const third = m.gearIndex('3')!;
     while (!(m.sleeve === third && !load.amt!.active && sim.rpm > 6000) && story.time < 30) {
-      story.drive(dt);
+      story.drive(Seconds(dt));
       sim.step(Seconds(dt));
     }
     expect(sim.rpm).toBeGreaterThan(6000);

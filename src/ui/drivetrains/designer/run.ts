@@ -27,6 +27,7 @@ import { num, pct, signed, signedGap, surfaceName, TIE_S, unitsWhole } from '../
 import type { DesignStage } from './stage.ts';
 import { PROBLEMS, RUN_NAMES, runNote } from './words.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
+import { KmPerH, Metres, Radians, Seconds } from '../../../shared/units.ts';
 
 /** The run's own slow speed: a start to 100 km/h in a third of a minute. */
 const READABLE = 0.3;
@@ -39,7 +40,7 @@ const THUMB_PX = 6;
 /** A car that spins goes past any angle worth a scale. */
 const CHART_MAX_DEG = 30;
 /** A launch that has not come to 100 km/h by now has said what it had to, s; the slowest preset that gets there on snow takes some 31. */
-const LAUNCH_MAX_S = 35;
+const LAUNCH_MAX_S = Seconds(35);
 /** Speed on the 40 m circle, km/h: half a g on a dry road, and what snow, or a car too weak for the other, still holds. */
 const CIRCLE_KMH = 50;
 const SLOW_CIRCLE_KMH = 30;
@@ -51,11 +52,11 @@ export const RUN_SURFACES: readonly RunSurface[] = ['dry', 'snow'];
 const strong = new Map<string, boolean>();
 
 /** The speed a donor's circle starts at: the design's own and the donor's as made alike. */
-export function circleKmh(donor: BodyCarId, surface: RunSurface): number {
-  if (surface !== 'dry') return SLOW_CIRCLE_KMH;
+export function circleKmh(donor: BodyCarId, surface: RunSurface): KmPerH {
+  if (surface !== 'dry') return KmPerH(SLOW_CIRCLE_KMH);
   let fast = strong.get(donor);
   if (fast === undefined) strong.set(donor, (fast = evaluateDriveline(factoryDesign(donor)).dry.toHundredS !== null));
-  return fast ? CIRCLE_KMH : SLOW_CIRCLE_KMH;
+  return fast ? KmPerH(CIRCLE_KMH) : KmPerH(SLOW_CIRCLE_KMH);
 }
 
 /** The request of a design's run. */
@@ -93,7 +94,7 @@ export function chartValues(kind: DesignRunKind, r: K2Record, samples: number): 
   const m = newK2Moment();
   return Float64Array.from({ length: samples }, (_, i) => {
     if (i >= r.samples) return Number.NaN;
-    sampleK2(r, i * r.sampleS, m);
+    sampleK2(r, Seconds(i * r.sampleS), m);
     return kind === 'launch' ? m.v * 3.6 : Math.max(-CHART_MAX_DEG, Math.min(CHART_MAX_DEG, m.understeer * DEG));
   });
 }
@@ -300,10 +301,10 @@ export class RunDeck {
         this.redraw();
       }
     }
-    sampleK2(record, this.at, m);
+    sampleK2(record, Seconds(this.at), m);
     const grounds = stage.frame.grounds as DrivelineGround[];
     grounds.fill(this.surface);
-    replayFrame(m, stage.replay, wayAt(way.turn, record.sampleS, this.at), wayAt(way.way, record.sampleS, this.at), stage.frame);
+    replayFrame(m, stage.replay, Radians(wayAt(way.turn, record.sampleS, Seconds(this.at))), Metres(wayAt(way.way, record.sampleS, Seconds(this.at))), stage.frame);
     replayOverlay(m, stage.replay, stage.shafts, stage.clutches, stage.stiffness, stage.overlay);
     this.since += dt;
     const due = this.since >= FIGURES_EVERY;

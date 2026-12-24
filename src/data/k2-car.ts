@@ -13,7 +13,7 @@ import { withModes } from '../drivetrain/control/drive-mode.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { oneAxleDrive, twoAxleDrive, type AxleDevice, type AxleName, type BrakeControlDef, type Driveline } from '../drivetrain/driveline.ts';
 import { buildEngine } from '../engine/kinematics.ts';
-import { Kilograms, Millimetres } from '../shared/units.ts';
+import { Kilograms, Millimetres, type Seconds } from '../shared/units.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import { axleOf, withAxle, type ChassisDesign } from '../suspension-designer/design.ts';
 import { onTyre } from '../suspension-designer/tyre-fit.ts';
@@ -196,5 +196,5 @@ export function k2RunOf(r: K2Request, stepS?: number): K2Run {
   const { car } = k2Build(r);
   const box = ownDriveline(r.car)!.power;
   if (r.mode) car.load = withModes(car.load, driveModesOfBox('gearbox' in box ? box.gearbox : null)?.modes);
-  return new K2Run(car, { ...run, surfaceMu: r.surfaceMu, ...(lockCentre === undefined ? {} : { lockCentre }), ...(r.centreClutch === undefined ? {} : { centreClutch: r.centreClutch }), ...(r.sideSplit ? { sideSplit: r.sideSplit } : {}), ...(r.mode ? { mode: r.mode } : {}) }, stepS);
+  return new K2Run(car, { ...run, surfaceMu: r.surfaceMu, ...(lockCentre === undefined ? {} : { lockCentre }), ...(r.centreClutch === undefined ? {} : { centreClutch: r.centreClutch }), ...(r.sideSplit ? { sideSplit: r.sideSplit } : {}), ...(r.mode ? { mode: r.mode } : {}) }, stepS as Seconds | undefined);
 }

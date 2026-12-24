@@ -39,6 +39,7 @@ import { carryingBrakes, knownSpec } from './brakes.ts';
 import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
 import { atPressures, evaluateSteps, type CarPerformance } from './evaluate.ts';
+import { CrankRpm } from '../shared/units.ts';
 
 /** A build on the road, whichever axles it drives (`'awd' in cd`). */
 export interface DriveBuild<D extends CarDrive | AwdDrive = CarDrive | AwdDrive> {
@@ -99,7 +100,7 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   // The quasi-static model's upshifts and pauses, so the straight's run is the protocol of the builder's 0–100 km/h. A
   // car with both axles driven shifts as in awd-runs.ts, short of the limiter; as made it is that run's own protocol.
   const atMost = cd.map.limitRpm - RUN.shiftMarginRpm;
-  const shifts = !('awd' in cd) ? perf.gearbox.shifts : isFactory(perf.build) ? [] : perf.gearbox.shifts.map((s) => ({ ...s, rpmBefore: Math.min(s.rpmBefore, atMost) }));
+  const shifts = !('awd' in cd) ? perf.gearbox.shifts : isFactory(perf.build) ? [] : perf.gearbox.shifts.map((s) => ({ ...s, rpmBefore: CrankRpm(Math.min(s.rpmBefore, atMost)) }));
   // Brakes on record, or of the build's own design, stop with their split, as in the brakes section.
   const brakes = knownSpec(perf.build);
   // The modes of the box in the car, whichever car it came from (src/data/drive-modes.ts).

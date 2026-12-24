@@ -15,7 +15,7 @@ import { oneAxleDrive, twoAxleDrive, type AxleDevice, type DrivenAxle, type Driv
 import { awdRunMasses, drivenWheels } from '../drivetrain/launch-spec.ts';
 import { runMasses } from '../drivetrain/runs.ts';
 import { CARS } from '../data/cars.ts';
-import { Kilograms } from '../shared/units.ts';
+import { Kilograms, Millimetres, Newtons } from '../shared/units.ts';
 import { refit } from '../tyres/refit.ts';
 import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import type { AxleTyres } from '../vehicle/car-tyre.ts';
@@ -64,7 +64,7 @@ export function designDriveline(d: GearboxDesign, base: Driveline, gearboxId: Ge
     power: { gearbox: gearboxId },
     front: geared(base.front),
     rear: geared(base.rear),
-    clutch: d.type === 'dct' ? null : { outerMm: d.clutchMm, innerMm: (2 * d.clutchMm) / 3, clampN: d.clampN },
+    clutch: d.type === 'dct' ? null : { outerMm: Millimetres(d.clutchMm), innerMm: Millimetres((2 * d.clutchMm) / 3), clampN: Newtons(d.clampN) },
   };
   if (!sameDevice(d, own.device)) out[main] = { ...out[main]!, device: designDifferential(d) };
   return out;

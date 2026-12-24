@@ -38,7 +38,7 @@ import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap
 import { OVERFULL } from '../../suspension/lap-wheels.ts';
 import { reliefBarOf } from '../../systems/oil.ts';
 import { cgPoint, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
-import { BarGauge, CrankRpm, Metres, RpmPerS, Seconds } from '../../shared/units.ts';
+import { BarGauge, CrankRpm, Metres, Radians, RpmPerS, Seconds } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance, type LapSample } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
@@ -671,12 +671,12 @@ export class CarLapMode {
     let pose = this.gears.get(gear);
     if (!pose) {
       const state = box.states.find((s) => s.kind === 'gear' && s.name === String(gear));
-      if (!state) return (this.neutral ??= poseAt(box, box.states.find((s) => s.kind === 'neutral')?.name ?? box.states[0]!.name, 0));
-      const at = poseAt(box, state.name, 0);
+      if (!state) return (this.neutral ??= poseAt(box, box.states.find((s) => s.kind === 'neutral')?.name ?? box.states[0]!.name, Radians(0)));
+      const at = poseAt(box, state.name, Radians(0));
       pose = { ...at, ratio: state.ratio!, angles: at.angles };
       this.gears.set(gear, pose);
     }
-    memberAngles(box, input, input / pose.ratio, pose.angles);
+    memberAngles(box, Radians(input), Radians(input / pose.ratio), pose.angles);
     return pose;
   }
 

@@ -7,7 +7,7 @@
 import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
 import { launchOmega } from '../../drivetrain/runs.ts';
 import { leakCharge, motoringTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
-import { type CrankRpm, RPM_PER_RAD_S } from '../../shared/units.ts';
+import { type CrankRadPerS, type CrankRpm, RPM_PER_RAD_S } from '../../shared/units.ts';
 import type { M, Ms, N } from '../units.ts';
 
 export interface Overrun {
@@ -58,7 +58,7 @@ export function overrunOf({ map, gears, spin, radius, shares }: OverrunParts): O
         const box = rpm(k, v) / RPM_PER_RAD_S;
         if (rpm(k, v) > map.limitRpm) return;
         const engine = k === 0 ? Math.max(box, launch) : box;
-        best = Math.max(best, (g.ratio * (g.efficiency * fullLoadTorque(map, engine) - spin.a - spin.b * box)) / radius);
+        best = Math.max(best, (g.ratio * (g.efficiency * fullLoadTorque(map, engine as CrankRadPerS) - spin.a - spin.b * box)) / radius);
       });
       return best as N;
     },

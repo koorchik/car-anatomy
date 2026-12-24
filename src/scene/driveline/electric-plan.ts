@@ -12,7 +12,7 @@
 // Front-axle frame of the car, like plan.ts.
 
 import type { AxleName, Driveline, DrivenAxle, MotorAxleDef } from '../../drivetrain/driveline-record.ts';
-import { type Metres, RAD_PER_DEG } from '../../shared/units.ts';
+import { type Degrees, type Metres, Millimetres, RAD_PER_DEG } from '../../shared/units.ts';
 import { carPoint, type CarBody, type CarPackaging, type Vec3 } from '../../vehicle/car.ts';
 import type { ShellCar } from '../car/body-shell.ts';
 import { deviceOf, OUTER_JOINT_IN_M, wheelsOf, type AxlePlan, type CarPlan, type DrivePlan, type FinalPlan } from './plan.ts';
@@ -27,12 +27,12 @@ export interface ElectricInputs {
 /** A pair of helical gears: the driving teeth first, and the size they are cut to. */
 export interface PairPlan {
   teeth: [number, number];
-  module: number;
-  helix: number;
-  pressureAngle: number;
-  faceMm: number;
+  module: Millimetres;
+  helix: Degrees;
+  pressureAngle: Degrees;
+  faceMm: Millimetres;
   /** Middle of the gears to the car's right of the differential's, mm. */
-  rightMm: number;
+  rightMm: Millimetres;
 }
 
 /** A motor with its first pair of gears; the second pair is the axle's final drive (DrivePlan.final). */
@@ -78,8 +78,8 @@ const PINION_TEETH: readonly [number, number] = [20, 27];
 const COUNTER_UP = (35 * Math.PI) / 180;
 const ROTOR_UP = (-10 * Math.PI) / 180;
 /** The gears across the car, mm: their middles to the right of the differential's, and their widths. */
-const SECOND = { rightMm: 40, faceMm: 28 };
-const FIRST = { rightMm: 77, faceMm: 22 };
+const SECOND = { rightMm: Millimetres(40), faceMm: Millimetres(28) };
+const FIRST = { rightMm: Millimetres(77), faceMm: Millimetres(22) };
 /** Right end of the motor with its windings, clear of the gears beside it, mm. */
 const MOTOR_RIGHT_MM = 8;
 /** Inner joints of the halfshafts of a car whose record has none, m from the middle [estimate: clear of the gears]. */
@@ -111,8 +111,8 @@ export function reductionTeeth(ratio: number): [[number, number], [number, numbe
 }
 
 /** A pair whose big gear has this pitch radius, mm. */
-const pairOf = (teeth: [number, number], bigR: number, at: { rightMm: number; faceMm: number }): PairPlan => ({
-  teeth, module: (2 * bigR * Math.cos(HELIX * RAD_PER_DEG)) / teeth[1], helix: HELIX, pressureAngle: PRESSURE_ANGLE, ...at,
+const pairOf = (teeth: [number, number], bigR: number, at: { rightMm: Millimetres; faceMm: Millimetres }): PairPlan => ({
+  teeth, module: ((2 * bigR * Math.cos(HELIX * RAD_PER_DEG)) / teeth[1]) as Millimetres, helix: HELIX as Degrees, pressureAngle: PRESSURE_ANGLE as Degrees, ...at,
 });
 
 function motorPlan(which: AxleName, m: MotorAxleDef, ratio: number, centre: Vec3): MotorPlan {

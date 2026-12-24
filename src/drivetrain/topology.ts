@@ -16,6 +16,7 @@
 //
 // The audio thread never calls this: it gets flat arrays from the solver stage. Kinematics only, no DOM, no text.
 
+import { KilogramSquareMetres, Millimetres, Radians } from '../shared/units.ts';
 import { direction, gearGeometry, internalMeshPhase, meshPhase, pairGeometry, type PairGeometry, wrap } from './gear-geometry.ts';
 import { type Matrix, multiply, nullSpace, solveMinNorm } from './linalg.ts';
 import type { GearboxSpec, GearDef } from './spec.ts';
@@ -83,16 +84,16 @@ export interface MeshInfo {
   /** For a bevel pair, the equivalent spur pair at the outer module: it gives the tangential force on the outer pitch circle. */
   geometry: PairGeometry;
   /** Distance between the two axes in the data, mm; 0 for a bevel pair. */
-  axisDistance: number;
+  axisDistance: Millimetres;
   /** Direction from a's axis to b's, rad, clockwise from +Y seen from the front. */
-  direction: number;
+  direction: Radians;
 }
 
 export interface Gearbox {
   spec: GearboxSpec;
   members: string[];
   /** kg·m², in `members` order: data inertia plus the gears' own. */
-  inertia: number[];
+  inertia: KilogramSquareMetres[];
   /** Permanent links in member space: one row per mesh, then one per coupling, then one per grounded member. */
   links: Matrix;
   /** ω = P·φ̇, members × base coordinates. */
@@ -104,7 +105,7 @@ export interface Gearbox {
   meshes: MeshInfo[];
   states: StateInfo[];
   /** Angle of tooth 0 of every gear with every member at angle 0, rad. */
-  phases: Record<string, number>;
+  phases: Record<string, Radians>;
   /**
    * Planets by member id: where each copy stands round its carrier's axis with the carrier at angle 0 (rad, the gear
    * angle convention), and, per planet gear, each copy's tooth-0 angle with every member at angle 0. Copy 0 is the
@@ -116,10 +117,10 @@ export interface Gearbox {
 export interface PlanetCopies {
   carrier: string;
   /** Distance from the carrier's axis to the planets' axes, mm. */
-  radius: number;
+  radius: Millimetres;
   /** Direction of each copy from the carrier's axis, rad. */
-  angles: number[];
-  phases: Record<string, number[]>;
+  angles: Radians[];
+  phases: Record<string, Radians[]>;
 }
 
 const cache = new WeakMap<GearboxSpec, Gearbox>();
@@ -159,7 +160,7 @@ export function buildGearbox(spec: GearboxSpec): Gearbox {
   }
 
   // 1. Inertias. A planet member stands for `count` planets, and their mass orbits with the carrier.
-  const inertia = spec.members.map((m) => m.inertia ?? 0);
+  const inertia = spec.members.map((m) => m.inertia ?? KilogramSquareMetres(0));
   for (const g of spec.gears) {
     const r = (g.module * g.teeth) / Math.cos((g.helix * Math.PI) / 180) / 2000;
     const bore = (g.bore ?? 0) / 2000;
@@ -168,16 +169,16 @@ export function buildGearbox(spec: GearboxSpec): Gearbox {
     if (g.internal) {
       // A ring: a steel band from its reference circle out to a rim of RING_RIM modules; its drum is member inertia.
       const rOut = r + (RING_RIM * g.module) / 1000;
-      inertia[at(g.member, `gear ${g.id}`)]! += (STEEL_DENSITY * Math.PI * (g.faceWidth / 1000) * (rOut ** 4 - r ** 4)) / 2;
+      inertia[at(g.member, `gear ${g.id}`)] = KilogramSquareMetres(inertia[at(g.member, `gear ${g.id}`)]! + (STEEL_DENSITY * Math.PI * (g.faceWidth / 1000) * (rOut ** 4 - r ** 4)) / 2);
       continue;
     }
     const spin = (STEEL_DENSITY * Math.PI * (g.faceWidth / 1000) * (r ** 4 - bore ** 4)) / 2;
-    inertia[at(g.member, `gear ${g.id}`)]! += count * spin;
+    inertia[at(g.member, `gear ${g.id}`)] = KilogramSquareMetres(inertia[at(g.member, `gear ${g.id}`)]! + count * spin);
     if (owner.carrier) {
       const mass = STEEL_DENSITY * Math.PI * (g.faceWidth / 1000) * (r ** 2 - bore ** 2);
       const own = axisOf(owner.id);
       const centre = axisOf(owner.carrier);
-      inertia[at(owner.carrier, `carrier of ${owner.id}`)]! += count * mass * ((Math.hypot(own.x - centre.x, own.y - centre.y) / 1000) ** 2);
+      inertia[at(owner.carrier, `carrier of ${owner.id}`)] = KilogramSquareMetres(inertia[at(owner.carrier, `carrier of ${owner.id}`)]! + count * mass * ((Math.hypot(own.x - centre.x, own.y - centre.y) / 1000) ** 2));
     }
   }
 
@@ -203,7 +204,7 @@ export function buildGearbox(spec: GearboxSpec): Gearbox {
     if (bevel !== ((axisA.across === undefined) !== (axisB.across === undefined))) {
       throw new Error(`${spec.id}: mesh ${mesh.a}/${mesh.b}: only a bevel pair, and every bevel pair, has one axis across the shafts`);
     }
-    const axisDistance = bevel ? 0 : Math.hypot(axisB.x - axisA.x, axisB.y - axisA.y);
+    const axisDistance = Millimetres(bevel ? 0 : Math.hypot(axisB.x - axisA.x, axisB.y - axisA.y));
     if (internal && !mesh.carrier) throw new Error(`${spec.id}: internal mesh ${mesh.a}/${mesh.b} needs its carrier`);
     const geometry = pairGeometry(a, b);
     if (!bevel && Math.abs(geometry.centre - axisDistance) > CENTRE_TOLERANCE) {
@@ -211,7 +212,7 @@ export function buildGearbox(spec: GearboxSpec): Gearbox {
     }
     return {
       a: a.id, b: b.id, memberA: a.member, memberB: b.member, carrier: mesh.carrier ?? null, internal, bevel,
-      geometry, axisDistance, direction: bevel ? 0 : direction(axisA, axisB),
+      geometry, axisDistance, direction: bevel ? Radians(0) : direction(axisA, axisB),
     };
   });
   for (const [a, b] of spec.couplings) {
@@ -336,12 +337,12 @@ function powerPath(box: Gearbox, closed: string[], speeds: number[]): Pick<State
  * Bevel pairs are left out: a gear only in a bevel pair has no phase here.
  * @source gearboxes/tooth-phase
  */
-function meshPhases(spec: GearboxSpec, meshes: MeshInfo[], gearOf: (id: string) => GearDef): Record<string, number> {
-  const phases: Record<string, number> = {};
+function meshPhases(spec: GearboxSpec, meshes: MeshInfo[], gearOf: (id: string) => GearDef): Record<string, Radians> {
+  const phases: Record<string, Radians> = {};
   const pending = new Set(spec.gears.filter((g) => meshes.some((m) => !m.bevel && (m.a === g.id || m.b === g.id))).map((g) => g.id));
   while (pending.size) {
     const first = pending.values().next().value!;
-    phases[first] = 0;
+    phases[first] = Radians(0);
     pending.delete(first);
     const queue = [first];
     while (queue.length) {
@@ -351,10 +352,10 @@ function meshPhases(spec: GearboxSpec, meshes: MeshInfo[], gearOf: (id: string) 
         const from = gearOf(id);
         const to = gearOf(mesh.a === id ? mesh.b : mesh.a);
         const phi = mesh.a === id ? mesh.direction : mesh.direction + Math.PI;
-        const theta = mesh.internal ? internalMeshPhase(phases[id]!, from.teeth, to.teeth, phi, !!from.internal) : meshPhase(phases[id]!, from.teeth, to.teeth, phi);
+        const theta = mesh.internal ? internalMeshPhase(phases[id]!, from.teeth, to.teeth, Radians(phi), !!from.internal) : meshPhase(phases[id]!, from.teeth, to.teeth, Radians(phi));
         if (to.id in phases) {
           const pitch = (2 * Math.PI) / to.teeth;
-          const off = wrap(theta - phases[to.id]!) % pitch;
+          const off = wrap(Radians(theta - phases[to.id]!)) % pitch;
           if (Math.min(off, pitch - off) > 1e-6) throw new Error(`${spec.id}: gear ${to.id} cannot mesh with both neighbours (assembly condition)`);
           continue;
         }
@@ -390,8 +391,8 @@ function planetCopies(
     const own = axisOf(member.id);
     const radius = Math.hypot(own.x - centre.x, own.y - centre.y);
     const first = direction(centre, own);
-    const angles = Array.from({ length: n }, (_, k) => wrap(first + (2 * Math.PI * k) / n));
-    const copies: PlanetCopies = { carrier: member.carrier, radius, angles, phases: {} };
+    const angles = Array.from({ length: n }, (_, k) => wrap(Radians(first + (2 * Math.PI * k) / n)));
+    const copies: PlanetCopies = { carrier: member.carrier, radius: Millimetres(radius), angles, phases: {} };
     for (const gear of spec.gears.filter((g) => g.member === member.id)) {
       const own = meshes.filter((m) => m.a === gear.id || m.b === gear.id);
       for (const m of own) {
@@ -414,22 +415,22 @@ function planetCopies(
           k === 0
             ? phases[gear.id]!
             : partner.internal
-              ? internalMeshPhase(phases[partner.id]!, partner.teeth, gear.teeth, angle, true)
-              : meshPhase(phases[partner.id]!, partner.teeth, gear.teeth, angle);
+              ? internalMeshPhase(Radians(phases[partner.id]!), partner.teeth, gear.teeth, angle, true)
+              : meshPhase(Radians(phases[partner.id]!), partner.teeth, gear.teeth, angle);
         for (const m of own) {
           if (m === lead && k > 0) continue;
           const mate = partnerOf(m);
           const expected = mate.internal
-            ? internalMeshPhase(theta, gear.teeth, mate.teeth, angle + Math.PI, false)
-            : meshPhase(theta, gear.teeth, mate.teeth, angle + Math.PI);
+            ? internalMeshPhase(Radians(theta), gear.teeth, mate.teeth, Radians(angle + Math.PI), false)
+            : meshPhase(Radians(theta), gear.teeth, mate.teeth, Radians(angle + Math.PI));
           const pitch = (2 * Math.PI) / mate.teeth;
-          const off = wrap(expected - phases[mate.id]!) % pitch;
+          const off = wrap(Radians(expected - phases[mate.id]!)) % pitch;
           if (Math.min(off, pitch - off) > 1e-6) {
             throw new Error(`${spec.id}: ${n} planets ${gear.id} cannot all mesh with ${mate.id} (assembly condition)`);
           }
         }
         return theta;
-      });
+      }) as Radians[];
     }
     out[member.id] = copies;
   }
@@ -437,7 +438,7 @@ function planetCopies(
 }
 
 /** The gear's angle when its member has turned by `memberAngle` (rad, positive in the crank's direction). */
-export const gearAngle = (box: Gearbox, gear: string, memberAngle: number): number => wrap((box.phases[gear] ?? 0) + memberAngle);
+export const gearAngle = (box: Gearbox, gear: string, memberAngle: Radians): Radians => wrap(Radians((box.phases[gear] ?? 0) + memberAngle));
 
 export const stateByName = (box: Gearbox, name: string): StateInfo => {
   const s = box.states.find((x) => x.name === name);

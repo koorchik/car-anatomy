@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { generatedOutline, LAB_PAIR, profileHalfAngle, wheelCentre, wheelAngle, type LabGear, type LabPair } from '../../drivetrain/tooth-lab.ts';
+import type { Millimetres, Radians } from '../../shared/units.ts';
 import { MM } from '../geometry.ts';
 import { tag, type ViewMode } from '../model-types.ts';
 import type { PartDictionary } from '../parts-registry.ts';
@@ -179,7 +180,7 @@ export class ToothPairModel extends GearboxSceneBase {
   update(frame: ToothPairFrame): void {
     const lab = this.lab;
     this.pinion.rotation.z = -frame.theta;
-    this.wheel.rotation.z = -wheelAngle(lab, frame.theta);
+    this.wheel.rotation.z = -wheelAngle(lab, frame.theta as Radians);
     if (frame.jammed !== this.jammed) {
       this.jammed = frame.jammed;
       for (const m of this.gearSolids) {
@@ -216,7 +217,7 @@ export class ToothPairModel extends GearboxSceneBase {
       const alpha = lab.pair.alphaWt;
       const rw = g.rb / Math.cos(alpha);
       // As tooth-lab.ts contactCount: the driving flank of tooth k meets the line at s_k in the middle section.
-      const s0 = g.rb * (theta + profileHalfAngle(g, lab.pinion.tooth, rw, lab.thinning) + Math.tan(alpha));
+      const s0 = g.rb * (theta + profileHalfAngle(g, lab.pinion.tooth, rw as Millimetres, lab.thinning) + Math.tan(alpha));
       const p = lab.pbt;
       const front = g.rb * twistAt(g, half);
       const back = g.rb * twistAt(g, -half);

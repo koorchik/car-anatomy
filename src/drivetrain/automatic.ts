@@ -8,6 +8,7 @@
 // output held, a unit torque on the input; with no motion left the accelerations are zero and the lock torques are the
 // static ones.
 
+import { FrictionCoefficient, type KilogramSquareMetres, type Metres, Millimetres, NewtonMetres, NewtonMetreSecondsPerRad, Newtons, Seconds } from '../shared/units.ts';
 import { torqueRatio } from './converter.ts';
 import {
   BRAKE, buildCore, converterLaunchDraft, gearboxDraft, gearLossDraft, mergeDrafts, type ConverterParts, type CoreDraft, type DrivetrainCore,
@@ -22,13 +23,13 @@ import { buildGearbox, type Gearbox } from './topology.ts';
  * 500 rpm and 6–19 N·m at 5000 rpm by gear and line pressure (research §9) [estimate within it: 4 and 13.5].
  * @source gearboxes/spin-loss-automatic
  */
-export const AUTOMATIC_SPIN_LOSS: SpinLossDef = { a: 3, b: 0.02 };
+export const AUTOMATIC_SPIN_LOSS: SpinLossDef = { a: NewtonMetres(3), b: NewtonMetreSecondsPerRad(0.02) };
 /** Static capacity of a pack over the largest torque it holds [estimate]. @source gearboxes/wet-clutch */
 export const PACK_RESERVE = 1.3;
 
 /** Friction of a wet pack of `plates` friction plates (two faces each) between these radii, mm, before its clamp. @source gearboxes/wet-clutch */
 const wetPack = (plates: number, rIn: number, rOut: number, clampN: number): FrictionDef => ({
-  faces: 2 * plates, rIn, rOut, ...WET_PACK, stribeck: DRY_STRIBECK, clampN, actuator: 'hydraulic',
+  faces: 2 * plates, rIn: Millimetres(rIn), rOut: Millimetres(rOut), ...WET_PACK, stribeck: DRY_STRIBECK, clampN: Newtons(clampN), actuator: 'hydraulic',
 });
 
 /**
@@ -63,7 +64,7 @@ export function elementTorquesByState(spec: GearboxSpec): Map<string, Map<string
     core.elements.ids.forEach((id, e) => (s.command[e] = state.closed.includes(id) ? 1 : 0));
     s.memberTorque[input] = 1;
     s.drive[output] = 0;
-    s.step(1e-3);
+    s.step(Seconds(1e-3));
     out.set(state.name, new Map(state.closed.map((id) => [id, Math.abs(s.torque[core.elements.ids.indexOf(id)]!)])));
   }
   return out;
@@ -75,7 +76,7 @@ export function elementTorquesByState(spec: GearboxSpec): Map<string, Map<string
  * loss.
  * @source gearboxes/wet-clutch
  */
-export function withPlanetaryFriction(spec: GearboxSpec, ratedInputNm: number): GearboxSpec {
+export function withPlanetaryFriction(spec: GearboxSpec, ratedInputNm: NewtonMetres): GearboxSpec {
   const perInput = elementTorquePerInput(spec);
   const design = ratedInputNm * torqueRatio(0);
   const packs = new Map((spec.packs ?? []).map((p) => [p.element, p]));
@@ -88,7 +89,7 @@ export function withPlanetaryFriction(spec: GearboxSpec, ratedInputNm: number): 
       if (!p) throw new Error(`${spec.id}: element ${e.id} has no plate pack to size`);
       const unit = wetPack(p.plates, p.rIn, p.rOut, 1);
       const perN = unit.muStatic * ((p.rIn + p.rOut) / 2000) * unit.faces;
-      return { ...e, friction: { ...unit, clampN: (PACK_RESERVE * perInput.get(e.id)! * design) / perN } };
+      return { ...e, friction: { ...unit, clampN: Newtons((PACK_RESERVE * perInput.get(e.id)! * design) / perN) } };
     }),
   };
 }
@@ -96,12 +97,12 @@ export function withPlanetaryFriction(spec: GearboxSpec, ratedInputNm: number): 
 /** What hangs on an automatic's output in the lab: the car as one inertia behind its final drive, and its brake. */
 export interface AutomaticLoad {
   /** The car on its driven wheels as one inertia, m·r² plus the wheels, kg·m², behind `finalDrive`. */
-  wheelInertia: number;
+  wheelInertia: KilogramSquareMetres;
   finalDrive: number;
   /** Brake torque at the wheels with the pedal floored, N·m. */
-  brakeNm: number;
+  brakeNm: NewtonMetres;
   /** Rolling radius of the driven tyres, m, for the road speed. */
-  radiusM: number;
+  radiusM: Metres;
 }
 
 /** Member of the car's wheels in the automatic's lab core. */
@@ -114,8 +115,8 @@ export function automaticCore(box: Gearbox, parts: ConverterParts, load: Automat
     links: [[[box.spec.output, 1], [WHEELS, -load.finalDrive]]],
     springs: [], elements: [], prefer: [WHEELS], drag: null, meshes: [],
   };
-  const brake: FrictionDef = { faces: 2, rIn: 100, rOut: 150, muStatic: 0.4, muKinetic: 0.36, stribeck: DRY_STRIBECK, clampN: 0, actuator: 'hydraulic' };
-  brake.clampN = load.brakeNm / (brake.muStatic * ((brake.rIn + brake.rOut) / 2000) * brake.faces);
+  const brake: FrictionDef = { faces: 2, rIn: Millimetres(100), rOut: Millimetres(150), muStatic: FrictionCoefficient(0.4), muKinetic: FrictionCoefficient(0.36), stribeck: DRY_STRIBECK, clampN: Newtons(0), actuator: 'hydraulic' };
+  brake.clampN = Newtons(load.brakeNm / (brake.muStatic * ((brake.rIn + brake.rOut) / 2000) * brake.faces));
   wheels.elements.push({ id: BRAKE, kind: 'friction', a: WHEELS, b: null, friction: brake });
   return buildCore(mergeDrafts(converterLaunchDraft(box.spec.input, parts), gearboxDraft(box), gearLossDraft(box, true), wheels));
 }

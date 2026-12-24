@@ -34,7 +34,7 @@ import { buildGearbox, type Gearbox } from './topology.ts';
 import { ratioLimits } from './variator.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
-import { CrankRpm, type KilogramSquareMetres, Seconds } from '../shared/units.ts';
+import { CrankNm, CrankRadPerS, CrankRpm, KilogramSquareMetres, type KmPerH, type Metres, MetresPerS, type Millimetres, Seconds } from '../shared/units.ts';
 
 const RPM = 30 / Math.PI;
 
@@ -48,15 +48,15 @@ export interface CvtCar {
   finalDrive: FinalDriveDesc;
   differential: DifferentialDef;
   /** The rear axle of an all-wheel-drive car: its differential and the propshaft to it (length from the transfer to the pinion, m). */
-  rear: { differential: DifferentialDef; propshaft: PropshaftDef; propshaftLengthM: number } | null;
+  rear: { differential: DifferentialDef; propshaft: PropshaftDef; propshaftLengthM: Metres } | null;
   /** Converter stall speed of the car's engine, rpm: sizes K_stall (kForStall). */
-  stallRpm: number;
+  stallRpm: CrankRpm;
   /** The control locks the converter from this road speed up, km/h. */
-  lockupKmh: number;
+  lockupKmh: KmPerH;
   /** One driven halfshaft as a solid steel shaft between its joints, mm and m. */
-  halfshaft: { diameterMm: number; lengthM: number };
+  halfshaft: { diameterMm: Millimetres; lengthM: Metres };
   /** One wheel with its tyre, hub and brake disc, kg·m². */
-  wheelInertia: number;
+  wheelInertia: KilogramSquareMetres;
   sources: readonly Source[];
   /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
   secondary: readonly Source[];
@@ -138,9 +138,9 @@ export function cvtDriveOf(records: CvtRecords): CvtDrive {
   const box = buildGearbox(gearboxSpec(gearbox));
   const variator = box.spec.variator!;
   const peakNm = Math.max(...Array.from({ length: 61 }, (_, k) => brakeTorque(map, CrankRpm(map.idleRpm + ((map.limitRpm - map.idleRpm) * k) / 60), 1)));
-  const kStall = kForStall((rpm) => brakeTorque(map, CrankRpm(rpm), 1), cvt.stallRpm);
+  const kStall = kForStall((rpm) => brakeTorque(map, rpm, 1), cvt.stallRpm);
   const damper = converterDamper(map.inertia);
-  const launch = converterLaunchDraft(box.spec.input, { engineInertia: map.inertia, damper, turbineInertia: TURBINE_INERTIA, kStall, lockup: lockupClutch(peakNm) });
+  const launch = converterLaunchDraft(box.spec.input, { engineInertia: map.inertia, damper, turbineInertia: TURBINE_INERTIA, kStall, lockup: lockupClutch(CrankNm(peakNm)) });
   const r = tyreRadiiM(car);
   const k = shaftTorsion(cvt.halfshaft.diameterMm, cvt.halfshaft.lengthM);
   const efficiency = FINAL_DRIVE_EFFICIENCY[cvt.finalDrive.kind];
@@ -148,7 +148,7 @@ export function cvtDriveOf(records: CvtRecords): CvtDrive {
   // the crown wheel turns forward, the sign flip a bevel pair may take (topology.ts): the axle hangs on a member that
   // turns the other way round with the shaft.
   const front: CoreDraft = {
-    members: [{ id: FRONT_SHAFT, inertia: 0 }], links: [[[FRONT_SHAFT, 1], [box.spec.output, 1]]], springs: [], elements: [], prefer: [], drag: null, meshes: [],
+    members: [{ id: FRONT_SHAFT, inertia: KilogramSquareMetres(0) }], links: [[[FRONT_SHAFT, 1], [box.spec.output, 1]]], springs: [], elements: [], prefer: [], drag: null, meshes: [],
   };
   const frontAxle: AxleParts = { ratio: cvt.finalDrive.ratio, efficiency, differential: cvt.differential, propshaft: null, halfshaftStiffness: k, wheelInertia: cvt.wheelInertia, slots: [FL, FR] };
   const parts = [launch, gearboxDraft(box), variatorDraft(box.spec, desc.variatorEfficiency), front, axleDraft(FRONT_SHAFT, frontAxle)];
@@ -157,7 +157,7 @@ export function cvtDriveOf(records: CvtRecords): CvtDrive {
     const tube = tubeTorsion(p.tubeOuterMm, p.tubeWallMm, cvt.rear.propshaftLengthM);
     const stiffness = p.couplingNmPerRad ? seriesStiffness(tube, p.couplingNmPerRad) : tube;
     const inertia = tubeInertia(p.tubeOuterMm, p.tubeWallMm, cvt.rear.propshaftLengthM) + 2 * PROPSHAFT_FITTINGS;
-    parts.push(prefixDraft(axleDraft(FRONT_SHAFT, { ...frontAxle, differential: cvt.rear.differential, propshaft: { stiffness, inertia }, slots: [RL, RR] }), REAR));
+    parts.push(prefixDraft(axleDraft(FRONT_SHAFT, { ...frontAxle, differential: cvt.rear.differential, propshaft: { stiffness, inertia: KilogramSquareMetres(inertia) }, slots: [RL, RR] }), REAR));
   }
   return {
     ...records, box, desc, variator, kStall, damper,
@@ -169,7 +169,7 @@ export function cvtDriveOf(records: CvtRecords): CvtDrive {
 }
 
 /** Engine speed of the map's peak power, rad/s. @source gearboxes/numerics */
-export function peakPowerOmega(map: EngineTorqueMap): number {
+export function peakPowerOmega(map: EngineTorqueMap): CrankRadPerS {
   let best = 0;
   let at = map.idleRpm;
   for (let rpm = map.idleRpm; rpm <= map.limitRpm; rpm = CrankRpm(rpm + 25)) {
@@ -179,7 +179,7 @@ export function peakPowerOmega(map: EngineTorqueMap): number {
       at = rpm;
     }
   }
-  return at / RPM;
+  return CrankRadPerS(at / RPM);
 }
 
 /** The control's plain data for this car on this core. @source gearboxes/cvt-control */
@@ -189,7 +189,7 @@ export function cvtSpec(cd: CvtDrive, core: DrivetrainCore): CvtSpec {
   const reduction = reductionRatio(desc);
   const minOmega = map.idleRpm / RPM;
   const powerOmega = peakPowerOmega(map);
-  const line = operatingLine(map, minOmega * 1.3, powerOmega);
+  const line = operatingLine(map, CrankRadPerS(minOmega * 1.3), powerOmega);
   const low = limits.low * reduction;
   const high = limits.high * reduction;
   // The steps mode: CVT_STEPS overall ratios spread evenly in ln i over the whole range [ours: Subaru publishes no
@@ -211,14 +211,14 @@ export function cvtSpec(cd: CvtDrive, core: DrivetrainCore): CvtSpec {
     maxRate: variator.maxRate,
     capacity: { mu: variator.mu, safety: variator.safety, sheaveHalfAngle: variator.sheaveHalfAngle },
     stepRatios: steps,
-    idleOmega: minOmega,
+    idleOmega: CrankRadPerS(minOmega),
     powerOmega,
-    limitOmega: map.limitRpm / RPM,
+    limitOmega: CrankRadPerS(map.limitRpm / RPM),
     map,
     fullLoadNm: Array.from({ length: 25 }, (_, k) => brakeTorque(map, CrankRpm(map.idleRpm + ((map.limitRpm - map.idleRpm) * k) / 24), 1)),
     ...line,
     powerW: line.lineW[line.lineW.length - 1]!,
-    lockupSpeed: cd.cvt.lockupKmh / 3.6,
+    lockupSpeed: MetresPerS(cd.cvt.lockupKmh / 3.6),
     radius: drivenTyreRadiusM(cd.car),
     finalDrive: cd.cvt.finalDrive.ratio,
     brakeNm: brakeTorques(cd),

@@ -20,7 +20,7 @@ import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
 import { RampRoad, WheelBars } from '../../../scene/driveline/ramp-road.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
-import { CrankRpm } from '../../../shared/units.ts';
+import { type Metres, Newtons, Seconds, Watts } from '../../../shared/units.ts';
 import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -81,7 +81,7 @@ export class RampScene implements LayoutScene {
   private failed = false;
   private since = Number.POSITIVE_INFINITY;
   private readonly rims = new Float64Array(WHEELS);
-  private readonly push: RampPush = { slopeN: 0, pullN: 0 };
+  private readonly push: RampPush = { slopeN: Newtons(0), pullN: Newtons(0) };
   private readonly lifts = new Float64Array(WHEELS);
   private readonly figuresOf: FourFigures = { frontN: 0, rearN: 0, restFrontN: 1, restRearN: 1, frontNm: 0, rearNm: 0, frontOmega: 0, rearOmega: 0, couplingNm: 0, slip: this.rims, hubRatio: 1 };
 
@@ -245,7 +245,7 @@ export class RampScene implements LayoutScene {
           shafts: host.stage.overlays.labels.map((l) => l.id),
           clutches: FOUR_CLUTCHES,
           stiffness: scales.stiffness,
-          fullW: mapValue(drive.map, drive.map.wotNm, CrankRpm(AWD_RIG_RPM)) * AWD_RIG_RPM * RAD,
+          fullW: Watts(mapValue(drive.map, drive.map.wotNm, AWD_RIG_RPM) * AWD_RIG_RPM * RAD),
           frontShare: centre?.frontShare ?? drive.awd.centre.frontShare,
         },
         record,
@@ -284,7 +284,7 @@ export class RampScene implements LayoutScene {
     if (!run) {
       stage.lean(null);
       this.road!.setDistance(0);
-      pose.groundM = [0, 0, 0, 0];
+      pose.groundM = [0, 0, 0, 0] as Metres[];
       stage.overlay.fz.fill(0);
       stage.draw(pose);
       if (this.since === Number.POSITIVE_INFINITY) this.write();
@@ -301,7 +301,7 @@ export class RampScene implements LayoutScene {
       }
       if (this.over !== was) this.since = Number.POSITIVE_INFINITY;
     }
-    const m = run.read(this.at);
+    const m = run.read(Seconds(this.at));
     run.frame(pose);
     run.overlay(stage.overlay);
     const mode = modeOf(this.step, this.words);

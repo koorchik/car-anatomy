@@ -12,11 +12,12 @@
 // input shaft turns on its own while its clutch is open. Its clutches close at once on the table (only sleeves take
 // time), a shaft the engaged gear drives turns at the speed that gear gives it, and a free one coasts down.
 
+import { type CrankRpm, type Radians, Seconds } from '../shared/units.ts';
 import type { Gearbox, StateInfo } from './topology.ts';
 import type { SleevePlace } from './spec.ts';
 
 /** Sleeve travel from neutral to a gear, seconds (gearboxes plan, stage 1b). @source gearboxes/table-drive */
-export const SLEEVE_TRAVEL_S = 0.2;
+export const SLEEVE_TRAVEL_S = Seconds(0.2);
 /** How fast a synchroniser matches the output to the gear while its sleeve closes in, s. @source gearboxes/table-drive */
 const SYNC_TAU = 0.03;
 /** How fast the free output coasts down in neutral on the table, s. @source gearboxes/table-drive */
@@ -46,7 +47,7 @@ export function sleeveSides(box: Gearbox): Map<string, { sleeve: SleevePlace; si
 }
 
 /** Member angles from the input and output angles: ω = P·φ̇ integrates to θ = P·φ (any other base coordinate stays 0). */
-export function memberAngles(box: Gearbox, input: number, output: number, out: number[] = new Array<number>(box.members.length).fill(0)): number[] {
+export function memberAngles(box: Gearbox, input: Radians, output: Radians, out: number[] = new Array<number>(box.members.length).fill(0)): number[] {
   const inputIndex = box.basis.indexOf(box.spec.input);
   const outputIndex = box.basis.indexOf(box.spec.output);
   for (let i = 0; i < box.P.length; i++) {
@@ -60,7 +61,7 @@ export function memberAngles(box: Gearbox, input: number, output: number, out: n
  * The pose with a state fully engaged and the input at `input` rad. In a gear the output follows the input through
  * the ratio; in neutral it stands at `output`.
  */
-export function poseAt(box: Gearbox, stateName: string, input: number, output = 0): TablePose {
+export function poseAt(box: Gearbox, stateName: string, input: Radians, output = 0): TablePose {
   const state = box.states.find((s) => s.name === stateName);
   if (!state) throw new Error(`${box.spec.id}: no state ${stateName}`);
   const sides = sleeveSides(box);
@@ -70,7 +71,7 @@ export function poseAt(box: Gearbox, stateName: string, input: number, output = 
     if (at) sleeves[at.sleeve.id] = at.side;
   }
   const out = state.kind === 'gear' ? input / state.ratio! : output;
-  return { angles: memberAngles(box, input, out), sleeves, meshPower: box.meshes.map((_, j) => state.meshLoads?.[j]?.power ?? 0) };
+  return { angles: memberAngles(box, input, out as Radians), sleeves, meshPower: box.meshes.map((_, j) => state.meshLoads?.[j]?.power ?? 0) };
 }
 
 export class TableDrive {
@@ -153,7 +154,7 @@ export class TableDrive {
   }
 
   /** Advances by `dt` seconds with the input turning at `inputRpm`. */
-  step(dt: number, inputRpm: number): void {
+  step(dt: Seconds, inputRpm: CrankRpm): void {
     const omega = (inputRpm * Math.PI) / 30;
     this.moveSleeves(dt);
     const home = this.home();
@@ -235,7 +236,7 @@ export class TableDrive {
   }
 
   private refresh(): void {
-    memberAngles(this.box, this.inputAngle, this.outputAngle, this.pose.angles);
+    memberAngles(this.box, this.inputAngle as Radians, this.outputAngle as Radians, this.pose.angles);
     for (let k = 0; k < this.extra.length; k++) {
       const col = this.extra[k]!;
       const angle = this.extraAngle[k]!;

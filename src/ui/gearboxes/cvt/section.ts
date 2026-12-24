@@ -26,7 +26,7 @@ import { t } from '../../../i18n/t.ts';
 import { CVT_PARTS } from '../../../scene/gearbox/cvt-parts.ts';
 import { CvtModel, type CvtFrame } from '../../../scene/gearbox/cvt-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { CrankRpm } from '../../../shared/units.ts';
+import { CrankRpm, KmPerH, Millimetres, Radians, Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -323,7 +323,7 @@ export class CvtSection implements Section {
 
   /** A new run in the present mode; it is computed in slices from the next frame on. */
   private startRun(): void {
-    this.run = new CvtRun(this.cd, { mode: this.mode, ...(this.mode === 'eco' ? { pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH } : {}), seconds: RUN_S, holdS: HOLD_S, every: SAMPLE_S });
+    this.run = new CvtRun(this.cd, { mode: this.mode, ...(this.mode === 'eco' ? { pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH } : {}), seconds: Seconds(RUN_S), holdS: Seconds(HOLD_S), every: Seconds(SAMPLE_S) });
     this.at = -HOLD_S;
     this.endWait = 0;
     this.waiting = false;
@@ -346,7 +346,7 @@ export class CvtSection implements Section {
   private compute(): void {
     const run = this.run;
     const t0 = performance.now();
-    while (!run.done && performance.now() - t0 < COMPUTE_MS) run.advance(COMPUTE_SLICE_S);
+    while (!run.done && performance.now() - t0 < COMPUTE_MS) run.advance(Seconds(COMPUTE_SLICE_S));
     if (run.done && this.mode === 'sport') this.noteZeroTo100(run.zeroTo100S);
   }
 
@@ -469,19 +469,19 @@ export class CvtSection implements Section {
     const w = Math.max(0, Math.min(1, f - k));
     const x = Object.assign(this.shownSample, a);
     if (a === b || w === 0) return x;
-    x.t = lerp(a.t, b.t, w);
-    x.kmh = lerp(a.kmh, b.kmh, w);
-    x.rpm = lerp(a.rpm, b.rpm, w);
+    x.t = Seconds(lerp(a.t, b.t, w));
+    x.kmh = KmPerH(lerp(a.kmh, b.kmh, w));
+    x.rpm = CrankRpm(lerp(a.rpm, b.rpm, w));
     x.ratio = lerp(a.ratio, b.ratio, w);
     x.overall = lerp(a.overall, b.overall, w);
-    x.rp = lerp(a.rp, b.rp, w);
-    x.rs = lerp(a.rs, b.rs, w);
-    x.primaryShift = lerp(a.primaryShift, b.primaryShift, w);
-    x.secondaryShift = lerp(a.secondaryShift, b.secondaryShift, w);
-    x.primaryAngle = lerp(a.primaryAngle, b.primaryAngle, w);
-    x.secondaryAngle = lerp(a.secondaryAngle, b.secondaryAngle, w);
-    x.outputAngle = lerp(a.outputAngle, b.outputAngle, w);
-    x.chainTravel = lerp(a.chainTravel, b.chainTravel, w);
+    x.rp = Millimetres(lerp(a.rp, b.rp, w));
+    x.rs = Millimetres(lerp(a.rs, b.rs, w));
+    x.primaryShift = Millimetres(lerp(a.primaryShift, b.primaryShift, w));
+    x.secondaryShift = Millimetres(lerp(a.secondaryShift, b.secondaryShift, w));
+    x.primaryAngle = Radians(lerp(a.primaryAngle, b.primaryAngle, w));
+    x.secondaryAngle = Radians(lerp(a.secondaryAngle, b.secondaryAngle, w));
+    x.outputAngle = Radians(lerp(a.outputAngle, b.outputAngle, w));
+    x.chainTravel = Millimetres(lerp(a.chainTravel, b.chainTravel, w));
     return x;
   }
 

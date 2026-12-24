@@ -16,6 +16,7 @@ import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan
 import { RAMP_M } from '../src/scene/driveline/train.ts';
 import { insideShare } from './mesh-inside.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
+import { NewtonMetres, NewtonMetreSecondsPerRad, Radians, Seconds } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -54,18 +55,18 @@ function rolled(model: DrivelineModel, metres: number, { ahead = 1, locked = fal
   const { front, rear, centre } = model.plan;
   [front, rear].forEach((axle, a) => {
     const angle = ((a === 0 ? ahead : 1) * metres * 1000) / axle.tyre.radiusMm;
-    frame.angles.wheels[2 * a] = frame.angles.wheels[2 * a + 1] = angle;
+    frame.angles.wheels[2 * a] = frame.angles.wheels[2 * a + 1] = Radians(angle);
     if (!axle.drive || (axle.drive.freewheel && !locked)) return;
     const [p, g] = axle.drive.hub?.teeth ?? [1, 1];
     const out = frame.angles.axles[a]!;
-    out.sides = [(angle * g) / p, (angle * g) / p];
-    out.diffCase = (angle * g) / p;
-    out.prop = out.pinion = (out.diffCase * axle.drive.final.teeth[1]) / axle.drive.final.teeth[0];
+    out.sides = [Radians((angle * g) / p), Radians((angle * g) / p)];
+    out.diffCase = Radians((angle * g) / p);
+    out.prop = out.pinion = Radians((out.diffCase * axle.drive.final.teeth[1]) / axle.drive.final.teeth[0]);
   });
   const [f, r] = frame.angles.axles;
   if (centre?.hung === 'front') f!.prop = r!.pinion;
   if (centre?.hung === 'rear') r!.prop = f!.pinion;
-  frame.angles.centreCase = 0.4 * f!.prop + 0.6 * r!.prop;
+  frame.angles.centreCase = Radians(0.4 * f!.prop + 0.6 * r!.prop);
   return frame;
 }
 
@@ -462,15 +463,15 @@ describe('what a page reads of the units', () => {
       withLink({ ...dog, freewheelHubs: true }),
       withHubs(sti, LUAZ_HUB_RATIO),
       withHubs(sti, 1.5),
-      withLink({ kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: 10 }, frontShare: 1, lock: false } }),
-      withLink({ kind: 'coupling', primary: 'front', coupling: { maxNm: 400, lagS: 0.1, control: 'predictive' }, overspeed: 0 }),
+      withLink({ kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(10) }, frontShare: 1, lock: false } }),
+      withLink({ kind: 'coupling', primary: 'front', coupling: { maxNm: NewtonMetres(400), lagS: Seconds(0.1), control: 'predictive' }, overspeed: 0 }),
       ...Object.keys(SAMPLES).map(sampleInputs),
     ];
     const keys = [...inputs.map((i) => drivelineKey(i)), ...CENTRE_BODIES.map((b) => drivelineKey(sti, [b]))];
     expect(new Set(keys).size).toBe(keys.length);
     expect(drivelineKey(inputsOf(STI))).toBe(keys[0]);
     // Capacity, lag and the state of the dog do not change what is built.
-    const coupling = (maxNm: number): string => drivelineKey(withLink({ kind: 'coupling', primary: 'front', coupling: { maxNm, lagS: maxNm / 4000, control: 'predictive' }, overspeed: 0 }));
+    const coupling = (maxNm: number): string => drivelineKey(withLink({ kind: 'coupling', primary: 'front', coupling: { maxNm: NewtonMetres(maxNm), lagS: Seconds(maxNm / 4000), control: 'predictive' }, overspeed: 0 }));
     expect(coupling(400)).toBe(coupling(900));
     expect(drivelineKey(withLink({ ...dog, engaged: false }))).toBe(keys[1]);
     // The engine is drawn too: another flywheel or pan is another picture.

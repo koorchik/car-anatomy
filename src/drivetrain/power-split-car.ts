@@ -6,7 +6,7 @@
 
 import type { EngineSpec } from '../engine/spec.ts';
 import { brakeTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { CrankRpm, type KilogramSquareMetres, Seconds } from '../shared/units.ts';
+import { CrankRadPerS, CrankRpm, KilogramSquareMetres, MetresPerS, NewtonMetres, RadPerS, Seconds, Watts } from '../shared/units.ts';
 import { drivingMassKg, drivenTyreRadiusM, tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { tyreFor, type Tyre } from '../vehicle/tyre.ts';
@@ -53,7 +53,7 @@ export interface PowerSplitDrive extends PowerSplitRecords {
   mg2: MotorLimits;
 }
 
-const limits = (m: MotorDef): MotorLimits => ({ maxNm: m.maxNm, maxW: 1000 * m.maxKw, maxOmega: m.maxRpm / RPM });
+const limits = (m: MotorDef): MotorLimits => ({ maxNm: m.maxNm, maxW: Watts(1000 * m.maxKw), maxOmega: RadPerS(m.maxRpm / RPM) });
 
 /** A power-split car ready to drive from its records. */
 export function powerSplitDriveOf(records: PowerSplitRecords): PowerSplitDrive {
@@ -96,7 +96,7 @@ export function powerSplitDriveOf(records: PowerSplitRecords): PowerSplitDrive {
  * full-load torque; past that share at `max`, the full load there. Powers rise with the speeds.
  * @source gearboxes/hybrid-control
  */
-export function operatingLine(map: EngineTorqueMap, minOmega: number, maxOmega: number): { lineW: number[]; lineOmega: number[] } {
+export function operatingLine(map: EngineTorqueMap, minOmega: CrankRadPerS, maxOmega: CrankRadPerS): { lineW: Watts[]; lineOmega: number[] } {
   const lineW: number[] = [];
   const lineOmega: number[] = [];
   const steps = 60;
@@ -109,7 +109,7 @@ export function operatingLine(map: EngineTorqueMap, minOmega: number, maxOmega: 
   }
   lineW.push(brakeTorque(map, CrankRpm(maxOmega * RPM), 1) * maxOmega);
   lineOmega.push(maxOmega);
-  return { lineW, lineOmega };
+  return { lineW: lineW as Watts[], lineOmega };
 }
 
 /** Inertia the engine's speed sees with the output held, kg·m²: the crank, the damper's mass and the box through P. */
@@ -127,7 +127,7 @@ export function thsSpec(pd: PowerSplitDrive, core: DrivetrainCore): ThsSpec {
   // Clear of the rev limiter, which cuts at limitRpm and lets go 180 rpm lower (loaded-crank.ts): an engine held on it
   // would bounce between fuel and cut.
   const maxOmega = Math.min(hybrid.control.engineMaxRpm, map.limitRpm - LIMITER_MARGIN_RPM) / RPM;
-  const line = operatingLine(map, minOmega, maxOmega);
+  const line = operatingLine(map, CrankRadPerS(minOmega), CrankRadPerS(maxOmega));
   // The engine's peak torque reaches the output through the ring: −k.mg1[1]/k.mg1[0] = (z_r/(z_s + z_r))·i_ring.
   const peakNm = Math.max(...Array.from({ length: 41 }, (_, i) => brakeTorque(map, CrankRpm((minOmega + ((maxOmega - minOmega) * i) / 40) * RPM), 1)));
   const engineAtOutput = (-kin.mg1[1] / kin.mg1[0]) * peakNm;
@@ -141,15 +141,15 @@ export function thsSpec(pd: PowerSplitDrive, core: DrivetrainCore): ThsSpec {
     mg2Limits: pd.mg2,
     battery: hybrid.battery,
     map,
-    engineInertia: engineSideInertia(pd, core),
-    startOmega: map.idleRpm / RPM,
-    minOmega,
-    maxOmega,
+    engineInertia: KilogramSquareMetres(engineSideInertia(pd, core)),
+    startOmega: CrankRadPerS(map.idleRpm / RPM),
+    minOmega: CrankRadPerS(minOmega),
+    maxOmega: CrankRadPerS(maxOmega),
     ...line,
-    systemW: 1000 * hybrid.control.systemKw,
-    maxOutputNm: pd.mg2.maxNm * Math.abs(kin.mg2) + engineAtOutput,
-    evMaxSpeed: hybrid.control.evMaxKmh / 3.6,
-    vmaxCap: car.published.vmaxLimited ? car.published.vmaxKmh / 3.6 : null,
+    systemW: Watts(1000 * hybrid.control.systemKw),
+    maxOutputNm: NewtonMetres(pd.mg2.maxNm * Math.abs(kin.mg2) + engineAtOutput),
+    evMaxSpeed: MetresPerS(hybrid.control.evMaxKmh / 3.6),
+    vmaxCap: (car.published.vmaxLimited ? car.published.vmaxKmh / 3.6 : null) as MetresPerS | null,
     radius: drivenTyreRadiusM(car),
     massKg: drivingMassKg(car),
     brakeNm: brakeTorques(pd),

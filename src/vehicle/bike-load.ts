@@ -108,7 +108,7 @@ export class BikeLoad extends GearedLoad<BikeLoadSpec, BikeReadings> {
     for (const e of s.events) {
       if (e.kind !== 'knock') continue;
       const d = this.spec.control.detents.find((x) => x.dog === e.element);
-      this.knocks.push({ t: this.time, gear: d?.name ?? '?', slip: Math.abs(this.slipBefore[e.element]!), energyJ: e.energyJ as Joules });
+      this.knocks.push({ t: this.time, gear: d?.name ?? '?', slip: Math.abs(this.slipBefore[e.element]!), energyJ: e.energyJ });
     }
     s.events = [];
   }

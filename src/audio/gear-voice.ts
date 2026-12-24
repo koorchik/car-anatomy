@@ -30,7 +30,7 @@
 import { Biquad, Noise } from './dsp.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { MeshWhine } from '../drivetrain/gear-whine.ts';
-import type { Hertz } from '../shared/units.ts';
+import type { Hertz, Joules, RadPerS } from '../shared/units.ts';
 
 const TAU = 2 * Math.PI;
 
@@ -150,15 +150,15 @@ export class GearVoice {
     } else this.targetHz = 0;
     if (sound.clunkJ > 0) {
       this.kick += Math.min(1, Math.sqrt(sound.clunkJ / CLUNK_REF_J));
-      sound.clunkJ = 0;
+      sound.clunkJ = 0 as Joules;
     }
     if (sound.rattle) {
       if (!this.light) this.rattleKick += Math.min(RATTLE_MAX, RATTLE_GAIN * sound.rattle);
-      sound.rattle = 0;
+      sound.rattle = 0 as RadPerS;
     }
     if (sound.lashJ) {
       this.lashKick += Math.min(1, Math.sqrt(sound.lashJ / LASH_REF_J));
-      sound.lashJ = 0;
+      sound.lashJ = 0 as Joules;
     }
   }
 
@@ -333,9 +333,9 @@ export class GearVoice {
 export function renderGearSound(states: (i: number, into: GearSound) => void, steps: number, every: number, fs: Hertz): Float32Array<ArrayBuffer> {
   const voice = new GearVoice(fs);
   const out = new Float32Array(steps * every);
-  const sound: GearSound = { crunchHz: 0, clunkJ: 0 };
+  const sound: GearSound = { crunchHz: 0 as Hertz, clunkJ: 0 as Joules };
   for (let i = 0; i < steps; i++) {
-    sound.crunchHz = 0;
+    sound.crunchHz = 0 as Hertz;
     states(i, sound);
     voice.set(sound);
     for (let k = 0; k < every; k++) out[i * every + k] = voice.next() + voice.whine();

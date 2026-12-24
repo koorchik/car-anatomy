@@ -26,7 +26,7 @@
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
-import type { CrankNm } from '../../shared/units.ts';
+import type { CrankNm, CrankRadPerS, CrankRpm, Metres, MetresPerS2, Seconds } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -45,17 +45,17 @@ export interface DctCarSpec extends DctControlSpec {
    * Rolling radius of the driven tyres, m, behind the differential case; from an output shaft ahead of the final drive,
    * the way the car goes per radian of that shaft, negative where it turns against the crank.
    */
-  radiusM: number;
+  radiusM: Metres;
   /**
    * The undriven wheels (WheelBus slots) and their rolling radius, m: the road speed the map reads, as the box's unit
    * takes it from the wheel speed sensors, so driven wheels spinning up do not call for an upshift.
    */
   roadWheels: [number, number];
-  roadRadiusM: number;
-  idleRpm: number;
-  limitRpm: number;
+  roadRadiusM: Metres;
+  idleRpm: CrankRpm;
+  limitRpm: CrankRpm;
   /** Engine torque under which a shift is a power-off one, N·m [estimate]. */
-  powerOffNm: number;
+  powerOffNm: CrankNm;
 }
 
 /**
@@ -116,7 +116,7 @@ export class DctDrive {
   setMode(mode: DriveModeSpec | null): void {
     this.mode = mode;
     const time = mode?.shift.time ?? 1;
-    for (const k of ['torqueS', 'inertiaS', 'downInertiaS'] as const) this.tcu.tuning[k] = DCT_TUNING[k] * time;
+    for (const k of ['torqueS', 'inertiaS', 'downInertiaS'] as const) this.tcu.tuning[k] = (DCT_TUNING[k] * time) as Seconds;
   }
 
   private get map(): ShiftMap {
@@ -133,13 +133,13 @@ export class DctDrive {
   }
 
   /** The engine speeds at which the automatic mode leaves the gear in at this pedal and side pull, rpm, up and down; NaN for none. */
-  shiftRpm(m: ManualControl, pedal: number, ay: number, out: { upRpm: number; downRpm: number }): void {
+  shiftRpm(m: ManualControl, pedal: number, ay: MetresPerS2, out: { upRpm: CrankRpm; downRpm: CrankRpm }): void {
     const g = this.boxGear(m.sleeve);
     const on = this.auto && g >= 0 && g < this.forward;
     const { map } = this;
     const rpm = on ? this.spec.gears[g]!.ratio / this.spec.radiusM / RAD : 0;
-    out.upRpm = on && g < this.top ? mapAt(map, map.up[g]!, this.upPedal(pedal, ay)) * rpm : Number.NaN;
-    out.downRpm = on && g > 0 ? mapAt(map, map.down[g - 1]!, pedal) * rpm : Number.NaN;
+    out.upRpm = (on && g < this.top ? mapAt(map, map.up[g]!, this.upPedal(pedal, ay)) * rpm : Number.NaN) as CrankRpm;
+    out.downRpm = (on && g > 0 ? mapAt(map, map.down[g - 1]!, pedal) * rpm : Number.NaN) as CrankRpm;
   }
 
   /** The highest gear the automatic mode takes. */
@@ -163,7 +163,7 @@ export class DctDrive {
    * drives, 0–1, which such a driver asks for past the visitor's pedal; the gear that waits goes by it. `ay`: how hard the
    * car pulls sideways, m/s², for a drive mode that holds its gear in a corner.
    */
-  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number, leverHeld: boolean, foot = input.pedal, ay = 0): void {
+  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: Seconds, leverHeld: boolean, foot = input.pedal, ay = 0): void {
     const tcu = this.tcu;
     const sp = this.spec;
     const G = this.forward;
@@ -224,7 +224,7 @@ export class DctDrive {
     // In neutral nothing waits: the manual control closes its clutch there, which with a sleeve in on the free side
     // would put that gear in.
     if (m.target < 0 && free >= 0) tcu.clearFree(s);
-    m.step(s, bus, input, dt);
+    m.step(s, bus, input, dt as Seconds);
     const now = this.boxGear(m.sleeve);
     const holds = now >= 0 && now < G && s.state[sp.gears[now]!.synchro] === LOCKED && m.target === m.sleeve;
     tcu.adopt(holds ? now : -1);
@@ -239,7 +239,7 @@ export class DctDrive {
     const last = this.auto ? this.top : G - 1;
     const want = this.down ? (now > 0 ? now - 1 : now + 1) : now < last ? now + 1 : now - 1;
     tcu.want = want >= 0 && want < G ? want : -1;
-    tcu.step(s, input.engineNm, dt);
+    tcu.step(s, input.engineNm, dt as Seconds);
   }
 
   /** The automatic mode's gear, and the lug guard of both: the target the lever gets. */
@@ -280,7 +280,7 @@ export class DctDrive {
   }
 
   /** Works out engineRequest() for the step after this one, from the state this step left (also after a restore). */
-  plan(s: DrivetrainSolver, omega: number): void {
+  plan(s: DrivetrainSolver, omega: CrankRadPerS): void {
     const r = this.request;
     const tcu = this.tcu;
     r.throttle = undefined;

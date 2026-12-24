@@ -31,7 +31,7 @@
 import { batteryEnergyJ, mechanicalPower, type BatteryDef } from '../drivetrain/battery.ts';
 import { MotorControl, REGEN_FADE_SPEED, REGEN_G, type MotorAxle, type MotorControlSpec } from '../drivetrain/control/motors.ts';
 import type { State } from '../shared/state.ts';
-import { G } from '../shared/units.ts';
+import { G, type RadPerS, type Watts } from '../shared/units.ts';
 import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
 import type { Celsius, J, Kg, Ms, Ms2, N, S, W } from './units.ts';
 
@@ -52,7 +52,7 @@ export const REGEN_LEVEL_G: Readonly<Record<BlendScheme, number>> = { accelerato
 /** The motors start to let go here, and are done at REGEN_FADE_SPEED [estimate]. @source brakes/blend-lags */
 export const HANDOVER_FROM = (2 * REGEN_FADE_SPEED) as Ms;
 /** @source brakes/blend-lags */
-export const HANDOVER_TO = REGEN_FADE_SPEED as Ms;
+export const HANDOVER_TO = REGEN_FADE_SPEED;
 
 export const STOPPINGS = ['roll', 'hold'] as const;
 export type Stopping = (typeof STOPPINGS)[number];
@@ -190,7 +190,7 @@ export class RegenBlend {
     this.batteryC = options.batteryC;
     this.control = new MotorControl(car.motors);
     if (this.stopping === 'hold') this.control.regenFadeMs = HOLD_TO;
-    this.energy = batteryEnergyJ(car.battery) as J;
+    this.energy = batteryEnergyJ(car.battery);
     this.most = (this.levelG * car.massKg * G) as N;
   }
 
@@ -226,7 +226,7 @@ export class RegenBlend {
     const efficiency = this.efficiency();
     const map = ((front?.mapForce(-1) ?? 0) + (rear?.mapForce(-1) ?? 0)) / efficiency;
     if (map < force) force = this.bound(map, this.pastCorner(front) || this.pastCorner(rear) ? 'power' : 'torque');
-    const battery = -mechanicalPower(-this.acceptW) / (Math.max(v, HANDOVER_TO) * efficiency);
+    const battery = -mechanicalPower((-this.acceptW) as Watts) / (Math.max(v, HANDOVER_TO) * efficiency);
     if (battery < force) force = this.bound(battery, 'battery');
     const left = handover(v, this.stopping) * force;
     if (this.stopping === 'hold' && this.scheme === 'accelerator' && this.mode === 'blend') this.heldN = (force - left) as N;
@@ -271,9 +271,9 @@ export class RegenBlend {
   /** The speeds of an axle on stiff shafts: the motor turns with the mean of its wheels. */
   private read(axle: MotorAxle | null, omega: ArrayLike<number>, left: number): void {
     if (!axle) return;
-    axle.sides[0] = axle.wheels[0] = omega[left]!;
-    axle.sides[1] = axle.wheels[1] = omega[left + 1]!;
-    axle.omega = (axle.spec.ratio * (omega[left]! + omega[left + 1]!)) / 2;
+    axle.sides[0] = axle.wheels[0] = omega[left]! as RadPerS;
+    axle.sides[1] = axle.wheels[1] = omega[left + 1]! as RadPerS;
+    axle.omega = ((axle.spec.ratio * (omega[left]! + omega[left + 1]!)) / 2) as RadPerS;
   }
 
   /** An axle's torque to its wheels, half to each, and the brake force of it, N. */

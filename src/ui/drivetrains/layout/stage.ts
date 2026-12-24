@@ -23,7 +23,7 @@ import { vectoringClutches } from '../../../scene/driveline/vectoring-plan.ts';
 import type { PartDictionary } from '../../../scene/parts-registry.ts';
 import type { Stage } from '../../../scene/stage.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
-import { Millimetres } from '../../../shared/units.ts';
+import { Metres, Millimetres, NewtonMetres, NewtonMetresPerRad, Newtons, Watts } from '../../../shared/units.ts';
 import { drivingMassKg, type Vec3 } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { gearboxToCar } from '../../../vehicle/gearbox-place.ts';
@@ -60,10 +60,10 @@ export function shaftsOf(plan: CarPlan, fullNm: { half: number; prop: number }, 
   for (const axle of [plan.front, plan.rear]) {
     if (!axle.drive) continue;
     const { inner, outer } = axle.drive;
-    for (const s of [0, 1] as const) shafts.push({ id: `${axle.which}-${s === 0 ? 'left' : 'right'}`, points: [inner[s], outer[s]], radiusM: HALF_RADIUS_M, fullJ: twistEnergyJ(fullNm.half, stiffness.half) });
+    for (const s of [0, 1] as const) shafts.push({ id: `${axle.which}-${s === 0 ? 'left' : 'right'}`, points: [inner[s], outer[s]], radiusM: Metres(HALF_RADIUS_M), fullJ: twistEnergyJ(NewtonMetres(fullNm.half), NewtonMetresPerRad(stiffness.half)) });
   }
   for (const { axle, chain, radiusMm } of plan.shafts) {
-    shafts.push({ id: `prop-${axle}`, points: [chain.start, chain.end], radiusM: radiusMm / 1000, fullJ: twistEnergyJ(fullNm.prop, stiffness.prop) });
+    shafts.push({ id: `prop-${axle}`, points: [chain.start, chain.end], radiusM: Metres(radiusMm / 1000), fullJ: twistEnergyJ(NewtonMetres(fullNm.prop), NewtonMetresPerRad(stiffness.prop)) });
   }
   return shafts;
 }
@@ -80,15 +80,15 @@ export function clutchesOf(plan: CarPlan, engine: Engine | null, driveline?: Dri
   const face = toCar([0, 0, 0]);
   const ahead = toCar([0, 0, 1000]);
   const length = Math.hypot(...face.map((v, i) => v - ahead[i]!));
-  const clutch: OverlayClutch = { id: 'clutch', at: face, axis: face.map((v, i) => (v - ahead[i]!) / length) as unknown as Vec3, radiusM: 0.125, lengthM: 0.07, fullW: CLUTCH_FULL_W };
+  const clutch: OverlayClutch = { id: 'clutch', at: face, axis: face.map((v, i) => (v - ahead[i]!) / length) as unknown as Vec3, radiusM: Metres(0.125), lengthM: Metres(0.07), fullW: Watts(CLUTCH_FULL_W) };
   const { centre } = plan;
-  const device = (id: string, at: Vec3): OverlayClutch => ({ id, at, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W });
+  const device = (id: string, at: Vec3): OverlayClutch => ({ id, at, axis: [0, 1, 0], radiusM: Metres(0.07), lengthM: Metres(0.09), fullW: Watts(DEVICE_FULL_W) });
   if (centre && plan.front.drive && plan.rear.drive) {
-    const between: OverlayClutch = { id: 'centre', at: centre.coupling ?? centre.at, axis: [1, 0, 0], radiusM: 0.085, lengthM: 0.1, fullW: DEVICE_FULL_W };
+    const between: OverlayClutch = { id: 'centre', at: centre.coupling ?? centre.at, axis: [1, 0, 0], radiusM: Metres(0.085), lengthM: Metres(0.1), fullW: Watts(DEVICE_FULL_W) };
     return [clutch, between, device('front-device', plan.front.drive.centre), device('rear-device', plan.rear.drive.centre), ...(driveline ? vectoringClutches(plan, driveline) : [])];
   }
   const drive = (plan.rear.drive ?? plan.front.drive)!;
-  return [clutch, { id: 'device', at: drive.centre, axis: [0, 1, 0], radiusM: 0.07, lengthM: 0.09, fullW: DEVICE_FULL_W }];
+  return [clutch, { id: 'device', at: drive.centre, axis: [0, 1, 0], radiusM: Metres(0.07), lengthM: Metres(0.09), fullW: Watts(DEVICE_FULL_W) }];
 }
 
 export interface LayoutStageOptions {
@@ -126,7 +126,7 @@ export class LayoutStage {
   readonly overlays: DrivelineOverlays;
   readonly overlay: OverlayFrame;
   private readonly car: OverlayCar;
-  private readonly restN: [number, number];
+  private readonly restN: [Newtons, Newtons];
   private readonly weightN: number;
   private readonly phone: boolean;
   private readonly tags: HTMLElement[];
@@ -164,7 +164,7 @@ export class LayoutStage {
     this.weightN = drivingMassKg(car) * G;
     // The ticks of the load bars follow the visitor's own weight split, so the pair is kept to be written.
     this.restN = [...base.restN];
-    this.car = { ...base, restN: this.restN, axlesXM: [plan.front.wheels[0][0], plan.rear.wheels[0][0]] };
+    this.car = { ...base, restN: this.restN, axlesXM: [Metres(plan.front.wheels[0][0]), Metres(plan.rear.wheels[0][0])] };
     this.overlays = new DrivelineOverlays(this.car).seat('gearbox', plan.midX);
     this.overlay = newOverlayFrame(this.car);
     this.model.group.add(this.overlays.group);
@@ -256,8 +256,8 @@ export class LayoutStage {
 
   /** The share of the weight on the front axle, which the ticks at rest stand at. */
   setFrontShare(share: number): void {
-    this.restN[0] = this.weightN * share;
-    this.restN[1] = this.weightN * (1 - share);
+    this.restN[0] = Newtons(this.weightN * share);
+    this.restN[1] = Newtons(this.weightN * (1 - share));
   }
 
   /** The axles whose shaft from the centre is drawn, in the order of the overlays' shafts after the halfshafts. */
@@ -278,7 +278,7 @@ export class LayoutStage {
 
   /** Friction power that lights a brake disc fully, W; null: a hard stop's, which the overlays start with. */
   setBrakeScale(fullW: number | null): void {
-    this.car.brakeFullW = fullW ?? BRAKE_FULL_W;
+    this.car.brakeFullW = Watts(fullW ?? BRAKE_FULL_W);
   }
 
   /** Draws the tyres' forces and the yaw arc larger than the other scenes have them; null: as they do. */

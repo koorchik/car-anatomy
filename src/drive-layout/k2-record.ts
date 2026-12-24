@@ -4,7 +4,7 @@
 
 import { LOW_SPEED_MS } from '../vehicle/tyre.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
-import type { Joules, Seconds } from '../shared/units.ts';
+import type { CrankNm, CrankRpm, Joules, Metres, MetresPerS, MetresPerS2, NewtonMetres, Newtons, Radians, RadPerS, Seconds } from '../shared/units.ts';
 
 /** What is recorded of the car, in this order; SI, the axes and signs of BodyPose (road-chassis.ts). */
 export const K2_CAR = [
@@ -78,15 +78,15 @@ export interface K2Knock {
 export interface K2Record {
   /** Seconds between samples. The first, t = 0, is the moment the clutch starts to pass torque, and on the circle a
    *  moment of the steady state its run-up ended in. */
-  sampleS: number;
+  sampleS: Seconds;
   samples: number;
   /** `samples` rows of K2_STRIDE numbers. */
   data: Float64Array;
   /** Names of the forward gears, first first; none for a car with motors (k2-electric.ts), whose crank, clutch and shafts to the axles are 0. */
   gears: string[];
   /** Seconds from t = 0 to 100 km/h and to 100 m; null for a mark the run did not reach. */
-  to100KmhS: number | null;
-  to100MS: number | null;
+  to100KmhS: Seconds | null;
+  to100MS: Seconds | null;
   /** The front wheels lifted and the car went over backwards (a high, light, tail-heavy one): the record ends there. */
   overturned: boolean;
   /** The car turned sideways to its way on the circle, or off the straight of a launch (SPUN_RAD): the record ends there. */
@@ -98,7 +98,20 @@ export interface K2Record {
   knocks?: K2Knock[];
 }
 
-export type K2Moment = Record<K2CarChannel, number> & Record<K2WheelChannel, Float64Array>;
+/** What a moment says of the car, with the units the channels are recorded in; the record's own rows stay plain numbers. */
+export interface K2CarMoment extends Record<K2CarChannel, number> {
+  v: MetresPerS; x: Metres; y: Metres; yaw: Radians; ax: MetresPerS2;
+  heave: Metres; roll: Radians; pitch: Radians; steer: Radians;
+  rpm: CrankRpm; crankNm: CrankNm; clutchSlip: RadPerS;
+  shaftFrontNm: NewtonMetres; shaftRearNm: NewtonMetres;
+  ay: MetresPerS2; yawRate: RadPerS; beta: Radians; understeer: Radians; offset: Metres;
+  shaftFrontRad: RadPerS; shaftRearRad: RadPerS;
+  windupNm: NewtonMetres; windupJ: Joules;
+  slopeN: Newtons; pullN: Newtons;
+  couplingNm: NewtonMetres; couplingSlip: RadPerS;
+}
+
+export type K2Moment = K2CarMoment & Record<K2WheelChannel, Float64Array>;
 
 export const newK2Moment = (): K2Moment =>
   Object.fromEntries([...K2_CAR.map((c) => [c, 0]), ...K2_WHEEL.map((c) => [c, new Float64Array(WHEELS)])]) as K2Moment;
@@ -113,10 +126,10 @@ export function waySlip(m: K2Moment, wheel: number): number {
   return (m.kappa[wheel]! * Math.max(LOW_SPEED_MS, v)) / Math.max(WAY_MIN_MS, v);
 }
 
-export const k2Duration = (r: K2Record): number => (r.samples - 1) * r.sampleS;
+export const k2Duration = (r: K2Record): Seconds => ((r.samples - 1) * r.sampleS) as Seconds;
 
 /** The moment `t` seconds into the run, between two samples, written into `out`; before the start the first one, past the end the last. */
-export function sampleK2(r: K2Record, t: number, out: K2Moment): K2Moment {
+export function sampleK2(r: K2Record, t: Seconds, out: K2Moment): K2Moment {
   const last = r.samples - 1;
   const at = Math.min(Math.max(t / r.sampleS, 0), last);
   const i = Math.min(Math.floor(at), Math.max(0, last - 1));
@@ -124,8 +137,9 @@ export function sampleK2(r: K2Record, t: number, out: K2Moment): K2Moment {
   const a = i * K2_STRIDE;
   const b = Math.min(i + 1, last) * K2_STRIDE;
   const d = r.data;
-  for (let c = 0; c < K2_CAR.length; c++) out[K2_CAR[c]!] = d[a + c]! + (d[b + c]! - d[a + c]!) * f;
-  for (const c of STEPS) out[c] = d[(f < 1 ? a : b) + CAR_AT[c]]!;
+  const car: Record<K2CarChannel, number> = out;
+  for (let c = 0; c < K2_CAR.length; c++) car[K2_CAR[c]!] = d[a + c]! + (d[b + c]! - d[a + c]!) * f;
+  for (const c of STEPS) car[c] = d[(f < 1 ? a : b) + CAR_AT[c]]!;
   for (let c = 0; c < K2_WHEEL.length; c++) {
     const to = out[K2_WHEEL[c]!];
     const o = K2_CAR.length + c * WHEELS;

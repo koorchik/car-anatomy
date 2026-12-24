@@ -29,11 +29,11 @@
 // unit on the front axle's line; the shafts' sizes; one wheel of 1.4 kg·m², the Carrera T's figure, on tyres of the same
 // outer diameter at the rear. `rear.shaft` is the pinion shaft inside the gearbox.
 
-import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { defineDriveline } from '../../drivetrain/define-record.ts';
 import { PTM_LAG_S } from '../../drivetrain/ptm.ts';
 import { statedDriveline } from './link-stated.ts';
 
-export const PORSCHE_911_CARRERA_4_992: Driveline = {
+export const PORSCHE_911_CARRERA_4_992 = defineDriveline({
   car: 'porsche-911-carrera-4-992',
   power: { gearbox: 'manual-transaxle/porsche-911-carrera-t-992' },
   driven: 'both',
@@ -66,4 +66,4 @@ export const PORSCHE_911_CARRERA_4_992: Driveline = {
     },
   },
   ...statedDriveline('porsche-911-carrera-4-992'),
-};
+});

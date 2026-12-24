@@ -18,7 +18,7 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { POWER_SPLIT_PARTS } from '../src/scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../src/scene/gearbox/power-split-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
-import { type CrankRpm, RPM_PER_RAD_S, Seconds } from '../src/shared/units.ts';
+import { CrankRadPerS, CrankRpm, MetresPerS, RadPerS, Rpm, RPM_PER_RAD_S, Seconds } from '../src/shared/units.ts';
 import { drivenTyreRadiusM } from '../src/vehicle/car.ts';
 import { HybridLoad } from '../src/vehicle/hybrid-load.ts';
 import { HOLD_RPM, powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from '../src/ui/gearboxes/power-split/demo.ts';
@@ -38,37 +38,37 @@ const at = (speeds: number[], id: string): number => speeds[box.members.indexOf(
 describe('the power-split view', () => {
   it('turns every member by the sets’ equation: 30·ω_MG1 + 78·ω_ring = 108·ω_engine, and MG2 2.636 times the ring, backward', () => {
     for (const [we, wo] of [[0, 30], [200, 0], [157, 80], [300, 150]] as const) {
-      const v = splitMemberSpeeds(box, we, wo);
+      const v = splitMemberSpeeds(box, CrankRadPerS(we), RadPerS(wo));
       expect(30 * at(v, MG1_ROTOR) + 78 * at(v, RING), `${we} ${wo}`).toBeCloseTo(108 * at(v, ENGINE_CARRIER), 6);
       expect(at(v, ENGINE_CARRIER)).toBeCloseTo(we, 9);
       expect(at(v, MG2_ROTOR) / at(v, RING) || -58 / 22).toBeCloseTo(-58 / 22, 6);
       expect(at(v, REDUCTION_CARRIER)).toBeCloseTo(0, 9);
-      expect(mg1RpmOf(kin, we * RPM_PER_RAD_S, wo)).toBeCloseTo(at(v, MG1_ROTOR) * RPM_PER_RAD_S, 6);
+      expect(mg1RpmOf(kin, CrankRpm(we * RPM_PER_RAD_S), RadPerS(wo))).toBeCloseTo(at(v, MG1_ROTOR) * RPM_PER_RAD_S, 6);
     }
   });
 
   it('puts MG1 at rest where the ring turns 108/78 times the engine: 73.7 km/h with the engine at 1500 rpm', () => {
-    const kmh = mg1StillKmh(kin, 1500, radius);
+    const kmh = mg1StillKmh(kin, CrankRpm(1500), radius);
     expect(kmh).toBeCloseTo(73.74, 1);
-    const wo = outputOfRoad(kmh / 3.6, radius);
-    expect(mg1RpmOf(kin, 1500, wo)).toBeCloseTo(0, 6);
-    expect((at(splitMemberSpeeds(box, 1500 / RPM_PER_RAD_S, wo), RING) * RPM_PER_RAD_S) / 1500).toBeCloseTo(108 / 78, 9);
+    const wo = outputOfRoad(MetresPerS(kmh / 3.6), radius);
+    expect(mg1RpmOf(kin, CrankRpm(1500), wo)).toBeCloseTo(0, 6);
+    expect((at(splitMemberSpeeds(box, CrankRadPerS(1500 / RPM_PER_RAD_S), wo), RING) * RPM_PER_RAD_S) / 1500).toBeCloseTo(108 / 78, 9);
   });
 
   it('moves the angles as P times the base angles, and slows both speeds by one factor in the readable time', () => {
     const a = new SplitAngles(box);
-    a.step(0.5, 100, 20);
-    a.step(0.25, 40, -8);
-    const speeds = splitMemberSpeeds(box, 1, 1);
+    a.step(Seconds(0.5), CrankRadPerS(100), RadPerS(20));
+    a.step(Seconds(0.25), CrankRadPerS(40), RadPerS(-8));
+    const speeds = splitMemberSpeeds(box, CrankRadPerS(1), RadPerS(1));
     const angles = a.angles();
     box.members.forEach((id, i) => {
       const row = box.P[i]!;
       expect(angles[i], id).toBeCloseTo(row[0]! * 60 + row[1]! * 8, 9);
     });
     expect(speeds).toHaveLength(box.members.length);
-    const k = readableScale(3000, 1500, (rpm) => rpm * 0.6);
+    const k = readableScale(CrankRpm(3000), Rpm(1500), (rpm) => rpm * 0.6);
     expect(k).toBeCloseTo(0.1, 9);
-    expect(readableScale(0, 0, () => 5)).toBe(1);
+    expect(readableScale(CrankRpm(0), Rpm(0), () => 5)).toBe(1);
   });
 });
 
@@ -90,7 +90,7 @@ describe('the nomogram', () => {
 
   it('draws each set’s three points on one straight line, at every speed of the engine and the car', () => {
     for (const [rpm, kmh] of [[0, 30], [1500, 20], [1500, 120], [4000, 60]] as const) {
-      const svg = powerSplitNomogramSvg({ box, kin, engineRpm: rpm, outputOmega: outputOfRoad(kmh / 3.6, radius) });
+      const svg = powerSplitNomogramSvg({ box, kin, engineRpm: rpm, outputOmega: outputOfRoad(MetresPerS(kmh / 3.6), radius) });
       expect(svg).not.toContain('NaN');
       const n = nodes(svg);
       expect(n.size).toBe(5);
@@ -106,8 +106,8 @@ describe('the nomogram', () => {
   });
 
   it('shows MG1 below zero once the car outruns the engine, above it before, and at zero at the computed speed', () => {
-    const svgAt = (kmh: number) => powerSplitNomogramSvg({ box, kin, engineRpm: HOLD_RPM, outputOmega: outputOfRoad(kmh / 3.6, radius) });
-    const still = mg1StillKmh(kin, HOLD_RPM, radius);
+    const svgAt = (kmh: number) => powerSplitNomogramSvg({ box, kin, engineRpm: HOLD_RPM, outputOmega: outputOfRoad(MetresPerS(kmh / 3.6), radius) });
+    const still = mg1StillKmh(kin, CrankRpm(HOLD_RPM), radius);
     const y = (kmh: number) => nodes(svgAt(kmh)).get('MG1')![1];
     const zero = zeroY(svgAt(0));
     expect(y(still - 10)).toBeLessThan(zero);
@@ -146,7 +146,7 @@ describe('the power-split model', () => {
     expect(typed.group).toBeInstanceOf(THREE.Group);
     const angles = new SplitAngles(box);
     for (let i = 0; i < 6; i++) {
-      angles.step(0.031, 150, 40);
+      angles.step(Seconds(0.031), CrankRadPerS(150), RadPerS(40));
       model.update({ angles: angles.angles(), meshPower: box.meshes.map(() => 0.5) });
       for (const [member, copies] of Object.entries(box.planets)) {
         const k = copies.carrier === ENGINE_CARRIER ? 1 : 2;
@@ -272,7 +272,7 @@ describe('demonstration 13 on the Prius', () => {
     const r = rig();
     r.run(steps[3]!);
     const [measured, calc] = steps[3]!.result().match(/([\d,]+) км\/год/g)!.map((s) => Number(s.replace(/[^\d,]/g, '').replace(',', '.')));
-    expect(calc).toBeCloseTo(mg1StillKmh(kin, HOLD_RPM, radius), 1);
+    expect(calc).toBeCloseTo(mg1StillKmh(kin, CrankRpm(HOLD_RPM), radius), 1);
     expect(Math.abs(measured! - calc!) / calc!).toBeLessThan(0.02);
     expect(measured).toBeLessThanOrEqual(calc!);
   }, 60_000);

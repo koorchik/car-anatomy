@@ -37,7 +37,7 @@ import { speedRatio } from '../drivetrain/layouts/transaxle.ts';
 import { RUN } from '../drivetrain/runs.ts';
 import type { Gearbox, StateInfo } from '../drivetrain/topology.ts';
 import { mapValue, peakPower, peakTorque, powerKw, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { CrankNm, CrankRpm, G, KMH_PER_MPS, Metres, MetresPerS, Newtons, Radians, RPM_PER_RAD_S, SlipRatio } from '../shared/units.ts';
+import { CrankNm, CrankRpm, G, KMH_PER_MPS, Metres, MetresPerS, Newtons, Radians, RPM_PER_RAD_S, Seconds, SlipRatio } from '../shared/units.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import { mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -87,17 +87,17 @@ export interface GearFigures {
 export interface ShiftFigures {
   from: number;
   to: number;
-  rpmBefore: number;
-  rpmAfter: number;
+  rpmBefore: CrankRpm;
+  rpmAfter: CrankRpm;
   /** The engine lands at or above the bottom of its power band. */
   inBand: boolean;
   /** The new gear's synchroniser matching the speeds, s (synchro-math.ts): a dual-clutch box's pre-selection; 0 for dogs. */
-  syncS: number;
+  syncS: Seconds;
   /**
    * How long the drive is broken: at the clutch, the driver's RUN.shiftS or the synchroniser, whichever is longer; 0 in
    * a dual-clutch box; the ignition cut of a dog box, s.
    */
-  pauseS: number;
+  pauseS: Seconds;
 }
 
 export interface TractionCurves {
@@ -734,9 +734,9 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: 
   const band = powerBand(m);
   const grade = startGrade(m);
   const shifts = m.syncs.map((syncS, k): ShiftFigures => {
-    const rpmBefore = m.shiftOmegas[k]! * RPM_PER_RAD_S;
-    const rpmAfter = (rpmBefore * m.gears[k + 1]!.overall) / m.gears[k]!.overall;
-    return { from: k + 1, to: k + 2, rpmBefore, rpmAfter, inBand: rpmAfter >= band[0], syncS, pauseS: m.pauses[k]! };
+    const rpmBefore = CrankRpm(m.shiftOmegas[k]! * RPM_PER_RAD_S);
+    const rpmAfter = CrankRpm((rpmBefore * m.gears[k + 1]!.overall) / m.gears[k]!.overall);
+    return { from: k + 1, to: k + 2, rpmBefore, rpmAfter, inBand: rpmAfter >= band[0], syncS: Seconds(syncS), pauseS: Seconds(m.pauses[k]!) };
   });
   const cased = axleOutside(d.type) ? null : teeth.final!;
   const finalDrive = cased ? cased.ratio : d.finalDrive;

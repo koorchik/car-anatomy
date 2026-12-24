@@ -29,7 +29,7 @@ import { t } from '../../../i18n/t.ts';
 import { SEQUENTIAL_PARTS } from '../../../scene/gearbox/sequential-parts.ts';
 import { SequentialModel, type SequentialFrame } from '../../../scene/gearbox/sequential-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { CrankRpm, RPM_PER_RAD_S, Seconds } from '../../../shared/units.ts';
+import { CrankRpm, KmPerH, RPM_PER_RAD_S } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -287,7 +287,7 @@ export class SequentialSection implements Section {
     this.chartCount = -1;
     this.last = 0;
     // A moment at idle in neutral, so the engine has settled when the page shows.
-    for (let t = 0; t < 0.3; t += this.rig.dt) this.rig.sim.step(Seconds(this.rig.dt));
+    for (let t = 0; t < 0.3; t += this.rig.dt) this.rig.sim.step(this.rig.dt);
   }
 
   private showPage(): void {
@@ -505,7 +505,7 @@ export class SequentialSection implements Section {
         sim.pedal = this.throttle;
       }
       c.brake = this.brakeKey ? 1 : 0;
-      sim.step(Seconds(dt));
+      sim.step(dt);
       if (this.upshift) {
         if (c.cut) this.upshift.cutS += dt;
         else if (!c.busy && load.time - this.upshift.t > 0.15) {
@@ -515,7 +515,7 @@ export class SequentialSection implements Section {
         }
       }
       if (load.time >= this.nextSample) {
-        this.samples.push({ t: load.time, kmh: load.speed * 3.6, rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
+        this.samples.push({ t: load.time, kmh: KmPerH(load.speed * 3.6), rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
         this.sampleCount += 1;
         this.nextSample = load.time + SAMPLE_S;
         while (this.samples.length && this.samples[0]!.t < load.time - CHART_S) this.samples.shift();

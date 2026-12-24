@@ -78,7 +78,7 @@ export class RoadPose {
     g.gear = record.gears[m.gear] ?? 'N';
     g.lever = record.gears[m.lever] ?? 'N';
     g.clutch = m.clutch;
-    if (this.driven) frame.gearbox = this.driven.update(g, dt);
+    if (this.driven) frame.gearbox = this.driven.update(g, dt as Seconds);
   }
 
   /** How far the body stands over its place at rest above a wheel's patch at a moment of `record`, scene units. */

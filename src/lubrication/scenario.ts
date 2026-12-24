@@ -43,7 +43,7 @@ const laps = new Map<string, LapTrace>();
  */
 export function lapPowertrain(design: Design, published: PublishedFigures | null, car: VehicleSpec, perf: Pick<Performance, 'points'> = evaluate({ ...design, factory: null })): Powertrain {
   const torque = lapTorqueCurve(perf.points, published);
-  const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800);
+  const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800) as CrankRpm;
   const drive = car.carId ? lapCarDrive(car.carId) : null;
   const own = { torqueAt: torque.at, idleRpm, redlineRpm: design.rpmLimit, tyreRadiusM: car.tyreRadiusM };
   if (drive) return drivetrainPowertrain(drive, own);
@@ -51,7 +51,7 @@ export function lapPowertrain(design: Design, published: PublishedFigures | null
   if (four) return awdPowertrain(four, own);
   return idealGearbox({
     torqueAt: torque.at,
-    idleRpm: idleRpm as CrankRpm,
+    idleRpm: idleRpm,
     redlineRpm: design.rpmLimit,
     gears: DRIVELINE.gears,
     spread: DRIVELINE.spread,

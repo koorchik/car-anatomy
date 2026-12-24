@@ -290,9 +290,9 @@ describe('the WRX STI on the lift', () => {
     r.run(1);
     const first = drawn.states.find((s) => s.name === '1')!;
     const turned = (id: string, from: number[], to: number[]): number => to[drawn.members.indexOf(id)]! - from[drawn.members.indexOf(id)]!;
-    const before = [...pose.update(r.load.frame(), H).angles];
+    const before = [...pose.update(r.load.frame(), Seconds(H)).angles];
     r.run(0.5);
-    const p = pose.update(r.load.frame(), H);
+    const p = pose.update(r.load.frame(), Seconds(H));
     expect(p.angles).toHaveLength(drawn.members.length);
     const input = turned(drawn.spec.input, before, p.angles);
     expect(input).toBeGreaterThan(10);

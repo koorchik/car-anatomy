@@ -20,7 +20,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { VehicleLoad as Load } from '../src/vehicle/vehicle-load.ts';
 import { renderDrive, rmsDb, type DriveRender } from './render-audio.ts';
 import { isCarId, type BodyCarId } from '../src/data/ids.ts';
-import { Hertz } from '../src/shared/units.ts';
+import { Hertz, Seconds } from '../src/shared/units.ts';
 
 const FS = 48000;
 
@@ -55,7 +55,7 @@ export function secondGearPull(carId: BodyCarId, hear: PullHearing): Pull {
     if (hear.part === 'gears') synth.engineLevel = 0;
     if (hear.spur) load.command({ kind: 'vehicle', action: 'teeth', spur: true });
   };
-  const render = renderDrive(carId, { topS: 1, endIdleS: 0 }, 16, { prepare, stop: (s: DriveStory) => s.shifts.length >= 2 });
+  const render = renderDrive(carId, { topS: Seconds(1), endIdleS: Seconds(0) }, 16, { prepare, stop: (s: DriveStory) => s.shifts.length >= 2 });
   const [first, second] = render.story.shifts;
   if (!first?.tLocked || !second) throw new Error(`${carId}: the drive did not pull in second`);
   // The synth's listening position and "Gearbox only" glide in over a few tenths: the pull starts seconds later.
@@ -82,7 +82,7 @@ export function gearPull(carId: BodyCarId, gear: number, hear: PullHearing): Pul
     if (hear.part === 'gears') synth.engineLevel = 0;
     if (hear.spur) load.command({ kind: 'vehicle', action: 'teeth', spur: true });
   };
-  const render = renderDrive(carId, { topS: 3, endIdleS: 0 }, 16, { prepare, stop: (s: DriveStory) => s.shifts.length >= gear || s.phase === 'brake' });
+  const render = renderDrive(carId, { topS: Seconds(3), endIdleS: Seconds(0) }, 16, { prepare, stop: (s: DriveStory) => s.shifts.length >= gear || s.phase === 'brake' });
   const shifts = render.story.shifts;
   const into = shifts[gear - 2];
   if (!into?.tLocked) throw new Error(`${carId}: the drive did not reach gear ${gear}`);

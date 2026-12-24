@@ -23,11 +23,11 @@
 // still estimates, since they rest on the estimated crank position. The propshaft's length (1.81 m) is that of its
 // points, and the front halfshafts (0.60 m) reach the moved joints with the same 45 mm to the wheel centre as before.
 
-import type { AwdCar } from '../../drivetrain/awd-car.ts';
+import { defineAwdCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/awd-cars.ts';
 
-export const SUBARU_WRX_STI_VA: AwdCar = {
+export const SUBARU_WRX_STI_VA = defineAwdCar({
   car: 'subaru-wrx-sti-va',
   gearbox: 'subaru-ty856',
   transfer: null,
@@ -57,4 +57,4 @@ export const SUBARU_WRX_STI_VA: AwdCar = {
     },
   },
   ...statedOf(STATED, 'subaru-wrx-sti-va'),
-};
+});

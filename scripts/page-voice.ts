@@ -21,7 +21,7 @@ import { planElectric } from '../src/scene/driveline/electric-plan.ts';
 import { newTyreSlip, tyreSlip } from '../src/vehicle/tyre-slip.ts';
 import { floatToWav } from './render-audio.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
-import { Hertz, Joules, Seconds } from '../src/shared/units.ts';
+import { Hertz, Joules, Metres, NewtonMetres, RadPerS, Seconds, Watts } from '../src/shared/units.ts';
 import { askedCar } from './asked-car.ts';
 
 export const FS = 48_000;
@@ -56,13 +56,13 @@ export function motorSoundsOf(id: BodyCarId): Array<{ motor: MotorAxleDef; spec:
 export function flowSound(id: BodyCarId, change: Partial<DrivelineSetup>, seconds: number): ReturnType<typeof renderPageVoice> {
   const records = drivelineRecords(id);
   const cgHeightM = cgHeightOf(records.car).m;
-  const stock = stockOf(records, cgHeightM);
-  const flow = new OneAxleFlow(records, { cgHeightM });
+  const stock = stockOf(records, Metres(cgHeightM));
+  const flow = new OneAxleFlow(records, { cgHeightM: Metres(cgHeightM) });
   flow.apply(editDriveline(stock, change, stock));
   flow.go(true);
   const slip = newTyreSlip();
   return renderPageVoice(seconds, (_t, dt) => {
-    flow.advance(dt);
+    flow.advance(Seconds(dt));
     return { ...silent(), tyres: tyreSlip(flow.rig.veh.bus, slip) };
   });
 }
@@ -73,10 +73,10 @@ export function lashSound(id: BodyCarId, lashScale: number, seconds: number): Re
   rig.go(true);
   let joules = 0;
   const sound = renderPageVoice(seconds, (_t, dt) => {
-    rig.advance(dt);
+    rig.advance(Seconds(dt));
     const { solver } = rig.veh;
-    const lashJ = Joules(solver.lashEnergy);
-    solver.lashEnergy = 0;
+    const lashJ = solver.lashEnergy;
+    solver.lashEnergy = Joules(0);
     joules += lashJ;
     return { ...silent(), lashJ };
   });
@@ -108,8 +108,8 @@ if (process.argv[1]?.endsWith('page-voice.ts')) {
   write('page-motors', renderPageVoice(12, (t) => {
     const omega = ((t < 8 ? t / 8 : (12 - t) / 4) * 12_000 * Math.PI) / 30;
     motors.forEach(({ motor, spec }, k) => {
-      const limits = { maxNm: motor.maxNm, maxW: 1000 * motor.maxKw, maxOmega: (motor.maxRpm * Math.PI) / 30 };
-      motorTones(spec, omega, t < 8 ? motorLimitNm(limits, omega, 1) : -motorLimitNm(limits, omega, -1) / 3, tones[k]!);
+      const limits = { maxNm: motor.maxNm, maxW: Watts(1000 * motor.maxKw), maxOmega: RadPerS((motor.maxRpm * Math.PI) / 30) };
+      motorTones(spec, RadPerS(omega), NewtonMetres(t < 8 ? motorLimitNm(limits, RadPerS(omega), 1) : -motorLimitNm(limits, RadPerS(omega), -1) / 3), tones[k]!);
     });
     return { ...silent(), motors: tones };
   }));

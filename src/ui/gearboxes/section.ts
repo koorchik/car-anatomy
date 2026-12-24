@@ -76,7 +76,7 @@ import './gearboxes.css';
 import { pageLookup, type PageLookup } from './page-scope.ts';
 import { sectionQuery } from '../../shell/routes.ts';
 import { oneOf } from '../../shared/parse.ts';
-import { CrankRpm } from '../../shared/units.ts';
+import { CrankRpm, Seconds } from '../../shared/units.ts';
 
 /** The designer in the shared panels: its parameters on the right, its figures on the left, 'Performance'. */
 const DESIGNER_FRAME: PanelFrameSpec = { kind: 'designer', left: true };
@@ -1476,7 +1476,7 @@ export class GearboxSection implements Section {
     // The box turns by itself before the first start only for a visitor who has nothing against it.
     const still = this.demoMode && time.calm && time.mode !== 'slow';
     const carPose = this.car?.on ? this.car.frame(frozen ? 0 : dt, snap, this.ctx.panels.isOpen('left')) : null;
-    if (!this.car?.on) this.table.step(frozen ? 0 : dt, still ? 0 : revs.seen);
+    if (!this.car?.on) this.table.step(Seconds(frozen ? 0 : dt), CrankRpm(still ? 0 : revs.seen));
     else if (snap?.vehicle) this.pressGear(snap.vehicle.selected);
     if (this.model) {
       if (this.rebuildDue && (this.sinceRebuild += dt) >= REBUILD_S) this.buildModel(true);

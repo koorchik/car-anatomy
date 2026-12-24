@@ -7,6 +7,14 @@ import type { Engine } from '../src/engine/kinematics.ts';
 import type { CrankInput, CrankLoad } from '../src/engine/load.ts';
 import { fullLoadNm, type EngineTorqueMap } from '../src/engine/torque-map.ts';
 import type { EngineSpec } from '../src/engine/spec.ts';
+import { sampleK2, type K2Moment, type K2Record } from '../src/drive-layout/k2-record.ts';
+import { rollingSpeeds, type CarDrive } from '../src/drivetrain/car-model.ts';
+import type { GearboxRecord } from '../src/drivetrain/catalogue.ts';
+import { stallTorque } from '../src/drivetrain/converter.ts';
+import { defineDriveCar } from '../src/drivetrain/define-record.ts';
+import type { DriveCar } from '../src/drivetrain/drive-car.ts';
+import { transverse } from '../src/drivetrain/gear-geometry.ts';
+import { roadSpeedKmh } from '../src/drivetrain/table-figures.ts';
 import { morphPivot } from '../src/suspension-designer/pivot-morph.ts';
 import type { AxleParams } from '../src/suspension-designer/design.ts';
 import { wheelCentreZM } from '../src/suspension-designer/geometry.ts';
@@ -262,6 +270,43 @@ export function refusedLoads(
   frame = { ...frame, speed: kmh };
   // @ts-expect-error a slope in degrees
   send({ kind: 'vehicle', action: 'road', gradeRad: sweep, surfaceMu: [1, 1, 1, 1] });
+}
+
+/** What the drivetrain takes, refused as above. Never called. */
+export function refusedDrivetrain(
+  car: DriveCar, box: GearboxRecord, run: K2Record, moment: K2Moment, module: Millimetres, helix: Degrees, alphaT: Radians, m: Metres,
+  crank: CrankRpm, turbine: Rpm, crankW: CrankRadPerS, wheelW: WheelRadPerS, crankNm: CrankNm, wheelNm: WheelNm, held: NewtonMetres, dt: Seconds,
+): void {
+  // Goes: everything in its place, and a record written in plain numbers through its door.
+  transverse(module, helix, helix);
+  stallTorque(crank, 200);
+  roadSpeedKmh(crank, 1.2, 3.2, m);
+  sampleK2(run, dt, moment);
+  car = defineDriveCar(car as Plain<DriveCar>);
+  // @ts-expect-error a car's file gives its record only through defineDriveCar, which checks it
+  car = car as Plain<DriveCar>;
+  // @ts-expect-error nor does a gearbox's past defineGearbox
+  box = box as Plain<GearboxRecord>;
+  // @ts-expect-error an angle in radians for the helix
+  transverse(module, alphaT, helix);
+  // @ts-expect-error a module in metres
+  transverse(m, helix, helix);
+  // @ts-expect-error the turbine's speed for the engine's: the converter slips between them
+  stallTorque(turbine, 200);
+  // @ts-expect-error the engine's radians per second for its rpm
+  roadSpeedKmh(crankW, 1.2, 3.2, m);
+  // @ts-expect-error a wheel's radius in millimetres
+  roadSpeedKmh(crank, 1.2, 3.2, module);
+  // @ts-expect-error the crank's speed for the driven wheels'
+  rollingSpeeds({} as CarDrive, [], crankW);
+  rollingSpeeds({} as CarDrive, [], wheelW);
+  // @ts-expect-error the engine's torque at the hub it reaches through the gears
+  wheelNm = crankNm;
+  // @ts-expect-error the torque in the prop shaft for the crank's
+  moment.crankNm = moment.shaftRearNm;
+  // @ts-expect-error a row of the record is plain: whoever reads it names the unit
+  held = run.data[0]!;
+  void [box, wheelNm, held];
 }
 
 /** What a suspension takes, refused as above. Never called. */

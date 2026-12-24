@@ -12,6 +12,7 @@ import { blockingMargin, syncTime, coneTorque } from '../src/drivetrain/synchro-
 import { inputSideInertia, LAB_SYNCHRO, labFrame, runSynchroLab, SYNCHRO_PHASES, type SynchroPhase } from '../src/drivetrain/synchro.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { SynchroModel } from '../src/scene/gearbox/synchro-model.ts';
+import { KilogramSquareMetres, NewtonMetres, RadPerS, Seconds } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -33,7 +34,7 @@ describe('the lab\'s engagement', () => {
     expect(up.inputInertia).toBeGreaterThan(0.003);
     expect(up.inputInertia).toBeLessThan(0.05);
     // With the clutch open the whole disc hangs on the input shaft, facings and all: 0.003 kg·m² of hub, 0.003 of ring.
-    expect(up.inputInertia - inputSideInertia(e30, 0)).toBeCloseTo(DISC_HUB + DISC_RING, 9);
+    expect(up.inputInertia - inputSideInertia(e30, KilogramSquareMetres(0))).toBeCloseTo(DISC_HUB + DISC_RING, 9);
     // The defaults block with a margin; a 100° roof does not.
     expect(blockingMargin(up.def)).toBeGreaterThan(1.3);
     expect(blockingMargin(labCase(e30, { ...LAB_DEFAULTS, roof: 100 })!.def)).toBeLessThan(1);
@@ -45,8 +46,8 @@ describe('the lab\'s engagement', () => {
     const r = runSynchroLab(c);
     const drag = c.spinLoss.a + c.spinLoss.b * c.outputOmega * c.ratio;
     const expected = syncTime({
-      inputInertia: c.inputInertia, inputSpeedChange: Math.abs(r.slipAtBlock) * c.ratio, ratio: c.ratio, coneNm: coneTorque(c.def, c.forceN),
-      dragNm: drag, direction: 'up',
+      inputInertia: c.inputInertia, inputSpeedChange: RadPerS(Math.abs(r.slipAtBlock) * c.ratio), ratio: c.ratio, coneNm: coneTorque(c.def, c.forceN),
+      dragNm: NewtonMetres(drag), direction: 'up',
     });
     expect(Math.abs((r.starts.unblock - r.starts.blocking) / expected - 1)).toBeLessThan(0.05);
   });
@@ -75,7 +76,7 @@ describe('the close-up', () => {
     const k = SYNCHRO_PHASES.indexOf(phase);
     let to = run.length * run.dt;
     for (const p of SYNCHRO_PHASES) if (run.starts[p] > from && run.starts[p] < to) to = run.starts[p];
-    const i = labFrame(run, (from + to) / 2);
+    const i = labFrame(run, Seconds((from + to) / 2));
     expect(run.phase[i]).toBe(k);
     model.update({ x: run.x[i]!, ring: run.ring[i]!, gear: 0, slip: run.slip[i]! / run.slip[0]!, cone: run.coneNm[i]! / run.coneFullNm, crunch: false, force: 0.3 });
     return { z: sleeve().position.z, turn: ring().rotation.z, slip: run.slip[i]! };

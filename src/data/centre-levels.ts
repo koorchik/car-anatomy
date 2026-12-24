@@ -9,6 +9,7 @@
 
 import type { AwdDriveOptions } from '../drivetrain/awd.ts';
 import type { CentreLevels } from '../drivetrain/control/centre-level.ts';
+import { NewtonMetres } from '../shared/units.ts';
 import type { BodyCarId } from './ids.ts';
 
 const LEVELS: Readonly<Partial<Record<BodyCarId, CentreLevels>>> = {
@@ -18,7 +19,7 @@ const LEVELS: Readonly<Partial<Record<BodyCarId, CentreLevels>>> = {
     // [estimate] The gears keep the whole torque on the rear axle, with the front one on ice, once the clutch holds the
     // front's 0.41 of it: the model's 393 N·m through second is 880 N·m at the centre, so 360 N·m there and 590 N·m in
     // first. With 500 N·m the upper levels hold from second gear on and slip in first at full throttle.
-    clutchNm: 500,
+    clutchNm: NewtonMetres(500),
   },
 };
 

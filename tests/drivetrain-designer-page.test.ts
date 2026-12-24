@@ -19,6 +19,7 @@ import { randomDesign } from '../src/drive-layout/designer/random.ts';
 import { DESIGN_RUNS } from '../src/drive-layout/designer/runnable.ts';
 import { DRIVE_METRICS } from '../src/drive-layout/designer/sensitivity.ts';
 import type { K2Record } from '../src/drive-layout/k2-record.ts';
+import { NewtonMetres, Seconds } from '../src/shared/units.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { DRIVETRAIN_CATALOGUE } from '../src/ui/drivetrains/catalogue.ts';
 import { numberText, stepOf, tryText } from '../src/ui/drivetrains/designer/controls.ts';
@@ -35,6 +36,8 @@ function seeded(seed: number): () => number {
   return () => (x = (x * 16807) % 2147483647) / 2147483647;
 }
 
+/** The own time to 100 km/h the site gives a design here, s: any one will do. */
+const SITE_S = Seconds(6);
 const presets = DRIVELINE_PRESETS.map((p) => p.design());
 const random = seeded(11);
 /** The devices of a front axle that push its outer wheel, with overspeed enough to do it: no random design has that. */
@@ -44,7 +47,7 @@ const pushing = (['twin-clutch', 'superposition'] as const).map((deviceF) =>
 const fluid = resolveDriveline({ ...factoryDesign('subaru-wrx-sti-va'), centreDevice: 'viscous', centreLock: false });
 const designs: DrivelineDesign[] = [...presets, ...pushing, fluid, ...Array.from({ length: 60 }, () => randomDesign(random))];
 const perfs = new Map<DrivelineDesign, DrivelinePerformance>();
-const perfOf = (d: DrivelineDesign): DrivelinePerformance => perfs.get(d) ?? perfs.set(d, evaluateDriveline(d, { siteTo100S: 6 })).get(d)!;
+const perfOf = (d: DrivelineDesign): DrivelinePerformance => perfs.get(d) ?? perfs.set(d, evaluateDriveline(d, { siteTo100S: SITE_S })).get(d)!;
 
 describe('The words of the drivetrain designer', () => {
   it('name every group, control and option there is, and explain every control', () => {
@@ -98,7 +101,7 @@ describe('The words of the drivetrain designer', () => {
   });
 
   it('say of the centre clutch what the figures and the run do with it', () => {
-    const d = editDesign(factoryDesign('porsche-911-carrera-t-992'), { driven: 'both', cls: 'permanent', centreLock: false, centreClutchNm: 500 });
+    const d = editDesign(factoryDesign('porsche-911-carrera-t-992'), { driven: 'both', cls: 'permanent', centreLock: false, centreClutchNm: NewtonMetres(500) });
     expect(runNote(d, 'launch', 50)).toContain('замкнена');
     expect(runNote(d, 'circle', 50)).toContain('відкрита');
   });
@@ -140,12 +143,12 @@ describe('The split of a drive in words', () => {
 
 describe('The panel of the drivetrain designer', () => {
   it('no control is dead: each moves a figure the visitor can read, or says why not', () => {
-    const now = (d: DrivelineDesign) => shownMetrics(perfOf(d), 6);
+    const now = (d: DrivelineDesign) => shownMetrics(perfOf(d), SITE_S);
     for (const { key, only } of DRIVELINE_CONTROLS) {
       if (key === 'donor') continue;
       const shown = designs.filter((d) => controlsOf(d).some((c) => c.key === key));
       expect(shown.length, `${key} is never shown`).toBeGreaterThan(0);
-      const moves = shown.some((d) => triesOf(d, key).some((value) => readChanges(now(d), shownMetrics(evaluateDriveline(editDesign(d, { [key]: value }), { siteTo100S: 6 }), 6)).length > 0));
+      const moves = shown.some((d) => triesOf(d, key).some((value) => readChanges(now(d), shownMetrics(evaluateDriveline(editDesign(d, { [key]: value }), { siteTo100S: SITE_S }), SITE_S)).length > 0));
       expect(moves, key).toBe(!only);
     }
   }, 120_000);
@@ -167,7 +170,7 @@ describe('The panel of the drivetrain designer', () => {
   });
 
   it('shows no change the figures do not show', () => {
-    const before = shownMetrics(perfOf(presets[0]!), 6);
+    const before = shownMetrics(perfOf(presets[0]!), SITE_S);
     expect(readChanges(before, before)).toEqual([]);
     const hair = before.map((m) => (m.id === 'gas' ? { ...m, value: m.value * 1.001 } : m));
     expect(readChanges(before, hair)).toEqual([]);
@@ -182,16 +185,16 @@ describe('The figures of the drivetrain designer', () => {
   it('hold the site’s 0–100 back until it is known, and then show it for the car as made', () => {
     const d = factoryDesign('bmw-m3-e30');
     expect(shownMetrics(evaluateDriveline(d), undefined).some((m) => m.id === 'dry100')).toBe(false);
-    const p = evaluateDriveline(d, { siteTo100S: 7.5 });
-    expect(shownMetrics(p, 7.5).find((m) => m.id === 'dry100')!.value).toBe(7.5);
-    expect(tableHtml(shownMetrics(p, 7.5), null, '', 'ice', false)).toContain('7,5');
+    const p = evaluateDriveline(d, { siteTo100S: Seconds(7.5) });
+    expect(shownMetrics(p, Seconds(7.5)).find((m) => m.id === 'dry100')!.value).toBe(7.5);
+    expect(tableHtml(shownMetrics(p, Seconds(7.5)), null, '', 'ice', false)).toContain('7,5');
     expect(tableHtml(shownMetrics(p, undefined), null, '', 'ice', true)).toContain('…');
   });
 
   it('have a name and a unit each, and a row wherever the design or the compared one has the figure', () => {
     for (const id of DRIVE_METRICS) expect(METRICS[id].name, id).not.toBe('');
-    const made = shownMetrics(perfOf(factoryDesign('civic-type-r-fk8')), 6);
-    const four = shownMetrics(perfOf(presetById('civic-awd-30-70')!.design()), 6);
+    const made = shownMetrics(perfOf(factoryDesign('civic-type-r-fk8')), SITE_S);
+    const four = shownMetrics(perfOf(presetById('civic-awd-30-70')!.design()), SITE_S);
     const rows = figureRows(four, made);
     expect(rows.length).toBeGreaterThanOrEqual(Math.max(four.length, made.length));
     expect(rows.find((r) => r.id === 'mass')).toMatchObject({ moved: true });
@@ -200,20 +203,20 @@ describe('The figures of the drivetrain designer', () => {
 
   it('stand under the page’s name with the verdict', () => {
     for (const d of designs) {
-      const { title, sub, figures } = designerTitle({ perf: perfOf(d), site: 6, worst: null });
+      const { title, sub, figures } = designerTitle({ perf: perfOf(d), site: SITE_S, worst: null });
       expect(title).toBe('Конструктор приводу');
       expect(figures!.length).toBeGreaterThan(1);
       // A design without a remark is green, as in the other designers; a mere note has no colour.
       expect(figures!.at(-1)!.tone).toBe('ok');
-      expect(designerTitle({ perf: perfOf(d), site: 6, worst: 'note' }).figures!.at(-1)!.tone).toBeUndefined();
+      expect(designerTitle({ perf: perfOf(d), site: SITE_S, worst: 'note' }).figures!.at(-1)!.tone).toBeUndefined();
       expect(`${sub} ${figures!.map((f) => f.value).join(' ')}`).not.toMatch(/undefined|NaN|\{\w+\}/);
     }
   });
 
   it('says why nothing puts the drive into a car where the car builder has no such car', () => {
     const perf = perfOf(presetById('civic-awd-30-70')!.design());
-    expect(designerTitle({ perf, site: 6, worst: null }).sub).not.toContain('у конструкторі авто поки немає');
-    expect(designerTitle({ perf, site: 6, worst: null, homeless: true }).sub).toContain('у конструкторі авто поки немає');
+    expect(designerTitle({ perf, site: SITE_S, worst: null }).sub).not.toContain('у конструкторі авто поки немає');
+    expect(designerTitle({ perf, site: SITE_S, worst: null, homeless: true }).sub).toContain('у конструкторі авто поки немає');
   });
 });
 
@@ -235,7 +238,7 @@ describe('The address of the drivetrain designer', () => {
     const known = parseRoute('#/drivetrains/pair/audi-q5-fy/porsche-macan-95b').page === 'pair';
     const href = pairHref(factoryDesign('audi-q5-fy'));
     expect(href).toBe(known ? '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b' : null);
-    expect(pairHref(editDesign(factoryDesign('audi-q5-fy'), { couplingNm: 900 }))).toBeNull();
+    expect(pairHref(editDesign(factoryDesign('audi-q5-fy'), { couplingNm: NewtonMetres(900) }))).toBeNull();
     expect(pairHref(factoryDesign('tesla-model-3-lr-awd'))).toBeNull();
   });
 
@@ -302,7 +305,7 @@ describe('English of the drivetrain designer', () => {
       for (const id of DRIVE_METRICS) texts.push(words.metricText(id, 1.5), words.METRICS[id].name, words.METRIC_NOTES[id]?.() ?? '');
       for (const p of DRIVELINE_PRESETS) texts.push(words.presetName(p), words.presetNote(p));
       for (const d of designs) {
-        texts.push(...diagnoseDriveline(perfOf(d)).map(results.findingHtml), results.splitHtml(perfOf(d)), title.designerTitle({ perf: perfOf(d), site: 6, worst: null }).sub ?? '');
+        texts.push(...diagnoseDriveline(perfOf(d)).map(results.findingHtml), results.splitHtml(perfOf(d)), title.designerTitle({ perf: perfOf(d), site: SITE_S, worst: null }).sub ?? '');
         for (const { key } of controlsOf(d)) texts.push(...(optionsOf(d, key) ?? []).map((o) => words.optionName(key, o)));
       }
       for (const text of texts) expect(text).not.toMatch(/[Ѐ-ӿ]/);

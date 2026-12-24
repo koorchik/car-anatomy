@@ -7,7 +7,7 @@
 // pages launch (runs.ts RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
 // No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive, lapAwdDrive).
 
-import type { CrankRpm, NewtonMetres, Newtons } from '../shared/units.ts';
+import type { CrankRpm, Metres, MetresPerS, NewtonMetres, Newtons, RadPerS } from '../shared/units.ts';
 import type { DriveSample, Powertrain } from '../vehicle/powertrain.ts';
 import { overallRatio, primaryRadius, type AwdDrive } from './awd.ts';
 import { awdForceFromInput } from './awd-figures.ts';
@@ -19,23 +19,23 @@ const RPM = 30 / Math.PI;
 export interface DrivetrainPowertrainOptions {
   /** Full-load torque at the crank, N·m, at an engine speed: the lap's curve of this engine. */
   torqueAt: (rpm: CrankRpm) => NewtonMetres;
-  idleRpm: number;
+  idleRpm: CrankRpm;
   /** The engine's rev limit; the car's torque map's by default. */
-  redlineRpm?: number;
+  redlineRpm?: CrankRpm;
   /** Rolling radius of the driven wheels, m; the car's own by default (a build on other tyres has its own). */
-  tyreRadiusM?: number;
+  tyreRadiusM?: Metres;
 }
 
 export interface DrivetrainPowertrain extends Powertrain {
   /** Forward gears, first first, as the core has them. */
   readonly gears: readonly CarGear[];
   /** Engine speed at which the clutch holds the engine while the car moves off in first, rpm. */
-  readonly launchRpm: number;
-  readonly tyreRadiusM: number;
+  readonly launchRpm: CrankRpm;
+  readonly tyreRadiusM: Metres;
   /** Steady full-load force at the driven tyres in gear k (0-based) at road speed v, N; null past the rev limit. */
-  gearForceN(k: number, v: number): number | null;
+  gearForceN(k: number, v: MetresPerS): Newtons | null;
   /** Engine speed in gear k at road speed v without the launch slip, rpm. */
-  gearRpm(k: number, v: number): number;
+  gearRpm(k: number, v: MetresPerS): CrankRpm;
 }
 
 /** Engine speed of the highest torque between idle and the limit, rpm, on a 25 rpm grid. @source gearboxes/numerics */
@@ -58,11 +58,11 @@ export interface GearedDrive {
   /** Crank to driven wheels, per gear. */
   overall: readonly number[];
   /** The engine's rev limit, rpm. */
-  limitRpm: number;
+  limitRpm: CrankRpm;
   /** Rolling radius of the driven wheels, m. */
-  radiusM: number;
+  radiusM: Metres;
   /** Steady force at the car's own tyres, N, in a gear with this torque at the gearbox's input turning at omegaIn, rad/s. */
-  force(k: number, torqueNm: number, omegaIn: number): number;
+  force(k: number, torqueNm: NewtonMetres, omegaIn: RadPerS): Newtons;
 }
 
 /** Any car with its own gears as the lap drives it (see the header). */
@@ -73,17 +73,17 @@ export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions)
   const radiusScale = d.radiusM / r;
   const { gears, overall } = d;
   const launchRpm = Math.max(o.idleRpm, Math.min(peakTorqueRpm(o.torqueAt, o.idleRpm, redlineRpm), RUN.launchShare * redlineRpm));
-  const gearRpm = (k: number, v: number): number => (Math.max(0, v) / r) * overall[k]! * RPM;
+  const gearRpm = (k: number, v: number): CrankRpm => ((Math.max(0, v) / r) * overall[k]! * RPM) as CrankRpm;
   /** Force in gear k with the engine at `engineRpm` and the gearbox input at the road's speed. */
-  const force = (k: number, v: number, engineRpm: number): number => {
+  const force = (k: number, v: number, engineRpm: number): Newtons => {
     const omegaIn = gearRpm(k, v) / RPM;
-    return d.force(k, o.torqueAt(engineRpm as CrankRpm), omegaIn) * radiusScale;
+    return (d.force(k, o.torqueAt(engineRpm as CrankRpm), omegaIn as RadPerS) * radiusScale) as Newtons;
   };
   return {
-    idleRpm: o.idleRpm as CrankRpm,
-    redlineRpm: redlineRpm as CrankRpm,
+    idleRpm: o.idleRpm,
+    redlineRpm: redlineRpm,
     gears,
-    launchRpm,
+    launchRpm: launchRpm as CrankRpm,
     tyreRadiusM: r,
     gearRpm,
     gearForceN(k, v) {
@@ -103,19 +103,19 @@ export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions)
         const f = force(k, v, engineRpm);
         if (f > best) {
           best = f;
-          bestRpm = engineRpm;
+          bestRpm = engineRpm as CrankRpm;
           bestGear = k + 1;
         }
       }
       if (best < 0) {
         // Past the limiter in top: no drive, the engine sits at the limiter.
         out.forceN = 0 as Newtons;
-        out.rpm = redlineRpm as CrankRpm;
+        out.rpm = redlineRpm;
         out.gear = gears.length;
         return;
       }
       out.forceN = best as Newtons;
-      out.rpm = bestRpm as CrankRpm;
+      out.rpm = bestRpm;
       out.gear = bestGear;
     },
   };
@@ -128,7 +128,7 @@ export const drivetrainPowertrain = (cd: CarDrive, o: DrivetrainPowertrainOption
       gears: cd.gears,
       overall: cd.gears.map((g) => g.ratio * cd.axle.ratio),
       limitRpm: cd.map.limitRpm,
-      radiusM: cd.radius[cd.driven[0]]!,
+      radiusM: cd.radius[cd.driven[0]]! as Metres,
       force: (k, torque, omegaIn) => forceFromInput(cd, cd.gears[k]!, torque, omegaIn),
     },
     o,

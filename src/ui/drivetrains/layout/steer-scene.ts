@@ -33,6 +33,7 @@ import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 import { TimeChart } from './time-chart.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
+import { Seconds } from '../../../shared/units.ts';
 
 const READABLE = 0.15;
 /** The longest step of a slow frame, s. */
@@ -300,8 +301,8 @@ export class SteerScene implements LayoutScene {
       }
     }
     const { run, moment, k2, pose, car } = this;
-    sampleSteer(run, this.at, moment);
-    sampleK2(this.record, this.at, k2);
+    sampleSteer(run, Seconds(this.at), moment);
+    sampleK2(this.record, Seconds(this.at), k2);
     steerFrame(k2, moment, car, pose);
     if (pose.devices?.[0] !== host.setup.device) pose.devices = [host.setup.device, null];
     steerOverlay(k2, moment, run.shafts, car, host.stage.overlay);

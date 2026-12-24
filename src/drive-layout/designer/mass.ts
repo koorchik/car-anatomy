@@ -4,6 +4,7 @@
 
 import type { AxleName } from '../../drivetrain/awd-car.ts';
 import type { DrivenAxle, Driveline } from '../../drivetrain/driveline-record.ts';
+import { Kilograms } from '../../shared/units.ts';
 
 /** @source drivetrains/designer-mass */
 const STEEL = 7850;
@@ -35,7 +36,7 @@ export const UNIT_KG = {
 const tubeKg = (outerMm: number, wallMm: number, lengthM: number): number => (Math.PI * (outerMm - wallMm) * wallMm * lengthM * STEEL) / 1e6;
 
 /** A propshaft with its joints. */
-export const shaftKg = (s: NonNullable<DrivenAxle['shaft']>): number => tubeKg(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + s.ujoints * UNIT_KG.joint;
+export const shaftKg = (s: NonNullable<DrivenAxle['shaft']>): Kilograms => Kilograms(tubeKg(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + s.ujoints * UNIT_KG.joint);
 
 function deviceKg({ device }: DrivenAxle): number {
   return UNIT_KG.device[device.kind === 'coupling' ? 'viscous' : device.kind === 'open' && device.lock ? 'dog' : device.kind];
@@ -50,9 +51,9 @@ function axleKg(axle: DrivenAxle | null, motorNm: number | null, inBox: boolean)
 
 /** Mass of a driveline behind the gearbox: over the front axle, between the axles and over the rear one, kg. */
 export interface DrivelineMass {
-  frontKg: number;
-  middleKg: number;
-  rearKg: number;
+  frontKg: Kilograms;
+  middleKg: Kilograms;
+  rearKg: Kilograms;
 }
 
 /** `boxAxle`: the axle whose final drive stands in the gearbox's case; null when none does. */
@@ -73,5 +74,5 @@ export function drivelineMass(d: Driveline, boxAxle: AxleName | null): Driveline
     }
   }
   if (d.transfer) middle += UNIT_KG.lowRange;
-  return { frontKg: axleKg(d.front, motors?.front?.maxNm ?? null, boxAxle === 'front'), middleKg: middle, rearKg: axleKg(d.rear, motors?.rear?.maxNm ?? null, boxAxle === 'rear') };
+  return { frontKg: Kilograms(axleKg(d.front, motors?.front?.maxNm ?? null, boxAxle === 'front')), middleKg: Kilograms(middle), rearKg: Kilograms(axleKg(d.rear, motors?.rear?.maxNm ?? null, boxAxle === 'rear')) };
 }

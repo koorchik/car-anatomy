@@ -12,6 +12,7 @@ import { StabilityControl } from '../brakes/esp.ts';
 import { M, Ms, Nm } from '../brakes/units.ts';
 import { ElectricK2Run } from '../drive-layout/k2-electric.ts';
 import { K2Run } from '../drive-layout/k2-runs.ts';
+import { KmPerH, Metres } from '../shared/units.ts';
 import { MooseRun } from '../suspension/moose.ts';
 import type { FreeCar } from '../suspension/free-car.ts';
 import type { RoadChassis } from '../vehicle/road-chassis.ts';
@@ -80,7 +81,7 @@ function gasRun({ car, spec, surface, place, traction }: Extract<EspSceneRequest
     },
   });
   if (startsOnMotors(car)) {
-    const run = new ElectricK2Run(electricDriveById(car), electricChassis(car), { surfaceMu: underWheels(sides), toKmh: Infinity, toM: Infinity, maxS: TRACTION_START.maxS });
+    const run = new ElectricK2Run(electricDriveById(car), electricChassis(car), { surfaceMu: underWheels(sides), toKmh: KmPerH(Infinity), toM: Metres(Infinity), maxS: TRACTION_START.maxS });
     const { control, chassis } = run;
     control.holdsSlip = traction;
     const tape = new EspTape(chassis.car, {

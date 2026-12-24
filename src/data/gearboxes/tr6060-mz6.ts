@@ -7,11 +7,11 @@
 // are TTAC's (secondary, the helix an estimate by the author). Only the first-gear path is described: the other
 // pairs' teeth are not published, and this record has no need to invent them. The main pair's module is ours.
 
-import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
 
-export const TR6060_MZ6: GearboxRecord = {
+export const TR6060_MZ6 = defineGearbox({
   id: 'tr6060-mz6',
   name: 'Tremec TR-6060 MZ6',
   car: null,
@@ -33,4 +33,4 @@ export const TR6060_MZ6: GearboxRecord = {
   },
   published: { ratios: [2.966, 2.066, 1.426, 1.0, 0.71, 0.562], reverse: 3.276, ratedTorqueNm: 580, centreMm: 85 },
   ...statedOf(STATED, 'tr6060-mz6'),
-};
+});

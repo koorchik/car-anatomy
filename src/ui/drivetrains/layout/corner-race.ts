@@ -15,6 +15,7 @@ import type { K2Request } from '../../../data/k2-car.ts';
 import { twoAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { DifferentialDef } from '../../../drivetrain/spec.ts';
 import { t } from '../../../i18n/t.ts';
+import { type Metres, Seconds } from '../../../shared/units.ts';
 import type { DemoStep } from '../../../shell/section.ts';
 import { shodShare } from '../../../tyres/shoes.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
@@ -136,7 +137,7 @@ export function answerText(record: K2Record): string {
   const goneS = k2Duration(record) - GAS_S;
   const s = num(goneS, 1);
   if (record.spun) return `${said} ${t('Через {s} с після газу воно вже стоїть боком.', { s })}`;
-  const last = understeerChange(record, goneS);
+  const last = understeerChange(record, Seconds(goneS));
   if (Math.abs(last) * DEG < TURNED_DEG || Math.sign(last) === Math.sign(change)) return said;
   return `${said} ${last < 0 ? t('Але далі зад не тримає: через {s} с після газу його вже закручує.', { s }) : t('Але далі перед не тримає: через {s} с після газу його вже виносить.', { s })}`;
 }
@@ -155,7 +156,7 @@ export function gripText(race: CornerRace, record: K2Record): string {
   const { car, driveline } = race.records;
   const { set } = tyreFor(car);
   const at = Math.min(k2Duration(record), GAS_S + ANSWER_S);
-  const [front, rear] = [gripTaken(record, at, set, 0, race.share), gripTaken(record, at, set, 1, race.share)].map((v) => pct(v)) as [string, string];
+  const [front, rear] = [gripTaken(record, Seconds(at), set, 0, race.share), gripTaken(record, Seconds(at), set, 1, race.share)].map((v) => pct(v)) as [string, string];
   const rule = t('Шина має одне зчеплення на обидва напрямки: що пішло в тягу, того бракує вбік.');
   const answer = answerOf(understeerChange(record));
   const said =
@@ -175,7 +176,7 @@ export const yawText = (nm: number): string => {
   return n === num(0) ? t('майже нуль') : nm > 0 ? t('{n} Н·м у поворот', { n }) : t('{n} Н·м з повороту', { n });
 };
 
-const tracksOf = (race: CornerRace): [number, number] => [race.records.car.body.trackFrontM, race.records.car.body.trackRearM];
+const tracksOf = (race: CornerRace): [Metres, Metres] => [race.records.car.body.trackFrontM, race.records.car.body.trackRearM];
 
 /** Mean yaw moment of the drive over the first second of the gas, N·m, a lane. */
 export const yawOf = (race: CornerRace, record: K2Record): number => meanDriveYawNm(record, tracksOf(race));
@@ -189,7 +190,7 @@ export function deviceText(race: CornerRace, runs: readonly K2Record[]): string 
   const said = t('Різна тяга коліс повертає авто (дуга рискання). Середня за секунду: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
   if (race.device !== 'plate' && race.device !== 'helical') return said;
   const why = a > Math.max(0, b)
-    ? innerSpins(runs[0]!, GAS_S + ANSWER_S, tyreFor(race.records.car).set, race.records.driveline.driven === 'front' ? 0 : 1, race.share)
+    ? innerSpins(runs[0]!, Seconds(GAS_S + ANSWER_S), tyreFor(race.records.car).set, race.records.driveline.driven === 'front' ? 0 : 1, race.share)
       ? t('Внутрішнє колесо розвантажене й прокручується, тож самоблок віддає більше моменту зовнішньому.')
       : t('Внутрішнє колесо розвантажене й тримає менше, тож самоблок віддає більше моменту зовнішньому.')
     : a < Math.min(0, b)

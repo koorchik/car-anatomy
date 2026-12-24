@@ -24,6 +24,7 @@
 //
 // Lengths in mm, angles in radians; GearShape inputs in degrees. Angles round a gear as in gear-geometry.ts.
 
+import { Degrees, Hertz, Millimetres, NewtonMetres, Radians, Rpm } from '../shared/units.ts';
 import {
   DEDENDUM, gearGeometry, halfToothAngle, meshPhase, pairGeometry, ROOT_FILLET, wrap, type GearGeometry, type GearShape, type PairGeometry,
 } from './gear-geometry.ts';
@@ -38,15 +39,15 @@ export interface ToothLabSettings {
   /** Pinion profile shift, in modules; the wheel takes its negative. */
   shift: number;
   /** Helix angle, degrees. */
-  helix: number;
+  helix: Degrees;
   /** The wheel turned off its phase, in pitches of the wheel (0…0.5). */
   phaseError: number;
 }
 
 /** The lab's pair where the controls leave it [lab choices: sizes that read on the stage]. @source gearboxes/tooth-lab-choices */
-export const LAB_PAIR = { module: 4, wheelTeeth: 30, faceWidth: 24, pressureAngle: 20 } as const;
+export const LAB_PAIR = { module: Millimetres(4), wheelTeeth: 30, faceWidth: Millimetres(24), pressureAngle: Degrees(20) } as const;
 /** @source gearboxes/tooth-lab-choices */
-export const LAB_DEFAULTS: ToothLabSettings = { teeth: 19, shift: 0, helix: 0, phaseError: 0 };
+export const LAB_DEFAULTS: ToothLabSettings = { teeth: 19, shift: 0, helix: Degrees(0), phaseError: 0 };
 /** Ranges of the controls. The wheel's −x stays clear of its own undercut over the whole shift range. @source gearboxes/tooth-lab-choices */
 export const LAB_RANGES = { teeth: [8, 40], shift: [-0.5, 0.75], helix: [0, 35], phaseError: [0, 0.5] } as const;
 /**
@@ -74,7 +75,7 @@ export const UNDERCUT_SHOWN = 0.002;
  */
 export const LOST_SHARE = 0.02;
 /** Points deeper than this inside the mate, mm, count as interference: well above the outline's rounding. @source gearboxes/tooth-lab-choices */
-export const INTERFERENCE_MM = 0.01;
+export const INTERFERENCE_MM = Millimetres(0.01);
 
 /** The generated profile of one gear: half tooth angle against radius, root to tip. */
 export interface GeneratedTooth {
@@ -83,12 +84,12 @@ export interface GeneratedTooth {
   /** Half tooth angle at each radius, rad, the backlash already taken off. */
   half: Float64Array;
   /** Where the involute begins, mm: above it the flank is the involute, below it the fillet or the undercut. */
-  formRadius: number;
+  formRadius: Millimetres;
   /**
    * How deep the undercut is, mm: the most the flank below the form circle lies inside the involute or, under the
    * base circle, inside the involute's radial continuation. 0 for a tooth whose fillet stands outside both.
    */
-  undercutMm: number;
+  undercutMm: Millimetres;
 }
 
 /** Radii the generated profile is tabulated on. @source gearboxes/tooth-lab-choices */
@@ -201,14 +202,14 @@ export function generateTooth(g: GearGeometry, thinning = 0): GeneratedTooth {
     half[i] = pitchHalf - cut - thinning / (2 * g.r);
   }
   // The involute's start: the lowest radius from which up the generated flank is the involute (to a micrometre).
-  const involuteAt = (rho: number) => halfToothAngle(g, rho) - thinning / (2 * g.r);
+  const involuteAt = (rho: number) => halfToothAngle(g, Millimetres(rho)) - thinning / (2 * g.r);
   let form = g.ra;
   for (let i = n - 1; i >= 0; i--) {
     const rho = radii[i]!;
     // Above the point of a pointed tooth there is nothing to compare.
     if (involuteAt(rho) <= 0) continue;
     if (rho < g.rb || Math.abs(half[i]! - involuteAt(rho)) * rho > 1e-3) break;
-    form = rho;
+    form = Millimetres(rho);
   }
   // Undercut: the flank below the form circle cut in under the involute, or under its radial continuation below the
   // base circle, which is all a mate's tip needs: a tooth with a waist. The fillet of a sound tooth stands outside it.
@@ -218,19 +219,19 @@ export function generateTooth(g: GearGeometry, thinning = 0): GeneratedTooth {
     if (rho >= form) continue;
     undercutMm = Math.max(undercutMm, (involuteAt(Math.max(rho, g.rb)) - half[i]!) * rho);
   }
-  return { radii, half, formRadius: form, undercutMm };
+  return { radii, half, formRadius: form, undercutMm: Millimetres(undercutMm) };
 }
 
 /** Half tooth angle at ρ: the involute above the form circle, the generated profile below it. */
-export function profileHalfAngle(g: GearGeometry, tooth: GeneratedTooth, rho: number, thinning = 0): number {
-  if (rho >= tooth.formRadius) return halfToothAngle(g, rho) - thinning / (2 * g.r);
+export function profileHalfAngle(g: GearGeometry, tooth: GeneratedTooth, rho: Millimetres, thinning = 0): Radians {
+  if (rho >= tooth.formRadius) return Radians(halfToothAngle(g, rho) - thinning / (2 * g.r));
   const n = tooth.radii.length;
   const from = tooth.radii[0]!;
   const step = (tooth.radii[n - 1]! - from) / (n - 1);
   const f = Math.max(0, Math.min(n - 1, (rho - from) / step));
   const i = Math.min(n - 2, Math.floor(f));
   const w = f - i;
-  return tooth.half[i]! * (1 - w) + tooth.half[i + 1]! * w;
+  return Radians(tooth.half[i]! * (1 - w) + tooth.half[i + 1]! * w);
 }
 
 /**
@@ -241,7 +242,7 @@ export function profileHalfAngle(g: GearGeometry, tooth: GeneratedTooth, rho: nu
 export function generatedOutline(g: GearGeometry, tooth: GeneratedTooth, steps = 40, thinning = 0): Float32Array {
   const pitchHalf = Math.PI / g.teeth;
   const one: number[] = [];
-  const at = (rho: number) => Math.max(0, Math.min(pitchHalf, profileHalfAngle(g, tooth, rho, thinning)));
+  const at = (rho: number) => Math.max(0, Math.min(pitchHalf, profileHalfAngle(g, tooth, Millimetres(rho), thinning)));
   // Radii crowd toward the root and the form circle, where the profile turns fastest.
   const rho = (i: number) => g.rf + (g.ra - g.rf) * (i / steps) ** 1.6;
   one.push(g.rf, -pitchHalf);
@@ -263,16 +264,16 @@ export function generatedOutline(g: GearGeometry, tooth: GeneratedTooth, steps =
 }
 
 /** How far a point lies inside a lab gear's material, mm along the circle (zero or less: outside). */
-export function labPenetration(g: GearGeometry, tooth: GeneratedTooth, thinning: number, centre: { x: number; y: number }, theta: number, px: number, py: number): number {
+export function labPenetration(g: GearGeometry, tooth: GeneratedTooth, thinning: Millimetres, centre: { x: number; y: number }, theta: Radians, px: Millimetres, py: Millimetres): Millimetres {
   const dx = px - centre.x;
   const dy = py - centre.y;
   const rho = Math.hypot(dx, dy);
-  if (rho >= g.ra) return g.ra - rho;
-  if (rho <= g.rf) return g.rf - rho + 1;
+  if (rho >= g.ra) return Millimetres(g.ra - rho);
+  if (rho <= g.rf) return Millimetres(g.rf - rho + 1);
   const pitch = TAU / g.teeth;
-  const local = wrap(Math.atan2(dx, dy) - theta);
+  const local = wrap(Radians(Math.atan2(dx, dy) - theta));
   const fromCentre = Math.abs(local - Math.round(local / pitch) * pitch);
-  return (profileHalfAngle(g, tooth, rho, thinning) - fromCentre) * rho;
+  return Millimetres((profileHalfAngle(g, tooth, Millimetres(rho), thinning) - fromCentre) * rho);
 }
 
 /** One lab gear: its shape, geometry and generated profile. */
@@ -291,25 +292,25 @@ export interface LabPair {
   wheel: LabGear;
   pair: PairGeometry;
   /** Backlash allowance per gear, mm. */
-  thinning: number;
+  thinning: Millimetres;
   /** Base pitch in the transverse section, mm. */
-  pbt: number;
+  pbt: Millimetres;
   /** Line of action from the pinion's tangent point T1, mm: T1T2, and the active stretch on it. */
-  lineLength: number;
-  pathStart: number;
-  pathEnd: number;
+  lineLength: Millimetres;
+  pathStart: Millimetres;
+  pathEnd: Millimetres;
   /** Transverse contact ratio as the generated teeth have it, axial, total. */
   epsAlpha: number;
   epsBeta: number;
   epsGamma: number;
   /** The wheel's phase error, rad of the wheel. */
-  errorAngle: number;
+  errorAngle: Radians;
 }
 
 const generated = new Map<string, GeneratedTooth>();
 
 /** The generated profile of a gear, cached by its shape: a slider dragged back and forth cuts each gear once. @source gearboxes/tooth-generation */
-export function cutGear(shape: GearShape, thinning: number, tipShortening = 0): LabGear {
+export function cutGear(shape: GearShape, thinning: Millimetres, tipShortening = 0): LabGear {
   const blank = gearGeometry(shape, 0, tipShortening);
   const key = [shape.teeth, shape.module, shape.helix, shape.shift, shape.pressureAngle, tipShortening, thinning].join(':');
   let tooth = generated.get(key);
@@ -325,19 +326,19 @@ export function cutGear(shape: GearShape, thinning: number, tipShortening = 0): 
   let hi = blank.ra;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    if (profileHalfAngle(blank, tooth, mid, thinning) > 0) lo = mid;
-    else hi = mid;
+    if (profileHalfAngle(blank, tooth, Millimetres(mid), thinning) > 0) lo = Millimetres(mid);
+    else hi = Millimetres(mid);
   }
-  return { shape, geometry: { ...blank, ra: lo, tipHalfAngle: 0 }, tooth, tipThickness: 0 };
+  return { shape, geometry: { ...blank, ra: lo, tipHalfAngle: Radians(0) }, tooth, tipThickness: 0 };
 }
 
 /** The stretch of the line of action where both flanks are involute, from the pinion's tangent point, mm. */
-export function activePath(a: GearGeometry, formA: number, b: GearGeometry, formB: number, centre: number, alphaWt: number): { start: number; end: number; length: number } {
+export function activePath(a: GearGeometry, formA: Millimetres, b: GearGeometry, formB: Millimetres, centre: Millimetres, alphaWt: Radians): { start: Millimetres; end: Millimetres; length: Millimetres } {
   const lineLength = centre * Math.sin(alphaWt);
   const along = (g: GearGeometry, rho: number) => Math.sqrt(Math.max(0, rho * rho - g.rb * g.rb));
   const start = Math.max(along(a, formA), lineLength - along(b, b.ra));
   const end = Math.min(along(a, a.ra), lineLength - along(b, formB));
-  return { start, end, length: lineLength };
+  return { start: Millimetres(start), end: Millimetres(end), length: Millimetres(lineLength) };
 }
 
 /**
@@ -345,16 +346,16 @@ export function activePath(a: GearGeometry, formA: number, b: GearGeometry, form
  * pinion's, as if both flanks were involute right down to the base circle and beyond. Its length over p_bt is the
  * formula's ε_α (pair.epsAlpha). With too few teeth it starts before T1, where no involute can touch.
  */
-export function formulaPath(lab: LabPair): { start: number; end: number } {
+export function formulaPath(lab: LabPair): { start: Millimetres; end: Millimetres } {
   const a = lab.pinion.geometry;
   const b = lab.wheel.geometry;
-  return { start: lab.lineLength - Math.sqrt(b.ra * b.ra - b.rb * b.rb), end: Math.sqrt(a.ra * a.ra - a.rb * a.rb) };
+  return { start: Millimetres(lab.lineLength - Math.sqrt(b.ra * b.ra - b.rb * b.rb)), end: Millimetres(Math.sqrt(a.ra * a.ra - a.rb * a.rb)) };
 }
 
 /** The stretch of the line of action the cut teeth lose against the formula, mm: at the start and at the end. */
-export function lostContact(lab: LabPair): number {
+export function lostContact(lab: LabPair): Millimetres {
   const f = formulaPath(lab);
-  return Math.max(0, lab.pathStart - f.start) + Math.max(0, f.end - lab.pathEnd);
+  return Millimetres(Math.max(0, lab.pathStart - f.start) + Math.max(0, f.end - lab.pathEnd));
 }
 
 /** Whether the lab shows the contact the cut teeth lose against the formula (LOST_SHARE). */
@@ -366,18 +367,18 @@ export function labPair(s: ToothLabSettings): LabPair {
   const thinning = LAB_BACKLASH * module;
   const base = { module, pressureAngle, faceWidth };
   const pinionShape: GearShape = { ...base, teeth: s.teeth, helix: s.helix, shift: s.shift };
-  const wheelShape: GearShape = { ...base, teeth: wheelTeeth, helix: -s.helix, shift: -s.shift };
+  const wheelShape: GearShape = { ...base, teeth: wheelTeeth, helix: Degrees(-s.helix), shift: -s.shift };
   const pair = pairGeometry(pinionShape, wheelShape);
-  const pinion = cutGear(pinionShape, thinning, pair.tipShortening);
-  const wheel = cutGear(wheelShape, thinning, pair.tipShortening);
+  const pinion = cutGear(pinionShape, Millimetres(thinning), pair.tipShortening);
+  const wheel = cutGear(wheelShape, Millimetres(thinning), pair.tipShortening);
   const pbt = Math.PI * pair.a.mt * Math.cos(pair.a.alphaT);
   const path = activePath(pinion.geometry, pinion.tooth.formRadius, wheel.geometry, wheel.tooth.formRadius, pair.centre, pair.alphaWt);
   const epsAlpha = Math.max(0, path.end - path.start) / pbt;
   return {
-    settings: s, pinion, wheel, pair, thinning, pbt,
+    settings: s, pinion, wheel, pair, thinning: Millimetres(thinning), pbt: Millimetres(pbt),
     lineLength: path.length, pathStart: path.start, pathEnd: path.end,
     epsAlpha, epsBeta: pair.epsBeta, epsGamma: epsAlpha + pair.epsBeta,
-    errorAngle: (s.phaseError * TAU) / wheelTeeth,
+    errorAngle: Radians((s.phaseError * TAU) / wheelTeeth),
   };
 }
 
@@ -385,15 +386,15 @@ export function labPair(s: ToothLabSettings): LabPair {
 export const wheelCentre = (lab: LabPair): { x: number; y: number } => ({ x: 0, y: lab.pair.centre });
 
 /** The wheel's angle for the pinion's angle θ, its phase error included. */
-export const wheelAngle = (lab: LabPair, theta: number): number =>
-  meshPhase(theta, lab.settings.teeth, LAB_PAIR.wheelTeeth, 0) + lab.errorAngle;
+export const wheelAngle = (lab: LabPair, theta: Radians): Radians =>
+  Radians(meshPhase(theta, lab.settings.teeth, LAB_PAIR.wheelTeeth, Radians(0)) + lab.errorAngle);
 
 /**
  * Pairs of teeth in contact with the pinion turned by θ (driving it turns positive, clockwise seen from the front):
  * in the transverse section through the middle of the face, and anywhere across the face. `points` gets the contact
  * points of the middle section, as distances along the line of action from T1, mm.
  */
-export function contactCount(lab: LabPair, theta: number, points?: number[]): { section: number; face: number } {
+export function contactCount(lab: LabPair, theta: Radians, points?: number[]): { section: number; face: number } {
   const g = lab.pinion.geometry;
   const p = lab.pbt;
   // The line touches the pinion's base circle at T1, at −α_wt (it passes through the pitch point C on the line of
@@ -402,7 +403,7 @@ export function contactCount(lab: LabPair, theta: number, points?: number[]): { 
   // ψ_b = ψ(r_w) + inv α_wt.
   const alpha = lab.pair.alphaWt;
   const rw = g.rb / Math.cos(alpha);
-  const s0 = g.rb * (theta + profileHalfAngle(g, lab.pinion.tooth, rw, lab.thinning) + Math.tan(alpha));
+  const s0 = g.rb * (theta + profileHalfAngle(g, lab.pinion.tooth, Millimetres(rw), lab.thinning) + Math.tan(alpha));
   // Across the face a helical tooth's contact moves along the line by ε_β base pitches; the middle section sits half way.
   const spread = lab.epsBeta * p;
   let section = 0;
@@ -429,7 +430,7 @@ export function meanContact(lab: LabPair, positions = 720): { section: number; f
   let face = 0;
   const pitch = TAU / lab.settings.teeth;
   for (let i = 0; i < positions; i++) {
-    const c = contactCount(lab, ((i + 0.5) / positions) * pitch);
+    const c = contactCount(lab, Radians(((i + 0.5) / positions) * pitch));
     section += c.section;
     face += c.face;
   }
@@ -437,7 +438,7 @@ export function meanContact(lab: LabPair, positions = 720): { section: number; f
 }
 
 /** Outline points of either lab gear inside the other with the pinion at θ, deeper than INTERFERENCE_MM. @source gearboxes/tooth-contact */
-export function phaseInterference(lab: LabPair, theta: number, steps = 24, into?: Array<[number, number]>): number {
+export function phaseInterference(lab: LabPair, theta: Radians, steps = 24, into?: Array<[number, number]>): number {
   const a = lab.pinion;
   const b = lab.wheel;
   const ca = { x: 0, y: 0 };
@@ -451,7 +452,7 @@ export function phaseInterference(lab: LabPair, theta: number, steps = 24, into?
     for (let i = 0; i < outline.length; i += 2) {
       const x = c.x + outline[i]! * cos + outline[i + 1]! * sin;
       const y = c.y - outline[i]! * sin + outline[i + 1]! * cos;
-      if (labPenetration(other.geometry, other.tooth, lab.thinning, oc, oth, x, y) > INTERFERENCE_MM) {
+      if (labPenetration(other.geometry, other.tooth, lab.thinning, oc, Radians(oth), Millimetres(x), Millimetres(y)) > INTERFERENCE_MM) {
         count++;
         into?.push([x, y]);
       }
@@ -465,7 +466,7 @@ export function phaseInterference(lab: LabPair, theta: number, steps = 24, into?
 /** Whether the pair binds: some position of a pitch where the teeth stand in each other. @source gearboxes/tooth-contact */
 export function binds(lab: LabPair, positions = 6): boolean {
   const pitch = TAU / lab.settings.teeth;
-  for (let i = 0; i < positions; i++) if (phaseInterference(lab, (i / positions) * pitch, 12) > 0) return true;
+  for (let i = 0; i < positions; i++) if (phaseInterference(lab, Radians((i / positions) * pitch), 12) > 0) return true;
   return false;
 }
 
@@ -478,9 +479,9 @@ function clearanceTo(gear: LabGear, centre: { x: number; y: number }, theta: num
   const dx = px - centre.x;
   const dy = py - centre.y;
   const rho = Math.hypot(dx, dy);
-  if (rho < g.ra) return -labPenetration(g, gear.tooth, 0, centre, theta, px, py);
+  if (rho < g.ra) return -labPenetration(g, gear.tooth, Millimetres(0), centre, Radians(theta), Millimetres(px), Millimetres(py));
   const pitch = TAU / g.teeth;
-  const local = wrap(Math.atan2(dx, dy) - theta);
+  const local = wrap(Radians(Math.atan2(dx, dy) - theta));
   const fromCentre = Math.abs(local - Math.round(local / pitch) * pitch);
   const tip = Math.max(0, profileHalfAngle(g, gear.tooth, g.ra));
   return fromCentre <= tip ? rho - g.ra : Math.hypot(rho - g.ra, (fromCentre - tip) * g.ra);
@@ -496,8 +497,8 @@ function clearanceTo(gear: LabGear, centre: { x: number; y: number }, theta: num
  */
 export function measuredContactRatio(pinion: GearShape, wheel: GearShape, positions = 240): number {
   const pair = pairGeometry(pinion, wheel);
-  const a = cutGear(pinion, 0, pair.tipShortening);
-  const b = cutGear(wheel, 0, pair.tipShortening);
+  const a = cutGear(pinion, Millimetres(0), pair.tipShortening);
+  const b = cutGear(wheel, Millimetres(0), pair.tipShortening);
   const ga = a.geometry;
   const cb = { x: 0, y: pair.centre };
   const pitch = TAU / pinion.teeth;
@@ -505,13 +506,13 @@ export function measuredContactRatio(pinion: GearShape, wheel: GearShape, positi
   let total = 0;
   for (let i = 0; i < positions; i++) {
     const thetaA = ((i + 0.5) / positions) * pitch;
-    const thetaB = meshPhase(thetaA, pinion.teeth, wheel.teeth, 0);
+    const thetaB = meshPhase(Radians(thetaA), pinion.teeth, wheel.teeth, Radians(0));
     let count = 0;
     for (let k = -4; k <= 4; k++) {
       const centreAngle = thetaA + k * pitch;
       // The tooth's driving flank, its clockwise side: the point at radius ρ, and its clearance to the wheel.
       const clearance = (rho: number): number => {
-        const angle = centreAngle + Math.max(0, profileHalfAngle(ga, a.tooth, rho));
+        const angle = centreAngle + Math.max(0, profileHalfAngle(ga, a.tooth, Millimetres(rho)));
         return clearanceTo(b, cb, thetaB, rho * Math.sin(angle), rho * Math.cos(angle));
       };
       const n = 300;
@@ -543,7 +544,7 @@ export function measuredContactRatio(pinion: GearShape, wheel: GearShape, positi
  * A point of the string unwound from a base circle of radius r_b by the angle t, and the string's tangent point:
  * the involute (r_b(cos t + t sin t), r_b(sin t − t cos t)) of research §2.1, in x, y with the string starting at +X.
  */
-export function involuteString(rb: number, t: number): { point: [number, number]; tangent: [number, number] } {
+export function involuteString(rb: Millimetres, t: Radians): { point: [number, number]; tangent: [number, number] } {
   return {
     point: [rb * (Math.cos(t) + t * Math.sin(t)), rb * (Math.sin(t) - t * Math.cos(t))],
     tangent: [rb * Math.cos(t), rb * Math.sin(t)],
@@ -555,19 +556,19 @@ export function involuteString(rb: number, t: number): { point: [number, number]
  * The pinion's speed and torque the lab's pair runs at, for its sound [lab choices: a tone in the middle of hearing].
  * @source gearboxes/tooth-lab-choices
  */
-export const LAB_RPM = 1500;
-export const LAB_TORQUE_NM = 100;
+export const LAB_RPM = Rpm(1500);
+export const LAB_TORQUE_NM = NewtonMetres(100);
 
 /**
  * The pair's whine at LAB_RPM and LAB_TORQUE_NM by gear-whine.ts's law: the tooth frequency z·n/60 and the
  * transmission error TE = TE₀ + F_t/(c_γ·b)·r·c(ε_α, ε_β), µm, with the ε_α the cut teeth really have (an undercut
  * pinion overlaps less and whines louder). A pair that binds does not turn.
  */
-export function labWhine(lab: LabPair): { hz: number; shaftHz: number; teUm: number } {
+export function labWhine(lab: LabPair): { hz: Hertz; shaftHz: Hertz; teUm: number } {
   const shaftHz = LAB_RPM / 60;
   const rw = lab.pinion.geometry.rb / Math.cos(lab.pair.alphaWt);
   const force = (LAB_TORQUE_NM * 1000) / rw;
   const c = whineFactor(lab.epsAlpha, lab.epsBeta);
   const teUm = ERROR_UM + (force * STIFFNESS_RIPPLE * c) / (MESH_STIFFNESS * LAB_PAIR.faceWidth);
-  return { hz: lab.settings.teeth * shaftHz, shaftHz, teUm };
+  return { hz: Hertz(lab.settings.teeth * shaftHz), shaftHz: Hertz(shaftHz), teUm };
 }

@@ -17,11 +17,11 @@
 // inboard of the wheel centre at half the 1557 mm rear track); a wheel with its tyre, hub and disc 1.4 kg·m² (the
 // 21″ rear with its 305/30 tyre; the model takes one figure for all four).
 
-import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { defineDriveCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/drive-cars.ts';
 
-export const PORSCHE_911_CARRERA_T_992: DriveCar = {
+export const PORSCHE_911_CARRERA_T_992 = defineDriveCar({
   car: 'porsche-911-carrera-t-992',
   gearbox: 'manual-transaxle/porsche-911-carrera-t-992',
   finalDrive: { ratio: 3.56, teeth: null, kind: 'spiral-bevel' },
@@ -37,4 +37,4 @@ export const PORSCHE_911_CARRERA_T_992: DriveCar = {
     wheelInertia: 1.4,
   },
   ...statedOf(STATED, 'porsche-911-carrera-t-992'),
-};
+});

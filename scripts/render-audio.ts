@@ -209,7 +209,7 @@ export function renderDrive(carId: BodyCarId, story?: Partial<StoryOptions>, ste
   const omega = load.vehicle.bus.omega;
   let offset = 0;
   while (!drive.done && offset + block <= most) {
-    drive.drive(block / FS);
+    drive.drive(Seconds(block / FS));
     synth.process(l.subarray(offset, offset + block), r.subarray(offset, offset + block));
     rpm[offset / block] = synth.sim.rpm;
     speed[offset / block] = load.chassis.v;

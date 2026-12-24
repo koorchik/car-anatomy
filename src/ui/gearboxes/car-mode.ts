@@ -49,7 +49,7 @@ import type { PageLookup } from './page-scope.ts';
 import { registerLoad } from '../../engine/load-registry.ts';
 import { VehicleLoad } from '../../vehicle/vehicle-load.ts';
 import type { BodyCarId } from '../../data/ids.ts';
-import { Radians } from '../../shared/units.ts';
+import { Radians, Seconds } from '../../shared/units.ts';
 
 registerLoad('vehicle', VehicleLoad);
 
@@ -539,7 +539,7 @@ export class CarMode {
     }
     if (this.panel.settings.autoClutch) this.fillClutch(1 - vehicle.clutch);
     this.inset.draw(vehicle, this.wheel);
-    return this.pose.update(vehicle, dt);
+    return this.pose.update(vehicle, Seconds(dt));
   }
 
   /** The clutch pedal's key eased, and the pedal sent to the car when it moved. */

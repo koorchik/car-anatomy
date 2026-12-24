@@ -26,9 +26,10 @@ import { LINK_UNVERIFIED } from '../src/data/drivelines/link-stated.ts';
 import { stateOf } from '../src/shared/state.ts';
 import { reachable } from './import-graph.ts';
 import type { BodyCarId, CarId } from '../src/data/ids.ts';
+import { Kilowatts, NewtonMetres, Rpm, Seconds } from '../src/shared/units.ts';
 
 const H = 1 / 3000;
-const LAUNCH_S = 3;
+const LAUNCH_S = Seconds(3);
 const CLUTCH_S = 1.5;
 const ONE_AXLE = Object.keys(DRIVE_CARS).filter((id) => DRIVE_CARS[id as CarId]!.dynamics);
 const TWO_AXLES = AWD_CARS.map((a) => a.car);
@@ -106,7 +107,7 @@ describe('one driven axle: the driveline of a DriveCar steps like carDriveOf', (
   });
 
   it.each(ONE_AXLE)('%s: the run protocol of the site gives the same first seconds', (carId) => {
-    const o = { maxS: LAUNCH_S, sampleS: 0.01 };
+    const o = { maxS: LAUNCH_S, sampleS: Seconds(0.01) };
     expect(dynamicRun(oneAxleDrive(oneAxleRecords(carId)), o)).toEqual(dynamicRun(buildCarDrive(carId as BodyCarId), o));
   });
 
@@ -210,14 +211,14 @@ describe('both axles driven: the driveline of an AwdCar steps like awdDriveOf', 
   });
 
   it.each(TWO_AXLES)('%s: the run protocol of the site takes the driveline and gives the same first seconds', (carId) => {
-    const o = { maxS: LAUNCH_S, sampleS: 0.01 };
+    const o = { maxS: LAUNCH_S, sampleS: Seconds(0.01) };
     expect(awdDynamicRun(twoAxleDrive(twoAxleRecords(carId)), o)).toEqual(awdDynamicRun(buildAwdDrive(carId), o));
   });
 
   it("takes awdDriveOf's options: another centre and other axle differentials", () => {
     const options: AwdDriveOptions[] = [
       { centre: { device: { kind: 'torsen', tbr: 4 }, frontShare: 0.5, lock: false } },
-      { centre: { clutchNm: 500 } },
+      { centre: { clutchNm: NewtonMetres(500) } },
       { frontDifferential: { kind: 'open' }, rearDifferential: { kind: 'plate', lockDrive: 0.3, lockCoast: 0.2 } },
     ];
     for (const o of options) expect(twoAxleDrive(twoAxleRecords('subaru-wrx-sti-va'), o).core).toEqual(buildAwdDrive('subaru-wrx-sti-va', o).core);
@@ -284,7 +285,7 @@ describe('descriptions the core has no drive for', () => {
 
   it('a clutch for each wheel ahead of hub reductions is refused: its control reads the wheel at the clutch', () => {
     const { front, rear } = sti().driveline;
-    const device: DrivenAxle['device'] = { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 };
+    const device: DrivenAxle['device'] = { kind: 'superposition', ratio: 0.1, maxDeltaNm: NewtonMetres(1800) };
     expect(drive(sti(), { front: { ...front!, hubRatio: 1.3 }, rear: { ...rear!, hubRatio: 1.3, device } })).toThrow(/hub reductions/);
   });
 
@@ -295,7 +296,7 @@ describe('descriptions the core has no drive for', () => {
     expect(drive(sti(), { car: 'toyota-gr-yaris' })).toThrow(/body/);
     expect(drive(sti(), { power: { gearbox: 'manual-rwd' } })).toThrow(/gearbox/);
     // Motors have no gearbox record to build from: their drive is electric.ts's (tests/driveline-electric.test.ts).
-    const motor = { maxNm: 300, maxKw: 150, maxRpm: 16000 };
+    const motor = { maxNm: NewtonMetres(300), maxKw: Kilowatts(150), maxRpm: Rpm(16000) };
     expect(drive(sti(), { power: { motors: { front: motor, rear: motor } }, link: { kind: 'none' } })).toThrow(/electricDriveOf/);
     expect(drive(oneAxleRecords('bmw-m3-e30'), { clutch: null })).toThrow(/clutch/);
   });

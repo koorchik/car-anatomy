@@ -13,6 +13,7 @@
 
 import { DMF_DAMPER } from '../elements.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
+import { CrankNm, CrankRadPerS, CrankRpm, Joules, KilogramSquareMetres, MetresPerS2, NewtonMetres, NewtonMetreSecondsPerRad, NewtonMetresPerRad, Seconds } from '../../shared/units.ts';
 import { labEngineTorque } from '../converter-lab.ts';
 import { DCT_SLEEVE_N, DctControl, type DctControlSpec, type DctPhase, type DctTuning } from '../control/dct.ts';
 import { buildCore, CRANK, DISC_HUB_MEMBER, elementIndex, gearboxDraft, gearLossDraft, launchDraft, memberIndex, mergeDrafts, type CoreDraft, type DrivetrainCore } from '../core.ts';
@@ -42,9 +43,9 @@ export interface DctLabInput {
 }
 
 /** @source gearboxes/dct-lab */
-export const DCT_LAB_STEP_S = 0.00025;
+export const DCT_LAB_STEP_S = Seconds(0.00025);
 /** @source gearboxes/dct-lab */
-export const DCT_LAB_FRAME_S = 0.0025;
+export const DCT_LAB_FRAME_S = Seconds(0.0025);
 /**
  * Frames the jerk is the slope over, 10 ms [estimate]. A clutch locks within one frame, so over a single one the figure
  * hung on where in the frame the lock fell: 38 or 49 m/s³ for the same shift, and nobody in the car feels 2.5 ms.
@@ -77,8 +78,8 @@ export const DCT_LAB_CASES: readonly DctLabCase[] = [
   // A longer inertia phase, as in the automatic's comfortable case (shift-quality.ts), and a longer torque phase: there the
   // output falls by what the ratios ask, and the slower, the softer. On all three boxes of the page the jerk is below the
   // ordinary one over any window from 5 to 50 ms.
-  { id: 'comfort', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.14, inertiaS: 0.4 } },
-  { id: 'fast', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: 0.06, inertiaS: 0.12 } },
+  { id: 'comfort', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: Seconds(0.14), inertiaS: Seconds(0.4) } },
+  { id: 'fast', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { torqueS: Seconds(0.06), inertiaS: Seconds(0.12) } },
   // The physics without the engine's torque cut (drivetrain-dynamics 12); not a button of the page.
   { id: 'no-cut', kind: 'dct', from: 1, to: 2, waiting: 2, startShare: 0.6, pedal: 0.8, tuning: { reduce: false } },
   // Demonstration 11: in 2nd with 3rd waiting, the swap.
@@ -98,7 +99,7 @@ export interface DctRunExtra {
   sleeve: Float32Array[];
   synchros: string[];
   /** The sleeves' work on the free side before the clutches could swap, s; null when the gear was waiting. */
-  selectPhase: [number, number] | null;
+  selectPhase: [Seconds, Seconds] | null;
   /** The control's gear and waiting gear each frame (indices into the forward gears, −1 none). */
   gear: Int8Array;
   waiting: Int8Array;
@@ -117,10 +118,10 @@ export interface DctLabResult {
 export function dctLabCore(box: Gearbox, map: EngineTorqueMap, carScale = 1, shaftScale = 1): DrivetrainCore {
   const wheelInertia = carScale * (KAIST_CAR.massKg * KAIST_CAR.radiusM ** 2 + KAIST_CAR.wheelInertia);
   const axle: CoreDraft = {
-    members: [{ id: AXLE, inertia: AXLE_INERTIA }, { id: DCT_WHEELS, inertia: wheelInertia }],
+    members: [{ id: AXLE, inertia: KilogramSquareMetres(AXLE_INERTIA) }, { id: DCT_WHEELS, inertia: KilogramSquareMetres(wheelInertia) }],
     // The differential case is the box's output: the final drive is in the case.
     links: [[[box.spec.output, 1], [AXLE, -1]]],
-    springs: [{ id: HALFSHAFTS, a: AXLE, b: DCT_WHEELS, stiffness: shaftScale * KAIST_CAR.halfshaftNmPerRad, damping: shaftScale * KAIST_CAR.halfshaftDamping }],
+    springs: [{ id: HALFSHAFTS, a: AXLE, b: DCT_WHEELS, stiffness: NewtonMetresPerRad(shaftScale * KAIST_CAR.halfshaftNmPerRad), damping: NewtonMetreSecondsPerRad(shaftScale * KAIST_CAR.halfshaftDamping) }],
     elements: [], prefer: [DCT_WHEELS], drag: null, meshes: [],
   };
   return buildCore(mergeDrafts(launchDraft(box.spec.input, { engineInertia: map.inertia, damper: DMF_DAMPER, clutch: null }), gearboxDraft(box), gearLossDraft(box), axle));
@@ -143,7 +144,7 @@ export function dctControlSpec(desc: DctDesc, box: Gearbox, core: DrivetrainCore
     basket: memberIndex(core, basket),
     output: memberIndex(core, box.spec.output),
     // Crank, the DMF's secondary, the disc hub, the basket: what turns with the basket while a clutch slips.
-    engineInertia: map.inertia + DMF_DAMPER.inertia + core.inertia[core.members.indexOf(DISC_HUB_MEMBER)]! + box.inertia[box.members.indexOf(basket)]!,
+    engineInertia: KilogramSquareMetres(map.inertia + DMF_DAMPER.inertia + core.inertia[core.members.indexOf(DISC_HUB_MEMBER)]! + box.inertia[box.members.indexOf(basket)]!),
     sleeveN: DCT_SLEEVE_N,
   };
 }
@@ -211,16 +212,16 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
   const syncIndex = synchros.map((id) => elementIndex(core, id));
   const memberRows = box.members.map((id) => memberIndex(core, id));
   const run: ShiftLabRun & DctRunExtra = {
-    id: which.id, frameS: DCT_LAB_FRAME_S, frames, durationS: DCT_LAB.durationS, from: first.name, to: second.name,
+    id: which.id, frameS: DCT_LAB_FRAME_S, frames, durationS: Seconds(DCT_LAB.durationS), from: first.name, to: second.name,
     ratioFrom: first.ratio, ratioTo: second.ratio, offElement: clutchOf(first.side), onElement: clutchOf(second.side), torquePhase: null, inertiaPhase: null,
-    requestS: DCT_LAB.requestS, endS: Number.NaN,
+    requestS: Seconds(DCT_LAB.requestS), endS: Seconds(Number.NaN),
     outputNm: f32(), jerk: f32(), slipRpm: f32(), engineRpm: f32(), oldSyncRpm: f32(), newSyncRpm: f32(), engineNm: f32(),
     offNm: f32(), onNm: f32(), offClamp: f32(), onClamp: f32(),
-    figures: { accel: 0, jerk: 0, dipNm: 0, timeS: 0, heatKJ: 0, flareRpm: 0, torqueEndNm: Number.NaN, beyondNm: 0 },
+    figures: { accel: MetresPerS2(0), jerk: 0, dipNm: NewtonMetres(0), timeS: Seconds(0), heatKJ: 0, flareRpm: CrankRpm(0), torqueEndNm: NewtonMetres(Number.NaN), beyondNm: NewtonMetres(0) },
     angles: box.members.map(() => f32()), clamp: [f32(), f32()], clutchNm: [f32(), f32()], sleeve: synchros.map(() => f32()), synchros,
     selectPhase: null, gear: new Int8Array(frames), waiting: new Int8Array(frames), kmh: f32(),
   };
-  const energy: ShiftEnergy = { slipJ: 0, engineJ: 0, kineticJ: 0, springJ: 0, lossJ: 0 };
+  const energy: ShiftEnergy = { slipJ: Joules(0), engineJ: Joules(0), kineticJ: Joules(0), springJ: Joules(0), lossJ: Joules(0) };
   const onCommand: number[] = [];
   const offCommand: number[] = [];
   const k1 = elementIndex(core, clutchOf(0));
@@ -246,14 +247,14 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
   let books = { e: 0, k: 0, sp: 0, loss: 0, other: 0 };
   let lastPhase: DctPhase = control.phase;
   let outputNm = 0;
-  let engineNm = labEngineTorque(map, s.memberSpeed(crank), which.pedal);
+  let engineNm = labEngineTorque(map, CrankRadPerS(s.memberSpeed(crank)), which.pedal);
   const others = (): number => {
     let e = s.lossEnergy + damped;
     for (let j = 0; j < core.elements.ids.length; j++) if (j !== off && j !== on) e += s.energy[j]!;
     return e;
   };
   const span = (p: DctPhase): 'torque' | 'inertia' | 'select' | null => (p === 'torque' || p === 'down-torque' ? 'torque' : p === 'inertia' || p === 'down-inertia' ? 'inertia' : p === 'select' ? 'select' : null);
-  const spans: Record<'torque' | 'inertia' | 'select', [number, number] | null> = { torque: null, inertia: null, select: null };
+  const spans: Record<'torque' | 'inertia' | 'select', [Seconds, Seconds] | null> = { torque: null, inertia: null, select: null };
   for (let i = 0; i <= steps; i++) {
     const t = i * h;
     if (!shifting && !ended && t >= DCT_LAB.requestS) {
@@ -264,7 +265,7 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
     }
     const wc = s.memberSpeed(crank);
     control.step(s, engineNm, h);
-    engineNm = Math.min(labEngineTorque(map, wc, which.pedal), control.maxNm);
+    engineNm = CrankNm(Math.min(labEngineTorque(map, CrankRadPerS(wc), which.pedal), control.maxNm));
     s.memberTorque[crank] = engineNm;
     s.step(h);
     if (shifting) {
@@ -290,17 +291,17 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
     if (control.phase !== lastPhase) {
       const was = span(lastPhase);
       const now = span(control.phase);
-      if (was && spans[was]) spans[was]![1] = t;
-      if (now) spans[now] = [t, t];
+      if (was && spans[was]) spans[was][1] = Seconds(t);
+      if (now) spans[now] = [Seconds(t), Seconds(t)];
       if (control.phase === 'engaged' && shifting && control.gear === to) {
         shifting = false;
         ended = true;
-        run.endS = t;
-        energy.slipJ = s.energy[off]! + s.energy[on]! - books.other;
-        energy.engineJ = books.e;
-        energy.kineticJ = kinetic(s) - books.k;
-        energy.springJ = springEnergy(s) - books.sp;
-        energy.lossJ = others() - books.loss;
+        run.endS = Seconds(t);
+        energy.slipJ = Joules(s.energy[off]! + s.energy[on]! - books.other);
+        energy.engineJ = Joules(books.e);
+        energy.kineticJ = Joules(kinetic(s) - books.k);
+        energy.springJ = Joules(springEnergy(s) - books.sp);
+        energy.lossJ = Joules(others() - books.loss);
       }
       lastPhase = control.phase;
     }
@@ -338,13 +339,13 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
       run.waiting[frame] = control.waiting;
       run.kmh[frame] = ww * KAIST_CAR.radiusM * 3.6;
       if (t >= DCT_LAB.requestS && (!ended || t <= run.endS + 0.05)) {
-        run.figures.accel = Math.max(run.figures.accel, accel);
+        run.figures.accel = MetresPerS2(Math.max(run.figures.accel, accel));
         run.figures.jerk = Math.max(run.figures.jerk, Math.abs(jerk));
-        run.figures.dipNm = Math.max(run.figures.dipNm, before - outputNm);
-        if (control.phase === 'torque') run.figures.torqueEndNm = outputNm;
-        else if (!Number.isNaN(run.figures.torqueEndNm)) run.figures.beyondNm = Math.max(run.figures.beyondNm, run.figures.torqueEndNm - outputNm);
+        run.figures.dipNm = NewtonMetres(Math.max(run.figures.dipNm, before - outputNm));
+        if (control.phase === 'torque') run.figures.torqueEndNm = NewtonMetres(outputNm);
+        else if (!Number.isNaN(run.figures.torqueEndNm)) run.figures.beyondNm = NewtonMetres(Math.max(run.figures.beyondNm, run.figures.torqueEndNm - outputNm));
         const sync = Math.max(wo * first.ratio, to < from ? wo * second.ratio : 0);
-        run.figures.flareRpm = Math.max(run.figures.flareRpm, (wc - sync) * RPM);
+        run.figures.flareRpm = CrankRpm(Math.max(run.figures.flareRpm, (wc - sync) * RPM));
       }
       frame++;
     }
@@ -352,7 +353,7 @@ export function runDctLab(input: DctLabInput, which: DctLabCase): DctLabResult {
   run.torquePhase = spans.torque;
   run.inertiaPhase = spans.inertia;
   run.selectPhase = spans.select;
-  run.figures.timeS = (Number.isNaN(run.endS) ? DCT_LAB.durationS : run.endS) - DCT_LAB.requestS;
+  run.figures.timeS = Seconds((Number.isNaN(run.endS) ? DCT_LAB.durationS : run.endS) - DCT_LAB.requestS);
   run.figures.heatKJ = energy.slipJ / 1000;
   return { run, energy, onCommand, offCommand };
 }

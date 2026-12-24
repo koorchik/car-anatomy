@@ -12,7 +12,7 @@ import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { AWD_RIG_RPM, AwdRig, type AwdReadings } from '../../../drivetrain/awd-rig.ts';
 import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
-import { CrankRpm } from '../../../shared/units.ts';
+import { Seconds } from '../../../shared/units.ts';
 import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import type { Shoe } from '../../../tyres/shoes.ts';
@@ -96,7 +96,7 @@ export class StepsScene implements LayoutScene {
     this.rig = new AwdRig({ build: (o) => buildTwoAxleDrive(car.id, o) });
     const { ad } = this.rig;
     this.peak = new PeakSlip(ad.tyre.set);
-    this.fullW = mapValue(ad.map, ad.map.wotNm, CrankRpm(AWD_RIG_RPM)) * AWD_RIG_RPM * RAD;
+    this.fullW = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM) * AWD_RIG_RPM * RAD;
     this.readings = this.rig.readings();
     this.figuresOf = { frontN: 0, rearN: 0, restFrontN: 0, restRearN: 0, frontNm: 0, rearNm: 0, frontOmega: 0, rearOmega: 0, couplingNm: 0, slip: this.readings.slip, hubRatio: ad.rear.hubRatio ?? 1 };
     // Every change of a step starts the car again from rest, as the demonstration always did.
@@ -176,7 +176,7 @@ export class StepsScene implements LayoutScene {
     const { host, rig } = this;
     const { time } = host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
-    if (dt > 0) rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    if (dt > 0) rig.advance(Seconds(Math.min(MAX_STEP_S, dt * factor)));
     host.voice.rig(rig.veh, factor);
     const { stage } = host;
     this.draw();

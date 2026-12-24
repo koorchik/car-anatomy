@@ -16,6 +16,7 @@ import type { DifferentialDef } from './spec.ts';
 import type { SuperpositionDef, TwinClutchDef, VectoringUnit } from './vectoring-axle.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
+import { type KilogramSquareMetres, type Kilowatts, Metres, type NewtonMetres, type RadPerS, type Rpm } from '../shared/units.ts';
 
 export type { SuperpositionDef, TwinClutchDef, VectoringUnit } from './vectoring-axle.ts';
 
@@ -25,15 +26,15 @@ export type { AxleName };
 
 /** A motor on an axle, by the figures that bound its map; its reduction is the axle's final drive (electric.ts). */
 export interface MotorAxleDef {
-  maxNm: number;
-  maxKw: number;
-  maxRpm: number;
+  maxNm: NewtonMetres;
+  maxKw: Kilowatts;
+  maxRpm: Rpm;
   /** How the rotor makes its field: magnets in it, or currents induced in a cage. Only the drawing reads it; absent: not stated. */
   machine?: 'permanent-magnet' | 'induction';
   /** Pairs of poles: the pitch of the motor's sound. Absent: motor-sound.ts estimates them from the kind of rotor. */
   polePairs?: number;
   /** The rotor's inertia, kg·m²; absent: not published, electric.ts estimates it from the torque. */
-  rotorInertia?: number;
+  rotorInertia?: KilogramSquareMetres;
 }
 
 /** A motor per driven axle, null on an axle without one. */
@@ -100,7 +101,7 @@ export interface BrakeControlDef {
   edl: boolean;
   vectoring: boolean;
   /** How far a wheel may run ahead of its axle's mean before the EDL brakes it, rad/s; absent: EDL_THRESHOLD. */
-  edlThreshold?: number;
+  edlThreshold?: RadPerS;
   /**
    * How many times the braked wheel's torque the device between the wheels passes to the other one (its torque bias
    * ratio); absent: 1, an open differential's. The EDL holds a wheel with that much less, or it would spin the other one.
@@ -110,7 +111,7 @@ export interface BrakeControlDef {
    * That device's preload, N·m; absent: none. The other wheel has preload/(1 − S) = preload·(bias + 1)/2 of it whatever
    * the brake does, and the EDL leaves that much of its grip alone.
    */
-  preloadNm?: number;
+  preloadNm?: NewtonMetres;
 }
 
 export interface Driveline {
@@ -132,7 +133,7 @@ export interface Driveline {
    */
   clutch: AwdCar['clutch'];
   /** One wheel with its tyre, hub and brake disc, kg·m². */
-  wheelInertia: number;
+  wheelInertia: KilogramSquareMetres;
   driveline: DrivelineGeometry;
   /** The maker's own rev matching on downshifts (DriveCar.revMatch); absent: not stated. */
   revMatch?: boolean;
@@ -193,8 +194,8 @@ function deviceOfAxle(car: BodyCarId, axle: { differential: DifferentialDef; vec
 }
 
 /** Length of a shaft along the points a car's record gives it, m. */
-const pathLength = (points: DrivelineGeometry['propshaft']): number =>
-  (points?.points ?? []).reduce((s, p, i, all) => (i === 0 ? s : s + Math.hypot(p[0] - all[i - 1]![0], p[1] - all[i - 1]![1], p[2] - all[i - 1]![2])), 0);
+const pathLength = (points: DrivelineGeometry['propshaft']): Metres =>
+  Metres((points?.points ?? []).reduce((s, p, i, all) => (i === 0 ? s : s + Math.hypot(p[0] - all[i - 1]![0], p[1] - all[i - 1]![1], p[2] - all[i - 1]![2])), 0));
 
 /** A shaft from behind the gearbox to a front final drive belongs to a car that drives both axles. */
 function noFrontShaft({ car, driveline }: { car: BodyCarId; driveline: DrivelineGeometry }): void {

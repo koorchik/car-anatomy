@@ -102,7 +102,7 @@ export class SceneVoice {
     this.onRoad = true;
     this.pace = pace;
     this.knock(vehicle.solver.lashEnergy);
-    vehicle.solver.lashEnergy = 0;
+    vehicle.solver.lashEnergy = Joules(0);
     vehicle.solver.lashHits = 0;
   }
 

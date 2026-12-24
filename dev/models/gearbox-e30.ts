@@ -15,6 +15,7 @@ import { GearboxModel } from '../../src/scene/gearbox/gearbox-model.ts';
 import { GEARBOX_PARTS } from '../../src/scene/gearbox/parts.ts';
 import { defineModel, type Values } from '../model-api.ts';
 import { partIn } from '../../src/scene/parts-registry.ts';
+import { type CrankRpm, Degrees, Seconds } from '../../src/shared/units.ts';
 
 const record = gearboxById('manual-rwd')!;
 const factory = record.layout.desc as LayshaftDesc;
@@ -27,7 +28,7 @@ function describe(values: Values): LayshaftDesc {
   let desc: LayshaftDesc = factory;
   const second = values.second as number;
   if (Math.abs(second - factorySecondRatio) > 0.004) {
-    const pick = pickPair({ ratio: second / mainRatio, centreMm: factory.centreMm, module: factorySecond.module, helixRange: [15, 35], pressureAngle: factory.pressureAngle });
+    const pick = pickPair({ ratio: second / mainRatio, centreMm: factory.centreMm, module: factorySecond.module, helixRange: [Degrees(15), Degrees(35)], pressureAngle: factory.pressureAngle });
     if (pick) desc = { ...desc, speeds: desc.speeds.map((s, i) => (i === 1 ? { ...factorySecond, teeth: pick.teeth } : s)) };
   }
   return withSpeedCount(desc, Number(values.speeds));
@@ -82,7 +83,7 @@ export default defineModel({
       group: model.group,
       groundY: 0,
       frame(_time, dt) {
-        drive.step(dt, values.rpm as number);
+        drive.step(Seconds(dt), values.rpm as CrankRpm);
         draw();
       },
       set(key, next) {

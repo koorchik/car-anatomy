@@ -12,7 +12,7 @@ import { DIFF_DEVICES, DiffRig, deviceDef, limitGrade, type RigAngles } from '..
 import { propshaftLayout, propshaftPose } from '../src/drivetrain/propshaft-pose.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../src/scene/gearbox/axle-model.ts';
 import { CardanBenchModel } from '../src/scene/gearbox/cardan-bench-model.ts';
-import { RAD_PER_DEG } from '../src/shared/units.ts';
+import { Metres, type NewtonMetres, RAD_PER_DEG, Radians, Seconds } from '../src/shared/units.ts';
 import { pageShown } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { differentialArticleHtml } from '../src/ui/gearboxes/differential/article.ts';
@@ -55,7 +55,7 @@ describe('demonstration 6', () => {
   const controls: DemoControls = {
     setDevice: (device, preloadNm) => {
       switched++;
-      rig.setDevice(device, preloadNm);
+      rig.setDevice(device, preloadNm as NewtonMetres | undefined);
       rig.restart();
       rig.go(true);
     },
@@ -67,7 +67,7 @@ describe('demonstration 6', () => {
     applyAxleScene(rig, step.scene);
     let line = '';
     for (let t = 0; t < seconds; t += 1 / 30) {
-      rig.advance(1 / 30);
+      rig.advance(Seconds(1 / 30));
       line = step.result({ rig: rig.readings(), bench: null }, controls);
     }
     return line;
@@ -101,7 +101,7 @@ describe('demonstration 6', () => {
     // later it has turned on.
     const before = model.spiderAngles();
     for (const a of before) expect(Math.abs(unwrap(a - half * SIDE_TO_SPIDER))).toBeLessThan(1e-9);
-    rig.advance(0.2);
+    rig.advance(Seconds(0.2));
     model.update({ angles: rig.angles(), device: 'open', grounds: ['dry', 'dry'], glow: [0, 0] });
     model.spiderAngles().forEach((a, k) => expect(Math.abs(unwrap(a - before[k]!))).toBeGreaterThan(0.05));
     model.dispose();
@@ -173,7 +173,7 @@ describe('demonstration 17 as drawn', () => {
       const up = bench.shaftAngles()[1]!;
       bench.update({ theta: theta - h, beta: 30 * RAD_PER_DEG, mode: 'single' });
       const down = bench.shaftAngles()[1]!;
-      expect(Math.abs(unwrap(up - down) / (2 * h) - cardanRatio(theta, 30 * RAD_PER_DEG))).toBeLessThan(1e-5);
+      expect(Math.abs(unwrap(up - down) / (2 * h) - cardanRatio(Radians(theta), Radians(30 * RAD_PER_DEG)))).toBeLessThan(1e-5);
     }
   });
 
@@ -207,11 +207,11 @@ describe('the axle model', () => {
   it('turns the propshaft by the joints\' kinematics from the pinion\'s angle, the pinion with the crown wheel at 39/12', () => {
     const model = new AxleModel(car, drive, { quality: 'low' });
     expect(model.ratio).toBeCloseTo(3.25, 12);
-    const angles: RigAngles = { propFront: 0.3, pinion: 0.3, diffCase: 0.3 / 3.25, sides: [0.1, 0.08], wheels: [0.1, 0.08], roads: [0, 0] };
+    const angles: RigAngles = { propFront: Radians(0.3), pinion: Radians(0.3), diffCase: Radians(0.3 / 3.25), sides: [Radians(0.1), Radians(0.08)], wheels: [Radians(0.1), Radians(0.08)], roads: [Metres(0), Metres(0)] };
     for (const device of DIFF_DEVICES) {
       for (const ground of ['dry', 'ice', 'air'] as const) model.update({ angles, device, grounds: [ground, 'dry'], glow: [0.5, 0.2] });
     }
-    const pose = propshaftPose(layout, 0.3);
+    const pose = propshaftPose(layout, Radians(0.3));
     model.propshaftAngles().forEach((a, k) => expect(Math.abs(unwrap(a - pose.angles[k]!))).toBeLessThan(1e-12));
     model.dispose();
   });

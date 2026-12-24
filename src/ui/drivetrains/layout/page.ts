@@ -48,6 +48,7 @@ import './split.css';
 import './electric.css';
 import type { BodyCarId } from '../../../data/ids.ts';
 import { oneOf } from '../../../shared/parse.ts';
+import { Metres } from '../../../shared/units.ts';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
@@ -294,7 +295,7 @@ export class LayoutPages implements PanelHost {
     const made = (this.made = layoutRecords(car));
     const road = kept ?? (hasMotors(made) ? {} : OPENING);
     const cg = cgHeightOf(made.car).m;
-    this.stock = hasMotors(made) ? electricStockOf(made, cg) : made.driveline.driven === 'both' ? fourStockOf(made, cg, centreLevelsOf(made.car.id)) : stockOf(made, cg);
+    this.stock = hasMotors(made) ? electricStockOf(made, Metres(cg)) : made.driveline.driven === 'both' ? fourStockOf(made, Metres(cg), centreLevelsOf(made.car.id)) : stockOf(made, Metres(cg));
     this.setup = editDriveline(this.stock, road, this.stock);
     this.writePanel();
     this.el('dlp-about').textContent = '';

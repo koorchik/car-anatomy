@@ -16,7 +16,7 @@ import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/co
 import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
 import { presetById } from '../src/drive-layout/designer/presets.ts';
 import { overallRatio, primaryRadius } from '../src/drivetrain/awd.ts';
-import { Hertz, KMH_PER_MPS, Seconds } from '../src/shared/units.ts';
+import { Hertz, KMH_PER_MPS, NewtonMetres, Seconds } from '../src/shared/units.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
@@ -135,7 +135,7 @@ describe('a designed drive on the road (stage V9c)', () => {
     ['the Civic with a designed all-wheel drive', BUILDS['the Civic with a designed all-wheel drive']],
     ['the GT4 designed to pull with its front wheels', BUILDS['the GT4 designed to pull with its front wheels']],
     // A clutch that needs time, one too small for the tyres, a viscous one, and one the driver engages.
-    ['a clutch to the Civic\'s rear axle that needs slip', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'slip', couplingNm: 300 })],
+    ['a clutch to the Civic\'s rear axle that needs slip', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'slip', couplingNm: NewtonMetres(300) })],
     ['a viscous coupling to the Civic\'s rear axle', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'viscous' })],
     // A clutch for each wheel, in place of the differential and on it, which the load's control steps (stage V8c).
     ['a clutch for each rear wheel of the Civic', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', deviceR: 'twin-clutch' })],

@@ -14,11 +14,12 @@ import type { CarBody, CarRecord } from '../../vehicle/car.ts';
 import { tyreFor, type Tyre } from '../../vehicle/tyre.ts';
 import type { BodyCarId } from '../../data/ids.ts';
 import { oneOf } from '../../shared/parse.ts';
+import { Metres } from '../../shared/units.ts';
 
 interface DonorBase {
   id: BodyCarId;
   /** The section's height of the centre of mass, m (cgHeightOf). */
-  cgHeightM: number;
+  cgHeightM: Metres;
   /** The car's own driveline and its tyre fitted to it as made; always the same objects. */
   own: Driveline;
   tyre: Tyre;
@@ -58,7 +59,7 @@ export function donorOf(asked: string): Donor {
 
 function gather(id: BodyCarId): Donor {
   const electric = electricCarById(id);
-  if (electric) return { kind: 'motors', id, car: electric, own: drivelineById(id)!, tyre: tyreFor(electric), cgHeightM: cgHeightOf(electric).m };
+  if (electric) return { kind: 'motors', id, car: electric, own: drivelineById(id)!, tyre: tyreFor(electric), cgHeightM: Metres(cgHeightOf(electric).m) };
   const { car, driveline, gearbox, map } = drivelineRecords(id);
-  return { kind: 'engine', id, car, own: driveline, tyre: tyreFor(car), gearbox, box: gearboxSpec(gearbox), map, transverse: car.mount.axis === 'transverse', cgHeightM: cgHeightOf(car).m };
+  return { kind: 'engine', id, car, own: driveline, tyre: tyreFor(car), gearbox, box: gearboxSpec(gearbox), map, transverse: car.mount.axis === 'transverse', cgHeightM: Metres(cgHeightOf(car).m) };
 }

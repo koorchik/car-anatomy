@@ -10,7 +10,7 @@ import { electricCarById } from '../src/data/electric-cars.ts';
 import { MOTOR_LEVEL, MOTOR_MESHES, motorSoundSpec, motorTones, newMotorTones, POLE_PAIRS_ESTIMATE, type MotorTones } from '../src/drivetrain/motor-sound.ts';
 import type { DrivelineSetup } from '../src/drive-layout/edit-driveline.ts';
 import { planElectric } from '../src/scene/driveline/electric-plan.ts';
-import { Hertz, Joules, Seconds } from '../src/shared/units.ts';
+import { Degrees, Hertz, Joules, Kilowatts, Millimetres, NewtonMetres, RadPerS, Rpm, Seconds } from '../src/shared/units.ts';
 import { newTyreSlip, type TyreSlip } from '../src/vehicle/tyre-slip.ts';
 
 const TESLA = 'tesla-model-3-lr-awd';
@@ -19,7 +19,7 @@ const rms = (x: Float32Array): number => Math.sqrt(x.reduce((sum, y) => sum + y 
 const peak = (x: Float32Array): number => x.reduce((m, y) => Math.max(m, Math.abs(y)), 0);
 const db = (x: number): number => 20 * Math.log10(x);
 const [front, rear] = motorSoundsOf(TESLA) as [ReturnType<typeof motorSoundsOf>[0], ReturnType<typeof motorSoundsOf>[0]];
-const tones = ({ spec }: typeof rear, rpm: number, nm: number): MotorTones => motorTones(spec, (rpm * Math.PI) / 30, nm, newMotorTones());
+const tones = ({ spec }: typeof rear, rpm: number, nm: number): MotorTones => motorTones(spec, RadPerS((rpm * Math.PI) / 30), NewtonMetres(nm), newMotorTones());
 /** A second of a steady frame, after it has settled. */
 const steady = (frame: Partial<PageSoundFrame>): Float32Array => renderPageVoice(1.5, () => ({ ...silent(), ...frame })).l.subarray(FS / 2);
 
@@ -73,10 +73,10 @@ describe('the motor', () => {
   });
 
   it('takes the poles from the record, and without them estimates them from the kind of rotor', () => {
-    const pair = { teeth: [22, 69] as const, module: 2, helix: 25, pressureAngle: 20, faceMm: 22 };
-    expect(motorSoundSpec({ maxNm: 200, maxKw: 100, maxRpm: 15_000, polePairs: 4 }, pair, pair).polePairs).toBe(4);
+    const pair = { teeth: [22, 69] as const, module: Millimetres(2), helix: Degrees(25), pressureAngle: Degrees(20), faceMm: Millimetres(22) };
+    expect(motorSoundSpec({ maxNm: NewtonMetres(200), maxKw: Kilowatts(100), maxRpm: Rpm(15_000), polePairs: 4 }, pair, pair).polePairs).toBe(4);
     for (const machine of ['permanent-magnet', 'induction'] as const) {
-      const spec = motorSoundSpec({ maxNm: 200, maxKw: 100, maxRpm: 15_000, machine }, pair, pair);
+      const spec = motorSoundSpec({ maxNm: NewtonMetres(200), maxKw: Kilowatts(100), maxRpm: Rpm(15_000), machine }, pair, pair);
       expect(spec.polePairs).toBe(POLE_PAIRS_ESTIMATE[machine]);
     }
     expect(front.spec.orders).toHaveLength(MOTOR_MESHES);
@@ -89,7 +89,7 @@ describe('the motor', () => {
     const heard = (rate: number): number => {
       const from = 200;
       const seconds = 0.1;
-      const { l } = renderPageVoice(seconds, (t) => ({ ...silent(), motors: [{ ...newMotorTones(), electricHz: from + rate * t, electricLevel: 0.05 }] }));
+      const { l } = renderPageVoice(seconds, (t) => ({ ...silent(), motors: [{ ...newMotorTones(), electricHz: Hertz(from + rate * t), electricLevel: 0.05 }] }));
       let [re, im] = [0, 0];
       const settled = FS * 0.02;
       for (let i = settled; i < l.length; i++) {

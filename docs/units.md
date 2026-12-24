@@ -43,7 +43,7 @@ export function brakeTorque(line: BarGauge, piston: SquareMetres, mu: FrictionCo
 
 Запис із трьома координатами позначає `& Along<'…'>`: `'car'` — напрям уздовж осей авто без точки відліку, `'front-axle'` — точка авто від передньої осі (`CarPoint` у `src/vehicle/car.ts`, усі точки запису), `'cg'` — від центра мас (`CgPoint`, підвіски), `'axle'` — власна система однієї осі (`AxlePoint` у `src/suspension/spec.ts`, усі точки кріплення), `'engine'` — осі двигуна, `'body'` — кузов, що нахиляється. Точку без позначки функція приймає, а чужу ні. Перехід роблять лише функції, які беруть одну систему й віддають іншу: `carFrameToCg`, `cgToCarFrame`, `carPointToAxle`, `engineToCar`.
 
-Конструкцію двигуна (каталог, заготовка, посилання, повзунок) пишуть голими числами (`DesignPatch`), а типи дає `resolveDesign`: він перевіряє кожне поле. Запис авто пише голі числа, а типи дає `defineCar` (`src/vehicle/define-car.ts`): `Plain<CarRecord>` на вході, `CarRecord` на виході, і лише він робить це перетворення.
+Конструкцію двигуна (каталог, заготовка, посилання, повзунок) пишуть голими числами (`DesignPatch`), а типи дає `resolveDesign`: він перевіряє кожне поле. Запис авто пише голі числа, а типи дає `defineCar` (`src/vehicle/define-car.ts`): `Plain<CarRecord>` на вході, `CarRecord` на виході, і лише він робить це перетворення. Так само пишуть записи трансмісії: їхні функції (`defineDriveCar`, `defineAwdCar`, `defineGearbox`…) стоять у `src/drivetrain/define-record.ts`.
 
 ## Нова одиниця чи рід
 

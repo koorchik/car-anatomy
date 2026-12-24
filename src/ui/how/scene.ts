@@ -150,7 +150,7 @@ export class HowScene {
     this.ctx = ctx;
     this.live = live;
     this.model = new CarAssembly(carInputs(HOW_CAR));
-    this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0);
+    this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0 as Radians);
     this.turned = { theta: 0, wheels: new Float64Array(4), angles: this.neutral.angles };
     this.geared = new GearedCar(this.model, this.frameState, this.turned);
     this.delta = this.neutral.angles.slice();
@@ -572,7 +572,7 @@ export class HowScene {
   private turnFree(degrees: number): void {
     const { turned, delta } = this;
     turned.theta += degrees;
-    memberAngles(this.model.gearboxModel.box, degrees * RAD_PER_DEG, 0, delta);
+    memberAngles(this.model.gearboxModel.box, (degrees * RAD_PER_DEG) as Radians, 0 as Radians, delta);
     for (let i = 0; i < delta.length; i++) turned.angles[i]! += delta[i]!;
   }
 

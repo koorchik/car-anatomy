@@ -28,6 +28,7 @@ import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { TurnGround, WheelTrails } from '../../../scene/driveline/turn-ground.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
 import { POWER } from '../../../scene/palette.ts';
+import { Metres, MetricHp, Radians, Seconds } from '../../../shared/units.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
@@ -400,7 +401,7 @@ export class VectorScene implements LayoutScene {
     const { radiusM } = race.vector;
     const { plan } = host.stage.model;
     const scales = driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(host.records)) : shaftScales(oneAxleDrive(host.records));
-    const { wheelPowerW } = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, factorySetup(car));
+    const { wheelPowerW } = launchCarOf(car, MetricHp(LAYOUT_CARS[car.id]!.powerHp), factorySetup(car));
     // Another device than the car's own turns the unit's housing with its wheels: only the car's clutches run it ahead.
     const rear = driveline.rear && race.overspeed !== null && lane.id !== 'clutches' ? { ...driveline.rear, device: { kind: 'open' as const } } : driveline.rear;
     const pose = new CornerPose({
@@ -409,11 +410,11 @@ export class VectorScene implements LayoutScene {
     }, record);
     const place = new CornerPlace(record, radiusM);
     const ground = (this.ground = new TurnGround({ radiusM, mark: { angle: -Math.PI / 2, color: POWER } }));
-    const trails = new WheelTrails([...plan.front.wheels, ...plan.rear.wheels].map(([x, y]) => ({ path: pathOf(record, place, x - this.cg[0], y), widthM: TRAIL_M })), { color: this.colours![lane.color] });
+    const trails = new WheelTrails([...plan.front.wheels, ...plan.rear.wheels].map(([x, y]) => ({ path: pathOf(record, place, Metres(x - this.cg[0]), Metres(y)), widthM: TRAIL_M })), { color: this.colours![lane.color] });
     ground.on.add(trails.mesh);
     this.groundView = null;
     host.ctx.stage.scene.add(ground.group);
-    this.going = { lane, record, pose, place, trails, at: { x: 0, y: 0, yaw: 0 } };
+    this.going = { lane, record, pose, place, trails, at: { x: Metres(0), y: Metres(0), yaw: Radians(0) } };
   }
 
   /** Takes away what this scene stood round the car. */
@@ -514,7 +515,7 @@ export class VectorScene implements LayoutScene {
     }
     const { model } = host.stage;
     const { pose, place, at, trails, record } = going;
-    place.at(pose.read(this.clock), at, model.plan.midX - this.cg[0]);
+    place.at(pose.read(Seconds(this.clock)), at, model.plan.midX - this.cg[0]);
     trails.upTo(this.clock / record.sampleS);
     // Only the car's own clutches are pressed: another device's lane leaves them as this puts them.
     (this.pose.sideClutches as number[] | undefined)?.fill(0);

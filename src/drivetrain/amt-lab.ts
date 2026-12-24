@@ -10,7 +10,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
-import { Seconds } from '../shared/units.ts';
+import { CrankRpm, MetresPerS, MetresPerS2, Seconds } from '../shared/units.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
 import { carDriveOf, type CarDriveRecords } from './car-model.ts';
@@ -26,40 +26,40 @@ export interface ShiftRun {
   /** The actuator shifted ('amt') or the driver did ('manual'). */
   control: 'amt' | 'manual';
   /** Sample times from the start of the shift, s (negative before it), one per sample. */
-  t: number[];
+  t: Seconds[];
   /** The body's acceleration, m/s², and the engine speed, rpm, at each sample. */
-  accel: number[];
-  rpm: number[];
+  accel: MetresPerS2[];
+  rpm: CrankRpm[];
   /** The shift: from and to, the engine speed when it began, rpm, and the road speed, m/s. */
   from: string;
   to: string;
-  rpmBefore: number;
-  speedBefore: number;
+  rpmBefore: CrankRpm;
+  speedBefore: MetresPerS;
   /** Seconds from the start of the shift: the clutch stops carrying torque, takes it up again, and locks. */
-  gapStart: number;
-  gapEnd: number;
-  locked: number;
+  gapStart: Seconds;
+  gapEnd: Seconds;
+  locked: Seconds;
   /** Engine speed when the clutch locked, rpm, and the gearbox output's speed times the new gear's ratio then, rpm. */
-  rpmLocked: number;
-  rpmGearLocked: number;
+  rpmLocked: CrankRpm;
+  rpmGearLocked: CrankRpm;
   /** The driven wheels' mean speed times the final drive and the new gear's ratio when the clutch locked, rpm. */
-  rpmWheelsLocked: number;
+  rpmWheelsLocked: CrankRpm;
   /** Road speed at the end of the window (afterS from the start of the shift), m/s. */
-  speedAfter: number;
+  speedAfter: MetresPerS;
   /** For the actuator's run: how long each step of its shift lasted, s, in order. */
-  steps: Array<{ phase: AmtPhase; s: number }>;
+  steps: Array<{ phase: AmtPhase; s: Seconds }>;
 }
 
 export interface ShiftLabOptions {
   /** The upshift compared: from this gear to the next ('2' gives 2→3). */
   from?: string;
   /** Upshift at this engine speed, rpm; default the story's (90 % of the limit). */
-  shiftRpm?: number;
+  shiftRpm?: CrankRpm;
   /** The window shown: before and after the start of the shift, s. */
-  beforeS?: number;
-  afterS?: number;
+  beforeS?: Seconds;
+  afterS?: Seconds;
   /** Simulation step, s, and samples kept per second. */
-  dt?: number;
+  dt?: Seconds;
   rate?: number;
 }
 
@@ -74,7 +74,7 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
   const sim = new EngineSim(synthConfig(buildEngine(engine)).sim);
   sim.attach(new LoadedCrank(cd.map, load));
   load.command({ kind: 'vehicle', action: 'amt', on: control === 'amt' });
-  const story = new DriveStory(cd, load, sim, { ...defaultStory(cd), idleS: 0.3, ...(o.shiftRpm ? { shiftRpm: o.shiftRpm } : {}), keepFoot: control === 'amt' });
+  const story = new DriveStory(cd, load, sim, { ...defaultStory(cd), idleS: Seconds(0.3), ...(o.shiftRpm ? { shiftRpm: o.shiftRpm } : {}), keepFoot: control === 'amt' });
   const from = o.from ?? '2';
   const at = cd.gears.findIndex((g) => g.name === from);
   if (at < 0 || at >= cd.gears.length - 1) throw new Error(`${cd.car.id}: no upshift from ${from}`);
@@ -88,8 +88,8 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
   const ring: Array<{ time: number; accel: number; rpm: number }> = [];
   const keep = Math.ceil(before / (dt * every)) + 1;
   const run: ShiftRun = {
-    control, t: [], accel: [], rpm: [], from, to: cd.gears[at + 1]!.name, rpmBefore: 0, speedBefore: 0,
-    gapStart: Number.NaN, gapEnd: Number.NaN, locked: Number.NaN, rpmLocked: Number.NaN, rpmGearLocked: Number.NaN, rpmWheelsLocked: Number.NaN, speedAfter: Number.NaN, steps: [],
+    control, t: [], accel: [], rpm: [], from, to: cd.gears[at + 1]!.name, rpmBefore: CrankRpm(0), speedBefore: MetresPerS(0),
+    gapStart: Seconds(Number.NaN), gapEnd: Seconds(Number.NaN), locked: Seconds(Number.NaN), rpmLocked: CrankRpm(Number.NaN), rpmGearLocked: CrankRpm(Number.NaN), rpmWheelsLocked: CrankRpm(Number.NaN), speedAfter: MetresPerS(Number.NaN), steps: [],
   };
   let start = Number.NaN;
   let carried = 0;
@@ -101,7 +101,7 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
   const newRatio = cd.gears[at + 1]!.ratio;
   // The driver's own shift begins when the foot comes off (the story's lift), the actuator's with the lever.
   while (story.time < 60) {
-    story.drive(dt);
+    story.drive(Seconds(dt));
     if (Number.isNaN(start) && ((story.phase === 'lift' && story.shifts.length === at) || (story.shifts.length === at + 1 && story.phase === 'shift' && control === 'amt'))) {
       start = story.time - dt;
       // Samples are counted from the start of the shift, so every run has the same ones, wherever its shift fell.
@@ -110,9 +110,9 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
       run.speedBefore = load.chassis.v;
       carried = Math.abs(solver.torque[clutch]!);
       for (const s of ring) {
-        run.t.push(s.time - start);
-        run.accel.push(s.accel);
-        run.rpm.push(s.rpm);
+        run.t.push(Seconds(s.time - start));
+        run.accel.push(MetresPerS2(s.accel));
+        run.rpm.push(CrankRpm(s.rpm));
       }
     }
     sim.step(Seconds(dt));
@@ -120,23 +120,23 @@ export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 
     if (!Number.isNaN(start)) {
       const since = time - start;
       const torque = Math.abs(solver.torque[clutch]!);
-      if (Number.isNaN(run.gapStart) && torque < GAP_SHARE * carried) run.gapStart = since;
-      else if (!Number.isNaN(run.gapStart) && Number.isNaN(run.gapEnd) && torque >= GAP_SHARE * carried) run.gapEnd = since;
+      if (Number.isNaN(run.gapStart) && torque < GAP_SHARE * carried) run.gapStart = Seconds(since);
+      else if (!Number.isNaN(run.gapStart) && Number.isNaN(run.gapEnd) && torque >= GAP_SHARE * carried) run.gapEnd = Seconds(since);
       const shifting = amt?.active || story.phase === 'lift' || story.phase === 'shift';
       if (Number.isNaN(run.locked) && !Number.isNaN(run.gapEnd) && solver.state[clutch] === LOCKED && !shifting) {
-        run.locked = since;
+        run.locked = Seconds(since);
         run.rpmLocked = sim.rpm;
-        run.rpmGearLocked = solver.memberSpeed(output) * newRatio * RPM;
+        run.rpmGearLocked = CrankRpm(solver.memberSpeed(output) * newRatio * RPM);
         const bus = load.vehicle.bus;
-        run.rpmWheelsLocked = (cd.driven.reduce((sum, i) => sum + bus.omega[i]!, 0) / cd.driven.length) * cd.axle.ratio * newRatio * RPM;
+        run.rpmWheelsLocked = CrankRpm((cd.driven.reduce((sum, i) => sum + bus.omega[i]!, 0) / cd.driven.length) * cd.axle.ratio * newRatio * RPM);
       }
       if (amt && amt.phase !== phase) {
-        if (phase !== 'idle') run.steps.push({ phase, s: since - phaseAt });
+        if (phase !== 'idle') run.steps.push({ phase, s: Seconds(since - phaseAt) });
         phase = amt.phase;
         phaseAt = since;
       }
       if (n++ % every === 0) {
-        run.t.push(since);
+        run.t.push(Seconds(since));
         run.accel.push(load.chassis.ax);
         run.rpm.push(sim.rpm);
       }

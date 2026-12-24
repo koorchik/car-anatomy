@@ -24,6 +24,7 @@ import {
 import { roadSpeedKmh, shiftDrops } from '../src/drivetrain/table-figures.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { GearboxModel } from '../src/scene/gearbox/gearbox-model.ts';
+import { CrankRpm, Degrees, Metres } from '../src/shared/units.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -42,7 +43,7 @@ function expectCentre(desc: LayshaftDesc): void {
   const spec = layshaftSpec(desc);
   for (const gear of spec.gears.filter((g) => g.id.startsWith('counter-') && g.id !== 'counter-R')) {
     const mate = spec.gears.find((g) => g.id === (gear.id === 'counter-main' ? 'input-main' : `main-${gear.id.slice(8)}`))!;
-    expect(centreDistance(gear.module, gear.teeth, mate.teeth, Math.abs(gear.helix), desc.pressureAngle), gear.id).toBeCloseTo(desc.centreMm, 9);
+    expect(centreDistance(gear.module, gear.teeth, mate.teeth, Degrees(Math.abs(gear.helix)), desc.pressureAngle), gear.id).toBeCloseTo(desc.centreMm, 9);
   }
 }
 
@@ -151,12 +152,12 @@ describe('the gearbox settings', () => {
 describe('the figures of the table', () => {
   it('give the road speed from the ratios and the rolling radius', () => {
     // Fifth is direct: 1000 rpm over 3.25 at a 0.2953 m radius.
-    expect(roadSpeedKmh(1000, 1, 3.25, 0.2953)).toBeCloseTo((1000 / 3.25) * 2 * Math.PI * 0.2953 * 0.06, 9);
-    expect(roadSpeedKmh(1000, 1, 3.25, 0.2953)).toBeCloseTo(34.26, 1);
+    expect(roadSpeedKmh(CrankRpm(1000), 1, 3.25, Metres(0.2953))).toBeCloseTo((1000 / 3.25) * 2 * Math.PI * 0.2953 * 0.06, 9);
+    expect(roadSpeedKmh(CrankRpm(1000), 1, 3.25, Metres(0.2953))).toBeCloseTo(34.26, 1);
   });
 
   it('drop the revs by the step between gears', () => {
-    const drops = shiftDrops(speedRatios(factory), 7250);
+    const drops = shiftDrops(speedRatios(factory), CrankRpm(7250));
     expect(drops).toHaveLength(4);
     expect(drops[0]!.after).toBeCloseTo((7250 * 2.4032) / 3.7174, 0);
     expect(drops[3]!.after).toBeCloseTo(7250 / 1.2634, 0);

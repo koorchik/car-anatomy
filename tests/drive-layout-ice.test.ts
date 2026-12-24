@@ -11,6 +11,7 @@ import { IceRun, iceFacts, iceSteps, iceUnder, LATE_THRESHOLD, type IceReadings 
 import { EDL_THRESHOLD } from '../src/drivetrain/control/brakes.ts';
 import { HILL_HOLD_S } from '../src/drivetrain/diff-rig.ts';
 import { propshaftLayout } from '../src/drivetrain/propshaft-pose.ts';
+import { Metres, NewtonMetres, RadPerS, Seconds, WheelNm } from '../src/shared/units.ts';
 import { iceCaptions, iceResult } from '../src/ui/drivetrains/layout/ice-words.ts';
 import { num } from '../src/ui/drivetrains/words.ts';
 import { demoFacts, differentialDemo } from '../src/ui/gearboxes/differential/demo.ts';
@@ -18,7 +19,7 @@ import { demoFacts, differentialDemo } from '../src/ui/gearboxes/differential/de
 const PAGES = LAYOUT_PAGES.filter((p) => p.group === 'one-axle').map((p) => p.id);
 const runOf = (id: DriveLayoutId): IceRun => {
   const { car } = layoutPage(id)!;
-  return new IceRun(drivelineRecords(car), { cgHeightM: cgHeightOf(carById(car)!).m });
+  return new IceRun(drivelineRecords(car), { cgHeightM: Metres(cgHeightOf(carById(car)!).m) });
 };
 const start = (run: IceRun, change: Partial<DrivelineSetup>): IceRun => {
   run.apply(editDriveline(run.stock, { grounds: iceUnder(run.slots[0]), input: 1, ...change }, run.stock));
@@ -31,7 +32,7 @@ function mean(run: IceRun, seconds: number): IceReadings {
   const n = Math.round(seconds / 0.005);
   const sum: Record<string, number> = {};
   for (let i = 0; i < n; i++) {
-    run.advance(0.005);
+    run.advance(Seconds(0.005));
     for (const [k, v] of Object.entries(run.readings())) sum[k] = (sum[k] ?? 0) + Number(v) / n;
   }
   return sum as unknown as IceReadings;
@@ -50,7 +51,7 @@ function overIce(run: IceRun, bias: number, seconds: number): { extraNm: number;
   let brakeNm = 0;
   let drawnNm = 0;
   for (let i = 0; i < n; i++) {
-    run.advance(1 / 3000);
+    run.advance(Seconds(1 / 3000));
     const r = run.readings();
     extraNm += (r.dryNm - bias * veh.bus.fx[ice]! * veh.bus.rEff[ice]!) / n;
     brakeNm += r.brakeNm / n;
@@ -67,26 +68,26 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
 
   it('with open gears the dry wheel gets the brake’s torque and no more, to 3 %', () => {
     start(run, { device: 'open' });
-    run.advance(1);
+    run.advance(Seconds(1));
     const over = overIce(run, 1, 0.5);
     expect(over.brakeNm).toBeGreaterThan(300);
     near(over.extraNm, over.brakeNm, 0.03, 'over what the ice gives');
     near(over.drawnNm, over.extraNm, 0.03, 'drawn');
     // The two runs differ by a little more: the ice itself gives another torque where the wheel slides at another speed.
     start(run, { device: 'open' });
-    run.advance(1);
+    run.advance(Seconds(1));
     const m = mean(run, 0.5);
     near(m.dryNm - m.plainDryNm, m.brakeNm, 0.08, 'against the run without');
   });
 
   it('on the car’s own device it gets the brake’s torque times the device’s bias ratio, to 3 %, and the car goes', () => {
     start(run, {});
-    run.advance(1);
+    run.advance(Seconds(1));
     const over = overIce(run, facts.bias, 0.5);
     near(over.extraNm, facts.bias * over.brakeNm, 0.03, 'over what the ice gives');
     near(over.drawnNm, over.extraNm, 0.03, 'drawn');
     start(run, {});
-    run.advance(1);
+    run.advance(Seconds(1));
     const m = mean(run, 0.5);
     // The device multiplies what the ice gives in either run as well, and with the speed of the sliding that differs.
     near(m.dryNm - m.plainDryNm, facts.bias * m.brakeNm, 0.15, 'against the run without');
@@ -101,7 +102,7 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
     let brake = 0;
     let gain = 0;
     for (let i = 0; i < 400; i++) {
-      run.advance(0.005);
+      run.advance(Seconds(0.005));
       const r = run.readings();
       brake = Math.max(brake, r.brakeNm);
       gain = Math.max(gain, r.gainNm);
@@ -115,7 +116,7 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
     // Without the control past the first limit the car slides back; with it, up to the second.
     for (const [grade, up] of [[facts.limit + 0.02, true], [facts.edlLimit - 0.02, true], [facts.edlLimit + 0.03, false]] as const) {
       start(run, { grade });
-      run.advance(HILL_HOLD_S + 1);
+      run.advance(Seconds(HILL_HOLD_S + 1));
       const now = mean(run, 1);
       expect(now.v > 0.02, `${id} at ${grade}: ${now.v}`).toBe(up);
       // Just past its limit the rolling resistance still holds the car where it stands; it never climbs.
@@ -123,7 +124,7 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
     }
     // On the steps' own grade the car without the brake does slide back, as the caption says.
     start(run, { grade: facts.grade });
-    run.advance(HILL_HOLD_S + 1);
+    run.advance(Seconds(HILL_HOLD_S + 1));
     const there = mean(run, 1);
     expect(there.v).toBeGreaterThan(0.5);
     expect(there.plainV).toBeLessThan(-0.1);
@@ -134,7 +135,7 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
   it('settles at the speed the captions give for each threshold, its wheel on ice that far ahead', () => {
     for (const edlThreshold of [EDL_THRESHOLD, LATE_THRESHOLD]) {
       start(run, { grade: facts.grade, edlThreshold });
-      run.advance(30);
+      run.advance(Seconds(30));
       const m = mean(run, 6);
       near(m.v, facts.settles(edlThreshold), 0.05, String(edlThreshold));
       near(m.aheadRad, edlThreshold, 0.05, String(edlThreshold));
@@ -142,9 +143,9 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
       start(run, { grade: facts.grade, edlThreshold });
       let least = Number.POSITIVE_INFINITY;
       let most = 0;
-      run.advance(HILL_HOLD_S + 1);
+      run.advance(Seconds(HILL_HOLD_S + 1));
       for (let i = 0; i < 100; i++) {
-        run.advance(0.05);
+        run.advance(Seconds(0.05));
         const { v } = run.readings();
         least = Math.min(least, v);
         most = Math.max(most, v);
@@ -161,7 +162,7 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
       const { bus } = run.own.rig.veh;
       const slot = run.slots[0];
       for (let i = 0; i < 12 * 3000; i++) {
-        run.advance(1 / 3000);
+        run.advance(Seconds(1 / 3000));
         const nm = run.own.rig.brakes!.torque[slot]!;
         heat += (nm * Math.abs(bus.omega[slot]!)) / 3000;
       }
@@ -176,20 +177,20 @@ describe.each(PAGES)('one wheel on ice on the page %s', (id) => {
 
   it('switched off it is the car without it, to the last bit, and a new threshold keeps the heat', () => {
     start(run, { edl: false });
-    run.advance(2);
+    run.advance(Seconds(2));
     const off = run.readings();
     expect(off.v).toBe(off.plainV);
     expect(off.dryNm).toBe(off.plainDryNm);
     expect([off.gainNm, off.brakeNm, off.heatJ]).toEqual([0, 0, 0]);
     start(run, {});
-    run.advance(1.5);
+    run.advance(Seconds(1.5));
     const before = run.readings();
-    run.apply(editDriveline(run.own.setup, { edlThreshold: 8 }, run.stock));
+    run.apply(editDriveline(run.own.setup, { edlThreshold: RadPerS(8) }, run.stock));
     const after = run.readings();
     expect(after.heatJ).toBe(before.heatJ);
     expect(after.brakeNm).toBe(before.brakeNm);
     run.apply(editDriveline(run.own.setup, { edl: false }, run.stock));
-    run.advance(0.5);
+    run.advance(Seconds(0.5));
     expect(run.readings().brakeNm).toBe(0);
   });
 });
@@ -201,7 +202,7 @@ describe('the line under a step', () => {
     run.apply(editDriveline(run.stock, iceSteps(facts, run.slots[0])[i]!.change, run.stock));
     run.restart();
     run.go(true);
-    run.advance(12);
+    run.advance(Seconds(12));
     return run.readings();
   });
 
@@ -211,8 +212,8 @@ describe('the line under a step', () => {
   });
 
   it('claims no torque for the dry wheel once the brake gives it none', () => {
-    expect(iceResult('catch', { ...climb!, held: false, brakeNm: 14, gainNm: 0 })).toBe('Колеса зрівнялися, гальмо відпустило');
-    expect(iceResult('catch', { ...climb!, held: false, brakeNm: 200, gainNm: 370 })).toContain('200');
+    expect(iceResult('catch', { ...climb!, held: false, brakeNm: WheelNm(14), gainNm: NewtonMetres(0) })).toBe('Колеса зрівнялися, гальмо відпустило');
+    expect(iceResult('catch', { ...climb!, held: false, brakeNm: WheelNm(200), gainNm: NewtonMetres(370) })).toContain('200');
   });
 });
 
@@ -257,14 +258,14 @@ describe('the scene in the registry and its controls', () => {
     const run = runOf('mr');
     const figures = (change: Partial<DrivelineSetup>): number[] => {
       start(run, { grade: 0.1, ...change });
-      run.advance(HILL_HOLD_S + 1.2);
+      run.advance(Seconds(HILL_HOLD_S + 1.2));
       const r = run.readings();
       return [r.v, r.x, r.brakeNm, r.gainNm, r.heatJ, r.dryNm];
     };
     const base = figures({});
     const moved = (b: number[]): boolean => base.some((v, i) => Math.abs(v - b[i]!) > 0.02 * Math.max(1, Math.abs(v)));
     expect(moved(figures({ edl: false }))).toBe(true);
-    for (const edge of [SETUP_RANGES.edlThreshold.min, SETUP_RANGES.edlThreshold.max]) expect(moved(figures({ edlThreshold: edge })), String(edge)).toBe(true);
+    for (const edge of [SETUP_RANGES.edlThreshold.min, SETUP_RANGES.edlThreshold.max]) expect(moved(figures({ edlThreshold: RadPerS(edge) })), String(edge)).toBe(true);
     expect(moved(figures({ grade: 0.2 }))).toBe(true);
     const l = run.slots[0];
     for (const g of ['wet', 'snow', 'dry'] as const) expect(moved(figures({ grounds: iceUnder(l).map((v, k) => (k === l ? g : v)) as unknown as DrivelineSetup['grounds'] })), g).toBe(true);
@@ -273,17 +274,17 @@ describe('the scene in the registry and its controls', () => {
 
   it('takes off what the preload gives by itself, and brakes no harder than the dry wheel can use', () => {
     const run = runOf('fr');
-    for (const change of [{ device: 'plate', lockDrive: 0, preloadNm: 200 }, { device: 'helical', tbr: 2.5, preloadNm: 100 }] as const) {
+    for (const change of [{ device: 'plate', lockDrive: 0, preloadNm: NewtonMetres(200) }, { device: 'helical', tbr: 2.5, preloadNm: NewtonMetres(100) }] as const) {
       start(run, change);
-      run.advance(1);
+      run.advance(Seconds(1));
       const { brakeNm, drawnNm } = overIce(run, 1, 0.5);
       near(drawnNm, setupBias(run.own.setup) * brakeNm, 0.03, change.device);
       // On a slight grade the control stays at its limit for seconds. Steeper, a device that multiplies the ice as well
       // brings the tyre to its peak now and then, preload or none, and the brake eases off there.
       start(run, { ...change, grade: 0.05 });
-      run.advance(HILL_HOLD_S + 0.5);
+      run.advance(Seconds(HILL_HOLD_S + 0.5));
       for (let i = 0; i < 400; i++) {
-        run.advance(0.005);
+        run.advance(Seconds(0.005));
         const r = run.readings();
         expect(r.dryNm, change.device).toBeLessThan(r.dryHoldsNm);
       }
@@ -295,9 +296,9 @@ describe('the scene in the registry and its controls', () => {
     const stock = run.brakeMaxNm;
     start(run, { grade: 0.1, frontShare: 0.7 });
     near(run.brakeMaxNm / stock, 0.3 / (1 - run.stock.frontShare), 1e-9);
-    run.advance(HILL_HOLD_S + 0.5);
+    run.advance(Seconds(HILL_HOLD_S + 0.5));
     for (let i = 0; i < 400; i++) {
-      run.advance(0.005);
+      run.advance(Seconds(0.005));
       const r = run.readings();
       expect(r.dryNm).toBeLessThan(r.dryHoldsNm);
     }
@@ -311,7 +312,7 @@ describe('the scene in the registry and its controls', () => {
   it('counts the car’s energy from its new start when a figure of the device builds it anew', () => {
     const run = runOf('mr');
     start(run, { grade: 0.1 });
-    run.advance(6);
+    run.advance(Seconds(6));
     expect(run.readings().carJ).toBeGreaterThan(1000);
     run.apply(editDriveline(run.own.setup, { lockCoast: 0.7 }, run.stock));
     expect(Math.abs(run.readings().carJ)).toBeLessThan(1);
@@ -321,7 +322,7 @@ describe('the scene in the registry and its controls', () => {
   it('a locked axle leaves the control nothing to do', () => {
     const run = runOf('mr');
     start(run, { device: 'locked' });
-    run.advance(1.5);
+    run.advance(Seconds(1.5));
     expect(run.readings().brakeNm).toBe(0);
     expect(run.readings().v).toBeGreaterThan(1);
   });

@@ -27,7 +27,7 @@ import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
 import { splitLabel } from '../words.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
-import { CrankRpm } from '../../../shared/units.ts';
+import { MetresPerS, type NewtonMetres } from '../../../shared/units.ts';
 
 /** A live reading: a value that rounds to zero shows as 0, not as "-0,00" from a car settling back and forth. */
 const num = (v: number, digits = 0): string =>
@@ -609,7 +609,7 @@ export interface LuazFacts {
 export function luazFacts(ad: AwdDrive): LuazFacts {
   const [first, creeper] = [ad.gears[0]!, ad.crawler!];
   const overall = [first, creeper].map((g) => overallRatio(ad, g.name)) as [number, number];
-  const forceN = [first, creeper].map((g, i) => awdWheelForceN(ad, g, (AWD_RIG_RPM / RPM / overall[i]!) * primaryRadius(ad))!) as [number, number];
+  const forceN = [first, creeper].map((g, i): number => awdWheelForceN(ad, g, MetresPerS((AWD_RIG_RPM / RPM / overall[i]!) * primaryRadius(ad)))!) as [number, number];
   const { roadLoad } = longitudinalSpec(ad.car);
   const hubRatio = ad.rear.hubRatio!;
   return {
@@ -705,7 +705,7 @@ export function applyAwdScene(rig: AwdRig, scene: AwdDemoScene, tyre: Shoe = 'we
   rig.setGrade(scene.grade);
   rig.setGear(scene.gear ?? null);
   rig.setRearLock(scene.rearLock ?? false);
-  rig.setInput(scene.engineTorque ? mapValue(rig.ad.map, rig.ad.map.wotNm, CrankRpm(AWD_RIG_RPM)) : null);
+  rig.setInput((scene.engineTorque ? mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM) : null) as NewtonMetres | null);
   rig.restart();
   if (rig.hasLowRange) rig.setRange(scene.range ?? 'high');
   rig.setBrakeControl(scene.edl ? EDL : null);

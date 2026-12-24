@@ -14,6 +14,7 @@
 //
 // No DOM: the 3D and the tests share it.
 
+import type { Radians } from '../shared/units.ts';
 import { across, axisAngle, jointChain, rotate, unitBetween, yokeAngle, type Vec3 } from './cardan.ts';
 import type { PropshaftDef } from './drive-car.ts';
 import { JOINT_BEHIND_BEARING_M, propshaftLayout, REAR_JOINT_AHEAD_M } from './propshaft-pose.ts';
@@ -78,7 +79,7 @@ export interface ChainPose {
 }
 
 /** The chain with its first shaft at angle `theta` from its ref. */
-export function chainPose(chain: ShaftChain, theta: number): ChainPose {
+export function chainPose(chain: ShaftChain, theta: Radians): ChainPose {
   const { axes, refs } = chain;
   const shafts = jointChain(axes, [], rotate(refs[0]!, axes[0]!, theta));
   return {

@@ -12,6 +12,7 @@ import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import { EDL_THRESHOLD } from '../../../drivetrain/control/brakes.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
+import { Metres, Seconds } from '../../../shared/units.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import { SHOD_ROAD } from '../../../tyres/shoes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
@@ -165,7 +166,7 @@ export class IceScene implements LayoutScene {
     // Another car under an open demonstration: its setup is new already, and nothing of the last car's comes back.
     this.aside = null;
     host.ctx.demos.offer([]);
-    this.run = new IceRun(records, { cgHeightM: cgHeightOf(records.car).m });
+    this.run = new IceRun(records, { cgHeightM: Metres(cgHeightOf(records.car).m) });
     this.readings = this.run.readings();
     this.car = records.car.id;
     this.before = { grounds: setup.grounds, grade: setup.grade, input: setup.input };
@@ -290,7 +291,7 @@ export class IceScene implements LayoutScene {
   frame(dt: number): void {
     const { time } = this.host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
-    if (dt > 0) this.run.advance(Math.min(MAX_STEP_S, dt * factor));
+    if (dt > 0) this.run.advance(Seconds(Math.min(MAX_STEP_S, dt * factor)));
     this.host.voice.rig(this.run.own.rig.veh, factor);
     this.run.own.frame(this.pose);
     const { stage } = this.host;

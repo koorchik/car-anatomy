@@ -16,7 +16,7 @@
 // Scripts and tests only; the worklet will get its driver from control/ (stage K2c).
 
 import { peakTorque } from '../engine/torque-map.ts';
-import { MetresPerS, MetresPerS2, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
+import { CrankRadPerS, Kilograms, KmPerH, MetresPerS, MetresPerS2, NewtonMetres, Newtons, type Radians, RadPerS, Seconds, SlipRatio, WheelRadPerS } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -63,10 +63,10 @@ export const RUN = {
  * Step of the whole core, s: its stable step, at most 1 ms (gearbox-model.md, the step). The halfshafts swinging the
  * side gears against the wheels put it below 1 ms on the E30.
  */
-export const driveStep = (cd: CarDrive): number => Math.min(0.001, stableStep(cd.core));
+export const driveStep = (cd: CarDrive): Seconds => Seconds(Math.min(0.001, stableStep(cd.core)));
 
 /** Engine speed of the launch, rad/s. */
-export const launchOmega = (cd: Pick<CarDrive, 'map'>): number => Math.min(peakTorque(cd.map).rpm, RUN.launchShare * cd.map.limitRpm) / RPM;
+export const launchOmega = (cd: Pick<CarDrive, 'map'>): CrankRadPerS => CrankRadPerS(Math.min(peakTorque(cd.map).rpm, RUN.launchShare * cd.map.limitRpm) / RPM);
 /** @source gearboxes/best-upshift */
 const shiftOmega = (cd: CarDrive): number => (cd.map.limitRpm - RUN.shiftMarginRpm) / RPM;
 
@@ -79,17 +79,17 @@ const spinNm = (cd: CarDrive, omegaIn: number): number => cd.spinLoss.a * Math.s
  * Steady force at the driven tyres from torque T at the gearbox input, N: the gear's and the final drive's
  * efficiencies on it and the spin loss at the input speed, as the core applies them.
  */
-export const forceFromInput = (cd: CarDrive, g: CarGear, torque: number, omegaIn: number): number =>
-  (cd.axle.ratio * cd.axle.efficiency * g.ratio * (g.efficiency * torque - spinNm(cd, omegaIn))) / drivenRadius(cd);
+export const forceFromInput = (cd: CarDrive, g: CarGear, torque: NewtonMetres, omegaIn: RadPerS): Newtons =>
+  Newtons((cd.axle.ratio * cd.axle.efficiency * g.ratio * (g.efficiency * torque - spinNm(cd, omegaIn))) / drivenRadius(cd));
 
 /** The input torque that gives force F at the driven tyres in steady drive: forceFromInput inverted. */
-export const inputForForce = (cd: CarDrive, g: CarGear, force: number, omegaIn: number): number =>
-  ((force * drivenRadius(cd)) / (cd.axle.ratio * cd.axle.efficiency * g.ratio) + spinNm(cd, omegaIn)) / g.efficiency;
+export const inputForForce = (cd: CarDrive, g: CarGear, force: Newtons, omegaIn: RadPerS): NewtonMetres =>
+  NewtonMetres(((force * drivenRadius(cd)) / (cd.axle.ratio * cd.axle.efficiency * g.ratio) + spinNm(cd, omegaIn)) / g.efficiency);
 
 /** What the driver asks of the driven tyres at these loads and surfaces: GRIP_TARGET of their peak, N. */
-export function gripForce(cd: CarDrive, fz: ArrayLike<number>, surfaceMu: ArrayLike<number>): number {
+export function gripForce(cd: CarDrive, fz: ArrayLike<number>, surfaceMu: ArrayLike<number>): Newtons {
   const tyre = longitudinalOf(cd.tyre);
-  return cd.driven.reduce((s, i) => s + RUN.gripTarget * tyre.peakMu(fz[i]! as Newtons) * fz[i]! * surfaceMu[i]!, 0);
+  return Newtons(cd.driven.reduce((s, i) => s + RUN.gripTarget * tyre.peakMu(fz[i]! as Newtons) * fz[i]! * surfaceMu[i]!, 0));
 }
 
 const mf = newMfForces();
@@ -98,10 +98,10 @@ const peaks = new WeakMap<object, Map<number, number>>();
  * Steady longitudinal slip at which one tyre at load fz pulls `force` on a dry road; the peak slip if it cannot.
  * @source gearboxes/quasi-static-run
  */
-export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: number, fz: number): number {
+export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: Newtons, fz: Newtons): SlipRatio {
   const set = cd.tyre.set;
   const at = (k: number) => {
-    mfEval(set, k as SlipRatio, 0 as Radians, 0 as Radians, fz as Newtons, 1, mf);
+    mfEval(set, k as SlipRatio, 0 as Radians, 0 as Radians, fz, 1, mf);
     return mf.fx;
   };
   // The peak slip, by golden section below κ = 0.5 (every set of tyre-data.ts peaks there), cached per 10 N of load.
@@ -121,7 +121,7 @@ export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: number, fz: number): 
     peak = (lo + hi) / 2;
     cache.set(key, peak);
   }
-  if (force >= at(peak)) return peak;
+  if (force >= at(peak)) return SlipRatio(peak);
   let lo = -0.5;
   let hi = peak;
   for (let i = 0; i < 40; i++) {
@@ -129,7 +129,7 @@ export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: number, fz: number): 
     if (at(mid) < force) lo = mid;
     else hi = mid;
   }
-  return (lo + hi) / 2;
+  return SlipRatio((lo + hi) / 2);
 }
 
 /** Each driven wheel's load at rest on the level, N. */
@@ -143,22 +143,22 @@ const staticDrivenLoad = (cd: CarDrive): number => {
  * Force at the driven tyres at full load in gear `g` at road speed v, steady, N; null when the engine would be past
  * its rev limit. The engine turns with the wheels and their slip at that force (a fixed point of a few rounds).
  */
-export function wheelForceN(cd: CarDrive, g: CarGear, v: number): number | null {
+export function wheelForceN(cd: CarDrive, g: CarGear, v: MetresPerS): Newtons | null {
   const fz = staticDrivenLoad(cd);
   let kappa = 0;
   let force = 0;
   for (let i = 0; i < 8; i++) {
     const omegaIn = ((v * (1 + kappa)) / drivenRadius(cd)) * overall(cd, g);
     if (omegaIn * RPM > cd.map.limitRpm) return null;
-    force = forceFromInput(cd, g, fullLoadTorque(cd.map, omegaIn), omegaIn);
-    kappa = slipFor(cd, force / 2, fz);
+    force = forceFromInput(cd, g, fullLoadTorque(cd.map, CrankRadPerS(omegaIn)), RadPerS(omegaIn));
+    kappa = slipFor(cd, Newtons(force / 2), Newtons(fz));
   }
-  return force;
+  return Newtons(force);
 }
 
 /** The best force any forward gear gives at v, with the gear; null when every gear is past its limit. */
-export function bestWheelForce(cd: CarDrive, v: number): { force: number; gear: CarGear } | null {
-  let best: { force: number; gear: CarGear } | null = null;
+export function bestWheelForce(cd: CarDrive, v: MetresPerS): { force: Newtons; gear: CarGear } | null {
+  let best: { force: Newtons; gear: CarGear } | null = null;
   for (const g of cd.gears) {
     const f = wheelForceN(cd, g, v);
     if (f !== null && (!best || f > best.force)) best = { force: f, gear: g };
@@ -167,8 +167,8 @@ export function bestWheelForce(cd: CarDrive, v: number): { force: number; gear: 
 }
 
 /** Steady top speed with this road load, m/s, and the gear it is reached in. @source gearboxes/top-speed */
-export function steadyTopSpeed(cd: CarDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(cd.car)): { v: number; gear: string } {
-  const surplus = (v: number) => (bestWheelForce(cd, v)?.force ?? 0) - roadLoadN(rl, v as MetresPerS, 0 as Radians);
+export function steadyTopSpeed(cd: CarDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(cd.car)): { v: MetresPerS; gear: string } {
+  const surplus = (v: number) => (bestWheelForce(cd, MetresPerS(v))?.force ?? 0) - roadLoadN(rl, v as MetresPerS, 0 as Radians);
   let lo = 5;
   let hi = 150;
   for (let i = 0; i < 80; i++) {
@@ -176,40 +176,40 @@ export function steadyTopSpeed(cd: CarDrive, rl: RoadLoadCoeffs = roadLoadCoeffs
     if (surplus(mid) > 0) lo = mid;
     else hi = mid;
   }
-  return { v: lo, gear: bestWheelForce(cd, lo)?.gear.name ?? '' };
+  return { v: MetresPerS(lo), gear: bestWheelForce(cd, MetresPerS(lo))?.gear.name ?? '' };
 }
 
 export interface RunResult {
   /** Time to 100 km/h and to 400 m, s; null if not reached. */
-  zeroTo100S: number | null;
-  zeroTo400mS: number | null;
+  zeroTo100S: Seconds | null;
+  zeroTo400mS: Seconds | null;
   /** Speed at 400 m, km/h. */
-  at400mKmh: number | null;
+  at400mKmh: KmPerH | null;
   /** Speed every `sampleS`, m/s, from the start. */
-  speeds: number[];
-  sampleS: number;
+  speeds: MetresPerS[];
+  sampleS: Seconds;
 }
 
 export interface RunOptions {
   /** Called before every step of the dynamic run (probes and tables). */
   observe?: (veh: VehicleStep, phase: string, gear: number) => void;
   /** Step, s: the quasi-static default 1 ms; the dynamic run's default is its stable step, at most 1 ms. */
-  dt?: number;
+  dt?: Seconds;
   /** Stop after this long, s. */
-  maxS?: number;
-  sampleS?: number;
+  maxS?: Seconds;
+  sampleS?: Seconds;
   /** Sleeve force of the dynamic run's shifts, N (default RUN.sleeveN): the gearbox designer's driver has their own. */
-  sleeveN?: number;
+  sleeveN?: Newtons;
 }
 
 /** Masses of the quasi-static model per gear: everything locked, everything but the engine, and the body alone. */
-export function runMasses(cd: CarDrive): { locked: number[]; down: number[]; body: number } {
+export function runMasses(cd: CarDrive): { locked: number[]; down: number[]; body: Kilograms } {
   const core = modalCore(cd);
   const undriven = [FL, FR, RL, RR].filter((i) => !cd.driven.includes(i));
   return {
     locked: cd.gears.map((_, k) => rigidMass(cd, core, gearHeld(cd, k))),
     down: cd.gears.map((_, k) => rigidMass(cd, core, gearHeld(cd, k, false), [CRANK])),
-    body: drivingMassKg(cd.car) + undriven.reduce((s, i) => s + cd.wheelInertia[i]! / cd.radius[i]! ** 2, 0),
+    body: Kilograms(drivingMassKg(cd.car) + undriven.reduce((s, i) => s + cd.wheelInertia[i]! / cd.radius[i]! ** 2, 0)),
   };
 }
 
@@ -218,22 +218,22 @@ class Recorder {
   readonly result: RunResult;
   private next = 0;
   constructor(sampleS: number) {
-    this.result = { zeroTo100S: null, zeroTo400mS: null, at400mKmh: null, speeds: [], sampleS };
+    this.result = { zeroTo100S: null, zeroTo400mS: null, at400mKmh: null, speeds: [], sampleS: Seconds(sampleS) };
   }
   /** Records the step from (t0, v0, x0) to (t1, v1, x1); true once both marks are passed. */
   add(t0: number, v0: number, x0: number, t1: number, v1: number, x1: number): boolean {
     const r = this.result;
     while (this.next * r.sampleS <= t1 + 1e-12) {
       const t = this.next * r.sampleS;
-      r.speeds.push(t1 > t0 ? v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) : v1);
+      r.speeds.push(MetresPerS(t1 > t0 ? v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) : v1));
       this.next++;
     }
     const mark = 100 / KMH;
-    if (r.zeroTo100S === null && v1 >= mark && v1 > v0) r.zeroTo100S = t0 + ((mark - v0) / (v1 - v0)) * (t1 - t0);
+    if (r.zeroTo100S === null && v1 >= mark && v1 > v0) r.zeroTo100S = Seconds(t0 + ((mark - v0) / (v1 - v0)) * (t1 - t0));
     if (r.zeroTo400mS === null && x1 >= 400 && x1 > x0) {
       const s = (400 - x0) / (x1 - x0);
-      r.zeroTo400mS = t0 + s * (t1 - t0);
-      r.at400mKmh = (v0 + s * (v1 - v0)) * KMH;
+      r.zeroTo400mS = Seconds(t0 + s * (t1 - t0));
+      r.at400mKmh = KmPerH((v0 + s * (v1 - v0)) * KMH);
     }
     return r.zeroTo100S !== null && r.zeroTo400mS !== null;
   }
@@ -251,7 +251,7 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   const dry = Float64Array.of(1, 1, 1, 1);
   const omegaL = launchOmega(cd);
   const dual = isDualClutch(cd.box);
-  const breaks = shiftBreaks(cd, shiftOmega(cd), RUN.shiftS, RUN.sleeveN);
+  const breaks = shiftBreaks(cd, RadPerS(shiftOmega(cd)), Seconds(RUN.shiftS), Newtons(RUN.sleeveN));
   let phase: 'launch' | 'drive' | 'lift' | 'shift' = 'launch';
   let g = 0;
   let shiftT = 0;
@@ -270,10 +270,10 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
     const gear = cd.gears[g]!;
     // The engine turns with the driven wheels and their slip at the force the tyres pull now.
     const tyreForce = masses.body * a + resist;
-    const kappa = v > 3 ? slipFor(cd, tyreForce / 2, fz[cd.driven[0]]!) : 0;
+    const kappa = v > 3 ? slipFor(cd, Newtons(tyreForce / 2), Newtons(fz[cd.driven[0]]!)) : 0;
     const omegaIn = ((v * (1 + kappa)) / r) * overall(cd, gear);
     if (phase === 'launch') {
-      const engine = forceFromInput(cd, gear, fullLoadTorque(cd.map, omegaL) * Math.min(1, t / RUN.launchRampS), omegaIn);
+      const engine = forceFromInput(cd, gear, NewtonMetres(fullLoadTorque(cd.map, omegaL) * Math.min(1, t / RUN.launchRampS)), RadPerS(omegaIn));
       a = Math.max(0, Math.min((engine - resist) / masses.down[g]!, (grip - resist) / masses.body));
       if (omegaIn >= omegaL) phase = 'drive';
     } else if (phase === 'drive' || phase === 'lift') {
@@ -285,7 +285,7 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
         }
       }
       const ramp = phase === 'lift' ? Math.max(0, 1 - (t - liftT) / RUN.torqueRampS) : Math.min(1, (t - backT) / RUN.torqueRampS);
-      const engine = forceFromInput(cd, gear, ramp * fullLoadTorque(cd.map, omegaIn), omegaIn);
+      const engine = forceFromInput(cd, gear, NewtonMetres(ramp * fullLoadTorque(cd.map, CrankRadPerS(omegaIn))), RadPerS(omegaIn));
       a = Math.min((engine - resist) / masses.locked[g]!, (ramp * grip - resist) / masses.body);
       if (phase === 'lift' && t - liftT >= RUN.torqueRampS) {
         phase = 'shift';
@@ -312,14 +312,14 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
 }
 
 /** Sets the car rolling at v in gear `g` with the clutch closed: every member at its rigid speed, the tyres untwisted. */
-export function setRolling(cd: CarDrive, veh: VehicleStep, v: number, g: CarGear): void {
+export function setRolling(cd: CarDrive, veh: VehicleStep, v: MetresPerS, g: CarGear): void {
   const ch = veh.chassis as LongitudinalChassis;
-  ch.v = MetresPerS(v);
+  ch.v = v;
   for (let i = 0; i < WHEELS; i++) veh.bus.omega[i] = v / cd.radius[i]!;
   const wheel = v / drivenRadius(cd);
   if (isDualClutch(cd.box)) {
     // Two input shafts and loose gears on two output shafts: the rigid motion of the core with the gear locked.
-    veh.solver.phiDot.set(rollingSpeeds(cd, gearHeld(cd, cd.gears.indexOf(g)), wheel));
+    veh.solver.phiDot.set(rollingSpeeds(cd, gearHeld(cd, cd.gears.indexOf(g)), WheelRadPerS(wheel)));
     veh.solver.command[elementIndex(veh.solver.core, g.clutch)] = 1;
     veh.solver.command[elementIndex(veh.solver.core, g.element)] = RUN.sleeveN;
     return;
@@ -367,7 +367,7 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   let liftT = 0;
   let backT = Number.NEGATIVE_INFINITY;
   let feel = 0;
-  const peakSlip = slipFor(cd, Number.POSITIVE_INFINITY, staticDrivenLoad(cd));
+  const peakSlip = slipFor(cd, Newtons(Number.POSITIVE_INFINITY), Newtons(staticDrivenLoad(cd)));
   /**
    * Share of the asked torque the driver keeps when the driven tyres slip past their peak slip. The driver feels the
    * slip through the same lag as the acceleration: read raw, the wheels swinging on the halfshafts (some 25 Hz on the
@@ -403,7 +403,7 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
     if (phase === 'launch') {
       // The clutch passes what the tyres take with the downstream masses accelerating, up to the engine's full load.
       const ramp = Math.min(1, veh.time / RUN.launchRampS);
-      const want = ramp * easing() * Math.min(fullLoadTorque(cd.map, omegaL), inputForForce(cd, gear, grip + (masses.down[g]! - masses.body) * feel, omegaIn));
+      const want = ramp * easing() * Math.min(fullLoadTorque(cd.map, omegaL), inputForForce(cd, gear, Newtons(grip + (masses.down[g]! - masses.body) * feel), RadPerS(omegaIn)));
       const mu = stribeckMu(E.muStatic[clutch]!, E.muKinetic[clutch]!, E.stribeck[clutch]!, s.slip[clutch]!);
       s.command[clutch] = Math.min(1, Math.max(0, want) / (mu * E.scale[clutch]!));
       if (s.state[clutch] === LOCKED) {
@@ -417,9 +417,9 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
       // oncoming clutch carries the drive (past the torque phase) as much as the tyres take through the new gear.
       const k = dct!.phase === 'inertia' || dct!.phase === 'finish' ? g + 1 : g;
       const carrying = cd.gears[k]!;
-      const want = easing() * Math.min(fullLoadTorque(cd.map, omegaE), inputForForce(cd, carrying, grip + (masses.locked[k]! - masses.body) * feel, wheel * overall(cd, carrying)));
-      dct!.step(s, s.memberTorque[crank]!, dt);
-      s.memberTorque[crank] = omegaE * RPM > cd.map.limitRpm ? stubTorque(cd.map, omegaE, 1) : Math.min(want, dct!.maxNm);
+      const want = easing() * Math.min(fullLoadTorque(cd.map, CrankRadPerS(omegaE)), inputForForce(cd, carrying, Newtons(grip + (masses.locked[k]! - masses.body) * feel), RadPerS(wheel * overall(cd, carrying))));
+      dct!.step(s, NewtonMetres(s.memberTorque[crank]!), dt);
+      s.memberTorque[crank] = omegaE * RPM > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omegaE), 1) : Math.min(want, dct!.maxNm);
       if (dct!.phase === 'engaged' && dct!.gear === g + 1) {
         g++;
         phase = 'drive';
@@ -428,9 +428,9 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
     } else if (phase === 'drive' || phase === 'lift') {
       const rising = Math.max(0, (omegaE - lastOmega) / dt);
       // Between shifts the box keeps the next gear waiting on the free side.
-      if (dct && phase === 'drive') dct.step(s, s.memberTorque[crank]!, dt);
+      if (dct && phase === 'drive') dct.step(s, NewtonMetres(s.memberTorque[crank]!), dt);
       if (dct && phase === 'drive' && omegaE + rising * swapLead >= shiftOmega(cd) && g < cd.gears.length - 1) {
-        dct.request(s, g + 1, s.memberTorque[crank]!);
+        dct.request(s, g + 1, NewtonMetres(s.memberTorque[crank]!));
         phase = 'swap';
       } else if (phase === 'drive' && omegaE >= shiftOmega(cd) && g < cd.gears.length - 1) {
         phase = 'lift';
@@ -447,8 +447,8 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
         s.command[elementIndex(core, cd.gears[g + 1]!.element)] = sleeveN;
       } else {
         const ramp = phase === 'lift' ? Math.max(0, 1 - (veh.time - liftT) / RUN.torqueRampS) : Math.min(1, (veh.time - backT) / RUN.torqueRampS);
-        const want = ramp * easing() * Math.min(fullLoadTorque(cd.map, omegaE), inputForForce(cd, gear, grip + (masses.locked[g]! - masses.body) * feel, omegaIn));
-        s.memberTorque[crank] = omegaE * RPM > cd.map.limitRpm ? stubTorque(cd.map, omegaE, 1) : want;
+        const want = ramp * easing() * Math.min(fullLoadTorque(cd.map, CrankRadPerS(omegaE)), inputForForce(cd, gear, Newtons(grip + (masses.locked[g]! - masses.body) * feel), RadPerS(omegaIn)));
+        s.memberTorque[crank] = omegaE * RPM > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omegaE), 1) : want;
       }
     }
     if (phase === 'shift' || phase === 'close') {
@@ -477,7 +477,7 @@ export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
 }
 
 /** Top speed of the whole core: rolling at v0 in gear `g` at full load for `seconds`, the speed it ends at, m/s. */
-export function dynamicTopSpeed(cd: CarDrive, g: CarGear, v0: number, seconds: number, dt = driveStep(cd)): { v: number; drift: number } {
+export function dynamicTopSpeed(cd: CarDrive, g: CarGear, v0: MetresPerS, seconds: Seconds, dt = driveStep(cd)): { v: MetresPerS; drift: number } {
   const veh = carVehicle(cd);
   const s = veh.solver;
   const ch = veh.chassis as LongitudinalChassis;
@@ -487,7 +487,7 @@ export function dynamicTopSpeed(cd: CarDrive, g: CarGear, v0: number, seconds: n
   while (veh.time < seconds) {
     // Full load as the runs and steadyTopSpeed take it (with a turbo's steady boost); past the limit the fuel is cut.
     const omega = s.memberSpeed(crank);
-    s.memberTorque[crank] = omega * RPM > cd.map.limitRpm ? stubTorque(cd.map, omega, 1) : fullLoadTorque(cd.map, omega);
+    s.memberTorque[crank] = omega * RPM > cd.map.limitRpm ? stubTorque(cd.map, CrankRadPerS(omega), 1) : fullLoadTorque(cd.map, CrankRadPerS(omega));
     veh.step(dt);
     if (before === 0 && veh.time >= seconds - 1) before = ch.v;
   }

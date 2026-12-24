@@ -37,6 +37,7 @@
 // No DOM: the worklet may run it.
 
 import type { State } from '../../shared/state.ts';
+import { type Kilograms, type Metres, type MetresPerS, type MetresPerS2, type NewtonMetres, type Radians, Seconds } from '../../shared/units.ts';
 import { cgHeightM, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
@@ -56,7 +57,7 @@ export const SHARE_PER_G = 0.1;
 /** The most of the drive a twin-clutch axle gets: Ford's and Honda's published 70 % (research §6.7). @source drivetrains/vectoring-share */
 export const TWIN_CLUTCH_MAX_SHARE = 0.7;
 /** Lag of a superposition unit that gives none, s [Audi: "within a few hundredths of a second"; the figure is an estimate in that range]. @source drivetrains/superposition-lag */
-export const SUPERPOSITION_LAG_S = 0.03;
+export const SUPERPOSITION_LAG_S = Seconds(0.03);
 /** Lead of a clutch's input over its wheel's road at which the clutch may hold all it is asked to, as a share of the speed [estimate]. @source drivetrains/vectoring-control */
 export const LEAD_BAND = 0.005;
 /**
@@ -70,12 +71,12 @@ const PULL_AWAY = 3;
 
 /** What the law needs to know about the car: driving mass, geometry and the axle with the unit. */
 export interface VectoringBody {
-  massKg: number;
-  wheelbaseM: number;
+  massKg: Kilograms;
+  wheelbaseM: Metres;
   /** Track and rolling radius of the axle with the unit, m. */
-  trackM: number;
-  radiusM: number;
-  cgHeightM: number;
+  trackM: Metres;
+  radiusM: Metres;
+  cgHeightM: Metres;
   /** The axle's static share of the weight. */
   weightShare: number;
   axle: 'front' | 'rear';
@@ -98,14 +99,14 @@ export function vectoringBodyOf(car: CarRecord, axle: 'front' | 'rear' = 'rear')
 /** What the control reads each step. The caller owns the numbers, so that a step allocates nothing. */
 export interface VectoringInput {
   /** Speed along the road, m/s; negative in reverse. */
-  v: number;
+  v: MetresPerS;
   /** Acceleration along and across the car, m/s², the latter positive to the left. */
-  ax: number;
-  ay: number;
+  ax: MetresPerS2;
+  ay: MetresPerS2;
   /** Angle of the front wheels, rad, positive to the left. */
-  steerRad: number;
+  steerRad: Radians;
   /** Torque the engine brings to all the driven wheels together, N·m, positive forward (so negative on the overrun, and when driving in reverse): a twin clutch shares it. */
-  driveNm: number;
+  driveNm: NewtonMetres;
   /** How far the wheels of the axle driven directly spin, 0 to 1 (directSpin); absent: they do not. */
   spin?: number;
   /** The gas pedal, 0 to 1: at a standstill it closes a twin clutch ahead of the torque; absent: none. */
@@ -132,10 +133,10 @@ export interface VectoringSplit {
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
 /** The yaw moment the law asks for, N·m, positive to the left; none in reverse. @source drivetrains/vectoring-control */
-export function targetYawNm(body: VectoringBody, i: VectoringInput): number {
-  if (i.v <= 0) return 0;
+export function targetYawNm(body: VectoringBody, i: VectoringInput): NewtonMetres {
+  if (i.v <= 0) return 0 as NewtonMetres;
   const asked = clamp((i.v * i.v * i.steerRad) / body.wheelbaseM, -STEER_GRIP, STEER_GRIP);
-  return body.massKg * body.wheelbaseM * (YAW_PER_TURN * i.ay + YAW_PER_UNDERSTEER * (asked - i.ay));
+  return (body.massKg * body.wheelbaseM * (YAW_PER_TURN * i.ay + YAW_PER_UNDERSTEER * (asked - i.ay))) as NewtonMetres;
 }
 
 /** Share of the drive torque a twin-clutch axle is meant to get: its share of the weight, more of it in a turn. */
@@ -149,10 +150,10 @@ export class VectoringControl {
   readonly unit: VectoringUnit;
   readonly body: VectoringBody;
   /** The capacity each clutch holds now, N·m, behind the lag. */
-  left = 0;
-  right = 0;
+  left = 0 as NewtonMetres;
+  right = 0 as NewtonMetres;
   /** What the law asked for in the last step: yaw moment, N·m, and the axle's share of the drive (0 for a superposition unit). */
-  yawNm = 0;
+  yawNm = 0 as NewtonMetres;
   share = 0;
   /** The split a scene asks a twin clutch for, in place of the law's; null: the law. */
   split: VectoringSplit | null = null;
@@ -197,7 +198,7 @@ export class VectoringControl {
   }
 
   /** Moves both capacities toward the law's over a step of h seconds and writes them as the clutches' commands. */
-  step(solver: DrivetrainSolver, h: number, i: VectoringInput): void {
+  step(solver: DrivetrainSolver, h: Seconds, i: VectoringInput): void {
     const { unit, body, ix } = this;
     this.yawNm = targetYawNm(body, i);
     let delta = (2 * this.yawNm * body.radiusM) / body.trackM;
@@ -230,8 +231,8 @@ export class VectoringControl {
       else if (delta < 0) right = Math.min(right, this.given(solver, ix.left, left, way));
     }
     const keep = Math.exp(-h / this.lagS);
-    this.left = left + (this.left - left) * keep;
-    this.right = right + (this.right - right) * keep;
+    this.left = (left + (this.left - left) * keep) as NewtonMetres;
+    this.right = (right + (this.right - right) * keep) as NewtonMetres;
     solver.command[ix.left] = this.left;
     solver.command[ix.right] = this.right;
   }

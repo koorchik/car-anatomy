@@ -22,6 +22,7 @@
 // WhineSpec is built once on the main thread (car-load.ts); GearWhine runs on the audio thread from the solver's
 // speeds and torques. No DOM, no text.
 
+import type { NewtonMetres, Newtons } from '../shared/units.ts';
 import { LOCKED, type DrivetrainSolver } from './solver.ts';
 import { memberIndex, type DrivetrainCore } from './core.ts';
 import type { Gearbox } from './topology.ts';
@@ -76,7 +77,7 @@ export interface WhineSpec {
   /** Teeth of gear a: the tooth frequency is teethA·|ω_a − ω_c|/2π. */
   teethA: number[];
   /** Loaded transmission error per newton of tangential force, µm/N: r·c/(c_γ·b), as built and with the teeth cut straight. */
-  umPerN: number[];
+  umPerN: Newtons[];
   umPerNSpur: number[];
   /** The teeth's own error, µm. */
   errorUm: number[];
@@ -119,7 +120,7 @@ export function whineSpec(box: Gearbox, core: DrivetrainCore, gears: readonly st
     // A crown wheel stays silent: the core keeps it as its equivalent spur pair, without the spiral that quietens a
     // real one, and would make it the loudest mesh of the box (the designer's mesh-sound.ts leaves it out too).
     const compliance = m.bevel ? 0 : STIFFNESS_RIPPLE / (MESH_STIFFNESS * Math.min(a.faceWidth, b.faceWidth));
-    spec.umPerN.push(compliance * whineFactor(m.geometry.epsAlpha, m.geometry.epsBeta));
+    spec.umPerN.push((compliance * whineFactor(m.geometry.epsAlpha, m.geometry.epsBeta)) as Newtons);
     // Cut straight with the same tooth profile: the transverse overlap stays, the axial one is gone (NASA compared
     // spur and helical sets of a like ε_α).
     spec.umPerNSpur.push(compliance * whineFactor(m.geometry.epsAlpha, 0));
@@ -202,7 +203,7 @@ export function holdingGear(s: DrivetrainSolver, sleeve: number, elements: Reado
  * matrix alone. Demonstration 5's figure; the ratio does not depend on the speed.
  * @source sound/whine-law, sound/whine-factor
  */
-export function helixGainDb(box: Gearbox, gear: string, inputNm: number): number {
+export function helixGainDb(box: Gearbox, gear: string, inputNm: NewtonMetres): number {
   const state = box.states.find((s) => s.name === gear);
   if (!state?.speeds || !state.meshLoads) return 0;
   const teeth = new Map(box.spec.gears.map((g) => [g.id, g]));

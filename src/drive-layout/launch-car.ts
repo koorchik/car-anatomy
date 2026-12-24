@@ -3,7 +3,7 @@
 // wheel load; a heavier setup keeps that tyre, so its friction falls a little, as a real tyre's does. No DOM, no t().
 
 import { HP_PER_KW } from '../engine/torque-map.ts';
-import { Kilograms, Newtons, NewtonSecondsPerMetre, type MetresPerS, type Radians } from '../shared/units.ts';
+import { FrictionCoefficient, Kilograms, Metres, type MetricHp, Newtons, NewtonSecondsPerMetre, type Radians, Watts } from '../shared/units.ts';
 import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { roadLoadCoeffs, roadLoadN } from '../vehicle/road-load.ts';
 import { shodShare, shoeOf, type Shoe } from '../tyres/shoes.ts';
@@ -23,9 +23,9 @@ export interface LaunchSetup {
   surface: RoadSurfaceId;
   /** The tyres on it; absent: shod for the weather (SURFACE_MU). */
   tyre?: Shoe;
-  massKg: number;
+  massKg: Kilograms;
   frontShare: number;
-  cgHeightM: number;
+  cgHeightM: Metres;
   splitFront: number;
 }
 
@@ -50,9 +50,9 @@ export function clampSetup(setup: LaunchSetup, factory: LaunchSetup): LaunchSetu
   return {
     ...(tyre === 'weather' ? {} : { tyre }),
     surface: ROAD_SURFACE_IDS.includes(setup.surface) ? setup.surface : factory.surface,
-    massKg: number('massKg'),
+    massKg: Kilograms(number('massKg')),
     frontShare: number('frontShare'),
-    cgHeightM: number('cgHeightM'),
+    cgHeightM: Metres(number('cgHeightM')),
     splitFront: number('splitFront'),
   };
 }
@@ -69,19 +69,19 @@ export const ownLane = (car: Pick<CarBody, 'drive'>, alone: 'front' | 'rear' | n
 export const roadShareOf = (car: Pick<CarBody, 'tyre'>, { surface, tyre = 'weather' }: Pick<LaunchSetup, 'surface' | 'tyre'>): number => shodShare(tyre, surface, car.tyre.id);
 
 /** The car of a setup. Rolling resistance grows with the mass, drag does not. */
-export function launchCarOf(car: CarBody, powerHp: number, setup: LaunchSetup): LaunchCar {
+export function launchCarOf(car: CarBody, powerHp: MetricHp, setup: LaunchSetup): LaunchCar {
   const tyre = longitudinalOf(tyreFor(car));
   const share = roadShareOf(car, setup);
   const load = roadLoadCoeffs(car);
   const rolling = setup.massKg / drivingMassKg(car);
-  const scaled = { ...load, a: Newtons(load.a * rolling), b: NewtonSecondsPerMetre(load.b * rolling), massKg: Kilograms(setup.massKg) };
+  const scaled = { ...load, a: Newtons(load.a * rolling), b: NewtonSecondsPerMetre(load.b * rolling), massKg: setup.massKg };
   return {
     massKg: setup.massKg,
     frontShare: setup.frontShare,
     wheelbaseM: car.body.wheelbaseM,
     cgHeightM: setup.cgHeightM,
-    peakMu: (fz) => tyre.peakMu(fz as Newtons) * share,
-    wheelPowerW: (powerHp / HP_PER_KW) * 1000 * DRIVE_EFFICIENCY,
-    resistanceN: (v) => roadLoadN(scaled, v as MetresPerS, 0 as Radians),
+    peakMu: (fz) => FrictionCoefficient(tyre.peakMu(fz) * share),
+    wheelPowerW: Watts((powerHp / HP_PER_KW) * 1000 * DRIVE_EFFICIENCY),
+    resistanceN: (v) => roadLoadN(scaled, v, 0 as Radians),
   };
 }

@@ -19,6 +19,10 @@
 // Past the coupling point TR has reached 1: the stator would have to push the flow forward, its one-way clutch lets it
 // turn, and the converter works as a plain fluid coupling. That is where the stator freewheels in the 3D.
 
+import {
+  type CrankNm, type CrankRpm, type FrictionCoefficient, KilogramSquareMetres, Millimetres, type NewtonMetres, type NewtonMetreSecondsPerRad,
+  type Newtons, type RadPerS,
+} from '../shared/units.ts';
 import { CLUTCH_RESERVE, stiffDisc, WET_PACK } from './elements.ts';
 import type { DamperDef, FrictionDef } from './spec.ts';
 
@@ -83,7 +87,7 @@ export function couplingPoint(): number {
 }
 
 /** Torque the pump absorbs at stall for a pump speed, N·m: (n/K_stall)². */
-export const stallTorque = (rpm: number, kStall: number): number => (rpm / kStall) ** 2;
+export const stallTorque = (rpm: CrankRpm, kStall: number): NewtonMetres => ((rpm / kStall) ** 2) as NewtonMetres;
 
 /**
  * The stall test: brake held, throttle floored, the engine stops rising where its full-load torque equals what the
@@ -91,8 +95,8 @@ export const stallTorque = (rpm: number, kStall: number): number => (rpm / kStal
  * curves do not cross there.
  * @source gearboxes/converter-torques
  */
-export function stallSpeed(torqueAt: (rpm: number) => number, kStall: number, lo = 300, hi = 8000): number | null {
-  const gap = (rpm: number) => torqueAt(rpm) - stallTorque(rpm, kStall);
+export function stallSpeed(torqueAt: (rpm: CrankRpm) => CrankNm, kStall: number, lo = 300, hi = 8000): CrankRpm | null {
+  const gap = (rpm: number) => torqueAt(rpm as CrankRpm) - stallTorque(rpm as CrankRpm, kStall);
   if (gap(lo) <= 0 || gap(hi) >= 0) return null;
   let a = lo;
   let b = hi;
@@ -101,18 +105,18 @@ export function stallSpeed(torqueAt: (rpm: number) => number, kStall: number, lo
     if (gap(m) > 0) a = m;
     else b = m;
   }
-  return (a + b) / 2;
+  return ((a + b) / 2) as CrankRpm;
 }
 
 /** The K_stall that makes an engine stall at `rpm`: rpm/√T(rpm). */
-export const kForStall = (torqueAt: (rpm: number) => number, rpm: number): number => rpm / Math.sqrt(torqueAt(rpm));
+export const kForStall = (torqueAt: (rpm: CrankRpm) => CrankNm, rpm: CrankRpm): number => rpm / Math.sqrt(torqueAt(rpm));
 
 /** What the converter does at two speeds, with the slopes the solver's implicit part needs. */
 export interface ConverterPoint {
   /** Torque the pump takes from the engine side, N·m (negative: the pump is driven, reverse flow). */
-  pump: number;
+  pump: NewtonMetres;
   /** Torque the turbine passes to the gearbox, N·m (negative: it brakes the gearbox, reverse flow). */
-  turbine: number;
+  turbine: NewtonMetres;
   /** n_t/n_p, 0 when the pump stands. */
   sr: number;
   /** Torque ratio turbine over pump. */
@@ -120,20 +124,20 @@ export interface ConverterPoint {
   /** The turbine drives the pump. */
   reverse: boolean;
   /** ∂pump/∂ω_p, ∂pump/∂ω_t, ∂turbine/∂ω_p, ∂turbine/∂ω_t, N·m·s/rad. */
-  dPumpP: number;
-  dPumpT: number;
-  dTurbineP: number;
-  dTurbineT: number;
+  dPumpP: NewtonMetreSecondsPerRad;
+  dPumpT: NewtonMetreSecondsPerRad;
+  dTurbineP: NewtonMetreSecondsPerRad;
+  dTurbineT: NewtonMetreSecondsPerRad;
 }
 
-export const newConverterPoint = (): ConverterPoint => ({ pump: 0, turbine: 0, sr: 0, tr: CONVERTER_TR[0]!, reverse: false, dPumpP: 0, dPumpT: 0, dTurbineP: 0, dTurbineT: 0 });
+export const newConverterPoint = (): ConverterPoint => ({ pump: 0 as NewtonMetres, turbine: 0 as NewtonMetres, sr: 0, tr: CONVERTER_TR[0]!, reverse: false, dPumpP: 0 as NewtonMetreSecondsPerRad, dPumpT: 0 as NewtonMetreSecondsPerRad, dTurbineP: 0 as NewtonMetreSecondsPerRad, dTurbineT: 0 as NewtonMetreSecondsPerRad });
 
 /**
  * The converter's torques at pump speed `wp` and turbine speed `wt`, rad/s, with K_stall in rpm/√(N·m), into `out`
  * (no allocation: the audio thread calls it every step).
  * @source gearboxes/converter-torques
  */
-export function converterTorques(wp: number, wt: number, kStall: number, out: ConverterPoint): void {
+export function converterTorques(wp: RadPerS, wt: RadPerS, kStall: number, out: ConverterPoint): void {
   const q = (RPM / kStall) ** 2;
   out.sr = wp > 1e-9 ? wt / wp : 0;
   if (wt <= wp) {
@@ -153,12 +157,12 @@ export function converterTorques(wp: number, wt: number, kStall: number, out: Co
     const dtP = q * wp * (2 * c - dc * s);
     const dtT = dc * q * wp;
     out.tr = tr;
-    out.pump = t;
-    out.turbine = tr * t;
-    out.dPumpP = dtP;
-    out.dPumpT = dtT;
-    out.dTurbineP = tr * dtP - (t * dtr * s) / wp;
-    out.dTurbineT = tr * dtT + (t * dtr) / wp;
+    out.pump = t as NewtonMetres;
+    out.turbine = (tr * t) as NewtonMetres;
+    out.dPumpP = dtP as NewtonMetreSecondsPerRad;
+    out.dPumpT = dtT as NewtonMetreSecondsPerRad;
+    out.dTurbineP = (tr * dtP - (t * dtr * s) / wp) as NewtonMetreSecondsPerRad;
+    out.dTurbineT = (tr * dtT + (t * dtr) / wp) as NewtonMetreSecondsPerRad;
     return;
   }
   // Reverse flow: the turbine drives; the speed ratio is the pump's over the turbine's.
@@ -176,22 +180,22 @@ export function converterTorques(wp: number, wt: number, kStall: number, out: Co
   const daT = q * wt * (2 * c - dc * s);
   const daP = dc * q * wt;
   out.tr = 1 / REVERSE_TR;
-  out.turbine = -a;
-  out.pump = -REVERSE_TR * a;
-  out.dTurbineT = -daT;
-  out.dTurbineP = -daP;
-  out.dPumpT = -REVERSE_TR * daT;
-  out.dPumpP = -REVERSE_TR * daP;
+  out.turbine = (-a) as NewtonMetres;
+  out.pump = (-REVERSE_TR * a) as NewtonMetres;
+  out.dTurbineT = (-daT) as NewtonMetreSecondsPerRad;
+  out.dTurbineP = (-daP) as NewtonMetreSecondsPerRad;
+  out.dPumpT = (-REVERSE_TR * daT) as NewtonMetreSecondsPerRad;
+  out.dPumpP = (-REVERSE_TR * daP) as NewtonMetreSecondsPerRad;
 }
 
 function setZero(out: ConverterPoint, tr: number): void {
   out.tr = tr;
-  out.pump = 0;
-  out.turbine = 0;
-  out.dPumpP = 0;
-  out.dPumpT = 0;
-  out.dTurbineP = 0;
-  out.dTurbineT = 0;
+  out.pump = 0 as NewtonMetres;
+  out.turbine = 0 as NewtonMetres;
+  out.dPumpP = 0 as NewtonMetreSecondsPerRad;
+  out.dPumpT = 0 as NewtonMetreSecondsPerRad;
+  out.dTurbineP = 0 as NewtonMetreSecondsPerRad;
+  out.dTurbineT = 0 as NewtonMetreSecondsPerRad;
 }
 
 /** Index of the segment of the measured points that holds `sr` (the last one beyond them). */
@@ -223,13 +227,13 @@ function slope(values: readonly number[], sr: number): number {
  * one third the turbine. An automatic without its own figures takes this size [estimate].
  * @source gearboxes/converter-size
  */
-export const CONVERTER_DIAMETER_MM = 273;
+export const CONVERTER_DIAMETER_MM = Millimetres(273);
 /** @source gearboxes/converter-size */
-export const CONVERTER_INERTIA = 0.0585;
+export const CONVERTER_INERTIA = KilogramSquareMetres(0.0585);
 /** @source gearboxes/converter-size */
-export const PUMP_INERTIA = (2 / 3) * CONVERTER_INERTIA;
+export const PUMP_INERTIA = KilogramSquareMetres((2 / 3) * CONVERTER_INERTIA);
 /** @source gearboxes/converter-size */
-export const TURBINE_INERTIA = CONVERTER_INERTIA / 3;
+export const TURBINE_INERTIA = KilogramSquareMetres(CONVERTER_INERTIA / 3);
 
 /**
  * The spring between the crank and the pump. The cover is bolted to the flexplate, and the torsional damper of a real
@@ -237,7 +241,7 @@ export const TURBINE_INERTIA = CONVERTER_INERTIA / 3;
  * drivetrain (gearbox plan, decision 4) and puts one spring there, the stiffest that keeps the mode at STIFF_DISC_HZ
  * between the engine and the pump: stiffDisc with the pump in place of the disc ring [model choice].
  */
-export function converterDamper(engineInertia: number, pump = PUMP_INERTIA): DamperDef {
+export function converterDamper(engineInertia: KilogramSquareMetres, pump = PUMP_INERTIA): DamperDef {
   return { ...stiffDisc(engineInertia, pump), kind: 'converter' };
 }
 
@@ -247,11 +251,11 @@ export function converterDamper(engineInertia: number, pump = PUMP_INERTIA): Dam
  * clamp at full pressure for CLUTCH_RESERVE times the engine's peak torque.
  * @source gearboxes/lockup-clutch
  */
-export function lockupClutch(engineMaxNm: number): FrictionDef {
+export function lockupClutch(engineMaxNm: CrankNm): FrictionDef {
   const rIn = 105;
   const rOut = 130;
   const faces = 2;
   const muStatic = WET_PACK.muStatic;
   const clampN = (CLUTCH_RESERVE * engineMaxNm) / (muStatic * ((rIn + rOut) / 2000) * faces);
-  return { faces, rIn, rOut, muStatic, muKinetic: 0.12, stribeck: 5, clampN, actuator: 'hydraulic' };
+  return { faces, rIn: rIn as Millimetres, rOut: rOut as Millimetres, muStatic: muStatic, muKinetic: 0.12 as FrictionCoefficient, stribeck: 5 as RadPerS, clampN: clampN as Newtons, actuator: 'hydraulic' };
 }

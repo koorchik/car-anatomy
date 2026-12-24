@@ -14,6 +14,7 @@ import { groundAt, type DrivelineSetup, type FourGrounds } from '../../../drive-
 import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
+import { Metres, Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num, pct, splitLabel } from '../words.ts';
@@ -126,7 +127,7 @@ export class FourFlowScene implements LayoutScene {
 
   enter(): void {
     const { records, setup, stage } = this.host;
-    this.rig = new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id) });
+    this.rig = new TwoAxleFlow(records, { cgHeightM: Metres(cgHeightOf(records.car).m), levels: centreLevelsOf(records.car.id) });
     this.rig.props = stage.props;
     this.rig.apply(setup);
     this.readings = this.rig.readings();
@@ -179,7 +180,7 @@ export class FourFlowScene implements LayoutScene {
   frame(dt: number): void {
     const { time } = this.host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
-    if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    if (dt > 0) this.rig.advance(Seconds(Math.min(MAX_STEP_S, dt * factor)));
     this.host.voice.rig(this.rig.rig.veh, factor);
     this.rig.frame(this.pose);
     const { stage } = this.host;

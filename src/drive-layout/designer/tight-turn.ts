@@ -14,24 +14,24 @@
 // What joins the axles sets how their wheels turn against each other, `frontPerRear`: a dog leaves them what their gears
 // make of it, and a clutch that slips lets the front ones go some of the way to rolling freely, which is `a`. No DOM, no text.
 
-import { MetresPerS, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
+import { type Kilograms, type Metres, MetresPerS, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
 import { G } from '../../vehicle/constants.ts';
 import { lateralPeakN, longitudinalPeakN, LOW_SPEED_MS, lowSpeedShare, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { axleSpeedRatio } from '../windup.ts';
 
 export interface TightTurnAxle {
-  trackM: number;
+  trackM: Metres;
   /** What the device between the wheels holds of the axle's torque, and at rest, N at the tyres. */
   lock: number;
-  preloadN: number;
+  preloadN: Newtons;
 }
 
 export interface TightTurnCar {
-  massKg: number;
+  massKg: Kilograms;
   frontShare: number;
-  cgHeightM: number;
-  wheelbaseM: number;
-  rollingN: number;
+  cgHeightM: Metres;
+  wheelbaseM: Metres;
+  rollingN: Newtons;
   tyre: Tyre;
   front: TightTurnAxle;
   rear: TightTurnAxle;
@@ -39,26 +39,26 @@ export interface TightTurnCar {
 
 /** The forces of the two axles at their tyres along the wheels, N: the front one drags, the rear one pushes; and the steering. */
 export interface TightTurn {
-  frontN: number;
-  rearN: number;
+  frontN: Newtons;
+  rearN: Newtons;
   /** The angle the front wheels are held at, rad. */
-  steerRad: number;
+  steerRad: Radians;
 }
 
 /** One wheel on its way: its speed along its heading, its load, and what of the tyre does not change with its slip. */
 interface Wheel {
-  v: number;
-  fz: number;
+  v: MetresPerS;
+  fz: Newtons;
   /** The way of its road off the car's axis, rad, and the slip angle the steering gives it. */
-  heading: number;
+  heading: Radians;
   dx: number;
   dy: number;
   kx: number;
   ky: number;
   crawl: number;
-  alpha: number;
-  fx: number;
-  fy: number;
+  alpha: Radians;
+  fx: Newtons;
+  fy: Newtons;
 }
 
 const mf = newMfForces();
@@ -66,7 +66,7 @@ const mf = newMfForces();
 /** Steady force of a wheel whose tyre runs at the surface speed `u`, m/s. */
 function push(w: Wheel, tyre: Tyre, mu: number, u: number): number {
   const kappa = u / w.v - 1;
-  mfEval(tyre.set, SlipRatio(kappa), Radians(w.alpha), Radians(0), Newtons(w.fz), mu, mf, lowSpeedShare(MetresPerS(w.v)));
+  mfEval(tyre.set, SlipRatio(kappa), w.alpha, Radians(0), w.fz, mu, mf, lowSpeedShare(w.v));
   let sx = w.kx * kappa;
   let sy = w.ky * Math.tan(w.alpha);
   const ellipse = Math.hypot(sx / w.dx, sy / w.dy);
@@ -74,8 +74,8 @@ function push(w: Wheel, tyre: Tyre, mu: number, u: number): number {
     sx /= ellipse;
     sy /= ellipse;
   }
-  w.fx = (1 - w.crawl) * mf.fx + w.crawl * sx;
-  w.fy = (1 - w.crawl) * Math.abs(mf.fy) * Math.sign(w.alpha) + w.crawl * sy;
+  w.fx = Newtons((1 - w.crawl) * mf.fx + w.crawl * sx);
+  w.fy = Newtons((1 - w.crawl) * Math.abs(mf.fy) * Math.sign(w.alpha) + w.crawl * sy);
   return w.fx;
 }
 
@@ -108,7 +108,7 @@ function root(f: (x: number) => number, from: number, to: number, tolerance: num
  * that of the rear ones, as what joins the axles holds it: 1 for axles tied by gears that suit their tyres.
  * @source drivetrains/designer-turn
  */
-export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedMs: number, frontPerRear: number): TightTurn {
+export function tightTurn(car: TightTurnCar, mu: number, radiusM: Metres, speedMs: MetresPerS, frontPerRear: number): TightTurn {
   const { tyre, wheelbaseM: L } = car;
   const weight = car.massKg * G;
   const ay = (speedMs * speedMs) / radiusM;
@@ -119,7 +119,7 @@ export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedM
     const fz = (weight * share) / 2 + (side * car.massKg * ay * car.cgHeightM * share) / axle.trackM;
     mfEval(tyre.set, SlipRatio(0), Radians(0), Radians(0), Newtons(fz), 1, mf);
     return {
-      v, fz, heading: Math.atan2(ahead, x), alpha: 0, fx: 0, fy: 0,
+      v: MetresPerS(v), fz: Newtons(fz), heading: Radians(Math.atan2(ahead, x)), alpha: Radians(0), fx: Newtons(0), fy: Newtons(0),
       dx: longitudinalPeakN(tyre.set, Newtons(fz), 0, mu), dy: lateralPeakN(tyre.set, Newtons(fz), 0, mu),
       kx: mf.kx, ky: Math.abs(mf.ky),
       crawl: v < LOW_SPEED_MS ? 0.5 * (1 + Math.cos((Math.PI * v) / LOW_SPEED_MS)) : 0,
@@ -143,7 +143,7 @@ export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedM
   let frontN = 0;
   let rearN = 0;
   for (let pass = 0; pass < 8; pass++) {
-    for (const w of front) w.alpha = steer - w.heading;
+    for (const w of front) w.alpha = Radians(steer - w.heading);
     root((u) => {
       frontN = axleForce(front, car.front, u * frontPerRear);
       rearN = axleForce(rear, car.rear, u);
@@ -160,5 +160,5 @@ export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedM
     steer = Math.min(1.2, Math.max(0, next));
     if (settled) break;
   }
-  return { frontN, rearN, steerRad: steer };
+  return { frontN: Newtons(frontN), rearN: Newtons(rearN), steerRad: Radians(steer) };
 }

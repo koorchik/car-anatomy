@@ -15,6 +15,7 @@ import { acquireGeometry, geometryCacheStats, releaseGeometry } from '../src/sce
 import { GEARBOX_PARTS } from '../src/scene/gearbox/parts.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
+import { Degrees, Millimetres, Radians } from '../src/shared/units.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -83,7 +84,7 @@ function overlaps(model: GearboxModel, gearA: string, gearB: string): number {
 function turnGear(box: Gearbox, id: string, turn: number) {
   const member = box.spec.gears.find((g) => g.id === id)!.member;
   const speed = box.P[box.members.indexOf(member)]![box.basis.indexOf(box.spec.input)]!;
-  return poseAt(box, 'N', turn / speed);
+  return poseAt(box, 'N', Radians(turn / speed));
 }
 
 describe('drawn gears mesh without overlapping (gear-geometry 1 on the 3D)', () => {
@@ -168,7 +169,7 @@ describe('no part runs into a part of another member', () => {
     const meshing = new Set(box.meshes.map((m) => [m.a, m.b].sort().join('|')));
     const pilot = new Set([box.spec.input, box.spec.output]);
     for (const state of box.states) {
-      model.update(poseAt(box, state.name, 0));
+      model.update(poseAt(box, state.name, Radians(0)));
       const parts = solids(model, box);
       const clashes: string[] = [];
       for (let i = 0; i < parts.length; i++) {
@@ -196,7 +197,7 @@ describe('no part runs into a part of another member', () => {
 });
 
 describe('gear mesh', () => {
-  const shape = { teeth: 20, module: 2.25, helix: 30.85, pressureAngle: 20, shift: 0, faceWidth: 24, boreRadius: 0 };
+  const shape = { teeth: 20, module: Millimetres(2.25), helix: Degrees(30.85), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(24), boreRadius: Millimetres(0) };
 
   it('has 20–28 outline points per tooth and no layer turning more than its step', () => {
     const geometry = buildGearGeometry(shape);
@@ -212,12 +213,12 @@ describe('gear mesh', () => {
   });
 
   it('a spur gear has two layers', () => {
-    expect((buildGearGeometry({ ...shape, helix: 0 }).userData.layers as GearLayer[]).length).toBe(2);
+    expect((buildGearGeometry({ ...shape, helix: Degrees(0) }).userData.layers as GearLayer[]).length).toBe(2);
   });
 
   it('is closed and wound outward: its signed volume is the section area times the width', () => {
     const bore = 8;
-    const geometry = buildGearGeometry({ ...shape, boreRadius: bore });
+    const geometry = buildGearGeometry({ ...shape, boreRadius: Millimetres(bore) });
     const pos = geometry.getAttribute('position');
     const normal = geometry.getAttribute('normal');
     const index = geometry.index!;
@@ -249,7 +250,7 @@ describe('gear mesh', () => {
   });
 
   it('a bore through the root circle is refused', () => {
-    expect(() => buildGearGeometry({ ...shape, boreRadius: 25 })).toThrow(/root circle/);
+    expect(() => buildGearGeometry({ ...shape, boreRadius: Millimetres(25) })).toThrow(/root circle/);
   });
 });
 
@@ -370,7 +371,7 @@ describe('the model', () => {
   it('first gear lights two pairs, direct fifth none, reverse three meshes', () => {
     const model = new GearboxModel(e30);
     const lit = (state: string) => {
-      model.update(poseAt(e30, state, 0.3));
+      model.update(poseAt(e30, state, Radians(0.3)));
       return e30.spec.gears.filter((g) => (model.gearMesh(g.id)!.material as THREE.MeshStandardMaterial).emissive.r > 0.1).map((g) => g.id).sort();
     };
     expect(lit('1')).toEqual(['counter-1', 'counter-main', 'input-main', 'main-1']);
@@ -382,7 +383,7 @@ describe('the model', () => {
 
   it('a gear turns with its member and its phase: angle = phase + member angle', () => {
     const model = new GearboxModel(e30);
-    const pose = poseAt(e30, '2', 1.234);
+    const pose = poseAt(e30, '2', Radians(1.234));
     model.update(pose);
     for (const g of e30.spec.gears) {
       const mesh = model.gearMesh(g.id)!;

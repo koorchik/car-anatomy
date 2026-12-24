@@ -10,6 +10,7 @@ import { k2Duration, newK2Moment, sampleK2, type K2Moment, type K2Record } from 
 import { RAMP_HANDBRAKE_NM, RAMP_STEPS, rampSetting, type RampStep } from '../src/drive-layout/ramp.ts';
 import { TORSEN_TBR } from '../src/drivetrain/awd-rig.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const CARS = ['toyota-land-cruiser-100', 'subaru-wrx-sti-va', 'toyota-gr-yaris', 'luaz-969m'] as const;
 const DRY: K2Request['surfaceMu'] = [1, 1, 1, 1];
@@ -23,12 +24,12 @@ const request = (car: BodyCarId, step: RampStep): K2Request => {
 
 const runs = new Map<string, K2Record>();
 const record = (car: BodyCarId, step: RampStep): K2Record => runs.get(`${car} ${step}`)!;
-const at = (r: K2Record, t: number): K2Moment => sampleK2(r, t, newK2Moment());
+const at = (r: K2Record, t: number): K2Moment => sampleK2(r, Seconds(t), newK2Moment());
 const end = (r: K2Record): K2Moment => at(r, k2Duration(r));
 /** The first moment that is so, s. */
 const when = (r: K2Record, so: (m: K2Moment) => boolean): number => {
   const m = newK2Moment();
-  for (let i = 0; i < r.samples; i++) if (so(sampleK2(r, i * r.sampleS, m))) return i * r.sampleS;
+  for (let i = 0; i < r.samples; i++) if (so(sampleK2(r, Seconds(i * r.sampleS), m))) return i * r.sampleS;
   return Number.NaN;
 };
 /** The rear left rim runs a metre a second ahead of the car. */
@@ -78,7 +79,7 @@ describe('the ramp under the front left wheel', () => {
         const m = newK2Moment();
         const way: number[] = [];
         for (let s = k2Duration(r) - 1; s <= k2Duration(r); s += r.sampleS) {
-          sampleK2(r, s, m);
+          sampleK2(r, Seconds(s), m);
           way.push(m.x);
           expect(m.pullN, `${car} ${step} at ${s.toFixed(2)} s`).toBeLessThan(m.slopeN);
         }

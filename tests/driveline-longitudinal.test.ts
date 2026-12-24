@@ -30,7 +30,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { stateSize } from '../src/shared/state.ts';
-import { CrankNm, CrankRadPerS, Radians, Seconds } from '../src/shared/units.ts';
+import { CrankNm, CrankRadPerS, Degrees, Metres, Millimetres, NewtonMetres, Radians, Seconds } from '../src/shared/units.ts';
 import type { VehicleCommand, VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { coupling, COUPLING_NM, lineOf, longitudinal, oneShaftDesc, records, SELF_LOCKING, ultra } from './longitudinal-car.ts';
@@ -68,7 +68,7 @@ describe('a twin-clutch box whose drive leaves ahead of the final drive', () => 
     const one = oneShaftDesc(true);
     const pdk = DCT.base.layout;
     if (pdk.kind !== 'dct' || pdk.desc.final.kind !== 'bevel') throw new Error('the PDK ends in a bevel pair');
-    const helical = { kind: 'helical', pinions: [15], ring: 60, module: 2.5, helix: 25, faceWidth: 30, side: 1, outputAhead: true } as DctDesc['final'];
+    const helical = { kind: 'helical', pinions: [15], ring: 60, module: Millimetres(2.5), helix: Degrees(25), faceWidth: Millimetres(30), side: 1, outputAhead: true } as DctDesc['final'];
     expect(() => dctSpec({ ...one, final: helical })).toThrow(/only of a bevel pair/);
     expect(() => dctSpec({ ...pdk.desc, final: { ...pdk.desc.final, outputAhead: true } as DctDesc['final'] })).toThrow(/transfer/);
     const { transfer: _, ...bevel } = pdk.desc.final;
@@ -126,7 +126,7 @@ function bench(ad: AwdDrive, o: { front: number; rear: number; crankNm: number; 
     s.anchorSpeed[RL] = s.anchorSpeed[RR] = o.rear * up;
     s.memberTorque[memberIndex(s.core, CRANK)] = o.crankNm * Math.min(1, Math.max(0, s.time / 0.3 - 1));
     o.each?.(s);
-    s.step(H);
+    s.step(Seconds(H));
     for (let k = 0; k < 4; k++) s.anchorAngle[k]! += H * s.anchorSpeed[k]!;
   }
   return s;
@@ -184,7 +184,7 @@ describe('steady torque through the twin-clutch box', () => {
 describe('the records', () => {
   const inside: Driveline = { ...lineOf({ ...ultra(), place: 'gearbox' } as InterAxleLink) };
   const line: Driveline = {
-    ...inside, driveline: { ...inside.driveline, frontShaft: { points: [[-0.9, -0.1, 0.25], [0, -0.1, 0.25]] } },
+    ...inside, driveline: { ...inside.driveline, frontShaft: { points: [[Metres(-0.9), Metres(-0.1), Metres(0.25)], [Metres(0), Metres(-0.1), Metres(0.25)]] } },
     unverified: ['link.place', 'link.decoupler', 'link.coupling.decouple', 'driveline.frontShaft'],
   };
 
@@ -241,8 +241,8 @@ describe('the records', () => {
     expect(build({ centre: { ...awd.centre, device: always, overspeed: 0.01 } })).not.toThrow();
     const d = longitudinal(ultra());
     const s = new DrivetrainSolver(d.core);
-    const def = (rule: Partial<typeof DECOUPLE_ESTIMATE>): CouplingDef => ({ maxNm: 600, lagS: 0.05, control: 'slip', decouple: { ...DECOUPLE_ESTIMATE, ...rule } });
-    for (const bad of [{ throttle: 1 }, { slip: 0 }, { holdS: 0 }, { syncNm: 700 }]) expect(() => new CouplingControl(s, def(bad), couplingIds(d))).toThrow(/decoupling rule/);
+    const def = (rule: Partial<typeof DECOUPLE_ESTIMATE>): CouplingDef => ({ maxNm: NewtonMetres(600), lagS: Seconds(0.05), control: 'slip', decouple: { ...DECOUPLE_ESTIMATE, ...rule } });
+    for (const bad of [{ throttle: 1 }, { slip: 0 }, { holdS: Seconds(0) }, { syncNm: NewtonMetres(700) }]) expect(() => new CouplingControl(s, def(bad), couplingIds(d))).toThrow(/decoupling rule/);
     expect(() => new CouplingControl(s, def({}), { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR })).toThrow(/needs a dog/);
   });
 
@@ -277,8 +277,8 @@ describe('the halfshaft that lets the axle go, on the bench', () => {
     const c = new CouplingControl(s, device, couplingIds(d));
     while (s.time < seconds) {
       for (let k = 0; k < 4; k++) s.anchorSpeed[k] = WHEEL * Math.min(1, s.time / 0.5);
-      c.step(s, H, throttle(s.time), 0, 100 / 3.6);
-      s.step(H);
+      c.step(s, Seconds(H), throttle(s.time), 0, 100 / 3.6);
+      s.step(Seconds(H));
       for (let k = 0; k < 4; k++) s.anchorAngle[k]! += H * s.anchorSpeed[k]!;
       each(s, c);
     }
@@ -349,7 +349,7 @@ describe('the halfshaft that lets the axle go, on the bench', () => {
 
   it('a pull that takes the shaft through the dog\'s window within a step still puts it in, under a spinning driven axle', () => {
     for (const primary of ['front', 'rear'] as const) {
-      const d = longitudinal({ ...coupling(primary, { maxNm: 1500, decouple: { ...DECOUPLE_ESTIMATE, syncNm: 1500 } }), decoupler: 'left' } as InterAxleLink);
+      const d = longitudinal({ ...coupling(primary, { maxNm: NewtonMetres(1500), decouple: { ...DECOUPLE_ESTIMATE, syncNm: NewtonMetres(1500) } }), decoupler: 'left' } as InterAxleLink);
       const s = new DrivetrainSolver(d.core);
       const c = new CouplingControl(s, d.centre.device as { kind: 'coupling' } & CouplingDef, couplingIds(d));
       setDecoupler(s, d, true);

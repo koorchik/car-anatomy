@@ -7,7 +7,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { EngineSim } from '../engine/sim.ts';
-import { Seconds } from '../shared/units.ts';
+import { CrankRpm, KmPerH, Seconds } from '../shared/units.ts';
 import { AutomaticLoad, type AutomaticReadings } from '../vehicle/automatic-load.ts';
 import { automaticLoadSpec, type AutomaticDrive } from './automatic-car.ts';
 import type { Selector } from './control/automatic.ts';
@@ -20,7 +20,7 @@ export interface AutomaticRig {
   crank: LoadedCrank<AutomaticReadings>;
   load: AutomaticLoad;
   /** Step, s: the drivetrain's stable step, at most 1 ms. */
-  dt: number;
+  dt: Seconds;
 }
 
 /** The car standing with the engine idling and the selector at `selector` (D by default), the brake off. */
@@ -37,36 +37,36 @@ export function automaticRig(ad: AutomaticDrive, engine: EngineSpec, o: { select
   const s = load.vehicle.solver;
   const pump = s.core.coords.indexOf('pump');
   if (pump >= 0) s.phiDot[pump] = ad.map.idleRpm * RAD;
-  const r = { ad, sim, crank, load, dt: Math.min(0.001, spec.maxStepS) };
+  const r = { ad, sim, crank, load, dt: Seconds(Math.min(0.001, spec.maxStepS)) };
   load.control.select(o.selector ?? 'D', s);
-  runAutomatic(r, 1);
+  runAutomatic(r, Seconds(1));
   return r;
 }
 
 /** Steps the rig for `seconds`; `each` sees it after every step and may stop it by returning true. */
-export function runAutomatic(r: AutomaticRig, seconds: number, each?: (r: AutomaticRig) => boolean | void): void {
+export function runAutomatic(r: AutomaticRig, seconds: Seconds, each?: (r: AutomaticRig) => boolean | void): void {
   const steps = Math.round(seconds / r.dt);
   for (let i = 0; i < steps; i++) {
-    r.sim.step(Seconds(r.dt));
+    r.sim.step(r.dt);
     if (each?.(r)) return;
   }
 }
 
 export interface AutomaticRunResult {
   /** Time to 100 km/h, s; null if not reached. */
-  zeroTo100S: number | null;
+  zeroTo100S: Seconds | null;
   /** Road speed at the end, km/h, and how much it still rose over the last 10 s. */
-  endKmh: number;
-  driftKmh: number;
+  endKmh: KmPerH;
+  driftKmh: KmPerH;
   /** The gears in the order the car went through them, and the highest engine speed, rpm. */
   gears: string[];
-  maxRpm: number;
+  maxRpm: CrankRpm;
 }
 
 /** Floors the pedal from rest in D for `seconds` and records the run. `cap: false` lifts the limited top speed. @source gearboxes/runs-from-rest */
-export function automaticRun(ad: AutomaticDrive, engine: EngineSpec, o: { cap?: boolean; seconds?: number; observe?: (r: AutomaticRig) => void } = {}): AutomaticRunResult {
+export function automaticRun(ad: AutomaticDrive, engine: EngineSpec, o: { cap?: boolean; seconds?: Seconds; observe?: (r: AutomaticRig) => void } = {}): AutomaticRunResult {
   const r = automaticRig(ad, engine, { cap: o.cap ?? true });
-  const seconds = o.seconds ?? 20;
+  const seconds = o.seconds ?? Seconds(20);
   r.sim.pedal = 1;
   let t = 0;
   let zeroTo100S: number | null = null;
@@ -86,5 +86,5 @@ export function automaticRun(ad: AutomaticDrive, engine: EngineSpec, o: { cap?: 
     v0 = v;
   });
   const end = r.load.chassis.v;
-  return { zeroTo100S, endKmh: end * 3.6, driftKmh: (end - before) * 3.6, gears, maxRpm };
+  return { zeroTo100S, endKmh: KmPerH(end * 3.6), driftKmh: KmPerH((end - before) * 3.6), gears, maxRpm: CrankRpm(maxRpm) };
 }

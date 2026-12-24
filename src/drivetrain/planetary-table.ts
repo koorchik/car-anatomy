@@ -12,12 +12,13 @@
 // Member speeds always lie in the null space of the permanent links, so the angles integrated from them keep every
 // mesh in step. Kinematics only; no DOM.
 
+import { type CrankRpm, Radians, type Seconds } from '../shared/units.ts';
 import { multiply, nullSpace, type Matrix } from './linalg.ts';
 import { analyseState, type Gearbox, type StateInfo } from './topology.ts';
 
 export interface PlanetaryPose {
   /** Angle of every member, rad, in `Gearbox.members` order. */
-  angles: number[];
+  angles: Radians[];
   /** Speed of every member per unit input speed (or per unit output speed when the input is held). */
   speeds: number[];
   /** Share of the input power through each mesh, 0–1, in `Gearbox.meshes` order: the power path glow. */
@@ -77,7 +78,7 @@ export class PlanetaryTable {
 
   constructor(box: Gearbox, closed: readonly string[] = []) {
     this.box = box;
-    this.pose = { angles: box.members.map(() => 0), speeds: box.members.map(() => 0), meshPower: box.meshes.map(() => 0), closed: this.closedSet };
+    this.pose = { angles: box.members.map(() => 0) as Radians[], speeds: box.members.map(() => 0), meshPower: box.meshes.map(() => 0), closed: this.closedSet };
     this.info = this.analyse([]);
     this.set(closed);
   }
@@ -134,7 +135,7 @@ export class PlanetaryTable {
    * Advances by `dt` s with the input driven at `inputRpm`; when the closed elements hold the input, the output rolls
    * at `rollRpm` instead.
    */
-  step(dt: number, inputRpm: number, rollRpm = 0): void {
+  step(dt: Seconds, inputRpm: CrankRpm, rollRpm = 0): void {
     const w = (inputRpm * Math.PI) / 30;
     const roll = (rollRpm * Math.PI) / 30;
     const s = this.info;
@@ -143,7 +144,7 @@ export class PlanetaryTable {
     const scale = s.kind === 'gear' || s.kind === 'neutral' ? w : s.kind === 'input-locked' ? roll : 0;
     for (let i = 0; i < speeds.length; i++) speeds[i] = per ? per[i]! : 0;
     const angles = this.pose.angles;
-    for (let i = 0; i < angles.length; i++) angles[i]! += speeds[i]! * scale * dt;
+    for (let i = 0; i < angles.length; i++) angles[i] = Radians(angles[i]! + speeds[i]! * scale * dt);
     const power = this.pose.meshPower;
     for (let j = 0; j < power.length; j++) power[j] = s.kind === 'gear' ? (s.meshLoads?.[j]?.power ?? 0) : 0;
   }

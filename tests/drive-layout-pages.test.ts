@@ -39,6 +39,7 @@ import { FIRST_LAYOUT, OPEN_LAYOUTS, type OpenLayoutId } from '../src/ui/drivetr
 import { LAYOUT_ROWS, layoutHref, layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
+import { Metres, MetricHp, NewtonMetres, Seconds } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -48,7 +49,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const ONE_AXLE = LAYOUT_PAGES.filter((p) => p.group === 'one-axle').map((p) => p.id);
 const OPEN = LAYOUT_PAGES.filter((p) => scenesOf(p.id).length > 0).map((p) => p.id);
 const carOf = (id: DriveLayoutId): string => layoutPage(id)!.car;
-const flowOf = (car: string): OneAxleFlow => new OneAxleFlow(drivelineRecords(car as BodyCarId), { cgHeightM: cgHeightOf(carById(car)!).m });
+const flowOf = (car: string): OneAxleFlow => new OneAxleFlow(drivelineRecords(car as BodyCarId), { cgHeightM: Metres(cgHeightOf(carById(car)!).m) });
 const GT4 = 'porsche-718-cayman-gt4';
 
 describe.each(ONE_AXLE)('the flow of power on the page %s', (id) => {
@@ -58,12 +59,12 @@ describe.each(ONE_AXLE)('the flow of power on the page %s', (id) => {
     const slot = rig.axle === 'front' ? 0 : 2;
     rig.apply(editDriveline(rig.setup, { grounds: groundAt(rig.setup, slot, 'ice'), input: 0.7 }, rig.stock));
     rig.go(true);
-    rig.advance(0.1);
+    rig.advance(Seconds(0.1));
     const { veh } = rig.rig;
     const { solver, bus } = veh;
     const ids = solver.core.elements.ids;
     const k = rig.rig.cd.axle.halfshaftStiffness;
-    const held = (): number => solver.kineticEnergy() + [slot, slot + 1].reduce((s, i) => s + twistEnergyJ(bus.driveNm[i]!, k), 0);
+    const held = (): number => solver.kineticEnergy() + [slot, slot + 1].reduce((s, i) => s + twistEnergyJ(NewtonMetres(bus.driveNm[i]!), k), 0);
     let [clutch, device, gears, before] = [0, 0, 0, held()];
     const count = (sign: number): void => {
       ids.forEach((name, e) => {
@@ -80,7 +81,7 @@ describe.each(ONE_AXLE)('the flow of power on the page %s', (id) => {
     const shown = { engine: 0, clutch: 0, device: 0, gears: 0, hubs: 0, stored: 0, spin: 0, tyres: 0, push: 0 };
     let hubs = 0;
     for (let n = 0; n < Math.round(seconds / window); n++) {
-      rig.advance(window);
+      rig.advance(Seconds(window));
       const f = rig.flow;
       const sum = (a: Float64Array): number => a.reduce((s, v) => s + v, 0);
       shown.engine += f.engineW * window;
@@ -114,7 +115,7 @@ describe.each(ONE_AXLE)('the flow of power on the page %s', (id) => {
   it('glows with T·ω of each halfshaft', () => {
     const rig = flowOf(carOf(id));
     rig.go(true);
-    rig.advance(0.6);
+    rig.advance(Seconds(0.6));
     const { bus } = rig.rig.veh;
     // One window of the meter, 1/60 s, against the average of the solver's own torque times the wheel's speed.
     const own = [0, 0, 0, 0];
@@ -148,7 +149,7 @@ describe('the rig of the layout pages', () => {
       rig.setGround(0, 'ice');
       rig.setGrade(0.05);
       rig.go(true);
-      rig.advance(4);
+      rig.advance(Seconds(4));
     }
     expect(stateOf(b.veh)).toEqual(stateOf(a.veh));
   });
@@ -159,15 +160,15 @@ describe('the rig of the layout pages', () => {
       rig.apply(editDriveline(rig.setup, { input }, rig.stock));
       rig.restart();
       rig.go(true);
-      rig.advance(0.7);
-      rig.advance(0.05);
+      rig.advance(Seconds(0.7));
+      rig.advance(Seconds(0.05));
       const r = rig.readings();
       expect(r.clutchSlips).toBe(true);
       const engineNm = rig.flow.engineW / (rig.fullW / rig.fullNm);
       expect(engineNm / r.inputNm).toBeGreaterThan(0.97);
       expect(engineNm / r.inputNm).toBeLessThan(1.03);
     }
-    rig.advance(6);
+    rig.advance(Seconds(6));
     // First of the PDK at 2000 rpm: 14.15 overall on the 295/30 R20's radius.
     const cd = rig.rig.cd;
     expect(rig.readings().v).toBeCloseTo(((2000 * Math.PI) / 30 / cd.gears[0]!.ratio) * cd.radius[2]!, 1);
@@ -180,7 +181,7 @@ describe('the rig of the layout pages', () => {
     expect(rest.rearN).toBeGreaterThan(rest.frontN);
     expect(rest.rearN).toBeCloseTo(rest.restRearN, 6);
     rig.go(true);
-    rig.advance(0.7);
+    rig.advance(Seconds(0.7));
     expect(rig.readings().rearN).toBeGreaterThan(rest.restRearN * 1.1);
   });
 
@@ -192,7 +193,7 @@ describe('the rig of the layout pages', () => {
       rig.go(true);
       let back = 0;
       for (let n = 0; n < 200; n++) {
-        rig.advance(0.01);
+        rig.advance(Seconds(0.01));
         back = Math.min(back, rig.readings().v);
       }
       expect(back).toBeGreaterThan(-0.15);
@@ -204,7 +205,7 @@ describe('the rig of the layout pages', () => {
     const rig = flowOf(GT4);
     rig.apply(editDriveline(rig.setup, { grade: 0.3, grounds: ['air', 'air', 'air', 'air'] }, rig.stock));
     rig.go(true);
-    rig.advance(2);
+    rig.advance(Seconds(2));
     expect(rig.readings().v).toBe(0);
     expect(rig.rig.veh.bus.omega[2]).toBeGreaterThan(5);
     // Down on the road again it is on the grade, and the clutch takes it up.
@@ -227,7 +228,7 @@ describe('editDriveline', () => {
   });
 
   it('brings a device’s figures back to the stock ones when another device goes in', () => {
-    const tuned = editDriveline(stock, { lockDrive: 0.6, preloadNm: 80 }, stock);
+    const tuned = editDriveline(stock, { lockDrive: 0.6, preloadNm: NewtonMetres(80) }, stock);
     expect(defOf(tuned)).toEqual({ kind: 'plate', lockDrive: 0.6, lockCoast: 0.37, preloadNm: 80 });
     const open = editDriveline(tuned, { device: 'open' }, stock);
     expect(defOf(open)).toEqual({ kind: 'open' });
@@ -257,7 +258,7 @@ describe.each(ONE_AXLE)('no control is dead on the page %s', (id) => {
     const rig = flowOf(car);
     rig.apply(setup);
     rig.go(true);
-    rig.advance(seconds);
+    rig.advance(Seconds(seconds));
     const r = rig.readings();
     return [r.v, r.frontN, r.rearN, r.deviceNm, ...rig.flow.wheelW, ...rig.flow.tyreW, rig.flow.clutchW];
   };
@@ -288,8 +289,8 @@ describe.each(ONE_AXLE)('no control is dead on the page %s', (id) => {
       const rig = flowOf(car);
       rig.apply(setup);
       rig.go(true);
-      rig.advance(4);
-      rig.advance(0.05);
+      rig.advance(Seconds(4));
+      rig.advance(Seconds(0.05));
       expect(rig.flow.engineW).toBeLessThan(-1000);
       const { driveNm } = rig.rig.veh.bus;
       return { ratio: driveNm[slot + 1]! / driveNm[slot]!, v: rig.readings().v, wanted: setupCoastBias(setup) };
@@ -325,7 +326,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
     const at = rig.axle === 'front' ? rest.restFrontN : rest.restRearN;
     let [least, most] = [Number.POSITIVE_INFINITY, 0];
     for (let n = 0; n < 24; n++) {
-      rig.advance(0.05);
+      rig.advance(Seconds(0.05));
       const r = rig.readings();
       const now = (rig.axle === 'front' ? r.frontN : r.rearN) / at;
       least = Math.min(least, now);
@@ -357,7 +358,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
   const boundG = (id: DriveLayoutId, surface: RoadSurfaceId): number => {
     const made = carById(carOf(id))!;
     const car = made.tyre.id === 'semi' ? { ...made, tyre: { ...made.tyre, id: 'street' as const } } : made;
-    const own = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, { ...factorySetup(car), surface });
+    const own = launchCarOf(car, MetricHp(LAYOUT_CARS[car.id]!.powerHp), { ...factorySetup(car), surface });
     return limitG(own, laneLimit(own, ownLane(car), 0.5));
   };
 
@@ -367,7 +368,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
     // The same car, tyres and weight with its rear axle driven instead.
     const civic = carById(carOf('fwd'))!;
     const lead = (surface: RoadSurfaceId): number => {
-      const car = launchCarOf(civic, LAYOUT_CARS[civic.id]!.powerHp, { ...factorySetup(civic), surface });
+      const car = launchCarOf(civic, MetricHp(LAYOUT_CARS[civic.id]!.powerHp), { ...factorySetup(civic), surface });
       return laneLimit(car, 'fwd', 0.5).thrustN / laneLimit(car, 'rwd', 0.5).thrustN;
     };
     expect(lead('snow')).toBeGreaterThan(1.3);
@@ -379,7 +380,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
       const rig = flowOf(carOf('fr'));
       rig.apply(editDriveline(rig.setup, { device, input: 1, grounds: ['dry', 'dry', 'ice', 'dry'] }, rig.stock));
       rig.go(true);
-      rig.advance(3);
+      rig.advance(Seconds(3));
       const { fx } = rig.rig.veh.bus;
       return fx[2]! + fx[3]!;
     };
@@ -506,7 +507,7 @@ describe.each(ONE_AXLE)('the page %s', (id) => {
     const overlay = newOverlayFrame(car);
     const pose = newDrivelineFrame();
     flow.go(true);
-    flow.advance(0.5);
+    flow.advance(Seconds(0.5));
     // A shaft more or less than the rig writes would leave a label without its torque.
     flow.overlay(overlay);
     flow.frame(pose);
@@ -546,7 +547,7 @@ describe('the strip of power', () => {
     const rig = flowOf(GT4);
     rig.apply(editDriveline(rig.setup, change, rig.stock));
     rig.go(true);
-    rig.advance(seconds);
+    rig.advance(Seconds(seconds));
     return { rig, figures: stripFigures(rig.flow, [2, 3]) };
   };
 

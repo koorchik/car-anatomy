@@ -17,7 +17,10 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import { fullLoadNm, peakTorque } from '../../engine/torque-map.ts';
-import { type CrankNm, type CrankRadPerS, CrankRpm, Kilograms, SquareMetres } from '../../shared/units.ts';
+import {
+  type CrankNm, CrankRadPerS, CrankRpm, Joules, Kilograms, KilogramSquareMetres, MetresPerS2, NewtonMetres, NewtonMetreSecondsPerRad,
+  type NewtonMetresPerRad, Seconds, SquareMetres, type WheelNm,
+} from '../../shared/units.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { newWheelBus } from '../../vehicle/wheel-bus.ts';
 import { withPlanetaryFriction, WHEELS, type AutomaticLoad } from '../automatic.ts';
@@ -37,7 +40,7 @@ const RPM = 30 / Math.PI;
 
 /** What the automatic's rig runs on: the converter lab's input and the car's two halfshafts together, N·m/rad. */
 export interface ShiftLabInput extends LabInput {
-  halfshaftNmPerRad: number;
+  halfshaftNmPerRad: NewtonMetresPerRad;
 }
 
 /** The axle between the final drive and the car: the differential and side gears as one mass, kg·m² [estimate]. @source gearboxes/axle-inertias */
@@ -52,20 +55,20 @@ export const AXLE = 'axle';
 export const HALFSHAFTS = 'halfshafts';
 
 /** The converter, the gearbox and the car as one inertia behind the final drive and the halfshafts. */
-export function shiftLabCore(box: Gearbox, parts: ConverterParts, load: AutomaticLoad, halfshaftNmPerRad: number): DrivetrainCore {
+export function shiftLabCore(box: Gearbox, parts: ConverterParts, load: AutomaticLoad, halfshaftNmPerRad: NewtonMetresPerRad): DrivetrainCore {
   const axle: CoreDraft = {
-    members: [{ id: AXLE, inertia: AXLE_INERTIA }, { id: WHEELS, inertia: load.wheelInertia }],
+    members: [{ id: AXLE, inertia: KilogramSquareMetres(AXLE_INERTIA) }, { id: WHEELS, inertia: load.wheelInertia }],
     links: [[[box.spec.output, 1], [AXLE, -load.finalDrive]]],
-    springs: [{ id: HALFSHAFTS, a: AXLE, b: WHEELS, stiffness: halfshaftNmPerRad, damping: SHUNT_TIME_S * halfshaftNmPerRad }],
+    springs: [{ id: HALFSHAFTS, a: AXLE, b: WHEELS, stiffness: halfshaftNmPerRad, damping: NewtonMetreSecondsPerRad(SHUNT_TIME_S * halfshaftNmPerRad) }],
     elements: [], prefer: [WHEELS], drag: null, meshes: [],
   };
   return buildCore(mergeDrafts(converterLaunchDraft(box.spec.input, parts), gearboxDraft(box), gearLossDraft(box, true), axle));
 }
 
 /** The lab's step and frame, s (gearbox plan: labs run offline at 0.25 ms). @source gearboxes/shift-lab */
-export const SHIFT_LAB_STEP_S = 0.00025;
+export const SHIFT_LAB_STEP_S = Seconds(0.00025);
 /** @source gearboxes/shift-lab */
-export const SHIFT_LAB_FRAME_S = 0.0025;
+export const SHIFT_LAB_FRAME_S = Seconds(0.0025);
 
 /** The automatic's protocol [estimates]. @source gearboxes/shift-lab */
 export const SHIFT_LAB = {
@@ -92,8 +95,8 @@ export const SHIFT_LAB_CASES: readonly ShiftLabCase[] = [
   { id: 'late', kind: 'automatic', tuning: { release: 'late' } },
   // Comfort and quick differ only in how long the phases take [estimates]. Comfort lengthens the inertia phase alone:
   // a longer torque phase only lets the output fall further before the slip begins, and the jerk is no smaller.
-  { id: 'comfort', kind: 'automatic', tuning: { inertiaS: 0.4 } },
-  { id: 'fast', kind: 'automatic', tuning: { torqueS: 0.08, inertiaS: 0.15 } },
+  { id: 'comfort', kind: 'automatic', tuning: { inertiaS: Seconds(0.4) } },
+  { id: 'fast', kind: 'automatic', tuning: { torqueS: Seconds(0.08), inertiaS: Seconds(0.15) } },
   // The physics without the engine's torque cut (drivetrain-dynamics 12); not a button of the page.
   { id: 'no-cut', kind: 'automatic', tuning: { reduce: false } },
 ];
@@ -107,28 +110,28 @@ export const KAIST_SHIFTS = {
 /** The figures of one run, as KAIST tabulates theirs. */
 export interface ShiftFigures {
   /** Peak acceleration of the car during the shift, m/s². */
-  accel: number;
+  accel: MetresPerS2;
   /** Peak |jerk|, m/s³. */
   jerk: number;
   /** How far the output torque falls below where it stood when the shift began, N·m. */
-  dipNm: number;
+  dipNm: NewtonMetres;
   /** From the request to the end of the shift, s. */
-  timeS: number;
+  timeS: Seconds;
   /** Heat in the two elements over the shift, kJ. */
   heatKJ: number;
   /** How far the engine rose above the old gear's speed, rpm (0 without a flare). */
-  flareRpm: number;
+  flareRpm: CrankRpm;
   /** Output torque at the end of the torque phase, N·m, and how far it fell below that later in the shift, N·m. */
-  torqueEndNm: number;
-  beyondNm: number;
+  torqueEndNm: NewtonMetres;
+  beyondNm: NewtonMetres;
 }
 
 /** One run: equal-time frames in flat arrays, the phases' spans and the figures. */
 export interface ShiftLabRun {
   id: string;
-  frameS: number;
+  frameS: Seconds;
   frames: number;
-  durationS: number;
+  durationS: Seconds;
   /** The gears the shift goes between, and their ratios. */
   from: string;
   to: string;
@@ -138,11 +141,11 @@ export interface ShiftLabRun {
   offElement: string;
   onElement: string;
   /** Spans of the phases, s; null when the run has none. */
-  torquePhase: [number, number] | null;
-  inertiaPhase: [number, number] | null;
+  torquePhase: [Seconds, Seconds] | null;
+  inertiaPhase: [Seconds, Seconds] | null;
   /** When the shift was asked for and when it ended, s. */
-  requestS: number;
-  endS: number;
+  requestS: Seconds;
+  endS: Seconds;
   /**
    * Torque on the gearbox output shaft, N·m (the mean over each frame: a lock's projection is one step's jolt); the
    * car's jerk, m/s³; the oncoming element's slip, rpm.
@@ -166,15 +169,15 @@ export interface ShiftLabRun {
 /** The engine's work and the solver's energy books over the shift, for the energy balance (drivetrain-dynamics 12). */
 export interface ShiftEnergy {
   /** Heat the two elements took over the shift, J, as the solver counts it (∫T_c·Δω dt). */
-  slipJ: number;
+  slipJ: Joules;
   /**
    * Work of the engine on the crank, J; rise of the kinetic energy and of the springs' energy, J; the losses: the
    * other elements, the converter, the spin and mesh losses and the springs' damping, J.
    */
-  engineJ: number;
-  kineticJ: number;
-  springJ: number;
-  lossJ: number;
+  engineJ: Joules;
+  kineticJ: Joules;
+  springJ: Joules;
+  lossJ: Joules;
 }
 
 export interface ShiftLabResult {
@@ -235,10 +238,10 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
   const spec = controlSpec(
     {
       box, map, gears, reverse, finalDrive: load.finalDrive, radiusM: load.radiusM,
-      shiftMap: shiftMap({ ratios: gears.map((g) => g.ratio), efficiencies: gears.map((g) => g.efficiency), finalDrive: load.finalDrive, radiusM: load.radiusM, idleRpm: map.idleRpm, limitRpm: map.limitRpm, fullLoadNm: (rpm) => fullLoadNm(map, CrankRpm(rpm)) }),
-      brakeNm: [0, 0, 0, 0], driven: [2, 3], vmaxCap: null,
+      shiftMap: shiftMap({ ratios: gears.map((g) => g.ratio), efficiencies: gears.map((g) => g.efficiency), finalDrive: load.finalDrive, radiusM: load.radiusM, idleRpm: map.idleRpm, limitRpm: map.limitRpm, fullLoadNm: (rpm) => fullLoadNm(map, rpm) }),
+      brakeNm: [0, 0, 0, 0] as WheelNm[], driven: [2, 3], vmaxCap: null,
       // The lab's car runs without road load.
-      massKg: load.wheelInertia / load.radiusM ** 2, roadLoad: coeffsFromDrag(Kilograms(0), SquareMetres(0), 0),
+      massKg: Kilograms(load.wheelInertia / load.radiusM ** 2), roadLoad: coeffsFromDrag(Kilograms(0), SquareMetres(0), 0),
     },
     core,
   );
@@ -269,13 +272,13 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
   const frames = Math.floor(SHIFT_LAB.durationS / SHIFT_LAB_FRAME_S) + 1;
   const f32 = () => new Float32Array(frames);
   const run: ShiftLabRun = {
-    id: which.id, frameS: SHIFT_LAB_FRAME_S, frames, durationS: SHIFT_LAB.durationS, from: first.name, to: second.name,
-    ratioFrom: first.ratio, ratioTo: second.ratio, offElement: core.elements.ids[swapOff]!, onElement: core.elements.ids[swapOn]!, torquePhase: null, inertiaPhase: null, requestS: SHIFT_LAB.shiftAtS, endS: Number.NaN,
+    id: which.id, frameS: SHIFT_LAB_FRAME_S, frames, durationS: Seconds(SHIFT_LAB.durationS), from: first.name, to: second.name,
+    ratioFrom: first.ratio, ratioTo: second.ratio, offElement: core.elements.ids[swapOff]!, onElement: core.elements.ids[swapOn]!, torquePhase: null, inertiaPhase: null, requestS: Seconds(SHIFT_LAB.shiftAtS), endS: Seconds(Number.NaN),
     outputNm: f32(), jerk: f32(), slipRpm: f32(), engineRpm: f32(), oldSyncRpm: f32(), newSyncRpm: f32(), engineNm: f32(),
     offNm: f32(), onNm: f32(), offClamp: f32(), onClamp: f32(),
-    figures: { accel: 0, jerk: 0, dipNm: 0, timeS: 0, heatKJ: 0, flareRpm: 0, torqueEndNm: Number.NaN, beyondNm: 0 },
+    figures: { accel: MetresPerS2(0), jerk: 0, dipNm: NewtonMetres(0), timeS: Seconds(0), heatKJ: 0, flareRpm: CrankRpm(0), torqueEndNm: NewtonMetres(Number.NaN), beyondNm: NewtonMetres(0) },
   };
-  const energy: ShiftEnergy = { slipJ: 0, engineJ: 0, kineticJ: 0, springJ: 0, lossJ: 0 };
+  const energy: ShiftEnergy = { slipJ: Joules(0), engineJ: Joules(0), kineticJ: Joules(0), springJ: Joules(0), lossJ: Joules(0) };
   const onCommand: number[] = [];
   const offCommand: number[] = [];
   const steps = Math.round(SHIFT_LAB.durationS / SHIFT_LAB_STEP_S);
@@ -320,7 +323,7 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
     crankInput.omega = wc as CrankRadPerS;
     crankInput.engineNm = engineNm as CrankNm;
     control.step(s, bus, crankInput, h);
-    engineNm = Math.min(labEngineTorque(map, wc, SHIFT_LAB.pedal), control.maxNm);
+    engineNm = Math.min(labEngineTorque(map, CrankRadPerS(wc), SHIFT_LAB.pedal), control.maxNm);
     s.memberTorque[crank] = engineNm;
     s.step(h);
     if (shifting) {
@@ -344,19 +347,19 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
     // The car's acceleration and jerk, smoothed over a frame as an accelerometer's filter would.
     accel += (alpha * load.radiusM - accel) * Math.min(1, h / SHIFT_LAB_FRAME_S);
     if (control.phase !== lastPhase) {
-      if (control.phase === 'torque') run.torquePhase = [t, t];
-      if (lastPhase === 'torque' && run.torquePhase) run.torquePhase[1] = t;
-      if (control.phase === 'inertia') run.inertiaPhase = [t, t];
-      if (lastPhase === 'inertia' && run.inertiaPhase) run.inertiaPhase[1] = t;
+      if (control.phase === 'torque') run.torquePhase = [Seconds(t), Seconds(t)];
+      if (lastPhase === 'torque' && run.torquePhase) run.torquePhase[1] = Seconds(t);
+      if (control.phase === 'inertia') run.inertiaPhase = [Seconds(t), Seconds(t)];
+      if (lastPhase === 'inertia' && run.inertiaPhase) run.inertiaPhase[1] = Seconds(t);
       if (control.phase === 'engaged' && shifting) {
         shifting = false;
         ended = true;
-        run.endS = t;
-        energy.slipJ = s.energy[off]! + s.energy[on]! - books.other;
-        energy.engineJ = books.e;
-        energy.kineticJ = kinetic(s) - books.k;
-        energy.springJ = springEnergy(s) - books.sp;
-        energy.lossJ = others() - books.loss;
+        run.endS = Seconds(t);
+        energy.slipJ = Joules(s.energy[off]! + s.energy[on]! - books.other);
+        energy.engineJ = Joules(books.e);
+        energy.kineticJ = Joules(kinetic(s) - books.k);
+        energy.springJ = Joules(springEnergy(s) - books.sp);
+        energy.lossJ = Joules(others() - books.loss);
       }
       lastPhase = control.phase;
     }
@@ -379,17 +382,17 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
       run.offClamp[frame] = s.command[swapOff]!;
       run.onClamp[frame] = s.command[swapOn]!;
       if (t >= SHIFT_LAB.shiftAtS && (!ended || t <= run.endS + 0.05)) {
-        run.figures.accel = Math.max(run.figures.accel, accel);
+        run.figures.accel = MetresPerS2(Math.max(run.figures.accel, accel));
         run.figures.jerk = Math.max(run.figures.jerk, Math.abs(jerk));
-        run.figures.dipNm = Math.max(run.figures.dipNm, before - outputNm);
-        if (control.phase === 'torque') run.figures.torqueEndNm = outputNm;
-        else if (!Number.isNaN(run.figures.torqueEndNm)) run.figures.beyondNm = Math.max(run.figures.beyondNm, run.figures.torqueEndNm - outputNm);
-        run.figures.flareRpm = Math.max(run.figures.flareRpm, (wc - wo * first.ratio) * RPM);
+        run.figures.dipNm = NewtonMetres(Math.max(run.figures.dipNm, before - outputNm));
+        if (control.phase === 'torque') run.figures.torqueEndNm = NewtonMetres(outputNm);
+        else if (!Number.isNaN(run.figures.torqueEndNm)) run.figures.beyondNm = NewtonMetres(Math.max(run.figures.beyondNm, run.figures.torqueEndNm - outputNm));
+        run.figures.flareRpm = CrankRpm(Math.max(run.figures.flareRpm, (wc - wo * first.ratio) * RPM));
       }
       frame++;
     }
   }
-  run.figures.timeS = (Number.isNaN(run.endS) ? SHIFT_LAB.durationS : run.endS) - SHIFT_LAB.shiftAtS;
+  run.figures.timeS = Seconds((Number.isNaN(run.endS) ? SHIFT_LAB.durationS : run.endS) - SHIFT_LAB.shiftAtS);
   run.figures.heatKJ = energy.slipJ / 1000;
   return { run, energy, onCommand, offCommand };
 }

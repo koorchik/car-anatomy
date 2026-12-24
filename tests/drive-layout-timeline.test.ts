@@ -15,6 +15,7 @@ import { CENTRE_CASE, COUPLING, FRONT_SHAFT, REAR_SHAFT, type AwdDrive } from '.
 import { elementIndex, memberIndex } from '../src/drivetrain/core.ts';
 import { twoAxleDrive, type AxleName } from '../src/drivetrain/driveline.ts';
 import { DrivetrainSolver } from '../src/drivetrain/solver.ts';
+import { Metres, Seconds } from '../src/shared/units.ts';
 import { sceneModule } from '../src/ui/drivetrains/layout/scenes.ts';
 import { choicesOf, chosen, comparedWith, stepResult, stepText } from '../src/ui/drivetrains/layout/timeline-words.ts';
 
@@ -23,8 +24,8 @@ const CARS = { rear: 'toyota-gr-yaris', front: 'porsche-911-carrera-4-992' } as 
 const carOf = (hung: AxleName, four: Partial<FourWheelSetup> = {}): TimelineCar => {
   const records = drivelineRecords(CARS[hung]);
   const cgHeightM = cgHeightOf(records.car).m;
-  const stock = fourStockOf(records, cgHeightM, null);
-  return { records, cgHeightM, levels: null, setup: editDriveline(stock, { four }, stock) };
+  const stock = fourStockOf(records, Metres(cgHeightM), null);
+  return { records, cgHeightM: Metres(cgHeightM), levels: null, setup: editDriveline(stock, { four }, stock) };
 };
 const script = (hung: AxleName, step: TimelineStep): TimelineScript => TIMELINE_STEPS[hung].find((s) => s.step === step)!;
 
@@ -49,7 +50,7 @@ describe('the lag of the coupling', () => {
   });
 
   it('moves with the panel: with three times the lag the point is three times as late', () => {
-    const mark = lagMark(run('rear', 'launch', { lagS: 0.3 }), 0.3)!;
+    const mark = lagMark(run('rear', 'launch', { lagS: Seconds(0.3) }), Seconds(0.3))!;
     expect(mark.t).toBeCloseTo(0.3, 9);
     expect(mark.share).toBeCloseTo(1 - Math.exp(-1), 2);
   });

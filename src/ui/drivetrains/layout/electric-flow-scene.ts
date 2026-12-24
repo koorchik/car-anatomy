@@ -11,6 +11,7 @@ import { ElectricFlow, type ElectricReadings } from '../../../drive-layout/elect
 import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
+import { Metres, Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num, pct } from '../words.ts';
@@ -125,7 +126,7 @@ export class ElectricFlowScene implements LayoutScene {
 
   enter(): void {
     const { electric, setup, stage } = this.host;
-    this.rig = new ElectricFlow(electric!, { cgHeightM: cgHeightOf(electric!.car).m });
+    this.rig = new ElectricFlow(electric!, { cgHeightM: Metres(cgHeightOf(electric!.car).m) });
     this.motors = new MotorVoice(electric!.driveline, stage.model.plan);
     this.rig.apply(setup);
     this.readings = this.rig.readings();
@@ -171,7 +172,7 @@ export class ElectricFlowScene implements LayoutScene {
   frame(dt: number): void {
     const { time } = this.host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
-    if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    if (dt > 0) this.rig.advance(Seconds(Math.min(MAX_STEP_S, dt * factor)));
     const { stage, voice } = this.host;
     this.motors.say(voice, this.rig.rig, factor);
     this.rig.frame(this.pose);

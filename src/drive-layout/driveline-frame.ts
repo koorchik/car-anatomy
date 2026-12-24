@@ -13,6 +13,7 @@ import type { Range } from '../drivetrain/awd.ts';
 import type { DiffDevice, RigAngles } from '../drivetrain/diff-rig.ts';
 import { primaryAxle } from '../drivetrain/awd-car.ts';
 import type { AxleName, InterAxleLink } from '../drivetrain/driveline-record.ts';
+import { type Kilowatts, Metres, type NewtonMetres, Radians, type RadPerS, Watts } from '../shared/units.ts';
 
 /** What a wheel stands on; 'air' drops the road from under it, 'ramp' lifts the wheel. */
 export type DrivelineGround = 'dry' | 'wet' | 'gravel' | 'ice' | 'snow' | 'air' | 'ramp';
@@ -49,33 +50,33 @@ export function hungAxle(link: InterAxleLink | null): AxleName | null {
 
 export interface AxleAngles {
   /** The shaft that brings the drive to the axle, at the end the drive comes from, and the pinion at the other. */
-  prop: number;
-  pinion: number;
-  diffCase: number;
+  prop: Radians;
+  pinion: Radians;
+  diffCase: Radians;
   /** Left and right side gear with their halfshafts: ahead of the hub reductions, forward positive like the wheels. */
-  sides: [number, number];
+  sides: [Radians, Radians];
 }
 
 /** AwdAngles (awd-rig.ts) without what is not drawn. An axle that is not driven has angles too; nothing reads them. */
 export interface DrivelineAngles {
   /** The crankshaft, clockwise from the engine's front, where a frame has it; the engine stands still without it. */
-  engine?: number;
-  rangeHigh: number;
-  rangeLow: number;
-  centreCase: number;
+  engine?: Radians;
+  rangeHigh: Radians;
+  rangeLow: Radians;
+  centreCase: Radians;
   axles: AxleAngles[];
-  wheels: [number, number, number, number];
+  wheels: [Radians, Radians, Radians, Radians];
   /** Distance each wheel's centre has gone along the road, m. */
-  roads: [number, number, number, number];
+  roads: [Metres, Metres, Metres, Metres];
 }
 
 export interface DrivelineFrame {
   angles: DrivelineAngles;
   grounds: readonly DrivelineGround[];
   /** Height of the road under each wheel, m, when a scene has its own; absent: 0, and RAMP_M on a ramp. */
-  groundM?: readonly number[];
+  groundM?: readonly Metres[];
   /** Heading of the left and the right front wheel from the car's, rad, positive to the left; absent: straight ahead. */
-  steer?: readonly [number, number];
+  steer?: readonly [Radians, Radians];
   /** The centre device at work; absent: the car's own. */
   mode?: CentreMode;
   /** One of the other bodies in its place, of those the model was built with; absent: the car's own. */
@@ -103,15 +104,15 @@ export interface DrivelineFrame {
 }
 
 /** A motor's electric power as a share of the most it draws, −1…1, from its torque, N·m, its speed, rad/s, and its peak power, kW. */
-export function motorPowerShare(nm: number, omega: number, maxKw: number): number {
-  return Math.max(-1, Math.min(1, electricPower(nm * omega) / electricPower(1000 * maxKw)));
+export function motorPowerShare(nm: NewtonMetres, omega: RadPerS, maxKw: Kilowatts): number {
+  return Math.max(-1, Math.min(1, electricPower(Watts(nm * omega)) / electricPower(Watts(1000 * maxKw))));
 }
 
 export const newDrivelineAngles = (): DrivelineAngles => ({
-  rangeHigh: 0, rangeLow: 0, centreCase: 0,
-  axles: [0, 1].map(() => ({ prop: 0, pinion: 0, diffCase: 0, sides: [0, 0] as [number, number] })),
-  wheels: [0, 0, 0, 0],
-  roads: [0, 0, 0, 0],
+  rangeHigh: Radians(0), rangeLow: Radians(0), centreCase: Radians(0),
+  axles: [0, 1].map(() => ({ prop: Radians(0), pinion: Radians(0), diffCase: Radians(0), sides: [Radians(0), Radians(0)] })),
+  wheels: [Radians(0), Radians(0), Radians(0), Radians(0)],
+  roads: [Metres(0), Metres(0), Metres(0), Metres(0)],
 });
 
 /** A car standing on a dry road with nothing in its shafts. */
@@ -123,7 +124,7 @@ export const newDrivelineFrame = (): DrivelineFrame => ({
  * The angles of a car with one driven axle from its rig's: the driven axle's as they are, and the free wheels rolling the
  * way their side of the driven axle went. `radiiM` are the front and the rear tyre's. Writes into `out`.
  */
-export function oneAxleAngles(rig: RigAngles, axle: AxleName, radiiM: readonly [number, number], out: DrivelineAngles): DrivelineAngles {
+export function oneAxleAngles(rig: RigAngles, axle: AxleName, radiiM: readonly [Metres, Metres], out: DrivelineAngles): DrivelineAngles {
   const d = axle === 'front' ? 0 : 1;
   const a = out.axles[d]!;
   a.prop = rig.propFront;
@@ -132,7 +133,7 @@ export function oneAxleAngles(rig: RigAngles, axle: AxleName, radiiM: readonly [
   for (const s of [0, 1] as const) {
     a.sides[s] = rig.sides[s];
     out.wheels[2 * d + s] = rig.wheels[s];
-    out.wheels[2 * (1 - d) + s] = rig.roads[s] / radiiM[1 - d]!;
+    out.wheels[2 * (1 - d) + s] = Radians(rig.roads[s] / radiiM[1 - d]!);
     out.roads[s] = out.roads[2 + s] = rig.roads[s];
   }
   return out;

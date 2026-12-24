@@ -13,6 +13,7 @@ import { evaluateBuild, oilAndWear, oilAndWearSteps } from '../src/car-designer/
 import { factoryPresets, oddPresets } from '../src/car-designer/presets.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import type { CarId } from '../src/data/ids.ts';
+import { NewtonMetres } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -155,7 +156,7 @@ describe('a designed drive in 3D (stage V9c)', () => {
   it('is drawn anew for another drive, not for a stronger clutch', () => {
     const key = (patch: Partial<DrivelineDesign>): string =>
       assemblyKey(evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', driveline: { design: resolveDriveline({ ...factoryDesign('civic-type-r-fk8'), driven: 'both', cls: 'coupling', ...patch }) } })));
-    expect(key({ couplingNm: 900 })).toBe(key({ couplingNm: 700 }));
+    expect(key({ couplingNm: NewtonMetres(900) })).toBe(key({ couplingNm: NewtonMetres(700) }));
     expect(key({ cls: 'permanent' })).not.toBe(key({}));
     expect(key({ driven: 'rear' })).not.toBe(key({}));
   });

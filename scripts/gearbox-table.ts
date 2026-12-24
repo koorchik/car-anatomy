@@ -18,7 +18,7 @@ import { carById } from '../src/data/cars.ts';
 import { engineFacts } from '../src/data/engines.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, lapFor, lapPowertrain, lapTopSpeed, testTrack } from '../src/lubrication/scenario.ts';
-import { CrankRpm, DEG_PER_RAD, FrictionCoefficient, MetresPerS, Newtons, Radians } from '../src/shared/units.ts';
+import { CrankNm, CrankRpm, DEG_PER_RAD, Degrees, FrictionCoefficient, MetresPerS, Newtons, Radians, Seconds } from '../src/shared/units.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { CANONICAL_LAP_LEVEL, type LapTrace } from '../src/vehicle/lap.ts';
 import { gripChassisFor, transferLap } from '../src/suspension/lap.ts';
@@ -106,7 +106,7 @@ function print(record: GearboxRecord, car: DriveCar | null): void {
   for (const m of box.meshes) {
     const a = spec.gears.find((g) => g.id === m.a)!;
     const b = spec.gears.find((g) => g.id === m.b)!;
-    const cut = [a, b].filter((g) => undercut(g.teeth, g.shift, Math.abs(g.helix), g.pressureAngle).undercut).map((g) => g.id);
+    const cut = [a, b].filter((g) => undercut(g.teeth, g.shift, Degrees(Math.abs(g.helix)), g.pressureAngle).undercut).map((g) => g.id);
     console.log(
       `${m.a}/${m.b}`.padEnd(24), `${a.teeth}/${b.teeth}`.padStart(7), a.module.toFixed(2).padStart(5), helix(m.geometry.a.beta).padStart(10),
       `${+a.shift.toFixed(3)}/${+b.shift.toFixed(3)}`.padStart(6), m.geometry.centre.toFixed(3).padStart(11), m.geometry.epsAlpha.toFixed(2).padStart(7), m.geometry.epsBeta.toFixed(2).padStart(6),
@@ -157,7 +157,7 @@ function printPowerSplit(record: GearboxRecord, box: Gearbox): void {
       else hi = mid;
     }
     const out = (lo + hi) / 2;
-    const run = cd ? mg1Crossing(cd, rpm) : null;
+    const run = cd ? mg1Crossing(cd, CrankRpm(rpm)) : null;
     console.log(
       String(rpm).padStart(10), ((closed * 30) / Math.PI).toFixed(1).padStart(22), ((out * k.ring * 30) / Math.PI).toFixed(1).padStart(13),
       (run === null ? '—' : run.ringRpm.toFixed(1)).padStart(11),
@@ -182,7 +182,7 @@ function printDrive(drive: DriveCar): void {
       `${roadLoadN(rl, MetresPerS(200 / 3.6), Radians(0)).toFixed(0)} N at 200 km/h`,
   );
   const steady = steadyTopSpeed(cd, rl);
-  const top = dynamicTopSpeed(cd, cd.gears.find((g) => g.name === steady.gear)!, 0.98 * steady.v, 60);
+  const top = dynamicTopSpeed(cd, cd.gears.find((g) => g.name === steady.gear)!, MetresPerS(0.98 * steady.v), Seconds(60));
   console.log(`v_max: quasi-static ${kmh(steady.v)} km/h in ${steady.gear}, whole model ${kmh(top.v)} km/h, published ${car.published.vmaxKmh} km/h`);
   const q = quasiStaticRun(cd);
   const d = dynamicRun(cd);
@@ -204,7 +204,7 @@ function printDrive(drive: DriveCar): void {
   for (const g of cd.gears) {
     const v = ((3000 * Math.PI) / 30 / (g.ratio * cd.axle.ratio)) * cd.radius[cd.driven[0]]!;
     const rigid = naturalModes(mc, { locked: [CLUTCH, g.element, ...(mc.elements.ids.includes('lsd') ? ['lsd'] : [])] })[0]!;
-    const [tyred, unshafted] = [vehicleModes(cd, g, v)[0]!, vehicleModes(bolted, bolted.gears.find((x) => x.name === g.name)!, v)[0]!];
+    const [tyred, unshafted] = [vehicleModes(cd, g, MetresPerS(v))[0]!, vehicleModes(bolted, bolted.gears.find((x) => x.name === g.name)!, MetresPerS(v))[0]!];
     console.log(
       `  ${g.name}  ${rigid.hz.toFixed(2).padStart(6)}  ${tyred.hz.toFixed(2).padStart(6)} (${tyred.zeta.toFixed(2)}) at ${(v * 3.6).toFixed(0).padStart(3)} km/h  ${unshafted.hz.toFixed(2).padStart(6)} (${unshafted.zeta.toFixed(2)})`,
     );
@@ -294,7 +294,7 @@ function printModes(box: Gearbox, car: DriveCar): void {
   const columns = ['slipping', 'N, locked', ...gears.map((g) => `${g}, free`), `${first}, held`];
   console.log('damper'.padEnd(34) + columns.map((c) => c.padStart(14)).join(''));
   for (const [name, damper] of dampers) {
-    const core = drivetrainCore(box, { engineInertia: map.inertia, damper, clutch: dryClutch(peak) });
+    const core = drivetrainCore(box, { engineInertia: map.inertia, damper, clutch: dryClutch(CrankNm(peak)) });
     const mode = (locked: string[], held: string[] = []) => naturalModes(core, { locked, held })[0];
     const cells = [
       mode([]),
@@ -450,7 +450,7 @@ function printAwd(id: BodyCarId): void {
   const peak = peakTorque(ad.map);
   const atPeak = (range: 'high' | 'low') => {
     const v = ((peak.rpm * Math.PI) / 30 / overallRatio(ad, first.name, range)) * r;
-    return { kmh: v * 3.6, force: awdWheelForceN(ad, first, v, range)! };
+    return { kmh: v * 3.6, force: awdWheelForceN(ad, first, MetresPerS(v), range)! };
   };
   const high = atPeak('high');
   console.log(`  force at the wheels in first at peak torque (${peak.nm.toFixed(0)} N·m at ${peak.rpm.toFixed(0)} rpm): ${high.force.toFixed(0)} N at ${high.kmh.toFixed(1)} km/h`);

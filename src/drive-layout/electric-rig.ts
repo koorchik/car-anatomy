@@ -17,7 +17,7 @@ import { FRONT, REAR } from '../drivetrain/awd.ts';
 import type { WheelGround } from '../drivetrain/diff-rig.ts';
 import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { DIFF_CASE, PINION, SIDE_LEFT, SIDE_RIGHT } from '../drivetrain/final-drive.ts';
-import type { MetresPerS, Radians } from '../shared/units.ts';
+import { type Metres, MetresPerS, type MetresPerS2, type NewtonMetres, type Radians, Seconds, type Watts } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
@@ -27,11 +27,11 @@ import type { DrivelineAngles } from './driveline-frame.ts';
 import type { DrivelineSetup } from './edit-driveline.ts';
 
 /** The rig's step, s: that of the other rigs of the section. @source drivetrains/numerics */
-export const ELECTRIC_STEP = 1 / 3000;
+export const ELECTRIC_STEP = Seconds(1 / 3000);
 /** The driver holds this speed once the car is there, m/s: 100 km/h, so a car left running does not run away. */
-export const CRUISE_MS = 100 / 3.6;
+export const CRUISE_MS = MetresPerS(100 / 3.6);
 /** Speed over which the driver's foot comes off before CRUISE_MS, m/s. @source drivetrains/electric-scene */
-export const EASE_MS = 2;
+export const EASE_MS = MetresPerS(2);
 /** On a grade the brakes hold the car this long at the most, s, as in AwdRig. @source drivetrains/rig-drivers */
 const HILL_HOLD_S = 3;
 /** Holds a standing car on any grade of the section, N·m a wheel. @source drivetrains/rig-drivers */
@@ -55,7 +55,7 @@ export class ElectricRig {
   private goneAt = 0;
   private holding = false;
   private readonly roads: [number, number, number, number] = [0, 0, 0, 0];
-  private readonly input = { v: 0, ax: 0, gradeRad: 0 };
+  private readonly input = { v: 0 as MetresPerS, ax: 0 as MetresPerS2, gradeRad: 0 as Radians };
   /** Members of each axle, front and rear: the rotor, the pinion, the case, the side gears; null on an axle without a motor. */
   readonly members: readonly [AxleMembers | null, AxleMembers | null];
 
@@ -90,7 +90,7 @@ export class ElectricRig {
   /** The control's spec with the visitor's figures in it. */
   private specOf({ electric: e, frontShare, cgHeightM }: DrivelineSetup): MotorControlSpec {
     const { control } = this.drive;
-    const axle = (spec: MotorControlSpec['front'], maxNm: number): MotorControlSpec['front'] => spec && { ...spec, limits: { ...spec.limits, maxNm } };
+    const axle = (spec: MotorControlSpec['front'], maxNm: NewtonMetres): MotorControlSpec['front'] => spec && { ...spec, limits: { ...spec.limits, maxNm } };
     return { ...control, front: axle(control.front, e!.frontNm), rear: axle(control.rear, e!.rearNm), layout: { ...control.layout, frontShare, cgHeightM }, lagS: e!.lagS };
   }
 
@@ -185,7 +185,7 @@ export class ElectricRig {
   private recovery(): number {
     const { regenG, regenKw } = this.setup.electric!;
     const weightN = this.control.spec.layout.massKg * G;
-    const mostN = -mechanicalPower(-1000 * regenKw) / Math.max(this.chassis.v, REGEN_FADE_SPEED);
+    const mostN = -mechanicalPower((-1000 * regenKw) as Watts) / Math.max(this.chassis.v, REGEN_FADE_SPEED);
     return Math.min(regenG * weightN, mostN) / (REGEN_G * weightN);
   }
 
@@ -216,8 +216,8 @@ export class ElectricRig {
       o.sides[1] = s.memberAngle(m.sides[1]);
     });
     for (let k = 0; k < WHEELS; k++) {
-      out.wheels[k] = bus.angle[k]!;
-      out.roads[k] = this.roads[k]!;
+      out.wheels[k] = bus.angle[k]! as Radians;
+      out.roads[k] = this.roads[k]! as Metres;
     }
   }
 

@@ -11,6 +11,7 @@ import {
   sideOf, type DctDesc,
 } from '../src/drivetrain/layouts/dct.ts';
 import { analyseState, buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
+import { Degrees, Millimetres } from '../src/shared/units.ts';
 
 const records = [DCT.base, ...DCT.variants];
 const descOf = (id: string): DctDesc => {
@@ -135,8 +136,8 @@ describe('9. shared gears', () => {
         expect(Math.abs(g.shift)).toBeLessThanOrEqual(0.5);
         expect(Math.abs(other.shift)).toBeLessThanOrEqual(0.5);
         const sum = g.shift + other.shift;
-        expect(centreDistance(g.module, g.teeth, other.teeth, Math.abs(g.helix), g.pressureAngle, sum)).toBeCloseTo(mesh.axisDistance, 9);
-        expect(shiftSumForCentre(mesh.axisDistance, g.module, g.teeth, other.teeth, Math.abs(g.helix), g.pressureAngle)).toBeCloseTo(sum, 9);
+        expect(centreDistance(g.module, g.teeth, other.teeth, Degrees(Math.abs(g.helix)), g.pressureAngle, sum)).toBeCloseTo(mesh.axisDistance, 9);
+        expect(shiftSumForCentre(mesh.axisDistance, g.module, g.teeth, other.teeth, Degrees(Math.abs(g.helix)), g.pressureAngle)).toBeCloseTo(sum, 9);
       }
     }
     expect(shared).toBeGreaterThan(0);
@@ -155,10 +156,10 @@ describe('9. shared gears', () => {
 describe('descriptions that cannot be built are refused', () => {
   const d = descOf('dct/vw-dq250-golf-gtd');
   it('a shared gear whose second shaft is too far for a shift of 0.5', () => {
-    expect(() => dctSpec({ ...d, outputs: [d.outputs[0]!, { ...d.outputs[1]!, centreMm: 80 }] })).toThrow(/shift/);
+    expect(() => dctSpec({ ...d, outputs: [d.outputs[0]!, { ...d.outputs[1]!, centreMm: Millimetres(80) }] })).toThrow(/shift/);
   });
   it('a speed sharing a gear of the other input shaft', () => {
-    expect(() => dctSpec({ ...d, speeds: d.speeds.map((p, i) => (i === 4 ? { ...p, teeth: [41, 37] as [number, number], module: 1.75, shares: 4 } : p)) })).toThrow(/other input shaft/);
+    expect(() => dctSpec({ ...d, speeds: d.speeds.map((p, i) => (i === 4 ? { ...p, teeth: [41, 37] as [number, number], module: Millimetres(1.75), shares: 4 } : p)) })).toThrow(/other input shaft/);
   });
   it('a sleeve on the wrong output shaft, and a sleeve named like a speed', () => {
     expect(() => dctSpec({ ...d, sleeves: d.sleeves.map((s) => (s.id === '5-N' ? { ...s, output: 0 } : s)) })).toThrow(/sleeve/);
@@ -168,6 +169,6 @@ describe('descriptions that cannot be built are refused', () => {
     expect(() => dctSpec({ ...d, stack: [2, 4, '2-4', '6-R', 'R', 1, '1-3', 3, 5, '5-N'] })).toThrow(/sleeve 2-4/);
   });
   it('gears of one plane that would collide', () => {
-    expect(() => dctSpec({ ...d, outputs: [{ ...d.outputs[0]!, deg: 170 }, d.outputs[1]!] })).toThrow();
+    expect(() => dctSpec({ ...d, outputs: [{ ...d.outputs[0]!, deg: Degrees(170) }, d.outputs[1]!] })).toThrow();
   });
 });

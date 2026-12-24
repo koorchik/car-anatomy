@@ -26,6 +26,7 @@ import { k2RaceRequests } from '../src/ui/drivetrains/k2-race.ts';
 import { k2Key, K2Runner } from '../src/ui/drivetrains/k2-runner.ts';
 import { COMPARE_CARS, raceOf } from '../src/ui/drivetrains/race.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { KmPerH, Metres, MetricHp, Seconds } from '../src/shared/units.ts';
 
 const CIVIC = 'civic-type-r-fk8';
 const E30 = 'bmw-m3-e30';
@@ -47,7 +48,7 @@ const request = (car: string, lane: K2Lane, surface: RoadSurfaceId = 'dry', run:
 /** The bound's car with the mass, the weight split and the height of the centre of mass its chassis has. */
 const boundCar = (id: string, surface: RoadSurfaceId): LaunchCar => {
   const car = carById(id)!;
-  return launchCarOf(car, layoutOfCar(id as BodyCarId)!.powerHp, { surface, massKg: drivingMassKg(car), frontShare: car.body.frontShare, cgHeightM: cgHeightM(car), splitFront: 0.5 });
+  return launchCarOf(car, MetricHp(layoutOfCar(id as BodyCarId)!.powerHp), { surface, massKg: drivingMassKg(car), frontShare: car.body.frontShare, cgHeightM: cgHeightM(car), splitFront: 0.5 });
 };
 
 /** Seconds after which the shock of the clutch taking up has died away and the car sits on its loads. */
@@ -59,7 +60,7 @@ function onLimit(r: K2Record, driven: number[], thrustN: number): number | null 
   let sum = 0;
   let n = 0;
   for (let i = Math.ceil(SETTLED_S / r.sampleS); i < r.samples; i++) {
-    sampleK2(r, i * r.sampleS, m);
+    sampleK2(r, Seconds(i * r.sampleS), m);
     if (m.gear !== 0) break;
     if (!m.onLimit) continue;
     sum += driven.reduce((s, w) => s + m.fx[w]!, 0);
@@ -72,7 +73,7 @@ describe('the traction limit', () => {
   it.each(CARS.flatMap((car) => (['dry', 'snow'] as const).map((surface) => [car, surface] as const)))('%s on %s: one axle within 5 % of the bound, a locked centre within 3 %', (car, surface) => {
     const bound = boundCar(car, surface);
     for (const lane of ['fwd', 'rwd', 'ideal'] as const) {
-      const r = k2RunOf(request(car, lane, surface, { maxS: 2.5 })).finish();
+      const r = k2RunOf(request(car, lane, surface, { maxS: Seconds(2.5) })).finish();
       const share = onLimit(r, DRIVEN[lane], laneLimit(bound, lane, 0.5).thrustN);
       if (lane === 'ideal' && surface === 'dry') {
         // No car here can reach what four of its tyres hold on a dry road, once the clutch has taken up: the engine is
@@ -89,7 +90,7 @@ describe('the traction limit', () => {
   it.each(['dry', 'snow'] as const)('a free centre on %s gives what its weaker axle takes, and the driver does not spin that axle for more', (surface) => {
     // On a dry road the E30's and the STI's engines do not reach even that.
     for (const car of surface === 'dry' ? CARS.filter((c) => c !== E30 && c !== STI) : CARS) {
-      const r = k2RunOf(request(car, 'split', surface, { maxS: 2.5 })).finish();
+      const r = k2RunOf(request(car, 'split', surface, { maxS: Seconds(2.5) })).finish();
       const share = onLimit(r, DRIVEN.split, laneLimit(boundCar(car, surface), 'split', 0.5).thrustN);
       if (car === LC && surface === 'dry') {
         // Two and a half tonnes on a dry road: its engine cannot reach what the weaker of its axles holds.
@@ -103,7 +104,7 @@ describe('the traction limit', () => {
   });
 
   it('puts the lanes in the order of the bound', () => {
-    const strip = (car: BodyCarId, lane: K2Lane, surface: RoadSurfaceId): number => k2RunOf(request(car, lane, surface, { toKmh: 0, toM: 12 })).finish().samples;
+    const strip = (car: BodyCarId, lane: K2Lane, surface: RoadSurfaceId): number => k2RunOf(request(car, lane, surface, { toKmh: KmPerH(0), toM: Metres(12) })).finish().samples;
     for (const surface of ['dry', 'snow'] as const) {
       expect(strip(GT4, 'ideal', surface)).toBeLessThan(strip(GT4, 'rwd', surface));
       expect(strip(GT4, 'rwd', surface)).toBeLessThan(strip(GT4, 'fwd', surface));
@@ -122,7 +123,7 @@ describe('a race on snow', () => {
     let yaw = 0;
     let spinS = 0;
     for (let i = 0; i < r.samples; i++) {
-      sampleK2(r, i * r.sampleS, m);
+      sampleK2(r, Seconds(i * r.sampleS), m);
       yaw = Math.max(yaw, Math.abs(m.yaw));
       // Four times the slip of the tyre's peak on this snow, and past the first second, whose slip is over a crawl.
       if (i * r.sampleS > 1 && m.kappa.some((k) => k > 0.25)) spinS += r.sampleS;
@@ -135,7 +136,7 @@ describe('a race on snow', () => {
     const time = new Map<LaunchLane, number>();
     k2RaceRequests(race).slice(0, LAUNCH_LANES.length).forEach((r, i) => {
       const lane = i === 0 ? race.own : LAUNCH_LANES.filter((l) => l !== race.own)[i - 1]!;
-      time.set(lane, k2RunOf({ ...r, run: { toKmh: 0 } }).finish().to100MS!);
+      time.set(lane, k2RunOf({ ...r, run: { toKmh: KmPerH(0) } }).finish().to100MS!);
     });
     const bound = new Map(race.lanes.map((l) => [l.lane, launch(race.car, l.lane, race.setup.splitFront).toDistanceS!]));
     for (const lane of LAUNCH_LANES) {
@@ -165,7 +166,7 @@ describe('a race on snow', () => {
 
   it('stops the record of a car that turns round, and says it spun', () => {
     // Turned by hand: the driver lets it happen only at the ends of the page's sliders, half a minute into a run.
-    const run = k2RunOf(request(GT4, 'rwd', 'snow', { maxS: 6 }));
+    const run = k2RunOf(request(GT4, 'rwd', 'snow', { maxS: Seconds(6) }));
     const { car } = (run as unknown as { chassis: RoadChassis }).chassis;
     while (car.u < 3) run.advance(50);
     car.v = 1.5 * car.u;
@@ -173,7 +174,7 @@ describe('a race on snow', () => {
     expect(run.done).toBe(true);
     expect(run.record.spun).toBe(true);
     expect(run.record.to100KmhS).toBeNull();
-    expect(k2RunOf(request(GT4, 'rwd', 'snow', { maxS: 1 })).finish().spun).toBe(false);
+    expect(k2RunOf(request(GT4, 'rwd', 'snow', { maxS: Seconds(1) })).finish().spun).toBe(false);
   });
 });
 
@@ -181,7 +182,7 @@ describe('0–100 km/h', () => {
   const known = new Map<string, number>();
   const to100 = (car: BodyCarId, stepS = 0): number => {
     const key = `${car} ${stepS}`;
-    if (!known.has(key)) known.set(key, k2RunOf(request(car, 'own', 'dry', { toM: 0 }), stepS || undefined).finish().to100KmhS!);
+    if (!known.has(key)) known.set(key, k2RunOf(request(car, 'own', 'dry', { toM: Metres(0) }), stepS || undefined).finish().to100KmhS!);
     return known.get(key)!;
   };
 
@@ -211,13 +212,13 @@ describe('0–100 km/h', () => {
   });
 
   it.each(['own', 'ideal'] as const)('the GT4’s PDK has third waiting when it leaves second (%s): the swap is over in its own time, not on the rev limiter', (lane) => {
-    const r = k2RunOf(request(GT4, lane, 'dry', { toM: 160 })).finish();
+    const r = k2RunOf(request(GT4, lane, 'dry', { toM: Metres(160) })).finish();
     const m = newK2Moment();
     const limitRpm = engineById(carById(GT4)!.engine)!.redlineRpm;
     let near = 0;
     let third = false;
     for (let i = 0; i < r.samples; i++) {
-      sampleK2(r, i * r.sampleS, m);
+      sampleK2(r, Seconds(i * r.sampleS), m);
       if (m.gear === 1 && m.rpm > 0.97 * limitRpm) near += r.sampleS;
       third ||= m.gear === 2;
     }
@@ -238,7 +239,7 @@ const stiRecords = {
 describe('the best split of a free centre (K1)', () => {
   /** The STI's speed after a second with its centre free and holding front share `s`. */
   const speed = (s: number, surface: RoadSurfaceId): number =>
-    awdDynamicRun(twoAxleDrive(stiRecords, { centre: { frontShare: s, device: { kind: 'open' } } }), { maxS: 1.1, sampleS: 0.5, surfaceMu: SURFACE_MU[surface] }).speeds[2]!;
+    awdDynamicRun(twoAxleDrive(stiRecords, { centre: { frontShare: s, device: { kind: 'open' } } }), { maxS: Seconds(1.1), sampleS: Seconds(0.5), surfaceMu: SURFACE_MU[surface] }).speeds[2]!;
 
   // On a dry road the STI's engine and not its tyres holds it past the first half second, so the split decides little.
   it.each(['wet', 'snow'] as const)('peaks on %s where the bound says', (surface) => {
@@ -259,7 +260,7 @@ describe('the best split of a free centre (K1)', () => {
 describe('one protocol', () => {
   it('on snow the free car and the awd page’s run agree on the WRX STI as they do on a dry road', () => {
     const k1 = awdDynamicRun(twoAxleDrive(stiRecords), { surfaceMu: SURFACE_MU.snow }).zeroTo100S!;
-    const k2 = k2RunOf(request(STI, 'own', 'snow', { toM: 0 })).finish().to100KmhS!;
+    const k2 = k2RunOf(request(STI, 'own', 'snow', { toM: Metres(0) })).finish().to100KmhS!;
     expect(Math.abs(k2 / k1 - 1)).toBeLessThan(0.03);
   });
 
@@ -320,8 +321,8 @@ describe('the lanes', () => {
 
   it('the visitor’s figures reach the body: its weight, the share of it and what moves back at a launch', () => {
     const figures = { massKg: 1700, frontShare: 0.5, cgHeightM: 0.7 };
-    const r = k2RunOf({ ...request(GT4, 'own', 'dry', { maxS: 2.2 }), figures }).finish();
-    const m = sampleK2(r, 0, newK2Moment());
+    const r = k2RunOf({ ...request(GT4, 'own', 'dry', { maxS: Seconds(2.2) }), figures }).finish();
+    const m = sampleK2(r, Seconds(0), newK2Moment());
     const front = (): number => m.fz[0]! + m.fz[1]!;
     const weight = figures.massKg * 9.80665;
     expect(front() / weight).toBeCloseTo(0.5, 2);
@@ -330,7 +331,7 @@ describe('the lanes', () => {
     let moved = 0;
     let load = 0;
     for (let t = 1.3; t < 2.2; t += r.sampleS) {
-      sampleK2(r, t, m);
+      sampleK2(r, Seconds(t), m);
       moved += (figures.massKg * m.ax * figures.cgHeightM) / carById(GT4)!.body.wheelbaseM;
       load += 0.5 * weight - front();
     }
@@ -341,7 +342,7 @@ describe('the lanes', () => {
 
 describe('the record', () => {
   it('is the same however the run is cut into portions', () => {
-    const r = request(GT4, 'own', 'dry', { maxS: 0.8 });
+    const r = request(GT4, 'own', 'dry', { maxS: Seconds(0.8) });
     const whole = k2RunOf(r).finish();
     const cut = k2RunOf(r);
     let n = 0;
@@ -350,17 +351,17 @@ describe('the record', () => {
   });
 
   it('starts with the clutch, stands on its weight and gives a moment between two samples', () => {
-    const r = k2RunOf(request(E30, 'own', 'dry', { maxS: 1 })).finish();
+    const r = k2RunOf(request(E30, 'own', 'dry', { maxS: Seconds(1) })).finish();
     const m = newK2Moment();
     expect(k2Duration(r)).toBeCloseTo(1, 6);
-    sampleK2(r, -1, m);
+    sampleK2(r, Seconds(-1), m);
     expect([m.x, m.gear, m.onLimit]).toEqual([0, 0, 0]);
     expect(Math.abs(m.v)).toBeLessThan(0.01);
     expect(m.fz.reduce((a, b) => a + b, 0) / (drivingMassKg(carById(E30)!) * 9.80665)).toBeCloseTo(1, 2);
-    const at = (t: number): number => sampleK2(r, t, m).v;
+    const at = (t: number): number => sampleK2(r, Seconds(t), m).v;
     expect(at(0.5 + r.sampleS / 2)).toBeCloseTo((at(0.5) + at(0.5 + r.sampleS)) / 2, 9);
     // The loads move to the rear axle, whose propshaft carries the torque; the front one has none.
-    sampleK2(r, 0.9, m);
+    sampleK2(r, Seconds(0.9), m);
     expect(m.fz[2]!).toBeGreaterThan(m.fz[0]!);
     expect(m.shaftRearNm).toBeGreaterThan(100);
     expect(m.shaftFrontNm).toBe(0);
@@ -369,8 +370,8 @@ describe('the record', () => {
 
   it('takes a surface under each wheel: ice on the left, and the driver holds the car straight', () => {
     const { dry, ice } = SURFACE_MU;
-    const r = k2RunOf({ car: GT4, lane: 'fwd', surfaceMu: [ice, dry, ice, dry], run: { maxS: 2 } }).finish();
-    const m = sampleK2(r, 2, newK2Moment());
+    const r = k2RunOf({ car: GT4, lane: 'fwd', surfaceMu: [ice, dry, ice, dry], run: { maxS: Seconds(2) } }).finish();
+    const m = sampleK2(r, Seconds(2), newK2Moment());
     expect(m.kappa[0]!).toBeGreaterThan(m.kappa[1]!);
     expect(Math.abs(m.y)).toBeLessThan(1);
     // The open axle gives both front wheels what the ice holds, a tenth of their load at least, and the car moves on it.
@@ -383,7 +384,7 @@ describe('the record', () => {
     expect(r.to100KmhS).toBeNull();
     expect(r.data.every(Number.isFinite)).toBe(true);
     expect(k2Duration(r)).toBeLessThan(3);
-    expect(k2RunOf(request(CARRERA, 'own', 'dry', { maxS: 1.5 })).finish().overturned).toBe(false);
+    expect(k2RunOf(request(CARRERA, 'own', 'dry', { maxS: Seconds(1.5) })).finish().overturned).toBe(false);
   });
 
   it('refuses to lock a centre the car does not have', () => {
@@ -396,9 +397,9 @@ describe('the runner', () => {
   it('works a run out once, and asks again after a failure', async () => {
     // No workers in Node: the run goes on this thread in portions, as on a page whose worker cannot start.
     const runner = new K2Runner();
-    const r = request(E30, 'own', 'dry', { maxS: 0.3 });
+    const r = request(E30, 'own', 'dry', { maxS: Seconds(0.3) });
     const first = runner.get(r);
-    expect(runner.get({ ...r, run: { maxS: 0.3 } })).toBe(first);
+    expect(runner.get({ ...r, run: { maxS: Seconds(0.3) } })).toBe(first);
     expect((await first).samples).toBe(19);
     const bad = request('no-such-car', 'own');
     await expect(runner.get(bad)).rejects.toThrow(/no K2 car/);
@@ -407,7 +408,7 @@ describe('the runner', () => {
 
   it('keys a run by all that changes it', () => {
     const r = request(GT4, 'split');
-    const keys = ([r, { ...r, splitFront: 0.4 }, { ...r, car: E30 }, { ...r, lane: 'ideal' as const }, { ...r, surfaceMu: all('snow') }, { ...r, figures: { cgHeightM: 0.5 } }, { ...r, figures: { massKg: 0.5 } }, { ...r, run: { toM: 5 } }] as const).map(k2Key);
+    const keys = ([r, { ...r, splitFront: 0.4 }, { ...r, car: E30 }, { ...r, lane: 'ideal' as const }, { ...r, surfaceMu: all('snow') }, { ...r, figures: { cgHeightM: 0.5 } }, { ...r, figures: { massKg: 0.5 } }, { ...r, run: { toM: Metres(5) } }] as const).map(k2Key);
     expect(new Set(keys).size).toBe(keys.length);
     expect(k2Key({ ...r, lane: 'ideal', splitFront: 0.4 })).toBe(k2Key({ ...r, lane: 'ideal' }));
   });

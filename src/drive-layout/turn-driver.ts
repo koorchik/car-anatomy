@@ -11,7 +11,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { chargeFor, mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
-import type { CrankNm, CrankRpm, MetresPerS, Radians } from '../shared/units.ts';
+import type { CrankNm, CrankRpm, MetresPerS, Newtons, Radians, Seconds } from '../shared/units.ts';
 import { DEFAULT_DRIVER, SpeedController, type DriverParams } from '../suspension/driver.ts';
 import { G } from '../vehicle/constants.ts';
 import type { LaunchSpec } from '../vehicle/launch-driver.ts';
@@ -54,9 +54,9 @@ const HELD_S = 1.5;
 const LOST_M = 3;
 
 export class TurnDriver {
-  readonly speedMs: number;
+  readonly speedMs: MetresPerS;
   /** Seconds the car has gone round steadily without a break. */
-  heldS = 0;
+  heldS = 0 as Seconds;
   /** What the foot does instead of holding the speed: a pedal, 0…1; null while it holds it. */
   foot: number | null = null;
   private readonly load: VehicleLoad;
@@ -76,7 +76,7 @@ export class TurnDriver {
   private aim = 0;
   private steer = 0;
 
-  constructor(load: VehicleLoad, map: EngineTorqueMap, speedMs: number, anyGear: boolean) {
+  constructor(load: VehicleLoad, map: EngineTorqueMap, speedMs: MetresPerS, anyGear: boolean) {
     const launch = load.spec.launch!;
     this.load = load;
     this.map = map;
@@ -144,7 +144,7 @@ export class TurnDriver {
    * one afterwards, as the speed's controller does the one below, so it counts what light gas goes to first: the
    * engine's own losses, and the flywheel, which in a low gear takes as much as a tenth of it.
    */
-  pedalForThrust(forceN: number, rpm: number): number {
+  pedalForThrust(forceN: Newtons, rpm: CrankRpm): number {
     const { map } = this;
     const { car, spec } = this.road;
     const radius = spec.radius[this.wheel]!;
@@ -152,7 +152,7 @@ export class TurnDriver {
     const accel = Math.max(0, forceN - roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u as MetresPerS, 0 as Radians)) / car.chassis.massKg;
     const nm = (forceN * radius) / (ratio * this.gears[this.gear]!.efficiency) + (map.inertia * ratio * accel) / radius;
     // The pedal asks for a share of the full charge, boost and all (LoadedCrank).
-    return Math.min(1, chargeFor(map, rpm as CrankRpm, nm as CrankNm) / (map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, rpm as CrankRpm))));
+    return Math.min(1, chargeFor(map, rpm, nm as CrankNm) / (map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, rpm))));
   }
 
   /** The pedal for this acceleration, m/s², in its gear at `rpm`, with the road load on top, as a share of full load. */
@@ -165,7 +165,7 @@ export class TurnDriver {
   }
 
   /** Sets the pedal and the lever for the coming step. */
-  step(sim: EngineSim, dt: number): void {
+  step(sim: EngineSim, dt: Seconds): void {
     if (this.foot !== null) {
       sim.pedal = this.foot;
       return;
@@ -184,6 +184,6 @@ export class TurnDriver {
     const still = Math.abs(car.steer - this.steer) <= HELD_STEER * dt && Math.abs(this.road.driver.offset) <= HELD_OFFSET_M;
     this.steer = car.steer;
     const held = still && inGear && this.gear === this.goal && Math.abs(v - this.speedMs) <= HELD_SHARE * this.speedMs;
-    this.heldS = held ? this.heldS + dt : 0;
+    this.heldS = (held ? this.heldS + dt : 0) as Seconds;
   }
 }

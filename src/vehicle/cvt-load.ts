@@ -6,7 +6,7 @@
 import { CvtControl, type CvtMode, type CvtSpec } from '../drivetrain/control/cvt.ts';
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import { RPM_PER_RAD_S } from '../shared/units.ts';
+import { RPM_PER_RAD_S, type Seconds } from '../shared/units.ts';
 import { carCommand, carCrankEnd, GearedLoad, pedalShare, straightCar, type CarCommand, type GearedReadings, type GearedSnapshot, type StraightCarSpec } from './geared-load.ts';
 import type { LongitudinalChassis } from './longitudinal.ts';
 import type { VehicleStep } from './vehicle-step.ts';
@@ -50,7 +50,7 @@ export class CvtLoad extends GearedLoad<CvtLoadSpec, CvtReadings> {
 
   protected move(input: CrankInput, dt: number): void {
     this.control.pedal = input.pedal;
-    this.control.run(this.vehicle.solver, this.vehicle.bus, input, dt);
+    this.control.run(this.vehicle.solver, this.vehicle.bus, input, dt as Seconds);
     this.vehicle.step(dt);
   }
 

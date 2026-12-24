@@ -9,6 +9,7 @@ import type { SteerAxle } from '../drive-layout/torque-steer.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import type { DrivelineRecords } from '../drivetrain/driveline.ts';
 import { buildEngine } from '../engine/kinematics.ts';
+import { Metres } from '../shared/units.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import { kinematicsOf } from '../suspension/evaluate-steering.ts';
 import { CornerSolver } from '../suspension/solve.ts';
@@ -59,15 +60,15 @@ export function steerAxleOf(records: DrivelineRecords): SteerAxle {
   const frame = boxFrame(gearbox);
   const toCar = gearboxToCar(car, buildEngine(engineById(car.engine)!), frame.bellhousing);
   const made: SteerAxle = {
-    wheelRadiusM: wheelZ,
+    wheelRadiusM: Metres(wheelZ),
     kingpinOffsetM: kingpinOffset,
     axisCos: 1 / Math.hypot(1, Math.tan(caster), Math.tan(kpi)),
-    steerPerRackM: rate,
-    outerY,
-    outerZ: { fromM: TRAVEL_M.from, stepM: TRAVEL_M.step, z: [...walk(-1, TRAVEL_M.from).reverse(), ...walk(1, TRAVEL_M.to).slice(1)] },
+    steerPerRackM: Metres(rate),
+    outerY: Metres(outerY),
+    outerZ: { fromM: Metres(TRAVEL_M.from), stepM: Metres(TRAVEL_M.step), z: [...walk(-1, TRAVEL_M.from).reverse(), ...walk(1, TRAVEL_M.to).slice(1)] },
     innerX: inner[0],
     innerZ: inner[2],
-    rightOutputY: Math.min(...frame.stubs.map((s) => toCar(s)[1])),
+    rightOutputY: Metres(Math.min(...frame.stubs.map((s) => toCar(s)[1]))),
     halfshaft,
     picture: {
       rackEnd: tieRod.body,

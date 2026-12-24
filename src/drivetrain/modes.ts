@@ -3,11 +3,12 @@
 // The modes solve K·x = ω²·M·x on the null space of the constraints (undamped), and each gets the damping ratio
 // ζ = xᵀCx/(2ω·xᵀMx) its own shape would have.
 
+import { Hertz, Seconds } from '../shared/units.ts';
 import { type DrivetrainCore, elementIndex, memberIndex } from './core.ts';
 import { type Matrix, nullSpace } from './linalg.ts';
 
 export interface Mode {
-  hz: number;
+  hz: Hertz;
   zeta: number;
   /** Member speeds of the mode shape, in `core.members` order, scaled to 1 at the largest. */
   shape: number[];
@@ -75,7 +76,7 @@ export function naturalModes(core: DrivetrainCore, lin: Linearisation): Mode[] {
     const phi = N.map((row) => row.reduce((s, v, b) => s + v * xr[b]!, 0));
     const speeds = core.members.map((_, i) => phi.reduce((s, v, c) => s + P[i * n + c]! * v, 0));
     const top = speeds.reduce((best, v) => (Math.abs(v) > Math.abs(best) ? v : best), 0) || 1;
-    modes.push({ hz: omega / (2 * Math.PI), zeta, shape: speeds.map((v) => v / top) });
+    modes.push({ hz: Hertz(omega / (2 * Math.PI)), zeta, shape: speeds.map((v) => v / top) });
   });
   return modes.sort((a, b) => a.hz - b.hz);
 }
@@ -160,7 +161,7 @@ function jacobi(input: Matrix): { values: number[]; vectors: Matrix } {
  * so no state is faster. The main thread takes the smaller of this and 1 ms.
  * @source gearboxes/stable-step
  */
-export function stableStep(core: DrivetrainCore): number {
+export function stableStep(core: DrivetrainCore): Seconds {
   const top = naturalModes(core, { locked: [] }).at(-1);
-  return top ? 1 / (2 * Math.PI * top.hz) : Number.POSITIVE_INFINITY;
+  return top ? Seconds(1 / (2 * Math.PI * top.hz)) : Seconds(Number.POSITIVE_INFINITY);
 }

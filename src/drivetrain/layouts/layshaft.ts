@@ -8,6 +8,7 @@
 // first and reverse, and one module rarely suits every pair of a shared centre distance (research §3.2). The helix angle of every pair
 // follows from the shared centre distance, its module, its teeth and its profile shift.
 
+import { Degrees, KilogramSquareMetres, Millimetres } from '../../shared/units.ts';
 import { centreDistance, gearGeometry, helixForCentre } from '../gear-geometry.ts';
 import type { AxisDef, ElementDef, GearboxSpec, GearDef, GearState, MemberDef, MeshDef, SleevePlace } from '../spec.ts';
 
@@ -15,9 +16,9 @@ export interface PairDesc {
   /** Driving and driven teeth: input gear and countershaft gear for the main pair, countershaft gear and loose output-shaft gear for a speed. */
   teeth: [number, number];
   /** Normal module, mm. */
-  module: number;
+  module: Millimetres;
   /** Face width, mm. */
-  faceWidth: number;
+  faceWidth: Millimetres;
   /** Profile shift of the two gears. A non-zero sum changes the helix the shared centre distance leaves. */
   shift?: [number, number];
 }
@@ -26,9 +27,9 @@ export interface ReverseDesc {
   /** Countershaft gear, idler, output-shaft gear. Only the outer two set the ratio. */
   teeth: [number, number, number];
   /** One module and one helix for all three: the idler meshes with both. 0 is spur. */
-  module: number;
-  helix: number;
-  faceWidth: number;
+  module: Millimetres;
+  helix: Degrees;
+  faceWidth: Millimetres;
   shift?: [number, number, number];
   /** Side of the plane through both shafts the idler sits on: +1 toward +X (right, seen from the front). */
   side: 1 | -1;
@@ -51,9 +52,9 @@ export interface SleeveDesc {
 export interface LayshaftDesc {
   id: string;
   /** Countershaft to input/output shaft, mm. */
-  centreMm: number;
+  centreMm: Millimetres;
   /** Normal pressure angle of every pair, degrees. */
-  pressureAngle: number;
+  pressureAngle: Degrees;
   /** Hand of the countershaft gears; their mates have the opposite. The countershaft's axial forces then oppose. */
   counterHand: 'left' | 'right';
   main: PairDesc;
@@ -64,7 +65,7 @@ export interface LayshaftDesc {
   /** Front to back. Each speed and reverse sits on one side of one sleeve; the direct speed only at the front of the first. */
   sleeves: SleeveDesc[];
   /** Sleeve and hub width, mm. */
-  sleeveWidth: number;
+  sleeveWidth: Millimetres;
   meshEfficiency: number;
   /**
    * Which of a sleeve's speeds the lever finds forward on the gate (gate.ts). Absent: the back one, as a lever that
@@ -138,8 +139,8 @@ export function layshaftSpec(desc: LayshaftDesc): GearboxSpec {
   }
 
   const axes: AxisDef[] = [
-    { id: 'main', x: 0, y: 0 },
-    { id: 'counter', x: 0, y: -a },
+    { id: 'main', x: Millimetres(0), y: Millimetres(0) },
+    { id: 'counter', x: Millimetres(0), y: Millimetres(-a) },
   ];
   const members: MemberDef[] = [
     { id: 'input', axis: 'main' },
@@ -162,8 +163,8 @@ export function layshaftSpec(desc: LayshaftDesc): GearboxSpec {
   const mainShift = desc.main.shift ?? [0, 0];
   const mainZ = place(desc.main.faceWidth);
   gears.push(
-    { id: 'input-main', member: 'input', teeth: desc.main.teeth[0], module: desc.main.module, helix: hand(-mainHelix), pressureAngle: alpha, shift: mainShift[0], faceWidth: desc.main.faceWidth, z: mainZ },
-    { id: 'counter-main', member: 'counter', teeth: desc.main.teeth[1], module: desc.main.module, helix: hand(mainHelix), pressureAngle: alpha, shift: mainShift[1], faceWidth: desc.main.faceWidth, z: mainZ },
+    { id: 'input-main', member: 'input', teeth: desc.main.teeth[0], module: desc.main.module, helix: Degrees(hand(-mainHelix)), pressureAngle: alpha, shift: mainShift[0], faceWidth: desc.main.faceWidth, z: Millimetres(mainZ) },
+    { id: 'counter-main', member: 'counter', teeth: desc.main.teeth[1], module: desc.main.module, helix: Degrees(hand(mainHelix)), pressureAngle: alpha, shift: mainShift[1], faceWidth: desc.main.faceWidth, z: Millimetres(mainZ) },
   );
   meshes.push({ a: 'input-main', b: 'counter-main' });
 
@@ -183,8 +184,8 @@ export function layshaftSpec(desc: LayshaftDesc): GearboxSpec {
     const gz = place(pair.faceWidth);
     members.push({ id: `gear-${speed}`, axis: 'main' });
     gears.push(
-      { id: `counter-${speed}`, member: 'counter', teeth: pair.teeth[0], module: pair.module, helix: hand(beta), pressureAngle: alpha, shift: shift[0], faceWidth: pair.faceWidth, z: gz },
-      { id: speedGearId(speed), member: `gear-${speed}`, teeth: pair.teeth[1], module: pair.module, helix: hand(-beta), pressureAngle: alpha, shift: shift[1], faceWidth: pair.faceWidth, z: gz },
+      { id: `counter-${speed}`, member: 'counter', teeth: pair.teeth[0], module: pair.module, helix: Degrees(hand(beta)), pressureAngle: alpha, shift: shift[0], faceWidth: pair.faceWidth, z: Millimetres(gz) },
+      { id: speedGearId(speed), member: `gear-${speed}`, teeth: pair.teeth[1], module: pair.module, helix: Degrees(hand(-beta)), pressureAngle: alpha, shift: shift[1], faceWidth: pair.faceWidth, z: Millimetres(gz) },
     );
     meshes.push({ a: `counter-${speed}`, b: speedGearId(speed) });
     elements.push({ id: elementId(speed), kind: 'synchro', a: `gear-${speed}`, b: 'output', actuator: sleeve });
@@ -201,16 +202,16 @@ export function layshaftSpec(desc: LayshaftDesc): GearboxSpec {
     const t = (d2 * d2 - d1 * d1 + a * a) / (2 * a);
     const h2 = d2 * d2 - t * t;
     if (h2 <= 0) throw new Error(`${desc.id}: the reverse idler ${zi} cannot reach both reverse gears`);
-    axes.push({ id: 'idler', x: r.side * Math.sqrt(h2), y: -t });
+    axes.push({ id: 'idler', x: Millimetres(r.side * Math.sqrt(h2)), y: Millimetres(-t) });
     // The two reverse gears share a plane; their tips must clear each other.
     const tip = (teeth: number, shift: number) => gearGeometry({ teeth, module: r.module, helix: r.helix, pressureAngle: alpha, shift, faceWidth: r.faceWidth }).ra;
     if (tip(zc, xc) + tip(zm, xm) >= a) throw new Error(`${desc.id}: reverse gears ${zc} and ${zm} collide at ${a} mm`);
     const gz = place(r.faceWidth);
     members.push({ id: 'gear-R', axis: 'main' }, { id: 'idler', axis: 'idler' });
     gears.push(
-      { id: 'counter-R', member: 'counter', teeth: zc, module: r.module, helix: hand(r.helix), pressureAngle: alpha, shift: xc, faceWidth: r.faceWidth, z: gz },
-      { id: 'idler-R', member: 'idler', teeth: zi, module: r.module, helix: hand(-r.helix), pressureAngle: alpha, shift: xi, faceWidth: r.faceWidth, z: gz },
-      { id: speedGearId('R'), member: 'gear-R', teeth: zm, module: r.module, helix: hand(r.helix), pressureAngle: alpha, shift: xm, faceWidth: r.faceWidth, z: gz },
+      { id: 'counter-R', member: 'counter', teeth: zc, module: r.module, helix: Degrees(hand(r.helix)), pressureAngle: alpha, shift: xc, faceWidth: r.faceWidth, z: Millimetres(gz) },
+      { id: 'idler-R', member: 'idler', teeth: zi, module: r.module, helix: Degrees(hand(-r.helix)), pressureAngle: alpha, shift: xi, faceWidth: r.faceWidth, z: Millimetres(gz) },
+      { id: speedGearId('R'), member: 'gear-R', teeth: zm, module: r.module, helix: Degrees(hand(r.helix)), pressureAngle: alpha, shift: xm, faceWidth: r.faceWidth, z: Millimetres(gz) },
     );
     meshes.push({ a: 'counter-R', b: 'idler-R' }, { a: 'idler-R', b: speedGearId('R') });
     elements.push({ id: elementId('R'), kind: r.engage === 'synchro' ? 'synchro' : 'dog', a: 'gear-R', b: 'output', actuator: sleeve });
@@ -224,7 +225,7 @@ export function layshaftSpec(desc: LayshaftDesc): GearboxSpec {
     z += CONE;
     const middle = place(desc.sleeveWidth);
     sleeves.push({
-      id: s.id, z: middle, width: desc.sleeveWidth, gap: CONE,
+      id: s.id, z: Millimetres(middle), width: desc.sleeveWidth, gap: Millimetres(CONE),
       front: s.front === null ? null : elementId(s.front), back: s.back === null ? null : elementId(s.back),
     });
     z += CONE;
@@ -234,9 +235,9 @@ export function layshaftSpec(desc: LayshaftDesc): GearboxSpec {
   // Shafts over the stack, the input on to the clutch, and the hubs with their sleeves on the output shaft.
   const shaftR = (SHAFT_SHARE * a) / 2;
   const stack = z;
-  members[0]!.inertia = ringInertia(stack + INPUT_REACH, 0, shaftR);
-  members[1]!.inertia = ringInertia(stack, 0, shaftR);
-  members[2]!.inertia = ringInertia(stack, 0, shaftR) + desc.sleeves.length * ringInertia(desc.sleeveWidth, shaftR, SLEEVE_SHARE * a);
+  members[0]!.inertia = KilogramSquareMetres(ringInertia(stack + INPUT_REACH, 0, shaftR));
+  members[1]!.inertia = KilogramSquareMetres(ringInertia(stack, 0, shaftR));
+  members[2]!.inertia = KilogramSquareMetres(ringInertia(stack, 0, shaftR) + desc.sleeves.length * ringInertia(desc.sleeveWidth, shaftR, SLEEVE_SHARE * a));
 
   const states: GearState[] = [
     ...(desc.reverse ? [{ name: stateName('R'), closed: [elementId('R')] }] : []),
@@ -261,6 +262,6 @@ export function layshaftSpec(desc: LayshaftDesc): GearboxSpec {
 }
 
 /** Length of the gear stack from the front wall to the last gear, mm: what the case has to hold. */
-export function stackLength(spec: GearboxSpec): number {
-  return Math.max(...spec.gears.map((g) => g.z + g.faceWidth / 2)) + FRONT_WALL;
+export function stackLength(spec: GearboxSpec): Millimetres {
+  return Millimetres(Math.max(...spec.gears.map((g) => g.z + g.faceWidth / 2)) + FRONT_WALL);
 }

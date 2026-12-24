@@ -10,7 +10,7 @@ import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { PLANETARY_PARTS } from '../src/scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel } from '../src/scene/gearbox/planetary-model.ts';
 import { buildRingGeometry } from '../src/scene/gearbox/ring-mesh.ts';
-import { SCENE_PER_MM } from '../src/shared/units.ts';
+import { CrankRpm, Degrees, Millimetres, SCENE_PER_MM, Seconds } from '../src/shared/units.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
@@ -27,7 +27,7 @@ describe('the planetary model', () => {
     for (const name of ['1', '4', 'R', '8']) {
       table.select(name);
       for (let i = 0; i < 5; i++) {
-        table.step(0.037, 300);
+        table.step(Seconds(0.037), CrankRpm(300));
         model.update(table.frame());
         for (const [member, copies] of Object.entries(box.planets)) {
           const k = Number(member.slice(1));
@@ -49,7 +49,7 @@ describe('the planetary model', () => {
 
   it('turns a planet copy by the planet’s own angle: the drawn planet keeps its phase against the sun', () => {
     table.select('1');
-    table.step(0.5, 300);
+    table.step(Seconds(0.5), CrankRpm(300));
     model.update(table.frame());
     const pose = table.frame();
     const mesh = model.gearMesh('p1') as unknown as THREE.InstancedMesh;
@@ -83,7 +83,7 @@ describe('the planetary model', () => {
   });
 
   it('a ring gear rim inside its root circle is refused', () => {
-    expect(() => buildRingGeometry({ teeth: 96, module: 1.75, helix: 0, pressureAngle: 20, shift: 0, faceWidth: 20, outerRadius: 80 })).toThrow(/inside the root/);
+    expect(() => buildRingGeometry({ teeth: 96, module: Millimetres(1.75), helix: Degrees(0), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(20), outerRadius: 80 })).toThrow(/inside the root/);
   });
 
   it('gives its geometry back on dispose', () => {

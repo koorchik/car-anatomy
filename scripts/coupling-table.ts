@@ -18,6 +18,7 @@ import { awdWheelForceN } from '../src/drivetrain/awd-figures.ts';
 import { AWD_RIG_RPM } from '../src/drivetrain/awd-rig.ts';
 import { overallRatio, primaryRadius, type AwdDrive } from '../src/drivetrain/awd.ts';
 import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
+import { Metres, MetresPerS } from '../src/shared/units.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 
 const wanted = process.argv.slice(2);
@@ -36,12 +37,12 @@ if (on('timeline')) {
   for (const [hung, car] of [['rear', 'toyota-gr-yaris'], ['front', 'porsche-911-carrera-4-992']] as const) {
     const records = drivelineRecords(car);
     const cgHeightM = cgHeightOf(records.car).m;
-    const stock = fourStockOf(records, cgHeightM, null);
+    const stock = fourStockOf(records, Metres(cgHeightM), null);
     for (const script of TIMELINE_STEPS[hung]) {
       console.log(`\n${car}, ${script.step}: at the moment | at the end; what the plates hold, the second shaft, N·m, and its share`);
       for (const [label, four] of CHOICES[script.step](twoAxleDrive(records))) {
         const setup = editDriveline(stock, { four }, stock);
-        const f = timelineFacts(recordTimeline({ records, cgHeightM, levels: null, setup }, script, hung));
+        const f = timelineFacts(recordTimeline({ records, cgHeightM: Metres(cgHeightM), levels: null, setup }, script, hung));
         const hump = f.hump ? `, the hump at ${n(f.hump.t, 1)} s, ${n(f.hump.mostNm)} N·m` : '';
         console.log(
           `  ${label.padEnd(15)} ${n(f.holdNm)} ${n(f.hungNm)} ${n(100 * f.hungShare)} % | ${n(f.lateHoldNm)} ${n(f.lateHungNm)} ${n(100 * f.lateHungShare)} %; ` +
@@ -54,7 +55,7 @@ if (on('timeline')) {
 
 if (on('low')) {
   const ad = twoAxleDrive(drivelineRecords('luaz-969m'));
-  const forceKn = [ad.gears[0]!, ad.crawler!].map((g) => awdWheelForceN(ad, g, ((AWD_RIG_RPM * Math.PI) / 30 / overallRatio(ad, g.name)) * primaryRadius(ad))! / 1000);
+  const forceKn = [ad.gears[0]!, ad.crawler!].map((g) => awdWheelForceN(ad, g, MetresPerS(((AWD_RIG_RPM * Math.PI) / 30 / overallRatio(ad, g.name)) * primaryRadius(ad)))! / 1000);
   const { massKg, a } = longitudinalSpec(ad.car).roadLoad;
   const limit = Math.tan(Math.asin((1000 * forceKn[0]! - a) / (massKg * 9.81)));
   console.log(`\nLuAZ-969M at ${AWD_RIG_RPM} rpm: first ${n(forceKn[0]!, 2)} kN, the creeper ${n(forceKn[1]!, 2)} kN; first holds up to ${n(100 * limit)} %`);

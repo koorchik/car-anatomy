@@ -18,6 +18,7 @@ import type { AwdDriveOptions } from '../drivetrain/awd.ts';
 import { TORSEN_TBR } from '../drivetrain/awd-rig.ts';
 import type { CentreDef } from '../drivetrain/awd-car.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
+import { KmPerH, Metres, Seconds, WheelNm } from '../shared/units.ts';
 import type { RampRun } from './k2-runs.ts';
 
 export const RAMP_STEPS = ['open', 'torsen', 'brake', 'lock'] as const;
@@ -25,9 +26,9 @@ export type RampStep = (typeof RAMP_STEPS)[number];
 
 /** The most the driver of the third step pulls the handbrake to at each rear wheel, N·m: light beside the 1800 N·m and more
  *  that the tyre on the ground would hold. The cars go before it, at 130 to 300 [our choice]. @source drivetrains/ramp-driver */
-export const RAMP_HANDBRAKE_NM = 400;
+export const RAMP_HANDBRAKE_NM = WheelNm(400);
 /** The way of the front axle from where the car starts to the foot of the ramp, m [our choice]. @source drivetrains/ramp-driver */
-export const RAMP_FOOT_M = 0.4;
+export const RAMP_FOOT_M = Metres(0.4);
 /** It comes once the car has stood this long, s. @source drivetrains/ramp-driver */
 const HANDBRAKE_AFTER_S = 1.5;
 
@@ -35,7 +36,7 @@ const HANDBRAKE_AFTER_S = 1.5;
  *  lurches from pulling off when it meets the ramp, and its front right wheel lets go beside the one in the air. From 0.4
  *  to 0.55 the car stands and goes at the same steps, but to either side of 0.45 that wheel slips once more as the
  *  handbrake sets the car off [our choice]. @source drivetrains/ramp-driver */
-const DOG_KMH = 0.45;
+const DOG_KMH = KmPerH(0.45);
 
 /** What a car has between its axles itself: gears, a coupling to the second axle, or a dog the driver puts in. */
 export type OwnLink = 'gears' | 'coupling' | 'dog';
@@ -68,7 +69,7 @@ export function rampSetting(own: CentreDef, step: RampStep): RampSetting {
     case 'torsen':
       return { devices: { ...axles, ...between }, run };
     case 'brake':
-      return { devices: { ...axles, ...between }, run: { ...run, brake: { afterS: HANDBRAKE_AFTER_S, nm: RAMP_HANDBRAKE_NM } } };
+      return { devices: { ...axles, ...between }, run: { ...run, brake: { afterS: Seconds(HANDBRAKE_AFTER_S), nm: RAMP_HANDBRAKE_NM } } };
     case 'lock':
       if (link === 'coupling') return { devices: axles, run };
       return { devices: link === 'dog' ? axles : { ...axles, centre: gears }, lockCentre: true, run };

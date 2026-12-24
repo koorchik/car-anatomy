@@ -7,9 +7,10 @@ import { changesOf, driveMetrics, type DriveChange, type DriveMetric, type Drive
 import type { DrivelinePerformance } from '../../../drive-layout/designer/evaluate.ts';
 import { esc, num } from '../words.ts';
 import { METRICS, metricText } from './words.ts';
+import type { Seconds } from '../../../shared/units.ts';
 
 /** The site's 0–100 of the donor: undefined while it is worked out, null for a car that does not get there. */
-export type SiteTime = number | null | undefined;
+export type SiteTime = Seconds | null | undefined;
 
 /** The figures that may be shown while the site's time is not here yet. */
 export const shownMetrics = (p: DrivelinePerformance, site: SiteTime): DriveMetric[] => driveMetrics(p).filter((m) => site !== undefined || m.id !== 'dry100');

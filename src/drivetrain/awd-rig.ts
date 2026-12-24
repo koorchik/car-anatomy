@@ -19,7 +19,10 @@
 // this core file imports no data.
 
 import { mapValue } from '../engine/torque-map.ts';
-import type { CrankRpm, Radians } from '../shared/units.ts';
+import {
+  CrankRpm, JoulesPerKelvin, KelvinDifference, type Kilograms, type KilogramSquareMetres, type Metres, MetresPerS, MetresPerS2, NewtonMetres,
+  NewtonMetreSecondsPerRad, type Newtons, type Plain, Radians, type RadPerS, Seconds, type WheelNm, type WheelRadPerS,
+} from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
@@ -59,7 +62,7 @@ export type CentreMode = 'open' | 'locked' | 'torsen' | 'coupling' | 'viscous' |
 
 /** What the rig writes into the frame of a drawn driveline (DrivelineFrame of src/drive-layout/driveline-frame.ts). */
 export interface RigFrame {
-  angles: { engine?: number; centreCase: number; axles: { prop: number }[] };
+  angles: { engine?: Radians; centreCase: Radians; axles: { prop: Radians }[] };
   grounds: readonly string[];
   mode?: CentreMode;
   range: Range;
@@ -69,13 +72,13 @@ export interface RigFrame {
 }
 
 /** The scene's step, s, the engine's held speed, rpm, and the clutch's closing time, s (the core tests' launch). @source drivetrains/numerics */
-export const AWD_RIG_STEP = 1 / 3000;
+export const AWD_RIG_STEP = Seconds(1 / 3000);
 /** @source drivetrains/rig-drivers */
-export const AWD_RIG_RPM = 2000;
+export const AWD_RIG_RPM = CrankRpm(2000);
 /** @source drivetrains/rig-drivers */
-export const AWD_CLUTCH_CLOSE_S = 1.5;
+export const AWD_CLUTCH_CLOSE_S = Seconds(1.5);
 /** On a grade the rear brakes hold the car this long, s (drivetrain-awd: the front is spinning before it is let go). @source drivetrains/rig-drivers */
-export const AWD_HILL_HOLD_S = 3;
+export const AWD_HILL_HOLD_S = Seconds(3);
 /**
  * The Torsen centre of the comparison: 50:50 gears that give the axle with grip up to three times the other's torque, the
  * 75 % Audi states for the Torsen of its first cars, the 80 quattro of 1986 (docs/research/drivetrains.md §6.4). Its later
@@ -84,7 +87,7 @@ export const AWD_HILL_HOLD_S = 3;
  */
 export const TORSEN_TBR = 3;
 /** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. @source drivetrains/comparison-coupling */
-export const DEMO_COUPLING = { maxNm: 1200, lagS: 0.15, control: 'slip' } as const;
+export const DEMO_COUPLING = { maxNm: NewtonMetres(1200), lagS: Seconds(0.15), control: 'slip' } as const;
 /** The time of the engine's mean torque (AwdRig.meanDrive), s [illustration]. */
 const ENGINE_MEAN_S = 1;
 const KEEP_ENGINE = Math.exp(-AWD_RIG_STEP / ENGINE_MEAN_S);
@@ -126,7 +129,10 @@ export function ownCentreMode(ad: AwdDrive): CentreMode {
  * the fluid alone, so that the hump comes after a couple of seconds of such slip.
  * @source drivetrains/viscous-figures
  */
-export const DEMO_VISCOUS = { kind: 'viscous', nmPerRadS: 5, hump: { maxNm: 700, onK: 40, offK: 15, heatJPerK: 300, coolingS: 20 } } as const;
+export const DEMO_VISCOUS = {
+  kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(5),
+  hump: { maxNm: NewtonMetres(700), onK: KelvinDifference(40), offK: KelvinDifference(15), heatJPerK: JoulesPerKelvin(300), coolingS: Seconds(20) },
+} as const;
 
 /** The build options of a centre mode on this car. */
 export function centreOptions(ad: AwdDrive, mode: CentreMode): Partial<CentreDef> | undefined {
@@ -186,58 +192,58 @@ export function rangeForces(ad: AwdDrive, rpm = AWD_RIG_RPM): { high: number; lo
   const first = ad.gears[0]!;
   const v = (range: Range) => ((rpm * RAD) / overallRatio(ad, first.name, range)) * primaryRadius(ad);
   return {
-    high: awdWheelForceN(ad, first, v('high'), 'high')!,
-    low: ad.awd.transfer ? awdWheelForceN(ad, first, v('low'), 'low')! : null,
+    high: awdWheelForceN(ad, first, v('high') as MetresPerS, 'high')!,
+    low: ad.awd.transfer ? awdWheelForceN(ad, first, v('low') as MetresPerS, 'low')! : null,
   };
 }
 
 /** The driver's brake pedal: what it puts on each wheel of the front and of the rear axle, N·m. The clutch is let out with it. */
 export interface RigPedal {
-  readonly frontNm: number;
-  readonly rearNm: number;
+  readonly frontNm: NewtonMetres;
+  readonly rearNm: NewtonMetres;
 }
 
 /** What the page reads from the scene each frame; wheels in the order FL, FR, RL, RR. */
 export interface AwdReadings {
-  time: number;
-  v: number;
-  ax: number;
-  omega: [number, number, number, number];
-  torque: [number, number, number, number];
-  force: [number, number, number, number];
+  time: Seconds;
+  v: MetresPerS;
+  ax: MetresPerS2;
+  omega: [WheelRadPerS, WheelRadPerS, WheelRadPerS, WheelRadPerS];
+  torque: [WheelNm, WheelNm, WheelNm, WheelNm];
+  force: [Newtons, Newtons, Newtons, Newtons];
   /** Wheel centre speed minus the road under it, ω·r − v, m/s. */
-  slip: [number, number, number, number];
+  slip: [MetresPerS, MetresPerS, MetresPerS, MetresPerS];
   /** The centre outputs, rad/s, and the torque in the shafts to each axle, N·m. */
-  frontOmega: number;
-  rearOmega: number;
-  frontShaftNm: number;
-  rearShaftNm: number;
+  frontOmega: RadPerS;
+  rearOmega: RadPerS;
+  frontShaftNm: NewtonMetres;
+  rearShaftNm: NewtonMetres;
   /** The driver's lock closed and holding. */
   locked: boolean;
   /** The coupling’s capacity, N·m; zero without one. */
-  couplingNm: number;
+  couplingNm: NewtonMetres;
   range: Range;
 }
 
 /** Angles the 3D turns its parts by, rad: the centre and both axles (pinion, case, side gears), the wheels. */
 export interface AwdAngles {
-  output: number;
-  rangeHigh: number;
-  rangeLow: number;
-  centreCase: number;
-  centreFront: number;
-  centreRear: number;
-  axles: Array<{ prop: number; pinion: number; diffCase: number; sides: [number, number] }>;
-  wheels: [number, number, number, number];
+  output: Radians;
+  rangeHigh: Radians;
+  rangeLow: Radians;
+  centreCase: Radians;
+  centreFront: Radians;
+  centreRear: Radians;
+  axles: Array<{ prop: Radians; pinion: Radians; diffCase: Radians; sides: [Radians, Radians] }>;
+  wheels: [Radians, Radians, Radians, Radians];
   /** Distance each wheel's centre has gone along the road, m. */
-  roads: [number, number, number, number];
+  roads: [Metres, Metres, Metres, Metres];
 }
 
 export const newAwdAngles = (): AwdAngles => ({
-  output: 0, rangeHigh: 0, rangeLow: 0, centreCase: 0, centreFront: 0, centreRear: 0,
-  axles: [0, 1].map(() => ({ prop: 0, pinion: 0, diffCase: 0, sides: [0, 0] as [number, number] })),
-  wheels: [0, 0, 0, 0],
-  roads: [0, 0, 0, 0],
+  output: 0 as Radians, rangeHigh: 0 as Radians, rangeLow: 0 as Radians, centreCase: 0 as Radians, centreFront: 0 as Radians, centreRear: 0 as Radians,
+  axles: [0, 1].map(() => ({ prop: 0 as Radians, pinion: 0 as Radians, diffCase: 0 as Radians, sides: [0 as Radians, 0 as Radians] })),
+  wheels: [0 as Radians, 0 as Radians, 0 as Radians, 0 as Radians],
+  roads: [0 as Metres, 0 as Metres, 0 as Metres, 0 as Metres],
 });
 
 /**
@@ -277,7 +283,7 @@ export class AwdRig {
   /** The control of a rear axle with a clutch for each wheel, going straight; null without one. */
   vectoring: VectoringControl | null = null;
   /** What it reads: the shafts' torque at the wheels is the last step's. */
-  private readonly turn: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0, spin: 0, throttle: 0 };
+  private readonly turn: VectoringInput = { v: MetresPerS(0), ax: MetresPerS2(0), ay: MetresPerS2(0), steerRad: Radians(0), driveNm: NewtonMetres(0), spin: 0, throttle: 0 };
   /** A driveline of the caller's in place of a centre mode's, the torque let in, the masses, the centre clutch's level. */
   private custom: AwdDriveOptions | null = null;
   private inputNm: number | null = null;
@@ -365,8 +371,8 @@ export class AwdRig {
   }
 
   /** What the coupling's control asks for now, N·m; 0 without one or while it is held open. */
-  get couplingAim(): number {
-    return this.coupling && this.mode === 'coupling' ? this.coupling.aim : 0;
+  get couplingAim(): NewtonMetres {
+    return this.coupling && this.mode === 'coupling' ? this.coupling.aim : 0 as NewtonMetres;
   }
 
   /**
@@ -410,7 +416,7 @@ export class AwdRig {
   }
 
   /** The most torque the clutch lets into the gearbox, N·m; null: it closes and holds, as in the demonstration. */
-  setInput(nm: number | null): void {
+  setInput(nm: NewtonMetres | null): void {
     this.inputNm = nm;
   }
 
@@ -480,7 +486,7 @@ export class AwdRig {
     if (wasGoing) this.go(true);
   }
 
-  advance(seconds: number): void {
+  advance(seconds: Seconds): void {
     this.carryS += seconds;
     const n = Math.floor(this.carryS / AWD_RIG_STEP + 1e-6);
     this.carryS = Math.max(0, this.carryS - n * AWD_RIG_STEP);
@@ -509,17 +515,17 @@ export class AwdRig {
       this.turn.v = this.chassis.v;
       this.turn.ax = this.chassis.ax;
       this.turn.throttle = this.going ? this.throttle : 0;
-      if (this.meanDrive) this.turn.driveNm = this.meanEngineNm() * overallRatio(this.ad, this.gear);
+      if (this.meanDrive) this.turn.driveNm = (this.meanEngineNm() * overallRatio(this.ad, this.gear)) as NewtonMetres;
       this.vectoring.step(s, AWD_RIG_STEP, this.turn);
     }
     const b = veh.bus;
     for (let k = 0; k < 4; k++) this.roads[k]! += AWD_RIG_STEP * b.vx[SLOTS[k]!]!;
     // Whoever holds the car on the hill has a foot on the pedal: the control waits until it is off.
-    this.brakes?.step(b, AWD_RIG_STEP, this.chassis.v, 0, rear > 0 ? 1 : 0);
+    this.brakes?.step(b, AWD_RIG_STEP, this.chassis.v, 0 as Radians, rear > 0 ? 1 : 0);
     veh.step(AWD_RIG_STEP);
     this.brakes?.afterStep(b, AWD_RIG_STEP);
     if (!this.vectoring) return;
-    if (!this.meanDrive) this.turn.driveNm = s.springApplied[this.ix.frontShaft]! * this.ad.front.ratio + s.springApplied[this.ix.rearShaft]! * this.ad.rear.ratio;
+    if (!this.meanDrive) this.turn.driveNm = (s.springApplied[this.ix.frontShaft]! * this.ad.front.ratio + s.springApplied[this.ix.rearShaft]! * this.ad.rear.ratio) as NewtonMetres;
     this.turn.spin = directSpin(b, FL);
   }
 
@@ -532,7 +538,7 @@ export class AwdRig {
     const { roadLoad } = chassis.spec;
     // How far the car goes for a radian of the crank, m.
     const reach = bus.rEff[primaryAxle(this.ad.centre) === 'front' ? FL : RL]! / overallRatio(this.ad, this.gear, this.rangeValue);
-    return handOverNm(inputNm, roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach, solver.slip[clutch]!, this.rpm * RAD, roadLoad.massKg * reach * reach);
+    return handOverNm(inputNm as NewtonMetres, (roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach) as NewtonMetres, solver.slip[clutch]!, this.rpm * RAD, (roadLoad.massKg * reach * reach) as KilogramSquareMetres);
   }
 
   /** The engine's torque through its clutch, N·m: its mean once the clutch is closed. */
@@ -547,26 +553,26 @@ export class AwdRig {
     const veh = this.veh;
     const s = veh.solver;
     const b = veh.bus;
-    const res: AwdReadings = out ?? {
+    const res = out ?? ({
       time: 0, v: 0, ax: 0, omega: [0, 0, 0, 0], torque: [0, 0, 0, 0], force: [0, 0, 0, 0], slip: [0, 0, 0, 0], frontOmega: 0, rearOmega: 0, frontShaftNm: 0, rearShaftNm: 0,
       locked: false, couplingNm: 0, range: 'high',
-    };
-    res.time = veh.time;
+    } satisfies Plain<AwdReadings> as AwdReadings);
+    res.time = veh.time as Seconds;
     res.v = this.chassis.v;
     res.ax = this.chassis.ax;
     for (let k = 0; k < 4; k++) {
       const slot = SLOTS[k]!;
-      res.omega[k] = b.omega[slot]!;
-      res.torque[k] = b.driveNm[slot]!;
-      res.force[k] = b.fx[slot]!;
-      res.slip[k] = b.omega[slot]! * b.rEff[slot]! - this.chassis.v;
+      res.omega[k] = b.omega[slot]! as WheelRadPerS;
+      res.torque[k] = b.driveNm[slot]! as WheelNm;
+      res.force[k] = b.fx[slot]! as Newtons;
+      res.slip[k] = (b.omega[slot]! * b.rEff[slot]! - this.chassis.v) as MetresPerS;
     }
     res.frontOmega = s.memberSpeed(this.ix.front);
     res.rearOmega = s.memberSpeed(this.ix.rear);
     res.frontShaftNm = s.springTorque(this.ix.frontShaft);
     res.rearShaftNm = s.springTorque(this.ix.rearShaft);
     res.locked = this.ix.lock >= 0 && s.state[this.ix.lock] === LOCKED;
-    res.couplingNm = this.coupling && this.mode === 'coupling' ? this.coupling.capacity : 0;
+    res.couplingNm = (this.coupling && this.mode === 'coupling' ? this.coupling.capacity : 0) as NewtonMetres;
     res.range = this.rangeValue;
     return res;
   }
@@ -591,8 +597,8 @@ export class AwdRig {
       o.sides[1] = s.memberAngle(a.right);
     }
     for (let k = 0; k < 4; k++) {
-      out.wheels[k] = b.angle[SLOTS[k]!]!;
-      out.roads[k] = this.roads[k]!;
+      out.wheels[k] = b.angle[SLOTS[k]!]! as Radians;
+      out.roads[k] = this.roads[k]! as Metres;
     }
     return out;
   }
@@ -623,19 +629,19 @@ export class AwdRig {
   }
 
   /** The mass the road load carries, kg. */
-  get massKg(): number {
+  get massKg(): Kilograms {
     return this.chassis.spec.roadLoad.massKg;
   }
 
   /** The weight down the grade plus rolling, N: what the drive must beat to climb. */
-  get climbN(): number {
+  get climbN(): Newtons {
     const rl = this.chassis.spec.roadLoad;
-    return rl.a + rl.massKg * G * Math.sin(Math.atan(this.gradeValue));
+    return (rl.a + rl.massKg * G * Math.sin(Math.atan(this.gradeValue))) as Newtons;
   }
 
   /** The pedal a predictive coupling reads: the torque asked for as a share of the engine's most. */
   private get throttle(): number {
-    return this.inputNm === null ? 1 : Math.min(1, this.inputNm / mapValue(this.ad.map, this.ad.map.wotNm, this.rpm as CrankRpm));
+    return this.inputNm === null ? 1 : Math.min(1, this.inputNm / mapValue(this.ad.map, this.ad.map.wotNm, this.rpm));
   }
 
   /**
@@ -723,7 +729,7 @@ export class AwdRig {
     this.pedal = null;
     const unit = this.ad.rear.vectoring;
     this.vectoring = unit ? new VectoringControl(s, unit, vectoringBodyOf(this.ad.car, 'rear'), REAR) : null;
-    this.turn.driveNm = this.turn.spin = this.engineNm = 0;
+    this.turn.driveNm = (this.turn.spin = this.engineNm = 0) as NewtonMetres;
     if (this.rangeValue === 'low' && !this.hasLowRange) this.rangeValue = 'high';
     setRange(s, this.rangeValue);
     this.applyCommands();

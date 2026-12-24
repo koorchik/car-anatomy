@@ -20,6 +20,7 @@ import { sequentialSpec } from '../drivetrain/layouts/sequential.ts';
 import { bevelSizes, transaxleSpec, type TransaxleDesc, type TransaxleSleeveDesc } from '../drivetrain/layouts/transaxle.ts';
 import type { GearboxSpec, SynchroDef } from '../drivetrain/spec.ts';
 import { buildGearbox, type Gearbox } from '../drivetrain/topology.ts';
+import { Degrees, FrictionCoefficient, Millimetres } from '../shared/units.ts';
 import {
   dctClutches, dctOutputOf, dctSleeves, dctTransfer, DCT_OUTPUT_DEG, pickDctReverse, REVERSE_OUTPUT, REVERSE_SHARES, REVERSE_SIDE,
 } from './dct-layout.ts';
@@ -124,7 +125,7 @@ export function designTeeth(d: GearboxDesign): DesignTeeth {
 }
 
 /** A crown wheel's widest face: a third of its outer cone distance (layouts/transaxle.ts throws past it). */
-export const bevelMaxFace = (module: number, pinion: number, crown: number): number => Math.floor((bevelSizes(module, pinion, crown).cone / 3) * 10) / 10;
+export const bevelMaxFace = (module: number, pinion: number, crown: number): number => Math.floor((bevelSizes(Millimetres(module), pinion, crown).cone / 3) * 10) / 10;
 
 /** Sleeve and hub width, mm [layout estimate: the E30's 20 at module 1.75]. @source gearboxes/designer-layout */
 const sleeveWidth = (d: GearboxDesign): number => Math.max(14, Math.round(10 * d.module + 2));
@@ -163,24 +164,24 @@ export type DesignLayout = Exclude<GearboxLayout, { kind: 'planetary' | 'power-s
 /** @source gearboxes/designer-layout */
 export function designLayout(d: GearboxDesign, teeth = designTeeth(d)): DesignLayout {
   const id = 'designer';
-  const pair = (p: PickedPair) => ({ teeth: p.teeth, module: p.module, faceWidth: p.faceWidth, shift: p.shift });
+  const pair = (p: PickedPair) => ({ teeth: p.teeth, module: Millimetres(p.module), faceWidth: Millimetres(p.faceWidth), shift: p.shift });
   if (d.type === 'dog') return { kind: 'sequential', desc: dogDesc(d, teeth.speeds.map((p) => p!), sleeveWidth(d), MESH_EFFICIENCY) };
   if (d.type === 'dct') return { kind: 'dct', desc: dctLayout(d, teeth) };
   const r = teeth.reverse!;
   if (d.type === 'layshaft') {
     const desc: LayshaftDesc = {
       id,
-      centreMm: d.centreMm,
-      pressureAngle: d.pressureAngle,
+      centreMm: Millimetres(d.centreMm),
+      pressureAngle: Degrees(d.pressureAngle),
       counterHand: 'right',
       main: pair(teeth.main!),
       speeds: teeth.speeds.map((p) => (p ? pair(p) : 'direct')),
       reverse: {
-        teeth: [r.teeth[0]!, r.teeth[1]!, r.teeth[2]!], module: r.module, helix: r.helix, faceWidth: r.faceWidth,
+        teeth: [r.teeth[0]!, r.teeth[1]!, r.teeth[2]!], module: Millimetres(r.module), helix: Degrees(r.helix), faceWidth: Millimetres(r.faceWidth),
         shift: [r.shift[0] ?? 0, r.shift[1] ?? 0, r.shift[2] ?? 0], side: 1, engage: 'synchro',
       },
       sleeves: layshaftSleeves(d.gears, d.directGear),
-      sleeveWidth: sleeveWidth(d),
+      sleeveWidth: Millimetres(sleeveWidth(d)),
       meshEfficiency: MESH_EFFICIENCY,
     };
     return { kind: 'layshaft', desc };
@@ -188,22 +189,22 @@ export function designLayout(d: GearboxDesign, teeth = designTeeth(d)): DesignLa
   const f = teeth.final!;
   const desc: TransaxleDesc = {
     id,
-    centreMm: d.centreMm,
+    centreMm: Millimetres(d.centreMm),
     // The Civic's and the 911's places of the output shaft and the differential [layout estimates].
-    outputDeg: d.drive === 'fwd' ? 216 : 180,
-    pressureAngle: d.pressureAngle,
+    outputDeg: Degrees(d.drive === 'fwd' ? 216 : 180),
+    pressureAngle: Degrees(d.pressureAngle),
     inputHand: 'right',
-    speeds: teeth.speeds.map((p) => ({ teeth: p!.teeth, module: p!.module, faceWidth: p!.faceWidth, shift: p!.shift })),
+    speeds: teeth.speeds.map((p) => ({ teeth: p!.teeth, module: Millimetres(p!.module), faceWidth: Millimetres(p!.faceWidth), shift: p!.shift })),
     reverse: {
       teeth: r.teeth.length === 4 ? [r.teeth[0]!, r.teeth[1]!, r.teeth[2]!, r.teeth[3]!] : [r.teeth[0]!, r.teeth[1]!, r.teeth[2]!],
-      module: r.module, helix: r.helix, faceWidth: r.faceWidth, side: 1, engage: 'synchro',
+      module: Millimetres(r.module), helix: Degrees(r.helix), faceWidth: Millimetres(r.faceWidth), side: 1, engage: 'synchro',
     },
     sleeves: transaxleSleeves(d.gears),
-    sleeveWidth: sleeveWidth(d),
+    sleeveWidth: Millimetres(sleeveWidth(d)),
     final:
       f.kind === 'helical'
-        ? { kind: 'helical', teeth: f.teeth, module: f.module, faceWidth: f.faceWidth, centreMm: centreDistance(f.module, f.teeth[0], f.teeth[1], f.helix, d.pressureAngle), deg: 261 }
-        : { kind: 'bevel', teeth: f.teeth, module: f.module, faceWidth: f.faceWidth, shift: f.shift, side: -1 },
+        ? { kind: 'helical', teeth: f.teeth, module: Millimetres(f.module), faceWidth: Millimetres(f.faceWidth), centreMm: centreDistance(Millimetres(f.module), f.teeth[0], f.teeth[1], Degrees(f.helix), Degrees(d.pressureAngle)), deg: Degrees(261) }
+        : { kind: 'bevel', teeth: f.teeth, module: Millimetres(f.module), faceWidth: Millimetres(f.faceWidth), shift: f.shift, side: -1 },
     meshEfficiency: MESH_EFFICIENCY,
   };
   return { kind: 'transaxle', desc };
@@ -216,17 +217,17 @@ function dctLayout(d: GearboxDesign, teeth: DesignTeeth): DctDesc {
   const { sleeves, stack } = dctSleeves(d.gears);
   const final: DctFinalDesc =
     f.kind === 'helical'
-      ? { kind: 'helical', pinions: [f.teeth[0], f.teeth[0]], ring: f.teeth[1], module: f.module, helix: f.helix, faceWidth: f.faceWidth, side: 1 }
-      : { kind: 'bevel', teeth: f.teeth, module: f.module, faceWidth: f.faceWidth, shift: f.shift, side: 1, transfer: dctTransfer(d, faceFor(d, 'transfer')) };
+      ? { kind: 'helical', pinions: [f.teeth[0], f.teeth[0]], ring: f.teeth[1], module: Millimetres(f.module), helix: Degrees(f.helix), faceWidth: Millimetres(f.faceWidth), side: 1 }
+      : { kind: 'bevel', teeth: f.teeth, module: Millimetres(f.module), faceWidth: Millimetres(f.faceWidth), shift: f.shift, side: 1, transfer: dctTransfer(d, faceFor(d, 'transfer')) };
   return {
     id: 'designer',
-    outputs: DCT_OUTPUT_DEG.map((deg) => ({ centreMm: d.centreMm, deg })),
-    pressureAngle: d.pressureAngle,
+    outputs: DCT_OUTPUT_DEG.map((deg) => ({ centreMm: Millimetres(d.centreMm), deg: Degrees(deg) })),
+    pressureAngle: Degrees(d.pressureAngle),
     inputHand: 'right',
-    speeds: teeth.speeds.map((p, i) => ({ teeth: p!.teeth, module: p!.module, faceWidth: p!.faceWidth, output: dctOutputOf(i + 1), shift: p!.shift, cones: d.cones[i] ?? 1 })),
-    reverse: { shares: REVERSE_SHARES, teeth: [r.teeth[0]!, r.teeth[1]!, r.teeth[2]!], output: REVERSE_OUTPUT, module: r.module, faceWidth: r.faceWidth, side: REVERSE_SIDE },
+    speeds: teeth.speeds.map((p, i) => ({ teeth: p!.teeth, module: Millimetres(p!.module), faceWidth: Millimetres(p!.faceWidth), output: dctOutputOf(i + 1), shift: p!.shift, cones: d.cones[i] ?? 1 })),
+    reverse: { shares: REVERSE_SHARES, teeth: [r.teeth[0]!, r.teeth[1]!, r.teeth[2]!], output: REVERSE_OUTPUT, module: Millimetres(r.module), faceWidth: Millimetres(r.faceWidth), side: REVERSE_SIDE },
     sleeves,
-    sleeveWidth: sleeveWidth(d),
+    sleeveWidth: Millimetres(sleeveWidth(d)),
     stack,
     clutches: dctClutches(d),
     final,
@@ -245,11 +246,11 @@ export const CONE_MU: Readonly<Record<SynchroMaterial, number>> = { brass: 0.1, 
 /** The synchroniser of a gear with this many cones: its size follows the shafts (elements.ts estimatedSynchro), the rest is the design's. */
 export function synchroOf(d: GearboxDesign, cones: 1 | 2 | 3): SynchroDef {
   return {
-    ...estimatedSynchro(d.centreMm),
+    ...estimatedSynchro(Millimetres(d.centreMm)),
     cones,
-    coneHalfAngle: d.coneAngle,
-    muCone: CONE_MU[d.synchroMaterial],
-    chamfer: d.roofAngle / 2,
+    coneHalfAngle: Degrees(d.coneAngle),
+    muCone: FrictionCoefficient(CONE_MU[d.synchroMaterial]),
+    chamfer: Degrees(d.roofAngle / 2),
   };
 }
 

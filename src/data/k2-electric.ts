@@ -11,6 +11,7 @@ import { ElectricK2Run, type ElectricLaunch } from '../drive-layout/k2-electric.
 import type { K2Record } from '../drive-layout/k2-record.ts';
 import { LAUNCH_RUN } from '../drive-layout/k2-runs.ts';
 import { electricBodyOf, electricDriveOf, type ElectricDrive } from '../drivetrain/electric.ts';
+import type { Seconds } from '../shared/units.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import { designRunOf } from './design-run.ts';
 import { drivelineById } from './drivelines.ts';
@@ -43,7 +44,7 @@ export function electricRunOf(r: K2Request, stepS?: number): ElectricK2Run {
   // A field left undefined is one left out, as k2RunOf has it.
   const { toKmh, toM, maxS } = { ...LAUNCH_RUN, ...Object.fromEntries(Object.entries(run).filter(([, v]) => v !== undefined)) };
   const protocol: ElectricLaunch = { toKmh, toM, maxS, surfaceMu: r.surfaceMu };
-  return new ElectricK2Run(electricDriveById(r.car, r.figures, r.lane), electricChassis(r.car, r.figures), protocol, stepS);
+  return new ElectricK2Run(electricDriveById(r.car, r.figures, r.lane), electricChassis(r.car, r.figures), protocol, stepS as Seconds | undefined);
 }
 
 /** Whether a car can run at K2, with a gearbox or with motors. */

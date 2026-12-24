@@ -7,7 +7,7 @@ import type { CarDrive } from '../../../drivetrain/car-model.ts';
 import { cardanRatio, unevenness } from '../../../drivetrain/cardan.ts';
 import { HELICAL_TBR_ESTIMATE } from '../../../drivetrain/final-drive.ts';
 import { benchPose, propshaftPose, type PropshaftLayout } from '../../../drivetrain/propshaft-pose.ts';
-import { RAD_PER_DEG, RPM_PER_RAD_S } from '../../../shared/units.ts';
+import { type Metres, type NewtonMetres, RAD_PER_DEG, Radians, RPM_PER_RAD_S } from '../../../shared/units.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { CLUTCH_CLOSE_S, DIFF_DEVICES, deviceDef, HILL_HOLD_S, limitGrade, type DiffDevice, type DiffRig, type LimitGrade, type RigReadings, type WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
@@ -35,11 +35,11 @@ export type DemoScene =
 
 /** Puts a step's axle scene on the rig and lets the car go from rest. */
 export function applyAxleScene(rig: DiffRig, scene: Extract<DemoScene, { kind: 'axle' }>): void {
-  rig.setDevice(scene.device, scene.preloadNm);
+  rig.setDevice(scene.device, scene.preloadNm as NewtonMetres | undefined);
   rig.setGround(0, scene.grounds[0]);
   rig.setGround(1, scene.grounds[1]);
   rig.setGrade(scene.grade);
-  rig.setTurn(scene.turn);
+  rig.setTurn(scene.turn as Metres | null);
   rig.restart();
   rig.go(true);
 }
@@ -259,7 +259,7 @@ export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
   const ratioNow = (view: DemoView): string => {
     const b = view.bench;
     if (!b) return '';
-    return t('Зараз ω₂/ω₁ = {r}; за оберт {range}.', { r: num(cardanRatio(b.theta, b.beta), 3), range: range(b.beta) });
+    return t('Зараз ω₂/ω₁ = {r}; за оберт {range}.', { r: num(cardanRatio(Radians(b.theta), Radians(b.beta)), 3), range: range(b.beta) });
   };
   return [
     {
@@ -287,8 +287,8 @@ export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
         // Both from the joints' kinematics the bench is drawn by, once per bend.
         if (swing.beta !== b.beta) {
           swing.beta = b.beta;
-          swing.one = unevenness((th) => benchPose(b.beta, 1, 0, th).speeds[1]!, 360);
-          swing.two = unevenness((th) => benchPose(b.beta, 2, Math.PI / 2, th).speeds[2]!, 360);
+          swing.one = unevenness((th) => benchPose(Radians(b.beta), 1, Radians(0), th).speeds[1]!, 360);
+          swing.two = unevenness((th) => benchPose(Radians(b.beta), 2, Radians(Math.PI / 2), th).speeds[2]!, 360);
         }
         return t('Розмах одного шарніра {one}, двох під 90° — {two}.', { one: num(swing.one, 3), two: num(swing.two, 3) });
       },

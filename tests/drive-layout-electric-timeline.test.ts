@@ -11,10 +11,11 @@ import {
   ACTUATORS, electricTimelineFacts, ElectricTimelineRecorder, ElectricTimelineRun, END_S, ICE_AT_S, lagOf, RIVAL_LAG_S, SAMPLE_S, takeoverNm, type Actuator, type ElectricTimeline, type IcyWheel,
 } from '../src/drive-layout/electric-timeline.ts';
 import { MOTOR_LAG_S } from '../src/drivetrain/control/motors.ts';
+import { Metres } from '../src/shared/units.ts';
 import { factTexts, timelineResult } from '../src/ui/drivetrains/layout/electric-timeline-words.ts';
 
 const RECORDS = electricRecords('tesla-model-3-lr-awd');
-const STOCK = electricStockOf(RECORDS, cgHeightOf(RECORDS.car).m);
+const STOCK = electricStockOf(RECORDS, Metres(cgHeightOf(RECORDS.car).m));
 const set = (change: DrivelineChange = {}) => editDriveline(STOCK, change, STOCK);
 const record = (wheel: IcyWheel, who: Actuator, change: DrivelineChange = {}): ElectricTimeline => new ElectricTimelineRecorder(RECORDS, set(change), wheel, who).work(() => true)!;
 const factsOf = (records: readonly ElectricTimeline[]) => {

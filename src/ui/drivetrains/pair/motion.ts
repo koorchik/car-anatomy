@@ -54,6 +54,7 @@ import './pair.css';
 import './motion.css';
 import { isCarId, type CarId } from '../../../data/ids.ts';
 import { oneOf } from '../../../shared/parse.ts';
+import { Metres, Radians, Seconds } from '../../../shared/units.ts';
 
 /** From behind and above: both cars look the way they go, and the one that gets ahead goes up the picture. */
 const HOME: readonly [number, number, number] = [0.16, 0.62, 1];
@@ -406,12 +407,12 @@ export class PairMotionPage {
       const car = cars[side];
       const record = played[side === 'a' ? 0 : 1];
       const pose = car.pose(scene === 'launch' ? 'start' : 'turn', record, ground, model.overlayCar(side));
-      const at: PlanePose = { x: 0, y: 0, yaw: 0 };
+      const at: PlanePose = { x: Metres(0), y: Metres(0), yaw: Radians(0) };
       if (scene === 'launch') return { car, record, pose, place: null, ground: null, trails: null, at };
       const place = new CornerPlace(record, radiusM);
       const { plan } = model.car(side);
       const under = new TurnGround({ radiusM, bare: side === 'b', paint: colours[side], ...(record.steady ? { mark: { angle: -Math.PI / 2, color: POWER } } : {}) });
-      const trails = new WheelTrails([...plan.front.wheels, ...plan.rear.wheels].map(([x, y]) => ({ path: pathOf(record, place, x - car.cg[0], y), widthM: TRAIL_M })), { color: colours[side] });
+      const trails = new WheelTrails([...plan.front.wheels, ...plan.rear.wheels].map(([x, y]) => ({ path: pathOf(record, place, Metres(x - car.cg[0]), Metres(y)), widthM: TRAIL_M })), { color: colours[side] });
       under.on.add(trails.mesh);
       under.group.position.x = model.middle(side);
       // Two grounds in one plane: the second circle is painted over the first one's pad.
@@ -464,8 +465,8 @@ export class PairMotionPage {
       sampleS: played[0].sampleS, radiusM: setup.corner.radiusM, from: Math.round(GAS_S / played[0].sampleS), to: samples - 1,
       cars: PAIR_SIDES.map((side, i) => {
         const { record, place } = this.going![side];
-        const at: PlanePose = { x: 0, y: 0, yaw: 0 };
-        return { name: carName(ids[i]!), colour: colours[side], path: pathOf(record, place!, 0, 0), yaw: Float32Array.from({ length: record.samples }, (_, k) => place!.at({ x: 0, y: 0, yaw: record.data[k * K2_STRIDE + yaw]! }, at).yaw) };
+        const at: PlanePose = { x: Metres(0), y: Metres(0), yaw: Radians(0) };
+        return { name: carName(ids[i]!), colour: colours[side], path: pathOf(record, place!, Metres(0), Metres(0)), yaw: Float32Array.from({ length: record.samples }, (_, k) => place!.at({ x: Metres(0), y: Metres(0), yaw: Radians(record.data[k * K2_STRIDE + yaw]!) }, at).yaw) };
       }) as never,
     });
     this.chart.set({
@@ -562,7 +563,7 @@ export class PairMotionPage {
     }
     for (const side of PAIR_SIDES) {
       const { pose, at, place, ground, trails, record, car } = going[side];
-      pose.read(this.clock);
+      pose.read(Seconds(this.clock));
       pose.frame(this.frames[side]);
       pose.overlay(model.overlay(side));
       if (!place || !ground) continue;

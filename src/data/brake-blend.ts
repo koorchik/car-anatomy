@@ -18,6 +18,7 @@ import { carBodyById } from './car-bodies.ts';
 import { electricDriveById } from './k2-electric.ts';
 import { REGEN } from './brake-regen.ts';
 import type { BodyCarId } from './ids.ts';
+import type { Metres } from '../shared/units.ts';
 
 /** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. @source brakes/blend-defaults */
 const SIMULATOR_N_PER_M = 5000;
@@ -64,7 +65,7 @@ export function blendRunOf(r: BlendRequest): BlendRun {
   const scheme = r.scheme ?? regen.scheme;
   const { front, rear, layout } = drive.control;
   // The motors turn with this chassis's wheels and hold this chassis's mass.
-  const on = (w: number): number => chassis.corners[w]!.restWheelZM;
+  const on = (w: number): Metres => chassis.corners[w]!.restWheelZM;
   return new BlendRun({
     chassis,
     brakes: scheme === 'by-wire' ? byWire(spec) : spec,

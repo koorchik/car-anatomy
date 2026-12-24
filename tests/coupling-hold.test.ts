@@ -7,6 +7,7 @@ import { pairCar } from '../src/data/pair-cars.ts';
 import { BothAxlesCar, type PairDrive } from '../src/drive-layout/pair-rig.ts';
 import { RELEASE_LAG_S } from '../src/drivetrain/control/coupling.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const Q5 = 'audi-q5-fy';
 const MACAN = 'porsche-macan-95b';
@@ -46,7 +47,7 @@ class Watched {
     car.go(true);
     const out: Sample[] = [];
     for (const end = this.t + seconds; this.t < end - 1e-9; ) {
-      car.advance(DT);
+      car.advance(Seconds(DT));
       this.t += DT;
       const { frontShare, v } = car.readings();
       const r = car.rig.readings();
@@ -128,7 +129,7 @@ describe('pulling away on the hill', () => {
         car.go(true);
         const pull: number[] = [];
         for (let t = 0; t < 14; t += DT) {
-          car.advance(DT);
+          car.advance(Seconds(DT));
           const { frontN, rearN } = car.readings();
           pull.push(frontN + rearN);
         }

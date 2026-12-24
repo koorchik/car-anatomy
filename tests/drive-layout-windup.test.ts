@@ -15,7 +15,7 @@ import { k2CarOf, K2Run, TIGHT_TURN_RUN } from '../src/drive-layout/k2-runs.ts';
 import { axleSpeedRatio, windupEnergy, windupLimitNm, windupTorque } from '../src/drive-layout/windup.ts';
 import type { AwdDrive } from '../src/drivetrain/awd.ts';
 import { drivelineOfAwdCar, twoAxleDrive } from '../src/drivetrain/driveline.ts';
-import { Newtons, RAD_PER_DEG } from '../src/shared/units.ts';
+import { Metres, NewtonMetres, NewtonMetresPerRad, Newtons, RAD_PER_DEG, Seconds } from '../src/shared/units.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
@@ -30,14 +30,14 @@ const STI = 'subaru-wrx-sti-va';
 const RADIUS_M = 6;
 /** By this moment the tight turn is steady, and it lasts to its end. */
 const STEADY_S = 9;
-const END_S = 11;
+const END_S = Seconds(11);
 
 const all = (surface: SurfaceId): [number, number, number, number] => {
   const mu = SURFACE_MU[surface];
   return [mu, mu, mu, mu];
 };
-const tight = (surface: SurfaceId, lockCentre: boolean, run: Partial<Record<'coastAtS' | 'maxS', number>> = {}): K2Request => ({
-  car: LC100, lane: 'own', surfaceMu: all(surface), lockCentre, run: { kind: 'tight-turn', radiusM: RADIUS_M, maxS: END_S, ...run },
+const tight = (surface: SurfaceId, lockCentre: boolean, run: Partial<Record<'coastAtS' | 'maxS', Seconds>> = {}): K2Request => ({
+  car: LC100, lane: 'own', surfaceMu: all(surface), lockCentre, run: { kind: 'tight-turn', radiusM: Metres(RADIUS_M), maxS: END_S, ...run },
 });
 const circle = (car: BodyCarId, lane: K2Request['lane'], run: object = {}): K2Request => ({ car, lane, surfaceMu: all('dry'), run: { kind: 'circle', ...run } });
 
@@ -47,21 +47,21 @@ const recordOf = (r: K2Request): K2Record => {
   if (!known.has(key)) known.set(key, k2RunOf(r).finish());
   return known.get(key)!;
 };
-const at = (r: K2Record, t: number): K2Moment => sampleK2(r, t, newK2Moment());
+const at = (r: K2Record, t: number): K2Moment => sampleK2(r, Seconds(t), newK2Moment());
 
 /** Mean over the steady part of a tight turn. */
 function mean(r: K2Record, of: (m: K2Moment) => number): number {
   const m = newK2Moment();
   let sum = 0;
   let n = 0;
-  for (let i = Math.round(STEADY_S / r.sampleS); i < r.samples; i++, n++) sum += of(sampleK2(r, i * r.sampleS, m));
+  for (let i = Math.round(STEADY_S / r.sampleS); i < r.samples; i++, n++) sum += of(sampleK2(r, Seconds(i * r.sampleS), m));
   return sum / n;
 }
 
 const build = k2Build({ car: LC100, lane: 'own' });
 const { radius, tyre } = build.drive;
 const WHEELBASE_M = carById(LC100)!.body.wheelbaseM;
-const RATIO = axleSpeedRatio(WHEELBASE_M, RADIUS_M);
+const RATIO = axleSpeedRatio(WHEELBASE_M, Metres(RADIUS_M));
 /** Shaft speed over wheel speed: the final drive of either axle. */
 const { ratio: FINAL, efficiency: FINAL_EFFICIENCY } = (build.drive as AwdDrive).rear;
 
@@ -72,20 +72,20 @@ describe('the closed forms', () => {
   it('the front axle has the longer way, by the wheelbase over the radius', () => {
     expect(RATIO).toBeCloseTo(Math.sqrt(1 + (WHEELBASE_M / RADIUS_M) ** 2), 12);
     expect(RATIO).toBeCloseTo(1.107, 3);
-    expect(axleSpeedRatio(WHEELBASE_M, 1e9)).toBeCloseTo(1, 12);
+    expect(axleSpeedRatio(WHEELBASE_M, Metres(1e9))).toBeCloseTo(1, 12);
   });
 
   it('the weaker axle sets the limit: the Land Cruiser’s rear one, some 4.3 kN·m at the wheels with a friction of 1', () => {
-    const nm = windupLimitNm({ gripN: 1475 * 9.81, radiusM: 0.39 }, { gripN: 1135 * 9.81, radiusM: 0.39 });
+    const nm = windupLimitNm({ gripN: Newtons(1475 * 9.81), radiusM: Metres(0.39) }, { gripN: Newtons(1135 * 9.81), radiusM: Metres(0.39) });
     expect(nm).toBeCloseTo(1135 * 9.81 * 0.39, 6);
     expect(nm / 1000).toBeCloseTo(4.3, 1);
   });
 
   it('a drive shared by the gears winds nothing up, and equal and opposite shafts wind up by their torque', () => {
-    expect(windupTorque(0.4 * 500, 0.6 * 500, 0.4)).toBeCloseTo(0, 9);
-    expect(windupTorque(-700, 700, 0.4)).toBeCloseTo(700, 9);
+    expect(windupTorque(NewtonMetres(0.4 * 500), NewtonMetres(0.6 * 500), 0.4)).toBeCloseTo(0, 9);
+    expect(windupTorque(NewtonMetres(-700), NewtonMetres(700), 0.4)).toBeCloseTo(700, 9);
     // The energy is that of the two springs, each under the whole torque.
-    expect(windupEnergy(700, 10_000, 20_000)).toBeCloseTo((700 * 700) / 2 / 10_000 + (700 * 700) / 2 / 20_000, 9);
+    expect(windupEnergy(NewtonMetres(700), NewtonMetresPerRad(10_000), NewtonMetresPerRad(20_000))).toBeCloseTo((700 * 700) / 2 / 10_000 + (700 * 700) / 2 / 20_000, 9);
   });
 });
 
@@ -130,12 +130,12 @@ describe('the tight turn of the Land Cruiser 100', { timeout: 120_000 }, () => {
       const r = recordOf(tight(surface, true));
       const m = newK2Moment();
       const grip = (first: 0 | 2) => ({
-        gripN: SURFACE_MU[surface] * [m.fz[first]!, m.fz[first + 1]!].reduce((s, fz) => s + p.peakMu(Newtons(fz)) * fz, 0), radiusM: radius[first]!,
+        gripN: Newtons(SURFACE_MU[surface] * [m.fz[first]!, m.fz[first + 1]!].reduce((s, fz) => s + p.peakMu(Newtons(fz)) * fz, 0)), radiusM: Metres(radius[first]!),
       });
       let most = 0;
       let shaft = 0;
       for (let i = 0; i < r.samples; i++) {
-        sampleK2(r, i * r.sampleS, m);
+        sampleK2(r, Seconds(i * r.sampleS), m);
         const limit = windupLimitNm(grip(0), grip(2));
         most = Math.max(most, (Math.abs(m.windupNm) * FINAL) / limit);
         shaft = Math.max(shaft, (Math.max(Math.abs(m.shaftFrontNm), Math.abs(m.shaftRearNm)) * FINAL) / limit);
@@ -194,7 +194,7 @@ describe('the tight turn of the Land Cruiser 100', { timeout: 120_000 }, () => {
     expect(m.windupJ).toBeCloseTo(windupEnergy(m.windupNm, front, rear), 6);
     expect(m.windupJ).toBeGreaterThan(10);
     const roll = (lock: boolean): number => {
-      const run = recordOf(tight('dry', lock, { coastAtS: 5, maxS: 40 }));
+      const run = recordOf(tight('dry', lock, { coastAtS: Seconds(5), maxS: Seconds(40) }));
       expect(at(run, 40).v).toBeLessThan(0.05);
       return (at(run, 40).yaw - at(run, 5).yaw) * RADIUS_M;
     };
@@ -254,7 +254,7 @@ describe('a step of gas on the circle', { timeout: 120_000 }, () => {
 
 describe('the runs in a turn', { timeout: 120_000 }, () => {
   it('are the same however they are cut into portions', () => {
-    for (const r of [circle(GT4, 'fwd', { speedKmh: 20, maxS: 1.5 }), tight('dry', true, { maxS: 1.5 })]) {
+    for (const r of [circle(GT4, 'fwd', { speedKmh: 20, maxS: 1.5 }), tight('dry', true, { maxS: Seconds(1.5) })]) {
       const whole = k2RunOf(r).finish();
       const cut = k2RunOf(r);
       let n = 0;

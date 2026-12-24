@@ -20,7 +20,7 @@ import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { TOOTH_PAIR_HOME, ToothPairModel, type ToothPairFrame } from '../../scene/gearbox/tooth-pair-model.ts';
 import { TOOTH_PARTS } from '../../scene/gearbox/tooth-parts.ts';
-import { Hertz } from '../../shared/units.ts';
+import { Degrees, Hertz, Radians } from '../../shared/units.ts';
 import type { PageLabHost } from './page-lab.ts';
 import { MeshFigure, StringFigure } from './teeth-figures.ts';
 import { phoneLayout } from '../../shell/phone.ts';
@@ -157,7 +157,7 @@ export class TeethLab {
       {
         title: t('Кут нахилу'),
         text: (lab) => {
-          const spur = labPair({ ...lab.settings, helix: 0 });
+          const spur = labPair({ ...lab.settings, helix: Degrees(0) });
           const db = 20 * Math.log10(labWhine(lab).teUm / labWhine(spur).teUm);
           return t('Косий зубець заходить у зачеплення поступово, від одного торця до другого: лінії контакту йдуть навскіс. На всій ширині вінця в контакті в середньому {g} пари: ε_γ = ε_α + ε_β = {a} + {b}. Жорсткість зачеплення майже не скаче від зубця до зубця, і пара завиває на {db} дБ тихіше за прямозубу.', {
             g: num(lab.epsGamma, 2),
@@ -166,7 +166,7 @@ export class TeethLab {
             db: num(Math.abs(db), 0),
           });
         },
-        settings: { helix: 25 },
+        settings: { helix: Degrees(25) },
         factor: 0.004,
       },
       {
@@ -221,7 +221,7 @@ export class TeethLab {
     this.overlap = [];
     if (this.jammed) {
       // Stopped where the teeth stand deepest in each other in this pitch: at the angle shown.
-      phaseInterference(this.lab, this.theta, 24, this.overlap);
+      phaseInterference(this.lab, Radians(this.theta), 24, this.overlap);
     }
     this.showSettings();
     this.figures();
@@ -284,7 +284,7 @@ export class TeethLab {
     };
     slider('gbx-teeth-z', (v) => ({ teeth: Math.round(v) }));
     slider('gbx-teeth-x', (v) => ({ shift: v }));
-    slider('gbx-teeth-beta', (v) => ({ helix: v }));
+    slider('gbx-teeth-beta', (v) => ({ helix: Degrees(v) }));
     slider('gbx-teeth-phase', (v) => ({ phaseError: v }));
     this.el('gbx-teeth-fix').addEventListener('click', () => this.changed({ shift: Math.max(0, Math.ceil(((17 - this.settings.teeth) / 17) * 100) / 100) }, true));
   }
@@ -335,7 +335,7 @@ export class TeethLab {
     time.clock(null);
     this.el('gbx-teeth-quiet').hidden = !slowed;
     if (step.string) this.string.set((this.stringClock % 5) / 4);
-    const wheel = wheelAngle(this.lab, this.theta);
+    const wheel = wheelAngle(this.lab, Radians(this.theta));
     const count = this.mesh.set(this.theta, wheel, this.jammed);
     this.text('gbx-teeth-pairs', this.jammed ? '—' : t('{s} у перерізі, {f} на всій ширині', { s: count.section, f: count.face }));
     const f = this.frame;

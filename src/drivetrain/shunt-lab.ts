@@ -10,7 +10,7 @@ import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
-import { CrankRadPerS, CrankRpm, Seconds } from '../shared/units.ts';
+import { CrankRadPerS, CrankRpm, Degrees, Hertz, Joules, MetresPerS, MetresPerS2, NewtonMetres, Seconds } from '../shared/units.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
@@ -27,55 +27,55 @@ const RPM = 30 / Math.PI;
  * first. At 40 % the Civic's spin, and a spinning wheel swings at another frequency than the shunt].
  * @source gearboxes/shunt-press
  */
-export const SHUNT_TIP = { rpm: 2000, pedal: 0.33 } as const;
+export const SHUNT_TIP = { rpm: CrankRpm(2000), pedal: 0.33 } as const;
 const DEG = 180 / Math.PI;
 
 export interface ShuntOptions {
   /** The gear, by name. */
   gear: string;
   /** Engine speed the car rolls at when the foot goes down, rpm. */
-  rpm: number;
+  rpm: CrankRpm;
   /** The pedal the foot presses at once, 0…1. */
   pedal: number;
   /** The driveline's backlash, times the usual (car-model.ts, lashScale). */
   lashScale: number;
   /** Seconds of coasting before the gas, and of the shunt after it. */
-  coastS?: number;
-  afterS?: number;
+  coastS?: Seconds;
+  afterS?: Seconds;
   /** Step, s: at most the drivetrain's stable step. */
-  dt?: number;
+  dt?: Seconds;
 }
 
 export interface ShuntRun {
   options: ShuntOptions;
   /** Sample times from the moment the foot goes down, s, and at each: */
-  t: number[];
+  t: Seconds[];
   /** The body's acceleration, m/s², the engine's speed, rpm, and one halfshaft's torque, N·m. */
-  accel: number[];
-  rpm: number[];
-  halfshaftNm: number[];
+  accel: MetresPerS2[];
+  rpm: CrankRpm[];
+  halfshaftNm: NewtonMetres[];
   /** How far one halfshaft's steel is wound up, degrees (the backlash's travel left out). */
-  halfshaftDeg: number[];
+  halfshaftDeg: Degrees[];
   /** How far the propshaft's rubber coupling is wound up, degrees; empty without one. */
-  couplingDeg: number[];
+  couplingDeg: Degrees[];
   /** Times of the backlash's knocks after the foot went down, s, and their energy together, J. */
   knocks: number[];
-  knockJ: number;
+  knockJ: Joules;
   /**
    * Energy of the first clunk alone, J: the knocks within CLUNK_S of the first, as the propshaft's and the halfshafts'
    * gaps close one after the other. The later ones are the swing crossing zero again.
    */
-  clunkJ: number;
+  clunkJ: Joules;
   /** The first peak of the halfshaft torque after the foot went down, s. */
-  firstPeakS: number;
+  firstPeakS: Seconds;
   /** Frequency of the swing after the step, Hz, from the halfshaft torque's peaks. */
-  shuntHz: number;
+  shuntHz: Hertz;
   /** Largest windup of a halfshaft's steel and of the coupling, degrees. */
-  halfshaftPeakDeg: number;
-  couplingPeakDeg: number;
+  halfshaftPeakDeg: Degrees;
+  couplingPeakDeg: Degrees;
   /** Largest and smallest acceleration after the step, m/s². */
-  accelMax: number;
-  accelMin: number;
+  accelMax: MetresPerS2;
+  accelMin: MetresPerS2;
 }
 
 /** Knocks this close after the first make one clunk, s [estimate: the gaps of one driveline close within it]. @source gearboxes/shunt-press */
@@ -94,10 +94,10 @@ const SCAN_HZ = 0.02;
  * SHUNT_BAND, Hz. The trend is taken out and a Hann window put on first, so the car's speeding up makes no peak of
  * its own; the backlash's knocks and the flywheel's mode, at 10 Hz and more, carry less than the shunt.
  */
-export function swingHz(values: number[], dt: number, from = 0): number {
+export function swingHz(values: number[], dt: Seconds, from = 0): Hertz {
   const x = values.slice(from);
   const n = x.length;
-  if (n < 8) return Number.NaN;
+  if (n < 8) return Hertz(Number.NaN);
   const mid = (n - 1) / 2;
   const mean = x.reduce((s, v) => s + v, 0) / n;
   const slope = x.reduce((s, v, i) => s + (i - mid) * (v - mean), 0) / x.reduce((s, _, i) => s + (i - mid) ** 2, 0);
@@ -118,7 +118,7 @@ export function swingHz(values: number[], dt: number, from = 0): number {
       best = f;
     }
   }
-  return best;
+  return Hertz(best);
 }
 
 /**
@@ -139,7 +139,7 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   const solver = veh.solver;
   const core = solver.core;
   const wheelRadius = cd.radius[cd.driven[0]]!;
-  setRolling(cd, veh, ((o.rpm / RPM) / (gear.ratio * cd.axle.ratio)) * wheelRadius, gear);
+  setRolling(cd, veh, MetresPerS(((o.rpm / RPM) / (gear.ratio * cd.axle.ratio)) * wheelRadius), gear);
   // In gear with the clutch closed from the start, as the control would leave it after a shift.
   const control = load.control;
   control.target = control.sleeve = control.gearIndex(o.gear)!;
@@ -149,13 +149,13 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   solver.state[core.elements.ids.indexOf(gear.element)] = LOCKED;
   load.crankSpeed = CrankRadPerS(o.rpm / RPM);
   sim.startImmediately();
-  sim.rpm = CrankRpm(o.rpm);
+  sim.rpm = o.rpm;
   sim.pedal = 0;
 
   const dt = Math.min(o.dt ?? 0.0005, loadSpec.maxStepS);
   const coast = o.coastS ?? 1.5;
   for (let time = 0; time < coast; time += dt) sim.step(Seconds(dt));
-  solver.lashEnergy = 0;
+  solver.lashEnergy = Joules(0);
   solver.lashHits = 0;
 
   const half = core.springs.ids.indexOf(HALFSHAFT_LEFT);
@@ -168,8 +168,8 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   })();
   const every = Math.max(1, Math.round(SAMPLE_S / dt));
   const run: ShuntRun = {
-    options: o, t: [], accel: [], rpm: [], halfshaftNm: [], halfshaftDeg: [], couplingDeg: [], knocks: [], knockJ: 0, clunkJ: 0,
-    firstPeakS: Number.NaN, shuntHz: Number.NaN, halfshaftPeakDeg: 0, couplingPeakDeg: 0, accelMax: -Infinity, accelMin: Infinity,
+    options: o, t: [], accel: [], rpm: [], halfshaftNm: [], halfshaftDeg: [], couplingDeg: [], knocks: [], knockJ: Joules(0), clunkJ: Joules(0),
+    firstPeakS: Seconds(Number.NaN), shuntHz: Hertz(Number.NaN), halfshaftPeakDeg: Degrees(0), couplingPeakDeg: Degrees(0), accelMax: MetresPerS2(-Infinity), accelMin: MetresPerS2(Infinity),
   };
   const ch = load.chassis;
   const bus = veh.bus;
@@ -182,10 +182,10 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
     const t = (i + 1) * dt;
     if (solver.lashHits > 0) {
       run.knocks.push(t);
-      run.knockJ += solver.lashEnergy;
-      if (t - run.knocks[0]! <= CLUNK_S) run.clunkJ += solver.lashEnergy;
+      run.knockJ = Joules(run.knockJ + solver.lashEnergy);
+      if (t - run.knocks[0]! <= CLUNK_S) run.clunkJ = Joules(run.clunkJ + solver.lashEnergy);
       solver.lashHits = 0;
-      solver.lashEnergy = 0;
+      solver.lashEnergy = Joules(0);
     }
     // Between steps the solver still holds the wheel's angle from the start of the last one, while the members have
     // moved on: the halfshaft's torque is what it passed the wheel, and its twist is taken against the wheel's new angle.
@@ -193,17 +193,17 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
     fine.push(torque);
     const windup = solver.springTwist(half) + solver.anchorAngle[halfSlot]! - bus.angle[halfSlot]! - solver.backlash[half]!;
     const coupling = prop >= 0 ? (solver.springTwist(prop) - solver.backlash[prop]!) * couplingShare : 0;
-    run.halfshaftPeakDeg = Math.max(run.halfshaftPeakDeg, Math.abs(windup) * DEG);
-    run.couplingPeakDeg = Math.max(run.couplingPeakDeg, Math.abs(coupling) * DEG);
-    run.accelMax = Math.max(run.accelMax, ch.ax);
-    run.accelMin = Math.min(run.accelMin, ch.ax);
+    run.halfshaftPeakDeg = Degrees(Math.max(run.halfshaftPeakDeg, Math.abs(windup) * DEG));
+    run.couplingPeakDeg = Degrees(Math.max(run.couplingPeakDeg, Math.abs(coupling) * DEG));
+    run.accelMax = MetresPerS2(Math.max(run.accelMax, ch.ax));
+    run.accelMin = MetresPerS2(Math.min(run.accelMin, ch.ax));
     if (i % every === 0) {
-      run.t.push(t);
+      run.t.push(Seconds(t));
       run.accel.push(ch.ax);
       run.rpm.push(sim.rpm);
-      run.halfshaftNm.push(torque);
-      run.halfshaftDeg.push(windup * DEG);
-      if (couplingShare > 0) run.couplingDeg.push(coupling * DEG);
+      run.halfshaftNm.push(NewtonMetres(torque));
+      run.halfshaftDeg.push(Degrees(windup * DEG));
+      if (couplingShare > 0) run.couplingDeg.push(Degrees(coupling * DEG));
     }
   }
   // The first peak of the torque once it has risen past half its mean over the second half of the run.
@@ -213,10 +213,10 @@ export function shuntRun(records: CarDriveRecords, spec: EngineSpec, o: ShuntOpt
   if (rise < 0) rise = 0;
   for (let i = Math.max(1, rise); i < fine.length - 1; i++) {
     if (fine[i]! >= fine[i - 1]! && fine[i]! > fine[i + 1]!) {
-      run.firstPeakS = (i + 1) * dt;
+      run.firstPeakS = Seconds((i + 1) * dt);
       break;
     }
   }
-  run.shuntHz = swingHz(fine, dt, rise);
+  run.shuntHz = swingHz(fine, Seconds(dt), rise);
   return run;
 }

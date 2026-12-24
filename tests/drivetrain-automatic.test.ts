@@ -17,7 +17,7 @@ import { runShiftLab, SHIFT_LAB_CASES, type ShiftLabCaseId, type ShiftLabInput }
 import { LOCKED } from '../src/drivetrain/solver.ts';
 import { fullLoadNm } from '../src/engine/torque-map.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
-import { CrankRpm, MetresPerS, RAD_S_PER_RPM, Radians } from '../src/shared/units.ts';
+import { CrankRpm, KilogramSquareMetres, MetresPerS, NewtonMetresPerRad, RAD_S_PER_RPM, Radians, Seconds } from '../src/shared/units.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
 import { gripBoundS } from './grip-bound.ts';
@@ -31,7 +31,7 @@ const caseOf = (id: ShiftLabCaseId) => SHIFT_LAB_CASES.find((c) => c.id === id)!
 const lab = Object.fromEntries(SHIFT_LAB_CASES.map((c) => [c.id, runShiftLab(input, c)])) as Record<ShiftLabCaseId, ReturnType<typeof runShiftLab>>;
 
 /** The lab with the output all but held: a car 200 times heavier on halfshafts ten times stiffer, so the input's own acceleration is gone. */
-const held: ShiftLabInput = { ...input, load: { ...input.load, wheelInertia: input.load.wheelInertia * 200 }, halfshaftNmPerRad: input.halfshaftNmPerRad * 10 };
+const held: ShiftLabInput = { ...input, load: { ...input.load, wheelInertia: KilogramSquareMetres(input.load.wheelInertia * 200) }, halfshaftNmPerRad: NewtonMetresPerRad(input.halfshaftNmPerRad * 10) };
 const spinNm = (rpm: number) => AUTOMATIC_SPIN_LOSS.a + AUTOMATIC_SPIN_LOSS.b * rpm * RAD_S_PER_RPM;
 const frameAt = (run: { frameS: number }, t: number) => Math.round(t / run.frameS);
 
@@ -146,7 +146,7 @@ describe('12. the automatic (drivetrain-dynamics, in the shift-quality lab)', ()
 
 describe('the GR Supra in the car', () => {
   it('pulls away in D, upshifts through the gears in order with the pedal floored and never passes the rev limit', () => {
-    const run = automaticRun(ad, engine, { seconds: 15 });
+    const run = automaticRun(ad, engine, { seconds: Seconds(15) });
     expect(run.gears.slice(0, 5)).toEqual(['1', '2', '3', '4', '5']);
     expect(run.maxRpm).toBeLessThan(ad.map.limitRpm + 50);
   }, 60_000);
@@ -158,7 +158,7 @@ describe('the GR Supra in the car', () => {
     const shifts: { name: string; torqueEnd: number; low: number }[] = [];
     let cur: { name: string; torqueEnd: number; low: number; cut: boolean } | null = null;
     automaticRun(ad, engine, {
-      seconds: 18,
+      seconds: Seconds(18),
       observe: (r) => {
         const c = r.load.control;
         const s = r.load.vehicle.solver;
@@ -182,14 +182,14 @@ describe('the GR Supra in the car', () => {
     const r = automaticRig(ad, engine);
     const c = r.load.control;
     r.sim.pedal = 0.45;
-    runAutomatic(r, 20, () => c.gearIn(r.load.vehicle.solver) === '4');
+    runAutomatic(r, Seconds(20), () => c.gearIn(r.load.vehicle.solver) === '4');
     expect(c.gearIn(r.load.vehicle.solver)).toBe('4');
     r.sim.pedal = 1;
     let kicked = false;
-    runAutomatic(r, 1.5, () => void (kicked ||= c.kickdown));
+    runAutomatic(r, Seconds(1.5), () => void (kicked ||= c.kickdown));
     expect(kicked).toBe(true);
     expect(Number(c.gearName(c.target))).toBeLessThan(4);
-    runAutomatic(r, 1.5);
+    runAutomatic(r, Seconds(1.5));
     expect(Number(c.gearIn(r.load.vehicle.solver))).toBeLessThan(4);
   }, 60_000);
 
@@ -197,7 +197,7 @@ describe('the GR Supra in the car', () => {
     const steady = (pedal: number): number => {
       const r = automaticRig(ad, engine);
       r.sim.pedal = pedal;
-      runAutomatic(r, 40);
+      runAutomatic(r, Seconds(40));
       return r.load.chassis.v * 3.6;
     };
     const creep = steady(0);
@@ -212,9 +212,9 @@ describe('the GR Supra in the car', () => {
 
   it('the ends of the pedal stay where they were: shut at 0, full load at 1, and it only rises between them', () => {
     for (const rpm of [ad.map.idleRpm, 2000, 4000, ad.map.limitRpm]) {
-      expect(pedalThrottle(ad.map, rpm, 0)).toBe(0);
-      expect(pedalThrottle(ad.map, rpm, 1)).toBeCloseTo(1, 12);
-      for (let i = 1; i <= 50; i++) expect(pedalThrottle(ad.map, rpm, i / 50)).toBeGreaterThan(pedalThrottle(ad.map, rpm, (i - 1) / 50));
+      expect(pedalThrottle(ad.map, CrankRpm(rpm), 0)).toBe(0);
+      expect(pedalThrottle(ad.map, CrankRpm(rpm), 1)).toBeCloseTo(1, 12);
+      for (let i = 1; i <= 50; i++) expect(pedalThrottle(ad.map, CrankRpm(rpm), i / 50)).toBeGreaterThan(pedalThrottle(ad.map, CrankRpm(rpm), (i - 1) / 50));
     }
   });
 
@@ -224,10 +224,10 @@ describe('the GR Supra in the car', () => {
       const c = r.load.control;
       r.sim.pedal = pedal;
       r.load.command({ kind: 'automatic', action: 'road', gradeRad: Radians(Math.atan(grade)), surfaceMu: [1, 1, 1, 1] });
-      runAutomatic(r, 60);
+      runAutomatic(r, Seconds(60));
       let gear = c.target;
       let shifts = 0;
-      runAutomatic(r, 45, () => {
+      runAutomatic(r, Seconds(45), () => {
         if (c.target !== gear) shifts++;
         gear = c.target;
       });
@@ -239,19 +239,19 @@ describe('the GR Supra in the car', () => {
     const r = automaticRig(ad, engine, { selector: 'R' });
     const s = r.load.vehicle.solver;
     r.sim.pedal = 0.2;
-    runAutomatic(r, 3);
+    runAutomatic(r, Seconds(3));
     expect(r.load.chassis.v).toBeLessThan(-0.5);
     r.sim.pedal = 0;
     r.load.control.brake = 1;
-    runAutomatic(r, 3);
+    runAutomatic(r, Seconds(3));
     r.load.control.brake = 0;
     r.load.control.select('P', s);
     expect(r.load.control.selector).toBe('P');
     r.sim.pedal = 0.5;
-    runAutomatic(r, 2);
+    runAutomatic(r, Seconds(2));
     expect(Math.abs(r.load.chassis.v)).toBeLessThan(0.05);
     r.load.control.select('D', s);
-    runAutomatic(r, 3);
+    runAutomatic(r, Seconds(3));
     expect(r.load.chassis.v).toBeGreaterThan(3);
     r.load.control.select('P', s);
     expect(r.load.control.selector).toBe('D');
@@ -263,20 +263,20 @@ describe('the GR Supra in the car', () => {
     const s = r.load.vehicle.solver;
     c.select('M', s);
     r.sim.pedal = 1;
-    runAutomatic(r, 6);
+    runAutomatic(r, Seconds(6));
     expect(c.gearIn(s)).toBe('1');
     expect(r.sim.rpm).toBeGreaterThan(ad.map.limitRpm - 400);
     c.tap(-1, s);
     expect(c.phase).toBe('engaged');
     c.tap(1, s);
-    runAutomatic(r, 1);
+    runAutomatic(r, Seconds(1));
     expect(c.gearIn(s)).toBe('2');
   }, 60_000);
 
   it('hands its whole state over between threads: a restored copy goes on as the original does', () => {
     const a = automaticRig(ad, engine);
     a.sim.pedal = 0.6;
-    runAutomatic(a, 4);
+    runAutomatic(a, Seconds(4));
     const b = new AutomaticLoad(automaticLoadSpec(ad));
     b.restore(structuredClone(a.load.snapshot()));
     expect(b.chassis.v).toBe(a.load.chassis.v);
@@ -291,9 +291,9 @@ describe('2–3. the GR Supra (drivetrain-vehicle)', () => {
     expect(car.published.vmaxLimited).toBe(true);
     expect(roadLoadRule(car)).toBe('epa');
     expect(nonEpaRule(car)).not.toBe('vmax');
-    const free = automaticRun(ad, engine, { cap: false, seconds: 60 });
+    const free = automaticRun(ad, engine, { cap: false, seconds: Seconds(60) });
     expect(free.endKmh).toBeGreaterThanOrEqual(car.published.vmaxKmh);
-    const capped = automaticRun(ad, engine, { cap: true, seconds: 60 });
+    const capped = automaticRun(ad, engine, { cap: true, seconds: Seconds(60) });
     expect(Math.abs(capped.endKmh - car.published.vmaxKmh)).toBeLessThan(1);
     expect(Math.abs(capped.driftKmh)).toBeLessThan(0.5);
   }, 120_000);
@@ -301,7 +301,7 @@ describe('2–3. the GR Supra (drivetrain-vehicle)', () => {
   it('3. 0–100 km/h within ±15 % of the published 4.3 s, which its tyres allow (its top speed is limited, so the ±7 % check of v_max does not apply)', () => {
     // The site's street tyre and a traction control stand in for the car's Michelin Pilot Super Sport and its launch
     // control, so the model is the slower one.
-    const run = automaticRun(ad, engine, { seconds: 10 });
+    const run = automaticRun(ad, engine, { seconds: Seconds(10) });
     expect(car.published.zeroTo100S!).toBeGreaterThan(gripBoundS(car));
     expect(run.zeroTo100S!).toBeGreaterThan(car.published.zeroTo100S!);
     expect(run.zeroTo100S! / car.published.zeroTo100S! - 1).toBeLessThan(0.15);

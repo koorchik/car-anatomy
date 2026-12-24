@@ -11,7 +11,7 @@ import { buildCore, type CoreDraft } from '../src/drivetrain/core.ts';
 import { drumNeutral, drumNext, drumTurns, type SequentialDesc } from '../src/drivetrain/layouts/sequential.ts';
 import { DrivetrainSolver, LOCKED } from '../src/drivetrain/solver.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
-import { Seconds } from '../src/shared/units.ts';
+import { KilogramSquareMetres, Seconds } from '../src/shared/units.ts';
 
 const record = SEQUENTIAL.base;
 const desc = record.layout.desc as SequentialDesc;
@@ -60,17 +60,17 @@ describe('the drum', () => {
     const r = bikeRig(bd);
     const c = r.load.control;
     const s = r.load.solver;
-    for (let t = 0; t < 0.2; t += r.dt) r.sim.step(Seconds(r.dt));
+    for (let t = 0; t < 0.2; t += r.dt) r.sim.step(r.dt);
     expect(c.shift(1, s)).toBe(true);
     expect(c.shift(1, s)).toBe(false);
     expect(c.shift(-1, s)).toBe(false);
-    for (let t = 0; t < 0.3; t += r.dt) r.sim.step(Seconds(r.dt));
+    for (let t = 0; t < 0.3; t += r.dt) r.sim.step(r.dt);
     expect(c.busy).toBe(false);
     expect(c.name).toBe('2');
     for (let k = 0; k < 6; k++) {
       const before = gearOf(c.name);
       c.shift(1, s);
-      for (let t = 0; t < 0.3; t += r.dt) r.sim.step(Seconds(r.dt));
+      for (let t = 0; t < 0.3; t += r.dt) r.sim.step(r.dt);
       expect(gearOf(c.name) - before).toBeLessThanOrEqual(1);
     }
     expect(c.name).toBe('4');
@@ -82,7 +82,7 @@ describe('the dog going in', () => {
     const j1 = 0.002;
     const j2 = 0.005;
     const draft: CoreDraft = {
-      members: [{ id: 'gear', inertia: j1 }, { id: 'shaft', inertia: j2 }],
+      members: [{ id: 'gear', inertia: KilogramSquareMetres(j1) }, { id: 'shaft', inertia: KilogramSquareMetres(j2) }],
       links: [], springs: [], prefer: ['gear', 'shaft'], drag: null, meshes: [],
       elements: [{ id: 'dog', kind: 'dog', a: 'gear', b: 'shaft' }],
     };
@@ -92,7 +92,7 @@ describe('the dog going in', () => {
       s.phiDot[1] = 100;
       const before = (j1 * s.phiDot[0] ** 2 + j2 * s.phiDot[1] ** 2) / 2;
       s.command[0] = 1;
-      s.step(1e-4);
+      s.step(Seconds(1e-4));
       expect(s.state[0]).toBe(LOCKED);
       const knock = s.events.find((e) => e.kind === 'knock')!;
       const expected = ((j1 * j2) / (j1 + j2)) * dw * dw * 0.5;
@@ -149,24 +149,24 @@ describe('the CG125 on the road', () => {
     const c = r.load.control;
     const s = r.load.solver;
     let t = 0;
-    for (; t < 0.3; t += r.dt) r.sim.step(Seconds(r.dt));
+    for (; t < 0.3; t += r.dt) r.sim.step(r.dt);
     c.shift(-1, s);
     // Up to third at full throttle, then off the throttle and a tap down.
     for (; t < 12 && c.name !== '3'; t += r.dt) {
       r.sim.pedal = 1;
       if (!c.busy && c.phase === 'ready' && r.sim.rpm > 8200) c.shift(1, s);
-      r.sim.step(Seconds(r.dt));
+      r.sim.step(r.dt);
     }
-    for (let k = 0; k < 1000; k++) r.sim.step(Seconds(r.dt));
+    for (let k = 0; k < 1000; k++) r.sim.step(r.dt);
     r.sim.pedal = 0;
-    for (let k = 0; k < 300; k++) r.sim.step(Seconds(r.dt));
+    for (let k = 0; k < 300; k++) r.sim.step(r.dt);
     const knocks = r.load.knocks.length;
     expect(c.shift(-1, s)).toBe(true);
     expect(c.phase).toBe('blip');
     let blipped = false;
     for (let k = 0; k < 600 && (c.busy || k < 10); k++) {
       if (r.load.engineRequest()?.throttle === 1) blipped = true;
-      r.sim.step(Seconds(r.dt));
+      r.sim.step(r.dt);
     }
     expect(blipped).toBe(true);
     expect(c.gearIn(s)).toBe('2');
@@ -182,12 +182,12 @@ describe('the CG125 on the road', () => {
     // The road speed above which a gear would put the crank past the limiter: v = ω_crank·r / (primary·i·chain).
     const ceiling = (gear: number): number => kmhAt(bd, bd.map.limitRpm, ratio(gear));
     let t = 0;
-    for (; t < 0.3; t += r.dt) r.sim.step(Seconds(r.dt));
+    for (; t < 0.3; t += r.dt) r.sim.step(r.dt);
     c.shift(-1, s);
     for (; t < 30 && !(c.name === '4' && r.load.speed * 3.6 > ceiling(3) + 3); t += r.dt) {
       r.sim.pedal = 1;
       if (!c.busy && c.phase === 'ready' && c.name !== '4' && r.sim.rpm > 8400) c.shift(1, s);
-      r.sim.step(Seconds(r.dt));
+      r.sim.step(r.dt);
     }
     const kmh = r.load.speed * 3.6;
     expect(kmh).toBeGreaterThan(ceiling(3));
@@ -200,11 +200,11 @@ describe('the CG125 on the road', () => {
     // Below that speed the same tap goes through and clears the note.
     r.sim.pedal = 0;
     r.load.control.brake = 1;
-    for (let k = 0; k < 20_000 && r.load.speed * 3.6 > ceiling(3) - 5; k++) r.sim.step(Seconds(r.dt));
+    for (let k = 0; k < 20_000 && r.load.speed * 3.6 > ceiling(3) - 5; k++) r.sim.step(r.dt);
     r.load.control.brake = 0;
     expect(c.shift(-1, s)).toBe(true);
     expect(c.refusedRpm).toBe(0);
-    for (let k = 0; k < 600; k++) r.sim.step(Seconds(r.dt));
+    for (let k = 0; k < 600; k++) r.sim.step(r.dt);
     expect(c.name).toBe('3');
     expect(r.sim.rpm).toBeLessThan(bd.map.limitRpm);
   }, 30_000);

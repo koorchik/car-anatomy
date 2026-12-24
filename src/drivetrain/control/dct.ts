@@ -22,6 +22,7 @@
 // main-thread copy, adopt() takes the gear another control put in, clearFree() empties the free side.
 
 import type { State } from '../../shared/state.ts';
+import { type KilogramSquareMetres, type NewtonMetres, Newtons, Seconds } from '../../shared/units.ts';
 import { stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 
@@ -51,32 +52,32 @@ export interface DctControlSpec {
   basket: number;
   output: number;
   /** What turns with the basket while a clutch slips: crank, damper, basket, kg·m². */
-  engineInertia: number;
+  engineInertia: KilogramSquareMetres;
   /** Sleeve force of the hydraulic shift actuator, N [estimate]. */
-  sleeveN: number;
+  sleeveN: Newtons;
 }
 
 /** How a shift is carried out [estimates; KAIST's protocol, research §8]. */
 export interface DctTuning {
   /** The oncoming clutch's fill to its touch point, s. */
-  fillS: number;
-  torqueS: number;
-  inertiaS: number;
-  downInertiaS: number;
+  fillS: Seconds;
+  torqueS: Seconds;
+  inertiaS: Seconds;
+  downInertiaS: Seconds;
   /** Cut the engine's torque by what its inertia gives back in the inertia phase. */
   reduce: boolean;
   release: 'zero' | 'early' | 'late';
-  lateS: number;
+  lateS: Seconds;
 }
 
 /** The shift actuator's push on a sleeve, N [estimate: a hydraulic piston at 20 bar on about 3 cm²]. @source gearboxes/shift-force */
-export const DCT_SLEEVE_N = 600;
+export const DCT_SLEEVE_N = Newtons(600);
 
 /** @source gearboxes/shift-timing */
-export const DCT_TUNING: DctTuning = { fillS: 0.05, torqueS: 0.1, inertiaS: 0.2, downInertiaS: 0.2, reduce: true, release: 'zero', lateS: 0.08 };
+export const DCT_TUNING: DctTuning = { fillS: Seconds(0.05), torqueS: Seconds(0.1), inertiaS: Seconds(0.2), downInertiaS: Seconds(0.2), reduce: true, release: 'zero', lateS: Seconds(0.08) };
 
 /** The sleeve's way out of its dog teeth, s [estimate, as control/manual.ts's half of 0.2 s]. @source gearboxes/shift-timing */
-export const SLEEVE_OUT_S = 0.1;
+export const SLEEVE_OUT_S = Seconds(0.1);
 /** The oncoming clamp rises to full after the lock over this time, s [estimate]. @source gearboxes/shift-timing */
 const FINISH_S = 0.08;
 /** The torque phase of a downshift, after the engine has reached the new speed, s [estimate]. @source gearboxes/shift-timing */
@@ -197,7 +198,7 @@ export class DctControl {
   }
 
   /** Asks for a shift to gear `to` (an index into spec.gears). */
-  request(s: DrivetrainSolver, to: number, engineNm: number): void {
+  request(s: DrivetrainSolver, to: number, engineNm: NewtonMetres): void {
     if (this.phase !== 'engaged' || to === this.gear || to < 0 || to >= this.G) return;
     const now = this.gearOf(this.gear)!;
     const target = this.gearOf(to)!;
@@ -258,7 +259,7 @@ export class DctControl {
   }
 
   /** Sets the clutches and sleeves for the coming step; `engineNm` is the engine's torque on the last step. */
-  step(s: DrivetrainSolver, engineNm: number, dt: number): void {
+  step(s: DrivetrainSolver, engineNm: NewtonMetres, dt: Seconds): void {
     this.timer += dt;
     let cut = 0;
     this.stepSleeves(s, dt);
@@ -410,7 +411,7 @@ export class DctControl {
           if (this.goal >= 0) {
             const goal = this.goal;
             this.goal = -1;
-            this.request(s, goal, this.te0);
+            this.request(s, goal, this.te0 as NewtonMetres);
           }
         }
         return 0;

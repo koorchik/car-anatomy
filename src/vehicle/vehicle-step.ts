@@ -81,7 +81,7 @@ export class VehicleStep {
       solver.anchorAngle[k] = bus.angle[k]!;
       solver.anchorSpeed[k] = bus.omega[k]!;
     }
-    solver.step(dt);
+    solver.step(dt as Seconds);
     bus.driveNm.fill(0);
     for (const [j, slot] of this.hubs) bus.driveNm[slot]! += solver.springApplied[j]!;
     bus.propNm = (this.propshaft >= 0 ? solver.springApplied[this.propshaft]! : 0) as NewtonMetres;

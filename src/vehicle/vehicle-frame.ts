@@ -152,7 +152,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   f.clutchC = s.temperature[clutch]! as Celsius;
   f.clutchJ = s.energy[clutch]! as Joules;
   f.blip = load.dct ? Math.max(control.blip, load.dct.blip) : control.blip;
-  f.crunchHz = control.synchro.sound.crunchHz as Hertz;
+  f.crunchHz = control.synchro.sound.crunchHz;
   f.crunches = control.synchro.crunches;
   if (chassis instanceof RoadChassis) f.body = chassis.pose(f.body ?? newBodyPose());
   if (load.launch) f.launch = load.launch.phase;

@@ -25,6 +25,7 @@ import { parseTyreSize } from '../../../vehicle/tyre-size.ts';
 import { clutchesOf, shaftsOf } from '../layout/stage.ts';
 import { recordOf } from './motion-race.ts';
 import type { CarId } from '../../../data/ids.ts';
+import { MetricHp } from '../../../shared/units.ts';
 
 /** The road under a run: its friction as a share of the dry one's, and its name. */
 export interface MotionGround {
@@ -51,7 +52,7 @@ export function motionCar(id: CarId, tyresOf: string | null): MotionCar {
   const car = tyresOf === null ? recordOf(id) : onTyresOf(recordOf(id), tyresOf);
   const engine = buildEngine(carEngineSpec(car.engine)!);
   const { fullNm, stiffness } = driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(records)) : shaftScales(oneAxleDrive(records));
-  const { wheelPowerW } = launchCarOf(car, LAYOUT_CARS[id]!.powerHp, factorySetup(car));
+  const { wheelPowerW } = launchCarOf(car, MetricHp(LAYOUT_CARS[id]!.powerHp), factorySetup(car));
   const [front, rear] = onChassis(tyreFor(car), [parseTyreSize(car.tyre.size), parseTyreSize(car.tyre.sizeRear ?? car.tyre.size)]);
   return {
     id,

@@ -6,13 +6,14 @@
 //
 // No DOM and no text.
 
+import type { CrankRadPerS, CrankRpm, KmPerH, Metres, MetresPerS, Radians, RadPerS, Rpm, Seconds } from '../shared/units.ts';
 import { mg1StillOutput, MG1_ROTOR, MG2_ROTOR, RING, type SplitKinematics } from './layouts/power-split.ts';
 import type { Gearbox } from './topology.ts';
 
 const RPM = 30 / Math.PI;
 
 /** Every member's speed, rad/s, in `Gearbox.members` order, for the engine and the output at these speeds, rad/s. */
-export function splitMemberSpeeds(box: Gearbox, omegaEngine: number, omegaOutput: number, out: number[] = []): number[] {
+export function splitMemberSpeeds(box: Gearbox, omegaEngine: CrankRadPerS, omegaOutput: RadPerS, out: number[] = []): number[] {
   box.members.forEach((_, i) => {
     const row = box.P[i]!;
     out[i] = row[0]! * omegaEngine + row[1]! * omegaOutput;
@@ -21,13 +22,13 @@ export function splitMemberSpeeds(box: Gearbox, omegaEngine: number, omegaOutput
 }
 
 /** The output's speed, rad/s, of a road speed, m/s, on tyres of this rolling radius, m: the mean of the driven wheels. */
-export const outputOfRoad = (speed: number, radiusM: number): number => speed / radiusM;
+export const outputOfRoad = (speed: MetresPerS, radiusM: Metres): RadPerS => (speed / radiusM) as RadPerS;
 
 /** The road speed, km/h, at which MG1 stands with the engine at `engineRpm` (and past which it turns backward). */
-export const mg1StillKmh = (kin: SplitKinematics, engineRpm: number, radiusM: number): number => mg1StillOutput(kin, engineRpm / RPM) * radiusM * 3.6;
+export const mg1StillKmh = (kin: SplitKinematics, engineRpm: CrankRpm, radiusM: Metres): KmPerH => (mg1StillOutput(kin, (engineRpm / RPM) as RadPerS) * radiusM * 3.6) as KmPerH;
 
 /** MG1's speed, rpm, for these engine and output speeds, rpm and rad/s. */
-export const mg1RpmOf = (kin: SplitKinematics, engineRpm: number, omegaOutput: number): number => kin.mg1[0] * engineRpm + kin.mg1[1] * omegaOutput * RPM;
+export const mg1RpmOf = (kin: SplitKinematics, engineRpm: CrankRpm, omegaOutput: RadPerS): Rpm => (kin.mg1[0] * engineRpm + kin.mg1[1] * omegaOutput * RPM) as Rpm;
 
 /** The members the nomogram marks: MG1's rotor, the engine's carrier, the ring and MG2's rotor. */
 export const SPLIT_NODES = { mg1: MG1_ROTOR, ring: RING, mg2: MG2_ROTOR } as const;
@@ -39,8 +40,8 @@ export const SPLIT_NODES = { mg1: MG1_ROTOR, ring: RING, mg2: MG2_ROTOR } as con
 export class SplitAngles {
   readonly box: Gearbox;
   /** The engine's and the output's angle, rad. */
-  phiEngine = 0;
-  phiOutput = 0;
+  phiEngine = 0 as Radians;
+  phiOutput = 0 as Radians;
   private readonly out: number[];
 
   constructor(box: Gearbox) {
@@ -49,9 +50,9 @@ export class SplitAngles {
   }
 
   /** Moves on by `dt` s at these speeds, rad/s. */
-  step(dt: number, omegaEngine: number, omegaOutput: number): void {
-    this.phiEngine += omegaEngine * dt;
-    this.phiOutput += omegaOutput * dt;
+  step(dt: Seconds, omegaEngine: CrankRadPerS, omegaOutput: RadPerS): void {
+    this.phiEngine = (this.phiEngine + omegaEngine * dt) as Radians;
+    this.phiOutput = (this.phiOutput + omegaOutput * dt) as Radians;
   }
 
   /** Every member's angle, rad, in `Gearbox.members` order: the same array every call. */
@@ -69,8 +70,8 @@ export class SplitAngles {
  * One factor for both base speeds in the readable time: the faster of the engine and the ring is shown at the speed the
  * shell's readable mode gives it (`readable`, degrees per second for an rpm), the other in proportion.
  */
-export function readableScale(engineRpm: number, ringRpm: number, readable: (rpm: number) => number): number {
+export function readableScale(engineRpm: CrankRpm, ringRpm: Rpm, readable: (rpm: Rpm) => number): number {
   const ref = Math.max(Math.abs(engineRpm), Math.abs(ringRpm));
   if (ref < 1) return 1;
-  return readable(ref) / (6 * ref);
+  return readable(ref as Rpm) / (6 * ref);
 }

@@ -20,12 +20,12 @@
 //
 // Estimated besides: the joints, the propshaft's way, every shaft's size, one wheel on a 20-inch tyre, 1.6 kg·m².
 
+import { defineDriveline } from '../../drivetrain/define-record.ts';
 import { LET_GO_ESTIMATE } from '../../drivetrain/decouple-estimates.ts';
-import type { Driveline } from '../../drivetrain/driveline-record.ts';
 import { PTM_LAG_S } from '../../drivetrain/ptm.ts';
 import { statedDriveline } from './link-stated.ts';
 
-export const PORSCHE_MACAN_95B: Driveline = {
+export const PORSCHE_MACAN_95B = defineDriveline({
   car: 'porsche-macan-95b',
   power: { gearbox: 'porsche-macan-pdk' },
   driven: 'both',
@@ -65,4 +65,4 @@ export const PORSCHE_MACAN_95B: Driveline = {
     },
   },
   ...statedDriveline('porsche-macan-95b'),
-};
+});

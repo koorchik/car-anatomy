@@ -6,6 +6,7 @@
 
 import type { CarBody, CarRecord, ElectricCar } from './car.ts';
 import { parseTyreSize } from './tyre-size.ts';
+import { eachNumber, hasPath } from '../shared/record-check.ts';
 import type { Plain } from '../shared/units.ts';
 
 /** Ranges no road car leaves, m, wide enough for a microcar and a lorry's cab: they catch millimetres and a slipped digit.
@@ -18,31 +19,16 @@ const TRACK_M = [1, 2.2] as const;
  *  bend either way. The other two may not: without c the car would have no top speed. */
 const SIGNED = /^(packaging\.|body\.seat\.|dimensions\.profile\.|roadLoad\.b$)/;
 
-/** Whether the path names a field the record has: each step a key of what the one before gives. */
-function has(record: object, path: string): boolean {
-  let at: unknown = record;
-  for (const key of path.split('.')) {
-    if (typeof at !== 'object' || at === null || !Object.hasOwn(at, key)) return false;
-    at = (at as Record<string, unknown>)[key];
-  }
-  return true;
-}
-
 function checked<C extends CarBody>(written: Plain<C>): C {
   // The mapped type of a type parameter hides its fields; what every car has is read through its body's.
   const car = written as unknown as Plain<CarBody>;
   const fail = (path: string, what: string): never => {
     throw new Error(`${car.id}: ${path} ${what}`);
   };
-  const walk = (value: unknown, path: string): void => {
-    if (typeof value === 'number') {
-      if (!Number.isFinite(value)) fail(path, `is ${value}, not a finite number`);
-      if (value <= 0 && !SIGNED.test(path)) fail(path, `is ${value}, not a positive number`);
-    } else if (typeof value === 'object' && value !== null) {
-      for (const [key, inner] of Object.entries(value)) walk(inner, path ? `${path}.${key}` : key);
-    }
-  };
-  walk(car, '');
+  eachNumber(car, (value, path) => {
+    if (!Number.isFinite(value)) fail(path, `is ${value}, not a finite number`);
+    if (value <= 0 && !SIGNED.test(path)) fail(path, `is ${value}, not a positive number`);
+  });
   const within = (path: string, value: number, [lo, hi]: readonly [number, number]): void => {
     if (value < lo || value > hi) fail(path, `is ${value} m, outside ${lo}-${hi} m`);
   };
@@ -60,7 +46,7 @@ function checked<C extends CarBody>(written: Plain<C>): C {
       }
     }
   }
-  for (const path of car.unverified) if (!has(car, path)) fail(`unverified '${path}'`, 'names no field of the record');
+  for (const path of car.unverified) if (!hasPath(car, path)) fail(`unverified '${path}'`, 'names no field of the record');
   return written as unknown as C;
 }
 

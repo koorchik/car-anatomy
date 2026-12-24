@@ -33,6 +33,7 @@
 // runs it inside DrivelineControl (driveline.ts), and the rigs step it on their own.
 
 import type { State } from '../../shared/state.ts';
+import { type Kilograms, type Metres, type MetresPerS, type NewtonMetres, type Radians, RadPerS, Seconds, type WheelNm } from '../../shared/units.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { LOW_SPEED_MS } from '../../vehicle/tyre.ts';
@@ -45,21 +46,21 @@ import { STEER_GRIP, vectoringBodyOf } from './vectoring.ts';
  * How far a wheel runs ahead of its axle's mean before the EDL brakes it, rad/s [estimate: about 100 rpm between the two wheels].
  * @source gearboxes/brakes-as-lock
  */
-export const EDL_THRESHOLD = 5;
+export const EDL_THRESHOLD = RadPerS(5);
 /**
  * Past the threshold, the speed at which the proportional part alone brakes with everything it has, rad/s [estimate].
  * @source gearboxes/brakes-as-lock
  */
-export const EDL_BAND = 20;
+export const EDL_BAND = RadPerS(20);
 /** The integral part's reset time, s [estimate]. @source gearboxes/brakes-as-lock */
-export const EDL_RESET_S = 0.3;
+export const EDL_RESET_S = Seconds(0.3);
 /**
  * Friction the largest brake torque stands for, on a wheel's load at rest [estimate: below a road tyre's dry grip, so that the wheel which gets the torque holds it].
  * @source gearboxes/brakes-as-lock
  */
 export const BRAKE_GRIP = 0.7;
 /** Lag of the pressure in a wheel's brake, s [estimate: a hydraulic pump and its valves]. @source gearboxes/brakes-as-lock */
-export const BRAKE_LAG_S = 0.05;
+export const BRAKE_LAG_S = Seconds(0.05);
 /**
  * Yaw moment into the turn per m·L·a_steer [estimate: half of what the vectoring clutches are asked for, since a brake pays for it with T·ω].
  * @source gearboxes/brakes-as-lock
@@ -80,12 +81,12 @@ export const YAW_SLIP = 0.1;
 export interface BrakeAxle {
   /** Slots of its left and right wheel (wheel-bus.ts). */
   wheels: [number, number];
-  radiusM: number;
-  trackM: number;
+  radiusM: Metres;
+  trackM: Metres;
   /** What one of its wheels could put on a dry road, near enough, N·m: the most the vectoring brakes it with. */
-  maxNm: number;
+  maxNm: WheelNm;
   /** The most the EDL brakes it with, N·m: `maxNm` as far as the device between the wheels leaves it (brakeLimitNm). */
-  edlNm: number;
+  edlNm: WheelNm;
 }
 
 /** Plain data for either thread. */
@@ -94,12 +95,12 @@ export interface BrakeControlSpec {
   axles: BrakeAxle[];
   /** Which of `axles` the vectoring brakes. */
   yawAxle: number;
-  massKg: number;
-  wheelbaseM: number;
+  massKg: Kilograms;
+  wheelbaseM: Metres;
 }
 
 /** The most the EDL brakes a wheel with, N·m, so that the axle's device does not give the other one more than `gripNm`. */
-function brakeLimitNm(gripNm: number, { bias = 1, preloadNm = 0 }: BrakeControlDef): number {
+function brakeLimitNm(gripNm: number, { bias = 1, preloadNm = 0 as NewtonMetres }: BrakeControlDef): number {
   // A locked axle leaves the brake nothing to pass on.
   return bias === Number.POSITIVE_INFINITY ? 0 : Math.max(0, gripNm - (preloadNm * (bias + 1)) / 2) / bias;
 }
@@ -116,8 +117,8 @@ export function brakeControlSpec(car: CarRecord, def: BrakeControlDef): BrakeCon
       wheels: name === 'front' ? [FL, FR] : [RL, RR],
       radiusM: body.radiusM,
       trackM: body.trackM,
-      maxNm,
-      edlNm: brakeLimitNm(maxNm, def),
+      maxNm: maxNm as WheelNm,
+      edlNm: brakeLimitNm(maxNm, def) as WheelNm,
     };
   };
   const axles = car.drive === 'awd' ? [axle('front'), axle('rear')] : [axle(car.drive === 'fwd' ? 'front' : 'rear')];
@@ -126,10 +127,10 @@ export function brakeControlSpec(car: CarRecord, def: BrakeControlDef): BrakeCon
 }
 
 /** The yaw moment the vectoring asks for at this speed and steer, N·m, positive to the left; none in reverse. */
-export function brakeYawNm(spec: Pick<BrakeControlSpec, 'massKg' | 'wheelbaseM'>, v: number, steerRad: number): number {
-  if (v <= 0) return 0;
+export function brakeYawNm(spec: Pick<BrakeControlSpec, 'massKg' | 'wheelbaseM'>, v: MetresPerS, steerRad: Radians): NewtonMetres {
+  if (v <= 0) return 0 as NewtonMetres;
   const asked = Math.min(STEER_GRIP, Math.max(-STEER_GRIP, (v * v * steerRad) / spec.wheelbaseM));
-  return spec.massKg * spec.wheelbaseM * BRAKE_YAW_PER_TURN * asked;
+  return (spec.massKg * spec.wheelbaseM * BRAKE_YAW_PER_TURN * asked) as NewtonMetres;
 }
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -142,7 +143,7 @@ const fade = (value: number, slip: number): number => clamp(2 - value / slip, 0,
  * `integral` is the law's own state, N·m. The one place that has it: the traction control of the brakes' unit
  * (src/brakes/traction.ts) steps it too.
  */
-export function edlOnAxle(axle: BrakeAxle, omega: ArrayLike<number>, wheelV: ArrayLike<number>, h: number, integral: Float64Array, asked: Float64Array, threshold = EDL_THRESHOLD): void {
+export function edlOnAxle(axle: BrakeAxle, omega: ArrayLike<number>, wheelV: ArrayLike<number>, h: Seconds, integral: Float64Array, asked: Float64Array, threshold = EDL_THRESHOLD): void {
   const { wheels, radiusM, edlNm: maxNm } = axle;
   const mean = (omega[wheels[0]]! + omega[wheels[1]]!) / 2;
   const way = mean < 0 ? -1 : 1;
@@ -184,7 +185,7 @@ export class BrakeControl {
   /** Heat each brake has taken, J: ∫T·ω. */
   readonly heatJ = new Float64Array(WHEELS);
   /** The yaw moment the vectoring asked for in the last step, N·m, positive to the left. */
-  yawNm = 0;
+  yawNm = 0 as NewtonMetres;
   /** The integral part of each wheel's EDL, N·m. */
   private readonly integral = new Float64Array(WHEELS);
   /** Speed of each wheel's centre along its heading over the last step, m/s: a restored copy's bus has none yet. */
@@ -213,10 +214,10 @@ export class BrakeControl {
    * launch-driver.ts): a spinning wheel needs far more, since the drive's torque is on it as well. `v` is the road speed, m/s, `steerRad` the front wheels' angle, `brake` the
    * driver's pedal, 0–1.
    */
-  step(bus: WheelBus, h: number, v: number, steerRad: number, brake: number): void {
+  step(bus: WheelBus, h: Seconds, v: MetresPerS, steerRad: Radians, brake: number): void {
     const { spec, asked } = this;
     asked.fill(0);
-    this.yawNm = 0;
+    this.yawNm = 0 as NewtonMetres;
     if (brake > BRAKE_ON) this.integral.fill(0);
     else {
       for (const axle of spec.axles) this.lock(axle, bus, h);
@@ -234,14 +235,14 @@ export class BrakeControl {
 
   /** The EDL on one axle, where it is switched on. */
   private lock(axle: BrakeAxle, bus: WheelBus, h: number): void {
-    if (this.edl) edlOnAxle(axle, bus.omega, this.wheelV, h, this.integral, this.asked, this.spec.def.edlThreshold);
+    if (this.edl) edlOnAxle(axle, bus.omega, this.wheelV, h as Seconds, this.integral, this.asked, this.spec.def.edlThreshold);
     else for (const i of axle.wheels) this.integral[i] = 0;
   }
 
   /** The vectoring on its axle: the inner wheel held for the yaw moment asked for, if the EDL does not hold it harder. */
   private vector(axle: BrakeAxle, bus: WheelBus, v: number, steerRad: number): void {
     const { wheels, radiusM, trackM, maxNm } = axle;
-    this.yawNm = brakeYawNm(this.spec, v, steerRad);
+    this.yawNm = brakeYawNm(this.spec, v as MetresPerS, steerRad as Radians);
     if (this.yawNm === 0) return;
     const inner = wheels[this.yawNm > 0 ? 0 : 1]!;
     const slip = (this.wheelV[inner]! - bus.omega[inner]! * radiusM) / Math.max(LOW_SPEED_MS, Math.abs(this.wheelV[inner]!));
@@ -254,7 +255,7 @@ export class BrakeControl {
    * the step, which is the work wheel.ts took out of it. A wheel stopped within the step needed less than its brake
    * holds, so that one step counts a trace too much; one that stands counts nothing.
    */
-  afterStep(bus: WheelBus, h: number): void {
+  afterStep(bus: WheelBus, h: Seconds): void {
     for (let i = 0; i < WHEELS; i++) {
       const power = Math.max(0, bus.brakeNm[i]!) * Math.abs(this.spin[i]! + bus.omega[i]!) / 2;
       this.powerW[i] = power;

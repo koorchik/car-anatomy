@@ -20,7 +20,7 @@ import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan.ts';
 import { geometryCacheStats } from '../src/scene/gearbox/geometry-cache.ts';
 import { MOTOR_POWER } from '../src/scene/palette.ts';
-import { Metres } from '../src/shared/units.ts';
+import { KilogramSquareMetres, Kilowatts, Metres, NewtonMetres, Radians, RadPerS, Rpm, Seconds } from '../src/shared/units.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
 import { insideShare } from './gear-inside.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
@@ -65,8 +65,8 @@ function rolled(model: DrivelineModel, metres: number): DrivelineFrame {
   [model.plan.front, model.plan.rear].forEach((axle, a) => {
     const out = frame.angles.axles[a]!;
     for (const s of [0, 1] as const) {
-      frame.angles.wheels[2 * a + s] = out.sides[s] = (metres * 1000) / axle.tyre.radiusMm;
-      frame.angles.roads[2 * a + s] = metres;
+      frame.angles.wheels[2 * a + s] = out.sides[s] = Radians((metres * 1000) / axle.tyre.radiusMm);
+      frame.angles.roads[2 * a + s] = Metres(metres);
     }
     out.diffCase = out.sides[0];
   });
@@ -288,7 +288,7 @@ describe('the electric plan', () => {
   it('refuses what the core refuses, instead of drawing another car', () => {
     const { driveline } = ELECTRIC_DEMO;
     const plan = (change: Partial<Driveline>) => () => planElectric({ ...ELECTRIC_DEMO, driveline: { ...driveline, ...change } });
-    const twin: DrivenAxle['device'] = { kind: 'twin-clutch', overspeed: 0.018, maxNm: 1500, lagS: 0.1 };
+    const twin: DrivenAxle['device'] = { kind: 'twin-clutch', overspeed: 0.018, maxNm: NewtonMetres(1500), lagS: Seconds(0.1) };
     expect(plan({ rear: { ...driveline.rear!, device: twin } })).toThrow(/twin-clutch/);
     expect(plan({ rear: null })).toThrow(/turns no axle/);
     expect(plan({ link: THROUGH_SHAFT })).toThrow(/nothing joins/);
@@ -303,12 +303,12 @@ describe('the electric plan', () => {
       return electricGeometryKey({ car, driveline: { ...driveline, rear: { ...driveline.rear!, ...axle }, power: { motors: { ...motors, rear: { ...motors.rear!, ...motor } } } } });
     };
     const other = [
-      withRear({ maxNm: 404 }), withRear({ machine: 'induction' }), withRear({}, { finalDrive: { ...driveline.rear!.finalDrive, ratio: 9.73 } }),
+      withRear({ maxNm: NewtonMetres(404) }), withRear({ machine: 'induction' }), withRear({}, { finalDrive: { ...driveline.rear!.finalDrive, ratio: 9.73 } }),
       withRear({}, { device: { kind: 'locked' } }), withCar({ tyre: { ...car.tyre, size: '235/35 R20' } }), withCar({ body: { ...car.body, wheelbaseM: Metres(2.9) } }),
       withCar({ dimensions: carById('civic-type-r-fk8')!.dimensions }), electricGeometryKey(withOneMotor('rear')), electricGeometryKey(withOneMotor('front')),
     ];
     expect(new Set([own, ...other]).size).toBe(other.length + 1);
-    expect(withRear({ maxKw: 202, maxRpm: 18000, rotorInertia: 0.05 })).toBe(own);
+    expect(withRear({ maxKw: Kilowatts(202), maxRpm: Rpm(18000), rotorInertia: KilogramSquareMetres(0.05) })).toBe(own);
     expect(withCar({ body: { ...car.body, frontShare: 0.46, cgHeightM: Metres(0.45) } })).toBe(own);
   });
 });
@@ -316,11 +316,11 @@ describe('the electric plan', () => {
 it('reads a motor’s share of its power from its torque and speed: negative while it gives back', () => {
   const omega = 600;
   const peakNm = (1000 * 180) / omega;
-  expect(motorPowerShare(peakNm, omega, 180)).toBeCloseTo(1, 9);
-  expect(motorPowerShare(peakNm / 2, omega, 180)).toBeCloseTo(0.5, 9);
-  const back = motorPowerShare(-peakNm / 2, omega, 180);
+  expect(motorPowerShare(NewtonMetres(peakNm), RadPerS(omega), Kilowatts(180))).toBeCloseTo(1, 9);
+  expect(motorPowerShare(NewtonMetres(peakNm / 2), RadPerS(omega), Kilowatts(180))).toBeCloseTo(0.5, 9);
+  const back = motorPowerShare(NewtonMetres(-peakNm / 2), RadPerS(omega), Kilowatts(180));
   // The losses take from what reaches the battery, so less comes back than was drawn.
   expect(back).toBeLessThan(0);
   expect(back).toBeGreaterThan(-0.5);
-  expect(motorPowerShare(200, 0, 180)).toBe(0);
+  expect(motorPowerShare(NewtonMetres(200), RadPerS(0), Kilowatts(180))).toBe(0);
 });

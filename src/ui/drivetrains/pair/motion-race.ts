@@ -15,6 +15,7 @@ import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
 import { parseTyreSize } from '../../../vehicle/tyre-size.ts';
 import { isCarId, type BodyCarId, type CarId } from '../../../data/ids.ts';
+import { KmPerH, type NewtonMetres } from '../../../shared/units.ts';
 
 export type { MotionScene };
 export const MOTION_SCENES: readonly MotionScene[] = ['launch', 'corner'];
@@ -57,7 +58,7 @@ export function tyreSwap(ids: PairIds): { side: 0 | 1; from: CarId } | null {
 export function motionRequests(scene: MotionScene, ids: PairIds, setup: MotionSetup): K2Request[] {
   const mu = scene === 'launch' ? SURFACE_MU[setup.surface] : 1;
   // As the launch of a layout page, but for the speed it ends at: what is compared here is the way.
-  const run: K2Request['run'] = scene === 'launch' ? { toKmh: 0, toM: START_M } : cornerRun(setup.corner);
+  const run: K2Request['run'] = scene === 'launch' ? { toKmh: KmPerH(0), toM: START_M } : cornerRun(setup.corner);
   const one = (id: CarId): K2Request => ({ car: id, lane: 'own', sized: true, figures: { cgHeightM: cgHeightOf(recordOf(id)).m }, surfaceMu: [mu, mu, mu, mu], run });
   const swap = tyreSwap(ids);
   return [...ids.map(one), ...(swap ? [{ ...one(ids[swap.side]), tyresOf: swap.from }] : [])];
@@ -85,8 +86,8 @@ export function couplingOf(id: CarId): number | null {
   return link?.kind === 'coupling' ? link.coupling.maxNm : null;
 }
 
-export const startOf = (id: CarId, record: K2Record, surface: StartSurface): StartResult => startResult(record, tyreFor(recordOf(id)).set, SURFACE_MU[surface], couplingOf(id));
+export const startOf = (id: CarId, record: K2Record, surface: StartSurface): StartResult => startResult(record, tyreFor(recordOf(id)).set, SURFACE_MU[surface], couplingOf(id) as NewtonMetres | null);
 export const gasOf = (ids: PairIds, runs: readonly K2Record[]): readonly [GasResult, GasResult] => {
   const end = sharedEndS(runs);
-  return [gasResult(runs[0]!, couplingOf(ids[0]), end), gasResult(runs[1]!, couplingOf(ids[1]), end)];
+  return [gasResult(runs[0]!, couplingOf(ids[0]) as NewtonMetres | null, end), gasResult(runs[1]!, couplingOf(ids[1]) as NewtonMetres | null, end)];
 };

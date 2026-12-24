@@ -392,11 +392,11 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
     if (!points) throw new Error(`${d.car}: a drive to both axles needs the propshaft's points`);
     if (!d.driveline.frontShaft) estimated.push('front-shaft');
     const caseBack = toCar([0, 0, (gearbox.kind === 'dct' ? dctFrame(gearbox) : transaxleFrame(gearbox)).back])[0];
-    const [first, ...rest] = points as [Vec3, ...Vec3[]];
+    const [first, ...rest] = points as [CarPoint, ...CarPoint[]];
     const front = d.driveline.diffOutputs.front;
     const x = Math.min(first[0], caseBack - UNIT_BEHIND_CASE_M);
     // A shaft inside the box is on one axis with the pinion, and so is the unit it comes from.
-    points = [wayForward === 'inside' && front ? [x, 0, front[2]] : [x, first[1], first[2]], ...rest];
+    points = [wayForward === 'inside' && front ? [x as Metres, 0 as Metres, front[2]] : [x as Metres, first[1], first[2]], ...rest];
   }
 
   const drivePlan = (which: AxleName, axle: DrivenAxle, wheels: [Vec3, Vec3], rimMm: number): DrivePlan => {
@@ -467,7 +467,7 @@ export function planDriveline(inputs: DrivelineInputs): DrivelinePlan {
     const [c, end] = [farDrive.centre, path.at(-1)!];
     const out = unit([c[0] - end[0], c[1] - end[1], c[2] - end[2]]);
     const behindUnit = d.link !== null && (hung === null || atGearbox) && !bevelBox;
-    shafts.push({ axle: far, chain: shaftChain(path, farShaft, far === 'front' ? FORWARD : BACKWARD, out, behindUnit ? BEHIND_CENTRE_M : undefined), radiusMm: farShaft.tubeOuterMm / 2 });
+    shafts.push({ axle: far, chain: shaftChain(path, farShaft, far === 'front' ? FORWARD : BACKWARD, out, (behindUnit ? BEHIND_CENTRE_M : undefined) as Metres | undefined), radiusMm: farShaft.tubeOuterMm / 2 });
   }
   if (d.link) {
     if (!path) throw new Error(`${d.car}: a drive to both axles needs the propshaft's points`);
@@ -513,7 +513,7 @@ function shaftForward(car: string, way: NonNullable<DrivelineGeometry['frontShaf
     return { axle: 'front', chain: shaftChain([start, [x - INSIDE_FLANGE_M, 0, z]], plain, FORWARD, FORWARD), radiusMm: FORWARD_R.inside, forward: 'inside' };
   }
   if (way.points.length !== 2) throw new Error(`${car}: a shaft beside the gearbox (driveline.frontShaft) is drawn as one tube between two points`);
-  const [from, to] = way.points as [Vec3, Vec3];
+  const [from, to] = way.points as [CarPoint, CarPoint];
   if (from[0] >= to[0]) throw new Error(`${car}: a shaft beside the gearbox (driveline.frontShaft) runs from the unit behind it forward to the pinion`);
   // The record says how far out and how high the tube runs; along the car its gears stand where both ends have room for them.
   const rear = spurPair(clamp(from[0], at[0] + SIDE_GEAR_AHEAD_M[0], at[0] + SIDE_GEAR_AHEAD_M[1]), from, [at[1], at[2]], car, way.teeth);
