@@ -16,6 +16,7 @@
 // Scripts and tests only; the worklet will get its driver from control/ (stage K2c).
 
 import { peakTorque } from '../engine/torque-map.ts';
+import type { MetresPerS, Newtons, Radians, SlipRatio } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -88,7 +89,7 @@ export const inputForForce = (cd: CarDrive, g: CarGear, force: number, omegaIn: 
 /** What the driver asks of the driven tyres at these loads and surfaces: GRIP_TARGET of their peak, N. */
 export function gripForce(cd: CarDrive, fz: ArrayLike<number>, surfaceMu: ArrayLike<number>): number {
   const tyre = longitudinalOf(cd.tyre);
-  return cd.driven.reduce((s, i) => s + RUN.gripTarget * tyre.peakMu(fz[i]!) * fz[i]! * surfaceMu[i]!, 0);
+  return cd.driven.reduce((s, i) => s + RUN.gripTarget * tyre.peakMu(fz[i]! as Newtons) * fz[i]! * surfaceMu[i]!, 0);
 }
 
 const mf = newMfForces();
@@ -100,7 +101,7 @@ const peaks = new WeakMap<object, Map<number, number>>();
 export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: number, fz: number): number {
   const set = cd.tyre.set;
   const at = (k: number) => {
-    mfEval(set, k, 0, 0, fz, 1, mf);
+    mfEval(set, k as SlipRatio, 0 as Radians, 0 as Radians, fz as Newtons, 1, mf);
     return mf.fx;
   };
   // The peak slip, by golden section below κ = 0.5 (every set of tyre-data.ts peaks there), cached per 10 N of load.
@@ -167,7 +168,7 @@ export function bestWheelForce(cd: CarDrive, v: number): { force: number; gear: 
 
 /** Steady top speed with this road load, m/s, and the gear it is reached in. @source gearboxes/top-speed */
 export function steadyTopSpeed(cd: CarDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(cd.car)): { v: number; gear: string } {
-  const surplus = (v: number) => (bestWheelForce(cd, v)?.force ?? 0) - roadLoadN(rl, v, 0);
+  const surplus = (v: number) => (bestWheelForce(cd, v)?.force ?? 0) - roadLoadN(rl, v as MetresPerS, 0 as Radians);
   let lo = 5;
   let hi = 150;
   for (let i = 0; i < 80; i++) {
@@ -265,7 +266,7 @@ export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
     const { front, rear } = chassis.axleLoads();
     fz.set([front / 2, front / 2, rear / 2, rear / 2]);
     const grip = gripForce(cd, fz, dry);
-    const resist = v > 0 ? roadLoadN(rl, v, 0) : 0;
+    const resist = v > 0 ? roadLoadN(rl, v as MetresPerS, 0 as Radians) : 0;
     const gear = cd.gears[g]!;
     // The engine turns with the driven wheels and their slip at the force the tyres pull now.
     const tyreForce = masses.body * a + resist;

@@ -20,6 +20,7 @@
 // The numbers of each kind are choices of the model that order the kinds the way the plan's article describes them (a
 // motor on the column is the weakest, on the rack the strongest); none is a maker's figure.
 
+import { Newtons, Radians, SlipRatio } from '../shared/units.ts';
 import type { Tyre } from '../vehicle/tyre.ts';
 import { mfForces, newMfForces } from '../vehicle/tyre.ts';
 import type { SteeringAssist } from './steering.ts';
@@ -64,7 +65,7 @@ const mf = newMfForces();
  */
 export function tyreAligning(tyre: Tyre, fz: number, fy: number): { alpha: number; mz: number; pneumaticTrail: number } {
   const force = (a: number): number => {
-    mfForces(tyre.set, 'left', 0, -a, 0, fz, 1, mf);
+    mfForces(tyre.set, 'left', SlipRatio(0), Radians(-a), Radians(0), Newtons(fz), 1, mf);
     return mf.fy;
   };
   if (!(fy > 0)) return { alpha: 0, mz: 0, pneumaticTrail: NaN };
@@ -81,7 +82,7 @@ export function tyreAligning(tyre: Tyre, fz: number, fy: number): { alpha: numbe
     else hi = mid;
   }
   const alpha = (lo + hi) / 2;
-  mfForces(tyre.set, 'left', 0, -alpha, 0, fz, 1, mf);
+  mfForces(tyre.set, 'left', SlipRatio(0), Radians(-alpha), Radians(0), Newtons(fz), 1, mf);
   // A left-pushing force from a negative α: the aligning moment turns the wheel back to the right, M_z < 0.
   return { alpha, mz: mf.mz, pneumaticTrail: -mf.mz / mf.fy };
 }

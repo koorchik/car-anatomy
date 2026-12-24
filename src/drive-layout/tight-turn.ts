@@ -7,6 +7,7 @@
 // Which way the forces go: on one speed of the shafts the front wheels are too slow for their longer way and drag, the
 // rear ones too fast and push.
 
+import type { Newtons } from '../shared/units.ts';
 import type { DrivelineGround, DrivelineFrame } from './driveline-frame.ts';
 import type { AxleName } from '../drivetrain/driveline-record.ts';
 import type { TwoAxleDrive } from '../drivetrain/driveline.ts';
@@ -59,7 +60,7 @@ export interface TurnCar {
 /** The most torque the tyres let the tied axles hold against each other, N·m in the shafts to the axles (windup.ts), for these wheel loads. */
 export function turnCapNm(drive: TwoAxleDrive, fz: ArrayLike<number>, mu: number): number {
   const axle = (left: number, ratio: number): { gripN: number; radiusM: number } => ({
-    gripN: longitudinalPeakN(drive.tyre.set, Math.max(0, fz[left]!), 0, mu) + longitudinalPeakN(drive.tyre.set, Math.max(0, fz[left + 1]!), 0, mu),
+    gripN: longitudinalPeakN(drive.tyre.set, Math.max(0, fz[left]!) as Newtons, 0, mu) + longitudinalPeakN(drive.tyre.set, Math.max(0, fz[left + 1]!) as Newtons, 0, mu),
     radiusM: drive.radius[left]! / ratio,
   });
   return windupLimitNm(axle(0, drive.front.ratio), axle(2, drive.rear.ratio));
@@ -199,8 +200,8 @@ export function turnOverlay(run: TurnRun, m: K2Moment, car: TurnCar, out: Overla
     out.fz[w] = fz;
     out.fx[w] = m.fx[w]!;
     out.fy[w] = m.fy[w]!;
-    out.dx[w] = longitudinalPeakN(set, fz, 0, mu);
-    out.dy[w] = lateralPeakN(set, fz, 0, mu);
+    out.dx[w] = longitudinalPeakN(set, fz as Newtons, 0, mu);
+    out.dy[w] = lateralPeakN(set, fz as Newtons, 0, mu);
     out.kappa[w] = Math.abs(m.v) > STANDS_MS ? waySlip(m, w) : 0;
     out.kappaPeak[w] = peak.at(fz, mu);
     out.steer[w] = w < 2 ? m.steer : 0;

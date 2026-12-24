@@ -20,7 +20,7 @@
 // the road load of the car on top; the brake balance says which axle gets there first. Each figure says what it leaves
 // out where it is defined.
 
-import { G, RAD_PER_DEG } from '../shared/units.ts';
+import { G, MetresPerS, Newtons, RAD_PER_DEG, Radians, SlipRatio } from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisSpec, DamperKind, SolidAxleLinkage, SwayBarSpec, TwistBeamLinkage } from './spec.ts';
 import { buildChassis, type Chassis } from './chassis.ts';
 import { ChassisAxle, newWheelSample } from './chassis-axle.ts';
@@ -511,7 +511,7 @@ const mf = newMfForces();
 /** Side force of one tyre at slip angle α (rad), inclination γ, load F_z, N. */
 function sideForce(tyre: Tyre, side: 'left' | 'right', alpha: number, gamma: number, fz: number): number {
   if (!(fz > 0)) return 0;
-  mfForces(tyre.set, side, 0, alpha, gamma, fz, 1, mf);
+  mfForces(tyre.set, side, SlipRatio(0), Radians(alpha), Radians(gamma), Newtons(fz), 1, mf);
   return mf.fy;
 }
 
@@ -589,7 +589,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     const [cL, cR] = rolled ? anglesAt(k, a * suspensionShare) : anglesAt(k, 0);
     const p = rolled ? phi(k, a) : 0;
     const lim = (g: number): number => Math.max(-INCLINATION_MAX, Math.min(INCLINATION_MAX, g));
-    return [lim(inclinationOf('left', cL - p)), lim(inclinationOf('right', cR + p))];
+    return [lim(inclinationOf('left', Radians(cL - p))), lim(inclinationOf('right', Radians(cR + p)))];
   };
   const steerOf = (k: number, a: number): number => {
     const [, , toeL, toeR] = anglesAt(k, a);
@@ -628,7 +628,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
       const [fzL, fzR] = loads(k, a, true);
       const [gL, gR] = inclinations(k, a, true);
       const { set } = tyres[k];
-      const peak = lateralPeakN(set, fzL, gL) + camberThrustN(set, fzL, gL) + lateralPeakN(set, fzR, gR) + camberThrustN(set, fzR, gR);
+      const peak = lateralPeakN(set, Newtons(fzL), gL) + camberThrustN(set, Newtons(fzL), Radians(gL)) + lateralPeakN(set, Newtons(fzR), gR) + camberThrustN(set, Newtons(fzR), Radians(gR));
       if (m * a * share[k] > peak) return k;
     }
     return -1;
@@ -664,7 +664,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const axleLoad = (a: number): [number, number] => [m * G * c.frontShare + (m * a * h) / L, m * G * (1 - c.frontShare) - (m * a * h) / L];
   const peaks = (a: number): [number, number] => {
     const [ff, fr] = axleLoad(a);
-    return [2 * longitudinalPeakN(tyres[0].set, ff / 2), 2 * longitudinalPeakN(tyres[1].set, Math.max(0, fr) / 2)];
+    return [2 * longitudinalPeakN(tyres[0].set, Newtons(ff / 2)), 2 * longitudinalPeakN(tyres[1].set, Newtons(Math.max(0, fr) / 2))];
   };
   const search = (holds: (a: number) => boolean): [number, number] => {
     let lo = 0;
@@ -696,7 +696,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   for (let i = 0; i <= steps; i++) {
     const v = (BRAKING_FROM_MS * i) / steps;
     const w = i === 0 || i === steps ? 1 : i % 2 === 1 ? 4 : 2;
-    brakingM += (w * v) / (brakingAcc + roadLoadN(rl, v, 0) / m);
+    brakingM += (w * v) / (brakingAcc + roadLoadN(rl, MetresPerS(v), Radians(0)) / m);
   }
   brakingM *= BRAKING_FROM_MS / steps / 3;
 
@@ -705,7 +705,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const rides = lins.map((lin, k) => {
     const corner = c.corners[2 * k]!;
     const patch = patchLengthM(corner.tyre.freeRadiusM, corner.staticN / corner.tyre.kt);
-    return controlledRide(lin, axleSpecs[k]!.axle.damper.kind, patch, tyreAt(spec.tyre, corner.staticN));
+    return controlledRide(lin, axleSpecs[k]!.axle.damper.kind, patch, tyreAt(spec.tyre, Newtons(corner.staticN)));
   });
   const transferN = (m * G * h) / L;
   const sink = (k: number, antiPct: number): number => {

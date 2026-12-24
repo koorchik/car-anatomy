@@ -8,7 +8,7 @@
 // computes it ahead in portions (advance), like the shaker's points; portions give the numbers of one go.
 // Pure: no DOM, no text.
 
-import { G } from '../shared/units.ts';
+import { G, type Newtons } from '../shared/units.ts';
 import { comfortBands, RideMeter, type ComfortBand, type RideResult } from './comfort.ts';
 import { lineariseQuarter, roughRoadEstimate, type QuarterLinear, type RoughRoadEstimate } from './evaluate.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
@@ -61,7 +61,7 @@ export function resolveRoughCorner(corner: CornerSpec, setup: CornerSetup, scene
 export const roughProfile = (scene: RoughScene): Iso8608Road => new Iso8608Road({ roadClass: scene.roadClass, seed: ROUGH_SEED });
 
 /** The tyre that judges grip, fitted to the corner's static load. */
-export const roughTyre = (rc: ResolvedCorner): Tyre => tyreAt(rc.corner.tyre, (rc.sprungKg + rc.unsprungKg) * G);
+export const roughTyre = (rc: ResolvedCorner): Tyre => tyreAt(rc.corner.tyre, ((rc.sprungKg + rc.unsprungKg) * G) as Newtons);
 
 /** The ride triangle of one run, with the words ISO 2631-1 gives its comfort. */
 export interface RoughResult extends RideResult {

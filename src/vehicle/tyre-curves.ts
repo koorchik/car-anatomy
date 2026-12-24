@@ -4,7 +4,7 @@
 // left tyre with the slip angle positive, so the side force points to the wheel's right; the plots show it positive.
 // No DOM and no text.
 
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { RAD_PER_DEG, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
 import { inclinationOf, mfForces, newMfForces } from './tyre.ts';
 import type { MfSet } from './tyre-data.ts';
 
@@ -19,7 +19,7 @@ export interface TyrePoint {
 
 /** The left tyre at slip angle α, slip κ and camber (ISO), all in rad, under load `fz`. */
 export function tyrePoint(set: MfSet, fz: number, alpha: number, kappa: number, camber: number): TyrePoint {
-  mfForces(set, 'left', kappa, alpha, inclinationOf('left', camber), fz, 1, o);
+  mfForces(set, 'left', kappa as SlipRatio, alpha as Radians, inclinationOf('left', camber as Radians), fz as Newtons, 1, o);
   return { fx: o.fx, fy: -o.fy, mz: o.mz };
 }
 

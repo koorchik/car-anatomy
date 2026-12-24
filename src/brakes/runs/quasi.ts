@@ -21,7 +21,7 @@
 //
 // No DOM, no t().
 
-import { G } from '../../shared/units.ts';
+import { G, type Newtons, type Radians, type SlipRatio } from '../../shared/units.ts';
 import { axleUsage, newAxleUsage, type GripChassis } from '../../suspension/lap.ts';
 import { peakSlip } from '../../suspension/braking-peak.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
@@ -128,7 +128,7 @@ export class QuasiBraking {
     const { grip, radius, overrun } = this.car;
     const { system, cap, peak, perPa, most } = this;
     const m = grip.massKg;
-    const drag = (this.dragN = roadLoadN(grip.roadLoad, ask.v, 0) as N);
+    const drag = (this.dragN = roadLoadN(grip.roadLoad, ask.v, 0 as Radians));
     for (let w = 0; w < WHEELS; w++) this.omega[w] = ask.v / radius[w < RL ? 0 : 1];
 
     this.gear = -1;
@@ -284,8 +284,8 @@ export class QuasiBraking {
       const near = usage.fz[2 * k]!;
       const far = usage.fz[2 * k + 1]!;
       // An axle that the braking has lifted holds nothing and is asked for nothing.
-      const across = near + far > 0 ? usage.fy[k]! / (lateralPeakN(set, near) + lateralPeakN(set, far)) : 0;
-      peak[k] = (longitudinalPeakN(set, near) + longitudinalPeakN(set, far)) * Math.sqrt(Math.max(0, 1 - across * across));
+      const across = near + far > 0 ? usage.fy[k]! / (lateralPeakN(set, near as Newtons) + lateralPeakN(set, far as Newtons)) : 0;
+      peak[k] = (longitudinalPeakN(set, near as Newtons) + longitudinalPeakN(set, far as Newtons)) * Math.sqrt(Math.max(0, 1 - across * across));
       // On ice a low gear asks more of its tyres than they have; the rest of the hold is lost in their sliding.
       engine[k] = Math.min(peak[k]!, hold * (overrun?.shares[k] ?? 0));
       cap[k] = peak[k]! - engine[k]!;
@@ -357,7 +357,7 @@ function slipTable(tyre: Tyre, peak: number): Float64Array {
   const o = newMfForces();
   const out = new Float64Array(TABLE_POINTS + 1);
   for (let i = 1; i <= TABLE_POINTS; i++) {
-    mfEval(tyre.set, (-peak * i) / TABLE_POINTS, 0, 0, tyre.wheelLoadN, 1, o);
+    mfEval(tyre.set, ((-peak * i) / TABLE_POINTS) as SlipRatio, 0 as Radians, 0 as Radians, tyre.wheelLoadN, 1, o);
     out[i] = -o.fx;
   }
   const most = out[TABLE_POINTS]!;

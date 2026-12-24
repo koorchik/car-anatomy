@@ -6,6 +6,7 @@
 // Speed in km/h, unsprung mass in kg.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { Newtons } from '../src/shared/units.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { factorySetup, resolveCorner, type DamperPreset } from '../src/suspension/setup.ts';
 import { QuarterSim } from '../src/suspension/quarter.ts';
@@ -48,7 +49,7 @@ const sweep = ['zeta,aw,acc_rms,dlc,travel_mm,grip,air'];
 for (let zeta = 0.05; zeta <= 1.0001; zeta += 0.05) {
   const r = resolveCorner(corner, { ...factory, damper: zeta });
   const lin = lineariseQuarter(r);
-  const e = roughRoadEstimate(lin, road, { patchM: r.tyre.patchM, tyre: tyreAt(corner.tyre, lin.staticN) });
+  const e = roughRoadEstimate(lin, road, { patchM: r.tyre.patchM, tyre: tyreAt(corner.tyre, Newtons(lin.staticN)) });
   console.log(`${fix(zeta, 2)}   ${fix(e.comfortAw)}     ${fix(e.bodyAccRms)}   ${fix(e.dlc, 4)}  ${fix(e.travelRmsM * 1000, 2).padStart(6)}     ` +
     `${fix(e.availableGrip * 100, 2)}   ${fix(e.airShare * 100, 3)}`);
   sweep.push([zeta, e.comfortAw, e.bodyAccRms, e.dlc, e.travelRmsM * 1000, e.availableGrip, e.airShare].map((v) => +v.toFixed(6)).join(','));
@@ -57,7 +58,7 @@ writeFileSync(`${dir}/damping-sweep.csv`, sweep.join('\n') + '\n');
 
 // The same road in time.
 const lin = lineariseQuarter(rc);
-const tyre = tyreAt(corner.tyre, lin.staticN);
+const tyre = tyreAt(corner.tyre, Newtons(lin.staticN));
 const estimate = roughRoadEstimate(lin, road, { patchM: rc.tyre.patchM, tyre });
 const sim = new QuarterSim(rc, new RoadBuffer(new Iso8608Road({ roadClass, seed }), rc.tyre.freeRadiusM, rc.tyre.patchM), speed);
 sim.reset(0);

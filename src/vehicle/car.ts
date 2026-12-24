@@ -10,7 +10,7 @@
 //
 // A record is written with plain numbers and becomes a CarRecord in defineCar (define-car.ts), which checks it.
 
-import { Metres, type Along, type Kilograms, type KilogramSquareMetres, type KmPerH, type Seconds, type SquareMetres } from '../shared/units.ts';
+import { Metres, SquareMetres, type Along, type Kilograms, type KilogramSquareMetres, type KmPerH, type Seconds } from '../shared/units.ts';
 import type { CgKnown } from './cg-height.ts';
 import { drivingMassKg } from './mass.ts';
 import { roadLoadCoeffs, type RoadLoad } from './road-load.ts';
@@ -200,7 +200,7 @@ export function vehicleSpec(car: CarBody & Partial<Pick<CarRecord, 'mount'>>): O
     carId: car.id,
     massKg: drivingMassKg(car),
     roadLoad: roadLoadCoeffs(car),
-    clA: 0,
+    clA: SquareMetres(0),
     tyreRadiusM: drivenTyreRadiusM(car),
     drive: car.drive,
     drivenShare: drivenShare(car),

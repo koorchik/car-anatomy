@@ -27,7 +27,9 @@ import type { Chassis } from './chassis.ts';
 import { rollModel } from './statics.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
 import { fitTyre, sizeFactors } from '../tyres/size.ts';
-import { BarGauge, G } from '../shared/units.ts';
+import {
+  BarGauge, G, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, type FrictionCoefficient, type Kilograms, type MetresPerS, type MetresPerS2, type Radians,
+} from '../shared/units.ts';
 import { onBothAxles, type AxleSizes, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { cgHeightM, type CarBody } from '../vehicle/car.ts';
 import { newGripLimit, simulateLap, type AxleGripModel, type GripLimit, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -83,7 +85,7 @@ export interface GripChassis {
 }
 
 /** The lap's tyre fitted to a car of mass `massKg`: nominal load m·g/4, peaks across and along at that load (tyreAt). */
-const fittedTyre = (id: TyreId, massKg: number, across: number, along: number): Tyre => tyreAt(id, (massKg * G) / 4, across, along);
+const fittedTyre = (id: TyreId, massKg: number, across: number, along: number): Tyre => tyreAt(id, ((massKg * G) / 4) as Newtons, across as FrictionCoefficient, along as FrictionCoefficient);
 
 /** Bisection steps for the skidpad and the braking, and the secant steps of the tyre's peaks that give them.
  *  @source suspension/numerics */
@@ -108,7 +110,7 @@ function skidpadOf(gc: GripChassis): number {
   const model = gripModel(gc);
   const lim = newGripLimit();
   return heldFixedPoint((ay) => {
-    model.limit(0, 0, ay, G, lim);
+    model.limit(0 as MetresPerS, 0 as MetresPerS2, ay as MetresPerS2, G, lim);
     return lim.ayMax;
   });
 }
@@ -118,7 +120,7 @@ function brakingOf(gc: GripChassis): number {
   const model = gripModel(gc);
   const lim = newGripLimit();
   return heldFixedPoint((a) => {
-    model.limit(0, -a, 0, G, lim);
+    model.limit(0 as MetresPerS, -a as MetresPerS2, 0 as MetresPerS2, G, lim);
     return lim.brakeMax;
   });
 }
@@ -188,7 +190,7 @@ export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } 
     transferPerAy: [(front * massKg * cgHeight) / track, ((1 - front) * massKg * cgHeight) / track],
     transferFrom: 'estimate',
     aeroHeightM: AERO_HEIGHT_ESTIMATE_M,
-    roadLoad: { a: 0, b: 0, c: 0, aeroC: 0, massKg },
+    roadLoad: { a: Newtons(0), b: NewtonSecondsPerMetre(0), c: NewtonS2PerM2(0), aeroC: NewtonS2PerM2(0), massKg: massKg as Kilograms },
     driven: [true, true],
     mu: tyre.mu,
   }, tyre, BRAKING_OVER_CORNERING[tyre.id]).tyres[0].set;
@@ -238,7 +240,7 @@ function refitted(car: CarBody, tyre: TyreSpec, made: CarBody): GripChassis {
   const sizes = (c: CarBody): readonly [string, string] => [c.tyre.size, c.tyre.sizeRear ?? c.tyre.size];
   const at = (k: 0 | 1): Tyre => {
     const ratio = loadRatio(parseTyreSize(sizes(car)[k]), parseTyreSize(sizes(made)[k]));
-    return ratio === 1 ? stock : tyreAt(tyre.id, stock.wheelLoadN * ratio, stock.set.PDY1 * stock.set.LMUY, stock.set.PDX1 * stock.set.LMUX);
+    return ratio === 1 ? stock : tyreAt(tyre.id, (stock.wheelLoadN * ratio) as Newtons, (stock.set.PDY1 * stock.set.LMUY) as FrictionCoefficient, (stock.set.PDX1 * stock.set.LMUX) as FrictionCoefficient);
   };
   return { ...gripChassisFor(car, tyre), tyres: [at(0), at(1)] };
 }
@@ -304,7 +306,7 @@ export function gripChassisOf(chassis: Chassis, tyre: TyreSpec = TYRES[chassis.s
  */
 export function wheelLoads(gc: GripChassis, v: number, ax: number, ay: number, n: number, out: number[]): void {
   const m = gc.massKg;
-  const off = (m * ax * gc.cgHeightM + aeroDragN(gc.roadLoad, v) * gc.aeroHeightM) / gc.wheelbaseM;
+  const off = (m * ax * gc.cgHeightM + aeroDragN(gc.roadLoad, v as MetresPerS) * gc.aeroHeightM) / gc.wheelbaseM;
   const half0 = Math.max(0, m * n * gc.frontShare - off) / 2;
   const half1 = Math.max(0, m * n * (1 - gc.frontShare) + off) / 2;
   const t0 = gc.tracks[0];
@@ -354,8 +356,8 @@ function peaksAt(gc: GripChassis, out: AxleGrip, friction: readonly [number, num
   for (let k = 0; k < 2; k++) {
     const p = gc.tyres[k as 0 | 1].set;
     const mu = friction[k]!;
-    out.lateralN[k] = lateralPeakN(p, fz[2 * k]!, 0, mu) + lateralPeakN(p, fz[2 * k + 1]!, 0, mu);
-    out.longitudinalN[k] = longitudinalPeakN(p, fz[2 * k]!, 0, mu) + longitudinalPeakN(p, fz[2 * k + 1]!, 0, mu);
+    out.lateralN[k] = lateralPeakN(p, fz[2 * k]! as Newtons, 0, mu) + lateralPeakN(p, fz[2 * k + 1]! as Newtons, 0, mu);
+    out.longitudinalN[k] = longitudinalPeakN(p, fz[2 * k]! as Newtons, 0, mu) + longitudinalPeakN(p, fz[2 * k + 1]! as Newtons, 0, mu);
   }
   return out;
 }
@@ -390,10 +392,10 @@ export function gripModel(gc: GripChassis): AxleGripModel {
         brake += left;
         if (gc.driven[k]) drive += left;
       }
-      out.ayMax = ayMax;
+      out.ayMax = ayMax as MetresPerS2;
       // An axle past its peak across has no state to brake or drive from: the lap must not get there.
-      out.brakeMax = overfull ? 0 : brake / m;
-      out.driveMax = overfull ? 0 : drive / m;
+      out.brakeMax = (overfull ? 0 : brake / m) as MetresPerS2;
+      out.driveMax = (overfull ? 0 : drive / m) as MetresPerS2;
     },
   };
 }
@@ -453,7 +455,7 @@ function usageOfGrip(gc: GripChassis, g: AxleGrip, v: number, ax: number, ay: nu
   out.fy[1] = m * ay * (1 - gc.frontShare);
   const lat0 = g.lateralN[0] > 0 ? Math.abs(out.fy[0]) / g.lateralN[0] : Infinity;
   const lat1 = g.lateralN[1] > 0 ? Math.abs(out.fy[1]) / g.lateralN[1] : Infinity;
-  const force = m * ax + roadLoadN(gc.roadLoad, v, 0);
+  const force = m * ax + roadLoadN(gc.roadLoad, v as MetresPerS, 0 as Radians);
   const takes0 = force < 0 || gc.driven[0];
   const takes1 = force < 0 || gc.driven[1];
   const need = Math.abs(force);

@@ -24,7 +24,7 @@ import { awdBestWheelForce, awdSteadyTopSpeed } from '../src/drivetrain/awd-figu
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
-import { G, KG_PER_LB, MPS_PER_MPH, N_PER_LBF } from '../src/shared/units.ts';
+import { G, KG_PER_LB, MetresPerS, MPS_PER_MPH, N_PER_LBF, Radians, Watts } from '../src/shared/units.ts';
 import { M_PER_IN } from '../src/shared/units.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
 import { AIR_DENSITY } from '../src/vehicle/constants.ts';
@@ -278,8 +278,8 @@ function report(cal: Calibration): void {
   for (const car of CAR_LIST) {
     const rl = roadLoadCoeffs(car, cal.trim);
     const rule = car.roadLoad ? 'epa' : cal.trim.cars[car.id]!.rule;
-    const f = (kmh: number): string => roadLoadN(rl, kmh / 3.6, 0).toFixed(0).padStart(10);
-    const lap = topSpeed({ roadLoad: rl }, lapPeakPowerW(car), DRIVELINE.efficiency) * 3.6;
+    const f = (kmh: number): string => roadLoadN(rl, MetresPerS(kmh / 3.6), Radians(0)).toFixed(0).padStart(10);
+    const lap = topSpeed({ roadLoad: rl }, Watts(lapPeakPowerW(car)), DRIVELINE.efficiency) * 3.6;
     // A car the gearbox model drives reaches its top speed there, on two driven wheels or four (stage K16a); the lap's
     // ideal gearbox comes after it (K7).
     const awd = drives(car) ? null : fourWheelDrive(car.id);

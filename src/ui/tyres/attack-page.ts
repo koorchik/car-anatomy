@@ -509,7 +509,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
       const { laps, done } = this.shown!.result;
       if (this.state.lap + 1 >= laps.length) {
         // The last lap ends the drive; a lap still being worked out is waited for on the line.
-        this.clock = Seconds(lapTime);
+        this.clock = lapTime;
         if (done) this.play(false);
         return;
       }

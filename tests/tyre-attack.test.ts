@@ -9,7 +9,7 @@ import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { attackSpec, type AttackChoice } from '../src/lubrication/attack-scenario.ts';
 import { lapFor, lapPowertrain } from '../src/lubrication/scenario.ts';
-import { BarGauge, Celsius, G, Inches, Millimetres } from '../src/shared/units.ts';
+import { BarGauge, Celsius, G, Inches, MetresPerS, MetresPerS2, Millimetres } from '../src/shared/units.ts';
 import { axleUsage, gripModel, onSurface } from '../src/suspension/lap.ts';
 import { AttackRun, bestLap, lapOnShares, runAttack, type AttackLap, type AttackSpec } from '../src/tyres/attack.ts';
 import { evenShares, withTyreHeat, type AxleShares } from '../src/tyres/lap-heat.ts';
@@ -41,7 +41,7 @@ const withBrakeCap = <M extends GripModel>(grip: M, cap: number): M => ({
   ...grip,
   limit(v, ax, ay, n, out) {
     grip.limit(v, ax, ay, n, out);
-    out.brakeMax = Math.min(out.brakeMax, cap);
+    out.brakeMax = MetresPerS2(Math.min(out.brakeMax, cap));
   },
 });
 
@@ -63,7 +63,7 @@ describe('the grip of a warm tyre on the lap', () => {
       const out = newGripLimit();
       const grip = withTyreHeat(gripModel(car.chassis), shares);
       grip.at!(0);
-      grip.limit(30, 0, 5, G, out);
+      grip.limit(MetresPerS(30), MetresPerS2(0), MetresPerS2(5), G, out);
       return out;
     };
     const own = limitAt(evenShares(n, 1));
@@ -100,7 +100,7 @@ describe('the grip of a warm tyre on the lap', () => {
     for (let i = 0; i < n; i += 13) for (const v of [15, 40]) for (const ax of [-10, 0, 4]) for (const ay of [-9, 0, 5, 11]) {
       for (const [grip, out] of [[one, a], [other, b]] as const) {
         grip.at!(i);
-        grip.limit(v, ax, ay, G, out);
+        grip.limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), G, out);
       }
       if (a.brakeMax === 9) capped++;
       for (const key of ['ayMax', 'brakeMax', 'driveMax'] as const) expect(Math.abs(a[key] - b[key]), `${key} at ${i}`).toBeLessThan(1e-9);
@@ -113,7 +113,7 @@ describe('the grip of a warm tyre on the lap', () => {
     const [a, b] = [newGripLimit(), newGripLimit()];
     for (const [grip, out] of [[withTyreHeat(withTyreHeat(gripModel(car.chassis), wavy), half), a], [withTyreHeat(withTyreHeat(gripModel(car.chassis), half), wavy), b]] as const) {
       grip.at!(40);
-      grip.limit(30, 0, 0, G, out);
+      grip.limit(MetresPerS(30), MetresPerS2(0), MetresPerS2(0), G, out);
     }
     expect(a.ayMax).toBeCloseTo(b.ayMax, 12);
     expect(a.ayMax).toBeLessThan(0.6 * car.tyre.mu * G);

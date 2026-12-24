@@ -10,7 +10,7 @@ import { DISC_DAMPER, DISC_HUB, DISC_REFERENCE_MM, discInertia, DMF_DAMPER, DRY_
 import { CASE_INERTIA, FINAL_DRIVE_EFFICIENCY, PINION_INERTIA, PROPSHAFT_FITTINGS, SIDE_INERTIA, tubeInertia } from '../drivetrain/final-drive.ts';
 import type { DamperDef, DifferentialDef, FrictionDef, SpinLossDef } from '../drivetrain/spec.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
-import { G } from '../shared/units.ts';
+import { G, Kilograms, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre } from '../shared/units.ts';
 import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import { AIR_DENSITY } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
@@ -110,7 +110,7 @@ const SETTLED = { t: 60, v: 0 };
  * is bound by that.
  */
 export function axleGripN(v: Pick<DesignVehicle, 'tyre' | 'drive' | 'both'>, frontN: number, rearN: number, at = SETTLED): number {
-  const pair = (load: number, tyre = v.tyre): number => 2 * longitudinalPeakN(tyre.set, load / 2);
+  const pair = (load: number, tyre = v.tyre): number => 2 * longitudinalPeakN(tyre.set, Newtons(load / 2));
   if (!v.both) return pair(v.drive === 'rwd' ? rearN : frontN);
   const front = pair(frontN, v.both.tyres?.[0]);
   const rear = pair(rearN, v.both.tyres?.[1]);
@@ -218,7 +218,7 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
   const m = d.massKg;
   const c = 0.5 * AIR_DENSITY * d.cdA;
   // The rolling part from C_rr; the speed-linear part per kg as the base car has it; drag from C_dA.
-  const roadLoad: RoadLoadCoeffs = { a: d.crr * m * G, b: (own.b / own.massKg) * m, c, aeroC: (c * own.aeroC) / own.c, massKg: m };
+  const roadLoad: RoadLoadCoeffs = { a: Newtons(d.crr * m * G), b: NewtonSecondsPerMetre((own.b / own.massKg) * m), c: NewtonS2PerM2(c), aeroC: NewtonS2PerM2((c * own.aeroC) / own.c), massKg: Kilograms(m) };
   const drive = driveCarById(d.car);
   const other = d.drive === 'rwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
   let propshaft = 0;

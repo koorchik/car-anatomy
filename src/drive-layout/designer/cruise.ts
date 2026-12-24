@@ -9,6 +9,7 @@
 // pedal, from which a coupling is clamped, is the share of the engine's full force that the road load and these losses ask
 // for in the highest gear. tests/drivetrain-designer.test.ts holds it to the whole core. No DOM, no text.
 
+import { Newtons, Radians, SlipRatio } from '../../shared/units.ts';
 import { mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 
 export interface CruiseCar {
@@ -75,7 +76,7 @@ interface Balance {
 function balance(car: CruiseCar, lead: number, pedal: number): Balance {
   const { v, roadN, tyre, loadN } = car;
   const force = (axle: 0 | 1, kappa: number): number => {
-    mfEval(tyre.set, kappa, 0, 0, loadN[axle] / 2, 1, mf);
+    mfEval(tyre.set, SlipRatio(kappa), Radians(0), Radians(0), Newtons(loadN[axle] / 2), 1, mf);
     return 2 * mf.fx;
   };
   let [k1, k2, f2] = [0, 0, 0];

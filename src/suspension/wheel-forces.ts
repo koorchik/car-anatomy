@@ -36,6 +36,7 @@
 //
 // No DOM and no allocation per call: ChassisSim calls it in every evaluation.
 
+import type { MetresPerS, Newtons, Radians } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { chassisTyres } from './chassis-tyres.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
@@ -136,8 +137,8 @@ export class WheelForces {
     for (let i = 0; i < 4; i++) {
       load += fz[i]!;
       const tyre = this.tyres[i < 2 ? 0 : 1];
-      o.limitXN[i] = longitudinalPeakN(tyre, fz[i]!, 0, mu[i]);
-      o.limitYN[i] = lateralPeakN(tyre, fz[i]!, 0, mu[i]);
+      o.limitXN[i] = longitudinalPeakN(tyre, fz[i]! as Newtons, 0, mu[i]);
+      o.limitYN[i] = lateralPeakN(tyre, fz[i]! as Newtons, 0, mu[i]);
       o.atLimit[i] = 0;
     }
     // Across: the axle's share, by load.
@@ -157,8 +158,8 @@ export class WheelForces {
     }
     // Along: drag on the body, rolling resistance in the patches by load, the brakes or the drive for the rest.
     const dir = v > 0 ? 1 : v < 0 ? -1 : 0;
-    const drag = -dir * aeroDragN(rl, v);
-    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, v, 0) - aeroDragN(rl, v));
+    const drag = -dir * aeroDragN(rl, v as MetresPerS);
+    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, v as MetresPerS, 0 as Radians) - aeroDragN(rl, v as MetresPerS));
     let sumRolling = 0;
     for (let i = 0; i < 4; i++) {
       o.rollingN[i] = load > 0 ? (rolling * fz[i]!) / load : 0;

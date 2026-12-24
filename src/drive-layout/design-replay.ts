@@ -6,6 +6,7 @@
 // is drawn, so the picture agrees with itself also where the drawn teeth stand for a pair the box holds
 // (scene/driveline/design-inputs.ts). Wheels go FL, FR, RL, RR; pairs go front, rear. No DOM, no three.js, no text.
 
+import type { Newtons } from '../shared/units.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
@@ -143,8 +144,8 @@ export function replayOverlay(m: K2Moment, car: ReplayCar, shafts: readonly stri
     out.fz[i] = fz;
     out.fx[i] = m.fx[i]!;
     out.fy[i] = m.fy[i]!;
-    out.dx[i] = longitudinalPeakN(car.tyre, fz, 0, car.surfaceMu);
-    out.dy[i] = lateralPeakN(car.tyre, fz, 0, car.surfaceMu);
+    out.dx[i] = longitudinalPeakN(car.tyre, fz as Newtons, 0, car.surfaceMu);
+    out.dy[i] = lateralPeakN(car.tyre, fz as Newtons, 0, car.surfaceMu);
     out.kappa[i] = m.kappa[i]!;
     out.kappaPeak[i] = car.peak.at(fz, car.surfaceMu);
     out.steer[i] = i < 2 ? m.steer : 0;

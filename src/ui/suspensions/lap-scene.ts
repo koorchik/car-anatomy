@@ -22,7 +22,7 @@ import type { RouteTarget } from '../../shell/router.ts';
 import { gripChassisFor, type GripChassis } from '../../suspension/lap.ts';
 import { newWheelGrip, OVERFULL, wheelGrip, type WheelGrip, type WheelSplit } from '../../suspension/lap-wheels.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
-import { G, Metres } from '../../shared/units.ts';
+import { G, Metres, Seconds } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../../vehicle/track.ts';
@@ -287,7 +287,7 @@ export class LapScene {
   private distance(): Metres | null {
     const lap = this.lap();
     if (!lap) return null;
-    sampleLap(lap.trace, this.tau, this.sample);
+    sampleLap(lap.trace, Seconds(this.tau), this.sample);
     return this.sample.s;
   }
 
@@ -396,7 +396,7 @@ export class LapScene {
       if (this.tau >= trace.lapTime) this.tau -= trace.lapTime;
     }
     const smp = this.sample;
-    sampleLap(trace, this.tau, smp);
+    sampleLap(trace, Seconds(this.tau), smp);
     wheelGrip(this.data!.gc, smp.v, smp.ax, smp.ay, G + smp.av, split, this.wheels);
     f.index = smp.index;
     f.x = smp.x;

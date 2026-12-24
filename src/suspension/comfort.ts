@@ -19,6 +19,7 @@
 //
 // Nothing here knows text: the comfort scale returns keys, the interface names them.
 
+import type { Newtons } from '../shared/units.ts';
 import type { Tyre } from '../vehicle/tyre.ts';
 import { lateralPeakN } from '../vehicle/tyre.ts';
 
@@ -235,7 +236,7 @@ export class LoadMeter {
   constructor(staticN: number, tyre: Tyre) {
     this.staticN = staticN;
     this.tyre = tyre;
-    this.peakStatic = lateralPeakN(tyre.set, staticN);
+    this.peakStatic = lateralPeakN(tyre.set, staticN as Newtons);
   }
 
   reset(): void {
@@ -255,7 +256,7 @@ export class LoadMeter {
     this.sum += d;
     this.sum2 += d * d;
     if (fz <= 0) this.air++;
-    else this.grip += Math.max(0, lateralPeakN(this.tyre.set, fz));
+    else this.grip += Math.max(0, lateralPeakN(this.tyre.set, fz as Newtons));
     if (fz < this.min) this.min = fz;
     if (fz > this.max) this.max = fz;
   }
@@ -391,11 +392,11 @@ export function normalTail(x: number): number {
  */
 export function gaussianGrip(staticN: number, sigmaN: number, tyre: Tyre): { airShare: number; availableGrip: number } {
   const f0 = staticN;
-  const peak = lateralPeakN(tyre.set, f0);
+  const peak = lateralPeakN(tyre.set, f0 as Newtons);
   if (!(sigmaN > 0)) return { airShare: 0, availableGrip: 1 };
   const fm = tyre.set.FZMAX;
-  const atEnd = lateralPeakN(tyre.set, fm);
-  const a2 = (2 * (atEnd - 2 * lateralPeakN(tyre.set, fm / 2))) / (fm * fm);
+  const atEnd = lateralPeakN(tyre.set, fm as Newtons);
+  const a2 = (2 * (atEnd - 2 * lateralPeakN(tyre.set, (fm / 2) as Newtons))) / (fm * fm);
   const a1 = atEnd / fm - a2 * fm;
   /** E[b1·F + b2·F²; F > c]. */
   const above = (c: number, b1: number, b2: number): number => {

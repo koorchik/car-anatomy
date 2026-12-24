@@ -10,7 +10,7 @@ import { engineById, engineFacts } from '../src/data/engines.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { BarGauge, Celsius, Joules, Metres, MetresPerS, Millimetres, Newtons, Seconds, SquareMetres, Watts } from '../src/shared/units.ts';
+import { BarGauge, Celsius, Joules, Metres, MetresPerS, Millimetres, Newtons, Seconds, SlipRatio, SquareMetres, Watts } from '../src/shared/units.ts';
 import { chassisFromCore } from '../src/suspension/chassis-core.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
 import { lapSlipPower } from '../src/suspension/lap-slip.ts';
@@ -160,7 +160,7 @@ describe('the slip where only the force is known', () => {
   it('is the brush form turned round', () => {
     for (const id of ['street', 'semi', 'slick'] as const) for (const usage of [0.1, 0.5, 0.9, 0.999]) {
       const mu = TYRES[id].mu;
-      expect(brushForce(BRUSH_SLIP_STIFFNESS[id] * 4000, mu * 4000, slipAtUsage(id, mu, usage)) / (mu * 4000)).toBeCloseTo(usage, 9);
+      expect(brushForce(Newtons(BRUSH_SLIP_STIFFNESS[id] * 4000), Newtons(mu * 4000), SlipRatio(slipAtUsage(id, mu, usage))) / (mu * 4000)).toBeCloseTo(usage, 9);
     }
     expect(slipPower('street', Newtons(0), 0, Newtons(4000), MetresPerS(30))).toBe(0);
     expect(slipPower('street', Newtons(4000), 1, Newtons(4000), MetresPerS(30))).toBeCloseTo((4000 * 30 * 3) / 22, 6);

@@ -18,6 +18,7 @@
 // Built from plain data (RoadSpec: the chassis as chassisCore gives it, the tyre and the drivetrain's rolling radii),
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
 
+import type { Newtons } from '../shared/units.ts';
 import type { Chassis, ChassisCorner } from '../suspension/chassis.ts';
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
@@ -149,7 +150,7 @@ export class RoadChassis implements ChassisPort {
 
   /** Peak friction of a wheel's tyre under the brake at this load on a dry road: what the drivers in the load brake to. */
   brakingMu(wheel: number, fz: number): number {
-    return fz > 0 ? longitudinalPeakN(brakingSet(this.car.tyres[wheel < 2 ? 0 : 1]), fz) / fz : 0;
+    return fz > 0 ? longitudinalPeakN(brakingSet(this.car.tyres[wheel < 2 ? 0 : 1]), fz as Newtons) / fz : 0;
   }
 
   preStep(bus: WheelBus): void {

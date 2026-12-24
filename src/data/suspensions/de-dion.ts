@@ -20,6 +20,7 @@
 //   (2·SSF), 0.58 m to a centimetre (cg-height.ts); in what load NHTSA rates the car was not read, and the register says so.
 
 import { t } from '../../i18n/t.ts';
+import { Metres } from '../../shared/units.ts';
 import { designCorner, figuresDesign, independentTwin, TYPICAL_DE_DION, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
@@ -58,7 +59,7 @@ const SMART_FORTWO = pageCar({
     car: 'smart-fortwo-451',
     massKg: 750 + DRIVER_KG,
     frontShare: 0.43,
-    cgHeightMm: ssfHeightM(1.283, 1.385, 1.16) * 1000,
+    cgHeightMm: ssfHeightM(Metres(1.283), Metres(1.385), 1.16) * 1000,
     wheelbaseMm: 1867,
     trackMm: [1283, 1385],
     drive: 'rwd',

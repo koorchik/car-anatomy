@@ -15,7 +15,7 @@ import { oneAxleDrive, twoAxleDrive, type AxleDevice, type DrivenAxle, type Driv
 import { awdRunMasses, drivenWheels } from '../drivetrain/launch-spec.ts';
 import { runMasses } from '../drivetrain/runs.ts';
 import { CARS } from '../data/cars.ts';
-import { Kilograms, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre } from '../shared/units.ts';
+import { Kilograms } from '../shared/units.ts';
 import { refit } from '../tyres/refit.ts';
 import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
 import type { AxleTyres } from '../vehicle/car-tyre.ts';
@@ -82,7 +82,7 @@ function lineCar(d: GearboxDesign, line: Driveline, v: DesignVehicle, sizes?: De
     massBasis: 'eu',
     body: { ...base.body, frontShare: d.frontShare },
     tyre,
-    roadLoad: { a: Newtons(v.roadLoad.a), b: NewtonSecondsPerMetre(v.roadLoad.b), c: NewtonS2PerM2(v.roadLoad.c), source: 'designer' },
+    roadLoad: { a: v.roadLoad.a, b: v.roadLoad.b, c: v.roadLoad.c, source: 'designer' },
   };
 }
 

@@ -6,6 +6,7 @@
 // here is to the left, a positive yaw moment turns the car into it, and a positive change of the understeer angle runs it
 // wide. Wheels go FL, FR, RL, RR. No DOM, no three.js, no text.
 
+import type { Newtons } from '../shared/units.ts';
 import type { DriverParams } from '../suspension/driver.ts';
 import { G } from '../vehicle/constants.ts';
 import { carChannel, K2_STRIDE, k2Duration, newK2Moment, sampleK2, type K2Record } from './k2-record.ts';
@@ -198,7 +199,7 @@ export function axleGrip(f: Pick<OverlayFrame, 'fx' | 'fy' | 'dx' | 'dy'>, axle:
 /** The share of an axle's lateral grip the drive takes `t` seconds into a record, 0 to 1, on a road that holds `share` of the tyre's dry friction. */
 export function gripTaken(record: K2Record, t: number, tyre: MfSet, axle: 0 | 1, share = 1): number {
   const { fz, fx, fy } = sampleK2(record, t, newK2Moment());
-  const peaks = (peak: typeof lateralPeakN): Float64Array => fz.map((n) => peak(tyre, Math.max(0, n), 0, share));
+  const peaks = (peak: typeof lateralPeakN): Float64Array => fz.map((n) => peak(tyre, Math.max(0, n) as Newtons, 0, share));
   const { mostN, leftN } = axleGrip({ fx, fy, dx: peaks(longitudinalPeakN), dy: peaks(lateralPeakN) }, axle, newAxleGrip());
   return mostN > 0 ? 1 - leftN / mostN : 0;
 }

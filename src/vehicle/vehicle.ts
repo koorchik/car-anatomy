@@ -3,6 +3,7 @@
 // reads the lap's accelerations, so new optional fields cost it nothing. A real car's VehicleSpec is derived from its
 // record by vehicleSpec() in car.ts.
 
+import type { FrictionCoefficient, Kilograms, Metres, MetresPerS, Newtons, Radians, SquareMetres } from '../shared/units.ts';
 import { AIR_DENSITY } from './constants.ts';
 import { roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 import { TYRE_MU } from './tyre-data.ts';
@@ -18,7 +19,7 @@ export interface TyreSpec {
   /** Pages show it through TYRE_NAMES (src/data/vehicle-names.ts). */
   id: TyreId;
   /** Peak friction, the same along and across, independent of load. */
-  mu: number;
+  mu: FrictionCoefficient;
 }
 
 /**
@@ -73,23 +74,23 @@ export interface VehicleSpec {
   /** Id of the car's record in CARS; absent for a generic car. The canonical lap drives its real gearbox, if it has one. */
   carId?: string;
   /** With the driver: roadLoad.massKg is the same number. */
-  massKg: number;
+  massKg: Kilograms;
   /** Rolling resistance and drag: the one road load of the site (road-load.ts), derived from the car's record. */
   roadLoad: RoadLoadCoeffs;
   /** Downforce area Cl·A, m², positive pushes down. */
-  clA: number;
+  clA: SquareMetres;
   drive: 'fwd' | 'rwd' | 'awd';
   /** Share of weight on the driven wheels at rest: the traction limit when no chassis data is given. */
   drivenShare: number;
-  tyreRadiusM: number;
+  tyreRadiusM: Metres;
   mount: EngineMount;
   /** Optional chassis data for a model with weight transfer (the whole-car section). The point-mass lap ignores it. */
-  cgHeightM?: number;
-  wheelbaseM?: number;
-  trackM?: number;
+  cgHeightM?: Metres;
+  wheelbaseM?: Metres;
+  trackM?: Metres;
   /** Share of weight on the front axle at rest. */
   frontShare?: number;
 }
 
 /** Rolling and aerodynamic drag at a speed on the level, newtons: roadLoadN with the car's coefficients. */
-export const dragForce = (car: Pick<VehicleSpec, 'roadLoad'>, v: number): number => roadLoadN(car.roadLoad, v, 0);
+export const dragForce = (car: Pick<VehicleSpec, 'roadLoad'>, v: MetresPerS): Newtons => roadLoadN(car.roadLoad, v, 0 as Radians);

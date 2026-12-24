@@ -5,7 +5,7 @@
 // The limit is the foot's alone. While the tyres are what ends the braking, on a straight and level road, it is infinite
 // and the lap is the canonical one to the bit. No DOM, no t().
 
-import { G } from '../shared/units.ts';
+import { G, type MetresPerS, type MetresPerS2 } from '../shared/units.ts';
 import type { GripLimit, GripModel } from '../vehicle/lap.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { PEDAL_MAX } from './pedal.ts';
@@ -25,7 +25,7 @@ export function withBrakeLimit<T extends GripModel>(grip: T, decelAt: BrakeLimit
   return {
     ...grip,
     limit(v: number, ax: number, ay: number, n: number, out: GripLimit): void {
-      grip.limit(v, ax, ay, n, out);
+      grip.limit(v as MetresPerS, ax as MetresPerS2, ay as MetresPerS2, n, out);
       const most = decelAt(v as Ms);
       if (most < out.brakeMax) out.brakeMax = most;
     },

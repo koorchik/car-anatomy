@@ -11,7 +11,7 @@ import type { StopRequest } from '../../data/brake-stops.ts';
 import { t } from '../../i18n/t.ts';
 import type { BalanceModel } from '../../scene/brakes/balance-model.ts';
 import { SkidTrails } from '../../scene/brakes/skid-trails.ts';
-import { G } from '../../shared/units.ts';
+import { G, Newtons } from '../../shared/units.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
 import type { AxleTyres } from '../../vehicle/car-tyre.ts';
 import { lateralPeakN, longitudinalPeakN } from '../../vehicle/tyre.ts';
@@ -102,8 +102,8 @@ export class FlatOut {
       f.fz[i] = load;
       f.fx[i] = going ? m.fx[i]! : 0;
       f.fy[i] = going ? m.fy[i]! : 0;
-      f.dx[i] = load > 0 ? longitudinalPeakN(set, load, 0, surfaceMu) : 0;
-      f.dy[i] = load > 0 ? lateralPeakN(set, load, 0, surfaceMu) : 0;
+      f.dx[i] = load > 0 ? longitudinalPeakN(set, Newtons(load), 0, surfaceMu) : 0;
+      f.dy[i] = load > 0 ? lateralPeakN(set, Newtons(load), 0, surfaceMu) : 0;
       f.kappa[i] = going ? m.slip[i]! : 0;
       f.kappaPeak[i] = peaks[axle].at(load, surfaceMu);
       // The record reads the slip of a crawling wheel at half a metre a second: standing is what tells there.

@@ -37,7 +37,7 @@ import { speedRatio } from '../drivetrain/layouts/transaxle.ts';
 import { RUN } from '../drivetrain/runs.ts';
 import type { Gearbox, StateInfo } from '../drivetrain/topology.ts';
 import { mapValue, peakPower, peakTorque, powerKw, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { G, KMH_PER_MPS, RPM_PER_RAD_S } from '../shared/units.ts';
+import { G, KMH_PER_MPS, MetresPerS, Newtons, Radians, RPM_PER_RAD_S, SlipRatio } from '../shared/units.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import { mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -183,7 +183,7 @@ function peakSlip(set: MfSet, fz: number): { kappa: number; fx: number } {
   const hit = cache.get(key);
   if (hit) return hit;
   const at = (k: number) => {
-    mfEval(set, k, 0, 0, fz, 1, mf);
+    mfEval(set, SlipRatio(k), Radians(0), Radians(0), Newtons(fz), 1, mf);
     return mf.fx;
   };
   let lo = 0;
@@ -208,7 +208,7 @@ export function steadySlip(set: MfSet, force: number, fz: number): number {
   let hi = peak.kappa;
   let k = 0;
   for (let i = 0; i < 40; i++) {
-    mfEval(set, k, 0, 0, fz, 1, mf);
+    mfEval(set, SlipRatio(k), Radians(0), Radians(0), Newtons(fz), 1, mf);
     const f = mf.fx - force;
     if (Math.abs(f) < 1e-7 * fz) return k;
     if (f < 0) lo = k;
@@ -419,7 +419,7 @@ function buildModel(d: GearboxDesign, own?: DesignEngine, line?: DesignLine | nu
 /** Force per unit slip of the driven tyres at rest on the level, N: at road-load forces the slip is linear in the force. */
 function slipStiffness(m: Model): number {
   const { count, loadN } = drivenTyres(m.v, 0);
-  mfEval(m.v.tyre.set, 0, 0, 0, loadN, 1, mf);
+  mfEval(m.v.tyre.set, SlipRatio(0), Radians(0), Radians(0), Newtons(loadN), 1, mf);
   return count * mf.dFxdKappa;
 }
 
@@ -427,7 +427,7 @@ function slipStiffness(m: Model): number {
 function limiterSpeed(m: Model, g: GearModel, stiffness: number): number {
   const plain = (m.v.map.limitRpm / RPM_PER_RAD_S / g.overall) * m.v.radius;
   let v = plain;
-  for (let k = 0; k < 6; k++) v = plain / (1 + roadLoadN(m.v.roadLoad, v, 0) / stiffness);
+  for (let k = 0; k < 6; k++) v = plain / (1 + roadLoadN(m.v.roadLoad, MetresPerS(v), Radians(0)) / stiffness);
   return v;
 }
 
@@ -470,7 +470,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
   const state = (tt: number, vv: number, aw: number): { a: number; omegaIn: number; slips: boolean } => {
     const { count, loadN: fz } = drivenTyres(v, aw);
     const grip = RUN.gripTarget * tyreGripN(v, aw, 0, { t: tt, v: vv });
-    const resist = vv > 0 ? roadLoadN(rl, vv, 0) : 0;
+    const resist = vv > 0 ? roadLoadN(rl, MetresPerS(vv), Radians(0)) : 0;
     const gear = gears[g]!;
     const kappa = vv > SLIP_SPEED ? steadySlip(set, (m.mBody * aw + resist) / count, fz) : 0;
     const omegaIn = ((vv * (1 + kappa)) / r) * gear.overall;
@@ -604,7 +604,7 @@ function topSpeed(m: Model, stiffness: number): { v: number; gear: number; atLim
 function gearTopSpeed(m: Model, g: GearModel, stiffness: number): { v: number; atLimiter: boolean } {
   const rl = m.v.roadLoad;
   const limit = limiterSpeed(m, g, stiffness);
-  const surplus = (vel: number) => wheelForce(m, g, vel, stiffness) - roadLoadN(rl, vel, 0);
+  const surplus = (vel: number) => wheelForce(m, g, vel, stiffness) - roadLoadN(rl, MetresPerS(vel), Radians(0));
   if (surplus(limit) > 0) return { v: limit, atLimiter: true };
   let lo = 0;
   let hi = limit;
@@ -677,7 +677,7 @@ function traction(m: Model, vTop: number): TractionCurves {
       return rpm < map.idleRpm || rpm > map.limitRpm ? null : forceFrom(m, g, throughClutch(g, fullLoadTorque(map, omegaIn)), omegaIn);
     }),
   );
-  return { kmh, gears, roadLoadN: kmh.map((k) => roadLoadN(m.v.roadLoad, k / KMH_PER_MPS, 0)) };
+  return { kmh, gears, roadLoadN: kmh.map((k) => roadLoadN(m.v.roadLoad, MetresPerS(k / KMH_PER_MPS), Radians(0))) };
 }
 
 /**

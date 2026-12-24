@@ -10,6 +10,7 @@ import { FUELS } from '../src/designer/fuels.ts';
 import { CRUISE_KW, PISTON_SPEED_LIMIT, brakeEfficiency, chargerEfficiency, compressorOutletK, coolerEffectiveness, dieselHaste, evaluate, smokeLambda, turbineInletPressure } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { assessReliability } from '../src/designer/reliability.ts';
+import { MetresPerS, Radians } from '../src/shared/units.ts';
 import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
 import { REAL_FIGURES } from './real-engines.ts';
 
@@ -297,7 +298,7 @@ describe('limits are explained, not hidden', () => {
 
   it('the cruise is what an ordinary car needs, at the speed the engine makes it', () => {
     // Engine power at a steady 100 km/h by the road load of the site's own cars: the middle of them is the figure used here.
-    const needs = Object.values(CARS).filter((c) => roadLoadCoeffs(c)).map((c) => (roadLoadN(roadLoadCoeffs(c)!, 100 / 3.6, 0) * (100 / 3.6)) / 1000 / 0.92).sort((a, b) => a - b);
+    const needs = Object.values(CARS).filter((c) => roadLoadCoeffs(c)).map((c) => (roadLoadN(roadLoadCoeffs(c)!, MetresPerS(100 / 3.6), Radians(0)) * (100 / 3.6)) / 1000 / 0.92).sort((a, b) => a - b);
     expect(needs.length).toBeGreaterThan(5);
     expect(needs[Math.floor(needs.length / 2)]! / CRUISE_KW).toBeGreaterThan(0.75);
     expect(needs[Math.floor(needs.length / 2)]! / CRUISE_KW).toBeLessThan(1.33);

@@ -63,7 +63,7 @@ import type { LaneCar } from '../drive-layout/k2-lanes.ts';
 import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
-import { G, Kilograms, KMH_PER_MPS, Metres, RPM_PER_RAD_S } from '../shared/units.ts';
+import { G, Kilograms, KMH_PER_MPS, Metres, MetresPerS, Newtons, NewtonSecondsPerMetre, Radians, RPM_PER_RAD_S } from '../shared/units.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { evaluateChassis, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
@@ -303,7 +303,7 @@ function peakPowerStretch(perf: GearboxPerformance, rl: RoadLoadCoeffs): number 
   let hi = 200;
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
-    if (roadLoadN(rl, mid, 0) * mid < best) lo = mid;
+    if (roadLoadN(rl, MetresPerS(mid), Radians(0)) * mid < best) lo = mid;
     else hi = mid;
   }
   return lo / v;
@@ -318,7 +318,7 @@ export function buildRoadLoad(donor: CarRecord, car: CarRecord): RoadLoadCoeffs 
   const own = roadLoadCoeffs(donor);
   const m = drivingMassKg(car);
   const k = m / drivingMassKg(donor);
-  return k === 1 ? own : { ...own, a: own.a * k, b: own.b * k, massKg: m };
+  return k === 1 ? own : { ...own, a: Newtons(own.a * k), b: NewtonSecondsPerMetre(own.b * k), massKg: m };
 }
 
 /**
@@ -718,7 +718,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     const v = kmh / KMH_PER_MPS;
     const rpm = (kmh / top.kmhPer1000) * 1000;
     if (rpm < perf.idleRpm || rpm > parts.design.rpmLimit) return null;
-    const kw = (roadLoadN(vehicle.roadLoad, v, 0) * v) / top.efficiency / 1000;
+    const kw = (roadLoadN(vehicle.roadLoad, MetresPerS(v), Radians(0)) * v) / top.efficiency / 1000;
     return cruiseFuel(parts.design, rpm, kw, kmh);
   };
   const fuel90 = cruise(90);

@@ -33,7 +33,7 @@ import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
 import { engineBound, type TractionControl } from '../brakes/traction.ts';
-import type { Celsius, MetresPerS, NewtonMetres, Seconds } from '../shared/units.ts';
+import type { Celsius, MetresPerS, NewtonMetres, Newtons, Seconds } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
@@ -233,7 +233,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.clock = spec.launch ? new StraightClock() : null;
     this.drivenTyre = tyres[spec.launch?.driven[0] ?? 0]!;
     const road = this.chassis instanceof RoadChassis ? this.chassis : null;
-    this.brakingMu = road ? (i, fz) => road.brakingMu(i, fz) : (i, fz) => tyres[i]!.peakMu(fz);
+    this.brakingMu = road ? (i, fz) => road.brakingMu(i, fz) : (i, fz) => tyres[i]!.peakMu(fz as Newtons);
     // The whole chassis keeps the wheels' bus itself: the wheel step shares it.
     const bus = this.chassis instanceof RoadChassis ? this.chassis.bus : undefined;
     this.vehicle = new VehicleStep({ core: spec.drivetrain, chassis: this.chassis, tyres, wheelInertia: spec.wheelInertia, propshaft: spec.propshaft, bus, heat: c.kind === 'longitudinal' ? spec.heat : undefined });

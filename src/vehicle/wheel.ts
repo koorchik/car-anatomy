@@ -3,10 +3,11 @@
 // with a static hold: a wheel it can stop stands still. The hub's own drag (WheelBus.dragNm, the lift's) adds to it the
 // same way. No DOM: the worklet runs it.
 
+import type { Joules, Seconds } from '../shared/units.ts';
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
 /** Integrates every wheel over dt with the inertia of each, kg·m² (wheel, tyre, hub and brake disc). @source vehicle/step-order */
-export function stepWheels(bus: WheelBus, inertia: ArrayLike<number>, dt: number): void {
+export function stepWheels(bus: WheelBus, inertia: ArrayLike<number>, dt: Seconds): void {
   for (let i = 0; i < WHEELS; i++) {
     const r = bus.rEff[i]!;
     // fx(ω + Δω) ≈ fx + (∂fx/∂ω)·Δω: the tyre's slope joins the inertia.
@@ -20,8 +21,8 @@ export function stepWheels(bus: WheelBus, inertia: ArrayLike<number>, dt: number
 }
 
 /** Kinetic energy of the four wheels, J. */
-export const wheelEnergy = (bus: WheelBus, inertia: ArrayLike<number>): number => {
+export const wheelEnergy = (bus: WheelBus, inertia: ArrayLike<number>): Joules => {
   let e = 0;
   for (let i = 0; i < WHEELS; i++) e += 0.5 * inertia[i]! * bus.omega[i]! ** 2;
-  return e;
+  return e as Joules;
 };

@@ -3,6 +3,7 @@
 // differential (demonstration 14, steps 1–2; research §13). The table script and the tests read them from here, so
 // the number the table prints is the one the dynamics is held to.
 
+import type { MetresPerS, Newtons, Radians } from '../shared/units.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
@@ -48,7 +49,7 @@ export function awdBestWheelForce(ad: AwdDrive, v: number, range: Range = 'high'
 
 /** Steady top speed with this road load, m/s, and the gear it is reached in: runs.ts's steadyTopSpeed on four wheels. @source drivetrains/awd-figures */
 export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(ad.car)): { v: number; gear: string } {
-  const surplus = (v: number) => (awdBestWheelForce(ad, v)?.force ?? 0) - roadLoadN(rl, v, 0);
+  const surplus = (v: number) => (awdBestWheelForce(ad, v)?.force ?? 0) - roadLoadN(rl, v as MetresPerS, 0 as Radians);
   let lo = 5;
   let hi = 150;
   for (let i = 0; i < 80; i++) {
@@ -76,9 +77,9 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
   const surplus = (grade: number): number => {
     ch.gradeRad = Math.atan(grade);
     const { front, rear } = ch.axleLoads(0);
-    const fFront = frontShare === 0 ? 0 : 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, mu);
+    const fFront = frontShare === 0 ? 0 : 2 * longitudinalPeakN(ad.tyre.set, (front / 2) as Newtons, 0, mu);
     const share = frontShare === 0 ? Number.POSITIVE_INFINITY : (fFront * (1 - frontShare)) / frontShare;
-    const fRear = Math.min(share, 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, muDry));
+    const fRear = Math.min(share, 2 * longitudinalPeakN(ad.tyre.set, (rear / 2) as Newtons, 0, muDry));
     return fFront + fRear - ch.spec.roadLoad.a - m * G * Math.sin(ch.gradeRad);
   };
   if (surplus(0) <= 0) return 0;
@@ -100,7 +101,7 @@ export function tyreHoldN(ad: AwdDrive, grade = 0, muFront = 1, muRear = 1): num
   const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
   ch.gradeRad = Math.atan(grade);
   const { front, rear } = ch.axleLoads(0);
-  return 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, muRear);
+  return 2 * longitudinalPeakN(ad.tyre.set, (front / 2) as Newtons, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, (rear / 2) as Newtons, 0, muRear);
 }
 
 /** Wheel slots of each axle, for the tests and the tables. */

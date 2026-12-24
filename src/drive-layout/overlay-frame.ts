@@ -9,6 +9,7 @@
 //
 // No DOM, no three.js, no text.
 
+import type { Newtons } from '../shared/units.ts';
 import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarBody, type Vec3 } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -164,8 +165,8 @@ export function wheelsFromBus(bus: WheelBus, set: MfSet, peak: PeakSlip, out: Ov
     out.fz[i] = Math.max(0, fz);
     out.fx[i] = bus.fx[i]!;
     out.fy[i] = bus.fy[i]!;
-    out.dx[i] = longitudinalPeakN(set, fz, camber, mu);
-    out.dy[i] = lateralPeakN(set, fz, camber, mu);
+    out.dx[i] = longitudinalPeakN(set, fz as Newtons, camber, mu);
+    out.dy[i] = lateralPeakN(set, fz as Newtons, camber, mu);
     out.kappa[i] = (rim - vx) / Math.max(LOW_SPEED_MS, Math.abs(vx));
     out.kappaPeak[i] = peak.at(fz, mu);
     out.locked[i] = bus.brakeNm[i]! > 0 && Math.abs(vx) > LOCK_MS && Math.abs(rim) < 0.02 * Math.abs(vx) ? 1 : 0;

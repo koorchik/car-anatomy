@@ -17,6 +17,7 @@
 import { BrakeControl, EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
 import { limitGrade, RIG_RPM } from '../drivetrain/diff-rig.ts';
 import type { DrivelineRecords } from '../drivetrain/driveline.ts';
+import type { Newtons } from '../shared/units.ts';
 import { icyRoadShare } from '../tyres/shoes.ts';
 import { G } from '../vehicle/constants.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
@@ -171,7 +172,7 @@ export class IceRun {
   private holds(slot: number): number {
     const { rig } = this.own;
     const { bus } = rig.veh;
-    return longitudinalPeakN(rig.cd.tyre.set, bus.fz[slot]!, 0, bus.surfaceMu[slot]!) * bus.rEff[slot]!;
+    return longitudinalPeakN(rig.cd.tyre.set, bus.fz[slot]! as Newtons, 0, bus.surfaceMu[slot]!) * bus.rEff[slot]!;
   }
 }
 

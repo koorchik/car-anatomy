@@ -7,7 +7,7 @@
 // English: src/i18n/en/brakes-blended.ts.
 
 import { t } from '../../i18n/t.ts';
-import { G } from '../../shared/units.ts';
+import { G, MetresPerS, Radians } from '../../shared/units.ts';
 import { roadLoadCoeffs, roadLoadN } from '../../vehicle/road-load.ts';
 import { brakeCarOf } from '../brake-cars.ts';
 import type { BrakeArticle } from '../brakes.ts';
@@ -21,7 +21,7 @@ const CALM = { g: 0.2, kmh: 100 } as const;
 export function calmPowerKw(): number {
   const car = carBodyById('tesla-model-3-lr-awd')!;
   const v = CALM.kmh / 3.6;
-  return ((brakeCarOf(car).massKg * G * CALM.g - roadLoadN(roadLoadCoeffs(car), v, 0)) * v) / 1000;
+  return ((brakeCarOf(car).massKg * G * CALM.g - roadLoadN(roadLoadCoeffs(car), MetresPerS(v), Radians(0))) * v) / 1000;
 }
 
 export const BLENDED_ARTICLE: BrakeArticle = {

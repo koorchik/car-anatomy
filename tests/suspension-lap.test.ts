@@ -20,7 +20,7 @@ import { CANONICAL_LAP_LEVEL, newLapSample, sampleLap, simulateLap, timeAtDistan
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { buildTrack, TEST_CIRCUIT, type TrackDef } from '../src/vehicle/track.ts';
 import { lateralPeakN } from '../src/vehicle/tyre.ts';
-import { G, Metres } from '../src/shared/units.ts';
+import { G, Metres, MetresPerS, MetresPerS2, Newtons, Radians } from '../src/shared/units.ts';
 import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const recordOf = (c: SumpCar) => {
@@ -209,8 +209,8 @@ describe('friction circles and axle limits', () => {
         const fz = [0, 0, 0, 0];
         wheelLoads(gc, 0, 0, 0, G, fz);
         // A wheel at the mean static load is the tyre's fit exactly.
-        expect(lateralPeakN(gc.tyres[0].set, (gc.massKg * G) / 4) / ((gc.massKg * G) / 4)).toBeCloseTo(mu, 9);
-        for (const f of fz) expect(Math.abs(lateralPeakN(gc.tyres[0].set, f) / f / mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
+        expect(lateralPeakN(gc.tyres[0].set, Newtons((gc.massKg * G) / 4)) / ((gc.massKg * G) / 4)).toBeCloseTo(mu, 9);
+        for (const f of fz) expect(Math.abs(lateralPeakN(gc.tyres[0].set, Newtons(f)) / f / mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
         const rest = axleGripLimit(gc, 0, 0, 0);
         const ratio = (rest.lateralN[0] + rest.lateralN[1]) / (mu * gc.massKg * G);
         expect(ratio, `${c.car} ${tyre}`).toBeLessThanOrEqual(1 + 1e-12);
@@ -226,10 +226,10 @@ describe('friction circles and axle limits', () => {
       const turning = axleGripLimit(gc, 0, 0, 0.8 * G);
       for (const k of [0, 1] as const) expect(turning.lateralN[k]).toBeLessThan(rest.lateralN[k]);
       const model = gripModel(gc);
-      const lim = { ayMax: 0, brakeMax: 0, driveMax: 0 };
-      model.limit(0, 0, 0, G, lim);
+      const lim = { ayMax: MetresPerS2(0), brakeMax: MetresPerS2(0), driveMax: MetresPerS2(0) };
+      model.limit(MetresPerS(0), MetresPerS2(0), MetresPerS2(0), G, lim);
       const atRest = lim.ayMax;
-      model.limit(0, 0, 0.9 * G, G, lim);
+      model.limit(MetresPerS(0), MetresPerS2(0), MetresPerS2(0.9 * G), G, lim);
       expect(lim.ayMax).toBeLessThan(atRest);
     }
   });
@@ -277,7 +277,7 @@ describe('friction circles and axle limits', () => {
     const driving = axleUsage(gc, 30, 3, 0);
     expect(driving.fx[0]).toBe(0);
     expect(driving.fx[1]).toBeGreaterThan(0);
-    expect(driving.fx[1] / (gc.massKg * 3 + roadLoadN(gc.roadLoad, 30, 0))).toBeCloseTo(1, 9);
+    expect(driving.fx[1] / (gc.massKg * 3 + roadLoadN(gc.roadLoad, MetresPerS(30), Radians(0)))).toBeCloseTo(1, 9);
   });
 });
 
@@ -299,9 +299,9 @@ describe('wheel loads and axle usage at the limits', () => {
   it('report each axle by its own ellipse, and their forces add up to what the lap asks', () => {
     const c = SUMP_CARS.find((s) => recordOf(s).drive === 'rwd')!;
     const gc = gripChassisFor(recordOf(c));
-    const lim = { ayMax: 0, brakeMax: 0, driveMax: 0 };
+    const lim = { ayMax: MetresPerS2(0), brakeMax: MetresPerS2(0), driveMax: MetresPerS2(0) };
     for (const [v, ax, ayShare] of [[20, 0.5, 0.9], [25, -2, 0.7], [30, 1.5, 0.5], [15, -6, 0.3], [35, 0.2, 0.95]] as const) {
-      gripModel(gc).limit(v, ax, 0, G, lim);
+      gripModel(gc).limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(0), G, lim);
       const ay = ayShare * lim.ayMax;
       const u = axleUsage(gc, v, ax, ay, G);
       const g = axleGripLimit(gc, v, ax, ay, G);
@@ -309,11 +309,11 @@ describe('wheel loads and axle usage at the limits', () => {
         const own = Math.hypot(u.fx[k] / g.longitudinalN[k], u.fy[k] / g.lateralN[k]);
         expect(u.usage[k], `${v} ${ax} ${ayShare} axle ${k}`).toBeCloseTo(own, 6);
       }
-      const force = gc.massKg * ax + roadLoadN(gc.roadLoad, v, 0);
+      const force = gc.massKg * ax + roadLoadN(gc.roadLoad, MetresPerS(v), Radians(0));
       expect(u.fx[0] + u.fx[1]).toBeCloseTo(force, 3);
     }
     // Light throttle in a fast corner: the front only corners, the rear corners and pushes against the drag.
-    gripModel(gc).limit(30, 0, 0, G, lim);
+    gripModel(gc).limit(MetresPerS(30), MetresPerS2(0), MetresPerS2(0), G, lim);
     const u = axleUsage(gc, 30, 0, 0.9 * lim.ayMax, G);
     const g = axleGripLimit(gc, 30, 0, 0.9 * lim.ayMax, G);
     expect(u.fx[0]).toBe(0);

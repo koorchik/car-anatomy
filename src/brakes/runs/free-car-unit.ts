@@ -2,7 +2,7 @@
 // its sensors read there. The one place where the electronics meet the simulated car, so every run and the live drive
 // give the controllers the same senses, and nothing a real unit would not have.
 
-import { G } from '../../shared/units.ts';
+import { G, type Newtons } from '../../shared/units.ts';
 import { peakSlip } from '../../suspension/braking-peak.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { longitudinalPeakN, sigmaKappa } from '../../vehicle/tyre.ts';
@@ -17,8 +17,8 @@ export function unitCarOf(car: FreeCar): UnitCar {
     x: Float64Array.from(corners, (c) => c.x),
     y: Float64Array.from(corners, (c) => c.y),
     peakSlip: Float64Array.from(corners, (c, w) => peakSlip(car.tyres[w < RL ? 0 : 1], c.staticN)),
-    dryGrip: (corners.reduce((sum, c, w) => sum + longitudinalPeakN(car.tyres[w < RL ? 0 : 1].set, c.staticN), 0) / car.chassis.massKg) as Ms2,
-    relaxM: Float64Array.from(corners, (c, w) => sigmaKappa(car.tyres[w < RL ? 0 : 1].set, c.staticN)),
+    dryGrip: (corners.reduce((sum, c, w) => sum + longitudinalPeakN(car.tyres[w < RL ? 0 : 1].set, c.staticN as Newtons), 0) / car.chassis.massKg) as Ms2,
+    relaxM: Float64Array.from(corners, (c, w) => sigmaKappa(car.tyres[w < RL ? 0 : 1].set, c.staticN as Newtons)),
     wheelbaseM: wheelbaseM as M,
   };
 }

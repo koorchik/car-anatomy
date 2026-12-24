@@ -16,6 +16,7 @@
 // main thread: it derives.
 
 import { fullLoadNm, peakTorque } from '../../engine/torque-map.ts';
+import { Kilograms, SquareMetres } from '../../shared/units.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { newWheelBus } from '../../vehicle/wheel-bus.ts';
 import { withPlanetaryFriction, WHEELS, type AutomaticLoad } from '../automatic.ts';
@@ -236,7 +237,7 @@ export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLab
       shiftMap: shiftMap({ ratios: gears.map((g) => g.ratio), efficiencies: gears.map((g) => g.efficiency), finalDrive: load.finalDrive, radiusM: load.radiusM, idleRpm: map.idleRpm, limitRpm: map.limitRpm, fullLoadNm: (rpm) => fullLoadNm(map, rpm) }),
       brakeNm: [0, 0, 0, 0], driven: [2, 3], vmaxCap: null,
       // The lab's car runs without road load.
-      massKg: load.wheelInertia / load.radiusM ** 2, roadLoad: coeffsFromDrag(0, 0, 0),
+      massKg: load.wheelInertia / load.radiusM ** 2, roadLoad: coeffsFromDrag(Kilograms(0), SquareMetres(0), 0),
     },
     core,
   );

@@ -17,7 +17,7 @@ import { runShiftLab, SHIFT_LAB_CASES, type ShiftLabCaseId, type ShiftLabInput }
 import { LOCKED } from '../src/drivetrain/solver.ts';
 import { fullLoadNm } from '../src/engine/torque-map.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
-import { RAD_S_PER_RPM } from '../src/shared/units.ts';
+import { MetresPerS, RAD_S_PER_RPM, Radians } from '../src/shared/units.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
 import { gripBoundS } from './grip-bound.ts';
@@ -311,7 +311,7 @@ describe('2–3. the GR Supra (drivetrain-vehicle)', () => {
     const rl = automaticLoadSpec(ad).chassis.core.roadLoad;
     expect(rl).toEqual(roadLoadCoeffs(car));
     const mph = 100 / 1.609344;
-    expect(Math.abs(roadLoadN(rl, 100 / 3.6, 0) - (46.2 + 0.01991 * mph * mph) * 4.4482216152605)).toBeLessThan(1);
+    expect(Math.abs(roadLoadN(rl, MetresPerS(100 / 3.6), Radians(0)) - (46.2 + 0.01991 * mph * mph) * 4.4482216152605)).toBeLessThan(1);
   });
 
   it('runs on the final drive Toyota GB and the EPA list both give: 3.15', () => {

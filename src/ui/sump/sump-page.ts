@@ -37,7 +37,7 @@ import type { Route } from '../../shell/routes.ts';
 import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-scene.ts';
 import { RELIEF_BAR, reliefBarOf } from '../../systems/oil.ts';
 import { oneOf } from '../../shared/parse.ts';
-import { BarGauge } from '../../shared/units.ts';
+import { BarGauge, Seconds } from '../../shared/units.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
 import { layoutPathOf } from '../../vehicle/car-systems.ts';
@@ -837,7 +837,7 @@ export class SumpPage {
     const run = this.run;
     if (!this.active || !trace) return { rpm: 0, throttle: 0, running: false };
     if (this.playing && run && !this.broken) this.time = (this.time + dt * this.speed) % trace.lapTime;
-    sampleLap(trace, this.time, this.sample);
+    sampleLap(trace, Seconds(this.time), this.sample);
     const smp = this.sample;
     const i = run ? Math.min(run.count - 1, Math.floor(this.time / run.dt)) : 0;
     if (run && this.scene) {

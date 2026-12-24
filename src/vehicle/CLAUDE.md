@@ -28,6 +28,7 @@
 
 Числа власного кола підвісок (`axleUsage`, `gripModel`): `src/suspension/CLAUDE.md`. Типи шин, дорога й тепло: `src/tyres/CLAUDE.md`. Гальма в навантаженні: `src/brakes/CLAUDE.md`.
 
+- Величини колеса й шини мають власні роди: `WheelRadPerS` не стає на місце обертів колінвала, ковзання (`SlipRatio`) не плутається зі зчепленням (`FrictionCoefficient`) чи кутом, а `WheelBus` тримає голі числа, тож одиницю називає той, хто з нього читає (`docs/units.md`).
 - Частку гальм спереду без джерела дає лише `brakeFrontShare` (`src/vehicle/brake-share.ts`), сталої для всіх авто немає.
 
 ## Авто на колінвалі

@@ -12,6 +12,7 @@ import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { SequentialControl, type SeqPhase, type SequentialSpec } from '../drivetrain/control/sequential.ts';
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadTorque } from '../engine/load.ts';
+import type { MetresPerS, Radians } from '../shared/units.ts';
 import { roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 
 export interface BikeLoadSpec {
@@ -130,7 +131,7 @@ export class BikeLoad implements CrankLoad<BikeReadings> {
     const J = sp.wheelsInertia + m * sp.radiusM * sp.radiusM;
     const drive = s.springApplied[sp.cush]!;
     const v = this.speed;
-    const resist = sp.radiusM * roadLoadN(sp.roadLoad, v, 0) + this.control.brake * sp.brakeNm;
+    const resist = sp.radiusM * roadLoadN(sp.roadLoad, v as MetresPerS, 0 as Radians) + this.control.brake * sp.brakeNm;
     const grade = sp.radiusM * m * 9.81 * Math.sin(this.gradeRad);
     const trial = this.wheelSpeed + (dt * (drive - grade)) / J;
     const hold = (dt * resist) / J;

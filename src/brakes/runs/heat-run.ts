@@ -5,7 +5,7 @@
 // Every step moves the car by the mean of its speeds before and after, so the work of the forces is the kinetic energy
 // lost, exactly, whatever the step. No DOM, no t().
 
-import { G } from '../../shared/units.ts';
+import { G, type Radians } from '../../shared/units.ts';
 import { newAxleGrip, axleGripLimit } from '../../suspension/lap.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -304,7 +304,7 @@ export function reaches(car: HeatCar, to: Ms): boolean {
 /** The car's acceleration with all its drive has, or all that its driven tyres hold at the loads of that acceleration. */
 export function fullThrottle(car: HeatCar, v: Ms): Ms2 {
   const { grip: gc } = car;
-  const drag = roadLoadN(gc.roadLoad, v, 0);
+  const drag = roadLoadN(gc.roadLoad, v, 0 as Radians);
   const pull = car.pull(v);
   let a = (pull - drag) / gc.massKg;
   // The load that goes to the rear with the acceleration settles within a few rounds.

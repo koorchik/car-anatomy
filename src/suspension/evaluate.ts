@@ -17,7 +17,7 @@
 // envelope follows a class B or C road almost exactly (its curvature is far below 1/r), so only the average counts.
 // The sum runs on 301 logarithmic frequencies by Simpson's rule.
 
-import { G } from '../shared/units.ts';
+import { G, Newtons } from '../shared/units.ts';
 import type { ResolvedCorner } from './setup.ts';
 import type { DamperCoeffs } from './forces.ts';
 import { FLAT_ROAD, QuarterSim } from './quarter.ts';
@@ -502,7 +502,7 @@ export interface QuarterEvaluation {
 /** Linear estimates of a corner's ride. `tyre` defaults to the corner's tyre fitted to its static load. */
 export function evaluateQuarter(rc: ResolvedCorner, tyre?: Tyre): QuarterEvaluation {
   const lin = lineariseQuarter(rc);
-  const t = tyre ?? tyreAt(rc.corner.tyre, lin.staticN);
+  const t = tyre ?? tyreAt(rc.corner.tyre, Newtons(lin.staticN));
   const opts: RoughRoadOptions = { patchM: rc.tyre.patchM, tyre: t };
   const { body, hop } = quarterModes(lin);
   const rough = roughRoadEstimate(lin, EVALUATE_ROADS.rough, opts);

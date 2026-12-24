@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { Inches, Millimetres } from '../src/shared/units.ts';
+import { Inches, Millimetres, Newtons } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -27,7 +27,7 @@ const { BarGauge } = await import('../src/shared/units.ts');
 const { nominalPressure } = await import('../src/tyres/shod.ts');
 const { lateralCurve, longitudinalCurve } = await import('../src/vehicle/tyre-curves.ts');
 
-const patch = contactPatch({ set: tyreAt('street', 4000).set, fz: 4000, alpha: 0.07, kappa: 0, camber: 0, freeRadiusM: 0.3266, ktNm: 280835, widthM: 0.196 });
+const patch = contactPatch({ set: tyreAt('street', Newtons(4000)).set, fz: 4000, alpha: 0.07, kappa: 0, camber: 0, freeRadiusM: 0.3266, ktNm: 280835, widthM: 0.196 });
 
 /** Size of what is visible under `root`, scene units. */
 function visibleBox(root: THREE.Object3D): THREE.Box3 {

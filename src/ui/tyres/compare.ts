@@ -180,7 +180,7 @@ function wheelsOf(gc: GripChassis, asked: MetresPerS2, held: MetresPerS2): Lane[
     const holds = lateralPeakN(gc.tyres[axle].set, fz);
     const share = axle === 0 ? gc.frontShare : 1 - gc.frontShare;
     // The axle's side force divides as the peaks do: both wheels are at the same share of their circles.
-    return { holds: holds as Newtons, asked: ((gc.massKg * asked * share * holds) / grip.lateralN[axle]) as Newtons };
+    return { holds: holds, asked: ((gc.massKg * asked * share * holds) / grip.lateralN[axle]) as Newtons };
   };
   return [wheel(outF, 0), wheel(inF, 0), wheel(outR, 1), wheel(inR, 1)];
 }

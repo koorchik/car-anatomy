@@ -16,7 +16,7 @@
 // own reading stands up to 0.4°/g higher: its skidpad speeds up all the way, which unloads the front axle and gives
 // the driven wheels work (a ramp five times slower takes most of the difference away). No DOM, no text.
 
-import { G } from '../shared/units.ts';
+import { G, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
 import type { Compliance } from './free-car.ts';
 import { LINEAR_RANGE_G } from './skidpad.ts';
 import { mfForces, newMfForces, type Tyre, type TyreSide } from '../vehicle/tyre.ts';
@@ -97,9 +97,9 @@ function axleSlip(car: TurnCar, k: 0 | 1, a: number, f: number, terms: TurnTerms
         force[i] = slope[i] = 0;
         continue;
       }
-      mfForces(set, SIDES[i], 0, -(slip[i]! + DS), gamma[i], fz[i], 1, o);
+      mfForces(set, SIDES[i], 0 as SlipRatio, -(slip[i]! + DS) as Radians, gamma[i] as Radians, fz[i] as Newtons, 1, o);
       const ahead = o.fy;
-      mfForces(set, SIDES[i], 0, -slip[i]!, gamma[i], fz[i], 1, o);
+      mfForces(set, SIDES[i], 0 as SlipRatio, -slip[i]! as Radians, gamma[i] as Radians, fz[i] as Newtons, 1, o);
       force[i] = o.fy;
       slope[i] = (ahead - o.fy) / DS;
       mz += o.mz;

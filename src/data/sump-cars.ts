@@ -3,6 +3,7 @@
 // says which well and why the car is here.
 
 import { t } from '../i18n/t.ts';
+import { Kilograms } from '../shared/units.ts';
 import type { WellPlace } from '../systems/sump.ts';
 import { vehicleSpec } from '../vehicle/car.ts';
 import { GENERIC_CAR } from '../vehicle/constants.ts';
@@ -84,8 +85,8 @@ export function genericCar(name: string, powerHp: number): VehicleSpec {
   const massKg = Math.min(2200, Math.max(700, 1150 + 0.75 * powerHp));
   return {
     name,
-    massKg,
-    roadLoad: coeffsFromDrag(massKg, GENERIC_CAR.cdA, GENERIC_CAR.crr),
+    massKg: Kilograms(massKg),
+    roadLoad: coeffsFromDrag(Kilograms(massKg), GENERIC_CAR.cdA, GENERIC_CAR.crr),
     clA: GENERIC_CAR.clA,
     tyreRadiusM: GENERIC_CAR.tyreRadiusM,
     drive: 'rwd',

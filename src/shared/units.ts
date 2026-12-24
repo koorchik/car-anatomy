@@ -34,9 +34,9 @@ declare const frame: unique symbol;
 type Unit =
   | 'm' | 'mm' | 'in' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L' | '1/m'
   | 's' | 'ms' | 'Hz'
-  | 'rad' | 'deg' | 'rad/s' | 'rpm'
+  | 'rad' | 'deg' | 'rad/m' | 'rad/s' | 'rpm'
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
-  | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N·m/rad' | 'N/m' | 'N/mm' | 'N·s/m' | 'N·s²/m²'
+  | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N·m/rad' | 'N/rad' | 'N/m' | 'N/mm' | 'N·s/m' | 'N·s²/m²'
   | 'J' | 'W' | 'kW' | 'hp'
   | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min' | 'kg/s'
   | '°C' | 'K' | 'J/kg' | 'J/(kg·K)' | 'J/K' | 'W/(m²·K)' | 'W/(m·K)' | 'kg/m³'
@@ -111,6 +111,9 @@ export const Hertz = same as Maker<Hertz>;
 // Angle and speed of turning.
 export type Radians = Quantity<'rad'>;
 export const Radians = same as Maker<Radians>;
+/** A wheel's turning per metre of its travel: camber gain, bump steer. */
+export type RadiansPerMetre = Quantity<'rad/m'>;
+export const RadiansPerMetre = same as Maker<RadiansPerMetre>;
 export type Degrees = Quantity<'deg'>;
 export const Degrees = same as Maker<Degrees>;
 /** An angle the crankshaft turns through: valve timing is written in these. */
@@ -162,6 +165,9 @@ export const NewtonSecondsPerMetre = same as Maker<NewtonSecondsPerMetre>;
 /** What drag gives per square of the speed: ½ρ·C_dA. */
 export type NewtonS2PerM2 = Quantity<'N·s²/m²'>;
 export const NewtonS2PerM2 = same as Maker<NewtonS2PerM2>;
+/** A tyre's force across per radian of its slip angle or its camber. */
+export type NewtonsPerRad = Quantity<'N/rad'>;
+export const NewtonsPerRad = same as Maker<NewtonsPerRad>;
 /** Stiffness against turning: a bar's twist, a body's roll. */
 export type NewtonMetresPerRad = Quantity<'N·m/rad'>;
 export const NewtonMetresPerRad = same as Maker<NewtonMetresPerRad>;

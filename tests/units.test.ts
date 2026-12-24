@@ -4,7 +4,9 @@ import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/p
 import type { Engine } from '../src/engine/kinematics.ts';
 import { carFrameToCg, cgToCarFrame, type CarPoint, type CarRecord, type CgPoint } from '../src/vehicle/car.ts';
 import { containsBox, containsPoint, engineBoxInCar, engineCoreBox, engineToCar, wheelCentre } from '../src/vehicle/packaging.ts';
+import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
 import { outerDiameterM } from '../src/vehicle/tyre-size.ts';
+import { mfForces, newMfForces, newTyreForces, stepTyre, type LongitudinalTyre, type Tyre, type TyreLongState, type TyreState } from '../src/vehicle/tyre.ts';
 import {
   absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
   crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
@@ -167,6 +169,30 @@ export function refusedFrames(car: CarRecord, inCar: CarPoint, inCg: CgPoint, en
   // @ts-expect-error a car's file gives its record only through defineCar, which checks it
   const typed: CarRecord = {} as Plain<CarRecord>;
   void typed;
+}
+
+/** What a tyre and a wheel take, refused as above. Never called. */
+export function refusedTyre(
+  tyre: Tyre, along: LongitudinalTyre, state: TyreState, long: TyreLongState, engine: CrankRadPerS, wheel: WheelRadPerS, slip: SlipRatio, mu: FrictionCoefficient,
+  turned: Degrees, angle: Radians, m: Metres, v: MetresPerS, kmh: KmPerH, force: Newtons, moment: NewtonMetres, dt: Seconds,
+): void {
+  const out = newTyreForces();
+  // Goes: everything in its place.
+  stepTyre(tyre, 'left', state, wheel, m, v, v, force, angle, 1, dt, out);
+  // @ts-expect-error the crank's speed at a wheel
+  stepTyre(tyre, 'left', state, engine, m, v, v, force, angle, 1, dt, out);
+  // @ts-expect-error the same along the road alone, as the drivetrain sees a tyre
+  along.step(long, engine, m, v, force, 1, dt, out);
+  // @ts-expect-error camber in degrees
+  stepTyre(tyre, 'left', state, wheel, m, v, v, force, turned, 1, dt, out);
+  // @ts-expect-error the peak friction for the slip it stands at
+  mfForces(tyre.set, 'left', mu, angle, angle, force, 1, newMfForces());
+  // @ts-expect-error the aligning moment for the load
+  mfForces(tyre.set, 'left', slip, angle, angle, moment, 1, newMfForces());
+  // @ts-expect-error a car's speed in km/h against the air
+  roadLoadN(roadLoadCoeffs({} as CarRecord), kmh, angle);
+  // @ts-expect-error newtons per radian of slip angle for newtons per metre of a spring
+  nPerMToNPerMm(newMfForces().ky);
 }
 
 /**

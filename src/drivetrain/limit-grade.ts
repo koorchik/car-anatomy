@@ -8,6 +8,7 @@
 //
 // No DOM, no text and no data: the differential page, the gearbox designer and the tests run it.
 
+import type { Newtons } from '../shared/units.ts';
 import type { CarDrive } from './car-model.ts';
 import { HELICAL_TBR_ESTIMATE } from './final-drive.ts';
 import type { DifferentialDef } from './spec.ts';
@@ -101,8 +102,8 @@ export function limitGradeOf(car: LimitGradeCar, device: DifferentialDef, brakeN
     ch.gradeRad = theta;
     const loads = ch.axleLoads(0);
     const fz = (front ? loads.front : loads.rear) / 2;
-    iceN = longitudinalPeakN(car.tyre.set, fz, 0, share('ice'));
-    const dryN = longitudinalPeakN(car.tyre.set, fz, 0, share('dry'));
+    iceN = longitudinalPeakN(car.tyre.set, fz as Newtons, 0, share('ice'));
+    const dryN = longitudinalPeakN(car.tyre.set, fz as Newtons, 0, share('dry'));
     driveN = iceN + Math.min(dryN, (iceN + brakeN) * tbr + preloadN);
     theta = Math.asin(Math.max(-1, Math.min(1, (driveN - rollN) / (massKg * G))));
   }

@@ -25,6 +25,7 @@
 //   Type R, and the stability under braking with less roll, are Honda Europe's 2017 press text; the hardpoints are the
 //   template's, as for every car of this page.
 
+import { Metres } from '../../shared/units.ts';
 import { CAR as SUPRA } from '../cars/toyota-gr-supra-a90.ts';
 import { t } from '../../i18n/t.ts';
 import { catalogueEntry } from '../../suspension-designer/catalogue.ts';
@@ -73,7 +74,7 @@ const GOLF_7 = pageCar({
     car: 'vw-golf-7',
     massKg: 1385 + DRIVER_KG,
     frontShare: 0.615,
-    cgHeightMm: ssfHeightM(1.549, 1.52, 1.4) * 1000,
+    cgHeightMm: ssfHeightM(Metres(1.549), Metres(1.52), 1.4) * 1000,
     wheelbaseMm: 2637,
     trackMm: [1549, 1520],
     drive: 'fwd',

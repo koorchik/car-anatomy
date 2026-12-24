@@ -11,6 +11,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { chargeFor, mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
+import type { MetresPerS, Radians } from '../shared/units.ts';
 import { DEFAULT_DRIVER, SpeedController, type DriverParams } from '../suspension/driver.ts';
 import { G } from '../vehicle/constants.ts';
 import type { LaunchSpec } from '../vehicle/launch-driver.ts';
@@ -148,7 +149,7 @@ export class TurnDriver {
     const { car, spec } = this.road;
     const radius = spec.radius[this.wheel]!;
     const ratio = this.ratio(this.gear);
-    const accel = Math.max(0, forceN - roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u, 0)) / car.chassis.massKg;
+    const accel = Math.max(0, forceN - roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u as MetresPerS, 0 as Radians)) / car.chassis.massKg;
     const nm = (forceN * radius) / (ratio * this.gears[this.gear]!.efficiency) + (map.inertia * ratio * accel) / radius;
     // The pedal asks for a share of the full charge, boost and all (LoadedCrank).
     return Math.min(1, chargeFor(map, rpm, nm) / (map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, rpm))));
@@ -157,7 +158,7 @@ export class TurnDriver {
   /** The pedal for this acceleration, m/s², in its gear at `rpm`, with the road load on top, as a share of full load. */
   private pedalFor(accel: number, rpm: number): number {
     const { car } = this.road;
-    const force = car.chassis.massKg * accel + roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u, 0);
+    const force = car.chassis.massKg * accel + roadLoadN(car.chassis.spec.longitudinal.roadLoad, car.u as MetresPerS, 0 as Radians);
     const k = this.gear;
     const full = (mapValue(this.map, this.map.wotNm, rpm) * this.ratio(k) * this.gears[k]!.efficiency) / this.road.spec.radius[this.wheel]!;
     return Math.min(1, Math.max(0, force / Math.max(1, full)));

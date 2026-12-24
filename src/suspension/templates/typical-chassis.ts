@@ -73,7 +73,7 @@ export function typicalLongitudinal(massKg: number, body: { frontShare: number; 
     brakeInboard: [false, false],
     driveFront: 0.5,
     finalDrive: TYPICAL_FINAL_DRIVE,
-    roadLoad: coeffsFromDrag(massKg, GENERIC_CAR.cdA, GENERIC_CAR.crr),
+    roadLoad: coeffsFromDrag(Kilograms(massKg), GENERIC_CAR.cdA, GENERIC_CAR.crr),
     aeroHeightM: AERO_HEIGHT_ESTIMATE_M,
   };
 }

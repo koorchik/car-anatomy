@@ -30,7 +30,7 @@ import { stubTorque } from '../src/drivetrain/engine-stub.ts';
 import { DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, lockOfTbr, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { dynamicRun, inputForForce, setRolling } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
-import { G, RAD_PER_DEG, RAD_S_PER_RPM, RPM_PER_RAD_S } from '../src/shared/units.ts';
+import { G, MetresPerS, Newtons, RAD_PER_DEG, RAD_S_PER_RPM, Radians, RPM_PER_RAD_S } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -450,7 +450,7 @@ describe('3. launch energy', () => {
   while (s.state[clutch] !== LOCKED && s.time < 10) {
     s.command[clutch] = 60 / (stribeckMu(E.muStatic[clutch]!, E.muKinetic[clutch]!, E.stribeck[clutch]!, s.slip[clutch]!) * E.scale[clutch]!);
     veh.step(H);
-    road += roadLoadN(ch.spec.roadLoad, ch.v, 0) * ch.v * H;
+    road += roadLoadN(ch.spec.roadLoad, MetresPerS(ch.v), Radians(0)) * ch.v * H;
     for (let i = 0; i < 4; i++) tyres += veh.bus.fx[i]! * (veh.bus.omega[i]! * veh.bus.rEff[i]! - ch.v) * H;
     for (let j = 0; j < c.springs.ids.length; j++) if (c.springs.ids[j] !== DAMPER) damping += c.springs.damping[j]! * s.springRate(j) ** 2 * H;
     impulse += -s.torque[clutch]! * H;
@@ -765,7 +765,7 @@ describe('9. differentials', () => {
       const b = veh.bus;
       fIce = b.fx[RL]!;
       // The acceleration the two equal torques can give, against what the car does, step by step.
-      const expected = (2 * b.fx[RL]! - roadLoadN(ch.spec.roadLoad, ch.v, 0)) / meq(open, ch);
+      const expected = (2 * b.fx[RL]! - roadLoadN(ch.spec.roadLoad, MetresPerS(ch.v), Radians(0))) / meq(open, ch);
       worst = Math.max(worst, Math.abs(ch.ax / expected - 1));
       samples++;
       // The right wheel rolls with the car; the left one spins at 2ω_case − ω_r.
@@ -778,8 +778,8 @@ describe('9. differentials', () => {
     expect(worst).toBeLessThan(0.05);
     // The ice pulls with sliding friction: at most its peak μ_ice·F_z, and not much less.
     const fz = chassisOf(carVehicle(open)).axleLoads(0).rear / 2;
-    expect(fIce).toBeLessThanOrEqual(longitudinalPeakN(open.tyre.set, fz, 0, SURFACE_MU.ice) * 1.02);
-    expect(fIce).toBeGreaterThan(0.6 * longitudinalPeakN(open.tyre.set, fz, 0, SURFACE_MU.ice));
+    expect(fIce).toBeLessThanOrEqual(longitudinalPeakN(open.tyre.set, Newtons(fz), 0, SURFACE_MU.ice) * 1.02);
+    expect(fIce).toBeGreaterThan(0.6 * longitudinalPeakN(open.tyre.set, Newtons(fz), 0, SURFACE_MU.ice));
   });
 
   it('open, left wheel on ice: let go on the limit grade plus 2 points, the car never moves up in 10 s; 2 points below it climbs', () => {
@@ -790,7 +790,7 @@ describe('9. differentials', () => {
     const limit = scene.grade;
     const ch = chassisOf(carVehicle(open));
     ch.gradeRad = Math.atan(limit);
-    const fIce = longitudinalPeakN(open.tyre.set, ch.axleLoads(0).rear / 2, 0, SURFACE_MU.ice);
+    const fIce = longitudinalPeakN(open.tyre.set, Newtons(ch.axleLoads(0).rear / 2), 0, SURFACE_MU.ice);
     expect(scene.driveN).toBeCloseTo(2 * fIce, 6);
     expect(ch.spec.roadLoad.massKg * G * Math.sin(ch.gradeRad)).toBeCloseTo(2 * fIce - ch.spec.roadLoad.a, 6);
     // The brakes hold it while the clutch closes and the ice wheel spins up: that spin-up passes extra torque to the

@@ -15,7 +15,7 @@ import { k2CarOf, K2Run, TIGHT_TURN_RUN } from '../src/drive-layout/k2-runs.ts';
 import { axleSpeedRatio, windupEnergy, windupLimitNm, windupTorque } from '../src/drive-layout/windup.ts';
 import type { AwdDrive } from '../src/drivetrain/awd.ts';
 import { drivelineOfAwdCar, twoAxleDrive } from '../src/drivetrain/driveline.ts';
-import { RAD_PER_DEG } from '../src/shared/units.ts';
+import { Newtons, RAD_PER_DEG } from '../src/shared/units.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
@@ -129,7 +129,7 @@ describe('the tight turn of the Land Cruiser 100', { timeout: 120_000 }, () => {
       const r = recordOf(tight(surface, true));
       const m = newK2Moment();
       const grip = (first: 0 | 2) => ({
-        gripN: SURFACE_MU[surface] * [m.fz[first]!, m.fz[first + 1]!].reduce((s, fz) => s + p.peakMu(fz) * fz, 0), radiusM: radius[first]!,
+        gripN: SURFACE_MU[surface] * [m.fz[first]!, m.fz[first + 1]!].reduce((s, fz) => s + p.peakMu(Newtons(fz)) * fz, 0), radiusM: radius[first]!,
       });
       let most = 0;
       let shaft = 0;

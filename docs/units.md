@@ -32,6 +32,7 @@ export function brakeTorque(line: BarGauge, piston: SquareMetres, mu: FrictionCo
 | градуси колінвала й розподільного вала | `CrankDegrees`, `CamDegrees` | `camToCrankDeg` (×2), `crankToCamDeg` |
 | швидкість вала й колеса | `CrankRadPerS`, `WheelRadPerS` | модель трансмісії |
 | ковзання й зчеплення | `SlipRatio` (частка, не відсотки; гальмування від'ємне), `FrictionCoefficient` | крива шини |
+| жорсткість проти ходу й проти кута | `NewtonsPerMetre`, `NewtonsPerRad` (шина впоперек), `NewtonMetresPerRad` (закручування) | немає: це різні величини |
 
 - `Bar` і `Kelvins` функції не мають навмисно: хто пише число, каже, якого воно роду. Різниця двох `Celsius` — голе число, і називати його треба `KelvinDifference`.
 - `MetricHp` — метрична кінська сила (735,5 Вт), а не імперська `hp` (745,7 Вт): цифру з американського джерела спершу переведи.

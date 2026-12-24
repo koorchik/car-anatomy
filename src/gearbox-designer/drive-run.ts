@@ -19,7 +19,7 @@ import type { DriveCar } from '../drivetrain/drive-car.ts';
 import { axleDraft, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts } from '../drivetrain/final-drive.ts';
 import { awdDynamicRun } from '../drivetrain/awd-runs.ts';
 import { dynamicRun, type RunOptions, type RunResult } from '../drivetrain/runs.ts';
-import { Kilograms, KMH_PER_MPS, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, RPM_PER_RAD_S } from '../shared/units.ts';
+import { Kilograms, KMH_PER_MPS, RPM_PER_RAD_S } from '../shared/units.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
@@ -50,7 +50,7 @@ function designCar(d: GearboxDesign): CarRecord {
     body: { ...base.body, frontShare: d.frontShare },
     tyre,
     // c so that its body part, c/k_EPA, is the design's ½ρ·C_dA as vehicle.ts takes it.
-    roadLoad: { a: Newtons(v.roadLoad.a), b: NewtonSecondsPerMetre(v.roadLoad.b), c: NewtonS2PerM2(v.roadLoad.c), source: 'designer' },
+    roadLoad: { a: v.roadLoad.a, b: v.roadLoad.b, c: v.roadLoad.c, source: 'designer' },
   };
 }
 

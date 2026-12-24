@@ -1,7 +1,7 @@
 // The worst moments of a lap for the oil: stretches where the gallery fell below what the bearings need, ranked by
 // how much they fell short, with the corner they happened in and what the car was doing.
 
-import { G } from '../shared/units.ts';
+import { G, type Seconds } from '../shared/units.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../vehicle/lap.ts';
 import type { LubeRun } from './run.ts';
 
@@ -56,9 +56,9 @@ export function worstMoments(run: LubeRun, trace: LapTrace, limit = 3): OilMomen
   const sample = newLapSample();
   for (const m of moments) {
     // What the car was doing as the dip began: the cause comes before the effect.
-    sampleLap(trace, Math.max(0, m.start - 0.3), sample);
+    sampleLap(trace, Math.max(0, m.start - 0.3) as Seconds, sample);
     const id = sample.sector >= 0 ? trace.track.sectors[sample.sector]!.id : '';
-    sampleLap(trace, m.start, sample);
+    sampleLap(trace, m.start as Seconds, sample);
     m.sector = id || (sample.sector >= 0 ? trace.track.sectors[sample.sector]!.id : '');
     m.phase = sample.avF < -0.15 * G ? 'crest' : sample.axF < -0.3 * G ? 'braking' : Math.abs(sample.ayF) > 0.3 * G ? 'cornering' : 'accelerating';
   }

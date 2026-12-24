@@ -7,7 +7,7 @@ import { CARS } from '../src/data/cars.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { BarGauge, Celsius, type MetresPerS, type Newtons, type Seconds, type Watts } from '../src/shared/units.ts';
+import { BarGauge, Celsius, type MetresPerS, type Newtons, type Watts } from '../src/shared/units.ts';
 import { lapSlipPower } from '../src/suspension/lap-slip.ts';
 import { newWheelGrip } from '../src/suspension/lap-wheels.ts';
 import { gripChassisFor } from '../src/suspension/lap.ts';
@@ -44,7 +44,7 @@ for (const type of TYPES) {
     for (let i = 0; i < trace.t.length; i++) {
       lapSlipPower(gc, trace, i, power, grip);
       const v = trace.v[i]! as MetresPerS;
-      for (let w = 0; w < WHEELS; w++) heat.step(sampleDt(trace, i) as Seconds, w, power[w]! as Watts, grip.fz[w]! as Newtons, v, v, 'dry');
+      for (let w = 0; w < WHEELS; w++) heat.step(sampleDt(trace, i), w, power[w]! as Watts, grip.fz[w]! as Newtons, v, v, 'dry');
     }
     if (![1, 3, +laps].includes(lap)) continue;
     const at = (w: number): string => `${heat.surface[w]!.toFixed(0)}/${heat.bulk[w]!.toFixed(0)}/${heat.gas[w]!.toFixed(0)} ${heat.pressure(w).toFixed(2)} ${surfaceShare(type, 'dry', heat.gripTemperature(w, 'dry')).toFixed(3)}`;

@@ -100,7 +100,7 @@ const SUMMER_WET = windowOf(30, 54.5);
 const WINTER_WET = windowOf(2, 38.6);
 
 const dry = (id: TyreId, status: FigureStatus, window: Figure<GripWindow>, reference: Celsius, band: Figure<number> = UNKNOWN_BAND.dry): SurfaceFriction => ({
-  mu: { value: FrictionCoefficient(TYRE_MU[id]), status }, reference, window, band,
+  mu: { value: TYRE_MU[id], status }, reference, window, band,
 });
 const wet = (mu: Figure<number>, window: Figure<GripWindow | null>, band: Figure<number> = UNKNOWN_BAND.wet): SurfaceFriction => ({
   mu: { value: FrictionCoefficient(mu.value), status: mu.status }, reference: REFERENCE.wet, window, band,

@@ -8,7 +8,7 @@ import type { CarDrive, CarGear } from '../../drivetrain/car-model.ts';
 import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
 import { forceFromInput } from '../../drivetrain/runs.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
-import { RPM_PER_RAD_S } from '../../shared/units.ts';
+import { MetresPerS, Radians, RPM_PER_RAD_S } from '../../shared/units.ts';
 import { roadLoadCoeffs, roadLoadN } from '../../vehicle/road-load.ts';
 import type { Run } from '../dyno/runs.ts';
 
@@ -112,7 +112,7 @@ export function traction(cd: CarDrive, gradeRad: number, run: Run | null | undef
   for (let i = 0; i <= POINTS; i++) {
     const kmh = (maxKmh * i) / POINTS;
     road.kmh.push(kmh);
-    road.force.push(roadLoadN(rl, kmh / 3.6, gradeRad));
+    road.force.push(roadLoadN(rl, MetresPerS(kmh / 3.6), Radians(gradeRad)));
   }
   maxForce = Math.max(maxForce, ...road.force.filter((f) => f <= maxForce * 1.2));
   return { gears, road, source: fromRun ? 'dyno' : 'map', maxKmh, maxForce };

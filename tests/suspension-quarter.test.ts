@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { G } from '../src/shared/units.ts';
+import { G, Newtons } from '../src/shared/units.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { factorySetup, resolveCorner, type ResolvedCorner } from '../src/suspension/setup.ts';
 import { FLAT_ROAD, QuarterSim } from '../src/suspension/quarter.ts';
@@ -305,7 +305,7 @@ describe('rough road', () => {
     const sim = new QuarterSim(rc, road, speedMs);
     sim.reset(0);
     const meter = new RideMeter({
-      sampleHz: 1000, staticN, tyre: tyreAt(rc.corner.tyre, staticN), staticTravelM: rc.staticTravelM,
+      sampleHz: 1000, staticN, tyre: tyreAt(rc.corner.tyre, Newtons(staticN)), staticTravelM: rc.staticTravelM,
       bumpStopTravelM: rc.bumpStop.travelM,
     });
     const steps = Math.round((seconds + 2) * 1000);
@@ -340,7 +340,7 @@ describe('rough road', () => {
 
   it('gives a car standing still no ride instead of NaN, and the same ride backwards', () => {
     const lin = lineariseQuarter(base);
-    const opts = { patchM: base.tyre.patchM, tyre: tyreAt('street', lin.staticN) };
+    const opts = { patchM: base.tyre.patchM, tyre: tyreAt('street', Newtons(lin.staticN)) };
     const still = roughRoadEstimate(lin, { roadClass: 'C', speedMs: 0 }, opts);
     for (const v of [still.comfortAw, still.bodyAccRms, still.dlc, still.travelRmsM, still.airShare]) expect(v).toBe(0);
     expect(still.availableGrip).toBe(1);
@@ -357,7 +357,7 @@ describe('rough road', () => {
       const rows = zetas.map((zeta) => {
         const rc = resolveCorner(corner, { ...factory, damper: zeta });
         const lin = lineariseQuarter(rc);
-        return { zeta, e: roughRoadEstimate(lin, road, { patchM: rc.tyre.patchM, tyre: tyreAt('street', lin.staticN) }) };
+        return { zeta, e: roughRoadEstimate(lin, road, { patchM: rc.tyre.patchM, tyre: tyreAt('street', Newtons(lin.staticN)) }) };
       });
       const best = (f: (r: (typeof rows)[number]) => number): number => rows.reduce((b, r) => (f(r) < f(b) ? r : b)).zeta;
       const plain = best((r) => r.e.bodyAccRms);

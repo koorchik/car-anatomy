@@ -13,6 +13,7 @@
 // the EPA cars' top speed within ±7 % (drivetrain-vehicle 3). Scripts and tests only.
 
 import { peakTorque } from '../engine/torque-map.ts';
+import type { Newtons } from '../shared/units.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
@@ -155,7 +156,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     // meets one light wheel behind open gears on a body that sways, eases more gently.
     const surface = driven.reduce((sum, i) => sum + b.surfaceMu[i]!, 0) / driven.length;
     const easing = Math.min(1, Math.max(0, 1 + surface - slipFelt / allowed));
-    const peakOf = (i: number): number => tyre.peakMu(b.fz[i]!) * b.fz[i]! * b.surfaceMu[i]!;
+    const peakOf = (i: number): number => tyre.peakMu(b.fz[i]! as Newtons) * b.fz[i]! * b.surfaceMu[i]!;
     const all = driven.reduce((sum, i) => sum + peakOf(i), 0);
     const grip = RUN.gripTarget * (split === null ? all : Math.min(all, (peakOf(FL) + peakOf(FR)) / split, (peakOf(RL) + peakOf(RR)) / (1 - split)));
     const limiter = o.limitKmh === undefined ? 1 : Math.max(0, Math.min(1, (o.limitKmh / KMH + LIMITER_BAND - ch.v) / LIMITER_BAND));

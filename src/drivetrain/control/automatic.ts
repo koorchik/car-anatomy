@@ -33,6 +33,7 @@
 // limited top speed take engine torque away through the same maxNm.
 
 import type { CrankInput } from '../../engine/load.ts';
+import type { MetresPerS, Radians } from '../../shared/units.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -516,7 +517,7 @@ export class AutomaticControl {
     };
     if ((s.memberSpeed(sp.output) * sp.gears[g]!.ratio) / RAD > sp.limitRpm - LIMIT_MARGIN_RPM) return false;
     const resist = this.gradeHold.resistN;
-    if (resist - roadLoadN(sp.roadLoad, v, 0) < GRADE_FROM * sp.massKg * G_ACC) return false;
+    if (resist - roadLoadN(sp.roadLoad, v as MetresPerS, 0 as Radians) < GRADE_FROM * sp.massKg * G_ACC) return false;
     return force(g, v) > resist && force(g + 1, mapAt(sp.map, sp.map.down[g]!, pedal)) < resist;
   }
 

@@ -21,6 +21,7 @@ import { engineById } from '../src/data/engines.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { MetresPerS, Radians } from '../src/shared/units.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { TYRE_GAIN, TyreVoice, tyreLevel } from '../src/audio/tyre-voice.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
@@ -446,7 +447,7 @@ describe("the tyres' voice (stage V10a)", () => {
       for (let t = 0; t < settle; t += dt) car.step(dt);
       const before = energy();
       for (let t = 0; t < seconds; t += dt) {
-        load += roadLoadN(chassis.spec.longitudinal.roadLoad, car.u, 0) * car.u * dt;
+        load += roadLoadN(chassis.spec.longitudinal.roadLoad, MetresPerS(car.u), Radians(0)) * car.u * dt;
         car.step(dt);
         const P = tyreSlip(car.bus, slip).powerW;
         left += (P[0]! + P[2]!) * dt;

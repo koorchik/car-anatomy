@@ -2,7 +2,9 @@
 // lateral part of the suspensions plan's tests and the laws of stage 7's acceptance.
 
 import { describe, expect, it } from 'vitest';
-import { G, KGF_N, Kilograms, KilogramSquareMetres, Metres, RAD_PER_DEG } from '../src/shared/units.ts';
+import {
+  G, KGF_N, Kilograms, KilogramSquareMetres, Metres, MetresPerS, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, RAD_PER_DEG, Radians,
+} from '../src/shared/units.ts';
 import { buildChassis, type Chassis } from '../src/suspension/chassis.ts';
 import { type ChassisSim, ROLLOVER_RAD } from '../src/suspension/chassis-sim.ts';
 import { PrescribedSim } from '../src/suspension/prescribed-sim.ts';
@@ -667,9 +669,9 @@ describe('braking and accelerating: the forces', () => {
       expect(o.impossible).toBe(false);
       near(sum(o.fx), c.massKg * ax - o.dragN, 1e-12);
       // Rolling in the patches and drag on the body: the car's road load, none standing.
-      if (v) near(-sum(o.rollingN) - o.dragN, roadLoadN(lon.roadLoad, v, 0), 1e-12);
+      if (v) near(-sum(o.rollingN) - o.dragN, roadLoadN(lon.roadLoad, MetresPerS(v), Radians(0)), 1e-12);
       else expect(sum(o.rollingN) + o.dragN).toBe(0);
-      near(-o.dragN, aeroDragN(lon.roadLoad, v), 1e-12);
+      near(-o.dragN, aeroDragN(lon.roadLoad, MetresPerS(v)), 1e-12);
       const front = o.brakeN[0]! + o.brakeN[1]! + o.driveN[0]! + o.driveN[1]!;
       const total = sum(o.brakeN) + sum(o.driveN);
       if (total < 0) {
@@ -808,7 +810,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
   it('drag acts on the body at its own height: it pitches the body, but the links carry only what the tyres push', () => {
     // A drag centre well above the CG (0.9 m, a van's), so its own moment shows. The road load is drag alone.
     const base = wishboneSedan(antiAngles([100, 100], { brakeFront: 0.6 }), { brakeFront: 0.6 });
-    const spec = { ...base.spec, longitudinal: { ...base.spec.longitudinal, aeroHeightM: 0.9, roadLoad: { a: 0, b: 0, c: 0.42, aeroC: 0.42, massKg: 1500 } } };
+    const spec = { ...base.spec, longitudinal: { ...base.spec.longitudinal, aeroHeightM: 0.9, roadLoad: { a: Newtons(0), b: NewtonSecondsPerMetre(0), c: NewtonS2PerM2(0.42), aeroC: NewtonS2PerM2(0.42), massKg: Kilograms(1500) } } };
     const c = buildChassis(spec);
     const v = 210 / 3.6;
     // The same tyre forces twice: braking at 0.5 g standing, and at 210 km/h with the drag's 1.4 kN on top.
@@ -952,7 +954,7 @@ describe('braking and accelerating: the direction of travel', () => {
     f.share(staticLoads(c), -0.2 * G, 0, -5, dry(), true, o);
     expect(o.dragN).toBeGreaterThan(0);
     expect(sum(o.rollingN)).toBeGreaterThan(0);
-    near(sum(o.rollingN) + o.dragN, roadLoadN(lon.roadLoad, -5, 0), 1e-12);
+    near(sum(o.rollingN) + o.dragN, roadLoadN(lon.roadLoad, MetresPerS(-5), Radians(0)), 1e-12);
     expect(Math.abs(sum(o.brakeN))).toBe(0);
     expect(Math.abs(o.driveN[0]!) + Math.abs(o.driveN[1]!)).toBe(0);
     expect(o.driveN[2]).toBeLessThan(0);
@@ -1013,8 +1015,8 @@ describe('a real car’s brakes, drive and road load', () => {
     sim.v = 40;
     sim.ax = -0.3 * G;
     const o = sim.observe();
-    near(-o.dragN, aeroDragN(roadLoadCoeffs(car), 40), 1e-12);
-    near(-sum(o.rollingN) - o.dragN, roadLoadN(roadLoadCoeffs(car), 40, 0), 1e-12);
+    near(-o.dragN, aeroDragN(roadLoadCoeffs(car), MetresPerS(40)), 1e-12);
+    near(-sum(o.rollingN) - o.dragN, roadLoadN(roadLoadCoeffs(car), MetresPerS(40), Radians(0)), 1e-12);
   });
 });
 

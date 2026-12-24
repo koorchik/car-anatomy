@@ -266,7 +266,7 @@ describe('the laps on the page', () => {
   it('are read at a moment without a gap at the line', () => {
     const out = newAttackMoment();
     const [first, second] = own.result.laps;
-    const end = Number(driven(0, momentAt(first!, Seconds(first!.trace.lapTime), out), first!.trace.track));
+    const end = Number(driven(0, momentAt(first!, first!.trace.lapTime, out), first!.trace.track));
     const hot = out.tread[0]!;
     const start = Number(driven(1, momentAt(second!, Seconds(0), out), second!.trace.track));
     expect(start).toBeCloseTo(attackTrack().length, 6);

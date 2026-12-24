@@ -35,6 +35,7 @@ import { clampPedal } from '../drivetrain/elements.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
 import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
+import type { Newtons } from '../shared/units.ts';
 import type { LongitudinalTyre } from './tyre.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -240,7 +241,7 @@ export class LaunchDriver {
     let rear = 0;
     for (let k = 0; k < driven.length; k++) {
       const i = driven[k]!;
-      const peak = tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+      const peak = tyre.peakMu(bus.fz[i]! as Newtons) * bus.fz[i]! * bus.surfaceMu[i]!;
       if (i === FL || i === FR) front += peak;
       else rear += peak;
     }

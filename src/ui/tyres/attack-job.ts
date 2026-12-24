@@ -86,10 +86,10 @@ export function specOf({ car, tyre, wideFront, wideRear, front, rear, ...rest }:
 export function canonicalTime(request: AttackRequest): Seconds {
   if (request.wideFront || request.wideRear) {
     const { car } = specOf(request);
-    return lapOnShares(car, evenShares(car.track.n, 1)).lapTime as Seconds;
+    return lapOnShares(car, evenShares(car.track.n, 1)).lapTime;
   }
   const { vehicle, design, published } = partsOf(request.car);
-  return lapFor(design, published, vehicle, request.tyre).lapTime as Seconds;
+  return lapFor(design, published, vehicle, request.tyre).lapTime;
 }
 
 export const factsOf = (car: string): AttackFacts => ({

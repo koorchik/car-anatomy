@@ -11,7 +11,10 @@ import { starvationLoad, wearRateAt } from '../designer/wear.ts';
 import { deliveredOil, newOilState, oilStep, type OilInput } from '../systems/oil.ts';
 import { SCAVENGE_BELL } from '../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../vehicle/lap.ts';
-import { BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, Metres, MetresPerS2, Millimetres, perMinToPerS, perSToPerMin, SCENE_PER_MM, SceneUnits, sceneToM, sceneToMm, Seconds, type Along } from '../shared/units.ts';
+import {
+  BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, Metres, MetresPerS2, Millimetres, perMinToPerS, perSToPerMin, SCENE_PER_MM, sceneToM, sceneToMm,
+  SceneUnits, Seconds, type Along,
+} from '../shared/units.ts';
 import { surfaceSlope, type Vec3 } from '../vehicle/mount.ts';
 import { Accumulator } from './accumulator.ts';
 import { FilmReserve, pressureNeed } from './bearings.ts';
@@ -194,7 +197,7 @@ export class LubeRunner {
       reserve: f(), wearRate: f(), lifters: new Uint8Array(n), delivered: f(),
       summary: { minPressure: 0, belowNeedS: 0, starvedS: 0, wearPerLap: 0, lapsToFailure: null, band: 'none', longestDipS: 0 },
     };
-    if (trace) sampleLap(trace, 0, this.sample);
+    if (trace) sampleLap(trace, 0 as Seconds, this.sample);
     else {
       this.sample.rpm = CrankRpm(setup.engine.spec.idleRpm);
       this.sample.throttle = 0;
@@ -309,7 +312,7 @@ export class LubeRunner {
     if (!trace) return true;
     const end = Math.min(this.total, this.step + maxSteps);
     while (this.step < end) {
-      sampleLap(trace, this.step * DT, this.sample);
+      sampleLap(trace, (this.step * DT) as Seconds, this.sample);
       this.stepOnce(this.sample, this.step >= this.lapSteps ? this.step - this.lapSteps : -1);
       this.step++;
     }

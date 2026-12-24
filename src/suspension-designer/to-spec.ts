@@ -9,7 +9,7 @@
 // weight); its drag stays the car's, the body being the same. The inertias are estimated from the mass and sizes
 // (src/vehicle/body-estimate.ts), or the car's measured ones scaled to the design's mass.
 
-import { Kilograms, KilogramSquareMetres, Metres } from '../shared/units.ts';
+import { Kilograms, KilogramSquareMetres, Metres, Newtons, NewtonSecondsPerMetre } from '../shared/units.ts';
 import type { AxleSpec, ChassisAxleSpec, ChassisLongitudinal, ChassisSpec, ChassisSteering, SolidAxleLinkage, SwayBarSpec } from '../suspension/spec.ts';
 import { ackermannArmShare } from '../suspension/steering.ts';
 import { STEERED_BEAM_TYPICAL, steeredBeam } from '../suspension/templates/steered-beam.ts';
@@ -169,7 +169,7 @@ export function designLongitudinal(d: ChassisDesign): ChassisLongitudinal {
   if (car) {
     const own = roadLoadCoeffs(car);
     const k = d.massKg / drivingMassKg(car);
-    roadLoad = { ...own, a: own.a * k, b: own.b * k, massKg: d.massKg };
+    roadLoad = { ...own, a: Newtons(own.a * k), b: NewtonSecondsPerMetre(own.b * k), massKg: Kilograms(d.massKg) };
   }
   return {
     ...typical,

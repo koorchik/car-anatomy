@@ -17,6 +17,7 @@
 //   the placard of the 1987 Wrangler 2.5 NHTSA tested.
 
 import { t } from '../../i18n/t.ts';
+import { Metres } from '../../shared/units.ts';
 import { designCorner, figuresDesign, independentTwin, TYPICAL_LIVE_AXLE, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
@@ -36,7 +37,7 @@ const MUSTANG = pageCar({
     car: 'ford-mustang-gt-s197',
     massKg: MUSTANG_KG + DRIVER_KG,
     frontShare: 0.54,
-    cgHeightMm: ssfHeightM(1.582, 1.588, 1.53) * 1000,
+    cgHeightMm: ssfHeightM(Metres(1.582), Metres(1.588), 1.53) * 1000,
     wheelbaseMm: 2720,
     trackMm: [1582, 1588],
     drive: 'rwd',

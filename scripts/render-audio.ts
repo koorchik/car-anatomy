@@ -16,6 +16,7 @@ import { carById } from '../src/data/cars.ts';
 import { buildAnyDrive } from '../src/data/car-drive.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { DriveStory, driverView, type StoryOptions } from '../src/drivetrain/drive-story.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { LapTraceLoad, lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../src/vehicle/lap-trace-follow.ts';
@@ -270,7 +271,7 @@ export function renderLap(carId: string, tyre: TyreId = lapTyreOf(carId), locked
     synth.process(l.subarray(offset, offset + block), r.subarray(offset, offset + block));
     if (t >= 0) {
       const k = (offset - idle) / block;
-      sampleLap(trace, t, smp);
+      sampleLap(trace, Seconds(t), smp);
       rpm[k] = synth.sim.rpm;
       throttle[k] = smp.throttle;
       boost[k] = synth.sim.boost;

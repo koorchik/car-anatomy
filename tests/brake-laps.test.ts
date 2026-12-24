@@ -14,7 +14,7 @@ import { testTrack } from '../src/lubrication/scenario.ts';
 import { gripChassisFor, gripModel } from '../src/suspension/lap.ts';
 import type { LapTrace } from '../src/vehicle/lap.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
-import { Metres } from '../src/shared/units.ts';
+import { Metres, MetresPerS, MetresPerS2 } from '../src/shared/units.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { encodeBrakes } from '../src/brake-designer/codec.ts';
 import { optionBrakes } from '../src/brake-designer/presets.ts';
@@ -64,9 +64,9 @@ describe('the lap under a limit of the brakes', () => {
       const under = withBrakeLimit(grip, limit);
       for (const v of [10, 25, 40, 60]) {
         for (const [ax, ay] of [[0, 0], [-8, 3], [3, 8], [-4, 9]] as const) {
-          const [own, capped] = [0, 1].map(() => ({ ayMax: 0, brakeMax: 0, driveMax: 0 }));
-          grip.limit(v, ax, ay, 9.81, own!);
-          under.limit(v, ax, ay, 9.81, capped!);
+          const [own, capped] = [0, 1].map(() => ({ ayMax: Ms2(0), brakeMax: Ms2(0), driveMax: Ms2(0) }));
+          grip.limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), 9.81, own!);
+          under.limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), 9.81, capped!);
           expect(capped!.ayMax).toBe(own!.ayMax);
           expect(capped!.driveMax).toBe(own!.driveMax);
           expect(capped!.brakeMax).toBe(Math.min(own!.brakeMax, limit(v as never)));

@@ -32,7 +32,7 @@ export const CG_CLASS_M = { sports: 0.47, passenger: 0.52, crossover: 0.62, ligh
 
 /** The height a static stability factor means on the car's own tracks, m, to a centimetre: the factor has two decimals.
  * @source vehicle/cg-from-ssf */
-export const ssfHeightM = (trackFrontM: number, trackRearM: number, factor: number): Metres =>
+export const ssfHeightM = (trackFrontM: Metres, trackRearM: Metres, factor: number): Metres =>
   Metres(Math.round((100 * (trackFrontM + trackRearM)) / 4 / factor) / 100);
 
 /**

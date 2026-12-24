@@ -12,7 +12,7 @@
 // them. That peak is a little above the lap's μ: the whole car holds μ on a skidpad (lap.ts, lapFitted).
 // No DOM, no three.js, no text (src/suspension/ rules).
 
-import { G } from '../shared/units.ts';
+import { G, type Newtons } from '../shared/units.ts';
 import type { LapTrace } from '../vehicle/lap.ts';
 import { longitudinalPeakN, lateralPeakN } from '../vehicle/tyre.ts';
 import { axleUsage, newAxleUsage, type GripChassis } from './lap.ts';
@@ -68,8 +68,8 @@ export function wheelGrip(gc: GripChassis, v: number, ax: number, ay: number, n:
   for (let i = 0; i < 4; i++) {
     const p = gc.tyres[i < 2 ? 0 : 1].set;
     out.fz[i] = u.fz[i]!;
-    out.dx[i] = longitudinalPeakN(p, u.fz[i]!);
-    out.dy[i] = lateralPeakN(p, u.fz[i]!);
+    out.dx[i] = longitudinalPeakN(p, u.fz[i]! as Newtons);
+    out.dy[i] = lateralPeakN(p, u.fz[i]! as Newtons);
   }
   // What each axle's force is shared by: the wheels' peaks (L2) or their loads (the point lap).
   const byX = split === 'grip' ? out.dx : out.fz;

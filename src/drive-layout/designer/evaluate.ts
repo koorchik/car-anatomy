@@ -12,6 +12,7 @@
 //
 // It takes a resolved design. Main thread. No DOM, no text.
 
+import { Kilograms, MetresPerS, Newtons, NewtonSecondsPerMetre, Radians } from '../../shared/units.ts';
 import { SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
 import { biasRatio } from '../../drivetrain/diff-rig.ts';
 import { sideClutchMaxNm } from '../../drivetrain/vectoring-axle.ts';
@@ -170,7 +171,7 @@ export function designCar(d: DrivelineDesign): DesignCar {
     frontShare: addedKg === 0 && driveline === donor.own ? car.body.frontShare : (kerb * car.body.frontShare + front + middle / 2) / massKg,
     cgHeightM: d.cgHeightM,
     radii: tyreRadiiM(car),
-    roadLoad: k === 1 ? own : { ...own, a: own.a * k, b: own.b * k, massKg },
+    roadLoad: k === 1 ? own : { ...own, a: Newtons(own.a * k), b: NewtonSecondsPerMetre(own.b * k), massKg: Kilograms(massKg) },
     tyre,
     table: tyreTable(tyre, (kerb * G) / 4),
   };
@@ -330,7 +331,7 @@ function circle(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, pow
   const v = CIRCLE_RUN.speedKmh / 3.6;
   const { massKg, table, driveline, body: { body } } = car;
   const ay = (v * v) / R;
-  const resist = roadLoadN(car.roadLoad, v, 0);
+  const resist = roadLoadN(car.roadLoad, MetresPerS(v), Radians(0));
   let full: number;
   if (power.kind === 'motors') full = power.frontN(v) + power.rearN(v);
   else {
@@ -573,7 +574,7 @@ function leadOf(d: DrivelineDesign, parts: LinkParts | null): number {
 function cruiseOf(d: DrivelineDesign, car: DesignCar, parts: LinkParts | null, power: GearedPower | MotorPower): CruiseLoss | null {
   if (!parts || power.kind === 'motors' || d.cls !== 'coupling' || (d.couplingMode === 'viscous' && !twinClutchAxle(d))) return null;
   const v = CRUISE_MS;
-  const roadN = roadLoadN(car.roadLoad, v, 0);
+  const roadN = roadLoadN(car.roadLoad, MetresPerS(v), Radians(0));
   const lead = leadOf(d, parts);
   const hung = otherAxle(d.primary);
   const weight = car.massKg * G;

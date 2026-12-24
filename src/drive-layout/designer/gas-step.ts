@@ -16,7 +16,7 @@
 // those of full gas with the time constant BUILD_S, and after GAS_S the understeer angle δ − L·r/u is read as the K2 run reads it.
 // tests/drivetrain-designer.test.ts holds its sign and its size to that run. No DOM, no text.
 
-import { Kilograms, Metres } from '../../shared/units.ts';
+import { Kilograms, Metres, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
 import { estimateInertia } from '../../vehicle/body-estimate.ts';
 import { G } from '../../vehicle/constants.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
@@ -50,9 +50,9 @@ function gripOf(tyre: Tyre, axle: GasAxle, transferN: number, mu: number): AxleG
   let stiffness = 0;
   for (const side of [-1, 1]) {
     const fz = Math.max(1, axle.loadN / 2 + side * transferN);
-    along += longitudinalPeakN(tyre.set, fz, 0, mu);
-    across += lateralPeakN(tyre.set, fz, 0, mu);
-    mfEval(tyre.set, 0, 0, 0, fz, 1, mf);
+    along += longitudinalPeakN(tyre.set, Newtons(fz), 0, mu);
+    across += lateralPeakN(tyre.set, Newtons(fz), 0, mu);
+    mfEval(tyre.set, SlipRatio(0), Radians(0), Radians(0), Newtons(fz), 1, mf);
     stiffness += Math.abs(mf.ky);
   }
   return { across: across * Math.max(SPINNING, Math.sqrt(1 - Math.min(1, Math.abs(axle.driveN) / along) ** 2)), stiffness };

@@ -7,6 +7,7 @@
 // pages launch (runs.ts RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
 // No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive, lapAwdDrive).
 
+import { CrankRpm, Newtons, type NewtonMetres } from '../shared/units.ts';
 import type { DriveSample, Powertrain } from '../vehicle/powertrain.ts';
 import { overallRatio, primaryRadius, type AwdDrive } from './awd.ts';
 import { awdForceFromInput } from './awd-figures.ts';
@@ -17,7 +18,7 @@ const RPM = 30 / Math.PI;
 
 export interface DrivetrainPowertrainOptions {
   /** Full-load torque at the crank, N·m, at an engine speed: the lap's curve of this engine. */
-  torqueAt: (rpm: number) => number;
+  torqueAt: (rpm: CrankRpm) => NewtonMetres;
   idleRpm: number;
   /** The engine's rev limit; the car's torque map's by default. */
   redlineRpm?: number;
@@ -38,11 +39,11 @@ export interface DrivetrainPowertrain extends Powertrain {
 }
 
 /** Engine speed of the highest torque between idle and the limit, rpm, on a 25 rpm grid. @source gearboxes/numerics */
-function peakTorqueRpm(torqueAt: (rpm: number) => number, idleRpm: number, redlineRpm: number): number {
+function peakTorqueRpm(torqueAt: (rpm: CrankRpm) => NewtonMetres, idleRpm: number, redlineRpm: number): number {
   let best = idleRpm;
   let bestNm = -Infinity;
   for (let rpm = idleRpm; rpm <= redlineRpm; rpm += 25) {
-    const nm = torqueAt(rpm);
+    const nm = torqueAt(CrankRpm(rpm));
     if (nm > bestNm) {
       bestNm = nm;
       best = rpm;
@@ -76,11 +77,11 @@ export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions)
   /** Force in gear k with the engine at `engineRpm` and the gearbox input at the road's speed. */
   const force = (k: number, v: number, engineRpm: number): number => {
     const omegaIn = gearRpm(k, v) / RPM;
-    return d.force(k, o.torqueAt(engineRpm), omegaIn) * radiusScale;
+    return d.force(k, o.torqueAt(CrankRpm(engineRpm)), omegaIn) * radiusScale;
   };
   return {
-    idleRpm: o.idleRpm,
-    redlineRpm,
+    idleRpm: CrankRpm(o.idleRpm),
+    redlineRpm: CrankRpm(redlineRpm),
     gears,
     launchRpm,
     tyreRadiusM: r,
@@ -108,13 +109,13 @@ export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions)
       }
       if (best < 0) {
         // Past the limiter in top: no drive, the engine sits at the limiter.
-        out.forceN = 0;
-        out.rpm = redlineRpm;
+        out.forceN = Newtons(0);
+        out.rpm = CrankRpm(redlineRpm);
         out.gear = gears.length;
         return;
       }
-      out.forceN = best;
-      out.rpm = bestRpm;
+      out.forceN = Newtons(best);
+      out.rpm = CrankRpm(bestRpm);
       out.gear = bestGear;
     },
   };

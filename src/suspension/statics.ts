@@ -19,7 +19,7 @@
 // that is how a stiffer front bar adds understeer (the load sensitivity of PDY2 and PKY1–2), and the gradient is
 // d(α_f − α_r)/d(a_y/g), positive for understeer.
 
-import { G } from '../shared/units.ts';
+import { G, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { type ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import { PrescribedSim } from './prescribed-sim.ts';
@@ -353,11 +353,11 @@ export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: numb
   const force = (alpha: number): number => {
     let s = 0;
     if (fzL > 0) {
-      mfForces(tyre.set, 'left', 0, alpha, gammaL, fzL, 1, o);
+      mfForces(tyre.set, 'left', 0 as SlipRatio, alpha as Radians, gammaL as Radians, fzL as Newtons, 1, o);
       s += o.fy;
     }
     if (fzR > 0) {
-      mfForces(tyre.set, 'right', 0, alpha, gammaR, fzR, 1, o);
+      mfForces(tyre.set, 'right', 0 as SlipRatio, alpha as Radians, gammaR as Radians, fzR as Newtons, 1, o);
       s += o.fy;
     }
     return s;
@@ -397,7 +397,7 @@ export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: numb
 export function understeer(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre | AxleTyres; steady?: SteadyState } = {}): Understeer {
   const tyres = onBothAxles(options.tyre ?? chassisTyres(chassis));
   const s = options.steady ?? settle(chassis, ay);
-  const gamma = (i: number): number => (options.camber ? inclinationOf(i % 2 === 0 ? 'left' : 'right', s.camberRoad[i]!) : 0);
+  const gamma = (i: number): number => (options.camber ? inclinationOf(i % 2 === 0 ? 'left' : 'right', s.camberRoad[i]! as Radians) : 0);
   const alpha = ([0, 1] as const).map((k) =>
     axleSlipAngle(tyres[k], s.fz[2 * k]!, s.fz[2 * k + 1]!, gamma(2 * k), gamma(2 * k + 1), chassis.massKg * ay * chassis.lateralShare[k]),
   );

@@ -159,7 +159,7 @@ export function replanOf(id: string, tyre?: TyreId): Replan {
     const [powertrain, grip] = (parts ??= [lapPowertrain(...lap), gripModel(gripChassisFor(car, spec))]);
     return simulateLap(testTrack(), lap[2], spec, powertrain, { grip: withBrakeLimit(grip, limit) });
   };
-  return Object.assign(replan, { massKg: Kg(lap[2].massKg) });
+  return Object.assign(replan, { massKg: lap[2].massKg });
 }
 
 const TEN_KMH = 10 / 3.6;

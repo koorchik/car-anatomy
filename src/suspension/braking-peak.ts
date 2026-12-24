@@ -1,6 +1,7 @@
 // Where a tyre brakes best, and how fast a foot gets there. Apart from the run of braking in a turn (brake-turn.ts), which
 // brings the whole car on its suspension: the anti-lock of a car being driven asks only for this.
 
+import type { Newtons, Radians, SlipRatio } from '../shared/units.ts';
 import { mfEval, newMfForces, type Tyre } from '../vehicle/tyre.ts';
 
 /** How long the brakes take to come on, s. @source suspension/brake-turn */
@@ -14,7 +15,7 @@ export function brakingPeak(tyre: Tyre, fz: number, surfaceMu = 1): { slip: numb
   let best = 0;
   let at = 0.1 * surfaceMu;
   for (let k = 0.01; k <= 0.4; k += 0.005) {
-    mfEval(tyre.set, -k * surfaceMu, 0, 0, fz, surfaceMu, o);
+    mfEval(tyre.set, (-k * surfaceMu) as SlipRatio, 0 as Radians, 0 as Radians, fz as Newtons, surfaceMu, o);
     if (-o.fx > best) {
       best = -o.fx;
       at = k * surfaceMu;
