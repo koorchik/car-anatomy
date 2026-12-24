@@ -60,6 +60,9 @@ const loadScene = () =>
     withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./figures.ts')),
   ]);
 
+/** The steps whose part a closed engine or gearbox hides. */
+const INSIDE: ReadonlySet<HowStepId> = new Set(['fuel', 'piston', 'crank', 'clutch', 'gears']);
+
 /** What a click on a part inside the engine, the gearbox and the final drive says. */
 const loadPartCards = () => withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-differential'], () => import('./part-cards.ts'));
 
@@ -226,6 +229,8 @@ export class HowPage {
     this.at = at;
     // The card of a part the visitor clicked speaks of the picture before: here it would lie over the step's own part.
     if (moved) this.ctx.slots.partCard.hidden = true;
+    // A part inside its housing opens to be seen, whatever the step before was looked at in; a press on the step closes it.
+    if (!first && moved && INSIDE.has(HOW_STEPS[at]!.id) && this.ctx.view.mode === 'solid') this.ctx.view.set('xray');
     const { id } = HOW_STEPS[at]!;
     if (isLive(id)) this.live.enter(id);
     if (first) this.show();

@@ -27,7 +27,7 @@ import type { PistonAnchors } from '../../scene/systems/anchors.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
-import { RAD_PER_DEG, RPM_PER_RAD_S, type Degrees, type Rpm } from '../../shared/units.ts';
+import { RAD_PER_DEG, radToDeg, RPM_PER_RAD_S, type Degrees, type Radians, type Rpm } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import { partCards, systemCards } from '../car/cards.ts';
 import { overviewFrameScale } from '../car/frame.ts';
@@ -388,7 +388,8 @@ export class HowScene {
   /** The step's system in focus and its part lit, in place of the last step's. */
   private lightUp(step: HowStep): void {
     this.light?.dispose();
-    this.arrow.show(step.id === 'fuel' || step.id === 'piston');
+    // Inside a closed engine the push is out of sight with its piston.
+    this.arrow.show((step.id === 'fuel' || step.id === 'piston') && this.ctx.view.mode !== 'solid');
     this.clutch.group.visible = step.id === 'clutch';
     // The lift counts whole: on the way back from the road it is not up, and so not drawn, yet.
     this.light = showStep(this.shown, step, this.phone, raised(step) ? this.rigShown.meshCount : 0);
@@ -545,6 +546,8 @@ export class HowScene {
     shown.engine = (snap?.rpm ?? 0) as Rpm;
     shown.disc = v ? discRpm(snap!.rpm, v.clutchSlip) : (0 as Rpm);
     const [held, other] = this.lifted?.driven ?? [0, 0];
+    shown.crank = this.turned.theta as Degrees;
+    shown.wheel = radToDeg(this.turned.wheels[other]! as Radians);
     shown.held = (v ? v.wheelOmega[held]! * RPM_PER_RAD_S : 0) as Rpm;
     shown.other = (v ? v.wheelOmega[other]! * RPM_PER_RAD_S : 0) as Rpm;
   }

@@ -77,6 +77,7 @@ export const HOW_EN: Record<string, string> = {
   'Поїхати': 'Drive',
   'Газ:': 'Gas:',
   'Плавно': 'Gently',
+  'Як рухаються кузов і колесо за весь заїзд': 'How the body and the wheel move over the whole run',
   'До підлоги': 'Floor it',
   'Дорога': 'Road',
   'Сухо': 'Dry',

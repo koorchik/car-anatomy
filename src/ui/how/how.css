@@ -411,9 +411,32 @@ body.section-how .engine-name::after {
 }
 
 .how-turns span {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  column-gap: var(--s-2);
   font-size: 14px;
+}
+
+.how-turns small {
+  grid-column: 1 / -1;
+  font-size: inherit;
+}
+
+/* The engine and the wheel as they turn in the picture, where neither is in sight. */
+.how-dial {
+  width: 38px;
+  height: 38px;
+}
+
+.how-dial circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--petrol-deep) 16%, transparent);
+  stroke-width: 7;
+}
+
+.how-dial circle[data-dial] {
+  stroke: var(--ignition);
 }
 
 .how-turns b {
@@ -505,6 +528,15 @@ body.section-how .engine-name::after {
   .how-handle {
     flex-basis: 96px;
     height: 96px;
+  }
+
+  .how-dial {
+    width: 28px;
+    height: 28px;
+  }
+
+  .how-turns b {
+    font-size: 34px;
   }
 
   /* Beside the sound's button in the narrowest card there is, 336 px inside. */
@@ -825,6 +857,36 @@ body.section-how .engine-name::after {
   color: var(--bone);
 }
 
+/* The whole run of the hump, faint, and bright up to the moment shown. A level line before it. */
+.how-swing {
+  position: relative;
+  height: 60px;
+  border-radius: var(--r-1);
+  background: var(--petrol-deep);
+  overflow: hidden;
+}
+
+.how-swing svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.how-swing path {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.how-swing [data-part='all'] {
+  opacity: 0.4;
+}
+
+.how-swing [data-part='made'] {
+  clip-path: inset(0 calc(100% - var(--played, 0%)) 0 0);
+}
+
 /* The car's speed over the wheel's, on one scale: the longer bar of the two is what slips. */
 .how-bar,
 .how-pedal {
@@ -927,14 +989,40 @@ body.section-how .engine-name::after {
   min-height: 3.9em;
 }
 
+/* The hump's answer is its picture: the line speaks only while the run is worked out. */
+.how-road[data-step='spring'] .how-note {
+  min-height: 0;
+}
+
+.how-road[data-step='spring'] .how-note:empty {
+  display: none;
+}
+
 /* On a phone and in a low window. */
 @media (max-width: 860px), (max-height: 800px) {
   .how-stop {
-    min-height: 34px;
+    align-items: center;
+    min-height: 26px;
+  }
+
+  /* Its two lines are as tall as the figure beside them: the controls over them do not move when it comes. */
+  .how-before {
+    font-size: 12px;
+    line-height: 13px;
+  }
+
+  .how-metres {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
   }
 
   .how-metres b {
     font-size: 26px;
+  }
+
+  .how-swing {
+    height: 48px;
   }
 
   .how-road .how-note,
@@ -951,6 +1039,37 @@ body.section-how .engine-name::after {
   /* The bars say it already, and their room is needed. */
   .how-road[data-step='tyre']:not([data-waiting]) .how-note {
     display: none;
+  }
+}
+
+/* Lower still, as in a phone's browser with its bars: «Other ways» stays over the buttons too. */
+@media (max-height: 700px) {
+  .how-card .how-road {
+    gap: var(--s-1);
+  }
+
+  .how-bar {
+    line-height: 1.2;
+  }
+
+  .how-swing {
+    height: 36px;
+  }
+
+  .how-road[data-step='brakes'] .how-note {
+    min-height: 0;
+  }
+
+  .how-control.how-clutch {
+    row-gap: 0;
+  }
+}
+
+/* There the words give no room to the line about locked wheels, or the button would go from under the finger. */
+@media (max-width: 860px) and (max-height: 700px) {
+  .how-card:has([data-step='brakes']) .demo-card-text {
+    flex: none;
+    height: 3em;
   }
 }
 

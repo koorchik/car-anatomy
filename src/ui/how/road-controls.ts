@@ -9,7 +9,7 @@ import { LIGHT_TRACE, ROAD_PUSH, SUSPENSION_FORCE } from '../../scene/palette.ts
 import type { KeyBinding } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { KmPerH, Metres } from '../../shared/units.ts';
-import { newRoadReading, PEDAL, type RoadChoice, type RoadGas, type RoadReading, type RoadStepId, type RoadSurface, type Stop } from './road-steps.ts';
+import { newRoadReading, PEDAL, type RoadChoice, type RoadGas, type RoadReading, type RoadStepId, type RoadSurface, type Stop, type Swing } from './road-steps.ts';
 
 /** What Space does on each step, in the words of the step's own button. */
 const PRESS_WORDS: Record<RoadStepId, () => string> = { tyre: () => t('Поїхати'), spring: () => t('Наїхати'), brakes: () => t('Гальмувати') };
@@ -46,6 +46,22 @@ const bar = (name: string, label: string): string =>
   `<div class="how-bar"><span>${label}</span><span class="how-bar-line"><i data-road="${name}-bar"></i></span><b data-road="${name}"></b></div>`;
 const key = (colour: string, text: string): string => `<span class="how-key"><i style="--key: ${colour}"></i>${text}</span>`;
 
+/** Half the height the swing's picture has room for: the wheel leaves it for a moment without its damper [our choice]. */
+const SWING_ROOM = Metres(0.07);
+/** The picture's own units: its width, and up and down from the middle. */
+const SWING = { width: 300, half: 50 } as const;
+const LEVEL = `M0 0H${SWING.width}`;
+
+/** The two ways of the hump's run from its start to its end, faint, and bright up to the moment shown; level before a run. */
+const swingHtml = (): string => {
+  const ways = `<path data-way="wheel" stroke="${LIGHT_TRACE.wheel}" d="${LEVEL}"/><path data-way="body" stroke="${LIGHT_TRACE.body}" d="${LEVEL}"/>`;
+  return `<div class="how-swing" data-road="swing" role="img" aria-label="${t('Як рухаються кузов і колесо за весь заїзд')}">${['all', 'made'].map((part) => `<svg data-part="${part}" viewBox="0 ${-SWING.half} ${SWING.width} ${2 * SWING.half}" preserveAspectRatio="none" aria-hidden="true">${ways}</svg>`).join('')}</div>`;
+};
+
+/** A way as the path of the swing's picture, up being up. */
+export const swingPath = (way: readonly Metres[]): string =>
+  `M${way.map((y, i) => `${((i * SWING.width) / (way.length - 1)).toFixed(1)} ${((-y * SWING.half) / SWING_ROOM).toFixed(1)}`).join('L')}`;
+
 /** The controls of a step and the room for its figures. */
 export function roadControlsHtml(step: RoadStepId, c: RoadChoice, sound: boolean): string {
   const hear = `<label class="how-sound"><input type="checkbox" data-road="sound"${sound ? ' checked' : ''} />${t('Чути двигун')}</label>`;
@@ -55,8 +71,8 @@ export function roadControlsHtml(step: RoadStepId, c: RoadChoice, sound: boolean
       <div class="how-keys">${key(SUSPENSION_FORCE.tyre, t('дорога штовхає авто'))}${key(ROAD_PUSH, t('колесо штовхає дорогу'))}</div>
       ${hear}`,
     spring: () => `<div class="how-row">${button('data-road-press', t('Наїхати'))}<span>${t('Амортизатор:')}</span>${segment('dampers', t('Амортизатор:'), [['on', t('є')], ['off', t('немає')]], c.dampers ? 'on' : 'off')}</div>
-      <div class="how-keys">${key(LIGHT_TRACE.body, t('шлях кузова'))}${key(LIGHT_TRACE.wheel, t('шлях колеса'))}</div>
-      ${hear}`,
+      ${swingHtml()}
+      <div class="how-keys">${key(LIGHT_TRACE.body, t('шлях кузова'))}${key(LIGHT_TRACE.wheel, t('шлях колеса'))}${hear}</div>`,
     brakes: () => `<label class="how-pedal"><span>${t('Педаль')}</span><input type="range" min="${PEDAL.min}" max="${PEDAL.max}" step="${PEDAL.step}" value="${c.pedal}" data-road="pedal" aria-valuetext="${share(c.pedal)}" /><b data-road="pedal-value">${share(c.pedal)}</b></label>
       <div class="how-row">${button('data-road-press', t('Гальмувати'))}${surface(c)}${hear}</div>
       <div class="how-stop"><span class="how-metres"><b data-road="metres"></b><small>${t('з 50 км/год')}</small></span><span class="how-before" data-road="before"></span></div>`,
@@ -119,6 +135,8 @@ export class RoadControls {
   private readonly actions: RoadActions;
   private readonly written = new Map<string, string>();
   private pressed = false;
+  /** The swing drawn now. */
+  private drawn: Swing | null = null;
 
   constructor(host: HTMLElement, choice: RoadChoice, actions: RoadActions) {
     this.host = host;
@@ -153,8 +171,26 @@ export class RoadControls {
     }
     this.bar('car', r.car);
     this.bar('wheel', r.wheel);
+    this.swing(r);
     const waiting = r.state === 'waiting';
     if (waiting !== this.pressed) this.host.toggleAttribute('data-waiting', (this.pressed = waiting));
+  }
+
+  private swing(r: RoadReading): void {
+    const at = this.$('swing');
+    if (!at) return;
+    if (r.swing !== this.drawn) {
+      this.drawn = r.swing;
+      for (const way of ['wheel', 'body'] as const) {
+        const d = r.swing ? swingPath(r.swing[way]) : LEVEL;
+        for (const path of at.querySelectorAll(`[data-way="${way}"]`)) path.setAttribute('d', d);
+      }
+    }
+    // In tenths of a percent: a run slowed down changes less than that in most frames.
+    const played = (Math.round(r.played * 1000) / 10).toFixed(1);
+    if (this.written.get('played') === played) return;
+    this.written.set('played', played);
+    at.style.setProperty('--played', `${played}%`);
   }
 
   private bar(name: string, v: KmPerH): void {

@@ -80,6 +80,12 @@ export interface Stop {
   surface: RoadSurface;
 }
 
+/** The ways of the body and of the wheel under it over a whole run, evenly in time: their heights from where the run starts. */
+export interface Swing {
+  readonly body: readonly Metres[];
+  readonly wheel: readonly Metres[];
+}
+
 /** What the card shows of the run now; every number is the record's (road-readings.ts). */
 export interface RoadReading {
   step: RoadStepId;
@@ -95,8 +101,11 @@ export interface RoadReading {
   previous: Stop | null;
   /** The front wheels stand while the car slides. */
   locked: boolean;
+  /** Over the hump: the ways the car's body and its wheel make in the run played, and the share of it shown by now. */
+  swing: Swing | null;
+  played: number;
 }
 
 export const newRoadReading = (step: RoadStepId): RoadReading => ({
-  step, state: 'idle', car: KmPerH(0), wheel: KmPerH(0), braked: null, stop: null, previous: null, locked: false,
+  step, state: 'idle', car: KmPerH(0), wheel: KmPerH(0), braked: null, stop: null, previous: null, locked: false, swing: null, played: 0,
 });

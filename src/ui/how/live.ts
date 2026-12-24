@@ -6,7 +6,7 @@
 
 import { clampPedal } from '../../drivetrain/elements.ts';
 import type { EngineState } from '../../engine/sim.ts';
-import { RAD_PER_DEG, RPM_PER_RAD_S, type CrankDegrees, type NewtonMetres, type Rpm, type Seconds } from '../../shared/units.ts';
+import { RAD_PER_DEG, RPM_PER_RAD_S, type CrankDegrees, type Degrees, type NewtonMetres, type Rpm, type Seconds } from '../../shared/units.ts';
 import type { VehicleCommand } from '../../vehicle/vehicle-load.ts';
 import type { SoundLevel } from '../../shell/sound-level.ts';
 import type { HowStepId } from './steps.ts';
@@ -347,6 +347,9 @@ export interface LiveShown {
   /** The rear wheels: the one the hand holds and the other. */
   held: Rpm;
   other: Rpm;
+  /** The angles the picture has the crank and a rear wheel at, growing as they turn on. */
+  crank: Degrees;
+  wheel: Degrees;
 }
 
 /** The state of the route's controls: the card's hands write it, the picture reads it, and it outlives both. */
@@ -361,7 +364,7 @@ export class HowLive {
   private readonly level: SoundLevel;
   /** The car is on the crank: the controls of its steps work. */
   ready = false;
-  readonly shown: LiveShown = { phase: 0, running: false, engine: 0 as Rpm, disc: 0 as Rpm, held: 0 as Rpm, other: 0 as Rpm };
+  readonly shown: LiveShown = { phase: 0, running: false, engine: 0 as Rpm, disc: 0 as Rpm, held: 0 as Rpm, other: 0 as Rpm, crank: 0 as Degrees, wheel: 0 as Degrees };
 
   constructor(level: SoundLevel) {
     this.level = level;
