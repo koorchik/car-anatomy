@@ -123,7 +123,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
   { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },
-  { key: 't', sections: ['engines', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'tyres: one type, or a comma-separated list where cars on several stand side by side' },
+  { key: 't', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'tyres: one type, or a comma-separated list where cars on several stand side by side' },
   { key: 'o', sections: ['engines'], meaning: 'oil level of the oil page, litres from full' },
   { key: 'a', sections: ['engines'], meaning: 'oil accumulator of the oil page', values: { engines: ['0', '1'] } },
   { key: 'w', sections: ['engines'], meaning: "where the oil page's sump has its well", values: { engines: ['front', 'middle', 'rear'] } },

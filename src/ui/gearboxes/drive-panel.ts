@@ -11,9 +11,12 @@ import { tractionGapS } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { dashKeys } from '../../shell/key-words.ts';
-import { ROAD_SURFACE_IDS, SURFACE_MU, type RoadSurfaceId } from '../../vehicle/surface.ts';
+import { shodShare, shoeOf, type Shoe } from '../../tyres/shoes.ts';
+import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { DynoRuns } from '../dyno/dyno-panel.ts';
+import { shoeNote, shoeSelectHtml, tyresHref } from '../widgets/shoe.ts';
 import { StripChart, TractionChart } from './drive-charts.ts';
 import { DriveMeter, DriveStrip } from './drive-meter.ts';
 import { forceNow, traction } from './traction.ts';
@@ -40,6 +43,8 @@ export interface DriveSettings {
   /** Grade, %, uphill positive. */
   gradePct: number;
   surface: RoadSurfaceId;
+  /** The tyres on it: shod for the weather (SURFACE_MU), or one type. */
+  tyre: Shoe;
   /** Where the sound is heard from, "Gearbox only", and the teeth cut straight (stage K5, demonstration 5). */
   listen: ListenPosition;
   gearOnly: boolean;
@@ -49,7 +54,7 @@ export interface DriveSettings {
 }
 
 export const DEFAULT_DRIVE_SETTINGS: DriveSettings = {
-  autoClutch: true, revMatch: false, hints: true, gradePct: 0, surface: 'dry', listen: 'exhaust', gearOnly: false, spur: false,
+  autoClutch: true, revMatch: false, hints: true, gradePct: 0, surface: 'dry', tyre: 'weather', listen: 'exhaust', gearOnly: false, spur: false,
   amt: false,
 };
 
@@ -59,6 +64,9 @@ const LISTEN_NAMES: Record<ListenPosition, () => string> = {
   bay: () => t('Під капотом'),
   cabin: () => t('У салоні'),
 };
+
+/** The road under every wheel of a car modelled on tyre `mounted`, as a share of its dry friction. */
+export const roadMu = ({ surface, tyre }: Pick<DriveSettings, 'surface' | 'tyre'>, mounted: TyreId): number => shodShare(tyre, surface, mounted);
 
 /** The grade as an angle, rad: a 15 % grade rises 15 m in 100 m along the level. */
 export const gradeRad = (pct: number): number => Math.atan(pct / 100);
@@ -92,6 +100,8 @@ export const drivePanelHtml = (): string => `<section class="gbx-drive-block" id
       <div class="segmented gbx-surface" role="group" aria-label="${t('Покриття')}" id="gbx-surface">
         ${ROAD_SURFACE_IDS.map((id) => `<button type="button" data-surface="${id}" aria-pressed="${id === 'dry'}">${SURFACE_NAMES[id]()}</button>`).join('')}
       </div>
+      <label class="gbx-drive-label gbx-tyre"><span>${t('Шини')}</span> ${shoeSelectHtml('gbx-tyre')}</label>
+      <p class="note"><span id="gbx-tyre-note"></span> <a id="gbx-tyre-link" href="#/" hidden>${t('Порівняти шини')}</a></p>
     </section>
     <section class="gbx-drive-block">
       <h3>${t('Звук')}</h3>
@@ -195,6 +205,11 @@ export class DrivePanel {
       this.showSettings();
       changed();
     });
+    this.el<HTMLSelectElement>('gbx-tyre').addEventListener('change', (event) => {
+      this.settings.tyre = shoeOf((event.target as HTMLSelectElement).value);
+      this.showSettings();
+      changed();
+    });
     this.el('gbx-listen').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-listen]');
       if (!button) return;
@@ -215,9 +230,9 @@ export class DrivePanel {
     });
   }
 
-  /** The road's surface under every wheel, as shares of dry friction. */
-  surfaceMu(): [number, number, number, number] {
-    const mu = SURFACE_MU[this.settings.surface];
+  /** The road under every wheel on the tyres chosen, as shares of the dry friction of the car's own (`mounted`). */
+  surfaceMu(mounted: TyreId): [number, number, number, number] {
+    const mu = roadMu(this.settings, mounted);
     return [mu, mu, mu, mu];
   }
 
@@ -306,6 +321,12 @@ export class DrivePanel {
     this.el<HTMLInputElement>('gbx-grade').value = String(s.gradePct);
     this.el('gbx-grade-value').textContent = `${fmt(s.gradePct)} %`;
     for (const button of this.el('gbx-surface').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.surface === s.surface));
+    this.el<HTMLSelectElement>('gbx-tyre').value = s.tyre;
+    this.el('gbx-tyre-note').textContent = shoeNote(s.tyre, s.surface);
+    const link = this.el<HTMLAnchorElement>('gbx-tyre-link');
+    const href = this.cd && tyresHref(s.tyre, s.surface, this.cd.car.id);
+    link.hidden = !href;
+    if (href) link.href = href;
     for (const button of this.el('gbx-listen').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.listen === s.listen));
     this.el<HTMLInputElement>('gbx-gear-only').checked = s.gearOnly;
     for (const button of this.el('gbx-teeth').querySelectorAll<HTMLButtonElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.spur === String(s.spur)));

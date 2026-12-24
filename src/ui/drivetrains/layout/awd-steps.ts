@@ -21,9 +21,9 @@ import {
 import { mapValue } from '../../../engine/torque-map.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { icyRoadShare, type Shoe } from '../../../tyres/shoes.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
-import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
 import { splitLabel } from '../words.ts';
 
@@ -118,25 +118,31 @@ export interface AwdDemoFacts {
   lcForces: { high: number; low: number };
   /** What its tyres hold together, N: on dry level asphalt, and on the demonstration's hill with the front axle on ice. */
   lcHold: { dry: number; hill: number };
+  /** When step 1 is first read, s: LEVEL_READ_S, and sooner on tyres that hold the ice enough to be up with the engine by then. */
+  levelReadS: number;
 }
 
-/** The captions' figures, from the two cars' own drives. */
-export function awdDemoFacts(sti: AwdDrive, lc: AwdDrive): AwdDemoFacts {
+const iceLimit = (ad: AwdDrive, mode: CentreMode, tyre: Shoe): number => iceLimitGrade(ad, mode, icyRoadShare(tyre, ad.car.tyre.id))!;
+
+/** The captions' figures, from the two cars' own drives, on tyres of a type or shod for the weather. */
+export function awdDemoFacts(sti: AwdDrive, lc: AwdDrive, tyre: Shoe = 'weather'): AwdDemoFacts {
   const sf = sti.centre.frontShare;
   const k = (1 - sf) / sf;
   const r = sti.radius[RL]!;
   const J = sti.wheelInertia[RL]!;
   const spec = longitudinalSpec(sti.car);
   const forces = rangeForces(lc);
-  const open = iceLimitGrade(sti, 'open')!;
+  const open = iceLimit(sti, 'open', tyre);
+  const held = icyRoadShare(tyre, lc.car.tyre.id);
   return {
     frontShare: sf,
-    limits: { open, locked: iceLimitGrade(sti, 'locked')!, torsen: iceLimitGrade(sti, 'torsen')! },
+    limits: { open, locked: iceLimit(sti, 'locked', tyre), torsen: iceLimit(sti, 'torsen', tyre) },
     rollN: spec.roadLoad.a,
     meqKg: spec.roadLoad.massKg + ((2 * J) / (r * r)) * (1 + k * k),
     lcLow: lc.awd.transfer!.low,
     lcForces: { high: forces.high, low: forces.low! },
-    lcHold: { dry: tyreHoldN(lc), hill: tyreHoldN(lc, demoGradeOf(open), SURFACE_MU.ice) },
+    lcHold: { dry: tyreHoldN(lc, 0, held('dry'), held('dry')), hill: tyreHoldN(lc, demoGradeOf(open), held('ice'), held('dry')) },
+    levelReadS: tyre === 'weather' ? LEVEL_READ_S : LEVEL_READ_S - 0.5,
   };
 }
 
@@ -195,7 +201,7 @@ export function awdDemo(f: AwdDemoFacts): AwdDemoStep[] {
       scene: { car: STI, mode: 'open', grounds: iceFront, grade: 0 },
       result: ({ rig }) => {
         if (!rig) return '';
-        if (rig.time < LEVEL_READ_S) return starting(rig, false);
+        if (rig.time < f.levelReadS) return starting(rig, false);
         if (Math.max(rig.slip[0], rig.slip[1]) < LEVEL_SPUN_MS) return '';
         const k = (1 - sf) / sf;
         const calc = (front(rig) * (1 + k) - f.rollN) / f.meqKg;
@@ -410,7 +416,7 @@ export const diagonalWithBrakes = (): AwdDemoStep =>
 export interface LandCruiserFacts {
   limits: { open: number; locked: number };
 }
-export const landCruiserFacts = (lc: AwdDrive): LandCruiserFacts => ({ limits: { open: iceLimitGrade(lc, 'open')!, locked: iceLimitGrade(lc, 'locked')! } });
+export const landCruiserFacts = (lc: AwdDrive, tyre: Shoe = 'weather'): LandCruiserFacts => ({ limits: { open: iceLimit(lc, 'open', tyre), locked: iceLimit(lc, 'locked', tyre) } });
 
 /**
  * How long after the brakes on a hill let go the most of a reading counts, s: the shafts they held wound up spring back
@@ -483,10 +489,10 @@ export interface SelfLockingFacts {
   leastFront: number;
   limits: { open: number; own: number };
 }
-export const selfLockingFacts = (ad: AwdDrive): SelfLockingFacts => ({
+export const selfLockingFacts = (ad: AwdDrive, tyre: Shoe = 'weather'): SelfLockingFacts => ({
   frontShare: ad.awd.centre.frontShare,
   leastFront: ownShareRange(ad.awd.centre)[0],
-  limits: { open: iceLimitGrade(ad, 'open')!, own: iceLimitGrade(ad, 'self-locking')! },
+  limits: { open: iceLimit(ad, 'open', tyre), own: iceLimit(ad, 'self-locking', tyre) },
 });
 
 /** 'On ice' of the first Audi Q5 on the page `centre-lsd` (stage W7): its gears without their lock and with it, on the level and past what they climb without. */
@@ -530,10 +536,10 @@ export interface GrYarisFacts {
   maxNm: number;
   lagS: number;
 }
-export function grYarisFacts(gr: AwdDrive): GrYarisFacts {
+export function grYarisFacts(gr: AwdDrive, tyre: Shoe = 'weather'): GrYarisFacts {
   const { device } = gr.centre;
   if (device.kind !== 'coupling') throw new Error(`${gr.car.id} has no coupling`);
-  return { limit: iceLimitGrade(gr, 'open')!, maxNm: device.maxNm, lagS: device.lagS };
+  return { limit: iceLimit(gr, 'open', tyre), maxNm: device.maxNm, lagS: device.lagS };
 }
 
 /** How the captions name a car whose rear axle hangs on a coupling, and whose axles they mean. */
@@ -668,21 +674,22 @@ export function luazSteps(f: LuazFacts): AwdDemoStep[] {
 /** Builds a car's drive as made, by its id. */
 type Build = (car: string) => AwdDrive;
 
-/** The steps of a page's scene on the car it shows, its own unless a variant is named; empty for a page or a scene that has none. */
-export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build, car?: string): AwdDemoStep[] {
-  if (car === Q5_8R && scene === 'ice') return q5Steps(selfLockingFacts(build(Q5_8R)));
-  if (car === Q5_FY && scene === 'ice') return grYarisSteps(grYarisFacts(build(Q5_FY)), Q5_FY);
-  const demo = (): AwdDemoStep[] => awdDemo(awdDemoFacts(build(STI), build(LAND_CRUISER)));
+/** The steps of a page's scene on the car it shows, its own unless a variant is named, 'On ice' on tyres of a type or shod for the weather; empty for a page or a scene that has none. */
+export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build, tyre: Shoe = 'weather', car?: string): AwdDemoStep[] {
+  if (car === Q5_8R && scene === 'ice') return q5Steps(selfLockingFacts(build(Q5_8R), tyre));
+  if (car === Q5_FY && scene === 'ice') return grYarisSteps(grYarisFacts(build(Q5_FY), tyre), Q5_FY);
+  const demo = (): AwdDemoStep[] => awdDemo(awdDemoFacts(build(STI), build(LAND_CRUISER), scene === 'ice' ? tyre : 'weather'));
   if (page === 'centre-lsd' && scene === 'ice') return [...demo().slice(0, 4), diagonalWithBrakes()];
   if (page === 'full-time' && scene === 'low') return demo().slice(4);
-  if (page === 'full-time' && scene === 'ice') return landCruiserSteps(landCruiserFacts(build(LAND_CRUISER)));
+  if (page === 'full-time' && scene === 'ice') return landCruiserSteps(landCruiserFacts(build(LAND_CRUISER), tyre));
   if (page === 'part-time' && scene === 'low') return luazSteps(luazFacts(build(LUAZ)));
-  if (page === 'hang-on' && scene === 'ice') return grYarisSteps(grYarisFacts(build(GR_YARIS)));
+  if (page === 'hang-on' && scene === 'ice') return grYarisSteps(grYarisFacts(build(GR_YARIS), tyre));
   return [];
 }
 
-/** Puts a step's scene on the rig and lets the car go from rest. */
-export function applyAwdScene(rig: AwdRig, scene: AwdDemoScene): void {
+/** Puts a step's scene on the rig, on the tyres its captions were worked out for, and lets the car go from rest. */
+export function applyAwdScene(rig: AwdRig, scene: AwdDemoScene, tyre: Shoe = 'weather'): void {
+  rig.setRoadShare(icyRoadShare(tyre, rig.ad.car.tyre.id));
   rig.setMode(scene.mode, scene.openAxles ?? false);
   scene.grounds.forEach((g, k) => rig.setGround(k, g));
   rig.setGrade(scene.grade);

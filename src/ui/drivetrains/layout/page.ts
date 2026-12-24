@@ -18,6 +18,7 @@ import { t } from '../../../i18n/t.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import { BODY_PARTS } from '../../../scene/car/parts.ts';
 import { DRIVELINE_PARTS } from '../../../scene/driveline/parts.ts';
+import { shoeOf } from '../../../tyres/shoes.ts';
 import type { CarBody, Vec3 } from '../../../vehicle/car.ts';
 import type { OverlayLayer } from '../../../scene/driveline/overlays.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
@@ -25,6 +26,7 @@ import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
 import { demoCardCover, demoSheetCover } from '../../widgets/demo-cover.ts';
+import { shoeName } from '../../widgets/shoe.ts';
 import { compareHref, layoutCompared, layoutShown } from '../catalogue.ts';
 import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
 import { FIRST_LAYOUT, type OpenLayoutId } from '../open-layouts.ts';
@@ -133,11 +135,18 @@ export class LayoutPages implements PanelHost {
     const arriving = !this.present;
     const another = !this.page || id !== this.page.id || car !== this.car.id;
     if (another) this.setCar(id, car);
+    // An address without the tyres keeps those on: only a link that names them, or the panel, changes them.
+    if (route.query.t !== undefined && shoeOf(route.query.t) !== (this.setup.tyre ?? 'weather')) {
+      const tyre = shoeOf(route.query.t);
+      if (another || arriving) this.setup = editDriveline(this.setup, { tyre }, this.stock);
+      else this.edit({ tyre });
+    }
     if (arriving) this.takePlaces();
     if (another || arriving) this.buildModel();
     const scenes = this.scenesHere();
     const asked = route.query.s as SceneId | undefined;
     this.showScene(asked !== undefined && scenes.includes(asked) && sceneOff(asked, car) === null ? asked : scenes[0]!, another || arriving);
+    this.writeTyre();
     this.showTitle();
     // An old address of this page (routes.ts, movedAwd) becomes the one it has now, in the same history entry.
     this.ctx.router.replace({});
@@ -234,6 +243,18 @@ export class LayoutPages implements PanelHost {
     this.stage.setFrontShare(this.setup.frontShare);
     this.writePanel();
     this.scene.edited(was);
+    if (this.setup.tyre !== was.tyre) {
+      this.writeTyre();
+      // The title's links to the other scenes carry the tyres too.
+      this.showTitle();
+    }
+  }
+
+  /** The tyres into the address: a plain one has the car on its own. */
+  private writeTyre(): void {
+    const { t: _t, ...query } = this.ctx.router.current.query;
+    const { tyre } = this.setup;
+    this.ctx.router.replace({ query: tyre ? { ...query, t: tyre } : query });
   }
 
   get current(): LayoutScene | undefined {
@@ -269,7 +290,7 @@ export class LayoutPages implements PanelHost {
 
   private setCar(id: OpenLayoutId, car: string): void {
     // Two cars of one layout are there to be set against each other: the road, the grade and the torque at the input stay.
-    const kept = this.page?.id === id ? { grounds: this.setup.grounds, grade: this.setup.grade, input: this.setup.input } : null;
+    const kept = this.page?.id === id ? { grounds: this.setup.grounds, grade: this.setup.grade, input: this.setup.input, ...(this.setup.tyre ? { tyre: this.setup.tyre } : {}) } : null;
     this.joints = null;
     this.page = layoutPage(id)!;
     const made = (this.made = layoutRecords(car));
@@ -372,7 +393,7 @@ export class LayoutPages implements PanelHost {
     };
     this.ctx.title.set({
       title: layoutLabel(page.id),
-      sub: `${esc(car.name)}, ${esc(car.years.replace('-', '–'))}${page.j1952 ? ` · ${j1952Name(page.j1952)}` : ''}`,
+      sub: `${esc(car.name)}, ${esc(car.years.replace('-', '–'))}${page.j1952 ? ` · ${j1952Name(page.j1952)}` : ''}${scene.shoes && this.setup.tyre ? ` · ${esc(t('шини: {name}', { name: shoeName(this.setup.tyre).toLowerCase() }))}` : ''}`,
       // One scene needs no choice.
       ...(scenes.length > 1
         ? { modes: scenes.map((id) => ({ key: id, label: sceneModule(id, page.id)!.label(), href: sceneHref(id), current: id === scene.id, ...(sceneOff(id, car.id) === null ? {} : { disabled: sceneOff(id, car.id)! }) })), modeLabel: t('Сцена') }

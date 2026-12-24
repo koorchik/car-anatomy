@@ -793,6 +793,23 @@ body.gbx-car .gbx-hint {
   font-size: 14px;
 }
 
+.gbx-tyre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gbx-tyre select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--petrol-deep);
+  color: var(--bone);
+  font: inherit;
+}
+
 .gbx-surface,
 .gbx-listen,
 .gbx-teeth {

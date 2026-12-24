@@ -342,4 +342,11 @@ export const UI_EN: Record<string, string> = {
   'Шиповані': 'Studded',
   'Позашляхові': 'All-terrain',
   'Гоночні дощові': 'Race rain',
+  // The choice of tyres of the drivetrain and gearbox scenes (src/ui/widgets/shoe.ts)
+  'За погодою': 'For the weather',
+  'Штатні шини авто.': 'The car’s own tires.',
+  'Умовна шина для цієї дороги: {n} % сухого зчеплення штатних.': 'A notional tire for this road: {n}% of the dry grip of the car’s own.',
+  'Тертя {mu} за {c} °C ({status}), для типу шин, а не марки. Крива ковзання лишається від штатних.':
+    'Friction {mu} at {c} °C ({status}), for a type of tire, not a brand. The slip curve stays that of the car’s own.',
+  'оцінка': 'estimate',
 };
