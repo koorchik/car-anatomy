@@ -241,16 +241,18 @@ export const TYRES_EN: Record<string, string> = {
     'It is the grooves that take {water} of water away: a new tire floats at {a}, one worn to {last} already at {b}. Their rubber is the same.',
   'У сліка канавок немає, тож глибина його гуми води не відводить: і новий, і стертий спливають на {a}.':
     'A slick has no grooves, so the depth of its rubber takes no water away: new or worn, it floats at {a}.',
-  'У сліка канавок немає, тож глибина його гуми в цьому порівнянні нічого не міняє ні на сухому, ні у воді.':
-    'A slick has no grooves, so the depth of its rubber changes nothing in this comparison, neither in the dry nor in water.',
+  'У сліка канавок немає, тож глибина його гуми в цьому порівнянні нічого не міняє.':
+    'A slick has no grooves, so the depth of its rubber changes nothing in this comparison.',
+  'Те, що в моделі {types} не поступаються тут зимовим, не доведено: їх міряли в іншому тесті й на іншому авто, а порівняння в холоді ми не знайшли.':
+    'That {types} tires keep up with the winter ones here in the model is not proven: they were measured in another test on another car, and we found no comparison in the cold.',
   'У воді {water} канавки в усіх п’яти однаково не встигають: усі спливають на {a}.':
     'In {water} of water the grooves of all five fall short alike: they all float at {a}.',
   'Ланцюг про {type}.': 'The chain is about {type}.',
   'Воду {water} відводять навіть стерті канавки. Додай води, і різниця з’явиться.': 'Even worn grooves take {water} of water away. Add water and the difference appears.',
   'Для {water} води замало й нових канавок: нова шина спливає на {a}, а стерта до {last} на {b}.':
     'For {water} of water even new grooves are not enough: a new tire floats at {a}, one worn to {last} at {b}.',
-  'Насправді стерта шина на снігу тримає гірше, бо їй нема чим зачепитися. Цього модель ще не рахує: протектор у ній працює лише у воді.':
-    'In reality a worn tire holds snow worse, for it has nothing to bite with. The model does not count that yet: its tread works in water only.',
+  'Насправді стерта шина на снігу тримає гірше, бо їй нема чим зачепитися. Ні цього, ні зносу на льоду модель ще не рахує: протектор у ній працює лише у воді.':
+    'In reality a worn tire holds snow worse, for it has nothing to bite with. The model counts neither that nor wear on ice yet: its tread works in water only.',
   'Без калюж глибина канавок у моделі нічого не міняє: вона знає лише, як вони відводять воду. Додай води, і різниця з’явиться.':
     'Without puddles the depth of the grooves changes nothing in the model: it only knows how they take water away. Add water and the difference appears.',
   'У воді {water} важить не лише гума, а й канавки: першими спливають {first}, на {a}, останніми {last}, на {b}.':
