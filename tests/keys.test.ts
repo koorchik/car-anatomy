@@ -48,7 +48,7 @@ function navKeys(): KeyBinding[] {
 function siteKeys(): ShellKeys {
   const target = { addEventListener: noop } as unknown as EventTarget;
   const keys = new ShellKeys(target, () => false);
-  keys.bind(SHELL_KEYS, [...shellBindings({ close: noop, view: noop, currentView: () => 'xray', help: noop }), ...navKeys()]);
+  keys.bind(SHELL_KEYS, [...shellBindings({ close: noop, view: noop, nextView: noop, help: noop }), ...navKeys()]);
   const engines = engineKeys({ gas: noop, ignition: noop, mute: noop, layer: noop, closeHelp: () => false, lap: () => false, cycle: () => false });
   keys.bind('engines', engines.engines);
   keys.bind('engines/sump', engines.sump);

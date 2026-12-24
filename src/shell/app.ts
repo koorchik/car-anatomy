@@ -305,8 +305,8 @@ export class Shell {
         else if (demos.closeMenu() || this.tools.closeMenu() || demos.key('Escape')) return;
         else this.partCard.close();
       },
-      view: (mode) => view.set(mode),
-      currentView: () => view.mode,
+      view: (mode) => void view.set(mode),
+      nextView: () => view.next(),
       help: () => this.showHelp(true),
     });
     this.solidKey = shellKeys[0]!;
