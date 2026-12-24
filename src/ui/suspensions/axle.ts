@@ -33,7 +33,7 @@ export function onAxle(car: PageCar, axle: Axle): PageCar {
 }
 
 /** The scenes that show one axle alone; the others show the whole car, with a switch of its axles of their own (the
- *  roll), its front wheels steering, or a tyre. */
+ *  roll) or its front wheels steering. */
 const AXLE_SCENES: ReadonlySet<SceneId> = new Set(['bump', 'road', 'shaker', 'travel', 'springs', 'active', 'axle']);
 
 /** Where each axle of a listed car stands: the page, and the key when one page has both. */

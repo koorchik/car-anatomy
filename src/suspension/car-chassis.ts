@@ -61,8 +61,19 @@ export interface ChassisCar extends Stated {
   assist?: SteeringAssist;
   /** Anti-roll bars as the maker lists them. */
   antiRollBars: { front: boolean; rear: boolean };
-  /** Their sizes, where a document gives them; the typical ones (BAR_TYPICAL_MM of the designer) when left out. */
+  /** Their sizes, where a document gives them; the typical ones (BAR_TYPICAL_MM) when left out. */
   barSizes?: { front: BarSize; rear: BarSize };
+}
+
+/** Bar diameters of a car that has bars but publishes no size, mm: the typical chassis' (an estimate).
+ *  @source suspension/typical-bars */
+export const BAR_TYPICAL_MM = { front: 22, rear: 16 } as const;
+
+/** The car's bar on one axle: the size its maker gives, else the typical one; 0 mm where the car has none. */
+export function barOf(chassis: ChassisCar, which: 'front' | 'rear'): { mm: number; wallMm: number } {
+  if (!chassis.antiRollBars[which]) return { mm: 0, wallMm: 0 };
+  const size = chassis.barSizes?.[which];
+  return { mm: size?.mm ?? BAR_TYPICAL_MM[which], wallMm: size?.wallMm ?? 0 };
 }
 
 /** Unsprung mass of a corner, kg: the reference quarter car of the research (typical-corner.ts), not the car's.
@@ -105,7 +116,8 @@ export interface ChassisAxle {
   /** The left corner in the axle's own frame. */
   corner: CornerSpec;
   wheel: WheelSize;
-  antiRollBar: boolean;
+  /** The anti-roll bar's outside diameter, mm; 0 where the axle has none. */
+  barMm: number;
   /** Full lock; null unsteered. */
   lock: SteerLock | null;
   /** The left wheel's sweep over the travel the arches allow for and, steered, over the whole lock. */
@@ -392,7 +404,7 @@ export function carChassis(
       xCg: toCg([x, 0, 0])[0],
       corner,
       wheel,
-      antiRollBar: which === 'front' ? chassis.antiRollBars.front : chassis.antiRollBars.rear,
+      barMm: barOf(chassis, which).mm,
       lock,
       sweep,
     };

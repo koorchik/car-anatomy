@@ -515,6 +515,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://archive.org/details/honda_2019-civichatchback',
       'https://www.honda.co.jp/auto-archive/civic/type-r/2021/common/pdf/civictype-r_spec_list.pdf',
       'https://hondanews.com/releases/honda-civic-type-r-powertrain',
+      'https://hondanews.com/en-US/honda-automobiles/releases/2017-civic-type-r-specifications-features',
     ],
     secondary: [
       'https://en.wikipedia.org/wiki/Honda_K_engine',
@@ -524,7 +525,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'phaseRange',
       'lowCam',
       'fuel',
-      'boostBar',
       'switchRpm',
     ],
   },
@@ -792,8 +792,10 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'firingOrder',
       'phaseRange',
+      'lowCam',
       'years',
       'blockMaterial',
+      'switchRpm',
     ],
   },
   'b4/porsche-718-2-5': {
@@ -807,9 +809,11 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'firingOrder',
       'phaseRange',
+      'lowCam',
       'oilL',
       'years',
       'blockMaterial',
+      'switchRpm',
     ],
   },
   'i5': {
@@ -1307,6 +1311,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
     sources: [
       'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
       'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html',
+      { title: 'Porsche 911 (992) press kit, January 2019', publisher: 'Porsche', year: 2019 },
     ],
     secondary: [
       'https://www.auto-data.net/en/porsche-911-992-carrera-t-3.0-385hp-pdk-46703',
@@ -1317,7 +1322,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'oilL',
       'years',
       'fuel',
-      'boostBar',
       'switchRpm',
     ],
   },
@@ -1568,7 +1572,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine',
     ],
     unverified: [
-      'firingOrder',
       'phaseRange',
       'fuel',
       'boostBar',
@@ -1926,7 +1929,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     unverified: [
       'redline',
-      'sump',
       'oilL',
       'years',
     ],
@@ -2064,7 +2066,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://en.wikipedia.org/wiki/Mazda_Wankel_engine',
     ],
     unverified: [
-      'redline',
       'ignition',
       'torqueNm',
       'fuel',

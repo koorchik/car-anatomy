@@ -2,6 +2,9 @@
 // diagnoses and the character of the ride (diagnostics.ts), and the figures of "what this changes" (sensitivity.ts). The
 // model of the chassis itself holds no text; the page of the designer (P8c) registers this with its own words.
 export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
+  'Кермові тяги перед колесами': 'Steering linkage ahead of the wheels',
+  'Чи стоять рульові важелі й тяги перед віссю, а не за нею. Береться з даних авто.':
+    'Whether the steering arms and rods stand ahead of the axle rather than behind it. Comes from the car’s data.',
   '{car}, змінено': '{car}, changed',
   '{car} зі сторінки підвіски. Чого виробник не публікує, те типове: точки кріплення, пружини, амортизатори.': '{car} from its suspension page. What the maker does not publish is typical: the hardpoints, springs and dampers.',
   'Типове авто сторінки «{page}».': 'The typical car of the page “{page}”.',

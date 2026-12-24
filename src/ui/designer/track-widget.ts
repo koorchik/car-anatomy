@@ -5,6 +5,7 @@
 import { encodeDesign } from '../../designer/codec.ts';
 import { isRotary, type Design } from '../../designer/design.ts';
 import { effectiveSump } from '../../designer/lubrication.ts';
+import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -70,7 +71,7 @@ export class TrackWidget {
       import('../../engine/kinematics.ts'),
       import('../../engine/systems-spec.ts'),
       import('../../data/sump-cars.ts'),
-      import('../../lubrication/scenario.ts'),
+      withDictionaries(['engine-records', 'gearbox-records'], () => import('../../lubrication/scenario.ts')),
     ]);
     if (generation !== this.generation) return;
     const plain = { ...d, factory: null };

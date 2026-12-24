@@ -27,6 +27,7 @@ import { CYLINDER_PARTS } from './parts.ts';
 import type { CylinderMoment } from './moment.ts';
 import { petrolInjector, prechamberCap } from './petrol-metal.ts';
 import { UNITS } from './scale.ts';
+import { pocketedCrown } from './pockets.ts';
 import { DIESEL_ASIDE, HEAD, placeValves, portOf, type ValvePlace } from './valve-places.ts';
 
 /** How the drawing goes where the core has no figure: of the bore, unless named otherwise. Physics reads none of it. */
@@ -111,12 +112,12 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.rod.castShadow = true;
     this.rod.userData.noFit = true;
     this.group.add(this.crank, this.rod);
+    this.valves = placeValves(cylinder, ch, diesel ? DIESEL_ASIDE : undefined);
     if (this.inside instanceof DieselGas) {
       cutPiston(this.piston, this.inside.bowl, bore, this.pinToCrown, bore * DRAWING.skirt, this.materials, cutMetal());
       this.addPiston();
     } else this.buildPiston(bore);
 
-    this.valves = placeValves(cylinder, ch, diesel ? DIESEL_ASIDE : undefined);
     this.buildMetal(bore);
     this.buildValves();
     if (diesel) this.addToShell(injectorMetal(bore, ch.ridge * UNITS, this.materials));
@@ -164,6 +165,21 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
       const b = faces.getX(i + 1);
       faces.setX(i + 1, faces.getX(i + 2));
       faces.setX(i + 2, b);
+    }
+    const edge = bore / 2 - 0.014;
+    const crown = pocketedCrown(this.valves, this.gap, edge, this.pinToCrown);
+    if (crown) {
+      // The pockets' crown takes the place of the flat one.
+      const flat = (i: number): boolean => at.getY(i) > this.pinToCrown - 1e-5 && Math.hypot(at.getX(i), at.getZ(i)) < edge + 1e-5;
+      const kept: number[] = [];
+      for (let i = 0; i < faces.count; i += 3) {
+        const corners = [faces.getX(i), faces.getX(i + 1), faces.getX(i + 2)];
+        if (!corners.every(flat)) kept.push(...corners);
+      }
+      body.setIndex(kept);
+      const cut = tag(new THREE.Mesh(crown, this.materials.piston), 'piston');
+      cut.receiveShadow = true;
+      this.piston.add(cut);
     }
     // The lathe's seam goes to the back: its two edges are shaded apart.
     body.rotateY(Math.PI);

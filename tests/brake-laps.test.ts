@@ -195,14 +195,14 @@ describe('the laps on the page of the scene', () => {
   it('have a row each, with what it lost', () => {
     const html = lapsTableHtml(iron, null, 0);
     expect(html.match(/<tr>/g)).toHaveLength(LAPS + 1);
-    expect(html).toContain('0:59,16');
+    expect(html).toContain('0:59,15');
     expect(html).toContain('+0,58');
     // Beside each other both sets have a column of losses.
     expect(lapsTableHtml(iron, ceramic, 0).match(/втрата, с/g)).toHaveLength(2);
     expect(lapTime(59.996)).toBe('1:00,00');
     // On other tyres the first laps differ, and the rows of the run say so.
     const first = (r: HeatRecord): string => heatFigures(r, 'laps', 'front', 230).find((f) => f.id === 'first')!.value;
-    expect([first(iron), first(ceramic)]).toEqual(['0:59,16', '1:04,48']);
+    expect([first(iron), first(ceramic)]).toEqual(['0:59,15', '1:04,47']);
   });
 
   it('say where the seconds went, or that none did and why', () => {

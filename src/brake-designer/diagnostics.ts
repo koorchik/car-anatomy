@@ -2,10 +2,10 @@
 // a design, and the brakes a real car came with get no fatal diagnosis (tests/brake-designer.test.ts). The page words the
 // codes. The limits of the law are FMVSS 135's (docs/research/brakes.md, 1); a limit without a source says so. No t().
 
-import { BRAKE_RAMP_S } from '../suspension/brake-turn.ts';
+import { BRAKE_RAMP_S } from '../suspension/braking-peak.ts';
 import { ALPINE_RUN } from '../brakes/runs/descent.ts';
 import { DISC_LIMITS } from '../brakes/thermal.ts';
-import { PEDAL_MAX } from '../brakes/runs/quasi.ts';
+import { PEDAL_MAX } from '../brakes/pedal.ts';
 import { G } from '../vehicle/constants.ts';
 import { axleOf, ENDS, type BrakeDesign } from './design.ts';
 import type { BrakePerformance, TrackPerformance } from './evaluate.ts';

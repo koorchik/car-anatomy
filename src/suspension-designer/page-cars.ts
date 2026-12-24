@@ -14,7 +14,8 @@ import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { CARS } from '../data/cars.ts';
-import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
+import { BAR_TYPICAL_MM } from '../suspension/car-chassis.ts';
+import { catalogueChassis } from './catalogue.ts';
 import { heaveTwin } from './beam-page.ts';
 import { cornerSprungKg, resolveChassis } from './constraints.ts';
 import { carParams, DEFAULT_CAR, typicalAxle } from './defaults.ts';
@@ -67,7 +68,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
   let a: AxleParams = {
     ...onTyre(typicalAxle(f.layouts[i], end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }),
     trackMm: f.trackMm[i],
-    barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end] : 0,
+    barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end === 'F' ? 'front' : 'rear'] : 0,
     camberDeg: f.camberDeg?.[i] ?? typicalCamberDeg(f.layouts[i], end),
   };
   const knuckle = end === 'F' ? (f.knuckle ?? 'plain') : 'plain';
@@ -141,6 +142,9 @@ export interface PageCar extends Stated {
   /** The design's front axle stands in for one the designer cannot build (the 2CV's leading arms, the Beetle's
    *  trailing arms): the page shows the rear, and the steering scene says its front is not the car's. */
   frontStandIn?: true;
+  /** What a document prints of the whole steering: steering-wheel angle over the road wheels', and turns from lock to
+   *  lock. The steering scene tells them, and a rack that stands in for the car's own gear is set to them. */
+  steering?: { ratio: number; turns: number };
   /** Where the engine sits, for a rear-driven car without a record of its own (src/data/cars.ts); a car with one has
    *  it there (enginePosition). Tells the braking and acceleration scene whether a propshaft runs along the car. */
   engineAt?: EngineMount['position'];

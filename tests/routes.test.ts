@@ -19,6 +19,7 @@ import { carLapData } from '../src/ui/car/lap-job.ts';
 import { lapSceneData } from '../src/ui/suspensions/lap-job.ts';
 import { engineFacts } from '../src/data/engines.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
+import { OPEN_TYRE_PAGES } from '../src/data/tyres.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../src/vehicle/lap.ts';
 import { Metres } from '../src/shared/units.ts';
@@ -288,6 +289,24 @@ describe('routes', () => {
       for (const s of k.sections) expect(sections, k.key).toContain(s);
       for (const s of Object.keys(k.values ?? {})) expect(k.sections, k.key).toContain(s);
     }
+  });
+
+  it('takes the suspensions’ scene of one tyre to the page of that tyre (stage T3b)', () => {
+    const at = (hash: string) => formatRoute(parseRoute(hash));
+    expect(at('#/suspensions/macpherson?s=tyre')).toBe('#/tyres/street?s=patch');
+    for (const id of OPEN_TYRE_PAGES) expect(at(`#/suspensions/macpherson?s=tyre&t=${id}`), id).toBe(`#/tyres/${id}?s=patch`);
+    // Whatever page or car it stood on, and whatever keys of its own the page had.
+    expect(at('#/suspensions?s=tyre&t=slick')).toBe('#/tyres/slick?s=patch');
+    expect(at('#/suspensions/twist-beam/vw-golf-3?s=tyre&t=semi&v=xray&m=x')).toBe('#/tyres/semi?s=patch');
+    // The racing wet has no page, and a list names more than one: the first with a page opens.
+    expect(at('#/suspensions/macpherson?s=tyre&t=rain')).toBe('#/tyres/street?s=patch');
+    expect(at('#/suspensions/macpherson?s=tyre&t=nothing,classic,semi')).toBe('#/tyres/classic?s=patch');
+    // The way back stays.
+    expect(at('#/suspensions/macpherson/civic-type-r-fk8?s=tyre&t=semi&car=civic-type-r-fk8&ret=car')).toBe('#/tyres/semi?s=patch&car=civic-type-r-fk8&ret=car');
+    expect(at('#/suspensions/macpherson?ret=how-tyre&s=tyre')).toBe('#/tyres/street?s=patch&ret=how-tyre');
+    // The other scenes and the designer keep their addresses, and no scene of the suspensions has the old name.
+    for (const hash of ['#/suspensions/macpherson?s=lap&t=semi', '#/suspensions/designer?s=tyre', '#/suspensions/tyre']) expect(parseRoute(hash).section, hash).toBe('suspensions');
+    expect(QUERY_KEYS.find((k) => k.key === 's')!.values!.suspensions).not.toContain('tyre');
   });
 });
 

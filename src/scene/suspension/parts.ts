@@ -234,6 +234,30 @@ export const AXLE_PARTS: Record<string, PartInfo> = {
   },
 };
 
+/** A steering box with its linkage (relay-linkage.ts; the box and its arm on a steered solid axle too). */
+export const RELAY_PARTS: Record<string, PartInfo> = {
+  'susp.box-ball': {
+    name: t('Механізм з кульовою гайкою'),
+    text: t('Гвинт на рульовому валу крутиться в гайці, а між ними по канавках біжать кульки й повертаються трубкою назад. Гайка має зубці й повертає сектор вала сошки. Кульки замінюють тертя ковзання тертям кочення, тож механізм легкий і міцний.'),
+  },
+  'susp.box-worm': {
+    name: t('Механізм черв’як-ролик'),
+    text: t('Глобоїдний черв’як на рульовому валу котить ролик на валу сошки. Простий і дешевий, але тертя в ньому більше, ніж у кульовій гайці.'),
+  },
+  'susp.pitman-arm': {
+    name: t('Сошка'),
+    text: t('Важіль на валу рульового механізму. Механізм повертає її, і вона тягне за собою рульову тягу.'),
+  },
+  'susp.relay-rod': {
+    name: t('Середня рульова тяга'),
+    text: t('Тяга між сошкою і маятниковим важелем. Важелі однакові й паралельні, тож вона ходить упоперек авто, не повертаючись, і веде внутрішні шарніри обох рульових тяг. Разом з важелями трохи зсувається вздовж авто, тому колеса повертаються не так, як від рейки.'),
+  },
+  'susp.idler-arm': {
+    name: t('Маятниковий важіль'),
+    text: t('Такий самий завдовжки, як сошка, але його нічого не крутить: він лише тримає другий кінець середньої тяги й гойдається на втулці. Коли втулка зношена, у кермі з’являється люфт.'),
+  },
+};
+
 /** A pushrod corner's own parts (stage P14): the rod, the rocker and the third spring. */
 const ROCKER_PARTS: Record<string, PartInfo> = {
   'susp.pushrod': {
@@ -256,7 +280,7 @@ const ROCKER_PARTS: Record<string, PartInfo> = {
  * registry refuses one key from two dictionaries; the corner's text wins here, and an axle hands its own through its
  * model's `parts`, which the stage reads first. tests/parts-registry.test.ts registers this very object.
  */
-export const SUSPENSION_REGISTERED: Readonly<Record<string, PartInfo>> = { ...AXLE_PARTS, ...SUSPENSION_PARTS, ...ROCKER_PARTS };
+export const SUSPENSION_REGISTERED: Readonly<Record<string, PartInfo>> = { ...AXLE_PARTS, ...RELAY_PARTS, ...SUSPENSION_PARTS, ...ROCKER_PARTS };
 
 /** A coilover (or a lone coil) on an arm, on a link or on the knuckle. */
 const SPRING_ON_ARM: PartInfo = {

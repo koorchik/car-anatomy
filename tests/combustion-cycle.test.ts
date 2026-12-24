@@ -337,9 +337,9 @@ describe('the mixture', () => {
     expect(top).toBeGreaterThanOrEqual(0.85);
     expect(top).toBeLessThanOrEqual(0.95);
   };
-  it.each([3000, 6000])('makes the most torque at λ 0.85 to 0.95 at %s rpm: dissociation costs the most at λ = 1', richest);
-  // Known gap (docs/in-cylinder-model.md): 0.96 to 0.98 at low speed. Once this passes, make it a plain test.
-  it.fails.each([1000, 2000])('makes the most torque at λ 0.85 to 0.95 at %s rpm too', richest);
+  it.each([2000, 3000, 6000])('makes the most torque at λ 0.85 to 0.95 at %s rpm: dissociation costs the most at λ = 1', richest);
+  // Known gap (docs/in-cylinder-model.md): 0.98 at the lowest speed. Once this passes, make it a plain test.
+  it.fails('makes the most torque at λ 0.85 to 0.95 at 1000 rpm too', () => richest(1000));
 
   it('is refused where no spark lights it, with the reason, and called unsteady before that', () => {
     const tried = (lambda: number): CycleRecord => runCycle(SQUARE_HALF_LITRE, at(3000, { lambda }));
@@ -494,7 +494,7 @@ describe('a cylinder of the catalogue', () => {
     for (const point of evaluate(design).points.filter((p) => p.rpm > 1500).filter((_, i) => i % 4 === 0)) {
       const air = airPerCylinder(engine, point.fillRatio);
       // The same air as the model's own fuel flow asks for.
-      expect((point.fuelKgs / (point.rpm / 120) / 4) * 14.7 * design.lambda / air).toBeCloseTo(1, 2);
+      expect((point.fuelKgs / (point.rpm / 120) / 4) * 14.6 * design.lambda / air).toBeCloseTo(1, 2);
       const o = chargedWith(cylinder, at(point.rpm, { lambda: design.lambda, spark: CrankDegrees(-30), intakeTemperature: KelvinAbsolute(312) }), air);
       const { sums } = runCycle(cylinder, o);
       expect(Math.abs(sums.air / air - 1)).toBeLessThan(0.005);

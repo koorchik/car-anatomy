@@ -11,7 +11,7 @@ const EXPANSION = 1.3;
 /** Swept share of the stroke at θ degrees past TDC, over θ²: (π/180)²/4 with a rod of 1.6 strokes. @source engines/peak-pressure */
 const TRAVEL = 9.5e-5;
 /** Share of the heat a burn has given, the walls' part taken off, by the angle its pressure peaks [fitted; a diesel's burn is spread and held back for the sake of its peak]. @source engines/peak-pressure */
-const FELT_HEAT = { petrol: 0.515, diesel: 0.25 };
+const FELT_HEAT = { petrol: 0.525, diesel: 0.25 };
 /** Where the pressure peaks at the best timing, degrees after TDC, and how far it moves with a degree of timing [fitted]. @source engines/peak-pressure */
 const PEAK_ANGLE = { petrol: 16, diesel: 11 };
 /** @source engines/peak-pressure */
@@ -44,7 +44,7 @@ export function peakRatio(b: Burn, late: number): number {
  * Time the end gas spends near its state, as a share of the burn, and how far up the pressure's rise that state lies [fitted to
  * the integral of Livengood and Wu up to 95 % burnt, and then held to the least of it: real boosted engines on RON 95 to 98
  * stand a little more than this delay promises, and with 1.1 some factory ones would knock at any spark]. The retard is
- * therefore about 4° short of the cylinder model's, and up to 10° short in small boosted cylinders.
+ * therefore 6 to 8° short of the cylinder model's, and up to 15° short in small boosted cylinders.
  */
 const END_GAS_TIME = 1;
 /** @source engines/knock-one-state */

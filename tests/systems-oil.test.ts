@@ -79,7 +79,7 @@ describe('oil pressure', () => {
     expect(reliefBarOf(ej205.spec) / 5.88).toBeCloseTo(1, 1);
   });
 
-  it('every engine keeps Toyota’s 29 kPa at a hot idle', () => {
+  it('every engine keeps at least 29 kPa at a hot idle', () => {
     for (const e of all) expect(at(e, e.spec.idleRpm, 100).pressure, e.spec.id).toBeGreaterThanOrEqual(0.29);
   });
 

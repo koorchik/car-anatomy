@@ -105,7 +105,8 @@ const rpm: ControlSpec = {
   value: (run) => run.setup.rpm,
   mark: (run) => run.factory.rpm,
   text: (value) => t('{rpm} об/хв', { rpm: fmt(value) }),
-  with: (setup, value) => ({ ...setup, rpm: value as CrankRpm }),
+  // The engine's own valves go with its revs and its throttle: its phasers move by themselves.
+  with: (setup, value, run) => run.drivenAt(setup, { rpm: value as CrankRpm }),
   note: () => null,
 };
 
@@ -126,7 +127,7 @@ const throttle: ControlSpec = {
     const inlet = run.inletAt({ ...run.setup, throttle: value });
     return inlet === null ? '' : t('{p} перед клапанами', { p: bar(inlet, 2) });
   },
-  with: (setup, value) => ({ ...setup, throttle: value }),
+  with: (setup, value, run) => run.drivenAt(setup, { throttle: value }),
   note: (run) => {
     const inlet = run.inletAt(run.setup);
     const boost = run.boostAt(run.setup);
@@ -147,8 +148,8 @@ const boost: ControlSpec = {
   note: (run) => {
     if (run.boostAt(run.setup) === 0) return null;
     if (run.boosted && !run.turbocharged) return t('Нагнітач крутить сам колінвал. Роботу на це тут не відраховано.');
-    const added = run.boosted ? '' : `${t('Сам цей двигун наддуву не має.')} `;
-    return `${added}${t('Турбіна тримає у вихлопі такий самий тиск, який дає на впуску; повітря після неї охолоджено.')}`;
+    if (run.boosted) return t('Тиск перед турбіною й тепло, яке інтеркулер лишає в повітрі, — з моделі потужності цього двигуна.');
+    return `${t('Сам цей двигун наддуву не має.')} ${t('Турбіна тримає у вихлопі такий самий тиск, який дає на впуску; повітря після неї охолоджено.')}`;
   },
 };
 
@@ -158,7 +159,7 @@ const valveEvent = (key: ValveKey, onDial: 'intake' | 'exhaust', centre: 'top' |
   label,
   range: () => ({ ...EVENTS[key], step: 1 }),
   value: (run) => run.setup[key],
-  mark: (run) => run.factory[key],
+  mark: (run) => run.gearAt(run.setup).valves[key],
   text: (value) => eventText(value, centre),
   with: (setup, value) => ({ ...setup, [key]: value as CrankDegrees }),
   note: () => null,
@@ -169,7 +170,7 @@ const valveLift = (key: LiftKey, label: string): ControlSpec => ({
   label,
   range: (run) => ({ ...LIFT, to: Math.min(LIFT.to, Math.ceil(run.factory[key] * 1.3)) }),
   value: (run) => run.setup[key],
-  mark: (run) => run.factory[key],
+  mark: (run) => run.gearAt(run.setup).valves[key],
   text: (value) => t('{n} мм', { n: fmt(value, 1) }),
   with: (setup, value) => ({ ...setup, [key]: value as Millimetres }),
   note: () => null,

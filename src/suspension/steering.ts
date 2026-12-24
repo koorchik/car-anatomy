@@ -11,10 +11,11 @@
 //   - Rack: the tie rods' inner joints move with the rack along y (CornerSolver's `rack`).
 //   - Box on an independent axle (decision 20's front axle with a pitman arm, a centre link and an idler arm): the
 //     pitman and idler arms are equal and parallel, so the centre link is the coupler of a parallelogram. It moves
-//     across the car by `pitmanArmM·sin φ` and toward the arms' pivots by pitmanArmM·(1 − cos φ) (about 15 mm at 25°
-//     on a 140 mm arm, which turns the inner wheel more than a degree at the lock), and the tie rods' inner joints
-//     with it (CornerSolver's `linkArcM`). The arms point back from their pivots to the link (LINK_ARMS_AHEAD), a
-//     choice of the model: which way a given car's arms point is not in its published data.
+//     across the car by `pitmanArmM·sin φ` and toward the arms' pivots by pitmanArmM·(1 − cos φ) (about 9 mm at 25°
+//     on a 100 mm arm, which the wheels' angles at the lock feel), and the tie rods' inner joints
+//     with it (CornerSolver's `linkArcM`). The arms point back from their pivots to the link (LINK_ARMS_AHEAD), as
+//     Chevrolet draws them on the Corvair, a choice of the model for any other car. The linkage may stand behind the
+//     wheels or ahead of them (LINKAGE_AHEAD in templates/double-wishbone.ts).
 //   - Box on a steered solid axle (SteeredBeam): the pitman arm swings across the car on the body, a drag link runs
 //     from it to the steering arm of the right knuckle, and a tie rod joins the two knuckles. The knuckles turn about
 //     their kingpins in the axle, which the solid axle solver places (solid-kinematics.ts); the drag link's length then
@@ -61,8 +62,8 @@ export interface SteeringGear {
   variable: number;
 }
 
-/** +1: the pitman and idler arms' pivots are ahead of the centre link, so it moves forward as they swing (a model
- *  choice, see the header); −1 would put them behind it. */
+/** +1: the pitman and idler arms' pivots are ahead of the centre link, so it moves forward as they swing (as in
+ *  the Corvair's shop manual of 1961, and a model choice elsewhere, see the header); −1 would put them behind it. */
 export const LINK_ARMS_AHEAD = 1;
 
 /** Steering-wheel angle over which a variable ratio reaches its end gain, rad (half a turn; a model choice). */

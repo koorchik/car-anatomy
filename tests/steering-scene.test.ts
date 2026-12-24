@@ -1,8 +1,8 @@
 // The steering scene (stage P13): what it shows comes out of the steering rig (src/suspension/steering-rig.ts) on the
 // designer's ChassisSpec of the page's car. The acceptance of the plan: the turning circles match the wheel angles, the
 // sign of the scrub radius changes which way a split-μ stop pulls, the ratio comes from the gear, a steered axle's drag
-// link steers the wheels in heave unless it is parallel to the track bar, and neither the W201 nor the Wrangler gets a
-// rack.
+// link steers the wheels in heave unless it is parallel to the track bar, and neither the W201, the Wrangler nor the
+// Corvair gets a rack: the Corvair's box and its relay linkage steer it to the figures of its shop manual.
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
@@ -205,14 +205,14 @@ describe('which cars the scene shows', () => {
     expect(stand.sort()).toEqual(['citroen-2cv', 'vw-beetle']);
   });
 
-  it('steers every other page\'s car, an independent front by its rack', () => {
+  it('steers every other page\'s car, an independent front by a rack unless its documents describe the box and its linkage', () => {
     for (const p of SUSPENSION_PAGES) {
       for (const car of [null, ...p.cars]) {
         if (car?.link.car === 'mercedes-190-w201') continue;
         const sc = steeringCar(p, car);
         expect(sc, `${p.id}/${car?.link.car ?? '-'}`).not.toBeNull();
         const a = axleOf(sc!.design, 'F');
-        if (a.layout !== 'live-axle') expect(a.steeringGear).toBe('rack');
+        if (a.layout !== 'live-axle') expect(a.steeringGear, car?.link.car).toBe(car?.link.car === 'chevrolet-corvair' ? 'recirculating-ball' : 'rack');
       }
     }
   });
@@ -231,16 +231,26 @@ describe('which cars the scene shows', () => {
   });
 
   it('takes an assist from the documents of the car before the rule of its year', () => {
-    for (const [p, id, assist] of [['double-wishbone', 'mazda-mx5-nd', 'electric-pinion'], ['de-dion', 'alfa-romeo-75', 'none'], ['trailing-arm', 'citroen-2cv', 'none']] as const) {
+    for (const [p, id, assist] of [['double-wishbone', 'mazda-mx5-nd', 'electric-pinion'], ['de-dion', 'alfa-romeo-75', 'none'], ['trailing-arm', 'citroen-2cv', 'none'], ['swing-axle', 'chevrolet-corvair', 'none']] as const) {
       const sc = steeringCar(page(p), pageCar(page(p), id)!)!;
       expect(sc.assistBasis, id).toBe('document');
       expect(axleOf(sc.design, 'F').assist, id).toBe(assist);
     }
   });
 
-  it('says which cars had a box where the scene can only show a rack', () => {
+  it('says which cars had a box where their stand-in front takes a rack', () => {
     const swapped = SUSPENSION_PAGES.flatMap((p) => p.cars.flatMap((c) => (steeringCar(p, c)?.gearSwapped ? [[c.link.car, steeringCar(p, c)!.gearSwapped]] : [])));
-    expect(swapped).toEqual([['chevrolet-corvair', 'recirculating-ball'], ['vw-beetle', 'worm-roller']]);
+    expect(swapped).toEqual([['vw-beetle', 'worm-roller']]);
+  });
+
+  it('sets the rack of the Beetle\'s stand-in front to the printed ratio, turns and circle', () => {
+    const swing = page('swing-axle');
+    const car = pageCar(swing, 'vw-beetle')!;
+    const { perf } = rigOf(steeringCar(swing, car)!.design);
+    expect(perf.ratioCentre).toBeCloseTo(car.steering!.ratio, 2);
+    expect(perf.turnsLockToLock).toBeCloseTo(car.steering!.turns, 2);
+    // About 11 m from kerb to kerb; the model's circle is that of the middle of the tyre.
+    expect(Math.abs(perf.turningCircleM + car.design.tyreWidthMmF / 1000 - 11)).toBeLessThan(0.1);
   });
 
   it('draws an independent front with its rack moved by the gear', () => {
@@ -288,5 +298,119 @@ describe('the knuckles of the MacPherson page', () => {
     // The mid-engined 718 GT4 stands on struts, but drives its rear wheels.
     const mac = page('macpherson');
     expect(knuckleRows(steeringCar(mac, pageCar(mac, 'porsche-718-cayman-gt4')!)!.design)).toBeNull();
+  });
+});
+
+describe('the Corvair\'s box and relay linkage', () => {
+  const swing = page('swing-axle');
+  const car = pageCar(swing, 'chevrolet-corvair')!;
+  const design = steeringCar(swing, car)!.design;
+  const spec = chassisToSpec(design);
+  const rig = new SteeringRig(spec);
+  const model = (): SteeringModel => {
+    const corner = specCorner(design, spec, 'F');
+    return new SteeringModel({ rig, corner: resolveCorner(corner, factorySetup(corner)), wheel: solidWheel(axleOf(design, 'F')), assist: 'none', gear: 'recirculating-ball' });
+  };
+  const partsOf = (m: SteeringModel): Map<string, THREE.Mesh[]> => {
+    const out = new Map<string, THREE.Mesh[]>();
+    m.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || !o.userData.part) return;
+      const key = String(o.userData.part);
+      out.set(key, [...(out.get(key) ?? []), o as THREE.Mesh]);
+    });
+    return out;
+  };
+
+  it('steers the Corvair by its box and relay linkage, to the ratio and the angles of its manual', () => {
+    // Shop manual 1961, section 12: 18:1 in the box, 23.5:1 over all, the outer wheel at 18.03° with the inner at 20°.
+    expect(axleOf(design, 'F').boxRatio).toBe(18);
+    expect(Math.abs(rig.perf.ratioCentre / car.steering!.ratio - 1)).toBeLessThan(0.01);
+    let lo = 0;
+    let hi = rig.thetaLock;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (rig.at(mid).left < 20 * DEG) lo = mid;
+      else hi = mid;
+    }
+    expect(Math.abs(rig.at(lo).right / DEG - 18.03)).toBeLessThan(0.1);
+    // 39.5 ft to the right and 39.0 to the left from curb to curb; the model's circle is of the middle of the tyre.
+    expect(Math.abs(rig.perf.turningCircleM + design.tyreWidthMmF / 1000 - 39.25 * 0.3048)).toBeLessThan(0.1);
+    // 4.60 turns between the wheel stops: an outcome of typical arms, so only near.
+    expect(Math.abs(rig.perf.turnsLockToLock / car.steering!.turns - 1)).toBeLessThan(0.08);
+  });
+
+  it('draws the box, both arms and the relay rod, and no rack', () => {
+    const m = model();
+    const parts = partsOf(m);
+    for (const k of ['box-ball', 'pitman-arm', 'idler-arm', 'relay-rod', 'tie-rod']) expect([...parts.keys()].filter((p) => p.endsWith(`.${k}`)), k).toHaveLength(1);
+    for (const key of [...parts.keys(), ...Object.keys(m.parts)]) expect(key).not.toMatch(/\.rack$/);
+    for (const key of parts.keys()) expect(m.parts[key], key).toBeDefined();
+    m.dispose();
+  });
+
+  it('keeps the relay rod on its two arms and the tie rods on the relay rod, from lock to lock', () => {
+    const m = model();
+    const parts = partsOf(m);
+    const one = (k: string): THREE.Mesh => parts.get(`susp.front.${k}`)![0]!;
+    const rod = one('relay-rod');
+    const linkage = m.independent!;
+    const at = (o: THREE.Object3D, p: THREE.Vector3): THREE.Vector3 => p.clone().applyMatrix4(o.matrixWorld);
+    m.update({ theta: 0, heaveM: 0 });
+    m.group.updateMatrixWorld(true);
+    // Points of the rod where the arms' ends and the tie rods' joints are when the wheels point ahead.
+    const r = spec.steering!.gear.pitmanArmM * 10;
+    const armEnd = new THREE.Vector3(0, 0, -r);
+    const arms = [one('pitman-arm'), one('idler-arm')];
+    const seats = arms.map((arm) => rod.worldToLocal(at(arm, armEnd)));
+    const ends = (): THREE.Vector3[] => ['left', 'right'].map((side) => linkage.anchors()[`${side}.rackEnd`]!);
+    const joints = ends().map((p) => p.clone().sub(rod.position));
+    for (const k of [-1, -0.6, -0.2, 0.3, 0.7, 1]) {
+      m.update({ theta: k * rig.thetaLock, heaveM: 0 });
+      m.group.updateMatrixWorld(true);
+      arms.forEach((arm, i) => expect(at(arm, armEnd).distanceTo(at(rod, seats[i]!)), `arm ${i} at ${k}`).toBeLessThan(1e-6));
+      ends().forEach((p, i) => expect(p.distanceTo(joints[i]!.clone().add(rod.position)), `joint ${i} at ${k}`).toBeLessThan(1e-6));
+    }
+    m.dispose();
+  });
+
+  it('runs the linkage clear of the wheels, the brakes, the arms and the springs, from lock to lock', () => {
+    const m = model();
+    const parts = partsOf(m);
+    const moving = [...parts].filter(([k]) => /relay-rod|pitman-arm|idler-arm|box-ball/.test(k)).flatMap(([, meshes]) => meshes);
+    const p = new THREE.Vector3();
+    const q = new THREE.Vector3();
+    const tri = new THREE.Triangle();
+    const box = new THREE.Box3();
+    for (const k of [-1, -0.5, 0, 0.5, 1]) {
+      m.update({ theta: k * rig.thetaLock, heaveM: 0 });
+      m.group.updateMatrixWorld(true);
+      const points = moving.flatMap((mesh) => {
+        const pos = (mesh.geometry as THREE.BufferGeometry).getAttribute('position') as THREE.BufferAttribute;
+        const out: THREE.Vector3[] = [];
+        for (let i = 0; i < pos.count; i += 3) out.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
+        return out;
+      });
+      for (const [key, meshes] of parts) {
+        // What the linkage is joined to: the tie rods, the subframe that carries it, the steering shaft.
+        if (/relay-rod|pitman-arm|idler-arm|box-ball|tie-rod|subframe|steering-/.test(key)) continue;
+        for (const o of meshes) {
+          box.setFromObject(o).expandByScalar(0.03);
+          const near = points.filter((v) => box.containsPoint(v));
+          if (!near.length) continue;
+          const geometry = o.geometry as THREE.BufferGeometry;
+          const pos = geometry.getAttribute('position') as THREE.BufferAttribute;
+          const index = geometry.index as THREE.BufferAttribute | null;
+          const n = index ? index.count : pos.count;
+          for (let t = 0; t < n; t += 3) {
+            for (const [v, c] of [tri.a, tri.b, tri.c].entries()) c.fromBufferAttribute(pos, index ? index.getX(t + v) : t + v).applyMatrix4(o.matrixWorld);
+            for (const v of near) {
+              tri.closestPointToPoint(v, q);
+              if (q.distanceTo(v) < 0.03) expect.fail(`the linkage is ${(q.distanceTo(v) * 100).toFixed(0)} mm from ${key} at ${k} of the lock, at ${p.copy(v).toArray().map((x) => x.toFixed(2)).join(' ')}`);
+            }
+          }
+        }
+      }
+    }
+    m.dispose();
   });
 });

@@ -6,7 +6,7 @@ import type { Route } from '../../shell/routes.ts';
 import type { Section } from '../../shell/section.ts';
 
 export async function loadTyres(route: Route): Promise<Section> {
-  const { TyresHost } = await withDictionaries(['tyres'], () => import('./host.ts'));
+  const { TyresHost } = await withDictionaries(['driving'], () => import('./host.ts'));
   const host = new TyresHost();
   await host.prepare(route);
   return host;

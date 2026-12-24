@@ -14,8 +14,11 @@ import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import type { AudioHost } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import type { CrankDegrees, Rpm, Seconds } from '../../shared/units.ts';
-import type { VehicleCommand, VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
+import { VehicleLoad, type VehicleCommand, type VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
+import { registerLoad } from '../../engine/load-registry.ts';
+
+registerLoad('vehicle', VehicleLoad);
 
 /** How hard the engine shakes in its mounts in the car, of the engine page's [estimate]. */
 const ENGINE_SHAKE = 0.3;

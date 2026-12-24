@@ -4,7 +4,7 @@
 // prevent. What is drawn and not worked out is marked [illustration].
 
 import { axleLoads, type TyreGrip } from '../../../brakes/balance.ts';
-import { PEDAL_MAX } from '../../../brakes/runs/quasi.ts';
+import { PEDAL_MAX } from '../../../brakes/pedal.ts';
 import { PA_PER_BAR } from '../../../brakes/units.ts';
 import { ColdStatics } from '../../../brake-designer/statics.ts';
 import { brakesToSpec } from '../../../brake-designer/to-spec.ts';

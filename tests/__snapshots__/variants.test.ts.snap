@@ -3,7 +3,9 @@
 exports[`real engines of each layout > the model’s warnings on real engines change only on purpose 1`] = `
 {
   "b2": [],
-  "b2/bmw-700": [],
+  "b2/bmw-700": [
+    "warning:runner-choke",
+  ],
   "b2/bmw-r1250": [
     "warning:knock-limited",
   ],
@@ -115,7 +117,6 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "i6d/bmw-m550d-b57s": [
     "warning:smoke",
     "warning:turbo-small",
-    "warning:turbo-big",
     "warning:exhaust-choke",
   ],
   "i6d/mercedes-actros-om471": [
@@ -125,7 +126,6 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "i6d/mercedes-s400d-om656": [
     "warning:smoke",
     "warning:turbo-small",
-    "warning:turbo-big",
     "warning:exhaust-choke",
   ],
   "i6d/toyota-1hd-fte": [],
@@ -165,6 +165,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "v2": [],
   "v2/ducati-1299-panigale": [
     "warning:valve-close",
+    "warning:knock-limited",
   ],
   "v2/hd-pan-america-revolution-max": [],
   "v2/ktm-1290-super-duke-r": [],
@@ -197,7 +198,9 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "v8-flat": [],
   "v8-flat/corvette-z06-c8-lt6": [],
   "v8-flat/ferrari-488-gtb-f154": [],
-  "v8-flat/mclaren-720s-m840t": [],
+  "v8-flat/mclaren-720s-m840t": [
+    "warning:knock-limited",
+  ],
   "v8-flat/mustang-gt350-voodoo-52": [],
   "vr6": [],
   "vr6/audi-tt-3-2": [],

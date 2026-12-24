@@ -430,6 +430,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'layout.desc.speeds[4].module',
       'layout.desc.speeds[5].module',
       'layout.desc.reverse.module',
+      'layout.desc.reverse.shift',
       'layout.desc.reverse.side',
       'layout.desc.speeds[0].faceWidth',
       'layout.desc.speeds[1].faceWidth',

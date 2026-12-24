@@ -125,6 +125,7 @@ function baseAxle(end: AxleEnd): AxleParams {
     svAngleDeg: front ? 5 : 6,
     tieRodZMm: front ? 290 : 220,
     tieRodDzMm: 0,
+    steerArmAhead: false,
     sweepDeg: 15,
     pivotArmMm: 350,
     pivotYMm: 200,

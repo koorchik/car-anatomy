@@ -27,12 +27,6 @@ body.section-suspensions:not(.susp-scene-lap) .susp-only-lap {
   display: none;
 }
 
-/* The tyre scene: its own controls only, no corner setup. */
-body.section-suspensions:not(.susp-scene-tyre) .susp-only-tyre,
-body.susp-scene-tyre .susp-not-tyre {
-  display: none;
-}
-
 /* The roll scene turns the whole car on its own model: the corner's overlays and setup are not its. */
 body.susp-scene-roll .susp-checks,
 body.susp-scene-roll .susp-setup,
@@ -237,34 +231,6 @@ body.susp-scene-handling .susp-setup {
 }
 
 @media (max-width: 860px), (max-height: 500px) {
-  .susp-tyre-dash {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .susp-tyre-dash > section {
-    padding: 6px 6px;
-  }
-
-  .susp-tyre-dash > section + section {
-    border-left: 1px solid var(--rule);
-  }
-
-  /* The bump dash puts its chart in the first cell; here the two pictures sit side by side. */
-  .susp-tyre-dash > .susp-dash-chart:first-child {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .susp-tyre-dash > .susp-dash-chart + .susp-dash-chart {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .tyre-dash-note {
-    margin-left: 0;
-  }
-
   /* Two sliders side by side would read as one with two thumbs: on a phone each keeps its name. */
   .susp-travel-tool .tool-label {
     display: inline;
@@ -1264,91 +1230,6 @@ body.susp-scene-handling .susp-setup {
  * (SuspensionsHost, PAGE_AWAY). */
 [data-susp-away] {
   display: none !important;
-}
-
-/* The tyre scene (tyre-scene.ts): two pictures in the dash, charts and the sidewall code in the panel. */
-.susp-dash.susp-tyre-dash {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.tyre-dash-note {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-.tyre-dash-note::before {
-  display: none !important;
-}
-
-.tyre-charts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.tyre-charts h3 {
-  margin-bottom: 0;
-}
-
-.tyre-chart {
-  display: block;
-  width: 100%;
-  height: 170px;
-}
-
-.tyre-chart-square {
-  height: 260px;
-}
-
-.tyre-code input[type='text'] {
-  font: inherit;
-  font-size: 16px;
-  padding: 6px 8px;
-  color: var(--bone);
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-}
-
-.tyre-code-samples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0;
-}
-
-.tyre-code-samples .btn {
-  font-size: 12.5px;
-  padding: 3px 8px;
-}
-
-.tyre-code-bad {
-  grid-column: 1 / -1;
-  color: #ffb36b !important;
-}
-
-.susp-ev {
-  font-size: 11.5px;
-  color: var(--bone-dim);
-  white-space: nowrap;
-  cursor: help;
-}
-
-.susp-tyre-article h3:first-child {
-  margin-top: 6px;
-}
-
-/* The four tyres fit one row of the 380 px panel when their buttons share it. */
-#tyre-choice {
-  display: flex;
-  flex-wrap: nowrap;
-}
-
-#tyre-choice button {
-  flex: 1 1 auto;
-  padding-inline: 6px;
-  white-space: nowrap;
 }
 
 /* The lap scene's car has no parts to ask about: the shell's first-visit hint would promise cards it has not got. */

@@ -177,3 +177,115 @@
     flex: 0 0 190px;
   }
 }
+
+/* The scene «Water» (water-scene.ts): the car from above has a column of the dash; on a phone held upright it goes over
+ * the stage (.tyw-over). */
+.dash > .dash-col.tyw-way {
+  /* As wide as the way is long at the dash's height. */
+  flex: 0 1 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.tyw-way[hidden] {
+  display: none !important;
+}
+
+.tyw-way canvas {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tyw-way p {
+  /* Two lines, so that nothing jumps as the car lets go. */
+  min-height: 2.6em;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.tyw-way.tyw-over {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--title-bottom, 90px) + var(--s-1));
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-2);
+  background: var(--tools-glass);
+  border-radius: var(--r-2);
+  pointer-events: none;
+}
+
+.tyw-over canvas {
+  height: 56px;
+}
+
+.tyw-over p {
+  flex: 0 0 118px;
+  min-height: 0;
+  font-size: 12.5px;
+}
+
+#tyw-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dash > .action-col#tyw-action {
+  flex: 0 0 210px;
+}
+
+#tyw-action .action-status,
+#tyw-figures td {
+  font-variant-numeric: tabular-nums;
+}
+
+#tyw-figures :is(td, th):nth-child(n + 3) {
+  color: var(--bone-dim);
+}
+
+/* The lines of the chart: this tyre, a new one, a worn one, and what a test measured. */
+.tyw-key .tyw-new::before,
+.tyw-key .tyw-worn::before {
+  width: 18px;
+  height: 0;
+  background: none;
+  border-top: 2px dashed var(--bone-dim);
+}
+
+.tyw-key .tyw-worn::before {
+  border-top-style: dotted;
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  /* The ruler would lie over the car; the figures give the patch in millimetres. */
+  body.section-tyre:has(.tyw-over:not([hidden])) #app .scale-bar {
+    display: none;
+  }
+
+  .tyw-key {
+    font-size: 12px;
+    gap: 0 var(--s-2);
+  }
+
+  .dash > .action-col#tyw-action {
+    flex: 0 0 128px;
+  }
+
+  .dash > .dash-col.tyw-way {
+    flex: 0 0 210px;
+  }
+
+  .dash > .dash-col.ty-chart-col.tyw-chart-col {
+    flex: 0 0 250px;
+  }
+}

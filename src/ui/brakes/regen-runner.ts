@@ -106,7 +106,7 @@ export class RegenRuns {
       const wanted = (): boolean => this.pending.get(key)?.id === id;
       let record: BlendRecord | null = null;
       try {
-        const { blendRunOf } = await withDictionaries(['engines', 'presets', 'systems'], () => import('../../data/brake-blend.ts'));
+        const { blendRunOf } = await withDictionaries(['engine-common', 'engine-records', 'gearbox-records'], () => import('../../data/brake-blend.ts'));
         const run = blendRunOf(request);
         do await pause();
         while (wanted() && !run.advance(HERE_MS));

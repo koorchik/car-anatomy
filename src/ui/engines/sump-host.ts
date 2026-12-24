@@ -9,16 +9,19 @@
 
 import { levelWhenIdle } from '../../designer/engine-level.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
+import { registerLoad } from '../../engine/load-registry.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { SystemLayer } from '../../scene/systems/layer.ts';
 import { t } from '../../i18n/t.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 import type { StatusCard, TitleState } from '../../shell/section.ts';
-import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
+import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import type { SumpHost, SumpPage } from '../sump/sump-page.ts';
 import { SUMP } from './chunks.ts';
 import { $ } from './dom.ts';
 import type { EnginesSection } from './section.ts';
+
+registerLoad('lap-trace', LapTraceLoad);
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 

@@ -285,7 +285,7 @@ function shapePrint(geometry: THREE.BufferGeometry, { width }: Print, { inner, o
 }
 
 /** The ghost's outline: a frame of an even line, its corners set by shapeRing. */
-function ringGeometry(): THREE.BufferGeometry {
+export function ringGeometry(): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3), 3));
   geometry.setIndex([0, 1, 2, 3].flatMap((i) => {
@@ -295,7 +295,7 @@ function ringGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
-function shapeRing(geometry: THREE.BufferGeometry, { width, length }: Print): void {
+export function shapeRing(geometry: THREE.BufferGeometry, { width, length }: Pick<Print, 'width' | 'length'>): void {
   const at = geometry.getAttribute('position');
   const [x, z] = [width / 200, length / 200];
   [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, k], n) => {

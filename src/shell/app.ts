@@ -15,6 +15,7 @@ import { ShellAudio } from './audio-host.ts';
 import { DashEdges, dashPage } from './dash-edges.ts';
 import { DemoRoom, dashFolds, demoCover, type DemoCover } from './demo-room.ts';
 import { ShellDemos } from './demos.ts';
+import type { SectionCatalogue } from './catalogue.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { ShellIdle } from './idle.ts';
 import { helpHtml, keyHelp } from './key-help.ts';
@@ -408,10 +409,12 @@ export class Shell {
 
   /**
    * Shows the section of the current address and starts the frame loop. The loader has brought that section
-   * alongside the shell's own code.
+   * alongside the shell's own code, and its catalogue: without it the first picture would stand without the page's
+   * neighbours and tabs and jump a moment later, when nav.ts has fetched them. Null: that one did not come.
    */
-  start(section: Section): void {
+  start(section: Section, catalogue: SectionCatalogue | null): void {
     const route = router.current;
+    if (catalogue) this.nav.bring(section.id, catalogue);
     this.loaded.set(section.id, Promise.resolve(section));
     router.owner = section.id;
     this.show(section);
@@ -421,12 +424,14 @@ export class Shell {
     // decide (a variant list, the way back to the car, a row of demonstrations): a fixed place crossed them.
     // The status cards keep clear of it too, where the stage is too narrow for both side by side.
     const title = this.root.querySelector<HTMLElement>('.engine-name');
+    let keepUnderTitle: (() => void) | null = null;
     if (title) {
       const css = document.documentElement.style;
-      new ResizeObserver(() => {
+      keepUnderTitle = () => {
         css.setProperty('--title-bottom', `${Math.ceil(title.getBoundingClientRect().bottom)}px`);
         this.status.keepClear(title);
-      }).observe(title);
+      };
+      new ResizeObserver(keepUnderTitle).observe(title);
     }
     // The status cards stand under the hint of the keys, whose lines each page's keys decide.
     const hint = this.elements.hint;
@@ -458,6 +463,9 @@ export class Shell {
       // The first section came because nobody else claims the address; it waits behind the card, ready for a link.
       if (!routeEntry(route, this.sections)) this.lose(route);
     }
+    // Before the first picture, not after it: a card that stands under a name of three rows would jump into its place.
+    this.tools.measure();
+    keepUnderTitle?.();
     requestAnimationFrame(this.frame);
   }
 

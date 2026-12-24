@@ -1,22 +1,12 @@
 /* The home page (home.ts). It comes before the shell, so it styles all it shows itself, with the colours and type of
  * src/shell/base.css. It scrolls inside its own box: the shell keeps the body still. */
 
+/* The light over the page. */
 .home {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* What the keyboard's focus scrolls to stands clear of the top bar. */
-  scroll-padding-top: calc(var(--top-h) + var(--s-3));
   background:
     radial-gradient(ellipse 70% 46% at 72% 18%, #2a6271 0%, rgba(31, 79, 93, 0.55) 36%, transparent 70%),
     linear-gradient(180deg, var(--petrol) 0%, var(--petrol-deep) 62%);
   background-attachment: local;
-  color: var(--bone);
-  --home-w: 1240px;
-  --pad: clamp(16px, 4vw, 40px);
 }
 
 .home a {
@@ -52,22 +42,7 @@
   }
 }
 
-/* The top bar: the shell's own (src/shell/top-bar.ts, styled in shell.css), over the page's column rather than over a
- * stage, with nothing beside it to make room for. It stays while the page scrolls, as it does on every other screen; its
- * shadow, clipped to its height, carries its colour to the window's edges. */
-.home .topbar {
-  position: sticky;
-  right: auto;
-  max-width: calc(var(--home-w) + 2 * var(--pad));
-  margin: 0 auto;
-  padding: 0 var(--pad);
-  height: var(--top-h);
-  z-index: 5;
-  background: var(--petrol);
-  box-shadow: 0 0 0 100vmax var(--petrol);
-  clip-path: inset(0 -100vmax);
-}
-
+/* The top bar: the shell's own (src/shell/top-bar.ts, styled in shell.css), placed by frame.css. */
 /* The bar of a section gives up the name first for the page's buttons; this one has none, so the name stays. */
 .home .topbar .brand {
   display: inline;
@@ -108,49 +83,7 @@
   color: var(--bone-dim);
 }
 
-.home-main,
-.home-foot {
-  max-width: calc(var(--home-w) + 2 * var(--pad));
-  margin: 0 auto;
-  padding: 0 var(--pad);
-}
-
-/* The lead and the big car */
-.home-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(16px, 3vw, 40px);
-  padding: clamp(16px, 3.5vh, 40px) 0 clamp(16px, 3.5vh, 40px);
-}
-
-.hero-kicker {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--ignition);
-}
-
-.home-hero h1 {
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: clamp(42px, 5vw, 74px);
-  line-height: 0.95;
-  letter-spacing: -0.005em;
-  margin: 0 0 14px;
-  outline: none;
-}
-
-.hero-lead {
-  font-size: clamp(16px, 1.35vw, 19px);
-  line-height: 1.5;
-  color: var(--bone-dim);
-  margin: 0 0 20px;
-  max-width: 34em;
-}
-
+/* The lead and the big car (what stands before the car is in src/shell/frame.css) */
 .hero-text {
   container: hero-text / inline-size;
 }
@@ -1158,10 +1091,6 @@ a.home-car:hover {
 }
 
 @media (max-width: 860px) {
-  .home-hero {
-    grid-template-columns: 1fr;
-  }
-
   .models-parts {
     grid-template-columns: 1fr;
   }
@@ -1172,24 +1101,6 @@ a.home-car:hover {
 }
 
 @media (max-width: 600px) {
-  .home-hero {
-    gap: 0;
-    padding: 14px 0 10px;
-  }
-
-  .hero-kicker {
-    margin-bottom: 6px;
-  }
-
-  .home-hero h1 {
-    margin-bottom: 10px;
-  }
-
-  .hero-lead {
-    line-height: 1.4;
-    margin-bottom: 14px;
-  }
-
   .hero-actions {
     gap: 8px;
   }

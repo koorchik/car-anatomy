@@ -1,4 +1,4 @@
-// The code moulded on a tyre's sidewall, read the way the tyre scene explains it: «245/40 R18 97Y» is a section width
+// The code moulded on a tyre's sidewall, read the way «What is written on a tyre» explains it: «245/40 R18 97Y» is a section width
 // of 245 mm, a sidewall 40 % of it high (98 mm), radial construction, an 18-inch rim, load index 97 (730 kg per tyre)
 // and speed symbol Y (300 km/h). The wheel's outer diameter (653 mm) follows from the same numbers, and the 3D wheel of
 // the scene is built from the TyreSize this returns, so the picture and the decoder cannot disagree. No DOM and no text:

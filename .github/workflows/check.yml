@@ -1,4 +1,4 @@
-name: Check types, lint and layers
+name: Check types, lint, layers and bundle
 
 # The quick half of the checks, about a minute: the whole test suite runs before a deploy (pages.yml).
 # Manual for now (gh workflow run check.yml --ref <branch>). To check every push, add `push:` under `on:`.
@@ -26,3 +26,5 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npx vitest run tests/layers.test.ts tests/lint-rules.test.ts
+      # What each page downloads against its own limit, set in the script: a page grows only by a change there.
+      - run: node scripts/bundle-report.ts

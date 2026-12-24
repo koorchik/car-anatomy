@@ -49,7 +49,7 @@ export interface ChassisModelOptions {
 function independentAxle(axle: ChassisAxle, quality: 'low' | 'high', brake: OwnBrake | undefined): AxleModel {
   const resolved = resolveCorner(axle.corner, factorySetup(axle.corner));
   const { rimRadiusM, rimWidthM, tyreWidthM } = axle.wheel;
-  return new IndependentAxleModel({ which: axle.which, corner: resolved, wheel: { rimRadiusM, rimWidthM, tyreWidthM }, antiRollBar: axle.antiRollBar, quality, ...(brake && { brake }) });
+  return new IndependentAxleModel({ which: axle.which, corner: resolved, wheel: { rimRadiusM, rimWidthM, tyreWidthM }, barMm: axle.barMm, quality, ...(brake && { brake }) });
 }
 
 export class ChassisModel implements SceneModel<ChassisFrame> {

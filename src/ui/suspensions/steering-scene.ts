@@ -396,8 +396,9 @@ export class SteeringScene {
     if (example?.unverified.includes('gear')) notes.push(t('Що механізм у цього авто саме такий, першоджерело не підтвердило; геометрія тяг і сошки типова.'));
     if (choice.car) {
       const { assistBasis: basis, gearSwapped, gearStated } = this.car!;
-      if (gearSwapped === 'recirculating-ball') notes.push(t('Справжнє кермо цього авто має кулькову передачу із сошкою. На незалежній осі сцена вміє показати лише рейку, тож показує її.'));
-      else if (gearSwapped === 'worm-roller') notes.push(t('Справжнє кермо цього авто має черв’як з роликом і сошку. На незалежній осі сцена вміє показати лише рейку, тож показує її.'));
+      const printed = choice.car.steering ? { ratio: choice.car.steering.ratio.toLocaleString(numberLocale), turns: fmt(choice.car.steering.turns, 1) } : null;
+      if (gearSwapped && printed) notes.push(t('Справжнє кермо цього авто має черв’як з роликом, а обидві рульові тяги йдуть від його сошки, без середньої тяги й маятникового важеля. На типовій стійці так не зробити, тож тут рейка. Її підібрано під цифри документів: передатне число керма {ratio} : 1 і {turns} оберта від упору до упору.', printed));
+      else if (printed) notes.push(t('За документами, передатне число керма цього авто {ratio} : 1, а від упору до упору {turns} оберта. Довжин сошки, важелів і тяг там немає. Тут вони типові, підібрані під це передатне число, тож оберти модель дає наближено.', printed));
       // An era sets only the assist: the gear of a car without its steering example is the designer's typical one.
       if (basis !== 'typical' && !example && !gearStated) notes.push(t('Механізм для цього авто не звірено: стоїть типовий.'));
       notes.push(
@@ -412,7 +413,7 @@ export class SteeringScene {
               : gearStated
                 ? t('Який саме підсилювач у цього авто, не звірено: стоїть типовий.')
                 : t('Механізм і підсилювач для цього авто не звірено: стоять типові.'),
-        {
+        printed ? t('Кут повного повороту виведено з опублікованого діаметра розвороту.') : {
           ratio: t('Передатне число керма й діаметр розвороту цього авто опубліковані.'),
           turns: t('Оберти керма від упору до упору й діаметр розвороту цього авто опубліковані, а передатне число виходить із моделі.'),
           circle: t('Діаметр розвороту цього авто опубліковано, а передатне число типове.'),
@@ -421,7 +422,8 @@ export class SteeringScene {
       );
     }
     $('susp-steer-car').textContent = `${[what, gearLabel(a.steeringGear), name].join(' · ')}.${notes.length ? ` ${notes.join(' ')}` : ''}`;
-    $('susp-steer-gear-ctl').hidden = !beam;
+    const box = a.steeringGear !== 'rack';
+    $('susp-steer-gear-ctl').hidden = !box;
     setSegment($('susp-steer-gear'), a.steeringGear);
     const setNum = (id: string, value: number, text: string, shown: boolean): void => {
       $(`${id}-ctl`).hidden = !shown;
@@ -429,8 +431,8 @@ export class SteeringScene {
       if (document.activeElement !== el) el.value = String(value);
       $(`${id}-value`).textContent = text;
     };
-    setNum('susp-steer-rack', a.rackMmPerRev, t('{value} мм', { value: fmt(a.rackMmPerRev, 0) }), !beam);
-    setNum('susp-steer-box', a.boxRatio, `${fmt(a.boxRatio, 1)} : 1`, beam);
+    setNum('susp-steer-rack', a.rackMmPerRev, t('{value} мм', { value: fmt(a.rackMmPerRev, 0) }), !box);
+    setNum('susp-steer-box', a.boxRatio, `${fmt(a.boxRatio, 1)} : 1`, box);
     setNum('susp-steer-variable', a.variableRatio, `×${fmt(a.variableRatio, 2)}`, true);
     $('susp-steer-ratio-note').textContent = t('Звідси передатне число керма {centre} : 1 у центрі й {lock} : 1 на упорі: механізм, помножений на важелі й тяги. Змінне передатне число робить механізм швидшим (більше 1) або повільнішим до упору; форма його кривої — вибір моделі.', {
       centre: fmt(perf.ratioCentre, 1),
@@ -438,7 +440,7 @@ export class SteeringScene {
     });
     // The assists a box can have; on a box shown with another, its own stays pressed.
     const assists = this.$('susp-steer-assist');
-    assists.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => (btn.hidden = beam && !BOX_ASSISTS.includes(btn.dataset.v as SteeringAssist)));
+    assists.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => (btn.hidden = box && !BOX_ASSISTS.includes(btn.dataset.v as SteeringAssist)));
     setSegment(assists, a.assist);
     const rows = this.knuckleRowsOf(design);
     $('susp-steer-knuckle-ctl').hidden = !rows;

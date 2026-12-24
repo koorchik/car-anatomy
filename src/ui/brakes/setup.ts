@@ -3,7 +3,7 @@
 // address carries it (`b` the brakes, changes.ts, `t` the tyres, `g` the road) and the tests move every control of it.
 
 import { criticalDecelG, withRearLoad, type BrakeCar, type BrakeSplit } from '../../brakes/balance.ts';
-import { PEDAL_MAX } from '../../brakes/runs/quasi.ts';
+import { PEDAL_MAX } from '../../brakes/pedal.ts';
 import { Kg, M, N, PA_PER_BAR } from '../../brakes/units.ts';
 import { sameDesign, type BrakeDesign, type DesignKey } from '../../brake-designer/design.ts';
 import { editBrakes } from '../../brake-designer/edit.ts';

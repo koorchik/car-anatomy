@@ -59,6 +59,8 @@ export interface DctReverseDesc {
   /** Module and face width of the spur pair from the reverse shaft to the reverse gear. */
   module: number;
   faceWidth: number;
+  /** Profile shift of that pair's two gears, against undercut: a spur gear of fewer than 17 teeth needs some. */
+  shift?: [number, number];
   /** Side of the line from the input axis to the reverse gear's output axis the reverse shaft sits on: +1 to the right. */
   side: 1 | -1;
   cones?: 1 | 2 | 3;
@@ -397,15 +399,16 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
   const shared = desc.speeds[r.shares - 1]!;
   const betaR = helixOf.get(r.shares)!;
   const dA = centreDistance(shared.module, shared.teeth[0], r.teeth[0], betaR, alpha, (shared.shift ?? [0, 0])[0]);
-  const dB = centreDistance(r.module, r.teeth[1], r.teeth[2], 0, alpha);
+  const [xB, xR] = r.shift ?? [0, 0];
+  const dB = centreDistance(r.module, r.teeth[1], r.teeth[2], 0, alpha, xB + xR);
   const revAxis = axisFromTwo({ x: 0, y: 0 }, dA, outAxis[r.output]!, dB, r.side, `${desc.id}: the reverse shaft`);
   axes.push({ id: REVERSE_SHAFT, ...revAxis });
   members.push({ id: REVERSE_SHAFT, axis: REVERSE_SHAFT }, { id: looseMember('R'), axis: outputMember(r.output) });
 
   const addReverse = (zAt: number) => {
     gears.push(
-      { id: REVERSE_OUT, member: REVERSE_SHAFT, teeth: r.teeth[1], module: r.module, helix: 0, pressureAngle: alpha, shift: 0, faceWidth: r.faceWidth, z: zAt },
-      { id: outputGearId('R'), member: looseMember('R'), teeth: r.teeth[2], module: r.module, helix: 0, pressureAngle: alpha, shift: 0, faceWidth: r.faceWidth, z: zAt },
+      { id: REVERSE_OUT, member: REVERSE_SHAFT, teeth: r.teeth[1], module: r.module, helix: 0, pressureAngle: alpha, shift: xB, faceWidth: r.faceWidth, z: zAt },
+      { id: outputGearId('R'), member: looseMember('R'), teeth: r.teeth[2], module: r.module, helix: 0, pressureAngle: alpha, shift: xR, faceWidth: r.faceWidth, z: zAt },
     );
     meshes.push({ a: REVERSE_OUT, b: outputGearId('R') });
     elements.push({ id: elementId('R'), kind: 'synchro', a: looseMember('R'), b: outputMember(r.output), synchro: synchroOf(r.cones), actuator: sleeveOf.get('R')!.id });

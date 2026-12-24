@@ -2,7 +2,7 @@
 // bristles under a parabolic pressure enter the patch at its leading edge undeflected, are dragged sideways (or along)
 // in proportion to how far they have travelled while they stick, and slide once the pressure no longer holds them.
 // The sticking zone at the front shrinks and the sliding zone grows from the trailing edge as the slip rises, until
-// the whole patch slides at the peak. This is the picture of the tyre scene; the forces of the site come from the Magic
+// the whole patch slides at the peak. This is the picture of the tyres' scene «Patch»; the forces of the site come from the Magic
 // Formula (tyre.ts), whose slip stiffnesses and peaks at the same load feed the brush, so both describe one tyre.
 //
 // Combined slip uses the similarity form: the slip vector is weighted by the stiffnesses along and across, and one

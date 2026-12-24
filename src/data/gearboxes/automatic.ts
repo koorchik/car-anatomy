@@ -14,8 +14,7 @@
 // them (AUTOMATIC_CAR), and the gearbox record names no car until the car links it (`gearbox: null` there).
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
-import { GEARBOX_AUTOMATIC_ARTICLE_EN, GEARBOX_AUTOMATIC_EN } from '../../i18n/en/gearbox-automatic.ts';
-import { locale } from '../../i18n/locale.ts';
+import { recordText } from '../../i18n/english.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { TOYOTA_GR_SUPRA_A90 as SUPRA_DRIVE } from '../automatic-cars/toyota-gr-supra-a90.ts';
@@ -84,4 +83,4 @@ const ARTICLE: GearboxArticle = {
 
 export const AUTOMATIC: GearboxPage = { id: 'automatic', base: ZF_8HP51_SUPRA, variants: [], article: ARTICLE };
 
-if (locale === 'en') applyGearboxEnglish(AUTOMATIC, GEARBOX_AUTOMATIC_EN, GEARBOX_AUTOMATIC_ARTICLE_EN);
+applyGearboxEnglish(AUTOMATIC, recordText('gearbox-records'));

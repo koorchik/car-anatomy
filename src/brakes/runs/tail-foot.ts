@@ -4,7 +4,7 @@
 // (tailLimitG, src/data/brake-cars.ts). No DOM, no t().
 
 import type { FreeCar } from '../../suspension/free-car.ts';
-import { BRAKE_RAMP_S } from '../../suspension/brake-turn.ts';
+import { BRAKE_RAMP_S } from '../../suspension/braking-peak.ts';
 import type { Ms2, N, S } from '../units.ts';
 import type { StopFoot } from './stop.ts';
 

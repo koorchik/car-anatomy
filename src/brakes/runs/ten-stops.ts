@@ -1,7 +1,7 @@
 // A row of stops with nothing but the car's hardest acceleration between them: ten from 100 km/h, as the magazines
 // count fade. The first is the tyres' on any disc; what the disc adds is what is left at the tenth. No DOM, no t().
 
-import { BRAKE_RAMP_S } from '../../suspension/brake-turn.ts';
+import { BRAKE_RAMP_S } from '../../suspension/braking-peak.ts';
 import { steadyLimits } from '../../suspension/lap.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';

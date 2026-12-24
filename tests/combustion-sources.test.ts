@@ -64,10 +64,10 @@ describe('the flame and its gas', () => {
 });
 
 describe('the heat to the walls', () => {
-  it('is Woschni as MECCA prints it but for the exponent of the temperature: −0.55 here, −0.53 there', () => {
+  it('is Woschni as MECCA prints it, in pascals', () => {
     const mecca = (bore: number, p: number, t: number, w: number): number => 0.01297829376 * bore ** -0.2 * p ** 0.8 * t ** -0.53 * w ** 0.8;
     for (const [bore, p, t, w] of [[0.086, 4e6, 2000, 25], [0.0925, 3e5, 600, 11]] as const) {
-      expect(woschni(bore, p, t, w as MetresPerS) / mecca(bore, p, t, w)).toBeCloseTo(t ** -0.02, 3);
+      expect(woschni(bore, p, t, w as MetresPerS) / mecca(bore, p, t, w)).toBeCloseTo(1, 3);
     }
     expect([SWIRL_OPEN, SWIRL_CLOSED, COMBUSTION_SPEED]).toEqual([6.18, 2.28, 3.24e-3]);
   });

@@ -8,9 +8,9 @@
 import { runCycle, type CycleSums } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Injection, Operating } from '../../combustion/cylinder.ts';
 import { DIESEL, holeOf, injectionOf } from '../../combustion/injector.ts';
-import type { Design } from '../../designer/design.ts';
-import { evaluate } from '../../designer/physics.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { isTurbo, type Design } from '../../designer/design.ts';
+import { evaluate, type RpmPoint } from '../../designer/physics.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { shownSystems } from '../../designer/systems.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
@@ -18,11 +18,12 @@ import { opensTwice } from '../../engine/systems-spec.ts';
 import type { CrankDegrees, CrankRpm, Degrees, Joules, KgPerS, Kilograms, Metres, Pascals } from '../../shared/units.ts';
 import { clampDiesel, DIESEL_AIR, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageCycle, PageRun } from './kind.ts';
-import { atRevs, shareOf } from './run.ts';
+import { atRevs, OUTSIDE, shareOf } from './run.ts';
 import { pageRpm } from './setup.ts';
 
 export type DieselCycle = PageCycle<DieselSetup>;
 
+/** Behind the valves without a turbine. */
 const EXHAUST = 1.05e5 as Pascals;
 
 const flat = (engine: Engine): Cylinder => ({ ...cylinderOf(engine), roof: 0 as Degrees, plugOffset: 0 as Metres });
@@ -43,7 +44,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   factoryWork: Joules | null = null;
   private opened: CycleSums | null = null;
   readonly searching = false;
-  private points: ReadonlyArray<{ rpm: number; fillRatio: number }> | null = null;
+  private points: ReadonlyArray<Pick<RpmPoint, 'rpm' | 'fillRatio' | 'backpressureBar'>> | null = null;
   /** Its injectors can open twice in a cycle. */
   readonly opensTwice: boolean;
   private readonly pressures = new Map<CrankRpm, Pascals>();
@@ -110,6 +111,11 @@ export class DieselRun implements PageRun<DieselSetup> {
     return airPerCylinder(this.engine, atRevs(this.points!, rpm, 'fillRatio'));
   }
 
+  /** A turbine holds the exhaust where the performance model has it. */
+  private behindValves(rpm: CrankRpm): Pascals {
+    return isTurbo(this.design) ? (Math.max(EXHAUST, (OUTSIDE + atRevs(this.points!, rpm, 'backpressureBar')) * 1e5) as Pascals) : EXHAUST;
+  }
+
   private injection(setup: DieselSetup, fuel: Kilograms, pilot: boolean): Injection {
     return injectionOf(fuel, this.full, startOf(setup), pilot);
   }
@@ -119,7 +125,7 @@ export class DieselRun implements PageRun<DieselSetup> {
       speed: setup.rpm,
       intakePressure,
       intakeTemperature: DIESEL_AIR,
-      exhaustPressure: EXHAUST,
+      exhaustPressure: this.behindValves(setup.rpm),
       lambda: setup.lambda,
       spark: 0 as CrankDegrees,
       fuel: DIESEL,
