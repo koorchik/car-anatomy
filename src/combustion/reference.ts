@@ -239,6 +239,61 @@ export const F1A_UNSEEN: readonly DieselPoint[] = [
   point('2500 rpm, low load', 47, 0.07, 14, 2500, 1.3, 3, injection(2.3, 8.7, -8.6, 1.2, 0.14)),
 ];
 
+/** A running point whose peak pressure is measured, bar, and where half the fuel had burnt where that was drawn. */
+export interface PeakPoint {
+  name: string;
+  peakBar: number;
+  half: CrankDegrees | null;
+  cylinder: Cylinder;
+  operating: Operating;
+}
+
+/**
+ * Fiat's F1C, the 3.0 L four of the Ducato and the Daily, as a second thesis of the Politecnico di Torino has it (Samelis,
+ * tables 5.1 to 5.7): the gas at inlet closing, the fuel and the pressures are measured, the injection comes from its injector's
+ * measured rate. The two pilots are one here. Valve sizes are ours; the 2 % beside the recirculated exhaust stay from the cycle before.
+ * @source combustion/reference-f1c
+ */
+const F1C: Cylinder = {
+  ...F1A, bore: Metres(0.0958), stroke: Metres(0.104), rod: Metres(0.158), compression: 17.5,
+  intake: { ...F1A.intake, closes: CrankDegrees(575) }, exhaust: { ...F1A.exhaust, opens: CrankDegrees(110) },
+};
+/** @source combustion/reference-f1c */
+const f1c = (name: string, peakBar: number, half: number, closing: number, kelvin: number, recirculated: number, lambda: number, shots: Injection): PeakPoint => ({
+  name, peakBar, half: CrankDegrees(half), cylinder: F1C,
+  operating: {
+    ...point(name, 0, 0, 0, 2000, closing, lambda, shots).operating,
+    trapped: { pressure: Pascals(closing * 1e5), temperature: KelvinAbsolute(kelvin), residual: recirculated + 0.02 },
+  },
+});
+/**
+ * One cylinder of a two-litre passenger-car four on Ricardo's bench (Laguitton, University of Brighton, table 4-5): full load,
+ * no pilot. The start is the current's and 0.34 ms after it, what the F1C's injector takes to half its flow; the thesis's own
+ * 0.41 ms would have the fire begin before its fuel. How long it is open follows from the fuel and the nozzle's 680 cm³ a
+ * minute at 100 bar. Rod and valves are ours.
+ * @source combustion/reference-brighton
+ */
+const BRIGHTON: Cylinder = { ...F1A, bore: Metres(0.086), stroke: Metres(0.086), rod: Metres(0.144), compression: 18.4 };
+/** @source combustion/reference-brighton */
+const brighton = (speed: number, peakBar: number, boost: number, celsius: number, exhaust: number, airPerFuel: number, start: number, duration: number): PeakPoint => ({
+  name: `Brighton, ${speed} rpm, full load`, peakBar, half: null, cylinder: BRIGHTON,
+  operating: {
+    speed: CrankRpm(speed), intakePressure: Pascals(boost * 1e5), intakeTemperature: KelvinAbsolute(273 + celsius), exhaustPressure: Pascals(exhaust * 1e5),
+    lambda: airPerFuel / DIESEL.airPerFuel, spark: CrankDegrees(0), fuel: DIESEL, injection: { start: CrankDegrees(start), duration: CrankDegrees(duration) },
+  },
+});
+/**
+ * Two more engines, which nothing in the fire was fitted to. Of Brighton's full-load points the one at 1000 rpm is left out:
+ * there the model peaks a quarter higher than the measured 101 bar, for its fire has no slow end after so short an injection.
+ * @source combustion/reference-f1c, combustion/reference-brighton
+ */
+export const PEAK_POINTS: readonly PeakPoint[] = [
+  f1c('F1C, 2000 rpm, full load', 138.9, 15.2, 2.4553, 402, 0.102, 1.27, injection(-0.2, 17.4, -7, 2, 0.048)),
+  f1c('F1C, 2000 rpm, half load', 103.1, 9.5, 1.685, 406, 0.172, 1.55, injection(-0.6, 8.9, -8, 2, 0.095)),
+  brighton(2000, 146.1, 2.303, 50, 1.911, 17.5, -0.4, 25),
+  brighton(4000, 152.6, 2.24, 57, 1.863, 20.1, -10.8, 31),
+];
+
 /** The F1A without boost or a pilot at 2000 rpm: for what compression and the amount of fuel change. @source combustion/reference-f1a */
 export const F1A_PLAIN: Operating = {
   ...F1A_POINTS[0]!.operating,

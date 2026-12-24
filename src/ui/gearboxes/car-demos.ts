@@ -87,12 +87,16 @@ export interface CarDemoStep {
   result(): string;
   /** A chart beside the words, computed when the step is shown (the dual-mass flywheel's, stage K18a). */
   chart?(): TraceChart;
+  /** What the chart and the result are counted by, in steps for the shell's idle queue; null when it is there already. */
+  work?(): Generator<void, unknown, void> | null;
 }
 
 export interface CarDemo {
   id: CarDemoId;
   title: string;
   steps: CarDemoStep[];
+  /** What the car itself needs before a step can drive it, counted the same way; null when it has it. */
+  before?(): Generator<void, unknown, void> | null;
 }
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });

@@ -9,7 +9,7 @@ import { knockOf } from '../src/combustion/knock.ts';
 import { findMbt, knockLimitedSpark } from '../src/combustion/mbt.ts';
 import { jetDelay } from '../src/combustion/prechamber.ts';
 import { FULL_THROTTLE, JETS_MEASURED, jetsAt, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
-import { DIRECT_COOLER } from '../src/designer/physics.ts';
+import { FUELS } from '../src/designer/fuels.ts';
 import type { CrankDegrees } from '../src/shared/units.ts';
 import { evaporationOf, petrolOf } from '../src/ui/cylinder/setup.ts';
 
@@ -25,10 +25,11 @@ describe('fuel sprayed into the cylinder', () => {
   it('cools the charge by the measured 14 K at λ 1, and traps more air', () => {
     const a = chargeAt(port);
     const b = chargeAt(direct);
-    expect(DIRECT_COOLER).toBe(14);
+    const { directCooling } = FUELS.ai95;
+    expect(directCooling).toBe(14);
     // The colder air has come in with less of its own heat to give, and the walls have given it more.
-    expect(a.kelvin - b.kelvin).toBeGreaterThan(0.8 * DIRECT_COOLER);
-    expect(a.kelvin - b.kelvin).toBeLessThan(1.3 * DIRECT_COOLER);
+    expect(a.kelvin - b.kelvin).toBeGreaterThan(0.8 * directCooling);
+    expect(a.kelvin - b.kelvin).toBeLessThan(1.3 * directCooling);
     expect(b.air / a.air).toBeGreaterThan(1.02);
     expect(b.air / a.air).toBeLessThan(1 + 14 / 300);
     expect(b.record.sums.netWork).toBeGreaterThan(a.record.sums.netWork);
@@ -39,6 +40,24 @@ describe('fuel sprayed into the cylinder', () => {
     const share = evaporationOf('ai95').heat / 350e3;
     expect(share).toBeGreaterThan(0.6);
     expect(share).toBeLessThan(0.75);
+  });
+
+  it('cools E85 by its own measured 49 K, again about 70 % of what its latent heat could, and brings more air than the designer counts', () => {
+    const e85: Operating = { ...FULL_THROTTLE, fuel: petrolOf('e85') };
+    const [a, b] = [chargeAt(e85), chargeAt({ ...e85, evaporation: evaporationOf('e85') })];
+    expect(a.kelvin - b.kelvin).toBeGreaterThan(0.8 * 49);
+    expect(a.kelvin - b.kelvin).toBeLessThan(1.3 * 49);
+    // 85 % of ethanol by volume with 846 kJ/kg and the rest petrol with 350.
+    expect(evaporationOf('e85').heat / (0.86 * 846e3 + 0.14 * 350e3)).toBeCloseTo(0.7, 1);
+    // Methanol has 1160 kJ/kg (IEA AMF) and is taken no colder than E85: well under what it could.
+    expect(evaporationOf('methanol').heat).toBeLessThan(0.7 * 1160e3);
+    // What the designer adds to the density, K, is within what the filling cylinder draws in for it.
+    for (const [cold, warm] of [[b, a], [chargeAt(direct), chargeAt(port)]] as const) {
+      const more = FULL_THROTTLE.intakeTemperature * (1 - warm.air / cold.air);
+      const counted = (8 / 14) * (cold === b ? 49 : 14);
+      expect(more / counted).toBeGreaterThan(1);
+      expect(more / counted).toBeLessThan(1.4);
+    }
   });
 
   it('cools more with a richer mixture, which brings more fuel', () => {

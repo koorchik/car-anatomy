@@ -1,6 +1,7 @@
 // The figures of a cycle that the page speaks of: the line under the charts says them, each with the cycle before it, and
 // every control of the panel has to move one of them or say why it does not (tests/cylinder-setup.test.ts). Pure.
 
+import type { CycleSums } from '../../combustion/cycle.ts';
 import type { Knock } from '../../combustion/knock.ts';
 import { t } from '../../i18n/t.ts';
 import type { CrankDegrees } from '../../shared/units.ts';
@@ -34,6 +35,12 @@ export function knockText(knock: Knock | null, spark: CrankDegrees): string {
 /** A figure with the pale cycle's in brackets where it differs, its unit said once. */
 export const was = (value: string, before: string | undefined): string =>
   before === undefined || before === value ? value : t('{value} (було {before})', { value, before: before.slice(0, before.lastIndexOf(' ')) });
+
+/** A cycle that takes work gives no share of its fuel: next to no fuel under a small loss would read as −700 %. */
+export function efficiencyLine(now: CycleSums, old: CycleSums | undefined): LinePart {
+  if (now.netWork < 0) return { text: t('ККД немає: цикл забирає роботу, а не дає.'), bad: true };
+  return { text: t('ККД {n}.', { n: was(percent(now.efficiency), old && old.netWork >= 0 ? percent(old.efficiency) : undefined) }) };
+}
 
 /** What the lower loop takes from the work the gas has given, or adds to it: the strokes that change the gas. */
 export const loopShare = ({ record }: PageCycle): number => record.sums.pumpingPressure / record.sums.grossPressure;
@@ -97,7 +104,7 @@ export function resultLine(run: CylinderRun, short = false, loop = false): LineP
   }
   return [
     ...workLine(run),
-    { text: t('ККД {n}.', { n: was(percent(now.efficiency), old && percent(old.efficiency)) }) },
+    efficiencyLine(now, old),
     { text: t('Вихлоп {t}.', { t: was(celsius(now.exhaustTemperature), old && celsius(old.exhaustTemperature)) }) },
     { text: t('Пік {p} {angle}.', { p: was(bar(now.peakPressure), old && bar(old.peakPressure)), angle: angleText(now.peakAngle) }) },
     searching ? looking : { text: knockText(knock, shown.record.operating.spark), bad: knock !== null },

@@ -179,6 +179,8 @@ export class GearboxSection implements Section {
   private carDemo: { id: CarDemoId; at: number; words: CardStep[]; result: string } | null = null;
   private carChart: HTMLElement | null = null;
   private carResult: HTMLElement | null = null;
+  /** Drops what a demonstration in the car still counts (countThen). */
+  private carWork: (() => void) | null = null;
   /** The tyres the address asked for, until the car is on the crank. */
   private askedTyre: Shoe | null = null;
   private pendingCarDemo: CarDemoId | null = null;
@@ -1340,15 +1342,43 @@ export class GearboxSection implements Section {
     this.closeDemo();
     const demo = this.makeCarDemo(id);
     at = Math.max(0, Math.min(demo.steps.length - 1, at));
-    const step = car.startDemo(demo, at, {
-      gas: (value) => this.drive.setPedal(value),
-      start: () => void this.pressThrottle(),
-    });
     this.carDemo = { id, at, words: demo.steps.map((s) => ({ title: s.title, text: s.text, dash: usesCarDash(id) })), result: '' };
     // The card read a placeholder while the car came: now the demonstration's own steps.
     this.ctx.demos.follow(at);
     showResult(this.carResult, '');
-    this.showDemoChart(step.chart ?? null);
+    this.countThen(demo.before?.() ?? null, () => {
+      const step = car.startDemo(demo, at, {
+        gas: (value) => this.drive.setPedal(value),
+        start: () => void this.pressThrottle(),
+      });
+      const chart = step.chart ?? null;
+      const work = step.work?.() ?? null;
+      if (work) this.countThen(work, () => this.showDemoChart(chart));
+      else this.showDemoChart(chart);
+    });
+  }
+
+  /** Counts the work between the frames and then goes on; the card says so meanwhile. A demonstration closed or changed drops it. */
+  private countThen(work: Generator<void, unknown, void> | null, then: () => void): void {
+    this.dropCarWork();
+    if (!work) {
+      then();
+      return;
+    }
+    showResult(this.carResult, t('Рахуємо…'));
+    const drop = this.ctx.idle.add(() => {
+      if (!work.next().done) return false;
+      this.dropCarWork();
+      showResult(this.carResult, '');
+      then();
+      return true;
+    });
+    this.carWork = drop;
+  }
+
+  private dropCarWork(): void {
+    this.carWork?.();
+    this.carWork = null;
   }
 
   /** A step's chart (stage K18a), drawn once the card has painted: the model takes a moment to compute it. */
@@ -1368,6 +1398,7 @@ export class GearboxSection implements Section {
 
   private closeCarDemo(): void {
     if (!this.carDemo) return;
+    this.dropCarWork();
     this.carDemo = null;
     this.car?.stopDemo();
     this.drive.setPedal(0);
@@ -1379,7 +1410,8 @@ export class GearboxSection implements Section {
   private showCarDemoResult(): void {
     const demo = this.carDemo;
     const car = this.car;
-    if (!demo || !car) return;
+    // The numbers are counted with the chart: until then the card says that it counts.
+    if (!demo || !car || this.carWork) return;
     const text = car.demoDone ? car.demoResult() : '';
     if (text === demo.result) return;
     demo.result = text;

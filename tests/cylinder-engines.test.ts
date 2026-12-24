@@ -58,8 +58,9 @@ describe('the engines of the cylinder page', () => {
       expect(Math.abs(run.factory.compression - choice.spec.compression), id).toBeLessThan(0.051);
 
       const ratio = record.sums.grossPressure / 1e5 / pressedByModel(choice.design, run.setup.rpm);
-      // Diesels lie in a band of their own, 7 to 15 % above: one bias of the two models. No engine has an exception.
-      const [from, to] = choice.spec.fuel === 'diesel' ? [1.05, 1.15] : [0.9, 1.1];
+      // Direct-injection diesels lie in a band of their own, 7 to 15 % above: one bias of the two models. No engine has an exception.
+      const direct = choice.spec.fuel === 'diesel' && choice.design.directInjection;
+      const [from, to] = direct ? [1.05, 1.15] : [0.9, 1.1];
       expect(ratio, id).toBeGreaterThan(from);
       expect(ratio, id).toBeLessThan(to);
     }

@@ -30,7 +30,7 @@ body.tyres-attack .scale-bar {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: baseline;
-  gap: 0 var(--s-2);
+  gap: 0 var(--s-1);
   min-width: 0;
   padding: var(--s-2);
   background: var(--petrol-deep);
@@ -39,6 +39,7 @@ body.tyres-attack .scale-bar {
 }
 
 .tya-name,
+.tya-tread,
 .tya-scale {
   grid-column: 1 / -1;
 }
@@ -55,15 +56,18 @@ body.tyres-attack .scale-bar {
   white-space: nowrap;
 }
 
+/* Beside the pressure: beside a tread of three digits the word would leave its card, and that is when it matters. */
 .tya-state {
+  grid-area: 4 / 2;
   font-size: 13px;
   color: var(--bone-dim);
 }
 
 .tya-bar {
-  grid-column: 1 / -1;
-  font-size: 14px;
+  grid-area: 4 / 1;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tya-scale {
@@ -462,7 +466,6 @@ body.tyres-attack .scale-bar {
   }
 
   .tya-wheels-col .tya-tread {
-    grid-column: 1 / -1;
     font-size: 16px;
   }
 
