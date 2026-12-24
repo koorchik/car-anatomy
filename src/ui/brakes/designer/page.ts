@@ -18,12 +18,12 @@ import { encodeBrakes } from '../../../brake-designer/codec.ts';
 import { resolveBrakes } from '../../../brake-designer/constraints.ts';
 import type { BrakeControl } from '../../../brake-designer/controls.ts';
 import { DEFAULT_DONOR, factoryBrakes } from '../../../brake-designer/defaults.ts';
-import { DESIGN_KEYS, sameDesign, type BrakeDesign, type DesignKey } from '../../../brake-designer/design.ts';
+import { DESIGN_KEYS, sameDesign, type AxleEnd, type BrakeDesign, type DesignKey } from '../../../brake-designer/design.ts';
 import { diagnoseBrakes, type BrakeDiagnosis } from '../../../brake-designer/diagnostics.ts';
 import { donorOf, type BrakeDonor } from '../../../brake-designer/donor.ts';
 import { editBrakes } from '../../../brake-designer/edit.ts';
 import { evaluateBrakes, evaluateSteps, trackOf, type BrakePerformance, type TrackPerformance } from '../../../brake-designer/evaluate.ts';
-import { brakePresets } from '../../../brake-designer/presets.ts';
+import { brakePresets, type BrakePreset } from '../../../brake-designer/presets.ts';
 import { randomBrakes } from '../../../brake-designer/random.ts';
 import { causesPass, controlSteps, type ControlEffects, type MetricId } from '../../../brake-designer/sensitivity.ts';
 import { canLap, type DesignRunKind, type DesignRunRequest } from '../../../data/brake-design-runs.ts';
@@ -67,6 +67,9 @@ const BODY_CLASS = 'section-brake-designer';
 const PANEL_CLOSED = 'panel-closed';
 const SCENE_ATTR = 'data-bkd-scene';
 
+/** What the panel says of a starting design; how the brakes of a car as made are known stands under the car. */
+const startNote = (p: BrakePreset): string => (p.kind === 'idea' ? presetNote(p) : '');
+
 export class BrakeDesignerPage {
   private ctx!: SectionContext;
   private panel!: ControlsPanel;
@@ -98,6 +101,8 @@ export class BrakeDesignerPage {
   private urlTimer = 0;
   private causesTimer = 0;
   private trackTimer = 0;
+  /** The laps the findings wait for. */
+  private trackAsked: { of: BrakeDesign; tyre: TyreId; request: DesignRunRequest & { run: 'laps' } } | null = null;
   private dropFigures: (() => void) | null = null;
   private dropCauses: (() => void) | null = null;
   private readonly previews = new Set<() => void>();
@@ -117,7 +122,7 @@ export class BrakeDesignerPage {
       edit: (key, value) => this.edit(key, value),
       preset: (id) => {
         const p = brakePresets().find((x) => x.id === id);
-        if (p) this.setDesign(p.design, presetNote(p));
+        if (p) this.setDesign(p.design, startNote(p));
       },
       donor: (car) => this.setDesign(editBrakes(this.design, { car }), sameDesign(this.design, factoryBrakes(this.design.car)) ? '' : t('Ваші гальма переставлено на інше авто. Розміри підігнано до його ободів.')),
       tyre: (tyre) => this.setRoad({ tyre }),
@@ -140,7 +145,6 @@ export class BrakeDesignerPage {
       }
     }
     this.stage = new DesignStage(this.labels, window.innerWidth <= PHONE);
-    this.evaluate();
     const host = this.deckHost();
     for (const deck of Object.values(this.decks)) deck.mount(host);
     ctx.keys.bind(
@@ -219,7 +223,7 @@ export class BrakeDesignerPage {
     if (arriving || !same) {
       if (another) this.deck.leave();
       this.state = state;
-      this.setDesign(design, preset ? presetNote(preset) : unread, state, arriving || another);
+      this.setDesign(design, preset ? startNote(preset) : unread, state, arriving || another);
     } else if (another) {
       this.deck.leave();
       this.state = state;
@@ -249,6 +253,9 @@ export class BrakeDesignerPage {
     this.dropFigures = this.dropCauses = null;
     for (const drop of this.previews) drop();
     this.previews.clear();
+    this.dropTrack();
+    // The address had no time to follow the last change, and coming back starts from what is saved.
+    saveDesign(this.design);
     this.deck.leave();
     this.stage.hide(this.ctx.stage);
     this.ctx.keys.use([]);
@@ -456,19 +463,32 @@ export class BrakeDesignerPage {
     window.clearTimeout(this.trackTimer);
     const { of } = this;
     const { tyre } = this.state;
+    if (this.trackAsked?.of === of && this.trackAsked.tyre === tyre) return;
+    this.dropTrack();
     if (!canLap(of.car) || (this.track?.of === of && this.track.tyre === tyre)) return;
     this.trackTimer = window.setTimeout(() => {
-      this.runner.get(this.request(of, 'laps')).then(
+      const asked = { of, tyre, request: this.request(of, 'laps') };
+      this.trackAsked = asked;
+      this.runner.get(asked.request).then(
         ({ result }) => {
-          if (!this.present || this.of !== of || this.state.tyre !== tyre) return;
+          if (this.trackAsked !== asked) return;
+          this.trackAsked = null;
           this.track = { of, tyre, figures: trackOf(result) };
           this.writeResults();
           this.writeTitle();
         },
         // Without the laps the findings are only fewer.
-        (error: unknown) => console.error(error),
+        (error: unknown) => {
+          if (this.trackAsked === asked) this.trackAsked = null;
+          console.error(error);
+        },
       );
     }, TRACK_MS);
+  }
+
+  private dropTrack(): void {
+    if (this.trackAsked) this.runner.drop(this.trackAsked.request);
+    this.trackAsked = null;
   }
 
   /** From a cause to its control, on whichever panel hides it. */
@@ -521,16 +541,32 @@ export class BrakeDesignerPage {
       stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
     }
     if (this.deck.kind !== 'pair') return this.stage.label(stage.camera, { left: 0, top: 0, width: 1, height: 1 }, null);
+    this.writeCaptions();
     const labels = this.labels.getBoundingClientRect();
     const canvas = stage.renderer.domElement.getBoundingClientRect();
-    const hot = this.heat.hot;
+    this.stage.label(stage.camera, { left: canvas.left - labels.left, top: canvas.top - labels.top, width: canvas.width, height: canvas.height }, this.captions);
+  }
+
+  private readonly captions: [string, string] = ['', ''];
+  private captionsOf: { design: BrakeDesign; small: boolean; front: number; rear: number } | null = null;
+
+  /** What stands under the two brakes, written anew only when it says something else. */
+  private writeCaptions(): void {
+    const { design } = this;
+    const { hot } = this.heat;
     const small = window.innerWidth <= PHONE;
-    const text = (i: 0 | 1): string => {
-      const name = i === 0 ? t('Спереду') : t('Ззаду');
-      const heat = hot ? t('{n} °C', { n: num(hot[i]) }) : '';
-      return small ? [name, heat].filter(Boolean).join(' · ') : [`${name}: ${brakeLine(this.design, i === 0 ? 'F' : 'R')}`, heat].filter(Boolean).join(' · ');
+    // −1 for brakes no run has heated.
+    const front = hot ? Math.round(hot[0]) : -1;
+    const rear = hot ? Math.round(hot[1]) : -1;
+    const was = this.captionsOf;
+    if (was && was.design === design && was.small === small && was.front === front && was.rear === rear) return;
+    this.captionsOf = { design, small, front, rear };
+    const text = (name: string, end: AxleEnd, celsius: number): string => {
+      const brake = small ? name : `${name}: ${brakeLine(design, end)}`;
+      return celsius < 0 ? brake : `${brake} · ${t('{n} °C', { n: num(celsius) })}`;
     };
-    this.stage.label(stage.camera, { left: canvas.left - labels.left, top: canvas.top - labels.top, width: canvas.width, height: canvas.height }, [text(0), text(1)]);
+    this.captions[0] = text(t('Спереду'), 'F', front);
+    this.captions[1] = text(t('Ззаду'), 'R', rear);
   }
 
   time(): TimeCapabilities {

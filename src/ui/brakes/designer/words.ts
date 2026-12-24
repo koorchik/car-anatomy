@@ -484,7 +484,8 @@ export const lawText = (): string => t('Межі взято зі стандар�
 
 /** What one brake is, in a line under its name: 'disc 380 × 34 mm, carbon-ceramic'. */
 export function brakeLine(d: BrakeDesign, end: AxleEnd): string {
-  const size = (a: number, b: number): string => t('{d} × {w} мм', { d: num(a), w: num(b) });
+  // A size stays in one line.
+  const size = (a: number, b: number): string => t('{d} × {w} мм', { d: num(a), w: num(b) }).replaceAll(' ', '\u00a0');
   if (d[`brake${end}`] === 'drum') return t('барабан {size}', { size: size(2 * d[`drumMm${end}`], d[`widthMm${end}`]) });
   const what = size(d[`outerMm${end}`], d[`thicknessMm${end}`]);
   return d[`material${end}`] === 'iron' ? t('чавунний диск {size}', { size: what }) : t('керамічний диск {size}', { size: what });
