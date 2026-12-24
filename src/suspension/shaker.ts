@@ -87,26 +87,26 @@ class SineFit {
 
   push(sn: number, cs: number, y: number): void {
     const m = this.m;
-    m[0] += 1;
-    m[1] += sn;
-    m[2] += cs;
-    m[4] += sn * sn;
-    m[5] += sn * cs;
-    m[8] += cs * cs;
-    this.r[0] += y;
-    this.r[1] += y * sn;
-    this.r[2] += y * cs;
+    m[0]! += 1;
+    m[1]! += sn;
+    m[2]! += cs;
+    m[4]! += sn * sn;
+    m[5]! += sn * cs;
+    m[8]! += cs * cs;
+    this.r[0]! += y;
+    this.r[1]! += y * sn;
+    this.r[2]! += y * cs;
   }
 
   /** Amplitude √(b² + c²) of the fitted sine. */
   amplitude(): number {
     const m = this.m;
     // Symmetric 3×3 solve by Cramer's rule.
-    const a = [m[0], m[1], m[2], m[1], m[4], m[5], m[2], m[5], m[8]];
+    const a = [m[0]!, m[1]!, m[2]!, m[1]!, m[4]!, m[5]!, m[2]!, m[5]!, m[8]!];
     const det3 = (x: number[]): number =>
-      x[0] * (x[4] * x[8] - x[5] * x[7]) - x[1] * (x[3] * x[8] - x[5] * x[6]) + x[2] * (x[3] * x[7] - x[4] * x[6]);
+      x[0]! * (x[4]! * x[8]! - x[5]! * x[7]!) - x[1]! * (x[3]! * x[8]! - x[5]! * x[6]!) + x[2]! * (x[3]! * x[7]! - x[4]! * x[6]!);
     const d = det3(a);
-    const col = (j: number): number[] => a.map((v, i) => (i % 3 === j ? this.r[(i / 3) | 0] : v));
+    const col = (j: number): number[] => a.map((v, i) => (i % 3 === j ? this.r[(i / 3) | 0]! : v));
     const b = det3(col(1)) / d;
     const c = det3(col(2)) / d;
     return Math.hypot(b, c);
@@ -161,7 +161,7 @@ export class SteppedSine {
 
   private begin(): void {
     if (this.done) return;
-    const hz = this.options.freqsHz[this.index];
+    const hz = this.options.freqsHz[this.index]!;
     const h = this.step;
     this.input.hz = hz;
     this.input.amplitudeM = this.options.velocityMs / (2 * Math.PI * hz);
@@ -187,9 +187,9 @@ export class SteppedSine {
         const w = 2 * Math.PI * this.input.hz;
         const sn = Math.sin(w * out.x);
         const cs = Math.cos(w * out.x);
-        this.fits[0].push(sn, cs, out.bodyAcc);
-        this.fits[1].push(sn, cs, out.tyreN - this.staticN);
-        this.fits[2].push(sn, cs, out.travel);
+        this.fits[0]!.push(sn, cs, out.bodyAcc);
+        this.fits[1]!.push(sn, cs, out.tyreN - this.staticN);
+        this.fits[2]!.push(sn, cs, out.travel);
         if (out.inAir) this.leftPost = true;
       }
       if (this.stepInPoint >= this.settleSteps + this.measureSteps) {
@@ -197,9 +197,9 @@ export class SteppedSine {
         this.points.push({
           hz: this.input.hz,
           amplitudeM: a,
-          bodyAcc: this.fits[0].amplitude() / a,
-          tyreForce: this.fits[1].amplitude() / a,
-          travel: this.fits[2].amplitude() / a,
+          bodyAcc: this.fits[0]!.amplitude() / a,
+          tyreForce: this.fits[1]!.amplitude() / a,
+          travel: this.fits[2]!.amplitude() / a,
           settleS: this.settleSteps * this.step,
           measureS: this.measureSteps * this.step,
           leftPost: this.leftPost,

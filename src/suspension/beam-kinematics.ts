@@ -144,21 +144,21 @@ export class TwistBeamAxle {
     const c0 = solver.c0;
     solver.pose(state, side, pose);
     solver.derivatives(state, side, this.own, this.other);
-    const Wx = c0[0] + pose[0];
-    const Wy = c0[1] + pose[1];
-    const Wz = c0[2] + pose[2];
+    const Wx = c0[0] + pose[0]!;
+    const Wy = c0[1] + pose[1]!;
+    const Wz = c0[2] + pose[2]!;
     out.travel = Wz - c0[2];
     // The other wheel's height, by the mirror symmetry of the axle: this side's arm at the opposite roll.
-    out.otherTravel = solver.travelAt(state[0], side === 'left' ? -state[1] : state[1]);
+    out.otherTravel = solver.travelAt(state[0]!, side === 'left' ? -state[1]! : state[1]!);
     out.wheelX = Wx;
     out.wheelY = Wy;
     out.wheelZ = Wz;
 
     const s = this.s;
     solver.direction(pose, this.spec.spinAxis, s);
-    const sx = s[0];
-    const sy = s[1];
-    const sz = s[2];
+    const sx = s[0]!;
+    const sy = s[1]!;
+    const sz = s[2]!;
     out.camber = -Math.atan2(sz, Math.hypot(sx, sy));
     out.toe = Math.atan2(sx, sy);
     let ux = -sx * sz;
@@ -201,7 +201,7 @@ export class TwistBeamAxle {
 
     out.beamTwist = solver.twist(state);
     solver.rollRates(state, this.rates);
-    out.twistRate = solver.twistPerRoll(state) * this.rates[side === 'left' ? 0 : 1];
+    out.twistRate = solver.twistPerRoll(state) * this.rates[side === 'left' ? 0 : 1]!;
 
     if (side === 'right') for (const f of MIRRORED) out[f] = -out[f];
   }
@@ -210,22 +210,22 @@ export class TwistBeamAxle {
   private length(pose: Float64Array, body: Vec3, wheel: Vec3): number {
     const p = this.p;
     this.solver.point(pose, wheel, p);
-    return Math.hypot(p[0] - body[0], p[1] - body[1], p[2] - body[2]);
+    return Math.hypot(p[0]! - body[0], p[1]! - body[1], p[2]! - body[2]);
   }
 
   /** Slopes of the wheel at `pose` when its knuckle moves with velocity `v` = (dt, dθ), into `out`. */
   private along(pose: Float64Array, v: Float64Array, un: number, out: Slopes): void {
     const s = this.s;
-    const sx = s[0];
-    const sy = s[1];
-    const sz = s[2];
+    const sx = s[0]!;
+    const sy = s[1]!;
+    const sz = s[2]!;
     const ux = (-sx * sz) / un;
     const uy = (-sy * sz) / un;
     const uz = (1 - sz * sz) / un;
     // ds = dθ × s; the in-plane up direction u = (ẑ − s·s_z)/|…| moves with it.
-    const dsx = v[4] * sz - v[5] * sy;
-    const dsy = v[5] * sx - v[3] * sz;
-    const dsz = v[3] * sy - v[4] * sx;
+    const dsx = v[4]! * sz - v[5]! * sy;
+    const dsy = v[5]! * sx - v[3]! * sz;
+    const dsz = v[3]! * sy - v[4]! * sx;
     const dux0 = -dsx * sz - sx * dsz;
     const duy0 = -dsy * sz - sy * dsz;
     const duz0 = -2 * sz * dsz;
@@ -233,11 +233,11 @@ export class TwistBeamAxle {
     const dux = (dux0 - ux * along) / un;
     const duy = (duy0 - uy * along) / un;
     const r = this.radius;
-    out.tanBeta = v[1] - r * duy;
-    out.tanThetaCP = v[0] - r * dux;
-    out.tanThetaWC = v[0];
+    out.tanBeta = v[1]! - r * duy;
+    out.tanThetaCP = v[0]! - r * dux;
+    out.tanThetaWC = v[0]!;
     // The arm's point at the contact patch, W − r·u: its velocity is v_W + ω × (−r·u).
-    out.tanThetaKP = v[0] - r * (v[4] * uz - v[5] * uy);
+    out.tanThetaKP = v[0]! - r * (v[4]! * uz - v[5]! * uy);
     // γ = −asin(s_z), τ = atan2(s_x, s_y)
     out.camberGain = -dsz / Math.sqrt(Math.max(1e-300, 1 - sz * sz));
     out.bumpSteer = (sy * dsx - sx * dsy) / (sx * sx + sy * sy);
@@ -250,16 +250,16 @@ export class TwistBeamAxle {
     const c0 = this.solver.c0;
     const p = this.p;
     this.solver.point(pose, wheel, p);
-    const lx = p[0] - body[0];
-    const ly = p[1] - body[1];
-    const lz = p[2] - body[2];
+    const lx = p[0]! - body[0];
+    const ly = p[1]! - body[1];
+    const lz = p[2]! - body[2];
     const L = Math.hypot(lx, ly, lz);
-    const px = p[0] - c0[0] - pose[0];
-    const py = p[1] - c0[1] - pose[1];
-    const pz = p[2] - c0[2] - pose[2];
-    const vx = v[0] + v[4] * pz - v[5] * py;
-    const vy = v[1] + v[5] * px - v[3] * pz;
-    const vz = v[2] + v[3] * py - v[4] * px;
+    const px = p[0]! - c0[0] - pose[0]!;
+    const py = p[1]! - c0[1] - pose[1]!;
+    const pz = p[2]! - c0[2] - pose[2]!;
+    const vx = v[0]! + v[4]! * pz - v[5]! * py;
+    const vy = v[1]! + v[5]! * px - v[3]! * pz;
+    const vz = v[2]! + v[3]! * py - v[4]! * px;
     return -(lx * vx + ly * vy + lz * vz) / L;
   }
 

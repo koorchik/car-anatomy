@@ -43,10 +43,10 @@ export function rotateInto(
   out: Float64Array | number[],
   oo: number,
 ): void {
-  const qx = q[o];
-  const qy = q[o + 1];
-  const qz = q[o + 2];
-  const qw = q[o + 3];
+  const qx = q[o]!;
+  const qy = q[o + 1]!;
+  const qz = q[o + 2]!;
+  const qw = q[o + 3]!;
   // v + 2w(u × v) + 2u × (u × v), u = (qx, qy, qz)
   const tx = 2 * (qy * vz - qz * vy);
   const ty = 2 * (qz * vx - qx * vz);
@@ -65,10 +65,10 @@ export function rotateQuatBy(q: Float64Array | number[], o: number, tx: number, 
   const dy = ty * s;
   const dz = tz * s;
   const dw = Math.cos(angle / 2);
-  const qx = q[o];
-  const qy = q[o + 1];
-  const qz = q[o + 2];
-  const qw = q[o + 3];
+  const qx = q[o]!;
+  const qy = q[o + 1]!;
+  const qz = q[o + 2]!;
+  const qw = q[o + 3]!;
   let x = dw * qx + dx * qw + dy * qz - dz * qy;
   let y = dw * qy - dx * qz + dy * qw + dz * qx;
   let z = dw * qz + dx * qy - dy * qx + dz * qw;
@@ -94,15 +94,15 @@ export function nlerpInto(
   out: Float64Array | number[],
   oo: number,
 ): void {
-  const sign = a[ao] * b[bo] + a[ao + 1] * b[bo + 1] + a[ao + 2] * b[bo + 2] + a[ao + 3] * b[bo + 3] < 0 ? -1 : 1;
+  const sign = a[ao]! * b[bo]! + a[ao + 1]! * b[bo + 1]! + a[ao + 2]! * b[bo + 2]! + a[ao + 3]! * b[bo + 3]! < 0 ? -1 : 1;
   let n = 0;
   for (let i = 0; i < 4; i++) {
-    const v = a[ao + i] * (1 - t) + sign * b[bo + i] * t;
+    const v = a[ao + i]! * (1 - t) + sign * b[bo + i]! * t;
     out[oo + i] = v;
     n += v * v;
   }
   n = 1 / Math.sqrt(n);
-  for (let i = 0; i < 4; i++) out[oo + i] *= n;
+  for (let i = 0; i < 4; i++) out[oo + i]! *= n;
 }
 
 /**
@@ -114,9 +114,9 @@ export function solveLinear(a: Float64Array, b: Float64Array, n: number): number
   let sign = 1;
   for (let c = 0; c < n; c++) {
     let p = c;
-    let best = Math.abs(a[c * n + c]);
+    let best = Math.abs(a[c * n + c]!);
     for (let r = c + 1; r < n; r++) {
-      const v = Math.abs(a[r * n + c]);
+      const v = Math.abs(a[r * n + c]!);
       if (v > best) {
         best = v;
         p = r;
@@ -126,27 +126,27 @@ export function solveLinear(a: Float64Array, b: Float64Array, n: number): number
     if (p !== c) {
       sign = -sign;
       for (let k = 0; k < n; k++) {
-        const tmp = a[c * n + k];
-        a[c * n + k] = a[p * n + k];
+        const tmp = a[c * n + k]!;
+        a[c * n + k] = a[p * n + k]!;
         a[p * n + k] = tmp;
       }
-      const tb = b[c];
-      b[c] = b[p];
+      const tb = b[c]!;
+      b[c] = b[p]!;
       b[p] = tb;
     }
-    const pivot = a[c * n + c];
+    const pivot = a[c * n + c]!;
     if (pivot < 0) sign = -sign;
     for (let r = c + 1; r < n; r++) {
-      const f = a[r * n + c] / pivot;
+      const f = a[r * n + c]! / pivot;
       if (f === 0) continue;
-      for (let k = c; k < n; k++) a[r * n + k] -= f * a[c * n + k];
-      b[r] -= f * b[c];
+      for (let k = c; k < n; k++) a[r * n + k]! -= f * a[c * n + k]!;
+      b[r]! -= f * b[c]!;
     }
   }
   for (let r = n - 1; r >= 0; r--) {
-    let s = b[r];
-    for (let k = r + 1; k < n; k++) s -= a[r * n + k] * b[k];
-    b[r] = s / a[r * n + r];
+    let s = b[r]!;
+    for (let k = r + 1; k < n; k++) s -= a[r * n + k]! * b[k]!;
+    b[r] = s / a[r * n + r]!;
   }
   return sign;
 }
@@ -159,7 +159,7 @@ export function solveLinear(a: Float64Array, b: Float64Array, n: number): number
  * @source suspension/corner-solver
  */
 export function svd(a: ArrayLike<number>, m: number, n: number): { s: Float64Array; v: Float64Array } {
-  const u = Float64Array.from({ length: m * n }, (_, i) => a[i]);
+  const u = Float64Array.from({ length: m * n }, (_, i) => a[i]!);
   const v = new Float64Array(n * n);
   for (let i = 0; i < n; i++) v[i * n + i] = 1;
   for (let sweep = 0; sweep < 60; sweep++) {
@@ -170,8 +170,8 @@ export function svd(a: ArrayLike<number>, m: number, n: number): { s: Float64Arr
         let beta = 0;
         let gamma = 0;
         for (let i = 0; i < m; i++) {
-          const up = u[i * n + p];
-          const uq = u[i * n + q];
+          const up = u[i * n + p]!;
+          const uq = u[i * n + q]!;
           alpha += up * up;
           beta += uq * uq;
           gamma += up * uq;
@@ -183,14 +183,14 @@ export function svd(a: ArrayLike<number>, m: number, n: number): { s: Float64Arr
         const c = 1 / Math.sqrt(1 + t * t);
         const s = c * t;
         for (let i = 0; i < m; i++) {
-          const up = u[i * n + p];
-          const uq = u[i * n + q];
+          const up = u[i * n + p]!;
+          const uq = u[i * n + q]!;
           u[i * n + p] = c * up - s * uq;
           u[i * n + q] = s * up + c * uq;
         }
         for (let i = 0; i < n; i++) {
-          const vp = v[i * n + p];
-          const vq = v[i * n + q];
+          const vp = v[i * n + p]!;
+          const vq = v[i * n + q]!;
           v[i * n + p] = c * vp - s * vq;
           v[i * n + q] = s * vp + c * vq;
         }
@@ -200,14 +200,14 @@ export function svd(a: ArrayLike<number>, m: number, n: number): { s: Float64Arr
   }
   const norms = Array.from({ length: n }, (_, j) => {
     let sum = 0;
-    for (let i = 0; i < m; i++) sum += u[i * n + j] ** 2;
+    for (let i = 0; i < m; i++) sum += u[i * n + j]! ** 2;
     return Math.sqrt(sum);
   });
-  const order = norms.map((_, j) => j).sort((x, y) => norms[y] - norms[x]);
-  const s = Float64Array.from(order, (j) => norms[j]);
+  const order = norms.map((_, j) => j).sort((x, y) => norms[y]! - norms[x]!);
+  const s = Float64Array.from(order, (j) => norms[j]!);
   const sorted = new Float64Array(n * n);
   order.forEach((j, k) => {
-    for (let i = 0; i < n; i++) sorted[i * n + k] = v[i * n + j];
+    for (let i = 0; i < n; i++) sorted[i * n + k] = v[i * n + j]!;
   });
   return { s, v: sorted };
 }
@@ -215,7 +215,7 @@ export function svd(a: ArrayLike<number>, m: number, n: number): { s: Float64Arr
 /** Numerical rank of the m×n matrix `a`: singular values above `tol` times the largest. */
 export function rank(a: ArrayLike<number>, m: number, n: number, tol = 1e-9): number {
   const { s } = svd(a, m, n);
-  return s.filter((x) => x > tol * s[0]).length;
+  return s.filter((x) => x > tol * s[0]!).length;
 }
 
 /**
@@ -226,8 +226,8 @@ export function nullSpace(a: ArrayLike<number>, m: number, n: number, tol = 1e-9
   const { s, v } = svd(a, m, n);
   const out: Float64Array[] = [];
   for (let j = 0; j < n; j++) {
-    if (s[j] > tol * s[0]) continue;
-    out.push(Float64Array.from({ length: n }, (_, i) => v[i * n + j]));
+    if (s[j]! > tol * s[0]!) continue;
+    out.push(Float64Array.from({ length: n }, (_, i) => v[i * n + j]!));
   }
   return out;
 }

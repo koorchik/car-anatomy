@@ -56,11 +56,11 @@ const at = (travel: number) => {
 
 describe('JTEKT MacPherson corner (Iwatsuki 2023, Table 1)', () => {
   it('reproduces the published tie-rod length, arm length and track', () => {
-    const rod = spec.linkage.rods[0];
+    const rod = spec.linkage.rods[0]!;
     expect(dist(rod.body, rod.knuckle) * 1000).toBeCloseTo(414.38, 1);
     expect(Math.abs(dist(rod.body, rod.knuckle) * 1000 - JTEKT_TABLE1.tieRodMm)).toBeLessThan(0.01);
     // L_S is the distance from the ball joint to the arm's revolute pair P_SA.
-    const arm = spec.linkage.wishbones[0];
+    const arm = spec.linkage.wishbones[0]!;
     expect(Math.abs(dist(arm.front, arm.ball) * 1000 - JTEKT_TABLE1.armMm)).toBeLessThan(0.01);
     expect(spec.wheelCentre[1] * 2 * 1000).toBeCloseTo(JTEKT_TABLE1.trackMm, 6);
     expect(fromJtekt(JTEKT_TABLE1.wheelCentre, 0.3)).toEqual([0, 0.73, 0.3]);
@@ -191,7 +191,7 @@ describe('corner setup', () => {
     expect(plates.solve(shifted, 0, 0, 40).ok).toBe(true);
     const spin = [0, 0, 0];
     plates.direction(shifted, corner.axle.spinAxis, spin);
-    expect(Math.abs(Math.atan2(spin[0], spin[1]) * D)).toBeGreaterThan(1);
+    expect(Math.abs(Math.atan2(spin[0]!, spin[1]!) * D)).toBeGreaterThan(1);
   });
 
   it('leaves an adjuster the layout lacks alone: no steered rod, no toe change', () => {
@@ -306,8 +306,8 @@ describe('tyre pressure', () => {
     // Linear: equal pressure steps give equal stiffness steps.
     const ps = [1.4, 1.9, 2.4, 2.9, 3.4];
     const ks = ps.map((p) => verticalStiffness(tyre, p));
-    for (let i = 1; i < ks.length - 1; i++) expect(ks[i + 1] - 2 * ks[i] + ks[i - 1]).toBeCloseTo(0, 6);
-    expect(ks[1] - ks[0]).toBeGreaterThan(0);
+    for (let i = 1; i < ks.length - 1; i++) expect(ks[i + 1]! - 2 * ks[i]! + ks[i - 1]!).toBeCloseTo(0, 6);
+    expect(ks[1]! - ks[0]!).toBeGreaterThan(0);
   });
 
   it('makes the corner sit higher on a shorter patch when pumped up', () => {
@@ -485,7 +485,7 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       expect(Math.abs(s.cvInner - Math.abs(s.camber))).toBeLessThan(1e-7);
       const hub = [0, 0, 0];
       axle.knucklePoint(pose, shaft.outerJoint, hub);
-      expect(Math.abs(dist(shaft.diffOutput, [hub[0], hub[1], hub[2]]) - dist(shaft.diffOutput, shaft.outerJoint))).toBeLessThan(1e-12);
+      expect(Math.abs(dist(shaft.diffOutput, [hub[0]!, hub[1]!, hub[2]!]) - dist(shaft.diffOutput, shaft.outerJoint))).toBeLessThan(1e-12);
     }
 
     const semi = pivotAxle(PIVOT_TYPICAL['semi-trailing']);
@@ -498,13 +498,13 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       // The plunge and the joint angles are those of the two joint centres.
       const o = [0, 0, 0];
       semiAxle.knucklePoint(pose, two.outerJoint, o);
-      const d: Vec3 = [o[0] - two.diffOutput[0], o[1] - two.diffOutput[1], o[2] - two.diffOutput[2]];
+      const d: Vec3 = [o[0]! - two.diffOutput[0], o[1]! - two.diffOutput[1], o[2]! - two.diffOutput[2]];
       const len = Math.hypot(d[0], d[1], d[2]);
       expect(s.plunge).toBeCloseTo(len0 - len, 12);
       expect(s.cvInner).toBeCloseTo(Math.acos(d[1] / len), 9);
       const spin = [0, 0, 0];
       semiAxle.solver.direction(pose, semi.spinAxis, spin);
-      expect(s.cvOuter).toBeCloseTo(Math.acos((d[0] * spin[0] + d[1] * spin[1] + d[2] * spin[2]) / len), 9);
+      expect(s.cvOuter).toBeCloseTo(Math.acos((d[0] * spin[0]! + d[1] * spin[1]! + d[2] * spin[2]!) / len), 9);
       expect(s.cvInner / DEG).toBeLessThanOrEqual(two.innerMaxDeg);
       expect(s.cvOuter / DEG).toBeLessThanOrEqual(two.outerMaxDeg);
       expect(s.plunge).toBeGreaterThanOrEqual(two.plungeM[0]);
@@ -540,11 +540,11 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
           const b = [0, 0, 0];
           exact.point(table, k, a);
           newton.point(pose, k, b);
-          expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(1e-9);
+          expect(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)).toBeLessThan(1e-9);
         }
         exact.derivatives(table, z, 0, dExact, null);
         newton.derivatives(pose, z, 0, dNewton, null);
-        for (let i = 0; i < 6; i++) expect(Math.abs(dExact[i] - dNewton[i])).toBeLessThan(1e-9);
+        for (let i = 0; i < 6; i++) expect(Math.abs(dExact[i]! - dNewton[i]!)).toBeLessThan(1e-9);
       }
       // And with central differences of the closed form itself.
       const up = CornerSolver.identity();
@@ -555,7 +555,7 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       exact.solve(down, 0.03 - h, 0);
       exact.solve(mid, 0.03, 0);
       exact.derivatives(mid, 0.03, 0, dExact, null);
-      for (let k = 0; k < 3; k++) expect(Math.abs((up[k] - down[k]) / (2 * h) - dExact[k])).toBeLessThan(1e-6);
+      for (let k = 0; k < 3; k++) expect(Math.abs((up[k]! - down[k]!) / (2 * h) - dExact[k]!)).toBeLessThan(1e-6);
     }
   });
 
@@ -669,7 +669,7 @@ describe('derived quantities of the table', () => {
       const xAt = (z: number): number => {
         a.solvePose(z, 0, null, pose);
         a.solver.point(pose, patch, p);
-        return p[0];
+        return p[0]!;
       };
       const h = 1e-5;
       expect(Math.abs((xAt(h) - xAt(-h)) / (2 * h) - c.tanThetaKP)).toBeLessThan(1e-6);
@@ -738,13 +738,13 @@ describe('double wishbone', () => {
       const s = doubleWishbone(it0);
       const c = sampleAt(buildAxle(s), 0);
       const [lo, up] = s.linkage.wishbones;
-      const plane = (w: (typeof lo)): [Vec3, number] => {
+      const plane = (w: NonNullable<typeof lo>): [Vec3, number] => {
         const n = cross(sub(w.rear, w.front), sub(w.ball, w.front));
         return [n, dot(n, w.front)];
       };
       // Line of the two arm planes cut by the plane x = W_x.
-      const [nL, dL] = plane(lo);
-      const [nU, dU] = plane(up);
+      const [nL, dL] = plane(lo!);
+      const [nU, dU] = plane(up!);
       const x = s.wheelCentre[0];
       const r1 = dL - nL[0] * x;
       const r2 = dU - nU[0] * x;
@@ -867,15 +867,15 @@ describe('five-link', () => {
       for (let i = 0; i < a.table.n; i++) {
         const J = a.solver.constraintJacobian(a.table.pose.subarray(POSE_SIZE * i, POSE_SIZE * (i + 1)), 0);
         const { s: sv } = svd(J, 5, 6);
-        expect(sv[4] / sv[0]).toBeGreaterThan(0.02);
+        expect(sv[4]! / sv[0]!).toBeGreaterThan(0.02);
       }
       // No jumps: camber and toe change smoothly from node to node.
       for (const f of ['camber', 'toe', 'camberGain'] as const) {
         const v = a.table.fields[f];
-        for (let i = 1; i < a.table.n - 1; i++) expect(Math.abs(v[i + 1] - 2 * v[i] + v[i - 1]), `${f} at ${i}`).toBeLessThan(f === 'camberGain' ? 0.02 : 1e-4);
+        for (let i = 1; i < a.table.n - 1; i++) expect(Math.abs(v[i + 1]! - 2 * v[i]! + v[i - 1]!), `${f} at ${i}`).toBeLessThan(f === 'camberGain' ? 0.02 : 1e-4);
       }
       // The toe link set for a flat toe curve keeps the toe within ±0.1° over the travel.
-      for (let i = 0; i < a.table.n; i++) expect(Math.abs(a.table.fields.toe[i] / DEG)).toBeLessThan(0.1);
+      for (let i = 0; i < a.table.n; i++) expect(Math.abs(a.table.fields.toe[i]! / DEG)).toBeLessThan(0.1);
     }
   });
 
@@ -903,7 +903,7 @@ describe('MacPherson knuckle variants', () => {
     expect(offset.plain).toBeLessThanOrEqual(0.075);
     expect(offset.revoknuckle).toBeGreaterThanOrEqual(0.02);
     expect(offset.revoknuckle).toBeLessThanOrEqual(0.03);
-    expect(offset['dual-axis']).toBeCloseTo(offset.plain / 2, 9);
+    expect(offset['dual-axis']).toBeCloseTo(offset.plain! / 2, 9);
     for (const v of variants.slice(1)) {
       const c = sampleAt(v.a, 0);
       expect(c.kpi / DEG).toBeCloseTo(SPLIT_KNUCKLE_DEFAULTS[v.knuckle as 'revoknuckle'].kpiDeg, 9);
@@ -915,21 +915,21 @@ describe('MacPherson knuckle variants', () => {
         return Math.max(...o) - Math.min(...o);
       };
       expect(range(v.a)).toBeLessThan(0.001);
-      expect(range(variants[0].a)).toBeGreaterThan(0.004);
+      expect(range(variants[0]!.a)).toBeGreaterThan(0.004);
     }
   });
 
   it('keep the strut, so the camber curve (and its reversal) is the plain strut’s', () => {
     for (const v of variants.slice(1)) {
-      for (const z of travelsOf(v.a)) expect(Math.abs(v.a.value('camber', z) - variants[0].a.value('camber', z)) / DEG).toBeLessThan(0.05);
+      for (const z of travelsOf(v.a)) expect(Math.abs(v.a.value('camber', z) - variants[0]!.a.value('camber', z)) / DEG).toBeLessThan(0.05);
       expect(v.a.value('camberGain', 0.08)).toBeGreaterThan(0);
-      expect(v.a.value('mrDamper', 0)).toBeCloseTo(variants[0].a.value('mrDamper', 0), 2);
+      expect(v.a.value('mrDamper', 0)).toBeCloseTo(variants[0]!.a.value('mrDamper', 0), 2);
     }
   });
 
   it('turn the wheel knuckle in the carrier as the tie rod steers it in bump', () => {
     for (const v of variants.slice(1)) {
-      const turn = (z: number): number => v.a.table.pose[POSE_SIZE * Math.round((z - v.a.table.travel0) / v.a.table.step) + 7];
+      const turn = (z: number): number => v.a.table.pose[POSE_SIZE * Math.round((z - v.a.table.travel0) / v.a.table.step) + 7]!;
       expect(turn(0)).toBeCloseTo(0, 12);
       expect(Math.abs(turn(0.08))).toBeGreaterThan(0.002);
     }
@@ -1007,8 +1007,8 @@ describe('buildAxleLite', () => {
     // The knuckle point at design that the pose carries to the contact point: c0 + R⁻¹·(C − c0 − t).
     const c0 = a.solver.c0;
     const back = [0, 0, 0];
-    rotateInto([-pose[3], -pose[4], -pose[5], pose[6]], 0, c.contactX - c0[0] - pose[0], c.contactY - c0[1] - pose[1], c.contactZ - c0[2] - pose[2], back, 0);
-    const k: Vec3 = [c0[0] + back[0], c0[1] + back[1], c0[2] + back[2]];
+    rotateInto([-pose[3]!, -pose[4]!, -pose[5]!, pose[6]!], 0, c.contactX - c0[0] - pose[0]!, c.contactY - c0[1] - pose[1]!, c.contactZ - c0[2] - pose[2]!, back, 0);
+    const k: Vec3 = [c0[0] + back[0]!, c0[1] + back[1]!, c0[2] + back[2]!];
     const h = 1e-5;
     const [up, down] = [new Float64Array(POSE_SIZE), new Float64Array(POSE_SIZE)];
     const [pu, pd] = [[0, 0, 0], [0, 0, 0]];
@@ -1018,7 +1018,7 @@ describe('buildAxleLite', () => {
     a.solver.solve(down, q - h, 0, 30);
     a.solver.point(up, k, pu);
     a.solver.point(down, k, pd);
-    return { y: c.contactY, z: c.contactZ, slope: (pu[1] - pd[1]) / (pu[2] - pd[2]) };
+    return { y: c.contactY, z: c.contactZ, slope: (pu[1]! - pd[1]!) / (pu[2]! - pd[2]!) };
   };
 
   it('finds the roll centre of a 3° roll where the force lines cross, measured from the rolled road', () => {
@@ -1043,11 +1043,11 @@ describe('buildAxleLite', () => {
     const dz = 0.75 * Math.sin(3 * DEG);
     const [o, i] = [sampleAt(a, dz), sampleAt(a, -dz)];
     const road = [o.contactY + i.contactY, o.contactZ - i.contactZ];
-    const len = Math.hypot(road[0], road[1]);
+    const len = Math.hypot(road[0]!, road[1]!);
     const my = 0 - (o.contactY - i.contactY) / 2;
     const mz = pivotZ - (o.contactZ + i.contactZ) / 2;
-    expect(lite.rolled.heightM).toBeCloseTo((road[0] * mz - road[1] * my) / len, 9);
-    expect(lite.rolled.lateralM).toBeCloseTo((road[0] * my + road[1] * mz) / len, 9);
+    expect(lite.rolled.heightM).toBeCloseTo((road[0]! * mz - road[1]! * my) / len, 9);
+    expect(lite.rolled.lateralM).toBeCloseTo((road[0]! * my + road[1]! * mz) / len, 9);
 
     for (const s of all) {
       const a = buildAxle(s);
@@ -1154,11 +1154,11 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
       lastRcf = f;
     }
     const ends = [beam({ beamPos: 0 }), beam({ beamPos: 1 })];
-    expect(Math.abs(at(ends[0], 0, 0).rcHeight)).toBeLessThan(1e-12);
-    expect(Math.abs(rcf(ends[0]) - 1)).toBeLessThan(1e-12);
+    expect(Math.abs(at(ends[0]!, 0, 0).rcHeight)).toBeLessThan(1e-12);
+    expect(Math.abs(rcf(ends[0]!) - 1)).toBeLessThan(1e-12);
     // At the wheels the beam rolls like a solid axle: about the shear centre, keeping its wheels' camber to the road.
     expect(Math.abs(last - TWIST_BEAM_TYPICAL.wheelCentreZM)).toBeLessThan(1e-9);
-    expect(Math.abs(rcf(ends[1]))).toBeLessThan(1e-9);
+    expect(Math.abs(rcf(ends[1]!))).toBeLessThan(1e-9);
     const raised = beam({ beamPos: 1, shearCentreDzM: 0.05 });
     expect(Math.abs(at(raised, 0, 0).rcHeight - raised.spec.linkage.shearCentre[2])).toBeLessThan(1e-9);
     expect(raised.spec.linkage.shearCentre[2]).toBeCloseTo(0.35, 12);
@@ -1199,8 +1199,8 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
     for (let z = -0.1; z <= 0.12 + 1e-9; z += 0.01) {
       const state = TwistBeamSolver.rest();
       a.solve(state, z, z);
-      expect(Math.abs(state[0] - Math.asin(z / TWIST_BEAM_TYPICAL.armM))).toBeLessThan(1e-12);
-      expect(Math.abs(state[1])).toBeLessThan(1e-12);
+      expect(Math.abs(state[0]! - Math.asin(z / TWIST_BEAM_TYPICAL.armM))).toBeLessThan(1e-12);
+      expect(Math.abs(state[1]!)).toBeLessThan(1e-12);
       const s = newBeamSample();
       a.measure(state, 'left', s);
       expect(Math.abs(s.camber) + Math.abs(s.toe) + Math.abs(s.beamTwist)).toBeLessThan(1e-12);
@@ -1302,13 +1302,13 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
       solver.pose(state, 'left', pose);
       for (const k of [a.spec.wheelCentre, a.spec.spring.wheel as Vec3, link.shearCentre]) {
         solver.point(pose, k, p);
-        expect(Math.abs(dist(link.bush, [p[0], p[1], p[2]]) - dist(link.bush, k))).toBeLessThan(1e-12);
+        expect(Math.abs(dist(link.bush, [p[0]!, p[1]!, p[2]!]) - dist(link.bush, k))).toBeLessThan(1e-12);
       }
       solver.point(pose, link.shearCentre, p);
       // The right arm, as the left corner sees it, mirrored back.
       solver.pose(state, 'right', pose);
       solver.point(pose, mirrorY(link.shearCentre), q);
-      expect(Math.hypot(p[0] - q[0], p[1] + q[1], p[2] - q[2])).toBeLessThan(1e-12);
+      expect(Math.hypot(p[0]! - q[0]!, p[1]! + q[1]!, p[2]! - q[2]!)).toBeLessThan(1e-12);
 
       // Swapping the travels mirrors the axle.
       const l = at(a, zL, zR, 'left');
@@ -1441,7 +1441,7 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
       const s = axle.rest();
       axle.solve(s, z, z);
       axle.solver.point(s, lat.spec.pivotOnAxle, pivot);
-      expect(Math.abs(pivot[1] - lat.spec.pivotOnAxle[1]), `${(z * 1000).toFixed(0)} mm`).toBeLessThan(1e-3);
+      expect(Math.abs(pivot[1]! - lat.spec.pivotOnAxle[1]), `${(z * 1000).toFixed(0)} mm`).toBeLessThan(1e-3);
     }
     // Ten times straighter than the Panhard rod over the same travel.
     const panhard = Math.abs(sample(new SolidAxle(solidAxle(SOLID_TYPICAL.panhard)), 0.05, 0.05).axleShiftY);
@@ -1630,9 +1630,9 @@ describe('steering an independent axle (P13-core)', () => {
       });
       // Arms parallel to the car: about parallel steer. Toward the Jeantaud lines: more Ackermann, though the rule is
       // first order and the rack's offset from the arms' line takes some of it.
-      expect(Math.abs(measured[0])).toBeLessThan(0.1);
-      expect(measured[1]).toBeGreaterThan(measured[0] + 0.15);
-      expect(measured[2]).toBeGreaterThan(measured[1] + 0.15);
+      expect(Math.abs(measured[0]!)).toBeLessThan(0.1);
+      expect(measured[1]).toBeGreaterThan(measured[0]! + 0.15);
+      expect(measured[2]).toBeGreaterThan(measured[1]! + 0.15);
     });
 
     it(`${name}: caster tips the outer wheel into negative camber and the inner one out; the inclination lifts the nose`, () => {

@@ -80,7 +80,7 @@ export class Rocker {
     const c = Math.cos(theta);
     const s = Math.sin(theta);
     const C = this.spec.pivot;
-    for (let i = 0; i < 3; i++) out[i] = C[i] + a.along[i] + c * a.r[i] + s * a.nr[i];
+    for (let i = 0; i < 3; i++) out[i] = C[i]! + a.along[i]! + c * a.r[i]! + s * a.nr[i]!;
   }
 
   /** The rod end and the element end at angle θ. */
@@ -105,19 +105,19 @@ export class Rocker {
     this.pointAt(this.rod, theta, R);
     const C = this.spec.pivot;
     const n = this.n;
-    const dx = R[0] - P[0];
-    const dy = R[1] - P[1];
-    const dz = R[2] - P[2];
+    const dx = R[0]! - P[0]!;
+    const dy = R[1]! - P[1]!;
+    const dz = R[2]! - P[2]!;
     // n × (R − C)
-    const rx = R[0] - C[0];
-    const ry = R[1] - C[1];
-    const rz = R[2] - C[2];
+    const rx = R[0]! - C[0];
+    const ry = R[1]! - C[1];
+    const rz = R[2]! - C[2];
     const tx = n[1] * rz - n[2] * ry;
     const ty = n[2] * rx - n[0] * rz;
     const tz = n[0] * ry - n[1] * rx;
     const den = dx * tx + dy * ty + dz * tz;
     if (Math.abs(den) < 1e-12) return NaN;
-    return (dx * Pv[0] + dy * Pv[1] + dz * Pv[2]) / den;
+    return (dx * Pv[0]! + dy * Pv[1]! + dz * Pv[2]!) / den;
   }
 
   /**
@@ -125,14 +125,14 @@ export class Rocker {
    * Returns the rocker's angle.
    */
   element(P: ArrayLike<number>, Pv: ArrayLike<number>, out: Float64Array, outV: Float64Array): number {
-    const theta = this.solveAngle([P[0], P[1], P[2]]);
+    const theta = this.solveAngle([P[0]!, P[1]!, P[2]!]);
     this.pointAt(this.elementArm, theta, out);
     const rate = this.angleRate(P, Pv, theta);
     const C = this.spec.pivot;
     const n = this.n;
-    const ex = out[0] - C[0];
-    const ey = out[1] - C[1];
-    const ez = out[2] - C[2];
+    const ex = out[0]! - C[0];
+    const ey = out[1]! - C[1];
+    const ez = out[2]! - C[2];
     outV[0] = rate * (n[1] * ez - n[2] * ey);
     outV[1] = rate * (n[2] * ex - n[0] * ez);
     outV[2] = rate * (n[0] * ey - n[1] * ex);

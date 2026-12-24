@@ -31,8 +31,8 @@ export { newWheelSample, type ChassisAxleCore, type WheelSample } from './axle-t
 function pack(t: Record<Field, Float64Array>, nodes: number): Float64Array {
   const rows = new Float64Array(nodes * NF);
   for (let f = 0; f < NF; f++) {
-    const a = t[FIELDS[f]];
-    for (let k = 0; k < nodes; k++) rows[k * NF + f] = a[k];
+    const a = t[FIELDS[f]!];
+    for (let k = 0; k < nodes; k++) rows[k * NF + f] = a[k]!;
   }
   return rows;
 }
@@ -44,10 +44,10 @@ export const BEAM_GRID_STEP_M = 0.005;
 /** d/dx of samples `f` on a uniform grid of step h, at index i of n (stride `s` between neighbours). */
 function slopeAt(f: Float64Array, i: number, n: number, h: number, base: number, s: number): number {
   if (n < 2) return 0;
-  if (n === 2) return (f[base + s] - f[base]) / h;
-  if (i === 0) return (-3 * f[base] + 4 * f[base + s] - f[base + 2 * s]) / (2 * h);
-  if (i === n - 1) return (3 * f[base + i * s] - 4 * f[base + (i - 1) * s] + f[base + (i - 2) * s]) / (2 * h);
-  return (f[base + (i + 1) * s] - f[base + (i - 1) * s]) / (2 * h);
+  if (n === 2) return (f[base + s]! - f[base]!) / h;
+  if (i === 0) return (-3 * f[base]! + 4 * f[base + s]! - f[base + 2 * s]!) / (2 * h);
+  if (i === n - 1) return (3 * f[base + i * s]! - 4 * f[base + (i - 1) * s]! + f[base + (i - 2) * s]!) / (2 * h);
+  return (f[base + (i + 1) * s]! - f[base + (i - 1) * s]!) / (2 * h);
 }
 
 /** A point rigid with the knuckle, a wishbone or a rod of an independent corner: where it is for a solved pose. */
@@ -70,12 +70,12 @@ function cornerPoint(spec: AxleSpec<CornerLinkage | PivotLinkage>, solver: Corne
     const B = new Float64Array(3);
     return (pose, out) => {
       solver.carrierPoint(pose, arm.ball, B);
-      const r1 = sub([B[0], B[1], B[2]], arm.front);
+      const r1 = sub([B[0]!, B[1]!, B[2]!], arm.front);
       const r1p = sub(r1, scale(axis, dot(r1, axis)));
       const phi = Math.atan2(dot(axis, cross(r0, r1p)), dot(r0, r1p));
       const c = Math.cos(phi);
       const sn = Math.sin(phi);
-      for (let i = 0; i < 3; i++) out[i] = arm.front[i] + q[i] * c + axq[i] * sn + axis[i] * aq * (1 - c);
+      for (let i = 0; i < 3; i++) out[i] = arm.front[i]! + q[i]! * c + axq[i]! * sn + axis[i]! * aq * (1 - c);
     };
   }
   const rod = rods.find((r) => r.id === on);
@@ -85,7 +85,7 @@ function cornerPoint(spec: AxleSpec<CornerLinkage | PivotLinkage>, solver: Corne
   const K = new Float64Array(3);
   return (pose, out) => {
     solver.point(pose, rod.knuckle, K);
-    for (let i = 0; i < 3; i++) out[i] = rod.body[i] + along * (K[i] - rod.body[i]);
+    for (let i = 0; i < 3; i++) out[i] = rod.body[i]! + along * (K[i]! - rod.body[i]!);
   };
 }
 
@@ -136,10 +136,10 @@ function buildCorner(axle: Axle<CornerLinkage | PivotLinkage>, bar: SwayBarSpec 
     const design = new Float64Array(POSE_SIZE);
     axle.solvePose(0, 0, null, design);
     point(design, p);
-    const z0 = p[2];
+    const z0 = p[2]!;
     for (let i = 0; i < n; i++) {
       point(t.pose.subarray(POSE_SIZE * i, POSE_SIZE * (i + 1)), p);
-      out.barZ[i] = p[2] - z0;
+      out.barZ[i] = p[2]! - z0;
     }
     for (let i = 0; i < n; i++) out.mrBar[i] = slopeAt(out.barZ, i, n, t.step, 0, 1);
   }
@@ -184,7 +184,7 @@ function buildBeam(
     } else {
       solid!.solver.point(state, links[side === 'left' ? 0 : 1], p);
     }
-    return p[2];
+    return p[2]!;
   };
   const record = (state: Float64Array, k: number): void => {
     for (const side of ['left', 'right'] as const) {
@@ -234,8 +234,8 @@ function buildBeam(
   }
   // Bar link heights from design, and the slopes by differences along each axis.
   for (const into of [left, right]) {
-    const z0 = into.barZ[zero + n * zero];
-    for (let k = 0; k < nodes; k++) into.barZ[k] -= z0;
+    const z0 = into.barZ[zero + n * zero]!;
+    for (let k = 0; k < nodes; k++) into.barZ[k]! -= z0;
   }
   for (const [into, own] of [[left, 'L'], [right, 'R']] as const) {
     for (let j = 0; j < n; j++) {

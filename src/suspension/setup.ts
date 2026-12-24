@@ -241,7 +241,7 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
     const res = solver.solve(pose, q0, 0, 40);
     if (!res.ok) throw new Error(`The corner does not assemble with this setup: ${res.worst}`);
     solver.direction(pose, spec.spinAxis, spin);
-    return [-Math.atan2(spin[2], Math.hypot(spin[0], spin[1])), Math.atan2(spin[0], spin[1])];
+    return [-Math.atan2(spin[2]!, Math.hypot(spin[0]!, spin[1]!)), Math.atan2(spin[0]!, spin[1]!)];
   };
   // The factory alignment at this ride height: the angles the hardware as drawn gives at rest.
   const [camber0, toe0] = camberSet || toeSet ? angles(0, tieRodDesign) : [0, 0];

@@ -86,9 +86,9 @@ export class SolidRig {
       out.travel[0] = qL;
       out.travel[1] = qR;
       solver.point(this.state, solver.wheelL, this.p);
-      yL = this.p[1];
+      yL = this.p[1]!;
       solver.point(this.state, solver.wheelR, this.p);
-      yR = this.p[1];
+      yR = this.p[1]!;
     }
     this.axle.measure(this.state, 'left', out.left);
     this.axle.measure(this.state, 'right', out.right);

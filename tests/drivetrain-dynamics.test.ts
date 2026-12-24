@@ -95,7 +95,7 @@ describe('1. no chatter', () => {
     const core = e30();
     const s = new DrivetrainSolver(core);
     const [clutch, sync, brake] = [CLUTCH, 'sync-1', BRAKE].map((id) => elementIndex(core, id));
-    s.command[clutch] = pedalClamp(0);
+    s.command[clutch!] = pedalClamp(0);
     s.command[sync!] = 600;
     s.command[brake!] = 1;
     s.memberTorque[memberIndex(core, CRANK)] = 200;
@@ -396,7 +396,7 @@ describe('elements', () => {
     const crank = memberIndex(core, CRANK);
     // Engine held at 2000 rpm, output braked: everything the crank gives goes into the disc.
     s.drive[crank] = 2000 * (Math.PI / 30);
-    s.phiDot.set([s.drive[crank]!, s.drive[crank]!, 0, 0]);
+    s.phiDot.set([s.drive[crank], s.drive[crank], 0, 0]);
     s.command[elementIndex(core, 'sync-1')] = 600;
     s.command[elementIndex(core, BRAKE)] = 1;
     s.command[clutch] = 0.3;
@@ -409,7 +409,7 @@ describe('elements', () => {
     expect(rise).toBeGreaterThan(0.98 * (s.energy[clutch]! / heat));
     expect(rise).toBeLessThanOrEqual(s.energy[clutch]! / heat);
     // The work is the slip torque times the slip.
-    expect(s.energy[clutch]!).toBeCloseTo(-s.torque[clutch]! * s.drive[crank]!, -2);
+    expect(s.energy[clutch]!).toBeCloseTo(-s.torque[clutch]! * s.drive[crank], -2);
   });
 });
 
@@ -996,7 +996,7 @@ function engineOnCar(): { sim: EngineSim; load: VehicleLoad; cmd: (c: VehicleCom
   const sim = new EngineSim(e30Engine);
   const load = new VehicleLoad(e30Load);
   sim.attach(new LoadedCrank(e30Car.map, load));
-  return { sim, load, cmd: (c) => load.command({ kind: 'vehicle', ...c } as VehicleCommand) };
+  return { sim, load, cmd: (c) => load.command({ kind: 'vehicle', ...c }) };
 }
 const runFor = (sim: EngineSim, seconds: number, each?: (t: number) => void): void => {
   for (let i = 0, n = Math.round(seconds / H); i < n; i++) {
@@ -1436,10 +1436,10 @@ describe('10. the variator', () => {
     s.phiDot[1] = 100;
     s.memberTorque[pi] = 80;
     for (let k = 0; k < 3000; k++) {
-      s.ratioRate[e] = ratioRate(s.ratio[e]!, 0.5, 2, 0.1, H);
+      s.ratioRate[e] = ratioRate(s.ratio[e], 0.5, 2, 0.1, H);
       s.step(H);
       expect(s.state[e]).toBe(LOCKED);
-      expect(Math.abs(s.memberSpeed(pi) - s.ratio[e]! * s.memberSpeed(si))).toBeLessThan(1e-9 * s.memberSpeed(pi));
+      expect(Math.abs(s.memberSpeed(pi) - s.ratio[e] * s.memberSpeed(si))).toBeLessThan(1e-9 * s.memberSpeed(pi));
     }
     expect(s.ratio[e]).toBeLessThan(0.6);
     // The torque on the secondary is i times the primary's: what the primary pushes in, the secondary passes on.

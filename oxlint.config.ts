@@ -35,6 +35,9 @@ export default defineConfig({
     'typescript/no-misused-promises': 'error',
     'typescript/switch-exhaustiveness-check': 'error',
     'typescript/no-explicit-any': 'error',
+    // Both read the types noUncheckedIndexedAccess gives: without it a real check of a missing element looks needless.
+    'typescript/no-unnecessary-type-assertion': 'error',
+    'typescript/no-unnecessary-condition': 'error',
     'typescript/no-unsafe-argument': 'error',
     'typescript/no-unsafe-assignment': 'error',
     'typescript/no-unsafe-member-access': 'error',

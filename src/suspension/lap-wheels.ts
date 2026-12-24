@@ -192,7 +192,7 @@ export function transferMoments(gc: GripChassis, trace: LapTrace, count = 3, gap
       s: i * ds,
       time: trace.t[i]!,
       sector: trace.track.sector[i]!,
-      kind: momentKind(trace.ax[i]!, trace.ay[i]!, trace.av[i]!),
+      kind: momentKind(trace.ax[i]!, trace.ay[i]!, trace.av[i]),
       wheel: k,
       fz: w.fz[k]!,
       staticFz: rest[k]!,

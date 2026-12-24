@@ -203,12 +203,12 @@ export function withZeta(lin: QuarterLinear, rcZeta: number, zeta: number): Quar
 /** Minimum of samples y over x by the parabola through the lowest grid point and its neighbours. */
 function argMin(x: readonly number[], y: Float64Array): number {
   let k = 0;
-  for (let i = 1; i < y.length; i++) if (y[i] < y[k]) k = i;
-  if (k === 0 || k === y.length - 1) return x[k];
-  const [a, b, c] = [y[k - 1], y[k], y[k + 1]];
+  for (let i = 1; i < y.length; i++) if (y[i]! < y[k]!) k = i;
+  if (k === 0 || k === y.length - 1) return x[k]!;
+  const [a, b, c] = [y[k - 1]!, y[k]!, y[k + 1]!];
   const den = a - 2 * b + c;
-  const h = x[k + 1] - x[k];
-  return den > 0 ? x[k] + (h * (a - c)) / (2 * den) : x[k];
+  const h = x[k + 1]! - x[k]!;
+  return den > 0 ? x[k]! + (h * (a - c)) / (2 * den) : x[k]!;
 }
 
 export function roughSweep(rc: ResolvedCorner, raw: RoughScene): RoughSweep {

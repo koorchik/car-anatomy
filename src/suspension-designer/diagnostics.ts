@@ -139,7 +139,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'floaty',
       'warning',
       t('Підвіска розгойдується'),
-      t('Демпфування кузова {axle} лише {zeta}: після нерівності кузов гойдається кілька разів, перш ніж заспокоїться.', { axle: axleName(low), zeta: fmt(zetas[low], 2) }),
+      t('Демпфування кузова {axle} лише {zeta}: після нерівності кузов гойдається кілька разів, перш ніж заспокоїться.', { axle: axleName(low), zeta: fmt(zetas[low]!, 2) }),
       t('Жорсткіші амортизатори або м’якші пружини.'),
     );
   }
@@ -149,7 +149,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'harsh',
       'warning',
       t('Б’є на нерівностях'),
-      t('Демпфування кузова {axle} {zeta}: на малих швидкостях амортизатор майже не пускає колесо, і кожна нерівність іде в кузов.', { axle: axleName(high), zeta: fmt(zetas[high], 2) }),
+      t('Демпфування кузова {axle} {zeta}: на малих швидкостях амортизатор майже не пускає колесо, і кожна нерівність іде в кузов.', { axle: axleName(high), zeta: fmt(zetas[high]!, 2) }),
       t('Зменш демпфування амортизатора на стиску.'),
     );
   }
@@ -159,13 +159,13 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'wheel-hop',
       'warning',
       t('Колесо втрачає дорогу'),
-      t('На дорозі класу B на 90 км/год притискання коліс {axle} коливається на {dlc} % від ваги: на хвилях колесо ледь торкається дороги.', { axle: axleName(hop), dlc: fmt(perf.axles[hop].smooth.dlc * 100) }),
+      t('На дорозі класу B на 90 км/год притискання коліс {axle} коливається на {dlc} % від ваги: на хвилях колесо ледь торкається дороги.', { axle: axleName(hop), dlc: fmt(perf.axles[hop]!.smooth.dlc * 100) }),
       t('Полегши колесо або додай демпфування.'),
     );
   }
   const bottom = perf.axles.findIndex((a) => a.travelReserveM < 0);
   if (bottom >= 0) {
-    const a = perf.axles[bottom];
+    const a = perf.axles[bottom]!;
     add(
       'bottoming',
       'warning',
@@ -180,7 +180,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'shoulder',
       'warning',
       t('Шина працює на плечі'),
-      t('На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече, стирає його й тримає трохи гірше.', { axle: axleName(shoulder), deg: fmt(perf.axles[shoulder].outerCamberRoad * DEG, 1) }),
+      t('На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече, стирає його й тримає трохи гірше.', { axle: axleName(shoulder), deg: fmt(perf.axles[shoulder]!.outerCamberRoad * DEG, 1) }),
       t('Більший від’ємний розвал, більший набір розвалу на стиску або менший крен.'),
     );
   }
@@ -194,7 +194,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'jacking',
       'warning',
       t('Кузов підкидає в повороті'),
-      t('Центр крену {axle} на висоті {h} мм: бічна сила шин піднімає кузов, а розвал колеса в повороті різко змінюється.', { axle: axleName(jacking), h: fmt(perf.axles[jacking].rollCentreM * 1000) }),
+      t('Центр крену {axle} на висоті {h} мм: бічна сила шин піднімає кузов, а розвал колеса в повороті різко змінюється.', { axle: axleName(jacking), h: fmt(perf.axles[jacking]!.rollCentreM * 1000) }),
       t('Опусти внутрішні опори важелів.'),
     );
   }
@@ -204,7 +204,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'roll-centre-below',
       'warning',
       t('Кузов осідає в повороті'),
-      t('Центр крену {axle} на {h} мм нижче дороги: бічна сила тягне кузов донизу, а крен більшає.', { axle: axleName(sinking), h: fmt(-perf.axles[sinking].rollCentreM * 1000) }),
+      t('Центр крену {axle} на {h} мм нижче дороги: бічна сила тягне кузов донизу, а крен більшає.', { axle: axleName(sinking), h: fmt(-perf.axles[sinking]!.rollCentreM * 1000) }),
       t('Підніми внутрішні опори нижнього важеля.'),
     );
   }
@@ -268,7 +268,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
   }
   const joint = perf.axles.findIndex((a) => a.jointUse > 1);
   if (joint >= 0) {
-    const use = perf.axles[joint].jointUse;
+    const use = perf.axles[joint]!.jointUse;
     // On the model's typical points a joint a little past its limit says more of the points than of the car: a real
     // car's half-shaft works, and its hardpoints are not published. Points the visitor set are judged as they are.
     const typical = onTypicalPoints(d, joint === 0 ? 'F' : 'R');

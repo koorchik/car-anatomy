@@ -33,9 +33,9 @@ describe('solid axle rig', () => {
     const solver = rig.axle.solver;
     const zW = spec.wheelCentre[2];
     solver.point(rig.state, solver.wheelL, p);
-    expect(p[1] * Math.sin(phi) + p[2] * Math.cos(phi)).toBeCloseTo(zW + 0.05, 6);
+    expect(p[1]! * Math.sin(phi) + p[2]! * Math.cos(phi)).toBeCloseTo(zW + 0.05, 6);
     solver.point(rig.state, solver.wheelR, p);
-    expect(p[1] * Math.sin(phi) + p[2] * Math.cos(phi)).toBeCloseTo(zW + 0.02, 6);
+    expect(p[1]! * Math.sin(phi) + p[2]! * Math.cos(phi)).toBeCloseTo(zW + 0.02, 6);
   });
 
   it('tilts both wheels by the slope of the axle when one wheel rides a bump', () => {

@@ -14,7 +14,7 @@ import { buildAxleLite } from '../src/suspension/axle-lite.ts';
 
 const overrides = Object.fromEntries(
   process.argv.slice(2).map((a) => {
-    const [k, v] = a.split('=');
+    const [k, v] = a.split('=') as [string, string?];
     return [k, Number(v)];
   }),
 );
@@ -66,6 +66,6 @@ for (const [name, spec] of templates) {
   }
   writeFileSync(`${dir}/${name}.csv`, csv.join('\n') + '\n');
 }
-const widths = rows[0].map((_, j) => Math.max(...rows.map((r) => r[j].length)));
-for (const r of rows) console.log(r.map((x, j) => x.padStart(widths[j])).join('  '));
+const widths = rows[0]!.map((_, j) => Math.max(...rows.map((r) => r[j]!.length)));
+for (const r of rows) console.log(r.map((x, j) => x.padStart(widths[j]!)).join('  '));
 console.log(`\ncurves: ${dir}/<template>.csv`);

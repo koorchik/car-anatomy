@@ -334,7 +334,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
       const shaft = this.mesh(zCylinder(12 * MM, length * MM, 16, 0, 0, (length / 2) * MM), this.halfMaterials[s], 'gbx-axle-halfshaft');
       spin.add(shaft);
       const boot = (z: number, dir: 1 | -1) =>
-        lathe([[44, 0], [46, 12 * dir], [36, 30 * dir], [30, 42 * dir], [22, 56 * dir], [14, 70 * dir]].map(([r, dz]) => [r, z + dz] as [number, number]), 20);
+        lathe(([[44, 0], [46, 12 * dir], [36, 30 * dir], [30, 42 * dir], [22, 56 * dir], [14, 70 * dir]] as Array<[number, number]>).map(([r, dz]) => [r, z + dz] as [number, number]), 20);
       spin.add(this.mesh(merge([boot(0, 1), boot(length, -1)]), rubber, 'gbx-axle-cv'));
       spin.add(this.mesh(merge([zCylinder(48 * MM, 22 * MM, 24, 0, 0, -4 * MM), zCylinder(46 * MM, 26 * MM, 24, 0, 0, (length + 6) * MM)]), this.halfMaterials[s], 'gbx-axle-cv'));
       (spin.userData as { side: number }).side = s;

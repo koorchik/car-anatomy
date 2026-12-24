@@ -144,7 +144,7 @@ export class FrfChart {
     const y1 = PAD.top;
     const lv = [Math.log(this.range[0]), Math.log(this.range[1])];
     const xOf = (hz: number): number => this.xOf(hz);
-    const yOf = (v: number): number => y0 - ((Math.log(Math.max(v, this.range[0] * 1e-3)) - lv[0]) / (lv[1] - lv[0])) * (y0 - y1);
+    const yOf = (v: number): number => y0 - ((Math.log(Math.max(v, this.range[0] * 1e-3)) - lv[0]!) / (lv[1]! - lv[0]!)) * (y0 - y1);
 
     ctx.save();
     ctx.font = '11px "Fira Sans", sans-serif';
@@ -168,7 +168,7 @@ export class FrfChart {
     }
     // The unit in the corner left of the first tick: at the right end it ran into «20» on a phone's narrow chart.
     ctx.textAlign = 'right';
-    ctx.fillText(t('Гц'), x0 - ctx.measureText(fmt(TICKS_HZ[0], 1)).width / 2 - 4, y0 + 3);
+    ctx.fillText(t('Гц'), x0 - ctx.measureText(fmt(TICKS_HZ[0]!, 1)).width / 2 - 4, y0 + 3);
     ctx.textBaseline = 'middle';
     // Gridlines at 1, 2 and 5 of each decade inside the range, labelled where there is room.
     let lastY = Infinity;
@@ -214,7 +214,7 @@ export class FrfChart {
       ctx.lineWidth = width;
       ctx.setLineDash(dash);
       ctx.beginPath();
-      curve.hz.forEach((f, i) => (i === 0 ? ctx.moveTo(xOf(f), yOf(curve[q][i])) : ctx.lineTo(xOf(f), yOf(curve[q][i]))));
+      curve.hz.forEach((f, i) => (i === 0 ? ctx.moveTo(xOf(f), yOf(curve[q][i]!)) : ctx.lineTo(xOf(f), yOf(curve[q][i]!))));
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;

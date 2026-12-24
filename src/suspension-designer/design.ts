@@ -263,7 +263,7 @@ export function axleOf(d: ChassisDesign, end: AxleEnd): Readonly<AxleParams> {
   const out = {} as Record<AxleKey, unknown>;
   const src = d as unknown as Record<string, unknown>;
   const keys = SUFFIXED[end];
-  for (let i = 0; i < AXLE_KEYS.length; i++) out[AXLE_KEYS[i]] = src[keys[i]];
+  for (let i = 0; i < AXLE_KEYS.length; i++) out[AXLE_KEYS[i]!] = src[keys[i]!];
   const axle = Object.freeze(out) as unknown as Readonly<AxleParams>;
   if (!seen) {
     seen = {};

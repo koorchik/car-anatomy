@@ -120,9 +120,9 @@ export class WeightingFilter {
     let v = x;
     for (let i = 0; i < this.count; i++) {
       const o = 5 * i;
-      const y = c[o] * v + z[2 * i];
-      z[2 * i] = c[o + 1] * v - c[o + 3] * y + z[2 * i + 1];
-      z[2 * i + 1] = c[o + 2] * v - c[o + 4] * y;
+      const y = c[o]! * v + z[2 * i]!;
+      z[2 * i] = c[o + 1]! * v - c[o + 3]! * y + z[2 * i + 1]!;
+      z[2 * i + 1] = c[o + 2]! * v - c[o + 4]! * y;
       v = y;
     }
     return v;
@@ -187,7 +187,7 @@ export class WeightedRms {
     const y = this.filter.process(x);
     const y2 = y * y;
     this.total += y2;
-    this.windowSum += y2 - this.ring[this.head];
+    this.windowSum += y2 - this.ring[this.head]!;
     this.ring[this.head] = y2;
     this.head = (this.head + 1) % this.ring.length;
     if (this.filled < this.ring.length) this.filled++;

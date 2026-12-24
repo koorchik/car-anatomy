@@ -14,7 +14,6 @@ import { newCornerSample } from '../suspension/kinematics.ts';
 import { CornerSolver } from '../suspension/solve.ts';
 import { Axle } from '../suspension/kinematics.ts';
 import { PIVOT_TYPICAL, pivotLayout, type PivotLayout } from '../suspension/templates/pivot.ts';
-import type { PivotLinkage } from '../suspension/spec.ts';
 import { axleGeometryOf } from './geometry.ts';
 import { designCorner, specCorner } from './page-cars.ts';
 import { chassisToSpec } from './to-spec.ts';
@@ -70,8 +69,8 @@ export function rollCentreBySweep(design: ChassisDesign, end: AxleEnd, sweeps: r
     if (g instanceof Error) throw g;
     const spec = g.spec;
     if (spec.linkage.kind !== 'pivot') throw new Error('A pivot design gave another axle');
-    const axle = new Axle({ ...spec, linkage: spec.linkage as PivotLinkage }, { table: false });
+    const axle = new Axle({ ...spec, linkage: spec.linkage }, { table: false });
     axle.measure(CornerSolver.identity(), 0, 0, s);
-    return { sweepDeg, rcMm: s.rcHeight * 1000, pivotMm: (spec.linkage as PivotLinkage).axisA[2] * 1000 };
+    return { sweepDeg, rcMm: s.rcHeight * 1000, pivotMm: spec.linkage.axisA[2] * 1000 };
   });
 }

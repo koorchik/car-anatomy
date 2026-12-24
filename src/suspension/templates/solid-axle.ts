@@ -333,5 +333,5 @@ export function damperLengthAt(spec: AxleSpec<SolidAxleLinkage>, travel: number)
   }
   const p = [0, 0, 0];
   solver.point(state, d.wheel, p);
-  return dist(d.body, [p[0], p[1], p[2]]);
+  return dist(d.body, [p[0]!, p[1]!, p[2]!]);
 }

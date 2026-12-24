@@ -181,7 +181,7 @@ describe('the Wrangler YJ\'s steered axle', () => {
       // Within 3 mm: the tube's radius and its facets, and the drag link's ball joints let its end leave the plane.
       expect(off(internal.dragArc, end.x, end.y)).toBeLessThan(0.3);
       rig.beam!.axle.solver.point(rig.beamAt(1, heave)!.state, lateral.axle, p);
-      expect(off(internal.trackArc, p[1] * 10, p[2] * 10)).toBeLessThan(0.3);
+      expect(off(internal.trackArc, p[1]! * 10, p[2]! * 10)).toBeLessThan(0.3);
     }
     for (const view of ['solid', 'xray', 'mechanism'] as const) {
       model.setView(view);
@@ -385,7 +385,7 @@ describe('the Corvair\'s box and relay linkage', () => {
       m.update({ theta: k * rig.thetaLock, heaveM: 0 });
       m.group.updateMatrixWorld(true);
       const points = moving.flatMap((mesh) => {
-        const pos = (mesh.geometry as THREE.BufferGeometry).getAttribute('position') as THREE.BufferAttribute;
+        const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
         const out: THREE.Vector3[] = [];
         for (let i = 0; i < pos.count; i += 3) out.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
         return out;
@@ -397,9 +397,9 @@ describe('the Corvair\'s box and relay linkage', () => {
           box.setFromObject(o).expandByScalar(0.03);
           const near = points.filter((v) => box.containsPoint(v));
           if (!near.length) continue;
-          const geometry = o.geometry as THREE.BufferGeometry;
+          const geometry = o.geometry;
           const pos = geometry.getAttribute('position') as THREE.BufferAttribute;
-          const index = geometry.index as THREE.BufferAttribute | null;
+          const index = geometry.index;
           const n = index ? index.count : pos.count;
           for (let t = 0; t < n; t += 3) {
             for (const [v, c] of [tri.a, tri.b, tri.c].entries()) c.fromBufferAttribute(pos, index ? index.getX(t + v) : t + v).applyMatrix4(o.matrixWorld);

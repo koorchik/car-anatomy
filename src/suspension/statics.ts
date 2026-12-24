@@ -111,22 +111,22 @@ export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new P
       // Jacobian by central differences (positions in m and rad alike).
       const h = 1e-7;
       for (let j = 0; j < n; j++) {
-        const x0 = p[j];
+        const x0 = p[j]!;
         p[j] = x0 + h;
         sim.accelerations(p, v, r1, false);
-        for (let i = 0; i < n; i++) J[i * n + j] = r1[i];
+        for (let i = 0; i < n; i++) J[i * n + j] = r1[i]!;
         p[j] = x0 - h;
         sim.accelerations(p, v, r1, false);
-        for (let i = 0; i < n; i++) J[i * n + j] = (J[i * n + j] - r1[i]) / (2 * h);
+        for (let i = 0; i < n; i++) J[i * n + j] = (J[i * n + j]! - r1[i]!) / (2 * h);
         p[j] = x0;
       }
-      for (let i = 0; i < n; i++) dx[i] = -r[i];
+      for (let i = 0; i < n; i++) dx[i] = -r[i]!;
       if (solveLinear(J, dx, n) === 0) throw new Error('The chassis has no steady state here: singular');
       // Damped: halve the step until the residual drops.
       const before = norm(r);
       let t = 1;
       for (let k = 0; k < 30; k++) {
-        for (let i = 0; i < n; i++) trial[i] = p[i] + t * dx[i];
+        for (let i = 0; i < n; i++) trial[i] = p[i]! + t * dx[i]!;
         sim.accelerations(trial, v, r1, false);
         if (norm(r1) < before || k === 29) break;
         t /= 2;
@@ -144,9 +144,9 @@ export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new P
   const o = sim.observe();
   const c = chassis;
   const arr = (a: ArrayLike<number>): number[] => Array.from(a);
-  const transfer: [number, number] = [(o.fz[1] - o.fz[0]) / 2, (o.fz[3] - o.fz[2]) / 2];
+  const transfer: [number, number] = [(o.fz[1]! - o.fz[0]!) / 2, (o.fz[3]! - o.fz[2]!) / 2];
   const restSupport = c.restSupportN;
-  const rollOf = (k: 0 | 1): number => (o.travel[2 * k + 1] - o.travel[2 * k]) / (c.corners[2 * k].y - c.corners[2 * k + 1].y);
+  const rollOf = (k: 0 | 1): number => (o.travel[2 * k + 1]! - o.travel[2 * k]!) / (c.corners[2 * k]!.y - c.corners[2 * k + 1]!.y);
   return {
     ay,
     ax,
@@ -164,11 +164,11 @@ export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new P
     geometricN: arr(o.geometricN),
     unsprungN: arr(o.unsprungN),
     antiN: arr(o.antiN),
-    elasticN: arr(o.elasticN).map((s, i) => s - restSupport[i]),
+    elasticN: arr(o.elasticN).map((s, i) => s - restSupport[i]!),
     suspensionRoll: [rollOf(0), rollOf(1)],
     transfer,
     frontTransferShare: transfer[0] / (transfer[0] + transfer[1]),
-    longitudinalTransfer: o.fz[0] + o.fz[1] - c.corners[0].staticN - c.corners[1].staticN,
+    longitudinalTransfer: o.fz[0]! + o.fz[1]! - c.corners[0].staticN - c.corners[1].staticN,
     impossible: o.impossible,
     iterations,
     residual,
@@ -186,8 +186,8 @@ export interface AxleRollStiffness { springs: number; bar: number; beam: number;
  */
 export function axleRollStiffness(chassis: Chassis, k: 0 | 1): AxleRollStiffness {
   const ax = chassis.axles[k];
-  const cL = chassis.corners[2 * k];
-  const cR = chassis.corners[2 * k + 1];
+  const cL = chassis.corners[2 * k]!;
+  const cR = chassis.corners[2 * k + 1]!;
   const L = newWheelSample();
   const R = newWheelSample();
   const bar = chassis.bars[k];
@@ -270,54 +270,54 @@ export function rollModel(chassis: Chassis): RollModel {
   for (const k of [0, 1] as const) {
     c.axles[k].sample(0, 0, L, R);
     rc.push(L.rcHeight);
-    hu.push((c.corners[2 * k].restWheelZM + c.corners[2 * k + 1].restWheelZM) / 2);
+    hu.push((c.corners[2 * k]!.restWheelZM + c.corners[2 * k + 1]!.restWheelZM) / 2);
     // The left wheel centre's sideways slope in roll (the other wheel opposite), from where it sits.
-    hwc.push(hu[k] + L.wheelY * (L.tanBetaWC - L.tanBetaWCCross));
-    kt.push(c.corners[2 * k].tyre.kt);
+    hwc.push(hu[k]! + L.wheelY * (L.tanBetaWC - L.tanBetaWCCross));
+    kt.push(c.corners[2 * k]!.tyre.kt);
   }
   const [xf, xr] = c.axleX;
-  const rollAxisM = rc[1] + ((rc[0] - rc[1]) * (s.cgX - xr)) / (xf - xr);
+  const rollAxisM = rc[1]! + ((rc[0]! - rc[1]!) * (s.cgX - xr)) / (xf - xr);
   const hs = s.cgHeightM;
   const hPrimeM = hs - rollAxisM;
   const K = [stiffness[0].total, stiffness[1].total];
-  const total = K[0] + K[1];
+  const total = K[0]! + K[1]!;
   // Two tracks per axle: between the contact points (the arms of the vertical forces, t_C) and between the wheel
   // centres (what a body roll moves the travels by, t_W); they differ by the static camber.
-  const mu = [0, 1].map((k) => 2 * c.corners[2 * k].unsprungKg);
-  const msAxle = [0, 1].map((k) => c.massKg * c.lateralShare[k] - mu[k]);
+  const mu = [0, 1].map((k) => 2 * c.corners[2 * k]!.unsprungKg);
+  const msAxle = [0, 1].map((k) => c.massKg * c.lateralShare[k]! - mu[k]!);
   const tC = [c.tracks[0], c.tracks[1]];
-  const tW = [0, 1].map((k) => c.corners[2 * k].y - c.corners[2 * k + 1].y);
+  const tW = [0, 1].map((k) => c.corners[2 * k]!.y - c.corners[2 * k + 1]!.y);
   // T_k = K_k·φ_s,k/t_W + A_k·a_y and φ_s,k = φ − e_k·T_k, so T_k = c_k·(K_k·φ/t_W + A_k·a_y).
-  const A = [0, 1].map((k) => (c.massKg * c.lateralShare[k] * rc[k]) / tC[k] - (mu[k] * (hwc[k] - hu[k])) / tW[k]);
-  const e = [0, 1].map((k) => 2 / (kt[k] * tW[k]));
-  const ck = [0, 1].map((k) => 1 / (1 + (e[k] * K[k]) / tW[k]));
-  const rho = [0, 1].map((k) => tW[k] / tC[k]);
+  const A = [0, 1].map((k) => (c.massKg * c.lateralShare[k]! * rc[k]!) / tC[k]! - (mu[k]! * (hwc[k]! - hu[k]!)) / tW[k]!);
+  const e = [0, 1].map((k) => 2 / (kt[k]! * tW[k]!));
+  const ck = [0, 1].map((k) => 1 / (1 + (e[k]! * K[k]!) / tW[k]!));
+  const rho = [0, 1].map((k) => tW[k]! / tC[k]!);
   let D = -s.massKg * G * hs;
-  let N = hs * c.massKg - mu[0] * (hs - hu[0]) - mu[1] * (hs - hu[1]);
+  let N = hs * c.massKg - mu[0]! * (hs - hu[0]!) - mu[1]! * (hs - hu[1]!);
   for (const k of [0, 1]) {
-    D += (tC[k] * ck[k] * K[k]) / tW[k] + msAxle[k] * G * rc[k] * rho[k] * (1 - (e[k] * ck[k] * K[k]) / tW[k]);
-    N += -tC[k] * ck[k] * A[k] + msAxle[k] * G * rc[k] * rho[k] * e[k] * ck[k] * A[k];
+    D += (tC[k]! * ck[k]! * K[k]!) / tW[k]! + msAxle[k]! * G * rc[k]! * rho[k]! * (1 - (e[k]! * ck[k]! * K[k]!) / tW[k]!);
+    N += -tC[k]! * ck[k]! * A[k]! + msAxle[k]! * G * rc[k]! * rho[k]! * e[k]! * ck[k]! * A[k]!;
   }
   const gradient = N / D;
-  const suspensionGradient = [0, 1].map((k) => gradient - e[k] * ck[k] * ((K[k] * gradient) / tW[k] + A[k])) as [number, number];
+  const suspensionGradient = [0, 1].map((k) => gradient - e[k]! * ck[k]! * ((K[k]! * gradient) / tW[k]! + A[k]!)) as [number, number];
   const transferPerAy = [0, 1].map((k) => {
-    const elastic = (K[k] * suspensionGradient[k]) / tW[k];
-    const geometric = (msAxle[k] * rc[k]) / tC[k];
-    const unsprung = mu[k] * (rc[k] / tC[k] - (hwc[k] - hu[k]) / tW[k]);
+    const elastic = (K[k]! * suspensionGradient[k]!) / tW[k]!;
+    const geometric = (msAxle[k]! * rc[k]!) / tC[k]!;
+    const unsprung = mu[k]! * (rc[k]! / tC[k]! - (hwc[k]! - hu[k]!) / tW[k]!);
     return { elastic, geometric, unsprung, total: elastic + geometric + unsprung };
   }) as [TransferTerms, TransferTerms];
   return {
     stiffness,
-    tyreStiffness: [(kt[0] * tW[0] ** 2) / 2, (kt[1] * tW[1] ** 2) / 2],
-    rollCentre: [rc[0], rc[1]],
-    wheelCentreLine: [hwc[0], hwc[1]],
+    tyreStiffness: [(kt[0]! * tW[0]! ** 2) / 2, (kt[1]! * tW[1]! ** 2) / 2],
+    rollCentre: [rc[0]!, rc[1]!],
+    wheelCentreLine: [hwc[0]!, hwc[1]!],
     rollAxisM,
     hPrimeM,
     textbookGradient: (s.massKg * hPrimeM) / (total - s.massKg * G * hPrimeM),
     gradient,
     suspensionGradient,
     transferPerAy,
-    frontStiffnessShare: K[0] / total,
+    frontStiffnessShare: K[0]! / total,
   };
 }
 
@@ -396,11 +396,11 @@ export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: numb
 export function understeer(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre | AxleTyres; steady?: SteadyState } = {}): Understeer {
   const tyres = onBothAxles(options.tyre ?? chassisTyres(chassis));
   const s = options.steady ?? settle(chassis, ay);
-  const gamma = (i: number): number => (options.camber ? inclinationOf(i % 2 === 0 ? 'left' : 'right', s.camberRoad[i]) : 0);
+  const gamma = (i: number): number => (options.camber ? inclinationOf(i % 2 === 0 ? 'left' : 'right', s.camberRoad[i]!) : 0);
   const alpha = ([0, 1] as const).map((k) =>
-    axleSlipAngle(tyres[k], s.fz[2 * k], s.fz[2 * k + 1], gamma(2 * k), gamma(2 * k + 1), chassis.massKg * ay * chassis.lateralShare[k]),
+    axleSlipAngle(tyres[k], s.fz[2 * k]!, s.fz[2 * k + 1]!, gamma(2 * k), gamma(2 * k + 1), chassis.massKg * ay * chassis.lateralShare[k]),
   );
-  return { ay, alphaFront: alpha[0], alphaRear: alpha[1], angle: Math.sign(ay) * (alpha[1] - alpha[0]) };
+  return { ay, alphaFront: alpha[0]!, alphaRear: alpha[1]!, angle: Math.sign(ay) * (alpha[1]! - alpha[0]!) };
 }
 
 /** Understeer gradient at `ay`, rad per g of lateral acceleration: d(α_f − α_r)/d(a_y/g) by a central difference.
@@ -424,8 +424,8 @@ export function liftOff(chassis: Chassis, maxAy = 1.5 * G): { ay: number; corner
   const [front, rear] = maxAy >= 0 ? [0, 2] : [1, 3];
   const inner = (ay: number): { load: number; corner: number } => {
     const s = settle(chassis, ay, sim);
-    const corner = s.fz[front] < s.fz[rear] ? front : rear;
-    return { load: Math.min(s.fz[front], s.fz[rear]), corner };
+    const corner = s.fz[front]! < s.fz[rear]! ? front : rear;
+    return { load: Math.min(s.fz[front]!, s.fz[rear]!), corner };
   };
   let top: { load: number; corner: number };
   try {

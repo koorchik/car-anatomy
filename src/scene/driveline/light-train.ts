@@ -219,7 +219,7 @@ export class LightTrain extends DrivelineTrain {
         const spin = new THREE.Group();
         group.add(spin);
         spin.add(this.mesh(zCylinder(12 * MM, length * MM, 16, 0, 0, (length / 2) * MM), this.halfMaterials[a * 2 + s]!, 'halfshaft'));
-        const boot = (z: number, dir: 1 | -1) => lathe([[42, 0], [44, 12 * dir], [34, 30 * dir], [24, 50 * dir], [14, 66 * dir]].map(([r, dz]) => [r, z + dz] as [number, number]), 20);
+        const boot = (z: number, dir: 1 | -1) => lathe(([[42, 0], [44, 12 * dir], [34, 30 * dir], [24, 50 * dir], [14, 66 * dir]] as Array<[number, number]>).map(([r, dz]) => [r, z + dz] as [number, number]), 20);
         spin.add(this.mesh(merge([boot(0, 1), boot(length, -1)]), this.rubber, 'halfshaft'));
         this.halfSpins.push({ spin, axisSign: s === 1 ? -1 : 1 });
       }
@@ -234,8 +234,8 @@ export class LightTrain extends DrivelineTrain {
     const under: Vec3[] = [];
     for (let k = 0; k < 4; k++) {
       const a = k < 2 ? 0 : 1;
-      const at: Vec3 = [a === 0 ? this.frontX : this.rearX, (k % 2 === 0 ? 1 : -1) * (this.tracks[a]! / 2), this.tyreR[a]!];
-      this.buildWheel(k, { at, radiusMm: this.tyreR[a]! * 1000, widthMm, rimMm, rimWidthMm: RIM_WIDTH }, alloy, marker);
+      const at: Vec3 = [a === 0 ? this.frontX : this.rearX, (k % 2 === 0 ? 1 : -1) * (this.tracks[a] / 2), this.tyreR[a]];
+      this.buildWheel(k, { at, radiusMm: this.tyreR[a] * 1000, widthMm, rimMm, rimWidthMm: RIM_WIDTH }, alloy, marker);
       under.push([at[0], at[1], 0]);
     }
     this.buildRoads(under, false);
