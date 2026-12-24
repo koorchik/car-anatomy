@@ -1,4 +1,6 @@
-// Builds a load from its description, the same way on the audio thread and the main thread.
+// Builds a load from its description on the audio thread, which knows every kind from the start. The main thread builds
+// its copy the same way from the kinds its chunks have registered (load-registry.ts): imported there, this file would
+// bring every load and its drivetrain to every page. tests/load-registry.test.ts holds the two together.
 
 import { AutomaticLoad } from '../vehicle/automatic-load.ts';
 import { CvtLoad } from '../vehicle/cvt-load.ts';
@@ -6,10 +8,8 @@ import { HybridLoad } from '../vehicle/hybrid-load.ts';
 import { LapTraceLoad } from '../vehicle/lap-trace-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { DynoLoad } from './dyno-load.ts';
-import type { CrankLoad, LoadSpec } from './load.ts';
-
-/** A load both threads can have hands its state over between them: the types ask for it of every kind. */
-export type SharedLoad = CrankLoad & Required<Pick<CrankLoad, 'snapshot' | 'restore'>>;
+import type { LoadSpec } from './load.ts';
+import type { SharedLoad } from './load-registry.ts';
 
 export function createLoad(spec: LoadSpec): SharedLoad {
   switch (spec.kind) {
