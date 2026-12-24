@@ -4,7 +4,7 @@
 // at the input speed (runs.ts forceFromInput, which applies them as the core does; tests/drivetrain-powertrain.test.ts
 // holds the two within 1 %). The driver is in the gear that pulls hardest; shifts take no time, because the
 // quasi-steady lap has none; below the launch speed in first the clutch slips with the engine held where the gearbox
-// pages launch (runs.ts RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
+// pages launch (launch-protocol.ts, RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
 // No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive, lapAwdDrive).
 
 import { type CrankRpm, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type RadPerS, RPM_PER_RAD_S } from '../shared/units.ts';
@@ -12,7 +12,8 @@ import type { DriveSample, Powertrain } from '../vehicle/powertrain.ts';
 import { overallRatio, primaryRadius, type AwdDrive } from './awd.ts';
 import { awdForceFromInput } from './awd-figures.ts';
 import type { CarDrive, CarGear } from './car-model.ts';
-import { forceFromInput, RUN } from './runs.ts';
+import { RUN } from './launch-protocol.ts';
+import { forceFromInput } from './runs.ts';
 
 
 export interface DrivetrainPowertrainOptions {

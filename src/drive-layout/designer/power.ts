@@ -11,7 +11,8 @@ import { motorLimitNm, type MotorAxleSpec } from '../../drivetrain/control/motor
 import { drivelineDrive } from '../../drivetrain/driveline.ts';
 import { electricBodyOf, electricDriveOf } from '../../drivetrain/electric.ts';
 import { awdRunMasses } from '../../drivetrain/launch-spec.ts';
-import { launchOmega, RUN, runMasses } from '../../drivetrain/runs.ts';
+import { launchOmega, RUN, shiftOmega } from '../../drivetrain/launch-protocol.ts';
+import { runMasses } from '../../drivetrain/runs.ts';
 import { shiftBreaks } from '../../drivetrain/shift-break.ts';
 import { Kilograms, Metres, type MetresPerS, Newtons, RadPerS, Seconds } from '../../shared/units.ts';
 import { FL } from '../../vehicle/wheel-bus.ts';
@@ -55,7 +56,7 @@ function layoutOf(d: DrivelineDesign, donor: GearedDonor): Layout {
     radiusM: Metres(awd ? primaryRadius(awd) : drive.radius[one!.driven[0]]!),
     byFront: awd ? primaryAxle(awd.centre) === 'front' : one!.driven[0] === FL,
     powerShift: isDualClutch(drive.box),
-    breaks: shiftBreaks(drive, RadPerS((drive.map.limitRpm - RUN.shiftMarginRpm) * (Math.PI / 30)), Seconds(RUN.shiftS), Newtons(RUN.sleeveN)),
+    breaks: shiftBreaks(drive, shiftOmega(drive), Seconds(RUN.shiftS), Newtons(RUN.sleeveN)),
     spinning: { locked: over(masses.locked), down: over(masses.down), body: Kilograms(masses.body - drivingMassKg(donor.car)) },
   };
   if (layouts.size >= KEPT) layouts.delete(layouts.keys().next().value!);

@@ -1,9 +1,7 @@
 // The standing start of any drive in a few milliseconds (stage V9a): quasiStaticRun of runs.ts, the gearbox section's
 // 0–100, taken to both axles, to a slippery road and to motors, for the designer to run on every change. It follows the
-// protocol of the K2 launch (k2-runs.ts), which is that of runs.ts and awd-runs.ts: the engine held at the launch speed
-// while the clutch brings its torque in over RUN.launchRampS, 98 % of what the driven tyres hold, a pause with the clutch
-// open at each shift, or none behind a dual-clutch box. With motors it is k2-electric.ts's: the foot goes down in
-// FOOT_S, each axle follows its load and its control keeps the slip.
+// protocol of all of them (launch-protocol.ts), with RUN.gripTarget of what the driven tyres hold. With motors it is
+// k2-electric.ts's: the foot goes down in FOOT_S, each axle follows its load and its control keeps the slip.
 //
 // The car is one mass per gear on a pitch balance; the wheels turn faster than the road by the steady slip of the force
 // they pull. What differs from the site's own quasi-static run is only its speed: a longer step and a table of the
@@ -13,7 +11,7 @@
 import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
 import { SLIP_FLOOR_MS, SLIP_TARGET } from '../../drivetrain/control/motors.ts';
 import type { CarGear } from '../../drivetrain/car-model.ts';
-import { RUN } from '../../drivetrain/runs.ts';
+import { LaunchProtocol, QUASI_RULES, RUN, shiftOmega, SLIP_SPEED } from '../../drivetrain/launch-protocol.ts';
 import type { SpinLossDef } from '../../drivetrain/spec.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import { CrankRadPerS, type Kilograms, KmPerH, type Metres, MetresPerS, NewtonMetres, Newtons, Radians, RadPerS, RPM_PER_RAD_S, Seconds, SlipRatio } from '../../shared/units.ts';
@@ -26,8 +24,6 @@ import { frontForceN, mostThrustN, type LinkLaw } from './link-law.ts';
 const HUNDRED = 100 / 3.6;
 /** Step of the run, s: every time of the protocol is a whole number of them. @source drivetrains/numerics */
 const STEP_S = 0.01;
-/** Below this road speed the wheels count as turning with the road, m/s (runs.ts). @source drivetrains/designer-launch */
-const SLIP_FROM_MS = 3;
 /** Points of the tyre's tables: over the load, and over the share of the peak force. @source drivetrains/numerics */
 const LOADS = 48;
 /** @source drivetrains/numerics */
@@ -148,6 +144,13 @@ export function gearedForceN(p: GearedPower, gear: CarGear, nm: NewtonMetres, om
   return Newtons((p.outside * p.outsideEfficiency * gear.ratio * (gear.efficiency * nm - spin)) / p.radiusM);
 }
 
+/** The protocol of an engine's start. The steps are whole hundredths, so its times are met to rounding. */
+const startOf = (p: GearedPower): LaunchProtocol =>
+  new LaunchProtocol(
+    { launchOmega: p.launchOmega, gears: p.gears.map((_, k) => ({ shiftOmega: shiftOmega(p), pauseS: p.breaks[k] ?? Seconds(0) })) },
+    { ...QUASI_RULES, upshift: p.powerShift ? 'at-once' : 'lift', slack: { omega: 0, s: 1e-9 } },
+  );
+
 /**
  * The launch. `lawAt` gives the link's bounds `t` seconds into it at the speed `v`: a coupling needs time to close. `mu`
  * is every wheel's surface as a share of dry friction.
@@ -157,13 +160,9 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
   const { massKg: m, tyre, roadLoad } = car;
   const weight = m * G;
   const lever = car.cgHeightM / car.wheelbaseM;
-  const shift = power.kind === 'engine' ? (power.map.limitRpm - RUN.shiftMarginRpm) / RPM_PER_RAD_S : 0;
   const limit = power.kind === 'engine' ? power.map.limitRpm / RPM_PER_RAD_S : Number.POSITIVE_INFINITY;
   const topGear = power.kind === 'engine' ? power.gears.length - 1 : 0;
-  let phase: 'launch' | 'drive' | 'lift' | 'shift' = 'launch';
-  let g = 0;
-  let since = 0;
-  let back = Number.NEGATIVE_INFINITY;
+  const start = power.kind === 'engine' ? startOf(power) : null;
   let v = 0;
   let a = 0;
   let toHundredS: number | null = null;
@@ -174,6 +173,7 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
   let steps = 0;
   for (; steps * STEP_S < MAX_S; steps++) {
     const t = steps * STEP_S;
+    start?.at(t);
     const loadR = Math.min(weight, (1 - car.frontShare) * weight + m * a * lever);
     const loadF = weight - loadR;
     const peakF = 2 * mu * tyre.peakN(Newtons(loadF / 2));
@@ -183,7 +183,7 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
     let onGrip = false;
     if (power.kind === 'motors') {
       // The control lets each axle slip by SLIP_TARGET, or by SLIP_FLOOR_MS near standstill.
-      const kept = tyre.shareAt(Math.max(SLIP_TARGET, SLIP_FLOOR_MS / Math.max(v, SLIP_FROM_MS)) / mu);
+      const kept = tyre.shareAt(Math.max(SLIP_TARGET, SLIP_FLOOR_MS / Math.max(v, SLIP_SPEED)) / mu);
       const foot = Math.min(1, t / FOOT_S);
       // What spins the axle up never reaches its tyres; on the slip limit it is the motor's own business.
       const { spinning } = power;
@@ -193,49 +193,36 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
       a = Math.max(0, Math.min(front, kept * peakF) + Math.min(rear, kept * peakR) - resist) / spinning.body;
     } else {
       const { masses } = power;
+      const run = start!;
       const hold = mostThrustN(law, Newtons(RUN.gripTarget * peakF), Newtons(RUN.gripTarget * peakR));
       const thrust = Math.max(0, masses.body * a + resist);
       let slip = 0;
-      if (v > SLIP_FROM_MS) {
+      if (v > SLIP_SPEED) {
         const front = frontForceN(law, Newtons(Math.min(thrust, hold)), Newtons(peakF), Newtons(peakR), peakF / (peakF + peakR));
         const share = power.byFront ? front / peakF : (thrust - front) / peakR;
         slip = tyre.slipAt(Math.min(share, 1)) * mu;
       }
-      const gear = power.gears[g]!;
+      const gear = power.gears[run.gear]!;
       const omegaIn = ((v * (1 + slip)) / power.radiusM) * power.outside * gear.ratio;
-      if (phase === 'launch') {
-        const engine = gearedForceN(power, gear, NewtonMetres(fullLoadTorque(power.map, power.launchOmega) * Math.min(1, t / RUN.launchRampS)), RadPerS(omegaIn));
-        const [byEngine, byGrip] = [(engine - resist) / masses.down[g]!, (hold - resist) / masses.body];
+      run.revs(omegaIn);
+      run.footUp();
+      const share = run.share();
+      if (run.phase === 'launch') {
+        const engine = gearedForceN(power, gear, NewtonMetres(fullLoadTorque(power.map, power.launchOmega) * share), RadPerS(omegaIn));
+        const [byEngine, byGrip] = [(engine - resist) / masses.down[run.gear]!, (hold - resist) / masses.body];
         onGrip = byGrip < byEngine;
         a = Math.max(0, Math.min(byEngine, byGrip));
-        if (omegaIn >= power.launchOmega) phase = 'drive';
-      } else if (phase !== 'shift') {
-        if (phase === 'drive' && omegaIn >= shift && g < power.gears.length - 1) {
-          if (power.powerShift) g++;
-          else {
-            phase = 'lift';
-            since = t;
-          }
-        }
-        const ramp = phase === 'lift' ? Math.max(0, 1 - (t - since) / RUN.torqueRampS) : Math.min(1, (t - back) / RUN.torqueRampS);
+        run.met(omegaIn);
+      } else if (run.broken) {
+        a = -resist / masses.down[run.next]!;
+        run.sleeveIn(true);
+      } else {
         // Past the last gear there is no shift, and on the limiter the engine gives nothing more.
-        const nm = g === topGear && omegaIn >= limit ? 0 : fullLoadTorque(power.map, CrankRadPerS(omegaIn));
-        const engine = gearedForceN(power, gear, NewtonMetres(ramp * nm), RadPerS(omegaIn));
-        const [byEngine, byGrip] = [(engine - resist) / masses.locked[g]!, (ramp * hold - resist) / masses.body];
-        onGrip = phase === 'drive' && byGrip < byEngine;
+        const nm = run.gear === topGear && omegaIn >= limit ? 0 : fullLoadTorque(power.map, CrankRadPerS(omegaIn));
+        const engine = gearedForceN(power, gear, NewtonMetres(share * nm), RadPerS(omegaIn));
+        const [byEngine, byGrip] = [(engine - resist) / masses.locked[run.gear]!, (share * hold - resist) / masses.body];
+        onGrip = run.phase === 'drive' && byGrip < byEngine;
         a = Math.min(byEngine, byGrip);
-        if (phase === 'lift' && t - since >= RUN.torqueRampS - 1e-9) {
-          phase = 'shift';
-          since = t;
-        }
-      }
-      if (phase === 'shift') {
-        a = -resist / masses.down[g + 1]!;
-        if (t - since >= power.breaks[g]! - 1e-9) {
-          g++;
-          phase = 'drive';
-          back = t;
-        }
       }
     }
     const next = Math.max(0, v + a * STEP_S);
@@ -250,7 +237,7 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
     if (toHundredS !== null && t >= 5) break;
     // The hill of its own resistance: the car goes no faster than this. An engine whose torque is only coming back after a
     // shift says nothing of the kind: the gear has not pulled yet.
-    if (t >= 5 && a < SETTLED_MS2 && phase === 'drive' && g === topGear && t - back >= RUN.torqueRampS) break;
+    if (t >= 5 && a < SETTLED_MS2 && start?.phase === 'drive' && start.gear === topGear && t - start.back >= RUN.torqueRampS) break;
   }
   return { toHundredS: toHundredS as Seconds | null, topKmh: KmPerH(topKmh), at5sKmh: KmPerH(at5sKmh), gripShare: gripped / Math.max(1, driven) };
 }

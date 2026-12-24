@@ -8,7 +8,7 @@ import { drivelineById } from '../src/data/drivelines.ts';
 import { LAUNCH_DISTANCE_M, LAUNCH_LANES, textbookLimitG } from '../src/drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
 import type { LaneRun, RaceRuns } from '../src/drive-layout/launch-replay.ts';
-import { RUN } from '../src/drivetrain/runs.ts';
+import { RUN } from '../src/drivetrain/launch-protocol.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
 import { itemNavModel } from '../src/shell/nav.ts';

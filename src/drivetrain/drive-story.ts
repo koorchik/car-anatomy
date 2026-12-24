@@ -15,7 +15,7 @@
 
 import type { EngineSim } from '../engine/sim.ts';
 import { brakeTorque, mapValue } from '../engine/torque-map.ts';
-import { CrankRpm, MetresPerS, Newtons, RadPerS, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
+import { CrankRpm, MetresPerS, Newtons, RadPerS, RPM_PER_RAD_S, Seconds, type SlipRatio } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
@@ -24,6 +24,7 @@ import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { overallRatio, type AwdDrive } from './awd.ts';
 import type { CarDrive } from './car-model.ts';
 import { CLOSE_S } from './control/manual.ts';
+import { allowedSlip } from './launch-protocol.ts';
 import { inputForForce, slipFor } from './runs.ts';
 import { LOCKED } from './solver.ts';
 
@@ -79,8 +80,6 @@ export const LIFT_S = Seconds(0.1);
 const SETTLE_S = 0.4;
 /** The driver's foot follows what they want with this time constant, s [estimate]. @source gearboxes/story-driver */
 const FOOT_S = 0.08;
-/** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). @source gearboxes/story-driver */
-const SLIP_SPEED = 3;
 /** Share of the driven tyres' peak force the driver's foot asks for [estimate]. @source gearboxes/story-driver */
 const GRIP_SHARE = 0.95;
 /** The driver feels the wheels' slip over this time, s [estimate]: slower than the shunt, so it does not chase it. @source gearboxes/story-driver */
@@ -125,7 +124,7 @@ export class DriveStory {
   private want = 0;
   /** The wheels' slip as the driver feels it, over the allowed slip. */
   private felt = 0;
-  private readonly peakSlip: number;
+  private readonly peakSlip: SlipRatio;
   private readonly tyre;
 
   constructor(cd: CarDrive, load: VehicleLoad, sim: EngineSim, o: StoryOptions = defaultStory(cd)) {
@@ -188,7 +187,7 @@ export class DriveStory {
     const bus = load.vehicle.bus;
     const v = load.chassis.v;
     const slip = cd.driven.reduce((s, i) => s + bus.omega[i]! * cd.radius[i]!, 0) / cd.driven.length - v;
-    this.felt += (slip / (this.peakSlip * Math.max(v, SLIP_SPEED)) - this.felt) * Math.min(1, dt / FEEL_S);
+    this.felt += (slip / allowedSlip(this.peakSlip, v) - this.felt) * Math.min(1, dt / FEEL_S);
   }
 
   /** The lever into the next gear, and the shift recorded. */

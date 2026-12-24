@@ -5,7 +5,7 @@
 // No DOM, no t().
 
 import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
-import { launchOmega } from '../../drivetrain/runs.ts';
+import { launchOmega } from '../../drivetrain/launch-protocol.ts';
 import { leakCharge, motoringTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
 import { type CrankRadPerS, type CrankRpm, RPM_PER_RAD_S } from '../../shared/units.ts';
 import type { M, Ms, N } from '../units.ts';

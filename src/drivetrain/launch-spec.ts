@@ -1,9 +1,9 @@
 // What the standing start's driver (src/vehicle/launch-driver.ts) needs of a car, from its drive: one builder for the
 // drive page (car-designer/drive.ts) and for the K2 runs of the drivetrains section (drive-layout/k2-runs.ts, stage
-// V2c1), so there is one protocol. The figures are those of runs.ts and awd-runs.ts: the launch speed, the shift at the
+// V2c1), so the two drive alike. The figures are those of runs.ts and awd-runs.ts: the launch speed, the shift at the
 // rev limit with RUN's pause, the masses the engine spins up besides the car. Main thread: it derives.
 
-import { CrankRadPerS, type CrankRpm, Kilograms, KilogramSquareMetres, Newtons, Seconds } from '../shared/units.ts';
+import { CrankRadPerS, type CrankRpm, Kilograms, KilogramSquareMetres, Newtons, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import type { LaunchSpec } from '../vehicle/launch-driver.ts';
@@ -14,7 +14,8 @@ import { CRANK, gearHeld, isDualClutch, rigidMass, WHEEL_LEFT, type CarDrive } f
 import { buildCore, type CoreDraft } from './core.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { SIDE_LEFT } from './final-drive.ts';
-import { launchOmega, RUN, runMasses, slipFor } from './runs.ts';
+import { launchOmega, RUN, shiftOmega } from './launch-protocol.ts';
+import { runMasses, slipFor } from './runs.ts';
 
 /**
  * runMasses of a car with both axles driven: the mass at the tyres of everything that turns with the car in each gear,
@@ -81,6 +82,7 @@ export function launchSpecOf(d: CarDrive | AwdDrive, { control, driveline }: Pic
   const axleEfficiency = awd ? front * awd.front.efficiency + (1 - front) * awd.rear.efficiency : one!.axle.efficiency;
   const split = awd && freeCentreShare(awd.centre);
   const share = awd ? 0.5 : d.car.drive === 'fwd' ? frontShare : 1 - frontShare;
+  const atLimit = shiftOmega(d);
   return {
     driven: [...(awd ? drivenWheels(awd) : one!.driven)],
     ...(split ? { freeCentre: { front: split, lock: driveline?.lock ?? -1, clutch: driveline?.clutch ?? -1 } } : {}),
@@ -88,7 +90,7 @@ export function launchSpecOf(d: CarDrive | AwdDrive, { control, driveline }: Pic
     gears: d.gears.map((g, k) => ({
       index: control.gears.findIndex((x) => x.name === g.name),
       efficiency: g.efficiency * axleEfficiency,
-      shiftOmega: CrankRadPerS(((shifts[k]?.rpmBefore ?? d.map.limitRpm - RUN.shiftMarginRpm) * Math.PI) / 30),
+      shiftOmega: shifts[k] ? CrankRadPerS(shifts[k].rpmBefore / RPM_PER_RAD_S) : atLimit,
       pauseS: Seconds(shifts[k]?.pauseS ?? RUN.shiftS),
       rotatingKg: Kilograms(masses.locked[k]! - masses.body),
       downKg: Kilograms(masses.down[k]! - masses.body),

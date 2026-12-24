@@ -70,7 +70,7 @@ import type { RouteTarget } from '../../shell/router.ts';
 import { sectionQuery } from '../../shell/routes.ts';
 import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../../vehicle/lap-driver.ts';
-import type { LaunchPhase } from '../../vehicle/launch-driver.ts';
+import type { LaunchPhase } from '../../drivetrain/launch-protocol.ts';
 import type { LapFrame, VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { roadShare } from '../../brakes/grip.ts';

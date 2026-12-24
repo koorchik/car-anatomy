@@ -9,6 +9,7 @@ import { COUPLING_FULL_SLIP, taperShare } from '../../drivetrain/control/couplin
 import { TWIN_CLUTCH_MAX_SHARE } from '../../drivetrain/control/vectoring.ts';
 import { awdCarOf, type Driveline, type DrivenAxle } from '../../drivetrain/driveline-record.ts';
 import { FINAL_DRIVE_EFFICIENCY, HELICAL_TBR_ESTIMATE, lockOfTbr } from '../../drivetrain/final-drive.ts';
+import { SLIP_SPEED } from '../../drivetrain/launch-protocol.ts';
 import type { TwinClutchDef } from '../../drivetrain/vectoring-axle.ts';
 import { type Metres, type MetresPerS, Newtons, type Seconds } from '../../shared/units.ts';
 import { ONE_AXLE, type LinkLaw } from './link-law.ts';
@@ -56,9 +57,6 @@ export interface LinkState {
   /** The clutch beside the centre gears is shut, which no dog is: electronics shuts it to pull away and opens it to turn. */
   clutched: boolean;
 }
-
-/** Below this road speed the tyres' slip is that of this speed, m/s (runs.ts). @source drivetrains/designer-launch */
-const SLIP_SPEED = 3;
 
 /** Force at an axle's tyres from 1 N·m on its shaft, N. */
 export const gain = (d: LinkParts, axle: AxleName): number => (d[axle].ratio * d[axle].efficiency) / d[axle].radiusM;

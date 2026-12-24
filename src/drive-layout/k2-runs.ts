@@ -1,7 +1,7 @@
 // A K2 run of any driveline (drivetrains plan, «the car's path»; stage V2c1): the whole free car (RoadChassis, fourteen
 // degrees of freedom) with its real engine on the crank and the whole drivetrain, held straight by the site's driver
-// (PathFollower), each wheel on its own surface. The launch is the driver's of «the drive» (vehicle/launch-driver.ts),
-// which is the protocol of runs.ts and awd-runs.ts: change one of the three and change the others.
+// (PathFollower), each wheel on its own surface. The launch is the driver's of «the drive» (vehicle/launch-driver.ts), whose
+// sequence is the one of every run of the site (drivetrain/launch-protocol.ts).
 //
 // Two runs turn left on a circle the driver holds the middle of the rear axle on (stage V2c2, turn-driver.ts):
 //   - the circle: the car gathers the speed asked for before the record begins, and the record starts in the steady state;

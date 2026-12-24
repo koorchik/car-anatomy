@@ -28,7 +28,7 @@ import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore 
 import { rattleSpec } from './gear-rattle.ts';
 import { whineSpec } from './gear-whine.ts';
 import { stableStep } from './modes.ts';
-import { RUN } from './runs.ts';
+import { RUN } from './launch-protocol.ts';
 
 /**
  * Deceleration the brakes give with the pedal floored, in g [estimate: more than the classic and street tyres hold

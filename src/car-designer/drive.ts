@@ -22,7 +22,7 @@ import type { CarDrive } from '../drivetrain/car-model.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import { launchSpecOf } from '../drivetrain/launch-spec.ts';
-import { RUN } from '../drivetrain/runs.ts';
+import { RUN } from '../drivetrain/launch-protocol.ts';
 import { designCarDrive } from '../gearbox-designer/drive-run.ts';
 import { designLineDrive } from '../gearbox-designer/line.ts';
 import { factoryTyre, type DesignEngine } from '../gearbox-designer/vehicle.ts';
