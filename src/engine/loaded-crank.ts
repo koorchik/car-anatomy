@@ -63,23 +63,28 @@ export interface CrankSnapshot {
 const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Idle governor: closed-loop bandwidth, rad/s, and damping. */
+/** Idle governor: closed-loop bandwidth, rad/s, and damping. @source engines/idle-governor */
 const IDLE_W = 4;
+/** @source engines/idle-governor */
 const IDLE_ZETA = 0.9;
-/** Manifold filling lag on the idle governor's charge, per second. */
+/** Manifold filling lag on the idle governor's charge, per second. @source engines/idle-governor */
 const IDLE_FILL = 12;
+/** @source engines/idle-governor */
 const IDLE_MAX = 0.55;
-/** Below this share of idle speed with fuel on, for this long, the engine stalls. */
+/** Below this share of idle speed with fuel on, for this long, the engine stalls. @source engines/idle-governor */
 const STALL_SHARE = 0.5;
+/** @source engines/idle-governor */
 const STALL_S = 0.3;
-/** A crank held at a stand for this long has stalled whatever the driveline does to it next, s. */
+/** A crank held at a stand for this long has stalled whatever the driveline does to it next, s. @source engines/idle-governor */
 const STOOD_S = 0.05;
 /**
  * A start runs on the free path, with its catch flare, until the engine is this close to idle: an engine that has only
  * just fired cannot yet hold a load, and the stall rule would stop it before the idle governor lifted the flywheel.
+ * @source engines/idle-governor
  */
 const CAUGHT_SHARE = 0.9;
 
+/** @source engines/crank-balance */
 export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
   map: EngineTorqueMap;
   readonly load: CrankLoad<R>;

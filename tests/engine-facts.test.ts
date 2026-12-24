@@ -90,7 +90,7 @@ describe('published power', () => {
 
 describe('rev limits', () => {
   // Limits a source states, though they happen to stand a tenth above the power peak.
-  const SOURCED = new Set(['v8-flat/mustang-gt350-voodoo-52', 'i4/corolla-18-2zr-fe']);
+  const SOURCED = new Set(['v8-flat/mustang-gt350-voodoo-52', 'i4/corolla-18-2zr-fe', 'f12/ferrari-512bb']);
 
   it('says a limit is an estimate where it was only drawn a tenth above the power peak', () => {
     for (const r of ROWS) {

@@ -6,7 +6,7 @@
 // Feed-forward of the engine torque the load sees and of the inertia a changing setpoint needs, a PI on the speed error
 // with gains set by a closed-loop bandwidth and damping, and a lead that cancels the actuator's own lag.
 
-/** Filter on the derivative that leads the actuator's lag, s. */
+/** Filter on the derivative that leads the actuator's lag, s. @source engines/dyno-control */
 const LEAD_FILTER = 0.02;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));

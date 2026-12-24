@@ -8,3 +8,6 @@
 {"field":"torqueRpm","found":4400,"unit":"rpm","doc":"encyclopedia/en-nissan-rb-engine","quote":"kW; 316 hp) at 6,800 rpm and 392 N⋅m; 289 lbf⋅ft (40 kg⋅m) at 4,400 rpm,[14][15][16] not only","verdict":"weak","was":4400,"read":"2026-12-23"}
 {"field":"design.boostBar","found":0.69,"unit":"bar","doc":"encyclopedia/en-nissan-rb-engine","quote":"limit boost pressure to 10 psi (0.69 bar), although the Skyline GT-R has","verdict":"weak","was":0.69,"read":"2026-12-23"}
 {"field":"design.compression","found":8.5,"unit":":1","doc":"catalogues/nissan-skyline-gt-r-v-spec-midnight-purple-iii-catalog-reviews-pics-specs-and-prices","quote":"Compression Ratio | 8.5","verdict":"weak","was":8.5,"read":"2026-12-23"}
+{"field":"years","found":"1989-2002","doc":"encyclopedia/en-nissan-rb-engine","quote":"manufactured by Nissan, for use in the 1989-2002 Nissan Skyline GT-R. The RB26DETT engine","verdict":"weak","was":"1989-2002","read":"2026-12-24"}
+{"field":"engineCode","found":"RB26DETT","doc":"nissan/nissan-skyline-gt-r-r32-workshop-manual-1989","quote":"PRECAUTIONS i 1. Safety Precautions The RB26DETT engine exhaust valves contain metallic","verdict":"confirms","was":"RB26DETT","read":"2026-12-24"}
+{"field":"design.collectorOf","basis":"unverified","note":"Looked for in the documents of this engine and not found: the value is the usual one for its kind."}

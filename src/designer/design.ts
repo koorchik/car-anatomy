@@ -187,6 +187,7 @@ export interface Design {
   factory: FactoryCalibration | null;
 }
 
+/** @source engines/design-defaults */
 export const DEFAULT_DESIGN: Design = {
   name: t('Мій двигун'),
   layout: 'inline',
@@ -276,17 +277,17 @@ export const DEFAULT_DESIGN: Design = {
   factory: null,
 };
 
-/** Openness of the exhaust as the sound and the back pressure see it. */
+/** Openness of the exhaust as the sound and the back pressure see it. @source engines/voice-defaults */
 export const effectiveOpen = (d: Design): number =>
   d.mufflerOpen ?? { road: 0.25, sport: 0.62, open: 0.95 }[d.muffler] - (d.catalyst ? 0.05 : 0);
 
-/** Roughness of the note: a free exhaust and narrow primaries sound harsher. */
+/** Roughness of the note: a free exhaust and narrow primaries sound harsher. @source engines/voice-defaults */
 export const effectiveRasp = (d: Design): number => {
   if (d.rasp !== null && Number.isFinite(d.rasp)) return d.rasp;
   return Math.min(1, effectiveOpen(d) * 0.6 + (45 / Math.max(d.headerDia, 20)) * 0.12);
 };
 
-/** A road engine cuts fuel on overrun, so nothing is left to ignite in the pipe. A diesel has no unburnt mixture at all. */
+/** A road engine cuts fuel on overrun, so nothing is left to ignite in the pipe. A diesel has no unburnt mixture at all. @source engines/voice-defaults */
 export const effectivePops = (d: Design): number => {
   if (d.fuel === 'diesel') return 0;
   return d.pops ?? { road: 0, sport: 0.2, open: 0.5 }[d.muffler];
@@ -318,7 +319,7 @@ export const turboCount = (d: Design): number => ({ turbo: 1, twinturbo: 2, quad
 
 export const isBoosted = (d: Design): boolean => d.charger !== 'none';
 
-/** Number of intake and exhaust valves on one cylinder. */
+/** Number of intake and exhaust valves on one cylinder. @source engines/head-packing */
 export const valveSplit = (d: Design): { intake: number; exhaust: number } => {
   switch (d.valvesPerCyl) {
     case 2:

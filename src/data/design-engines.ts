@@ -11,6 +11,8 @@ import type { Design } from '../designer/design.ts';
 import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
+import { allSources, statedOf } from '../shared/stated.ts';
+import { STATED } from './stated/design-engines.ts';
 
 /** How an engine id names a design; engine-source.ts reads the same prefix. */
 export const DESIGN_ENGINE_PREFIX = 'design:';
@@ -40,6 +42,8 @@ const MEMZ_969A_CODE =
  * 42.0 hp at 4200 rpm and 74.5 N·m at 2700 rpm. The rod, the flywheel, the lift at the valve (the cam gives 6.1 mm, the
  * rocker's ratio is not printed) and the rev limit are estimates.
  */
+const LUAZ_STATED = statedOf(STATED, 'luaz-969m');
+
 export const MEMZ_969A: DesignEngine = {
   id: `${DESIGN_ENGINE_PREFIX}${MEMZ_969A_CODE}`,
   design: {
@@ -96,8 +100,8 @@ export const MEMZ_969A: DesignEngine = {
     torqueNm: 74.5,
     torqueRpm: 2800,
     voiceEvidence: 'default',
-    unverified: ['rodLength', 'lift', 'runnerLength', 'runnerDia', 'rpmLimit', 'flywheelKg'],
-    sources: ['https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m', 'https://ride-classic.com/library/instrukciya-luaz-969m'],
+    unverified: LUAZ_STATED.unverified,
+    sources: allSources(LUAZ_STATED),
   },
 };
 

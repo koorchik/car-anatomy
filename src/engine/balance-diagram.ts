@@ -18,14 +18,15 @@ import { netAt, phasorAt, type BalancePhasors, type Locus, type PhasorElement, t
 /** What the net force (or couple) does over a turn, one word of the card each. */
 export type LocusWord = 'balanced' | 'vertical' | 'sideways' | 'oblique' | 'with' | 'against' | 'both';
 
-/** A line within this many degrees of upright or level is called that. */
+/** A line within this many degrees of upright or level is called that. @source engines/balance-views */
 const SQUARE = 15;
-/** A vector under this share of the largest one of its chain is not drawn: a counterweight has no half against the crank. */
+/** A vector under this share of the largest one of its chain is not drawn: a counterweight has no half against the crank. @source engines/numerics */
 const EMPTY = 1e-9;
 /** Points of the trail over the last turn, and crank angles sampled to find how far a diagram reaches. */
 const TRAIL = 60;
+/** @source engines/numerics */
 const REACH_STEPS = 48;
-/** Vectors within this sine of each other's line count as lying along it. */
+/** Vectors within this sine of each other's line count as lying along it. @source engines/numerics */
 const COLLINEAR = 1e-3;
 
 export function wordOf(locus: Locus): LocusWord {
