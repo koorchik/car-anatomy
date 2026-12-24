@@ -40,6 +40,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
+import { oneChange } from '../tyres/chain-strip.ts';
 import { tyreChain } from './tyre-chain.ts';
 import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
@@ -96,7 +97,7 @@ export class CarDesignerPage {
   private oil: OilAndWear | null = null;
   private pinned: PinnedBuild | null = null;
   /** The figures before the control being moved was first touched, to say what moving it did. */
-  private before: { id: string; metrics: Metric[]; tyre: CarBuild['tyre'] } | null = null;
+  private before: { id: string; metrics: Metric[]; build: CarBuild } | null = null;
   private job: Job<unknown> | null = null;
   /** The quiet work after a change: oil and wear, then "what this changes". */
   private later: Job<unknown> | null = null;
@@ -201,7 +202,7 @@ export class CarDesignerPage {
       return;
     }
     if (put && source === 'kept') {
-      const plan = planPut(put.kind, raw, previousBuild());
+      const plan = planPut(put.kind, raw, previousBuild(), put.changed);
       if (plan.outcome === 'gearbox-refused') keepPrevious(null);
       this.open(plan.raw, '', { outcome: plan.outcome, unit: put.unit });
     } else this.open(raw, SOURCE_NOTES[source]?.() ?? '');
@@ -314,7 +315,7 @@ export class CarDesignerPage {
 
   /** One change from the panel (the control's set, through editBuild), and what it moved once the figures are in. */
   private edit(controlId: string, next: CarBuild): void {
-    if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf), tyre: this.perf.build.tyre };
+    if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf), build: this.perf.build };
     this.panel.setNote('');
     this.dropPut();
     this.evaluate(next, controlId);
@@ -383,11 +384,9 @@ export class CarDesignerPage {
 
   /** The chain of effects of the last change of the tyres; where something else changed last, of all that was done to the factory's. */
   private showTyreChain(p: CarPerformance): void {
-    const moved = this.before && JSON.stringify(this.before.tyre) !== JSON.stringify(p.build.tyre) ? this.before : null;
-    const chain = tyreChain(p, moved ? moved.tyre : null);
-    // The strip names one change; where there are several, its figures are of them all.
-    const several = new Set(chain?.changed.map((change) => change.of)).size > 1;
-    this.panel.setTyreChain(chain, moved ? t('Що дала остання зміна шин') : several ? t('Проти заводських шин, усі зміни разом') : t('Проти заводських шин'));
+    const last = this.before && tyreChain(p, this.before.build);
+    const chain = last ?? tyreChain(p);
+    this.panel.setTyreChain(chain, last ? t('Що дала остання зміна шин') : chain && !oneChange(chain) ? t('Проти заводських шин, усі зміни разом') : t('Проти заводських шин'));
   }
 
   /** The card of the part that came: at once, its figures as soon as the build before it has its own; oil after that. */

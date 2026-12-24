@@ -77,7 +77,7 @@ export function noteText(n: ResolveNote): { title: string; text: string } {
       return { title: t('Шини не прочитано'), text: t('Розмір шин у посиланні не прочитався, тож стоять шини авто.') };
     case 'tyre-diameter': {
       const share = (n.share * 100).toLocaleString(numberLocale, { maximumFractionDigits: 2 });
-      return { title: t('Друга вісь їде на такому самому розмірі'), text: DIAMETER_WHY[n.by](share) };
+      return { title: t('Такі шини на двох осях не зійшлися'), text: DIAMETER_WHY[n.by](share) };
     }
     case 'driveline':
       return { title: t('Привід не прочитано'), text: t('Привід із посилання не прочитався, тож авто їде зі своїм.') };
@@ -170,7 +170,7 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
     const text = where === 'outside'
       ? front ? t('Передня шина на {mm} мм виступає за бік кузова.', { mm }) : t('Задня шина на {mm} мм виступає за бік кузова.', { mm })
       : front ? t('Передній шині бракує {mm} мм до стінки арки на ході або в повороті керма.', { mm }) : t('Задній шині бракує {mm} мм до стінки арки на ході.', { mm });
-    add(`arch-${axle}`, 'warning', t('Шина не вміщується в арку'), `${text} ${t('У 3D арку вирізано під нову шину, у справжнього кузова довелося б її розширювати. Кути підвіски типові, тож це оцінка.')}`, t('Вужча шина або нижчий профіль.'));
+    add(`arch-${axle}`, 'warning', t('Шина не вміщується в арку'), `${text} ${t('У 3D арку вирізано під нову шину, у справжнього кузова довелося б її розширювати. Кути підвіски типові, тож це оцінка.')}`, where === 'outside' ? t('Вужча шина.') : t('Вужча шина або нижчий профіль.'));
   }
   if ((TYRE_GROUPS.winter as readonly TyreId[]).includes(p.car.tyre.id)) {
     const { id } = p.car.tyre;

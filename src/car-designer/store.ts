@@ -134,6 +134,8 @@ export type CarUnitKind = 'engine' | 'gearbox' | 'suspension' | 'driveline' | 'd
 export interface Put {
   unit: CarUnit;
   kind: CarUnitKind;
+  /** The build did not have it yet, so previousBuild() is the one it went into. */
+  changed: boolean;
 }
 
 /** What "Put in the car" did since the builder last asked, once: the builder's note tells what became of it. */
@@ -220,8 +222,9 @@ export function putInCar(unit: CarUnit): void {
   const kept = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as CarBuild) : null;
   const next = withUnit(kept ?? ({} as CarBuild), unit);
   // The part the build has already changes nothing: the build to go back to stays the one before it.
-  if (!kept || !same(next, kept)) keepPrevious(kept);
+  const changed = !kept || !same(next, kept);
+  if (changed) keepPrevious(kept);
   keepBuild(next);
   const elsewhere = 'driveline' in unit && kept && kept.donor !== undefined && kept.donor !== unit.driveline.donor;
-  lastPut = { unit, kind: 'driveline' in unit ? (elsewhere ? 'driveline-car' : 'driveline') : 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension' };
+  lastPut = { unit, changed, kind: 'driveline' in unit ? (elsewhere ? 'driveline-car' : 'driveline') : 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension' };
 }

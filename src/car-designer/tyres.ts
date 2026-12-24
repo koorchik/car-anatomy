@@ -107,6 +107,16 @@ export function diameterBound({ donor, driveline }: Pick<CarBuild, 'donor' | 'dr
   return own && boundOf(own);
 }
 
+/**
+ * The tyres of `was` in `next`, a build of the same car on other axles: `size` is about the driven axle, so where that
+ * is another one now, the two sizes change places in the link and each tyre stays on its own axle. Not resolved.
+ */
+export function tyresOnAxles(was: Pick<CarRecord, 'drive' | 'tyre'>, now: Pick<CarRecord, 'drive'>, tyre: CarBuild['tyre']): CarBuild['tyre'] {
+  if (!tyre || (was.drive === 'fwd') === (now.drive === 'fwd')) return tyre;
+  const { id, size, other, bar } = tyresOf(was, tyre);
+  return { id, size: other, other: size, bar };
+}
+
 const diameter = (s: string): number => outerDiameterM(parseTyreSize(s));
 
 /** Whether the axles of a car still turn as its gears need them to on these two tyres. */
@@ -143,7 +153,7 @@ export function resolveTyre(raw: unknown, car: CarRecord, bound: DiameterBound |
   if (!known || !fits) notes.push({ id: 'tyre' });
   const made = drivenTyreSize(car);
   const type = known ? (id as TyreId) : car.tyre.id;
-  const main = fits && !sameSize(size, made) ? size.trim() : made;
+  let main = fits && !sameSize(size, made) ? size.trim() : made;
   const asked = own(raw, 'other');
   const usual = otherOf(car, main);
   let other: string | null = null;
@@ -154,6 +164,11 @@ export function resolveTyre(raw: unknown, car: CarRecord, bound: DiameterBound |
       if (bound && !turnAlike(car, main, asked, bound)) notes.push({ id: 'tyre-diameter', by: bound.by, share: bound.share });
       else other = asked.trim();
     }
+  }
+  // A car with a size to each axle keeps the one the link does not name, which may not turn as the new one does.
+  if (bound && !other && !turnAlike(car, main, otherOf(car, main), bound)) {
+    if (!notes.some((note) => note.id === 'tyre-diameter')) notes.push({ id: 'tyre-diameter', by: bound.by, share: bound.share });
+    main = made;
   }
   const bar = resolveBar(own(raw, 'bar'), type);
   if (type === car.tyre.id && main === made && !other && !bar) return null;

@@ -16,7 +16,7 @@ import { SUMP_KINDS, type SumpKind } from '../engine/systems-spec.ts';
 import { DIFF_CHOICES, type DiffChoice } from '../gearbox-designer/design.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import type { BarGauge } from '../shared/units.ts';
+import { BarGauge } from '../shared/units.ts';
 import { CHASSIS_CATALOGUE } from '../suspension-designer/catalogue.ts';
 import { CARS } from '../data/cars.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
@@ -28,7 +28,7 @@ import { designable, drivelineDesignOf, plainDesign } from './driveline.ts';
 import { drivelineName } from './driveline-words.ts';
 import { hasMine, type MyUnits } from './mine.ts';
 import { carOf, gearboxBase, lineOf, ownDiff } from './own.ts';
-import { donorGearboxType, engineDesignOf, gearboxChoices, resolveBuild } from './resolve.ts';
+import { donorGearboxType, engineDesignOf, gearboxChoices, resolveBuild, withDesignTyres, withTyresKept } from './resolve.ts';
 import { patchBuild, withUnit, type CarUnit } from './store.ts';
 import { diameterBound, drivenTyreSize, PRESSURE_STEP, pressureRange, sameSize, sizesAlike, sizesAround, turnAlike, tyresOf, validSize } from './tyres.ts';
 import { DIAMETER_WHY } from './diagnostics.ts';
@@ -80,8 +80,9 @@ export type BuildControl = ChoiceControl | NumberControl;
  * "Put in the car"). The result is resolved.
  */
 export function editBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
-  return resolveBuild(patchBuild(b, patch));
+  return resolveBuild(withTyresKept(b, patchBuild(b, patch)));
 }
+
 
 /** Whether the axle the differential's control sets is the front one: on a car that drives both, the one always driven. */
 const mainInFront = (b: CarBuild): boolean => {
@@ -115,7 +116,10 @@ const MINE_GROUP = { group: t('Мої') } as const;
 const mineOption = (has: boolean, name: string, off = false): ChoiceOption[] => (has ? [[MINE, name, { ...MINE_GROUP, off }]] : []);
 /** Two units of one name in a list: the one that stands in the build now says that it does. */
 const inBuild = (name: string, mine: string | null): string => (name === mine ? t('{name} (зараз у збірці)', { name }) : name);
-const take = (b: CarBuild, unit: CarUnit): CarBuild => resolveBuild(withUnit(b, unit));
+const take = (b: CarBuild, unit: CarUnit): CarBuild => {
+  const next = withUnit(b, unit);
+  return resolveBuild('suspension' in unit ? withDesignTyres(next) : withTyresKept(b, next));
+};
 
 const isIdeal = (b: CarBuild): boolean => !!b.gearbox && 'ideal' in b.gearbox;
 const isPiston = (b: CarBuild): boolean => engineDesignOf(b.engine).layout !== 'rotary';
@@ -281,7 +285,8 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
     },
     {
       kind: 'choice', id: 'tyreSize', group: 'tyres', label: !splitSizes(b) ? t('Розмір шин усіх коліс') : frontIsMain(b) ? t('Розмір передніх шин') : t('Розмір задніх шин'),
-      options: (x) => sizeOptions(drivenTyreSize(carOf(x)), tyres(x).size),
+      // Where gears tie the axles of a car made with a size to each, only what turns as the other axle's does.
+      options: (x) => sizeOptions(drivenTyreSize(carOf(x)), tyres(x).size, (s) => !bound || !carOf(x).tyre.sizeRear || turnAlike(carOf(x), s, tyres(x).other, bound)),
       get: (x) => tyres(x).size,
       set: (x, v) => editTyre(x, { size: v }),
     },
@@ -294,11 +299,12 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
     },
     ...([0, 1] as const).map((axle): NumberControl => ({
       kind: 'number', id: axle === 0 ? 'pressureFront' : 'pressureRear', group: 'tyres', label: axle === 0 ? t('Тиск спереду, бар') : t('Тиск ззаду, бар'), step: PRESSURE_STEP,
+      ...(axle === 1 ? { note: t('Звичайний тиск типу й межі повзунків — оцінка.') } : {}),
       range: (x) => pressureRange(tyres(x).id),
       get: (x) => tyres(x).bar[axle],
       set: (x, v) => {
         const { bar } = tyres(x);
-        return editTyre(x, { bar: axle === 0 ? [v as BarGauge, bar[1]] : [bar[0], v as BarGauge] });
+        return editTyre(x, { bar: axle === 0 ? [BarGauge(v), bar[1]] : [bar[0], BarGauge(v)] });
       },
     })),
     {

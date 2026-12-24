@@ -50,6 +50,13 @@ interface Cell {
   readonly words: string;
 }
 
+/** Whether one thing was changed, on one axle or on both alike; else the strip names the first of the changes, and its
+ *  figures are of them all. */
+export const oneChange = ({ changed: [first, ...rest] }: Chain): boolean => rest.every((next) => {
+  if (first!.of === 'width' && next.of === 'width') return next.after.widthMm - next.before.widthMm === first!.after.widthMm - first!.before.widthMm;
+  return first!.of === 'profile' && next.of === 'profile' && next.after.aspect - next.before.aspect === first!.after.aspect - first!.before.aspect;
+});
+
 /** The one axle whose tyres were changed; null where all four were, and the larger of the two changes is told. */
 const axleOf = ({ changed }: Chain): Axle | null => {
   const [first] = changed;
@@ -57,16 +64,17 @@ const axleOf = ({ changed }: Chain): Axle | null => {
 };
 const byAxle = (axle: Axle | null, both: string, front: string, rear: string): string => (axle === null ? both : axle === 0 ? front : rear);
 
-/** What was changed: the first of the changes tells, for both axles are changed together or one alone. */
+/** What was changed: the first of the changes tells, of its own axle where the other's was not the same. */
 function changeCell(chain: Chain): Cell {
   const [first] = chain.changed;
   if (!first) return { icon: CHANGE_ICONS.type, number: '0', words: t('нічого не змінено') };
   const of = (number: string, words: string): Cell => ({ icon: CHANGE_ICONS[first.of], number, words });
+  const axle = oneChange(chain) ? axleOf(chain) : ('axle' in first && first.axle !== undefined ? first.axle : null);
   switch (first.of) {
     case 'type': return of(TYRE_NAMES[first.after], t('були {type}', { type: inSentence(first.before) }));
-    case 'width': return of(t('{n} мм', { n: signed(first.after.widthMm - first.before.widthMm) }), byAxle(axleOf(chain), t('ширина шин'), t('ширина спереду'), t('ширина ззаду')));
+    case 'width': return of(t('{n} мм', { n: signed(first.after.widthMm - first.before.widthMm) }), byAxle(axle, t('ширина шин'), t('ширина спереду'), t('ширина ззаду')));
     case 'profile': return of(sizeText(first.after), t('був {size}', { size: sizeText(first.before) }));
-    case 'pressure': return of(t('{n} бар', { n: signed(first.after - first.before, 1) }), byAxle(axleOf(chain), t('тиск'), t('тиск спереду'), t('тиск ззаду')));
+    case 'pressure': return of(t('{n} бар', { n: signed(first.after - first.before, 1) }), byAxle(axle, t('тиск'), t('тиск спереду'), t('тиск ззаду')));
     case 'tread': return of(t('{n} мм', { n: signed(first.after - first.before, 1) }), t('протектор'));
     case 'water': return of(t('{n} мм', { n: signed(first.after - first.before, 1) }), t('вода на дорозі'));
     case 'temperature': return of(t('{n} °C', { n: signed(first.after - first.before) }), t('дорога, тепер {at}', { at: degrees(first.after) }));

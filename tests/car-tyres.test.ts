@@ -3,19 +3,24 @@
 import { describe, expect, it } from 'vitest';
 import { DONORS, factoryBuild, type CarBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
-import { buildControls } from '../src/car-designer/controls.ts';
+import { buildControls, editBuild } from '../src/car-designer/controls.ts';
+import { plainDesign } from '../src/car-designer/driveline.ts';
+import { planPut } from '../src/car-designer/put.ts';
+import { withUnit } from '../src/car-designer/store.ts';
 import { diagnoseBuild } from '../src/car-designer/diagnostics.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { buildLapPowertrain } from '../src/car-designer/lap.ts';
 import { carMetrics } from '../src/car-designer/metrics.ts';
 import { resolveBuild, resolveBuildWithNotes } from '../src/car-designer/resolve.ts';
-import { diameterBound, drivenTyreSize, pressureRange, sizesAround, turnAlike, tyresOf } from '../src/car-designer/tyres.ts';
+import { diameterBound, drivenTyreSize, pressureRange, resolveTyre, sizesAround, turnAlike, tyresOf } from '../src/car-designer/tyres.ts';
+import { CARS } from '../src/data/cars.ts';
 import { attackSpec } from '../src/lubrication/attack-scenario.ts';
 import { BarGauge, Celsius } from '../src/shared/units.ts';
 import { AttackRun } from '../src/tyres/attack.ts';
 import { treadMarks } from '../src/tyres/warmth.ts';
 import { tyreChain } from '../src/ui/car-designer/tyre-chain.ts';
 import { attackHref } from '../src/ui/tyres/pages.ts';
+import { chainHtml, oneChange } from '../src/ui/tyres/chain-strip.ts';
 import { TYRE_GROUPS } from '../src/vehicle/vehicle.ts';
 
 const donor = (id: string) => DONORS.find((d) => d.id === id)!;
@@ -46,10 +51,11 @@ describe('what a link says of the tyres', () => {
 
   it('keeps only what differs, and holds the pressures to the range of the type', () => {
     const size = drivenTyreSize(donor(GT4));
-    const { min, max } = pressureRange('street');
-    expect(resolveBuild(on(GT4, { id: 'street', size, other: donor(GT4).tyre.size, bar: [BarGauge(2.3), BarGauge(2.3)] })).tyre).toBeNull();
-    expect(resolveBuild({ ...factoryBuild(GT4), tyre: { id: 'street', size, bar: [0, 99] } }).tyre!.bar).toEqual([min, max]);
-    expect(resolveBuild({ ...factoryBuild(GT4), tyre: { id: 'street', size, bar: 'soft', other: 7 } }).tyre).toBeNull();
+    const { id } = donor(GT4).tyre;
+    const { min, max } = pressureRange(id);
+    expect(resolveBuild(on(GT4, { id, size, other: donor(GT4).tyre.size, bar: tyresOf(donor(GT4), null).bar })).tyre).toBeNull();
+    expect(resolveBuild({ ...factoryBuild(GT4), tyre: { id, size, bar: [0, 99] } }).tyre!.bar).toEqual([min, max]);
+    expect(resolveBuild({ ...factoryBuild(GT4), tyre: { id, size, bar: 'soft', other: 7 } }).tyre).toBeNull();
   });
 
   it('keeps the diameters of a car whose axles are geared together, and names the bound', () => {
@@ -67,6 +73,38 @@ describe('what a link says of the tyres', () => {
     const offered = control.options(factoryBuild(STI));
     expect(offered.length).toBeGreaterThan(1);
     for (const [value] of offered) expect(turnAlike(donor(STI), drivenTyreSize(donor(STI)), value, bound), value).toBe(true);
+  });
+
+  it('holds the bound of a car with a size to each axle where the link names one of them alone', () => {
+    // No donor of the builder is such a car yet; the all-wheel-drive 911 has the tyres of one.
+    const car = CARS['porsche-911-carrera-4-992']!;
+    const bound = { by: 'centre-gears', share: 0.0025 } as const;
+    const resolved = (size: string) => {
+      const notes: Parameters<typeof resolveTyre>[3] = [];
+      return { tyre: resolveTyre({ id: car.tyre.id, size }, car, bound, notes), notes };
+    };
+    expect(resolved('305/40 R20')).toEqual({ tyre: null, notes: [{ id: 'tyre-diameter', ...bound }] });
+    expect(resolveTyre({ id: car.tyre.id, size: '305/40 R20' }, car, null, [])).toEqual({ id: car.tyre.id, size: '305/40 R20' });
+  });
+
+  it('leaves every tyre on its own axle when the drive goes to another one', () => {
+    const wide = resolveBuild(on(M3, { id: 'classic', size: '225/50 R15', other: '205/55 R15' }));
+    const driveline = { design: plainDesign(M3, 'front') };
+    const moved = editBuild(wide, { driveline });
+    expect(evaluateBuild(moved).car.tyre).toMatchObject({ size: '205/55 R15', sizeRear: '225/50 R15' });
+    // "Put in the car" of the drivetrain designer does the same, and the way back gives the build it was.
+    expect(resolveBuild(planPut('driveline', withUnit(wide, { driveline: driveline.design }), wide).raw)).toEqual(moved);
+    expect(editBuild(moved, { driveline: null })).toEqual(wide);
+    // On another type alone the 295 of the GT4 stays behind.
+    const type = resolveBuild(on(GT4, { id: 'slick', size: drivenTyreSize(donor(GT4)) }));
+    expect(evaluateBuild(editBuild(type, { driveline: { design: plainDesign(GT4, 'front') } })).car.tyre).toEqual({ ...donor(GT4).tyre, id: 'slick' });
+  });
+
+  it('takes a suspension worked out on another drive with its tyres where they were', () => {
+    const d = evaluateBuild(factoryBuild(FK8)).chassisDesign!;
+    const unit = { suspension: { ...d, drive: 'rwd' as const, tyreWidthMmR: 265 } };
+    const { raw } = planPut('suspension', withUnit(factoryBuild(FK8), unit), factoryBuild(FK8));
+    expect(evaluateBuild(raw).car.tyre).toMatchObject({ size: '245/30 R20', sizeRear: '265/30 R20' });
   });
 });
 
@@ -142,12 +180,28 @@ describe('the diagnoses of the tyres', () => {
 
 describe('the chain of effects of the builder', () => {
   it('is there once the tyres change, and speaks of the axle they changed on', () => {
-    expect(tyreChain(evaluateBuild(factoryBuild(M3)), null)).toBeNull();
+    expect(tyreChain(evaluateBuild(factoryBuild(M3)))).toBeNull();
     const wide = evaluateBuild(on(M3, { id: 'classic', size: '225/50 R15', other: '205/55 R15' }));
-    const chain = tyreChain(wide, null)!;
+    const chain = tyreChain(wide)!;
     expect(chain.changed).toEqual([expect.objectContaining({ of: 'width', axle: 1 })]);
     // From the change before, not from the factory: the rear width had been there already.
     const soft = evaluateBuild(on(M3, { ...wide.build.tyre!, bar: [BarGauge(1.9), BarGauge(1.5)] }));
-    expect(tyreChain(soft, wide.build.tyre)!.changed).toEqual([expect.objectContaining({ of: 'pressure', axle: 1 })]);
+    expect(tyreChain(soft, wide.build)!.changed).toEqual([expect.objectContaining({ of: 'pressure', axle: 1 })]);
+  });
+
+  it('has no last change of the tyres where another donor or another drive came', () => {
+    const winter = resolveBuild(on(M3, { id: 'winter', size: '225/50 R15', other: '205/55 R15' }));
+    expect(tyreChain(evaluateBuild(factoryBuild(GT4)), winter)).toBeNull();
+    expect(tyreChain(evaluateBuild(editBuild(winter, { driveline: { design: plainDesign(M3, 'front') } })), winter)).toBeNull();
+  });
+
+  it('names the axle of the change it tells where the other one changed otherwise', () => {
+    const of = (size: string, other?: string) => tyreChain(evaluateBuild(resolveBuild(on(M3, { id: 'classic', size, ...(other ? { other } : {}) }))))!;
+    const both = of('225/50 R15');
+    expect(oneChange(both)).toBe(true);
+    expect(chainHtml(both)).toContain('ширина шин');
+    const apart = of('245/45 R15', '195/60 R15');
+    expect(oneChange(apart)).toBe(false);
+    expect(chainHtml(apart)).toContain('ширина спереду');
   });
 });

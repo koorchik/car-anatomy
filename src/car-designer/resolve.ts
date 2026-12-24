@@ -41,7 +41,7 @@ import { donorGearboxType } from './donor-gearbox.ts';
 import { designable, onAxles } from './driveline.ts';
 import { gearboxBase, ownDiff } from './own.ts';
 import { catalogueEngine, catalogueGearbox, catalogueSuspension } from './recognise.ts';
-import { diameterBound, drivenTyreSize, resolveTyre, validSize, type DiameterBound } from './tyres.ts';
+import { diameterBound, drivenTyreSize, resolveTyre, tyresOnAxles, validSize, type DiameterBound } from './tyres.ts';
 
 export { donorGearboxType, drivenTyreSize, validSize };
 
@@ -252,3 +252,21 @@ export function resolveBuildWithNotes(input: unknown): { build: CarBuild; notes:
 
 /** The build as it can be (see the header). */
 export const resolveBuild = (input: unknown): CarBuild => resolveBuildWithNotes(input).build;
+
+/** `next`, a change of the build `b` not resolved yet: where it moved the drive to other axles, every tyre stays where it was. */
+export function withTyresKept(b: CarBuild, next: CarBuild): CarBuild {
+  if (!b.tyre || next.donor !== b.donor || JSON.stringify(next.tyre) !== JSON.stringify(b.tyre)) return next;
+  const car = donorById(b.donor)!;
+  const tyre = tyresOnAxles(onAxles(car, b.driveline), onAxles(car, resolveBuild(next).driveline), b.tyre);
+  return tyre === b.tyre ? next : { ...next, tyre };
+}
+
+/** `next`, a build a suspension's design has just been put in (withUnit): its tyres were told from the axle the design
+ *  drives, and the build may drive the other one. */
+export function withDesignTyres(next: CarBuild): CarBuild {
+  const d = next.suspension && typeof next.suspension === 'object' && 'design' in next.suspension ? next.suspension.design : null;
+  const car = typeof next.donor === 'string' ? donorById(next.donor) : undefined;
+  if (!next.tyre || !d || !car || d.car !== car.id) return next;
+  const tyre = tyresOnAxles({ drive: d.drive, tyre: car.tyre }, onAxles(car, resolveBuild(next).driveline), next.tyre);
+  return tyre === next.tyre ? next : { ...next, tyre };
+}
