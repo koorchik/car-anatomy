@@ -15,6 +15,7 @@
 // No drawing of a real car is behind these numbers: every point here is typical geometry, an estimate
 // (docs/suspension-model.md has the table). The half-shaft joint limits are the GKN figures of the macpherson corner.
 
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, LayoutId, PivotLinkage, Vec3 } from '../spec.ts';
 import { add, cross, dist, dot, scale, sub, unit } from '../vec.ts';
 import { pivotFrontViewCentre, PivotSolver } from '../solve-pivot.ts';
@@ -89,13 +90,11 @@ const SPRING_LENGTH_M = 0.3;
  *  An estimate. @source suspension/pivot-typical */
 const OUTER_JOINT_INBOARD_M = 0.12;
 
-const DEG = Math.PI / 180;
-
 /** Unit direction of the pivot axis, pointing out (and forward when swept). */
 export function pivotAxisDirection(sweepDeg: number, svAngleDeg: number): Vec3 {
-  const a = sweepDeg * DEG;
+  const a = sweepDeg * RAD_PER_DEG;
   const sa = Math.sin(a);
-  return unit([sa, Math.cos(a), sa * Math.tan(svAngleDeg * DEG)]);
+  return unit([sa, Math.cos(a), sa * Math.tan(svAngleDeg * RAD_PER_DEG)]);
 }
 
 /** A single-axis corner from its intent. Spring and damper coefficients are left for the corner, as on macpherson.

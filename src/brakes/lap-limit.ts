@@ -5,7 +5,7 @@
 // The limit is the foot's alone. While the tyres are what ends the braking, on a straight and level road, it is infinite
 // and the lap is the canonical one to the bit. No DOM, no t().
 
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import type { GripLimit, GripModel } from '../vehicle/lap.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { PEDAL_MAX } from './pedal.ts';

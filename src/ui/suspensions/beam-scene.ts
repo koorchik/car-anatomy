@@ -7,6 +7,7 @@
 // The beam's place moves only its shear centre (beam-page.ts, beamAt), so dragging it costs a model and no chassis.
 
 import { t } from '../../i18n/t.ts';
+import { DEG_PER_RAD } from '../../shared/units.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { axleFrame } from '../../scene/suspension/axle-model.ts';
 import { TwistBeamModel } from '../../scene/suspension/twist-beam-model.ts';
@@ -18,7 +19,6 @@ import { axleOf, type AxleEnd, type ChassisDesign } from '../../suspension-desig
 import { beamChartSvg, beamRearSvg, fmt, type RearWheel } from './beam-svg.ts';
 import type { PageChoice } from './pages.ts';
 
-const DEG = 180 / Math.PI;
 /** Places of the beam the roll centre curve is drawn through: 0 at the bushes … 1 at the wheels. */
 const CURVE_STEPS = 20;
 
@@ -128,10 +128,10 @@ export class BeamScene {
       mode: this.mode,
       travelMm: this.travelMm,
       beamPos: this.beamPos,
-      twistDeg: this.sL.beamTwist * DEG,
+      twistDeg: this.sL.beamTwist * DEG_PER_RAD,
       rcMm: this.sL.rcHeight * 1000,
       restRcMm: this.restRcMm,
-      camberDeg: [this.sL.camber * DEG, this.sR.camber * DEG],
+      camberDeg: [this.sL.camber * DEG_PER_RAD, this.sR.camber * DEG_PER_RAD],
     };
   }
 
@@ -224,11 +224,11 @@ export class BeamScene {
     const spec = this.spec!;
     const tau = L.beamTwist;
     const rows: Array<[string, string]> = [
-      [t('Закручування балки'), `${signed(tau * DEG, 1)}°`],
+      [t('Закручування балки'), `${signed(tau * DEG_PER_RAD, 1)}°`],
       [t('Момент у балці'), t('{value} Н·м', { value: fmt(Math.abs(tau) * spec.linkage.torsionNmPerRad, 0) })],
       [t('Хід коліс: ліве / праве'), t('{l} / {r} мм', { l: signed(L.travel * 1000, 0), r: signed(R.travel * 1000, 0) })],
-      [t('Розвал: ліве / праве'), `${signed(L.camber * DEG, 2)}° / ${signed(R.camber * DEG, 2)}°`],
-      [t('Сходження: ліве / праве'), `${signed(L.toe * DEG, 2)}° / ${signed(R.toe * DEG, 2)}°`],
+      [t('Розвал: ліве / праве'), `${signed(L.camber * DEG_PER_RAD, 2)}° / ${signed(R.camber * DEG_PER_RAD, 2)}°`],
+      [t('Сходження: ліве / праве'), `${signed(L.toe * DEG_PER_RAD, 2)}° / ${signed(R.toe * DEG_PER_RAD, 2)}°`],
       [t('Центр крену зараз'), t('{value} мм', { value: fmt(L.rcHeight * 1000, 0) })],
       [t('Центр крену в спокої'), t('{value} мм', { value: fmt(this.restRcMm, 0) })],
     ];

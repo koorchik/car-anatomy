@@ -7,8 +7,8 @@
 // counts on an ideal split, and a car without an anti-lock has none.
 // No DOM, no t().
 
+import { G } from '../../shared/units.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
-import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Track } from '../../vehicle/track.ts';
 import { WorstBrakes, type BrakeLimit } from '../lap-limit.ts';

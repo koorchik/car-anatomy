@@ -7,8 +7,8 @@ import { mostThrustN } from '../drive-layout/designer/link-law.ts';
 import { tyreTable } from '../drive-layout/designer/quasi-launch.ts';
 import type { LinkGrip } from '../gearbox-designer/vehicle.ts';
 import type { Driveline } from '../drivetrain/driveline-record.ts';
+import { G } from '../shared/units.ts';
 import { drivingMassKg, tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
-import { G } from '../vehicle/constants.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 
 /** For the build's `car` on this driveline, both of its axles driven. */

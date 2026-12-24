@@ -53,9 +53,9 @@
 // No DOM, no allocation in a step (a road segment is computed into its slot when a wheel reaches it): the same code may
 // run in the worklet.
 
+import { G, RAD_PER_DEG } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
-import { G } from './forces.ts';
 import { RoadBuffer, type WheelPaths } from './road.ts';
 import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
@@ -78,11 +78,9 @@ export interface Compliance {
   limitG: number;
 }
 
-const DEG = Math.PI / 180;
-
 /** The illustrative compliance of the header: 0.55°/kN in front, none at the rear, up to 0.4 g.
  *  @source suspension/compliance */
-export const COMPLIANCE_ILLUSTRATIVE: Compliance = Object.freeze({ steerPerN: [(0.55 * DEG) / 1000, 0] as const, limitG: 0.4 });
+export const COMPLIANCE_ILLUSTRATIVE: Compliance = Object.freeze({ steerPerN: [(0.55 * RAD_PER_DEG) / 1000, 0] as const, limitG: 0.4 });
 
 /** The linear limit's tyres: cornering stiffness of one tyre on each axle, N/rad, and the longitudinal slip stiffness,
  *  N per unit slip. */

@@ -10,10 +10,10 @@
 // skyhook takes the body's resonance down and leaves the wheel hopping. The stand's linear skyhook is the ideal one;
 // a semi-active damper only approaches it (it cannot push), which the run in time shows. Pure: no DOM, no text.
 
+import { G } from '../shared/units.ts';
 import { RideMeter, type RideResult } from './comfort.ts';
 import { controlledLinear, controllerFor, ADAPTIVE_SCALES, PREVIEW_M } from './damper-control.ts';
 import { invariantPoints, lineariseQuarter, quarterModes, type QuarterLinear, type QuarterMode } from './evaluate.ts';
-import { G } from './forces.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
 import { roughTyre } from './rough-run.ts';
 import { EventRoad, Iso8608Road, RoadBuffer, type RoadEvent, type RoadProfile } from './road.ts';

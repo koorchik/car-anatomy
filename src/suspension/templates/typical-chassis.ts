@@ -7,11 +7,12 @@
 // the generic car's of src/vehicle/constants.ts, the final drive and the drag's height estimates. Every number is an
 // estimate (docs/suspension-model.md).
 
+import { G } from '../../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisLongitudinal, ChassisSpec, SwayBarSpec, Vec3 } from '../spec.ts';
 import { Axle, newCornerSample } from '../kinematics.ts';
 import { TwistBeamAxle, newBeamSample } from '../beam-kinematics.ts';
 import { SolidAxle, newSolidSample } from '../solid-kinematics.ts';
-import { dampingFromZeta, G } from '../forces.ts';
+import { dampingFromZeta } from '../forces.ts';
 import { macphersonJtekt } from './macpherson.ts';
 import { doubleWishbone, wishboneDefaults } from './double-wishbone.ts';
 import { multilink, multilinkDefaults } from './multilink.ts';

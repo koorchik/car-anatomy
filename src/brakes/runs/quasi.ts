@@ -21,9 +21,9 @@
 //
 // No DOM, no t().
 
+import { G } from '../../shared/units.ts';
 import { axleUsage, newAxleUsage, type GripChassis } from '../../suspension/lap.ts';
 import { peakSlip } from '../../suspension/braking-peak.ts';
-import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';

@@ -2,7 +2,7 @@
 // No meshes here, so tests check the geometry in Node without WebGL. Scene units, model (`mounted`) frame.
 
 import * as THREE from 'three';
-import { DEG } from '../../engine/kinematics.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 
 /** Which object a piece hangs on: the engine, or a shaft that turns it along. */
 export type Space = 'mounted' | 'crank' | 'shaft';
@@ -131,13 +131,13 @@ export function addRoute(plan: LayerPlan, route: Route): Route {
 
 /** Bank-frame point (x across the head, y up the bank) to the engine frame. Same turn as the head frames. */
 export function bankPoint(alpha: number, x: number, y: number, z: number): THREE.Vector3 {
-  const a = alpha * DEG;
+  const a = alpha * RAD_PER_DEG;
   return new THREE.Vector3(x * Math.cos(a) + y * Math.sin(a), -x * Math.sin(a) + y * Math.cos(a), z);
 }
 
 /** The engine-frame point in a bank's frame. */
 export function toBank(alpha: number, p: THREE.Vector3): THREE.Vector2 {
-  const a = alpha * DEG;
+  const a = alpha * RAD_PER_DEG;
   return new THREE.Vector2(p.x * Math.cos(a) - p.y * Math.sin(a), p.x * Math.sin(a) + p.y * Math.cos(a));
 }
 

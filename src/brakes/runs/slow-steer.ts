@@ -7,12 +7,12 @@
 // The rule reads A off six runs, three each way; the model's car is the same to both sides and every time, so one is
 // enough. Always on a dry road, as the rule has it and as a unit is tuned. In portions. No DOM.
 
+import { G } from '../../shared/units.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import { SpeedController } from '../../suspension/driver.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { freeCarOf } from '../../suspension/own-tyres.ts';
 import { LINEAR_RANGE_G } from '../../suspension/skidpad.ts';
-import { G } from '../../vehicle/constants.ts';
 import type { Ms, Rad, RadS, S } from '../units.ts';
 
 /** The rule's speed for both of its tests, m/s [FMVSS 126, S7.6 and S7.9.1]. @source brakes/sine-dwell */

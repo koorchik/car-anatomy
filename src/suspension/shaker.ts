@@ -11,10 +11,10 @@
 // The quarter car reads the post as a road driven at 1 m/s, so its position is the time: no special path in it. The
 // points come out a few thousand steps at a time (advance), so a page can compute them ahead in portions, like the lap.
 
+import { G } from '../shared/units.ts';
 import type { ResolvedCorner } from './setup.ts';
 import { QuarterSim, type RoadInput } from './quarter.ts';
 import { lineariseQuarter, quarterModes } from './evaluate.ts';
-import { G } from './forces.ts';
 import { controllerFor } from './damper-control.ts';
 import type { DamperKind } from './spec.ts';
 

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { BAR_STRIPE } from '../src/scene/palette.ts';
+import { G } from '../src/shared/units.ts';
 import { designCorner, TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { ROLL_HOT_HATCH, rollChassis, rollSpec, withBars, type BarChoice } from '../src/suspension-designer/roll-cars.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
@@ -12,8 +13,6 @@ import { axleRollCentre, rigidRollGradient, steadyRoll, type RollState } from '.
 import { rollModel, understeerGradient } from '../src/suspension/statics.ts';
 import { chryslerHtml, understeerCaption, wheelsCaption } from '../src/ui/suspensions/roll-text.ts';
 import { SCENES } from '../src/ui/suspensions/scenes.ts';
-
-const G = 9.81;
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });

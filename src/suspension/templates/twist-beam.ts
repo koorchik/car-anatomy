@@ -16,6 +16,7 @@
 // No drawing of a real car is behind these numbers: every point here is typical geometry, an estimate
 // (docs/suspension-model.md has the table).
 
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, TwistBeamLinkage, Vec3 } from '../spec.ts';
 import { dist } from '../vec.ts';
 import { BEAM_STATE_SIZE, TwistBeamSolver } from '../solve-twist-beam.ts';
@@ -77,8 +78,6 @@ const DAMPER_INBOARD_M = 0.07;
 /** @source suspension/twist-beam-typical */
 const DAMPER_LENGTH_M = 0.4;
 
-const DEG = Math.PI / 180;
-
 /** Where the template puts the shear centre for an intent. */
 export function shearCentreOf(intent: TwistBeamIntent): Vec3 {
   const { beamPos, armM, pivotZM, wheelCentreZM, shearCentreDzM } = intent;
@@ -117,8 +116,8 @@ export function twistBeamAxle(intent: TwistBeamIntent): AxleSpec<TwistBeamLinkag
     armPart: 'susp.twist-beam-arm',
     beamPart: 'susp.twist-beam',
   };
-  const g = camberDeg * DEG;
-  const t = toeDeg * DEG;
+  const g = camberDeg * RAD_PER_DEG;
+  const t = toeDeg * RAD_PER_DEG;
   const spinAxis: Vec3 = [Math.cos(g) * Math.sin(t), Math.cos(g) * Math.cos(t), -Math.sin(g)];
 
   const seat: Vec3 = [W[0], W[1] - SPRING_INBOARD_M, W[2]];

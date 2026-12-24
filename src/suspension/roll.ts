@@ -7,11 +7,11 @@
 // Conventions as in chassis-sim.ts: corners FL, FR, RL, RR; a_y > 0 is a left turn, so the right wheels are the outer
 // ones; roll positive with the left side up.
 
+import { G } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { newWheelSample, type WheelSample } from './axle-tables.ts';
 import type { ChassisSim } from './chassis-sim.ts';
 import { PrescribedSim } from './prescribed-sim.ts';
-import { G } from './forces.ts';
 import { settle, type RollModel, type SteadyState } from './statics.ts';
 
 /** What the roll scene shows at one moment: the body, each wheel and how its load changed. Per corner FL, FR, RL, RR. */

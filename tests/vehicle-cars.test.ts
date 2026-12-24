@@ -20,6 +20,7 @@ import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, testTrack } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
+import { G } from '../src/shared/units.ts';
 import {
   bodyOf,
   carFrameToCg,
@@ -58,7 +59,7 @@ import { aeroDragN, nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '
 import { ROAD_LOAD_TRIM } from '../src/vehicle/road-load-trim.ts';
 import { buildTrack, TEST_CIRCUIT, TEST_SECTORS } from '../src/vehicle/track.ts';
 import { outerDiameterM, parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
-import { dragForce, G, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
+import { dragForce, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';

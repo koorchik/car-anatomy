@@ -8,6 +8,7 @@ import { ALL_LAYERS, BalanceForces, arrowScale, massesOf, type ForceLayers } fro
 import { BalancePhasors, sumAt, type PhasorView, type ViewOptions } from '../src/engine/balance-phasors.ts';
 import { ShownForces, sumOf } from '../src/engine/balance-shown.ts';
 import { buildEngine, pistonAcceleration, vibrationTable, type Engine } from '../src/engine/kinematics.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 
 const engine = (id: string): Engine => buildEngine(engineById(id)!);
 const forces = (id: string, shafts?: 0 | 1 | 2): BalanceForces => {
@@ -335,7 +336,6 @@ describe('one view at a time: the arrows the 3D layer draws', () => {
     { counterweights: true, shafts: false },
     { counterweights: true, shafts: true },
   ];
-  const DEG = Math.PI / 180;
 
   /** Every view and switch of an engine, with the arrows of each at a few crank angles checked against its sum. */
   const addsUp = (bf: BalanceForces): void => {
@@ -384,7 +384,7 @@ describe('one view at a time: the arrows the 3D layer draws', () => {
           shown.at(view, theta).forEach((a, i) => {
             const el = view.elements[i]!;
             const c = bf.engine.cylinders.find((x) => x.n === el.cylinder)!;
-            const across = a.fx * Math.cos(c.alpha * DEG) - a.fy * Math.sin(c.alpha * DEG);
+            const across = a.fx * Math.cos(c.alpha * RAD_PER_DEG) - a.fy * Math.sin(c.alpha * RAD_PER_DEG);
             expect(Math.abs(across), `${id} cylinder ${c.n}`).toBeLessThan(bf.primary * 1e-9);
             if (name === 'order1') {
               expect(a.fx).toBeCloseTo(bf.arrows[a.slot]!.fx, 9);
@@ -459,7 +459,7 @@ describe('one view at a time: the arrows the 3D layer draws', () => {
     const sums = turn(phasors.view('order1', { counterweights: true, shafts: false }));
     for (const s of sums) expect(s.force).toBeCloseTo(bf.primary / 2, 9);
     // Angles clockwise from +Y, as the crank turns: the sum goes the other way, by as much as the crank.
-    const angle = (s: { fx: number; fy: number }): number => Math.atan2(s.fx, s.fy) / DEG;
+    const angle = (s: { fx: number; fy: number }): number => Math.atan2(s.fx, s.fy) / RAD_PER_DEG;
     const step = ((angle(sums[1]!) - angle(sums[0]!) + 540) % 360) - 180;
     expect(step).toBeCloseTo(-10, 6);
   });

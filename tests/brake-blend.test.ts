@@ -14,7 +14,7 @@ import { REGEN } from '../src/data/brake-regen.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { MOTOR_EFFICIENCY } from '../src/drivetrain/battery.ts';
 import { REGEN_FADE_SPEED, REGEN_G } from '../src/drivetrain/control/motors.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G } from '../src/shared/units.ts';
 import { WHEELS } from '../src/vehicle/wheel-bus.ts';
 
 const TESLA = 'tesla-model-3-lr-awd';

@@ -10,7 +10,7 @@ import { cgHeightOf, DRIVE_LAYOUTS, DRIVE_SCENES, factorySplitOf, LAYOUT_CARS, L
 import { drivelineById, OWN_DRIVELINES } from '../src/data/drivelines.ts';
 import { engineFacts } from '../src/data/engines.ts';
 import { drivelineOfAwdCar, drivelineOfDriveCar, type InterAxleLink } from '../src/drivetrain/driveline-record.ts';
-import { HP_PER_KW } from '../src/engine/torque-map.ts';
+import { HP_PER_KW } from '../src/shared/units.ts';
 import { reachable } from './import-graph.ts';
 
 const live = LAYOUT_PAGES.filter((p) => !p.pending);

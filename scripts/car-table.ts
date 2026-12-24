@@ -10,6 +10,7 @@ import { evaluateBuild, oilAndWear, type CarPerformance } from '../src/car-desig
 import { factoryPresets, oddPresets, type BuildPreset } from '../src/car-designer/presets.ts';
 import { publishedRows } from '../src/car-designer/published.ts';
 import { sensitivityPass } from '../src/car-designer/sensitivity.ts';
+import { HP_PER_KW } from '../src/shared/units.ts';
 
 const asked = process.argv.slice(2);
 const presets: Array<BuildPreset & { odd: boolean }> = [
@@ -23,7 +24,7 @@ const pct = (v: number): string => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)} 
 function figures(p: CarPerformance): void {
   const c = p.chassis;
   const over = Object.entries(p.fit.overMm).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v} mm`);
-  console.log(`  engine ${p.engine.name}: ${f(p.engine.peakKw * 1.35962, 0)} hp at ${f(p.engine.peakKwRpm, 0)} rpm, ${f(p.engine.peakNm, 0)} N·m; ${f(p.engine.massKg, 0)} kg (the donor's ${f(p.engine.donorMassKg, 0)} kg)`);
+  console.log(`  engine ${p.engine.name}: ${f(p.engine.peakKw * HP_PER_KW, 0)} hp at ${f(p.engine.peakKwRpm, 0)} rpm, ${f(p.engine.peakNm, 0)} N·m; ${f(p.engine.massKg, 0)} kg (the donor's ${f(p.engine.donorMassKg, 0)} kg)`);
   console.log(`  gearbox (${p.gearboxKind}): ${p.gearbox.gears.length} speeds, final ${f(p.gearbox.finalDrive, 2)}, ${f(p.gearboxMassKg, 0)} kg; verdict ${p.gearboxReliability.verdict}, clutch margin ${f(p.gearbox.clutch.margin, 2)}`);
   console.log(`  mass ${f(p.massKg, 0)} kg with the driver (${p.massDeltaKg >= 0 ? '+' : ''}${f(p.massDeltaKg, 0)}), ${f(p.frontShare * 100)} % on the front axle, centre of mass ${f(p.cgHeightM * 1000, 0)} mm (${p.cgShiftMm >= 0 ? '+' : ''}${p.cgShiftMm}), crank ${p.fit.crankDropMm} mm lower`);
   console.log(`  bay: ${p.fit.fits ? 'fits' : `sticks out: ${over.join(', ')}`}; lowest point ${p.fit.clearanceMm} mm over the ground clearance`);

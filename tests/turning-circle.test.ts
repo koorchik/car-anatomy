@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { CHASSIS_CARS } from '../src/data/chassis.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
 import { evaluateSteering, type SteeringPerformance } from '../src/suspension/evaluate-steering.ts';
 import { ackermannInner } from '../src/suspension/steering.ts';
@@ -16,7 +17,6 @@ import { publishedSteering } from '../src/suspension-designer/car-steering.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
 import { chassisToSpec, lockShown } from '../src/suspension-designer/to-spec.ts';
 
-const DEG = Math.PI / 180;
 const L = 2.65;
 const HT = 0.775;
 const steeringOf = (id: string): SteeringPerformance => evaluateSteering(catalogueChassis(CHASSIS_CATALOGUE.find((e) => e.id === id)!.design))!;
@@ -24,27 +24,27 @@ const steeringOf = (id: string): SteeringPerformance => evaluateSteering(catalog
 describe('the turning circle', () => {
   it('with full Ackermann is the outer wheel\'s own: 2L / sin δ', () => {
     for (const outerDeg of [10, 25, 32]) {
-      const outer = outerDeg * DEG;
+      const outer = outerDeg * RAD_PER_DEG;
       expect(turningCircleM(ackermannInner(outer, L, 2 * HT), outer, L, HT)).toBeCloseTo((2 * L) / Math.sin(outer), 6);
     }
   });
 
   it('grows when either wheel turns less', () => {
-    const at = (inner: number, outer: number): number => turningCircleM(inner * DEG, outer * DEG, L, HT);
+    const at = (inner: number, outer: number): number => turningCircleM(inner * RAD_PER_DEG, outer * RAD_PER_DEG, L, HT);
     // The inner wheel counts too: anti-Ackermann arms cannot turn a car as if both wheels stood at the outer's angle.
     expect(at(30, 32)).toBeGreaterThan(at(38, 32) + 0.5);
     expect(at(28, 38)).toBeGreaterThan(at(38, 38) + 1);
     expect(at(38, 28)).toBeGreaterThan(at(38, 38) + 0.4);
     // Parallel wheels at the same angle turn about a point between their own two centres.
-    const y = turnCentreY(38 * DEG, 38 * DEG, L, HT);
-    const mid = L / Math.tan(38 * DEG);
+    const y = turnCentreY(38 * RAD_PER_DEG, 38 * RAD_PER_DEG, L, HT);
+    const mid = L / Math.tan(38 * RAD_PER_DEG);
     expect(y).toBeGreaterThan(mid - HT);
     expect(y).toBeLessThan(mid + HT);
   });
 
   it('is where the two front tyres\' scrub balances: equal slips the opposite way when the levers are equal', () => {
-    const left = 20 * DEG;
-    const right = 24 * DEG;
+    const left = 20 * RAD_PER_DEG;
+    const right = 24 * RAD_PER_DEG;
     const y = turnCentreY(left, right, L, HT);
     const slipL = left - Math.atan2(L, y - HT);
     const slipR = right - Math.atan2(L, y + HT);

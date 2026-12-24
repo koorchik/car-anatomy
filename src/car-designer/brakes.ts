@@ -22,10 +22,10 @@ import { brakesOf } from '../data/brake-records.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import type { GearFigures } from '../gearbox-designer/evaluate.ts';
 import type { DesignVehicle } from '../gearbox-designer/vehicle.ts';
+import { G } from '../shared/units.ts';
 import { axleOf as cornerOf, isDriven, withAxle, type ChassisDesign } from '../suspension-designer/design.ts';
 import { gripChassisFor, steadyLimits } from '../suspension/lap.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
-import { G } from '../vehicle/constants.ts';
 import { TYRES, type VehicleSpec } from '../vehicle/vehicle.ts';
 import type { CarBuild } from './build.ts';
 

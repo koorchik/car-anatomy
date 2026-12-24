@@ -4,10 +4,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { SpecChassisModel, drawsAxle } from '../src/scene/suspension/spec-chassis-model.ts';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { linearSlope } from '../src/suspension/steady-turn.ts';
 import { evaluateSteering } from '../src/suspension/evaluate-steering.ts';
-import { G } from '../src/suspension/forces.ts';
 import { DAMPER_PRESETS, factorySetup } from '../src/suspension/setup.ts';
 import { encodeChassis } from '../src/suspension-designer/codec.ts';
 import { cornerSprungKg, resolveChassis, sameDesign } from '../src/suspension-designer/constraints.ts';
@@ -22,8 +22,6 @@ import { CHASSIS_PRESETS, chassisPreset } from '../src/suspension-designer/prese
 import { chassisToSpec } from '../src/suspension-designer/to-spec.ts';
 import { rimRadiusM } from '../src/suspension-designer/geometry.ts';
 import { designFromPath, modelKey } from '../src/ui/suspension-designer/page.ts';
-
-const DEG = Math.PI / 180;
 
 describe('the curves of the graphs', () => {
   const spec = chassisToSpec(DEFAULT_CHASSIS);
@@ -91,7 +89,7 @@ describe('the curves of the graphs', () => {
     for (const preset of CHASSIS_PRESETS) {
       const perf = evaluateChassis(chassisToSpec(resolveChassis(preset.design())));
       const sum = understeerParts(perf).reduce((s, p) => s + p.value, 0);
-      expect(sum / DEG, preset.id).toBeCloseTo(perf.understeerPerG / DEG, 3);
+      expect(sum / RAD_PER_DEG, preset.id).toBeCloseTo(perf.understeerPerG / RAD_PER_DEG, 3);
     }
   });
 });

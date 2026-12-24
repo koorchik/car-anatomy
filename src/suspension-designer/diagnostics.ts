@@ -10,7 +10,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import { G } from '../suspension/forces.ts';
+import { DEG_PER_RAD, G } from '../shared/units.ts';
 import type { ChassisPerformance } from '../suspension/evaluate-chassis.ts';
 import type { SteeringPerformance } from '../suspension/evaluate-steering.ts';
 import { isSolid, type ChassisDesign } from './design.ts';
@@ -26,25 +26,23 @@ export interface ChassisDiagnostic {
   fix?: string;
 }
 
-const DEG = 180 / Math.PI;
-
 /** Thresholds of the plan's table. @source suspension/diagnosis-limits */
 export const DIAGNOSIS_LIMITS = {
   /** An oversteering car below this critical speed is unstable, m/s (160 km/h). */
   criticalSpeedMs: 160 / 3.6,
   /** Bump steer of a front wheel, rad/m (10°/m). */
-  bumpSteer: 10 / DEG,
+  bumpSteer: 10 / DEG_PER_RAD,
   /** A steered solid axle's turn of the wheels from its drag link per 50 mm of axle travel, rad (0.5°). */
-  axleSteer: 0.5 / DEG,
+  axleSteer: 0.5 / DEG_PER_RAD,
   /** Rear roll steer toward the outside of the turn that counts, rad per g of lateral acceleration (ours: 0.1°/g). */
-  rearRollSteer: 0.1 / DEG,
+  rearRollSteer: 0.1 / DEG_PER_RAD,
   zetaLow: 0.15,
   zetaHigh: 0.8,
   /** Dynamic load coefficient on the class B road at 25 m/s. */
   dlc: 0.3,
   /** Outer wheel's camber to the road at 0.8 g, rad (positive: top out). Ordinary cars on their typical static camber
    *  lean 1–2° there, so only more than that sets a car apart (ours; it was 0.5°, which nearly every car crossed). */
-  shoulderCamber: 2.5 / DEG,
+  shoulderCamber: 2.5 / DEG_PER_RAD,
   /** The rear axle may not lock first below this deceleration, g: UN R13-H, Annex 5, asks it of cars between 0.15 and
    *  0.8 g. */
   rearLock: 0.8,
@@ -91,7 +89,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'unstable',
       'fatal',
       t('Авто нестійке на швидкості'),
-      t('Задня вісь ковзає раніше за передню: надмірна поворотність {us}°/g. Понад {v} км/год авто саме йде в занос від найменшого збурення.', { us: fmt(-perf.understeerPerG * DEG, 1), v: fmt(perf.criticalSpeedMs * 3.6) }),
+      t('Задня вісь ковзає раніше за передню: надмірна поворотність {us}°/g. Понад {v} км/год авто саме йде в занос від найменшого збурення.', { us: fmt(-perf.understeerPerG * DEG_PER_RAD, 1), v: fmt(perf.criticalSpeedMs * 3.6) }),
       t('Збільш частку перенесення ваги спереду: жорсткіший передній стабілізатор або м’якший задній.'),
     );
   }
@@ -100,7 +98,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'bump-steer',
       'warning',
       t('Кермо смикає на нерівностях'),
-      t('Кожне переднє колесо повертається на {deg}° на 100 мм ходу: на нерівній дорозі авто саме змінює напрямок.', { deg: fmt(Math.abs(front.bumpSteer) * DEG * 0.1, 1) }),
+      t('Кожне переднє колесо повертається на {deg}° на 100 мм ходу: на нерівній дорозі авто саме змінює напрямок.', { deg: fmt(Math.abs(front.bumpSteer) * DEG_PER_RAD * 0.1, 1) }),
       t('Постав внутрішній шарнір рульової тяги на висоту, де тяга не підрулює.'),
     );
   }
@@ -109,7 +107,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'axle-steer',
       'warning',
       t('Кермо смикає на нерівностях'),
-      t('Коли міст піднімається на 50 мм, колеса самі повертаються на {deg}°: кінець поздовжньої тяги йде своєю дугою, а міст своєю.', { deg: fmt(Math.abs(steering.axleSteer) * DEG, 1) }),
+      t('Коли міст піднімається на 50 мм, колеса самі повертаються на {deg}°: кінець поздовжньої тяги йде своєю дугою, а міст своєю.', { deg: fmt(Math.abs(steering.axleSteer) * DEG_PER_RAD, 1) }),
       t('Постав поздовжню рульову тягу паралельно поперечній тязі моста.'),
     );
   }
@@ -119,7 +117,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'rear-roll-steer',
       'warning',
       t('Задня вісь підрулює назовні повороту'),
-      t('На крені задні колеса повертаються назовні на {deg}° на кожне g: задня вісь сама додає надмірної поворотності.', { deg: fmt(-rearSteerPerG * DEG, 2) }),
+      t('На крені задні колеса повертаються назовні на {deg}° на кожне g: задня вісь сама додає надмірної поворотності.', { deg: fmt(-rearSteerPerG * DEG_PER_RAD, 2) }),
       t('Зміни геометрію задньої осі так, щоб на стиску колесо йшло в сходження.'),
     );
   }
@@ -180,7 +178,7 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
       'shoulder',
       'warning',
       t('Шина працює на плечі'),
-      t('На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече, стирає його й тримає трохи гірше.', { axle: axleName(shoulder), deg: fmt(perf.axles[shoulder].outerCamberRoad * DEG, 1) }),
+      t('На 0,8 g зовнішнє колесо {axle} нахилене назовні на {deg}°: шина спирається на зовнішнє плече, стирає його й тримає трохи гірше.', { axle: axleName(shoulder), deg: fmt(perf.axles[shoulder].outerCamberRoad * DEG_PER_RAD, 1) }),
       t('Більший від’ємний розвал, більший набір розвалу на стиску або менший крен.'),
     );
   }
@@ -257,12 +255,12 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
     );
   }
   // Toe-out the page can show: a solver's −0.000° is a zero toe, not a nervous axle.
-  if (rear.toe * DEG <= -0.005) {
+  if (rear.toe * DEG_PER_RAD <= -0.005) {
     add(
       'rear-toe-out',
       'note',
       t('Нервова задня вісь'),
-      t('Задні колеса стоять із розходженням {deg}°: задня вісь підрулює сама від найменшого збурення.', { deg: fmt(-rear.toe * DEG, 2) }),
+      t('Задні колеса стоять із розходженням {deg}°: задня вісь підрулює сама від найменшого збурення.', { deg: fmt(-rear.toe * DEG_PER_RAD, 2) }),
       t('Постав задні колеса зі сходженням.'),
     );
   }
@@ -305,7 +303,7 @@ const COMFORT_AW: readonly [number, number] = [0.315, 1.25];
 const GRIP_RANGE: readonly [number, number] = [0.9, 1];
 /** Roll gradients that count as full control and as none, rad per g (ours: 1.5 and 6°/g).
  *  @source suspension/diagnosis-limits */
-const ROLL_RANGE: readonly [number, number] = [1.5 / DEG, 6 / DEG];
+const ROLL_RANGE: readonly [number, number] = [1.5 / DEG_PER_RAD, 6 / DEG_PER_RAD];
 /** Body damping that counts as no control and as full (ours). @source suspension/diagnosis-limits */
 const ZETA_RANGE: readonly [number, number] = [0.1, 0.3];
 

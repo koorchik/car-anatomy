@@ -6,9 +6,8 @@ import { driveCarById } from '../../src/data/drive-cars.ts';
 import type { DiffDevice, RigAngles, WheelGround } from '../../src/drivetrain/diff-rig.ts';
 import { DIFF_AXLE_PARTS } from '../../src/scene/gearbox/axle-parts.ts';
 import { AxleModel } from '../../src/scene/gearbox/axle-model.ts';
+import { RAD_S_PER_RPM } from '../../src/shared/units.ts';
 import { defineModel } from '../model-api.ts';
-
-const RAD = Math.PI / 30;
 
 export default defineModel({
   title: 'Задній міст BMW M3 E30 з карданом',
@@ -67,7 +66,7 @@ export default defineModel({
       groundY: 0,
       home: [0.9, 0.55, -0.7],
       frame(_time, dt) {
-        const w = (values.wheels as number) * RAD;
+        const w = (values.wheels as number) * RAD_S_PER_RPM;
         const d = (w * (values.split as number)) / 100;
         angles.diffCase += dt * w;
         angles.pinion += dt * w * model.ratio;

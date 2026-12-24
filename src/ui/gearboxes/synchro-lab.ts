@@ -23,6 +23,7 @@ import { t } from '../../i18n/t.ts';
 import { SYNCHRO_HOME, SynchroModel, type SynchroFrame } from '../../scene/gearbox/synchro-model.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { Stage } from '../../scene/stage.ts';
+import { RPM_PER_RAD_S } from '../../shared/units.ts';
 import type { TimeControl } from '../../shell/section.ts';
 
 /** Engine speed at the start of the lab's upshift, rpm (the research example's 6000 rpm, §4.2). */
@@ -33,7 +34,6 @@ export const LAB_SLOWDOWN = [0.1, 0.02, 0.005, 0.001] as const;
 const MAX_FORCE = 3 * SHIFT_FORCE_N.normal;
 /** A step's stretch ends, holds this long on screen, s, and starts again. */
 const HOLD_S = 0.8;
-const RPM = 30 / Math.PI;
 const TAU = Math.PI * 2;
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -58,7 +58,7 @@ export function labCase(box: Gearbox, s: LabSettings): SynchroLabCase | null {
   const loose = looseGearRatio(box, to);
   if (i2 === null || i3 === null || !loose) return null;
   const def: SynchroDef = { ...LAB_SYNCHRO, chamfer: s.roof / 2, coneHalfAngle: s.cone };
-  const out = LAB_RPM / RPM / i2;
+  const out = LAB_RPM / RPM_PER_RAD_S / i2;
   return {
     def,
     forceN: s.forceN,
@@ -409,8 +409,8 @@ export class SynchroLab {
     this.drawnIndex = i;
     this.el<HTMLInputElement>('gbx-lab-time').value = String(Math.round(this.time * 10000));
     this.text('gbx-lab-phase', phaseName(phase));
-    this.text('gbx-lab-slip', t('{rpm} об/хв', { rpm: num(Math.abs(r.slip[i]!) * RPM) }));
-    this.text('gbx-lab-input', t('{rpm} об/хв', { rpm: num(r.input[i]! * RPM) }));
+    this.text('gbx-lab-slip', t('{rpm} об/хв', { rpm: num(Math.abs(r.slip[i]!) * RPM_PER_RAD_S) }));
+    this.text('gbx-lab-input', t('{rpm} об/хв', { rpm: num(r.input[i]! * RPM_PER_RAD_S) }));
     this.text('gbx-lab-force-now', t('{n} Н', { n: num(r.case.forceN) }));
     const scale = Number(this.el('gbx-lab-bars').dataset.scale) || 1;
     const chamfersOn = phase === 'blocking' || (phase === 'crunch' && r.x[i]! < SLEEVE_AT.passed);

@@ -41,7 +41,7 @@
 //
 // No DOM, no t(); a step allocates nothing.
 
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
 import { askAtMost, type BrakeController, type BrakeDemand, type BrakeSense, type UnitCar } from './control.ts';
 import type { BrakeSpec } from './spec.ts';

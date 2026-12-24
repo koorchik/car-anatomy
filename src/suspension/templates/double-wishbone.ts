@@ -14,12 +14,11 @@
 //     the toe curve flat at design (no bump steer, and no change of it), then `tieRodDzM` higher;
 //   - the coilover sits on the lower arm and leans in; the spring rate gives the wished wheel rate at design.
 
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, HalfshaftSpec, Vec3, Wishbone } from '../spec.ts';
 import { add, cross, dot, scale, sub, unit } from '../vec.ts';
 import { buildAxleLite } from '../axle-lite.ts';
 import { CornerSolver } from '../solve.ts';
-
-const DEG = Math.PI / 180;
 
 export interface WishboneIntent {
   /** Front or rear axle: sets the side of the anti effect and the defaults. */
@@ -134,13 +133,13 @@ export function wishboneFrame(it: WishboneIntent): WishboneFrame {
   const half = it.trackM / 2;
   const r = it.wheelCentreZM;
   const W: Vec3 = [0, half, r];
-  const axisDir = unit([-Math.tan(it.casterDeg * DEG), -Math.tan(it.kpiDeg * DEG), 1]);
+  const axisDir = unit([-Math.tan(it.casterDeg * RAD_PER_DEG), -Math.tan(it.kpiDeg * RAD_PER_DEG), 1]);
   // The axis meets the road at the scrub point and passes the wheel centre's x at hub height.
   const ground: Vec3 = [(-axisDir[0] / axisDir[2]) * r, half - it.scrubM, 0];
   const onAxis = (z: number): Vec3 => add(ground, scale(axisDir, z / axisDir[2]));
   const lowerBall = onAxis(it.lowerBallZM);
   const upperBall = onAxis(it.upperBallZM);
-  const anti = (it.axle === 'front' ? -1 : 1) * Math.tan(it.svAngleDeg * DEG);
+  const anti = (it.axle === 'front' ? -1 : 1) * Math.tan(it.svAngleDeg * RAD_PER_DEG);
   const pivotDir = unit([1, 0, anti]);
   const arm = (id: string, part: string, ball: Vec3, dy: number, dz: number): Wishbone => {
     // Pivot axis through (ball x, ball y − dy, ball z + dz) along pivotDir.
@@ -156,7 +155,7 @@ export function wishboneFrame(it: WishboneIntent): WishboneFrame {
   const lowerDz = it.lowerPivotZM - it.lowerBallZM;
   if (!(it.lowerArmM > Math.abs(lowerDz))) throw new Error('The lower arm is shorter than the height between its ends');
   const lowerDy = Math.sqrt(it.lowerArmM ** 2 - lowerDz ** 2);
-  const a = it.upperAngleDeg * DEG;
+  const a = it.upperAngleDeg * RAD_PER_DEG;
   const lower = arm('lower-arm', 'susp.lower-arm', lowerBall, lowerDy, lowerDz);
   const upper = arm('upper-arm', 'susp.upper-arm', upperBall, it.upperArmM * Math.cos(a), -it.upperArmM * Math.sin(a));
   // The steering arm: at its height on the axis, `tieRodXM` along x and `tieRodYM` across from the axis.
@@ -270,7 +269,7 @@ export function finishElements(spec: AxleSpec, wheelRateNm: number): AxleSpec {
 export function coiloverOnArm(arm: Wishbone): { body: Vec3; wheel: Vec3 } {
   const centre = scale(add(arm.front, arm.rear), 0.5);
   const wheel = add(centre, scale(sub(arm.ball, centre), 0.65));
-  const lean = 12 * DEG;
+  const lean = 12 * RAD_PER_DEG;
   const body: Vec3 = [wheel[0], wheel[1] - 0.38 * Math.sin(lean), wheel[2] + 0.38 * Math.cos(lean)];
   return { body, wheel };
 }

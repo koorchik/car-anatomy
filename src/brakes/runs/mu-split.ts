@@ -13,6 +13,7 @@
 //
 // No DOM; a step allocates nothing.
 
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import { DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams } from '../../suspension/driver.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -39,7 +40,7 @@ export interface HandsParams {
 export const DEFAULT_HANDS: Readonly<HandsParams> = Object.freeze({ rate: DEFAULT_DRIVER.steerRateRad as RadS, delayS: S(0.3) });
 
 /** The yaw rate at which the driver feels the car turn [ours]. @source brakes/split-hands */
-const FEELS_RAD_S = Math.PI / 180;
+const FEELS_RAD_S = RAD_PER_DEG;
 
 export class CounterSteer implements StopHands {
   private readonly follower: PathFollower;

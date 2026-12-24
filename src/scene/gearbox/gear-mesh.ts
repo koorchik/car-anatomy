@@ -17,6 +17,7 @@
 
 import * as THREE from 'three';
 import { gearGeometry, toothOutline, type GearGeometry, type GearShape } from '../../drivetrain/gear-geometry.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import { MM } from '../geometry.ts';
 import { acquireGeometry } from './geometry-cache.ts';
 
@@ -44,7 +45,6 @@ export const DETAIL: Record<MeshQuality, { steps: number; maxStepDeg: number; bo
 
 /** Where the outline turns by more than this, the vertex is split for a crisp edge. */
 const CREASE = (32 * Math.PI) / 180;
-const DEG = Math.PI / 180;
 
 /** The drawn gear's geometry: thinned for the visible gap, tips shortened as its pair needs. */
 export const drawnGear = (spec: GearMeshSpec): GearGeometry => gearGeometry(spec, VISIBLE_CLEARANCE * spec.module, spec.tipShortening ?? 0);
@@ -57,7 +57,7 @@ export const twistAt = (g: GearGeometry, z: number): number => (-z * Math.tan(g.
 
 /** Layers across the face: enough that no layer turns more than a few degrees past the last; a spur gear has two. */
 export const layerCount = (g: GearGeometry, quality: MeshQuality = 'high'): number =>
-  Math.min(12, Math.max(1, Math.ceil(Math.abs(faceTwist(g)) / (DETAIL[quality].maxStepDeg * DEG) - 1e-9)) + 1);
+  Math.min(12, Math.max(1, Math.ceil(Math.abs(faceTwist(g)) / (DETAIL[quality].maxStepDeg * RAD_PER_DEG) - 1e-9)) + 1);
 
 export const gearMeshKey = (spec: GearMeshSpec, quality: MeshQuality): string =>
   ['gear', spec.teeth, spec.module, spec.helix, spec.shift, spec.pressureAngle, spec.faceWidth, spec.boreRadius, spec.tipShortening ?? 0, quality].join(':');

@@ -14,12 +14,12 @@
 // which a suspension's side view acts on the body in ChassisSim, so the pitch and the transfer it gives are those of a
 // linkage with that instant centre.
 
+import { G } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
 import type { ChassisSim } from './chassis-sim.ts';
 import { PrescribedSim } from './prescribed-sim.ts';
 import { antiGeometry } from './anti.ts';
-import { G } from './forces.ts';
 import { settleAt } from './statics.ts';
 import { brakesOnKnuckle } from './wheel-forces.ts';
 

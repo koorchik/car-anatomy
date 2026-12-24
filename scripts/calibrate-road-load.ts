@@ -24,8 +24,9 @@ import { awdBestWheelForce, awdSteadyTopSpeed } from '../src/drivetrain/awd-figu
 import { bestWheelForce, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { DRIVELINE } from '../src/lubrication/scenario.ts';
 import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
+import { G, KG_PER_LB, MPS_PER_MPH, N_PER_LBF } from '../src/shared/units.ts';
 import type { CarRecord } from '../src/vehicle/car.ts';
-import { AIR_DENSITY, G } from '../src/vehicle/constants.ts';
+import { AIR_DENSITY } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 import { isCrossPly } from '../src/vehicle/tyre-size.ts';
 import { topSpeed } from '../src/vehicle/powertrain.ts';
@@ -44,17 +45,13 @@ export interface EpaRow {
   C: number;
 }
 
-const LBF = 4.4482216;
-const MPH = 0.44704;
-const LB = 0.45359237;
-
 /** An EPA row in SI: N, N/(m/s), N/(m/s)². */
-export const epaSi = (row: EpaRow): { a: number; b: number; c: number } => ({ a: row.A * LBF, b: (row.B * LBF) / MPH, c: (row.C * LBF) / (MPH * MPH) });
+export const epaSi = (row: EpaRow): { a: number; b: number; c: number } => ({ a: row.A * N_PER_LBF, b: (row.B * N_PER_LBF) / MPS_PER_MPH, c: (row.C * N_PER_LBF) / (MPS_PER_MPH * MPS_PER_MPH) });
 
 /** The EPA row's force at a speed, N, computed in the list's own units. */
 export const epaForceN = (row: EpaRow, v: number): number => {
-  const mph = v / MPH;
-  return (row.A + row.B * mph + row.C * mph * mph) * LBF;
+  const mph = v / MPS_PER_MPH;
+  return (row.A + row.B * mph + row.C * mph * mph) * N_PER_LBF;
 };
 
 interface KEpaCar {
@@ -203,7 +200,7 @@ export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibr
   }
 
   // Every row of the list counts for the rolling part, per kg of the test weight.
-  const perKg = K_EPA_LIST.map((c) => ({ ...epaSi(c.epa), m: c.epa.etwLb * LB }));
+  const perKg = K_EPA_LIST.map((c) => ({ ...epaSi(c.epa), m: c.epa.etwLb * KG_PER_LB }));
   const rolling = {
     aPerKg: perKg.reduce((s, r) => s + r.a / r.m, 0) / perKg.length,
     bPerKg: perKg.reduce((s, r) => s + r.b / r.m, 0) / perKg.length,

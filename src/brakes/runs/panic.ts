@@ -5,9 +5,9 @@
 //
 // No DOM, no text. Page, worker and Node.
 
+import { G } from '../../shared/units.ts';
 import { PeakSlip } from '../../vehicle/peak-slip.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
-import { G } from '../../vehicle/constants.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { brakeForces, type AxleForces, type BrakeCar, type BrakeSplit } from '../balance.ts';
 import { Pa, type M, type N, type RadS, type S } from '../units.ts';

@@ -2,6 +2,7 @@
 // lateral part of the suspensions plan's tests and the laws of stage 7's acceptance.
 
 import { describe, expect, it } from 'vitest';
+import { G, KGF_N, RAD_PER_DEG } from '../src/shared/units.ts';
 import { buildChassis, type Chassis } from '../src/suspension/chassis.ts';
 import { type ChassisSim, ROLLOVER_RAD } from '../src/suspension/chassis-sim.ts';
 import { PrescribedSim } from '../src/suspension/prescribed-sim.ts';
@@ -22,7 +23,7 @@ import { aeroDragN, roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.t
 import {
   chassisOf, restWheelCentreZM, TYPICAL_FINAL_DRIVE, typicalChassis, typicalFront, typicalRear, type TypicalCar,
 } from '../src/suspension/templates/typical-chassis.ts';
-import { coilForce, swayBarTorsionRate, G } from '../src/suspension/forces.ts';
+import { coilForce, swayBarTorsionRate } from '../src/suspension/forces.ts';
 import { QuarterSim } from '../src/suspension/quarter.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { EventRoad, RoadBuffer } from '../src/suspension/road.ts';
@@ -35,8 +36,6 @@ import { STEERING_ASSISTS } from '../src/suspension/steering.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
 import { chassisToSpec } from '../src/suspension-designer/to-spec.ts';
-
-const DEG = Math.PI / 180;
 
 /** The research's hot hatch (docs/research/suspensions.md, 13.2): 1250 kg, 62 % in front, CG 0.55 m. JTEKT strut in
  *  front, twist beam at the rear; the factory car has a 20 mm front bar and none at the rear (the beam is its own). */
@@ -93,7 +92,7 @@ describe('chassis at rest', () => {
   it('the sprung body and the four unsprung corners add back to the measured car (NHTSA BMW 325i, 0.1 %)', () => {
     // Heydinger et al., SAE 1999-01-1336, 1986 BMW 325i: 12277 N, 53.3 % in front, CG 0.533 m, wheelbase 2.570 m,
     // tracks 1.402 / 1.394 m, pitch / roll / yaw 2011 / 381 / 2027 kg·m².
-    const massKg = 12277 / 9.80665;
+    const massKg = 12277 / KGF_N;
     const base = typicalChassis({
       id: 'e30', massKg, frontShare: 0.533, cgHeightM: 0.533, wheelbaseM: 2.57, trackM: [1.402, 1.394],
       front: 'double-wishbone', rear: 'semi-trailing', drive: 'rwd', barsMm: [null, null], unsprungKg: [40, 40], rideHz: [1.2, 1.4],
@@ -339,7 +338,7 @@ describe('steady cornering', () => {
     // The load-sensitive tyre: a front that takes less of the transfer keeps more grip, so less understeer.
     const usA = understeerGradient(withBars, ay);
     const usB = understeerGradient(without, ay);
-    expect(usB).toBeLessThan(usA - 0.3 * DEG);
+    expect(usB).toBeLessThan(usA - 0.3 * RAD_PER_DEG);
   });
 
   it('lifts the inner rear wheel exactly when the rear transfer reaches its static load, and a stiffer front unloads it less', () => {
@@ -381,8 +380,8 @@ describe('steady cornering', () => {
     expect(f.fz[0]).toBeGreaterThan(0);
     expect(settle(factory, ay).fz[2]).toBeGreaterThan(500);
     const us = (c: Chassis): number => understeerGradient(c, 0.5 * G);
-    expect(us(thickFront)).toBeGreaterThan(us(factory) + 0.5 * DEG);
-    expect(us(stiffRear)).toBeLessThan(us(factory) - 1 * DEG);
+    expect(us(thickFront)).toBeGreaterThan(us(factory) + 0.5 * RAD_PER_DEG);
+    expect(us(stiffRear)).toBeLessThan(us(factory) - 1 * RAD_PER_DEG);
   });
 
   it('a swing axle jacks the body up at 0.5 g, double wishbones barely', () => {
@@ -473,7 +472,7 @@ describe('past what the car can hold', () => {
         sim.step();
       }
       expect(sim.rolledOver).toBe(false);
-      expect(Math.abs(sim.out.roll)).toBeLessThan(10 * DEG);
+      expect(Math.abs(sim.out.roll)).toBeLessThan(10 * RAD_PER_DEG);
     }
   });
 
@@ -554,18 +553,18 @@ describe('camber in roll', () => {
     const design = L.camber;
     for (const ay of [0.2, 0.5, 0.8].map((g) => g * G)) {
       const s = settle(c, ay, sim);
-      expect(Math.abs(s.roll)).toBeGreaterThan(ay / G * 2 * DEG);
+      expect(Math.abs(s.roll)).toBeGreaterThan(ay / G * 2 * RAD_PER_DEG);
       // The axle's own tilt over the road (left side up), from its wheel centres' heights: the wheels lean with it, the
       // left one in and the right one out, whatever the body does.
       const o = sim.out;
       const tilt = (o.wheelZ[2] - o.wheelZ[3]) / (c.corners[2].y - c.corners[3].y);
       expect(Math.abs(tilt)).toBeLessThan(0.3 * Math.abs(s.roll));
-      expect(Math.abs(s.camberRoad[2] - (design - tilt))).toBeLessThan(0.01 * DEG);
-      expect(Math.abs(s.camberRoad[3] - (design + tilt))).toBeLessThan(0.01 * DEG);
+      expect(Math.abs(s.camberRoad[2] - (design - tilt))).toBeLessThan(0.01 * RAD_PER_DEG);
+      expect(Math.abs(s.camberRoad[3] - (design + tilt))).toBeLessThan(0.01 * RAD_PER_DEG);
     }
     // An independent rear in the same turn: its outer wheel leans with the body.
     const dw = settle(chassis(SEDAN), 0.8 * G);
-    expect(dw.camberRoad[3]).toBeGreaterThan(1 * DEG);
+    expect(dw.camberRoad[3]).toBeGreaterThan(1 * RAD_PER_DEG);
   });
 });
 
@@ -595,7 +594,7 @@ describe('inertias without a measurement', () => {
     expect(GYRATION_RATIOS.roll).toBeGreaterThan(0.38);
     expect(GYRATION_RATIOS.roll).toBeLessThan(0.42);
     for (const r of NHTSA_CARS) {
-      const est = estimateInertia(r.weightN / 9.80665, r.wheelbaseM, (r.trackM[0] + r.trackM[1]) / 2);
+      const est = estimateInertia(r.weightN / KGF_N, r.wheelbaseM, (r.trackM[0] + r.trackM[1]) / 2);
       near(est.ixx, r.ixx, 0.13);
       near(est.iyy, r.iyy, 0.22);
       near(est.izz, r.izz, 0.22);
@@ -705,8 +704,8 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
       return { c, s: settleAt(c, { ax }) };
     });
     for (const { c, s } of results) near(transferLessShift(c, s), textbookTransfer(c, s), 0.01);
-    expect(results[1].s.pitch).toBeLessThan(results[0].s.pitch - 0.2 * DEG);
-    expect(results[2].s.pitch).toBeLessThan(results[1].s.pitch - 0.2 * DEG);
+    expect(results[1].s.pitch).toBeLessThan(results[0].s.pitch - 0.2 * RAD_PER_DEG);
+    expect(results[2].s.pitch).toBeLessThan(results[1].s.pitch - 0.2 * RAD_PER_DEG);
     // 100 % in front: the front springs carry nothing of m·a_x·h/L at design (the table's slopes and the virtual work
     // agree), only what the centre of mass's move adds as the rear, without anti-lift, rises 46 mm and lifts and tips
     // the body: the body still pitches.
@@ -718,7 +717,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     expect(Math.abs(frontElastic(full))).toBeLessThan(0.06 * atDesign);
     expect(Math.abs(full.travel[0])).toBeLessThan(0.07 * none.travel[0]);
     expect(full.travel[2]).toBeLessThan(-0.04);
-    expect(full.pitch).toBeGreaterThan(1 * DEG);
+    expect(full.pitch).toBeGreaterThan(1 * RAD_PER_DEG);
   });
 
   it('100 % anti on both axles holds the suspension still in braking: pitch over the wheels under 0.02°', () => {
@@ -733,7 +732,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     expect(anti.textbookBraking[0]).toBeGreaterThan(105);
     const s = settleAt(c, { ax: -0.5 * G });
     expect(s.impossible).toBe(false);
-    expect(Math.abs(suspensionPitch(c, s))).toBeLessThan(0.02 * DEG);
+    expect(Math.abs(suspensionPitch(c, s))).toBeLessThan(0.02 * RAD_PER_DEG);
     for (const q of s.travel) expect(Math.abs(q)).toBeLessThan(0.0002);
     near(transferLessShift(c, s), textbookTransfer(c, s), 0.01);
     // All of it went through the links: the elastic support barely changed.
@@ -781,7 +780,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     near(transferLessShift(inboard, sb), textbookTransfer(inboard, sb), 0.01);
     // The rear rises more without the anti-lift.
     expect(sb.travel[2]).toBeLessThan(sa.travel[2] - 0.01);
-    expect(sb.pitch).toBeGreaterThan(sa.pitch + 0.3 * DEG);
+    expect(sb.pitch).toBeGreaterThan(sa.pitch + 0.3 * RAD_PER_DEG);
   });
 
   it('inboard brakes on a live axle’s differential turn with the axle: the same anti-lift as in the wheels', () => {
@@ -824,8 +823,8 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     // in); the springs take the drag's moment about the CG, so the body pitches nose up over its wheels, and the transfer
     // follows the drag's own height.
     for (let i = 0; i < 4; i++) near(fast.antiN[i], still.antiN[i], 0.04);
-    expect(Math.abs(suspensionPitch(c, still))).toBeLessThan(0.02 * DEG);
-    expect(suspensionPitch(c, fast)).toBeLessThan(-0.05 * DEG);
+    expect(Math.abs(suspensionPitch(c, still))).toBeLessThan(0.02 * RAD_PER_DEG);
+    expect(suspensionPitch(c, fast)).toBeLessThan(-0.05 * RAD_PER_DEG);
     near(transferLessShift(c, fast), textbookTransfer(c, fast, drag), 0.01);
     near(transferLessShift(c, still), textbookTransfer(c, still), 0.01);
   });
@@ -1057,7 +1056,7 @@ describe('the propshaft’s reaction', () => {
     const soft = liveAxleCar(false);
     const sim2 = new PrescribedSim(soft);
     const t = settleAt(soft, { ax: 0.4 * G }, sim2);
-    expect(t.roll).toBeGreaterThan(0.5 * DEG);
+    expect(t.roll).toBeGreaterThan(0.5 * RAD_PER_DEG);
     expect(t.fz[3]).toBeLessThan(t.fz[2] - 300);
     expect(t.fz[1]).toBeGreaterThan(t.fz[0] + 300);
     expect(sim2.out.wheelZ[2]).toBeLessThan(sim2.out.wheelZ[3]);
@@ -1140,8 +1139,8 @@ describe('the steering under braking, drive and in a bend (P13-core)', () => {
   it('a side force and the aligning moment act about the steering axis as the cross product says', () => {
     // Left wheel, axis through the road at the origin leaning back by ν and in by σ; the patch n behind and s outboard
     // of it, a side force F_y to the left and a moment M_z about the vertical.
-    const caster = 7 * DEG;
-    const kpi = 12 * DEG;
+    const caster = 7 * RAD_PER_DEG;
+    const kpi = 12 * RAD_PER_DEG;
     const n = 0.03;
     const fy = 2000;
     const mz = -40;

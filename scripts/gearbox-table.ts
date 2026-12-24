@@ -18,6 +18,7 @@ import { carById } from '../src/data/cars.ts';
 import { engineFacts } from '../src/data/engines.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { DRIVELINE, lapFor, lapPowertrain, lapTopSpeed, testTrack } from '../src/lubrication/scenario.ts';
+import { DEG_PER_RAD } from '../src/shared/units.ts';
 import { vehicleSpec } from '../src/vehicle/car.ts';
 import { CANONICAL_LAP_LEVEL, type LapTrace } from '../src/vehicle/lap.ts';
 import { gripChassisFor, transferLap } from '../src/suspension/lap.ts';
@@ -67,8 +68,7 @@ import {
   BENDING_LIMIT_MPA, CALIBRATION_CONTACT_LOAD, CALIBRATION_TORQUE_NM, CONTACT_LIMIT_MPA, FLANK_LIMIT_MPA, gearboxStrength,
 } from '../src/gearbox-designer/strength.ts';
 
-const DEG = 180 / Math.PI;
-const helix = (beta: number): string => (beta === 0 ? 'spur' : `${(Math.abs(beta) * DEG).toFixed(2)}° ${beta > 0 ? 'R' : 'L'}`);
+const helix = (beta: number): string => (beta === 0 ? 'spur' : `${(Math.abs(beta) * DEG_PER_RAD).toFixed(2)}° ${beta > 0 ? 'R' : 'L'}`);
 
 function print(record: GearboxRecord, car: DriveCar | null): void {
   const spec = gearboxSpec(record);

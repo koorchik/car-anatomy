@@ -3,8 +3,9 @@
 // are off the model: their hoses end in open stubs. An air-cooled engine gets fins, a fan and the air through them.
 
 import * as THREE from 'three';
-import { DEG, type Engine } from '../../engine/kinematics.ts';
+import { type Engine } from '../../engine/kinematics.ts';
 import type { SystemsSpec } from '../../engine/systems-spec.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { SumpLayout } from './sump-layout.ts';
 import { housingPoint } from '../rotary-engine.ts';
 import type { PistonAnchors, RotaryAnchors } from './anchors.ts';
@@ -134,7 +135,7 @@ function airPlan(_engine: Engine, systems: SystemsSpec, a: PistonAnchors): Layer
   const b = a.bore;
   const finR = a.linerR + 0.14 * b;
   for (const c of a.cylinders) {
-    const axis = v(Math.sin(c.alpha * DEG), Math.cos(c.alpha * DEG), 0);
+    const axis = v(Math.sin(c.alpha * RAD_PER_DEG), Math.cos(c.alpha * RAD_PER_DEG), 0);
     const top = a.deck - 0.04 * b;
     const span = (a.deck - a.linerBottom) * 0.7;
     for (let k = 0; k < 8; k++) {
@@ -146,7 +147,7 @@ function airPlan(_engine: Engine, systems: SystemsSpec, a: PistonAnchors): Layer
     for (let k = 0; k < 4; k++) {
       const y = a.deck + a.headHeight * (0.15 + 0.22 * k);
       const centre = bankPoint(bank.alpha, 0, y, (bank.zMin + bank.zMax) / 2);
-      const across = v(Math.cos(bank.alpha * DEG), -Math.sin(bank.alpha * DEG), 0);
+      const across = v(Math.cos(bank.alpha * RAD_PER_DEG), -Math.sin(bank.alpha * RAD_PER_DEG), 0);
       plan.parts.push({ part: 'cooling-fins', shape: 'box', position: centre, axis: across, half: v(0.012 * b, (bank.zMax - bank.zMin) / 2, bank.halfWidth + 0.14 * b), material: 'metal' });
     }
   });
@@ -163,7 +164,7 @@ function airPlan(_engine: Engine, systems: SystemsSpec, a: PistonAnchors): Layer
   // The air: from the fan, or from ahead of a motorcycle, back across each cylinder's fins.
   const start = fan ? zFan : a.front + 0.9 * b;
   for (const c of a.cylinders) {
-    const axis = v(Math.sin(c.alpha * DEG), Math.cos(c.alpha * DEG), 0);
+    const axis = v(Math.sin(c.alpha * RAD_PER_DEG), Math.cos(c.alpha * RAD_PER_DEG), 0);
     const side = v(axis.y, -axis.x, 0);
     for (const s of [-1, 1]) {
       const mid = axis.clone().multiplyScalar(a.deck - 0.25 * b).addScaledVector(side, s * (finR + 0.04 * b));

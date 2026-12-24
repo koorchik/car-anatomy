@@ -1,8 +1,9 @@
 // The small plan of an engine layout, computed from its own bank angles: the sketch on its card in the table 'All
 // engines' (src/ui/engines/catalogue.ts).
 
-import { DEG, buildEngine } from '../engine/kinematics.ts';
+import { buildEngine } from '../engine/kinematics.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import { RAD_PER_DEG } from '../shared/units.ts';
 
 /** The row of an inline engine from its side: from the end every one of them is the same single cylinder. */
 function rowGlyph(cylinders: number, size: number): string {
@@ -30,8 +31,8 @@ export function layoutGlyph(spec: EngineSpec): string {
   const cy = flat ? c : c + 10;
   const armLen = flat ? 15 : 22;
   const parts = alphas.map((a) => {
-    const ax = Math.sin(a * DEG);
-    const ay = -Math.cos(a * DEG);
+    const ax = Math.sin(a * RAD_PER_DEG);
+    const ay = -Math.cos(a * RAD_PER_DEG);
     const x = c + ax * armLen;
     const y = cy + ay * armLen;
     return `<line x1="${c}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="glyph-arm" />`;

@@ -63,12 +63,13 @@ import type { LaneCar } from '../drive-layout/k2-lanes.ts';
 import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
+import { G, KMH_PER_MPS, RPM_PER_RAD_S } from '../shared/units.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { evaluateChassis, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
 import type { ChassisSpec } from '../suspension/spec.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec, type CarRecord, type Vec3 } from '../vehicle/car.ts';
-import { AIR_DENSITY, G } from '../vehicle/constants.ts';
+import { AIR_DENSITY } from '../vehicle/constants.ts';
 import { CANONICAL_LAP_LEVEL, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { engineToCar } from '../vehicle/packaging.ts';
 import { topSpeed } from '../vehicle/powertrain.ts';
@@ -84,8 +85,6 @@ import { gearboxCopy } from './own.ts';
 import { donorGearboxType, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
 import { tyreRecord, tyresOf } from './tyres.ts';
 
-const KMH = 3.6;
-const RPM = 30 / Math.PI;
 /** Steps of the 80–120 km/h integration. @source vehicle/elasticity */
 const ELASTIC_STEPS = 40;
 
@@ -278,7 +277,7 @@ function peakPowerStretch(perf: GearboxPerformance, rl: RoadLoadCoeffs): number 
   let best = -1;
   let at = -1;
   top.forEach((f, i) => {
-    const p = f === null ? -1 : f * (tr.kmh[i]! / KMH);
+    const p = f === null ? -1 : f * (tr.kmh[i]! / KMH_PER_MPS);
     if (p > best) {
       best = p;
       at = i;
@@ -286,16 +285,16 @@ function peakPowerStretch(perf: GearboxPerformance, rl: RoadLoadCoeffs): number 
   });
   if (best <= 0) return null;
   // The peak between its samples: a parabola through the three round it.
-  let v = tr.kmh[at]! / KMH;
+  let v = tr.kmh[at]! / KMH_PER_MPS;
   const prev = top[at - 1];
   const next = top[at + 1];
   if (prev !== null && prev !== undefined && next !== null && next !== undefined) {
-    const p0 = prev * (tr.kmh[at - 1]! / KMH);
-    const p2 = next * (tr.kmh[at + 1]! / KMH);
+    const p0 = prev * (tr.kmh[at - 1]! / KMH_PER_MPS);
+    const p2 = next * (tr.kmh[at + 1]! / KMH_PER_MPS);
     const curve = p0 - 2 * best + p2;
     if (curve < 0) {
       const shift = Math.max(-1, Math.min(1, (0.5 * (p0 - p2)) / curve));
-      v += (shift * (tr.kmh[at + 1]! - tr.kmh[at]!)) / KMH;
+      v += (shift * (tr.kmh[at + 1]! - tr.kmh[at]!)) / KMH_PER_MPS;
       best -= 0.25 * (p0 - p2) * shift;
     }
   }
@@ -375,9 +374,9 @@ function elasticity(perf: GearboxPerformance, v: DesignVehicle, gear: number, ma
     return null;
   };
   let t = 0;
-  const dv = (120 - 80) / KMH / ELASTIC_STEPS;
+  const dv = (120 - 80) / KMH_PER_MPS / ELASTIC_STEPS;
   for (let i = 0; i < ELASTIC_STEPS; i++) {
-    const gain = at(80 + (i + 0.5) * dv * KMH);
+    const gain = at(80 + (i + 0.5) * dv * KMH_PER_MPS);
     if (gain === null || gain <= 0) return null;
     t += dv / gain;
   }
@@ -612,7 +611,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
       const vehicle = { ...vehicleSpec(now), roadLoad: buildRoadLoad(donor, now) };
       // A first guess as the lap's stand-in box has it: top gear at the limiter where full power meets the road load.
       const vtop = topSpeed(vehicle, lapTorque.peakPowerW, DRIVELINE.efficiency);
-      return idealDesign(donor, type, ideal, ((parts.design.rpmLimit / RPM) * vehicle.tyreRadiusM) / vtop);
+      return idealDesign(donor, type, ideal, ((parts.design.rpmLimit / RPM_PER_RAD_S) * vehicle.tyreRadiusM) / vtop);
     };
     car = place(0);
     gearboxDesign = guess(car);
@@ -716,7 +715,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   // Cruise fuel in top gear.
   const top = gearbox.gears[gearbox.gears.length - 1]!;
   const cruise = (kmh: number): number | null => {
-    const v = kmh / KMH;
+    const v = kmh / KMH_PER_MPS;
     const rpm = (kmh / top.kmhPer1000) * 1000;
     if (rpm < perf.idleRpm || rpm > parts.design.rpmLimit) return null;
     const kw = (roadLoadN(vehicle.roadLoad, v, 0) * v) / top.efficiency / 1000;

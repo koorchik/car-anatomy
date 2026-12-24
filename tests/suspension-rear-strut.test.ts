@@ -2,6 +2,7 @@
 // rear axle has struts. The designer builds it at the rear, with a plain knuckle only.
 
 import { describe, expect, it } from 'vitest';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import { axleOf } from '../src/suspension-designer/design.ts';
 import { resolveChassis } from '../src/suspension-designer/constraints.ts';
 import { catalogueChassis, catalogueEntry } from '../src/suspension-designer/catalogue.ts';
@@ -13,8 +14,6 @@ import { macphersonJtekt } from '../src/suspension/templates/macpherson.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { pageCar, suspensionPage } from '../src/data/suspensions.ts';
 import { pageCorner } from '../src/suspension-designer/page-cars.ts';
-
-const DEG = Math.PI / 180;
 
 describe('rear strut', () => {
   const front = macphersonJtekt({ wheelCentreZM: 0.33 });
@@ -57,7 +56,7 @@ describe('rear strut', () => {
       axle.measure(pose, travel, 0, s);
       return s.toe;
     };
-    for (const travel of [-0.08, -0.04, 0, 0.04, 0.08]) expect(Math.abs(toe(rear, travel))).toBeLessThan(2 * DEG);
+    for (const travel of [-0.08, -0.04, 0, 0.04, 0.08]) expect(Math.abs(toe(rear, travel))).toBeLessThan(2 * RAD_PER_DEG);
     // Toe-in positive: the rear wheel toes in on bump (roll understeer), the steered strut toes out.
     expect(toe(rear, 0.03)).toBeGreaterThan(0);
     expect(toe(front, 0.03)).toBeLessThan(0);
@@ -91,7 +90,7 @@ describe('rear strut', () => {
       expect(r.axle.solver.solve(pose, r.staticTravelM, 0, 40).ok).toBe(true);
       const m = newCornerSample();
       r.axle.measure(pose, r.staticTravelM, 0, m);
-      return { toe: m.toe / DEG, camber: m.camber / DEG, toeSet: r.toeSet };
+      return { toe: m.toe / RAD_PER_DEG, camber: m.camber / RAD_PER_DEG, toeSet: r.toeSet };
     };
     const toe = at({ toeDeg: 0.25 });
     expect(toe.toeSet).toBe(true);

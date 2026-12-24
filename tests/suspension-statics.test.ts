@@ -2,7 +2,7 @@
 // with nothing left over, and every force and moment on the knuckle balances.
 
 import { describe, expect, it } from 'vitest';
-import { G } from '../src/suspension/forces.ts';
+import { G } from '../src/shared/units.ts';
 import { KnuckleStatics } from '../src/suspension/knuckle-statics.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { jtektCorner, macphersonJtekt } from '../src/suspension/templates/macpherson.ts';

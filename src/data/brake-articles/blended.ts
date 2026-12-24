@@ -7,7 +7,7 @@
 // English: src/i18n/en/brakes-blended.ts.
 
 import { t } from '../../i18n/t.ts';
-import { G } from '../../vehicle/constants.ts';
+import { G } from '../../shared/units.ts';
 import { roadLoadCoeffs, roadLoadN } from '../../vehicle/road-load.ts';
 import { brakeCarOf } from '../brake-cars.ts';
 import type { BrakeArticle } from '../brakes.ts';

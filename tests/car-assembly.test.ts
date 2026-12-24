@@ -11,6 +11,7 @@ import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { SCENE_PER_MM } from '../src/shared/units.ts';
 import { cgPoint, type Vec3 } from '../src/vehicle/car.ts';
 import { transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { carToEngine, mountMatrix } from '../src/vehicle/mount.ts';
@@ -31,8 +32,6 @@ const { ANCILLARY, FuelTankModel } = await import('../src/scene/car/ancillaries.
 const { fuelPlan } = await import('../src/scene/systems/routes-fuel.ts');
 const { systemsOf } = await import('../src/engine/systems-spec.ts');
 
-/** 1 mm in scene units. */
-const MM_SCENE = 0.01;
 const fromScene = (v: THREE.Vector3): Vec3 => [v.z / 10, v.x / 10, v.y / 10];
 const toSceneV = (p: Vec3): THREE.Vector3 => new THREE.Vector3(p[1] * 10, p[2] * 10, p[0] * 10);
 const near = (a: Vec3, b: Vec3, tol: number, label: string): void => {
@@ -100,7 +99,7 @@ describe('the car as the overview assembles it', () => {
 
     it(`${id}: bolts the gearbox's bellhousing to the engine's flywheel plane within 1 mm`, () => {
       const a = assembly.anchors();
-      expect(a.flywheel!.distanceTo(a.bellhousing!)).toBeLessThan(MM_SCENE);
+      expect(a.flywheel!.distanceTo(a.bellhousing!)).toBeLessThan(SCENE_PER_MM);
     });
 
     it(`${id}: draws the engine exactly as large as its page does, with its crank's front end at the record's crankFront`, () => {

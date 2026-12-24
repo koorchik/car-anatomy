@@ -27,10 +27,9 @@ import type { Chassis } from './chassis.ts';
 import { rollModel } from './statics.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
 import { fitTyre, sizeFactors } from '../tyres/size.ts';
-import { BarGauge } from '../shared/units.ts';
+import { BarGauge, G } from '../shared/units.ts';
 import { onBothAxles, type AxleSizes, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { cgHeightM, type CarBody } from '../vehicle/car.ts';
-import { G } from '../vehicle/constants.ts';
 import { newGripLimit, simulateLap, type AxleGripModel, type GripLimit, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
 import type { Powertrain } from '../vehicle/powertrain.ts';
@@ -341,7 +340,7 @@ export const newAxleGrip = (): AxleGrip => ({ fz: [0, 0, 0, 0], lateralN: [0, 0]
  * μ·m·g less the tyre's convexity (the front and rear wheels carry other loads than the one the tyre is fitted to).
  * @source suspension/lap-transfer
  */
-export function axleGripLimit(gc: GripChassis, v: number, ax: number, ay: number, n = G, out: AxleGrip = newAxleGrip()): AxleGrip {
+export function axleGripLimit(gc: GripChassis, v: number, ax: number, ay: number, n: number = G, out: AxleGrip = newAxleGrip()): AxleGrip {
   const fz = out.fz;
   wheelLoads(gc, v, ax, ay, n, fz);
   return peaksAt(gc, out);
@@ -430,7 +429,7 @@ const usageGrip = newAxleGrip();
  * take part fill up to one common usage, and an axle already past it across makes nothing along. A point lap asks
  * more than the tyres have in its limit corners; an L2 lap never. Allocates nothing.
  */
-export function axleUsage(gc: GripChassis, v: number, ax: number, ay: number, n = G, out: AxleUsage = newAxleUsage()): AxleUsage {
+export function axleUsage(gc: GripChassis, v: number, ax: number, ay: number, n: number = G, out: AxleUsage = newAxleUsage()): AxleUsage {
   return usageOfGrip(gc, axleGripLimit(gc, v, ax, ay, n, usageGrip), v, ax, ay, out);
 }
 

@@ -235,12 +235,21 @@ export const SCENE_PER_MM = 0.01;
 export const M_PER_SCENE = 0.1;
 export const MM_PER_SCENE = 100;
 export const PA_PER_BAR = 1e5;
-/** Metric horsepower as the whole site rounds it: 1000 / 735.49875 is 1.3596216. */
+/** One metric horsepower is 735.49875 W, and the whole site rounds the inverse: 1000 / 735.49875 is 1.3596216. @source engines/units */
 export const HP_PER_KW = 1.35962;
+/** The same horsepower unrounded, so the two multiply to a millionth less than 1. */
+export const KW_PER_HP = 0.73549875;
+export const KMH_PER_MPS = 3.6;
+/** A kilogram-force: what a maker's kgf·m or a weight in kilograms becomes in newtons. Gravity in a model is G. @source vehicle/gravity */
+export const KGF_N = 9.80665;
+export const KG_PER_LB = 0.45359237;
+export const N_PER_LBF = 4.4482216;
+export const KMH_PER_MPH = 1.609344;
+export const MPS_PER_MPH = 0.44704;
 /** 0 °C from absolute zero. */
 export const KELVIN_AT_0C = 273.15;
-/** Standard gravity as the whole site takes it, m/s². */
-export const G = MetresPerS2(9.81);
+/** Standard gravity as the whole site takes it, m/s². @source vehicle/gravity */
+export const G = 9.81 as MetresPerS2;
 
 /** To in the kind From has: the crank's rpm give the crank's rad/s, a gauge pressure in bar one in pascals. */
 type Keeping<From, To extends Quantity<Unit>> = From extends { readonly [kind]: infer K extends Kind } ? Of<To, K> : To;

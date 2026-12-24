@@ -12,6 +12,7 @@ import { DIFF_DEVICES, DiffRig, deviceDef, limitGrade, type RigAngles } from '..
 import { propshaftLayout, propshaftPose } from '../src/drivetrain/propshaft-pose.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../src/scene/gearbox/axle-model.ts';
 import { CardanBenchModel } from '../src/scene/gearbox/cardan-bench-model.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import { pageShown } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { differentialArticleHtml } from '../src/ui/gearboxes/differential/article.ts';
@@ -26,7 +27,6 @@ const drive = driveCarById(CAR)!;
 const car = carById(CAR)!;
 const newRig = () => new DiffRig({ build: (differential) => buildCarDrive(CAR, { differential }), factory: drive.differential });
 const layout = propshaftLayout(drive.driveline.propshaft!.points);
-const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
 const unwrap = (a: number) => a - TAU * Math.round(a / TAU);
 
@@ -162,30 +162,30 @@ describe('demonstration 17 as drawn', () => {
   }
 
   it('one joint at 30°: the output as drawn runs ahead and behind the input by about 4° twice a turn, at cos β/(1 − sin²β·cos²θ)', () => {
-    const l = lag('single', 30 * DEG);
+    const l = lag('single', 30 * RAD_PER_DEG);
     const mean = Math.atan2(l.reduce((s, v) => s + Math.sin(v), 0), l.reduce((s, v) => s + Math.cos(v), 0));
     const swing = Math.max(...l.map((v) => unwrap(v - mean))) - Math.min(...l.map((v) => unwrap(v - mean)));
-    expect(swing / DEG).toBeGreaterThan(7.5);
+    expect(swing / RAD_PER_DEG).toBeGreaterThan(7.5);
     // The drawn angle's rate is the textbook ratio.
     const h = 1e-5;
     for (const theta of samples.filter((_, i) => i % 15 === 0)) {
-      bench.update({ theta: theta + h, beta: 30 * DEG, mode: 'single' });
+      bench.update({ theta: theta + h, beta: 30 * RAD_PER_DEG, mode: 'single' });
       const up = bench.shaftAngles()[1]!;
-      bench.update({ theta: theta - h, beta: 30 * DEG, mode: 'single' });
+      bench.update({ theta: theta - h, beta: 30 * RAD_PER_DEG, mode: 'single' });
       const down = bench.shaftAngles()[1]!;
-      expect(Math.abs(unwrap(up - down) / (2 * h) - cardanRatio(theta, 30 * DEG))).toBeLessThan(1e-5);
+      expect(Math.abs(unwrap(up - down) / (2 * h) - cardanRatio(theta, 30 * RAD_PER_DEG))).toBeLessThan(1e-5);
     }
   });
 
   it('a second joint at 30° in phase: the output as drawn keeps the input\'s angle exactly', () => {
-    const l = lag('double', 30 * DEG);
+    const l = lag('double', 30 * RAD_PER_DEG);
     for (const v of l) expect(Math.abs(unwrap(v - l[0]!))).toBeLessThan(1e-9);
     expect(bench.intermediatePhase()).toBe(0);
   });
 
   it('the yokes at 90°: drawn so, and the output as drawn then swings about twice one joint\'s', () => {
-    const one = lag('single', 30 * DEG);
-    const ninety = lag('double-90', 30 * DEG);
+    const one = lag('single', 30 * RAD_PER_DEG);
+    const ninety = lag('double-90', 30 * RAD_PER_DEG);
     expect(bench.intermediatePhase()).toBeCloseTo(Math.PI / 2, 12);
     const swing = (l: number[]) => {
       const mean = Math.atan2(l.reduce((s, v) => s + Math.sin(v), 0), l.reduce((s, v) => s + Math.cos(v), 0));
@@ -199,7 +199,7 @@ describe('demonstration 17 as drawn', () => {
     const steps = cardanDemo(demoFacts(newRig().cd, layout));
     expect(steps.map((s) => s.scene.kind)).toEqual(['bench', 'bench', 'bench', 'bench', 'axle']);
     expect(steps.map((s) => (s.scene.kind === 'bench' ? s.scene.mode : null))).toEqual(['single', 'double', 'double-90', 'cv', null]);
-    expect(steps[4]!.text).toContain((layout.angles[0] / DEG).toFixed(1).replace('.', ','));
+    expect(steps[4]!.text).toContain((layout.angles[0] / RAD_PER_DEG).toFixed(1).replace('.', ','));
   });
 });
 

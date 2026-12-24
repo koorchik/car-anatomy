@@ -21,9 +21,9 @@ import { nullSpace } from '../src/drivetrain/linalg.ts';
 import { dynamicRun, dynamicTopSpeed, inputForForce, quasiStaticRun, setRolling, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
+import { G, KMH_PER_MPS } from '../src/shared/units.ts';
 import { vehicleSpec, type CarRecord } from '../src/vehicle/car.ts';
 import type { ChassisPort } from '../src/vehicle/chassis-port.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { longitudinalOf } from '../src/vehicle/tyre.ts';
@@ -33,7 +33,6 @@ import { stepWheels } from '../src/vehicle/wheel.ts';
 import { gripBoundS } from './grip-bound.ts';
 
 const H = 1 / 3000;
-const KMH = 3.6;
 const driven = Object.values(DRIVE_CARS).filter((d) => d.dynamics).map((d) => CARS[d.car]!);
 const models = Object.fromEntries(driven.map((car) => [car.id, buildCarDrive(car.id)])) as Record<string, CarDrive>;
 const ids = driven.map((c) => c.id);
@@ -49,10 +48,10 @@ describe('1. calibration of v_max', () => {
     const cd = models[id]!;
     const steady = steadyTopSpeed(cd);
     const g = cd.gears.find((x) => x.name === steady.gear)!;
-    const v0 = (0.98 * car.published.vmaxKmh) / KMH;
+    const v0 = (0.98 * car.published.vmaxKmh) / KMH_PER_MPS;
     const { v, drift } = dynamicTopSpeed(cd, g, v0, 60);
     expect(Math.abs(drift)).toBeLessThan(0.05);
-    expect(Math.abs((v * KMH) / car.published.vmaxKmh - 1)).toBeLessThan(0.02);
+    expect(Math.abs((v * KMH_PER_MPS) / car.published.vmaxKmh - 1)).toBeLessThan(0.02);
   });
 });
 
@@ -82,7 +81,7 @@ describe('3. independent checks', () => {
   it.each(epa.map((c) => [c.id, c] as const))('%s: with the EPA road load the whole model settles within ±7 % of the published v_max', (id, car) => {
     const cd = models[id]!;
     const steady = steadyTopSpeed(cd);
-    expect(Math.abs((steady.v * KMH) / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
+    expect(Math.abs((steady.v * KMH_PER_MPS) / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
     // The whole model, rolling at full load in that gear, holds the quasi-static figure.
     const { v, drift } = dynamicTopSpeed(cd, cd.gears.find((x) => x.name === steady.gear)!, steady.v, 60);
     expect(Math.abs(drift)).toBeLessThan(0.05);
@@ -94,7 +93,7 @@ describe('4. road load', () => {
   it.each(ids)('%s: the chassis pushes against the site\'s one road load, the lap\'s at every speed', (id) => {
     const car = CARS[id]!;
     expect(longitudinalSpec(car).roadLoad).toEqual(roadLoadCoeffs(car));
-    for (const kmh of [50, 100, 200]) expect(roadLoadN(longitudinalSpec(car).roadLoad, kmh / KMH, 0)).toBeCloseTo(roadLoadN(vehicleSpec(car).roadLoad, kmh / KMH, 0), 9);
+    for (const kmh of [50, 100, 200]) expect(roadLoadN(longitudinalSpec(car).roadLoad, kmh / KMH_PER_MPS, 0)).toBeCloseTo(roadLoadN(vehicleSpec(car).roadLoad, kmh / KMH_PER_MPS, 0), 9);
   });
 });
 
@@ -150,11 +149,11 @@ describe('6. weight transfer', () => {
     const veh = carVehicle(cd);
     const ch = chassisOf(veh);
     const third = cd.gears[2]!;
-    setRolling(cd, veh, 60 / KMH, third);
+    setRolling(cd, veh, 60 / KMH_PER_MPS, third);
     const s = veh.solver;
     const crank = memberIndex(s.core, CRANK);
     const m = ch.spec.roadLoad.massKg;
-    const torque = inputForForce(cd, third, 0.3 * m * G + 900, (60 / KMH / cd.radius[RL]!) * third.ratio * cd.axle.ratio);
+    const torque = inputForForce(cd, third, 0.3 * m * G + 900, (60 / KMH_PER_MPS / cd.radius[RL]!) * third.ratio * cd.axle.ratio);
     let checked = 0;
     while (veh.time < 2) {
       s.memberTorque[crank] = torque;
@@ -224,8 +223,8 @@ describe('8. the chassis port', () => {
     const drive = (chassis?: ChassisPort) => {
       const veh = chassis ? new VehicleStep({ core: cd.core, chassis, tyres: Array(4).fill(longitudinalOf(cd.tyre)), wheelInertia: cd.wheelInertia, propshaft: cd.core.springs.ids.indexOf('propshaft') }) : carVehicle(cd);
       const g = cd.gears[1]!;
-      setRolling(cd, veh, 30 / KMH, g);
-      if (chassis) for (let i = 0; i < WHEELS; i++) veh.bus.omega[i] = 30 / KMH / cd.radius[i]!;
+      setRolling(cd, veh, 30 / KMH_PER_MPS, g);
+      if (chassis) for (let i = 0; i < WHEELS; i++) veh.bus.omega[i] = 30 / KMH_PER_MPS / cd.radius[i]!;
       const crank = memberIndex(veh.solver.core, CRANK);
       const frames: Float64Array[] = [];
       const omegas: number[][] = [];
@@ -315,7 +314,7 @@ describe('2–4. the Prius on its power-split box', () => {
     expect(rl).toEqual(roadLoadCoeffs(car));
     const mph = 100 / 1.609344;
     const epaN = (20.234 + 0.01993 * mph + 0.01874 * mph * mph) * 4.4482216152605;
-    expect(Math.abs(roadLoadN(rl, 100 / KMH, 0) - epaN)).toBeLessThan(1);
+    expect(Math.abs(roadLoadN(rl, 100 / KMH_PER_MPS, 0) - epaN)).toBeLessThan(1);
   });
 });
 
@@ -331,7 +330,7 @@ describe('1–3. the Forester on its CVT', () => {
     // Vehicle EBF-RE15: 34.26 + 0.129·v + 0.02487·v² lbf, ±1 N at 100 km/h.
     const mph = 100 / 1.609344;
     const epaN = (34.26 + 0.129 * mph + 0.02487 * mph * mph) * 4.4482216152605;
-    expect(Math.abs(roadLoadN(roadLoadCoeffs(car), 100 / KMH, 0) - epaN)).toBeLessThan(1);
+    expect(Math.abs(roadLoadN(roadLoadCoeffs(car), 100 / KMH_PER_MPS, 0) - epaN)).toBeLessThan(1);
   });
 
   it('2. is not limited: the limited-car rule does not apply, and a limited copy would not be solved from v_max either', () => {
@@ -398,7 +397,7 @@ describe('1–3. the four-wheel-drive cars', () => {
     const ad = buildAwdDrive(car.id);
     const run = awdDynamicRun(ad, { maxS: 120, sampleS: 1 });
     expect(run.gear).toBe('5');
-    const rpm = ((run.endKmh / KMH / ad.radius[RL]!) * overallRatio(ad, '5') * 30) / Math.PI;
+    const rpm = ((run.endKmh / KMH_PER_MPS / ad.radius[RL]!) * overallRatio(ad, '5') * 30) / Math.PI;
     expect(rpm).toBeGreaterThan(0.97 * ad.map.limitRpm);
     expect(run.endKmh).toBeGreaterThan(car.published.vmaxKmh);
     expect(run.endKmh / car.published.vmaxKmh - 1).toBeLessThan(0.12);

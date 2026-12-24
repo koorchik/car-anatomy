@@ -9,6 +9,7 @@ import { Kmh, RadS, S } from '../../brakes/units.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import type { StopRequest } from '../../data/brake-stops.ts';
 import { chassisCarById } from '../../data/chassis.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { brakesB, brakesOn, editOnPage, pageBase, rememberedB, type Query } from './page-brakes.ts';
@@ -42,13 +43,11 @@ const ICE_KMH = 60;
 export const splitKmhMax = ({ onLeft, onRight }: Pick<SplitSetup, 'onLeft' | 'onRight'>): number =>
   onLeft === 'ice' && onRight === 'ice' ? ICE_KMH : SPLIT_RANGES.splitKmh.max;
 
-const DEG = Math.PI / 180;
-
 /** As the scene opens: ice on the left, a usual unit and the core's own driver. */
 export const splitFactory = (car: string, tyre: TyreId): SplitSetup => ({
   brakes: pageBase(car),
   steers: true,
-  handRate: Math.round(DEFAULT_HANDS.rate / DEG),
+  handRate: Math.round(DEFAULT_HANDS.rate / RAD_PER_DEG),
   handDelay: DEFAULT_HANDS.delayS,
   onLeft: 'ice',
   onRight: 'dry',
@@ -102,7 +101,7 @@ export function splitRequest(s: SplitSetup): StopRequest {
     surface: [s.onLeft, s.onRight, s.onLeft, s.onRight],
     onRoad: true,
     sides: sidesOf(s.brakes),
-    hands: s.steers ? { rate: RadS(s.handRate * DEG), delayS: S(s.handDelay) } : undefined,
+    hands: s.steers ? { rate: RadS(s.handRate * RAD_PER_DEG), delayS: S(s.handDelay) } : undefined,
     reactionS: S(ROLLS_S),
   };
 }

@@ -13,13 +13,13 @@ import { memberIndex } from '../src/drivetrain/core.ts';
 import { fullLoadTorque } from '../src/drivetrain/engine-stub.ts';
 import { drivetrainPowertrain, type DrivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { driveStep, setRolling } from '../src/drivetrain/runs.ts';
+import { RPM_PER_RAD_S } from '../src/shared/units.ts';
 import type { DriveSample } from '../src/vehicle/powertrain.ts';
 
-const RPM = 30 / Math.PI;
 const CARS = Object.keys(DRIVE_CARS);
 
 const powertrainOf = (cd: CarDrive): DrivetrainPowertrain =>
-  drivetrainPowertrain(cd, { torqueAt: (rpm) => fullLoadTorque(cd.map, rpm / RPM), idleRpm: cd.map.idleRpm });
+  drivetrainPowertrain(cd, { torqueAt: (rpm) => fullLoadTorque(cd.map, rpm / RPM_PER_RAD_S), idleRpm: cd.map.idleRpm });
 
 /** Mean force of the core at the driven tyres in gear k with the wheels held at road speed v, N. */
 function coreSteadyForce(cd: CarDrive, k: number, v: number): number {
@@ -88,7 +88,7 @@ describe('the lap\'s real gearbox', () => {
   it('scales the force with another tyre radius, as a build on other tyres has it', () => {
     const cd = buildCarDrive('civic-type-r-fk8');
     const own = powertrainOf(cd);
-    const bigger = drivetrainPowertrain(cd, { torqueAt: (rpm) => fullLoadTorque(cd.map, rpm / RPM), idleRpm: cd.map.idleRpm, tyreRadiusM: own.tyreRadiusM * 1.1 });
+    const bigger = drivetrainPowertrain(cd, { torqueAt: (rpm) => fullLoadTorque(cd.map, rpm / RPM_PER_RAD_S), idleRpm: cd.map.idleRpm, tyreRadiusM: own.tyreRadiusM * 1.1 });
     // The same engine speed at 10 % more road speed, and 10 % less force.
     expect(bigger.gearRpm(2, 33)).toBeCloseTo(own.gearRpm(2, 30), 9);
     expect(bigger.gearForceN(2, 33)! * 1.1).toBeCloseTo(own.gearForceN(2, 30)!, 6);

@@ -2,7 +2,7 @@
 // different behaviours, and on the active-suspension scene the skyhook calms the body while the invariant point stays.
 
 import { describe, expect, it } from 'vitest';
-import { G } from '../src/suspension/forces.ts';
+import { G } from '../src/shared/units.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { ELEMENTS, LOAD_KG, loadCurve, loadState, poseHz, standPose, standSpring, standStopKg } from '../src/suspension/springs-scene.ts';

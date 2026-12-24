@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEG_PER_RAD, RAD_PER_DEG } from '../src/shared/units.ts';
 import { fromJtekt, jtektCorner, jtektKingpinOffsetM, JTEKT_TABLE1, macphersonJtekt, SPLIT_KNUCKLE_DEFAULTS } from '../src/suspension/templates/macpherson.ts';
 import { doubleWishbone, wishboneDefaults } from '../src/suspension/templates/double-wishbone.ts';
 import { multilink, multilinkDefaults } from '../src/suspension/templates/multilink.ts';
@@ -41,8 +42,6 @@ import {
 } from '../src/suspension/steering.ts';
 import { turningCircleM } from '../src/suspension/turning-circle.ts';
 
-const DEG = Math.PI / 180;
-
 // The research's regression (docs/suspension-research/kinematics_geometry.md, «Real MacPherson computed by me»): wheel
 // centre 300 mm above the road, which the paper does not give; zero camber and toe at straight-line travel, which it
 // does. KPI, caster, tie-rod length and the camber curve do not depend on the radius; scrub and trail do.
@@ -68,8 +67,8 @@ describe('JTEKT MacPherson corner (Iwatsuki 2023, Table 1)', () => {
 
   it('gives the steering axis of the paper: KPI 12.18°, caster 7.58°, at straight-line travel', () => {
     const s = at(0);
-    expect(Math.abs(s.kpi / DEG - 12.18)).toBeLessThan(0.02);
-    expect(Math.abs(s.caster / DEG - 7.58)).toBeLessThan(0.02);
+    expect(Math.abs(s.kpi / RAD_PER_DEG - 12.18)).toBeLessThan(0.02);
+    expect(Math.abs(s.caster / RAD_PER_DEG - 7.58)).toBeLessThan(0.02);
     expect(Math.abs(s.camber)).toBeLessThan(1e-12);
     expect(Math.abs(s.toe)).toBeLessThan(1e-12);
     // Regression against the research with the same 300 mm radius.
@@ -78,14 +77,14 @@ describe('JTEKT MacPherson corner (Iwatsuki 2023, Table 1)', () => {
   });
 
   it('gains negative camber in bump and turns it back between +40 and +80 mm (regression: −0.48° at +40 mm)', () => {
-    expect(Math.abs(at(0.04).camber / DEG + 0.48)).toBeLessThan(0.05);
+    expect(Math.abs(at(0.04).camber / RAD_PER_DEG + 0.48)).toBeLessThan(0.05);
     const gain = (z: number): number => (at(z + 0.001).camber - at(z - 0.001).camber) / 0.002;
     expect(gain(0)).toBeLessThan(0);
     expect(gain(0.04)).toBeLessThan(0);
     expect(gain(0.08)).toBeGreaterThan(0);
-    expect(gain(0) / DEG).toBeCloseTo(-17.14, 1);
+    expect(gain(0) / RAD_PER_DEG).toBeCloseTo(-17.14, 1);
     // Toe-out in bump (bump steer about −9.2°/m) and the wheel moving forward (+0.05).
-    expect((at(0.001).toe - at(-0.001).toe) / 0.002 / DEG).toBeCloseTo(-9.25, 1);
+    expect((at(0.001).toe - at(-0.001).toe) / 0.002 / RAD_PER_DEG).toBeCloseTo(-9.25, 1);
     expect(at(0).tanThetaWC).toBeCloseTo(0.0499, 3);
   });
 
@@ -107,8 +106,8 @@ describe('the macpherson page corner', () => {
     const s = newCornerSample();
     for (let z = -corner.axle.travel.droopM; z <= corner.axle.travel.bumpM + 1e-9; z += 0.002) {
       page.sample('left', z, 0, s);
-      expect(s.cvInner / DEG).toBeLessThanOrEqual(shaft.innerMaxDeg);
-      expect(s.cvOuter / DEG).toBeLessThanOrEqual(shaft.outerMaxDeg);
+      expect(s.cvInner / RAD_PER_DEG).toBeLessThanOrEqual(shaft.innerMaxDeg);
+      expect(s.cvOuter / RAD_PER_DEG).toBeLessThanOrEqual(shaft.outerMaxDeg);
       expect(s.plunge).toBeGreaterThanOrEqual(shaft.plungeM[0]);
       expect(s.plunge).toBeLessThanOrEqual(shaft.plungeM[1]);
     }
@@ -151,13 +150,13 @@ describe('corner setup', () => {
     for (const c of cases) {
       const r = resolveCorner(corner, { ...factory, ...c });
       expect(r.camberSet && r.toeSet).toBe(true);
-      expect(Math.abs(r.atRest.camber / DEG - c.camberDeg)).toBeLessThan(0.01);
-      expect(Math.abs(r.atRest.toe / DEG - c.toeDeg)).toBeLessThan(0.01);
+      expect(Math.abs(r.atRest.camber / RAD_PER_DEG - c.camberDeg)).toBeLessThan(0.01);
+      expect(Math.abs(r.atRest.toe / RAD_PER_DEG - c.toeDeg)).toBeLessThan(0.01);
       // The exact solve agrees with the table at rest.
       const s = newCornerSample();
       r.axle.measureAt(r.staticTravelM, s);
-      expect(Math.abs(s.camber / DEG - c.camberDeg)).toBeLessThan(1e-6);
-      expect(Math.abs(s.toe / DEG - c.toeDeg)).toBeLessThan(1e-6);
+      expect(Math.abs(s.camber / RAD_PER_DEG - c.camberDeg)).toBeLessThan(1e-6);
+      expect(Math.abs(s.toe / RAD_PER_DEG - c.toeDeg)).toBeLessThan(1e-6);
     }
     // Negative camber comes from moving the top mount inboard, toe-in from a shorter tie rod (arm ahead of the axle).
     const neg = resolveCorner(corner, { ...factory, camberDeg: -2 });
@@ -167,19 +166,18 @@ describe('corner setup', () => {
   });
 
   it('changes camber without dragging the toe, and toe without moving the top mount', () => {
-    const D = 180 / Math.PI;
     for (const rh of [0, -0.04]) {
       // Camber alone: the toe stays what the factory hardware gives at this height (0° at design, −0.35° lowered).
       const camber = resolveCorner(corner, { ...factory, rideHeightM: rh, camberDeg: -1.5 });
       expect(camber.camberSet && camber.toeSet).toBe(true);
-      expect(camber.atRest.camber * D).toBeCloseTo(-1.5, 6);
+      expect(camber.atRest.camber * DEG_PER_RAD).toBeCloseTo(-1.5, 6);
       expect(camber.atRest.toe).toBeCloseTo(page.value('toe', -rh), 9);
       // Toe alone: the top mount stays as drawn. Turning the wheel by δ about an axis with caster ν changes its camber
       // by about −δ·sin ν (toe-in on the left wheel steers it to the right, where it is the outer wheel).
       const toe = resolveCorner(corner, { ...factory, rideHeightM: rh, toeDeg: 0.2 });
       expect(toe.camberSet).toBe(false);
       expect(toe.topShiftM).toBe(0);
-      expect(toe.atRest.toe * D).toBeCloseTo(0.2, 6);
+      expect(toe.atRest.toe * DEG_PER_RAD).toBeCloseTo(0.2, 6);
       const steer = toe.atRest.toe - page.value('toe', -rh);
       const expected = -steer * Math.sin(page.value('caster', -rh));
       expect(Math.abs((toe.atRest.camber - page.value('camber', -rh)) / expected - 1)).toBeLessThan(0.05);
@@ -191,7 +189,7 @@ describe('corner setup', () => {
     expect(plates.solve(shifted, 0, 0, 40).ok).toBe(true);
     const spin = [0, 0, 0];
     plates.direction(shifted, corner.axle.spinAxis, spin);
-    expect(Math.abs(Math.atan2(spin[0], spin[1]) * D)).toBeGreaterThan(1);
+    expect(Math.abs(Math.atan2(spin[0], spin[1]) * DEG_PER_RAD)).toBeGreaterThan(1);
   });
 
   it('leaves an adjuster the layout lacks alone: no steered rod, no toe change', () => {
@@ -200,7 +198,7 @@ describe('corner setup', () => {
     const r = resolveCorner(fixed, { ...factorySetup(fixed), camberDeg: -2, toeDeg: 0.3 });
     expect(r.toeSet).toBe(false);
     expect(r.tieRodChangeM).toBe(0);
-    expect(Math.abs(r.atRest.camber / DEG + 2)).toBeLessThan(1e-6);
+    expect(Math.abs(r.atRest.camber / RAD_PER_DEG + 2)).toBeLessThan(1e-6);
   });
 
   it('reaches every corner of the panel ranges', () => {
@@ -208,15 +206,14 @@ describe('corner setup', () => {
       for (const toeDeg of SETUP_RANGES.toeDeg) {
         for (const rideHeightM of SETUP_RANGES.rideHeightM) {
           const r = resolveCorner(corner, { ...factory, camberDeg, toeDeg, rideHeightM });
-          expect(Math.abs(r.atRest.camber / DEG - camberDeg)).toBeLessThan(0.01);
-          expect(Math.abs(r.atRest.toe / DEG - toeDeg)).toBeLessThan(0.01);
+          expect(Math.abs(r.atRest.camber / RAD_PER_DEG - camberDeg)).toBeLessThan(0.01);
+          expect(Math.abs(r.atRest.toe / RAD_PER_DEG - toeDeg)).toBeLessThan(0.01);
         }
       }
     }
   });
 
   it('moves the static point along the kinematic curves with ride height', () => {
-    const D = 180 / Math.PI;
     const fields = ['camber', 'toe', 'mrSpring', 'tanBeta', 'kpi', 'caster', 'scrub', 'damperLen'] as const;
     for (const rh of [-0.04, -0.02, 0.02, 0.04]) {
       // The factory alignment leaves the hardware alone: the corner at rest is the factory one at travel −rh.
@@ -227,7 +224,7 @@ describe('corner setup', () => {
       expect(r.tieRodChangeM).toBe(0);
       for (const f of fields) expect(r.atRest[f], f).toBeCloseTo(page.value(f, -rh), 9);
       // Asking for the angles the curve already has there needs no adjustment either.
-      const same = resolveCorner(corner, { ...factory, rideHeightM: rh, camberDeg: page.value('camber', -rh) * D, toeDeg: page.value('toe', -rh) * D });
+      const same = resolveCorner(corner, { ...factory, rideHeightM: rh, camberDeg: page.value('camber', -rh) * DEG_PER_RAD, toeDeg: page.value('toe', -rh) * DEG_PER_RAD });
       expect(Math.abs(same.topShiftM)).toBeLessThan(1e-6);
       for (const f of fields) expect(same.atRest[f], f).toBeCloseTo(page.value(f, -rh), 6);
       // The body stands rh higher; the tyre is as pressed as before.
@@ -235,7 +232,7 @@ describe('corner setup', () => {
       expect(r.tyre.staticDeflM).toBeCloseTo(resolveCorner(corner, factory).tyre.staticDeflM, 12);
     }
     // Lowered 40 mm on factory hardware, the JTEKT strut sits at the −0.48° of the curve at +40 mm.
-    expect(resolveCorner(corner, { ...factory, rideHeightM: -0.04 }).atRest.camber * D).toBeCloseTo(-0.48, 2);
+    expect(resolveCorner(corner, { ...factory, rideHeightM: -0.04 }).atRest.camber * DEG_PER_RAD).toBeCloseTo(-0.48, 2);
     // Lowering a strut drops its roll centre (y_C·dy_C/dz) and eats into the travel left to the bump stop.
     const low = resolveCorner(corner, { ...factory, rideHeightM: -0.04 });
     const base = resolveCorner(corner, factory);
@@ -363,7 +360,7 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     expect(spec.layout).toBe('semi-trailing');
     const axle = buildAxle(spec);
     const solver = axle.solver as PivotSolver;
-    const sinA = Math.sin(intent.sweepDeg * DEG);
+    const sinA = Math.sin(intent.sweepDeg * RAD_PER_DEG);
     const s = newCornerSample();
     for (let mm = -20; mm <= 20; mm += 2) {
       if (mm === 0) continue;
@@ -505,8 +502,8 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       const spin = [0, 0, 0];
       semiAxle.solver.direction(pose, semi.spinAxis, spin);
       expect(s.cvOuter).toBeCloseTo(Math.acos((d[0] * spin[0] + d[1] * spin[1] + d[2] * spin[2]) / len), 9);
-      expect(s.cvInner / DEG).toBeLessThanOrEqual(two.innerMaxDeg);
-      expect(s.cvOuter / DEG).toBeLessThanOrEqual(two.outerMaxDeg);
+      expect(s.cvInner / RAD_PER_DEG).toBeLessThanOrEqual(two.innerMaxDeg);
+      expect(s.cvOuter / RAD_PER_DEG).toBeLessThanOrEqual(two.outerMaxDeg);
       expect(s.plunge).toBeGreaterThanOrEqual(two.plungeM[0]);
       expect(s.plunge).toBeLessThanOrEqual(two.plungeM[1]);
       most = Math.max(most, Math.abs(s.plunge));
@@ -609,7 +606,7 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       const s = newCornerSample();
       for (const z of nodes(axle)) {
         axle.sample('left', z, 0, s);
-        expect(s.cvInner / DEG).toBeLessThanOrEqual(shaft.innerMaxDeg);
+        expect(s.cvInner / RAD_PER_DEG).toBeLessThanOrEqual(shaft.innerMaxDeg);
       }
     }
   });
@@ -683,8 +680,8 @@ describe('derived quantities of the table', () => {
 
   it('JTEKT: camber gain −17.1°/m, bump steer −9.2°/m, roll centre 126 mm, kingpin offset 68.6 mm at design', () => {
     const s = sampleAt(axle, 0);
-    expect(s.camberGain / DEG).toBeCloseTo(-17.14, 1);
-    expect(s.bumpSteer / DEG).toBeCloseTo(-9.25, 1);
+    expect(s.camberGain / RAD_PER_DEG).toBeCloseTo(-17.14, 1);
+    expect(s.bumpSteer / RAD_PER_DEG).toBeCloseTo(-9.25, 1);
     expect(s.rcHeight * 1000).toBeCloseTo(126.1, 0);
     // Ford's RevoKnuckle slides put a plain Focus or Mondeo knuckle at 50–75 mm.
     expect(s.kingpinOffset * 1000).toBeCloseTo(68.6, 1);
@@ -728,7 +725,7 @@ describe('double wishbone', () => {
   it('with equal and parallel arms keeps the camber within ±0.001° over ±80 mm', () => {
     const base = wishboneDefaults('front');
     const a = buildAxle(doubleWishbone({ ...base, lowerPivotZM: base.lowerBallZM, upperAngleDeg: 0, upperArmM: base.lowerArmM }));
-    for (let z = -0.08; z <= 0.08 + 1e-9; z += 0.004) expect(Math.abs(sampleAt(a, z).camber / DEG)).toBeLessThan(0.001);
+    for (let z = -0.08; z <= 0.08 + 1e-9; z += 0.004) expect(Math.abs(sampleAt(a, z).camber / RAD_PER_DEG)).toBeLessThan(0.001);
   });
 
   it('gains camber as 1/FVSA (0.1 %) and has its roll centre where the instant-centre drawing puts it (0.5 mm)', () => {
@@ -774,7 +771,7 @@ describe('double wishbone', () => {
     // Body roll at 0.8 g with a sports car's roll gradient of 3°/g (a weak secondary figure,
     // docs/suspension-research/metrics_scenarios.md); the inequality holds from 2 to 6°/g.
     for (const gradient of [2, 3, 6]) {
-      const phi = gradient * 0.8 * DEG;
+      const phi = gradient * 0.8 * RAD_PER_DEG;
       // Share of the body roll the outer wheel shows as camber to the road, with its static point at q0.
       const rcf = (a: ReturnType<typeof buildAxle>, half: number, q0: number): number => {
         const dz = half * Math.sin(phi);
@@ -794,8 +791,8 @@ describe('double wishbone', () => {
     const raised = buildAxle(doubleWishbone({ ...base, tieRodDzM: 0.01 }));
     expect(Math.abs(flat.value('bumpSteer', 0))).toBeLessThan(1e-9);
     // Several degrees per metre: RACE Software saw 11.1°/m for 10 mm at the outer joint of a strut.
-    expect(Math.abs(raised.value('bumpSteer', 0) / DEG)).toBeGreaterThan(3);
-    expect(Math.abs(raised.value('toe', 0.08) - raised.value('toe', -0.08)) / DEG).toBeGreaterThan(0.3);
+    expect(Math.abs(raised.value('bumpSteer', 0) / RAD_PER_DEG)).toBeGreaterThan(3);
+    expect(Math.abs(raised.value('toe', 0.08) - raised.value('toe', -0.08)) / RAD_PER_DEG).toBeGreaterThan(0.3);
   });
 });
 
@@ -828,14 +825,14 @@ describe('default templates land in the research ranges', () => {
   it('steering axis: KPI 8–11° and kingpin offset 45–60 mm on arms; 10–15° and 60–80 mm on the JTEKT strut', () => {
     for (const s of [front.dw, front.ml]) {
       const { c } = ranges(s);
-      expect(c.kpi / DEG).toBeGreaterThanOrEqual(8);
-      expect(c.kpi / DEG).toBeLessThanOrEqual(11);
+      expect(c.kpi / RAD_PER_DEG).toBeGreaterThanOrEqual(8);
+      expect(c.kpi / RAD_PER_DEG).toBeLessThanOrEqual(11);
       expect(c.kingpinOffset).toBeGreaterThanOrEqual(0.045);
       expect(c.kingpinOffset).toBeLessThanOrEqual(0.06);
     }
     const c = sampleAt(axle, 0);
-    expect(c.kpi / DEG).toBeGreaterThanOrEqual(10);
-    expect(c.kpi / DEG).toBeLessThanOrEqual(15);
+    expect(c.kpi / RAD_PER_DEG).toBeGreaterThanOrEqual(10);
+    expect(c.kpi / RAD_PER_DEG).toBeLessThanOrEqual(15);
     expect(c.kingpinOffset).toBeGreaterThanOrEqual(0.06);
     expect(c.kingpinOffset).toBeLessThanOrEqual(0.08);
   });
@@ -843,15 +840,15 @@ describe('default templates land in the research ranges', () => {
   it('camber gain and RCF: double wishbone 15–25°/m and 0.67–0.80, five-link 15–20°/m and 0.70–0.85', () => {
     for (const s of [front.dw, rear.dw]) {
       const { c, rcf } = ranges(s);
-      expect(-c.camberGain / DEG).toBeGreaterThanOrEqual(15);
-      expect(-c.camberGain / DEG).toBeLessThanOrEqual(25);
+      expect(-c.camberGain / RAD_PER_DEG).toBeGreaterThanOrEqual(15);
+      expect(-c.camberGain / RAD_PER_DEG).toBeLessThanOrEqual(25);
       expect(rcf).toBeGreaterThanOrEqual(0.67);
       expect(rcf).toBeLessThanOrEqual(0.8);
     }
     for (const s of [front.ml, rear.ml]) {
       const { c, rcf } = ranges(s);
-      expect(-c.camberGain / DEG).toBeGreaterThanOrEqual(15);
-      expect(-c.camberGain / DEG).toBeLessThanOrEqual(20);
+      expect(-c.camberGain / RAD_PER_DEG).toBeGreaterThanOrEqual(15);
+      expect(-c.camberGain / RAD_PER_DEG).toBeLessThanOrEqual(20);
       expect(rcf).toBeGreaterThanOrEqual(0.7);
       expect(rcf).toBeLessThanOrEqual(0.85);
     }
@@ -875,15 +872,15 @@ describe('five-link', () => {
         for (let i = 1; i < a.table.n - 1; i++) expect(Math.abs(v[i + 1] - 2 * v[i] + v[i - 1]), `${f} at ${i}`).toBeLessThan(f === 'camberGain' ? 0.02 : 1e-4);
       }
       // The toe link set for a flat toe curve keeps the toe within ±0.1° over the travel.
-      for (let i = 0; i < a.table.n; i++) expect(Math.abs(a.table.fields.toe[i] / DEG)).toBeLessThan(0.1);
+      for (let i = 0; i < a.table.n; i++) expect(Math.abs(a.table.fields.toe[i] / RAD_PER_DEG)).toBeLessThan(0.1);
     }
   });
 
   it('carries its steering axis on virtual pivots: at design those are its parent wishbone ball joints', () => {
     const intent = multilinkDefaults('front');
     const c = sampleAt(buildAxle(front.ml), 0);
-    expect(c.kpi / DEG).toBeCloseTo(intent.kpiDeg, 9);
-    expect(c.caster / DEG).toBeCloseTo(intent.casterDeg, 9);
+    expect(c.kpi / RAD_PER_DEG).toBeCloseTo(intent.kpiDeg, 9);
+    expect(c.caster / RAD_PER_DEG).toBeCloseTo(intent.casterDeg, 9);
     expect(c.scrub).toBeCloseTo(intent.scrubM, 9);
     // The pivots move with the links: in bump the axis is no longer the parent's.
     const parent = buildAxle(front.dw);
@@ -906,7 +903,7 @@ describe('MacPherson knuckle variants', () => {
     expect(offset['dual-axis']).toBeCloseTo(offset.plain / 2, 9);
     for (const v of variants.slice(1)) {
       const c = sampleAt(v.a, 0);
-      expect(c.kpi / DEG).toBeCloseTo(SPLIT_KNUCKLE_DEFAULTS[v.knuckle as 'revoknuckle'].kpiDeg, 9);
+      expect(c.kpi / RAD_PER_DEG).toBeCloseTo(SPLIT_KNUCKLE_DEFAULTS[v.knuckle as 'revoknuckle'].kpiDeg, 9);
       // Scrub follows from offset and KPI: at the road the axis is r·tan(KPI) further out than at the hub.
       expect(c.scrub).toBeCloseTo(c.kingpinOffset - (c.wheelZ - c.contactZ) * Math.tan(c.kpi), 3);
       // The axis lives in the carrier with the wheel: its offset hardly moves over the travel (the plain one does).
@@ -921,7 +918,7 @@ describe('MacPherson knuckle variants', () => {
 
   it('keep the strut, so the camber curve (and its reversal) is the plain strut’s', () => {
     for (const v of variants.slice(1)) {
-      for (const z of travelsOf(v.a)) expect(Math.abs(v.a.value('camber', z) - variants[0].a.value('camber', z)) / DEG).toBeLessThan(0.05);
+      for (const z of travelsOf(v.a)) expect(Math.abs(v.a.value('camber', z) - variants[0].a.value('camber', z)) / RAD_PER_DEG).toBeLessThan(0.05);
       expect(v.a.value('camberGain', 0.08)).toBeGreaterThan(0);
       expect(v.a.value('mrDamper', 0)).toBeCloseTo(variants[0].a.value('mrDamper', 0), 2);
     }
@@ -955,13 +952,13 @@ describe('CV joints of the driven templates', () => {
       for (const z of travelsOf(a).filter((_, i) => i % 5 === 0)) {
         // Up to 25° of road-wheel steer either way (rack found from the steer rate at design).
         const perRack = Math.abs(buildAxleLite(spec).steerPerRack);
-        const racks = steered ? [-1, -0.5, 0, 0.5, 1].map((k) => (k * 25 * DEG) / perRack) : [0];
+        const racks = steered ? [-1, -0.5, 0, 0.5, 1].map((k) => (k * 25 * RAD_PER_DEG) / perRack) : [0];
         for (const rack of racks) {
           a.solvePose(z, 0, null, pose);
           expect(a.solver.solve(pose, z, rack, 40).ok).toBe(true);
           a.measure(pose, z, rack, s);
-          expect(s.cvInner / DEG, `${spec.layout} inner at ${z}, rack ${rack}`).toBeLessThanOrEqual(shaft.innerMaxDeg);
-          expect(s.cvOuter / DEG, `${spec.layout} outer at ${z}, rack ${rack}`).toBeLessThanOrEqual(shaft.outerMaxDeg);
+          expect(s.cvInner / RAD_PER_DEG, `${spec.layout} inner at ${z}, rack ${rack}`).toBeLessThanOrEqual(shaft.innerMaxDeg);
+          expect(s.cvOuter / RAD_PER_DEG, `${spec.layout} outer at ${z}, rack ${rack}`).toBeLessThanOrEqual(shaft.outerMaxDeg);
           expect(s.plunge).toBeGreaterThanOrEqual(shaft.plungeM[0]);
           expect(s.plunge).toBeLessThanOrEqual(shaft.plungeM[1]);
         }
@@ -1040,7 +1037,7 @@ describe('buildAxleLite', () => {
     const lite = buildAxleLite(swing);
     expect(lite.design.rcHeight).toBeCloseTo(pivotZ, 12);
     const a = buildAxle(swing);
-    const dz = 0.75 * Math.sin(3 * DEG);
+    const dz = 0.75 * Math.sin(3 * RAD_PER_DEG);
     const [o, i] = [sampleAt(a, dz), sampleAt(a, -dz)];
     const road = [o.contactY + i.contactY, o.contactZ - i.contactZ];
     const len = Math.hypot(road[0], road[1]);
@@ -1052,7 +1049,7 @@ describe('buildAxleLite', () => {
     for (const s of all) {
       const a = buildAxle(s);
       const lite = buildAxleLite(s);
-      const dz = (s.track / 2) * Math.sin(3 * DEG);
+      const dz = (s.track / 2) * Math.sin(3 * RAD_PER_DEG);
       // The same crossing from force lines drawn by finite differences, in the body frame, where the outer contact
       // point sits about dz higher and the inner one (the mirrored right corner) as much lower.
       const out = forceLine(a, dz);
@@ -1460,7 +1457,7 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
     // With sloped links the axle also steers in roll, and a rod behind the axle then sits a little off its height.
     const sloped = new SolidAxle(solidAxle(SOLID_TYPICAL.panhard));
     const rollSteer = sample(sloped, 0.02, -0.02);
-    expect(rollSteer.axleSteer / rollSteer.axleRoll).toBeCloseTo(Math.tan(SOLID_TYPICAL.panhard.linkAngleDeg * DEG), 2);
+    expect(rollSteer.axleSteer / rollSteer.axleRoll).toBeCloseTo(Math.tan(SOLID_TYPICAL.panhard.linkAngleDeg * RAD_PER_DEG), 2);
   });
 
   it('keeps camber to the road whatever the body roll: the roll camber factor is 0 (Chalmers §2.3.4)', () => {
@@ -1471,7 +1468,7 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
       expect(1 - (axle.spec.track / 2) * Math.abs(design.camberGain - design.camberGainCross), intent.lateral).toBeCloseTo(0, 9);
       for (const phi of [1, 3, 5]) {
         // Body rolled left side up by φ: the left wheel droops, the right one is pressed, the axle stays on the road.
-        const z = half * Math.sin(phi * DEG);
+        const z = half * Math.sin(phi * RAD_PER_DEG);
         const l = sample(axle, -z, z, 'left');
         const r = sample(axle, -z, z, 'right');
         // The road under both wheels holds the car's x axis and the line through both wheel centres (both wheels are
@@ -1482,8 +1479,8 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
         expect(-Math.asin(dot(spin(l, 1), n) / len), `${intent.lateral} ${phi}°`).toBeCloseTo(design.camber, 12);
         expect(-Math.asin(dot(spin(r, -1), n) / len), `${intent.lateral} ${phi}°`).toBeCloseTo(design.camber, 12);
         // To the body, the wheels lean with the axle (up to the second-order effect of its roll steer).
-        expect(l.camber).toBeCloseTo(phi * DEG, 4);
-        expect(l.axleRoll).toBeCloseTo(-phi * DEG, 4);
+        expect(l.camber).toBeCloseTo(phi * RAD_PER_DEG, 4);
+        expect(l.axleRoll).toBeCloseTo(-phi * RAD_PER_DEG, 4);
       }
       // One wheel alone tilts both: the axle turns about the other wheel, 1/t per metre.
       expect(Math.abs(design.camberGain)).toBeCloseTo(1 / axle.spec.track, 9);
@@ -1526,7 +1523,7 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
     const intent: SolidAxleIntent = { ...SOLID_TYPICAL.triangulated, linkAngleDeg: 6, upperAngleDeg: -9 };
     for (const r of solidAxle(intent).linkage.rods) {
       const upper = r.id.startsWith('upper');
-      const slope = Math.atan2(r.body[2] - r.knuckle[2], r.body[0] - r.knuckle[0]) / DEG;
+      const slope = Math.atan2(r.body[2] - r.knuckle[2], r.body[0] - r.knuckle[0]) / RAD_PER_DEG;
       expect(slope, r.id).toBeCloseTo(upper ? intent.upperAngleDeg : intent.linkAngleDeg, 9);
       expect(dist(r.body, r.knuckle), r.id).toBeCloseTo(upper ? intent.upperLinkM : intent.lowerLinkM, 12);
     }
@@ -1564,7 +1561,7 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
     }
     // Parallel links: the instant centre is at infinity along them, and the axle translates square to them.
     const parallel = sample(new SolidAxle(solidAxle(SOLID_TYPICAL.panhard)), 0, 0);
-    const slope = -Math.tan(SOLID_TYPICAL.panhard.linkAngleDeg * DEG);
+    const slope = -Math.tan(SOLID_TYPICAL.panhard.linkAngleDeg * RAD_PER_DEG);
     expect(parallel.tanThetaCP + parallel.tanThetaCPCross).toBeCloseTo(slope, 9);
     expect(parallel.tanThetaWC + parallel.tanThetaWCCross).toBeCloseTo(slope, 9);
   });
@@ -1589,7 +1586,6 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
 });
 
 describe('steering an independent axle (P13-core)', () => {
-  const D = Math.PI / 180;
   const L = 2.65;
   const corners: Array<[string, AxleSpec]> = [
     ['JTEKT strut', jtektCorner().axle],
@@ -1599,7 +1595,7 @@ describe('steering an independent axle (P13-core)', () => {
   it('full Ackermann: both wheels square to their paths about one centre on the rear axle\'s line', () => {
     const t = 1.45;
     for (const outerDeg of [5, 15, 30]) {
-      const outer = outerDeg * D;
+      const outer = outerDeg * RAD_PER_DEG;
       const inner = ackermannInner(outer, L, t);
       // The two wheels' axes cross the rear axle's line at the same point.
       const centreFromOuter = L / Math.tan(outer) - t / 2;
@@ -1624,8 +1620,8 @@ describe('steering an independent axle (P13-core)', () => {
         const turned = withAckermann(spec, share, L);
         expect(ackermannArmShare(turned, L)).toBeCloseTo(share, 9);
         const steering = new CornerSteering(turned);
-        const lock = steering.lock(38 * D);
-        expect(Math.max(lock.left, lock.right) / D).toBeCloseTo(38, 3);
+        const lock = steering.lock(38 * RAD_PER_DEG);
+        expect(Math.max(lock.left, lock.right) / RAD_PER_DEG).toBeCloseTo(38, 3);
         return ackermannShare(lock.left, lock.right, L, steering.axisTrackM);
       });
       // Arms parallel to the car: about parallel steer. Toward the Jeantaud lines: more Ackermann, though the rule is
@@ -1639,11 +1635,11 @@ describe('steering an independent axle (P13-core)', () => {
       const steering = new CornerSteering(spec);
       const straight = steering.at(0);
       expect(straight.left).toBeCloseTo(0, 12);
-      const lock = steering.lock(30 * D);
+      const lock = steering.lock(30 * RAD_PER_DEG);
       const d = steering.design;
       // In a left turn the right wheel is the outer one.
-      expect(lock.camberRight).toBeLessThan(d.camber - 1 * D);
-      expect(lock.camberLeft).toBeGreaterThan(d.camber + 1 * D);
+      expect(lock.camberRight).toBeLessThan(d.camber - 1 * RAD_PER_DEG);
+      expect(lock.camberLeft).toBeGreaterThan(d.camber + 1 * RAD_PER_DEG);
       // First order about straight ahead, the camber change of a wheel steered by δ is −δ·sin ν on the outer wheel
       // (the caster), plus (1 − cos δ)·sin σ on both (the inclination, second order).
       const small = steering.at(0.004);

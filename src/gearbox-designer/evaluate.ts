@@ -37,7 +37,7 @@ import { speedRatio } from '../drivetrain/layouts/transaxle.ts';
 import { RUN } from '../drivetrain/runs.ts';
 import type { Gearbox, StateInfo } from '../drivetrain/topology.ts';
 import { mapValue, peakPower, peakTorque, powerKw, type EngineTorqueMap } from '../engine/torque-map.ts';
-import { G } from '../vehicle/constants.ts';
+import { G, KMH_PER_MPS, RPM_PER_RAD_S } from '../shared/units.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import { mfEval, newMfForces } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -58,8 +58,6 @@ import { limitGradeOf } from '../drivetrain/limit-grade.ts';
 import { vmaxCure, type VmaxCure } from './vmax-cure.ts';
 import { axleGripN, clutchKineticNm, designClutches, designDifferential, designVehicle, type DesignEngine, type DesignVehicle } from './vehicle.ts';
 
-const RPM = 30 / Math.PI;
-const KMH = 3.6;
 /** Below this road speed the slip is not in the engine speed: the tyre's low-speed range (runs.ts). @source gearboxes/standing-start */
 const SLIP_SPEED = 3;
 /** Share of the peak power that counts as the engine's power band [estimate]. @source gearboxes/power-band */
@@ -257,7 +255,7 @@ export const forwardStates = (box: Gearbox): StateInfo[] =>
  * engine stub the runs of runs.ts step with (engine-stub.ts) asks for an atmospheric charge, which is the same on an
  * engine without a turbo; turbo lag is not in a quasi-static run.
  */
-const fullLoadTorque = (map: EngineTorqueMap, omega: number): number => mapValue(map, map.wotNm, Math.min(omega * RPM, map.limitRpm));
+const fullLoadTorque = (map: EngineTorqueMap, omega: number): number => mapValue(map, map.wotNm, Math.min(omega * RPM_PER_RAD_S, map.limitRpm));
 
 const spin = (v: DesignVehicle, omegaIn: number): number => v.spinLoss.a * Math.sign(omegaIn) + v.spinLoss.b * omegaIn;
 
@@ -284,19 +282,19 @@ const torqueFor = (m: Pick<Model, 'v'>, g: GearModel, force: number, omegaIn: nu
  */
 function upshiftOmega(v: DesignVehicle, from: GearModel, to: GearModel): number {
   const map = v.map;
-  const limit = map.limitRpm / RPM;
+  const limit = map.limitRpm / RPM_PER_RAD_S;
   const k = to.overall / from.overall;
   const pulls = (omega: number): boolean =>
     forceFrom({ v }, to, throughClutch(to, fullLoadTorque(map, omega * k)), omega * k) >= forceFrom({ v }, from, throughClutch(from, fullLoadTorque(map, omega)), omega);
-  const step = 25 / RPM;
-  const floor = Math.max(map.idleRpm / RPM, map.idleRpm / RPM / k);
+  const step = 25 / RPM_PER_RAD_S;
+  const floor = Math.max(map.idleRpm / RPM_PER_RAD_S, map.idleRpm / RPM_PER_RAD_S / k);
   if (floor >= limit || !pulls(limit)) return limit;
   for (let hi = limit; hi > floor; hi -= step) {
     const lo = Math.max(floor, hi - step);
     if (pulls(lo)) continue;
     let a = lo;
     let b = hi;
-    while ((b - a) * RPM > 0.01) {
+    while ((b - a) * RPM_PER_RAD_S > 0.01) {
       const mid = (a + b) / 2;
       if (pulls(mid)) b = mid;
       else a = mid;
@@ -402,8 +400,8 @@ function buildModel(d: GearboxDesign, own?: DesignEngine, line?: DesignLine | nu
   const col = box.basis.indexOf(box.spec.input);
   let inputInertia = v.discInertia;
   box.P.forEach((row, i) => (inputInertia += inertia[i]! * row[col]! ** 2));
-  const omegaLimit = map.limitRpm / RPM;
-  const omegaLaunch = Math.min(peakTorque(map).rpm, RUN.launchShare * map.limitRpm) / RPM;
+  const omegaLimit = map.limitRpm / RPM_PER_RAD_S;
+  const omegaLaunch = Math.min(peakTorque(map).rpm, RUN.launchShare * map.limitRpm) / RPM_PER_RAD_S;
   const syncs: number[] = [];
   const pauses: number[] = [];
   const shiftOmegas: number[] = [];
@@ -427,7 +425,7 @@ function slipStiffness(m: Model): number {
 
 /** Road speed at which gear g brings the engine to its rev limit while the tyres pull only the road load, m/s. */
 function limiterSpeed(m: Model, g: GearModel, stiffness: number): number {
-  const plain = (m.v.map.limitRpm / RPM / g.overall) * m.v.radius;
+  const plain = (m.v.map.limitRpm / RPM_PER_RAD_S / g.overall) * m.v.radius;
   let v = plain;
   for (let k = 0; k < 6; k++) v = plain / (1 + roadLoadN(m.v.roadLoad, v, 0) / stiffness);
   return v;
@@ -442,7 +440,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
   const r = v.radius;
   const launchNm = Math.min(fullLoadTorque(map, m.omegaLaunch), clutchKineticNm(v.clutch));
   const hold = limiterSpeed(m, gears[gears.length - 1]!, slipStiffness(m));
-  const mark = 100 / KMH;
+  const mark = 100 / KMH_PER_MPS;
   let z100: number | null = null;
   let z400: number | null = null;
   let at400: number | null = null;
@@ -555,7 +553,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
     if (z400 === null && x1 >= 400 && x1 > x) {
       const s = (400 - x) / (x1 - x);
       z400 = t + s * dt;
-      at400 = (vel + s * (v1 - vel)) * KMH;
+      at400 = (vel + s * (v1 - vel)) * KMH_PER_MPS;
     }
     if (slipping && phase === 'drive') {
       const asked = (dragging ? 1 - MAX_CUT_SHARE : rampAt(t)) * fullLoadTorque(map, omegaE);
@@ -576,7 +574,7 @@ function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: numb
  * engine's torque is the limit's where that slip would take it past the limit.
  */
 function wheelForce(m: Model, g: GearModel, vel: number, slipStiffness: number): number {
-  const omegaMax = m.v.map.limitRpm / RPM;
+  const omegaMax = m.v.map.limitRpm / RPM_PER_RAD_S;
   let kappa = 0;
   let force = 0;
   for (let i = 0; i < 4; i++) {
@@ -670,16 +668,16 @@ function traction(m: Model, vTop: number): TractionCurves {
   const map = m.v.map;
   const kmh: number[] = [];
   const steps = 48;
-  const vEnd = Math.max(vTop, ...m.gears.map((g) => (map.limitRpm / RPM / g.overall) * m.v.radius));
-  for (let i = 0; i <= steps; i++) kmh.push(((vEnd * i) / steps) * KMH);
+  const vEnd = Math.max(vTop, ...m.gears.map((g) => (map.limitRpm / RPM_PER_RAD_S / g.overall) * m.v.radius));
+  for (let i = 0; i <= steps; i++) kmh.push(((vEnd * i) / steps) * KMH_PER_MPS);
   const gears = m.gears.map((g) =>
     kmh.map((k) => {
-      const omegaIn = ((k / KMH) / m.v.radius) * g.overall;
-      const rpm = omegaIn * RPM;
+      const omegaIn = ((k / KMH_PER_MPS) / m.v.radius) * g.overall;
+      const rpm = omegaIn * RPM_PER_RAD_S;
       return rpm < map.idleRpm || rpm > map.limitRpm ? null : forceFrom(m, g, throughClutch(g, fullLoadTorque(map, omegaIn)), omegaIn);
     }),
   );
-  return { kmh, gears, roadLoadN: kmh.map((k) => roadLoadN(m.v.roadLoad, k / KMH, 0)) };
+  return { kmh, gears, roadLoadN: kmh.map((k) => roadLoadN(m.v.roadLoad, k / KMH_PER_MPS, 0)) };
 }
 
 /**
@@ -711,7 +709,7 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: 
   // dual-clutch box's is input over the output shaft its speed leaves on.
   const own = (s: StateInfo): number =>
     Math.abs((layout.kind === 'dct' ? dctSpeedRatio(box, layout.desc, s, s.name === 'R' ? 'R' : Number(s.name)) : speedRatio(box, s))!);
-  const kmhAt = (rpm: number, overall: number) => ((rpm / RPM / overall) * v.radius) * KMH;
+  const kmhAt = (rpm: number, overall: number) => ((rpm / RPM_PER_RAD_S / overall) * v.radius) * KMH_PER_MPS;
   const gears = m.gears.map((g, i): GearFigures => {
     const s = m.states[i]!;
     const next = m.states[i + 1];
@@ -736,7 +734,7 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: 
   const band = powerBand(m);
   const grade = startGrade(m);
   const shifts = m.syncs.map((syncS, k): ShiftFigures => {
-    const rpmBefore = m.shiftOmegas[k]! * RPM;
+    const rpmBefore = m.shiftOmegas[k]! * RPM_PER_RAD_S;
     const rpmAfter = (rpmBefore * m.gears[k + 1]!.overall) / m.gears[k]!.overall;
     return { from: k + 1, to: k + 2, rpmBefore, rpmAfter, inBand: rpmAfter >= band[0], syncS, pauseS: m.pauses[k]! };
   });
@@ -748,18 +746,18 @@ export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: 
     mainRatio: d.type === 'layshaft' ? teeth.mainRatio : null,
     finalDrive,
     range: gears[0]!.ratio / gears[gears.length - 1]!.ratio,
-    vmaxKmh: top.v * KMH,
+    vmaxKmh: top.v * KMH_PER_MPS,
     vmaxGear: top.gear,
     vmaxAtLimiter: top.atLimiter,
     vmaxCure: top.atLimiter
       ? vmaxCure({
-          gears, directGear: d.directGear, finalDrive, finalRange: paramRange(d, 'finalDrive'), vmaxKmh: top.v * KMH, vmaxGear: top.gear,
+          gears, directGear: d.directGear, finalDrive, finalRange: paramRange(d, 'finalDrive'), vmaxKmh: top.v * KMH_PER_MPS, vmaxGear: top.gear,
           cutFinal: (ratio) => (cased ? pickFinal(cased.kind, ratio, cased.module, cased.helix, cased.faceWidth, d.pressureAngle).ratio : ratio),
-          topKmh: (i, overall) => gearTopSpeed(m, { ...m.gears[i]!, overall }, stiffness).v * KMH,
+          topKmh: (i, overall) => gearTopSpeed(m, { ...m.gears[i]!, overall }, stiffness).v * KMH_PER_MPS,
         })
       : null,
-    topRpmAt100: ((100 / KMH / v.radius) * topGear.overall) * RPM,
-    topRpmAt120: ((120 / KMH / v.radius) * topGear.overall) * RPM,
+    topRpmAt100: ((100 / KMH_PER_MPS / v.radius) * topGear.overall) * RPM_PER_RAD_S,
+    topRpmAt120: ((120 / KMH_PER_MPS / v.radius) * topGear.overall) * RPM_PER_RAD_S,
     startGradePct: grade.pct,
     startGradeLimit: grade.limit,
     iceGradePct: iceGrade(d, v, grade.pct),

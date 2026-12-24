@@ -23,9 +23,9 @@ import type { CrankLoad, EngineRequest, LoadReadings } from '../src/engine/load.
 import { LoadedCrank, type CrankReadings } from '../src/engine/loaded-crank.ts';
 import { EngineSim, PEDAL_TOP_SPEED, type SimParams } from '../src/engine/sim.ts';
 import { ATM_BAR, brakeTorque, chargeLimit, mapValue, peakPower, peakTorque, type EngineTorqueMap } from '../src/engine/torque-map.ts';
+import { RAD_S_PER_RPM } from '../src/shared/units.ts';
 
 const DT = 1 / 3000;
-const RAD = Math.PI / 30;
 
 interface Rig {
   sim: EngineSim;
@@ -115,20 +115,20 @@ describe('absorber envelopes, after Martyr & Plint', () => {
 
   it('an eddy-current brake is weak only near standstill, then torque-limited, then power-limited', () => {
     const spec = sizeAbsorber(map, 'eddy');
-    const base = (spec.ratedKw * 1000) / spec.ratedNm / RAD;
+    const base = (spec.ratedKw * 1000) / spec.ratedNm / RAD_S_PER_RPM;
     expect(absorberMax(spec, 0)).toBe(0);
     expect(absorberMax(spec, 0.3 * base)).toBeCloseTo(spec.ratedNm, 6);
     expect(absorberMax(spec, 0.9 * base)).toBeCloseTo(spec.ratedNm, 6);
     for (const share of [1.2, 1.5]) {
       const rpm = share * base;
-      expect((absorberMax(spec, rpm) * rpm * RAD) / 1000 / spec.ratedKw).toBeCloseTo(1, 3);
+      expect((absorberMax(spec, rpm) * rpm * RAD_S_PER_RPM) / 1000 / spec.ratedKw).toBeCloseTo(1, 3);
     }
     expect(absorberMax(spec, spec.maxRpm + 1)).toBe(0);
   });
 
   it('a water brake holds torque as the square of speed', () => {
     const spec = sizeAbsorber(map, 'water');
-    const base = (spec.ratedKw * 1000) / spec.ratedNm / RAD;
+    const base = (spec.ratedKw * 1000) / spec.ratedNm / RAD_S_PER_RPM;
     const a = absorberMax(spec, 0.2 * base);
     const b = absorberMax(spec, 0.4 * base);
     expect(b / a).toBeCloseTo(4, 3);
@@ -181,7 +181,7 @@ describe('a slow sweep draws the steady full-load curve', () => {
     const { bins, from, to } = sweep(r, 150);
     const top = peakTorque(r.map).nm;
     const start = r.map.boostKind === 'turbo' ? Math.max(from + 300, r.map.spoolRpm + 1000) : from + 300;
-    const inertiaNm = r.map.inertia * 150 * RAD;
+    const inertiaNm = r.map.inertia * 150 * RAD_S_PER_RPM;
     const checked = bins.filter((b) => b.rpm > start && b.rpm < to - 100);
     expect(checked.length).toBeGreaterThan(20);
     for (const b of checked) expect(Math.abs(mapValue(r.map, r.map.wotNm, b.rpm) - b.measured)).toBeLessThan(inertiaNm + 0.01 * top);
@@ -192,7 +192,7 @@ describe('a slow sweep draws the steady full-load curve', () => {
     const { bins, from, to } = sweep(r, 600);
     const checked = bins.filter((b) => b.rpm > from + 300 && b.rpm < to - 100);
     const shortfall = checked.reduce((sum, b) => sum + (mapValue(r.map, r.map.wotNm, b.rpm) - b.measured), 0) / checked.length;
-    const expected = r.map.inertia * 600 * RAD;
+    const expected = r.map.inertia * 600 * RAD_S_PER_RPM;
     expect(Math.abs(shortfall / expected - 1)).toBeLessThan(0.1);
     for (const b of checked) {
       const corrected = b.measured + r.map.inertia * b.alpha;

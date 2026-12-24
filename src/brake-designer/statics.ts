@@ -10,7 +10,7 @@ import { PEDAL_MAX } from '../brakes/pedal.ts';
 import { circuitOf, type BrakeSpec } from '../brakes/spec.ts';
 import { N, Pa, type M } from '../brakes/units.ts';
 import { ColdBrakes } from '../brakes/wheel-brakes.ts';
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import { RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
 
 const HALVINGS = 40;

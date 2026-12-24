@@ -2,13 +2,13 @@
 // at an angle, what they do to the four loads, the ramp wheel's force leaning back, and a flat road staying the flat road.
 
 import { describe, expect, it } from 'vitest';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { CreepRun, rampIndex } from '../src/suspension/articulation.ts';
 import { chassisCore } from '../src/suspension/chassis-core.ts';
 import { buildChassis, CORNERS, type Chassis } from '../src/suspension/chassis.ts';
-import { G } from '../src/suspension/forces.ts';
 import type { FreeCar } from '../src/suspension/free-car.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { CREEP_MS } from '../src/suspension/driver.ts';
@@ -17,7 +17,6 @@ import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { RoadChassis, type RoadSpec } from '../src/vehicle/road-chassis.ts';
 import { stepWheels } from '../src/vehicle/wheel.ts';
 
-const DEG = Math.PI / 180;
 /** Without the road load: the rolling resistance would hold a part of the slope beside the tyres. */
 function frictionless(c: Chassis): Chassis {
   const lon = c.spec.longitudinal;
@@ -44,7 +43,7 @@ describe('the ramp and the ditch as profiles', () => {
     expect(p.right).toBeNull();
     const road = p.left!;
     expect(road.heightAt(2.9)).toBe(0);
-    expect(road.heightAt(4)).toBeCloseTo(Math.tan(20 * DEG), 12);
+    expect(road.heightAt(4)).toBeCloseTo(Math.tan(20 * RAD_PER_DEG), 12);
     expect(road.heightAt(10)).toBe(0.5);
     expect(pathRoads(rampPaths(3, { side: 'right' })).left).toBeNull();
   });
@@ -220,7 +219,7 @@ describe('the whole car on a slope', () => {
   it('needs m·g·sin θ along it and presses on its axles as a body on an incline does', () => {
     // The closed forms of a body on an incline θ, which the model's tilted tyre force, raised arms and the contact point ahead of the wheel must add up to:
     // Σ T = m·g·sin θ, N_f = m·g·(b·cos θ − h·sin θ)/L.
-    const theta = 8 * DEG;
+    const theta = 8 * RAD_PER_DEG;
     const slope = rampPaths(2, { angleRad: theta, heightM: 3 }).left;
     const { car } = held(rwd, { left: slope, right: slope }, 8);
     const fz = car.sim.out.fz;

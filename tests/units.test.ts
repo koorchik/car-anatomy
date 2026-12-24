@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/parse.ts';
 import {
   absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
-  crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, hpToKw, KelvinAbsolute,
+  crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
+  KG_PER_LB, KGF_N, KMH_PER_MPH, KMH_PER_MPS, KW_PER_HP, MPS_PER_MPH, N_PER_LBF,
   KelvinDifference, kelvinToCelsius, Kilograms, Kilopascals, Kilowatts, KmPerH, kmhToMps, kpaToBar, kwToHp, kwToW, Litres, LitresPerMin, MetresPerS, MetresPerS2,
   MetricHp, Metres, Milliseconds, Millimetres, mm2ToM2, mmToM, mmToScene, mps2ToGravities, mpsToKmh, msToS, mToMm, Newtons, NewtonMetres, NewtonsPerMetre,
   NewtonsPerMm, nPerMmToNPerM, nPerMToNPerMm, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, radToDeg, radSToRpm, RadPerS,
@@ -240,6 +241,12 @@ describe('units', () => {
     expect(Math.PI * DEG_PER_RAD).toBe(180);
     expect(60 * RAD_S_PER_RPM).toBeCloseTo(2 * Math.PI, 12);
     expect(2 * Math.PI * RPM_PER_RAD_S).toBeCloseTo(60, 12);
+    expect(100 * KMH_PER_MPS).toBe(360);
+    expect(60 * KMH_PER_MPH).toBeCloseTo(96.56, 2);
+    expect(MPS_PER_MPH * KMH_PER_MPS).toBeCloseTo(KMH_PER_MPH, 12);
+    expect(KG_PER_LB * KGF_N).toBeCloseTo(N_PER_LBF, 6);
+    expect((75 * KGF_N) / 1000).toBeCloseTo(KW_PER_HP, 12);
+    expect(Math.abs(KW_PER_HP * HP_PER_KW - 1)).toBeLessThan(2e-6);
   });
 
   it('have one type for each unit of the list, and one maker under the name of its type', () => {

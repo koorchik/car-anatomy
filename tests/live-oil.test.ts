@@ -14,10 +14,8 @@ import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { rollModel } from '../src/suspension/statics.ts';
 import { newLapSample, sampleLap } from '../src/vehicle/lap.ts';
-import { CrankRpm, G, MetresPerS2, Radians, Seconds } from '../src/shared/units.ts';
+import { CrankRpm, DEG_PER_RAD, G, MetresPerS2, Radians, Seconds } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
-
-const DEG = 180 / Math.PI;
 
 describe('the oil live', () => {
   const { perf } = driveOf(factoryBuild('civic-type-r-fk8'));
@@ -105,9 +103,9 @@ describe('the body roll in the engine\'s gravity', () => {
     const roll = Math.abs(rollModel(buildChassis(catalogueChassis(perf.chassisDesign!))).gradient) * G;
     const level = surfaceAngle(G, Radians(0));
     const leaning = surfaceAngle(G, Radians(roll));
-    expect(level * DEG).toBeCloseTo(45, 9);
-    const correction = (leaning - level) * DEG;
-    expect(correction).toBeCloseTo(roll * DEG, 9);
+    expect(level * DEG_PER_RAD).toBeCloseTo(45, 9);
+    const correction = (leaning - level) * DEG_PER_RAD;
+    expect(correction).toBeCloseTo(roll * DEG_PER_RAD, 9);
     expect(correction).toBeGreaterThan(0.5);
     expect(correction).toBeLessThan(6);
   });

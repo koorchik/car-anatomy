@@ -12,10 +12,11 @@
 //   - a damper preset or ζ becomes coefficients by the OptimumG baseline at the corner's ride frequency;
 //   - pressure changes only the tyre's vertical stiffness.
 
+import { G, RAD_PER_DEG } from '../shared/units.ts';
 import type { AxleSpec, CornerLinkage, CornerSpec, DamperSpec, Vec3 } from './spec.ts';
 import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
-import { coilCompression, coilForce, bumpStopForce, dampingFromZeta, G } from './forces.ts';
+import { coilCompression, coilForce, bumpStopForce, dampingFromZeta } from './forces.ts';
 import { patchLengthM } from '../vehicle/patch-length.ts';
 import { tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
 import { sizedVertical } from '../vehicle/tyre-rating.ts';
@@ -176,8 +177,6 @@ export interface ResolvedCorner {
   wheelDamping: { compression: number; rebound: number };
 }
 
-const DEG = Math.PI / 180;
-
 /** Damper lengths at bump-stop contact and at top-out of each corner as drawn, kept per spec: they are hardware, so no
  *  setup changes them, and finding them takes the drawn corner's whole table (wherever the damper sits). */
 const drawnStops = new WeakMap<AxleSpec, { contactM: number; topOutM: number }>();
@@ -246,8 +245,8 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
   // The factory alignment at this ride height: the angles the hardware as drawn gives at rest.
   const [camber0, toe0] = camberSet || toeSet ? angles(0, tieRodDesign) : [0, 0];
   const want: [number, number] = [
-    setup.camberDeg === 'factory' ? camber0 : setup.camberDeg * DEG,
-    setup.toeDeg === 'factory' ? toe0 : setup.toeDeg * DEG,
+    setup.camberDeg === 'factory' ? camber0 : setup.camberDeg * RAD_PER_DEG,
+    setup.toeDeg === 'factory' ? toe0 : setup.toeDeg * RAD_PER_DEG,
   ];
   let err = 0;
   for (let it = 0; it <= 12 && (camberSet || toeSet); it++) {
@@ -269,7 +268,7 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
     shiftY -= (d * ec - b * et) / det;
     tie -= (a * et - cc * ec) / det;
   }
-  if (err > 1e-8) throw new Error(`The corner cannot reach this camber and toe: off by ${(err / DEG).toFixed(4)}°`);
+  if (err > 1e-8) throw new Error(`The corner cannot reach this camber and toe: off by ${(err / RAD_PER_DEG).toFixed(4)}°`);
   const topShift: Vec3 = [0, shiftY, 0];
   const tieIndex = tieRow - 2 * spec.linkage.wishbones.length;
   const linkage: CornerLinkage = {

@@ -21,13 +21,12 @@
 // Angles follow kinematics.ts: a cylinder's own position φ = θ − fire is 0 at its firing TDC; the table is over θ.
 // This file runs in the audio thread: of pressure-table.ts it may import only types.
 
+import { PA_PER_BAR } from '../shared/units.ts';
 import { mod, type Engine } from './kinematics.ts';
 import type { PressureTable } from './pressure-table.ts';
 
 /** Atmospheric pressure, bar, as the torque map takes it. @source combustion/standard-atmosphere */
 const ATM_BAR = 1.013;
-/** Pascals in a bar. @source combustion/numerics */
-const PA = 1e5;
 
 /** Exhaust back pressure of an engine without a turbine, over atmospheric pressure [estimate: 5 % over]. @source combustion/ripple-pressures */
 export const BACK_PRESSURE = 1.05;
@@ -122,7 +121,7 @@ export function rippleTable(engine: Engine, reciprocatingKg: number, pressures: 
     omega: pressures.rpm.map((n) => (n * Math.PI) / 30),
     charge: [...charge],
     air: [...air],
-    unfired: unfired.map((p) => integrate(crank((j) => (p[j]! - ATM_BAR * PA) * area), step)),
+    unfired: unfired.map((p) => integrate(crank((j) => (p[j]! - ATM_BAR * PA_PER_BAR) * area), step)),
     burn,
     inertia: integrate(crank((j) => -reciprocatingKg * travel[j]!.ddx), step),
   };

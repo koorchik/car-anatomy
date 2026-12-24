@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DiscBrake } from '../src/brakes/spec.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { carById } from '../src/data/cars.ts';
+import { SCENE_PER_MM } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -27,7 +28,6 @@ const { assemblyInputs } = await import('../src/car-designer/assembly-inputs.ts'
 const WITH = OVERVIEW_CARS.filter((id) => brakesOf(id));
 const WITHOUT = OVERVIEW_CARS.filter((id) => !brakesOf(id));
 const built = new Map(OVERVIEW_CARS.map((id) => [id, new CarAssembly(carInputs(id))]));
-const MM = 0.01;
 
 type Axle = 'front' | 'rear';
 const discOf = (id: string, at: Axle): DiscBrake => brakesOf(id)!.spec[at] as DiscBrake;
@@ -92,7 +92,7 @@ describe('the corners of a car with a record of its brakes', () => {
     let reach = 0;
     let [x0, x1] = [Infinity, -Infinity];
     for (const p of points(c, disc!, 1)) reach = Math.max(reach, p.r);
-    for (const p of points(c, disc!, 1)) if (p.r > reach - 0.5 * MM) [x0, x1] = [Math.min(x0, p.x), Math.max(x1, p.x)];
+    for (const p of points(c, disc!, 1)) if (p.r > reach - 0.5 * SCENE_PER_MM) [x0, x1] = [Math.min(x0, p.x), Math.max(x1, p.x)];
     // A 64-sided circle, so its corners are on the radius.
     expect(2 * reach * 100).toBeCloseTo(brake.outerM * 1000, 1);
     expect((x1 - x0) * 100).toBeCloseTo(brake.thicknessM * 1000, 1);
@@ -102,7 +102,7 @@ describe('the corners of a car with a record of its brakes', () => {
     for (const t of triangles(c, disc!)) {
       const m = t.reduce((s, v) => s.add(v), new THREE.Vector3()).divideScalar(3);
       const r = Math.hypot(m.y, m.z);
-      if (r < l.innerR + 3 * MM || r > l.outerR - 5 * MM || Math.min(...t.map((v) => v.x)) > middle || Math.max(...t.map((v) => v.x)) < middle) continue;
+      if (r < l.innerR + 3 * SCENE_PER_MM || r > l.outerR - 5 * SCENE_PER_MM || Math.min(...t.map((v) => v.x)) > middle || Math.max(...t.map((v) => v.x)) < middle) continue;
       if (brake.vanes > 0) places.add(((Math.round((Math.atan2(m.y, m.z) / (2 * Math.PI)) * brake.vanes) % brake.vanes) + brake.vanes) % brake.vanes);
     }
     expect(places.size).toBe(brake.vanes);
@@ -118,7 +118,7 @@ describe('the corners of a car with a record of its brakes', () => {
     const out = new Map<number, number>();
     let reach = 0;
     let [inboard, outboard] = [0, 0];
-    const bin = (r: number): number => Math.floor(r / (2 * MM));
+    const bin = (r: number): number => Math.floor(r / (2 * SCENE_PER_MM));
     for (const p of points(c, calliper!, 8)) {
       reach = Math.max(reach, p.r);
       inboard = Math.max(inboard, l.ringIn - p.x);
@@ -130,8 +130,8 @@ describe('the corners of a car with a record of its brakes', () => {
     expect(reach).toBeGreaterThan(l.outerR);
     // Within the calliper's reach a wheel has only its spokes and its centre, and they stand outboard of it.
     let gap = Infinity;
-    for (const mesh of c.meshes.get('wheel')!) for (const p of points(c, mesh)) if (p.r <= reach + 2 * MM) gap = Math.min(gap, p.x - (out.get(bin(p.r)) ?? -Infinity));
-    expect(gap / MM, 'mm between the calliper and the spokes').toBeGreaterThan(0);
+    for (const mesh of c.meshes.get('wheel')!) for (const p of points(c, mesh)) if (p.r <= reach + 2 * SCENE_PER_MM) gap = Math.min(gap, p.x - (out.get(bin(p.r)) ?? -Infinity));
+    expect(gap / SCENE_PER_MM, 'mm between the calliper and the spokes').toBeGreaterThan(0);
     expect(gap).toBeLessThan(Infinity);
   });
 
@@ -145,7 +145,7 @@ describe('the corners of a car with a record of its brakes', () => {
       for (const mesh of meshes) for (const p of points(c, mesh, 4)) into = Math.max(into, Math.min(p.x - l.ringIn, l.ringOut - p.x, p.r - l.innerR, l.outerR - p.r));
       seen += meshes.length;
       // The joint of a link may touch the ring's face: the hardpoints are typical, the ring is the car's.
-      expect(into / MM, `${part}, mm into the ring`).toBeLessThan(part === 'knuckle' ? 0 : 1);
+      expect(into / SCENE_PER_MM, `${part}, mm into the ring`).toBeLessThan(part === 'knuckle' ? 0 : 1);
     }
     expect(seen).toBeGreaterThan(5);
   });
@@ -173,7 +173,7 @@ describe('the corners of a car with a record of its brakes', () => {
             Math.min(p.x - l.ringIn, l.ringOut - p.x, p.r - l.innerR, l.outerR - p.r),
             ...blocks.map((b) => Math.min(p.x - b.x0, b.x1 - p.x, p.r - b.r0, b.r1 - p.r, (a - b.a0) * p.r, (b.a1 - a) * p.r)),
           );
-          if (into / MM > deepest.mm) deepest = { mm: into / MM, where: `${part}, travel ${travel} m, rack ${share}` };
+          if (into / SCENE_PER_MM > deepest.mm) deepest = { mm: into / SCENE_PER_MM, where: `${part}, travel ${travel} m, rack ${share}` };
         }
       }
     }

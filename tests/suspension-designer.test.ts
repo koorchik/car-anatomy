@@ -3,6 +3,7 @@
 // (evaluateChassis), the diagnoses and the character of the ride, the sensitivity checks, and that no control is dead.
 
 import { describe, expect, it } from 'vitest';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
@@ -29,10 +30,8 @@ import {
   causesOfChassis, chassisProbe, chassisSnapshot, controlTries, previewChassisEffects, sensitivityPass,
 } from '../src/suspension-designer/sensitivity.ts';
 import { withDesignOnlyGeometry } from '../src/suspension-designer/geometry.ts';
-import { G } from '../src/suspension/forces.ts';
 import { evaluateSteering } from '../src/suspension/evaluate-steering.ts';
 
-const DEG = Math.PI / 180;
 const KEYS = [...CAR_KEYS, ...AXLE_KEYS.flatMap((k) => [`${k}F`, `${k}R`])].sort();
 const NUMERIC_AXLE_KEYS = AXLE_KEYS.filter((k) => typeof DEFAULT_CHASSIS[`${k}F` as DesignKey] === 'number') as AxleNumericKey[];
 
@@ -305,7 +304,7 @@ describe('presets', () => {
       return s;
     };
     // Bump steer past the 10°/m of the plan's diagnosis; the factory-like default has none.
-    expect(Math.abs(sample(chassisPreset('bump-steer')!.design()).bumpSteer)).toBeGreaterThan(10 * DEG);
+    expect(Math.abs(sample(chassisPreset('bump-steer')!.design()).bumpSteer)).toBeGreaterThan(10 * RAD_PER_DEG);
     expect(Math.abs(sample(withLayout(DEFAULT_CHASSIS, 'F', 'double-wishbone')).bumpSteer)).toBeLessThan(1e-6);
     // A roll centre above the 250 mm of the plan's diagnosis.
     expect(sample(chassisPreset('high-roll-centre')!.design()).rcHeight).toBeGreaterThan(0.25);
@@ -353,8 +352,8 @@ describe('editChassis', () => {
     const d = editChassis(DEFAULT_CHASSIS, { camberDegF: -2, toeDegF: 0.2 });
     const s = newCornerSample();
     new Axle(axleGeometry(d, 'F').spec as AxleSpec, { table: false }).measureAt(0, s);
-    expect(s.camber / DEG).toBeCloseTo(-2, 6);
-    expect(s.toe / DEG).toBeCloseTo(0.2, 6);
+    expect(s.camber / RAD_PER_DEG).toBeCloseTo(-2, 6);
+    expect(s.toe / RAD_PER_DEG).toBeCloseTo(0.2, 6);
   });
 });
 
@@ -430,9 +429,9 @@ describe('evaluateChassis', () => {
     expect(bar.rollPerG).toBeLessThan(base.rollPerG);
     // More negative static camber leans the outer wheel less to the road: −2° keeps the front off its shoulder.
     const cambered = at({ camberDegF: -2 }).axles[0].outerCamberRoad;
-    expect(cambered).toBeLessThan(base.axles[0].outerCamberRoad - 1.5 * DEG);
-    expect(base.axles[0].outerCamberRoad).toBeGreaterThan(0.5 * DEG);
-    expect(cambered).toBeLessThan(0.5 * DEG);
+    expect(cambered).toBeLessThan(base.axles[0].outerCamberRoad - 1.5 * RAD_PER_DEG);
+    expect(base.axles[0].outerCamberRoad).toBeGreaterThan(0.5 * RAD_PER_DEG);
+    expect(cambered).toBeLessThan(0.5 * RAD_PER_DEG);
     // Harder dampers damp the body more, and the ride frequency stays.
     const track = at({ damperF: 'track' });
     expect(track.axles[0].body.zeta).toBeGreaterThan(base.axles[0].body.zeta);
@@ -568,7 +567,7 @@ describe('diagnoses', () => {
     // A body that rolls 6°/g is not composed, whatever its damping: the leaf-sprung off-roader and the Corvair.
     for (const id of ['leaf-offroader', 'corvair-swing-axle']) {
       const perf = evaluateChassis(chassisToSpec(chassisPreset(id)!.design()));
-      expect(perf.rollPerG / DEG, id).toBeGreaterThan(5);
+      expect(perf.rollPerG / RAD_PER_DEG, id).toBeGreaterThan(5);
       expect(chassisCharacter(perf).verdict, id).not.toBe('composed');
     }
     const track = chassisCharacter(evaluateChassis(chassisToSpec(chassisPreset('track')!.design())));
@@ -626,7 +625,7 @@ describe('the steering group (P13-core)', () => {
     for (const d of designs) {
       const s = evaluateSteering(chassisToSpec(d))!;
       // The knuckle's stop, not where the walk out from straight ahead happened to give up.
-      expect(Math.max(s.lock.left, s.lock.right) / DEG, `${d.layoutF} ${d.steeringGearF}`).toBeCloseTo(38, 3);
+      expect(Math.max(s.lock.left, s.lock.right) / RAD_PER_DEG, `${d.layoutF} ${d.steeringGearF}`).toBeCloseTo(38, 3);
     }
   });
 

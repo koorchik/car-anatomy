@@ -1,8 +1,8 @@
-// Physical constants and the generic car of a visitor's engine. No imports, so any module of src/vehicle can use them,
-// including the ones that will run in the audio worklet.
+// Physical constants and the generic car of a visitor's engine. Nothing imported but the units, so any module of
+// src/vehicle can use them, including the ones that run in the audio worklet.
 
-/** @source vehicle/gravity */
-export const G = 9.81;
+// Until src/drivetrain and src/drive-layout take it from units.ts themselves (stage A6).
+export { G } from '../shared/units.ts';
 /** @source vehicle/air-density */
 export const AIR_DENSITY = 1.2;
 

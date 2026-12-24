@@ -7,11 +7,9 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { LOAD_SHARE } from '../../scene/palette.ts';
 import { PITCH_COLORS } from '../../scene/suspension/pitch-model.ts';
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 import { rearSplitN, type PitchState } from '../../suspension/pitch.ts';
 import type { RollRow } from './roll-text.ts';
-
-const G = 9.81;
-const DEG = 180 / Math.PI;
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 const signed = (v: number, digits: number): string => {
@@ -46,7 +44,7 @@ export function pitchRows(s: PitchState, f: PitchFacts): RollRow[] {
     {
       id: 'pitch',
       label: t('Тангаж кузова'),
-      value: Math.abs(s.pitch * DEG) < 0.005 ? '0°' : s.pitch > 0 ? t('{deg}°, ніс униз', { deg: fmt(s.pitch * DEG, 2) }) : t('{deg}°, ніс угору', { deg: fmt(-s.pitch * DEG, 2) }),
+      value: Math.abs(s.pitch * DEG_PER_RAD) < 0.005 ? '0°' : s.pitch > 0 ? t('{deg}°, ніс униз', { deg: fmt(s.pitch * DEG_PER_RAD, 2) }) : t('{deg}°, ніс угору', { deg: fmt(-s.pitch * DEG_PER_RAD, 2) }),
     },
     {
       id: 'transfer',
@@ -83,8 +81,8 @@ export function pitchRows(s: PitchState, f: PitchFacts): RollRow[] {
 export function antiCaption(a: { pct: number; pitch: number; pitchNone: number; transferN: number; transferNoneN: number }): string {
   return t('Анти-клювання {pct} %: тангаж {p}°, без анти було б {p0}°. Перенесення ваги те саме, {tr} кН проти {tr0} кН: його задають маса, висота центра мас і база, а важелі лише вирішують, яку частину понесуть вони, а не пружини.', {
     pct: pct(a.pct),
-    p: fmt(a.pitch * DEG, 2),
-    p0: fmt(a.pitchNone * DEG, 2),
+    p: fmt(a.pitch * DEG_PER_RAD, 2),
+    p0: fmt(a.pitchNone * DEG_PER_RAD, 2),
     tr: fmt(a.transferN / 1000, 2),
     tr0: fmt(a.transferNoneN / 1000, 2),
   });

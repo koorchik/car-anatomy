@@ -3,8 +3,9 @@
 //
 // Sources and the status of each relation are listed in docs/engine-designer-model.md.
 
-import { DEG, liftWindow } from '../engine/kinematics.ts';
+import { liftWindow } from '../engine/kinematics.ts';
 import { mixingHaste, smokeLimit } from '../shared/diesel-mixing.ts';
+import { HP_PER_KW, RAD_PER_DEG } from '../shared/units.ts';
 import {
   displacementL,
   effectiveOpen,
@@ -106,8 +107,6 @@ const TURBINE_MOST_FLOW = 2.6;
 const PULSE_GAIN = 0.8;
 /** Exhaust flow at which a turbine sized for one horsepower works at its rated point, kg/s. @source engines/turbine */
 const TURBINE_KGS_PER_HP = 0.0005;
-/** @source engines/units */
-const HP_PER_KW = 1.35962;
 // Residual gas and dilution. Structure after Fox, Cheng and Heywood (SAE 931025), constants mine.
 /** @source engines/residual-gas */
 const BACKFLOW_CD = 0.6; // discharge coefficient of the overlap opening, as of a plain orifice
@@ -469,7 +468,7 @@ const failureRpm = (d: Design): number => (isRotary(d) ? rodFailureRpm(d) : Math
 const floatRpm = (d: Design): number => {
   if (isRotary(d)) return Infinity;
   const train = { dohc: 0.1, sohc: 0.13, ohv: 0.17 }[d.valvetrain] * (d.intakeValve / 34);
-  const halfSpan = (d.intakeDuration / 4) * DEG;
+  const halfSpan = (d.intakeDuration / 4) * RAD_PER_DEG;
   // Real cams are asymmetric: the deceleration the spring must follow is well under the symmetric peak.
   const shape = (((Math.PI / halfSpan) ** 2 * (d.lift / 1000)) / 2) * 0.4;
   // F = m a, with cam angular speed half of the crank's.
@@ -650,7 +649,7 @@ export class Model {
     if (isRotary(d)) return 1;
     const r = d.compression;
     const left = (evoBbdc: number): number => {
-      const g = (180 - clamp(evoBbdc, 0, 150)) * DEG;
+      const g = (180 - clamp(evoBbdc, 0, 150)) * RAD_PER_DEG;
       const crank = d.stroke / 2;
       const s = crank * Math.sin(g);
       const x = (crank + d.rodLength - crank * Math.cos(g) - Math.sqrt(d.rodLength ** 2 - s * s)) / d.stroke;
@@ -982,7 +981,7 @@ export function valveClearance(d: Design, events: Pick<ValveEvents, 'exhaustOpen
   const l = d.rodLength;
   const headroom = (d.stroke / (d.compression - 1)) * 0.65 + 0.8;
   const depth = (phi: number): number => {
-    const g = phi * DEG;
+    const g = phi * RAD_PER_DEG;
     const s = r * Math.sin(g);
     return r + l - (r * Math.cos(g) + Math.sqrt(l * l - s * s));
   };

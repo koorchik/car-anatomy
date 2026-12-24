@@ -17,9 +17,9 @@
 // envelope follows a class B or C road almost exactly (its curvature is far below 1/r), so only the average counts.
 // The sum runs on 301 logarithmic frequencies by Simpson's rule.
 
+import { G } from '../shared/units.ts';
 import type { ResolvedCorner } from './setup.ts';
 import type { DamperCoeffs } from './forces.ts';
-import { G } from './forces.ts';
 import { FLAT_ROAD, QuarterSim } from './quarter.ts';
 import { gaussianGrip, normalTail, weightingGain } from './comfort.ts';
 import { ISO_8608_BAND, ISO_8608_CLASSES, ROAD_STEP_M, roadPsd, type RoadClass } from './road.ts';

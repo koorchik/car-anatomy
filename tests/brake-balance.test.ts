@@ -11,7 +11,7 @@ import { roadShare, tyreGrip } from '../src/brakes/grip.ts';
 import { Kg } from '../src/brakes/units.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G } from '../src/shared/units.ts';
 import { SURFACE_IDS, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';

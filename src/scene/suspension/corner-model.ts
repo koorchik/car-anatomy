@@ -16,10 +16,10 @@
 // stage how this corner's knuckle, joints and spring read.
 
 import * as THREE from 'three';
+import { G } from '../../shared/units.ts';
 import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { DAMAGE, HIGHLIGHT } from '../palette.ts';
 import { merge } from '../geometry.ts';
-import { G } from '../../suspension/forces.ts';
 import { rotateQuatBy } from '../../suspension/vec.ts';
 import { KnuckleStatics } from '../../suspension/knuckle-statics.ts';
 import { newCornerSample, type Axle } from '../../suspension/kinematics.ts';

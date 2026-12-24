@@ -3,11 +3,10 @@
 // knuckle and the pins its body slides on. Everything stands as at rest; corner-brake.ts moves it.
 
 import * as THREE from 'three';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import { MM } from '../geometry.ts';
 import { CALLIPER_AT, type CornerLayout } from './layout.ts';
 import { around, bar, circle, creased, fuse, rect, slab, type Block, type Bore, type Outline } from './shapes.ts';
-
-const DEG = Math.PI / 180;
 
 /** The planes of one side, from the disc outwards; `out` is +1 outboard and −1 inboard. */
 export interface Side {
@@ -52,8 +51,8 @@ export function fixedBody(l: CornerLayout): Block[] {
   const [inner, outer] = [sidePlanes(l, -1), sidePlanes(l, 1)];
   const over = (a0: number, a1: number): Block => ({ x0: inner.body - 1 * MM, x1: outer.body + 1 * MM, r0: l.edgeR, r1: l.bodyR[1] - STEP, a0, a1, bevel: 1.2 * MM });
   const { a0, a1 } = spread(l.bodyHalf);
-  const end = l.padHalf + 2.5 * DEG;
-  return [...cylinderBlocks(l, inner, l.bodyHalf), ...cylinderBlocks(l, outer, l.bodyHalf), over(a0, CALLIPER_AT - end), over(CALLIPER_AT + end, a1), over(CALLIPER_AT - 4 * DEG, CALLIPER_AT + 4 * DEG)];
+  const end = l.padHalf + 2.5 * RAD_PER_DEG;
+  return [...cylinderBlocks(l, inner, l.bodyHalf), ...cylinderBlocks(l, outer, l.bodyHalf), over(a0, CALLIPER_AT - end), over(CALLIPER_AT + end, a1), over(CALLIPER_AT - 4 * RAD_PER_DEG, CALLIPER_AT + 4 * RAD_PER_DEG)];
 }
 
 /** How far the round bosses over the cylinders stand out of the body's back, and their width as a share of the piston's. */
@@ -96,7 +95,7 @@ interface Slide {
 
 const slide = (l: CornerLayout): Slide => {
   const carrierIn = sidePlanes(l, -1).back - 18 * MM;
-  const from = l.padHalf + 2 * DEG;
+  const from = l.padHalf + 2 * RAD_PER_DEG;
   return { from, to: l.bodyHalf, pin: (from + l.bodyHalf) / 2, pinR: l.pistonAt, carrierIn, lug: carrierIn - 5 * MM };
 };
 
@@ -106,14 +105,14 @@ export function floatingBody(l: CornerLayout): Block[] {
   const outer = sidePlanes(l, 1);
   const half = cylinderHalf(l);
   const s = slide(l);
-  const wide = Math.min(l.padHalf - 1 * DEG, half + 6 * DEG);
+  const wide = Math.min(l.padHalf - 1 * RAD_PER_DEG, half + 6 * RAD_PER_DEG);
   return [
     ...cylinderBlocks(l, inner, half, l.bodyR[1] - STEP),
     { x0: inner.body - 6 * MM, x1: outer.back + l.paw, r0: l.edgeR, r1: l.bodyR[1], ...spread(wide), bevel: 2 * MM },
     { x0: outer.back, x1: outer.back + l.paw, r0: l.pistonAt - 0.5 * (l.pistonAt - l.bodyR[0]), r1: l.edgeR + 3 * MM, ...spread(half), bevel: 1.5 * MM },
     // The lugs of the pins: an arm to each side behind the carrier.
     ...([-1, 1] as const).map((side): Block => {
-      const [near, far] = [CALLIPER_AT + side * (half - 2 * DEG), CALLIPER_AT + side * (l.bodyHalf - 1 * DEG)];
+      const [near, far] = [CALLIPER_AT + side * (half - 2 * RAD_PER_DEG), CALLIPER_AT + side * (l.bodyHalf - 1 * RAD_PER_DEG)];
       return { x0: s.lug - 9 * MM, x1: s.lug, r0: s.pinR - 8 * MM, r1: s.pinR + 8 * MM, a0: Math.min(near, far), a1: Math.max(near, far), bevel: 1.5 * MM };
     }),
   ];
@@ -160,7 +159,7 @@ export function pins(l: CornerLayout): THREE.BufferGeometry {
 export function pad(l: CornerLayout, s: Side): { friction: Block; backing: Block } {
   return {
     friction: between(s.face, s.plate, { r0: l.padR[0], r1: l.padR[1], ...spread(l.padHalf) }),
-    backing: between(s.plate, s.back, { r0: l.padR[0] - 1 * MM, r1: l.padR[1] + 2 * MM, ...spread(l.padHalf + 0.8 * DEG) }),
+    backing: between(s.plate, s.back, { r0: l.padR[0] - 1 * MM, r1: l.padR[1] + 2 * MM, ...spread(l.padHalf + 0.8 * RAD_PER_DEG) }),
   };
 }
 
@@ -234,7 +233,7 @@ export function fittings(l: CornerLayout, fixed: boolean): THREE.BufferGeometry 
     const r = l.edgeR + 7 * MM;
     const spot = (x: number, da: number): THREE.Vector3 => new THREE.Vector3(x, ...around(r, a + da));
     const [x0, x1] = [(s.body + s.end) / 2, (outer.body + outer.end) / 2];
-    const line = new THREE.CatmullRomCurve3([spot(x0, 0), spot(x0 + 1 * MM, 2.2 * DEG), spot(x0 + 9 * MM, 3.4 * DEG), spot(x1 - 9 * MM, 3.4 * DEG), spot(x1 - 1 * MM, 2.2 * DEG), spot(x1, 0)]);
+    const line = new THREE.CatmullRomCurve3([spot(x0, 0), spot(x0 + 1 * MM, 2.2 * RAD_PER_DEG), spot(x0 + 9 * MM, 3.4 * RAD_PER_DEG), spot(x1 - 9 * MM, 3.4 * RAD_PER_DEG), spot(x1 - 1 * MM, 2.2 * RAD_PER_DEG), spot(x1, 0)]);
     parts.push(new THREE.TubeGeometry(line, 40, 2.4 * MM, 8));
   }
   return fuse(parts);
@@ -242,7 +241,7 @@ export function fittings(l: CornerLayout, fixed: boolean): THREE.BufferGeometry 
 
 /** The dust shield: a thin plate inboard of the disc, open where the calliper stands. */
 export function shield(l: CornerLayout): THREE.BufferGeometry {
-  const open = l.bodyHalf + 5 * DEG;
+  const open = l.bodyHalf + 5 * RAD_PER_DEG;
   const collar = Math.min(0.6, l.bodyR[0] - 22 * MM);
   const n = 72;
   const at = (r: number, a: number): THREE.Vector2 => new THREE.Vector2(r * Math.cos(a), r * Math.sin(a));

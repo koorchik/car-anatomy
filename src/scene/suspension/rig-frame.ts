@@ -3,7 +3,8 @@
 // wheel. Nothing moves in time, so the damper pushes nothing; the spring and the stops hold the corner where it is and
 // the tyre carries that plus the unsprung weight. Pure: no DOM, no renderer, no text.
 
-import { bumpStopForce, coilForce, G } from '../../suspension/forces.ts';
+import { G } from '../../shared/units.ts';
+import { bumpStopForce, coilForce } from '../../suspension/forces.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
 import type { CornerFrame } from './corner-model.ts';
 

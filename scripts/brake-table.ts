@@ -18,11 +18,11 @@ import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf } from '../src/data/drive-layouts.ts';
+import { G, KMH_PER_MPH } from '../src/shared/units.ts';
 import { brakingDistance } from '../src/suspension/brake-turn.ts';
 import { settleAt } from '../src/suspension/statics.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
@@ -57,7 +57,6 @@ const E30 = 'bmw-m3-e30';
 const TESLA = 'tesla-model-3-lr-awd';
 const LUAZ = 'luaz-969m';
 /** Exact by definition. */
-const KMH_PER_MPH = 1.609344;
 const M_PER_FT = 0.3048;
 
 /** The stop from 100 km/h with every brake beyond the tyres and the ideal anti-lock: cold brakes, as the first stop is. */

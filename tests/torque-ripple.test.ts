@@ -20,11 +20,11 @@ import { EngineSim } from '../src/engine/sim.ts';
 import { brakeTorque, holdCharge, motoringTorque } from '../src/engine/torque-map.ts';
 import { pressureTable, type PressureTable } from '../src/engine/pressure-table.ts';
 import { airOf, cycleTorque, exhaustBarFor, rippleTable, rippleTorque, type RippleTable } from '../src/engine/torque-ripple.ts';
+import { RAD_S_PER_RPM } from '../src/shared/units.ts';
 import { dmfDemo } from '../src/ui/gearboxes/dmf-demo.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const CAR = 'bmw-m3-e30';
-const RAD = Math.PI / 30;
 
 const CACHE = new Map<string, { pressures: PressureTable; table: RippleTable }>();
 /** The cylinder's pressures of an engine and the crank torque made of them, run once. */
@@ -66,7 +66,7 @@ const POINTS = [
   { rpm: 3000, charge: 0.7, nm: 90, motoring: 40 },
   { rpm: 6000, charge: 1.0, nm: 220, motoring: 60 },
 ];
-const torqueAt = (table: RippleTable, p: (typeof POINTS)[number], diesel = false, omega = p.rpm * RAD): number[] =>
+const torqueAt = (table: RippleTable, p: (typeof POINTS)[number], diesel = false, omega = p.rpm * RAD_S_PER_RPM): number[] =>
   cycleTorque(table, p.nm, p.motoring, p.charge, airOf(p.charge, diesel), omega);
 
 describe('the crank torque table', () => {

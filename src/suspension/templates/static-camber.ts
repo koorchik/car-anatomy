@@ -4,9 +4,8 @@
 // runs on its shoulder. An axle whose wheels stand square to its beam, its trailing arm or its shaft has none.
 // Degrees; no text, no DOM.
 
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { LayoutId, Vec3 } from '../spec.ts';
-
-const DEG = Math.PI / 180;
 
 /** @source suspension/static-camber */
 const INDEPENDENT = { F: -0.7, R: -1.2 } as const;
@@ -20,8 +19,8 @@ export const typicalCamberDeg = (layout: string, end: 'F' | 'R'): number => (WIT
 /** The spin axis turned to the static camber (negative: top in) and toe (positive: in), from the template's own. */
 export function aligned(spin: Vec3, camberDeg: number, toeDeg: number): Vec3 {
   if (camberDeg === 0 && toeDeg === 0) return spin;
-  const g = Math.asin(-spin[2]) + camberDeg * DEG;
-  const t = Math.atan2(spin[0], spin[1]) + toeDeg * DEG;
+  const g = Math.asin(-spin[2]) + camberDeg * RAD_PER_DEG;
+  const t = Math.atan2(spin[0], spin[1]) + toeDeg * RAD_PER_DEG;
   return [Math.cos(g) * Math.sin(t), Math.cos(g) * Math.cos(t), -Math.sin(g)];
 }
 
@@ -30,4 +29,4 @@ export function aligned(spin: Vec3, camberDeg: number, toeDeg: number): Vec3 {
  * the road outboard of its centre, and a track is measured on the road (ISO 8855), where makers give it too.
  */
 export const hubTrackM = (trackM: number, wheelCentreZM: number, camberDeg: number, toeDeg = 0): number =>
-  trackM + 2 * wheelCentreZM * Math.sin(camberDeg * DEG) * Math.cos(toeDeg * DEG);
+  trackM + 2 * wheelCentreZM * Math.sin(camberDeg * RAD_PER_DEG) * Math.cos(toeDeg * RAD_PER_DEG);

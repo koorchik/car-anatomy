@@ -2,7 +2,7 @@
 // driver left it in, and the air; a disc finds its balance within minutes, the fluid only after the car has stopped,
 // when nothing blows on the brakes and the heat of the disc soaks through (docs/research/brakes.md). No DOM, no t().
 
-import { G } from '../../vehicle/constants.ts';
+import { G } from '../../shared/units.ts';
 import type { BrakeSpec } from '../spec.ts';
 import type { Ms2 } from '../units.ts';
 import { HeatRun, type HeatRunOptions } from './heat-run.ts';

@@ -16,9 +16,9 @@ import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { BRAKING_OVER_CORNERING } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
@@ -26,13 +26,12 @@ import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
 const TESLA = 'tesla-model-3-lr-awd';
-const DEG = Math.PI / 180;
 const BAR = PA_PER_BAR;
 const NONE = S(0);
 /** The E30 on its own thin bars (19 and 14.5 mm, the FIA form) is at the edge: without the delay it needs the hands
  *  twice as soon as the default ones. */
 const READY: HandsParams = { ...DEFAULT_HANDS, delayS: S(0.15) };
-const FAST: HandsParams = { rate: RadS(50 * DEG), delayS: S(0) };
+const FAST: HandsParams = { rate: RadS(50 * RAD_PER_DEG), delayS: S(0) };
 
 const made = new Map<string, StopRecord>();
 /** From 100 km/h with ice under the left wheels, worked out once. */
@@ -45,7 +44,7 @@ function split(sides: Partial<SplitChoice>, hands?: HandsParams, car = E30): Sto
   }
   return record;
 }
-const yawOf = (r: StopRecord): number => r.result.maxYaw / DEG;
+const yawOf = (r: StopRecord): number => r.result.maxYaw / RAD_PER_DEG;
 
 function* moments(r: StopRecord) {
   const m = newStopMoment();
@@ -182,8 +181,8 @@ describe('the side the ice is on', () => {
     expect(right.result.brakingM).toBeCloseTo(left.result.brakingM, 1);
     expect(yawOf(right)).toBeCloseTo(yawOf(left), 1);
     // Toward the road that holds, both times.
-    expect(sampleStop(left, 0.4, newStopMoment()).yaw).toBeLessThan(-1 * DEG);
-    expect(sampleStop(right, 0.4, newStopMoment()).yaw).toBeGreaterThan(1 * DEG);
+    expect(sampleStop(left, 0.4, newStopMoment()).yaw).toBeLessThan(-1 * RAD_PER_DEG);
+    expect(sampleStop(right, 0.4, newStopMoment()).yaw).toBeGreaterThan(1 * RAD_PER_DEG);
   });
 });
 

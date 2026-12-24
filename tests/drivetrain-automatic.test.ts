@@ -17,6 +17,7 @@ import { runShiftLab, SHIFT_LAB_CASES, type ShiftLabCaseId, type ShiftLabInput }
 import { LOCKED } from '../src/drivetrain/solver.ts';
 import { fullLoadNm } from '../src/engine/torque-map.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { RAD_S_PER_RPM } from '../src/shared/units.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
 import { gripBoundS } from './grip-bound.ts';
@@ -28,17 +29,16 @@ const ad = buildAutomaticDrive(CAR);
 const input = shiftLabInput();
 const caseOf = (id: ShiftLabCaseId) => SHIFT_LAB_CASES.find((c) => c.id === id)!;
 const lab = Object.fromEntries(SHIFT_LAB_CASES.map((c) => [c.id, runShiftLab(input, c)])) as Record<ShiftLabCaseId, ReturnType<typeof runShiftLab>>;
-const RAD = Math.PI / 30;
 
 /** The lab with the output all but held: a car 200 times heavier on halfshafts ten times stiffer, so the input's own acceleration is gone. */
 const held: ShiftLabInput = { ...input, load: { ...input.load, wheelInertia: input.load.wheelInertia * 200 }, halfshaftNmPerRad: input.halfshaftNmPerRad * 10 };
-const spinNm = (rpm: number) => AUTOMATIC_SPIN_LOSS.a + AUTOMATIC_SPIN_LOSS.b * rpm * RAD;
+const spinNm = (rpm: number) => AUTOMATIC_SPIN_LOSS.a + AUTOMATIC_SPIN_LOSS.b * rpm * RAD_S_PER_RPM;
 const frameAt = (run: { frameS: number }, t: number) => Math.round(t / run.frameS);
 
 describe('the shift map, from the torque map', () => {
   const map = ad.shiftMap;
   const ratios = ad.gears.map((g) => g.ratio);
-  const rpmAt = (v: number, g: number) => (v * ratios[g]! * ad.axle.ratio) / (ad.radius[ad.driven[0]]! * RAD);
+  const rpmAt = (v: number, g: number) => (v * ratios[g]! * ad.axle.ratio) / (ad.radius[ad.driven[0]]! * RAD_S_PER_RPM);
 
   it('upshifts a floored pedal where the next gear pulls as hard at the wheels, or at the limit less 200 rpm', () => {
     for (let g = 0; g < ratios.length - 1; g++) {
@@ -89,7 +89,7 @@ describe('12. the automatic (drivetrain-dynamics, in the shift-quality lab)', ()
     const [i0, i1] = run.inertiaPhase!;
     for (const f of [0.3, 0.5, 0.7]) {
       const k = frameAt(run, i0 + f * (i1 - i0));
-      const wdot = ((run.engineRpm[k + 2]! - run.engineRpm[k - 2]!) * RAD) / (4 * run.frameS);
+      const wdot = ((run.engineRpm[k + 2]! - run.engineRpm[k - 2]!) * RAD_S_PER_RPM) / (4 * run.frameS);
       expect(wdot).toBeLessThan(0);
       // No gear holds while the oncoming element slips, so the mesh losses are out (core.ts, gearLossDraft).
       const want = run.ratioTo * (run.engineNm[k]! - spinNm(run.engineRpm[k]!) + je * Math.abs(wdot));

@@ -14,11 +14,11 @@ import { editDesign } from '../src/drive-layout/designer/edit.ts';
 import { evaluateDriveline } from '../src/drive-layout/designer/evaluate.ts';
 import { gearedPower } from '../src/drive-layout/designer/power.ts';
 import { newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-record.ts';
+import { G } from '../src/shared/units.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 
 const [CIVIC, M3, GT4, T911] = ['civic-type-r-fk8', 'bmw-m3-e30', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992'];
 const [STI, LC100, YARIS, C4] = ['subaru-wrx-sti-va', 'toyota-land-cruiser-100', 'toyota-gr-yaris', 'porsche-911-carrera-4-992'];
-const G = 9.81;
 
 const design = (donor: string, patch: Partial<DrivelineDesign> = {}): DrivelineDesign => editDesign(factoryDesign(donor), patch);
 const four = (donor: string, patch: Partial<DrivelineDesign> = {}): DrivelineDesign => design(donor, { driven: 'both', cls: 'permanent', centreLock: false, ...patch });

@@ -21,6 +21,7 @@ import { bendingStress, contactStress, ENDURANCE_LOAD, startsAt } from '../src/g
 import { toothFormFactor } from '../src/gearbox-designer/tooth-form.ts';
 import { faceFor } from '../src/gearbox-designer/to-spec.ts';
 import { clampToHold, clutchInputInertia, designVehicle } from '../src/gearbox-designer/vehicle.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 
 const own = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
 const copies = catalogueGearboxPresets();
@@ -35,7 +36,6 @@ const find = (d: GearboxDesign, id: string) => {
   const e = evaluateGearbox(d);
   return diagnoseGearbox(d, e, assessGearbox(e)).find((x) => x.id === id);
 };
-const DEG = Math.PI / 180;
 
 describe('the torque that reaches the teeth', () => {
   it.each(copies.map((c) => [c.id, c.design] as const))('%s: in no gear more than the engine gives, nor much more than the driven tyres hold', (_id, d) => {
@@ -142,8 +142,8 @@ describe('face widths', () => {
 describe('the tooth form of ISO 6336', () => {
   it('Y_Fa·Y_Sa of the plain 20° tooth is that of the textbook tables: about 4.35 at 20 teeth, 4.0 at 50', () => {
     // Y_Fa 2.80 · Y_Sa 1.55 and 2.32–2.33 · 1.70, the DIN 3990 / ISO 6336 charts for h_fP 1.25, ρ_fP 0.38.
-    expect(Math.abs(toothFormFactor(20, 20 * DEG, 0) / (2.8 * 1.55) - 1)).toBeLessThan(0.02);
-    expect(Math.abs(toothFormFactor(50, 20 * DEG, 0) / (2.33 * 1.7) - 1)).toBeLessThan(0.02);
+    expect(Math.abs(toothFormFactor(20, 20 * RAD_PER_DEG, 0) / (2.8 * 1.55) - 1)).toBeLessThan(0.02);
+    expect(Math.abs(toothFormFactor(50, 20 * RAD_PER_DEG, 0) / (2.33 * 1.7) - 1)).toBeLessThan(0.02);
   });
 
   it('a larger pressure angle strengthens the root, as the control says', () => {
@@ -158,8 +158,8 @@ describe('the tooth form of ISO 6336', () => {
   });
 
   it('a positive profile shift strengthens a small pinion, a negative one weakens it', () => {
-    expect(toothFormFactor(12, 20 * DEG, 0.4)).toBeLessThan(0.9 * toothFormFactor(12, 20 * DEG, 0));
-    expect(toothFormFactor(12, 20 * DEG, -0.2)).toBeGreaterThan(1.05 * toothFormFactor(12, 20 * DEG, 0));
+    expect(toothFormFactor(12, 20 * RAD_PER_DEG, 0.4)).toBeLessThan(0.9 * toothFormFactor(12, 20 * RAD_PER_DEG, 0));
+    expect(toothFormFactor(12, 20 * RAD_PER_DEG, -0.2)).toBeGreaterThan(1.05 * toothFormFactor(12, 20 * RAD_PER_DEG, 0));
     expect(gearGeometry({ teeth: 12, module: 2, helix: 0, pressureAngle: 20, shift: 0.4, faceWidth: 20 }).shift).toBe(0.4);
   });
 
@@ -171,14 +171,14 @@ describe('the tooth form of ISO 6336', () => {
     // The rest of the formula worked out here, so that what is left over is Z_β.
     const zBeta = (helix: number): number => {
       const g = pair(helix);
-      const betaB = Math.atan(Math.tan(helix * DEG) * Math.cos(g.a.alphaT));
+      const betaB = Math.atan(Math.tan(helix * RAD_PER_DEG) * Math.cos(g.a.alphaT));
       const zH = Math.sqrt((2 * Math.cos(betaB)) / (Math.cos(g.a.alphaT) ** 2 * Math.tan(g.alphaWt)));
       const zEps = g.epsBeta >= 1 ? Math.sqrt(1 / g.epsAlpha) : Math.sqrt(((4 - g.epsAlpha) / 3) * (1 - g.epsBeta) + g.epsBeta / g.epsAlpha);
       const u = 41 / 23;
       return contactStress(g, 5000) / (189.8 * zH * zEps * Math.sqrt((5000 / (2 * g.a.r * 20)) * ((u + 1) / u)));
     };
     expect(zBeta(0)).toBeCloseTo(1, 9);
-    expect(zBeta(30)).toBeCloseTo(1 / Math.sqrt(Math.cos(30 * DEG)), 9);
+    expect(zBeta(30)).toBeCloseTo(1 / Math.sqrt(Math.cos(30 * RAD_PER_DEG)), 9);
   });
 
   it('Y_β counts the overlap up to 1 and the helix up to 30° (ISO 6336-3): a wider face adds no more than its width', () => {

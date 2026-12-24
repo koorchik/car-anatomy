@@ -3,7 +3,8 @@
 
 import type { DynoCommand, DynoSpec } from '../../engine/dyno-load.ts';
 import type { CrankReadings } from '../../engine/loaded-crank.ts';
-import { HP_PER_KW, mapValue, powerKw, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import { mapValue, powerKw, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import { HP_PER_KW } from '../../shared/units.ts';
 
 export type RunKind = 'sweep' | 'steps' | 'points';
 

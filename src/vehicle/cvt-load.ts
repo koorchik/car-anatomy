@@ -12,6 +12,7 @@
 import { CvtControl, type CvtMode, type CvtSpec } from '../drivetrain/control/cvt.ts';
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
+import { RPM_PER_RAD_S } from '../shared/units.ts';
 import { LongitudinalChassis, type LongitudinalSpec } from './longitudinal.ts';
 import { longitudinalOf, type Tyre } from './tyre.ts';
 import { CRANK_SLOT } from './vehicle-load.ts';
@@ -57,8 +58,6 @@ export interface CvtSnapshot {
   kind: 'cvt';
   values: Float64Array;
 }
-
-const RPM = 30 / Math.PI;
 
 export class CvtLoad implements CrankLoad<CvtReadings> {
   readonly spec: CvtLoadSpec;
@@ -159,7 +158,7 @@ export class CvtLoad implements CrankLoad<CvtReadings> {
       distance: this.chassis.x,
       ratio: this.control.ratio(s),
       overall: this.control.overall(s),
-      targetRpm: this.control.targetOmega * RPM,
+      targetRpm: this.control.targetOmega * RPM_PER_RAD_S,
       crankNm: sum.crankNm / Math.max(1, sum.samples),
     };
     this.sum = { samples: 0, seconds: 0, crankNm: 0 };
