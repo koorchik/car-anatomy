@@ -60,18 +60,29 @@ export function foldChips({ chips, label, more, gap, room, current, rows = FOLD_
 /** The button after a row's chips; hidden until the row is measured and found too long. */
 export const chipFoldHtml = (): string => `<button class="chip chip-more" type="button" data-chip-more aria-expanded="false" hidden></button>`;
 
-/** Folds or unfolds `row` for its width now, as its button was last left. */
+/**
+ * Folds or unfolds `row` for its width now, as its button was last left. A row among the page's actions, opened, lies
+ * over the stage: the actions keep the height they have with it folded, or a page that lays itself out under the title
+ * block (the lanes of the drives' comparison) would lose that much of its own.
+ */
 export function foldRow(row: HTMLElement): void {
   const button = row.querySelector<HTMLButtonElement>('[data-chip-more]');
   if (!button) return;
   const chips = [...row.querySelectorAll<HTMLElement>('.chip:not([data-chip-more])')];
-  for (const chip of chips) chip.hidden = false;
+  const actions = row.closest<HTMLElement>('.page-actions');
+  const open = button.getAttribute('aria-expanded') === 'true';
+  // Measured folded even when open: a page may give an opened row another place, and its room with it.
+  const showAll = (expanded: boolean): void => {
+    button.setAttribute('aria-expanded', String(expanded));
+    for (const chip of chips) chip.hidden = false;
+  };
+  showAll(false);
+  if (actions) actions.style.marginBottom = '';
   const style = getComputedStyle(row);
   if (style.flexWrap !== 'wrap') {
     button.hidden = true;
     return;
   }
-  const open = button.getAttribute('aria-expanded') === 'true';
   button.hidden = false;
   button.textContent = t('ще {n} ▾', { n: chips.length });
   const width = (el: Element | null): number => el?.getBoundingClientRect().width ?? 0;
@@ -86,12 +97,14 @@ export function foldRow(row: HTMLElement): void {
   });
   button.hidden = shown === null;
   if (!shown) return;
-  if (open) {
-    button.textContent = t('згорнути ▴');
-    return;
-  }
   chips.forEach((chip, i) => (chip.hidden = !shown.includes(i)));
   button.textContent = t('ще {n} ▾', { n: chips.length - shown.length });
+  if (!open) return;
+  const height = (): number => actions?.getBoundingClientRect().height ?? 0;
+  const folded = height();
+  showAll(true);
+  button.textContent = t('згорнути ▴');
+  if (actions) actions.style.marginBottom = `${folded - height()}px`;
 }
 
 /** The button was pressed: the rest of its row opens, or folds again. */
