@@ -6,9 +6,9 @@
 // engine is boosted here too. The inlet pressure that brings it in is found with the engine as it left the factory and then
 // stays: another compression or fuel meets the same manifold, as it would in the metal.
 
-import { runCycle, type CycleRecord } from '../../combustion/cycle.ts';
+import { runCycle } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Operating } from '../../combustion/cylinder.ts';
-import { knockOf, type Knock } from '../../combustion/knock.ts';
+import { knockOf } from '../../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../../combustion/mbt.ts';
 import { evaluate } from '../../designer/physics.ts';
 import { designFromSpec } from '../../designer/presets.ts';
@@ -16,6 +16,7 @@ import type { Design } from '../../designer/design.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankDegrees, CrankRpm, Joules, Pascals } from '../../shared/units.ts';
+import type { PageCycle, PageRun } from './kind.ts';
 import { chargeTemperature, clampSetup, clampSpark, pageRpm, petrolOf, PETROLS, SPARK_FROM, SPARK_TO, type CylinderSetup, type PetrolId } from './setup.ts';
 
 /** The exhaust stands a little over the outside. */
@@ -23,12 +24,7 @@ const EXHAUST = 1.05e5 as Pascals;
 /** Where the search for the best spark starts, and what is shown until it is over. */
 const FIRST_SPARK = -25 as CrankDegrees;
 
-/** A computed cycle with the setup it is for. */
-export interface CylinderCycle {
-  setup: CylinderSetup;
-  record: CycleRecord;
-  knock: Knock | null;
-}
+export type CylinderCycle = PageCycle<CylinderSetup>;
 
 /** The two sparks that depend on everything but the spark. */
 export interface Sparks {
@@ -49,7 +45,7 @@ export interface Sparks {
 
 const samePoint = (a: CylinderSetup, b: CylinderSetup): boolean => a.rpm === b.rpm && a.compression === b.compression && a.lambda === b.lambda && a.fuel === b.fuel;
 
-export class CylinderRun {
+export class CylinderRun implements PageRun<CylinderSetup> {
   readonly engine: Engine;
   /** As the engine left the factory: what the page opens with, once prepared. */
   readonly own: Cylinder;
@@ -69,7 +65,7 @@ export class CylinderRun {
   private readonly pressures = new Map<CrankRpm, Pascals>();
   private from: ChargeState | null = null;
   /** Setups searched lately, for the way back to one of them. */
-  private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks }> = [];
+  private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks; from: ChargeState }> = [];
 
   constructor(engine: Engine) {
     this.engine = engine;
@@ -117,14 +113,14 @@ export class CylinderRun {
     this.sparks = this.known(setup);
     const point = yield* this.point(setup);
     const guess = typeof setup.spark === 'number' ? setup.spark : this.sparks ? this.sparks[setup.spark] : this.spark;
-    const first = this.cycle(setup, point, guess);
+    const first = this.sparks && typeof setup.spark !== 'number' ? this.asFound(setup, point, this.sparks) : this.cycle(setup, point, guess);
     // Until the page has found its own spark, a knock of the last one says nothing of this setup.
     this.put(this.searching ? { ...first, knock: null } : first, fresh);
     if (this.sparks) return;
     yield;
     const sparks = yield* this.search(setup, point, guess);
     this.sparks = sparks;
-    if (typeof setup.spark !== 'number') this.put(this.cycle(setup, point, sparks[setup.spark]), false);
+    if (typeof setup.spark !== 'number') this.put(this.asFound(setup, point, sparks), false);
   }
 
   /** Two setups side by side, for a demonstration: `setup` on show and `against` as the cycle before. Both come at once. */
@@ -146,9 +142,15 @@ export class CylinderRun {
     const setup = clampSetup(asked, this.engine);
     const point = yield* this.point(setup);
     const sparks = this.known(setup) ?? (yield* this.search(setup, point, this.spark));
-    const cycle = this.cycle(setup, point, typeof setup.spark === 'number' ? setup.spark : sparks[setup.spark]);
+    const cycle = typeof setup.spark === 'number' ? this.cycle(setup, point, setup.spark) : this.asFound(setup, point, sparks);
     yield;
     return { cycle, sparks };
+  }
+
+  /** The cycle on a spark the page chose, from the charge it was found quiet on: beside the limit another start may knock. */
+  private asFound(setup: CylinderSetup, point: Operating, sparks: Sparks): CylinderCycle {
+    this.from = this.found.find((f) => f.sparks === sparks)?.from ?? this.from;
+    return this.cycle(setup, point, setup.spark === 'most' ? sparks.most : sparks.best);
   }
 
   private put(cycle: CylinderCycle, fresh: boolean): void {
@@ -191,6 +193,7 @@ export class CylinderRun {
     yield;
     const most = clampSpark(best.spark);
     const bound = yield* knockSearch(cylinder, { ...point, spark: most }, best.record.sums.next, SPARK_FROM as CrankDegrees);
+    let from = this.from ?? best.record.sums.next;
     let limit: CrankDegrees | null = null;
     let loud: CrankDegrees | null = null;
     let hopeless = false;
@@ -209,6 +212,7 @@ export class CylinderRun {
         if (!hopeless || limit === SPARK_TO) break;
         limit = (limit + 1) as CrankDegrees;
       }
+      from = this.from ?? from;
       loud = SPARK_FROM as CrankDegrees;
       if (!hopeless && limit - 2 > SPARK_FROM && !knocks(SPARK_FROM)) {
         let quiet = SPARK_FROM;
@@ -222,7 +226,7 @@ export class CylinderRun {
       }
     }
     const sparks: Sparks = { most, limit, loud, hopeless, best: Math.max(most, limit ?? most) as CrankDegrees };
-    this.found.unshift({ setup, sparks });
+    this.found.unshift({ setup, sparks, from });
     this.found.length = Math.min(this.found.length, 24);
     return sparks;
   }
@@ -236,7 +240,7 @@ export class CylinderRun {
 }
 
 /** The fill ratio at some revs, on a straight line between the model's points. */
-function fillAt(points: ReadonlyArray<{ rpm: number; fillRatio: number }>, rpm: number): number {
+export function fillAt(points: ReadonlyArray<{ rpm: number; fillRatio: number }>, rpm: number): number {
   const next = points.findIndex((p) => p.rpm >= rpm);
   if (next <= 0) return points[next < 0 ? points.length - 1 : 0]!.fillRatio;
   const a = points[next - 1]!;

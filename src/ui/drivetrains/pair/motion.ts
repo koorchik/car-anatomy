@@ -230,7 +230,7 @@ export class PairMotionPage {
       this.ctx.stage.fitScale = beside ? (small ? FIT_SHEET : FIT_BESIDE) : small ? FIT_PHONE : FIT;
       this.model?.setRoomAhead(!beside);
     }
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про пару'), ...cover };
+    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про пару'), ...cover };
   }
 
   /** Right of the steps' card and under the title: there the cars are clear of both. */
@@ -811,7 +811,7 @@ export class PairMotionPage {
   private takePlaces(): void {
     this.present = true;
     const { keys, tools } = this.ctx;
-    this.places.take(this.dashPx(window.innerWidth <= PHONE));
+    this.places.take();
     this.explode = 0;
     tools.explode((x) => {
       this.explode = x;
@@ -835,11 +835,5 @@ export class PairMotionPage {
     });
     keys.use(MOTION_KEY_CONTEXTS);
     this.places.openPanels();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(212, small);
-    if (this.present) document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 }

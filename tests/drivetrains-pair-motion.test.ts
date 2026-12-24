@@ -298,7 +298,8 @@ describe('what is said of the runs', () => {
     // A wheel that catches for one sample has not stopped slipping; a fifth of a second of holding ends the slip.
     const slip = { sampleS: 0.05, front: Float32Array.of(0, 2, 0, 2, 0, 0, 0, 0, 2), rear: new Float32Array(9) };
     expect(firstSlipLasts(slip)).toEqual([expect.closeTo(0.15, 6), null]);
-    expect(slipLine(STI, startOf(STI, farStart.made[0], 'snow'))).not.toContain('Лише на мить');
+    const sti = startOf(STI, farStart.made[0], 'snow');
+    expect(slipLine(STI, { ...sti, lasts: [0.5, 0.5] })).not.toContain('Лише на мить');
     const q5 = startOf(Q5, start.made[0], 'snow');
     expect(slipLine(Q5, q5)).toContain(`Лише на мить: за ${said(q5.lasts[0]!, 2)} с`);
     expect(slipLine(Q5, { ...q5, lasts: [2, 1] })).not.toContain('Лише на мить');

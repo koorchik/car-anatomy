@@ -283,7 +283,7 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Котра вісь зривається й коли': 'Which axle lets go, and when',
   'Ковзання кожної осі обох авто за часом: зелене — колесо котиться, жовте — на межі, червоне — зірвалося. Ромб — муфта тримає половину місткості':
     'Slip of each axle of both cars over time: green, the wheel rolls; yellow, at the limit; red, it has let go. The diamond: the clutch holds half of its capacity',
-  'котиться': 'rolls',
+  'котиться': 'rolling',
   'на межі': 'at the limit',
   'зірвалося': 'let go',
   'муфта тримає половину': 'the clutch holds half',

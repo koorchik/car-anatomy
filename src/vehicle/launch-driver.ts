@@ -2,7 +2,7 @@
 // and 100–0): a driver in the load who takes the pedals and the lever while it runs, so the audio thread and the
 // main-thread copy drive the same car and a mute mid-launch goes on from the same speed. It follows the protocol the
 // quasi-static model takes for its 0–100 km/h (runs.ts, RUN) with the real engine on the crank:
-//   - rev: first gear in with the clutch open, the engine brought up to the launch speed, as a driver revs it before
+//   - rev: first gear in with the clutch open, then the engine brought up to the launch speed, as a driver revs it before
 //     letting the clutch out; the quasi-static start begins there, with the engine already at that speed;
 //   - launch: the throttle floored and the engine's torque held to what the driven tyres take
 //     (EngineRequest.maxNm), ramped in over RUN's launch ramp; the clutch slips to hold the engine at the launch speed
@@ -279,21 +279,25 @@ export class LaunchDriver {
     const centre = sp.freeCentre;
     this.centreFree = !!centre && !(centre.lock >= 0 && s.state[centre.lock] === LOCKED) && !(centre.clutch >= 0 && s.command[centre.clutch]! > 0);
     switch (this.phase) {
-      case 'rev':
+      case 'rev': {
+        // First goes in before the engine is revved: an engine with a low launch speed would pass it while the
+        // synchroniser still slows the clutch's disc, and the clutch would then bite on the overshoot.
+        const inGear = control.gearIn(s) === this.gearName(control, 0);
         this.clamp = 0;
         if (this.how === 'pedal') {
           req.throttle = 0;
-          if (control.gearIn(s) === this.gearName(control, 0)) this.to('launch');
+          if (inGear) this.to('launch');
           break;
         }
-        req.throttle = input.omega < sp.launchOmega ? 1 : 0;
-        if (this.how === 'control') {
+        req.throttle = inGear && input.omega < sp.launchOmega ? 1 : 0;
+        if (this.how === 'control' && inGear) {
           req.throttle = 1;
           req.maxNm = Math.max(0, CONTROL_GAIN * input.engineInertia * (sp.launchOmega - input.omega));
           if (this.time < CONTROL_HOLD_S) break;
         }
-        if (input.omega >= REV_SHARE * sp.launchOmega && control.gearIn(s) === this.gearName(control, 0)) this.to('launch');
+        if (inGear && input.omega >= REV_SHARE * sp.launchOmega) this.to('launch');
         break;
+      }
       case 'launch': {
         this.ramp = Math.min(1, this.time / LAUNCH_RAMP_S);
         req.throttle = 1;

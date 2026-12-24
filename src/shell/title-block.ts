@@ -7,8 +7,8 @@
 import { t } from '../i18n/t.ts';
 import type { PageKind } from './catalogue.ts';
 import { chipFoldHtml, foldRow, toggleFold } from './chip-fold.ts';
-import type { MenuTab } from './menu-model.ts';
-import { tabsHtml } from './menu.ts';
+import { crumbTabs, type MenuTab } from './menu-model.ts';
+import { showCurrent, tabsHtml } from './menu.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -39,7 +39,8 @@ export interface PageAction {
   menu?: string;
   /**
    * Drawn as a chip (the shared .chip), in one row with the chips next to it that carry the same name: the row's name
-   * for a screen reader ('Car systems'). Left out, the action is a button.
+   * for a screen reader ('Car systems'). A desktop's row keeps to one line (two when `named`), the rest behind 'N more ▾', and the pressed
+   * chip never hides (chip-fold.ts). Left out, the action is a button.
    */
   chips?: string;
   /**
@@ -47,6 +48,13 @@ export interface PageAction {
    * behind, 'Systems ▾', with the chip pressed named on it. Every chip of the row carries it.
    */
   fold?: string;
+  /**
+   * The name of the row stands before its chips, 'Open the type:', and the row keeps to two lines with the rest behind
+   * 'N more ▾', as the variants' does (chip-fold.ts). Every chip of the row carries it.
+   */
+  named?: boolean;
+  /** The whole of a label that is short: 'All-wheel drive, coupling to the rear axle' on the chip 'Rear clutch'. */
+  hint?: string;
 }
 
 /** A neighbour on a page's own list (TitleState.walk). */
@@ -71,11 +79,32 @@ export interface WalkWords {
   other: string;
 }
 
+/** One of the few figures that say most of the thing on the page: '0–100 6.9 s', or a verdict without a label. */
+export interface TitleFigure {
+  label?: string;
+  value: string;
+  /** The maker's figure beside the model's, in brackets: 'factory 5.7 s'. */
+  published?: string;
+  /** The colour of a verdict; a plain figure has none. */
+  tone?: 'ok' | 'warn' | 'bad';
+}
+
+/** The neighbours of a page's own list (TitleState.walk). */
+export interface PageWalk {
+  prev?: WalkLink;
+  next?: WalkLink;
+  words?: WalkWords;
+  /** The page's own card has Back and Next: a phone, which shows both at once, leaves the walk to the card. */
+  onCard?: boolean;
+}
+
 /** What a section says about the page it shows (SectionContext.title). */
 export interface TitleState {
   title: string;
   /** Markup allowed: the engine's link in the line under a gearbox's name. */
   sub?: string;
+  /** A designer's main figures, after the line: a phone keeps them over its sheet of parameters too (params-sheet.ts). */
+  figures?: TitleFigure[];
   modes?: PageMode[];
   /** What the modes are called when they become a list: 'Scene'. */
   modeLabel?: string;
@@ -85,7 +114,7 @@ export interface TitleState {
    * track goes through its engines in their cars, the comparison of drives through the cars it races. A list with ends
    * (a route's steps) leaves out the side that leads nowhere, and `words` name neighbours that are not the section's items.
    */
-  walk?: { prev?: WalkLink; next?: WalkLink; words?: WalkWords };
+  walk?: PageWalk;
   /**
    * The visitor takes the way back over the name ('← To the car builder', in the phone's sheet as well): true, and the
    * page asks something first instead of being left. Left out, the link is followed.
@@ -112,8 +141,13 @@ export interface ItemNavModel {
   stepNames?: readonly string[];
   prev?: StepModel;
   next?: StepModel;
-  all: { text: string };
+  /** `quiet`: an ordinary button, on a tool page whose walk is its own and not the catalogue's. */
+  all: { text: string; quiet?: boolean };
+  /** The page's card has the walk too: a phone does without this row (PageWalk.onCard). */
+  onCard?: boolean;
   designer?: { href: string };
+  /** A designer's main button on a phone, 'Change parameters': the shell opens the panel with them. */
+  change?: PageAction;
 }
 
 export interface VariantModel {
@@ -127,6 +161,7 @@ export interface TitleBlockModel {
   crumbs?: { back?: { href: string; label: string }; tabs: MenuTab[] };
   title: string;
   sub?: string;
+  figures?: TitleFigure[];
   nav?: ItemNavModel;
   /** `label` stands before the chips ('Real examples'), `of` names the item they belong to for a screen reader. */
   variants?: { label: string; of: string; list: VariantModel[] };
@@ -146,27 +181,33 @@ export type Region = (typeof REGIONS)[number];
 
 export function crumbsHtml(crumbs: NonNullable<TitleBlockModel['crumbs']>): string {
   const back = crumbs.back ? `<a class="back-to-car" href="${esc(crumbs.back.href)}">${esc(crumbs.back.label)}</a>` : '';
-  const tabs = crumbs.tabs.length > 1 ? `<nav class="subtabs" aria-label="${esc(t('Сторінки розділу'))}">${tabsHtml({ tabs: crumbs.tabs })}</nav>` : '';
+  const pages = crumbTabs(crumbs.tabs);
+  const tabs = pages.length > 1 ? `<nav class="subtabs" aria-label="${esc(t('Сторінки розділу'))}">${tabsHtml({ tabs: pages })}</nav>` : '';
   return back || tabs ? `<div class="title-nav" data-region="crumbs">${back}${tabs}</div>` : '';
 }
 
 export function itemNavHtml(nav: ItemNavModel): string {
   const step = (side: 'prev' | 'next', link: NonNullable<ItemNavModel['prev']>): string =>
     `<a class="btn item-${side}" href="${esc(link.href)}" rel="${side}" aria-label="${esc(link.label)}" title="${esc(link.label)}">${side === 'prev' ? '‹ ' : ''}<span class="${link.short ? 'item-short' : 'item-word'}">${esc(link.text)}</span>${side === 'next' ? ' ›' : ''}</a>`;
+  // In a designer the list of ready things steps back behind what the page is for.
   const parts = [
     nav.types ? `<span class="item-types">${esc(nav.types)}</span>` : '',
+    nav.change ? `<button class="btn primary item-change" type="button" data-action="${esc(nav.change.key)}">${esc(nav.change.label)}</button>` : '',
     nav.prev ? step('prev', nav.prev) : '',
-    `<button class="btn btn-catalogue item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
+    `<button class="btn${nav.kind === 'designer' || nav.all.quiet ? '' : ' btn-catalogue'} item-all" type="button" data-open-table aria-haspopup="dialog" aria-controls="table-overlay">${esc(nav.all.text)}</button>`,
     nav.next ? step('next', nav.next) : '',
     nav.designer ? `<a class="btn link item-designer" href="${esc(nav.designer.href)}">${esc(t('✎ Змінити в конструкторі'))}</a>` : '',
   ];
-  return `<nav class="item-nav" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
+  return `<nav class="item-nav${nav.onCard ? ' on-card' : ''}" data-region="item-nav" aria-label="${esc(nav.label)}">${parts.join('')}</nav>`;
 }
+
+/** The name of a row of chips before the first of them; a screen reader has it from the row. */
+const chipLabelHtml = (label: string): string => `<span class="chip-label" aria-hidden="true">${esc(label)}:</span>`;
 
 export function variantsHtml(variants: NonNullable<TitleBlockModel['variants']>): string {
   if (variants.list.length < 2) return '';
   const chips = variants.list.map((v) => `<a class="chip" href="${esc(v.href)}"${v.current ? ' aria-current="true"' : ''}>${esc(v.title)}</a>`).join('');
-  return `<nav class="variant-chips" data-region="variants" aria-label="${esc(`${variants.label}: ${variants.of}`)}"><span class="chip-label" aria-hidden="true">${esc(variants.label)}:</span>${chips}${chipFoldHtml()}</nav>`;
+  return `<nav class="variant-chips" data-region="variants" aria-label="${esc(`${variants.label}: ${variants.of}`)}">${chipLabelHtml(variants.label)}${chips}${chipFoldHtml()}</nav>`;
 }
 
 export function modesHtml(modes: readonly PageMode[], label = t('Режим')): string {
@@ -184,7 +225,7 @@ export function modesHtml(modes: readonly PageMode[], label = t('Режим')): 
 export function actionsHtml(actions: readonly PageAction[]): string {
   if (!actions.length) return '';
   const button = (a: PageAction): string =>
-    `<button class="${a.chips === undefined ? `btn${a.primary ? ' primary' : ''}` : 'chip'}" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}>${esc(a.label)}</button>`;
+    `<button class="${a.chips === undefined ? `btn${a.primary ? ' primary' : ''}` : 'chip'}" type="button" data-action="${esc(a.key)}"${a.pressed === undefined ? '' : ` aria-pressed="${a.pressed}"`}${a.menu ? ` aria-haspopup="menu" aria-expanded="false" aria-controls="${esc(a.menu)}"` : ''}${a.hint ? ` title="${esc(a.hint)}"` : ''}>${esc(a.label)}</button>`;
   // Chips next to each other under one name go into one row of their own.
   const parts: string[] = [];
   for (let i = 0; i < actions.length; ) {
@@ -195,15 +236,28 @@ export function actionsHtml(actions: readonly PageAction[]): string {
     }
     let j = i;
     while (j < actions.length && actions[j]!.chips === row) j++;
-    const { fold } = actions[i]!;
+    // A row behind a button of its own (fold) opens whole: no second 'N more ▾' inside it.
+    const { fold, named } = actions[i]!;
     if (fold !== undefined) {
       const pressed = actions.slice(i, j).find((a) => a.pressed);
       parts.push(`<button class="btn chips-open" type="button" aria-expanded="false" aria-label="${esc(pressed ? `${row}: ${pressed.label}` : row)}">${esc(pressed ? `${fold}: ${pressed.label}` : fold)} ▾</button>`);
     }
-    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}"${fold === undefined ? '' : ' hidden'}>${actions.slice(i, j).map(button).join('')}</div>`);
+    const lines = fold !== undefined ? ' hidden' : named ? '' : ' data-fold-rows="1"';
+    parts.push(`<div class="action-chips" role="group" aria-label="${esc(row)}"${lines}>${named ? chipLabelHtml(row) : ''}${actions.slice(i, j).map(button).join('')}${fold === undefined ? chipFoldHtml() : ''}</div>`);
     i = j;
   }
   return `<div class="page-actions" data-region="actions">${parts.join('')}</div>`;
+}
+
+/** The main figures in a row: under the title, and over a phone's sheet of parameters. */
+export function figuresHtml(figures: readonly TitleFigure[]): string {
+  return figures.map((f) => `<span class="title-figure"${f.tone ? ` data-tone="${f.tone}"` : ''}>${f.label ? `<small>${esc(f.label)}</small> ` : ''}${esc(f.value)}${f.published ? ` <small>(${esc(f.published)})</small>` : ''}</span>`).join(' ');
+}
+
+function subHtml(sub = '', figures: readonly TitleFigure[] = []): string {
+  if (!sub && !figures.length) return '';
+  const text = figures.length ? `${sub ? `<span class="title-summary">${sub}</span>` : ''}<span class="title-figures">${figuresHtml(figures)}</span>` : sub;
+  return `<p class="title-sub" data-region="sub">${text}</p>`;
 }
 
 /** Each row's markup, '' for a row with nothing to show. */
@@ -211,7 +265,7 @@ export function regionsHtml(model: TitleBlockModel): Record<Region, string> {
   return {
     crumbs: model.crumbs ? crumbsHtml(model.crumbs) : '',
     title: `<h1 data-region="title">${esc(model.title)}</h1>`,
-    sub: model.sub ? `<p class="title-sub" data-region="sub">${model.sub}</p>` : '',
+    sub: subHtml(model.sub, model.figures),
     'item-nav': model.nav ? itemNavHtml(model.nav) : '',
     variants: model.variants ? variantsHtml(model.variants) : '',
     modes: model.modes ? modesHtml(model.modes, model.modeLabel) : '',
@@ -223,17 +277,6 @@ export function regionsHtml(model: TitleBlockModel): Record<Region, string> {
 export function titleBlockHtml(model: TitleBlockModel): string {
   const rows = regionsHtml(model);
   return `<div class="title-block" data-region="title-block">${REGIONS.map((r) => rows[r]).join('')}</div>`;
-}
-
-/** A phone's row of chips or modes, which scrolls sideways, brings the one shown to its start, unless it is in sight. */
-function showCurrent(row: Element): void {
-  const current = row.querySelector('[aria-current]');
-  if (!current) return;
-  if (row.scrollWidth <= row.clientWidth) return;
-  const at = current.getBoundingClientRect();
-  const box = row.getBoundingClientRect();
-  if (at.left >= box.left && at.right <= box.right) return;
-  row.scrollLeft = Math.max(0, row.scrollLeft + at.left - box.left - 8);
 }
 
 /** Sizes a line may step down by to stay on one line (regions.css, [data-fit]). */
@@ -276,8 +319,38 @@ function fitSteps(block: HTMLElement, names: readonly string[] | undefined): voi
 /** Brings a folded row of chips out under its button, or puts it back; written anew (a chip chosen), it is folded. */
 function openChips(button: HTMLElement, open: boolean): void {
   button.setAttribute('aria-expanded', String(open));
-  (button.nextElementSibling as HTMLElement).hidden = !open;
+  const row = button.nextElementSibling as HTMLElement;
+  row.hidden = !open;
+  if (open) showCurrent(row);
 }
+
+/**
+ * Which of a row's links and buttons has focus, to find its like in the row written again: an action by its key, a
+ * neighbour by its side, anything else (a chip, a mode, 'All …') by its place, since its address follows the page's.
+ */
+export interface FocusKey {
+  action?: string;
+  rel?: string;
+  at: number;
+}
+
+/** What focusKey and focusAgain need of an element, for the tests. */
+type FocusItem = Pick<HTMLElement, 'dataset' | 'getAttribute'>;
+
+export function focusKey(items: readonly FocusItem[], focused: unknown): FocusKey | null {
+  const at = items.findIndex((el) => el === focused);
+  if (at < 0) return null;
+  return { action: items[at]!.dataset.action, rel: items[at]!.getAttribute('rel') ?? undefined, at };
+}
+
+/** The like of what had focus among the row's new items; a list's end has no neighbour on that side, so the other one. */
+export function focusAgain<T extends FocusItem>(items: readonly T[], key: FocusKey): T | undefined {
+  if (key.action !== undefined) return items.find((el) => el.dataset.action === key.action);
+  if (key.rel !== undefined) return items.find((el) => el.getAttribute('rel') === key.rel) ?? items.find((el) => el.getAttribute('rel') !== null);
+  return items[Math.min(key.at, items.length - 1)];
+}
+
+const itemsOf = (row: Element | null | undefined): HTMLElement[] => (row ? [...row.querySelectorAll<HTMLElement>('a, button')] : []);
 
 /**
  * The block on the page: the rows after the Crumbs (which the menu keeps, menu.ts) in a container of the skeleton. Only
@@ -289,8 +362,12 @@ export class TitleBlock {
   private readonly drawn = new Map<Region, { html: string; node: Element | null }>();
   private actions: readonly PageAction[] = [];
   private stepNames: readonly string[] | undefined;
+  /** The width the rows were last fitted into, px. */
+  private fitted = 0;
   /** The reason shown under the tabs for an inactive mode tapped, and the timer that takes it away. */
   private why: { node: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** The focus a row taken away had, for the same row of the page that comes in its place (a section's pages change). */
+  private lostFocus: { region: Region; key: FocusKey } | null = null;
 
   constructor(el: HTMLElement) {
     this.el = el;
@@ -319,7 +396,10 @@ export class TitleBlock {
       }
       const open = target.closest<HTMLButtonElement>('.mode-menu-open');
       if (open) this.openModes(open.getAttribute('aria-expanded') !== 'true');
-      else if (target.closest('.mode-menu-list a')) this.openModes(false);
+      else if (target.closest('.mode-menu-list a')) {
+        this.openModes(false);
+        this.el.querySelector<HTMLElement>('.mode-menu-open')?.focus();
+      }
     });
     // An inactive tab stays reachable from the keyboard, and Enter or Space says why, as a tap does. The list of modes
     // is a listbox: ↑ ↓ go through it, Esc closes it back onto its button. Both are taken here, before the shell's keys
@@ -333,11 +413,13 @@ export class TitleBlock {
         return;
       }
       const at = event.target as HTMLElement;
-      const fold = at.closest?.('.chips-open') ?? at.closest?.('.action-chips')?.previousElementSibling;
+      const row = at.closest?.('.action-chips, .variant-chips');
+      const fold = at.closest?.('.chips-open') ?? row?.querySelector('[data-chip-more]') ?? row?.previousElementSibling;
       // A row already folded leaves Esc to the page, which closes the system's card with it.
-      if (event.key === 'Escape' && fold instanceof HTMLButtonElement && fold.getAttribute('aria-expanded') === 'true') {
+      if (event.key === 'Escape' && fold instanceof HTMLButtonElement && fold.matches('.chips-open, [data-chip-more]') && fold.getAttribute('aria-expanded') === 'true') {
         event.preventDefault();
-        openChips(fold, false);
+        if (fold.matches('.chips-open')) openChips(fold, false);
+        else toggleFold(fold);
         fold.focus();
         return;
       }
@@ -354,8 +436,14 @@ export class TitleBlock {
         links[(at + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length]?.focus();
       }
     });
+    // Tabbing out of the list closes it, as the demonstrations' menu does.
+    el.addEventListener('focusout', (event) => {
+      const to = event.relatedTarget as Element | null;
+      if (to && (event.target as Element).closest('.mode-menu') && !to.closest('.mode-menu')) this.openModes(false);
+    });
     // A click anywhere else closes the list, as a menu does.
     el.ownerDocument.addEventListener('pointerdown', (event) => {
+      this.lostFocus = null;
       if (!(event.target as Element).closest?.('.mode-menu')) this.openModes(false);
     });
   }
@@ -363,13 +451,14 @@ export class TitleBlock {
   /** Draws the rows from h1 on; null clears the block, for a page that draws its own name still. */
   render(model: TitleBlockModel | null): void {
     this.el.hidden = model === null;
-    this.actions = model?.actions ?? [];
+    this.actions = [...(model?.nav?.change ? [model.nav.change] : []), ...(model?.actions ?? [])];
     this.stepNames = model?.nav?.stepNames;
     const rows = model ? regionsHtml({ ...model, crumbs: undefined }) : null;
     // A reason shown for an inactive mode belongs to the tabs it was shown under: tabs written again take it away.
     if ((this.drawn.get('modes')?.html ?? '') !== (rows?.modes ?? '')) this.explainMode(null);
     let after: Element | null = null;
     let changed = false;
+    let refocus: (() => void) | null = null;
     for (const region of REGIONS) {
       if (region === 'crumbs') continue;
       const html = rows?.[region] ?? '';
@@ -378,11 +467,13 @@ export class TitleBlock {
         after = was.node ?? after;
         continue;
       }
-      // A button pressed from the keyboard keeps the focus when its row is written again (a chip toggled).
-      const active = document.activeElement as HTMLElement | null;
-      const held = active && was?.node?.contains(active) ? active : null;
-      const focused = held?.dataset.action;
-      const folded = held?.classList.contains('chips-open');
+      // What was pressed from the keyboard keeps the focus when its row is written again: a chip toggled, the next
+      // engine, a mode. A row that goes with its page leaves it to the same row of the next one, unless focus has moved on.
+      const key = focusKey(itemsOf(was?.node), document.activeElement);
+      if (key) this.lostFocus = { region, key };
+      else if (this.lostFocus && document.activeElement !== document.body) this.lostFocus = null;
+      // A phone's row of chips stays where it was scrolled to; another page's row, under a name of its own, starts anew.
+      const scrolled = new Map([...(was?.node?.querySelectorAll('.action-chips') ?? [])].map((row) => [row.getAttribute('aria-label'), row.scrollLeft]));
       was?.node?.remove();
       let node: Element | null = null;
       if (html) {
@@ -393,14 +484,17 @@ export class TitleBlock {
           if (after) after.after(node);
           else this.el.prepend(node);
           if (region === 'variants' || region === 'modes') showCurrent(node);
-          if (focused !== undefined) {
-            const button = [...node.querySelectorAll<HTMLElement>('[data-action]')].find((b) => b.dataset.action === focused);
-            // A chip chosen from a folded row: the row is folded again, and its button has the focus.
-            const row = button?.closest<HTMLElement>('.action-chips');
-            (row?.hidden ? (row.previousElementSibling as HTMLElement) : button)?.focus();
-          } else if (folded) {
-            // Esc on that button let the system go, and the button is written without its name.
-            node.querySelector<HTMLElement>('.chips-open')?.focus();
+          for (const row of node.querySelectorAll('.action-chips')) {
+            row.scrollLeft = scrolled.get(row.getAttribute('aria-label')) ?? 0;
+            showCurrent(row);
+          }
+          if (this.lostFocus?.region === region) {
+            const target = focusAgain(itemsOf(node), this.lostFocus.key);
+            // After the rows are folded: a chip may have folded away, or its whole row, and the focus then stands on the
+            // button that brings it back.
+            const chips = target?.closest<HTMLElement>('.action-chips, .variant-chips');
+            refocus = () => (chips?.hidden ? (chips.previousElementSibling as HTMLElement) : target?.hidden ? chips?.querySelector<HTMLElement>('[data-chip-more]') : target)?.focus();
+            this.lostFocus = null;
           }
         }
       }
@@ -411,6 +505,7 @@ export class TitleBlock {
     // A row written again after the tabs went in between them and the reason under them.
     if (this.why) this.drawn.get('modes')?.node?.after(this.why.node);
     if (changed) this.fit();
+    refocus?.();
   }
 
   /** Fits the name, the line under it, the neighbours' buttons and the chips into the block's width now; again when that changes. */
@@ -419,8 +514,14 @@ export class TitleBlock {
     fitSteps(this.el, this.stepNames);
     fitLine(this.el.querySelector('h1'));
     fitLine(this.el.querySelector('.title-sub'));
-    const chips = this.el.querySelector<HTMLElement>('.variant-chips');
-    if (chips) foldRow(chips);
+    const rows = this.el.querySelectorAll<HTMLElement>('.variant-chips, .action-chips');
+    for (const chips of rows) foldRow(chips);
+    // A screen turned, or a window made as narrow as a phone's: the row that scrolls now starts from its first chip, and
+    // the one shown may stand past its end. Only then, or it would take a row the visitor scrolled out of their hands.
+    const width = this.el.clientWidth;
+    if (width === this.fitted) return;
+    this.fitted = width;
+    for (const chips of rows) showCurrent(chips);
   }
 
   /** Runs the action under `key` (D runs the demonstrations'); false when the page has none. */

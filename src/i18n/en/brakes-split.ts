@@ -142,6 +142,6 @@ export const BRAKES_SPLIT_EN: Dictionary = {
   'Водія ми не вимірювали: швидкість рук і час до їхнього першого руху — оцінка. Справжній водій не чекає льоду під лівими колесами й може взятися за кермо пізніше.':
     'We measured no driver: the speed of the hands and the time to their first move are an estimate. A real driver does not expect ice under the left wheels and may start later.',
   '«Відпустив» тут означає, що кермо стоїть прямо. Справжнє почало б крутитися саме.': '“Let go” here means that the wheel stays straight. A real one would start to turn by itself.',
-  'Початковий стрибок тиску, 20 бар, узято з патенту US 5388896, а темп, 50 бар за секунду, — наша оцінка: патент не каже, скільки триває його цикл. Передатного числа керма цих авто ми не звірили: намальоване кермо має типову рейку, {n} : 1.':
-    'The first step of the pressure, 20 bar, comes from patent US 5388896; the pace, 50 bar a second, is our estimate, as the patent does not say how long its cycle lasts. We did not verify the steering ratio of these cars: the wheel drawn has a typical rack, {n} : 1.',
+  'Початковий стрибок тиску, 20 бар, узято з патенту US 5388896, а темп, 50 бар за секунду, — наша оцінка: патент не каже, скільки триває його цикл. Намальоване кермо крутиться так, як у цього авто біля прямої: {n} : 1.':
+    'The first step of the pressure, 20 bar, comes from patent US 5388896; the pace, 50 bar a second, is our estimate, as the patent does not say how long its cycle lasts. The wheel drawn turns as this car’s does about the straight: {n} : 1.',
 };

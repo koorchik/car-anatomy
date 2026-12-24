@@ -128,8 +128,9 @@ export function pathOf(record: K2Record, place: CornerPlace, forward: number, le
 
 // ---- What the figures are made of ----
 
-/** The window after the gas the figures compare the lanes in, s: the car has answered, and none has spun yet. */
-export const ANSWER_S = 0.5;
+/** The window after the gas the figures compare the lanes in, s: the driven tyres have come to their limit and the car has
+ *  answered, and none has spun yet. At half of it all the drives still answer alike. */
+export const ANSWER_S = 1;
 
 /** The understeer angle against the one just before the gas, `afterS` after it, rad: positive runs wide, negative turns in.
  *  Past the end of a record it is the last one. */

@@ -284,6 +284,18 @@ describe('routes', () => {
 });
 
 describe('router', () => {
+  it("keeps a page's late write off the address of the page the visitor has gone on to", () => {
+    const win = fakeWindow('#/designer');
+    const router = new Router(() => win);
+    router.keep({ section: 'engines', page: 'designer', path: ['code'] });
+    expect(win.location.hash).toBe('#/designer/code');
+    for (const next of ['#/brakes', '#/engines/v8-cross', '#/gearboxes/designer', '#/']) {
+      win.location.hash = next;
+      router.keep({ section: 'engines', page: 'designer', path: ['code'] });
+      expect(win.location.hash).toBe(next);
+    }
+  });
+
   it('keeps car= and ret= through several edits in the designer', () => {
     const start = encodeDesign(DEFAULT_DESIGN);
     const win = fakeWindow(`#/designer/${start}?car=civic-type-r-fk8&ret=car`);

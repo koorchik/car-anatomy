@@ -99,8 +99,10 @@ export const CAR_EN: Record<string, string> = {
   'Попереднє або наступне авто': 'Previous or next car',
   'Ціле авто {n} з {of} · усього авто {all}': 'Whole car {n} of {of} · {all} cars in all',
   'інше авто': 'another car',
-  'Справжні авто сайту. Цілком, з усіма системами разом, поки можна відкрити лише ті, кожна система яких уже має свою модель; решту видно в розділах.': 'The site’s real cars. As a whole car, with all its systems together, you can open only those whose every system already has its own model; the rest appear in the sections.',
-  'огляд цілком': 'whole-car overview',
+  'Цілком: {whole}, вузлами: {parts}. Цілком відкривається авто, кожна система якого вже має свою модель; решта веде до своїх вузлів у розділах.':
+    'Whole cars: {whole}, cars by their parts: {parts}. A car opens whole once every one of its systems has its own model; the rest lead to their parts in the sections.',
+  'Відкриваються цілком': 'Open as whole cars',
+  'Є окремі вузли': 'Separate parts only',
   'Двигун, модель конструктора': 'Engine, the designer’s model',
   'Привід': 'Driven wheels',
   'Коробка': 'Transmission',
@@ -512,7 +514,7 @@ export const CAR_EN: Record<string, string> = {
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
   'Передача {gear}: колеса крутяться в середньому в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Міжосьовий диференціал відкритий, тож передня й задня осі можуть крутитися з різною швидкістю. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.': 'Gear {gear}: on average the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The center differential is open, so the front and the rear axle may turn at different speeds. The power\'s way to all four wheels glows: the gear pair, the center differential, the driveshaft, both final drives and the half-shafts.',
   // «The drive» (stage C6a).
-  'Поїхати': 'Drive',
+  'Поїхати': 'Drive this car',
   'Їзда: пряма': 'The drive: the straight',
   'Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.':
     'The Whole car and Mechanism views show the road: with the X-ray it is too much for a phone.',
@@ -528,12 +530,8 @@ export const CAR_EN: Record<string, string> = {
   'після заїзду': 'after the run',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
-  'На дорозі збірка, а ця стаття про авто, з якого її зроблено. Двигун, привід і маса збірки можуть бути інші: їх називає картка «Їзда» над сценою.':
-    'A build is on the road, and this article is about the car it was made from. The build may have another engine, drive and mass: “The drive” card over the scene names them.',
   'Конструктор приводу з приводом цієї збірки.': 'The drivetrain designer with the drive of this build.',
-  'Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.': 'Build: {donor} with the {engine} engine, {mass} kg with the driver.',
   'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
-  'Привід збірки: {name}.': 'Drive of this build: {name}.',
   'На моделі привід донора: іншого приводу 3D поки не малює.': "The model shows the donor's driveline: the 3D cannot draw another one yet.",
   'Розгін починається з місця: зупиніть авто{brake}.': 'The launch starts from a standstill: stop the car{brake}.',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':

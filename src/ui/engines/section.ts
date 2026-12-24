@@ -78,8 +78,8 @@ export class EnginesSection implements Section {
   away = false;
   /** The body classes of BODY_CLASSES that were on when the section left, put back when it returns. */
   private leftBodyClasses: string[] = [];
-  /** The panel's heading and the document's title as this section left them. */
-  private leftTitles = { panel: '', document: '' };
+  /** The document's title as this section left it. */
+  private leftTitle = '';
   /** The page's name and the line under it, for the shell's TitleBlock (publishTitle). */
   private heading: { title: string; sub: string } | null = null;
   /** The page the panels' frame was last set for. */
@@ -168,12 +168,11 @@ export class EnginesSection implements Section {
     const page = this.shownPage();
     if (!this.entered || page === this.framed) return;
     this.framed = page;
-    const { panels, slots } = this.ctx;
+    const { panels } = this.ctx;
     if (page === 'catalogue') {
       // Both tabs' bodies first: the frame then hides the one not chosen.
       $('article').hidden = false;
       this.settings.root.hidden = false;
-      slots.panelTitle.textContent = t('Про двигун');
       panels.frame({ kind: 'catalogue', settings: true });
     } else {
       $('article').hidden = true;
@@ -238,7 +237,7 @@ export class EnginesSection implements Section {
     this.ctx.keys.use([]);
     // The engine and what hangs on it (the layers, the oil page's scene) wait off the stage for coming back.
     if (this.model) this.ctx.stage.release(this.model);
-    this.leftTitles = { panel: this.ctx.slots.panelTitle.textContent ?? '', document: document.title };
+    this.leftTitle = document.title;
     // Its pages style the shared skeleton through these (sump-mode hides the dash and the view tools): none stays on
     // under another section. The shell hides the section's own markup (section-dom.ts).
     const body = document.body.classList;
@@ -249,11 +248,10 @@ export class EnginesSection implements Section {
   /** Back from another section, which may have changed the shared view and time while this one was away. */
   private resume(): void {
     this.away = false;
-    const { view, time, slots } = this.ctx;
+    const { view, time } = this.ctx;
     for (const c of this.leftBodyClasses) document.body.classList.add(c);
     this.leftBodyClasses = [];
-    slots.panelTitle.textContent = this.leftTitles.panel;
-    document.title = this.leftTitles.document;
+    document.title = this.leftTitle;
     // The other section may have had the Drive play its own engine (the gearbox page runs its car's).
     this.drive.setEngine(this.engine);
     // The model waited off the stage (leave), with the layers still on it.
@@ -308,7 +306,7 @@ export class EnginesSection implements Section {
       ...(title && title.height > 0 ? { cover: { top: Math.round(title.bottom) } } : {}),
       right: this.onDesigner || this.sump.on ? PANEL_RIGHT_W : 400,
       left: this.onDesigner ? PANEL_LEFT_W : 0,
-      dash: this.sump.on ? $('sump-dash').offsetHeight : $('tacho-wrap').parentElement!.offsetHeight,
+      dash: !this.sump.on && this.features.dyno?.isActive ? this.features.dyno.dashHeight(viewport.small) : dashHeight(212, viewport.small),
       rightLabel: this.onDesigner ? t('Параметри') : this.sump.on ? t('Про оливу') : t('Про двигун'),
     };
   }
@@ -546,13 +544,12 @@ export class EnginesSection implements Section {
       gas: (on) => {
         pedal.holdKey(on);
         if (!on) return;
-        (document.activeElement as HTMLElement | null)?.blur?.();
         void this.pressThrottle();
       },
       ignition: () => void this.toggleIgnition(),
       mute: () => this.dash.toggleMute(),
       layer: (id) => this.features.systems.toggle(id),
-      closeHelp: () => this.features.dyno?.closeHelp(),
+      closeHelp: () => this.features.dyno?.closeHelp() ?? false,
       lap: (event) => this.sump.page?.key(event) ?? false,
       cycle: (event) => this.cylinder.page?.key(event) ?? false,
     });

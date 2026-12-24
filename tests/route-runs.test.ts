@@ -169,15 +169,15 @@ describe('step 7, the tyre', () => {
   it('floored on snow spins the driven wheels and gets less far than a gentle foot', () => {
     const spun = at(floored.snow, LAUNCH_S);
     const calm = at(gentle, LAUNCH_S);
-    // The trial of the plan: 13 km/h with the rims at 66, against 16 with a pedal of 0.3.
+    // On the tyre the whole car brakes on: 15 km/h with the rims at 66, against 18 with a pedal of 0.32.
     for (const w of [RL, RR]) {
       expect(rim(floored.snow, spun, w)).toBeGreaterThan(4 * kmh(spun.speed));
       expect(rim(gentle, calm, w)).toBeLessThan(1.05 * kmh(calm.speed));
     }
     expect(calm.speed).toBeGreaterThan(1.15 * spun.speed);
     expect(calm.distance).toBeGreaterThan(spun.distance);
-    expect(kmh(spun.speed)).toBeGreaterThan(11);
-    expect(kmh(spun.speed)).toBeLessThan(15);
+    expect(kmh(spun.speed)).toBeGreaterThan(13);
+    expect(kmh(spun.speed)).toBeLessThan(17);
   });
 
   it('floored on a dry road goes several times faster, by what the tyres hold', () => {

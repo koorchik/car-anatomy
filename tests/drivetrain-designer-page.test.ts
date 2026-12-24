@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { drivelineName } from '../src/car-designer/driveline-words.ts';
 import { encodeDriveline } from '../src/drive-layout/designer/codec.ts';
 import { factoryDesign, isFlag, optionsOf, rangeOf, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
 import { CONTROL_GROUPS, controlsOf, DRIVELINE_CONTROLS, triesOf } from '../src/drive-layout/designer/controls.ts';
@@ -26,7 +27,7 @@ import { findingHtml, splitHtml, tableHtml } from '../src/ui/drivetrains/designe
 import { designFromPath, driveDesignerRoute, pairHref } from '../src/ui/drivetrains/designer/route.ts';
 import { chartValues, circleKmh, outcomeText, runRequest } from '../src/ui/drivetrains/designer/run.ts';
 import { designerTitle } from '../src/ui/drivetrains/designer/title.ts';
-import { FIELD_HELP, FIELD_NAMES, fieldHelp, fieldName, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
+import { driveText, FIELD_HELP, FIELD_NAMES, fieldHelp, fieldName, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
 
 /** A random number of a seed, for the same designs every run. */
 function seeded(seed: number): () => number {
@@ -125,6 +126,18 @@ describe('The words of the drivetrain designer', () => {
   });
 });
 
+describe('The split of a drive in words', () => {
+  it('is two parts of a hundred, at a half of a per cent too, here and in the car builder', () => {
+    for (const centreSplit of [0.325, 0.5, 0.525]) {
+      const design = { ...presetById('civic-awd-30-70')!.design(), centreSplit };
+      for (const words of [driveText(design), drivelineName({ design })]) {
+        const [, front, rear] = /(\d+):(\d+)/.exec(words)!;
+        expect(Number(front) + Number(rear), words).toBe(100);
+      }
+    }
+  });
+});
+
 describe('The panel of the drivetrain designer', () => {
   it('no control is dead: each moves a figure the visitor can read, or says why not', () => {
     const now = (d: DrivelineDesign) => shownMetrics(perfOf(d), 6);
@@ -187,9 +200,13 @@ describe('The figures of the drivetrain designer', () => {
 
   it('stand under the page’s name with the verdict', () => {
     for (const d of designs) {
-      const { title, sub } = designerTitle({ perf: perfOf(d), site: 6, worst: null });
-      expect(title).toBe('Свій привід');
-      expect(sub).not.toMatch(/undefined|NaN|\{\w+\}/);
+      const { title, sub, figures } = designerTitle({ perf: perfOf(d), site: 6, worst: null });
+      expect(title).toBe('Конструктор приводу');
+      expect(figures!.length).toBeGreaterThan(1);
+      // A design without a remark is green, as in the other designers; a mere note has no colour.
+      expect(figures!.at(-1)!.tone).toBe('ok');
+      expect(designerTitle({ perf: perfOf(d), site: 6, worst: 'note' }).figures!.at(-1)!.tone).toBeUndefined();
+      expect(`${sub} ${figures!.map((f) => f.value).join(' ')}`).not.toMatch(/undefined|NaN|\{\w+\}/);
     }
   });
 
@@ -278,7 +295,8 @@ describe('English of the drivetrain designer', () => {
       const host = readFileSync('src/ui/drivetrains/host.ts', 'utf8');
       const names = [...host.match(/designer: \(\) =>\s*withDictionaries\(\[([^\]]*)\]/)![1]!.matchAll(/'([\w-]+)'/g)].map((m) => m[1]!) as Parameters<typeof withDictionaries>[0];
       expect(names).toContain('drivetrains-designer');
-      const [words, results, title] = await withDictionaries(names, () => Promise.all([import('../src/ui/drivetrains/designer/words.ts'), import('../src/ui/drivetrains/designer/results.ts'), import('../src/ui/drivetrains/designer/title.ts')]));
+      const [words, results, title] = await withDictionaries(['drivetrains', ...names], () => Promise.all([import('../src/ui/drivetrains/designer/words.ts'), import('../src/ui/drivetrains/designer/results.ts'), import('../src/ui/drivetrains/designer/title.ts')]));
+      expect([words.metricText('ice', 7), words.valueText('centreSplit', 0.52), words.metricText('gas', 1.1)]).toEqual(['7%', '52%', '1.1°']);
       const texts: string[] = [];
       for (const { key } of DRIVELINE_CONTROLS) texts.push(words.FIELD_NAMES[key](), words.FIELD_HELP[key]());
       for (const id of DRIVE_METRICS) texts.push(words.metricText(id, 1.5), words.METRICS[id].name, words.METRIC_NOTES[id]?.() ?? '');

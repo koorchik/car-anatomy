@@ -222,26 +222,18 @@ export class CarDesignerPage {
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
     const root = slots.root;
-    const text = (selector: string, value: string): void => {
-      const el = root.querySelector<HTMLElement>(selector);
-      if (el) this.borrowed.push(this.borrow(() => el.textContent ?? '', (v) => (el.textContent = v), value));
-    };
     const attribute = (el: Element | null, name: string, value: string): void => {
       if (el) this.borrowed.push(this.borrow(() => el.getAttribute(name), (v) => (v === null ? el.removeAttribute(name) : el.setAttribute(name, v)), value));
     };
     this.borrowed.push(
       this.borrow(() => document.title, (v) => (document.title = v), t('Зібрати авто. Анатомія авто')),
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Параметри')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.small ? FIT.phone : FIT.wide),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель твоєї збірки. Перетягуй, щоб обертати, коліщатком наближай.'));
-    attribute(root.querySelector('#panel'), 'aria-label', t('Параметри'));
-    attribute(results, 'aria-label', t('Показники'));
     attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
-    text('#panel-toggle-closed', t('Параметри'));
     const body = document.body;
     const own = [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));

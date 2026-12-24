@@ -37,7 +37,7 @@ const NOTES: Readonly<Record<BrakePageId, (page: PageBalance, car: BrakeCar, bod
     const { mu } = tyreGrip(body, tyre, 'dry');
     return {
       title: t('Задні колеса майже нічого не важать'),
-      text: t('Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip} — стільки на гальмуванні, за оцінкою сайту, тримають шини тих років — на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.', { base: num(car.wheelbaseM, 2), height: num(car.cgHeightM, 2), grip: inG(mu), n: num(100 * rearShareAt(car, mu)) }),
+      text: t('Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip} — стільки на гальмуванні, за оцінкою сайту, тримають шини тих років — без вантажу на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.', { base: num(car.wheelbaseM, 2), height: num(car.cgHeightM, 2), grip: inG(mu), n: num(100 * rearShareAt(car, mu)) }),
       small: t('Висота центра мас — оцінка, як і розподіл сили.'),
     };
   },
@@ -45,7 +45,7 @@ const NOTES: Readonly<Record<BrakePageId, (page: PageBalance, car: BrakeCar, bod
     const { mu } = tyreGrip(body, tyre, 'dry');
     return {
       title: t('Мотори тут не гальмують'),
-      text: t('Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу.'),
+      text: t('Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу: це показує сцена «Рекуперація».'),
       small: t('Батарея лежить у підлозі, і центр мас низький: {height} м. Тому навіть на {grip} на задніх колесах лишається {n} % ваги.', { height: num(car.cgHeightM, 2), grip: inG(mu), n: num(100 * rearShareAt(car, mu)) }),
     };
   },

@@ -9,6 +9,7 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
 import './host.css';
 
 type Page = Pick<Section, 'mount' | 'enter' | 'leave' | 'frame' | 'layout' | 'laidOut' | 'time'>;
@@ -18,7 +19,7 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.brakes;
 
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
-  catalogue: () => withDictionaries(['brakes', 'drivetrains', 'driveline-overlays', 'lubrication', 'engines', 'brakes-abs'], () => import('./section.ts')).then((m) => new m.BrakePages()),
+  catalogue: () => withDictionaries(['brakes', 'drivetrains', 'driveline-overlays', 'lubrication', 'brakes-abs'], () => import('./section.ts')).then((m) => new m.BrakePages()),
   stop: () => withDictionaries(['brakes', 'brakes-stop', 'drivetrains', 'lubrication'], () => import('./stop/page.ts')).then((m) => new m.StopPage()),
 };
 const FIRST = 'catalogue';
@@ -142,7 +143,7 @@ export class BrakesHost implements Section {
     const page = this.page;
     // The shell lays the page out before its first enter: a page not entered yet has nothing to size, and enter lays it
     // out again.
-    return page ? page.layout(viewport) : { right: 380, left: 0, dash: 0, rightLabel: '' };
+    return page ? page.layout(viewport) : { right: 380, left: 0, dash: dashHeight(212, viewport.small), rightLabel: '' };
   }
 
   laidOut(): void {

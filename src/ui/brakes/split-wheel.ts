@@ -1,5 +1,5 @@
 // The steering wheel of the scene 'A split road' in the dash: it turns with the front wheels of the record, by the ratio
-// of the site's typical rack (STEERING_RATIO), with two hands on its rim or, let go, below it. The hands go round with
+// of the car's own steering, with two hands on its rim or, let go, below it. The hands go round with
 // the rim [illustration]: a person would shift them.
 
 import { t } from '../../i18n/t.ts';

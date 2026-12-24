@@ -32,7 +32,7 @@ declare const frame: unique symbol;
  * meets; tests/units.test.ts holds each to one type.
  */
 type Unit =
-  | 'm' | 'mm' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L'
+  | 'm' | 'mm' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L' | '1/m'
   | 's' | 'ms' | 'Hz'
   | 'rad' | 'deg' | 'rad/s' | 'rpm'
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
@@ -90,6 +90,10 @@ export type CubicMetres = Quantity<'m³'>;
 export const CubicMetres = same as Maker<CubicMetres>;
 export type Litres = Quantity<'L'>;
 export const Litres = same as Maker<Litres>;
+
+/** Curvature of a line, one over its radius. */
+export type PerMetre = Quantity<'1/m'>;
+export const PerMetre = same as Maker<PerMetre>;
 
 // Time.
 export type Seconds = Quantity<'s'>;
@@ -174,6 +178,9 @@ export const BarGauge = same as KindMaker<Bar, 'gauge'>;
 /** Pressure from vacuum. */
 export type BarAbsolute = Of<Bar, 'absolute'>;
 export const BarAbsolute = same as KindMaker<Bar, 'absolute'>;
+/** How much higher one pressure is than another: what a visitor lets into a tyre over its factory pressure. */
+export type BarDifference = Of<Bar, 'difference'>;
+export const BarDifference = same as KindMaker<Bar, 'difference'>;
 export type LitresPerS = Quantity<'L/s'>;
 export const LitresPerS = same as Maker<LitresPerS>;
 export type LitresPerMin = Quantity<'L/min'>;

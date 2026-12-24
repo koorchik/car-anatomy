@@ -1,15 +1,20 @@
 // Opens every item and every real example of every section's catalogue (src/shell/registry.ts) at a desktop's width, one
 // after another as a visitor who clicks 'Next' does, and checks that the clicks land: ItemNav stands at one height on all
 // pages of a section and its 'Next' in one place, the name is on one line, the level of types is said, and the chips of
-// the real examples keep two rows with the one shown among them. The suite runs without a browser, so this is run by hand
-// on a change of the title block, beside ux-walk.ts.
+// the real examples keep two rows with the one shown among them, a page's own chips (a car's
+// systems) one, which they keep when opened. The suite runs without a browser, so this is run by hand on a change of the
+// title block, beside ux-walk.ts.
 //
 //   npx vite --port 5200 --strictPort &
 //   node scripts/nav-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--size 1440x900] [--lang uk] [section...]
 
+import { registerHooks } from 'node:module';
 import { join, resolve } from 'node:path';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { launchChrome, openTab, sleep } from './cdp.ts';
+
+// A catalogue's module may reach a widget that brings its styles (car-designer/title.ts); Node has none to load.
+registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
 
 const options = { url: 'http://127.0.0.1:5200/', port: 0, chrome: process.env.CHROME ?? 'google-chrome', size: '1440x900', lang: 'uk' };
 const wanted: string[] = [];
@@ -30,6 +35,10 @@ interface Shown {
   nextLeft: number;
   types: string;
   chipRows: number;
+  /** Lines of a page's own chips (PageAction.chips), 0 without them. */
+  ownRows: number;
+  /** How much taller the title block gets when those are opened, px: they lie over the stage and take none of its height. */
+  ownGrows: number;
   /** A neighbour's name wider than its button. */
   stepCut: boolean;
   /** A row of chips without the current one in sight. */
@@ -41,11 +50,19 @@ const PROBE = `(() => {
   const at = (e) => e.getBoundingClientRect();
   const h1 = el('h1'), nav = el('.item-nav'), next = el('.item-next');
   if (!h1 || !nav) return null;
+  const own = [...document.querySelectorAll('.action-chips .chip')].filter((c) => !c.hidden);
   const chips = [...document.querySelectorAll('.variant-chips .chip')].filter((c) => !c.hidden);
+  const more = document.querySelector('.action-chips [data-chip-more]:not([hidden])'), block = document.querySelector('.engine-name');
+  const height = () => at(block).height, folded = height();
+  const ownRows = new Set(own.map((c) => Math.round(at(c).top))).size;
+  more?.click();
+  const ownGrows = Math.round(height() - folded);
+  more?.click();
   return {
-    h1: h1.textContent, h1Lines: Math.round(at(h1).height / parseFloat(getComputedStyle(h1).lineHeight)), cut: h1.scrollWidth > h1.clientWidth + 1,
+    ownGrows, h1: h1.textContent, h1Lines: Math.round(at(h1).height / parseFloat(getComputedStyle(h1).lineHeight)), cut: h1.scrollWidth > h1.clientWidth + 1,
     navTop: Math.round(at(nav).top * 10) / 10, nextLeft: next ? Math.round(at(next).left) : -1, types: el('.item-types')?.textContent ?? '',
     stepCut: [...document.querySelectorAll('.item-short')].some((s) => { const b = s.parentElement; const r = document.createRange(); r.selectNodeContents(b); const t = at(r), o = at(b); return b.scrollWidth > b.clientWidth || t.left < o.left || t.right > o.right; }),
+    ownRows,
     chipRows: new Set(chips.map((c) => Math.round(at(c).top))).size, lost: chips.length > 0 && !chips.some((c) => c.hasAttribute('aria-current')),
   };
 })()`;
@@ -75,6 +92,8 @@ try {
       if (shown.stepCut) faults.push('a neighbour’s name cut on its button');
       if (!shown.types) faults.push('no line of types');
       if (shown.chipRows > 2) faults.push(`${shown.chipRows} rows of chips`);
+      if (shown.ownRows > 1) faults.push(`${shown.ownRows} rows of the page’s own chips`);
+      if (shown.ownGrows) faults.push(`the page’s own chips, opened, push the page ${shown.ownGrows}px down`);
       if (shown.lost) faults.push('the example shown is folded away');
       return faults;
     };

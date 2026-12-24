@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ENGINES } from '../src/data/engines.ts';
+import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
+import { engineById, ENGINES } from '../src/data/engines.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
 import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
 import { axisAngle, balancedOrder, crankForPreset, firingFromCrank } from '../src/designer/crank.ts';
@@ -452,7 +453,7 @@ describe('links', () => {
     expect(d!.fuel).toBe(DEFAULT_DESIGN.fuel);
     expect(d!.muffler).toBe(DEFAULT_DESIGN.muffler);
     expect(d!.layout).toBe(DEFAULT_DESIGN.layout);
-    expect(d!.name.length).toBeLessThanOrEqual(60);
+    expect(d!.name.length).toBeLessThanOrEqual(80);
     expect(() => evaluate(d!)).not.toThrow();
     expect(Number.isFinite(evaluate(d!).peakPower.powerKw)).toBe(true);
   });
@@ -485,5 +486,30 @@ describe('links', () => {
 
   it('a default design makes a short link', () => {
     expect(encodeDesign(base()).length).toBeLessThan(40);
+  });
+});
+
+describe('the name of a changed engine', () => {
+  const real = Object.entries(ENGINE_VARIANTS).flatMap(([page, { variants }]) => variants.map((v) => engineById(`${page}/${v.id}`)!));
+  it.each([...ENGINES, ...real].map((e) => [e.id, designFromSpec(e)] as const))('%s: a changed engine says so, whichever change came first', (_id, made) => {
+    const changed = `Мій ${made.name}, змінений`;
+    expect(editDesign(made, { ignitionOffset: made.ignitionOffset - 2 }).name).toBe(changed);
+    expect(editDesign(made, { layout: made.layout === 'inline' ? 'vee' : 'inline' }).name).toBe(changed);
+  });
+
+  it('is written once, and never over the visitor\'s own', () => {
+    const made = designFromSpec(ENGINES[0]!);
+    const once = editDesign(made, { boostBar: 0.4 });
+    expect(editDesign(once, { boostBar: 0.6 }).name).toBe(once.name);
+    const mine = editDesign(made, { name: 'Блискавка' });
+    expect(mine.factory).toEqual(made.factory);
+    expect(editDesign(mine, { boostBar: 0.6 }).name).toBe('Блискавка');
+    expect(editDesign(mine, { layout: 'boxer' }).name).toBe('Блискавка');
+  });
+
+  it('a colour or the oil\'s fill leaves the engine the car\'s own', () => {
+    const made = designFromSpec(ENGINES[0]!);
+    expect(editDesign(made, { coverColor: '#112233' }).name).toBe(made.name);
+    expect(editDesign(made, { oilL: 5 }).name).toBe(made.name);
   });
 });

@@ -172,7 +172,7 @@ export class PairPage {
   layout({ width, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про пару') };
+    return { right: 380, left: 320, dash: dashHeight(168, small), rightLabel: t('Про пару') };
   }
 
   laidOut(): void {
@@ -464,7 +464,7 @@ export class PairPage {
       modes: compareModes('pair', { ids: this.ids, moves: canMove(this.ids) }),
       walk: pairWalk(preset),
       actions: [
-        ...DRIVELINE_PAIRS.map((p) => ({ key: `dlx-${p.id}`, label: p.label(), pressed: p === preset, chips: t('Готові пари'), run: () => this.ctx.router.push(parseRoute(pairHref(p.a, p.b))) })),
+        ...DRIVELINE_PAIRS.map((p) => ({ key: `dlx-${p.id}`, label: p.label(), pressed: p === preset, chips: t('Готові пари'), named: true, run: () => this.ctx.router.push(parseRoute(pairHref(p.a, p.b))) })),
         ...(this.figuresShown ? [{ key: 'dlx-figures', label: t('Показники'), run: () => this.toggleFigures() }] : []),
       ],
     });
@@ -564,7 +564,7 @@ export class PairPage {
   private takePlaces(): void {
     this.present = true;
     const { keys, tools } = this.ctx;
-    this.places.take(this.dashPx(window.innerWidth <= PHONE));
+    this.places.take();
     this.explode = 0;
     tools.explode((x) => {
       this.explode = x;
@@ -588,11 +588,5 @@ export class PairPage {
     });
     keys.use(PAIR_KEY_CONTEXTS);
     this.places.openPanels();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(168, small);
-    if (this.present) document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 }

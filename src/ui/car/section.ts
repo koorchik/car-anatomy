@@ -35,6 +35,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { tabLabel } from '../../shell/menu-model.ts';
 import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
+import type { PageMode, TitleState } from '../../shell/title-block.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
 import type { DriveChoice, DriveMode } from './drive-mode.ts';
@@ -44,7 +45,7 @@ import type { DriveAssembly } from '../../car-designer/assembly-inputs.ts';
 import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
-import { buildNoteHtml, carArticleHtml, escapeHtml } from './article.ts';
+import { carArticleHtml, escapeHtml } from './article.ts';
 import { partCards, systemCards, type SystemCard } from './cards.ts';
 import { withDesignedDrive } from './designed-cards.ts';
 import { DriveArticle } from './drive-article.ts';
@@ -138,6 +139,8 @@ export class CarSection implements Section {
    */
   private drive: DriveMode | null = null;
   private driveWanted: { car: string } | { code: string } | null = null;
+  /** The title of the build on the road, over the donor's modes; null with a ready car. */
+  private build: ((modes: PageMode[]) => TitleState) | 'loading' | null = null;
   /** The drive's road the address asks for (`road=lap`: the test circuit, stage C6b). */
   private driveRoad: 'straight' | 'lap' = 'straight';
   /** The mode the address asks for and the car has: the ModeTabs' tab shown. */
@@ -312,6 +315,7 @@ export class CarSection implements Section {
     if (first) this.show();
     this.article.set(this.mode === 'drive', !this.small);
     // The drive of a link keeps the car it shows: the build's own (perhaps with another engine) once it is on the road.
+    const lifted = this.lift?.on ?? false;
     const placed = linked !== null && this.model ? false : this.showCar(carId);
     const asked = route.query.focus;
     const model = this.model!;
@@ -328,6 +332,8 @@ export class CarSection implements Section {
     // So does the drive, before the lift takes the engine's load and sound, and the lift before the drive does.
     if (!drive) this.setDrive(null);
     this.setLift(lift);
+    // Another car left the lift while it was put in place (showCar): the page still stands as for the lift's dash.
+    if (lifted && placed && !lift) this.afterLift();
     this.driveRoad = route.query.road === 'lap' ? 'lap' : 'straight';
     if (drive) this.setDrive(drive);
     if (drive && this.drive?.on) this.drive.setRoad(this.driveRoad);
@@ -340,6 +346,8 @@ export class CarSection implements Section {
     if (JSON.stringify(wanted) === JSON.stringify(this.driveWanted) && (!wanted || this.drive?.on)) return;
     this.driveWanted = wanted;
     const ticket = ++this.liftTicket;
+    this.build = wanted && 'code' in wanted ? 'loading' : null;
+    this.$('car-build').hidden = true;
     if (this.drive?.on) {
       this.drive.leave();
       this.ctx.audio.suspend();
@@ -382,12 +390,17 @@ export class CarSection implements Section {
         built = await m.prepareDrive(m.choiceBuild(choice));
       }
       if (ticket !== this.liftTicket || !this.shown) return;
+      const { perf } = built;
+      const title = m.isReadyCar(choice) ? null : (modes: PageMode[]) => m.buildTitle(perf, modes, (target) => this.ctx.router.push(target));
+      this.build = title;
       // The build's donor, and a build with another engine than its donor's drives that engine in the 3D too.
       // A ready car is the overview's own model; a build is drawn as the car builder draws it (driveAssembly).
       this.showCar(built.perf.donor.id, choice.kind === 'car' ? undefined : m.driveAssembly(built.perf));
       this.focusFromAddress();
       drive.enter(this.model!, built, choice, fell, this.driveRoad);
+      this.publishTitle();
       this.afterLift();
+      if (title) void m.showBuildArticle(this.$('car-build'), perf, () => this.build === title);
     })();
   }
 
@@ -475,12 +488,15 @@ export class CarSection implements Section {
   /**
    * What the page is, for the shell's TitleBlock: the car's name, the line under it, the car's modes as tabs (a mode
    * the car does not have stays in its place, inactive, with the reason) and the chips of its systems, which put a
-   * system in focus. The lap has no focus, so no chips. The shell adds the cars' ItemNav, with the designer's link.
+   * system in focus. A build on the road has its own title (build-title.ts). The lap has no focus, so no
+   * chips. The shell adds the cars' ItemNav, with the designer's link.
    */
   private publishTitle(): void {
     const car = this.car;
     const model = this.model;
     if (!this.shown || !car || !model) return;
+    // The car still on the stage is another one than the link's.
+    if (this.build === 'loading') return this.ctx.title.set({ title: t('Моя збірка') });
     const has = (mode: CarMode): boolean => (mode === 'lap' ? hasCarLap(car.id) : carHasMode(car.id, mode));
     const modes = CAR_MODES.map((mode) => ({
       key: mode,
@@ -503,8 +519,8 @@ export class CarSection implements Section {
             pressed: s === this.focused,
             run: () => this.setFocus(s === this.focused ? null : s),
           }));
-    // A build has its own mass and may drive other axles than the car it is made of.
-    this.ctx.title.set({ title: car.name, sub: escapeHtml(summaryLine(model.car)), modes, actions });
+    const own = this.build?.(modes);
+    this.ctx.title.set(own ? { ...own, actions: [...own.actions!, ...actions] } : { title: car.name, sub: escapeHtml(summaryLine(model.car)), modes, actions });
   }
 
   private show(): void {
@@ -513,11 +529,8 @@ export class CarSection implements Section {
     audio.suspend();
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
-    const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
-    const panel = slots.root.querySelector<HTMLElement>('#panel');
     this.borrowed = [
       this.borrow(() => document.title, (v) => (document.title = v), t('Авто цілком. Анатомія авто')),
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про авто')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель авто. Перетягуй, щоб обертати, коліщатком наближай, клацни частину, щоб побачити її систему.')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), true),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.wholeFit()),
@@ -526,12 +539,6 @@ export class CarSection implements Section {
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.
       this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     ];
-    if (panelToggle) this.borrowed.push(this.borrow(() => panelToggle.textContent ?? '', (v) => (panelToggle.textContent = v), t('Про авто')));
-    if (panel) {
-      const before = panel.getAttribute('aria-label');
-      panel.setAttribute('aria-label', t('Про авто'));
-      this.borrowed.push(() => (before === null ? panel.removeAttribute('aria-label') : panel.setAttribute('aria-label', before)));
-    }
     const scaleBar = slots.root.querySelector('.scale-bar');
     if (scaleBar) {
       const before = scaleBar.getAttribute('title');
@@ -582,7 +589,7 @@ export class CarSection implements Section {
     model.focusSystem(null);
     model.highlightSystem(null);
     model.setCards(hover, null);
-    this.drawPage(car, !!swap);
+    this.drawPage(car);
     // Every car of the overview is framed for one sphere, so cars opened one after another show true size (frame.ts).
     this.ctx.stage.fitScale = this.wholeFit();
     this.ctx.stage.setModel(model, { home: HOME, frameScale: overviewFrameScale(model.group) });
@@ -595,9 +602,9 @@ export class CarSection implements Section {
   }
 
   /** The car's article; its name, line and chips go to the TitleBlock (publishTitle). */
-  private drawPage(car: CarRecord, build: boolean): void {
+  private drawPage(car: CarRecord): void {
     const article = this.$('car-article');
-    article.innerHTML = (build ? buildNoteHtml() : '') + carArticleHtml(car, PAGES);
+    article.innerHTML = carArticleHtml(car, PAGES);
     fillSiteFigures(article, car);
   }
 
@@ -703,6 +710,8 @@ export class CarSection implements Section {
     // Leaving on the lift: the car comes down, and coming back to `?m=lift` puts it up again.
     this.liftTicket++;
     this.driveWanted = null;
+    this.build = null;
+    this.$('car-build').hidden = true;
     if (this.lift?.on) {
       this.lift.leave();
       Object.assign(this.frameState, carFrame());
@@ -787,10 +796,11 @@ export class CarSection implements Section {
       if (viewport.small) home.append(this.focusCard);
       else home.prepend(this.focusCard);
     }
-    const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) : 0;
+    // With a little of the stage kept free over it, as over a dash.
+    const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) + 30 : 0;
     if (this.lap?.isActive) return { right: PANEL_W, left: 0, dash: this.lap.layout(viewport), rightLabel: t('Про коло') };
     const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : this.drive?.on ? this.drive.dashHeight(viewport.small) : 0;
-    return { right: PANEL_W, left: 0, dash: Math.max(sheet, dash), rightLabel: t('Про авто') };
+    return { right: PANEL_W, left: 0, dash, ...(sheet ? { cover: { bottom: sheet } } : {}), rightLabel: t('Про авто') };
   }
 
   time(): TimeCapabilities {

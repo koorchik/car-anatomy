@@ -80,6 +80,11 @@ export const ACCEPT_WARM = 20 as Celsius;
 /** @source brakes/battery-accept */
 export const ACCEPT_COLD = -10 as Celsius;
 
+/** Where a run starts when nobody says. @source brakes/blend-defaults */
+export const DEFAULT_SOC = 0.6;
+/** @source brakes/blend-defaults */
+export const DEFAULT_BATTERY_C = 25 as Celsius;
+
 export type TractionBattery = Pick<BatteryDef, 'nominalV' | 'capacityAh'>;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));

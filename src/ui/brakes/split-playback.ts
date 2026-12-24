@@ -10,13 +10,6 @@ import { ROAD } from '../../scene/car/road-model.ts';
 import type { MfSet } from '../../vehicle/tyre-data.ts';
 import { lateralPeakN, longitudinalPeakN } from '../../vehicle/tyre.ts';
 
-/**
- * The steering wheel turns this many times further than the front wheels: the suspension section's typical rack on the
- * two cars' own front axles (evaluateSteering; tests/brakes-split-scene.test.ts keeps the two together). The cars' published
- * ratios are not in their records, so it is an estimate and only the drawn wheel goes by it.
- */
-export const STEERING_RATIO = 13.8;
-
 /** The lane the car started in the middle of, m. */
 export const LANE_HALF_M = ROAD.laneM / 2;
 /** Slower than this nothing turns the car any more, m/s. */
@@ -62,7 +55,8 @@ export class SplitPlayback {
   /** Sums over the samples of the braking force of the wheels that started on the left, and on the right, N. */
   private readonly braked: readonly [Float64Array, Float64Array];
 
-  constructor(record: StopRecord, places: WheelPlaces) {
+  /** `steeringRatio`: the steering wheel turns this many times further than the front wheels. */
+  constructor(record: StopRecord, places: WheelPlaces, steeringRatio: number) {
     this.record = record;
     this.places = places;
     const { data, samples, result } = record;
@@ -85,7 +79,7 @@ export class SplitPlayback {
       yaw: result.yaw / DEG,
       maxYaw: result.maxYaw / DEG,
       outM,
-      wheelDeg: (steer / DEG) * STEERING_RATIO,
+      wheelDeg: (steer / DEG) * steeringRatio,
     };
   }
 

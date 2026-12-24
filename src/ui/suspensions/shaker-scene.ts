@@ -45,11 +45,12 @@ const row = (id: string, label: string): string => `<dt>${label}</dt><dd id="${i
 export const shakerPanelHtml = (): string => `<section class="susp-bump-controls susp-only-shaker">
       <h3>${t('Стенд')}</h3>
       <p class="susp-caption">${t('Циліндр під колесом трусить шину синусом, від 0,5 до 25 Гц. Криві — розрахунок, точки — заміри симуляції: на кожній частоті вона чекає, доки коливання встановляться, і міряє за цілу кількість періодів.')}</p>
-      <label class="susp-ctl">
+      <label class="susp-ctl" for="susp-shaker-hz">
         <span class="susp-ctl-head"><span>${t('Частота циліндра')}</span><output id="susp-shaker-hz-value" for="susp-shaker-hz"></output></span>
         <input type="range" id="susp-shaker-hz" min="0" max="${SLIDER_STEPS}" step="1" />
       </label>
       <button type="button" class="btn" id="susp-shaker-sweep" aria-pressed="true"></button>
+      <button type="button" class="btn" id="susp-shaker-pause" aria-pressed="false">${t('Пауза')}</button>
       <label class="check"><input type="checkbox" id="susp-shaker-tyre" checked /> ${t('Демпфування шини')} <span class="susp-note" id="susp-shaker-tyre-value"></span></label>
       <dl class="susp-readout" id="susp-shaker-numbers">
         ${row('susp-shaker-body', t('Частота кузова'))}
@@ -85,6 +86,8 @@ export class ShakerScene {
   private sim: QuarterSim | null = null;
   private dirty = true;
   private sweeping = true;
+  /** Whether the post moves; its measurements and curves do not wait for it. */
+  private shaking = true;
   private sweepDir = 1;
   /** The frequency the slider asks for and the one the post shakes at, gliding after it, Hz. */
   private targetHz = SHAKER_BAND_HZ[0];
@@ -109,9 +112,16 @@ export class ShakerScene {
       this.setSweeping(false);
       this.targetHz = hzOfSlider(Number((e.target as HTMLInputElement).value));
       this.writeHz();
+      this.setShaking(true);
     });
-    this.$('susp-shaker-sweep').addEventListener('click', () => this.setSweeping(!this.sweeping));
+    this.$('susp-shaker-sweep').addEventListener('click', () => {
+      this.setSweeping(!this.sweeping);
+      this.setShaking(true);
+    });
+    this.$('susp-shaker-pause').addEventListener('click', () => this.setShaking(!this.shaking));
     this.$<HTMLInputElement>('susp-shaker-tyre').addEventListener('change', (e) => this.setTyreDamping((e.target as HTMLInputElement).checked));
+    this.sliderAt = sliderOfHz(this.targetHz);
+    this.slider.value = String(this.sliderAt);
     this.setSweeping(true);
     this.writeHz();
   }
@@ -200,7 +210,7 @@ export class ShakerScene {
   frame(dt: number | null, f: CornerFrame): boolean {
     const sim = this.sim;
     if (!sim) return false;
-    if (dt !== null) {
+    if (dt !== null && this.shaking) {
       let left = Math.min(MAX_FRAME_S, dt);
       if (this.sweeping) {
         const rate = (LOG_BAND[1] - LOG_BAND[0]) / SWEEP_S;
@@ -242,6 +252,14 @@ export class ShakerScene {
   resize(): void {
     this.bodyChart.resize();
     this.tyreChart.resize();
+  }
+
+  /** Moves the post or stops it where it is. */
+  setShaking(on: boolean): void {
+    this.shaking = on;
+    const button = this.$('susp-shaker-pause');
+    button.setAttribute('aria-pressed', String(!on));
+    button.textContent = on ? t('Пауза') : t('Продовжити');
   }
 
   private setSweeping(on: boolean): void {

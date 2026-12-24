@@ -10,6 +10,11 @@
   overflow: hidden;
 }
 
+/* The page's main landmark: the picture, the name and the tools over it. It makes no box of its own. */
+.page-main {
+  display: contents;
+}
+
 .stage-canvas {
   position: absolute;
   inset: 0;
@@ -339,6 +344,16 @@ button.chip {
   border-radius: 3px;
   padding: 1px 8px;
   background: rgba(14, 42, 51, 0.72);
+  /* The way back gives up its room before a tab of the section is cut: it takes fewer words (menu.ts), and holds its
+   * width only at its shortest. */
+  flex: 0 1000 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.back-to-car[data-shortest] {
+  flex-shrink: 0;
+  max-width: 60%;
 }
 
 .back-to-car:hover {
@@ -785,6 +800,12 @@ input[type='range']::-moz-range-thumb {
   margin: 0;
 }
 
+/* A slider in a panel has a line of its own. */
+.panel input[type='range'],
+.results-panel input[type='range'] {
+  width: 100%;
+}
+
 /* The line under every panel's head: what kind of model the page shows (model-note.ts). */
 .model-note {
   flex: none;
@@ -1078,10 +1099,36 @@ input[type='range']::-moz-range-thumb {
     --top-h: 46px;
   }
 
+  /* The panel scrolls as a whole, so the note about the models goes with the text; its head and tabs stay. */
   .panel {
+    display: block;
     width: 100%;
     bottom: 0;
     z-index: 12;
+    overflow-y: auto;
+    scrollbar-color: var(--petrol-lit) transparent;
+    scrollbar-width: thin;
+  }
+
+  .panel > .panel-scroll {
+    overflow: visible;
+  }
+
+  /* A long button (a page's demonstration) breaks its words instead of making the panel wider than the phone. */
+  .panel > .panel-scroll .btn {
+    white-space: normal;
+  }
+
+  .panel > .panel-head,
+  .panel > .panel-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--petrol);
+  }
+
+  .panel > .panel-tabs {
+    top: var(--top-h);
   }
 
   .dash {

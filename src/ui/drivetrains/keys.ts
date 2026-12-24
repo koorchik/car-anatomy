@@ -18,9 +18,6 @@ export function drivetrainKeys(actions: { toggle(): void; mute?(): boolean }, la
       codes: ['Space'],
       label,
       down: (event) => {
-        // A focused button or link takes Space itself, as a keyboard expects.
-        const el = event.target as { closest?: (selector: string) => unknown } | null;
-        if (typeof el?.closest === 'function' && el.closest('button, a[href], [role="button"], select')) return false;
         event.preventDefault();
         if (!event.repeat) actions.toggle();
         return true;

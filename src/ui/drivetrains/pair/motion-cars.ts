@@ -38,7 +38,7 @@ export interface MotionCar {
   readonly cg: Vec3;
   /** From the front axle to the nose, m. */
   readonly noseM: number;
-  overlayCar(model: DrivelineModel): OverlayCar;
+  overlayCar: (model: DrivelineModel) => OverlayCar;
   /** A run of this car as the frames of its model: with a body that only pitches (the start) or leans too (the turn). */
   pose(kind: 'start' | 'turn', record: K2Record, ground: MotionGround, drawn: OverlayCar): LaunchPose;
 }

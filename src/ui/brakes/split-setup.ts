@@ -7,6 +7,7 @@ import { DELAY_DEFAULT } from '../../brakes/split.ts';
 import { Kmh, RadS, S } from '../../brakes/units.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import type { StopRequest } from '../../data/brake-stops.ts';
+import { chassisCarById } from '../../data/chassis.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { readChanges, tyresOf, writeChanges } from './setup.ts';
@@ -107,6 +108,13 @@ export function splitRequest(car: string, s: SplitSetup): StopRequest {
   };
 }
 
+/** The steering wheel turns this many times further than the front wheels about the straight, as the car's chassis record has it. */
+export function steeringRatioOf(car: string): number {
+  const steering = chassisCarById(car)?.steering;
+  if (!steering || !('ratioCentre' in steering)) throw new Error(`${car}: no published steering ratio`);
+  return steering.ratioCentre;
+}
+
 /** The same stop with the hands the other way about: what the scene lays beside it until the visitor keeps one of his own. */
 export const otherHands = (s: SplitSetup): SplitSetup => ({ ...s, steers: !s.steers });
 
@@ -115,6 +123,6 @@ export const otherHands = (s: SplitSetup): SplitSetup => ({ ...s, steers: !s.ste
  * hold it (tests/brakes-split-scene.test.ts). Both cars can be lost and held; only the moment differs.
  */
 export const LATE_HANDS: Readonly<Partial<Record<BrakePageId, Pick<SplitSetup, 'splitKmh' | 'handDelay'>>>> = {
-  fixed: { splitKmh: 80, handDelay: 0.5 },
+  fixed: { splitKmh: 80, handDelay: 0.6 },
   floating: { splitKmh: 60, handDelay: 0.7 },
 };

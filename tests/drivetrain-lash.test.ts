@@ -201,5 +201,7 @@ describe('the shunt on every car the gearbox pages drive', () => {
     }
     expect(worn.knocks[0]!).toBeGreaterThan(first.knocks[0]!);
     expect(worn.clunkJ).toBeGreaterThan(first.clunkJ);
+    // The gap has no stiffness of its own, so the page says the swing stays as fast. Spinning tyres would give another.
+    expect(Math.abs(worn.shuntHz / first.shuntHz - 1)).toBeLessThan(0.15);
   }, 60_000);
 });

@@ -18,7 +18,7 @@ const catalogue = await engines.catalogue();
 /** A whole engine page, as the shell would draw it for a section on the shared regions. */
 function full(hash = '#/engines/b6/porsche-cayman-981-3-4'): TitleBlockModel {
   return {
-    crumbs: { back: { href: '#/car/bmw-m3-e30', label: '← До авто' }, tabs: [{ key: 'catalogue', label: 'Каталог', href: '#/engines/v8-cross', current: true }, { key: 'designer', label: 'Свій двигун', href: '#/designer', current: false }] },
+    crumbs: { back: { href: '#/car/bmw-m3-e30', label: '← До авто' }, tabs: [{ key: 'catalogue', label: 'Каталог', href: '#/engines/v8-cross', current: true }, { key: 'designer', label: 'Конструктор двигуна', href: '#/designer', current: false }] },
     title: 'Опозитна шістка',
     sub: 'Porsche Cayman (981)',
     ...itemNavModel(engines, catalogue, parseRoute(hash)),
@@ -36,8 +36,8 @@ describe('the title block', () => {
   });
 
   it('leaves out a row with nothing to show', () => {
-    expect(regionsOf(titleBlockHtml({ title: 'Свій двигун' }))).toEqual(['title']);
-    const designer = { title: 'Свій двигун', ...itemNavModel(engines, catalogue, parseRoute('#/designer')) };
+    expect(regionsOf(titleBlockHtml({ title: 'Конструктор двигуна' }))).toEqual(['title']);
+    const designer = { title: 'Конструктор двигуна', ...itemNavModel(engines, catalogue, parseRoute('#/designer')) };
     expect(regionsOf(titleBlockHtml(designer))).toEqual(['title', 'item-nav']);
     // One mode is no choice, and one variant no list.
     expect(regionsOf(titleBlockHtml({ title: 'x', modes: [{ key: 'a', label: 'a', href: '#/', current: true }], actions: [] }))).toEqual(['title']);
@@ -101,8 +101,8 @@ describe('the title block', () => {
     const dyno = titleBlockHtml(designerTitle('Мій двигун', 'x', true));
     expect(dyno).toMatch(/<a href="#\/designer\?m=dyno" aria-current="page" data-replace>На стенді<\/a>/);
     expect(dyno).toMatch(/<a href="#\/designer" data-replace>Огляд<\/a>/);
-    // The design's name is the visitor's own text, the h1 shows it as text.
-    expect(titleBlockHtml(designerTitle('<b>V12</b>', 'x & y', false))).toContain('<h1 data-region="title">&lt;b&gt;V12&lt;/b&gt;</h1><p class="title-sub" data-region="sub">x &amp; y</p>');
+    // The design's name is the visitor's own text, the line shows it as text.
+    expect(titleBlockHtml(designerTitle('<b>V12</b>', 'x & y', false))).toContain('<h1 data-region="title">Конструктор двигуна</h1><p class="title-sub" data-region="sub">&lt;b&gt;V12&lt;/b&gt; · x &amp; y</p>');
   });
 
   it('shows an inactive mode without a link, with its reason, still reachable from the keyboard', () => {
@@ -122,7 +122,12 @@ describe('the title block', () => {
     });
     const actions = html.match(/<div class="page-actions" data-region="actions">(.*)<\/div><\/div>$/)![1]!;
     expect(actions).toMatch(/^<button class="btn" type="button" data-action="demos">/);
-    expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button></div>');
+    expect(actions).toContain('<div class="action-chips" role="group" aria-label="Системи авто" data-fold-rows="1"><button class="chip" type="button" data-action="system:engine" aria-pressed="true">Двигун</button><button class="chip" type="button" data-action="system:body" aria-pressed="false">Кузов</button><button class="chip chip-more" type="button" data-chip-more aria-expanded="false" hidden></button></div>');
+  });
+
+  it('names a row of chips before them and keeps the rest of it behind «ще N ▾», where the page asks', () => {
+    const html = titleBlockHtml({ title: 'x', actions: [{ key: 'type:a', label: 'Самоблок', hint: 'Повний привід, самоблок', run: () => undefined, chips: 'Відкрити тип', named: true }] });
+    expect(html).toContain('<div class="action-chips" role="group" aria-label="Відкрити тип"><span class="chip-label" aria-hidden="true">Відкрити тип:</span><button class="chip" type="button" data-action="type:a" title="Повний привід, самоблок">Самоблок</button><button class="chip chip-more" type="button" data-chip-more aria-expanded="false" hidden></button></div>');
   });
 
   it('folds a row of chips behind one button that names the chip pressed', () => {
@@ -132,5 +137,7 @@ describe('the title block', () => {
     expect(row(false)).toContain('<button class="btn chips-open" type="button" aria-expanded="false" aria-label="Системи авто">Системи ▾</button>');
     expect(row(true)).toContain('aria-label="Системи авто: Двигун">Системи: Двигун ▾</button>');
     expect(row(false)).toContain('<div class="action-chips" role="group" aria-label="Системи авто" hidden>');
+    // Opened, it shows them all: no 'N more ▾' inside a row that has a button of its own.
+    expect(row(false)).not.toContain('data-chip-more');
   });
 });

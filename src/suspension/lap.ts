@@ -31,7 +31,7 @@ import { BarGauge } from '../shared/units.ts';
 import { onBothAxles, type AxleSizes, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { cgHeightM, type CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
-import { newGripLimit, simulateLap, type GripLimit, type GripModel, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
+import { newGripLimit, simulateLap, type AxleGripModel, type GripLimit, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
 import type { Powertrain } from '../vehicle/powertrain.ts';
 import { aeroDragN, roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
@@ -239,10 +239,13 @@ function refitted(car: CarBody, tyre: TyreSpec, made: CarBody): GripChassis {
 
 const slippery = (tyre: Tyre, share: number): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * share, LMUY: tyre.set.LMUY * share } });
 
-/** The same tyres on a road with a share of their dry friction (SURFACE_MU, or surfaceShare of a type), as every peak of the shared model takes it. */
-export const onSurface = (grip: GripChassis, share: number): GripChassis => ({
+/**
+ * The same tyres on a road with a share of their dry friction (SURFACE_MU, or surfaceShare of a type), as every peak of
+ * the shared model takes it. The rear axle's own share is for standing water, which lifts a wider tyre earlier.
+ */
+export const onSurface = (grip: GripChassis, share: number, rearShare = share): GripChassis => ({
   ...grip,
-  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], share)],
+  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], rearShare)],
 });
 
 /**
@@ -335,24 +338,33 @@ export function axleGripLimit(gc: GripChassis, v: number, ax: number, ay: number
   return peaksAt(gc, out);
 }
 
-/** Each axle's peak forces at the wheel loads already in `out`. */
-function peaksAt(gc: GripChassis, out: AxleGrip): AxleGrip {
+const OWN_FRICTION = [1, 1] as const;
+
+/** Each axle's peak forces at the wheel loads already in `out`, the axles' friction at a share of the tyres' own. */
+function peaksAt(gc: GripChassis, out: AxleGrip, friction: readonly [number, number] = OWN_FRICTION): AxleGrip {
   const fz = out.fz;
   for (let k = 0; k < 2; k++) {
     const p = gc.tyres[k as 0 | 1].set;
-    out.lateralN[k] = lateralPeakN(p, fz[2 * k]!) + lateralPeakN(p, fz[2 * k + 1]!);
-    out.longitudinalN[k] = longitudinalPeakN(p, fz[2 * k]!) + longitudinalPeakN(p, fz[2 * k + 1]!);
+    const mu = friction[k]!;
+    out.lateralN[k] = lateralPeakN(p, fz[2 * k]!, 0, mu) + lateralPeakN(p, fz[2 * k + 1]!, 0, mu);
+    out.longitudinalN[k] = longitudinalPeakN(p, fz[2 * k]!, 0, mu) + longitudinalPeakN(p, fz[2 * k + 1]!, 0, mu);
   }
   return out;
 }
 
 /** The lap's grip limit from a chassis (src/vehicle/lap.ts, GripModel). */
-export function gripModel(gc: GripChassis): GripModel {
+export function gripModel(gc: GripChassis): AxleGripModel {
   const g = newAxleGrip();
   const m = gc.massKg;
+  const friction: [number, number] = [1, 1];
   return {
+    friction(front: number, rear: number): void {
+      friction[0] = front;
+      friction[1] = rear;
+    },
     limit(v: number, ax: number, ay: number, n: number, out: GripLimit): void {
-      axleGripLimit(gc, v, ax, ay, n, g);
+      wheelLoads(gc, v, ax, ay, n, g.fz);
+      peaksAt(gc, g, friction);
       let ayMax = Infinity;
       let brake = 0;
       let drive = 0;
