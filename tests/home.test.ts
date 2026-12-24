@@ -129,9 +129,10 @@ describe('home', () => {
       expect(summary.all).toBe(allLabel(catalogue.words, catalogue.count()));
       expect(summary.all).toMatch(/^Усі .+: \d+$/);
       // A comparison is not one of the items it compares: its link says so instead of naming one.
-      const compares = entry.pages![0]!.key === 'compare';
+      const opens = parseRoute(entry.pages![0]!.href);
+      const compares = entry.pages![0]!.key === 'compare' || entry.kind(opens) === 'tool';
       if (compares) expect(summary.first, entry.id).toBeNull();
-      else expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title() ?? null);
+      else expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(opens)?.item)?.title() ?? null);
       const markup = sectionCardHtml(card, summary);
       // The count is the way to that table: the shell opens it over the section's first page.
       expect(markup).toContain(`<a href="${card.href}" data-table>${summary.all}<`);
@@ -141,6 +142,7 @@ describe('home', () => {
       // Its designer and its other pages, under their tabs' names.
       for (const page of entry.pages!.slice(1)) expect(markup, `${entry.id}/${page.key}`).toContain(`href="${page.href}">${tabLabel(`${entry.id}/${page.key}`)}<`);
     }
+    expect(SUMMARIES.tyres!.first).toBeNull();
     // The whole car first, as the menu has it.
     expect(/<article class="home-card section-card" data-section="([^"]*)">/.exec(html)![1]).toBe('car');
   });

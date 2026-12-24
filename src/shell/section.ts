@@ -12,7 +12,7 @@ import type { Stage } from '../scene/stage.ts';
 import type { FreezeOptions } from './freeze.ts';
 import type { Router } from './router.ts';
 import type { Route, SectionId } from './routes.ts';
-import type { PanelFrameSpec } from './panels.ts';
+import type { PanelFrameSpec, PanelTab } from './panels.ts';
 import type { SoundLevel } from './sound-level.ts';
 import type { TitleState } from './title-block.ts';
 
@@ -129,9 +129,10 @@ export interface PanelControl {
   setOpen(side: PanelSide, open: boolean): void;
   /**
    * Opens a side panel for something in it that the page is about to point at (a figure's cause, its slider), and lays
-   * the page out. On a phone, where the panels lie over each other, the other one closes.
+   * the page out. On a phone, where the panels lie over each other, the other one closes. `tab` also turns the framed
+   * right panel to the tab the thing is in.
    */
-  reveal(side: PanelSide): void;
+  reveal(side: PanelSide, tab?: PanelTab): void;
   /** Lays the page out again: the panels from Section.layout, the stage's insets, then Section.laidOut. */
   relayout(): void;
   /**

@@ -176,7 +176,7 @@ TCS, 175/65 R14 T, 80–0 на мокрому [П, 1]:
 | UHP проти трьох напівсліків, BMW M2, 80–0 | 29 проти 38–43 м | [П, 7а] |
 | Cup 2 / Cup 2 R / слік, BMW M2 CS, 100–0 | 47,0 / 55,5 / 89,9 м | [В, 32] |
 | A052 (200TW) там само | 47,2 м | [В, 32] |
-| Позашляхова (найкраща AT) проти всесезонної, 80–0 | +6 м | [В, 33] |
+| Позашляхова (найкраща AT) проти всесезонної, 80–0 | +6 м | [П, 33] |
 
 ### Сухе
 
@@ -330,7 +330,7 @@ TCS, 175/65 R14 T, 80–0 на мокрому [П, 1]:
 30. KIT, модель зносу, <https://publikationen.bibliothek.kit.edu/1000181766/160106917> (витяг)
 31. Tire Rack, глибина протектора, <https://www.tirerack.com/upgrade-garage/how-much-does-tire-tread-depth-affect-wet-braking> (витяг)
 32. AutoBild sportscars 2026, BMW M2 CS, <https://www.tyrereviews.com/Tyre-Tests/2026-AutoBild-Track-Day-Tyre-Test.htm> (витяг)
-33. ADAC 2025, позашляхові, <https://www.tyrereviews.com/Tyre-Tests/2025-ADAC-All-Terrain-Tire-Test.htm> (витяг)
+33. ADAC 2025, позашляхові, <https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/spezielle-reifentests/all-terrain-reifen-test/> (прочитано 2026-12-23; витяг: <https://www.tyrereviews.com/Tyre-Tests/2025-ADAC-All-Terrain-Tire-Test.htm>)
 34. ADAC, <https://presse.adac.de/meldungen/adac-ev/technik/winterreifen-im-sommer-keine-gute-idee.html>
 35. ADAC 2024, літні, <https://www.tyrereviews.com/Tyre-Tests/2024-ADAC-Summer-Tyre-Test.htm> (витяг)
 36. Car and Driver, Corvette E-Ray, у викладі aol.com (витяг)

@@ -209,7 +209,11 @@ export class Shell {
       setOpen: (side, open) => {
         if (!this.demoRoom.holds(side, open)) this.open[side] = open;
       },
-      reveal: (side) => {
+      reveal: (side, tab) => {
+        if (tab && this.shown) {
+          this.panelTab.set(this.shown.id, tab);
+          this.applyFrame();
+        }
         const other = side === 'right' ? 'left' : 'right';
         const over = phoneLayout() && this.open[other];
         this.demoRoom.chosen(side, true);

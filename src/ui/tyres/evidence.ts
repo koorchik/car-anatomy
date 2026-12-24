@@ -23,7 +23,7 @@ function conditions({ car, size, road }: TyreTest): string {
   return [car, size, at].filter(Boolean).join(', ');
 }
 
-function sourceHtml({ source }: TyreTest): string {
+export function sourceHtml({ source }: Pick<TyreTest, 'source'>): string {
   const { title, url } = TYRE_SOURCES[source] as { title: string; url: string | null };
   return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title);
 }

@@ -116,7 +116,7 @@ export const TYRE_SOURCES = {
   },
   'tirerack-tread': { title: 'Tire Rack, tread depth in the wet', url: 'https://www.tirerack.com/upgrade-garage/how-much-does-tire-tread-depth-affect-wet-braking' },
   'autobild-m2cs': { title: 'AutoBild sportscars, Track Day Tyre Test 2026', url: 'https://www.tyrereviews.com/Tyre-Tests/2026-AutoBild-Track-Day-Tyre-Test.htm' },
-  'adac-at': { title: 'ADAC, All-Terrain Tire Test 2025', url: 'https://www.tyrereviews.com/Tyre-Tests/2025-ADAC-All-Terrain-Tire-Test.htm' },
+  'adac-at': { title: 'ADAC, All-Terrain-Reifen im Test, 2025', url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/spezielle-reifentests/all-terrain-reifen-test/' },
   'adac-summer': { title: 'ADAC, Summer Tyre Test 2024', url: 'https://www.tyrereviews.com/Tyre-Tests/2024-ADAC-Summer-Tyre-Test.htm' },
   'car-and-driver': { title: 'Car and Driver, Corvette E-Ray', url: null },
   'bmw5-tv': { title: 'A television test of a BMW 5 Series (motor-talk.de)', url: null },
@@ -224,6 +224,12 @@ export const TYRE_TESTS: readonly TyreTest[] = [
     { id: 'vti-cold-nordic', type: 'nordic', surface: 'ice', road: degrees(-14, -1), figure: friction(0.09, 0.25) },
     { id: 'vti-cold-studded', type: 'studded', surface: 'ice', road: degrees(-14, -1), figure: friction(0.14, 0.26) },
   ]),
+  // Eight all-terrain tyres beside one passenger car's all-season tyre: the best of them in the wet, which stopped in
+  // "just under 40 metres", and the worst.
+  ...from('adac-at', 'measured', [
+    { id: 'adac-wet-offroad', type: 'offroad', surface: 'wet', figure: longer(80, 6, 'allseason') },
+    { id: 'adac-wet-offroad-worst', type: 'offroad', surface: 'wet', figure: stop(80, 48.8) },
+  ], { size: '225/65 R17' }),
 
   // Excerpts from here on.
   ...from('motor-authority', 'unchecked', [
@@ -247,7 +253,6 @@ export const TYRE_TESTS: readonly TyreTest[] = [
     { id: 'eray-street', type: 'street', surface: 'dry', figure: skidpad(1.08) },
   ], { car: 'Chevrolet Corvette E-Ray' }),
   ...from('tirerack-pressure', 'unchecked', [{ id: 'm2-skidpad-semi', type: 'semi', surface: 'dry', car: 'BMW M2', figure: skidpad(1.12) }]),
-  ...from('adac-at', 'unchecked', [{ id: 'adac-wet-offroad', type: 'offroad', surface: 'wet', figure: longer(80, 6, 'allseason') }]),
   // Seven types of one brand; the speed the stops began at was not in the excerpt. The seventh is an all-season tyre
   // without the snowflake mark (60.2 m on snow), a kind the site has no type for.
   ...from('tr-seven-types', 'unchecked', [

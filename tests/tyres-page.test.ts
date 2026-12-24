@@ -29,12 +29,12 @@ const at = (change: Partial<CompareState> = {}): Comparison => compare(allowed({
 const lost = (c: Comparison): string[] => c.lanes.filter((lane) => lane.outcome === 'leaves').map((lane) => lane.type);
 
 describe('the address', () => {
-  it('opens the comparison, the types that have a page and the laps against the clock', () => {
+  it('opens the comparison, every type close by and the laps against the clock', () => {
     expect(parseRoute('#/tyres')).toEqual({ section: 'tyres', page: 'compare', path: [], query: {} });
     expect(parseRoute('#/tyres/semi')).toEqual({ section: 'tyres', page: 'catalogue', path: ['semi'], query: {} });
     expect(parseRoute('#/tyres/attack')).toEqual({ section: 'tyres', page: 'attack', path: [], query: {} });
-    // A type without a page yet, the laps and what is no type at all are no page of the catalogue: the types' page sends the others to the comparison.
-    for (const hash of ['#/tyres/winter', '#/tyres/attack', '#/tyres/attack/winter', '#/tyres/none']) expect(TYRE_CATALOGUE.locate(parseRoute(hash)), hash).toBeNull();
+    // The laps, the racing wet and what is no type at all are no page of the catalogue: the types' page sends such an address to the comparison.
+    for (const hash of ['#/tyres/rain', '#/tyres/attack', '#/tyres/attack/winter', '#/tyres/none']) expect(TYRE_CATALOGUE.locate(parseRoute(hash)), hash).toBeNull();
     const entry = SECTIONS.find((s) => s.id === 'tyres')!;
     expect(entry.pages).toEqual([{ key: 'compare', href: '#/tyres' }, { key: 'catalogue', href: '#/tyres/street' }, { key: 'attack', href: '#/tyres/attack' }]);
     expect(SECTIONS.map((s) => s.id).indexOf('tyres')).toBe(SECTIONS.map((s) => s.id).indexOf('suspensions') + 1);
@@ -79,8 +79,9 @@ describe('the address', () => {
     expect(stateOf({ y: btoa('{"speed":1}') }).speed).toBe(SPEED.min);
   });
 
-  it('walks the types with a page, and in the comparison all of them, with its car and its road', () => {
-    expect(TYRE_CATALOGUE.items().map((item) => item.id)).toEqual([...OPEN_TYRE_PAGES]);
+  it('walks every type, on its page and in the comparison, with its car and its road', () => {
+    expect(TYRE_CATALOGUE.items().map((item) => item.id)).toEqual([...TYRE_IDS]);
+    expect(OPEN_TYRE_PAGES).toEqual([...TYRE_IDS]);
     let first: TyreId = 'winter';
     const met: string[] = [];
     for (let i = 0; i < TYRE_IDS.length; i++) {
