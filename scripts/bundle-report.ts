@@ -52,6 +52,7 @@ const LAYERS = 'src/scene/systems/index.ts';
 
 // A page needs what it asks for as it opens: an engine with variable valve gear shows the valve gear's labels at once,
 // and the oil on track switches the oil layer on.
+// A chunk of a page that no path names fails the report (PAGE_CHUNK), so a new page comes with its limits.
 const PAGES: PagePath[] = [
   // The empty address: the loader with what it imports (registry, t() with UI_EN) and the home page's chunk, without the shell and Three.js (src/main.ts).
   { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: { uk: 76.2, en: 83.9 }, shell: false },
@@ -63,21 +64,38 @@ const PAGES: PagePath[] = [
   { id: 'sump', label: 'олива на треку', exists: ENGINES, modules: [ENGINES, 'src/ui/sump/sump-page.ts', LAYERS], limit: { uk: 733.3, en: 817.2 } },
   { id: 'cylinder', label: 'усередині циліндра', exists: 'src/ui/cylinder/cylinder-page.ts', modules: [ENGINES, 'src/ui/cylinder/cylinder-page.ts'], limit: { uk: 562.1, en: 626.4 } },
   { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/pages.ts'], limit: { uk: 525.1, en: 605.8 } },
+  { id: 'gearbox-car', label: 'коробка в авто', exists: 'src/ui/gearboxes/car-mode.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/car-mode.ts'], limit: { uk: 657.7, en: 740.3 } },
+  // A gearbox page with a section of its own (src/ui/gearboxes/own-pages.ts) comes after the gearboxes' host, which holds the manual pages.
+  { id: 'automatic', label: 'автомат', exists: 'src/ui/gearboxes/automatic/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/automatic/section.ts'], limit: { uk: 668.9, en: 761.3 } },
+  { id: 'cvt', label: 'варіатор', exists: 'src/ui/gearboxes/cvt/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/cvt/section.ts'], limit: { uk: 659.5, en: 747 } },
+  { id: 'dct', label: 'два зчеплення', exists: 'src/ui/gearboxes/dct/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/dct/section.ts'], limit: { uk: 663.8, en: 754.1 } },
+  { id: 'power-split', label: 'гібрид', exists: 'src/ui/gearboxes/power-split/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/power-split/section.ts'], limit: { uk: 666.6, en: 756.8 } },
+  { id: 'sequential', label: 'кулачкова коробка', exists: 'src/ui/gearboxes/sequential/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/sequential/section.ts'], limit: { uk: 564, en: 652 } },
+  { id: 'differential', label: 'диференціал', exists: 'src/ui/gearboxes/differential/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/differential/section.ts'], limit: { uk: 671.8, en: 767.3 } },
+  { id: 'gearbox-designer', label: 'конструктор коробки', exists: 'src/ui/gearbox-designer/page.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearbox-designer/page.ts'], limit: { uk: 653.1, en: 761.4 } },
   { id: 'drivetrains', label: 'приводи', exists: 'src/ui/drivetrains/section.ts', modules: ['src/ui/drivetrains/section.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 360.4, en: 370 } },
   { id: 'layout', label: 'компоновка приводу', exists: 'src/ui/drivetrains/layout/page.ts', modules: ['src/ui/drivetrains/layout/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 842.5, en: 1065.2 } },
   { id: 'drive-designer', label: 'конструктор приводу', exists: 'src/ui/drivetrains/designer/page.ts', modules: ['src/ui/drivetrains/designer/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 736.4, en: 928.6 } },
   { id: 'pair', label: 'дві схеми поруч', exists: 'src/ui/drivetrains/pair/page.ts', modules: ['src/ui/drivetrains/pair/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 758.6, en: 946.6 } },
   { id: 'pair-motion', label: 'дві схеми в русі', exists: 'src/ui/drivetrains/pair/motion.ts', modules: ['src/ui/drivetrains/pair/motion.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 784.2, en: 972.3 } },
   { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: { uk: 645.6, en: 813.1 } },
+  { id: 'suspension-designer', label: 'конструктор підвіски', exists: 'src/ui/suspension-designer/page.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts', 'src/ui/suspension-designer/page.ts'], limit: { uk: 690.2, en: 876.3 } },
   { id: 'tyres', label: 'шини', exists: 'src/ui/tyres/section.ts', modules: ['src/ui/tyres/section.ts', 'src/ui/tyres/host.ts'], limit: { uk: 344.9, en: 353 } },
   { id: 'brake-designer', label: 'конструктор гальм', exists: 'src/ui/brakes/designer/page.ts', modules: ['src/ui/brakes/designer/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 810.4, en: 927.5 } },
   { id: 'brakes', label: 'гальма', exists: 'src/ui/brakes/section.ts', modules: ['src/ui/brakes/section.ts', 'src/ui/brakes/host.ts'], limit: { uk: 448, en: 487.8 } },
   { id: 'brake-stop', label: 'гальмівний шлях', exists: 'src/ui/brakes/stop/page.ts', modules: ['src/ui/brakes/stop/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 348.7, en: 388.5 } },
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).
   { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: { uk: 698.3, en: 859.3 } },
+  { id: 'lift', label: 'авто на підйомнику', exists: 'src/ui/car/lift-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lift-mode.ts'], limit: { uk: 816.3, en: 979.2 } },
+  { id: 'drive', label: 'їзда', exists: 'src/ui/car/drive-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/drive-mode.ts'], limit: { uk: 983.9, en: 1249.9 } },
+  { id: 'car-lap', label: 'коло авто', exists: 'src/ui/car/lap-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lap-mode.ts'], limit: { uk: 748.3, en: 935.9 } },
+  { id: 'car-designer', label: 'конструктор авто', exists: 'src/ui/car-designer/page.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car-designer/page.ts'], limit: { uk: 945.2, en: 1228.3 } },
   // «How a car works» opens on its card, then takes the overview's models without the overview's page.
   { id: 'how', label: 'як працює авто', exists: 'src/ui/how/page.ts', modules: ['src/ui/car/host.ts', 'src/ui/how/page.ts', 'src/ui/how/scene.ts', 'src/ui/how/about.ts', 'src/ui/how/figures.ts'], limit: { uk: 714.1, en: 875.1 } },
 ];
+
+/** By the names of their files, the lazy chunks that are pages: a section, or a page a section's host shows. */
+const PAGE_CHUNK = /^src\/ui\/.*\/([\w-]+-)?(page|pages|section)\.ts$/;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Arguments and the code to build
@@ -232,6 +250,10 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
     if (!p.built) continue;
     for (const lang of ['uk', 'en'] as const) if (p[lang] / 1000 > p.limit[lang]) failures.push(`${p.id} in ${lang} ${kb(p[lang])} kB > ${p.limit[lang]}`);
     if (!options.at) for (const m of p.lost) failures.push(`${p.id}: ${m} is no chunk of its own, so the path is not the page's`);
+  }
+  if (!options.at) {
+    const named = new Set(PAGES.flatMap((p) => p.modules));
+    for (const key of Object.keys(manifest)) if (manifest[key]!.isDynamicEntry && PAGE_CHUNK.test(key) && !named.has(key)) failures.push(`${key} is a page without a limit: add it to PAGES`);
   }
   if (!workletChecks.length) failures.push('no worklet chunk found');
   for (const w of workletChecks) {
