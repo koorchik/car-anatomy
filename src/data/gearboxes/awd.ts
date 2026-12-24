@@ -214,7 +214,7 @@ export const AUDI_0B5: GearboxRecord = {
         { teeth: [60, 37], module: 1.75, faceWidth: 18, output: 0 },
       ],
       reverse: { shares: 2, teeth: [21, 18, 53], output: 0, module: 2.75, faceWidth: 20, side: -1, cones: 3 },
-      final: { kind: 'bevel', teeth: [8, 33], module: 5.75, faceWidth: 28, shift: 0.5, side: -1, outputAhead: true },
+      final: { kind: 'bevel', teeth: [8, 33], module: 5.75, faceWidth: 28, shift: 0.55, side: -1, outputAhead: true },
     },
   },
   published: { ratios: [3.692, 2.238, 1.559, 1.175, 0.915, 0.745, 0.617], reverse: 2.944, ratedTorqueNm: null, centreMm: null, finalDrive: 4.657 },

@@ -102,8 +102,8 @@ const DQ250_GOLF_GTD: GearboxRecord = {
         { teeth: [41, 31], module: 1.75, faceWidth: 15, output: 1, shares: 4 },
       ],
       // First's 13 teeth drive the shaft's 33, its 14 drive the 22: 3.990. The second pair needs 3.5 mm to clear output
-      // shaft 2.
-      reverse: { shares: 1, teeth: [33, 14, 22], output: 1, module: 3.5, faceWidth: 16, side: -1, cones: 2 },
+      // shaft 2, and spur gears of 14 teeth keep the feet of their teeth only with a profile shift.
+      reverse: { shares: 1, teeth: [33, 14, 22], output: 1, module: 3.5, faceWidth: 16, shift: [0.2, -0.2], side: -1, cones: 2 },
       sleeves: [
         { id: '2-4', output: 0, front: 2, back: 4 },
         { id: '6-R', output: 1, front: 6, back: 'R' },
