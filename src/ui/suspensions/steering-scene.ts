@@ -395,15 +395,23 @@ export class SteeringScene {
     const example = this.car!.example;
     if (example?.unverified.includes('gear')) notes.push(t('Що механізм у цього авто саме такий, першоджерело не підтвердило; геометрія тяг і сошки типова.'));
     if (choice.car) {
-      const basis = this.car!.assistBasis;
+      const { assistBasis: basis, gearSwapped, gearStated } = this.car!;
+      if (gearSwapped === 'recirculating-ball') notes.push(t('Справжнє кермо цього авто має кулькову передачу із сошкою. На незалежній осі сцена вміє показати лише рейку, тож показує її.'));
+      else if (gearSwapped === 'worm-roller') notes.push(t('Справжнє кермо цього авто має черв’як з роликом і сошку. На незалежній осі сцена вміє показати лише рейку, тож показує її.'));
       // An era sets only the assist: the gear of a car without its steering example is the designer's typical one.
-      if (basis !== 'typical' && !example) notes.push(t('Механізм для цього авто не звірено: стоїть типовий.'));
+      if (basis !== 'typical' && !example && !gearStated) notes.push(t('Механізм для цього авто не звірено: стоїть типовий.'));
       notes.push(
-        basis === 'before-power'
-          ? t('Без підсилювача: серійних тоді ще не було.')
-          : basis === 'before-electric'
-            ? t('Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.')
-            : t('Механізм і підсилювач для цього авто не звірено: стоять типові.'),
+        basis === 'document'
+          ? axleOf(this.car!.design, 'F').assist === 'none'
+            ? t('За документами, підсилювача керма це авто не має.')
+            : t('Підсилювач такий, як у документах на це авто.')
+          : basis === 'before-power'
+            ? t('Без підсилювача: серійних тоді ще не було.')
+            : basis === 'before-electric'
+              ? t('Підсилювач гідравлічний: електричних тоді ще не було, а чи стояв гідравлічний на цьому авто, не звірено.')
+              : gearStated
+                ? t('Який саме підсилювач у цього авто, не звірено: стоїть типовий.')
+                : t('Механізм і підсилювач для цього авто не звірено: стоять типові.'),
         {
           ratio: t('Передатне число керма й діаметр розвороту цього авто опубліковані.'),
           turns: t('Оберти керма від упору до упору й діаметр розвороту цього авто опубліковані, а передатне число виходить із моделі.'),

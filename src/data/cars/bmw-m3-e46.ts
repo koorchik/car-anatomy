@@ -7,8 +7,8 @@
 // manual and a product cx x A of 0.688 m².
 // No EPA row is used and the top speed is limited, so the drag is the maker's Cd times the area, and the area is that
 // product over the rounded Cd 0.33: derived, so it stays unverified, though what the model reads, the product, is BMW's.
-// The weight split is an estimate: the press kit only calls it "nahezu 50 : 50", which allows 0.51 and does not measure
-// it. So is the CG height. No dimensions or packaging yet: the car is not in the overview.
+// The weight split is the training's: "50/50 weight distribution"; the press kit has "nahezu 50 : 50". The CG height is
+// an estimate. No dimensions or packaging yet: the car is not in the overview.
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
@@ -26,7 +26,7 @@ export const CAR: CarRecord = {
   massKg: 1495,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.51, cgHeightM: CG_CLASS_M.passenger, cgKnown: { method: 'class' }, wheelbaseM: 2.731, trackFrontM: 1.508, trackRearM: 1.525, inertia: null, seat: null },
+  body: { frontShare: 0.5, cgHeightM: CG_CLASS_M.passenger, cgKnown: { method: 'class' }, wheelbaseM: 2.731, trackFrontM: 1.508, trackRearM: 1.525, inertia: null, seat: null },
   tyre: { size: '225/45 ZR18', sizeRear: '255/40 ZR18', id: 'street' },
   roadLoad: null,
   aero: { cd: 0.33, areaM2: 2.085 },

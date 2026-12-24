@@ -8,6 +8,10 @@ export const SUSPENSION_TRAILING_ARM_EN: Record<string, string> = {
     'The springs of the front and rear wheel of one side sit in one horizontal cylinder, and rods tie them to the arms. When the front wheel climbs a bump, the cylinder shifts forward and presses the rear wheel of the same side down, so the body pitches less.',
   'Стабілізаторів поперечної стійкості немає: у формі омологації FIA 1965 року Citroën вписав у ці рядки лише інерційні гасителі коливань біля кожного колеса.':
     'There are no anti-roll bars: in the FIA homologation form of 1965 Citroën entered only the inertia dampers at each wheel in those rows.',
+  'Передні гальма стоять не в колесах, а на коробці передач, по обидва боки від диференціала, тож їхня маса підресорена. Кермо рейкове, без підсилювача.':
+    'The front brakes sit not in the wheels but on the gearbox, on either side of the differential, so their mass is sprung. The steering is a rack without assist.',
+  'За посібником Citroën з ремонту, споряджене авто важить 600 кг з лютого 1970 року, а раніше 535 кг. Дизайн бере 600 кг.':
+    'By Citroën’s repair manual the car ready to drive weighs 600 kg from February 1970 and 535 kg before. The design takes 600 kg.',
   'У конструкторі сайту немає важелів, що тягнуться вперед, тому спереду в цьому дизайні стоїть типова стійка, а сторінка показує задню вісь.':
     'The site’s designer has no arms that reach forward, so the front of this design is the typical strut, and the page shows the rear axle.',
   'Про поздовжні важелі':

@@ -27,7 +27,7 @@ export const SUSPENSION_MACPHERSON_EN: Record<string, string> = {
     'A MacPherson strut in front with a dual-axis knuckle: the wheel steers relative to the strut about its own axis, closer to the wheel, so the strut does not turn with it.',
   'Плече обкатки на осі колеса через це менше, ніж у звичайної стійки, і кермо менше смикає, коли 320 к.с. ідуть на передні колеса.':
     'The kingpin offset at the hub is smaller than a plain strut’s for it, and the steering tugs less when 320 hp go to the front wheels.',
-  'Ззаду багаторичажна підвіска, на обох осях стабілізатори.': 'A multi-link suspension at the rear, sway bars on both axles.',
+  'Ззаду багаторичажна підвіска, на обох осях стабілізатори: спереду трубчастий 29 мм зі стінкою 5 мм, ззаду суцільний 20,5 мм.': 'A multi-link suspension at the rear, sway bars on both axles: a 29 mm tube with a 5 mm wall in front, a solid 20.5 mm bar at the rear.',
   'Стійки Макферсон на обох осях. Задні колеса не повертаються, тож замість рульової тяги кожне тримає тяга сходження, закріплена на кузові.':
     'MacPherson struts on both axles. The rear wheels do not steer, so in place of a tie rod each is held by a toe link fixed to the body.',
   'Двигун стоїть між салоном і задньою віссю, а задня стійка займає мало місця впоперек і лишає йому простір.':

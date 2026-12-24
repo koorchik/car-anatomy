@@ -7,7 +7,8 @@
 //   rear in 1965, like the Corvette's, its half-axles jointed at both ends and the roll centre at half its height; 108
 //   in (2743 mm) wheelbase (Wikipedia, «Chevrolet Corvair»; its 2270–2305 lb are nearer to the shipping weights).
 //   Chevrolet's 1961 shop manual: a curb weight of 2422 lb for the lightest car, 54 in of tread on both axles, 6.50-13
-//   four-ply tyres, long and short control arms on ball joints in front. NHTSA's 1972 report (DOT HS-820 198, as the
+//   four-ply tyres, long and short control arms on ball joints in front; its section 12: at the front wheels 2° of
+//   caster, ½° of camber and 7° of steering axis inclination, a recirculating-ball gear of 18:1. NHTSA's 1972 report (DOT HS-820 198, as the
 //   research read it): understeer to about 0.4 g, the turn through neutral to oversteer between 0.4 and 0.5 g, a limit
 //   of control near 0.6 g, and no abnormal potential for loss of control, stable oversteer from 0.5 to 0.6 g; the tests
 //   ran from 1970 to the summer of 1972 on an early Corvair, a 1962 Falcon, a 1960 Valiant, a 1962 Beetle, a 1963
@@ -18,7 +19,7 @@
 //   (Wikipedia, «Volkswagen Beetle»); the tyre-pressure split it shared with the Corvair and the Dauphine
 //   (Wikipedia, «Swing axle»). Which later versions changed the rear and when is not checked, so the page stops at
 //   1967. The owner's manual of January 1963: tracks 1305 and 1288 mm, 5.60-15 tyres, a stabiliser between the lower
-//   torsion arms. FIA form 1269 (the 1200 from August 1963): 760 kg DIN with a full tank, 730 without fuel. FIA form
+//   torsion arms, a roller steering gear, 2.6 turns from lock to lock and a turning circle of about 11 m. FIA form 1269 (the 1200 from August 1963): 760 kg DIN with a full tank, 730 without fuel. FIA form
 //   5189 (model year 1968, still a swing axle, the same weight): 310 kg of the 760 in front, a 12 mm front bar, which
 //   stands in the design on the typical strut's arms. The centre of mass is NHTSA's 1971 Beetle (research), which the
 //   research warns is not a confirmed swing axle: it stands as an estimate. The designer has no front trailing arms.
@@ -49,9 +50,10 @@ const CORVAIR: PageCar = {
     drive: 'rwd',
     tyres: ['6.50-13', '6.50-13'],
     tyre: 'classic',
-    camberDeg: [0, 0],
+    camberDeg: [0.5, 0],
     layouts: ['double-wishbone', 'swing-axle'],
     bars: [false, false],
+    axles: [{ kpiDeg: 7, casterDeg: 2, steeringGear: 'recirculating-ball', boxRatio: 18 }, {}],
   }),
   engineAt: 'rear',
   facts: [
@@ -59,6 +61,7 @@ const CORVAIR: PageCar = {
     t('Висновок звіту 1972 року: керованість і стійкість Corvair 1960–1963 не дають ненормальної схильності до втрати керування чи перекидання, і він не гірший за деякі тогочасні авто.'),
     t('У 1962 році з’явився передній стабілізатор опцією, у 1964 він став серійним, а між задніми колесами поставили поперечну ресору, яка обмежує їхній розвал. З 1965 року задня підвіска зовсім нова, як у Corvette: піввісі мають шарніри з обох кінців, а центр крену вдвічі нижчий.'),
     t('За керівництвом Chevrolet 1961 року найлегше споряджене авто важить 2422 фунти (1099 кг), колія на обох осях 54 дюйми (1372 мм), а шини діагональні, 6.50-13. Висоти боковини такий розмір не каже, тож модель бере 95 % ширини, і це оцінка.'),
+    t('Те саме керівництво дає кути передніх коліс: нахил осі повороту 7°, поздовжній нахил 2°, розвал пів градуса назовні. Кермо має кулькову передачу 18 : 1 із сошкою, а не рейку.'),
   ],
   ...statedOf(STATED, 'swing-axle/chevrolet-corvair'),
 };
@@ -78,13 +81,14 @@ const BEETLE: PageCar = {
     camberDeg: [0, 0],
     layouts: ['macpherson', 'swing-axle'],
     bars: [true, false],
-    axles: [{ barMm: 12 }, {}],
+    axles: [{ barMm: 12, steeringGear: 'worm-roller' }, {}],
   }),
   engineAt: 'rear',
   facts: [
     t('Двигун ззаду, ззаду хитний міст на торсіонах. Спереду з кожного боку два поздовжні важелі, теж на торсіонах.'),
     t('Як і Corvair, ранній Beetle покладався на різний тиск у шинах: менший спереду й більший ззаду, щоб авто не мало надмірної поворотності. Накачані однаково шини повертали її назад.'),
     t('Споряджений Volkswagen 1200 важить 760 кг, і 41 % цієї ваги лежить на передній осі, за формами омологації FIA. Посібник власника 1963 року дає колію 1305 мм спереду й 1288 мм ззаду та діагональні шини 5.60-15. Спереду стоїть стабілізатор; його 12 мм узято з форми на 1968 модельний рік.'),
+    t('Кермо не рейкове: черв’як з роликом і сошка, 2,6 оберта від упору до упору, а діаметр розвороту близько 11 м, за тим самим посібником.'),
     t('Пізніші версії отримали іншу задню підвіску; з якого року яку, сторінка не звіряла й тому показує авто до 1967 року. Центр мас NHTSA виміряла на Beetle 1971 року, тож для раннього авто він лише орієнтир. Конструктор не має передніх поздовжніх важелів, тому спереду в дизайні типова стійка.'),
   ],
   ...statedOf(STATED, 'swing-axle/vw-beetle'),
