@@ -99,11 +99,31 @@ describe('the places of a page on its way', () => {
     expect(framePlace(parseRoute(hash))).toEqual({ right, left, dash });
   });
 
-  it('leaves the left panel out where the shell folds it: a window with room for one', () => {
+  // Measured at 1024 × 720: which of the two the page keeps where there is room for one.
+  it.each([
+    ['#/designer', 380, 0],
+    ['#/gearboxes/manual-rwd', 380, 0],
+    ['#/gearboxes/automatic', 0, 320],
+    ['#/gearboxes/power-split', 0, 320],
+    ['#/gearboxes/differential', 0, 320],
+    ['#/drivetrains', 380, 0],
+    ['#/drivetrains/pair', 0, 320],
+    ['#/drivetrains/fwd', 0, 320],
+    ['#/tyres/street', 380, 0],
+    ['#/brakes/fixed', 0, 320],
+    ['#/brakes/stop', 380, 0],
+    ['#/brakes/designer', 380, 0],
+  ])('%s, one panel', (hash, right, left) => {
+    expect(framePlace(parseRoute(hash), false, true)).toMatchObject({ right, left });
+  });
+
+  it('are one panel at most where the shell folds the other', () => {
     for (const hash of ADDRESSES) {
       const route = parseRoute(hash);
       const place = framePlace(route);
-      expect(framePlace(route, false, true), hash).toEqual({ ...place, left: 0 });
+      const one = framePlace(route, false, true);
+      expect(Math.min(one.left, one.right), hash).toBe(0);
+      expect(Math.max(one.left, one.right) > 0, hash).toBe(Math.max(place.left, place.right) > 0);
       expect(html(hash)).toBe(bootFrameHtml(route, SECTIONS, link, false, null, false));
     }
     expect(bootFrameHtml(parseRoute('#/gearboxes/manual-rwd'), SECTIONS, link, false, null, true)).not.toContain('boot-left');

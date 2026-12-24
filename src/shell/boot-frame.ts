@@ -40,13 +40,20 @@ const TOP_BAR = 52;
 /**
  * Where the panels of a route's page will stand. A section's own layout says it, but comes with its code; this is the
  * little the frame needs of it, and a page it is wrong about only moves its edges once when it comes. `narrow` is a
- * computer's window too narrow for both side panels (onePanel), where the shell folds the left one.
+ * computer's window too narrow for both side panels (onePanel), where one of them folds.
  */
 export function framePlace(route: Route, small = false, narrow = false): FramePlace {
   const place = desktopPlace(route);
   if (small) return { right: 0, left: 0, dash: place.dash ? PHONE_DASH : 0 };
-  return narrow && place.right ? { ...place, left: 0 } : place;
+  if (!narrow || !place.left || !place.right) return place;
+  return keepsFigures(route) ? { ...place, right: 0 } : { ...place, left: 0 };
 }
+
+/** Pages whose one panel in a narrow window is the figures on the left, not the article: they shut the right one themselves. */
+const keepsFigures = ({ section, page, path }: Route): boolean =>
+  (section === 'brakes' && page === 'catalogue') ||
+  (section === 'drivetrains' && (page === 'catalogue' || page === 'pair')) ||
+  (section === 'gearboxes' && page === 'catalogue' && ['automatic', 'power-split', 'differential'].includes(path[0] ?? ''));
 
 function desktopPlace({ section, page, path, query }: Route): FramePlace {
   const designer = page === 'designer';
