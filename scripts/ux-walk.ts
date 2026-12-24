@@ -6,7 +6,9 @@
 // nothing moves). On the home page it checks the
 // top bar instead (the name, the menu or ☰ and its sheet on a phone, «?», the language, all of it fitting) and a count
 // on every section's card. Every gearbox demonstration's address (?demo=, src/ui/gearboxes/demo-card.ts) is a screen
-// too, which must show the DemoCard under the page's h1. It reports the tools a section still draws outside the ToolRow
+// too, which must show the DemoCard under the page's h1 with the room of an open demonstration (src/shell/demo-room.ts):
+// the title folded to the h1, the right panel and the first visit's hint away, every step's words in sight without
+// scrolling (each step is walked), the page as it was once the card closes. It reports the tools a section still draws outside the ToolRow
 // and the panels' names too, which later stages bring in line. On a phone it also puts a finger to the page
 // (ux-touch.ts): a swipe over a designer's parameters leaves the design alone, and the tap that opens a system's card on
 // the car presses nothing else. Shots and the regions' contents land in .tmp/ux-walk/.
@@ -27,6 +29,7 @@ import { join, resolve } from 'node:path';
 import { launchChrome, openTab, sleep } from './cdp.ts';
 import { PAIR_SCREENS, walkPairs } from './ux-pairs.ts';
 import { swipeParameters, tapSystem } from './ux-touch.ts';
+import { walkDemo } from './ux-demo.ts';
 import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
 
 const REPO = resolve(import.meta.dirname, '..');
@@ -61,6 +64,7 @@ const SCREENS: Screen[] = [
   { id: 'sump', hash: '#/sump', kind: 'tool' },
   { id: 'sump-engine', hash: '#/sump/b6/porsche-718-gt4-4-0-pdk', kind: 'tool' },
   { id: 'cylinder', hash: '#/cylinder', kind: 'tool' },
+  { id: 'cylinder-steps', hash: '#/cylinder?demo=knock', kind: 'tool', demo: 'knock' },
   { id: 'cylinder-engine', hash: '#/cylinder/v8-flat', kind: 'tool' },
   { id: 'gbx-manual-rwd', hash: '#/gearboxes/manual-rwd', kind: 'catalogue' },
   { id: 'gbx-manual-transaxle', hash: '#/gearboxes/manual-transaxle', kind: 'catalogue' },
@@ -87,8 +91,8 @@ const SCREENS: Screen[] = [
   // The two of the pair on the move (stage W8): the Q5 beside the Macan, and the older Q5 beside the newer one.
   { id: 'drv-pair-launch', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=launch', kind: 'catalogue' },
   { id: 'drv-pair-corner', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=corner', kind: 'catalogue' },
-  { id: 'drv-pair-launch-steps', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=launch&demo=launch', kind: 'catalogue' },
-  { id: 'drv-pair-corner-steps', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=corner&demo=corner', kind: 'catalogue' },
+  { id: 'drv-pair-launch-steps', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=launch&demo=launch', kind: 'catalogue', demo: 'launch' },
+  { id: 'drv-pair-corner-steps', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=corner&demo=corner', kind: 'catalogue', demo: 'corner' },
   { id: 'drv-pair-q5-launch', hash: '#/drivetrains/pair/audi-q5-8r/audi-q5-fy?s=launch', kind: 'catalogue' },
   { id: 'drv-pair-q5-corner', hash: '#/drivetrains/pair/audi-q5-8r/audi-q5-fy?s=corner', kind: 'catalogue' },
   { id: 'drv-pair-then-launch', after: '#/drivetrains/pair', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=launch', kind: 'catalogue', own: { h1: 'Дві схеми поруч', article: 'Що ще робить їх різними' } },
@@ -126,9 +130,9 @@ const SCREENS: Screen[] = [
   // The address this page had among the gearboxes.
   { id: 'drv-moved-awd', hash: '#/gearboxes/awd/toyota-gr-yaris', kind: 'catalogue', own: { h1: 'Повний привід, муфта до задньої осі', article: 'під’єднує муфта' } },
   { id: 'drv-mr-launch', hash: '#/drivetrains/mr?s=launch', kind: 'catalogue' },
-  { id: 'drv-mr-launch-steps', hash: '#/drivetrains/mr?s=launch&demo=launch', kind: 'catalogue' },
+  { id: 'drv-mr-launch-steps', hash: '#/drivetrains/mr?s=launch&demo=launch', kind: 'catalogue', demo: 'launch' },
   { id: 'drv-mr-corner', hash: '#/drivetrains/mr?s=corner', kind: 'catalogue' },
-  { id: 'drv-mr-corner-steps', hash: '#/drivetrains/mr?s=corner&demo=corner', kind: 'catalogue' },
+  { id: 'drv-mr-corner-steps', hash: '#/drivetrains/mr?s=corner&demo=corner', kind: 'catalogue', demo: 'corner' },
   { id: 'drv-fr-corner', hash: '#/drivetrains/fr?s=corner', kind: 'catalogue' },
   { id: 'drv-centre-lsd-corner', hash: '#/drivetrains/centre-lsd?s=corner', kind: 'catalogue' },
   { id: 'drv-compare-then-mr', after: '#/drivetrains', hash: '#/drivetrains/mr?s=flow', kind: 'catalogue', own: { h1: 'Двигун у базі, привід назад', article: 'між кабіною й задньою віссю' } },
@@ -300,7 +304,7 @@ const PROBE = `(() => {
   const left = document.querySelector('#results-open');
   return {
     // The page's name is up and the section's catalogue has come (the button counts it).
-    ready: !!window.__app && h1s.some((h) => text(h)) && !!allButton,
+    ready: !!window.__app && h1s.some((h) => text(h)) && (!!allButton || shown(document.querySelector('#demo-card'))),
     h1: h1s.map(text),
     h1InTitleBlock: h1s.length > 0 && h1s.every((h) => block?.contains(h)),
     shellRegions,
@@ -421,14 +425,16 @@ function judge(screen: Screen, [width, height]: [number, number], r: Regions): {
   const phone = width <= 860;
   if (r.h1.length !== 1) hard.push(`${r.h1.length} visible h1 (${r.h1.join(' | ')})`);
   if (!r.h1InTitleBlock) hard.push('the h1 is not in the TitleBlock');
-  if (!phone && r.tabs > 1 && !r.crumbsShown) hard.push('the Crumbs are hidden on a desktop');
-  if (!r.all || !/^(Усі |All )/.test(r.all)) hard.push('no «Усі …» button');
-  if (screen.kind === 'catalogue' && r.neighbours === 'none') hard.push('no previous and next on a catalogue page');
+  if (!phone && !screen.demo && r.tabs > 1 && !r.crumbsShown) hard.push('the Crumbs are hidden on a desktop');
+  // An open demonstration folds the title to the h1: what it folds away is looked for once its card has closed.
+  if (!screen.demo && (!r.all || !/^(Усі |All )/.test(r.all))) hard.push('no «Усі …» button');
+  if (!screen.demo && screen.kind === 'catalogue' && r.neighbours === 'none') hard.push('no previous and next on a catalogue page');
   if (phone && r.titleBlockHeight > height * 0.34) hard.push(`TitleBlock ${r.titleBlockHeight}px, over 34 % of ${height}px`);
   if (r.scrollX) hard.push('the page scrolls sideways');
   const order = ['crumbs', 'title', 'sub', 'item-nav', 'variants', 'modes', 'actions'];
   const drawn = r.shellRegions.filter((x) => order.includes(x));
   if (drawn.join() !== order.filter((x) => drawn.includes(x)).join()) hard.push(`TitleBlock rows out of order: ${drawn.join(', ')}`);
+  if (screen.demo && drawn.join() !== 'title') hard.push(`the title is not folded under a demonstration: ${drawn.join(', ')}`);
   if (r.neighbours === 'legacy') soft.push('neighbours drawn by the section, not the shell yet');
   const groups = ['view', 'time', 'more'];
   if (r.toolGroups.join() !== groups.filter((g) => r.toolGroups.includes(g)).join()) hard.push(`ToolRow groups out of order: ${r.toolGroups.join(' → ')}`);
@@ -517,6 +523,7 @@ async function main(): Promise<void> {
             else if (!sheet.figures) verdict.hard.push("no figures at the top of the designer's sheet");
             verdict.hard.push(...(await swipeParameters(tab)));
           }
+          if (screen.demo) verdict.hard.push(...(await walkDemo(tab)));
           if (screen.id === 'car' && width <= 860) verdict.hard.push(...(await tapSystem(tab)));
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
           const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, errors: tab.errors };
