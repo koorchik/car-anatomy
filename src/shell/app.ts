@@ -11,6 +11,7 @@ import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
 import { ShellAudio } from './audio-host.ts';
 import { DashEdges, dashPage } from './dash-edges.ts';
+import { DemoRoom, dashFolds, demoCover, type DemoCover } from './demo-room.ts';
 import { ShellDemos } from './demos.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { ShellIdle } from './idle.ts';
@@ -90,6 +91,8 @@ export class Shell {
   private readonly tools: ShellToolRow;
   private readonly status: ShellStatus;
   private readonly demos: ShellDemos;
+  /** What the page gives up while a demonstration's card is open, and gets back (demo-room.ts). */
+  private readonly demoRoom = new DemoRoom();
   /** The key of the first view, whose name in the help of the keys follows the section shown. */
   private readonly solidKey: KeyBinding;
   private readonly scaleBar: ScaleBar;
@@ -178,18 +181,27 @@ export class Shell {
     this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote, what: elements.timeWhat, box: elements.speed.closest<HTMLElement>('.tool-group') });
     this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra });
     this.status = new ShellStatus({ box: elements.statusCards, strip: elements.statusStrip, list: elements.statusList });
-    const demos = new ShellDemos({ card: elements.demoCard, menu: elements.demoMenu }, router, () => this.nav?.redraw());
+    const demos = new ShellDemos(
+      { card: elements.demoCard, menu: elements.demoMenu },
+      router,
+      () => {
+        this.demoRoom.panels(this.demos.isOpen, this.open, window.innerWidth <= PHONE_WIDTH);
+        this.nav?.redraw();
+      },
+      () => this.demoSettled(),
+    );
     this.demos = demos;
     const view = new ShellView(elements.view);
     this.view = view;
     const panels: PanelControl = {
       isOpen: (side) => this.open[side],
       setOpen: (side, open) => {
-        this.open[side] = open;
+        if (!this.demoRoom.holds(side, open)) this.open[side] = open;
       },
       reveal: (side) => {
         const other = side === 'right' ? 'left' : 'right';
         const over = window.innerWidth <= PHONE_WIDTH && this.open[other];
+        this.demoRoom.chosen(side, true);
         if (this.open[side] && !over) return;
         this.open[side] = true;
         if (over) this.open[other] = false;
@@ -253,6 +265,7 @@ export class Shell {
         },
         step: (direction) => demos.key(direction < 0 ? 'ArrowLeft' : 'ArrowRight'),
         stepLabel: () => (demos.isOpen ? t('Попередній або наступний крок') : null),
+        folded: () => demos.isOpen,
         change: () => (this.shown && this.frames.get(this.shown.id)?.kind === 'designer' ? changeParams : null),
       },
     );
@@ -301,6 +314,7 @@ export class Shell {
       const panel = side === 'right' ? elements.panel : elements.resultsPanel;
       const hadFocus = panel.contains(document.activeElement);
       this.open[side] = open;
+      this.demoRoom.chosen(side, open);
       this.relayout();
       // A panel closing under the keyboard's focus hands it to the button that brings the panel back.
       if (!open && hadFocus) {
@@ -395,6 +409,8 @@ export class Shell {
     // On a phone the first visit's hint stands over their strip, whose title may take two lines and which a tap opens.
     const cards = this.elements.statusCards;
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
+    // The words of a step, a chart or a lab's controls that came into its card: a phone's sheet grew with them.
+    new ResizeObserver(() => this.demoSettled()).observe(this.elements.demoCard);
     this.relayout();
     // The title block measures its words, which a font changes when it comes: some come only with the first page that uses them.
     document.fonts.addEventListener('loadingdone', () => {
@@ -587,6 +603,9 @@ export class Shell {
     if (section !== this.shown) {
       if (this.shown) {
         if (!left) this.shown.leave(route);
+        // The card gives back what the section lent it before the section's elements are counted, or a lab's controls
+        // would count as the next section's and stay hidden on the way back.
+        this.demos.show(section.id);
         this.sectionDom.claim(this.shown.id);
       }
       this.audio.release();
@@ -600,6 +619,8 @@ export class Shell {
     // Another page or mode starts at its dash's own start, whatever the one before was scrolled to.
     if (!from || dashPage(from) !== dashPage(route)) this.dashEdges.reset();
     this.demos.fromRoute(route);
+    // A card closed as a cover came over the page (leaveForCover) left the page laid out for it.
+    this.demoSettled();
     // On a phone the panel itself scrolls, whatever stands in it: another page starts at its beginning.
     if (from?.section !== route.section || from.page !== route.page || from.path.join('/') !== route.path.join('/')) this.elements.panel.scrollTop = 0;
   }
@@ -695,6 +716,22 @@ export class Shell {
     else this.focusBeforeHelp?.focus?.();
   }
 
+  /** What an open demonstration asks of the layout: its step, whether the dash folds, and what the card covers now. */
+  private demoNow(): { step: string; folded: boolean; cover: DemoCover | null } {
+    const { demos } = this;
+    const small = window.innerWidth <= PHONE_WIDTH;
+    const title = this.root.querySelector('.engine-name');
+    const cover = demos.current && title ? demoCover(this.elements.demoCard.getBoundingClientRect(), title.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }) : null;
+    return { step: demos.current ? `${demos.current.id} ${demos.current.step}` : '', folded: dashFolds(demos.isOpen, small, demos.usesDash), cover };
+  }
+
+  /** A demonstration's step is on the page, or its card is gone: the page is laid out again if its room is another one. */
+  private demoSettled(): void {
+    if (this.away || !this.shown) return;
+    const { step, folded, cover } = this.demoNow();
+    if (this.demoRoom.stale(step, folded, cover)) this.relayout();
+  }
+
   /** The panels from the section's sizes, the stage's insets, then the section's charts. */
   private relayout(): void {
     const section = this.shown;
@@ -707,6 +744,7 @@ export class Shell {
       this.wasSmall = small;
       this.open.right = !small;
       this.open.left = !small;
+      this.demoRoom.crossed(this.open);
     }
     const asked = section.layout({ width, height, small });
     const frame = this.frames.get(section.id);
@@ -732,7 +770,10 @@ export class Shell {
     }
     // The one place that sets the dash's height: a page asks for it in its layout, and the next page's replaces it. On
     // the body itself, over any rule a page's class on the body might bring.
-    document.body.style.setProperty('--dash-h', `${sizes.dash}px`);
+    const folded = dashFolds(this.demos.isOpen, small, this.demos.usesDash);
+    const dashH = folded ? 0 : sizes.dash;
+    document.body.style.setProperty('--dash-h', `${dashH}px`);
+    document.body.classList.toggle('dash-folded', folded);
     css.setProperty('--left-w', `${leftW}px`);
     const sheetH = this.sheet.layout(small && frame?.kind === 'designer', this.open.right, height);
     const covered = Math.max(sizes.cover?.bottom ?? 0, sheetH);
@@ -756,9 +797,12 @@ export class Shell {
     const toolsH = el.tools.offsetHeight + 8;
     // On a phone a designer's title block carries the design's line and figures too, except over an open sheet.
     const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 ? 130 : 90) : 60;
-    const topH = Math.max(titleH, sizes.cover?.top ?? 0);
-    const bottomH = Math.max(covered, sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
-    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
+    // Measured now that the title and the dash stand as the card has them.
+    const now = this.demoNow();
+    const card = this.demoRoom.frame(now.step, folded, now.cover);
+    const topH = Math.max(titleH, sizes.cover?.top ?? 0, card?.top ?? 0);
+    const bottomH = Math.max(covered, card?.bottom ?? 0, dashH + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
+    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0, card?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
     section.laidOut?.();

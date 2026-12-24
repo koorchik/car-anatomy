@@ -237,9 +237,21 @@
   box-shadow: var(--card-shadow);
 }
 
-/* The first visit's hint would show half its words from under the card: it waits until the card closes. */
-body.demo-open .parts-callout {
+/* While the card is open the page keeps its name and gives the rest of the room to the step (demo-room.ts): the crumbs
+ * go with the title's other rows, and the first visit's hint, which would show half its words from under the card. */
+body.demo-open .parts-callout,
+body.demo-open .engine-name > .title-nav {
   display: none;
+}
+
+/* A phone's dash under a step that does not use it: --dash-h is 0, and nothing of it is left to see or to reach. Part of
+ * its room goes to the sheet, for a chart under the words. */
+body.dash-folded {
+  --demo-sheet-max: 56vh;
+}
+
+body.dash-folded :is(.dash, .sump-dash, .cylinder-dash, .susp-dash) {
+  visibility: hidden;
 }
 
 .demo-card-head,
@@ -491,7 +503,7 @@ body.demo-open .parts-callout {
     top: auto;
     bottom: var(--dash-h);
     width: auto;
-    max-height: 46vh;
+    max-height: var(--demo-sheet-max, 46vh);
     border-radius: var(--r-2) var(--r-2) 0 0;
   }
 }

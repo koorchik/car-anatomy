@@ -753,7 +753,6 @@ export class AutomaticSection implements Section {
     // The lever diagram is half of the demonstration: open it where there is room.
     if (window.innerWidth > PHONE && !this.ctx.panels.isOpen('left')) {
       this.ctx.panels.setOpen('left', true);
-      if (window.innerWidth < BOTH_PANELS) this.ctx.panels.setOpen('right', false);
       this.ctx.panels.relayout();
     }
     this.showDemoStep();

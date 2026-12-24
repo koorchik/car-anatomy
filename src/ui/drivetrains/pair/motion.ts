@@ -35,7 +35,6 @@ import { SURFACE_MU } from '../../../vehicle/surface.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
-import { demoCardCover, demoSheetCover } from '../../widgets/demo-cover.ts';
 import { compareModes, motionSceneOf, type MotionScene } from '../compare-modes.ts';
 import { k2Runs } from '../k2-runner.ts';
 import { drivetrainKeys, MOTION_KEY_CONTEXTS } from '../keys.ts';
@@ -224,19 +223,13 @@ export class PairMotionPage {
   layout({ width, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    const cover = !this.step ? {} : small ? demoSheetCover() : this.besideCard(panels.isOpen('left') ? 320 : 0);
     if (this.present) {
-      const beside = 'cover' in cover;
+      // The shell frames the cars beside the steps' card and under the title: there they are clear of both.
+      const beside = this.step !== null;
       this.ctx.stage.fitScale = beside ? (small ? FIT_SHEET : FIT_BESIDE) : small ? FIT_PHONE : FIT;
       this.model?.setRoomAhead(!beside);
     }
-    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про пару'), ...cover };
-  }
-
-  /** Right of the steps' card and under the title: there the cars are clear of both. */
-  private besideCard(leftW: number): Pick<PanelSizes, 'cover'> {
-    const { cover } = demoCardCover(leftW, false);
-    return cover ? { cover: { ...cover, top: Math.round(this.titleBottom()) } } : {};
+    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про пару') };
   }
 
   private titleBottom(): number {

@@ -235,6 +235,13 @@ body.gbx-car .gbx-pedal .latch {
   color: #f08a3c;
 }
 
+/* Beside the card of a demonstration, not from under it. */
+@media (min-width: 861px) {
+  body.demo-open .gbx-wheel-road {
+    left: calc(var(--left-w, 0px) + 18px + 360px + 12px);
+  }
+}
+
 /* A short stage: the inset keeps its wheel and the slip, and gives up its caption and the two speeds. A title block
    long enough to reach the full inset (section.ts fitInset) does the same. */
 @media (max-height: 820px), (max-width: 860px) {

@@ -30,6 +30,8 @@ export interface NavExtras {
   stepLabel(): string | null;
   /** 'Change parameters', a designer's main button on a phone; null on a page whose panel holds none. */
   change?(): PageAction | null;
+  /** A demonstration's card is open: the TitleBlock folds to the page's name (demo-room.ts). */
+  folded?(): boolean;
 }
 
 const NO_EXTRAS: NavExtras = { actions: () => [], step: () => false, stepLabel: () => null };
@@ -285,7 +287,7 @@ export class ShellNav {
     if (!entry || !route) return;
     const catalogue = this.catalogue;
     const state = this.states.get(entry.id) ?? null;
-    this.block.render(state ? this.model(state) : null);
+    this.block.render(state ? this.model(state) : null, this.extras.folded?.() ?? false);
     const button = this.el.topButton;
     // A section on the shared regions has 'All …' in its ItemNav; another one keeps the top bar's.
     button.hidden = !catalogue || state !== null;
