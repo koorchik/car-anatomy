@@ -295,6 +295,36 @@ describe('the lap driver on tyres that warm (tyres plan, stage T5a)', () => {
     }
   }, 60_000);
 
+  it('changes no bit of the lap while the heat is off', () => {
+    const drive = driveFor(gt4);
+    const [plain, off] = [onLap(drive), onLap(withTyreHeat(drive))];
+    for (let t = 0; t < 12; t += DT) {
+      plain.sim.step(DT);
+      off.sim.step(DT);
+    }
+    expect(plain.road.v).toBeGreaterThan(5);
+    expect(off.road.v).toBe(plain.road.v);
+    expect([off.lap.s, off.lap.offset, off.lap.planLapS]).toEqual([plain.lap.s, plain.lap.offset, plain.lap.planLapS]);
+    expect(Array.from(off.load.vehicle.bus.omega)).toEqual(Array.from(plain.load.vehicle.bus.omega));
+  }, 60_000);
+
+  it('a copy taken mid-lap on cold tyres goes on bit for bit, what the driver counts on with it', () => {
+    const { sim, load, spec, lap } = on('semi', -5, 1);
+    for (let t = 0; t < 22; t += DT) sim.step(DT);
+    expect(lap.tyres).toBeLessThan(0.9);
+    // This thread's copy was never told of the weather, and its driver planned for tyres that hold it all.
+    const copy = new VehicleLoad(structuredClone(spec));
+    copy.restore(structuredClone(load.snapshot()));
+    expect(copy.lap!.tyres).toBe(lap.tyres);
+    expect(Array.from(copy.lap!.plan)).toEqual(Array.from(lap.plan));
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 0, engineNm: 150, engineInertia: 0.15, state: 'running' };
+    for (let i = 0; i < 6000; i++) {
+      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      expect(copy.step(input, DT).torqueNm).toBe(load.step(input, DT).torqueNm);
+    }
+    expect(copy.snapshot().values).toEqual(load.snapshot().values);
+  }, 60_000);
+
   it('stays on the road on a cold slick at full pace, for the driver counts on what the tyres hold', () => {
     const { sim, load, lap } = on('slick', 0, 1);
     const halfWidth = carById(gt4)!.dimensions!.widthM / 2;
