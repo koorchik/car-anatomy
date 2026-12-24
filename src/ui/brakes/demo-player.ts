@@ -12,6 +12,7 @@ import type { BrakePageId } from '../../data/brake-links.ts';
 import type { BrakeSceneId } from '../../data/brakes.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 import type { DemoEntry, DemoStep, SectionContext, TimeMode } from '../../shell/section.ts';
+import type { DemoAct } from './demo-act.ts';
 import { demosOfPage, type BrakeDemo } from './demos.ts';
 import type { BrakeScene } from './scene.ts';
 
@@ -27,6 +28,8 @@ export interface DemoStage {
   settle(): void;
   /** Turns the page to a scene and its address to it; `drop` is the demonstration to take out of the address. */
   turnTo(scene: BrakeSceneId, drop: string | null): void;
+  /** Puts a step's brakes on the page, over the visitor's; they are gone with the next turn of the page. */
+  wear(brakes: DemoAct['brakes']): void;
 }
 
 /** What the visitor had before the first step. */
@@ -107,6 +110,7 @@ export class DemoPlayer {
     this.next = null;
     const { act, mode, factor, pedal } = steps.demoSteps(demo.id)[step]!;
     time.open(mode, factor);
+    page.wear(act.brakes);
     body.play(act);
     if (pedal) this.trace = new steps.PedalTrace(extra);
     // The card takes the room of the panel: the model stands between them otherwise, small.

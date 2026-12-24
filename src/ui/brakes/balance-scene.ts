@@ -10,7 +10,8 @@ import { Box3, Vector3 } from 'three';
 import { axleLoads, brakeForces, brakingState, criticalDecelG, idealDecelG, idealFrontShare, lockPoints, newBalanceState, type AxleForces, type BalanceState, type BrakeCar, type BrakeSplit, type LockPoints, type TyreGrip } from '../../brakes/balance.ts';
 import { tyreGrip } from '../../brakes/grip.ts';
 import { brakeCarOf, brakeTyresOf } from '../../data/brake-cars.ts';
-import { brakesOf } from '../../data/brake-records.ts';
+import { modelKey } from '../../brake-designer/model-key.ts';
+import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
@@ -36,10 +37,11 @@ import { KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
 import { balanceLegendHtml } from './balance-legend.ts';
 import { balanceNotesHtml } from './balance-notes.ts';
+import { comparePlace, showCompared } from './compare.ts';
 import { cardReachPx, type BrakeScene, type SceneDemo, type SceneHost } from './scene.ts';
 import { narrowStage } from '../../shell/phone.ts';
-import { factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, VALVES, type BrakeSetup, type SetupNumber, type ValveKind } from './setup.ts';
-import { axleName, inG, num, pct, surfaceName, valveName } from './words.ts';
+import { BOOT_KG, factorySetup, loadedCar, pageShare, setupFromQuery, setupQuery, splitOf, tyresOf, type BrakeSetup } from './setup.ts';
+import { axleName, inG, num, pct, surfaceName } from './words.ts';
 
 /** The pedal at the floor asks for this, g: past what any road tyre holds, as a car without ABS would lock its wheels [illustration]. */
 export const FULL_PEDAL_G = 1.8;
@@ -71,15 +73,6 @@ export function holdDemandG({ first, front, rear }: LockPoints): number {
   return Math.min(FULL_PEDAL_G, at * PAST_LOCK, next === null ? Infinity : (at + next) / 2);
 }
 
-const slider = (key: SetupNumber, label: string): string => {
-  const { min, max, step } = SETUP_RANGES[key];
-  return `<div class="brk-ctl" id="brk-${key}-ctl">
-      <label class="brk-ctl-head" for="brk-${key}"><span>${label}</span><output id="brk-${key}-value" for="brk-${key}"></output></label>
-      <input type="range" id="brk-${key}" min="${min}" max="${max}" step="${step}" />
-      <p class="brk-note" id="brk-${key}-note"></p>
-    </div>`;
-};
-
 const buttons = <T extends string>(ids: readonly T[], name: (v: T) => string): string => ids.map((v) => `<button type="button" data-v="${v}" aria-pressed="false">${name(v)}</button>`).join('');
 
 const segments = <T extends string>(id: string, label: string, ids: readonly T[], name: (v: T) => string): string => `<div class="brk-ctl">
@@ -100,6 +93,7 @@ export class BalanceScene implements BrakeScene {
   private cardPx = 0;
   private measured = false;
   private model: BalanceModel | null = null;
+  private modelKey = '';
   private page!: PageBalance;
   private brakes!: BrakeSpec;
   private factory!: BrakeSetup;
@@ -135,13 +129,14 @@ export class BalanceScene implements BrakeScene {
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   panel(): string {
-    return `${slider('frontShare', t('Частка сили на передній осі'))}
-    ${segments('brk-valve', t('На задніх гальмах'), VALVES, valveName)}
-    ${slider('kneeG', t('Регулятор стримує від'))}
+    return `${segments('brk-ebd', t('Електронний розподіл (EBD)'), ['off', 'on'] as const, (v) => (v === 'on' ? t('Увімкнено') : t('Вимкнено')))}
     ${segments('brk-surface', t('Дорога'), SURFACE_IDS, surfaceName)}
     ${segments<TyreId>('brk-tyre', t('Шини'), [], (id) => TYRE_NAMES[id])}
-    ${slider('bootKg', t('Вантаж над задньою віссю'))}
-    <button type="button" class="btn" id="brk-factory">${t('Як із заводу')}</button>
+    <div class="brk-ctl">
+      <label class="brk-ctl-head" for="brk-bootKg"><span>${t('Вантаж над задньою віссю')}</span><output id="brk-bootKg-value" for="brk-bootKg"></output></label>
+      <input type="range" id="brk-bootKg" min="${BOOT_KG.min}" max="${BOOT_KG.max}" step="${BOOT_KG.step}" />
+      <p class="brk-note" id="brk-bootKg-note"></p>
+    </div>
     <h3>${t('Гальмування до упору')}</h3>
     <div class="brk-ctl">
       <label class="brk-ctl-head" for="brk-flat-kmh"><span>${t('Швидкість на початку')}</span><output id="brk-flat-kmh-value" for="brk-flat-kmh"></output></label>
@@ -152,7 +147,8 @@ export class BalanceScene implements BrakeScene {
   }
 
   figures(): string {
-    return `<h3>${t('Де розподіл ідеальний')}</h3>
+    return `${comparePlace('brk-ab-balance')}
+    <h3>${t('Де розподіл ідеальний')}</h3>
     <p class="brk-big"><b id="brk-cross"></b></p>
     <p id="brk-cross-note"></p>
     <h3>${t('Що зірветься першим без ABS')}</h3>
@@ -200,21 +196,13 @@ export class BalanceScene implements BrakeScene {
     onSegment(host.el('brk-flat-foot'), (v) => this.editFlat({ flatFoot: v as Foot }));
     this.card = host.ctx.status.card('brk-lock');
     this.card.show(false);
-    for (const key of Object.keys(SETUP_RANGES) as SetupNumber[]) {
-      const input = host.el<HTMLInputElement>(`brk-${key}`);
-      input.addEventListener('input', () => {
-        // The car's own figure need not stand on a step of the slider: the step nearest to it is the figure itself.
-        const value = Number(input.value);
-        const own = this.factory[key];
-        this.edit({ [key]: Math.abs(value - own) < SETUP_RANGES[key].step / 2 ? own : value });
-      });
-    }
+    const boot = host.el<HTMLInputElement>('brk-bootKg');
+    boot.addEventListener('input', () => this.edit({ bootKg: Number(boot.value) }));
     // A window that loses the focus never hears the key go up.
     window.addEventListener('blur', () => (this.key = false));
-    onSegment(host.el('brk-valve'), (v) => this.edit({ valve: v as ValveKind }));
+    onSegment(host.el('brk-ebd'), (v) => this.edit({ ebd: v === 'on' }));
     onSegment(host.el('brk-surface'), (v) => this.edit({ surface: v as SurfaceId }));
     onSegment(host.el('brk-tyre'), (v) => this.edit({ tyre: v as TyreId }));
-    host.el('brk-factory').addEventListener('click', () => this.edit(this.factory));
   }
 
   enter(query: Readonly<Record<string, string>>): void {
@@ -222,15 +210,12 @@ export class BalanceScene implements BrakeScene {
     const { balance } = host.page;
     if (!balance) throw new Error(`${host.page.id}: the page has no split between its axles`);
     this.page = balance;
-    this.brakes = brakesOf(host.car.id)!.spec;
     this.made = brakeCarOf(host.car);
-    this.factory = factorySetup(this.made, balance);
+    this.factory = factorySetup(host.car.id, balance);
     this.twin = balance.twin ? brakeCarOf(carBodyById(balance.twin.car)!) : null;
     const radii = tyreRadiiM(host.car);
     this.wheelRadiusM = (radii.front + radii.rear) / 2;
-    this.model = new BalanceModel(host.car, this.brakes, { phone: host.phone });
-    // From the right side, a little above: both axles with their arrows, the nose to the right.
-    host.show(this.model, { home: [0.94, 0.36, -0.2], fitScale: narrowStage() ? 0.98 : 0.8 });
+    this.modelKey = '';
     this.demandG = 0;
     this.pitch = 0;
     // Of its own car, and the shared ones.
@@ -238,6 +223,23 @@ export class BalanceScene implements BrakeScene {
     host.el('brk-notes').innerHTML = balanceNotesHtml(host.page.id, balance, this.made, host.car);
     host.el('brk-legend-twin').hidden = this.twin === null;
     this.open(query);
+  }
+
+  address(): Record<string, string | null> {
+    return setupQuery(this.setup, this.factory, flatB(this.flatSetup, this.host.query.b) ?? undefined);
+  }
+
+  /** The car with the brakes set, built anew when something drawn of them changes. */
+  private showModel(): void {
+    const { host, setup } = this;
+    const key = modelKey(setup.brakes);
+    if (key === this.modelKey) return;
+    const first = this.modelKey === '';
+    this.modelKey = key;
+    this.model = new BalanceModel(host.car, this.brakes, { phone: host.phone });
+    this.flat.redraw(this.model);
+    // From the right side, a little above: both axles with their arrows, the nose to the right.
+    host.show(this.model, { home: [0.94, 0.36, -0.2], keepCamera: !first, fitScale: narrowStage() ? 0.98 : 0.8 });
   }
 
   open(query: Readonly<Record<string, string>>): void {
@@ -271,7 +273,7 @@ export class BalanceScene implements BrakeScene {
   readonly demo: SceneDemo = {
     play: (act) => {
       if (act.scene !== 'balance') return;
-      this.setup = { ...this.factory, ...act.setup };
+      this.setup = { ...this.factory, brakes: this.host.brakes, ...act.setup };
       this.flatSetup = FLAT_FACTORY;
       this.apply();
       if (act.does === 'flat-out') {
@@ -305,7 +307,7 @@ export class BalanceScene implements BrakeScene {
     const anew = !flat.on;
     this.latch(false);
     this.key = false;
-    flat.start(flatRequest(host.car.id, setup, this.flatSetup, host.car.published.vmaxKmh, FULL_PEDAL_G), FULL_PEDAL_G, () => this.model, this.calm.matches);
+    flat.start(flatRequest(host.car.id, this.page, setup, this.flatSetup, host.car.published.vmaxKmh, FULL_PEDAL_G), FULL_PEDAL_G, () => this.model, this.calm.matches);
     if (!anew) return;
     this.showFlat();
     this.lookFromAbove();
@@ -363,7 +365,7 @@ export class BalanceScene implements BrakeScene {
 
   /** The address: the panel's fields and the event's together, for a second change comes before the first is written. */
   private record(): void {
-    this.host.record(setupQuery(this.setup, this.factory, flatB(this.flatSetup, this.host.ctx.router.current.query.b) ?? undefined));
+    this.host.record(this.address());
   }
 
   /** The panel has changed under the event: the new stop from its start, once the slider rests. */
@@ -407,8 +409,10 @@ export class BalanceScene implements BrakeScene {
   private apply(): void {
     const { setup, host } = this;
     const { car: record } = host;
+    this.brakes = brakesToSpec(setup.brakes);
+    this.showModel();
     this.car = loadedCar(this.made, setup);
-    this.split = splitOf(setup);
+    this.split = splitOf(setup, this.page);
     this.grip = tyreGrip(record, setup.tyre, setup.surface);
     this.rollingMu = TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * SURFACE_MU[setup.surface];
     this.points = lockPoints(this.car, this.split, this.grip, FULL_PEDAL_G);
@@ -417,7 +421,11 @@ export class BalanceScene implements BrakeScene {
     this.model!.setSurface(setup.surface);
     const rest = axleLoads(this.car, 0);
     this.model!.setLoad(setup.bootKg, rest.front, rest.rear);
-    this.chart.draw(chartLines(this.car, this.split, this.grip.mu, this.twin, FULL_PEDAL_G), this.page.twin?.name ?? null);
+    const { a } = host;
+    const then = a && setupFromQuery(a, this.factory);
+    const lines = chartLines(this.car, this.split, this.grip.mu, this.twin, FULL_PEDAL_G);
+    this.chart.draw(lines, this.page.twin?.name ?? null, then && chartLines(loadedCar(this.made, then), splitOf(then, this.page), this.grip.mu, null, FULL_PEDAL_G));
+    this.writeCompared(then);
     this.writePanel();
     this.writeFlat();
     this.writeFigures();
@@ -519,25 +527,11 @@ export class BalanceScene implements BrakeScene {
   // ---- What the page says ----
 
   private writePanel(): void {
-    const { host, setup, factory } = this;
+    const { host, setup } = this;
     const { put } = host;
-    for (const key of Object.keys(SETUP_RANGES) as SetupNumber[]) {
-      const input = host.el<HTMLInputElement>(`brk-${key}`);
-      const text = String(setup[key]);
-      if (input.value !== text) input.value = text;
-    }
-    put('brk-frontShare-value', t('{n} %', { n: pct(setup.frontShare) }));
-    put('brk-frontShare-note', setup.frontShare === factory.frontShare ? this.page.how() : t('у цього авто {n} %', { n: pct(factory.frontShare) }));
-    host.el('brk-kneeG-ctl').hidden = setup.valve !== 'limiter';
-    put('brk-kneeG-value', inG(setup.kneeG));
-    put('brk-kneeG-note', t('за цією точкою ззаду росте лише третина тиску. Точку й третину вибрано для прикладу'));
-    put(
-      'brk-valve-note',
-      {
-        none: this.brakes.rearLimiter?.by === 'pedal-spring' ? t('клапана немає: задні гальма стримує пружина біля педалі, а підсилювач допомагає лише переднім')
-          : this.brakes.booster.kind === 'line-vacuum' ? t('клапана немає, а підсилювач допомагає лише переднім гальмам') : t('тиск спереду й ззаду однаковий завжди'),
-        limiter: t('пружинний клапан, як у старих авто'), ebd: t('електроніка стежить за ковзанням і дає задній осі майже стільки, скільки тримають її шини') }[setup.valve],
-    );
+    host.el<HTMLInputElement>('brk-bootKg').value = String(setup.bootKg);
+    setSegment(host.el('brk-ebd'), setup.ebd ? 'on' : 'off');
+    put('brk-ebd-note', setup.ebd ? t('електроніка стежить за ковзанням і дає задній осі майже стільки, скільки тримають її шини') : t('силу ділять лише розміри гальм'));
     put('brk-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));
     put('brk-bootKg-note', t('з ним ідеальна крива піднімається: задні колеса тримають більше'));
     const mu = this.rollingMu;
@@ -555,11 +549,29 @@ export class BalanceScene implements BrakeScene {
         ? t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: dryMu })
         : t('на сухому μ {n}. Мокре, сніг, лід і гравій поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно', { n: dryMu }),
     );
-    setSegment(host.el('brk-valve'), setup.valve);
     setSegment(host.el('brk-surface'), setup.surface);
     setSegment(host.el('brk-tyre'), setup.tyre);
-    const button = host.el<HTMLButtonElement>('brk-factory');
-    button.disabled = (Object.keys(factory) as Array<keyof BrakeSetup>).every((key) => setup[key] === factory[key]);
+  }
+
+  /** What A does on the same road, beside what the car does now. */
+  private writeCompared(then: BrakeSetup | null): void {
+    const { host, page, setup } = this;
+    const place = host.el('brk-ab-balance');
+    if (!then) {
+      showCompared(place, null);
+      host.el('brk-legend-a').hidden = true;
+      return;
+    }
+    host.el('brk-legend-a').hidden = false;
+    const figures = (s: BrakeSetup): readonly string[] => {
+      const [car, split] = [loadedCar(this.made, s), splitOf(s, page)];
+      const { first, bestG } = lockPoints(car, split, tyreGrip(host.car, s.tyre, setup.surface), FULL_PEDAL_G);
+      const ideal = idealDecelG(car, split);
+      return [t('{n} %', { n: pct(pageShare(s.brakes, page)) }), ideal === null ? t('ніде') : inG(ideal), first === null ? t('нічого') : axleName(first), inG(bestG)];
+    };
+    const [a, now] = [figures(then), figures(setup)];
+    const labels = [t('Частка сили на передній осі'), t('Де розподіл ідеальний'), t('Що зірветься першим без ABS'), t('Сповільнення тієї миті')];
+    showCompared(place, labels.map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
   }
 
   private writeFigures(): void {
@@ -585,8 +597,8 @@ export class BalanceScene implements BrakeScene {
 
   /** What the ideal point `g` means for the brakes as they are set, or why there is none. */
   private crossingNote(g: number | null): string {
-    const { valve, kneeG, frontShare } = this.setup;
-    if (valve === 'ebd') return t('EBD тримає задню вісь трохи нижче від ідеальної кривої, тож задні шини завжди зайнято менше за передні.');
+    const { valve, frontShare } = this.split;
+    if (valve.kind === 'ebd') return t('EBD тримає задню вісь трохи нижче від ідеальної кривої, тож задні шини завжди зайнято менше за передні.');
     // Under the front's share of the weight at rest the rear is busier from the lightest touch.
     const rearFirst = criticalDecelG(this.car, frontShare) <= 0;
     if (g === null)
@@ -594,7 +606,7 @@ export class BalanceScene implements BrakeScene {
         ? t('Спереду сили менше, ніж ваги навіть у спокої: задні шини зайнято більше за будь-якого гальмування.')
         : t('Ззаду завжди менше сили, ніж могли б узяти задні шини: передні зайнято більше за будь-якого гальмування.');
     if (rearFirst) return t('Тут обидві осі віддають однакову частку зчеплення. Гальмуєте слабше — більше зайнято задні шини, сильніше — передні.');
-    if (valve === 'limiter' && g <= kneeG) return t('Регулятор спрацьовує запізно: одразу за цією точкою задні шини вже зайнято більше за передні.');
+    if (valve.kind === 'limiter' && g <= valve.kneeG) return t('Регулятор спрацьовує запізно: одразу за цією точкою задні шини вже зайнято більше за передні.');
     return t('Лише тут обидві осі віддають однакову частку зчеплення. Гальмуєте слабше — більше зайнято передні шини, сильніше — задні.');
   }
 

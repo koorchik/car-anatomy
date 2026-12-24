@@ -1,19 +1,27 @@
-// What the visitor sets in the scene of the self-servo effect, and what follows from it: which brake, which way the
-// wheel turns, the friction of the linings, what presses them, and the slope the parking brake holds. Pure: the address
-// carries it as the field `servo` of the key `b` (setup.ts), and the tests move every control of it.
+// What the visitor sets in the scene of the self-servo effect besides the page's brakes (page-brakes.ts), whose rear drum it
+// is, and what follows from it: the drum or a disc in its place, which way the wheel turns, the friction of the linings,
+// what presses them, and the slope the parking brake holds. Pure: the address carries it as the field `servo` of the key
+// `b` (setup.ts), and the tests move every control of it.
 
 import { clampArea, COLD_MU, discTorque, shoeCStar, shoesTorque, shoeTerms } from '../../brakes/friction.ts';
-import { SERVO_KINDS, ServoBrakes, type ServoKind, type ServoPoint } from '../../brakes/servo.ts';
+import { ServoBrakes, type ServoKind, type ServoPoint } from '../../brakes/servo.ts';
 import { slopeHold, type SlopeHold } from '../../brakes/slope.ts';
+import type { BrakeDesign } from '../../brake-designer/design.ts';
+import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import type { BrakeCar } from '../../brakes/balance.ts';
 import type { BrakeSpec, DiscBrake, DrumBrake, ParkingBrake, Shoes } from '../../brakes/spec.ts';
 import { M, N, PA_PER_BAR, Pa, type Nm } from '../../brakes/units.ts';
-import { readChanges, writeChanges } from './setup.ts';
+import { brakesOn, pageBase, type Query } from './page-brakes.ts';
+import { readChanges, writeB } from './setup.ts';
 
 export type ServoBy = 'pedal' | 'hand';
 
 export interface ServoSetup {
-  kind: ServoKind;
+  readonly brakes: BrakeDesign;
+  /** A disc in the drum's place, to compare. */
+  disc: boolean;
+  /** Which brake that makes: the drum's own layout, or the disc. */
+  readonly kind: ServoKind;
   /** The wheel turns backwards, or the car stands with its nose up and would roll that way. */
   back: boolean;
   by: ServoBy;
@@ -26,21 +34,20 @@ export interface ServoSetup {
   handN: number;
   /** The slope in percent: how many metres it climbs on a hundred. */
   gradePct: number;
-  /** The shoes' pivot from the drum's centre, mm. */
-  pivotMm: number;
+  /** The shoes' pivot from the drum's centre, mm, as the brakes have it. */
+  readonly pivotMm: number;
 }
 
 /** What the button adds to the friction: from 0.35 to 0.40, the step of docs/research/brakes.md, 3. */
 export const GRAB_PCT = 14;
 export const GRAB = GRAB_PCT / 100;
 
-export type ServoNumber = 'mu' | 'bar' | 'handN' | 'gradePct' | 'pivotMm';
+export type ServoNumber = 'mu' | 'bar' | 'handN' | 'gradePct';
 export const SERVO_RANGES: Readonly<Record<ServoNumber, { min: number; max: number; step: number }>> = {
   mu: { min: 0.2, max: 0.5, step: 0.01 },
   bar: { min: 5, max: 40, step: 1 },
   handN: { min: 50, max: 400, step: 10 },
   gradePct: { min: 5, max: 40, step: 1 },
-  pivotMm: { min: 60, max: 95, step: 5 },
 };
 const NUMBERS = Object.keys(SERVO_RANGES) as ServoNumber[];
 
@@ -54,8 +61,8 @@ export interface ServoRig {
   readonly disc: DiscBrake;
 }
 
-export function servoRig(own: BrakeSpec, other: BrakeSpec): ServoRig {
-  const { rear, parking } = own;
+export function servoRig(brakes: BrakeDesign, other: BrakeSpec): ServoRig {
+  const { rear, parking } = brakesToSpec(brakes);
   const { front } = other;
   if (rear.kind !== 'drum' || parking.kind !== 'cable-drum' || front.kind !== 'disc') throw new Error('the servo scene needs a rear drum with a parking cable, and a disc');
   return { drum: rear, parking, disc: front };
@@ -64,9 +71,15 @@ export function servoRig(own: BrakeSpec, other: BrakeSpec): ServoRig {
 /** A hand's calm pull on the parking lever, N [our choice]: FMVSS 135, S7.12 allows 400 on its slope of 20 %. */
 const CALM_PULL_N = 300;
 
+/** What the brakes and the disc beside them say of the brake shown. */
+const worn = (brakes: BrakeDesign, disc: boolean): Pick<ServoSetup, 'brakes' | 'disc' | 'kind' | 'pivotMm'> => ({ brakes, disc, kind: disc ? 'disc' : brakes.shoesR, pivotMm: brakes.pivotMmR });
+
+/** The scene's own fields, which the address carries: the others follow from the brakes. */
+const OWN = ['disc', 'back', 'by', 'mu', 'grab', 'bar', 'handN', 'gradePct'] as const satisfies ReadonlyArray<keyof ServoSetup>;
+
 /** As the page opens: the car's own rear drum, forwards, by the pedal; for the lever, the standard's slope. */
-export const servoFactory = ({ drum }: ServoRig): ServoSetup => ({
-  kind: drum.layout,
+export const servoFactory = (car: string, { drum }: ServoRig): ServoSetup => ({
+  ...worn(pageBase(car), false),
   back: false,
   by: 'pedal',
   mu: COLD_MU[drum.lining],
@@ -74,7 +87,6 @@ export const servoFactory = ({ drum }: ServoRig): ServoSetup => ({
   bar: SHOWN_BAR,
   handN: CALM_PULL_N,
   gradePct: 20,
-  pivotMm: Math.round(drum.pivotM * 1000),
 });
 
 /** A setup from anywhere, a link included, with only what the scene can show. */
@@ -85,21 +97,19 @@ export function clampServo(asked: Readonly<Record<string, unknown>>, factory: Se
     if (typeof value === 'number' && Number.isFinite(value)) out[key] = Math.min(SERVO_RANGES[key].max, Math.max(SERVO_RANGES[key].min, value));
   }
   for (const key of ['back', 'grab'] as const) if (typeof asked[key] === 'boolean') out[key] = asked[key];
-  if (SERVO_KINDS.includes(asked.kind as ServoKind)) out.kind = asked.kind as ServoKind;
   if (asked.by === 'pedal' || asked.by === 'hand') out.by = asked.by;
-  return out;
+  return { ...out, ...worn(brakesOn(factory.brakes.car, asked.brakes), asked.disc === true) };
 }
 
-export function servoFromQuery(b: string | undefined, factory: ServoSetup): ServoSetup {
-  const { servo } = readChanges(b);
-  return clampServo(typeof servo === 'object' && servo !== null ? (servo as Record<string, unknown>) : {}, factory);
+export function servoFromQuery(query: Query, factory: ServoSetup): ServoSetup {
+  const { servo, brakes } = readChanges(query.b);
+  return clampServo({ ...(typeof servo === 'object' ? servo : {}), brakes }, factory);
 }
 
 /** The key `b` for a setup, the other scenes' fields kept. */
 export function servoQuery(b: string | undefined, setup: ServoSetup, factory: ServoSetup): string | null {
-  const change = Object.fromEntries(Object.entries(setup).filter(([key, value]) => factory[key as keyof ServoSetup] !== value));
-  const none: { servo?: object } = {};
-  return writeChanges(b, Object.keys(change).length > 0 ? { servo: change } : none, none, ['servo']);
+  const change = Object.fromEntries(OWN.filter((key) => factory[key] !== setup[key]).map((key) => [key, setup[key]]));
+  return writeB(b, { servo: Object.keys(change).length > 0 ? change : undefined });
 }
 
 /** The shoes with the pivot where the visitor put it; the cylinder stays where it is, so the shoe gets shorter or longer. */
@@ -121,11 +131,11 @@ export function pushOf({ drum, parking }: ServoRig, { by, bar, handN }: ServoSet
  * The force at which the model draws its arrows full size: the one the scene opens with, by the pedal and by the lever
  * each its own. The model sizes them by a leading shoe on the pivot it is built with, so a shoe that a nearer pivot
  * makes stronger is asked for less force: one newton then has one length wherever the pivot stands, and it can be seen
- * to gain by it.
+ * to gain by it. `made` is the car's own drum, so a larger cylinder draws longer arrows too.
  */
-export function arrowForce(rig: ServoRig, { by, pivotMm }: ServoSetup, factory: ServoSetup): N {
+export function arrowForce(rig: ServoRig, { by, pivotMm }: ServoSetup, factory: ServoSetup, made: ServoRig = rig): N {
   const leading = (mm: number): number => shoeCStar(shoeTerms(shoesOf(rig.drum, mm)).pivot, factory.mu, true);
-  return N((pushOf(rig, { ...factory, by }) * leading(factory.pivotMm)) / leading(pivotMm));
+  return N((pushOf(made, { ...factory, by }) * leading(factory.pivotMm)) / leading(pivotMm));
 }
 
 /** The pressure at which the disc's own pistons press a pad with that force. */

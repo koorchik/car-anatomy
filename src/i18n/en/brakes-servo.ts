@@ -31,10 +31,7 @@ export const BRAKES_SERVO_EN: Dictionary = {
   'важелі множать її на {k} (оцінка), тож на колодку йде {n} Н': 'the levers multiply it by {k} (an estimate), so each shoe gets {n} N',
   'Крутість схилу': 'Slope',
   'американський стандарт FMVSS 135 вимагає триматися на 20 %, тягнучи важіль не сильніше ніж 400 Н': 'the US standard FMVSS 135 asks a car to hold on 20% with no more than 400 N on the lever',
-  'Опора колодки від центра': 'Shoe pivot from the center',
   '{n} мм': '{n} mm',
-  'ближче до центра — барабан затягує колодку сильніше. Самоклинення з μ {n}': 'closer to the center, the drum pulls the shoe in harder. It locks itself from μ {n}',
-  'ближче до центра — барабан діє на колодку сильніше': 'closer to the center, the drum acts on the shoe more strongly',
 
   // The dash
   'на 100 Н притискання — {n} Н тертя': 'for 100 N of push, {n} N of friction',
@@ -127,4 +124,8 @@ export const BRAKES_SERVO_EN: Dictionary = {
   'Зараз, носом угору,': 'Now, nose up,',
   'Той самий трос притискає колодки диска так само, але диск їм не допомагає, і авто встоїть лише на {n} %. Тому поруч із задніми дисками часто ставлять окремий барабанчик ручника або мотор.':
     'The same cable presses the pads just as hard, but the rotor does not help them, and the car stands on up to {n}% only. That is why rear disc brakes often come with a small parking drum of their own, or a motor.',
+  '{n} Н·м': '{n} N·m',
+  'з μ {n}': 'from μ {n}',
+  'Самопідсилення C*': 'Self-servo C*',
+  'Момент на колесі': 'Torque at the wheel',
 };

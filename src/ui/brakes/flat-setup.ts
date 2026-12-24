@@ -5,6 +5,7 @@
 import { Kmh, RadS, S } from '../../brakes/units.ts';
 import type { StopRequest } from '../../data/brake-stops.ts';
 import { kmhMax, KMH_MIN, KMH_STEP } from './abs-setup.ts';
+import type { PageBalance } from '../../data/brakes.ts';
 import { readChanges, splitOf, writeChanges, type BrakeSetup } from './setup.ts';
 
 export const FEET = ['to-lock', 'floor'] as const;
@@ -39,9 +40,9 @@ export function flatFromQuery(query: Readonly<Record<string, string>>): FlatSetu
 export const flatB = (flat: FlatSetup, b?: string): string | null => writeChanges(b, flat, FLAT_FACTORY, ['flatKmh', 'flatFoot']);
 
 /** The stop of the panel's car without any electronics; `fullG` is what its pedal at the floor asks. */
-export function flatRequest(car: string, setup: BrakeSetup, flat: FlatSetup, vmaxKmh: number, fullG: number): StopRequest {
+export function flatRequest(car: string, page: PageBalance, setup: BrakeSetup, flat: FlatSetup, vmaxKmh: number, fullG: number): StopRequest {
   return {
     car, fromKmh: Kmh(flatKmh(flat, setup.surface, vmaxKmh)), tyre: setup.tyre, surface: setup.surface, electronics: false, reactionS: ROLLS_S, yawRate: NUDGE,
-    panel: { split: splitOf(setup), decelG: fullG, loadKg: setup.bootKg, foot: flat.flatFoot },
+    panel: { split: splitOf(setup, page), decelG: fullG, loadKg: setup.bootKg, foot: flat.flatFoot },
   };
 }
