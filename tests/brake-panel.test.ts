@@ -129,6 +129,8 @@ describe.each(SCENES)('the brakes in the panel of %s, the scene %s', (id, scene)
     expect(kinds).not.toContain('brakeF');
     expect(kinds).not.toContain('brakeR');
     if (base.brakeF === 'disc') expect(kinds.filter((key) => /^(drumMm|shoes|lining|cylinderMm|pivotMm)F$/.test(key))).toEqual([]);
+    // Ducts blow on a disc: a closed drum has nothing for them.
+    if (base.brakeF === 'drum' && base.brakeR === 'drum') expect(kinds).not.toContain('ducts');
     if (base.brakeR === 'drum') expect(kinds.filter((key) => /^(outerMm|calliper|pad|vanes|face|material|thicknessMm)R$/.test(key))).toEqual([]);
   });
 });
