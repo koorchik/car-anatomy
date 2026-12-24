@@ -1,11 +1,14 @@
 // «About the tyres»: what the comparison computes, why the weather changes the order of the tyres, what is measured and
 // what the model leaves out. A chunk of its own with its own English: nobody reads it before the bend has been seen.
 
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { TYRE_TESTS } from '../../data/tyre-tests.ts';
 import { t } from '../../i18n/t.ts';
 import type { KmPerH } from '../../shared/units.ts';
 import { modelOpening } from '../../shell/model-note.ts';
 import { GRIP_FLOOR } from '../../tyres/friction.ts';
+import { TYRE_GROUPS } from '../../vehicle/vehicle.ts';
+import { attackTypeHref } from './attack-pages.ts';
 import { BEND } from './compare.ts';
 import { num } from './words.ts';
 
@@ -27,6 +30,9 @@ export const articleHtml = (): string => `<p>${t('Те саме авто на п
     <h3>${t('Вода, тиск і протектор')}</h3>
     <p>${t('Канавки відводять стільки води, скільки в них вміщується. Решта підіймає шину клином, і суха частина плями меншає з квадратом швидкості. Коли її не лишається, шина спливла: авто їде прямо, як не крути кермо.')}</p>
     <p>${t('Вищий тиск видавлює воду сильніше, тож шина спливає пізніше, приблизно як корінь із тиску. Стертий протектор умикає спливання раніше, бо канавок уже майже немає. Тест TCS на 8 мм води дав для нових літніх шин 235/55 R17 від {a} до {b} км/год: це позначка на графіку.', { a: num(floated('tcs26-aquaplaning', 0)), b: num(floated('tcs26-aquaplaning', 1)) })}</p>
+    <h3>${t('Трекові шини: коло на час')}</h3>
+    <p>${t('Дорожні 200TW, напівсліки й сліки роблять для кіл, а там головне не один поворот, а тепло: гума гріється коло за колом. Постав тип на авто й подивись, на якому колі він найшвидший і коли перегрівається.')}</p>
+    <ul>${TYRE_GROUPS.track.map((type) => `<li><a href="${attackTypeHref(type)}">${t('{type} на час', { type: TYRE_NAMES[type] })}</a></li>`).join('')}</ul>
     <h3>${t('Ланцюг над поворотом')}</h3>
     <p>${t('Смуга над картинкою показує, що робить одна зміна: пляма, тертя, авто. Відсотки ніхто не писав: модель рахує авто до зміни й після неї. Коли передні й задні шини міняються по-різному, стоїть більша з двох змін. Посунь повзунок у панелі, і ланцюг розкаже про нього.')}</p>
     <h3>${t('Як це пораховано')}</h3>
