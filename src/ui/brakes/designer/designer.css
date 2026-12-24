@@ -1,0 +1,509 @@
+/* The brake designer's page (src/ui/brakes/designer/). Only tokens here: tests/ui-tokens.test.ts allows this
+ * file no literal colour or radius. */
+
+body.section-brake-designer {
+  --tools-h: calc(var(--tool-row-h, 62px) + 12px);
+  /* The red of a fatal finding as text: --bad itself is too dark on the panel for it. */
+  --bkd-bad-ink: color-mix(in srgb, var(--bad) 70%, var(--bone));
+  --bkd-good-ink: color-mix(in srgb, var(--intake) 60%, var(--bone));
+}
+
+.bkd-panel [hidden],
+.bkd-results [hidden] {
+  display: none !important;
+}
+
+/* The captions of the two brakes, over the stage and under everything else of the page. */
+.bkd-tags {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bkd-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--bone);
+  background: var(--status-glass);
+  border-radius: var(--r-1);
+}
+
+.bkd-switch input {
+  width: 18px;
+  height: 18px;
+  margin: 4px 0 0;
+  accent-color: var(--ignition);
+}
+
+.bkd-verdict[data-severity='fatal'],
+.bkd-finding[data-severity='fatal'] small {
+  color: var(--bkd-bad-ink);
+}
+
+.bkd-verdict[data-severity='warning'],
+.bkd-finding[data-severity='warning'] small {
+  color: var(--warn);
+}
+
+/* The parameters */
+.bkd-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--s-3);
+}
+
+.bkd-select {
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--bone);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.bkd-group {
+  padding-bottom: var(--s-2);
+  margin-bottom: var(--s-2);
+  border-bottom: 1px solid var(--rule);
+}
+
+.bkd-group > summary {
+  padding: 6px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bkd-group > .bkd-note {
+  margin-bottom: var(--s-2);
+}
+
+.bkd-ctl {
+  margin-bottom: var(--s-3);
+  font-size: 14px;
+  border-radius: var(--r-1);
+}
+
+/* A control the design moved by itself after another one changed. */
+.bkd-moved {
+  animation: bkd-moved 1.4s ease-out;
+}
+
+@keyframes bkd-moved {
+  from {
+    background: color-mix(in srgb, var(--ignition) 32%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bkd-moved {
+    animation: none;
+    outline: 1px solid var(--ignition);
+  }
+}
+
+.bkd-ctl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: 3px;
+}
+
+.bkd-ctl output {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bkd-ctl input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+
+.bkd-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+.bkd-note:empty {
+  display: none;
+}
+
+.bkd-ctl .bkd-ctl-head > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.bkd-ctl .check {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.bkd-segmented {
+  display: flex;
+}
+
+.bkd-segmented button {
+  flex: 1;
+}
+
+.bkd-help-button {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--bone-dim);
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.bkd-help-button[aria-expanded='true'] {
+  color: var(--petrol-deep);
+  background: var(--bone);
+}
+
+.bkd-help {
+  margin-top: var(--s-1);
+  padding-left: var(--s-2);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+  border-left: 2px solid var(--rule);
+}
+
+.bkd-help p {
+  margin: 0 0 var(--s-1);
+}
+
+.bkd-help b {
+  color: var(--bone);
+}
+
+.bkd-changed {
+  margin-top: var(--s-1);
+}
+
+.bkd-effects,
+.bkd-causes,
+.bkd-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.bkd-effects {
+  margin-bottom: var(--s-1);
+}
+
+.bkd-effects li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.bkd-effects b {
+  flex: none;
+  font-weight: 600;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tone='better'] {
+  color: var(--bkd-good-ink) !important;
+}
+
+[data-tone='worse'] {
+  color: var(--warn) !important;
+}
+
+/* The figures */
+.bkd-results section h3 {
+  margin: var(--s-4) 0 var(--s-2);
+}
+
+.bkd-verdict {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.bkd-finding {
+  margin-bottom: var(--s-3);
+  padding-left: 10px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  border-left: 3px solid var(--rule);
+}
+
+.bkd-finding[data-severity='fatal'] {
+  border-color: var(--bad);
+}
+
+.bkd-finding[data-severity='warning'] {
+  border-color: var(--warn);
+}
+
+.bkd-finding h4 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+
+.bkd-finding small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.bkd-finding p {
+  margin: 0 0 3px;
+  color: var(--bone-dim);
+}
+
+.bkd-finding .bkd-fix {
+  color: var(--bone);
+}
+
+.bkd-figures th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.bkd-figures {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bkd-figures td {
+  font-weight: 600;
+}
+
+.bkd-figures th + td,
+.bkd-figures td + td,
+.bkd-figures th + th {
+  padding-left: var(--s-1);
+}
+
+.bkd-figures th:first-child {
+  width: 46%;
+}
+
+.bkd-figures thead th {
+  font-size: 12px;
+}
+
+.bkd-figures:not(:has(thead)) th:first-child {
+  width: 66%;
+}
+
+.bkd-figures .bkd-was {
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.bkd-results .bkd-figures small {
+  display: block;
+  margin-left: 0;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--bone-dim);
+}
+
+.bkd-ask {
+  padding: 0;
+  font: inherit;
+  line-height: 1.3;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.bkd-ask:hover {
+  text-decoration: underline;
+}
+
+.bkd-ask[aria-pressed='true'] {
+  color: var(--ignition);
+}
+
+.bkd-asked {
+  margin: 0 0 var(--s-1);
+  font-weight: 600;
+}
+
+.bkd-causes button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+  padding: 5px 0;
+  font: inherit;
+  text-align: left;
+  color: var(--bone);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+}
+
+.bkd-causes button:hover span {
+  text-decoration: underline;
+}
+
+.bkd-causes small {
+  display: block;
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+
+.bkd-causes b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bkd-group h4 {
+  margin: var(--s-2) 0 2px;
+  font-size: 13.5px;
+}
+
+.bkd-legend li {
+  position: relative;
+  padding-left: 26px;
+  line-height: 1.3;
+}
+
+.bkd-legend i {
+  position: absolute;
+  left: 2px;
+  top: 5px;
+  width: 16px;
+  height: 6px;
+  background: var(--c);
+}
+
+/* The run's dash */
+.dash > .bkd-what {
+  flex: 0 0 230px;
+}
+
+.dash > .bkd-chart-col {
+  flex: 1 1 360px;
+}
+
+.dash > .bkd-now {
+  flex: 0 0 210px;
+}
+
+.bkd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin-bottom: var(--s-2);
+}
+
+.bkd-chips .chip {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
+.bkd-chart-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.bkd-chart-col h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.bkd-clock {
+  font-weight: 600;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.bkd-chart-col canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+/* Before a run the chart's place says what its button makes, or why it makes none. */
+.bkd-idle h4,
+.bkd-idle canvas,
+.bkd-idle input {
+  visibility: hidden;
+}
+
+.bkd-chart-col .bkd-note[id$='-idle'] {
+  position: absolute;
+  inset-inline: 14px;
+}
+
+.bkd-chart-col input {
+  flex: none;
+  width: 100%;
+  margin: 2px 0 0;
+}
+
+/* A figure a line: its name and its value. */
+.bkd-rows {
+  margin: 0;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bkd-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  line-height: 1.5;
+}
+
+.bkd-rows dt {
+  color: var(--bone-dim);
+}
+
+.bkd-rows dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .dash > .bkd-chart-col {
+    flex: 0 0 320px;
+  }
+
+  /* The foot next to its button, before the chart. */
+  .dash > .brk-pedal-col[data-bkd-scene] {
+    order: 0;
+  }
+}

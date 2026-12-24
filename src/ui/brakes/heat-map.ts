@@ -13,7 +13,7 @@ const MARGIN = 10;
 /** A mark every so many metres of the lap. */
 const EVERY_M = 6;
 
-/** Power of a front brake along the last lap of a record, W, a value for every EVERY_M of the way. */
+/** Power of a front brake along the last fast lap of a record, W, a value for every EVERY_M of the way. */
 export function lapPower(r: HeatRecord, lengthM: number): Float32Array {
   const n = Math.ceil(lengthM / EVERY_M);
   const powerW = new Float32Array(n);
@@ -22,9 +22,10 @@ export function lapPower(r: HeatRecord, lengthM: number): Float32Array {
   const phase = heatCarChannel('phase');
   const power = heatWheelChannel('powerW', 0);
   const lapPhase = r.data[phase]!;
+  const slow = r.result.laps.find((lap) => lap.cool)?.at ?? Infinity;
   for (let i = 0; i < r.samples; i++) {
     const row = i * HEAT_STRIDE;
-    if (r.data[row + phase] !== lapPhase) break;
+    if (r.data[row + phase] !== lapPhase || r.data[row]! >= slow) break;
     const k = Math.min(n - 1, Math.floor(r.data[row + s]! / EVERY_M));
     powerW[k] = r.data[row + power]!;
     seen[k] = 1;

@@ -19,11 +19,13 @@ import { plural, t } from '../../i18n/t.ts';
 import type { RunStore } from '../../shell/section.ts';
 import { RpmChart, type ChartSeries } from '../designer/chart.ts';
 import { publishedText } from '../published.ts';
-import { dashHeight, PHONE_DASH_HEIGHT } from '../widgets/dash-size.ts';
+import { DASH_HEIGHTS, dashHeight, PHONE_DASH_HEIGHT } from '../widgets/dash-size.ts';
 import { shortfalls } from '../../designer/anchor.ts';
 import { engineFacts } from '../../data/engines.ts';
 import { RunRecorder, StepTest, peaksOf, shownPoint, turboSag, type Run, type RunKind } from './runs.ts';
 import { dynoToggle } from './toggle.ts';
+import { SHORT_PHONE_QUERY } from '../../shell/phone.ts';
+import './short-dash.css';
 
 export type DynoMode = 'off' | 'hold' | 'sweep';
 export type EngineSource = { kind: 'catalogue' } | { kind: 'designer'; design: Design; perf: Performance };
@@ -146,6 +148,7 @@ export class DynoPanel {
     this.element.setAttribute('aria-label', t('Динамометричний стенд'));
     this.element.innerHTML = `
       <div class="dyno-tabs" role="tablist">
+        <button type="button" role="tab" class="dyno-tab-engine" data-tab="engine" aria-selected="false">${t('Двигун')}</button>
         <button type="button" role="tab" data-tab="chart" aria-selected="true">${t('Графік')}</button>
         <button type="button" role="tab" data-tab="readouts" aria-selected="false">${t('Покази')}</button>
         <div class="segmented dyno-which" role="group" aria-label="${t('Який графік')}">
@@ -225,7 +228,13 @@ export class DynoPanel {
     this.$ = (name: string): HTMLElement => this.element.querySelector(`[data-el="${name}"]`)!;
     this.element.querySelector('.dyno-torque')!.append(this.torqueChart.element);
     this.element.querySelector('.dyno-power')!.append(this.powerChart.element);
-    this.element.classList.add('tab-chart', 'show-torque');
+    this.element.classList.add('show-torque');
+    // The start button first where there is room for one tab only; the graph where the engine's controls stand over it.
+    const short = window.matchMedia(SHORT_PHONE_QUERY);
+    this.setTab(short.matches ? 'engine' : 'chart');
+    short.addEventListener('change', () => {
+      if (!short.matches && this.element.classList.contains('tab-engine')) this.setTab('chart');
+    });
     this.wire();
 
     this.help.className = 'dyno-help';
@@ -240,8 +249,9 @@ export class DynoPanel {
     return this.active;
   }
 
-  /** The dash with the absorber's panel and its charts, px; a phone stacks them under the instruments. */
+  /** The dash with the absorber's panel and its charts, px; a phone stacks them under the instruments, and one with no height for that folds them into tabs (short-dash.css). */
   dashHeight(small: boolean): number {
+    if (small && window.matchMedia(SHORT_PHONE_QUERY).matches) return Math.max(PHONE_DASH_HEIGHT, Math.min(DASH_HEIGHTS[2], Math.round(window.innerHeight * 0.32)));
     return small ? PHONE_DASH_HEIGHT + 184 : dashHeight(300, small);
   }
 
@@ -455,8 +465,7 @@ export class DynoPanel {
   }
 
   private setTab(tab: string): void {
-    this.element.classList.toggle('tab-chart', tab === 'chart');
-    this.element.classList.toggle('tab-readouts', tab === 'readouts');
+    for (const name of ['engine', 'chart', 'readouts']) this.element.classList.toggle(`tab-${name}`, tab === name);
     this.element.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   }
 

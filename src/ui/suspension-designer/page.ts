@@ -19,6 +19,7 @@ import { SpecChassisModel } from '../../scene/suspension/spec-chassis-model.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { evaluateChassis, type ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import { evaluateSteering, type SteeringPerformance } from '../../suspension/evaluate-steering.ts';
@@ -46,7 +47,6 @@ import './designer.css';
 
 /** The 3D is rebuilt at most this often while a slider moves (plan: 130 ms). */
 export const REBUILD_INTERVAL_MS = 130;
-const URL_DELAY_MS = 300;
 /** The whole car seen from the front left and above. */
 const HOME: readonly [number, number, number] = [-0.9, 0.55, 1];
 const BODY_CLASS = 'section-suspensions susp-designer';
@@ -158,7 +158,8 @@ export class SuspensionDesignerPage {
   private builtKey = '';
   private lastRebuild = -Infinity;
   private rebuildTimer = 0;
-  private urlTimer = 0;
+  /** The address with the design's code, and the design kept for the next visit; from mount on. */
+  private address!: DesignAddress;
   private drawRequested = false;
   private shown = false;
   private axleView: 'both' | 'front' | 'rear' = 'both';
@@ -172,10 +173,7 @@ export class SuspensionDesignerPage {
     card: () => this.ctx.status.card('sd-into-car'),
     code: () => encodeChassis(this.ev.design),
     unit: () => ({ suspension: this.ev.design }),
-    settle: () => {
-      window.clearTimeout(this.urlTimer);
-      this.ctx.router.replace(chassisDesignerRoute(this.ev.design));
-    },
+    settle: () => this.address.commit(),
   });
   private borrowed: Array<() => void> = [];
   private homedFor: FreezeOptions | null = null;
@@ -184,6 +182,7 @@ export class SuspensionDesignerPage {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.address = new DesignAddress(ctx.router, { target: () => chassisDesignerRoute(this.ev.design), keep: () => this.intoCar.keep() });
     registerParts(SUSPENSION_REGISTERED);
     this.panel = new ControlsPanel({
       edit: (patch) => this.edit(patch),
@@ -302,7 +301,7 @@ export class SuspensionDesignerPage {
     this.shown = false;
     this.intoCar.leave();
     window.clearTimeout(this.rebuildTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
     const { stage, slots, tools } = this.ctx;
     // The page's tools leave the row with it: the catalogue's pages have tools of their own. The switch goes first, so
     // that the row's refresh in explode(null) finds the phone's menu '⋯ Tools' empty and hides it.
@@ -359,7 +358,7 @@ export class SuspensionDesignerPage {
     if (moved.length) this.panel.flash(moved);
     this.requestDraw();
     this.scheduleRebuild();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** Everything again for the design shown: figures, panel, graphs, 3D now and the address soon. */
@@ -368,7 +367,7 @@ export class SuspensionDesignerPage {
     this.panel.sync(this.ev.design);
     this.requestDraw();
     this.rebuildNow();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** The figures, the headline and the title: on every change, at once. */
@@ -470,14 +469,6 @@ export class SuspensionDesignerPage {
     this.model.show(which);
     // Framed afresh on what is shown.
     this.ctx.stage.setModel(this.model, { home: HOME });
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.shown) return;
-      this.intoCar.write(chassisDesignerRoute(this.ev.design));
-    }, URL_DELAY_MS);
   }
 
   private async copyLink(button: HTMLButtonElement): Promise<void> {

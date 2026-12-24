@@ -69,13 +69,14 @@ import { engineToCar } from '../vehicle/packaging.ts';
 import { topSpeed } from '../vehicle/powertrain.ts';
 import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import type { TyreId, VehicleSpec } from '../vehicle/vehicle.ts';
-import { donorById, FRONT_SHARE, type CarBuild, type IdealGearbox } from './build.ts';
+import { donorById, FRONT_SHARE, type BuildTyre, type CarBuild, type IdealGearbox } from './build.ts';
 import { chassisInCar } from './chassis-in-car.ts';
 import { factoryDesign as ownDriveline } from '../drive-layout/designer/constraints.ts';
 import { axleBringsDiff, buildLine, drivelineChange, drivenFrontShare, onAxles } from './driveline.ts';
 import { buildLap, buildLapPowertrain, type LapBox } from './lap.ts';
 import { gearboxCopy } from './own.ts';
-import { donorGearboxType, drivenTyreSize, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
+import { donorGearboxType, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
+import { tyreRecord, tyresOf } from './tyres.ts';
 
 const KMH = 3.6;
 const RPM = 30 / Math.PI;
@@ -380,20 +381,26 @@ export function spinSpeedKmh(v: DesignVehicle, perf: GearboxPerformance): number
 // ---------------------------------------------------------------------------------------------------------------------
 // The chassis.
 
+type AxlePressures = BuildTyre['bar'];
+/** A chassis spec with the cold pressures of its tyres, which a chassis design does not have. */
+export const atPressures = (spec: ChassisSpec, bar: AxlePressures): ChassisSpec =>
+  bar ? { ...spec, front: { ...spec.front, tyrePressure: bar[0] }, rear: { ...spec.rear, tyrePressure: bar[1] } } : spec;
+const chassisKey = (d: ChassisDesign, bar: AxlePressures): string => JSON.stringify(bar ? [d, bar] : d);
+
 /** The suspension model's spec of a chassis design; null when it cannot be built. */
-function chassisSpec(d: ChassisDesign): ChassisSpec | null {
-  return remember(chassisSpecs, JSON.stringify(d), () => {
+function chassisSpec(d: ChassisDesign, bar: AxlePressures): ChassisSpec | null {
+  return remember(chassisSpecs, chassisKey(d, bar), () => {
     try {
-      return catalogueChassis(d);
+      return atPressures(catalogueChassis(d), bar);
     } catch {
       return null;
     }
   });
 }
 
-function chassisPerf(d: ChassisDesign): ChassisPerformance | null {
-  return remember(chassisPerfs, JSON.stringify(d), () => {
-    const spec = chassisSpec(d);
+function chassisPerf(d: ChassisDesign, bar?: AxlePressures): ChassisPerformance | null {
+  return remember(chassisPerfs, chassisKey(d, bar), () => {
+    const spec = chassisSpec(d, bar);
     if (!spec) return null;
     try {
       return evaluateChassis(spec);
@@ -526,7 +533,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   // The gearbox: its own design first, for its mass.
   const type = donorGearboxType(donor);
   const donorBox = donorGearbox(donor);
-  const tyre = build.tyre ?? { id: donor.tyre.id, size: drivenTyreSize(base) };
+  const tyre = tyresOf(base, build.tyre);
   const engineId = parts.catalogueId ?? donor.engine;
   const lapTorque = lapTorqueCurve(perf.points, parts.published);
   const g = build.gearbox;
@@ -559,15 +566,13 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     const driveX = -donor.body.wheelbaseM * (added.rearKg + added.middleKg / 2);
     const x1 = (M * x0 + perf.massKg * e1[0] - donorPerf.massKg * e0[0] + gearboxDelta * gAt[0] + driveX) / M1;
     const z1 = ((M + addedKg) * z0 + perf.massKg * e1[2] - donorPerf.massKg * e0[2] + gearboxDelta * gAt[2]) / M1 + raisedM;
-    const size = tyre.size;
-    const tyres = base.drive === 'fwd' ? { ...donor.tyre, id: tyre.id, size } : { ...donor.tyre, id: tyre.id, ...(donor.tyre.sizeRear ? { sizeRear: size } : { size }) };
     const moved = engineDelta !== 0 || gearboxDelta !== 0 || driveMoved || fit.crankDropMm !== 0 || raisedM !== 0;
     return {
       ...base,
       engine: engineId,
       massKg: donor.massKg + engineDelta + gearboxDelta + addedKg,
       body: moved ? { ...donor.body, frontShare: 1 + x1 / donor.body.wheelbaseM, cgHeightM: z1 } : donor.body,
-      tyre: tyres,
+      tyre: tyreRecord(base, build.tyre),
     };
   };
 
@@ -602,7 +607,9 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   }
   const roadLoad = buildRoadLoad(donor, car);
   const vehicle: VehicleSpec = { ...vehicleSpec(car), roadLoad };
-  const line = buildLine(donor, build.driveline, car, otherBox(gearboxDesign));
+  const plainLine = buildLine(donor, build.driveline, car, otherBox(gearboxDesign));
+  // The gearbox design has one size: where the axles were given one each, the drive is told both.
+  const line = plainLine && build.tyre?.other && !plainLine.car ? { ...plainLine, tyres: { size: car.tyre.size, sizeRear: car.tyre.sizeRear! } } : plainLine;
   gearboxDesign = rebaseGearbox(gearboxDesign, donor, car, roadLoad, build, engineId, tyre, line);
   yield;
 
@@ -623,8 +630,9 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     return resolveGearboxDesign({ ...twin, clampN: clampToHold(twin, nm) });
   };
   if (kind === 'ideal') gearboxDesign = holding(gearboxDesign);
+  // The donor's own line follows from the design, unless the build gave its axles a size each.
   const run = (d: GearboxDesign): GearboxPerformance =>
-    remember(gearboxes, JSON.stringify([d, designEngine?.key ?? null, ...(build.driveline ? [line] : [])]), () => evaluateGearbox(d, designEngine, line));
+    remember(gearboxes, JSON.stringify([d, designEngine?.key ?? null, ...(build.driveline || line?.tyres ? [line] : [])]), () => evaluateGearbox(d, designEngine, line));
   // The core of a driveline, and its masses, are a heavy part of their own.
   if (line) {
     lineModel(gearboxDesign, line, designEngine);
@@ -664,13 +672,13 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   // Within the suspension designer's own range (0.1 to 0.9), so its page opens the same chassis.
   const chassisDesign = placed && driveFront !== null ? { ...placed, driveFront: Math.min(FRONT_SHARE.max, Math.max(FRONT_SHARE.min, driveFront)) } : placed;
   // The chassis's spec and its model are two heavy parts.
-  if (chassisDesign) chassisSpec(chassisDesign);
+  if (chassisDesign) chassisSpec(chassisDesign, build.tyre?.bar);
   yield;
-  const chassis = chassisDesign ? chassisPerf(chassisDesign) : null;
+  const chassis = chassisDesign ? chassisPerf(chassisDesign, build.tyre?.bar) : null;
   yield;
   const donorOwnChassis = donorChassis(donor);
   const donorChassisDesign = donorOwnChassis ? chassisInCar(donorOwnChassis, donor) : null;
-  if (donorChassisDesign) chassisSpec(donorChassisDesign);
+  if (donorChassisDesign) chassisSpec(donorChassisDesign, undefined);
   yield;
   const donorChassisPerf = donorChassisDesign ? chassisPerf(donorChassisDesign) : null;
   yield;

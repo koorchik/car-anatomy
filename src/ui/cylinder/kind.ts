@@ -7,6 +7,8 @@ import type { Cylinder } from '../../combustion/cylinder.ts';
 import type { Knock } from '../../combustion/knock.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankDegrees, CrankRpm, Joules, Metres } from '../../shared/units.ts';
+import type { Closeup } from './charts.ts';
+import type { LiftKey, ValveKey } from './setup.ts';
 
 export type KindId = 'petrol' | 'diesel';
 
@@ -52,11 +54,13 @@ export interface PageRun<S extends PageSetup = PageSetup> {
   share(cycle: PageCycle<S> | null): number | null;
 }
 
-export type ControlKey = 'spark' | 'compression' | 'lambda' | 'fuel' | 'rpm' | 'start' | 'pilot';
+export type ControlKey = 'spark' | 'throttle' | 'boost' | 'compression' | 'lambda' | 'fuel' | 'rpm' | ValveKey | LiftKey | 'start' | 'pilot';
 
 /** A control: what it sets, how it reads and what it has to say. control.ts draws it. */
 export interface PageControl<S extends PageSetup = PageSetup, R extends PageRun<S> = PageRun<S>> {
   key: ControlKey;
+  /** The panel shows it on the dial of the valves (valve-dial.ts) in place of a slider. */
+  onDial?: 'intake' | 'exhaust';
   label: string;
   /** Words at the ends of the slider. */
   ends?: readonly [string, string];
@@ -67,13 +71,13 @@ export interface PageControl<S extends PageSetup = PageSetup, R extends PageRun<
   value(run: R): number;
   /** Pointed at over the slider: the page's own choice, or the value the engine left the factory with. */
   mark(run: R): number | null;
-  text(value: number): string;
+  text(value: number, run: R): string;
   with(setup: S, value: number): S;
   /** What the control has to say at this setup: a limit of the model, or why it changes nothing. */
   note(run: R): string | null;
 }
 
-/** What of the cycle a step plays: signed degrees from firing TDC, −360 to 360. */
+/** What of the cycle a step plays: signed degrees from firing TDC, −360 to 360; one over the overlap ends past 360. */
 export interface Stretch {
   from: number;
   to: number;
@@ -81,9 +85,11 @@ export interface Stretch {
   loop: boolean;
   /** Of the page's readable speed. */
   pace: number;
+  /** The angle that says the most to a visitor who asked for less motion, where it is not the peak. */
+  still?: number;
 }
 
-export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'mixture' | 'diesel';
+export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'throttle' | 'mixture' | 'valves' | 'boost' | 'diesel';
 
 export interface PageStep<S extends PageSetup = PageSetup, R extends PageRun<S> = PageRun<S>> {
   title: string;
@@ -98,6 +104,11 @@ export interface PageStep<S extends PageSetup = PageSetup, R extends PageRun<S> 
   draws?: boolean;
   /** The camera goes to the chamber for it, and back to where it was with the demonstration. */
   closeUp?: boolean;
+  /** The volume chart's bottom close by, and only the volume chart on a phone. */
+  look?: Closeup;
+  byVolume?: boolean;
+  /** Something the setup needs that takes more than a cycle to find: kept on the run (run.earlyClosing). */
+  finds?(run: R): Generator<void, void, void>;
   /** Its knock may be heard. */
   heard?: boolean;
   /** Where to stand for a visitor who asked for less motion; the end of the stretch or its peak otherwise. */
@@ -127,10 +138,10 @@ export interface CylinderKind<S extends PageSetup = PageSetup, R extends PageRun
   phone: readonly ControlKey[];
   demos: readonly PageDemo<S, R>[];
   run(engine: Engine): R;
-  /** The line under the charts. */
-  result(run: R, short: boolean): LinePart[];
+  /** The line under the charts; `loop` speaks of the gas exchange, for the chart that shows its loop close by. */
+  result(run: R, short: boolean, loop: boolean): LinePart[];
   /** What sets the real engine apart from the cylinder shown, or null. */
   aside(run: R): string | null;
-  /** The fuel, the mixture and the revs, for the line under the page's name. */
-  point(setup: S): string;
+  /** The fuel, the mixture, the air and the revs, for the line under the page's name. */
+  point(run: R): string;
 }

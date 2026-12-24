@@ -129,12 +129,15 @@ export class ShellToolRow implements ToolsControl {
       // under its buttons, which say what the mode just chosen does or why one cannot be, and for that mode's control.
       if (this.openGroup === 'view' && target.closest('.segmented button')) this.openMenu(null);
     });
-    // What stands over the row (the status strip, a demonstration's sheet) keeps clear of it.
-    if (typeof ResizeObserver !== 'undefined')
+    // What stands over the row (the status strip, a demonstration's sheet) or beside it keeps clear of it.
+    if (typeof ResizeObserver !== 'undefined') {
+      const css = document.documentElement.style;
       new ResizeObserver(() => {
         this.markSpeedLine();
-        document.documentElement.style.setProperty('--tool-row-h', `${el.row.offsetHeight}px`);
+        css.setProperty('--tool-row-h', `${el.row.offsetHeight}px`);
+        css.setProperty('--tool-row-w', `${el.row.offsetWidth}px`);
       }).observe(el.row);
+    }
     // A tap anywhere else closes the menu, as a menu does.
     el.row.ownerDocument.addEventListener('pointerdown', (event) => {
       if (this.openGroup && !el.row.contains(event.target as Node)) this.openMenu(null);

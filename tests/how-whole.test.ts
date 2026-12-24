@@ -26,7 +26,8 @@ const { overviewFrameRadius } = await import('../src/ui/car/frame.ts');
 const { HowLive } = await import('../src/ui/how/live.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
-const { drawnTriangles, PHONE_TRIANGLES, showStep } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
+const { showStep } = await import('../src/ui/how/places.ts');
 const { GEAR, GearedCar, ghostLift } = await import('../src/ui/how/whole-car.ts');
 
 const WHOLE = HOW_STEPS.at(-1)!;
@@ -65,7 +66,7 @@ describe('the cars of the last step', () => {
 });
 
 describe('the doors', () => {
-  it('lead to the four catalogues with their numbers, the car builder and the overview of the car shown', async () => {
+  it('lead to the four catalogues with their numbers and the overview of the car shown', async () => {
     const counts = new Map<string, number>();
     for (const section of DOOR_SECTIONS) counts.set(section, (await SECTIONS.find((s) => s.id === section)!.catalogue()).count());
     const shown = doors('civic-type-r-fk8', (section) => counts.get(section));
@@ -74,15 +75,13 @@ describe('the doors', () => {
       `Коробки: ${counts.get('gearboxes')}`,
       `Приводи: ${counts.get('drivetrains')}`,
       `Підвіски: ${counts.get('suspensions')}`,
-      'Скласти своє авто',
       'Огляд авто',
     ]);
     // Each brings the visitor back to this step, and a catalogue opens as its table.
     for (const d of shown) expect(parseRoute(d.href).query.ret, d.label).toBe('how-whole');
     expect(shown.slice(0, 4).map((d) => parseRoute(d.href).section)).toEqual([...DOOR_SECTIONS]);
-    expect(shown.map((d) => d.table)).toEqual([...DOOR_SECTIONS, undefined, undefined]);
-    expect(parseRoute(shown[4]!.href)).toMatchObject({ section: 'car', page: 'designer' });
-    expect(parseRoute(shown[5]!.href)).toMatchObject({ section: 'car', page: 'overview', path: ['civic-type-r-fk8'] });
+    expect(shown.map((d) => d.table)).toEqual([...DOOR_SECTIONS, undefined]);
+    expect(parseRoute(shown[4]!.href)).toMatchObject({ section: 'car', page: 'overview', path: ['civic-type-r-fk8'] });
   });
 
   it('stand on the last card alone, without numbers until they are known', () => {

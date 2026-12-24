@@ -24,6 +24,7 @@ import { assessGearbox, type GearboxReliability } from '../../gearbox-designer/r
 import { compareGearboxMetrics, gearboxMetrics, gearboxSnapshot, type GearboxMetric } from '../../gearbox-designer/sensitivity.ts';
 import { geometryKey } from '../../gearbox-designer/to-spec.ts';
 import { t } from '../../i18n/t.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { StatusCard } from '../../shell/section.ts';
@@ -38,7 +39,6 @@ import './gearbox-designer.css';
 
 const REBUILD_INTERVAL_MS = 130;
 const SOUND_DELAY_MS = 240;
-const URL_DELAY_MS = 300;
 
 export { designFromTable, designTableLayout, designTableRecord, engineSource };
 export { GearboxDesignerDash } from './dash.ts';
@@ -89,7 +89,11 @@ export class GearboxDesignerPage {
   private lastRebuild = 0;
   private rebuildTimer = 0;
   private soundTimer = 0;
-  private urlTimer = 0;
+  /** The address with the design's code, and the design kept for the next visit. */
+  private readonly address = new DesignAddress(router, {
+    target: () => gearboxDesignerRoute(this.design),
+    keep: () => this.intoCar.keep(),
+  });
   private drawRequested = false;
   private active = false;
   private running = false;
@@ -101,10 +105,7 @@ export class GearboxDesignerPage {
     card: () => this.host.carCard(),
     code: () => encodeGearboxDesign(this.design),
     unit: () => ({ gearbox: this.design }),
-    settle: () => {
-      window.clearTimeout(this.urlTimer);
-      router.replace(gearboxDesignerRoute(this.design));
-    },
+    settle: () => this.address.commit(),
   });
 
   constructor(host: GearboxDesignerHost) {
@@ -280,7 +281,7 @@ export class GearboxDesignerPage {
     this.intoCar.leave();
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.soundTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
   }
 
   setDesign(design: GearboxDesign): void {
@@ -294,7 +295,7 @@ export class GearboxDesignerPage {
     this.requestDraw();
     this.rebuildNow();
     this.pushSound();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   private apply(patch: GearboxPatch, id: string): void {
@@ -310,7 +311,7 @@ export class GearboxDesignerPage {
     this.requestDraw();
     this.scheduleRebuild();
     this.scheduleSound();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** The model's own figures: a factory copy's with its record set aside. */
@@ -377,14 +378,6 @@ export class GearboxDesignerPage {
     if (key === this.lastSound) return;
     this.lastSound = key;
     this.host.soundEngine(this.design);
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.active) return;
-      this.intoCar.write(gearboxDesignerRoute(this.design));
-    }, URL_DELAY_MS);
   }
 
   private pin(on: boolean): void {

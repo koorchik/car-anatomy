@@ -33,8 +33,8 @@ export const HOME_EN: Record<string, string> = {
     'The whole car in X-ray and at true size. Tap a system, zoom in on it and go to its section, where the same model moves and makes sound. Or put the car on the lift and drive a lap of the circuit.',
   'Від двоциліндрового опозитника до V12 і роторного, понад сотня справжніх двигунів. Покрути, заведи, погазуй і послухай, постав на стенд.':
     'From the flat twin to the V12 and the rotary, with over a hundred real engines. Turn one, start it, rev it and listen, put it on the dyno.',
-  'Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид, диференціали й повний привід. Перемикай передачі на столі або в авто.':
-    'Manuals, an automatic, a CVT, a dual-clutch, a sequential, a hybrid, differentials and all-wheel drive. Shift gears on the bench or in the car.',
+  'Механічні, автомат, варіатор, з двома зчепленнями, кулачкова, гібрид і диференціал. Перемикай передачі на столі або в авто.':
+    'Manuals, an automatic, a CVT, a dual-clutch, a sequential, a hybrid and a differential. Shift gears on the bench or in the car.',
   'Передній, задній і повний привід на тих самих авто. Постав їх на лінію старту на сухому чи на снігу й подивись, чиї колеса тримають, а чиї зриваються.':
     'Front-, rear- and all-wheel drive on the same cars. Line them up on a dry road or on snow and see whose wheels hold and whose let go.',
   'Десять схем, від макферсона до штовхача, на справжніх авто. Прокоти колесо через перешкоду, поміряй крен, шину й кермо.':
@@ -48,6 +48,8 @@ export const HOME_EN: Record<string, string> = {
   'Компоновка, колінвал, клапани, наддув, вихлоп: потужність, момент і надійність перераховуються одразу, а двигун можна завести й послухати.':
     'Layout, crankshaft, valves, boost, exhaust: power, torque and reliability update at once, and the engine can be started and heard.',
   'Підбери передачі й зубці, а модель порахує передаточні числа, міцність, синхронізатори й масу.': 'Choose the gears and their teeth, and the model works out the ratios, strength, synchronizers and mass.',
+  'Постав справжньому авто інші диски, барабани, скоби чи підсилювач, а модель порахує перший і десятий стоп, нагрів на спуску й те, яка вісь заблокується першою.':
+    'Give a real car other discs, drums, calipers or a booster, and the model works out its first and tenth stops, the heat of a descent and which axle locks first.',
   'Дай справжньому авто інші ведучі осі, муфти й самоблоки, а модель порахує розгін на сухому й на снігу, лід під одним колесом і ціну в поворотах.':
     'Give a real car other driven axles, clutches and limited slips, and the model works out the launch on a dry road and on snow, one wheel on ice and the price in the turns.',
   'Збери передню й задню осі з будь-яких схем і налаштувань і подивись, що з цього вийде на дорозі.': 'Put together the front and rear axles from any layouts and settings and see what comes of it on the road.',

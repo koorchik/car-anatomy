@@ -303,7 +303,7 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
   background: var(--bad);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .brk-a-strip {
     left: 10px;
     right: 10px;

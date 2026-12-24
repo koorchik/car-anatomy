@@ -177,7 +177,7 @@
 }
 
 /* A phone: the action, the column and the chart, then the figures a swipe away. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > #brk-rg-action {
     flex-basis: 128px;
   }

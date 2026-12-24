@@ -25,7 +25,7 @@ const OTHER_PAGES: Record<string, string[]> = {
   gearboxes: ['#/gearboxes/designer'],
   suspensions: ['#/suspensions/designer'],
   tyres: ['#/tyres/attack'],
-  brakes: ['#/brakes/stop'],
+  brakes: ['#/brakes/stop', '#/brakes/designer', '#/brakes/designer/from/gt4-drums'],
   car: ['#/car/designer', '#/how', '#/how/gears'],
 };
 

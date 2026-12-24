@@ -2,6 +2,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { bindChartPointer } from '../widgets/chart-pointer.ts';
 
 export interface ChartSeries {
   /** x = rpm */
@@ -66,13 +67,8 @@ export class RpmChart {
     this.tip.hidden = true;
     this.element.append(this.canvas, this.tip);
     this.ctx = this.canvas.getContext('2d')!;
-    this.canvas.addEventListener('pointermove', (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      this.hoverRpm = this.rpmAt(e.clientX - rect.left);
-      this.draw();
-    });
-    this.canvas.addEventListener('pointerleave', () => {
-      this.hoverRpm = null;
+    bindChartPointer(this.canvas, (at) => {
+      this.hoverRpm = at && this.rpmAt(at.x);
       this.draw();
     });
     new ResizeObserver(() => this.resize()).observe(this.element);
