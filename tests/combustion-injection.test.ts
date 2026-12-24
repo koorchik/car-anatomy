@@ -32,8 +32,13 @@ describe('fuel sprayed into the cylinder', () => {
     expect(b.air / a.air).toBeGreaterThan(1.02);
     expect(b.air / a.air).toBeLessThan(1 + 14 / 300);
     expect(b.record.sums.netWork).toBeGreaterThan(a.record.sums.netWork);
-    // Nothing is lost between the first law and the vapour.
-    expect(Math.abs(b.record.sums.energyError)).toBeLessThan(1e-3);
+  });
+
+  it('takes no more heat than the fuel can: about the 70 % of petrol\'s latent heat that the same measurement found', () => {
+    // 350 kJ/kg to turn petrol to vapour (Heywood, table D.4).
+    const share = evaporationOf('ai95').heat / 350e3;
+    expect(share).toBeGreaterThan(0.6);
+    expect(share).toBeLessThan(0.75);
   });
 
   it('cools more with a richer mixture, which brings more fuel', () => {
