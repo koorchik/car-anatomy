@@ -12,8 +12,8 @@ import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { engineSource } from '../../gearbox-designer/engine-source.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { compareMetrics } from '../../shared/sensitivity-core.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
+import { changesOf } from './figure-text.ts';
 
 const n0 = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 0 });
 
@@ -88,7 +88,7 @@ const SHOWN = 4;
 /** What the part changed: before and after, the most moved first; null while the build before is being worked out. */
 export function putLines(p: CarPerformance, was: CarPerformance | null): string[] {
   if (!was) return [t('Рахую показники…')];
-  const effects = compareMetrics(carMetrics(was), carMetrics(p)).slice(0, SHOWN);
+  const effects = changesOf(carMetrics(was), carMetrics(p)).slice(0, SHOWN);
   return effects.length ? effects.map((e) => `${e.name}: ${e.text}`) : [t('Показники майже не змінилися')];
 }
 
