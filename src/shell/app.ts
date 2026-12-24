@@ -19,6 +19,7 @@ import { keyHintHtml } from './key-hint.ts';
 import { touchScreen } from './key-words.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
 import { routeEntry, sectionLabel } from './menu-model.ts';
+import { chosenCarPages } from './car-pages.ts';
 import { ShellMenu } from './menu.ts';
 import { modalOpen } from './modal.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
@@ -165,7 +166,7 @@ export class Shell {
     this.open = { right: !small, left: !small };
     this.wasSmall = small;
 
-    this.menu = new ShellMenu(elements.menu, sections, router);
+    this.menu = new ShellMenu(elements.menu, sections, router, chosenCarPages);
     this.lost = new NotFound(elements.notFound);
     const help = elements.keysHelp;
     const about = elements.modelsAbout;

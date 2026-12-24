@@ -14,6 +14,11 @@ body.susp-designer {
   display: none !important;
 }
 
+/* Whose suspension it is, before the layouts in the line under the title. */
+.sd-car {
+  color: var(--bone);
+}
+
 /* Panel */
 .sd-head {
   display: flex;

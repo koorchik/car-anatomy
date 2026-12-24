@@ -3,7 +3,7 @@
 // What it shows comes from menu-model.ts; this module only draws it (Tab stays in the open sheet: modal.ts).
 
 import { t } from '../i18n/t.ts';
-import { backForms, backLabel, backToCar, crumbTabs, menuItems, onCar, type MenuItem } from './menu-model.ts';
+import { backForms, backLabel, backToCar, crumbTabs, menuItems, onCar, type CarPages, type MenuItem } from './menu-model.ts';
 import { keepFocusInModals } from './modal.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
@@ -38,20 +38,25 @@ export class ShellMenu {
   private readonly el: MenuElements;
   private readonly sections: readonly SectionEntry[];
   private readonly router: Router;
+  private readonly carPages: CarPages | undefined;
   /** What the menu was last drawn from, so that a route that changes nothing in it draws nothing. */
   private drawn = '';
   /** What the way back may say, from its whole label to the shortest. */
   private back: readonly string[] = [];
   items: MenuItem[] = [];
 
-  constructor(el: MenuElements, sections: readonly SectionEntry[], router: Router) {
+  constructor(el: MenuElements, sections: readonly SectionEntry[], router: Router, carPages?: CarPages) {
     this.el = el;
     this.sections = sections;
     this.router = router;
+    this.carPages = carPages;
     el.back.textContent = t('← До авто');
     // The menu stands on every page, the home page's too, so Tab is kept inside every overlay from here.
     keepFocusInModals();
     el.sheetOpen.addEventListener('click', () => this.openSheet(true));
+    // A page rewrites its own address without a route's change (a designer's code): the links are drawn from the address
+    // of the moment as the pointer comes to them, and the sheet as it opens.
+    for (const links of [el.nav, el.tabs]) links.addEventListener('pointerenter', () => this.update(this.router.current));
     el.sheetClose.addEventListener('click', () => this.openSheet(false));
     // A link to the page already shown changes no route, and the sheet must still close.
     el.sheetBody.addEventListener('click', (event) => {
@@ -65,7 +70,7 @@ export class ShellMenu {
 
   /** Draws the menu for the route shown: which item and tab are current, the visitor's context on every link. */
   update(route: Route): void {
-    const items = menuItems(this.sections, route, (hash) => this.router.link(hash, 'menu'));
+    const items = menuItems(this.sections, route, (hash) => this.router.link(hash, 'menu'), this.carPages);
     const back = backToCar(route);
     const on = back === null ? onCar(route) : null;
     const key = JSON.stringify([items, back, on]);
@@ -127,7 +132,10 @@ export class ShellMenu {
   openSheet(open: boolean): void {
     const el = this.el;
     if (open === this.sheetOpen) return;
-    if (open) this.offerTable();
+    if (open) {
+      this.update(this.router.current);
+      this.offerTable();
+    }
     el.sheet.hidden = !open;
     el.sheetOpen.setAttribute('aria-expanded', String(open));
     // Focus goes to the page shown: its tab, else its section, else the first link. One selector list would take

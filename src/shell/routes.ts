@@ -119,6 +119,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
       brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp'],
     },
   },
+  { key: 'axle', sections: ['suspensions'], meaning: "axle a page shows of a car whose both axles are of the page's layout", values: { suspensions: ['front', 'rear'] } },
   { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains', 'tyres', 'brakes'], meaning: 'demonstration of the page' },
   { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },

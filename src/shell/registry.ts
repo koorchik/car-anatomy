@@ -8,7 +8,7 @@
 // and the keys ← → T walk. The catalogue's data is the section's, so it comes with the section's chunk.
 
 import { withDictionaries } from '../i18n/dictionaries.ts';
-import { DEFAULT_ENGINE } from '../ui/engines/routes.ts';
+import { cylinderAt, DEFAULT_ENGINE, engineCatalogueAt, sumpAt } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
@@ -32,8 +32,11 @@ export interface MenuPage {
   readonly key: string;
   /** Where the tab leads, `#/…`. */
   readonly href: string;
-  /** Where the tab leads from a page of its own section, when that depends on the page: the lift of the car shown. */
-  at?(route: Route): string;
+  /**
+   * Where the tab leads from `route`, when the route itself says: the lift of the car shown, the oil page of the engine
+   * shown. Null when it does not; the tab then leads to the chosen car's page (car-pages.ts), else to `href`.
+   */
+  at?(route: Route): string | null;
   /**
    * A mode of the section's first page, not a page of its own: on the page its ModeTabs offer it, so the Crumbs over the
    * name leave it out (crumbTabs); the phone's sheet and the other lists of the site's pages keep it.
@@ -76,10 +79,10 @@ export const SECTIONS: readonly SectionEntry[] = [
     // The oil on track and the cylinder walk lists of their own.
     kind: (route) => (route.page === 'sump' || route.page === 'cylinder' ? 'tool' : designerOr(route)),
     pages: [
-      { key: 'catalogue', href: `#/engines/${DEFAULT_ENGINE}` },
+      { key: 'catalogue', href: `#/engines/${DEFAULT_ENGINE}`, at: engineCatalogueAt },
       { key: 'designer', href: '#/designer' },
-      { key: 'sump', href: '#/sump' },
-      { key: 'cylinder', href: '#/cylinder' },
+      { key: 'sump', href: '#/sump', at: sumpAt },
+      { key: 'cylinder', href: '#/cylinder', at: cylinderAt },
     ],
   },
   {

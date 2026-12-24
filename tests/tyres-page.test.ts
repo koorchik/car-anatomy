@@ -55,6 +55,18 @@ describe('the address', () => {
     expect(withType(DEFAULT_TYPES, 1, 'nordic')).toEqual(['touring', 'nordic', 'winter', 'semi', 'studded']);
   });
 
+  it('opens on the car the visitor came from, and remembers another one picked there', () => {
+    const civic = { car: 'civic-type-r-fk8' };
+    expect(stateOf(civic).car).toBe('civic-type-r-fk8');
+    expect(stateOf({ car: 'none' }).car).toBe(DEFAULT_STATE.car);
+    // The page's first car needs its key beside another car's `car=`; the car come from needs none.
+    for (const car of ['civic-type-r-fk8', DEFAULT_STATE.car, 'bmw-m3-e30']) {
+      const { c } = queryOf(allowed({ ...DEFAULT_STATE, car }), civic);
+      expect(c, car).toBe(car === civic.car ? undefined : car);
+      expect(stateOf({ ...civic, ...(c === undefined ? {} : { c }) }).car, car).toBe(car);
+    }
+  });
+
   it('opens on what it can read of a broken link', () => {
     expect(stateOf({ c: 'none', g: 'sand', t: 'none', y: '%%%' })).toEqual(DEFAULT_STATE);
     // The brakes' fifth road: in a bend it would tell no tyres apart.

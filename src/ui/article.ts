@@ -85,7 +85,7 @@ const suspensionRows = (s: EngineSpec): string =>
   SUSPENSION_CAR_LINKS.filter((link) => link.engine === s.id && pageShown('suspensions', link.page))
     .map(
       (link) =>
-        `<div><dt>${t('Підвіска')}</dt><dd><a class="sibling" href="#/suspensions/${link.page}/${link.car}">${escapeHtml(suspensionName(link.page))}</a> ${link.end === 'F' ? t('спереду') : t('ззаду')}, ${escapeHtml(link.name)}</dd></div>`,
+        `<div><dt>${t('Підвіска')}</dt><dd><a class="sibling" href="#/suspensions/${link.page}/${link.car}">${escapeHtml(suspensionName(link.page))}</a> ${link.both ? t('спереду й ззаду') : link.end === 'F' ? t('спереду') : t('ззаду')}, ${escapeHtml(link.name)}</dd></div>`,
     )
     .join('');
 

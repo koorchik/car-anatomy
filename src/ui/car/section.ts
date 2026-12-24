@@ -55,7 +55,7 @@ import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
-import { CAR_MODES, carHasMode, carModeHref, focusQuery, type CarMode } from './modes.ts';
+import { CAR_MODES, carHasMode, carModeHref, carModeTabHref, focusQuery, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from './overview-keys.ts';
 import './car.css';
@@ -498,10 +498,12 @@ export class CarSection implements Section {
     // The car still on the stage is another one than the link's.
     if (this.build === 'loading') return this.ctx.title.set({ title: t('Моя збірка') });
     const has = (mode: CarMode): boolean => (mode === 'lap' ? hasCarLap(car.id) : carHasMode(car.id, mode));
+    const route = this.ctx.router.current;
     const modes = CAR_MODES.map((mode) => ({
       key: mode,
       label: tabLabel(`car/${mode}`) ?? mode,
-      href: carModeHref(car.id, mode),
+      // The drive of a build stays on the build, the other modes are its donor's.
+      href: mode === 'drive' && isDriveRoute(route) ? carModeTabHref(route, mode) : carModeHref(car.id, mode),
       current: mode === this.mode,
       disabled: mode === this.mode || has(mode) ? undefined : modeMissing(mode),
     }));
@@ -865,5 +867,7 @@ function whereText(target: SystemTarget): string {
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
   if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
   if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
+  // One page with both axles of the car (the Cayman's struts) opens on the one the card is about.
+  if (target.query.axle) return target.query.axle === 'front' ? t('Сторінка підвіски цього авто, передня вісь.') : t('Сторінка підвіски цього авто, задня вісь.');
   return t('Сторінка підвіски цього авто.');
 }
