@@ -9,7 +9,7 @@ import { donorOf } from '../brake-designer/donor.ts';
 import { descentOf, stopsOf, TRACK_LAPS } from '../brake-designer/evaluate.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import type { HeatRecord } from '../brakes/runs/heat-record.ts';
-import { lapsRun } from '../brakes/runs/laps.ts';
+import { hotLaps } from '../brakes/runs/laps.ts';
 import type { PortionedRun } from '../brakes/runs/serve.ts';
 import type { StopRecord } from '../brakes/runs/stop-record.ts';
 import { StopRun } from '../brakes/runs/stop.ts';
@@ -19,7 +19,7 @@ import { ColdBrakes } from '../brakes/wheel-brakes.ts';
 import { catalogueEntry } from '../suspension-designer/catalogue.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { heatLapOf } from './brake-heat.ts';
+import { replanOf } from './brake-heat.ts';
 import { brakesOf } from './brake-records.ts';
 import { brakeChassis } from './brake-stops.ts';
 import { carById } from './cars.ts';
@@ -62,7 +62,7 @@ export function designRunOf({ code, run, tyre, surface = 'dry' }: DesignRunReque
     case 'descent':
       return descentOf(design, donor, STAND, spec);
     case 'laps':
-      return lapsRun(donorOf(car, tyre).heat, spec, heatLapOf(car, tyre), { laps: TRACK_LAPS }, { airflow: airflowOf(design) });
+      return hotLaps(donorOf(car, tyre).heat, spec, replanOf(car, tyre), { laps: TRACK_LAPS }, { airflow: airflowOf(design) });
     case 'stop': {
       const mu = SURFACE_MU[surface];
       return new StopRun({
