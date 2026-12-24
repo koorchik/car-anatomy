@@ -78,7 +78,7 @@ export const pedalShare = (value: number): number => Math.min(1, Math.max(0, val
 /** The road and the brake pedal of a car that only goes straight. */
 export function carCommand(cmd: CarCommand<string>, control: { brake: number }, chassis: LongitudinalChassis): void {
   if (cmd.action === 'brake') control.brake = pedalShare(cmd.value);
-  else {
+  else if (cmd.action === 'road') {
     chassis.gradeRad = cmd.gradeRad;
     chassis.surfaceMu.set(cmd.surfaceMu);
   }

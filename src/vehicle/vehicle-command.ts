@@ -51,6 +51,7 @@ export type VehicleCommand =
   /** The tyres warm and cool in this weather (on), or keep one friction (off): CarHeat.weather. Ignored on a car without VehicleLoadSpec.heat. */
   | { kind: 'vehicle'; action: 'tyreHeat'; on: boolean; air: Celsius; road: Celsius };
 
+/** @source gearboxes/numerics */
 export function takeCommand(load: VehicleLoad, cmd: VehicleCommand): void {
   const { control: c, lap } = load;
   // A dual-clutch box has no clutch pedal: the box works its clutches itself.
