@@ -110,6 +110,46 @@
   color: color-mix(in srgb, var(--bad) 70%, var(--bone));
 }
 
+/* A figure that opens its reasons in 'Performance' (figure-link.ts): the line of figures stays a line, so it is a link
+ * by its underline, with room for a finger around it. */
+button.title-figure {
+  position: relative;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+button.title-figure::after {
+  position: absolute;
+  inset: -10px -6px;
+  content: '';
+}
+
+button.title-figure:hover {
+  text-decoration-style: solid;
+}
+
+/* The block the figure opened, marked for a moment. */
+.figure-shown {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  animation: figure-shown 1.6s ease-out;
+}
+
+@keyframes figure-shown {
+  0%,
+  60% {
+    outline-color: var(--ignition);
+  }
+}
+
 .item-nav,
 .variant-chips,
 .mode-tabs,

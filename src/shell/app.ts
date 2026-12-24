@@ -37,6 +37,7 @@ import type { AudioHost, KeyBinding, PanelControl, PanelSide, Section, SectionCo
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
 import { ShellStatus } from './status-cards.ts';
 import { ShellTime } from './time.ts';
+import { followFigure } from './figure-link.ts';
 import { figuresHtml, type PageAction } from './title-block.ts';
 import { ShellToolRow } from './tool-row.ts';
 import { TouchSliders } from './touch-sliders.ts';
@@ -189,6 +190,11 @@ export class Shell {
         this.open[side] = true;
         if (over) this.open[other] = false;
         this.relayout();
+        // A page with room for one side panel on a narrow desktop shut the one asked for: the other makes room.
+        if (this.open[side]) return;
+        this.open[side] = true;
+        this.open[other] = false;
+        this.relayout();
       },
       relayout: () => this.relayout(),
       frame: (spec) => {
@@ -303,6 +309,8 @@ export class Shell {
     elements.panelOpen.addEventListener('click', () => setPanel('right', true));
     elements.resultsOpen.addEventListener('click', () => setPanel('left', true));
     elements.resultsClose.addEventListener('click', () => setPanel('left', false));
+    // A verdict under the page's name, or over a phone's sheet of parameters, opens its reasons in 'Performance'.
+    root.addEventListener('click', (event) => followFigure(event.target as Element, elements.resultsPanel, () => panels.reveal('left')));
     wireLanguages(root);
     root.querySelector('.keys-open')?.addEventListener('click', () => this.showHelp(true));
     // A link to where we already are changes no route, and the list must still close.

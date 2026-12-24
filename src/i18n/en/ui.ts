@@ -21,6 +21,7 @@ export const UI_EN: Record<string, string> = {
   'Гальма': 'Brakes',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
+  'Показати в «Показниках»': 'Show in Performance',
   'Про двигун': 'About the engine',
   'Вигляд': 'View',
   'Двигун': 'Engine',
