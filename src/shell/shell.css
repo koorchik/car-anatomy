@@ -727,6 +727,11 @@ input[type='range']::-moz-range-thumb {
   line-height: 1.6;
 }
 
+/* The title block reaches it (app.ts, keepHintClear): «?» still lists every key. */
+.hint.crowded {
+  visibility: hidden;
+}
+
 .panel-closed .hint {
   right: 18px;
 }
@@ -1057,9 +1062,10 @@ input[type='range']::-moz-range-thumb {
 
 .scale-bar {
   position: absolute;
-  z-index: 4;
+  /* Under the status cards, whose column may reach it. */
+  z-index: 2;
   right: calc(var(--panel-w) + 18px);
-  bottom: calc(var(--dash-h) + var(--tools-h, calc(var(--tool-row-h, 62px) + 12px)) + 4px);
+  bottom: calc(var(--dash-h) + max(var(--tools-h, 0px), var(--tool-row-h, 62px) + 12px) + 4px);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1112,20 +1118,20 @@ input[type='range']::-moz-range-thumb {
   opacity: 0.72;
 }
 
-/* Says once, plainly, that the parts can be clicked. Goes away after the first click on one. */
+/* Says once, plainly, that the parts can be clicked. Goes away after the first click on one. Over the left end of the
+ * tool row: in the middle it would lie on the very part the page is about. */
 .parts-callout {
   position: absolute;
   z-index: 5;
-  /* In the middle of the stage, between the left panel (the designers', the gearbox labs') and the right one. */
-  left: calc(var(--left-w, 0px) + (100vw - var(--panel-w) - var(--left-w, 0px)) / 2);
-  bottom: calc(var(--dash-h) + var(--tools-h, calc(var(--tool-row-h, 62px) + 12px)) + 12px);
-  transform: translateX(-50%);
-  max-width: min(440px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 32px));
-  padding: 8px 14px;
+  left: calc(var(--left-w, 0px) + 18px);
+  /* A section's own measure of the row (--tools-h) comes after the row's: over the higher of the two in the meantime. */
+  bottom: calc(var(--dash-h) + max(var(--tools-h, 0px), var(--tool-row-h, 62px) + 12px) + 12px);
+  max-width: min(480px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 32px));
+  padding: 5px 12px;
   border-radius: 3px;
   background: var(--bone);
   color: var(--petrol-deep);
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 500;
   line-height: 1.3;
   text-align: center;
@@ -1135,8 +1141,10 @@ input[type='range']::-moz-range-thumb {
 
 @media (max-width: 860px), (max-height: 500px) {
   .parts-callout {
+    left: 50%;
     bottom: calc(var(--dash-h) + var(--tools-h, 80px) + 12px);
     width: max-content;
+    transform: translateX(-50%);
     font-size: 14px;
   }
 }

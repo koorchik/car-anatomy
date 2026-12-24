@@ -4,7 +4,7 @@
 // back to the car the visitor came from.
 
 import { stepOfReturn } from './how-steps.ts';
-import { CONTEXT_KEYS, formatRoute, parseRoute, type Route } from './routes.ts';
+import { CONTEXT_KEYS, formatRoute, movedHash, parseRoute, type Route } from './routes.ts';
 
 /** Where to go. A query value of null drops that key, the context keys included. */
 export interface RouteTarget {
@@ -162,12 +162,19 @@ export class Router {
    */
   arrived(): boolean {
     const win = this.win();
+    let moved = win.location.hash !== this.last;
+    // The address of a page that has moved (routes.ts, movedAwd and movedTyre) gives way to the page's own: the bar, a
+    // copied link and a bookmark then name what is on the screen.
+    const own = movedHash(win.location.hash);
+    if (own !== null) win.history.replaceState(win.history.state ?? null, '', own);
     const { table, pair } = this.state;
     const under = table === 'under' && this.over !== null && pair === this.over && this.last !== null;
-    if (under && win.location.hash !== this.last) win.history.replaceState(win.history.state, '', this.last);
+    if (under && win.location.hash !== this.last) {
+      win.history.replaceState(win.history.state, '', this.last);
+      moved = win.location.hash !== this.last;
+    }
     this.over = table === 'own' ? (pair ?? null) : null;
     this.closing = false;
-    const moved = win.location.hash !== this.last;
     this.last = win.location.hash;
     return moved;
   }

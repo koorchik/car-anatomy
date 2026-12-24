@@ -7,11 +7,8 @@ import { Kg, M } from '../brakes/units.ts';
 import type { BrakeCar } from '../brakes/balance.ts';
 import { forceShare } from '../brakes/force-share.ts';
 import { tyreGrip } from '../brakes/grip.ts';
-import { carTyres, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { drivingMassKg, tyreRadiiM, type CarBody } from '../vehicle/car.ts';
-import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
-import { staticWheelLoadN } from '../vehicle/tyre.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
@@ -23,10 +20,6 @@ export const brakeCarOf = (car: CarBody): BrakeCar => ({
   cgHeightM: M(cgHeightOf(car).m),
   wheelbaseM: M(car.body.wheelbaseM),
 });
-
-/** The tyres a car stops on, front and rear, each by its size: the ones of the stop on the free car (chassisTyres). */
-export const brakeTyresOf = (car: CarBody, id: TyreId = car.tyre.id): AxleTyres =>
-  carTyres(id, [parseTyreSize(car.tyre.size), parseTyreSize(car.tyre.sizeRear ?? car.tyre.size)], staticWheelLoadN(car));
 
 /** The share of its load at rest that a foot without an anti-lock leaves on the rear axle. @source brakes/tail-foot */
 const TAIL_KEEPS = 0.25;

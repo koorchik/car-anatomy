@@ -15,19 +15,23 @@ import { electricCarById } from './electric-cars.ts';
 export const GAS_PLACES = ['start', 'side', 'bend'] as const;
 export type GasPlace = (typeof GAS_PLACES)[number];
 
+/** What a car stands on unless it is told otherwise: winter tyres on snow and ice, its own on the other roads [our choice]. @source brakes/esp-scene */
+export const shodFor = (surface: SurfaceId, own: TyreId): TyreId => (surface === 'snow' || surface === 'ice' ? 'winter' : own);
+
 interface OnCar {
   /** Shared car id, of a car with a brake record. */
   car: string;
   spec: BrakeSpec;
   surface: SurfaceId;
+  tyre: TyreId;
 }
 
 export type EspSceneRequest = OnCar &
   (
-    | { event: 'dwell'; tyre: TyreId; esp: boolean; late: boolean; fromKmh: Kmh; amplitude: Rad }
-    | { event: 'moose'; tyre: TyreId; esp: boolean; late: boolean; fromKmh: Kmh }
+    | { event: 'dwell'; esp: boolean; late: boolean; fromKmh: Kmh; amplitude: Rad }
+    | { event: 'moose'; esp: boolean; late: boolean; fromKmh: Kmh }
     /** The highest speed of the moose test, found by raising it. */
-    | { event: 'limits'; tyre: TyreId; esp: boolean; late: boolean }
+    | { event: 'limits'; esp: boolean; late: boolean }
     | { event: 'gas'; place: GasPlace; traction: boolean }
   );
 export type EspAnswer = EspRecord | EspLimits;

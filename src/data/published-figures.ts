@@ -14,8 +14,9 @@ export type FigureId = 'zeroTo100' | 'stop' | 'vmax';
 export type ReasonId =
   // 0–100 km/h: the protocol of the run (drivetrain/runs.ts); a box without a break in the pull has no shifts to blame.
   | 'careful-start' | 'careful-start-shifts'
-  // The stop: what the tyres hold, or a test that gives the mean of stops one after another.
-  | 'tyre-grip' | 'repeated-stops'
+  // The stop: what the tyres hold, or a test that gives the mean of stops one after another. A shorter stop than any test's:
+  // the model's road is flat and its wheel sensors are exact, so its anti-lock keeps closer to the peak.
+  | 'tyre-grip' | 'clean-stop' | 'repeated-stops'
   // The same stop in the live drive (stopInDrive).
   | 'careful-stop'
   // The top speed: where the road load comes from (roadLoadRule), or the maker's limiter.
@@ -88,5 +89,6 @@ const ALWAYS: ReadonlySet<ReasonId> = new Set(['load-fitted']);
 export function reasonOf(p: PublishedFigure, model: number): ReasonId {
   if (ALWAYS.has(p.reason)) return p.reason;
   const [lo, hi] = p.range;
-  return model >= lo * (1 - CLOSE) && model <= hi * (1 + CLOSE) ? 'close' : p.reason;
+  if (model >= lo * (1 - CLOSE) && model <= hi * (1 + CLOSE)) return 'close';
+  return p.reason === 'tyre-grip' && model < lo ? 'clean-stop' : p.reason;
 }

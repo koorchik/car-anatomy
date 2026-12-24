@@ -55,18 +55,18 @@ function mean(r: K2Record, from: number, of: (m: ReturnType<typeof newK2Moment>)
 const unitCar = (load: VehicleLoad) => unitCarOf((load.chassis as RoadChassis).car);
 
 /** The car on a crank of its own, on one surface or on four, as Drive has it on either thread. */
-function onCrank(car: K2Car, surface: TractionRequest['surface'], spec: VehicleLoadSpec = car.load) {
+function onCrank(id: string, car: K2Car, surface: TractionRequest['surface'], spec: VehicleLoadSpec = car.load) {
   const sim = new EngineSim(car.engine);
   const load = createLoad(structuredClone(spec)) as VehicleLoad;
   sim.attach(new LoadedCrank(car.map, load));
-  load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: underWheels(surface) });
+  load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: underWheels(id, surface) });
   return { sim, load };
 }
 
 describe('a start on a road that is slippery all over', () => {
   it.each(CARS)('%s: on ice the driven wheels stay near the slip of the peak, and the car gets away quicker', (car) => {
-    const { load } = new K2Run(tractionCarOf(car, true), { ...TRACTION_START, surfaceMu: underWheels('ice') });
-    const peak = unitCar(load).peakSlip[RL]! * SURFACE_MU.ice;
+    const { load } = new K2Run(tractionCarOf(car, true), { ...TRACTION_START, surfaceMu: underWheels(car, 'ice') });
+    const peak = unitCar(load).peakSlip[RL]! * underWheels(car, 'ice')[RL];
     const [spun, held] = [start(car, 'ice', false), start(car, 'ice', true)];
     const slip = (r: K2Record): number => mean(r, 1, (m) => (m.kappa[RL]! * m.v) / Math.max(CRAWL_MS, m.v));
     expect(slip(held)).toBeGreaterThan(0.4 * peak);
@@ -87,7 +87,7 @@ describe('a start on a road that is slippery all over', () => {
     const { spec } = brakesOf(GT4)!;
     for (const car of [STI, YARIS]) {
       for (const surface of ['ice', 'snow'] as const) {
-        const [spun, held] = [false, true].map((on) => new K2Run(carOnBrakes(car, spec, on), { ...TRACTION_START, surfaceMu: underWheels(surface) }).finish());
+        const [spun, held] = [false, true].map((on) => new K2Run(carOnBrakes(car, spec, on), { ...TRACTION_START, surfaceMu: underWheels(car, surface) }).finish());
         expect(atEnd(held!).x / atEnd(spun!).x, `${car}, ${surface}`).toBeGreaterThan(1.03);
         expect(atEnd(held!).v / atEnd(spun!).v, `${car}, ${surface}`).toBeGreaterThan(1.05);
         // The engine is held back for an axle whose wheels slip both; one that spins alone is the brake's, past its threshold.
@@ -101,7 +101,7 @@ describe('a start on a road that is slippery all over', () => {
 
 describe('wheels that the flywheel spins', () => {
   /** The gas down before the clutch bites (droppedStart). */
-  const dropped = (id: string, traction: boolean, road: (t: number) => SurfaceId) => droppedStart(carOnBrakes(id, (brakesOf(id) ?? brakesOf(GT4)!).spec, traction), road);
+  const dropped = (id: string, traction: boolean, road: (t: number) => SurfaceId) => droppedStart(id, carOnBrakes(id, (brakesOf(id) ?? brakesOf(GT4)!).spec, traction), road);
 
   it.each([[E30, 1.1, 1.15, 1.05], [GT4, 1, 1.05, 1.02], [STI, 0.97, 1.05, 1.05]] as const)('%s: a clutch that bites an engine at its limit costs no way against spinning wheels', (id, dry, wet, snow) => {
     for (const [road, gain] of [['dry', dry], ['wet', wet], ['snow', snow]] as const) {
@@ -121,8 +121,8 @@ describe('wheels that the flywheel spins', () => {
 
   it('four driven wheels: at half gas past the ice the error of the estimated speed is not taken for a spin', () => {
     const patch = (t: number): SurfaceId => (t >= 2 && t < 2.7 ? 'ice' : 'wet');
-    // Without the allowance the engine stays at a few N·m for a second, and the car ends at 11.8 m/s.
-    expect(droppedStart(carOnBrakes(STI, brakesOf(GT4)!.spec, true), patch, 0.5).v).toBeGreaterThan(14);
+    // Without a way back the engine stays at a few N·m for a second or two, and the car ends at 11.5 m/s.
+    expect(droppedStart(STI, carOnBrakes(STI, brakesOf(GT4)!.spec, true), patch, 0.5).v).toBeGreaterThan(14);
   }, RUNS_MS);
 
   it('the bound gives way to an engine about to stall', () => {
@@ -169,7 +169,7 @@ describe('a start with one side on ice', () => {
 
   it("asks for the torque the driveline's own EDL asks for", () => {
     const car = tractionCarOf(E30, true);
-    const { load } = onCrank(car, 'dry');
+    const { load } = onCrank(E30, car, 'dry');
     const spec = car.load.brakes!.spec;
     const traction = car.load.brakes!.traction!;
     const unit = new TractionControl(unitCar(load), traction, spec);
@@ -200,7 +200,7 @@ describe('a start with one side on ice', () => {
   it('leaves the brake to an EDL the car has already, and never adds to it', () => {
     const car = tractionCarOf(E30, true);
     const own = brakeControlSpec(carById(E30)!, { edl: true, vectoring: false, bias: 1 });
-    const { load, sim } = onCrank(car, SPLIT, { ...car.load, driveline: { ...car.load.driveline!, brake: own } });
+    const { load, sim } = onCrank(E30, car, SPLIT, { ...car.load, driveline: { ...car.load.driveline!, brake: own } });
     sim.startImmediately();
     sim.pedal = 1;
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
@@ -237,7 +237,7 @@ describe('the gas floored in a wet bend', () => {
     };
     expect(nose(held!)).toBeLessThan(10);
     // And it does go: the engine is held back, not shut.
-    expect(atEnd(held!).v * 3.6).toBeGreaterThan(TRACTION_BEND.speedKmh + 10);
+    expect(atEnd(held!).v * 3.6).toBeGreaterThan(TRACTION_BEND.speedKmh + 5);
   }, RUNS_MS);
 
   it('four driven wheels keep the tail in too: a bend takes away what the estimate is allowed to be off by', () => {
@@ -260,7 +260,7 @@ describe('the gas floored in a wet bend', () => {
 describe('a car that has no need of it', () => {
   it.each([...CARS, STI, YARIS])('%s: a dry road at part throttle is the same to the bit', (car) => {
     const [plain, own] = [false, true].map((on) => {
-      const run = onCrank(carOnBrakes(car, (brakesOf(car) ?? brakesOf(GT4)!).spec, on), 'dry');
+      const run = onCrank(car, carOnBrakes(car, (brakesOf(car) ?? brakesOf(GT4)!).spec, on), 'dry');
       run.sim.startImmediately();
       run.sim.pedal = 0.3;
       run.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
@@ -300,7 +300,7 @@ describe('a car that has no need of it', () => {
 
 describe('as one of the electronics', () => {
   it('lets go at a foot on the brake, and is not there without an anti-lock', () => {
-    const { load, sim } = onCrank(tractionCarOf(E30, true), 'ice');
+    const { load, sim } = onCrank(E30, tractionCarOf(E30, true), 'ice');
     sim.startImmediately();
     sim.pedal = 1;
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
@@ -326,7 +326,7 @@ describe('as one of the electronics', () => {
     ['with four driven wheels', STI, 'snow', (b: LiveBrakes) => b.engineMax < 200],
   ] as const)('goes on bit for bit on the other thread, %s', (_, id, surface, busy) => {
     const car = carOnBrakes(id, brakesOf(id === STI ? GT4 : id)!.spec, true);
-    const a = onCrank(car, surface);
+    const a = onCrank(id, car, surface);
     // The shafts of a car with two driven axles ask for a finer step than a millisecond (maxStepS).
     const step = Math.min(DT, a.load.maxStepS());
     a.sim.startImmediately();
@@ -334,7 +334,7 @@ describe('as one of the electronics', () => {
     a.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     for (let i = 0; i * step < 1.2 || (i * step < 6 && !busy(a.load.brakes!)); i++) a.sim.step(step);
     expect(busy(a.load.brakes!)).toBe(true);
-    const b = onCrank(car, 'dry');
+    const b = onCrank(id, car, 'dry');
     b.sim.start();
     b.sim.pedal = 1;
     b.sim.restore(structuredClone(a.sim.snapshot()));

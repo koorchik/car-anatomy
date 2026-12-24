@@ -1,5 +1,5 @@
 // The drive modes of a car, Normal, Sport and Sport Plus (stage W10): one set of figures per mode, which the controls
-// already on the car read. A mode touches five things and no others:
+// already on the car read. A mode touches six things and no others:
 //   - the pedal: how much throttle a travel of it asks for, p^γ, so nothing and the floor mean the same in every mode and
 //     the engine's full load is the same torque (pedalThrottle);
 //   - the automatic control of the gearbox: its upshift lines moved toward the full-pedal ones and its downshift lines
@@ -7,6 +7,7 @@
 //   - the coupling to the axle that is not always driven: a clamp it keeps, how much it closes for the throttle and how
 //     soon the axle counts as needed (CouplingMode, coupling.ts);
 //   - the idle speed;
+//   - the stability control: how far the car may be off its turn before a wheel is braked (src/brakes/esp.ts);
 //   - the standing start: from idle with the foot straight down, or off the launch control, which holds the engine up
 //     against its clutch until the turbo has its boost (launch-driver.ts).
 // A mode of NEUTRAL_MODE's figures changes nothing, to the last bit, and neither does a car without modes.
@@ -49,6 +50,8 @@ export interface DriveModeDef {
   coupling: CouplingMode;
   /** Idle speed over the engine's own, rpm. */
   idleRaiseRpm: number;
+  /** The dead bands of the stability control, times its own. */
+  espBands: number;
   /** The standing start: the foot down from idle, the launch control, or null, the protocol of runs.ts as it is. */
   launch: 'pedal' | 'control' | null;
 }
@@ -58,7 +61,7 @@ const NO_SHIFT_CHANGE: Readonly<ShiftMode> = Object.freeze({ later: 0, hysteresi
 
 /** The mode that changes nothing: a def is this with its own changes. */
 export const NEUTRAL_MODE: Readonly<Omit<DriveModeDef, 'id'>> = Object.freeze({
-  pedalPower: 1, shift: NO_SHIFT_CHANGE, coupling: NO_COUPLING_CHANGE, idleRaiseRpm: 0, launch: null,
+  pedalPower: 1, shift: NO_SHIFT_CHANGE, coupling: NO_COUPLING_CHANGE, idleRaiseRpm: 0, espBands: 1, launch: null,
 });
 
 /** A mode as the load carries it: its figures and its shift map, null for a box the driver shifts. */
@@ -89,7 +92,7 @@ export function modeShiftMap(map: ShiftMap, mode: Pick<ShiftMode, 'later' | 'hys
 /** The modes ready for a load whose dual-clutch box shifts by `map`, or whose box the driver shifts. */
 export const modesOf = (defs: readonly DriveModeDef[], map: ShiftMap | null): DriveModeSpec[] =>
   defs.map((d) => {
-    if (!(d.pedalPower > 0 && d.shift.later >= 0 && d.shift.later <= 1 && d.shift.time > 0 && d.coupling.gain >= 0 && d.coupling.wake > 0 && d.coupling.preloadNm >= 0)) throw new Error(`drive mode ${d.id}: a figure out of its range`);
+    if (!(d.pedalPower > 0 && d.shift.later >= 0 && d.shift.later <= 1 && d.shift.time > 0 && d.coupling.gain >= 0 && d.coupling.wake > 0 && d.coupling.preloadNm >= 0 && d.espBands >= 1)) throw new Error(`drive mode ${d.id}: a figure out of its range`);
     return { ...d, map: map && modeShiftMap(map, d.shift) };
   });
 

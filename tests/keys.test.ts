@@ -509,6 +509,11 @@ describe('keys of the site', () => {
     const hint = (stack: readonly string[]) => keyHintHtml(stack, (context) => keys.of(context));
     const engines = hint([...ENGINE_KEY_CONTEXTS.catalogue, SHELL_KEYS]);
     expect(engines).toContain('<kbd>Пробіл</kbd> газ, <kbd>S</kbd> запуск, <kbd>←</kbd> <kbd>→</kbd> інший двигун, <kbd>?</kbd> усі клавіші');
+    // Read on an earlier visit, it is the line of keys alone.
+    const brief = keyHintHtml([...ENGINE_KEY_CONTEXTS.catalogue, SHELL_KEYS], (context) => keys.of(context), false, true);
+    expect(brief).not.toBe(engines);
+    expect(engines.endsWith(brief)).toBe(true);
+    expect(brief).not.toContain('<br');
     // On the oil page the lap holds S back: the hint offers no start there.
     expect(hint([...ENGINE_KEY_CONTEXTS.sump, SHELL_KEYS])).not.toContain('<kbd>S</kbd>');
     expect(engines).toContain('<kbd>?</kbd> усі клавіші');

@@ -2,7 +2,7 @@
 // src/brakes/runs/, which know no catalogue. The worker (brake-heat-worker.ts), the script and the tests ask here.
 
 import { changedBrakes, type BrakeChange } from '../brakes/change.ts';
-import { alongBrakes, roadShare } from '../brakes/grip.ts';
+import { brakeTyresOf, roadShare } from '../brakes/grip.ts';
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
 import { reaches, type HeatRun, type HeatRunOptions } from '../brakes/runs/heat-run.ts';
 import { withBrakeLimit, type BrakeLimit } from '../brakes/lap-limit.ts';
@@ -114,7 +114,7 @@ function carOn(id: string, tyre: TyreId | undefined, surface: SurfaceId, lap: bo
     const overrun = carById(id) ? overrunFor(id) : null;
     const grip = gripChassisFor(car, TYRES[tyre ?? car.tyre.id]);
     made = {
-      grip: onSurface(lap ? grip : alongBrakes(grip), roadShare(tyre ?? car.tyre.id, surface)),
+      grip: onSurface(lap ? grip : { ...grip, tyres: brakeTyresOf(car, tyre ?? car.tyre.id) }, roadShare(tyre ?? car.tyre.id, surface)),
       radius: [M(front), M(rear)],
       overrun,
       pull: overrun ? (v) => overrun.pull(v) : pullOfFigure(car),

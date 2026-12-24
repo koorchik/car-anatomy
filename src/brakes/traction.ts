@@ -23,7 +23,9 @@
 // (abs.ts), it takes the road for a dry one until a wheel is at its limit; from then on what the car gains shows what the
 // road gives. Only the driven wheels push, so along the car that counts by the share of the weight on them. In a bend the
 // tyre has that much less left for the push, and the slip held is as much less, down to LEAST_IN_BEND; and the sideways
-// force counts BEND_MARGIN times, so that the rear axle never has to give up the last of it.
+// force counts BEND_MARGIN times, so that the rear axle never has to give up the last of it. On a straight an axle is past
+// its peak when both of its wheels are, for one that spins is the brake's work; in a bend the inside wheel's spin takes
+// the axle's grip across as well, so there the wheel that slips more is the one that counts, and the quick part is quicker.
 //
 // The bound on the engine is a share of what it gave when the wheels broke away, turned up and down by the slip's error in
 // shares of itself: a road ten times as slippery asks for a tenth of the torque, and the loop is as quick on it:
@@ -70,6 +72,8 @@ const RESET_S = 0.3 as S;
 const MOST_OVER = 2;
 /** The bound's quick part, a share of it for each peak of slip too many. @source brakes/traction-gains */
 const GAIN = 0.3;
+/** The same in a bend that takes BEND_TAKES_IT of the grip: twice too much slip shuts the engine. @source brakes/traction-bend */
+const GAIN_IN_BEND = 0.6;
 /** Time constant of the slip the bound hears, s. @source brakes/traction-gains */
 const FILTER_S = 0.05 as S;
 /** The loop has asked for this share of the torque it had, and the slip has not changed: the wheels roll. @source brakes/traction-rolling */
@@ -84,8 +88,9 @@ const GIVES_WAY_S = 0.1 as S;
 const BINDS = 0.95;
 /** After so long of that the engine is let go, s. @source brakes/traction-gains */
 const IDLE_S = 0.5 as S;
-/** The least share of the peak's slip that is held in a bend. @source brakes/traction-gains */
-const LEAST_IN_BEND = 0.1;
+/** The least share of the peak's slip that is held in a bend: it costs a tyre at its limit a twentieth of its sideways force, and less than that
+ *  would hold the engine back from every car at the limit of a dry road. @source brakes/traction-gains */
+const LEAST_IN_BEND = 0.3;
 /** The sideways force counts this many times against the grip. @source brakes/traction-gains */
 const BEND_MARGIN = 1.2;
 /** No road gives less than this share of a dry one: ice. @source brakes/traction-gains */
@@ -101,9 +106,11 @@ const NEAR_IDLE = 0.3;
 /** Two wheels that roll may read this share apart, by their tyres' radii: so much is no slip. @source brakes/traction-gains */
 const RADII_APART = 0.01;
 /** With no wheel that rolls freely the estimated speed is off by this share at times: so much is no slip there. @source brakes/traction-rolling */
-const ESTIMATE_OFF = 0.03;
-/** A bend that takes this share of the grip leaves nothing of that: there the rear axle needs its grip more. @source brakes/traction-rolling */
+const ESTIMATE_OFF = 0.025;
+/** A bend that takes this share of the grip leaves nothing of that, and there the axle is judged by its wheel that slips more: it needs its grip across. @source brakes/traction-rolling */
 const BEND_TAKES_IT = 0.5;
+/** Up to this share it is a straight: a car whose sides grip unlike each other drifts so much. @source brakes/traction-bend */
+const BEND_BEGINS = 0.1;
 /** More pressure than this from the foot is a driver who brakes, Pa. @source brakes/traction-gains */
 const FOOT_PA = (0.5 * PA_PER_BAR) as Pa;
 
@@ -129,6 +136,8 @@ export class TractionControl implements BrakeController {
   private oneSide = false;
   /** What a bend leaves the tyres for the push, as a share of their grip. */
   private along = 1;
+  /** How much of a bend it is: 0 up to BEND_BEGINS of the grip, 1 once it takes BEND_TAKES_IT of it. */
+  private bend = 0;
   /** How much faster than the estimate the road goes under each wheel, by what the wheels say, m/s. */
   private readonly ahead = new Float64Array(WHEELS);
   /** The slip, in peaks, when the wheels last came back, 0 while they hold; and the share the loop has cut the engine to since. */
@@ -288,7 +297,7 @@ export class TractionControl implements BrakeController {
     }
     this.over += (1 - Math.exp(-dt / FILTER_S)) * (over - this.over);
     const e = Math.max(-MOST_OVER, Math.min(1, 1 - this.over));
-    const quick = Math.max(0, 1 + GAIN * Math.min(0, e));
+    const quick = Math.max(0, 1 + (GAIN + (GAIN_IN_BEND - GAIN) * this.bend) * Math.min(0, e));
     // Less is asked than the bound allows, by the driver or by a gearbox that shifts: there is nothing to give back.
     const waits = engineNm < BINDS * quick * this.bound;
     this.idle = waits ? this.idle + dt : 0;
@@ -315,23 +324,26 @@ export class TractionControl implements BrakeController {
     return most;
   }
 
-  /** How far the driven axle that slips the most is past its peak, in peaks, by the lesser slip of its two wheels. */
+  /** How far the driven axle that slips the most is past its peak, in peaks: by the lesser slip of its two wheels on a straight, by the greater in a bend. */
   private overPeak(sense: Readonly<BrakeSense>): number {
     const road = Math.max(LEAST_ROAD, this.road);
     const across = (BEND_MARGIN * Math.abs(sense.ay)) / (this.dryGrip * road);
     this.along = Math.max(LEAST_IN_BEND, Math.sqrt(Math.max(0, 1 - across * across)));
     const holds = road * this.along;
+    this.bend = Math.max(0, Math.min(1, (across - BEND_BEGINS) / (BEND_TAKES_IT - BEND_BEGINS)));
     const none = Math.max(RADII_APART, this.noSlip * (1 - across / BEND_TAKES_IT));
     let most = -Infinity;
     for (const { wheels } of this.axles) {
-      let least = Infinity;
-      for (const w of wheels) {
-        const slip = (sense.wheel[w]! - this.under[w]!) / Math.max(CRAWL_MS, this.under[w]!) - none;
-        least = Math.min(least, slip / (holds * this.peak[w]!));
-      }
-      most = Math.max(most, least);
+      const [l, r] = wheels;
+      const [a, b] = [this.peaks(sense, l), this.peaks(sense, r)];
+      most = Math.max(most, (Math.min(a, b) + this.bend * Math.abs(a - b) - none / this.peak[l]!) / holds);
     }
     return most;
+  }
+
+  /** A wheel's slip in its tyre's own peaks on a dry road. */
+  private peaks(sense: Readonly<BrakeSense>, w: number): number {
+    return (sense.wheel[w]! - this.under[w]!) / Math.max(CRAWL_MS, this.under[w]!) / this.peak[w]!;
   }
 
   snapshotSize(): number {

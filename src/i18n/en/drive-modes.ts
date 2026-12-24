@@ -15,6 +15,7 @@ export const DRIVE_MODES_EN: Record<string, string> = {
   'час перемикання': 'the shift time',
   'притиск муфти': 'the clutch’s clamping',
   'оберти холостого ходу': 'the idle speed',
+  'поріг ESP': 'the threshold of ESP',
   'Як саме режим це робить, виробник у числах не публікує, тож це наша оцінка: {list}.': 'How a mode does this is not published in figures, so these are our estimate: {list}.',
 
   // The rev counter's marks and the drive's column (src/ui/car/mode-dash.ts)

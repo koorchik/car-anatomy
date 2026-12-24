@@ -39,6 +39,7 @@ import { chassisMetrics } from '../../suspension-designer/sensitivity.ts';
 import { chassisToSpec, springRateNm } from '../../suspension-designer/to-spec.ts';
 import { drawnRimWidthM } from '../../vehicle/tyre-size.ts';
 import { IntoCar } from '../widgets/into-car.ts';
+import { UnreadLink } from '../widgets/unread-link.ts';
 import { ControlsPanel } from './controls.ts';
 import { optionLabel } from './params.ts';
 import { DesignerResults, type DesignCurves } from './results.ts';
@@ -169,6 +170,7 @@ export class SuspensionDesignerPage {
   /** 'Show: Whole car / Front / Rear', among the section's tools while the page is shown. */
   private readonly axleTool = document.createElement('div');
   /** The status card that says which axles the 3D draws only as wheels. */
+  private unread!: UnreadLink;
   private note3d: StatusCard | null = null;
   /** 'Put in the car' and the way back to the car builder. */
   private readonly intoCar = new IntoCar({
@@ -232,6 +234,7 @@ export class SuspensionDesignerPage {
     const first = !this.shown;
     if (first) this.present();
     this.show(route, wanted, first);
+    this.unread.opened(route.path, wanted !== null);
     // Whose part this is, the car's or the visitor's own, shows in the title.
     this.intoCar.enter(route);
     this.writeTitle();
@@ -266,6 +269,7 @@ export class SuspensionDesignerPage {
     tools.explode((x) => this.model?.setExplode(x));
     tools.add(this.axleTool);
     this.note3d = status.card('sd-3d-note');
+    this.unread = new UnreadLink(status);
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
     const root = slots.root;
@@ -302,6 +306,7 @@ export class SuspensionDesignerPage {
   leave(): void {
     if (!this.shown) return;
     this.shown = false;
+    this.unread.close();
     this.intoCar.leave();
     window.clearTimeout(this.rebuildTimer);
     this.address.leave();

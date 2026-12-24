@@ -2,9 +2,12 @@
 //
 // The anti-lock works each wheel by the phases of Bosch's and BMW's own account (docs/research/brakes.md, 6): dump, hold,
 // build. Its law is the one the plan's prototype found to work on the site's cars, since the makers' are not published:
+//   wait   on the first application the pressure rises as fast as the foot and the valves let it, and it outruns the wheel. So
+//          when a wheel slows by more than 2.5 g and comes near its peak, the pressure stands (the first thing Bosch's
+//          own cycle does, before any dump) and then creeps up as under build; the same later in the stop;
 //   dump   when the slip passes 1.2 of the tyre's peak slip while the wheel slows by more than 1.2 g, about the
-//          most a car on road tyres does itself: the wheel is on its way to locking. 450 bar/s on the first application,
-//          where the pedal has overshot most, 250 bar/s afterwards, until the wheel gains speed for certain or its slip
+//          most a car on road tyres does itself: the wheel is on its way to locking. As fast as the valve lets it (700 bar/s) on
+//          the first application, where the pedal has overshot most, 250 bar/s afterwards, until the wheel gains speed for certain or its slip
 //          is gone. Held at the first sign of recovery instead, the wheel slides past the peak for longer and the tyre
 //          takes a tenth more of the heat, for a stop that is no more than 1 % shorter. Under FULL_FLOW_PA the fluid
 //          leaves the slower the less there is, by the root of its pressure, as through any orifice. On ice a wheel
@@ -22,6 +25,9 @@
 // hold it, and an anti-lock that went by the slip alone would let it go at a third of the pressure the road can hold,
 // again and again, and need a longer way than locked wheels do. So a dump also waits until the tyre has taken up
 // TAKEN_SHARE of the peak slip, where it gives most of its force.
+//
+// With the wait and the quick first dump no wheel of the site's cars stands still for more than 0.1 s above 15 km/h under a
+// foot that comes down with 500 N at once, which is what FMVSS 135 lets a car with an anti-lock do.
 //
 // The slip is the unit's, against the estimated speed. The peak starts as the one of the car's own tyre on a dry road at
 // rest, but on ice that tyre holds the most at a tenth of that slip, and a wheel let go only past the dry peak spends the
@@ -49,7 +55,7 @@
 
 import { G } from '../vehicle/constants.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
-import { askAtMost, type BrakeController, type BrakeDemand, type BrakeSense, type UnitCar } from './control.ts';
+import { askAtMost, OUTLET_PA_S, type BrakeController, type BrakeDemand, type BrakeSense, type UnitCar } from './control.ts';
 import type { BrakeSpec } from './spec.ts';
 import { PA_PER_BAR, type Ms2, type Pa, type S } from './units.ts';
 
@@ -57,8 +63,14 @@ import { PA_PER_BAR, type Ms2, type Pa, type S } from './units.ts';
 export const RELEASE_OVER_PEAK = 1.2;
 /** @source brakes/abs-thresholds */
 export const RELEASE_DECEL_G = 1.2;
-/** @source brakes/abs-thresholds */
-export const FIRST_DUMP_PA_S = 450 * PA_PER_BAR;
+/** The pressure stops rising with the foot when a wheel slows by more than this, g, its slip past this share of the peak and its tyre's past the other. @source brakes/abs-first-cycle */
+export const HOLD_DECEL_G = 2.5;
+/** @source brakes/abs-first-cycle */
+export const HOLD_FROM_PEAK = 0.8;
+/** @source brakes/abs-first-cycle */
+export const HOLD_TAKEN_SHARE = 0.35;
+/** The first dump goes as fast as the outlet valve lets it. @source brakes/abs-first-cycle */
+export const FIRST_DUMP_PA_S = OUTLET_PA_S;
 /** @source brakes/abs-thresholds */
 export const DUMP_PA_S = 250 * PA_PER_BAR;
 /** Under this pressure a dump slows down, Pa: Δp ∝ q² of an orifice [ours: from 10 to 40 bar the way on ice and snow is much the same]. @source brakes/abs-low-pressure */
@@ -116,7 +128,7 @@ export class AntiLockControl implements BrakeController {
   private readonly probing = new Float64Array(WHEELS);
   /** Slip the wheel's tyre has taken up: the wheel's own, behind the relaxation length. */
   private readonly taken = new Float64Array(WHEELS);
-  /** 1 while the wheel's present dump is its first since the foot came down. */
+  /** 1 from the foot's coming down on until the wheel's first dump is over. */
   private readonly first = new Uint8Array(WHEELS);
 
   constructor(car: UnitCar) {
@@ -179,26 +191,37 @@ export class AntiLockControl implements BrakeController {
     const accel = sense.accel[w]!;
     const deep = slip > RELEASE_OVER_PEAK * peak;
     // A wheel that already stands slows no more, and has to be let go all the same.
+    const nearing = accel < -HOLD_DECEL_G * G && slip > HOLD_FROM_PEAK * peak && this.taken[w]! > HOLD_TAKEN_SHARE * peak;
     const falling = accel < -RELEASE_DECEL_G * G || sense.wheel[w]! <= 0;
     switch (this.phase[w]) {
       case PHASE.off:
       case PHASE.build:
         if (deep && falling && this.taken[w]! > TAKEN_SHARE * peak) {
-          this.first[w] = this.phase[w] === PHASE.off ? 1 : 0;
+          if (this.phase[w] === PHASE.off) this.first[w] = 1;
           this.phase[w] = PHASE.dump;
           this.cap[w] = this.brokeAt[w] = sense.pressure[w]!;
-        } else if (this.phase[w] === PHASE.build) this.build(w, asked, dt);
+        } else if (this.phase[w] === PHASE.build) {
+          // A wheel that slows down hard near its peak is given no more until it has thought better of it.
+          if (!nearing) this.build(w, asked, dt);
+        } else if (nearing) {
+          this.phase[w] = PHASE.build;
+          this.cap[w] = sense.pressure[w]!;
+          this.brokeAt[w] = this.probing[w] = 0;
+          this.first[w] = 1;
+        }
         break;
       case PHASE.dump:
         this.cap[w] = Math.max(0, this.cap[w]! - (this.first[w] ? FIRST_DUMP_PA_S : DUMP_PA_S) * Math.sqrt(Math.min(1, sense.pressure[w]! / FULL_FLOW_PA)) * dt);
-        if (!deep || accel > RECOVERS_G * G) this.phase[w] = PHASE.hold;
+        if (!deep || accel > RECOVERS_G * G) {
+          this.phase[w] = PHASE.hold;
+          this.first[w] = 0;
+        }
         break;
       default:
         if (slip < peak) {
           this.phase[w] = PHASE.build;
           this.probing[w] = 0;
         } else if (deep && accel <= 0) {
-          this.first[w] = 0;
           this.phase[w] = PHASE.dump;
         }
     }

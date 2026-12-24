@@ -23,6 +23,7 @@ import { OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { DRIVER_GRIP, HAND_SHIFT_S, makerTimeText } from '../src/ui/drivetrains/maker-time.ts';
 import { siteZeroTo100 } from '../src/data/site-time.ts';
+import { boundStandsIn } from '../src/ui/drivetrains/k2-race.ts';
 import { brokenOff, closedFormNote, deltaText, num, ownShortText, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
@@ -178,6 +179,14 @@ describe('what the page says of its runs', () => {
     expect(note).toContain('замкнена формула');
     expect(note).toContain('коробка ідеальна');
     expect(closedFormNote()).toContain('замкнена формула');
+  });
+});
+
+describe('the bound while the full runs are on their way', () => {
+  it('gives differences on tarmac only: on snow and ice it says another thing than the full run', () => {
+    const own = (surface: 'snow' | 'ice'): number => Math.min(...raceOf('bmw-m3-e30', { surface }).lanes.map((l) => l.deltaS ?? 0));
+    expect(own('ice')).toBeLessThan(-100);
+    expect((['dry', 'wet', 'snow', 'ice'] as const).map((surface) => boundStandsIn(raceOf('bmw-m3-e30', { surface })))).toEqual([true, true, false, false]);
   });
 });
 

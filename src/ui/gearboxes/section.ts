@@ -49,6 +49,7 @@ import { dashHeight } from '../widgets/dash-size.ts';
 import { Ignition } from '../widgets/ignition.ts';
 import { Pedal } from '../widgets/pedal.ts';
 import { Tacho } from '../widgets/tacho.ts';
+import { UnreadLink } from '../widgets/unread-link.ts';
 import { tablePageId, tableRecords, tableWords, type TableRecords } from './first-text.ts';
 import type { EngineWithGearbox } from '../../scene/gearbox/engine-with-gearbox.ts';
 import type { FrameState } from '../../scene/model-types.ts';
@@ -223,6 +224,8 @@ export class GearboxSection implements Section {
   /** The designer's dash on the shared widgets, made with its page. */
   private designerDash: GearboxDesignerDash | null = null;
   onDesigner = false;
+  /** Says that a link named a design the designer cannot open. */
+  private unread: UnreadLink | null = null;
   /** Counts designer entries, so a chunk that loads late does not open the designer over a later address. */
   private designerTicket = 0;
   /** The line under the page's name, markup. */
@@ -826,6 +829,9 @@ export class GearboxSection implements Section {
     else this.ctx.time.restore();
     const page = (this.designer ??= this.makeDesigner(module));
     const wanted = module.GearboxDesignerPage.designFromRoute(route);
+    const read = wanted !== null || (this.onDesigner && page.isActive && module.gearboxDesignerRoute(page.current).path[0] === route.path[0]);
+    this.unread ??= new UnreadLink(this.ctx.status);
+    this.unread.opened(route.path, read);
     // Back from another section the page was left (leave()): it comes back on the stage as on a first visit.
     if (!this.onDesigner || !page.isActive) {
       this.onDesigner = true;
@@ -878,6 +884,7 @@ export class GearboxSection implements Section {
   private leaveDesigner(): void {
     this.stopPlayback();
     this.designer?.leave();
+    this.unread?.close();
     this.onDesigner = false;
     this.designerChrome(false);
     if (!this.away) this.ctx.keys.use(this.keyContexts());

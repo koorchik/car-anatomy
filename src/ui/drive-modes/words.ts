@@ -30,6 +30,7 @@ const ESTIMATE: Readonly<Record<string, () => string>> = {
   'shift.time': () => t('час перемикання'),
   coupling: () => t('притиск муфти'),
   idleRaiseRpm: () => t('оберти холостого ходу'),
+  espBands: () => t('поріг ESP'),
 };
 
 /** The set's figures no maker publishes, by their names. Throws for a path without a name. */

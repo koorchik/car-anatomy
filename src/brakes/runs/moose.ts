@@ -14,7 +14,7 @@ export interface MooseSetup {
   chassis: Chassis;
   /** The brakes with their electronics; without them the car goes as MooseSearch has it. */
   fit?: UnitFit;
-  /** Each wheel's surface as a share of dry friction (SURFACE_MU), dry by default, and what it ploughs up when it slides. */
+  /** Each wheel's surface as a share of dry friction (roadShare), dry by default, and what it ploughs up when it slides. */
   surfaceMu?: ArrayLike<number>;
   plough?: ArrayLike<number>;
   /** The first speed tried, for a road on which the search's own, 40 km/h, is too fast already. A car that fails it gets one more, a step up: so slow, the driver's own line may take a gripping tyre over a cone. */

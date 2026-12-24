@@ -9,6 +9,7 @@ import type { Drive, DriveSnapshot } from '../audio/drive.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { ViewMode } from '../scene/model-types.ts';
 import type { Stage } from '../scene/stage.ts';
+import type { CardRoom } from './demo-room.ts';
 import type { FreezeOptions } from './freeze.ts';
 import type { Router } from './router.ts';
 import type { Route, SectionId } from './routes.ts';
@@ -110,6 +111,11 @@ export interface PanelSizes {
    * bar, the open panels and the dash are kept clear. The shell adds a demonstration's card itself (demo-room.ts).
    */
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
+  /**
+   * What a step's card of the page's own has taken of a computer's window, as a demonstration's does (demo-room.ts): the
+   * shell folds the tool row beside it and makes it wide by the same rules. The card has the shell's class .demo-card.
+   */
+  cardRoom?: CardRoom;
   /**
    * The right panel's name: its heading, the buttons that open it on a phone and bring it back on a desktop, and what a
    * screen reader calls it. The shell writes all four; a framed page's comes from its frame (panels.ts). Empty while the

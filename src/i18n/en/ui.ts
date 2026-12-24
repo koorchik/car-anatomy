@@ -36,7 +36,6 @@ export const UI_EN: Record<string, string> = {
   'Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.': 'This page shows engines in 3D, but the browser could not turn on WebGL. Try enabling hardware acceleration or open the page in another browser.',
   '{cm} см': '{cm} cm',
   'Торкнись будь-якої деталі, щоб дізнатися, що це': 'Tap any part to find out what it is',
-  'Наведи на будь-яку деталь, щоб побачити її назву. Клацни, щоб дізнатися, що вона робить': 'Hover over any part to see its name. Click to find out what it does',
   'клацни, щоб дізнатись більше': 'click to learn more',
   'усі клавіші': 'all keys',
 
@@ -63,6 +62,11 @@ export const UI_EN: Record<string, string> = {
 
   // The actions every designer shares (src/i18n/designer-actions.ts), and the engine's modes on the designer's page
   'Почати з': 'Start from',
+  'Такої заготовки немає': 'There is no such start',
+  'Зрозуміло': 'Got it',
+  'Посилання не читається': 'The link cannot be read',
+  'У посиланні названо «{id}», а конструктор такої заготовки не має, тож відкрив свою початкову. Усі заготовки є в списку «Почати з».': 'The link names "{id}", but the builder has no such start, so it opened its own. All the starts are in the "Start from" list.',
+  'Можливо, його скопійовано не до кінця. Конструктор відкрив те, з чого починає сам.': 'Perhaps it was not copied whole. The builder opened what it starts from by itself.',
   'Випадковий': 'Random',
   'Скинути': 'Reset',
   'Копіювати посилання': 'Copy link',

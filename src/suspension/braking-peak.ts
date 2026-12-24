@@ -9,10 +9,11 @@ export const BRAKE_RAMP_S = 0.2;
 /** What a foot that means to stop asks of the brakes in the end, g: more than road tyres hold. @source suspension/brake-turn */
 export const BRAKE_ASKED_G = 1.5;
 /** The part of what the four tyres have at their loads that an anti-lock takes from them on a dry road: the front wheels
- *  work at 0.97–0.99 of their peak, and the rear ones, which the unit keeps behind them, at 0.7–0.95. An estimate, the
- *  mean of the stops of the brakes section (src/brakes/abs.ts) over its cars and tyres; one car gives 0.91–0.98.
+ *  work at 0.93–1.00 of their peak, and the rear ones, which the unit keeps behind them, at 0.73–0.98. An estimate, the
+ *  mean of the stops of the brakes section (src/brakes/abs.ts) of six cars on three types of tyres, which one of them
+ *  gives 0.91–0.99 (scripts/limit-table.ts prints it: a change of the anti-lock moves it).
  *  @source suspension/anti-lock-holds */
-export const ANTI_LOCK_HOLDS = 0.96;
+export const ANTI_LOCK_HOLDS = 0.97;
 
 /** A tyre's peak braking force at load `fz` on a surface with this share of dry friction, and its slip there, by a scan
  *  of its Magic Formula. The slip stiffness does not depend on the road, so the peak moves in with the friction, and the

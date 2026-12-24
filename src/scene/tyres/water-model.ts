@@ -47,6 +47,8 @@ const LEAST_FILM = 0.006;
 const FRAME = { size: [4.2, 2.6, 4.6], at: [0, 0.6, 0.3] } as const;
 /** The foot of the wheel, for a close look from its side. */
 const FOOT = { size: [2.2, 0.5, 2.3], at: [0, 0.12, 0.35] } as const;
+/** What stays clear of the page's words: the print, the water before it and the foot of the tyre; the rest of the wheel may run behind them. */
+const SUBJECT = new THREE.Box3(new THREE.Vector3(-1.4, -0.1, -1.4), new THREE.Vector3(1.4, 1, 2));
 /** How far 'Take apart' lifts the wheel off the road. */
 const LIFTS = 2;
 const RUBBER = '#1b1c1e';
@@ -107,6 +109,7 @@ export class WaterModel implements SceneModel<WaterFrame> {
     this.group.add(this.wheel, this.frame);
     this.wheel.add(this.spin);
     this.wheel.userData.noFit = true;
+    this.group.userData.subject = SUBJECT;
     this.frame.position.set(...FRAME.at);
     this.frame.visible = false;
 

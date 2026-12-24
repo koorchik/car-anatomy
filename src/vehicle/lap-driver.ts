@@ -28,6 +28,10 @@
 // - Tyres that warm (src/tyres/car-heat.ts, tyres plan, stage T5a): the driver knows how much of their friction the four
 //   hold on average and plans the corners and the braking for that, since a cold slick took the GT4 off the road on the
 //   plan of a warm one. The straights stay as they are: the engine, not the tyres, sets the speed there.
+// - A slippery road (the lane of ESP): the same driver, careful. He brakes for a bend with CARE to spare, shifts up early
+//   while the next gear still has more than the tyres take (SPARE), so that the engine does not drag the driven wheels into a
+//   slide once he lets the gas go, and eases the foot as a wheel spins past its peak (slipShare), as on the straight's run.
+//   On a dry road none of it comes into play.
 // - Gears: up at the quasi-static model's shift speed, down when the gear below would turn the engine at most
 //   DOWN_SHARE of its own shift speed. The auto clutch shifts; the driver lifts for an upshift and the rev matching blips
 //   a downshift.
@@ -41,7 +45,8 @@
 
 import type { ManualControl } from '../drivetrain/control/manual.ts';
 import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
-import type { Newtons } from '../shared/units.ts';
+import { engineBound } from '../brakes/traction.ts';
+import type { NewtonMetres, Newtons } from '../shared/units.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import { BrakeFeel } from './brake-feel.ts';
 import type { RoadChassis } from './road-chassis.ts';
@@ -65,6 +70,8 @@ export interface LapDriverSpec {
   massKg: number;
   /** Wheel slots of the driven wheels, both of an axle together; with both axles driven the one `axleRatio` is of comes first. */
   driven: number[];
+  /** The driven tyre's peak slip on a dry road at its static load: past it the driver eases off, as on the straight's run. */
+  peakSlip: number;
   /** With both axles driven, the share of the wheels' torque each of `driven` gets; without it the two get a half each. */
   shares?: number[];
   /** The final drive outside the box, positive (1 in a transaxle). */
@@ -99,11 +106,29 @@ const INTEGRAL_LIMIT = 2;
 const GRIP = 0.95;
 /** @source vehicle/lap-driver */
 const BRAKE_GRIP = 0.95;
+/** The foot feels a wheel spin up over this time, s, and eases by this share of the slip's excess over the peak's: the
+ *  driver of the straight's run (launch-driver.ts). @source vehicle/launch-protocol */
+const FEEL_S = 0.05;
+/** @source vehicle/launch-protocol */
+const SLIP_EASE = 0.4;
+/** Below this road speed the slip counts as at this speed, m/s. @source vehicle/launch-protocol */
+const SLIP_SPEED = 3;
 /** Braking slip past which the ideal ABS lets the wheel go for a step [our choice: past a road tyre's peak, about
  *  0.1–0.15, short of a lock]. @source vehicle/lap-driver */
 const ABS_SLIP = 0.2;
 /** @source vehicle/lap-driver */
 const DOWN_SHARE = 0.8;
+/** A careful driver on a slippery road: his braking plan leaves this share of what the road has taken [our choice].
+ * @source vehicle/lap-driver-slippery */
+const CARE = 0.3;
+/** He shifts up early when even the next gear has this many times what the tyres take, the engine still at so many rpm there,
+ *  and keeps such a gear down to a share of both: in a low one the wheels slide as soon as the gas is let go.
+ * @source vehicle/lap-driver-slippery */
+const SPARE = 2;
+/** @source vehicle/lap-driver-slippery */
+const SHORT_SHIFT_RPM = 1800;
+/** @source vehicle/lap-driver-slippery */
+const SHORT_KEEP = 0.75;
 /** Below this asked deceleration the engine's own drag does the job, m/s²: no brake. @source vehicle/lap-driver */
 const COAST = 0.6;
 /** Road-wheel steer the driver takes as the front's limit, rad, and how much speed it backs off per radian past it.
@@ -184,6 +209,10 @@ export class LapDriver {
   planLapS = 0;
   /** What the tyres allow, read off the wheels' bus right after a step (afterStep), as in launch-driver.ts. */
   private grip = Number.POSITIVE_INFINITY;
+  /** The most the driven tyres take along the road together, N·m at the wheels. */
+  private tyresNm = Number.POSITIVE_INFINITY;
+  /** How much faster than the road each wheel's rim runs, as the driver feels it, m/s. */
+  private readonly slipFelt = new Float64Array(WHEELS);
   private readonly brakeCap = new Float64Array(WHEELS).fill(Number.POSITIVE_INFINITY);
   private readonly at: PathPoint = { s: 0, offset: 0 };
   private readonly request: EngineRequest = {};
@@ -226,7 +255,7 @@ export class LapDriver {
     this.plannedTyres = this.tyres;
     const { v, kappa } = this.spec;
     const lateralLimit = this.spec.lateralLimit * this.tyres;
-    const brakeDecel = this.spec.brakeDecel * this.tyres;
+    const brakeDecel = this.spec.brakeDecel * this.tyres * (1 - CARE * (1 - Math.min(1, this.tyres)));
     const plan = this.plan;
     const n = v.length;
     const ds = this.road.track!.spec.ds;
@@ -294,6 +323,13 @@ export class LapDriver {
     return Math.abs(control.spec.gears[this.spec.gears[k]!.index]!.ratio) * this.spec.axleRatio;
   }
 
+  /** How many times over the whole gas in gear `k` fills the driven tyres at this turn of the wheels, rad/s; 0 with the engine under `fromRpm`. */
+  private spare(control: ManualControl, k: number, wheel: number, fromRpm: number): number {
+    const omega = wheel * this.ratio(control, k);
+    if (omega < (fromRpm * Math.PI) / 30) return 0;
+    return (this.fullNm((omega * 30) / Math.PI) * this.ratio(control, k) * this.spec.gears[k]!.efficiency) / Math.max(1, this.tyresNm);
+  }
+
   /** Sets the lever, the brake and the engine request for the coming step (before control.step). */
   beforeControl(control: ManualControl, bus: WheelBus, input: CrankInput, time: number, dt: number): void {
     const road = this.road;
@@ -354,10 +390,12 @@ export class LapDriver {
       control.target = gears[k]!.index;
     } else if (this.ownGears && control.autoClutch && control.phase === 'engaged') {
       if (k >= 0) {
-        if (k < gears.length - 1 && input.omega >= gears[k]!.upOmega && wheel * this.ratio(control, k) >= 0.9 * gears[k]!.upOmega) {
+        const taller = k < gears.length - 1 && this.spare(control, k + 1, wheel, SHORT_SHIFT_RPM) >= SPARE;
+        const enough = this.spare(control, k, wheel, SHORT_KEEP * SHORT_SHIFT_RPM) >= SHORT_KEEP * SPARE;
+        if (taller || (k < gears.length - 1 && input.omega >= gears[k]!.upOmega && wheel * this.ratio(control, k) >= 0.9 * gears[k]!.upOmega)) {
           k++;
           control.target = gears[k]!.index;
-        } else if (k > 0 && wheel * this.ratio(control, k - 1) <= DOWN_SHARE * gears[k - 1]!.upOmega) {
+        } else if (k > 0 && !enough && wheel * this.ratio(control, k - 1) <= DOWN_SHARE * gears[k - 1]!.upOmega) {
           k--;
           control.target = gears[k]!.index;
         }
@@ -414,7 +452,10 @@ export class LapDriver {
     this.phase = 'drive';
     control.brake = brake;
     req.throttle = throttle;
-    if (throttle > 0 && Number.isFinite(this.grip)) req.maxNm = this.grip;
+    if (throttle > 0 && Number.isFinite(this.grip)) {
+      const most = engineBound(this.grip as NewtonMetres, input.omega, (control.spec.idleRpm * Math.PI) / 30);
+      if (Number.isFinite(most)) req.maxNm = most;
+    }
   }
 
   /** After control.step: each wheel's brake held at what its tyre has left (the ideal ABS limit). */
@@ -444,23 +485,26 @@ export class LapDriver {
    * After the car's step, from the bus it left: what the tyres allow on the next step. `amtShifting` while an automated
    * manual's actuator runs a shift (AmtControl.active): it holds the engine's torque back with the clutch still closed.
    */
-  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, amtShifting = false): void {
+  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, dt: number, amtShifting = false): void {
     const sp = this.spec;
     // The differentials split the torque in fixed shares, about evenly side to side, so the wheel with the least left for
     // its share (the inner one in a corner) sets it. A lock that moves torque to the other wheels only gives more.
     let least = Number.POSITIVE_INFINITY;
+    let most = 0;
     for (let n = 0; n < sp.driven.length; n++) {
       const w = sp.driven[n]!;
       // An axle that gets no fixed share (behind a coupling) sets no limit.
       if (sp.shares && !(sp.shares[n]! > 0)) continue;
       const cap = tyre.peakMu(bus.fz[w]!) * bus.fz[w]! * bus.surfaceMu[w]!;
       const left = Math.sqrt(Math.max(0, cap * cap - bus.fy[w]! * bus.fy[w]!));
+      most += cap;
       least = Math.min(least, sp.shares ? left / (2 * sp.shares[n]!) : left);
     }
-    const force = 2 * GRIP * least;
+    const force = (2 * GRIP * least) / (1 + SLIP_EASE * Math.max(0, this.slipShare(bus, dt) - 1));
     const k = Math.max(0, this.gearNow(control));
     const g = sp.gears[k]!;
     const radius = (bus.rEff[sp.driven[0]!]! + bus.rEff[sp.driven[1]!]!) / 2;
+    this.tyresNm = most * radius;
     this.grip = (force * radius) / (this.ratio(control, k) * g.efficiency);
     for (let i = 0; i < WHEELS; i++) {
       const cap = this.road.brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
@@ -486,6 +530,20 @@ export class LapDriver {
     this.split.classify(this.time, amtShifting || declutched(control), usage);
   }
 
+  /**
+   * The slip the foot answers, of the driven wheel furthest past the peak of its own road, as a share of that peak's
+   * slip: which comes at a slip as much smaller as the friction (tyre.ts), as in launch-driver.ts.
+   */
+  private slipShare(bus: WheelBus, dt: number): number {
+    let most = 0;
+    for (const w of this.spec.driven) {
+      const road = Math.abs(bus.vx[w]!);
+      this.slipFelt[w]! += (dt / (FEEL_S + dt)) * (Math.abs(bus.omega[w]!) * bus.rEff[w]! - road - this.slipFelt[w]!);
+      most = Math.max(most, this.slipFelt[w]! / (Math.max(road, SLIP_SPEED) * Math.max(bus.surfaceMu[w]!, 0.01)));
+    }
+    return most / this.spec.peakSlip;
+  }
+
   /** The engine request of the coming step, or null while the visitor's own gas pedal drives the engine. */
   engineRequest(): EngineRequest | null {
     if (this.phase === 'idle') return null;
@@ -498,7 +556,7 @@ export class LapDriver {
     return this.spec.lapTimeS / this.pace;
   }
 
-  static readonly SNAPSHOT = 20 + WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT + BrakeFeel.SNAPSHOT;
+  static readonly SNAPSHOT = 21 + 2 * WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT + BrakeFeel.SNAPSHOT;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.pace;
@@ -521,11 +579,13 @@ export class LapDriver {
     out[o + 16 + WHEELS] = this.halfway ? 1 : 0;
     out[o + 17 + WHEELS] = this.time;
     writeRequest(this.request, out, o + 18 + WHEELS);
-    const rest = o + 18 + WHEELS + REQUEST_SIZE;
+    out.set(this.slipFelt, o + 18 + WHEELS + REQUEST_SIZE);
+    const rest = o + 18 + 2 * WHEELS + REQUEST_SIZE;
     this.split.snapshot(out, rest);
     out[rest + LapSplit.SNAPSHOT] = this.trembles ? 1 : 0;
     out[rest + LapSplit.SNAPSHOT + 1] = this.tyres;
-    this.feel?.snapshot(out, rest + LapSplit.SNAPSHOT + 2);
+    out[rest + LapSplit.SNAPSHOT + 2] = this.tyresNm;
+    this.feel?.snapshot(out, rest + LapSplit.SNAPSHOT + 3);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -545,10 +605,12 @@ export class LapDriver {
     this.throttle = from[o + 13]!;
     this.grip = from[o + 14]!;
     this.backOff = from[o + 15]!;
-    const rest = o + 18 + WHEELS + REQUEST_SIZE;
+    const rest = o + 18 + 2 * WHEELS + REQUEST_SIZE;
+    this.slipFelt.set(from.subarray(rest - WHEELS, rest));
     this.trembles = from[rest + LapSplit.SNAPSHOT] === 1;
     this.tyres = from[rest + LapSplit.SNAPSHOT + 1]!;
-    this.feel?.restore(from, rest + LapSplit.SNAPSHOT + 2);
+    this.tyresNm = from[rest + LapSplit.SNAPSHOT + 2]!;
+    this.feel?.restore(from, rest + LapSplit.SNAPSHOT + 3);
     this.replan();
     this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
     this.halfway = from[o + 16 + WHEELS] === 1;

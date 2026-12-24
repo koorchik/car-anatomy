@@ -55,7 +55,7 @@ export function driveProblem(p: Pick<CarPerformance, 'donor' | 'chassisDesign' |
 }
 
 /** Where a build an address asks for comes from, for the note the page shows. */
-export type BuildSource = 'link' | 'broken-link' | 'donor' | 'kept' | 'default';
+export type BuildSource = 'link' | 'broken-link' | 'donor' | 'unknown-donor' | 'kept' | 'default';
 
 /**
  * The build an address asks for, as written (resolveBuildWithNotes judges it): a link, a donor as made, the kept build.
@@ -64,7 +64,7 @@ export type BuildSource = 'link' | 'broken-link' | 'donor' | 'kept' | 'default';
  */
 export function buildFromRoute(route: Pick<Route, 'path'>): { raw: unknown; source: BuildSource } {
   const [first, second] = route.path;
-  if (first === 'from') return { raw: factoryBuild(second && donorById(second) ? second : DEFAULT_DONOR), source: 'donor' };
+  if (first === 'from') return second && donorById(second) ? { raw: factoryBuild(second), source: 'donor' } : { raw: factoryBuild(DEFAULT_DONOR), source: 'unknown-donor' };
   if (first) {
     const raw = decodeBuildRaw(first);
     if (raw) return { raw, source: 'link' };

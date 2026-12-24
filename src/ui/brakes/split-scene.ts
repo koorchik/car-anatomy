@@ -197,7 +197,7 @@ export class SplitScene implements SceneBody {
   /** From above, the nose to the right where the screen is wide and up where it is tall. */
   private lookFromAbove(durationS?: number): void {
     const { phone, ctx } = this.host;
-    ctx.stage.focus(phone ? ROOM.tall : ROOM.wide, { direction: phone ? [0, 0.94, 0.34] : [0.34, 0.94, 0], durationS });
+    ctx.stage.focus(phone ? ROOM.tall : ROOM.wide, { direction: phone ? [0, 0.94, 0.34] : [0.34, 0.94, 0], subject: this.model?.carBox(), durationS });
   }
 
   /** A new layout frames the whole model again. */

@@ -45,6 +45,7 @@ describe('the reasons', () => {
       'careful-start': () => model > hi,
       'careful-start-shifts': () => model > hi,
       'tyre-grip': () => model > hi,
+      'clean-stop': () => model < lo,
       'repeated-stops': () => model < lo,
       // Of the live drive: below.
       'careful-stop': () => false,
@@ -87,9 +88,9 @@ describe('the reasons', () => {
       const shown = stopRunOf({ car, tyre: ownTyre(car), fromKmh: Kmh(100) }).finish().result.brakingM;
       expect(siteFigure({ car, figure: 'stop', fromKmh: 100, tyre: balance?.tyre }), car).toBe(shown);
     }
-    // The magazines drove the GT4 on the semi-slicks its page stands on, so there the two agree.
+    // The magazines drove the GT4 on the semi-slicks its page stands on: there the model stops it 3 % shorter than the best of them.
     const published = publishedOf(GT4, 'stop')!;
-    expect(reasonOf(published, siteFigure({ car: GT4.id, figure: 'stop', fromKmh: 100, tyre: brakePage('fixed')!.balance!.tyre })!)).toBe('close');
+    expect(reasonOf(published, siteFigure({ car: GT4.id, figure: 'stop', fromKmh: 100, tyre: brakePage('fixed')!.balance!.tyre })!)).toBe('clean-stop');
   }, 60_000);
 
   it('gives the shifts no blame on a box that shifts under full load', () => {
