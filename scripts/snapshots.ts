@@ -146,7 +146,14 @@ function sourceFor(options: Options): Source {
 
 async function buildSite(root: string, outDir: string): Promise<void> {
   const { build } = await import('vite');
-  await build({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'warn', build: { outDir, emptyOutDir: true } });
+  // The config's own plugins name their modules from the working directory, which is the tree's root in every other build.
+  const from = process.cwd();
+  process.chdir(root);
+  try {
+    await build({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'warn', build: { outDir, emptyOutDir: true } });
+  } finally {
+    process.chdir(from);
+  }
 }
 
 const TYPES: Record<string, string> = {
