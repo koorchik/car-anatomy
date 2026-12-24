@@ -60,7 +60,7 @@ import { GearboxModel, type GearboxFrame } from '../gearbox/gearbox-model.ts';
 import { TransaxleModel } from '../gearbox/transaxle-model.ts';
 import { DctModel } from '../gearbox/dct-model.ts';
 import type { DctDesc } from '../../drivetrain/layouts/dct.ts';
-import type { FrameState, SceneModel, ViewMode } from '../model-types.ts';
+import type { FrameState, SceneModel, Standing, ViewMode } from '../model-types.ts';
 import { HIGHLIGHT, POWER } from '../palette.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { PistonEngineModel } from '../piston-engine.ts';
@@ -78,7 +78,7 @@ import { DesignedLineModel, type DesignedLine } from './designed-line.ts';
 import { CarDetail, drawn } from './detail.ts';
 import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
 import { FuelSystemModel, fuelInlet, fuelLineRoute } from './fuel-line.ts';
-import { HighlightOverlay } from './highlight-overlay.ts';
+import { HighlightOverlay, isTinted } from './highlight-overlay.ts';
 import { SYSTEM_CARDS, type CarSystem } from './parts.ts';
 
 export type { CarSystem } from './parts.ts';
@@ -358,6 +358,8 @@ export class CarAssembly implements SceneModel<CarFrame> {
   /** The power's way to the driven wheels while it glows (glowPower). */
   private powerGlow: HighlightOverlay | null = null;
   private focused: CarSystem | null = null;
+  /** The roots of the models that have faded for the focus. */
+  private readonly faded = new Set<THREE.Object3D>();
   /** The system of every part key. */
   readonly partSystems = new Map<string, CarSystem>();
   /** Each system's meshes. */
@@ -809,10 +811,27 @@ export class CarAssembly implements SceneModel<CarFrame> {
   focusSystem(system: CarSystem | null): void {
     this.focused = system;
     const keep = system ? (this.systemModels.get(system) ?? new Set()) : null;
-    for (const { model } of this.models) model.setGhost?.(keep && !keep.has(model) ? GHOST_ALPHA : 1);
+    this.faded.clear();
+    for (const { model } of this.models) {
+      const fades = !!keep && !keep.has(model);
+      model.setGhost?.(fades ? GHOST_ALPHA : 1);
+      if (fades) this.faded.add(model.group);
+    }
     // The engine's feed shows with the engine, as the fuel layer would on its page.
     this.fuelTank?.setFlow(system === 'engine' || system === 'fuel');
     this.detail.set(keep ?? new Set());
+  }
+
+  /**
+   * What the focus has faded and what is lit (SceneModel.standing): the system in focus, the power's way, and what a page
+   * lights itself (a step of «How a car works»). The tint that follows the pointer over the whole car lights nothing: it
+   * comes from a pick.
+   */
+  standing(object: THREE.Object3D, instance?: number): Standing | null {
+    let faded = false;
+    if (this.faded.size) for (let o: THREE.Object3D | null = object; o && !faded; o = o.parent) faded = this.faded.has(o);
+    const lit = isTinted(object, instance, this.focused ? null : this.overlay);
+    return lit || faded ? { lit, faded } : null;
   }
 
   /** The system in focus now. */
@@ -853,11 +872,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
 
   /**
    * The cards the parts answer with. In the overview every part names its system (`cards`, over SYSTEM_CARDS); the
-   * parts of the system in focus answer with their own cards from their section's model or registry.
+   * parts of the system in focus answer with their own cards from their section's model or registry, and so do the ones
+   * `lit` outside it (a step of «How a car works» lights the flywheel on the gearbox's step).
    */
-  setCards(cards: Partial<Record<CarSystem, PartInfo>>, focus: CarSystem | null): void {
+  setCards(cards: Partial<Record<CarSystem, PartInfo>>, focus: CarSystem | null, lit?: ReadonlySet<string>): void {
     for (const [key, system] of this.partSystems) {
-      if (system === focus) {
+      if (system === focus || lit?.has(key)) {
         const own = this.models.map(({ model }) => model.parts?.[key]).find((info) => info) ?? this.chassisModel.parts[key];
         if (own) this.parts[key] = own;
         else delete this.parts[key];

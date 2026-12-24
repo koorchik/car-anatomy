@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CAMERA_FAR, CameraMove, DEFAULT_MOVE_S, farPlane, fitDistance, presetDirection, type CameraPose, type CameraPreset, type FocusOptions, type Insets, type MoveOptions } from './camera-moves.ts';
-import type { SceneModel } from './model-types.ts';
+import type { SceneModel, Standing } from './model-types.ts';
 import { partInfo, type PartInfo } from './parts-registry.ts';
 import { QualityGovernor } from './stage-quality.ts';
 
@@ -79,8 +79,12 @@ export interface PartPick {
  * The part a ray names among its hits, nearest first: a drilling drawn over everything as it is seen, then the first
  * solid part, then the first glass one, and an outer shell that wraps everything (a car's body, userData.pickLast) only
  * when no other glass answers. Hidden objects and parts without a card are passed over.
+ *
+ * `standingOf` says what a focus or a step has lit or faded (SceneModel.standing). A lit part comes before the glass and
+ * the ghosts in front of it, though not before a solid part that hides it from sight. A faded one answers only where
+ * nothing else does: a ghost the visitor hardly sees must not take the tap meant for what stands inside it.
  */
-export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => PartInfo | null): PartPick | null {
+export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => PartInfo | null, standingOf?: (hit: THREE.Intersection) => Standing | null): PartPick | null {
   const shown = (hit: THREE.Intersection): boolean => {
     for (let obj: THREE.Object3D | null = hit.object; obj; obj = obj.parent) if (!obj.visible) return false;
     return true;
@@ -92,9 +96,13 @@ export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => Pa
     const info = key ? infoOf(key) : null;
     if (key && info) return picked(hit, key, info);
   }
+  // A lit part seen through glass that is lit as well (a differential in its case) is the one meant: the glass waits.
+  let litGlass: PartPick | null = null;
   let fallback: PartPick | null = null;
   // An outer shell that wraps everything (a car's body, userData.pickLast) answers only when no other glass does.
   let last: PartPick | null = null;
+  let faded: PartPick | null = null;
+  let fadedLast: PartPick | null = null;
   for (const hit of hits) {
     if (!shown(hit)) continue;
     const key = partKeyOf(hit);
@@ -102,14 +110,26 @@ export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => Pa
     const info = infoOf(key);
     if (!info) continue;
     const material = (hit.object as THREE.Mesh).material as THREE.Material;
+    const standing = standingOf?.(hit);
+    if (standing?.lit) {
+      // A part lit in a faded model is transparent only because the model is.
+      if (!material.transparent || standing.faded) return picked(hit, key, info);
+      litGlass ??= picked(hit, key, info);
+      continue;
+    }
+    if (standing?.faded) {
+      if (hit.object.userData.pickLast) fadedLast ??= picked(hit, key, info);
+      else faded ??= picked(hit, key, info);
+      continue;
+    }
     if (material.transparent) {
       if (hit.object.userData.pickLast) last ??= picked(hit, key, info);
       else fallback ??= picked(hit, key, info);
       continue;
     }
-    return picked(hit, key, info);
+    return litGlass ?? picked(hit, key, info);
   }
-  return fallback ?? last;
+  return litGlass ?? fallback ?? last ?? faded ?? fadedLast;
 }
 
 /** How a model arrives on the stage. */
@@ -496,7 +516,8 @@ export class Stage {
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const hits = this.raycaster.intersectObjects([this.model.group, this.extras], true);
-    return pickFrom(hits, (key) => this.infoOf(key));
+    const { model } = this;
+    return pickFrom(hits, (key) => this.infoOf(key), model.standing && ((hit) => model.standing!(hit.object, hit.instanceId)));
   }
 
   render(dtSeconds: number): void {

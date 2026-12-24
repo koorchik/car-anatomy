@@ -55,6 +55,7 @@ import { KeptCars } from './kept-cars.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
+import { bringModelParts } from './model-parts.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
 import { CAR_MODES, carHasMode, carModeHref, focusQuery, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
@@ -178,6 +179,7 @@ export class CarSection implements Section {
       }),
     );
     ctx.keys.bind(LAP_KEY_CONTEXT, lapKeys((event) => this.lap?.key(event) ?? false));
+    bringModelParts();
     window.__car = { stage: ctx.stage, section: this };
   }
 

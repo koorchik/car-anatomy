@@ -11,8 +11,19 @@ import * as THREE from 'three';
 const OVERLAY_ORDER = 95;
 const OPACITY = 0.55;
 
+/** The tints on each mesh now. */
+const tints = new WeakMap<THREE.Object3D, Set<HighlightOverlay>>();
+
+/** Whether a mesh, or the instance of it, is tinted now by any tint but `except`. */
+export function isTinted(mesh: THREE.Object3D, instance?: number, except?: HighlightOverlay | null): boolean {
+  for (const tint of tints.get(mesh) ?? []) if (tint !== except && tint.covers(mesh, instance)) return true;
+  return false;
+}
+
 export class HighlightOverlay {
   private readonly children: THREE.Mesh[] = [];
+  /** The meshes tinted, each with its instances where only some of them are. */
+  private readonly on = new Map<THREE.Object3D, ReadonlySet<number> | null>();
   private readonly material: THREE.MeshBasicMaterial;
 
   /** `parts` is the mesh to tint and, for an instanced mesh, which of its instances. */
@@ -29,6 +40,9 @@ export class HighlightOverlay {
       polygonOffsetUnits: -4,
     });
     for (const { mesh, instances } of parts) {
+      this.on.set(mesh, instances ? new Set(instances) : null);
+      const others = tints.get(mesh) ?? new Set();
+      tints.set(mesh, others.add(this));
       let child: THREE.Mesh;
       if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
         const source = mesh as THREE.InstancedMesh;
@@ -53,6 +67,12 @@ export class HighlightOverlay {
     }
   }
 
+  /** Whether it tints the mesh, or the instance of it. */
+  covers(mesh: THREE.Object3D, instance?: number): boolean {
+    const instances = this.on.get(mesh);
+    return instances === null || (instances !== undefined && instance !== undefined && instances.has(instance));
+  }
+
   /** The tint as strong as `share` of its full look; at 0 it is not drawn. */
   setStrength(share: number): void {
     this.material.opacity = OPACITY * share;
@@ -63,6 +83,8 @@ export class HighlightOverlay {
   dispose(): void {
     for (const child of this.children) child.removeFromParent();
     this.children.length = 0;
+    for (const mesh of this.on.keys()) tints.get(mesh)?.delete(this);
+    this.on.clear();
     this.material.dispose();
   }
 }

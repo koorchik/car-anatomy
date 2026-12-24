@@ -185,4 +185,7 @@ export const GEARBOX_DIFFERENTIAL_UI_EN: Record<string, string> = {
     '<a href="#/drivetrains/centre-lsd">A limited-slip center</a>: the same third differential, but it holds back the speed difference between the axles by itself',
   '<a href="#/drivetrains/hang-on">Муфта до задньої осі</a>: замість міжосьового диференціала керована муфта':
     '<a href="#/drivetrains/hang-on">A coupling to the rear axle</a>: a controlled clutch in place of the center differential',
+  // Shared with the gearboxes' dash, for the axle's cards in the whole car (src/scene/car/model-parts.ts)
+  'Сухий асфальт': 'Dry asphalt',
+  'Лід': 'Ice',
 };

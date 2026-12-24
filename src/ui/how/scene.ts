@@ -30,10 +30,12 @@ import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { RAD_PER_DEG, RPM_PER_RAD_S, type Degrees, type Rpm } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import { partCards, systemCards } from '../car/cards.ts';
+import { bringModelParts } from '../car/model-parts.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
 import { discRpm, drives, gasPush, isLive, Pace, type HowLive, type LiveReading, type PushShape } from './live.ts';
-import { stepBox, showStep } from './places.ts';
+import { HOW_PARTS } from './part-words.ts';
+import { litKeys, stepBox, showStep } from './places.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep } from './steps.ts';
@@ -109,6 +111,7 @@ export class HowScene {
     this.live = live;
     registerParts(BODY_PARTS);
     registerParts(CAR_PARTS);
+    bringModelParts();
     this.model = new CarAssembly(carInputs(HOW_CAR));
     this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0);
     this.turned = { theta: 0, wheels: new Float64Array(4), angles: this.neutral.angles };
@@ -175,14 +178,16 @@ export class HowScene {
   }
 
   /**
-   * What the parts answer a click with: those of the system in focus with their own cards, the rest with their system's,
-   * in the overview's words for the car shown. The 911's coolers lie over its engine, not at a radiator in the nose.
+   * What the parts answer a click with: the ones the route speaks of in its own words (part-words.ts), what else is lit or
+   * in the system in focus with its own card, the rest with their system's, in the overview's words for the car shown. The
+   * 911's coolers lie over its engine, not at a radiator in the nose. After lightUp, which says what is lit.
    */
   private nameParts(focus: HowStep['system']): void {
     const { shown } = this;
     let cards = this.partWords.get(shown);
     if (!cards) this.partWords.set(shown, (cards = partCards(systemCards(shown.car, shown))));
-    shown.setCards(cards, focus);
+    shown.setCards(cards, focus, litKeys(shown));
+    Object.assign(shown.parts, HOW_PARTS);
   }
 
   /** Changes the car on the stage: a guest in, or (null) the route's own back. The one that leaves is freed, unless it is the route's. */
