@@ -80,8 +80,13 @@ export function noteText(n: ResolveNote): { title: string; text: string } {
 
 const RANK: Record<Severity, number> = { fatal: 0, warning: 1, note: 2 };
 
-/** By how much more of its own figure a finding that the donor has too becomes news [ours]: a part of it, or so many g of the critical deceleration, which may stand near 0. */
+/**
+ * By how much more of its own figure a finding that the donor has too becomes news [ours]: a part of it, or so many g of
+ * the critical deceleration, which may stand near 0.
+ * @source brakes/worse-finding
+ */
 const WORSE_BY = 0.2;
+/** @source brakes/worse-finding */
 const REAR_FIRST_WORSE_G = 0.1;
 
 /** Whether the build's brakes do the same wrong no worse than the donor's: as severe, and by a figure near the donor's. */
