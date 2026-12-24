@@ -83,7 +83,7 @@ export const HOME: Home = homeFor(globalThis.location?.search ?? '');
 
 /** Words a section's own addresses use, so no id in its paths may be one of them. */
 export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
-  // #/sump/design/<code> is a design, #/sump/<engine> an engine.
+  // #/sump/design/<code> and #/cylinder/design/<code> are a design, #/sump/<engine> an engine.
   engines: ['design'],
   gearboxes: ['designer'],
   // The words of the designer and of the pair of cars, which no layout may take.

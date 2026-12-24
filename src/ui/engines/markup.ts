@@ -38,7 +38,7 @@ const SETTINGS_LAYERS: ReadonlyArray<{ id: LayerKey; label: () => string; key: s
 
 /**
  * The right panel: the article under 'About the engine', the switches the page already has under 'Setup' (the dyno, the
- * layers, the forces and the vibrations, the way to the designer), and the designer's and the oil page's own bodies.
+ * layers, the forces and the vibrations, the ways into the cylinder and to the designer), and the designer's and the oil page's own bodies.
  */
 export const panelHtml = (): string => `<div class="panel-scroll" id="article" data-panel-tab="about" tabindex="0"></div>
     <div class="panel-scroll engine-settings" id="engine-settings" data-panel-tab="settings" tabindex="0" hidden>
@@ -55,6 +55,7 @@ export const panelHtml = (): string => `<div class="panel-scroll" id="article" d
         <label class="check"><input type="checkbox" id="settings-forces" /> ${t('Сили інерції')}</label>
         <label class="check"><input type="checkbox" id="settings-shake" /> ${t('Перебільшити вібрації')}</label>
       </section>
+      <a class="btn settings-cylinder" id="settings-cylinder" href="#/cylinder">${t('Заглянути в циліндр')}</a>
       <a class="btn link" id="settings-designer" href="#/designer">${t('✎ Змінити в конструкторі')}</a>
     </div>
     <div class="panel-scroll" id="designer-host" tabindex="0" hidden></div>
