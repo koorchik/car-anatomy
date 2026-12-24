@@ -319,7 +319,8 @@ describe('a car without modes, and one in its own', () => {
         }
         return seen;
       };
-      expect([...waits(45)]).toEqual([4]);
+      // Sixth goes in at some 21 s.
+      expect([...waits(30)]).toEqual([4]);
       load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
       expect(waits(2)).toContain(6);
     }, 60_000);

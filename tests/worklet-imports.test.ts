@@ -26,6 +26,23 @@ describe('the audio worklet', () => {
   });
 });
 
+describe('the cylinder model (src/combustion/)', () => {
+  const CYLINDER = (file: string): boolean => file.startsWith('src/combustion/') || file === 'src/engine/pressure-table.ts';
+
+  it('stays on the main thread: neither the audio worklet nor the loaded crank reaches it, only its finished table', () => {
+    for (const entry of [WORKLET, 'src/engine/loaded-crank.ts', 'src/engine/torque-ripple.ts', 'src/vehicle/vehicle-load.ts']) {
+      const from = reachable(entry);
+      expect([...from.keys()].filter(CYLINDER).map((file) => chain(from, file)), entry).toEqual([]);
+    }
+    expect([...reachable('src/engine/pressure-table.ts').keys()].some(CYLINDER)).toBe(true);
+  });
+
+  it('comes to the engine catalogue with the torque chart only, in its own chunk', () => {
+    const from = reachable('src/ui/engines/section.ts');
+    expect([...from.keys()].filter(CYLINDER).map((file) => chain(from, file))).toEqual([]);
+  });
+});
+
 describe("the pages' own worklet (stage V10b)", () => {
   it('reaches no text, no engine and no solver: it only plays the frames it is sent', () => {
     const from = reachable('src/audio/page-worklet.ts');

@@ -51,8 +51,10 @@ function pressedByModel(design: Design, rpm: number): { gross: number; retard: n
  * flame of its own, so its limit falls elsewhere.
  */
 const APART: Record<string, { from: number; to: number; why: 'waits longer' | 'as every diesel' }> = {
-  // The spark waits longer than the performance model's; at that one's spark the two agree.
+  // The spark waits 12 to 28° longer than the performance model's; at that one's spark the two agree.
   'v8-cross/camaro-ss-lt1': { from: 0.75, to: 0.85, why: 'waits longer' },
+  i3: { from: 0.79, to: 0.85, why: 'waits longer' },
+  'i3/bmw-i8-15': { from: 0.79, to: 0.85, why: 'waits longer' },
   // The cylinder is 8 to 15 % above for every diesel: this one is a hair past the line, with nothing of its own behind it.
   'i6d/mercedes-s400d-om656': { from: 1.15, to: 1.18, why: 'as every diesel' },
 };

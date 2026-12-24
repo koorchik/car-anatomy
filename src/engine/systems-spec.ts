@@ -40,6 +40,9 @@ export const hasDirectInjectors = (f: FuelSystem): boolean => hasPetrolRail(f) |
 /** Electronic direct injection: a pump on the cam keeps a rail under high pressure, and the injectors open on a signal. */
 export const hasPetrolRail = (f: FuelSystem): boolean => f === 'direct' || f === 'dual';
 
+/** Injectors with a valve of their own, which can open twice in a cycle: they give a pilot before the main injection. */
+export const opensTwice = (f: FuelSystem): boolean => f === 'common-rail' || f === 'unit-injector';
+
 /** What the power model computed over the speed range at full throttle: rpm ascending, one value of each per speed. */
 export interface BreathingCurve {
   rpm: number[];

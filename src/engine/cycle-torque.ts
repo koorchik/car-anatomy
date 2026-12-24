@@ -1,34 +1,56 @@
-// Crank torque over one engine cycle at full load, relative to its mean: the chart of the article. A piston engine uses
-// the same gas cycle as the drivetrain's torque ripple (torque-ripple.ts), so the site has one model of it; the pistons'
-// inertia is left out, since it depends on the speed and the chart shows what the gas does.
+// Crank torque over one engine cycle at full load, relative to its mean: the chart of the article. A piston engine has the
+// pressure of the cylinder model, as the drivetrain's torque ripple does (pressure-table.ts), at one operating point: the
+// speed of its greatest torque and the charge that gives it. The pistons' inertia is left out, since it depends on the
+// speed and the chart shows what the gas does.
 
 import { cyclePhase, mod, strokeAt, type Engine } from './kinematics.ts';
-import { cycleTorque, exhaustBarFor, rippleTable } from './torque-ripple.ts';
+import { DIESEL_LAMBDA, pressuresAt, type PressureConditions } from './pressure-table.ts';
+import { airOf, cycleTorque, rippleTable } from './torque-ripple.ts';
 
-/** Atmospheric pressure, bar, as the torque map takes it. @source combustion/standard-atmosphere */
-const ATM_BAR = 1.013;
 /** Mean pressure an unboosted engine gives at full load when its torque was never published, bar (MIT 2.61, lecture 15, p. 4). @source combustion/article-torque */
 const TYPICAL_BMEP = { petrol: 10, diesel: 10 };
 /** How much more a boosted engine usually gives [estimate: 18 bar, within the 15 to 25 of the same page]. @source combustion/article-torque */
 const BOOST_GAIN = 1.8;
 /** Friction as a mean pressure at middling speed, bar [estimate: the usual range is 1 to 2]. @source combustion/article-torque */
 const FRICTION_BAR = { petrol: 1.4, diesel: 1.8 };
-/** Gross mean pressure one bar of manifold pressure can give, bar [estimate: a diesel burns with air to spare]. @source combustion/article-torque */
-const GROSS_PER_BAR = { petrol: 12.5, diesel: 9.5 };
+/** Gross mean pressure a full atmospheric charge gives in the cylinder model, bar, about. A diesel's is at λ 1: its fuel, and with it the work, falls as λ grows. @source combustion/full-load-charge */
+const GROSS_PER_CHARGE = { petrol: 11, diesel: 13.3 };
+/** Where an engine gives its greatest torque when nobody published it, of its red line [estimate]. */
+const TORQUE_SPEED = { petrol: 0.6, diesel: 0.45 };
 
-/** Torque through the cycle over its mean, `samples` points from firing of the first cylinder. `meanNm` is the full-load torque. @source combustion/article-torque */
-export function torqueCurve(engine: Engine, meanNm: number | null = null, samples = 360): number[] {
-  const table = rippleTable(engine, 0);
-  if (!table) return rotaryCurve(engine, samples);
-  const { fuel, aspiration } = engine.spec;
+/** The engine at its greatest torque; what is not known is a usual engine's. */
+export interface FullLoad extends PressureConditions {
+  nm?: number | null;
+  rpm?: number | null;
+}
+
+/** What the crank gets at full load, N·m, the friction on top of it, and the speed. */
+function fullLoad(engine: Engine, load: FullLoad): { mean: number; friction: number; rpm: number } {
+  const { fuel, aspiration, redlineRpm } = engine.spec;
   // Torque of one bar of mean pressure over the four strokes: 1e5 Pa on the swept volume, over 4π.
   const nmPerBar = engine.displacementCc / (40 * Math.PI);
-  const boosted = aspiration !== 'na';
-  const mean = meanNm ?? TYPICAL_BMEP[fuel] * (boosted ? BOOST_GAIN : 1) * nmPerBar;
-  const friction = FRICTION_BAR[fuel] * nmPerBar;
-  // The charge an engine needs for its torque tells its manifold pressure. Only a turbine holds the exhaust back for it.
-  const intakeBar = boosted ? Math.max(ATM_BAR, (mean + friction) / nmPerBar / GROSS_PER_BAR[fuel]) : ATM_BAR;
-  return cycleTorque(table, mean, friction, intakeBar, exhaustBarFor(intakeBar, aspiration.includes('turbo')), 0, samples).map((v) => v / mean);
+  return {
+    mean: load.nm ?? TYPICAL_BMEP[fuel] * (aspiration === 'na' ? 1 : BOOST_GAIN) * nmPerBar,
+    friction: FRICTION_BAR[fuel] * nmPerBar,
+    rpm: load.rpm ?? TORQUE_SPEED[fuel] * redlineRpm,
+  };
+}
+
+/** The charge an engine needs for its torque, over a full atmospheric one. An unboosted one may need a little more than that: its pipes are tuned. @source combustion/full-load-charge */
+export function fullLoadCharge(engine: Engine, load: FullLoad = {}): number {
+  const { fuel } = engine.spec;
+  const { mean, friction } = fullLoad(engine, load);
+  const perCharge = GROSS_PER_CHARGE[fuel] / (fuel === 'diesel' ? (load.lambda ?? DIESEL_LAMBDA) : 1);
+  return (mean + friction) / (engine.displacementCc / (40 * Math.PI)) / perCharge;
+}
+
+/** Torque through the cycle over its mean, `samples` points from firing of the first cylinder. */
+export function torqueCurve(engine: Engine, load: FullLoad = {}, samples = 360): number[] {
+  if (engine.isRotary) return rotaryCurve(engine, samples);
+  const { mean, friction, rpm } = fullLoad(engine, load);
+  const charge = fullLoadCharge(engine, load);
+  const table = rippleTable(engine, 0, pressuresAt(engine, [rpm], [charge], { ...load, top: charge }))!;
+  return cycleTorque(table, mean, friction, charge, airOf(charge, engine.spec.fuel === 'diesel'), (rpm * Math.PI) / 30, samples).map((v) => v / mean);
 }
 
 /** A rotor's chamber volume over what it sweeps, at its cycle position. */
