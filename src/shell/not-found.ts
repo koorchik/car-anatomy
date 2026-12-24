@@ -1,10 +1,11 @@
-// The card for an address no section shows: 'no such page', or, for a section still in the making, that it is
-// coming. It never quietly shows the engines' home page instead, and it leads to every section of the menu.
+// The card for an address nobody shows: 'no such page' (no section claims it, or its section has no such item: a mistyped
+// engine, lacksPage), or, for a section still in the making, that it is coming. It never quietly shows the section's
+// first page instead, and it leads to every section of the menu, the address's own first.
 
 import { t } from '../i18n/t.ts';
 import { itemHtml, tabsHtml } from './menu.ts';
 import { MENU_ORDER, type MenuItem } from './menu-model.ts';
-import type { Route, SectionId } from './routes.ts';
+import type { Route } from './routes.ts';
 
 export class NotFound {
   private readonly root: HTMLElement;
@@ -21,7 +22,8 @@ export class NotFound {
     this.root.hidden = route === null;
     this.root.querySelector('.not-found-retry')?.remove();
     if (!route) return;
-    const coming = (MENU_ORDER as readonly string[]).includes(route.section);
+    const own = (MENU_ORDER as readonly string[]).includes(route.section) ? items.find((item) => item.id === route.section) : undefined;
+    const coming = own !== undefined && own.href === null;
     const $ = (id: string): HTMLElement => this.root.querySelector<HTMLElement>(`#${id}`)!;
     $('not-found-title').textContent = coming ? t('Цей розділ ще готуємо') : t('Такої сторінки немає');
     // The tab would otherwise keep the name of the page left behind the card.
@@ -29,8 +31,8 @@ export class NotFound {
     $('not-found-text').textContent = coming
       ? t('Сторінки цього розділу ще не готові. Поки що можна подивитися інші:')
       : t('За цією адресою нічого немає: можливо, посилання застаріло або в ньому помилка. Ось що є на сайті:');
-    $('not-found-links').innerHTML = items
-      .filter((item) => item.id !== (route.section as SectionId) || item.href !== null)
+    $('not-found-links').innerHTML = (own ? [own, ...items.filter((item) => item !== own)] : [...items])
+      .filter((item) => item !== own || !coming)
       .map((item) => `<div class="not-found-item">${itemHtml(item)}${item.tabs.length > 1 ? `<div class="not-found-tabs">${tabsHtml(item)}</div>` : ''}</div>`)
       .join('');
     this.root.querySelector<HTMLElement>('.not-found-links a')?.focus({ preventScroll: true });

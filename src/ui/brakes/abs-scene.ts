@@ -24,6 +24,7 @@ import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import { outerDiameterM } from '../../vehicle/tyre-size.ts';
 import { staticWheelLoadN, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
+import { lowLayout } from '../../shell/phone.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { demoCardRect } from '../widgets/demo-cover.ts';
 import { SlipChart, slipChartHtml, TraceChart, traceHtml } from './abs-chart.ts';
@@ -226,11 +227,14 @@ export class AbsScene implements SceneBody {
 
   /** The strip over the tools, and the title over the model or, where that leaves the wheel larger, beside it. */
   cover({ width, height, small }: Viewport): PanelSizes['cover'] {
-    const { title, tools } = this.host.ctx.slots;
+    const { title, tools, dash } = this.host.ctx.slots;
     this.measured = false;
     const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
     const strip = this.host.el('brk-a-strip');
-    const bottom = Math.ceil(height - tools.parent.getBoundingClientRect().top) + strip.offsetHeight + 2 * STRIP_GAP_PX + (small ? 44 : 0);
+    // On a phone held sideways the tools stand in the page's title, and the strip on the dash.
+    const low = lowLayout(width, height);
+    const stand = low ? dash.parent : tools.parent;
+    const bottom = Math.ceil(height - stand.getBoundingClientRect().top) + strip.offsetHeight + 2 * STRIP_GAP_PX + (small && !low ? 44 : 0);
     this.beside = false;
     if (!small) {
       const { panels } = this.host.ctx;
@@ -245,10 +249,10 @@ export class AbsScene implements SceneBody {
       strip.classList.remove('squeezed');
       if (this.beside) return { top: Math.floor(height - bottom - beside), left, bottom, right: right + STATUS_PX };
     }
-    const squeezed = !small && height - top - bottom < MODEL_MIN_PX - STRIP_GIVES_PX;
+    const squeezed = (!small || low) && height - top - bottom < MODEL_MIN_PX - STRIP_GIVES_PX;
     strip.classList.toggle('squeezed', squeezed);
     const kept = squeezed ? bottom - strip.offsetHeight - STRIP_GAP_PX : bottom;
-    return { top, bottom: Math.min(kept, Math.max(0, height - top - MODEL_MIN_PX)), right: this.cardPx };
+    return { top, bottom: low ? kept : Math.min(kept, Math.max(0, height - top - MODEL_MIN_PX)), right: this.cardPx };
   }
 
   /** After a layout: where the canvas and the status card stand. A card beside the wheel moves the wheel over. */
