@@ -1,7 +1,7 @@
 // The standing start of any drive in a few milliseconds (stage V9a): quasiStaticRun of runs.ts, the gearbox section's
 // 0–100, taken to both axles, to a slippery road and to motors, for the designer to run on every change. It follows the
-// protocol of all of them (launch-protocol.ts), with RUN.gripTarget of what the driven tyres hold. With motors it is k2-electric.ts's: the foot goes down in
-// FOOT_S, each axle follows its load and its control keeps the slip.
+// protocol of all of them (launch-protocol.ts), with RUN.gripTarget of what the driven tyres hold. With motors it is
+// k2-electric.ts's: the foot goes down in FOOT_S, each axle follows its load and its control keeps the slip.
 //
 // The car is one mass per gear on a pitch balance; the wheels turn faster than the road by the steady slip of the force
 // they pull. What differs from the site's own quasi-static run is only its speed: a longer step and a table of the

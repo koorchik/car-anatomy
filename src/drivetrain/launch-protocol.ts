@@ -88,7 +88,7 @@ export interface LaunchRules {
   /**
    * The torque once the clutch is shut: `anew`, whole after the launch and rising after a shift; `goes-on`, added up step
    * by step from what the launch had come to, so a clutch that locks before the ramp is over does not jump to the full
-   * torque. On every car of the site the two end within a millisecond of each other.
+   * torque. On every car of the site the ramp is over first, and the two give the same time.
    */
   foot: 'anew' | 'goes-on';
   /**
