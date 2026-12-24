@@ -294,8 +294,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     const { state, type } = this;
     const { c } = queryOf(state);
     const stop = stopHref(state);
-    // The comparison opens on its own road: this page stands on a dry one, where the types differ least.
-    const compare = compareHref(type, c === undefined ? {} : { c });
+    // Snow or ice of the scene goes along. From a dry road the comparison opens on its own: there the types differ least.
+    const g = this.scene!.queryOf?.(state).g;
+    const compare = compareHref(type, { ...(c === undefined ? {} : { c }), ...(g === undefined ? {} : { g }) });
     const html = [`<a href="${esc(compare)}">${t('Поруч з іншими типами в одному повороті')}</a>`, ...(stop ? [`<a href="${esc(stop)}">${t('Як вона гальмує')}</a>`] : [])].join(' · ');
     if (this.written.get('typ-links') === html) return;
     this.written.set('typ-links', html);
