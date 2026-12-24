@@ -54,7 +54,7 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
 }
 
 /* Beside the card of a demonstration (tools.css), which reaches down to the tools */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   body:has(.demo-card:not([hidden])) .brk-a-strip {
     left: calc(var(--stage-left, 0px) + 18px + min(360px, calc(100vw - var(--stage-left, 0px) - var(--stage-right, 0px) - 36px)) + var(--s-2));
   }
