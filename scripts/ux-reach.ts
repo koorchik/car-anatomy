@@ -42,7 +42,9 @@ export const REACH_PROBE = `(() => {
   const small = [];
   for (const el of document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, summary, [role="slider"], [role="button"]')) {
     if (!shown(el) || el.closest('[inert], .sr-only')) continue;
-    const b = el.getBoundingClientRect();
+    // A link broken over two lines is its longest piece: the middle of the whole is a word of the sentence around it.
+    const pieces = [...el.getClientRects()];
+    const b = pieces.length > 1 ? pieces.reduce((a, c) => (c.width > a.width ? c : a)) : el.getBoundingClientRect();
     // A control drawn for the screen reader alone, or a check mark whose label is what one taps.
     if (b.width <= 2 || b.height <= 2) continue;
     const label = el.closest('label');

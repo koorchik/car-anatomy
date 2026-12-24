@@ -2,9 +2,8 @@
 // nobody has measured. The figures come from the record alone.
 
 import { discPulse, type DiscShape } from '../../brakes/pedal-pulse.ts';
-import type { BrakeSpec, DiscFace } from '../../brakes/spec.ts';
+import type { BrakeSpec } from '../../brakes/spec.ts';
 import { HEAT_STRIDE, heatCarChannel, heatWheelChannel, PHASES, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
-import type { BrakeRecord } from '../../brakes/record.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import { plural, t } from '../../i18n/t.ts';
 import type { HeatWay } from '../../scene/brakes/heat-legend.ts';
@@ -12,21 +11,13 @@ import type { StatusCardContent } from '../../shell/section.ts';
 import { G } from '../../vehicle/constants.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import type { HeatFailure } from './heat-failure.ts';
-import { recordSpec, type Ducts, type Gear, type HeatRunKind, type HeatSetup, type PADS } from './heat-setup.ts';
+import { fastLaps, lapTime, lostSeconds } from './heat-laps.ts';
+import type { Gear, HeatRunKind, HeatSetup } from './heat-setup.ts';
 import { inG, num } from './words.ts';
 
 export const runName = (run: HeatRunKind): string => ({ stops: () => t('Десять стопів'), descent: () => t('Спуск'), laps: () => t('Кола') })[run]();
-export const ductsName = (d: Ducts): string => ({ none: () => t('Немає'), weak: () => t('Слабкі'), track: () => t('Трекові') })[d]();
-export const faceName = (f: DiscFace): string => ({ plain: () => t('Гладкий'), drilled: () => t('Отвори'), dimpled: () => t('Лунки'), grooved: () => t('Канавки') })[f]();
-export const padName = (p: (typeof PADS)[number]): string => ({ street: () => t('Дорожня'), 'track-day': () => t('Трек-день'), race: () => t('Гоночна') })[p]();
 export const gearName = (g: Gear): string => (g === 'n' ? t('Нейтраль') : g);
 export const endName = (axle: HeatSetup['axle']): string => (axle === 'front' ? t('Переднє') : t('Заднє'));
-
-/** The discs of an option of the record; null is what the site's car wears. */
-export function discsName(record: BrakeRecord, option: string | null): string {
-  const { front } = recordSpec(record, option);
-  return front.kind === 'disc' && front.material === 'carbon-ceramic' ? t('Кераміка PCCB') : t('Чавун');
-}
 
 export const wayName = (way: HeatWay, drum = false): string =>
   ({
@@ -114,9 +105,13 @@ export function heatFigures(r: HeatRecord, run: HeatRunKind, axle: HeatSetup['ax
     const share = (id: string, label: string, joules: number): HeatFigure => ({ id, label, value: t('{n} %', { n: num((100 * joules) / all) }), raw: joules / all });
     out.push(share('brakes', t('Енергію взяли гальма'), energy.brakes), share('engine', t('Енергію взяв двигун'), energy.engine), share('drag', t('Енергію взяли повітря й кочення'), energy.drag));
   } else if (result.laps.length) {
-    const last = result.laps.filter((lap) => !lap.cool).at(-1)!;
+    const laps = fastLaps(r);
+    const [first, last] = [laps[0]!, laps.at(-1)!];
+    // Another set's tyres may be others, and then its laps are too.
+    out.push({ id: 'first', label: t('Перше коло'), value: lapTime(first.seconds), raw: first.seconds });
     out.push(pedal(last.pedalN, t('Сила на педалі на останньому колі')));
-    out.push({ id: 'missing', label: t('Забракло сповільнення'), value: inG(last.missing / G), raw: last.missing });
+    const lost = lostSeconds(r);
+    out.push({ id: 'lost', label: t('Останнє коло довше за перше на'), value: t('{n} с', { n: num(lost, 2) }), raw: lost });
   }
   return out;
 }
@@ -155,9 +150,13 @@ export function failureCard(f: HeatFailure): StatusCardContent {
     };
   return {
     tone: f.legOut ? 'bad' : 'warn',
-    title: f.legOut ? t('Колодки перегрілися: педаль тверда, а авто гальмує слабше') : t('Колодки перегрілися: педаль тверда, тиснути треба сильніше'),
+    title: f.legOut || f.earlier ? t('Колодки перегрілися: педаль тверда, а авто гальмує слабше') : t('Колодки перегрілися: педаль тверда, тиснути треба сильніше'),
     text: `${t('На {t} °C вони мають тертя {mu} замість {cold}. Рідина ціла, тож хід педалі звичайний.', { t: num(f.surface), mu: num(f.mu, 2), cold: num(f.cold, 2) })} ${
-      f.legOut ? t('Нога вже тисне 500 Н, і гальмам бракує ще {g}.', { g: inG(f.missing / G) }) : t('Щоб сповільнюватися так само, треба тиснути сильніше.')
+      f.legOut
+        ? t('Нога вже тисне 500 Н, і гальмам бракує ще {g}.', { g: inG(f.missing / G) })
+        : f.earlier
+          ? t('Нога вже тисне 500 Н, і більше сили немає. Щоб вписатися в поворот, гальмувати треба раніше.')
+          : t('Щоб сповільнюватися так само, треба тиснути сильніше.')
     }`,
   };
 }

@@ -7,8 +7,8 @@ import { t } from '../../i18n/t.ts';
 import type { BarGauge, CrankDegrees, CrankRpm, Millimetres } from '../../shared/units.ts';
 import type { PageControl } from './kind.ts';
 import type { CylinderRun } from './run.ts';
-import { BOOST, COMPRESSION, EVENTS, LAMBDA, LIFT, PETROLS, rpmRange, RPM_STEP, SPARK_FROM, SPARK_TO, THROTTLE, type CylinderSetup, type LiftKey, type ValveKey } from './setup.ts';
-import { angleText, bar, eventText, fmt } from './words.ts';
+import { BOOST, compressionRange, EVENTS, lambdaRange, LIFT, PETROLS, rpmRange, RPM_STEP, SPARK_FROM, SPARK_TO, THROTTLE, type CylinderSetup, type LiftKey, type ValveKey } from './setup.ts';
+import { angleText, bar, eventText, fmt, jetsCaption } from './words.ts';
 
 export type ControlSpec = PageControl<CylinderSetup, CylinderRun>;
 
@@ -33,7 +33,7 @@ const spark: ControlSpec = {
 const compression: ControlSpec = {
   key: 'compression',
   label: t('Стиснення'),
-  range: () => COMPRESSION,
+  range: (run) => compressionRange(run.engine),
   value: (run) => run.setup.compression,
   mark: (run) => run.factory.compression,
   text: (value) => fmt(value, 1),
@@ -45,7 +45,7 @@ const lambda: ControlSpec = {
   key: 'lambda',
   label: t('Суміш'),
   ends: [t('багата'), t('бідна')],
-  range: () => LAMBDA,
+  range: (run) => lambdaRange(run.engine),
   value: (run) => run.setup.lambda,
   mark: (run) => run.factory.lambda,
   text: (value) => t('λ {n}', { n: fmt(value, 2) }),
@@ -66,6 +66,35 @@ const fuel: ControlSpec = {
     const { octane } = FUELS[setup.fuel];
     if (octane > OCTANE_CHECKED[1]) return t('Октанове число {n} тут умовне: формулу стуку перевіряли лише від {from} до {to}.', { n: octane, from: OCTANE_CHECKED[0], to: OCTANE_CHECKED[1] });
     return sparks && sparks.limit === null ? t('Стуку тут немає, тож між бензинами різниці не видно: октан лише відсуває стук.') : null;
+  },
+};
+
+const direct: ControlSpec = {
+  key: 'direct',
+  label: t('Куди впорскувати'),
+  options: [t('у канал'), t('у циліндр')],
+  range: () => ({ from: 0, to: 1, step: 1 }),
+  value: (run) => Number(run.setup.direct),
+  mark: () => null,
+  text: (value) => (value ? t('у циліндр') : t('у канал')),
+  with: (setup, value) => ({ ...setup, direct: value === 1 }),
+  note: (run) => (run.carburettor && !run.setup.direct ? t('Сам цей двигун має карбюратор: паливо приходить у канал разом із повітрям.') : null),
+};
+
+/** Richer than this the pre-chamber of the measured engine helped less and less, and the model's as much as ever. */
+const TOO_RICH = 0.95;
+const prechamber: ControlSpec = {
+  key: 'prechamber',
+  label: t('Що підпалює'),
+  options: [t('свічка'), t('передкамера')],
+  range: () => ({ from: 0, to: 1, step: 1 }),
+  value: (run) => Number(run.setup.prechamber),
+  mark: () => null,
+  text: (value) => (value ? t('передкамера') : t('свічка')),
+  with: (setup, value) => ({ ...setup, prechamber: value === 1 }),
+  note: ({ setup }) => {
+    if (!setup.prechamber) return null;
+    return setup.lambda < TOO_RICH ? `${jetsCaption()} ${t('З багатою сумішшю справжня передкамера допомагає мало, а тут забагато.')}` : jetsCaption();
   },
 };
 
@@ -152,7 +181,9 @@ export const CONTROLS: readonly ControlSpec[] = [
   boost,
   compression,
   fuel,
+  direct,
   lambda,
+  prechamber,
   rpm,
   valveEvent('exhaustOpens', 'exhaust', 'bottom', t('Випуск відкривається')),
   valveEvent('exhaustCloses', 'exhaust', 'top', t('Випуск закривається')),

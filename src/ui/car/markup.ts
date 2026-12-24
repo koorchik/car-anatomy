@@ -40,7 +40,7 @@ export const focusCardHtml = (): string => `<section class="car-focus" id="car-f
     <p class="car-note" id="car-focus-where"></p>
   </section>`;
 
-export const panelHtml = (): string => `<div class="panel-scroll car-panel" id="car-panel" tabindex="0">
+export const panelHtml = (): string => `<div class="panel-scroll car-panel" id="car-panel" data-panel-tab="about" tabindex="0">
     <div class="car-build" id="car-build" hidden></div>
     <div id="car-article"></div>
   </div>`;

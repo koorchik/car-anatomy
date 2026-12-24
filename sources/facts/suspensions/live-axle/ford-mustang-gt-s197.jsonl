@@ -12,10 +12,9 @@
 {"field":["design.tyreWidthMmF","design.tyreAspectF","design.rimInF","design.tyreWidthMmR","design.tyreAspectR","design.rimInR"],"found":[235,55,17,235,55,17],"doc":"ford/ford-media-site-mustang-press-kit-chapter-archived-2006-2005","quote":"P235/55Zr17 98W","verdict":"confirms","read":"2026-12-23"}
 {"field":"design.steeringGearF","found":"rack-and-pinion","doc":"ford/ford-media-site-mustang-press-kit-chapter-archived-2006-2005","quote":"Rack-and-pinion with power assist","verdict":"confirms","was":"rack","read":"2026-12-23"}
 {"field":"design.barMmF","found":34,"unit":"mm","doc":"ford/ford-media-site-mustang-press-kit-chapter-archived-2006-2005","quote":"34 mm tubular stabilizer bar","verdict":"corrects","was":22,"read":"2026-12-24"}
-{"field":["design.barMmF","design.barWallMmF"],"basis":"unverified","by":"suspension/typical-bars","note":"The typical solid bar. Ford's is 34 mm and a tube, and the kit gives no wall, so its stiffness is not known."}
 {"field":"design.finalDrive","found":3.55,"doc":"ford/ford-media-site-mustang-press-kit-chapter-archived-2006-2005","quote":"3.55:1","verdict":"corrects","was":3.5,"read":"2026-12-24"}
-{"field":"design.finalDrive","basis":"unverified","by":"suspension/typical-corner","note":"The typical one; Ford prints 3.55 for the GT."}
 {"field":"engineAt","basis":"unverified","note":"A V8 in front; the kit does not say it in words where it was read."}
 {"field":"facts","found":"an independent axle dropped to save about 100 dollars a car","doc":"press/independent-rear-scrapped-for-2005-mustang-so-ford-could-save-100-a-car-2009","verdict":"confirms","read":"2026-12-23","absent":true}
 {"field":"facts","found":"0.92 g on the skidpad, the GT of 2011","doc":"catalogues/track-tested-2012-ford-mustang-boss-302-vs-2011-ford-mustang-gt","verdict":"confirms","read":"2026-12-23","absent":true}
 {"field":"design.cgHeightMm","basis":"estimate","note":"Half the mean track over 1.53, NHTSA's static stability factor of a car of 2011 to 2014; none of 2005 was rated."}
+{"field":"design.barWallMmF","basis":"estimate","note":"Ford prints the 34 mm and «tubular», no wall. 5 mm is the wall of Honda's 29 mm tube on the Civic Type R."}

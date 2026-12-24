@@ -10,7 +10,6 @@
 {"field":"design.steeringGearF","found":"rack-and-pinion","doc":"chevrolet/chevrolet-corvette-z06-specifications-2025-europe","quote":"Variable-ratio rack-and-pinion with electric power assist","verdict":"confirms","was":"rack","read":"2026-12-23"}
 {"searched":["design.assistF"],"read":"2026-12-24","note":"The paper says electric and no more: whether the motor sits on the column, on a pinion or on the rack it does not say, and the site tells the three apart.","near":["chevrolet/chevrolet-corvette-z06-specifications-2025-europe"]}
 {"field":"design.drive","basis":"unverified","note":"A mid-engined car driven at the rear; the documents read here do not say it in words."}
-{"field":"kerbMassKg","basis":"unverified","note":"1663 kg is Car and Driver's 3666 lb, known only as others quote it. GM's European sheet gives 1789 kg in running order, a driver of 75 kg included: 1714 kg."}
 {"field":"design.frontShare","basis":"unverified","note":"No split of the Z06's weight was found; 0.40 is that of the Stingray as the magazines give it."}
 {"field":"design.dampers","basis":"estimate","note":"The Z06 has magnetic adaptive dampers as standard; the design stands on passive ones."}
 {"field":"facts","found":"coils over the dampers in place of the transverse leaf","doc":"encyclopedia/en-chevrolet-corvette-c8","quote":"in place of the rear transverse mono-leaf spring used on previous models","verdict":"weak","read":"2026-12-23","absent":true}

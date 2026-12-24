@@ -83,7 +83,7 @@ export const HOME: Home = homeFor(globalThis.location?.search ?? '');
 
 /** Words a section's own addresses use, so no id in its paths may be one of them. */
 export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
-  // #/sump/design/<code> is a design, #/sump/<engine> an engine.
+  // #/sump/design/<code> and #/cylinder/design/<code> are a design, #/sump/<engine> an engine.
   engines: ['design'],
   gearboxes: ['designer'],
   // The words of the designer and of the pair of cars, which no layout may take.
@@ -124,7 +124,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   },
   { key: 'axle', sections: ['suspensions'], meaning: "axle a page shows of a car whose both axles are of the page's layout", values: { suspensions: ['front', 'rear'] } },
   { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains', 'tyres', 'brakes'], meaning: 'demonstration of the page' },
-  { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
+  { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
   { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },
   { key: 't', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'tyres: one type, or a comma-separated list where cars on several stand side by side' },
@@ -137,7 +137,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or the cars in the lanes of the stopping distance' },
   { key: 'g', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'road under the comparison of drives, under the tyres, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
   { key: 'x', sections: ['tyres'], meaning: 'what differs between the five cars of the comparison of tyres', values: { tyres: ['type', 'width', 'pressure', 'tread'] } },
-  { key: 'y', sections: ['tyres'], meaning: "a tyre page's settings (temperatures, speed, water, widths, profile, pressures, tread, what presses the one wheel of a type's page, laps, pace and the lap shown) as one code" },
+  { key: 'y', sections: ['tyres', 'car'], meaning: "a tyre page's settings (temperatures, speed, water, widths, profile, pressures, tread, what presses the one wheel of a type's page, laps, pace and the lap shown) as one code; on a car's drive whether its tyres warm, the weather and their cold pressures" },
   { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
   {
     key: 'ret',

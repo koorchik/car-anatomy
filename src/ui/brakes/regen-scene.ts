@@ -5,10 +5,11 @@
 //
 // Until it is told to brake, the car rolls along at the speed it will brake from.
 
-import { ACCEPT_WARM, BLEND_MODES, BLEND_SCHEMES, HANDOVER_FROM, REGEN_LIMITS, acceptedW, type BlendMode, type BlendScheme } from '../../brakes/blend.ts';
+import { modelKey } from '../../brake-designer/model-key.ts';
+import { brakesToSpec } from '../../brake-designer/to-spec.ts';
+import { ACCEPT_WARM, BLEND_MODES, HANDOVER_FROM, REGEN_LIMITS, acceptedW, type BlendMode } from '../../brakes/blend.ts';
 import { blendDuration, newBlendMoment, sampleBlend, type BlendRecord } from '../../brakes/runs/blend-record.ts';
 import { Celsius } from '../../brakes/units.ts';
-import { brakesOf } from '../../data/brake-records.ts';
 import { drivelineById } from '../../data/drivelines.ts';
 import { electricCarById } from '../../data/electric-cars.ts';
 import { REGEN } from '../../data/brake-regen.ts';
@@ -21,12 +22,14 @@ import { tyreRadiiM } from '../../vehicle/car.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
+import { comparePlace, showCompared } from './compare.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import { RegenChart, regenChartHtml, regenGaugeHtml } from './regen-chart.ts';
-import { handoverOf, regenCurves, type Handover } from './regen-figures.ts';
-import { batteryShort, handoverHtml, limitText, modeName, regenFiguresHtml, regenLegendHtml, regenNotesHtml, schemeName, schemeNote } from './regen-notes.ts';
+import { footN, handoverOf, regenCurves, type Handover } from './regen-figures.ts';
+import { batteryShort, handoverHtml, limitText, modeName, regenFiguresHtml, regenLegendHtml, regenNotesHtml, schemeNote } from './regen-notes.ts';
 import { RegenRuns } from './regen-runner.ts';
-import { factoryRegen, padsRequest, REGEN_RANGES, regenFromQuery, regenQuery, regenRequest, type RegenNumber, type RegenSetup } from './regen-setup.ts';
+import { Rebuild } from './rebuild.ts';
+import { factoryRegen, onStopOf, padsRequest, REGEN_RANGES, regenFromQuery, regenQuery, regenRequest, type RegenNumber, type RegenSetup } from './regen-setup.ts';
 import type { SceneHost } from './scene.ts';
 import { inG, num, surfaceName } from './words.ts';
 import './regen.css';
@@ -61,6 +64,7 @@ export class RegenScene implements SceneBody {
   private card!: StatusCard;
   private readonly runs = new RegenRuns(() => this.arrived());
   private model: RegenModel | null = null;
+  private readonly rebuild = new Rebuild();
   private factory!: RegenSetup;
   private setup!: RegenSetup;
   private record: BlendRecord | null = null;
@@ -90,14 +94,15 @@ export class RegenScene implements SceneBody {
     ${slider('soc', t('Заряд батареї'))}
     ${slider('batteryC', t('Температура батареї'))}
     ${segments<BlendMode>('brk-rg-mode', t('Хто гальмує'), BLEND_MODES, modeName)}
-    ${segments<BlendScheme>('brk-rg-scheme', t('Педаль'), BLEND_SCHEMES, schemeName)}
     ${slider('fromKmh', t('Початкова швидкість'))}
-    ${segments<SurfaceId>('brk-rg-surface', t('Дорога'), SURFACE_IDS, surfaceName)}
-    <button type="button" class="btn" id="brk-rg-factory">${t('Як спочатку')}</button>`;
+    ${segments<SurfaceId>('brk-rg-surface', t('Дорога'), SURFACE_IDS, surfaceName)}`;
   }
 
   figures(): string {
-    return `<div id="brk-rg-figures" aria-live="polite"></div>
+    return `${comparePlace('brk-ab-regen')}
+    <div id="brk-rg-figures" aria-live="polite"></div>
+    <h3>${t('Педаль')}</h3>
+    <p id="brk-rg-pedal"></p>
     <div id="brk-rg-handover"></div>
     ${regenLegendHtml()}
     ${regenNotesHtml()}`;
@@ -136,15 +141,15 @@ export class RegenScene implements SceneBody {
       input.addEventListener('input', () => this.edit({ [key]: Number(input.value) }));
     }
     onSegment(host.el('brk-rg-mode'), (v) => this.edit({ mode: v as BlendMode }));
-    onSegment(host.el('brk-rg-scheme'), (v) => this.edit({ scheme: v as BlendScheme }));
     onSegment(host.el('brk-rg-surface'), (v) => this.edit({ surface: v as SurfaceId }));
-    host.el('brk-rg-factory').addEventListener('click', () => this.edit(this.factory));
   }
 
   enter(query: Readonly<Record<string, string>>): void {
     const { host } = this;
     const { car, ctx } = host;
     this.factory = factoryRegen(car.id);
+    this.rebuild.forget();
+    this.model = null;
     this.wheelRadiusM = tyreRadiiM(car).front;
     this.at = null;
     this.playing = this.eager = false;
@@ -156,16 +161,29 @@ export class RegenScene implements SceneBody {
       this.viewBefore = 'solid';
       ctx.view.set('xray');
     }
-    this.model = new RegenModel({ car: electricCarById(car.id)!, driveline: drivelineById(car.id)! }, brakesOf(car.id)!.spec, { phone: host.phone });
-    this.model.update(this.shown);
-    // From the front right and well above, over the battery in the floor.
-    host.show(this.model, { home: [0.92, 0.66, -0.66], fitScale: host.phone ? 0.95 : 0.82 });
     this.open(query);
   }
 
   open(query: Readonly<Record<string, string>>): void {
     this.setup = regenFromQuery(query, this.factory);
-    this.apply(0);
+    // A slider of the page's panel may be moving: only the first stop is asked for at once.
+    const first = !this.rebuild.standing;
+    this.showModel();
+    this.apply(first ? 0 : ASK_AFTER_MS);
+  }
+
+  /** The car with the brakes it has, built anew when something drawn of them changes. */
+  private showModel(): void {
+    this.rebuild.want(modelKey(this.setup.brakes), () => this.build(), false);
+  }
+
+  private build(): void {
+    const { host, setup } = this;
+    const first = this.model === null;
+    this.model = new RegenModel({ car: electricCarById(host.car.id)!, driveline: drivelineById(host.car.id)! }, brakesToSpec(setup.brakes), { phone: host.phone });
+    this.model.update(this.shown);
+    // From the front right and well above, over the battery in the floor.
+    host.show(this.model, { home: [0.92, 0.66, -0.66], keepCamera: !first, fitScale: host.phone ? 0.95 : 0.82 });
   }
 
   leave(): void {
@@ -173,6 +191,7 @@ export class RegenScene implements SceneBody {
     this.runs.want([]);
     this.playing = false;
     this.card.show(false);
+    this.rebuild.forget();
     this.model = null;
     const { view } = this.host.ctx;
     if (this.viewBefore && view.mode === 'xray') view.set(this.viewBefore);
@@ -217,7 +236,11 @@ export class RegenScene implements SceneBody {
   private edit(change: Partial<RegenSetup>): void {
     this.setup = { ...this.setup, ...change };
     this.apply(ASK_AFTER_MS);
-    this.host.record(regenQuery(this.setup, this.factory, this.host.ctx.router.current.query.b));
+    this.host.record(this.address());
+  }
+
+  address(): Record<'b' | 'g', string | null> {
+    return regenQuery(this.setup, this.factory, this.host.query.b);
   }
 
   /** Writes the setup and asks for its runs, `after` a pause. */
@@ -227,21 +250,52 @@ export class RegenScene implements SceneBody {
     window.clearTimeout(this.asking);
     if (this.runs.get(this.request())) this.arrived();
     else this.host.el('brk-rg-figures').classList.add('stale');
-    this.asking = window.setTimeout(() => this.runs.want(this.setup.mode === 'friction' ? [this.request()] : [this.request(), this.padsRequest()]), after);
+    const wanted = [this.request(), ...(this.setup.mode === 'friction' ? [] : [this.padsRequest()]), ...(this.aRequest() ? [this.aRequest()!] : [])];
+    this.asking = window.setTimeout(() => this.runs.want(wanted), after);
+    this.writeCompared();
+  }
+
+  /** The same stop of A's car, or null while nothing is compared. */
+  private aRequest(): ReturnType<typeof regenRequest> | null {
+    const { a } = this.host;
+    return a && regenRequest(onStopOf(this.setup, regenFromQuery(a, this.factory)));
+  }
+
+  private writeCompared(): void {
+    const place = this.host.el('brk-ab-regen');
+    const request = this.aRequest();
+    if (!request) {
+      showCompared(place, null);
+      return;
+    }
+    const figures = (record: BlendRecord | null): readonly string[] => {
+      if (!record) return ['…', '…', '…', '…', '…'];
+      const { surface, end, metres } = record.result;
+      const handover = handoverOf(record);
+      return [
+        ...surface.map((c) => t('{n} °C', { n: num(c) })),
+        end === 'stopped' ? t('{n} м', { n: num(metres, 1) }) : t('ще котиться'),
+        t('{n} Н', { n: num(footN(record)) }),
+        handover ? t('{n} %', { n: num(100 * handover.sag) }) : '—',
+      ];
+    };
+    const [a, now] = [figures(this.runs.get(request)), figures(this.runs.get(this.request()))];
+    showCompared(place, [t('Передні диски'), t('Задні диски'), t('Гальмівний шлях'), t('Найбільше зусилля на педалі'), t('Сума просідає на')].map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
   }
 
   private request(): ReturnType<typeof regenRequest> {
-    return regenRequest(this.host.car.id, this.setup);
+    return regenRequest(this.setup);
   }
 
   private padsRequest(): ReturnType<typeof regenRequest> {
-    return padsRequest(this.host.car.id, this.setup);
+    return padsRequest(this.setup);
   }
 
   /** A record has come: the one of this setup is shown from here on, at the same moment of the braking. */
   private arrived(): void {
     if (!this.model) return;
     const { host } = this;
+    this.writeCompared();
     if (this.runs.failed(this.request()) || this.runs.get(this.request())) host.el('brk-rg-figures').classList.remove('stale');
     if (this.runs.failed(this.request())) {
       host.el('brk-rg-figures').innerHTML = `<p>${t('Не вдалося порахувати це гальмування. Змініть щось і спробуйте ще раз.')}</p>`;
@@ -313,7 +367,7 @@ export class RegenScene implements SceneBody {
   // ---- What the scene says ----
 
   private writePanel(): void {
-    const { host, setup, factory } = this;
+    const { host, setup } = this;
     const { put } = host;
     for (const key of Object.keys(REGEN_RANGES) as RegenNumber[]) {
       const input = host.el<HTMLInputElement>(`brk-rg-${key}`);
@@ -330,12 +384,10 @@ export class RegenScene implements SceneBody {
     put('brk-rg-fromKmh-value', t('{n} км/год', { n: num(setup.fromKmh) }));
     put('brk-rg-fromKmh-note', '');
     put('brk-rg-mode-note', { motor: t('педаль гальма не чіпають узагалі'), blend: t('мотори, скільки можуть, решту колодки'), friction: t('так, ніби моторів немає') }[setup.mode]);
-    put('brk-rg-scheme-note', schemeNote(setup.scheme));
+    put('brk-rg-pedal', schemeNote(setup.scheme));
     put('brk-rg-surface-note', '');
     setSegment(host.el('brk-rg-mode'), setup.mode);
-    setSegment(host.el('brk-rg-scheme'), setup.scheme);
     setSegment(host.el('brk-rg-surface'), setup.surface);
-    host.el<HTMLButtonElement>('brk-rg-factory').disabled = (Object.keys(factory) as Array<keyof RegenSetup>).every((key) => setup[key] === factory[key]);
   }
 
   private writeNow(braking: boolean, moving: boolean): void {

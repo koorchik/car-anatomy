@@ -101,11 +101,11 @@ export function cvtSpec(desc: CvtDesc): GearboxSpec {
 export const reductionRatio = (desc: CvtDesc): number => desc.reduction.teeth[1] / desc.reduction.teeth[0];
 
 /**
- * A wet forward clutch [estimate: TR580's pack is not published]: `plates` friction plates of 75–100 mm in ATF,
+ * A wet forward clutch [estimate: the size of TR580's pack is not published]: `plates` friction plates of 75–100 mm in ATF,
  * clamped for `reserve` times the torque it holds, which is the engine's peak times the converter's stall ratio.
  * @source gearboxes/wet-clutch
  */
-export function forwardClutch(holdNm: number, plates = 4, reserve = 1.3): FrictionDef {
+export function forwardClutch(holdNm: number, plates: number, reserve = 1.3): FrictionDef {
   const rIn = 75;
   const rOut = 100;
   const faces = 2 * plates;

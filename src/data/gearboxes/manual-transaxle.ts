@@ -19,9 +19,8 @@
 // 3.44 = 31/9. The Focus RS's MMT6 has two output shafts, each with its pinion on the one ring gear: 65/16 = 4.0625
 // and 65/22 = 2.9545 give both of Ford's final drives with one 65-tooth ring. The record has one output shaft, as the
 // GR Yaris's does (awd.ts), so fifth, sixth and reverse are toothed for their overall ratio over the first final drive
-// (published.secondFinalDrive). Reverse is synchronised in the first three: Ford's by Motorsport Australia's
-// recognition document 3-17-007 (reverse 4.60 there); the Civic's 3-21-001 marks none, one letter in a form the
-// federation fills in itself, so ours stays until a Honda service manual settles it. Shaft positions, face widths,
+// (published.secondFinalDrive). Which reverse is synchronised is read from Motorsport Australia's recognition documents,
+// the only ones found that say it: Ford's is (3-17-007, reverse 4.60 there), the Civic's is not (3-21-001). Shaft positions, face widths,
 // hands, the sleeves' order and the differential's place are layout estimates.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
@@ -53,7 +52,7 @@ const CIVIC_FK8: GearboxRecord = {
         { teeth: [45, 41], module: 1.75, faceWidth: 16 },
         { teeth: [49, 36], module: 1.75, faceWidth: 15 },
       ],
-      reverse: { teeth: [19, 34, 20, 42], module: 2.75, helix: 0, faceWidth: 18, side: 1, engage: 'synchro' },
+      reverse: { teeth: [19, 34, 20, 42], module: 2.75, helix: 0, faceWidth: 18, side: 1, engage: 'dog' },
       sleeves: [
         { id: '1-2', shaft: 'output', front: 1, back: 2 },
         { id: '3-4', shaft: 'input', front: 3, back: 4 },
@@ -70,7 +69,7 @@ const CIVIC_FK8: GearboxRecord = {
     'Передаточні числа 3,625 / 2,115 / 1,529 / 1,125 / 0,911 / 0,734, задній хід 3,757 і головна передача 4,111 — з технічних характеристик Honda Europe для Civic Type R 2017 року. ' +
     'Зубці, модулі, кути нахилу й міжосьові відстані — наша реконструкція. Honda Europe обрізає числа після третього знака, а не округлює: для того самого авто Honda у США дає шосту 0,735 і задній хід 3,758. Наші 36/49 = 0,73469 і 3,7579 дають обидва записи. ' +
     'Головну пару 18/74 підказує Civic Type R FL5 з головною передачею 3,842 = 73/19: сума зубців та сама (92), тож у тому самому картері обидві пари стоять на одній міжосьовій. ' +
-    'Задній хід 3,757 не дає жодна пара через одну проміжну шестерню, що вміщується між валами за 80 мм, тож ми взяли подвійну проміжну шестерню (19 → 34 і 20 → 42). Чи має він синхронізатор, точно не відомо: у моделі він є, а картка, яку австралійська автоспортивна федерація склала на це авто, позначає, що немає. ' +
+    'Задній хід 3,757 не дає жодна пара через одну проміжну шестерню, що вміщується між валами за 80 мм, тож ми взяли подвійну проміжну шестерню (19 → 34 і 20 → 42). За карткою, яку австралійська автоспортивна федерація склала на це авто, синхронізатора задній хід не має, тож у моделі його вмикають кулачки. ' +
     'Міжосьова 80 мм, розташування валів, ширини вінців, напрям нахилу зубців, порядок муфт (1–2 на вторинному валу, 3–4 і 5–6 на первинному) і місце диференціала — оцінка.',
   ...statedOf(STATED, 'manual-transaxle'),
 };

@@ -58,14 +58,15 @@ describe('the record', () => {
     for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
     for (const path of line.unverified) expect(at(line, path), path).not.toBeUndefined();
     expect(car.unverified).toEqual(expect.arrayContaining(['motorCodes', 'body.cgHeightM', 'published.vmaxLimited']));
-    // The manual lists motors by code and does not say which pair this car has.
-    expect(line.unverified).toEqual(expect.arrayContaining(['power.motors.front.maxKw', 'power.motors.rear.maxKw']));
+    // The manual lists motors by code and does not say which pair this car has; the power Tesla told the EPA of this car.
+    expect(line.unverified).toEqual(expect.arrayContaining(['power.motors.front.maxNm', 'power.motors.rear.maxNm']));
+    for (const known of ['power.motors.front.maxKw', 'power.motors.rear.maxKw']) expect(line.unverified).not.toContain(known);
     for (const url of linksIn([...car.sources, ...line.sources])) expect(url).toMatch(/^https:/);
   });
 
   it('has a motor on each axle behind one fixed ratio, open differentials and nothing between the axles', () => {
-    expect([front.maxKw, front.maxNm, front.machine]).toEqual([137, 219, 'induction']);
-    expect([rear.maxKw, rear.maxNm, rear.machine]).toEqual([180, 326, 'permanent-magnet']);
+    expect([front.maxKw, front.maxNm, front.machine]).toEqual([147, 219, 'induction']);
+    expect([rear.maxKw, rear.maxNm, rear.machine]).toEqual([188, 326, 'permanent-magnet']);
     expect(line.link).toEqual({ kind: 'none' });
     for (const axle of [line.front!, line.rear!]) {
       expect(axle.finalDrive.ratio).toBe(9);
@@ -144,8 +145,8 @@ describe('the car as a CarBody', () => {
     expect(bodyOf(car).massKg).toBe(MASS);
     const cg = carFrameToCg(car)(cgPoint(car));
     expect([cg[0], cg[1]]).toEqual([0, 0]);
-    // The launch bound takes the car as well: nine tenths of 317 kW at the wheels.
-    expect(launchCarOf(car, 431, factorySetup(car)).wheelPowerW).toBeCloseTo(0.9 * 317e3, -3);
+    // The launch bound takes the car as well: nine tenths of 335 kW at the wheels.
+    expect(launchCarOf(car, 455, factorySetup(car)).wheelPowerW).toBeCloseTo(0.9 * 335e3, -3);
   });
 
   it('drives on the core of a car with two motors', () => {
@@ -163,11 +164,11 @@ describe('the K2 launch', () => {
     let at: number | null = null;
     while (!run.done) {
       run.advance(1);
-      if (at === null && run.control.powerW > 0.999 * 317e3) at = run.chassis.v;
-      if (at !== null) expect(run.control.powerW).toBeGreaterThan(0.99 * 317e3);
+      if (at === null && run.control.powerW > 0.999 * 335e3) at = run.chassis.v;
+      if (at !== null) expect(run.control.powerW).toBeGreaterThan(0.99 * 335e3);
     }
-    expect(run.peakW).toBeCloseTo(317e3, -2);
-    // Both are on their power once the later one is past P/T: 626 rad/s through 9:1 on these tyres, some 81 km/h; a wheel
+    expect(run.peakW).toBeCloseTo(335e3, -2);
+    // Both are on their power once the later one is past P/T: 671 rad/s through 9:1 on these tyres, some 87 km/h; a wheel
     // that slips forward by a few per cent gets there a little sooner.
     const v = (corner / 9) * tyreRadiiM(car).front;
     expect(at!).toBeLessThan(v);

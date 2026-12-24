@@ -4,7 +4,10 @@ import type { Stated } from '../../shared/stated.ts';
 
 export const STATED: Readonly<Record<string, Stated>> = {
   'bmw-m3-e30': {
-    sources: [],
+    sources: [
+      'https://historicdb.fia.com/sites/default/files/car_attachment/1662735601/homologation_form_number_5327_group_a.pdf',
+      'https://historicdb.fia.com/sites/default/files/car_attachment/1601058002/homologation_form_number_5327_group_n.pdf',
+    ],
     secondary: [
       'https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/',
     ],

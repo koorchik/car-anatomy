@@ -157,7 +157,7 @@ describe('the words of the page', () => {
     expect(ELECTRIC_ARTICLE.lead()).toContain('між осями немає жодного вала');
     const rig = flowOf();
     const html = layoutArticleHtml({ article: ELECTRIC_ARTICLE, records, stock: rig.stock, links: pageLinks(records), compareHref: null });
-    for (const figure of ['219', '137', '326', '180', '431']) expect(html).toContain(figure);
+    for (const figure of ['219', '147', '326', '188', '455']) expect(html).toContain(figure);
     expect(html).not.toContain('2000 об/хв');
     expect(pageLinks(records).map((l) => l.id)).toEqual(['motors', 'differential']);
   });

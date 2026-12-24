@@ -1,4 +1,4 @@
-// The page «Inside the cylinder» (#/cylinder[/<engine id>]): one cylinder of an engine cut open, the gas and the flame of
+// The page «Inside the cylinder» (#/cylinder[/<engine id>], #/cylinder/design/<code>): one cylinder of an engine cut open, the gas and the flame of
 // a computed cycle in it, and the pressure on two charts with a dot that moves with the piston. The visitor sets the spark,
 // the throttle, the boost, the compression, the fuel, the mixture, the speed and the valves (a diesel's injection in their
 // place), or lets a demonstration do it (demos.ts). The cycles are worked out in the idle queue (run.ts, a diesel's in
@@ -71,6 +71,7 @@ const LIFTS: readonly ControlKey[] = ['exhaustLift', 'intakeLift'];
 const WHY: Record<Refusal, () => string> = {
   rotary: () => t('Роторний двигун поршня не має, тож тут циліндр BMW M3.'),
   unknown: () => t('Такого двигуна в каталозі немає, тож тут циліндр BMW M3.'),
+  unread: () => t('Посилання на двигун із конструктора не читається, тож тут циліндр BMW M3.'),
 };
 
 export function cylinderTime(rpm: CrankRpm | null): TimeCapabilities {
@@ -299,7 +300,7 @@ export class CylinderPage {
   /** Each address of the page: another engine makes another cylinder, the same one goes on. */
   enter(route: Route): void {
     this.active = true;
-    const { id, name, spec, refused } = cylinderChoice(route);
+    const { id, name, spec, design, refused } = cylinderChoice(route);
     this.host.refused(refused ? WHY[refused]() : null);
     if (id !== this.engineId) {
       this.engineId = id;
@@ -320,7 +321,7 @@ export class CylinderPage {
         this.showKind();
       }
       this.lastOf[kind.id] = id;
-      const run = kind.run(buildEngine(spec));
+      const run = kind.run(buildEngine(spec), design);
       const aside = kind.aside(run);
       this.aside.textContent = aside ?? '';
       this.aside.hidden = aside === null;
@@ -328,7 +329,7 @@ export class CylinderPage {
       this.aim = null;
       this.work = this.preparing = run.prepare();
       const before = this.model;
-      this.model = new CylinderModel(run.own, spec.blockMaterial, this.reducedMotion, kind.id === 'diesel');
+      this.model = new CylinderModel(run.own, spec.blockMaterial, this.reducedMotion, kind.id === 'diesel', run.carburettor);
       this.showCycle();
       this.host.show(this.model, before, false);
       this.settled();
@@ -458,7 +459,8 @@ export class CylinderPage {
     return kinds.flatMap((kind) => kind.demos.map((demo) => ({ kind, demo }))).map(({ kind, demo }) => ({
       id: demo.id,
       title: demo.title,
-      steps: demo.steps,
+      // Every step reads its line on the chart, which stands in the dash.
+      steps: demo.steps.map(({ title, text }) => ({ title, text, dash: true })),
       run: (step, extra) => {
         const { run } = this;
         if (!run) return;
@@ -632,7 +634,7 @@ export class CylinderPage {
     this.showResult(shown);
     // The roof comes down on the piston with more compression: another chamber is another model.
     if (shown && shown.record.cylinder.compression !== model.cylinder.compression) {
-      this.model = new CylinderModel(shown.record.cylinder, run.engine.spec.blockMaterial, this.reducedMotion, this.kind.id === 'diesel');
+      this.model = new CylinderModel(shown.record.cylinder, run.engine.spec.blockMaterial, this.reducedMotion, this.kind.id === 'diesel', run.carburettor);
       this.model.setCycle(shown.record, run.hole);
       this.host.show(this.model, model, true);
     } else if (shown) model.setCycle(shown.record, run.hole);

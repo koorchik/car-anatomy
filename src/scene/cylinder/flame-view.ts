@@ -100,6 +100,8 @@ export class FlameView {
   share = 0;
   /** How thick the fire is, 1 as a full charge's: one with half the gas in it shines through twice as much. */
   strength = 1;
+  /** Lit by a pre-chamber: it starts as jets. */
+  jets = false;
   private readonly chamber: Chamber;
   private readonly calm: boolean;
   private roughness = wrinkleHeight(0 as MetresPerS);
@@ -162,7 +164,7 @@ export class FlameView {
     this.mesh.visible = this.share > 0;
     if (!this.mesh.visible) return;
     const { shape, ends, slopes, wrinkles } = this;
-    shape.set(this.chamber, travel, m.flameRadius, m.volume);
+    shape.set(this.chamber, travel, m.flameRadius, m.volume, this.jets);
     for (let i = 0; i < RAY_COUNT; i++) {
       // The core's y across the ridge is X, its z up is Y, and its x along the ridge is Z: a turn, not a mirror.
       ends[i * 3] = shape.points[i * 3 + 1]! * UNITS;

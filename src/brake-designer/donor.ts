@@ -6,6 +6,7 @@
 // little less along the road (BRAKING_OVER_CORNERING in tyre-data.ts). No t().
 
 import type { BrakeCar } from '../brakes/balance.ts';
+import { roadShare } from '../brakes/grip.ts';
 import type { HeatCar } from '../brakes/runs/quasi.ts';
 import type { M, Ms } from '../brakes/units.ts';
 import { brakeCarOf, brakeTyresOf } from '../data/brake-cars.ts';
@@ -13,7 +14,7 @@ import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import { carBodyById } from '../data/car-bodies.ts';
 import { onSurface, steadyLimits } from '../suspension/lap.ts';
 import { G } from '../vehicle/constants.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import type { SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 
 export interface BrakeDonor {
@@ -40,14 +41,15 @@ export function donorOf(car: string, tyre?: TyreId, surface: SurfaceId = 'dry'):
   let made = donors.get(key);
   if (!made) {
     const own = heatCarOf(car, id);
-    const heat = { ...own, grip: onSurface({ ...own.grip, tyres: brakeTyresOf(record, id) }, SURFACE_MU[surface]) };
+    const roadMu = roadShare(id, surface);
+    const heat = { ...own, grip: onSurface({ ...own.grip, tyres: brakeTyresOf(record, id) }, roadMu) };
     made = {
       heat,
       body: brakeCarOf(record),
       radii: { front: own.radius[0], rear: own.radius[1] },
       tyreG: steadyLimits(heat.grip).braking / G,
       from: stopsFrom(car, heat),
-      roadMu: SURFACE_MU[surface],
+      roadMu,
     };
     donors.set(key, made);
   }

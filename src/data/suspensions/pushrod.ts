@@ -21,9 +21,8 @@
 // Not sourced, estimates: the centre of mass, the wheelbase (3600 mm is the rules' maximum, not one car's), the tyre's
 // width inside the rules' window, the tracks (the 2000 mm maximum width less a tyre) and the third springs. The corner
 // springs give 3 Hz over each axle, the bottom of the 3–5 Hz OptimumG gives cars with much downforce
-// (docs/research/suspensions.md 3.1). The tyre size is written from the diameter and the width (355/37 R18); the
-// designer holds a tyre to 355 mm, inside the front's window, so the rear axle, which the page does not show, gets a
-// narrower one than the rules allow. The rear track is that of a 455 mm tyre.
+// (docs/research/suspensions.md 3.1). The tyre sizes are written from the diameter and the width (355/37 R18
+// and 455/29 R18); the rear track is that of a 455 mm tyre.
 
 import { t } from '../../i18n/t.ts';
 import { cornerSprungKg, resolveChassis, springForRideHz } from '../../suspension-designer/constraints.ts';
@@ -60,7 +59,7 @@ function f1Design(): ChassisDesign {
       wheelbaseMm: 3600,
       trackMm: [1645, 1545],
       drive: 'rwd',
-      tyres: ['355/37 R18', '355/37 R18'],
+      tyres: ['355/37 R18', '455/29 R18'],
       layouts: ['pushrod', 'pushrod'],
     }),
     tyre: 'slick',
@@ -80,7 +79,7 @@ const F1_2022: PageCar = {
   facts: [
     t('Найменша дозволена маса — 798 кг у 2022–2024 роках і 800 кг у 2025-му, разом із пілотом, на шинах для сухої траси й без пального. Модель бере 798 кг.'),
     t('З 2022 року колеса 18-дюймові замість 13-дюймових, а діаметр шини збільшили з 670 до 720 мм. Боковина стала нижчою, тож шина менше прогинається, і геометрія підвіски важить більше.'),
-    t('За правилами FIA передня шина має бути завширшки 345–375 мм, задня 440–470 мм, а діаметр не більший за 725 мм. База не довша за 3600 мм, і дизайн бере саме її. Передня шина в ньому 355 мм; задня така сама, бо ширшої конструктор не має.'),
+    t('За правилами FIA передня шина має бути завширшки 345–375 мм, задня 440–470 мм, а діаметр не більший за 725 мм. База не довша за 3600 мм, і дизайн бере саме її. Передня шина в ньому 355 мм, задня 455 мм: обидві в межах правил.'),
     t('Для кваліфікації правила задають і розподіл маси: спереду має бути щонайменше 44,5 % найменшої дозволеної маси, ззаду щонайменше 54 %.'),
     t('Точки кріплення важелів до кулака мають бути в межах висоти маточини. Раніше верхній важіль ставили на високий виступ кулака, щоб звільнити шлях повітрю, і це заборонили.'),
     t('На 12° повороту керма висота авто на його осі може змінитися щонайбільше на 2 мм. Так заборонили опускати ніс у повільних поворотах, що з 2018 року робила Ferrari: шарнір на кулаці тепер стоїть не далі як за 25 мм від маточини.'),

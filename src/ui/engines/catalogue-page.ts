@@ -44,7 +44,7 @@ export class CataloguePage {
     s.setHeading(spec.title, `${spec.example}${asp}`);
     $('article').innerHTML = articleHtml(s.engine);
     $('article').scrollTop = 0;
-    s.settings.setDesigner(`#/designer/from/${spec.id}`);
+    s.settings.setEngine(spec.id, s.engine.isRotary);
     if (!keepRunning) s.visualTheta = 0;
   }
 

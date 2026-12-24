@@ -37,16 +37,19 @@ import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap
 import { OVERFULL } from '../../suspension/lap-wheels.ts';
 import { reliefBarOf } from '../../systems/oil.ts';
 import { cgPoint, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
-import { BarGauge, type Metres } from '../../shared/units.ts';
+import { BarGauge, Metres } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance, type LapSample } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { GgMeter, PressureGauge, TrackMap } from '../sump/gauges.ts';
 import { suspensionLapTarget } from '../sump/lap-links.ts';
+import { attackTarget } from '../tyres/attack-target.ts';
 import { Tacho } from '../widgets/tacho.ts';
 import { escapeHtml } from './article.ts';
 import { FrictionCircles } from './friction-circles.ts';
+import { LapBrakes } from './lap-brakes.ts';
+import { heatLapTarget } from './lap-discs.ts';
 import type { CarLapData } from './lap-job.ts';
 import type { CarMoment } from './lap-moments.ts';
 import { CarLapRunner } from './lap-runner.ts';
@@ -116,6 +119,8 @@ export class CarLapMode {
   private readonly gg = new GgMeter();
   private readonly map = new TrackMap();
   private readonly circles = new FrictionCircles();
+  /** The discs' heat along the lap, for a car whose brakes have a record. */
+  private readonly brakes = new LapBrakes((s) => this.data && this.seek(timeAtDistance(this.data.trace, Metres(s))));
   private car: CarRecord | null = null;
   private model: CarAssembly | null = null;
   private data: CarLapData | null = null;
@@ -163,6 +168,8 @@ export class CarLapMode {
       <section class="dash-col car-lap-box car-lap-gg"><h4>${t('Перевантаження')}</h4><div class="car-lap-canvas" id="car-lap-gg"></div></section>
       <section class="dash-col car-lap-box car-lap-map"><h4>${t('Коло')}</h4><div class="car-lap-canvas" id="car-lap-map"></div></section>
       <section class="dash-col car-lap-box car-lap-tyres"><h4>${t('Кола тертя шин')}</h4><div class="car-lap-canvas" id="car-lap-tyres"></div></section>`;
+    // After the oil's pressure: what the lap asks of the car, before how the driver sees it.
+    holder.querySelector('.car-lap-oil')!.after(this.brakes.column);
     this.dash = [...holder.children] as HTMLElement[];
     const controls = this.dash[0]!;
     controls.classList.add('car-lap-play');
@@ -191,9 +198,12 @@ export class CarLapMode {
       <p class="car-note" id="car-lap-level"></p>
       <h4>${t('Найгірші моменти кола')}</h4>
       <ol class="car-lap-moments" id="car-lap-moments"></ol>
+      <p class="car-note" id="car-lap-brakes-text" hidden></p>
       <ul class="car-lap-links">
         <li><a id="car-lap-oil-link" href="#/sump">${t('Відкрити на сторінці оливи')}</a></li>
         <li><a id="car-lap-susp-link" href="#/suspensions">${t('Відкрити на сцені підвісок')}</a></li>
+        <li><a id="car-lap-heat-link" href="#/brakes">${t('Відкрити нагрів гальм')}</a></li>
+        <li><a id="car-lap-attack-link" href="#/tyres/attack">${t('На час: коло за колом, поки гріються шини')}</a></li>
       </ul>
       <p class="car-note" id="car-lap-links-note"></p>
       <details class="car-lap-limits" id="car-lap-limits">
@@ -202,6 +212,11 @@ export class CarLapMode {
       </details>`;
     const home = ctx.slots.root.querySelector('#car-panel') ?? ctx.slots.panel.parent;
     home.prepend(this.panel);
+    this.brakes.onWords = (text) => {
+      const el = this.$('car-lap-brakes-text');
+      el.textContent = text;
+      el.hidden = !text;
+    };
     this.dashEl('car-lap-tacho').append(this.tacho.element);
     this.dashEl('car-lap-oil').append(this.gauge.element);
     this.dashEl('car-lap-gg').append(this.gg.element);
@@ -279,6 +294,7 @@ export class CarLapMode {
       if (this.car && this.car.id !== car.id) {
         this.setSound(null);
         this.data = null;
+        this.brakes.setLap(null);
         this.time = 0;
         this.playing = false;
       }
@@ -360,6 +376,7 @@ export class CarLapMode {
   private showLap(): void {
     const d = this.data!;
     this.map.setLap(d.trace, d.run);
+    this.brakes.setLap({ car: d.car, tyre: d.tyre, lengthM: d.trace.track.length });
     this.gg.clear();
     this.$('car-lap-time').textContent = t('Час кола {time}: той самий, що на сторінці оливи й у сцені «Коло» підвісок.', { time: lapClock(d.trace.lapTime) });
     this.$('car-lap-level').textContent = `${t('Модель кола: точкова маса з перенесенням ваги, шиною Magic Formula й опором руху цього авто, перемикання без втрати часу.')} ${t('Кузов, колеса й їхні навантаження дає модель шасі, яка програє прискорення кола.')}`;
@@ -375,7 +392,7 @@ export class CarLapMode {
     const peak = r.events.reduce((m, e) => Math.max(m, e.peak), 0);
     const limits = [
       t('Коло квазістатичне: у кожній точці траси авто на межі зчеплення, яку дає перенесення ваги, і перемикає передачі миттєво. Водій не помиляється й не береже шини.'),
-      t('Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини, амортизатори й стабілізатори типові для такого авто, а не заводські.'),
+      t('Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини й амортизатори типові для такого авто, а не заводські. Діаметри стабілізаторів заводські лише там, де їх називає документ.'),
       t('Шини моделі шасі підібрано так, щоб вона тримала μ кола на скідпеді й на гальмуванні по прямій, як і авто кола.'),
       t('Неможливі миті: {share} % кола, {events} подій, найдовша {long} с, до {peak} % понад еліпс тертя осі. Тоді вісь у моделі шасі потребує більше, ніж може дати. Причин дві. Кузов перехитується після входу в поворот чи різкого гальмування, а квазістатичне коло цього не знає. І коло ділить перенесення ваги між осями за оцінкою із запису авто, а модель шасі за своїми пружинами й стабілізаторами, тож у довгому повороті й на виході з нього вісь може не дотягувати й кілька секунд. Модель таких митей не обрізає.', {
         share: fmt(r.impossibleShare * 100),
@@ -384,7 +401,12 @@ export class CarLapMode {
         peak: fmt(peak * 100),
       }),
       t('Коло авто їде лише на заводських шинах: на напівсліках і сліках модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.'),
-      t('Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.'),
+      `${t('Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості.')} ${
+        // The discs heat in a run of their own, and the lap played is the cold one.
+        this.brakes.column.hidden
+          ? t('Температури шин, гальм і оливи немає: олива стоїть на 120 °C.')
+          : t('Температури шин і оливи немає: олива стоїть на 120 °C. Нагрів гальм пораховано окремо, і на рух авто тут він не впливає.')
+      } ${t('ABS і ESC немає, лише ідеальна межа зчеплення.')}`,
       t('Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.'),
     ];
     this.$('car-lap-limits-list').innerHTML = limits.map((line) => `<li>${line}</li>`).join('');
@@ -539,6 +561,7 @@ export class CarLapMode {
     this.gg.draw(smp.axF, smp.ayF, d.tyre, this.playing && step > 0);
     this.map.draw(smp.index);
     this.circles.draw(rs.ux, rs.uy, rs.fz);
+    this.brakes.move(smp.s);
     this.drive();
     this.writeAge += dt;
     if (this.writeAge >= WRITE_EVERY_S) {
@@ -669,10 +692,15 @@ export class CarLapMode {
     const item = link.closest<HTMLElement>('li') ?? link;
     if (item.hidden !== !susp) item.hidden = !susp;
     if (susp) link.href = this.ctx.router.href(susp);
-    // A car no suspension page lists has the oil page's link alone.
-    const note = susp
-      ? t('Обидва посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.')
-      : t('Посилання відкриває те саме місце траси: воно несе відстань від старту, а не час.');
+    const heat = heatLapTarget(d.car, s, d.tyre);
+    const heatLink = this.$<HTMLAnchorElement>('car-lap-heat-link');
+    heatLink.closest<HTMLElement>('li')!.hidden = !heat;
+    if (heat) heatLink.href = this.ctx.router.href(heat);
+    this.brakes.write(s);
+    // Every car of this lap has the laps against the clock too (tests/tyres-attack-links.test.ts); its page leads back here.
+    const attack = attackTarget(d.car, d.tyre, s)!;
+    this.$<HTMLAnchorElement>('car-lap-attack-link').href = this.ctx.router.href({ ...attack, query: { ...attack.query, car: d.car } });
+    const note = t('Посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.');
     const noteEl = this.$('car-lap-links-note');
     if (noteEl.textContent !== note) noteEl.textContent = note;
     this.syncButtons();
@@ -694,5 +722,6 @@ export class CarLapMode {
     fit('car-lap-gg', this.gg);
     fit('car-lap-map', this.map);
     fit('car-lap-tyres', this.circles);
+    this.brakes.resize();
   }
 }

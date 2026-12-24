@@ -863,6 +863,11 @@ export class CornerModel implements SceneModel<CornerFrame> {
     for (const [o, order] of this.orders) o.renderOrder = order + base;
   }
 
+  /** What the tyre is drawn with, whole and in the X-ray. */
+  tyreMaterials(): readonly THREE.MeshStandardMaterial[] {
+    return [this.materials.tyre, this.materials.tyreGlass];
+  }
+
   /** Named points in the model's frame, scene units: for joining this corner to an axle or a car. */
   anchors(): Record<string, THREE.Vector3> {
     const toModel = (v: THREE.Vector3): THREE.Vector3 => v.clone().add(this.body.position);

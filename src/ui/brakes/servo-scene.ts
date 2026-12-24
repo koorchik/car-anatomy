@@ -1,6 +1,6 @@
 // The scene 'Self-servo' of the drum page (stage B5c, docs/research/brakes.md §3): the open drum turns, its shoes come
 // out, and the drum's friction pulls one of them on and throws the other off. The visitor picks the layout of the
-// shoes or the disc in their place, the way the wheel turns and the friction of the linings; with the parking lever
+// shoes in the page's panel or the disc in their place, the way the wheel turns and the friction of the linings; with the parking lever
 // instead of the pedal the wheel stands and the car hangs on a slope by it.
 //
 // Everything is worked out live in the frame, for it is algebra alone (servo.ts, slope.ts): the scene holds one moment
@@ -8,7 +8,6 @@
 
 import type { BrakeCar } from '../../brakes/balance.ts';
 import { tyreGrip } from '../../brakes/grip.ts';
-import { SERVO_KINDS, type ServoKind } from '../../brakes/servo.ts';
 import { N, Pa, type M } from '../../brakes/units.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
@@ -21,15 +20,17 @@ import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
+import { comparePlace, showCompared } from './compare.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import type { SceneHost } from './scene.ts';
 import { ServoChart, servoChartHtml } from './servo-chart.ts';
 import { cStarText, growthText, pullOf, servoFiguresHtml, servoLimits, servoName, servoStory, shoeNames } from './servo-notes.ts';
 import {
-  arrowForce, discPressure, GRAB_PCT, muOf, SERVO_RANGES, servoFactory, servoFromQuery, servoQuery, servoResult, servoRig, shoesOf, type ServoBy, type ServoNumber,
+  arrowForce, clampServo, discPressure, GRAB_PCT, muOf, SERVO_RANGES, servoFactory, servoFromQuery, servoQuery, servoResult, servoRig, shoesOf, type ServoBy, type ServoNumber,
   type ServoResult, type ServoRig, type ServoSetup,
 } from './servo-setup.ts';
 import { drawSlope, servoSlopeHtml } from './servo-slope.ts';
+import { brakesFromQuery, pageBase } from './page-brakes.ts';
 import { num } from './words.ts';
 import './servo.css';
 
@@ -69,7 +70,9 @@ export class ServoScene implements SceneBody {
   private model: ServoModel | null = null;
   /** What the model on the stage was built for. */
   private built = '';
+  /** The drum as the visitor has it, and as the car was made. */
   private rig!: ServoRig;
+  private made!: ServoRig;
   private car!: BrakeCar;
   private wheelRadius!: M;
   private tyreMu = 0;
@@ -98,19 +101,17 @@ export class ServoScene implements SceneBody {
     ${slider('mu', t('Тертя накладки μ'))}
     ${slider('bar', t('Тиск у циліндрі'))}
     ${slider('handN', t('Сила на важелі ручника'))}
-    ${slider('gradePct', t('Крутість схилу'))}
-    ${slider('pivotMm', t('Опора колодки від центра'))}
-    <button type="button" class="btn" id="brk-s-factory">${t('Як із заводу')}</button>`;
+    ${slider('gradePct', t('Крутість схилу'))}`;
   }
 
   figures(): string {
-    return servoFiguresHtml();
+    return comparePlace('brk-ab-servo') + servoFiguresHtml();
   }
 
   dash(): string {
     return `${actionColumnHtml({ id: 'brk-s-action', label: t('Гальмувати'), primaryId: 'brk-s-press', more: [{ id: 'brk-s-grab', label: t('+{n} % тертя', { n: GRAB_PCT }), pressed: false }] })}
     <section class="dash-col brk-picks">
-      ${segments('brk-s-kind', t('Яке гальмо'), SERVO_KINDS.map((kind) => [kind, servoName(kind)] as const))}
+      ${segments('brk-s-kind', t('Яке гальмо'), [['drum', t('Барабан')], ['disc', t('Диск')]])}
       <div class="brk-pick">
         <span class="brk-pick-name" id="brk-s-way-name"></span>
         <div class="segmented" id="brk-s-way" role="group" aria-labelledby="brk-s-way-name"><button type="button" data-v="forward" aria-pressed="false" id="brk-s-forward"></button><button type="button" data-v="back" aria-pressed="false" id="brk-s-back"></button></div>
@@ -138,21 +139,20 @@ export class ServoScene implements SceneBody {
       input.addEventListener('input', () => this.set(key, Number(input.value)));
     }
     window.addEventListener('blur', () => (this.key = false));
-    onSegment(host.el('brk-s-kind'), (v) => this.edit({ kind: v as ServoKind }));
+    onSegment(host.el('brk-s-kind'), (v) => this.edit({ disc: v === 'disc' }));
     onSegment(host.el('brk-s-way'), (v) => this.edit({ back: v === 'back' }));
     onSegment(host.el('brk-s-by'), (v) => this.edit({ by: v as ServoBy }));
     host.el('brk-s-grab').addEventListener('click', () => this.edit({ grab: !this.setup.grab }));
-    host.el('brk-s-factory').addEventListener('click', () => this.edit(this.factory));
   }
 
   enter(query: Readonly<Record<string, string>>): void {
     const { host } = this;
     const { car } = host;
-    this.rig = servoRig(brakesOf(car.id)!.spec, brakesOf(DISC_CAR)!.spec);
+    this.made = servoRig(pageBase(car.id), brakesOf(DISC_CAR)!.spec);
     this.car = brakeCarOf(car);
     this.wheelRadius = tyreRadiiM(car).rear as M;
     this.tyreMu = tyreGrip(car, host.page.balance?.tyre ?? car.tyre.id, 'dry').mu;
-    this.factory = servoFactory(this.rig);
+    this.factory = servoFactory(car.id, this.made);
     this.built = '';
     this.press01 = 0;
     this.speed = 0;
@@ -162,8 +162,14 @@ export class ServoScene implements SceneBody {
   }
 
   open(query: Readonly<Record<string, string>>): void {
-    this.setup = servoFromQuery(query.b, this.factory);
+    this.setup = servoFromQuery(query, this.factory);
+    this.rig = servoRig(this.setup.brakes, brakesOf(DISC_CAR)!.spec);
     this.apply();
+    this.writeCompared();
+  }
+
+  address(): { b: string | null } {
+    return { b: servoQuery(this.host.query.b, this.setup, this.factory) };
   }
 
   leave(): void {
@@ -195,9 +201,10 @@ export class ServoScene implements SceneBody {
   }
 
   private edit(change: Partial<ServoSetup>): void {
-    this.setup = { ...this.setup, ...change };
+    this.setup = clampServo({ ...this.setup, ...change }, this.factory);
     this.apply();
-    this.host.record({ b: servoQuery(this.host.ctx.router.current.query.b, this.setup, this.factory) });
+    this.host.record(this.address());
+    this.writeCompared();
   }
 
   /** Works out what follows from the setup alone, and writes it. */
@@ -218,14 +225,13 @@ export class ServoScene implements SceneBody {
   /** The model for the layout, the pivot and what presses, built anew only when one of them changes. */
   private build(): void {
     const { setup, rig, host } = this;
-    const { kind, pivotMm, by } = setup;
-    const disc = kind === 'disc';
-    const key = [disc ? kind : `${kind} ${pivotMm}`, by].join();
+    const { kind, pivotMm, by, disc } = setup;
+    const key = [disc ? kind : JSON.stringify(rig.drum), by].join();
     if (key === this.built) return;
     const before = this.built;
     this.built = key;
-    const fullForceN = arrowForce(rig, setup, this.factory);
-    const drum: DrumSetup = { shoes: { ...shoesOf(rig.drum, pivotMm), layout: disc ? rig.drum.layout : kind }, cylinderM: rig.drum.cylinderM, lever: true, disc: null, fullForceN };
+    const fullForceN = arrowForce(rig, setup, this.factory, this.made);
+    const drum: DrumSetup = { shoes: { ...shoesOf(rig.drum, pivotMm), layout: rig.drum.layout }, cylinderM: rig.drum.cylinderM, lever: true, disc: null, fullForceN };
     this.model = new ServoModel(disc ? 'disc' : 'drum', drum, rig.disc, host.phone);
     this.model.update(this.fill());
     // Straight at the open side, a little from the front and above, so that both shoes are seen whole.
@@ -291,7 +297,6 @@ export class ServoScene implements SceneBody {
     host.el('brk-s-bar-ctl').hidden = hand;
     host.el('brk-s-handN-ctl').hidden = !hand;
     host.el('brk-s-gradePct-ctl').hidden = !hand;
-    host.el('brk-s-pivotMm-ctl').hidden = setup.kind === 'disc';
     put('brk-s-mu-value', num(setup.mu, 2));
     put('brk-s-mu-note', t('у холодної накладки десь {n} (оцінка): волога, перегрів чи олива його змінюють', { n: num(factory.mu, 2) }));
     put('brk-s-bar-value', t('{n} бар', { n: num(setup.bar) }));
@@ -300,17 +305,13 @@ export class ServoScene implements SceneBody {
     put('brk-s-handN-note', t('важелі множать її на {k} (оцінка), тож на колодку йде {n} Н', { k: num(this.rig.parking.pull.ratio), n: num(result.pushN) }));
     put('brk-s-gradePct-value', t('{n} %', { n: num(setup.gradePct) }));
     put('brk-s-gradePct-note', t('американський стандарт FMVSS 135 вимагає триматися на 20 %, тягнучи важіль не сильніше ніж 400 Н'));
-    put('brk-s-pivotMm-value', t('{n} мм', { n: num(setup.pivotMm) }));
-    const lock = result.brakes.lockMu(setup.kind, !setup.back);
-    put('brk-s-pivotMm-note', Number.isFinite(lock) ? t('ближче до центра — барабан затягує колодку сильніше. Самоклинення з μ {n}', { n: num(lock, 2) }) : t('ближче до центра — барабан діє на колодку сильніше'));
     put('brk-s-way-name', hand ? t('Авто стоїть') : t('Колесо крутиться'));
     put('brk-s-forward', hand ? t('Носом униз') : t('Уперед'));
     put('brk-s-back', hand ? t('Носом угору') : t('Назад'));
-    setSegment(host.el('brk-s-kind'), setup.kind);
+    setSegment(host.el('brk-s-kind'), setup.disc ? 'disc' : 'drum');
     setSegment(host.el('brk-s-way'), setup.back ? 'back' : 'forward');
     setSegment(host.el('brk-s-by'), setup.by);
     host.el('brk-s-grab').setAttribute('aria-pressed', String(setup.grab));
-    host.el<HTMLButtonElement>('brk-s-factory').disabled = (Object.keys(factory) as Array<keyof ServoSetup>).every((key) => setup[key] === factory[key]);
   }
 
   private writeNow(): void {
@@ -344,6 +345,24 @@ export class ServoScene implements SceneBody {
       drawSlope(host.el('brk-slope') as unknown as SVGElement, setup.gradePct / 100, forward, hold.outcome);
       put('brk-s-slope-text', t('Тримає до {n} %', { n: num(Math.floor(100 * hold.steepest)) }));
     }
+  }
+
+  /** A's drum under the same foot or hand, with the same friction. */
+  private writeCompared(): void {
+    const { host, factory, setup, rig } = this;
+    const place = host.el('brk-ab-servo');
+    if (!host.a) {
+      showCompared(place, null);
+      return;
+    }
+    const figures = (of: ServoSetup, drum: ServoRig): readonly string[] => {
+      const { now, hold, lockMu } = servoResult(drum, of, this.car, this.tyreMu, this.wheelRadius);
+      return [cStarText(now.cStar, now.locks), now.locks ? '∞' : t('{n} Н·м', { n: num(hold.brakeNm) }), Number.isFinite(lockMu) ? t('з μ {n}', { n: num(lockMu, 2) }) : t('ніколи')];
+    };
+    const then = clampServo({ ...setup, brakes: brakesFromQuery(host.a, host.car.id) }, factory);
+    const a = figures(then, servoRig(then.brakes, brakesOf(DISC_CAR)!.spec));
+    const now = figures(setup, rig);
+    showCompared(place, [t('Самопідсилення C*'), t('Момент на колесі'), t('Колодка самоклинить')].map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
   }
 
   private noticeOf(): StatusCardContent | null {

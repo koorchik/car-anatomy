@@ -11,7 +11,9 @@
 // Both axles are open. The brakes' own lock (EDL) that Audi builds on them has no figures, so `brake` stays null.
 //
 // The final drives are the workshop manual's of the 0B5: in front a spur pair 35:31 and a bevel pair 33:8, 4.657 together,
-// kept here as one number, since the record knows one pair to an axle; at the rear 42:9.
+// one number here, since the record knows one pair to an axle; at the rear 42:9. In the drawing the spur pair stands at the
+// unit behind the box and drives the side shaft (`frontShaft.teeth`; Audi's press text has the shaft take "a slanted,
+// beveloid gear"), and the bevel pair is the gearbox's.
 //
 // Estimated: the way the side shaft runs, two points, 7.2° off the car's axis, between the unit behind the box and the pinion
 // behind the front axle; the inner joints on the wheels' line (the crown wheel stands behind the axle in the drawing); the
@@ -58,6 +60,7 @@ export const AUDI_Q5_8R: Driveline = {
         [-0.54, 0.17, 0.325],
         [-0.12, 0.118, 0.335],
       ],
+      teeth: [31, 35],
     },
   },
   ...statedDriveline('audi-q5-8r'),

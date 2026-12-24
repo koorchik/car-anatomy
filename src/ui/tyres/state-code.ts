@@ -48,6 +48,8 @@ export interface Range {
   readonly step: number;
 }
 
+/** Of the air where the tyres heat: the laps against the clock and the car's drive. */
+export const AIR = { min: Celsius(-10), max: Celsius(45), step: 1 } as const;
 export const TEMPERATURE = { min: Celsius(-20), max: Celsius(45), step: 1 } as const;
 export const SPEED = { min: KmPerH(15), max: KmPerH(120), step: 1 } as const;
 export const WATER = { min: Millimetres(0), max: Millimetres(10), step: 0.5 } as const;

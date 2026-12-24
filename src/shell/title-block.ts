@@ -455,12 +455,15 @@ export class TitleBlock {
     });
   }
 
-  /** Draws the rows from h1 on; null clears the block, for a page that draws its own name still. */
-  render(model: TitleBlockModel | null): void {
+  /**
+   * Draws the rows from h1 on; null clears the block, for a page that draws its own name still. `folded`: the h1 alone,
+   * while a demonstration's card needs the room (demo-room.ts); the page's actions still answer their keys.
+   */
+  render(model: TitleBlockModel | null, folded = false): void {
     this.el.hidden = model === null;
     this.actions = [...(model?.nav?.change ? [model.nav.change] : []), ...(model?.actions ?? [])];
     this.stepNames = model?.nav?.stepNames;
-    const rows = model ? regionsHtml({ ...model, crumbs: undefined }) : null;
+    const rows = model ? regionsHtml(folded ? { title: model.title } : { ...model, crumbs: undefined }) : null;
     // A reason shown for an inactive mode belongs to the tabs it was shown under: tabs written again take it away.
     if ((this.drawn.get('modes')?.html ?? '') !== (rows?.modes ?? '')) this.explainMode(null);
     let after: Element | null = null;

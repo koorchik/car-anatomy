@@ -73,13 +73,17 @@ const EXHAUST_KEPT = 0.95;
 /** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree [fitted to the exhaust of the cylinder model: 130 to 190 K hotter at 20° late]. @source engines/wall-heat */
 const SPARK_WALL = 0.012;
 /**
- * Direct injection cools the charge in the cylinder. What it adds to the air trapped, K, and to the coolness of the end gas:
- * there the vapour takes no room from the air that would eat a part of the gain. About a unit of compression, as makers use it.
+ * Direct injection cools the charge in the cylinder. What it adds to the air trapped, K: of the coolness of the end gas,
+ * DIRECT_COOLER, the vapour takes a part back, for it needs room among the air.
  * @source engines/charge-warming
  */
 const DIRECT_DENSER = 8;
-/** @source engines/charge-warming */
-const DIRECT_COOLER = 14;
+/**
+ * And to the coolness of the end gas, K: by so much hotter could the air of an engine measured with both injections be, on
+ * petrol, to knock at the same point. About a unit of compression, as makers use it. The cylinder's page cools by it too.
+ * @source combustion/direct-cooling
+ */
+export const DIRECT_COOLER = 14;
 /** The heat capacity of the vapour holds back the heating of a rich charge as it is squeezed: exponent per unit of fuel over λ 1 [from tables of petrol vapour]. @source engines/charge-warming */
 const VAPOUR_HEATING = 0.036;
 /** What the valves, the walls and the gas pushed about warm the fresh charge by until the intake closes, K [fitted to the cylinder model: 20 to 40]. @source engines/charge-warming */

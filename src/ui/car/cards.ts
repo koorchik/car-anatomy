@@ -4,6 +4,7 @@
 
 import { awdCarById } from '../../data/awd-cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
+import type { ChassisCar } from '../../suspension/car-chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { engineFacts } from '../../data/engines.ts';
 import { oilMark } from '../../data/stated-systems.ts';
@@ -44,6 +45,14 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&
 
 /** A figure the model estimates, not one from a source. */
 const estimate = (value: string): string => t('{value} (оцінка)', { value });
+/** An anti-roll bar of the car: its size where a document gives one. */
+function barText(chassis: ChassisCar, side: 'front' | 'rear'): string {
+  if (!chassis.antiRollBars[side]) return t('немає');
+  const size = chassis.barSizes?.[side];
+  if (!size) return t('є');
+  const mm = num(size.mm, Number.isInteger(size.mm) ? 0 : 1);
+  return size.wallMm ? t('{mm} мм, трубчастий', { mm }) : t('{mm} мм', { mm });
+}
 
 /** The chips' names, in the plan's words. */
 export const systemName = (system: CarSystem): string =>
@@ -325,7 +334,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       [t('У моделі'), estimate(t('{mm} мм', { mm: num(SPLIT_KNUCKLE_DEFAULTS[split].kingpinOffsetM * 1000) }))],
     );
   }
-  if (chassis) frontRows.push([t('Стабілізатор'), chassis.antiRollBars.front ? t('є') : t('немає')]);
+  if (chassis) frontRows.push([t('Стабілізатор'), barText(chassis, 'front')]);
   const frontSuspension = card(
     'front-suspension',
     frontKind,
@@ -348,7 +357,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       : rear === 'semi-trailing'
         ? t('Кожне колесо тримає один важіль, що хитається на осі, повернутій під кутом до поперечної осі авто. Схема компактна й лишає місце для заднього сидіння й багажника, але на ході колесо трохи змінює розвал і сходження, тож у різкому повороті воно саме підрулює. Піввісь іде від диференціала до колеса поруч із важелем.')
         : t('Підвіска задніх коліс: геометрія та сама, що на сторінці підвісок.'),
-    [...(rearKind ? [[t('Тип'), rearKind] as [string, string]] : []), ...(chassis ? [[t('Стабілізатор'), chassis.antiRollBars.rear ? t('є') : t('немає')] as [string, string]] : [])],
+    [...(rearKind ? [[t('Тип'), rearKind] as [string, string]] : []), ...(chassis ? [[t('Стабілізатор'), barText(chassis, 'rear')] as [string, string]] : [])],
     rear === 'semi-trailing'
       ? t('Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці косих важелів.')
       : rear === 'double-wishbone'

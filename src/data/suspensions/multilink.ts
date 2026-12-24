@@ -8,7 +8,7 @@
 //   tyre size: the placard of the 1990 190E 2.6 NHTSA tested.
 // - Toyota GR Supra (A90): wheelbase 2470 mm and 1410–1520 kg (Wikipedia). The strut in front and the five links at the
 //   rear, the tracks and the tyres are Toyota GB's technical specifications, which also give the 3.0 automatic's 1495
-//   kg without a driver, as the shared record has it; 50:50 is Toyota's own rounded claim (press pack), the centre of
+//   kg without a driver, as the shared record has it; the motor of the steering on the rack is in Toyota's 2020 kit; 50:50 is Toyota's own rounded claim (press pack), the centre of
 //   mass Car and Driver's measurement (19.5 in): all of it is in the shared record.
 // - Volkswagen Golf 7: the «modular performance suspension» at the rear, 49 kg, on the stronger versions (a trailing
 //   link, the spring link, the upper transverse link and the tie rod: four links, as the launch text names them), and
@@ -59,7 +59,7 @@ const W201: PageCar = {
 
 const SUPRA_A90: PageCar = {
   link: suspensionCarLink('multilink', 'toyota-gr-supra-a90')!,
-  design: figuresDesign(recordFigures(SUPRA, ['macpherson', 'multilink'])),
+  design: figuresDesign(recordFigures(SUPRA, ['macpherson', 'multilink'], { axles: [{ assist: 'electric-rack' }, {}] })),
   facts: [
     t('Спереду стійка Макферсон із подвійним шарніром унизу, ззаду п’ять тяг, важелі алюмінієві.'),
     t('Car and Driver виміряв висоту центра мас: 19,5 дюйма (495 мм). Розподіл ваги 50:50 заявляє сама Toyota, і це округлена цифра.'),

@@ -173,8 +173,8 @@ export const TOYOTA_GR_YARIS_6MT: GearboxRecord = {
 // between them; every module and helix, and the teeth of the last two boxes; the order of their gears, taken from the
 // 0B5; the sleeves; the clutch plates, the 992's PDK's. One output shaft does hold every published ratio: gear-pick.ts at
 // 90 mm and helices of 18-30° gives the 0CJ's and the Macan's to within 0.4 %, and the 0B5's own teeth span the same 90 mm
-// with standard modules and helices of 19-32°. The layout has one bevel pair where the 0B5 has a spur pair ahead of it, so
-// that box shows 42:9, 4.667, the nearest pair to 4.657 with a crown wheel of up to 60 teeth. The sleeves stand so
+// with standard modules and helices of 19-32°. The 0B5's box holds the bevel pair 33:8; the spur pair ahead of it stands with
+// the shaft beside the box and belongs to the car's driveline (src/data/drivelines/audi-q5-8r.ts). The sleeves stand so
 // that the reverse shaft has a free place on either side of its two gears and a gear on the pinion's shaft, for a shaft to
 // the front axle beside the box, has one behind the crown wheel.
 
@@ -208,21 +208,21 @@ export const AUDI_0B5: GearboxRecord = {
       speeds: [
         { teeth: [13, 48], module: 2.75, faceWidth: 28, output: 0, shift: [0.3, -0.3], cones: 3 },
         { teeth: [21, 47], module: 2.5, faceWidth: 26, output: 0, cones: 3 },
-        { teeth: [34, 53], module: 1.75, faceWidth: 22, output: 0, cones: 2 },
+        { teeth: [34, 53], module: 1.75, faceWidth: 22, output: 0, cones: 3 },
         { teeth: [40, 47], module: 1.75, faceWidth: 20, output: 0 },
         { teeth: [47, 43], module: 1.75, faceWidth: 18, output: 0 },
         { teeth: [51, 38], module: 1.75, faceWidth: 18, output: 0 },
         { teeth: [60, 37], module: 1.75, faceWidth: 18, output: 0 },
       ],
-      reverse: { shares: 2, teeth: [21, 18, 53], output: 0, module: 2.75, faceWidth: 20, side: -1, cones: 2 },
-      final: { kind: 'bevel', teeth: [9, 42], module: 4.5, faceWidth: 28, shift: 0.5, side: -1, outputAhead: true },
+      reverse: { shares: 2, teeth: [21, 18, 53], output: 0, module: 2.75, faceWidth: 20, side: -1, cones: 3 },
+      final: { kind: 'bevel', teeth: [8, 33], module: 5.75, faceWidth: 28, shift: 0.5, side: -1, outputAhead: true },
     },
   },
   published: { ratios: [3.692, 2.238, 1.559, 1.175, 0.915, 0.745, 0.617], reverse: 2.944, ratedTorqueNm: null, centreMm: null, finalDrive: 4.657 },
   verifyNote:
     'Числа зубців усіх семи передач (48:13, 47:21, 53:34, 47:40, 43:47, 38:51, 37:60) і заднього ходу (53:18) — з керівництва Audi з ремонту першого Q5, для двигуна 2.0 TFSI на 155 кВт. ' +
-    'Передню головну передачу там складають дві пари, циліндрична 35:31 і конічна 33:8, разом 4,657. Наша модель коробки має лише одну конічну пару, тож показує 42:9 (4,667), а авто їде з числом 4,657. ' +
-    'Що непарні передачі сидять на суцільному валу, а парні й задня на порожнистому, і порядок шестерень 4, 6, 2, R, 1, 3, 7, 5 — з тексту Audi 2008 року, який ми читали в копії. ' +
+    'Передню головну передачу там складають дві пари, циліндрична 35:31 і конічна 33:8, разом 4,657. У моделі конічна пара стоїть у коробці, а циліндрична — біля міжосьового диференціала, на початку бокового вала. ' +
+    'Що непарні передачі сидять на суцільному валу, а парні й задня на порожнистому, порядок шестерень 4, 6, 2, R, 1, 3, 7, 5 і триконусні синхронізатори на 1–3 й задній — з тексту Audi 2008 року, який ми читали в копії. ' +
     'Модулі, кути нахилу, міжосьова 90 мм, один вторинний вал, шестерня заднього вала, що зачіплюється з другою передачею, муфти й диски зчеплень — наша реконструкція.',
   ...statedOf(STATED, 'audi-0b5'),
 };

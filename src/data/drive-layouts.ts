@@ -53,8 +53,8 @@ export const LAYOUT_CARS: Readonly<Record<string, LayoutCar>> = {
       t('Справжній Carrera 4 має восьмиступеневу коробку з двома зчепленнями (PDK). Крізь які шестерні вона крутить передню вісь, у технічних даних Porsche не сказано, тому в моделі авто їде з семиступеневою механікою Carrera T: таку саму Porsche ставила з повним приводом у Carrera 4S і Carrera 4 GTS. Механіка на кожному перемиканні розриває тягу, тож розгін моделі повільніший за заводський.'),
   },
   'ford-focus-rs-mk3': { powerHp: 350, compared: false, standInChassis: true },
-  // 137 + 180 kW.
-  'tesla-model-3-lr-awd': { powerHp: 431, compared: false, standInChassis: true },
+  // 147 + 188 kW.
+  'tesla-model-3-lr-awd': { powerHp: 455, compared: false, standInChassis: true },
   'audi-q5-8r': { powerHp: 211, compared: false, standInChassis: true, rti: 319 },
   'audi-q5-fy': { powerHp: 265, compared: false, standInChassis: true, rti: 297 },
   'porsche-macan-95b': { powerHp: 265, compared: false, standInChassis: true, weighedBy: 'auto motor und sport' },

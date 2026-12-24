@@ -117,6 +117,38 @@ export function sampleStop(r: StopRecord, t: number, out: StopMoment): StopMomen
   return out;
 }
 
+/**
+ * The same stop with the car first shown rolling at its speed for `rolls` before the foot comes: moments added in front
+ * of the record, for the picture. The stop itself is not run anew, so a scene that rolls in and a page that does not
+ * show the same metres to the last bit. Only for a run without a reaction of its own.
+ */
+export function rolledIn(record: StopRecord, rolls: S): StopRecord {
+  const { sampleS, samples, data, result, fromMs } = record;
+  const extra = Math.round(rolls / sampleS);
+  const seconds = extra * sampleS;
+  const way = fromMs * seconds;
+  const to = new Float32Array(data.length + extra * STOP_STRIDE);
+  to.set(data, extra * STOP_STRIDE);
+  // The car as it stands before the first step carries no loads yet: they come from the sample after it.
+  const [FZ, X, OMEGA, ANGLE] = [stopWheelAt('fz', 0), stopCarAt('x'), stopWheelAt('omega', 0), stopWheelAt('angle', 0)];
+  const first = data.slice(0, STOP_STRIDE);
+  first.set(data.subarray(STOP_STRIDE + FZ, STOP_STRIDE + FZ + WHEELS), FZ);
+  for (let i = 0; i <= extra; i++) to.set(first, i * STOP_STRIDE);
+  for (let i = 0; i < samples + extra; i++) {
+    const row = i * STOP_STRIDE;
+    const before = Math.min(i, extra) * sampleS;
+    to[row + X]! += fromMs * before;
+    for (let w = 0; w < WHEELS; w++) to[row + ANGLE + w]! += first[OMEGA + w]! * before;
+  }
+  return {
+    ...record,
+    samples: samples + extra,
+    data: to,
+    brakeAtS: (record.brakeAtS + seconds) as S,
+    result: { ...result, reactionM: (result.reactionM + way) as M, releasedAtS: result.releasedAtS === null ? null : ((result.releasedAtS + seconds) as S) },
+  };
+}
+
 /** Share of the energy the brakes and the tyres took that the brakes took. */
 export const brakeShare = (r: Pick<StopResult, 'brakeJ' | 'tyreJ'>): number => r.brakeJ / Math.max(1, r.brakeJ + r.tyreJ);
 

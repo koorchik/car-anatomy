@@ -45,7 +45,7 @@ export function headlineRows(perf: ChassisPerformance, steering: SteeringPerform
     ['transfer', t('Частка перенесення спереду'), `${fmt(perf.frontTransferShare * 100, 0)}%`],
     ['understeer', t('Недостатня поворотність'), `${t('{value}°/g', { value: fmt(perf.understeerPerG * DEG, 2) })}${critical}`],
     ['skidpad', t('Межа на скідпеді'), t('{value} g', { value: fmt(perf.skidpadAcc / G, 2) })],
-    ['braking', t('Гальмівний шлях 100–0'), t('{value} м', { value: fmt(perf.brakingM, 1) })],
+    ['braking', t('Гальмівний шлях 100–0, ідеальна ABS'), t('{value} м', { value: fmt(perf.brakingM, 1) })],
     ['lock', t('Без ABS першою блокується'), t('{axle} на {value} g', { axle: perf.firstLock === 0 ? t('передня вісь') : t('задня вісь'), value: fmt(perf.lockAcc / G, 2) })],
     ['pitch', t('Тангаж на гальмах'), t('{value}°/g', { value: fmt(perf.pitchPerG * DEG, 2) })],
   ];
