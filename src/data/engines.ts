@@ -1124,6 +1124,8 @@ export const CATALOGUE: CatalogueEntry[] = [
       charger: 'quadturbo',
       boostBar: 0.95,
       turboSizeHp: 200,
+      // Water takes up to 130 degrees off the charge (Bugatti, «W16 engine, the last of its kind»): nearly all the compressor gave it.
+      intercooler: 0.9,
       fuel: 'ai98',
       lambda: 0.88,
       headerLength: 600,

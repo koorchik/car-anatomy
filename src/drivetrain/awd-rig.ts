@@ -33,6 +33,7 @@ import type { CarGear } from './car-model.ts';
 import { primaryAxle, type CentreDef } from './awd-car.ts';
 import { BrakeControl, brakeControlSpec } from './control/brakes.ts';
 import { CouplingControl, type AxleHold } from './control/coupling.ts';
+import type { CouplingMode } from './control/drive-mode.ts';
 import { ViscousHumpControl } from './control/viscous-hump.ts';
 import { directSpin, VectoringControl, vectoringBodyOf, type VectoringInput } from './control/vectoring.ts';
 import { CRANK, DISC, elementIndex, memberIndex } from './core.ts';
@@ -256,6 +257,7 @@ export class AwdRig {
   meanDrive = false;
   private engineNm = 0;
   private coupling: CouplingControl | null = null;
+  private couplingMode: CouplingMode | null = null;
   /** The heat and the touching plates of a viscous coupling between the axles; null without one that has a hump. */
   hump: ViscousHumpControl | null = null;
   private pedal: RigPedal | null = null;
@@ -340,6 +342,12 @@ export class AwdRig {
   setCentreLevel(level: number): void {
     this.level = level;
     if (this.ix.centreClutch >= 0) setCentreClutch(this.veh.solver, level);
+  }
+
+  /** The drive mode's part in the coupling's control (control/drive-mode.ts), or null for the car's own; the motion goes on. */
+  setCouplingMode(mode: CouplingMode | null): void {
+    this.couplingMode = mode;
+    if (this.coupling) this.coupling.mode = mode;
   }
 
   /** What the coupling's control asks for now, N·m; 0 without one or while it is held open. */
@@ -662,7 +670,10 @@ export class AwdRig {
     };
     const dev = this.ad.centre.device;
     this.coupling = dev.kind === 'coupling' ? new CouplingControl(s, dev, couplingIds(this.ad)) : null;
-    if (this.coupling) this.coupling.hold = this.axleHoldValue;
+    if (this.coupling) {
+      this.coupling.hold = this.axleHoldValue;
+      this.coupling.mode = this.couplingMode;
+    }
     const hump = humpOf(this.ad.centre);
     this.hump = hump && new ViscousHumpControl(s, hump, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
     this.pedal = null;

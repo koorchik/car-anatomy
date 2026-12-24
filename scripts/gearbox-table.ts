@@ -53,6 +53,7 @@ import { dynamicRun, dynamicTopSpeed, quasiStaticRun, steadyTopSpeed } from '../
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
 import { AIR_DENSITY } from '../src/vehicle/constants.ts';
 import { roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
+import { PEAK_OVER_MU } from '../src/vehicle/tyre-data.ts';
 import { staticWheelLoadN, tyreAt } from '../src/vehicle/tyre.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { catalogueGearboxPresets, oddGearboxPresets, publishedRatioPresets, type GearboxPreset } from '../src/gearbox-designer/presets.ts';
@@ -189,7 +190,7 @@ function printDrive(drive: DriveCar): void {
   console.log(`0–400 m: quasi-static ${q.zeroTo400mS?.toFixed(2)} s at ${q.at400mKmh?.toFixed(0)} km/h, whole model ${d.zeroTo400mS?.toFixed(2)} s at ${d.at400mKmh?.toFixed(0)} km/h`);
   // What the tyre's μ, an estimate for the classic tyre, does to the standing start.
   for (const mu of [0.9, 1.0]) {
-    const other: CarDrive = { ...cd, tyre: tyreAt(cd.tyre.id, staticWheelLoadN(car), mu) };
+    const other: CarDrive = { ...cd, tyre: tyreAt(cd.tyre.id, staticWheelLoadN(car), mu, mu * PEAK_OVER_MU[cd.tyre.id].along) };
     console.log(`  with μ ${mu}: 0–100 km/h ${quasiStaticRun(other).zeroTo100S?.toFixed(2)} s (quasi-static)`);
   }
   if (isDualClutch(cd.box)) {

@@ -67,6 +67,8 @@ export interface LayoutScene {
   toFactory?(): void;
   /** How the scene looks at the car; absent: the whole of it, as every page opens. */
   closeUp?(): CloseUp;
+  /** The shell laid the page out again: a panel opened or closed, or the window changed its size. */
+  laidOut?(): void;
   /** Once, after the markup is on the page. */
   mount(host: SceneHost): void;
   /** The scene is shown: first, after another one, or with another car. It starts anew. */

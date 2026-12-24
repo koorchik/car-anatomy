@@ -1,4 +1,5 @@
 import { t } from '../i18n/t.ts';
+import { mixedShare, smokeLimit } from '../shared/diesel-mixing.ts';
 
 export type FuelId = 'ai92' | 'ai95' | 'ai98' | 'race' | 'e85' | 'methanol' | 'diesel';
 
@@ -33,10 +34,11 @@ export const FUELS: Record<FuelId, FuelData> = {
 /**
  * What the burn is worth to the piston per unit of stoichiometric fuel energy, as a function of lambda. A petrol engine
  * makes its best power near lambda 0.88: the extra fuel uses up the last of the air, and more moles of gas push. The
- * heat itself falls there, see releasedHeatFactor.
+ * heat itself falls there, see releasedHeatFactor. A diesel gains nothing there: under its smoke limit the spray no longer
+ * finds the air that is left.
  */
-export function heatReleaseFactor(lambda: number, diesel: boolean): number {
-  if (diesel) return 0.98 / Math.max(lambda, 1);
+export function heatReleaseFactor(lambda: number, diesel: boolean, smoke = smokeLimit(0)): number {
+  if (diesel) return 0.98 * mixedShare(lambda, smoke) * airBound(lambda);
   const table: Array<[number, number]> = [
     [0.6, 0.8],
     [0.7, 0.9],
@@ -65,14 +67,18 @@ export const exhaustLimitC = (diesel: boolean): number => (diesel ? 850 : 1050);
 
 /** Energy that leaves in the carbon monoxide and hydrogen of a rich burn, per unit of the fuel's energy in excess of the air. */
 const CO_H2_LOSS = 1.39;
+/** What the air lets burn, per unit of stoichiometric fuel energy. */
+const airBound = (lambda: number): number => {
+  const excess = 1 / lambda - 1;
+  return 1 + excess - CO_H2_LOSS * Math.max(0, excess);
+};
 
 /**
  * Heat the burn releases per unit of stoichiometric fuel energy. Unlike the work it is greatest at lambda 1: with too
  * little oxygen part of the carbon stops at CO and part of the hydrogen stays free, and each keeps its own heat. The
  * exhaust, the walls and the unburned share are counted from this.
  */
-export function releasedHeatFactor(lambda: number, diesel: boolean): number {
-  if (diesel || lambda >= 1) return heatReleaseFactor(lambda, diesel);
-  const excess = 1 / lambda - 1;
-  return heatReleaseFactor(1, false) * (1 + excess - CO_H2_LOSS * excess);
+export function releasedHeatFactor(lambda: number, diesel: boolean, smoke?: number): number {
+  if (diesel || lambda >= 1) return heatReleaseFactor(lambda, diesel, smoke);
+  return heatReleaseFactor(1, false) * airBound(lambda);
 }

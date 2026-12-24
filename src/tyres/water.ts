@@ -45,3 +45,14 @@ export function dryShare(v: MetresPerS, spinUp: MetresPerS): number {
   const lifted = v / spinUp;
   return Math.max(0, 1 - lifted * lifted);
 }
+
+/**
+ * What standing water leaves of a friction measured on a thin film: the dry share over the film's own, which is in the
+ * measured friction already. So a tyre whose grooves still take the water away loses nothing at all, and with no water
+ * standing (0: the film of the tests) the share is exactly 1.
+ */
+export function shareOfFilm(v: MetresPerS, tyre: WetTyre, water: Millimetres): number {
+  if (!(water > LEAST_WATER)) return 1;
+  const onFilm = dryShare(v, spinUpSpeed(tyre, LEAST_WATER));
+  return onFilm > 0 ? Math.min(1, dryShare(v, spinUpSpeed(tyre, water)) / onFilm) : 0;
+}

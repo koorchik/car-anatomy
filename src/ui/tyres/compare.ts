@@ -1,17 +1,19 @@
-// Five tyres in one bend: the same car in five lanes, each on another type, all entering a bend of 60 m at one speed. A
-// car whose tyres hold less than the bend asks follows the tightest arc they allow, v²/a_max, and runs wide of its lane.
-// That is a steady turn and not dynamics: nobody lifts off, brakes or slides, so a car on the grass is only stopped. The
-// limit is the lap's own (steadyLimits of gripChassisFor), with the friction of the type on the road at its temperature
-// (src/tyres/grip.ts). Pure, the page draws it and the tests read it.
+// Five tyres in one bend: the same car in five lanes (lanes.ts), each on other tyres, all entering a bend of 60 m at one
+// speed. A car whose tyres hold less than the bend asks follows the tightest arc they allow, v²/a_max, and runs wide of
+// its lane; one that has floated up on standing water holds nothing and goes straight on. That is a steady turn and not
+// dynamics: nobody lifts off, brakes or slides, so a car on the grass is only stopped. The limit is the lap's own on the
+// car's tyres and this road (src/tyres/shod.ts). Pure, the page draws it and the tests read it.
 
-import { carBodyById } from '../../data/car-bodies.ts';
-import { Celsius, G, Metres, Radians, Seconds, kmhToMps, type FrictionCoefficient, type MetresPerS, type MetresPerS2, type Newtons } from '../../shared/units.ts';
-import { axleGripLimit, gripChassisFor, newAxleGrip, onSurface, steadyLimits, type GripChassis } from '../../suspension/lap.ts';
-import { surfaceGrip, surfaceShare, treadTemperature } from '../../tyres/grip.ts';
+import { Celsius, G, KmPerH, Metres, mpsToKmh, Radians, Seconds, kmhToMps, type FrictionCoefficient, type MetresPerS, type MetresPerS2, type Newtons } from '../../shared/units.ts';
+import { axleGripLimit, newAxleGrip, type GripChassis } from '../../suspension/lap.ts';
+import { PUDDLE } from '../../tyres/chain.ts';
+import { surfaceGrip, treadTemperature } from '../../tyres/grip.ts';
+import { bendSpeed, floatsAt, friction, onRoad, patchOf, shoe, turnLimit, type Patch, type PerAxle, type ShodCar, type TyreRoad } from '../../tyres/shod.ts';
 import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import { lateralPeakN } from '../../vehicle/tyre.ts';
-import { TYRES, type TyreId } from '../../vehicle/vehicle.ts';
-import { COMPARE_CARS, speedOf, TEMPERATURE, type CompareState } from './state.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
+import { lanesOf, ROAD_LIMITS, roadOf } from './lanes.ts';
+import { SPEED, TELLING_KMH, type CompareState } from './state.ts';
 
 /** The bend, m: its radius, the straight before it and after it, and half the width of a lane's road. */
 export const BEND = { radius: Metres(60), turn: Radians((75 * Math.PI) / 180), lead: Metres(8), tail: Metres(8), halfRoad: Metres(2.75) } as const;
@@ -22,33 +24,25 @@ const RUN_OUT_S = Seconds(0.55);
 /** On the grass it is stopped before it reaches the next lane. */
 const RUN_OUT_TO_M = Metres(4.2);
 
-/** What stops a road's temperature from going where the visitor asked: melting snow and ice, and water that freezes. */
-const ROAD_LIMITS: Readonly<Record<RoadSurfaceId, { min: number; max: number }>> = {
-  dry: TEMPERATURE,
-  // Below this a wet road is an icy one, salted or not [estimate].
-  wet: { min: -5, max: TEMPERATURE.max },
-  snow: { min: TEMPERATURE.min, max: 0 },
-  ice: { min: TEMPERATURE.min, max: 0 },
-};
-
-export const roadTemperature = (surface: RoadSurfaceId, asked: Celsius): Celsius => {
-  const { min, max } = ROAD_LIMITS[surface];
-  return Celsius(Math.min(max, Math.max(min, asked)));
-};
-
 /** A wheel's friction circle and what the bend at this speed asks of it, front left and right, rear left and right. */
 export interface WheelAsk {
   readonly holds: Newtons;
   readonly asked: Newtons;
 }
 
-/** How a lane ends: in it, wide of it but on its road, or on the grass. */
-export type Outcome = 'holds' | 'wide' | 'leaves';
+/** How a lane ends: in it, wide of it but on its road, on the grass, or straight on over the grass, afloat. */
+export type Outcome = 'holds' | 'wide' | 'leaves' | 'floats';
 
 export interface Lane {
   readonly type: TyreId;
+  readonly car: ShodCar;
+  /** Of the car's tyres on this road, at this speed where water stands. */
   readonly friction: FrictionCoefficient;
-  /** The most the whole car holds in a steady turn. */
+  /** The speeds its axles float up at, in the water that stands or else in a puddle of the tests' depth. */
+  readonly floats: PerAxle<MetresPerS>;
+  /** The patch of a front tyre. */
+  readonly patch: Patch;
+  /** The most the whole car holds in a steady turn at this speed; nothing once it floats. */
   readonly limit: MetresPerS2;
   /** The speed it would still hold this bend at. */
   readonly limitSpeed: MetresPerS;
@@ -69,6 +63,8 @@ export interface Comparison {
   /** Of the road, as far as this surface goes. */
   readonly road: Celsius;
   readonly speed: MetresPerS;
+  /** The speed that tells these five apart, which the page takes until the visitor sets another. */
+  readonly telling: KmPerH;
   /** What the bend asks at this speed. */
   readonly asked: MetresPerS2;
   readonly lanes: readonly Lane[];
@@ -143,50 +139,35 @@ export function distanceAt(lane: Lane, speed: MetresPerS, time: Seconds): Metres
   return (speed * lane.leaves + speed * since * (1 - since / (2 * (lane.ends - lane.leaves)))) as Metres;
 }
 
-/** Fitting a car's tyres takes milliseconds and depends on neither the road nor the speed: each pair is fitted once. */
-const fitted = new Map<string, GripChassis>();
+/** The arc of a car that holds nothing: as good as a straight line, m. */
+const STRAIGHT = Metres(1e5);
 
-function chassisOn(carId: string, type: TyreId): GripChassis {
-  const key = `${carId} ${type}`;
-  let gc = fitted.get(key);
-  if (!gc) fitted.set(key, (gc = gripChassisFor(carBodyById(carId)!, TYRES[type])));
-  return gc;
-}
-
-/** Fits every car on these types ahead, one pair a call, so that choosing another car costs no more than a slider; true once all are. */
-export function fitAhead(types: readonly TyreId[]): () => boolean {
-  const pairs = COMPARE_CARS.flatMap((car) => types.map((type) => [car.id, type] as const));
-  let next = 0;
-  return () => {
-    const pair = pairs[next++];
-    if (pair) chassisOn(...pair);
-    return next >= pairs.length;
-  };
-}
-
-/** The steady limit scales almost as the friction does, but the load a wheel carries bends it: each road is solved. */
-function laneOf(state: CompareState, type: TyreId, road: Celsius, speed: MetresPerS): Lane {
-  const tread = treadTemperature(state.surface, road);
-  const gc = onSurface(chassisOn(state.car, type), surfaceShare(type, state.surface, tread));
-  const limit = steadyLimits(gc).skidpad as MetresPerS2;
+function laneOf(car: ShodCar, road: TyreRoad, limitSpeed: MetresPerS, speed: MetresPerS): Lane {
+  const shod = shoe(car);
+  const limit = turnLimit(car, road, speed, shod);
   const asked = (speed ** 2 / BEND.radius) as MetresPerS2;
   const holds = asked <= limit;
-  const radius = holds ? BEND.radius : ((speed ** 2 / limit) as Metres);
+  const radius = holds ? BEND.radius : (Math.min(STRAIGHT, speed ** 2 / limit) as Metres);
   const leave = holds ? null : leavesAt(radius);
   const length = leave === null ? pathLength(radius) : leave;
   const grass = leave === null ? Metres(0) : runOut(radius, leave, speed);
   const place = placeOnPath(radius, (length + grass) as Metres);
+  const onIt = onRoad(car, road, speed, shod);
   return {
-    type,
-    friction: surfaceGrip(type, state.surface, tread),
+    type: car.set.type,
+    car,
+    friction: friction(car, road, speed),
+    floats: floatsAt(car, road.water > 0 ? road.water : PUDDLE),
+    patch: patchOf(car, road, 0, speed),
     limit,
-    limitSpeed: Math.sqrt(limit * BEND.radius) as MetresPerS,
-    outcome: holds ? 'holds' : leave === null ? 'wide' : 'leaves',
+    limitSpeed,
+    outcome: holds ? 'holds' : !onIt ? 'floats' : leave === null ? 'wide' : 'leaves',
     radius,
     offset: Math.max(0, offsetOf(place)) as Metres,
     ends: (length / speed + (2 * grass) / speed) as Seconds,
     leaves: leave === null ? null : ((leave / speed) as Seconds),
-    wheels: wheelsOf(gc, asked, Math.min(asked, limit) as MetresPerS2),
+    // Afloat no wheel holds anything; the loads are those of the standing car.
+    wheels: onIt ? wheelsOf(onIt, asked, Math.min(asked, limit) as MetresPerS2) : (wheelsOf(shod, asked, 0 as MetresPerS2).map(({ asked: a }) => ({ holds: 0 as Newtons, asked: a })) as unknown as Lane['wheels']),
   };
 }
 
@@ -209,11 +190,23 @@ const outerFirst = (fz: ArrayLike<number>): readonly [Newtons, Newtons, Newtons,
   Math.max(fz[0]!, fz[1]!) as Newtons, Math.min(fz[0]!, fz[1]!) as Newtons, Math.max(fz[2]!, fz[3]!) as Newtons, Math.min(fz[2]!, fz[3]!) as Newtons,
 ];
 
+/**
+ * The speed that shows the difference: the table's for the types on a road without standing water, and otherwise the
+ * highest whole one the best of the five still holds, so that the others run wide by as much as they lack.
+ */
+function tellingSpeed({ differ, surface, water }: CompareState, limits: readonly MetresPerS[]): KmPerH {
+  if (differ === 'type' && !(water > 0)) return TELLING_KMH[surface];
+  return KmPerH(Math.min(SPEED.max, Math.max(SPEED.min, Math.floor(mpsToKmh(Math.max(...limits) as MetresPerS)))));
+}
+
 export function compare(state: CompareState): Comparison {
-  const road = roadTemperature(state.surface, state.temperature);
-  const speed = kmhToMps(speedOf(state));
-  const lanes = state.types.map((type) => laneOf(state, type, road, speed));
-  return { state, road, speed, asked: (speed ** 2 / BEND.radius) as MetresPerS2, lanes, ends: Math.max(...lanes.map((lane) => lane.ends)) as Seconds };
+  const road = roadOf(state);
+  const cars = lanesOf(state);
+  const limits = cars.map((car) => bendSpeed(car, road, BEND.radius));
+  const telling = tellingSpeed(state, limits);
+  const speed = kmhToMps(state.speed ?? telling);
+  const lanes = cars.map((car, i) => laneOf(car, road, limits[i]!, speed));
+  return { state, road: road.temperature, speed, telling, asked: (speed ** 2 / BEND.radius) as MetresPerS2, lanes, ends: Math.max(...lanes.map((lane) => lane.ends)) as Seconds };
 }
 
 /** The lane that holds best. */

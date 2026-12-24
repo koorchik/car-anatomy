@@ -522,6 +522,22 @@ body.section-drive-designer {
   font-variant-numeric: tabular-nums;
 }
 
+/* A laptop: the tool row on one line leaves the car its height, as on the layouts' pages. */
+@media (min-width: 861px) and (max-width: 1599px) {
+  body.section-drive-designer .view-tools {
+    gap: var(--s-2) var(--s-3);
+  }
+
+  body.section-drive-designer .view-tools .segmented button {
+    padding-inline: 6px;
+    font-size: 13.5px;
+  }
+
+  body.section-drive-designer .tool-explode-shared input {
+    width: 84px;
+  }
+}
+
 @media (max-width: 860px) {
   .dash > .dld-chart-col {
     flex: 0 0 320px;

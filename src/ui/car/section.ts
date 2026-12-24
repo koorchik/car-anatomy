@@ -315,6 +315,7 @@ export class CarSection implements Section {
     if (first) this.show();
     this.article.set(this.mode === 'drive', !this.small);
     // The drive of a link keeps the car it shows: the build's own (perhaps with another engine) once it is on the road.
+    const lifted = this.lift?.on ?? false;
     const placed = linked !== null && this.model ? false : this.showCar(carId);
     const asked = route.query.focus;
     const model = this.model!;
@@ -331,6 +332,8 @@ export class CarSection implements Section {
     // So does the drive, before the lift takes the engine's load and sound, and the lift before the drive does.
     if (!drive) this.setDrive(null);
     this.setLift(lift);
+    // Another car left the lift while it was put in place (showCar): the page still stands as for the lift's dash.
+    if (lifted && placed && !lift) this.afterLift();
     this.driveRoad = route.query.road === 'lap' ? 'lap' : 'straight';
     if (drive) this.setDrive(drive);
     if (drive && this.drive?.on) this.drive.setRoad(this.driveRoad);
@@ -358,7 +361,7 @@ export class CarSection implements Section {
     void (async () => {
       // The drive runs the car builder's models: their text comes with them.
       const m = await withDictionaries(
-        ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
+        ['car', 'drive-modes', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
         () => import('./drive-mode.ts'),
       );
       if (ticket !== this.liftTicket || !this.shown) return;
@@ -526,11 +529,8 @@ export class CarSection implements Section {
     audio.suspend();
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
-    const panelToggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
-    const panel = slots.root.querySelector<HTMLElement>('#panel');
     this.borrowed = [
       this.borrow(() => document.title, (v) => (document.title = v), t('Авто цілком. Анатомія авто')),
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про авто')),
       this.borrow(() => canvas.getAttribute('aria-label'), (v) => (v === null ? canvas.removeAttribute('aria-label') : canvas.setAttribute('aria-label', v)), t('Тривимірна модель авто. Перетягуй, щоб обертати, коліщатком наближай, клацни частину, щоб побачити її систему.')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), true),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.wholeFit()),
@@ -539,12 +539,6 @@ export class CarSection implements Section {
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.
       this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     ];
-    if (panelToggle) this.borrowed.push(this.borrow(() => panelToggle.textContent ?? '', (v) => (panelToggle.textContent = v), t('Про авто')));
-    if (panel) {
-      const before = panel.getAttribute('aria-label');
-      panel.setAttribute('aria-label', t('Про авто'));
-      this.borrowed.push(() => (before === null ? panel.removeAttribute('aria-label') : panel.setAttribute('aria-label', before)));
-    }
     const scaleBar = slots.root.querySelector('.scale-bar');
     if (scaleBar) {
       const before = scaleBar.getAttribute('title');
@@ -802,10 +796,11 @@ export class CarSection implements Section {
       if (viewport.small) home.append(this.focusCard);
       else home.prepend(this.focusCard);
     }
-    const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) : 0;
+    // With a little of the stage kept free over it, as over a dash.
+    const sheet = viewport.small && this.focused ? Math.min(viewport.height * 0.42, 320) + 30 : 0;
     if (this.lap?.isActive) return { right: PANEL_W, left: 0, dash: this.lap.layout(viewport), rightLabel: t('Про коло') };
     const dash = this.lift?.on ? this.lift.dashHeight(viewport.small) : this.drive?.on ? this.drive.dashHeight(viewport.small) : 0;
-    return { right: PANEL_W, left: 0, dash: Math.max(sheet, dash), rightLabel: t('Про авто') };
+    return { right: PANEL_W, left: 0, dash, ...(sheet ? { cover: { bottom: sheet } } : {}), rightLabel: t('Про авто') };
   }
 
   time(): TimeCapabilities {

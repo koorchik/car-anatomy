@@ -100,8 +100,11 @@ export class CylinderMode {
     const model = this.page?.model;
     if (!model || !this.on) return;
     const options = { ...(sameSide ? {} : { direction: HOME }), ...(atOnce ? { durationS: 0 } : {}) };
-    // On a phone the page's name takes the top of the stage, and the width is what bounds the picture.
-    if (look === 'chamber') stage.focus(model.chamberBox(window.innerWidth <= 860 ? 2.2 : undefined), options);
+    // On a phone the page's name takes the top of the stage, and the width is what bounds the picture; a demonstration's
+    // sheet takes the bottom half too.
+    const phone = window.innerWidth <= 860;
+    const box = !phone ? model.chamberBox() : this.page!.inDemo ? model.chamberBox(1.25, 1.95) : model.chamberBox(2.2);
+    if (look === 'chamber') stage.focus(box, options);
     else if (!atOnce) stage.focusWhole(options);
   }
 
@@ -141,7 +144,6 @@ export class CylinderMode {
         about.dataset.panelTab = 'about';
         about.hidden = false;
       }
-      ctx.slots.panelTitle.textContent = t('Про циліндр');
     } else {
       delete settings.dataset.panelTab;
       if (about) delete about.dataset.panelTab;
@@ -292,6 +294,12 @@ export class CylinderMode {
               this.heading = { title, sub: esc(sub), walk };
               this.syncHeading();
             },
+            closeUp: (on) => {
+              const was = this.look === 'chamber';
+              if (was !== on || window.innerWidth <= 860) this.lookAt(on ? 'chamber' : 'whole');
+              return was;
+            },
+            go: (to, inPlace) => (inPlace ? ctx.router.swap(to) : ctx.router.push(to)),
             refused: (why) => {
               if (!why && !this.card) return;
               this.card ??= ctx.status.card('cylinder');

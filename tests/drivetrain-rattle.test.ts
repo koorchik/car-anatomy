@@ -99,12 +99,14 @@ describe('the car on the page, without the firing torque', () => {
     let stood = Number.NaN;
     for (let t = 0; t < 3; t += 0.05) {
       run(0.05);
-      if (Number.isNaN(stood) && Math.abs(load.frame().speed) < 0.02) stood = rattle.total;
+      // It stands from when it no longer rolls: rocking back on its tyres it passes through zero speed on the way.
+      if (Math.abs(load.frame().speed) >= 0.02) stood = Number.NaN;
+      else if (Number.isNaN(stood)) stood = rattle.total;
     }
     expect(Math.abs(load.frame().speed)).toBeLessThan(0.02);
     // Clunks as the drive lets go, as the clutch opens and as the car stops and rocks back: tens, not hundreds.
     expect(knocks).toBeLessThan(30);
-    // From the moment the car stands, while it settles on its tyres.
+    // From the moment the car stands.
     expect(rattle.total - stood).toBeLessThan(5);
   }, 60_000);
 });

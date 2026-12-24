@@ -27,6 +27,7 @@ import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { AmtControl } from '../drivetrain/control/amt.ts';
 import { DctDrive } from '../drivetrain/control/dct-car.ts';
 import { DrivelineControl, type DrivelineControlSpec } from '../drivetrain/control/driveline.ts';
+import { pedalThrottle, type DriveModeSpec } from '../drivetrain/control/drive-mode.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
@@ -69,6 +70,8 @@ export interface VehicleLoadSpec {
    * its driveline (stage V2b); absent: one driven axle and no such brakes.
    */
   driveline?: DrivelineControlSpec;
+  /** The car's drive modes (drivetrain/control/drive-mode.ts, stage W10), the one it starts in first; absent: none. */
+  modes?: DriveModeSpec[];
   /** Longest stable step, s: the drivetrain's stableStep, at most 1 ms. */
   maxStepS: number;
   /** The crank turns with each firing's torque (CrankLoad.wantsRipple): the dual-mass flywheel's demonstration. */
@@ -99,6 +102,8 @@ export type VehicleCommand =
   /** A dual-clutch box (ManualSpec.dct): the box picks the gear by its map (on, D) or the paddles do (off, M). */
   | { kind: 'vehicle'; action: 'dctAuto'; on: boolean }
   | { kind: 'vehicle'; action: 'brake'; value: number }
+  /** The drive mode by its id (VehicleLoadSpec.modes). Ignored on a car without it. */
+  | { kind: 'vehicle'; action: 'driveMode'; mode: string }
   /** Demonstration 5's switch: the same box with its teeth cut straight, for the whine only (gear-whine.ts). */
   | { kind: 'vehicle'; action: 'teeth'; spur: boolean }
   /** One wheel's own brake, 0…1 of its floored torque, on top of the pedal (the lift's differential demonstration). */
@@ -184,6 +189,10 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   private readonly request: EngineRequest = {};
   /** A dual-clutch box's shift request laid over a driver's (engineRequest). */
   private readonly merged: EngineRequest = {};
+  /** The request with the drive mode's pedal and idle laid under it (engineRequest). */
+  private readonly moded: EngineRequest = {};
+  /** The drive mode, an index into spec.modes; −1 on a car without modes. */
+  modeIndex = -1;
   /** The driver's pedal on the last step: a blip never closes the throttle the driver holds open. */
   private pedal = 0;
   private sum = { samples: 0, seconds: 0, crankNm: 0, wheelNm: 0 };
@@ -232,6 +241,45 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.lap = spec.lap ? new LapDriver(spec.lap, this.chassis as RoadChassis, this.brakes) : null;
     // The lap's driver downshifts on the move: the rev matching blips for it.
     if (this.lap) this.control.revMatch = true;
+    if (spec.modes?.length) this.takeMode(0);
+  }
+
+  /** The driver's pedal on the last step, 0–1. */
+  get pedalNow(): number {
+    return this.pedal;
+  }
+
+  /** How hard the car pulls sideways, m/s²; 0 on a chassis that only goes straight. */
+  get sideways(): number {
+    return this.chassis instanceof RoadChassis ? this.chassis.car.ay : 0;
+  }
+
+  /** A driver in the load works the lever (the straight's run, the lap's driver): the box's own map waits. */
+  get leverHeld(): boolean {
+    return !!this.launch?.on || !!this.lap?.ownGears;
+  }
+
+  /** The drive mode, null on a car without modes. */
+  get mode(): DriveModeSpec | null {
+    return this.spec.modes?.[this.modeIndex] ?? null;
+  }
+
+  /** Hands a mode's figures to the controls that read them; the pedal and the idle go through engineRequest(). */
+  private takeMode(index: number): void {
+    this.modeIndex = index;
+    const { mode } = this;
+    this.dct?.setMode(mode);
+    if (this.driveline?.coupling) this.driveline.coupling.mode = mode && mode.coupling;
+    this.control.idleRaiseRpm = mode?.idleRaiseRpm ?? 0;
+    if (!this.launch) return;
+    this.launch.how = mode?.launch ?? null;
+    this.launch.swapTime = mode?.shift.time ?? 1;
+  }
+
+  /** The throttle a travel of the driver's pedal asks for in this mode. */
+  private throttleOf(pedal: number): number {
+    const { mode } = this;
+    return mode ? pedalThrottle(mode.pedalPower, pedal) : pedal;
   }
 
   active(): boolean {
@@ -265,9 +313,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.lap?.beforeControl(this.control, veh.bus, input, this.time, dt);
     // The pedals of whoever drives: the straight's run and the lap's driver ask for their own throttle.
     const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
-    const foot = run?.throttle ?? input.pedal;
-    // A driver in the load works a dual-clutch box's lever itself: the box's own map waits.
-    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, !!this.launch?.on || !!this.lap?.ownGears, foot);
+    const foot = run?.throttle ?? this.throttleOf(input.pedal);
+    const { sideways } = this;
+    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, this.leverHeld, foot, sideways);
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
@@ -283,8 +331,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     // After the drivers' own limit on their pedal: the EDL brakes a spinning wheel with far more than its tyre holds.
     if (this.driveline) {
       const steer = this.chassis instanceof RoadChassis ? this.chassis.car.steer : 0;
-      const across = this.chassis instanceof RoadChassis ? this.chassis.car.ay : 0;
-      this.driveline.step(s, foot, this.control.brake, this.chassis.v, dt, bus, steer, this.chassis.ax, across);
+      this.driveline.step(s, foot, this.control.brake, this.chassis.v, dt, bus, steer, this.chassis.ax, sideways);
     }
     veh.step(dt);
     this.driveline?.afterStep(s, bus, dt);
@@ -337,14 +384,27 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     return this.slip && tyreSlip(this.vehicle.bus, this.slip);
   }
 
-  /** The rev matching's blip, when it asks for more than the driver's pedal (control/manual.ts). */
+  /** What the car asks of the engine: a driver in the load, the box and the rev matching, and the drive mode under them all. */
   engineRequest(): EngineRequest | null {
+    const own = this.controlRequest();
+    const { mode } = this;
+    if (!mode || (mode.pedalPower === 1 && mode.idleRaiseRpm === 0)) return own;
+    const m = this.moded;
+    m.throttle = own?.throttle ?? this.throttleOf(this.pedal);
+    m.maxNm = own?.maxNm;
+    m.cutFuel = own?.cutFuel;
+    m.idleRpm = this.spec.control.idleRpm + mode.idleRaiseRpm;
+    return m;
+  }
+
+  /** The rev matching's blip, when it asks for more than the driver's pedal (control/manual.ts). */
+  private controlRequest(): EngineRequest | null {
     const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
     const box = this.dct?.engineRequest();
     if (box) {
       // The box's cut and blip over the driver's request: the throttle the more open, the torque the lower ceiling.
       const m = this.merged;
-      const own = run?.throttle ?? this.pedal;
+      const own = run?.throttle ?? this.throttleOf(this.pedal);
       m.throttle = box.throttle !== undefined && box.throttle > own ? box.throttle : run?.throttle;
       m.maxNm = box.maxNm === undefined ? run?.maxNm : run?.maxNm === undefined ? box.maxNm : Math.min(box.maxNm, run.maxNm);
       m.cutFuel = run?.cutFuel;
@@ -354,7 +414,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     const shift = this.amt?.engineRequest();
     if (shift) return shift;
     const blip = this.control.blip;
-    if (!(blip > this.pedal)) return null;
+    if (!(blip > this.throttleOf(this.pedal))) return null;
     this.request.throttle = blip;
     return this.request;
   }
@@ -401,6 +461,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       case 'dctAuto':
         if (this.dct) this.dct.auto = cmd.on;
         break;
+      case 'driveMode': {
+        const i = this.spec.modes?.findIndex((m) => m.id === cmd.mode) ?? -1;
+        if (i >= 0) this.takeMode(i);
+        break;
+      }
       case 'brake':
         c.brake = Math.min(1, Math.max(0, cmd.value));
         break;
@@ -500,10 +565,10 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   }
 
   private size(): number {
-    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.dct?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0) + (this.brakes?.snapshotSize() ?? 0) + (this.driveline?.snapshotSize() ?? 0);
+    return HEAD + this.vehicle.snapshotSize() + this.control.snapshotSize() + WHEELS + (this.amt?.snapshotSize() ?? 0) + (this.dct?.snapshotSize() ?? 0) + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0) + (this.lap ? LapDriver.SNAPSHOT : 0) + (this.spec.modes ? 1 : 0) + (this.brakes?.snapshotSize() ?? 0) + (this.driveline?.snapshotSize() ?? 0);
   }
 
-  /** Where the brakes stand in the snapshot: last but for the driveline. */
+  /** Where the brakes stand in the snapshot: last but for the driveline, with the drive mode just before them. */
   private brakesAt(): number {
     return this.size() - (this.driveline?.snapshotSize() ?? 0) - (this.brakes?.snapshotSize() ?? 0);
   }
@@ -525,8 +590,10 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch?.snapshot(values, run);
     this.clock?.snapshot(values, run + LaunchDriver.SNAPSHOT);
     this.lap?.snapshot(values, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
+    const brakesAt = this.brakesAt();
+    if (this.spec.modes) values[brakesAt - 1] = this.modeIndex;
     if (this.driveline) this.driveline.snapshot(values, values.length - this.driveline.snapshotSize());
-    this.brakes?.snapshot(values, this.brakesAt());
+    this.brakes?.snapshot(values, brakesAt);
     return { kind: 'vehicle', values };
   }
 
@@ -547,8 +614,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     this.launch?.restore(v, run);
     this.clock?.restore(v, run + LaunchDriver.SNAPSHOT);
     this.lap?.restore(v, run + (this.launch ? LaunchDriver.SNAPSHOT + StraightClock.SNAPSHOT : 0));
+    const brakesAt = this.brakesAt();
+    // Before the controls below: what they plan for the next step is planned in the mode.
+    if (this.spec.modes) this.takeMode(v[brakesAt - 1]!);
     if (this.driveline) this.driveline.restore(v, v.length - this.driveline.snapshotSize());
-    this.brakes?.restore(v, this.brakesAt());
+    this.brakes?.restore(v, brakesAt);
     if (this.amt) {
       this.amt.restore(v, o + WHEELS);
       this.amt.plan(this.control, this.vehicle.solver, this.crankSpeed, this.spec.maxStepS);

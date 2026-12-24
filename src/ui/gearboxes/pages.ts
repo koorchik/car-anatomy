@@ -14,6 +14,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
 import { ownPage, type OwnPageSection } from './own-pages.ts';
 import { PageScope, scopedContext } from './page-scope.ts';
 import { GearboxSection } from './section.ts';
@@ -130,7 +131,7 @@ export class GearboxPages implements Section {
   }
 
   layout(viewport: Viewport): PanelSizes {
-    return this.current ? this.current.page.layout(viewport) : { right: 400, left: 340, dash: 0, rightLabel: t('Про коробку') };
+    return this.current ? this.current.page.layout(viewport) : { right: 400, left: 340, dash: dashHeight(212, viewport.small), rightLabel: t('Про коробку') };
   }
 
   laidOut(): void {

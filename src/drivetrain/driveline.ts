@@ -24,7 +24,7 @@ import {
 import type { AwdAxle, CentreDef } from './awd-car.ts';
 import { gearParts, isDualClutch, type CarDrive, type CarDriveOptions, type CarGear } from './car-model.ts';
 import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
-import { buildCore, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type LaunchParts } from './core.ts';
+import { buildCore, engineLaunch, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type LaunchParts } from './core.ts';
 import { awdCarOf, driveCarOf, type DrivenAxles, type Driveline } from './driveline-record.ts';
 import { DISC_DAMPER, DMF_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
@@ -139,7 +139,10 @@ function launchParts(d: Driveline, box: Gearbox, map: EngineTorqueMap, o: Launch
     if (d.clutch.clampN !== null) clutch.clampN = d.clutch.clampN;
     if (o.clutch) clutch = o.clutch;
   }
-  return { engineInertia: o.engineInertia ?? map.inertia, damper: o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER), clutch, ...(o.discHub === undefined ? {} : { discHub: o.discHub }) };
+  const damper = o.damper ?? (dual ? DMF_DAMPER : DISC_DAMPER);
+  // A design that counts the disc whole brings its own parts of it.
+  if (o.discHub !== undefined) return { engineInertia: o.engineInertia ?? map.inertia, damper, clutch, discHub: o.discHub };
+  return engineLaunch(o.engineInertia ?? map.inertia, damper, clutch);
 }
 
 /**
