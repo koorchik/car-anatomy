@@ -45,7 +45,10 @@ export function peakOf(xs: readonly number[], ys: readonly number[]): { x: numbe
   return { x: xs[best]!, y: ys[best]! };
 }
 
-/** Slip angles of the search for a peak, deg: fine enough for 0.05°, up to 30° (P2 found peaks as late as 20°). */
+/**
+ * Slip angles of the search for a peak, deg: fine enough for 0.05°, up to 30° (P2 found peaks as late as 20°).
+ * @source tyres/numerics
+ */
 const SEARCH_DEG = span(0, 30, 601);
 
 /** Peak side force and its slip angle, deg, at slip along `kappa`. */
@@ -60,14 +63,18 @@ export function aligningPeak(set: MfSet, fz: Newtons, camber = 0, kappa = 0): { 
   return { alphaDeg: p.x as Degrees, mz: p.y as NewtonMetres };
 }
 
-/** Steps of the envelope's coarse search along each slip direction, and of its fine search on each side of the best. */
+/**
+ * Steps of the envelope's coarse search along each slip direction, and of its fine search on each side of the best.
+ * @source tyres/numerics
+ */
 const ENVELOPE_COARSE = 25;
+/** @source tyres/numerics */
 const ENVELOPE_FINE = 5;
 
 /**
  * The friction envelope: for each direction of the slip vector, the largest force the tyre makes along any slip in
  * that direction. Slip directions run round the circle with α and κ scaled to their own saturation (`alphaSat` rad,
- * `kappaSat`), so every direction reaches its peak. Points as [fx, fy], N.
+ * `kappaSat`), so every direction reaches its peak. Points as [fx, fy], N. @source tyres/numerics
  */
 export function frictionEnvelope(set: MfSet, fz: Newtons, camber: Radians, directions = 48, alphaSat = 0.3, kappaSat = 0.3): Array<[number, number]> {
   const out: Array<[number, number]> = [];
@@ -108,7 +115,10 @@ export interface CamberNumbers {
   lossPct: number;
 }
 
-/** What camber does to this tyre under load `fz`: the camber thrust in slip angle, and the peak with ±`camberDeg`. */
+/**
+ * What camber does to this tyre under load `fz`: the camber thrust in slip angle, and the peak with ±`camberDeg`.
+ * @source tyres/numerics
+ */
 export function camberNumbers(set: MfSet, fz: Newtons, camberDeg = 2): CamberNumbers {
   const h = 1e-4;
   const camberStiffness = (tyrePoint(set, fz, 0 as Radians, 0 as SlipRatio, (-h) as Radians).fy - tyrePoint(set, fz, 0 as Radians, 0 as SlipRatio, h as Radians).fy) / (2 * h);

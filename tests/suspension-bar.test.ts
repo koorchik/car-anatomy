@@ -18,7 +18,7 @@ import { axleOf } from '../src/suspension-designer/design.ts';
 import { pageDesign } from '../src/suspension-designer/from-setup.ts';
 import { THICK_BAR_MM } from '../src/suspension-designer/roll-cars.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
-import { sceneAxles } from '../src/ui/suspensions/roll-scene.ts';
+import { sceneAxles } from '../src/ui/suspensions/scene-axles.ts';
 import type { CarId } from '../src/data/ids.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });

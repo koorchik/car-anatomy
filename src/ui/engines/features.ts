@@ -69,6 +69,7 @@ export class EngineFeatures {
       showReadout: (on) => section.cards.systems.show(on && !section.sump?.on && !section.cylinder?.on),
       // Out of the card, which the oil page hides while the oil's warnings still have to be heard.
       placeLive: (live) => slots.status.add(live),
+      placed: () => section.ctx.panels.relayout(),
     });
     this.dynoButton = dynoToggle();
     // Once the dyno's code is here it listens to its button itself.

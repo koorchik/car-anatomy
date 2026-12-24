@@ -1303,13 +1303,17 @@
 
 /*
  * Where the row of view options has no room for them (SystemsView), the switches sit top right. The full force card
- * takes the top of that corner (--forces-card-h, BalancePanel), so they go under it.
+ * takes the top of that corner (--forces-card-h, BalancePanel), so they go under it, and else under the hint of the keys.
  */
+body[data-section='engines'] {
+  --systems-top: max(calc(var(--hint-bottom, 118px) + 6px), calc(var(--top-h) + max(36px, var(--forces-card-h, 0px) + 18px)));
+}
+
 .tool-systems.aside {
   position: fixed;
   z-index: 4;
   right: calc(var(--panel-w) + 18px);
-  top: calc(var(--top-h) + max(78px, var(--forces-card-h, 0px) + 18px));
+  top: var(--systems-top);
   align-items: flex-end;
 }
 
@@ -1339,13 +1343,12 @@
 @media (min-width: 861px) and (min-height: 501px) {
   /* --cards-top: where the column starts, which the systems' card measures its room from. */
   body[data-section='engines'] .status-cards {
-    --cards-top: max(calc(var(--hint-bottom, 120px) + var(--s-3)), calc(var(--top-h) + var(--forces-card-h, 0px) + 18px));
-    top: var(--cards-top);
+    --cards-top: max(calc(max(var(--hint-bottom, 120px), var(--status-clear, 0px)) + var(--s-3)), calc(var(--top-h) + var(--forces-card-h, 0px) + 18px));
     width: min(330px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
   }
 
   body[data-section='engines']:has(.tool-systems.aside:not([data-section-away])) .status-cards {
-    --cards-top: calc(var(--top-h) + max(78px, var(--forces-card-h, 0px) + 18px) + var(--systems-aside-h, 52px) + 10px);
+    --cards-top: max(calc(var(--status-clear, 0px) + var(--s-3)), calc(var(--systems-top) + var(--systems-aside-h, 52px) + 10px));
   }
 
   body[data-section='engines'] .status-card[data-card='systems'] {

@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
+import { roadShare } from '../src/brakes/grip.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf, type DriveBuild } from '../src/car-designer/drive.ts';
 import { onTyres, withTyreHeat } from '../src/car-designer/drive-tyres.ts';
@@ -67,6 +68,25 @@ describe.each(OVERVIEW_CARS)('the lap driver in the %s', (id) => {
     // The plan is the canonical lap times the pace, held in the corners to what the car holds: never faster.
     expect(lap.planLapS).toBeGreaterThanOrEqual(spec.lap!.lapTimeS / DEFAULT_PACE - 1e-6);
   }, LAP_TIMEOUT(id));
+});
+
+// The careful driver: he plans for what the shod car holds, brakes with something in hand, shifts up before the engine's drag can
+// slide the driven wheels, and eases his foot as they spin. Without any of the car's aids.
+describe('the lap driver on snow', () => {
+  it.each([['porsche-718-cayman-gt4', 'winter'], ['porsche-718-cayman-gt4', 'street'], ['bmw-m3-e30', 'winter'], ['civic-type-r-fk8', 'winter']] as const)('drives a careful lap: %s on %s tyres stays within a metre and a half of his line', (id, tyre) => {
+    const { sim, load, lap } = onLap(driveOf(onTyres(factoryBuild(id), { id: tyre })));
+    const mu = roadShare(tyre, 'snow');
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [mu, mu, mu, mu] });
+    let widest = 0;
+    for (let t = 0; t < 400 && lap.laps < 1; t += DT) {
+      sim.step(Seconds(DT));
+      widest = Math.max(widest, Math.abs(lap.offset));
+    }
+    expect(lap.laps).toBe(1);
+    expect(widest).toBeLessThan(1.5);
+    // From standing still, against a plan that flies over the line.
+    expect(lap.lastLap).toBeLessThan(lap.planLapS * 1.25);
+  }, 300_000);
 });
 
 describe('the lap driver', () => {

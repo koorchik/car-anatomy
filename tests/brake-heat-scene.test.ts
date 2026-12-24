@@ -231,7 +231,7 @@ describe('what the runs teach', () => {
       return stopRunOf({ car: page.car, tyre, fromKmh }).finish().result.brakingM / result.stops[0]!.metres;
     };
     for (const id of BRAKE_PAGE_IDS.filter((page) => page !== 'drum')) {
-      for (const tyre of (['classic', 'street', 'semi', 'slick'] as const).filter((offered) => tyresOf(pageOf(id).tyre).includes(offered))) expect(Math.abs(over(pageOf(id), tyre) - 1), `${id} ${tyre}`).toBeLessThan(0.08);
+      for (const tyre of (['classic', 'street', 'semi', 'slick'] as const).filter((offered) => tyresOf(pageOf(id).tyre).includes(offered))) expect(Math.abs(over(pageOf(id), tyre) - 1), `${id} ${tyre}`).toBeLessThan(0.04);
     }
     expect(Math.abs(over(drum, drum.tyre) - 1)).toBeLessThan(0.05);
     // Why the driver of the drums does not press all they can there.

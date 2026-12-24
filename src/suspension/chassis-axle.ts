@@ -96,9 +96,10 @@ export class ChassisAxle extends AxleTables {
    * With `windowM` the tables cover only ±windowM of travel around design, on the same grid steps (the nodes of a beam
    * are the full grid's own, a corner's are as long as the full table's at the usual 2 mm), so everything read at
    * design matches the full tables while the axle costs a handful of solves: the designer's quick estimates
-   * (evaluate-chassis.ts). Past the window the tables extrapolate linearly, as past the end stops.
+   * (evaluate-chassis.ts). Past the window the tables extrapolate linearly, as past the end stops. `stepM` is a corner's
+   * own grid step (Axle); a beam keeps its grid.
    */
-  constructor(spec: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null, options: { windowM?: Metres } = {}) {
+  constructor(spec: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null, options: { windowM?: Metres; stepM?: Metres } = {}) {
     const link = spec.linkage;
     const w = options.windowM;
     const travel = w === undefined ? spec.travel : { droopM: Math.min(w, spec.travel.droopM), bumpM: Math.min(w, spec.travel.bumpM) };
@@ -112,7 +113,7 @@ export class ChassisAxle extends AxleTables {
       const tables = buildBeam(spec as AxleSpec<TwistBeamLinkage | SolidAxleLinkage>, bar, travel0, h, n, down);
       super({ spec, bar, kind: 'beam', travel0, step: h, n, left: pack(tables.left, n * n), right: pack(tables.right, n * n) });
     } else {
-      const corner = new Axle({ ...spec, travel } as AxleSpec<CornerLinkage | PivotLinkage>);
+      const corner = new Axle({ ...spec, travel } as AxleSpec<CornerLinkage | PivotLinkage>, { stepM: options.stepM });
       const { travel0, step, n } = corner.table;
       super({ spec, bar, kind: 'corner', travel0, step, n, left: pack(buildCorner(corner, bar), n), right: null }, corner);
     }

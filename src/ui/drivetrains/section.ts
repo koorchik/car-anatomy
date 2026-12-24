@@ -18,32 +18,32 @@ import { t } from '../../i18n/t.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { oneOf } from '../../shared/parse.ts';
 import { addressOf, parseRoute, sectionQuery } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
-import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
+import { type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { shoeName, shoeNote, tyresHref } from '../widgets/shoe.ts';
 import { AccelChart } from './accel-chart.ts';
 import { articleHtml } from './article.ts';
 import { compareModes } from './compare-modes.ts';
+import { compareChoice, compareHeading } from './first-text.ts';
 import { cgHeightNote, frontShareNote } from './figure-notes.ts';
 import { fourOrWinter, type FourOrWinter, type WinterRoad } from './four-or-winter.ts';
 import { fourOrWinterText } from './four-or-winter-text.ts';
-import { boundRuns, k2RaceRequests, k2RaceRuns } from './k2-race.ts';
+import { boundRuns, boundStandsIn, k2RaceRequests, k2RaceRuns } from './k2-race.ts';
 import { k2Runs } from './k2-runner.ts';
 import { DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys } from './keys.ts';
 import { dashHtml, raceHtml, resultsHtml, settingsHtml } from './markup.ts';
 import { layoutChips } from './layout-cars.ts';
 import { makerTimeText } from './maker-time.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
-import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
+import { COMPARE_CARS, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
 import { layoutShort } from './short-names.ts';
 import { siteTimes } from './site-time.ts';
-import { brokenOff, deltaText, esc, laneName, limitWord, num, ownShortText, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
+import { brokenOff, deltaText, laneName, limitWord, num, ownShortText, pct, signedGap, splitLabel, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
 import './drivetrains.css';
 import type { BodyCarId } from '../../data/ids.ts';
@@ -149,10 +149,7 @@ export class DrivetrainsSection implements Section {
     // shell's shared places is taken again after every leave(), not on the first enter alone.
     const arriving = !this.present;
     if (arriving) this.takePlaces();
-    const car = compareCarOf(route.query);
-    const { g, t } = sectionQuery('drivetrains', route.query);
-    const surface = oneOf(ROAD_SURFACE_IDS, g) ?? 'dry';
-    const tyre = shoeOf(t);
+    const { car, surface, tyre } = compareChoice(route.query);
     if (car !== this.shownCar) {
       this.shownCar = car;
       this.change = { ...(surface === 'dry' ? {} : { surface }), ...(tyre === 'weather' ? {} : { tyre }) };
@@ -307,6 +304,11 @@ export class DrivetrainsSection implements Section {
     return this.coming !== null && this.coming !== 'failed';
   }
 
+  /** The full runs will say something else than the bound does: until they are here the page says that it is working. */
+  private get pending(): boolean {
+    return this.waiting && !boundStandsIn(this.race);
+  }
+
   /** Asks for the whole car's runs of this race, and starts the race on them when the last one is here. */
   private askFull(delayMs: number): void {
     const { race } = this;
@@ -324,6 +326,11 @@ export class DrivetrainsSection implements Section {
         this.writeResults();
       }
       this.writeModel();
+      // On snow and ice the bound's figures stood back for the full run's: without it they are all there is.
+      if (!full && !boundStandsIn(race)) {
+        this.writeWords();
+        this.writeResults();
+      }
       // With reduced motion nothing moves by itself: the cars wait on the line for the button.
       if (full || !playing) this.start(this.present && (playing || !this.reducedMotion));
     };
@@ -350,7 +357,9 @@ export class DrivetrainsSection implements Section {
       coming === 'failed'
         ? t('Повна модель не порахувалася: їде спрощена, без коробки й перемикань.')
         : coming
-          ? t('Рахую заїзд повної моделі: {n} з {of}. Поки що цифри спрощеної, без перемикань.', { n: coming.done, of: coming.of })
+          ? this.pending
+            ? t('Рахую заїзд повної моделі: {n} з {of}. Спрощена не знає, як шини ковзають на слизькому, тож різниць поки немає.', { n: coming.done, of: coming.of })
+            : t('Рахую заїзд повної моделі: {n} з {of}. Поки що цифри спрощеної, без перемикань.', { n: coming.done, of: coming.of })
           : `${t('Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: сповільнений запис мав би чужий тон.')}${standInChassis ? ` ${t('Своєї підвіски цього авто на сайті ще немає, тут типова.')}` : ''}${brokenOff(runs).map((s) => ` ${s}`).join('')}`;
     const el = this.el('dl-model');
     if (el.textContent !== words) el.textContent = words;
@@ -392,6 +401,7 @@ export class DrivetrainsSection implements Section {
   }
 
   private deltaNote(i: number): string {
+    if (this.pending) return t('рахую…');
     const { full, runs, deltaS } = this.runs;
     if (runs[i]!.overturned) return t('перекинулось назад');
     if (runs[i]!.spun) return t('розвернуло на розгоні');
@@ -403,7 +413,7 @@ export class DrivetrainsSection implements Section {
 
   /** The difference of a lane from the car's own drive, or in a word why there is none: short enough for a phone's lane. */
   private delta(i: number): string {
-    return deltaText(this.runs, i);
+    return this.pending ? t('рахую…') : deltaText(this.runs, i);
   }
 
   private writeWords(): void {
@@ -495,14 +505,16 @@ export class DrivetrainsSection implements Section {
       lines.push(t('Це час моделі з заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.'));
       if (race.lanes[at]!.trace.toSpeedS === null) lines.push(t('На цій дорозі власний привід до 100 не дійде: опір більший за тягу.'));
       else lines.push(ownShortText(this.runs, at));
-      if (ownDelta && Math.abs(ownDelta) >= TIE_S) lines.push(t('З таким поділом 0–100 власного приводу змінюється на {d} с.', { d: signedGap(ownDelta) }));
+      if (!this.pending && ownDelta && Math.abs(ownDelta) >= TIE_S) lines.push(t('З таким поділом 0–100 власного приводу змінюється на {d} с.', { d: signedGap(ownDelta) }));
     }
     lines.splice(1, 0, makerTimeText(race.record, this.siteS));
-    lines.push(
-      this.runs.full
-        ? t('Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» дає замкнена формула.')
-        : t('Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.'),
-    );
+    if (!this.pending) {
+      lines.push(
+        this.runs.full
+          ? t('Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» дає замкнена формула.')
+          : t('Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.'),
+      );
+    }
     this.el('dl-time-note').textContent = lines.filter(Boolean).join(' ');
     this.el('dl-ideal').textContent = splitLabel(race.idealShare);
     const split = race.lanes[LAUNCH_LANES.indexOf('split')]!;
@@ -542,13 +554,12 @@ export class DrivetrainsSection implements Section {
   }
 
   private showTitle(): void {
-    const { record, setup } = this.race;
+    const { setup } = this.race;
     const layout = layoutOfCar(this.carId)!.id;
     this.figuresShown = this.wantsFigures();
-    const title = t('Передній, задній чи повний: хто рушить першим');
+    const heading = compareHeading({ car: this.carId, surface: setup.surface, tyre: this.tyre });
     this.ctx.title.set({
-      title,
-      sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}${this.tyre === 'weather' ? '' : ` · ${esc(t('шини: {name}', { name: shoeName(this.tyre).toLowerCase() }))}`}`,
+      ...heading,
       modes: compareModes('compare'),
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : []),
@@ -557,7 +568,7 @@ export class DrivetrainsSection implements Section {
       ],
       walk: this.walk(),
     });
-    document.title = t('{title}. Анатомія авто', { title });
+    document.title = t('{title}. Анатомія авто', { title: heading.title });
   }
 
   /** ← → go through the cars raced here, on the same road and tyres; the catalogue's own items lead to the layouts' pages. */

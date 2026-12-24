@@ -116,7 +116,7 @@ export function turnLimit(car: ShodCar, road: TyreRoad, v: MetresPerS, shod?: Gr
   return (gc ? steadyLimits(gc).skidpad : 0) as MetresPerS2;
 }
 
-/** The bend's limit is found to this, m/s: a hundredth of a km/h. */
+/** The bend's limit is found to this, m/s: a hundredth of a km/h. @source tyres/numerics */
 const CLOSE = 0.003;
 
 /** The highest speed the car holds a bend of this radius at. */

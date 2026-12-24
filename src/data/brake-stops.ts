@@ -37,7 +37,7 @@ import { electricChassis } from './electric-chassis.ts';
 import type { BodyCarId } from './ids.ts';
 
 export interface StopRequest {
-  /** Shared car id, of a car with a brake record. */
+  /** Shared car id, of a car with a brake record, or any with a chassis when `spec` brings the brakes. */
   car: BodyCarId;
   /** Another of the record's brakes (BrakeOption.id). */
   option?: string;
@@ -121,15 +121,20 @@ const TO_LOCK_FROM = 0.98;
 const plainLines = (spec: BrakeSpec): Hydraulics => new Hydraulics({ ...spec, booster: { kind: 'none' }, rearLimiter: null });
 
 /** The width of the front tyres, which cross a line on the road first. */
-export const patchWidthM = (id: string): M => (parseTyreSize(carBodyById(id)!.tyre.size).widthMm / 1000) as M;
+export const patchWidthM = (id: BodyCarId): M => (parseTyreSize(carBodyById(id)!.tyre.size).widthMm / 1000) as M;
+
+/** The brakes of a car's record, or another of its options. */
+function specOf(car: BodyCarId, id: string | undefined): BrakeSpec {
+  const record = brakesOf(car);
+  if (!record) throw new Error(`${car}: no record of its brakes`);
+  const option = id === undefined ? record : record.options.find((o) => o.id === id);
+  if (!option) throw new Error(`${car}: no brakes '${id}'`);
+  return option.spec;
+}
 
 /** What a request says of the stop but for the brakes' own work, and the spec of those brakes. */
 export function stopPartsOf(r: StopRequest): { spec: BrakeSpec; common: Omit<StopSetup, 'hydraulics' | 'brakes'> } {
-  const record = brakesOf(r.car);
-  if (!record) throw new Error(`${r.car}: no record of its brakes`);
-  const option = r.option === undefined ? record : record.options.find((o) => o.id === r.option);
-  if (!option) throw new Error(`${r.car}: no brakes '${r.option}'`);
-  const spec = r.spec ?? option.spec;
+  const spec = r.spec ?? specOf(r.car, r.option);
   const chassis = brakeChassis(r.car, r.tyre, r.panel?.loadKg);
   const on = r.surface ?? 'dry';
   const under = typeof on === 'string' ? [on, on, on, on] : on;

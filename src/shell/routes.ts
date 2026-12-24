@@ -161,6 +161,31 @@ function movedTyre({ t: types = '', car, ret }: Record<string, string>): Route {
   return { section: 'tyres', page: 'catalogue', path: [type], query: { s: 'patch', ...(car === undefined ? {} : { car }), ...(ret === undefined ? {} : { ret }) } };
 }
 
+/** Where an address of a page that has moved leads now; null for one that has not. */
+function movedRoute(words: readonly string[], query: Record<string, string>): Route | null {
+  if (words[0] === 'gearboxes' && words[1] === 'awd') return movedAwd(words.slice(1), query);
+  if (words[0] === 'suspensions' && words[1] !== 'designer' && query.s === 'tyre') return movedTyre(query);
+  return null;
+}
+
+/** The present address of a page that has moved, for the address bar; null when `hash` is not of one. */
+export function movedHash(hash: string): string | null {
+  const { words, query } = splitHash(hash);
+  const route = movedRoute(words, query);
+  return route && formatRoute(route);
+}
+
+/** The words of an address and its query. */
+function splitHash(hash: string): { words: string[]; query: Record<string, string> } {
+  const text = hash.startsWith('#') ? hash.slice(1) : hash;
+  const at = text.indexOf('?');
+  const words = (at < 0 ? text : text.slice(0, at))
+    .split('/')
+    .filter((word) => word !== '')
+    .map(decodeWord);
+  return { words, query: parseQuery(at < 0 ? '' : text.slice(at + 1)) };
+}
+
 /**
  * Reads `location.hash`, with or without its `#`. An address nobody knows gives section 'not-found'. `home` is what the
  * empty address opens; tests pass the other one.
@@ -170,16 +195,10 @@ export function parseRoute(hash: string, home: Home = HOME): ParsedRoute {
 }
 
 function readRoute(hash: string, home: Home): Route {
-  const text = hash.startsWith('#') ? hash.slice(1) : hash;
-  const at = text.indexOf('?');
-  const words = (at < 0 ? text : text.slice(0, at))
-    .split('/')
-    .filter((word) => word !== '')
-    .map(decodeWord);
-  const query = parseQuery(at < 0 ? '' : text.slice(at + 1));
+  const { words, query } = splitHash(hash);
   if (!words.length) return { section: home.section, page: home.page, path: [], query };
-  if (words[0] === 'gearboxes' && words[1] === 'awd') return movedAwd(words.slice(1), query);
-  if (words[0] === 'suspensions' && words[1] !== 'designer' && query.s === 'tyre') return movedTyre(query);
+  const moved = movedRoute(words, query);
+  if (moved) return moved;
   for (const pattern of PATTERNS) {
     if (pattern.bare && words.length > pattern.prefix.length) continue;
     if (pattern.prefix.every((word, i) => words[i] === word)) return { section: pattern.section, page: pattern.page, path: words.slice(pattern.prefix.length), query };

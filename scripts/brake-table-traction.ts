@@ -37,7 +37,7 @@ export function tractionTables(): void {
     for (const [road, surface] of ROADS) {
       const [off, on] = [false, true].map((traction) => {
         const spec = brakesOf(id)?.spec ?? brakesOf(GT4)!.spec;
-        return new K2Run(carOnBrakes(id, spec, traction), { ...TRACTION_START, surfaceMu: underWheels(surface) }).finish();
+        return new K2Run(carOnBrakes(id, spec, traction), { ...TRACTION_START, surfaceMu: underWheels(id, surface) }).finish();
       }) as [K2Record, K2Record];
       console.log(`  ${`${name}, ${road}`.padEnd(24)}${end(off).padEnd(18)} → ${end(on)}`);
     }
@@ -45,7 +45,7 @@ export function tractionTables(): void {
   for (const [name, id] of [...OWN, ...FOUR])
     for (const [road, under] of DROPS)
       for (const pedal of [0.5, 1]) {
-        const [off, on] = [false, true].map((traction) => droppedStart(carOnBrakes(id, brakesOf(id)?.spec ?? brakesOf(GT4)!.spec, traction), under, pedal));
+        const [off, on] = [false, true].map((traction) => droppedStart(id, carOnBrakes(id, brakesOf(id)?.spec ?? brakesOf(GT4)!.spec, traction), under, pedal));
         const say = (d: typeof off): string => `${d!.x.toFixed(1)} m, ${d!.rpm.toFixed(0)} rpm`;
         console.log(`  ${`${name}, ${road}, gas ${pedal * 100} %`.padEnd(38)}${say(off).padEnd(18)} → ${say(on)}`);
       }

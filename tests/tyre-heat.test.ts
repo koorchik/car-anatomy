@@ -169,12 +169,19 @@ describe('the slip where only the force is known', () => {
 });
 
 describe('the wear', () => {
-  it('gives the Flat-Trac’s worn tyre and half the grip on snow at 4 mm, and nothing on a new one', () => {
+  it('gives the Flat-Trac’s worn tyre and the ADAC’s on snow, and nothing on a new one', () => {
     const lost = treadLost(rubberOf('street'), Millimetres(0.4 * 8));
     expect(lost).toBeCloseTo(0.6, 12);
     expect(wornStiffness(lost)).toBeCloseTo(1.3, 12);
     expect(wornDryPeak(lost)).toBeCloseTo(1.1, 12);
-    expect(wornOnSnow(treadLost(rubberOf('winter'), Millimetres(4)))).toBeCloseTo(0.5, 12);
+    // Five winter tyres: 12.4 % more way with half of the tread and 20.5 % with a quarter; the pull lost 8.8 and 15.9 %.
+    expect(1 / wornOnSnow(0.5)).toBeCloseTo(1.124, 1);
+    expect(wornOnSnow(0.5)).toBeCloseTo(1 - 0.088, 1);
+    expect(1 / wornOnSnow(0.75)).toBeCloseTo(1.205, 1);
+    expect(wornOnSnow(0.75)).toBeCloseTo(1 - 0.159, 1);
+    // A bald tyre is a slick.
+    expect(wornOnSnow(1)).toBeCloseTo(0.24, 12);
+    for (let lost = 0; lost < 1; lost += 0.05) expect(wornOnSnow(lost + 0.05)).toBeLessThan(wornOnSnow(lost));
     for (const id of Object.keys(TYRES) as TyreId[]) {
       const none = treadLost(rubberOf(id), TYRE_TYPES[id].tread.value);
       expect([wornStiffness(none), wornDryPeak(none), wornOnSnow(none)]).toEqual([1, 1, 1]);

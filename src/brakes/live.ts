@@ -23,7 +23,7 @@ import type { FreeCar } from '../suspension/free-car.ts';
 import { RL, WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
 import { AntiLockControl, electronicsOf, PHASE } from './abs.ts';
 import { DriverAids, type AidsFrame, type StabilitySpec } from './aids.ts';
-import { BrakeUnit, newSensorReadings, type BrakeController, type Modulator, type SensorReadings } from './control.ts';
+import { BrakeUnit, newSensorReadings, type Modulator, type SensorReadings } from './control.ts';
 import { StabilityControl } from './esp.ts';
 import { padMu } from './friction.ts';
 import { Hydraulics, newHydraulicState } from './hydraulics.ts';
@@ -94,6 +94,8 @@ export class LiveBrakes {
   private readonly antiLock: AntiLockControl | null;
   /** The traction control, on a car that has it. */
   readonly traction: TractionControl | null;
+  /** The stability control, on a car that has it: a drive mode sets its bands. */
+  readonly stability: StabilityControl | null;
   /** The stability and the traction control's switch and what they have done; null on a car without stability control. */
   readonly aids: DriverAids | null;
   private held = false;
@@ -108,7 +110,8 @@ export class LiveBrakes {
     const unitCar = car && spec.abs ? unitCarOf(car) : null;
     this.traction = unitCar && traction ? new TractionControl(unitCar, traction, spec) : null;
     this.aids = unitCar && stability ? new DriverAids() : null;
-    const lifts: BrakeController[] = [...(unitCar && stability ? [new StabilityControl(unitCar, stability.characteristic)] : []), ...(this.traction ? [this.traction] : [])];
+    this.stability = unitCar && stability ? new StabilityControl(unitCar, stability.handling) : null;
+    const lifts = [this.stability, this.traction].filter((c) => c !== null);
     this.unit = unitCar && new BrakeUnit(unitCar, [...(this.aids?.behind(lifts) ?? lifts), ...electronicsOf(spec, unitCar)]);
     this.antiLock = this.unit?.controllers.find((c) => c instanceof AntiLockControl) ?? null;
     this.system = new BrakeSystem(spec, { radius, ...(airflow ? { airflow } : {}), ...(this.unit ? { unit: this.unit } : {}) });

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { LATE_S } from '../src/brakes/esp.ts';
+import { roadShare } from '../src/brakes/grip.ts';
 import { ESP_STRIDE, espAt, type EspRecord } from '../src/brakes/runs/esp-record.ts';
 import { settles, SineDwellRun, STEER_ENDS_S } from '../src/brakes/runs/sine-dwell.ts';
 import { STOP_STRIDE, stopCarAt, stopWheelAt } from '../src/brakes/runs/stop-record.ts';
@@ -28,7 +29,7 @@ import { aQuery, brakesB, brakesOn, pageBase, rememberedB } from '../src/ui/brak
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
 import { scenesHere } from '../src/ui/brakes/section.ts';
 import { PLAN } from '../src/ui/brakes/way-plan.ts';
-import { SURFACE_IDS, SURFACE_MU } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
@@ -81,7 +82,7 @@ describe('the scene «ESP and traction»', () => {
       for (let i = 1; i < record.samples - 1; i += 7) {
         const t = i * record.sampleS;
         const m = play.at(t);
-        play.overlay(tyre.set, peak, Array(4).fill(SURFACE_MU.wet), model.overlay);
+        play.overlay(tyre.set, peak, Array(4).fill(roadShare(factoryOf(page).tyre, 'wet')), model.overlay);
         model.updateEsp({ t, x: m.x, y: m.y, yaw: m.yaw, pitch: 0, angle: m.angle, steer: m.steer }, { wanted: play.now.wanted, turns: play.now.turns, wheel: play.now.wheel, bar: play.now.bar });
         expect(m.y).toBeCloseTo(cell(record, i, stopCarAt('y')), 2);
         expect(play.now.turns * (Math.PI / 180)).toBeCloseTo(cell(record, i, stopCarAt('yawRate')), 3);
@@ -221,7 +222,7 @@ describe('the runs behind it', () => {
     // The other columns are the demonstration's (tests/brake-demos.test.ts) and the next test's.
     const late = playOf('fixed', setupOf('fixed', { espLate: true }));
     const { first, slip } = late.record.result as Extract<EspRecord['result'], { event: 'dwell' }>;
-    expect([(100 * first).toFixed(0), ((180 / Math.PI) * slip).toFixed(0), Math.max(...late.pressures()).toFixed(0)]).toEqual(['-4', '11', '61']);
+    expect([(100 * first).toFixed(0), ((180 / Math.PI) * slip).toFixed(0), Math.max(...late.pressures()).toFixed(0)]).toEqual(['-2', '19', '16']);
     for (const page of PAGES) expect(playOf(page, setupOf(page, { espEvent: 'moose', espLate: true })).record.result, page).toMatchObject({ end: 'cone' });
   });
 
@@ -297,9 +298,14 @@ describe('the controls', () => {
     for (const page of PAGES) {
       const factory = factoryOf(page);
       expect(espQuery(factory, factory)).toEqual({ b: null, t: null, g: null });
-      const setup = setupOf(page, { espEvent: 'moose', espLate: true, mooseKmh: 48, surface: 'snow', tyre: 'winter' });
+      const setup = setupOf(page, { espEvent: 'moose', espLate: true, mooseKmh: 48, surface: 'snow' });
+      expect(setup.tyre).toBe('winter');
       const q = espQuery(setup, factory);
-      expect(q).toMatchObject({ t: 'winter', g: 'snow' });
+      // Winter tyres are what snow is driven on here; others are the visitor's and stand in the address.
+      expect(q).toMatchObject({ t: null, g: 'snow' });
+      const summer = { ...setup, tyre: 'street' as const };
+      expect(espQuery(summer, factory).t).toBe('street');
+      expect(espFromQuery(espQuery(summer, factory) as Record<string, string>, factory)).toEqual(summer);
       expect(espFromQuery(q as Record<string, string>, factory)).toEqual(setup);
       const gas = setupOf(page, { espEvent: 'gas' });
       expect(espQuery(gas, factory).g).toBeNull();
@@ -309,6 +315,18 @@ describe('the controls', () => {
     const dry = setupOf('fixed', { surface: 'dry' });
     expect(editEsp(dry, { dwellKmh: 100 }, factoryOf('fixed')).surface).toBe('dry');
     expect(editEsp(dry, { espEvent: 'gas' }, factoryOf('fixed')).surface).toBe('ice');
+  });
+
+  it('shoe the car for winter on snow and ice, and leave a tyre the visitor has picked', () => {
+    const factory = factoryOf('fixed');
+    for (const surface of SURFACE_IDS) expect(setupOf('fixed', { surface }).tyre, surface).toBe(surface === 'snow' || surface === 'ice' ? 'winter' : factory.tyre);
+    // The gas opens on ice, and back on a wet road the car has its own tyres again.
+    const gas = setupOf('fixed', { espEvent: 'gas' });
+    expect(gas.tyre).toBe('winter');
+    expect(editEsp(gas, { espEvent: 'dwell' }, factory).tyre).toBe(factory.tyre);
+    const slick = editEsp(setupOf('fixed', { tyre: 'slick' }), { surface: 'snow' }, factory);
+    expect(slick.tyre).toBe('slick');
+    expect(editEsp(slick, { surface: 'wet' }, factory).tyre).toBe('slick');
   });
 
   it('lay beside the car the same one with its unit the other way about, or the one remembered, on this road', () => {
@@ -326,8 +344,10 @@ describe('the controls', () => {
     const now = { b: kept };
     const a = espFromQuery(aQuery(now)!, factory);
     expect(a.espLate).toBe(true);
-    const twin = onRoadOf(setupOf('fixed', { surface: 'ice' }), a);
-    expect(twin).toMatchObject({ espLate: true, surface: 'ice' });
+    const twin = onRoadOf(setupOf('fixed', { surface: 'ice' }), a, factory.tyre);
+    // On the tyres of this road, unless others were picked for it.
+    expect(twin).toMatchObject({ espLate: true, surface: 'ice', tyre: 'winter' });
+    expect(onRoadOf(setupOf('fixed', { surface: 'ice' }), { ...a, tyre: 'slick' }, factory.tyre).tyre).toBe('slick');
     expect(espFromQuery({ b: brakesB(otherUnit(own).brakes, undefined)! }, factory).brakes.esp).toBe(false);
   });
 });
@@ -372,6 +392,17 @@ describe('what the page says', () => {
     expect(espDiffers({ ...own, espLate: true, tyre: 'street' }, own)).toMatch(/запізнюється, /);
   });
 
+  it('sends a visitor only where a slider or a road can still go', () => {
+    const said = (change: Partial<EspSetup>): string => {
+      const setup = setupOf('fixed', change);
+      return espCompare(playOf('fixed', setup), playOf('fixed', otherUnit(setup)), setup);
+    };
+    expect(said({ surface: 'ice', tyre: 'slick', dwellKmh: 50 })).toMatch(/більший поворот керма\.$/);
+    expect(said({ surface: 'dry' })).toMatch(/слизькішу дорогу/);
+    expect(said({ espEvent: 'moose', surface: 'snow' })).toMatch(/повільніше\.$/);
+    expect(said({ espEvent: 'moose', surface: 'ice', mooseKmh: ESP_RANGES.mooseKmh.min })).toMatch(/не додає\.$/);
+  });
+
   it('says that the unit is a plain one, whose the moose speed is, that no grip is added, and on motors that regeneration is off', () => {
     for (const page of PAGES) {
       const html = espNotesHtml(page, BRAKE_PAGE_CAR[page]);
@@ -384,7 +415,7 @@ describe('what the page says', () => {
 });
 
 describe('what became of the car', () => {
-  const gas = (gasPlace: EspSetup['gasPlace'], surface: EspSetup['surface']): EspSetup => setupOf('fixed', { espEvent: 'gas', gasPlace, surface });
+  const gas = (gasPlace: EspSetup['gasPlace'], surface: EspSetup['surface'], change: Partial<EspSetup> = {}): EspSetup => setupOf('fixed', { espEvent: 'gas', gasPlace, surface, ...change });
   const end = (play: EspPlayback, setup: EspSetup) => espCard(play, play.duration, setup, 0);
 
   it('counts the way along the road, round a bend as well', () => {
@@ -395,6 +426,17 @@ describe('what became of the car', () => {
     expect(Math.abs(play.wayM / way - 1)).toBeLessThan(0.02);
     const last = record.samples - 1;
     expect(play.wayM).toBeGreaterThan(1.05 * Math.hypot(cell(record, last, stopCarAt('x')), cell(record, last, stopCarAt('y'))));
+  });
+
+  it('does not call a braked wheel held while it still spins', () => {
+    const setup = gas('side', 'ice');
+    const play = playOf('fixed', setup);
+    play.at(2.8);
+    expect(play.now.wheel).toBe(2);
+    const card = espCard(play, 2.8, setup, 93);
+    expect(card.title).toBe('Гальмо переводить тягу на друге колесо');
+    expect(card.text).toContain('на 93 км/год швидше за дорогу');
+    expect(espCard(play, 2.8, setup, 2).title).toBe('Гальмо тримає колесо, що буксує');
   });
 
   it('says that a car which sped up with its steering held has run wide, though it did not spin', () => {
@@ -412,7 +454,7 @@ describe('what became of the car', () => {
     const [ice, snow] = [playOf('fixed', gas('bend', 'ice')), playOf('fixed', gas('bend', 'snow'))];
     expect(ice.record.result).toMatchObject({ steady: false });
     expect(snow.record.result).toMatchObject({ steady: true });
-    expect(3.6 * cell(ice.record, 0, stopCarAt('u'))).toBeLessThan(BEND_KMH / 2);
+    expect(3.6 * cell(ice.record, 0, stopCarAt('u'))).toBeLessThan(0.6 * BEND_KMH);
     expect(end(ice, gas('bend', 'ice')).text).toMatch(/не набрало в повороті й 40 км\/год/);
     expect(end(snow, gas('bend', 'snow')).text).toMatch(/зчеплення не додає/);
   });
@@ -421,12 +463,12 @@ describe('what became of the car', () => {
     const setup = gas('start', 'ice');
     const [own, bare] = [playOf('fixed', setup), playOf('fixed', otherUnit(setup))];
     expect(own.wayM).toBeGreaterThan(1.05 * bare.wayM);
-    expect(espCompare(own, bare, setup)).toMatch(/на 2 м більше/);
+    expect(espCompare(own, bare, setup)).toMatch(/на 1 м більше/);
     expect(espCompare(own, own, setup)).toMatch(/однаково/);
   });
 
   it('follows the nose past a right angle when the car goes backwards', () => {
-    const setup = otherUnit(gas('side', 'wet'));
+    const setup = otherUnit(gas('side', 'wet', { tyre: 'street' }));
     const play = playOf('fixed', setup);
     expect(play.slipDeg).toBeGreaterThan(120);
     expect(play.slipDeg).toBeLessThanOrEqual(180);

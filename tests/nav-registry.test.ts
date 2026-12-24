@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { DICTIONARIES, type DictionaryName } from '../src/i18n/dictionaries.ts';
 import { LOADER_EN } from '../src/i18n/en/loader.ts';
-import { lacksPage, neighbourHref, neighbours, SHORT_NAME, type SectionCatalogue } from '../src/shell/catalogue.ts';
+import { lacksPage, neighbourHref, neighbours, pageName, SHORT_NAME, type SectionCatalogue } from '../src/shell/catalogue.ts';
 import { itemNavModel, sceneToSay } from '../src/shell/nav.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
@@ -55,6 +55,14 @@ describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogu
       // An item's own address shows its first variant, its own example.
       if (item.variants.length) expect(catalogue.locate(route)?.variant, item.href).toBe(item.variants[0]!.id);
     }
+  });
+
+  it('names a page before its text comes, as the text will', async () => {
+    const pages = [...items.flatMap((i) => [i.href, ...i.variants.slice(1).map((v) => v.href)]), ...(OTHER_PAGES[id] ?? [])];
+    const named = pages.filter((href) => entry.kind(parseRoute(href)) === 'catalogue' && pageName(catalogue, parseRoute(href)));
+    expect(named).toEqual(expect.arrayContaining(items.map((i) => i.href)));
+    for (const href of named) expect((await entry.text!(parseRoute(href)))?.title, href).toBe(pageName(catalogue, parseRoute(href)));
+    for (const variant of items.flatMap((i) => i.variants.slice(1))) expect(pageName(catalogue, parseRoute(variant.href)), variant.href).toBeNull();
   });
 
   it.runIf(walks)('goes round the items with ← and →', () => {

@@ -12,7 +12,8 @@ import type { Chassis } from './chassis.ts';
 import { newWheelSample, type WheelSample } from './axle-tables.ts';
 import type { ChassisSim } from './chassis-sim.ts';
 import { PrescribedSim } from './prescribed-sim.ts';
-import { settle, type RollModel, type SteadyState } from './statics.ts';
+import type { RollModel } from './roll-model.ts';
+import { settle, type SteadyState } from './statics.ts';
 
 /** What the roll scene shows at one moment: the body, each wheel and how its load changed. Per corner FL, FR, RL, RR. */
 export interface RollState {

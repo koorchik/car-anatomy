@@ -12,7 +12,7 @@ import { LubeRunner, runLubrication, type LiveOil } from '../src/lubrication/run
 import { setupFor } from '../src/lubrication/scenario.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
-import { rollModel } from '../src/suspension/statics.ts';
+import { rollModel } from '../src/suspension/roll-model.ts';
 import { newLapSample, sampleLap } from '../src/vehicle/lap.ts';
 import { CrankRpm, DEG_PER_RAD, G, MetresPerS2, Radians, Seconds } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';

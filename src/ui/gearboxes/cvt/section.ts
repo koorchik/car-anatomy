@@ -11,15 +11,13 @@
 import type { Drive } from '../../../audio/drive.ts';
 import { carById } from '../../../data/cars.ts';
 import { buildCvtDrive } from '../../../data/car-drive.ts';
-import { engineFacts } from '../../../data/engines.ts';
-import { GEARBOX_PAGES } from '../../../data/gearboxes.ts';
 import { CVT_PAGE_CAR } from '../../../data/gearboxes/cvt.ts';
-import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
+
 import type { CvtMode } from '../../../drivetrain/control/cvt.ts';
 import type { CvtDrive } from '../../../drivetrain/cvt-car.ts';
 import { CvtRun, type CvtSample } from '../../../drivetrain/cvt-runs.ts';
 import { reductionRatio } from '../../../drivetrain/layouts/cvt.ts';
-import { ratioLimits, variatorLength } from '../../../drivetrain/variator.ts';
+import { ratioLimits } from '../../../drivetrain/variator.ts';
 import { buildEngine, type Engine } from '../../../engine/kinematics.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
@@ -34,9 +32,9 @@ import { dashHeight } from '../../widgets/dash-size.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
-import { figuresAction, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
+import { figuresAction, ownPageFrame } from '../page-frame.ts';
 import { demoTitle } from '../demo-card.ts';
-import { cvtArticleHtml } from './article.ts';
+import { cvtWords } from './first-text.ts';
 import { chartSvg } from './chart.ts';
 import { caption, cvtPhase, DEMO_MODES, ECO_CRUISE_KMH, ECO_PEDAL } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
@@ -46,7 +44,6 @@ import '../automatic/automatic.css';
 import './cvt.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
 
-const PAGE_ID = 'cvt';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.cvt;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front left and above, so both pulleys and the chain show. */
@@ -76,7 +73,6 @@ export class CvtSection implements Section {
   readonly solidLabel = t('Коробка');
   private ctx!: SectionContext;
   private root!: PageLookup;
-  private page!: GearboxPage;
   private cd!: CvtDrive;
   private engine!: Engine;
   private model: CvtModel | null = null;
@@ -127,7 +123,6 @@ export class CvtSection implements Section {
     this.ctx = ctx;
     this.root = pageLookup(ctx);
     registerParts(CVT_PARTS);
-    this.page = GEARBOX_PAGES.find((p) => p.id === PAGE_ID)!;
     this.cd = buildCvtDrive(CVT_PAGE_CAR);
     const limits = ratioLimits(this.cd.variator);
     const reduction = reductionRatio(this.cd.desc);
@@ -260,22 +255,9 @@ export class CvtSection implements Section {
   }
 
   private showPage(): void {
-    const record = this.page.base;
-    const car = carById(CVT_PAGE_CAR)!;
-    const facts = engineFacts(car.engine);
-    const engineName = facts?.engineCode ? facts.engineCode : this.engine.spec.example;
-    const href = `#/engines/${car.engine}`;
-    this.sub = gearboxSubHtml(record.name, car.name, { href, name: engineName, powerHp: facts?.powerHp ?? 0 }, (v) => num(v));
-    this.el('gbc-article').innerHTML = cvtArticleHtml({
-      page: this.page,
-      desc: this.cd.desc,
-      low: this.low,
-      high: this.high,
-      lengthMm: variatorLength(this.cd.variator),
-      car: { name: car.name, years: car.years, finalDrive: this.cd.cvt.finalDrive.ratio, massKg: car.massKg, tyre: car.tyre.size, zeroTo100S: car.published.zeroTo100S, vmaxKmh: car.published.vmaxKmh },
-      engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
-      modelZeroTo100S: this.zeroTo100,
-    });
+    const words = cvtWords(this.zeroTo100);
+    this.sub = words.sub;
+    this.el('gbc-article').innerHTML = words.html;
     this.renderModes();
   }
 

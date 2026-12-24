@@ -6,12 +6,15 @@
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import type { Ms, Ms2 } from '../src/brakes/units.ts';
+import { factoryBrakes } from '../src/brake-designer/defaults.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { roadShare } from '../src/brakes/grip.ts';
 import { withOwnBrakes } from '../src/car-designer/drive-brakes.ts';
 import { withStability } from '../src/car-designer/drive-stability.ts';
+import { onTyres } from '../src/car-designer/drive-tyres.ts';
 import { driveOf, type DriveBuild } from '../src/car-designer/drive.ts';
 import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
+import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { heatCarOf, heatRunOf } from '../src/data/brake-heat.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { brakeControlSpec } from '../src/drivetrain/control/brakes.ts';
@@ -242,30 +245,50 @@ describe("the lap's driver on brakes that give less", () => {
     expect(weak.last).toBeGreaterThan(cold.last + 0.5);
     expect(weak.widest).toBeLessThan(cold.widest + 0.5);
   }, LAPS_MS);
+
+  it('stays on the circuit from the first lap on drums far too small for the car', () => {
+    // The LuAZ's under the Civic: cold, the whole pedal gives half of what the plan asks, and hot a quarter.
+    const drums = withOwnBrakes(driveOf(resolveBuild({ ...factoryBuild('civic-type-r-fk8'), brakes: { design: factoryBrakes('luaz-969m') } })));
+    const { sim, load } = onCrank(drums, lapDriveSpec(drums, 1));
+    const lap = load.lap!;
+    expect(lap.counted).toBeLessThan(0.6);
+    let widest = 0;
+    for (let t = 0; t < 230 && lap.laps < 2; t += DT) {
+      sim.step(Seconds(DT));
+      widest = Math.max(widest, Math.abs(lap.offset));
+    }
+    expect(lap.laps).toBe(2);
+    expect(lap.counted).toBeLessThan(0.35);
+    // Half the road is 6 m wide; it was 44 m off it while the last light touch before a bend undid what the driver had learnt.
+    expect(widest).toBeLessThan(4);
+  }, LAPS_MS);
 });
 
 describe('the stability and the traction control in the drive', () => {
   const own = withOwnBrakes(drives[GT4]);
   const d = withStability(own);
-  const road = (load: VehicleLoad, surface: SurfaceId): void => {
-    const mu = roadShare(d.perf.car.tyre.id, surface);
+  const road = (load: VehicleLoad, surface: SurfaceId, tyre = d.perf.car.tyre.id): void => {
+    const mu = roadShare(tyre, surface);
     load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [mu, mu, mu, mu] });
   };
   const esp = (load: VehicleLoad, on: boolean): void => load.command({ kind: 'vehicle', action: 'esp', on });
   const aids = (load: VehicleLoad) => vehicleFrame(load).brakes!.aids!;
-  /** The lap's driver at `pace` on a road, until the car has gone `laps` round: the last one's time and what they did in it. */
+  /** The lap's driver at `pace` on a road, until the car has gone `laps` round: the last one's time and what they did in it, s with a wheel braked too. */
   const lap = (pace: number, on: boolean, surface: SurfaceId = 'dry', laps = 2, of = d) => {
     const { sim, load } = onCrank(of, lapDriveSpec(of, pace));
     esp(load, on);
-    road(load, surface);
+    road(load, surface, of.perf.car.tyre.id);
     let before = 0;
+    let braked = 0;
     let widest = 0;
     for (let t = 0; t < 400 && load.lap!.laps < laps; t += DT) {
       sim.step(Seconds(DT));
-      if (load.lap!.laps < laps - 1) before = load.brakes!.aids!.frame().count;
+      const frame = load.brakes!.aids!.frame();
+      if (load.lap!.laps < laps - 1) before = frame.count;
+      else if (frame.braked.some((since) => since === 0)) braked += DT;
       widest = Math.max(widest, Math.abs(load.lap!.offset));
     }
-    return { laps: load.lap!.laps, time: load.lap!.lastLap, count: aids(load).count - before, widest };
+    return { laps: load.lap!.laps, time: load.lap!.lastLap, count: aids(load).count - before, braked, widest };
   };
 
   it('are only on a car whose record says it had them, and the figures of the builder are without', () => {
@@ -277,8 +300,10 @@ describe('the stability and the traction control in the drive', () => {
     const civic = driveOf(factoryBuild('civic-type-r-fk8'));
     expect(withStability(civic)).toBe(civic);
     // The unit knows this chassis: the speed at which it answers the steering the most is a road car's.
-    expect(d.spec.brakes!.stability!.characteristic * 3.6).toBeGreaterThan(60);
-    expect(d.spec.brakes!.stability!.characteristic * 3.6).toBeLessThan(130);
+    const { frontM, rearM, frontSlip, rearSlip } = d.spec.brakes!.stability!.handling;
+    const characteristic = Math.sqrt((frontM + rearM) / (frontSlip - rearSlip));
+    expect(characteristic * 3.6).toBeGreaterThan(60);
+    expect(characteristic * 3.6).toBeLessThan(130);
     // The rear axle's device is the one the car has: none of its torque goes unspent by the brake.
     expect(d.spec.brakes!.traction!.axles.map(({ wheels }) => wheels)).toEqual([[RL, RL + 1]]);
   });
@@ -297,9 +322,8 @@ describe('the stability and the traction control in the drive', () => {
     expect(off!.load.brakes!.system.heatJ).toEqual(without!.load.brakes!.system.heatJ);
     expect(aids(off!.load)).toMatchObject({ on: false, count: 0, cut: Infinity });
     expect(aids(on!.load).count).toBeGreaterThan(0);
-    // And with them the same driver on the same snow is ahead: 238 m into the lap against 218, of which either spends the first
-    // seconds on wheels that spin.
-    expect(on!.load.lap!.s).toBeGreaterThan(1.05 * off!.load.lap!.s);
+    // The driver minds his own foot on snow, so he is as far without them.
+    expect(on!.load.lap!.s).toBeGreaterThan(0.99 * off!.load.lap!.s);
   }, RUNS_MS);
 
   it.each(['dry', 'snow'] as const)('sleep through the run 0–100–0, %s', (surface) => {
@@ -367,19 +391,26 @@ describe('the stability and the traction control in the drive', () => {
     expect(lap(0.7, true).count).toBe(0);
   }, LAPS_MS);
 
-  // Counted: 8 on the flying lap at the full pace on either tyre, in the bends the driver takes at the car's limit. On road tyres,
-  // which the control was set on, they cost 0.2 s. On its own semi-slicks the car turns up to a tenth more at 0.7 g than its
-  // characteristic speed says, the control takes that for oversteer, and they cost 1.8 s (docs/brake-model.md).
-  it.each([['street', 1.005], ['semi', 1.03]] as const)("at the limit cost the lap's driver little, on %s", (tyre, most) => {
-    const build = factoryBuild(GT4);
-    const of = tyre === 'semi' ? d : withStability(withOwnBrakes(driveOf({ ...build, tyre: { id: tyre, size: '295/30 ZR20', other: '245/35 ZR20' } })));
+  // Clean laps at the full pace: the control hears the car a few times in the bends that the driver takes at the limit, and
+  // brakes a wheel for half a second to a second and a half of them, 0.0 to 0.2 s of the lap's time (docs/brake-model.md).
+  it.each(['semi', 'street', 'slick'] as const)("at the limit of a dry road cost the lap's driver next to nothing, on %s", (tyre) => {
+    const of = tyre === d.perf.car.tyre.id ? d : withStability(withOwnBrakes(driveOf(onTyres(factoryBuild(GT4), { id: tyre }))));
     expect(of.perf.car.tyre.id).toBe(tyre);
     const [off, on] = [lap(1, false, 'dry', 2, of), lap(1, true, 'dry', 2, of)];
-    expect(off.count).toBe(0);
-    expect(on.count).toBeGreaterThan(0);
-    expect(on.count).toBeLessThanOrEqual(10);
-    expect(on.time / off.time).toBeLessThan(most);
-    expect(on.widest).toBeLessThan(off.widest + 0.3);
+    expect(off.braked).toBe(0);
+    expect(on.braked).toBeLessThan(2);
+    expect(on.time - off.time).toBeLessThan(0.4);
+    expect(on.widest).toBeLessThan(off.widest + 0.5);
+  }, LAPS_MS);
+
+  it("bring the lap's driver round on ice sooner and closer to his line than his own care does", () => {
+    // 257 s against 272, and 0.8 m off the line against 3.7.
+    const of = withStability(withOwnBrakes(driveOf(onTyres(factoryBuild(GT4), { id: 'winter' }))));
+    const [off, on] = [lap(1, false, 'ice', 1, of), lap(1, true, 'ice', 1, of)];
+    expect([off.laps, on.laps]).toEqual([1, 1]);
+    expect(on.time).toBeLessThan(0.97 * off.time);
+    expect(on.widest).toBeLessThan(1.5);
+    expect(on.widest).toBeLessThan(off.widest);
   }, LAPS_MS);
 
   it("let the lap's driver round on snow, who plans for the road he is on", () => {

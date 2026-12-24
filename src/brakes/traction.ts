@@ -4,7 +4,8 @@
 //                on to the one that grips: the electronic differential lock. Its law is edlOnAxle of
 //                src/drivetrain/control/brakes.ts and nothing else; here its torque becomes a pressure of the pump;
 //   the engine   when both wheels of a driven axle slip past their tyres' peak there is nobody to pass torque on to, and
-//                the engine has to give less: BrakeDemand.engineNm.
+//                the engine has to give less: BrakeDemand.engineNm. So it has to when one wheel runs away from a brake
+//                that holds it with all it may: the other wheel gets no more from a faster one, and the rest is only heat.
 // A car whose driveline has an EDL of its own (DrivelineControl) keeps that one: `locks` is false while it is switched on,
 // so no wheel is braked for its spin by both.
 //
@@ -22,7 +23,9 @@
 // (abs.ts), it takes the road for a dry one until a wheel is at its limit; from then on what the car gains shows what the
 // road gives. Only the driven wheels push, so along the car that counts by the share of the weight on them. In a bend the
 // tyre has that much less left for the push, and the slip held is as much less, down to LEAST_IN_BEND; and the sideways
-// force counts BEND_MARGIN times, so that the rear axle never has to give up the last of it.
+// force counts BEND_MARGIN times, so that the rear axle never has to give up the last of it. On a straight an axle is past
+// its peak when both of its wheels are, for one that spins is the brake's work; in a bend the inside wheel's spin takes
+// the axle's grip across as well, so there the wheel that slips more is the one that counts, and the quick part is quicker.
 //
 // The bound on the engine is a share of what it gave when the wheels broke away, turned up and down by the slip's error in
 // shares of itself: a road ten times as slippery asks for a tenth of the torque, and the loop is as quick on it:
@@ -60,6 +63,9 @@ export interface TractionSpec {
 
 /** Both wheels of an axle past this many times the slip of their peak, and the engine is held back. @source brakes/traction-gains */
 const CUTS_OVER_PEAK = 1.2;
+/** A wheel this much faster than the road, m/s, under a brake that gives all it may, and the engine is held back: some way
+ *  past the spin at which the EDL's own law asks for all of it. @source brakes/traction-gains */
+const MOST_SPIN_MS = 6 as Ms;
 /** Below this speed a slip is counted over it, m/s: that of a car that hardly moves has no meaning, and the start needs some. @source brakes/traction-gains */
 export const CRAWL_MS = 3 as Ms;
 /** The bound's integral: its time, s, and the most the slip counts for over the peak, in peaks. @source brakes/traction-gains */
@@ -68,6 +74,8 @@ const RESET_S = 0.3 as S;
 const MOST_OVER = 2;
 /** The bound's quick part, a share of it for each peak of slip too many. @source brakes/traction-gains */
 const GAIN = 0.3;
+/** The same in a bend that takes BEND_TAKES_IT of the grip: twice too much slip shuts the engine. @source brakes/traction-bend */
+const GAIN_IN_BEND = 0.6;
 /** Time constant of the slip the bound hears, s. @source brakes/traction-gains */
 const FILTER_S = 0.05 as S;
 /** The loop has asked for this share of the torque it had, and the slip has not changed: the wheels roll. @source brakes/traction-rolling */
@@ -82,8 +90,9 @@ const GIVES_WAY_S = 0.1 as S;
 const BINDS = 0.95;
 /** After so long of that the engine is let go, s. @source brakes/traction-gains */
 const IDLE_S = 0.5 as S;
-/** The least share of the peak's slip that is held in a bend. @source brakes/traction-gains */
-const LEAST_IN_BEND = 0.1;
+/** The least share of the peak's slip that is held in a bend: it costs a tyre at its limit a twentieth of its sideways force, and less than that
+ *  would hold the engine back from every car at the limit of a dry road. @source brakes/traction-gains */
+const LEAST_IN_BEND = 0.3;
 /** The sideways force counts this many times against the grip. @source brakes/traction-gains */
 const BEND_MARGIN = 1.2;
 /** No road gives less than this share of a dry one: ice. @source brakes/traction-gains */
@@ -99,9 +108,11 @@ const NEAR_IDLE = 0.3;
 /** Two wheels that roll may read this share apart, by their tyres' radii: so much is no slip. @source brakes/traction-gains */
 const RADII_APART = 0.01;
 /** With no wheel that rolls freely the estimated speed is off by this share at times: so much is no slip there. @source brakes/traction-rolling */
-const ESTIMATE_OFF = 0.03;
-/** A bend that takes this share of the grip leaves nothing of that: there the rear axle needs its grip more. @source brakes/traction-rolling */
+const ESTIMATE_OFF = 0.025;
+/** A bend that takes this share of the grip leaves nothing of that, and there the axle is judged by its wheel that slips more: it needs its grip across. @source brakes/traction-rolling */
 const BEND_TAKES_IT = 0.5;
+/** Up to this share it is a straight: a car whose sides grip unlike each other drifts so much. @source brakes/traction-bend */
+const BEND_BEGINS = 0.1;
 /** More pressure than this from the foot is a driver who brakes, Pa. @source brakes/traction-gains */
 const FOOT_PA = (0.5 * PA_PER_BAR) as Pa;
 
@@ -123,8 +134,12 @@ export class TractionControl implements BrakeController {
   private road = 1;
   /** How far past the peak the driven wheels are, in peaks, through the filter. */
   private over = 0;
+  /** It is one wheel's spin the engine is held for, while the other one of its axle grips. */
+  private oneSide = false;
   /** What a bend leaves the tyres for the push, as a share of their grip. */
   private along = 1;
+  /** How much of a bend it is: 0 up to BEND_BEGINS of the grip, 1 once it takes BEND_TAKES_IT of it. */
+  private bend = 0;
   /** How much faster than the estimate the road goes under each wheel, by what the wheels say, m/s. */
   private readonly ahead = new Float64Array(WHEELS);
   /** The slip, in peaks, when the wheels last came back, 0 while they hold; and the share the loop has cut the engine to since. */
@@ -270,7 +285,10 @@ export class TractionControl implements BrakeController {
   }
 
   private engine(sense: Readonly<BrakeSense>, demand: BrakeDemand, dt: S): void {
-    const over = this.overPeak(sense);
+    const both = this.overPeak(sense);
+    const one = this.overBrake(sense);
+    this.oneSide = one > Math.max(0, both);
+    const over = this.oneSide ? one : both;
     const { engineNm } = sense;
     this.carried = Math.max(over < 1 ? engineNm : 0, this.carried * Math.exp(-dt / CARRIED_S));
     this.passed += (1 - Math.exp(-dt / PASSED_S)) * (Math.max(0, sense.passedNm) - this.passed);
@@ -281,7 +299,7 @@ export class TractionControl implements BrakeController {
     }
     this.over += (1 - Math.exp(-dt / FILTER_S)) * (over - this.over);
     const e = Math.max(-MOST_OVER, Math.min(1, 1 - this.over));
-    const quick = Math.max(0, 1 + GAIN * Math.min(0, e));
+    const quick = Math.max(0, 1 + (GAIN + (GAIN_IN_BEND - GAIN) * this.bend) * Math.min(0, e));
     // Less is asked than the bound allows, by the driver or by a gearbox that shifts: there is nothing to give back.
     const waits = engineNm < BINDS * quick * this.bound;
     this.idle = waits ? this.idle + dt : 0;
@@ -289,33 +307,45 @@ export class TractionControl implements BrakeController {
       this.letGo();
       return;
     }
-    if (!waits) {
-      // The wheels are at the road's limit only while the bound is what holds them.
+    if (!waits && !this.oneSide) {
+      // The wheels are at the road's limit only while the bound is what holds them, and both of them.
       const gives = Math.hypot(sense.ax / this.weight, sense.ay) / this.dryGrip;
       this.road += (1 - Math.exp(-dt / LEARNS_S)) * (Math.min(1, gives) - this.road);
     }
     if (e < 0 || !waits) this.bound = Math.max(LEAST_BOUND, Math.min(this.bound, this.along * this.passed), this.bound * Math.exp((dt * e) / RESET_S));
-    if (this.rolling.length === 0) this.watchCut(sense, dt);
+    if (this.rolling.length === 0 && !this.oneSide) this.watchCut(sense, dt);
     demand.engineNm = Math.min(demand.engineNm, quick * this.bound) as Nm;
   }
 
-  /** How far the driven axle that slips the most is past its peak, in peaks, by the lesser slip of its two wheels. */
+  /** How far the wheel that spins the most runs away from a brake at its most, in MOST_SPIN_MS; 0 with none. */
+  private overBrake(sense: Readonly<BrakeSense>): number {
+    if (!this.locks) return 0;
+    let most = 0;
+    for (const { wheels, edlNm } of this.axles)
+      for (const w of wheels) if (edlNm > 0 && this.asked[w]! >= edlNm) most = Math.max(most, (sense.wheel[w]! - this.under[w]!) / MOST_SPIN_MS);
+    return most;
+  }
+
+  /** How far the driven axle that slips the most is past its peak, in peaks: by the lesser slip of its two wheels on a straight, by the greater in a bend. */
   private overPeak(sense: Readonly<BrakeSense>): number {
     const road = Math.max(LEAST_ROAD, this.road);
     const across = (BEND_MARGIN * Math.abs(sense.ay)) / (this.dryGrip * road);
     this.along = Math.max(LEAST_IN_BEND, Math.sqrt(Math.max(0, 1 - across * across)));
     const holds = road * this.along;
+    this.bend = Math.max(0, Math.min(1, (across - BEND_BEGINS) / (BEND_TAKES_IT - BEND_BEGINS)));
     const none = Math.max(RADII_APART, this.noSlip * (1 - across / BEND_TAKES_IT));
     let most = -Infinity;
     for (const { wheels } of this.axles) {
-      let least = Infinity;
-      for (const w of wheels) {
-        const slip = (sense.wheel[w]! - this.under[w]!) / Math.max(CRAWL_MS, this.under[w]!) - none;
-        least = Math.min(least, slip / (holds * this.peak[w]!));
-      }
-      most = Math.max(most, least);
+      const [l, r] = wheels;
+      const [a, b] = [this.peaks(sense, l), this.peaks(sense, r)];
+      most = Math.max(most, (Math.min(a, b) + this.bend * Math.abs(a - b) - none / this.peak[l]!) / holds);
     }
     return most;
+  }
+
+  /** A wheel's slip in its tyre's own peaks on a dry road. */
+  private peaks(sense: Readonly<BrakeSense>, w: number): number {
+    return (sense.wheel[w]! - this.under[w]!) / Math.max(CRAWL_MS, this.under[w]!) / this.peak[w]!;
   }
 
   carry(state: State): void {

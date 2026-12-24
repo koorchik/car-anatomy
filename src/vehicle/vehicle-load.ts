@@ -194,6 +194,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     this.dct?.setMode(mode);
     if (this.driveline?.coupling) this.driveline.coupling.mode = mode && mode.coupling;
     this.control.idleRaiseRpm = mode?.idleRaiseRpm ?? 0 as CrankRpm;
+    if (this.brakes?.stability) this.brakes.stability.bands = mode?.espBands ?? 1;
     if (!this.launch) return;
     this.launch.how = mode?.launch ?? null;
     this.launch.swapTime = (mode?.shift.time ?? 1) as Seconds;
@@ -250,7 +251,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     this.driveline?.afterStep(s, bus, dt);
     this.brakes?.afterStep(bus, this.chassis.v, dt);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.brakingMu, this.chassis.v, this.chassis.ax, dt);
-    this.lap?.afterStep(this.control, bus, this.drivenTyre, this.amt?.active);
+    this.lap?.afterStep(this.control, bus, this.drivenTyre, dt, this.amt?.active);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
     this.rattle?.update(s, dt);
   }

@@ -9,13 +9,16 @@
 // nothing of the page ever finds it.
 
 import { t } from '../i18n/t.ts';
+import { onePanel } from './phone.ts';
+import { stageShort, stageTight } from './stage-words.ts';
 import { backLabel, backToCar, crumbTabs, menuItems, onCar, sectionLabel, tabLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
 import { sectionQuery, type Route } from './routes.ts';
 
-/** What a section tells of a route without its 3D: a chunk of its own with no styles (SectionEntry.text). Plain text but `html`. */
+/** What a section tells of a route without its 3D: a chunk of its own with no styles (SectionEntry.text). Plain text but `sub` and `html`. */
 export interface FirstText {
   title: string;
+  /** Markup allowed, as in the shell's own title block (TitleState.sub): the engine's link under a gearbox's name. */
   sub?: string;
   /** The right panel: its heading, whether its tabs stand under it, the note about the models and the page's own article. */
   panel?: { heading: string; tabs: boolean; note: string; html: string };
@@ -32,15 +35,26 @@ export interface FramePlace {
 
 /** The dash of a phone (src/ui/widgets/dash-size.ts, which the tests hold this to). */
 const PHONE_DASH = 176;
+/** The top bar over the stage, px: --top-h of base.css. */
+const TOP_BAR = 52;
 
 /**
  * Where the panels of a route's page will stand. A section's own layout says it, but comes with its code; this is the
- * little the frame needs of it, and a page it is wrong about only moves its edges once when it comes.
+ * little the frame needs of it, and a page it is wrong about only moves its edges once when it comes. `narrow` is a
+ * computer's window too narrow for both side panels (onePanel), where one of them folds.
  */
-export function framePlace(route: Route, small = false): FramePlace {
+export function framePlace(route: Route, small = false, narrow = false): FramePlace {
   const place = desktopPlace(route);
-  return small ? { right: 0, left: 0, dash: place.dash ? PHONE_DASH : 0 } : place;
+  if (small) return { right: 0, left: 0, dash: place.dash ? PHONE_DASH : 0 };
+  if (!narrow || !place.left || !place.right) return place;
+  return keepsFigures(route) ? { ...place, right: 0 } : { ...place, left: 0 };
 }
+
+/** Pages whose one panel in a narrow window is the figures on the left, not the article: they shut the right one themselves. */
+const keepsFigures = ({ section, page, path }: Route): boolean =>
+  (section === 'brakes' && page === 'catalogue') ||
+  (section === 'drivetrains' && (page === 'catalogue' || page === 'pair')) ||
+  (section === 'gearboxes' && page === 'catalogue' && ['automatic', 'power-split', 'differential'].includes(path[0] ?? ''));
 
 function desktopPlace({ section, page, path, query }: Route): FramePlace {
   const designer = page === 'designer';
@@ -109,16 +123,16 @@ const progressHtml = (): string =>
   `<div class="boot-progress"><p><span role="status">${t('Завантажую сторінку…')}</span> <span class="boot-share" aria-hidden="true"></span></p><div class="boot-bar" role="progressbar" aria-label="${t('Завантажую сторінку…')}" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>`;
 
 /** The whole frame of a route's page, with its text once that is here. */
-export function bootFrameHtml(route: Route, sections: readonly SectionEntry[], link: Link, small: boolean, text: FirstText | null = null): string {
+export function bootFrameHtml(route: Route, sections: readonly SectionEntry[], link: Link, small: boolean, text: FirstText | null = null, narrow = false): string {
   const bar = barHtml(route, sections, link);
   if (route.section === 'home') {
     return `${bar}<main class="home-main"><section class="home-hero"><div class="hero-text"><p class="hero-kicker">${t('Інтерактивна база знань')}</p><h1>${t('Як влаштований автомобіль')}</h1><p class="hero-lead">${t('Каталог двигунів, коробок передач, приводів, підвісок, шин, гальм і цілих авто в 3D: покрути, запусти, послухай, поміряй. Переходь від типу до типу й порівнюй, а в конструкторах збери власне авто.')}</p><div class="boot-actions"></div></div></section></main>${progressHtml()}`;
   }
-  const place = framePlace(route, small);
+  const place = framePlace(route, small, narrow);
   const name = text?.title ?? frameName(route, sections);
   return [
     bar,
-    `<main><div class="engine-name">${crumbsHtml(route, sections, link)}<h1>${esc(name)}</h1>${text?.sub ? `<p class="boot-sub">${esc(text.sub)}</p>` : ''}</div>`,
+    `<main><div class="engine-name">${crumbsHtml(route, sections, link)}<h1>${esc(name)}</h1>${text?.sub ? `<p class="boot-sub">${text.sub}</p>` : ''}</div>`,
     text?.card ? cardHtml(text.card) : small && text?.panel ? `<section class="boot-card boot-article" tabindex="0">${text.panel.html}</section>` : '',
     `${progressHtml()}</main>`,
     place.left ? '<div class="boot-left"></div>' : '',
@@ -126,6 +140,9 @@ export function bootFrameHtml(route: Route, sections: readonly SectionEntry[], l
     place.dash ? '<div class="boot-dash"></div>' : '',
   ].join('');
 }
+
+/** An article on the screen this long is being read. */
+const READING_MS = 2000;
 
 /** The frame in the document. */
 export class BootFrame {
@@ -136,7 +153,10 @@ export class BootFrame {
   private route: Route | null = null;
   private words: FirstText | null = null;
   private small = false;
+  private narrow = false;
   private share: number | null = null;
+  /** When the article came to stand before the visitor, ms of performance.now(). */
+  private articleAt: number | null = null;
 
   constructor(doc: Document, sections: readonly SectionEntry[], link: Link, isSmall: () => boolean) {
     this.el = doc.createElement('div');
@@ -154,14 +174,21 @@ export class BootFrame {
   draw(route: Route, text: FirstText | null = null): void {
     this.route = route;
     this.words = text;
+    this.articleAt = null;
     const small = (this.small = this.isSmall());
-    const place = framePlace(route, small);
+    const narrow = (this.narrow = onePanel());
+    const place = framePlace(route, small, narrow);
     const el = this.el;
     el.className = route.section === 'home' ? 'boot home' : 'boot';
     for (const [name, px] of [['--panel-w', place.right], ['--left-w', place.left], ['--dash-h', place.dash]] as const) el.style.setProperty(name, `${px}px`);
     const width = el.ownerDocument.documentElement.clientWidth || 1;
     el.style.setProperty('--stage-x', `${((place.left + (width - place.left - place.right) / 2) / width) * 100}%`);
-    el.innerHTML = bootFrameHtml(route, this.sections, this.link, small, text);
+    const { clientHeight, clientWidth } = el.ownerDocument.documentElement;
+    // The page's name is as large as the page will have it: smaller on a stage with little room.
+    const stage = { width: clientWidth - place.left - place.right, height: clientHeight - place.dash - TOP_BAR };
+    el.classList.toggle('stage-tight', !small && stageTight(stage));
+    el.classList.toggle('stage-short', !small && stageShort(stage));
+    el.innerHTML = bootFrameHtml(route, this.sections, this.link, small, text, narrow);
     if (!el.isConnected) el.ownerDocument.body.append(el);
     this.progress(this.share);
   }
@@ -173,8 +200,9 @@ export class BootFrame {
   text(route: Route, text: FirstText | null): void {
     if (!text || !this.shown || this.route !== route) return;
     this.words = text;
+    if (text.panel && !this.small) this.articleAt ??= performance.now();
     const next = this.el.ownerDocument.createElement('div');
-    next.innerHTML = bootFrameHtml(route, this.sections, this.link, this.small, text);
+    next.innerHTML = bootFrameHtml(route, this.sections, this.link, this.small, text, this.narrow);
     const progress = this.el.querySelector('.boot-progress');
     if (progress) next.querySelector('.boot-progress')!.replaceWith(progress);
     else next.querySelector('.boot-progress')!.remove();
@@ -184,9 +212,14 @@ export class BootFrame {
     this.el.append(...next.children);
   }
 
-  /** The window turned into a phone's or out of it: the frame takes the other layout, as the page will. */
+  /** The window turned into a phone's or a one-panel one, or out of it: the frame takes the other layout, as the page will. */
   resized(): void {
-    if (this.shown && this.route && this.isSmall() !== this.small) this.draw(this.route, this.words);
+    if (this.shown && this.route && (this.isSmall() !== this.small || onePanel() !== this.narrow)) this.draw(this.route, this.words);
+  }
+
+  /** The visitor has the article before them long enough to be reading it: the page keeps it open (Shell.start). */
+  get reading(): boolean {
+    return this.shown && this.articleAt !== null && performance.now() - this.articleAt >= READING_MS;
   }
 
   /** How much of the page's code has come, 0 to 1; null while nobody can tell. */
@@ -213,7 +246,12 @@ export class BootFrame {
     const doc = this.el.ownerDocument;
     this.el.remove();
     if (!read) return;
-    const article = [...doc.querySelectorAll<HTMLElement>('#panel .panel-scroll')].find((el) => el.offsetParent !== null);
-    if (article) article.scrollTop = read;
+    // An article that is a chunk of its own is written a moment after the page stands.
+    const goOn = (frames: number): void => {
+      const article = [...doc.querySelectorAll<HTMLElement>('#panel .panel-scroll')].find((el) => el.offsetParent !== null);
+      if (article) article.scrollTop = read;
+      if (frames && !article?.scrollTop) requestAnimationFrame(() => goOn(frames - 1));
+    };
+    goOn(10);
   }
 }

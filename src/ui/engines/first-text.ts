@@ -9,7 +9,7 @@ import { t } from '../../i18n/t.ts';
 import type { FirstText } from '../../shell/boot-frame.ts';
 import { modelNoteHtml } from '../../shell/model-note.ts';
 import type { Route } from '../../shell/routes.ts';
-import { articleHtml } from '../article.ts';
+import { articleHtml, escapeHtml } from '../article.ts';
 import { catalogueEngineId, DEFAULT_ENGINE } from './routes.ts';
 
 /** The engine a catalogue address asks for. A variant that no longer exists falls back to its page rather than to another engine. */
@@ -26,5 +26,6 @@ export function engineHeading(spec: EngineSpec): { title: string; sub: string } 
 export function firstText(route: Route): FirstText | null {
   if (route.page !== 'catalogue') return null;
   const spec = routeEngine(route);
-  return { ...engineHeading(spec), panel: { heading: t('Про двигун'), tabs: true, note: modelNoteHtml(), html: articleHtml(buildEngine(spec)) } };
+  const { title, sub } = engineHeading(spec);
+  return { title, sub: escapeHtml(sub), panel: { heading: t('Про двигун'), tabs: true, note: modelNoteHtml(), html: articleHtml(buildEngine(spec)) } };
 }

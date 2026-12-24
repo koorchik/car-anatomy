@@ -14,7 +14,6 @@
 
 import type { Drive } from '../../../audio/drive.ts';
 import { buildPowerSplitDrive } from '../../../data/car-drive.ts';
-import { engineFacts } from '../../../data/engines.ts';
 import { GEARBOX_PAGES } from '../../../data/gearboxes.ts';
 import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
 import type { PowerSplitDesc } from '../../../drivetrain/layouts/power-split.ts';
@@ -42,9 +41,9 @@ import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, powerSplitKeys } from '../keys.ts';
-import { figuresAction, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
+import { figuresAction, ownPageFrame, tableDriveModes } from '../page-frame.ts';
 import { demoTitle, resultLine, showResult } from '../demo-card.ts';
-import { powerSplitArticleHtml } from './article.ts';
+import { powerSplitWords } from './first-text.ts';
 import { powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml, toolsHtml } from './markup.ts';
 import { powerSplitNomogramSvg } from './nomogram-svg.ts';
@@ -280,25 +279,9 @@ export class PowerSplitSection implements Section {
   // ---- The page ----
 
   private showPage(): void {
-    const record = this.page.base;
-    const facts = engineFacts(this.pd.car.engine);
-    const engineName = facts?.engineCode ? facts.engineCode : this.engine.spec.example;
-    const href = `#/engines/${this.pd.car.engine}`;
-    const carName = `${this.pd.car.name} (XW30)`;
-    this.sub = gearboxSubHtml(record.name, carName, { href, name: engineName, powerHp: facts?.powerHp ?? 0 }, (v) => num(v));
-    const kin = this.pd.kin;
-    this.el('gbp-article').innerHTML = powerSplitArticleHtml({
-      page: this.page,
-      desc: this.desc,
-      ringToDiff: kin.ring,
-      mg2Reduction: Math.abs(kin.mg2 / kin.ring),
-      stillKmh: [mg1StillKmh(kin, CrankRpm(1000), Metres(this.radius)), mg1StillKmh(kin, CrankRpm(2000), Metres(this.radius))],
-      battery: this.pd.hybrid.battery,
-      systemKw: this.pd.hybrid.control.systemKw,
-      evMaxKmh: this.pd.hybrid.control.evMaxKmh,
-      car: { name: carName, years: this.pd.car.years.replace('-', '–') },
-      engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
-    });
+    const words = powerSplitWords();
+    this.sub = words.sub;
+    this.el('gbp-article').innerHTML = words.html;
     // On the table the car rolls at 30 km/h from the start, but not for a visitor who asks for less motion.
     if (this.ctx.time.calm) this.tableKmh = 0;
     (this.el('gbp-speed') as HTMLInputElement).value = String(this.tableKmh);

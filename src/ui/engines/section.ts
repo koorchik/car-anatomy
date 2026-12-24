@@ -72,6 +72,8 @@ export class EnginesSection implements Section {
   /** Before the first start the mechanism turns gently so the page isn't dead on arrival. */
   demoMode = true;
   onDesigner = false;
+  /** The page the engine on the stage was framed for. */
+  private framedOn: ShownPage | null = null;
   reducedMotion = false;
   private shake = 0.45;
   /** The freeze the camera has gone home for (see TimeControl.frozen). */
@@ -373,16 +375,19 @@ export class EnginesSection implements Section {
   /** Puts the engine's model on the stage, framed as its page frames it. */
   placeModel(model: EngineModel, keepCamera: boolean): void {
     const next = this.engine;
+    const page = this.shownPage();
     // A rotary explains itself from the front, a piston engine from a three-quarter view.
     // The same scale for a whole page, or for a design as its sliders move, so that size can be seen.
     const onSump = this.sump.on;
     this.ctx.stage.setModel(model, {
       home: next.isRotary ? [0.34, 0.22, 1] : onSump ? [0.95, 0.1, 0.7] : undefined,
       keepCamera,
-      keepScale: true,
+      // A design and a page of the catalogue are framed each in its own way, so neither takes the other's scale.
+      keepScale: page === this.framedOn,
       frameScale: this.onDesigner || onSump ? 1 : this.catalogue.pageFrameScale(next),
       wholeWidth: true,
     });
+    this.framedOn = page;
   }
 
   setPanel(open: boolean): void {

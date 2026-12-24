@@ -16,10 +16,9 @@
 import type { Drive } from '../../../audio/drive.ts';
 import { AUTOMATIC_CAR } from '../../../data/gearboxes/automatic.ts';
 import { GEARBOX_PAGES } from '../../../data/gearboxes.ts';
-import { engineById, engineFacts } from '../../../data/engines.ts';
+import { engineById } from '../../../data/engines.ts';
 import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
 import { gearboxSpec } from '../../../drivetrain/catalogue.ts';
-import type { PlanetaryDesc } from '../../../drivetrain/layouts/planetary.ts';
 import { PlanetaryTable } from '../../../drivetrain/planetary-table.ts';
 import { buildGearbox, type Gearbox, type StateInfo } from '../../../drivetrain/topology.ts';
 import type { ConverterLabRun } from '../../../drivetrain/converter-lab.ts';
@@ -44,9 +43,9 @@ import { EngineColumn } from '../engine-column.ts';
 import { ShowNote, tableRevs } from '../table-show.ts';
 import { automaticDriveKeys, gearboxKeys, OWN_KEY_CONTEXTS } from '../keys.ts';
 import { SLOW_RPM_DEFAULT } from '../markup.ts';
-import { figuresAction, gearboxSubHtml, ownPageFrame, tableDriveModes } from '../page-frame.ts';
+import { figuresAction, ownPageFrame, tableDriveModes } from '../page-frame.ts';
 import { CardBody, demoTitle, failedStep, loadingStep } from '../demo-card.ts';
-import { automaticArticleHtml } from './article.ts';
+import { automaticWords } from './first-text.ts';
 import { ConverterLabUi } from './converter-lab-ui.ts';
 import { automaticShiftCases, shiftLabHtml, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
 import { AutomaticCarMode } from './car-mode.ts';
@@ -89,7 +88,6 @@ export class AutomaticSection implements Section {
   private ctx!: SectionContext;
   private root!: PageLookup;
   private page!: GearboxPage;
-  private desc!: PlanetaryDesc;
   private box!: Gearbox;
   private engine!: Engine;
   private table!: PlanetaryTable;
@@ -152,7 +150,6 @@ export class AutomaticSection implements Section {
     registerParts(PLANETARY_PARTS);
     this.page = GEARBOX_PAGES.find((p) => p.id === PAGE_ID)!;
     if (this.page.base.layout.kind !== 'planetary') throw new Error(`${PAGE_ID}: not a planetary box`);
-    this.desc = this.page.base.layout.desc;
     this.box = buildGearbox(gearboxSpec(this.page.base));
     this.table = new PlanetaryTable(this.box);
     this.table.select('1');
@@ -360,20 +357,9 @@ export class AutomaticSection implements Section {
   // ---- The page ----
 
   private showPage(): void {
-    const record = this.page.base;
-    const facts = engineFacts(AUTOMATIC_CAR.engine);
-    const engineName = facts?.engineCode ? facts.engineCode : this.engine.spec.example;
-    const href = `#/engines/${AUTOMATIC_CAR.engine}`;
-    this.sub = gearboxSubHtml(record.name, AUTOMATIC_CAR.name, { href, name: engineName, powerHp: facts?.powerHp ?? 0 }, (v) => num(v));
-    const gears = this.box.states.filter((s) => s.kind === 'gear');
-    this.el('gba-article').innerHTML = automaticArticleHtml({
-      page: this.page,
-      desc: this.desc,
-      ratios: gears.filter((s) => s.name !== 'R').map((s) => s.ratio!),
-      reverse: Math.abs(gears.find((s) => s.name === 'R')!.ratio!),
-      car: AUTOMATIC_CAR,
-      engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
-    });
+    const words = automaticWords();
+    this.sub = words.sub;
+    this.el('gba-article').innerHTML = words.html;
     this.renderMatrix();
     this.stateChanged();
   }

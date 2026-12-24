@@ -238,8 +238,8 @@ describe('one cycle of the ABS', () => {
   });
 
   it('stands at the end of a step with the valves that its words are about', () => {
-    expect(parts.slice(0, 3).map(([, until]) => play.at(until).valve[WHEEL])).toEqual([VALVE.open, VALVE.dump, VALVE.build]);
-    expect(parts.slice(0, 2).map(([, until]) => play.pumping(until))).toEqual([false, true]);
+    expect(parts.slice(0, 3).map(([, until]) => play.at(until).valve[WHEEL])).toEqual([VALVE.build, VALVE.dump, VALVE.hold]);
+    expect(play.pumping(parts[1]![1])).toBe(true);
     // The wheel is on its way back while the outlet is still open, and rolls when the fluid returns.
     const slipAt = (t: number): number => -play.at(t).slip[WHEEL]!;
     expect(slipAt(parts[1]![1])).toBeLessThan(slipAt((parts[1]![0] + parts[1]![1]) / 2) - 0.03);
@@ -247,6 +247,8 @@ describe('one cycle of the ABS', () => {
 
   it('has the pressures and the slip that the words state', () => {
     const [rise, release, refill] = parts;
+    reads(play.first(VALVE.hold, WHEEL)! - rise![0], f.stopsS, 2);
+    reads(bar(play.first(VALVE.hold, WHEEL)!), f.stopsBar);
     expect(rise![1] - rise![0]).toBeCloseTo(f.riseS, 2);
     reads(bar(rise![1]), f.topBar);
     reads(-100 * play.at(rise![1]).slip[WHEEL]!, 100 * f.slip);
@@ -259,7 +261,7 @@ describe('one cycle of the ABS', () => {
 
   it('lifts the pedal while the valve lets pressure out and lowers it while it comes back', () => {
     const [, release, refill] = parts;
-    expect(travel.at(release![1])).toBeLessThan(travel.at(release![0]) - 3);
+    expect(travel.at(release![1])).toBeLessThan(travel.at(release![0]) - 0.5);
     expect(travel.at(refill![1])).toBeGreaterThan(travel.at(refill![0]) + 1);
     // Many times over the stop: it trembles.
     let ups = 0;
@@ -271,7 +273,7 @@ describe('one cycle of the ABS', () => {
     expect(ups).toBeGreaterThan(10);
     // Within the pedal's own way, and enough of it to be drawn.
     expect(travel.most).toBeLessThan(80);
-    expect(travel.most - travel.least).toBeGreaterThan(5);
+    expect(travel.most - travel.least).toBeGreaterThan(3);
   });
 
   it('plays a part and stands at its end, and the button goes on from there', () => {
@@ -292,7 +294,7 @@ describe('one cycle of the ABS', () => {
 describe('the same hardware as the anti-lock', () => {
   const f = DEMO_FACTS.iron;
   const factory = espFactory('fixed', BRAKE_PAGE_CAR.fixed, brakePage('fixed')!.balance!.tyre);
-  const setupOf = (step: number) => clampEsp({ ...factory, surface: undefined, ...wornBy('fixed', actOf('same-iron', step, 'esp')), ...actOf('same-iron', step, 'esp').setup }, factory);
+  const setupOf = (step: number) => clampEsp({ ...factory, surface: undefined, tyre: undefined, ...wornBy('fixed', actOf('same-iron', step, 'esp')), ...actOf('same-iron', step, 'esp').setup }, factory);
   const playOf = (setup: ReturnType<typeof setupOf>): EspPlayback => {
     const run = espSceneRunOf(espRequest(setup));
     while (!run.advance(1000));

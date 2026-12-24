@@ -5,6 +5,10 @@
 // remembers by how many times (the effort). The comparison waits SETTLE_S after the foot came down, and says nothing
 // while the tyres hold less than the brakes do: the pedal trembles then, and the brakes have shown enough.
 //
+// A light touch says little of the whole pedal: the air and the engine slow the car as much as the brakes do then. So the
+// driver learns in proportion to how hard the foot presses, and the last touch before a corner does not undo what the
+// braking for it has shown.
+//
 // The same number says what is left: a driver who has to press three times as hard for a stop knows that the whole pedal
 // gives a third of what it did. While that is more than the plan of the lap asks for, nothing changes but the foot; once
 // it is less, the driver counts on that much and brakes earlier (LapDriver.replan). Brakes that cool give it back.
@@ -18,7 +22,7 @@ import type { MetresPerS2, Seconds } from '../shared/units.ts';
 const FEEL_S = 0.1;
 /** After the foot comes down, s: the tyres and the body take up their slip and their lean first. @source vehicle/brake-feel */
 const SETTLE_S = 0.3;
-/** How fast the effort follows what the car shows, 1/s, and how much harder than on cold brakes it gets at most.
+/** How fast the effort follows what the car shows with the foot all the way down, 1/s, and how much harder than on cold brakes it gets at most.
  * @source vehicle/brake-feel */
 const EFFORT_RATE = 3;
 /** @source vehicle/brake-feel */
@@ -39,16 +43,21 @@ export class BrakeFeel {
   /** Since the foot came down, s. */
   private pressed = 0;
 
+  /** At the start: brakes whose whole pedal, cold, gives less than the plan asks for are no secret to the driver. */
+  know(whole: number, asked: number): void {
+    this.give = TRUST * whole < asked ? TRUST * whole : Number.POSITIVE_INFINITY;
+  }
+
   /**
-   * A step with the foot on the brake: `cold`, m/s², what this pedal gives with the brakes cold, `decel` what the car
-   * does, `trembles` while the tyres' limit and not the pedal sets the force.
+   * A step with the foot on the brake: `cold`, m/s², what this pedal gives with the brakes cold, `whole` what the whole
+   * one would, `decel` what the car does, `trembles` while the tyres' limit and not the pedal sets the force.
    */
-  press(cold: MetresPerS2, decel: MetresPerS2, trembles: boolean, dt: Seconds): void {
+  press(cold: MetresPerS2, whole: MetresPerS2, decel: MetresPerS2, trembles: boolean, dt: Seconds): void {
     this.feelDecel(decel, dt);
     this.pressed += dt;
     if (this.pressed < SETTLE_S || trembles) return;
     const seen = Math.min(EFFORT_MAX, Math.max(1, cold / Math.max(LEAST, this.felt)));
-    this.effort += Math.min(1, EFFORT_RATE * dt) * (seen - this.effort);
+    this.effort += Math.min(1, (EFFORT_RATE * cold * dt) / Math.max(LEAST, whole)) * (seen - this.effort);
   }
 
   /**

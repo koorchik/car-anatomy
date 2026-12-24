@@ -5,7 +5,6 @@
 
 import './tyres.css';
 import './type.css';
-import { carBodyById } from '../../data/car-bodies.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { tyrePage, type TyreSceneId } from '../../data/tyres.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
@@ -27,15 +26,15 @@ import { demosOfPage } from './demo-list.ts';
 import { TyreDemoPlayer, type DemoStage } from './demo-player.ts';
 import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { stopHref } from './pages.ts';
-import { patchStateOf } from './patch-reading.ts';
+import { patchStateOf } from './patch-state.ts';
 import type { MarksArticle } from './marks-article.ts';
 import { roomForBoth, titleRoom } from './room.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { allowed, queryOf, TELLING_KMH, type CompareState } from './state.ts';
+import { typeHeading } from './type-heading.ts';
+import { esc } from './words.ts';
 import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
 import { TYPE_SCENES, typeSceneModule } from './type-scenes.ts';
-import { esc, sizeText } from './words.ts';
-import { carOn } from './lanes.ts';
 import { sectionQuery } from '../../shell/routes.ts';
 
 const BODY_CLASS = 'section-tyre';
@@ -45,12 +44,25 @@ const ADDRESS_MS = 300;
 
 type Model = Parameters<TypeHost['show']>[0];
 
+/** The scene an address asks for; the page's first where it has no such one. */
+function sceneIdOf(type: TyreId, asked: string | undefined): TyreSceneId {
+  const [first, ...rest] = tyrePage(type)!.scenes;
+  return rest.find((scene) => scene === asked) ?? first!;
+}
+
 export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, DemoStage<TypeAct> {
   ctx!: SectionContext;
   phone = false;
   private type!: TyreId;
+  /** A page has been entered: an article that comes sooner waits for it. */
+  private get chosen(): boolean {
+    return (this.type as TyreId | undefined) !== undefined;
+  }
   private state!: CompareState;
-  private readonly scenes = new Map<TyreSceneId, TypeScene>(TYPE_SCENES.map((scene) => [scene.id, scene.make()]));
+  /** Those whose code is here. */
+  private readonly scenes = new Map<TyreSceneId, TypeScene>(TYPE_SCENES.flatMap((scene) => (scene.make ? [[scene.id, scene.make()] as const] : [])));
+  private readonly coming = new Map<TyreSceneId, Promise<void>>();
+  private mounted = false;
   private scene: TypeScene | null = null;
   private model: Model | null = null;
   /** One for each scene: two of them may have the same control. */
@@ -61,11 +73,17 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   /** The control touched last, which the strip of effects tells of. */
   private touched: Control | null = null;
   present = false;
+  /** Between enter and leave: the page may wait for its scene before it takes its places (`present`). */
+  private entered = false;
+  /** The step of a demonstration whose scene is still on its way. */
+  private awaited: TypeAct | null = null;
   private readonly demos = new TyreDemoPlayer<TypeAct>(this, () =>
     withDictionaries(['tyres-demos'], () => import('./demo-steps-type.ts')).then(({ stepsOf }) => ({ steps: (id) => stepsOf(id, this.type) })));
   private borrowed: Array<() => void> = [];
-  /** The articles come after the page, in a chunk of their own. */
-  private articles: typeof import('./type-article.ts') | null = null;
+  /** The type's own article, there with the page: the first text had it (type-first-text.ts). */
+  private article: typeof import('./type-article.ts') | null = null;
+  /** What stands under it comes after the page, in a chunk of its own. */
+  private articles: typeof import('./type-about.ts') | null = null;
   private marks: MarksArticle | null = null;
   /** «What is written on a tyre» was asked for before it came. */
   private wantsMarks = false;
@@ -79,36 +97,79 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
     const { slots } = ctx;
-    const own = (part: 'setup' | 'about' | 'figures'): string => [...this.scenes].map(([id, scene]) => `<div ${SCENE_ATTR}="${id}">${scene[part]()}</div>`).join('');
-    slots.panel.add(`<div class="panel-scroll" id="typ-setup" data-panel-tab="settings" tabindex="0">${own('setup')}</div>
-  <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div><p id="typ-links"></p>${own('about')}<section id="typ-alignment"></section><p class="ty-note">${modelOpening()}</p><section id="typ-marks"></section></div>`);
-    withDictionaries(['tyres-types'], () => import('./type-article.ts')).then(
+    slots.panel.add(`<div class="panel-scroll" id="typ-setup" data-panel-tab="settings" tabindex="0"></div>
+  <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div><p id="typ-links"></p><section id="typ-alignment"></section><p class="ty-note">${modelOpening()}</p><section id="typ-marks"></section></div>`);
+    if (!this.article) void this.fetchArticle().then(() => this.chosen && this.writeArticle());
+    withDictionaries(['tyres-types'], () => import('./type-about.ts')).then(
       (articles) => {
         this.articles = articles;
         this.marks = new articles.MarksArticle(this.el('typ-marks'));
-        if (this.type) this.writeArticle();
+        if (this.chosen) this.writeMore();
         if (this.wantsMarks) this.showMarks();
       },
       (error: unknown) => console.error(error),
     );
-    slots.results.add(`<div class="panel-scroll ty-results" id="typ-results" tabindex="0">${own('figures')}</div>`);
-    for (const [id, scene] of this.scenes) {
-      const dash = document.createElement('template');
-      dash.innerHTML = scene.dash();
-      for (const column of Array.from(dash.content.children)) {
-        column.setAttribute(SCENE_ATTR, id);
-        slots.dash.add(column);
-      }
-    }
-    for (const own of this.el('typ-setup').querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) {
-      this.setups.set(own.getAttribute(SCENE_ATTR) as TyreSceneId, new SetupPanel(own, { change: (change, control) => this.edit(change, control) }));
-    }
+    slots.results.add(`<div class="panel-scroll ty-results" id="typ-results" tabindex="0"></div>`);
     this.chain = new ChainStrip(ctx.status.card('tyre-chain'));
-    for (const scene of this.scenes.values()) scene.mount(this);
+    this.mounted = true;
+    for (const scene of this.scenes.values()) this.mountScene(scene);
     ctx.keys.bind(TYRE_PAGE_KEY_CONTEXTS[0], this.goKeys);
     ctx.view.onChange((mode) => {
       if (this.present) this.model?.setView(mode);
     });
+  }
+
+  /** Fetches the scene an address asks for, if its code is not here, and the article, so that the page stands with it at once. */
+  async prepare(route: Route): Promise<void> {
+    const type = typeOfRoute(route);
+    await Promise.all([this.fetchArticle(), type && this.fetchScene(sceneIdOf(type, route.query.s))]);
+  }
+
+  private fetchArticle(): Promise<void> {
+    return withDictionaries(['tyres-types'], () => import('./type-article.ts')).then(
+      (article) => void (this.article = article),
+      (error: unknown) => console.error(error),
+    );
+  }
+
+  private fetchScene(id: TyreSceneId): Promise<void> {
+    if (this.scenes.has(id)) return Promise.resolve();
+    let coming = this.coming.get(id);
+    if (!coming) {
+      coming = typeSceneModule(id)!.load().then((scene) => {
+        this.scenes.set(id, scene);
+        if (this.mounted) this.mountScene(scene);
+      });
+      // A chunk the network lost is asked for again.
+      coming.catch(() => this.coming.delete(id));
+      this.coming.set(id, coming);
+    }
+    return coming;
+  }
+
+  /** The scene's own parts of the panels and of the dash, hidden while another is shown. */
+  private mountScene(scene: TypeScene): void {
+    const { id } = scene;
+    const own = (part: 'setup' | 'about' | 'figures'): HTMLElement => {
+      const el = document.createElement('div');
+      el.setAttribute(SCENE_ATTR, id);
+      el.innerHTML = scene[part]();
+      el.hidden = this.scene?.id !== id;
+      return el;
+    };
+    const setup = own('setup');
+    this.el('typ-setup').append(setup);
+    this.el('typ-alignment').before(own('about'));
+    this.el('typ-results').append(own('figures'));
+    const dash = document.createElement('template');
+    dash.innerHTML = scene.dash();
+    for (const column of Array.from(dash.content.children) as HTMLElement[]) {
+      column.setAttribute(SCENE_ATTR, id);
+      column.hidden = this.scene?.id !== id;
+      this.ctx.slots.dash.add(column);
+    }
+    this.setups.set(id, new SetupPanel(setup, { change: (change, control) => this.edit(change, control) }));
+    scene.mount(this);
   }
 
   enter(route: Route, _from: Route | null): void {
@@ -118,13 +179,30 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
       this.ctx.router.swap({ section: 'tyres', page: 'compare', path: [], query: sectionQuery('tyres', route.query) });
       return;
     }
+    this.entered = true;
+    this.awaited = null;
     this.demos.moveOn();
+    const asked = sceneIdOf(type, route.query.s);
+    if (!this.scenes.has(asked)) {
+      // The scene shown stays until the other's code is here.
+      const coming = this.fetchScene(asked);
+      this.ctx.loading.part(coming, () => this.enter(this.ctx.router.current, null));
+      coming.then(
+        () => {
+          const { current } = this.ctx.router;
+          if (this.entered && typeOfRoute(current) === type && sceneIdOf(type, current.query.s) === asked) this.enter(current, null);
+        },
+        // The shell has said so, and asks for it again (ctx.loading).
+        () => undefined,
+      );
+      return;
+    }
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     clearTimeout(this.addressTimer);
     const another = this.type !== type;
     this.type = type;
-    const scene = this.sceneOf(route.query.s);
+    const scene = this.scenes.get(asked)!;
     const anotherScene = scene !== this.scene;
     this.state = scene.stateOf?.(type, route.query) ?? patchStateOf(type, route.query);
     if (arriving) this.touched = null;
@@ -147,6 +225,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   }
 
   leave(): void {
+    this.entered = false;
+    this.awaited = null;
     // Only passed through, on the way to where an unknown address leads: nothing was taken.
     if (!this.present) return;
     clearTimeout(this.addressTimer);
@@ -200,6 +280,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
 
   edit(change: Partial<CompareState>, control: Control | null = this.touched): void {
     this.demos.touched();
+    this.awaited = null;
     this.touched = control;
     this.state = allowed({ ...this.state, ...change });
     this.scene!.change(this.state);
@@ -240,13 +321,36 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     };
   }
 
-  perform({ scene, state }: TypeAct): void {
+  perform(act: TypeAct): void {
+    const scene = this.scenes.get(act.scene);
+    if (!scene) {
+      this.awaitScene(act);
+      return;
+    }
     this.touched = null;
-    this.turn(this.scenes.get(scene)!, state);
+    this.turn(scene, act.state);
+  }
+
+  /** A step in a scene whose code is not here plays when it is, unless the visitor has gone on by then. */
+  private awaitScene(act: TypeAct): void {
+    this.awaited = act;
+    const coming = this.fetchScene(act.scene);
+    this.ctx.loading.part(coming, () => {
+      if (this.awaited === act) this.awaitScene(act);
+    });
+    coming.then(
+      () => {
+        if (this.awaited !== act) return;
+        this.perform(act);
+        this.ctx.panels.relayout();
+      },
+      () => undefined,
+    );
   }
 
   /** Another scene or another state of this one, with nothing of its event left in play. The address keeps what it says. */
   private turn(scene: TypeScene, state: CompareState): void {
+    this.awaited = null;
     this.state = state;
     scene.rest?.();
     this.showScene(scene, false);
@@ -254,12 +358,6 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   }
 
   // ---- The page and its scene
-
-  /** The scene an address asks for; the page's first where it has no such one. */
-  private sceneOf(asked: string | undefined): TypeScene {
-    const [first, ...rest] = tyrePage(this.type)!.scenes;
-    return this.scenes.get(rest.find((scene) => scene === asked) ?? first!)!;
-  }
 
   private showScene(scene: TypeScene, arriving: boolean): void {
     const { id } = scene;
@@ -309,16 +407,21 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   }
 
   private writeArticle(): void {
+    this.writeMore();
+    if (!this.article) return;
+    this.el('typ-article').innerHTML = this.article.typeArticleHtml(this.type);
+    this.showAttackLink();
+  }
+
+  private writeMore(): void {
     if (!this.articles) return;
-    this.el('typ-article').innerHTML = this.articles.typeArticleHtml(this.type);
     this.el('typ-alignment').innerHTML = this.articles.alignmentHtml(this.type);
     this.marks!.setType(this.type);
-    this.showAttackLink();
   }
 
   /** A track type's laps against the clock, on the page's car: the link stands in the article, which may come after the page. */
   private showAttackLink(): void {
-    this.articles?.showAttackLink(this.el('typ-article').querySelector<HTMLElement>('#typ-attack'), this.type, this.state.car);
+    this.article?.showAttackLink(this.el('typ-article').querySelector<HTMLElement>('#typ-attack'), this.type, this.state.car);
   }
 
   /** «What is written on a tyre», which every type's page carries under its own article. */
@@ -349,14 +452,12 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const { state, type, ctx: { router } } = this;
     this.figuresShown = this.wantsFigures();
     const { scenes } = tyrePage(type)!;
-    const size = carOn(state, type).set.sizes[state.axle];
     const sceneHref = (id: TyreSceneId): string => {
       const { s: _s, demo: _demo, ...query } = router.current.query;
       return router.href({ ...router.current, query: id === scenes[0] ? query : { ...query, s: id } });
     };
     this.ctx.title.set({
-      title: TYRE_NAMES[type],
-      sub: [esc(carBodyById(state.car)!.name), state.axle === 0 ? t('переднє колесо') : t('заднє колесо'), sizeText(size)].join(' · '),
+      ...typeHeading(type, state),
       ...(scenes.length > 1 ? { modes: scenes.map((id) => ({ key: id, label: typeSceneModule(id)!.label(), href: sceneHref(id), current: id === this.scene!.id })), modeLabel: t('Сцена') } : {}),
       actions: [
         ...(this.figuresShown ? [{ key: 'typ-figures-open', label: leftLabel(), run: () => this.toggleFigures() }] : []),

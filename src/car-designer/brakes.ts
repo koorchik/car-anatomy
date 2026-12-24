@@ -7,22 +7,22 @@
 // The design is made for the rims of its car. Another car's brakes go in as the brake designer moves them (onDonor):
 // scaled down where this car's rims have no room for them. No t().
 
-import { alongBrakes } from '../brakes/grip.ts';
+import { brakeTyresOf } from '../brakes/grip.ts';
 import type { HeatCar } from '../brakes/runs/quasi.ts';
 import { overrunOf } from '../brakes/runs/overrun.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import { M } from '../brakes/units.ts';
 import { discRoomMm, drumRoomMm, factoryBrakes, rimOfTyre } from '../brake-designer/defaults.ts';
-import { axleOf, ENDS, type BrakeDesign } from '../brake-designer/design.ts';
+import { axleOf, ENDS, type AxleEnd, type BrakeDesign } from '../brake-designer/design.ts';
 import type { BrakeDonor } from '../brake-designer/donor.ts';
 import { discKg, evaluateSteps, type BrakePerformance } from '../brake-designer/evaluate.ts';
 import { brakesToSpec } from '../brake-designer/to-spec.ts';
-import { brakeCarOf, brakeTyresOf } from '../data/brake-cars.ts';
+import { brakeCarOf } from '../data/brake-cars.ts';
 import { brakesOf } from '../data/brake-records.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import type { GearFigures } from '../gearbox-designer/evaluate.ts';
 import type { DesignVehicle } from '../gearbox-designer/vehicle.ts';
-import { G, Kilograms } from '../shared/units.ts';
+import { G, Kilograms, type Millimetres } from '../shared/units.ts';
 import { axleOf as cornerOf, isDriven, withAxle, type ChassisDesign } from '../suspension-designer/design.ts';
 import { gripChassisFor, steadyLimits } from '../suspension/lap.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
@@ -34,6 +34,27 @@ export const brakesOfBuild = (b: Pick<CarBuild, 'donor' | 'brakes'>): BrakeDesig
 
 /** The brakes the live drive works through: the build's design, or its donor's record; null where the site has only typical ones. */
 export const knownSpec = (b: Pick<CarBuild, 'donor' | 'brakes'>): BrakeSpec | null => (b.brakes ? brakesToSpec(b.brakes.design) : (brakesOf(b.donor)?.spec ?? null));
+
+/** The disc or the drum of an axle across, mm. */
+const acrossMm = (d: BrakeDesign, end: AxleEnd): Millimetres => (d[`brake${end}`] === 'disc' ? d[`outerMm${end}`] : 2 * d[`drumMm${end}`]) as Millimetres;
+
+/** An axle whose brakes were made smaller for the rims of another car. */
+export interface RefittedAxle {
+  readonly end: AxleEnd;
+  readonly kind: BrakeDesign['brakeF'];
+  readonly wasMm: Millimetres;
+  readonly nowMm: Millimetres;
+}
+
+/**
+ * What a change of the donor did to the brakes that stayed in the build: the axles where the new rims took some of the
+ * size. Null where no brakes moved.
+ */
+export function brakesMoved(was: Pick<CarBuild, 'donor' | 'brakes'>, now: Pick<CarBuild, 'donor' | 'brakes'>): readonly RefittedAxle[] | null {
+  if (was.donor === now.donor || !was.brakes || !now.brakes) return null;
+  const [a, b] = [was.brakes.design, now.brakes.design];
+  return ENDS.map((end) => ({ end, kind: b[`brake${end}`], wasMm: acrossMm(a, end), nowMm: acrossMm(b, end) })).filter((x) => Math.round(x.wasMm) !== Math.round(x.nowMm));
+}
 
 /** What the discs or drums of each axle weigh more than the donor's, kg, both wheels together [the hats are estimates]. */
 export function brakesChange(b: Pick<CarBuild, 'donor' | 'brakes'>): { readonly frontKg: number; readonly rearKg: number } {
@@ -92,9 +113,9 @@ export function brakeDonor(p: StoppedCar): BrakeDonor {
     radius: M(geared.radius),
     shares: shares(p),
   });
-  const grip = { ...alongBrakes(gripChassisFor(car, TYRES[tyre], donor)), roadLoad: vehicle.roadLoad, tyres: brakeTyresOf(car, tyre) };
+  const grip = { ...gripChassisFor(car, TYRES[tyre], donor), roadLoad: vehicle.roadLoad, tyres: brakeTyresOf(car, tyre) };
   const heat: HeatCar = { grip, radius: [front, rear], overrun, pull: (v) => overrun.pull(v) };
-  return { heat, body: brakeCarOf(car), radii: { front, rear }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
+  return { heat, body: brakeCarOf(car), radii: { front: front, rear: rear }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
 }
 
 /** The figures of brakes on a car, in portions of a few milliseconds. */

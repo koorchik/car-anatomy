@@ -113,7 +113,7 @@ describe('the declarations in the sources', () => {
       GearedLoad: 'sum',
     },
     'worked out in a step before it is read there': {
-      TractionControl: 'along',
+      TractionControl: 'along bend oneSide',
       DriverAids: 'asleep',
       DrivetrainSolver: 'dragApplied rows',
       LaunchDriver: 'centreFree',
@@ -121,6 +121,7 @@ describe('the declarations in the sources', () => {
     'follows from what is carried': {
       BrakeSystem: 'boils',
       HeatedBrake: 'windOmega windMix windVanes windInner windOuter',
+      StabilityControl: 'bands',
       LapDriver: 'planned plannedGive plannedTyres planLapS',
       LaunchDriver: 'how swapTime',
       CouplingControl: 'mode',

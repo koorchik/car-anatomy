@@ -2,7 +2,7 @@
 // and of who really holds the car. The figures are the records' own.
 
 import { sameDesign } from '../../brake-designer/design.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { plural, t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, SPLIT_TRACE } from '../../scene/palette.ts';
 import { RAD_PER_DEG } from '../../shared/units.ts';
@@ -29,14 +29,15 @@ const ALONE = 20;
 /** A car that turns faster than this goes the way it turns, whatever its brakes pull, rad/s. */
 const TURNS_RAD_S = RAD_PER_DEG;
 
+const timesOf = (n: number): string => plural(n, { one: t('у {n} раз', { n }), few: t('у {n} рази', { n }), many: t('у {n} разів', { n }) });
+
 /** How much harder the stronger side brakes; nothing where the sides are nearly alike. */
 function pullsText(left: number, right: number): string {
   const [strong, weak] = [Math.max(left, right), Math.min(left, right)];
   if (strong < 1.5 * weak) return '';
   const onLeft = left > right;
   if (strong >= ALONE * weak) return onLeft ? t('Гальмують майже самі ліві колеса.') : t('Гальмують майже самі праві колеса.');
-  const n = Math.round(strong / weak);
-  const times = plural(n, { one: t('у {n} раз', { n }), few: t('у {n} рази', { n }), many: t('у {n} разів', { n }) });
+  const times = timesOf(Math.round(strong / weak));
   return onLeft ? t('Ліві колеса гальмують {times} сильніше за праві.', { times }) : t('Праві колеса гальмують {times} сильніше за ліві.', { times });
 }
 
@@ -123,13 +124,32 @@ export const wheelRate = (handRate: number, steeringRatio: number): number => Ma
 
 const swatch = (color: string, text: string): string => `<li><i class="brk-key" style="--c:${color}" aria-hidden="true"></i>${text}</li>`;
 
-/** `kmh` is the speed the scene opens at, `late` the run where the delay decides. */
-export function splitNotesHtml(kmh: number, late: Pick<SplitSetup, 'splitKmh' | 'handDelay'> | undefined, steeringRatio: number): string {
+/**
+ * How little time the hands have, and why less than on a test strip (TEST_STRIPS of the core; tests/brake-split.test.ts
+ * stops the cars there).
+ */
+function timeHtml({ splitKmh, tyre, onLeft, onRight }: SplitSetup, last: { atOnce: number; byDegrees: number } | undefined): string {
+  if (!last) return '';
+  const slippery = Math.round(roadShare(tyre, onRight) / roadShare(tyre, onLeft));
+  return `<h3>${t('Чому в рук так мало часу')}</h3>
+    <p>${t('На {kmh} км/год руки мають узятися за кермо не пізніше ніж за {soon} с, якщо тиск росте одразу, і за {late} с, якщо поступово. Інакше це авто не втримати.', { kmh: num(splitKmh), soon: num(last.atOnce, 1), late: num(last.byDegrees, 1) })}</p>
+    <p>${t('Так суворо тут тому, що лід під цими шинами {times} слизькіший за сухий асфальт, а швидкість більша, ніж на випробуваннях. Смуги, на яких перевіряють ABS, різняться менше: правила ООН вимагають різниці щонайменше вдвічі, а на полігоні NHTSA мокрий асфальт мав тримати вчетверо краще за мокру епоксидну смугу. Там, з 50 км/год, обидва авто цих сторінок тримаються в моделі навіть із руками за 0,7 с і без затримки тиску.', { times: timesOf(slippery) })}</p>`;
+}
+
+/** `opens` is the scene as it opens, `late` the run where the delay decides, `last` the latest hands that still hold the car. */
+export function splitNotesHtml(
+  opens: SplitSetup,
+  late: Pick<SplitSetup, 'splitKmh' | 'handDelay'> | undefined,
+  last: { atOnce: number; byDegrees: number } | undefined,
+  steeringRatio: number,
+): string {
+  const kmh = opens.splitKmh;
   return `<h3>${t('Хто рятує це авто')}</h3>
     <p>${t('Руки. Гальма на сухому боці тягнуть авто туди, і зупинити цей поворот може лише кермо, повернуте назустріч. Відпустіть його, і авто виїде зі смуги з будь-яким тиском.')}</p>
     <p>${t('Затримка тиску сама нічого не виправляє: вона лише дає рукам час. Тиск у передньому гальмі на кращому боці росте поступово, тож поворот починається м’якше.')}</p>
     ${late ? `<p>${t('Що дає затримка, видно, коли руки запізнюються: на {kmh} км/год із руками за {s} с авто втрачає смугу, якщо тиск росте одразу, і тримається, якщо поступово.', { kmh: num(late.splitKmh), s: num(late.handDelay, 1) })}</p>
     <button type="button" class="btn" id="brk-sp-late">${t('Показати цей заїзд')}</button>` : ''}
+    ${timeHtml(opens, last)}
     <h3>${t('Навіщо задній осі тиск слабшого колеса')}</h3>
     <p>${t('Колесо, що майже не гальмує, може тримати вбік. Тому обидва задні гальма отримують стільки, скільки витримує колесо на льоду (select-low), і хвіст лишається позаду. Гальмівний шлях від цього довший, зате без цього на {kmh} км/год авто не втримують навіть руки.', { kmh: num(kmh) })}</p>
     <h3>${t('Що намальовано')}</h3>
@@ -142,7 +162,7 @@ export function splitNotesHtml(kmh: number, late: Pick<SplitSetup, 'splitKmh' | 
     </ul>
     <p class="brk-note">${t('Кільце біля колеса — межа його шини на тому, що під нею. Коли дуги однакові й дивляться назустріч, поворот уже не пришвидшується. 1 кН = 15 см, 1 кН·м = 50 см дуги.')}</p>
     <h3>${t('Чого модель не знає')}</h3>
-    <p>${t('Водія ми не вимірювали: швидкість рук і час до їхнього першого руху — оцінка. Справжній водій не чекає льоду під лівими колесами й може взятися за кермо пізніше.')}</p>
+    <p>${t('Водія ми не вимірювали: швидкість рук і час до їхнього першого руху — оцінка. Справжній водій не чекає льоду під лівими колесами й може взятися за кермо пізніше. Як блок цього авто стримує різницю тисків, виробник не публікує, тож затримка й select-low тут звичайні для дорожніх авто, а не його власні.')}</p>
     <p>${t('«Відпустив» тут означає, що кермо стоїть прямо. Справжнє почало б крутитися саме.')}</p>
     <p>${t('Початковий стрибок тиску, 20 бар, узято з патенту US 5388896, а темп, 50 бар за секунду, — наша оцінка: патент не каже, скільки триває його цикл. Намальоване кермо крутиться так, як у цього авто біля прямої: {n} : 1.', { n: num(steeringRatio, 1) })}</p>`;
 }

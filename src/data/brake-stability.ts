@@ -6,6 +6,7 @@
 // Without `esp` the car has no unit at all, and nothing brakes it.
 
 import { espElectronicsOf, LATE_S } from '../brakes/esp.ts';
+import { roadShare } from '../brakes/grip.ts';
 import { EspMoose } from '../brakes/runs/moose.ts';
 import { SineDwellRun, SineDwellSeries } from '../brakes/runs/sine-dwell.ts';
 import { SlowSteerRun, type SteadyCornering } from '../brakes/runs/slow-steer.ts';
@@ -15,10 +16,11 @@ import { Kmh, Ms, S, type Rad } from '../brakes/units.ts';
 import { ColdBrakes } from '../brakes/wheel-brakes.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { evaluateSteering } from '../suspension/evaluate-steering.ts';
-import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { brakesOf } from './brake-records.ts';
+import { carBodyById } from './car-bodies.ts';
 import { brakeChassis } from './brake-stops.ts';
 import type { BodyCarId } from './ids.ts';
 
@@ -56,18 +58,15 @@ export function steadyCornering(chassis: Chassis): SteadyCornering {
 /** The brakes of a car with stability control over its anti-lock; throws for a car without an anti-lock. */
 export function espFit(id: BodyCarId, chassis: Chassis, spec: BrakeSpec | undefined = brakesOf(id)?.spec, late = false): UnitFit {
   if (!spec?.abs) throw new Error(`${id}: no anti-lock to build stability control on`);
-  const { characteristicMs } = steadyCornering(chassis);
-  return { brakes: new ColdBrakes(spec), electronics: (car) => espElectronicsOf(spec, car, characteristicMs, late ? LATE_S : S(0)) };
+  const { handling } = steadyCornering(chassis);
+  return { brakes: new ColdBrakes(spec), electronics: (car) => espElectronicsOf(spec, car, handling, late ? LATE_S : S(0)) };
 }
 
-/**
- * The road takes the same share of every tyre here (SURFACE_MU), not the type's own as the stops have it (roadShare):
- * the control was set on it, and a summer tyre with its own share of snow passes no moose test at all.
- */
+/** The road leaves each type of tyre its own share of dry friction (roadShare), as the stops have it. */
 export function stabilityPartsOf({ car, tyre, surface = 'dry', esp, spec, late }: StabilityRequest) {
   const chassis = brakeChassis(car, tyre);
   const all = (share: number): number[] => new Array<number>(WHEELS).fill(share);
-  return { chassis, fit: esp ? espFit(car, chassis, spec, late) : undefined, surfaceMu: all(SURFACE_MU[surface]), plough: all(SURFACE_PLOUGH[surface]) };
+  return { chassis, fit: esp ? espFit(car, chassis, spec, late) : undefined, surfaceMu: all(roadShare(tyre ?? carBodyById(car)!.tyre.id, surface)), plough: all(SURFACE_PLOUGH[surface]) };
 }
 
 /** One sine with dwell, its peaks `amplitude` at the front wheels, to be advanced. */
@@ -82,12 +81,10 @@ export function sineDwellSeriesOf(r: StabilityRequest): SineDwellSeries {
   return new SineDwellSeries({ ...parts, ratio: steeringRatio(parts.chassis) }, steadyCornering(parts.chassis));
 }
 
-/** Under this share of dry friction the moose test begins at SLIPPERY_START_KMH: a car on road tyres does not pass at the search's own first speed. @source brakes/esp-moose */
-const SLIPPERY = 0.6;
-/** @source brakes/esp-moose */
+/** On every road but a dry one the moose test begins here: winter tyres on a wet road do not pass at the search's own first speed. @source brakes/esp-moose */
 export const SLIPPERY_START_KMH = Kmh(30);
 
 /** The moose test, its speed raised until the car leaves the lanes, to be advanced. */
 export function espMooseOf(r: StabilityRequest): EspMoose {
-  return new EspMoose({ ...stabilityPartsOf(r), ...(SURFACE_MU[r.surface ?? 'dry'] < SLIPPERY ? { startKmh: SLIPPERY_START_KMH } : {}) });
+  return new EspMoose({ ...stabilityPartsOf(r), ...((r.surface ?? 'dry') !== 'dry' ? { startKmh: SLIPPERY_START_KMH } : {}) });
 }

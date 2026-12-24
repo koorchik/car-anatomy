@@ -18,6 +18,7 @@ import { ReplayDeck, row } from './deck.ts';
 import { runNote } from './words.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
 import { Newtons } from '../../../shared/units.ts';
+import { tableText } from './table-gap.ts';
 
 /** A stop of three seconds takes ten in 'Readable'. */
 const READABLE = 0.3;
@@ -147,9 +148,12 @@ export class StopDeck extends ReplayDeck<'stop'> {
 
   protected writeWhat(): void {
     const { host } = this;
-    const { donor, surface, compared } = host.shown();
-    host.put('bkd-stop-note', runNote('stop', donor.from * 3.6));
-    host.put('bkd-stop-road', t('Дорога: {road}. Шлях не такий, як у таблиці: там авто — одна маса без підвіски.', { road: surfaceName(surface) }));
+    const { design, donor, surface, compared, tableM } = host.shown();
+    const road = t('Дорога: {road}.', { road: surfaceName(surface) });
+    const gap = this.record ? tableText(this.record, tableM, design.abs, surface) : '';
+    // A phone's column has room for one of the two: what the run is before it, how it differs from the table after.
+    host.put('bkd-stop-note', gap ? '' : runNote('stop', donor.from * 3.6));
+    host.put('bkd-stop-road', gap ? `${road} ${gap}` : road);
     host.put('bkd-stop-title', this.made && compared ? t('Швидкість, км/год. Пунктир — {name}', { name: compared.name }) : t('Швидкість, км/год'));
     host.el('bkd-stop-chart').setAttribute('aria-label', t('Швидкість від часу'));
   }

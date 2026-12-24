@@ -19,6 +19,7 @@ import { dashHeight } from '../../widgets/dash-size.ts';
 import { STOP_KEY_CONTEXTS, stopKeys } from './keys.ts';
 import { esc, num, roadByTyre, surfaceName } from '../words.ts';
 import { stopArticleHtml } from './article.ts';
+import { stopHeading } from './first-text.ts';
 import {
   allAlike, clampComparison, comparisonFromQuery, comparisonQuery, DEFAULT_COMPARISON, editLane, editShared, hasAbs, lanesOf, laneTyres, measuredFor, optionsOf, ownTyre, PRESETS, presetOf, presetWalk, REACTION_MARKS, requestOf, roughBrakingM, stopHref, withPreset,
   type Comparison, type Lane, type LaneChoice, type Preset,
@@ -338,14 +339,13 @@ export class StopPage {
     const link = (preset: Preset) => ({ href: stopHref(withPreset(c, preset)), title: presetTitle(preset.id) });
     const { prev, next } = presetWalk(c);
     const walk: TitleState['walk'] = { prev: link(prev), next: link(next) };
-    const surfaces = new Set(this.lanes.map((lane) => lane.surface));
+    const heading = stopHeading(c);
     this.ctx.title.set({
-      title: t('Гальмівний шлях'),
-      sub: [presetTitle(presetOf(c)?.id ?? null), t('{v} км/год', { v: num(c.speedKmh) }), ...(surfaces.size === 1 ? [surfaceName(this.lanes[0]!.surface).toLowerCase()] : [])].map(esc).join(' · '),
+      ...heading,
       actions: this.figuresShown ? [{ key: 'brs-figures', label: leftLabel(), run: () => this.toggleFigures() }] : [],
       walk,
     });
-    document.title = t('{title}. Анатомія авто', { title: t('Гальмівний шлях') });
+    document.title = t('{title}. Анатомія авто', { title: heading.title });
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */

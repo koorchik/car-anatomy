@@ -6,10 +6,14 @@ import type { FirstText } from '../../shell/boot-frame.ts';
 import { modelNoteHtml } from '../../shell/model-note.ts';
 import type { Route } from '../../shell/routes.ts';
 import { pageArticleHtml } from './article.ts';
-import { choiceOf, titleOf } from './pages.ts';
+import { choiceOf, escapeHtml, titleOf } from './pages.ts';
+
+// load.ts asks for the scene of the address beside the section.
+export { prepareScene } from './scene-chunks.ts';
 
 export function firstText(route: Route): FirstText | null {
   if (route.page !== 'catalogue') return null;
   const choice = choiceOf(route.path, route.query);
-  return { ...titleOf(choice), panel: { heading: t('Про підвіску'), tabs: true, note: modelNoteHtml(), html: pageArticleHtml(choice) } };
+  const { title, sub } = titleOf(choice);
+  return { title, sub: escapeHtml(sub), panel: { heading: t('Про підвіску'), tabs: true, note: modelNoteHtml(), html: pageArticleHtml(choice) } };
 }

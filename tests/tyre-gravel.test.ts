@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { brakeChassis, chassisCars } from '../src/data/brake-stops.ts';
-import { Metres, MetresPerS, Newtons, Radians, Seconds, WheelRadPerS } from '../src/shared/units.ts';
-import { antiLockLonger } from '../src/suspension/brake-turn.ts';
-import { ROAD_SURFACE_IDS, SURFACE_IDS, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
+import { G, KmPerH, kmhToMps, Metres, MetresPerS, Newtons, Radians, Seconds, WheelRadPerS } from '../src/shared/units.ts';
+import { antiLockLonger, brakingDistance } from '../src/suspension/brake-turn.ts';
+import { ROAD_SURFACE_IDS, SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
 import { newTyreForces, newTyreState, stepTyre, tyreAt, type TyreForces } from '../src/vehicle/tyre.ts';
 
 const CARS = chassisCars();
@@ -16,12 +16,19 @@ describe('a stop on gravel', () => {
   it('is longer with an anti-lock on every car of the catalogue, by 27 % on average', () => {
     expect(CARS.length).toBeGreaterThanOrEqual(7);
     longer.forEach((share, i) => expect(share, CARS[i]).toBeGreaterThan(0));
-    // NHTSA's nine cars: 27.2 % (SAE 1999-01-1287, an excerpt nobody has checked, hence the wide bound).
+    // NHTSA's nine cars: 27.2 % (SAE 1999-01-1287).
     const mean = longer.reduce((sum, share) => sum + share, 0) / longer.length;
-    expect(mean).toBeGreaterThan(0.22);
-    expect(mean).toBeLessThan(0.32);
+    expect(mean).toBeGreaterThan(0.25);
+    expect(mean).toBeLessThan(0.3);
   });
 
+  it('comes to the friction the test found: about 0.41 with an anti-lock and 0.51 with locked wheels', () => {
+    // From 35 mph the nine cars held 0.36 to 0.46 and 0.47 to 0.56, read off the test's figure 9.
+    const v = kmhToMps(KmPerH(35 * 1.609344));
+    const held = (locked: boolean): number => CARS.reduce((sum, id) => sum + v ** 2 / (2 * G * brakingDistance(brakeChassis(id), v, { surface: 'gravel', locked })!), 0) / CARS.length;
+    expect(Math.abs(held(false) - 0.41)).toBeLessThan(0.03);
+    expect(Math.abs(held(true) - 0.51)).toBeLessThan(0.03);
+  });
   it.each(['dry', 'wet'] as const)('and shorter on a %s road', (surface) => {
     for (const id of CARS) {
       const share = antiLockLonger(brakeChassis(id), surface);
@@ -34,7 +41,7 @@ describe('a stop on gravel', () => {
 
 describe('the plough', () => {
   const tyre = tyreAt('street', Newtons(4000));
-  const at = (slip: number, plough?: number, surfaceMu = 0.55): TyreForces => {
+  const at = (slip: number, plough?: number, surfaceMu: number = SURFACE_MU.gravel): TyreForces => {
     const state = newTyreState();
     const out = newTyreForces();
     for (let i = 0; i < 3000; i++) stepTyre(tyre, 'left', state, WheelRadPerS((20 * (1 + slip)) / 0.33), Metres(0.33), MetresPerS(20), MetresPerS(1), Newtons(4000), Radians(0), surfaceMu, Seconds(0.001), out, plough);
@@ -66,7 +73,7 @@ describe('the plough', () => {
     const force = (omega: number): TyreForces => {
       const state = { ux: Metres(-0.01), uy: Metres(0) };
       const out = newTyreForces();
-      stepTyre(tyre, 'left', state, WheelRadPerS(omega), Metres(0.33), MetresPerS(20), MetresPerS(0), Newtons(4000), Radians(0), 0.55, Seconds(0.001), out, k);
+      stepTyre(tyre, 'left', state, WheelRadPerS(omega), Metres(0.33), MetresPerS(20), MetresPerS(0), Newtons(4000), Radians(0), SURFACE_MU.gravel, Seconds(0.001), out, k);
       return out;
     };
     const d = 1e-4;

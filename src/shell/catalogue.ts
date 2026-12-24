@@ -145,6 +145,13 @@ export function lacksPage(catalogue: SectionCatalogue, route: Route): boolean {
   return !catalogue.items().some((item) => stands(item) || item.variants.some(stands)) && !catalogue.has?.(route);
 }
 
+/** The name of an item's own page by the address, as the page writes it; null for its real examples, whose text names them. */
+export function pageName(catalogue: SectionCatalogue, route: Route): string | null {
+  const at = catalogue.locate(route);
+  if (!at || (at.variant ?? at.item) !== at.item) return null;
+  return catalogue.items().find((item) => item.id === at.item)?.title() ?? null;
+}
+
 /**
  * What kind each page is: a catalogue page has the whole ItemNav, a designer and a tool page have 'All …' only (a tool
  * page walks its own list, the oil page its engines).

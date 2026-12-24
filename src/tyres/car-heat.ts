@@ -54,9 +54,9 @@ export interface CarHeatFrame {
   readonly share: Float64Array;
 }
 
-/** The heat's own step. */
+/** The heat's own step. @source tyres/numerics */
 export const HEAT_STEP_S = 0.01;
-/** What the sum of a car's steps may miss it by. */
+/** What the sum of a car's steps may miss it by. @source tyres/numerics */
 const ROUNDING_S = 1e-9;
 
 export class CarHeat {

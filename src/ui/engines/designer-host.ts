@@ -12,6 +12,7 @@ import { DesignerPage, designerAddress } from '../designer/designer-page.ts';
 import { designerFigures, designerTitle } from './designer-title.ts';
 import { $ } from './dom.ts';
 import type { EnginesSection } from './section.ts';
+import { UnreadLink } from '../widgets/unread-link.ts';
 
 export { DesignerPage };
 
@@ -25,10 +26,12 @@ export class DesignerHost {
   /** What the TitleBlock was last given, so that a change elsewhere in the design does not lay the page out again. */
   private titleShown = '';
   private dynoShown = false;
+  private readonly unread: UnreadLink;
 
   constructor(section: EnginesSection) {
     this.section = section;
     const s = section;
+    this.unread = new UnreadLink(s.ctx.status);
     this.page = new DesignerPage({
       showEngine(next) {
         s.showEngine(next, true);
@@ -112,7 +115,10 @@ export class DesignerHost {
     if (on === this.framed) return;
     this.framed = on;
     this.titleShown = '';
-    if (!on) ctx.title.set(null);
+    if (!on) {
+      this.unread.close();
+      ctx.title.set(null);
+    }
     ctx.panels.frame(on ? { kind: 'designer', left: true } : null);
     if (on) this.syncHeading();
   }
@@ -131,7 +137,9 @@ export class DesignerHost {
       router.replace(designerAddress(page.current, router.current));
       page.intoCar.enter(router.current);
     } else {
-      page.enter(DesignerPage.designFromRoute(route));
+      const design = DesignerPage.designFromRoute(route);
+      page.enter(design);
+      this.unread.opened(route.path, design !== null);
     }
     if (wasShown && sectionQuery('engines', route.query).m !== 'dyno') this.section.features.dropDyno();
     this.syncHeading();

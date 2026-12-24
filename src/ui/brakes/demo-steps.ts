@@ -43,10 +43,10 @@ export const DEMO_FACTS = {
     frontLostG: 0.15, frontLostMm: 148, frontLost500G: 0.15, requiredG: 0.25,
     diagonalFirstG: 0.4, diagonalFirst500G: 0.38,
   },
-  abs: { riseS: 0.07, topBar: 62, slip: 0.17, heldBar: 40, againBar: 67, cycles: 6, cycleS: 0.18 },
+  abs: { stopsS: 0.05, stopsBar: 51, riseS: 0.19, topBar: 58, slip: 0.16, heldBar: 48, againBar: 66, cycles: 6, cycleS: 0.17 },
   boiling: { laps: 8, discC: 829, fluidC: 49, boilsOldC: 155, minutes: 11.5, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 632, peakC: 163 },
-  warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.21, kmh: 100, turnsPerS: 15, structureC: 650, discC: 478 },
-  iron: { kmh: 80, leftBare: 0.83, slipBareDeg: 72, bar: 47, left: 0, slipDeg: 7, startBar: 22, seconds: 6, wayM: 44, wayBareM: 14 },
+  warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.21, kmh: 100, turnsPerS: 15, structureC: 650, discC: 483 },
+  iron: { kmh: 80, leftBare: 0.91, slipBareDeg: 87, bar: 34, left: 0.01, slipDeg: 6, startBar: 22, seconds: 6, wayM: 42, wayBareM: 14 },
 } as const;
 
 const degrees = (v: number): string => t('{n} °C', { n: num(v) });
@@ -124,7 +124,9 @@ function abs(): BrakeDemoStep[] {
   return [
     {
       title: t('Колесо зривається'),
-      text: t('Час іде у 50 разів повільніше. За {s} с після дотику тиск доходить до {bar} бар, шина віддає все, що має, і ковзання росте до {slip} %. Ще мить, і колесо стане.', { s: num(f.riseS, 2), bar: num(f.topBar), slip: num(100 * f.slip) }),
+      text: t('Час іде у 50 разів повільніше. За {s} с після дотику тиск доходить до {bar} бар, і колесо гальмує вже різко. Клапан закривається: нога тисне далі, але до колеса доходить лише по краплі. За {until} с набирається {top} бар, шина віддає все, що має, і ковзання росте до {slip} %. Ще мить, і колесо стане.', {
+        s: num(f.stopsS, 2), bar: num(f.stopsBar), until: num(f.riseS, 2), top: num(f.topBar), slip: num(100 * f.slip),
+      }),
       act: { scene: 'abs', setup: {}, stretch: 'rise' },
       ...slow,
     },

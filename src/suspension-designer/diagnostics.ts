@@ -75,12 +75,12 @@ export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, stee
   const axleName = (k: number): string => (k === 0 ? t('спереду') : t('ззаду'));
   const [front, rear] = perf.axles;
 
-  if (perf.rolloverAcc < perf.skidpadAcc) {
+  if (perf.limitEnds === 'tips' || perf.rolloverAcc < perf.skidpadAcc) {
     add(
       'rollover',
       'fatal',
       t('Перекинеться раніше, ніж зісковзне'),
-      t('Шини тримають до {grip} g, а авто перекидається вже на {roll} g: центр мас надто високо для такої колії.', { grip: fmt(perf.skidpadAcc / G, 2), roll: fmt(perf.rolloverAcc / G, 2) }),
+      t('Авто перекидається вже на {roll} g, хоча шини тримали б і далі: центр мас надто високо для такої колії.', { roll: fmt(Math.min(perf.skidpadAcc, perf.rolloverAcc) / G, 2) }),
       t('Опусти центр мас або розшир колію.'),
     );
   }

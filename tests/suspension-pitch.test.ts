@@ -17,7 +17,7 @@ import { enginePosition } from '../src/suspension-designer/page-cars.ts';
 import { rollBaseDesign, rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { antiCaption, shaftCaption } from '../src/ui/suspensions/pitch-text.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
-import { sceneAxles } from '../src/ui/suspensions/roll-scene.ts';
+import { sceneAxles } from '../src/ui/suspensions/scene-axles.ts';
 import { isCarId } from '../src/data/ids.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });

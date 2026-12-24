@@ -5,11 +5,12 @@
 // brakes of its own (stage B8d) hands them over in the record's place.
 
 import { isUnverified, type BrakeRecord } from '../../brakes/record.ts';
-import type { DiscBrake } from '../../brakes/spec.ts';
+import type { DiscBrake, DrumBrake, WheelBrake } from '../../brakes/spec.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
 import { carCorner, fitsRim } from '../brakes/car-corner.ts';
+import { carDrum, carDrumLayout, drumFitsRim } from '../brakes/car-drum.ts';
 import { discCorner } from '../brakes/layout.ts';
 import type { PartInfo } from '../parts-info.ts';
 import type { OwnBrake } from '../suspension/corner-model.ts';
@@ -60,6 +61,34 @@ function calliperText(record: DrawnBrakes, at: Axle, d: DiscBrake): string {
   return t('Плаваюча скоба, {pistons} з внутрішнього боку. Він притискає свою колодку, а корпус скоби їде напрямними назустріч і притягує до диска другу.', { pistons: bore });
 }
 
+const SHOES: Readonly<Record<DrumBrake['layout'], () => string>> = {
+  simplex: () => t('одна колодка набіжна, друга збіжна'),
+  duplex: () => t('обидві колодки набіжні'),
+  'duo-servo': () => t('перша колодка притискає другу'),
+};
+
+/** What the linings rub on across, and how wide they are. */
+const drumSize = (record: DrawnBrakes, at: Axle, d: DrumBrake): string =>
+  estimate(t('{d} × {w} мм', { d: mm(2 * d.radiusM), w: mm(d.widthM) }), isUnverified(record, `${at}.radiusM`) || isUnverified(record, `${at}.widthM`));
+
+const drumPartsOf = (record: DrawnBrakes, at: Axle, d: DrumBrake): OwnBrake['parts'] => ({
+  disc: {
+    name: t('Гальмівний барабан'),
+    text: [
+      t('Внутрішній діаметр і ширина накладок: {size}.', { size: drumSize(record, at, d) }),
+      t('Чавунна чаша, що крутиться разом із колесом. Колодки розходяться всередині й притискаються до неї, а тепло виходить лише назовні, тож холоне барабан повільніше за диск.'),
+    ].join(' '),
+  } satisfies PartInfo,
+  calliper: {
+    name: t('Щит із колодками'),
+    text: [
+      t('Нерухомий щит закриває барабан із боку авто. На ньому стоять колодки, їхня опора й робочий циліндр, {d} мм.', { d: mm(d.cylinderM) }),
+      t('Схема колодок: {shoes}.', { shoes: SHOES[d.layout]() }),
+      at === 'rear' && record.spec.parking.kind === 'cable-drum' ? t('Трос ручного гальма розводить ті самі колодки.') : '',
+    ].filter(Boolean).join(' '),
+  } satisfies PartInfo,
+});
+
 const partsOf = (record: DrawnBrakes, at: Axle, d: DiscBrake): OwnBrake['parts'] => ({
   disc: { name: t('Гальмівний диск'), text: discText(record, at, d) } satisfies PartInfo,
   calliper: { name: t('Супорт, або гальмівна скоба'), text: calliperText(record, at, d) } satisfies PartInfo,
@@ -73,45 +102,49 @@ export function brakesFit(brakes: DrawnBrakes | null, rims: Readonly<Record<Axle
   const spec = brakes?.spec;
   return !spec || (['front', 'rear'] as const).every((axle) => {
     const input = discCorner(spec, axle);
-    return !input || fitsRim(input, rims[axle]);
+    return input ? fitsRim(input, rims[axle]) : drumFitsRim(carDrumLayout(spec, axle)!, rims[axle]);
   });
 }
 
-/** The brakes of a car for its chassis model; empty for a car nobody has a record of, and an axle with drums has none. */
+/** The brakes of a car for its chassis model; empty for a car nobody has a record of. */
 export function ownBrakes(record: DrawnBrakes | null): { front?: OwnBrake; rear?: OwnBrake } {
   if (!record) return {};
-  const at = (axle: Axle): OwnBrake | undefined => {
+  const at = (axle: Axle): OwnBrake => {
     const input = discCorner(record.spec, axle);
-    return input ? carCorner(input, partsOf(record, axle, input.brake)) : undefined;
+    if (input) return carCorner(input, partsOf(record, axle, input.brake));
+    return carDrum(carDrumLayout(record.spec, axle)!, drumPartsOf(record, axle, record.spec[axle] as DrumBrake));
   };
-  const [front, rear] = [at('front'), at('rear')];
-  return { ...(front && { front }), ...(rear && { rear }) };
+  return { front: at('front'), rear: at('rear') };
 }
 
 export interface BrakeWords {
-  /** Which callipers the car has, in a word or two. */
+  /** Discs or drums, and which callipers, in a word or two. */
   kind: string;
+  /** What a drum's own words are said for: some axle has one, or both. */
+  drums: 'none' | 'some' | 'all';
   rows: Array<[label: string, value: string]>;
   /** Said when the discs shown are an extra. */
   option: string | null;
 }
 
-/** The brakes' own card in figures; null without a record, or with drums on an axle, which the car does not draw. */
+/** The brakes' own card in figures; null without a record. */
 export function brakeWords(record: DrawnBrakes | null): BrakeWords | null {
-  const front = record?.spec.front;
-  const rear = record?.spec.rear;
-  if (!record || front?.kind !== 'disc' || rear?.kind !== 'disc') return null;
+  if (!record) return null;
+  const { front, rear } = record.spec;
   const disc = (at: Axle, d: DiscBrake): string => `${discSize(record, at, d)}, ${d.vanes > 0 ? t('вентильовані') : t('суцільні')}`;
   const calliper = (d: DiscBrake): string => `${d.calliper.kind === 'fixed' ? t('нерухома') : t('плаваюча')}, ${pistons(pistonCount(d))}`;
-  const standard = [standardDisc(record, 'front', front), standardDisc(record, 'rear', rear)];
+  const rows = (at: Axle, b: WheelBrake): BrakeWords['rows'] => {
+    if (b.kind === 'drum') return [[at === 'front' ? t('Передні барабани') : t('Задні барабани'), drumSize(record, at, b)], [at === 'front' ? t('Передні колодки') : t('Задні колодки'), SHOES[b.layout]()]];
+    return [[at === 'front' ? t('Передні диски') : t('Задні диски'), disc(at, b)], [at === 'front' ? t('Передня скоба') : t('Задня скоба'), calliper(b)]];
+  };
+  const drums = [front, rear].filter((b) => b.kind === 'drum').length;
+  const standard = ([['front', front], ['rear', rear]] as const).map(([at, b]) => (b.kind === 'disc' ? standardDisc(record, at, b) : null));
   return {
-    kind: front.calliper.kind === 'fixed' ? t('дискові, нерухомі скоби') : t('дискові, плаваючі скоби'),
-    rows: [
-      [t('Передні диски'), disc('front', front)],
-      [t('Передня скоба'), calliper(front)],
-      [t('Задні диски'), disc('rear', rear)],
-      [t('Задня скоба'), calliper(rear)],
-    ],
+    kind: front.kind === 'drum' ? (rear.kind === 'drum' ? t('барабанні') : t('барабани спереду, диски ззаду'))
+      : rear.kind === 'drum' ? t('диски спереду, барабани ззаду')
+      : front.calliper.kind === 'fixed' ? t('дискові, нерухомі скоби') : t('дискові, плаваючі скоби'),
+    drums: drums === 0 ? 'none' : drums === 2 ? 'all' : 'some',
+    rows: [...rows('front', front), ...rows('rear', rear)],
     option: standard[0] && standard[1] ? t('Диски тут керамічні, це опція. Стандартні чавунні: {front} спереду, {rear} ззаду.', { front: size(standard[0]), rear: size(standard[1]) }) : null,
   };
 }

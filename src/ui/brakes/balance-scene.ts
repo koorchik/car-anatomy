@@ -8,14 +8,14 @@
 
 import { Box3, Vector3 } from 'three';
 import { axleLoads, brakeForces, brakingState, criticalDecelG, idealDecelG, idealFrontShare, lockPoints, newBalanceState, type AxleForces, type BalanceState, type BrakeCar, type BrakeSplit, type LockPoints, type TyreGrip } from '../../brakes/balance.ts';
-import { roadShare, tyreGrip } from '../../brakes/grip.ts';
-import { brakeCarOf, brakeTyresOf } from '../../data/brake-cars.ts';
+import { brakeTyresOf, roadShare, tyreGrip } from '../../brakes/grip.ts';
+import { brakeCarOf } from '../../data/brake-cars.ts';
 import { modelKey } from '../../brake-designer/model-key.ts';
 import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { G, type Newtons } from '../../shared/units.ts';
 import { PeakSlip } from '../../vehicle/peak-slip.ts';
 import { t } from '../../i18n/t.ts';

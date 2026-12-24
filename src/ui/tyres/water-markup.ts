@@ -1,10 +1,10 @@
 // What the scene «Water» puts on a type's page: its controls with the speed and the water first, the figures beside the
 // same tyre new and worn, the dash with the chart, the car from above over the stage, and its part of the article.
 
-import { TYRE_TESTS, type TyreTest } from '../../data/tyre-tests.ts';
+import { TYRE_TESTS, type Span, type TyreTest } from '../../data/tyre-tests.ts';
 import { ROAD_WATER } from '../../scene/palette.ts';
 import { t } from '../../i18n/t.ts';
-import { mpsToKmh } from '../../shared/units.ts';
+import { mpsToKmh, type KmPerH, type Millimetres } from '../../shared/units.ts';
 import { PUDDLE } from '../../tyres/chain.ts';
 import { nominalPressure } from '../../tyres/shod.ts';
 import { TYRE_TYPES } from '../../tyres/types.ts';
@@ -15,7 +15,7 @@ import { sourceHtml } from './evidence.ts';
 import { settingHtml } from './setup-panel.ts';
 import { COMPARE_CARS } from './state.ts';
 import { ROLLS } from './state-code.ts';
-import type { FloatTest } from './water-chart.ts';
+import { floatTests, type FloatTest } from './water-chart.ts';
 import { CHART_TESTS } from './water-reading.ts';
 import { esc, mm, num } from './words.ts';
 
@@ -88,8 +88,17 @@ export function missedCase(): { size: string; measured: number; model: number; s
   return { size: row.size!, source: row.source, measured: row.figure.kmh[0], model: mpsToKmh(spinUpSpeed(tyre, PUDDLE)) };
 }
 
+/** And a test of nearly the same size that errs the other way: no law of width, pressure and tread can hold both. */
+export function otherCase(): { size: string; water: Millimetres; measured: Span<KmPerH>; model: number; source: TyreTest['source'] } {
+  const { test, water, kmh } = floatTests('allseason')[0]!;
+  const type = TYRE_TYPES[test.type];
+  const tyre = { width: parseTyreSize(test.size!).widthMm, pressure: nominalPressure(test.type), tread: type.tread.value, grooves: type.grooves.value };
+  return { size: test.size!, water, source: test.source, measured: kmh, model: mpsToKmh(spinUpSpeed(tyre, water)) };
+}
+
 export function waterAboutHtml(): string {
   const { size, measured, model, source } = missedCase();
+  const other = otherCase();
   const [{ test, water, kmh }] = CHART_TESTS as readonly [FloatTest];
   return `<h3>${t('Що видно під склом')}</h3>
     <p>${t('Колесо котиться по мокрому склу. Канавки приймають воду, яку вичавлюють блоки, і женуть її назад. Поки вони встигають, пляма стоїть на дорозі. Що швидше котиться колесо, то менше на це часу: перед плямою росте водяний клин і заходить під неї спереду.')}</p>
@@ -106,6 +115,7 @@ export function waterAboutHtml(): string {
     <ul>
       <li>${t('Синій відрізок на графіку виміряли: літні шини {size} у воді {mm} спливали на {from}–{to} км/год.', { size: test.size!, mm: mm(water), from: num(kmh[0]), to: num(kmh[1]) })} ${sourceHtml(test)}.</li>
       <li>${t('Один виміряний випадок модель промахує приблизно на {off} км/год: шина {size} спливла на {measured} км/год, а модель дає {model}. Низького профілю закон не враховує. Глибини води той тест не називає, ми рахували для {mm} мм.', { off: num(model - measured), size, measured: num(measured), model: num(model), mm: num(PUDDLE) })} ${sourceHtml({ source })}.</li>
+      <li>${t('Інший тест каже навпаки: всесезонні {size} спливали у воді {mm} лише на {from}–{to} км/год, а модель дає {model}. Тести не сходяться й між собою.', { size: other.size, mm: mm(other.water), from: num(other.measured[0]), to: num(other.measured[1]), model: num(other.model) })} ${sourceHtml(other)}.</li>
       <li>${t('Клин заходить під пляму рівною лінією, а бризки й висота клина намальовані. Скільки плями сухо, порахувала модель.')}</li>
       <li>${t('Задні колеса котяться слідом, з якого передні вже вигнали частину води. Модель дає їм ту саму воду.')}</li>
       <li>${t('Авто згори їде усталеною дугою, яку ще дають передні шини. Заносу й гальмування тут немає.')}</li>

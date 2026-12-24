@@ -16,6 +16,13 @@ export const boundRuns = (race: Race): RaceRuns => {
   return { ...raceRuns(false, runs, null), deltaS: race.lanes.map((lane) => lane.deltaS) };
 };
 
+/**
+ * Whether the bound's differences may stand on the page until the full runs are here. On tarmac they are the full run's to
+ * within the shifts. On snow and ice the whole run is a slide past the tyres' peak, which the bound does not know: it had
+ * an all-wheel drive 112 s ahead where the full run says that the car's own drive does not get to 100 at all.
+ */
+export const boundStandsIn = (race: Race): boolean => race.setup.surface === 'dry' || race.setup.surface === 'wet';
+
 /** The car of a request with the visitor's figures: those of the car as made are left out, but for the section's own height of the centre of mass. */
 export function k2Figures(setup: Pick<LaunchSetup, 'massKg' | 'frontShare' | 'cgHeightM'>, factory: Pick<LaunchSetup, 'massKg' | 'frontShare'>): NonNullable<K2Request['figures']> {
   return {

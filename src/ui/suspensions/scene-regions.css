@@ -81,14 +81,6 @@
   }
 }
 
-/* The suspension pages have no line of key hints over the stage (suspensions.css), so the status cards stand right
- * under the top bar rather than where the hint would end. */
-@media (min-width: 861px) and (min-height: 501px) {
-  body.section-suspensions .status-cards {
-    top: calc(var(--top-h) + var(--s-3));
-  }
-}
-
 /* In «Показники» the column stands alone, without the dash's rule beside it. */
 .susp-results .susp-dash-numbers {
   border: 0;

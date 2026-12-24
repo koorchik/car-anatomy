@@ -141,7 +141,7 @@ export interface CornerModelOptions {
    * different cards for the same part (a strut's spring, a link's), and the keys must tell them apart.
    */
   partSpace?: AxleSpace;
-  /** The car's own disc brake, from its record (src/scene/brakes/car-corner.ts), in place of the typical one. */
+  /** The car's own brake, from its record (src/scene/brakes/car-corner.ts, car-drum.ts), in place of the typical one. */
   brake?: OwnBrake;
   /** 'low' where the corner is one of a whole car's: the tyre and the spring are turned finer than a car shows, and share its triangles. */
   quality?: 'low' | 'high';
@@ -154,12 +154,14 @@ export interface CornerModelOptions {
 export interface OwnBrake {
   disc: THREE.BufferGeometry;
   calliper: THREE.BufferGeometry;
-  /** Outer radius of the disc, scene units: what the knuckle's castings keep clear of. */
+  /** Outer radius of the disc or the drum, scene units: what the knuckle's castings keep clear of. */
   discR: number;
-  /** The knuckle's lugs for the calliper: along the spin axis, out from it, and the angle above and below its level. */
+  /** The knuckle's lugs for the calliper or the back plate: along the spin axis, out from it, and the angle above and below its level. */
   lug: { x: number; r: number; by: number };
   /** Depth of the wheel's drop centre that leaves the calliper room, scene units. */
   rimWell: number;
+  /** A drum brake: what stands does not straddle what turns but closes it, and comes off along the axis, not to the rear. */
+  coaxial?: true;
   /** The cards of both. */
   parts: { disc: PartInfo; calliper: PartInfo };
 }
@@ -262,6 +264,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
   private readonly spin = new THREE.Group();
   private readonly hub: THREE.Mesh;
   private readonly disc: THREE.Mesh;
+  private readonly coaxialBrake: boolean;
   private readonly caliper: THREE.Mesh;
   private readonly wheel: THREE.Mesh;
   private readonly nuts: THREE.Mesh;
@@ -456,6 +459,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
     const ringOut = ringIn + DRAWING.discThickM * 10;
     // The car's own brake, when the corner was given one: its disc, its calliper and where the knuckle holds it.
     const own = options.brake;
+    this.coaxialBrake = own?.coaxial ?? false;
     if (own) for (const look of [m.disc, m.caliper]) Object.assign(look, { color: new THREE.Color('#ffffff'), vertexColors: true, bumpMap: null, metalness: 0.45 });
     const disc: DiscRoom = { outer: own?.discR ?? DRAWING.discOuterM * 10 };
     const seat = own?.lug ?? { x: -0.5, r: 1.25, by: caliperAngle };
@@ -1027,8 +1031,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
     this.wheel.position.x = e * 3.6;
     this.nuts.position.x = e * 3.6;
     this.tyre.position.x = e * 5.2;
-    this.caliper.position.copy(this.c0).addScaledVector(this.spinAxis0, e * 1.4);
-    this.caliper.position.z -= e * 1.6;
+    this.caliper.position.copy(this.c0).addScaledVector(this.spinAxis0, e * (this.coaxialBrake ? 0.4 : 1.4));
+    if (!this.coaxialBrake) this.caliper.position.z -= e * 1.6;
     if (this.bodyShell) this.bodyShell.position.y = e * 6;
     if (this.subframe) this.subframe.position.y = -e * 1.5;
 

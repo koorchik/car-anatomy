@@ -14,7 +14,7 @@ import { stopRunOf } from '../src/data/brake-stops.ts';
 import { Kmh } from '../src/brakes/units.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
-import { CLOSE, publishedFigures, reasonOf, stopIn, type PublishedFigure, type ReasonId } from '../src/data/published-figures.ts';
+import { CLOSE, publishedFigures, reasonOf, stopInDrive, type PublishedFigure, type ReasonId } from '../src/data/published-figures.ts';
 import { siteFigure } from '../src/data/site-figures.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
@@ -47,10 +47,10 @@ describe('the reasons', () => {
       'careful-start': () => model > hi,
       'careful-start-shifts': () => model > hi,
       'tyre-grip': () => model > hi,
+      'clean-stop': () => model < lo,
       'repeated-stops': () => model < lo,
-      // Of the other two models of a stop: below.
+      // Of the live drive: below.
       'careful-stop': () => false,
-      'ideal-stop': () => false,
       'load-epa': () => roadLoadRule(carBodyById(id)!) === 'epa',
       'load-fitted': () => Math.abs(model / hi - 1) <= CLOSE,
       'load-brochure': () => roadLoadRule(carBodyById(id)!) === 'brochure',
@@ -61,7 +61,7 @@ describe('the reasons', () => {
   });
 
   // On its own semi-slicks the GT4 stops in the drive within 2 % of what the magazines measured, so nothing is left to explain.
-  it.each([['porsche-718-cayman-gt4', 'close'], ['bmw-m3-e30', 'careful-stop']] as const)('%s: the drive stops longest, the car builder’s ideal braking shortest, and each says so', (id, reason) => {
+  it.each([['porsche-718-cayman-gt4', 'close'], ['bmw-m3-e30', 'careful-stop']] as const)('%s: the drive stops longest and says so, and the car builder within 5 % of the brakes’ own run', (id, reason) => {
     const published = publishedOf(carById(id)!, 'stop')!;
     const drive = driveOf(factoryBuild(id));
     const sim = new EngineSim(synthConfig(drive.engine).sim);
@@ -78,12 +78,10 @@ describe('the reasons', () => {
     const live = load.frame().straight!.stopM!;
     const own = modelOf(id, published)!;
     const builder = evaluateBuild(factoryBuild(id)).chassis!.brakingM;
-    expect(reasonOf(stopIn('drive', published), live)).toBe(reason);
+    expect(reasonOf(stopInDrive(published), live)).toBe(reason);
     expect(live).toBeGreaterThan(published.range[1]);
     expect(live).toBeGreaterThan(own);
-    // Every tyre at its peak from the first instant is the shortest a stop on these tyres gets.
-    expect(reasonOf(stopIn('builder', published), builder)).toBe('ideal-stop');
-    expect(builder).toBeLessThan(own);
+    expect(Math.abs(builder / own - 1)).toBeLessThan(0.05);
   }, 60_000);
 
   // One car, one distance: the article of a brakes' page writes the metres its scene «ABS» and the page of distances show.
@@ -92,9 +90,9 @@ describe('the reasons', () => {
       const shown = stopRunOf({ car, tyre: ownTyre(car), fromKmh: Kmh(100) }).finish().result.brakingM;
       expect(siteFigure({ car, figure: 'stop', fromKmh: 100, tyre: balance?.tyre }), car).toBe(shown);
     }
-    // The magazines drove the GT4 on the semi-slicks its page stands on, so there the two agree.
+    // The magazines drove the GT4 on the semi-slicks its page stands on: there the model stops it 3 % shorter than the best of them.
     const published = publishedOf(GT4, 'stop')!;
-    expect(reasonOf(published, siteFigure({ car: GT4.id, figure: 'stop', fromKmh: 100, tyre: brakePage('fixed')!.balance!.tyre })!)).toBe('close');
+    expect(reasonOf(published, siteFigure({ car: GT4.id, figure: 'stop', fromKmh: 100, tyre: brakePage('fixed')!.balance!.tyre })!)).toBe('clean-stop');
   }, 60_000);
 
   it('gives the shifts no blame on a box that shifts under full load', () => {

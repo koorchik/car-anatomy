@@ -34,9 +34,9 @@ import { pageName, type PageChoice } from './pages.ts';
 import { PitchChart, type PitchSeries } from './pitch-chart.ts';
 import { brakeLinkHtml, showBrakeLink } from './brake-link.ts';
 import { antiCaption, inboardCaption, pct, pedalLabel, pitchLegendHtml, pitchRows, shaftCaption, startLine } from './pitch-text.ts';
-import { inertiaNote } from './roll-text.ts';
-import { sceneAxles, sceneShell } from './roll-scene.ts';
-import { PAGE_COLORS } from './travel-scene.ts';
+import { inertiaNote } from './inertia-note.ts';
+import { sceneAxles, sceneShell } from './scene-axles.ts';
+import { PAGE_COLORS } from './page-colors.ts';
 import type { SuspensionCarId } from '../../data/suspension-links.ts';
 
 /** The start's two cars (steps 6 and 7). */

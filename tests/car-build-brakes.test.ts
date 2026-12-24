@@ -10,8 +10,8 @@ import { donorOf } from '../src/brake-designer/donor.ts';
 import { editBrakes, onDonor } from '../src/brake-designer/edit.ts';
 import { evaluateBrakes } from '../src/brake-designer/evaluate.ts';
 import { randomBrakes } from '../src/brake-designer/random.ts';
-import { assemblyInputs, assemblyKey, drawsBuildBrakes } from '../src/car-designer/assembly-inputs.ts';
-import { brakeDonor, brakesOverRimMm, carryingBrakes } from '../src/car-designer/brakes.ts';
+import { assemblyInputs, assemblyKey } from '../src/car-designer/assembly-inputs.ts';
+import { brakeDonor, brakesMoved, brakesOverRimMm, carryingBrakes } from '../src/car-designer/brakes.ts';
 import { DONORS, factoryBuild, isFactory, type CarBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
 import { buildControls, editBuild, MINE, type ChoiceControl } from '../src/car-designer/controls.ts';
@@ -31,6 +31,7 @@ import { modelVehicle } from '../src/gearbox-designer/evaluate.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { designFromPath, stateFromQuery } from '../src/ui/brakes/designer/route.ts';
 import { heatScene } from '../src/ui/car/drive-brakes.ts';
+import { movedBrakesText } from '../src/ui/car-designer/moved-brakes.ts';
 import { putCard, putText } from '../src/ui/car-designer/put-note.ts';
 import { drivingMassKg } from '../src/vehicle/mass.ts';
 import type { CarId } from '../src/data/ids.ts';
@@ -169,6 +170,24 @@ describe('another car\'s brakes', () => {
     expect(moved.brakes!.design.car).toBe(E30);
     expect(moved.brakes!.design.outerMmF).toBeLessThan(build.brakes!.design.outerMmF);
   });
+
+  it('say so under the change: whose car they are on now, and what its rims took of them', () => {
+    const build = withBrakes(CIVIC, factoryBrakes(GT4));
+    const moved = editBuild(build, { donor: E30 });
+    const [now, was] = [moved, build].map((b) => b.brakes!.design);
+    expect(brakesMoved(build, moved)).toEqual([
+      { end: 'F', kind: 'disc', wasMm: was!.outerMmF, nowMm: now!.outerMmF },
+      { end: 'R', kind: 'disc', wasMm: was!.outerMmR, nowMm: now!.outerMmR },
+    ]);
+    const text = movedBrakesText(build, moved);
+    expect(text).toContain(`${Math.round(was!.outerMmF)} → ${Math.round(now!.outerMmF)} мм`);
+    expect(text).toContain('BMW M3');
+    // Larger rims take them as they are, and that is said too.
+    expect(movedBrakesText(moved, editBuild(moved, { donor: GT4 }))).toMatch(/без змін/);
+    // Nothing to say of a car on its own brakes, or of another change.
+    expect(movedBrakesText(factoryBuild(CIVIC), editBuild(factoryBuild(CIVIC), { donor: E30 }))).toBe('');
+    expect(movedBrakesText(build, editBuild(build, { tyre: { id: 'semi', size: '245/30 R20' } }))).toBe('');
+  });
 });
 
 describe('the findings', () => {
@@ -303,8 +322,7 @@ describe('the car on its new brakes', () => {
     expect(assemblyKey(again)).toBe(assemblyKey(booster));
     expect(new Set([own, booster, large].map(assemblyKey)).size).toBe(3);
     expect(assemblyInputs(large)!.brakes!.spec.front).toMatchObject({ kind: 'disc', material: 'carbon-ceramic' });
-    expect(drawsBuildBrakes(large)).toBe(true);
-    expect(drawsBuildBrakes(evaluateBuild(withBrakes(CIVIC, factoryBrakes(LUAZ))))).toBe(false);
+    expect(assemblyInputs(evaluateBuild(withBrakes(CIVIC, factoryBrakes(LUAZ))))!.brakes!.spec.rear.kind).toBe('drum');
   });
 });
 

@@ -1,13 +1,13 @@
 // The stability and the traction control of a build's drive (brakes plan, stage BE4), where its brakes say the car has
 // them (BrakeSpec.esp: the donor's record, or the design put in). The unit is told what it is told in the brakes section:
-// the car's characteristic speed, which the slow steer of this very chassis on these very tyres gives, and how hard the
+// how the car answers its steering, which the slow steer of this very chassis on these very tyres gives, and how hard the
 // device of each driven axle lets a wheel be braked. Every other drive stays as it is, and so do the figures of this one:
 // only the drive's page asks for them.
 
+import type { Handling } from '../brakes/esp.ts';
 import type { LiveBrakesSpec } from '../brakes/live.ts';
 import { SlowSteerRun } from '../brakes/runs/slow-steer.ts';
 import { tractionSpecOf } from '../brakes/traction-spec.ts';
-import type { Ms } from '../brakes/units.ts';
 import type { AxleDevice } from '../drivetrain/driveline-record.ts';
 import { chassisFromCore } from '../suspension/chassis-core.ts';
 import { evaluateSteering } from '../suspension/evaluate-steering.ts';
@@ -26,20 +26,20 @@ function devicesOf({ cd, perf }: DriveBuild): { front: AxleDevice | null; rear: 
   return perf.car.drive === 'fwd' ? { front: differential, rear: null } : { front: null, rear: differential };
 }
 
-/** The characteristic speed of the chassis on the drive's tyres, in portions. */
-function* characteristicOf({ chassis, tyre, radius }: RoadSpec): Generator<void, Ms, void> {
+/** How the chassis answers its steering on the drive's tyres, in portions. */
+function* handlingOf({ chassis, tyre, radius }: RoadSpec): Generator<void, Handling, void> {
   const steering = evaluateSteering(chassis.spec);
   if (!steering) throw new Error(`${chassis.spec.id}: nothing says how it steers`);
   const run = new SlowSteerRun(chassisFromCore(chassis), steering.ratioCentre, { tyre, radius });
   while (!run.advance(PORTION_MS)) yield;
-  return run.finish().characteristicMs;
+  return run.finish().handling;
 }
 
 export function* stabilitySteps(drive: DriveBuild): Generator<void, DriveBuild, void> {
   const { spec } = drive;
   const { brakes, chassis } = spec;
   if (!brakes?.spec.esp || !brakes.spec.abs || chassis.kind !== 'road') return drive;
-  const aids: LiveBrakesSpec = { ...brakes, stability: { characteristic: yield* characteristicOf(chassis.core) }, traction: tractionSpecOf(drive.perf.car, devicesOf(drive)) };
+  const aids: LiveBrakesSpec = { ...brakes, stability: { handling: yield* handlingOf(chassis.core) }, traction: tractionSpecOf(drive.perf.car, devicesOf(drive)) };
   return { ...drive, spec: { ...spec, brakes: aids } };
 }
 

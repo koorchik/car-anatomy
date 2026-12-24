@@ -99,9 +99,6 @@ function driveKey(p: CarPerformance): unknown {
 export const drawsBuildDrive = (p: CarPerformance): boolean =>
   !p.build.driveline || (!p.engine.engine.isRotary && drawsDrive(p.build, p.donor, finalDriveInBox(ownBox(p) ? gearboxSpec(gearboxById(p.donor.gearbox!)!) : designBuild(p.gearboxDesign).box.spec)));
 
-/** Whether the 3D shows the build's brakes: a drum has no place in the car's wheels yet. */
-export const drawsBuildBrakes = ({ build: { brakes } }: Pick<CarPerformance, 'build'>): boolean => !brakes || (brakes.design.brakeF === 'disc' && brakes.design.brakeR === 'disc');
-
 /** What the 3D draws of a build: the donor, the engine's spec, the gearbox's teeth, the brakes, and where the mass and tyres
  *  put the body on its wheels. */
 export function assemblyKey(p: CarPerformance): string {

@@ -48,7 +48,7 @@ const NOTHING_NM = 5;
 /** The tyres hold no more: the wind-up came this near to what they allow. */
 const AT_CAP = 0.95;
 
-const SURFACES: Readonly<Record<TurnSurface, () => string>> = { dry: () => t('Сухо'), gravel: () => t('Гравій'), snow: () => t('Сніг') };
+const SURFACES: Readonly<Record<TurnSurface, () => string>> = { dry: () => t('Сухо'), gravel: () => t('Накочений гравій'), snow: () => t('Сніг') };
 const cell = (id: string): string => `<td id="${id}"></td>`;
 
 export class TurnScene implements LayoutScene {

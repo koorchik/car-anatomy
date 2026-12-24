@@ -10,43 +10,17 @@ body.section-how .dash {
   display: none !important;
 }
 
-/* The camera comes close, and bright metal passes behind the menu and the title: a soft shade keeps the words readable. */
-body.section-how .engine-name {
-  isolation: isolate;
-}
-
-body.section-how .engine-name::before {
-  content: '';
-  position: absolute;
-  inset: -72px -96px -48px;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--petrol-deep) 80%, transparent) 45%, transparent);
-}
-
-/* Under the menu across the stage. It hangs on the title, whose layer lies below the menu's and the hints'. */
-body.section-how .engine-name::after {
-  content: '';
-  position: absolute;
-  top: calc(-4px - var(--top-h));
-  left: -18px;
-  width: calc(100vw - var(--panel-w));
-  height: calc(2 * var(--top-h));
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(color-mix(in srgb, var(--petrol-deep) 82%, transparent) 45%, transparent);
-}
-
 /* The camera stands close, and the picture reaches the top right corner: how to turn it stands on a ground of its own at
  * the bottom, under the scale and level with the tools, and where that row leaves it no room it goes. */
 body.section-how .hint {
   top: auto;
   bottom: 14px;
   padding: var(--s-1) var(--s-3);
-  background: var(--tools-glass);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-2);
   line-height: 1.45;
+}
+
+body.section-how.demo-beside .hint {
+  display: none;
 }
 
 @media (max-width: 1180px), (max-height: 700px) {
@@ -72,7 +46,8 @@ body.section-how .hint {
 }
 
 /* The control and what it answers stay in sight; it is the text that scrolls where the window is low. */
-.how-card > :not(.demo-card-text) {
+.how-card > *,
+.how-card .demo-card-body > * {
   flex: none;
 }
 
@@ -85,7 +60,7 @@ body.section-how .hint {
   line-height: 1.1;
 }
 
-.how-card .demo-card-text {
+.how-card .demo-card-body > .demo-card-text {
   flex: 0 1 auto;
   min-height: 3em;
   overflow-y: auto;
@@ -93,6 +68,11 @@ body.section-how .hint {
   line-height: 1.42;
   /* A scroller of its own, so the card's rule does not reach it: without this a swipe over the words is the browser's. */
   touch-action: pan-y;
+}
+
+/* In two columns the words have all the height they need. */
+body.demo-wide .how-card .demo-card-text {
+  overflow: visible;
 }
 
 /* More words below: a phone draws no scrollbar, and a line cut between two rows looks like the end. */

@@ -17,16 +17,19 @@ import { donorOf } from '../src/brake-designer/donor.ts';
 import { editBrakes } from '../src/brake-designer/edit.ts';
 import { evaluateBrakes, trackOf, type BrakePerformance } from '../src/brake-designer/evaluate.ts';
 import { modelKey } from '../src/brake-designer/model-key.ts';
-import { brakePresets, shareOf } from '../src/brake-designer/presets.ts';
+import { brakePresets, shareOf, withFrontShare } from '../src/brake-designer/presets.ts';
 import { randomBrakes } from '../src/brake-designer/random.ts';
 import { METRIC_IDS } from '../src/brake-designer/sensitivity.ts';
 import { ColdStatics } from '../src/brake-designer/statics.ts';
 import { brakesToSpec } from '../src/brake-designer/to-spec.ts';
-import { Celsius } from '../src/brakes/units.ts';
+import { Celsius, Kmh } from '../src/brakes/units.ts';
 import { canLap, canStop, designRunOf, HEAT_RUNS } from '../src/data/brake-design-runs.ts';
+import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
+import { stopRunOf } from '../src/data/brake-stops.ts';
 import { wheelSizeOf } from '../src/data/brake-wheels.ts';
 import { BrakePairModel, coldCorner } from '../src/scene/brakes/brake-pair.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
+import type { SurfaceId } from '../src/vehicle/surface.ts';
 import { compareMetrics } from '../src/shared/sensitivity-core.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { BRAKE_CATALOGUE } from '../src/ui/brakes/catalogue.ts';
@@ -35,6 +38,7 @@ import { effectsHtml, figureRows, metricsOf, tone } from '../src/ui/brakes/desig
 import { busyLines, firstLock, footState, gripOf, newFootState } from '../src/ui/brakes/designer/foot.ts';
 import { BrakeRunner } from '../src/ui/brakes/designer/runner.ts';
 import { findingHtml, tableHtml } from '../src/ui/brakes/designer/results.ts';
+import { tableText } from '../src/ui/brakes/designer/table-gap.ts';
 import { brakeDesignerRoute, designFromPath, DESIGNER_SCENES, ownTyre, presetFromPath, stateFromQuery, type PageState } from '../src/ui/brakes/designer/route.ts';
 import { designerTitle } from '../src/ui/brakes/designer/title.ts';
 import { brakeLine, donorName, fieldHelp, fieldName, FINDINGS, fullName, GROUP_NAMES, GROUPS, groupOf, lawText, madeNote, METRICS, noMetric, numberText, ONLY, optionName, presetName, presetNote, REASONS, RUN_NAMES, runNote, SCENE_NAMES, tryText } from '../src/ui/brakes/designer/words.ts';
@@ -314,6 +318,33 @@ describe('The runs of the brake designer', { timeout: 120_000 }, () => {
     while (!portions.advance(4));
     expect((portions.finish() as typeof record).result).toEqual(record.result);
   });
+
+  it('stop the cars as made as the page of the stopping distance does, the LuAZ too', () => {
+    for (const { car } of BRAKE_RECORDS) {
+      const { from } = donorOf(car);
+      const page = stopRunOf({ car, fromKmh: Kmh(from * 3.6) }).finish().result;
+      const own = designRunOf({ code: encodeBrakes(factoryBrakes(car)), run: 'stop' }).finish().result;
+      expect([own.end, page.end], car).toEqual(['stopped', 'stopped']);
+      // The pads of the designer's stop warm while it lasts, the page's stay cold.
+      expect(Math.abs(own.brakingM / page.brakingM - 1), car).toBeLessThan(0.02);
+    }
+  }, 60_000);
+
+  it('say beside the way of the whole car what the table has, and why it is another', () => {
+    const luaz = factoryBrakes('luaz-969m');
+    const said = (d: BrakeDesign, surface: SurfaceId): string => {
+      const record = designRunOf({ code: encodeBrakes(d), run: 'stop', surface }).finish();
+      return tableText(record, evaluateBrakes(d, donorOf(d.car, undefined, surface)).first.metres, d.abs, surface);
+    };
+    // On a dry road the two agree; on ice the valves of the anti-lock and the locked wheels of a car without one cost metres.
+    expect(said(luaz, 'dry')).toMatch(/майже стільки ж/);
+    expect(said(factoryBrakes(drums.car), 'dry')).toMatch(/майже стільки ж|коштує 3 %/);
+    expect(said(factoryBrakes(drums.car), 'ice')).toMatch(/клапани ABS .* коштує 1\d %/);
+    expect(said(luaz, 'ice')).toMatch(/під самим блокуванням/);
+    expect(said(luaz, 'gravel')).toMatch(/гравію/);
+    // A design whose rear axle locks far too early: the table's driver stops there, and the whole car's foot goes on.
+    expect(said(withFrontShare(luaz, 0.35), 'dry')).toMatch(/друга вісь дає більше/);
+  }, 60_000);
 
   it('lap only cars with an engine, and stop whole only those with a suspension', () => {
     expect(donorIds().filter((id) => !canLap(id)).length).toBeLessThan(donorIds().length);

@@ -2,6 +2,7 @@
 // and of what the model's unit is and is not. The figures are the records' own.
 
 import { sameDesign } from '../../brake-designer/design.ts';
+import { roadShare } from '../../brakes/grip.ts';
 import { DWELL_LIMITS } from '../../brakes/runs/sine-dwell.ts';
 import { LATE_S } from '../../brakes/esp.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -10,8 +11,9 @@ import type { BrakePageId } from '../../data/brake-links.ts';
 import { t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, ESP_COLOUR, SPLIT_TRACE } from '../../scene/palette.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
+import { SURFACE_IDS } from '../../vehicle/surface.ts';
 import { OFF_DEG_S, tipped, type EspPlayback } from './esp-playback.ts';
-import { BEND_KMH, BEND_M, type EspEvent, type EspSetup } from './esp-setup.ts';
+import { BEND_KMH, BEND_M, ESP_RANGES, type EspEvent, type EspSetup } from './esp-setup.ts';
 import { num } from './words.ts';
 import type { BodyCarId } from '../../data/ids.ts';
 
@@ -33,7 +35,12 @@ export function espCard(play: EspPlayback, at: number, setup: EspSetup, spinKmh:
   const pressed = wheel >= 0 ? t('{wheel} колесо гальмує з тиском {n} бар, а педалі ніхто не торкається.', { wheel: wheelName(wheel), n: num(bar) }) : '';
   const first = pressed && pressed[0]!.toUpperCase() + pressed.slice(1);
   if (setup.espEvent === 'gas') {
-    if (wheel >= 0) return card('info', t('Гальмо тримає колесо, що буксує'), first, held ? t('Електроніка ще й притримує двигун.') : '');
+    if (wheel >= 0) {
+      const back = held ? t('Електроніка ще й притримує двигун.') : '';
+      // The unit brakes a wheel as hard as the drive's own control may, which does not always stop its spin.
+      if (spinKmh > SPINS_KMH) return card('info', t('Гальмо переводить тягу на друге колесо'), first, t('Колесо ще буксує, на {n} км/год швидше за дорогу, але впирається в гальмо, тож друге тягне сильніше.', { n: num(spinKmh) }), back);
+      return card('info', t('Гальмо тримає колесо, що буксує'), first, back);
+    }
     if (held) return card('info', t('Електроніка притримує потужність'), t('Педаль у підлозі, а колеса отримують лише стільки, скільки витримує дорога.'));
     if (spinKmh > SPINS_KMH) return card('warn', t('Колесо буксує'), t('Воно крутиться на {n} км/год швидше, ніж їде авто.', { n: num(spinKmh) }));
     return card('info', t('Газ у підлозі'), t('Ведучі колеса котяться майже без пробуксовки.'));
@@ -95,10 +102,17 @@ export function espCompare(now: EspPlayback, other: EspPlayback, setup: EspSetup
     return by > 0 ? t('За той самий час авто зараз проїхало на {n} м більше, ніж A.', { n: num(by) }) : t('За той самий час авто зараз проїхало на {n} м менше, ніж A.', { n: num(-by) });
   }
   if (setup.espEvent === 'moose') {
-    if (a === b) return a ? t('На цій швидкості між конусами проходять обидва авто. Спробуйте швидше.') : t('На цій швидкості не проходить жодне авто: ESP зчеплення не додає.');
+    if (a === b) {
+      if (a) return t('На цій швидкості між конусами проходять обидва авто. Спробуйте швидше.');
+      const neither = t('На цій швидкості не проходить жодне авто: ESP зчеплення не додає.');
+      return setup.mooseKmh > ESP_RANGES.mooseKmh.min ? `${neither} ${t('Спробуйте повільніше.')}` : neither;
+    }
     return a ? t('Авто зараз проходить між конусами, а A ні.') : t('A проходить між конусами, а авто зараз ні.');
   }
-  if (a === b) return a ? t('Обидва авто лишилися керованими. Спробуйте більший поворот керма або слизькішу дорогу.') : t('Не втрималося жодне авто.');
+  if (a === b) {
+    if (!a) return t('Не втрималося жодне авто.');
+    return SURFACE_IDS.some((id) => roadShare(setup.tyre, id) < roadShare(setup.tyre, setup.surface)) ? t('Обидва авто лишилися керованими. Спробуйте більший поворот керма або слизькішу дорогу.') : t('Обидва авто лишилися керованими. Спробуйте більший поворот керма.');
+  }
   return a ? t('Авто зараз лишилося керованим, а A ні.') : t('A лишилося керованим, а авто зараз ні.');
 }
 
@@ -108,7 +122,7 @@ export function espDiffers(a: EspSetup, now: EspSetup): string {
   if (a.brakes.esp !== now.brakes.esp) out.push(a.brakes.esp ? t('з ESP') : t('без ESP'));
   if (a.brakes.esp && now.brakes.esp && a.espLate !== now.espLate) out.push(a.espLate ? t('ESP запізнюється') : t('ESP без запізнення'));
   if (a.brakes.abs !== now.brakes.abs) out.push(a.brakes.abs ? t('з ABS') : t('без ABS'));
-  if (a.tyre !== now.tyre && now.espEvent !== 'gas') out.push(TYRE_NAMES[a.tyre]);
+  if (a.tyre !== now.tyre) out.push(TYRE_NAMES[a.tyre]);
   if (!sameDesign({ ...a.brakes, esp: now.brakes.esp, abs: now.brakes.abs, selectLow: now.brakes.selectLow, yawDelay: now.brakes.yawDelay }, now.brakes)) out.push(t('інші гальма'));
   return out.length ? out.join(', ') : t('те саме, що й зараз');
 }
@@ -138,5 +152,5 @@ export function espNotesHtml(page: BrakePageId, car: BodyCarId): string {
     <p>${t('Це проста ESP, а не система цього авто: своїх налаштувань виробник не публікує.')} ${t('«Із запізненням» означає відповідь на {n} с пізніше. Це наше число, щоб показати, навіщо поспішати.', { n: num(LATE_S, 1) })}</p>
     <p>${t('Швидкість лосиного тесту належить нашому водієві, а не лише авто. Тому порівнюйте її тільки з ESP і без неї, а не з журналами.')} ${t('«Найшвидше» — це остання швидкість перед першою невдачею, якщо їхати щоразу на 2 км/год швидше. Трохи вище авто іноді знову проходить: усе залежить від миті, коли водій повернув кермо.')}</p>
     ${page === 'blended' ? `<p>${t('Рекуперацію на час цих заїздів вимкнено: колеса гальмують самі колодки. Як система ділить роботу між мотором і колодками в заносі, виробник не публікує.')}</p>` : ''}
-    <p>${t('Кожна дорога тут забирає однакову частку зчеплення в усіх шин. На «Різному ґрунті» ліві колеса лишаються на слизькому, навіть коли авто закрутило й винесло через межу.')}</p>`;
+    <p>${t('На снігу й льоду авто тут стоїть на зимових шинах, доки ви не оберете інші. Літні там майже не тримають, тож їм не допоможе й ESP: вона керує лише тим зчепленням, яке є. На «Різному ґрунті» ліві колеса лишаються на слизькому, навіть коли авто закрутило й винесло через межу.')}</p>`;
 }

@@ -13,7 +13,7 @@ import {
 } from '../src/brakes/control.ts';
 import { Hydraulics, newHydraulicState } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
-import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, type StopRecord } from '../src/brakes/runs/stop-record.ts';
+import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
 import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import { G, Newtons, RAD_PER_DEG, Radians, SlipRatio } from '../src/shared/units.ts';
@@ -46,10 +46,7 @@ function stop(request: Omit<StopRequest, 'fromKmh'> & { fromKmh: number }): Stop
   if (!record) made.set(key, (record = stopRunOf({ ...request, fromKmh: Kmh(request.fromKmh) }).finish()));
   return record;
 }
-/**
- * On snow and ice the cars are shod for them. A summer tyre holds a twentieth of its load on ice, and there the steps of
- * the unit's pressure are too coarse for it: it wins but a third of what the ideal one does (docs/brake-model.md).
- */
+/** On snow and ice the cars are shod for them; what is left there to summer tyres has its own test below. */
 const onRoad = (own: TyreId, surface: SurfaceId): TyreId => (surface === 'snow' || surface === 'ice' ? 'winter' : own);
 const e30 = (surface: SurfaceId, electronics = true): StopRecord => stop({ car: E30, tyre: onRoad('street', surface), surface, fromKmh: 100, electronics });
 const gt4 = (surface: SurfaceId, electronics = true): StopRecord => stop({ car: GT4, tyre: onRoad('semi', surface), surface, fromKmh: 100, electronics });
@@ -86,6 +83,22 @@ function* moments(r: StopRecord) {
 }
 
 describe('the anti-lock', () => {
+  // FMVSS 135, S7.1.3(e): no wheel locked for longer than 0.1 s above 15 km/h. The foot comes down with 500 N in 0.2 s.
+  it.each([[E30, 'street'], [GT4, 'semi'], [GT4, 'street'], [TESLA, 'street']] as const)('%s, %s: a stamp of 500 N locks no wheel for longer than the 0.1 s the rule allows', (car, tyre) => {
+    for (const surface of ['dry', 'wet', 'snow', 'ice'] as const) {
+      const r = stop({ car, tyre: onRoad(tyre, surface), surface, fromKmh: 100, electronics: true });
+      const at = (k: number, i: number): number => r.data[k * STOP_STRIDE + i]!;
+      for (let w = 0; w < WHEELS; w++) {
+        let [longest, now] = [0, 0];
+        for (let k = 0; k < r.samples; k++) {
+          now = Math.hypot(at(k, stopCarAt('u')), at(k, stopCarAt('v'))) > 15 / 3.6 && at(k, stopWheelAt('slip', w)) < -0.95 ? now + r.sampleS : 0;
+          longest = Math.max(longest, now);
+        }
+        expect(longest, `${surface}, wheel ${w}`).toBeLessThanOrEqual(0.1);
+      }
+    }
+  });
+
   for (const [name, of] of CARS) {
     for (const surface of ROADS) {
       it(`${name}, ${surface}: 2–15 cycles a second at a mean slip of 5–25 %`, () => {
@@ -206,27 +219,43 @@ describe('the anti-lock', () => {
 
   // From a town's speed the tyre's relaxation length and the error of the estimated speed weigh the most: an anti-lock
   // that lets go before the tyre has taken up its slip, or believes a wheel that springs forward, all but coasts there.
+  // On a wet road at 30 km/h the two ways of the Tesla are one, to a centimetre.
+  const EVEN = 1.002;
   for (const car of [E30, GT4, TESLA] as const) {
     for (const surface of ROAD_SURFACE_IDS) {
       it(`${car}, ${surface}: from 30 and 50 km/h too it needs no longer way than locked wheels`, () => {
         const tyre = car === GT4 ? 'semi' : 'street';
         for (const fromKmh of [30, 50]) {
           const abs = stop({ car, tyre, surface, fromKmh }).result.brakingM;
-          expect(abs, `from ${fromKmh}`).toBeLessThan(stop({ car, tyre, surface, fromKmh, electronics: false }).result.brakingM);
+          expect(abs, `from ${fromKmh}`).toBeLessThan(EVEN * stop({ car, tyre, surface, fromKmh, electronics: false }).result.brakingM);
         }
       });
     }
   }
 
   // The same on every other tyre the pages offer, from the slowest speed they do, where the gain is the least. Slicks on a
-  // hard road are the one exception (docs/brake-model.md): a wheel let go there flies past the car's speed and breaks away
-  // again, for some tenths of a metre.
+  // hard road are the one exception (docs/brake-model.md): the whole stop is two or three cycles, and a slick that slides
+  // at that speed holds nearly all it can, so there is nothing for the first dump to win back.
   it('needs no longer way from 30 km/h on any tyre but slicks, and on those a little longer at the most', () => {
     for (const car of [E30, GT4, TESLA] as const) for (const tyre of ['nordic', 'street', 'semi', 'classic', 'slick'] as const) for (const surface of ROAD_SURFACE_IDS) {
       const [abs, locked] = [true, false].map((electronics) => stop({ car, tyre, surface, fromKmh: 30, electronics }).result.brakingM);
-      expect(abs! / locked!, `${car}, ${tyre}, ${surface}`).toBeLessThan(tyre === 'slick' && (surface === 'dry' || surface === 'wet') ? 1.08 : 1);
+      expect(abs! / locked!, `${car}, ${tyre}, ${surface}`).toBeLessThan(tyre === 'slick' && (surface === 'dry' || surface === 'wet') ? 1.08 : EVEN);
     }
   }, 60_000);
+
+  // A summer tyre holds a twentieth of its load on ice and a slick a fiftieth: its peak is at a slip of a percent or less and
+  // a few bar lock the wheel. A unit that slid past that peak, emptied the brake at every dump or took a locked wheel for
+  // a rolling one found a third of the gain, and on slicks none at all. Slicks still leave it less than road tyres do.
+  for (const car of [E30, GT4, TESLA] as const) {
+    it(`${car}: on ice it finds more than half of what there is to win on summer tyres, and a quarter on slicks`, () => {
+      const own = car === GT4 ? 'semi' : 'street';
+      for (const [tyre, fromKmh, least] of [[own, 100, 0.5], [own, 30, 0.5], ['slick', 50, 0.25]] as const) {
+        const [abs, locked] = [true, false].map((electronics) => stop({ car, tyre, surface: 'ice', fromKmh, electronics }).result.brakingM);
+        const best = idealStopM({ chassis: brakeChassis(car, tyre), fromMs: Ms(fromKmh / 3.6), surfaceMu: new Array<number>(WHEELS).fill(roadShare(tyre, 'ice')) })!;
+        expect((locked! - abs!) / (locked! - best), `${tyre} from ${fromKmh}`).toBeGreaterThan(least);
+      }
+    }, 60_000);
+  }
 
   // The suspension designer, which the chassis comes from, knows four types and takes the rest for the street tyre.
   it('stops every type of tyre by its own friction, the electric car too', () => {
@@ -283,7 +312,7 @@ describe('the anti-lock', () => {
   });
 
   it('works from a speed it only estimates: not far off, and hardly ever above the true one', () => {
-    for (const record of [...ROADS.map((s) => e30(s)), stop({ car: TESLA, tyre: 'street', surface: 'ice', fromKmh: 50 })]) {
+    for (const record of [...ROADS.map((s) => e30(s)), stop({ car: TESLA, tyre: 'street', surface: 'ice', fromKmh: 50 }), stop({ car: GT4, tyre: 'slick', surface: 'ice', fromKmh: 50 })]) {
       for (const m of moments(record)) {
         if (m.u < 5) continue;
         expect(m.sensedSpeed - m.u).toBeGreaterThan(-0.6);

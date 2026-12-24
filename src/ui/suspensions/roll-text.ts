@@ -7,7 +7,6 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { LOAD_SHARE } from '../../scene/palette.ts';
 import { DEG_PER_RAD, G } from '../../shared/units.ts';
-import type { InertiaSource } from '../../suspension-designer/roll-cars.ts';
 import { axleTransfer, type RollState } from '../../suspension/roll.ts';
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
@@ -130,14 +129,6 @@ export const loadLegendHtml = (): string => `<ul class="susp-load-legend">
     <li><i style="--c: ${LOAD_SHARE.unsprung}"></i>${t('непідресорені маси')}</li>
   </ul>
   <p class="susp-note">${t('Стовпчик над колесом — навантаження шини: 1 кН = 40 мм. Що додалося, стоїть кольором зверху, а що забрано, лишається блідим контуром до рівня статики (риска).')}</p>`;
-
-/** Where the car's inertias come from, for the note under the scene. */
-export const inertiaNote = (source: InertiaSource): string =>
-  source === 'nhtsa'
-    ? t('Маса, центр мас і моменти інерції цього авто виміряла NHTSA.')
-    : source === 'maker'
-      ? t('Моменти інерції від виробника.')
-      : t('Моменти інерції оцінено з маси, бази й колії за середніми відношеннями шістнадцяти авто, які виміряла NHTSA.');
 
 /** The article's block on what the roll centre's height means: Chrysler's measurement and the rigid model (step 6). */
 export function chryslerHtml(model: { heightMm: number; gradient: number }[]): string {

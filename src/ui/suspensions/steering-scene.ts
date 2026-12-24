@@ -33,6 +33,8 @@ import { LineChart, PlanView, WHEEL_COLORS, type ChartSpec } from './steering-ch
 import './steering-scene.css';
 import { oneOf } from '../../shared/parse.ts';
 
+export { STEERING_PARTS } from '../../scene/suspension/steering-parts.ts';
+
 /** The panel's reach, as the designer's (constraints.ts): rack travel per turn, mm; box ratio; variable gain; drag link,
  *  degrees; scrub radius, mm. */
 export const STEER_RACK_MM: readonly [number, number] = [30, 120];

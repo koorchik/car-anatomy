@@ -17,7 +17,6 @@ import { driveCarById } from '../../../data/drive-cars.ts';
 import type { CarDrive } from '../../../drivetrain/car-model.ts';
 import { DIFF_DEVICES, DiffRig, type DiffDevice, type LimitGrade, type RigAngles, type RigReadings, type WheelGround } from '../../../drivetrain/diff-rig.ts';
 import type { DriveCar } from '../../../drivetrain/drive-car.ts';
-import { HELICAL_TBR_ESTIMATE } from '../../../drivetrain/final-drive.ts';
 import { propshaftLayout, type PropshaftLayout } from '../../../drivetrain/propshaft-pose.ts';
 import type { DifferentialDef } from '../../../drivetrain/spec.ts';
 import { peakTorque } from '../../../engine/torque-map.ts';
@@ -33,9 +32,8 @@ import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import type { CarRecord } from '../../../vehicle/car.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
-import { allSources } from '../../../shared/stated.ts';
 import { cardanChartSvg, benchSpeeds } from './cardan-chart.ts';
-import { differentialArticleHtml } from './article.ts';
+import { differentialWords } from './first-text.ts';
 import { applyAxleScene, cardanDemo, DEMO_TURN_M, demoFacts, differentialDemo, type DemoControls, type DemoScene, type DemoStep, type DiffDemoFacts } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml } from './markup.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
@@ -249,19 +247,9 @@ export class DifferentialSection implements Section {
   // ---- The page ----
 
   private showPage(): void {
-    const fd = this.driveCar.finalDrive;
-    this.sub = t('задній міст {car}: головна передача {ratio}, пакетний самоблок', { car: this.car.name, ratio: num(fd.ratio, 2) });
-    const lock = this.facts.plateLock;
-    this.el('gbf-article').innerHTML = differentialArticleHtml({
-      car: { name: this.car.name, years: this.car.years.replace('-', '–') },
-      finalDrive: { ratio: fd.ratio, teeth: fd.teeth },
-      lockPct: 100 * lock,
-      helicalTbr: HELICAL_TBR_ESTIMATE,
-      limits: { open: 100 * this.limits.open.grade, plate: 100 * this.limits.plate.grade, helical: 100 * this.limits.helical.grade, locked: 100 * this.limits.locked.grade },
-      propAnglesDeg: [this.layoutProp.angles[0] / RAD_PER_DEG, this.layoutProp.angles[1] / RAD_PER_DEG],
-      propSwingPct: (100 * this.facts.propSwing) / 2,
-      sources: allSources({ sources: this.driveCar.sources, secondary: this.driveCar.secondary ?? [] }),
-    });
+    const words = differentialWords();
+    this.sub = words.sub;
+    this.el('gbf-article').innerHTML = words.html;
     const names: Record<DiffDevice, string> = { open: t('вільний'), plate: t('пакетний'), helical: t('гвинтовий'), locked: t('заблокований') };
     this.el('gbf-limits').innerHTML = DIFF_DEVICES.map((d) => `<div><dt>${names[d]}</dt><dd>${num(100 * this.limits[d].grade, 1)} %</dd></div>`).join('');
     const o = this.limits.open;

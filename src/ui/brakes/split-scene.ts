@@ -10,7 +10,7 @@ import type { StopRecord } from '../../brakes/runs/stop-record.ts';
 import { M } from '../../brakes/units.ts';
 import { modelKey } from '../../brake-designer/model-key.ts';
 import { brakesToSpec } from '../../brake-designer/to-spec.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import { t } from '../../i18n/t.ts';
 import { SplitModel } from '../../scene/brakes/split-model.ts';
@@ -30,7 +30,7 @@ import { cardReachPx, type SceneHost } from './scene.ts';
 import { tyresOf } from './tyre-list.ts';
 import { SplitChart, splitChartHtml } from './split-chart.ts';
 import { LANE_HALF_M, SplitPlayback, stills } from './split-playback.ts';
-import { clampSplit, lateQuery, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitNumber, type SplitSetup } from './split-setup.ts';
+import { clampSplit, lateQuery, LAST_HANDS, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitNumber, type SplitSetup } from './split-setup.ts';
 import { SplitWheel, splitWheelHtml, wheelText } from './split-wheel.ts';
 import { betterSide, differsText, splitCard, splitCompare, splitNotesHtml, wheelRate } from './split-words.ts';
 import { StopClock } from './stop-clock.ts';
@@ -169,7 +169,7 @@ export class SplitScene implements SceneBody {
     this.setup = splitFromQuery(query, this.factory);
     this.patchM = M(parseTyreSize(host.car.tyre.size).widthMm / 1000);
     host.el('brk-sp-tyre').innerHTML = buttons(tyresOf(this.factory.tyre), (id) => TYRE_NAMES[id]);
-    host.el('brk-sp-notes').innerHTML = splitNotesHtml(this.factory.splitKmh, LATE_HANDS[host.page.id], this.steeringRatio);
+    host.el('brk-sp-notes').innerHTML = splitNotesHtml(this.factory, LATE_HANDS[host.page.id], LAST_HANDS[host.page.id], this.steeringRatio);
     this.modelKey = '';
     this.clock.state = 'ready';
     this.take(this.setup, true);
@@ -198,7 +198,7 @@ export class SplitScene implements SceneBody {
   /** From above, the nose to the right where the screen is wide and up where it is tall. */
   private lookFromAbove(durationS?: number): void {
     const { phone, ctx } = this.host;
-    ctx.stage.focus(phone ? ROOM.tall : ROOM.wide, { direction: phone ? [0, 0.94, 0.34] : [0.34, 0.94, 0], durationS });
+    ctx.stage.focus(phone ? ROOM.tall : ROOM.wide, { direction: phone ? [0, 0.94, 0.34] : [0.34, 0.94, 0], subject: this.model?.carBox(), durationS });
   }
 
   /** A new layout frames the whole model again. */

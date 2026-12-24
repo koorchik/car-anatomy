@@ -6,7 +6,7 @@
 // help of the keys come from top-bar.ts, which the home page draws too.
 
 import { t } from '../i18n/t.ts';
-import { modelNoteHtml, modelsAboutHtml } from './model-note.ts';
+import { modelNoteHtml } from './model-note.ts';
 import { timeButtons } from './time.ts';
 import { toolRowHtml } from './tool-row.ts';
 import type { ShellSlots, Slot, TableOverlay } from './section.ts';
@@ -82,8 +82,7 @@ export function skeletonHtml(): string {
         <h2 id="models-about-title">${t('Як влаштовані моделі на сайті')}</h2>
         <button class="btn" id="models-about-close" type="button">${t('Закрити')}</button>
       </div>
-      <div class="models-about-body">${modelsAboutHtml()}
-      </div>
+      <div class="models-about-body"></div>
     </div>
   </div>
 
@@ -171,6 +170,7 @@ export interface SkeletonElements {
   keysHelpClose: HTMLElement;
   modelsAbout: HTMLElement;
   modelsAboutClose: HTMLElement;
+  modelsAboutBody: HTMLElement;
   notFound: HTMLElement;
 }
 
@@ -291,6 +291,7 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     keysHelpClose: $('#keys-help-close'),
     modelsAbout: $('#models-about'),
     modelsAboutClose: $('#models-about-close'),
+    modelsAboutBody: $('.models-about-body'),
     notFound: $('#not-found'),
   };
   return { slots, elements };

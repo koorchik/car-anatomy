@@ -18,7 +18,7 @@
 // road tests (tests/suspension-cars.test.ts). No DOM.
 
 import { G, type Metres, type MetresPerS2 } from '../shared/units.ts';
-import { BRAKE_RAMP_S, brakingPeak, peakSlip } from './braking-peak.ts';
+import { BRAKE_ASKED_G, BRAKE_RAMP_S, brakingPeak, peakSlip } from './braking-peak.ts';
 import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, SpeedController, type DriverParams, type PathPoint } from './driver.ts';
 import type { FreeCar, FreeCarOptions } from './free-car.ts';
@@ -301,11 +301,12 @@ export function brakingDistance(chassis: Chassis, fromMs: number, options: Braki
   car.plough.fill(SURFACE_PLOUGH[surface]);
   const abs = new AntiLock(car);
   car.place(0, 0, 0, fromMs, 0);
-  // The brake pedal goes down in BRAKE_RAMP_S, as on the turn; the distance counts from the pedal's first touch, as road
-  // tests count it from the speed.
+  // The brake pedal goes down in BRAKE_RAMP_S, as on the turn, and on past it for tyres that hold more than it asks; the
+  // distance counts from the pedal's first touch, as road tests count it from the speed.
+  const asked = options.locked ? LOCKING_G : Math.max(BRAKE_ASKED_G, (FLOORED_OVER_GRIP * gripAlong(car)) / G);
   while (car.u > 0.05 && car.t < 30) {
     car.steer = 0;
-    car.setDrive(-(options.locked ? LOCKING_G : 1.5) * G * Math.min(1, car.t / BRAKE_RAMP_S));
+    car.setDrive(-G * Math.min(asked, ((options.locked ? LOCKING_G : BRAKE_ASKED_G) * car.t) / BRAKE_RAMP_S));
     if (!options.locked) abs.apply(car, dt);
     car.step(dt);
     if (car.sim.rolledOver) return null;

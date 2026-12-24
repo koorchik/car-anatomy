@@ -15,9 +15,11 @@ import { editChassis } from '../src/suspension-designer/edit.ts';
 import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { diagnoseChassis } from '../src/suspension-designer/diagnostics.ts';
 import { HANDLING_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
+import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { COMPLIANCE_ILLUSTRATIVE } from '../src/suspension/free-car.ts';
 import { typicalPeaks } from '../src/suspension/lap.ts';
+import { peaksLimit } from '../src/suspension/limit-breakdown.ts';
 import { runSkidpad } from '../src/suspension/skidpad.ts';
 import { runStepSteer } from '../src/suspension/step-steer.ts';
 import { UndersteerBreakdown } from '../src/suspension/understeer-breakdown.ts';
@@ -98,22 +100,38 @@ describe('one meaning of the tyre’s μ', () => {
     }
   });
 
-  it('a catalogue car holds the lap’s μ within a tenth, and on slicks within a sixth', () => {
-    // The lap leaves out how the wheels lean in the turn, which costs a tyre some per cent, more at a slick’s loads.
+  it('the tyres of a catalogue car, each at its peak, hold the lap’s μ within a tenth, and slicks within a sixth', () => {
+    // The lap leaves out how the wheels lean in the turn, which costs a tyre some per cent, more at a slick’s loads, and
+    // that the tyres slow the car they turn, which the skidpad counts (tests/suspension-limit.test.ts).
     for (const e of CHASSIS_CATALOGUE) {
       for (const tyre of [e.design.tyre, 'slick'] as const) {
-        const held = estimate({ ...e.design, tyre }).skidpadAcc / G / TYRE_MU[tyre];
+        const chassis = free({ ...e.design, tyre });
+        const held = peaksLimit(chassis, chassisTyres(chassis)) / G / TYRE_MU[tyre];
         expect(Math.abs(held - 1), `${e.id} ${tyre} ${held.toFixed(3)}`).toBeLessThan(tyre === 'slick' ? 1 / 6 : 0.1);
       }
     }
   });
 
   it('the bars still move the limit: no refit hides a car that puts all its transfer on one axle', () => {
-    const d = CARS_SHOWN.get('catalogue civic-type-r-fk8')!;
-    const nose = { ...d, barMmF: Millimetres(40), barMmR: Millimetres(0) };
-    expect(estimate(nose).frontTransferShare).toBeGreaterThan(estimate(d).frontTransferShare + 0.05);
-    expect(estimate(nose).skidpadAcc).toBeLessThan(0.98 * estimate(d).skidpadAcc);
+    for (const id of ['catalogue subaru-wrx-sti-va', 'catalogue porsche-718-cayman-gt4', 'double-wishbone mazda-mx5-nd']) {
+      const d = CARS_SHOWN.get(id)!;
+      const nose = { ...d, barMmF: Millimetres(40), barMmR: Millimetres(0) };
+      expect(estimate(nose).frontTransferShare, id).toBeGreaterThan(estimate(d).frontTransferShare + 0.05);
+      expect(estimate(nose).skidpadAcc, id).toBeLessThan(0.98 * estimate(d).skidpadAcc);
+    }
   });
+
+  it('a stiff rear bar raises the limit of a front-driven car, in the estimate as in the free car', () => {
+    // It keeps load on the inner front wheel, which is the one that runs out of pull: why such cars lift a rear wheel.
+    const d = CARS_SHOWN.get('catalogue civic-type-r-fk8')!;
+    const [none, stiff] = [0, 40].map((barMmR) => ({ ...d, barMmF: Millimetres(0), barMmR: Millimetres(barMmR) }));
+    const gain = [
+      estimate(stiff!).skidpadAcc / estimate(none!).skidpadAcc,
+      runSkidpad(free(stiff!)).result.limitAy / runSkidpad(free(none!)).result.limitAy,
+    ];
+    expect(Math.min(...gain)).toBeGreaterThan(1.05);
+    expect(Math.abs(gain[0]! - gain[1]!)).toBeLessThan(0.02);
+  }, 60_000);
 });
 
 describe('the lean of the tyres at the limit', () => {
@@ -125,26 +143,10 @@ describe('the lean of the tyres at the limit', () => {
     const cambers = [-3, -2, -1, 0, 1];
     const quick = cambers.map((c) => estimate(at(c)).skidpadAcc);
     for (let i = 1; i < quick.length; i++) expect(quick[i]!, `${cambers[i]}°`).toBeLessThan(quick[i - 1]!);
-    // As much on the ordinary summer tyre; on the sports one the free car gains 10 % over the four degrees, the estimate 6.
-    const gains = (tyre: TyreId): [estimate: number, driven: number] => {
+    for (const tyre of ['touring', 'street'] as const) {
       const [low, high] = [-3, 1].map((c) => ({ ...at(c), tyre }));
       const driven = (d: ChassisDesign): number => runSkidpad(free(d)).result.limitAy;
-      return [estimate(low!).skidpadAcc / estimate(high!).skidpadAcc, driven(low!) / driven(high!)];
-    };
-    const [quickTouring, drivenTouring] = gains('touring');
-    expect(Math.abs(quickTouring - drivenTouring)).toBeLessThan(0.02);
-    const [quickStreet, drivenStreet] = gains('street');
-    expect(drivenStreet).toBeGreaterThan(quickStreet);
-    expect(drivenStreet - quickStreet).toBeLessThan(0.06);
-  }, 60_000);
-
-  it('the estimate stands above the free car by the drag of the tyres in the turn, for the softest car too', () => {
-    // The 2CV leans its wheels some 8° out of the turn: without the camber thrust the estimate stood a half above it.
-    for (const id of ['trailing-arm citroen-2cv', 'catalogue civic-type-r-fk8', 'double-wishbone mazda-mx5-nd', 'twist-beam zaz-1102']) {
-      const d = CARS_SHOWN.get(id)!;
-      const share = runSkidpad(free(d)).result.limitAy / estimate(d).skidpadAcc;
-      expect(share, id).toBeGreaterThan(0.75);
-      expect(share, id).toBeLessThan(0.95);
+      expect(Math.abs(estimate(low!).skidpadAcc / estimate(high!).skidpadAcc - driven(low!) / driven(high!)), tyre).toBeLessThan(0.02);
     }
   }, 60_000);
 });

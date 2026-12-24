@@ -9,7 +9,8 @@ import { WIDTH_CHANGE } from '../../tyres/widths.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { TyreDemoId } from './demo-list.ts';
 import type { TyreDemoStep } from './demo-player.ts';
-import { patchStateOf, readPatch, type Reading } from './patch-reading.ts';
+import { readPatch, type Reading } from './patch-reading.ts';
+import { patchStateOf } from './patch-state.ts';
 import { allowed, type CompareState } from './state.ts';
 import { asWorn, readWater, waterStateOf, type WaterReading } from './water-reading.ts';
 import { bar, mm, num, speedText } from './words.ts';
@@ -56,8 +57,8 @@ function widerNotBigger(type: TyreId): TypeStep[] {
 }
 
 /** The speed of the demonstration, and half of it. */
-const FAST = KmPerH(80);
-const HALF = KmPerH(40);
+const FAST = KmPerH(70);
+const HALF = KmPerH(35);
 
 function aquaplaning(type: TyreId): TypeStep[] {
   const roll = (change: (state: CompareState) => CompareState, rolls: KmPerH) => {

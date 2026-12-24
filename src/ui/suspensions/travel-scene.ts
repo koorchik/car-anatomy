@@ -20,25 +20,13 @@ import { pivotLayout } from '../../suspension/templates/pivot.ts';
 import { frontViewSvg } from './front-view.ts';
 import { pageName, type PageChoice } from './pages.ts';
 import { carName } from '../../suspension-designer/page-cars.ts';
+import { PAGE_COLORS } from './page-colors.ts';
 import { TravelChart, type ChartSeries } from './travel-chart.ts';
 
 /** What the lowering button takes off the ride height, m. */
 export const LOWER_M = 0.04;
 /** The tie-rod height pad's reach either way, mm (suspensions plan, step 6). */
 export const TIE_PAD_MM = 15;
-/** Each page's colour on the chart and in its legend. */
-export const PAGE_COLORS: Record<SuspensionPageId, string> = {
-  macpherson: '#ffb36b',
-  'double-wishbone': '#7fd3ff',
-  multilink: '#b5e48c',
-  'trailing-arm': '#f4a3c8',
-  'semi-trailing': '#c9a8ff',
-  'swing-axle': '#ffe066',
-  'twist-beam': '#ff9f7a',
-  'live-axle': '#ff8a80',
-  'de-dion': '#a7c4ff',
-  pushrod: '#5eead4',
-};
 const TOE_BEFORE = '#ece6d6';
 /** Size of the wobble along each free motion: the wheel centre's move plus this many metres per radian of turn. */
 const WOBBLE_M = 0.012;
@@ -363,8 +351,9 @@ export class TravelScene {
     return out;
   }
 
-  /** Forgets the links taken away (a new corner), so the next frame draws the numbers again. */
-  resetLinks(): void {
+  /** Another corner: it has all its links and its wheels straight ahead, and the next frame draws the numbers again. */
+  newCorner(): void {
+    this.$<HTMLInputElement>('susp-rack').value = '0';
     this.removed = [];
     this.motions = [];
     this.motionsAt = Number.NaN;

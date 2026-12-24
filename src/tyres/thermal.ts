@@ -43,7 +43,10 @@ export interface HeatedTyre {
   readonly tread?: Millimetres;
 }
 
-/** The two numbers fitted, so that the rear of the 718 Cayman GT4 on semi-slicks comes to 80–95 °C within ten laps [estimate]. */
+/**
+ * The two numbers fitted, so that the rear of the 718 Cayman GT4 on semi-slicks comes to 80–95 °C within ten laps [estimate].
+ * @source tyres/heat
+ */
 export const FITTED = {
   /** η: the share of the slip power the tyre takes. */
   intoTyre: 0.5,
@@ -51,31 +54,43 @@ export const FITTED = {
   road: WattsPerM2K(3500),
 } as const;
 
-// Tread rubber [estimate: textbook figures of filled rubber].
+// Tread rubber [estimate: textbook figures of filled rubber]. @source tyres/heat
 const DENSITY = KilogramsPerM3(1150);
+/** @source tyres/heat */
 const SPECIFIC_HEAT = JoulesPerKgK(1800);
+/** @source tyres/heat */
 const CONDUCTIVITY = WattsPerMK(0.3);
-/** The surface node's depth. */
+/** The surface node's depth. @source tyres/heat */
 const SKIN = Millimetres(1);
-/** The belt and the plies under the tread that warm with it [estimate]. */
+/** The belt and the plies under the tread that warm with it [estimate]. @source tyres/heat */
 const BELT = Millimetres(6);
 
-/** From the inside of the tread to the air in the tyre and the rim [estimate], and what they hold: some 0.1 kg of air and the thin barrel of the rim [estimate]. */
+/**
+ * From the inside of the tread to the air in the tyre and the rim [estimate], and what they hold: some 0.1 kg of air and the thin barrel of the rim [estimate].
+ * @source tyres/heat
+ */
 const TO_GAS = WattsPerM2K(45);
+/** @source tyres/heat */
 export const GAS_AND_RIM = JoulesPerKelvin(4000);
-/** The rim's outside in the wind [estimate]. */
+/** The rim's outside in the wind [estimate]. @source tyres/heat */
 const RIM_AREA = SquareMetres(0.2);
 
-/** Water, snow or ice around the tread [estimate]: the wet friction of a type was measured with its tread about as cold as the road. */
+/**
+ * Water, snow or ice around the tread [estimate]: the wet friction of a type was measured with its tread about as cold as the road.
+ * @source tyres/heat
+ */
 const WASHED = WattsPerM2K(300);
 
-/** The atmosphere of the pressure law. */
+/** The atmosphere of the pressure law. @source tyres/gas-law */
 const ATMOSPHERE = BarAbsolute(1.013);
 
-/** Heat to moving air, W/(m²·K): the usual line for a tyre on a car [estimate]. */
+/** Heat to moving air, W/(m²·K): the usual line for a tyre on a car [estimate]. @source tyres/heat */
 const toAir = (v: MetresPerS): WattsPerM2K => (2 * v + 10) as WattsPerM2K;
 
-/** The gauge pressure of a tyre set to `cold` at `air` once its gas is at `gas`: the same air in the same room. */
+/**
+ * The gauge pressure of a tyre set to `cold` at `air` once its gas is at `gas`: the same air in the same room.
+ * @source tyres/gas-law
+ */
 export const hotPressure = (cold: BarGauge, gas: Celsius, air: Celsius): BarGauge =>
   // Written as a rise, so that cold gas has the cold pressure to the last bit.
   (cold + (gaugeToAbsolute(cold, ATMOSPHERE) * (gas - air)) / celsiusToKelvin(air)) as BarGauge;

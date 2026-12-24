@@ -1,5 +1,6 @@
 /* Two cars side by side (src/ui/drivetrains/pair/). Only tokens here: tests/ui-tokens.test.ts allows this file no literal
- * colour or radius. */
+ * colour or radius. The dash's columns are named with .dash-col, or their widths would lose to the shared rule whenever
+ * its chunk comes after this one. */
 
 /* The captions of the marks, over the stage and under everything else of the page. */
 .dlx-labels {
@@ -50,16 +51,16 @@ body.section-drive-pair {
   accent-color: var(--ignition);
 }
 
-.dash > .dlx-sliders {
+.dash > .dash-col.dlx-sliders {
   flex: 0 1 260px;
 }
 
 /* The modes and the same pedal in two of them (modes.ts): with them the other columns stand closer. */
-.dash > .dlx-modes {
+.dash > .dash-col.dlx-modes {
   flex: 0 0 auto;
 }
 
-.dash > .dlx-same {
+.dash > .dash-col.dlx-same {
   flex: 0 0 398px;
 }
 
@@ -95,7 +96,7 @@ body.section-drive-pair {
   width: 100%;
 }
 
-.dash > .dlx-road {
+.dash > .dash-col.dlx-road {
   flex: 0 1 230px;
 }
 
@@ -114,7 +115,7 @@ body.section-drive-pair {
   font-size: 13px;
 }
 
-.dash > .dlx-way {
+.dash > .dash-col.dlx-way {
   flex: 1 1 250px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -122,7 +123,7 @@ body.section-drive-pair {
   column-gap: var(--s-4);
 }
 
-.dash > .dlx-way > :not(.dlx-caption) {
+.dash > .dash-col.dlx-way > :not(.dlx-caption) {
   grid-column: 1;
 }
 
@@ -246,19 +247,19 @@ body.section-drive-pair {
     white-space: normal;
   }
 
-  .dash > .dlx-sliders {
+  .dash > .dash-col.dlx-sliders {
     flex: 0 0 220px;
   }
 
-  .dash > .dlx-road {
+  .dash > .dash-col.dlx-road {
     flex: 0 0 210px;
   }
 
-  .dash > .dlx-same {
+  .dash > .dash-col.dlx-same {
     flex: 0 0 370px;
   }
 
-  .dash > .dlx-way {
+  .dash > .dash-col.dlx-way {
     flex: 0 0 250px;
   }
 

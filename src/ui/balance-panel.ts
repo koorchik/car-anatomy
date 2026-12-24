@@ -15,6 +15,7 @@ import { BalanceOverlay, FORCE_COLORS, colorOf } from '../scene/balance-arrows.t
 import type { EngineModel } from '../scene/model-types.ts';
 import type { CrankRpm } from '../shared/units.ts';
 import { phoneLayout } from '../shell/phone.ts';
+import { titleReach } from '../shell/stage-words.ts';
 import type { ViewControl } from '../shell/section.ts';
 import { DiagramSheet, ForceDiagram } from './balance-diagram.ts';
 import { forcesToggle } from './forces-toggle.ts';
@@ -189,9 +190,9 @@ export class BalancePanel {
     // It shrinks too when what shares the right of the stage (shareStage) would end up under the full card.
     const fit = (): void => {
       const stage = this.stageBox.getBoundingClientRect();
-      const nameRight = name?.getBoundingClientRect().right ?? stage.left;
       const topH = parseFloat(getComputedStyle(this.stageBox).getPropertyValue('--top-h')) || 0;
       const fullBottom = stage.top + topH + 8 + this.fullHeight;
+      const nameRight = name ? Math.max(stage.left, titleReach(name, stage.top + topH, fullBottom)) : stage.left;
       const compact = phoneLayout() || stage.right - CARD_GAP - CARD_W < nameRight + 12 || fullBottom + 8 > this.room();
       this.card.classList.toggle('compact', compact);
       this.publish();

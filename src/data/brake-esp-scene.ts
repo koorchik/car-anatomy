@@ -8,7 +8,7 @@ import { EspTape } from '../brakes/runs/esp-tape.ts';
 import type { PortionedRun } from '../brakes/runs/serve.ts';
 import { SineDwellRun } from '../brakes/runs/sine-dwell.ts';
 import { fitUnit, type FittedUnit } from '../brakes/runs/unit-on-car.ts';
-import { StabilityControl } from '../brakes/esp.ts';
+import { StabilityControl, type Handling } from '../brakes/esp.ts';
 import { M, Ms, Nm } from '../brakes/units.ts';
 import { ElectricK2Run } from '../drive-layout/k2-electric.ts';
 import { K2Run } from '../drive-layout/k2-runs.ts';
@@ -32,15 +32,15 @@ const SHOWN_BEFORE_M = 9;
 const espOf = (unit: FittedUnit | null): StabilityControl | null => unit?.unit.controllers.find((c) => c instanceof StabilityControl) ?? null;
 
 /** A tape on a manoeuvre's car, under its unit. */
-function tapeOn(car: FreeCar, unit: FittedUnit | null, characteristic: Ms, begins?: () => boolean): EspTape {
-  return new EspTape(car, { characteristic, modulator: unit?.unit.modulator ?? null, esp: espOf(unit), begins });
+function tapeOn(car: FreeCar, unit: FittedUnit | null, handling: Handling, begins?: () => boolean): EspTape {
+  return new EspTape(car, { handling, modulator: unit?.unit.modulator ?? null, esp: espOf(unit), begins });
 }
 
 function dwellRun(q: Extract<EspSceneRequest, { event: 'dwell' }>): PortionedRun<EspRecord> {
   const parts = stabilityPartsOf(q satisfies StabilityRequest);
   const ratio = steeringRatio(parts.chassis);
   const run = new SineDwellRun({ ...parts, ratio, amplitude: q.amplitude, fromMs: Ms(q.fromKmh / 3.6) });
-  const tape = tapeOn(run.car, run.unit, steadyCornering(parts.chassis).characteristicMs);
+  const tape = tapeOn(run.car, run.unit, steadyCornering(parts.chassis).handling);
   return { advance: (ms) => run.advance(ms), finish: () => tape.record({ event: 'dwell', ratio, ...run.finish() }) };
 }
 
@@ -50,7 +50,7 @@ function mooseRun(q: Extract<EspSceneRequest, { event: 'moose' }>): PortionedRun
   run.car.sim.surfaceMu.set(surfaceMu);
   run.car.plough.set(plough);
   const unit = fit ? fitUnit(run.car, fit, run.trace) : null;
-  const tape = tapeOn(run.car, unit, steadyCornering(chassis).characteristicMs, () => run.car.x > -SHOWN_BEFORE_M);
+  const tape = tapeOn(run.car, unit, steadyCornering(chassis).handling, () => run.car.x > -SHOWN_BEFORE_M);
   const finish = (): EspRecord => {
     const end = run.finish();
     return tape.record({ event: 'moose', end, failX: M(run.failX), track: run.track, slip: tape.slip }, true);
@@ -70,9 +70,10 @@ function worked(run: { advance(): boolean }, budgetMs: number): boolean {
   return true;
 }
 
-function gasRun({ car, spec, surface, place, traction }: Extract<EspSceneRequest, { event: 'gas' }>): PortionedRun<EspRecord> {
+function gasRun({ car, spec, surface, tyre, place, traction }: Extract<EspSceneRequest, { event: 'gas' }>): PortionedRun<EspRecord> {
   const sides = place === 'side' ? ([surface, 'dry', surface, 'dry'] as const) : surface;
-  const characteristic = steadyCornering(brakeChassis(car)).characteristicMs;
+  const surfaceMu = underWheels(car, sides, tyre);
+  const handling = steadyCornering(brakeChassis(car)).handling;
   const ran = (body: FreeCar, run: { advance(): boolean; readonly steady?: boolean }, tape: EspTape): PortionedRun<EspRecord> => ({
     advance: (ms) => worked(run, ms),
     finish() {
@@ -81,20 +82,20 @@ function gasRun({ car, spec, surface, place, traction }: Extract<EspSceneRequest
     },
   });
   if (startsOnMotors(car)) {
-    const run = new ElectricK2Run(electricDriveById(car), electricChassis(car), { surfaceMu: underWheels(sides), toKmh: KmPerH(Infinity), toM: Metres(Infinity), maxS: TRACTION_START.maxS });
+    const run = new ElectricK2Run(electricDriveById(car), electricChassis(car), { surfaceMu: surfaceMu, toKmh: KmPerH(Infinity), toM: Metres(Infinity), maxS: TRACTION_START.maxS });
     const { control, chassis } = run;
     control.holdsSlip = traction;
     const tape = new EspTape(chassis.car, {
-      characteristic, modulator: null, esp: null, begins: () => !Number.isNaN(run.t),
+      handling, modulator: null, esp: null, begins: () => !Number.isNaN(run.t),
       engine: () => [Nm((control.front?.nm ?? 0) + (control.rear?.nm ?? 0)), !!(control.front?.limiting || control.rear?.limiting)],
     });
     return ran(chassis.car, run, tape);
   }
-  const run = new K2Run(carOnBrakes(car, spec, traction), { ...(place === 'bend' ? TRACTION_BEND : TRACTION_START), surfaceMu: underWheels(sides) });
+  const run = new K2Run(carOnBrakes(car, spec, traction), { ...(place === 'bend' ? TRACTION_BEND : TRACTION_START), surfaceMu });
   const body = (run.load.chassis as RoadChassis).car;
   const { brakes } = run.load;
   const tape = new EspTape(body, {
-    characteristic, modulator: brakes?.modulator ?? null, esp: null, begins: () => !Number.isNaN(run.t),
+    handling, modulator: brakes?.modulator ?? null, esp: null, begins: () => !Number.isNaN(run.t),
     engine: () => [brakes!.engineNm, Number.isFinite(brakes!.engineMax)],
   });
   return ran(body, run, tape);

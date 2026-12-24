@@ -10,8 +10,8 @@ import { LOW, titleRoom } from '../src/ui/tyres/room.ts';
 
 vi.mock('../src/ui/tyres/compare-view.ts', () => ({ BendView: class { resize(): void {} draw(): void {} enlarged = () => 1; }, outlineOf: () => ({}) }));
 vi.mock('../src/ui/tyres/friction-view.ts', () => ({ FrictionView: class { resize(): void {} draw(): void {} } }));
-vi.mock('../src/ui/tyres/water-view.ts', () => ({ WaterView: class { resize(): void {} draw(): void {} } }));
 vi.mock('../src/ui/tyres/chain-strip.ts', () => ({ ChainStrip: class { show(chain: unknown): void { shell.chains.push(chain); } } }));
+vi.mock('../src/ui/tyres/water-panel.ts', () => ({ reason: () => '', WaterPanel: class { resize(): void {} draw(state: { differ: string }): void { shell.waters.push(state.differ); } } }));
 vi.mock('../src/ui/widgets/action-column.ts', () => ({ ActionColumn: class {}, actionColumnHtml: () => '' }));
 
 /** An element that takes whatever the section writes and answers with more of the same. */
@@ -46,7 +46,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 const { CompareTyres } = await import('../src/ui/tyres/section.ts');
 
-const shell = { chains: [] as unknown[], keys: [] as readonly string[], frames: 0, suspended: 0, title: '', sub: '', fitting: 0, clock: null as number | null };
+const shell = { chains: [] as unknown[], waters: [] as string[], asked: [] as Promise<unknown>[], keys: [] as readonly string[], frames: 0, suspended: 0, title: '', sub: '', fitting: 0, clock: null as number | null };
 const open = { left: false, right: false };
 
 function context(): SectionContext {
@@ -62,6 +62,7 @@ function context(): SectionContext {
     status: { card: () => ({ el: element(), set: () => undefined, show: () => undefined }) },
     demos: { current: null, offer: () => undefined },
     title: { set: (model: { title: string; sub: string }) => Object.assign(shell, { title: model.title, sub: model.sub }) },
+    loading: { part: (code: Promise<unknown>) => void shell.asked.push(code) },
     router: { current: parseRoute('#/tyres'), replace: () => undefined, amend: () => undefined, push: () => undefined },
   } as unknown as SectionContext;
 }
@@ -143,6 +144,22 @@ describe('coming to the comparison of tyres', () => {
       expect((shell.chains.at(-1) as { changed: { of: string }[] }).changed[0]!.of).toBe(x);
       section.leave();
     }
+  });
+
+  it('fetches the chart of the water once, when lanes of one type are first set side by side', async () => {
+    Object.assign(shell, { asked: [], waters: [] });
+    section.enter(here, null);
+    section.frame(0);
+    expect(shell.asked).toHaveLength(0);
+    for (const x of ['width', 'tread']) {
+      section.enter(parseRoute(`#/tyres?x=${x}`), here);
+      section.frame(0);
+    }
+    expect(shell.asked).toHaveLength(1);
+    await shell.asked[0];
+    section.frame(0);
+    expect(shell.waters).toEqual(['tread']);
+    section.leave();
   });
 
   it('keeps a chain to tell of when the car changes to one with other widths', () => {

@@ -54,7 +54,7 @@ export interface MfForces {
 
 export const newMfForces = (): MfForces => ({ fx: 0 as Newtons, fy: 0 as Newtons, mz: 0 as NewtonMetres, fx0: 0 as Newtons, fy0: 0 as Newtons, dx: 0 as Newtons, dy: 0 as Newtons, kx: 0 as Newtons, ky: 0 as NewtonsPerRad, dFxdKappa: 0 as Newtons, eyRaw: 0, ey: 0 });
 
-/** Below this share of the dry friction the surface counts as none: the formula needs D > 0. */
+/** Below this share of the dry friction the surface counts as none: the formula needs D > 0. @source tyres/numerics */
 export const MU_MIN = 1e-3;
 
 const sgn = (x: number): number => (x >= 0 ? 1 : -1);
@@ -76,6 +76,7 @@ const weight = (b: number, c: number, e: number, x: number): number => {
  * `muScale` the surface's share of dry friction (it scales LMUX and LMUY, as the MF does for the road). `rolling` is
  * the share of the files' zero-slip shifts and residual moment (PHX, PVX, PHY, PVY, QDZ6-9) that applies: 1 on a
  * rolling tyre, fading to 0 at standstill (lowSpeedShare), where a tyre with no deflection makes no force. Writes `o`.
+ * @source tyres/magic-formula
  */
 export function mfEval(p: MfSet, kappa: SlipRatio, alpha: Radians, gamma: Radians, fz: Newtons, muScale: number, o: MfForces, rolling = 1): void {
   if (!(fz > 0)) {
@@ -217,7 +218,7 @@ export function longitudinalPeakN(p: MfSet, fz: Newtons, gamma: Radians | 0 = 0,
   return ((p.PDX1 + p.PDX2 * loadChange(p, fz)) * (1 - p.PDX3 * gamma * gamma) * p.LMUX * Math.max(MU_MIN, muScale) * fz) as Newtons;
 }
 
-/** Shortest relaxation length, m: keeps κ' = u/σ finite as the load goes to zero. */
+/** Shortest relaxation length, m: keeps κ' = u/σ finite as the load goes to zero. @source tyres/numerics */
 const SIGMA_MIN_M = 0.01;
 
 /** Longitudinal relaxation length σ_κ, m (PAC2002: PTX1-3). */
@@ -327,12 +328,12 @@ export interface TyreForces {
 
 export const newTyreForces = (): TyreForces => ({ fx: 0 as Newtons, fy: 0 as Newtons, mz: 0 as NewtonMetres, dFxdOmega: 0, dFxdV: 0 as NewtonSecondsPerMetre, kappa: 0 as SlipRatio, alpha: 0 as Radians, dx: 0 as Newtons, dy: 0 as Newtons });
 
-/** Below this speed the deflection damper fades in, m/s (suspensions plan). */
+/** Below this speed the deflection damper fades in, m/s (suspensions plan). @source tyres/low-speed */
 export const LOW_SPEED_MS = MetresPerS(3);
 /**
  * The damper as a share of the carcass stiffness, s: c = K/σ · 0.05. Chrono's bristle model at low speed uses
  * 100 kN/m and 5000 N·s/m, the same ratio. It damps the wheel on its tyre (about 17 Hz) well and the car on its tyres
- * (about 3 Hz) at ζ ≈ 0.3 (our estimate).
+ * (about 3 Hz) at ζ ≈ 0.3 (our estimate). @source tyres/low-speed
  */
 export const LOW_SPEED_DAMPING_S = Seconds(0.05);
 /** VXLOW of both files, m/s: below it the zero-slip shifts fade out, and it bounds the slip of a tyre sliding at standstill. */
@@ -343,8 +344,9 @@ export const lowSpeedShare = (vx: MetresPerS): number => {
   const a = Math.abs(vx);
   return a >= VXLOW_MS ? 1 : 0.5 * (1 - Math.cos((Math.PI * a) / VXLOW_MS));
 };
-/** Validity limits of the files: |κ| ≤ 1.5 (KPUMAX); α is held below 1.4 rad. */
+/** Validity limits of the files: |κ| ≤ 1.5 (KPUMAX); α is held below 1.4 rad. @source tyres/numerics */
 const KAPPA_MAX = 1.5;
+/** @source tyres/numerics */
 const TAN_ALPHA_MAX = Math.tan(1.4);
 
 const scratch = newMfForces();
@@ -501,7 +503,7 @@ export function longitudinalOf(tyre: Tyre): LongitudinalTyre {
 // It draws the zones of adhesion and sliding in the patch and checks the MF at small slip; its stiffness per load is
 // BRUSH_SLIP_STIFFNESS in tyre-data.ts.
 
-/** Force of a brush tyre of slip stiffness `c`, N per unit slip, and friction limit μ·F_z, N, at slip `s`. */
+/** Force of a brush tyre of slip stiffness `c`, N per unit slip, and friction limit μ·F_z, N, at slip `s`. @source tyres/brush */
 export function brushForce(c: Newtons, muFz: Newtons, s: SlipRatio): Newtons {
   if (!(muFz > 0)) return 0 as Newtons;
   const cs = c * s;
@@ -510,7 +512,7 @@ export function brushForce(c: Newtons, muFz: Newtons, s: SlipRatio): Newtons {
   return (cs - (cs * a) / (3 * muFz) + (cs * cs * cs) / (27 * muFz * muFz)) as Newtons;
 }
 
-/** Share of the patch length still in adhesion (front part), 0..1: 1 − C·|s|/(3·μ·F_z). */
+/** Share of the patch length still in adhesion (front part), 0..1: 1 − C·|s|/(3·μ·F_z). @source tyres/brush */
 export function brushAdhesionShare(c: Newtons, muFz: Newtons, s: SlipRatio): number {
   if (!(muFz > 0)) return 0;
   return Math.max(0, 1 - (c * Math.abs(s)) / (3 * muFz));

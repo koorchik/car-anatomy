@@ -128,6 +128,15 @@ export const LATE_HANDS: Readonly<Partial<Record<BrakePageId, Pick<SplitSetup, '
   floating: { splitKmh: 60, handDelay: 0.6 },
 };
 
+/**
+ * How late the hands may begin at the speed the scene opens at and still keep the car in its lane, s, by the steps of the
+ * slider: with the pressure at once and by degrees (tests/brakes-split-scene.test.ts looks for them).
+ */
+export const LAST_HANDS: Readonly<Partial<Record<BrakePageId, { atOnce: number; byDegrees: number }>>> = {
+  fixed: { atOnce: 0.4, byDegrees: 0.6 },
+  floating: { atOnce: 0.3, byDegrees: 0.4 },
+};
+
 /** The car of A, its driver's hands with it, on the road of the page. */
 export const onRoadOf = (now: SplitSetup, { brakes, steers, handRate, handDelay, tyre }: SplitSetup): SplitSetup => ({ ...now, brakes, steers, handRate, handDelay, tyre });
 

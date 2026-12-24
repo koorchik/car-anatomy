@@ -11,9 +11,8 @@
 // pedal dropping with the engine's torque cut in the inertia phase (the "brap").
 
 import type { Drive } from '../../../audio/drive.ts';
-import { carById } from '../../../data/cars.ts';
 import { dctLabInput } from '../../../data/dct-lab-input.ts';
-import { engineById, engineFacts } from '../../../data/engines.ts';
+import { engineById } from '../../../data/engines.ts';
 import { GEARBOX_PAGES } from '../../../data/gearboxes.ts';
 import { DCT_CARS } from '../../../data/gearboxes/dct.ts';
 import type { GearboxPage, GearboxRecord } from '../../../drivetrain/catalogue.ts';
@@ -37,9 +36,9 @@ import { dashHeight } from '../../widgets/dash-size.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
-import { figuresAction, gearboxSubHtml, ownPageFrame } from '../page-frame.ts';
+import { figuresAction, ownPageFrame } from '../page-frame.ts';
 import { CardBody, demoTitle } from '../demo-card.ts';
-import { dctArticleHtml } from './article.ts';
+import { dctWords } from './first-text.ts';
 import { chartSvg, cursorX, runWindow } from './chart.ts';
 import { demoSteps, phaseNote, type DemoStep } from './demo.ts';
 import { dashHtml, panelHtml, resultsHtml, statusHtml, toolsHtml, type Scene } from './markup.ts';
@@ -348,21 +347,10 @@ export class DctSection implements Section {
   // ---- The page ----
 
   private showPage(): void {
-    const car = DCT_CARS[this.record.id]!;
-    const facts = engineFacts(car.engine);
-    const engineName = facts?.engineCode ? facts.engineCode : this.engine.spec.example;
-    const href = `#/engines/${car.engine}`;
-    const shared = car.car ? carById(car.car) : undefined;
-    this.sub = gearboxSubHtml(this.record.name, car.name, { href, name: engineName, powerHp: facts?.powerHp ?? 0 }, (v) => num(v));
+    const words = dctWords(this.record);
+    this.sub = words.sub;
     this.showTitle();
-    this.el('gbd-article').innerHTML = dctArticleHtml({
-      page: this.page,
-      record: this.record,
-      desc: this.desc,
-      car: { name: car.name, href: shared ? `#/car/${shared.id}` : null },
-      engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
-      clutchMm: car.clutchMm,
-    });
+    this.el('gbd-article').innerHTML = words.html;
     this.renderScenes();
   }
 

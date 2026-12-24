@@ -1,7 +1,7 @@
 // «About the tyres» of a type's page: what kind of tyre it is, where it wins and where it loses, what tests measured of it
 // (type-facts.ts), and how far its brands stand apart, with what each figure of the model is worth. The racing wet has no
-// page of its own, as nobody has published a test of one: it is a paragraph on the slick's. A chunk of its own with its own
-// English, together with the articles on camber and toe (alignment-article.ts) and on the marks (marks-article.ts): nobody reads it before the wheel has been seen.
+// page of its own, as nobody has published a test of one: it is a paragraph on the slick's. The page's first text shows it
+// (type-first-text.ts), and the page itself, over the articles on camber, toe and the marks (type-about.ts).
 
 import { TYRE_SOURCES } from '../../data/tyre-tests.ts';
 import { t } from '../../i18n/t.ts';
@@ -15,9 +15,6 @@ import { sourceHtml } from './evidence.ts';
 import { testOf, TYPE_FACTS } from './type-facts.ts';
 import { degrees, esc, inSentence, mm, num, surfaceName } from './words.ts';
 import type { BodyCarId } from '../../data/ids.ts';
-
-export { alignmentHtml } from './alignment-article.ts';
-export { MarksArticle, marksHtml } from './marks-article.ts';
 
 interface TypeArticle {
   /** What the tyre is and what it is made of. */
@@ -74,12 +71,12 @@ const ARTICLES: Readonly<Partial<Record<TyreId, TypeArticle>>> = {
   nordic: {
     what: () => t('Зимова шина без шипів для півночі: гума ще м’якша, а ламелей більше, ніж у звичайної зимової. Її називають і «липучкою».'),
     wins: () => t('Лід і накатаний сніг. Що холодніший лід, то краще вона тримає: на ньому менше води.'),
-    loses: () => t('Лід біля нуля: між гумою й льодом стоїть плівка води. А на асфальті такий м’який протектор слабший і за звичайну зимову (це оцінка).'),
+    loses: () => t('Лід біля нуля: між гумою й льодом стоїть плівка води. А на асфальті такий м’який протектор слабший і за звичайну зимову, на мокрому найбільше.'),
   },
   studded: {
     what: () => t('Зимова шина з твердими шипами в блоках. Шип дряпає лід там, де гумі вже нема за що триматися.'),
     wins: () => t('Мокрий лід біля нуля: тут шипи дають найбільше.'),
-    loses: () => t('На сильному морозі виграш від шипів майже зникає, бо й гума вже тримає. На асфальті вона не краща за фрикційну (це оцінка).'),
+    loses: () => t('На сильному морозі виграш від шипів майже зникає, бо й гума вже тримає. А на сухому асфальті шина з шипами зупиняється далі за фрикційну.'),
   },
   offroad: {
     what: () => t('Великі окремі блоки й широкі канавки між ними, щоб чіплятися за ґрунт і викидати його з протектора. Англійською такі шини звуть all-terrain, AT.'),

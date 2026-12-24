@@ -9,11 +9,14 @@ import { Millimetres, mToMm } from '../shared/units.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import { outerDiameterM } from '../vehicle/tyre-size.ts';
 
-/** How far the outer diameter may go from the factory's, a share of it. */
+/** How far the outer diameter may go from the factory's, a share of it. @source tyres/sizes-offered */
 export const DIAMETER_TOLERANCE = 0.03;
-/** How far the site takes a width from the factory's: more would not sit on the same rim [estimate]. */
+/**
+ * How far the site takes a width from the factory's: more would not sit on the same rim [estimate].
+ * @source tyres/sizes-offered
+ */
 export const WIDTH_CHANGE = { min: Millimetres(-40), max: Millimetres(40), step: 10 } as const;
-/** Road tyres are hardly made narrower or wider than this [estimate], and in no other profiles. */
+/** Road tyres are hardly made narrower or wider than this [estimate], and in no other profiles. @source tyres/sizes-offered */
 const MADE = { widthMm: { min: 125, max: 365 }, aspect: { min: 25, max: 85, step: 5 } } as const;
 
 /** Why a width goes no further: the rim, no such width made, or no profile that keeps the diameter. */

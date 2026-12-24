@@ -12,7 +12,7 @@
 //     0.83, 0.85 and 0.85 g. The model has the order right and gives the widest 5 % over the narrowest where they
 //     measured 2–3 % (tests/tyre-size.test.ts), so the size of the effect is an estimate and the site says so;
 //   - the vertical stiffness, by Rhyne's formula from section, aspect ratio, rim and pressure (Tire Science and
-//     Technology 33(3), 2005, quoted from memory (to be verified)). It gives 270 against the measured 281 N/mm for
+//     Technology 33(3), 2005, as the thesis of Redrouthu and Das, Chalmers 2014, has it). It gives 270 against the measured 281 N/mm for
 //     245/40 R18, 186 against 175 for 185/80 R14 and 322 against 315 for a 255/55 R20, so its ratio between sizes is
 //     what is used, never its value.
 //
@@ -26,7 +26,7 @@ import { TYRE_SETS, tyreVertical, type TyreChoice, type TyreFileId, type TyreVer
 /** A size as its physics needs it: section, sidewall and rim. */
 export type TyreDims = Pick<TyreSize, 'widthMm' | 'aspect' | 'rimIn'>;
 
-/** The sizes the two files were measured on. */
+/** The sizes the two files were measured on. @source tyres/mf-sets */
 export const FILE_SIZE: Readonly<Record<TyreFileId, TyreDims>> = {
   'sedan-pac02': { widthMm: Millimetres(245), aspect: 40, rimIn: Inches(18) },
   'mf-185-80r14': { widthMm: Millimetres(185), aspect: 80, rimIn: Inches(14) },
@@ -44,7 +44,7 @@ export function nominalLoadN(id: TyreChoice, size: TyreDims): Newtons {
   return (set.LFZO * set.FNOMIN * loadRatio(size, FILE_SIZE[tyreVertical(id).file])) as Newtons;
 }
 
-/** Rhyne's vertical stiffness of a radial tyre, N/m (see the header). */
+/** Rhyne's vertical stiffness of a radial tyre, N/m (see the header). @source tyres/rhyne */
 export function rhyneStiffnessNm(size: TyreDims, bar: BarGauge): NewtonsPerMetre {
   const s = size.widthMm;
   const kgPerMm = 0.00028 * bar * 100 * Math.sqrt((1.03 - 0.004 * size.aspect) * s * ((s * size.aspect) / 50 + size.rimIn * 25.4)) + 3.45;

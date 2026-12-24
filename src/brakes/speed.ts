@@ -3,7 +3,8 @@
 //   a wheel that nothing pushes cannot run faster than the car, so the car is at least as fast as it;
 //   a wheel that nothing holds cannot run slower, so the car is at most as fast as it.
 // A braked wheel gives only the first bound, a driven one only the second, a free one both, which is why the speed is
-// exact until the brakes go on.
+// exact until the brakes go on. A wheel its brake holds still is no witness at all, however well a car on ice, which
+// hardly slows itself, keeps to it.
 //
 // Only a settled wheel is a witness, one that has kept to the car's own acceleration for SETTLES_S or, for the bound
 // from above, ROLLS_S. A wheel let go from a hard brake first runs behind the road, then springs forward on its tyre's
@@ -35,10 +36,10 @@ import type { Ms, S } from './units.ts';
 const HOLDS_PA = 2e4;
 /** More than this on a hub pushes or drags the wheel, N·m. @source brakes/speed-estimate-limits */
 const PUSHES_NM = 5;
-/** A wheel keeps to the car while their accelerations differ by less than this, m/s² [ours]. Less than a wheel let go gains
- *  on the worst road there is: 0.35 g on slicks on ice, 0.45 g on semi-slicks. At 0.5 g such a wheel, still sliding, was
- *  taken for one that rolls, and the car's speed went down with its wheels until all four stood. @source brakes/speed-estimate-limits */
-const KEEPS_MS2 = 0.3 * G;
+/** A wheel keeps to the car while their accelerations differ by less than this, m/s²: half of 1 g [ours]. @source brakes/speed-estimate-limits */
+const KEEPS_MS2 = 0.5 * G;
+/** One that no engine turns and that gains on the car by more than this is still being turned back by the road, m/s²: a wheel let go on ice in slicks gains 0.5 g [ours: 0.2 g does the same]. @source brakes/speed-estimate-limits */
+const TURNS_BACK_MS2 = 0.3 * G;
 /** For how long it has to, s, before the car is taken to be no slower than it, and no faster [ours: 10–30 and 30–50 ms, and 0.3–1 g above, change no stop by 1 %]. @source brakes/speed-estimate-limits */
 const SETTLES_S = 0.02;
 /** @source brakes/speed-estimate-limits */
@@ -99,7 +100,9 @@ export class SpeedEstimator {
       const v = this.atCentre(s, w);
       this.accel[w]! += smooth * ((this.wheel[w]! - was) / dt - this.accel[w]!);
       const drive = s.driveNm[w]!;
-      const settled = (this.settled[w] = Math.abs(this.accel[w]! - s.ax) > KEEPS_MS2 ? 0 : Math.min(ROLLS_S, this.settled[w]! + dt));
+      const gains = this.accel[w]! - s.ax;
+      const stands = this.wheel[w]! <= 0 && pressure[w]! > HOLDS_PA;
+      const settled = (this.settled[w] = stands || gains > (drive > PUSHES_NM ? KEEPS_MS2 : TURNS_BACK_MS2) || gains < -KEEPS_MS2 ? 0 : Math.min(ROLLS_S, this.settled[w]! + dt));
       if (settled >= SETTLES_S && drive <= PUSHES_NM && v > least) least = v;
       if (settled >= ROLLS_S && drive >= -PUSHES_NM && pressure[w]! <= HOLDS_PA && v < most) most = v;
     }

@@ -24,7 +24,7 @@ import { aQuery, brakesB, brakesOn, pageBase, rememberedIn } from '../src/ui/bra
 import { factorySetup, setupQuery } from '../src/ui/brakes/setup.ts';
 import { strobes } from '../src/ui/brakes/split-chart.ts';
 import { fateOf, LANE_HALF_M, SplitPlayback, stills } from '../src/ui/brakes/split-playback.ts';
-import { clampSplit, lateQuery, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
+import { clampSplit, lateQuery, LAST_HANDS, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
 import { differsText, splitCard, splitCompare } from '../src/ui/brakes/split-words.ts';
 import { PLAN, splitPlan } from '../src/ui/brakes/way-plan.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
@@ -112,10 +112,10 @@ describe('the scene «A split road»', () => {
   });
 
   it('draws the pad as wide as a lost car needs', () => {
-    // The furthest of a sweep over both cars, their tyres and the hands: a car that spins on goes by chance, hence the room.
-    const lost = playOf('fixed', { splitKmh: SPLIT_RANGES.splitKmh.max, handRate: 15, handDelay: 0.8 });
+    // The furthest of a sweep over both cars, the tyres and the hands, 74 m: a car that spins on goes by chance, hence the room.
+    const lost = playOf('fixed', { splitKmh: SPLIT_RANGES.splitKmh.max, tyre: 'semi', handRate: 15, handDelay: 0.8 });
     const far = Math.max(...lost.path(1).map(([, y]) => Math.abs(y)));
-    expect(far).toBeGreaterThan(150);
+    expect(far).toBeGreaterThan(70);
     expect(far).toBeLessThan(0.8 * PAD_M);
     const ground = new SplitGround('ice', 'dry');
     let meshes = 0;
@@ -218,6 +218,15 @@ describe('what the page says', () => {
     expect(rememberedIn(query)).toEqual({ has: true, compared: true });
     expect(splitFromQuery(query, factoryOf(page))).toEqual({ ...factoryOf(page), ...late });
     expect(onRoadOf(splitFromQuery(query, factoryOf(page)), splitFromQuery(aQuery(query)!, factoryOf(page)))).toEqual({ ...factoryOf(page), ...late, ...unit(page, { yawDelay: false }) });
+  }, 60_000);
+
+  it.each(PAGES)('%s: the latest hands of the note hold the car, and a tenth of a second later they do not', (page) => {
+    const last = LAST_HANDS[page]!;
+    for (const [yawDelay, handDelay] of [[false, last.atOnce], [true, last.byDegrees]] as const) {
+      const fate = (delay: number): string => fateOf(playOf(page, { handDelay: delay, ...unit(page, { yawDelay }) }).end);
+      expect(fate(handDelay), `delay ${yawDelay}`).toBe('kept');
+      expect(fate(Number((handDelay + SPLIT_RANGES.handDelay.step).toFixed(1))), `delay ${yawDelay}, later`).not.toBe('kept');
+    }
   }, 60_000);
 
   it('has a card for every moment, and names the side the car goes to', () => {

@@ -20,7 +20,7 @@
 // The page is shown by the car section (src/ui/car/host.ts) as one of its pages: it gets the section's context and
 // borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
-import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildBrakes, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
+import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
 import { DEFAULT_DONOR, DONORS, factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
@@ -36,6 +36,7 @@ import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { Stage } from '../../scene/stage.ts';
 import { DesignAddress } from '../widgets/design-address.ts';
+import { UnreadLink } from '../widgets/unread-link.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import { narrowStage, phoneLayout } from '../../shell/phone.ts';
@@ -45,6 +46,7 @@ import { changesOf } from './figure-text.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
 import { oneChange } from '../tyres/chain-strip.ts';
 import { tyreChain } from './tyre-chain.ts';
+import { movedBrakesText } from './moved-brakes.ts';
 import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
 import { carDesignerTitle } from './title.ts';
@@ -81,13 +83,13 @@ interface Job<T> {
 }
 
 const SOURCE_NOTES: Partial<Record<BuildSource, () => string>> = {
-  'broken-link': () => t('Посилання не прочиталося: відкрито найближчу збірку, яку вдалося зібрати.'),
   kept: () => t('Твоя остання збірка.'),
 };
 
 export class CarDesignerPage {
   private ctx!: SectionContext;
   private panel!: BuildPanel;
+  private unread!: UnreadLink;
   private results!: BuildResults;
   /** The build the panel shows: the last asked for, resolved once its figures are in. */
   private build: CarBuild | null = null;
@@ -199,6 +201,7 @@ export class CarDesignerPage {
     // The TitleBlock at once: the name, and the figures of the build shown until a new build's come.
     this.writeTitle();
     const { raw, source } = buildFromRoute(route);
+    this.unread.opened(route.path, source !== 'unknown-donor' && source !== 'broken-link');
     // The page's own address coming back (its code rewritten after a change) keeps what it shows.
     // A broken link that falls back on the build already shown still says so, and every address that names this build
     // some other way (a broken link, from/<car>, none) gets its code.
@@ -207,7 +210,6 @@ export class CarDesignerPage {
     // A part just put in is said even when the build had it already.
     if (!kind && this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
       if (first) this.refresh();
-      if (source === 'broken-link') this.panel.setNote(SOURCE_NOTES['broken-link']!());
       this.address.schedule();
       this.pump();
       return;
@@ -226,6 +228,7 @@ export class CarDesignerPage {
     audio.suspend();
     // The shared frame of the panels: 'Performance' on the left, 'Parameters' on the right, the same names on a phone.
     panels.frame({ kind: 'designer', left: true });
+    this.unread = new UnreadLink(status);
     tools.explode((x) => {
       this.explode = x;
       this.model?.setExplode(x);
@@ -278,6 +281,7 @@ export class CarDesignerPage {
   leave(): void {
     if (!this.shown) return;
     this.shown = false;
+    this.unread.close();
     window.clearTimeout(this.rebuildTimer);
     this.address.leave();
     window.clearTimeout(this.laterTimer);
@@ -328,7 +332,8 @@ export class CarDesignerPage {
   /** One change from the panel (the control's set, through editBuild), and what it moved once the figures are in. */
   private edit(controlId: string, next: CarBuild): void {
     if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf), build: this.perf.build };
-    this.panel.setNote('');
+    const was = this.asked ?? this.build;
+    this.panel.setNote(was ? movedBrakesText(was, next) : '');
     this.dropPut();
     this.evaluate(next, controlId);
     // The models may take a while: the change is in the address and the store before their figures are in.
@@ -580,7 +585,6 @@ export class CarDesignerPage {
       const kept: string[] = [];
       if (p.build.suspension) kept.push(t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.'));
       if (!drawsBuildDrive(p)) kept.push(t('Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.'));
-      if (!drawsBuildBrakes(p)) kept.push(t('Барабани в авто 3D ще не малює: на їхньому місці типові диски.'));
       text = kept.join(' ');
     }
     if (text) note.set({ text, tone: 'info' });

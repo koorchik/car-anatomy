@@ -2,14 +2,14 @@
 // brakes. Everything comes from where the other sections take it, so no figure of a car stands here twice: the engine,
 // the air and the axles are the heat runs' own (src/data/brake-heat.ts), and the tyre is the one whole cars brake on
 // (src/vehicle/car-tyre.ts), each axle's by its size. That is the tyre of the stop on the free car (src/brakes/runs/stop.ts),
-// so the designer and the page of the stop stop one car alike; the laps' tyre, which the heat runs take by default, holds a
-// little less along the road (BRAKING_OVER_CORNERING in tyre-data.ts). No t().
+// so the designer and the page of the stop stop one car alike; the laps' tyre (lapCarOf) holds a little less along the road
+// (BRAKING_OVER_CORNERING in tyre-data.ts). No t().
 
 import type { BrakeCar } from '../brakes/balance.ts';
 import { roadShare } from '../brakes/grip.ts';
 import type { HeatCar } from '../brakes/runs/quasi.ts';
 import type { M, Ms } from '../brakes/units.ts';
-import { brakeCarOf, brakeTyresOf } from '../data/brake-cars.ts';
+import { brakeCarOf } from '../data/brake-cars.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import { carBodyById } from '../data/car-bodies.ts';
 import { G } from '../shared/units.ts';
@@ -43,7 +43,7 @@ export function donorOf(car: BodyCarId, tyre?: TyreId, surface: SurfaceId = 'dry
   if (!made) {
     const own = heatCarOf(car, id);
     const roadMu = roadShare(id, surface);
-    const heat = { ...own, grip: onSurface({ ...own.grip, tyres: brakeTyresOf(record, id) }, roadMu) };
+    const heat = { ...own, grip: onSurface(own.grip, roadMu) };
     made = {
       heat,
       body: brakeCarOf(record),

@@ -75,7 +75,7 @@ export const BRAKES_DESIGNER_EN: Record<string, string> = {
   'Відрізати чверть гальма, щоб було видно, що всередині': 'Cut a quarter of the brake away to show what is inside',
   'Тепло кольором': 'Heat in color',
   'Умовні кольори за температурою замість справжнього світіння': 'False colors by temperature instead of the real glow',
-  'Таблицю рахує швидка модель: авто — одна маса, а водій завжди бере від шин усе. «Стоп цілого авто» рахує ще підвіску, ковзання й електроніку, тому шлях там інший.': 'The table comes from a quick model: the car is one mass and the driver always takes all the tires give. “A stop of the whole car” also works out the suspension, the slip and the electronics, so its distance is not the same.',
+  'Таблицю рахує швидка модель: авто — одна маса, а водій завжди бере від шин усе. «Стоп цілого авто» рахує ще підвіску, ковзання й клапани ABS. На сухому шляхи майже збігаються, а на снігу й льоду цей помітно довший; чому, каже сама сцена.': 'The table comes from a quick model: the car is one mass and the driver always takes all the tires give. “A stop of the whole car” also works out the suspension, the slip and the valves of the ABS. On a dry road the two distances nearly agree, while on snow and ice this one is plainly longer; the scene says why.',
   'Тертя колодок від температури — типове для їхнього класу, а не чиєсь виміряне. Так само оцінено обдув диска, повітроводи й жорсткість скоб.': 'The pads’ friction by temperature is typical of their class, not measured on anyone’s. The cooling of the disc, the air ducts and the stiffness of the calipers are estimated too.',
   'Тепло йде одним шляхом через диск, маточину, колодки, скобу й рідину. Тріщини, жолоблення диска й знос колодок модель не рахує.': 'Heat takes one way through the disc, the hub, the pads, the caliper and the fluid. Cracks, warping of the disc and wear of the pads are not modeled.',
   'Вагу дисків і барабанів модель не додає до ваги авто: різниця в кілька кілограмів шлях майже не змінює.': 'The weight of the discs and drums is not added to the car’s: a few kilograms hardly change the distance.',
@@ -104,7 +104,20 @@ export const BRAKES_DESIGNER_EN: Record<string, string> = {
   'Стільки ж, як на гальмах для порівняння.': 'The same as on the brakes compared with.',
   'На {n} м довше, ніж на гальмах для порівняння.': '{n} m longer than on the brakes compared with.',
   'На {n} м коротше, ніж на гальмах для порівняння.': '{n} m shorter than on the brakes compared with.',
-  'Дорога: {road}. Шлях не такий, як у таблиці: там авто — одна маса без підвіски.': 'Road: {road}. The distance is not the table’s, where the car is one mass without a suspension.',
+  'Дорога: {road}.': 'Road: {road}.',
+  'У таблиці майже стільки ж, {m} м.': 'The table has nearly the same, {m} m.',
+  'У таблиці {m} м.': 'The table has {m} m.',
+  'Там шини весь час віддають усе, ніби блок ідеальний. Тут клапани ABS відпускають і знову притискають колеса, і це коштує {n} %.':
+    'There the tires give all they have all the time, as if the unit were ideal. Here the ABS valves release the wheels and press them again, which costs {n} %.',
+  'Там водій тримає педаль під самим блокуванням. Тут нога тисне щосили, колеса стоять, а шина, що ковзає, тримає менше.':
+    'There the driver holds the pedal just short of locking. Here the foot pushes all it can, the wheels stand still, and a sliding tire grips less.',
+  'Там не враховано гравію, який колеса нагортають перед собою: він теж гальмує.':
+    'It leaves out the gravel the wheels pile up in front of them, which brakes the car too.',
+  'Там нога зупиняється, коли перша вісь ось-ось заблокується. Тут вона тисне далі, і друга вісь дає більше.':
+    'There the foot stops when the first axle is about to lock. Here it pushes on, and the other axle gives more.',
+  'Передні гальма слабкі, а задні там не беруть від шин більшої частки, ніж передні. Тут блок дозволяє їм трохи більше.':
+    'The front brakes are weak, and there the rear ones never take a larger share of their tires than the front. Here the unit lets them take a little more.',
+  'Там авто — одна маса без підвіски, а водій бере від шин усе.': 'There the car is one mass without a suspension, and the driver takes all the tires give.',
   'Швидкість, км/год. Пунктир — {name}': 'Speed, km/h. Dashed: {name}',
   'Швидкість, км/год': 'Speed, km/h',
   'Швидкість від часу': 'Speed over time',
@@ -360,8 +373,8 @@ export const BRAKES_DESIGNER_EN: Record<string, string> = {
   'На десятому стопі педаль важчає': 'The pedal gets heavier by the tenth stop',
   'Тертя впало, і нога мусить тиснути {b} Н замість {a} Н. Шлях від цього ще не довшає.': 'The friction has dropped, and the foot has to press {b} N instead of {a} N. The distance is not longer yet.',
   '{whose} перегріваються: {c} °C після десяти стопів': '{whose} overheat: {c} °C after ten stops',
-  'Чавун гарячіший за {limit} °C: таку температуру показує червона термофарба, і довше диск її не любить.': 'The iron is hotter than {limit} °C, which red temperature paint marks, and a disc does not take that for long.',
-  'Більший або товщий диск, вентильований замість суцільного.': 'A larger or thicker disc, vented instead of solid.',
+  'Чавун гарячіший за {limit} °C: таку температуру показує червона термофарба, і довго її не витримує ні диск, ні барабан.': 'The iron is hotter than {limit} °C, which red temperature paint marks, and neither a disc nor a drum takes that for long.',
+  'Більший або товщий диск чи барабан, вентильований диск замість суцільного.': 'A larger or thicker disc or drum, a vented disc instead of a solid one.',
   '{whose} на треку розжарюються до {c} °C': '{whose} reach {c} °C on the track',
   'Це п’ять кіл канонічної траси на межі шин. Для дороги це не біда, а для треку чавуну понад {limit} °C потрібні повітроводи й перегонові колодки.': 'That is five laps of the site’s track at the tires’ limit. On the road it is no trouble; on the track iron past {limit} °C needs air ducts and race pads.',
   'Рідина закипає': 'The fluid boils',
@@ -405,4 +418,6 @@ export const BRAKES_DESIGNER_EN: Record<string, string> = {
   'Гальмівна рідина': 'Brake fluid',
   'Н': 'N',
   'бар': 'bar',
+  // The unit of the deceleration
+  'g': 'g',
 };

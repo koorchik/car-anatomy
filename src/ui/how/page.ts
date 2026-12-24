@@ -24,6 +24,7 @@ import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { lowLayout, narrowStage } from '../../shell/phone.ts';
 import { t } from '../../i18n/t.ts';
 import { allLabel } from '../../shell/catalogue-table.ts';
+import { CARD_ROOMS, takes, type CardRoom } from '../../shell/demo-room.ts';
 import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { SECTIONS } from '../../shell/registry.ts';
@@ -114,6 +115,7 @@ export const howCardHtml = (at: number, all?: string, car = HOW_CAR, count: (sec
     count: HOW_STEPS.length,
     counter: t('Крок {n} з {count}', { n: at + 1, count: HOW_STEPS.length }),
     footCounter: true,
+    body: true,
     title: HOW_STEPS[at]!.title(),
     text: HOW_STEPS[at]!.text(),
     more: HOW_STEPS[at]!.id === 'whole' ? doorsHtml(car, count) : othersHtml(HOW_STEPS[at]!, all),
@@ -158,8 +160,10 @@ export class HowPage {
   /** The visitor has seen the car whole before the first flight. */
   private opened = false;
   private borrowed: Array<() => void> = [];
-  /** The card's width and the window's height its height was measured at. */
+  /** What its height was measured at (measuredAt). */
   private measured = '';
+  /** What the card has taken of the window so that no step scrolls (demo-room.ts). */
+  private room: CardRoom = 'own';
   /** 'All engines: 132' of each section asked for, and its number; undefined while its catalogue is on its way. */
   private readonly all = new Map<SectionId, { label: string; count: number } | undefined>();
   /** The car the visitor has put on the last step is being built, or could not be. */
@@ -220,10 +224,10 @@ export class HowPage {
     for (const step of ROAD_STEP_IDS) ctx.keys.bind(howKeyContext(step), roadKeys(step, () => this.press()));
     // The card is on the screen before the site's font may be: its tallest step is measured again in the font that came.
     document.fonts.addEventListener('loadingdone', () => {
-      const before = card.style.minHeight;
+      const [room, height] = [this.room, card.style.minHeight];
       this.measured = '';
       this.measure();
-      if (this.shown && card.style.minHeight !== before) ctx.panels.relayout();
+      if (this.shown && (card.style.minHeight !== height || this.room !== room)) ctx.panels.relayout();
     });
     window.__how = { page: this, stage: ctx.stage };
   }
@@ -574,7 +578,7 @@ export class HowPage {
       top: title,
       bottom: viewport.height - dash - (sheet ? TOOLS_H : 0),
     };
-    return { right: PANEL_W, left: 0, dash, cover, rightLabel: t('Про маршрут') };
+    return { right: PANEL_W, left: 0, dash, cover, cardRoom: this.shown ? this.room : undefined, rightLabel: t('Про маршрут') };
   }
 
   laidOut(): void {
@@ -582,12 +586,13 @@ export class HowPage {
   }
 
   /**
-   * Makes the card as tall as its tallest step in this window. The steps are tried in a hidden copy: the card itself is
-   * a live region and may hold the focus.
+   * Makes the card as tall as its tallest step in this window, and on a computer gives it as much of the window as that
+   * step needs, a thing at a time (CARD_ROOMS): the line of the tools, then the width of two columns. The steps are tried
+   * in a hidden copy: the card itself is a live region and may hold the focus.
    */
   private measure(): void {
     const { card } = this;
-    const size = `${card.offsetWidth} ${window.innerHeight}`;
+    const size = this.measuredAt;
     if (!this.shown || !card.offsetWidth || size === this.measured) return;
     this.measured = size;
     const trial = card.cloneNode(false) as HTMLElement;
@@ -595,6 +600,31 @@ export class HowPage {
     trial.removeAttribute('aria-live');
     trial.style.cssText = 'visibility: hidden; min-height: 0';
     card.after(trial);
+    let tallest = 0;
+    const { classList } = document.body;
+    for (const room of this.small ? (['own'] as const) : CARD_ROOMS.filter((r) => r !== 'dash')) {
+      this.room = room;
+      classList.toggle('demo-beside', takes(room, 'tools'));
+      classList.toggle('demo-wide', takes(room, 'wide'));
+      trial.style.maxHeight = '';
+      const most = parseFloat(getComputedStyle(trial).maxHeight);
+      trial.style.maxHeight = 'none';
+      tallest = this.tallest(trial);
+      if (tallest <= most) break;
+    }
+    trial.remove();
+    card.style.minHeight = `${tallest}px`;
+    // The width it is measured at now, which the next layout finds.
+    this.measured = this.measuredAt;
+  }
+
+  /** What the card's height depends on: its width, the window's height, and where the title over it ends. */
+  private get measuredAt(): string {
+    return `${this.card.offsetWidth} ${window.innerHeight} ${document.documentElement.style.getPropertyValue('--title-bottom')}`;
+  }
+
+  /** The height of the tallest step, tried in `trial`. */
+  private tallest(trial: HTMLElement): number {
     let tallest = 0;
     for (let at = 0; at < HOW_STEPS.length; at++) {
       // With the longest of the counts, which come later than the card.
@@ -606,8 +636,7 @@ export class HowPage {
       if (isRoadStep(id)) writeRoadFigures(extra, roadFigures(fullestReading(id)));
       tallest = Math.max(tallest, trial.offsetHeight);
     }
-    trial.remove();
-    card.style.minHeight = `${tallest}px`;
+    return tallest;
   }
 
   time(): TimeCapabilities {

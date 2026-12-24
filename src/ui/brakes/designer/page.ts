@@ -197,7 +197,7 @@ export class BrakeDesignerPage {
   private shownDesign(): Shown {
     const { design, state } = this;
     const compared = this.comparedDesign();
-    return { design, donor: this.donor, tyre: state.tyre, surface: state.surface, compared: compared && { design: compared, name: this.pinned ? t('зафіксовані') : t('заводські') } };
+    return { design, donor: this.donor, tableM: this.perf.first.metres, tyre: state.tyre, surface: state.surface, compared: compared && { design: compared, name: this.pinned ? t('зафіксовані') : t('заводські') } };
   }
 
   private request<K extends DesignRunKind>(d: BrakeDesign, run: K): DesignRunRequest & { run: K } {
@@ -630,7 +630,8 @@ export class BrakeDesignerPage {
   }
 
   laidOut(): void {
-    if (this.present && this.figuresShown !== this.wantsFigures()) this.writeTitle();
+    // On a first visit the shell lays the page out before its design has any figure to name.
+    if (this.present && this.metrics.length > 0 && this.figuresShown !== this.wantsFigures()) this.writeTitle();
   }
 
   private el<T extends HTMLElement>(id: string): T {

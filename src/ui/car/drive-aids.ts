@@ -36,7 +36,8 @@ export function aidsText(a: AidsFrame): string {
     if (a.braked[wheel]! >= LAMP_S) return t('ESP стримує двигун');
     return cuts ? t('ESP стримує {wheel} і двигун', { wheel: wheelName(wheel) }) : t('ESP гальмує {wheel}', { wheel: wheelName(wheel) });
   }
-  if (!a.count) return t('ESP чекає');
+  // Said where a phone shows it too: the switch's tooltip does not reach a finger.
+  if (!a.count) return t('Проста ESP моделі чекає');
   const n = String(a.count);
   return plural(a.count, { one: t('ESP спрацювала {n} раз', { n }), few: t('ESP спрацювала {n} рази', { n }), many: t('ESP спрацювала {n} разів', { n }) });
 }
@@ -61,7 +62,7 @@ export class DriveAids {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'btn brake-cold esp-switch';
-    this.button.title = t('Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено.');
+    this.button.title = t('Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено. Це проста ESP нашої моделі, а не система цього авто.');
     this.button.innerHTML = `${LAMP}<span>ESP</span>`;
     this.button.addEventListener('click', () => {
       this.on = !this.on;

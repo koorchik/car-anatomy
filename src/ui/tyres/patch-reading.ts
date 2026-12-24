@@ -15,17 +15,12 @@ import type { TyreDims } from '../../vehicle/tyre-rating.ts';
 import { outerDiameterM } from '../../vehicle/tyre-size.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { carOn } from './lanes.ts';
-import { allowed, DEFAULT_STATE, stateOf, type CompareState } from './state.ts';
+import { type CompareState } from './state.ts';
 import { DEFAULT_SETTINGS, LOAD } from './state-code.ts';
-import type { QueryText } from '../../shell/routes.ts';
 
 /** The set of the curves loses its physical shape past this camber (docs/suspension-model.md), so the forces stay at it while the picture leans on. */
 export const FORCE_CAMBER_MAX = Degrees(3.5);
 export const forceCamber = (camber: Degrees): Degrees => Math.min(camber, FORCE_CAMBER_MAX) as Degrees;
-
-/** The wheel of an address: one type of tyre on a dry road, whatever the road the link was made on. */
-export const patchStateOf = (type: TyreId, query: QueryText): CompareState =>
-  allowed({ ...stateOf(query), types: [type], surface: 'dry', differ: DEFAULT_STATE.differ });
 
 export interface Reading {
   readonly type: TyreId;

@@ -6,6 +6,7 @@
 // Any car with an anti-lock on record may have it here, whether its maker gave it one or not, as with stability control
 // (brake-stability.ts).
 
+import { shareOnto } from '../brakes/grip.ts';
 import type { LiveBrakesSpec } from '../brakes/live.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import { tractionSpecOf } from '../brakes/traction-spec.ts';
@@ -15,9 +16,12 @@ import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { createLoad } from '../engine/loads.ts';
 import { EngineSim } from '../engine/sim.ts';
 import { KmPerH, Metres, Radians, Seconds } from '../shared/units.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import type { SurfaceId } from '../vehicle/surface.ts';
+import type { TyreId } from '../vehicle/vehicle.ts';
 import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
+import { shodFor } from './brake-esp-request.ts';
 import { brakesOf } from './brake-records.ts';
+import { carBodyById } from './car-bodies.ts';
 import { carById } from './cars.ts';
 import { k2Build, ownDriveline } from './k2-car.ts';
 import type { BodyCarId } from './ids.ts';
@@ -29,6 +33,8 @@ export interface TractionRequest {
   surface: SurfaceId | readonly [SurfaceId, SurfaceId, SurfaceId, SurfaceId];
   /** Whether traction control is on the car. */
   traction: boolean;
+  /** Shod for the road by default (shodFor). */
+  tyre?: TyreId;
 }
 
 /** The gas floored at once, in first gear, for as long as a slippery road takes to show it [our choice]. @source brakes/traction-runs */
@@ -54,18 +60,24 @@ export function tractionCarOf(id: BodyCarId, traction: boolean): K2Car {
   return carOnBrakes(id, spec, traction);
 }
 
+const ownTyre = (car: BodyCarId): TyreId => carBodyById(car)!.tyre.id;
+
 /**
- * What lies under a car, as its run takes it: the road's one share for every tyre (SURFACE_MU), as the drivetrains' runs and
- * stability control have it (brake-stability.ts), not the type's own (roadShare): the control was set on it.
+ * What lies under a car's wheels, as its run takes it: shares of the dry friction of the car's own tyre, which the car is
+ * modelled on. The road leaves each type its own share, and another type brings its own friction with it, as in
+ * the drivetrains' scenes.
  */
-export function underWheels(surface: TractionRequest['surface']): [number, number, number, number] {
+export function underWheels(car: BodyCarId, surface: TractionRequest['surface'], tyre?: TyreId): [number, number, number, number] {
   const under: readonly SurfaceId[] = typeof surface === 'string' ? [surface, surface, surface, surface] : surface;
-  return under.map((id) => SURFACE_MU[id]) as [number, number, number, number];
+  const own = ownTyre(car);
+  // One side slippery is enough to be shod for.
+  const on = tyre ?? under.reduce<TyreId>((shod, id) => (shod === own ? shodFor(id, own) : shod), own);
+  return under.map((id) => shareOnto(own, on, id)) as [number, number, number, number];
 }
 
 /** One run, to be advanced. */
-export const tractionRunOf = ({ car, surface, traction }: TractionRequest, run: PedalRun | CircleRun = TRACTION_START): K2Run =>
-  new K2Run(tractionCarOf(car, traction), { ...run, surfaceMu: underWheels(surface) });
+export const tractionRunOf = ({ car, surface, traction, tyre }: TractionRequest, run: PedalRun | CircleRun = TRACTION_START): K2Run =>
+  new K2Run(tractionCarOf(car, traction), { ...run, surfaceMu: underWheels(car, surface, tyre) });
 
 export interface Dropped {
   /** Way, m, and speed, m/s, at the end. */
@@ -77,15 +89,17 @@ export interface Dropped {
 
 /**
  * A driver who has the gas down before first gear is in, so that the clutch bites an engine at its limit and most of the
- * wheels' spin is the flywheel's: TRACTION_START has it only with the clutch closed. The road may change on the way.
+ * wheels' spin is the flywheel's: TRACTION_START has it only with the clutch closed. The road may change on the way, the tyres
+ * stay the ones for the road at the start. `id` is the car's.
  * @source brakes/traction-runs
  */
-export function droppedStart(car: K2Car, road: (t: number) => SurfaceId, pedal = 1, s = 6): Dropped {
+export function droppedStart(id: BodyCarId, car: K2Car, road: (t: number) => SurfaceId, pedal = 1, s = 6): Dropped {
   const sim = new EngineSim(car.engine);
   const load = createLoad(structuredClone(car.load)) as VehicleLoad;
   sim.attach(new LoadedCrank(car.map, load));
-  const lay = (id: SurfaceId): void => load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: underWheels(id) });
   let under = road(0);
+  const tyre = shodFor(under, ownTyre(id));
+  const lay = (surface: SurfaceId): void => load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: underWheels(id, surface, tyre) });
   lay(under);
   sim.startImmediately();
   load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
