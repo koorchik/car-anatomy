@@ -11,7 +11,7 @@ import { Millimetres, type BarGauge, type Celsius, type FrictionCoefficient, typ
 import type { RoadSurfaceId } from '../vehicle/surface.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
-import { axleFriction, bendSpeed, floatsAt, patchOf, response, rollsBy, type Axle, type PerAxle, type ShodCar, type TyreRoad } from './shod.ts';
+import { axleFriction, bendSpeed, floatsAt, patchOf, pressureOf, response, rollsBy, type Axle, type PerAxle, type ShodCar, type TyreRoad } from './shod.ts';
 
 /** One run of the chain's model: a shod car, its road, the bend and the speed it comes in at. */
 export interface ChainRun {
@@ -30,7 +30,8 @@ interface Between<T> {
 export type TyreChange =
   | ({ readonly of: 'type' } & Between<TyreId>)
   | ({ readonly of: 'width' | 'profile'; readonly axle: Axle } & Between<TyreDims>)
-  | ({ readonly of: 'pressure' } & Between<BarGauge>)
+  /** `axle`: the one it was changed on, where it was not on both alike. */
+  | ({ readonly of: 'pressure'; readonly axle?: Axle } & Between<BarGauge>)
   | ({ readonly of: 'tread' | 'water' } & Between<Millimetres>)
   | ({ readonly of: 'temperature' } & Between<Celsius>)
   | ({ readonly of: 'surface' } & Between<RoadSurfaceId>)
@@ -95,7 +96,10 @@ function changesOf({ car: a, road: ra, speed: va }: ChainRun, { car: b, road: rb
     if (before.widthMm !== after.widthMm) changed.push({ of: 'width', axle, before, after });
     else if (before.aspect !== after.aspect) changed.push({ of: 'profile', axle, before, after });
   }
-  if (a.set.pressure !== b.set.pressure) changed.push({ of: 'pressure', before: a.set.pressure, after: b.set.pressure });
+  const bars = AXLES.map((axle) => ({ axle, before: pressureOf(a.set, axle), after: pressureOf(b.set, axle) })).filter(({ before, after }) => before !== after);
+  const [one, two] = bars;
+  if (two && one!.before === two.before && one!.after === two.after) changed.push({ of: 'pressure', before: two.before, after: two.after });
+  else for (const bar of bars) changed.push({ of: 'pressure', ...bar });
   if (a.set.tread !== b.set.tread) changed.push({ of: 'tread', before: a.set.tread, after: b.set.tread });
   if (ra.surface !== rb.surface) changed.push({ of: 'surface', before: ra.surface, after: rb.surface });
   if (ra.temperature !== rb.temperature) changed.push({ of: 'temperature', before: ra.temperature, after: rb.temperature });

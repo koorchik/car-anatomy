@@ -82,7 +82,7 @@ describe('the car builder in the TitleBlock', () => {
     for (const label of ['0–100', 'Макс.', 'Коло', 'Маса']) expect(state.figures?.map((f) => f.label)).toContain(label);
     // A build the diagnoses call dangerous says so in the line: the W16 in the Civic breaks its gearbox.
     const odd = evaluateBuild(resolveBuild({ donor: 'civic-type-r-fk8', engine: { catalogue: 'w16' } }));
-    expect(titleBlockHtml(carDesignerTitle({ perf: odd, diagnoses: diagnoseBuild(odd), drive: noDrive }))).toMatch(/data-tone="bad"><small>Небезпечно<\/small> [1-9]/);
+    expect(titleBlockHtml(carDesignerTitle({ perf: odd, diagnoses: diagnoseBuild(odd), drive: noDrive }))).toMatch(/data-tone="bad"[^>]*><small>Небезпечно:<\/small> [1-9]/);
     // Before the models have given a figure, the name stands alone.
     expect(regionsOf(titleBlockHtml(carDesignerTitle({ perf: null, diagnoses: [], drive: noDrive })))).toEqual(['title']);
   });

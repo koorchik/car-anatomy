@@ -305,7 +305,7 @@ export interface DecoupleRule {
   throttle: number;
   /** So it is with the driven axle's shaft faster or slower than the other one's by more than this share of its speed. */
   slip: number;
-  /** Neither for this long, s: the coupling opens, and once it holds nothing, the dog. */
+  /** Neither for this long, s, nor a slippery road the driven axle could not manage alone: the coupling opens, and once it holds nothing, the dog. */
   holdS: number;
   /** What the coupling holds to bring the standing shaft up to speed before the dog goes in, N·m. */
   syncNm: number;

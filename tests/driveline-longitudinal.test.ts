@@ -286,7 +286,7 @@ describe('the halfshaft that lets the axle go, on the bench', () => {
   it('the coupling opens first, then the dog, and the propshaft and the crown wheel come to rest while the wheels roll', () => {
     const d = longitudinal(ultra());
     const seen: string[] = [];
-    const { s, c } = coast(d, 5, () => 0.1, (b, k) => {
+    const { s, c } = coast(d, 6, () => 0.1, (b, k) => {
       if (seen.at(-1) !== k.phase) seen.push(k.phase);
       if (b.state[element(b, REAR + HUB_LOCK_LEFT)] === OPEN) expect(b.command[element(b, COUPLING)]).toBe(0);
     });
@@ -472,7 +472,7 @@ describe('in the car, on its engine', () => {
     const plain = rig(longitudinal(coupling('front'))).load;
     expect(plain.frame().driveline).not.toHaveProperty('apart');
     expect(plain.driveline!.snapshotSize()).toBe(10);
-    expect(rig(longitudinal(ultra())).load.driveline!.snapshotSize()).toBe(13);
+    expect(rig(longitudinal(ultra())).load.driveline!.snapshotSize()).toBe(16);
   });
 
   it('starts with the axle in, cuts it off on a light pedal, and slip on the driven axle brings it back', () => {
@@ -504,11 +504,22 @@ describe('in the car, on its engine', () => {
   });
 });
 
+/** On a hill with ice under the driven axle, by a pedal below the rule's threshold: a slip has brought the rear axle in and the road keeps it. */
+const onIce = (): Rig => {
+  const r = cutOff();
+  r.load.command({ kind: 'vehicle', action: 'road', gradeRad: 0.12, surfaceMu: [0.1, 0.1, 1, 1] });
+  r.load.command({ kind: 'vehicle', action: 'gear', gear: '2' });
+  r.sim.pedal = 0.24;
+  run(r, 1);
+  return r;
+};
+
 describe('the cut axle travels between the threads', () => {
   const states: Array<[string, () => Rig, 'joined' | 'opening' | 'apart' | 'syncing', number, VehicleCommand[]]> = [
     ['the dog in, the hold running', () => { const r = rig(longitudinal(ultra())); away(r, 0.5, 5); r.sim.pedal = 0.1; run(r, 0.97); return r; }, 'joined', 0.1, []],
     ['the dog out, the shaft still turning', () => { const r = rig(longitudinal(ultra())); away(r, 0.5, 5); r.sim.pedal = 0.1; run(r, 2.3); return r; }, 'apart', 0.1, []],
     ['the axle standing, asked back later', cutOff, 'apart', 0.6, []],
+    ['the axle held in on an icy hill', onIce, 'joined', 0.24, [{ kind: 'vehicle', action: 'brake', value: 0.1 }]],
     ['the shaft coming up', () => { const r = cutOff(); r.sim.pedal = 0.6; run(r, 0.05); return r; }, 'syncing', 0.6, [{ kind: 'vehicle', action: 'brake', value: 0.3 }]],
   ];
 
@@ -538,7 +549,8 @@ describe('the cut axle travels between the threads', () => {
     }
     // The change of phase fell inside the run wherever one was due.
     if (phase === 'syncing' || pedal > 0.5) expect(seen).toContain('joined');
-    if (phase === 'joined') expect(seen).toContain('opening');
+    // Held in by the icy road, it does not open, though neither the pedal nor a slip asks for it.
+    if (phase === 'joined') expect(seen.has('opening')).toBe(make !== onIce);
   });
 });
 

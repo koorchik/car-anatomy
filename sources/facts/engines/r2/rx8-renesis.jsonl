@@ -4,3 +4,4 @@
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
 {"field":"powerHp","found":250,"unit":"PS","doc":"catalogues/mazda-rx-8-250-ultimatespecs-com","verdict":"weak","was":250,"read":"2026-12-23"}
 {"field":"torqueNm","found":216,"unit":"N·m","doc":"catalogues/mazda-rx-8-250-ultimatespecs-com","verdict":"weak","was":216,"read":"2026-12-23"}
+{"field":"design.fuel","found":"ai95","doc":"mazda/mazda-rx-8-2005-owners-manual","quote":"Premium unleaded fuel: 91 [(R+M)/2 method] or above (96 RON or above)","verdict":"confirms","was":"ai95","read":"2026-12-24","note":"US premium of 91 AKI, which the site shows as ai95 on every engine."}

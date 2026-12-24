@@ -1,5 +1,5 @@
 // The table 'All …' of every section in one look (the plan of one layout, CatalogueTable): one head ('All transmissions:
-// 15', a line about the table, 'Close'), the designer's banner, one grid of cards (a sketch, the name, a line under
+// 15', the search and the groups of table-search.ts, 'Close'), a line about the table, the designer's banner, one grid of cards (a sketch, the name, a line under
 // it, up to three numbers and the links of the item's variants) and a note. The section gives the data
 // (SectionCatalogue.table); the item shown is marked. Pure markup, so the test reads it in Node.
 
@@ -12,10 +12,30 @@ const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&a
 /** 'All engines: 132', the number as the page's language writes it. */
 export const allLabel = (words: CatalogueWords, count: number): string => t('{all}: {count}', { all: words.all(), count: count.toLocaleString(numberLocale) });
 
-/** The head's words, inside the skeleton's `.cat-head-text`: the dialog's title, the line under it, and the section's links beside its catalogue. */
-export function catalogueHeadHtml(words: CatalogueWords, count: number, data: Pick<CatalogueTableData, 'intro' | 'more'>): string {
+/** The head's words, inside the skeleton's `.cat-head-text`: the dialog's title. The head stays in sight, so the rest is in the body. */
+export const catalogueHeadHtml = (words: CatalogueWords, count: number): string => `<h2>${esc(allLabel(words, count))}</h2>`;
+
+/** The line under the head and the section's links beside its catalogue. */
+function introHtml(data: Pick<CatalogueTableData, 'intro' | 'more'>): string {
   const more = data.more?.length ? `<p class="cat-more">${data.more.map((l) => `<a href="${esc(l.href)}">${esc(l.title)}</a>`).join(' ')}</p>` : '';
-  return `<h2>${esc(allLabel(words, count))}</h2><p>${esc(data.intro)}</p>${more}`;
+  return data.intro || more ? `<div class="cat-intro"><p>${esc(data.intro)}</p>${more}</div>` : '';
+}
+
+/** Cards of one group, which stand together under its heading; a table without groups is one without a title. */
+export interface CardGroup {
+  title: string | undefined;
+  cards: CatalogueCardData[];
+}
+
+/** The cards in their groups, in the order the groups first come. */
+export function cardGroups(cards: readonly CatalogueCardData[]): CardGroup[] {
+  const groups: CardGroup[] = [];
+  for (const card of cards) {
+    const last = groups[groups.length - 1];
+    if (last && last.title === card.group) last.cards.push(card);
+    else groups.push({ title: card.group, cards: [card] });
+  }
+  return groups;
 }
 
 function cardHtml(card: CatalogueCardData, current: { item: string; variant?: string } | null): string {
@@ -46,19 +66,12 @@ function cardHtml(card: CatalogueCardData, current: { item: string; variant?: st
   return `<section class="cat-card${here ? ' current' : ''}${card.href ? '' : ' cat-card-parts'}">${headHtml}${numbers}${links}</section>`;
 }
 
-/** The table's body: the banner, the cards under their groups' headings, the note. `current` is what locate() gave. */
+/** The table's body: the line about it, the banner, the cards under their groups' headings, the note. `current` is what locate() gave. */
 export function catalogueBodyHtml(data: CatalogueTableData, current: { item: string; variant?: string } | null): string {
   const banner = data.banner ? `<a class="table-own" href="${esc(data.banner.href)}"><strong>${esc(data.banner.title)}</strong><span>${esc(data.banner.text)}</span></a>` : '';
-  // Cards of one group stand together under its heading, in the order the groups first come.
-  const groups: { title: string | undefined; cards: CatalogueCardData[] }[] = [];
-  for (const card of data.cards) {
-    const last = groups[groups.length - 1];
-    if (last && last.title === card.group) last.cards.push(card);
-    else groups.push({ title: card.group, cards: [card] });
-  }
-  const grid = groups
+  const grid = cardGroups(data.cards)
     .map((g) => `${g.title ? `<h3 class="cat-group">${esc(g.title)}</h3>` : ''}<div class="cat-grid">${g.cards.map((card) => cardHtml(card, current)).join('')}</div>`)
     .join('');
   const note = data.note ? `<p class="cat-note">${esc(data.note)}</p>` : '';
-  return `${banner}${grid}${note}`;
+  return `${introHtml(data)}${banner}${grid}${note}`;
 }

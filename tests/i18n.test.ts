@@ -174,13 +174,14 @@ describe('the catalogues and their tables «All …» running in English', () =>
       await registerAll();
       const { SECTIONS } = await import('../src/shell/registry.ts');
       const { catalogueBodyHtml, catalogueHeadHtml } = await import('../src/shell/catalogue-table.ts');
+      const { foundHtml, tableToolsHtml } = await import('../src/shell/table-search.ts');
       const tables: Record<string, string> = {};
       for (const entry of SECTIONS) {
         const catalogue = await entry.catalogue();
         const words = catalogue.words;
         const data = await catalogue.table();
         const items = catalogue.items().flatMap((item) => [item.title(), item.short?.() ?? '', item.group?.() ?? '', ...item.variants.map((v) => v.title())]);
-        tables[entry.id] = [catalogue.types({ n: 1, of: 2 }), catalogueHeadHtml(words, catalogue.count(), data), catalogueBodyHtml(data, null), ...Object.values(words).map((word) => word()), ...items].join(' ');
+        tables[entry.id] = [catalogue.types({ n: 1, of: 2 }), catalogueHeadHtml(words, catalogue.count()), tableToolsHtml(data), foundHtml([], 'x', null), catalogueBodyHtml(data, null), ...Object.values(words).map((word) => word()), ...items].join(' ');
       }
       for (const [name, html] of Object.entries(tables)) {
         const text = html.replace(/href="[^"]*"/g, '');
