@@ -11,13 +11,12 @@ import { t } from '../../i18n/t.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { diameterChange, widthRange, type WidthReason } from '../../tyres/widths.ts';
 import { newTread, nominalPressure } from '../../tyres/shod.ts';
-import type { Millimetres } from '../../shared/units.ts';
+import type { Celsius, Millimetres } from '../../shared/units.ts';
 import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import type { TyreDims } from '../../vehicle/tyre-rating.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import type { Control } from './chain-pick.ts';
 import { roadTemperature, sizeWith } from './lanes.ts';
-import { clampNote } from './says.ts';
 import { factorySizes, typesUsed, type CompareState } from './state.ts';
 import { DEFAULT_SETTINGS, PRESSURE, profileRange, TEMPERATURE, TREAD, WATER } from './state-code.ts';
 import { WIDTH_CHANGE } from '../../tyres/widths.ts';
@@ -55,6 +54,13 @@ export const settingHtml = (control: Control): string => SETTINGS[control]();
 export const roadSettingsHtml = (): string => (['temperature', 'surface', 'water'] as const).map(settingHtml).join('\n    ');
 
 export const tyreSettingsHtml = (): string => (['type', 'front', 'rear', 'profile', 'pressure', 'tread'] as const).map(settingHtml).join('\n    ');
+
+/** Why the road is not as cold or as warm as asked; empty when it is. */
+export function clampNote({ state, road }: { state: CompareState; road: Celsius }): string {
+  if (state.temperature === road) return '';
+  if (state.surface === 'wet') return t('Мокру дорогу рахуємо не холоднішою за {at}: далі це вже лід (оцінка).', { at: degrees(road) });
+  return state.surface === 'snow' ? t('Сніг не буває тепліший за 0 °C, тож дорога тут {at}.', { at: degrees(road) }) : t('Лід не буває тепліший за 0 °C, тож дорога тут {at}.', { at: degrees(road) });
+}
 
 /** Why a width goes no further, by the bound it stands at. */
 export const boundNote = (why: WidthReason): string =>

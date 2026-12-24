@@ -10,7 +10,6 @@
 
 import { forceShare } from '../brakes/force-share.ts';
 import { M } from '../brakes/units.ts';
-import { brakesOf } from '../data/brake-records.ts';
 import { buildAwdLineDrive } from '../data/car-drive.ts';
 import { centreLevelOptions } from '../data/centre-levels.ts';
 import { driveModesOfBox } from '../data/drive-modes.ts';
@@ -36,6 +35,7 @@ import { onChassis } from '../vehicle/car-tyre.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
+import { carryingBrakes, knownSpec } from './brakes.ts';
 import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
 import { atPressures, evaluateSteps, type CarPerformance } from './evaluate.ts';
@@ -48,7 +48,7 @@ export interface DriveBuild<D extends CarDrive | AwdDrive = CarDrive | AwdDrive>
   engine: Engine;
   map: EngineTorqueMap;
   cd: D;
-  /** The car on the crank, on the whole chassis, as plain data for createLoad on either thread. */
+  /** The car on the crank, on the whole chassis, as plain data that either thread builds a VehicleLoad from. */
   spec: VehicleLoadSpec;
 }
 
@@ -89,7 +89,7 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const { front, rear } = tyreRadiiM(perf.car);
   const cd = perf.build.tyre ? { ...made, radius: Float64Array.of(front, front, rear, rear) } : made;
   if (!perf.chassisDesign) throw new Error(`drive: the build on ${perf.donor.id} has no chassis model`);
-  const base = atPressures(catalogueChassis(perf.chassisDesign), perf.build.tyre?.bar);
+  const base = atPressures(catalogueChassis(carryingBrakes(perf.chassisDesign, perf.build)), perf.build.tyre?.bar);
   // The chassis pushes against the build's road load and turns a live axle by the build's final drive.
   const finalDrive = 'awd' in cd ? cd.awd.rear.finalDrive.ratio : cd.drive.finalDrive.ratio;
   const chassis = buildChassis({ ...base, longitudinal: { ...base.longitudinal, roadLoad: perf.vehicle.roadLoad, finalDrive } });
@@ -100,12 +100,12 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   // car with both axles driven shifts as in awd-runs.ts, short of the limiter; as made it is that run's own protocol.
   const atMost = cd.map.limitRpm - RUN.shiftMarginRpm;
   const shifts = !('awd' in cd) ? perf.gearbox.shifts : isFactory(perf.build) ? [] : perf.gearbox.shifts.map((s) => ({ ...s, rpmBefore: Math.min(s.rpmBefore, atMost) }));
-  // A donor whose brakes are on record stops with their split, as in the brakes section: the builder never changes them.
-  const brakes = brakesOf(perf.donor.id);
+  // Brakes on record, or of the build's own design, stop with their split, as in the brakes section.
+  const brakes = knownSpec(perf.build);
   // The modes of the box in the car, whichever car it came from (src/data/drive-modes.ts).
   const spec: VehicleLoadSpec = withModes({
     ...base0,
-    ...(brakes ? { control: { ...base0.control, brakeNm: brakeTorques(cd, forceShare(brakes.spec, { front: M(cd.radius[FL]!), rear: M(cd.radius[RL]!) })) } } : {}),
+    ...(brakes ? { control: { ...base0.control, brakeNm: brakeTorques(cd, forceShare(brakes, { front: M(cd.radius[FL]!), rear: M(cd.radius[RL]!) })) } } : {}),
     chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: refitted(onChassis(stock, madeSizes(chassis.spec)), chassis.spec), radius: Array.from(cd.radius) } },
     launch: launchSpecOf(cd, base0, shifts),
   }, driveModesOfBox(boxOf(perf))?.modes);

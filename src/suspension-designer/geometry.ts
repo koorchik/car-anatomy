@@ -18,7 +18,7 @@ import { SolidAxle, newSolidSample } from '../suspension/solid-kinematics.ts';
 import { buildAxleLite } from '../suspension/axle-lite.ts';
 import { widenCorner } from '../suspension/car-chassis.ts';
 import { macphersonJtekt } from '../suspension/templates/macpherson.ts';
-import { doubleWishbone } from '../suspension/templates/double-wishbone.ts';
+import { doubleWishbone, LINKAGE_AHEAD } from '../suspension/templates/double-wishbone.ts';
 import { multilink, multilinkDefaults } from '../suspension/templates/multilink.ts';
 import { pushrod, pushrodDefaults } from '../suspension/templates/pushrod.ts';
 import { pivotAxle } from '../suspension/templates/pivot.ts';
@@ -31,9 +31,10 @@ import { outerDiameterM, ROLLING_SHARE } from '../vehicle/tyre-size.ts';
 import { axleOf, isDriven, type AxleEnd, type AxleParams, type ChassisDesign, type Drive } from './design.ts';
 
 
-/** Second bush of a pivot arm along its axis, m: the template's typical span. */
+/** Second bush of a pivot arm along its axis, m: the template's typical span. @source suspension/pivot-typical */
 const PIVOT_BUSH_SPAN_M = 0.35;
-/** A leaf spring sits this far inside the wheel centre at most, m, and never wider than the template's 0.5 m. */
+/** A leaf spring sits this far inside the wheel centre at most, m, and never wider than the template's 0.5 m.
+ *  @source suspension/solid-axle-typical */
 const LEAF_INSIDE_M = 0.15;
 
 export interface AxleGeometry {
@@ -57,7 +58,7 @@ export const axleStiffnessNm = (d: ChassisDesign, end: AxleEnd): number => sized
 /** Wheel centre height at design, m: the rolling radius (tyre-size.ts). */
 export const wheelCentreZM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): number => ROLLING_SHARE * freeRadiusM(a);
 
-/** Rim radius, m. */
+/** Rim radius, m. @source suspension/heights-on-tyre */
 export const rimRadiusM = (a: Pick<AxleParams, 'rimIn'>): number => (a.rimIn * 0.0254) / 2;
 
 /** The inner joint of the half-shaft moved to the design's place (its x stays the template's). */
@@ -109,6 +110,7 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
         kpiDeg: a.kpiDeg,
         casterDeg: a.casterDeg,
         scrubM: a.scrubMm / 1000,
+        ...(a.steerArmAhead ? LINKAGE_AHEAD : {}),
         tieRodZM: a.tieRodZMm / 1000,
         tieRodDzM: a.tieRodDzMm / 1000,
         steered: end === 'F',
@@ -214,7 +216,8 @@ function prove(spec: AxleSpec<AnyAxleLinkage>): { mrSpring: number; mrDamper: nu
   return { mrSpring: s.mrSpring, mrDamper: s.mrDamper };
 }
 
-/** The axle of one end of a design: drawn, aligned and proven. Throws when it cannot assemble or travel. */
+/** The axle of one end of a design: drawn, aligned and proven. Throws when it cannot assemble or travel.
+ *  @source suspension/chassis-of-a-car */
 export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): AxleGeometry {
   const drawn = draw(a, end, drive, wheelbaseMm);
   const spec = { ...drawn, track: a.trackMm / 1000, spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
@@ -227,7 +230,7 @@ export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, whe
  *  strut's damper, which the spec carries for the drawing. */
 const GEOMETRY_KEYS = [
   'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
-  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'sweepDeg',
+  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'steerArmAhead', 'sweepDeg',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'solidLateral', 'solidLinks', 'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg',
   'upperLinkAngleDeg', 'lateralZMm', 'diffOutputYMm', 'diffOutputDzMm', 'camberDeg', 'toeDeg', 'tyreWidthMm',
@@ -242,7 +245,8 @@ export function geometryKey(a: AxleParams, end: AxleEnd, drive: Drive, wheelbase
 }
 
 /** The axle of one end of a design drawn, aligned and solved at design only: what buildAxleGeometry gives for an axle
- *  that travels its range, without walking it. Throws when it does not assemble at design. */
+ *  that travels its range, without walking it. Throws when it does not assemble at design.
+ *  @source suspension/chassis-of-a-car */
 export function designAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): AxleGeometry {
   const drawn = draw(a, end, drive, wheelbaseMm);
   const spec = { ...drawn, track: a.trackMm / 1000, spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
@@ -261,6 +265,7 @@ export function designAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wh
   return { spec, ...mr };
 }
 
+/** @source suspension/numerics */
 const CACHE_SIZE = 64;
 const cache = new Map<string, AxleGeometry | Error>();
 const designOnly = new Map<string, AxleGeometry | Error>();

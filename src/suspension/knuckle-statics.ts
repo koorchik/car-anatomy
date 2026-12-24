@@ -24,9 +24,10 @@ import type { Axle } from './kinematics.ts';
 import type { CornerSolver } from './solve.ts';
 import { solveLinear } from './vec.ts';
 
-/** Largest number of unknowns (a split knuckle). */
+/** Largest number of unknowns (a split knuckle). @source suspension/numerics */
 const MAX_N = 7;
 
+/** @source suspension/knuckle-statics */
 export class KnuckleStatics {
   readonly solver: CornerSolver;
   /** Multiplier of each row after solve(), N. */

@@ -11,7 +11,7 @@ import type { ViewMode } from '../model-types.ts';
 import { ROAD_FILM } from '../palette.ts';
 
 /** The pad to each side of the line, and the grass beyond, m [illustration]. */
-export const PAD_M = 130;
+export const PAD_M = 240;
 const GRASS_M = 60;
 /** How much of the asphalt each covering hides [illustration]: not all, for the page's own light words stand over it. */
 const COVERS: Readonly<Record<Exclude<SurfaceId, 'dry'>, number>> = { wet: 0.6, snow: 0.42, ice: 0.46, gravel: 0.6 };
@@ -30,13 +30,24 @@ export class SplitGround {
   readonly group = new THREE.Group();
   private readonly look = new RoadLook();
   private mesh: THREE.Mesh | null = null;
+  private lane = true;
+  private sides: readonly [left: SurfaceId, right: SurfaceId];
 
   constructor(left: SurfaceId, right: SurfaceId) {
+    this.sides = [left, right];
     this.setSides(left, right);
+  }
+
+  /** Paints the lane or leaves the pad bare, for a way of another shape. */
+  setLane(on: boolean): void {
+    if (on === this.lane) return;
+    this.lane = on;
+    this.setSides(...this.sides);
   }
 
   /** What lies to the left of the line and to its right. */
   setSides(left: SurfaceId, right: SurfaceId): void {
+    this.sides = [left, right];
     this.mesh?.removeFromParent();
     this.mesh?.geometry.dispose();
     const x0 = -ROAD.behindM - ROAD_PERIOD_M;
@@ -69,7 +80,7 @@ export class SplitGround {
     b.set('paint', ROAD_COLOURS.paint);
     // The lane the car is to keep, broken as the drive's own line, so the road is seen to move.
     const edge = ROAD.laneM / 2;
-    for (const side of [1, -1]) for (let x = x0; x < x1; x += ROAD_PERIOD_M / 4) rect(side * edge + ROAD.lineM / 2, side * edge - ROAD.lineM / 2, x, x + ROAD.strokeM / 2);
+    if (this.lane) for (const side of [1, -1]) for (let x = x0; x < x1; x += ROAD_PERIOD_M / 4) rect(side * edge + ROAD.lineM / 2, side * edge - ROAD.lineM / 2, x, x + ROAD.strokeM / 2);
     this.mesh = this.look.mesh(b.build());
     this.group.add(this.mesh);
   }

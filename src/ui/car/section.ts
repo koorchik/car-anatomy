@@ -34,8 +34,8 @@ import type { Stage } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { tabLabel } from '../../shell/menu-model.ts';
 import { lowLayout } from '../../shell/phone.ts';
-import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
+import { fillPartCard, measurePartCard } from '../../shell/part-card.ts';
 import type { PageMode, TitleState } from '../../shell/title-block.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
@@ -43,8 +43,7 @@ import type { DriveChoice, DriveMode } from './drive-mode.ts';
 import type { DriveBuild } from '../../car-designer/drive.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import type { DriveAssembly } from '../../car-designer/assembly-inputs.ts';
-import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type PageShown, type SystemTarget } from '../../vehicle/car-systems.ts';
-import { pageIndex, type PageIndex } from '../../vehicle/links.ts';
+import { CAR_SYSTEMS, drillTarget, isCarSystem, returnFocus, type CarSystem, type SystemTarget } from '../../vehicle/car-systems.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { carArticleHtml, escapeHtml } from './article.ts';
 import { partCards, systemCards, type SystemCard } from './cards.ts';
@@ -52,11 +51,13 @@ import { withDesignedDrive } from './designed-cards.ts';
 import { DriveArticle } from './drive-article.ts';
 import { overviewFrameScale } from './frame.ts';
 import { KeptCars } from './kept-cars.ts';
+import { PAGES, shown } from './overview-pages.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
+import { bringModelParts } from './model-parts.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
-import { CAR_MODES, carHasMode, carModeHref, focusQuery, type CarMode } from './modes.ts';
+import { CAR_MODES, carHasMode, carModeHref, carModeTabHref, focusQuery, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from './overview-keys.ts';
 import './car.css';
@@ -80,17 +81,6 @@ const PANEL_CLOSED = 'panel-closed';
 const PANEL_W = 380;
 /** Where the overview remembers the system the visitor went into a section from (car-systems.ts, returnFocus). */
 const CAME_KEY = 'car-anatomy.car-came';
-
-/** Pages the overview may lead to. */
-const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
-const PAGES: PageIndex = pageIndex({
-  engines: () => true,
-  sump: () => true,
-  gearboxes: (target) => pageShown('gearboxes', target.split('/')[0]!),
-  drivetrains: (target) => pageShown('drivetrains', target),
-  suspensions: (target) => pageShown('suspensions', target),
-  brakes: (target) => pageShown('brakes', target),
-}, { suspensions: (target, carId) => pageHasCar('suspensions', target, carId) });
 
 declare global {
   interface Window {
@@ -177,6 +167,7 @@ export class CarSection implements Section {
       }),
     );
     ctx.keys.bind(LAP_KEY_CONTEXT, lapKeys((event) => this.lap?.key(event) ?? false));
+    bringModelParts();
     window.__car = { stage: ctx.stage, section: this };
   }
 
@@ -270,9 +261,9 @@ export class CarSection implements Section {
    */
   private nameTouched(system: CarSystem, x: number, y: number): void {
     const card = this.ctx.slots.partCard;
-    card.innerHTML = `<strong>${this.hoverCards[system]?.name ?? ''}</strong><p>${t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.')}</p>`;
+    fillPartCard(card, { name: this.hoverCards[system]?.name ?? '', text: t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.') });
     card.hidden = false;
-    const rect = card.getBoundingClientRect();
+    const rect = measurePartCard(card);
     card.style.left = `${Math.min(window.innerWidth - rect.width - 12, Math.max(12, x - rect.width / 2))}px`;
     card.style.top = `${Math.max(60, y - rect.height - 18)}px`;
   }
@@ -369,7 +360,7 @@ export class CarSection implements Section {
     void (async () => {
       // The drive runs the car builder's models: their text comes with them.
       const code = withDictionaries(
-        ['car', 'drive-modes', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
+        ['car', 'car-common', 'drive-modes', 'engine-common', 'suspension-common', 'presets', 'designer', 'lubrication-common', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains', 'engine-records', 'gearbox-records', 'driving'],
         () => import('./drive-mode.ts'),
       );
       this.ctx.loading.part(code);
@@ -454,7 +445,7 @@ export class CarSection implements Section {
       this.ctx.panels.relayout();
     };
     if (this.lap) return go(this.lap);
-    const code = withDictionaries(['lubrication', 'presets', 'systems'], () => import('./lap-mode.ts'));
+    const code = withDictionaries(['lubrication-common', 'engine-common', 'engine-records', 'gearbox-records', 'driving', 'car-common'], () => import('./lap-mode.ts'));
     this.ctx.loading.part(code);
     code.then(
       (m) => {
@@ -507,7 +498,7 @@ export class CarSection implements Section {
     };
     if (this.lift) return enter(() => this.lift!);
     // The car's drive takes the engine's torque map from the designer's code, whose presets carry their own English.
-    const code = withDictionaries(['presets'], () => import('./lift-mode.ts'));
+    const code = withDictionaries(['engine-records', 'gearbox-records', 'driving'], () => import('./lift-mode.ts'));
     this.ctx.loading.part(code);
     code.then(
       (m) => enter(() => new m.LiftMode(this.ctx)),
@@ -535,10 +526,12 @@ export class CarSection implements Section {
     // The car still on the stage is another one than the link's.
     if (this.build === 'loading') return this.ctx.title.set({ title: t('Моя збірка') });
     const has = (mode: CarMode): boolean => (mode === 'lap' ? hasCarLap(car.id) : carHasMode(car.id, mode));
+    const route = this.ctx.router.current;
     const modes = CAR_MODES.map((mode) => ({
       key: mode,
       label: tabLabel(`car/${mode}`) ?? mode,
-      href: carModeHref(car.id, mode),
+      // The drive of a build stays on the build, the other modes are its donor's.
+      href: mode === 'drive' && isDriveRoute(route) ? carModeTabHref(route, mode) : carModeHref(car.id, mode),
       current: mode === this.mode,
       disabled: mode === this.mode || has(mode) ? undefined : modeMissing(mode),
     }));
@@ -908,5 +901,7 @@ function whereText(target: SystemTarget): string {
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
   if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
+  // One page with both axles of the car (the Cayman's struts) opens on the one the card is about.
+  if (target.query.axle) return target.query.axle === 'front' ? t('Сторінка підвіски цього авто, передня вісь.') : t('Сторінка підвіски цього авто, задня вісь.');
   return t('Сторінка підвіски цього авто.');
 }

@@ -5,6 +5,7 @@ import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
 import type { CvtDesc } from '../../../drivetrain/layouts/cvt.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { allSources } from '../../../shared/stated.ts';
 import { numberedSources } from '../../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -46,7 +47,7 @@ export function cvtArticleHtml(f: CvtFacts): string {
   const published = `<p class="note">${t('Опублікований діапазон {low}–{high}; модель дає {mlow}–{mhigh}.', { low: num(p.ratios[0] ?? 0, 3), high: num(p.ratios[p.ratios.length - 1] ?? 0, 3), mlow: num(f.low, 3), mhigh: num(f.high, 3) })}</p>`;
   const zero = f.modelZeroTo100S === null ? '' : t('Модель розганяється до 100 км/год за {model} с; опубліковано {published} с, але для європейського авто з іншою головною передачею.', { model: num(f.modelZeroTo100S, 1), published: num(f.car.zeroTo100S ?? 0, 1) });
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
-  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(record.sources) })}</p>`;
+  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(allSources(record)) })}</p>`;
   const general = a
     ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>
       <p class="lead">${escapeHtml(a.lead)}</p>

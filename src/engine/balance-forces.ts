@@ -11,7 +11,7 @@
 // (the classic 50% balance factor). Balance shafts then take out what is left of their order.
 
 import type { EngineSpec } from './spec.ts';
-import { harmonic, pistonAcceleration, pistonPin, type Complex, type Engine } from './kinematics.ts';
+import { blockCamMm, harmonic, pistonAcceleration, pistonPin, type Complex, type Engine } from './kinematics.ts';
 
 export { harmonic, type Complex };
 
@@ -65,7 +65,7 @@ export interface ForceLayers {
 
 export const ALL_LAYERS: ForceLayers = { order1: true, order2: true, balancing: true };
 
-/** Masses the spec carries. A spec written by hand gets the figures of a typical car engine. */
+/** Masses the spec carries. A spec written by hand gets the figures of a typical car engine. @source engines/moving-masses */
 export const massesOf = (spec: EngineSpec): BalanceMasses => ({
   reciprocatingKg: spec.tuning?.reciprocatingKg ?? 0.55,
   rotatingKg: spec.tuning?.rotatingKg ?? 0.55,
@@ -94,16 +94,19 @@ export interface OrderResidual {
   couple2: number;
 }
 
+/** @source engines/numerics */
 const STEPS = 360;
 
-/** Share of each piston's first order a counterweight balances: the half that turns with the crank. */
+/** Share of each piston's first order a counterweight balances: the half that turns with the crank. @source engines/balance-arrows */
 export const BALANCE_FACTOR = 0.5;
 
 /**
  * How far past the outer rotor faces RotaryEngineModel.buildShaftAndEnds puts the pulley and the flywheel, mm:
  * 30 mm to the end of the housing, then 10 and 15 mm more.
+ * @source engines/balance-arrows
  */
 const ROTARY_PULLEY_MM = 40;
+/** @source engines/balance-arrows */
 const ROTARY_FLYWHEEL_MM = 45;
 
 const size = (c: Complex): number => Math.hypot(c.re, c.im);
@@ -115,6 +118,7 @@ interface ShaftWeights {
   rear: Complex;
 }
 
+/** @source engines/balance-arrows */
 export class BalanceForces {
   readonly engine: Engine;
   readonly masses: BalanceMasses;
@@ -244,9 +248,11 @@ export class BalanceForces {
     const reverse2 = this.pistonHarmonic(2, -2);
     const wantFirst = left(reverse1);
     const below = cw + b * 0.32;
-    if (wantFirst) this.addShaft(1, -1, 0, -below, reverse1);
+    // In a pushrod vee it runs in the valley: through the hollow camshaft in the MeMZ V4 (its plant's repair manual, fig. 16-17).
+    const cam = e.banks.length === 2 ? blockCamMm(e) : null;
+    if (wantFirst) this.addShaft(1, -1, cam?.x ?? 0, cam?.y ?? -below, reverse1);
     if (shafts === 2 && left(forward2, reverse2)) {
-      const y = wantFirst ? -(below + b * 0.42) : -below;
+      const y = wantFirst && !cam ? -(below + b * 0.42) : -below;
       this.addShaft(2, 1, -b * 0.42, y, forward2);
       this.addShaft(2, -1, b * 0.42, y, reverse2);
     }

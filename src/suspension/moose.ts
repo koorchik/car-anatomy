@@ -21,28 +21,33 @@
 
 import type { Chassis } from './chassis.ts';
 import { DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams, type Path, type PathPoint } from './driver.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
 
-/** ISO 3888-2's sections: their lengths, m (Table 1). */
+/** ISO 3888-2's sections: their lengths, m (Table 1). @source suspension/moose-track */
 export const MOOSE_SECTIONS_M: readonly number[] = [12, 13.5, 11, 12.5, 12];
 /** The lane offset, m (Table 1). */
 export const MOOSE_OFFSET_M = 1;
-/** A cone's base radius, m [estimate: the standard asks 500 mm of height and shows the base in its Figure 2]. */
+/** A cone's base radius, m [estimate: the standard asks 500 mm of height and shows the base in its Figure 2].
+ *  @source suspension/moose-track */
 export const CONE_BASE_M = 0.15;
 
-/** The run-up before the entry, m, and how far past the end the run goes on, m. */
+/** The run-up before the entry, m, and how far past the end the run goes on, m. @source suspension/moose-track */
 const RUN_UP_M = 30;
+/** @source suspension/moose-track */
 const RUN_OUT_M = 15;
-/** Sideways past this, rad, the car has spun. */
+/** Sideways past this, rad, the car has spun. @source suspension/moose-track */
 const SPIN_RAD = 0.35;
-/** The speeds tried, km/h: from MOOSE_START_KMH up by MOOSE_STEP_KMH to MOOSE_MAX_KMH. */
+/** The speeds tried, km/h: from MOOSE_START_KMH up by MOOSE_STEP_KMH to MOOSE_MAX_KMH. @source suspension/moose-track */
 export const MOOSE_START_KMH = 40;
+/** @source suspension/moose-track */
 export const MOOSE_STEP_KMH = 2;
+/** @source suspension/moose-track */
 export const MOOSE_MAX_KMH = 110;
 
 /** The moose test's driver [our choice]: a short look-ahead and quick hands, as a test driver swerving. Its steer rate
- *  is of the road wheels (some 15 times more at the steering wheel). */
+ *  is of the road wheels (some 15 times more at the steering wheel). @source suspension/driver */
 export const MOOSE_DRIVER: DriverParams = Object.freeze({
   ...DEFAULT_DRIVER,
   previewS: 0.35,
@@ -70,7 +75,7 @@ export interface MooseTrack {
   lengthM: number;
 }
 
-/** The track for a car `widthM` wide. */
+/** The track for a car `widthM` wide. @source suspension/moose-track */
 export function mooseTrack(widthM: number): MooseTrack {
   const [s1, s2, s3, s4, s5] = MOOSE_SECTIONS_M as [number, number, number, number, number];
   const b1 = 1.1 * widthM + 0.25;
@@ -90,17 +95,17 @@ export function mooseTrack(widthM: number): MooseTrack {
   return { widthM, lanes, cones, lengthM: x5 + s5 };
 }
 
-/** Quintic smoothstep: 0 to 1 with no slope and no curvature at either end. */
+/** Quintic smoothstep: 0 to 1 with no slope and no curvature at either end. @source suspension/numerics */
 const smooth = (u: number): number => {
   const v = Math.min(1, Math.max(0, u));
   return v * v * v * (10 - v * (15 - 6 * v));
 };
 
 /** How far the line's swerves reach past the lanes' ends, as a share of the car's length [our choice: with the
- *  driver's look-ahead it lets grip, and not only the driver's lag, set where a car fails]. */
+ *  driver's look-ahead it lets grip, and not only the driver's lag, set where a car fails]. @source suspension/driver */
 export const MOOSE_SWERVE_SHARE = 1.5;
 
-/** How close to a lane's edge the driver's line keeps the car's side, m [our choice]. */
+/** How close to a lane's edge the driver's line keeps the car's side, m [our choice]. @source suspension/driver */
 export const LINE_MARGIN_M = 0.15;
 
 /**
@@ -108,6 +113,7 @@ export const LINE_MARGIN_M = 0.15;
  * the car's side LINE_MARGIN_M from the edge nearer the next lane, joined by smooth swerves that spread over the gap
  * between the lanes and the car's length past each end, since the car turns while its ends are still in the lanes.
  * The distance along it is x.
+ * @source suspension/driver
  */
 export class MoosePath implements Path {
   readonly track: MooseTrack;
@@ -159,12 +165,14 @@ export interface MooseOptions {
   tyreWidthM?: number;
   /** How far past the lanes' ends the swerves reach, as a share of the car's length (MoosePath). */
   swerveShare?: number;
+  /** How long a run that has failed is driven on, s, for a page that shows what became of the car; 0 by default. */
+  onwardS?: number;
 }
 
 /** The body past each wheel's tyre, front and rear, m [estimate: a compact car's overhangs are 0.6–0.9 m from the axle
- *  line, the tyre's radius of it inside]. */
+ *  line, the tyre's radius of it inside]. @source suspension/moose-track */
 const OVERHANG_M = 0.45;
-/** A tyre's width when the design does not say, m [estimate]. */
+/** A tyre's width when the design does not say, m [estimate]. @source suspension/moose-track */
 const TYRE_WIDTH_M = 0.2;
 
 /** The car's width on the track: its widest track plus a tyre's width, m (see the header). */
@@ -175,7 +183,7 @@ export function carWidthM(chassis: Chassis, tyreWidthM = TYRE_WIDTH_M): number {
   return track + tyreWidthM;
 }
 
-/** One run through the track at one entry speed. */
+/** One run through the track at one entry speed. @source suspension/moose-track */
 export class MooseRun {
   readonly chassis: Chassis;
   readonly track: MooseTrack;
@@ -193,16 +201,19 @@ export class MooseRun {
   /** Points of the outline in the car's frame: from the rear bumper to the front one, the width wide. */
   private readonly outline: ReadonlyArray<readonly [number, number]>;
   private sinceSample = Infinity;
+  /** What is left of MooseOptions.onwardS. */
+  private onward: number;
 
   constructor(chassis: Chassis, entryKmh: number, options: MooseOptions = {}) {
     this.chassis = chassis;
     this.entryKmh = entryKmh;
     this.dt = options.dt ?? 0.001;
+    this.onward = options.onwardS ?? 0;
     this.track = mooseTrack(carWidthM(chassis, options.tyreWidthM));
     const r = chassis.corners[0]!.restWheelZM;
     this.path = new MoosePath(this.track, chassis.wheelbaseM + 2 * r + 2 * OVERHANG_M, options.swerveShare);
     const driver = options.driver ?? MOOSE_DRIVER;
-    this.car = new FreeCar(chassis, options.car);
+    this.car = freeCarOf(chassis, options.car);
     this.follower = new PathFollower(chassis.wheelbaseM, chassis.b, driver);
     this.speed = new SpeedController(driver);
     const front = chassis.a + r + OVERHANG_M;
@@ -219,7 +230,7 @@ export class MooseRun {
   }
 
   get done(): boolean {
-    return this.end !== 'running';
+    return this.end !== 'running' && this.onward <= 0;
   }
 
   get passed(): boolean {
@@ -253,10 +264,14 @@ export class MooseRun {
     car.steer = this.follower.update(this.path, car.x, car.y, car.yaw, car.u, car.r, dt);
     car.step(dt);
     if (Math.abs(car.ay) > this.peakAy) this.peakAy = Math.abs(car.ay);
-    if (car.sim.rolledOver) this.fail('rollover');
+    if (this.end !== 'running') this.onward = car.sim.rolledOver || car.u <= 0 ? 0 : this.onward - dt;
+    else if (car.sim.rolledOver) this.fail('rollover');
     else if (Math.abs(car.sideSlip) > SPIN_RAD || car.u <= 0) this.fail('spin');
     else if (this.hitsCone()) this.fail('cone');
-    else if (car.x - this.chassis.b > this.track.lengthM + RUN_OUT_M) this.end = 'pass';
+    else if (car.x - this.chassis.b > this.track.lengthM + RUN_OUT_M) {
+      this.end = 'pass';
+      this.onward = 0;
+    }
     this.sinceSample += dt;
     if (this.sinceSample >= SAMPLE_EVERY_S - 1e-9 || this.done) this.record();
   }

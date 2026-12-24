@@ -19,6 +19,7 @@ export const SUMP_NAMES: Record<SumpKind, string> = {
  * Per sump kind: the share of the crank's windage loss left (a windage screen and scraper strip the oil off the
  * crank; a dry sump keeps the bays nearly empty and under vacuum), and the hardware's mass, kg (box and screen;
  * scavenge stages; pump, tank and lines). Estimates; see docs/lubrication-model.md.
+ * @source lubrication/sump-windage, lubrication/sump-mass
  */
 export const SUMP_HARDWARE: Record<SumpKind, { windage: number; massKg: number }> = {
   wet: { windage: 1, massKg: 0 },
@@ -31,9 +32,12 @@ export const SUMP_HARDWARE: Record<SumpKind, { windage: number; massKg: number }
  * Windage friction of a wet sump at 20 m/s mean piston speed, bar: what a windage screen and a dry sump take away,
  * at most WINDAGE_CAP_BAR, because the calibrated friction term already holds part of the dry sumps' gain (the fast
  * engines of tests/real-engines.ts are mostly dry). A dry sump's scavenge stages cost SCAVENGE_DRIVE_BAR back.
+ * @source lubrication/sump-windage
  */
 export const WINDAGE_BAR = 0.4;
+/** @source lubrication/sump-windage */
 export const WINDAGE_CAP_BAR = 0.3;
+/** @source lubrication/sump-windage */
 export const SCAVENGE_DRIVE_BAR = 0.05;
 
 export const effectiveSump = (d: Design): SumpKind => d.sump ?? 'wet';
@@ -46,7 +50,7 @@ export const derivedDesignOilL = (d: Design): number => derivedOilL(litres(d), e
 
 export const effectiveOilL = (d: Design): number => d.oilL ?? derivedDesignOilL(d);
 
-/** Change of friction mean effective pressure from the sump, bar, at a mean piston speed in m/s. Zero for a rotary. */
+/** Change of friction mean effective pressure from the sump, bar, at a mean piston speed in m/s. Zero for a rotary. @source lubrication/sump-windage */
 export function sumpFrictionBar(d: Design, sp: number): number {
   if (isRotary(d)) return 0;
   const kind = effectiveSump(d);

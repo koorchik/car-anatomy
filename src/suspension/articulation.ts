@@ -13,7 +13,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { CreepDriver, PathFollower, StraightPath } from './driver.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { pathRoads, RAMP_RAD, rampPaths, type PathEvents } from './road.ts';
 
 export interface CreepOptions {
@@ -24,7 +25,8 @@ export interface CreepOptions {
   car?: Omit<FreeCarOptions, 'paths'>;
 }
 
-/** The free car creeping along the straight over the events; its centre of mass starts at 0. */
+/** The free car creeping along the straight over the events; its centre of mass starts at 0.
+ *  @source suspension/ramp-index */
 export class CreepRun {
   readonly chassis: Chassis;
   readonly dt: number;
@@ -36,7 +38,7 @@ export class CreepRun {
   constructor(chassis: Chassis, paths: PathEvents, options: CreepOptions = {}) {
     this.chassis = chassis;
     this.dt = options.dt ?? 0.001;
-    this.car = new FreeCar(chassis, { ...options.car, paths: pathRoads(paths) });
+    this.car = freeCarOf(chassis, { ...options.car, paths: pathRoads(paths) });
     this.driver = new CreepDriver(options.stopAtM, options.speedMs);
     this.hands = new PathFollower(chassis.wheelbaseM, chassis.b);
   }
@@ -73,10 +75,11 @@ export interface RampIndex {
 
 /** Room before the ramp, m: the car sets off and settles at its speed on the flat. */
 const RUN_UP_M = 1;
-/** The index is one of a car standing still, so it climbs slower than the scenes: at 0.4 m/s the dampers move it by 1–2 %. */
+/** The index is one of a car standing still, so it climbs slower than the scenes: at 0.4 m/s the dampers move it by 1–2 %.
+ *  @source suspension/ramp-index */
 const INDEX_MS = 0.1;
 
-/** The ramp travel index of a car: creeps up the ramp until a wheel leaves the ground. */
+/** The ramp travel index of a car: creeps up the ramp until a wheel leaves the ground. @source suspension/ramp-index */
 export function rampIndex(chassis: Chassis, options: Omit<CreepOptions, 'stopAtM'> & { side?: 'left' | 'right'; angleRad?: number } = {}): RampIndex {
   const angle = options.angleRad ?? RAMP_RAD;
   const L = chassis.wheelbaseM;

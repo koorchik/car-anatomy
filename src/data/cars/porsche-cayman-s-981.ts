@@ -7,6 +7,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-cayman-s-981',
@@ -24,11 +26,5 @@ export const CAR: CarRecord = {
   roadLoad: null,
   aero: null,
   published: { vmaxKmh: 283, vmaxLimited: false, vmaxGear: null, zeroTo100S: 5 },
-  sources: [
-    'https://www.stuttcars.com/wp-content/uploads/2021/05/Cayman-981-2012-10-EN-2.pdf',
-    'https://newsroom.porsche.com/dam/jcr:0036dadf-873b-46b8-86b2-841009f188af/2014_Cayman_Technical_Specifications.pdf.PDF',
-    'https://open.canada.ca/data/en/dataset/913f8940-036a-45f2-a5f2-19bde76c1252',
-    'https://en.wikipedia.org/wiki/Porsche_Boxster_and_Cayman_(981)',
-  ],
-  unverified: ['body.cgHeightM'],
+  ...statedOf(STATED, 'porsche-cayman-s-981'),
 };

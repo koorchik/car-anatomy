@@ -4,6 +4,7 @@
 
 import { awdCarById } from '../../data/awd-cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
+import type { ChassisCar } from '../../suspension/car-chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { engineFacts } from '../../data/engines.ts';
 import { oilMark } from '../../data/stated-systems.ts';
@@ -44,6 +45,14 @@ const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&
 
 /** A figure the model estimates, not one from a source. */
 const estimate = (value: string): string => t('{value} (оцінка)', { value });
+/** An anti-roll bar of the car: its size where a document gives one. */
+function barText(chassis: ChassisCar, side: 'front' | 'rear'): string {
+  if (!chassis.antiRollBars[side]) return t('немає');
+  const size = chassis.barSizes?.[side];
+  if (!size) return t('є');
+  const mm = num(size.mm, Number.isInteger(size.mm) ? 0 : 1);
+  return size.wallMm ? t('{mm} мм, трубчастий', { mm }) : t('{mm} мм', { mm });
+}
 
 /** The chips' names, in the plan's words. */
 export const systemName = (system: CarSystem): string =>
@@ -191,7 +200,10 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
   const finalRatio = drive?.finalDrive.ratio ?? record?.published.finalDrive ?? null;
   const diff = drive?.differential;
   // A plate differential's locking value under power, when the record has it from a source (the E30's 25 %).
-  const known = (field: 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr'): boolean => !drive?.unverified.includes(`differential.${field}`);
+  // What describes each kind of lock; a figure the record leaves out is one its maker does not publish.
+  type LockField = 'lockDrive' | 'lockCoast' | 'preloadNm' | 'tbr';
+  const lockFields: readonly LockField[] = diff?.kind === 'plate' ? ['lockDrive', 'lockCoast', 'preloadNm'] : diff?.kind === 'helical' || diff?.kind === 'torsen' ? ['tbr', 'preloadNm'] : [];
+  const known = (field: LockField): boolean => (diff as Partial<Record<LockField, number>> | undefined)?.[field] !== undefined && !drive?.unverified.includes(`differential.${field}`);
   const lockShare = diff?.kind === 'plate' && diff.lockDrive !== undefined && known('lockDrive') ? diff.lockDrive : null;
   // And under engine braking, which its maker may publish too (the 718 GT4's 37 %).
   const coastShare = diff?.kind === 'plate' && diff.lockCoast !== undefined && known('lockCoast') ? diff.lockCoast : null;
@@ -212,7 +224,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       ...(coastShare !== null ? [[t('Блокування під час гальмування двигуном'), t('{pct} %', { pct: num(coastShare * 100) })] as [string, string]] : []),
     ],
     // Only what the record itself holds as an estimate: an open differential has nothing to publish.
-    known('lockDrive') && known('lockCoast') && known('tbr') && known('preloadNm')
+    lockFields.every(known)
       ? null
       : lockShare === null
         ? t('Коефіцієнт блокування й попереднє стиснення самоблока виробник не публікує.')
@@ -322,7 +334,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       [t('У моделі'), estimate(t('{mm} мм', { mm: num(SPLIT_KNUCKLE_DEFAULTS[split].kingpinOffsetM * 1000) }))],
     );
   }
-  if (chassis) frontRows.push([t('Стабілізатор'), chassis.antiRollBars.front ? t('є') : t('немає')]);
+  if (chassis) frontRows.push([t('Стабілізатор'), barText(chassis, 'front')]);
   const frontSuspension = card(
     'front-suspension',
     frontKind,
@@ -345,7 +357,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       : rear === 'semi-trailing'
         ? t('Кожне колесо тримає один важіль, що хитається на осі, повернутій під кутом до поперечної осі авто. Схема компактна й лишає місце для заднього сидіння й багажника, але на ході колесо трохи змінює розвал і сходження, тож у різкому повороті воно саме підрулює. Піввісь іде від диференціала до колеса поруч із важелем.')
         : t('Підвіска задніх коліс: геометрія та сама, що на сторінці підвісок.'),
-    [...(rearKind ? [[t('Тип'), rearKind] as [string, string]] : []), ...(chassis ? [[t('Стабілізатор'), chassis.antiRollBars.rear ? t('є') : t('немає')] as [string, string]] : [])],
+    [...(rearKind ? [[t('Тип'), rearKind] as [string, string]] : []), ...(chassis ? [[t('Стабілізатор'), barText(chassis, 'rear')] as [string, string]] : [])],
     rear === 'semi-trailing'
       ? t('Точок кріплення важелів виробник не публікує: геометрія тут типова, як на сторінці косих важелів.')
       : rear === 'double-wishbone'
@@ -382,15 +394,20 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       [t('Радіус кочення'), sizeF === sizeR ? t('{mm} мм', { mm: radiusMm(sizeF) }) : t('{front} мм спереду, {rear} мм ззаду', { front: radiusMm(sizeF), rear: radiusMm(sizeR) })],
     ],
   );
-  const own = assembly.brakesFit ? brakeWords(car.id) : null;
+  const own = assembly.brakesFit ? brakeWords(assembly.brakes) : null;
+  const typicalBrakes = !assembly.brakesFit
+    ? assembly.brakesDesigned ? t('У колеса такого розміру гальма збірки не вміщаються, тому тут намальовано типові.') : t('У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.')
+    : assembly.brakesDesigned ? t('У збірці є барабани. В авто їх поки не намальовано: на їхньому місці типові диски.') : t('Даних про гальма цього авто на сайті ще немає. Які бувають гальма, показує розділ «Гальма».');
   const brakes = card(
     'brakes',
     own?.kind ?? t('дискові'),
     own
-      ? t('Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами цього авто, скоби — за їхнім видом і поршнями, а решта форми типова.')
+      ? assembly.brakesDesigned
+        ? t('Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами збірки, скоби — за їхнім видом і поршнями, а решта форми типова.')
+        : t('Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами цього авто, скоби — за їхнім видом і поршнями, а решта форми типова.')
       : t('Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.'),
     own?.rows ?? [],
-    own ? own.option : !assembly.brakesFit ? t('У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.') : t('Даних про гальма цього авто на сайті ще немає. Які бувають гальма, показує розділ «Гальма».'),
+    own ? own.option : typicalBrakes,
   );
 
   // ---- The car's own bodies ----

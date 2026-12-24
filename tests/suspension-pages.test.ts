@@ -15,10 +15,11 @@ import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 import { buildAxle } from '../src/suspension/kinematics.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { camberGainLeft, camberReversal, curveAt, freeMotions, jointRange, linkRows, toeRodOf, travelCurves, withInnerToeShift } from '../src/suspension/travel-curves.ts';
+import { unverifiedWords } from '../src/ui/suspensions/unverified.ts';
 
 const DESIGN_KEYS = new Set<string>([...CAR_KEYS, ...AXLE_KEYS.flatMap((k) => [`${k}F`, `${k}R`])]);
-/** Subjects of an unverified fact that are not a design key. */
-const SUBJECTS = new Set(['tyre size', 'suspension layout']);
+/** What a car states beside its design. */
+const BESIDE = new Set(['kerbMassKg', 'engineAt']);
 
 describe('the suspension pages', () => {
   it('list every car of the link table on its page, and nothing else', () => {
@@ -46,11 +47,21 @@ describe('the suspension pages', () => {
       expect(corner.axle.layout).toBe(link.end === 'R' ? 'multilink' : 'double-wishbone');
     } else expect(corner.axle.layout).toBe(link.page);
     if (link.engine !== null) expect(engineById(link.engine), link.engine).toBeDefined();
-    for (const key of car.unverified) expect(DESIGN_KEYS.has(key) || SUBJECTS.has(key), key).toBe(true);
+    for (const path of car.unverified) expect(BESIDE.has(path) || (path.startsWith('design.') && DESIGN_KEYS.has(path.slice('design.'.length))), path).toBe(true);
     // A centre of mass nobody measured is its class's estimate, and the article says so.
-    if (Object.values(CG_CLASS_M).some((m) => Math.round(m * 1000) === car.design.cgHeightMm)) expect(car.unverified).toContain('cgHeightMm');
-    expect(car.sources.length).toBeGreaterThan(0);
+    if (Object.values(CG_CLASS_M).some((m) => Math.round(m * 1000) === car.design.cgHeightMm)) expect(car.unverified).toContain('design.cgHeightMm');
+    expect(car.sources.length + car.secondary.length).toBeGreaterThan(0);
     expect(car.facts.length).toBeGreaterThan(0);
+    // Every figure without a document has its word in the article, or is one the article does not print.
+    expect(() => unverifiedWords(car)).not.toThrow();
+  });
+
+  it('tell what of a car is not verified, and not what a sentence of the article tells already', () => {
+    const words = (page: string, car: string): string[] => unverifiedWords(pageCar(suspensionPage(page)!, car)!);
+    expect(words('macpherson', 'porsche-718-cayman-gt4')).toEqual(['висота центра мас', 'чи перевернуті й передні амортизатори (у 3D вони звичайні)', 'пружини']);
+    // The Beetle's front stands in for trailing arms, and its facts say so.
+    expect(words('swing-axle', 'vw-beetle')).toEqual(['висота центра мас', 'розмір шин']);
+    expect(words('multilink', 'toyota-gr-supra-a90')).toEqual([]);
   });
 
   it.each(SUSPENSION_PAGES.flatMap((p) => [null, ...p.cars].map((c) => [`${p.id}/${c?.link.car ?? 'page'}`, p, c] as const)))(

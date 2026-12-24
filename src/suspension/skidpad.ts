@@ -16,28 +16,36 @@
 import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams } from './driver.ts';
 import { G } from './forces.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { newRollState, type RollState } from './roll.ts';
 
-/** Car and Driver's skidpad: a circle 300 ft across, m. */
+/** Car and Driver's skidpad: a circle 300 ft across, m. @source suspension/skidpad */
 export const SKIDPAD_RADIUS_M = (300 * 0.3048) / 2;
-/** Lateral acceleration the run starts at, g, the time it holds it to settle, s, and how fast it rises after, g/s. */
+/** Lateral acceleration the run starts at, g, the time it holds it to settle, s, and how fast it rises after, g/s.
+ *  @source suspension/skidpad */
 export const SKIDPAD_START_G = 0.05;
+/** @source suspension/skidpad */
 export const SKIDPAD_SETTLE_S = 1.5;
+/** @source suspension/skidpad */
 export const SKIDPAD_RAMP_G_PER_S = 0.05;
-/** The understeer gradient is the slope over this range of lateral acceleration, g. */
+/** The understeer gradient is the slope over this range of lateral acceleration, g. @source suspension/understeer */
 export const LINEAR_RANGE_G: readonly [number, number] = [0.1, 0.4];
-/** Time constant of the low-pass filter on the lateral acceleration the limit reads, s. */
+/** Time constant of the low-pass filter on the lateral acceleration the limit reads, s. @source suspension/skidpad */
 export const FILTER_S = 0.5;
-/** Within this of the circle, m, the car still holds it: the limit counts only what it held there. */
+/** Within this of the circle, m, the car still holds it: the limit counts only what it held there.
+ *  @source suspension/skidpad */
 export const HELD_M = 2;
-/** Off the circle by this much, m, the car has run wide; sideways by this much, rad, it has spun. */
+/** Off the circle by this much, m, the car has run wide; sideways by this much, rad, it has spun.
+ *  @source suspension/skidpad */
 export const WIDE_M = 3;
+/** @source suspension/skidpad */
 export const SPIN_RAD = 0.25;
-/** Interval of the recorded samples, s. */
+/** Interval of the recorded samples, s. @source suspension/numerics */
 export const SAMPLE_EVERY_S = 0.02;
 /** The longest run, s, and the lateral acceleration it stops asking more past, g. */
 export const SKIDPAD_MAX_S = 60;
+/** @source suspension/skidpad */
 export const SKIDPAD_MAX_G = 1.8;
 
 export type SkidpadEnd = 'running' | 'wide' | 'spin' | 'rollover' | 'end';
@@ -135,6 +143,7 @@ function fitLine(xs: number[], ys: number[]): { slope: number; intercept: number
   return { slope, intercept: my - slope * mx };
 }
 
+/** @source suspension/skidpad */
 export class SkidpadRun {
   readonly chassis: Chassis;
   readonly car: FreeCar;
@@ -161,7 +170,7 @@ export class SkidpadRun {
     this.ramp = (options.rampGPerS ?? SKIDPAD_RAMP_G_PER_S) * G;
     this.untilAy = (options.untilG ?? Infinity) * G;
     const driver = options.driver ?? DEFAULT_DRIVER;
-    this.car = new FreeCar(chassis, options.car);
+    this.car = freeCarOf(chassis, options.car);
     // The circle's centre to the left of the start, the car on it heading along +x.
     this.path = new CirclePath(0, R, R);
     this.follower = new PathFollower(chassis.wheelbaseM, chassis.b, driver);
@@ -263,7 +272,7 @@ export class SkidpadRun {
 }
 
 /** Records the free car's present moment as the next sample of `tr` (with the filtered lateral acceleration and the
- *  offset from its path the run keeps), unless the trace is full. */
+ *  offset from its path the run keeps), unless the trace is full. @source suspension/numerics */
 export function recordFreeCar(tr: SkidpadTrace, car: FreeCar, ayFiltered: number, offset: number): void {
   if (tr.n >= tr.x.length) return;
   const o = car.sim.out;

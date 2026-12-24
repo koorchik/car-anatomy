@@ -212,7 +212,8 @@ describe('demonstration 14', () => {
 describe('demonstration 14 after the move', () => {
   const near = (a: number, b: number): void => expect(Math.abs(a - b)).toBeLessThan(1e-9 * Math.max(1, Math.abs(b)));
 
-  // The Torsen's own figures were taken again when its bias went from 4 to the 3 of Audi's (TORSEN_TBR); the rest stands.
+  // The Torsen's own figures were taken again when its bias went from 4 to the 3 of Audi's (TORSEN_TBR), the Land
+  // Cruiser's forces when its intercooler came to follow the flow (coolerEffectiveness); the rest stands.
   it('has the limits, the forces and the masses it had', () => {
     near(facts.frontShare, 0.41);
     near(facts.limits.open, 0.1507652190234475);
@@ -221,8 +222,8 @@ describe('demonstration 14 after the move', () => {
     near(facts.rollN, 182.4);
     near(facts.meqKg, 1672.1933815639804);
     const forces = rangeForces(buildAwdDrive(LAND_CRUISER));
-    near(forces.high, 16764.803281632954);
-    near(forces.low!, 41710.83056470279);
+    near(forces.high, 16782.939562178803);
+    near(forces.low!, 41755.95363070086);
     const limits = (id: string) => (['open', 'locked', 'torsen'] as const).map((mode) => iceLimitGrade(buildAwdDrive(id), mode)!);
     [0.059453034258793634, 0.7010510956053537, 0.24993997647548608].forEach((v, i) => near(limits(GR_YARIS)[i]!, v));
     [0.09451840427044722, 0.5801003032153275, 0.18785979744018003].forEach((v, i) => near(limits(LAND_CRUISER)[i]!, v));

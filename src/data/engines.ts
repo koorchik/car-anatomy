@@ -1,8 +1,9 @@
-import { catalogueSpec, type CatalogueEntry, type EngineFacts } from '../designer/catalogue.ts';
+import { catalogueDesign, catalogueSpec, type CatalogueEntry, type EngineFacts } from '../designer/catalogue.ts';
+import type { Design } from '../designer/design.ts';
 import { designEngineById } from './design-engines.ts';
 import { ENGINE_VARIANTS } from './engine-variants.ts';
 import { applyEnglish } from '../i18n/en/apply.ts';
-import { locale } from '../i18n/locale.ts';
+import { recordText } from '../i18n/english.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 
 // Each engine is a configuration of the designer. Fields not listed keep the designer's defaults.
@@ -354,7 +355,7 @@ export const CATALOGUE: CatalogueEntry[] = [
     factory: { idleRpm: 850, revTimeS: 1, rough: 0.75 },
     design: {
       camPhaser: 'dual',
-      intakePhaseRange: 50,
+      intakePhaseRange: 30,
       pops: 0,
       turboWhine: 0.12,
       layout: 'boxer',
@@ -404,12 +405,13 @@ export const CATALOGUE: CatalogueEntry[] = [
     design: {
       camPhaser: 'dual',
       intakePhaseRange: 50,
-      exhaustPhaseRange: 40,
+      exhaustPhaseRange: 42,
       camSwitch: 'exhaust',
       switchKind: 'slide',
-      switchRpm: 3500,
-      lowLift: 9,
-      lowDuration: 210,
+      switchRpm: 3800,
+      lowLift: 10,
+      // The exhaust cam's high profile is 5° longer than the intake's here, so its low one lasts Audi's 200°.
+      lowDuration: 195,
       pops: 0,
       turboWhine: 0.12,
       layout: 'inline',
@@ -640,7 +642,7 @@ export const CATALOGUE: CatalogueEntry[] = [
       cons: ['Нерівний холостий хід', 'Сильні вібрації', 'Широкий розвал для шести циліндрів'],
       cars: ['Buick Special (1962)', 'Jeep CJ-5 Dauntless', 'Maserati Merak (нерівні спалахи)'],
     },
-    verifyNote: 'Ступінь стиснення 8:1 і межу обертів 4800 об/хв для 231 до 1977 року не вдалося звірити.',
+    verifyNote: 'Межу обертів 4800 об/хв для 231 до 1977 року не вдалося звірити.',
   },
   {
     id: 'vr6',
@@ -1236,7 +1238,8 @@ export const CATALOGUE: CatalogueEntry[] = [
   },
 ];
 
-if (locale === 'en') applyEnglish(CATALOGUE, ENGINE_VARIANTS);
+const english = recordText('engine-records');
+if (english) applyEnglish(CATALOGUE, ENGINE_VARIANTS, english);
 
 export const ENGINES: EngineSpec[] = CATALOGUE.map((entry) => catalogueSpec(entry));
 
@@ -1254,6 +1257,15 @@ export const engineById = (id: string): EngineSpec | undefined => {
   const spec = catalogueSpec(entry, variant);
   variantCache.set(id, spec);
   return spec;
+};
+
+/** The configuration behind a page's engine or its variant, ready to be changed. */
+export const engineDesign = (id: string): Design | undefined => {
+  const [page, variantId] = id.split('/');
+  const entry = CATALOGUE.find((e) => e.id === page);
+  const known = ENGINE_VARIANTS[page!];
+  const variant = variantId ? known?.variants.find((v) => v.id === variantId) : undefined;
+  return entry && (!variantId || variant) ? catalogueDesign(entry, variant, variantId ? variant : known?.base) : undefined;
 };
 
 /** All engines of a page in list order, the page's own first. */

@@ -11,7 +11,7 @@ import type { SleevePlace } from './spec.ts';
 import { SLEEVE_TRAVEL_S, sleeveSides, type TablePose } from './table-drive.ts';
 import type { Gearbox, StateInfo } from './topology.ts';
 
-/** Where a sleeve stands while its synchroniser works and the dog teeth wait: the blocker ring holds it there. */
+/** Where a sleeve stands while its synchroniser works and the dog teeth wait: the blocker ring holds it there. @source gearboxes/synchro-phases */
 const BLOCKED_AT = 0.55;
 
 export class DrivePose {

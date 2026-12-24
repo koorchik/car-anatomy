@@ -10,7 +10,7 @@ import { carBodyById } from '../../../data/car-bodies.ts';
 import { PeakSlip } from '../../../drive-layout/overlay-frame.ts';
 import { t } from '../../../i18n/t.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
-import { SURFACE_MU } from '../../../vehicle/surface.ts';
+import { roadShare } from '../../../brakes/grip.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
 import type { ChartModel } from '../../drivetrains/layout/time-chart.ts';
 import { num, surfaceName } from '../words.ts';
@@ -92,7 +92,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
   protected rest(): void {
     const { car } = this.host.stage;
     if (!car) return;
-    const { surface, donor } = this.host.shown();
+    const { surface, donor, tyre } = this.host.shown();
     car.setSurface(surface);
     const at = axleLoads(donor.body, 0);
     car.setLoad(0, at.front, at.rear);
@@ -102,7 +102,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
     for (let w = 0; w < 4; w++) {
       f.fz[w] = (w < 2 ? at.front : at.rear) / 2;
       f.dx[w] = f.dy[w] = mu * f.fz[w]!;
-      f.kappaPeak[w] = slip.at(f.fz[w]!, SURFACE_MU[surface]);
+      f.kappaPeak[w] = slip.at(f.fz[w]!, roadShare(tyre, surface));
     }
     car.update({ advanceM: 0, pitch: 0 });
   }
@@ -127,7 +127,8 @@ export class StopDeck extends ReplayDeck<'stop'> {
     sampleStop(record, this.at, m);
     const f = car.overlay;
     const { slip, mu } = this.tyre();
-    const share = SURFACE_MU[host.shown().surface];
+    const { tyre, surface } = host.shown();
+    const share = roadShare(tyre, surface);
     for (let w = 0; w < 4; w++) {
       const force = Math.hypot(m.fx[w]!, m.fy[w]!);
       f.fz[w] = m.fz[w]!;

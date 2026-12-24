@@ -5,6 +5,7 @@
 import type { CycleRecord } from '../../combustion/cycle.ts';
 import type { Cylinder } from '../../combustion/cylinder.ts';
 import type { Knock } from '../../combustion/knock.ts';
+import type { Design } from '../../designer/design.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankDegrees, CrankRpm, Joules, Metres } from '../../shared/units.ts';
 import type { Closeup } from './charts.ts';
@@ -38,12 +39,14 @@ export interface PageRun<S extends PageSetup = PageSetup> {
   /** The cycle on show, and the one before the visitor's last move. */
   shown: PageCycle<S> | null;
   before: PageCycle<S> | null;
-  /** The work of a cycle as the page opens: its 100 %. */
+  /** The work of a cycle as the page opens: the 100 % of share(), where the engine works at all. */
   factoryWork: Joules | null;
   /** The cycle on show is not this setup's own yet. */
   readonly searching: boolean;
   /** What a petrol engine's controls show besides the setup: its sparks, once found. */
   readonly sparks?: object | null;
+  /** A petrol engine whose fuel comes with the air: it has no injector to draw. */
+  readonly carburettor?: boolean;
   /** Bore of a hole in a diesel's nozzle. */
   readonly hole?: Metres;
   /** As the page opens: nothing to put back. */
@@ -51,10 +54,11 @@ export interface PageRun<S extends PageSetup = PageSetup> {
   prepare(): Generator<void, void, void>;
   change(asked: S, fresh: boolean): Generator<void, void, void>;
   compare(asked: S, against: S | null): Generator<void, void, void>;
+  /** Null until the page knows what to compare with, and where the engine as it is does not work. */
   share(cycle: PageCycle<S> | null): number | null;
 }
 
-export type ControlKey = 'spark' | 'throttle' | 'boost' | 'compression' | 'lambda' | 'fuel' | 'rpm' | ValveKey | LiftKey | 'start' | 'pilot';
+export type ControlKey = 'spark' | 'throttle' | 'boost' | 'compression' | 'lambda' | 'fuel' | 'direct' | 'prechamber' | 'rpm' | ValveKey | LiftKey | 'start' | 'pilot';
 
 /** A control: what it sets, how it reads and what it has to say. control.ts draws it. */
 export interface PageControl<S extends PageSetup = PageSetup, R extends PageRun<S> = PageRun<S>> {
@@ -72,7 +76,7 @@ export interface PageControl<S extends PageSetup = PageSetup, R extends PageRun<
   /** Pointed at over the slider: the page's own choice, or the value the engine left the factory with. */
   mark(run: R): number | null;
   text(value: number, run: R): string;
-  with(setup: S, value: number): S;
+  with(setup: S, value: number, run: R): S;
   /** What the control has to say at this setup: a limit of the model, or why it changes nothing. */
   note(run: R): string | null;
 }
@@ -89,7 +93,7 @@ export interface Stretch {
   still?: number;
 }
 
-export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'throttle' | 'mixture' | 'valves' | 'boost' | 'diesel';
+export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'throttle' | 'mixture' | 'valves' | 'boost' | 'injection' | 'prechamber' | 'diesel';
 
 export interface PageStep<S extends PageSetup = PageSetup, R extends PageRun<S> = PageRun<S>> {
   title: string;
@@ -137,7 +141,8 @@ export interface CylinderKind<S extends PageSetup = PageSetup, R extends PageRun
   /** What a phone's dash offers while no demonstration is open. */
   phone: readonly ControlKey[];
   demos: readonly PageDemo<S, R>[];
-  run(engine: Engine): R;
+  /** `design` is what the performance model knows the engine by. */
+  run(engine: Engine, design: Design): R;
   /** The line under the charts; `loop` speaks of the gas exchange, for the chart that shows its loop close by. */
   result(run: R, short: boolean, loop: boolean): LinePart[];
   /** What sets the real engine apart from the cylinder shown, or null. */

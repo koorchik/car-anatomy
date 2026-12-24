@@ -126,8 +126,8 @@ export class WaterScene implements TypeScene {
     return waterStateOf(type, query);
   }
 
-  queryOf(state: CompareState): ReturnType<typeof waterQueryOf> {
-    return waterQueryOf(state);
+  queryOf(state: CompareState, now: Readonly<Record<string, string>>): ReturnType<typeof waterQueryOf> {
+    return waterQueryOf(state, now);
   }
 
   /** The strip of effects tells of the speed the wheel rolls at. */

@@ -1,6 +1,5 @@
 // What the dual-clutch page's lab runs on (src/drivetrain/lab/dct-shift.ts): a box of the dct page, its engine's
-// torque map from the engine catalogue (the designer's model, designer/torque-map.ts, whose words come with the
-// 'presets' dictionary) and KAIST's car, which the rig holds itself.
+// torque map from the engine catalogue (the designer's model, designer/torque-map.ts) and KAIST's car, which the rig holds itself.
 
 import { catalogueTorqueMap } from '../designer/torque-map.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';

@@ -170,7 +170,7 @@ export function centreHeatW(m: K2Moment, car: ReplayCar): number {
   return Math.abs(nm * (m.shaftFrontRad - m.shaftRearRad));
 }
 
-/** Drive force of the front axle as a share of both, 0–1; null while the car is hardly driven. */
+/** Drive force of the front axle as a share of both, 0–1; null while the car is hardly driven. @source drivetrains/numerics */
 export function frontDriveShare(m: K2Moment, leastN = 200): number | null {
   const front = Math.max(0, m.fx[0]! + m.fx[1]!);
   const rear = Math.max(0, m.fx[2]! + m.fx[3]!);

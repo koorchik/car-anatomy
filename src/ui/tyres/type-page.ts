@@ -24,7 +24,6 @@ import { controlChain, type Control } from './chain-pick.ts';
 import { ChainStrip } from './chain-strip.ts';
 import type { TypeAct } from './demo-steps-type.ts';
 import { demosOfPage } from './demo-list.ts';
-import { besideDemo, LEFT_PX } from './demo-room.ts';
 import { TyreDemoPlayer, type DemoStage } from './demo-player.ts';
 import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { stopHref } from './pages.ts';
@@ -168,8 +167,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const { width, height, small } = viewport;
     const { panels } = this.ctx;
     if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    const cover = besideDemo(this.ctx, viewport, this.scene?.cover?.(viewport));
-    return { right: 380, left: LEFT_PX, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
+    const cover = this.scene?.cover?.(viewport);
+    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
   }
 
   laidOut(): void {
@@ -285,7 +284,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     clearTimeout(this.addressTimer);
     if (!this.present) return;
     const { query } = this.ctx.router.current;
-    const own = this.scene!.queryOf?.(this.state) ?? queryOf(this.state);
+    const own = this.scene!.queryOf?.(this.state, query) ?? queryOf(this.state, query);
     const { c, y } = own;
     // A scene that knows one road leaves the road of the address to the others.
     const g = this.scene!.ownRoad ? own.g : query.g;
@@ -334,7 +333,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   /** This tyre beside the others, and its stopping distance, which is the brakes' page. */
   private showLinks(): void {
     const { state, type } = this;
-    const { c, g, y } = queryOf(state);
+    const { c, g, y } = queryOf(state, this.ctx.router.current.query);
     const stop = stopHref(state);
     // Snow or ice of the scene goes along, and the water of a wet road. From a dry one the comparison opens on its own: there the types differ least.
     const told = state.surface === 'dry' ? { c } : state.surface === 'wet' ? { c, y } : { c, g };

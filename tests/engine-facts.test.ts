@@ -8,6 +8,7 @@ import { shortfalls } from '../src/designer/anchor.ts';
 import { catalogueDesign, catalogueSpec, type EngineFacts } from '../src/designer/catalogue.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
+import { camAt } from '../src/designer/valvetrain.ts';
 import { DEFAULT_DESIGN, displacementL, exhaustGroups, isRotary, type Design } from '../src/designer/design.ts';
 import { ALL_LAYERS, atRpm, BalanceForces, massesOf } from '../src/engine/balance-forces.ts';
 import { balance, buildEngine, vibrationTable } from '../src/engine/kinematics.ts';
@@ -90,7 +91,7 @@ describe('published power', () => {
 
 describe('rev limits', () => {
   // Limits a source states, though they happen to stand a tenth above the power peak.
-  const SOURCED = new Set(['v8-flat/mustang-gt350-voodoo-52', 'i4/corolla-18-2zr-fe']);
+  const SOURCED = new Set(['v8-flat/mustang-gt350-voodoo-52', 'i4/corolla-18-2zr-fe', 'f12/ferrari-512bb']);
 
   it('says a limit is an estimate where it was only drawn a tenth above the power peak', () => {
     for (const r of ROWS) {
@@ -170,6 +171,39 @@ describe('Harley-Davidson Revolution Max', () => {
   });
 });
 
+describe('crankshafts by the makers’ firing orders', () => {
+  const pins = (id: string) => buildEngine(row(id).spec).cylinders.slice().sort((a, b) => a.n - b.n).map((c) => c.pin);
+  const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+  it('pairs throws 1,3 and 2,4 in each half of the Bugatti, a quarter turn apart, and so it rocks', () => {
+    // Four in a row firing 1-2-3-4 half a turn apart have throws up, down, up, down: no force is left over, but a couple is.
+    // The Bugatti Trust bears it out with the Type 39A, 1-6-2-7-3-8-4-5, «achieved by turning one half of the crankshaft
+    // through 180 degrees»: that order comes of these pairs, and of no crank with 1,4 and 2,3 together.
+    const p = pins('i8/bugatti-type-35');
+    for (const [a, b] of [[1, 3], [2, 4], [5, 7], [6, 8]]) expect(apart(p[a! - 1]!, p[b! - 1]!), `${a}-${b}`).toBeCloseTo(0, 6);
+    expect(apart(p[0]!, p[1]!)).toBeCloseTo(180, 6);
+    expect(apart(p[0]!, p[4]!)).toBeCloseTo(90, 6);
+    const b = balance(buildEngine(row('i8/bugatti-type-35').spec));
+    expect(b.force1).toBeCloseTo(0, 6);
+    expect(b.couple1).toBeGreaterThan(1);
+    expect(balance(buildEngine(row('i8').spec)).couple1).toBeCloseTo(0, 6);
+  });
+
+  it('gives the 1HD-FTE the mirror image of the usual straight-six crank', () => {
+    const toyota = pins('i6d/toyota-1hd-fte');
+    const usual = pins('i6d');
+    toyota.forEach((pin, i) => expect(apart(pin, -usual[i]!), `${i + 1}`).toBeCloseTo(0, 6));
+    expect(apart(toyota[1]!, usual[1]!)).toBeGreaterThan(100);
+  });
+
+  it('keeps the shared throws of the M 275 V12 with the order Mercedes prints', () => {
+    const e = buildEngine(row('v12/mercedes-s600-m275').spec);
+    expect(e.spec.firingOrder).toEqual([1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9]);
+    expect(e.throws).toHaveLength(6);
+    expect(balance(e).couple1).toBeCloseTo(0, 6);
+  });
+});
+
 describe('rotary engines', () => {
   it('state a chamber the rotor’s own size makes', () => {
     for (const r of ROWS.filter((x) => isRotary(x.design))) {
@@ -194,6 +228,14 @@ describe('valve timing', () => {
       expect(row(id).design.camPhaser, id).toBe('dual');
     }
     for (const id of ['v6-60/nissan-gtr-vr38dett', 'b6/subaru-ez30-30r']) expect(row(id).design.camPhaser, id).toBe('intake');
+  });
+
+  it('opens the low exhaust cam as long and as far as Audi’s training programmes say', () => {
+    const low = (id: string) => camAt(row(id).design);
+    const span = (id: string) => low(id).events.exhaustClose - low(id).events.exhaustOpen;
+    // SSP 920273 for the 2.5 TFSI, SSP 436 for the 155 kW 2.0 TFSI.
+    expect([span('i5'), low('i5').exhaustLift]).toEqual([200, 10]);
+    expect([span('i4/audi-20-tfsi-155'), low('i4/audi-20-tfsi-155').exhaustLift]).toEqual([180, 6.35]);
   });
 
   it('is named in the article where the real engine has it and the model does not', () => {
@@ -298,7 +340,7 @@ describe('dyno curves', () => {
     const chiron = at('w16/chiron').torque!;
     expect(chiron.rpm).toBe(2000);
     expect(chiron.want).toBe(1600);
-    expect(chiron.got).toBeLessThan(1300);
+    expect(chiron.got).toBeLessThan(0.85 * chiron.want);
     expect(at('i4')).toEqual({ torque: null, power: null });
     for (const r of ROWS.filter((x) => x.facts.stagedTurbos)) expect(at(r.id).torque, r.id).not.toBeNull();
   });

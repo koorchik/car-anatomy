@@ -289,7 +289,7 @@ describe('the block in 3D', () => {
       model.update(frame(optimum, friction));
       const forces: THREE.InstancedMesh[] = [];
       model.group.traverse((o) => {
-        if (o instanceof THREE.InstancedMesh && o.boundingBox?.isEmpty()) forces.push(o);
+        if (o instanceof THREE.InstancedMesh && o.boundingBox?.isEmpty()) forces.push(o as THREE.InstancedMesh);
       });
       const [shafts, heads] = forces;
       const end = (mesh: THREE.InstancedMesh, i: number, y: number) => {

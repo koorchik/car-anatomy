@@ -17,10 +17,16 @@
 // road's slope. The one from above holds at once: a wheel that nothing brakes and that has settled rolls with the road,
 // and a car that has spun round, whose accelerometer has lost its way, finds its speed again by it.
 //
+// While every wheel is driven, as on a car with four driven wheels, none of them bounds the speed from below, and in a
+// bend the accelerometer alone would lose it: a car that goes round slides nose in over its rear axle, so part of what
+// holds it in the bend points backwards along the body, −v·r, and reads as slowing down. The rear axle that does not slide
+// itself has v = r·b, with b its distance behind the centre of mass, and that much is put back. Where the rear tyres do
+// slide it is too much, and the slowest driven wheel then holds the estimate from above.
+//
 // Each wheel's speed is brought to the centre of mass by the yaw rate and the steer. No DOM; allocates nothing.
 
 import { G } from '../vehicle/constants.ts';
-import { WHEELS } from '../vehicle/wheel-bus.ts';
+import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
 import type { SensorReadings, UnitCar } from './control.ts';
 import type { Ms, S } from './units.ts';
 
@@ -28,8 +34,10 @@ import type { Ms, S } from './units.ts';
 const HOLDS_PA = 2e4;
 /** More than this on a hub pushes or drags the wheel, N·m. @source brakes/speed-estimate-limits */
 const PUSHES_NM = 5;
-/** A wheel keeps to the car while their accelerations differ by less than this, m/s²: half of 1 g, where a wheel let go gains speed at 2 g and more even on ice [ours]. @source brakes/speed-estimate-limits */
-const KEEPS_MS2 = 0.5 * G;
+/** A wheel keeps to the car while their accelerations differ by less than this, m/s² [ours]. Less than a wheel let go gains
+ *  on the worst road there is: 0.35 g on slicks on ice, 0.45 g on semi-slicks. At 0.5 g such a wheel, still sliding, was
+ *  taken for one that rolls, and the car's speed went down with its wheels until all four stood. @source brakes/speed-estimate-limits */
+const KEEPS_MS2 = 0.3 * G;
 /** For how long it has to, s, before the car is taken to be no slower than it, and no faster [ours: 10–30 and 30–50 ms, and 0.3–1 g above, change no stop by 1 %]. @source brakes/speed-estimate-limits */
 const SETTLES_S = 0.02;
 /** @source brakes/speed-estimate-limits */
@@ -96,7 +104,8 @@ export class SpeedEstimator {
     }
     // Where the two bounds disagree, a wheel that rolls faster than another is the better witness.
     most = Math.max(least, most);
-    const carried = Math.min(most, this.speed + dt * s.ax);
+    const inBend = least === 0 && most < Infinity ? -s.yawRate * s.yawRate * this.car.x[RL]! : 0;
+    const carried = Math.min(most, this.speed + dt * (s.ax + inBend));
     this.speed = Math.max(0, carried + Math.min(dt * SENSOR_ERROR, Math.max(0, least - carried))) as Ms;
     this.underWheels(s);
   }

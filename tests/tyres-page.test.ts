@@ -20,7 +20,8 @@ import { outlineOf } from '../src/ui/tyres/compare-view.ts';
 import { pointCardHtml, testsHtml } from '../src/ui/tyres/evidence.ts';
 import { curveOf, isMeasured } from '../src/ui/tyres/friction-chart.ts';
 import { stopHref } from '../src/ui/tyres/pages.ts';
-import { clampNote, limitText, reason, verdict, WET_CHANGE } from '../src/ui/tyres/says.ts';
+import { limitText, reason, verdict, WET_CHANGE } from '../src/ui/tyres/says.ts';
+import { clampNote } from '../src/ui/tyres/setup-panel.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, PRESSURE, WATER, type TyreSettings } from '../src/ui/tyres/state-code.ts';
 import { floatTests, waterCurves } from '../src/ui/tyres/water-chart.ts';
 import { allowed, COMPARE_CARS, DEFAULT_STATE, DEFAULT_TYPES, DIFFERS, factorySizes, queryOf, SPEED, stateOf, TELLING_KMH, TEMPERATURE, typesOf, withType, type CompareState } from '../src/ui/tyres/state.ts';
@@ -56,6 +57,18 @@ describe('the address', () => {
     for (const list of [undefined, '', 'classic,nordic', TYRE_IDS.join()]) expect(new Set(typesOf(list)).size, String(list)).toBe(5);
     expect(withType(DEFAULT_TYPES, 0, 'studded')).toEqual(['studded', 'allseason', 'winter', 'semi', 'touring']);
     expect(withType(DEFAULT_TYPES, 1, 'nordic')).toEqual(['touring', 'nordic', 'winter', 'semi', 'studded']);
+  });
+
+  it('opens on the car the visitor came from, and remembers another one picked there', () => {
+    const civic = { car: 'civic-type-r-fk8' };
+    expect(stateOf(civic).car).toBe('civic-type-r-fk8');
+    expect(stateOf({ car: 'none' }).car).toBe(DEFAULT_STATE.car);
+    // The page's first car needs its key beside another car's `car=`; the car come from needs none.
+    for (const car of ['civic-type-r-fk8', DEFAULT_STATE.car, 'bmw-m3-e30']) {
+      const { c } = queryOf(allowed({ ...DEFAULT_STATE, car }), civic);
+      expect(c, car).toBe(car === civic.car ? undefined : car);
+      expect(stateOf({ ...civic, ...(c === undefined ? {} : { c }) }).car, car).toBe(car);
+    }
   });
 
   it('opens on what it can read of a broken link', () => {

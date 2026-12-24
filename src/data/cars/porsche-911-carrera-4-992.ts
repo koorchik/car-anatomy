@@ -27,6 +27,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-911-carrera-4-992',
@@ -54,19 +56,5 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.85, 0.64], cowl: [-0.75, 0.86], roofX: [-1.3, -1.8] },
   },
   published: { vmaxKmh: 291, vmaxLimited: false, vmaxGear: null, zeroTo100S: 4.2 },
-  sources: [
-    'https://newsroom.porsche.com/en/2019/products/porsche-911-carrera-4-coupe-cabriolet-all-wheel-drive-18652.html',
-    'https://newsroom.porsche.com/dam/jcr:683ce58d-5a57-4bd0-bf5f-b1bf5fe1931d/2020_911_Carrera_and_911_Carrera_Cabriolet_US_specifications.pdf',
-    'https://newsroom.porsche.com/dam/jcr:d5712d5c-b376-41d9-8201-09731162e143/2020_911_Carrera_S_and_911_Carrera_4S_US_specifications.pdf.PDF',
-    'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
-    'https://porschecarshistory.com/wp-content/old/brochures5/40/2020%20992%20UK.pdf',
-    'https://open.canada.ca/data/en/dataset/913f8940-036a-45f2-a5f2-19bde76c1252',
-    'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15500/v15500R002.pdf',
-    'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/porsche/911/992/312173/',
-  ],
-  unverified: [
-    'body.cgHeightM',
-    'dimensions.groundClearanceM',
-    'dimensions.profile',
-  ],
+  ...statedOf(STATED, 'porsche-911-carrera-4-992'),
 };

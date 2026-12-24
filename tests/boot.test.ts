@@ -3,7 +3,7 @@
 // must be the page of the address bar, or a notice that offers to try again, never another section and never nothing.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { begin, type BootHome } from '../src/shell/boot.ts';
+import { begin, reloadsForNewBuild, type BootHome } from '../src/shell/boot.ts';
 import { sectionEntry } from '../src/shell/registry.ts';
 import { parseRoute, type Route } from '../src/shell/routes.ts';
 
@@ -69,7 +69,10 @@ describe('the page a visit begins with', () => {
     await v.go('#/gearboxes/manual-rwd');
     expect(v.home.leaving).toBe(true);
     await v.go('#/suspensions');
-    await v.comes();
+    // Asked for at once, not after the page nobody waits for any more; that one coming late changes nothing.
+    expect(v.asked.map((a) => a.what)).toEqual(['home', 'gearboxes', 'suspensions']);
+    v.asked[1]!.comes();
+    await settle();
     expect(v.opened).toBeNull();
     await v.comes();
     expect(v.opened).toBe('suspensions');
@@ -116,8 +119,11 @@ describe('a visit whose download fails', () => {
   it('says nothing about a page the visitor has already left for another', async () => {
     const v = visit('#/engines/i4');
     await v.go('#/suspensions');
-    await v.fails();
+    v.asked[0]!.fails();
+    await settle();
     expect([v.notices.length, v.asked.at(-1)!.what]).toEqual([0, 'suspensions']);
+    await v.comes();
+    expect(v.opened).toBe('suspensions');
   });
 
   it('leaves the home page looking still while it waits, and loading again once asked', async () => {
@@ -139,5 +145,36 @@ describe('a visit whose download fails', () => {
     await settle();
     await v.comes();
     expect(v.home.shown).toBe(1);
+  });
+});
+
+describe('a chunk that a new deploy took away', () => {
+  /** A tab's sessionStorage. */
+  const tab = () => {
+    const kept = new Map<string, string>();
+    return { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
+  };
+
+  it('reloads the page once for each build, so that a file that cannot come never loops', () => {
+    const store = tab();
+    expect(reloadsForNewBuild(store, 'index-old.js', true)).toBe(true);
+    // The same build again after the reload: the notice stands instead, however many times it fails.
+    for (let i = 0; i < 5; i++) expect(reloadsForNewBuild(store, 'index-old.js', true)).toBe(false);
+    // The next deploy, in a tab left open.
+    expect(reloadsForNewBuild(store, 'index-new.js', true)).toBe(true);
+    expect(reloadsForNewBuild(store, 'index-new.js', true)).toBe(false);
+  });
+
+  it('does not reload without a connection, nor where nothing can be remembered', () => {
+    const store = tab();
+    expect(reloadsForNewBuild(store, 'index.js', false)).toBe(false);
+    // The connection is back: the one reload is still there.
+    expect(reloadsForNewBuild(store, 'index.js', true)).toBe(true);
+    expect(reloadsForNewBuild(null, 'index.js', true)).toBe(false);
+    const blocked = (): never => {
+      throw new Error('blocked');
+    };
+    expect(reloadsForNewBuild({ getItem: blocked, setItem: blocked }, 'index.js', true)).toBe(false);
+    expect(reloadsForNewBuild({ getItem: () => null, setItem: blocked }, 'index.js', true)).toBe(false);
   });
 });

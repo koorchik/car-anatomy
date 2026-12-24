@@ -3,7 +3,7 @@
 // the same rig with a scripted rider (full throttle, a tap up at the shift point), recorded for the tests, the scripts
 // and the page's demonstration. No DOM.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
@@ -108,10 +108,10 @@ export interface BikeSample {
   clutch: number;
 }
 
-/** The rpm the scripted rider taps up at: just short of the limiter [our choice for the run]. */
+/** The rpm the scripted rider taps up at: just short of the limiter [our choice for the run]. @source gearboxes/bike-run */
 export const shiftRpmFor = (map: EngineTorqueMap): number => Math.min(map.limitRpm - 250, peakPower(map).rpm + 600);
 
-/** An upshift's record takes the engine speed this long after the tap, s: the spring has passed the impact on by then. */
+/** An upshift's record takes the engine speed this long after the tap, s: the spring has passed the impact on by then. @source gearboxes/bike-run */
 const SETTLE_S = 0.15;
 
 export interface FlatShiftRun {
@@ -126,6 +126,7 @@ export interface FlatShiftRun {
 /**
  * From neutral at idle: first gear, a floored throttle, and a tap up at `shiftRpm` in every gear to the top, each a
  * flat shift on the ignition cut. One sample every `every` seconds.
+ * @source gearboxes/bike-run
  */
 export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm = shiftRpmFor(bd.map)): FlatShiftRun {
   const r = bikeRig(bd);

@@ -6,6 +6,10 @@
 //
 // Every change goes through editBuild, which knows what a change takes with it.
 
+import { sameDesign, type BrakeDesign } from '../brake-designer/design.ts';
+import { onDonor } from '../brake-designer/edit.ts';
+import { brakePresets } from '../brake-designer/presets.ts';
+import { brakesOf } from '../data/brake-records.ts';
 import { CAR_LIST } from '../data/cars.ts';
 import { gearboxById } from '../data/gearboxes.ts';
 import { TYRE_OPTIONS } from '../data/tyre-names.ts';
@@ -26,6 +30,7 @@ import { hasCentreGears } from '../drive-layout/designer/design.ts';
 import { mainAxle } from '../gearbox-designer/line-car.ts';
 import { designable, drivelineDesignOf, plainDesign } from './driveline.ts';
 import { drivelineName } from './driveline-words.ts';
+import { donorName as brakeDonorName, presetName } from '../data/brake-finding-words.ts';
 import { hasMine, type MyUnits } from './mine.ts';
 import { carOf, gearboxBase, lineOf, ownDiff } from './own.ts';
 import { donorGearboxType, engineDesignOf, gearboxChoices, resolveBuild, withDesignTyres, withTyresKept } from './resolve.ts';
@@ -33,7 +38,7 @@ import { patchBuild, withUnit, type CarUnit } from './store.ts';
 import { diameterBound, drivenTyreSize, PRESSURE_STEP, pressureRange, sameSize, sizesAlike, sizesAround, turnAlike, tyresOf, validSize } from './tyres.ts';
 import { DIAMETER_WHY } from './diagnostics.ts';
 
-export type ControlGroup = 'car' | 'engine' | 'gearbox' | 'driveline' | 'suspension' | 'tyres';
+export type ControlGroup = 'car' | 'engine' | 'gearbox' | 'driveline' | 'suspension' | 'brakes' | 'tyres';
 
 export const CONTROL_GROUPS: ReadonlyArray<{ id: ControlGroup; label: string }> = [
   { id: 'car', label: t('Авто-донор') },
@@ -41,6 +46,7 @@ export const CONTROL_GROUPS: ReadonlyArray<{ id: ControlGroup; label: string }> 
   { id: 'gearbox', label: t('Коробка передач') },
   { id: 'driveline', label: t('Привід') },
   { id: 'suspension', label: t('Підвіска') },
+  { id: 'brakes', label: t('Гальма') },
   { id: 'tyres', label: t('Шини') },
 ];
 
@@ -68,6 +74,8 @@ export interface NumberControl extends ControlBase {
   kind: 'number';
   range: (b: CarBuild) => { min: number; max: number };
   step: number;
+  /** After the number: a litre is not a level or a share. */
+  unit?: string;
   get: (b: CarBuild) => number;
   set: (b: CarBuild, value: number) => CarBuild;
 }
@@ -177,7 +185,26 @@ const lubeOf = (b: CarBuild): { sump: SumpKind; oilL: number } => {
   return { sump: effectiveSump(d), oilL: Math.round(effectiveOilL(d) * 10) / 10 };
 };
 
-/** The controls of a build; with the visitor's own units (myUnits), each unit's list starts with "Mine". */
+/** Brakes that somebody's car came with, on this donor's rims: those of the records, and the donor's own options. */
+interface BrakeStart {
+  id: string;
+  name: string;
+  design: BrakeDesign;
+}
+const brakeLists = new Map<string, readonly BrakeStart[]>();
+function brakeStarts(donor: string): readonly BrakeStart[] {
+  let list = brakeLists.get(donor);
+  if (!list) {
+    list = brakePresets()
+      .filter((p) => p.kind === 'factory' && p.id !== donor)
+      .map((p) => ({ id: p.id, name: presetName(p), design: p.car === donor ? p.design : onDonor(p.design, donor) }));
+    brakeLists.set(donor, list);
+  }
+  return list;
+}
+const startOf = ({ donor, brakes }: CarBuild): string | undefined => (brakes ? brakeStarts(donor).find(({ design }) => sameDesign(design, brakes.design))?.id : undefined);
+
+/** The controls of a build; with the visitor's own units (myUnits), each unit's list starts with "Mine". @source vehicle/build-bounds */
 export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
   const engineName = (d: { name: string }): string => d.name || t('Двигун із конструктора');
   const boxName = (d: { name: string }): string => d.name || t('Коробка з конструктора');
@@ -277,6 +304,18 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
       set: (x, v) => (v === 'design' ? x : v === MINE && my.suspension ? take(x, { suspension: my.suspension }) : editBuild(x, { suspension: v === 'donor' ? null : { catalogue: v } })),
     },
     {
+      kind: 'choice', id: 'brakes', group: 'brakes', label: t('Гальма'),
+      ...(b.brakes || brakesOf(b.donor) ? {} : { note: t('Заводських гальм цього авто на сайті немає, тож замість них стоять типові для його коліс: це оцінка.') }),
+      options: (x) => [
+        ...mineOption(!!my.brakes, my.brakes && my.brakes.car !== x.donor ? t('Гальма з конструктора, зроблені для {car}', { car: brakeDonorName(my.brakes.car) }) : t('Гальма з конструктора')),
+        ['donor', brakesOf(x.donor) ? t('Заводські гальма цього авто') : t('Типові гальма для цього авто')],
+        ...brakeStarts(x.donor).map(({ id, name }): ChoiceOption => [id, name]),
+        ...(x.brakes && !hasMine(x, 'brakes', my) && !startOf(x) ? [['design', my.brakes ? t('Інші гальма з конструктора') : t('Гальма з конструктора')] as ChoiceOption] : []),
+      ],
+      get: (x) => (x.brakes === null ? 'donor' : (startOf(x) ?? (hasMine(x, 'brakes', my) ? MINE : 'design'))),
+      set: (x, v) => (v === 'design' ? x : v === MINE && my.brakes ? take(x, { brakes: my.brakes }) : editBuild(x, { brakes: v === 'donor' ? null : { design: brakeStarts(x.donor).find(({ id }) => id === v)!.design } })),
+    },
+    {
       kind: 'choice', id: 'tyre', group: 'tyres', label: t('Шини'),
       options: () => TYRE_OPTIONS.map(({ id, name, group }): ChoiceOption => [id, name, { group }]),
       get: (x) => tyres(x).id,
@@ -320,7 +359,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
       },
     },
     {
-      kind: 'number', id: 'oilL', group: 'engine', label: t('Олива'), step: 0.1, applies: isPiston, only: 'oil',
+      kind: 'number', id: 'oilL', group: 'engine', label: t('Олива'), step: 0.1, unit: t('л'), applies: isPiston, only: 'oil',
       range: (x) => paramRange({ ...engineDesignOf(x.engine), sump: lubeOf(x).sump, oilL: null }, 'oilL'),
       get: (x) => lubeOf(x).oilL,
       set: (x, v) => editBuild(x, { lubrication: { ...lubeOf(x), oilL: v } }),

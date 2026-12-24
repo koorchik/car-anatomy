@@ -42,7 +42,7 @@ import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { chassisCore, chassisFromCore } from '../src/suspension/chassis-core.ts';
-import { FreeCar } from '../src/suspension/free-car.ts';
+import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { BarGauge, Celsius, Metres, Millimetres } from '../src/shared/units.ts';
 import type { CarHeatSpec } from '../src/tyres/car-heat.ts';
 import { rubberOf } from '../src/tyres/rubber.ts';
@@ -445,8 +445,8 @@ describe('on the whole chassis (stage C6a)', () => {
 
   it('crosses threads as plain data: the chassis from chassisCore runs the free car as the one built here', () => {
     const chassis = buildChassis(catalogueChassis(civicRun.perf.chassisDesign!));
-    const a = new FreeCar(chassis);
-    const b = new FreeCar(chassisFromCore(structuredClone(chassisCore(chassis))));
+    const a = freeCarOf(chassis);
+    const b = freeCarOf(chassisFromCore(structuredClone(chassisCore(chassis))));
     for (const car of [a, b]) {
       car.place(0, 0, 0, 15, 0);
       car.steer = 0.05;

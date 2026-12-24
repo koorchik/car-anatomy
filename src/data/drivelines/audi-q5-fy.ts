@@ -10,10 +10,10 @@
 //
 // The clutch is rated for 800 N·m: Audi's service programme of 2018 lists the four-wheel drive coupling 0CJ, transmission code
 // VTK080, "coupling with 800 Nm coupling torque" (p. 22). It sits at the gearbox's output, where first gear brings about
-// 1180 N·m at full load and second 810, so from second gear on the rear axle may take practically all of it. When it lets go Audi does not say.
-// The lag of 0.05 s leaves room in
-// the 0.2 s Audi gives that car for the whole way back in, the shaft's run-up included; the pedal and slip at which the axle
-// is wanted are DECOUPLE_ESTIMATE's.
+// 1180 N·m at full load and second 810, so from second gear on the rear axle may take practically all of it.
+// Audi says only that there is "generally sufficient time" for letting go (audi-technology-portal.de, 2/2016); the thresholds are ours.
+// The lag of 0.05 s leaves room in the 0.2 s Audi gives that car for the whole way back in, the shaft's run-up included; the
+// pedal and slip at which the axle is wanted are DECOUPLE_ESTIMATE's.
 //
 // The final drive, 5.302, is the data sheet's one figure. It is written for the front axle, and the rear one's is our
 // reading of it: the dog goes in only if the shaft can be brought to the wheels' speed (checkAxles). Estimated: the joints
@@ -22,6 +22,7 @@
 
 import { DECOUPLE_ESTIMATE } from '../../drivetrain/decouple-estimates.ts';
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { statedDriveline } from './link-stated.ts';
 
 export const AUDI_Q5_FY: Driveline = {
   car: 'audi-q5-fy',
@@ -60,27 +61,5 @@ export const AUDI_Q5_FY: Driveline = {
     },
     frontShaft: 'inside',
   },
-  sources: [
-    'https://uploads.audi-mediacenter.com/system/production/car_motorizations/1120/file_de/cea98844230377952a6f24d0db8d613766f88572/TD-Audi-Q5-45-TFSI-quattro-S_tronic-195kW-MHEV_240402.pdf',
-    'https://audi-technology-portal.de/en/download?file=1406',
-    'https://www.audi-technology-portal.de/en/download?file=1602',
-    'https://static.nhtsa.gov/odi/tsbs/2018/MC-10153124-9999.pdf',
-    'https://static.nhtsa.gov/odi/tsbs/2018/MC-10144688-9999.pdf',
-    'https://static.nhtsa.gov/odi/tsbs/2015/MC-10118336-9999.pdf',
-    'https://www.audi.com/en/press-releases/intelligent-integrated-instantly-available-quattro-ultra-in-the-audi-a6-allroad-18362/download',
-  ],
-  unverified: [
-    'link.coupling.lagS',
-    'link.coupling.decouple',
-    'front.shaft',
-    'front.halfshaft',
-    'front.finalDrive.kind',
-    'rear.finalDrive',
-    'rear.shaft',
-    'rear.halfshaft',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-    'driveline.frontShaft',
-  ],
+  ...statedDriveline('audi-q5-fy'),
 };

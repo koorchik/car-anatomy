@@ -7,6 +7,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const FULL_TIME_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -34,12 +36,5 @@ export const FULL_TIME_ARTICLE: LayoutArticle = {
     () => t('Porsche 911 Carrera 4 (964) 1988 року: планетарний міжосьовий, який ділить момент 31:69'),
   ],
   seeAlso: ['centre-lsd', 'hang-on', 'part-time'],
-  sources: [
-    'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0151.pdf',
-    'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0170.pdf',
-    'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0171.pdf',
-    'https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf',
-    'https://www.audi-technology-portal.de/en/download?file=667',
-    'https://newsroom.porsche.com/en/history/porsche-all-wheel-drive-milestones-lohner-porsche-cisitalia-racing-car-carrera-4-viscous-coupling-porsche-traction-management-ptm-911-turbo-15046.html',
-  ],
+  sources: allSources(statedOf(STATED, 'full-time')),
 };

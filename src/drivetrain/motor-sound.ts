@@ -18,17 +18,17 @@ import type { MotorAxleDef } from './driveline-record.ts';
 import { pairGeometry, type GearShape } from './gear-geometry.ts';
 import { ERROR_UM, MESH_STIFFNESS, STIFFNESS_RIPPLE, whineFactor } from './gear-whine.ts';
 
-/** Pairs of poles by the kind of rotor where the record has none [estimates: docs/drivetrain-layout-model.md, stage V10b]. */
+/** Pairs of poles by the kind of rotor where the record has none [estimates: docs/drivetrain-layout-model.md, stage V10b]. @source sound/pole-pairs */
 export const POLE_PAIRS_ESTIMATE = { 'permanent-magnet': 3, induction: 2 } as const;
-/** RMS of the motor's tones at full torque and high speed, against the tyres' TYRE_GAIN of one wheel [estimate]. */
+/** RMS of the motor's tones at full torque and high speed, against the tyres' TYRE_GAIN of one wheel [estimate]. @source sound/motor-level */
 export const MOTOR_LEVEL = 0.045;
-/** The magnets' share of that level with no torque [estimate]. */
+/** The magnets' share of that level with no torque [estimate]. @source sound/motor-level */
 export const MAGNET_FLOOR = 0.1;
-/** Electrical frequency at which the case is shaken half as well as at high speed, Hz [estimate]. */
+/** Electrical frequency at which the case is shaken half as well as at high speed, Hz [estimate]. @source sound/motor-level */
 const HALF_HZ = 150;
-/** Loudness of the reduction, on gear-whine.ts's scale [estimate: at full torque about as loud as the motor]. */
+/** Loudness of the reduction, on gear-whine.ts's scale [estimate: at full torque about as loud as the motor]. @source sound/motor-level */
 export const REDUCTION_TRIM = 1;
-/** Meshes of a motor's reduction. */
+/** Meshes of a motor's reduction. @source sound/numerics */
 export const MOTOR_MESHES = 2;
 
 /** A pair of the reduction, driving teeth first; PairPlan of the 3D is one. */
@@ -70,20 +70,20 @@ export interface MotorTones {
 export const newMotorTones = (): MotorTones => ({ electricHz: 0, electricLevel: 0, meshHz: [0, 0], meshShaftHz: [0, 0], meshLevel: [0, 0], coast: 0 });
 
 const TAU = 2 * Math.PI;
-/** Below this torque the motor neither drives nor recovers and the flank stays, N·m. */
+/** Below this torque the motor neither drives nor recovers and the flank stays, N·m. @source sound/numerics */
 const FLANK_NM = 2;
 
 const shape = (p: ReductionPair, big: 0 | 1): GearShape => ({
   teeth: p.teeth[big], module: p.module, helix: big ? -p.helix : p.helix, pressureAngle: p.pressureAngle, shift: 0, faceWidth: p.faceMm,
 });
 
-/** Loaded error per newton of tangential force, µm/N, and the driving gear's pitch radius, m. */
+/** Loaded error per newton of tangential force, µm/N, and the driving gear's pitch radius, m. @source sound/whine-law */
 function meshOf(p: ReductionPair): { umPerN: number; radiusM: number } {
   const g = pairGeometry(shape(p, 0), shape(p, 1));
   return { umPerN: (STIFFNESS_RIPPLE * whineFactor(g.epsAlpha, g.epsBeta)) / (MESH_STIFFNESS * p.faceMm), radiusM: g.a.r / 1000 };
 }
 
-/** A motor's sound from its record and the two pairs of its reduction, the rotor's first. */
+/** A motor's sound from its record and the two pairs of its reduction, the rotor's first. @source sound/motor-orders, sound/motor-level, sound/whine-law */
 export function motorSoundSpec(motor: MotorAxleDef, first: ReductionPair, second: ReductionPair): MotorSoundSpec {
   const step = first.teeth[1] / first.teeth[0];
   const [one, two] = [meshOf(first), meshOf(second)];
@@ -97,7 +97,7 @@ export function motorSoundSpec(motor: MotorAxleDef, first: ReductionPair, second
   };
 }
 
-/** The motor's tones at a rotor speed, rad/s, and a torque, N·m, written into `out`. */
+/** The motor's tones at a rotor speed, rad/s, and a torque, N·m, written into `out`. @source sound/motor-orders, sound/motor-level, sound/whine-law */
 export function motorTones(spec: MotorSoundSpec, omega: number, nm: number, out: MotorTones): MotorTones {
   const turns = Math.abs(omega) / TAU;
   const torque = Math.abs(nm);

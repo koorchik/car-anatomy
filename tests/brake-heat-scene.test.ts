@@ -9,7 +9,7 @@ import { PEDAL_MAX } from '../src/brakes/pedal.ts';
 import { Kmh } from '../src/brakes/units.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from '../src/data/brake-links.ts';
-import { brakesOf } from '../src/data/brake-records.ts';
+import type { BrakeDesign } from '../src/brake-designer/design.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
 import { brakePage, scenesOfPage } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
@@ -24,14 +24,16 @@ import { HeatPlayback, READABLE_PACE, STAND_PACE } from '../src/ui/brakes/heat-p
 import { HeatRunner, LATER, type HeatSlot } from '../src/ui/brakes/heat-runner.ts';
 import { clampHeat, descentMaxKmh, factoryHeat, heatControls, heatFromQuery, heatQuery, heatRequest, heatSpec, runsOf, shapeOf, STAND, type HeatPage, type HeatSetup } from '../src/ui/brakes/heat-setup.ts';
 import { failureCard, fluidPeak, heatFigures, highest, phaseText, pulseFigures, soakCard } from '../src/ui/brakes/heat-words.ts';
+import { brakesB, brakesOn, pageBase, pageOptions, withOption } from '../src/ui/brakes/page-brakes.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
-import { readChanges, tyresOf, writeChanges } from '../src/ui/brakes/setup.ts';
+import { readChanges, writeChanges } from '../src/ui/brakes/changes.ts';
+import { tyresOf } from '../src/ui/brakes/tyre-list.ts';
 import { TEST_CIRCUIT, buildTrack } from '../src/vehicle/track.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 
 const pageOf = (id: BrakePageId): HeatPage => {
   const car = carBodyById(BRAKE_PAGE_CAR[id])!;
-  return { car: car.id, record: brakesOf(car.id)!, tyre: brakePage(id)!.balance!.tyre, laps: id === 'fixed', geared: 'engine' in car, vmaxKmh: car.published.vmaxKmh };
+  return { car: car.id, tyre: brakePage(id)!.balance!.tyre, laps: id === 'fixed', geared: 'engine' in car, vmaxKmh: car.published.vmaxKmh };
 };
 const kept = new Map<string, HeatRecord>();
 const runOf = (setup: HeatSetup, page: HeatPage): HeatRecord => {
@@ -40,9 +42,13 @@ const runOf = (setup: HeatSetup, page: HeatPage): HeatRecord => {
   if (!kept.has(key)) kept.set(key, heatRunOf(request).finish());
   return kept.get(key)!;
 };
+/** The page's brakes with these fields of the panel. */
+const made = (page: HeatPage, patch: Partial<BrakeDesign>): BrakeDesign => brakesOn(page.car, { ...pageBase(page.car), ...patch });
+/** The GT4 on its iron discs, and what the visitor changes on them. */
+const iron = (patch: Partial<BrakeDesign> = {}): BrakeDesign => brakesOn(fixed.car, { ...withOption(pageBase(fixed.car), pageOptions(fixed.car).find((o) => o.id === 'iron')!), ...patch });
 const setupOf = (page: HeatPage, change: Partial<HeatSetup>): HeatSetup => clampHeat({ ...factoryHeat(page), ...change }, page);
 /** The figures of the left panel for a setup, as numbers. */
-const shown = (setup: HeatSetup, page: HeatPage): number[] => [...heatFigures(runOf(setup, page), setup.run, setup.axle, new HeatFailures(heatSpec(setup, page)).boils), ...pulseFigures(heatSpec(setup, page), setup.axle, shapeOf(setup))].map((f) => f.raw);
+const shown = (setup: HeatSetup, page: HeatPage): number[] => [...heatFigures(runOf(setup, page), setup.run, setup.axle, new HeatFailures(heatSpec(setup)).boils), ...pulseFigures(heatSpec(setup), setup.axle, shapeOf(setup))].map((f) => f.raw);
 
 const fixed = pageOf('fixed');
 const drum = pageOf('drum');
@@ -50,7 +56,7 @@ const drum = pageOf('drum');
 /** The kinds of failure over a run, and one of each. */
 const failuresOf = (setup: HeatSetup, page: HeatPage): Map<string, { at: number; failure: HeatFailure }> => {
   const r = runOf(setup, page);
-  const failures = new HeatFailures(heatSpec(setup, page));
+  const failures = new HeatFailures(heatSpec(setup));
   const m = newHeatMoment();
   const out = new Map<string, { at: number; failure: HeatFailure }>();
   for (let t = 0; t <= heatDuration(r); t += 1) {
@@ -73,25 +79,24 @@ describe('the scene on the pages', () => {
   });
 
   it('opens the GT4 on its ceramic discs and has the iron ones as the option', () => {
-    const front = (option: string | null): unknown => heatSpec(setupOf(fixed, { option }), fixed).front;
-    expect(factoryHeat(fixed).option).toBeNull();
-    expect(front(null)).toMatchObject({ material: 'carbon-ceramic' });
-    expect(front('iron')).toMatchObject({ material: 'iron' });
+    expect(heatSpec(factoryHeat(fixed)).front).toMatchObject({ material: 'carbon-ceramic' });
+    expect(heatSpec(setupOf(fixed, { brakes: iron() })).front).toMatchObject({ material: 'iron' });
   });
 });
 
 describe('the address', () => {
   it('carries the change alone and leaves the other scenes’ fields where they are', () => {
-    const before = writeChanges(undefined, { frontShare: 0.7 }, { frontShare: 0.6 }, ['frontShare'])!;
-    const setup = setupOf(fixed, { option: 'iron', run: 'laps', laps: 4, pad: 'race', old: true, tyre: 'slick' });
+    const brakes = made(fixed, { padF: 'race', waterPct: 3.7 });
+    const before = brakesB(brakes, writeChanges(undefined, { ebd: true }, { ebd: false }, ['ebd'])!)!;
+    const setup = setupOf(fixed, { brakes, run: 'laps', laps: 4, tyre: 'slick' });
     const query = heatQuery(setup, fixed, before);
-    expect(readChanges(query.b!)).toEqual({ frontShare: 0.7, option: 'iron', pad: 'race', old: true, run: 'laps', laps: 4 });
+    expect(readChanges(query.b!)).toEqual({ ebd: true, brakes: { padF: 'race', waterPct: 3.7 }, run: 'laps', laps: 4 });
     expect(heatFromQuery({ b: query.b!, t: query.t! }, fixed)).toEqual(setup);
     expect(heatQuery(factoryHeat(fixed), fixed, undefined)).toEqual({ b: null, t: null });
   });
 
   it('takes nothing from a stranger’s link that the page cannot show', () => {
-    expect(clampHeat({ option: 'gold', run: 'laps', laps: 99, pad: 'race', gear: 7, grade: NaN, tyre: 'rain' }, drum)).toEqual(factoryHeat(drum));
+    expect(clampHeat({ brakes: { materialF: 'gold', brakeF: 'disc' }, run: 'laps', laps: 99, gear: 7, grade: NaN, tyre: 'rain' }, drum)).toEqual(factoryHeat(drum));
     expect(clampHeat({ laps: 99, pace: 0.1, speedKmh: 400 }, fixed)).toMatchObject({ laps: 15, pace: 0.6, speedKmh: 110 });
   });
 });
@@ -161,7 +166,7 @@ describe('the playback', () => {
 
   it('refuses the first lap of another set while a later one is shown', () => {
     const setup = setupOf(fixed, { run: 'laps', laps: 3 });
-    const run = heatRunOf(heatRequest({ ...setup, pad: 'race' }, fixed));
+    const run = heatRunOf(heatRequest({ ...setup, brakes: made(fixed, { padF: 'race' }) }, fixed));
     let part: HeatRecord | null = null;
     while (!run.advance(5)) part ??= run.early();
     const p = new HeatPlayback();
@@ -177,7 +182,7 @@ describe('the playback', () => {
   });
 
   it('keeps a standing car standing over a change of the brakes, and sets the other set beside it by the same rule', () => {
-    const longer = runOf(setupOf(page, { ducts: 'track', bootKg: 200 }), page);
+    const longer = runOf(setupOf(page, { brakes: made(page, { ducts: true }), bootKg: 200 }), page);
     const p = new HeatPlayback();
     p.load(record, true);
     p.stand();
@@ -190,10 +195,10 @@ describe('the playback', () => {
 
 describe('the controls', () => {
   const cases: ReadonlyArray<[page: string, HeatPage, HeatSetup, Partial<HeatSetup>]> = [
-    ...([{ option: 'iron' }, { solid: true }, { face: 'plain' }, { pad: 'race' }, { fluid: 'DOT 5.1' }, { old: true }, { ducts: 'weak' }, { ducts: 'track' }, { bootKg: 200 }, { tyre: 'slick' }, { axle: 'rear' }, { laps: 4 }, { pace: 0.9 }, { cool: true }, { runoutMm: 0.05 }, { depositMm: 0.01 }] as Partial<HeatSetup>[]).map(
+    ...([{ brakes: iron() }, { bootKg: 200 }, { tyre: 'slick' }, { axle: 'rear' }, { laps: 4 }, { pace: 0.9 }, { cool: true }, { runoutMm: 0.05 }, { depositMm: 0.01 }] as Partial<HeatSetup>[]).map(
       (change) => ['fixed', fixed, setupOf(fixed, { run: 'laps', laps: 3 }), change] as [string, HeatPage, HeatSetup, Partial<HeatSetup>],
     ),
-    ...([{ grade: 0.12 }, { speedKmh: 40 }, { gear: '2' }, { run: 'stops' }, { ducts: 'track' }, { bootKg: 200 }, { old: true }, { axle: 'rear' }] as Partial<HeatSetup>[]).map(
+    ...([{ grade: 0.12 }, { speedKmh: 40 }, { gear: '2' }, { run: 'stops' }, { bootKg: 200 }, { axle: 'rear' }] as Partial<HeatSetup>[]).map(
       (change) => ['drum', drum, setupOf(drum, { run: 'descent' }), change] as [string, HeatPage, HeatSetup, Partial<HeatSetup>],
     ),
   ];
@@ -207,14 +212,15 @@ describe('the controls', () => {
   it('has a case for every control of the pages', () => {
     const tried = (page: HeatPage): Set<string> => new Set(cases.filter((c) => c[1] === page).flatMap((c) => Object.keys(c[3])));
     const all = new Set([...tried(fixed), ...tried(drum)]);
+    // What the panel changes on the brakes: tests/brake-panel.test.ts.
     for (const id of BRAKE_PAGE_IDS) for (const key of heatControls(pageOf(id))) expect(all, `${id}: ${key}`).toContain(key);
   });
 });
 
 describe('what the runs teach', () => {
   it('the first stop is the same on iron and on ceramic discs', () => {
-    const first = (option: string | null): number => runOf(setupOf(fixed, { option }), fixed).result.stops[0]!.metres;
-    expect(first('iron')).toBeCloseTo(first(null), 6);
+    const first = (brakes: BrakeDesign): number => runOf(setupOf(fixed, { brakes }), fixed).result.stops[0]!.metres;
+    expect(first(iron())).toBeCloseTo(first(pageBase(fixed.car)), 6);
   });
 
   // What the notes of the scene say of the page 'Stopping distance'.
@@ -243,18 +249,18 @@ describe('what the runs teach', () => {
   });
 
   it('old fluid boils after the stop, and the pedal goes further for the same foot', () => {
-    const setup = setupOf(fixed, { option: 'iron', run: 'laps', pace: 1, old: true });
+    const setup = setupOf(fixed, { brakes: iron({ waterPct: 3.7 }), run: 'laps', pace: 1 });
     const { at, failure } = failuresOf(setup, fixed).get('boiling')!;
     expect(at).toBeGreaterThan(runOf(setup, fixed).result.standsAt!);
     if (failure.kind !== 'boiling') throw new Error(failure.kind);
     expect(failure.fluid).toBeGreaterThan(failure.boils);
     expect(failure.travel).toBeGreaterThan(1.5 * failure.sound);
     // Fresh fluid in the same car holds.
-    expect(failuresOf({ ...setup, old: false }, fixed).has('boiling')).toBe(false);
+    expect(failuresOf({ ...setup, brakes: iron() }, fixed).has('boiling')).toBe(false);
   });
 
   it('a slow lap before the stop costs the disc its heat and changes no lap before it', () => {
-    const setup = setupOf(fixed, { option: 'iron', run: 'laps', pace: 1 });
+    const setup = setupOf(fixed, { brakes: iron(), run: 'laps', pace: 1 });
     const [at, eased] = [runOf(setup, fixed), runOf({ ...setup, cool: true }, fixed)];
     expect(eased.result.laps.slice(0, -1)).toEqual(at.result.laps);
     const slow = eased.result.laps.at(-1)!;
@@ -276,12 +282,12 @@ describe('what the runs teach', () => {
   });
 
   it('a street pad fades at the limit, hot, and a race pad does not', () => {
-    const setup = setupOf(fixed, { option: 'iron', run: 'laps', pace: 1 });
+    const setup = setupOf(fixed, { brakes: iron(), run: 'laps', pace: 1 });
     const { failure } = failuresOf(setup, fixed).get('fade')!;
     if (failure.kind !== 'fade') throw new Error(failure.kind);
     expect(failure.mu).toBeLessThan(0.8 * failure.cold);
     expect(failure.surface).toBeGreaterThan(400);
-    expect(failuresOf({ ...setup, pad: 'race' }, fixed).has('fade')).toBe(false);
+    expect(failuresOf({ ...setup, brakes: iron({ padF: 'race', padR: 'race' }) }, fixed).has('fade')).toBe(false);
   });
 });
 
@@ -367,13 +373,13 @@ describe('the runner’s queue', () => {
 
 describe('the chart and the lap', () => {
   it('puts the laps between the estimates of their ducts', () => {
-    const top = (ducts: HeatSetup['ducts']): number => highest(runOf(setupOf(fixed, { run: 'laps', ducts }), fixed), 'bulk', 0);
-    expect(top('track')).toBeLessThan(top('weak') - 20);
-    expect(top('weak')).toBeLessThan(top('none') - 20);
-    const [warm, cool] = (['none', 'track'] as const).map((ducts) => runOf(setupOf(fixed, { run: 'laps', ducts }), fixed));
+    const laps = (ducts: boolean): HeatRecord => runOf(setupOf(fixed, { run: 'laps', brakes: made(fixed, { ducts }) }), fixed);
+    const top = (ducts: boolean): number => highest(laps(ducts), 'bulk', 0);
+    expect(top(true)).toBeLessThan(top(false) - 40);
+    const [warm, cool] = [laps(false), laps(true)];
     const setup = setupOf(fixed, { run: 'laps' });
-    const rows = heatFigures(runOf(setup, fixed), 'laps', 'front', 230, false, { warm: warm!, cool: cool! });
-    expect(rows.find((f) => f.id === 'band')!.value).toBe(`${Math.round(top('track'))}–${Math.round(top('none'))} °C`);
+    const rows = heatFigures(runOf(setup, fixed), 'laps', 'front', 230, false, { warm, cool });
+    expect(rows.find((f) => f.id === 'band')!.value).toBe(`${Math.round(top(true))}–${Math.round(top(false))} °C`);
   });
 
   it('gives the stand a part of the width, and finds the time under a finger', () => {
@@ -414,7 +420,7 @@ describe('the model', () => {
   };
 
   it('has no bubbles in the air where the section cut took the calliper away', () => {
-    const model = new HeatModel({ specs: [fixed.record.spec], axle: 'front', detail: 'high' });
+    const model = new HeatModel({ specs: [heatSpec(factoryHeat(fixed))], axle: 'front', detail: 'high' });
     const m = newHeatMoment();
     m.vapour.fill(VAPOUR_MAX);
     const bubbles = (): THREE.Vector3[] => {
@@ -436,11 +442,11 @@ describe('the model', () => {
 
   it.each(BRAKE_PAGE_IDS)('%s: draws the watts of the record on both axles, within a phone’s budget', (id) => {
     const page = pageOf(id);
-    const setup = setupOf(page, { old: true });
+    const setup = setupOf(page, { brakes: made(page, { waterPct: 3.7 }) });
     const r = runOf(setup, page);
     const m = sampleHeat(r, r.result.standsAt! - 1, newHeatMoment());
     for (const [axle, wheel] of [['front', 0], ['rear', 2]] as const) {
-      const model = new HeatModel({ specs: [heatSpec(setup, page)], axle, detail: 'low' });
+      const model = new HeatModel({ specs: [heatSpec(setup)], axle, detail: 'low' });
       model.setCut(true);
       model.setView('solid');
       model.update({ spin: 1, turned: 0.1, dt: 0.016, moments: [m] });

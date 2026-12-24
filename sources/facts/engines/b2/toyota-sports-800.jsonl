@@ -1,8 +1,11 @@
 {"field":"design.compression","found":9,"unit":":1","doc":"press/japan-automotive-hall-of-fame-historic-cars-2012","quote":"圧縮比 9.0","verdict":"confirms","was":9,"read":"2026-12-23"}
-{"searched":["design.rpmLimit","design.fuel","design.fuelSystem","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
-{"searched":["design.cooling"],"read":"2026-12-23","note":"Air-cooled is confirmed, a fan is not named.","near":["press/japan-automotive-hall-of-fame-historic-cars-2012"]}
+{"searched":["design.rpmLimit","design.fuel","systems.fuelSystem","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["systems.cooling"],"read":"2026-12-23","note":"Air-cooled is confirmed, a fan is not named.","near":["press/japan-automotive-hall-of-fame-historic-cars-2012"]}
 {"searched":["design.headerLength"],"read":"2026-12-23","note":"No first-hand source with this figure was opened. (The field has no single value in the entry; the unverified mark covers the whole group.)"}
 {"field":["design.bore","design.stroke"],"found":[83,73],"unit":"mm","doc":"explainers/toyota-sports-800","quote":"Bore * stroke | 83 * 73 mm","verdict":"weak","was":[83,73],"read":"2026-12-23"}
 {"field":"powerHp","found":45,"unit":"hp","doc":"explainers/toyota-sports-800","quote":"Power | 33 kW (45 HP)","verdict":"weak","was":45,"read":"2026-12-23"}
 {"field":"torqueNm","found":68,"unit":"N·m","doc":"explainers/toyota-sports-800","quote":"Torque | 68 Nm at 3800 rpm","verdict":"weak","was":68,"read":"2026-12-23"}
 {"field":"torqueRpm","found":3800,"unit":"rpm","doc":"explainers/toyota-sports-800","quote":"Torque | 68 Nm at 3800 rpm","verdict":"weak","was":3800,"read":"2026-12-23"}
+{"field":"years","found":"1965-1969","doc":"explainers/toyota-sports-800","quote":"| Approx. 155 km/h Construction period | 1965 - 1969 Variants | Versions from 55 to 110 kW","verdict":"weak","was":"1965-1969","read":"2026-12-24"}
+{"field":"engineCode","found":"2U","doc":"encyclopedia/en-toyota-u-engine","quote":"in the Toyota Publica family of vehicles. 2U Reciprocating internal combustion engine 2U","verdict":"weak","was":"2U","read":"2026-12-24"}
+{"field":"powerRpm","found":5400,"unit":"rpm","doc":"press/japan-automotive-hall-of-fame-historic-cars-2012","at":"p. 1","quote":"後 1,160mm 最高出力 45ps ／ 5,400rpm ーツ80 0は参戦し、ライバル関係だったホンダスポ 車 両 重 量 580Kg","verdict":"confirms","was":5400,"read":"2026-12-24"}

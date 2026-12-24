@@ -1,7 +1,7 @@
 // The cars of the scene «Two layouts side by side» (stage W6): one interface over the live rigs of the section, so that the
 // same pedal, the same road and the same hill act on whatever two cars stand there. A car with both axles driven runs on
 // AwdRig, one with a single driven axle on OneAxleFlow, one with motors on the electric drive of the core. The mechanical
-// ones hold their engine at the same speed in first; a car with motors has no speed to hold and keeps to CRUISE_MS, about
+// ones hold their engine at the same speed in first, and the foot on the clutch eases the car into it; a car with motors has no speed to hold and keeps to CRUISE_MS, about
 // where the others end up.
 //
 // What a card or a panel says of a car is read here and nowhere else: the front axle's share of the pull from the
@@ -49,8 +49,9 @@ export interface PairDrive {
   grade: number;
 }
 
-/** A gentle hill, on which the drive goes on pulling after the car has caught up with its engine, and a light pedal. */
+/** A gentle hill, on which the drive goes on pulling after the car has caught up with its engine, and a light pedal. @source drivetrains/pair-scene */
 export const PAIR_START: Readonly<PairDrive> = { throttle: 0.2, road: 'dry', grade: 0.06 };
+/** @source drivetrains/panel-ranges */
 export const PAIR_RANGES = { throttle: { min: 0.05, max: 1, step: 0.05 }, grade: { min: 0, max: 0.3, step: 0.01 } } as const;
 
 export interface PairReadings {
@@ -88,18 +89,21 @@ export interface PairCar {
   frame(out: DrivelineFrame): void;
 }
 
-/** The driver of a car with motors is off the pedal at this speed, m/s, and comes off it over EASE_MS before: the car settles near the speed of the others in first. */
+/** The driver of a car with motors is off the pedal at this speed, m/s, and comes off it over EASE_MS before: the car settles near the speed of the others in first. @source drivetrains/pair-scene */
 export const CRUISE_MS = 5;
+/** @source drivetrains/pair-scene */
 const EASE_MS = 2.5;
-/** Of the weight, the pull at which an axle's shafts glow fully: a hill of 10 % climbed by one axle [illustration]. */
+/** Of the weight, the pull at which an axle's shafts glow fully: a hill of 10 % climbed by one axle [illustration]. @source drivetrains/pair-scene */
 const GLOW_G = 0.1;
 /** Less pull than this at the hubs, N, has no share to speak of. */
 const LITTLE_N = 60;
 /** The least window the losses are averaged over, s. */
 const WINDOW_S = 1 / 60;
-/** Over the rule's own time, for the plates to open and the dog to come out, s. */
+/** Over the rule's own time, for the plates to open and the dog to come out, s. @source drivetrains/numerics */
 const STAND_S = 0.3;
+/** @source drivetrains/rig-drivers */
 const HOLD_NM = 4000;
+/** @source drivetrains/rig-drivers */
 const HILL_HOLD_S = 3;
 const RAD = Math.PI / 30;
 
@@ -131,7 +135,7 @@ class Meter {
   }
 }
 
-/** What every car reads alike off its wheels' bus. */
+/** What every car reads alike off its wheels' bus. @source drivetrains/pair-scene */
 function readHubs(veh: VehicleStep, v: number, meter: Pick<Meter, 'lossW' | 'inW'>, propRpm: number | null, propFar: AxleName, out?: PairReadings): PairReadings {
   const { driveNm, rEff } = veh.bus;
   const res = out ?? ({} as PairReadings);
@@ -177,6 +181,7 @@ export class BothAxlesCar implements PairCar {
   constructor(build: () => AwdDrive) {
     this.rig = new AwdRig({ build });
     this.rig.holdToPull = true;
+    this.rig.easesIn = true;
     this.rig.meanDrive = true;
     const { car } = this.rig.ad;
     this.id = car.id;
@@ -304,6 +309,7 @@ export class OneAxleCar implements PairCar {
 
   constructor(records: DrivelineRecords, cgHeightM: number) {
     this.flow = new OneAxleFlow(records, { cgHeightM });
+    this.flow.rig.easesIn = true;
     this.id = records.car.id;
     const { veh } = this.flow.rig;
     this.pinion = veh.propshaft >= 0 ? memberIndex(veh.solver.core, PINION) : -1;

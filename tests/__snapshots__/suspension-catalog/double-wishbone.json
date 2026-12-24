@@ -82,11 +82,11 @@
   "knuckle": "plain",
   "wheelCentre": [0, 0.7439, 0.2917],
   "spring": {
-   "rate": 40967,
+   "rate": 41596,
    "body": [0.0171, 0.5129, 0.4903]
   },
   "halfshaft": null,
-  "sprungKg": 226.25,
+  "sprungKg": 229.5,
   "unsprungKg": 40,
   "tyre": "touring",
   "tyreRadiusM": 0.3007,
@@ -182,11 +182,11 @@
   "knuckle": "plain",
   "wheelCentre": [0, 0.8385, 0.3264],
   "spring": {
-   "rate": 56192,
+   "rate": 58194,
    "body": [0.0171, 0.6017, 0.525]
   },
   "halfshaft": null,
-  "sprungKg": 307.6,
+  "sprungKg": 317.8,
   "unsprungKg": 40,
   "tyre": "street",
   "tyreRadiusM": 0.3365,
@@ -232,14 +232,14 @@
   "knuckle": "plain",
   "wheelCentre": [0, 0.7686, 0.3052],
   "spring": {
-   "rate": 66204,
+   "rate": 66760,
    "body": [0, 0.5238, 0.5115]
   },
   "halfshaft": {
    "diffOutput": [0, 0.17, 0.3052],
    "outerJoint": [0, 0.7165, 0.3052]
   },
-  "sprungKg": 276.08,
+  "sprungKg": 278.19,
   "unsprungKg": 40,
   "tyre": "street",
   "tyreRadiusM": 0.3146,

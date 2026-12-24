@@ -76,42 +76,52 @@ export interface LapDriverSpec {
   torqueNm: number[];
 }
 
-/** The pace the visitor may choose (the plan's 70–100 %). */
+/** The pace the visitor may choose (the plan's 70–100 %). @source vehicle/lap-driver */
 export const PACE_RANGE: readonly [number, number] = [0.7, 1];
-/** The pace a drive starts at: the plan's acceptance runs at 90 %. */
+/** The pace a drive starts at: the plan's acceptance runs at 90 %. @source vehicle/lap-driver */
 export const DEFAULT_PACE = 0.9;
 
-/** The driver's gains and shares [our choice, not a measured driver]. */
+/** The driver's gains and shares [our choice, not a measured driver]. @source vehicle/lap-driver */
 const PREVIEW_S = 0.35;
 /** The share of the skidpad's limit a corner is taken at [our choice: a margin for the line, the kerbs of a hairpin
- *  that the skidpad's wide circle does not have, and the power through it]. */
+ *  that the skidpad's wide circle does not have, and the power through it]. @source vehicle/lap-driver */
 const CORNER_SHARE = 0.9;
 /** The curvature the plan reads is the largest within this distance either way, m: the driver brakes for a corner's
- *  tightest part before it gets there and keeps the speed down through it. */
+ *  tightest part before it gets there and keeps the speed down through it. @source vehicle/lap-driver */
 const CORNER_SPAN_M = 6;
+/** @source vehicle/lap-driver */
 const SPEED_GAIN = 2;
+/** @source vehicle/lap-driver */
 const SPEED_INTEGRAL = 0.6;
+/** @source vehicle/lap-driver */
 const INTEGRAL_LIMIT = 2;
+/** @source vehicle/lap-driver */
 const GRIP = 0.95;
+/** @source vehicle/lap-driver */
 const BRAKE_GRIP = 0.95;
 /** Braking slip past which the ideal ABS lets the wheel go for a step [our choice: past a road tyre's peak, about
- *  0.1–0.15, short of a lock]. */
+ *  0.1–0.15, short of a lock]. @source vehicle/lap-driver */
 const ABS_SLIP = 0.2;
+/** @source vehicle/lap-driver */
 const DOWN_SHARE = 0.8;
-/** Below this asked deceleration the engine's own drag does the job, m/s²: no brake. */
+/** Below this asked deceleration the engine's own drag does the job, m/s²: no brake. @source vehicle/lap-driver */
 const COAST = 0.6;
-/** Road-wheel steer the driver takes as the front's limit, rad, and how much speed it backs off per radian past it. */
+/** Road-wheel steer the driver takes as the front's limit, rad, and how much speed it backs off per radian past it.
+ * @source vehicle/lap-driver */
 const STEER_FREE = (14 * Math.PI) / 180;
+/** @source vehicle/lap-driver */
 const BACK_OFF = 2;
-/** The least share of the profile the backing off leaves, and the time to come back from it to the profile, s. */
+/** The least share of the profile the backing off leaves, and the time to come back from it to the profile, s.
+ * @source vehicle/lap-driver */
 const BACK_OFF_LEAST = 0.6;
+/** @source vehicle/lap-driver */
 const RECOVER_S = 1.5;
-/** A pedal the visitor holds past this is theirs. */
+/** A pedal the visitor holds past this is theirs. @source vehicle/lap-driver */
 const PRESSED = 0.02;
 /** The driver plans anew once the tyres hold this much more or less than the plan counts on: half a percent of speed in a corner. @source vehicle/driver-tyre-step */
 const TYRES_CHANGED = 0.01;
 /** The start line: a lap ends where the car goes from the last LINE_M metres to the first, once it has been round:
- *  past the lap's middle third since the line, so backing over the line and driving on is no lap. */
+ *  past the lap's middle third since the line, so backing over the line and driving on is no lap. @source vehicle/lap-driver */
 const LINE_M = 40;
 
 /** The brakes under the driver's foot when they are the car's own (src/brakes/live.ts): what the foot knows of them cold. */
@@ -135,6 +145,7 @@ export function declutched(control: Pick<ManualControl, 'phase' | 'clamp' | 'tar
   return control.phase !== 'engaged' || control.clamp < 1 || control.target !== control.sleeve;
 }
 
+/** @source vehicle/lap-driver */
 export class LapDriver {
   readonly spec: LapDriverSpec;
   private readonly road: RoadChassis;

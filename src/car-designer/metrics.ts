@@ -9,13 +9,13 @@ import type { CarPerformance } from './evaluate.ts';
 
 const DEG = 180 / Math.PI;
 
-export type MetricLevel = 'estimate' | 'quasi-static' | 'lap' | 'chassis' | 'geometry';
+export type MetricLevel = 'estimate' | 'quasi-static' | 'lap' | 'chassis' | 'geometry' | 'brakes';
 
 export interface CarMetric extends Metric {
   level: MetricLevel;
 }
 
-/** Figures of a build; NaN where a model has nothing to say (no chassis, a gear that cannot pull). */
+/** Figures of a build; NaN where a model has nothing to say (no chassis, a gear that cannot pull). @source vehicle/numerics */
 export function carMetrics(p: CarPerformance): CarMetric[] {
   const pct = (id: string, name: string, value: number | null, level: MetricLevel): CarMetric => ({ id, name, value: value ?? Number.NaN, format: 'percent', level });
   const val = (id: string, name: string, value: number | null, unit: string, digits: number, scale: number, level: MetricLevel): CarMetric => ({
@@ -23,6 +23,7 @@ export function carMetrics(p: CarPerformance): CarMetric[] {
   });
   const s = t('с');
   const c = p.chassis;
+  const { pedal1g, stops, criticalG } = p.brakes;
   return [
     val('mass', t('Маса'), p.massKg, t('кг'), 0, 50, 'estimate'),
     val('frontShare', t('Вага на передній осі'), p.frontShare * 100, '%', 1, 5, 'estimate'),
@@ -40,7 +41,12 @@ export function carMetrics(p: CarPerformance): CarMetric[] {
     val('spin', t('Буксування до'), p.spinKmh, t('км/год'), 0, 10, 'quasi-static'),
     val('fit', t('Двигун виходить за відсік'), Math.max(...Object.values(p.fit.overMm)), t('мм'), 0, 20, 'geometry'),
     val('crankDrop', t('Двигун нижче, ніж у донора'), p.fit.crankDropMm, t('мм'), 0, 10, 'geometry'),
-    pct('braking', t('Гальмівний шлях 100–0'), c ? c.brakingM : null, 'chassis'),
+    pct('braking', t('Гальмівний шлях 100–0, ідеальна ABS'), c ? c.brakingM : null, 'chassis'),
+    // The pedal of cold brakes; NaN where no leg gets 1 g out of them, and where the rear axle never locks first.
+    val('brakePedal', t('Нога на педалі на 1 g'), pedal1g && pedal1g.forceN, t('Н'), 0, 50, 'brakes'),
+    val('discFront', t('Передні гальма після десяти стопів'), stops.ring[0], '°C', 0, 100, 'brakes'),
+    val('discRear', t('Задні гальма після десяти стопів'), stops.ring[1], '°C', 0, 100, 'brakes'),
+    val('rearFirst', t('Задні блокуються першими від'), criticalG, 'g', 2, 0.2, 'brakes'),
     pct('skidpad', t('Межа на скідпеді'), c ? c.skidpadAcc / G : null, 'chassis'),
     val('understeer', t('Недостатня поворотність'), c ? c.understeerPerG * DEG : null, t('°/g'), 2, 1, 'chassis'),
     pct('rideF', t('Частота кузова спереду'), c ? c.axles[0].rideHz : null, 'chassis'),

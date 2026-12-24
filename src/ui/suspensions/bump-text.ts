@@ -65,7 +65,8 @@ export function bumpCaption(s: BumpStats): string {
   if (s.hitS === null || s.hitHz === null) {
     return t('Край бордюру — сходинка: дорога за ним вища, тож колесо мусить піднятися на всю висоту одразу, а кузов слідом за ним. Частота кузова {body} Гц, підскоку колеса {hop} Гц.', { body, hop });
   }
-  const head = t('Удар триває {ms} мс, тобто частота V/ℓ = {hz} Гц', { ms: fmt(s.hitS * 1000, 0), hz: fmt(s.hitHz, 0) });
+  // A plain L: the script one is in no font of the page but the extended Latin, 47 kB for one letter.
+  const head = t('Удар триває {ms} мс, тобто частота V/L = {hz} Гц', { ms: fmt(s.hitS * 1000, 0), hz: fmt(s.hitHz, 0) });
   if (s.hitHz < 3 * s.bodyHz) {
     return t('{head}: недалеко від частоти кузова ({body} Гц), тому кузов повільно перекочується через перешкоду разом із колесом.', { head, body });
   }

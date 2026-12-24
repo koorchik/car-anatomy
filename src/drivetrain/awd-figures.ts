@@ -20,6 +20,7 @@ const RPM = 30 / Math.PI;
  * gear's efficiency and the spin loss at the input as the core applies them, then each final drive's on the share of
  * the case torque its axle gets (s_f to the front; a coupling's front takes it all while it is open); the transfer
  * case's gears lose nothing in the model. Tyre slip is left out: a few per cent of speed at most.
+ * @source drivetrains/awd-figures
  */
 export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: number, range: Range = 'high'): number | null {
   const omegaIn = (v / primaryRadius(ad)) * overallRatio(ad, g.name, range);
@@ -27,7 +28,7 @@ export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: number, range: Range
   return awdForceFromInput(ad, g, fullLoadTorque(ad.map, omegaIn), omegaIn, range);
 }
 
-/** The same force from torque T at the gearbox input, N: runs.ts forceFromInput on four wheels. */
+/** The same force from torque T at the gearbox input, N: runs.ts forceFromInput on four wheels. @source drivetrains/awd-figures */
 export function awdForceFromInput(ad: AwdDrive, g: CarGear, torque: number, omegaIn: number, range: Range = 'high'): number {
   const spin = ad.spinLoss.a * Math.sign(omegaIn) + ad.spinLoss.b * omegaIn;
   const s = ad.centre.frontShare;
@@ -45,7 +46,7 @@ export function awdBestWheelForce(ad: AwdDrive, v: number, range: Range = 'high'
   return best;
 }
 
-/** Steady top speed with this road load, m/s, and the gear it is reached in: runs.ts's steadyTopSpeed on four wheels. */
+/** Steady top speed with this road load, m/s, and the gear it is reached in: runs.ts's steadyTopSpeed on four wheels. @source drivetrains/awd-figures */
 export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(ad.car)): { v: number; gear: string } {
   const surplus = (v: number) => (awdBestWheelForce(ad, v)?.force ?? 0) - roadLoadN(rl, v, 0);
   let lo = 5;
@@ -67,6 +68,7 @@ export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoe
  * with a the rolling part of the road load at rest. The front axle unloads as the grade grows (longitudinal.ts), so
  * the limit is found by bisection. The rear tyres must hold their share, or the dry axle is the limit instead. `muDry`
  * is what the dry road holds under other tyres, as a share of the car's own dry friction.
+ * @source drivetrains/limit-grade
  */
 export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontShare, mu = SURFACE_MU.ice, muDry = 1): number {
   const ch = new LongitudinalChassis(longitudinalSpec(ad.car));

@@ -1,7 +1,7 @@
 /* The scene 'ABS' of the brakes' pages: its charts, its counter and the strip with both cars. Only tokens here. */
 
 /* The first visit's hint and the scale bar stand over the strip. */
-body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-section-away])) {
+body.section-brakes:has(.brk-a-strip:not([hidden], .squeezed, [data-brk-away], [data-section-away])) {
   --tools-h: calc(var(--tool-row-h, 62px) + 104px);
 }
 
@@ -46,6 +46,18 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
   pointer-events: none;
   background: var(--status-glass);
   border-radius: var(--r-2);
+}
+
+/* No room for the wheel and the strip both (AbsScene.cover): the panel of figures says the same in numbers. */
+.brk-a-strip.squeezed {
+  visibility: hidden;
+}
+
+/* Beside the card of a demonstration (tools.css), which reaches down to the tools */
+@media (min-width: 861px) and (min-height: 501px) {
+  body:has(.demo-card:not([hidden])) .brk-a-strip {
+    left: calc(var(--stage-left, 0px) + 18px + min(360px, calc(100vw - var(--stage-left, 0px) - var(--stage-right, 0px) - 36px)) + var(--s-2));
+  }
 }
 
 .brk-a-strip[hidden] {
@@ -324,8 +336,13 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
   }
 
   /* The shell's own strip of the state stands over this one. */
-  body:has(.brk-a-strip:not([hidden], [data-brk-away], [data-section-away])) .status-cards {
+  body:has(.brk-a-strip:not([hidden], .squeezed, [data-brk-away], [data-section-away])) .status-cards {
     bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + 62px + 2 * var(--s-2));
+  }
+
+  /* And the first visit's hint over both (tools.css puts it over the shell's strip alone). */
+  body:has(.brk-a-strip:not([hidden], .squeezed, [data-brk-away], [data-section-away])):has(#status-cards:not([hidden])) .parts-callout {
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + 62px + var(--status-cards-h, 40px) + 3 * var(--s-2));
   }
 
   .dash > #brk-a-action {

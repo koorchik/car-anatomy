@@ -3,6 +3,7 @@
 // docs/research/brakes.md, 6.
 
 import { describe, expect, it } from 'vitest';
+import { roadShare } from '../src/brakes/grip.ts';
 import { electronicsOf } from '../src/brakes/abs.ts';
 import { askAtLeast, askAtMost, BrakeUnit, newBrakeDemand, newSensorReadings, type BrakeController, type BrakeDemand, type BrakeSense } from '../src/brakes/control.ts';
 import { Hydraulics } from '../src/brakes/hydraulics.ts';
@@ -16,9 +17,8 @@ import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
-import { FreeCar } from '../src/suspension/free-car.ts';
+import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { G } from '../src/vehicle/constants.ts';
-import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
@@ -29,6 +29,9 @@ const TESLA = 'tesla-model-3-lr-awd';
 const DEG = Math.PI / 180;
 const BAR = PA_PER_BAR;
 const NONE = S(0);
+/** The E30 on its own thin bars (19 and 14.5 mm, the FIA form) is at the edge: without the delay it needs the hands
+ *  twice as soon as the default ones. */
+const READY: HandsParams = { ...DEFAULT_HANDS, delayS: S(0.15) };
 const FAST: HandsParams = { rate: RadS(50 * DEG), delayS: S(0) };
 
 const made = new Map<string, StopRecord>();
@@ -60,7 +63,7 @@ describe('the moment of a split road', () => {
     const chassis = brakeChassis(E30, 'street');
     const track = M(chassis.corners[FL]!.y - chassis.corners[FR]!.y);
     // With μ = 1 half the car's weight brakes with 0.9 g more on one side.
-    const byHand = splitMomentNm(N(chassis.massKg * G), SURFACE_MU.ice, SURFACE_MU.dry, track);
+    const byHand = splitMomentNm(N(chassis.massKg * G), roadShare('street', 'ice'), 1, track);
     expect(byHand).toBeGreaterThan(3600);
     expect(byHand).toBeLessThan(4400);
     // The street tyre holds more than that along the road (BRAKING_OVER_CORNERING, and its peak over the car's own μ).
@@ -95,12 +98,19 @@ describe('the hands decide', () => {
         expect(yawOf(split({ yawDelayS, selectLow }))).toBeGreaterThan(45);
       });
     }
-    it(`a countersteering driver, delay ${yawDelayS} s: under 15° with select-low`, () => {
-      const r = split({ yawDelayS, selectLow: true }, DEFAULT_HANDS);
+    const hands = yawDelayS === NONE ? READY : DEFAULT_HANDS;
+    it(`a countersteering driver, delay ${yawDelayS} s, hands after ${hands.delayS} s: under 15° with select-low`, () => {
+      const r = split({ yawDelayS, selectLow: true }, hands);
       expect(r.result.end).toBe('stopped');
       expect(yawOf(r)).toBeLessThan(15);
     });
   }
+
+  it('hands a tenth of a second later than the default ones lose the E30, unless the delay gives them that moment', () => {
+    const later: HandsParams = { ...DEFAULT_HANDS, delayS: S(DEFAULT_HANDS.delayS + 0.1) };
+    expect(yawOf(split({ selectLow: true }, later))).toBeGreaterThan(15);
+    expect(yawOf(split({ selectLow: true, yawDelayS: DELAY_DEFAULT }, later))).toBeLessThan(15);
+  });
 
   for (const car of [GT4, TESLA]) {
     it(`${car}: the same, with what a road car usually has`, () => {
@@ -114,7 +124,7 @@ describe('the hands decide', () => {
     // it is looked for and not written down.
     const STEP_S = 0.05;
     const latest = (yawDelayS: S): number => {
-      let delayS = DEFAULT_HANDS.delayS as number;
+      let delayS = READY.delayS as number;
       while (delayS < 1 && yawOf(split({ selectLow: true, yawDelayS }, { ...DEFAULT_HANDS, delayS: S(delayS + STEP_S) })) < 15) delayS += STEP_S;
       return delayS;
     };
@@ -180,8 +190,8 @@ describe('the side the ice is on', () => {
 
 describe('select-low', () => {
   it('keeps both rear wheels under the pressure of the worse one, and the car straighter', () => {
-    const own = split({}, DEFAULT_HANDS);
-    const low = split({ selectLow: true }, DEFAULT_HANDS);
+    const own = split({}, READY);
+    const low = split({ selectLow: true }, READY);
     let apart = 0;
     for (const m of moments(low)) if (m.u > 3 && m.valve[RL] !== 0) apart = Math.max(apart, Math.abs(m.pressure[RL]! - m.pressure[RR]!));
     expect(apart).toBeLessThan(1 * BAR);
@@ -195,7 +205,7 @@ describe('select-low', () => {
 /** The E30's stop on the split road put together by hand. */
 const setup = (more: Partial<StopSetup>): StopSetup => {
   const { spec } = brakesOf(E30)!;
-  const { ice, dry } = SURFACE_MU;
+  const [ice, dry] = [roadShare('street', 'ice'), 1];
   return { chassis: brakeChassis(E30, 'street'), hydraulics: new Hydraulics(spec), brakes: new ColdBrakes(spec), fromMs: Ms(100 / 3.6), surfaceMu: [ice, dry, ice, dry], ...more };
 };
 
@@ -218,7 +228,7 @@ describe('the frame', () => {
   });
 
   it('gives a car without an anti-lock nothing', () => {
-    const car = unitCarOf(new FreeCar(brakeChassis(E30, 'street')));
+    const car = unitCarOf(freeCarOf(brakeChassis(E30, 'street')));
     expect(splitElectronicsOf(brakesOf('luaz-969m')!.spec, car, USUAL_SPLIT_CONTROL)).toEqual([]);
   });
 
@@ -256,14 +266,14 @@ describe('the frame', () => {
   });
 
   it('steps after the anti-lock, wherever it stands in the list', () => {
-    const car = unitCarOf(new FreeCar(brakeChassis(E30, 'street')));
+    const car = unitCarOf(freeCarOf(brakeChassis(E30, 'street')));
     const unit = new BrakeUnit(car, [new SelectLowControl(), new YawDelayControl(), ...electronicsOf(spec, car)]);
     expect(unit.controllers.map((c) => c.place)).toEqual(['limit', 'anti-lock', 'pair', 'pair']);
   });
 
   it('goes on bit for bit from a snapshot', () => {
     const chassis = brakeChassis(E30, 'street');
-    const car = new FreeCar(chassis);
+    const car = freeCarOf(chassis);
     const unitCar = unitCarOf(car);
     const make = (): BrakeUnit => new BrakeUnit(unitCar, splitElectronicsOf(spec, unitCar, USUAL_SPLIT_CONTROL));
     const [a, b] = [make(), make()];
@@ -272,7 +282,7 @@ describe('the frame', () => {
     const hands = new CounterSteer(car, FAST);
     const foot = new Array<number>(WHEELS).fill(100 * BAR);
     const dt = S(STOP_STEP_S);
-    car.sim.surfaceMu.set([SURFACE_MU.ice, SURFACE_MU.dry, SURFACE_MU.ice, SURFACE_MU.dry]);
+    car.sim.surfaceMu.set([roadShare('street', 'ice'), 1, roadShare('street', 'ice'), 1]);
     car.place(0, 0, 0, 25, 0);
     a.reset(readSensors(car, sensors));
     const go = (check: boolean): void => {

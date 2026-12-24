@@ -59,7 +59,7 @@ export function controlHtml(id: LiveStep): string {
         <p class="how-said" role="status"></p>${soundHtml()}`;
     case 'gears':
       return `<div class="how-lever" role="group" aria-label="${t('Передача')}">${LEVER.map((g) => `<button class="btn" type="button" data-gear="${g}" aria-pressed="false" aria-label="${t('Передача {n}', { n: g })}">${g}</button>`).join('')}</div>
-        <p class="how-turns"><span><b data-turns></b>${t('оберта двигуна')}</span><span><b>1</b>${t('оберт колеса')}</span></p>${soundHtml()}`;
+        <p class="how-turns"><span><b data-turns></b><small>${t('оберта двигуна')}</small></span><span><b>1</b><small>${t('оберт колеса')}</small></span></p>${soundHtml()}`;
     case 'differential':
       return `<button class="btn how-hold" type="button" data-act="hold" aria-pressed="false">${t('Притримати ліве колесо')}</button>
         <div class="how-speeds">${speed('held', t('Ліве колесо'), false)}${speed('other', t('Праве колесо'), false)}</div>${soundHtml()}`;

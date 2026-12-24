@@ -32,6 +32,7 @@ export interface Yoke {
  * Across one joint: the input yoke turning at `input.omega` about the unit axis `from`, the output shaft along the
  * unit axis `to`. The cross's second arm is across the input pins and the output shaft, q = (p × w)/|p × w|; its
  * rotation rate about w is (q × q̇)·w, with q̇ from ṗ = ω·(u × p).
+ * @source drivetrains/cardan-joint
  */
 export function acrossJoint(input: Yoke, from: Vec3, to: Vec3): Yoke {
   const n = cross(input.pins, to);
@@ -65,7 +66,7 @@ export function twoJoints(theta: number, beta: number, phase: number): number {
   return acrossJoint(second, w, u).omega;
 }
 
-/** The textbook ratio of one joint, for the demonstration's chart: ω₂/ω₁ = cos β/(1 − sin²β·cos²θ). */
+/** The textbook ratio of one joint, for the demonstration's chart: ω₂/ω₁ = cos β/(1 − sin²β·cos²θ). @source drivetrains/cardan-joint */
 export const cardanRatio = (theta: number, beta: number): number => Math.cos(beta) / (1 - Math.sin(beta) ** 2 * Math.cos(theta) ** 2);
 
 /** Angle of a yoke's pins about its shaft's unit axis, from the reference direction `ref` (across the axis), rad. */
@@ -115,7 +116,7 @@ export function across(axis: Vec3, hint: Vec3): Vec3 {
   return scale(d, 1 / norm(d));
 }
 
-/** Range of a speed ratio over one input turn, max − min, sampled at `samples` input angles. */
+/** Range of a speed ratio over one input turn, max − min, sampled at `samples` input angles. @source drivetrains/numerics */
 export function unevenness(ratio: (theta: number) => number, samples = 720): number {
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;

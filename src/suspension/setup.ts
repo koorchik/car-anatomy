@@ -16,12 +16,14 @@ import type { AxleSpec, CornerLinkage, CornerSpec, DamperSpec, Vec3 } from './sp
 import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
 import { coilCompression, coilForce, bumpStopForce, dampingFromZeta, G } from './forces.ts';
-import { patchLengthM, tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
+import { patchLengthM } from '../vehicle/patch-length.ts';
+import { tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
 import { sizedVertical } from '../vehicle/tyre-rating.ts';
 
 export type DamperPreset = 'worn' | 'comfort' | 'sport' | 'track';
 
-/** Damping ratio at the wheel of each preset (suspensions plan, the bump scene, step 4). */
+/** Damping ratio at the wheel of each preset (suspensions plan, the bump scene, step 4).
+ *  @source suspension/damper-presets */
 export const DAMPER_PRESETS: Record<DamperPreset, number> = { worn: 0.08, comfort: 0.25, sport: 0.4, track: 0.65 };
 
 export interface CornerSetup {
@@ -45,7 +47,7 @@ export interface CornerSetup {
   pressureBar: number;
 }
 
-/** Limits of the panel controls (choices of the page, not facts about cars). */
+/** Limits of the panel controls (choices of the page, not facts about cars). @source suspension/corner-setup */
 export const SETUP_RANGES = {
   springNmm: [10, 100],
   zeta: [0.05, 1],
@@ -62,6 +64,7 @@ const clamp = (v: number, [lo, hi]: readonly [number, number], fallback: number)
  * The spring's range for a corner whose factory spring is `factoryNmm`, N/mm: SETUP_RANGES.springNmm, reaching past its
  * top to half again the factory rate (in tens) when the car's own spring is stiffer, as a racing car's is. Clamping at
  * the fixed top would quietly run such a car on a softer spring than its own.
+ * @source suspension/corner-setup
  */
 export function springRangeNmm(factoryNmm: number): readonly [number, number] {
   const [lo, hi] = SETUP_RANGES.springNmm;
@@ -84,7 +87,8 @@ export function factorySetup(corner: CornerSpec): CornerSetup {
 const angle = (v: unknown, range: readonly [number, number]): 'factory' | number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(range[1], Math.max(range[0], v)) : 'factory';
 
-/** A setup with every field finite and inside SETUP_RANGES, the spring inside springRangeNmm (a link from elsewhere may carry anything). */
+/** A setup with every field finite and inside SETUP_RANGES, the spring inside springRangeNmm (a link from elsewhere may carry anything).
+ *  @source suspension/corner-setup */
 export function clampSetup(setup: CornerSetup, factory: CornerSetup): CornerSetup {
   const d = setup.damper;
   const damper: CornerSetup['damper'] =
@@ -207,7 +211,8 @@ function travelAtDamperLength(axle: Axle, len: number, from: number, to: number)
   return (lo + hi) / 2;
 }
 
-/** Turns a corner and a setup into the corner the simulation runs. Pure; throws only if the linkage cannot assemble. */
+/** Turns a corner and a setup into the corner the simulation runs. Pure; throws only if the linkage cannot assemble.
+ *  @source suspension/corner-setup */
 export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCorner {
   const factory = factorySetup(corner);
   const setup = clampSetup(raw, factory);

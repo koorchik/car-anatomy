@@ -26,7 +26,7 @@ export interface Range {
 
 const axles = <K extends string>(key: K, range: Range): Record<`${K}F` | `${K}R`, Range> => ({ [`${key}F`]: range, [`${key}R`]: range }) as Record<`${K}F` | `${K}R`, Range>;
 
-/** Limits of every number [our choices, around the figures the makers of such units publish; research §4–§6]. */
+/** Limits of every number [our choices, around the figures the makers of such units publish; research §4–§6]. @source drivetrains/panel-ranges */
 export const RANGES: Readonly<Record<NumberKey, Range>> = {
   centreSplit: { min: 0.3, max: 0.6, step: 0.01 },
   lockPlus: { min: 0, max: 0.4, step: 0.01 },
@@ -80,7 +80,7 @@ export function deviceOptions(d: DrivelineDesign, axle: AxleName): readonly Axle
   return hung ? AXLE_DEVICE_IDS : AXLE_DEVICE_IDS.filter((id) => id !== 'twin-clutch');
 }
 
-/** Figures of a part the donor does not have, where a visitor who fits it starts [our choices, typical of the kind]. */
+/** Figures of a part the donor does not have, where a visitor who fits it starts [our choices, typical of the kind]. @source drivetrains/designer-fitted */
 const FITTED = {
   centreSplit: 0.5, lockPlus: 0.2, lockMinus: 0.2, centrePreload: 0, centreViscous: 40, centreClutchNm: 0, couplingNm: 1000, couplingLagS: 0.1, couplingMode: 'predictive', overspeed: 0, couplingPlace: 'axle',
   lockDrive: 0.3, lockCoast: 0.3, preload: 0, tbr: HELICAL_TBR_ESTIMATE, clutchNm: 1500, stage: 0.1, motorNm: 250, motorKw: 150,

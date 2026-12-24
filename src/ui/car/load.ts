@@ -10,19 +10,22 @@ import type { Section } from '../../shell/section.ts';
 
 export async function loadCar(route: Route): Promise<Section> {
   if (route.page === 'how') {
-    const [{ CarHost }, how] = await Promise.all([withDictionaries(['how'], () => import('./host.ts')), withDictionaries(['how'], () => import('../how/page.ts'))]);
+    const page = withDictionaries(['how', 'driving'], () => import('../how/page.ts'));
+    // The car itself follows its page at once, rather than when the page has been drawn; should it fail, the page asks again.
+    void page.then((m) => m.loadScene()).catch(() => undefined);
+    const [{ CarHost }, how] = await Promise.all([withDictionaries(['how', 'driving'], () => import('./host.ts')), page]);
     return new CarHost({ how });
   }
   // The same dictionaries as the host's loadBuilderPage: the builder's chunk starts alongside the section's.
   const builder =
     route.page === 'designer'
-      ? withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'car-designer', 'designer', 'presets', 'systems', 'lubrication', 'gearboxes', 'gearbox-designer', 'suspension-designer', 'drivetrains', 'tyres'], () =>
+      ? withDictionaries(['car', 'car-common', 'engine-common', 'suspension-common', 'car-designer', 'designer', 'presets', 'lubrication-common', 'gearboxes', 'gearbox-designer', 'suspension-designer', 'drivetrains', 'brakes', 'brakes-designer', 'tyres', 'engine-records', 'gearbox-records', 'driving'], () =>
           import('../car-designer/page.ts'),
         ).catch(() => null)
       : null;
   const [overview, { CarHost }, builderModule] = await Promise.all([
-    withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension'], () => import('./section.ts')),
-    withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension'], () => import('./host.ts')),
+    withDictionaries(['car', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records', 'driving'], () => import('./section.ts')),
+    withDictionaries(['car-common', 'engine-common', 'driving'], () => import('./host.ts')),
     builder,
   ]);
   return new CarHost({ overview, designer: builderModule });

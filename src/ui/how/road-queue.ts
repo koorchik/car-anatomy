@@ -1,7 +1,7 @@
-// The runs of steps 7 to 9 worked out ahead, a few milliseconds a frame (the shell's IdleQueue), while the visitor
-// reads: first the car itself, built in the portions its evaluation yields, then the runs asked for, in the order they
-// were asked for. A run worked out in portions is the run of one pass, bit for bit (road-record.ts). The last few stay,
-// so that a switch turned back plays at once. No DOM, for the test.
+// The runs of steps 7 to 9 worked out ahead, while the visitor reads: first the car itself, then the runs asked for, in
+// the order they were asked for. A worker does it one run after another (road-runner.ts); without one the work goes in
+// portions of a few milliseconds a frame (the shell's IdleQueue). A run worked out in portions is the run of one pass,
+// bit for bit (road-record.ts). The last few stay, so that a switch turned back plays at once. No DOM, for the test.
 
 import type { IdleQueue } from '../../shell/section.ts';
 import { RoadRecorder, type RoadCar, type RoadRecord } from '../../vehicle/road-record.ts';
@@ -15,31 +15,45 @@ const WAITED_MS = 14;
 /** Records kept: the six of the first two steps, and the last few brake pedals [each up to 3 MB]. */
 const KEPT = 12;
 
+/** The same work done away from this thread. */
+export interface FarRuns<C> {
+  car(): Promise<C>;
+  record(key: RunKey): Promise<RoadRecord>;
+}
+
 export class RoadRuns<C extends RoadCar = RoadCar> {
   /** The car, once it is built. */
   car: C | null = null;
   /** The work threw: no run will come. */
   failed = false;
   private readonly idle: IdleQueue;
-  private readonly building: Generator<void, C, void>;
+  /** Fetches the car's evaluation for this thread; the evaluation itself once it is here. */
+  private readonly near: () => Promise<Generator<void, C, void>>;
+  private building: Generator<void, C, void> | null = null;
+  private far: FarRuns<C> | null;
   private wanted: readonly RunKey[] = [];
   private waited: RunKey | null = null;
   private readonly records = new Map<RunKey, RoadRecord>();
   private work: { key: RunKey; recorder: RoadRecorder } | null = null;
-  private queued = false;
+  private busy = false;
 
-  constructor(idle: IdleQueue, building: Generator<void, C, void>) {
+  /** `building`: the car's evaluation, or what fetches it where `far` cannot do the work. */
+  constructor(idle: IdleQueue, building: Generator<void, C, void> | (() => Promise<Generator<void, C, void>>), far: FarRuns<C> | null = null) {
     this.idle = idle;
-    this.building = building;
+    this.far = far;
+    if (typeof building !== 'function') this.building = building;
+    this.near = typeof building === 'function' ? building : async () => building;
   }
 
   /** The runs to have ready, the most wanted first, in place of the last list; `waited`: the one a visitor waits for. */
   want(keys: readonly RunKey[], waited: RunKey | null = null): void {
     this.wanted = keys;
     this.waited = waited;
-    if (this.queued || this.failed || !this.next) return;
-    this.queued = true;
-    this.idle.add(() => this.portion());
+    if (this.busy || this.failed || !this.next) return;
+    this.busy = true;
+    if (this.far) void this.ask(this.far);
+    else if (this.building) this.idle.add(() => this.portion());
+    else void this.here();
   }
 
   /** A run that is ready, or null. */
@@ -59,36 +73,66 @@ export class RoadRuns<C extends RoadCar = RoadCar> {
     return this.wanted.find((key) => !this.records.has(key)) ?? null;
   }
 
+  /** One run after another from the worker. What it cannot do this thread does from then on, and says whether it can. */
+  private async ask(far: FarRuns<C>): Promise<void> {
+    try {
+      for (let key = this.next; key; key = this.next) {
+        this.car ??= await far.car();
+        this.keep(key, await far.record(key));
+      }
+      this.busy = false;
+    } catch (error) {
+      console.error(error);
+      this.far = null;
+      await this.here();
+    }
+  }
+
+  private async here(): Promise<void> {
+    try {
+      this.building ??= await this.near();
+      this.idle.add(() => this.portion());
+    } catch (error) {
+      console.error(error);
+      this.failed = true;
+      this.busy = false;
+    }
+  }
+
+  private keep(key: RunKey, record: RoadRecord): void {
+    this.records.set(key, record);
+    for (const old of this.records.keys()) {
+      if (this.records.size <= KEPT) break;
+      if (!this.wanted.includes(old)) this.records.delete(old);
+    }
+  }
+
   /** A portion of the work; true when there is no more. */
   private portion(): boolean {
     const key = this.next;
     if (!key) return this.rest();
     try {
       if (!this.car) {
-        const step = this.building.next();
+        const step = this.building!.next();
         if (step.done) this.car = step.value;
         return false;
       }
       // A run left half done for a more wanted one starts again when its turn comes: the slider has moved on by then.
       if (this.work?.key !== key) this.work = { key, recorder: new RoadRecorder(this.car, runOf(key)) };
       if (this.work.recorder.advance(key === this.waited ? WAITED_MS : PORTION_MS)) {
-        this.records.set(key, this.work.recorder.record);
+        this.keep(key, this.work.recorder.record);
         this.work = null;
-        for (const old of this.records.keys()) {
-          if (this.records.size <= KEPT) break;
-          if (!this.wanted.includes(old)) this.records.delete(old);
-        }
       }
       return this.next ? false : this.rest();
     } catch (error) {
       this.failed = true;
-      this.queued = false;
+      this.busy = false;
       throw error;
     }
   }
 
   private rest(): boolean {
-    this.queued = false;
+    this.busy = false;
     return true;
   }
 }

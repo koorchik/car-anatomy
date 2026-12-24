@@ -61,6 +61,18 @@ body.section-car .dash > .car-lap-map {
   flex-grow: 1.6;
 }
 
+body.section-car .dash > .car-lap-brakes {
+  flex: 1.5 1 210px;
+}
+
+body.section-car .dash > .car-lap-brakes[hidden] {
+  display: none;
+}
+
+.car-lap-brakes canvas {
+  cursor: pointer;
+}
+
 .car-lap-box h4 {
   margin: 0;
   font-size: 12px;
@@ -149,5 +161,9 @@ body.section-car .dash > .car-lap-map {
 
   body.section-car .dash > .car-lap-map {
     flex-basis: 210px;
+  }
+
+  body.section-car .dash > .car-lap-brakes {
+    flex: 0 0 250px;
   }
 }

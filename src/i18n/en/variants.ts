@@ -57,7 +57,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     name: 'BMW i3 REx (generator)',
     note: 'The only uneven firing interval on this page, 270° and 450°, because the crankpins are offset by 90°. The rhythm limps instead of running evenly. The engine only drives a generator, so its rpm has no link to vehicle speed. It comes from the BMW C 600 Sport scooter.',
     cars: ['BMW i3 Range Extender'],
-    years: '2017-2021',
+    years: '2016-2021',
   },
   'i2/tata-nano': {
     name: 'Tata Nano 624 cc',
@@ -130,6 +130,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   'v2/hd-pan-america-revolution-max': {
     name: 'Harley-Davidson Pan America Revolution Max 1250',
     note: 'The bank angle is only 60°, but the crankpins are offset by 30°, so the firing intervals are 270° and 450°, like a 90° engine. It is the same rhythm as the Ducati in a narrow engine, and nothing like the rhythm of the base 45° Harley. The real engine has a second balancer in the cylinder head: only the main one, in the crankcase, is counted here.',
+    sumpNote: 'Harley-Davidson calls the sump of this engine semi-dry. In the model it is an integrated dry sump.',
     cars: ['Harley-Davidson Pan America 1250'],
     years: '2021-',
   },
@@ -219,7 +220,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i4/audi-20-tfsi-155': {
     name: 'Audi Q5 2.0 TFSI (2008)',
-    note: 'It stands lengthwise in the car: 1984 cc with a long 92.8 mm stroke. The turbocharger holds 350 N·m flat from 1500 to 4200 rpm. The exhaust valves have two cam profiles: at low engine speeds the low one keeps one cylinder’s exhaust from disturbing its neighbor, so the turbine spools up earlier. Two balance shafts cancel the second-order forces, while this page shows the engine without them. The figures come from Audi’s 2008 press release as posted on a third-party site. It gives no speed for peak power: 4300 rpm (a plateau up to 6000) comes from Audi’s training program for the CDNC engine.',
+    note: 'It stands lengthwise in the car: 1984 cc with a long 92.8 mm stroke. The turbocharger holds 350 N·m flat from 1500 to 4200 rpm. The exhaust valves have two cam profiles: at low engine speeds the low one keeps one cylinder’s exhaust from disturbing its neighbor, so the turbine spools up earlier. Two balance shafts cancel the second-order forces, while this page shows the engine without them. The figures come from Audi’s 2008 press release as posted on a third-party site. It gives no speed for peak power: 4300 rpm (a plateau up to 6000) comes from this car’s own manual.',
     cars: ['Audi Q5 (8R)'],
     years: '2008-2012',
   },
@@ -305,13 +306,13 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'b4/porsche-718-2-0': {
     name: 'Porsche 718 Cayman 2.0 turbo',
-    note: 'A single turbocharger with a conventional wastegate sits where a six-cylinder would have two cylinders and makes 1.4 bar. Porsche deliberately uses exhaust pipes of different lengths to remove the rough tone, and the turbine smooths the pulses, so Car and Driver describes the sound as raspy and unlike a WRX.',
+    note: 'A single turbocharger with a conventional wastegate sits where a six-cylinder would have two cylinders and makes 1.4 bar. Porsche deliberately uses exhaust pipes of different lengths to remove the rough tone, and the turbine smooths the pulses, so Car and Driver describes the sound as raspy and unlike a WRX. VarioCam Plus switches the lift of both the intake and the exhaust valves. Porsche does not say by how much or at what engine speed, so the low cam and the switching speed here are estimates.',
     cars: ['Porsche 718 Cayman', 'Porsche 718 Boxster'],
     years: '2016-2025',
   },
   'b4/porsche-718-2-5': {
     name: 'Porsche 718 Cayman S 2.5 turbo VTG',
-    note: 'A larger 102 mm bore and a variable-geometry turbine. Boost is lower at 1.0 bar, and torque is higher. The exhaust is the same, so the tone is close to the 2.0 L, but the larger displacement gives the pulses more energy.',
+    note: 'A larger 102 mm bore and a variable-geometry turbine. Boost is lower at 1.0 bar, and torque is higher. The exhaust is the same, so the tone is close to the 2.0 L, but the larger displacement gives the pulses more energy. VarioCam Plus switches the lift of both the intake and the exhaust valves. Porsche does not say by how much or at what engine speed, so the low cam and the switching speed here are estimates.',
     cars: ['Porsche 718 Cayman S', 'Porsche 718 Boxster S'],
     years: '2016-2025',
   },
@@ -411,7 +412,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i6d/toyota-1hd-fte': {
     name: 'Toyota Land Cruiser 100 (1HD-FTE)',
-    note: 'Midway between the Cummins and passenger-car diesels: 4.2 L and four valves per cylinder driven from one camshaft through bridges. The 4200 rpm rev limit and 170 firing events per second at peak power give a low tone, but not a clattering one.',
+    note: 'Midway between the Cummins and passenger-car diesels: 4.2 L and four valves per cylinder driven from one camshaft through bridges. The 4200 rpm rev limit and 170 firing events per second at peak power give a low tone, but not a clattering one. The 1-4-2-6-3-5 firing order mirrors the 1-5-3-6-2-4 usual for straight-sixes, and the crankpins are mirrored the same way.',
     cars: ['Toyota Land Cruiser 100', 'Toyota Land Cruiser 70'],
     years: '1998-2007',
   },
@@ -567,7 +568,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i8/bugatti-type-35': {
     name: 'Bugatti Type 35',
-    note: 'Only 1991 cc, or 250 cc per cylinder, with one camshaft and three valves: two intake, one exhaust. The 6000 rpm rev limit gives 400 firing events per second versus 280 for the Model J, and the open race exhaust makes the tone high and sharp.',
+    note: 'Only 1991 cc, or 250 cc per cylinder, with one camshaft and three valves: two intake, one exhaust. The 6000 rpm rev limit gives 400 firing events per second versus 280 for the Model J, and the open race exhaust makes the tone high and sharp. The crankshaft is unusual: in each group of four, pistons 1 and 3 move together, and so do 2 and 4, instead of 1 with 4 and 2 with 3. So, unlike other straight-eights, this engine rocks noticeably about its middle.',
     cars: ['Bugatti Type 35'],
     years: '1924-1930',
   },
@@ -722,7 +723,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v12/mercedes-s600-m275': {
     name: 'Mercedes-Benz S 600 M275',
-    note: 'The least sporty engine on this page: one overhead camshaft per bank and three valves per cylinder, power at 5000 rpm, and 830 N·m from as low as 1900 rpm. It was built for silence: even 60° firing intervals, turbochargers, and mufflers nearly eliminate the exhaust sound.',
+    note: 'The least sporty engine on this page: one overhead camshaft per bank and three valves per cylinder, power at 5000 rpm, and 830 N·m from as low as 1800 rpm. It was built for silence: even 60° firing intervals, turbochargers, and mufflers nearly eliminate the exhaust sound.',
     cars: ['Mercedes-Benz S 600 W221'],
     years: '2005-2013',
   },
@@ -735,7 +736,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'f12/ferrari-512bb': {
     name: 'Ferrari BB 512 4.9 F102B',
-    note: "The same bore, stroke, and 180° layout with shared crankpins as the Testarossa, but two valves per cylinder and carburetors. Peak power is lower, 340 hp per the owner's manual, and the even 60° between firing events gives the same continuous tone.",
+    note: "The same bore, stroke, and 180° layout with shared crankpins as the Testarossa, but two valves per cylinder and carburetors. It makes less power: Ferrari's own site gives 360 hp at 6800 rpm, while the owner's manual, according to secondary sources, gives 340. The even 60° between firing events gives the same continuous tone.",
     cars: ['Ferrari 512 BB'],
     years: '1976-1981',
   },
@@ -753,7 +754,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'f12/porsche-917-912': {
     name: 'Porsche 917 4.5 Type 912',
-    note: 'A German 180° V12 with shared crankpins, not a true boxer, despite the flat-twelve name. It has only two valves per cylinder and fan-driven air cooling, so fan noise joins the V12 tone.',
+    note: 'A German 180° V12 with shared crankpins, not a true boxer, despite the flat-twelve name. It has only two valves per cylinder and fan-driven air cooling, so fan noise joins the V12 tone. The homologation form gives a torque of 46 kgf·m at 6800 rpm, rounded to a whole number. Making 520 hp at 8000 rpm takes 456 N·m, the upper edge of that rounding, so that is the figure used here.',
     cars: ['Porsche 917 (1969)'],
     years: '1969-1971',
   },
@@ -773,6 +774,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   'w12/a8-phaeton-6-0-420': {
     name: 'Audi A8 / VW Phaeton 6.0 W12 420 hp',
     note: 'The first production version of the family, naturally aspirated, for Audi and VW luxury sedans. There are no turbines, but heavy muffling makes it quiet, and the even 60° between firing events gives a very even tone.',
+    sumpNote: 'The W12 has a dry sump in the Audi. The same engine in the Volkswagen Phaeton has an ordinary wet one.',
     cars: ['Audi A8 W12 (D2)', 'Volkswagen Phaeton W12'],
     years: '2001-2005',
   },

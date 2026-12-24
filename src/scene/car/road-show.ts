@@ -124,6 +124,9 @@ export class PushArrows {
 /** The mark's share of the tyre's radius, how far it stands off the sidewall, its own length, rad, and the picture's exposure, s. */
 const CHALK = { inner: 0.78, outer: 0.9, off: 0.04, restRad: 0.22, exposureS: 1 / 30, segments: 120 } as const;
 
+/** The mark's paint. A shader goes with the last material that uses it: one kept keeps it for the next mark (road.ts). */
+export const chalkMaterial = (): THREE.Material => new THREE.MeshBasicMaterial({ color: OVERLAY_WHITE, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+
 /** A chalk mark on a tyre's outer side: short while the wheel stands, drawn out along its turning while it spins. */
 export class ChalkMark {
   private readonly mesh: THREE.Mesh;
@@ -144,8 +147,7 @@ export class ChalkMark {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(index);
-    const material = new THREE.MeshBasicMaterial({ color: OVERLAY_WHITE, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
-    this.mesh = inert(new THREE.Mesh(outOfFrame(g), material), ON_TOP + 70);
+    this.mesh = inert(new THREE.Mesh(outOfFrame(g), chalkMaterial()), ON_TOP + 70);
     this.mesh.userData.noFit = true;
     tyre.add(this.mesh);
     this.turn(0);
@@ -175,6 +177,9 @@ export class ChalkMark {
 
 /** Seconds between the points of a trace, and half its thickness, scene units. */
 const TRACE = { stepS: Seconds(0.01), half: 0.07 } as const;
+
+/** The light of a trace; kept as chalkMaterial() is. */
+export const traceMaterial = (colour: string): THREE.Material => new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false });
 
 /**
  * The way of a point of the car over a run, drawn up to the moment shown and staying where it was drawn as the car goes
@@ -208,8 +213,7 @@ export class LightTrace {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setIndex(index);
-    const material = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false });
-    this.mesh = inert(new THREE.Mesh(outOfFrame(g), material), ON_TOP + 70);
+    this.mesh = inert(new THREE.Mesh(outOfFrame(g), traceMaterial(colour)), ON_TOP + 70);
     this.show(from);
   }
 

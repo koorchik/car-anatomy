@@ -10,6 +10,7 @@ import { SECTIONS } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { howCardHtml } from '../src/ui/how/page.ts';
+import { HOW_PARTS } from '../src/ui/how/part-words.ts';
 import { HOW_CAR, HOW_STEPS } from '../src/ui/how/steps.ts';
 import { DOOR_SECTIONS, doors, standsWords, WHOLE_CARS, wholeHtml } from '../src/ui/how/whole.ts';
 import type { CarAssembly as Car } from '../src/scene/car/assembly.ts';
@@ -275,10 +276,8 @@ describe('another car on the stage', () => {
     expect(compiled[0]!.for).toBe(compiled[0]!.drawn);
     expect(bmw.group.visible).toBe(true);
     expect(partCard.hidden).toBe(true);
-    // Its parts are spoken of as this car has them: the coolers over the engine, the engine behind the rear axle.
-    const words = (key: string): string => scene.shown.parts[key]!.text;
-    expect(words('car.intercooler')).toContain('над двигуном');
-    expect(words('crank')).toContain('за задньою віссю');
+    // Its parts are spoken of in the route's short words, which hold on every car (part-words.ts).
+    for (const key of ['car.intercooler', 'header', 'crank']) expect(scene.shown.parts[key], key).toBe(HOW_PARTS[key]);
     scene.frame(0.02);
     scene.frame(0.02);
     expect(Math.abs((own.extras as THREE.Group).children.length)).toBe(1);

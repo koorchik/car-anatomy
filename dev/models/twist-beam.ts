@@ -20,7 +20,7 @@ export default defineModel({
       which: 'rear',
       spec: twistBeamAxle({ ...TWIST_BEAM_TYPICAL, beamPos: values.beamPos as number }),
       wheel: { rimRadiusM: 0.2159, rimWidthM: 0.19, tyreWidthM: 0.205 },
-      bar: values.bar === 'yes',
+      barMm: values.bar === 'yes' ? 24 : 0,
       construction: true,
     });
     const frame = axleFrame();

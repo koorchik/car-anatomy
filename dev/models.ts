@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RESERVED_KEYS, type Control, type ModelDef, type PartCard, type Value, type Values, type ViewerModel } from './model-api.ts';
 import { Studio } from './studio.ts';
-import { DICTIONARIES, withDictionaries, type DictionaryName } from '../src/i18n/dictionaries.ts';
+import { DICTIONARIES, RECORD_TEXTS, withDictionaries, type DictionaryName, type RecordTextName } from '../src/i18n/dictionaries.ts';
 import { CAMERA_FAR, farPlane } from '../src/scene/camera-moves.ts';
 import type { ViewMode } from '../src/scene/model-types.ts';
 
@@ -682,7 +682,7 @@ async function load(id: string): Promise<void> {
   }
   try {
     // Every dictionary, as the site's sections register theirs before their code: a model's part cards may need any.
-    const def = (await withDictionaries(Object.keys(DICTIONARIES) as DictionaryName[], importer)).default;
+    const def = (await withDictionaries([...(Object.keys(DICTIONARIES) as DictionaryName[]), ...(Object.keys(RECORD_TEXTS) as RecordTextName[])], importer)).default;
     document.title = `${def.title} · Стенд моделей`;
     $('title').textContent = def.title;
     const own = def.controls ?? [];

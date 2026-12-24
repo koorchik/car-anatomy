@@ -9,7 +9,9 @@ import { stopRunOf } from '../src/data/brake-stops.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
+import type { TyreId } from '../src/vehicle/vehicle.ts';
+import { tyreNote } from '../src/ui/brakes/words.ts';
 import {
   allAlike, clampComparison, comparisonFromQuery, comparisonQuery, DEFAULT_COMPARISON, editLane, editShared, LANES, laneOf, lanesOf, laneTyres, measuredFor, optionsOf, PRESETS, presetOf, presetWalk, REACTION, REACTION_MARKS, requestOf, roughBrakingM, sharedTyres, SPEED, STOP_CARS, stopHref, withPreset,
   type Comparison, type Lane,
@@ -19,6 +21,7 @@ import { publishedHtml, publishedShort } from '../src/ui/brakes/stop/published.t
 import { curveM, heatEffect, laneAt, laneResult, newLaneMoment, reactionMetres, roadLoadShare, shownM, speedAt, standings, totalM, totalS, type LaneResult } from '../src/ui/brakes/stop/results.ts';
 import { saysOf, tooFast } from '../src/ui/brakes/stop/says.ts';
 import { stopKey } from '../src/ui/brakes/stop/runs.ts';
+import { metresFrom } from '../src/ui/brakes/stop/stop-view.ts';
 
 // The stops of the page are worked out here in full: seconds of a busy machine for those on ice.
 vi.setConfig({ testTimeout: 120_000 });
@@ -147,7 +150,8 @@ describe('the ways of the four', () => {
     for (const lane of [M3, laneOf(DEFAULT_COMPARISON, 0)]) {
       const on = { ...lane, surface };
       const ratio = stopFor(on, 120).result.brakingM / stopFor(on, 60).result.brakingM;
-      expect(ratio, lane.car).toBeGreaterThan(3.6);
+      // A little under four: from the higher speed the air holds the car back and the wing presses it to the road.
+      expect(ratio, lane.car).toBeGreaterThan(3.5);
       expect(ratio, lane.car).toBeLessThan(4.4);
     }
   });
@@ -295,6 +299,30 @@ describe('what the page says', () => {
     expect(text(c)).toMatch(/На слизькому.*ЛуАЗ-969М/);
   });
 
+  it('that on snow and on ice a winter tyre stops shorter than a road one, and a studded one shorter still', () => {
+    const metres = (tyre: TyreId, surface: SurfaceId): number => stopFor({ ...M3, tyre, surface }, 50).result.brakingM;
+    // The tyres are tested so: 0.34 of the weight held on snow against 0.15 (src/tyres/types.ts).
+    expect(metres('winter', 'snow')).toBeLessThan(0.6 * metres('street', 'snow'));
+    expect(metres('winter', 'ice')).toBeLessThan(0.75 * metres('street', 'ice'));
+    expect(metres('studded', 'ice')).toBeLessThan(0.7 * metres('winter', 'ice'));
+    // In the warmth it is the other way round, as the page of the tyres has it.
+    for (const surface of ['dry', 'wet'] as const) expect(metres('winter', surface)).toBeGreaterThan(metres('street', surface));
+  });
+
+  it('that a road other than a dry one asks for the type of tyre, under the choice of tyres', () => {
+    expect(tyreNote('winter', ['snow'])).toMatch(/зимові тримають на снігу вдвічі більше за літні/);
+    expect(tyreNote('winter', ['dry'])).not.toMatch(/на снігу/);
+  });
+
+  it('that on gravel an ABS makes the way longer, where there is one', () => {
+    const c = editShared(DEFAULT_COMPARISON, { surface: 'gravel' });
+    const [withAbs, without] = [c, editShared(c, { abs: false })].map((x) => stopFor(lanesOf(x).find((l) => l.car === 'bmw-m3-e30')!, 100).result.brakingM);
+    expect(withAbs).toBeGreaterThan(without!);
+    expect(text(c)).toMatch(/На гравії ABS подовжує шлях/);
+    expect(text(editShared(c, { abs: false }))).not.toMatch(/На гравії/);
+    expect(text(DEFAULT_COMPARISON)).not.toMatch(/На гравії/);
+  });
+
   it('that hot brakes change nothing while the pedal has force left', () => {
     const c = { ...withPreset(DEFAULT_COMPARISON, PRESETS.find((p) => p.id === 'heat')!), speedKmh: Kmh(60) };
     const hot = stopFor({ ...M3, hot: true }, 60);
@@ -351,4 +379,17 @@ it('keeps a stop’s key to what its run depends on', () => {
   expect(comparisonQuery(editShared(DEFAULT_COMPARISON, { reactionS: S(2) })).b).not.toBeNull();
   const key = (c: Comparison): string => stopKey({ request: requestOf(laneOf(c, 0), c.speedKmh), hot: false });
   expect(key(editShared(DEFAULT_COMPARISON, { reactionS: S(2) }))).toBe(key(DEFAULT_COMPARISON));
+});
+
+describe('the picture', () => {
+  // The E30 on road tyres: 71 m beside a magazine's 74, whose mark went through the figure like a strike.
+  it('writes the metres clear of the mark of the measured stop', () => {
+    const [gap, length] = [7, 21];
+    expect(metresFrom(100, null, gap, length)).toBe(107);
+    for (let mark = 60; mark < 160; mark++) {
+      const from = metresFrom(100, mark, gap, length);
+      expect(from, `mark at ${mark}`).toBeGreaterThanOrEqual(100 + gap);
+      expect(mark <= from - 6 || mark >= from + length, `mark at ${mark}`).toBe(true);
+    }
+  });
 });

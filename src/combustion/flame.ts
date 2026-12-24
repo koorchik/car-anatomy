@@ -14,6 +14,7 @@ export const newFlame = (): Flame => ({ radius: 0 as Metres, volume: 0 as CubicM
 /**
  * The solid angle one ray stands for, steradians. 240 rays miss the volume of a flat chamber at TDC by up to 5 %, 1.4 % on
  * average, so their share is set to make the rays run out to the walls hold exactly the chamber's volume.
+ * @source combustion/flame-sphere
  */
 export function raySolidAngle(walls: Float64Array, chamber: CubicMetres): number {
   let v = 0;
@@ -24,7 +25,7 @@ export function raySolidAngle(walls: Float64Array, chamber: CubicMetres): number
   return (3 * chamber) / v;
 }
 
-/** Volume and front of the flame of this radius, written into out. solidAngle from raySolidAngle. */
+/** Volume and front of the flame of this radius, written into out. solidAngle from raySolidAngle. @source combustion/flame-sphere */
 export function flameOf(walls: Float64Array, solidAngle: number, radius: Metres, out: Flame): Flame {
   const r2 = radius * radius;
   const r3 = r2 * radius;
@@ -41,7 +42,7 @@ export function flameOf(walls: Float64Array, solidAngle: number, radius: Metres,
   return out;
 }
 
-/** The flame that holds this volume, by Newton from a radius near it (the last step's). The front is dV/dr. */
+/** The flame that holds this volume, by Newton from a radius near it (the last step's). The front is dV/dr. @source combustion/flame-sphere */
 export function flameHolding(walls: Float64Array, solidAngle: number, volume: CubicMetres, near: Metres, out: Flame): Flame {
   // Between a radius that is too small and one that is too large; the farthest wall holds all there is.
   let low = 0;

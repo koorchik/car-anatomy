@@ -7,14 +7,20 @@ import type { Route } from '../../shell/routes.ts';
 import type { Section } from '../../shell/section.ts';
 
 export async function loadSuspensions(route: Route): Promise<Section> {
+  // The designer starts from the pages' cars too, whose facts are in the pages' dictionaries.
   const designer =
-    route.page === 'designer' ? withDictionaries(['suspension', 'suspension-designer'], () => import('../suspension-designer/page.ts')).catch(() => null) : null;
+    route.page === 'designer'
+      ? withDictionaries(
+          ['suspension', 'suspension-common', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'suspension-designer', 'driving', 'car-common'],
+          () => import('../suspension-designer/page.ts'),
+        ).catch(() => null)
+      : null;
   const [{ SuspensionSection }, { SuspensionsHost }, designerModule] = await Promise.all([
     withDictionaries(
-      ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-steering', 'lubrication'],
+      ['suspension', 'suspension-common', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car-common', 'suspension-steering', 'lubrication-common', 'driving'],
       () => import('./section.ts'),
     ),
-    withDictionaries(['suspension'], () => import('./host.ts')),
+    withDictionaries([], () => import('./host.ts')),
     designer,
   ]);
   return new SuspensionsHost(new SuspensionSection(), designerModule);

@@ -9,12 +9,11 @@ import type { BrakeDesign } from '../../../brake-designer/design.ts';
 import { brakePresets, type BrakePreset } from '../../../brake-designer/presets.ts';
 import { carBodyById } from '../../../data/car-bodies.ts';
 import type { RouteTarget } from '../../../shell/router.ts';
+import type { Route } from '../../../shell/routes.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
-import { tyresOf } from '../setup.ts';
-
-/** Where the visitor's design is kept between visits. */
-export const STORAGE_KEY = 'car-anatomy.brake-design';
+import { IntoCar } from '../../widgets/into-car.ts';
+import { tyresOf } from '../tyre-list.ts';
 
 export const DESIGNER_SCENES = ['heat', 'balance', 'stop'] as const;
 export type DesignerSceneId = (typeof DESIGNER_SCENES)[number];
@@ -63,19 +62,8 @@ export function designFromPath(path: readonly string[]): BrakeDesign | null {
   return presetFromPath(path)?.design ?? (path.length === 2 && isDonor(second!) ? factoryBrakes(second!) : null);
 }
 
-export function savedDesign(): BrakeDesign | null {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? decodeBrakes(saved) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveDesign(d: BrakeDesign): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, encodeBrakes(d));
-  } catch {
-    // A private window can refuse storage. The link still holds the design.
-  }
+/** The design an address without one opens: the car's brakes on the way from the car builder, else the visitor's last. */
+export function savedDesign(route: Pick<Route, 'query'>): BrakeDesign | null {
+  const saved = IntoCar.savedCode('brakes', route);
+  return saved ? decodeBrakes(saved) : null;
 }

@@ -13,7 +13,7 @@ import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { isRotary, type Design, type PublishedFigures } from '../../designer/design.ts';
 import { SUMP_NAMES } from '../../designer/lubrication.ts';
 import { evaluate } from '../../designer/physics.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { designToSpec } from '../../designer/to-spec.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { SUMP_KINDS, systemsOf, type SumpKind, type SystemsSpec } from '../../engine/systems-spec.ts';
@@ -394,7 +394,7 @@ export class SumpPage {
     const spec = engineById(path);
     if (spec && spec.layout.kind !== 'wankel') {
       const facts = engineFacts(path);
-      return { source: { kind: 'car', car: { engineId: path, vehicle: genericCar(spec.example, facts?.powerHp ?? 300), well: 'middle', note: '', sources: [], unverified: ['massKg'] } }, params };
+      return { source: { kind: 'car', car: { engineId: path, vehicle: genericCar(spec.example, facts?.powerHp ?? 300), well: 'middle', note: '', sources: [], secondary: [], unverified: ['massKg'] } }, params };
     }
     return { source: null, params };
   }

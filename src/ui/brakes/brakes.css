@@ -49,6 +49,75 @@ body.section-brakes {
   display: none;
 }
 
+/* What the page does with the car's brakes as a whole (brakes-panel.ts) */
+.brk-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+
+.brk-acts .btn {
+  flex: 1 1 auto;
+  padding: 5px 10px;
+  font-size: 14px;
+}
+
+.brk-acts .btn[aria-pressed='true'] {
+  color: var(--petrol-deep);
+  background: var(--bone);
+}
+
+#brk-a-note {
+  margin: calc(-1 * var(--s-2)) 0 var(--s-3);
+}
+
+#brk-brakes {
+  margin-bottom: var(--s-3);
+}
+
+/* A against the car now (compare.ts) */
+.brk-ab {
+  margin-bottom: var(--s-3);
+  padding: var(--s-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.brk-ab[hidden] {
+  display: none;
+}
+
+.brk-ab table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.brk-ab th {
+  font-weight: 400;
+  text-align: left;
+  color: var(--bone-dim);
+}
+
+.brk-ab td,
+.brk-ab thead th {
+  padding: 2px 0 2px var(--s-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.brk-ab thead th {
+  font-weight: 600;
+  color: var(--bone);
+}
+
+:is(.brk-ab, #brk-h-sum) .changed td:last-child {
+  font-weight: 600;
+  color: var(--ignition);
+}
+
 /* The left panel */
 .brk-big {
   margin: 0;
@@ -124,6 +193,13 @@ body.section-brakes {
 
 .brk-key[data-line='edge'] {
   border-top: 2px solid var(--intake);
+}
+
+.brk-key[data-line='a'] {
+  top: 11px;
+  height: 0;
+  background: none;
+  border-top: 3px dotted var(--ignition);
 }
 
 .brk-key[data-line='asked'] {
@@ -252,6 +328,24 @@ body.section-brakes {
   stroke-width: 1.5;
 }
 
+/* The remembered car: the same colours, dotted. */
+.brk-c-a {
+  stroke: var(--ignition);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.5 6;
+}
+
+.brk-c-a.ideal {
+  stroke: var(--bone);
+}
+
+.brk-c-a-cross {
+  fill: var(--petrol-deep);
+  stroke: var(--ignition);
+  stroke-width: 2;
+}
+
 .brk-chart text {
   font-size: 13px;
   fill: var(--bone-dim);
@@ -264,6 +358,7 @@ body.section-brakes {
 
 /* Read over the lines: the curve of a tall car comes down through the name of its axis. */
 .brk-chart .brk-c-name,
+.brk-chart .brk-c-a-text,
 .brk-chart .brk-c-cross-text {
   paint-order: stroke;
   stroke: var(--petrol-deep);
@@ -407,7 +502,7 @@ body.section-brakes {
 }
 
 /* Eleven types of tyre are more than one row holds. */
-#brk-tyre {
+:is(#brk-tyre, #brk-h-tyre, #brk-a-tyre, #brk-sp-tyre, #brk-esp-tyre) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-1);
@@ -415,7 +510,7 @@ body.section-brakes {
   background: none;
 }
 
-#brk-tyre button {
+:is(#brk-tyre, #brk-h-tyre, #brk-a-tyre, #brk-sp-tyre, #brk-esp-tyre) button {
   border: 1px solid var(--rule);
   border-radius: var(--r-1);
 }

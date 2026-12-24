@@ -7,7 +7,7 @@ import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { AMBIENT_C } from '../src/systems/air.ts';
-import { JET_OPEN_BAR, JET_SPAN_BAR, SCAVENGE_RATIO, newOilState, oilParams, oilStep, type OilState } from '../src/systems/oil.ts';
+import { JET_OPEN_BAR, JET_SPAN_BAR, SCAVENGE_RATIO, newOilState, oilParams, oilStep, reliefBarOf, type OilState } from '../src/systems/oil.ts';
 import { Celsius, CrankRpm } from '../src/shared/units.ts';
 import { viscosity, viscosityRatio } from '../src/systems/viscosity.ts';
 
@@ -70,7 +70,16 @@ describe('oil pressure', () => {
     }
   });
 
-  it('every engine keeps Toyota’s 29 kPa at a hot idle', () => {
+  it('pumps what the EJ253 and the EJ205 do, and holds it with their relief valves', () => {
+    // Subaru Forester 2005, LU(H4SO)-2: 32.6 and 47.0 L/min at 5000 rpm, 490 and 588 kPa. The site rounds by 2 %.
+    const ej253 = design({ layout: 'boxer', cylinders: 4, bore: 99.5, stroke: 79, rodLength: 131 });
+    expect(at(ej253, 5000, 80).pumpFlow / 32.6).toBeCloseTo(1, 1);
+    expect(at(ej205, 5000, 80).pumpFlow / 47).toBeCloseTo(1, 1);
+    expect(reliefBarOf(ej253.spec) / 4.9).toBeCloseTo(1, 1);
+    expect(reliefBarOf(ej205.spec) / 5.88).toBeCloseTo(1, 1);
+  });
+
+  it('every engine keeps at least 29 kPa at a hot idle', () => {
     for (const e of all) expect(at(e, e.spec.idleRpm, 100).pressure, e.spec.id).toBeGreaterThanOrEqual(0.29);
   });
 

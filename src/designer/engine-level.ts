@@ -4,7 +4,7 @@
 // longest of them.
 
 import { LOUDNESS_TRIM } from '../audio/loudness-trim.ts';
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import { trimSteps } from './loudness.ts';
 
@@ -31,7 +31,7 @@ export function levelWhenIdle(engine: Engine, add: (step: () => boolean) => unkn
   if (!step()) add(step);
 }
 
-/** The engine at the site's level: itself when it has one already, or a copy that carries the measured trim. */
+/** The engine at the site's level: itself when it has one already, or a copy that carries the measured trim. @source sound/loudness-measure */
 export function* levelSteps(engine: Engine): Generator<void, Engine, void> {
   if (hasLevel(engine)) return engine;
   const key = JSON.stringify(synthConfig(engine, 1));

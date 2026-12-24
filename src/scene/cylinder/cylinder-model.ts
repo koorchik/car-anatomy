@@ -20,11 +20,14 @@ import { GAS_FORCE, OVERLAY_WHITE } from '../palette.ts';
 import { cutGlass, cutMetal } from './cut-metal.ts';
 import { CylinderGas } from './cylinder-gas.ts';
 import { DieselGas } from './diesel-gas.ts';
+import { FuelMist, portNozzle, sideNozzle } from './fuel-mist.ts';
 import { cutPiston, injectorMetal } from './diesel-metal.ts';
 import type { FlameShape } from './flame-shape.ts';
 import { CYLINDER_PARTS } from './parts.ts';
 import type { CylinderMoment } from './moment.ts';
+import { petrolInjector, prechamberCap } from './petrol-metal.ts';
 import { UNITS } from './scale.ts';
+import { pocketedCrown } from './pockets.ts';
 import { DIESEL_ASIDE, HEAD, placeValves, portOf, type ValvePlace } from './valve-places.ts';
 
 /** How the drawing goes where the core has no figure: of the bore, unless named otherwise. Physics reads none of it. */
@@ -71,6 +74,9 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   private readonly valves: ValvePlace[];
   private readonly valveMeshes: Array<{ mesh: THREE.InstancedMesh; places: ValvePlace[] }> = [];
   private readonly arrow: Arrows;
+  /** Of a petrol engine: its fuel before it is vapour, and the metal that comes and goes with the setup. */
+  readonly mist: FuelMist | null = null;
+  private readonly fitted: { port: THREE.Object3D | null; direct: THREE.Object3D; cap: THREE.Object3D } | null = null;
   private readonly shell: Array<{ mesh: THREE.Mesh; solid: THREE.Material | THREE.Material[]; glass: THREE.Material | THREE.Material[] }> = [];
   private readonly shellOnly: THREE.Object3D[] = [];
   private readonly matrix = new THREE.Matrix4();
@@ -79,8 +85,8 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   private readonly size = new THREE.Vector3(1, 1, 1);
   private readonly axis = new THREE.Vector3(0, 0, 1);
 
-  /** A diesel's has a bowl in the piston, an injector in place of the plug and fuel in jets. */
-  constructor(cylinder: Cylinder, blockMaterial: 'aluminium' | 'iron', calm = false, diesel = false) {
+  /** A diesel's has a bowl in the piston, an injector in place of the plug and fuel in jets. A `carburettor` leaves the port without an injector. */
+  constructor(cylinder: Cylinder, blockMaterial: 'aluminium' | 'iron', calm = false, diesel = false, carburettor = false) {
     this.cylinder = cylinder;
     const ch = chamberOf(cylinder);
     this.chamber = ch;
@@ -106,16 +112,28 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.rod.castShadow = true;
     this.rod.userData.noFit = true;
     this.group.add(this.crank, this.rod);
+    this.valves = placeValves(cylinder, ch, diesel ? DIESEL_ASIDE : undefined);
     if (this.inside instanceof DieselGas) {
       cutPiston(this.piston, this.inside.bowl, bore, this.pinToCrown, bore * DRAWING.skirt, this.materials, cutMetal());
       this.addPiston();
     } else this.buildPiston(bore);
 
-    this.valves = placeValves(cylinder, ch, diesel ? DIESEL_ASIDE : undefined);
     this.buildMetal(bore);
     this.buildValves();
     if (diesel) this.addToShell(injectorMetal(bore, ch.ridge * UNITS, this.materials));
-    else this.buildPlug(bore);
+    else {
+      const cap = this.buildPlug(bore);
+      this.mist = new FuelMist(this.valves, cylinder.intake, ch.radius * UNITS);
+      this.mist.points.position.y = this.deckY;
+      this.group.add(this.mist.points);
+      const port = carburettor ? null : petrolInjector(portNozzle(this.valves, bore), bore * 0.055, bore * 0.62, 'cyl.port-injector', this.materials);
+      const direct = petrolInjector(sideNozzle(this.valves, ch.radius * UNITS), bore * 0.045, bore * 0.6, 'cyl.direct-injector', this.materials);
+      const both = new THREE.Group();
+      both.add(direct, ...(port ? [port] : []));
+      this.addToShell(both);
+      this.fitted = { port, direct, cap };
+      this.fit(false, false);
+    }
 
     this.inside.group.position.y = this.deckY;
     this.group.add(this.inside.group);
@@ -147,6 +165,21 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
       const b = faces.getX(i + 1);
       faces.setX(i + 1, faces.getX(i + 2));
       faces.setX(i + 2, b);
+    }
+    const edge = bore / 2 - 0.014;
+    const crown = pocketedCrown(this.valves, this.gap, edge, this.pinToCrown);
+    if (crown) {
+      // The pockets' crown takes the place of the flat one.
+      const flat = (i: number): boolean => at.getY(i) > this.pinToCrown - 1e-5 && Math.hypot(at.getX(i), at.getZ(i)) < edge + 1e-5;
+      const kept: number[] = [];
+      for (let i = 0; i < faces.count; i += 3) {
+        const corners = [faces.getX(i), faces.getX(i + 1), faces.getX(i + 2)];
+        if (!corners.every(flat)) kept.push(...corners);
+      }
+      body.setIndex(kept);
+      const cut = tag(new THREE.Mesh(crown, this.materials.piston), 'piston');
+      cut.receiveShadow = true;
+      this.piston.add(cut);
     }
     // The lathe's seam goes to the back: its two edges are shaded apart.
     body.rotateY(Math.PI);
@@ -280,7 +313,8 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     mesh.instanceMatrix.needsUpdate = true;
   }
 
-  private buildPlug(bore: number): void {
+  /** Gives back the pre-chamber's cap, which only a setup with one shows. */
+  private buildPlug(bore: number): THREE.Object3D {
     const { chamber: ch, materials } = this;
     // A 14 mm thread, less where the valves leave no room for one.
     const r = Math.min(0.07, bore * 0.075);
@@ -291,9 +325,20 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     const steel = tag(new THREE.Mesh(lathe([[0.02, seat], [r, seat], [r, bore * 0.24], [r * 1.35, bore * 0.24], [r * 1.35, bore * 0.32], [r * 0.8, bore * 0.34], [0.02, bore * 0.34]]), materials.pin), 'cyl.plug');
     const ceramic = tag(new THREE.Mesh(lathe([[0, 0.004], [0.012, 0.004], [0.012, seat * 0.7], [r * 0.42, seat], [r * 0.66, bore * 0.34], [r * 0.6, bore * 0.6], [r * 0.34, bore * 0.62], [r * 0.34, bore * 0.68], [0, bore * 0.68]]), new THREE.MeshStandardMaterial({ color: '#e9e6dc', roughness: 0.4 })), 'cyl.plug');
     steel.castShadow = true;
-    plug.add(steel, ceramic);
+    const cap = prechamberCap(r, seat, bore * 0.2, (ch.plugHeight + ch.gap) * UNITS);
+    plug.add(steel, ceramic, cap);
     this.shellOnly.push(plug);
     this.group.add(plug);
+    return cap;
+  }
+
+  private fit(direct: boolean, prechamber: boolean): void {
+    const { fitted, mist } = this;
+    if (!fitted || !mist) return;
+    if (fitted.port) fitted.port.visible = !direct;
+    fitted.direct.visible = direct;
+    fitted.cap.visible = prechamber;
+    mist.way = direct ? 'direct' : fitted.port ? 'port' : 'air';
   }
 
   /** On the deck, and gone with the head in the view of the mechanism. */
@@ -322,12 +367,15 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
   setCycle(record: CycleRecord, hole = 0 as Metres): void {
     if (this.inside instanceof DieselGas) this.inside.setCycle(record, hole);
     else this.inside.setCycle(record);
+    if (this.mist) this.mist.intake = record.cylinder.intake;
+    this.fit(record.operating.evaporation !== undefined, record.operating.prechamber === true);
   }
 
   /** The mechanism alone turns while there is no cycle to show yet. */
   idle(degrees: CrankDegrees): void {
     this.turnTo(degrees);
     this.inside.hide();
+    if (this.mist) this.mist.points.visible = false;
     this.arrow.hide(0);
     this.arrow.commit();
   }
@@ -338,6 +386,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
     this.moveValves(this.valveMeshes[1]!.mesh, this.valveMeshes[1]!.places, m.exhaustLift * UNITS);
     if (this.inside instanceof DieselGas) this.inside.update(m);
     else this.inside.update(m, spark, knock);
+    this.mist?.update(m.angle, crownY - this.deckY, m.intakeLift * UNITS);
 
     this.arrowLength = arrowLength(m.force, this.cylinder);
     if (this.arrowLength > 0) this.arrow.set(0, 0, crownY - this.under, 0, 0, -this.arrowLength, 0);
@@ -373,6 +422,7 @@ export class CylinderModel implements SceneModel<CylinderFrame> {
 
   dispose(): void {
     this.inside.dispose();
+    this.mist?.dispose();
     this.arrow.dispose();
     for (const part of this.shell) {
       for (const material of [part.solid, part.glass].flat()) material.dispose();

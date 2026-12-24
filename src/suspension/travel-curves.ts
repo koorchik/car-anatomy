@@ -23,7 +23,7 @@ export type CurveId = 'camber' | 'toe' | 'halfTrack' | 'rcHeight';
 export const CURVE_IDS: readonly CurveId[] = ['camber', 'toe', 'halfTrack', 'rcHeight'];
 
 const DEG = 180 / Math.PI;
-/** Points of the curves per metre of travel: one every 4 mm, twice the table's grid. */
+/** Points of the curves per metre of travel: one every 4 mm, twice the table's grid. @source suspension/numerics */
 const STEP_M = 0.004;
 
 /** The curves of `axle` from its table. */
@@ -85,7 +85,8 @@ export function camberReversal(c: TravelCurves, from = 0): number | null {
   return c.travel[best]!;
 }
 
-/** How far the camber must come back after its most negative point to count as turning back, degrees. */
+/** How far the camber must come back after its most negative point to count as turning back, degrees.
+ *  @source suspension/numerics */
 const CAMBER_TURN_DEG = 0.01;
 
 /**
@@ -130,7 +131,8 @@ export function withInnerToeShift(spec: AxleSpec, dzM: number): AxleSpec {
   return { ...spec, linkage: { ...spec.linkage, rods } };
 }
 
-/** Toe change over the travel, degrees per 25 mm of bump at design: the slope the tie-rod pad tilts. */
+/** Toe change over the travel, degrees per 25 mm of bump at design: the slope the tie-rod pad tilts.
+ *  @source suspension/corner-kinematics */
 export function bumpSteerPer25(axle: Axle): number {
   return axle.value('bumpSteer', 0) * DEG * 0.025;
 }
@@ -151,6 +153,7 @@ export interface JointRange {
 /**
  * The joints' extremes over the travel at rack 0 and at ±`rackM`, from exact solves: 2 mm steps of travel, each from
  * the last pose. Null on an undriven corner.
+ * @source suspension/corner-kinematics
  */
 export function jointRange(axle: Axle, rackM: number): JointRange | null {
   const shaft = axle.spec.halfshaft;
@@ -226,12 +229,14 @@ export function freeMotions(axle: Axle, travel: number, removed: readonly string
   return axle.solver.freeMotions(pose, 0, without);
 }
 
-/** The wheel angle the steering slider of the travel scene reaches either way, degrees: a typical lock, not a car's. */
+/** The wheel angle the steering slider of the travel scene reaches either way, degrees: a typical lock, not a car's.
+ *  @source suspension/typical-lock */
 export const SCENE_LOCK_DEG = 30;
 
 /**
  * Rack travel, m, at which the left wheel at design height turns SCENE_LOCK_DEG either way (the smaller of the two), or
  * as far as the corner assembles, at most 80 mm. Zero on a corner that does not steer.
+ * @source suspension/typical-lock
  */
 export function sceneRackRange(axle: Axle): number {
   if (!axle.spec.linkage.rods.some((r) => r.steer)) return 0;

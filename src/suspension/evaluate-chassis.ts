@@ -40,25 +40,28 @@ import {
 } from './evaluate.ts';
 import { comfortBands, type ComfortBand } from './comfort.ts';
 import { camberThrustN, inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
-import { patchLengthM } from '../vehicle/tyre-data.ts';
+import { patchLengthM } from '../vehicle/patch-length.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 
 /** Travel the lite chassis tables cover each way from design, m: one node of a beam's 5 mm grid either side of rest,
- *  which gives the full grid's numbers at rest (a wider window gives the same ones and costs a beam 25 solves, not 9). */
+ *  which gives the full grid's numbers at rest (a wider window gives the same ones and costs a beam 25 solves, not 9).
+ *  @source suspension/numerics */
 export const LITE_WINDOW_M = 0.005;
 /** The camber and toe of a steady turn are solved at 0, this and twice this lateral acceleration (a share of g), and a
- *  parabola goes through the three. */
+ *  parabola goes through the three. @source suspension/evaluate-chassis */
 const TURN_LEVEL_G = 0.6;
-/** Where the camber of the outer wheel to the road is read (plan: 0.8 g). */
+/** Where the camber of the outer wheel to the road is read (plan: 0.8 g). @source suspension/evaluate-chassis */
 const OUTER_CAMBER_AT = 0.8 * G;
 /** Highest lateral or braking acceleration the searches look up to, m/s². */
 const MAX_ACC = 3 * G;
 /** Largest inclination the tyre is asked about, rad: past it a linear roll model on a very soft car would hand the
- *  Magic Formula cambers far outside the range its files were fitted over (an estimate of that range). */
+ *  Magic Formula cambers far outside the range its files were fitted over (an estimate of that range).
+ *  @source suspension/evaluate-chassis */
 const INCLINATION_MAX = 0.15;
 /** Braking from 100 km/h. */
 const BRAKING_FROM_MS = 100 / 3.6;
-/** Payload of the laden car, kg, at its centre of mass: four adults and luggage (a choice of the page). */
+/** Payload of the laden car, kg, at its centre of mass: four adults and luggage (a choice of the page).
+ *  @source suspension/evaluate-chassis */
 export const LADEN_PAYLOAD_KG = 300;
 
 /** Everything the designer reads about one axle. Angles in radians, lengths in metres. */
@@ -208,6 +211,7 @@ export interface EvaluateChassisOptions {
 // Caches: the sensitivity checks change one control at a time, so the axle that did not change keeps its tables and its
 // ride figures.
 
+/** @source suspension/numerics */
 const CACHE_SIZE = 32;
 
 function remember<T>(cache: Map<string, T>, key: string, make: () => T): T {
@@ -230,7 +234,8 @@ function kinematicKey(axle: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null): 
   return JSON.stringify([{ ...axle, spring, damper }, bar]);
 }
 
-/** Exact solves an axle's probe keeps for the next evaluation (the same travels come back while no spring moves). */
+/** Exact solves an axle's probe keeps for the next evaluation (the same travels come back while no spring moves).
+ *  @source suspension/numerics */
 const SOLVES_KEPT = 24;
 
 const liteAxles = new Map<string, ChassisAxle>();
@@ -402,7 +407,8 @@ interface QuarterRide {
   rough: RoughRoadEstimate;
 }
 
-/** Axle k's corner linearised about rest (in heave of both wheels: a beam's cross terms count). */
+/** Axle k's corner linearised about rest (in heave of both wheels: a beam's cross terms count).
+ *  @source suspension/linear-quarter */
 function axleLinear(c: Chassis, k: 0 | 1): QuarterLinear {
   const cL = c.corners[2 * k];
   const cR = c.corners[2 * k + 1];
@@ -482,7 +488,8 @@ function ladenAxle(c: Chassis, k: 0 | 1, lin: QuarterLinear, payloadKg: number):
   return { rideHz: Math.sqrt(ride / (lin.ms + dm)) / (2 * Math.PI), sagM };
 }
 
-/** Gains of an axle's quarter car on a logarithmic grid of frequencies, for the graph of its response. */
+/** Gains of an axle's quarter car on a logarithmic grid of frequencies, for the graph of its response.
+ *  @source suspension/linear-quarter */
 export function frequencyResponse(lin: QuarterLinear, fromHz = 0.5, toHz = 25, n = 120): { hz: number[]; bodyAcc: number[]; tyreForce: number[] } {
   const g = newQuarterGains();
   const out = { hz: [] as number[], bodyAcc: [] as number[], tyreForce: [] as number[] };
@@ -523,7 +530,8 @@ function chassisFor(spec: ChassisSpec, keys: readonly string[], full: boolean): 
 const parabola = (f0: number, f1: number, f2: number, A: number, a: number): number =>
   f0 + (a * (-3 * f0 + 4 * f1 - f2)) / (2 * A) + (a * a * (f0 - 2 * f1 + f2)) / (2 * A * A);
 
-/** Quick estimates of a chassis (see the header). Throws where buildChassis or an axle's solves do. */
+/** Quick estimates of a chassis (see the header). Throws where buildChassis or an axle's solves do.
+ *  @source suspension/evaluate-chassis */
 export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptions = {}): ChassisPerformance {
   const full = options.full === true;
   const axleSpecs = [spec.front, spec.rear] as const;
@@ -830,7 +838,8 @@ function bumpReserve(c: Chassis, k: 0 | 1): number {
   return (s.damperLen - corner.bumpStop.contactM) / Math.max(1e-6, s.mrDamper + s.mrDamperCross);
 }
 
-/** dτ/dq of the left wheel from the chassis tables (a beam's own slope, the other wheel held). */
+/** dτ/dq of the left wheel from the chassis tables (a beam's own slope, the other wheel held).
+ *  @source suspension/evaluate-chassis */
 function bumpSteerOf(c: Chassis, k: 0 | 1): number {
   const L = newWheelSample();
   const R = newWheelSample();

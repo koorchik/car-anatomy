@@ -8,16 +8,13 @@ import type { KeyBinding, KeyMap, KeyReach } from './section.ts';
 /** The shell's own context: keys that mean the same on every page. */
 export const SHELL_KEYS = 'shell';
 
-/** The order V goes through the views. */
-const VIEWS: readonly ViewMode[] = ['solid', 'xray', 'mechanism'];
-
 /** What the shell's keys do; the shell wires them to its overlays and the view. */
 export interface ShellKeyActions {
   /** Closes what is on top: the help, the sheet, the table, the part's card. */
   close(): void;
   view(mode: ViewMode): void;
-  /** The view chosen now, for V to go on from. */
-  currentView(): ViewMode;
+  /** V: the next view the page takes. */
+  nextView(): void;
   help(): void;
 }
 
@@ -31,7 +28,7 @@ export function shellBindings(actions: ShellKeyActions): KeyBinding[] {
     { codes: ['Escape'], label: t('Закрити'), reach: 'always', down: () => actions.close() },
     { codes: ['Digit2'], label: t('Рентген'), down: () => actions.view('xray') },
     { codes: ['Digit3'], label: t('Механізм'), down: () => actions.view('mechanism') },
-    { codes: ['KeyV'], label: t('Наступний вигляд'), down: () => actions.view(VIEWS[(VIEWS.indexOf(actions.currentView()) + 1) % VIEWS.length]!) },
+    { codes: ['KeyV'], label: t('Наступний вигляд'), down: () => actions.nextView() },
     { codes: ['Slash'], label: t('Усі клавіші'), down: () => actions.help() },
   ];
 }

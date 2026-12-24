@@ -1,7 +1,7 @@
 // Keeps the design, the model's numbers, the 3D engine and the sound in step as controls move.
 // Each runs at its own pace: numbers on every input, geometry a few times a second, sound after a pause.
 
-import { synthConfig } from '../../audio/synth.ts';
+import { synthConfig } from '../../audio/synth-config.ts';
 import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { adjustedKeys, resolveDesign } from '../../designer/constraints.ts';
 import { DEFAULT_DESIGN, displacementL, isRotary, type Design } from '../../designer/design.ts';

@@ -12,9 +12,11 @@ import { SECTIONS } from '../src/shell/registry.ts';
 import { Router } from '../src/shell/router.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { CAR_CATALOGUE } from '../src/ui/car/catalogue.ts';
+import { drivelineById } from '../src/data/drivelines.ts';
 import { hasCarLap } from '../src/ui/car/lap-cars.ts';
 import { CAR_MODES, carHasMode, carMode, carModeHref, focusQuery } from '../src/ui/car/modes.ts';
 import { hasDrive, hasLift, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { drivable } from '../src/vehicle/drivable.ts';
 
 const car = SECTIONS.find((s) => s.id === 'car')!;
 const carTabs = (hash: string) => menuItems(SECTIONS, parseRoute(hash)).find((item) => item.id === 'car')!.tabs;
@@ -25,7 +27,8 @@ describe('the car’s modes', () => {
       expect(carHasMode(id, 'overview'), id).toBe(true);
       expect(carHasMode(id, 'lift'), id).toBe(hasLift(id));
       expect(carHasMode(id, 'drive'), id).toBe(hasDrive(id));
-      // The menu's light answer (no chassis data in the shell's chunk) is the lap's own.
+      // The menu's light answers (no driveline and no chassis data in the shell's chunk) are the load's and the lap's own.
+      expect(hasLift(id), id).toBe(drivable(drivelineById(id)));
       expect(carHasMode(id, 'lap'), id).toBe(hasCarLap(id));
     }
   });

@@ -358,6 +358,9 @@ export const HEAT_WAY = { vanes: '#62c6ec', air: '#bfe6ff', light: '#ff7d9c', hu
 /** The curves of the scene 'Heat' over time: the disc through and on its face, the pedal and the braking, and a remembered set beside them. */
 export const HEAT_CURVE = { bulk: '#ff7a1a', surface: '#ffd2a1', pedal: '#ff7d9c', decel: '#62c6ec', remembered: '#b8c4cf' } as const;
 
+/** The discs of the two axles beside each other in one chart: the front ones take the most of the heat. */
+export const DISC_AXLE = { front: HEAT_CURVE.bulk, rear: '#62c6ec' } as const;
+
 /**
  * Temperature paint, as track mechanics put it on a disc (AP Racing, docs/research/brakes.md, 4): each dab turns once
  * at its temperature and never back.
@@ -380,6 +383,12 @@ export const SPLIT_TRACE = { now: '#ff7a1a', other: '#f4e9c8' } as const;
  * of the tread that sticks.
  */
 export const ROAD_WATER = { film: '#3d8fc4', wedge: '#4fc3ff', foam: '#e6f6ff', dry: '#43c46b' } as const;
+
+/**
+ * The scene 'ESP and traction' (src/scene/brakes/esp-model.ts), on its charts too: the turn the steering asks for beside
+ * the car's own, the wheel the unit brakes, the cones of the moose test, and the bend the car was on.
+ */
+export const ESP_COLOUR = { asked: '#7fd3ff', turns: SPLIT_TRACE.now, wheel: '#ff4fa3', cone: '#ff8c2a', guide: '#ece6d6' } as const;
 
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';

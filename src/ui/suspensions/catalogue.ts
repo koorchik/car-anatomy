@@ -2,6 +2,8 @@
 // SUSPENSION_PAGES, each with its own corner and the real cars that use it, and the cards of the table 'All suspensions'.
 // Comes with the section's chunk (registry.ts).
 
+import { CARS } from '../../data/cars.ts';
+import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { SuspensionPageId } from '../../data/suspension-links.ts';
 import { t } from '../../i18n/t.ts';
@@ -44,6 +46,18 @@ function locate(route: Route): { item: string; variant?: string } | null {
   return { item: choice.page.id, variant: choice.car?.link.car ?? choice.page.id };
 }
 
+/**
+ * What the designer starts from: the page's car, the car the visitor came from when its suspension is of the page's type
+ * (a car the page does not list), or the type's own typical car.
+ */
+function designStartOf(route: Route): string {
+  const { page, car } = choiceOf(route.path);
+  if (car) return car.link.car;
+  const from = route.query.car ?? '';
+  const ends = Object.hasOwn(CARS, from) && Object.hasOwn(CHASSIS_CARS, from) ? CARS[from]!.suspension : null;
+  return ends?.front === page.id || ends?.rear === page.id ? from : page.id;
+}
+
 export const SUSPENSION_CATALOGUE: SectionCatalogue = {
   words: {
     all: () => t('Усі підвіски'),
@@ -59,10 +73,12 @@ export const SUSPENSION_CATALOGUE: SectionCatalogue = {
   },
   items: () => ITEMS,
   locate,
+  // A car the page does not list shows the page's typical corner under that car's name (pages.ts).
+  has: ({ path: [id] }) => ITEMS.some((item) => item.id === id),
   count: suspensionCount,
   types: ({ n, of }) => t('Тип {n} з {of} · усього підвісок {all}', { n, of, all: suspensionCount() }),
   // The scene stays when ← → go to another type, as the section's own arrows kept it.
   keep: ['s'],
-  designerHref: (route) => (locate(route) ? '#/suspensions/designer' : null),
+  designerHref: (route) => (locate(route) ? `#/suspensions/designer/from/${designStartOf(route)}` : null),
   table: async () => allSuspensionsTable(),
 };

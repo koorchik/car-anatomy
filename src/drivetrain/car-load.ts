@@ -34,6 +34,7 @@ import { RUN } from './runs.ts';
  * along the road (TYRE_MU · PEAK_OVER_MU: 0.94 and 1.19), so a floored pedal locks their wheels; the model has no ABS].
  * The semi-slick and the slick hold more, so on them a floored pedal stops short of the limit. No car's own total is in
  * the data.
+ * @source gearboxes/floored-brake
  */
 export const BRAKE_FLOORED_G = 1.2;
 
@@ -53,6 +54,7 @@ export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>, front?: numbe
 /**
  * Engine torque under which a dual-clutch box's shift is a power-off one, as a share of the engine's peak [estimate:
  * the torque a light foot holds the car at a steady speed with].
+ * @source gearboxes/shift-timing
  */
 const POWER_OFF_SHARE = 0.05;
 
@@ -156,8 +158,8 @@ function vectoringSpecs(cd: CarDrive | AwdDrive): VectoringAxleSpec[] {
 }
 
 /**
- * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
- * any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has. Behind
+ * The car standing in neutral with the clutch up, as plain data that either thread builds a VehicleLoad from. It takes
+ * the drive of any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has. Behind
  * both the propshaft whose torque reacts on the body is the rear axle's, and the car starts in the high range with its
  * centre open, a part-time one as its record says. An axle with a clutch for each wheel brings its control (control/vectoring.ts).
  */

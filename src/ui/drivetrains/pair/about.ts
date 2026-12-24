@@ -10,6 +10,7 @@ import { LAYOUT_CARS, layoutLabel, pageOfCar } from '../../../data/drive-layouts
 import type { Driveline } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
+import { allSources, type Source } from '../../../shared/stated.ts';
 import { pageShown } from '../../../shell/registry.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
@@ -132,7 +133,8 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
   const asked = preset !== undefined && preset === presetOf(...DEFAULT_PAIR);
   const lets = [a, b].some(({ driveline: { link } }) => link?.kind === 'coupling' && (link.coupling.letGo || link.coupling.decouple));
   const links = [...linksOf(a), ...linksOf(b)];
-  const sources = [...new Set([...a.driveline.sources, ...b.driveline.sources, ...(asked ? drivelineById('audi-q5-8r')!.sources : []), ...[a, b].flatMap(({ car }) => driveModesOfCar(car.id)?.sources ?? [])])];
+  const all = ({ sources, secondary = [] }: Driveline): readonly Source[] => allSources({ sources, secondary });
+  const sources = [...new Set([...all(a.driveline), ...all(b.driveline), ...(asked ? all(drivelineById('audi-q5-8r')!) : []), ...[a, b].flatMap(({ car }) => driveModesOfCar(car.id)?.sources ?? [])])];
   const modes = modesText([a, b]);
   const drives = asked
     ? t(
@@ -149,7 +151,7 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
     <p>${t('На передній осі в спокої {x} % ваги {a} і {y} % ваги {b}: це смужки під осями. Скільки тяги шини тримають, залежить від ваги над ними, а котра вісь її отримує, вирішує привід.', { x: weightPct(a.figures.frontShare), y: weightPct(b.figures.frontShare), a: nameOf(a), b: nameOf(b) })}</p>
     ${modes ? `<details class="dlx-about-modes" open><summary>${t('Режими')}</summary>${modes}</details>` : ''}
     ${note ? `<p class="dl-note">${note}</p>` : ''}
-    <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}${lets ? ` ${t('На льоду під ведучою віссю й малому газу муфта то вмикає другу вісь, то відпускає її: модель не пам’ятає, що дорога слизька.')}` : ''}</p>
+    <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}${lets ? ` ${t('На льоду під ведучою віссю муфта вмикає другу вісь після першого ковзання й тримає її, доки ведуча не впорається сама. Пороги цього керування — наша оцінка: виробники їх не публікують.')}` : ''}</p>
     ${links.length ? `<h3>${t('Сторінки цих авто')}</h3><ul class="dlx-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : ''}
     ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(sources) })}</p>` : ''}`;
 }

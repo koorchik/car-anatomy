@@ -5,6 +5,8 @@
 // engine's box holds what the rotary model draws.
 
 import * as THREE from 'three';
+import { factoryBrakes } from '../src/brake-designer/defaults.ts';
+import { editBrakes } from '../src/brake-designer/edit.ts';
 import { describe, expect, it, vi } from 'vitest';
 import { DONORS, factoryBuild, isFactory, type CarBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
@@ -36,6 +38,7 @@ import { MM } from '../src/scene/geometry.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec } from '../src/vehicle/car.ts';
+import { roadLoadN } from '../src/vehicle/road-load.ts';
 
 // The rotary model draws its glow sprites on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -272,6 +275,22 @@ describe('a drive of the drivetrain designer', () => {
   });
 });
 
+describe('fuel at a steady speed', () => {
+  it('is the work against the road load at the efficiency a petrol engine has under a light load, better at 120 than at 90', () => {
+    const PETROL_J_PER_L = 32.2e6;
+    for (const { id } of DONORS) {
+      const p = evaluateBuild(factoryBuild(id));
+      const share = (kmh: number, litres: number): number => (roadLoadN(p.vehicle.roadLoad, kmh / 3.6, 0) * 100_000) / (litres * PETROL_J_PER_L);
+      const [slow, fast] = [share(90, p.fuel90!), share(120, p.fuel120!)];
+      // Far from full load the throttle costs a good part of the 35–40 % such an engine reaches at its best.
+      expect(slow, id).toBeGreaterThan(0.15);
+      expect(fast, id).toBeLessThan(0.35);
+      expect(fast, id).toBeGreaterThan(slow);
+      expect(p.fuel120!, id).toBeGreaterThan(p.fuel90!);
+    }
+  });
+});
+
 describe('80–120 km/h in one gear', () => {
   it('spins the engine up with the car, as the standing start does', () => {
     for (const donor of ['bmw-m3-e30', 'porsche-911-carrera-t-992']) {
@@ -358,6 +377,8 @@ function sampleBuilds(): CarBuild[] {
     resolveBuild({ ...civic, driveline: { driven: 'both', frontShare: 0.35 }, tyre: { id: 'semi', size: '265/30 R20' } }),
     resolveBuild({ ...civic, driveline: { design: designedDrive('civic-type-r-fk8', { driven: 'both', cls: 'permanent', centreSplit: 0.3, deviceR: 'plate' }) }, finalDrive: 4.4 }),
     resolveBuild({ ...sti, driveline: { design: designedDrive('subaru-wrx-sti-va', { driven: 'both', cls: 'coupling', cgHeightM: 0.6 }) } }),
+    resolveBuild({ ...civic, brakes: { design: factoryBrakes('porsche-718-cayman-gt4') } }),
+    resolveBuild({ ...sti, brakes: { design: editBrakes(factoryBrakes('subaru-wrx-sti-va'), { brakeR: 'drum', booster: 'none', ducts: true }) }, tyre: { id: 'semi', size: '265/30 R18' } }),
   ];
 }
 
@@ -393,6 +414,9 @@ describe('links', () => {
       { donor: 'civic-type-r-fk8', engine: { design: {} } },
       { donor: 'civic-type-r-fk8', engine: { design: { layout: 'nonsense', cylinders: 'x', bore: 'big' } } },
       { donor: 'subaru-wrx-sti-va', driveline: 'all' },
+      { donor: 'bmw-m3-e30', brakes: 'big' },
+      { donor: 'bmw-m3-e30', brakes: { code: '%%%' } },
+      { donor: 'bmw-m3-e30', brakes: { design: { car: 'no-such-car', outerMmF: 'x', brakeR: 'magnetic', masterMm: -4 } } },
       { donor: 'subaru-wrx-sti-va', driveline: { driven: 'left' }, gearbox: { catalogue: 'manual-rwd' } },
       { donor: 'bmw-m3-e30', driveline: { driven: 'both', frontShare: 7 } },
       { donor: 'bmw-m3-e30', driveline: { code: '%%%' } },

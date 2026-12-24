@@ -44,12 +44,15 @@ function locate(route: Route): { item: string; variant?: string } | null {
   const wanted = catalogueEngineId(route) ?? DEFAULT_ENGINE;
   const page = wanted.split('/')[0]!;
   const item = ITEMS.find((i) => i.id === page) ?? ITEMS.find((i) => i.id === DEFAULT_ENGINE)!;
-  // A variant that no longer exists shows its page's own engine, as the page itself does (catalogue-page.ts).
+  // The page itself falls back the same way (catalogue-page.ts); the shell shows neither to a visitor (lacksPage).
   const variant = item.variants.find((v) => v.id === wanted) ?? item.variants[0];
   return { item: item.id, variant: variant?.id };
 }
 
 export const ENGINE_CATALOGUE: SectionCatalogue = {
+  tools: ['sump'],
+  // The oil of an engine from the designer: the page reads its code itself.
+  has: ({ page, path }) => page === 'sump' && path[0] === 'design',
   words: {
     all: () => t('Усі двигуни'),
     prev: () => t('Попередній'),
@@ -83,7 +86,7 @@ export const ENGINE_CATALOGUE: SectionCatalogue = {
         })),
     );
     return {
-      intro: t('Кожна компоновка зі своїми реальними двигунами. На значках видно напрям циліндрів, якщо дивитись на двигун спереду.'),
+      intro: t('Кожна компоновка зі своїми реальними двигунами. На значках рядних видно, скільки циліндрів стоїть у ряд, на решті — куди дивляться циліндри, якщо глянути спереду.'),
       more: [
         { href: '#/sump', title: t('Олива на треку: як картер тримає оливу в поворотах') },
         { href: '#/cylinder', title: t('Усередині циліндра: як горить суміш і що штовхає поршень') },

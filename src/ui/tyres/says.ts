@@ -157,13 +157,6 @@ function byWeather({ state, road, lanes }: Comparison): string {
   }
 }
 
-/** Why the road is not as cold or as warm as asked; empty when it is. */
-export function clampNote({ state, road }: Pick<Comparison, 'state' | 'road'>): string {
-  if (state.temperature === road) return '';
-  if (state.surface === 'wet') return t('Мокру дорогу рахуємо не холоднішою за {at}: далі це вже лід (оцінка).', { at: degrees(road) });
-  return state.surface === 'snow' ? t('Сніг не буває тепліший за 0 °C, тож дорога тут {at}.', { at: degrees(road) }) : t('Лід не буває тепліший за 0 °C, тож дорога тут {at}.', { at: degrees(road) });
-}
-
 /** The highest speed of a lane, never rounded up; the lanes that differ by little are told with a tenth. */
 export function limitText({ limitSpeed }: Lane, differ: Differ): string {
   const kmh = mpsToKmh(limitSpeed);

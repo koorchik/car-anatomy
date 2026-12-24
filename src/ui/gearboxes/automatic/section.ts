@@ -68,12 +68,12 @@ const LAB_ID = 'converter';
 /** The lab's slow-down factors, and the one it opens with. */
 const LAB_SLOWDOWN = [0.5, 0.25, 0.1] as const;
 const LAB_START = 0.25;
-const loadLabRun = (): Promise<typeof import('./converter-lab-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./converter-lab-run.ts'));
+const loadLabRun = (): Promise<typeof import('./converter-lab-run.ts')> => withDictionaries(['engine-common', 'engine-records', 'gearbox-records'], () => import('./converter-lab-run.ts'));
 const SHIFT_ID = 'shift';
 /** The car's keys over the table's: the selector, the − and + of M, the brake (stage K12b). */
 const DRIVE_CONTEXT = OWN_KEY_CONTEXTS.automaticDrive;
-const loadCar = (): Promise<typeof import('./car-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./car-run.ts'));
-const loadShiftRun = (): Promise<typeof import('./shift-lab-run.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./shift-lab-run.ts'));
+const loadCar = (): Promise<typeof import('./car-run.ts')> => withDictionaries(['engine-common', 'engine-records', 'gearbox-records'], () => import('./car-run.ts'));
+const loadShiftRun = (): Promise<typeof import('./shift-lab-run.ts')> => withDictionaries(['engine-common', 'engine-records', 'gearbox-records'], () => import('./shift-lab-run.ts'));
 const FIT = 0.82;
 const FIT_PHONE = 0.9;
 /** The output's speed while the input is held (A+C+E), as a share of the shown input speed: a car rolling. */
@@ -769,7 +769,6 @@ export class AutomaticSection implements Section {
     // The lever diagram is half of the demonstration: open it where there is room.
     if (!phoneLayout() && !this.ctx.panels.isOpen('left')) {
       this.ctx.panels.setOpen('left', true);
-      if (window.innerWidth < BOTH_PANELS) this.ctx.panels.setOpen('right', false);
       this.ctx.panels.relayout();
     }
     this.showDemoStep();

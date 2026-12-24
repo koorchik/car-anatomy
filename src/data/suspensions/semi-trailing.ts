@@ -15,14 +15,16 @@
 //   approves for the car, so whether it was the standard one is not checked either.
 
 import { t } from '../../i18n/t.ts';
-import { designCorner, figuresDesign, TYPICAL_RWD_SEMI, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, TYPICAL_RWD_SEMI, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
-const BMW_325I_E30: PageCar = {
+const BMW_325I_E30 = pageCar({
   link: suspensionCarLink('semi-trailing', 'bmw-325i-e30')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'bmw-325i-e30',
     massKg: 1252,
     frontShare: 0.533,
@@ -40,13 +42,12 @@ const BMW_325I_E30: PageCar = {
     t('Косі важелі критикують за те, що на ході вони змінюють сходження й розвал, і в різкому повороті на трасі чи автокросі колесо саме підрулює. Огляди при цьому хвалили керованість E30.'),
     t('NHTSA зважила й виміряла 325i 1986 року: 1252 кг, 53,3 % ваги спереду, центр мас на висоті 0,533 м.'),
   ],
-  sources: ['https://en.wikipedia.org/wiki/BMW_3_Series_(E30)', 'https://www.lfs.net/attachment/44487', 'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v01400/v01453R001.pdf'],
-  unverified: [],
-};
+  ...statedOf(STATED, 'semi-trailing/bmw-325i-e30'),
+});
 
-const PORSCHE_944: PageCar = {
+const PORSCHE_944 = pageCar({
   link: suspensionCarLink('semi-trailing', 'porsche-944')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'porsche-944',
     massKg: 1180 + DRIVER_KG,
     frontShare: 0.507,
@@ -64,14 +65,8 @@ const PORSCHE_944: PageCar = {
     t('З середини 1985 року косі важелі ззаду й поперечні важелі спереду литі з легкого сплаву.'),
     t('1180 кг — цифра самої Porsche для авто 1981 року, але чи враховано в ній пальне, документ не каже.'),
   ],
-  sources: [
-    'https://en.wikipedia.org/wiki/Porsche_944',
-    'https://newsroom.porsche.com/dam/jcr:6d881b1d-040a-416e-b48e-4dd7ab061e65/Datenblatt%20Porsche%20944%20Coup%C3%A9_%231244.pdf',
-    'https://www.auto-motor-und-sport.de/oldtimer/porsche-944-kaufberatung-kultivierter-transaxle-porsche/technische-daten/',
-    'https://static.nhtsa.gov/odi/tsbs/2021/MC-10199874-0001.pdf',
-  ],
-  unverified: ['cgHeightMm', 'tyre size'],
-};
+  ...statedOf(STATED, 'semi-trailing/porsche-944'),
+});
 
 export const SEMI_TRAILING_PAGE: SuspensionPage = {
   id: 'semi-trailing',

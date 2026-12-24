@@ -105,9 +105,9 @@ export interface PanelSizes {
    */
   dash: number;
   /**
-   * A card the page lays over the stage, as how far it reaches from the window's top, left, right and bottom edges, px
+   * A card of its own the page lays over the stage, as how far it reaches from the window's top, left, right and bottom edges, px
    * (a sheet over the dash is its height and the dash's together): the model is framed beside it. Left out, only the top
-   * bar, the open panels and the dash are kept clear.
+   * bar, the open panels and the dash are kept clear. The shell adds a demonstration's card itself (demo-room.ts).
    */
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
   /**
@@ -122,7 +122,10 @@ export type PanelSide = 'right' | 'left';
 
 export interface PanelControl {
   isOpen(side: PanelSide): boolean;
-  /** Opens or closes a side panel. The page follows on the next relayout(). */
+  /**
+   * Opens or closes a side panel. The page follows on the next relayout(). While a demonstration's card is open the right
+   * one waits closed, and stands as set here once the card closes (demo-room.ts).
+   */
   setOpen(side: PanelSide, open: boolean): void;
   /**
    * Opens a side panel for something in it that the page is about to point at (a figure's cause, its slider), and lays
@@ -145,12 +148,20 @@ export interface PanelControl {
 // ---------------------------------------------------------------------------------------------------------------
 // View
 
+/** Views a page does not take now, each with the reason a visitor reads. The X-ray is there always: a page goes on in it. */
+export type ViewRefusals = Partial<Record<Exclude<ViewMode, 'xray'>, string>>;
+
 export interface ViewControl {
   /** The view chosen now: the model whole (named by Section.solidLabel), in X-ray, or only its mechanism. */
   readonly mode: ViewMode;
-  /** Chooses a view, as the control or a key would. Listeners hear it even when it was already chosen. */
-  set(mode: ViewMode): void;
-  /** Called after every set(). Gives back the function that removes the listener. */
+  /** Chooses a view, as the control or a key would. Listeners hear it even when it was already chosen. False: the page refuses it. */
+  set(mode: ViewMode): boolean;
+  /**
+   * The views that would show nothing of what the page speaks of now, in place of the last ones; null: none. One shown
+   * already gives way to the X-ray and comes back once it is taken again. Lifted when the page is left.
+   */
+  refuse(views: ViewRefusals | null): void;
+  /** Called after every change of the view and every set(). Gives back the function that removes the listener. */
   onChange(listener: (mode: ViewMode) => void): () => void;
 }
 
@@ -360,6 +371,11 @@ export interface StatusControl {
 export interface DemoStep {
   title: string;
   text: string;
+  /**
+   * The step's words send the visitor to the dash (its pedals, a slider, a chart): a phone keeps the dash in sight under
+   * the card, which otherwise takes its place (demo-room.ts).
+   */
+  dash?: boolean;
 }
 
 /** A demonstration or a lab the page offers (demos.ts). */
@@ -433,7 +449,10 @@ export interface SectionContext {
   tools: ToolsControl;
   /** The live cards of state over the stage. */
   status: StatusControl;
-  /** The page's demonstrations: the menu among the TitleBlock's actions and the card of the step. */
+  /**
+   * The page's demonstrations: the menu among the TitleBlock's actions and the card of the step. While the card is open
+   * the shell folds the title, closes the right panel and frames the model beside the card (demo-room.ts).
+   */
   demos: DemosControl;
   /** The section's own code still loading: a page, a mode, a feature. */
   loading: LoadingControl;

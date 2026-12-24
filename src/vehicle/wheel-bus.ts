@@ -5,8 +5,11 @@
 
 export const FL = 0;
 export const FR = 1;
+/** @source vehicle/numerics */
 export const RL = 2;
+/** @source vehicle/numerics */
 export const RR = 3;
+/** @source vehicle/numerics */
 export const WHEELS = 4;
 
 export interface WheelBus {

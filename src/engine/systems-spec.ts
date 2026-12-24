@@ -40,6 +40,9 @@ export const hasDirectInjectors = (f: FuelSystem): boolean => hasPetrolRail(f) |
 /** Electronic direct injection: a pump on the cam keeps a rail under high pressure, and the injectors open on a signal. */
 export const hasPetrolRail = (f: FuelSystem): boolean => f === 'direct' || f === 'dual';
 
+/** Injectors with a valve of their own, which can open twice in a cycle: they give a pilot before the main injection. */
+export const opensTwice = (f: FuelSystem): boolean => f === 'common-rail' || f === 'unit-injector';
+
 /** What the power model computed over the speed range at full throttle: rpm ascending, one value of each per speed. */
 export interface BreathingCurve {
   rpm: number[];
@@ -96,7 +99,7 @@ const specLitres = (spec: EngineSpec): number => {
   return ((Math.PI / 4) * spec.bore * spec.bore * spec.stroke * spec.cylinders) / 1e6;
 };
 
-/** The spec's systems, or the usual ones for its fuel and aspiration, for specs written by hand in tests. */
+/** The spec's systems, or the usual ones for its fuel and aspiration, for specs written by hand in tests. @source lubrication/systems-defaults */
 export function systemsOf(spec: EngineSpec): SystemsSpec {
   if (spec.systems) return spec.systems;
   const diesel = spec.fuel === 'diesel';
@@ -117,7 +120,7 @@ export function systemsOf(spec: EngineSpec): SystemsSpec {
     boostBar: boosted ? 0.8 : 0,
     intercooler: boosted && spec.aspiration !== 'supercharged' ? 0.7 : 0,
     supercharger: spec.aspiration === 'supercharged' ? 'roots' : null,
-    afr: diesel ? 14.5 : 14.7,
+    afr: diesel ? 14.5 : 14.6,
     lhvMJ: diesel ? 42.7 : 43,
     lambda: diesel ? 1.4 : 0.9,
     ignitionOffset: 0,

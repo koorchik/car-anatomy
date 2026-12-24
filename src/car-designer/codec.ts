@@ -3,6 +3,7 @@
 // tolerates anything: a text that is not base64url JSON gives null, and any object goes through resolveBuild (and the
 // nested codes through their decoders), so the result always builds.
 
+import { decodeBrakes, encodeBrakes } from '../brake-designer/codec.ts';
 import { decodeDesign, encodeDesign } from '../designer/codec.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../gearbox-designer/codec.ts';
 import { decodeChassis, encodeChassis } from '../suspension-designer/codec.ts';
@@ -24,6 +25,7 @@ export function encodeBuild(b: CarBuild): string {
   if (b.tyre) out.tyre = b.tyre;
   if (b.lubrication) out.lubrication = b.lubrication;
   if (b.driveline) out.driveline = 'design' in b.driveline ? { code: encodeDriveline(b.driveline.design) } : b.driveline;
+  if (b.brakes) out.brakes = { code: encodeBrakes(b.brakes.design) };
   return toBase64Url(JSON.stringify(out));
 }
 
@@ -54,6 +56,7 @@ export function decodeBuildRaw(text: string): Record<string, unknown> | null {
     gearbox: unwrap(own(raw, 'gearbox'), decodeGearboxDesign),
     suspension: unwrap(own(raw, 'suspension'), decodeChassis),
     driveline: unwrap(own(raw, 'driveline'), decodeDriveline),
+    brakes: unwrap(own(raw, 'brakes'), decodeBrakes),
   };
 }
 

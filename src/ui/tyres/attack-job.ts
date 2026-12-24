@@ -5,7 +5,7 @@
 
 import { CARS } from '../../data/cars.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { lapAwdDrive, lapCarDrive } from '../../data/car-drive.ts';
 import { SUMP_CARS } from '../../data/sump-cars.ts';
 import { attackSpec } from '../../lubrication/attack-scenario.ts';

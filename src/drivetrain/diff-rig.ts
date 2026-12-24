@@ -20,10 +20,12 @@ import type { BrakeControlDef } from './driveline-record.ts';
 import {
   DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT,
 } from './final-drive.ts';
-import { SLIP } from './solver.ts';
+import { handOverNm } from './held-engine.ts';
+import { LOCKED, SLIP } from './solver.ts';
 import type { DifferentialDef } from './spec.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
+import { roadLoadN } from '../vehicle/road-load.ts';
 import { SURFACE_MU, type RoadSurfaceId, type SurfaceId } from '../vehicle/surface.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../vehicle/wheel-bus.ts';
@@ -37,19 +39,21 @@ export const DIFF_DEVICES: readonly DiffDevice[] = ['open', 'plate', 'helical', 
 /** What a wheel stands on; the differential page offers dry, ice and air, the drivetrains' pages all of them. */
 export type WheelGround = RoadSurfaceId | 'air';
 
-/** The scene's step, s: the core tests' 1/3000 s. */
+/** The scene's step, s: the core tests' 1/3000 s. @source drivetrains/numerics */
 export const RIG_STEP = 1 / 3000;
-/** The engine's held speed, rpm, and the time the clutch takes to close, s (the core tests' launch). */
+/** The engine's held speed, rpm, and the time the clutch takes to close, s (the core tests' launch). @source drivetrains/rig-drivers */
 export const RIG_RPM = 2000;
+/** @source drivetrains/rig-drivers */
 export const CLUTCH_CLOSE_S = 1.5;
 /**
  * On a grade the front brakes hold the car while the clutch closes and the spinning wheel comes up to speed, s: that
  * spin-up passes extra torque to the other wheel for a moment, which the steady picture is not about.
+ * @source drivetrains/rig-drivers
  */
 export const HILL_HOLD_S = 3;
-/** Brake torque on each wheel while the car stands, N·m. */
+/** Brake torque on each wheel while the car stands, N·m. @source drivetrains/rig-drivers */
 const HOLD_NM = 3000;
-/** Clamping of the sleeve in first, N; a dual-clutch box's waiting sleeve too. */
+/** Clamping of the sleeve in first, N; a dual-clutch box's waiting sleeve too. @source drivetrains/rig-drivers */
 const SLEEVE_N = 600;
 const RAD = Math.PI / 30;
 
@@ -171,6 +175,8 @@ export class DiffRig {
   private inputNm: number | null = null;
   /** The hill hold lets go as soon as the axle pulls more than the grade, not after HILL_HOLD_S. */
   holdToPull = false;
+  /** The foot eases the clutch in over the last of its slip (held-engine.ts), so the car settles at the engine's speed without a jolt; off where the scene measures how hard it pulls. */
+  easesIn = false;
   private gradeValue = 0;
   private radius: number | null = null;
   private going = false;
@@ -313,7 +319,7 @@ export class DiffRig {
   step(): void {
     const veh = this.veh;
     const since = veh.time - this.goneAt;
-    veh.solver.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.inputNm / this.ix.clutchNm, since / CLUTCH_CLOSE_S) : 0;
+    veh.solver.command[this.ix.clutch] = this.going ? Math.min(this.inputNm === null ? 1 : this.letInNm(this.inputNm) / this.ix.clutchNm, since / CLUTCH_CLOSE_S) : 0;
     if (this.holdToPull && this.holdS > 0 && this.pulls()) this.holdS = 0;
     // The hill hold is the free axle's: brakes on the driven one would hold the wheels the scene is about.
     const hold = !this.going ? HOLD_NM : 0;
@@ -332,6 +338,18 @@ export class DiffRig {
     this.brakes?.afterStep(b, RIG_STEP);
     this.roads[0] += RIG_STEP * v0l;
     this.roads[1] += RIG_STEP * v0r;
+  }
+
+  /** What the clutch lets in of the pedal's torque, N·m: up to all of it, less while the foot eases it in (easesIn). */
+  private letInNm(inputNm: number): number {
+    const { solver, bus } = this.veh;
+    const { clutch } = this.ix;
+    if (!this.easesIn || solver.state[clutch] === LOCKED) return inputNm;
+    const { chassis, cd } = this;
+    const { roadLoad } = chassis.spec;
+    // How far the car goes for a radian of the crank, m.
+    const reach = bus.rEff[cd.driven[0]]! / (cd.gears[0]!.ratio * cd.axle.ratio);
+    return handOverNm(inputNm, roadLoadN(roadLoad, chassis.v, chassis.gradeRad) * reach, solver.slip[clutch]!, RIG_RPM * RAD, roadLoad.massKg * reach * reach);
   }
 
   /** Whether the driven tyres push harder than the grade and the rolling resistance hold the car back. */

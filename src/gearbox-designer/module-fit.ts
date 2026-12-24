@@ -13,11 +13,11 @@ import { handRatios } from './to-spec.ts';
 export type ModuleKey = 'module' | 'lowModule' | 'mainModule';
 export const isModuleKey = (key: string): key is ModuleKey => key === 'module' || key === 'lowModule' || key === 'mainModule';
 
-/** The panel's grid of modules, mm (constraints.ts moduleRange). */
+/** The panel's grid of modules, mm (constraints.ts moduleRange). @source gearboxes/numerics */
 const GRID = 0.05;
 const onGrid = (k: number): number => Number((k * GRID).toFixed(2));
 
-/** The same teeth at another module, its face within 6–14 modules; null where no helix closes the centre distance. */
+/** The same teeth at another module, its face within 6–14 modules; null where no helix closes the centre distance. @source gearboxes/face-width-range */
 export function recut(d: GearboxDesign, p: PairSetting, module: number): PairSetting | null {
   const out: PairSetting = { ...p, module, faceWidth: Math.min(14 * module, Math.max(6 * module, p.faceWidth)) };
   return spans(out, d.centreMm, d.pressureAngle) ? out : null;

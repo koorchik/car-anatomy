@@ -17,6 +17,7 @@ import { cross, dist, dot, mirrorY, scale, sub, unit } from './vec.ts';
 /** A rocker point in the rocker's frame: its offset along the axis, and its arm square to it at design. */
 interface ArmPoint { along: Vec3; r: Vec3; nr: Vec3 }
 
+/** @source suspension/rocker */
 export class Rocker {
   readonly spec: RockerSpec;
   readonly n: Vec3;

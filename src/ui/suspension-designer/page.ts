@@ -42,6 +42,7 @@ import { IntoCar } from '../widgets/into-car.ts';
 import { ControlsPanel } from './controls.ts';
 import { optionLabel } from './params.ts';
 import { DesignerResults, type DesignCurves } from './results.ts';
+import { carOfDesign, designStart } from './starts.ts';
 import { designerTitle } from './title.ts';
 import './designer.css';
 
@@ -55,10 +56,10 @@ const PANEL_CLOSED = 'panel-closed';
 /** The designer's address for a design. */
 export const chassisDesignerRoute = (design: ChassisDesign): RouteTarget => ({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
 
-/** The design an address names: #/suspensions/designer/from/<preset> or #/suspensions/designer/<code>; null for none. */
+/** The design an address names: #/suspensions/designer/from/<preset, car or type> (starts.ts) or #/suspensions/designer/<code>; null for none. */
 export function designFromPath(path: readonly string[]): ChassisDesign | null {
   const [first, second] = path;
-  if (first === 'from') return second ? (chassisPreset(second)?.design() ?? null) : null;
+  if (first === 'from') return second ? (designStart(second)?.design ?? null) : null;
   return first ? decodeChassis(first) : null;
 }
 
@@ -90,7 +91,7 @@ export function modelKey(d: ChassisDesign): string {
       return NaN;
     }
   };
-  return JSON.stringify([geometryKey(f, 'F', d.drive, d.wheelbaseMm), geometryKey(r, 'R', d.drive, d.wheelbaseMm), d.wheelbaseMm, d.frontShare, f.barMm > 0, r.barMm > 0, wire('F'), wire('R')]);
+  return JSON.stringify([geometryKey(f, 'F', d.drive, d.wheelbaseMm), geometryKey(r, 'R', d.drive, d.wheelbaseMm), d.wheelbaseMm, d.frontShare, f.barMm, r.barMm, wire('F'), wire('R')]);
 }
 
 interface Evaluation {
@@ -152,6 +153,8 @@ export class SuspensionDesignerPage {
   /** The design the visitor started from (a preset, a link, the reset): the ghost of the graphs. */
   private base: Evaluation = this.ev;
   private baseCurves: DesignCurves | null = null;
+  /** The design a preset, a link or the reset brought: whose car it is stands in the title while the visitor changes it. */
+  private origin: ChassisDesign = DEFAULT_CHASSIS;
   /** The figures before the control being moved was first touched, to say what moving it did. */
   private before: { key: string; metrics: Metric[] } | null = null;
   private model: SpecChassisModel | null = null;
@@ -237,8 +240,8 @@ export class SuspensionDesignerPage {
   private show(route: Route, wanted: ChassisDesign | null, first: boolean): void {
     if (wanted) {
       // The page's own address coming back (Back, or a reload) keeps the visitor's ghost.
-      // A design carried from a page's Setup panel comes with its note.
-      const note = takeNote();
+      // A design carried from a page's Setup panel comes with its note, one named by its id with its own.
+      const note = takeNote() || (route.path[0] === 'from' ? (designStart(route.path[1] ?? '')?.note ?? '') : '');
       if (!sameDesign(wanted, this.ev.design)) this.setDesign(wanted, note);
       else {
         if (note) this.panel.setNote(note);
@@ -328,6 +331,7 @@ export class SuspensionDesignerPage {
     }
     this.ev = ev;
     this.base = ev;
+    this.origin = resolved;
     this.baseCurves = null;
     this.before = null;
     this.panel.clearEffects();
@@ -382,7 +386,7 @@ export class SuspensionDesignerPage {
   private writeTitle(): void {
     if (!this.shown) return;
     const { design, perf, character, diagnoses } = this.ev;
-    this.ctx.title.set({ ...designerTitle({ design, perf, character, diagnoses, actions: this.intoCar.actions() }), ...this.intoCar.title() });
+    this.ctx.title.set({ ...designerTitle({ design, car: carOfDesign(design, this.origin), perf, character, diagnoses, actions: this.intoCar.actions() }), ...this.intoCar.title() });
   }
 
   /** 'Save for comparison': the design shown becomes the pale ghost of the graphs, as a preset or a link does. */

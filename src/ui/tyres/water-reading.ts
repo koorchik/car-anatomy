@@ -23,7 +23,7 @@ export const WATER_OPENS: TyreSettings = { ...DEFAULT_SETTINGS, water: PUDDLE };
 export const waterStateOf = (type: TyreId, query: Readonly<Record<string, string>>): CompareState =>
   allowed({ ...stateOf({ ...query, g: 'wet' }, WATER_OPENS), types: [type], surface: 'wet', differ: DEFAULT_STATE.differ, axle: 0 });
 
-export const waterQueryOf = (state: CompareState): ReturnType<typeof queryOf> => queryOf(state, WATER_OPENS);
+export const waterQueryOf = (state: CompareState, now: Readonly<Record<string, string>> = {}): ReturnType<typeof queryOf> => queryOf(state, now, WATER_OPENS);
 
 export interface WaterReading {
   readonly type: TyreId;

@@ -28,7 +28,7 @@ export interface ChassisDiagnostic {
 
 const DEG = 180 / Math.PI;
 
-/** Thresholds of the plan's table. */
+/** Thresholds of the plan's table. @source suspension/diagnosis-limits */
 export const DIAGNOSIS_LIMITS = {
   /** An oversteering car below this critical speed is unstable, m/s (160 km/h). */
   criticalSpeedMs: 160 / 3.6,
@@ -66,7 +66,8 @@ export const DIAGNOSIS_LIMITS = {
 
 const fmt = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-/** The engineering diagnoses of a design, worst first; the steering's figures (evaluateSteering) add its own. */
+/** The engineering diagnoses of a design, worst first; the steering's figures (evaluateSteering) add its own.
+ *  @source suspension/diagnosis-limits */
 export function diagnoseChassis(d: ChassisDesign, perf: ChassisPerformance, steering: SteeringPerformance | null = null): ChassisDiagnostic[] {
   const out: ChassisDiagnostic[] = [];
   const add = (id: string, severity: Severity, title: string, text: string, fix?: string): void => {
@@ -297,15 +298,18 @@ export interface ChassisCharacter {
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
-/** Weighted acceleration that counts as fully comfortable and as not at all, m/s² (ISO 2631-1's bands). */
+/** Weighted acceleration that counts as fully comfortable and as not at all, m/s² (ISO 2631-1's bands).
+ *  @source suspension/comfort-bands */
 const COMFORT_AW: readonly [number, number] = [0.315, 1.25];
-/** Grip left on a bad road that counts as none and as all of it (ours). */
+/** Grip left on a bad road that counts as none and as all of it (ours). @source suspension/diagnosis-limits */
 const GRIP_RANGE: readonly [number, number] = [0.9, 1];
-/** Roll gradients that count as full control and as none, rad per g (ours: 1.5 and 6°/g). */
+/** Roll gradients that count as full control and as none, rad per g (ours: 1.5 and 6°/g).
+ *  @source suspension/diagnosis-limits */
 const ROLL_RANGE: readonly [number, number] = [1.5 / DEG, 6 / DEG];
-/** Body damping that counts as no control and as full (ours). */
+/** Body damping that counts as no control and as full (ours). @source suspension/diagnosis-limits */
 const ZETA_RANGE: readonly [number, number] = [0.1, 0.3];
 
+/** @source suspension/diagnosis-limits */
 export function chassisCharacter(perf: ChassisPerformance): ChassisCharacter {
   const comfort = clamp01(Math.log(COMFORT_AW[1] / perf.comfortAw) / Math.log(COMFORT_AW[1] / COMFORT_AW[0]));
   const grip = clamp01((perf.roughGrip - GRIP_RANGE[0]) / (GRIP_RANGE[1] - GRIP_RANGE[0]));

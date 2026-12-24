@@ -2,8 +2,14 @@
 // diagnoses and the character of the ride (diagnostics.ts), and the figures of "what this changes" (sensitivity.ts). The
 // model of the chassis itself holds no text; the page of the designer (P8c) registers this with its own words.
 export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
-  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число керма теж, де воно відоме, а решта керма типова.':
-    'A real car of the catalog: layout, masses and dimensions from the maker, but typical hardpoints, springs and dampers. The turning circle is the published one, so is the steering ratio where it is known, and the rest of the steering is typical.',
+  'Кермові тяги перед колесами': 'Steering linkage ahead of the wheels',
+  'Чи стоять рульові важелі й тяги перед віссю, а не за нею. Береться з даних авто.':
+    'Whether the steering arms and rods stand ahead of the axle rather than behind it. Comes from the car’s data.',
+  '{car}, змінено': '{car}, changed',
+  '{car} зі сторінки підвіски. Чого виробник не публікує, те типове: точки кріплення, пружини, амортизатори.': '{car} from its suspension page. What the maker does not publish is typical: the hardpoints, springs and dampers.',
+  'Типове авто сторінки «{page}».': 'The typical car of the page “{page}”.',
+  'Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число й підсилювач керма та діаметри стабілізаторів теж, де їх називає документ, а решта керма типова.':
+    'A real car of the catalog: layout, masses and dimensions from the maker, but typical hardpoints, springs and dampers. The turning circle is the published one, so are the steering ratio, the power assistance and the anti-roll bar diameters where a document gives them, and the rest of the steering is typical.',
   'Комфортний седан': 'Comfortable sedan',
   "Задній привід, подвійні важелі спереду й багаторичажна ззаду, м'які амортизатори.":
     'Rear-wheel drive, double wishbones in front and a multilink at the rear, soft shock absorbers.',
@@ -147,7 +153,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Частка перенесення спереду': 'Front share of the load transfer',
   'Недостатня поворотність': 'Understeer',
   'Межа на скідпеді': 'Skidpad limit',
-  'Гальмівний шлях 100–0': 'Braking distance 100–0',
+  'Гальмівний шлях 100–0, ідеальна ABS': 'Braking distance 100–0, ideal ABS',
   'Межа гальмування без ABS': 'Braking limit without ABS',
   'Тангаж на гальмах': 'Pitch under braking',
   'Поріг перекидання': 'Rollover threshold',
@@ -251,6 +257,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Частота F / R': 'Frequency F / R',
   'Небезпечно': 'Dangerous',
   'Увага': 'Warning',
+  'Примітки': 'Notes',
   'Діагнози': 'Diagnoses',
   'чисто': 'clear',
   'У 3D поки лише колеса: {axles}': 'The 3D shows only wheels so far: {axles}',
@@ -519,8 +526,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'ліве заднє': 'rear left',
   'праве заднє': 'rear right',
   'кН': 'kN',
-  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше. Гальмівний шлях — для ідеального ABS, розвалу коліс він не враховує. Обидві цифри — для порівняння дизайнів: з тестами журналів вони розходяться до 27 %, а напівсліки гальмують тут помітно коротше за справжні.':
-    'Understeer is an estimate: the suspension and steering compliance is illustrative and the same for all cars, and the tire compound is the same on both axles. The skidpad limit leaves out the drag of the tires in the turn, so in the “Cornering at speed” scene the same car mostly holds 10–20% less. The stopping distance is for an ideal ABS and leaves out the camber of the wheels. Both figures are for comparing designs: they differ from magazine tests by up to 27%, while semi-slicks stop noticeably shorter here than real ones do.',
+  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше. Гальмівний шлях — для ідеального ABS, розвалу коліс він не враховує. Обидві цифри — для порівняння дизайнів: з тестами журналів вони розходяться до 25 %, а напівсліки гальмують тут помітно коротше за справжні.':
+    'Understeer is an estimate: the suspension and steering compliance is illustrative and the same for all cars, and the tire compound is the same on both axles. The skidpad limit leaves out the drag of the tires in the turn, so in the “Cornering at speed” scene the same car mostly holds 10–20% less. The stopping distance is for an ideal ABS and leaves out the camber of the wheels. Both figures are for comparing designs: they differ from magazine tests by up to 25%, while semi-slicks stop noticeably shorter here than real ones do.',
   'Шини й розподіл ваги': 'Tires and weight split',
   'Перенесення ваги': 'Weight transfer',
   'Розвал на крені': 'Camber in roll',

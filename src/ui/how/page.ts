@@ -28,7 +28,7 @@ import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { SECTIONS } from '../../shell/registry.ts';
 import { CONTEXT_KEYS, type SectionId } from '../../shell/routes.ts';
-import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
+import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, ViewRefusals, Viewport } from '../../shell/section.ts';
 import { HowControls, stepExtraHtml } from './controls.ts';
 import { howKeyContext, howKeys } from './how-keys.ts';
 import { drives, HowLive, isLive } from './live.ts';
@@ -36,9 +36,10 @@ import { onward } from './onward.ts';
 import { addAll, allSection, othersHtml } from './others.ts';
 import type { HowScene } from './scene.ts';
 import type { HowRoad } from './road.ts';
-import { fullestReading, ROAD_KEY_CONTEXT, RoadControls, roadControlsHtml, roadFigures, roadKeys, writeRoadFigures } from './road-controls.ts';
-import { HUMP_FACTOR, isRoadStep, newRoadChoice, newRoadReading, ROAD_READY_FROM, roadTime } from './road-steps.ts';
+import { fullestReading, RoadControls, roadControlsHtml, roadFigures, roadKeys, writeRoadFigures } from './road-controls.ts';
+import { HUMP_FACTOR, isRoadStep, newRoadChoice, newRoadReading, ROAD_READY_FROM, ROAD_STEP_IDS, roadTime } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep, type HowStepId } from './steps.ts';
+import { TurnDials, type DialRoom } from './turn-dials.ts';
 import { DOOR_SECTIONS, doorLabel, doorsHtml, overviewDoor, standsWords, wholeHtml, type DoorSection } from './whole.ts';
 import './how.css';
 
@@ -50,23 +51,34 @@ const PANEL_W = 380;
 const WIDEST_ALL = '0'.repeat(22);
 /** The same for the number on a door of the last step. */
 const WIDEST_COUNT = 888;
+/** The camera has flown to the next step by then (Stage.focus). */
+const LANDED_MS = 900;
+/** The row of tools over the sheet of a phone, with the gap under it, px. */
+const TOOLS_H = 62;
 /** A swipe over the card: this far, and at least twice as far across as along. */
 const SWIPE_PX = 50;
 
-/** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. */
-const loadScene = () =>
+/** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. The loader starts it (car/load.ts). */
+export const loadScene = () =>
   Promise.all([
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./scene.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./about.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./figures.ts')),
+    withDictionaries(['how', 'car', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records', 'driving'], () => import('./scene.ts')),
+    withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records'], () => import('./about.ts')),
+    withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records'], () => import('./figures.ts')),
   ]);
 
-/** Steps 7 to 9 on the road: the car builder's evaluation comes with it, and so do its words. */
-const loadRoad = () =>
-  withDictionaries(
-    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
-    () => import('./road.ts'),
-  );
+/** The steps whose part stands inside a closed engine, gearbox or axle: the whole car shows a wall there. */
+const INSIDE: ReadonlySet<HowStepId> = new Set(['fuel', 'piston', 'crank', 'clutch', 'gears', 'differential']);
+/** The steps told on a wheel, which the mechanism draws as a bare circle. */
+const ON_WHEEL: ReadonlySet<HowStepId> = new Set(['differential', 'tyre', 'brakes']);
+
+/** The views that show nothing of what a step speaks of. */
+export const refusedViews = (id: HowStepId): ViewRefusals => ({
+  ...(INSIDE.has(id) ? { solid: t('Те, про що йдеться на цьому кроці, сховане всередині: ззовні його не видно.') } : {}),
+  ...(ON_WHEEL.has(id) ? { mechanism: t('У цьому вигляді від колеса видно лише обвід, а на цьому кроці важливо бачити його цілим.') } : {}),
+});
+
+/** Steps 7 to 9 on the road; its runs come from a worker (road-runner.ts). */
+const loadRoad = () => withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common'], () => import('./road.ts'));
 
 /** The TitleBlock of a step: the route's name, its car, and the steps on both sides. */
 export function howTitle(at: number): TitleState {
@@ -100,6 +112,7 @@ export const howCardHtml = (at: number, all?: string, car = HOW_CAR, count: (sec
     at,
     count: HOW_STEPS.length,
     counter: t('Крок {n} з {count}', { n: at + 1, count: HOW_STEPS.length }),
+    footCounter: true,
     title: HOW_STEPS[at]!.title(),
     text: HOW_STEPS[at]!.text(),
     more: HOW_STEPS[at]!.id === 'whole' ? doorsHtml(car, count) : othersHtml(HOW_STEPS[at]!, all),
@@ -113,7 +126,7 @@ export function swipeMove(dx: number, dy: number): 'prev' | 'next' | null {
 }
 
 const panelHtml = (): string => `<div class="panel-scroll how-panel" id="how-panel" tabindex="0">
-    <p>${t('Маршрут стоїть на одному авто від першого до останнього кроку: BMW M3 (E30). Його двигун, коробка, кардан і диференціал стоять один за одним, тож шлях сили видно як лінію. Зчеплення тут із педаллю, а циліндрів чотири.')}</p>
+    <p>${t('Увесь маршрут, від першого кроку до останнього, показано на одному авто: BMW M3 (E30). Його двигун, коробка, довгий вал до задніх коліс (кардан) і диференціал стоять один за одним, тож шлях сили — одна лінія. Зчеплення тут із педаллю, а циліндрів чотири.')}</p>
     <p>${t('На останньому кроці замість нього можна поставити інше.')}</p>
     <p>${t('Більшість сучасних авто влаштовані інакше: двигун стоїть упоперек, а сила йде на передні колеса.')}</p>
     <div id="how-from"></div>
@@ -137,6 +150,10 @@ export class HowPage {
    * only what a page mounts with), so the page takes its own off when it leaves.
    */
   private notice: StatusCard | null = null;
+  /** The engine and a wheel in the picture of the gearbox's step, the room they have, and how long that step has been shown, s. */
+  private dials!: TurnDials;
+  private dialRoom: DialRoom = { left: 0, right: 0, top: 0, bottom: 0 };
+  private onStep = 0;
   /** The visitor has seen the car whole before the first flight. */
   private opened = false;
   private borrowed: Array<() => void> = [];
@@ -164,6 +181,12 @@ export class HowPage {
     card.setAttribute('aria-live', 'polite');
     ctx.slots.status.add(card);
     this.card = card;
+    const dials = document.createElement('div');
+    dials.className = 'how-dials';
+    dials.setAttribute('aria-hidden', 'true');
+    dials.hidden = true;
+    card.before(dials);
+    this.dials = new TurnDials(dials);
     card.addEventListener('click', (event) => {
       const move = (event.target as Element).closest<HTMLButtonElement>('[data-demo-move]')?.dataset.demoMove;
       if (move === 'prev' || move === 'next') this.go(move);
@@ -182,7 +205,7 @@ export class HowPage {
     let down: { id: number; x: number; y: number } | null = null;
     card.addEventListener('pointerdown', (event) => {
       // A slider or another control of the step takes the finger itself.
-      const control = (event.target as Element).closest('input, [role="slider"], .how-gas, .how-others');
+      const control = (event.target as Element).closest('input, [role="slider"], .how-gas, .how-others, .how-doors');
       down = event.pointerType !== 'mouse' && !control ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     });
     card.addEventListener('pointerup', (event) => {
@@ -193,7 +216,7 @@ export class HowPage {
     });
     card.addEventListener('pointercancel', () => (down = null));
     ctx.view.onChange((mode) => this.scene?.setView(mode));
-    ctx.keys.bind(ROAD_KEY_CONTEXT, roadKeys(() => this.press()));
+    for (const step of ROAD_STEP_IDS) ctx.keys.bind(howKeyContext(step), roadKeys(step, () => this.press()));
     // The card is on the screen before the site's font may be: its tallest step is measured again in the font that came.
     document.fonts.addEventListener('loadingdone', () => {
       const before = card.style.minHeight;
@@ -223,9 +246,14 @@ export class HowPage {
     const moved = at !== this.at;
     const from = HOW_STEPS[this.at]!.id;
     this.at = at;
+    if (first || moved) this.onStep = 0;
+    // The card of a part the visitor clicked speaks of the picture before: here it would lie over the step's own part.
+    if (moved) this.ctx.slots.partCard.hidden = true;
     const { id } = HOW_STEPS[at]!;
     if (isLive(id)) this.live.enter(id);
     if (first) this.show();
+    // A part inside its housing is seen in the X-ray, whatever the step before was looked at in.
+    this.ctx.view.refuse(refusedViews(id));
     this.draw();
     this.ctx.time.refresh();
     if (first || moved) this.startRoadStep();
@@ -233,11 +261,7 @@ export class HowPage {
     if (drives(id) && (first || (moved && !drives(from)))) this.ctx.time.open('real');
     if (this.scene) {
       if (first) this.stand();
-      else if (moved) {
-        // The card of a part the visitor clicked belongs to the step they leave, as to a system in the overview.
-        this.ctx.slots.partCard.hidden = true;
-        this.scene.show(HOW_STEPS[at]!);
-      }
+      else if (moved) this.scene.show(HOW_STEPS[at]!);
       // The card was drawn before the stage: the route's own car may be back on it.
       if (id === 'whole') this.wholeStands(null);
       this.readyRoad();
@@ -263,11 +287,28 @@ export class HowPage {
       : null;
     if (step.id === 'whole') this.wireWhole(extra);
     this.card.scrollTop = 0;
+    this.watchText();
     if (pressed) {
       const button = (move: string) => this.card.querySelector<HTMLButtonElement>(`[data-demo-move="${move}"]:not(:disabled)`);
       (button(pressed) ?? button(pressed === 'next' ? 'prev' : 'next'))?.focus();
     }
     if (this.scene) this.countFor(step);
+  }
+
+  /** Whether the step's words go on below their edge, where a phone draws no scrollbar: the last line then fades out (how.css). */
+  private textSize: ResizeObserver | null = null;
+
+  private watchText(): void {
+    this.textSize ??= new ResizeObserver(() => this.tellMore());
+    this.textSize.disconnect();
+    const text = this.card.querySelector('.demo-card-text')!;
+    this.textSize.observe(text);
+    text.addEventListener('scroll', () => this.tellMore(), { passive: true });
+  }
+
+  private tellMore(): void {
+    const text = this.card.querySelector('.demo-card-text');
+    text?.toggleAttribute('data-more', text.scrollHeight - text.clientHeight - text.scrollTop > 2);
   }
 
   /** The car on the last step: the route's own until the 3D has come. */
@@ -324,8 +365,9 @@ export class HowPage {
   }
 
   /**
-   * 'All engines: 132' for the row's end, from the section's catalogue, as the home page's cards have it: once the page is idle,
-   * and after the 3D, which the visitor is waiting for. A catalogue that does not come leaves the row its chips.
+   * 'All engines: 132' for the row's end, from the section's catalogue, as the home page's cards have it: once the camera
+   * has landed and the page is idle, for a catalogue takes the main thread for a moment, and after the 3D, which the
+   * visitor is waiting for. A catalogue that does not come leaves the row its chips.
    */
   private count(section: SectionId): void {
     if (this.all.has(section)) return;
@@ -347,8 +389,7 @@ export class HowPage {
           console.error(error);
         });
     };
-    if ('requestIdleCallback' in window) requestIdleCallback(fetch, { timeout: 1200 });
-    else setTimeout(fetch, 200);
+    setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(fetch, { timeout: 1200 }) : fetch()), LANDED_MS);
   }
 
   /** Under the step's text: the thing to try, once its control is on the page, and the control. */
@@ -363,7 +404,7 @@ export class HowPage {
     const { id } = HOW_STEPS[this.at]!;
     const road = isRoadStep(id);
     this.pressed = false;
-    this.ctx.keys.use([road ? ROAD_KEY_CONTEXT : howKeyContext(id)]);
+    this.ctx.keys.use([howKeyContext(id)]);
     // The hump is over in a tenth of a second: slowed down from the start, the other two in their own time.
     if (!road) return;
     this.ctx.time.open(id === 'spring' ? 'slowdown' : 'real', HUMP_FACTOR);
@@ -434,7 +475,7 @@ export class HowPage {
     } catch (error) {
       console.error(error);
       this.loading = null;
-      notice.set({ text: t('Не вдалося завантажити модель. Слова кроків читаються й без неї.'), tone: 'bad' });
+      notice.set({ text: t('Не вдалося завантажити модель. Тексти кроків можна читати й без неї.'), tone: 'bad' });
       return;
     }
     notice.show(false);
@@ -493,6 +534,7 @@ export class HowPage {
     this.roadControls = null;
     this.notice?.show(false);
     this.ctx.slots.partCard.hidden = true;
+    this.ctx.view.refuse(null);
     for (const giveBack of this.borrowed.reverse()) giveBack();
     this.borrowed = [];
   }
@@ -501,6 +543,16 @@ export class HowPage {
     this.scene?.frame(dt);
     this.controls.frame(dt);
     this.read();
+    this.turnDials(dt);
+  }
+
+  /** Once the camera has landed: on its way the shafts run across the picture. */
+  private turnDials(dt: number): void {
+    this.onStep += dt;
+    const ends = this.onStep * 1000 > LANDED_MS ? this.scene?.shaftEnds() : null;
+    if (!ends) return this.dials.hide();
+    const { crank, wheel } = this.live.shown;
+    this.dials.frame(dt, { engine: crank, wheel }, ends, this.dialRoom);
   }
 
   layout(viewport: Viewport): PanelSizes {
@@ -515,6 +567,12 @@ export class HowPage {
     const dash = sheet && this.shown ? this.card.offsetHeight : 0;
     const title = this.ctx.slots.title.parent.getBoundingClientRect().bottom;
     const cover = !this.shown ? undefined : sheet ? { top: title } : { left: this.card.getBoundingClientRect().right };
+    this.dialRoom = {
+      left: cover?.left ?? 0,
+      right: viewport.width - (!viewport.small && this.ctx.panels.isOpen('right') ? PANEL_W : 0),
+      top: title,
+      bottom: viewport.height - dash - (sheet ? TOOLS_H : 0),
+    };
     return { right: PANEL_W, left: 0, dash, cover, rightLabel: t('Про маршрут') };
   }
 
@@ -559,7 +617,7 @@ export class HowPage {
       const why = t('Двигун і колеса крутяться разом зі звуком, тож сповільнити тут можна лише картинку: для цього є «Наочно».');
       return { modes: ['real', 'readable'], unavailable: { slow: why, slowdown: why } };
     }
-    const why = t('На цьому кроці двигун крутиться сповільнено, щоб кожен рух було видно.');
+    const why = t('На цьому кроці двигун крутиться сповільнено, щоб було видно кожен рух.');
     return isLive(id) ? { modes: ['slow'], unavailable: { readable: why, real: why, slowdown: why } } : { modes: ['readable'], unavailable: { slow: why, real: why, slowdown: why } };
   }
 }

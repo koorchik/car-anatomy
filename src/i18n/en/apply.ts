@@ -1,17 +1,15 @@
 // The catalogue is written in the source language. In English its text is swapped before anything reads it.
 
 import type { CatalogueEntry, EngineFacts, PageVariants } from '../../designer/catalogue.ts';
-import { ENGINE_TEXT_EN } from './engines.ts';
-import { VARIANT_TEXT_EN } from './variants.ts';
+import type { EngineRecordsEn } from './engine-records.ts';
 
-const applyFacts = (facts: EngineFacts, id: string): void => {
-  const text = VARIANT_TEXT_EN[id];
-  if (text) Object.assign(facts, text);
-};
-
-export function applyEnglish(catalogue: CatalogueEntry[], variants: Record<string, PageVariants>): void {
+export function applyEnglish(catalogue: CatalogueEntry[], variants: Record<string, PageVariants>, english: EngineRecordsEn): void {
+  const applyFacts = (facts: EngineFacts, id: string): void => {
+    const text = english.variants[id];
+    if (text) Object.assign(facts, text);
+  };
   for (const entry of catalogue) {
-    const text = ENGINE_TEXT_EN[entry.id];
+    const text = english.pages[entry.id];
     if (text) {
       entry.title = text.title;
       entry.example = text.example;

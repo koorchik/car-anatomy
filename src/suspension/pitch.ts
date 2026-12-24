@@ -16,7 +16,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
-import { ChassisSim } from './chassis-sim.ts';
+import type { ChassisSim } from './chassis-sim.ts';
+import { PrescribedSim } from './prescribed-sim.ts';
 import { antiGeometry } from './anti.ts';
 import { G } from './forces.ts';
 import { settleAt } from './statics.ts';
@@ -105,7 +106,7 @@ function shaftOf(chassis: Chassis, driveN: ArrayLike<number>, propshaft: boolean
 export function steadyPitch(
   chassis: Chassis,
   ax: number,
-  sim: ChassisSim = new ChassisSim(chassis),
+  sim: ChassisSim = new PrescribedSim(chassis),
   out: PitchState = newPitchState(),
   propshaft = true,
 ): PitchState | null {
@@ -136,20 +137,22 @@ export function steadyPitch(
   return out;
 }
 
-/** The textbook longitudinal load transfer to the front axle, m·(−a_x)·h/L, N (positive in braking). */
+/** The textbook longitudinal load transfer to the front axle, m·(−a_x)·h/L, N (positive in braking).
+ *  @source suspension/anti-geometry */
 export const textbookTransfer = (chassis: Chassis, ax: number): number => (-chassis.massKg * ax * chassis.cgHeightM) / chassis.wheelbaseM;
 
 /** The rear wheels' loads, left less right, N: what the propshaft's reaction does on a live axle. */
 export const rearSplitN = (s: PitchState): number => s.fz[2]! - s.fz[3]!;
 
-/** How far the scene goes looking for the tyres' limits, m/s². */
+/** How far the scene goes looking for the tyres' limits, m/s². @source suspension/anti-geometry */
 const LIMIT_SEARCH = { brake: 1.6 * G, drive: 1.2 * G };
 
 /**
  * The largest braking (negative) and drive (positive) acceleration the tyres hold at a standstill, m/s², by bisection
  * on the first impossible (or unsettled) state; 0.005 g fine.
+ * @source suspension/anti-geometry
  */
-export function pitchLimits(chassis: Chassis, sim: ChassisSim = new ChassisSim(chassis)): { brake: number; drive: number } {
+export function pitchLimits(chassis: Chassis, sim: ChassisSim = new PrescribedSim(chassis)): { brake: number; drive: number } {
   const ok = (ax: number): boolean => {
     const s = steadyPitch(chassis, ax, sim);
     return !!s && !s.impossible;
@@ -194,6 +197,7 @@ const SIDE_R = newWheelSample();
  * it: P + s·(1, −tanθ_KP) from the patch and W + u·(1, −tanθ_WC) from the wheel centre. These are the lines the anti
  * percentages are drawn with (a force through the patch reacts along the first, one through the wheel centre along
  * the second).
+ * @source suspension/anti-geometry
  */
 export function sideView(chassis: Chassis, k: 0 | 1, qL: number, qR: number, out: SideView = newSideView()): SideView {
   const L = SIDE_L;
@@ -242,7 +246,8 @@ function shiftedAxle(base: ChassisAxle, d: number): ChassisAxle {
   return out;
 }
 
-/** The chassis with the front anti-dive at `pct` per cent (the model's figure, anti.ts), everything else the same. */
+/** The chassis with the front anti-dive at `pct` per cent (the model's figure, anti.ts), everything else the same.
+ *  @source suspension/anti-geometry */
 export function withAntiDive(chassis: Chassis, pct: number): Chassis {
   const anti = antiGeometry(chassis).braking[0];
   const beta = chassis.spec.longitudinal.brakeFront;
@@ -252,7 +257,8 @@ export function withAntiDive(chassis: Chassis, pct: number): Chassis {
   return { ...chassis, axles: [shiftedAxle(chassis.axles[0], d), chassis.axles[1]] };
 }
 
-/** Points of a sweep of steady states along a_x: from the braking limit to the drive limit. */
+/** Points of a sweep of steady states along a_x: from the braking limit to the drive limit.
+ *  @source suspension/numerics */
 export const PITCH_SWEEP_POINTS = 41;
 
 /**
@@ -271,7 +277,7 @@ export class PitchSweep {
 
   constructor(chassis: Chassis, limits: { brake: number; drive: number }) {
     this.chassis = chassis;
-    this.sim = new ChassisSim(chassis);
+    this.sim = new PrescribedSim(chassis);
     const n = PITCH_SWEEP_POINTS;
     this.grid = Array.from({ length: n }, (_, i) => limits.brake + ((limits.drive - limits.brake) * i) / (n - 1));
   }

@@ -31,8 +31,12 @@ import { designDiff } from './vehicle.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, GEAR_COUNTS, ladder, type GearboxDesign, type GearboxType, type PairSetting } from './design.ts';
 import { clampToHold, clutchHoldNm } from './vehicle.ts';
 
-/** Porsche's US specifications give the 911 Carrera T's manual a 9.0 in (229 mm) clutch; the others take the core's 228 mm. */
+/**
+ * Porsche's US specifications give the 911 Carrera T's manual a 9.0 in (229 mm) clutch; the others take the core's 228 mm.
+ * @source gearboxes/published-clutch
+ */
 const PUBLISHED_CLUTCH_MM: Readonly<Record<string, number>> = { 'porsche-911-carrera-t-992': 229 };
+/** @source gearboxes/dry-clutch */
 const DEFAULT_CLUTCH_MM = 228;
 
 /** Progression that brings the ladder nearest these ratios, in the logarithm, to a hundredth. */
@@ -240,6 +244,7 @@ export const catalogueGearboxPresets = (): GearboxPreset[] =>
  * propshaft and may have a direct gear; a transaxle has neither, and its final drive's module is a crown wheel's on a
  * rear-wheel-drive car; a dual-clutch box has six to eight speeds and two wet clutches; a dog box four to six speeds, a
  * propshaft to the rear axle and spur pairs. Hand-set teeth belong to the old shafts and go back to the picker.
+ * @source gearboxes/designer-starts
  */
 export function withGearboxType(d: GearboxDesign, type: GearboxType): GearboxDesign {
   const drive = axleOutside(type) ? 'rwd' : d.drive;
@@ -281,6 +286,7 @@ export function withGearboxType(d: GearboxDesign, type: GearboxType): GearboxDes
  * picks the rest at the same centre (the record has 78 mm for the second shaft, which the designer does not have), and
  * lays the box out by its own rules (dct-layout.ts). The car is the site's 911 Carrera T record, whose mass is the
  * manual car's: the PDK car's extra weight is not in it. Not a copy of the record, so no factory figures.
+ * @source gearboxes/designer-starts
  */
 export function publishedRatioPresets(): GearboxPreset[] {
   const pdk = ALL_GEARBOXES.find((g) => g.id === 'dct')!;
@@ -319,7 +325,7 @@ export function publishedRatioPresets(): GearboxPreset[] {
   return [{ id: 'pdk-992', name, design: resolveGearboxDesign(d), record: pdk.id, note }];
 }
 
-/** The odd boxes of the plan. Their numbers are the designer's own, not a real car's. */
+/** The odd boxes of the plan. Their numbers are the designer's own, not a real car's. @source gearboxes/designer-starts */
 export function oddGearboxPresets(): GearboxPreset[] {
   const D = DEFAULT_GEARBOX_DESIGN;
   const civic = ALL_GEARBOXES.find((g) => g.car === 'civic-type-r-fk8')!;

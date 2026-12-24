@@ -20,7 +20,8 @@
 // d(α_f − α_r)/d(a_y/g), positive for understeer.
 
 import type { Chassis } from './chassis.ts';
-import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
+import { type ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
+import { PrescribedSim } from './prescribed-sim.ts';
 import { newWheelSample } from './axle-tables.ts';
 import { G, springForce } from './forces.ts';
 import { solveLinear } from './vec.ts';
@@ -63,13 +64,13 @@ export interface SteadyState {
   residual: number;
 }
 
-/** Steps the side force is raised in from rest. */
+/** Steps the side force is raised in from rest. @source suspension/numerics */
 const SETTLE_STEPS = 6;
-/** Largest acceleration left at a steady state. */
+/** Largest acceleration left at a steady state. @source suspension/numerics */
 const SETTLE_TOLERANCE = 1e-9;
 
 /** Solves the simulation for zero accelerations at `ay` from rest; throws if Newton does not get there. */
-export function settle(chassis: Chassis, ay: number, sim: ChassisSim = new ChassisSim(chassis)): SteadyState {
+export function settle(chassis: Chassis, ay: number, sim: ChassisSim = new PrescribedSim(chassis)): SteadyState {
   return settleAt(chassis, { ay }, sim);
 }
 
@@ -83,8 +84,9 @@ export interface SettleAt {
 /**
  * Solves the simulation for zero accelerations of its coordinates at `ay`, `ax` and speed `v` from rest, on the
  * surfaces and with the grip limit `sim` has; throws if Newton does not get there.
+ * @source suspension/chassis-dynamics
  */
-export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new ChassisSim(chassis)): SteadyState {
+export function settleAt(chassis: Chassis, at: SettleAt, sim: ChassisSim = new PrescribedSim(chassis)): SteadyState {
   const ay = at.ay ?? 0;
   const ax = at.ax ?? 0;
   sim.reset();
@@ -180,6 +182,7 @@ export interface AxleRollStiffness { springs: number; bar: number; beam: number;
  * Roll stiffness of axle `k` at rest: the roll moment the suspension puts on the body per radian of body roll, with
  * the wheels held (q_L = −y_L·φ, q_R = −y_R·φ), by central differences of the static elastic forces. The springs'
  * part counts their preload through the changing motion ratio, as the wheel rate of setup.ts does.
+ * @source suspension/axle-roll-stiffness
  */
 export function axleRollStiffness(chassis: Chassis, k: 0 | 1): AxleRollStiffness {
   const ax = chassis.axles[k];
@@ -252,6 +255,7 @@ export interface TransferTerms { elastic: number; geometric: number; unsprung: n
  * moment, Σ T_k·t_k + Σ m_s,k·g·h_rc,k·φ_s,k − m_s·g·h_s·φ = h_s·m·a_y − Σ m_u,k·a_y·(h_s − h_u,k) (the pendulum
  * from the contact patches' arms). With rigid tyres and h_wc = h_rc this is the textbook gradient m_s·h′/(ΣK_φ − m_s·g·h′)
  * and Milliken's split; the simulation settles where this model says to 3 % at small a_y (tests).
+ * @source suspension/axle-roll-stiffness
  */
 export function rollModel(chassis: Chassis): RollModel {
   const c = chassis;
@@ -317,7 +321,8 @@ export function rollModel(chassis: Chassis): RollModel {
   };
 }
 
-/** Lateral load transfer of both axles by Milliken's three terms at `ay` (linear at design, see rollModel). */
+/** Lateral load transfer of both axles by Milliken's three terms at `ay` (linear at design, see rollModel).
+ *  @source suspension/axle-roll-stiffness */
 export function millikenTransfer(chassis: Chassis, ay: number, model: RollModel = rollModel(chassis)): [TransferTerms, TransferTerms] {
   return model.transferPerAy.map((t) => ({
     elastic: t.elastic * ay,
@@ -340,6 +345,7 @@ export interface Understeer {
 /**
  * Slip angle at which the two tyres of an axle at loads (and inclinations) make side force `f`, rad: bisection on the
  * pure side force of the Magic Formula below the peak. NaN past the axle's peak.
+ * @source suspension/understeer
  */
 export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: number, gammaR: number, f: number): number {
   const o = newMfForces();
@@ -385,6 +391,7 @@ export function axleSlipAngle(tyre: Tyre, fzL: number, fzR: number, gammaL: numb
 /**
  * The axles' slip angles at the steady state of `ay`, from the Magic Formula at the steady wheel loads; with `camber`
  * the tyres also see their camber to the road.
+ * @source suspension/understeer
  */
 export function understeer(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre | AxleTyres; steady?: SteadyState } = {}): Understeer {
   const tyres = onBothAxles(options.tyre ?? chassisTyres(chassis));
@@ -396,7 +403,8 @@ export function understeer(chassis: Chassis, ay: number, options: { camber?: boo
   return { ay, alphaFront: alpha[0], alphaRear: alpha[1], angle: Math.sign(ay) * (alpha[1] - alpha[0]) };
 }
 
-/** Understeer gradient at `ay`, rad per g of lateral acceleration: d(α_f − α_r)/d(a_y/g) by a central difference. */
+/** Understeer gradient at `ay`, rad per g of lateral acceleration: d(α_f − α_r)/d(a_y/g) by a central difference.
+ *  @source suspension/understeer */
 export function understeerGradient(chassis: Chassis, ay: number, options: { camber?: boolean; tyre?: Tyre | AxleTyres } = {}): number {
   const d = 0.05 * G;
   const up = understeer(chassis, ay + d, options);
@@ -408,9 +416,10 @@ export function understeerGradient(chassis: Chassis, ay: number, options: { camb
  * The smallest lateral acceleration toward `maxAy` (a left turn when positive, a right one when negative) at which an
  * inner wheel leaves the road (its steady load reaches zero), m/s², and which wheel; null if none does before `maxAy`.
  * Bisection on settle().
+ * @source suspension/chassis-dynamics
  */
 export function liftOff(chassis: Chassis, maxAy = 1.5 * G): { ay: number; corner: number } | null {
-  const sim = new ChassisSim(chassis);
+  const sim = new PrescribedSim(chassis);
   // The inner wheels: the left ones in a left turn, the right ones in a right turn.
   const [front, rear] = maxAy >= 0 ? [0, 2] : [1, 3];
   const inner = (ay: number): { load: number; corner: number } => {

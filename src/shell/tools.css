@@ -62,14 +62,12 @@
   color: var(--bone-dim);
 }
 
-@media (min-width: 861px) and (min-height: 501px) {
-  .tool-row:has(.time-what:not([hidden])) {
-    row-gap: calc(var(--s-4) + var(--s-2));
-  }
+.tool-row:where(:not(.menus)):has(.time-what:not([hidden])) {
+  row-gap: calc(var(--s-4) + var(--s-2));
+}
 
-  .tool-row.speed-last:has(.time-what:not([hidden])) {
-    padding-bottom: calc(var(--s-2) + 12px);
-  }
+.tool-row.speed-last:where(:not(.menus)):has(.time-what:not([hidden])) {
+  padding-bottom: calc(var(--s-2) + 12px);
 }
 
 /* A page where nothing moves: the words alone, as tall as the buttons they stand for. */
@@ -83,7 +81,8 @@
 
 /* Why the mode clicked cannot be chosen: a note over the buttons, so that the row keeps its width, and over what
  * floats above the row (the first visit's hint). */
-.tool-speed {
+.tool-speed,
+.tool-group[data-group='view'] > .tool-group-body {
   position: relative;
 }
 
@@ -228,10 +227,9 @@
   position: absolute;
   z-index: 6;
   left: calc(var(--left-w, 0px) + 18px);
-  /* Under the TitleBlock, down to the tool row. A TitleBlock that reaches far down (a long list of variants) lifts the
-   * card over its foot, so that at least 180 px of it stay above the row rather than slide under the dash. */
-  top: min(calc(var(--title-bottom, 200px) + var(--s-3)), calc(100vh - var(--dash-h) - var(--tool-row-h, 60px) - 180px - var(--s-6)));
-  width: min(360px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 36px));
+  /* Under the page's name, down to the tool row, or to the dash where the row stands beside it (.demo-beside). */
+  top: calc(var(--title-bottom, 200px) + var(--s-3));
+  width: min(var(--demo-card-w, 360px), calc(100vw - var(--panel-w) - var(--left-w, 0px) - 36px));
   max-height: max(180px, calc(100vh - var(--title-bottom, 200px) - var(--dash-h) - var(--tool-row-h, 60px) - var(--s-6)));
   overflow-y: auto;
   padding: var(--s-3);
@@ -241,9 +239,66 @@
   box-shadow: var(--card-shadow);
 }
 
-/* The first visit's hint would show half its words from under the card: it waits until the card closes. */
-body.demo-open .parts-callout {
+/* A laptop's low window has width to spare: a wider card holds the step's words in fewer lines. */
+@media (min-width: 1280px) and (max-height: 820px) {
+  body {
+    --demo-card-w: 460px;
+  }
+}
+
+/* A card too tall for its window takes more room, a thing at a time, as far as it needs (demo-room.ts, CARD_ROOMS): first
+ * the tool row folds to its menu buttons beside the card, which then reaches down to the dash; then the dash folds; then
+ * the card is wide, its words and controls in two columns. */
+body.demo-beside .demo-card {
+  max-height: max(180px, calc(100vh - var(--title-bottom, 200px) - var(--dash-h) - 2 * var(--s-3)));
+}
+
+body.demo-beside .view-tools {
+  left: var(--demo-beside, 50vw);
+  max-width: calc(100vw - var(--panel-w) - var(--demo-beside, 50vw) - 18px);
+}
+
+body.demo-beside .tool-row .tool-group.open > .tool-group-body {
+  max-width: calc(100vw - var(--panel-w) - var(--demo-beside, 50vw) - 18px);
+}
+
+body.demo-wide {
+  --demo-card-w: clamp(600px, 58vw, 760px);
+}
+
+body.demo-wide .demo-card-body {
+  display: block;
+  columns: 2;
+  column-gap: var(--s-4);
+}
+
+body.demo-wide .demo-card-head {
+  margin-bottom: var(--s-2);
+}
+
+body.demo-wide .demo-card-body > .demo-card-title {
+  margin-top: 0;
+}
+
+body.demo-wide .demo-card-extra > * > * {
+  break-inside: avoid;
+}
+
+/* While the card is open the page keeps its name and gives the rest of the room to the step (demo-room.ts): the crumbs
+ * go with the title's other rows, and the first visit's hint, which would show half its words from under the card. */
+body.demo-open .parts-callout,
+body.demo-open .engine-name > .title-nav {
   display: none;
+}
+
+/* The dash under a step that does not use it, on a phone and where the card needs its room: --dash-h is 0, and nothing of
+ * it is left to see or to reach. Part of its room goes to a phone's sheet, for a chart under the words. */
+body.dash-folded {
+  --demo-sheet-max: 56vh;
+}
+
+body.dash-folded :is(.dash, .sump-dash, .cylinder-dash, .susp-dash, .dash-edge) {
+  visibility: hidden;
 }
 
 .demo-card-head,
@@ -257,6 +312,27 @@ body.demo-open .parts-callout {
 .demo-card-name {
   font-size: 12.5px;
   opacity: 0.8;
+}
+
+/* Close stands at the card's corner, and the step's name beside it, not under it: a line more for the words. */
+body:not(.demo-wide) .demo-card-head:has([data-demo-move='close']) {
+  display: block;
+}
+
+body:not(.demo-wide) .demo-card-head [data-demo-move='close'] {
+  float: right;
+  margin: 0 0 var(--s-1) var(--s-2);
+}
+
+/* The step's place among the others, where the card has given up the line with its name (phone.css). */
+.demo-card-foot-count {
+  display: none;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.demo-card-body {
+  display: contents;
 }
 
 /* One step (a lab whose own controls choose what it plays, a run with words that follow it): no '1 of 1' and no Back or
@@ -274,6 +350,31 @@ body.demo-open .parts-callout {
   margin: 0 calc(-1 * var(--s-3)) calc(-1 * var(--s-3));
   padding: var(--s-2) var(--s-3) var(--s-3);
   background: var(--bone);
+}
+
+/* More of the card below: a line cut by the buttons fades, until the card is scrolled to its end. A card with nothing
+ * more to show has no scroll for the animation to follow, and no fade. */
+.demo-card-foot::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--s-4);
+  background: linear-gradient(to top, var(--bone), transparent);
+  opacity: 0;
+  animation: demo-card-more linear both;
+  animation-timeline: scroll(nearest);
+  pointer-events: none;
+}
+
+@keyframes demo-card-more {
+  from,
+  95% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 /* The last step's ways on: the main one beside Back, where Next stood, and the others on a line over them. */
@@ -303,6 +404,7 @@ body.demo-open .parts-callout {
   margin: var(--s-1) 0 2px;
   font-family: var(--display);
   font-size: 22px;
+  line-height: 1.15;
 }
 
 .demo-card-text {
@@ -340,130 +442,138 @@ body.demo-open .parts-callout {
   opacity: 0.4;
 }
 
+/*
+ * The row as menu buttons (.menus, ShellToolRow.menus): on a phone, and on a computer beside the card of a demonstration
+ * that needs the row's height (demo-room.ts). «Вигляд ▾», «Швидкість ▾», «⋯ Інструменти» stand on one line, and each opens
+ * its group above the row. The class is in :where(), so that a page's own rules for its tools weigh what they did.
+ */
+.tool-row:where(.menus) {
+  padding: var(--s-1);
+  gap: var(--s-1);
+}
+
+.tool-row:where(.menus) .tool-label {
+  display: none;
+}
+
+.tool-row:where(.menus) .tool-group {
+  display: block;
+}
+
+/* An open menu stands over what floats above the row: the first visit's hint, the scale bar. */
+.tool-row:has(.tool-group.open) {
+  z-index: var(--z-tools);
+}
+
+.tool-row:where(.menus) .tool-group.empty {
+  display: none;
+}
+
+:where(.tool-row.menus) .tool-menu-open {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  padding: var(--s-1) var(--s-3);
+}
+
+.tool-group.open > .tool-menu-open {
+  background: var(--bone);
+  color: var(--petrol-deep);
+}
+
+.tool-row:where(.menus) .tool-group > .tool-group-body {
+  display: none;
+}
+
+.tool-row:where(.menus) .tool-group.open > .tool-group-body {
+  position: absolute;
+  z-index: var(--z-tools);
+  left: 0;
+  bottom: calc(100% + var(--s-2));
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-3);
+  width: max-content;
+  max-width: calc(100vw - 36px);
+  padding: var(--s-3);
+  background: var(--petrol);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.tool-group.open .tool-section,
+.tool-group.open .tool-speed-extra {
+  display: contents;
+}
+
+.tool-group[data-group='more'].open .tool-label,
+.tool-group.open .tool-speed-extra .tool-label {
+  display: block;
+}
+
+/* Why a mode tapped cannot be chosen: a phone shows no hint on hover. */
+.tool-group.open .time-row {
+  flex-wrap: wrap;
+}
+
+.tool-group.open .tool-speed {
+  max-width: 100%;
+}
+
+:where(.tool-row.menus) .time-what {
+  position: static;
+  white-space: normal;
+}
+
+/* Why a mode cannot be chosen takes the place of what the shown one does. */
+:where(.tool-row.menus) .time-row:has(.time-note.why:not([hidden])) + .time-what {
+  display: none;
+}
+
+.tool-group.open .time-note {
+  position: static;
+  flex-basis: 100%;
+  max-width: none;
+  margin-left: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.tool-group.open .segmented button {
+  min-height: 40px;
+}
+
+/* The model stands still: the words themselves in the row, with no menu to open for them. */
+:where(.tool-row.menus) .tool-group.still > .tool-menu-open {
+  display: none;
+}
+
+.tool-row:where(.menus) .tool-group.still > .tool-group-body {
+  position: static;
+  display: flex;
+  width: auto;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 var(--s-2);
+  background: none;
+  border: 0;
+}
+
 @media (max-width: 860px), (max-height: 500px) {
-  /* Three menu buttons in one row: «Вигляд ▾», «Швидкість ▾», «⋯ Інструменти»; each opens its group above the row. */
-  .tool-row {
-    padding: var(--s-1);
-    gap: var(--s-1) var(--s-1);
-  }
-
-  .tool-row .tool-group {
-    display: block;
-  }
-
-  /* An open menu stands over what floats above the row: the first visit's hint, the scale bar. */
-  .tool-row:has(.tool-group.open) {
-    z-index: var(--z-tools);
-  }
-
-  .tool-row .tool-group.empty {
-    display: none;
-  }
-
-  .tool-menu-open {
-    display: inline-flex;
-    min-height: 40px;
-    align-items: center;
-    padding: var(--s-1) var(--s-3);
-  }
-
-  .tool-group.open > .tool-menu-open {
-    background: var(--bone);
-    color: var(--petrol-deep);
-  }
-
-  .tool-row .tool-group > .tool-group-body {
-    display: none;
-  }
-
-  .tool-row .tool-group.open > .tool-group-body {
-    position: absolute;
-    z-index: var(--z-tools);
-    left: 0;
-    bottom: calc(100% + var(--s-2));
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--s-3);
-    width: max-content;
-    max-width: calc(100vw - 36px);
-    padding: var(--s-3);
-    background: var(--petrol);
-    border: 1px solid var(--rule);
-    border-radius: var(--r-2);
-  }
-
-  .tool-group.open .tool-section,
-  .tool-group.open .tool-speed-extra {
-    display: contents;
-  }
-
-  .tool-group[data-group='more'].open .tool-label,
-  .tool-group.open .tool-speed-extra .tool-label {
-    display: block;
-  }
-
-  /* Why a mode tapped cannot be chosen: a phone shows no hint on hover. */
-  .tool-group.open .time-row {
-    flex-wrap: wrap;
-  }
-
-  .tool-group.open .tool-speed {
-    max-width: 100%;
-  }
-
-  .time-what {
-    position: static;
-    white-space: normal;
-  }
-
-  /* Why a mode cannot be chosen takes the place of what the shown one does. */
-  .time-row:has(.time-note.why:not([hidden])) + .time-what {
-    display: none;
-  }
-
-  .tool-group.open .time-note {
-    position: static;
-    flex-basis: 100%;
-    max-width: none;
-    margin-left: 0;
-    padding: 0;
-    background: none;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .tool-group.open .segmented button {
-    min-height: 40px;
-  }
-
-  /* The model stands still: the words themselves in the row, with no menu to open for them. */
-  .tool-group.still > .tool-menu-open {
-    display: none;
-  }
-
-  .tool-row .tool-group.still > .tool-group-body {
-    position: static;
-    display: flex;
-    width: auto;
-    min-height: 40px;
-    align-items: center;
-    padding: 0 var(--s-2);
-    background: none;
-    border: 0;
-  }
-
   /* One strip over the tool row; a tap opens the cards above it. */
   .status-cards {
     top: auto;
     left: 10px;
     right: 10px;
     width: auto;
-    bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + var(--s-3));
+    bottom: calc(var(--dash-h) + var(--demo-sheet-h, 0px) + var(--tool-row-h, 52px) + var(--s-3));
     /* The open cards reach up to the top bar, over the page's whole name, and no further: the list scrolls, the strip
      * that closes it stays. */
-    max-height: calc(100dvh - var(--top-h) - var(--dash-h) - var(--tool-row-h, 52px) - var(--s-3));
+    max-height: calc(100dvh - var(--top-h) - var(--dash-h) - var(--demo-sheet-h, 0px) - var(--tool-row-h, 52px) - var(--s-3));
   }
 
   .status-cards.expanded .status-list {
@@ -508,14 +618,20 @@ body.demo-open .parts-callout {
     bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + var(--status-cards-h, 40px) + 2 * var(--s-3));
   }
 
-  /* The demonstration's card is a sheet over the dash. */
+  /* The demonstration's card is a sheet over the dash, with the tool row on top of it, so that whatever tool a step names
+   * is in reach (--demo-sheet-h is the sheet's height, 0 with none open; app.ts). On a small screen the sheet leaves the
+   * model a strip over the row, and its words scroll. */
+  .view-tools {
+    bottom: calc(var(--dash-h) + var(--demo-sheet-h, 0px) + 6px);
+  }
+
   .demo-card {
     left: 0;
     right: 0;
     top: auto;
     bottom: var(--dash-h);
     width: auto;
-    max-height: 46vh;
+    max-height: min(var(--demo-sheet-max, 46vh), max(200px, calc(100vh - var(--title-bottom, 100px) - var(--dash-h) - var(--tool-row-h, 52px) - 130px)));
     border-radius: var(--r-2) var(--r-2) 0 0;
   }
 }

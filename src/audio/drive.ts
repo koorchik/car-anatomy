@@ -4,13 +4,13 @@
 import type { Engine } from '../engine/kinematics.ts';
 import type { AnyLoadReadings, LoadCommand, LoadFrame, LoadReadings, LoadSpec } from '../engine/load.ts';
 import { LoadedCrank, type CrankReadings } from '../engine/loaded-crank.ts';
-import { createLoad } from '../engine/loads.ts';
+import { buildLoad, requireLoad } from '../engine/load-registry.ts';
 import { EngineSim, type EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { ValveState } from '../engine/valve-control.ts';
 import type { LadderRung } from './load-ladder.ts';
 import type { LoadMethod } from './process-meter.ts';
-import { synthConfig, type ListenPosition, type SynthConfig } from './synth.ts';
+import { synthConfig, type ListenPosition, type SynthConfig } from './synth-config.ts';
 import type { WorkletCommand, WorkletReport } from './worklet.ts';
 import workletUrl from './worklet.ts?worker&url';
 
@@ -48,10 +48,11 @@ export interface DriveSnapshot {
 /**
  * Beyond a turn plus this long of the coordinate's own motion, s, the shown angles jump to the reported ones instead of
  * easing: another car on the crank, or frames far apart. Ordinary jitter of the reports stays well inside it.
+ * @source sound/numerics
  */
 const SNAP_S = 0.1;
 
-/** A frame continued toward the reported one: angles move on by their speeds and ease toward where they should be. */
+/** A frame continued toward the reported one: angles move on by their speeds and ease toward where they should be. @source sound/numerics */
 function continueAngles(shown: Float64Array, at: Float64Array, speed: Float64Array, age: number, dt: number): void {
   const ahead = Math.min(age, 0.1);
   for (let k = 0; k < shown.length; k++) {
@@ -67,7 +68,7 @@ function continueAngles(shown: Float64Array, at: Float64Array, speed: Float64Arr
   }
 }
 
-/** Short synthetic room so the engine isn't heard in a vacuum. */
+/** Short synthetic room so the engine isn't heard in a vacuum. @source sound/output-chain */
 function roomImpulse(ctx: BaseAudioContext): AudioBuffer {
   const seconds = 0.55;
   const length = Math.floor(ctx.sampleRate * seconds);
@@ -85,6 +86,7 @@ function roomImpulse(ctx: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
+/** @source sound/numerics */
 export class Drive {
   private local: EngineSim;
   private config: SynthConfig;
@@ -183,6 +185,7 @@ export class Drive {
     return this.audioStarting;
   }
 
+  /** @source sound/output-chain */
   private async startAudio(): Promise<boolean> {
     try {
       const ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -411,8 +414,12 @@ export class Drive {
     this.post({ type: 'torqueMap', map });
   }
 
-  /** Puts a load on the crank, or takes it off with null. A new load starts in its resting state. */
+  /**
+   * Puts a load on the crank, or takes it off with null. A new load starts in its resting state. The module that calls
+   * this registers the load's kind (registerLoad): an unknown one throws here and leaves the crank as it was.
+   */
   setLoad(spec: LoadSpec | null): void {
+    if (spec) requireLoad(spec.kind);
     this.loadSpec = spec;
     // A new load starts at rest: its angles are not eased toward from the old one's (the box would spin back).
     this.shownFrame = null;
@@ -431,7 +438,7 @@ export class Drive {
     this.readingQueue = [];
     if (!this.torqueMap || !this.loadSpec) this.local.attach(null);
     else if (this.local.crank && !newLoad) this.local.crank.setMap(this.torqueMap);
-    else this.local.attach(new LoadedCrank(this.torqueMap, createLoad(this.loadSpec)));
+    else this.local.attach(new LoadedCrank(this.torqueMap, buildLoad(this.loadSpec)));
   }
 
   private queueReading(reading: CrankReadings<AnyLoadReadings>): void {

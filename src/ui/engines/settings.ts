@@ -1,6 +1,6 @@
 // The right panel's tab 'Setup' on an engine of the catalogue (panels.ts): the switches the page already has, in one
 // place a phone reaches as easily as a desktop. The dyno's own button, the systems layers, the force arrows, the
-// exaggerated vibrations and the way to the designer. Nothing here is computed anew: each switch works the same thing
+// exaggerated vibrations and the ways into the engine's cylinder and to the designer. Nothing here is computed anew: each switch works the same thing
 // as its twin in the tool row, and the tab follows whatever the visitor changed there.
 
 import type { LayerId } from '../../scene/systems/styles.ts';
@@ -23,6 +23,7 @@ export class EngineSettings {
   private readonly layers: HTMLInputElement[];
   private readonly forces: HTMLInputElement;
   private readonly shake: HTMLInputElement;
+  private readonly cylinder: HTMLAnchorElement;
   private readonly designer: HTMLAnchorElement;
 
   /** Works the tab of markup.ts (panelHtml) that is `root`. */
@@ -31,6 +32,7 @@ export class EngineSettings {
     this.layers = [...root.querySelectorAll<HTMLInputElement>('input[data-settings-layer]')];
     this.forces = root.querySelector<HTMLInputElement>('#settings-forces')!;
     this.shake = root.querySelector<HTMLInputElement>('#settings-shake')!;
+    this.cylinder = root.querySelector<HTMLAnchorElement>('#settings-cylinder')!;
     this.designer = root.querySelector<HTMLAnchorElement>('#settings-designer')!;
     root.addEventListener('change', (event) => {
       const input = event.target as HTMLInputElement;
@@ -41,9 +43,11 @@ export class EngineSettings {
     });
   }
 
-  /** Where '✎ Edit in the designer' leads from the engine shown. */
-  setDesigner(href: string): void {
-    this.designer.href = href;
+  /** Where the links lead from the engine shown; one without pistons has no cylinder to look into. */
+  setEngine(id: string, rotary: boolean): void {
+    this.designer.href = `#/designer/from/${id}`;
+    this.cylinder.href = `#/cylinder/${id}`;
+    this.cylinder.hidden = rotary;
   }
 
   /** Whether the tab is in sight: only then does it need to follow the page. */

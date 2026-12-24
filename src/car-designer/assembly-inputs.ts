@@ -5,9 +5,12 @@
 // (EngineFit.crankDropMm), its gearbox and halfshaft joints with it. A suspension from the suspension designer or another
 // car is not drawn yet: the figures take it, the 3D keeps the donor's axles and the page says so. A drive other than the
 // donor's (CarBuild.driveline, stage V9c) is drawn where designed-drive.ts puts it; a car it cannot go into keeps its own.
+// Discs of the brake designer (stage B8d) stand in the wheels in their size; its drums are not drawn in a car yet.
 //
 // assemblyKey says what the 3D draws of a build, so the page rebuilds it only when that changed.
 
+import { modelKey as brakeModelKey } from '../brake-designer/model-key.ts';
+import { brakesToSpec } from '../brake-designer/to-spec.ts';
 import { CHASSIS_CARS } from '../data/chassis.ts';
 import { gearboxById } from '../data/gearboxes.ts';
 import { gearboxSpec } from '../drivetrain/catalogue.ts';
@@ -78,6 +81,7 @@ export function assemblyInputs(p: CarPerformance): CarInputs | null {
     chassis: carChassis(car, CHASSIS_CARS[donor.id]!, { ...own, [axle]: joint }),
     joint,
     ...(put && finalDriveInBox(gearbox.spec) ? { line: put.line } : {}),
+    ...(p.build.brakes ? { brakes: { spec: brakesToSpec(p.build.brakes.design), options: [], unverified: [] } } : {}),
   };
 }
 
@@ -94,10 +98,13 @@ function driveKey(p: CarPerformance): unknown {
 export const drawsBuildDrive = (p: CarPerformance): boolean =>
   !p.build.driveline || (!p.engine.engine.isRotary && drawsDrive(p.build, p.donor, finalDriveInBox(ownBox(p) ? gearboxSpec(gearboxById(p.donor.gearbox!)!) : designBuild(p.gearboxDesign).box.spec)));
 
-/** What the 3D draws of a build: the donor, the engine's spec, the gearbox's teeth, and where the mass and tyres put the
- *  body on its wheels. */
+/** Whether the 3D shows the build's brakes: a drum has no place in the car's wheels yet. */
+export const drawsBuildBrakes = ({ build: { brakes } }: Pick<CarPerformance, 'build'>): boolean => !brakes || (brakes.design.brakeF === 'disc' && brakes.design.brakeR === 'disc');
+
+/** What the 3D draws of a build: the donor, the engine's spec, the gearbox's teeth, the brakes, and where the mass and tyres
+ *  put the body on its wheels. */
 export function assemblyKey(p: CarPerformance): string {
-  return JSON.stringify([p.donor.id, p.engine.spec, ownBox(p) ? 'own' : gearboxGeometryKey(p.gearboxDesign), p.car.tyre, p.car.body, p.car.massKg, driveKey(p)]);
+  return JSON.stringify([p.donor.id, p.engine.spec, ownBox(p) ? 'own' : gearboxGeometryKey(p.gearboxDesign), p.car.tyre, p.car.body, p.car.massKg, driveKey(p), p.build.brakes && brakeModelKey(p.build.brakes.design)]);
 }
 
 /**

@@ -11,7 +11,7 @@ export interface Vec3 {
   z: number;
 }
 
-/** A car-frame vector in the engine frame. Writes into `out`. */
+/** A car-frame vector in the engine frame. Writes into `out`. @source vehicle/mount-frame */
 export function carToEngine(mount: EngineMount, x: number, y: number, z: number, out: Vec3 & Along<'engine'>): void {
   switch (mount.front) {
     case 'forward':
@@ -37,6 +37,7 @@ export function carToEngine(mount: EngineMount, x: number, y: number, z: number,
 /**
  * Slope of a still liquid's surface in the engine frame under the car's accelerations (car frame), as
  * dy/dX and dy/dZ: the surface stays square to the felt gravity (-a_x, -a_y, -(g + a_v)), so tan φ_u = -a_u / (g + a_v).
+ * @source vehicle/surface-slope
  */
 export function surfaceSlope(mount: EngineMount, ax: MetresPerS2, ay: MetresPerS2, av: MetresPerS2, g: MetresPerS2, out: Vec3 & Along<'engine'>): void {
   carToEngine(mount, ax, ay, 0, out);
@@ -52,6 +53,7 @@ export function surfaceSlope(mount: EngineMount, ax: MetresPerS2, ay: MetresPerS
  * turn is the inverse of carToEngine, a proper rotation (determinant +1, so nothing is mirrored or scaled), and the
  * shift brings the crankshaft's front end, `crankFrontZM` along the crank, to the record's packaging.crankFront.
  * Column-major 4×4, as THREE.Matrix4.fromArray reads it; plain numbers, so the shared core stays free of three.js.
+ * @source vehicle/engine-place
  */
 export function mountMatrix(mount: EngineMount, packaging: { crankFront: readonly [number, number, number] }, crankFrontZM: number): number[] {
   // The car-frame images of the engine's X, Y and Z axes (engineToCar in packaging.ts).

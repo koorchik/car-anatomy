@@ -1,7 +1,10 @@
 {"field":"design.compression","found":8.5,"unit":":1","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"圧縮比 8.5","verdict":"confirms","was":8.5,"read":"2026-12-23"}
 {"searched":["design.rpmLimit","design.fuel","design.blockMaterial"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
-{"field":"design.fuelSystem","found":"one carburettor","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"横向可変ベンチュリー型1コ","verdict":"confirms","was":"carburettor","read":"2026-12-23"}
-{"field":"design.cooling","found":"fan","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"強制空冷4サイクル2気筒OHC","verdict":"confirms","was":"fan","read":"2026-12-23"}
-{"field":"design.sump","found":"wet (3 l in the oil pan)","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"\"潤滑方式 強制・飛沫併用式\", oil pan 3 l","verdict":"confirms","read":"2026-12-23","note":"(The field has no single value in the entry; the unverified mark covers the whole group.)"}
+{"field":"systems.fuelSystem","found":"one carburettor","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"横向可変ベンチュリー型1コ","verdict":"confirms","was":"carburettor","read":"2026-12-23"}
+{"field":"systems.cooling","found":"fan","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"強制空冷4サイクル2気筒OHC","verdict":"confirms","was":"fan","read":"2026-12-23"}
+{"field":"design.sump","found":"wet (3 l in the oil pan)","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"潤滑方式 | 強制・飛沫併用式","verdict":"confirms","read":"2026-12-23","note":"(The field has no single value in the entry; the unverified mark covers the whole group.)"}
 {"field":"powerHp","found":31,"unit":"PS","doc":"encyclopedia/en-honda-n360","quote":"air-cooled, four-stroke, 354 cc, 31 PS (23 kW; 31 hp) two-cylinder","verdict":"weak","was":31,"read":"2026-12-23"}
 {"field":["design.bore","design.stroke"],"found":[62.5,57.8],"unit":"mm","doc":"catalogues/honda-n360","quote":"62,5 x 57,8 mm","verdict":"weak","was":[62.5,57.8],"read":"2026-12-23"}
+{"field":"years","found":"1967-1972","doc":"encyclopedia/en-honda-n360","quote":"City economy car produced by Honda (1967–1972)","verdict":"weak","was":"1967-1972","read":"2026-12-24"}
+{"field":"engineCode","found":"N360E","doc":"encyclopedia/en-honda-n360","quote":"| class: Kei car/city car | engine: 354 cc N360E air-cooled I2 | 402 cc N400E air-cooled I2 |","verdict":"weak","was":"N360E","read":"2026-12-24"}
+{"field":"torqueRpm","found":5500,"unit":"rpm","doc":"honda/honda-n360-1969-history-of-cars-data","quote":"| 濾紙式1ケ プラグ型式 | B-7ES 最高出力(PS/rpm) | 31/5,500 最大トルク（kg-m/rpm） | 3.0/5,500 最高速度(km/h) | 115","verdict":"confirms","was":5500,"read":"2026-12-24"}

@@ -5,12 +5,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { roadShare } from '../src/brakes/grip.ts';
 import { idealStopM } from '../src/brakes/runs/stop.ts';
 import { DEFAULT_HANDS } from '../src/brakes/runs/mu-split.ts';
 import { Kmh, Ms, S } from '../src/brakes/units.ts';
 import { blendRunOf } from '../src/data/brake-blend.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
-import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
+import type { SurfaceId } from '../src/vehicle/surface.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 
 // Whole stops on ice at 3000 steps a second.
@@ -48,7 +49,7 @@ describe('the tables of docs/brake-model.md', () => {
         const row = rows.find((r) => r[0]!.startsWith(name) && r[1] === word)!;
         const request = { car, tyre, surface, fromKmh: Kmh(100) };
         within(row[2]!, stopRunOf(request).finish().result.brakingM, `${name}, ${word}`);
-        const mu = new Float64Array(4).fill(SURFACE_MU[surface]);
+        const mu = new Float64Array(4).fill(roadShare(tyre, surface));
         within(row[3]!, idealStopM({ chassis: brakeChassis(car, tyre), fromMs: Ms(100 / 3.6), surfaceMu: mu })!, `${name}, ${word}, ideal`);
       }
     }

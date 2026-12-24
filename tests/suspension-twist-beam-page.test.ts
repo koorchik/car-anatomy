@@ -25,7 +25,7 @@ const G = 9.81;
 
 /** The beam model of the typical template at a place, posed at travels. */
 function posed(beamPos: number, zL: number, zR: number): TwistBeamModel {
-  const m = new TwistBeamModel({ which: 'rear', spec: twistBeamAxle({ ...TWIST_BEAM_TYPICAL, beamPos }), wheel: WHEEL, bar: true, construction: true });
+  const m = new TwistBeamModel({ which: 'rear', spec: twistBeamAxle({ ...TWIST_BEAM_TYPICAL, beamPos }), wheel: WHEEL, barMm: 24, construction: true });
   const f = axleFrame();
   f.travel[0] = zL;
   f.travel[1] = zR;
@@ -82,7 +82,7 @@ describe('the twist beam in 3D', () => {
 
   it('has a card for every part it tags, the bar inside the beam only when it has one', () => {
     for (const bar of [true, false]) {
-      const m = new TwistBeamModel({ which: 'rear', spec: twistBeamAxle(TWIST_BEAM_TYPICAL), wheel: WHEEL, bar });
+      const m = new TwistBeamModel({ which: 'rear', spec: twistBeamAxle(TWIST_BEAM_TYPICAL), wheel: WHEEL, barMm: bar ? 24 : 0 });
       const keys = new Set<string>();
       m.group.traverse((o) => {
         if (typeof o.userData.part === 'string') keys.add(o.userData.part);
@@ -179,14 +179,14 @@ describe('the roll scene with a twist beam', () => {
     const design = ROLL_HOT_HATCH;
     expect(axleOf(design, 'R').layout).toBe('twist-beam');
     const chassis = rollChassis(rollSpec(design, null));
-    const { axle: spec, bar } = beamSpec(design, 'R');
+    const { axle: spec, barMm } = beamSpec(design, 'R');
     const a = axleOf(design, 'R');
     const model = new RollModel({
       view: 'rear',
       chassis,
       axles: [
-        { which: 'front', corner: resolveCorner(designCorner(design, 'F'), factorySetup(designCorner(design, 'F'))), antiRollBar: true },
-        { which: 'rear', beam: { spec, bar, body: false, wheel: WHEEL }, tyre: { freeRadiusM: (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5, widthM: a.tyreWidthMm / 1000 } },
+        { which: 'front', corner: resolveCorner(designCorner(design, 'F'), factorySetup(designCorner(design, 'F'))), barMm: 22 },
+        { which: 'rear', beam: { spec, barMm, body: false, wheel: WHEEL }, tyre: { freeRadiusM: (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5, widthM: a.tyreWidthMm / 1000 } },
       ],
     });
     const s = steadyRoll(chassis, 0.6 * G)!;

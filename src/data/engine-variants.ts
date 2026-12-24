@@ -1,5 +1,14 @@
-import type { PageVariants } from '../designer/catalogue.ts';
+import type { EngineFacts, EngineVariant, PageVariants } from '../designer/catalogue.ts';
 import type { Design } from '../designer/design.ts';
+import { allSources, statedOf } from '../shared/stated.ts';
+import { STATED } from './stated/engines.ts';
+
+/** An engine as written here: where its figures come from is told by the register of sources. */
+type WrittenFacts = Omit<EngineFacts, 'sources' | 'unverified'>;
+interface WrittenPage {
+  base: WrittenFacts;
+  variants: ReadonlyArray<Omit<EngineVariant, 'sources' | 'unverified'>>;
+}
 
 // The 718 Cayman GT4's engine: the same with the manual gearbox and with the PDK, which Porsche rates 10 N·m higher.
 const GT4_FACTORY = {
@@ -41,9 +50,9 @@ const GT4_DESIGN: Partial<Design> = {
 };
 
 // Real engines per layout, as configuration of the designer: only what differs from the page's own engine.
-// Bore, stroke, compression, redline, power and torque come from the sources listed with each engine.
+// Bore, stroke, compression, redline, power and torque come from the documents that sources/facts/engines/ names.
 // Exhaust voice, cams, valves and runners are estimates that follow from those figures and the published character.
-export const ENGINE_VARIANTS: Record<string, PageVariants> = {
+const WRITTEN: Record<string, WrittenPage> = {
   i1: {
     base: {
       name: 'Royal Enfield Bullet 500',
@@ -56,8 +65,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 41,
       torqueRpm: 4000,
       voiceEvidence: 'estimate',
-      unverified: ['cooling', 'oilCooler'],
-      sources: ['https://1000ps.com/en-gb/model/5851/royal-enfield-bullet-500-efi', 'https://www.cyclechaos.com/wiki/Royal_Enfield_BULLET_500_EFI', 'https://archive.org/details/manualzilla-id-7431825'],
     },
     variants: [{
       id: 'honda-cg125',
@@ -72,10 +79,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 9.5,
       torqueRpm: 7500,
       voiceEvidence: 'estimate',
-      unverified: ['compression', 'powerHp', 'torqueNm', 'torqueRpm', 'redline', 'blockMaterial', 'fuel', 'years', 'fuelSystem', 'cooling', 'flywheelKg'],
-      sources: ['https://en.wikipedia.org/wiki/Honda_CG125', 'https://www.moto-data.net/honda/cg-125-1991-1994'],
       factory: {
-        idleRpm: 1560,
+        idleRpm: 1200,
         revTimeS: 8,
         rough: 0.64,
       },
@@ -119,8 +124,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 74,
       torqueRpm: 6500,
       voiceEvidence: 'default',
-      unverified: ['compression', 'torqueNm', 'redline', 'blockMaterial', 'fuel', 'sparkPlugs', 'sump', 'flywheelKg'],
-      sources: ['https://www.totalmotorcycle.com/motorcycles/2016/2016-KTM-690-Duke', 'https://www.motorcycle.com/specs/ktm/sport/2018/duke/690/detail.html', 'https://en.wikipedia.org/wiki/KTM_690_Duke', 'https://archive.org/details/manualzilla-id-5927001'],
       factory: {
         idleRpm: 1740,
         revTimeS: 6.21,
@@ -168,10 +171,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 26,
       torqueRpm: 5250,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'blockMaterial', 'fuel', 'directInjection', 'flywheelKg'],
-      sources: ['https://www.moto-data.net/vespa/gts-300-hpe-basic-2019/m:amp', 'https://www.bennetts.co.uk/bikesocial/reviews/bikes/vespa/vespa-gts-300-hpe-review-2019-specs'],
       factory: {
-        idleRpm: 1590,
+        idleRpm: 1700,
         revTimeS: 8,
         rough: 0.64,
       },
@@ -180,6 +181,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         bore: 75,
         stroke: 63,
         rodLength: 116.5,
+        compression: 11,
         blockMaterial: 'aluminium',
         valvetrain: 'sohc',
         valvesPerCyl: 4,
@@ -219,8 +221,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 145,
       torqueRpm: 1900,
       voiceEvidence: 'default',
-      unverified: [],
-      sources: ['https://en.wikipedia.org/wiki/Fiat_TwinAir_engine', 'https://www.autodata1.com/en/car/fiat/500/new-500-facelift-2015-09-twinair-85-hp-turbo-startstop', 'https://en.wikipedia.org/wiki/MultiAir', 'https://www.schaeffler.com/remotemedien/media/_shared_media/08_media_library/01_publications/schaeffler_2/symposia_1/downloads_11/Schaeffler_Kolloquium_2010_18_en.pdf'],
     },
     variants: [{
       id: 'fiat-500-f',
@@ -235,8 +235,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 30.4,
       torqueRpm: 3000,
       voiceEvidence: 'estimate',
-      unverified: ['compression', 'powerRpm', 'torqueNm', 'torqueRpm', 'redline', 'blockMaterial', 'fuel', 'valvetrain', 'fuelSystem', 'cooling'],
-      sources: ['https://en.wikipedia.org/wiki/Fiat_500', 'https://www.motor-car.net/fiat/item/27454-fiat-500-d', 'https://www.pandolfini.it/uk/auction-0249/fiat-500-f-1968.asp'],
       factory: {
         idleRpm: 1100,
         revTimeS: 4.17,
@@ -283,8 +281,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 39,
       torqueRpm: 3400,
       voiceEvidence: 'estimate',
-      unverified: ['redline', 'blockMaterial', 'fuel', 'valvetrain', 'fuelSystem', 'cooling'],
-      sources: ['https://webshop.fiat500126.com/en/sites/429', 'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/fiat/126/1generation-facelift/263155/', 'https://en.wikipedia.org/wiki/Fiat_126', 'https://archive.org/details/126_20260805'],
       factory: {
         idleRpm: 1100,
         revTimeS: 3.64,
@@ -322,7 +318,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       id: 'bmw-i3-rex',
       name: 'BMW i3 REx (генератор)',
       cars: ['BMW i3 Range Extender'],
-      years: '2017-2021',
+      years: '2016-2021',
       engineCode: 'W20K06U0',
       note: "Єдиний нерівний інтервал на сторінці, 270° і 450°, бо шатунні шийки зміщені на 90°, тому ритм кульгає, а не йде рівно. Двигун лише крутить генератор, тож оберти не пов'язані зі швидкістю авто. Двигун походить зі скутера BMW C 600 Sport.",
       powerHp: 38,
@@ -330,8 +326,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 56,
       torqueRpm: 4500,
       voiceEvidence: 'default',
-      unverified: ['firingIntervals', 'redline', 'blockMaterial', 'fuel', 'directInjection', 'years'],
-      sources: ['https://motor-fan.jp/article/1547149/', 'https://en.wikipedia.org/wiki/BMW_C600_Sport_and_C650GT', 'https://www.bmwmotorcycle.com/2013_bmw_c650gt_info', 'https://www.mcnews.com.au/?p=15740', 'https://archive.org/details/BMWTechnicalTrainingDocuments'],
       factory: {
         idleRpm: 1100,
         revTimeS: 2.74,
@@ -379,8 +373,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 51,
       torqueRpm: 4000,
       voiceEvidence: 'default',
-      unverified: ['compression', 'torqueRpm', 'firingIntervals', 'redline', 'fuel'],
-      sources: ['https://wikiwand.com/en/articles/Tata_Nano', 'https://www.cardekho.com/tata/tata-nano-specifications.htm', 'https://www.sdfi.co.kr/news/a-look-at-the-tata-motors-nano-car-engine.html'],
       factory: {
         idleRpm: 1100,
         revTimeS: 3.3,
@@ -426,8 +418,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 30,
       torqueRpm: 5500,
       voiceEvidence: 'estimate',
-      unverified: ['compression', 'redline', 'blockMaterial', 'fuel', 'fuelSystem', 'cooling', 'sump'],
-      sources: ['https://en.wikipedia.org/wiki/Honda_N360', 'https://fastcarcheck.uk/specs/make/honda/n360/258580', 'https://www.kucarfa.nl/Honda/N360GB.html'],
       factory: {
         idleRpm: 1100,
         revTimeS: 8,
@@ -475,8 +465,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 39,
       torqueRpm: 3500,
       voiceEvidence: 'default',
-      unverified: ['ignition', 'oilPump'],
-      sources: ['https://en.wikipedia.org/wiki/Citro%C3%ABn_2CV', 'https://www.carsales.com.au/research/citroen/2cv/1985/6-special/', 'https://www.ultimatespecs.com/car-specs/Citroen/52/Citroen-2CV-6-Special.html'],
     },
     variants: [{
       id: 'bmw-r1250',
@@ -491,8 +479,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 6250,
       balancerNotDrawn: true,
       voiceEvidence: 'default',
-      unverified: ['redline', 'fuel', 'blockMaterial', 'directInjection', 'switchRpm', 'lowCam'],
-      sources: ['https://www.bmw-motorrad.com.my/en/models/adventure/r1250gs/technicaldata.html', 'https://www.moto-data.net/bmw/r-1250gs-2021', 'https://www.mcnews.com.au/?p=240332', 'https://www.revzilla.com/common-tread/bmw-officially-announce-new-2019-r-1250-gs-and-r-1250-rt', 'https://de.wikipedia.org/wiki/BMW_R_1250_GS'],
       factory: {
         idleRpm: 1160,
         revTimeS: 1.43,
@@ -529,7 +515,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         muffler: 'sport',
         mufflerOpen: 0.6,
         rasp: 0.34,
-        rpmLimit: 8500,
+        rpmLimit: 9000,
       },
     }, {
       id: 'tatra-11',
@@ -544,8 +530,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: null,
       torqueRpm: null,
       voiceEvidence: 'default',
-      unverified: ['compression', 'fuel', 'blockMaterial', 'exhaust', 'fuelSystem', 'cooling', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Tatra_11', 'https://automobilrevue.cz/rubriky/presunuto-na-trucker-cz-truck-bus/historie/tatra-11-dvouvalec-slavi-stovku_49394.html', 'https://www.tatra.lima-city.ch/presse/tatra_hyan_6/THauto_06_2017_Tatra%2011%20a%2012-1.pdf'],
       factory: {
         idleRpm: 1110,
         revTimeS: 1.67,
@@ -587,8 +571,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: null,
       torqueRpm: null,
       voiceEvidence: 'default',
-      unverified: ['powerHp', 'powerRpm', 'compression', 'years', 'fuel', 'blockMaterial', 'valvetrain', 'redline', 'exhaust', 'fuelSystem', 'cooling'],
-      sources: ['https://www.motorsportmagazine.com/archive/article/march-1962/36/if-its-individuality-you-want-the-panhard-pl17-tigre-merits-careful-consideration/', 'https://www.automobile-sportive.com/guide/cd/cd-panhard.php', 'https://en.wikipedia.org/wiki/Panhard_PL_17'],
       factory: {
         idleRpm: 1110,
         revTimeS: 1.67,
@@ -630,8 +612,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 68,
       torqueRpm: 3800,
       voiceEvidence: 'default',
-      unverified: ['compression', 'fuel', 'blockMaterial', 'exhaust', 'fuelSystem', 'cooling', 'redline'],
-      sources: ['https://www.kfz-tech.de/Engl/Hersteller/Toyota/ToyotaSports800.htm', 'https://en.wikipedia.org/wiki/Toyota_U_engine'],
       factory: {
         idleRpm: 1110,
         revTimeS: 1.48,
@@ -674,8 +654,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 50,
       torqueRpm: 3400,
       voiceEvidence: 'default',
-      unverified: ['torqueRpm', 'fuel', 'blockMaterial', 'valvetrain', 'exhaust', 'fuelSystem', 'cooling', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/BMW_700', 'https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-179-1.bmw-700-sedan.html', 'https://carsart.net/en/cars/bmw/700/ls/luxus-07-30hp'],
       factory: {
         idleRpm: 1110,
         revTimeS: 1.72,
@@ -684,16 +662,19 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       design: {
         bore: 78,
         stroke: 73,
+        blockMaterial: 'iron',
         rodLength: 138.5,
         compression: 7.5,
-        intakeValve: 30.5,
-        exhaustValve: 26,
-        lift: 7.75,
+        // Valves and lift by the homologation form. One small carburettor chokes the real engine: the narrow runner
+        // stands for its venturi, as on the MeMZ-245.
+        intakeValve: 38,
+        exhaustValve: 34,
+        lift: 7.5,
         intakeDuration: 215,
         exhaustDuration: 211,
         springForce: 400,
-        runnerLength: 507,
-        runnerDia: 29.25,
+        runnerLength: 350,
+        runnerDia: 18,
         lambda: 0.9,
         headerLength: 1101,
         headerDia: 27.5,
@@ -719,8 +700,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 3250,
       balancerNotDrawn: true,
       voiceEvidence: 'estimate',
-      unverified: ['oilCooler', 'sump'],
-      sources: ['https://h-dmediakit.com/assets/documents/news/eu/2016-08/Milwaukee-Eight_FINAL.pdf', 'https://en.wikipedia.org/wiki/Harley-Davidson_Milwaukee-Eight_engine', 'https://powersportsguide.com/harley-davidson-hp-chart', 'https://bikeindia.in/milwaukee-eight-harley-davidson-reveal-new-107-and-114-engines/', 'https://ultimatemotorcycling.com/2020/05/15/2020-harley-davidson-road-glide-buyers-guide-specs-prices/'],
     },
     variants: [{
       id: 'ducati-1299-panigale',
@@ -734,8 +713,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 144.6,
       torqueRpm: 8750,
       voiceEvidence: 'estimate',
-      unverified: ['compression', 'redline', 'fuel', 'blockMaterial', 'firingIntervals', 'flywheelKg'],
-      sources: ['https://ultimatemotorcycling.com/2014/11/03/2015-ducati-1299-panigale-first-look-205-hp-367-lbs/', 'https://www.moto-data.net/ducati/1299-panigale-2017/m:amp', 'https://en.wikipedia.org/wiki/Ducati_Superquadro_engine'],
       factory: {
         idleRpm: 1280,
         revTimeS: 5.24,
@@ -788,8 +765,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 140,
       torqueRpm: 8000,
       voiceEvidence: 'default',
-      unverified: ['redline', 'fuel', 'blockMaterial', 'firingIntervals', 'years', 'sparkPlugs', 'sump', 'flywheelKg'],
-      sources: ['https://moto-data.net/ktm/1290-super-duke-r-2020', 'https://www.visordown.com/news/new-bikes/2020-ktm-1290-super-duke-r-revealed-–-overview-full-specs', 'https://archive.org/details/manualzilla-id-5749835'],
       factory: {
         idleRpm: 1280,
         revTimeS: 4.6,
@@ -832,6 +807,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'hd-pan-america-revolution-max',
+      systems: { sump: 'integrated-dry', oilL: 4.5 },
       name: 'Harley-Davidson Pan America Revolution Max 1250',
       cars: ['Harley-Davidson Pan America 1250'],
       years: '2021-',
@@ -842,8 +818,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 128,
       torqueRpm: 6750,
       voiceEvidence: 'default',
-      unverified: ['powerRpm', 'fuel', 'directInjection', 'firingIntervals', 'sump', 'flywheelKg'],
-      sources: ['https://ultimatemotorcycling.com/?p=229359', 'https://www.enginebuildermag.com/?p=51398', 'https://ironcitymotorcycles.co.uk/harley-davidson/new-bikes/adventure-touring/pan-america-1250/2023', 'https://canadamotoguide.com/2021/02/26/harley-davidson-revolution-max-1250-engine-a-closer-look/'],
+      sumpNote: 'Картер цього двигуна Harley-Davidson називає напівсухим. У моделі це інтегрований сухий картер.',
       factory: {
         idleRpm: 1280,
         revTimeS: 4.36,
@@ -904,8 +879,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 80,
       torqueRpm: 5000,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'torqueNm', 'torqueRpm', 'fuel', 'blockMaterial', 'firingIntervals', 'cooling', 'flywheelKg'],
-      sources: ['https://www.visordown.com/news/new-bikes/moto-guzzi-v85-tt-specs-tech-and-video', 'https://www.moto-data.net/moto-guzzi/v85-tt-2024', 'https://www.bennetts.co.uk/bikesocial/news-and-views/news/2018/november/moto-guzzi-2019-v85tt-eicma-show', 'https://www.bikeleague.in/?p=16747'],
       factory: {
         idleRpm: 1150,
         revTimeS: 5.6,
@@ -960,8 +933,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 360,
       torqueRpm: 3000,
       voiceEvidence: 'sourced',
-      unverified: ['fuelSystem', 'phaseRange'],
-      sources: ['https://autoexpress.co.uk/toyota/yaris/354531/toyota-gr-yaris-review-engines-performance-and-drive', 'https://www.guideautoweb.com/en/articles/61685/2021-toyota-gr-yaris-one-quick-drive-is-enough-to-fall-in-love', 'https://www.staffordshire-live.co.uk/news/motoring/toyota-gr-yaris-car-review-5747913', 'https://en.wikipedia.org/wiki/Toyota_G16E_engine', 'https://www.auto-data.net/en/toyota-yaris-xp210-gr-1.6-261hp-gr-four-38960', 'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf', 'https://www.enginelabs.com/?p=5882'],
     },
     variants: [{
       id: 'fiesta-10-ecoboost',
@@ -975,8 +946,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 170,
       torqueRpm: 1400,
       voiceEvidence: 'owner',
-      unverified: ['firingOrder', 'redline', 'fuel', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Ford_EcoBoost_engine', 'https://www.thetruthaboutcars.com/2014/10/deep-dive-ford-1-0l-ecoboost/', 'https://www.wardsauto.com/news/archive-wards-ford-s-3-cyl-gutsy-efficient-and-fun-to-drive/787341/', 'https://archive.org/details/ford_2015-fiesta'],
       factory: {
         idleRpm: 930,
         revTimeS: 1.45,
@@ -1026,8 +995,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 1600,
       variableValves: true,
       voiceEvidence: 'sourced',
-      unverified: ['firingOrder', 'redline', 'fuel'],
-      sources: ['https://www.goodwood.com/grr/road/news/grr-garage-four-things-we-love-about-our-new-fiesta-st/', 'https://www.pistonheads.com/news/driven/ford-fiesta-st-driven/38008', 'https://en.wikipedia.org/wiki/Ford_EcoBoost_engine', 'https://media.ford.com/content/dam/fordmedia/Europe/documents/en/2021/FordFiestaST2021_TechSpecs_EU.pdf', 'https://www.auto-data.net/en/ford-fiesta-viii-mk8-5-door-st-1.5-ecoboost-200hp-33099', 'https://www.carkeys.co.uk/car-reviews/2018-ford-fiesta-st-review', 'https://autoexpress.co.uk/ford/fiesta/104305/st-hatchback'],
       factory: {
         idleRpm: 930,
         revTimeS: 0.89,
@@ -1074,8 +1041,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 320,
       torqueRpm: 3700,
       voiceEvidence: 'default',
-      unverified: ['engineCode', 'redline', 'firingOrder', 'fuel', 'exhaust', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/BMW_B38', 'https://press.bmwgroup.com/global/article/attachment/T0171007EN/254654', 'https://www.carsales.com.au/research/bmw/i8/2014/no-badge/', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST1505%20B58%20Engine/B58%20Engine.pdf', 'https://de.wikipedia.org/wiki/BMW_B38'],
       factory: {
         idleRpm: 960,
         revTimeS: 0.93,
@@ -1125,8 +1090,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 69,
       torqueRpm: 4600,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'blockMaterial', 'fuel', 'years'],
-      sources: ['https://www.auto-data.net/en/daewoo-matiz-i-0.8-i-52hp-16373', 'https://www.auto-spec.ro/en/daewoo-matiz-0-8-i-52-cp/6331'],
       factory: {
         idleRpm: 930,
         revTimeS: 3.05,
@@ -1176,8 +1139,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 202,
       torqueRpm: 7000,
       voiceEvidence: 'default',
-      unverified: ['pistonJets', 'phaseRange', 'lowCam'],
-      sources: ['https://en.wikipedia.org/wiki/Honda_K_engine', 'https://en.wikipedia.org/wiki/VTEC'],
     },
     variants: [{
       id: 'corolla-18-2zr-fe',
@@ -1191,8 +1152,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 173,
       torqueRpm: 4400,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'fuel', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Toyota_ZR_engine', 'https://archive.org/details/toyota_2014-corolla'],
       factory: {
         idleRpm: 880,
         revTimeS: 1.58,
@@ -1240,13 +1199,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 142,
       torqueRpm: 4000,
       voiceEvidence: 'default',
-      unverified: ['redline', 'idle', 'phaseRange', 'exhaust', 'firingOrder', 'intakeDuration'],
-      sources: [
-        'https://web.archive.org/web/20101226001731/http://pressroom.toyota.com/pr/tms/toyota/document/10_Prius_Product_Info_final.pdf',
-        'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf',
-        'https://en.wikipedia.org/wiki/Toyota_ZR_engine',
-        'https://archive.org/details/toyota_2011-prius',
-      ],
       factory: {
         idleRpm: 1000,
         revTimeS: 1.8,
@@ -1272,7 +1224,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         lambda: 1,
         headerLength: 905,
         headerDia: 30,
-        pipeDia: 42,
+        pipeDia: 43,
         pipeLength: 2340,
         muffler: 'road',
         mufflerOpen: 0.18,
@@ -1293,8 +1245,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 240,
       torqueRpm: 4750,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'fuel', 'ignition'],
-      sources: ['https://en.wikipedia.org/wiki/BMW_S14', 'https://www.fastcar.co.uk/tuning-tech-guides/bmw-m3-engines-guide-from-s14-to-s58/', 'https://www.slashgear.com/1514866/all-about-s14-four-cylinder-engine-powered-bmw-m3-e30', 'https://de.wikipedia.org/wiki/BMW_S14'],
       factory: {
         idleRpm: 880,
         revTimeS: 1.41,
@@ -1333,7 +1283,10 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       // The cams are the sheet's timing at the 0.45 mm checking clearance: intake 9° before TDC to 48° after BDC,
       // exhaust 40° before BDC to 17° after TDC, so 237° each with 105.5° between the lobe centres. The sheet names
       // one camshaft and rocker shafts, but not where the camshaft sits, so the overhead cam is unverified.
-      // One carburettor feeds all four cylinders, so the narrow runner stands for its venturis.
+      // One carburettor feeds all four cylinders, so the narrow runner stands for its venturis. The sheet's least fuel,
+      // 285.6 g/kWh, is the model's own, so the model had 23 % too much torque for breathing too well, not for burning
+      // too well: 78.5 N·m at that consumption is 0.80 of a full charge. Short branches from one carburettor and a short
+      // cast manifold [estimate] take away the tuning of long pipes and leave 15 %.
       id: 'zaz-1102-memz-245',
       systems: { fuelSystem: 'carburettor', oilL: 3.45 },
       name: 'ЗАЗ-1102 «Таврія» (МеМЗ-245)',
@@ -1346,8 +1299,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 78.5,
       torqueRpm: 3000,
       voiceEvidence: 'estimate',
-      unverified: ['rodLength', 'blockMaterial', 'valvesPerCyl', 'valvetrain', 'years', 'ignition', 'oilPump'],
-      sources: ['https://web.archive.org/web/20051224015449/http://www.memz.com.ua:80/html/memz-245.htm', 'https://uk.wikipedia.org/wiki/МеМЗ-245', 'https://uk.wikipedia.org/wiki/ЗАЗ-1102'],
       factory: {
         idleRpm: 850,
         revTimeS: 2.12,
@@ -1368,11 +1319,11 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         exhaustDuration: 237,
         lobeSeparation: 105.5,
         springForce: 400,
-        runnerLength: 550,
+        runnerLength: 250,
         runnerDia: 17,
         fuel: 'ai92',
         lambda: 0.9,
-        headerLength: 600,
+        headerLength: 250,
         headerDia: 32,
         pipeDia: 42,
         pipeLength: 1800,
@@ -1396,8 +1347,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 400,
       torqueRpm: 2500,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'fuel', 'phaseRange', 'switchRpm', 'lowCam'],
-      sources: ['https://en.wikipedia.org/wiki/Honda_K_engine', 'https://en.wikipedia.org/wiki/VTEC', 'https://hondanews.com/releases/honda-civic-type-r-powertrain', 'https://archive.org/details/honda_2019-civichatchback'],
       factory: {
         idleRpm: 880,
         revTimeS: 0.86,
@@ -1425,7 +1374,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         runnerLength: 690,
         runnerDia: 36.5,
         charger: 'turbo',
-        boostBar: 1.4,
+        boostBar: 1.57,
         turboSizeHp: 256,
         lambda: 0.9,
         headerLength: 500,
@@ -1449,15 +1398,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 440,
       torqueRpm: 2000,
       voiceEvidence: 'pops',
-      unverified: ['firingOrder', 'idle', 'boostBar', 'rodLength'],
-      sources: [
-        'https://web.archive.org/web/20220323235442/https://media.ford.com/content/dam/fordmedia/Europe/documents/productReleases/Focus%20RS/FocusRS_TechnicalSpecifications_EU.pdf',
-        'https://media.ford.com/content/fordmedia/feu/en/news/2015/09/16/ford-reveals-all-new-focus-rs-sprints-to-100-km-h-in-4-7-seconds.html',
-        'https://www.mynewsdesk.com/se/ford/pressreleases/all-new-ford-focus-rs-makes-global-auto-show-debut-pioneers-innovative-awd-and-performance-technologies-1124368',
-        'https://web.archive.org/web/20220704141342/https://media.ford.com/content/dam/fordmedia/Europe/de/Produkte/PKW/Focus%20RS/Preisliste_Ford_Focus_RS_neu.pdf',
-        'https://www.scoop.co.nz/stories/BU1312/S00248/horsepower-unleashed-powering-the-all-new-ford-mustang.htm',
-        'https://en.wikipedia.org/wiki/Ford_EcoBoost_engine',
-      ],
       factory: {
         idleRpm: 850,
         revTimeS: 0.88,
@@ -1497,31 +1437,25 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       // The figures are Audi's 2008 release, read on a third-party site. It gives 60° of intake phasing and the
-      // two-stage lift on the exhaust valves, but no speed for the power peak. Audi's training programme SSP 436 lists
-      // the 155 kW, 350 N·m longitudinal engine as CDNC with 4300–6000 rpm; that it is the Q5's own is read from the
-      // figures matching, so the code, the speed and the cam below stay unverified.
+      // two-stage lift on the exhaust valves. The Q5's own manual of 2008 adds the plateaus, 155 kW at 4300–6000 rpm
+      // and 350 N·m at 1500–4200, and the oil. Audi's training programme SSP 436 has one longitudinal 2.0 TFSI of
+      // these figures for Europe (EU V), the CDNC; its twin CAEB is the American one.
       // SSP 436 also gives the exhaust cam: 10 mm and 215° against 6.35 mm and 180°, changing over near 3100 rpm,
       // a speed it calls an example that depends on the control unit's software. The low profile here keeps that
       // difference of 35°, as `lowDuration` is counted from the intake side.
       // Power and torque are quoted where their plateaus start, on all three of these engines.
       id: 'audi-20-tfsi-155',
+      systems: { oilL: 4.6 },
       name: 'Audi Q5 2.0 TFSI (2008)',
       cars: ['Audi Q5 (8R)'],
       years: '2008-2012',
       engineCode: 'CDNC',
-      note: 'Стоїть уздовж авто: 1984 см³ за довгого ходу 92,8 мм. Турбіна тримає 350 Н·м рівною полицею від 1500 до 4200 об/хв. Випускні клапани мають два профілі кулачка: на малих обертах низький не дає вихлопу одного циліндра заважати сусідньому, тож турбіна розкручується раніше. Два балансирні вали гасять сили другого порядку, а сторінка показує двигун без них. Цифри взято з релізу Audi 2008 року, викладеного на сторонньому сайті. Обертів потужності в ньому немає: 4300 (полиця до 6000) дає навчальна програма Audi для двигуна CDNC.',
+      note: 'Стоїть уздовж авто: 1984 см³ за довгого ходу 92,8 мм. Турбіна тримає 350 Н·м рівною полицею від 1500 до 4200 об/хв. Випускні клапани мають два профілі кулачка: на малих обертах низький не дає вихлопу одного циліндра заважати сусідньому, тож турбіна розкручується раніше. Два балансирні вали гасять сили другого порядку, а сторінка показує двигун без них. Цифри взято з релізу Audi 2008 року, викладеного на сторонньому сайті. Обертів потужності в ньому немає: 4300 (полиця до 6000) дає інструкція до цього авто.',
       powerHp: 211,
       powerRpm: 4300,
       torqueNm: 350,
       torqueRpm: 1500,
       voiceEvidence: 'default',
-      unverified: ['engineCode', 'powerRpm', 'redline', 'idle', 'rodLength', 'boostBar', 'turboSizeHp', 'switchRpm', 'lowCam', 'headerLength', 'exhaust', 'flywheelKg', 'years'],
-      sources: [
-        'https://www.audiblog.nl/2008/07/q5-in-detail',
-        'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_436_2.0L_TFSI.pdf',
-        'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_922903_2.0L_4V_TFSI_Engine.pdf',
-        'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
-      ],
       factory: {
         idleRpm: 800,
         revTimeS: 1.05,
@@ -1534,6 +1468,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         switchKind: 'slide',
         switchRpm: 3100,
         lowLift: 6.35,
+        // The exhaust keeps the difference of the high cams, 5° less: Audi's 180°.
         lowDuration: 185,
         bore: 82.5,
         stroke: 92.8,
@@ -1580,8 +1515,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 370,
       torqueRpm: 1600,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'idle', 'rodLength', 'blockMaterial', 'boostBar', 'turboSizeHp', 'phaseRange', 'camSwitch', 'headerLength', 'exhaust', 'flywheelKg', 'years'],
-      sources: ['https://uploads.audi-mediacenter.com/system/production/car_motorizations/1120/file_de/cea98844230377952a6f24d0db8d613766f88572/TD-Audi-Q5-45-TFSI-quattro-S_tronic-195kW-MHEV_240402.pdf'],
       factory: {
         idleRpm: 800,
         revTimeS: 0.95,
@@ -1633,11 +1566,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 400,
       torqueRpm: 1800,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'fuel', 'idle', 'rodLength', 'blockMaterial', 'boostBar', 'turboSizeHp', 'phaseRange', 'switchRpm', 'lowCam', 'headerLength', 'exhaust', 'flywheelKg', 'years'],
-      sources: [
-        'https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf',
-        'https://newsroom.porsche.com/dam/jcr:ad3f096e-4983-4ade-8298-51a9e739327b/PAG_Macan_EN.pdf',
-      ],
       factory: {
         idleRpm: 800,
         revTimeS: 0.92,
@@ -1693,8 +1621,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 310,
       torqueRpm: 1900,
       voiceEvidence: 'default',
-      unverified: ['oilPump'],
-      sources: ['https://mymotorlist.com/engines/volkswagen/ea188/asz/', 'https://www.motor-car.net/vw-engines/item/20090-vw-1-9-tdi-ea188-engine'],
     },
     variants: [{
       id: 'vw-20-tdi-ea288',
@@ -1708,8 +1634,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 320,
       torqueRpm: 1750,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'years'],
-      sources: ['https://en.wikipedia.org/wiki/List_of_Volkswagen_Group_diesel_engines', 'https://www.wardsauto.com/news/archive-wards-vw-details-new-diesel-engine-for-2014/783459/', 'https://carsart.net/en/cars/volkswagen/golf/viii/2000cc-tdi-150hp'],
       factory: {
         idleRpm: 850,
         revTimeS: 0.88,
@@ -1753,8 +1677,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 380,
       torqueRpm: 1750,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'blockMaterial', 'torqueRpm'],
-      sources: ['https://en.wikipedia.org/wiki/BMW_N47', 'https://de.wikipedia.org/wiki/BMW_N47', 'https://www.encycarpedia.com/bmw/12-320d-saloon', 'https://www.motor-car.net/bmw-engines/item/16071-n47-engine'],
       factory: {
         idleRpm: 850,
         revTimeS: 0.79,
@@ -1801,8 +1723,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 137,
       torqueRpm: 2400,
       voiceEvidence: 'default',
-      unverified: ['compression', 'firingOrder', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_OM616_engine', 'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/mercedes-benz/123/1generation/262266/', 'https://www.autodata1.com/en/car/mercedes-benz/w123/w123-240-d-72-hp-automatic', 'https://www.encycarpedia.com/mercedes/76-240-d-w123-saloon'],
       factory: {
         idleRpm: 850,
         revTimeS: 1.83,
@@ -1813,7 +1733,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         bore: 90.9,
         stroke: 92.4,
         rodLength: 139,
-        compression: 21,
+        compression: 21.5,
         intakeValve: 37,
         exhaustValve: 31.5,
         directInjection: false,
@@ -1844,8 +1764,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 240,
       torqueRpm: 1750,
       voiceEvidence: 'default',
-      unverified: ['compression', 'torqueRpm', 'firingOrder', 'redline', 'blockMaterial', 'years'],
-      sources: ['https://en.wikipedia.org/wiki/Ford_DLD_engine', 'https://www.autohints.com/psa-9hz-dv6ted4-16l-109hp-inline-4-cylinder-engine-2528', 'https://lessandmore.file-service.com/tuning-specs/peugeot/307/all/16-hdif-16v-110hp'],
       factory: {
         idleRpm: 850,
         revTimeS: 1.08,
@@ -1893,8 +1811,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 393,
       torqueRpm: 4000,
       voiceEvidence: 'default',
-      unverified: ['phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti', 'https://media.subaru.com/download.do?id=559', 'https://archive.org/details/subaru_2019-wrx'],
     },
     variants: [{
       id: 'impreza-ej201',
@@ -1909,8 +1825,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 184,
       torqueRpm: 3600,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'fuel', 'exhaust', 'ignition'],
-      sources: ['https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://legacypic.uk/car/specs.php?id=3996', 'https://australiancar.reviews/?p=52476', 'https://www.slashgear.com/1970710/subaru-unequal-length-headers-rumble-sound'],
       factory: {
         idleRpm: 850,
         revTimeS: 1.33,
@@ -1920,7 +1834,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         bore: 92,
         stroke: 75,
         rodLength: 124,
-        compression: 10.1,
+        compression: 10,
         valvetrain: 'sohc',
         intakeValve: 29,
         exhaustValve: 24.75,
@@ -1956,10 +1870,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 229,
       torqueRpm: 4400,
       voiceEvidence: 'default',
-      unverified: ['idle', 'redline', 'fuel', 'exhaust', 'firingOrder', 'switchRpm', 'lowCam'],
-      sources: ['https://legacypic.uk/car/specs.php?id=10256', 'https://en.wikipedia.org/wiki/Subaru_EJ_engine', 'https://www.australiancar.reviews/review-subaru-sh-forester-2008-12/', 'https://comeanddriveit.com/engine/equal-vs-unequal-length-exhaust-manifolds', 'https://archive.org/details/manualzilla-id-6010969', 'https://archive.org/details/subaru_2009-outback'],
       factory: {
-        idleRpm: 850,
+        idleRpm: 650,
         revTimeS: 1.18,
         rough: 0.29,
       },
@@ -2006,15 +1918,14 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 235,
       torqueRpm: 4100,
       voiceEvidence: 'default',
-      unverified: ['rodLength', 'idle', 'redline', 'fuel', 'exhaust', 'firingOrder', 'phaseRange'],
-      sources: ['https://legacypic.uk/car/specs.php?id=3055', 'https://en.wikipedia.org/wiki/Subaru_FB_engine', 'https://www.australiancar.reviews/subaru-fb25-engine/', 'https://www.australiancar.reviews/review-subaru-sj-forester-2013-18/', 'https://archive.org/details/subaru_2018-outback'],
       factory: {
-        idleRpm: 850,
+        idleRpm: 675,
         revTimeS: 1.2,
         rough: 0.29,
       },
       design: {
         camPhaser: 'dual',
+        intakePhaseRange: 55,
         bore: 94,
         stroke: 90,
         rodLength: 148,
@@ -2056,8 +1967,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 3700,
       variableValves: true,
       voiceEvidence: 'default',
-      unverified: ['redline', 'fuel', 'blockMaterial', 'exhaust', 'fuelSystem', 'oilL'],
-      sources: ['https://en.wikipedia.org/wiki/Subaru_FA_engine', 'https://www.cars.com/research/toyota-gr86-2022/specs/426312', 'https://www.motormatchup.com/catalog/Toyota/GR86/2022/Premium-2DR-Coupe', 'https://driven.media/products/hks-gt-spec-fa24-super-maifold-w-catalyzer-2022-subaru-brz-toyota-gr86', 'https://revzone.com.au/brands/korsh/korsh-unequal-length-headers-subaru-brz-toyota-gr86-2022/'],
       factory: {
         idleRpm: 900,
         revTimeS: 1.29,
@@ -2101,8 +2010,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 2800,
       rodLengthSourced: true,
       voiceEvidence: 'default',
-      unverified: ['compression', 'torqueNm', 'fuel', 'blockMaterial', 'exhaust', 'engineCode', 'fuelSystem', 'cooling', 'oilPump', 'oilFilter', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Volkswagen_air-cooled_engine', 'https://www.volkswagen-newsroom.com/en/vehicle-data-beetle-kaefer-16001600i-profile-19604', 'https://www.classic-trader.com/ch/automobile/inserat/volkswagen/kaefer/kaefer-1303-ls/1976/457915', 'https://www.mecatechnic.com/en-GB/b-volkswagen/m-buggy/motorizations', 'https://dunebuggywarehouse.com/products/connecting-rod-311105401b', 'https://archive.org/details/manualzilla-id-7344493'],
       factory: {
         idleRpm: 850,
         revTimeS: 1.35,
@@ -2148,14 +2055,12 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       cars: ['Porsche 718 Cayman', 'Porsche 718 Boxster'],
       years: '2016-2025',
       engineCode: 'MA2.2',
-      note: 'Одна турбіна зі звичайним перепускним клапаном стоїть там, де у шестициліндрового були б два циліндри, і дає 1,4 бар. Porsche навмисно робить випуск різної довжини, щоб прибрати грубий тон, а турбіна згладжує імпульси, тому Car and Driver описує звук як хрипкий, не схожий на WRX.',
+      note: 'Одна турбіна зі звичайним перепускним клапаном стоїть там, де у шестициліндрового були б два циліндри, і дає 1,4 бар. Porsche навмисно робить випуск різної довжини, щоб прибрати грубий тон, а турбіна згладжує імпульси, тому Car and Driver описує звук як хрипкий, не схожий на WRX. VarioCam Plus перемикає підйом і впускних, і випускних клапанів. На скільки й на яких обертах, Porsche не пише, тому низький кулачок і оберти перемикання тут оцінено.',
       powerHp: 300,
       powerRpm: 6500,
       torqueNm: 380,
       torqueRpm: 1950,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'note', 'sump', 'phaseRange', 'camSwitch', 'oilL'],
-      sources: ['https://newsroom.porsche.com/dam/jcr:86a2a46d-fa29-42ef-8480-5d50a8d9974d/PCNA18_0111_us.pdf', 'https://www.auto-data.net/en/porsche-718-cayman-982-2.0-300hp-37364', 'https://porsche.com/uk/aboutporsche/christophorusmagazine/archive/376/articleoverview/article02', 'https://flatsixes.com/?p=43382', 'https://en.wikipedia.org/wiki/Porsche_718_Boxster_and_Cayman_(982)', 'https://foreverpontiac.com/forums/topic/7704-car-and-driver-porsche%E2%80%99s-newly-four-cylinder-718-boxster-sounds-better-than-you-think/', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: {
         idleRpm: 880,
         revTimeS: 0.92,
@@ -2166,6 +2071,12 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
       design: {
         camPhaser: 'dual',
+        // [estimate] Porsche names lift switching on both sides, not the small lobe nor the speed.
+        camSwitch: 'both',
+        switchKind: 'pin',
+        switchRpm: 2600,
+        lowLift: 5,
+        lowDuration: 225,
         bore: 91,
         stroke: 76.4,
         rodLength: 126,
@@ -2180,6 +2091,8 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         runnerLength: 700,
         runnerDia: 35,
         boostBar: 1.4,
+        // [estimate] An air-to-water cooler with a circuit of its own; with the usual 0.7 no spark would be late enough at 1700 rpm.
+        intercooler: 0.8,
         turboSizeHp: 240,
         lambda: 0.9,
         headerLength: 499,
@@ -2191,21 +2104,19 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         headerLengths: null,
         rpmLimit: 7500,
       },
-      systems: { oilL: 5.7 },
+      systems: { sump: 'integrated-dry', oilL: 5.7 },
     }, {
       id: 'porsche-718-2-5',
       name: 'Porsche 718 Cayman S 2.5 турбо VTG',
       cars: ['Porsche 718 Cayman S', 'Porsche 718 Boxster S'],
       years: '2016-2025',
       engineCode: 'MA2.22',
-      note: "Більший діаметр циліндра (102 мм) і турбіна зі змінною геометрією: тиск нижчий, 1,0 бар, а момент вищий. Випуск такий самий, тому тон близький до 2,0 л, але більший об'єм дає більше енергії імпульсів.",
+      note: "Більший діаметр циліндра (102 мм) і турбіна зі змінною геометрією: тиск нижчий, 1,0 бар, а момент вищий. Випуск такий самий, тому тон близький до 2,0 л, але більший об'єм дає більше енергії імпульсів. VarioCam Plus перемикає підйом і впускних, і випускних клапанів. На скільки й на яких обертах, Porsche не пише, тому низький кулачок і оберти перемикання тут оцінено.",
       powerHp: 350,
       powerRpm: 6500,
       torqueNm: 420,
       torqueRpm: 1900,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'fuel', 'blockMaterial', 'years', 'sump', 'phaseRange', 'camSwitch', 'oilL'],
-      sources: ['https://newsroom.porsche.com/dam/jcr:86a2a46d-fa29-42ef-8480-5d50a8d9974d/PCNA18_0111_us.pdf', 'https://en.wikipedia.org/wiki/Porsche_718_Boxster_and_Cayman_(982)', 'https://porsche.com/uk/aboutporsche/christophorusmagazine/archive/376/articleoverview/article02', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: {
         idleRpm: 880,
         revTimeS: 0.85,
@@ -2216,6 +2127,12 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
       design: {
         camPhaser: 'dual',
+        // [estimate] Porsche names lift switching on both sides, not the small lobe nor the speed: here it is where the model's small lobe stops paying.
+        camSwitch: 'both',
+        switchKind: 'pin',
+        switchRpm: 3400,
+        lowLift: 5,
+        lowDuration: 225,
         bore: 102,
         stroke: 76.4,
         rodLength: 128,
@@ -2241,7 +2158,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         headerLengths: null,
         rpmLimit: 7500,
       },
-      systems: { oilL: 5.7 },
+      systems: { sump: 'integrated-dry', oilL: 5.7 },
     }],
   },
   i5: {
@@ -2256,8 +2173,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 500,
       torqueRpm: 2250,
       voiceEvidence: 'default',
-      unverified: ['fuelSystem', 'phaseRange', 'switchRpm', 'lowCam'],
-      sources: ['https://www.auto-data.net/en/audi-rs3-sedan-8y-2.5-tfsi-400hp-quattro-s-tronic-44004', 'https://cararac.com/spec/audi/rs3/rs-3-sedan-8y/', 'https://australiancar.reviews/?p=53056', 'https://www.audi-mediacenter.com/en/high-performance-redefined-audi-rs-3-sportback-and-rs-3-sedan-14310/the-engine-legendary-five-cylinder-14313'],
     },
     variants: [{
       id: 'audi-quattro-wr',
@@ -2272,8 +2187,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 285,
       torqueRpm: 3500,
       voiceEvidence: 'estimate',
-      unverified: ['firingOrder', 'redline', 'blockMaterial', 'fuel', 'powerRpm', 'fuelSystem'],
-      sources: ['https://en.wikipedia.org/wiki/Audi_Quattro', 'https://www.automobile-sportive.com/guide/audi/quattro.php', 'https://cars-data.com/en/audi/quattro/1980/quattro-9--9', 'https://de.wikipedia.org/wiki/Audi_quattro'],
       factory: {
         idleRpm: 790,
         revTimeS: 0.89,
@@ -2320,12 +2233,10 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       engineCode: 'B5234T',
       note: "Сімейний автомобіль із поперечною п'ятіркою і широким моментом від 2000 об/хв. Той самий ритм п'ятірки звучить тихіше, ніж в Audi чи Ford: турбіна і звичайна дорожня вихлопна система гасять більшу частину імпульсів.",
       powerHp: 225,
-      powerRpm: 5200,
+      powerRpm: 5280,
       torqueNm: 300,
       torqueRpm: 2000,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'fuel', 'powerRpm', 'ignition'],
-      sources: ['https://en.wikipedia.org/wiki/Volvo_Modular_engine', 'https://www.auto-data.net/en/volvo-850-combi-lw-2.3-t5-225hp-9199', 'https://www.ultimatespecs.com/car-specs/Volvo/1072/Volvo-850-T-5.html', 'https://archive.org/details/manualsbase-id-552167'],
       factory: {
         idleRpm: 790,
         revTimeS: 0.84,
@@ -2356,7 +2267,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         muffler: 'road',
         mufflerOpen: 0.33,
         rasp: 0.18,
-        rpmLimit: 5700,
+        rpmLimit: 6300,
       },
     }, {
       id: 'ford-focus-rs-mk2',
@@ -2370,8 +2281,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 440,
       torqueRpm: 2300,
       voiceEvidence: 'default',
-      unverified: ['compression', 'firingOrder', 'fuel'],
-      sources: ['https://www.evo.co.uk/ford/focus-rs/20423/ford-focus-rs-mk2-2009-2011-review-specs-and-buying-guide', 'https://en.wikipedia.org/wiki/Volvo_Modular_engine', 'https://www.carexpert.com.au/ford/focus/2010/rs/powertrain-and-performance', 'https://www.pistonheads.com/news/ph-buying-guide-contents/ford-focus-rs-mk2-buying-guide-powertrain/30078'],
       factory: {
         idleRpm: 850,
         revTimeS: 0.79,
@@ -2416,8 +2325,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 250,
       torqueRpm: 2400,
       voiceEvidence: 'default',
-      unverified: ['compression', 'firingOrder', 'redline', 'boostBar'],
-      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_OM617_engine', 'https://new.rolling.hu/catalog/SCHAEFFLER/mercedes-benz-123-saloon-w123-300-turbo-d-123133', 'https://www.encycarpedia.com/mercedes/82-300-d-turbodiesel-w123-usa-saloon'],
       factory: {
         idleRpm: 790,
         revTimeS: 0.84,
@@ -2427,7 +2334,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         bore: 90.9,
         stroke: 92.4,
         rodLength: 144,
-        compression: 21,
+        compression: 21.5,
         blockMaterial: 'iron',
         valvetrain: 'sohc',
         valvesPerCyl: 2,
@@ -2467,8 +2374,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 431,
       torqueRpm: 3600,
       voiceEvidence: 'default',
-      unverified: ['ignition'],
-      sources: ['https://en.wikipedia.org/wiki/Toyota_JZ_engine', 'https://8020automotive.com/toyota-2jz-gte-engine-complete-guide/'],
     },
     variants: [{
       id: 'bmw-m3-e46-s54',
@@ -2484,9 +2389,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4900,
       rodLengthSourced: true,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'fuel'],
       sumpNote: 'Мокрий піддон із кількома відсіками: окремий насос переганяє оливу з переднього відсіку назад, коли автомобіль гальмує. Головки не відкачуються, тому це не сухий картер.',
-      sources: ['https://en.wikipedia.org/wiki/BMW_S54', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST055%20Engine%20Electronics%20(Archive%201)/8%20MS%20S54.pdf', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST505%20E60%20M5%20Complete%20Vehicle/03_M%20Engines.pdf', 'https://www.turnermotorsport.com/p-26171622-cp-carrillo-connecting-rod-set-s54/'],
       factory: {
         idleRpm: 940,
         revTimeS: 1.24,
@@ -2534,8 +2437,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 392,
       torqueRpm: 4400,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'fuel', 'exhaust'],
-      sources: ['https://en.wikipedia.org/wiki/Nissan_RB_engine', 'https://www.goo-net-exchange.com/catalog/NISSAN__SKYLINE/1505321'],
       factory: {
         idleRpm: 760,
         revTimeS: 0.97,
@@ -2578,8 +2479,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 500,
       torqueRpm: 1600,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'fuel'],
-      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_M256_engine', 'https://www.carlist.my/news/review-mercedes-benz-cls-450--an-affair-that-bmw-fans-will-want-to-risk-64677/64677/amp/'],
       factory: {
         idleRpm: 790,
         revTimeS: 0.72,
@@ -2629,8 +2528,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 500,
       torqueRpm: 1600,
       voiceEvidence: 'sourced',
-      unverified: ['compression', 'firingOrder', 'fuel', 'phaseRange', 'oilL'],
-      sources: ['https://www.evo.co.uk/toyota/supra/22654/toyota-gr-supra-review-japans-sports-car-hero-driven-on-road-and-track/performance', 'https://www.supramkv.com/threads/exhaust-pops-and-burbles-gone.13904/post-207553', 'https://en.wikipedia.org/wiki/BMW_B58', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST1505%20B58%20Engine/B58%20Engine.pdf'],
       factory: {
         idleRpm: 940,
         revTimeS: 0.76,
@@ -2687,8 +2584,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 597,
       torqueRpm: 1600,
       voiceEvidence: 'estimate',
-      unverified: ['redline', 'oilL'],
-      sources: ['https://en.wikipedia.org/wiki/Cummins_B_Series_engine', 'https://mopar1973man.com/cummins/articles.html/12-valve-2nd-generation/31_engine/12v-engine-specs-r375', 'https://archive.org/details/manualsbase-id-550382'],
     },
     variants: [{
       id: 'bmw-530d-b57',
@@ -2702,8 +2597,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 620,
       torqueRpm: 2000,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'compression', 'flywheelKg'],
-      sources: ['https://en.wikipedia.org/wiki/BMW_B57'],
       factory: {
         idleRpm: 760,
         revTimeS: 3.16,
@@ -2753,8 +2646,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 2000,
       stagedTurbos: true,
       voiceEvidence: 'default',
-      unverified: ['compression', 'firingOrder', 'redline', 'engineCode', 'flywheelKg'],
-      sources: ['https://en.wikipedia.org/wiki/BMW_B57', 'https://www.press.bmwgroup.com/africa-dom-easteurope/article/detail/T0270145EN/the-new-bmw-m550d-xdrive', 'https://carsart.net/en/cars/bmw/5-series/sedan-g30/400hp-xdrive-steptronic'],
       factory: {
         idleRpm: 760,
         revTimeS: 3.58,
@@ -2806,8 +2697,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 1200,
       stagedTurbos: true,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'redline', 'flywheelKg'],
-      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_OM656_engine', 'https://de.wikipedia.org/wiki/Mercedes-Benz_OM_656'],
       factory: {
         idleRpm: 760,
         revTimeS: 3.55,
@@ -2858,8 +2747,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 2600,
       torqueRpm: 1100,
       voiceEvidence: 'default',
-      unverified: ['bore', 'stroke', 'valvetrain', 'firingOrder', 'redline', 'blockMaterial', 'torqueRpm', 'oilL'],
-      sources: ['https://www.eurotransport.de/fahrzeuge/lkw/mercedes-om-471-2-generation-die-naechste-generation/', 'https://resale.info/en/mercedes-benz-om471la-471900-used-engines/No-166045813', 'https://mymotorlist.com/engines/mercedes/om471/'],
       factory: {
         idleRpm: 720,
         revTimeS: 0.36,
@@ -2902,18 +2789,19 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       cars: ['Toyota Land Cruiser 100', 'Toyota Land Cruiser 70'],
       years: '1998-2007',
       engineCode: '1HD-FTE',
-      note: 'Посередині між Cummins і легковими дизелями: 4,2 л, чотири клапани на циліндр від одного розподільчого вала через містки. Межа 4200 об/хв і 170 спалахів на секунду на піку дають низький, але не торохкий тон.',
+      note: 'Посередині між Cummins і легковими дизелями: 4,2 л, чотири клапани на циліндр від одного розподільчого вала через містки. Межа 4200 об/хв і 170 спалахів на секунду на піку дають низький, але не торохкий тон. Порядок запалювання 1-4-2-6-3-5 дзеркальний до звичного для рядних шісток 1-5-3-6-2-4: так само дзеркально стоять шийки колінвала.',
       powerHp: 205,
       powerRpm: 3400,
       torqueNm: 430,
-      torqueRpm: 1200,
+      torqueRpm: 1400,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'blockMaterial', 'years', 'fuelSystem', 'flywheelKg'],
-      sources: ['https://en.wikipedia.org/wiki/Toyota_HD_engine', 'https://www.carsguide.com.au/car-advice/1hd-fte-engine-your-guide-to-the-toyota-turbo-diesel-hd-motor-80098'],
       factory: {
         idleRpm: 760,
         revTimeS: 3.63,
         rough: 0.24,
+      },
+      firing: {
+        order: [1, 4, 2, 6, 3, 5],
       },
       design: {
         flywheelKg: 16,
@@ -2959,8 +2847,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 371,
       torqueRpm: 4800,
       voiceEvidence: 'default',
-      unverified: ['phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Nissan_VQ_engine', 'https://www.encycarpedia.com/nissan/03-350z-coupe', 'https://www.pakwheels.com/forums/misc-items/4165-specifications-nissan-350z-rx8', 'https://archive.org/details/manualzilla-id-6017405'],
     },
     variants: [{
       id: 'alfa-147-gta-busso-32',
@@ -2974,8 +2860,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 300,
       torqueRpm: 4800,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'fuel', 'firingOrder', 'numbering'],
-      sources: ['https://en.wikipedia.org/wiki/Alfa_Romeo_V6_engine', 'https://autodata1.com/en/car/alfa-romeo/147/147-gta-32-v6-250-hp', 'https://cararac.com/spec/alfa-romeo/147/gta-2003/', 'https://alfacentro.com/features/147gta/index.html'],
       factory: {
         idleRpm: 790,
         revTimeS: 1.17,
@@ -3016,8 +2900,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 336,
       torqueRpm: 4700,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'firingOrder', 'numbering', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Toyota_GR_engine', 'https://www.rerev.com/firing-orders/toyota/3-5l/', 'https://www.drifted.com/2gr-fe/', 'https://www.autohints.com/toyota-2gr-fe-35l-268hp-v-engine-6-cylinder-engine-8271', 'https://en.wikipedia.org/wiki/VVT-i', 'https://archive.org/details/toyota_2012-camry'],
       factory: {
         idleRpm: 760,
         revTimeS: 1,
@@ -3066,9 +2948,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 633,
       torqueRpm: 3300,
       voiceEvidence: 'estimate',
-      unverified: ['fuel', 'numbering', 'boostBar', 'phaseRange'],
       sumpNote: 'Nissan називає систему гібридною мокрою і сухою: насос відкачування повертає оливу в піддон, але окремого бака немає.',
-      sources: ['https://en.wikipedia.org/wiki/Nissan_VR_engine', 'https://www.rerev.com/firing-orders/nissan/3-8l/', 'https://motoiq.com/the-2017-nissan-gt-r-is-faster-and-stronger-than-ever', 'https://www.kbb.com/nissan/gt-r/2017/specs/', 'https://usa.nissannews.com/en-US/releases/2023-nissan-gt-r-press-kit', 'https://archive.org/details/nissan_2017-gtr'],
       factory: {
         idleRpm: 940,
         revTimeS: 0.68,
@@ -3120,8 +3000,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 366,
       torqueRpm: 5200,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'numbering', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Nissan_VQ_engine', 'https://www.rerev.com/firing-orders/nissan/3-7l/', 'https://usa.nissannews.com/en-US/releases/us-2017-nissan-370z-coupe-press-kit', 'https://archive.org/details/manualzilla-id-6010851'],
       factory: {
         idleRpm: 820,
         revTimeS: 1.04,
@@ -3171,8 +3049,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 237,
       torqueRpm: 2000,
       voiceEvidence: 'default',
-      unverified: ['fuelSystem'],
-      sources: ['https://en.wikipedia.org/wiki/Buick_V6_engine', 'https://www.hagerty.com/apps/valuationtools/1973-Buick-Century', 'https://www.conceptcarz.com/z29739/news.aspx', 'https://jeepster-commando.com/?p=317'],
     },
     variants: [{
       id: 'buick-special-198',
@@ -3184,11 +3060,9 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       note: "Найменший мотор сторінки і перший V6 в американській серійній машині. Спалахи ті самі, 90° і 150°, що в базовому двигуні, тому нерівний ритм зберігається, а менший об'єм послаблює кожен окремий удар. Потужність подано брутто, за тодішнім стандартом, тож пряме порівняння з базовою цифрою нетто завищує різницю.",
       powerHp: 137,
       powerRpm: 4600,
-      torqueNm: 278,
+      torqueNm: 291,
       torqueRpm: 2400,
       voiceEvidence: 'estimate',
-      unverified: ['fuel', 'firingIntervals', 'years', 'fuelSystem', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Buick_V6_engine', 'https://teambuick.com/reference/225_v6_engine_specs.php', 'https://www.conceptcarz.com/z19147/buick-special.aspx', 'https://www.gm.com/heritage/collection/buick/1962-buick-special', 'https://motor-car.net/buick/item/26756-skylark-series-4300'],
       factory: {
         idleRpm: 760,
         revTimeS: 0.88,
@@ -3237,8 +3111,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 319,
       torqueRpm: 2400,
       voiceEvidence: 'estimate',
-      unverified: ['powerRpm', 'torqueNm', 'fuel', 'firingIntervals', 'fuelSystem', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Buick_V6_engine', 'https://terryhowe.github.io/JeepTech/engine/factory/dauntless225/', 'https://jeepster-commando.com/?p=317', 'https://teambuick.com/reference/225_v6_engine_specs.php', 'https://forums.forza.net/t/kaiser-jeep-jeepster-commando-1966-1971/559658'],
       factory: {
         idleRpm: 760,
         revTimeS: 0.7,
@@ -3282,13 +3154,11 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       years: '1972-1983',
       engineCode: 'C114/11',
       note: 'Єдиний мотор сторінки з двома верхніми валами на ряд і коротким ходом 75 мм: 3 л, потужність на 6000 об/хв замість 4000-4600 в американських V6. Розвал 90° успадковано від V8 Maserati, тож нерівний ритм той самий, тільки на вищих обертах удари йдуть частіше.',
-      powerHp: 190,
+      powerHp: 194,
       powerRpm: 6000,
       torqueNm: 255,
       torqueRpm: 4000,
       voiceEvidence: 'estimate',
-      unverified: ['fuel', 'firingOrder', 'numbering', 'firingIntervals', 'fuelSystem', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Maserati_Merak', 'https://supercarnostalgia.com/blog/maserati-merak', 'https://www.kfz-tech.de/Engl/Hersteller/Citroen/CitroenMaseratiSM.htm', 'https://it.motor1.com/news/582425/motori-v6-maserati-merak/'],
       factory: {
         idleRpm: 760,
         revTimeS: 1.12,
@@ -3325,7 +3195,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         pops: 0.12,
         collectorOf: null,
         pans: null,
-        rpmLimit: 6600,
+        rpmLimit: 6500,
       },
     }, {
       id: 'delorean-dmc12-prv',
@@ -3337,11 +3207,9 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       note: "Єдиний алюмінієвий блок із одним верхнім валом на ряд серед цих двигунів: перше покоління PRV зі спалахами через 90° і 150°, а рознесені шатунні шийки з'явилися лише в наступному. Ритм такий самий нерівний, як у Buick, але короткий хід 73 мм переносить пік потужності на 5500 об/хв.",
       powerHp: 132,
       powerRpm: 5500,
-      torqueNm: 207,
+      torqueNm: 208,
       torqueRpm: 2750,
       voiceEvidence: 'default',
-      unverified: ['torqueNm', 'fuel', 'numbering', 'firingIntervals', 'fuelSystem', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/DeLorean_DMC-12', 'https://en.wikipedia.org/wiki/PRV_engine'],
       factory: {
         idleRpm: 760,
         revTimeS: 1.18,
@@ -3398,14 +3266,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 1750,
       rodLengthSourced: true,
       voiceEvidence: 'default',
-      unverified: ['years', 'engineCode', 'boostBar', 'redline', 'idle', 'flywheelKg'],
-      sources: [
-        'https://www.vag-technique.fr/ext_files/ssp/vw/SSP_479_Audi_3.0_L_V6_TDI_engine_seconde_g%C3%A9n%C3%A9ration_EN.pdf',
-        'https://newsroom.porsche.com/es/ppdb/2016/05/porsche-muestra-en-chile-la-eficiencia-premium-del-macan-s-diesel.html',
-        'https://www.auto-motor-und-sport.de/test/porsche-macan-s-diesel/technische-daten/',
-        'https://www.auto-data.net/en/audi-q5-i-8r-facelift-2012-3.0-tdi-v6-clean-diesel-258hp-quattro-s-tronic-19169',
-        'https://www.springerprofessional.de/en/the-new-3-0-l-tdi-biturbo-engine-from-audi-part-1-design-and-eng/6429050',
-      ],
       factory: {
         idleRpm: 760,
         revTimeS: 1.6,
@@ -3470,8 +3330,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 320,
       torqueRpm: 2800,
       voiceEvidence: 'default',
-      unverified: [],
-      sources: ['https://australiancar.reviews/vw-mk-4-golf-r32-bfh-bml-ea390-vr6-engine/', 'https://www.auto-data.net/en/volkswagen-golf-iv-r32-3.2-vr6-24v-240hp-8686', 'https://en.wikipedia.org/wiki/List_of_discontinued_Volkswagen_Group_petrol_engines'],
     },
     variants: [{
       id: 'passat-vr6-2-8',
@@ -3487,8 +3345,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4200,
       rodLengthSourced: true,
       voiceEvidence: 'default',
-      unverified: ['valvetrain', 'blockMaterial', 'fuel', 'years', 'exhaust', 'ignition', 'redline'],
-      sources: ['https://www.auto-data.net/en/volkswagen-passat-b3-2.8-vr6-174hp-8972', 'https://en.wikipedia.org/wiki/VR6_engine', 'https://www.ultimatespecs.com/car-specs/Volkswagen/2942/Volkswagen-Passat-B3-VR6.html', 'https://performancebyie.com/products/ie-rods-164x20-vw-vr6'],
       factory: {
         idleRpm: 790,
         revTimeS: 1.16,
@@ -3531,8 +3387,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 320,
       torqueRpm: 2800,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'exhaust', 'years', 'redline'],
-      sources: ['https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/audi/tt/8n/997482', 'https://www.auto-data.net/en/audi-tt-coupe-8n-facelift-2000-3.2i-v6-24v-250hp-quattro-4891', 'https://carfromjapan.com/specifications/audi/tt/581ba7c62afaa2c4b287c113', 'https://en.wikipedia.org/wiki/VR6_engine', 'https://en.wikipedia.org/wiki/List_of_discontinued_Volkswagen_Group_petrol_engines'],
       factory: {
         idleRpm: 940,
         revTimeS: 1.1,
@@ -3573,8 +3427,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 310,
       torqueRpm: 2500,
       voiceEvidence: 'default',
-      unverified: ['bore', 'stroke', 'compression', 'fuel', 'blockMaterial', 'exhaust', 'redline'],
-      sources: ['https://www.wikipedia.org/wiki/Porsche_Cayenne', 'https://www.autobild.de/artikel/porsche-cayenne-42769.html', 'https://www.carexpert.co.nz/porsche/cayenne/2006/features-and-specs', 'https://en.wikipedia.org/wiki/List_of_discontinued_Volkswagen_Group_petrol_engines'],
       factory: {
         idleRpm: 820,
         revTimeS: 1.05,
@@ -3617,8 +3469,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 350,
       torqueRpm: 2400,
       voiceEvidence: 'default',
-      unverified: ['compression', 'fuel', 'blockMaterial', 'exhaust', 'redline'],
-      sources: ['https://www.autodata1.com/en/car/volkswagen/passat/passat-variant-b6-r36-36-v6-fsi-300-hp-4motion', 'https://www.parkers.co.uk/volkswagen/passat/r36-2008/engine-36-v6-petrol/specs/', 'https://en.wikipedia.org/wiki/VR6_engine', 'https://en.wikipedia.org/wiki/List_of_discontinued_Volkswagen_Group_petrol_engines'],
       factory: {
         idleRpm: 940,
         revTimeS: 1.06,
@@ -3666,8 +3516,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 460,
       torqueRpm: 6000,
       voiceEvidence: 'default',
-      unverified: ['pistonJets', 'oilCooler', 'oilL', 'phaseRange'],
-      sources: ['https://www.carfolio.com/porsche-911-gt3-512270', 'https://www.auto-data.net/en/porsche-911-991-ii-gt3-4.0-500hp-29495', 'https://newsroom.porsche.com/christophorus/en/2017/381/technique-porsche-gt3-991-motor.html', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
     },
     variants: [{
       id: 'porsche-992-carrera-3-0',
@@ -3682,8 +3530,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 450,
       torqueRpm: 1950,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'exhaust', 'phaseRange', 'switchRpm', 'lowCam', 'oilL'],
-      sources: ['https://www.auto-data.net/en/porsche-911-992-carrera-t-3.0-385hp-pdk-46703', 'https://www.thecarspec.net/car-detail/porsche-911-992-carrera-30-385-hp-pdk-2019', 'https://download.newsroom.porsche.com/dam/jcr:683ce58d-5a57-4bd0-bf5f-b1bf5fe1931d/2020_911_Carrera_and_911_Carrera_Cabriolet_US_specifications.pdf', 'https://newsroom.porsche.com/en/2019/technology/porsche-911-carrera-type-992-powertrain-boxer-engine-16978.html', 'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: {
         idleRpm: 800,
         revTimeS: 0.56,
@@ -3701,7 +3547,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         rodLength: 130,
         compression: 10.2,
         rodMaterial: 'steel',
-        intakeValve: 31.75,
+        intakeValve: 31,
         exhaustValve: 27,
         lift: 9.75,
         intakeDuration: 250,
@@ -3711,8 +3557,9 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         runnerLength: 700,
         runnerDia: 37.75,
         charger: 'twinturbo',
-        boostBar: 0.75,
-        turboSizeHp: 154,
+        // [derived] Porsche prints about 1.2 bar for the Carrera S and its 530 N·m; 450 N·m at the same compression is 0.87.
+        boostBar: 0.87,
+        turboSizeHp: 140,
         lambda: 0.9,
         headerLength: 499,
         headerDia: 36,
@@ -3738,8 +3585,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 420,
       torqueRpm: 5000,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'exhaust', 'valvesPerCyl', 'sump', 'phaseRange', 'oilL'],
-      sources: ['https://www.auto-data.net/en/porsche-718-cayman-982-gt4-4.0-420hp-41345', 'https://www.carexpert.co.nz/porsche/718/2020/cayman-gt4/powertrain-and-performance', 'https://www.autocosmos.com.ar/catalogo/2021/porsche/718-cayman-gt4/40l/165434', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: GT4_FACTORY,
       design: GT4_DESIGN,
     }, {
@@ -3755,8 +3600,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 430,
       torqueRpm: 5500,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'exhaust', 'valvesPerCyl', 'sump', 'phaseRange', 'oilL'],
-      sources: ['https://newsroom.porsche.com/dam/jcr:1db20d79-c699-4911-831e-d9045d25157c/PAG_718_Spyder_PDK_EN.pdf', 'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html', 'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/motor-und-performance.html', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: GT4_FACTORY,
       design: GT4_DESIGN,
     }, {
@@ -3772,8 +3615,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 370,
       torqueRpm: 4500,
       voiceEvidence: 'default',
-      unverified: ['rodLength', 'idle', 'exhaust', 'firingOrder', 'oilL', 'phaseRange', 'switchRpm', 'lowCam'],
-      sources: ['https://newsroom.porsche.com/dam/jcr:0036dadf-873b-46b8-86b2-841009f188af/2014_Cayman_Technical_Specifications.pdf', 'https://www.auto-data.net/en/porsche-cayman-981c-s-3.4-325hp-21384', 'https://en.wikipedia.org/wiki/Porsche_Boxster_and_Cayman_(981)', 'https://docs.lnengineering.com/article/31-porsche-engine-oil-capacities-and-specifications'],
       factory: {
         idleRpm: 770,
         revTimeS: 1.07,
@@ -3826,8 +3667,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 297,
       torqueRpm: 4200,
       voiceEvidence: 'default',
-      unverified: ['valvesPerCyl', 'redline', 'fuel', 'exhaust', 'phaseRange', 'camSwitch'],
-      sources: ['https://en.wikipedia.org/wiki/Subaru_EZ_engine', 'https://www.manualsdir.com/manuals/746553/subaru-2006-legacy.html?page=392', 'https://australiancar.reviews/?p=52489', 'https://en.wikipedia.org/wiki/Subaru_six-cylinder_engines', 'https://archive.org/details/subaru_2009-outback'],
       factory: {
         idleRpm: 800,
         revTimeS: 0.79,
@@ -3883,8 +3722,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 330,
       torqueRpm: 5000,
       voiceEvidence: 'default',
-      unverified: ['redline', 'fuel', 'valvetrain', 'valvesPerCyl', 'blockMaterial', 'exhaust', 'cooling', 'sparkPlugs', 'ignition'],
-      sources: ['https://www.auto-data.net/en/porsche-911-993-carrera-3.6-272hp-6607', 'https://www.stuttcars.com/porsche-911-carrera-1994-1997/', 'https://en.wikipedia.org/wiki/Porsche_993', 'https://www.carfolio.com/porsche-911-carrera-5632'],
       factory: {
         idleRpm: 770,
         revTimeS: 0.63,
@@ -3934,8 +3771,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: null,
       torqueRpm: null,
       voiceEvidence: 'estimate',
-      unverified: ['fuelSystem', 'sump'],
-      sources: ['https://www.conceptcarz.com/w13531/duesenberg-model-j.aspx', 'https://carbaze.com/car-15498/duesenberg-j', 'https://ww.autozine.org/Archive/Duesenberg/classic/SJ.html'],
     },
     variants: [{
       id: 'bugatti-type-35',
@@ -3944,18 +3779,20 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       cars: ['Bugatti Type 35'],
       years: '1924-1930',
       engineCode: null,
-      note: "Об'єм лише 1991 см³, тобто 250 см³ на циліндр, один розподільчий вал і три клапани: два впускні, один випускний. Межа 6000 об/хв дає 400 спалахів на секунду проти 280 у Model J, а відкритий гоночний випуск робить тон високим і різким.",
+      note: "Об'єм лише 1991 см³, тобто 250 см³ на циліндр, один розподільчий вал і три клапани: два впускні, один випускний. Межа 6000 об/хв дає 400 спалахів на секунду проти 280 у Model J, а відкритий гоночний випуск робить тон високим і різким. Колінвал незвичний: у кожній четвірці разом ідуть поршні 1 і 3 та 2 і 4, а не 1 і 4 та 2 і 3. Тому двигун, на відміну від інших рядних вісімок, помітно гойдається навколо своєї середини.",
       powerHp: 91,
       powerRpm: null,
       torqueNm: null,
       torqueRpm: null,
       voiceEvidence: 'estimate',
-      unverified: ['compression', 'fuel', 'powerRpm', 'torqueNm', 'torqueRpm', 'firingOrder', 'years', 'fuelSystem', 'flywheelKg'],
-      sources: ['https://en.wikipedia.org/wiki/Bugatti_Type_35', 'https://thoroughbred-cars.com/cars/france/bugatti/Bugatti%20type%2035.htm', 'https://www.ultimatespecs.com/car-specs/Bugatti/27194/Bugatti-Type-35-.html'],
       factory: {
         idleRpm: 710,
         revTimeS: 8,
         rough: 0.21,
+      },
+      firing: {
+        // Two flat cranks a quarter turn apart, but each with its throws 1,3 and 2,4 together, not 1,4 and 2,3.
+        order: [1, 5, 2, 6, 3, 7, 4, 8],
       },
       design: {
         flywheelKg: 8,
@@ -3997,8 +3834,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: null,
       sideValve: true,
       voiceEvidence: 'estimate',
-      unverified: ['bore', 'stroke', 'fuel', 'powerRpm', 'torqueNm', 'torqueRpm', 'firingOrder', 'redline', 'blockMaterial', 'fuelSystem'],
-      sources: ['https://metroparts.com/Classic-Car-Guides-Ratings-Features/Packard/1941-Packard-Super-8-One-Sixty-Catalog', 'https://www.goodingco.com/lot/1941-packard-model-1905-super-8-160-limousine', 'https://en.wikipedia.org/wiki/Packard_Super_Eight', 'https://hagerty.com/media/?p=4226'],
       factory: {
         idleRpm: 710,
         revTimeS: 3.55,
@@ -4042,8 +3877,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 253,
       torqueRpm: 6450,
       voiceEvidence: 'estimate',
-      unverified: ['blockMaterial', 'redline', 'firingOrder', 'powerHp', 'torqueNm', 'sparkPlugs', 'sump', 'flywheelKg'],
-      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_M196_engine', 'https://en.wikipedia.org/wiki/Mercedes-Benz_W196', 'https://www.ultimatecarpage.com/spec/362/Mercedes-Benz-W196.html'],
       factory: {
         idleRpm: 770,
         revTimeS: 8,
@@ -4092,8 +3925,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: null,
       torqueRpm: null,
       voiceEvidence: 'estimate',
-      unverified: ['compression', 'firingOrder', 'fuel', 'redline', 'blockMaterial', 'powerHp', 'torqueNm', 'torqueRpm', 'fuelSystem', 'sump', 'flywheelKg'],
-      sources: ['https://en.wikipedia.org/wiki/Alfa_Romeo_8C', 'https://www.conceptcarz.com/w10253/alfa-romeo-8c-2300.aspx', 'https://www.ultimatecarpage.com/spec/3/Alfa-Romeo-8C-2300-Touring-Spider.html'],
       factory: {
         idleRpm: 710,
         revTimeS: 7.94,
@@ -4141,8 +3972,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 575,
       torqueRpm: 4600,
       voiceEvidence: 'default',
-      unverified: [],
-      sources: ['https://en.wikipedia.org/wiki/GM_LS-based_small-block_engine', 'https://rerev.com/firing-orders/chevrolet/6-2l-ls3/', 'https://archive.org/details/chevrolet_2008-corvette'],
     },
     variants: [{
       id: 'camaro-ss-lt1',
@@ -4157,8 +3986,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 617,
       torqueRpm: 4400,
       voiceEvidence: 'default',
-      unverified: ['redline', 'fuel', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/General_Motors_small-block_engine', 'https://gmauthority.com/blog/gm/chevrolet/camaro/2024-chevrolet-camaro/2024-chevrolet-camaro-specifications', 'https://help.summitracing.com/knowledgebase/article/HE-04970/en-us', 'https://carscounsel.com/gen-v-lt1-firing-order/', 'https://www.corvetteactioncenter.com/tech/knowledgebase/article/104/2014-2021-corvette-service-bulletin-20-na-038-information-on-active-fuel-management-afm-and-dynamic-fuel-management-dfm-usage-apr-8-2021-1506.html'],
       factory: {
         idleRpm: 740,
         revTimeS: 0.91,
@@ -4206,8 +4033,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 569,
       torqueRpm: 4600,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'fuelSystem', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Ford_Modular_engine', 'https://www.f150hub.com/specs/ford-5.0.html', 'https://fordauthority.com/fmc/ford-motor-company-engines/ford-modular-family/ford-5-0l-coyote-engine/amp', 'https://en.wikipedia.org/wiki/Firing_order', 'https://archive.org/details/ford_2018-mustang'],
       factory: {
         idleRpm: 900,
         revTimeS: 1.15,
@@ -4260,8 +4085,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 644,
       torqueRpm: 4200,
       voiceEvidence: 'default',
-      unverified: ['compression', 'rodLength', 'torqueRpm', 'fuel', 'sparkPlugs', 'phaseRange', 'deactivation'],
-      sources: ['https://8020automotive.com/6-4-hemi-ultimate-engine-guide/', 'https://highhorseperformance.com/hemi-engine-specs', 'https://rerev.com/firing-orders/dodge/6-4l/', 'https://www.cars.com/research/dodge-challenger-2015/specs/369301', 'https://www.holley.com/products/discontinued_product/parts/68303090AA', 'https://en.wikipedia.org/wiki/Firing_order', 'https://en.wikipedia.org/wiki/Chrysler_Hemi_engine', 'https://en.wikipedia.org/wiki/Multi-Displacement_System', 'https://archive.org/details/manualzilla-id-7402356'],
       factory: {
         idleRpm: 740,
         revTimeS: 0.9,
@@ -4310,15 +4133,19 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 700,
       torqueRpm: 1750,
       voiceEvidence: 'sourced',
-      unverified: ['boostBar', 'redline', 'firingOrder', 'fuel', 'phaseRange'],
-      sources: ['https://mbworld.org/forums/c63-c63s-amg/704783-pops-crackles.html', 'https://en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine', 'https://australiancar.reviews/?p=52573', 'https://www.autohints.com/mercedes-benz-m-177980-4l-510hp-v-engine-8-cylinder-engine-9206', 'https://www.encycarpedia.com/mercedes/18-amg-c-63-s-saloon', 'https://mercedesblog.com/m177-evo-engine-racing-engine-in-the-mercedes-s-class-w223-facelift/'],
       factory: {
         idleRpm: 900,
         revTimeS: 0.81,
         rough: 0.44,
       },
+      // Mercedes numbering: 1-4 in the right bank, 5-8 in the left.
+      firing: {
+        order: [1, 5, 4, 2, 6, 3, 7, 8],
+      },
       design: {
         camPhaser: 'dual',
+        numbering: 'sequential',
+        veeMirror: false,
         bore: 83,
         rodLength: 154.5,
         compression: 10.5,
@@ -4361,8 +4188,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 750,
       torqueRpm: 1800,
       voiceEvidence: 'estimate',
-      unverified: ['redline', 'numbering', 'fuel', 'phaseRange', 'camPhaser'],
-      sources: ['https://en.wikipedia.org/wiki/BMW_S63', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST501%20New%20Engine%20Technology/03_BMW%20Engines%20Introduction.pdf', 'https://www.ultimatespecs.com/car-specs/BMW/192702/BMW-F90-5-Series-Sedan-M5-Competition-xDrive.html', 'https://bmwblog.com/?p=287639', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST055%20Engine%20Electronics/06_VANOS.pdf'],
       factory: {
         idleRpm: 770,
         revTimeS: 0.81,
@@ -4426,8 +4251,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 6000,
       variableValves: true,
       voiceEvidence: 'default',
-      unverified: ['pistonJets', 'oilCooler'],
-      sources: ['https://en.wikipedia.com/wiki/Ferrari_F136_engine', 'https://www.pistonheads.com/news/ph-eurocars/ferrari-458-italia-the-f430-replacement-revealed/20343', 'https://teamspeed.com/forums/458-430-360/26740-s-official-ferrari-press-release-458-italia.html?nojs=1'],
     },
     variants: [{
       id: 'ferrari-488-gtb-f154',
@@ -4442,8 +4265,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 760,
       torqueRpm: 3000,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'redline', 'fuel', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Ferrari_F154_engine', 'https://www.carsales.com.au/research/ferrari/488-gtb/2015/no-badge', 'https://www.encycarpedia.com/us/ferrari/15-488-gtb-coupe'],
       factory: {
         idleRpm: 910,
         revTimeS: 0.47,
@@ -4491,8 +4312,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 770,
       torqueRpm: 5500,
       voiceEvidence: 'sourced',
-      unverified: ['compression', 'boostBar', 'fuel', 'directInjection', 'blockMaterial', 'firingOrder', 'numbering'],
-      sources: ['https://issuu.com/thedriversunion/docs/1/s/12765074', 'https://en.wikipedia.org/wiki/McLaren_M840T_engine', 'https://jalopnik.com/heres-what-we-know-about-the-all-new-4-0-liter-v8-in-th-1792383839', 'https://lessandmore.file-service.com/tuning-specs/mclaren/gt/2019-g/40-v8-620hp'],
       factory: {
         idleRpm: 750,
         revTimeS: 0.5,
@@ -4516,6 +4335,9 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         charger: 'twinturbo',
         boostBar: 1.3,
         turboSizeHp: 284,
+        // CSF, who sell a competing pair, give the factory coolers «up to 94% thermal efficiency». That is taken as their best
+        // point; an estimate of 0.85 at full flow reaches it at about a quarter of the flow (coolerEffectiveness).
+        intercooler: 0.85,
         lambda: 0.9,
         headerLength: 500,
         headerDia: 38.75,
@@ -4543,8 +4365,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4750,
       variableValves: true,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'directInjection', 'sump'],
-      sources: ['https://en.wikipedia.org/wiki/Ford_Modular_engine', 'https://8020automotive.com/ultimate-ford-5-2-voodoo-engine-guide/', 'https://paultan.org/2015/06/04/ford-mustang-shelby-gt350-gt350r-526-hp-582-nm', 'https://www.thechicagogarage.com/goto/post?id=3110294', 'https://rerev.com/firing-orders/ford/5-2l/'],
       factory: {
         idleRpm: 910,
         revTimeS: 0.71,
@@ -4592,8 +4412,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 624,
       torqueRpm: 6300,
       voiceEvidence: 'default',
-      unverified: ['powerRpm', 'firingOrder', 'fuel', 'phaseRange'],
-      sources: ['https://www.corvsport.com/2023-corvette-z06-specifications/', 'https://rerev.com/firing-orders/chevrolet/5-5l-lt6/', 'https://www.thedrive.com/news/42901/2023-corvette-z06s-lt6-v8-everything-you-ever-wanted-to-know', 'https://corvetteforum.com/how-tos/slideshows/full-official-specs-for-the-2023-c8-revealed-731211', 'https://engineprofessional.com/?p=1698'],
       factory: {
         idleRpm: 910,
         revTimeS: 0.65,
@@ -4644,8 +4462,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 480,
       torqueRpm: 6800,
       voiceEvidence: 'default',
-      unverified: ['phaseRange'],
-      sources: ['https://media.lexus.ca/en/releases/2009/lexus-debuts-lfa.html', 'https://en.wikipedia.org/wiki/Toyota_LR_engine', 'https://www.motor1.com/news/746564/lexus-lfa-engine-sound-three-hour-video/', 'https://australiancar.reviews/1lr-gue-lexus-lfa-engine/'],
     },
     variants: [{
       id: 'audi-r8-52-fsi',
@@ -4660,8 +4476,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 530,
       torqueRpm: 6500,
       voiceEvidence: 'default',
-      unverified: ['compression', 'firingOrder', 'fuel', 'phaseRange'],
-      sources: ['https://www.audi.com/en/the-sheer-joy-of-driving-redefined-audi-r8-v10-performance-rwd-until-2024-14405/the-engine-legendary-ten-cylinder-on-the-road-and-the-racetrack-14408', 'https://en.wikipedia.org/wiki/Lamborghini_V10', 'https://en.wikipedia.org/wiki/Audi_R8_(Type_42)', 'https://www.evo.co.uk/features/206394/the-anatomy-of-a-v10-audilamborghinis-final-naturally-aspirated-engine', 'https://newatlas.com/audi-to-unleash-525-hp-196-mph-r8-v10-supercar/10546', 'https://en.wikipedia.org/wiki/List_of_Volkswagen_Group_petrol_engines'],
       factory: {
         idleRpm: 890,
         revTimeS: 0.65,
@@ -4713,8 +4527,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 560,
       torqueRpm: 6500,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'firingOrder', 'directInjection', 'fuel', 'fuelSystem', 'deactivation', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Lamborghini_V10', 'https://en.wikipedia.org/wiki/Firing_order', 'https://cararac.com/spec/lamborghini/huracan/coupe-2014/', 'https://www.encycarpedia.com/lamborghini/14-huracan-lp610-4-coupe', 'https://media.lamborghini.com/english/models/lamborghini-hurac%C3%A1n-lp-610-4--model-year-2016-product-updates/s/26e4fd31-884b-425a-9ed6-98ebd13618f5', 'https://en.wikipedia.org/wiki/List_of_Volkswagen_Group_petrol_engines'],
       factory: {
         idleRpm: 890,
         revTimeS: 0.67,
@@ -4766,9 +4578,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 520,
       torqueRpm: 6100,
       voiceEvidence: 'default',
-      unverified: ['numbering', 'fuel', 'phaseRange'],
       sumpNote: 'Два піддони: електричні насоси переганяють оливу з меншого в більший на поворотах. Головки не відкачуються, тому це не сухий картер.',
-      sources: ['https://en.wikipedia.org/wiki/BMW_S85', 'https://www.bmwblog.com/2020/08/23/bmw-s85-v10-engine', 'https://australiancar.reviews/bmw-s85-engine-2005-10/', 'https://archive.org/download/BMWTechnicalTrainingDocuments/ST505%20E60%20M5%20Complete%20Vehicle/03_M%20Engines.pdf', 'https://archive.org/details/BMWTechnicalTrainingDocuments'],
       factory: {
         idleRpm: 740,
         revTimeS: 0.59,
@@ -4823,8 +4633,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4950,
       variableValves: true,
       voiceEvidence: 'default',
-      unverified: ['redline', 'fuel', 'firingIntervals'],
-      sources: ['https://en.wikipedia.org/wiki/Viper_engine', 'https://www.viperclub.org/vca/goto/post?id=2943014', 'https://www.rerev.com/firing-orders/dodge/8-4l/', 'https://maxxecu.com/webhelp/wirings-engine_specifics-dodge_viper_v10.html', 'https://en.wikipedia.org/wiki/Firing_order', 'https://archive.org/details/dodge_2016-viper'],
       factory: {
         idleRpm: 890,
         revTimeS: 0.52,
@@ -4880,8 +4688,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 510,
       torqueRpm: 4500,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'firingOrder', 'numbering', 'fuel', 'phaseRange'],
-      sources: ['https://en.wikipedia.org/wiki/Lamborghini_V10', 'https://www.evo.co.uk/features/206394/the-anatomy-of-a-v10-audilamborghinis-final-naturally-aspirated-engine', 'https://en.wikipedia.org/wiki/Lamborghini_Gallardo', 'https://en.wikipedia.org/wiki/List_of_discontinued_Volkswagen_Group_petrol_engines'],
       factory: {
         idleRpm: 890,
         revTimeS: 0.68,
@@ -4929,8 +4735,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 5600,
       variableValves: true,
       voiceEvidence: 'default',
-      unverified: [],
-      sources: ['https://en.wikipedia.org/wiki/McLaren_F1', 'https://en.wikipedia.org/wiki/BMW_S70/2'],
     },
     variants: [{
       id: 'ferrari-812-superfast-f140',
@@ -4945,8 +4749,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 718,
       torqueRpm: 7000,
       voiceEvidence: 'default',
-      unverified: ['compression', 'firingOrder', 'numbering', 'firingIntervals', 'fuel', 'sump'],
-      sources: ['https://en.wikipedia.org/wiki/Ferrari_F140_engine', 'https://www.enginelabs.com/news/12-pack-o-pistons-inside-ferrari-new-6-5-liter-v12-engine/', 'https://www.hagerty.com/media/automotive-history/epic-engines-v-12-ferrari-heart-soul/', 'https://cararac.com/spec/ferrari/812-superfast/', 'https://www.ferrari.com/en-EN/auto/812-superfast'],
       factory: {
         idleRpm: 850,
         revTimeS: 0.76,
@@ -4961,7 +4763,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         bore: 94,
         stroke: 78,
         rodLength: 128.5,
-        compression: 13.5,
+        compression: 13.6,
         pistonMaterial: 'forged',
         intakeValve: 39,
         exhaustValve: 35.5,
@@ -4997,8 +4799,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 5500,
       variableValves: true,
       voiceEvidence: 'default',
-      unverified: ['redline', 'numbering', 'fuel'],
-      sources: ['https://en.wikipedia.org/wiki/Lamborghini_V12', 'https://www.encycarpedia.com/us/lamborghini/11-aventador-lp700-4-coupe', 'https://cararac.com/spec/lamborghini/aventador/coupe-2011/'],
       factory: {
         idleRpm: 850,
         revTimeS: 0.81,
@@ -5043,8 +4843,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 700,
       torqueRpm: 1500,
       voiceEvidence: 'default',
-      unverified: ['bore', 'stroke', 'redline', 'fuel', 'directInjection', 'firingOrder', 'numbering'],
-      sources: ['https://www.autocar.co.uk/node/76716', 'https://en.wikipedia.org/wiki/Aston_Martin_DB11', 'https://news.dupontregistry.com/blogs/2018-buyers-guide/aston-martin-db11-price-specs-review', 'https://www.crankandpiston.com/?p=71606'],
       factory: {
         idleRpm: 670,
         revTimeS: 0.54,
@@ -5088,18 +4886,19 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       cars: ['Mercedes-Benz S 600 W221'],
       years: '2005-2013',
       engineCode: 'M275',
-      note: 'Найменш спортивний мотор сторінки: по одному верхньому валу на ряд і три клапани на циліндр, потужність на 5000 об/хв, а 830 Нм уже з 1900 об/хв. Він створений для тиші: рівні спалахи через 60°, турбіни й глушники майже прибирають звук випуску.',
+      note: 'Найменш спортивний мотор сторінки: по одному верхньому валу на ряд і три клапани на циліндр, потужність на 5000 об/хв, а 830 Нм уже з 1800 об/хв. Він створений для тиші: рівні спалахи через 60°, турбіни й глушники майже прибирають звук випуску.',
       powerHp: 517,
       powerRpm: 5000,
       torqueNm: 830,
-      torqueRpm: 1900,
+      torqueRpm: 1800,
       voiceEvidence: 'default',
-      unverified: ['compression', 'redline', 'torqueRpm', 'fuel', 'firingOrder', 'numbering', 'sparkPlugs'],
-      sources: ['https://en.wikipedia.org/wiki/Mercedes-Benz_M275_engine', 'https://australiancar.reviews/mercedes-benz-m275-engine-2002-13/', 'https://motor-car.net/mercedes-engines/item/13778-mercedes-m137-v12-engine', 'https://www.encycarpedia.com/us/mercedes/12-s-600-lwb-sedan', 'https://archive.org/details/mercedes_2008-sclass'],
       factory: {
         idleRpm: 670,
         revTimeS: 0.43,
         rough: 0.18,
+      },
+      firing: {
+        order: [1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9],
       },
       design: {
         bore: 82,
@@ -5118,7 +4917,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         runnerDia: 33,
         charger: 'twinturbo',
         turboSizeHp: 204,
-        fuel: 'ai95',
+        fuel: 'ai98',
         lambda: 0.9,
         headerLength: 485,
         headerDia: 31.5,
@@ -5129,7 +4928,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         rasp: 0.08,
         collectorOf: null,
         pans: null,
-        rpmLimit: 5500,
+        rpmLimit: 5950,
       },
     }],
   },
@@ -5145,8 +4944,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 490,
       torqueRpm: 4500,
       voiceEvidence: 'default',
-      unverified: [],
-      sources: ['https://en.wikipedia.org/wiki/Ferrari_Testarossa', 'https://en.wikipedia.org/wiki/Ferrari_flat-12_engine'],
     },
     variants: [{
       id: 'ferrari-512bb',
@@ -5155,14 +4952,12 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       cars: ['Ferrari 512 BB'],
       years: '1976-1981',
       engineCode: 'F102B',
-      note: 'Той самий діаметр, хід і 180-градусна схема зі спільними шийками, що в Testarossa, але два клапани на циліндр і карбюратори. Пік потужності нижчий, 340 к.с. за інструкцією власника, а рівні 60° між спалахами дають такий самий безперервний тон.',
-      powerHp: 340,
-      powerRpm: 6200,
+      note: 'Той самий діаметр, хід і 180-градусна схема зі спільними шийками, що в Testarossa, але два клапани на циліндр і карбюратори. Потужність менша: Ferrari на своєму сайті дає 360 к.с. при 6800 об/хв, а інструкція власника, за вторинними джерелами, 340. Рівні 60° між спалахами дають такий самий безперервний тон.',
+      powerHp: 360,
+      powerRpm: 6800,
       torqueNm: 451,
       torqueRpm: 4600,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'powerHp', 'fuel', 'blockMaterial', 'exhaust', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Ferrari_Berlinetta_Boxer', 'https://en.wikipedia.org/wiki/Ferrari_flat-12_engine'],
       factory: {
         idleRpm: 670,
         revTimeS: 0.92,
@@ -5204,8 +4999,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 500,
       torqueRpm: 5500,
       voiceEvidence: 'default',
-      unverified: ['firingOrder', 'numbering', 'bore', 'stroke', 'fuel', 'blockMaterial', 'exhaust'],
-      sources: ['https://en.wikipedia.org/wiki/Ferrari_Testarossa', 'https://en.wikipedia.org/wiki/Ferrari_flat-12_engine'],
       factory: {
         idleRpm: 690,
         revTimeS: 0.98,
@@ -5248,8 +5041,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 320,
       torqueRpm: null,
       voiceEvidence: 'estimate',
-      unverified: ['firingOrder', 'numbering', 'blockMaterial', 'powerHp', 'torqueNm', 'redline', 'exhaust', 'fuelSystem', 'sump'],
-      sources: ['https://en.wikipedia.org/wiki/Ferrari_312T', 'https://www.f1technical.net/f1db/cars/335/ferrari-312t', 'https://en.wikipedia.org/wiki/Ferrari_flat-12_engine'],
       factory: {
         idleRpm: 850,
         revTimeS: 2.38,
@@ -5292,14 +5083,13 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       cars: ['Porsche 917 (1969)'],
       years: '1969-1971',
       engineCode: 'Type 912',
-      note: 'Німецький 180-градусний V12 зі спільними шийками колінвала, а не справжній опозитний, попри назву flat-twelve. Лише два клапани на циліндр і повітряне охолодження вентилятором, тому до тону V12 додається шум вентилятора.',
+      note: 'Німецький 180-градусний V12 зі спільними шийками колінвала, а не справжній опозитний, попри назву flat-twelve. Лише два клапани на циліндр і повітряне охолодження вентилятором, тому до тону V12 додається шум вентилятора. Картка омологації дає момент 46 кгс·м при 6800 об/хв, округлений до цілого. На 520 к.с. при 8000 об/хв потрібно 456 Н·м, верхній край цього округлення, тож тут стоїть він.',
       powerHp: 520,
       powerRpm: 8000,
-      torqueNm: 475,
-      torqueRpm: null,
+      // [derived] The form prints 46 mkg, rounded (446 to 456 N·m); its 520 PS at 8000 rpm need 456.
+      torqueNm: 456,
+      torqueRpm: 6800,
       voiceEvidence: 'estimate',
-      unverified: ['firingOrder', 'numbering', 'compression', 'powerHp', 'torqueNm', 'blockMaterial', 'redline', 'exhaust', 'fuelSystem', 'cooling', 'sparkPlugs', 'sump'],
-      sources: ['https://en.wikipedia.org/wiki/Porsche_917', 'https://en.wikipedia.org/wiki/Porsche_flat-twelve_engine', 'https://auto-data.net/en/porsche-917-4.5-v12-520hp-43512', 'https://www.autosport.com/wec/feature/9421/is-this-the-greatest-racing-car-of-all-time'],
       factory: {
         idleRpm: 690,
         revTimeS: 1.17,
@@ -5333,7 +5123,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         pops: 0.85,
         collectorOf: null,
         pans: null,
-        rpmLimit: 8800,
+        rpmLimit: 8000,
       },
     }, {
       id: 'alfa-115-12',
@@ -5348,8 +5138,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 325,
       torqueRpm: 9000,
       voiceEvidence: 'estimate',
-      unverified: ['firingOrder', 'numbering', 'powerHp', 'powerRpm', 'torqueNm', 'torqueRpm', 'blockMaterial', 'redline', 'exhaust', 'fuelSystem', 'sump'],
-      sources: ['https://www.f1technical.net/forum/viewtopic.php?p=832384', 'https://en.wikipedia.org/wiki/Alfa_Romeo_12-cylinder_engine', 'https://en.wikipedia.org/wiki/Brabham_BT45'],
       factory: {
         idleRpm: 850,
         revTimeS: 2.37,
@@ -5398,8 +5186,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 650,
       torqueRpm: 1600,
       voiceEvidence: 'default',
-      unverified: [],
-      sources: ['https://en.wikipedia.org/wiki/Volkswagen_Group_W-12_engine', 'https://www.ultimatecarpage.com/spec/1365/Bentley-Continental-GT.html'],
     },
     variants: [{
       id: 'a8-phaeton-6-0-420',
@@ -5414,8 +5200,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 550,
       torqueRpm: 3500,
       voiceEvidence: 'default',
-      unverified: ['torqueRpm', 'exhaust', 'sump', 'redline', 'oilL'],
-      sources: ['https://www.thedrive.com/uploads/2023/08/02/SSP_248.pdf', 'https://en.wikipedia.org/wiki/Volkswagen_Group_W-12_engine', 'https://www.auto-data.net/en/volkswagen-phaeton-6.0-w12-48v-420hp-9156'],
+      sumpNote: 'Сухий картер має W12 в Audi. Той самий двигун у Volkswagen Phaeton має звичайний мокрий.',
       factory: {
         idleRpm: 690,
         revTimeS: 0.97,
@@ -5459,8 +5244,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 580,
       torqueRpm: 4000,
       voiceEvidence: 'default',
-      unverified: ['compression', 'exhaust', 'redline', 'oilL'],
-      sources: ['https://en.wikipedia.org/wiki/Volkswagen_Group_W-12_engine', 'https://www.auto-data.net/en/volkswagen-phaeton-6.0-w12-48v-450hp-tiptronic-4motion-9157'],
       factory: {
         idleRpm: 690,
         revTimeS: 1,
@@ -5504,8 +5287,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 600,
       torqueRpm: 3250,
       voiceEvidence: 'default',
-      unverified: ['compression', 'torqueRpm', 'exhaust', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Volkswagen_Group_W-12_engine', 'https://www.auto-data.net/en/volkswagen-touareg-i-7l-facelift-2006-6.0-w12-450hp-4motion-tiptronic-16706', 'https://www.km77.com/coches/volkswagen/touareg/2003/estandar/sport/touareg-w12-60-450-cv-sport-tiptronic/datos'],
       factory: {
         idleRpm: 690,
         revTimeS: 0.96,
@@ -5548,8 +5329,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 1017,
       torqueRpm: 2050,
       voiceEvidence: 'default',
-      unverified: ['bore', 'stroke', 'fuel', 'directInjection', 'exhaust', 'years', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Volkswagen_Group_W-12_engine'],
       factory: {
         idleRpm: 690,
         revTimeS: 0.62,
@@ -5597,8 +5376,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 1250,
       torqueRpm: 2200,
       voiceEvidence: 'estimate',
-      unverified: ['oilL'],
-      sources: ['https://en.wikipedia.org/wiki/Bugatti_Veyron', 'https://newsroom.bugatti.com/api/en/press-releases/pdf/bugatti-w16-engine-the-last-of-its-kind'],
     },
     variants: [{
       id: 'veyron-super-sport',
@@ -5613,8 +5390,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 1500,
       torqueRpm: 3000,
       voiceEvidence: 'estimate',
-      unverified: ['oilL', 'firingOrder', 'fuel', 'blockMaterial', 'directInjection', 'exhaust', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Bugatti_Veyron', 'https://en.wikipedia.org/wiki/Bugatti_W16_engine'],
       factory: {
         idleRpm: 670,
         revTimeS: 0.55,
@@ -5659,8 +5434,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 2000,
       stagedTurbos: true,
       voiceEvidence: 'estimate',
-      unverified: ['oilL', 'firingOrder', 'redline', 'fuel', 'blockMaterial', 'directInjection', 'exhaust'],
-      sources: ['https://en.wikipedia.org/wiki/Bugatti_Chiron', 'https://newsroom.bugatti.com/api/en/press-releases/pdf/bugatti-w16-engine-the-last-of-its-kind', 'https://www.autocarindia.com/car-news/bugatti-divo-unveiled-409482'],
       factory: {
         idleRpm: 700,
         revTimeS: 0.57,
@@ -5706,8 +5479,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 2250,
       stagedTurbos: true,
       voiceEvidence: 'estimate',
-      unverified: ['oilL', 'firingOrder', 'redline', 'torqueRpm', 'powerRpm', 'fuel', 'blockMaterial', 'directInjection', 'exhaust', 'years'],
-      sources: ['https://en.wikipedia.org/wiki/Bugatti_Chiron', 'https://en.wikipedia.org/wiki/Bugatti_Bolide', 'https://en.wikipedia.org/wiki/Bugatti_W16_engine', 'https://newsroom.bugatti.com/api/en/press-releases/pdf/bugatti-w16-engine-the-last-of-its-kind'],
       factory: {
         idleRpm: 820,
         revTimeS: 0.61,
@@ -5752,8 +5523,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 1850,
       torqueRpm: null,
       voiceEvidence: 'estimate',
-      unverified: ['oilL', 'firingOrder', 'torqueNm', 'fuel', 'redline', 'blockMaterial', 'directInjection', 'exhaust'],
-      sources: ['https://en.wikipedia.org/wiki/Bugatti_Bolide', 'https://en.wikipedia.org/wiki/Bugatti_W16_engine'],
       factory: {
         idleRpm: 820,
         revTimeS: 0.58,
@@ -5803,8 +5572,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 5000,
       chamberCc: 654,
       voiceEvidence: 'sourced',
-      unverified: ['ignition'],
-      sources: ['https://www.evo.co.uk/reviews/19844/mazda-rx-7-fd-review-history-prices-and-specs', 'https://www.rx7.net.nz/jpnspc.htm', 'https://en.wikipedia.org/wiki/Mazda_Wankel_engine'],
     },
     variants: [{
       id: 'rx8-renesis',
@@ -5819,8 +5586,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 5500,
       chamberCc: 654,
       voiceEvidence: 'default',
-      unverified: ['fuel', 'blockMaterial', 'redline', 'exhaust'],
-      sources: ['https://www.ultimatespecs.com/car-specs/Mazda/137871/Mazda-RX-8-250.html', 'https://en.wikipedia.org/wiki/Mazda_Wankel_engine', 'https://australiancar.reviews/?p=52354', 'https://archive.org/details/mazda_2005-rx8'],
       factory: {
         idleRpm: 1100,
         revTimeS: 1.81,
@@ -5831,6 +5596,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
         blockMaterial: 'aluminium',
         runnerDia: 50,
         charger: 'none',
+        fuel: 'ai95',
         lambda: 0.9,
         pipeDia: 61,
         pipeLength: 1910,
@@ -5853,8 +5619,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 4000,
       chamberCc: 573,
       voiceEvidence: 'estimate',
-      unverified: ['compression', 'powerRpm', 'torqueNm', 'torqueRpm', 'fuel', 'blockMaterial', 'exhaust', 'fuelSystem', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Mazda_Wankel_engine', 'https://en.wikipedia.org/wiki/Mazda_RX-7', 'https://car-me.jp/articles/983'],
       factory: {
         idleRpm: 1100,
         revTimeS: 1.88,
@@ -5891,8 +5655,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 3500,
       chamberCc: 491,
       voiceEvidence: 'estimate',
-      unverified: ['compression', 'torqueNm', 'fuel', 'blockMaterial', 'exhaust', 'sump', 'redline'],
-      sources: ['https://en.wikipedia.org/wiki/Mazda_Wankel_engine', 'https://www.auto-data.net/en/mazda-cosmo-l10a-1.0-wankel-110hp-43594', 'https://www.goodingco.com/lot/1967-mazda-cosmo-sport/'],
       factory: {
         idleRpm: 1100,
         revTimeS: 2.15,
@@ -5930,8 +5692,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 6500,
       chamberCc: 654,
       voiceEvidence: 'estimate',
-      unverified: [],
-      sources: ['https://www.mazda.com/en/experience/mspr/motorsports/lemans/r26b/', 'https://www.mulsannescorner.com/mazdar26b.html'],
     },
     variants: [{
       id: 'mazda-767-13j',
@@ -5947,8 +5707,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 8000,
       chamberCc: 654,
       voiceEvidence: 'estimate',
-      unverified: ['rotorR', 'rotorE', 'rotorWidth', 'fuel', 'blockMaterial', 'exhaust', 'sump', 'redline'],
-      sources: ['https://www.asahi-net.or.jp/~IP3T-NKSN/Pages/B-grc/SPC-767.htm', 'https://en.wikipedia.org/wiki/Mazda_767', 'https://www.mazda.com/en/experience/mspr/motorsports/lemans/r26b/'],
       factory: {
         idleRpm: 850,
         revTimeS: 1.13,
@@ -5977,8 +5735,6 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueNm: 433,
       torqueRpm: 5000,
       voiceEvidence: 'estimate',
-      unverified: ['powerRpm', 'torqueNm', 'torqueRpm', 'rotorR', 'fuel', 'blockMaterial', 'exhaust', 'redline', 'ignition'],
-      sources: ['https://de.wikipedia.org/wiki/Mercedes-Benz_C_111', 'https://en.wikipedia.org/wiki/Mercedes-Benz_M950F', 'https://stern-freunde.de/article/16-mercedes-benz-c-111-ii-premiere-vor-50-jahren-auf-genfer-automobilsalon-1970', 'https://www.autoworld.be/en/detail-pages-of-expo-cars/mercedes-c-111-ii', 'https://en.wikipedia.org/wiki/Mercedes-Benz_M_950'],
       factory: {
         idleRpm: 850,
         revTimeS: 0.92,
@@ -6005,3 +5761,13 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
     }],
   },
 };
+
+const withStated = <T extends WrittenFacts>(facts: T, id: string): T & Pick<EngineFacts, 'sources' | 'unverified'> => {
+  const stated = statedOf(STATED, id);
+  return { ...facts, sources: allSources(stated), unverified: stated.unverified };
+};
+
+/** The engines with their sources and their unverified fields, which the register of sources gives (docs/sources.md). */
+export const ENGINE_VARIANTS: Readonly<Record<string, PageVariants>> = Object.fromEntries(
+  Object.entries(WRITTEN).map(([page, { base, variants }]) => [page, { base: withStated(base, page), variants: variants.map((v) => withStated(v, `${page}/${v.id}`)) }]),
+);

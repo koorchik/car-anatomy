@@ -20,9 +20,9 @@ describe('source links', () => {
 
   // A reader who sees one name twice cannot tell which link holds which figure.
   it.each(SUSPENSION_PAGES.flatMap((p) => p.cars.map((c) => [`${p.id}/${c.link.car}`, c] as const)))('%s: the car block tells its sources apart', (_, car) => {
-    const line = carBlockHtml(car).split('<p class="susp-note">').at(-1) ?? '';
-    const shown = names(line);
-    expect(shown.length).toBe(linksIn(car.sources).length);
-    expect(new Set(shown).size).toBe(shown.length);
+    // The makers' and the measured ones stand in one line, press and encyclopedias in the next.
+    const lines = carBlockHtml(car).split('<p class="susp-note">').map(names).filter((line) => line.length > 0);
+    expect(lines.map((line) => line.length)).toEqual([car.sources, car.secondary].map((all) => linksIn(all).length).filter((n) => n > 0));
+    for (const line of lines) expect(new Set(line).size).toBe(line.length);
   });
 });

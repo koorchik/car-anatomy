@@ -5,8 +5,8 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CAMERA_FAR, CameraMove, DEFAULT_MOVE_S, farPlane, fitDistance, presetDirection, type CameraPose, type CameraPreset, type FocusOptions, type Insets, type MoveOptions } from './camera-moves.ts';
-import type { SceneModel } from './model-types.ts';
+import { CAMERA_FAR, CameraMove, DEFAULT_MOVE_S, farPlane, fitDistance, outlineDistance, presetDirection, type CameraPose, type CameraPreset, type FocusOptions, type FrameView, type Insets, type MoveOptions } from './camera-moves.ts';
+import type { SceneModel, Standing } from './model-types.ts';
 import { partInfo, type PartInfo } from './parts-registry.ts';
 import { QualityGovernor } from './stage-quality.ts';
 import { SlowOrbit } from './slow-orbit.ts';
@@ -68,6 +68,31 @@ export function fitBox(root: THREE.Object3D): THREE.Box3 {
   return box;
 }
 
+/** The corners of the box of each part of a model, from `centre`, without what sits outside it on purpose (fitBox). */
+function partCorners(root: THREE.Object3D, centre: THREE.Vector3): THREE.Vector3[] {
+  const corners: THREE.Vector3[] = [];
+  const box = new THREE.Box3();
+  const visit = (o: THREE.Object3D): void => {
+    if (o !== root && o.userData.noFit) return;
+    const { geometry } = o as THREE.Mesh;
+    if (geometry) {
+      if (o instanceof THREE.InstancedMesh) {
+        o.computeBoundingBox();
+        box.copy(o.boundingBox!);
+      } else {
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        box.copy(geometry.boundingBox!);
+      }
+      if (!box.isEmpty()) {
+        for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld).sub(centre));
+      }
+    }
+    for (const child of o.children) visit(child);
+  };
+  visit(root);
+  return corners;
+}
+
 /** What sits under a point of the canvas. */
 export interface PartPick {
   key: string;
@@ -80,8 +105,12 @@ export interface PartPick {
  * The part a ray names among its hits, nearest first: a drilling drawn over everything as it is seen, then the first
  * solid part, then the first glass one, and an outer shell that wraps everything (a car's body, userData.pickLast) only
  * when no other glass answers. Hidden objects and parts without a card are passed over.
+ *
+ * `standingOf` says what a focus or a step has lit or faded (SceneModel.standing). A lit part comes before the glass and
+ * the ghosts in front of it, though not before a solid part that hides it from sight. A faded one answers only where
+ * nothing else does: a ghost the visitor hardly sees must not take the tap meant for what stands inside it.
  */
-export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => PartInfo | null): PartPick | null {
+export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => PartInfo | null, standingOf?: (hit: THREE.Intersection) => Standing | null): PartPick | null {
   const shown = (hit: THREE.Intersection): boolean => {
     for (let obj: THREE.Object3D | null = hit.object; obj; obj = obj.parent) if (!obj.visible) return false;
     return true;
@@ -93,9 +122,13 @@ export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => Pa
     const info = key ? infoOf(key) : null;
     if (key && info) return picked(hit, key, info);
   }
+  // A lit part seen through glass that is lit as well (a differential in its case) is the one meant: the glass waits.
+  let litGlass: PartPick | null = null;
   let fallback: PartPick | null = null;
   // An outer shell that wraps everything (a car's body, userData.pickLast) answers only when no other glass does.
   let last: PartPick | null = null;
+  let faded: PartPick | null = null;
+  let fadedLast: PartPick | null = null;
   for (const hit of hits) {
     if (!shown(hit)) continue;
     const key = partKeyOf(hit);
@@ -103,15 +136,32 @@ export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => Pa
     const info = infoOf(key);
     if (!info) continue;
     const material = (hit.object as THREE.Mesh).material as THREE.Material;
+    const standing = standingOf?.(hit);
+    if (standing?.lit) {
+      // A part lit in a faded model is transparent only because the model is.
+      if (!material.transparent || standing.faded) return picked(hit, key, info);
+      litGlass ??= picked(hit, key, info);
+      continue;
+    }
+    if (standing?.faded) {
+      if (hit.object.userData.pickLast) fadedLast ??= picked(hit, key, info);
+      else faded ??= picked(hit, key, info);
+      continue;
+    }
     if (material.transparent) {
       if (hit.object.userData.pickLast) last ??= picked(hit, key, info);
       else fallback ??= picked(hit, key, info);
       continue;
     }
-    return picked(hit, key, info);
+    return litGlass ?? picked(hit, key, info);
   }
-  return fallback ?? last;
+  return litGlass ?? fallback ?? last ?? faded ?? fadedLast;
 }
+
+/** A free height under this, px, is a low stage: a phone held sideways, or a small laptop under a tall dash. */
+const LOW_STAGE_PX = 200;
+/** How far back from its outline a model stands there. */
+const LOW_STAGE_AIR = 1.12;
 
 /** How a model arrives on the stage. */
 export interface ModelOptions {
@@ -128,6 +178,8 @@ export interface ModelOptions {
   frameScale?: number;
   /** How tightly the model fills the free area (Stage.fitScale); the current one if left out. */
   fitScale?: number;
+  /** On a stage taller than it is wide, stand back until no part of the model is past its sides (a phone held upright). */
+  wholeWidth?: boolean;
 }
 
 /** Where the shadow floor lies, and how wide it is. */
@@ -169,6 +221,7 @@ export class Stage {
   /** How tightly the model fills the free area. Below 1 it may reach under the panels when turned. */
   fitScale = 0.68;
   private frameScale = 1;
+  private wholeWidth = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -296,6 +349,7 @@ export class Stage {
   setModel(model: SceneModel<unknown>, options: ModelOptions = {}): void {
     const { home, keepCamera = false, keepScale = false, frameScale = 1, fitScale } = options;
     this.frameScale = frameScale;
+    this.wholeWidth = options.wholeWidth ?? false;
     if (fitScale !== undefined) this.fitScale = fitScale;
     this.homeDirection.set(...(home ?? [0.82, 0.42, 0.92])).normalize();
     if (this.model) {
@@ -329,7 +383,26 @@ export class Stage {
 
   /** Camera distance that frames a sphere of this radius in the free part of the window. */
   private fittedDistance(radius: number): number {
-    return fitDistance(radius, { fovDeg: this.camera.fov, width: this.width, height: this.height, insets: this.insets }, this.fitScale);
+    return fitDistance(radius, this.frameView, this.fitScale);
+  }
+
+  private get frameView(): FrameView {
+    return { fovDeg: this.camera.fov, width: this.width, height: this.height, insets: this.insets };
+  }
+
+  /**
+   * Camera distance that frames the model on the stage, its sphere about `centre`: as fitDistance has it, but no nearer
+   * than its whole width needs on a stage taller than wide (ModelOptions.wholeWidth), and near enough on a low one to
+   * fill it, whose height a flat model's sphere would leave empty.
+   */
+  private modelDistance(radius: number, centre: THREE.Vector3, direction: THREE.Vector3): number {
+    const fitted = this.fittedDistance(radius * this.frameScale);
+    const { left, right, top, bottom } = this.insets;
+    const freeW = this.width - left - right;
+    const freeH = this.height - top - bottom;
+    const outline = (all: boolean): number => outlineDistance(partCorners(this.model!.group, centre), direction, this.frameView, all) * this.frameScale;
+    if (freeH < LOW_STAGE_PX && freeW > freeH) return Math.min(fitted, outline(true) * LOW_STAGE_AIR);
+    return this.wholeWidth && freeW < freeH ? Math.max(fitted, outline(false)) : fitted;
   }
 
   /** Frames the current model in the free part of the window. */
@@ -339,13 +412,13 @@ export class Stage {
     this.move = null;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     // Fit using the smaller free side, scaled to the full frustum.
-    const fitted = this.fittedDistance(sphere.radius * this.frameScale);
-    const current = this.camera.position.distanceTo(this.controls.target);
-    const distance = keepScale && current > fitted * 0.8 && current < fitted * 1.8 ? current : fitted;
     const target = sphere.center.clone();
     const direction = resetAngle
       ? this.homeDirection.clone()
       : this.camera.position.clone().sub(this.controls.target).normalize();
+    const fitted = this.modelDistance(sphere.radius, target, direction);
+    const current = this.camera.position.distanceTo(this.controls.target);
+    const distance = keepScale && current > fitted * 0.8 && current < fitted * 1.8 ? current : fitted;
     this.controls.target.copy(target);
     this.camera.position.copy(target).addScaledVector(direction, distance);
     this.controls.minDistance = sphere.radius * 0.6;
@@ -430,7 +503,7 @@ export class Stage {
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const direction = options.home ? presetDirection('home', this.homeDirection) : this.focusDirection(options);
-    this.moveTo({ target: sphere.center.clone(), direction, distance: this.fittedDistance(sphere.radius * this.frameScale) }, options);
+    this.moveTo({ target: sphere.center.clone(), direction, distance: this.modelDistance(sphere.radius, sphere.center, direction) }, options);
   }
 
   /** The direction a focus looks from: the one asked for, else the camera's own now. */
@@ -488,7 +561,8 @@ export class Stage {
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const hits = this.raycaster.intersectObjects([this.model.group, this.extras], true);
-    return pickFrom(hits, (key) => this.infoOf(key));
+    const { model } = this;
+    return pickFrom(hits, (key) => this.infoOf(key), model.standing && ((hit) => model.standing!(hit.object, hit.instanceId)));
   }
 
   render(dtSeconds: number): void {

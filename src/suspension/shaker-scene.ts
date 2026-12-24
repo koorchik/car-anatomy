@@ -16,12 +16,14 @@ import type { ResolvedCorner } from './setup.ts';
 
 const TAU = 2 * Math.PI;
 
-/** Velocity amplitude of the post while the points are measured, m/s: below the knee of every damper of the page. */
+/** Velocity amplitude of the post while the points are measured, m/s: below the knee of every damper of the page.
+ *  @source suspension/obstacles */
 export const SHAKER_VELOCITY_MS = 0.02;
-/** The measured frequencies: 30 on a logarithmic grid over the plan's 0.5–25 Hz. */
+/** The measured frequencies: 30 on a logarithmic grid over the plan's 0.5–25 Hz. @source suspension/obstacles */
 export const SHAKER_BAND_HZ: readonly [number, number] = [0.5, 25];
 export const SHAKER_FREQS: readonly number[] = logFrequencies(SHAKER_BAND_HZ[0], SHAKER_BAND_HZ[1], 30);
-/** The three dampers whose curves show the invariant point (as the test of the quarter car takes them). */
+/** The three dampers whose curves show the invariant point (as the test of the quarter car takes them).
+ *  @source suspension/obstacles */
 export const SHAKER_ZETAS: readonly number[] = [0.1, 0.3, 0.7];
 
 /** The corner on the stand: a linear damper of the mean coefficient at `zeta` (its own when null), tyre damping on or off. */
@@ -48,7 +50,8 @@ export interface FrfCurve {
 /** Post amplitude at `hz` for a velocity amplitude `v`, m. */
 export const postAmplitude = (hz: number, v = SHAKER_VELOCITY_MS): number => v / (TAU * hz);
 
-/** The analytic curve of a linear corner on `count` logarithmic frequencies over the band. */
+/** The analytic curve of a linear corner on `count` logarithmic frequencies over the band.
+ *  @source suspension/linear-quarter */
 export function frfCurve(lin: QuarterLinear, count = 160): FrfCurve {
   const hz = new Float64Array(logFrequencies(SHAKER_BAND_HZ[0], SHAKER_BAND_HZ[1], count));
   const bodyAcc = new Float64Array(count);

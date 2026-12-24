@@ -9,6 +9,9 @@ import { driveOf } from '../src/car-designer/drive.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
+import { brakePage, BRAKE_PAGES } from '../src/data/brakes.ts';
+import { stopRunOf } from '../src/data/brake-stops.ts';
+import { Kmh } from '../src/brakes/units.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
 import { CLOSE, publishedFigures, reasonOf, stopIn, type PublishedFigure, type ReasonId } from '../src/data/published-figures.ts';
@@ -19,6 +22,7 @@ import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { roadLoadRule } from '../src/vehicle/road-load.ts';
 import { pageIndex } from '../src/vehicle/links.ts';
 import { carArticleHtml } from '../src/ui/car/article.ts';
+import { ownTyre } from '../src/ui/brakes/stop/comparison.ts';
 import { figuresHtml } from '../src/shell/title-block.ts';
 import { headlineFigures } from '../src/ui/car-designer/title.ts';
 import { factoryModelHtml, figureRowHtml, publishedOf, publishedText } from '../src/ui/widgets/factory-model.ts';
@@ -78,6 +82,17 @@ describe('the reasons', () => {
     // Every tyre at its peak from the first instant is the shortest a stop on these tyres gets.
     expect(reasonOf(stopIn('builder', published), builder)).toBe('ideal-stop');
     expect(builder).toBeLessThan(own);
+  }, 60_000);
+
+  // One car, one distance: the article of a brakes' page writes the metres its scene «ABS» and the page of distances show.
+  it('stops a car in the article of its brakes on the tyres of that page', () => {
+    for (const { car, balance } of BRAKE_PAGES) {
+      const shown = stopRunOf({ car, tyre: ownTyre(car), fromKmh: Kmh(100) }).finish().result.brakingM;
+      expect(siteFigure({ car, figure: 'stop', fromKmh: 100, tyre: balance?.tyre }), car).toBe(shown);
+    }
+    // The magazines drove the GT4 on the semi-slicks its page stands on, so there the two agree.
+    const published = publishedOf(GT4, 'stop')!;
+    expect(reasonOf(published, siteFigure({ car: GT4.id, figure: 'stop', fromKmh: 100, tyre: brakePage('fixed')!.balance!.tyre })!)).toBe('close');
   }, 60_000);
 
   it('gives the shifts no blame on a box that shifts under full load', () => {

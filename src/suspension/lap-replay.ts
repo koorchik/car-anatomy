@@ -22,15 +22,17 @@
 // three passes do. Deterministic: the same chassis, trace and tyre give the same numbers. No DOM, no allocation per step.
 
 import type { Chassis } from './chassis.ts';
-import { ChassisSim, CHASSIS_STEP_S } from './chassis-sim.ts';
+import { CHASSIS_STEP_S } from './chassis-sim.ts';
+import { PrescribedSim } from './prescribed-sim.ts';
 import { axleUsageAtLoads, gripChassisOf, newAxleUsage, type GripChassis } from './lap.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../vehicle/lap.ts';
 import type { TyreSpec } from '../vehicle/vehicle.ts';
 
-/** Interval of the recorded samples, s. */
+/** Interval of the recorded samples, s. @source suspension/numerics */
 export const REPLAY_EVERY_S = 0.01;
 
-/** Share over an axle's friction ellipse past which a sample of the replay is impossible (see the header). */
+/** Share over an axle's friction ellipse past which a sample of the replay is impossible (see the header).
+ *  @source suspension/lap-transfer */
 export const IMPOSSIBLE_EXCESS = 0.01;
 
 /** A run of impossible samples. */
@@ -84,7 +86,7 @@ export interface LapReplay {
 export class LapReplayRunner {
   readonly replay: LapReplay;
   readonly gc: GripChassis;
-  private readonly sim: ChassisSim;
+  private readonly sim: PrescribedSim;
   private readonly trace: LapTrace;
   private readonly sample = newLapSample();
   private readonly usage = newAxleUsage();
@@ -99,7 +101,7 @@ export class LapReplayRunner {
   constructor(chassis: Chassis, trace: LapTrace, tyre: TyreSpec) {
     this.trace = trace;
     this.gc = gripChassisOf(chassis, tyre);
-    this.sim = new ChassisSim(chassis);
+    this.sim = new PrescribedSim(chassis);
     this.sim.forces.tyres = [this.gc.tyres[0].set, this.gc.tyres[1].set];
     this.perSample = Math.round(REPLAY_EVERY_S / CHASSIS_STEP_S);
     const n = Math.ceil(trace.lapTime / REPLAY_EVERY_S);

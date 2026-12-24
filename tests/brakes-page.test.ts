@@ -21,8 +21,10 @@ import { carPages } from '../src/ui/brakes/article-links.ts';
 import { balanceNotesHtml, rearShareAt } from '../src/ui/brakes/balance-notes.ts';
 import { BRAKE_CATALOGUE } from '../src/ui/brakes/catalogue.ts';
 import { chartLines } from '../src/ui/brakes/balance-chart.ts';
+import { brakesB, editOnPage } from '../src/ui/brakes/page-brakes.ts';
 import { brakesHref, brakesOfRoute } from '../src/ui/brakes/pages.ts';
-import { clampSetup, factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
+import { clampSetup, editPage, factorySetup, loadedCar, pageShare, setupFromQuery, setupQuery, splitOf, withPageShare, type BrakeSetup } from '../src/ui/brakes/setup.ts';
+import { tyresOf } from '../src/ui/brakes/tyre-list.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
@@ -31,14 +33,20 @@ import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
 const page = brakePage('fixed')!;
 const record = carBodyById(page.car)!;
 const car = brakeCarOf(record);
-const factory = factorySetup(car, page.balance!);
+const factory = factorySetup(page.car, page.balance!);
+const share = (of: number): BrakeSetup => ({ ...factory, brakes: withPageShare(factory.brakes, page.balance!, of) });
+/** The rear held back from that pressure on, as the panel's valve does it. */
+const limited = (bar?: number): BrakeSetup => {
+  const brakes = editPage(factory.brakes, 'limiter', true, page.balance);
+  return { ...factory, brakes: bar === undefined ? brakes : editOnPage(brakes, 'limiterBar', bar) };
+};
 /** The pedal at the floor in the scene (FULL_PEDAL_G). */
 const FLOOR = 1.8;
 
 /** Everything the scene shows for a setup at a pedal, as numbers. */
 function shown(setup: BrakeSetup, demandG: number): number[] {
   const c = loadedCar(car, setup);
-  const split = splitOf(setup);
+  const split = splitOf(setup, page.balance!);
   const grip = tyreGrip(record, setup.tyre, setup.surface);
   const points = lockPoints(c, split, grip, FLOOR);
   const { front, rear } = brakeForces(c, split, demandG);
@@ -104,7 +112,7 @@ describe('the split of the GT4', () => {
   });
 
   it('locks the rear first on the page’s own tyres in the dry, and the front first on every slippery road', () => {
-    const first = (setup: BrakeSetup): string | null => lockPoints(car, splitOf(setup), tyreGrip(record, setup.tyre, setup.surface), FLOOR).first;
+    const first = (setup: BrakeSetup): string | null => lockPoints(car, splitOf(setup, page.balance!), tyreGrip(record, setup.tyre, setup.surface), FLOOR).first;
     expect(first(factory)).toBe('rear');
     for (const surface of SURFACE_IDS.filter((s) => s !== 'dry')) expect(first({ ...factory, surface }), surface).toBe('front');
   });
@@ -147,8 +155,8 @@ describe('the split of the other pages', () => {
     expect(tyresOf('rain')).toEqual(['rain', ...TYRE_IDS]);
     expect(tyresOf('classic')).toEqual(TYRE_IDS);
     expect(tyresOf('semi')).toEqual(TYRE_IDS);
-    const { balance, car } = at('drum');
-    const own = factorySetup(car, balance);
+    const { balance } = at('drum');
+    const own = factorySetup('luaz-969m', balance);
     expect(clampSetup({ tyre: 'classic' }, { ...own, tyre: 'classic' }).tyre).toBe('classic');
     expect(clampSetup({ tyre: 'street' }, own).tyre).toBe('street');
     expect(clampSetup({ tyre: 'classic' }, factory).tyre).toBe('classic');
@@ -242,7 +250,7 @@ describe('the figures of the articles', () => {
 
   it('lead to the whole car, the engine and the suspension the site has', () => {
     const hrefs = (id: string): string[] => carPages(carBodyById(id)!).map((l) => l.href);
-    expect(hrefs('porsche-718-cayman-gt4')).toEqual(expect.arrayContaining(['#/car/porsche-718-cayman-gt4', '#/engines/b6/porsche-718-gt4-4-0-pdk', '#/suspensions/macpherson/porsche-718-cayman-gt4', '#/drivetrains/mr']));
+    expect(hrefs('porsche-718-cayman-gt4')).toEqual(expect.arrayContaining(['#/car/porsche-718-cayman-gt4', '#/engines/b6/porsche-718-gt4-4-0-pdk', '#/suspensions/macpherson/porsche-718-cayman-gt4?axle=front', '#/suspensions/macpherson/porsche-718-cayman-gt4?axle=rear', '#/drivetrains/mr']));
     expect(hrefs('bmw-m3-e30')).toEqual(expect.arrayContaining(['#/car/bmw-m3-e30', '#/engines/i4/bmw-m3-e30-s14', '#/suspensions/semi-trailing', '#/drivetrains/fr']));
     expect(hrefs('luaz-969m')[0]).toMatch(/^#\/designer\//);
     // The Tesla has neither an engine nor an overview: only its layout's page may join, once it opens.
@@ -251,53 +259,55 @@ describe('the figures of the articles', () => {
 });
 
 describe('what the visitor sets', () => {
-  const changes: Array<Partial<BrakeSetup>> = [
-    { frontShare: 0.75 },
-    { valve: 'limiter' },
-    { valve: 'ebd' },
-    { valve: 'limiter', kneeG: 0.4 },
-    { bootKg: 150 },
-    ...TYRE_IDS.filter((tyre) => tyre !== factory.tyre).map((tyre) => ({ tyre })),
-    ...SURFACE_IDS.filter((surface) => surface !== 'dry').map((surface) => ({ surface })),
+  const changes: ReadonlyArray<readonly [string, BrakeSetup]> = [
+    ['the share', share(0.75)],
+    ['the valve', limited()],
+    ['the valve set low', limited(15)],
+    ['EBD', { ...factory, ebd: true }],
+    ['the load', { ...factory, bootKg: 150 }],
+    ...TYRE_IDS.filter((tyre) => tyre !== factory.tyre).map((tyre) => [tyre, { ...factory, tyre }] as const),
+    ...SURFACE_IDS.filter((surface) => surface !== 'dry').map((surface) => [surface, { ...factory, surface }] as const),
   ];
 
-  it.each(changes)('$frontShare $valve $kneeG $bootKg $tyre $surface moves what the scene shows', (change) => {
+  it.each(changes)('%s moves what the scene shows', (_, setup) => {
     const at = 1.22;
-    expect(shown({ ...factory, ...change }, at)).not.toEqual(shown(factory, at));
+    expect(shown(setup, at)).not.toEqual(shown(factory, at));
   });
 
-  it('moves the limiter’s knee where a limiter is chosen', () => {
-    const limiter = { ...factory, valve: 'limiter' as const };
-    expect(shown({ ...limiter, kneeG: 0.4 }, 1)).not.toEqual(shown(limiter, 1));
-    // As it comes it holds the rear back before the split's own crossing.
-    expect(factory.kneeG).toBeLessThan(criticalDecelG(car, factory.frontShare));
-    expect(lockPoints(car, splitOf(limiter), tyreGrip(record, 'semi', 'dry'), FLOOR).first).toBe('front');
+  it('puts the valve in before the split’s own crossing, so that the front locks first', () => {
+    const { valve } = splitOf(limited(), page.balance!);
+    expect(valve.kind === 'limiter' && valve.kneeG).toBeLessThan(criticalDecelG(car, page.balance!.frontForceShare));
+    expect(lockPoints(car, splitOf(limited(), page.balance!), tyreGrip(record, 'semi', 'dry'), FLOOR).first).toBe('front');
+  });
+
+  it('makes the share asked for with pistons that can be built, and the page’s own at the start', () => {
+    expect(pageShare(factory.brakes, page.balance!)).toBe(page.balance!.frontForceShare);
+    for (const of of [0.55, 0.7, 0.8]) expect(pageShare(share(of).brakes, page.balance!)).toBeCloseTo(of, 3);
   });
 
   it('comes back from the address as it was set, and leaves a car as made without a key', () => {
     expect(setupQuery(factory, factory)).toEqual({ b: null, t: null, g: null });
-    for (const change of changes) {
-      const setup = { ...factory, ...change };
-      const query = Object.fromEntries(Object.entries(setupQuery(setup, factory)).filter((e): e is [string, string] => e[1] !== null));
-      expect(setupFromQuery(query, factory)).toEqual(setup);
+    for (const [what, setup] of changes) {
+      const query = Object.fromEntries(Object.entries(setupQuery(setup, factory, brakesB(setup.brakes, undefined) ?? undefined)).filter((e): e is [string, string] => e[1] !== null));
+      expect(setupFromQuery(query, factory), what).toEqual(setup);
     }
   });
 
   it('takes nothing impossible from a link', () => {
     expect(setupFromQuery({ b: 'not-a-code', t: 'square', g: 'lava' }, factory)).toEqual(factory);
-    const wild = clampSetup({ frontShare: 9, kneeG: -3, bootKg: Number.NaN, valve: 'magic', extra: 1 }, factory);
-    expect(wild).toEqual({ ...factory, frontShare: SETUP_RANGES.frontShare.max, kneeG: SETUP_RANGES.kneeG.min });
+    const wild = clampSetup({ brakes: { car: 'bmw-m3-e30', brakeR: 'drum', padF: 'cheese' }, bootKg: Number.NaN, ebd: 'yes', extra: 1 }, factory);
+    expect(wild).toEqual(factory);
   });
 });
 
 describe('the chart', () => {
-  const lines = (setup: BrakeSetup) => chartLines(loadedCar(car, setup), splitOf(setup), tyreGrip(record, setup.tyre, setup.surface).mu, null, FLOOR);
+  const lines = (setup: BrakeSetup) => chartLines(loadedCar(car, setup), splitOf(setup, page.balance!), tyreGrip(record, setup.tyre, setup.surface).mu, null, FLOOR);
 
   it('marks the crossing on both the parabola and the line of the split', () => {
     const { at, g } = lines(factory).crossing!;
     expect(at[0] + at[1]).toBeCloseTo(g, 9);
-    expect(at[0] / g).toBeCloseTo(factory.frontShare, 9);
-    expect(idealFrontShare(car, g)).toBeCloseTo(factory.frontShare, 9);
+    expect(at[0] / g).toBeCloseTo(page.balance!.frontForceShare, 9);
+    expect(idealFrontShare(car, g)).toBeCloseTo(page.balance!.frontForceShare, 9);
   });
 
   it('has the tyres’ edges meet on the parabola at the friction of the road', () => {
@@ -312,14 +322,14 @@ describe('the chart', () => {
   });
 
   it('has no crossing to mark where the split is never ideal', () => {
-    expect(lines({ ...factory, frontShare: 0.4 }).crossing).toBeNull();
-    expect(lines({ ...factory, valve: 'ebd' }).crossing).toBeNull();
+    expect(lines(share(0.42)).crossing).toBeNull();
+    expect(lines({ ...factory, ebd: true }).crossing).toBeNull();
   });
 
   it('marks the crossing on the line as the limiter bends it, not on the split’s own', () => {
-    const { split, crossing } = lines({ ...factory, valve: 'limiter' });
+    const { split, crossing } = lines(limited());
     const { at, g } = crossing!;
-    expect(g).toBeGreaterThan(criticalDecelG(car, factory.frontShare) + 0.1);
+    expect(g).toBeGreaterThan(criticalDecelG(car, page.balance!.frontForceShare));
     // Between two points of the drawn line that stand on either side of it.
     const i = split.findIndex((p) => p[0] >= at[0]);
     const [a, b] = [split[i - 1]!, split[i]!];

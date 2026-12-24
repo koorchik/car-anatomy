@@ -25,17 +25,19 @@ export const TURN_SURFACES: readonly TurnSurface[] = ['dry', 'gravel', 'snow'];
  * Grip as a share of the same tyre's on dry asphalt. Gravel is this scene's own, an estimate from textbook tables that
  * give a tyre some 0.6 at its peak on gravel and 0.8-0.9 on dry asphalt; loose stones also give way under the tyre,
  * which the model does not know.
+ * @source drivetrains/turn-scene
  */
 export const TURN_MU: Readonly<Record<TurnSurface, number>> = { dry: SURFACE_MU.dry, gravel: 0.7, snow: SURFACE_MU.snow };
 
-/** When the driver takes it out of gear, and how long the scene follows the car at most, s. */
+/** When the driver takes it out of gear, and how long the scene follows the car at most, s. @source drivetrains/turn-scene */
 export const TURN_COAST_S = 5;
+/** @source drivetrains/turn-scene */
 export const TURN_MAX_S = 12;
 /** The backlash the run has: a usual driveline's (lashOf). */
 export const TURN_LASH = 1;
-/** The car counts as standing below this speed, m/s, once it rolls. */
+/** The car counts as standing below this speed, m/s, once it rolls. @source drivetrains/numerics */
 const STANDS_MS = 0.1;
-/** The clutch has pulled the car up to its pace: what is steady is read from here, s. */
+/** The clutch has pulled the car up to its pace: what is steady is read from here, s. @source drivetrains/turn-scene */
 const STEADY_FROM_S = 3;
 
 /** Radius of the rear axle's middle at full lock, from the turning circle's radius at the outer front wheel, m. */

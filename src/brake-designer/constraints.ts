@@ -15,7 +15,7 @@ import {
   AXLE_KEYS, BOOSTER_CIRCUITS, BOOSTERS, BRAKE_KINDS, CALLIPERS, CIRCUITS, DESIGN_KEYS, ENDS, FACES, FLUIDS, HATS, LININGS, MATERIALS, PADS, PARKINGS, PULLS, SHOE_LAYOUTS,
   axleKeyOf, axleOf, PARK_KEYS, parkingShoes, type AxleEnd, type AxleKey, type AxleParams, type BrakeDesign, type CarKey, type CarParams, type DesignKey, type ShoeParams,
 } from './design.ts';
-import { BRIDGE_MM, DEFAULT_DONOR, DRUM_SHELL_MM, factoryBrakes, hasMotors, isDonor, rimMm } from './defaults.ts';
+import { DEFAULT_DONOR, discRoomMm, drumRoomMm, factoryBrakes, hasMotors, isDonor, rimMm } from './defaults.ts';
 
 /** Why a limit sits where it does, or a choice had to give way, when something else sets it. */
 export type LimitReason =
@@ -102,12 +102,12 @@ function shoeRange(key: ShoeSize, s: ShoeParams, drum: Range): Range {
 /** Limits of one parameter of an axle, given the others of it. */
 function axleRange(car: string, end: AxleEnd, key: AxleNumericKey, a: AxleParams): Range {
   if (isShoeSize(key)) {
-    const room = rimMm(car, end) / 2 - DRUM_SHELL_MM;
+    const room = drumRoomMm(rimMm(car, end));
     return shoeRange(key, a, { min: 60, max: Math.min(200, room), maxWhy: room < 200 ? 'rim' : undefined });
   }
   switch (key) {
     case 'outerMm': {
-      const room = rimMm(car, end) - 2 * BRIDGE_MM;
+      const room = discRoomMm(rimMm(car, end));
       return { min: 180, max: Math.min(450, Math.max(180, room)), maxWhy: room < 450 ? 'rim' : undefined };
     }
     case 'innerMm':

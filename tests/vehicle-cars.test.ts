@@ -38,6 +38,7 @@ import { carLinks, carsWithEngine, pageIndex } from '../src/vehicle/links.ts';
 import { suspensionCarLink } from '../src/data/suspension-links.ts';
 import { pageHasCar } from '../src/shell/registry.ts';
 import { AIR_DENSITY } from '../src/vehicle/constants.ts';
+import { LongitudinalChassis, longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import { carToEngine } from '../src/vehicle/mount.ts';
 import {
   bodyBox,
@@ -147,7 +148,11 @@ describe('car records', () => {
 
     it('names a source and lists only real fields as unverified', () => {
       expect(car.sources.length).toBeGreaterThan(0);
-      for (const url of linksIn(car.sources)) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(car.sources)) {
+        expect(url).toMatch(/^https:\/\//);
+        // An address cut at a bracket of its own leads nowhere: «…/Porsche-911-(Typ-992».
+        expect(url.split('(').length, url).toBe(url.split(')').length);
+      }
       expect(new Set(car.unverified).size).toBe(car.unverified.length);
       for (const path of car.unverified) expect(at(car, path), path).not.toBeUndefined();
       // Only this very car's own measurement of the centre of mass is verified: a factor or a class is an estimate.
@@ -209,6 +214,25 @@ describe('derived models', () => {
     const share = car.drive === 'fwd' ? bodyOf(car).frontShare : car.drive === 'rwd' ? 1 - bodyOf(car).frontShare : 1;
     expect(vehicleSpec(car).drivenShare).toBe(share);
     expect(drivenShare(car)).toBe(share);
+  });
+
+  it.each(CAR_LIST.map((c) => [c.id, c] as const))('%s: the axle loads balance about the centre of mass, standing, pulling and braking, on the flat and on a grade', (_id, car) => {
+    const chassis = new LongitudinalChassis(longitudinalSpec(car));
+    const m = drivingMassKg(car);
+    const [x, , h] = cgPoint(car);
+    for (const [ax, grade] of [[0, 0], [4, 0], [-8, 0], [0, 0.2], [2, -0.15]] as const) {
+      chassis.gradeRad = grade;
+      const { front, rear } = chassis.axleLoads(ax);
+      // Square to the road the car neither rises nor sinks.
+      expect(front + rear).toBeCloseTo(m * G * Math.cos(grade), 6);
+      // The tyres push along the road, h below the centre of mass, with what the car gains and what the grade takes;
+      // the front axle stands −x ahead of it and the rear one L + x behind. No moment is left.
+      const push = m * (ax + G * Math.sin(grade));
+      expect(front * -x + push * h - rear * (car.body.wheelbaseM + x)).toBeCloseTo(0, 6);
+    }
+    // Standing on the flat the scales read the record's own share.
+    chassis.gradeRad = 0;
+    expect(chassis.axleLoads(0).front / (m * G)).toBeCloseTo(car.body.frontShare, 12);
   });
 
   it('adds the driver exactly once', () => {
@@ -311,6 +335,20 @@ describe('road load', () => {
       const peak = lapTorqueCurve(evaluate({ ...design, factory: null }).points, engineFacts(car.engine) ?? null).peakPowerW;
       expect(topSpeed(vehicleSpec(car), peak, DRIVELINE.efficiency) * 3.6).toBeCloseTo(car.published.vmaxKmh, 0);
     }
+  });
+
+  it('calls no car unlimited whose measured road load leaves the engine much to spare at the published top speed', () => {
+    // The final drive, the tyres' slip and a top gear past the peak take up to a fifth of the power; a limiter leaves
+    // more. Only the coast-downs say anything here: a car without one has its drag from this very speed.
+    const used = (car: CarRecord): number => (roadLoadN(roadLoadCoeffs(car), car.published.vmaxKmh / 3.6, 0) * (car.published.vmaxKmh / 3.6)) / (engineFacts(car.engine)!.powerHp * 735.5);
+    const measured = CAR_LIST.filter((c) => c.roadLoad && !c.published.vmaxLimited && !c.unverified.includes('published.vmaxLimited'));
+    expect(measured.length).toBeGreaterThanOrEqual(6);
+    for (const car of measured) {
+      expect(used(car), car.id).toBeGreaterThan(0.8);
+      expect(car.published.vmaxKmh, car.id).not.toBe(250);
+    }
+    // The Supra stops at 250 km/h by its electronics, and the same sum sees it.
+    expect(used(CARS['toyota-gr-supra-a90']!)).toBeLessThan(0.7);
   });
 
   it('refuses a car nobody calibrated instead of guessing its drag', () => {
@@ -562,11 +600,11 @@ describe('links between sections', () => {
     expect(carLinks(listed, pageIndex({ suspensions: (type) => type === 'semi-trailing' }, lists)).map((l) => l.href)).toEqual(['#/suspensions/semi-trailing/bmw-325i-e30']);
   });
 
-  it.each(CAR_LIST.filter((c) => c.suspension).map((c) => [c.id, c] as const))('%s: one suspension link for both axles where they share an address, else one an axle', (_id, car) => {
+  it.each(CAR_LIST.filter((c) => c.suspension).map((c) => [c.id, c] as const))('%s: one suspension link for both axles where both lead to their type’s own page, else one an axle', (_id, car) => {
     const { front, rear } = car.suspension!;
     const pages = pageIndex({ suspensions: () => true }, { suspensions: (page, carId) => pageHasCar('suspensions', page, carId) });
     const links = carLinks(car, pages).filter((l) => l.section === 'suspensions');
-    expect(links.map((l) => [l.target, l.axles])).toEqual(front === rear ? [[front, 'both']] : [[front, 'front'], [rear, 'rear']]);
+    expect(links.map((l) => [l.target, l.axles])).toEqual(front === rear && !pageHasCar('suspensions', front, car.id) ? [[front, 'both']] : [[front, 'front'], [rear, 'rear']]);
     expect(new Set(links.map((l) => l.href)).size).toBe(links.length);
   });
 
@@ -574,7 +612,7 @@ describe('links between sections', () => {
   it.each(CAR_LIST.map((c) => [c.id, c] as const))('%s: a suspension link names the car only on a page that lists it', (_id, car) => {
     const pages = pageIndex({ suspensions: () => true }, { suspensions: (page, carId) => pageHasCar('suspensions', page, carId) });
     for (const link of carLinks(car, pages)) {
-      const [page, id] = link.href.replace('#/suspensions/', '').split('/');
+      const [page, id] = link.href.replace('#/suspensions/', '').split('?')[0]!.split('/');
       if (id !== undefined) expect(suspensionCarLink(page!, id), link.href).toBeDefined();
     }
   });
@@ -630,6 +668,7 @@ describe('gearbox links', () => {
       // the wheel at less than 10° in plan and in elevation.
       const wheel = wheelCentre(car, axle, 'left');
       const span = wheel[1] - joint[1];
+      expect(Math.abs(wheel[0] - joint[0]), id).toBeLessThan(0.06);
       expect(Math.abs(Math.atan2(wheel[0] - joint[0], span)), id).toBeLessThan((10 * Math.PI) / 180);
       expect(Math.abs(Math.atan2(wheel[2] - joint[2], span)), id).toBeLessThan((10 * Math.PI) / 180);
     }

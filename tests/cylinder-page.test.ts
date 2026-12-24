@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { chamberOf, pistonTravel, RAY_COUNT, volumeAt, wallDistances } from '../src/combustion/chamber.ts';
 import { flameOf, newFlame, raySolidAngle } from '../src/combustion/flame.ts';
 import { burntGas } from '../src/combustion/gas.ts';
+import { CYLINDER_ENGINES } from '../src/data/cylinder-engines.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { CrankDegrees } from '../src/shared/units.ts';
@@ -25,9 +26,11 @@ vi.stubGlobal('window', { devicePixelRatio: 1 });
 const { arrowLength, CylinderModel } = await import('../src/scene/cylinder/cylinder-model.ts');
 const { enclosedVolume, FlameShape, flameTriangles } = await import('../src/scene/cylinder/flame-shape.ts');
 const { CRANKCASE, momentAt, newMoment, signedAngle, wrapCycle } = await import('../src/scene/cylinder/moment.ts');
+const { pocketDepth } = await import('../src/scene/cylinder/pockets.ts');
+const { placeValves } = await import('../src/scene/cylinder/valve-places.ts');
 const { CylinderRun, finish } = await import('../src/ui/cylinder/run.ts');
 const { ringAt } = await import('../src/scene/cylinder/knock-ring.ts');
-const { CYLINDER_WALK, cylinderChoice, cylinderWalk, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
+const { cylinderChoice, cylinderWalk, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
 const { cylinderTime, READABLE_CYCLE_S } = await import('../src/ui/cylinder/cylinder-page.ts');
 const { axisStep, closeupTop, CycleChart, pressureTop } = await import('../src/ui/cylinder/charts.ts');
 const { angleFor, arc, onRing } = await import('../src/ui/cylinder/valve-dial.ts');
@@ -250,10 +253,37 @@ describe('the cylinder page', () => {
     }
   });
 
+  it('cuts pockets under the valves of a piston squeezed close to the roof, and leaves a deep chamber\'s crown flat', () => {
+    const down = new THREE.Vector3(0, -1, 0);
+    const deepest = [...RUNS].map(([id, { own: cylinder }]) => {
+      const gap = chamberOf(cylinder).gap * 10;
+      const places = placeValves(cylinder, chamberOf(cylinder));
+      const { piston } = new CylinderModel(cylinder, 'aluminium');
+      piston.updateMatrixWorld(true);
+      const top = new THREE.Box3().setFromObject(piston).max.y;
+      const depths = places.map((v) => {
+        // Straight down on the metal from over the head's middle and from over its lowest edge.
+        for (const out of [0, 0.7]) {
+          const x = v.x - Math.sign(v.lean) * out * v.radius;
+          const [hit] = new THREE.Raycaster(new THREE.Vector3(x, top + 1, v.z), down).intersectObject(piston, true);
+          expect(top - hit!.point.y, `${id} ${v.intake ? 'intake' : 'exhaust'} ${out}`).toBeCloseTo(pocketDepth(places, gap, x, v.z), 2);
+        }
+        return pocketDepth(places, gap, v.x - Math.sign(v.lean) * 0.7 * v.radius, v.z);
+      });
+      return [id, Math.max(...depths) * 100] as const;
+    });
+    for (const [id, mm] of deepest) {
+      if (id === 'i8') expect(mm, id).toBe(0);
+      expect(mm, id).toBeLessThan(5);
+    }
+    expect(Object.fromEntries(deepest).b6).toBeGreaterThan(1);
+  });
+
   it('keeps the valves inside the bore, off each other and off the piston', () => {
     for (const [id, run] of RUNS) {
       const { own: cylinder, shown } = run;
       const ch = chamberOf(cylinder);
+      const places = placeValves(cylinder, ch);
       const model = new CylinderModel(cylinder, 'aluminium');
       const m = newMoment();
       const matrix = new THREE.Matrix4();
@@ -267,6 +297,7 @@ describe('the cylinder page', () => {
       for (const a of degrees(-360, 350, 5)) {
         momentAt(shown!.record, a, m);
         model.update({ moment: m, spark: run.spark });
+        // The drawn crown, its pockets under the valves included.
         const crown = model.deckY - (ch.gap + pistonTravel(ch, a)) * 10;
         // The rim of every head as it stands: points on it, and its plane.
         const heads = meshes.flatMap((mesh, k) => Array.from({ length: mesh.count }, (_, i) => {
@@ -278,8 +309,7 @@ describe('the cylinder page', () => {
         for (const head of heads) {
           for (const p of head.rim) {
             if (!(Math.hypot(p.x, p.z) < cylinder.bore * 5 + 1e-6)) wrong.push(`${a}: past the bore`);
-            // The core's crown is flat, without the pockets a real one has.
-            if (!(p.y > crown)) wrong.push(`${a}: in the piston`);
+            if (!(p.y > crown - pocketDepth(places, ch.gap * 10, p.x, p.z))) wrong.push(`${a}: in the piston`);
           }
           for (const other of heads) {
             if (other === head) continue;
@@ -398,19 +428,16 @@ describe('the cylinder\'s run', () => {
     expect(shown('#/cylinder/nothing')).toEqual([DEFAULT_CYLINDER, 'unknown']);
   });
 
-  it('walks every layout it can show in a ring, from a variant as from its layout', () => {
-    let id = CYLINDER_WALK[0]!.id;
-    const seen = new Set<string>();
-    for (let i = 0; i < CYLINDER_WALK.length; i++) {
-      seen.add(id);
-      expect(cylinderChoice(parseRoute(`#/cylinder/${id}`)).refused, id).toBeNull();
-      const next = cylinderChoice(parseRoute(cylinderWalk(id).next.href)).id;
-      expect(cylinderChoice(parseRoute(cylinderWalk(next).prev.href)).id).toBe(id);
-      id = next;
-    }
-    expect(seen.size).toBe(CYLINDER_WALK.length);
-    expect(id).toBe(CYLINDER_WALK[0]!.id);
-    expect(cylinderWalk(DEFAULT_CYLINDER)).toEqual(cylinderWalk('i4'));
+  it('walks its own short list in a ring, and brings an engine outside it to either end', () => {
+    const { length } = CYLINDER_ENGINES;
+    CYLINDER_ENGINES.forEach((id, i) => {
+      const { prev, next } = cylinderWalk(id);
+      expect(cylinderChoice(parseRoute(next.href)).id, id).toBe(CYLINDER_ENGINES[(i + 1) % length]);
+      expect(cylinderChoice(parseRoute(prev.href)).id, id).toBe(CYLINDER_ENGINES[(i + length - 1) % length]);
+      expect(cylinderChoice(parseRoute(next.href)).refused, id).toBeNull();
+      expect(cylinderWalk(CYLINDER_ENGINES[(i + 1) % length]!).prev.title, id).toBe(cylinderChoice(parseRoute(`#/cylinder/${id}`)).name);
+    });
+    for (const id of ['i6', 'i6d', 'design/abc']) expect(cylinderWalk(id), id).toEqual({ prev: cylinderWalk(DEFAULT_CYLINDER).prev, next: { ...cylinderWalk(CYLINDER_ENGINES[1]!).prev } });
   });
 
   it('keeps both cycles inside the charts, with the swing of a knock on them', () => {

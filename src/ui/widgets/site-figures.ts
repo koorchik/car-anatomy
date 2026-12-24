@@ -6,7 +6,7 @@ import type { SiteFigureRequest } from '../../data/site-figures.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { WorkerJobs } from '../../shared/worker-jobs.ts';
 
-const keyOf = (r: SiteFigureRequest): string => `${r.car} ${r.figure}${r.figure === 'stop' ? ` ${r.fromKmh}` : ''}`;
+const keyOf = (r: SiteFigureRequest): string => `${r.car} ${r.figure}${r.figure === 'stop' ? ` ${r.fromKmh} ${r.tyre ?? ''}` : ''}`;
 
 class SiteFigures {
   private readonly jobs = new WorkerJobs<{ request: SiteFigureRequest }, number | null>(() => new Worker(new URL('./site-figures-worker.ts', import.meta.url), { type: 'module' }));
@@ -24,7 +24,7 @@ class SiteFigures {
   }
 
   private here(request: SiteFigureRequest): Promise<number | null> {
-    return withDictionaries(['engines', 'presets', 'systems', 'lubrication', 'drivetrains'], () => import('./site-figures-job.ts')).then((m) => m.siteFigure(request));
+    return withDictionaries(['engine-common', 'drivetrains', 'engine-records', 'gearbox-records'], () => import('./site-figures-job.ts')).then((m) => m.siteFigure(request));
   }
 }
 

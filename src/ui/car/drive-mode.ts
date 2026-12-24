@@ -66,7 +66,7 @@ import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../../vehicle/lap-driver.ts';
 import type { LaunchPhase } from '../../vehicle/launch-driver.ts';
 import type { LapFrame, VehicleFrame } from '../../vehicle/vehicle-frame.ts';
-import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
+import { VehicleLoad, type VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
 import { TrackMap } from '../sump/gauges.ts';
 import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
@@ -85,6 +85,9 @@ import { driveKeys, DRIVE_KEY_CONTEXT } from './drive-keys.ts';
 import { DriveOil } from './drive-oil.ts';
 import { focusQuery } from './modes.ts';
 import '../engines/engines.css';
+import { registerLoad } from '../../engine/load-registry.ts';
+
+registerLoad('vehicle', VehicleLoad);
 
 /** The run waits for an engine it has started: looks this often, and no longer than the second, ms. */
 const SETTLE_MS = 900;
@@ -506,7 +509,7 @@ export class DriveMode {
     this.$('drive-note').textContent = `${fellBack ? `${t('Цю збірку поки не можна повести, тому їде {car}.', { car: drive.perf.donor.name })} ` : ''}${this.noteText()}`;
     this.drawFactory(null);
     this.centre.setCar('awd' in drive.cd ? drive.cd : null, levelsOf(drive));
-    this.brakes.setCar(drive.perf.donor.id, !!drive.spec.brakes);
+    this.brakes.setCar(drive.perf.donor.id, !!drive.spec.brakes, drive.build.brakes?.design);
     this.tyres.setCar(choiceBuild(choice), model);
     this.modes.setCar(driveModesOfBox(boxOf(drive.perf)));
     keys.use([DRIVE_KEY_CONTEXT, ...this.centre.keys, 'car']);

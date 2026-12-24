@@ -40,21 +40,39 @@ import type { BrakeControlDef } from '../driveline-record.ts';
 import { BRAKE_ON } from './coupling.ts';
 import { STEER_GRIP, vectoringBodyOf } from './vectoring.ts';
 
-/** How far a wheel runs ahead of its axle's mean before the EDL brakes it, rad/s [estimate: about 100 rpm between the two wheels]. */
+/**
+ * How far a wheel runs ahead of its axle's mean before the EDL brakes it, rad/s [estimate: about 100 rpm between the two wheels].
+ * @source gearboxes/brakes-as-lock
+ */
 export const EDL_THRESHOLD = 5;
-/** Past the threshold, the speed at which the proportional part alone brakes with everything it has, rad/s [estimate]. */
+/**
+ * Past the threshold, the speed at which the proportional part alone brakes with everything it has, rad/s [estimate].
+ * @source gearboxes/brakes-as-lock
+ */
 export const EDL_BAND = 20;
-/** The integral part's reset time, s [estimate]. */
+/** The integral part's reset time, s [estimate]. @source gearboxes/brakes-as-lock */
 export const EDL_RESET_S = 0.3;
-/** Friction the largest brake torque stands for, on a wheel's load at rest [estimate: below a road tyre's dry grip, so that the wheel which gets the torque holds it]. */
+/**
+ * Friction the largest brake torque stands for, on a wheel's load at rest [estimate: below a road tyre's dry grip, so that the wheel which gets the torque holds it].
+ * @source gearboxes/brakes-as-lock
+ */
 export const BRAKE_GRIP = 0.7;
-/** Lag of the pressure in a wheel's brake, s [estimate: a hydraulic pump and its valves]. */
+/** Lag of the pressure in a wheel's brake, s [estimate: a hydraulic pump and its valves]. @source gearboxes/brakes-as-lock */
 export const BRAKE_LAG_S = 0.05;
-/** Yaw moment into the turn per m·L·a_steer [estimate: half of what the vectoring clutches are asked for, since a brake pays for it with T·ω]. */
+/**
+ * Yaw moment into the turn per m·L·a_steer [estimate: half of what the vectoring clutches are asked for, since a brake pays for it with T·ω].
+ * @source gearboxes/brakes-as-lock
+ */
 export const BRAKE_YAW_PER_TURN = 0.03;
-/** Slip of the axle's other wheel up to which it counts as gripping; at twice this the EDL has let go [estimate: a little past a dry tyre's peak]. */
+/**
+ * Slip of the axle's other wheel up to which it counts as gripping; at twice this the EDL has let go [estimate: a little past a dry tyre's peak].
+ * @source gearboxes/brakes-as-lock
+ */
 export const GRIP_SLIP = 0.15;
-/** Slip of the braked inner wheel up to which the vectoring holds its torque; at twice this it has let go [estimate: a dry tyre's peak]. */
+/**
+ * Slip of the braked inner wheel up to which the vectoring holds its torque; at twice this it has let go [estimate: a dry tyre's peak].
+ * @source gearboxes/brakes-as-lock
+ */
 export const YAW_SLIP = 0.1;
 
 /** One driven axle as the control needs it. */
@@ -117,6 +135,30 @@ const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.m
 /** 1 up to `slip`, 0 from twice of it. */
 const fade = (value: number, slip: number): number => clamp(2 - value / slip, 0, 1);
 
+/**
+ * The EDL's law of the header on one axle over a step of h: what each of its wheels is to be held with, N·m, into `asked`,
+ * from the wheels' speeds, rad/s, and the road's under them along their headings, m/s, all in the order of wheel-bus.ts.
+ * `integral` is the law's own state, N·m. The one place that has it: the traction control of the brakes' unit
+ * (src/brakes/traction.ts) steps it too.
+ */
+export function edlOnAxle(axle: BrakeAxle, omega: ArrayLike<number>, wheelV: ArrayLike<number>, h: number, integral: Float64Array, asked: Float64Array, threshold = EDL_THRESHOLD): void {
+  const { wheels, radiusM, edlNm: maxNm } = axle;
+  const mean = (omega[wheels[0]]! + omega[wheels[1]]!) / 2;
+  const way = mean < 0 ? -1 : 1;
+  for (let side = 0; side < 2; side++) {
+    const i = wheels[side]!;
+    const other = wheels[1 - side]!;
+    const own = way * (omega[i]! - wheelV[i]! / radiusM);
+    const e = Math.min(way * (omega[i]! - mean), own) - threshold;
+    const slip = (way * (omega[other]! * radiusM - wheelV[other]!)) / Math.max(LOW_SPEED_MS, Math.abs(wheelV[other]!));
+    const grips = fade(slip, GRIP_SLIP);
+    const part = (maxNm * e) / EDL_BAND;
+    // The integral waits while it could do nothing: with the torque at its limit, or the other wheel spinning too.
+    if (e < 0 || (grips === 1 && part + integral[i]! < maxNm)) integral[i] = clamp(integral[i]! + (part * h) / EDL_RESET_S, 0, maxNm);
+    asked[i] = grips * clamp(part + integral[i]!, 0, maxNm);
+  }
+}
+
 /** What a page shows of the brakes' work; wheels in the order FL, FR, RL, RR. */
 export interface BrakeControlFrame {
   edl: boolean;
@@ -128,6 +170,7 @@ export interface BrakeControlFrame {
   heatJ: Float64Array;
 }
 
+/** @source gearboxes/brakes-as-lock */
 export class BrakeControl {
   readonly spec: BrakeControlSpec;
   /** What is switched on now; it starts as the car's own (BrakeControlDef). */
@@ -188,29 +231,10 @@ export class BrakeControl {
     }
   }
 
-  /** The EDL on one axle: what each of its wheels is to be held with. */
+  /** The EDL on one axle, where it is switched on. */
   private lock(axle: BrakeAxle, bus: WheelBus, h: number): void {
-    const { integral, wheelV } = this;
-    const { wheels, radiusM, edlNm: maxNm } = axle;
-    const mean = (bus.omega[wheels[0]]! + bus.omega[wheels[1]]!) / 2;
-    const way = mean < 0 ? -1 : 1;
-    const threshold = this.spec.def.edlThreshold ?? EDL_THRESHOLD;
-    for (let side = 0; side < 2; side++) {
-      const i = wheels[side]!;
-      if (!this.edl) {
-        integral[i] = 0;
-        continue;
-      }
-      const other = wheels[1 - side]!;
-      const own = way * (bus.omega[i]! - wheelV[i]! / radiusM);
-      const e = Math.min(way * (bus.omega[i]! - mean), own) - threshold;
-      const slip = (way * (bus.omega[other]! * radiusM - wheelV[other]!)) / Math.max(LOW_SPEED_MS, Math.abs(wheelV[other]!));
-      const grips = fade(slip, GRIP_SLIP);
-      const part = (maxNm * e) / EDL_BAND;
-      // The integral waits while it could do nothing: with the torque at its limit, or the other wheel spinning too.
-      if (e < 0 || (grips === 1 && part + integral[i]! < maxNm)) integral[i] = clamp(integral[i]! + (part * h) / EDL_RESET_S, 0, maxNm);
-      this.asked[i] = grips * clamp(part + integral[i]!, 0, maxNm);
-    }
+    if (this.edl) edlOnAxle(axle, bus.omega, this.wheelV, h, this.integral, this.asked, this.spec.def.edlThreshold);
+    else for (const i of axle.wheels) this.integral[i] = 0;
   }
 
   /** The vectoring on its axle: the inner wheel held for the yaw moment asked for, if the EDL does not hold it harder. */

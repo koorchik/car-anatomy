@@ -144,12 +144,13 @@ export type ForwardPlan =
   /** A tube beside the box, with a pair of spur gears at each end: from the unit to it and from it to the pinion's shaft. */
   | { kind: 'side'; pairs: [SpurPlan, SpurPlan] };
 
-/** Two alike spur gears, one on the tube beside the box and the other on the middle line. */
+/** Two spur gears, one on the tube beside the box and the other on the middle line, alike unless the record gives their teeth. */
 export interface SpurPlan {
   /** Middle of the gear on the tube and of the one it meshes with, on the unit or on the pinion's shaft. */
   tube: Vec3;
   mate: Vec3;
-  teeth: number;
+  /** The gear on the tube, then its mate. */
+  teeth: [number, number];
   module: number;
 }
 
@@ -339,12 +340,16 @@ function bevelTeeth(axle: DrivenAxle, spec: GearboxSpec, inBox: boolean): [numbe
   return crown?.cone !== undefined && pinion ? [pinion.teeth, crown.teeth] : drawnTeeth(axle.finalDrive.ratio);
 }
 
-/** A pair of alike gears between a tube's end and the middle line `axis` (y, z), square to the car at `x`. */
-function spurPair(x: number, tube: Vec3, axis: readonly [number, number], car: string): SpurPlan {
+/**
+ * A pair of gears between a tube's end and the middle line `axis` (y, z), square to the car at `x`: alike ones, or the
+ * record's `own` teeth, the middle line's first.
+ */
+function spurPair(x: number, tube: Vec3, axis: readonly [number, number], car: string, own?: [number, number]): SpurPlan {
   const apart = Math.hypot(tube[1] - axis[0], tube[2] - axis[1]) * 1000;
   const teeth = Math.round(apart / SIDE_MODULE);
   if (teeth < 18) throw new Error(`${car}: the shaft beside the gearbox (driveline.frontShaft) ends ${apart.toFixed(0)} mm from the middle line, too near for a pair of gears`);
-  return { tube: [x, tube[1], tube[2]], mate: [x, axis[0], axis[1]], teeth, module: apart / teeth };
+  const [mate, side] = own ?? [teeth, teeth];
+  return { tube: [x, tube[1], tube[2]], mate: [x, axis[0], axis[1]], teeth: [side, mate], module: (2 * apart) / (side + mate) };
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -510,7 +515,7 @@ function shaftForward(car: string, way: NonNullable<DrivelineGeometry['frontShaf
   const [from, to] = way.points as [Vec3, Vec3];
   if (from[0] >= to[0]) throw new Error(`${car}: a shaft beside the gearbox (driveline.frontShaft) runs from the unit behind it forward to the pinion`);
   // The record says how far out and how high the tube runs; along the car its gears stand where both ends have room for them.
-  const rear = spurPair(clamp(from[0], at[0] + SIDE_GEAR_AHEAD_M[0], at[0] + SIDE_GEAR_AHEAD_M[1]), from, [at[1], at[2]], car);
+  const rear = spurPair(clamp(from[0], at[0] + SIDE_GEAR_AHEAD_M[0], at[0] + SIDE_GEAR_AHEAD_M[1]), from, [at[1], at[2]], car, way.teeth);
   const fore = spurPair(Math.min(to[0], x - PINION_GEAR_BEHIND_M), to, [0, z], car);
   centre.forward = { kind: 'side', pairs: [rear, fore] };
   return { axle: 'front', chain: shaftChain([rear.tube, fore.tube], plain, FORWARD, FORWARD), radiusMm: FORWARD_R.side, forward: 'side' };

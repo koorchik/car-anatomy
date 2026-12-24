@@ -5,6 +5,7 @@
 import { ACCUMULATOR_DEAD_L, ACCUMULATOR_IN, ACCUMULATOR_L, ACCUMULATOR_OUT, ACCUMULATOR_PRECHARGE_BAR, ATM_BAR } from './constants.ts';
 import { BarGauge, Litres, LitresPerS, type Seconds } from '../shared/units.ts';
 
+/** @source lubrication/accumulator-air */
 export class Accumulator {
   /** Oil in the cylinder. */
   oil = Litres(0);

@@ -254,7 +254,7 @@ describe('«Other ways» on the cards', () => {
 
 describe('the ways on from the last step', () => {
   it('are the car to drive, the builder and the engine to start, the first the main one, each with the way back', () => {
-    expect(onward().map((o) => o.label)).toEqual(['Проїхатися цим авто', 'Зібрати своє авто', 'Завести двигун']);
+    expect(onward().map((o) => o.label)).toEqual(['Проїхатися цим авто', 'Зібрати авто', 'Завести двигун']);
     const [drive, build, engine] = onward().map((o) => parseRoute(o.href));
     expect(drive).toMatchObject({ section: 'car', path: [HOW_CAR] });
     expect(carMode(drive!)).toBe('drive');
@@ -269,7 +269,7 @@ describe('the ways on from the last step', () => {
       for (const { href } of onward(id)) expect(addressOpen(href), href).toBe(true);
       expect(howCardHtml(9, undefined, id)).toContain(`#/car/${id}?m=drive`);
     }
-    const foot = (at: number): string => howCardHtml(at).split('demo-card-foot')[1]!;
+    const foot = (at: number): string => howCardHtml(at).split('<footer class="demo-card-foot')[1]!;
     expect(foot(9)).toMatch(/btn primary" href="[^"]*m=drive/);
     expect(foot(9).match(/ primary"/g)).toHaveLength(1);
     for (let at = 0; at < 9; at++) expect(foot(at)).not.toContain('<a');

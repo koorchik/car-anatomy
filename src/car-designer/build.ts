@@ -6,6 +6,7 @@
 // A ready car of the site is the build with nothing replaced (factoryBuild): the drive mode (stage C6a) takes a build,
 // so #/car/<car>?m=drive and #/car/designer/<code>?m=drive open the same drive. Plain data, no DOM and no text.
 
+import type { BrakeDesign } from '../brake-designer/design.ts';
 import { CAR_LIST } from '../data/cars.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import type { Design } from '../designer/design.ts';
@@ -27,6 +28,7 @@ export type SimpleDriveline = { driven: 'front' | 'rear' } | { driven: 'both'; f
 /** What turns the wheels in place of the donor's own drive: a simple change of axles, whose new parts weigh nothing, or
  *  a design of the drivetrain designer on this donor (stage V9c). The engine and the gearbox do not move (driveline.ts). */
 export type DrivelineChoice = SimpleDriveline | { design: DrivelineDesign };
+/** @source vehicle/build-bounds */
 export const FRONT_SHARE = { min: 0.1, max: 0.9 } as const;
 
 /** The oil page's stand-in box: this many gears in a geometric row, first over top `spread`, top at the limiter at v_max. */
@@ -64,13 +66,15 @@ export interface CarBuild {
   lubrication: { sump: SumpKind; oilL: number } | null;
   /** Null: the donor's. */
   driveline: DrivelineChoice | null;
+  /** A design of the brake designer on this donor; null: the donor's. */
+  brakes: { design: BrakeDesign } | null;
 }
 
-/** The gear count and spread of an ideal box, when the visitor first picks one: the oil page's (DRIVELINE). */
+/** The gear count and spread of an ideal box, when the visitor first picks one: the oil page's (DRIVELINE). @source vehicle/build-bounds */
 export const IDEAL_DEFAULT: IdealGearbox = { gears: 6, spread: 4.3 };
 export const IDEAL_GEARS = { min: 3, max: 10 } as const;
 export const IDEAL_SPREAD = { min: 2, max: 8 } as const;
-/** Final drive the builder offers, as the gearbox pages' settings panel (the build order's A3). */
+/** Final drive the builder offers, as the gearbox pages' settings panel (the build order's A3). @source vehicle/build-bounds */
 export const FINAL_DRIVE = { min: 2, max: 5.5 } as const;
 
 /**
@@ -88,7 +92,7 @@ export const DEFAULT_DONOR = 'civic-type-r-fk8';
 /** The car as it left the factory: its own engine and nothing replaced. */
 export const factoryBuild = (donor: string): CarBuild => {
   const car = donorById(donor) ?? donorById(DEFAULT_DONOR)!;
-  return { donor: car.id, engine: { catalogue: car.engine }, gearbox: null, finalDrive: null, differential: null, suspension: null, tyre: null, lubrication: null, driveline: null };
+  return { donor: car.id, engine: { catalogue: car.engine }, gearbox: null, finalDrive: null, differential: null, suspension: null, tyre: null, lubrication: null, driveline: null, brakes: null };
 };
 
 /** Nothing replaced: the build is its donor as made. */

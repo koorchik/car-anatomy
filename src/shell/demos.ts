@@ -2,7 +2,8 @@
 // (ctx.demos.offer); the shell puts 'Demonstrations: N ▾' among the TitleBlock's actions (D opens it) and shows one card
 // for the step: a light card under the TitleBlock, so that the page's name stays in sight, with 'Back / Again / Next
 // / Close' and '2 of 6'; a sheet over the dash on a phone. While it is open ← → go through the steps and Esc closes
-// it. The address carries the demonstration open (?demo=<id>), so a link opens it and Back closes it.
+// it. The address carries the demonstration open (?demo=<id>), so a link opens it and Back closes it. What the page
+// gives up for the card's sake while it is open is demo-room.ts.
 //
 // The functions before ShellDemos are pure for the tests.
 
@@ -95,6 +96,10 @@ export interface StepCard {
   /** The buttons besides Back and Next: Close in the head, Again between them. A page's own steps have neither. */
   close?: boolean;
   again?: boolean;
+  /** The counter stands between Back and Next as well, for a card too low to keep its name (.demo-card-foot-count). */
+  footCounter?: boolean;
+  /** The step's words and what it brings stand in one box, which a card too tall for its window lays out in two columns. */
+  body?: boolean;
 }
 
 /** The card of a step, one look for every kind: the head with its name and counter, the step, the buttons. */
@@ -106,17 +111,17 @@ export function stepCardHtml(card: StepCard): string {
     ? onward.map(({ href, label }, i) => `<a class="btn${i === 0 ? ' primary' : ''}" href="${esc(href)}">${esc(label)}</a>`).join('')
     : button('next', t('Далі'), at === count - 1);
   return `<header class="demo-card-head"><span class="demo-card-name">${esc(card.name)}<span class="demo-card-of"> · <span class="demo-card-count">${esc(card.counter)}</span></span></span>${card.close ? button('close', t('Закрити')) : ''}</header>
-      <h3 class="demo-card-title">${esc(card.title)}</h3>
+      ${card.body ? '<div class="demo-card-body">' : ''}<h3 class="demo-card-title">${esc(card.title)}</h3>
       <p class="demo-card-text">${esc(card.text)}</p>
-      <div class="demo-card-extra"></div>
-      ${card.more ?? ''}<footer class="demo-card-foot${onward ? ' onward' : ''}">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${next}</footer>`;
+      <div class="demo-card-extra"></div>${card.body ? '</div>' : ''}
+      ${card.more ?? ''}<footer class="demo-card-foot${onward ? ' onward' : ''}">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${card.footCounter ? `<span class="demo-card-foot-count" aria-hidden="true">${esc(card.counter)}</span>` : ''}${next}</footer>`;
 }
 
 /** The card for step `at` of a demonstration. */
 export function demoCardHtml(entry: Pick<DemoEntry, 'title' | 'steps'>, at: number): string {
   const step = entry.steps[at]!;
   const count = entry.steps.length;
-  return stepCardHtml({ name: entry.title, at, count, counter: demoCountLabel(at, count), title: step.title, text: step.text, close: true, again: true });
+  return stepCardHtml({ name: entry.title, at, count, counter: demoCountLabel(at, count), title: step.title, text: step.text, close: true, again: true, footCounter: true, body: true });
 }
 
 export interface DemoElements {
@@ -135,13 +140,16 @@ export class ShellDemos implements DemosControl {
   private entry: DemoEntry | null = null;
   /** Where focus was before the menu opened. */
   private opener: HTMLElement | null = null;
-  /** Called when the list or the card changes: the TitleBlock's button and the keys' names follow. */
+  /** Called when the list or the card changes: the TitleBlock, the panels and the keys' names follow. */
   private readonly changed: () => void;
+  /** Called once a step is on the page, or the card is off it: the page is laid out for the room it has now. */
+  private readonly settled: () => void;
 
-  constructor(el: DemoElements, router: Router, changed: () => void) {
+  constructor(el: DemoElements, router: Router, changed: () => void, settled: () => void = () => undefined) {
     this.el = el;
     this.router = router;
     this.changed = changed;
+    this.settled = settled;
     el.card.addEventListener('click', (event) => {
       const button = (event.target as Element).closest<HTMLButtonElement>('[data-demo-move]');
       if (button && !button.disabled) this.move(button.dataset.demoMove as DemoMove);
@@ -187,7 +195,8 @@ export class ShellDemos implements DemosControl {
 
   /** The section `id` is shown; called before it mounts. Another section's card closes. */
   show(id: string): void {
-    if (this.shown !== id) this.closeCard(false);
+    // The page is laid out for the section that comes: the one that has left is asked for nothing more.
+    if (this.shown !== id) this.closeCard(false, false);
     this.showMenu(false);
     this.shown = id;
   }
@@ -231,6 +240,11 @@ export class ShellDemos implements DemosControl {
     return this.current !== null;
   }
 
+  /** Whether the step shown sends the visitor to the dash (DemoStep.dash). */
+  get usesDash(): boolean {
+    return (this.current && this.entry?.steps[this.current.step]?.dash) ?? false;
+  }
+
   follow(step: number, words?: DemoStep): void {
     const entry = this.entry;
     if (!this.current || !entry) return;
@@ -246,6 +260,7 @@ export class ShellDemos implements DemosControl {
       if (el && el.textContent !== text) el.textContent = text;
     };
     write('.demo-card-count', demoCountLabel(at, count));
+    write('.demo-card-foot-count', demoCountLabel(at, count));
     if (shown) {
       write('.demo-card-title', shown.title);
       write('.demo-card-text', shown.text);
@@ -254,6 +269,7 @@ export class ShellDemos implements DemosControl {
     const next = card.querySelector<HTMLButtonElement>('[data-demo-move="next"]');
     if (prev) prev.disabled = at === 0;
     if (next) next.disabled = at === count - 1;
+    this.settled();
   }
 
   /** A key while the card is open: ← → step, Esc closes. False when the card is closed or the key is not one of them. */
@@ -304,24 +320,35 @@ export class ShellDemos implements DemosControl {
     document.body.classList.add('demo-open');
     // A button pressed keeps the focus across the card's redrawing, or the next one when it has gone inactive.
     if (focusIn) (card.querySelector<HTMLButtonElement>(`[data-demo-move="${focusIn}"]:not(:disabled)`) ?? card.querySelector<HTMLButtonElement>('[data-demo-move="again"]'))?.focus();
-    entry.run(step, card.querySelector<HTMLElement>('.demo-card-extra')!);
+    // The title folds and the panel closes before the section lays its page out for the step.
     this.changed();
+    entry.run(step, card.querySelector<HTMLElement>('.demo-card-extra')!);
+    this.settled();
   }
 
-  /** Closes the card; `write` takes the demonstration out of the address too (not when the address closed it). */
-  private closeCard(write: boolean): void {
+  /**
+   * Closes the card; `write` takes the demonstration out of the address too (not when the address closed it), `settle`
+   * lays the page out again.
+   */
+  private closeCard(write: boolean, settle = true): void {
     const current = this.current;
     const entry = this.entry;
     if (!current) return;
     this.current = null;
     this.entry = null;
+    const focused = this.el.card.contains(document.activeElement);
+    document.body.classList.remove('demo-open');
+    // The title and the panels are back before the section lays its page out again.
+    this.changed();
     // The section first, while what it lent the card is still in the page: it takes it back.
     entry?.close?.();
     this.el.card.hidden = true;
     this.el.card.replaceChildren();
-    document.body.classList.remove('demo-open');
     if (write && this.router.current.query.demo === current.id) this.router.replace({ query: demoQuery(this.router.current.query, null) });
     this.changed();
+    if (settle) this.settled();
+    // Closed from the keyboard, the card hands the focus to the button that opens it again.
+    if (write && focused) document.querySelector<HTMLElement>('[data-action="demos"]')?.focus({ preventScroll: true });
   }
 
   private showMenu(open: boolean): void {
@@ -336,11 +363,13 @@ export class ShellDemos implements DemosControl {
     const button = document.querySelector<HTMLElement>('[data-action="demos"]');
     this.opener = (document.activeElement as HTMLElement | null) ?? button;
     menu.innerHTML = demoMenuHtml(this.list);
-    // Under the button, inside the window; a list longer than the room below scrolls (tools.css).
+    // Under the button, inside the window; a list longer than the room below scrolls (tools.css). D while a card is open,
+    // whose title has folded the button away: over the card.
     const rect = button?.getBoundingClientRect();
+    const card = this.el.card.getBoundingClientRect();
     menu.hidden = false;
-    menu.style.left = `${Math.max(8, Math.min(rect?.left ?? 18, window.innerWidth - menu.offsetWidth - 8))}px`;
-    menu.style.setProperty('--menu-top', `${(rect?.bottom ?? 120) + 4}px`);
+    menu.style.left = `${Math.max(8, Math.min(rect?.left ?? card.left, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.setProperty('--menu-top', `${rect ? rect.bottom + 4 : card.top}px`);
     button?.setAttribute('aria-expanded', 'true');
     menu.querySelector<HTMLElement>('[data-demo]')?.focus();
   }

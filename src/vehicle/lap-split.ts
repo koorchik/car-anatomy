@@ -27,13 +27,15 @@ export const SPLIT_KINDS = ['shift', 'offLimit', 'chassis'] as const;
 export type SplitKind = (typeof SPLIT_KINDS)[number];
 const SHIFT = 0;
 const OFF_LIMIT = 1;
+/** @source vehicle/lap-split */
 const CHASSIS = 2;
 
-/** The share of the friction ellipse from which a tyre is at the limit (the plan's 0.95). */
+/** The share of the friction ellipse from which a tyre is at the limit (the plan's 0.95). @source vehicle/lap-split */
 export const AT_LIMIT = 0.95;
-/** After a shift the car still pulls less for this long, s (the plan's 0.1 s). */
+/** After a shift the car still pulls less for this long, s (the plan's 0.1 s). @source vehicle/lap-split */
 export const SHIFT_TAIL_S = 0.1;
 
+/** @source vehicle/lap-split */
 export class LapSplit {
   /** L2's speed at each sample of the track, m/s, and the track's sample spacing and length, m. */
   private readonly v: Float32Array;

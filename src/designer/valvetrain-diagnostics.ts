@@ -10,6 +10,7 @@ import { deactivationSets, parkCam, reliefLimit, remainingIntervals } from './va
 
 const rpm = (v: number): string => (Math.round(v / 100) * 100).toLocaleString(numberLocale);
 
+/** @source combustion/valvetrain-warnings */
 export function valvetrainDiagnostics(d: Design, perf: Performance): Diagnostic[] {
   const out: Diagnostic[] = [];
   const vt = perf.valvetrain;

@@ -46,6 +46,7 @@ import { pageArticleHtml } from './article.ts';
 import { bumpCaption, bumpRows } from './bump-text.ts';
 import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from './keys.ts';
 import { dashHtml, obstacleSize, panelHtml, toolsHtml } from './markup.ts';
+import { axleActions } from './axle.ts';
 import { pageTitle, sceneModes, sceneTarget } from './page-title.ts';
 import { PhoneNumbers } from './phone-numbers.ts';
 import { sceneDashHeight, sceneExplodes, sceneHasNumbers, sceneHasTools, sceneTime } from './scene-regions.ts';
@@ -296,7 +297,7 @@ export class SuspensionSection implements Section {
       href: (target) => this.ctx.router.href(target),
       // Other tyres are the lap's own keys in its scene link too: the title is drawn again from the new address.
       record: (query) => {
-        this.ctx.router.replace({ query });
+        this.ctx.router.replace({ query: { ...sceneTarget(this.choice, 'lap').query, ...query } });
         if (this.shown) this.writeHeading();
       },
     });
@@ -723,7 +724,7 @@ export class SuspensionSection implements Section {
   }
 
   enter(route: Route, _from: Route | null): void {
-    const choice = choiceOf(route.path);
+    const choice = choiceOf(route.path, route.query);
     const asked = sceneOf(route.query);
     const scene = sceneOn(asked, pageScenesOf(choice.page), SteeringScene.offered(choice));
     // A scene this page does not have (a corner scene on a twist-beam or solid-axle page) leaves the address for the
@@ -912,7 +913,7 @@ export class SuspensionSection implements Section {
   private writeHeading(): void {
     const { router } = this.ctx;
     const modes = sceneModes(this.choice, this.scene, this.steeringScene.available, (target) => router.href(target), (scene) => (scene === 'lap' ? this.lapScene.addressKeys() : {}));
-    this.ctx.title.set(pageTitle(this.choice, modes));
+    this.ctx.title.set(pageTitle(this.choice, modes, axleActions(this.choice.car, this.scene, (target) => router.push(target))));
   }
 
   /** The model on the stage but a roll, pitch, lap, handling or rig model: the corner or the beam. */

@@ -3,7 +3,9 @@
 exports[`real engines of each layout > the model’s warnings on real engines change only on purpose 1`] = `
 {
   "b2": [],
-  "b2/bmw-700": [],
+  "b2/bmw-700": [
+    "warning:runner-choke",
+  ],
   "b2/bmw-r1250": [
     "warning:knock-limited",
   ],
@@ -59,7 +61,9 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   ],
   "i2/honda-n360": [],
   "i2/tata-nano": [],
-  "i3": [],
+  "i3": [
+    "warning:knock-limited",
+  ],
   "i3/bmw-i8-15": [],
   "i3/daewoo-matiz-08": [],
   "i3/fiesta-10-ecoboost": [],
@@ -94,9 +98,7 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   ],
   "i5": [],
   "i5/audi-quattro-wr": [],
-  "i5/ford-focus-rs-mk2": [
-    "warning:knock-limited",
-  ],
+  "i5/ford-focus-rs-mk2": [],
   "i5/mercedes-300d-om617": [],
   "i5/volvo-850-t5": [],
   "i6": [],
@@ -131,7 +133,9 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "i8/alfa-romeo-8c-2300": [
     "warning:valve-choke",
   ],
-  "i8/bugatti-type-35": [],
+  "i8/bugatti-type-35": [
+    "warning:shake",
+  ],
   "i8/mercedes-w196": [],
   "i8/packard-one-sixty": [
     "warning:exhaust-choke",
@@ -155,10 +159,13 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "v12/aston-db11-ae31": [],
   "v12/aventador-lp700-4-l539": [],
   "v12/ferrari-812-superfast-f140": [],
-  "v12/mercedes-s600-m275": [],
+  "v12/mercedes-s600-m275": [
+    "warning:exhaust-choke",
+  ],
   "v2": [],
   "v2/ducati-1299-panigale": [
     "warning:valve-close",
+    "warning:knock-limited",
   ],
   "v2/hd-pan-america-revolution-max": [],
   "v2/ktm-1290-super-duke-r": [],
@@ -193,7 +200,6 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   "v8-flat/ferrari-488-gtb-f154": [],
   "v8-flat/mclaren-720s-m840t": [
     "warning:knock-limited",
-    "warning:egt",
   ],
   "v8-flat/mustang-gt350-voodoo-52": [],
   "vr6": [],

@@ -1,19 +1,21 @@
 // Air through the engine and the fuel it carries. The supercharger law and the compressor temperature come from the
 // designer's model (physics.ts), so the layer and the results panel show the same boost and the same heat.
 
-import { T_ATM, chargerEfficiency, compressorOutletK, superchargerRatio } from '../designer/physics.ts';
+import { T_ATM, chargerEfficiency, compressorOutletK, coolerEffectiveness, superchargerRatio } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { BreathingCurve, SuperchargerKind, SystemsSpec } from '../engine/systems-spec.ts';
 import { interpolate } from '../engine/valve-control.ts';
 import { litresPerRev, strokeM, turboCountOf } from './size.ts';
 
+/** @source lubrication/standard-atmosphere */
 const P_ATM = 101325;
+/** @source lubrication/standard-atmosphere */
 const R_AIR = 287;
-/** Volumetric efficiency where the power model has not run: the catalogue pages (estimate). The designer brings its own. */
+/** Volumetric efficiency where the power model has not run: the catalogue pages (estimate). The designer brings its own. @source lubrication/filling */
 export const VE = 0.85;
-/** Fuel per cycle while the starter turns the engine, times the running amount (estimate: the start enrichment). */
+/** Fuel per cycle while the starter turns the engine, times the running amount (estimate: the start enrichment). @source lubrication/crank-enrichment */
 export const CRANK_ENRICHMENT = 2;
-/** The outside air, C: the designer's 298 K. */
+/** The outside air, C: the designer's 298 K. @source lubrication/ambient-air */
 export const AMBIENT_C = T_ATM - 273;
 
 export interface AirParams {
@@ -22,7 +24,9 @@ export interface AirParams {
   turbo: boolean;
   supercharger: SuperchargerKind | null;
   boostBar: number;
+  /** Share of the compressor's heat the intercooler takes off at full boost and the rev limit. */
   intercooler: number;
+  limitRpm: number;
   strokeM: number;
   afr: number;
   lhvMJ: number;
@@ -41,6 +45,7 @@ export function airParams(engine: Engine, s: SystemsSpec): AirParams {
     supercharger: s.supercharger,
     boostBar: s.boostBar,
     intercooler: s.intercooler,
+    limitRpm: spec.redlineRpm,
     strokeM: strokeM(spec),
     afr: s.afr,
     lhvMJ: s.lhvMJ,
@@ -81,7 +86,7 @@ export const newAirState = (): AirState => ({ airGs: 0, fuelGs: 0, fuelKw: 0, pr
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Writes the state into `out`. Allocates nothing. */
+/** Writes the state into `out`. Allocates nothing. @source lubrication/air-flow, lubrication/part-throttle */
 export function airStep(p: AirParams, input: AirInput, out: AirState): void {
   const load = clamp(input.load, 0, 1);
   const fill = p.diesel ? 1 : 0.15 + 0.85 * load;
@@ -93,7 +98,7 @@ export function airStep(p: AirParams, input: AirInput, out: AirState): void {
     pr = 1 + (wot - 1) * clamp((load - 0.3) / 0.55, 0, 1);
   }
   const t2 = pr > 1 ? compressorOutletK(pr, chargerEfficiency(p.supercharger ?? 'turbo', pr)) : T_ATM;
-  const t3 = pr > 1 ? t2 - p.intercooler * (t2 - T_ATM) : T_ATM;
+  const t3 = pr > 1 ? t2 - coolerEffectiveness(p.intercooler, (pr * fill * input.rpm) / ((1 + p.boostBar) * p.limitRpm)) * (t2 - T_ATM) : T_ATM;
   const density = (fill * pr * P_ATM) / (R_AIR * t3);
   const ve = p.breathing ? interpolate(p.breathing.rpm, p.breathing.ve, input.rpm) : VE;
   const airGs = density * ve * (p.litresPerRev / 1000) * (Math.max(0, input.rpm) / 60) * 1000;

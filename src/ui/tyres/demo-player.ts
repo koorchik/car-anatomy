@@ -1,14 +1,14 @@
 // Plays the demonstrations of a page of the tyres' section (demo-list.ts) in the shell's card. A step sets the page's own
 // controls and plays its own event; nothing of it goes into the address, which keeps what the visitor had. Closing the
 // card puts the page back as it was before the first step. A visitor who moves a control meanwhile takes the page over:
-// the card closes and everything stays as the step had it, with his change.
+// the card closes and everything stays as the step had it, with his change. The panels and the card's room are the shell's
+// (src/shell/demo-room.ts).
 //
 // The steps come with their words in a chunk of their own, so a step waits in `next` for the frame that has them. Some
 // words wait longer, for laps that are still being worked out: such a step tells them once the page has them `ready`.
 
 import type { DemoEntry, DemoStep, SectionContext, TimeMode } from '../../shell/section.ts';
 import { t } from '../../i18n/t.ts';
-import { phoneLayout } from '../../shell/phone.ts';
 import type { TyreDemo, TyreDemoId } from './demo-list.ts';
 import './demo.css';
 
@@ -42,12 +42,8 @@ interface Kept {
   readonly putBack: () => void;
   readonly mode: TimeMode;
   readonly factor: number;
-  readonly left: boolean;
-  readonly right: boolean;
 }
 
-/** The least window that keeps the panel of the controls open beside the card, px. */
-const PANEL_FROM = 1200;
 const LOADING = (): readonly DemoStep[] => [{ title: t('Завантажую…'), text: '' }];
 
 export class TyreDemoPlayer<Act, Heard = never> {
@@ -80,13 +76,14 @@ export class TyreDemoPlayer<Act, Heard = never> {
     if (demos.current && demos.current.id === named) demos.open(demos.current.id, demos.current.step);
   }
 
-  private entry({ id, title }: TyreDemo): DemoEntry {
-    const player = this;
+  private entry(demo: TyreDemo): DemoEntry {
+    const { id } = demo;
+    const steps = (): readonly DemoStep[] => this.made?.steps(id) ?? LOADING();
     return {
       id,
-      title: title(),
+      title: demo.title(),
       get steps(): readonly DemoStep[] {
-        return player.made?.steps(id) ?? LOADING();
+        return steps();
       },
       run: (step) => this.run(id, step),
       close: () => this.closed(),
@@ -130,16 +127,11 @@ export class TyreDemoPlayer<Act, Heard = never> {
 
   private play(made: DemoSteps<Act, Heard>, { id, step: at }: NonNullable<TyreDemoPlayer<Act, Heard>['next']>): void {
     const { page } = this;
-    const { time, panels } = page.ctx;
+    const { time } = page.ctx;
     this.next = null;
     if (!this.kept) {
       const { mode, factor } = time;
-      this.kept = { putBack: page.keep(), mode, factor, left: panels.isOpen('left'), right: panels.isOpen('right') };
-      // The controls stay in sight, for the steps move them; the figures give their room to the card.
-      if (!phoneLayout()) {
-        panels.setOpen('left', false);
-        if (window.innerWidth < PANEL_FROM) panels.setOpen('right', false);
-      }
+      this.kept = { putBack: page.keep(), mode, factor };
     }
     const step = made.steps(id)[at]!;
     page.perform(step.act);
@@ -160,18 +152,11 @@ export class TyreDemoPlayer<Act, Heard = never> {
     if (kept) {
       kept.putBack();
       page.ctx.time.open(kept.mode, kept.factor);
-      this.openPanels(kept);
     }
     // The card still stands in the page while it closes.
     queueMicrotask(() => {
       if (page.present) page.ctx.panels.relayout();
     });
-  }
-
-  private openPanels({ left, right }: Kept): void {
-    if (phoneLayout()) return;
-    this.page.ctx.panels.setOpen('left', left);
-    this.page.ctx.panels.setOpen('right', right);
   }
 
   /** The address leads on, or the page is left, under a demonstration: what the page has is the visitor's again before that. */
@@ -180,7 +165,6 @@ export class TyreDemoPlayer<Act, Heard = never> {
     if (!kept) return;
     kept.putBack();
     this.page.ctx.time.open(kept.mode, kept.factor);
-    this.openPanels(kept);
   }
 
   private forget(): Kept | null {
@@ -193,8 +177,7 @@ export class TyreDemoPlayer<Act, Heard = never> {
   touched(): void {
     const { demos } = this.page.ctx;
     if (!demos.current) return;
-    const kept = this.forget();
+    this.forget();
     demos.open(null);
-    if (kept) this.openPanels(kept);
   }
 }

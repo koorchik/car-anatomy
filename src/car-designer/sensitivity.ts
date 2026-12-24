@@ -12,9 +12,10 @@ import { t } from '../i18n/t.ts';
 import type { CarBuild } from './build.ts';
 import { buildControls, type BuildControl } from './controls.ts';
 import { evaluateSteps, type CarPerformance } from './evaluate.ts';
-import { carMetrics } from './metrics.ts';
+import { carMetrics, type CarMetric } from './metrics.ts';
 
-/** Values to try for a control instead of its own: a tenth of its range up and down, every other option of a choice. */
+/** Values to try for a control instead of its own: a tenth of its range up and down, every other option of a choice.
+ * @source vehicle/numerics */
 export function controlTries(b: CarBuild, c: BuildControl, share = 0.1): Array<{ build: CarBuild; label: string }> {
   if (c.kind === 'number') {
     const { min, max } = c.range(b);
@@ -30,7 +31,7 @@ export function controlTries(b: CarBuild, c: BuildControl, share = 0.1): Array<{
 }
 
 /** The figures of a build, a heavy part between yields. */
-function* snapshotSteps(b: CarBuild): Generator<void, Metric[], void> {
+function* snapshotSteps(b: CarBuild): Generator<void, CarMetric[], void> {
   const p: CarPerformance = yield* evaluateSteps(b);
   return carMetrics(p);
 }
@@ -47,8 +48,14 @@ export const buildSnapshot = (b: CarBuild): Metric[] => drain(snapshotSteps(b));
 
 export interface ControlEffects {
   id: string;
+  /** What was tried: the option's name, or 'more' and 'less'. */
   label: string;
+  /** The number tried; a choice has none. */
+  value?: number;
   effects: Effect[];
+  /** Every figure as the build stands and with the control moved, for a page that writes the change out. */
+  before: CarMetric[];
+  after: CarMetric[];
 }
 
 /**
@@ -64,7 +71,7 @@ export function* sensitivityPass(b: CarBuild): Generator<void, ControlEffects[],
     if (!attempt) continue;
     yield;
     const after = yield* snapshotSteps(attempt.build);
-    out.push({ id: control.id, label: attempt.label, effects: compareMetrics(before, after) });
+    out.push({ id: control.id, label: attempt.label, value: control.kind === 'number' ? control.get(attempt.build) : undefined, effects: compareMetrics(before, after), before, after });
   }
   return out;
 }
@@ -88,10 +95,10 @@ export interface BuildCause {
   effect: Effect;
 }
 
-/** Tries of one control the causes look at: a choice of the whole engine catalogue would cost seconds. */
+/** Tries of one control the causes look at: a choice of the whole engine catalogue would cost seconds. @source vehicle/numerics */
 const CAUSE_TRIES = 8;
 
-/** What moves one figure the most, for this build, from where it stands. Runs through; use it on a click. */
+/** What moves one figure the most, for this build, from where it stands. Runs through; use it on a click. @source vehicle/numerics */
 export function buildCausesOf(b: CarBuild, metricId: string, limit = 5): BuildCause[] {
   const base = buildSnapshot(b).find((m) => m.id === metricId);
   if (!base) return [];
@@ -109,7 +116,7 @@ export function buildCausesOf(b: CarBuild, metricId: string, limit = 5): BuildCa
   return found.sort((x, y) => y.effect.size - x.effect.size).slice(0, limit);
 }
 
-/** A preview of a changed build, without changing it. */
+/** A preview of a changed build, without changing it. @source vehicle/numerics */
 export function previewBuildEffects(before: CarBuild, after: CarBuild, limit = 5): Effect[] {
   return compareMetrics(buildSnapshot(before), buildSnapshot(after)).slice(0, limit);
 }

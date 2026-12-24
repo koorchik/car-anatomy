@@ -58,7 +58,7 @@
 // name for that).
 //
 // The free mode (free-car.ts, stage P12a) runs the same equations with the tyres' own forces: the caller writes them
-// into `out` and sets a_y and a_x to what they add up to (externalForces), so nothing here knows which mode it is in.
+// into `out` and sets a_y and a_x to what they add up to (`forces` is null), so nothing here knows which mode it is in.
 //
 // The tyres here make whatever side force a_y asks, so a car pushed past what it can hold goes over: with both wheels
 // of one side off the road, gravity's moment about the outer contact patches falls as the body tips while the side
@@ -73,16 +73,16 @@
 import type { Chassis } from './chassis.ts';
 import { newWheelSample, type WheelSample } from './axle-tables.ts';
 import { bumpStopForce, damperForce, G, springForce, tyreNormalForce } from './forces.ts';
-import { brakesOnKnuckle, newTyreShare, WheelForces, type TyreShare } from './wheel-forces.ts';
+import { brakesOnKnuckle, newTyreShare, type TyreShare, type WheelForces } from './wheel-forces.ts';
 
-/** Fixed physics step, s. */
+/** Fixed physics step, s. @source suspension/numerics */
 export const CHASSIS_STEP_S = 0.001;
 
-/** Positions: z, φ, θ, w_FL, w_FR, w_RL, w_RR. */
+/** Positions: z, φ, θ, w_FL, w_FR, w_RL, w_RR. @source suspension/chassis-dynamics */
 export const CHASSIS_DOF = 7;
 
 /** Body roll, and pitch, over the road past which the car is on two wheels and going over, rad (20°): the typical cars that
- *  recover from lifting both inner wheels after a 1 g step roll 13° at most, and none comes back from here. */
+ *  recover from lifting both inner wheels after a 1 g step roll 13° at most, and none comes back from here. @source suspension/chassis-dynamics */
 export const ROLLOVER_RAD = 0.35;
 
 /** What one evaluation leaves behind, per corner in the order FL, FR, RL, RR. Forces in N. The patch forces and what
@@ -144,6 +144,7 @@ export const newChassisOut = (): ChassisOut => ({
   geometricN: f4(), unsprungN: f4(), antiN: f4(), barTwist: new Float64Array(2), inAir: new Uint8Array(4),
 });
 
+/** @source suspension/chassis-dynamics */
 export class ChassisSim {
   readonly chassis: Chassis;
   /** Lateral acceleration of the car, m/s² (positive to the left: a left turn). */
@@ -156,10 +157,6 @@ export class ChassisSim {
   readonly surfaceMu = Float64Array.of(1, 1, 1, 1);
   /** Hold each wheel to what its tyre can make (wheel-forces.ts); false makes the tyres give whatever is asked. */
   gripLimit = true;
-  /** The free mode (free-car.ts): the caller writes the patch forces into `out` (fx, fy, brakeN, driveN, rollingN,
-   *  dragN, axlePropNm, propNm) before each step, from the tyres, and sets ay and ax to what they add up to; the
-   *  prescribed sharing (wheel-forces.ts) is skipped. */
-  externalForces = false;
   t = 0;
   /** The body rolled or pitched past ROLLOVER_RAD (or its state stopped being finite): step() stands still until reset(). */
   rolledOver = false;
@@ -172,8 +169,12 @@ export class ChassisSim {
   /** Slope of the road under each wheel along the car, tan θ, positive uphill, set by the caller with the height. */
   readonly slope = f4();
   readonly out: ChassisOut = newChassisOut();
-  /** Shares the accelerations among the patches. */
-  readonly forces: WheelForces;
+  /**
+   * Shares the accelerations among the patches (chassisSimOf, prescribed-sim.ts). Null in the free mode (free-car.ts):
+   * the caller writes the patch forces into `out` (fx, fy, brakeN, driveN, rollingN, dragN, axlePropNm, propNm) before
+   * each step, from the tyres, and sets ay and ax to what they add up to.
+   */
+  readonly forces: WheelForces | null;
   /** Per axle: the brakes' torque goes into the knuckle (outboard), the drive's into the axle (a differential on it). */
   private readonly brakeOnKnuckle: readonly [boolean, boolean];
   private readonly driveOnAxle: readonly [boolean, boolean];
@@ -192,9 +193,9 @@ export class ChassisSim {
   private readonly sU = f4();
   private readonly sA = f4();
 
-  constructor(chassis: Chassis) {
+  constructor(chassis: Chassis, forces: WheelForces | null) {
     this.chassis = chassis;
-    this.forces = new WheelForces(chassis);
+    this.forces = forces;
     this.brakeOnKnuckle = brakesOnKnuckle(chassis);
     this.driveOnAxle = [chassis.spec.front.axle.diff === 'axle', chassis.spec.rear.axle.diff === 'axle'];
     const c = chassis.corners;
@@ -251,7 +252,7 @@ export class ChassisSim {
       fz[i] = tyreNormalForce(defl, this.roadRate[i] - v[3 + i], k.tyre.kt, k.tyre.ct);
     }
     // The patch forces at these loads, unless the free mode's tyres made them.
-    if (!this.externalForces) this.forces.share(fz, accel, ay, this.v, this.surfaceMu, this.gripLimit, o);
+    this.forces?.share(fz, accel, ay, this.v, this.surfaceMu, this.gripLimit, o);
     // Elastic support and the links' share, axle by axle.
     for (let ax = 0; ax < 2; ax++) {
       const iL = 2 * ax;
@@ -281,7 +282,7 @@ export class ChassisSim {
       sEl[iL] = fs[iL] * L.mrSpring + fs[iR] * R.mrSpringCross + eL * L.mrDamper + eR * R.mrDamperCross + barL + beamL + third;
       sEl[iR] = fs[iR] * R.mrSpring + fs[iL] * L.mrSpringCross + eR * R.mrDamper + eL * L.mrDamperCross + barR + beamR + third;
       // Side forces: the axle's share of m·a_y (wheel-forces.ts shared it by load); in the free mode what its tyres make.
-      const fyAxle = this.externalForces ? fy[iL] + fy[iR] : c.massKg * ay * c.lateralShare[ax];
+      const fyAxle = this.forces === null ? fy[iL] + fy[iR] : c.massKg * ay * c.lateralShare[ax];
       const mu = c.corners[iL].unsprungKg;
       // Of each wheel's side force, the unsprung mass takes m_u·a_y; the rest carries the body.
       const sprungShare = fyAxle !== 0 ? 1 - (2 * mu * ay) / fyAxle : 1;

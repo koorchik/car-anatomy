@@ -1,27 +1,27 @@
-// What the visitor sets in the scene 'A split road': the driver's hands, what the electronics give away for them, what
-// lies under each side, the speed and the tyres. Pure: the address carries it (`b` the brakes' fields with the other
+// What the visitor sets in the scene 'A split road' besides the page's brakes (page-brakes.ts), whose unit gives something
+// away for the driver: his hands, what lies under each side, the speed and the tyres. Pure: the address carries it (`b` the brakes' fields with the other
 // scenes', `t` the tyres) and the tests move every control.
 
 import { DEFAULT_HANDS } from '../../brakes/runs/mu-split.ts';
-import { DELAY_DEFAULT } from '../../brakes/split.ts';
+import type { BrakeDesign } from '../../brake-designer/design.ts';
+import { brakesToSpec, sidesOf } from '../../brake-designer/to-spec.ts';
 import { Kmh, RadS, S } from '../../brakes/units.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import type { StopRequest } from '../../data/brake-stops.ts';
 import { chassisCarById } from '../../data/chassis.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
-import { readChanges, tyresOf, writeChanges } from './setup.ts';
+import { brakesB, brakesOn, editOnPage, pageBase, rememberedB, type Query } from './page-brakes.ts';
+import { readChanges, writeChanges } from './changes.ts';
+import { tyresOf } from './tyre-list.ts';
 
 export interface SplitSetup {
+  brakes: BrakeDesign;
   /** The driver steers against the turn; otherwise the wheel stays straight. */
   steers: boolean;
   /** How fast the hands turn the front wheels, °/s, and how long after the car's first turn they begin, s. */
   handRate: number;
   handDelay: number;
-  /** Both rear wheels brake as much as the worse one can. */
-  selectLow: boolean;
-  /** The better front brake gets its pressure by degrees (GMA). */
-  gradual: boolean;
   onLeft: SurfaceId;
   onRight: SurfaceId;
   splitKmh: number;
@@ -45,12 +45,11 @@ export const splitKmhMax = ({ onLeft, onRight }: Pick<SplitSetup, 'onLeft' | 'on
 const DEG = Math.PI / 180;
 
 /** As the scene opens: ice on the left, a usual unit and the core's own driver. */
-export const splitFactory = (tyre: TyreId): SplitSetup => ({
+export const splitFactory = (car: string, tyre: TyreId): SplitSetup => ({
+  brakes: pageBase(car),
   steers: true,
   handRate: Math.round(DEFAULT_HANDS.rate / DEG),
   handDelay: DEFAULT_HANDS.delayS,
-  selectLow: true,
-  gradual: true,
   onLeft: 'ice',
   onRight: 'dry',
   splitKmh: 80,
@@ -70,11 +69,10 @@ export function clampSplit(asked: Readonly<Record<string, unknown>>, factory: Sp
   };
   const sides = { onLeft: one(SURFACE_IDS, asked.onLeft, factory.onLeft), onRight: one(SURFACE_IDS, asked.onRight, factory.onRight) };
   return {
+    brakes: brakesOn(factory.brakes.car, asked.brakes),
     steers: flag(asked.steers, factory.steers),
     handRate: number('handRate'),
     handDelay: number('handDelay'),
-    selectLow: flag(asked.selectLow, factory.selectLow),
-    gradual: flag(asked.gradual, factory.gradual),
     ...sides,
     splitKmh: number('splitKmh', splitKmhMax(sides)),
     tyre: one(tyresOf(factory.tyre), asked.tyre, factory.tyre),
@@ -84,7 +82,7 @@ export function clampSplit(asked: Readonly<Record<string, unknown>>, factory: Sp
 export const splitFromQuery = (query: Readonly<Record<string, string>>, factory: SplitSetup): SplitSetup =>
   clampSplit({ ...readChanges(query.b), tyre: query.t }, factory);
 
-const FIELDS = ['steers', 'handRate', 'handDelay', 'selectLow', 'gradual', 'onLeft', 'onRight', 'splitKmh'] as const;
+const FIELDS = ['steers', 'handRate', 'handDelay', 'onLeft', 'onRight', 'splitKmh'] as const;
 
 /** The keys of the address: null for what is as the scene opens. `b` is the address's now. */
 export function splitQuery(setup: SplitSetup, factory: SplitSetup, b?: string): Record<'b' | 't', string | null> {
@@ -95,14 +93,15 @@ export function splitQuery(setup: SplitSetup, factory: SplitSetup, b?: string): 
 const ROLLS_S = 0.4;
 
 /** The stop of a setup. The line between the two sides lies on the road, under the car's middle where it starts. */
-export function splitRequest(car: string, s: SplitSetup): StopRequest {
+export function splitRequest(s: SplitSetup): StopRequest {
   return {
-    car,
+    car: s.brakes.car,
+    spec: brakesToSpec(s.brakes),
     fromKmh: Kmh(s.splitKmh),
     tyre: s.tyre,
     surface: [s.onLeft, s.onRight, s.onLeft, s.onRight],
     onRoad: true,
-    sides: { selectLow: s.selectLow, yawDelayS: s.gradual ? DELAY_DEFAULT : S(0) },
+    sides: sidesOf(s.brakes),
     hands: s.steers ? { rate: RadS(s.handRate * DEG), delayS: S(s.handDelay) } : undefined,
     reactionS: S(ROLLS_S),
   };
@@ -123,6 +122,18 @@ export const otherHands = (s: SplitSetup): SplitSetup => ({ ...s, steers: !s.ste
  * hold it (tests/brakes-split-scene.test.ts). Both cars can be lost and held; only the moment differs.
  */
 export const LATE_HANDS: Readonly<Partial<Record<BrakePageId, Pick<SplitSetup, 'splitKmh' | 'handDelay'>>>> = {
-  fixed: { splitKmh: 80, handDelay: 0.6 },
-  floating: { splitKmh: 60, handDelay: 0.7 },
+  fixed: { splitKmh: 70, handDelay: 0.6 },
+  floating: { splitKmh: 60, handDelay: 0.6 },
 };
+
+/** The car of A, its driver's hands with it, on the road of the page. */
+export const onRoadOf = (now: SplitSetup, { brakes, steers, handRate, handDelay, tyre }: SplitSetup): SplitSetup => ({ ...now, brakes, steers, handRate, handDelay, tyre });
+
+/** The address of that moment: the car as made, and as A beside it the one whose pressure comes at once. The tyres are the page's own, whose limits it was chosen by. */
+export function lateQuery(page: BrakePageId, factory: SplitSetup, query: Query): Record<'b' | 't', string | null> {
+  const made = pageBase(factory.brakes.car);
+  const { t: _t, ...rest } = query;
+  const b = writeChanges(query.b, { ...factory, ...LATE_HANDS[page] }, factory, FIELDS);
+  const asA = rememberedB({ ...rest, b: brakesB(editOnPage(made, 'yawDelay', false), b ?? undefined) ?? '' });
+  return { b: brakesB(made, asA ?? undefined), t: null };
+}

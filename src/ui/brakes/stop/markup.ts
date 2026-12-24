@@ -74,7 +74,7 @@ export const settingsHtml = (): string => `<div class="panel-scroll brs-settings
       <p class="brk-note">${t('Позначки: перші три з огляду Green (2000), 2,5 с закладають у розрахунок доріг. Ці оцінки оскаржують, тому тут повзунок.')}</p>`,
     )}
     ${segment('brs-surface', t('Дорога'), SURFACE_IDS.map((s) => [s, surfaceName(s)] as const))}
-    ${select('brs-tyre', t('Шини'), [option('', t('у кожного авто свої')), ...sharedTyres().map((id) => option(id, tyreName(id)))].join(''))}
+    ${select('brs-tyre', t('Шини'), [option('', t('у кожного авто свої')), ...sharedTyres().map((id) => option(id, tyreName(id)))].join(''), '<p class="brk-note" id="brs-tyre-note"></p>')}
     ${segment('brs-abs', t('ABS'), [['on', t('Працює')], ['off', t('Вимкнено')]], `<p class="brk-note" id="brs-abs-note"></p>`)}
     ${segment('brs-hot', t('Гальма перед стопом'), [['cold', t('Холодні')], ['hot', t('Після 10 зупинок')]], `<p class="brk-note" id="brs-hot-note"></p>`)}
     <h3>${t('Кожна смуга окремо')}</h3>

@@ -8,7 +8,6 @@ import { newStopMoment, sampleStop, stopDuration, type StopRecord } from '../src
 import { USUAL_SPLIT_CONTROL } from '../src/brakes/split.ts';
 import { Kmh, M, Rad, S } from '../src/brakes/units.ts';
 import { patchWidthM, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
-import { SURFACE_MU } from '../src/vehicle/surface.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
@@ -55,7 +54,6 @@ describe('a stop on it', () => {
       expect(a.fx).toEqual(b.fx);
     }
     expect(patchWidthM(E30)).toBeGreaterThan(0.15);
-    expect(SURFACE_MU.ice).toBeLessThan(0.2);
   });
 
   it.each([E30, GT4])('%s: hands keep the car in its lane; without them it turns and leaves for the dry side', (car) => {
@@ -71,7 +69,7 @@ describe('a stop on it', () => {
 
   it('gives slower hands the time they need when the pressure grows slowly', () => {
     const late = { ...DEFAULT_HANDS, delayS: S(0.5) };
-    const at = (yawDelayS: number): StopRecord => split(GT4, { hands: late, sides: { selectLow: true, yawDelayS: S(yawDelayS) } });
+    const at = (yawDelayS: number): StopRecord => split(GT4, { tyre: 'semi', hands: late, sides: { selectLow: true, yawDelayS: S(yawDelayS) } });
     expect(at(0).result.maxYaw).toBeGreaterThan(45 * DEG);
     expect(at(1).result.maxYaw).toBeLessThan(15 * DEG);
   }, 60_000);

@@ -85,21 +85,27 @@ export const CENTRE_BIAS_REAR_WAY = 'centre-bias-rear-way';
 /**
  * Inertias of the centre case with its planet carrier or spider, each output with its gear, and each range gear of
  * the transfer case, kg·m² [estimates of the order of the axle's own, final-drive.ts].
+ * @source drivetrains/awd-inertias
  */
 export const CENTRE_CASE_INERTIA = 0.01;
+/** @source drivetrains/awd-inertias */
 export const CENTRE_OUTPUT_INERTIA = 0.003;
+/** @source drivetrains/awd-inertias */
 export const RANGE_GEAR_INERTIA = 0.005;
-/** What turns between a one-way bias's plates and its one-way clutch, kg·m² [a modelling mass: small beside an output, big enough to divide by]. */
+/** What turns between a one-way bias's plates and its one-way clutch, kg·m² [a modelling mass: small beside an output, big enough to divide by]. @source drivetrains/awd-inertias */
 const BIAS_INERTIA = 0.0005;
 /**
  * Largest difference between the overall axle ratios a car ties together: through gears (Audi's own pairs of the first Q5,
  * 35:31 × 33:8 in front and 42:9 behind, are 0.21 % apart) and through a part-time dog, whose drive is wound up by it.
+ * @source drivetrains/axle-mismatch
  */
 export const GEARED_MISMATCH = 2.5e-3;
+/** @source drivetrains/axle-mismatch */
 export const PART_TIME_MISMATCH = 0.02;
 /**
  * The same of an axle that its coupling cuts off. The dog's halves differ by twice the mismatch of the wheels' speed, so
  * this keeps them within the dog's window (DECOUPLER_IN_SLIP) up to some 280 km/h on a 0.32 m tyre.
+ * @source drivetrains/axle-mismatch
  */
 export const DECOUPLED_MISMATCH = 0.004;
 /**
@@ -107,6 +113,7 @@ export const DECOUPLED_MISMATCH = 0.004;
  * torque units as PLATE_UNIT. A tenth of static excess, harmless on plates that lock or spin, would make these stick
  * and slip at the few rad/s they run at, around a torque above the capacity; packs made to slip steadily are chosen for
  * a flat friction curve, so what is left is the hair the lock needs [estimate].
+ * @source drivetrains/slipping-plates
  */
 const SLIPPING_PLATES = { ...PLATE_UNIT, muStatic: 1.005 };
 
@@ -281,6 +288,7 @@ function biasOf(centre: CentreDef): { toFront: number; toRear: number; preloadNm
  * The transfer case and the centre device on gearbox output `output`, which turns `dir` (±1) times the centre case's
  * way. With a transfer case each range is a mesh to its own gear and a dog to the case: neither dog closed is the
  * transfer case's neutral.
+ * @source drivetrains/centre-gears, drivetrains/centre-lock
  */
 export function centreDraft(output: string, dir: number, centre: CentreDef, transfer: AwdCar['transfer']): CoreDraft {
   const d: CoreDraft = { members: [], links: [], springs: [], elements: [], prefer: [], drag: null, meshes: [], diffs: [], losses: [] };
@@ -469,8 +477,9 @@ export function setDecoupler(solver: DrivetrainSolver, ad: Pick<AwdDrive, 'centr
 
 /** What the control of the car's coupling works on (control/coupling.ts), as ids of the core. */
 export function couplingIds({ centre, front, rear }: Pick<AwdDrive, 'centre' | 'front' | 'rear'>): CouplingIds {
-  const ids: CouplingIds = { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR };
-  const [prefix, hung] = primaryAxle(centre) === 'front' ? [REAR, rear] : [FRONT, front];
+  const byFront = primaryAxle(centre) === 'front';
+  const [prefix, hung] = byFront ? [REAR, rear] : [FRONT, front];
+  const ids: CouplingIds = { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR, shafts: byFront ? { driven: FRONT_SHAFT, hung: REAR_SHAFT, primary: 'front' } : { driven: REAR_SHAFT, hung: FRONT_SHAFT, primary: 'rear' } };
   if (!hung.decoupler) return ids;
   return { ...ids, decoupler: { dog: prefix + (hung.decoupler === 'left' ? HUB_LOCK_LEFT : HUB_LOCK_RIGHT), drag: prefix + DECOUPLED_DRAG, hung: prefix === REAR ? 'rear' : 'front', ratio: hung.ratio } };
 }
@@ -482,6 +491,7 @@ export const HUB_LOCKS: readonly string[] = [FRONT + HUB_LOCK_LEFT, FRONT + HUB_
  * How much the axle behind a coupling runs ahead of the road with the coupling closed and no tyre slipping, by the
  * gearing it has and the tyres' rolling radii: the coupling slips the known way while its tyres slip less than this more
  * than the driven axle's. Null behind centre gears or a dog.
+ * @source drivetrains/coupling-lead
  */
 export function couplingLead(ad: AwdDrive): number | null {
   const primary = primaryAxle(ad.centre);

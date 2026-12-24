@@ -89,7 +89,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
     slots.panel.add(settingsHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
-    withDictionaries(['tyres-article'], () => import('./article.ts')).then(
+    withDictionaries(['tyres-article', 'driving'], () => import('./article.ts')).then(
       (m) => (this.el('ty-article').innerHTML = m.articleHtml()),
       (error: unknown) => console.error(error),
     );
@@ -319,7 +319,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
   private writeAddress(): void {
     clearTimeout(this.addressTimer);
     if (!this.present) return;
-    const query = { ...this.ctx.router.current.query, ...queryOf(this.state) };
+    const now = this.ctx.router.current.query;
+    const query = { ...now, ...queryOf(this.state, now) };
     this.ctx.router.replace({ query: Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
     this.showTitle();
   }
@@ -503,7 +504,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
 
   /** What the neighbours keep of the comparison: its car, its road and its settings, but not the other lanes. */
   private kept(): Record<string, string> {
-    const { t: _types, ...query } = queryOf(this.state);
+    const { t: _types, ...query } = queryOf(this.state, this.ctx.router.current.query);
     return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
   }
 

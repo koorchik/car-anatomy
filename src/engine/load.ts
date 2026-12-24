@@ -67,7 +67,7 @@ export interface Engagement {
  * inertia() is only what is rigidly coupled to the crank at this moment. A load with a slipping element (a clutch,
  * a torque converter) integrates the speed behind it itself and reports zero inertia for it.
  */
-/** Numbers a request takes in a load's snapshot (writeRequest). */
+/** Numbers a request takes in a load's snapshot (writeRequest). @source engines/numerics */
 export const REQUEST_SIZE = 3;
 
 /**
@@ -101,7 +101,7 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   maxStepS?(): number;
   /**
    * The whole state for the hand-over between the audio thread and the main-thread copy, both ways (EngineSnapshot).
-   * Every load of LoadSpec has it (createLoad), since a mute may come at any moment; only a load of a page's own that
+   * Every load of LoadSpec has it (SharedLoad), since a mute may come at any moment; only a load of a page's own that
    * never reaches the audio thread goes without.
    */
   snapshot?(): LoadSnapshot;

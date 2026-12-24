@@ -7,36 +7,42 @@ import type { Cooling, SystemsSpec } from '../engine/systems-spec.ts';
 import { AMBIENT_C } from './air.ts';
 import { fourStrokeLitres, strokeM } from './size.ts';
 
-/** Model seconds per second on screen. */
+/** Model seconds per second on screen. @source lubrication/warmup-speed */
 export const WARMUP_SPEED = 20;
-export const THERMOSTAT_OPEN_C = 88;
-export const THERMOSTAT_FULL_C = 100;
+/** Between Subaru's 80-84 C without a turbocharger and Porsche's 81. @source lubrication/thermostat */
+export const THERMOSTAT_OPEN_C = 82;
+/** @source lubrication/thermostat */
+export const THERMOSTAT_FULL_C = 95;
 /**
  * Flaps in the fan housing of an air-cooled engine, worked by a thermostat in the warm air: shut on a cold engine, fully
  * open here, C of the finned metal (the Beetle's and the Fiat 126's workshop manuals describe them; the temperatures and
  * the leak are estimates). Riding air has nothing to shut.
+ * @source lubrication/cooling-flaps
  */
 const FLAPS_OPEN_C = 80;
+/** @source lubrication/cooling-flaps */
 const FLAPS_FULL_C = 100;
-/** Cooling air that leaks past the shut flaps, as a share of the open flow (estimate). */
+/** Cooling air that leaks past the shut flaps, as a share of the open flow (estimate). @source lubrication/cooling-flaps */
 const FLAPS_LEAK = 0.08;
-/** Wax element lag, model seconds. */
+/** Wax element lag, model seconds. @source lubrication/thermostat */
 const THERMOSTAT_TAU = 20;
-/** Oil cooler thermostat opens from here over 15 K (estimate). */
+/** Oil cooler thermostat opens from here over 15 K (estimate). @source lubrication/oil-cooler */
 const OIL_COOLER_OPEN_C = 95;
-/** Coolant pump: 100 L/min per 2 L at 3000 rpm (EJ205 in the Saab 9-2X manual: 20, 100, 200 L/min at 760, 3000, 6000). */
+/** Coolant pump: 100 L/min per 2 L at 3000 rpm (EJ205 in the Saab 9-2X manual: 20, 100, 200 L/min at 760, 3000, 6000). @source lubrication/coolant-pump */
 const PUMP_LPM_PER_LITRE_RPM = 50 / 3000;
-/** Share of the pump's flow through a mostly closed heater valve (estimate). */
+/** Share of the pump's flow through a mostly closed heater valve (estimate). @source lubrication/coolant-branches */
 export const HEATER_SHARE = 0.01;
+/** @source lubrication/coolant-branches */
 export const TURBO_COOLANT_SHARE = 0.02;
-/** Full-power coolant and air-cooled metal temperatures the radiator and the fins are sized for. */
+/** Full-power coolant and air-cooled metal temperatures the radiator and the fins are sized for. @source lubrication/cooling-size */
 const RADIATOR_SIZED_C = 105;
+/** @source lubrication/cooling-size */
 const FINS_SIZED_C = 180;
-/** Share of the friction the rings and skirts make, whose heat goes into the liners (about half after Heywood; to check). */
+/** Share of the friction the rings and skirts make, whose heat goes into the liners (about half after Heywood; to check). @source lubrication/heat-shares */
 const RING_FRICTION_SHARE = 0.5;
-/** Bare fins in still air, natural convection and radiation, as a share of their cooling at full speed (estimate). */
+/** Bare fins in still air, natural convection and radiation, as a share of their cooling at full speed (estimate). @source lubrication/cooling-air */
 const RAM_STILL = 0.1;
-/** An air-cooled engine's finned crankcase in the cooling air, kW/K per litre at full airflow (estimate). */
+/** An air-cooled engine's finned crankcase in the cooling air, kW/K per litre at full airflow (estimate). @source lubrication/heat-constants */
 const CASE_UA_PER_LITRE = 0.12;
 
 export interface ThermalParams {
@@ -73,6 +79,7 @@ export interface ThermalParams {
  * Air over the fins or an oil cooler, as a share of what it is at full speed. A fan follows the crank. Ram air follows
  * the road speed, and the model has none, so the speed of the engine stands in for it: sustained full power at the
  * limiter is top speed, idling is standing still. A car's radiator fan keeps some air moving at idle.
+ * @source lubrication/cooling-air
  */
 export function airFlowShare(cooling: Cooling, rpm: number, redlineRpm: number, idleRpm: number, running: boolean): number {
   const n = Math.min(Math.max(rpm, 0) / redlineRpm, 1);
@@ -86,6 +93,7 @@ type FrictionParams = Pick<ThermalParams, 'diesel' | 'rotary' | 'boreMm' | 'stro
 /**
  * Friction mean effective pressure with the accessories, bar: the designer's law (physics.ts) without the side load
  * and the balance shafts only a design knows, and with an estimated peak cylinder pressure.
+ * @source lubrication/friction-heat
  */
 export function frictionBar(p: FrictionParams, rpm: number, load: number, pressureRatio: number): number {
   const sp = (2 * p.strokeM * Math.max(0, rpm)) / 60;
@@ -96,7 +104,7 @@ export function frictionBar(p: FrictionParams, rpm: number, load: number, pressu
   return 0.34 * Math.sqrt(86 / p.boreMm) + p.trainBar + 0.0055 * peakBar + 0.012 * sp + 0.00105 * sp * sp + accessories;
 }
 
-/** Heat the friction makes, kW: FMEP times the volume swept per second. */
+/** Heat the friction makes, kW: FMEP times the volume swept per second. @source lubrication/friction-heat */
 export const frictionKw = (p: FrictionParams & { litres: number }, rpm: number, load: number, pressureRatio: number): number =>
   (frictionBar(p, rpm, load, pressureRatio) * p.litres * Math.max(0, rpm)) / 1200;
 
@@ -104,6 +112,7 @@ export const frictionKw = (p: FrictionParams & { litres: number }, rpm: number, 
  * @param fuelMaxKw fuel energy at the limiter, full throttle and full boost. The radiator (or the fins) must carry
  *   what goes into the coolant and what the oil hands on to the block, so both are counted in its size.
  * @param pressureRatioMax the charger's pressure ratio there.
+ * @source lubrication/heat-constants, lubrication/cooling-size, lubrication/friction-heat, lubrication/oil-cooler
  */
 export function thermalParams(engine: Engine, s: SystemsSpec, fuelMaxKw: number, pressureRatioMax = 1): ThermalParams {
   const vd = fourStrokeLitres(engine);
@@ -182,6 +191,7 @@ export const flapTarget = (tC: number): number => clamp((tC - FLAPS_OPEN_C) / (F
 /** Share of the fan's air the flaps let through at this opening. */
 export const flapShare = (opening: number): number => FLAPS_LEAK + (1 - FLAPS_LEAK) * opening;
 
+/** @source lubrication/warm-start */
 export const newThermalState = (): ThermalState => ({
   engineC: 90,
   oilC: 92,
@@ -206,7 +216,7 @@ export class ThermalModel {
     this.params = params;
   }
 
-  /** Warm: as a car that has just been driven. Cold: as one that stood overnight. */
+  /** Warm: as a car that has just been driven. Cold: as one that stood overnight. @source lubrication/warm-start */
   reset(kind: 'warm' | 'cold'): void {
     const s = this.state;
     const liquid = this.params.cooling === 'liquid';
@@ -214,8 +224,8 @@ export class ThermalModel {
       s.engineC = AMBIENT_C;
       s.oilC = AMBIENT_C;
     } else {
-      s.engineC = liquid ? 89 : this.params.cooling === 'fan' ? 86 : 75;
-      s.oilC = liquid ? 90 : 88;
+      s.engineC = liquid ? 83 : this.params.cooling === 'fan' ? 86 : 75;
+      s.oilC = liquid ? 85 : 88;
     }
     // Idling warm, the thermostat stands barely open.
     s.thermostat = liquid ? Math.min(0.04, thermostatTarget(s.engineC)) : this.params.cooling === 'fan' ? flapTarget(s.engineC) : 0;
@@ -227,7 +237,7 @@ export class ThermalModel {
     return this.params.cooling === 'liquid' ? PUMP_LPM_PER_LITRE_RPM * this.params.litres * Math.max(0, rpm) : 0;
   }
 
-  /** Advances by dt on screen when `live`; otherwise only the flows follow the speed. Allocates nothing. */
+  /** Advances by dt on screen when `live`; otherwise only the flows follow the speed. Allocates nothing. @source lubrication/heat-nodes, lubrication/heat-shares, lubrication/oil-cooler, lubrication/numerics */
   step(input: ThermalInput, live: boolean): void {
     const p = this.params;
     const s = this.state;

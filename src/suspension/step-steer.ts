@@ -16,19 +16,24 @@
 
 import type { Chassis } from './chassis.ts';
 import { SpeedController } from './driver.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
 
 /** ISO 7401's speed, m/s, and steady lateral acceleration, m/s². */
 export const STEP_SPEED_MS = 100 / 3.6;
+/** @source suspension/step-steer */
 export const STEP_AY = 4;
-/** The steer ramps from nothing to the whole angle in this long, s: 10 to 90 % in 0.8 of it, inside the 0.15 s. */
+/** The steer ramps from nothing to the whole angle in this long, s: 10 to 90 % in 0.8 of it, inside the 0.15 s.
+ *  @source suspension/step-steer */
 export const STEP_RAMP_S = 0.1;
 /** Straight before the step, s, and held after it, s. */
 export const STEP_LEAD_S = 1;
+/** @source suspension/step-steer */
 export const STEP_HOLD_S = 4;
-/** The trimming turns that find the angle: how many, and how long each holds, s. */
+/** The trimming turns that find the angle: how many, and how long each holds, s. @source suspension/numerics */
 const TRIM_TURNS = 3;
+/** @source suspension/numerics */
 const TRIM_HOLD_S = 3;
 /** The steady values are the mean over this last stretch of the hold, s. */
 const STEADY_S = 1;
@@ -66,6 +71,7 @@ export function crossing(a: ArrayLike<number>, level: number, dt: number, from =
   return Number.NaN;
 }
 
+/** @source suspension/step-steer */
 export class StepSteerRun {
   readonly chassis: Chassis;
   readonly dt: number;
@@ -98,7 +104,7 @@ export class StepSteerRun {
     this.speedMs = options.speedMs ?? STEP_SPEED_MS;
     this.targetAy = options.ay ?? STEP_AY;
     this.options = options.car ?? {};
-    this.car = new FreeCar(chassis, this.options);
+    this.car = freeCarOf(chassis, this.options);
     const steps = Math.round((STEP_LEAD_S + STEP_HOLD_S) / this.dt) + 1;
     this.steerAt = new Float32Array(steps);
     this.yawAt = new Float32Array(steps);
@@ -161,7 +167,7 @@ export class StepSteerRun {
   private trimStep(): void {
     let car = this.trimCar;
     if (!car) {
-      car = this.trimCar = new FreeCar(this.chassis, this.options);
+      car = this.trimCar = freeCarOf(this.chassis, this.options);
       this.drive = this.straightCar(car);
       this.k = 0;
     }

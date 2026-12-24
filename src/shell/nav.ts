@@ -7,13 +7,14 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import { neighbourHref, neighbours, type CatalogueItem, type SectionCatalogue } from './catalogue.ts';
+import { lacksPage, neighbourHref, neighbours, type CatalogueItem, type SectionCatalogue } from './catalogue.ts';
 import { allLabel, catalogueBodyHtml, catalogueHeadHtml } from './catalogue-table.ts';
 import { sectionLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
+import type { TableSearch } from './table-search.ts';
 import { TitleBlock, type PageAction, type PageWalk, type TitleBlockModel, type TitleState } from './title-block.ts';
 
 /** The neighbours ItemNav walks to: the catalogue's on a catalogue page, or the page's own list (TitleState.walk). */
@@ -29,6 +30,8 @@ export interface NavExtras {
   stepLabel(): string | null;
   /** 'Change parameters', a designer's main button on a phone; null on a page whose panel holds none. */
   change?(): PageAction | null;
+  /** A demonstration's card is open: the TitleBlock folds to the page's name (demo-room.ts). */
+  folded?(): boolean;
 }
 
 const NO_EXTRAS: NavExtras = { actions: () => [], step: () => false, stepLabel: () => null };
@@ -150,6 +153,20 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
   return { nav, variants };
 }
 
+/**
+ * What the address should say of the scene (`?s=`) on a page whose modes are scenes: the scene shown where the one asked
+ * for is not among them (← → keep the key, and the next page may lack the scene; a link may be old), null for the page's
+ * first scene, which needs no key. Undefined leaves the address alone.
+ */
+export function sceneToSay(route: Route, modes: TitleState['modes']): string | null | undefined {
+  const asked = route.query.s;
+  if (asked === undefined || !modes) return undefined;
+  const sceneOf = (href: string): string | null => parseRoute(href).query.s ?? null;
+  if (modes.some((mode) => !mode.disabled && sceneOf(mode.href) === asked)) return undefined;
+  const shown = modes.find((mode) => mode.current);
+  return shown && sceneOf(shown.href);
+}
+
 export interface NavElements {
   /** The 'All …' button of the top bar, for a section still drawing its own name. */
   topButton: HTMLButtonElement;
@@ -158,6 +175,8 @@ export interface NavElements {
   /** The words of the table's head. */
   tableHead: HTMLElement;
   table: TableOverlay;
+  /** The table's search and its line of groups, which draw its cards again as the visitor types. */
+  search?: TableSearch;
 }
 
 export class ShellNav {
@@ -198,7 +217,10 @@ export class ShellNav {
         if (!id) return;
         if (state) this.states.set(id, state);
         else this.states.delete(id);
-        // A page that rewrote its address in place (router.replace: a scene the page has not) is drawn from that address.
+        // The address says what is shown, on every page alike. A page that rewrote its address in place is drawn from it.
+        const said = this.router.current;
+        const scene = said.section === id ? sceneToSay(said, state?.modes) : undefined;
+        if (scene !== undefined) this.router.replace({ query: { ...said.query, s: scene } });
         const now = this.router.current;
         if (this.route && now.section === this.route.section && now.page === this.route.page) this.route = now;
         if (state) document.title = t('{title}. Анатомія авто', { title: state.title });
@@ -220,19 +242,35 @@ export class ShellNav {
     this.tableAt = null;
     if (this.catalogues.has(entry.id)) {
       this.render();
-      if (table) void this.openTable();
+      if (table) void this.showTable('page');
       return;
     }
     this.render();
     entry.catalogue().then(
       (catalogue) => {
-        this.catalogues.set(entry.id, catalogue);
+        this.know(entry, catalogue);
         if (this.entry !== entry) return;
         this.render();
-        if (table && this.visit === visit) void this.openTable();
+        if (table && this.visit === visit) void this.showTable('page');
       },
       (error: unknown) => console.error(error),
     );
+  }
+
+  /** A section's catalogue that came before the first address of the section did. */
+  know(entry: SectionEntry, catalogue: SectionCatalogue): void {
+    this.catalogues.set(entry.id, catalogue);
+  }
+
+  /** Whether a section's catalogue is here. */
+  knows(entry: SectionEntry): boolean {
+    return this.catalogues.has(entry.id);
+  }
+
+  /** Whether the address names an item its section has not (lacksPage); false while the section's catalogue is not here. */
+  lacks(entry: SectionEntry, route: Route): boolean {
+    const catalogue = this.catalogues.get(entry.id);
+    return catalogue !== undefined && lacksPage(catalogue, route);
   }
 
   /** Whether the page shown keeps the visitor who takes the way back over its name, to ask first (TitleState.wayBack). */
@@ -285,7 +323,7 @@ export class ShellNav {
     if (!entry || !route) return;
     const catalogue = this.catalogue;
     const state = this.states.get(entry.id) ?? null;
-    this.block.render(state ? this.model(state) : null);
+    this.block.render(state ? this.model(state) : null, this.extras.folded?.() ?? false);
     const button = this.el.topButton;
     // A section on the shared regions has 'All …' in its ItemNav; another one keeps the top bar's.
     button.hidden = !catalogue || state !== null;
@@ -334,17 +372,55 @@ export class ShellNav {
     this.tableAt = formatRoute(parseRoute(hash));
   }
 
-  /** The table 'All …' of the section shown, the item shown marked. */
+  /** The table over the page shown, on an entry of its own in the browser's history: Back closes it. */
   async openTable(): Promise<void> {
+    if (!this.el.table.isOpen) await this.showTable('own');
+  }
+
+  /** Closes the table by hand (Esc, 'Close'): the page under it stays, and Back does not lead to the table again. */
+  closeTable(): void {
+    this.el.table.open(false);
+    this.router.uncover();
+  }
+
+  /**
+   * A card or another link of the table was followed: the table goes, and Back brings it back where it was. False for a
+   * link to the very page under the table, which leads nowhere: the table just closes.
+   */
+  followFromTable(hash: string): boolean {
+    if (formatRoute(parseRoute(this.router.link(hash))) === formatRoute(this.router.current)) {
+      this.closeTable();
+      return false;
+    }
+    if (this.el.search) this.router.leaveTable(this.el.search.view);
+    this.el.table.open(false);
+    return true;
+  }
+
+  /** The browser arrived at a history entry (popstate): the table opens or closes as the entry says. */
+  arrived(): void {
+    const moved = this.router.arrived();
+    // A table still being made for the entry left does not open over this one.
+    this.visit++;
+    if (!this.router.covered) this.el.table.open(false);
+    // Another address: its page comes first, and the table opens over it (update).
+    else if (moved) this.tableOn(formatRoute(this.router.current));
+    else if (!this.el.table.isOpen) void this.showTable('page');
+  }
+
+  /** The table 'All …' of the section shown, the item shown marked; where the visitor left it, if Back led here. */
+  private async showTable(how: 'own' | 'page'): Promise<void> {
     const catalogue = this.catalogue;
     const route = this.route;
     if (!catalogue || !route) return;
     const visit = this.visit;
     const data = await catalogue.table();
     // Another page came while the cards were being made.
-    if (this.visit !== visit) return;
+    if (this.visit !== visit || !this.router.cover(how)) return;
     const words = catalogue.words;
-    this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count(), data);
-    this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, catalogue.locate(route)));
+    this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count());
+    const current = catalogue.locate(route);
+    this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, current));
+    this.el.search?.fill(data, catalogue.count(), current, this.router.tableView);
   }
 }

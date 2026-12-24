@@ -56,7 +56,6 @@ import { StripView } from './attack-strip-view.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { demosOfPage } from './demo-list.ts';
 import { TyreDemoPlayer, type DemoStage } from './demo-player.ts';
-import { besideDemo, LEFT_PX } from './demo-room.ts';
 import type { Runs } from './demo-steps-attack.ts';
 import { sizeWith } from './lanes.ts';
 import { widthText } from './setup-panel.ts';
@@ -243,8 +242,8 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
     const low = height <= LOW_PX;
     const dash = dashHeight(low ? 168 : 212, small);
     // In a low window the tool row takes two lines and would lie over the nearest wheel: the car is framed above it.
-    const cover = besideDemo(this.ctx, viewport, low && !small ? { bottom: dash + LOW_TOOLS_PX } : undefined);
-    return { right: 380, left: LEFT_PX, dash, ...(cover ? { cover } : {}), rightLabel: t('Про кола на час') };
+    const cover = low && !small ? { bottom: dash + LOW_TOOLS_PX } : undefined;
+    return { right: 380, left: 320, dash, ...(cover ? { cover } : {}), rightLabel: t('Про кола на час') };
   }
 
   laidOut(): void {
@@ -578,7 +577,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
   }
 
   private fetchSound(): Promise<void> {
-    this.soundComing ??= withDictionaries(['engines', 'presets', 'systems'], () => import('./attack-sound.ts')).then(
+    this.soundComing ??= withDictionaries(['engine-common', 'engine-records'], () => import('./attack-sound.ts')).then(
       ({ AttackSound: Made }) => void (this.soundMade = Made),
       (error: unknown) => {
         // The network may bring it the next time.

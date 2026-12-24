@@ -89,9 +89,10 @@ export function wheelLink(wheel: Wheel): WheelLink {
   const nominal = nominalPressure(type);
   const pressure = BarDifference(onStep(wheel.pressure - nominal, PRESSURE) ?? DEFAULT_SETTINGS.pressure);
   const opened = (nominal + pressure) as BarGauge;
-  const { c, y } = queryOf({ ...DEFAULT_STATE, ...set, car, pressure });
+  const { y } = queryOf({ ...DEFAULT_STATE, ...set, car, pressure });
   return {
-    href: formatRoute({ section: 'tyres', page: 'catalogue', path: [tyrePage(type) ? type : 'street'], query: { s: 'patch', ...(c === undefined ? {} : { c }), ...(y === undefined ? {} : { y }) } }),
+    // The car by name, also the first: the visitor's own (`car=`) would take the place of one left out.
+    href: formatRoute({ section: 'tyres', page: 'catalogue', path: [tyrePage(type) ? type : 'street'], query: { s: 'patch', c: car, ...(y === undefined ? {} : { y }) } }),
     instead: same(shown, size) ? null : shown,
     pressedTo: Math.abs(opened - wheel.pressure) > PRESSURE.step / 2 ? opened : null,
   };

@@ -9,6 +9,7 @@ import { drawCalls, LEFT_OUT_LAYER } from '../../scene/car/detail.ts';
 import { drawnTriangles, PHONE_TRIANGLES } from '../../scene/car/phone-room.ts';
 import { PHONE_DRAWS } from '../../scene/car/road-look.ts';
 import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
+import type { ViewMode } from '../../scene/model-types.ts';
 import { POWER } from '../../scene/palette.ts';
 import { isRoadStep } from './road-steps.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
@@ -50,11 +51,25 @@ const LIT: Partial<Record<HowStepId, PlaceParts>> = {
   whole: { keys: ['crank', 'flywheel', 'gbx-input', 'gbx-ta-input'] },
 };
 
+/** What the card speaks of and a tint would spoil, as the gas shows by its colour what happens to it: it answers a tap as lit parts do. */
+const SPOKEN: Partial<Record<HowStepId, PlaceParts>> = { fuel: { keys: ['gas'] }, piston: { keys: ['gas'] } };
+
 /**
  * What the route has not spoken of. On the last step, the whole car, a phone leaves it out, one after another, until the
  * way of the force fits its calls and triangles: a flat six with two turbochargers (the 911) nearly fills them alone.
  */
 const UNTOLD: { systems: readonly CarSystem[]; parts: readonly string[] } = { systems: ['fuel', 'cooling', 'air', 'exhaust'], parts: ['header', 'chain', 'cam', 'gbx-reverse-idler', 'gbx-ta-reverse-idler'] };
+
+/**
+ * What the ghosts of the engine and the gearbox go without from the sixth step on, where the route has moved on to the
+ * wheels: their insides, each a draw a frame, are a grey tangle behind the part told of, and the housings alone say what
+ * stands there. Only in the X-ray: the mechanism has no housings.
+ */
+const PASSED: { steps: ReadonlySet<HowStepId>; engine: readonly string[]; gearbox: readonly string[] } = {
+  steps: new Set(['differential', 'tyre', 'spring', 'brakes']),
+  engine: ['piston', 'rod', 'liner', 'gas', 'cam', 'chain', 'valveIn', 'valveEx', 'alternator', 'belt', 'header'],
+  gearbox: ['gbx-input', 'gbx-gear-fixed', 'gbx-gear-loose', 'gbx-countershaft', 'gbx-reverse-idler'],
+};
 
 /** What a phone leaves free on the steps of the road for what stands there beside the car (road.ts): draws and triangles. */
 export const ROAD_ROOM = { draws: 10, triangles: 12_000 } as const;
@@ -89,6 +104,14 @@ export function placeBox(model: CarAssembly, place: HowPlace): THREE.Box3 {
   return partsOf(model, PLACES[place]).reduce((box, f) => box.union(f.box), new THREE.Box3());
 }
 
+/** The end of a shaft of the gearbox on its axis, the front one (1) or the rear (−1), in the car's own frame. */
+export function shaftEnd(model: CarAssembly, key: string, end: 1 | -1): THREE.Vector3 {
+  const box = partsOf(model, { keys: [key] }).reduce((all, f) => all.union(f.box), new THREE.Box3());
+  const at = box.getCenter(new THREE.Vector3());
+  at.z = end > 0 ? box.max.z : box.min.z;
+  return at.sub(model.group.position);
+}
+
 /** What the camera brings into the picture on a step: its place, else its system; null for the whole car. */
 export function stepBox(model: CarAssembly, step: HowStep): THREE.Box3 | null {
   if (step.place) return placeBox(model, step.place);
@@ -102,7 +125,7 @@ export function stepBox(model: CarAssembly, step: HowStep): THREE.Box3 | null {
  * models then go, those the step does not speak of first, and the body and the wheels stay to say which car it is.
  * `beside`: the draws of what stands on the stage outside the car, the lift.
  */
-export function showStep(model: CarAssembly, step: HowStep, phone: boolean, beside = 0): HighlightOverlay | null {
+export function showStep(model: CarAssembly, step: HowStep, phone: boolean, beside = 0, view: ViewMode = 'xray'): HighlightOverlay | null {
   const ghosts = [
     { root: model.engineModel.group, systems: ['engine', 'gearbox'] },
     { root: model.gearboxModel.group, systems: ['gearbox', 'final-drive', 'engine'] },
@@ -114,6 +137,12 @@ export function showStep(model: CarAssembly, step: HowStep, phone: boolean, besi
   model.focusSystem(step.system);
   // The line of fuel, which the engine in focus shows running, belongs to the step of the drop alone.
   model.fuelTank?.setFlow(step.id === 'fuel');
+  const spoken = SPOKEN[step.id];
+  if (view === 'xray' && PASSED.steps.has(step.id)) {
+    leaveOut(model.engineModel.group, PASSED.engine);
+    leaveOut(model.gearboxModel.group, PASSED.gearbox);
+  }
+  model.subject = spoken ? new Set(partsOf(model, spoken).map(({ mesh }) => mesh)) : null;
   const spare = isRoadStep(step.id) ? ROAD_ROOM : step.system ? { draws: 0, triangles: 0 } : WHOLE_ROOM;
   const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - spare.draws - beside - drawCalls(model.group);
   const triangles = (): number => PHONE_TRIANGLES - spare.triangles - drawnTriangles(model.group);
@@ -153,11 +182,7 @@ function wholeWay(model: CarAssembly, phone: boolean, room: () => number, triang
   drop(UNTOLD.systems);
   for (const key of UNTOLD.parts) {
     if (!short()) break;
-    for (const { mesh } of partsOf(model, { keys: [key] })) {
-      if (!mesh.layers.isEnabled(0)) continue;
-      mesh.layers.set(LEFT_OUT_LAYER);
-      mesh.userData.untold = true;
-    }
+    leaveOut(model.group, [key]);
   }
   if (short()) {
     // Short still: the lift's own rule, which leaves the halfshafts dark (CarAssembly.glowPower), and no wheels.
@@ -175,7 +200,16 @@ function wholeWay(model: CarAssembly, phone: boolean, room: () => number, triang
   return new HighlightOverlay(wheels, POWER);
 }
 
-/** What a phone left out of the whole car, drawn again. */
+/** Parts not drawn until the next step (bringBack). */
+function leaveOut(root: THREE.Object3D, keys: readonly string[]): void {
+  root.traverse((o) => {
+    if (!(o as THREE.Mesh).isMesh || !keys.includes(o.userData.part as string) || !o.layers.isEnabled(0)) return;
+    o.layers.set(LEFT_OUT_LAYER);
+    o.userData.untold = true;
+  });
+}
+
+/** What a step left out, drawn again. */
 function bringBack(model: CarAssembly): void {
   for (const system of UNTOLD.systems) if (model.systems[system]) model.systems[system].visible = true;
   model.group.traverse((o) => {
