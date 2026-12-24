@@ -182,6 +182,11 @@ body.section-brakes {
   margin-top: 4px;
   font-size: 12px;
   font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.brk-pedal-col .pedal.active .pedal-text small {
+  color: inherit;
 }
 
 .brk-pedal-col .latch {
