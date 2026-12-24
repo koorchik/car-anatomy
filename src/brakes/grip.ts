@@ -3,17 +3,18 @@
 // the share the road leaves this type of tyre (roadShare), and what a locked wheel slides with, read off the same tyre's
 // Magic Formula at a slip of one, with what it ploughs up on gravel (SURFACE_PLOUGH). The section has no friction of its own, and one
 // friction for all its models: the stops on the free car brake on tyres raised by the same factor (src/vehicle/car-tyre.ts),
-// and the heat runs take it from alongBrakes.
+// and the heat runs on the same ones (brakeTyresOf).
 //
 // On gravel the force goes on growing with the slip up to the locked wheel, so there is no peak to fall from: a wheel
 // locks when its brake outdoes what the locked one holds, and mu and slideMu are one number.
 
 import type { CarBody } from '../vehicle/car.ts';
+import { carTyres, type AxleTyres } from '../vehicle/car-tyre.ts';
 import { SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
-import { longitudinalPeakN, mfForces, newMfForces, tyreFor, type Tyre } from '../vehicle/tyre.ts';
+import { parseTyreSize } from '../vehicle/tyre-size.ts';
+import { longitudinalPeakN, mfForces, newMfForces, staticWheelLoadN, tyreFor } from '../vehicle/tyre.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../vehicle/tyre-data.ts';
-import type { GripChassis } from '../suspension/lap.ts';
 import { surfaceShare } from '../tyres/grip.ts';
 import { REFERENCE } from '../tyres/types.ts';
 import type { TyreGrip } from './balance.ts';
@@ -38,8 +39,6 @@ export function tyreGrip(car: CarBody, tyreId: TyreId, surface: SurfaceId): Tyre
   return { mu: Math.max(mu * share, slideMu), slideMu };
 }
 
-/** The lap's car on the tyres it brakes with: the lap holds one μ both ways, a stop more of it along the road. */
-export const alongBrakes = (grip: GripChassis): GripChassis => {
-  const more = (tyre: Tyre): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * BRAKING_OVER_CORNERING[tyre.id] } });
-  return { ...grip, tyres: [more(grip.tyres[0]), more(grip.tyres[1])] };
-};
+/** The tyres a car stops on, front and rear, each by its size: the ones of the stop on the free car (chassisTyres). */
+export const brakeTyresOf = (car: CarBody, id: TyreId = car.tyre.id): AxleTyres =>
+  carTyres(id, [parseTyreSize(car.tyre.size), parseTyreSize(car.tyre.sizeRear ?? car.tyre.size)], staticWheelLoadN(car));
