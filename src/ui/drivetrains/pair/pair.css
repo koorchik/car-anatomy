@@ -272,3 +272,10 @@ body.section-drive-pair {
     font-size: 12.5px;
   }
 }
+
+/* The names and the measures of the two cars stand where the first visit's hint would lie, and cover each other. */
+@media (min-width: 861px) and (min-height: 501px) {
+  body.section-drive-pair .parts-callout {
+    display: none;
+  }
+}
