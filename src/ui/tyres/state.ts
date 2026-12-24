@@ -91,9 +91,10 @@ function listOf(types: readonly TyreId[]): string | null {
   return same(types, typesOf(types[0])) ? types[0]! : types.join();
 }
 
-export const stateOf = (query: Readonly<Record<string, string>>): CompareState =>
+/** `opens`: the settings a page opens with, where they are not the site's usual ones (encode). */
+export const stateOf = (query: Readonly<Record<string, string>>, opens?: TyreSettings): CompareState =>
   allowed({
-    ...decode(query.y),
+    ...decode(query.y, opens),
     car: COMPARE_CARS.some((car) => car.id === query.c) ? query.c! : FIRST_CAR,
     types: typesOf(query.t),
     surface: ROAD_SURFACE_IDS.find((id) => id === query.g) ?? DEFAULT_STATE.surface,
@@ -101,10 +102,10 @@ export const stateOf = (query: Readonly<Record<string, string>>): CompareState =
   });
 
 /** The page's own keys of the address; undefined takes a key out. */
-export const queryOf = (state: CompareState): Record<'c' | 't' | 'g' | 'x' | 'y', string | undefined> => ({
+export const queryOf = (state: CompareState, opens?: TyreSettings): Record<'c' | 't' | 'g' | 'x' | 'y', string | undefined> => ({
   c: state.car === FIRST_CAR ? undefined : state.car,
   t: listOf(state.types) ?? undefined,
   g: state.surface === DEFAULT_STATE.surface ? undefined : state.surface,
   x: state.differ === DEFAULT_STATE.differ ? undefined : state.differ,
-  y: encode(state) ?? undefined,
+  y: encode(state, opens) ?? undefined,
 });

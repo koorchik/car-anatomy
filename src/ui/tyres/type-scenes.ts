@@ -5,6 +5,7 @@ import { t } from '../../i18n/t.ts';
 import { PatchScene } from './patch-scene.ts';
 import { RubberScene } from './rubber-scene.ts';
 import type { TypeScene } from './type-scene.ts';
+import { WaterScene } from './water-scene.ts';
 
 export interface TypeSceneModule {
   readonly id: TyreSceneId;
@@ -15,5 +16,6 @@ export interface TypeSceneModule {
 export const TYPE_SCENES: readonly TypeSceneModule[] = [
   { id: 'patch', label: () => t('Пляма'), make: () => new PatchScene() },
   { id: 'rubber', label: () => t('Гума'), make: () => new RubberScene() },
+  { id: 'water', label: () => t('Вода'), make: () => new WaterScene() },
 ];
 export const typeSceneModule = (id: TyreSceneId): TypeSceneModule | undefined => TYPE_SCENES.find((scene) => scene.id === id);
