@@ -612,14 +612,14 @@ button.chip {
   z-index: 40;
   background: radial-gradient(ellipse 62% 58% at 50% 60%, #1f4f5d 0%, #143642 50%, var(--petrol-deep) 100%);
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 16px;
   overflow: auto;
 }
 
+/* Centred by its margins: a list taller than a phone's screen then begins at the top, where a scroll can reach it. */
 .not-found-card {
   width: min(100%, 560px);
+  margin: auto;
 }
 
 .not-found-card h1 {
@@ -1418,7 +1418,7 @@ input[type='range']::-moz-range-thumb {
   position: absolute;
   z-index: 4;
   right: calc(var(--panel-w) + 18px);
-  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 4px);
+  bottom: calc(var(--dash-h) + var(--tools-h, calc(var(--tool-row-h, 62px) + 12px)) + 4px);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1477,7 +1477,7 @@ input[type='range']::-moz-range-thumb {
   z-index: 5;
   /* In the middle of the stage, between the left panel (the designers', the gearbox labs') and the right one. */
   left: calc(var(--left-w, 0px) + (100vw - var(--panel-w) - var(--left-w, 0px)) / 2);
-  bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 12px);
+  bottom: calc(var(--dash-h) + var(--tools-h, calc(var(--tool-row-h, 62px) + 12px)) + 12px);
   transform: translateX(-50%);
   max-width: min(440px, calc(100vw - 32px));
   padding: 8px 14px;
