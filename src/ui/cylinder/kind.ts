@@ -44,6 +44,8 @@ export interface PageRun<S extends PageSetup = PageSetup> {
   readonly searching: boolean;
   /** What a petrol engine's controls show besides the setup: its sparks, once found. */
   readonly sparks?: object | null;
+  /** A petrol engine whose fuel comes with the air: it has no injector to draw. */
+  readonly carburettor?: boolean;
   /** Bore of a hole in a diesel's nozzle. */
   readonly hole?: Metres;
   /** As the page opens: nothing to put back. */
@@ -54,7 +56,7 @@ export interface PageRun<S extends PageSetup = PageSetup> {
   share(cycle: PageCycle<S> | null): number | null;
 }
 
-export type ControlKey = 'spark' | 'throttle' | 'boost' | 'compression' | 'lambda' | 'fuel' | 'rpm' | ValveKey | LiftKey | 'start' | 'pilot';
+export type ControlKey = 'spark' | 'throttle' | 'boost' | 'compression' | 'lambda' | 'fuel' | 'direct' | 'prechamber' | 'rpm' | ValveKey | LiftKey | 'start' | 'pilot';
 
 /** A control: what it sets, how it reads and what it has to say. control.ts draws it. */
 export interface PageControl<S extends PageSetup = PageSetup, R extends PageRun<S> = PageRun<S>> {
@@ -89,7 +91,7 @@ export interface Stretch {
   still?: number;
 }
 
-export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'throttle' | 'mixture' | 'valves' | 'boost' | 'diesel';
+export type DemoId = 'cycle' | 'spark' | 'knock' | 'compression' | 'throttle' | 'mixture' | 'valves' | 'boost' | 'injection' | 'prechamber' | 'diesel';
 
 export interface PageStep<S extends PageSetup = PageSetup, R extends PageRun<S> = PageRun<S>> {
   title: string;

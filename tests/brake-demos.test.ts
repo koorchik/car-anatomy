@@ -23,7 +23,7 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import type { DemoEntry } from '../src/shell/section.ts';
 import { demoFromRoute } from '../src/shell/demos.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
-import { absFactory, absRequests, clampAbs } from '../src/ui/brakes/abs-setup.ts';
+import { absFactory, absRequests, absShown, clampAbs } from '../src/ui/brakes/abs-setup.ts';
 import { AbsPlayback, PedalTravel, type AbsStretch } from '../src/ui/brakes/abs-playback.ts';
 import { FULL_PEDAL_G } from '../src/ui/brakes/balance-scene.ts';
 import { BRAKE_DEMOS, brakeDemoAddress, demosOfPage, type BrakeDemoId } from '../src/ui/brakes/demos.ts';
@@ -202,7 +202,7 @@ describe('one cycle of the ABS', () => {
   const spec = specOf('floating');
   const factory = absFactory(brakePage('floating')!.balance!.tyre);
   const WHEEL = 1;
-  const play = new AbsPlayback(stopRunOf(absRequests(BRAKE_PAGE_CAR.floating, { ...factory, ...actOf('abs-cycle', 0, 'abs').setup }).withAbs).finish());
+  const play = new AbsPlayback(absShown(stopRunOf(absRequests(BRAKE_PAGE_CAR.floating, { ...factory, ...actOf('abs-cycle', 0, 'abs').setup }).withAbs).finish()));
   const travel = new PedalTravel(play.record, new PedalStand(spec));
   const parts = (['rise', 'release', 'refill', 'whole'] as const satisfies readonly AbsStretch[]).map((part) => play.stretch(part, WHEEL));
   const bar = (t: number): number => play.at(t).pressure[WHEEL]! / 1e5;
@@ -359,7 +359,7 @@ describe('the player', () => {
     const log: string[] = [];
     const first = scenesHere(page)[0]!;
     const demoOf = (id: BrakeSceneId): SceneDemo => ({ play: (act) => log.push(`play ${act.scene}`), keep: () => (log.push(`keep ${id}`), () => log.push(`resume ${id}`)) });
-    const state = { query, scene: (query.s ?? first) as BrakeSceneId, mode: 'real', factor: 1, right: true, offered: [] as readonly DemoEntry[], current: null as { id: string; step: number } | null, here: true };
+    const state = { query, scene: (query.s ?? first) as BrakeSceneId, mode: 'real', factor: 1, offered: [] as readonly DemoEntry[], current: null as { id: string; step: number } | null, here: true };
     const demos = {
       offer: (list: readonly DemoEntry[]) => (state.offered = list),
       // What the shell does (src/shell/demos.ts): the section first, and then the address.
@@ -385,7 +385,8 @@ describe('the player', () => {
       ctx: {
         demos,
         time: { get mode() { return state.mode; }, get factor() { return state.factor; }, open: (mode: string, factor = 1) => (Object.assign(state, { mode, factor }), true) },
-        panels: { isOpen: () => state.right, setOpen: (_: string, on: boolean) => (state.right = on), relayout: () => undefined },
+        // The panels are the shell's to close and bring back (src/shell/demo-room.ts): the player must not touch them.
+        panels: { relayout: () => undefined },
       },
       get present() { return state.here; },
       get scene() { return { id: state.scene, demo: demoOf(state.scene) }; },
@@ -421,13 +422,13 @@ describe('the player', () => {
       await Promise.resolve();
       player.frame();
       expect(log).toEqual(['words', 'settle', 'keep press', 'turn heat', 'play heat']);
-      expect(state).toMatchObject({ scene: 'heat', mode: 'readable', right: false, query: { demo: 'boiling', s: 'heat' } });
+      expect(state).toMatchObject({ scene: 'heat', mode: 'readable', query: { demo: 'boiling', s: 'heat' } });
       demos.open('boiling', 1);
       player.frame();
       expect(log.at(-1)).toBe('play heat');
       demos.open(null);
       expect(log.slice(-2)).toEqual(['turn press', 'resume press']);
-      expect(state).toMatchObject({ scene: 'press', mode: 'real', factor: 1, right: true });
+      expect(state).toMatchObject({ scene: 'press', mode: 'real', factor: 1 });
       expect(state.query).toEqual(before);
     }));
 
@@ -474,15 +475,14 @@ describe('the player', () => {
       expect(state.scene).toBe('press');
     }));
 
-  it('gives the panel back and tells the pace of before when the address leads on under it', () =>
+  it('tells the pace of before when the address leads on under it', () =>
     windowed(async () => {
       const { state, player, demos } = stageOf('floating', { s: 'heat' });
       demos.open('warped-disc');
       await Promise.resolve();
       player.frame();
-      expect(state).toMatchObject({ mode: 'slowdown', right: false });
+      expect(state).toMatchObject({ mode: 'slowdown' });
       expect(player.moveOn()).toMatchObject({ scene: 'heat', mode: 'real', factor: 1 });
-      expect(state.right).toBe(true);
       expect(player.moveOn()).toBeNull();
     }));
 

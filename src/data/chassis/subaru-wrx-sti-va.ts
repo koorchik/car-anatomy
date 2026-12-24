@@ -9,6 +9,8 @@
 // template's typical corner on the car's track.
 
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/chassis.ts';
 
 /** 36.0 ft in metres. */
 const TURNING_CIRCLE_M = 36.0 * 0.3048;
@@ -20,6 +22,5 @@ export const SUBARU_WRX_STI_VA: ChassisCar = {
   turning: { kind: 'kerb-diameter', m: TURNING_CIRCLE_M },
   steering: { ratioCentre: 13 },
   antiRollBars: { front: true, rear: true },
-  sources: ['https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti', 'https://media.subaru.com/download.do?id=559', 'https://www.subaru.com/services/vehicles/pdf/trimComparison/2019/WRX'],
-  unverified: ['turning.kind'],
+  ...statedOf(STATED, 'subaru-wrx-sti-va'),
 };

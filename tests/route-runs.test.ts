@@ -261,13 +261,14 @@ describe('step 9, the brake', () => {
     }
   });
 
-  it('is the stop of the brakes section: the same car on the same tyre, its foot down and no ABS, needs as far', () => {
-    for (const [surface, stop] of [['dry', stopDry], ['snow', stopSnow]] as const) {
-      const section = stopRunOf({ car: 'bmw-m3-e30', fromKmh: Kmh(50), surface, electronics: false });
-      while (!section.advance(1000));
-      // The section's foot takes a moment to go down; the route's pedal is there at once.
-      expect(Math.abs(stoppingDistance(stop)! / section.record()!.result.brakingM - 1), surface).toBeLessThan(0.03);
-    }
+  it('is the stop of the brakes section: the same car, its foot down and no ABS, needs as far', () => {
+    const section = (surface: 'dry' | 'snow', tyre?: 'winter'): number =>
+      stopRunOf({ car: 'bmw-m3-e30', tyre, fromKmh: Kmh(50), surface, electronics: false }).finish().result.brakingM;
+    // The section's foot takes a moment to go down; the route's pedal is there at once.
+    expect(Math.abs(stoppingDistance(stopDry)! / section('dry') - 1)).toBeLessThan(0.03);
+    // On snow the route's car is shod for the weather (SURFACE_MU): it needs less than on its own tyres, and no less than on winter ones.
+    expect(stoppingDistance(stopSnow)!).toBeLessThan(section('snow'));
+    expect(stoppingDistance(stopSnow)!).toBeGreaterThan(section('snow', 'winter'));
     const [fl, , rl] = d.spec.control.brakeNm;
     expect(fl! / (fl! + rl!)).toBeCloseTo(ownForceShare('bmw-m3-e30'), 9);
   });

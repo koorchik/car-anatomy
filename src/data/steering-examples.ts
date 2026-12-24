@@ -11,9 +11,11 @@
 // The scene's geometry is typical (templates/steered-beam.ts), not either car's.
 
 import type { SteeringGearKind } from '../suspension/steering.ts';
-import type { Source } from '../shared/stated.ts';
+import { statedOf, type Stated } from '../shared/stated.ts';
+import { STATED } from './stated/steering-examples.ts';
 
-export interface SteeringExample {
+/** What it says of its sources comes from the register; `unverified`: the fields no primary source confirms. */
+export interface SteeringExample extends Stated {
   id: string;
   /** Make and model: the same in both languages. */
   name: string;
@@ -21,9 +23,6 @@ export interface SteeringExample {
   /** How the gear reaches the knuckles: tie rods on a rack, a centre link between a pitman arm and an idler arm, or a
    *  drag link to one knuckle of a solid axle and a tie rod between the two. */
   linkage: 'rack' | 'idler' | 'drag-link';
-  /** Fields no primary source confirms. */
-  unverified: ReadonlyArray<'gear' | 'linkage'>;
-  sources: readonly Source[];
 }
 
 export const STEERING_EXAMPLES: readonly SteeringExample[] = [
@@ -32,19 +31,13 @@ export const STEERING_EXAMPLES: readonly SteeringExample[] = [
     name: 'Mercedes-Benz 190 (W201)',
     gear: 'recirculating-ball',
     linkage: 'idler',
-    unverified: ['gear', 'linkage'],
-    sources: [
-      'https://club.autodoc.co.uk/manuals/how-to-change-inner-tie-rod-on-mercedes-w201-replacement-guide-37830',
-      'https://rpm-depot.de/en/product/steering-box-overhaul-mercedes-w201-190e-190d-16v-evo',
-      'https://starmagazine.mbca.org/node/7148070',
-    ],
+    ...statedOf(STATED, 'mercedes-190-w201'),
   },
   {
     id: 'jeep-wrangler-yj',
     name: 'Jeep Wrangler YJ',
     gear: 'recirculating-ball',
     linkage: 'drag-link',
-    unverified: ['gear', 'linkage'],
-    sources: ['https://en.wikipedia.org/wiki/Jeep_Wrangler_(YJ)'],
+    ...statedOf(STATED, 'jeep-wrangler-yj'),
   },
 ];

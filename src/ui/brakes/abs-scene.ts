@@ -14,27 +14,29 @@ import { wheelSizeOf } from '../../data/brake-wheels.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { t } from '../../i18n/t.ts';
 import { AbsCornerModel, type AbsFrame } from '../../scene/brakes/abs-corner.ts';
+import { PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../../vehicle/surface.ts';
-import { tyreGrip } from '../../brakes/grip.ts';
+import { SURFACE_IDS, SURFACE_PLOUGH, type SurfaceId } from '../../vehicle/surface.ts';
+import { roadShare, tyreGrip } from '../../brakes/grip.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import { outerDiameterM } from '../../vehicle/tyre-size.ts';
 import { staticWheelLoadN, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
+import { demoCardRect } from '../widgets/demo-cover.ts';
 import { SlipChart, slipChartHtml, TraceChart, traceHtml } from './abs-chart.ts';
 import { AbsLabels, labelsHtml } from './abs-labels.ts';
 import { AbsPlayback, joules, PedalTravel } from './abs-playback.ts';
-import { absFactory, absFromQuery, absQuery, absRequests, ABS_WHEELS, clampAbs, KMH_MIN, KMH_STEP, kmhMax, type AbsSetup, type AbsWheel } from './abs-setup.ts';
+import { absFactory, absFromQuery, absQuery, absRequests, absShown, ABS_WHEELS, clampAbs, KMH_MIN, KMH_STEP, kmhMax, type AbsSetup, type AbsWheel } from './abs-setup.ts';
 import { AbsStrip, LANES, stripHtml, type Lane } from './abs-strip.ts';
 import { absNotesHtml, compareText, kJ, leftKmh, nowCard } from './abs-words.ts';
 import type { SceneBody } from './lazy-scene.ts';
-import { cardReachPx, SCENE_ATTR, type PedalCurve, type SceneDemo, type SceneHost } from './scene.ts';
+import { cardReachPx, LEFT_PX, SCENE_ATTR, type PedalCurve, type SceneDemo, type SceneHost } from './scene.ts';
 import { tyresOf } from './setup.ts';
 import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
-import { num, pct, surfaceName } from './words.ts';
+import { num, pct, surfaceName, tyreNote } from './words.ts';
 import './abs.css';
 
 /** 'Readable': a cycle of the anti-lock in about a second. */
@@ -48,6 +50,12 @@ const ASK_AFTER_MS = 180;
 /** The strip stands this far over the tools, px, and the model keeps at least this much of the height. */
 const STRIP_GAP_PX = 8;
 const MODEL_MIN_PX = 200;
+/** The strip over the tools gives way where it would take more than this of that room, px. */
+const STRIP_GIVES_PX = 30;
+/** The modulator beside the wheel, wide over tall; the page's top row; and the status cards at the right of the stage, px. */
+const MODEL_ASPECT = 1.6;
+const TOP_PX = 60;
+const STATUS_PX = 300;
 
 const buttons = <T extends string>(ids: readonly T[], name: (v: T) => string): string => ids.map((v) => `<button type="button" data-v="${v}" aria-pressed="false">${name(v)}</button>`).join('');
 const choice = <T extends string>(id: string, label: string, ids: readonly T[], name: (v: T) => string): string => `<div class="brk-ctl">
@@ -58,6 +66,17 @@ const choice = <T extends string>(id: string, label: string, ids: readonly T[], 
 /** The curve of the pedal in a demonstration's card goes back so far, s of the record. */
 const PEDAL_SPAN_S = 0.6;
 const ON_OFF = ['on', 'off'] as const;
+
+/** How far to the right the title reaches, from the page's name down: its lines are as wide as the stage, their words not. */
+function titleRight(title: HTMLElement): number {
+  const name = title.querySelector('h1');
+  if (!name) return 0;
+  const words = document.createRange();
+  words.selectNodeContents(name);
+  const { top, right } = words.getBoundingClientRect();
+  const under = [...title.querySelectorAll('button, a')].map((el) => el.getBoundingClientRect()).filter((r) => r.top > top);
+  return Math.max(right, ...under.map((r) => r.right));
+}
 
 export class AbsScene implements SceneBody {
   private readonly id = 'abs';
@@ -71,6 +90,8 @@ export class AbsScene implements SceneBody {
   private measured = false;
   /** How far the status card reaches from the right where a long title has pushed it down beside the wheel, px. */
   private cardPx = 0;
+  /** The wheel stands beside the title. */
+  private beside = false;
   private readonly runner = new StopRunner();
   private readonly clock = new StopClock();
   private factory!: AbsSetup;
@@ -195,22 +216,39 @@ export class AbsScene implements SceneBody {
     if (on) this.toggle();
   }
 
-  /** The strip over the tools, and the title over the model. */
-  cover({ height, small }: Viewport): PanelSizes['cover'] {
+  /** The strip over the tools, and the title over the model or, where that leaves the wheel larger, beside it. */
+  cover({ width, height, small }: Viewport): PanelSizes['cover'] {
     const { title, tools } = this.host.ctx.slots;
     this.measured = false;
     const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
     const strip = this.host.el('brk-a-strip');
     const bottom = Math.ceil(height - tools.parent.getBoundingClientRect().top) + strip.offsetHeight + 2 * STRIP_GAP_PX + (small ? 44 : 0);
-    return { top, bottom: Math.min(bottom, Math.max(0, height - top - MODEL_MIN_PX)), right: this.cardPx };
+    this.beside = false;
+    if (!small) {
+      const { panels } = this.host.ctx;
+      const right = panels.isOpen('right') ? PANEL_RIGHT_W : 0;
+      // The section keeps clear of a demonstration's card itself, which may reach further than the title does.
+      const left = Math.max(titleRight(title.parent), demoCardRect()?.right ?? 0) + 2 * STRIP_GAP_PX;
+      const shown = (w: number, h: number): number => Math.min(w / MODEL_ASPECT, h);
+      const under = shown(width - Math.max(right, this.cardPx) - (panels.isOpen('left') ? LEFT_PX : 0), height - top - bottom);
+      const beside = shown(width - right - STATUS_PX - left, height - TOP_PX - bottom);
+      this.beside = beside > under;
+      // The model stands on the strip, no taller than its width allows.
+      strip.classList.remove('squeezed');
+      if (this.beside) return { top: Math.floor(height - bottom - beside), left, bottom, right: right + STATUS_PX };
+    }
+    const squeezed = !small && height - top - bottom < MODEL_MIN_PX - STRIP_GIVES_PX;
+    strip.classList.toggle('squeezed', squeezed);
+    const kept = squeezed ? bottom - strip.offsetHeight - STRIP_GAP_PX : bottom;
+    return { top, bottom: Math.min(kept, Math.max(0, height - top - MODEL_MIN_PX)), right: this.cardPx };
   }
 
   /** After a layout: where the canvas and the status card stand. A card beside the wheel moves the wheel over. */
   private measure(): void {
     this.measured = true;
     const { stage, panels } = this.host.ctx;
-    this.labels.measure(stage.renderer.domElement);
-    const px = cardReachPx(this.host, this.card);
+    this.labels.measure(stage.renderer.domElement, panels.isOpen('left') ? LEFT_PX + 6 : 4);
+    const px = this.beside ? this.cardPx : cardReachPx(this.host, this.card);
     if (px === this.cardPx) return;
     this.cardPx = px;
     panels.relayout();
@@ -294,7 +332,7 @@ export class AbsScene implements SceneBody {
     this.tyre = brakeTyresOf(this.host.car, setup.tyre)[setup.absWheel === 'front' ? 0 : 1];
     this.showModel();
     this.model!.setSurface(setup.surface);
-    this.slip.show(this.tyre, SURFACE_MU[setup.surface], staticWheelLoadN(this.host.car), SURFACE_PLOUGH[setup.surface]);
+    this.slip.show(this.tyre, roadShare(setup.tyre, setup.surface), staticWheelLoadN(this.host.car), SURFACE_PLOUGH[setup.surface]);
     const same = before && before.absKmh === setup.absKmh && before.tyre === setup.tyre && before.surface === setup.surface;
     // Another wheel or the other car of the same two stops: a stop the slider has asked for is still to come.
     if (same) this.showRecord(true);
@@ -313,7 +351,7 @@ export class AbsScene implements SceneBody {
     // Neither car waits beside the other one's new stop: the two are only ever compared at the same speed, road and tyres.
     this.plays.with = this.plays.without = null;
     const take = (lane: Lane) => (record: StopRecord): void => {
-      this.plays[lane] = new AbsPlayback(record);
+      this.plays[lane] = new AbsPlayback(absShown(record));
       if (lane === this.lane) this.showRecord();
       this.showBoth();
     };
@@ -394,7 +432,7 @@ export class AbsScene implements SceneBody {
     const wheel = WHEEL[setup.absWheel];
     const at = Math.min(clock.t, play.duration);
     const moment = play.at(at);
-    const frame = play.frame(at, wheel, this.tyre, SURFACE_MU[setup.surface], this.size, this.frameOut, SURFACE_PLOUGH[setup.surface]);
+    const frame = play.frame(at, wheel, this.tyre, roadShare(setup.tyre, setup.surface), this.size, this.frameOut, SURFACE_PLOUGH[setup.surface]);
     model.update(frame);
     this.labels.place(model.group, model.spots, host.ctx.stage.camera, model.showsForces);
     this.labels.write(frame.valve === VALVE.open || frame.valve === VALVE.build, frame.valve === VALVE.dump, play.pumping(at));
@@ -458,9 +496,9 @@ export class AbsScene implements SceneBody {
     put('brk-a-wheel-note', t('праве колесо; авто їде праворуч'));
     const { slideMu } = tyreGrip(this.host.car, setup.tyre, setup.surface);
     put('brk-a-surface-note', SURFACE_PLOUGH[setup.surface] > 0
-      ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * SURFACE_MU[setup.surface], 2), locked: num(slideMu, 2) })
-      : t('зчеплення {n} % від сухого асфальту', { n: pct(SURFACE_MU[setup.surface]) }));
-    put('brk-a-tyre-note', t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre], 2) }));
+      ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * roadShare(setup.tyre, setup.surface), 2), locked: num(slideMu, 2) })
+      : t('на такій дорозі ці шини тримають {n} % від сухого', { n: pct(roadShare(setup.tyre, setup.surface)) }));
+    put('brk-a-tyre-note', tyreNote(setup.tyre, [setup.surface]));
     setSegment(host.el('brk-a-abs'), setup.abs ? 'on' : 'off');
     setSegment(host.el('brk-a-wheel'), setup.absWheel);
     setSegment(host.el('brk-a-surface'), setup.surface);

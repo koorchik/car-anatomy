@@ -18,7 +18,8 @@ import { DRIVE_OVERLAY } from '../../scene/palette.ts';
 import type { PanelSizes, StatusCard } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { G } from '../../vehicle/constants.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
+import { roadShare } from '../../brakes/grip.ts';
+import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { parseTyreSize } from '../../vehicle/tyre-size.ts';
 import { tyreFor, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
@@ -33,7 +34,7 @@ import { SplitWheel, splitWheelHtml, wheelText } from './split-wheel.ts';
 import { betterSide, differsText, splitCard, splitCompare, splitNotesHtml, wheelRate } from './split-words.ts';
 import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
-import { num, pct, surfaceName } from './words.ts';
+import { num, pct, surfaceName, tyreNote } from './words.ts';
 import './split.css';
 
 /** 'Readable': the hands' first moves can be followed. */
@@ -306,7 +307,7 @@ export class SplitScene implements SceneBody {
   /** What follows from the two stops together: the plan and the figures. */
   private showBoth(): void {
     const { host, now, other, setup } = this;
-    if (now) this.chart.show(now.path, other?.path ?? null, this.model!.plan, [setup.onLeft, setup.onRight], LANE_HALF_M, now.play.record.result.reactionM);
+    if (now) this.chart.show(now.path, other?.path ?? null, this.model!.plan, setup.tyre, [setup.onLeft, setup.onRight], LANE_HALF_M, now.play.record.result.reactionM);
     for (const [lane, lap] of [['now', now], ['other', other]] as const) {
       const end = lap?.play.end;
       const put = (id: string, text: (e: NonNullable<typeof end>) => string): void => host.put(`brk-sp-${id}-${lane}`, end ? text(end) : '…');
@@ -335,7 +336,7 @@ export class SplitScene implements SceneBody {
     const at = Math.min(clock.t, now.play.duration);
     const m = now.play.at(at);
     const { moments, going } = now.play;
-    now.play.overlay(this.tyre.set, this.peak, { left: SURFACE_MU[setup.onLeft], right: SURFACE_MU[setup.onRight], patchM: this.patchM }, model.overlay);
+    now.play.overlay(this.tyre.set, this.peak, { left: roadShare(setup.tyre, setup.onLeft), right: roadShare(setup.tyre, setup.onRight), patchM: this.patchM }, model.overlay);
     // The other car goes by the same clock and, once this one stands, on to where it stopped.
     this.onS = clock.state === 'done' ? (this.calm.matches ? Infinity : this.onS + dt * pace) : 0;
     const otherS = at + this.onS;
@@ -386,11 +387,11 @@ export class SplitScene implements SceneBody {
     put('brk-sp-handDelay-note', t('від миті, коли авто почало повертатися'));
     put('brk-sp-selectLow-note', setup.selectLow ? t('обидва задні гальма мають стільки, скільки витримує гірше колесо (select-low)') : t('краще заднє колесо гальмує щосили й уже не тримає вбік'));
     put('brk-sp-gradual-note', setup.gradual ? t('різниця між передніми гальмами росте за секунди: рукам є коли відповісти') : t('краще переднє гальмо одразу бере все, що тримає шина'));
-    const holds = (id: SurfaceId): string => t('зчеплення {n} % від сухого асфальту', { n: pct(SURFACE_MU[id]) });
+    const holds = (id: SurfaceId): string => t('на такій дорозі ці шини тримають {n} % від сухого', { n: pct(roadShare(setup.tyre, id)) });
     put('brk-sp-onLeft-note', holds(setup.onLeft));
     put('brk-sp-onRight-note', betterSide(setup) === 0 ? t('те саме, що ліворуч: крутити нема чому') : holds(setup.onRight));
     put('brk-sp-splitKmh-note', '');
-    put('brk-sp-tyre-note', t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(this.tyre.mu, 2) }));
+    put('brk-sp-tyre-note', tyreNote(setup.tyre, [setup.onLeft, setup.onRight]));
     put('brk-sp-a-is', kept ? t('A — ваш заїзд: {what}', { what: differsText(kept, setup, this.steeringRatio) }) : setup.steers ? t('A — той самий заїзд, але водій відпустив кермо') : t('A — той самий заїзд, але водій тримає кермо'));
     put('brk-sp-keep', kept ? t('Прибрати A') : t('Запам’ятати як A'));
     host.el('brk-sp-keep').setAttribute('aria-pressed', String(kept !== null));

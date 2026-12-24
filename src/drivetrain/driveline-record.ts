@@ -136,8 +136,10 @@ export interface Driveline {
   /** The maker's own rev matching on downshifts (DriveCar.revMatch); absent: not stated. */
   revMatch?: boolean;
   sources: readonly Source[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary?: readonly Source[];
   /** Field paths of this description not confirmed against a source. */
-  unverified: string[];
+  unverified: readonly string[];
 }
 
 /** Field paths renamed by their prefixes, [from, to]; the first that fits wins, a path none fits stays. */
@@ -231,6 +233,7 @@ export function drivelineOfDriveCar(drive: DriveCar): Driveline {
     driveline: drive.driveline,
     ...(drive.revMatch === undefined ? {} : { revMatch: drive.revMatch }),
     sources: drive.sources,
+    ...(drive.secondary ? { secondary: drive.secondary } : {}),
     unverified: renamed(drive.unverified, oneAxleRenames(axle, drive.vectoring !== undefined)),
   };
 }
@@ -277,6 +280,7 @@ export function drivelineOfAwdCar(awd: AwdCar): Driveline {
     wheelInertia: awd.wheelInertia,
     driveline: awd.driveline,
     sources: awd.sources,
+    ...(awd.secondary ? { secondary: awd.secondary } : {}),
     unverified: renamed(awd.unverified, twoAxleRenames(link, awd.front.vectoring !== undefined, awd.rear.vectoring !== undefined)),
   };
 }
@@ -341,6 +345,7 @@ export function driveCarOf(d: Driveline): DriveCar {
     driveline: d.driveline,
     dynamics: { clutch: d.clutch, propshaft, halfshaft: axle.halfshaft, ...(axle.hubRatio === null ? {} : { hubRatio: axle.hubRatio }), wheelInertia: d.wheelInertia },
     sources: d.sources,
+    ...(d.secondary ? { secondary: d.secondary } : {}),
     unverified: renamed(d.unverified, back(oneAxleRenames(d.driven, vectoring !== undefined))),
   };
 }
@@ -372,6 +377,7 @@ export function awdCarOf(d: Driveline): AwdCar {
     wheelInertia: d.wheelInertia,
     driveline: d.driveline,
     sources: d.sources,
+    ...(d.secondary ? { secondary: d.secondary } : {}),
     unverified: renamed(d.unverified, back(twoAxleRenames(d.link, isVectoring(d.front.device), isVectoring(d.rear.device)))),
   };
 }

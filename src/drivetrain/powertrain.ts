@@ -37,7 +37,7 @@ export interface DrivetrainPowertrain extends Powertrain {
   gearRpm(k: number, v: number): number;
 }
 
-/** Engine speed of the highest torque between idle and the limit, rpm, on a 25 rpm grid. */
+/** Engine speed of the highest torque between idle and the limit, rpm, on a 25 rpm grid. @source gearboxes/numerics */
 function peakTorqueRpm(torqueAt: (rpm: number) => number, idleRpm: number, redlineRpm: number): number {
   let best = idleRpm;
   let bestNm = -Infinity;

@@ -87,6 +87,9 @@ export interface BrakeScene {
   readonly demo?: SceneDemo | null;
 }
 
+/** The left panel of a brakes' page, px. */
+export const LEFT_PX = 320;
+
 /** How far a status card reaches from the window's right edge where a long title has pushed it down beside the model, px; 0 up beside the title, and on a phone, where the cards are a strip. */
 export function cardReachPx(host: SceneHost, card: StatusCard): number {
   if (host.phone) return 0;

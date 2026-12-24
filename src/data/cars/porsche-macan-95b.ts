@@ -21,6 +21,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-macan-95b',
@@ -48,18 +50,5 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.72, 0.94], cowl: [-0.6, 1.13], roofX: [-1.4, -2.8] },
   },
   published: { vmaxKmh: 232, vmaxLimited: false, vmaxGear: null, zeroTo100S: 6.4, quicker: { mode: 'Sport Plus', zeroTo100S: 6.2 } },
-  sources: [
-    'https://www.auto-motor-und-sport.de/test/kosten-realverbrauch-porsche-macan/technische-daten/',
-    'https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf',
-    'https://newsroom.porsche.com/dam/jcr:ad3f096e-4983-4ade-8298-51a9e739327b/PAG_Macan_EN.pdf',
-    'https://static.nhtsa.gov/odi/tsbs/2022/MC-10217272-0001.pdf',
-    'https://www.epa.gov/system/files/documents/2023-06/22-testcar-2023-06-13.xlsx',
-  ],
-  unverified: [
-    'body.frontShare',
-    'body.cgHeightM',
-    'dimensions.frontOverhangM',
-    'dimensions.rearOverhangM',
-    'dimensions.profile',
-  ],
+  ...statedOf(STATED, 'porsche-macan-95b'),
 };

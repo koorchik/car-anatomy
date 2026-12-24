@@ -42,7 +42,8 @@ import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
 import { aeroDragN, roadLoadN } from '../vehicle/road-load.ts';
 
-/** Height the drag acts at when nobody measured it, m: an estimate (suspensions plan, the car on four wheels). */
+/** Height the drag acts at when nobody measured it, m: an estimate (suspensions plan, the car on four wheels).
+ *  @source suspension/aero-height */
 export const AERO_HEIGHT_ESTIMATE_M = 0.5;
 
 /**
@@ -50,6 +51,7 @@ export const AERO_HEIGHT_ESTIMATE_M = 0.5;
  * its own point at the contact patch, tanθ_KP. Outboard brakes do; inboard ones do on a live axle too, whose
  * differential they sit on turns with the axle. Inboard brakes on the body (a differential on the body, a de Dion) send
  * their torque to the body by the half-shafts, and their force reacts at the wheel centre, tanθ_WC.
+ * @source suspension/anti-geometry
  */
 export function brakesOnKnuckle(chassis: Chassis): readonly [boolean, boolean] {
   const spec = chassis.spec;
@@ -91,7 +93,7 @@ export const newTyreShare = (): TyreShare => ({
   impossible: false,
 });
 
-/** Turns the prescribed accelerations into patch forces for one chassis. */
+/** Turns the prescribed accelerations into patch forces for one chassis. @source suspension/anti-geometry */
 export class WheelForces {
   readonly chassis: Chassis;
   /** The car's tyres, front and rear, by their sizes. The car's lap replay (lap-replay.ts) puts the lap's fitted tyre in

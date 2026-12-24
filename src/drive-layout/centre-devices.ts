@@ -22,6 +22,7 @@ export interface CentreDevice {
   readonly body: CentreBody | null;
 }
 
+/** @source drivetrains/panel-ranges, drivetrains/centre-lock */
 export const CENTRE_DEVICES: readonly CentreDevice[] = [
   { id: 'torsen-t1', year: 1986, frontShare: 0.5, mostFront: 0.75, mostRear: 0.75, body: null },
   { id: 'self-locking', year: 2005, frontShare: 0.4, mostFront: 0.6, mostRear: 0.8, body: 'self-locking' },

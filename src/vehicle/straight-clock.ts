@@ -4,9 +4,9 @@
 // crossings are interpolated within the step. It travels in the snapshot. No DOM, nothing allocated per step.
 
 const HUNDRED = 100 / 3.6;
-/** Below this road speed the car stands, m/s [estimate, the gearbox pages' DriveMeter's]. */
+/** Below this road speed the car stands, m/s [estimate, the gearbox pages' DriveMeter's]. @source vehicle/straight-clock */
 const STILL = 0.15;
-/** The brake counts as on above this share of the pedal. */
+/** The brake counts as on above this share of the pedal. @source vehicle/straight-clock */
 const BRAKING = 0.05;
 /** A new start takes the last 0–100 off the dash from this speed, m/s: below it the car may only rock on its springs. */
 const GOING = 1;
@@ -14,6 +14,7 @@ const GOING = 1;
 /** Where within a step from speed v0 to v the speed crossed `mark`, as a share of the step. */
 const share = (mark: number, v0: number, v: number): number => (v === v0 ? 1 : Math.min(1, Math.max(0, (mark - v0) / (v - v0))));
 
+/** @source vehicle/straight-clock */
 export class StraightClock {
   /** Seconds from the last standstill to 100 km/h, and from 100 km/h to a standstill with the brake on; NaN until done. */
   to100 = Number.NaN;

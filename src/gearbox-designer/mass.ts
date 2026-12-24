@@ -12,12 +12,13 @@ import { DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
 import { shaftRadius } from './teeth.ts';
 import { designBuild } from './to-spec.ts';
 
+/** @source gearboxes/steel */
 const STEEL = 7850;
-/** Share of a gear's reference disc that is metal: webs, bores and tooth gaps take the rest [estimate]. */
+/** Share of a gear's reference disc that is metal: webs, bores and tooth gaps take the rest [estimate]. @source gearboxes/gearbox-mass */
 const GEAR_FILL = 0.6;
-/** A dual-clutch pack's plate per friction face, mm [estimate, as dct-model.ts draws them]. */
+/** A dual-clutch pack's plate per friction face, mm [estimate, as dct-model.ts draws them]. @source gearboxes/layout-spacing */
 const CLUTCH_PLATE_MM = 2.4;
-/** Tremec TR-6060 with oil, kg (Tremec, research §3.3). */
+/** Tremec TR-6060 with oil, kg (Tremec, research §3.3). @source gearboxes/gearbox-mass */
 export const TR6060_MASS_KG = 66.3;
 
 export interface MassFigures {
@@ -51,6 +52,7 @@ function parts(spec: GearboxSpec, centreMm: number): { gearsKg: number; shaftsKg
 /**
  * The TR-6060 MZ6 as the designer would build it: its published ratios with the direct fourth, its 85 mm centre
  * distance, the real constant-mesh and first pairs, the other pairs picked at the first pair's helix.
+ * @source gearboxes/gearbox-mass
  */
 export function tr6060Design(): GearboxDesign {
   const desc = TR6060_MZ6.layout.kind === 'layshaft' ? TR6060_MZ6.layout.desc : null;
@@ -90,6 +92,7 @@ function caseK(): number {
   return caseConstant;
 }
 
+/** @source gearboxes/gearbox-mass */
 export function gearboxMass(d: GearboxDesign, spec = designBuild(d).spec): MassFigures {
   const p = parts(spec, d.centreMm);
   const caseKg = caseK() * p.caseUnit;

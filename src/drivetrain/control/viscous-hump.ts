@@ -15,6 +15,7 @@ import type { DrivetrainSolver } from '../solver.ts';
 import { elementIndex, memberIndex } from '../core.ts';
 import type { ViscousHumpDef } from '../spec.ts';
 
+/** @source drivetrains/viscous-coupling */
 export class ViscousHumpControl {
   readonly nmPerRadS: number;
   readonly hump: ViscousHumpDef;

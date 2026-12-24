@@ -24,6 +24,7 @@ export function designFromSpec(spec: EngineSpec): Design {
 /**
  * The exhaust that usually comes with a layout. It shapes the sound far more than the angle of the cylinders:
  * with one shared collector and even firing, an inline six and a VR6 send identical pulses down the pipe.
+ * @source engines/presets
  */
 const layoutExhaust = (layout: DesignLayout, cylinders: number): Partial<Design> => {
   switch (layout) {
@@ -138,7 +139,7 @@ export interface DesignPreset {
 
 const make = (over: Partial<Design>): (() => Design) => () => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
 
-/** Machines nobody sensible would build. They exist to show what each choice does. */
+/** Machines nobody sensible would build. They exist to show what each choice does. @source engines/presets */
 export const ODD_PRESETS: DesignPreset[] = [
   {
     id: 'big-single',
@@ -208,7 +209,7 @@ export const CATALOGUE_CHOICES = ENGINES.flatMap((e) => [
   ...(ENGINE_VARIANTS[e.id]?.variants ?? []).map((v) => ({ id: `${e.id}/${v.id}`, name: `${e.badge}: ${v.name}` })),
 ]);
 
-/** A plausible-to-weird random engine. `random` returns 0..1, so tests can seed it. */
+/** A plausible-to-weird random engine. `random` returns 0..1, so tests can seed it. @source engines/presets */
 export function randomDesign(random: () => number = Math.random): Design {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
   const between = (a: number, b: number): number => a + (b - a) * random();

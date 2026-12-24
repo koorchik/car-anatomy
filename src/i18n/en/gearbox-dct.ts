@@ -13,15 +13,15 @@ export const GEARBOX_DCT_EN: Record<string, GearboxTextEn> = {
   'dct/vw-dq250-golf-gtd': {
     verifyNote:
       'The layout comes from VW\'s self-study program 308: two concentric wet clutches, K1 on the solid shaft with 1st, 3rd, 5th and reverse, K2 on the hollow shaft with 2nd, 4th and 6th; two output shafts (1–4 on the first, 5, 6 and reverse on the second); a separate reverse shaft; shared gears 1/R and 4/6; triple-cone synchronizers on 1–3, single-cone on 4–6, double-cone on reverse; 350 N·m. ' +
-      'Program 308 gives no ratios. The ratios 3.46 / 2.05 / 1.30 / 0.90 / 0.91 / 0.76 and the two final drives 4.12 (for 1–4) and 3.04 (for 5, 6 and reverse) come from secondary sources and are tied to no particular car; we did not check them against ETKA or VW service data for the Golf GTD. ' +
-      'Gearbox catalogues give reverse as 3.987, with this same set of ratios (3.462 / 2.050 / 1.300 / 0.902 / 0.914 / 0.756) and the final drives 4.118 and 3.043, for a Passat B6 2.0 TDI, but we saw only their search snippets, not the pages themselves; our pairs give 3.99. ' +
-      'The teeth, modules, helix angles, centre distances, shaft angles, the order of the gears along the shafts, the clutch plates and their clamping force are our reconstruction. The shared 4/6 gear has 41 teeth: then 37/41 gives 0.90 and 31/41 gives 0.76, and the second pair reaches its shaft through a profile shift. ' +
+      'Program 308 gives no ratios. The ratios 3.46 / 2.05 / 1.30 / 0.90 / 0.91 / 0.76 and the two final drives 4.12 (for 1–4) and 3.04 (for 5, 6 and reverse) are the set in the service table of the 02E (DQ250) of the Audi A3 2.0 TDI, code HFQ; we found no table for the Golf GTD itself. ' +
+      'The same table gives reverse as 3.990 and the teeth: first 13/45, fourth 41/37, fifth 35/32, sixth 41/31 and final drives 17/70 and 23/70, as in the model, and second 20/41, third 30/39 and reverse through 13/33 and 14/22, where the model has other teeth. ' +
+      'The other teeth, modules, helix angles, centre distances, shaft angles, the order of the gears along the shafts, the clutch plates and their clamping force are our reconstruction. The shared 4/6 gear has 41 teeth: then 37/41 gives 0.90 and 31/41 gives 0.76, and the second pair reaches its shaft through a profile shift. ' +
       'The Golf GTD has a stronger version of the EA288, which the site\'s engine catalogue lacks: the page\'s sound and lab run on the 150 hp 2.0 TDI EA288 (CRBC), so the torques in its shifts are lower than a GTD\'s.',
   },
   'dct/porsche-718-cayman-gt4': {
     verifyNote:
       'That seventh gear of the 718 Cayman GT4\'s PDK is shorter, 0.71 instead of the 0.62 of the other 718s with PDK, and that the torque rises to 430 N·m with PDK, is Porsche\'s. ' +
-      'All the ratios 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88 / 0.71, the reverse 3.55 and the overall final drive 3.62 are in Porsche\'s technical data of the 718 Spyder with PDK, the GT4\'s twin with the same 309 kW engine and the same box. We found no Porsche sheet for the GT4 with PDK itself; an owners\' forum gives the same figures for it. ' +
+      'All the ratios 3.91 / 2.29 / 1.65 / 1.30 / 1.08 / 0.88 / 0.71, the reverse 3.55 and the overall final drive 3.62 are in Porsche\'s technical data of the 718 Cayman GT4 with PDK. ' +
       'Porsche does not say how 3.62 splits between a constant pair and the crown wheel and pinion: we took the constant pair 23/25 = 0.92, as in the eight-speed PDK, and a 59/15 crown wheel and pinion, which together give 3.62. ' +
       'We took the clutch diameters of 202 and 153 mm from the 991\'s PDK. The shafts, teeth, modules, helix angles, centre distances and the order of the gears are our reconstruction.',
   },

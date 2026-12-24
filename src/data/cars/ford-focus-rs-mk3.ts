@@ -15,6 +15,8 @@
 // from the silhouette, and the timing end on the car's right, usual for Ford's transverse four-cylinder engines.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'ford-focus-rs-mk3',
@@ -44,18 +46,5 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.8, 0.74], cowl: [-0.3, 1.0], roofX: [-1.32, -2.35] },
   },
   published: { vmaxKmh: 266, vmaxLimited: false, vmaxGear: null, zeroTo100S: 4.7 },
-  sources: [
-    'https://web.archive.org/web/20220323235442/https://media.ford.com/content/dam/fordmedia/Europe/documents/productReleases/Focus%20RS/FocusRS_TechnicalSpecifications_EU.pdf',
-    'https://media.ford.com/content/fordmedia/feu/en/news/2015/09/16/ford-reveals-all-new-focus-rs-sprints-to-100-km-h-in-4-7-seconds.html',
-    'https://www.epa.gov/sites/default/files/2018-06/17tstcar-2018-05-30.xlsx',
-  ],
-  unverified: [
-    'mount.front',
-    'body.frontShare',
-    'body.cgHeightM',
-    'dimensions.frontOverhangM',
-    'dimensions.rearOverhangM',
-    'dimensions.groundClearanceM',
-    'dimensions.profile',
-  ],
+  ...statedOf(STATED, 'ford-focus-rs-mk3'),
 };

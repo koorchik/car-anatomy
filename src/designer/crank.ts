@@ -60,7 +60,7 @@ export interface FiringPlan {
   intervals: number[];
 }
 
-/** Firing order and gaps that follow from the crank table. Two cylinders may fire together: their gap is 0. */
+/** Firing order and gaps that follow from the crank table. Two cylinders may fire together: their gap is 0. @source engines/firing */
 export function firingFromCrank(d: Design, throws: CrankThrow[]): FiringPlan {
   const fires = throws.map((t, i) => {
     const n = i + 1;
@@ -76,7 +76,7 @@ export function firingFromCrank(d: Design, throws: CrankThrow[]): FiringPlan {
   return { order: fires.map((f) => f.n), intervals };
 }
 
-/** The table that fires the given order at evenly spaced intervals. */
+/** The table that fires the given order at evenly spaced intervals. @source engines/firing */
 function evenThrows(d: Design, order: number[]): CrankThrow[] {
   const step = 720 / d.cylinders;
   const throws: CrankThrow[] = Array.from({ length: d.cylinders }, () => ({ pin: 0, turn: 0 }));
@@ -87,7 +87,7 @@ function evenThrows(d: Design, order: number[]): CrankThrow[] {
   return throws;
 }
 
-/** Small deterministic generator, so the same design always gets the same firing order. */
+/** Small deterministic generator, so the same design always gets the same firing order. @source engines/order-search */
 const seeded = (seed: number): (() => number) => {
   let s = seed | 1;
   return () => {
@@ -98,6 +98,7 @@ const seeded = (seed: number): (() => number) => {
   };
 };
 
+/** @source engines/order-search */
 const probeSpec = (d: Design, order: number[]): EngineSpec => {
   const step = 720 / d.cylinders;
   return {
@@ -133,7 +134,7 @@ const probeSpec = (d: Design, order: number[]): EngineSpec => {
   };
 };
 
-/** Residual shake in closed form, each cylinder at its own crank angle of firing. Fast enough to call thousands of times. */
+/** Residual shake in closed form, each cylinder at its own crank angle of firing. Fast enough to call thousands of times. @source engines/order-search */
 const shakeCost = (alphas: number[], fires: number[], zOf: number[], lambda: number): number => {
   const sum = { f1: [0, 0], f2p: [0, 0], f2m: [0, 0], m1: [0, 0], m2p: [0, 0], m2m: [0, 0] };
   alphas.forEach((alpha, i) => {
@@ -155,7 +156,7 @@ const shakeCost = (alphas: number[], fires: number[], zOf: number[], lambda: num
   return size(sum.f1) * 3 + (size(sum.f2p) + size(sum.f2m)) * 2 + size(sum.m1) + (size(sum.m2p) + size(sum.m2m)) * 0.7;
 };
 
-/** Neighbours firing one after the other load the crank and the block at one place: a small cost, below any shake. */
+/** Neighbours firing one after the other load the crank and the block at one place: a small cost, below any shake. @source engines/order-search */
 const neighbourCost = (order: number[]): number => {
   let neighbours = 0;
   for (let i = 0; i < order.length; i++) {
@@ -168,7 +169,7 @@ const neighbourCost = (order: number[]): number => {
 const orderCost = (d: Design, order: number[], zOf: number[], step: number, lambda: number): number =>
   shakeCost(order.map((n) => axisAngle(d, n) * DEG), order.map((_, i) => i * step), order.map((n) => zOf[n - 1]!), lambda) + neighbourCost(order);
 
-/** Cylinder positions along the crank, in cylinder pitches. */
+/** Cylinder positions along the crank, in cylinder pitches. @source engines/order-search */
 const positions = (d: Design): number[] => {
   const order = Array.from({ length: d.cylinders }, (_, i) => i + 1);
   const engine = buildEngine(probeSpec(d, order));
@@ -180,10 +181,11 @@ const positions = (d: Design): number[] => {
  * run on every step of a slider, so its answers are kept; and since many orders balance almost alike, the last
  * millimetre of a stroke picks another of them. So an answer reads nothing its key does not hold: the crank of a
  * design, and of its link, then never depends on which designs were opened before it, nor flips as the stroke moves.
+ * @source engines/order-search
  */
 const nominal = (d: Design): Design => ({ ...d, bore: 86, stroke: 86, rodLength: 145, tilt: 0 });
 
-/** What the search of an order reads: the bank angle in steps of five degrees, about which the best order holds. */
+/** What the search of an order reads: the bank angle in steps of five degrees, about which the best order holds. @source engines/order-search */
 const orderDesign = (d: Design): Design => ({ ...nominal(d), veeAngle: 5 * Math.round(d.veeAngle / 5) });
 
 /** Everything the axes of the cylinders come from. */
@@ -194,6 +196,7 @@ const orderCache = new Map<string, number[]>();
 /**
  * Finds a firing order for even firing with the least shake, by hill climbing from random starts, and up to eight
  * cylinders by trying them all. A new term in the cost needs the same check: the climb alone gets stuck.
+ * @source engines/order-search
  */
 export function balancedOrder(design: Design): number[] {
   const d = orderDesign(design);
@@ -321,6 +324,7 @@ function* arrangements(values: number[]): Generator<number[]> {
 /**
  * Sets of pin angles, one pin per row, that fire a two-bank engine evenly, in steps of 720/n. Each angle of the crank
  * takes two firings, a turn apart: from a pin on its own angle for the first bank, or from the pin the bank angle away.
+ * @source engines/firing
  */
 function evenPinSets(d: Design): number[][] {
   const n = d.cylinders;
@@ -378,7 +382,7 @@ function pickTurns(d: Design, pins: number[]): CrankThrow[] {
   return best;
 }
 
-/** The same crank, turned so that the cycle starts with cylinder 1 firing. */
+/** The same crank, turned so that the cycle starts with cylinder 1 firing. @source engines/firing */
 function fromFirst(d: Design, throws: CrankThrow[]): CrankThrow[] {
   const fires = throws.map((t, i) => mod(axisAngle(d, i + 1) - t.pin, 360) + t.turn * 360);
   return fires.map((f, i) => {
@@ -429,7 +433,7 @@ function sharedPins(design: Design): SharedPins | null {
   return found;
 }
 
-/** Even firing with the least shake. Two rods share a pin where that costs no balance, and always in a V180, which is built so. */
+/** Even firing with the least shake. Two rods share a pin where that costs no balance, and always in a V180, which is built so. @source engines/firing */
 function evenPreset(design: Design): CrankThrow[] {
   if (!['vee', 'flatvee'].includes(design.layout)) return evenThrows(design, balancedOrder(design));
   // Both are weighed on the same nominal engine; the pins themselves follow from the angles alone.
@@ -443,7 +447,7 @@ function evenPreset(design: Design): CrankThrow[] {
   return shared.cost <= freeCost + 0.02 ? shared.throws : free;
 }
 
-/** Fills the crank table for a preset. `custom` keeps what is there. */
+/** Fills the crank table for a preset. `custom` keeps what is there. @source engines/firing */
 export function crankForPreset(d: Design, preset: CrankPreset): CrankThrow[] {
   const n = d.cylinders;
   switch (preset) {

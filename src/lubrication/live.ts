@@ -30,6 +30,7 @@ export interface Accel3<F extends 'car' | 'body'> extends Along<F> {
  * body it is Rᵀ·f with R the body's turn (pitch about the left axis after roll about the forward one), and the
  * accelerations that give the same felt gravity come back out. In a left turn the body rolls out to the right (left
  * side up), so the felt load across the engine grows by about g·sin(roll).
+ * @source lubrication/body-felt
  */
 export function bodyFelt(ax: MetresPerS2, ay: MetresPerS2, av: MetresPerS2, roll: Radians, pitch: Radians, out: Accel3<'body'>): Accel3<'body'> {
   const fx = -ax;

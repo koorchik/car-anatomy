@@ -69,6 +69,7 @@ export interface SteerSetup {
 }
 export type SteerNumber = Exclude<keyof SteerSetup, 'intermediate'>;
 
+/** @source drivetrains/panel-ranges */
 export const STEER_RANGES: Readonly<Record<SteerNumber, { min: number; max: number; step: number }>> = {
   leftLengthMm: { min: 240, max: 400, step: 10 },
   leftDiameterMm: { min: 18, max: 34, step: 0.5 },
@@ -76,7 +77,7 @@ export const STEER_RANGES: Readonly<Record<SteerNumber, { min: number; max: numb
 };
 const NUMBERS = Object.keys(STEER_RANGES) as SteerNumber[];
 
-/** Diameter of the intermediate shaft, mm [estimate: no maker's figure; it is made stiffer than the halfshaft behind it]. */
+/** Diameter of the intermediate shaft, mm [estimate: no maker's figure; it is made stiffer than the halfshaft behind it]. @source drivetrains/intermediate-shaft */
 export const INTERMEDIATE_MM = 35;
 
 /** The car as made. That it has an intermediate shaft is the drivetrain record's estimate. */
@@ -127,7 +128,7 @@ export function shaftsOf(axle: SteerAxle, setup: SteerSetup): SteerShafts {
   };
 }
 
-/** The diameter of the left halfshaft, mm, at which both sides wind up alike. */
+/** The diameter of the left halfshaft, mm, at which both sides wind up alike. @source drivetrains/numerics */
 export function evenDiameterMm(axle: SteerAxle, setup: SteerSetup): number {
   const { spanM, stiffness } = shaftsOf(axle, setup);
   return (stiffness[1] / shaftTorsion(1, spanM[0])) ** 0.25;
@@ -151,6 +152,7 @@ export interface SteerBias {
 /**
  * The difference of the side gears' speeds at which the device's friction is fully up, rad/s: 6.4 rpm, read off the
  * paper's Figure 8 (below it the bias grows in proportion). Honda's figure is of one differential on its rig.
+ * @source drivetrains/torque-steer-bias
  */
 export const FULL_BIAS_RAD_S = (6.4 * 2 * Math.PI) / 60;
 
@@ -175,7 +177,7 @@ export interface SteerMoment {
 
 export const newSteerMoment = (): SteerMoment => ({ nm: [0, 0], bend: [0, 0], windRadS: 0, bias: 1, jointNm: [0, 0], pullNm: [0, 0], jointN: 0, pullN: 0, rackN: 0 });
 
-/** T_left − T_right of an axle carrying `totalNm` whose torque changes by `slope`, N·m/s. */
+/** T_left − T_right of an axle carrying `totalNm` whose torque changes by `slope`, N·m/s. @source drivetrains/torque-steer */
 export function torqueDifference(totalNm: number, slope: number, [left, right]: Readonly<Pair>, bias: SteerBias): number {
   const locked = (totalNm * (left - right)) / (left + right);
   const ratio = totalNm < 0 ? bias.coast : bias.drive;
@@ -189,7 +191,7 @@ export function torqueDifference(totalNm: number, slope: number, [left, right]: 
   return -Math.sign(wind) * Math.min(held, Math.abs(locked));
 }
 
-/** One moment by the paper's equations (1)–(3) and (7)–(11), written into `out`. */
+/** One moment by the paper's equations (1)–(3) and (7)–(11), written into `out`. @source drivetrains/torque-steer */
 export function steerAt(axle: SteerAxle, shafts: SteerShafts, bias: SteerBias, offsetM: number, totalNm: number, slope: number, travelM: Readonly<Pair>, out: SteerMoment): SteerMoment {
   const difference = torqueDifference(totalNm, slope, shafts.stiffness, bias);
   out.nm[0] = (totalNm + difference) / 2;
@@ -240,6 +242,7 @@ export const steerBias = (drive: number, coast: number, preloadNm: number): Stee
  * The run ends while the clutch still slips this much, rad/s. Once it locks the driveline swings faster than the samples
  * show, and the slope of the torque, which the whole split hangs on, is noise. The Civic as made locks
  * a little after STEER_LAUNCH ends; one with more weight in front sooner.
+ * @source drivetrains/numerics
  */
 export const SLIP_LEFT_RAD_S = 20;
 
@@ -293,7 +296,7 @@ export function sampleSteer(run: SteerRun, t: number, out: SteerMoment): SteerMo
   return steerAt(run.axle, run.shafts, run.bias, run.offsetM, lerp(run.totalNm, i, f), lerp(run.slope, i, f), between, out);
 }
 
-/** The launch the scene plays: the clutch bites, the torque rises and settles, before the first gear change. */
+/** The launch the scene plays: the clutch bites, the torque rises and settles, before the first gear change. @source drivetrains/numerics */
 export const STEER_LAUNCH = Object.freeze({ kind: 'launch' as const, toKmh: 200, toM: 0, maxS: 1.5 });
 
 /** Whether first gear holds through the record: a change of gear jerks the torque faster than the samples show. */

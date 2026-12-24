@@ -18,7 +18,7 @@ import { resolveChassis } from './constraints.ts';
 
 export const PITCH_CAMARO_ID = 'chevrolet-camaro-ss-gen6';
 
-/** The EPA test car's axle ratio (the record's roadLoad.source). */
+/** The EPA test car's axle ratio (the record's roadLoad.source). @source suspension/camaro-axle-ratio */
 const CAMARO_FINAL_DRIVE = 3.73;
 
 const camaroRecord = (): CarRecord => CARS[PITCH_CAMARO_ID]!;

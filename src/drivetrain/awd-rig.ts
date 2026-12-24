@@ -67,23 +67,27 @@ export interface RigFrame {
   decoupled?: boolean;
 }
 
-/** The scene's step, s, the engine's held speed, rpm, and the clutch's closing time, s (the core tests' launch). */
+/** The scene's step, s, the engine's held speed, rpm, and the clutch's closing time, s (the core tests' launch). @source drivetrains/numerics */
 export const AWD_RIG_STEP = 1 / 3000;
+/** @source drivetrains/rig-drivers */
 export const AWD_RIG_RPM = 2000;
+/** @source drivetrains/rig-drivers */
 export const AWD_CLUTCH_CLOSE_S = 1.5;
-/** On a grade the rear brakes hold the car this long, s (drivetrain-awd: the front is spinning before it is let go). */
+/** On a grade the rear brakes hold the car this long, s (drivetrain-awd: the front is spinning before it is let go). @source drivetrains/rig-drivers */
 export const AWD_HILL_HOLD_S = 3;
 /**
  * The Torsen centre of the comparison: 50:50 gears that give the axle with grip up to three times the other's torque, the
  * 75 % Audi states for the Torsen of its first cars, the 80 quattro of 1986 (docs/research/drivetrains.md §6.4). Its later
  * centres, the planetary ones with up to 80 and 85 %, are not 50:50.
+ * @source drivetrains/torsen-centre
  */
 export const TORSEN_TBR = 3;
-/** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. */
+/** The comparison coupling on a car with centre gears: capacity at the gearbox output, N·m, and lag, s [estimates]. @source drivetrains/comparison-coupling */
 export const DEMO_COUPLING = { maxNm: 1200, lagS: 0.15, control: 'slip' } as const;
 /** The time of the engine's mean torque (AwdRig.meanDrive), s [illustration]. */
 const ENGINE_MEAN_S = 1;
 const KEEP_ENGINE = Math.exp(-AWD_RIG_STEP / ENGINE_MEAN_S);
+/** @source drivetrains/rig-drivers */
 const HOLD_NM = 4000;
 const RAD = Math.PI / 30;
 const SLOTS = [FL, FR, RL, RR] as const;
@@ -119,6 +123,7 @@ export function ownCentreMode(ad: AwdDrive): CentreMode {
  * The viscous coupling a page puts between the axles. No maker publishes these [estimates]: the coefficient gives the
  * front axle about 200 N·m while the rear one spins on ice in first, and the heat capacity is that of the plates and
  * the fluid alone, so that the hump comes after a couple of seconds of such slip.
+ * @source drivetrains/viscous-figures
  */
 export const DEMO_VISCOUS = { kind: 'viscous', nmPerRadS: 5, hump: { maxNm: 700, onK: 40, offK: 15, heatJPerK: 300, coolingS: 20 } } as const;
 
@@ -237,6 +242,7 @@ export const newAwdAngles = (): AwdAngles => ({
 /**
  * The scene: one AWD car, rebuilt when the centre device or the axle differentials change, standing until it is told
  * to go. The grounds, the grade and the range keep the motion going; a new device starts again from rest.
+ * @source drivetrains/rig-drivers
  */
 export class AwdRig {
   private readonly o: AwdRigOptions;

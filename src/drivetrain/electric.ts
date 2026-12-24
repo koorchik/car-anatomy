@@ -34,6 +34,7 @@ export const REAR_MOTOR = REAR + MOTOR;
  * Rotor inertia per N·m of peak torque, kg·m²/(N·m), for a motor whose rotor nobody weighed [estimate: the Prius 3's
  * MG2 from ORNL's teardown, 0.0237 kg·m² at 207 N·m (src/data/gearboxes/power-split.ts); torque and inertia both grow
  * with the length of a rotor of one diameter].
+ * @source drivetrains/rotor-inertia
  */
 export const ROTOR_INERTIA_PER_NM = 0.0237 / 207;
 export { REDUCTION_MESHES };

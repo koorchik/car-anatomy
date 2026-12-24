@@ -23,12 +23,14 @@ import { designCorner, TYPICAL_RWD, type PageCar, type SuspensionPage } from './
 /** A bar as the scene offers it: none, the car's own, a thick one (THICK_BAR_MM), or a diameter in mm. */
 export type BarChoice = 'none' | 'factory' | 'thick' | number;
 
-/** The thick bar: 26 mm, the size the chassis tests and the research's hot hatch use (docs/suspension-model.md). */
+/** The thick bar: 26 mm, the size the chassis tests and the research's hot hatch use (docs/suspension-model.md).
+ *  @source suspension/typical-bars */
 export const THICK_BAR_MM = 26;
-/** Diameters the number field takes, mm: the designer's range (constraints.ts), 0 for none. */
+/** Diameters the number field takes, mm: the designer's range (constraints.ts), 0 for none.
+ *  @source suspension/typical-bars */
 export const BAR_RANGE_MM: readonly [number, number] = [10, 40];
 
-/** The research's hot hatch (see the header). */
+/** The research's hot hatch (see the header). @source suspension/typical-chassis */
 export const ROLL_HOT_HATCH: ChassisDesign = Object.freeze(
   resolveChassis(
     designOf(
@@ -45,7 +47,7 @@ export const rollBaseDesign = (page: SuspensionPage): ChassisDesign =>
   page.base.design ? page.base.design() : page.id === 'macpherson' ? ROLL_HOT_HATCH : TYPICAL_RWD;
 
 /** The hot hatch as the handling scene's free car takes it: that car draws independent corners only, so the twist
- *  beam gives way to a typical multilink on the same track and tyres, with no bar. */
+ *  beam gives way to a typical multilink on the same track and tyres, with no bar. @source suspension/typical-chassis */
 export const HANDLING_HOT_HATCH: ChassisDesign = Object.freeze(
   resolveChassis(
     withAxle(ROLL_HOT_HATCH, 'R', typicalAxleWith('multilink', 'R', { trackMm: 1440, tyreWidthMm: 225, tyreAspect: 40, rimIn: 18, barMm: 0, damper: 'sport', camberDeg: -1.5 })),
@@ -128,7 +130,7 @@ const NHTSA_ROW: Record<string, string> = { 'mercedes-190-w201': '1987 Mercedes 
 export type InertiaSource = 'nhtsa' | 'maker' | 'estimate';
 
 /** The chassis spec of a design for the scene: the catalogue's, with NHTSA's inertias where NHTSA measured the car
- *  (scaled to the design's mass, as to-spec.ts scales a record's). */
+ *  (scaled to the design's mass, as to-spec.ts scales a record's). @source suspension/typical-chassis */
 export function rollSpec(design: ChassisDesign, carId: string | null): ChassisSpec {
   const spec = catalogueChassis(design);
   const row = carId ? NHTSA_CARS.find((r) => r.car === NHTSA_ROW[carId]) : undefined;
@@ -141,6 +143,7 @@ export const inertiaSource = (spec: ChassisSpec): InertiaSource => spec.body.ine
 
 /** Axles already tabulated, by their geometry and where their bar links sit: a bar's diameter is not in the tables. */
 const AXLES = new Map<string, ChassisAxle>();
+/** @source suspension/numerics */
 const AXLE_CACHE_MAX = 24;
 
 function cachedAxle(axle: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null): ChassisAxle {

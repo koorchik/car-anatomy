@@ -72,7 +72,7 @@ export interface StopSetup {
   /** The electronics for this car; none by default. */
   electronics?: (car: UnitCar) => readonly BrakeController[];
   fromMs: Ms;
-  /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
+  /** Each wheel's surface as a share of dry friction (roadShare); dry by default. */
   surfaceMu?: ArrayLike<number>;
   /** What each wheel ploughs up on a loose surface when it slides (SURFACE_PLOUGH); nothing by default. */
   plough?: ArrayLike<number>;

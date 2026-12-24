@@ -64,6 +64,7 @@ export interface WishboneIntent {
 /**
  * Defaults of a road car. Front: steered, undriven (a rear-drive car); rear: driven. Every number is typical geometry
  * tuned to the research ranges, not taken from a car.
+ * @source suspension/wishbone-typical
  */
 export function wishboneDefaults(axle: 'front' | 'rear'): WishboneIntent {
   const front = axle === 'front';
@@ -94,7 +95,7 @@ export function wishboneDefaults(axle: 'front' | 'rear'): WishboneIntent {
   };
 }
 
-/** Wheel travel from design to the bump stop, m, as on the strut page: typical. */
+/** Wheel travel from design to the bump stop, m, as on the strut page: typical. @source suspension/travel-range */
 export const BUMP_STOP_TRAVEL_M = 0.08;
 
 /** Hardpoints shared by the double wishbone and the multilink: the two virtual (or real) ball joints, the arms' body
@@ -109,7 +110,8 @@ export interface WishboneFrame {
   tieRodKnuckle: Vec3;
 }
 
-/** The ball joints, arms and steering axis of the intent (no tie-rod inner point yet). */
+/** The ball joints, arms and steering axis of the intent (no tie-rod inner point yet).
+ *  @source suspension/wishbone-typical */
 export function wishboneFrame(it: WishboneIntent): WishboneFrame {
   const half = it.trackM / 2;
   const r = it.wheelCentreZM;
@@ -150,6 +152,7 @@ export function wishboneFrame(it: WishboneIntent): WishboneFrame {
  * slope over ±10 mm of travel is zero). Height sets the first, the rod's length (the joint's y) the second, so a 2×2
  * Newton on (y, z) finds it; it starts from the classic drawing, the front-view line through the arms' inner pivots.
  * `build` makes the axle for a trial inner point (a joint on the body).
+ * @source suspension/wishbone-typical
  */
 export function zeroBumpSteerInner(
   frame: WishboneFrame,
@@ -210,7 +213,7 @@ export function zeroBumpSteerInner(
 }
 
 /** The halfshaft of a driven corner: outer joint on the hub axis nearest the steering axis, inner joint level with it
- *  at `diffOutputYM` from the centre line. GKN limits as on the strut page. */
+ *  at `diffOutputYM` from the centre line. GKN limits as on the strut page. @source suspension/wishbone-typical */
 export function halfshaftFor(W: Vec3, axisGround: Vec3, axisDir: Vec3, diffOutputYM: number): HalfshaftSpec {
   // The point of the hub axis (W, ŷ) nearest the steering axis.
   const d: Vec3 = [0, 1, 0];
@@ -244,7 +247,8 @@ export function finishElements(spec: AxleSpec, wheelRateNm: number): AxleSpec {
   };
 }
 
-/** The coilover on the lower arm: 65 % of the way out from its pivot axis, leaning in by 12° and 0.38 m long. */
+/** The coilover on the lower arm: 65 % of the way out from its pivot axis, leaning in by 12° and 0.38 m long.
+ *  @source suspension/wishbone-typical */
 export function coiloverOnArm(arm: Wishbone): { body: Vec3; wheel: Vec3 } {
   const centre = scale(add(arm.front, arm.rear), 0.5);
   const wheel = add(centre, scale(sub(arm.ball, centre), 0.65));
@@ -253,7 +257,7 @@ export function coiloverOnArm(arm: Wishbone): { body: Vec3; wheel: Vec3 } {
   return { body, wheel };
 }
 
-/** A double wishbone corner from its intent. */
+/** A double wishbone corner from its intent. @source suspension/wishbone-typical */
 export function doubleWishbone(it: WishboneIntent): AxleSpec {
   const f = wishboneFrame(it);
   const coil = coiloverOnArm(f.lower);

@@ -11,6 +11,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'chevrolet-corvette-z06-c8',
@@ -28,6 +30,5 @@ export const CAR: CarRecord = {
   roadLoad: { a: 163.7, b: 7.244, c: 0.392, source: 'EPA test car list MY2023 (23-testcar-2024-05-17_0.xlsx): CORVETTE Z06, 5.5 L, 8DCT, vehicle 551PYE2173' },
   aero: null,
   published: { vmaxKmh: 314, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
-  sources: ['https://en.wikipedia.org/wiki/Chevrolet_Corvette_(C8)', 'https://www.caranddriver.com/reviews/a41411338/2023-chevrolet-corvette-z06-by-the-numbers/', 'https://news.gm.com/home.detail.html/Pages/news/us/en/2021/oct/1026-corvette-z06.html', 'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx'],
-  unverified: ['massKg', 'massBasis', 'body.frontShare', 'body.cgHeightM', 'roadLoad', 'published.vmaxLimited'],
+  ...statedOf(STATED, 'chevrolet-corvette-z06-c8'),
 };

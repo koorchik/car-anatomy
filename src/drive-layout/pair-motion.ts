@@ -15,13 +15,13 @@ import { PeakSlip } from './overlay-frame.ts';
 
 /** How far a slippery start goes, m. */
 export const START_M = 100;
-/** Two starts nearer than this over the 100 m are no clear difference, s [our choice: what a driver's own start differs by from one try to the next is more]. */
+/** Two starts nearer than this over the 100 m are no clear difference, s [our choice: what a driver's own start differs by from one try to the next is more]. @source drivetrains/pair-motion */
 export const EVEN_S = 0.1;
-/** Nor are two answers to the gas nearer than this, degrees [our choice, as the corner scene has it: less than a driver would name]. */
+/** Nor are two answers to the gas nearer than this, degrees [our choice, as the corner scene has it: less than a driver would name]. @source drivetrains/pair-motion */
 export const EVEN_DEG = 0.3;
-/** Two axles that let go within this let go together, s. */
+/** Two axles that let go within this let go together, s. @source drivetrains/pair-motion */
 export const TOGETHER_S = 0.05;
-/** An axle with less than this share of the thrust pulls next to nothing. */
+/** An axle with less than this share of the thrust pulls next to nothing. @source drivetrains/pair-motion */
 export const HARDLY_PULLS = 0.1;
 
 const DEG = 180 / Math.PI;
@@ -56,7 +56,7 @@ export function firstSlips({ sampleS, front, rear }: SlipHistory): readonly [num
   return [first(front), first(rear)];
 }
 
-/** A wheel that holds for less than this between two slips has not stopped slipping, s [our choice]. */
+/** A wheel that holds for less than this between two slips has not stopped slipping, s [our choice]. @source drivetrains/pair-motion */
 const REST_S = 0.2;
 /** How long each axle's first slip lasts, s: as the clutch bites, a wheel may let go for a moment and roll on; null for an axle that never slips. */
 export function firstSlipLasts({ sampleS, front, rear }: SlipHistory): readonly [number | null, number | null] {
@@ -128,8 +128,9 @@ export function gripUse(record: K2Record, tyre: MfSet, mu: number, fromS: number
   return [0, 1].map((a) => (most[a]! > 0 ? Math.min(1, Math.max(0, given[a]! / most[a]!)) : 0)) as [number, number];
 }
 
-/** An axle that gives this share of its grip is at its limit; a car whose other axle gives less than IDLE_USE of that has grip to spare there [our choices]. */
+/** An axle that gives this share of its grip is at its limit; a car whose other axle gives less than IDLE_USE of that has grip to spare there [our choices]. @source drivetrains/pair-motion */
 const FULL_USE = 0.8;
+/** @source drivetrains/pair-motion */
 const IDLE_USE = 0.75;
 /** The axle that leaves grip unused while the other one is at its limit; null when both pull alike or neither is there. */
 export function idleAxle({ use: [front, rear] }: Pick<StartResult, 'use'>): 'front' | 'rear' | null {
@@ -138,7 +139,7 @@ export function idleAxle({ use: [front, rear] }: Pick<StartResult, 'use'>): 'fro
   return front < rear ? 'front' : 'rear';
 }
 
-/** The clutch is in and the first jolt is over by then, s. */
+/** The clutch is in and the first jolt is over by then, s. @source drivetrains/pair-motion */
 const UNDER_WAY_S = 0.5;
 
 /** @param couplingNm The most the car's coupling holds, N·m; null: it has none. */

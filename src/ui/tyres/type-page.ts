@@ -25,7 +25,7 @@ import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { patchStateOf } from './patch-reading.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { allowed, queryOf, TELLING_KMH, type CompareState } from './state.ts';
-import { typeArticleHtml, typeModelHtml } from './type-article.ts';
+import { showAttackLink, typeArticleHtml, typeModelHtml } from './type-article.ts';
 import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
 import { TYPE_SCENES, typeSceneModule } from './type-scenes.ts';
 import { esc, sizeText } from './words.ts';
@@ -232,6 +232,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     // On a dry road the chain has no word for the tread, and the scene does: a worn one holds a little more there.
     const { touched } = this;
     this.chain.show(touched && touched !== 'tread' ? controlChain(state, touched, kmhToMps(TELLING_KMH.dry)) : null);
+    showAttackLink(this.ctx.slots.root.querySelector('#typ-attack'), this.type, state.car);
     this.showTitle();
   }
 

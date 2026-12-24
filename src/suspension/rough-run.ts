@@ -18,14 +18,16 @@ import type { CornerSpec } from './spec.ts';
 import { tyreAt, type Tyre } from '../vehicle/tyre.ts';
 
 export const ROAD_CLASSES: readonly RoadClass[] = ['A', 'B', 'C', 'D'];
-/** Unsprung masses of step 4, kg (the plan's choice; the page corner's own is 40). */
+/** Unsprung masses of step 4, kg (the plan's choice; the page corner's own is 40). @source suspension/obstacles */
 export const ROUGH_UNSPRUNG_KG: readonly number[] = [30, 40, 50, 60];
-/** Limits of the speed control, km/h: the plan's 90 (step 1) and 140 (step 3) inside them. */
+/** Limits of the speed control, km/h: the plan's 90 (step 1) and 140 (step 3) inside them.
+ *  @source suspension/obstacles */
 export const ROUGH_SPEED_KMH: readonly [number, number] = [20, 140];
 /** The road's seed: fixed, so a change of the setup is compared on the same road. */
 export const ROUGH_SEED = 1;
-/** Seconds the run measures, after ROUGH_SETTLE_S from rest that it does not. */
+/** Seconds the run measures, after ROUGH_SETTLE_S from rest that it does not. @source suspension/obstacles */
 export const ROUGH_RUN_S = 20;
+/** @source suspension/numerics */
 export const ROUGH_SETTLE_S = 2;
 
 export interface RoughScene {
@@ -34,9 +36,9 @@ export interface RoughScene {
   unsprungKg: number;
 }
 
-/** What the page opens with (step 1): class B at 90 km/h on the corner's own 40 kg wheel. */
+/** What the page opens with (step 1): class B at 90 km/h on the corner's own 40 kg wheel. @source suspension/obstacles */
 export const ROUGH_DEFAULT: RoughScene = { roadClass: 'B', speedKmh: 90, unsprungKg: 40 };
-/** Step 3: a broken road at 140 km/h, where the wheel starts leaving it. */
+/** Step 3: a broken road at 140 km/h, where the wheel starts leaving it. @source suspension/obstacles */
 export const ROUGH_BROKEN: Pick<RoughScene, 'roadClass' | 'speedKmh'> = { roadClass: 'C', speedKmh: 140 };
 
 /** A scene with every field valid (a link may carry anything). */
@@ -171,7 +173,7 @@ export class RoughRun {
 
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Damping ratios of the sweep: 0.05 to 1 by 0.025 (the chart's axis). */
+/** Damping ratios of the sweep: 0.05 to 1 by 0.025 (the chart's axis). @source suspension/obstacles */
 export const SWEEP_ZETAS: readonly number[] = Array.from({ length: 39 }, (_, i) => 0.05 + i * 0.025);
 
 /** The frequency-domain triangle over the damping, for one corner, road and speed. */

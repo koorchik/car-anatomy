@@ -106,6 +106,7 @@ function angleSwing(ripple: number[], dt: number): number {
  * The car of `records` idling in neutral with the clutch up and `damper` between the crank and the gearbox. A dual-mass
  * flywheel's secondary comes on top of the engine's flywheel, as in the gearbox designer (docs/gearbox-model.md, the
  * primary mass).
+ * @source gearboxes/flywheel-at-idle
  */
 export function idleTrace(records: CarDriveRecords, spec: EngineSpec, damper: DamperDef, o: IdleOptions = {}): IdleTrace {
   const map = mapWithRipple(records.map, spec);

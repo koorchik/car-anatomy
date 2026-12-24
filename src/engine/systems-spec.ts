@@ -96,7 +96,7 @@ const specLitres = (spec: EngineSpec): number => {
   return ((Math.PI / 4) * spec.bore * spec.bore * spec.stroke * spec.cylinders) / 1e6;
 };
 
-/** The spec's systems, or the usual ones for its fuel and aspiration, for specs written by hand in tests. */
+/** The spec's systems, or the usual ones for its fuel and aspiration, for specs written by hand in tests. @source lubrication/systems-defaults */
 export function systemsOf(spec: EngineSpec): SystemsSpec {
   if (spec.systems) return spec.systems;
   const diesel = spec.fuel === 'diesel';

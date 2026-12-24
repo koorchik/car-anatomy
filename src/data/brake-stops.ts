@@ -7,7 +7,7 @@
 // show how such a car stops on it, but no figure of its suspension.
 
 import { lockPoints, withRearLoad, type BrakeSplit } from '../brakes/balance.ts';
-import { tyreGrip } from '../brakes/grip.ts';
+import { roadShare, tyreGrip } from '../brakes/grip.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { CounterSteer, type HandsParams } from '../brakes/runs/mu-split.ts';
 import { FootToLock, PanelBrakes, SPLIT_PA } from '../brakes/runs/panic.ts';
@@ -18,12 +18,12 @@ import type { BrakeSpec } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
 import { Kg, Ms, RadS, type Kmh, type M, type Ms2, type N, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
-import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
+import { catalogueEntry, shodChassis } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures } from '../suspension-designer/page-cars.ts';
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { G } from '../vehicle/constants.ts';
-import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
@@ -105,7 +105,7 @@ export function brakeChassis(id: string, tyre?: TyreId, loadKg = 0): Chassis {
     if (!design || !own) throw new Error(`${id}: no chassis to brake on`);
     // The springs of a design go by the load they carry, so a loaded car here sits as an unloaded one does.
     const load = loadKg > 0 ? loadedFigures(design, loadKg) : {};
-    made = buildChassis(catalogueChassis({ ...design, ...load, tyre: tyre ?? own }));
+    made = buildChassis(shodChassis({ ...design, ...load }, tyre ?? own));
   }
   chassisMade.set(key, made);
   return made;
@@ -134,9 +134,10 @@ export function stopPartsOf(r: StopRequest): { spec: BrakeSpec; common: Omit<Sto
   const tailG = r.pedal === undefined && !r.panel && !r.split && (r.electronics === false || !spec.abs) ? tailLimitG(carBodyById(r.car)!, r.tyre, on) : null;
   const [left, right] = [under[0]!, under[1]!];
   const patchM = patchWidthM(r.car);
-  const road = r.onRoad ? { left: SURFACE_MU[left], right: SURFACE_MU[right], patchM, plough: { left: SURFACE_PLOUGH[left], right: SURFACE_PLOUGH[right], patchM } } : undefined;
+  const holds = (s: SurfaceId): number => roadShare(r.tyre ?? carBodyById(r.car)!.tyre.id, s);
+  const road = r.onRoad ? { left: holds(left), right: holds(right), patchM, plough: { left: SURFACE_PLOUGH[left], right: SURFACE_PLOUGH[right], patchM } } : undefined;
   const common: Omit<StopSetup, 'hydraulics' | 'brakes'> = {
-    chassis, surfaceMu: under.map((s) => SURFACE_MU[s]), plough: under.map((s) => SURFACE_PLOUGH[s]), road, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
+    chassis, surfaceMu: under.map(holds), plough: under.map((s) => SURFACE_PLOUGH[s]), road, fromMs: Ms(r.fromKmh / 3.6), reactionS: r.reactionS, yawRate: r.yawRate,
     electronics: r.electronics === false ? undefined : (car) => splitElectronicsOf(spec, car, { ...NO_SPLIT_CONTROL, ...r.sides }),
     hands: hands && ((car) => new CounterSteer(car, hands)),
     foot: tailG === null ? undefined : new TailFoot(PEDAL_MAX, (tailG * G) as Ms2),

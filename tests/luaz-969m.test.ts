@@ -87,8 +87,9 @@ describe('the records', () => {
   });
 
   it('say what the plant left out, and rest on its manuals', () => {
-    expect(record.unverified).toEqual(expect.arrayContaining(['teeth', 'crawler']));
-    expect(line.unverified).toEqual(expect.arrayContaining(['front.shaft', 'rear.shaft']));
+    // The teeth are picked for the plant's ratios; the gears' size and width are the site's.
+    expect(record.unverified).toEqual(expect.arrayContaining(['layout.desc.speeds[0].module', 'layout.desc.crawler.faceWidth']));
+    expect(line.unverified).toEqual(expect.arrayContaining(['front.shaft', 'rear.shaft.tubeOuterMm']));
     // The manual shows the dog and forbids moving it on the go.
     expect(line.unverified.filter((f) => f.startsWith('link'))).toEqual([]);
     expect(car.unverified).toContain('engine');

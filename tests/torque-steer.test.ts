@@ -199,7 +199,7 @@ describe('the launch', () => {
       return run;
     };
     const asMade = until(pageStock.frontShare);
-    const run = until(0.7);
+    const run = until(0.64);
     expect(run.samples).toBeLessThan(asMade.samples);
     // The rise and the settled part both fit before the lock.
     expect(run.samples * run.sampleS).toBeGreaterThan(1);

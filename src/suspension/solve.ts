@@ -22,7 +22,8 @@
 import type { AxleSpec, Vec3 } from './spec.ts';
 import { cross, dist, dot, nullSpace, perpendicular, rotateQuatBy, solveLinear, sub, unit } from './vec.ts';
 
-/** Pose layout: [tx, ty, tz, qx, qy, qz, qw, ψ]. ψ is 0 on every corner without a split knuckle. */
+/** Pose layout: [tx, ty, tz, qx, qy, qz, qw, ψ]. ψ is 0 on every corner without a split knuckle.
+ *  @source suspension/numerics */
 export const POSE_SIZE = 8;
 
 export interface SolveResult {
@@ -36,12 +37,13 @@ export interface SolveResult {
   worst: string;
 }
 
-/** Residual below which a pose counts as solved, m. */
+/** Residual below which a pose counts as solved, m. @source suspension/numerics */
 export const SOLVE_TOLERANCE_M = 1e-11;
 
-/** Largest number of unknowns (a split knuckle). */
+/** Largest number of unknowns (a split knuckle). @source suspension/numerics */
 const MAX_N = 7;
 
+/** @source suspension/corner-solver */
 export class CornerSolver {
   /** Wheel centre at design. */
   readonly c0: Vec3;

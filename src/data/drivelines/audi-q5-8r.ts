@@ -19,6 +19,7 @@
 // shaft's size; one wheel with its 235/65 R17 tyre of 1.4 kg·m².
 
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { statedDriveline } from './link-stated.ts';
 
 export const AUDI_Q5_8R: Driveline = {
   car: 'audi-q5-8r',
@@ -59,21 +60,5 @@ export const AUDI_Q5_8R: Driveline = {
       ],
     },
   },
-  sources: [
-    'https://www.audiblog.nl/2008/07/q5-in-detail',
-    'https://workshop-manuals.com/audi/q5_mk1/7_speed_dual_clutch_gearbox_0b5_s_tronic/technical_data/allocation_of_gearbox_to_engine/',
-    'https://www.audi-technology-portal.de/en/download?file=670',
-  ],
-  unverified: [
-    'front.finalDrive.kind',
-    'front.shaft',
-    'front.halfshaft',
-    'rear.finalDrive.kind',
-    'rear.shaft',
-    'rear.halfshaft',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-    'driveline.frontShaft',
-  ],
+  ...statedDriveline('audi-q5-8r'),
 };

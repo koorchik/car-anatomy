@@ -34,6 +34,7 @@ export interface ActiveScene {
   speedKmh: number;
 }
 
+/** @source suspension/obstacles */
 export const ACTIVE_SPEED_KMH: readonly [number, number] = [30, 130];
 export const ACTIVE_DEFAULT: ActiveScene = { mode: 'magneride', adaptive: 0, speedKmh: 60 };
 
@@ -49,6 +50,7 @@ export function clampActive(s: Partial<ActiveScene>): ActiveScene {
 /**
  * The road: a smooth ISO 8608 class A surface with, along 220 m, a long swell, a hump, three swells about as long as
  * the body's wave at town speed, and a pothole. Fixed, so two modes meet the same road.
+ * @source suspension/obstacles
  */
 export const ACTIVE_EVENTS: readonly RoadEvent[] = [
   { kind: 'bump', atM: 30, lengthM: 10, heightM: 0.04 },
@@ -58,9 +60,12 @@ export const ACTIVE_EVENTS: readonly RoadEvent[] = [
   { kind: 'bump', atM: 124, lengthM: 12, heightM: 0.03 },
   { kind: 'pothole', atM: 185, lengthM: 0.4, depthM: 0.03 },
 ];
+/** @source suspension/obstacles */
 export const ACTIVE_ROAD_M = 220;
+/** @source suspension/numerics */
 const ACTIVE_SEED = 7;
-/** Seconds the corner stands on the road before the measured part starts (it starts at rest; this only settles). */
+/** Seconds the corner stands on the road before the measured part starts (it starts at rest; this only settles).
+ *  @source suspension/numerics */
 export const ACTIVE_SETTLE_S = 0.5;
 
 /** The road surface and the events on it. */

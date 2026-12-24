@@ -22,6 +22,8 @@
 // silhouette.
 
 import type { ElectricCar } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/electric-cars.ts';
 
 export const CAR: ElectricCar = {
   id: 'tesla-model-3-lr-awd',
@@ -46,17 +48,5 @@ export const CAR: ElectricCar = {
     profile: { bonnetFront: [0.72, 0.66], cowl: [-0.4, 0.95], roofX: [-1.45, -1.95] },
   },
   published: { vmaxKmh: 233, vmaxLimited: true, vmaxGear: null, zeroTo100S: 4.8 },
-  sources: [
-    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-56562137-FC31-4110-A13C-9A9FC6657BF0.html',
-    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html',
-    'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-FDDB10EF-FFA9-46EB-B8CC-03614AE92B6B.html',
-    'https://www.epa.gov/sites/default/files/2018-10/18tstcar-2018-10-24.xlsx',
-    'https://web.archive.org/web/20190711213232/https://www.tesla.com/en_EU/model3',
-  ],
-  unverified: [
-    'motorCodes',
-    'body.cgHeightM',
-    'published.vmaxLimited',
-    'dimensions.profile',
-  ],
+  ...statedOf(STATED, 'tesla-model-3-lr-awd'),
 };

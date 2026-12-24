@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { roadShare } from '../src/brakes/grip.ts';
 import { DEFAULT_HANDS } from '../src/brakes/runs/mu-split.ts';
 import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { M } from '../src/brakes/units.ts';
@@ -25,7 +26,6 @@ import { fateOf, LANE_HALF_M, SplitPlayback, stills } from '../src/ui/brakes/spl
 import { clampSplit, LATE_HANDS, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
 import { differsText, splitCard, splitCompare } from '../src/ui/brakes/split-words.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
-import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
@@ -71,7 +71,7 @@ describe('the scene «A split road»', () => {
     for (let i = 1; i < record.samples - 40; i += 11) {
       const m = play.at(i * record.sampleS);
       if (!play.going) continue;
-      play.overlay(tyre.set, peak, { left: SURFACE_MU.ice, right: SURFACE_MU.dry, patchM: M(0.2) }, model.overlay);
+      play.overlay(tyre.set, peak, { left: roadShare(factoryOf('floating').tyre, 'ice'), right: 1, patchM: M(0.2) }, model.overlay);
       model.updateSplit({ t: i * record.sampleS, x: m.x, y: m.y, yaw: m.yaw, pitch: 0, angle: m.angle, steer: m.steer }, play.moments.aside);
       expect(m.x).toBeCloseTo(cell(record, i, stopCarAt('x')), 2);
       let brakes = 0;
@@ -235,7 +235,7 @@ describe('what the page says', () => {
 
   it.each(PAGES)('%s: the card’s figures are ones a road gives, though the anti-lock lets a whole side go', (page) => {
     // The better side holds by the ratio of the surfaces, a little more for the load that came forward.
-    const most = 2 * (SURFACE_MU.dry / SURFACE_MU.ice);
+    const most = 2 / roadShare(factoryOf(page).tyre, 'ice');
     for (const change of [{}, { steers: false }, { steers: false, gradual: false, splitKmh: 40 }, { selectLow: false, gradual: false }] as Array<Partial<SplitSetup>>) {
       const setup = { ...factoryOf(page), ...change };
       const play = playOf(page, change);

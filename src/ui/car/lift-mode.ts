@@ -588,8 +588,6 @@ export class LiftMode {
     const cd = this.cd!;
     if ('awd' in cd && this.axles) return this.axlesPartedText(cd, this.axles, r);
     const diff = 'awd' in cd ? cd.awd.rear.differential : cd.drive.differential;
-    // The makers of the four-wheel-drive cars publish no preload either: a record without one does not know it.
-    const unverified = 'awd' in cd || cd.drive.unverified.includes('differential.preloadNm');
     if (diff.kind === 'open') {
       return t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Вільний диференціал ділить момент навпіл, а праве колесо висить без опору, тож і лівому дістається лише тертя маточини. Так само буксує колесо в повітрі чи на льоду.');
     }
@@ -600,7 +598,8 @@ export class LiftMode {
           preload: num(preload),
         });
       }
-      return unverified
+      // Makers publish no preload: a record without one does not know it.
+      return diff.preloadNm === undefined
         ? t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0). Тримало б лише попереднє стиснення, а виробник його не називає, тож модель рахує без нього. Так само буксує колесо в повітрі чи на льоду.')
         : t('Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Гвинтовий самоблок не рятує: праве колесо висить без опору, тож блокуватися нема від чого (TBR × 0 = 0), а попереднього стиснення в нього немає. Так само буксує колесо в повітрі чи на льоду.');
     }

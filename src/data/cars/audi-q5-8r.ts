@@ -21,6 +21,8 @@
 // weight split: 55 % in front is an estimate from the engine that stands ahead of the axle.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'audi-q5-8r',
@@ -48,18 +50,5 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.72, 0.98], cowl: [-0.6, 1.16], roofX: [-1.4, -2.95] },
   },
   published: { vmaxKmh: 222, vmaxLimited: false, vmaxGear: null, zeroTo100S: 7.2 },
-  sources: [
-    'https://www.audiblog.nl/2008/07/q5-in-detail',
-    'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/audi/q5/8r/214088/',
-    'https://manualesaudi.com/AudiQ5/AudiQ52008/en_GB/onboard/o_m00560.htm',
-    'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
-    'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
-    'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
-  ],
-  unverified: [
-    'body.frontShare',
-    'body.cgHeightM',
-    'roadLoad',
-    'dimensions.profile',
-  ],
+  ...statedOf(STATED, 'audi-q5-8r'),
 };

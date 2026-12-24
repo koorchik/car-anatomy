@@ -76,6 +76,7 @@ export const laneShare = (lane: LaunchLane, splitFront: number): number | null =
  * The closed form of the limit for given friction coefficients, as thrust over weight (research §3.2):
  * μ_f·φ/(s + μ_f·k) for the front axle, μ_r·(1 − φ)/((1 − s) − μ_r·k) for the rear one, the smaller of the two; for the
  * ideal drive both at once. A thrust that would lift the front axle, φ/k, stops them all.
+ * @source drivetrains/traction-limit
  */
 export function closedForm(phi: number, k: number, muF: number, muR: number, s: number | null): { t: number; by: LimitedBy } {
   const lift = k > 0 ? phi / k : Number.POSITIVE_INFINITY;
@@ -100,13 +101,16 @@ export const textbookLimitG = (car: { frontShare: number; wheelbaseM: number; cg
 export const textbookIdealShare = (car: { frontShare: number; wheelbaseM: number; cgHeightM: number }, mu: number): number =>
   Math.max(0, car.frontShare - (mu * car.cgHeightM) / car.wheelbaseM);
 
+/** @source drivetrains/numerics */
 const TOLERANCE = 1e-9;
+/** @source drivetrains/numerics */
 const MAX_ITERATIONS = 40;
 
 /**
  * The limit on the tyres themselves, whose friction falls as their load grows. A fixed point on the axle loads: the
  * closed form with the friction at the static loads is the first guess, its thrust moves the loads, those change the
  * friction, and so on. With a constant friction the first guess is already the answer.
+ * @source drivetrains/traction-limit
  */
 export function tractionLimit(car: LaunchCar, s: number | null): TractionLimit {
   const weight = car.massKg * G;
@@ -166,7 +170,9 @@ export interface LaunchTrace {
 export const LAUNCH_SPEED = 100 / 3.6;
 /** The strip of the race, m. */
 export const LAUNCH_DISTANCE_M = 100;
+/** @source drivetrains/numerics */
 export const LAUNCH_DT = 0.01;
+/** @source drivetrains/numerics */
 const LAUNCH_MAX_S = 600;
 
 /**

@@ -4,3 +4,12 @@
 {"searched":["design.barMmF","design.barMmR"],"read":"2026-12-23","note":"Not found for the 1.4. The VR6 has bars on both axles (auto motor und sport data)."}
 {"field":"design.massKg","found":1075,"unit":"kg","doc":"adac/vw-golf-1-4-3-turer-03-96","quote":"Leergewicht (EU) | 1075 kg","verdict":"confirms","was":1075,"read":"2026-12-23"}
 {"field":"design.wheelbaseMm","found":2475,"unit":"mm","doc":"adac/vw-golf-1-4-3-turer-03-96","quote":"Radstand | 2475 mm","verdict":"confirms","was":2475,"read":"2026-12-23"}
+{"field":"design.drive","found":"Vorderrad","doc":"adac/vw-golf-1-4-3-turer-03-96","quote":"Antriebsart | Vorderrad","verdict":"confirms","was":"fwd","read":"2026-12-23"}
+{"field":["design.tyreWidthMmF","design.tyreAspectF","design.rimInF","design.tyreWidthMmR","design.tyreAspectR","design.rimInR"],"found":[175,70,13,175,70,13],"doc":"adac/vw-golf-1-4-3-turer-03-96","quote":"Reifengröße | 175/70R13T","verdict":"confirms","read":"2026-12-23"}
+{"field":"kerbMassKg","basis":"derived","from":["design.massKg"],"by":"mass on the road − 75 kg","note":"ADAC's EU weight already holds a driver of 75 kg."}
+{"field":"design.frontShare","basis":"unverified","note":"The nearest is a Golf III GL 2.0 of 1994 that NHTSA weighed; the search is above."}
+{"field":["design.trackMmF","design.trackMmR"],"basis":"unverified","note":"The nearest printed tracks are of the GTI 16V; the search is above."}
+{"field":["design.layoutF","design.layoutR"],"basis":"unverified","note":"Struts in front and a twist beam behind, as the encyclopaedia says; no document kept here says it of the 1.4."}
+{"field":["design.barMmF","design.barMmR"],"basis":"unverified","note":"No size was found for the 1.4; the typical ones stand."}
+{"field":"facts","found":"the camber and toe of the beam, welded in","doc":"workshop-manuals/specifications-for-wheel-alignment-vehicles-with-front-and-four-wheel-drive","quote":"Camber | -1° 30′ ± 10′","verdict":"confirms","read":"2026-12-23","absent":true}
+{"field":"facts","found":"the layouts of the family and the arms of the Syncro","doc":"encyclopedia/de-vw-golf-iii","verdict":"weak","read":"2026-12-23","absent":true}

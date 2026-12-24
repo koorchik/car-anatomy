@@ -9,6 +9,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const FWD_ARTICLE: LayoutArticle = {
   lead: () => t('Двигун, коробка, головна передача й диференціал зібрані попереду в один вузол. Він крутить ті самі колеса, що й повертають, а до задніх не йде жодного вала.'),
@@ -38,14 +40,5 @@ export const FWD_ARTICLE: LayoutArticle = {
     () => t('Autobianchi Primula 1964 року: коробку поставили збоку від двигуна, і тепер так будують більшість передньопривідних авто'),
   ],
   seeAlso: ['fr', 'mr', 'hang-on'],
-  sources: [
-    'https://hondanews.com/en-US/honda-automobiles/releases/2017-civic-type-r-specifications-features',
-    'https://hondanews.com/en-US/honda-automobiles/releases/2021-civic-type-r-specifications-features',
-    'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
-    'https://ik.imagekit.io/agmamedia/gt/issues/1120x/automotive-drive-concepts.pdf',
-    'https://global.honda/en/technical-review/PDF/031-1/31-1_69e.pdf',
-    'https://web.archive.org/web/20051224015449/http://www.memz.com.ua:80/html/memz-245.htm',
-    'https://uk.wikipedia.org/wiki/%D0%97%D0%90%D0%97-1102',
-    'https://en.wikipedia.org/wiki/Front-engine,_front-wheel-drive_layout',
-  ],
+  sources: allSources(statedOf(STATED, 'fwd')),
 };

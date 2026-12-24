@@ -150,7 +150,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Частка перенесення спереду': 'Front share of the load transfer',
   'Недостатня поворотність': 'Understeer',
   'Межа на скідпеді': 'Skidpad limit',
-  'Гальмівний шлях 100–0': 'Braking distance 100–0',
+  'Гальмівний шлях 100–0, ідеальна ABS': 'Braking distance 100–0, ideal ABS',
   'Межа гальмування без ABS': 'Braking limit without ABS',
   'Тангаж на гальмах': 'Pitch under braking',
   'Поріг перекидання': 'Rollover threshold',

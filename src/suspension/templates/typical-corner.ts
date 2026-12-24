@@ -8,7 +8,9 @@ import { Axle, newCornerSample } from '../kinematics.ts';
 import { dampingFromZeta, G } from '../forces.ts';
 import { TYRE_FILES, TYRE_VERTICAL } from '../../vehicle/tyre-data.ts';
 
+/** @source suspension/typical-corner */
 const SPRUNG_KG = 400;
+/** @source suspension/typical-corner */
 const UNSPRUNG_KG = 40;
 
 /** Wheel centre height of the typical corner at rest on the street tyre, m: the template intents take it. */
@@ -17,7 +19,8 @@ export function typicalWheelCentreZM(): number {
   return tyre.freeRadiusM - ((SPRUNG_KG + UNSPRUNG_KG) * G) / tyre.ktNm;
 }
 
-/** The typical corner on `axle`: its spring as the template made it, the damper set for ζ = 0.25. */
+/** The typical corner on `axle`: its spring as the template made it, the damper set for ζ = 0.25.
+ *  @source suspension/typical-corner */
 export function typicalCorner(axle: AxleSpec): CornerSpec {
   const tyre = TYRE_FILES[TYRE_VERTICAL.street];
   const a = new Axle(axle, { table: false });

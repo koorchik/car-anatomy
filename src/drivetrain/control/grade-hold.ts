@@ -4,9 +4,10 @@
 // cannot hold the speed, the map shifts back down, the lower gear gathers speed and the map shifts up again, for ever.
 // No DOM and no text: it runs on the audio thread and its state goes into the snapshot.
 
-/** The low-pass, s [estimate: over the halfshafts' swing, under the seconds a hunt takes]. */
+/** The low-pass, s [estimate: over the halfshafts' swing, under the seconds a hunt takes]. @source drivetrains/grade-hold */
 const FILTER_S = 0.5;
 
+/** @source drivetrains/grade-hold */
 export class GradeHold {
   /** The resistance now, N. */
   resistN = 0;

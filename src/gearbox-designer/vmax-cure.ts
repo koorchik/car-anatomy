@@ -36,18 +36,27 @@ export interface CureInput {
   topKmh: (i: number, overall: number) => number;
 }
 
-/** A gain below this is nothing to advise, km/h [our choice: the figures show whole ones]. */
+/** A gain below this is nothing to advise, km/h [our choice: the figures show whole ones]. @source gearboxes/gearing-cure */
 const WORTH_KMH = 0.5;
-/** A gear's own ratio has to gain this share, for the teeth of its pair miss the number asked for by up to about as much [our choice]. */
+/**
+ * A gear's own ratio has to gain this share, for the teeth of its pair miss the number asked for by up to about as much [our choice].
+ * @source gearboxes/gearing-cure
+ */
 const WORTH_RATIO = 0.01;
-/** How far apart the final drives of two neighbouring pairs of teeth lie at most: a tooth more on the wheel of the largest bevel pinion. */
+/**
+ * How far apart the final drives of two neighbouring pairs of teeth lie at most: a tooth more on the wheel of the largest bevel pinion.
+ * @source gearboxes/gearing-cure
+ */
 const NEXT_PAIR = 0.08;
 /** The levers' step, so that the number named can be set: hundredths. */
 const STEPS = 100;
-/** The longest gear looked at, as a share of the one on the limiter. */
+/** The longest gear looked at, as a share of the one on the limiter. @source gearboxes/gearing-cure */
 const LONGEST = 0.3;
 
-/** Overall ratio at which a gear is fastest, at or longer than the one it has on the limiter: a golden-section search for the one peak. */
+/**
+ * Overall ratio at which a gear is fastest, at or longer than the one it has on the limiter: a golden-section search for the one peak.
+ * @source gearboxes/gearing-cure
+ */
 function fastest(i: number, now: number, topKmh: CureInput['topKmh']): number {
   const PHI = 0.618;
   let [a, b] = [now * LONGEST, now];

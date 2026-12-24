@@ -24,22 +24,27 @@ import type { ResolvedCorner } from './setup.ts';
 
 export const DAMPER_KINDS = ['passive', 'adaptive', 'magneride', 'active'] as const satisfies readonly DamperKind[];
 
-/** Settings of an adaptive damper relative to its own curve: soft, own, firm (illustrative range). */
+/** Settings of an adaptive damper relative to its own curve: soft, own, firm (illustrative range).
+ *  @source suspension/skyhook */
 export const ADAPTIVE_SCALES = [2 / 3, 1, 3 / 2] as const;
-/** Softest setting of a semi-active damper as a share of its own damping, and its firmest (illustrative). */
+/** Softest setting of a semi-active damper as a share of its own damping, and its firmest (illustrative).
+ *  @source suspension/skyhook */
 export const SEMI_ACTIVE_FLOOR = 0.25;
+/** @source suspension/skyhook */
 export const SEMI_ACTIVE_CEILING = 3;
-/** Bandwidth of an active suspension's actuators, Hz: Mercedes ABC acts on body motions up to 5 Hz. */
+/** Bandwidth of an active suspension's actuators, Hz: Mercedes ABC acts on body motions up to 5 Hz.
+ *  @source suspension/active-body */
 export const ACTIVE_BANDWIDTH_HZ = 5;
-/** How far ahead a camera reads the road, m: Magic Body Control, 15 m up to 130 km/h. */
+/** How far ahead a camera reads the road, m: Magic Body Control, 15 m up to 130 km/h. @source suspension/active-body */
 export const PREVIEW_M = 15;
 /** With a camera the body follows the road's long waves: the road under it, low-passed at this frequency, Hz (an
- *  estimate, below the body's resonance). */
+ *  estimate, below the body's resonance). @source suspension/active-body */
 export const PREVIEW_FOLLOW_HZ = 0.5;
 
 /**
  * A corner's damping in the frequency domain for a damper kind: the passive part between body and wheel and the skyhook
  * on the body. For an adaptive damper `scale` picks its setting.
+ * @source suspension/skyhook
  */
 export function controlledLinear(lin: QuarterLinear, kind: DamperKind, scale = 1): QuarterLinear {
   switch (kind) {
@@ -69,6 +74,7 @@ export interface ControlledCorner {
 /**
  * A damper's controller in time. The quarter car calls `advance` once a step (the actuator's lag and the preview live
  * here, held through the step) and `support` for the force the damper and the actuator put on the body at the wheel.
+ * @source suspension/skyhook
  */
 export class DamperController {
   readonly kind: DamperKind;

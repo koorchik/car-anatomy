@@ -18,6 +18,8 @@
 
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import type { PlanetaryDesc, PlanetarySetDesc } from '../../drivetrain/layouts/planetary.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
 /** Sun and ring teeth of sets 1–4, and the planets per set. */
 export type Zf8hpTeeth = [[number, number, number], [number, number, number], [number, number, number], [number, number, number]];
@@ -78,11 +80,7 @@ const record = (id: string, name: string, teeth: Zf8hpTeeth, ratios: number[], r
   car: null,
   layout: { kind: 'planetary', desc: zf8hpDesc(id, teeth) },
   published: { ratios, reverse, ratedTorqueNm, centreMm: null },
-  sources: [
-    'https://sdda.semadata.org/Standard/Blue%20Print%20Engines/ZF%20Transmission%20Owners%20Manual.pdf',
-    'https://en.wikipedia.org/w/index.php?title=ZF_8HP_transmission&action=raw',
-  ],
-  unverified: ['teeth', 'planets', 'module', 'faceWidth', 'packs'],
+  ...statedOf(STATED, id),
 });
 
 /** First generation, 2010: the 450 N·m box. */

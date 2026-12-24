@@ -31,7 +31,7 @@ const cache = new Map<string, EngineSource | null>();
 /** The engine id of an engine designer's design. */
 export const designEngineId = (d: Design): string => `${DESIGN_ENGINE}${encodeDesign(d)}`;
 
-/** The engine behind an id, or null for an id nobody knows (a broken link). Cached: an own engine runs its model once. */
+/** The engine behind an id, or null for an id nobody knows (a broken link). Cached: an own engine runs its model once. @source gearboxes/numerics */
 export function engineSource(id: string): EngineSource | null {
   if (cache.has(id)) return cache.get(id)!;
   let source: EngineSource | null = null;

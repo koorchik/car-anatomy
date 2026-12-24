@@ -17,13 +17,12 @@ import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
-import { demoCardCover, demoModelCover } from '../widgets/demo-cover.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
 import { DemoPlayer, type DemoStage } from './demo-player.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
-import { SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
+import { LEFT_PX, SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
 import { showSuspensionLink } from './suspension-link.ts';
 import { esc } from './words.ts';
@@ -31,7 +30,6 @@ import './brakes.css';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
-const LEFT_PX = 320;
 const BODY_CLASS = 'section-brakes';
 const PANEL_CLOSED = 'panel-closed';
 /** The page writes its address this long after the last change, so that a slider does not write it at every step. */
@@ -154,12 +152,8 @@ export class BrakePages implements SceneHost, DemoStage {
 
   private coverOf(viewport: Viewport): PanelSizes['cover'] {
     if (!this.present) return undefined;
-    const own = (this.scene as BrakeScene | undefined)?.cover?.(viewport);
-    const card = viewport.small
-      ? demoModelCover(this.ctx.slots.title.parent.getBoundingClientRect().bottom, viewport.height)
-      : demoCardCover(this.ctx.panels.isOpen('left') ? LEFT_PX : 0, false).cover;
-    // A scene that keeps room of its own over a phone's sheet, for the labels of its wheels, asks for more than the sheet.
-    return own || card ? { ...own, ...card, ...(card && 'bottom' in card ? { bottom: Math.max(card.bottom, own?.bottom ?? 0) } : {}) } : undefined;
+    // The shell adds a demonstration's card; a scene that labels its wheels over a phone's sheet asks for more than the sheet.
+    return (this.scene as BrakeScene | undefined)?.cover?.(viewport);
   }
 
   layout(viewport: Viewport): PanelSizes {
@@ -274,7 +268,8 @@ export class BrakePages implements SceneHost, DemoStage {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
-        fillSiteFigures(about, car);
+        // On the page's tyres, as its scenes and the page of stopping distances have it: one car, one figure.
+        fillSiteFigures(about, car, page.balance?.tyre);
         about.scrollTop = 0;
       },
       // The shell has said so, and asks for it again (ctx.loading).

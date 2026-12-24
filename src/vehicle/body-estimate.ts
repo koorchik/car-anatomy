@@ -11,7 +11,7 @@ import type { VehicleBody } from './car.ts';
 /** One row of NHTSA's table: weight with a full tank, N; wheelbase and tracks, m; pitch, roll and yaw, kg·m². */
 interface NhtsaRow { car: string; weightN: number; wheelbaseM: number; trackM: readonly [number, number]; iyy: number; ixx: number; izz: number }
 
-/** The passenger cars of table A1 with inertias (the Jeeps and the loaded Protegé left out). */
+/** The passenger cars of table A1 with inertias (the Jeeps and the loaded Protegé left out). @source vehicle/nhtsa-inertias */
 export const NHTSA_CARS: readonly NhtsaRow[] = [
   { car: '1998 Honda Civic', weightN: 11217, wheelbaseM: 2.621, trackM: [1.471, 1.468], iyy: 1617, ixx: 365, izz: 1785 },
   { car: '1983 Honda Civic', weightN: 8621, wheelbaseM: 2.235, trackM: [1.377, 1.379], iyy: 1122, ixx: 250, izz: 1216 },
@@ -31,13 +31,13 @@ export const NHTSA_CARS: readonly NhtsaRow[] = [
   { car: '1991 Volvo 240', weightN: 14403, wheelbaseM: 2.647, trackM: [1.435, 1.356], iyy: 2560, ixx: 476, izz: 2663 },
 ];
 
-/** Standard gravity: NHTSA's newtons back to kilograms. */
+/** Standard gravity: NHTSA's newtons back to kilograms. @source vehicle/gravity */
 const G0 = 9.80665;
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const radius = (i: number, weightN: number): number => Math.sqrt(i / (weightN / G0));
 
-/** Mean radius of gyration over the scaling size: roll over the mean track, pitch and yaw over the wheelbase. */
+/** Mean radius of gyration over the scaling size: roll over the mean track, pitch and yaw over the wheelbase. @source vehicle/gyration */
 export const GYRATION_RATIOS = {
   roll: mean(NHTSA_CARS.map((r) => radius(r.ixx, r.weightN) / ((r.trackM[0] + r.trackM[1]) / 2))),
   pitch: mean(NHTSA_CARS.map((r) => radius(r.iyy, r.weightN) / r.wheelbaseM)),
@@ -46,7 +46,7 @@ export const GYRATION_RATIOS = {
 
 export interface BodyInertia { ixx: number; iyy: number; izz: number; source: 'nhtsa' | 'maker' | 'estimate' }
 
-/** Whole-vehicle inertias about its centre of mass from mass, wheelbase and mean track, kg·m² (estimate). */
+/** Whole-vehicle inertias about its centre of mass from mass, wheelbase and mean track, kg·m² (estimate). @source vehicle/gyration */
 export function estimateInertia(massKg: number, wheelbaseM: number, trackM: number): BodyInertia {
   const sq = (r: number, size: number): number => massKg * (r * size) ** 2;
   return {

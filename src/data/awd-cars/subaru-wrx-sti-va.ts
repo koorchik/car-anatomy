@@ -24,6 +24,8 @@
 // points, and the front halfshafts (0.60 m) reach the moved joints with the same 45 mm to the wheel centre as before.
 
 import type { AwdCar } from '../../drivetrain/awd-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/awd-cars.ts';
 
 export const SUBARU_WRX_STI_VA: AwdCar = {
   car: 'subaru-wrx-sti-va',
@@ -54,24 +56,5 @@ export const SUBARU_WRX_STI_VA: AwdCar = {
       ],
     },
   },
-  sources: [
-    'https://media.subaru.com/pressrelease/575/1/2015-subaru-wrx-sti',
-    'https://www.epa.gov/sites/default/files/2016-07/15tstcar.csv',
-    'https://en.wikipedia.org/wiki/List_of_Subaru_transmissions',
-    'https://www.voisin.ch/subaru/docs_techniques/2008_impreza_wrx_&_sti_manuel_atelier/sti/sti_transmission/6mt_manual_trans_&_diff.pdf',
-  ],
-  unverified: [
-    'front.differential.tbr',
-    'rear.differential.tbr',
-    'centre.lock',
-    'rear.finalDrive',
-    'front.shaft',
-    'rear.shaft',
-    'front.halfshaft',
-    'rear.halfshaft',
-    'clutch',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-  ],
+  ...statedOf(STATED, 'subaru-wrx-sti-va'),
 };

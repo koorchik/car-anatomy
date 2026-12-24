@@ -46,8 +46,10 @@ export interface AutomaticCar {
   /** The driveline's dynamics without a clutch: the converter comes from the gearbox record. */
   dynamics: Omit<DrivelineDynamics, 'clutch'>;
   sources: readonly Source[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary: readonly Source[];
   /** Field paths not confirmed against a source. */
-  unverified: string[];
+  unverified: readonly string[];
 }
 
 /** The records an automatic car is built from, found by the car's id in src/data/car-drive.ts. */
@@ -213,7 +215,7 @@ export function automaticSpec(ad: AutomaticDrive, core: DrivetrainCore): Automat
   );
 }
 
-/** The shift control's plain data from its parts, with element and member indices of `core`. */
+/** The shift control's plain data from its parts, with element and member indices of `core`. @source gearboxes/shift-map */
 export function controlSpec(ad: ControlParts, core: DrivetrainCore): AutomaticSpec {
   const { box, map } = ad;
   const holds = elementTorquesByState(box.spec);

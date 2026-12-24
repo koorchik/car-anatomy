@@ -53,24 +53,27 @@ import { BELL_HOUSING_C, DISC_COOLING_S, LOCK_SLIP, SPIN_LOSS_FADE, SYNC_WINDOW,
 /** Element states, as reported. */
 export const OPEN = 0;
 export const SLIP = 1;
+/** @source gearboxes/numerics */
 export const LOCKED = 2;
 export type ElementState = typeof OPEN | typeof SLIP | typeof LOCKED;
 
-/** Karnopp passes per step (the gearbox plan's budget). */
+/** Karnopp passes per step (the gearbox plan's budget). @source gearboxes/friction-lock */
 const MAX_PASSES = 4;
 /**
  * The negative Stribeck slopes of all slipping elements together may take at most this share of the inertia their
  * slips see per step. A steeper fall is an instability faster than the step can follow; capping it keeps M + h·C
  * positive definite.
+ * @source gearboxes/friction-lock
  */
 const NEGATIVE_SLOPE_SHARE = 0.5;
-/** Relative regularisation of the constraint block, so redundant locks (a jammed box) stay solvable. */
+/** Relative regularisation of the constraint block, so redundant locks (a jammed box) stay solvable. @source gearboxes/numerics */
 const REGULARISE = 1e-12;
-/** A dog that closes with less slip than this makes no knock, rad/s. */
+/** A dog that closes with less slip than this makes no knock, rad/s. @source gearboxes/dog-clutch */
 const KNOCK_SLIP = 0.01;
 /**
  * A backlash closes with a knock only after its gap has opened by this share of the whole gap [estimate: below it the
  * contact merely let go for a step or two near zero torque; on the E30 such flights stay under 1 %].
+ * @source gearboxes/lash-contact
  */
 const LASH_KNOCK_TRAVEL = 0.1;
 
@@ -297,6 +300,7 @@ export class DrivetrainSolver {
   /**
    * Which springs with backlash are in contact for this step (Lagerberg's eq. 5): one at an edge stays in contact
    * while its torque pushes into that edge; one in the gap stays open until it reaches an edge (afterLash).
+   * @source gearboxes/lash-contact
    */
   private classifyLash(): void {
     const S = this.core.springs;
@@ -435,6 +439,7 @@ export class DrivetrainSolver {
     return s;
   }
 
+  /** @source gearboxes/friction-lock */
   step(h: number): void {
     const { core } = this;
     const E = core.elements;
@@ -773,6 +778,7 @@ export class DrivetrainSolver {
    * the smallest change in the mass metric. Its kinetic energy ½·δφ̇ᵀMδφ̇ is what the impact turned into heat
    * (Carnot); the newly locked elements share it by their own ½·J_slip·Δω². An old lock's rounding drift is left to
    * its own row in the acceleration (rhs −Δω/h); correcting it here as well would overshoot it to −Δω.
+   * @source gearboxes/dog-clutch
    */
   private project(): void {
     const { core, G, Yp, Sp, impulse, impact, dv, cls } = this;
@@ -856,7 +862,7 @@ function cholSolve(l: Float64Array, n: number, x: Float64Array, offset: number):
   }
 }
 
-/** S = G·Yᵀ (m × m), with Y holding A⁻¹Gᵀ row by row, regularised on the diagonal. */
+/** S = G·Yᵀ (m × m), with Y holding A⁻¹Gᵀ row by row, regularised on the diagonal. @source gearboxes/numerics */
 function schur(G: Float64Array, Y: Float64Array, S: Float64Array, m: number, n: number): void {
   let top = 0;
   for (let i = 0; i < m; i++) {

@@ -26,6 +26,10 @@ const ONE_AXLE_DEMOS: readonly CarDemoId[] = ['dmf', 'shunt', 'smg'];
 export const carDemoIds = (car: { fourWheelDrive: boolean; amt: boolean }): CarDemoId[] =>
   CAR_DEMO_IDS.filter((id) => (id !== 'smg' || car.amt) && !(car.fourWheelDrive && ONE_AXLE_DEMOS.includes(id)));
 
+/** Their steps speak of the driver's pedals and lever, or are heard: a phone keeps the dash that has them (DemoStep.dash). */
+const DASH_DEMOS: readonly CarDemoId[] = ['pull-away', 'shifting', 'gear-sound'];
+export const usesCarDash = (id: CarDemoId): boolean => DASH_DEMOS.includes(id);
+
 /** What a step's driver sees each frame. */
 export interface DemoView {
   rpm: number;

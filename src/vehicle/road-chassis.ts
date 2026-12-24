@@ -84,11 +84,13 @@ export interface BodyPose {
  * looking 0.7 s ahead instead of 1 s, so it cuts the corners less (about 3 m off the line at most, against about 5 m),
  * with the steering's integral fading in about a second and none on the distance off the line, so the steer a hairpin
  * needed does not carry into the straight after it and set the car weaving. Looking 0.5 s ahead weaves too.
+ * @source vehicle/lap-steering
  */
 export const LAP_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, previewS: 0.7, yawIntegral: 0.2, pathIntegral: 0, steerLeak: 1 });
 
 export const newBodyPose = (): BodyPose => ({ x: 0, y: 0, yaw: 0, heave: 0, roll: 0, pitch: 0, steer: 0, travel: new Float64Array(WHEELS), ax: 0, ay: 0 });
 
+/** @source vehicle/step-order */
 export class RoadChassis implements ChassisPort {
   readonly spec: RoadSpec;
   readonly car: FreeCar;

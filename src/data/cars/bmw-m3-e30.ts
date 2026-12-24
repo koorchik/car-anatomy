@@ -21,6 +21,8 @@
 // radiator sit are estimates (docs/vehicle-model.md).
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'bmw-m3-e30',
@@ -67,28 +69,5 @@ export const CAR: CarRecord = {
     intercooler: null,
   },
   published: { vmaxKmh: 235, vmaxLimited: false, vmaxGear: null, zeroTo100S: 6.7 },
-  sources: [
-    'https://www.press.bmwgroup.com/usa/article/detail/T0264196EN_US/30-years-of-the-bmw-m3-%E2%80%93-the-story-behind-the-legend',
-    'https://en.wikipedia.org/wiki/BMW_M3',
-    'https://www.lfs.net/attachment/44487',
-    'https://www.bmwgroup-classic.com/en/models/bmw-classics/product-description-page.ad-239-1.bmw-m3-e30.html',
-    'https://www.auto-motor-und-sport.de/test/bmw-m3-e30/technische-daten/',
-    'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/bmw/3er-reihe/e30/351581/',
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1662735601/homologation_form_number_5327_group_a.pdf',
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1601058002/homologation_form_number_5327_group_n.pdf',
-  ],
-  unverified: [
-    'massBasis',
-    'body.frontShare',
-    'body.cgHeightM',
-    'body.inertia',
-    'aero.cd',
-    'aero.areaM2',
-    'dimensions.profile',
-    'packaging.crankFront',
-    'packaging.bay',
-    'packaging.exhaustExit',
-    'packaging.fuelTank',
-    'packaging.radiator',
-  ],
+  ...statedOf(STATED, 'bmw-m3-e30'),
 };

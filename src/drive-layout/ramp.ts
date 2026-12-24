@@ -24,17 +24,17 @@ export const RAMP_STEPS = ['open', 'torsen', 'brake', 'lock'] as const;
 export type RampStep = (typeof RAMP_STEPS)[number];
 
 /** The most the driver of the third step pulls the handbrake to at each rear wheel, N·m: light beside the 1800 N·m and more
- *  that the tyre on the ground would hold. The cars go before it, at 130 to 300 [our choice]. */
+ *  that the tyre on the ground would hold. The cars go before it, at 130 to 300 [our choice]. @source drivetrains/ramp-driver */
 export const RAMP_HANDBRAKE_NM = 400;
-/** The way of the front axle from where the car starts to the foot of the ramp, m [our choice]. */
+/** The way of the front axle from where the car starts to the foot of the ramp, m [our choice]. @source drivetrains/ramp-driver */
 export const RAMP_FOOT_M = 0.4;
-/** It comes once the car has stood this long, s. */
+/** It comes once the car has stood this long, s. @source drivetrains/ramp-driver */
 const HANDBRAKE_AFTER_S = 1.5;
 
 /** The pace of a car whose driver engages the second axle, km/h, under half the others': at theirs the light LuAZ-969M still
  *  lurches from pulling off when it meets the ramp, and its front right wheel lets go beside the one in the air. From 0.4
  *  to 0.55 the car stands and goes at the same steps, but to either side of 0.45 that wheel slips once more as the
- *  handbrake sets the car off [our choice]. */
+ *  handbrake sets the car off [our choice]. @source drivetrains/ramp-driver */
 const DOG_KMH = 0.45;
 
 /** What a car has between its axles itself: gears, a coupling to the second axle, or a dog the driver puts in. */

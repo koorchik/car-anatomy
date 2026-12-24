@@ -9,7 +9,8 @@ import type { ChassisDesign } from './design.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 
 /** What a link leaves out: the default design as the first links knew it. The brake share was 0.7 for every car until it
- *  followed the car's own loads (src/vehicle/brake-share.ts), and a link of that time still means 0.7. */
+ *  followed the car's own loads (src/vehicle/brake-share.ts), and a link of that time still means 0.7.
+ *  @source suspension/old-link-brake-share */
 const LINK_BASE: ChassisDesign = Object.freeze({ ...DEFAULT_CHASSIS, brakeFront: 0.7 });
 
 export function encodeChassis(d: ChassisDesign): string {

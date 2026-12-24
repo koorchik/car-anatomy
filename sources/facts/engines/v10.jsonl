@@ -8,3 +8,10 @@
 {"field":"design.bore","found":88,"unit":"mm","doc":"encyclopedia/en-toyota-lr-engine","quote":"Cylinder bore | 88 mm (3.5 in)","verdict":"weak","was":88,"read":"2026-12-23"}
 {"field":"design.stroke","found":79,"unit":"mm","doc":"encyclopedia/en-toyota-lr-engine","quote":"Piston stroke | 79 mm (3.11 in)","verdict":"weak","was":79,"read":"2026-12-23"}
 {"field":"design.compression","found":12,"unit":":1","doc":"encyclopedia/en-toyota-lr-engine","quote":"Compression ratio | 12.0:1","verdict":"weak","was":12,"read":"2026-12-23"}
+{"field":"design.camPhaser","found":"dual","doc":"encyclopedia/en-toyota-lr-engine","quote":"(3.11 in) Cylinder head material Aluminum Valvetrain DOHC, with VVT Compression ratio 12.0:1","verdict":"weak","was":"dual","read":"2026-12-24"}
+{"field":["design.layout","design.cylinders"],"found":["vee",10],"doc":"toyota/lexus-debuts-lfa","quote":"a self-defining resonance from its 4.8-litre V10.","verdict":"confirms","was":["vee",10],"read":"2026-12-24"}
+{"field":"design.veeAngle","found":72,"unit":"°","doc":"press/toyota-has-a-three-hour-video-with-lexus-lfa-v-10-engine-sounds-2025","quote":"Yusuke Nakayama said the bank angle of 72 degrees was explicitly chosen to improve the","verdict":"confirms","was":72,"read":"2026-12-24"}
+{"field":"design.valvetrain","found":"dohc","doc":"toyota/lexus-debuts-lfa","quote":"V10 gasoline engine DOHC","verdict":"confirms","was":"dohc","read":"2026-12-24"}
+{"field":"design.valvesPerCyl","found":4,"doc":"encyclopedia/en-toyota-lr-engine","quote":"a 4,805 cc (4.8 L; 293.2 cu in) DOHC 4 valves per cylinder V10 engine, made from aluminum","verdict":"weak","was":4,"read":"2026-12-24"}
+{"field":"design.charger","found":"none","doc":"press/toyota-has-a-three-hour-video-with-lexus-lfa-v-10-engine-sounds-2025","quote":"9,500 rpm. Here's why the even-firing naturally aspirated 4.8-liter engine sounds this good:","verdict":"confirms","was":"none","read":"2026-12-24"}
+{"field":"systems.sump","found":"dry","doc":"toyota/lexus-debuts-lfa","quote":"of gravity is made possible by the use of dry sump lubrication","verdict":"confirms","was":"dry","read":"2026-12-24"}

@@ -20,12 +20,13 @@ import { buildGearbox, type Gearbox } from './topology.ts';
 /**
  * Spin loss of a planetary automatic at its input, a + b·ω N·m: inside the 6T40's measured band at 93 °C, 3–6 N·m at
  * 500 rpm and 6–19 N·m at 5000 rpm by gear and line pressure (research §9) [estimate within it: 4 and 13.5].
+ * @source gearboxes/spin-loss-automatic
  */
 export const AUTOMATIC_SPIN_LOSS: SpinLossDef = { a: 3, b: 0.02 };
-/** Static capacity of a pack over the largest torque it holds [estimate]. */
+/** Static capacity of a pack over the largest torque it holds [estimate]. @source gearboxes/wet-clutch */
 export const PACK_RESERVE = 1.3;
 
-/** Friction of a wet pack of `plates` friction plates (two faces each) between these radii, mm, before its clamp. */
+/** Friction of a wet pack of `plates` friction plates (two faces each) between these radii, mm, before its clamp. @source gearboxes/wet-clutch */
 const wetPack = (plates: number, rIn: number, rOut: number, clampN: number): FrictionDef => ({
   faces: 2 * plates, rIn, rOut, ...WET_PACK, stribeck: DRY_STRIBECK, clampN, actuator: 'hydraulic',
 });
@@ -43,6 +44,7 @@ export function elementTorquePerInput(spec: GearboxSpec): Map<string, number> {
 /**
  * The torque each closed element holds in each gear of the matrix, per N·m on the input, by gear name and element id:
  * the static lock torques with the output held (magnitudes). The shift control takes over a gear's torque from these.
+ * @source gearboxes/wet-clutch
  */
 export function elementTorquesByState(spec: GearboxSpec): Map<string, Map<string, number>> {
   const packs = new Map((spec.packs ?? []).map((p) => [p.element, p]));
@@ -71,6 +73,7 @@ export function elementTorquesByState(spec: GearboxSpec): Map<string, Map<string
  * The spec with a wet pack on every clutch and brake (its plate pack's size), the clamp sized for PACK_RESERVE times
  * the largest torque the element holds at `ratedInputNm` times the converter's stall ratio, and the automatic's spin
  * loss.
+ * @source gearboxes/wet-clutch
  */
 export function withPlanetaryFriction(spec: GearboxSpec, ratedInputNm: number): GearboxSpec {
   const perInput = elementTorquePerInput(spec);
@@ -104,7 +107,7 @@ export interface AutomaticLoad {
 /** Member of the car's wheels in the automatic's lab core. */
 export const WHEELS = 'wheels';
 
-/** The converter, the gearbox with its friction and mesh losses, and the car as one inertia with its brake. */
+/** The converter, the gearbox with its friction and mesh losses, and the car as one inertia with its brake. @source gearboxes/brake-stub */
 export function automaticCore(box: Gearbox, parts: ConverterParts, load: AutomaticLoad): DrivetrainCore {
   const wheels: CoreDraft = {
     members: [{ id: WHEELS, inertia: load.wheelInertia }],

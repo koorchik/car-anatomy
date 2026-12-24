@@ -120,6 +120,7 @@ export const CAR_EN: Record<string, string> = {
   'ширина без дзеркал': 'the width without mirrors',
   'що саме включає маса': 'what exactly the weight includes',
   'куди дивиться двигун': 'which way the engine faces',
+  'Преса, каталоги й енциклопедії: {list}.': 'Press, catalogs and encyclopedias: {list}.',
   'звис спереду': 'front overhang',
   'звис ззаду': 'rear overhang',
   'дорожній просвіт': 'ground clearance',
@@ -454,8 +455,8 @@ export const CAR_EN: Record<string, string> = {
   'Коло авто': 'The car’s lap',
   'Відкрити на сторінці оливи': 'Open on the oil page',
   'Відкрити на сцені підвісок': 'Open in the suspension scene',
-  'Обидва посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.': 'Both links open the same place of the track: they carry the distance from the start, not the time.',
-  'Посилання відкриває те саме місце траси: воно несе відстань від старту, а не час.': 'The link opens the same place of the track: it carries the distance from the start, not the time.',
+  'На час: коло за колом, поки гріються шини': 'Against the clock: lap after lap as the tires warm',
+  'Посилання відкривають те саме місце траси: вони несуть відстань від старту, а не час.': 'The links open the same place of the track: they carry the distance from the start, not the time.',
   'Що модель не знає': 'What the model does not know',
   'Коло не вдалося порахувати. Відкрий сторінку ще раз.': 'The lap could not be worked out. Open the page again.',
   'Час кола {time}: той самий, що на сторінці оливи й у сцені «Коло» підвісок.': 'Lap time {time}: the same as on the oil page and in the suspensions’ “Lap” scene.',
@@ -470,8 +471,26 @@ export const CAR_EN: Record<string, string> = {
     'Impossible moments: {share}% of the lap, {events} events, the longest {long} s, up to {peak}% over an axle’s friction ellipse. At such a moment an axle of the chassis model needs more than it can give. There are two reasons. The body overshoots after turning in or braking hard, which the quasi-static lap does not know. And the lap splits the load transfer between the axles by an estimate from the car’s record, while the chassis model splits it by its own springs and anti-roll bars, so in a long corner and on the way out of it an axle may fall short for several seconds. The model does not cut these moments off.',
   'Коло авто їде лише на заводських шинах: на напівсліках і сліках модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.':
     'The car’s lap runs on the factory tires only: on semi-slicks and slicks the chassis model, with typical geometry and an estimated center of mass, lifts its inner wheels or rolls over before the tires let go.',
-  'Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.':
-    'There is no downforce, and the drag coefficient is the same at all speeds: the force itself grows with the square of speed. There are no tire, brake or oil temperatures: the oil stays at 120 °C. There is no ABS or ESC, only the ideal limit of grip.',
+  'Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості.':
+    'There is no downforce, and the drag coefficient is the same at all speeds: the force itself grows with the square of speed.',
+  'Температури шин, гальм і оливи немає: олива стоїть на 120 °C.': 'There are no tire, brake or oil temperatures: the oil stays at 120 °C.',
+  'Температури шин і оливи немає: олива стоїть на 120 °C. Нагрів гальм пораховано окремо, і на рух авто тут він не впливає.':
+    'There are no tire or oil temperatures: the oil stays at 120 °C. The heat of the brakes is worked out separately and does not change how the car drives here.',
+  'ABS і ESC немає, лише ідеальна межа зчеплення.': 'There is no ABS or ESC, only the ideal limit of grip.',
+  // Its discs (stage B7b: src/ui/car/lap-brakes.ts).
+  'Гальмівні диски, {n}-ме коло поспіль': 'Brake rotors, lap {n} in a row',
+  'Температура передніх і задніх дисків уздовж кола': 'Temperature of the front and rear rotors along the lap',
+  'Рахую нагрів…': 'Working out the heat…',
+  'Спереду {f} °C, ззаду {r} °C': 'Front {f} °C, rear {r} °C',
+  '1-ше': 'lap 1',
+  'Гальмівні диски: на першому колі передні нагріваються до {a} °C, на {n}-му поспіль до {b} °C, задні до {c} °C.':
+    'Brake rotors: on the first lap the front ones reach {a} °C, on lap {n} in a row {b} °C, the rear ones {c} °C.',
+  'На авто стоять керамічні диски PCCB. Це опція, а стандартні чавунні можна вибрати в сцені «Нагрів» розділу «Гальма».':
+    'The car wears PCCB ceramic rotors. They are an option, and the standard iron ones can be chosen in the scene “Heat” of the brakes section.',
+  'Нозі вистачає {f} Н із {max}, тож часу кола нагрів не коштує.': 'The foot needs {f} N out of {max}, so the heat costs the lap no time.',
+  'Гальма слабшають, і таке коло довше за перше на {s} с. Тут авто їде перше.': 'The brakes fade, and such a lap takes {s} s longer than the first. The car here drives the first.',
+  'Це оцінка моделі без повітроводів до гальм: таких вимірів ніхто не опублікував.': 'This is the model’s estimate without brake ducts: nobody has published such measurements.',
+  'Відкрити нагрів гальм': 'Open the heat of the brakes',
   'Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.':
     'The oil is worked out for the factory sump, a full level and no accumulator, as on the oil page. In the oil model the engine does not lean with the body’s roll.',
   'На ×¼ звук вимкнено': 'At ×¼ the sound is off',

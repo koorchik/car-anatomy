@@ -7,9 +7,9 @@ import type { DrivelineDesign, NumberKey } from './design.ts';
 import { DONOR_IDS } from './donors.ts';
 import { editDesign } from './edit.ts';
 
-/** How often a control stays as the donor has it. */
+/** How often a control stays as the donor has it. @source drivetrains/numerics */
 const KEPT = 0.4;
-/** Slider steps of a number between its limits. */
+/** Slider steps of a number between its limits. @source drivetrains/numerics */
 const STEPS = 20;
 
 /** `random` gives numbers from 0 up to 1; `donor` keeps the car and draws the rest. */

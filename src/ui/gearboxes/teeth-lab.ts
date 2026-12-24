@@ -236,7 +236,7 @@ export class TeethLab {
     this.modelKey = key;
     this.model = new ToothPairModel(this.lab, phoneLayout() ? 'low' : 'high', TOOTH_PARTS);
     // The stage disposes the pair it replaces.
-    this.host.stage.setModel(this.model, { home: TOOTH_PAIR_HOME, keepCamera: keep, keepScale: keep, fitScale: 1.05 });
+    this.host.stage.setModel(this.model, { home: TOOTH_PAIR_HOME, keepCamera: keep, keepScale: keep, fitScale: 1 });
     this.model.setView(this.host.view());
     this.pending = 0;
   }

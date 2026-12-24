@@ -23,7 +23,7 @@ export interface CarriedSetup {
   dropped: DroppedSetting[];
 }
 
-/** Knee of a preset's damper, m/s (to-spec.ts PRESET_KNEE_MS). */
+/** Knee of a preset's damper, m/s (to-spec.ts PRESET_KNEE_MS). @source suspension/damper-presets */
 const PRESET_KNEE_MS = 0.1;
 
 export function designWithSetup(base: ChassisDesign, end: AxleEnd, setup: CornerSetup, factory: CornerSetup): CarriedSetup {

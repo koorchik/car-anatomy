@@ -33,63 +33,75 @@ import type { MeshWhine } from '../drivetrain/gear-whine.ts';
 
 const TAU = 2 * Math.PI;
 
-/** Peak level of a crunch before the band, against the engine's soft-clipped ±1 [estimate]. */
+/** Peak level of a crunch before the band, against the engine's soft-clipped ±1 [estimate]. @source sound/crunch */
 const CRUNCH_GAIN = 0.35;
-/** Band of the crunch, Hz (gearbox plan). */
+/** Band of the crunch, Hz (gearbox plan). @source sound/crunch */
 const CRUNCH_BAND: readonly [number, number] = [2000, 5000];
-/** The crunch comes in over this time and dies away over the second, s [estimate]. */
+/** The crunch comes in over this time and dies away over the second, s [estimate]. @source sound/crunch */
 const CRUNCH_ATTACK_S = 0.003;
+/** @source sound/crunch */
 const CRUNCH_RELEASE_S = 0.025;
-/** Modes of the knock, Hz [estimate: a gearbox case rings in the low kilohertz], their weights and Q. */
+/** Modes of the knock, Hz [estimate: a gearbox case rings in the low kilohertz], their weights and Q. @source sound/clunk */
 const CLUNK_MODES: ReadonlyArray<readonly [number, number]> = [
   [1150, 1],
   [2300, 0.6],
   [3650, 0.35],
 ];
+/** @source sound/clunk */
 const CLUNK_Q = 18;
-/** Energy of a knock heard at full level, J [estimate]: amplitude √(E/E_ref), at most 1. */
+/** Energy of a knock heard at full level, J [estimate]: amplitude √(E/E_ref), at most 1. @source sound/clunk */
 const CLUNK_REF_J = 0.05;
+/** @source sound/clunk */
 const CLUNK_GAIN = 0.5;
 
-/** Modes of a rattle strike, Hz, and their weights [estimate: four between 1 and 4 kHz, the gearbox plan], and their Q. */
+/** Modes of a rattle strike, Hz, and their weights [estimate: four between 1 and 4 kHz, the gearbox plan], and their Q. @source sound/rattle-voice */
 const RATTLE_MODES: ReadonlyArray<readonly [number, number]> = [
   [1050, 1],
   [1700, 0.8],
   [2600, 0.6],
   [3800, 0.4],
 ];
+/** @source sound/rattle-voice */
 const RATTLE_Q = 25;
-/** Level of a strike per rad/s of its speed, and the most one strike gives [estimates]. */
+/** Level of a strike per rad/s of its speed, and the most one strike gives [estimates]. @source sound/rattle-voice */
 const RATTLE_GAIN = 0.06;
+/** @source sound/rattle-voice */
 const RATTLE_MAX = 0.6;
-/** Modes of the backlash knock, Hz, their weights and Q [estimate: the axle and the shafts ring lower than a tooth]. */
+/** Modes of the backlash knock, Hz, their weights and Q [estimate: the axle and the shafts ring lower than a tooth]. @source sound/lash-voice */
 const LASH_MODES: ReadonlyArray<readonly [number, number]> = [
   [320, 1],
   [610, 0.7],
   [1250, 0.4],
 ];
+/** @source sound/lash-voice */
 const LASH_Q = 14;
-/** Energy of a backlash knock heard at full level, J [estimate], and its level. */
+/** Energy of a backlash knock heard at full level, J [estimate], and its level. @source sound/lash-voice */
 const LASH_REF_J = 2;
+/** @source sound/lash-voice */
 const LASH_GAIN = 0.6;
 
-/** Weights of the whine's first three harmonics [estimate; research §18.1: harmonics 1–3]. */
+/** Weights of the whine's first three harmonics [estimate; research §18.1: harmonics 1–3]. @source sound/whine-voice */
 const WHINE_HARMONICS: readonly [number, number, number] = [1, 0.5, 0.25];
-/** Depth of the shaft-rate modulation that makes the sidebands (gearbox plan). */
+/** Depth of the shaft-rate modulation that makes the sidebands (gearbox plan). @source sound/whine-voice */
 const WHINE_MODULATION = 0.1;
-/** On the coasting flank: the level, and the phase shift of the second and third harmonics, rad (gearbox plan) [estimate]. */
+/** On the coasting flank: the level, and the phase shift of the second and third harmonics, rad (gearbox plan) [estimate]. @source sound/whine-voice */
 const COAST_LEVEL = 0.7;
+/** @source sound/whine-voice */
 const COAST_PHASE: readonly [number, number] = [Math.PI / 2, Math.PI];
-/** The case's resonances, Hz, their Q and how far they lift a tone that sits on one, dB (gearbox plan) [estimates]. */
+/** The case's resonances, Hz, their Q and how far they lift a tone that sits on one, dB (gearbox plan) [estimates]. @source sound/whine-voice */
 const CASE_MODES = [1200, 2100, 3400] as const;
+/** @source sound/whine-voice */
 const CASE_Q = 6;
+/** @source sound/whine-voice */
 const CASE_LIFT_DB = 12;
-/** The whine's level and pitch follow the simulation within these times, s: no zipper between its steps. */
+/** The whine's level and pitch follow the simulation within these times, s: no zipper between its steps. @source sound/numerics */
 const WHINE_LEVEL_S = 0.004;
+/** @source sound/numerics */
 const WHINE_PITCH_S = 0.001;
-/** And the change of flank within this, s. */
+/** And the change of flank within this, s. @source sound/numerics */
 const COAST_S = 0.03;
 
+/** @source sound/crunch, sound/clunk, sound/rattle-voice, sound/lash-voice, sound/whine-voice */
 export class GearVoice {
   private readonly fs: number;
   private readonly noise = new Noise(0x51ed2701);

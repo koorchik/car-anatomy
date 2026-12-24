@@ -57,15 +57,15 @@ export interface EngineTorqueMap {
   ripple?: RippleTable;
 }
 
-/** Atmospheric pressure in bar, as the performance model takes it. */
+/** Atmospheric pressure in bar, as the performance model takes it. @source combustion/standard-atmosphere */
 export const ATM_BAR = 1.013;
-/** One metric horsepower is 735.49875 W. */
+/** One metric horsepower is 735.49875 W. @source engines/units */
 export const HP_PER_KW = 1.35962;
-/** Turbo coming down when the throttle shuts: the wastegate or the dump valve, s. */
+/** Turbo coming down when the throttle shuts: the wastegate or the dump valve, s. @source engines/spool */
 const SPOOL_DOWN_S = 0.3;
-/** Compressor exponent (gamma - 1) / gamma for air. */
+/** Compressor exponent (gamma - 1) / gamma for air. @source engines/gas-at-room */
 const COMPRESSOR_EXP = 0.286;
-/** Share of the idle air that passes a shut throttle plate; the idle governor's own air path gives the rest. */
+/** Share of the idle air that passes a shut throttle plate; the idle governor's own air path gives the rest. @source engines/throttle-leak */
 const LEAK_SHARE = 0.6;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -95,6 +95,7 @@ const intercept = (map: EngineTorqueMap, rpm: number): number =>
  * Brake torque with fuel, N·m. `charge` is the trapped charge relative to a full atmospheric one: below 1 the
  * throttle (or a diesel's fuelling) holds it back, above 1 it is boost. Linear in fuel between closed and full,
  * the Willans line; boost adds what the model gives at the boost the turbo holds.
+ * @source engines/willans
  */
 export function brakeTorque(map: EngineTorqueMap, rpm: number, charge: number): number {
   const m0 = intercept(map, rpm);
@@ -108,7 +109,7 @@ export function brakeTorque(map: EngineTorqueMap, rpm: number, charge: number): 
   return torque;
 }
 
-/** The charge that gives this brake torque at this speed (brakeTorque read backwards), none above the engine's own full load. */
+/** The charge that gives this brake torque at this speed (brakeTorque read backwards), none above the engine's own full load. @source engines/willans */
 export function chargeFor(map: EngineTorqueMap, rpm: number, nm: number): number {
   const m0 = intercept(map, rpm);
   const base = mapValue(map, map.baseNm, rpm);
@@ -135,6 +136,7 @@ export function holdCharge(map: EngineTorqueMap, rpm: number): number {
  * Charge that leaks past a shut throttle. The gap is small enough for the air to pass at the speed of sound, so the
  * mass flow is fixed and the charge per cycle falls as 1/rpm. Taken as 60 % of the idle charge at idle (estimate):
  * the idle governor's own air path makes up the rest. Zero for a diesel, which has no throttle and cuts its fuel.
+ * @source engines/throttle-leak
  */
 export function leakCharge(map: EngineTorqueMap, rpm: number): number {
   if (map.diesel) return 0;
@@ -155,6 +157,7 @@ export function chargeLimit(map: EngineTorqueMap, rpm: number, pressure: number)
  * Time constant of the turbo at this speed, s, for the manifold pressure it gives to follow its steady value. The
  * exhaust drives the wheel up to speed, and at the start of a spool-up the exhaust flows as much as the engine
  * breathes unboosted, so the time goes as one over that flow.
+ * @source engines/spool
  */
 export function spoolTime(map: EngineTorqueMap, rpm: number, rising: boolean): number {
   if (!rising) return SPOOL_DOWN_S;
@@ -165,6 +168,7 @@ export function spoolTime(map: EngineTorqueMap, rpm: number, rising: boolean): n
 /**
  * Turbo shaft speed 0..1 at a pressure ratio, as the sound expects it. The compressor's enthalpy rise goes with the
  * square of its tip speed, and the enthalpy rise with the pressure ratio to the power (gamma - 1) / gamma.
+ * @source engines/turbo-shaft
  */
 export function turboShaft(map: EngineTorqueMap, pressure: number): number {
   if (map.boostKind !== 'turbo') return 0;
@@ -207,7 +211,7 @@ export function peakPower(map: EngineTorqueMap): { rpm: number; kw: number } {
   return { rpm: map.rpm[best]!, kw: bestKw };
 }
 
-/** P[kW] = M[N·m] · n[rpm] / 9549, where 9549 = 60 · 1000 / 2π. */
+/** P[kW] = M[N·m] · n[rpm] / 9549, where 9549 = 60 · 1000 / 2π. @source engines/units */
 export const powerKw = (nm: number, rpm: number): number => (nm * rpm) / 9549.296585513721;
 
 /** The engine's full-load torque at a speed with the boost its turbo holds there (as the converter lab's), N·m. */
