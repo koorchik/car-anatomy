@@ -32,9 +32,9 @@ const BODY_CLASS = 'ty-rubber';
 const START = Millimetres(12);
 /** The share of the slide in which the sipes fill. */
 const FILLS_IN = 0.35;
-/** A stage this wide has the title and the status card side by side, px; on a narrower one the block gives way to the card by this much. */
+/** A stage this wide has the title and the status card side by side, px; on a narrower one the block gives way to the card by its whole width. */
 const ROOMY = 900;
-const BESIDE_CARD = 230;
+const BESIDE_CARD = 300;
 /** Where the status card ends in a low window, px from its top. */
 const UNDER_CARD = 195;
 /** The tool row there takes two lines, for this scene has the choice of its slowdown, px: the rubber on the road stands over them. */
