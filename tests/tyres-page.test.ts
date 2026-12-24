@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
-import { BarDifference, Celsius, G, KmPerH, Metres, Millimetres, mpsToKmh, Seconds } from '../src/shared/units.ts';
+import { BarDifference, Celsius, Degrees, G, KmPerH, Metres, Millimetres, mpsToKmh, Newtons, Seconds } from '../src/shared/units.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
@@ -72,6 +72,7 @@ describe('the address', () => {
 
 describe('the code of the settings', () => {
   const built: TyreSettings = {
+    axle: 1, load: Newtons(5200), slip: Degrees(7.5), along: -12, camber: Degrees(-3),
     temperature: Celsius(4), speed: KmPerH(71), water: Millimetres(6.5), front: Millimetres(20), rear: Millimetres(-10), profile: 1, pressure: BarDifference(-0.4), tread: Millimetres(3.4),
   };
   const bounds = { factory: factorySizes('porsche-718-cayman-gt4'), deepest: Millimetres(8), surface: 'wet' as const };
