@@ -191,11 +191,11 @@ describe('the table in the history', () => {
   it('does not open over the page the visitor went to while its cards were being made', async () => {
     const b = await browser('#/engines/i4');
     const catalogue = await SECTIONS.find((s) => s.id === 'engines')!.catalogue();
-    const table = catalogue.table;
+    const data = await catalogue.table();
     let made = (): void => undefined;
     const slow = vi.spyOn(catalogue, 'table').mockImplementation(async () => {
       await new Promise<void>((done) => (made = done));
-      return table.call(catalogue);
+      return data;
     });
     const opening = b.nav.openTable();
     // The home page has no table and draws no navigation.
