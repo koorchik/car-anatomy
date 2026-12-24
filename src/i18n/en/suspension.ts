@@ -113,7 +113,7 @@ export const SUSPENSION_EN: Record<string, string> = {
   'Приклади': 'Examples',
   'Макферсон': 'MacPherson',
   'Подвійні важелі': 'Double wishbones',
-  'Багаторичажна': 'Multilink',
+  'Багато важелів': 'Multilink',
   'Поздовжні': 'Trailing',
   'Косі': 'Semi-trailing',
   'Балка': 'Twist beam',
