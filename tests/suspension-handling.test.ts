@@ -8,7 +8,8 @@ import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { handlingBaseDesign, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { CirclePath, PathFollower, SpeedController } from '../src/suspension/driver.ts';
-import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, FreeCar, type LinearTyres } from '../src/suspension/free-car.ts';
+import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, type LinearTyres } from '../src/suspension/free-car.ts';
+import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { G } from '../src/suspension/forces.ts';
 import { runSkidpad, SAMPLE_EVERY_S, SkidpadRun, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { settle } from '../src/suspension/statics.ts';
@@ -54,7 +55,7 @@ describe('the linear limit', () => {
     // About 1 Hz of yaw at 100 km/h, damped (docs/research/suspensions.md, 5).
     expect(bm.omegaN / (2 * Math.PI)).toBeGreaterThan(0.7);
     expect(bm.omegaN / (2 * Math.PI)).toBeLessThan(2);
-    const car = new FreeCar(rwd, { linear: LINEAR });
+    const car = freeCarOf(rwd, { linear: LINEAR });
     car.place(0, 0, 0, u, 0);
     const speed = new SpeedController();
     // The bicycle model in time: ṙ + B·ṙ… written as its two first-order equations.
@@ -213,7 +214,7 @@ describe('the skidpad', () => {
 
   it('runs fast enough for the main thread', () => {
     // Suspensions plan, the time budget: the free mode with four Magic Formula tyres ≤ 8 µs a step (with margin here).
-    const car = new FreeCar(rwd);
+    const car = freeCarOf(rwd);
     car.place(0, 0, 0, 20, 0.3);
     car.steer = 0.06;
     for (let k = 0; k < 2000; k++) car.step(0.001);
@@ -594,7 +595,7 @@ describe('toe drag', () => {
     // toe, four times the drag (5 %).
     const drag = (toeDeg: number): number => {
       const chassis = rollChassis(rollSpec(withAxle(TYPICAL_RWD, 'F', { toeDeg }), null));
-      const car = new FreeCar(chassis);
+      const car = freeCarOf(chassis);
       const speed = new SpeedController();
       car.place(0, 0, 0, 25, 0);
       for (let k = 0; k < 3000; k++) {

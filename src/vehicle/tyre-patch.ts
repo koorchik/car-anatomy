@@ -14,7 +14,8 @@
 // ξ = 1 − φ.
 
 import { inclinationOf, mfForces, newMfForces } from './tyre.ts';
-import { patchLengthM, type MfSet } from './tyre-data.ts';
+import { patchLengthM } from './patch-length.ts';
+import type { MfSet } from './tyre-data.ts';
 
 export interface PatchInput {
   set: MfSet;

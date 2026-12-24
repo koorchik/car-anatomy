@@ -21,7 +21,8 @@ import { BRAKE_RAMP_S, brakingPeak, peakSlip } from './braking-peak.ts';
 import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, SpeedController, type DriverParams, type PathPoint } from './driver.ts';
 import { G } from './forces.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
@@ -149,7 +150,7 @@ export class BrakeTurnRun {
     this.chassis = chassis;
     this.dt = options.dt ?? 0.001;
     this.options = options.car ?? {};
-    this.car = new FreeCar(chassis, this.options);
+    this.car = freeCarOf(chassis, this.options);
     this.decel = Math.min((options.decelG ?? 0.5) * G, FLOORED_OVER_GRIP * gripAlong(this.car));
     this.speed = new SpeedController(options.driver ?? DEFAULT_DRIVER);
     this.abs = new AntiLock(this.car);
@@ -201,7 +202,7 @@ export class BrakeTurnRun {
   private trimStep(): void {
     let car = this.trimCar;
     if (!car) {
-      car = this.trimCar = new FreeCar(this.chassis, this.options);
+      car = this.trimCar = freeCarOf(this.chassis, this.options);
       this.start(car);
     }
     car.setDrive(this.speed.accel(this.u0, 0, car.u, this.dt));
@@ -294,7 +295,7 @@ const LOCKING_G = 3;
  *  a car that goes over its nose, as the short, tall LuAZ does under this anti-lock on a dry road. @source suspension/brake-turn */
 export function brakingDistance(chassis: Chassis, fromMs: number, options: BrakingDistanceOptions = {}): number | null {
   const dt = options.dt ?? 0.001;
-  const car = new FreeCar(chassis, options.car);
+  const car = freeCarOf(chassis, options.car);
   const surface = options.surface ?? 'dry';
   car.sim.surfaceMu.fill(SURFACE_MU[surface]);
   car.plough.fill(SURFACE_PLOUGH[surface]);
