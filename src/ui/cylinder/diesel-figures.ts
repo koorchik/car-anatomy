@@ -5,7 +5,7 @@ import type { CycleRecord } from '../../combustion/cycle.ts';
 import { t } from '../../i18n/t.ts';
 import type { Milliseconds } from '../../shared/units.ts';
 import type { DieselRun } from './diesel-run.ts';
-import { capital, loopText, was, workLine, workShort } from './figures.ts';
+import { capital, loopText, was, workLine, workShort, efficiencyLine } from './figures.ts';
 import type { LinePart } from './kind.ts';
 import { angleText, bar, celsius, fmt, percent } from './words.ts';
 
@@ -60,7 +60,7 @@ export function dieselLine(run: DieselRun, short = false, loop = false): LinePar
   const lit = wait === null ? null : { wait: was(wait, (old && delayText(old)) ?? undefined), rise: was(riseText(record), old?.diesel?.ignition == null ? undefined : riseText(old)) };
   return [
     ...workLine(run),
-    { text: t('ККД {n}.', { n: was(percent(now.efficiency), old && percent(old.sums.efficiency)) }) },
+    efficiencyLine(now, old?.sums),
     { text: t('Вихлоп {t}.', { t: was(celsius(now.exhaustTemperature), old && celsius(old.sums.exhaustTemperature)) }) },
     { text: t('Пік {p} {angle}.', { p: was(bar(now.peakPressure), old && bar(old.sums.peakPressure)), angle: angleText(now.peakAngle) }) },
     ...(lit ? [waited(lit.wait), { text: t('Вогонь піднімає тиск на {n}.', { n: lit.rise }) }] : [unlit]),

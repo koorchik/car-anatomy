@@ -335,6 +335,7 @@ export const CYLINDER_EN: Dictionary = {
   'нижня петля майже нічого не забирає': 'the lower loop takes almost nothing',
   'нижня петля забирає {n} % роботи': 'the lower loop takes {n}% of the work',
   'нижня петля забирає все, що дала верхня': 'the lower loop takes all that the upper one gave',
+  'ККД немає: цикл забирає роботу, а не дає.': 'No efficiency: the cycle takes work instead of giving it.',
   'Горіти майже нічому: у циліндрі здебільшого старий газ.': 'Hardly anything to burn: the cylinder holds mostly old gas.',
   'нижня петля додає {n} % роботи': 'the lower loop adds {n}% to the work',
   'Робота {work}, повітря {air}, {loop}.': 'Work {work}, air {air}, {loop}.',

@@ -188,6 +188,13 @@ describe('the controls of the cylinder', () => {
     expect(quiet.sparks).toMatchObject({ limit: null, loud: null });
   }, 60_000);
 
+  it('says in words that a cycle takes work, not as an efficiency under zero', () => {
+    const run = ready(S14);
+    set(run, { throttle: 0.28, intakeCloses: 430 as CrankDegrees });
+    expect(run.shown!.record.sums.netWork).toBeLessThan(0);
+    expect(resultLine(run).map(({ text }) => text)).toContain('ККД немає: цикл забирає роботу, а не дає.');
+  }, 60_000);
+
   it('shows no knock of a spark that is not the setup\'s own while it still looks for it', () => {
     const run = ready(S14);
     const work = run.change({ ...run.setup, compression: 15, fuel: 'ai92' }, true);
