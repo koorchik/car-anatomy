@@ -36,6 +36,7 @@ import { tabLabel } from '../../shell/menu-model.ts';
 import { lowLayout } from '../../shell/phone.ts';
 import { pageHasCar, pageShown } from '../../shell/registry.ts';
 import { formatRoute } from '../../shell/routes.ts';
+import { fillPartCard, measurePartCard } from '../../shell/part-card.ts';
 import type { PageMode, TitleState } from '../../shell/title-block.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { LiftMode } from './lift-mode.ts';
@@ -55,8 +56,9 @@ import { KeptCars } from './kept-cars.ts';
 import { hasCarLap, LAP_HOME } from './lap-cars.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from './lap-keys.ts';
 import type { CarLapMode } from './lap-mode.ts';
+import { bringModelParts } from './model-parts.ts';
 import { focusCardHtml, panelHtml, summaryLine } from './markup.ts';
-import { CAR_MODES, carHasMode, carModeHref, focusQuery, type CarMode } from './modes.ts';
+import { CAR_MODES, carHasMode, carModeHref, carModeTabHref, focusQuery, type CarMode } from './modes.ts';
 import { DEFAULT_CAR, hasDrive, hasLift, isDriveRoute, OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
 import { OVERVIEW_KEY_CONTEXT, overviewKeys } from './overview-keys.ts';
 import './car.css';
@@ -177,6 +179,7 @@ export class CarSection implements Section {
       }),
     );
     ctx.keys.bind(LAP_KEY_CONTEXT, lapKeys((event) => this.lap?.key(event) ?? false));
+    bringModelParts();
     window.__car = { stage: ctx.stage, section: this };
   }
 
@@ -270,9 +273,9 @@ export class CarSection implements Section {
    */
   private nameTouched(system: CarSystem, x: number, y: number): void {
     const card = this.ctx.slots.partCard;
-    card.innerHTML = `<strong>${this.hoverCards[system]?.name ?? ''}</strong><p>${t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.')}</p>`;
+    fillPartCard(card, { name: this.hoverCards[system]?.name ?? '', text: t('Торкнись ще раз, щоб наблизити систему й відкрити її картку.') });
     card.hidden = false;
-    const rect = card.getBoundingClientRect();
+    const rect = measurePartCard(card);
     card.style.left = `${Math.min(window.innerWidth - rect.width - 12, Math.max(12, x - rect.width / 2))}px`;
     card.style.top = `${Math.max(60, y - rect.height - 18)}px`;
   }
@@ -521,10 +524,12 @@ export class CarSection implements Section {
     // The car still on the stage is another one than the link's.
     if (this.build === 'loading') return this.ctx.title.set({ title: t('Моя збірка') });
     const has = (mode: CarMode): boolean => (mode === 'lap' ? hasCarLap(car.id) : carHasMode(car.id, mode));
+    const route = this.ctx.router.current;
     const modes = CAR_MODES.map((mode) => ({
       key: mode,
       label: tabLabel(`car/${mode}`) ?? mode,
-      href: carModeHref(car.id, mode),
+      // The drive of a build stays on the build, the other modes are its donor's.
+      href: mode === 'drive' && isDriveRoute(route) ? carModeTabHref(route, mode) : carModeHref(car.id, mode),
       current: mode === this.mode,
       disabled: mode === this.mode || has(mode) ? undefined : modeMissing(mode),
     }));
@@ -893,5 +898,7 @@ function whereText(target: SystemTarget): string {
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
   if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
   if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
+  // One page with both axles of the car (the Cayman's struts) opens on the one the card is about.
+  if (target.query.axle) return target.query.axle === 'front' ? t('Сторінка підвіски цього авто, передня вісь.') : t('Сторінка підвіски цього авто, задня вісь.');
   return t('Сторінка підвіски цього авто.');
 }

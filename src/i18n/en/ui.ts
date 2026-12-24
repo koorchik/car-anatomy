@@ -43,6 +43,7 @@ export const UI_EN: Record<string, string> = {
   'У межах однієї сторінки всі двигуни показано в однаковому масштабі': 'All engines on one page are shown at the same scale',
   'Сховати': 'Hide',
   'Закрити': 'Close',
+  'Закрити картку деталі': 'Close the part’s card',
   'Усі двигуни': 'All engines',
   'Знайти в таблиці': 'Search the table',
   'Групи таблиці': 'Groups of the table',

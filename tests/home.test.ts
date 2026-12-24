@@ -212,6 +212,19 @@ describe('home', () => {
     }
   });
 
+  it('waits for no chosen car: the menu that keeps one takes its pages from the shell', () => {
+    // src/shell/car-pages.ts reads every record; through the menu it once came with the loader (stage X10). The home page's
+    // own cards of the ready cars read the records too, in its chunk, not in the loader.
+    const reached = (start: string): Set<string> => {
+      const seen = new Set([start]);
+      for (const file of seen) for (const edge of importsOf(file)) if (!edge.dynamic) seen.add(edge.to);
+      return seen;
+    };
+    const loader = reached('src/main.ts');
+    expect(['src/data/cars.ts', 'src/shell/car-pages.ts'].filter((file) => loader.has(file))).toEqual([]);
+    expect(reached('src/home/home.ts').has('src/shell/car-pages.ts')).toBe(false);
+  });
+
   it('opens a page with every link it has: no link leads home again, nowhere or to a page not shown', () => {
     const links = homeLinks();
     expect(links.length).toBeGreaterThan(25);
