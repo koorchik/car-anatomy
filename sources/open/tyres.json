@@ -1,10 +1,10 @@
 {
  "figures": {
-  "tyres": 1376
+  "tyres": 1400
  },
  "code": {
   "src/vehicle/tyre-curves.ts": 5,
-  "src/vehicle/tyre-data.ts": 11,
+  "src/vehicle/tyre-data.ts": 12,
   "src/vehicle/tyre-rating.ts": 2,
   "src/vehicle/tyre-sidewall.ts": 5,
   "src/vehicle/tyre-size.ts": 6,
