@@ -113,8 +113,8 @@ export const BRAKES_ABS_EN: Dictionary = {
   'Модулятор стоїть під капотом. Тут його збільшено в {n} раза й поставлено біля колеса, а клапанів показано лише два, саме цього колеса.':
     'The modulator sits under the hood. Here it is enlarged {n} times and placed by the wheel, and only two of its valves are shown, those of this wheel.',
   'Де ABS програє': 'Where ABS loses',
-  'На пухкому гравії гальмівний шлях із ABS у середньому на 27 % довший: так виміряла американська NHTSA на дев’яти авто. Заблоковане колесо нагортає перед собою клин із камінців, і він гальмує. Такої дороги наша модель шини поки не має.':
-    'On loose gravel the stop with ABS is 27% longer on average, as the American NHTSA measured on nine cars. A locked wheel plows up a wedge of stones ahead of itself, and the wedge brakes. Our tire model does not have such a road yet.',
+  'На пухкому гравії гальмівний шлях із ABS у середньому на 27 % довший: так виміряла американська NHTSA на дев’яти авто. Заблоковане колесо нагортає перед собою клин із камінців, і він гальмує. Оберіть дорогу «Гравій»: клин у моделі підібрано саме під цей вимір.':
+    'On loose gravel the stop with ABS is 27% longer on average, as the American NHTSA measured on nine cars. A locked wheel plows up a wedge of stones ahead of itself, and the wedge brakes. Choose the road “Gravel”: the wedge in the model is fitted to this very measurement.',
   'Чого модель не враховує': 'What the model leaves out',
   'Датчики коліс тут без шуму, а клапани завжди однаково швидкі. Гальма холодні.':
     'The wheel sensors have no noise here, and the valves are always equally fast. The brakes are cold.',
