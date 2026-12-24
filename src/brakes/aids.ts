@@ -12,12 +12,13 @@
 
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import type { BrakeController, BrakeDemand, BrakeSense } from './control.ts';
-import type { Ms, S } from './units.ts';
+import type { Handling } from './esp.ts';
+import type { S } from './units.ts';
 
 /** What stability control needs of a car (esp.ts): plain data for either thread. */
 export interface StabilitySpec {
-  /** The car's characteristic speed on a dry road; Infinity for one that does not understeer. */
-  characteristic: Ms;
+  /** How the car answers its steering on a dry road. */
+  handling: Handling;
 }
 
 /** They have not worked for so long, s: the next time is another intervention. @source brakes/aids-count */

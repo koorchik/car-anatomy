@@ -108,7 +108,7 @@ export class LiveBrakes {
     const unitCar = car && spec.abs ? unitCarOf(car) : null;
     this.traction = unitCar && traction ? new TractionControl(unitCar, traction, spec) : null;
     this.aids = unitCar && stability ? new DriverAids() : null;
-    const lifts: BrakeController[] = [...(unitCar && stability ? [new StabilityControl(unitCar, stability.characteristic)] : []), ...(this.traction ? [this.traction] : [])];
+    const lifts: BrakeController[] = [...(unitCar && stability ? [new StabilityControl(unitCar, stability.handling)] : []), ...(this.traction ? [this.traction] : [])];
     this.unit = unitCar && new BrakeUnit(unitCar, [...(this.aids?.behind(lifts) ?? lifts), ...electronicsOf(spec, unitCar)]);
     this.antiLock = this.unit?.controllers.find((c) => c instanceof AntiLockControl) ?? null;
     this.system = new BrakeSystem(spec, { radius, ...(airflow ? { airflow } : {}), ...(this.unit ? { unit: this.unit } : {}) });

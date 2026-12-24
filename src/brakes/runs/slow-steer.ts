@@ -13,7 +13,8 @@ import type { FreeCar, FreeCarOptions } from '../../suspension/free-car.ts';
 import { freeCarOf } from '../../suspension/own-tyres.ts';
 import { LINEAR_RANGE_G } from '../../suspension/skidpad.ts';
 import { G } from '../../vehicle/constants.ts';
-import type { Ms, Rad, RadS, S } from '../units.ts';
+import type { Handling } from '../esp.ts';
+import type { M, Ms, Rad, RadS, S } from '../units.ts';
 
 /** The rule's speed for both of its tests, m/s [FMVSS 126, S7.6 and S7.9.1]. @source brakes/sine-dwell */
 export const RULE_SPEED = (80 / 3.6) as Ms;
@@ -39,6 +40,8 @@ export interface SteadyCornering {
   gradient: number;
   /** Where an understeering car answers the steering the most; Infinity for a car that does not understeer. */
   characteristicMs: Ms;
+  /** What the car's stability control is told of it (esp.ts). */
+  handling: Handling;
 }
 
 /** A straight line through points as they come. */
@@ -73,6 +76,7 @@ export class SlowSteerRun {
   private readonly speed = new SpeedController();
   private readonly steer = new Line();
   private readonly understeer = new Line();
+  private readonly rearSlip = new Line();
   private steps = 0;
   private ended = false;
 
@@ -111,6 +115,7 @@ export class SlowSteerRun {
     if (g >= LINEAR_RANGE_G[0] && g <= LINEAR_RANGE_G[1]) {
       this.steer.add(car.ay, car.steer);
       this.understeer.add(car.ay, car.steer - (car.chassis.wheelbaseM * car.r) / car.u);
+      this.rearSlip.add(car.ay, (car.chassis.b * car.r - car.v) / car.u);
     }
     this.ended = g >= ENDS_G || t >= LONGEST_S || car.sim.rolledOver;
   }
@@ -118,10 +123,13 @@ export class SlowSteerRun {
   result(): SteadyCornering | null {
     if (!this.ended) return null;
     const gradient = this.understeer.slope;
+    const { a, b, wheelbaseM, massKg, inertia } = this.car.chassis;
+    const rear = this.rearSlip.slope;
     return {
       steerAt03g: this.steer.at(READ_G * G) as Rad,
       gradient,
-      characteristicMs: (gradient > 0 ? Math.sqrt(this.car.chassis.wheelbaseM / gradient) : Infinity) as Ms,
+      characteristicMs: (gradient > 0 ? Math.sqrt(wheelbaseM / gradient) : Infinity) as Ms,
+      handling: { frontM: a as M, rearM: b as M, gyration2: inertia.izz / massKg, frontSlip: rear + gradient, rearSlip: rear },
     };
   }
 }

@@ -10,7 +10,7 @@
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { BrakeUnit, newBrakeDemand, newSensorReadings, type BrakeController, type BrakeSense, type Modulator } from '../control.ts';
-import { NO_WHEEL, StabilityControl } from '../esp.ts';
+import { NO_WHEEL, StabilityControl, type Handling } from '../esp.ts';
 import type { Ms, N, Nm, Rad, S } from '../units.ts';
 import { espAt, ESP_STRIDE, type EspRecord, type EspResult } from './esp-record.ts';
 import { readSensors, unitCarOf } from './free-car-unit.ts';
@@ -25,8 +25,8 @@ const GOES_MS = 1;
 const ROWS = 512;
 
 export interface TapeSources {
-  /** The car's characteristic speed (slow-steer.ts), for the turn the steering asks for. */
-  characteristic: Ms;
+  /** How the car answers its steering (slow-steer.ts), for the turn the steering asks for. */
+  handling: Handling;
   /** Whose pressures and valves; null for a car without electronics. */
   modulator: Modulator | null;
   /** The car's own stability control, or null. */
@@ -88,7 +88,7 @@ export class EspTape {
   constructor(car: FreeCar, from: TapeSources) {
     this.car = car;
     this.from = from;
-    this.wants = from.esp ?? new StabilityControl(unitCarOf(car), from.characteristic);
+    this.wants = from.esp ?? new StabilityControl(unitCarOf(car), from.handling);
     this.own = from.esp ? null : new BrakeUnit(unitCarOf(car), [new Listener(this.wants)]);
     this.own?.reset(readSensors(car, this.sensors));
     const post = car.postStep.bind(car);
