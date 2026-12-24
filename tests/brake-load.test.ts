@@ -295,8 +295,8 @@ describe('the stability and the traction control in the drive', () => {
     expect(off!.load.brakes!.system.heatJ).toEqual(without!.load.brakes!.system.heatJ);
     expect(aids(off!.load)).toMatchObject({ on: false, count: 0, cut: Infinity });
     expect(aids(on!.load).count).toBeGreaterThan(0);
-    // And with them the same driver on the same snow is far ahead.
-    expect(on!.load.chassis.x).not.toBe(off!.load.chassis.x);
+    // And with them the same driver on the same snow is well ahead: 457 m into the lap against 393.
+    expect(on!.load.lap!.s).toBeGreaterThan(1.1 * off!.load.lap!.s);
   }, RUNS_MS);
 
   it.each(['dry', 'snow'] as const)('sleep through the run 0–100–0, %s', (surface) => {
