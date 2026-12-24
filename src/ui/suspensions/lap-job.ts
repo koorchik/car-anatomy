@@ -45,7 +45,7 @@ export interface LapSceneData {
 export function lapSceneData(car: CarId, tyre: TyreId): LapSceneData {
   const c = SUMP_CARS.find((x) => x.car === car);
   const record = CARS[car];
-  if (!c || !record) throw new Error(`${car} is not a car of the oil page`);
+  if (!c) throw new Error(`${car} is not a car of the oil page`);
   const design = designFromSpec(engineById(c.engineId)!);
   const published = engineFacts(c.engineId) ?? null;
   const point = pointLapFor(design, published, c.vehicle, tyre);

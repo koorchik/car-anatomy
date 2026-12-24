@@ -31,7 +31,6 @@ export interface SumpCar extends Stated {
 
 const sumpCar = (car: CarId, rest: Pick<SumpCar, 'well' | 'note'>): SumpCar => {
   const record = CARS[car];
-  if (!record) throw new Error(`No car record ${car}`);
   return { engineId: record.engine, car, vehicle: vehicleSpec(record), ...rest, ...statedOf(STATED, car) };
 };
 

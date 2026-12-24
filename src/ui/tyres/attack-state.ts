@@ -26,7 +26,7 @@ const FIRST_CAR: CarId = 'porsche-718-cayman-gt4';
 export const ATTACK_CARS: readonly CarRecord[] = CAR_LIST.filter(({ id }) => hasAttack(id)).sort(
   (a, b) => Number(b.id === FIRST_CAR) - Number(a.id === FIRST_CAR) || a.name.localeCompare(b.name, 'en'),
 );
-export const carOf = ({ car }: Pick<AttackSettings, 'car'>): CarRecord => CARS[car]!;
+export const carOf = ({ car }: Pick<AttackSettings, 'car'>): CarRecord => CARS[car];
 
 /** As many other types beside the visitor's own: one line of the strip and one lane of the road each. */
 export const MOST_GHOSTS = 3;

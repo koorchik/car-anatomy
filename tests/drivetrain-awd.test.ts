@@ -74,7 +74,7 @@ describe('18. four-wheel drive', () => {
       const anchors = ad.core.springs.anchor;
       expect([...anchors].filter((a) => a >= 0).sort(), awd.car).toEqual([FL, FR, RL, RR].sort());
       for (const id of [...FRONT_HALFSHAFTS, ...REAR_HALFSHAFTS, FRONT_SHAFT, REAR_SHAFT]) expect(ad.core.springs.ids, `${awd.car} ${id}`).toContain(id);
-      expect(CARS[awd.car as CarId]!.drive, awd.car).toBe('awd');
+      expect(CARS[awd.car as CarId].drive, awd.car).toBe('awd');
       expect(gearboxById(awd.gearbox)?.car, awd.car).toBe(awd.car);
     }
   });
@@ -318,7 +318,7 @@ describe('18. four-wheel drive', () => {
     expect(() => setRange(awdVehicle(sti()).solver, 'low')).toThrow(/low range/);
     expect(() => overallRatio(sti(), '1', 'low')).toThrow(/low range/);
     // Centre gears with two different final drives would bind.
-    const records = { car: CARS['subaru-wrx-sti-va']!, awd: awdCarById('subaru-wrx-sti-va')!, gearbox: gearboxById('subaru-ty856')!, map: sti().map };
+    const records = { car: CARS['subaru-wrx-sti-va'], awd: awdCarById('subaru-wrx-sti-va')!, gearbox: gearboxById('subaru-ty856')!, map: sti().map };
     const odd = { ...records, awd: { ...records.awd, rear: { ...records.awd.rear, finalDrive: { ...records.awd.rear.finalDrive, ratio: 4.1 } } } };
     expect(() => awdDriveOf(odd)).toThrow(/differ/);
     expect(() => awdDriveOf(odd, { centre: { device: { kind: 'coupling', maxNm: 800, lagS: 0.1, control: 'slip' }, frontShare: 1, lock: false } })).not.toThrow();

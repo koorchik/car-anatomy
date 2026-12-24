@@ -185,7 +185,7 @@ describe('the steps on ice of a car with both axles driven', () => {
   it('are true on the hardest tyre too: the open centre stands on its hill and the locked one climbs it', { timeout: 60_000 }, () => {
     for (const tyre of ['offroad', 'studded'] as const) {
       const [level, hill] = stepsOf('centre-lsd', 'ice', build, tyre);
-      const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(hill!.scene.car as BodyCarId, o) });
+      const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(hill!.scene.car, o) });
       applyAwdScene(rig, hill!.scene, tyre);
       rig.advance(8);
       expect(rig.readings().v, tyre).toBeLessThan(0.02);

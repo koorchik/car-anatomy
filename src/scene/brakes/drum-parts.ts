@@ -77,5 +77,5 @@ const SHOES: Readonly<Record<ShoeLayout, string>> = {
 /** The cards of one drum, its shoes told by how they stand. */
 export const drumParts = (layout: ShoeLayout): PartDictionary => ({
   ...DRUM_BRAKE_PARTS,
-  'brk.shoe': { name: DRUM_BRAKE_PARTS['brk.shoe']!.name, text: `${SHOES[layout]} ${drawnTravel}` },
+  'brk.shoe': { name: DRUM_BRAKE_PARTS['brk.shoe'].name, text: `${SHOES[layout]} ${drawnTravel}` },
 });

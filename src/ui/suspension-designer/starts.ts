@@ -37,7 +37,7 @@ export function designStart(id: string): DesignStart | null {
 export function carOfDesign(design: ChassisDesign, from: ChassisDesign = design): { name: string; changed: boolean } | null {
   if (design.car) {
     const start = chassisPreset(design.car)?.design() ?? PAGE_CARS.find((c) => c.link.car === design.car)?.design;
-    return { name: CARS[design.car]?.name ?? design.car, changed: !start || !sameDesign(start, design) };
+    return { name: CARS[design.car].name, changed: !start || !sameDesign(start, design) };
   }
   const car = PAGE_CARS.find((c) => !c.design.car && sameDesign(c.design, from));
   return car ? { name: carName(car), changed: !sameDesign(car.design, design) } : null;

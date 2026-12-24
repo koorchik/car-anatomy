@@ -323,7 +323,7 @@ function typed(input: unknown): ChassisDesign {
   for (const end of ['F', 'R'] as const) {
     const k = (key: AxleKey): string => `${key}${end}`;
     const layouts: readonly DesignLayout[] = end === 'F' ? FRONT_LAYOUTS : REAR_LAYOUTS;
-    out[k('layout')] = oneOf(layouts, own(src, k('layout'))) ?? (base[k('layout')] as DesignLayout);
+    out[k('layout')] = oneOf(layouts, own(src, k('layout'))) ?? base[k('layout')];
     // A split steering axis steers; the rear strut's knuckle is plain.
     out[k('knuckle')] = end === 'R' ? 'plain' : oneOf(KNUCKLES, own(src, k('knuckle'))) ?? 'plain';
     out[k('strutDamper')] = oneOf(STRUT_DAMPERS, own(src, k('strutDamper'))) ?? 'conventional';

@@ -149,7 +149,7 @@ export class LapScene {
   constructor($: <T extends HTMLElement = HTMLElement>(id: string) => T, host: LapHost) {
     this.$ = $;
     this.host = host;
-    this.gc = gripChassisFor(CARS[this.car]!, TYRES[this.tyre]);
+    this.gc = gripChassisFor(CARS[this.car], TYRES[this.tyre]);
     $('susp-lap-gg').append(this.gg.element);
     $('susp-lap-map').append(this.map.element);
     $<HTMLSelectElement>('susp-lap-car').addEventListener('change', (e) => {
@@ -230,7 +230,7 @@ export class LapScene {
     this.car = car;
     this.tyre = tyre;
     this.data = null;
-    this.gc = gripChassisFor(CARS[car]!, TYRES[tyre]);
+    this.gc = gripChassisFor(CARS[car], TYRES[tyre]);
     if (record) this.host.record({ s: 'lap', ...this.addressKeys() });
     this.apply();
   }
@@ -310,7 +310,7 @@ export class LapScene {
     if (!this.active) return;
     if (this.modelCar !== this.car || !this.model) {
       const keep = !!this.model;
-      const record = CARS[this.car]!;
+      const record = CARS[this.car];
       const radii = tyreRadiiM(record);
       this.model = new LapModel({
         massKg: this.gc.massKg,

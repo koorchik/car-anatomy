@@ -47,7 +47,7 @@ export const carLapChassis = (car: CarId) => rollChassis(rollSpec(catalogueEntry
 export function carLapData(car: CarId): CarLapData {
   const c = SUMP_CARS.find((x) => x.car === car);
   const record = CARS[car];
-  if (!c || !record || !catalogueEntry(car)) throw new Error(`${car} has no car lap`);
+  if (!c || !catalogueEntry(car)) throw new Error(`${car} has no car lap`);
   const spec = engineById(c.engineId)!;
   const tyre = record.tyre.id;
   const trace = lapFor(designFromSpec(spec), engineFacts(c.engineId) ?? null, c.vehicle, tyre);

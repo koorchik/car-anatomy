@@ -11,7 +11,7 @@ import type { ModelDef } from './model-api.ts';
 import type { CarId } from '../src/data/ids.ts';
 
 export function chassisViewer(carId: CarId, title: string): ModelDef {
-  const car = CARS[carId]!;
+  const car = CARS[carId];
   const chassis = carChassis(car, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
   return {
     title,

@@ -37,7 +37,7 @@ const numbers = (line: string) => (line.match(/-?\d[\d\s]*(?:,\d+)?/g) ?? []).le
 /** Runs step `index` on a rig of its car for `seconds`, calling the result each 1/30 s; `each` sees every frame. */
 function run(which: number | AwdDemoStep, seconds: number, each?: (r: AwdReadings, line: string, rig: AwdRig) => void, fps = 30): { rig: AwdRig; line: string } {
   const step = typeof which === 'number' ? awdDemo(facts)[which]! : which;
-  const rig = rigOf(step.scene.car as BodyCarId);
+  const rig = rigOf(step.scene.car);
   const controls: AwdDemoControls = {
     setMode: (mode, openAxles) => {
       rig.setMode(mode, openAxles);
@@ -232,7 +232,7 @@ describe('demonstration 14 after the move', () => {
 
   it('gives the Torsen of the comparison one bias in the step and on its part card', () => {
     const share = `${Math.round((100 * TORSEN_TBR) / (1 + TORSEN_TBR))} %`;
-    for (const text of [awdDemo(facts)[2]!.text, AWD_PARTS['gbx-awd-torsen']!.text]) {
+    for (const text of [awdDemo(facts)[2]!.text, AWD_PARTS['gbx-awd-torsen'].text]) {
       expect(text).toContain(`TBR ${TORSEN_TBR}`);
       expect(text).toContain(share);
     }

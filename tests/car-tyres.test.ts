@@ -78,7 +78,7 @@ describe('what a link says of the tyres', () => {
 
   it('holds the bound of a car with a size to each axle where the link names one of them alone', () => {
     // No donor of the builder is such a car yet; the all-wheel-drive 911 has the tyres of one.
-    const car = CARS['porsche-911-carrera-4-992']!;
+    const car = CARS['porsche-911-carrera-4-992'];
     const bound = { by: 'centre-gears', share: 0.0025 } as const;
     const resolved = (size: string) => {
       const notes: Parameters<typeof resolveTyre>[3] = [];

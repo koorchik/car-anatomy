@@ -681,7 +681,7 @@ export class BodyShell {
     this.lidCutouts = options.lidCutouts ?? [];
     this.painted = options.paint !== undefined;
     const lidKey = this.shape.lid.kind === 'bonnet' ? 'car.bonnet' : 'car.engine-lid';
-    this.parts = { 'car.body': BODY_PARTS['car.body']!, [lidKey]: BODY_PARTS[lidKey]!, 'car.bulkhead': BODY_PARTS['car.bulkhead']! };
+    this.parts = { 'car.body': BODY_PARTS['car.body'], [lidKey]: BODY_PARTS[lidKey], 'car.bulkhead': BODY_PARTS['car.bulkhead'] };
     const glass = shellGlass;
     const painted = (vertexColors: boolean): THREE.MeshStandardMaterial =>
       new THREE.MeshStandardMaterial({ color: vertexColors ? '#ffffff' : options.paint!, vertexColors, metalness: 0.35, roughness: 0.42, side: THREE.DoubleSide });

@@ -91,7 +91,7 @@ describe('a real car steers as its maker says', () => {
     });
 
     it(`${id}: the car overview and the steering scene turn its wheels to one lock`, () => {
-      const lock = carChassis(CARS[id as CarId]!, CHASSIS_CARS[id as CarId]!, {}, { typicalJoints: true }).front.lock!;
+      const lock = carChassis(CARS[id as CarId], CHASSIS_CARS[id as CarId]!, {}, { typicalJoints: true }).front.lock!;
       const s = steeringOf(id);
       expect(s.lock.left).toBeCloseTo(lock.innerRad, 5);
       expect(s.lock.right).toBeCloseTo(lock.outerRad, 5);

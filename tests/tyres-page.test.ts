@@ -6,7 +6,7 @@ import { OPEN_TYRE_PAGES } from '../src/data/tyres.ts';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
 import { BarDifference, Celsius, Degrees, G, KmPerH, Metres, Millimetres, mpsToKmh, Newtons, Seconds } from '../src/shared/units.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
-import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
+import { addressOf, formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
 import { surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
@@ -43,11 +43,10 @@ describe('the address', () => {
   });
 
   it('carries every control there and back, and a plain page carries nothing', () => {
-    expect(Object.values(queryOf(DEFAULT_STATE)).filter((v) => v !== undefined)).toEqual([]);
+    expect(Object.values(parseRoute(addressOf({ section: 'tyres', page: 'compare', path: [], query: queryOf(DEFAULT_STATE) })).query)).toEqual([]);
     expect(stateOf({})).toEqual(DEFAULT_STATE);
     const state: CompareState = { ...DEFAULT_STATE, car: 'tesla-model-3-lr-awd', types: ['slick', 'nordic', 'classic', 'offroad', 'street'], surface: 'snow', temperature: Celsius(-12), speed: KmPerH(38) };
-    const query = Object.fromEntries(Object.entries(queryOf(state)).filter((e): e is [string, string] => e[1] !== undefined));
-    const back = parseRoute(formatRoute({ section: 'tyres', page: 'compare', path: [], query }));
+    const back = parseRoute(addressOf({ section: 'tyres', page: 'compare', path: [], query: queryOf(state) }));
     expect(stateOf(back.section === 'not-found' ? {} : back.query)).toEqual(state);
   });
 

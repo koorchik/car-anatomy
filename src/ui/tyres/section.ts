@@ -13,6 +13,7 @@ import { carBodyById } from '../../data/car-bodies.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
+import type { QueryText } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PUDDLE } from '../../tyres/chain.ts';
 import { drivingMassKg } from '../../vehicle/mass.ts';
@@ -502,9 +503,9 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
   }
 
   /** What the neighbours keep of the comparison: its car, its road and its settings, but not the other lanes. */
-  private kept(): Record<string, string> {
+  private kept(): QueryText {
     const { t: _types, ...query } = queryOf(this.state, this.ctx.router.current.query);
-    return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
+    return query;
   }
 
   /** A narrow or a low desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */

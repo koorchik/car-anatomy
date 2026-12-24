@@ -61,7 +61,7 @@ type Powertrain = AttackSpec['car']['powertrain'];
 const powertrains = new Map<string, Powertrain>();
 
 function partsOf(car: CarId) {
-  const record = CARS[car]!;
+  const record = CARS[car];
   const vehicle = vehicleSpec(record);
   const design = designFromSpec(engineById(record.engine)!);
   const published = engineFacts(record.engine) ?? null;

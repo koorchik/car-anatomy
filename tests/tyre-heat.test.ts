@@ -43,7 +43,7 @@ const lap = (() => {
   const id = 'porsche-718-cayman-gt4';
   const scene = SUMP_CARS.find((c) => c.vehicle.carId === id)!;
   const trace = lapFor(designFromSpec(engineById(scene.engineId)!), engineFacts(scene.engineId) ?? null, scene.vehicle, 'semi');
-  const gc = gripChassisFor(CARS[id]!, TYRES.semi);
+  const gc = gripChassisFor(CARS[id], TYRES.semi);
   const grip = newWheelGrip();
   return Array.from(trace.t, (_, i) => {
     const power = lapSlipPower(gc, trace, i, new Float64Array(WHEELS), grip);

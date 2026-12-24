@@ -3,7 +3,7 @@
 // next to the car's factory tyre (stage T1b of the tyres section): src/tyres/size.ts, the lap's grip on such tyres.
 
 import { describe, expect, it } from 'vitest';
-import { CARS } from '../src/data/cars.ts';
+import { carById, CARS } from '../src/data/cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { brakeTorques } from '../src/drivetrain/car-load.ts';
@@ -28,7 +28,6 @@ import { TYRE_MU, TYRE_SETS, tyreVertical, type TyreChoice } from '../src/vehicl
 import { FILE_SIZE, loadRatio, nominalLoadN, rhyneStiffnessNm, sizedVertical, type TyreDims } from '../src/vehicle/tyre-rating.ts';
 import { CROSS_PLY_ASPECT, parseTyreSize } from '../src/vehicle/tyre-size.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
-import type { CarId } from '../src/data/ids.ts';
 
 const G = 9.80665;
 const KINDS: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
@@ -189,7 +188,7 @@ describe('a car’s tyres are of its time', () => {
     for (const c of PAGE_CARS) {
       if (c.design.tyre === 'slick') continue;
       const first = Number(/\d{4}/.exec(c.link.years)![0]);
-      const record = CARS[c.link.car as CarId];
+      const record = carById(c.link.car);
       expect(c.design.tyre, `${c.link.car} ${c.link.years}`).toBe(record ? record.tyre.id : first < CLASSIC_UNTIL ? 'classic' : everyday.includes(c.link.car) ? 'touring' : 'street');
     }
   });
@@ -237,7 +236,7 @@ describe('the brakes', () => {
 
   it('a car has one share in the designer and at the gearbox pages’ pedal', () => {
     for (const { id, design } of CHASSIS_CATALOGUE) {
-      const car = CARS[id]!;
+      const car = CARS[id];
       const share = brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
       expect(design.brakeFront, id).toBeCloseTo(share, 3);
       if (!DRIVE_CARS[id]) continue;
@@ -372,7 +371,7 @@ describe('another size or pressure next to the factory tyre', () => {
 });
 
 describe('the lap on tyres of another size', () => {
-  const car = CARS['porsche-718-cayman-gt4']!;
+  const car = CARS['porsche-718-cayman-gt4'];
   const front = parseTyreSize(car.tyre.size);
   const rear = parseTyreSize(car.tyre.sizeRear!);
   const wide = (s: TyreDims, by: number): TyreDims => ({ ...s, widthMm: s.widthMm + by });

@@ -26,7 +26,7 @@ const { ChassisModel, chassisFrame } = await import('../src/scene/suspension/cha
 const { bodyShape } = await import('../src/scene/car/body-shell.ts');
 
 const IDS = keysOf(CHASSIS_CARS);
-const chassisOf = (id: CarId): CarChassis => carChassis(CARS[id]!, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+const chassisOf = (id: CarId): CarChassis => carChassis(CARS[id], CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
 const built = new Map(IDS.map((id) => [id, chassisOf(id)]));
 const models = new Map(IDS.map((id) => [id, new ChassisModel(built.get(id)!)]));
 
@@ -74,8 +74,8 @@ describe('chassis records', () => {
   });
 
   it.each(IDS)('%s: the car record names the layouts its chassis builds', (id) => {
-    const car = CARS[id as CarId]!;
-    const c = CHASSIS_CARS[id as CarId]!;
+    const car = CARS[id];
+    const c = CHASSIS_CARS[id]!;
     expect(c.car).toBe(id);
     expect(car.suspension).toEqual({ front: c.front.layout, rear: c.rear.layout });
     for (const layout of [car.suspension!.front, car.suspension!.rear]) expect(LAYOUTS).toContain(layout);
@@ -104,7 +104,7 @@ describe('chassis records', () => {
 });
 
 describe.each(IDS)('%s', (id) => {
-  const car = CARS[id as CarId]!;
+  const car = CARS[id];
   const chassis = built.get(id)!;
   const model = models.get(id)!;
   const anchors = model.anchors();
@@ -146,7 +146,7 @@ describe.each(IDS)('%s', (id) => {
 
   it('starts the halfshafts at the gearbox’s inner joints, and only on the driven axle', () => {
     // A car whose gearbox the gearbox section does not have yet has the template's joints (carChassis).
-    const drive = DRIVE_CARS[id as CarId];
+    const drive = DRIVE_CARS[id];
     if (!drive) return;
     const driven = car.drive === 'fwd' ? 'front' : 'rear';
     const other = driven === 'front' ? 'rear' : 'front';
@@ -170,7 +170,7 @@ describe.each(IDS)('%s', (id) => {
     const lock = chassis.front.lock!;
     const outer = lock.outerRad;
     // Both wheels together turn the car in the maker's circle.
-    const published = middleDiameterM(CHASSIS_CARS[id as CarId]!.turning, chassis.front.wheel.tyreWidthM);
+    const published = middleDiameterM(CHASSIS_CARS[id]!.turning, chassis.front.wheel.tyreWidthM);
     expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, car.body.trackFrontM / 2)).toBeCloseTo(published, 2);
     // Within the 25–35° of road cars, and the left wheel in by that much at the lock's rack.
     expect((outer * 180) / Math.PI).toBeGreaterThan(25);
@@ -396,10 +396,10 @@ describe.each(IDS)('%s', (id) => {
 
 describe('the body’s shape', () => {
   it('needs the record’s dimensions and packaging', () => {
-    const e30 = CARS['bmw-m3-e30']!;
+    const e30 = CARS['bmw-m3-e30'];
     const bare: CarRecord = { ...e30, dimensions: undefined, packaging: undefined };
     expect(() => bodyShape(bare, [])).toThrow(/dimensions/);
     // And the arches it is shaped round, which the chassis gives.
-    expect(() => bodyShape(CARS['civic-type-r-fk8']!, [])).toThrow(/arches/);
+    expect(() => bodyShape(CARS['civic-type-r-fk8'], [])).toThrow(/arches/);
   });
 });

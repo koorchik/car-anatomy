@@ -191,12 +191,12 @@ export interface DesignEngine {
  * The base car's tyre in the design's type, as tyreFor() fits it, in the size the car was made with. The weight of the
  * design is not in the fit, so a heavier car presses the same tyre harder and gets less of it per newton.
  */
-export const factoryTyre = (d: Pick<GearboxDesign, 'car' | 'tyre'>): Tyre => driveTyreAt(d.tyre, staticWheelLoadN(CARS[d.car]!));
+export const factoryTyre = (d: Pick<GearboxDesign, 'car' | 'tyre'>): Tyre => driveTyreAt(d.tyre, staticWheelLoadN(CARS[d.car]));
 
 /** The driven tyre of a design: the base car's in the size the design puts on (src/tyres/refit.ts). A copy of the base
  *  car rides on tyreFor()'s own tyre. */
 export function designTyre(d: GearboxDesign): Tyre {
-  const base = CARS[d.car]!;
+  const base = CARS[d.car];
   const made = d.drive === 'fwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
   return refit(factoryTyre(d), { size: parseTyreSize(d.tyreSize), made: parseTyreSize(made) });
 }
@@ -210,7 +210,7 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
   if (v) return v;
   const base = CARS[d.car];
   const source = engineOf ? null : engineSource(d.engine);
-  if (!base || (!engineOf && !source)) throw new Error(`designer: no car ${d.car} or engine ${d.engine}`);
+  if (!engineOf && !source) throw new Error(`designer: no engine ${d.engine}`);
   const spec = source ? source.spec : null;
   const map = engineOf ? engineOf.map : source!.map;
   const own = roadLoadCoeffs(base);

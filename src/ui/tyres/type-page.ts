@@ -338,7 +338,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const stop = stopHref(state);
     // Snow or ice of the scene goes along, and the water of a wet road. From a dry one the comparison opens on its own: there the types differ least.
     const told = state.surface === 'dry' ? { c } : state.surface === 'wet' ? { c, y } : { c, g };
-    const compare = compareHref(type, Object.fromEntries(Object.entries(told).filter((entry): entry is [string, string] => entry[1] !== undefined)));
+    const compare = compareHref(type, told);
     const html = [`<a href="${esc(compare)}">${t('Поруч з іншими типами в одному повороті')}</a>`, ...(stop ? [`<a href="${esc(stop)}">${t('Як вона гальмує')}</a>`] : [])].join(' · ');
     if (this.written.get('typ-links') === html) return;
     this.written.set('typ-links', html);

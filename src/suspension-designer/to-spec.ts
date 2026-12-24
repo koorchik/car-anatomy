@@ -155,7 +155,7 @@ function axleSpec(d: ChassisDesign, end: AxleEnd): ChassisAxleSpec {
  *  from no car has none to be told against, and its own size is what it was made with. */
 function tyreMadeOf(car: CarId | null, end: AxleEnd, size: TyreDims): { tyreMade?: TyreDims } {
   if (car === null || !Object.hasOwn(CARS, car)) return {};
-  const { tyre } = CARS[car]!;
+  const { tyre } = CARS[car];
   const { widthMm, aspect, rimIn } = parseTyreSize(end === 'F' ? tyre.size : (tyre.sizeRear ?? tyre.size));
   const made: TyreDims = { widthMm, aspect, rimIn };
   return sameDims(size, made) ? {} : { tyreMade: made };

@@ -129,7 +129,7 @@ describe('the anti-roll bar in 3D', () => {
   it('has the diameter of the chassis record on the overview’s cars, the same as in the design', () => {
     const seen = new Set<number>();
     for (const [id, chassis] of Object.entries(CHASSIS_CARS)) {
-      const spec = carChassis(CARS[id as CarId]!, chassis, DRIVE_CARS[id as CarId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+      const spec = carChassis(CARS[id as CarId], chassis, DRIVE_CARS[id as CarId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
       const model = new ChassisModel(spec);
       for (const which of ['front', 'rear'] as const) {
         const mm = drawnMm(model.group, `susp.${which}.anti-roll-bar`);

@@ -20,5 +20,5 @@ export const regenParts = (): PartDictionary => ({
     name: t('Гальмівний диск'),
     text: t('Приймає те, чого не взяли мотори, і перетворює на тепло. Колір умовний: він показує температуру, а не світіння, бо в цій сцені диски для нього захолодні.'),
   },
-  'brk.caliper': BRAKE_PARTS['brk.caliper']!,
+  'brk.caliper': BRAKE_PARTS['brk.caliper'],
 });

@@ -88,7 +88,7 @@ function lineCar(d: GearboxDesign, line: Driveline, v: DesignVehicle, sizes?: De
 
 /** The tyres of a car's two axles, each the drivetrain's tyre `stock` in the size that stands there now (src/tyres/refit.ts). */
 function axleTyres(stock: Tyre, d: GearboxDesign, { tyre: now }: CarRecord): AxleTyres {
-  const made = CARS[d.car]!.tyre;
+  const made = CARS[d.car].tyre;
   const at = (size: string, own: string): Tyre => refit(stock, { size: parseTyreSize(size), made: parseTyreSize(own) });
   return [at(now.size, made.size), at(now.sizeRear ?? now.size, made.sizeRear ?? made.size)];
 }

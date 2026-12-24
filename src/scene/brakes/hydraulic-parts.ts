@@ -143,7 +143,7 @@ export function hydraulicParts(spec: BrakeSpec): PartDictionary {
   return {
     ...HYDRAULIC_PARTS,
     'brk.master-cylinder': {
-      name: HYDRAULIC_PARTS['brk.master-cylinder']!.name,
+      name: HYDRAULIC_PARTS['brk.master-cylinder'].name,
       text: t('У гальмах за проводом він лише слухає ногу: рідина йде в симулятор, а тиск для коліс робить насос. Коли система відмовляє, клапани відкривають прямий шлях, і тоді це звичайний головний циліндр без підсилювача.'),
     },
     'brk.modulator': {
