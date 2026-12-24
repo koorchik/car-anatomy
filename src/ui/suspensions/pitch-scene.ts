@@ -353,7 +353,7 @@ export class PitchScene {
     if (modelKey !== this.modelKey || !this.model) {
       const keep = !!this.model && this.modelKey !== '';
       this.modelKey = modelKey;
-      this.model = new PitchModel({ chassis: built.chassis, axles: sceneAxles(design), shell: sceneShell(base.carId) });
+      this.model = new PitchModel({ chassis: built.chassis, axles: sceneAxles(design, base.carId), shell: sceneShell(base.carId) });
       this.model.setView(this.host.viewMode());
       this.model.setConstruction(this.$<HTMLInputElement>('susp-pitch-centres').checked);
       if (this.active) this.host.showModel(this.model, keep);

@@ -17,6 +17,7 @@ import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { RollModel, type RollAxle, type RollBeamAxle, type RollSolidAxle, type RollView } from '../../scene/suspension/roll-model.ts';
+import { relayGear, type RelayGear } from '../../scene/suspension/relay-linkage.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
@@ -30,11 +31,12 @@ import { rollModel, understeerGradient } from '../../suspension/statics.ts';
 import { axleOf, isDriven, isSolid, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { brakeInboardAt, carName, designCorner, solidSpec, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { beamSpec } from '../../suspension-designer/beam-page.ts';
-import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
+import { solidBar, solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import {
   BAR_RANGE_MM, barMmOf, barsStated, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice,
   type InertiaSource,
 } from '../../suspension-designer/roll-cars.ts';
+import { chassisToSpec } from '../../suspension-designer/to-spec.ts';
 import { pageName, type PageChoice } from './pages.ts';
 import { RollChart, type CamberSeries } from './roll-chart.ts';
 import {
@@ -97,23 +99,33 @@ const barControlHtml = (end: 'F' | 'R'): string => `<div class="susp-ctl">
 /** One axle of a whole-car model: its two corners, a twist beam or a solid axle. */
 export type SceneAxle = RollAxle | RollBeamAxle | RollSolidAxle;
 
+/** The box and its relay linkage an independent front axle is drawn with, null for a rack. A page car whose front stands
+ *  in for one the designer cannot build keeps the rack: the linkage of its own box is not the relay one
+ *  (src/suspension-designer/steering-cars.ts, the Beetle). */
+export function frontRelay(design: ChassisDesign, carId: string | null): RelayGear | null {
+  if (carId !== null && SUSPENSION_PAGES.some((p) => p.cars.some((c) => c.link.car === carId && c.frontStandIn))) return null;
+  const steering = chassisToSpec(design).steering;
+  return steering && !steering.beam ? relayGear(steering.gear) : null;
+}
+
 /** The two axles of a design as the whole-car models draw them (the roll and the pitch scenes): a twist beam (stage
- *  P6a) or a solid axle (stage P6b) whole, an independent one as its two corners. */
-export function sceneAxles(design: ChassisDesign): [SceneAxle, SceneAxle] {
+ *  P6a) or a solid axle (stage P6b) whole, an independent one as its two corners, with
+ *  the steering gear of the page car `carId` (frontRelay). */
+export function sceneAxles(design: ChassisDesign, carId: string | null = null): [SceneAxle, SceneAxle] {
   const axle = (end: 'F' | 'R', which: 'front' | 'rear'): SceneAxle => {
     const a = axleOf(design, end);
     if (isSolid(a.layout)) {
-      return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
+      return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end), bar: solidBar(a) }, tyre: solidTyre(a) };
     }
     if (a.layout === 'twist-beam') {
-      const { axle: spec, bar } = beamSpec(design, end);
+      const { axle: spec, barMm } = beamSpec(design, end);
       const widthM = a.tyreWidthMm / 1000;
       const freeRadiusM = (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5;
-      return { which, beam: { spec, bar, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
+      return { which, beam: { spec, barMm, body: false, wheel: { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: widthM * 0.85, tyreWidthM: widthM } }, tyre: { freeRadiusM, widthM } };
     }
     const c = designCorner(design, end);
     const corner = resolveCorner(c, factorySetup(c));
-    return { which, corner, antiRollBar: a.barMm > 0 && barSeat(corner) };
+    return { which, corner, barMm: barSeat(corner) ? a.barMm : 0, relay: end === 'F' ? frontRelay(design, carId) : null };
   };
   return [axle('F', 'front'), axle('R', 'rear')];
 }
@@ -402,7 +414,7 @@ export class RollScene {
     const fBar = barMmOf(base, 'F', this.bars[0]);
     const rBar = barMmOf(base, 'R', this.bars[1]);
     // The model: rebuilt only when what it draws changed.
-    const modelKey = JSON.stringify([carId, choice.page.id, this.view, fBar > 0, rBar > 0]);
+    const modelKey = JSON.stringify([carId, choice.page.id, this.view, fBar, rBar]);
     if (modelKey !== this.modelKey || !this.model) {
       const keep = !!this.model && this.modelKey !== '' && JSON.parse(this.modelKey)[2] === this.view;
       this.modelKey = modelKey;
@@ -441,7 +453,7 @@ export class RollScene {
     return new RollModel({
       view: this.view,
       chassis,
-      axles: sceneAxles(design),
+      axles: sceneAxles(design, carId),
       shell: this.view === 'car' ? sceneShell(carId) : null,
     });
   }

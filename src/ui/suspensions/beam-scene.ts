@@ -81,7 +81,7 @@ export class BeamScene {
   /** The beam as its design has it, and as the slider has moved it. */
   private base: AxleSpec<TwistBeamLinkage> | null = null;
   private spec: AxleSpec<TwistBeamLinkage> | null = null;
-  private bar = false;
+  private barMm = 0;
   private axle: TwistBeamAxle | null = null;
   private curveMm: number[] = [];
   private beamPos = 0;
@@ -142,9 +142,9 @@ export class BeamScene {
     this.design = choice.car?.design ?? choice.page.base.design?.() ?? null;
     this.end = choice.car?.link.end ?? choice.page.base.end;
     if (!this.design) return;
-    const { axle, bar } = beamSpec(this.design, this.end);
+    const { axle, barMm } = beamSpec(this.design, this.end);
     this.base = axle;
-    this.bar = bar;
+    this.barMm = barMm;
     const steps = Array.from({ length: CURVE_STEPS + 1 }, (_, i) => i / CURVE_STEPS);
     this.curveMm = rollCentreByBeamPos(axle, steps).map((m) => m * 1000);
     this.travel = 0;
@@ -177,7 +177,7 @@ export class BeamScene {
       which: this.end === 'F' ? 'front' : 'rear',
       spec: this.spec,
       wheel: { rimRadiusM: ((a?.rimIn ?? 15) * 0.0254) / 2, rimWidthM: tyreWidthM * 0.85, tyreWidthM },
-      bar: this.bar,
+      barMm: this.barMm,
       construction: true,
     });
     const old = this.model;

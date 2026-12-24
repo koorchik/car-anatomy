@@ -33,6 +33,7 @@ import { boss, CoilSpring, lathe, latheAlong, ringProfile, rodBetween, slab, toS
 import { linkGeometry } from './link-builder.ts';
 import { SPRING_COLOR } from './materials.ts';
 import { solidAxleParts } from './solid-parts.ts';
+import { SolidBar } from './solid-bar.ts';
 import { caliperGeometry, discGeometry, wheelGeometry } from './wheel-geometry.ts';
 
 /** A rod's stretch that turns its bushes fully red, m: half a millimetre of rubber squeezed along the rod. */
@@ -55,6 +56,8 @@ export interface SolidAxleModelOptions {
   /** The brakes sit by the differential on the body (a de Dion's, ChassisSpec.longitudinal.brakeInboard), not in the
    *  wheels: the discs and calipers are drawn at the differential's outputs. Only with half-shafts. */
   brakeInboard?: boolean;
+  /** The anti-roll bar: its outside diameter, mm, and its arms, m, the car's own; left out or 0 mm: the axle has none. */
+  bar?: { diameterMm: number; armM: number };
 }
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -281,6 +284,7 @@ export class SolidAxleModel implements AxleModel {
   private readonly coils: Array<{ coil: CoilSpring; mesh: THREE.Mesh; seat: Vec3; top: THREE.Vector3; wire: number }> = [];
   private readonly dampers: Array<{ tube: THREE.Mesh; rod: THREE.Mesh; lower: Vec3; top: THREE.Vector3 }> = [];
   private readonly shafts: Array<{ shaft: THREE.Mesh; inner: THREE.Vector3; outer: Vec3; joint: THREE.Mesh }> = [];
+  private readonly bar: SolidBar | null;
   private readonly floor: THREE.Group = new THREE.Group();
   private readonly shells: Shell[] = [];
   /** Meshes hidden in the mechanism view (wheels, tyres, body, springs and dampers). */
@@ -607,9 +611,16 @@ export class SolidAxleModel implements AxleModel {
       }
     }
 
+    // ---- The anti-roll bar: on the axle, its links to the body ----
+    const barred = options.bar && options.bar.diameterMm > 0 ? options.bar : null;
+    this.bar = barred
+      ? new SolidBar(W, barred, this.axleGroup, this.group, tubeAt, { bar: m.link, link: m.steel, bracket: m.steel }, { bar: key('susp.anti-roll-bar'), link: key('susp.bar-link'), axle: axlePart })
+      : null;
+
     // ---- The body: a glass floor over the axle, a hanger down to each body point ----
     const bodyPoints: Vec3[] = [
       ...link.rods.map((r) => r.body),
+      ...(this.bar?.bodyPoints ?? []),
       ...(link.lateral.kind === 'panhard' ? [link.lateral.body] : []),
       ...(link.lateral.kind === 'watt' ? [link.lateral.spec.upperBody, link.lateral.spec.lowerBody] : []),
       ...(leaf ? [leaf.frontEye, mirrorY(leaf.frontEye), [leaf.rearEye[0], leaf.rearEye[1], leaf.rearEye[2] + leaf.shackleM] as Vec3, mirrorY([leaf.rearEye[0], leaf.rearEye[1], leaf.rearEye[2] + leaf.shackleM])] : []),
@@ -638,7 +649,7 @@ export class SolidAxleModel implements AxleModel {
     this.notMechanism.push(this.floor);
     this.group.add(this.floor);
 
-    this.parts = solidAxleParts(spec, key, inboard);
+    this.parts = solidAxleParts(spec, key, inboard, this.bar !== null);
     this.group.traverse((o) => {
       if (!this.orders.has(o)) this.orders.set(o, o.renderOrder);
     });
@@ -783,6 +794,8 @@ export class SolidAxleModel implements AxleModel {
       this.d.copy(a).sub(b).normalize();
       mesh.quaternion.setFromUnitVectors(UP, this.d);
     }
+
+    this.bar?.pose(drop);
 
     for (const lf of this.leaves) {
       // The main leaf's top runs through the eyes' centres and over the pad on the seat.

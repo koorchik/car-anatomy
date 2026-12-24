@@ -17,7 +17,7 @@ import { CHASSIS_CARS } from '../data/chassis.ts';
 import { driveCarById } from '../data/drive-cars.ts';
 import type { DriveCar } from '../drivetrain/drive-car.ts';
 import type { AxleChoice, ChassisCar } from '../suspension/car-chassis.ts';
-import { UNSPRUNG_KG } from '../suspension/car-chassis.ts';
+import { barOf, UNSPRUNG_KG } from '../suspension/car-chassis.ts';
 import type { ChassisSpec } from '../suspension/spec.ts';
 import { typicalCamberDeg } from '../suspension/templates/static-camber.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
@@ -38,18 +38,12 @@ export interface ChassisCatalogueEntry {
   design: ChassisDesign;
 }
 
-/** Bar diameters of a car that has bars but publishes no size, mm: the typical chassis' (an estimate).
- *  @source suspension/typical-bars */
-export const BAR_TYPICAL_MM: Record<AxleEnd, number> = { F: 22, R: 16 };
-
 const mm = (m: number): number => Math.round(m * 1e6) / 1e3;
 
-/** A car's bar on one axle: the size its maker gives, else the typical one; none where the car has none. */
+/** A car's bar on one axle of the design (barOf). */
 function bar(chassis: ChassisCar, end: AxleEnd): Pick<AxleParams, 'barMm' | 'barWallMm'> {
-  const side = end === 'F' ? 'front' : 'rear';
-  if (!chassis.antiRollBars[side]) return { barMm: 0, barWallMm: 0 };
-  const size = chassis.barSizes?.[side];
-  return { barMm: size?.mm ?? BAR_TYPICAL_MM[end], barWallMm: size?.wallMm ?? 0 };
+  const { mm: barMm, wallMm: barWallMm } = barOf(chassis, end === 'F' ? 'front' : 'rear');
+  return { barMm, barWallMm };
 }
 
 /** One axle of a real car. */

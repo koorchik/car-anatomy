@@ -157,7 +157,7 @@ describe('the solid-axle pages', () => {
           return { which, solid: { spec: solidSpec(design, e), wheel: solidWheel(a) }, tyre: { freeRadiusM: 0.3, widthM: a.tyreWidthMm / 1000 } };
         }
         const c = designCorner(design, e);
-        return { which, corner: resolveCorner(c, factorySetup(c)), antiRollBar: false };
+        return { which, corner: resolveCorner(c, factorySetup(c)), barMm: 0 };
       };
       const model = new RollModel({ view: 'rear', chassis, axles: [axle('F', 'front'), axle('R', 'rear')] });
       model.update(s!);
