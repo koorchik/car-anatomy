@@ -100,6 +100,19 @@ describe('the place of a model', () => {
     expect(placeModel(model, eye, { bounds, over: words, mostBack: 1.18 }, middle).back).toBeLessThanOrEqual(1.18);
   });
 
+  it('keeps the words off a model that asks for it, stepping back where moving is not enough', () => {
+    const words = [{ left: 0, top: 52, right: 760, bottom: 150 }];
+    const model = box(8, 14, 8);
+    const under = (clear: boolean): number => {
+      const { x, y, back } = placeModel(model, eye, { bounds, over: words, mostBack: 1.4, clear }, middle);
+      const outline = outlineOf(model, { ...eye, distance: eye.distance * back });
+      const at = { x: eye.width / 2 + x, y: eye.height / 2 + y };
+      return areaInside(outline, { left: -at.x, right: 760 - at.x, top: 52 - at.y, bottom: 150 - at.y }) / areaOf(outline);
+    };
+    expect(under(true)).toBeLessThan(0.03);
+    expect(under(true)).toBeLessThanOrEqual(under(false));
+  });
+
   it('gives neighbours of nearly one shape one scale', () => {
     const steps = [0, 1, 2, 3, 4].map((i) => placeModel(box(18 + 0.1 * i, 14, 24 - 0.1 * i), eye, { bounds, over: title }, middle).back);
     expect(new Set(steps).size).toBe(1);

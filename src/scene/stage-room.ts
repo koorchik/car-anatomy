@@ -22,6 +22,8 @@ export interface StageRoom {
   over: readonly ScreenBox[];
   /** How many times farther the camera may go for a place at most: in a desktop's window a model keeps its size, and the words lie over a little more of it. */
   mostBack?: number;
+  /** The words keep off the model all but a hair, and the camera would rather step back than leave them on it (CLEAR). */
+  clear?: boolean;
 }
 
 /** How the camera sees the points: through a window this size, from this far. */
@@ -59,6 +61,8 @@ export const EDGE = 0.03;
  */
 const wayCost = (far: number): number => far * (1 + 3 * far);
 const COST = { back: 2.5, touch: 1, over: 6, edge: 20 } as const;
+/** The same two for a model that is to stand clear (StageRoom.clear): the share the words may lie over, and a camera twice as far. */
+const CLEAR = { mostTouch: 0.02, backCost: 1 } as const;
 /** The raster of the places tried, px. */
 const STEP_PX = 14;
 /** The model keeps this far from the words, px. */
@@ -212,6 +216,7 @@ export function areaInside(outline: readonly Point[], box: ScreenBox): number {
  */
 export function placeModel(points: readonly THREE.Vector3[], eye: Eye, room: StageRoom, from: { x: number; y: number }, steps: readonly number[] = STEPS_BACK): Place {
   const { bounds, mostBack = Infinity } = room;
+  const { mostTouch, backCost } = room.clear ? CLEAR : { mostTouch: MOST_TOUCH, backCost: COST.back };
   const over = room.over.map((b) => ({ left: b.left - AIR_PX, top: b.top - AIR_PX, right: b.right + AIR_PX, bottom: b.bottom + AIR_PX }));
   const width = Math.max(1, bounds.right - bounds.left);
   const air = EDGE * width;
@@ -231,7 +236,7 @@ export function placeModel(points: readonly THREE.Vector3[], eye: Eye, room: Sta
     const xs = outline.map((p) => p[0]);
     const ys = outline.map((p) => p[1]);
     const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const stepped = COST.back * (back - steps[0]!);
+    const stepped = backCost * (back - steps[0]!);
     for (const { dx, dy, far } of offsets) {
       if (best && stepped + far >= best.cost) break;
       const x = from.x + dx;
@@ -245,8 +250,8 @@ export function placeModel(points: readonly THREE.Vector3[], eye: Eye, room: Sta
         const o: ScreenBox = { left: b.left - at.x, right: b.right - at.x, top: b.top - at.y, bottom: b.bottom - at.y };
         if (o.left < maxX && o.right > minX && o.top < maxY && o.bottom > minY) touch += areaInside(outline, o) / area;
       }
-      cost += COST.touch * touch + COST.over * Math.max(0, touch - MOST_TOUCH);
-      if (!best || cost < best.cost) best = { x, y, back, cost, free: touch <= 1.5 * MOST_TOUCH && past <= air };
+      cost += COST.touch * touch + COST.over * Math.max(0, touch - mostTouch);
+      if (!best || cost < best.cost) best = { x, y, back, cost, free: touch <= 1.5 * mostTouch && past <= air };
     }
   }
   return best ? { x: best.x, y: best.y, back: best.back, free: best.free } : { ...from, back: steps[0]!, free: false };
