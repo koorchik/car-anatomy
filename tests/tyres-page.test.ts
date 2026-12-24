@@ -2,15 +2,16 @@
 // what each control of the panel moves, what the weather changes, and what the page says of it.
 
 import { describe, expect, it } from 'vitest';
+import { OPEN_TYRE_PAGES } from '../src/data/tyres.ts';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
-import { BarDifference, Celsius, G, KmPerH, Metres, Millimetres, mpsToKmh, Seconds } from '../src/shared/units.ts';
+import { BarDifference, Celsius, Degrees, G, KmPerH, Metres, Millimetres, mpsToKmh, Newtons, Seconds } from '../src/shared/units.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
-import { formatRoute, parseRoute } from '../src/shell/routes.ts';
+import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
 import { surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
-import { TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
-import { TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
+import { TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { compareWalk, TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { BEND, best, compare, crossing, distanceAt, LEAVES_AT_M, offsetOf, placeOnPath, type Comparison } from '../src/ui/tyres/compare.ts';
 import { laneTreads, laneWidths, roadTemperature, usualLane } from '../src/ui/tyres/lanes.ts';
 import { chainNote, chainText } from '../src/ui/tyres/chain-strip.ts';
@@ -28,12 +29,14 @@ const at = (change: Partial<CompareState> = {}): Comparison => compare(allowed({
 const lost = (c: Comparison): string[] => c.lanes.filter((lane) => lane.outcome === 'leaves').map((lane) => lane.type);
 
 describe('the address', () => {
-  it('opens the comparison, first in its section and the laps against the clock beside it', () => {
+  it('opens the comparison, the types that have a page and the laps against the clock', () => {
     expect(parseRoute('#/tyres')).toEqual({ section: 'tyres', page: 'compare', path: [], query: {} });
-    // The types' pages are still to come: their addresses show the card of a missing page, as a stranger's under the laps does.
-    for (const hash of ['#/tyres/winter', '#/tyres/attack/winter']) expect(parseRoute(hash).section, hash).toBe('not-found');
+    expect(parseRoute('#/tyres/semi')).toEqual({ section: 'tyres', page: 'catalogue', path: ['semi'], query: {} });
+    expect(parseRoute('#/tyres/attack')).toEqual({ section: 'tyres', page: 'attack', path: [], query: {} });
+    // A type without a page yet, the laps and what is no type at all are no page of the catalogue: the types' page sends the others to the comparison.
+    for (const hash of ['#/tyres/winter', '#/tyres/attack', '#/tyres/attack/winter', '#/tyres/none']) expect(TYRE_CATALOGUE.locate(parseRoute(hash)), hash).toBeNull();
     const entry = SECTIONS.find((s) => s.id === 'tyres')!;
-    expect(entry.pages).toEqual([{ key: 'compare', href: '#/tyres' }, { key: 'attack', href: '#/tyres/attack' }]);
+    expect(entry.pages).toEqual([{ key: 'compare', href: '#/tyres' }, { key: 'catalogue', href: '#/tyres/street' }, { key: 'attack', href: '#/tyres/attack' }]);
     expect(SECTIONS.map((s) => s.id).indexOf('tyres')).toBe(SECTIONS.map((s) => s.id).indexOf('suspensions') + 1);
   });
 
@@ -64,14 +67,25 @@ describe('the address', () => {
     expect(stateOf({ y: btoa('{"speed":1}') }).speed).toBe(SPEED.min);
   });
 
-  it('gives each type its place in the walk of the section', () => {
-    expect(TYRE_CATALOGUE.items().map((item) => item.id)).toEqual([...TYRE_IDS]);
+  it('walks the types with a page, and in the comparison all of them, with its car and its road', () => {
+    expect(TYRE_CATALOGUE.items().map((item) => item.id)).toEqual([...OPEN_TYRE_PAGES]);
+    let first: TyreId = 'winter';
+    const met: string[] = [];
+    for (let i = 0; i < TYRE_IDS.length; i++) {
+      const { next } = compareWalk(first, { c: 'tesla-model-3-lr-awd', g: 'snow', t: 'gone' });
+      const route = parseRoute(next.href) as Route;
+      expect(route.query).toMatchObject({ c: 'tesla-model-3-lr-awd', g: 'snow' });
+      expect(parseRoute(compareWalk(route.query.t as TyreId, {}).prev.href)).toMatchObject({ query: { t: first } });
+      met.push((first = route.query.t as TyreId));
+    }
+    expect(new Set(met)).toEqual(new Set(TYRE_IDS));
     for (const item of TYRE_CATALOGUE.items()) expect(TYRE_CATALOGUE.locate(parseRoute(item.href))).toEqual({ item: item.id });
   });
 });
 
 describe('the code of the settings', () => {
   const built: TyreSettings = {
+    axle: 1, load: Newtons(5200), slip: Degrees(7.5), along: -12, camber: Degrees(-3),
     temperature: Celsius(4), speed: KmPerH(71), water: Millimetres(6.5), front: Millimetres(20), rear: Millimetres(-10), profile: 1, pressure: BarDifference(-0.4), tread: Millimetres(3.4),
   };
   const bounds = { factory: factorySizes('porsche-718-cayman-gt4'), deepest: Millimetres(8), surface: 'wet' as const };

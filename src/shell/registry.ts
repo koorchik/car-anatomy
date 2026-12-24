@@ -16,6 +16,7 @@ import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
 import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
 import { loadBrakes } from '../ui/brakes/load.ts';
+import { OPEN_TYRE_PAGES } from '../data/tyres.ts';
 import { loadTyres } from '../ui/tyres/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
@@ -124,17 +125,17 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
-  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md). The comparison's items are the
-  // types it can put in its first lane, so it is the catalogue's page; the types' own pages (T2c) take the items over and
-  // make it a tool. The laps against the clock are a tool beside it and walk the same types.
+  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md): five types side by side as a tool that
+  // walks its own list, a page for each type that has one, and the laps against the clock, a tool that walks the types too.
   {
     id: 'tyres',
     load: loadTyres,
-    openPages: [],
+    openPages: OPEN_TYRE_PAGES,
     catalogue: () => withDictionaries(['tyres'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
-    kind: (route) => (route.page === 'attack' ? 'tool' : designerOr(route)),
+    kind: (route) => (route.page === 'catalogue' ? 'catalogue' : 'tool'),
     pages: [
       { key: 'compare', href: '#/tyres' },
+      { key: 'catalogue', href: '#/tyres/street' },
       { key: 'attack', href: '#/tyres/attack' },
     ],
   },
