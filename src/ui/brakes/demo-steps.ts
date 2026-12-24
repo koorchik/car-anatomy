@@ -33,8 +33,8 @@ export const DEMO_FACTS = {
     share: 0.629,
     /** The deceleration for which that share is the ideal one, g: beyond it the rear is the first to lock. */
     idealGt4G: 1.05, idealGt3G: 1.25,
-    kmh: 160, spinM: 87, spinDeg: 18,
-    more: 0.7, straightM: 102,
+    kmh: 180, spinM: 109, spinDeg: 52,
+    more: 0.7, straightM: 123,
     wetG: 0.52,
   },
   circuit: {

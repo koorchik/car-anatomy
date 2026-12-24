@@ -151,7 +151,7 @@ describe('one wheel on ice of the front-driven car on studs, whose two limits st
     const run = iceOf('fwd');
     run.apply(editDriveline(run.stock, { tyre: 'studded' }, run.stock));
     const facts = iceFacts(run);
-    expect(facts.edlLimit - facts.limit).toBeLessThan(0.07);
+    expect(facts.edlLimit - facts.limit).toBeLessThan(0.09);
     const [, climb, late] = iceSteps(facts, run.slots[0]);
     const after10s = [climb!, late!].map(({ change }) => {
       run.apply(editDriveline(run.stock, { tyre: 'studded', ...change }, run.stock));

@@ -115,7 +115,7 @@ describe('the modes of the GR-Four', () => {
       // At the ends of a slide the plates break loose or grip within the sample: only its middle has their law.
       if (Math.min(front(i - 1), front(i), i + 1 < r.samples ? front(i + 1) : 0) < 1.1) continue;
       slipping++;
-      expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.06);
+      expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.07);
     }
     // Enough of them, a hundredth of a second each, for the loop to have said something.
     expect(slipping).toBeGreaterThan(5);

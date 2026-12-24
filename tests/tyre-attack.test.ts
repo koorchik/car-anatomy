@@ -10,7 +10,7 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { attackSpec, type AttackChoice } from '../src/lubrication/attack-scenario.ts';
 import { lapFor, lapPowertrain } from '../src/lubrication/scenario.ts';
 import { BarGauge, Celsius } from '../src/shared/units.ts';
-import { axleUsage, gripChassisFor, gripModel, onSurface } from '../src/suspension/lap.ts';
+import { axleUsage, gripModel, onSurface } from '../src/suspension/lap.ts';
 import { AttackRun, bestLap, lapOnShares, runAttack, type AttackLap, type AttackSpec } from '../src/tyres/attack.ts';
 import { evenShares, withTyreHeat, type AxleShares } from '../src/tyres/lap-heat.ts';
 import { coldPressure, hotPressure } from '../src/tyres/thermal.ts';
@@ -166,20 +166,11 @@ describe('laps from cold tyres', () => {
     expect(lost('slick')).toBeGreaterThan(lost('semi') + 0.02);
   });
 
-  // The slick's 1.35 is what lap tests give next to the semi-slick's 1.25 (docs/research/tyres.md, §8), and stage T6 puts
-  // it in the table. The 1.6 there now is 28 % over the semi-slick, more than any cold takes, so with it the slick wins.
-  const slickBehind = (mu: number | null): boolean => {
-    const own = spec('slick', COLD_DAY);
-    const tyre = { ...own.car.tyre, mu: mu ?? own.car.tyre.mu };
-    const [slick] = runAttack({ ...own, car: { ...own.car, tyre, chassis: gripChassisFor(CARS[GT4]!, tyre) } }).laps;
-    const [road] = runAttack(spec('semi', COLD_DAY)).laps;
-    return slick!.trace.lapTime > road!.trace.lapTime;
-  };
-  it('put the slick behind the semi-slick on the first one at 5 °C, with the friction lap tests give it', () => {
-    expect(slickBehind(1.35)).toBe(true);
-  });
-  it.fails('do so with the friction the table still has: make this the plain test when T6 has moved it', () => {
-    expect(slickBehind(null)).toBe(true);
+  // The slick's 1.35 is what lap tests give next to the semi-slick's 1.25 (docs/research/tyres.md, §8): the 8 % between
+  // them are less than a cold day takes from it.
+  it('put the slick behind the semi-slick on the first one at 5 °C', () => {
+    const first = (tyre: TyreId): number => runAttack(spec(tyre, COLD_DAY)).laps[0]!.trace.lapTime;
+    expect(first('slick')).toBeGreaterThan(first('semi'));
   });
 });
 

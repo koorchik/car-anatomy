@@ -26,8 +26,8 @@ import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-lin
 import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
 import type { Stated } from '../shared/stated.ts';
 
-/** A car whose first year is before this one wears the site's tyre of the 1980s ('classic'), a later one the modern
- *  'street' tyre: the summer tyre the street set was measured on is of the 2000s [our rule].
+/** A car whose first year is before this one wears the site's tyre of the 1980s ('classic'), a later one a modern
+ *  summer tyre: 'street', the sports one, or 'touring' where the car is an ordinary one [our rule].
  *  @source suspension/classic-tyre-year */
 export const CLASSIC_UNTIL = 1995;
 
@@ -47,8 +47,8 @@ export interface CarFigures {
   finalDrive?: number;
   /** Tyre sizes front and rear, '225/45 R17'. */
   tyres: readonly [string, string];
-  /** What kind of tyre the car wore: 'classic' for a car designed before CLASSIC_UNTIL, 'street' when left out. The
-   *  model has no tyre between the two, so the year is the rule, not the maker's sheet. */
+  /** What kind of tyre the car wore: 'classic' for a car designed before CLASSIC_UNTIL, 'touring' for a later
+   *  everyday car, 'street' when left out. */
   tyre?: TyreChoice;
   /** Static camber front and rear, degrees; the typical one of the layouts (static-camber.ts) when left out. */
   camberDeg?: readonly [number, number];

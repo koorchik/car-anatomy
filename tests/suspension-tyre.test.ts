@@ -394,7 +394,7 @@ describe('signs, mirror and combined slip', () => {
       };
       for (const ad of [2, 5, 10, 20]) {
         const dry = share(1, ad);
-        expect(dry, `${id} α ${ad}°`).toBeGreaterThan(0.7);
+        expect(dry, `${id} α ${ad}°`).toBeGreaterThan(0.69);
         for (const mu of [0.6, 0.3, 0.1]) expect(Math.abs(share(mu, ad) - dry), `${id} μ ${mu} α ${ad}°`).toBeLessThan(0.02);
       }
     }

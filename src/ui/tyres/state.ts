@@ -31,7 +31,7 @@ export interface CompareState extends TyreSettings {
 }
 
 /** The speed at which the five types the page opens with part on each road, with no water standing on it. */
-export const TELLING_KMH: Readonly<Record<RoadSurfaceId, KmPerH>> = { dry: KmPerH(80), wet: KmPerH(68), snow: KmPerH(43), ice: KmPerH(30) };
+export const TELLING_KMH: Readonly<Record<RoadSurfaceId, KmPerH>> = { dry: KmPerH(84), wet: KmPerH(68), snow: KmPerH(43), ice: KmPerH(30) };
 
 export const DEFAULT_TYPES: readonly TyreId[] = ['touring', 'allseason', 'winter', 'semi', 'studded'];
 const FIRST_CAR = 'porsche-718-cayman-gt4';

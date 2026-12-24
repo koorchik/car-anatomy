@@ -21,6 +21,14 @@ export const TYRES_EN: Record<string, string> = {
   '{v} км/год': '{v} km/h',
   '{n} кН': '{n} kN',
 
+  // The demonstrations' names (src/ui/tyres/demo-list.ts).
+  'Сім градусів': 'Seven degrees',
+  'Літня на снігу': 'A summer tire on snow',
+  'Ширше — не більше': 'Wider is not bigger',
+  'Спливання': 'Aquaplaning',
+  'Холодний слік': 'The cold slick',
+  'Перегрів': 'Overheating',
+
   // The table of the types.
   'Сухо, 20 °C': 'Dry, 20 °C',
   'Мокро, 7 °C': 'Wet, 7 °C',

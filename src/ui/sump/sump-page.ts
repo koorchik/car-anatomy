@@ -25,6 +25,7 @@ import { worstMoments, type OilMoment, type Phase } from '../../lubrication/even
 import type { LubeRun, LubeRunner, RiskBand } from '../../lubrication/run.ts';
 import { lapAwdDrive, lapCarDrive } from '../../data/car-drive.ts';
 import { carById } from '../../data/cars.ts';
+import { lapTyreOf } from '../../data/lap-tyre.ts';
 import { publishedFigures } from '../../data/published-figures.ts';
 import { DRIVELINE, lapFor, lapGearbox, lapLevelOf, lapZeroTo100, oilRunner, setupFor, systemsWith, type OilChoice } from '../../lubrication/scenario.ts';
 import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
@@ -414,7 +415,7 @@ export class SumpPage {
     const spec = this.specOf(nextSource);
     const factoryKind = systemsOf(spec).sump;
     this.sumpKind = oneOf(SUMP_KINDS, params.get('k')) ?? (changedEngine ? factoryKind : this.sumpKind);
-    this.tyre = oneOf(TRACK_TYRE_IDS, params.get('t')) ?? (changedEngine ? 'street' : this.tyre);
+    this.tyre = oneOf(TRACK_TYRE_IDS, params.get('t')) ?? (changedEngine ? lapTyreOf(nextSource.kind === 'car' ? nextSource.car.vehicle.carId : undefined) : this.tyre);
     const o = OIL_LEVELS.find(([v]) => String(v) === params.get('o'));
     this.oilDeltaL = o ? o[0] : changedEngine ? 0 : this.oilDeltaL;
     this.accumulator = params.get('a') === '1' ? true : params.get('a') === '0' ? false : changedEngine ? false : this.accumulator;
