@@ -8,14 +8,14 @@ import { newBrakeDemand, type BrakeSense } from '../src/brakes/control.ts';
 import type { LiveBrakes } from '../src/brakes/live.ts';
 import { unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { tractionSpecOf } from '../src/brakes/traction-spec.ts';
-import { CRAWL_MS, TractionControl, withTraction } from '../src/brakes/traction.ts';
-import { S } from '../src/brakes/units.ts';
+import { CRAWL_MS, engineBound, TractionControl, withTraction } from '../src/brakes/traction.ts';
+import { Nm, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { withOwnBrakes } from '../src/car-designer/drive-brakes.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
-import { carOnBrakes, TRACTION_BEND, TRACTION_START, tractionCarOf, tractionRunOf, underWheels, type TractionRequest } from '../src/data/brake-traction.ts';
+import { carOnBrakes, droppedStart, TRACTION_BEND, TRACTION_START, tractionCarOf, tractionRunOf, underWheels, type TractionRequest } from '../src/data/brake-traction.ts';
 import { carById } from '../src/data/cars.ts';
 import { ownDriveline } from '../src/data/k2-car.ts';
 import { k2Duration, newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-record.ts';
@@ -25,7 +25,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
-import { SURFACE_MU } from '../src/vehicle/surface.ts';
+import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 import type { VehicleLoad, VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { STI, YARIS } from './awd-load.ts';
@@ -89,12 +89,47 @@ describe('a start on a road that is slippery all over', () => {
         const [spun, held] = [false, true].map((on) => new K2Run(carOnBrakes(car, spec, on), { ...TRACTION_START, surfaceMu: underWheels(surface) }).finish());
         expect(atEnd(held!).x / atEnd(spun!).x, `${car}, ${surface}`).toBeGreaterThan(1.03);
         expect(atEnd(held!).v / atEnd(spun!).v, `${car}, ${surface}`).toBeGreaterThan(1.05);
-        const slip = (r: K2Record): number => mean(r, 1, (m) => Math.max(...m.kappa));
+        // The engine is held back for an axle whose wheels slip both; one that spins alone is the brake's, past its threshold.
+        const slip = (r: K2Record): number => mean(r, 1, ({ kappa: k }) => Math.max(Math.min(k[FL]!, k[FR]!), Math.min(k[RL]!, k[RR]!)));
         expect(slip(held!), `${car}, ${surface}`).toBeLessThan(0.2);
         expect(slip(spun!), `${car}, ${surface}`).toBeGreaterThan(1);
       }
     }
   }, RUNS_MS);
+});
+
+describe('wheels that the flywheel spins', () => {
+  /** The gas down before the clutch bites (droppedStart). */
+  const dropped = (id: string, traction: boolean, road: (t: number) => SurfaceId) => droppedStart(carOnBrakes(id, (brakesOf(id) ?? brakesOf(GT4)!).spec, traction), road);
+
+  it.each([[E30, 1.1, 1.15, 1.05], [GT4, 1, 1.08, 1.02], [STI, 0.97, 1.05, 1.05]] as const)('%s: a clutch that bites an engine at its limit costs no way against spinning wheels', (id, dry, wet, snow) => {
+    for (const [road, gain] of [['dry', dry], ['wet', wet], ['snow', snow]] as const) {
+      const [spun, held] = [false, true].map((on) => dropped(id, on, () => road));
+      expect(held!.x / spun!.x, road).toBeGreaterThan(gain);
+    }
+  }, RUNS_MS);
+
+  it.each(CARS)('%s: a patch of ice on a wet road leaves the car the faster one, and the engine is not dragged to a stall', (id) => {
+    const patch = (t: number): SurfaceId => (t >= 2 && t < 2.7 ? 'ice' : 'wet');
+    const [spun, held] = [false, true].map((on) => dropped(id, on, patch));
+    expect(held!.v / spun!.v).toBeGreaterThan(1.02);
+    // The bound comes back over about a second, as the car's gain shows the better road: that costs some way (docs/brake-model.md).
+    expect(held!.x / spun!.x).toBeGreaterThan(0.9);
+    expect(held!.rpm).toBeGreaterThan(900);
+  }, RUNS_MS);
+
+  it('four driven wheels: at half gas past the ice the error of the estimated speed is not taken for a spin', () => {
+    const patch = (t: number): SurfaceId => (t >= 2 && t < 2.7 ? 'ice' : 'wet');
+    // Without the allowance the engine stays at a few N·m for a second, and the car ends at 11.8 m/s.
+    expect(droppedStart(carOnBrakes(STI, brakesOf(GT4)!.spec, true), patch, 0.5).v).toBeGreaterThan(14);
+  }, RUNS_MS);
+
+  it('the bound gives way to an engine about to stall', () => {
+    expect(engineBound(Nm(20), 2000, 900)).toBe(20);
+    expect(engineBound(Nm(20), 900 * 1.15, 900)).toBeCloseTo(40, 9);
+    expect(engineBound(Nm(20), 900, 900)).toBe(Infinity);
+    expect(engineBound(Nm(20), 0, 900)).toBe(Infinity);
+  });
 });
 
 describe('a start with one side on ice', () => {
@@ -122,7 +157,7 @@ describe('a start with one side on ice', () => {
     const speeds = [4, 4, 4 + 40 * radius[RL]!, 4];
     const none = (): Float64Array => new Float64Array(WHEELS);
     const sense: BrakeSense = {
-      speed: 4, wheel: Float64Array.from(speeds), ground: none().fill(4), accel: none(), driveNm: none(), steer: 0, yawRate: 0, ax: 0, ay: 0, engineNm: 0, driver: none(),
+      speed: 4, wheel: Float64Array.from(speeds), ground: none().fill(4), accel: none(), driveNm: none(), steer: 0, yawRate: 0, ax: 0, ay: 0, engineNm: 0, passedNm: 0, driver: none(),
     } as never;
     const [integral, asked] = [none(), none()];
     const omega = speeds.map((v, w) => v / radius[w]!);
@@ -148,7 +183,7 @@ describe('a start with one side on ice', () => {
     sim.pedal = 1;
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     let most = 0;
-    for (let i = 0; i < 2500; i++) {
+    for (let i = 0; i < 4000; i++) {
       sim.step(DT);
       expect(load.brakes!.pedalNm[RL]).toBe(0);
       most = Math.max(most, load.vehicle.bus.brakeNm[RL]!);
@@ -182,19 +217,29 @@ describe('the gas floored in a wet bend', () => {
     // And it does go: the engine is held back, not shut.
     expect(atEnd(held!).v * 3.6).toBeGreaterThan(TRACTION_BEND.speedKmh + 10);
   }, RUNS_MS);
+
+  it('four driven wheels keep the tail in too: a bend takes away what the estimate is allowed to be off by', () => {
+    const r = new K2Run(carOnBrakes(STI, brakesOf(GT4)!.spec, true), { ...TRACTION_BEND, surfaceMu: underWheels('wet') }).finish();
+    const m = newK2Moment();
+    let nose = 0;
+    for (let s = 0; s <= k2Duration(r); s += r.sampleS) nose = Math.max(nose, Math.abs(sampleK2(r, s, m).beta) * DEG);
+    expect(r.spun).toBe(false);
+    expect(nose).toBeLessThan(20);
+  }, RUNS_MS);
 });
 
 describe('a car that has no need of it', () => {
-  it.each(CARS)('%s: a dry road at part throttle is the same to the bit', (car) => {
+  it.each([...CARS, STI, YARIS])('%s: a dry road at part throttle is the same to the bit', (car) => {
     const [plain, own] = [false, true].map((on) => {
-      const run = onCrank(tractionCarOf(car, on), 'dry');
+      const run = onCrank(carOnBrakes(car, (brakesOf(car) ?? brakesOf(GT4)!).spec, on), 'dry');
       run.sim.startImmediately();
       run.sim.pedal = 0.3;
       run.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
       return run;
     });
-    for (let i = 0; i < 6000; i++) {
-      for (const { sim } of [plain!, own!]) sim.step(DT);
+    const step = Math.min(DT, own!.load.maxStepS());
+    for (let i = 0; i * step < 6; i++) {
+      for (const { sim } of [plain!, own!]) sim.step(step);
       if (plain!.load.chassis.v !== own!.load.chassis.v || plain!.sim.rpm !== own!.sim.rpm) throw new Error(`the cars part at step ${i}`);
       if (own!.load.traction!.cuts || own!.load.brakes!.engineMax !== Infinity) throw new Error(`it held the engine at step ${i}`);
     }

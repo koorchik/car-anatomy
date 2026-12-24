@@ -51,6 +51,8 @@ export interface SensorReadings {
   driveNm: Float64Array;
   /** What the engine gives at the crank now, by its own unit; 0 where the car has no engine to ask. */
   engineNm: Nm;
+  /** What of it the crank passes on: less what speeds the engine up, by its own unit, which knows its speed and inertia. */
+  passedNm: Nm;
   /** Steer of the front wheels, positive to the left. */
   steer: Rad;
   yawRate: RadS;
@@ -60,7 +62,7 @@ export interface SensorReadings {
 }
 
 export const newSensorReadings = (): SensorReadings => ({
-  omega: new Float64Array(WHEELS), driveNm: new Float64Array(WHEELS), engineNm: 0 as Nm, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2,
+  omega: new Float64Array(WHEELS), driveNm: new Float64Array(WHEELS), engineNm: 0 as Nm, passedNm: 0 as Nm, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2,
 });
 
 /** What every controller sees. Arrays in the order of wheel-bus.ts. */
@@ -77,6 +79,8 @@ export interface BrakeSense {
   ay: Ms2;
   /** The engine's torque now, at the crank. */
   engineNm: Nm;
+  /** What the crank passes on to the wheels, N·m: more than the engine gives while the flywheel slows down. */
+  passedNm: Nm;
   /** Pressure of the foot at each wheel, Pa: what the hydraulics give with the electronics asleep. */
   driver: Float64Array;
   /** Pressure at each wheel, Pa, by the unit's own model of its valves. */
@@ -241,7 +245,7 @@ export class BrakeUnit {
     this.controllers = PLACES.flatMap((place) => controllers.filter((c) => c.place === place));
     this.estimator = new SpeedEstimator(car);
     this.sense = {
-      wheel: this.estimator.wheel, accel: this.estimator.accel, ground: this.estimator.ground, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2, engineNm: 0 as Nm,
+      wheel: this.estimator.wheel, accel: this.estimator.accel, ground: this.estimator.ground, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2, engineNm: 0 as Nm, passedNm: 0 as Nm,
       driver: new Float64Array(WHEELS), pressure: this.modulator.pressure, speed: 0 as Ms,
     };
   }
@@ -266,6 +270,7 @@ export class BrakeUnit {
       sense.ax = sensors.ax;
       sense.ay = sensors.ay;
       sense.engineNm = sensors.engineNm;
+      sense.passedNm = sensors.passedNm;
       for (let w = 0; w < WHEELS; w++) sense.driver[w] = driver[w]!;
       demand.raise.fill(0);
       demand.cap.fill(Infinity);

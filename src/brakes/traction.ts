@@ -13,7 +13,10 @@
 // that swings is slower than the car half of the time. A few hundredths are more than the slip of a peak on snow, and a
 // unit that trusted them would cut the engine for wheels that roll. So it watches what its cut does: wheels that slip
 // come back as the torque goes, and wheels that keep their slip while it falls to UNMOVED of itself do not slip at all.
-// The estimate is then moved up to them.
+// The estimate is then moved up to them. So it is when wheels that are taken to slip give the car less than ice would. And
+// ESTIMATE_OFF of slip counts for none there: after a patch of ice, with the road still taken for a slippery one, the
+// slip allowed is less than the estimate's own error, and the engine would be held at nothing for a second. A bend takes
+// that allowance away: with it the rear axle steps out.
 //
 // The slip it holds is the one of the tyre's peak on this road, and no sensor reads the friction. As the anti-lock does
 // (abs.ts), it takes the road for a dry one until a wheel is at its limit; from then on what the car gains shows what the
@@ -26,9 +29,14 @@
 //   e = min(1 − slip/peak, 1), no less than −MOST_OVER,   dL/dt = L·e/RESET_S,   M_engine ≤ L·(1 + GAIN·min(e, 0)).
 // The slip it hears goes through a filter of FILTER_S first: the halfshafts swing the wheels at some 20 Hz, and a bound
 // that answers each swing feeds it.
-// A clutch that closes after a shift spins the wheels with the engine's inertia, while its torque is next to nothing, so
-// the bound starts from what the road carried just before, if that was more.
-// It never asks for less than nothing: an engine told to give no torque turns on, and does not stall. Once the driver has
+// Most of a spin is the flywheel's: a clutch that bites a fast engine, or that closes after a shift, throws the wheels up
+// while the engine itself gives next to nothing, and they come back only as fast as the road brakes the crank. A loop that
+// went on cutting all that while would be at nothing when they are back, drag the engine through its idle and leave the
+// car to coast. So L stays above what the crank passes on, which is what the road carries: the quick part is then
+// enough to bring the wheels down, and the torque the road can use is there at once. In a bend only as much of it counts
+// as the bend leaves for the push. After a shift the crank has passed nothing on for a while, so L starts from what the road
+// carried before it.
+// Near idle the bound gives way (engineBound): the engine's own unit does not let it stall. Once the driver has
 // asked for less than it allows for IDLE_S it leaves the engine alone. A foot on the brake ends both at once.
 //
 // The makers publish what these systems do and not how, so every constant is our estimate, the same for every car.
@@ -82,10 +90,25 @@ const LEAST_ROAD = 0.1;
 const LEAST_BOUND = 5 as Nm;
 /** The torque the road has just carried is forgotten in this time, s. @source brakes/traction-gains */
 const CARRIED_S = 1 as S;
+/** Time constant of the torque the crank passes on, as the bound hears it, s. @source brakes/traction-gains */
+const PASSED_S = 0.2 as S;
+/** Up to this share of the idle speed above it the bound gives way, all of it at idle. @source brakes/traction-gains */
+const NEAR_IDLE = 0.3;
 /** Two wheels that roll may read this share apart, by their tyres' radii: so much is no slip. @source brakes/traction-gains */
 const RADII_APART = 0.01;
+/** With no wheel that rolls freely the estimated speed is off by this share at times: so much is no slip there. @source brakes/traction-rolling */
+const ESTIMATE_OFF = 0.03;
+/** A bend that takes this share of the grip leaves nothing of that: there the rear axle needs its grip more. @source brakes/traction-rolling */
+const BEND_TAKES_IT = 0.5;
 /** More pressure than this from the foot is a driver who brakes, Pa. @source brakes/traction-gains */
 const FOOT_PA = (0.5 * PA_PER_BAR) as Pa;
+
+/** What a bound on the engine comes to at a crank speed, N·m; Infinity at idle and below it. Both speeds in the same unit. */
+export function engineBound(most: Nm, omega: number, idle: number): Nm {
+  const above = omega / idle - 1;
+  if (above >= NEAR_IDLE) return most;
+  return above > 0 ? ((most * NEAR_IDLE) / above) as Nm : (Infinity as Nm);
+}
 
 /** @source brakes/traction-law */
 export class TractionControl implements BrakeController {
@@ -98,6 +121,8 @@ export class TractionControl implements BrakeController {
   private road = 1;
   /** How far past the peak the driven wheels are, in peaks, through the filter. */
   private over = 0;
+  /** What a bend leaves the tyres for the push, as a share of their grip. */
+  private along = 1;
   /** How much faster than the estimate the road goes under each wheel, by what the wheels say, m/s. */
   private readonly ahead = new Float64Array(WHEELS);
   /** The slip, in peaks, when the wheels last came back, 0 while they hold; and the share the loop has cut the engine to since. */
@@ -105,6 +130,8 @@ export class TractionControl implements BrakeController {
   private slipThen = 0;
   /** The most the engine gave lately while the wheels held, N·m. */
   private carried = 0;
+  /** What the crank passes on to the wheels, through its filter, N·m: about what the road carries now. */
+  private passed = 0;
   /** How long the engine has given less than the bound, s. */
   private idle = 0;
   /** The integral part of each wheel's EDL, N·m. */
@@ -118,6 +145,8 @@ export class TractionControl implements BrakeController {
   private readonly peak: Float64Array;
   private readonly radius: Float64Array;
   private readonly dryGrip: number;
+  /** The slip that may be nothing but an error of the speed it is counted against. */
+  private readonly noSlip: number;
   /** Share of the car's weight on the driven wheels as it stands. */
   private readonly weight: number;
   /** Torque of each wheel's brake over its pressure, N·m/Pa, cold. */
@@ -131,6 +160,7 @@ export class TractionControl implements BrakeController {
     this.peak = car.peakSlip;
     this.radius = car.radius;
     this.dryGrip = car.dryGrip;
+    this.noSlip = this.rolling.length > 0 ? RADII_APART : ESTIMATE_OFF;
     this.weight = driven.reduce((sum, w) => sum + Math.abs(car.x[(w + 2) % WHEELS]!) / (2 * car.wheelbaseM), 0);
     this.nmPerPa = new Float64Array(WHEELS);
     new ColdBrakes(brakes).torques(new Float64Array(WHEELS).fill(PA_PER_BAR), new Float64Array(WHEELS), this.nmPerPa);
@@ -152,6 +182,7 @@ export class TractionControl implements BrakeController {
     this.integral.fill(0);
     this.ahead.fill(0);
     this.carried = 0;
+    this.passed = 0;
   }
 
   private letGo(): void {
@@ -205,19 +236,24 @@ export class TractionControl implements BrakeController {
     return most;
   }
 
-  /** Moves the estimate up to wheels whose slip a cut of the engine has not changed. */
+  /** Moves the estimate up to wheels that roll: a cut of the engine has not changed their slip, or they give less than ice does. */
   private watchCut(sense: Readonly<BrakeSense>, dt: S): void {
+    let rolls = this.road < LEAST_ROAD / 2;
     if (this.over <= 1) this.slipThen = 0;
     else if (this.slipThen === 0 || this.over < COMES_BACK * this.slipThen) {
       this.slipThen = this.over;
       this.cut = 1;
-    } else if ((this.cut *= Math.exp((-dt * Math.min(MOST_OVER, this.over - 1)) / RESET_S)) < UNMOVED && this.fastest(sense) < MOST_OFF * Math.max(CRAWL_MS, sense.speed)) {
-      for (const { wheels } of this.axles) {
-        const rolls = this.slower(sense, wheels);
-        for (const w of wheels) this.ahead[w] = Math.max(this.ahead[w]!, rolls);
-      }
-      this.slipThen = 0;
+    } else {
+      this.cut *= Math.exp((-dt * Math.min(MOST_OVER, this.over - 1)) / RESET_S);
+      rolls ||= this.cut < UNMOVED;
     }
+    if (!rolls || this.fastest(sense) >= MOST_OFF * Math.max(CRAWL_MS, sense.speed)) return;
+    for (const { wheels } of this.axles) {
+      const faster = this.slower(sense, wheels);
+      for (const w of wheels) this.ahead[w] = Math.max(this.ahead[w]!, faster);
+    }
+    this.slipThen = 0;
+    this.road = Math.max(LEAST_ROAD, this.road);
   }
 
   private brake(sense: Readonly<BrakeSense>, demand: BrakeDemand, dt: S): void {
@@ -235,9 +271,10 @@ export class TractionControl implements BrakeController {
     const over = this.overPeak(sense);
     const { engineNm } = sense;
     this.carried = Math.max(over < 1 ? engineNm : 0, this.carried * Math.exp(-dt / CARRIED_S));
+    this.passed += (1 - Math.exp(-dt / PASSED_S)) * (Math.max(0, sense.passedNm) - this.passed);
     if (this.bound === Infinity) {
       if (!(over > CUTS_OVER_PEAK && engineNm > LEAST_BOUND)) return;
-      this.bound = Math.max(engineNm, this.carried);
+      this.bound = Math.max(engineNm, this.carried, this.along * this.passed);
       this.over = over;
     }
     this.over += (1 - Math.exp(-dt / FILTER_S)) * (over - this.over);
@@ -255,7 +292,7 @@ export class TractionControl implements BrakeController {
       const gives = Math.hypot(sense.ax / this.weight, sense.ay) / this.dryGrip;
       this.road += (1 - Math.exp(-dt / LEARNS_S)) * (Math.min(1, gives) - this.road);
     }
-    if (e < 0 || !waits) this.bound = Math.max(LEAST_BOUND, this.bound * Math.exp((dt * e) / RESET_S));
+    if (e < 0 || !waits) this.bound = Math.max(LEAST_BOUND, Math.min(this.bound, this.along * this.passed), this.bound * Math.exp((dt * e) / RESET_S));
     if (this.rolling.length === 0) this.watchCut(sense, dt);
     demand.engineNm = Math.min(demand.engineNm, quick * this.bound) as Nm;
   }
@@ -264,13 +301,14 @@ export class TractionControl implements BrakeController {
   private overPeak(sense: Readonly<BrakeSense>): number {
     const road = Math.max(LEAST_ROAD, this.road);
     const across = (BEND_MARGIN * Math.abs(sense.ay)) / (this.dryGrip * road);
-    const along = Math.max(LEAST_IN_BEND, Math.sqrt(Math.max(0, 1 - across * across)));
-    const holds = road * along;
+    this.along = Math.max(LEAST_IN_BEND, Math.sqrt(Math.max(0, 1 - across * across)));
+    const holds = road * this.along;
+    const none = Math.max(RADII_APART, this.noSlip * (1 - across / BEND_TAKES_IT));
     let most = -Infinity;
     for (const { wheels } of this.axles) {
       let least = Infinity;
       for (const w of wheels) {
-        const slip = (sense.wheel[w]! - this.under[w]!) / Math.max(CRAWL_MS, this.under[w]!) - RADII_APART;
+        const slip = (sense.wheel[w]! - this.under[w]!) / Math.max(CRAWL_MS, this.under[w]!) - none;
         least = Math.min(least, slip / (holds * this.peak[w]!));
       }
       most = Math.max(most, least);
@@ -279,7 +317,7 @@ export class TractionControl implements BrakeController {
   }
 
   snapshotSize(): number {
-    return 8 + 2 * WHEELS;
+    return 9 + 2 * WHEELS;
   }
 
   snapshot(out: Float64Array, offset: number): void {
@@ -291,8 +329,9 @@ export class TractionControl implements BrakeController {
     out[offset + 5] = this.cut;
     out[offset + 6] = this.slipThen;
     out[offset + 7] = this.carried;
-    out.set(this.integral, offset + 8);
-    out.set(this.ahead, offset + 8 + WHEELS);
+    out[offset + 8] = this.passed;
+    out.set(this.integral, offset + 9);
+    out.set(this.ahead, offset + 9 + WHEELS);
   }
 
   restore(from: Float64Array, offset: number): void {
@@ -304,8 +343,9 @@ export class TractionControl implements BrakeController {
     this.cut = from[offset + 5]!;
     this.slipThen = from[offset + 6]!;
     this.carried = from[offset + 7]!;
-    this.integral.set(from.subarray(offset + 8, offset + 8 + WHEELS));
-    this.ahead.set(from.subarray(offset + 8 + WHEELS, offset + 8 + 2 * WHEELS));
+    this.passed = from[offset + 8]!;
+    this.integral.set(from.subarray(offset + 9, offset + 9 + WHEELS));
+    this.ahead.set(from.subarray(offset + 9 + WHEELS, offset + 9 + 2 * WHEELS));
   }
 }
 

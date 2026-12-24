@@ -32,7 +32,7 @@ import { pedalThrottle, type DriveModeSpec } from '../drivetrain/control/drive-m
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
-import type { TractionControl } from '../brakes/traction.ts';
+import { engineBound, type TractionControl } from '../brakes/traction.ts';
 import type { MetresPerS, NewtonMetres, Seconds } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
@@ -310,6 +310,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (!(dt > 0)) return this.torque;
     const veh = this.vehicle;
     const s = veh.solver;
+    // What the last step's torque left for the car once it had turned the engine up.
+    const passedNm = input.engineNm - (input.engineInertia * (input.omega - this.crankSpeed)) / dt;
     this.crankAngle += dt * input.omega;
     this.crankSpeed = input.omega;
     this.time += dt;
@@ -330,7 +332,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (this.brakes) {
       // One of the two brakes a spinning wheel: the car's own EDL, where it has it switched on, or the traction control.
       if (this.traction) this.traction.locks = !this.driveline?.brakes?.edl;
-      this.brakes.step(this.control.brake, bus, dt as Seconds, input.engineNm as NewtonMetres);
+      this.brakes.step(this.control.brake, bus, dt as Seconds, input.engineNm as NewtonMetres, passedNm as NewtonMetres);
     }
     const floored = this.control.spec.brakeNm;
     for (let i = 0; i < WHEELS; i++) {
@@ -396,10 +398,12 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     return this.slip && tyreSlip(this.vehicle.bus, this.slip);
   }
 
-  /** What the car asks of the engine, its torque no higher than the brakes' electronics allow (LiveBrakes.engineMax). */
+  /** What the car asks of the engine, its torque no higher than the brakes' electronics allow (LiveBrakes.engineMax), but for an engine about to stall. */
   engineRequest(): EngineRequest | null {
     const own = this.driversRequest();
-    const most = this.brakes?.engineMax ?? Number.POSITIVE_INFINITY;
+    const bound = this.brakes?.engineMax ?? Number.POSITIVE_INFINITY;
+    if (bound === Number.POSITIVE_INFINITY) return own;
+    const most = engineBound(bound as NewtonMetres, this.crankSpeed / (Math.PI / 30), own?.idleRpm ?? this.spec.control.idleRpm);
     if (most === Number.POSITIVE_INFINITY) return own;
     const m = this.held;
     m.throttle = own?.throttle;

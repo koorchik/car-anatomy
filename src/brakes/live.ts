@@ -157,10 +157,11 @@ export class LiveBrakes {
     return this.unit?.controllers.find((c) => c instanceof TractionControl) ?? null;
   }
 
-  /** Before the car's step of dt: the torque each brake holds under the pedal, into bus.brakeNm. `engineNm`: what the engine gives now. */
-  step(pedal: number, bus: WheelBus, dt: S, engineNm = 0 as Nm): void {
+  /** Before the car's step of dt: the torque each brake holds under the pedal, into bus.brakeNm. `engineNm`: what the engine gives now, `passedNm`: what the crank passes on. */
+  step(pedal: number, bus: WheelBus, dt: S, engineNm = 0 as Nm, passedNm = engineNm): void {
     const { system, pedalNm } = this;
     this.sensors.engineNm = engineNm;
+    this.sensors.passedNm = passedNm;
     this.spin.set(bus.omega);
     if (this.unit) readSensors(this.car!, this.sensors).driveNm.set(this.driveNm);
     const pressure = system.press((pedal * FOOT_MAX) as N, this.unit ? this.sensors : undefined, dt);
