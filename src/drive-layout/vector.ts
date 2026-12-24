@@ -33,23 +33,24 @@ export interface VectorSetup {
 }
 export type VectorNumber = 'radiusM' | 'pullG';
 
+/** @source drivetrains/panel-ranges */
 export const VECTOR_RANGES: Readonly<Record<VectorNumber, { min: number; max: number; step: number }>> = {
   radiusM: { min: 4, max: 100, step: 0.5 },
   pullG: { min: 0.05, max: 0.3, step: 0.05 },
 };
 
-/** A wide turn on light gas: there the clutches push the outer wheel. */
+/** A wide turn on light gas: there the clutches push the outer wheel. @source drivetrains/vector-scene */
 export const VECTOR_STOCK: VectorSetup = Object.freeze({ radiusM: 50, pullG: 0.1, hold: false });
 
-/** Lateral acceleration of the steady turn, a share of g, the same on every radius [our choice: a brisk turn every road tyre holds]. */
+/** Lateral acceleration of the steady turn, a share of g, the same on every radius [our choice: a brisk turn every road tyre holds]. @source drivetrains/vector-scene */
 export const VECTOR_LATERAL_G = 0.4;
 
-/** Ford's own example of a left turn (infographic of February 2015): 55 % to the rear axle, 90 % of that to the outer wheel. */
+/** Ford's own example of a left turn (infographic of February 2015): 55 % to the rear axle, 90 % of that to the outer wheel. @source drivetrains/ford-example */
 export const FORD_SPLIT = { share: 0.55, outer: 0.9 } as const;
 
-/** On circles tighter than this the hands look nearer and turn further, m. */
+/** On circles tighter than this the hands look nearer and turn further, m. @source drivetrains/vector-scene */
 const TIGHT_FROM_M = 10;
-/** How long the record goes on after the gas, s. */
+/** How long the record goes on after the gas, s. @source drivetrains/vector-scene */
 const AFTER_S = 2;
 
 export const vectorSpeedKmh = (radiusM: number): number => 3.6 * Math.sqrt(VECTOR_LATERAL_G * G * radiusM);
@@ -107,8 +108,9 @@ export const brakeYawNm = (car: VectorCar): number => car.massKg * car.wheelbase
 
 // ---- What the figures are made of ----
 
-/** The window of the figures, s after the gas: the clutches and the tyres have answered, and the speed has hardly changed. */
+/** The window of the figures, s after the gas: the clutches and the tyres have answered, and the speed has hardly changed. @source drivetrains/vector-scene */
 export const VECTOR_FROM_S = 0.3;
+/** @source drivetrains/vector-scene */
 export const VECTOR_TO_S = 1.5;
 
 export interface VectorFigures {

@@ -54,6 +54,7 @@ export type DrivelineChange = Partial<Omit<DrivelineSetup, 'four' | 'electric'>>
 
 export type SetupNumber = Exclude<keyof DrivelineSetup, 'device' | 'grounds' | 'edl' | 'four' | 'electric'>;
 
+/** @source drivetrains/panel-ranges */
 export const SETUP_RANGES: Readonly<Record<SetupNumber, { min: number; max: number; step: number }>> = {
   lockDrive: { min: 0, max: 0.8, step: 0.01 },
   lockCoast: { min: 0, max: 0.8, step: 0.01 },
@@ -76,9 +77,9 @@ export const DEVICE_NUMBERS: Readonly<Record<AxleDeviceKind, readonly SetupNumbe
   locked: [],
 };
 
-/** A plate pack for a car that has none of its own: in the middle of the road cars' published locking values. */
+/** A plate pack for a car that has none of its own: in the middle of the road cars' published locking values. @source drivetrains/plate-stand-in */
 const PLATE = { lockDrive: 0.3, lockCoast: 0.3 };
-/** The torque at the input a page opens with: enough for the tyres to work, short of what a wet road holds. */
+/** The torque at the input a page opens with: enough for the tyres to work, short of what a wet road holds. @source drivetrains/rig-drivers */
 const INPUT = 0.5;
 
 /** A car as made: its own device and masses on a level dry road. */

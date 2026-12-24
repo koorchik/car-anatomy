@@ -9,6 +9,7 @@ import { layoutLabel, pageOfCar } from '../../../data/drive-layouts.ts';
 import type { Driveline } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
+import { allSources, type Source } from '../../../shared/stated.ts';
 import { pageShown } from '../../../shell/registry.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
@@ -111,7 +112,8 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
   const asked = preset !== undefined && preset === presetOf(...DEFAULT_PAIR);
   const lets = [a, b].some(({ driveline: { link } }) => link?.kind === 'coupling' && (link.coupling.letGo || link.coupling.decouple));
   const links = [...linksOf(a), ...linksOf(b)];
-  const sources = [...new Set([...a.driveline.sources, ...b.driveline.sources, ...(asked ? drivelineById('audi-q5-8r')!.sources : [])])];
+  const all = ({ sources, secondary = [] }: Driveline): readonly Source[] => allSources({ sources, secondary });
+  const sources = [...new Set([...all(a.driveline), ...all(b.driveline), ...(asked ? all(drivelineById('audi-q5-8r')!) : [])])];
   const drives = asked
     ? t(
         'Обидва двигуни стоять уздовж авто в тому самому місці, перед передньою віссю. Різниця в тому, яка вісь їде завжди. Audi Q5 із системою quattro ultra завжди веде передню, а задню підключає муфта на виході коробки. Porsche Macan завжди веде задню, а передню підключає муфта. Q5 2008 року був іще іншим: його самоблокувальний міжосьовий диференціал ділив момент 40:60, більше назад.',

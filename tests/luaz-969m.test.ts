@@ -88,7 +88,7 @@ describe('the records', () => {
 
   it('say what the plant left out, and rest on its manuals', () => {
     expect(record.unverified).toEqual(expect.arrayContaining(['teeth', 'crawler']));
-    expect(line.unverified).toEqual(expect.arrayContaining(['front.shaft', 'rear.shaft']));
+    expect(line.unverified).toEqual(expect.arrayContaining(['front.shaft', 'rear.shaft.tubeOuterMm']));
     // The manual shows the dog and forbids moving it on the go.
     expect(line.unverified.filter((f) => f.startsWith('link'))).toEqual([]);
     expect(car.unverified).toContain('engine');

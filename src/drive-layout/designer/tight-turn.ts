@@ -78,7 +78,7 @@ function push(w: Wheel, tyre: Tyre, mu: number, u: number): number {
   return w.fx;
 }
 
-/** A root of a rising function between two signs, by the Illinois rule. */
+/** A root of a rising function between two signs, by the Illinois rule. @source drivetrains/numerics */
 function root(f: (x: number) => number, from: number, to: number, tolerance: number): number {
   let [a, b] = [from, to];
   let [fa, fb] = [f(a), f(b)];
@@ -105,6 +105,7 @@ function root(f: (x: number) => number, from: number, to: number, tolerance: num
 /**
  * The steady tight turn on a surface of `mu` of dry friction. `frontPerRear` is the surface speed of the front wheels over
  * that of the rear ones, as what joins the axles holds it: 1 for axles tied by gears that suit their tyres.
+ * @source drivetrains/designer-turn
  */
 export function tightTurn(car: TightTurnCar, mu: number, radiusM: number, speedMs: number, frontPerRear: number): TightTurn {
   const { tyre, wheelbaseM: L } = car;

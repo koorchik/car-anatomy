@@ -26,6 +26,7 @@ export interface CornerSetup {
 }
 export type CornerNumber = keyof CornerSetup;
 
+/** @source drivetrains/panel-ranges */
 export const CORNER_RANGES: Readonly<Record<CornerNumber, { min: number; max: number; step: number }>> = {
   radiusM: { min: 4, max: 100, step: 1 },
   speedKmh: { min: 10, max: 115, step: 1 },
@@ -35,12 +36,13 @@ export const CORNER_RANGES: Readonly<Record<CornerNumber, { min: number; max: nu
 export const CORNER_STOCK: CornerSetup = Object.freeze({ radiusM: CIRCLE_RUN.radiusM, speedKmh: CIRCLE_RUN.speedKmh, pedal: CIRCLE_RUN.step!.pedal });
 
 /** The hardest steady turn the speed's slider asks for, g [our choice]: what the Cayman still holds on any circle. The
- *  others leave a wide one earlier, the E30 and the Land Cruiser from some 0.55 g on, and the scene says so. */
+ *  others leave a wide one earlier, the E30 and the Land Cruiser from some 0.55 g on, and the scene says so. @source drivetrains/corner-scene */
 const MOST_G = 0.7;
 
 /**
  * The hands on the scene's circles [our choice]: those of the K2 circle, quicker to catch up with the yaw rate. With the
  * slower ones the E30 and the Land Cruiser weave ever wider at 79 km/h on 100 m, at half a g their tyres hold on 40 m.
+ * @source drivetrains/corner-scene
  */
 export const CORNER_DRIVER: DriverParams = Object.freeze({ ...CIRCLE_DRIVER, yawIntegral: 0.9 });
 
@@ -70,7 +72,7 @@ export const GAS_S = CIRCLE_RUN.step!.atS;
 
 export const cornerRun = ({ radiusM, speedKmh, pedal }: CornerSetup): Pick<CircleRun, 'kind' | 'radiusM' | 'speedKmh' | 'step' | 'driver'> => ({ kind: 'circle', radiusM, speedKmh, step: { atS: GAS_S, pedal, hands: 'held' }, driver: CORNER_DRIVER });
 
-/** Front share of the all-wheel drive a car with one driven axle is measured against: the WRX STI's 41:59. */
+/** Front share of the all-wheel drive a car with one driven axle is measured against: the WRX STI's 41:59. @source drivetrains/corner-scene */
 export const CORNER_SPLIT = 0.41;
 
 // ---- One circle for all ----
@@ -128,7 +130,7 @@ export function pathOf(record: K2Record, place: CornerPlace, forward: number, le
 
 // ---- What the figures are made of ----
 
-/** The window after the gas the figures compare the lanes in, s: the car has answered, and none has spun yet. */
+/** The window after the gas the figures compare the lanes in, s: the car has answered, and none has spun yet. @source drivetrains/corner-scene */
 export const ANSWER_S = 0.5;
 
 /** The understeer angle against the one just before the gas, `afterS` after it, rad: positive runs wide, negative turns in.
@@ -158,7 +160,7 @@ export function innerSpins(record: K2Record, t: number, tyre: MfSet, axle: 0 | 1
   return kappa[2 * axle]! > new PeakSlip(tyre).at(Math.max(0, fz[2 * axle]!), 1);
 }
 
-/** Mean yaw moment of the drive forces over the first `forS` after the gas, N·m: positive turns the car into the turn. */
+/** Mean yaw moment of the drive forces over the first `forS` after the gas, N·m: positive turns the car into the turn. @source drivetrains/wheel-yaw */
 export function meanDriveYawNm(record: K2Record, tracksM: readonly [number, number], forS = ANSWER_S): number {
   const m = newK2Moment();
   const end = Math.min(k2Duration(record), GAS_S + forS);

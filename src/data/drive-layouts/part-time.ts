@@ -5,6 +5,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const PART_TIME_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -33,12 +35,5 @@ export const PART_TIME_ARTICLE: LayoutArticle = {
     () => t('Toyota Land Cruiser 100 із суцільним переднім мостом: роздавальна коробка HF1A, задній привід, повний і повний зі зниженою 2,488, які водій вмикає важелем або перемикачем'),
   ],
   seeAlso: ['full-time', 'hang-on', 'fwd', 'rr'],
-  sources: [
-    'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
-    'https://ride-classic.com/library/instrukciya-luaz-969m',
-    'https://www.jeep.com/4x4/faq-and-glossary.html',
-    'https://saemobilus.sae.org/papers/analysis-part-time-four-wheel-drive-vehicle-820743',
-    'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0170.pdf',
-    'https://mercedes-benz-trucks.com/en_GB/models/unimog-off-road/driving-concept/portal-axles.html',
-  ],
+  sources: allSources(statedOf(STATED, 'part-time')),
 };

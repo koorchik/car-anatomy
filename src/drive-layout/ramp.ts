@@ -23,11 +23,11 @@ export const RAMP_STEPS = ['open', 'torsen', 'brake', 'lock'] as const;
 export type RampStep = (typeof RAMP_STEPS)[number];
 
 /** The most the driver of the third step pulls the handbrake to at each rear wheel, N·m: light beside the 1800 N·m and more
- *  that the tyre on the ground would hold. The cars go before it, at 130 to 300 [our choice]. */
+ *  that the tyre on the ground would hold. The cars go before it, at 130 to 300 [our choice]. @source drivetrains/ramp-driver */
 export const RAMP_HANDBRAKE_NM = 400;
-/** The way of the front axle from where the car starts to the foot of the ramp, m [our choice]. */
+/** The way of the front axle from where the car starts to the foot of the ramp, m [our choice]. @source drivetrains/ramp-driver */
 export const RAMP_FOOT_M = 0.4;
-/** It comes once the car has stood this long, s. */
+/** It comes once the car has stood this long, s. @source drivetrains/ramp-driver */
 const HANDBRAKE_AFTER_S = 1.5;
 
 /** Whether a car's own rear or front axle hangs on a coupling. */

@@ -19,6 +19,10 @@ import { DMF_IDLE_DAMPER } from '../src/drivetrain/elements.ts';
 import { dynamicRun, quasiStaticRun } from '../src/drivetrain/runs.ts';
 import { cgHeightM } from '../src/vehicle/car.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
+import { figuresIn, originOf } from '../scripts/sources/figures.ts';
+import { documents, factsOf, isBasis } from '../scripts/sources/register.ts';
+import { OWN_DRIVELINES } from '../src/data/drivelines.ts';
+import { LINK_UNVERIFIED } from '../src/data/drivelines/link-stated.ts';
 import { reachable } from './import-graph.ts';
 
 const H = 1 / 3000;
@@ -239,6 +243,24 @@ describe('the adapters', () => {
         const holder = path.split('.').slice(0, -1).reduce<unknown>((o, key) => (o as Record<string, unknown> | null)?.[key], d);
         expect(typeof holder === 'object' && holder !== null, `${d.car}: ${path}`).toBe(true);
       }
+    }
+  });
+
+  it('mark of the link between the axles exactly what the register calls an estimate or not verified', () => {
+    // The program that writes src/data/stated/ takes the name `link` for an address, so src/data/drivelines/link-stated.ts says it.
+    for (const { car } of OWN_DRIVELINES) {
+      const said = factsOf(`drivelines/${car}`).filter(isBasis).filter((row) => row.basis !== 'derived').flatMap((row) => row.field).filter((path) => path.startsWith('link.'));
+      expect([...(LINK_UNVERIFIED[car] ?? [])].sort(), car).toEqual(said.sort());
+    }
+  });
+
+  it('say of every figure of the link between the axles where it comes from', () => {
+    // For the same reason `sources.ts coverage` counts none of these figures, so its zero without an origin does not speak of them.
+    const docs = new Map(documents().map((d) => [d.id, d]));
+    for (const { car, link } of OWN_DRIVELINES) {
+      const figures = figuresIn(link, [], [], 'link');
+      if (link) expect(figures.map((f) => f.path), car).toContain('link.kind');
+      expect(figures.filter((f) => originOf(`drivelines/${car}`, f, docs).state === 'open').map((f) => f.path), car).toEqual([]);
     }
   });
 

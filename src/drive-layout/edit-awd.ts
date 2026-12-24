@@ -19,7 +19,7 @@ import type { DifferentialDef } from '../drivetrain/spec.ts';
 export type FourAxleDevice = 'open' | 'plate' | 'helical' | 'locked' | 'twin-clutch';
 /** Those a panel offers: a clutch for each wheel is what its car is made round, and nothing goes in its place. */
 export const FOUR_AXLE_DEVICES: readonly FourAxleDevice[] = ['open', 'plate', 'helical', 'locked'];
-/** A plate pack where the car has none: the middle of the road cars' published values, as edit-driveline.ts takes it. */
+/** A plate pack where the car has none: the middle of the road cars' published values, as edit-driveline.ts takes it. @source drivetrains/plate-stand-in */
 const PLATE: DifferentialDef = { kind: 'plate', lockDrive: 0.3, lockCoast: 0.3 };
 
 /** What the car itself has, which no control changes. */
@@ -74,6 +74,7 @@ export interface FourWheelSetup {
 
 export type FourNumber = 'split' | 'level' | 'couplingNm' | 'lagS' | 'overspeed' | 'lead';
 
+/** @source drivetrains/panel-ranges */
 export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number; step: number }>> = {
   split: { min: 0.3, max: 0.6, step: 0.01 },
   /** The STI's dial; a car's own levels clamp it further (editFour). */

@@ -18,6 +18,7 @@
 // shaft's size; one wheel with its 235/65 R17 tyre of 1.4 kg·m².
 
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { statedDriveline } from './link-stated.ts';
 
 export const AUDI_Q5_8R: Driveline = {
   car: 'audi-q5-8r',
@@ -58,24 +59,5 @@ export const AUDI_Q5_8R: Driveline = {
       ],
     },
   },
-  sources: [
-    'https://www.audiblog.nl/2008/07/q5-in-detail',
-    'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
-    'https://www.audi-technology-portal.de/en/download?file=670',
-  ],
-  unverified: [
-    'link.centre.frontShare',
-    'link.centre.lockToFront',
-    'link.centre.lockToRear',
-    'front.finalDrive',
-    'front.shaft',
-    'front.halfshaft',
-    'rear.finalDrive',
-    'rear.shaft',
-    'rear.halfshaft',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-    'driveline.frontShaft',
-  ],
+  ...statedDriveline('audi-q5-8r'),
 };

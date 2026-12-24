@@ -16,7 +16,7 @@ import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '..
 import { SURFACE_MU } from '../vehicle/surface.ts';
 import { longitudinalPeakN, type Tyre } from '../vehicle/tyre.ts';
 
-/** Torque bias ratio of a device without its preload: how many times the ice wheel's torque the other wheel may take. */
+/** Torque bias ratio of a device without its preload: how many times the ice wheel's torque the other wheel may take. @source drivetrains/bias-ratio */
 export function biasRatio(def: DifferentialDef): number {
   switch (def.kind) {
     case 'open':
@@ -77,6 +77,7 @@ export interface LimitGradeExtra {
 /**
  * The grade at which this car with one driven wheel on ice stops climbing, for its device. A brake on the wheel on ice
  * (the EDL) adds its torque to what the device has to pass, so the device multiplies it too.
+ * @source drivetrains/limit-grade
  */
 export function limitGradeOf(car: LimitGradeCar, device: DifferentialDef, brakeNm = 0): LimitGrade {
   const ch = new LongitudinalChassis(car.chassis);

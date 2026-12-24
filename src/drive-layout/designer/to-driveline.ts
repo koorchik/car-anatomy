@@ -13,11 +13,11 @@ import { applies, factoryDesign, isFactory, placeOf, twinClutchShare } from './c
 import { drives, hasDog, onAxle, otherAxle, twinClutchAxle, type DrivelineDesign } from './design.ts';
 import { donorOf, type Donor } from './donors.ts';
 
-/** Lag of two clutches on an axle that had none, s: the Focus RS's figure, an estimate there too. */
+/** Lag of two clutches on an axle that had none, s: the Focus RS's figure, an estimate there too. @source drivetrains/designer-fitted */
 const TWIN_LAG_S = 0.06;
 /** The halfshaft a dog cuts on an axle that had none: the right one, as in the Audi Q5. */
 const CUT_SIDE = 'right';
-/** Highest speed of a motor on an axle that had none, rpm: the donor's other one's. */
+/** Highest speed of a motor on an axle that had none, rpm: the donor's other one's. @source drivetrains/designer-fitted */
 const MOTOR_RPM = 18000;
 
 function deviceOf(d: DrivelineDesign, axle: AxleName, donor: Donor): AxleDevice {

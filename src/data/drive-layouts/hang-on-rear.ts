@@ -8,6 +8,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const HANG_ON_REAR_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -36,11 +38,5 @@ export const HANG_ON_REAR_ARTICLE: LayoutArticle = {
     () => t('BMW M5 покоління F90: водій вибирає 4WD, 4WD Sport або 2WD, де муфту відпущено й тягнуть лише задні колеса'),
   ],
   seeAlso: ['hang-on', 'rr', 'centre-lsd'],
-  sources: [
-    'https://newsroom.porsche.com/en/2019/products/porsche-911-carrera-4-coupe-cabriolet-all-wheel-drive-18652.html',
-    'https://newsroom.porsche.com/en/history/porsche-all-wheel-drive-milestones-lohner-porsche-cisitalia-racing-car-carrera-4-viscous-coupling-porsche-traction-management-ptm-911-turbo-15046.html',
-    'https://newsroom.porsche.com/dam/jcr:d5712d5c-b376-41d9-8201-09731162e143/2020_911_Carrera_S_and_911_Carrera_4S_US_specifications.pdf.PDF',
-    'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_333_4Motion_With_Haldex.pdf',
-    'https://newsroom.bmwgroup.com/global/the-new-bmw-m5-with-m-xdrive',
-  ],
+  sources: allSources(statedOf(STATED, 'hang-on-rear')),
 };

@@ -44,25 +44,27 @@ import { elementIndex } from '../core.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, type VectoringUnit } from '../vectoring-axle.ts';
 
-/** Yaw moment into the turn per m·L·a_y [estimate: 1 g on a 1600 kg car of 2.65 m asks for 2.5 kN·m, over half of what Audi's 1800 N·m gives]. */
+/** Yaw moment into the turn per m·L·a_y [estimate: 1 g on a 1600 kg car of 2.65 m asks for 2.5 kN·m, over half of what Audi's 1800 N·m gives]. @source drivetrains/vectoring-control */
 export const YAW_PER_TURN = 0.06;
-/** Yaw moment per m·L·(a_steer − a_y), what the car falls short of the steer angle [estimate: twice the first]. */
+/** Yaw moment per m·L·(a_steer − a_y), what the car falls short of the steer angle [estimate: twice the first]. @source drivetrains/vectoring-control */
 export const YAW_PER_UNDERSTEER = 0.12;
 /** The control takes no steer angle for more than this turn, m/s² [estimate: a road tyre's grip on a dry road]. */
 export const STEER_GRIP = G;
-/** What a turn at 1 g adds to a twin-clutch axle's share of the drive [estimate: with the weight it gives Ford's 55 % example]. */
+/** What a turn at 1 g adds to a twin-clutch axle's share of the drive [estimate: with the weight it gives Ford's 55 % example]. @source drivetrains/vectoring-control */
 export const SHARE_PER_G = 0.1;
-/** The most of the drive a twin-clutch axle gets: Ford's and Honda's published 70 % (research §6.7). */
+/** The most of the drive a twin-clutch axle gets: Ford's and Honda's published 70 % (research §6.7). @source drivetrains/vectoring-share */
 export const TWIN_CLUTCH_MAX_SHARE = 0.7;
-/** Lag of a superposition unit that gives none, s [Audi: "within a few hundredths of a second"; the figure is an estimate in that range]. */
+/** Lag of a superposition unit that gives none, s [Audi: "within a few hundredths of a second"; the figure is an estimate in that range]. @source drivetrains/superposition-lag */
 export const SUPERPOSITION_LAG_S = 0.03;
-/** Lead of a clutch's input over its wheel's road at which the clutch may hold all it is asked to, as a share of the speed [estimate]. */
+/** Lead of a clutch's input over its wheel's road at which the clutch may hold all it is asked to, as a share of the speed [estimate]. @source drivetrains/vectoring-control */
 export const LEAD_BAND = 0.005;
 /**
  * At a standstill nothing leads and both clutches must hold: there the input may be this much slower, m/s, and less up to
  * PULL_AWAY, below which a car moving against its drive torque counts as rolling back, not as on the overrun [estimates].
+ * @source drivetrains/vectoring-control
  */
 const LEAD_FLOOR = 0.05;
+/** @source drivetrains/vectoring-control */
 const PULL_AWAY = 3;
 
 /** What the law needs to know about the car: driving mass, geometry and the axle with the unit. */
@@ -109,7 +111,7 @@ export interface VectoringInput {
   throttle?: number;
 }
 
-/** The directly driven wheels spin from this much faster than the road, m/s, and by this much more for good [estimates]. */
+/** The directly driven wheels spin from this much faster than the road, m/s, and by this much more for good [estimates]. @source drivetrains/vectoring-control */
 const SPIN_FROM_MS = 0.5;
 const SPIN_BAND_MS = 1;
 /** The spin of the axle at `axle` (its left wheel's index), 0 to 1, by the mean of its rims over the road. */
@@ -128,7 +130,7 @@ export interface VectoringSplit {
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 
-/** The yaw moment the law asks for, N·m, positive to the left; none in reverse. */
+/** The yaw moment the law asks for, N·m, positive to the left; none in reverse. @source drivetrains/vectoring-control */
 export function targetYawNm(body: VectoringBody, i: VectoringInput): number {
   if (i.v <= 0) return 0;
   const asked = clamp((i.v * i.v * i.steerRad) / body.wheelbaseM, -STEER_GRIP, STEER_GRIP);

@@ -40,21 +40,22 @@ import { DECOUPLED_DRAG_NM } from '../final-drive.ts';
 import type { DrivetrainSolver } from '../solver.ts';
 import type { DecoupleRule, LetGoRule, SpeedTaper } from '../spec.ts';
 
-/** Slip between the front-driven shaft and the rear propshaft at which a slip-driven coupling reaches full capacity, rad/s [estimate]. */
+/** Slip between the front-driven shaft and the rear propshaft at which a slip-driven coupling reaches full capacity, rad/s [estimate]. @source drivetrains/coupling-thresholds */
 export const COUPLING_FULL_SLIP = 5;
-/** What of its capacity a coupling clamped from the throttle holds while the car is parked [estimate: "low contact pressure" in SSP 206]. */
+/** What of its capacity a coupling clamped from the throttle holds while the car is parked [estimate: "low contact pressure" in SSP 206]. @source drivetrains/coupling-thresholds */
 export const PARKING_CLAMP = 0.05;
 /** The car is being parked up to the first figure of each pair and not at all from the second [estimates]: road speed, m/s, and
  *  pedal, whose first one is the pedal below which a decoupled axle is let go (DECOUPLE_ESTIMATE). */
 const PARKING_SPEED = [3, 6] as const;
+/** @source drivetrains/coupling-thresholds */
 const PARKING_PEDAL = [0.25, 0.4] as const;
-/** Lead of the front axle at which the wheels count as turned, all the way: 14° at the road wheels [estimate]. */
+/** Lead of the front axle at which the wheels count as turned, all the way: 14° at the road wheels [estimate]. @source drivetrains/coupling-thresholds */
 const PARKING_LEAD = 0.03;
-/** The brakes count as on above this share of the pedal, as the brake light's switch reads them [estimate]. */
+/** The brakes count as on above this share of the pedal, as the brake light's switch reads them [estimate]. @source drivetrains/coupling-thresholds */
 export const BRAKE_ON = 0.02;
-/** Opened by the brakes, a coupling with less than this share of its capacity left holds nothing: the piston is back [estimate]. */
+/** Opened by the brakes, a coupling with less than this share of its capacity left holds nothing: the piston is back [estimate]. @source drivetrains/coupling-thresholds */
 const OPEN_SHARE = 1e-3;
-/** The halfshaft's dog goes in with less slip than this between its halves, rad/s of the wheel [estimate: a small dog's teeth]. */
+/** The halfshaft's dog goes in with less slip than this between its halves, rad/s of the wheel [estimate: a small dog's teeth]. @source drivetrains/decouple-thresholds */
 export const DECOUPLER_IN_SLIP = 2;
 export { DECOUPLE_ESTIMATE, LET_GO_ESTIMATE } from '../decouple-estimates.ts';
 
@@ -96,7 +97,7 @@ export const steerLead = (steerRad: number): number => 1 / Math.cos(steerRad) - 
 
 const falling = (x: number, [from, to]: readonly [number, number]): number => Math.min(1, Math.max(0, (to - x) / (to - from)));
 
-/** How far the car is being parked, 0–1: walking pace (m/s), light pedal, wheels turned (steerLead). */
+/** How far the car is being parked, 0–1: walking pace (m/s), light pedal, wheels turned (steerLead). @source drivetrains/haldex */
 export const parkingShare = (speed: number, throttle: number, lead: number): number =>
   falling(Math.abs(speed), PARKING_SPEED) * falling(throttle, PARKING_PEDAL) * Math.min(1, lead / PARKING_LEAD);
 
@@ -106,7 +107,7 @@ export function couplingSlip(slip: number, rear: number, lead: number): number {
   return slip * turn <= 0 ? slip : Math.sign(slip) * Math.max(0, Math.abs(slip) - Math.abs(turn));
 }
 
-/** What a coupling's control asks for, N·m: at this slip (couplingSlip, rad/s), throttle (0–1) and share of parking (parkingShare). */
+/** What a coupling's control asks for, N·m: at this slip (couplingSlip, rad/s), throttle (0–1) and share of parking (parkingShare). @source drivetrains/haldex */
 export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | 'control'>, slip: number, throttle: number, parking = 0): number {
   const fromSlip = maxNm * Math.min(1, Math.abs(slip) / COUPLING_FULL_SLIP);
   if (control !== 'predictive') return fromSlip;
@@ -114,6 +115,7 @@ export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | '
   return Math.max(fromSlip, maxNm * (pedal - parking * Math.max(0, pedal - PARKING_CLAMP)));
 }
 
+/** @source drivetrains/haldex, drivetrains/decoupled-axle */
 export class CouplingControl {
   readonly def: CouplingDef;
   /** The capacity the plates hold now, N·m. */

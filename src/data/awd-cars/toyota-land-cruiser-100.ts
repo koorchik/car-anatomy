@@ -14,6 +14,8 @@
 // disc 2.2 kg·m². The rear axle's shafts reach from the differential's side gears 0.15 m off the centre line.
 
 import type { AwdCar } from '../../drivetrain/awd-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/awd-cars.ts';
 
 export const TOYOTA_LAND_CRUISER_100: AwdCar = {
   car: 'toyota-land-cruiser-100',
@@ -44,17 +46,5 @@ export const TOYOTA_LAND_CRUISER_100: AwdCar = {
       ],
     },
   },
-  sources: ['https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf', 'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0170.pdf'],
-  unverified: [
-    'front.differential',
-    'rear.differential',
-    'front.shaft',
-    'rear.shaft',
-    'front.halfshaft',
-    'rear.halfshaft',
-    'clutch',
-    'wheelInertia',
-    'driveline.diffOutputs',
-    'driveline.propshaft',
-  ],
+  ...statedOf(STATED, 'toyota-land-cruiser-100'),
 };

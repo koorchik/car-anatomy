@@ -8,6 +8,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const HANG_ON_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -38,14 +40,5 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
     () => t('Audi quattro з ultra 2016 року: муфта стоїть на виході коробки, а ще одна роз’єднує задній міст, і кардан тоді не крутиться'),
   ],
   seeAlso: ['hang-on-rear', 'centre-lsd', 'fwd'],
-  sources: [
-    'https://media.toyota.co.uk/?p=11533',
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf',
-    'https://motor-fan.jp/article/1530650/',
-    'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_206_Haldex_AWD.pdf',
-    'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_333_4Motion_With_Haldex.pdf',
-    'https://www.volkswagen-newsroom.com/en/the-golf-r-international-driving-presentation-ellmau-2010-2348/all-wheel-drive-of-the-golf-r-2371',
-    'https://www.borgwarner.com/docs/default-source/default-document-library/next-generation-awd-actuators.pdf',
-    'https://www.audi-technology-portal.de//en/drivetrain/quattro_en/audi-quattro-with-ultra-technology-en',
-  ],
+  sources: allSources(statedOf(STATED, 'hang-on')),
 };

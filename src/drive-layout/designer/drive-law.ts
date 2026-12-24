@@ -56,7 +56,7 @@ export interface LinkState {
   clutched: boolean;
 }
 
-/** Below this road speed the tyres' slip is that of this speed, m/s (runs.ts). */
+/** Below this road speed the tyres' slip is that of this speed, m/s (runs.ts). @source drivetrains/designer-launch */
 const SLIP_SPEED = 3;
 
 /** Force at an axle's tyres from 1 N·m on its shaft, N. */

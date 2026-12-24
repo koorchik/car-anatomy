@@ -15,6 +15,7 @@
 // accounts of teardowns say (6 poles, 54 slots), two in front is an estimate, the usual number for an induction motor.
 
 import type { DrivenAxle, Driveline } from '../../drivetrain/driveline-record.ts';
+import { statedDriveline } from './link-stated.ts';
 
 const AXLE: DrivenAxle = {
   finalDrive: { ratio: 9, teeth: null, kind: 'helical' },
@@ -41,17 +42,5 @@ export const TESLA_MODEL_3_LR_AWD: Driveline = {
   clutch: null,
   wheelInertia: 1.3,
   driveline: { diffOutputs: {}, propshaft: null },
-  sources: ['https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-E414862C-CFA1-4A0B-9548-BE21C32CAA58.html'],
-  unverified: [
-    'power.motors',
-    'power.motors.front.maxRpm',
-    'power.motors.rear.maxRpm',
-    'power.motors.front.polePairs',
-    'power.motors.rear.polePairs',
-    'front.device',
-    'rear.device',
-    'front.halfshaft',
-    'rear.halfshaft',
-    'wheelInertia',
-  ],
+  ...statedDriveline('tesla-model-3-lr-awd'),
 };
