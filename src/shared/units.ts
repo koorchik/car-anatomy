@@ -20,8 +20,8 @@
 //
 // A maker is an identity function: no wrapper, nothing on the wire. In a large function V8 runs out of its budget for
 // inlining, though, and each call left there boxes its number, hence the assertion in the hot code (measured on the oil's
-// step: 16 bytes a step more with makers, no more with assertions). scripts and the worklet run this file as it is (type
-// stripping), so it holds no enum. Plan: docs/superpowers/plans/2026-12-23-architecture.md.
+// step: 16 bytes a step more with makers, no more with assertions). The site's build takes the calls out altogether
+// (scripts/erase-units.ts). Node runs this file as it is (type stripping), so it holds no enum. Plan: docs/superpowers/plans/2026-12-23-architecture.md.
 
 declare const unit: unique symbol;
 declare const kind: unique symbol;
