@@ -98,6 +98,8 @@ export class PatchModel implements SceneModel<PatchFrame> {
     this.wheel.wheelFrame.add(this.solid);
     this.group.add(this.wheel.group, this.prints, this.forces, this.frame);
     this.wheel.group.userData.noFit = this.prints.userData.noFit = true;
+    // The wheel runs out of the frame round the patch, but not under the page's words; its glass road may.
+    this.wheel.wheelFrame.userData.keepClear = true;
     this.frame.position.set(...FRAME.at);
     this.frame.visible = false;
 

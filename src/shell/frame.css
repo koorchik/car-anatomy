@@ -18,6 +18,8 @@
   padding: 0 calc(18px + var(--panel-toggle-w, 0px)) 0 18px;
   z-index: 5;
   pointer-events: none;
+  /* A road, ice or a sky may lie behind it. */
+  background: var(--status-glass);
   container: topbar / inline-size;
 }
 
@@ -474,6 +476,12 @@
 
 .boot h1 {
   margin: 0;
+}
+
+/* As .stage-tight .title-shared h1 has it (regions.css), which comes with the shell. */
+.boot.stage-tight h1 {
+  font-size: 27px;
+  line-height: 30px;
 }
 
 .boot .boot-sub {

@@ -107,6 +107,8 @@ export class WaterModel implements SceneModel<WaterFrame> {
     this.group.add(this.wheel, this.frame);
     this.wheel.add(this.spin);
     this.wheel.userData.noFit = true;
+    // The wheel runs out of the frame round the patch, but not under the page's words.
+    this.wheel.userData.keepClear = true;
     this.frame.position.set(...FRAME.at);
     this.frame.visible = false;
 

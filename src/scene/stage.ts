@@ -10,8 +10,10 @@ import type { SceneModel, Standing } from './model-types.ts';
 import { partInfo, type PartInfo } from './parts-registry.ts';
 import { QualityGovernor } from './stage-quality.ts';
 import { SlowOrbit } from './slow-orbit.ts';
+import { placeModel, shapePoints, type Place, type StageRoom } from './stage-room.ts';
 
 export type { CameraPreset, FocusOptions, Insets, MoveOptions } from './camera-moves.ts';
+export type { StageRoom } from './stage-room.ts';
 
 /** Studio lighting captured as an environment map, so metal has something to reflect. */
 function buildStudioEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
@@ -162,6 +164,8 @@ export function pickFrom(hits: THREE.Intersection[], infoOf: (key: string) => Pa
 const LOW_STAGE_PX = 200;
 /** How far back from its outline a model stands there. */
 const LOW_STAGE_AIR = 1.12;
+/** A camera this much nearer or farther than the stage put it, as a share, was moved by the visitor. */
+const MOVED = 0.01;
 
 /** How a model arrives on the stage. */
 export interface ModelOptions {
@@ -208,6 +212,11 @@ export class Stage {
   readonly extras = new THREE.Group();
   private readonly raycaster = new THREE.Raycaster();
   private insets: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
+  /** The words over the stage and how far it reaches (resize); null: the insets are all there is, as on a phone. */
+  private room: StageRoom | null = null;
+  /** Where the camera's target stands, px from the middle of the window, and where a move of the camera takes it. */
+  private spot = { x: 0, y: 0 };
+  private spotMove: { from: { x: number; y: number }; to: { x: number; y: number } } | null = null;
   private width = 1;
   private height = 1;
   private readonly quality = new QualityGovernor();
@@ -222,6 +231,10 @@ export class Stage {
   fitScale = 0.68;
   private frameScale = 1;
   private wholeWidth = false;
+  /** The distance the shell framed the model at: another one is the visitor's own. */
+  private framedAt = 0;
+  /** The model stands at the last one's scale, to be compared with it. */
+  private neighbours = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -314,19 +327,63 @@ export class Stage {
     return this.quality.scale;
   }
 
-  resize(width: number, height: number, insets: Insets): void {
+  /**
+   * The window's size and what of it is free. With `room` the model also stands clear of the page's words over the
+   * stage (stage-room.ts): moved off the middle of the free area, and farther away only where that is not enough.
+   */
+  resize(width: number, height: number, insets: Insets, room: StageRoom | null = null): void {
+    const same = this.width === width && this.height === height && (['left', 'right', 'top', 'bottom'] as const).every((side) => this.insets[side] === insets[side]);
+    this.insets = insets;
+    this.room = room;
+    if (same && room && this.model && this.keptRoom()) return;
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    this.insets = insets;
     this.applyPixelRatio();
     this.renderer.setSize(this.width, this.height, false);
     this.camera.aspect = this.width / this.height;
-    // Shift the view so the engine sits in the free area, not behind the panels.
-    const shiftX = (insets.right - insets.left) / 2;
-    const shiftY = (insets.bottom - insets.top) / 2;
-    this.camera.setViewOffset(this.width, this.height, shiftX, shiftY, this.width, this.height);
-    this.camera.updateProjectionMatrix();
+    this.lookAt(this.middle);
     this.fit(false);
+  }
+
+  /**
+   * Only the words over the stage are others now: a camera the visitor has moved nearer or away stays his, and a model
+   * shown at its neighbour's scale (setModel's keepScale) keeps it while a place on the stage is free for it.
+   */
+  private keptRoom(): boolean {
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    if (!this.move && Math.abs(distance / this.framedAt - 1) > MOVED) return true;
+    if (!this.neighbours) return false;
+    const box = this.framedBox()!;
+    const centre = box.getBoundingSphere(new THREE.Sphere()).center;
+    const place = this.place(() => this.outlinePoints(centre, 1), this.pose().direction, distance, [1]);
+    if (!place.free) return false;
+    this.lookAt(place);
+    return true;
+  }
+
+  /** The middle of the free area, px from the window's. */
+  private get middle(): { x: number; y: number } {
+    const { left, right, top, bottom } = this.insets;
+    return { x: (left - right) / 2, y: (top - bottom) / 2 };
+  }
+
+  /** Shifts the view so that the target sits at `spot`, not behind the panels. */
+  private lookAt(spot: { x: number; y: number }): void {
+    this.spot = { x: spot.x, y: spot.y };
+    this.camera.setViewOffset(this.width, this.height, -spot.x, -spot.y, this.width, this.height);
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Where a model of these points (from its centre) goes, framed at `distance`: clear of the words over the stage. */
+  private place(points: () => THREE.Vector3[], direction: THREE.Vector3, distance: number, steps?: readonly number[]): Place {
+    if (!this.room) return { ...this.middle, back: 1, free: true };
+    return placeModel(points(), { fovDeg: this.camera.fov, width: this.width, height: this.height, distance, direction }, this.room, this.middle, steps);
+  }
+
+  /** The points of the model and of what stands beside it, from `centre`, as large as the largest it is compared with. */
+  private outlinePoints(centre: THREE.Vector3, scale = this.frameScale): THREE.Vector3[] {
+    const beside = this.extras.children.some((c) => c.visible) ? shapePoints(this.extras, centre) : [];
+    return [...shapePoints(this.model!.group, centre), ...beside].map((p) => p.multiplyScalar(scale));
   }
 
   private applyPixelRatio(): void {
@@ -416,9 +473,16 @@ export class Stage {
     const direction = resetAngle
       ? this.homeDirection.clone()
       : this.camera.position.clone().sub(this.controls.target).normalize();
-    const fitted = this.modelDistance(sphere.radius, target, direction);
+    const near = this.modelDistance(sphere.radius, target, direction);
+    const place = this.place(() => this.outlinePoints(target), direction, near);
+    const fitted = near * place.back;
     const current = this.camera.position.distanceTo(this.controls.target);
-    const distance = keepScale && current > fitted * 0.8 && current < fitted * 1.8 ? current : fitted;
+    const kept = keepScale && current > fitted * 0.8 && current < fitted * 1.8;
+    const distance = kept ? current : fitted;
+    // A model that keeps the last one's scale keeps its place too, or the two could not be compared by eye.
+    if (!kept) this.lookAt(place);
+    this.framedAt = distance;
+    this.neighbours = kept;
     this.controls.target.copy(target);
     this.camera.position.copy(target).addScaledVector(direction, distance);
     this.controls.minDistance = sphere.radius * 0.6;
@@ -457,7 +521,7 @@ export class Stage {
   }
 
   /** Starts a move to `to`, or jumps there with prefers-reduced-motion or no duration. */
-  private moveTo(to: CameraPose, options: MoveOptions): void {
+  private moveTo(to: CameraPose, options: MoveOptions, spot: { x: number; y: number } = this.spot): void {
     const durationS = this.reducedMotion ? 0 : (options.durationS ?? DEFAULT_MOVE_S);
     // A chosen view holds: the slow orbit picks itself back up only after the visitor has left the page alone a while.
     this.orbiting.grab();
@@ -467,6 +531,7 @@ export class Stage {
     this.controls.minDistance = Math.min(this.controls.minDistance, to.distance);
     this.controls.maxDistance = Math.max(this.controls.maxDistance, to.distance);
     this.move = new CameraMove(this.pose(), to, durationS);
+    this.spotMove = { from: this.spot, to: { x: spot.x, y: spot.y } };
     if (durationS === 0) this.stepMove(0);
   }
 
@@ -474,6 +539,8 @@ export class Stage {
     const move = this.move;
     if (!move) return;
     move.step(dt, this.camera.position, this.controls.target);
+    const { from, to } = this.spotMove!;
+    if (from.x !== to.x || from.y !== to.y) this.lookAt({ x: from.x + (to.x - from.x) * move.share, y: from.y + (to.y - from.y) * move.share });
     if (move.done) {
       this.move = null;
       this.orbiting.letGo(performance.now());
@@ -493,7 +560,12 @@ export class Stage {
   focus(box: THREE.Box3, options: FocusOptions = {}): void {
     if (box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    this.moveTo({ target: sphere.center.clone(), direction: this.focusDirection(options), distance: this.fittedDistance(sphere.radius) }, options);
+    const { center } = sphere;
+    const direction = this.focusDirection(options);
+    const near = this.fittedDistance(sphere.radius);
+    const corners = (): THREE.Vector3[] => [box.min.x, box.max.x].flatMap((x) => [box.min.y, box.max.y].flatMap((y) => [box.min.z, box.max.z].map((z) => new THREE.Vector3(x, y, z).sub(center))));
+    const place = this.place(corners, direction, near);
+    this.moveTo({ target: center.clone(), direction, distance: near * place.back }, options, place);
   }
 
   /** Goes back from a close look (focus) to the whole model framed as setModel frames it, from where the
@@ -503,7 +575,9 @@ export class Stage {
     if (!box || box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const direction = options.home ? presetDirection('home', this.homeDirection) : this.focusDirection(options);
-    this.moveTo({ target: sphere.center.clone(), direction, distance: this.modelDistance(sphere.radius, sphere.center, direction) }, options);
+    const near = this.modelDistance(sphere.radius, sphere.center, direction);
+    const place = this.place(() => this.outlinePoints(sphere.center), direction, near);
+    this.moveTo({ target: sphere.center.clone(), direction, distance: near * place.back }, options, place);
   }
 
   /** The direction a focus looks from: the one asked for, else the camera's own now. */

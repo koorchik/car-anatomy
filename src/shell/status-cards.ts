@@ -6,6 +6,7 @@
 // statusCardHtml() and statusStripText() are pure for the tests; ShellStatus works them on the page.
 
 import { t } from '../i18n/t.ts';
+import { titleRows } from './stage-words.ts';
 import type { StatusAction, StatusCard, StatusCardContent, StatusControl, StatusTone } from './section.ts';
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -145,9 +146,8 @@ export class ShellStatus implements StatusControl {
     const box = this.el.box;
     if (!this.title || box.hidden) return;
     const a = box.getBoundingClientRect();
-    const b = this.title.getBoundingClientRect();
-    const covers = a.width > 0 && b.width > 0 && b.height > 0 && a.left < b.right && b.left < a.right;
-    const clear = covers ? `${Math.ceil(b.bottom)}px` : '';
+    const under = a.width > 0 ? titleRows(this.title).filter((row) => a.left < row.right && row.left < a.right) : [];
+    const clear = under.length ? `${Math.ceil(Math.max(...under.map((row) => row.bottom)))}px` : '';
     if (box.style.getPropertyValue('--status-clear') === clear) return;
     if (clear) box.style.setProperty('--status-clear', clear);
     else box.style.removeProperty('--status-clear');

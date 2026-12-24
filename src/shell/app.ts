@@ -9,7 +9,8 @@ import './tools.css';
 import './phone.css';
 import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import { Stage } from '../scene/stage.ts';
+import { Stage, type Insets, type StageRoom } from '../scene/stage.ts';
+import type { ScreenBox } from '../scene/stage-room.ts';
 import { CodeOnTheWay } from './code-on-the-way.ts';
 import { ShellAudio } from './audio-host.ts';
 import { DashEdges, dashPage } from './dash-edges.ts';
@@ -34,15 +35,16 @@ import { ParamsSheet } from './params-sheet.ts';
 import { PartCard, partCardPlace } from './part-card.ts';
 import { partUi } from './part-ui.ts';
 import { watchBar } from './low-bar.ts';
-import { lowLayout, phoneLayout } from './phone.ts';
+import { lowLayout, onePanel, phoneLayout } from './phone.ts';
 import type { SectionEntry } from './registry.ts';
 import { router, type Router } from './router.ts';
 import { formatRoute, parseRoute, type Route } from './routes.ts';
 import { ShellRuns } from './run-store.ts';
 import { ScaleBar } from './scale-bar.ts';
 import { SectionDom } from './section-dom.ts';
-import type { AudioHost, KeyBinding, PanelControl, PanelSide, Section, SectionContext, TimeCapabilities } from './section.ts';
+import type { AudioHost, KeyBinding, PanelControl, PanelSide, PanelSizes, Section, SectionContext, TimeCapabilities } from './section.ts';
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
+import { crosses, stageShort, stageTight, titleRows } from './stage-words.ts';
 import { ShellStatus } from './status-cards.ts';
 import { TableSearch } from './table-search.ts';
 import { ShellTime } from './time.ts';
@@ -74,9 +76,6 @@ export interface HomeView {
   /** Shows the page over the shell, or hides it. */
   show(on: boolean): void;
 }
-
-/** Under this width of a desktop, px, one side panel is open at a time, as the sections have it. */
-const BOTH_PANELS = 1200;
 
 /** What the time control offers before any section is shown. */
 const NO_SECTION: TimeCapabilities = { modes: ['slow', 'readable', 'real'] };
@@ -128,6 +127,10 @@ export class Shell {
   private demoRoomFor = '';
   /** The tool row's height the model is framed over. */
   private framedTools = 0;
+  /** The title block's rows the model is framed beside (stage-words.ts). */
+  private framedTitle = '';
+  /** The shell folded the left panel of a window with room for one: it comes back with the room. */
+  private leftGaveWay = false;
   /** The panel's bodies the frame's tabs hide now, to be shown again when the tab or the page changes. */
   private readonly frameHidden = new Set<HTMLElement>();
   /** The timer that shows a section's loading, and the address it is loading for. */
@@ -202,7 +205,7 @@ export class Shell {
     this.keys = keys;
     this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote, what: elements.timeWhat, box: elements.speed.closest<HTMLElement>('.tool-group') });
     this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra }, () => this.toolsSettled());
-    this.tools.menus(small);
+    if (small) this.tools.fold('all');
     this.status = new ShellStatus({ box: elements.statusCards, strip: elements.statusStrip, list: elements.statusList });
     const demos = new ShellDemos(
       { card: elements.demoCard, menu: elements.demoMenu },
@@ -227,13 +230,13 @@ export class Shell {
           this.applyFrame();
         }
         const other = side === 'right' ? 'left' : 'right';
-        const over = phoneLayout() && this.open[other];
+        const over = (phoneLayout() || onePanel()) && this.open[other];
         this.demoRoom.chosen(side, true);
         if (this.open[side] && !over) return;
         this.open[side] = true;
         if (over) this.open[other] = false;
         this.relayout();
-        // A page with room for one side panel on a narrow desktop shut the one asked for: the other makes room.
+        // A page that needs a wider window than most for both side panels shut the one asked for: the other makes room.
         if (this.open[side]) return;
         this.open[side] = true;
         this.open[other] = false;
@@ -349,9 +352,14 @@ export class Shell {
       const panel = side === 'right' ? elements.panel : elements.resultsPanel;
       const hadFocus = panel.contains(document.activeElement);
       this.open[side] = open;
+      if (side === 'left') this.leftGaveWay = false;
       this.demoRoom.chosen(side, open);
       // A small laptop has no room for both once the card is closed: the one just asked for is the one to stay.
-      if (open && !phoneLayout() && window.innerWidth < BOTH_PANELS) this.demoRoom.chosen(side === 'right' ? 'left' : 'right', false);
+      if (open && onePanel()) {
+        const other = side === 'right' ? 'left' : 'right';
+        this.demoRoom.chosen(other, false);
+        this.open[other] = false;
+      }
       this.relayout();
       // A panel closing under the keyboard's focus hands it to the button that brings the panel back.
       if (!open && hadFocus) {
@@ -447,12 +455,18 @@ export class Shell {
       keepUnderTitle = () => {
         this.titleBottom();
         this.status.keepClear(title);
+        this.titleSettled();
       };
-      new ResizeObserver(keepUnderTitle).observe(title);
+      // A row may grow in the block's own width (the chips come late, a name takes a smaller size): each is watched too.
+      const rows = new ResizeObserver(keepUnderTitle);
+      const watch = (): void => title.querySelectorAll(':scope, :scope > *, .title-shared > *, .item-nav > *').forEach((el) => rows.observe(el));
+      rows.observe(title);
+      watch();
+      new MutationObserver(watch).observe(title, { childList: true, subtree: true });
     }
     // The status cards stand under the hint of the keys, whose lines each page's keys decide.
     const hint = this.elements.hint;
-    new ResizeObserver(() => document.documentElement.style.setProperty('--hint-bottom', `${Math.ceil(hint.getBoundingClientRect().bottom)}px`)).observe(hint);
+    new ResizeObserver(() => this.keepHintClear()).observe(hint);
     // On a phone the first visit's hint stands over their strip, whose title may take two lines and which a tap opens.
     const cards = this.elements.statusCards;
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
@@ -848,13 +862,56 @@ export class Shell {
     const css = document.documentElement.style;
     const card = this.elements.demoCard.getBoundingClientRect();
     css.setProperty('--demo-sheet-h', `${cover && isSheet(card, window.innerWidth) ? Math.round(card.height) : 0}px`);
-    css.setProperty('--demo-beside', `${cover?.left ?? 0}px`);
+    if (cover) css.setProperty('--demo-beside', `${cover.left}px`);
   }
 
   /** The tool row has taken a line more or given one back: the model is framed over the row as it stands. */
   private toolsSettled(): void {
     if (this.away || !this.shown || lowLayout()) return;
     if (Math.abs(this.elements.tools.offsetHeight - this.framedTools) > 2) this.relayout();
+  }
+
+  /**
+   * The title block has other rows than the model is framed beside: the page's buttons came, or a line more of them. A
+   * list the visitor has opened and the reason under an inactive tab lie over the model for a moment and move nothing.
+   */
+  private titleSettled(): void {
+    if (this.away || !this.shown || phoneLayout()) return;
+    const title = this.elements.titleShared;
+    if (title.querySelector('.mode-why, .chip-more[aria-expanded="true"], .chips-open[aria-expanded="true"]')) return;
+    if (this.titleKey(this.wordsOver()) !== this.framedTitle) this.relayout();
+  }
+
+  /** The title block's rows on a computer; a phone's stage starts under its title. */
+  private wordsOver(even = false): ScreenBox[] {
+    const title = this.root.querySelector('.engine-name');
+    return title && !phoneLayout() ? titleRows(title, even) : [];
+  }
+
+  /** Rows that stand within a few pixels of where they stood are the same rows. */
+  private titleKey(rows: readonly ScreenBox[]): string {
+    return rows.map((r) => [r.top, r.right, r.bottom].map((px) => Math.round(px / 6)).join(' ')).join(';');
+  }
+
+  /** The hint of the keys steps back where the title block reaches it; the status cards stand under it while it shows. */
+  private keepHintClear(rows = this.wordsOver()): void {
+    const { hint } = this.elements;
+    const box = hint.getBoundingClientRect();
+    const crowded = rows.some((row) => crosses(row, box));
+    hint.classList.toggle('crowded', crowded);
+    document.documentElement.style.setProperty('--hint-bottom', `${crowded ? 0 : Math.ceil(box.bottom)}px`);
+  }
+
+  /** What the stage's words leave the model on a computer, for Stage.resize; null on a phone, whose insets say it all. */
+  private stageRoom(insets: Insets, dashH: number, cover: PanelSizes['cover'], rows: readonly ScreenBox[]): StageRoom | null {
+    if (phoneLayout()) return null;
+    const { hint, tools, topBar } = this.elements;
+    const over = [...rows, tools.getBoundingClientRect()];
+    if (!hint.classList.contains('crowded')) over.push(hint.getBoundingClientRect());
+    return {
+      bounds: { left: insets.left, right: window.innerWidth - insets.right, top: Math.max(topBar.offsetHeight, cover?.top ?? 0), bottom: window.innerHeight - Math.max(dashH, cover?.bottom ?? 0) },
+      over: over.filter((b) => b.right > b.left && b.bottom > b.top),
+    };
   }
 
   /** Where the page's title block ends, for what stands under it. */
@@ -877,7 +934,19 @@ export class Shell {
       this.open.left = !small;
       this.demoRoom.crossed(this.open);
     }
-    const asked = section.layout({ width, height, small });
+    let asked = section.layout({ width, height, small });
+    // One side panel beside the model in a window too narrow for both; the left one is back with the room.
+    if (this.leftGaveWay && !onePanel(width, height)) {
+      this.leftGaveWay = false;
+      if (!small && !this.open.left) {
+        this.open.left = true;
+        asked = section.layout({ width, height, small });
+      }
+    } else if (onePanel(width, height) && this.open.left && this.open.right && asked.left > 0 && asked.right > 0) {
+      this.open.left = false;
+      this.leftGaveWay = true;
+      asked = section.layout({ width, height, small });
+    }
     const frame = this.frames.get(section.id);
     const words = this.nav.wordsOf(section.id);
     const sizes = frame && words ? framedSizes(frame, asked, words) : asked;
@@ -886,9 +955,7 @@ export class Shell {
     const el = this.elements;
     const css = document.documentElement.style;
     el.resultsPanel.classList.toggle('closed', !this.open.left);
-    // On a desktop too while a demonstration's card is open: it folds away the page's own button of the closed panel,
-    // whose figures a step may name.
-    el.resultsOpen.hidden = !(sizes.left > 0 && (small || (this.demos.isOpen && !this.open.left)));
+    this.resultsButton(sizes.left > 0, small);
     // The right panel's name on every place that says it, written here alone: a section that named the heading itself
     // took the next section's words for its own as it left, and came back under them.
     // A page whose code is still on its way has no words yet: the section's name stands, as while a section loads.
@@ -903,14 +970,15 @@ export class Shell {
     }
     // The one place that sets the dash's height: a page asks for it in its layout, and the next page's replaces it. On
     // the body itself, over any rule a page's class on the body might bring.
-    const taken = this.demos.isOpen && !small ? this.demoRoom.taken : 'own';
+    const taken = small ? 'own' : this.demos.isOpen ? this.demoRoom.taken : (sizes.cardRoom ?? 'own');
     const folded = dashFolds(this.demos.isOpen, small, this.demos.usesDash, taken);
     const dashH = folded ? 0 : sizes.dash;
     document.body.style.setProperty('--dash-h', `${dashH}px`);
     document.body.classList.toggle('dash-folded', folded);
     document.body.classList.toggle('demo-beside', takes(taken, 'tools'));
     document.body.classList.toggle('demo-wide', takes(taken, 'wide'));
-    this.tools.menus(small || takes(taken, 'tools'));
+    // A demonstration's card says itself where the tools stand beside it (demoPlace); a page's own is covered for here.
+    if (!this.demos.isOpen) css.setProperty('--demo-beside', `${takes(taken, 'tools') ? (sizes.cover?.left ?? 0) : 0}px`);
     css.setProperty('--left-w', `${leftW}px`);
     const sheetH = this.sheet.layout(small && frame?.kind === 'designer', this.open.right, height);
     const covered = Math.max(sizes.cover?.bottom ?? 0, sheetH);
@@ -928,8 +996,17 @@ export class Shell {
     css.setProperty('--stage-left', `${leftW}px`);
     css.setProperty('--panel-w', `${panelW}px`);
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
+    const stage = { width: width - leftW - panelW, height: height - dashH - el.topBar.offsetHeight };
+    const tight = !small && stageTight(stage);
+    const short = !small && stageShort(stage);
+    document.body.classList.toggle('stage-tight', tight);
+    document.body.classList.toggle('stage-short', short);
     this.nav.fit();
     this.menu.fit();
+    this.titleBottom();
+    if (small || takes(taken, 'tools')) this.tools.fold('all');
+    else this.tools.foldFor(height - dashH - (this.root.querySelector('.engine-name')?.getBoundingClientRect().bottom ?? 0));
+    this.tools.measure();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     // A phone held sideways has the row beside the page's navigation instead (phone.css), and its name in the bar.
     const low = lowLayout(width, height);
@@ -944,10 +1021,25 @@ export class Shell {
     const card = this.demoRoom.frame(now.step, folded, now.cover);
     const topH = Math.max(titleH, sizes.cover?.top ?? 0, card?.top ?? 0);
     const bottomH = Math.max(covered, card?.bottom ?? 0, dashH + (low ? 8 : small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
-    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0, card?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
+    const insets: Insets = { left: Math.max(leftW, sizes.cover?.left ?? 0, card?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH };
+    const rows = this.wordsOver();
+    this.framedTitle = this.titleKey(rows);
+    this.keepHintClear(rows);
+    this.stage.resize(width, height, insets, this.stageRoom(insets, dashH, sizes.cover, this.wordsOver(true)));
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
     section.laidOut?.();
+    // The page may have taken its own button of the left panel in or out as it was laid out.
+    this.resultsButton(sizes.left > 0, small);
+  }
+
+  /**
+   * The button that opens the left panel, in the top bar: on a phone; on a computer while a demonstration's card folds
+   * the page's own button away, whose figures a step may name, and where the panel gave way on a page with none.
+   */
+  private resultsButton(hasLeft: boolean, small: boolean): void {
+    const own = this.nav.state?.actions?.some((a) => a.label === leftLabel()) ?? false;
+    this.elements.resultsOpen.hidden = !(hasLeft && (small || (!this.open.left && (this.demos.isOpen || (onePanel() && !own)))));
   }
 
   private readonly frame = (now: number): void => {

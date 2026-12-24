@@ -67,6 +67,8 @@ const loadHome = (): Promise<HomePage> =>
     },
   ));
 
+// A bookmark of a page that has moved: the bar names the page that opens (Router.arrived).
+router.arrived();
 const address = (): Route => parseRoute(location.hash);
 
 // The page on its way (boot-frame.ts): on the screen from here until the page itself stands. Under the home page there

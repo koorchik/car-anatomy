@@ -99,6 +99,19 @@ describe('the places of a page on its way', () => {
     expect(framePlace(parseRoute(hash))).toEqual({ right, left, dash });
   });
 
+  it('leaves the left panel out where the shell folds it: a window with room for one', () => {
+    for (const hash of ADDRESSES) {
+      const route = parseRoute(hash);
+      const place = framePlace(route);
+      expect(framePlace(route, false, true), hash).toEqual({ ...place, left: 0 });
+      expect(html(hash)).toBe(bootFrameHtml(route, SECTIONS, link, false, null, false));
+    }
+    expect(bootFrameHtml(parseRoute('#/gearboxes/manual-rwd'), SECTIONS, link, false, null, true)).not.toContain('boot-left');
+    // The name is as large there as the page will have it.
+    const size = (file: string, rule: RegExp): string => readFileSync(join(ROOT, 'src/shell', file), 'utf8').match(rule)![1]!.replace(/\s+/g, ' ').trim();
+    expect(size('frame.css', /\.boot\.stage-tight h1 \{([^}]*)\}/)).toBe(size('regions.css', /\.stage-tight \.title-shared h1 \{([^}]*)\}/));
+  });
+
   it('are the shared dash’s on every page, and on a phone the page is one column', () => {
     for (const hash of ADDRESSES) {
       const route = parseRoute(hash);

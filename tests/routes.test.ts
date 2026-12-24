@@ -323,6 +323,19 @@ describe('router', () => {
     }
   });
 
+  it('writes the present address of a page that has moved, without a line in the history', () => {
+    const win = fakeWindow('#/suspensions/macpherson?s=tyre&t=semi&car=bmw-m3-e30');
+    const router = new Router(() => win);
+    expect(router.arrived()).toBe(true);
+    expect(win.location.hash).toBe('#/tyres/semi?s=patch&car=bmw-m3-e30');
+    expect(win.writes).toEqual(['replace #/tyres/semi?s=patch&car=bmw-m3-e30']);
+    expect(router.current).toMatchObject({ section: 'tyres', path: ['semi'] });
+    // An address of the present stays as it was written.
+    const other = fakeWindow('#/suspensions/macpherson?s=lap');
+    new Router(() => other).arrived();
+    expect(other.writes).toEqual([]);
+  });
+
   it('keeps car= and ret= through several edits in the designer', () => {
     const start = encodeDesign(DEFAULT_DESIGN);
     const win = fakeWindow(`#/designer/${start}?car=civic-type-r-fk8&ret=car`);

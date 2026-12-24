@@ -202,6 +202,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
     'Wider rear tires: both axles carry the same model tire, fitted to the mean wheel load. The Porsche 718 GT4 and 911 have wider ones at the rear, so their real rear axle holds a little better.',
   'Повний': 'All-wheel',
   'Повна модель не порахувалася: їде спрощена, без коробки й перемикань.': 'The full model could not be worked out: the simple one runs, with no transmission or shifts.',
+  'Рахую заїзд повної моделі: {n} з {of}. Спрощена не знає, як шини ковзають на слизькому, тож різниць поки немає.': 'Working out the full model’s run: {n} of {of}. The simple one does not know how tyres slide on a slippery road, so there are no differences yet.',
   'Рахую заїзд повної моделі: {n} з {of}. Поки що цифри спрощеної, без перемикань.': 'Working out the full model’s run: {n} of {of}. Until then the figures are the simple model’s, without shifts.',
   'Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: сповільнений запис мав би чужий тон.':
     'The full model runs: transmission, clutch, suspension, tire slip. No sound: a slowed recording would have the wrong pitch.',

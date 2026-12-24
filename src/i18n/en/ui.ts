@@ -63,6 +63,11 @@ export const UI_EN: Record<string, string> = {
 
   // The actions every designer shares (src/i18n/designer-actions.ts), and the engine's modes on the designer's page
   'Почати з': 'Start from',
+  'Такої заготовки немає': 'There is no such start',
+  'Зрозуміло': 'Got it',
+  'Посилання не читається': 'The link cannot be read',
+  'У посиланні названо «{id}», а конструктор такої заготовки не має, тож відкрив свою початкову. Усі заготовки є в списку «Почати з».': 'The link names "{id}", but the builder has no such start, so it opened its own. All the starts are in the "Start from" list.',
+  'Можливо, його скопійовано не до кінця. Конструктор відкрив те, з чого починає сам.': 'Perhaps it was not copied whole. The builder opened what it starts from by itself.',
   'Випадковий': 'Random',
   'Скинути': 'Reset',
   'Копіювати посилання': 'Copy link',

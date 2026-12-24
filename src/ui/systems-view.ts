@@ -188,7 +188,7 @@ export class SystemsView {
           const box = tool.getBoundingClientRect();
           return titleRight(title, box.top, box.bottom) + gap > box.left;
         };
-        if (!phone?.matches && !row.classList.contains('menus') && needed > room && addsLine()) {
+        if (!phone?.matches && !row.matches('.menus, .more-menu') && needed > room && addsLine()) {
           tool.classList.add('aside');
           if (meetsTitle()) tool.classList.add('pairs');
           if (tool.classList.contains('pairs') && meetsTitle()) {

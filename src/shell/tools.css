@@ -112,7 +112,10 @@
   position: absolute;
   z-index: 5;
   /* A page that hides the hint (the suspensions) leaves it at 0: the cards still keep under the top bar. */
-  top: calc(max(var(--hint-bottom, 120px), var(--top-h), var(--status-clear, 0px)) + var(--s-3));
+  --cards-top: calc(max(var(--hint-bottom, 120px), var(--top-h), var(--status-clear, 0px)) + var(--s-3));
+  top: var(--cards-top);
+  /* Down to the tool row and no further: on a low stage the list scrolls. */
+  max-height: calc(100vh - var(--cards-top) - var(--dash-h) - var(--tool-row-h, 62px) - 2 * var(--s-3));
   right: calc(var(--panel-w) + 18px);
   width: min(280px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
   display: flex;
@@ -129,6 +132,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
+  min-height: 0;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.status-list > .status-card {
+  flex: none;
 }
 
 .status-card {
@@ -442,8 +452,23 @@ body:not(.demo-wide) .demo-card-head [data-demo-move='close'] {
   opacity: 0.4;
 }
 
+/* The section's tools alone behind '⋯ Tools' (.more-menu): a computer's low stage, whose row would take a second line. */
+.tool-row:where(.more-menu) .tool-group:where([data-group='more']) {
+  display: block;
+}
+
+.tool-row:where(.more-menu) .tool-group.empty:where([data-group='more']) {
+  display: none;
+}
+
+.tool-row:where(.more-menu) .tool-group:where([data-group='more']) > .tool-menu-open {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+}
+
 /*
- * The row as menu buttons (.menus, ShellToolRow.menus): on a phone, and on a computer beside the card of a demonstration
+ * The row as menu buttons (.menus, ShellToolRow.fold): on a phone, and on a computer beside the card of a demonstration
  * that needs the row's height (demo-room.ts). «Вигляд ▾», «Швидкість ▾», «⋯ Інструменти» stand on one line, and each opens
  * its group above the row. The class is in :where(), so that a page's own rules for its tools weigh what they did.
  */
@@ -481,11 +506,13 @@ body:not(.demo-wide) .demo-card-head [data-demo-move='close'] {
   color: var(--petrol-deep);
 }
 
-.tool-row:where(.menus) .tool-group > .tool-group-body {
+.tool-row:where(.menus) .tool-group > .tool-group-body,
+.tool-row:where(.more-menu) .tool-group:where([data-group='more']) > .tool-group-body {
   display: none;
 }
 
-.tool-row:where(.menus) .tool-group.open > .tool-group-body {
+.tool-row:where(.menus) .tool-group.open > .tool-group-body,
+.tool-row:where(.more-menu) .tool-group.open:where([data-group='more']) > .tool-group-body {
   position: absolute;
   z-index: var(--z-tools);
   left: 0;
@@ -581,10 +608,6 @@ body:not(.demo-wide) .demo-card-head [data-demo-move='close'] {
     overflow-y: auto;
     overscroll-behavior: contain;
     pointer-events: auto;
-  }
-
-  .status-list > .status-card {
-    flex: none;
   }
 
   /* Open, they lie over the page's name and its buttons: their words need a ground of their own. */

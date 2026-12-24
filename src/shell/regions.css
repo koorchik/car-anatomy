@@ -23,12 +23,80 @@
   gap: var(--s-2);
 }
 
+/* On a computer every row takes a line of its own, no wider than what it holds, but the modes and the page's actions
+ * share theirs where both fit: the block lies over the model, and each line of it takes the model's room. */
+@media (min-width: 861px) and (min-height: 501px) {
+  .title-shared {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+  }
+
+  .title-shared > * {
+    flex: none;
+    max-width: 100%;
+  }
+
+  /* The margin fills the rest of the row's line: what follows starts the next one. */
+  .engine-name > .title-shared > * {
+    margin-right: 100%;
+  }
+
+  .engine-name > .title-shared > :is(.mode-tabs:not(:has(+ .mode-why)), .mode-menu, .page-actions) {
+    margin-right: 0;
+  }
+
+  .title-shared > .page-actions:has(> .action-chips) {
+    flex-basis: 100%;
+  }
+
+  /* A stage lower than a desktop's (stage-words.ts): the lines closer together, the chips on one. */
+  .stage-short .title-shared {
+    row-gap: 6px;
+  }
+
+  .stage-short .title-shared h1 {
+    margin-bottom: 0;
+  }
+
+  .stage-short .title-shared :is(.variant-chips, .action-chips) {
+    --fold-rows: 1;
+  }
+
+  /* One with little room: smaller letters and buttons, the types beside the buttons. */
+  .stage-tight .title-shared {
+    row-gap: 5px;
+  }
+
+  .stage-tight .title-shared .btn,
+  .stage-tight .title-shared .chip,
+  .stage-tight .title-shared .segmented a {
+    padding-block: 2px;
+    font-size: 13px;
+  }
+
+  .stage-tight .title-shared .item-types {
+    order: 1;
+    margin-right: 0;
+    font-size: 13px;
+  }
+}
+
 .title-shared h1 {
   margin: 0;
 }
 
 .title-shared .title-sub a {
   pointer-events: auto;
+}
+
+/* Words with no button's ground of their own stand on one, as wide as they are: the scene behind them may be a road, ice,
+ * snow or a sky (app.ts keeps the model itself clear of them). The spread is the ground's margin, and moves nothing. */
+.engine-name :is(.subtabs:not([hidden]), h1, .title-sub, .item-types, .chip-label):not(:empty),
+#app :is(.hint, .scale-bar):not(:empty) {
+  background: var(--status-glass);
+  border-radius: var(--r-1);
+  box-shadow: 0 0 0 3px var(--status-glass);
 }
 
 /* ItemNav stands at one height on every page of a section, so that a second click on 'Next' in the same place goes on
@@ -51,6 +119,11 @@
     line-height: clamp(30px, 3.1vw, 46px);
   }
 
+  .stage-tight .title-shared h1 {
+    font-size: 27px;
+    line-height: 30px;
+  }
+
   .title-shared h1[data-fit='1'] {
     font-size: clamp(25px, 2.6vw, 39px);
   }
@@ -61,6 +134,14 @@
 
   .title-shared h1[data-fit='3'] {
     font-size: clamp(20px, 2vw, 30px);
+  }
+
+  .stage-tight .title-shared h1[data-fit='1'] {
+    font-size: 24px;
+  }
+
+  .stage-tight .title-shared h1:is([data-fit='2'], [data-fit='3']) {
+    font-size: 21px;
   }
 
   .title-shared .title-sub {
@@ -160,7 +241,10 @@ button.title-figure:hover {
 
 /* The level of types, a line of its own over the buttons: 'Type 4 of 25 · 137 engines in all'. */
 .item-types {
-  flex-basis: 100%;
+  flex: none;
+  max-width: 100%;
+  /* The rest of its line: the buttons start the next one, and its ground is as wide as its words. */
+  margin-right: 100%;
   font-size: 13.5px;
   line-height: 1.35;
   color: var(--bone-dim);

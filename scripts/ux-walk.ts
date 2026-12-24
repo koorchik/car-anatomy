@@ -15,7 +15,7 @@
 // the car presses nothing else. Shots and the regions' contents land in .tmp/ux-walk/.
 //
 //   npx vite --port 5200 --strictPort &
-//   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 390x664,844x390] [--out dir] [screen...]
+//   node scripts/ux-walk.ts [--url http://127.0.0.1:5200/] [--port 9300] [--sizes 390x664,844x390] [--out dir] [--tabs 4] [screen...]
 //   node scripts/ux-walk.ts --pairs [the same options] [screen...]
 //
 // --pairs goes between a page of every kind of every section by the address, every ordered pair, and compares each
@@ -33,6 +33,7 @@ import { TYRE_DEMOS, tyreDemoAddress } from '../src/ui/tyres/demo-list.ts';
 import { PAIR_SCREENS, walkPairs } from './ux-pairs.ts';
 import { swipeParameters, tapSystem } from './ux-touch.ts';
 import { walkDemo } from './ux-demo.ts';
+import { judgeModel, MODEL_PROBE, type ModelReport } from './ux-model.ts';
 import { REACH_PROBE, reachLine, type ReachReport } from './ux-reach.ts';
 import { lowLayout, phoneLayout } from '../src/shell/phone.ts';
 import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
@@ -224,6 +225,8 @@ interface Options {
   sizes: Array<[number, number]>;
   out: string;
   screens: Screen[];
+  /** How many screens are open at once, each in a window of its own. */
+  tabs: number;
   /** Walk the pairs of the screens instead of each alone. */
   pairs: boolean;
 }
@@ -242,6 +245,7 @@ function parseArgs(argv: string[]): Options {
     ],
     out: join(REPO, '.tmp', 'ux-walk'),
     screens: SCREENS,
+    tabs: 1,
     pairs: false,
   };
   const wanted: string[] = [];
@@ -256,6 +260,7 @@ function parseArgs(argv: string[]): Options {
     else if (arg === '--port') options.port = Number(value());
     else if (arg === '--chrome') options.chrome = value();
     else if (arg === '--out') options.out = resolve(value());
+    else if (arg === '--tabs') options.tabs = Math.max(1, Number(value()));
     else if (arg === '--pairs') options.pairs = true;
     else if (arg === '--sizes') options.sizes = value().split(',').map((s) => s.split('x').map(Number) as [number, number]);
     else wanted.push(arg);
@@ -439,6 +444,8 @@ interface Result {
   regions: Regions | HomeRegions | null;
   /** The controls a finger cannot reach or hit (ux-reach.ts). */
   reach: ReachReport | null;
+  /** The model on the stage and what of the page lies over it (ux-model.ts). */
+  model: ModelReport | null;
   errors: string[];
 }
 
@@ -492,8 +499,10 @@ async function main(): Promise<void> {
     return;
   }
   try {
-    for (const screen of options.screens) {
-      for (const size of options.sizes) {
+    const jobs = options.screens.flatMap((screen) => options.sizes.map((size) => ({ screen, size })));
+    const walkJobs = async (): Promise<void> => {
+      for (let job = jobs.shift(); job; job = jobs.shift()) {
+        const { screen, size } = job;
         const [width, height] = size;
         const name = `${screen.id}@${width}x${height}`;
         const tab = await openTab(browser.cdp);
@@ -534,6 +543,8 @@ async function main(): Promise<void> {
             if (reach.covered.length) (sheet ? verdict.soft : verdict.hard).push(`${reach.covered.length} control(s) out of reach: ${reachLine(reach.covered)}`);
             if (isPhone(size) && reach.small.length) verdict.soft.push(`${reach.small.length} target(s) too small for a finger`);
           }
+          const model = screen.kind === null ? null : ((await tab.send<{ result: { value?: ModelReport } }>('Runtime.evaluate', { expression: MODEL_PROBE, returnByValue: true })).result.value ?? null);
+          if (model) verdict.hard.push(...judgeModel(model, isPhone(size)));
           // On a phone the home page's ☰ opens the sheet of sections.
           if (screen.kind === null && isPhone(size)) {
             await tab.send('Runtime.evaluate', { expression: `document.querySelector('#home .sections-open')?.click()` });
@@ -559,7 +570,7 @@ async function main(): Promise<void> {
           // The card comes up from below on an upright phone alone: held sideways it stands at the left, away from the row of tools.
           if (screen.id === 'car' && isPhone(size) && !lowLayout(width, height)) verdict.hard.push(...(await tapSystem(tab)));
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
-          const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, reach, errors: tab.errors };
+          const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, reach, model, errors: tab.errors };
           writeFileSync(join(options.out, `${name}.json`), JSON.stringify(entry, null, 2));
           results.push(entry);
           const mark = verdict.hard.length ? 'FAIL' : 'ok  ';
@@ -570,7 +581,8 @@ async function main(): Promise<void> {
           await tab.close();
         }
       }
-    }
+    };
+    await Promise.all(Array.from({ length: options.tabs }, walkJobs));
   } finally {
     browser.stop();
   }

@@ -57,12 +57,6 @@
   fill: var(--bone);
 }
 
-/* The page's names are read over ice and snow here, too light for the dim ink. */
-body.section-brakes:has(.dash > .brk-e-chart-col:not([hidden])) :is(h1, .title-sub, .topbar .brand, .topbar .sections a) {
-  color: var(--bone);
-  text-shadow: 0 0 6px var(--petrol-deep), 0 0 2px var(--petrol-deep);
-}
-
 /* A long name of a row takes two lines before the figures leave the panel. */
 .brk-e-table th:first-child {
   white-space: normal;

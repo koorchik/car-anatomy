@@ -727,6 +727,11 @@ input[type='range']::-moz-range-thumb {
   line-height: 1.6;
 }
 
+/* The title block reaches it (app.ts, keepHintClear): «?» still lists every key. */
+.hint.crowded {
+  visibility: hidden;
+}
+
 .panel-closed .hint {
   right: 18px;
 }
@@ -1057,9 +1062,10 @@ input[type='range']::-moz-range-thumb {
 
 .scale-bar {
   position: absolute;
-  z-index: 4;
+  /* Under the status cards, whose column may reach it. */
+  z-index: 2;
   right: calc(var(--panel-w) + 18px);
-  bottom: calc(var(--dash-h) + var(--tools-h, calc(var(--tool-row-h, 62px) + 12px)) + 4px);
+  bottom: calc(var(--dash-h) + max(var(--tools-h, 0px), var(--tool-row-h, 62px) + 12px) + 4px);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1118,7 +1124,8 @@ input[type='range']::-moz-range-thumb {
   z-index: 5;
   /* In the middle of the stage, between the left panel (the designers', the gearbox labs') and the right one. */
   left: calc(var(--left-w, 0px) + (100vw - var(--panel-w) - var(--left-w, 0px)) / 2);
-  bottom: calc(var(--dash-h) + var(--tools-h, calc(var(--tool-row-h, 62px) + 12px)) + 12px);
+  /* A section's own measure of the row (--tools-h) comes after the row's: over the higher of the two in the meantime. */
+  bottom: calc(var(--dash-h) + max(var(--tools-h, 0px), var(--tool-row-h, 62px) + 12px) + 12px);
   transform: translateX(-50%);
   max-width: min(440px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 32px));
   padding: 8px 14px;
