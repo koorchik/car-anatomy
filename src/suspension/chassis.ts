@@ -96,7 +96,7 @@ export interface BuildChassisOptions {
   axle?: (axle: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null) => ChassisAxle;
 }
 
-/** Builds the chassis; throws if an axle cannot assemble or cannot hold its load. */
+/** Builds the chassis; throws if an axle cannot assemble or cannot hold its load. @source suspension/chassis-dynamics */
 export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {}): Chassis {
   const body = spec.body;
   const m = body.massKg;

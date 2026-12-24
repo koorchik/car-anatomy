@@ -24,7 +24,7 @@ export const UNDERSTEER_TERMS: readonly UndersteerTerm[] = ['tyres', 'aligning',
 
 /** GM do Brasil's vehicle 1 (Vilela & Barbosa 2011, Table 3), °/g after each term is added: the bicycle model with the
  *  tyres alone, then the aligning moment, the lateral load transfer, the suspension and steering compliances and the
- *  steer with suspension travel; measured 3.85°/g. */
+ *  steer with suspension travel; measured 3.85°/g. @source suspension/understeer-budget */
 export const GM_DO_BRASIL_1 = Object.freeze({ tyres: 0.53, aligning: 0.66, transfer: 0.76, compliance: 2.71, kinematic: 3.92, measured: 3.85 });
 
 /** Vehicle 1's shares of its 3.92°/g in our terms: the tyres with the load transfer, the aligning moment, the compliance
@@ -43,7 +43,7 @@ function stepOptions(upTo: number, base: FreeCarOptions, compliance: Compliance 
   return { ...base, terms, compliance: on('compliance') ? compliance : null };
 }
 
-/** Where the runs stop: a little past the linear range, so its fit is whole. */
+/** Where the runs stop: a little past the linear range, so its fit is whole. @source suspension/numerics */
 const UNTIL_G = LINEAR_RANGE_G[1] + 0.05;
 
 export interface UndersteerBreakdownResult {
@@ -52,6 +52,7 @@ export interface UndersteerBreakdownResult {
   shares: Record<UndersteerTerm, number>;
 }
 
+/** @source suspension/understeer-budget */
 export class UndersteerBreakdown {
   readonly chassis: Chassis;
   /** The gradient after each term is added, rad per g (UNDERSTEER_TERMS order); NaN until its run is done. */

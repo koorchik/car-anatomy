@@ -41,7 +41,7 @@ export interface SolidRigOut {
 }
 
 /** Fixed-point steps from the solved wheel centres: the shift of a Panhard rod moves y_W by millimetres, so two steps
- *  leave the wheels under a micrometre off the road. */
+ *  leave the wheels under a micrometre off the road. @source suspension/numerics */
 const STEPS = 5;
 
 export class SolidRig {

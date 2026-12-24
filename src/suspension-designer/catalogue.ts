@@ -37,7 +37,8 @@ export interface ChassisCatalogueEntry {
   design: ChassisDesign;
 }
 
-/** Bar diameters of a car that has bars but publishes no size, mm: the typical chassis' (an estimate). */
+/** Bar diameters of a car that has bars but publishes no size, mm: the typical chassis' (an estimate).
+ *  @source suspension/typical-bars */
 export const BAR_TYPICAL_MM: Record<AxleEnd, number> = { F: 22, R: 16 };
 
 const mm = (m: number): number => Math.round(m * 1e6) / 1e3;

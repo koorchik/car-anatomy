@@ -27,8 +27,10 @@ import { chassisToSpec } from './to-spec.ts';
 import type { KnuckleKind } from '../suspension/spec.ts';
 import { STEER_LEVEL_G } from '../suspension/evaluate-steering.ts';
 
-/** First years of production power steering and of electric assist (Wikipedia, «Power steering»; see the header). */
+/** First years of production power steering and of electric assist (Wikipedia, «Power steering»; see the header).
+ *  @source suspension/steering-years */
 export const FIRST_POWER_STEERING_YEAR = 1951;
+/** @source suspension/steering-years */
 export const FIRST_ELECTRIC_ASSIST_YEAR = 1988;
 
 /** Where the scene's starting assist comes from: none existed yet, electric did not exist yet, or the designer's

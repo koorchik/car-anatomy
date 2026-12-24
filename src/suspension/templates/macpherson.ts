@@ -39,7 +39,7 @@ import { CornerSolver } from '../solve.ts';
 
 type Mm = readonly [number, number, number];
 
-/** Table 1 as printed. */
+/** Table 1 as printed. @source suspension/jtekt-corner */
 export const JTEKT_TABLE1 = {
   wheelCentre: [730.0, 0.0, 0.0] as Mm,
   armPivot: [350.0, 220.0, -68.0] as Mm,
@@ -90,7 +90,7 @@ export function jtektKingpinOffsetM(): number {
 }
 
 /** Defaults of the split axes: kingpin offset at the hub, KPI, and how far the axis's bearings sit below and above the
- *  wheel centre (inside the rim), m. */
+ *  wheel centre (inside the rim), m. @source suspension/split-knuckle */
 export const SPLIT_KNUCKLE_DEFAULTS: Record<Exclude<KnuckleKind, 'plain'>, { kingpinOffsetM: number; kpiDeg: number; belowM: number; aboveM: number }> = {
   // Ford: 20–30 mm (primary, the slides); KPI and bearing heights typical.
   revoknuckle: { kingpinOffsetM: 0.025, kpiDeg: 8, belowM: 0.09, aboveM: 0.12 },
@@ -99,10 +99,12 @@ export const SPLIT_KNUCKLE_DEFAULTS: Record<Exclude<KnuckleKind, 'plain'>, { kin
   'dual-axis': { kingpinOffsetM: jtektKingpinOffsetM() / 2, kpiDeg: 8, belowM: 0.09, aboveM: 0.12 },
 };
 
-/** Wheel travel from design to the bump stop, m: the plan's figure for the bump scene, typical. */
+/** Wheel travel from design to the bump stop, m: the plan's figure for the bump scene, typical.
+ *  @source suspension/travel-range */
 export const BUMP_STOP_TRAVEL_M = 0.08;
 
-/** The JTEKT corner as an axle of the site. Coefficients of the spring and damper are filled by the corner below. */
+/** The JTEKT corner as an axle of the site. Coefficients of the spring and damper are filled by the corner below.
+ *  @source suspension/jtekt-corner */
 export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
   const h = intent.wheelCentreZM;
   const J = JTEKT_TABLE1;
@@ -233,7 +235,8 @@ function splitAxis(
   };
 }
 
-/** Length of the strut (top mount to the strut's lower point) at `travel`, by a direct solve. */
+/** Length of the strut (top mount to the strut's lower point) at `travel`, by a direct solve.
+ *  @source suspension/jtekt-corner */
 export function strutLengthAt(spec: AxleSpec, travel: number): number {
   const strut = spec.linkage.strut!;
   const solver = new CornerSolver(spec);
@@ -262,6 +265,7 @@ function nearestOnLine(p: Vec3, d: Vec3, q: Vec3, e: Vec3): Vec3 {
  * masses and the spring are the reference quarter car of the research (400 and 40 kg, about 22 kN/m at the wheel,
  * docs/research/suspensions.md), not the JTEKT car's, which the paper does not give. The damper is the «comfort»
  * preset, ζ = 0.25 (OptimumG).
+ * @source suspension/jtekt-corner
  */
 export function jtektCorner(): CornerSpec {
   const sprungKg = 400;

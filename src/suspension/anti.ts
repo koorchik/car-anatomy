@@ -38,6 +38,7 @@ export interface AntiGeometry {
   slopeWC: AxlePair;
 }
 
+/** @source suspension/anti-geometry */
 export function antiGeometry(chassis: Chassis): AntiGeometry {
   const c = chassis;
   const lon = c.spec.longitudinal;

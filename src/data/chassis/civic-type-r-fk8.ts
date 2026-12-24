@@ -8,6 +8,8 @@
 // not published: the corners are typical geometry (src/suspension/car-chassis.ts).
 
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/chassis.ts';
 
 export const CIVIC_TYPE_R_FK8: ChassisCar = {
   car: 'civic-type-r-fk8',
@@ -16,9 +18,5 @@ export const CIVIC_TYPE_R_FK8: ChassisCar = {
   turning: { kind: 'radius', m: 5.9 },
   steering: { turns: 2.11 },
   antiRollBars: { front: true, rear: true },
-  sources: [
-    'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
-    'https://www.honda.co.jp/auto-archive/civic/type-r/2021/common/pdf/civictype-r_spec_list.pdf',
-  ],
-  unverified: [],
+  ...statedOf(STATED, 'civic-type-r-fk8'),
 };

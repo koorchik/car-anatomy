@@ -24,6 +24,7 @@ export type WheelSplit = 'grip' | 'load';
  * Usage above which a friction circle shows overfull. The L2 lap keeps its limiting axle within 1 % of its ellipse (the
  * bisections of simulateLap; tests/suspension-lap.test.ts), so only a lap that asks for more than the tyres have
  * crosses it.
+ * @source suspension/lap-transfer
  */
 export const OVERFULL = 1.01;
 
@@ -134,7 +135,8 @@ export interface LapMoment {
   ay: number;
 }
 
-/** Vertical acceleration below which a moment is the crest's, whatever else the car does, m/s². */
+/** Vertical acceleration below which a moment is the crest's, whatever else the car does, m/s².
+ *  @source suspension/lap-transfer */
 const CREST_AV = -1.5;
 
 export const momentKind = (ax: number, ay: number, av = 0): MomentKind => {
@@ -150,6 +152,7 @@ export const momentKind = (ax: number, ay: number, av = 0): MomentKind => {
  * The `count` moments of a trace where one wheel's load moves furthest from its static load, each in a sector of its
  * own (a stretch between named corners counts as one) and at least `gapM` apart along the track (the lap wraps), the
  * largest first.
+ * @source suspension/lap-transfer
  */
 export function transferMoments(gc: GripChassis, trace: LapTrace, count = 3, gapM = 150): LapMoment[] {
   const n = trace.t.length;

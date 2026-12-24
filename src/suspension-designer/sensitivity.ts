@@ -21,7 +21,8 @@ import { withDesignOnlyGeometry } from './geometry.ts';
 
 const DEG = 180 / Math.PI;
 
-/** The steering's figures (P13-core). NaN ones (a drag link's bump steer on an independent axle) stay silent. */
+/** The steering's figures (P13-core). NaN ones (a drag link's bump steer on an independent axle) stay silent.
+ *  @source suspension/evaluate-chassis */
 export function steeringMetrics(s: SteeringPerformance): Metric[] {
   const pct = (id: string, name: string, value: number): Metric => ({ id, name, value, format: 'percent' });
   const val = (id: string, name: string, value: number, unit: string, digits: number, scale: number): Metric => ({ id, name, value, format: 'value', unit, digits, scale });
@@ -42,7 +43,8 @@ export function steeringMetrics(s: SteeringPerformance): Metric[] {
   ];
 }
 
-/** The figures the checks compare. Signed ones and those near zero say both values; the rest a percentage. */
+/** The figures the checks compare. Signed ones and those near zero say both values; the rest a percentage.
+ *  @source suspension/evaluate-chassis */
 export function chassisMetrics(perf: ChassisPerformance, steering: SteeringPerformance | null = null): Metric[] {
   const [f, r] = perf.axles;
   const pct = (id: string, name: string, value: number): Metric => ({ id, name, value, format: 'percent' });
@@ -140,7 +142,7 @@ function shownValue(d: ChassisDesign, control: ChassisControl): unknown {
 }
 
 /** Values to try for a control instead of its own: ten percent of its range up and down where there is room, every
- *  other option of a choice, the other side of a toggle. */
+ *  other option of a choice, the other side of a toggle. @source suspension/sensitivity */
 export function controlTries(d: ChassisDesign, control: ChassisControl): Array<{ value: unknown; label: string }> {
   if (control.kind === 'number' || control.kind === 'spring' || control.kind === 'auto') {
     const value = shownValue(d, control);
@@ -164,12 +166,12 @@ export function chassisProbe(control: ChassisControl, name: string): Probe<Chass
   return { key: control.key, name, tries: (d) => controlTries(d, control) };
 }
 
-/** What moves one figure the most, for this design, from where it stands. */
+/** What moves one figure the most, for this design, from where it stands. @source suspension/sensitivity */
 export function causesOfChassis(d: ChassisDesign, metricId: string, probes: Probe<ChassisDesign, DesignKey>[], limit = 5): Cause<ChassisDesign, DesignKey>[] {
   return withDesignOnlyGeometry(() => coreCausesOf(MODEL, d, metricId, probes, limit));
 }
 
-/** A preview of moving one control, without moving it. */
+/** A preview of moving one control, without moving it. @source suspension/sensitivity */
 export function previewChassisEffects(d: ChassisDesign, key: DesignKey, value: unknown, limit = 5): Effect[] {
   return withDesignOnlyGeometry(() => corePreviewEffects(MODEL, d, key, value, limit));
 }

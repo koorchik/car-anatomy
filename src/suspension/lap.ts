@@ -47,6 +47,7 @@ export const TRANSFER_LAP_LEVEL: LapLevel = 'L2';
  * How much more of the lateral load transfer the front takes than its share of the weight, when the car has no chassis
  * data: the OptimumG «magic number» baseline (static front weight share + 5 %), defined on roll stiffness and meant for
  * race cars (docs/suspension-research/tire_vehicle_dynamics.md, [V]). An estimate.
+ * @source suspension/front-transfer-share
  */
 export const ESTIMATED_FRONT_TRANSFER_EXTRA = 0.05;
 
@@ -82,8 +83,10 @@ export interface GripChassis {
 /** The lap's tyre fitted to a car of mass `massKg`: nominal load m·g/4, peaks across and along at that load (tyreAt). */
 const fittedTyre = (id: TyreId, massKg: number, across: number, along: number): Tyre => tyreAt(id, (massKg * G) / 4, across, along);
 
-/** Bisection steps for the skidpad and the braking, and the secant steps of the tyre's peaks that give them. */
+/** Bisection steps for the skidpad and the braking, and the secant steps of the tyre's peaks that give them.
+ *  @source suspension/numerics */
 const FIT_BISECTION = 40;
+/** @source suspension/numerics */
 const FIT_STEPS = 20;
 
 /** The largest a ≤ 4g with a ≤ held(a), by bisection: the fixed point of a limit that falls as the loads it moves grow. */
@@ -121,10 +124,12 @@ function brakingOf(gc: GripChassis): number {
 /**
  * A grip chassis' steady skidpad and straight-line braking, m/s², each at the wheel loads of that very state. The first
  * depends only on the tyre's peak across, the second only on its peak along the road.
+ * @source suspension/lap-transfer
  */
 export const steadyLimits = (gc: GripChassis): { skidpad: number; braking: number } => ({ skidpad: skidpadOf(gc), braking: brakingOf(gc) });
 
-/** The peak at which `held(peak)` is `target`: a secant on the logarithms, from the peak `start` and 10 % above it. */
+/** The peak at which `held(peak)` is `target`: a secant on the logarithms, from the peak `start` and 10 % above it.
+ *  @source suspension/lap-transfer */
 function fitPeak(start: number, target: number, held: (peak: number) => number): number {
   let x0 = Math.log(start);
   let f0 = Math.log(held(start)) - Math.log(target);
@@ -165,6 +170,7 @@ function lapFitted(gc: Omit<GripChassis, 'tyres'>, tyre: TyreSpec, braking = 1):
  * (src/vehicle/car-tyre.ts) instead of a fit of their own, which would hand every design the same μ whatever its bars.
  * Braking they hold more than the lap: what a measured tyre has along the road over what it has across it
  * (BRAKING_OVER_CORNERING).
+ * @source suspension/lap-transfer
  */
 export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } {
   const massKg = 1500;
@@ -192,6 +198,7 @@ export function typicalPeaks(tyre: TyreSpec): { across: number; along: number } 
  * height its estimate where the record has none), the lateral transfer split by the estimated baseline, the drag at
  * the estimated height. The same mass and road load as vehicleSpec(car), so the lap's two levels drive one car. `made`
  * is the car as its maker built it when `car` is a changed copy of it (the car builder's).
+ * @source suspension/lap-transfer
  */
 export function gripChassisFor(car: CarBody, tyre: TyreSpec = TYRES[car.tyre.id], made: CarBody = car): GripChassis {
   if (made !== car) return refitted(car, tyre, made);
@@ -256,6 +263,7 @@ export function gripChassisOf(chassis: Chassis, tyre: TyreSpec = TYRES[chassis.s
  * N. A wheel the transfer would pull below zero carries nothing and its axle's other wheel all of the axle's load; the
  * rest of that axle's share of the overturning moment goes to the other axle (the body is stiff in torsion), so the
  * whole car's moment holds until both inner wheels are off the ground.
+ * @source suspension/lap-transfer
  */
 export function wheelLoads(gc: GripChassis, v: number, ax: number, ay: number, n: number, out: number[]): void {
   const m = gc.massKg;
@@ -293,6 +301,7 @@ export const newAxleGrip = (): AxleGrip => ({ fz: [0, 0, 0, 0], lateralN: [0, 0]
  * The largest force each axle can make at speed `v` and accelerations `ax`, `ay` (normal acceleration `n`, g by
  * default), with the weight transfer of that state and the load sensitivity of the fitted tyre. At rest its sum is
  * μ·m·g less the tyre's convexity (the front and rear wheels carry other loads than the one the tyre is fitted to).
+ * @source suspension/lap-transfer
  */
 export function axleGripLimit(gc: GripChassis, v: number, ax: number, ay: number, n = G, out: AxleGrip = newAxleGrip()): AxleGrip {
   const fz = out.fz;
@@ -311,7 +320,7 @@ function peaksAt(gc: GripChassis, out: AxleGrip): AxleGrip {
   return out;
 }
 
-/** The lap's grip limit from a chassis (src/vehicle/lap.ts, GripModel). */
+/** The lap's grip limit from a chassis (src/vehicle/lap.ts, GripModel). @source suspension/lap-transfer */
 export function gripModel(gc: GripChassis): GripModel {
   const g = newAxleGrip();
   const m = gc.massKg;
@@ -382,6 +391,7 @@ export function axleUsage(gc: GripChassis, v: number, ax: number, ay: number, n 
  * The same as axleUsage, with the wheel loads given (FL, FR, RL, RR, N) instead of the quasi-static ones: what the lap's
  * state asks of each axle at the loads a dynamic chassis has at that moment (the car's lap replay, lap-replay.ts).
  * Allocates nothing.
+ * @source suspension/lap-transfer
  */
 export function axleUsageAtLoads(gc: GripChassis, fz: ArrayLike<number>, v: number, ax: number, ay: number, out: AxleUsage = newAxleUsage()): AxleUsage {
   const g = usageGrip;

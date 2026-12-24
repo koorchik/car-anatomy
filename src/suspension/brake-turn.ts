@@ -26,29 +26,35 @@ import { WHEELS } from '../vehicle/wheel-bus.ts';
 
 /** The circle, m, and the lateral acceleration on it before the brakes, m/s² [our choice, see the header]. */
 export const BRAKE_RADIUS_M = 100;
+/** @source suspension/brake-turn */
 export const BRAKE_AY = 4;
 /** The run holds the circle for this long before the brakes, s; the brakes then ramp in this long, s, and the run goes
- *  on for BRAKE_RUN_S. */
+ *  on for BRAKE_RUN_S. @source suspension/brake-turn */
 export const BRAKE_SETTLE_S = 2;
+/** @source suspension/brake-turn */
 export const BRAKE_RAMP_S = 0.2;
+/** @source suspension/brake-turn */
 export const BRAKE_RUN_S = 2.5;
 /** When the run reads its numbers, s after the brakes go on (ISO 7975 reads at one second [unverified]). */
 export const BRAKE_READ_S = 1;
 /** The pedal to the floor: asks FLOORED_OVER_GRIP of what the car's own tyres hold along the road, whatever they are,
  *  so the anti-lock sets the deceleration on every one of them. */
 export const BRAKE_FLOORED = Infinity;
+/** @source suspension/brake-turn */
 const FLOORED_OVER_GRIP = 1.5;
-/** The decelerations the scene offers, g. */
+/** The decelerations the scene offers, g. @source suspension/brake-turn */
 export const BRAKE_DECELS_G: readonly number[] = [0.3, 0.5, 0.7, BRAKE_FLOORED];
 
 /** How fast the anti-lock takes a wheel's brake off past the peak slip and gives it back under it, per second, as a
- *  share of the torque asked per unit of slip error over the peak slip. */
+ *  share of the torque asked per unit of slip error over the peak slip. @source suspension/brake-turn */
 const ABS_GAIN = 30;
-/** The trimming turns that find the circle's steer: how many, and how long each, s. */
+/** The trimming turns that find the circle's steer: how many, and how long each, s. @source suspension/numerics */
 const TRIM_TURNS = 3;
+/** @source suspension/numerics */
 const TRIM_HOLD_S = 3;
 
-/** A tyre's peak braking force at load `fz` and its slip there, by a scan of its Magic Formula. */
+/** A tyre's peak braking force at load `fz` and its slip there, by a scan of its Magic Formula.
+ *  @source suspension/brake-turn */
 function brakingPeak(tyre: Tyre, fz: number): { slip: number; forceN: number } {
   const o = newMfForces();
   let best = 0;
@@ -117,6 +123,7 @@ export interface BrakeTurnResult {
   absActive: boolean;
 }
 
+/** @source suspension/brake-turn */
 export class BrakeTurnRun {
   readonly chassis: Chassis;
   readonly dt: number;
@@ -278,7 +285,8 @@ export class BrakeTurnRun {
   }
 }
 
-/** Stops the car straight from `fromMs` with every brake beyond the tyres and the anti-lock; the distance, m. */
+/** Stops the car straight from `fromMs` with every brake beyond the tyres and the anti-lock; the distance, m.
+ *  @source suspension/brake-turn */
 export function brakingDistance(chassis: Chassis, fromMs: number, options: { dt?: number; car?: FreeCarOptions } = {}): number {
   const dt = options.dt ?? 0.001;
   const car = new FreeCar(chassis, options.car);

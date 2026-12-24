@@ -73,14 +73,15 @@ import { newWheelSample, type WheelSample } from './axle-tables.ts';
 import { bumpStopForce, damperForce, G, springForce, tyreNormalForce } from './forces.ts';
 import { brakesOnKnuckle, newTyreShare, WheelForces, type TyreShare } from './wheel-forces.ts';
 
-/** Fixed physics step, s. */
+/** Fixed physics step, s. @source suspension/numerics */
 export const CHASSIS_STEP_S = 0.001;
 
-/** Positions: z, φ, θ, w_FL, w_FR, w_RL, w_RR. */
+/** Positions: z, φ, θ, w_FL, w_FR, w_RL, w_RR. @source suspension/chassis-dynamics */
 export const CHASSIS_DOF = 7;
 
 /** Body roll over the road past which the car is on two wheels and going over, rad (20°): the typical cars that
- *  recover from lifting both inner wheels after a 1 g step roll 13° at most, and none comes back from here. */
+ *  recover from lifting both inner wheels after a 1 g step roll 13° at most, and none comes back from here.
+ *  @source suspension/chassis-dynamics */
 export const ROLLOVER_RAD = 0.35;
 
 /** What one evaluation leaves behind, per corner in the order FL, FR, RL, RR. Forces in N. The patch forces and what
@@ -142,6 +143,7 @@ export const newChassisOut = (): ChassisOut => ({
   geometricN: f4(), unsprungN: f4(), antiN: f4(), barTwist: new Float64Array(2), inAir: new Uint8Array(4),
 });
 
+/** @source suspension/chassis-dynamics */
 export class ChassisSim {
   readonly chassis: Chassis;
   /** Lateral acceleration of the car, m/s² (positive to the left: a left turn). */

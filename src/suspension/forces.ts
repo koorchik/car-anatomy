@@ -3,12 +3,14 @@
 // with mr = −dL/dq the element's shortening per metre of bump travel (kinematics.ts). Formulas and their status are in
 // docs/suspension-model.md.
 
+/** @source suspension/physical-constants */
 export const G = 9.81;
 
 /**
  * Coil spring of free length `freeM` at length `lenM`. A progressive coil changes rate from `rate` to `rate2` after
  * `fromM` of compression, blended over 5 mm so the force stays smooth. Seats cannot pull: a spring longer than its
  * free length carries nothing.
+ * @source suspension/coil-spring
  */
 export function coilForce(rate: number, freeM: number, lenM: number, rate2 = rate, fromM = Infinity): number {
   const c = freeM - lenM;
@@ -24,7 +26,7 @@ function ramp(x: number, w: number): number {
   return (u * u) / (2 * w);
 }
 
-/** Compression of a coil that gives force `f` (inverse of coilForce), m. */
+/** Compression of a coil that gives force `f` (inverse of coilForce), m. @source suspension/coil-spring */
 export function coilCompression(f: number, rate: number, rate2 = rate, fromM = Infinity): number {
   if (f <= 0) return 0;
   if (rate2 === rate || !Number.isFinite(fromM)) return f / rate;
@@ -41,6 +43,7 @@ export function coilCompression(f: number, rate: number, rate2 = rate, fromM = I
 /**
  * Elastomer bump stop squeezed by `x` past contact: F = k·x·(1 + (x/x₀)²), x₀ = 0.4·length. Its stiffness grows
  * fourfold at x₀ and keeps growing, so the stop catches the wheel instead of letting it hit metal. Illustrative law.
+ * @source suspension/bump-stop
  */
 export function bumpStopForce(x: number, rate: number, lengthM: number): number {
   if (x <= 0) return 0;
@@ -54,6 +57,7 @@ export interface DamperCoeffs { compression: number; rebound: number; kneeMs: nu
 /**
  * Damper force for the speed `v` = dL/dt of its length (rebound when v > 0). Opposes the motion, so it is positive
  * (pushes apart) in compression. Piecewise linear: c·v below the knee, then c·v_k + c·r·(v − v_k).
+ * @source suspension/damper-law
  */
 export function damperForce(v: number, d: DamperCoeffs): number {
   const c = v > 0 ? d.rebound : d.compression;
@@ -66,6 +70,7 @@ export function damperForce(v: number, d: DamperCoeffs): number {
  * Damper coefficients along the damper for a damping ratio ζ at the wheel, after the OptimumG baseline: the initial
  * slope at the wheel is 4π·ζ·f·m, compression takes 2/3 and rebound 3/2 of it below the knee, 1/3 and 3/4 above it
  * (so both halve past the knee). Along the damper the slope is divided by mr².
+ * @source suspension/damper-law
  */
 export function dampingFromZeta(
   zeta: number,
@@ -78,19 +83,22 @@ export function dampingFromZeta(
   return { compression: (2 / 3) * along, rebound: (3 / 2) * along, highRatio: 0.5 };
 }
 
-/** Vertical tyre force for a deflection δ (positive when pressed) and its rate. Never pulls: off the road it is 0. */
+/** Vertical tyre force for a deflection δ (positive when pressed) and its rate. Never pulls: off the road it is 0.
+ *  @source suspension/quarter-car */
 export function tyreNormalForce(deflM: number, deflRate: number, kt: number, ct: number): number {
   if (deflM <= 0) return 0;
   const f = kt * deflM + ct * deflRate;
   return f > 0 ? f : 0;
 }
 
-/** Shear modulus of spring steel, Pa (suspensions plan; the textbook value of steel). */
+/** Shear modulus of spring steel, Pa (suspensions plan; the textbook value of steel).
+ *  @source suspension/physical-constants */
 export const STEEL_SHEAR_MODULUS_PA = 79e9;
 
 /**
  * Torsional rate of an anti-roll bar's twisting section, N·m/rad: K_θ = G·π·(d⁴ − d_i⁴)/(32·L) (OptimumG, «Bar
  * Talk»), d_i = d − 2·wall for a tube.
+ * @source suspension/bar-torsion
  */
 export function swayBarTorsionRate(diameterM: number, wallM: number | null, spanM: number): number {
   const di = wallM === null ? 0 : Math.max(0, diameterM - 2 * wallM);
@@ -106,10 +114,10 @@ export function swayBarTorsionRate(diameterM: number, wallM: number | null, span
 // height by adding air to the bellows (the volume at ride height stays, the pressure follows the load) or oil to the
 // strut (the gas keeps its mass and shrinks), docs/suspension-model.md.
 
-/** Atmospheric pressure, Pa. */
+/** Atmospheric pressure, Pa. @source suspension/physical-constants */
 export const P_ATM_PA = 101325;
 
-/** Polytropic exponent of the gas in a working spring (Firestone, 1.38). */
+/** Polytropic exponent of the gas in a working spring (Firestone, 1.38). @source suspension/gas-spring */
 export const GAS_POLYTROPIC_N = 1.38;
 
 /**
@@ -117,6 +125,7 @@ export const GAS_POLYTROPIC_N = 1.38;
  * car at about 6 bar, a hydropneumatic strut at about 50 bar, under the 75 bar its nitrogen is charged to at most
  * (Citroën, docs/research/suspensions.md 1.3). The levelled hydropneumatic law does not depend on it (p ≫ p_atm); the
  * levelled air spring's only through the p_atm term.
+ * @source suspension/gas-pressures
  */
 export const GAS_STATIC_GAUGE_PA = { air: 6e5, hydro: 50e5 } as const;
 
@@ -137,6 +146,7 @@ export interface GasSpring {
 /**
  * The gas spring of `kind` that carries `staticN` along its axis at length `lenM` with rate `rateNm` along it there:
  * the piston from the kind's static pressure, then the volume from k = n·p·A²/V.
+ * @source suspension/gas-spring
  */
 export function gasSpringFor(kind: GasKind, staticN: number, rateNm: number, lenM: number): GasSpring {
   const gauge = GAS_STATIC_GAUGE_PA[kind];
@@ -147,10 +157,10 @@ export function gasSpringFor(kind: GasKind, staticN: number, rateNm: number, len
 }
 
 /** Smallest share of its design volume the gas may be squeezed to: past it the law is held linear (a stop takes over
- *  long before on any real car). */
+ *  long before on any real car). @source suspension/gas-spring */
 const GAS_MIN_SHARE = 0.1;
 
-/** Force along a gas spring at length `lenM`, N (pushes apart; never pulls). */
+/** Force along a gas spring at length `lenM`, N (pushes apart; never pulls). @source suspension/gas-spring */
 export function gasSpringForce(g: GasSpring, lenM: number): number {
   const v = g.volumeM3 - g.areaM2 * (g.designLenM - lenM);
   const vMin = GAS_MIN_SHARE * g.volumeM3;
@@ -164,7 +174,8 @@ export function gasSpringForce(g: GasSpring, lenM: number): number {
   return f > 0 ? f : 0;
 }
 
-/** Rate along a gas spring at length `lenM`, N/m: n·p·A²/V (central difference past the volume floor). */
+/** Rate along a gas spring at length `lenM`, N/m: n·p·A²/V (central difference past the volume floor).
+ *  @source suspension/gas-spring */
 export function gasSpringRate(g: GasSpring, lenM: number): number {
   const v = g.volumeM3 - g.areaM2 * (g.designLenM - lenM);
   if (v >= GAS_MIN_SHARE * g.volumeM3) return (g.n * g.pressurePa * (g.volumeM3 / v) ** g.n * g.areaM2 * g.areaM2) / v;
@@ -176,6 +187,7 @@ export function gasSpringRate(g: GasSpring, lenM: number): number {
  * The same gas spring after levelling to a new static load `staticN` at its design length: air is added to the bellows
  * (the volume stays, the pressure follows the load), oil to the hydropneumatic strut (the nitrogen keeps its mass:
  * p·V^n stays). Unlevelled, the spring would instead sink until its force met the load (gasSpringForce).
+ * @source suspension/gas-spring
  */
 export function levelGasSpring(g: GasSpring, staticN: number): GasSpring {
   const pressurePa = Math.max(staticN, 0) / g.areaM2 + P_ATM_PA;

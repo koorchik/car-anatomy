@@ -47,7 +47,8 @@ export interface QuarterLinear {
   skyHz?: number;
 }
 
-/** Linearises a resolved corner about rest, with the same tables and stops the quarter car runs on. */
+/** Linearises a resolved corner about rest, with the same tables and stops the quarter car runs on.
+ *  @source suspension/linear-quarter */
 export function lineariseQuarter(rc: ResolvedCorner): QuarterLinear {
   const sim = new QuarterSim(rc, FLAT_ROAD, 0);
   const s = sim.state;
@@ -80,6 +81,7 @@ export function lineariseQuarter(rc: ResolvedCorner): QuarterLinear {
  * Damping at the wheel that dissipates what the damper does for a Gaussian damper speed of RMS `rmsMs` along it:
  * c_eq = E[F·v]/E[v²] = (c_c + c_r)·(½ − (1 − r)·Q(v_k/σ))·mr², Q the normal tail. Equals the small-sine value when
  * the speed stays under the knee, and tends to its share r far past it.
+ * @source suspension/linear-quarter
  */
 export function equivalentDamping(d: DamperCoeffs, mr: number, rmsMs: number): number {
   const tail = rmsMs > 0 ? normalTail(d.kneeMs / rmsMs) : 0;
@@ -100,7 +102,8 @@ export interface QuarterGains {
 
 export const newQuarterGains = (): QuarterGains => ({ bodyAcc: 0, tyreForce: 0, travel: 0, wheel: 0 });
 
-/** Frequency response of the linear quarter car at `hz` into `out` (magnitudes). `c` overrides the damping. */
+/** Frequency response of the linear quarter car at `hz` into `out` (magnitudes). `c` overrides the damping.
+ *  @source suspension/linear-quarter */
 export function quarterGains(lin: QuarterLinear, hz: number, out: QuarterGains, c = lin.c): QuarterGains {
   if (lin.skyNsm) return controlledGains(lin, hz, c, out);
   const w = TAU * hz;
@@ -213,7 +216,8 @@ export interface QuarterMode {
   zeta: number;
 }
 
-/** Body and wheel-hop modes from the four roots of Δ(s) = 0. With heavy damping a pair may be real (ζ > 1). */
+/** Body and wheel-hop modes from the four roots of Δ(s) = 0. With heavy damping a pair may be real (ζ > 1).
+ *  @source suspension/linear-quarter */
 export function quarterModes(lin: QuarterLinear, c = lin.c): { body: QuarterMode; hop: QuarterMode } {
   const { ms, mu, k, kt, ct } = lin;
   // A skyhook adds c_sky on the body's absolute speed, with its reaction on the wheel (Δ = A·B − P·(P + S), see
@@ -242,7 +246,8 @@ export function quarterModes(lin: QuarterLinear, c = lin.c): { body: QuarterMode
   return { body: modes[0], hop: modes[modes.length - 1] };
 }
 
-/** Roots of a polynomial given from the highest power, as [re, im] pairs (Durand–Kerner on the monic form). */
+/** Roots of a polynomial given from the highest power, as [re, im] pairs (Durand–Kerner on the monic form).
+ *  @source suspension/linear-quarter */
 export function polyRoots(coeffs: readonly number[]): Array<[number, number]> {
   const n = coeffs.length - 1;
   // Scale s so the roots sit near the unit circle: the geometric mean of their magnitudes is |c_n/c_0|^(1/n).
@@ -300,6 +305,7 @@ export interface InvariantPoints {
   travelGain: number;
 }
 
+/** @source suspension/linear-quarter */
 export function invariantPoints(lin: QuarterLinear): InvariantPoints {
   return {
     bodyHz: Math.sqrt(lin.kt / lin.mu) / TAU,
@@ -361,6 +367,7 @@ interface RoadGrid {
 
 /** The last few grids of roughRoadEstimate: the designer asks about the same roads and tyres over and over. */
 const ROAD_GRIDS = new Map<string, RoadGrid>();
+/** @source suspension/numerics */
 const ROAD_GRID_CACHE = 16;
 
 /**
@@ -393,7 +400,8 @@ function roadGrid(gd0: number, v: number, patchM: number, intervals: number): Ro
   return grid;
 }
 
-/** Comfort, grip and travel of a linear quarter car on an ISO 8608 road (see the head of the file). */
+/** Comfort, grip and travel of a linear quarter car on an ISO 8608 road (see the head of the file).
+ *  @source suspension/linear-quarter */
 export function roughRoadEstimate(lin: QuarterLinear, road: RoughRoad, o: RoughRoadOptions): RoughRoadEstimate {
   const gd0 = typeof road.roadClass === 'number' ? road.roadClass : ISO_8608_CLASSES[road.roadClass];
   if (!(gd0 >= 0)) throw new Error(`Unknown road class: ${road.roadClass}`);
@@ -468,7 +476,8 @@ export function roughRoadEstimate(lin: QuarterLinear, road: RoughRoad, o: RoughR
   };
 }
 
-/** The two roads every corner is judged on: class B at 25 m/s (90 km/h) and class C at 15 m/s (54 km/h). */
+/** The two roads every corner is judged on: class B at 25 m/s (90 km/h) and class C at 15 m/s (54 km/h).
+ *  @source suspension/judging-roads */
 export const EVALUATE_ROADS = {
   smooth: { roadClass: 'B', speedMs: 25 },
   rough: { roadClass: 'C', speedMs: 15 },

@@ -54,17 +54,18 @@ describe('one height of the centre of mass per car', () => {
 
   it('stands the cars of the suspension pages that NHTSA rated where its risk puts them', () => {
     // NCAP's rollover risk of the Mustang of 2011-2014, the fortwo of 2012 and the three-door Golf of 2015 and 2016.
-    for (const [page, id, risk] of [
-      ['live-axle', 'ford-mustang-gt-s197', 87],
-      ['de-dion', 'smart-fortwo-451', 212],
-      ['multilink', 'vw-golf-7', 111],
-      ['twist-beam', 'vw-golf-7-12-tsi', 111],
+    // Only the fortwo rated is the page's own car, so its height is worked out; the others' is a guess from a relative.
+    for (const [page, id, risk, own] of [
+      ['live-axle', 'ford-mustang-gt-s197', 87, false],
+      ['de-dion', 'smart-fortwo-451', 212, true],
+      ['multilink', 'vw-golf-7', 111, false],
+      ['twist-beam', 'vw-golf-7-12-tsi', 111, false],
     ] as const) {
       const { design, unverified } = pageCar(page, id);
       const factor = Array.from({ length: 100 }, (_, i) => (100 + i) / 100).find((ssf) => Math.round(rolloverRisk(ssf) * 1000) === risk)!;
       // To the centimetre the two decimals of the factor allow.
       expect(Math.abs(design.cgHeightMm - (design.trackMmF + design.trackMmR) / 4 / factor), id).toBeLessThan(5.1);
-      expect(unverified, id).toContain('cgHeightMm');
+      expect(unverified.includes('design.cgHeightMm'), id).toBe(!own);
     }
   });
 
@@ -118,8 +119,9 @@ describe('figures of the records against their sources', () => {
   it('gives the 911 GT3 (992) its own tracks, wider in front than the Carrera’s', () => {
     const gt3 = pageCar('double-wishbone', 'porsche-911-gt3-992');
     expect([gt3.design.trackMmF, gt3.design.trackMmR]).toEqual([1601, 1553]);
-    // Car and Driver's scales give the split; nobody measured the height.
-    expect(gt3.unverified).toEqual(['cgHeightMm']);
+    // Car and Driver's scales give the split; nobody measured the height, and the mass has only an encyclopedia.
+    for (const path of ['design.trackMmF', 'design.trackMmR', 'design.frontShare']) expect(gt3.unverified, path).not.toContain(path);
+    for (const path of ['design.cgHeightMm', 'kerbMassKg']) expect(gt3.unverified, path).toContain(path);
   });
 
   it('gives a car of the suspension pages the figures of its record, when it has one', () => {
@@ -135,8 +137,8 @@ describe('figures of the records against their sources', () => {
         expect([d.massKg, d.frontShare, d.trackMmF, d.trackMmR, d.wheelbaseMm], `${page.id}/${car.id}`).toEqual(
           [drivingMassKg(car), body.frontShare, body.trackFrontM * 1000, body.trackRearM * 1000, body.wheelbaseM * 1000].map((x) => expect.closeTo(x, 6)),
         );
-        expect(c.unverified.includes('trackMmF'), car.id).toBe(car.unverified.includes('body.trackFrontM'));
-        expect(c.unverified.includes('massKg'), car.id).toBe(car.unverified.includes('massKg'));
+        expect(c.unverified.includes('design.trackMmF'), car.id).toBe(car.unverified.includes('body.trackFrontM'));
+        expect(c.unverified.includes('kerbMassKg'), car.id).toBe(car.unverified.includes('massKg'));
       }
     }
     expect(n).toBeGreaterThanOrEqual(5);

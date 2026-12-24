@@ -9,10 +9,11 @@
 
 import { outerDiameterM, ROLLING_SHARE } from '../../vehicle/tyre-size.ts';
 
-/** The tyre the typical heights are drawn for: the designer's default car stands on it (225/45 R17). */
+/** The tyre the typical heights are drawn for: the designer's default car stands on it (225/45 R17).
+ *  @source suspension/heights-on-tyre */
 export const TYPICAL_TYRE = { widthMm: 225, aspect: 45, rimIn: 17 } as const;
 
-/** Clearance of a ball joint inside the rim, m. */
+/** Clearance of a ball joint inside the rim, m. @source suspension/heights-on-tyre */
 export const RIM_CLEARANCE_M = 0.025;
 
 /** A tyre as the hardpoints see it: the height of the wheel centre, m, and the rim. */
@@ -38,7 +39,8 @@ export interface LinkHeights {
  *  from the same record then hold the same numbers to the last bit. */
 const um = (m: number): number => Math.round(m * 1e6) / 1e3 / 1000;
 
-/** The heights of an axle that stood on wheels `from` and now stands on wheels `to`. */
+/** The heights of an axle that stood on wheels `from` and now stands on wheels `to`.
+ *  @source suspension/heights-on-tyre */
 export function heightsOn(h: LinkHeights, from: WheelStand, to: WheelStand): LinkHeights {
   const up = to.wheelCentreZM - from.wheelCentreZM;
   const room = (to.rimIn * 0.0254) / 2 - RIM_CLEARANCE_M;
