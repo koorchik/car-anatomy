@@ -113,6 +113,14 @@ export function placeBox(model: CarAssembly, place: HowPlace): THREE.Box3 {
   return partsOf(model, PLACES[place]).reduce((box, f) => box.union(f.box), new THREE.Box3());
 }
 
+/** The end of a shaft of the gearbox on its axis, the front one (1) or the rear (−1), in the car's own frame. */
+export function shaftEnd(model: CarAssembly, key: string, end: 1 | -1): THREE.Vector3 {
+  const box = partsOf(model, { keys: [key] }).reduce((all, f) => all.union(f.box), new THREE.Box3());
+  const at = box.getCenter(new THREE.Vector3());
+  at.z = end > 0 ? box.max.z : box.min.z;
+  return at.sub(model.group.position);
+}
+
 /** What the camera brings into the picture on a step: its place, else its system; null for the whole car. */
 export function stepBox(model: CarAssembly, step: HowStep): THREE.Box3 | null {
   if (step.place) return placeBox(model, step.place);

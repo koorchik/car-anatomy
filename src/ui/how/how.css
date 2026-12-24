@@ -419,25 +419,90 @@ body.section-how .engine-name::after {
   font-size: inherit;
 }
 
-/* The engine and the wheel as they turn in the picture, where neither is in sight. */
-.how-dial {
-  width: 38px;
-  height: 38px;
-}
-
-.how-dial circle {
-  fill: none;
-  stroke: color-mix(in srgb, var(--petrol-deep) 16%, transparent);
-  stroke-width: 7;
-}
-
-.how-dial circle[data-dial] {
-  stroke: var(--ignition);
-}
-
 .how-turns b {
   font-size: 40px;
   line-height: 1;
+}
+
+/* The engine and a wheel as they turn, over the ends of the shafts that lead to them (turn-dials.ts). */
+.how-dials {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: var(--z-stage);
+  pointer-events: none;
+  animation: how-dials-in 300ms ease-out;
+}
+
+.how-dials > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+@keyframes how-dials-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.how-dial {
+  margin: 0;
+  color: var(--bone);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  text-shadow: 0 0 4px var(--petrol-deep);
+}
+
+.how-dial svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.how-dial-line {
+  height: 1px;
+  background: var(--bone-dim);
+  opacity: 0.6;
+  transform-origin: 0 50%;
+}
+
+.how-dial-rim {
+  fill: color-mix(in srgb, var(--petrol-deep) 72%, transparent);
+  stroke: var(--bone-dim);
+  stroke-width: 3;
+}
+
+.how-dial-tyre {
+  fill: color-mix(in srgb, var(--petrol-deep) 72%, transparent);
+  stroke: color-mix(in srgb, var(--petrol-deep) 60%, var(--bone));
+  stroke-width: 13;
+}
+
+.how-dial-felly {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 2;
+}
+
+.how-dial-arm,
+.how-dial-spokes {
+  fill: var(--bone-dim);
+}
+
+.how-dial-knob {
+  fill: var(--ignition);
+}
+
+.how-dial-hub {
+  fill: var(--bone);
+}
+
+/* Four arcs of one mark, one over another: it fades toward its tail, as on a photograph. */
+.how-dial-mark {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ignition) 45%, transparent);
+  stroke-width: 11;
 }
 
 .how-hold {
@@ -524,11 +589,6 @@ body.section-how .engine-name::after {
   .how-handle {
     flex-basis: 96px;
     height: 96px;
-  }
-
-  .how-dial {
-    width: 28px;
-    height: 28px;
   }
 
   .how-turns b {

@@ -36,11 +36,12 @@ import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
 import { discRpm, drives, gasPush, isLive, Pace, type HowLive, type LiveReading, type PushShape } from './live.ts';
 import { HOW_PARTS } from './part-words.ts';
-import { FIRE_ROOM, litKeys, stepBox, showStep } from './places.ts';
+import { FIRE_ROOM, litKeys, shaftEnd, stepBox, showStep } from './places.ts';
 import type { HowFire } from './fire.ts';
 import type { HowRoad } from './road.ts';
 import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep, type HowStepId } from './steps.ts';
+import type { PagePoint } from './turn-dials.ts';
 import { buildGuest, disposeGuest, GearedCar, ghostLift, nextFrame, type Guest } from './whole-car.ts';
 
 /** From the front left and a little above, as in the overview: the last step's direction. */
@@ -399,6 +400,25 @@ export class HowScene {
     lifted.silence(live.muted);
     if (!live.muted) void lifted.drive.ensureAudio();
   }
+
+  /**
+   * Where the gearbox's shafts end on the page: the one from the engine and the one to the wheels, for the dials of its
+   * step (turn-dials.ts). Null on another step and while the car is still seen whole.
+   */
+  shaftEnds(): { engine: PagePoint; wheel: PagePoint } | null {
+    if (!this.onStage || this.step?.id !== 'gears' || this.opening !== null) return null;
+    const { camera, renderer } = this.ctx.stage;
+    const { group } = this.model;
+    this.shaftsAt ??= [shaftEnd(this.model, 'gbx-input', 1), shaftEnd(this.model, 'gbx-mainshaft', -1)];
+    const { width, height } = renderer.domElement.getBoundingClientRect();
+    const [engine, wheel] = this.shaftsAt.map((at) => {
+      const p = at.clone().add(group.position).project(camera);
+      return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+    });
+    return { engine: engine!, wheel: wheel! };
+  }
+
+  private shaftsAt: THREE.Vector3[] | null = null;
 
   /** The car at its height, and the lift's arms with it. */
   private lift(): void {

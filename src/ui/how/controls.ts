@@ -5,7 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { CrankDegrees, Degrees } from '../../shared/units.ts';
+import type { CrankDegrees } from '../../shared/units.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
 import { HAND_STROKES, handAngle, isLive, LEVER, dropShare, DROP, strokeAtHand, type HandStroke, type HowLive, type LiveStep } from './live.ts';
@@ -36,12 +36,6 @@ const speed = (id: string, label: string, bar = false): string =>
 const slider = (act: string, name: string, ends: [string, string], range: string): string =>
   `<div class="how-slider"><p class="how-ends" aria-hidden="true"><span>${ends[0]}</span><b>${name}</b><span>${ends[1]}</span></p><input type="range" data-act="${act}" aria-label="${name}" ${range}></div>`;
 
-/** A dial that turns as the engine or a wheel does in the picture, where neither of them is in sight. */
-const dial = (id: string): string => `<svg class="how-dial" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15"/><circle r="15" pathLength="360" data-dial="${id}"/></svg>`;
-
-/** The dial's mark at rest, degrees, and the time it is drawn out over as it turns, as on a photograph, s [our choice]. */
-const DIAL = { mark: 40, exposureS: 1 / 18 } as const;
-
 const soundHtml = (): string => `<button class="btn how-mute" type="button" data-act="sound">${t('Увімкнути звук')}</button>`;
 
 /** The markup of a step's control. */
@@ -65,7 +59,7 @@ export function controlHtml(id: LiveStep): string {
         <p class="how-said" role="status"></p>${soundHtml()}`;
     case 'gears':
       return `<div class="how-lever" role="group" aria-label="${t('Передача')}">${LEVER.map((g) => `<button class="btn" type="button" data-gear="${g}" aria-pressed="false" aria-label="${t('Передача {n}', { n: g })}">${g}</button>`).join('')}</div>
-        <p class="how-turns"><span>${dial('engine')}<b data-turns></b><small>${t('оберта двигуна')}</small></span><span>${dial('wheel')}<b>1</b><small>${t('оберт колеса')}</small></span></p>${soundHtml()}`;
+        <p class="how-turns"><span><b data-turns></b><small>${t('оберта двигуна')}</small></span><span><b>1</b><small>${t('оберт колеса')}</small></span></p>${soundHtml()}`;
     case 'differential':
       return `<button class="btn how-hold" type="button" data-act="hold" aria-pressed="false">${t('Притримати ліве колесо')}</button>
         <div class="how-speeds">${speed('held', t('Ліве колесо'), false)}${speed('other', t('Праве колесо'), false)}</div>${soundHtml()}`;
@@ -94,8 +88,6 @@ export class HowControls {
   private written = new Map<Element, string>();
   /** The same of a figure, which is put into words only when it changes: Intl's formatting is slow for every frame. */
   private figures = new Map<Element, number>();
-  /** The angle a dial had a frame ago, and how fast it turns, degrees a second. */
-  private readonly dials = { engine: { at: 0, speed: 0 }, wheel: { at: 0, speed: 0 } };
   private clutchKey = false;
   private lettingUp = false;
 
@@ -266,17 +258,6 @@ export class HowControls {
     show(el, value);
   }
 
-  /** A dial at its angle, its mark as long as the turn it makes in the exposure. */
-  private turnDial(el: Element, id: 'engine' | 'wheel', angle: Degrees, dt: number): void {
-    const d = this.dials[id];
-    if (dt > 0) d.speed += (Math.abs(angle - d.at) / dt - d.speed) * Math.min(1, 6 * dt);
-    d.at = angle;
-    const arc = Math.min(350, DIAL.mark + d.speed * DIAL.exposureS);
-    const mark = el.querySelector(`[data-dial="${id}"]`)!;
-    mark.setAttribute('stroke-dasharray', `${arc.toFixed(0)} 360`);
-    mark.setAttribute('transform', `rotate(${((angle % 360) - 90 - arc).toFixed(1)})`);
-  }
-
   private attr(el: Element, name: string, value: string): void {
     if (el.getAttribute(name) !== value) el.setAttribute(name, value);
   }
@@ -334,8 +315,6 @@ export class HowControls {
         for (const b of el.querySelectorAll<HTMLElement>('[data-gear]')) this.attr(b, 'aria-pressed', String(b.dataset.gear === driver.lever));
         const turns = this.host.turns(driver.lever);
         this.figure(el.querySelector('[data-turns]'), turns ?? 0, (b, n) => (b.textContent = n ? ONE.format(n) : '…'));
-        this.turnDial(el, 'engine', shown.crank, dt);
-        this.turnDial(el, 'wheel', shown.wheel, dt);
         break;
       }
       case 'differential': {

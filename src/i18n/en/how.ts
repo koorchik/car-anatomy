@@ -171,12 +171,16 @@ export const HOW_EN: Record<string, string> = {
   'Диск': 'Disc',
   'Двигун заглух: диск притиснувся надто швидко. Зараз двигун заведеться знову, а ти відпусти педаль повільніше.':
     'The engine stalled: the disc was pressed too quickly. The engine will start again now, and you can release the pedal more slowly.',
+  'двигун': 'engine',
+  'колесо': 'wheel',
   'оберта двигуна': 'turns of the engine',
   'оберт колеса': 'turn of the wheel',
   'Притримати ліве колесо': 'Hold the left wheel',
   'Відпустити ліве колесо': 'Let the left wheel go',
   'Ліве колесо': 'Left wheel',
   'Праве колесо': 'Right wheel',
+  'Те, про що йдеться на цьому кроці, сховане всередині: ззовні його не видно.': 'What this step is about sits inside: it cannot be seen from the outside.',
+  'У цьому вигляді від колеса видно лише обвід, а на цьому кроці важливо бачити його цілим.': 'This view draws only the outline of a wheel, and on this step the whole wheel matters.',
   'Двигун і колеса крутяться разом зі звуком, тож сповільнити тут можна лише картинку: для цього є «Наочно».':
     'The engine and the wheels turn along with the sound, so only the picture can be slowed here: that is what “Readable” is for.',
   'На цьому кроці двигун крутиться сповільнено, щоб було видно кожен рух.': 'On this step the engine turns slowly, so that every movement can be seen.',
