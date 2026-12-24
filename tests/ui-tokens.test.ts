@@ -26,7 +26,7 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/ui/gearboxes/power-split/power-split.css': { colours: 1, radii: 0 },
   'src/ui/gearboxes/sequential/sequential.css': { colours: 5, radii: 1 },
   'src/ui/suspension-designer/designer.css': { colours: 4, radii: 4 },
-  'src/ui/suspensions/suspensions.css': { colours: 24, radii: 7 },
+  'src/ui/suspensions/suspensions.css': { colours: 23, radii: 7 },
 };
 
 const files = (dir: string): string[] =>

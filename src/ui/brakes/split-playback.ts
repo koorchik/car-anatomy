@@ -7,8 +7,9 @@ import { newStopMoment, sampleStop, STOP_STRIDE, stopCarAt, stopDuration, stopWh
 import type { M, Nm, Rad } from '../../brakes/units.ts';
 import type { OverlayFrame, PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import { ROAD } from '../../scene/car/road-model.ts';
+import type { PathPoint } from '../../scene/brakes/path-trace.ts';
 import type { MfSet } from '../../vehicle/tyre-data.ts';
-import { lateralPeakN, longitudinalPeakN } from '../../vehicle/tyre.ts';
+import { overlayWheels, wayOf } from './run-rows.ts';
 
 /** The lane the car started in the middle of, m. */
 export const LANE_HALF_M = ROAD.laneM / 2;
@@ -16,8 +17,6 @@ export const LANE_HALF_M = ROAD.laneM / 2;
 const CREEPS_MS = 0.3;
 /** The card speaks of the braking over this long round the moment, s: the anti-lock lets a wheel go for a tenth of one. */
 const STEADY_S = 0.5;
-/** A slip nearer to standing than this is a locked wheel. */
-const STANDS = -0.95;
 const DEG = Math.PI / 180;
 
 /** How a stop ended. */
@@ -104,20 +103,7 @@ export class SplitPlayback {
   overlay(set: MfSet, peak: PeakSlip, road: { left: number; right: number; patchM: M }, out: OverlayFrame): void {
     const { moment: m, going } = this;
     surfacesUnder(road, this.places, m.y as M, m.yaw as Rad, under);
-    for (let w = 0; w < 4; w++) {
-      const load = m.fz[w]!;
-      const mu = under[w]!;
-      out.fz[w] = load;
-      out.fx[w] = going ? m.fx[w]! : 0;
-      out.fy[w] = going ? m.fy[w]! : 0;
-      out.dx[w] = load > 0 ? longitudinalPeakN(set, load, 0, mu) : 0;
-      out.dy[w] = load > 0 ? lateralPeakN(set, load, 0, mu) : 0;
-      out.kappa[w] = going ? m.slip[w]! : 0;
-      out.kappaPeak[w] = peak.at(load, mu);
-      out.locked[w] = going && m.slip[w]! < STANDS ? 1 : 0;
-      out.steer[w] = w < 2 ? m.steer : 0;
-      out.brakeW[w] = m.torqueNm[w]! * Math.abs(m.omega[w]!);
-    }
+    overlayWheels(m, going, under, set, peak, out);
     out.yawNm = this.moments.along;
   }
 
@@ -144,18 +130,9 @@ export class SplitPlayback {
     return null;
   }
 
-  /** The path of the centre of mass, a point every `everyM`: x along the road and y to the left, m, and the time, s. */
-  path(everyM: number): Array<readonly [x: number, y: number, yaw: number, t: number]> {
-    const { data, samples, sampleS } = this.record;
-    const [cx, cy, cyaw] = [stopCarAt('x'), stopCarAt('y'), stopCarAt('yaw')];
-    const out: Array<readonly [number, number, number, number]> = [];
-    for (let i = 0; i < samples; i++) {
-      const row = i * STOP_STRIDE;
-      const [x, y] = [data[row + cx]!, data[row + cy]!];
-      const last = out.at(-1);
-      if (!last || i === samples - 1 || Math.hypot(x - last[0], y - last[1]) >= everyM) out.push([x, y, data[row + cyaw]!, i * sampleS]);
-    }
-    return out;
+  /** The path of the centre of mass, a point every `everyM`. */
+  path(everyM: number): PathPoint[] {
+    return wayOf(this.record, everyM);
   }
 }
 

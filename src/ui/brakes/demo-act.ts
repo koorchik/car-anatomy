@@ -4,6 +4,7 @@
 import type { BrakeDesign } from '../../brake-designer/design.ts';
 import type { AbsStretch } from './abs-playback.ts';
 import type { AbsSetup } from './abs-setup.ts';
+import type { EspSetup } from './esp-setup.ts';
 import type { HeatSetup } from './heat-setup.ts';
 import type { PressSetup } from './press-setup.ts';
 import type { BrakeSetup } from './setup.ts';
@@ -20,6 +21,8 @@ export type DemoAct = Worn &
     /** The foot that asks the sound brakes for 1 g. */
     | { readonly scene: 'press'; readonly setup: Partial<PressSetup> }
     | { readonly scene: 'abs'; readonly setup: Partial<AbsSetup>; readonly stretch: AbsStretch }
+    /** The run from its start to its end. */
+    | { readonly scene: 'esp'; readonly setup: Partial<EspSetup> }
     /** From the start of the run, from so many laps before its end, or from the halt; `on` goes on past the halt by itself, `edge` looks along the disc. */
     | { readonly scene: 'heat'; readonly setup: Partial<HeatSetup>; readonly from: 'start' | 'stand' | { readonly lapsLeft: number }; readonly on?: boolean; readonly edge?: boolean }
   );

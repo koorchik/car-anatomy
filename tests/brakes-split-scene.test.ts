@@ -22,10 +22,11 @@ import { evaluateSteering } from '../src/suspension/evaluate-steering.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
 import { aQuery, brakesB, brakesOn, pageBase, rememberedIn } from '../src/ui/brakes/page-brakes.ts';
 import { factorySetup, setupQuery } from '../src/ui/brakes/setup.ts';
-import { PLAN, splitPlan, strobes } from '../src/ui/brakes/split-chart.ts';
+import { strobes } from '../src/ui/brakes/split-chart.ts';
 import { fateOf, LANE_HALF_M, SplitPlayback, stills } from '../src/ui/brakes/split-playback.ts';
 import { clampSplit, lateQuery, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitSetup } from '../src/ui/brakes/split-setup.ts';
 import { differsText, splitCard, splitCompare } from '../src/ui/brakes/split-words.ts';
+import { PLAN, splitPlan } from '../src/ui/brakes/way-plan.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.

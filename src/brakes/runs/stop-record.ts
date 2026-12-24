@@ -67,12 +67,17 @@ export interface StopResult {
   kineticJ: J;
 }
 
-export interface StopRecord {
-  /** Seconds between samples; the first is the start of the reaction. */
+/** The rows alone, whatever run wrote them (stop-row.ts). */
+export interface StopRows {
+  /** Seconds between samples. */
   sampleS: number;
   samples: number;
   /** `samples` rows of STOP_STRIDE numbers. */
   data: Float32Array;
+}
+
+/** The first sample is the start of the reaction. */
+export interface StopRecord extends StopRows {
   /** When the foot touches the pedal, s. */
   brakeAtS: S;
   fromMs: Ms;
@@ -96,10 +101,10 @@ export type StopMoment = Record<StopCarChannel, number> & Record<StopWheelChanne
 export const newStopMoment = (): StopMoment =>
   Object.fromEntries([...STOP_CAR.map((c) => [c, 0]), ...STOP_WHEEL.map((c) => [c, new Float64Array(WHEELS)])]) as StopMoment;
 
-export const stopDuration = (r: StopRecord): S => ((r.samples - 1) * r.sampleS) as S;
+export const stopDuration = (r: StopRows): S => ((r.samples - 1) * r.sampleS) as S;
 
 /** The moment `t` seconds into the record, between two samples, written into `out`; the valves are the earlier one's. */
-export function sampleStop(r: StopRecord, t: number, out: StopMoment): StopMoment {
+export function sampleStop(r: StopRows, t: number, out: StopMoment): StopMoment {
   const last = r.samples - 1;
   const at = Math.min(Math.max(t / r.sampleS, 0), last);
   const i = Math.min(Math.floor(at), Math.max(0, last - 1));

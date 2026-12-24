@@ -421,6 +421,19 @@ describe('the slip limit', () => {
     expect(step()).toEqual([true, true]);
   });
 
+  it('without the slip loop, on ice, the wheels spin and the motors give what the map says', () => {
+    const spun = (holds: boolean) => {
+      const r = rig({ pedal: 1, mu: [0.1, 0.1, 0.1, 0.1] });
+      r.control.holdsSlip = holds;
+      run(r, 2);
+      return [overLimit(r, 'front'), overLimit(r, 'rear'), r.control.front!.limiting || r.control.rear!.limiting] as const;
+    };
+    const [held, free] = [spun(true), spun(false)];
+    expect(held[2]).toBe(true);
+    expect(free[2]).toBe(false);
+    for (const axle of [0, 1] as const) expect(free[axle]).toBeGreaterThan(5 * held[axle]);
+  });
+
   it("the front axle on ice: 'load' hands what it cannot take to the rear, 50:50 loses it", () => {
     const speed = (mode: SplitMode) => {
       const r = rig({ mode, pedal: 0.6, mu: [0.1, 0.1, 1, 1] });
