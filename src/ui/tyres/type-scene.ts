@@ -8,8 +8,10 @@ import type { TyreSceneId } from '../../data/tyres.ts';
 import type { SceneModel } from '../../scene/model-types.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
+import type { MetresPerS } from '../../shared/units.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { Control } from './chain-pick.ts';
-import type { CompareState } from './state.ts';
+import type { CompareState, queryOf } from './state.ts';
 
 /** The page as a scene sees it. */
 export interface TypeHost {
@@ -35,6 +37,13 @@ export interface TypeScene {
   dash(): string;
   /** Once, after the markup is on the page. */
   mount(host: TypeHost): void;
+  /** The tyre of an address and the address's own keys of a tyre, for a scene on another road than the dry one or that opens on settings of its own (encode in state-code.ts). */
+  stateOf?(type: TyreId, query: Readonly<Record<string, string>>): CompareState;
+  queryOf?(state: CompareState): ReturnType<typeof queryOf>;
+  /** The speed the strip of effects tells of; without it, the one that tells tyres apart on a dry road. */
+  chainSpeed?(state: CompareState): MetresPerS;
+  /** The scene's own card says what a change does, so the strip of effects stays away: both do not fit beside the model. */
+  readonly ownWords?: true;
   /** The scene is shown: first, after another one, or anew. It puts its model on the stage. */
   enter(state: CompareState): void;
   /** The tyre changed: by a control, by the address, or into another type. */

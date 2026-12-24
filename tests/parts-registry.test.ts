@@ -32,6 +32,7 @@ import { SYSTEM_PARTS } from '../src/scene/systems/parts.ts';
 import { TYRE_PARTS } from '../src/scene/suspension/tyre-parts.ts';
 import { STEERING_PARTS } from '../src/scene/suspension/steering-parts.ts';
 import { ATTACK_PARTS } from '../src/scene/tyres/attack-parts.ts';
+import { RUBBER_PARTS } from '../src/scene/tyres/rubber-parts.ts';
 import { ROOT, rel } from './import-graph.ts';
 
 /** Each section's dictionaries with the prefix its keys carry; the engines' keys have none. */
@@ -42,7 +43,7 @@ const SECTIONS: Array<{ name: string; prefix: string | null; dictionaries: PartD
   { name: 'cylinder', prefix: 'cyl.', dictionaries: [CYLINDER_PARTS] },
   { name: 'drivetrains', prefix: 'drv.', dictionaries: [DRIVELINE_PARTS] },
   { name: 'brakes', prefix: 'brk.', dictionaries: [BRAKE_PARTS, DRUM_BRAKE_PARTS, CORNER_BRAKE_PARTS, HYDRAULIC_PARTS, ABS_PARTS, REGEN_PARTS] },
-  { name: 'tyres', prefix: 'tyr.', dictionaries: [ATTACK_PARTS] },
+  { name: 'tyres', prefix: 'tyr.', dictionaries: [ATTACK_PARTS, RUBBER_PARTS] },
   { name: 'car', prefix: 'car.', dictionaries: [BODY_PARTS, CAR_PARTS] },
 ];
 const PREFIXES = SECTIONS.flatMap((s) => (s.prefix ? [s.prefix] : []));

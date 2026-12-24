@@ -389,6 +389,9 @@ export const GRIP_LIMIT = '#ece6d6';
  */
 export const TYRE_HEAT = { cold: '#2448b8', working: '#178a4e', overheated: '#ff8248' } as const;
 
+/** The scene «Rubber»: where a tread block rests on the road, and the water between it and ice. */
+export const RUBBER_SCENE = { touch: '#ffd23d', water: '#3f9fe0' } as const;
+
 /** The ghosts of the laps against the clock, on the road, in the strip of laps and in the words: the seats in order. */
 export const TYRE_GHOST: readonly string[] = ['#f2c14e', '#62c6ec', '#c98bff'];
 

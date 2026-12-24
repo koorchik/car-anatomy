@@ -49,7 +49,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   private readonly scenes = new Map<TyreSceneId, TypeScene>(TYPE_SCENES.map((scene) => [scene.id, scene.make()]));
   private scene: TypeScene | null = null;
   private model: Model | null = null;
-  private setup!: SetupPanel;
+  /** One for each scene: two of them may have the same control. */
+  private readonly setups = new Map<TyreSceneId, SetupPanel>();
   /** Space, in the words of the scene shown. */
   private readonly goKeys = tyreKeys({ go: () => this.scene?.go() });
   private chain!: ChainStrip;
@@ -93,7 +94,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
         slots.dash.add(column);
       }
     }
-    this.setup = new SetupPanel(this.el('typ-setup'), { change: (change, control) => this.edit(change, control) });
+    for (const own of this.el('typ-setup').querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) {
+      this.setups.set(own.getAttribute(SCENE_ATTR) as TyreSceneId, new SetupPanel(own, { change: (change, control) => this.edit(change, control) }));
+    }
     this.chain = new ChainStrip(ctx.status.card('tyre-chain'));
     for (const scene of this.scenes.values()) scene.mount(this);
     ctx.keys.bind(TYRE_PAGE_KEY_CONTEXTS[0], this.goKeys);
@@ -114,13 +117,14 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     clearTimeout(this.addressTimer);
     const another = this.type !== type;
     this.type = type;
-    this.state = patchStateOf(type, route.query);
+    const scene = this.sceneOf(route.query.s);
+    this.state = scene.stateOf?.(type, route.query) ?? patchStateOf(type, route.query);
     if (arriving) this.touched = null;
     if (another) {
       this.writeArticle();
       this.el('typ-about').scrollTop = 0;
     }
-    this.showScene(route.query.s, arriving);
+    this.showScene(scene, arriving);
     this.write();
     if (arriving) {
       this.ctx.time.refresh();
@@ -208,16 +212,21 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
 
   // ---- The page and its scene
 
-  private showScene(asked: string | undefined, arriving: boolean): void {
+  /** The scene an address asks for; the page's first where it has no such one. */
+  private sceneOf(asked: string | undefined): TypeScene {
     const [first, ...rest] = tyrePage(this.type)!.scenes;
-    const id = rest.find((scene) => scene === asked) ?? first!;
-    if (this.scene?.id === id && !arriving) {
+    return this.scenes.get(rest.find((scene) => scene === asked) ?? first!)!;
+  }
+
+  private showScene(scene: TypeScene, arriving: boolean): void {
+    const { id } = scene;
+    if (this.scene === scene && !arriving) {
       this.scene.change(this.state);
       return;
     }
     this.scene?.leave();
     this.takeModelOff();
-    this.scene = this.scenes.get(id)!;
+    this.scene = scene;
     for (const key of this.goKeys) key.label = this.scene.goLabel;
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
     this.scene.enter(this.state);
@@ -234,20 +243,24 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   private writeAddress(): void {
     clearTimeout(this.addressTimer);
     if (!this.present) return;
-    const { c, y } = queryOf(this.state);
-    this.ctx.router.replace({ query: Object.fromEntries(Object.entries({ ...this.ctx.router.current.query, c, y }).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
+    const { query } = this.ctx.router.current;
+    const own = this.scene!.queryOf?.(this.state);
+    const { c, y } = own ?? queryOf(this.state);
+    // A scene that knows one road leaves the road of the address to the others.
+    const g = own ? own.g : query.g;
+    this.ctx.router.replace({ query: Object.fromEntries(Object.entries({ ...query, c, g, y }).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
     this.showTitle();
   }
 
   // ---- What the page says
 
   private write(): void {
-    const { state } = this;
+    const { state, scene } = this;
     // The wheel shown has one width; the other axle's keeps its own.
-    this.setup.show(state, [state.axle === 0 ? 'rear' : 'front']);
+    this.setups.get(scene!.id)!.show(state, [state.axle === 0 ? 'rear' : 'front']);
     // On a dry road the chain has no word for the tread, and the scene does: a worn one holds a little more there.
-    const { touched } = this;
-    this.chain.show(touched && touched !== 'tread' ? controlChain(state, touched, kmhToMps(TELLING_KMH.dry)) : null);
+    const touched = scene!.ownWords ? null : this.touched;
+    this.chain.show(touched && touched !== 'tread' ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
     this.showAttackLink();
     this.showLinks();
     this.showTitle();
