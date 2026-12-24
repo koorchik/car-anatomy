@@ -1,12 +1,15 @@
 // The hot brakes of the live car (brakes plan, stage B7a): the pedal through the car's own hydraulics onto its own
 // discs, which heat by whatever brakes them. A car without them is what it was; a cold one stops as it did; a row of
-// stops heats the discs as the brakes section's own run has it; and the lap's driver learns by feel alone.
+// stops heats the discs as the brakes section's own run has it; and the lap's driver learns by feel alone. Then the stability and the
+// traction control behind their switch (stage BE4): off, or asleep under a driver's own run, the car is the one without them.
 
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import type { Ms, Ms2 } from '../src/brakes/units.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
+import { roadShare } from '../src/brakes/grip.ts';
 import { withOwnBrakes } from '../src/car-designer/drive-brakes.ts';
+import { withStability } from '../src/car-designer/drive-stability.ts';
 import { driveOf, type DriveBuild } from '../src/car-designer/drive.ts';
 import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
 import { heatCarOf, heatRunOf } from '../src/data/brake-heat.ts';
@@ -17,6 +20,7 @@ import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { steadyLimits } from '../src/suspension/lap.ts';
 import { BRAKE_GRIP, STOP_KMH } from '../src/vehicle/launch-driver.ts';
+import type { SurfaceId } from '../src/vehicle/surface.ts';
 import { vehicleFrame } from '../src/vehicle/vehicle-frame.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { FL, RL } from '../src/vehicle/wheel-bus.ts';
@@ -235,5 +239,142 @@ describe("the lap's driver on brakes that give less", () => {
     expect(weak.plan).toBeGreaterThan(cold.plan + 1);
     expect(weak.last).toBeGreaterThan(cold.last + 0.5);
     expect(weak.widest).toBeLessThan(cold.widest + 0.5);
+  }, LAPS_MS);
+});
+
+describe('the stability and the traction control in the drive', () => {
+  const own = withOwnBrakes(drives[GT4]);
+  const d = withStability(own);
+  const road = (load: VehicleLoad, surface: SurfaceId): void => {
+    const mu = roadShare(d.perf.car.tyre.id, surface);
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [mu, mu, mu, mu] });
+  };
+  const esp = (load: VehicleLoad, on: boolean): void => load.command({ kind: 'vehicle', action: 'esp', on });
+  const aids = (load: VehicleLoad) => vehicleFrame(load).brakes!.aids!;
+  /** The lap's driver at `pace` on a road, until the car has gone `laps` round: the last one's time and what they did in it. */
+  const lap = (pace: number, on: boolean, surface: SurfaceId = 'dry', laps = 2) => {
+    const { sim, load } = onCrank(d, lapDriveSpec(d, pace));
+    esp(load, on);
+    road(load, surface);
+    let before = 0;
+    let widest = 0;
+    for (let t = 0; t < 400 && load.lap!.laps < laps; t += DT) {
+      sim.step(DT);
+      if (load.lap!.laps < laps - 1) before = load.brakes!.aids!.frame().count;
+      widest = Math.max(widest, Math.abs(load.lap!.offset));
+    }
+    return { laps: load.lap!.laps, time: load.lap!.lastLap, count: aids(load).count - before, widest };
+  };
+
+  it('are only on a car whose record says it had them, and the figures of the builder are without', () => {
+    expect(own.spec.brakes!.stability).toBeUndefined();
+    expect(vehicleFrame(onCrank(own).load).brakes!.aids).toBeUndefined();
+    // The E30 came with an anti-lock and no more, and nobody has written the Civic's brakes down.
+    const e30 = withOwnBrakes(drives[E30]);
+    expect(withStability(e30)).toBe(e30);
+    const civic = driveOf(factoryBuild('civic-type-r-fk8'));
+    expect(withStability(civic)).toBe(civic);
+    // The unit knows this chassis: the speed at which it answers the steering the most is a road car's.
+    expect(d.spec.brakes!.stability!.characteristic * 3.6).toBeGreaterThan(60);
+    expect(d.spec.brakes!.stability!.characteristic * 3.6).toBeLessThan(130);
+    // The rear axle's device is the one the car has: none of its torque goes unspent by the brake.
+    expect(d.spec.brakes!.traction!.axles.map(({ wheels }) => wheels)).toEqual([[RL, RL + 1]]);
+  });
+
+  it('switched off, the car is the one without them to the bit, where they would have worked too', () => {
+    const [without, off, on] = [own, d, d].map((of) => onCrank(of, lapDriveSpec(of, 1)));
+    esp(off!.load, false);
+    // The switch means nothing to a car without them.
+    esp(without!.load, true);
+    for (const { load } of [without!, off!, on!]) road(load, 'snow');
+    for (let t = 0; t < 40; t += DT) {
+      for (const { sim } of [without!, off!, on!]) sim.step(DT);
+      if (off!.load.chassis.v !== without!.load.chassis.v || off!.sim.rpm !== without!.sim.rpm) throw new Error(`the cars part at ${t} s`);
+    }
+    expect(off!.load.vehicle.bus.omega).toEqual(without!.load.vehicle.bus.omega);
+    expect(off!.load.brakes!.system.heatJ).toEqual(without!.load.brakes!.system.heatJ);
+    expect(aids(off!.load)).toMatchObject({ on: false, count: 0, cut: Infinity });
+    expect(aids(on!.load).count).toBeGreaterThan(0);
+    // And with them the same driver on the same snow is well ahead: 457 m into the lap against 393.
+    expect(on!.load.lap!.s).toBeGreaterThan(1.1 * off!.load.lap!.s);
+  }, RUNS_MS);
+
+  it.each(['dry', 'snow'] as const)('sleep through the run 0–100–0, %s', (surface) => {
+    const [without, on] = [onCrank(own), onCrank(d)];
+    for (const { load } of [without, on]) {
+      road(load, surface);
+      load.command({ kind: 'vehicle', action: 'launch', on: true });
+    }
+    for (let t = 0; t < (surface === 'dry' ? 5 : 12); t += DT) {
+      without.sim.step(DT);
+      on.sim.step(DT);
+      if (on.load.chassis.v !== without.load.chassis.v) throw new Error(`the cars part at ${t} s`);
+    }
+    expect(aids(on.load)).toMatchObject({ on: true, asleep: true, count: 0 });
+    // The visitor has the car back, and them with it.
+    on.load.command({ kind: 'vehicle', action: 'launch', on: false });
+    on.sim.step(DT);
+    expect(aids(on.load).asleep).toBe(false);
+  }, RUNS_MS);
+
+  it('the gas floored on snow: the engine is held back, and the wheels roll instead of spinning', () => {
+    const [off, on] = [false, true].map((works) => {
+      const run = onCrank(d);
+      road(run.load, 'snow');
+      esp(run.load, works);
+      run.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
+      run.sim.pedal = 1;
+      for (let t = 0; t < 8; t += DT) run.sim.step(DT);
+      return run.load;
+    });
+    const spin = ({ vehicle: { bus }, chassis }: VehicleLoad): number => (bus.omega[RL]! * bus.rEff[RL]!) / chassis.v;
+    expect(spin(off!)).toBeGreaterThan(3);
+    expect(spin(on!)).toBeLessThan(1.3);
+    // A sliding tyre holds nearly as much as a rolling one on this road, so straight ahead the way gained is small.
+    expect(on!.chassis.v).toBeGreaterThan(off!.chassis.v);
+    expect(aids(on!).count).toBeGreaterThan(0);
+    expect(aids(on!).cut).toBeLessThan(1);
+    expect(aids(off!).cut).toBe(Infinity);
+  }, RUNS_MS);
+
+  it('go on bit for bit on the other thread from the middle of their work, and the switch goes with them', () => {
+    const spec = lapDriveSpec(d, 1);
+    const { sim, load } = onCrank(d, spec);
+    const wheelBraked = (): boolean => load.chassis.v > 15 && aids(load).braked.some((since) => since === 0);
+    let t = 0;
+    for (; t < 60 && !wheelBraked(); t += DT) sim.step(DT);
+    expect(wheelBraked()).toBe(true);
+    const copy = onCrank(d, spec).load;
+    esp(copy, false);
+    copy.restore(structuredClone(load.snapshot()));
+    expect(aids(copy)).toEqual(aids(load));
+    const input = { t: 0, dt: DT, omega: sim.rpm * (Math.PI / 30), theta: 0, throttle: 0.6, fuelCut: false, state: 'running' as const, engineJ: 0.15, engineNm: 200 };
+    for (let i = 0; i < 4000; i++) {
+      input.theta += input.omega * DT;
+      if (copy.step(input as never, DT).torqueNm !== load.step(input as never, DT).torqueNm) throw new Error(`step ${i}: the copy's torque differs`);
+    }
+    expect(copy.snapshot().values).toEqual(load.snapshot().values);
+    esp(load, false);
+    copy.restore(structuredClone(load.snapshot()));
+    expect(aids(copy).on).toBe(false);
+  }, RUNS_MS);
+
+  it("leave the lap's driver alone below his limit, and hardly cost him anything at it", () => {
+    expect(lap(0.7, true).count).toBe(0);
+    const [off, on] = [lap(1, false), lap(1, true)];
+    expect(off.count).toBe(0);
+    // Counted: 7 on the flying lap at the full pace, in the slalom of bends the driver takes at the car's limit.
+    expect(on.count).toBeGreaterThan(0);
+    expect(on.count).toBeLessThanOrEqual(10);
+    expect(on.time / off.time).toBeLessThan(1.005);
+    expect(on.widest).toBeLessThan(off.widest + 0.3);
+  }, LAPS_MS);
+
+  it("let the lap's driver round on snow, who plans for the road he is on", () => {
+    const { load } = onCrank(d, lapDriveSpec(d, 1));
+    const dry = load.lap!.planLapS;
+    const { laps, time } = lap(1, true, 'snow', 1);
+    expect(laps).toBe(1);
+    expect(time).toBeGreaterThan(1.5 * dry);
   }, LAPS_MS);
 });

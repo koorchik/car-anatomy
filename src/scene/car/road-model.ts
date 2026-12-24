@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import type { ViewMode } from '../model-types.ts';
-import { GRAIN_TILE_M, GRASS_CELL_M, RibbonBuilder, ROAD_COLOURS, ROAD_UNIT, RoadLook } from './road-look.ts';
+import { GRAIN_TILE_M, GRASS_CELL_M, RibbonBuilder, ROAD_COLOURS, ROAD_UNIT, RoadLook, type RoadColours } from './road-look.ts';
 
 /**
  * The road as drawn, m [illustration: a two-lane road of 3.5 m lanes; the broken line is the 1.5 type of the Ukrainian
@@ -23,7 +23,7 @@ export class RoadModel {
   readonly look = new RoadLook();
   private readonly owned: THREE.BufferGeometry[] = [];
 
-  constructor(colours: { asphalt: string; grass: string; paint: string } = ROAD_COLOURS) {
+  constructor(colours: RoadColours = ROAD_COLOURS) {
     const half = ROAD.laneM;
     // The plan here: x along the road (the car's forward), y across it (the car's left); one period more behind, so
     // moving the road back by up to a period never uncovers its end.

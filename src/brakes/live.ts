@@ -11,7 +11,8 @@
 // hold on cold brakes, so there is force in hand for hot ones, and why the anti-lock comes with it.
 //
 // With LiveBrakesSpec.traction the unit has the traction control too (traction.ts): it hears what the engine gives, brakes a
-// spinning wheel, and says in engineMax the most the engine may give, which the load hands on to the engine.
+// spinning wheel, and says in engineMax the most the engine may give, which the load hands on to the engine. With
+// LiveBrakesSpec.stability it has the stability control (esp.ts) as well, and both stand behind the switch of aids.ts.
 //
 // «Cold for ever» (coldOnly) holds every brake at the temperature it started with, for the comparison.
 //
@@ -20,14 +21,16 @@
 import type { FreeCar } from '../suspension/free-car.ts';
 import { RL, WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
 import { AntiLockControl, electronicsOf, PHASE } from './abs.ts';
-import { BrakeUnit, newSensorReadings, type Modulator, type SensorReadings } from './control.ts';
+import { DriverAids, type AidsFrame, type StabilitySpec } from './aids.ts';
+import { BrakeUnit, newSensorReadings, type BrakeController, type Modulator, type SensorReadings } from './control.ts';
+import { StabilityControl } from './esp.ts';
 import { padMu } from './friction.ts';
 import { Hydraulics, newHydraulicState } from './hydraulics.ts';
 import { readSensors, unitCarOf } from './runs/free-car-unit.ts';
 import { PEDAL_MAX } from './pedal.ts';
 import { axleBrake, type BrakeSpec } from './spec.ts';
 import { BrakeSystem } from './system.ts';
-import { TractionControl, withTraction, type TractionSpec } from './traction.ts';
+import { TractionControl, type TractionSpec } from './traction.ts';
 import type { Celsius, M, Ms, N, Nm, S } from './units.ts';
 import { ColdBrakes } from './wheel-brakes.ts';
 
@@ -43,6 +46,8 @@ export interface LiveBrakesSpec {
   airflow?: number;
   /** The traction control, on a car whose brakes have an anti-lock; absent: none. */
   traction?: TractionSpec;
+  /** The stability control, on such a car; the visitor's switch then has it and the traction control. Absent: none, and no switch. */
+  stability?: StabilitySpec;
 }
 
 /** What a page shows of the brakes; wheels in the order FL, FR, RL, RR. */
@@ -61,6 +66,8 @@ export interface LiveBrakesFrame {
   /** The anti-lock works on a wheel now, and the pedal trembles. The quiet hold on the rear axle (EBD) does not count. */
   antiLock: boolean;
   coldOnly: boolean;
+  /** The stability and traction control, on a car that has them (LiveBrakesSpec.stability). */
+  aids?: AidsFrame;
 }
 
 export const newLiveBrakesFrame = (): LiveBrakesFrame => ({
@@ -84,6 +91,10 @@ export class LiveBrakes {
   private readonly sensors = newSensorReadings();
   private readonly unit: BrakeUnit | null;
   private readonly antiLock: AntiLockControl | null;
+  /** The traction control, on a car that has it. */
+  readonly traction: TractionControl | null;
+  /** The stability and the traction control's switch and what they have done; null on a car without stability control. */
+  readonly aids: DriverAids | null;
   private readonly systemSize: number;
   private held = false;
   /** Speed of each wheel as the step began, rad/s, and its mean over the step. */
@@ -92,10 +103,13 @@ export class LiveBrakes {
   private readonly coldForce = new Float64Array(PEDAL_POINTS + 1);
 
   /** `car`: the free car whose sensors the electronics read; without one the brakes have none. */
-  constructor({ spec, radius, airflow, traction }: LiveBrakesSpec, car: FreeCar | null = null) {
+  constructor({ spec, radius, airflow, traction, stability }: LiveBrakesSpec, car: FreeCar | null = null) {
     this.car = car;
     const unitCar = car && spec.abs ? unitCarOf(car) : null;
-    this.unit = unitCar && new BrakeUnit(unitCar, traction ? withTraction(electronicsOf(spec, unitCar), spec, unitCar, traction) : electronicsOf(spec, unitCar));
+    this.traction = unitCar && traction ? new TractionControl(unitCar, traction, spec) : null;
+    this.aids = unitCar && stability ? new DriverAids() : null;
+    const lifts: BrakeController[] = [...(unitCar && stability ? [new StabilityControl(unitCar, stability.characteristic)] : []), ...(this.traction ? [this.traction] : [])];
+    this.unit = unitCar && new BrakeUnit(unitCar, [...(this.aids?.behind(lifts) ?? lifts), ...electronicsOf(spec, unitCar)]);
     this.antiLock = this.unit?.controllers.find((c) => c instanceof AntiLockControl) ?? null;
     this.system = new BrakeSystem(spec, { radius, ...(airflow ? { airflow } : {}), ...(this.unit ? { unit: this.unit } : {}) });
     this.systemSize = this.system.snapshotSize();
@@ -162,11 +176,6 @@ export class LiveBrakes {
     return this.sensors.engineNm;
   }
 
-  /** The traction control, on a car that has it. */
-  get traction(): TractionControl | null {
-    return this.unit?.controllers.find((c) => c instanceof TractionControl) ?? null;
-  }
-
   /** Before the car's step of dt: the torque each brake holds under the pedal, into bus.brakeNm. `engineNm`: what the engine gives now, `passedNm`: what the crank passes on. */
   step(pedal: number, bus: WheelBus, dt: S, engineNm = 0 as Nm, passedNm = engineNm): void {
     const { system, pedalNm } = this;
@@ -177,7 +186,9 @@ export class LiveBrakes {
     const pressure = system.press((pedal * FOOT_MAX) as N, this.unit ? this.sensors : undefined, dt);
     system.torques(pressure, bus.omega, pedalNm);
     bus.brakeNm.set(pedalNm);
-    if (this.unit) this.engineMax = this.unit.demand.engineNm;
+    if (!this.unit) return;
+    this.engineMax = this.unit.demand.engineNm;
+    this.aids?.note(this.unit.demand, dt);
   }
 
   /**
@@ -223,6 +234,7 @@ export class LiveBrakes {
     f.fade = Math.max(0, 1 - hot / cold);
     f.antiLock = this.trembles;
     f.coldOnly = this.held;
+    if (this.aids) f.aids = this.aids.frame(f.aids);
     return f;
   }
 
@@ -232,7 +244,7 @@ export class LiveBrakes {
   }
 
   snapshotSize(): number {
-    return this.systemSize + 2 + WHEELS;
+    return this.systemSize + 2 + WHEELS + (this.aids ? DriverAids.SNAPSHOT : 0);
   }
 
   snapshot(out: Float64Array, offset: number): void {
@@ -240,6 +252,7 @@ export class LiveBrakes {
     out[offset + 1] = this.engineMax;
     out.set(this.driveNm, offset + 2);
     this.system.snapshot(out, offset + 2 + WHEELS);
+    this.aids?.snapshot(out, offset + 2 + WHEELS + this.systemSize);
   }
 
   restore(from: Float64Array, offset: number): void {
@@ -247,5 +260,6 @@ export class LiveBrakes {
     this.engineMax = from[offset + 1]! as Nm;
     this.driveNm.set(from.subarray(offset + 2, offset + 2 + WHEELS));
     this.system.restore(from, offset + 2 + WHEELS);
+    this.aids?.restore(from, offset + 2 + WHEELS + this.systemSize);
   }
 }
