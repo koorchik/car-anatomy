@@ -17,7 +17,6 @@ import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
-import { demoCardCover, demoModelCover } from '../widgets/demo-cover.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
 import { DemoPlayer, type DemoStage } from './demo-player.ts';
@@ -153,12 +152,8 @@ export class BrakePages implements SceneHost, DemoStage {
 
   private coverOf(viewport: Viewport): PanelSizes['cover'] {
     if (!this.present) return undefined;
-    const own = (this.scene as BrakeScene | undefined)?.cover?.(viewport);
-    const card = viewport.small
-      ? demoModelCover(this.ctx.slots.title.parent.getBoundingClientRect().bottom, viewport.height)
-      : demoCardCover(this.ctx.panels.isOpen('left') ? LEFT_PX : 0, false).cover;
-    // A scene that keeps room of its own over a phone's sheet, for the labels of its wheels, asks for more than the sheet.
-    return own || card ? { ...own, ...card, ...(card && 'bottom' in card ? { bottom: Math.max(card.bottom, own?.bottom ?? 0) } : {}) } : undefined;
+    // The shell adds a demonstration's card; a scene that labels its wheels over a phone's sheet asks for more than the sheet.
+    return (this.scene as BrakeScene | undefined)?.cover?.(viewport);
   }
 
   layout(viewport: Viewport): PanelSizes {
