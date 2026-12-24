@@ -35,6 +35,9 @@ export function locateLayout(route: Route, pages: readonly DriveLayoutPage[] = L
   return page.variants.length ? { item: at.id, variant: variantId(page, at.car) } : { item: at.id };
 }
 
-/** A chip for every layout whose page is open, in the order of the pages; `go` opens its address. */
+/**
+ * A chip for every layout whose page is open, in the order of the pages; `go` opens its address. They wait behind one
+ * button: eleven of them take three rows, which the race needs for its lanes.
+ */
 export const layoutChips = (go: (href: string) => void, pages: readonly DriveLayoutPage[] = LAYOUT_PAGES): PageAction[] =>
-  pages.filter((p) => layoutOpen(p.id)).map((p) => ({ key: `layout:${p.id}`, label: layoutLabel(p.id), chips: t('Компоновки'), run: () => go(layoutHref(p.id)) }));
+  pages.filter((p) => layoutOpen(p.id)).map((p) => ({ key: `layout:${p.id}`, label: layoutLabel(p.id), chips: t('Компоновки'), fold: t('Компоновки'), run: () => go(layoutHref(p.id)) }));
