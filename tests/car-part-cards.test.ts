@@ -60,7 +60,7 @@ describe.each(OVERVIEW_CARS.map((id) => [id]))('%s', (id) => {
       const ray = new THREE.Raycaster(at.clone().addScaledVector(away, 40), away.clone().negate());
       ray.camera = new THREE.PerspectiveCamera();
       const picked = pickFrom(ray.intersectObject(car.group, true), infoOf, (h) => car.standing(h.object, h.instanceId))!;
-      expect(car.partSystems.get(picked.key), `${from}: ${picked.key}`).toBe('engine');
+      expect(car.partSystems.get(picked.key), `${from.join(' ')}: ${picked.key}`).toBe('engine');
     }
     car.focusSystem(null);
   });
