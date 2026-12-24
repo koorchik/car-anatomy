@@ -1,9 +1,6 @@
 // What the visitor set on a page of the brakes: the brakes themselves (page-brakes.ts), the load in the boot, the tyres
 // and the road, as made until something is changed; and what the brakes are to the split between the axles. Pure: the
-// address carries it (`b` the brakes, `t` the tyres, `g` the road) and the tests move every control of it.
-//
-// `b` is the change alone, as JSON of named fields in base64url, like the designers' codes: a field a later stage adds
-// keeps the links given out before it, and one this page does not know is left alone.
+// address carries it (`b` the brakes, changes.ts, `t` the tyres, `g` the road) and the tests move every control of it.
 
 import { criticalDecelG, withRearLoad, type BrakeCar, type BrakeSplit } from '../../brakes/balance.ts';
 import { PEDAL_MAX } from '../../brakes/runs/quasi.ts';
@@ -16,12 +13,12 @@ import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
-import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
+import { readChanges, writeChanges } from './changes.ts';
 import { brakesOn, editOnPage, pageBase } from './page-brakes.ts';
 import { tyresOf } from './tyre-list.ts';
 
@@ -150,31 +147,6 @@ export function clampSetup(asked: Readonly<Record<string, unknown>>, factory: Br
 }
 
 type SetupQuery = Partial<Record<'b' | 't' | 'g', string>>;
-
-/** The fields `b` of an address holds, of every scene that wrote into it; none in a link cut short or mistyped. */
-export function readChanges(b: string | undefined): Record<string, unknown> {
-  if (!b) return {};
-  try {
-    const read: unknown = JSON.parse(fromBase64Url(b));
-    return typeof read === 'object' && read !== null && !Array.isArray(read) ? { ...read } : {};
-  } catch {
-    return {};
-  }
-}
-
-/** `b` with these fields set and the others as they are; undefined takes a field out. Null when nothing is left to write. */
-export function writeB(b: string | undefined, fields: Readonly<Record<string, unknown>>): string | null {
-  const out = readChanges(b);
-  for (const [key, value] of Object.entries(fields)) {
-    if (value === undefined) delete out[key];
-    else out[key] = value;
-  }
-  return Object.keys(out).length ? toBase64Url(JSON.stringify(out)) : null;
-}
-
-/** `b` with a scene's fields as they now are: a value the factory's own is not written, and what the other scenes put there stays. */
-export const writeChanges = <T extends object>(b: string | undefined, setup: T, factory: T, fields: ReadonlyArray<keyof T & string>): string | null =>
-  writeB(b, Object.fromEntries(fields.map((field) => [field, setup[field] === factory[field] ? undefined : setup[field]])));
 
 /** The setup an address asks for. */
 export const setupFromQuery = (query: Readonly<Record<string, string>>, factory: BrakeSetup): BrakeSetup => clampSetup({ ...readChanges(query.b), tyre: query.t, surface: query.g }, factory);

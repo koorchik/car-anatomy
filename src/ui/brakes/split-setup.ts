@@ -12,7 +12,7 @@ import { chassisCarById } from '../../data/chassis.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { brakesB, brakesOn, editOnPage, pageBase, rememberedB, type Query } from './page-brakes.ts';
-import { readChanges, writeChanges } from './setup.ts';
+import { readChanges, writeChanges } from './changes.ts';
 import { tyresOf } from './tyre-list.ts';
 
 export interface SplitSetup {

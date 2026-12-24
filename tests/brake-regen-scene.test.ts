@@ -15,7 +15,7 @@ import { energyPortions, PORTION_J, progress, TRAVEL_S } from '../src/scene/brak
 import { partInfo, registerParts } from '../src/scene/parts-registry.ts';
 import { energyShares, footN, handoverOf, regenCurves } from '../src/ui/brakes/regen-figures.ts';
 import { BY_WIRE_OPTION, brakesB, pageBase, pageOptions, withOption } from '../src/ui/brakes/page-brakes.ts';
-import { readChanges, writeChanges } from '../src/ui/brakes/setup.ts';
+import { readChanges, writeChanges } from '../src/ui/brakes/changes.ts';
 import { clampRegen, factoryRegen, padsRequest, REGEN_RANGES, regenFromQuery, regenQuery, regenRequest, type RegenSetup } from '../src/ui/brakes/regen-setup.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });

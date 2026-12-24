@@ -1,7 +1,7 @@
 // What the visitor sets in the scene of the self-servo effect besides the page's brakes (page-brakes.ts), whose rear drum it
 // is, and what follows from it: the drum or a disc in its place, which way the wheel turns, the friction of the linings,
 // what presses them, and the slope the parking brake holds. Pure: the address carries it as the field `servo` of the key
-// `b` (setup.ts), and the tests move every control of it.
+// `b` (changes.ts), and the tests move every control of it.
 
 import { clampArea, COLD_MU, discTorque, shoeCStar, shoesTorque, shoeTerms } from '../../brakes/friction.ts';
 import { ServoBrakes, type ServoKind, type ServoPoint } from '../../brakes/servo.ts';
@@ -12,7 +12,7 @@ import type { BrakeCar } from '../../brakes/balance.ts';
 import type { BrakeSpec, DiscBrake, DrumBrake, ParkingBrake, Shoes } from '../../brakes/spec.ts';
 import { M, N, PA_PER_BAR, Pa, type Nm } from '../../brakes/units.ts';
 import { brakesOn, pageBase, type Query } from './page-brakes.ts';
-import { readChanges, writeB } from './setup.ts';
+import { readChanges, writeB } from './changes.ts';
 
 export type ServoBy = 'pedal' | 'hand';
 

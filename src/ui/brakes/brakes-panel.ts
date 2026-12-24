@@ -14,7 +14,8 @@ import { controlRow, make, type ControlRow, type RowHost } from './designer/cont
 import { brakeDesignerRoute, stateFromQuery } from './designer/route.ts';
 import { fullName, GROUP_NAMES, groupOf, GROUPS, madeNote, numberText, optionName, type ControlGroup } from './designer/words.ts';
 import { aQuery, brakesFromQuery, brakesPatch, elsewhere, isAsMade, optionOf, pageBase, pageOptions, rememberedIn, sceneControls, withOption, type PageOption, type Query } from './page-brakes.ts';
-import { editPage, pageShare, readChanges, SHARE_RANGE, shareRange, splitOf, withPageShare } from './setup.ts';
+import { readChanges } from './changes.ts';
+import { editPage, pageShare, SHARE_RANGE, shareRange, splitOf, withPageShare } from './setup.ts';
 import { esc, inG, pct } from './words.ts';
 
 export interface PanelHost {
@@ -236,10 +237,11 @@ export class BrakesPanel {
 
   /** What was changed in another scene stays on the car, and has no row in this one. */
   private writeOthers(): void {
-    const { design, scene, scenes, sceneName } = this.state;
+    const { state } = this;
+    const { design, scene, scenes } = state;
     // The set worn stands on its button above, whatever the scene.
     const option = wornOption(design);
     const list = elsewhere(design, scene, scenes).filter(({ key }) => !option || !(key in option.patch));
-    this.others.textContent = list.length ? t('Змінено також: {list}. У дужках сцена, де це міняють.', { list: list.map(({ key, scene: at }) => `${fullName(key)} (${sceneName(at)})`).join(', ') }) : '';
+    this.others.textContent = list.length ? t('Змінено також: {list}. У дужках сцена, де це міняють.', { list: list.map(({ key, scene: at }) => `${fullName(key)} (${state.sceneName(at)})`).join(', ') }) : '';
   }
 }

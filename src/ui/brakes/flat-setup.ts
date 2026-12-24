@@ -6,7 +6,8 @@ import { Kmh, RadS, S } from '../../brakes/units.ts';
 import type { StopRequest } from '../../data/brake-stops.ts';
 import { kmhMax, KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import type { PageBalance } from '../../data/brakes.ts';
-import { readChanges, splitOf, writeChanges, type BrakeSetup } from './setup.ts';
+import { readChanges, writeChanges } from './changes.ts';
+import { splitOf, type BrakeSetup } from './setup.ts';
 
 export const FEET = ['to-lock', 'floor'] as const;
 export type Foot = (typeof FEET)[number];
