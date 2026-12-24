@@ -267,7 +267,9 @@ export class BrakePages implements SceneHost, DemoStage {
   private loadPanel(): void {
     if (this.panelComing) return;
     this.panelComing = true;
-    withDictionaries(['brakes-designer'], () => import('./brakes-panel.ts')).then(
+    const code = withDictionaries(['brakes-designer'], () => import('./brakes-panel.ts'));
+    this.ctx.loading.part(code, this.panelAgain);
+    code.then(
       ({ BrakesPanel }) => {
         this.panel = new BrakesPanel(this.el('brk-brakes'), {
           edit: (design) => this.change((query) => ({ b: brakesB(design, query.b) })),
@@ -278,10 +280,14 @@ export class BrakePages implements SceneHost, DemoStage {
         });
         this.showBrakes();
       },
-      // A chunk the network lost is asked for again when the brakes are shown next.
+      // The shell has said so, and asks for it again; so does the next change of the page.
       () => (this.panelComing = false),
     );
   }
+
+  private readonly panelAgain = (): void => {
+    if (this.present) this.showBrakes();
+  };
 
   /** The panel's brakes as they are now. */
   private showBrakes(): void {

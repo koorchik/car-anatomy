@@ -217,6 +217,8 @@ export class BrakesPanel {
       }),
     );
   }
+    // The rows move to new groups, and a row that is moved lets go of the keyboard.
+    const held = this.groups.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
 
   /** What was changed in another scene stays on the car, and has no row in this one. */
   private writeOthers(): void {
@@ -225,3 +227,4 @@ export class BrakesPanel {
     this.others.textContent = list.length ? t('Змінено також: {list}. У дужках сцена, де це міняють.', { list: list.map(({ key, scene: at }) => `${fullName(key)} (${sceneName(at)})`).join(', ') }) : '';
   }
 }
+    if (held?.isConnected) held.focus({ preventScroll: true });
