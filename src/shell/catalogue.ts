@@ -3,7 +3,7 @@
 // chips), the count on 'All …: N' and the cards of the table T opens. A section declares this once, in the registry;
 // the shell draws the navigation from it and the section draws none. Pure, so the tests walk every catalogue in Node.
 
-import type { Route } from './routes.ts';
+import { parseRoute, type Route } from './routes.ts';
 
 /** A real example of an item: an engine of the layout, a gearbox of the type, a car with the suspension. */
 export interface CatalogueVariant {
@@ -121,6 +121,28 @@ export interface SectionCatalogue {
    * without the mode kept (the four-wheel-drive WRX STI has no drive), so the step stays in the mode. All by default.
    */
   walks?(item: string, route: Route): boolean;
+  /**
+   * Whether the words of an address open something of the section though neither an item nor a variant stands there: a
+   * layout that leads to the comparison, a suspension under the name of a car it does not list (lacksPage).
+   */
+  has?(route: Route): boolean;
+  /** The tool pages whose addresses name an item as the catalogue's do: the oil page its engine. */
+  readonly tools?: readonly string[];
+}
+
+/** A section's pages about one of its items, by its id: the cars' are their overviews. */
+const ITEM_PAGES: readonly string[] = ['catalogue', 'overview'];
+
+/**
+ * Whether an address names an item its section has not (a mistyped id, an old link): the shell answers it with the card
+ * 'no such page' (not-found.ts) rather than let the section show its first page under it. The section's own address, its
+ * designer's and most tools' are not of the catalogue, and those pages say themselves what they opened.
+ */
+export function lacksPage(catalogue: SectionCatalogue, route: Route): boolean {
+  if (!route.path.length || ![...ITEM_PAGES, ...(catalogue.tools ?? [])].includes(route.page)) return false;
+  const words = route.path.join('/');
+  const stands = ({ href }: { href: string }): boolean => parseRoute(href).path.join('/') === words;
+  return !catalogue.items().some((item) => stands(item) || item.variants.some(stands)) && !catalogue.has?.(route);
 }
 
 /**

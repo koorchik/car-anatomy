@@ -12,6 +12,7 @@
 import { t } from '../../i18n/t.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
+import { lapTyreOf } from '../../data/lap-tyre.ts';
 import { SUMP_CARS } from '../../data/sump-cars.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
@@ -121,7 +122,7 @@ export class LapScene {
   private readonly gg = new LapGg();
   private readonly map = new LapMap();
   private car = DEFAULT_LAP_CAR;
-  private tyre: TyreId = 'street';
+  private tyre: TyreId = lapTyreOf(DEFAULT_LAP_CAR);
   private point = false;
   private playing = false;
   /** Time on the lap shown, s. */
@@ -195,9 +196,9 @@ export class LapScene {
     this.host.clock(null);
   }
 
-  /** The scene's own keys of the address: the tyres, when not the street ones. */
+  /** The scene's own keys of the address: the tyres, when not the car's own. */
   addressKeys(): Record<string, string | null> {
-    return { t: this.tyre === 'street' ? null : this.tyre };
+    return { t: this.tyre === lapTyreOf(this.car) ? null : this.tyre };
   }
 
   get current(): LapModel | null {
@@ -212,7 +213,8 @@ export class LapScene {
   /** Another car or tyre: the laps are asked for again, the place on the lap kept by its distance. */
   choose(c: { car?: string; tyre?: TyreId }, record = true): void {
     const car = c.car && isLapCar(c.car) ? c.car : this.car;
-    const tyre = c.tyre ?? this.tyre;
+    // A car on its own tyres gives way to another on its own; tyres the visitor chose go with him.
+    const tyre = c.tyre ?? (this.tyre === lapTyreOf(this.car) ? lapTyreOf(car) : this.tyre);
     if (car === this.car && tyre === this.tyre && this.data) {
       // The laps are here already (a link back to the car and tyres shown): its place on the lap is taken now.
       this.land();

@@ -14,6 +14,8 @@ import { panicStory } from '../src/brakes/runs/panic.ts';
 import { heatDuration, newHeatMoment, sampleHeat, type HeatRecord } from '../src/brakes/runs/heat-record.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
+import type { EspRecord } from '../src/brakes/runs/esp-record.ts';
+import { espSceneRunOf } from '../src/data/brake-esp-scene.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from '../src/data/brake-links.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
@@ -31,6 +33,8 @@ import { FULL_PEDAL_G } from '../src/ui/brakes/balance-scene.ts';
 import { BRAKE_DEMOS, brakeDemoAddress, demosOfPage, type BrakeDemoId } from '../src/ui/brakes/demos.ts';
 import { DemoPlayer, type DemoStage } from '../src/ui/brakes/demo-player.ts';
 import * as steps from '../src/ui/brakes/demo-steps.ts';
+import { EspPlayback } from '../src/ui/brakes/esp-playback.ts';
+import { clampEsp, espFactory, espRequest } from '../src/ui/brakes/esp-setup.ts';
 import { FLAT_FACTORY, flatRequest } from '../src/ui/brakes/flat-setup.ts';
 import { HeatFailures } from '../src/ui/brakes/heat-failure.ts';
 import { clampHeat, factoryHeat, heatRequest, heatSpec, type HeatPage } from '../src/ui/brakes/heat-setup.ts';
@@ -60,8 +64,8 @@ function actOf<S extends BrakeSceneId>(id: BrakeDemoId, step: number, scene: S) 
 const reads = (run: number, words: number, digits = 0): void => expect(run.toFixed(digits)).toBe(words.toFixed(digits));
 
 describe('the table', () => {
-  it('has five, each in a scene its page shows, and opens each from its address', () => {
-    expect(BRAKE_DEMOS.map((d) => d.id)).toEqual(['gt3-brakes', 'lost-circuit', 'abs-cycle', 'boiling', 'warped-disc']);
+  it('has six, each in a scene its page shows, and opens each from its address', () => {
+    expect(BRAKE_DEMOS.map((d) => d.id)).toEqual(['gt3-brakes', 'lost-circuit', 'abs-cycle', 'boiling', 'warped-disc', 'same-iron']);
     for (const demo of BRAKE_DEMOS) {
       expect(scenesHere(demo.page), demo.id).toContain(demo.scene);
       const route = parseRoute(brakeDemoAddress(demo));
@@ -99,6 +103,9 @@ describe('the table', () => {
         } else if (act.scene === 'abs') {
           const factory = absFactory(car.id, balance!.tyre);
           expect(clampAbs({ ...factory, ...act.setup }, factory)).toEqual({ ...factory, ...act.setup });
+        } else if (act.scene === 'esp') {
+          const factory = espFactory('fixed', car.id, balance!.tyre);
+          expect(clampEsp({ ...factory, brakes, surface: undefined, ...act.setup }, factory)).toMatchObject({ brakes, ...act.setup });
         } else {
           const heat = heatPage(page);
           expect(clampHeat({ ...factoryHeat(heat), brakes, ...act.setup }, heat)).toEqual({ ...factoryHeat(heat), brakes, ...act.setup });
@@ -279,6 +286,45 @@ describe('one cycle of the ABS', () => {
     expect(clock.t).toBeCloseTo(1.44, 9);
     back();
     expect([clock.state, clock.t]).toEqual(['held', 0.44]);
+  });
+});
+
+describe('the same hardware as the anti-lock', () => {
+  const f = DEMO_FACTS.iron;
+  const factory = espFactory('fixed', BRAKE_PAGE_CAR.fixed, brakePage('fixed')!.balance!.tyre);
+  const setupOf = (step: number) => clampEsp({ ...factory, surface: undefined, ...wornBy('fixed', actOf('same-iron', step, 'esp')), ...actOf('same-iron', step, 'esp').setup }, factory);
+  const playOf = (setup: ReturnType<typeof setupOf>): EspPlayback => {
+    const run = espSceneRunOf(espRequest(setup));
+    while (!run.advance(1000));
+    return new EspPlayback(run.finish() as EspRecord, { x: [1, 1, -1, -1], y: [1, -1, 1, -1] });
+  };
+  const [bare, own, start] = [0, 1, 2].map((i) => playOf(setupOf(i))) as [EspPlayback, EspPlayback, EspPlayback];
+  const top = (play: EspPlayback): number => Math.max(...play.pressures());
+  const dwell = (play: EspPlayback) => play.record.result as Extract<EspRecord['result'], { event: 'dwell' }>;
+
+  it('steers both cars alike, one of them without the unit', () => {
+    expect([setupOf(0).dwellKmh, setupOf(1).dwellKmh]).toEqual([f.kmh, f.kmh]);
+    expect({ ...setupOf(0), brakes: null }).toEqual({ ...setupOf(1), brakes: null });
+    expect([setupOf(0).brakes.esp, setupOf(0).brakes.abs, setupOf(1).brakes.esp]).toEqual([false, true, true]);
+  });
+
+  it('has the turn that is left, the angle and the pressures that the words state', () => {
+    reads(100 * dwell(bare).first, 100 * f.leftBare);
+    reads((180 / Math.PI) * dwell(bare).slip, f.slipBareDeg);
+    expect(top(bare)).toBe(0);
+    reads(Math.abs(100 * dwell(own).first), 100 * f.left);
+    reads((180 / Math.PI) * dwell(own).slip, f.slipDeg);
+    reads(top(own), f.bar);
+  });
+
+  it('starts with the rear left wheel on ice held by the pump, and goes as far as the words say', () => {
+    expect(setupOf(2)).toMatchObject({ surface: 'ice', gasPlace: 'side' });
+    reads(top(start), f.startBar);
+    reads(start.duration, f.seconds);
+    reads(start.wayM, f.wayM);
+    reads(playOf({ ...setupOf(2), brakes: setupOf(0).brakes }).wayM, f.wayBareM);
+    start.at(1);
+    expect(start.now.wheel).toBe(2);
   });
 });
 

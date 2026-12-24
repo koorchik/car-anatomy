@@ -13,7 +13,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { CreepDriver, PathFollower, StraightPath } from './driver.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { pathRoads, RAMP_RAD, rampPaths, type PathEvents } from './road.ts';
 
 export interface CreepOptions {
@@ -37,7 +38,7 @@ export class CreepRun {
   constructor(chassis: Chassis, paths: PathEvents, options: CreepOptions = {}) {
     this.chassis = chassis;
     this.dt = options.dt ?? 0.001;
-    this.car = new FreeCar(chassis, { ...options.car, paths: pathRoads(paths) });
+    this.car = freeCarOf(chassis, { ...options.car, paths: pathRoads(paths) });
     this.driver = new CreepDriver(options.stopAtM, options.speedMs);
     this.hands = new PathFollower(chassis.wheelbaseM, chassis.b);
   }

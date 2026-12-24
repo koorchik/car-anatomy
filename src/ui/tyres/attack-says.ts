@@ -117,10 +117,7 @@ export function firstLapText(first: readonly FirstLap[], runs: readonly SetRun[]
   const rivals = timed.filter((run) => run !== own);
   if (rivals.every((run) => own.best < run.best)) {
     if (rivals.some((run) => own.first > run.first)) says.push(t('Тож перше коло він програє, хоч потім найшвидший.'));
-    else {
-      says.push(t('Але й холодний він тут швидший за решту.'));
-      if (dearest.tyre === 'slick') says.push(t('Справжній холодний слік модель, мабуть, перехвалює.'));
-    }
+    else says.push(t('Але й холодний він тут швидший за решту.'));
   }
   return says.join(' ');
 }

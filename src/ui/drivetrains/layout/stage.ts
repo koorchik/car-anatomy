@@ -48,7 +48,6 @@ const HALF_RADIUS_M = 0.016;
 /** Where a shaft's label may stand, a share of its own height from the middle of the shaft: hung under it first, for a propshaft. */
 const PROP_RISES = [40, -140, 150, -250] as const;
 const HALF_RISE = -140;
-const NONE: readonly number[] = [];
 /** A label's width on the screen, px: near enough to keep two of them apart without measuring the page every frame. */
 const labelWidth = (text: string): number => 14 + 7.5 * text.length;
 /** Units pulled apart no longer stand where the overlays are drawn. */
@@ -367,7 +366,7 @@ export class LayoutStage {
       if (prop) for (const rise of PROP_RISES) tops.push(y + (rise / 100) * LABEL_H);
       // Where a scene draws its own arrows over a halfshaft, its label hangs under it.
       else tops.push(y + ((this.extra ? 60 : HALF_RISE) / 100) * LABEL_H);
-      const top = labelTop(covers, prop ? taken : NONE, left, width, tops);
+      const top = labelTop(covers, taken, left, width, tops);
       const seen = !Number.isNaN(top);
       if (tag.hidden === seen) tag.hidden = !seen;
       if (!seen) return;

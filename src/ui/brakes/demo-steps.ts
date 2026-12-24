@@ -33,8 +33,8 @@ export const DEMO_FACTS = {
     share: 0.629,
     /** The deceleration for which that share is the ideal one, g: beyond it the rear is the first to lock. */
     idealGt4G: 1.05, idealGt3G: 1.25,
-    kmh: 160, spinM: 87, spinDeg: 18,
-    more: 0.7, straightM: 102,
+    kmh: 180, spinM: 109, spinDeg: 52,
+    more: 0.7, straightM: 123,
     wetG: 0.52,
   },
   circuit: {
@@ -46,6 +46,7 @@ export const DEMO_FACTS = {
   abs: { riseS: 0.07, topBar: 62, slip: 0.17, heldBar: 40, againBar: 67, cycles: 6, cycleS: 0.18 },
   boiling: { laps: 8, discC: 829, fluidC: 49, boilsOldC: 155, minutes: 11.5, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 632, peakC: 163 },
   warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.21, kmh: 100, turnsPerS: 15, structureC: 650, discC: 478 },
+  iron: { kmh: 80, leftBare: 0.83, slipBareDeg: 72, bar: 47, left: 0, slipDeg: 7, startBar: 22, seconds: 6, wayM: 44, wayBareM: 14 },
 } as const;
 
 const degrees = (v: number): string => t('{n} °C', { n: num(v) });
@@ -206,7 +207,38 @@ function warped(): BrakeDemoStep[] {
   ];
 }
 
-const STEPS: Readonly<Record<BrakeDemoId, () => BrakeDemoStep[]>> = { 'gt3-brakes': gt3, 'lost-circuit': circuit, 'abs-cycle': abs, boiling, 'warped-disc': warped };
+function iron(): BrakeDemoStep[] {
+  const f = DEMO_FACTS.iron;
+  const step = { mode: 'readable' } as const;
+  return [
+    {
+      title: t('Авто крутить далі'),
+      text: t('Мокра дорога, {kmh} км/год, кермо різко ліворуч і праворуч. ESP вимкнено. Кермо вже прямо, а через секунду лишилося {n} % повороту, і ніс відвернувся від напрямку руху на {deg}°. Педалі гальма ніхто не торкався, тож клапани й насос ABS стоять без діла.', {
+        kmh: num(f.kmh), n: num(100 * f.leftBare), deg: num(f.slipBareDeg),
+      }),
+      act: { scene: 'esp', setup: {}, brakes: (made) => editBrakes(made, { esp: false }) },
+      ...step,
+    },
+    {
+      title: t('Насос тисне сам'),
+      text: t('Той самий маневр з ESP. Насос ABS підіймає тиск у якомусь одному колесі, до {bar} бар, а клапани тримають решту коліс вільними. Через секунду від повороту лишається {n} %, а ніс відхиляється щонайбільше на {deg}°. Нових гальмівних деталей тут немає: додалися датчики повороту й керма та програма.', {
+        bar: num(f.bar), n: num(100 * f.left), deg: num(f.slipDeg),
+      }),
+      act: { scene: 'esp', setup: {} },
+      ...step,
+    },
+    {
+      title: t('І на старті той самий насос'),
+      text: t('Ліві колеса на льоду, праві на сухому, газ у підлозі. Насос пригальмовує заднє колесо, що буксує, з тиском {bar} бар, і більше сили дістається колесу на сухому. За {s} с авто проїжджає {a} м, а без цього лише {b} м. Без ABS підняти тиск в одному колесі було б нічим.', {
+        bar: num(f.startBar), s: num(f.seconds), a: num(f.wayM), b: num(f.wayBareM),
+      }),
+      act: { scene: 'esp', setup: { espEvent: 'gas', gasPlace: 'side' } },
+      ...step,
+    },
+  ];
+}
+
+const STEPS: Readonly<Record<BrakeDemoId, () => BrakeDemoStep[]>> = { 'gt3-brakes': gt3, 'lost-circuit': circuit, 'abs-cycle': abs, boiling, 'warped-disc': warped, 'same-iron': iron };
 const made = new Map<BrakeDemoId, readonly BrakeDemoStep[]>();
 
 export function demoSteps(id: BrakeDemoId): readonly BrakeDemoStep[] {

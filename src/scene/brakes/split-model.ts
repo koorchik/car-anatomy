@@ -7,7 +7,7 @@
 // The page writes the overlays' frame and says the moments; nothing here is worked out.
 
 import type { BrakeSpec } from '../../brakes/spec.ts';
-import type { StopRecord } from '../../brakes/runs/stop-record.ts';
+import type { StopRows } from '../../brakes/runs/stop-record.ts';
 import type { CarBody, CarRecord } from '../../vehicle/car.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import { arrowHeadGeometry, CoupleArcs, overlayMaterial } from '../arrows.ts';
@@ -31,13 +31,13 @@ const OWN_M = 0.16;
 const OTHER_M = 0.12;
 
 export class SplitModel extends BalanceModel {
-  private readonly ground: SplitGround;
+  protected readonly ground: SplitGround;
   private readonly hold: CoupleArcs;
   private readonly holdHead = arrowHeadGeometry();
   private readonly holdMaterial = overlayMaterial(DRIVE_OVERLAY.across);
   private own: PathTrace | null = null;
   private other: PathTrace | null = null;
-  private readonly outline: PathCar;
+  protected readonly outline: PathCar;
 
   constructor(car: CarBody, brakes: BrakeSpec, sides: readonly [left: SurfaceId, right: SurfaceId], { phone = false }: { phone?: boolean } = {}) {
     const ground = new SplitGround(...sides);
@@ -63,7 +63,7 @@ export class SplitModel extends BalanceModel {
   }
 
   /** The stop the car itself makes; null while it is being worked out. */
-  setOwn(record: StopRecord | null, path: readonly PathPoint[] = []): void {
+  setOwn(record: StopRows | null, path: readonly PathPoint[] = []): void {
     this.drop(this.own);
     this.own = null;
     this.setRun(record && new SkidTrails(record, this.wheelsFromCg));

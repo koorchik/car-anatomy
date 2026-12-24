@@ -96,8 +96,10 @@ export interface StepCard {
   /** The buttons besides Back and Next: Close in the head, Again between them. A page's own steps have neither. */
   close?: boolean;
   again?: boolean;
-  /** The counter stands between Back and Next as well, for a sheet too low to keep its head (.demo-card-foot-count). */
+  /** The counter stands between Back and Next as well, for a card too low to keep its name (.demo-card-foot-count). */
   footCounter?: boolean;
+  /** The step's words and what it brings stand in one box, which a card too tall for its window lays out in two columns. */
+  body?: boolean;
 }
 
 /** The card of a step, one look for every kind: the head with its name and counter, the step, the buttons. */
@@ -109,9 +111,9 @@ export function stepCardHtml(card: StepCard): string {
     ? onward.map(({ href, label }, i) => `<a class="btn${i === 0 ? ' primary' : ''}" href="${esc(href)}">${esc(label)}</a>`).join('')
     : button('next', t('Далі'), at === count - 1);
   return `<header class="demo-card-head"><span class="demo-card-name">${esc(card.name)}<span class="demo-card-of"> · <span class="demo-card-count">${esc(card.counter)}</span></span></span>${card.close ? button('close', t('Закрити')) : ''}</header>
-      <h3 class="demo-card-title">${esc(card.title)}</h3>
+      ${card.body ? '<div class="demo-card-body">' : ''}<h3 class="demo-card-title">${esc(card.title)}</h3>
       <p class="demo-card-text">${esc(card.text)}</p>
-      <div class="demo-card-extra"></div>
+      <div class="demo-card-extra"></div>${card.body ? '</div>' : ''}
       ${card.more ?? ''}<footer class="demo-card-foot${onward ? ' onward' : ''}">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${card.footCounter ? `<span class="demo-card-foot-count" aria-hidden="true">${esc(card.counter)}</span>` : ''}${next}</footer>`;
 }
 
@@ -119,7 +121,7 @@ export function stepCardHtml(card: StepCard): string {
 export function demoCardHtml(entry: Pick<DemoEntry, 'title' | 'steps'>, at: number): string {
   const step = entry.steps[at]!;
   const count = entry.steps.length;
-  return stepCardHtml({ name: entry.title, at, count, counter: demoCountLabel(at, count), title: step.title, text: step.text, close: true, again: true });
+  return stepCardHtml({ name: entry.title, at, count, counter: demoCountLabel(at, count), title: step.title, text: step.text, close: true, again: true, footCounter: true, body: true });
 }
 
 export interface DemoElements {
@@ -258,6 +260,7 @@ export class ShellDemos implements DemosControl {
       if (el && el.textContent !== text) el.textContent = text;
     };
     write('.demo-card-count', demoCountLabel(at, count));
+    write('.demo-card-foot-count', demoCountLabel(at, count));
     if (shown) {
       write('.demo-card-title', shown.title);
       write('.demo-card-text', shown.text);

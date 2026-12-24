@@ -71,6 +71,12 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
     if (route.page === 'compare') return { item: layoutOfCar(compareCarOf(route.query))!.id };
     return route.page === 'catalogue' ? locateLayout(route, pages) : null;
   },
+  // A layout whose own page is still to come is raced in the comparison (LayoutPages.enter), and a page's own car may be
+  // named after it, though its address goes without.
+  has: ({ path: [id = '', car] }) => {
+    const page = layoutPage(id);
+    return page !== undefined && (car === undefined || car === page.car);
+  },
   count: () => countOf(pages),
   types: ({ n, of }) => {
     const all = countOf(pages);

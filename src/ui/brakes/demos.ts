@@ -6,7 +6,7 @@ import type { BrakePageId } from '../../data/brake-links.ts';
 import type { BrakeSceneId } from '../../data/brakes.ts';
 import { t } from '../../i18n/t.ts';
 
-export const DEMO_IDS = ['gt3-brakes', 'lost-circuit', 'abs-cycle', 'boiling', 'warped-disc'] as const;
+export const DEMO_IDS = ['gt3-brakes', 'lost-circuit', 'abs-cycle', 'boiling', 'warped-disc', 'same-iron'] as const;
 export type BrakeDemoId = (typeof DEMO_IDS)[number];
 
 export interface BrakeDemo {
@@ -22,6 +22,7 @@ export const BRAKE_DEMOS: readonly BrakeDemo[] = [
   { id: 'abs-cycle', page: 'floating', scene: 'abs', title: () => t('Чому педаль дрижить') },
   { id: 'boiling', page: 'fixed', scene: 'heat', title: () => t('Рідина закипає після фінішу') },
   { id: 'warped-disc', page: 'floating', scene: 'heat', title: () => t('«Поведений» диск') },
+  { id: 'same-iron', page: 'fixed', scene: 'esp', title: () => t('Те саме залізо, що й в ABS') },
 ];
 
 export const demosOfPage = (page: BrakePageId): BrakeDemo[] => BRAKE_DEMOS.filter((d) => d.page === page);

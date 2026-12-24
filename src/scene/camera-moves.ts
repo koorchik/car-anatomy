@@ -71,6 +71,22 @@ export function fitDistance(radius: number, view: FrameView, fitScale: number): 
   return Math.max(heightLimit, widthLimit) * fitScale;
 }
 
+/**
+ * Camera distance at which none of `points` (from the target, scene units) stands past the edges of the free part of the
+ * canvas, seen from `direction`: past its sides, or past its top and bottom too with `all`. What a model shows from there
+ * is not its sphere, which fitDistance goes by: a long one turned towards the camera runs past the sides of a phone held
+ * upright, and a flat one (a car, two brakes side by side) leaves most of a low stage empty.
+ */
+export function outlineDistance(points: readonly THREE.Vector3[], direction: THREE.Vector3, view: FrameView, all: boolean): number {
+  const { width, height, insets } = view;
+  const tan = Math.tan((view.fovDeg * Math.PI) / 360) / height;
+  const halfW = tan * Math.max(120, width - insets.left - insets.right);
+  const halfH = tan * Math.max(60, height - insets.top - insets.bottom);
+  const right = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
+  const up = direction.clone().cross(right);
+  return points.reduce((most, p) => Math.max(most, Math.max(Math.abs(p.dot(right)) / halfW, all ? Math.abs(p.dot(up)) / halfH : 0) + p.dot(direction)), 0);
+}
+
 /** The camera's far plane for anything up to an engine's frame, scene units. */
 export const CAMERA_FAR = 200;
 

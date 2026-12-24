@@ -139,9 +139,9 @@ describe('18. four-wheel drive', () => {
   it('open centre, front axle on ice: on the limit grade plus 2 points the car never climbs, 2 below it does, and locked it climbs the steeper one', () => {
     const ad = sti();
     const limit = iceFrontLimitGrade(ad);
-    // Research §13: about 12–13 % for the STI.
+    // Research §13: about 12–13 % for the STI, on tyres of a μ of 1.0 in place of the site's 1.14.
     expect(limit).toBeGreaterThan(0.1);
-    expect(limit).toBeLessThan(0.15);
+    expect(limit).toBeLessThan(0.16);
     let top = 0;
     frontIceRun(ad, limit + 0.02, 13, undefined, 3, (veh) => (top = Math.max(top, chassisOf(veh).v)));
     expect(top).toBeLessThanOrEqual(0);

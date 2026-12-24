@@ -27,7 +27,7 @@ const LIMITS = {
   loader: 10.9,
   // Three.js and the shell alone are about 240 (docs/superpowers/plans/2026-12-23-architecture.md, the owner's decision 1).
   main: 250,
-  workletRaw: 250,
+  workletRaw: 245,
 };
 
 interface PagePath {

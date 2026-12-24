@@ -73,6 +73,8 @@ export const SUSPENSION_CATALOGUE: SectionCatalogue = {
   },
   items: () => ITEMS,
   locate,
+  // A car the page does not list shows the page's typical corner under that car's name (pages.ts).
+  has: ({ path: [id] }) => ITEMS.some((item) => item.id === id),
   count: suspensionCount,
   types: ({ n, of }) => t('Тип {n} з {of} · усього підвісок {all}', { n, of, all: suspensionCount() }),
   // The scene stays when ← → go to another type, as the section's own arrows kept it.

@@ -34,8 +34,10 @@ import type { Ms, S } from './units.ts';
 const HOLDS_PA = 2e4;
 /** More than this on a hub pushes or drags the wheel, N·m. @source brakes/speed-estimate-limits */
 const PUSHES_NM = 5;
-/** A wheel keeps to the car while their accelerations differ by less than this, m/s²: half of 1 g, where a wheel let go gains speed at 2 g and more even on ice [ours]. @source brakes/speed-estimate-limits */
-const KEEPS_MS2 = 0.5 * G;
+/** A wheel keeps to the car while their accelerations differ by less than this, m/s² [ours]. Less than a wheel let go gains
+ *  on the worst road there is: 0.35 g on slicks on ice, 0.45 g on semi-slicks. At 0.5 g such a wheel, still sliding, was
+ *  taken for one that rolls, and the car's speed went down with its wheels until all four stood. @source brakes/speed-estimate-limits */
+const KEEPS_MS2 = 0.3 * G;
 /** For how long it has to, s, before the car is taken to be no slower than it, and no faster [ours: 10–30 and 30–50 ms, and 0.3–1 g above, change no stop by 1 %]. @source brakes/speed-estimate-limits */
 const SETTLES_S = 0.02;
 /** @source brakes/speed-estimate-limits */

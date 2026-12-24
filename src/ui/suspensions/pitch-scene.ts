@@ -18,7 +18,8 @@ import { PitchModel, type PitchView } from '../../scene/suspension/pitch-model.t
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { antiGeometry, type AntiGeometry } from '../../suspension/anti.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
-import { ChassisSim } from '../../suspension/chassis-sim.ts';
+import type { ChassisSim } from '../../suspension/chassis-sim.ts';
+import { PrescribedSim } from '../../suspension/prescribed-sim.ts';
 import { G } from '../../suspension/forces.ts';
 import {
   copyPitchState, easePitchState, newPitchState, PitchSweep, pitchLimits, rearSplitN, steadyPitch, textbookTransfer,
@@ -317,7 +318,7 @@ export class PitchScene {
     if (hit) return hit;
     const own = rollChassis(rollSpec(design, carId));
     const chassis = anti === 'car' ? own : withAntiDive(own, anti);
-    const sim = new ChassisSim(chassis);
+    const sim = new PrescribedSim(chassis);
     const limits = pitchLimits(chassis, sim);
     const none = withAntiDive(own, 0);
     const ownAnti = antiGeometry(own);
@@ -329,7 +330,7 @@ export class PitchScene {
       if (Math.abs(anti0 - ref) < 1) continue;
       sweeps.push({ sweep: new PitchSweep(ref === 0 ? none : withAntiDive(own, ref), limits), label: t('анти-клювання {pct} %', { pct: String(ref) }), color: ref === 0 ? '#9aa4a8' : '#ece6d6', faint: true });
     }
-    const built: Built = { key, design, carId, own, chassis, anti: antiGeometry(chassis), ownAnti, limits, sim, propshaft, none, noneSim: new ChassisSim(none), sweeps };
+    const built: Built = { key, design, carId, own, chassis, anti: antiGeometry(chassis), ownAnti, limits, sim, propshaft, none, noneSim: new PrescribedSim(none), sweeps };
     if (this.cache.size > 12) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(key, built);
     return built;

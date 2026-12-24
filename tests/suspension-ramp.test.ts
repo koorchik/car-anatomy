@@ -9,7 +9,8 @@ import { CreepRun, rampIndex } from '../src/suspension/articulation.ts';
 import { chassisCore } from '../src/suspension/chassis-core.ts';
 import { buildChassis, CORNERS, type Chassis } from '../src/suspension/chassis.ts';
 import { G } from '../src/suspension/forces.ts';
-import { FreeCar } from '../src/suspension/free-car.ts';
+import type { FreeCar } from '../src/suspension/free-car.ts';
+import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { CREEP_MS } from '../src/suspension/driver.ts';
 import { diagonalDitchPaths, DITCH, EventRoad, pathRoads, RAMP_RAD, rampPaths, type PathEvents } from '../src/suspension/road.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
@@ -65,8 +66,8 @@ describe('the ramp and the ditch as profiles', () => {
 describe('a flat road', () => {
   it('gives the free car bit for bit what it does without profiles', () => {
     const flat = new EventRoad([]);
-    const a = new FreeCar(rwd);
-    const b = new FreeCar(rwd, { paths: { left: flat, right: flat } });
+    const a = freeCarOf(rwd);
+    const b = freeCarOf(rwd, { paths: { left: flat, right: flat } });
     for (const car of [a, b]) car.place(0, 0, 0, 20, 0);
     const [sa, sb] = [new Float64Array(a.snapshotSize()), new Float64Array(b.snapshotSize())];
     for (let k = 0; k < 4000; k++) {
@@ -94,7 +95,7 @@ describe('a flat road', () => {
   it('brakes and turns at speed the same way 0.3 m up, the drag and the patches with it', () => {
     const c = rollChassis(rollSpec(TYPICAL_RWD, null));
     const up: PathEvents['left'] = [{ kind: 'step', atM: -50, heightM: 0.3 }];
-    const cars = [new FreeCar(c), new FreeCar(c, { paths: pathRoads({ left: up, right: up }) })];
+    const cars = [freeCarOf(c), freeCarOf(c, { paths: pathRoads({ left: up, right: up }) })];
     for (const car of cars) {
       car.place(0, 0, 0, 40, 0);
       car.steer = 0.01;

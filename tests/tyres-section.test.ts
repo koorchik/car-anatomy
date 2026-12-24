@@ -39,7 +39,7 @@ Object.assign(body.style, {
   removeProperty: (name: string) => void inline.delete(name),
   getPropertyValue: (name: string) => inline.get(name) ?? '',
 });
-vi.stubGlobal('document', { body, title: '', activeElement: null });
+vi.stubGlobal('document', { body, title: '', activeElement: null, getElementById: () => null });
 vi.stubGlobal('window', { innerWidth: 1440, matchMedia: () => ({ matches: false }) });
 vi.stubGlobal('ResizeObserver', class { observe(): void {} });
 afterAll(() => vi.unstubAllGlobals());
@@ -60,6 +60,7 @@ function context(): SectionContext {
     time: { onChange: () => undefined, refresh: () => undefined, clock: (s: number | null) => (shell.clock = s), factor: 1 },
     view: { onChange: () => undefined, mode: 'xray' },
     status: { card: () => ({ el: element(), set: () => undefined, show: () => undefined }) },
+    demos: { current: null, offer: () => undefined },
     title: { set: (model: { title: string; sub: string }) => Object.assign(shell, { title: model.title, sub: model.sub }) },
     loading: { part: (code: Promise<unknown>) => void shell.asked.push(code) },
     router: { current: parseRoute('#/tyres'), replace: () => undefined, push: () => undefined },

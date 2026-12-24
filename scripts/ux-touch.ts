@@ -87,7 +87,6 @@ export async function swipeParameters(tab: Tab): Promise<string[]> {
 
 /** Where the car's parts will have the row of tools over them once a system's card is open; the engine's first. */
 const UNDER_THE_ROW = `(() => {
-  __app.stage.setOrbit(false);
   const row = document.querySelector('[data-region="tool-row"]').getBoundingClientRect();
   const bottom = innerHeight - Math.min(innerHeight * 0.42, 320) - 6;
   const points = [];
@@ -102,6 +101,9 @@ const UNDER_THE_ROW = `(() => {
 
 /** On the car's overview: the first tap names a system, the second opens its card, and nothing else is pressed. */
 export async function tapSystem(tab: Tab): Promise<string[]> {
+  // The orbit runs out for about a second: a point taken meanwhile has another part under it by the second tap.
+  await read(tab, '__app.stage.setOrbit(false)');
+  await sleep(1500);
   const at = await read<{ x: number; y: number }>(tab, UNDER_THE_ROW);
   if (!at) return ['no part of the car stands where the row of tools comes'];
   await read(tab, `(() => { window.__clicked = []; addEventListener('click', (e) => { if (e.target.id !== 'stage') __clicked.push(e.target.id || e.target.className || e.target.tagName); }, true); })()`);

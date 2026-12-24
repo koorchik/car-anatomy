@@ -15,6 +15,7 @@ import { locale } from './i18n/locale.ts';
 import { begin, bootNotice, reloadsForNewBuild } from './shell/boot.ts';
 import { BootFrame } from './shell/boot-frame.ts';
 import { LoadCount, readSizes, watchChunks } from './shell/boot-progress.ts';
+import { lacksPage } from './shell/catalogue.ts';
 import type { FreezeOptions } from './shell/freeze.ts';
 import { phoneLayout } from './shell/phone.ts';
 import { SECTIONS, sectionEntry } from './shell/registry.ts';
@@ -72,14 +73,18 @@ const tellProgress = (): void => {
 };
 const stopWatching = watchChunks(document.head, chunks, tellProgress);
 
-/** The route's name and text, as soon as their chunk is here. A page without them opens all the same. */
+/**
+ * The route's name and text, as soon as their chunks are here. A page without them opens all the same. An address of no
+ * page (lacksPage) gets no text of another one: the frame keeps the section's name until the shell's card says so.
+ */
 async function textFirst(route: Route): Promise<void> {
   const entry = sectionEntry(route);
   if (entry.id !== route.section) return;
   try {
-    if (entry.text) return frame.text(route, await entry.text(route));
-    const catalogue = await entry.catalogue();
-    const item = catalogue.items().find((one) => one.id === catalogue.locate(route)?.item);
+    const [text, catalogue] = await Promise.all([entry.text?.(route) ?? null, entry.catalogue().catch(() => null)]);
+    if (catalogue && lacksPage(catalogue, route)) return;
+    if (entry.text) return frame.text(route, text);
+    const item = catalogue?.items().find((one) => one.id === catalogue.locate(route)?.item);
     if (item) frame.text(route, { title: item.title() });
   } catch (error) {
     console.error(error);
@@ -133,7 +138,8 @@ const { made, home: beganHome } = await begin({
     const now = address();
     if (now.section !== 'home' && sectionEntry(now).id !== entry.id) throw new Error('left');
     const shellReady = loadShell();
-    // The shell walks the catalogue as soon as it stands (Shell.start). A page without it opens all the same.
+    // The shell walks the catalogue as soon as it stands, and by it tells the address of a page there is from a mistyped
+    // one (Shell.start). A page without it opens all the same.
     const catalogue = entry.catalogue().catch(() => null);
     // The dev server adds a module's styles as it runs: there the section waits for the shell's, so that its own win (CLAUDE.md).
     return Promise.all([shellReady, import.meta.env.DEV ? shellReady.then(() => entry.load(route)) : entry.load(route), catalogue]);

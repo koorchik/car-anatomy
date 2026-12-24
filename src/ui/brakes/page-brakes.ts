@@ -61,7 +61,7 @@ export function brakesB(d: BrakeDesign, b: string | undefined): string | null {
 // ---- A, the brakes remembered ----
 
 /** The scenes' fields of `b` that belong to the car or its driver and so are remembered; the rest are the run's. */
-export const CAR_FIELDS = ['bootKg', 'ebd', 'runoutMm', 'depositMm', 'steers', 'handRate', 'handDelay'] as const;
+export const CAR_FIELDS = ['bootKg', 'ebd', 'runoutMm', 'depositMm', 'steers', 'handRate', 'handDelay', 'espLate'] as const;
 
 /** `b` once the car as the address has it is remembered. */
 export function rememberedB(query: Query): string | null {
@@ -127,7 +127,7 @@ export const SCENE_FIELDS: Readonly<Record<BrakeSceneId, readonly Field[]>> = {
   'mu-split': ['abs', 'yawDelay', 'selectLow'],
   servo: ['shoesR', 'drumMmR', 'pivotMmR', 'cylinderMmR'],
   regen: ['outerMm', 'thicknessMm', 'material', 'booster'],
-  esp: [],
+  esp: ['abs', 'esp'],
 };
 
 const keysOf = (field: Field): readonly string[] => [field, ...ENDS.map((end) => `${field}${end}`)];

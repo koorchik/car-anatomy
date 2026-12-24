@@ -139,6 +139,10 @@ export class PatchScene implements TypeScene {
     this.dirty = true;
   }
 
+  rest(): void {
+    this.sweep = null;
+  }
+
   laidOut(): void {
     this.unsized = true;
   }

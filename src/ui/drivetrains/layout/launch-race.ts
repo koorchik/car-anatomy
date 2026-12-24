@@ -192,7 +192,7 @@ const STEPS: readonly LaunchStep[] = [
   { id: 'crossover', surface: 'dry', words: (race) => ({ title: t('До якої швидкості веде повний'), text: crossoverText(race) }) },
 ];
 
-/** The owner's car of the plan: the GT4 with the twin-clutch box against itself on other axles. */
+/** The GT4 with the twin-clutch box against itself on other axles. */
 const OWNER_CAR = 'porsche-718-cayman-gt4';
 const OWNER: LaunchStep = {
   id: 'owner',

@@ -59,6 +59,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'design.strutDamperF',
       'design.dampers',
+      'design.springNmmF',
+      'design.springNmmR',
       'design.cgHeightMm',
       'design.tyre',
       'design.camberDegF',
