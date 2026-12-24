@@ -123,5 +123,7 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   'Протектор працює': 'The tread works at',
   'Новий протектор': 'New tread',
   'Протектор, що відводить воду': 'Tread that drains water',
+  'Для кола головне тепло: гума гріється коло за колом, а холодна тримає гірше.': 'On a lap it is the heat that matters: the rubber warms lap after lap, and a cold one holds less.',
+  'Подивитися цей тип на час': 'See this type against the clock',
   'Тип, а не марка: у межах одного типу шини різних виробників різняться між собою не менше, ніж сусідні типи.': 'A type, not a brand: within one type the tires of different makers differ no less than neighboring types do.',
 };

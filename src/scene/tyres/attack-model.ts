@@ -190,13 +190,20 @@ export class AttackModel implements SceneModel<AttackFrame> {
     this.tyreType = id;
   }
 
-  /** The ghosts by their colours, at most three: joining one by one as the page has their runs. */
+  /** The ghosts by their colours, at most three. The ones already here stay: a shader nobody uses is built anew, and the page would stop for it. */
   setGhosts(colours: readonly string[]): void {
-    for (const { mesh, material } of this.ghosts) {
+    const wanted = colours.slice(0, GHOST_LANES.length);
+    for (const { mesh, material } of this.ghosts.splice(wanted.length)) {
       mesh.removeFromParent();
       material.dispose();
     }
-    this.ghosts = colours.slice(0, GHOST_LANES.length).map((colour, k) => {
+    this.ghosts = wanted.map((colour, k) => {
+      const here = this.ghosts[k];
+      if (here) {
+        here.material.color.set(colour);
+        here.material.emissive.set(colour);
+        return here;
+      }
       const material = shellGlass(colour, 0.16, 0.75);
       material.emissive.set(colour);
       material.emissiveIntensity = 0.35;
