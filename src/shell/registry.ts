@@ -124,16 +124,19 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
-  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md). The comparison stands alone so far and its
-  // items are the types it can put in its first lane, so it is the catalogue's page. The types' own pages (T2c) take the
-  // items over and make it a tool; the timed laps (T4b) join the tabs after them.
+  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md). The comparison's items are the
+  // types it can put in its first lane, so it is the catalogue's page; the types' own pages (T2c) take the items over and
+  // make it a tool. The laps against the clock are a tool beside it and walk the same types.
   {
     id: 'tyres',
     load: loadTyres,
     openPages: [],
     catalogue: () => withDictionaries(['tyres'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
-    kind: designerOr,
-    pages: [{ key: 'compare', href: '#/tyres' }],
+    kind: (route) => (route.page === 'attack' ? 'tool' : designerOr(route)),
+    pages: [
+      { key: 'compare', href: '#/tyres' },
+      { key: 'attack', href: '#/tyres/attack' },
+    ],
   },
   // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, the
   // stopping distance as a tool beside them, and the designer.

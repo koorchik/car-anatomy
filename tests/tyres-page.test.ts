@@ -28,12 +28,12 @@ const at = (change: Partial<CompareState> = {}): Comparison => compare(allowed({
 const lost = (c: Comparison): string[] => c.lanes.filter((lane) => lane.outcome === 'leaves').map((lane) => lane.type);
 
 describe('the address', () => {
-  it('opens the comparison, alone in its section so far', () => {
+  it('opens the comparison, first in its section and the laps against the clock beside it', () => {
     expect(parseRoute('#/tyres')).toEqual({ section: 'tyres', page: 'compare', path: [], query: {} });
-    // The types' pages and the laps are still to come: their addresses show the card of a missing page.
-    for (const hash of ['#/tyres/winter', '#/tyres/attack']) expect(parseRoute(hash).section, hash).toBe('not-found');
+    // The types' pages are still to come: their addresses show the card of a missing page, as a stranger's under the laps does.
+    for (const hash of ['#/tyres/winter', '#/tyres/attack/winter']) expect(parseRoute(hash).section, hash).toBe('not-found');
     const entry = SECTIONS.find((s) => s.id === 'tyres')!;
-    expect(entry.pages).toEqual([{ key: 'compare', href: '#/tyres' }]);
+    expect(entry.pages).toEqual([{ key: 'compare', href: '#/tyres' }, { key: 'attack', href: '#/tyres/attack' }]);
     expect(SECTIONS.map((s) => s.id).indexOf('tyres')).toBe(SECTIONS.map((s) => s.id).indexOf('suspensions') + 1);
   });
 

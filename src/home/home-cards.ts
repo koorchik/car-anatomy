@@ -15,7 +15,7 @@ import { parseRoute, type Route, type SectionId } from '../shell/routes.ts';
 import { CAR_BODY_SHAPE, type CarLayout } from '../ui/car/car-art.ts';
 
 /** The pictures of the cards (home-art.ts). */
-export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'tyre' | 'brake' | 'oil' | 'stop' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'brake-designer' | 'suspension-designer' | 'car-designer';
+export type ArtId = 'car' | 'how' | 'engine' | 'gearbox' | 'drivetrain' | 'suspension' | 'tyre' | 'laps' | 'brake' | 'oil' | 'stop' | 'cylinder' | 'engine-designer' | 'gearbox-designer' | 'drivetrain-designer' | 'brake-designer' | 'suspension-designer' | 'car-designer';
 
 /** The home page as a route: no section is current, and the menu's links carry no visitor context. */
 export const HOME_ROUTE: Route = { section: 'home', page: 'home', path: [], query: {} };
@@ -105,6 +105,11 @@ const PAGE_LOOKS: Record<string, { title: () => string; text: () => string; art:
     title: () => t('Усередині циліндра'),
     text: () => t('Один циліндр у розрізі: полум’я росте від свічки, тиск штовхає поршень, а точка на графіку йде разом із ним. Посунь іскру й подивись, скільки роботи втрачено.'),
     art: 'cylinder',
+  },
+  'tyres/attack': {
+    title: () => t('Коло на час'),
+    text: () => t('Porsche 718 Cayman GT4 гріє шини коло за колом. Постав тип, тиск і погоду й подивись, на якому колі буде найкращий час і коли гума перегріється.'),
+    art: 'laps',
   },
   'brakes/stop': {
     title: () => t('Гальмівний шлях'),

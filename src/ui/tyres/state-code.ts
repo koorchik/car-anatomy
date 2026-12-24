@@ -30,7 +30,7 @@ export interface TyreSettings {
   readonly tread: Millimetres | null;
 }
 
-interface Range {
+export interface Range {
   readonly min: number;
   readonly max: number;
   readonly step: number;
@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS: TyreSettings = {
 };
 
 /** The nearest step inside a range, written as short as its step; null for no number at all. */
-function onStep(v: unknown, { min, max, step }: Range): number | null {
+export function onStep(v: unknown, { min, max, step }: Range): number | null {
   if (typeof v !== 'number' || !Number.isFinite(v)) return null;
   const inside = Math.min(max, Math.max(min, v));
   return Number((min + Math.round((inside - min) / step) * step).toFixed(1));
