@@ -61,7 +61,7 @@ export class DriveAids {
     this.button = document.createElement('button');
     this.button.type = 'button';
     this.button.className = 'btn brake-cold esp-switch';
-    this.button.title = t('Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено.');
+    this.button.title = t('Стабілізація руху й протибуксувальна: вимкніть і порівняйте. Лампа блимає, коли вони працюють, і світиться, коли їх вимкнено. Це проста ESP нашої моделі, а не система цього авто.');
     this.button.innerHTML = `${LAMP}<span>ESP</span>`;
     this.button.addEventListener('click', () => {
       this.on = !this.on;
