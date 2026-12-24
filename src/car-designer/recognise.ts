@@ -27,7 +27,7 @@ function same(a: unknown, b: unknown, tol: number): boolean {
 
 const without = <T extends object>(o: T, keys: readonly string[]): Partial<T> => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k))) as Partial<T>;
 
-/** A link rounds the crank's pins to a tenth of a degree (designer/codec.ts). */
+/** A link rounds the crank's pins to a tenth of a degree (designer/codec.ts). @source vehicle/same-unit */
 const PIN_DEG = 0.051;
 
 /** The catalogue engine this design is, but for its sump and oil (a build keeps those apart); the donor's own first. */
@@ -42,7 +42,7 @@ export function catalogueEngine(d: Design, car: CarRecord): string | null {
 
 /** The car's part of a gearbox design (rebaseGearbox in evaluate.ts), and what a build keeps apart from the box. */
 const NOT_THE_BOX = ['car', 'engine', 'massKg', 'drive', 'frontShare', 'tyreSize', 'tyre', 'cdA', 'crr', 'factory', 'finalDrive', 'finalPair', 'diff', 'lockDrive', 'lockCoast', 'preloadNm', 'tbr'] as const;
-/** The builder's step of the final drive (controls.ts). */
+/** The builder's step of the final drive (controls.ts). @source vehicle/same-unit */
 const STEP = 0.01;
 
 export interface KnownGearbox {
@@ -70,7 +70,7 @@ export function catalogueGearbox(d: GearboxDesign, car: CarRecord, choices: read
 
 /** The car's part of a chassis design (chassisInCar). */
 const NOT_THE_CHASSIS = ['car', 'massKg', 'frontShare', 'cgHeightMm', 'wheelbaseMm', 'drive', 'tyre'] as const;
-/** Heights are kept in micrometres and come back within a few (tyre-fit.ts SAME_MM). */
+/** Heights are kept in micrometres and come back within a few (tyre-fit.ts SAME_MM). @source vehicle/same-unit */
 const CHASSIS_TOL = 0.005;
 
 /** The catalogue car whose suspension this design is, on whatever tyres it stands; the donor's own first. */

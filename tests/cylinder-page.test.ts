@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { chamberOf, pistonTravel, RAY_COUNT, volumeAt, wallDistances } from '../src/combustion/chamber.ts';
 import { flameOf, newFlame, raySolidAngle } from '../src/combustion/flame.ts';
 import { burntGas } from '../src/combustion/gas.ts';
+import { CYLINDER_ENGINES } from '../src/data/cylinder-engines.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { CrankDegrees } from '../src/shared/units.ts';
@@ -27,7 +28,7 @@ const { enclosedVolume, FlameShape, flameTriangles } = await import('../src/scen
 const { CRANKCASE, momentAt, newMoment, signedAngle, wrapCycle } = await import('../src/scene/cylinder/moment.ts');
 const { CylinderRun, finish } = await import('../src/ui/cylinder/run.ts');
 const { ringAt } = await import('../src/scene/cylinder/knock-ring.ts');
-const { CYLINDER_WALK, cylinderChoice, cylinderWalk, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
+const { cylinderChoice, cylinderWalk, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
 const { cylinderTime, READABLE_CYCLE_S } = await import('../src/ui/cylinder/cylinder-page.ts');
 const { axisStep, closeupTop, CycleChart, pressureTop } = await import('../src/ui/cylinder/charts.ts');
 const { angleFor, arc, onRing } = await import('../src/ui/cylinder/valve-dial.ts');
@@ -398,19 +399,16 @@ describe('the cylinder\'s run', () => {
     expect(shown('#/cylinder/nothing')).toEqual([DEFAULT_CYLINDER, 'unknown']);
   });
 
-  it('walks every layout it can show in a ring, from a variant as from its layout', () => {
-    let id = CYLINDER_WALK[0]!.id;
-    const seen = new Set<string>();
-    for (let i = 0; i < CYLINDER_WALK.length; i++) {
-      seen.add(id);
-      expect(cylinderChoice(parseRoute(`#/cylinder/${id}`)).refused, id).toBeNull();
-      const next = cylinderChoice(parseRoute(cylinderWalk(id).next.href)).id;
-      expect(cylinderChoice(parseRoute(cylinderWalk(next).prev.href)).id).toBe(id);
-      id = next;
-    }
-    expect(seen.size).toBe(CYLINDER_WALK.length);
-    expect(id).toBe(CYLINDER_WALK[0]!.id);
-    expect(cylinderWalk(DEFAULT_CYLINDER)).toEqual(cylinderWalk('i4'));
+  it('walks its own short list in a ring, and brings an engine outside it to either end', () => {
+    const { length } = CYLINDER_ENGINES;
+    CYLINDER_ENGINES.forEach((id, i) => {
+      const { prev, next } = cylinderWalk(id);
+      expect(cylinderChoice(parseRoute(next.href)).id, id).toBe(CYLINDER_ENGINES[(i + 1) % length]);
+      expect(cylinderChoice(parseRoute(prev.href)).id, id).toBe(CYLINDER_ENGINES[(i + length - 1) % length]);
+      expect(cylinderChoice(parseRoute(next.href)).refused, id).toBeNull();
+      expect(cylinderWalk(CYLINDER_ENGINES[(i + 1) % length]!).prev.title, id).toBe(cylinderChoice(parseRoute(`#/cylinder/${id}`)).name);
+    });
+    for (const id of ['i6', 'i6d', 'design/abc']) expect(cylinderWalk(id), id).toEqual({ prev: cylinderWalk(DEFAULT_CYLINDER).prev, next: { ...cylinderWalk(CYLINDER_ENGINES[1]!).prev } });
   });
 
   it('keeps both cycles inside the charts, with the swing of a knock on them', () => {

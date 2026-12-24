@@ -140,47 +140,47 @@ export interface PedalRun {
   maxS: number;
 }
 
-/** The race's launch: 100 km/h and the 100 m strip, both. A launch on ice needs some 30 s for them. */
+/** The race's launch: 100 km/h and the 100 m strip, both. A launch on ice needs some 30 s for them. @source drivetrains/k2-runs */
 export const LAUNCH_RUN: LaunchRun = Object.freeze({ kind: 'launch', toKmh: 100, toM: 100, maxS: 40 });
 
-/** The gas in a turn: half a g at 50 km/h, then the floor with the steering held [our choice]. */
+/** The gas in a turn: half a g at 50 km/h, then the floor with the steering held [our choice]. @source drivetrains/k2-runs */
 export const CIRCLE_RUN: CircleRun = Object.freeze({ kind: 'circle', radiusM: 40, speedKmh: 50, step: Object.freeze({ atS: 1, pedal: 1, hands: 'held' as const }), maxS: 4 });
 /** The research's tight turn (§4.1, §6.1): the rear axle's middle on 6 m, in first gear at a walking pace, where the clutch
  *  of the gearbox pages still slips. */
 export const TIGHT_TURN_RUN: TightTurnRun = Object.freeze({ kind: 'tight-turn', radiusM: 6, speedKmh: 8, coastAtS: null, maxS: 6 });
 
 /** The wheel on a ramp: slower than a walk, as a car goes over an obstacle, and long enough past the lifted wheel to see that
- *  it goes on [our choice]. */
+ *  it goes on [our choice]. @source drivetrains/k2-runs */
 export const RAMP_RUN: RampRun = Object.freeze({ kind: 'ramp', footM: 0.4, heightM: 1, speedKmh: 1, brake: null, pastM: 0.3, standsS: 3, maxS: 25 });
 
-/** Two fifths of the pedal, a brisk start in town, for as long as the box takes through its lower gears [our choice]. */
+/** Two fifths of the pedal, a brisk start in town, for as long as the box takes through its lower gears [our choice]. @source drivetrains/k2-runs */
 export const PEDAL_RUN: PedalRun = Object.freeze({ kind: 'pedal', pedal: 0.4, maxS: 12 });
 
 /** Seconds between samples of the record: a frame of a 60 Hz picture. */
 export const K2_SAMPLE_S = 1 / 60;
-/** The run's step, s; the stiffest drivetrain steps at its own stable step if that is shorter. */
+/** The run's step, s; the stiffest drivetrain steps at its own stable step if that is shorter. @source drivetrains/numerics */
 export const K2_STEP_S = 1 / 3000;
-/** Steps of one portion: some 10–30 ms on a desktop, within the plan's 50 ms on a machine half as fast. */
+/** Steps of one portion: some 10–30 ms on a desktop, within the plan's 50 ms on a machine half as fast. @source drivetrains/numerics */
 export const K2_PORTION = 400;
-/** The engine settles at idle on the standing car for this long before the driver takes over, s. */
+/** The engine settles at idle on the standing car for this long before the driver takes over, s. @source drivetrains/numerics */
 const IDLE_S = 0.5;
 /** The launch brakes from its own stop speed; a recorded run ends first. */
 const NEVER_KMH = 1e3;
 const HUNDRED = 100 / 3.6;
 const STRIP_M = 100;
-/** A circle whose speed the car does not reach in this time starts its record as it is, s. */
+/** A circle whose speed the car does not reach in this time starts its record as it is, s. @source drivetrains/numerics */
 const GATHER_MAX_S = 40;
 /** Sideways to its way by more than this, rad, the car has spun [our choice: no driver brings it back]. */
 export const SPUN_RAD = Math.PI / 4;
-/** The understeer angle of a car slower than this is read at it, m/s, as skidpad.ts has it. */
+/** The understeer angle of a car slower than this is read at it, m/s, as skidpad.ts has it. @source drivetrains/numerics */
 export const UNDERSTEER_MIN_MS = 0.1;
 /** A car that stands on the ramp has settled on its springs after this long without moving, s: what the record ends on is
- *  held on the screen, and must not be a moment of a swing. */
+ *  held on the screen, and must not be a moment of a swing. @source drivetrains/numerics */
 const SETTLED_S = 0.5;
 /** Some cars never settle: where the spinning wheel just grazes the road, each touch pushes all four through the open gears
- *  and rocks the car by a few millimetres (the Land Cruiser). It has stood long enough after this much more, s. */
+ *  and rocks the car by a few millimetres (the Land Cruiser). It has stood long enough after this much more, s. @source drivetrains/numerics */
 const ROCKS_S = 5;
-/** Below this a rolling car has stopped, m/s. */
+/** Below this a rolling car has stopped, m/s. @source drivetrains/numerics */
 const STILL_MS = 0.02;
 
 /** The car of a drive (drivelineDrive) on its chassis (buildChassis), with its engine's simulation. `tyre` gives each axle a tyre of its own; absent: the drivetrain's on all wheels. */

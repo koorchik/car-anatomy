@@ -25,6 +25,9 @@
 //   does, since a locked tyre slides at less than its peak and would stay locked (a V12 in the Civic locked its fronts).
 // - Brakes that heat (brake-feel.ts, brakes plan, stage B7a): the driver presses for the force that cold brakes would
 //   give, harder as less comes, and once the whole pedal does not bring the plan's deceleration, brakes earlier.
+// - Tyres that warm (src/tyres/car-heat.ts, tyres plan, stage T5a): the driver knows how much of their friction the four
+//   hold on average and plans the corners and the braking for that, since a cold slick took the GT4 off the road on the
+//   plan of a warm one. The straights stay as they are: the engine, not the tyres, sets the speed there.
 // - Gears: up at the quasi-static model's shift speed, down when the gear below would turn the engine at most
 //   DOWN_SHARE of its own shift speed. The auto clutch shifts; the driver lifts for an upshift and the rev matching blips
 //   a downshift.
@@ -73,40 +76,52 @@ export interface LapDriverSpec {
   torqueNm: number[];
 }
 
-/** The pace the visitor may choose (the plan's 70–100 %). */
+/** The pace the visitor may choose (the plan's 70–100 %). @source vehicle/lap-driver */
 export const PACE_RANGE: readonly [number, number] = [0.7, 1];
-/** The pace a drive starts at: the plan's acceptance runs at 90 %. */
+/** The pace a drive starts at: the plan's acceptance runs at 90 %. @source vehicle/lap-driver */
 export const DEFAULT_PACE = 0.9;
 
-/** The driver's gains and shares [our choice, not a measured driver]. */
+/** The driver's gains and shares [our choice, not a measured driver]. @source vehicle/lap-driver */
 const PREVIEW_S = 0.35;
 /** The share of the skidpad's limit a corner is taken at [our choice: a margin for the line, the kerbs of a hairpin
- *  that the skidpad's wide circle does not have, and the power through it]. */
+ *  that the skidpad's wide circle does not have, and the power through it]. @source vehicle/lap-driver */
 const CORNER_SHARE = 0.9;
 /** The curvature the plan reads is the largest within this distance either way, m: the driver brakes for a corner's
- *  tightest part before it gets there and keeps the speed down through it. */
+ *  tightest part before it gets there and keeps the speed down through it. @source vehicle/lap-driver */
 const CORNER_SPAN_M = 6;
+/** @source vehicle/lap-driver */
 const SPEED_GAIN = 2;
+/** @source vehicle/lap-driver */
 const SPEED_INTEGRAL = 0.6;
+/** @source vehicle/lap-driver */
 const INTEGRAL_LIMIT = 2;
+/** @source vehicle/lap-driver */
 const GRIP = 0.95;
+/** @source vehicle/lap-driver */
 const BRAKE_GRIP = 0.95;
 /** Braking slip past which the ideal ABS lets the wheel go for a step [our choice: past a road tyre's peak, about
- *  0.1–0.15, short of a lock]. */
+ *  0.1–0.15, short of a lock]. @source vehicle/lap-driver */
 const ABS_SLIP = 0.2;
+/** @source vehicle/lap-driver */
 const DOWN_SHARE = 0.8;
-/** Below this asked deceleration the engine's own drag does the job, m/s²: no brake. */
+/** Below this asked deceleration the engine's own drag does the job, m/s²: no brake. @source vehicle/lap-driver */
 const COAST = 0.6;
-/** Road-wheel steer the driver takes as the front's limit, rad, and how much speed it backs off per radian past it. */
+/** Road-wheel steer the driver takes as the front's limit, rad, and how much speed it backs off per radian past it.
+ * @source vehicle/lap-driver */
 const STEER_FREE = (14 * Math.PI) / 180;
+/** @source vehicle/lap-driver */
 const BACK_OFF = 2;
-/** The least share of the profile the backing off leaves, and the time to come back from it to the profile, s. */
+/** The least share of the profile the backing off leaves, and the time to come back from it to the profile, s.
+ * @source vehicle/lap-driver */
 const BACK_OFF_LEAST = 0.6;
+/** @source vehicle/lap-driver */
 const RECOVER_S = 1.5;
-/** A pedal the visitor holds past this is theirs. */
+/** A pedal the visitor holds past this is theirs. @source vehicle/lap-driver */
 const PRESSED = 0.02;
+/** The driver plans anew once the tyres hold this much more or less than the plan counts on: half a percent of speed in a corner. @source vehicle/driver-tyre-step */
+const TYRES_CHANGED = 0.01;
 /** The start line: a lap ends where the car goes from the last LINE_M metres to the first, once it has been round:
- *  past the lap's middle third since the line, so backing over the line and driving on is no lap. */
+ *  past the lap's middle third since the line, so backing over the line and driving on is no lap. @source vehicle/lap-driver */
 const LINE_M = 40;
 
 /** The brakes under the driver's foot when they are the car's own (src/brakes/live.ts): what the foot knows of them cold. */
@@ -130,6 +145,7 @@ export function declutched(control: Pick<ManualControl, 'phase' | 'clamp' | 'tar
   return control.phase !== 'engaged' || control.clamp < 1 || control.target !== control.sleeve;
 }
 
+/** @source vehicle/lap-driver */
 export class LapDriver {
   readonly spec: LapDriverSpec;
   private readonly road: RoadChassis;
@@ -162,6 +178,9 @@ export class LapDriver {
   /** The pace the plan was worked out for, the deceleration it counted on, m/s², and the plan's lap time, s. */
   private planned = Number.NaN;
   private plannedGive = Number.NaN;
+  /** The mean share of their friction the driver counts on the tyres for: 1 on tyres that do not warm. */
+  tyres = 1;
+  private plannedTyres = Number.NaN;
   planLapS = 0;
   /** What the tyres allow, read off the wheels' bus right after a step (afterStep), as in launch-driver.ts. */
   private grip = Number.POSITIVE_INFINITY;
@@ -200,10 +219,13 @@ export class LapDriver {
   /** Works the plan out for the pace now, in place (see the head of the file). */
   private replan(): void {
     const give = this.feel?.give ?? Number.POSITIVE_INFINITY;
-    if (this.planned === this.pace && this.plannedGive === give) return;
+    if (this.planned === this.pace && this.plannedGive === give && this.plannedTyres === this.tyres) return;
     this.planned = this.pace;
     this.plannedGive = give;
-    const { v, kappa, lateralLimit, brakeDecel } = this.spec;
+    this.plannedTyres = this.tyres;
+    const { v, kappa } = this.spec;
+    const lateralLimit = this.spec.lateralLimit * this.tyres;
+    const brakeDecel = this.spec.brakeDecel * this.tyres;
     const plan = this.plan;
     const n = v.length;
     const ds = this.road.track!.spec.ds;
@@ -227,6 +249,19 @@ export class LapDriver {
     let time = 0;
     for (let i = 0; i < n; i++) time += (2 * ds) / Math.max(0.5, plan[i]! + plan[(i + 1) % n]!);
     this.planLapS = time;
+  }
+
+  /** What the tyres hold now, on average, once it is noticeably another figure than the plan has. */
+  private feelTyres(): void {
+    const heat = this.road.car.heat;
+    let holds = 1;
+    if (heat?.on) {
+      holds = 0;
+      for (let i = 0; i < WHEELS; i++) holds += heat.share[i]! / WHEELS;
+    }
+    if (holds === this.tyres || (heat?.on && Math.abs(holds - this.tyres) < TYRES_CHANGED)) return;
+    this.tyres = holds;
+    this.replan();
   }
 
   /** The plan's speed at distance s, m/s, interpolated. */
@@ -291,6 +326,7 @@ export class LapDriver {
       this.lapStart = time;
     }
     this.wideNow = Math.max(this.wideNow, Math.abs(this.offset));
+    this.feelTyres();
 
     const req = this.request;
     req.throttle = undefined;
@@ -366,7 +402,7 @@ export class LapDriver {
       const own = brake > 0 && !visitorGas && !visitorBrake && asked < -COAST;
       const { massKg } = sp;
       if (own) this.feel.press(this.brakes!.forceAt(brake) / massKg, -road.ax, this.trembles || this.brakes!.trembles, dt);
-      else if (this.feel.release(this.brakes!.forceAt(1) / massKg, sp.brakeDecel * this.pace * this.pace, -road.ax, dt)) this.replan();
+      else if (this.feel.release(this.brakes!.forceAt(1) / massKg, sp.brakeDecel * this.tyres * this.pace * this.pace, -road.ax, dt)) this.replan();
     }
     if (visitorGas || visitorBrake) {
       this.phase = 'visitor';
@@ -394,7 +430,7 @@ export class LapDriver {
 
   /** The share of the plan's braking that the driver still counts on: 1 while the brakes give what is asked. */
   get counted(): number {
-    const full = this.spec.brakeDecel * this.pace * this.pace;
+    const full = this.spec.brakeDecel * this.tyres * this.pace * this.pace;
     return this.feel ? Math.min(1, this.feel.give / full) : 1;
   }
 
@@ -456,7 +492,7 @@ export class LapDriver {
     return this.spec.lapTimeS / this.pace;
   }
 
-  static readonly SNAPSHOT = 19 + WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT + BrakeFeel.SNAPSHOT;
+  static readonly SNAPSHOT = 20 + WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT + BrakeFeel.SNAPSHOT;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = this.pace;
@@ -482,7 +518,8 @@ export class LapDriver {
     const rest = o + 18 + WHEELS + REQUEST_SIZE;
     this.split.snapshot(out, rest);
     out[rest + LapSplit.SNAPSHOT] = this.trembles ? 1 : 0;
-    this.feel?.snapshot(out, rest + LapSplit.SNAPSHOT + 1);
+    out[rest + LapSplit.SNAPSHOT + 1] = this.tyres;
+    this.feel?.snapshot(out, rest + LapSplit.SNAPSHOT + 2);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -504,7 +541,8 @@ export class LapDriver {
     this.backOff = from[o + 15]!;
     const rest = o + 18 + WHEELS + REQUEST_SIZE;
     this.trembles = from[rest + LapSplit.SNAPSHOT] === 1;
-    this.feel?.restore(from, rest + LapSplit.SNAPSHOT + 1);
+    this.tyres = from[rest + LapSplit.SNAPSHOT + 1]!;
+    this.feel?.restore(from, rest + LapSplit.SNAPSHOT + 2);
     this.replan();
     this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
     this.halfway = from[o + 16 + WHEELS] === 1;

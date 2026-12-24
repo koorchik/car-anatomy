@@ -50,6 +50,7 @@ export function springUnderLoad(s: SpringAtDesign, staticN: number): SpringUnder
 /**
  * Natural frequency of a mass on the spring alone (no tyre, motion ratio 1), Hz, when the mass changes from the design's
  * `designKg` to `kg`: the springs scene's curve.
+ * @source suspension/gas-spring
  */
 export function frequencyAtLoad(type: SpringType, levelled: boolean, designKg: number, designHz: number, kg: number, g = 9.81): number {
   const rateNm = designKg * (2 * Math.PI * designHz) ** 2;

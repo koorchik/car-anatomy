@@ -390,7 +390,7 @@ body.section-tyres .hint {
   }
 }
 
-@media (min-width: 861px) and (min-height: 501px) and (max-height: 800px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 860px) {
   .ty-bend {
     top: calc(var(--title-bottom, 200px) + var(--status-cards-h, 0px) + var(--s-2) + var(--s-1));
     bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-3) + var(--s-2));
@@ -398,6 +398,111 @@ body.section-tyres .hint {
 
   .ty-legend {
     display: none;
+  }
+}
+
+/* The buttons of the title take one line: a second would come off the bend. */
+@media (min-width: 861px) and (min-height: 501px) {
+  body.section-tyres .title-shared {
+    flex-flow: row wrap;
+  }
+
+  body.section-tyres .title-shared > :not(.item-nav, .page-actions) {
+    flex-basis: 100%;
+  }
+}
+
+/* A tablet on its side: the chain stands in the corner beside the title, a line an effect, and the bend gets its height. */
+@media (min-width: 1000px) and (max-width: 1199px) and (min-height: 501px) and (max-height: 860px) {
+  body.section-tyres .status-cards {
+    top: calc(var(--top-h) + var(--s-1));
+    /* Past the page's name, whose letters grow with the window. */
+    left: calc(var(--left-w, 0px) + 18px + max(350px, 34vw) + var(--s-2));
+  }
+
+  body.section-tyres .status-card[data-card='tyre-chain'] {
+    padding-block: 2px;
+  }
+
+  body.section-tyres .status-card[data-card='tyre-chain'] .ty-chain {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  body.section-tyres .status-card[data-card='tyre-chain'] .ty-chain li::before,
+  body.section-tyres .status-card[data-card='tyre-chain'] .ty-pic {
+    display: none;
+  }
+
+  body.section-tyres .status-card[data-card='tyre-chain'] .ty-chain li {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  body.section-tyres .status-card[data-card='tyre-chain'] .ty-chain :is(b, small) {
+    display: inline;
+    margin-right: var(--s-1);
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  body.section-tyres .status-card[data-card='tyre-chain'] .ty-chain-note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 12px;
+  }
+
+  .ty-bend {
+    top: calc(var(--title-bottom, 200px) + var(--s-2));
+  }
+}
+
+/* A low laptop, where a bend under the title and over the words would be a sliver: it stands beside them, from the top
+ * bar to the dash, with the chain over it. */
+@media (min-width: 1200px) and (min-height: 501px) and (max-height: 860px) {
+  .section-tyres {
+    --ty-words-w: 510px;
+  }
+
+  body.section-tyres .status-cards {
+    top: calc(var(--top-h) + var(--s-2));
+    left: calc(var(--left-w, 0px) + 18px + var(--ty-words-w) + var(--s-3));
+  }
+
+  body.section-tyres .status-card[data-card='tyre-chain'] .ty-chain {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-1) 22px;
+  }
+
+  body.section-tyres .status-card[data-card='tyre-chain'] .ty-chain li:nth-child(3)::before {
+    content: none;
+  }
+
+  .ty-bend {
+    top: calc(var(--top-h) + var(--s-2));
+    display: grid;
+    grid-template: 1fr auto auto / var(--ty-words-w) minmax(0, 1fr);
+    gap: var(--s-1) var(--s-3);
+    bottom: calc(var(--dash-h) + var(--s-3));
+    /* Its first column lies over the title and the tool row. */
+    pointer-events: none;
+  }
+
+  .ty-picture {
+    grid-area: 1 / 2 / 4 / 3;
+    margin-top: calc(var(--status-cards-h, 0px) + var(--s-1));
+    pointer-events: auto;
+  }
+
+  .ty-verdict {
+    grid-area: 2 / 1;
+  }
+
+  .ty-reason {
+    grid-area: 3 / 1;
+    margin-bottom: calc(var(--tool-row-h, 60px) + var(--s-2));
   }
 }
 

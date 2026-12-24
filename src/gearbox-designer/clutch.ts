@@ -25,18 +25,22 @@ import type { GearboxDesign } from './design.ts';
 import { axleGripN, clutchKineticNm, designClutches, type DesignVehicle } from './vehicle.ts';
 
 const RPM = 30 / Math.PI;
-/** Engine speed of the standard launch, rpm (gearbox plan). */
+/** Engine speed of the standard launch, rpm (gearbox plan). @source gearboxes/launch-heat */
 export const LAUNCH_RPM = 2000;
-/** A clutch's usual margin over the engine's peak torque (research §6: 1.2–1.5); below it the plan's diagnosis warns. */
+/** A clutch's usual margin over the engine's peak torque (research §6: 1.2–1.5); below it the plan's diagnosis warns. @source gearboxes/dry-clutch */
 export const CLUTCH_MARGIN = 1.2;
-/** Pressure plate under the facing: thickness, mm, density, kg/m³, and specific heat, J/(kg·K) [estimates: cast iron]. */
+/**
+ * Pressure plate under the facing: thickness, mm, density, kg/m³, and specific heat, J/(kg·K) [estimates: cast iron].
+ * @source gearboxes/clutch-heat
+ */
 const PLATE = { thicknessMm: 15, density: 7200, heat: 460 };
 
-/** Full starts one after another: one every so many seconds [estimate: pull away, stop, pull away again]. */
+/** Full starts one after another: one every so many seconds [estimate: pull away, stop, pull away again]. @source gearboxes/launch-heat */
 export const LAUNCH_EVERY_S = 15;
 /**
  * Plate temperature at which the facing gives way, °C: an organic one loses its friction past about 260 °C (US 4951793,
  * research §6); a ceramic one stands more [estimate].
+ * @source gearboxes/facing-limit
  */
 export const FACING_LIMIT_C = { organic: 260, ceramic: 450 } as const;
 
@@ -61,6 +65,7 @@ export interface ClutchFigures {
  * The clutch's figures. `first` is first gear's input speed per wheel speed with its efficiency, `mDown` its equivalent
  * mass with the engine side standing (evaluate.ts), `inputInertia` the gearbox's input side with the clutch disc, `firingPerRev` the firing
  * events per crank revolution.
+ * @source gearboxes/launch-heat
  */
 export function clutchFigures(
   d: GearboxDesign, v: DesignVehicle, first: { overall: number; efficiency: number; mDown: number }, inputInertia: number, firingPerRev: number,

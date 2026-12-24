@@ -32,6 +32,8 @@ export interface HybridCar {
   battery: BatteryDef;
   control: ThsFigures;
   sources: readonly Source[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary: readonly Source[];
   /** Field paths not confirmed against a source. */
-  unverified: string[];
+  unverified: readonly string[];
 }

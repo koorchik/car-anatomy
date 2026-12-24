@@ -86,7 +86,8 @@ describe('knock', () => {
     expect(twelve('ai95')).toBeGreaterThan(twelve('ai98'));
     expect(twelve('ai95')).toBeGreaterThan(twelve('ai95', 3000));
     expect(twelve('ai95', 3000)).toBeGreaterThan(twelve('ai95', 6000));
-    const boosted = (boostBar: number, rpm: number): number => retard({ charger: 'roots', boostBar, intercooler: 0.8, compression: 9.5 }, rpm);
+    const boosted = (boostBar: number, rpm: number): number => retard({ charger: 'roots', boostBar, intercooler: 0.67, compression: 9.5 }, rpm);
+    // 0.67 at the rev limit is 0.8 at the 2000 rpm the first three ask about (coolerEffectiveness).
     // Close to what a boosted engine of 9.5 : 1 lives with on A-95: 13° at 0.4 bar, 23° at 0.8, less at 3500 rpm.
     expect(boosted(0.4, 2000)).toBeGreaterThanOrEqual(7);
     expect(boosted(0.8, 2000)).toBeGreaterThanOrEqual(17);
@@ -118,12 +119,12 @@ describe('knock', () => {
 
 describe('a spark off its best timing', () => {
   it('costs what MIT measured: 1 % at 6° late and 5 to 10 % at 17°, and less early', () => {
-    expect(1 - timingKept(6)).toBeGreaterThan(0.005);
-    expect(1 - timingKept(6)).toBeLessThan(0.02);
-    expect(1 - timingKept(17)).toBeGreaterThan(0.05);
-    expect(1 - timingKept(17)).toBeLessThan(0.11);
-    expect(1 - timingKept(-10)).toBeGreaterThan(0.01);
-    expect(1 - timingKept(-10)).toBeLessThan(0.03);
+    expect(1 - timingKept(6, 45)).toBeGreaterThan(0.005);
+    expect(1 - timingKept(6, 45)).toBeLessThan(0.02);
+    expect(1 - timingKept(17, 45)).toBeGreaterThan(0.05);
+    expect(1 - timingKept(17, 45)).toBeLessThan(0.11);
+    expect(1 - timingKept(-10, 45)).toBeGreaterThan(0.01);
+    expect(1 - timingKept(-10, 45)).toBeLessThan(0.03);
   });
 
   it('heats the exhaust by what the piston did not take, whoever set it late', () => {

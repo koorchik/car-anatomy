@@ -112,7 +112,8 @@ describe('the modes of the GR-Four', () => {
     let slipping = 0;
     // A tenth of a second after the ice the shafts have swung out; while the front rims run ahead of the rear ones the plates slip.
     for (let i = Math.round((r.script.atS + 0.1) / r.sampleS); i < r.samples; i++) {
-      if (front(i) < 1.1) continue;
+      // At the ends of a slide the plates break loose or grip within the sample: only its middle has their law.
+      if (Math.min(front(i - 1), front(i), i + 1 < r.samples ? front(i + 1) : 0) < 1.1) continue;
       slipping++;
       expect(Math.abs(r.hungNm[i]! / r.holdNm[i]! - 1), `${i}`).toBeLessThan(0.06);
     }
@@ -214,7 +215,9 @@ describe('the words of the scene', () => {
       const text = stepResult({ script: s, hung, four: four!, facts: f, lag: lagMark(record, four!.lagS), other: { name: other.label(), facts: o } });
       expect(text).not.toMatch(/NaN|undefined|\{/);
       const said = [...text.matchAll(/−?\d[\d\s]*(?:,\d+)?/g)].map((m) => num(m[0]));
-      const near = (value: number, digits = 0): void => expect(said, `${choice.id}: ${text}`).toContain(Number(value.toFixed(digits)));
+      // Rounded either way: the words and toFixed part over a half (2.15 is «2,2» and 2.1).
+      const near = (value: number, digits = 0): void =>
+        expect(said.some((n) => Math.abs(n - value) <= 0.5 * 10 ** -digits + 1e-9), `${choice.id}, ${value}: ${text}`).toBe(true);
       if (s.step === 'brake') [f, o].forEach(({ endRims }) => endRims.forEach((rim) => near(100 * Math.max(0, rim))));
       else if (four!.centre === 'viscous') {
         near(f.hungNm);

@@ -66,9 +66,11 @@ export interface GearboxEffect {
   size: number;
 }
 
+/** @source gearboxes/sensitivity */
 const rpmText = (v: number): string => (Math.round(v / 50) * 50).toLocaleString(numberLocale);
 const dbText = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
+/** @source gearboxes/sensitivity */
 function describe(before: GearboxMetric, after: GearboxMetric): GearboxEffect | null {
   const a = before.value;
   const b = after.value;
@@ -102,7 +104,7 @@ export function compareGearboxMetrics(before: GearboxMetric[], after: GearboxMet
   return out.sort((x, y) => y.size - x.size);
 }
 
-/** Values to try instead of the current one, each with how to say it. */
+/** Values to try instead of the current one, each with how to say it. @source gearboxes/sensitivity */
 export function controlTries(d: GearboxDesign, c: GearboxControl, share = 0.1): Array<{ patch: Partial<GearboxDesign>; label: string }> {
   if (c.kind === 'choice') return c.options(d).filter(([value]) => value !== c.get(d)).map(([value, label]) => ({ patch: c.patch(d, value), label }));
   const value = d[c.key];
@@ -122,7 +124,7 @@ export interface GearboxCause {
   effect: GearboxEffect;
 }
 
-/** What moves one metric the most, for this box, from where it stands. */
+/** What moves one metric the most, for this box, from where it stands. @source gearboxes/sensitivity */
 export function gearboxCausesOf(d: GearboxDesign, metricId: string, controls: GearboxControl[], limit = 5): GearboxCause[] {
   const base = gearboxSnapshot(d).find((m) => m.id === metricId);
   if (!base) return [];
@@ -141,7 +143,7 @@ export function gearboxCausesOf(d: GearboxDesign, metricId: string, controls: Ge
   return found.sort((a, b) => b.effect.size - a.effect.size).slice(0, limit);
 }
 
-/** A preview of moving one control, without moving it. */
+/** A preview of moving one control, without moving it. @source gearboxes/sensitivity */
 export function previewGearboxEffects(d: GearboxDesign, patch: Partial<GearboxDesign>, limit = 5): GearboxEffect[] {
   return compareGearboxMetrics(gearboxSnapshot(d), gearboxSnapshot(editGearboxDesign(d, patch))).slice(0, limit);
 }

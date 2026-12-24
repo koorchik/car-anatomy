@@ -30,14 +30,18 @@ import { AERO_HEIGHT_ESTIMATE_M } from '../wheel-forces.ts';
 export type TypicalFront = 'macpherson' | 'double-wishbone';
 export type TypicalRear = 'double-wishbone' | 'multilink' | 'semi-trailing' | 'swing-axle' | 'twist-beam' | 'live-axle';
 
-/** Bar sizes of a typical car: the twisting section between bushes 0.5 m inside the track, the arms 0.2 m long. */
+/** Bar sizes of a typical car: the twisting section between bushes 0.5 m inside the track, the arms 0.2 m long.
+ *  @source suspension/typical-bars */
 const BAR_ARM_M = 0.2;
+/** @source suspension/typical-bars */
 const BAR_INSIDE_TRACK_M = 0.5;
 
-/** Damping ratio of the typical cars: the «comfort» preset of the bump scene (OptimumG). */
+/** Damping ratio of the typical cars: the «comfort» preset of the bump scene (OptimumG).
+ *  @source suspension/typical-corner */
 const TYPICAL_ZETA = 0.25;
 
-/** Final drive of a typical car: an estimate, it only scales a live axle's propshaft torque. */
+/** Final drive of a typical car: an estimate, it only scales a live axle's propshaft torque.
+ *  @source suspension/typical-corner */
 export const TYPICAL_FINAL_DRIVE = 3.5;
 
 export interface ChassisIntent {
@@ -145,6 +149,7 @@ export function chassisOf(it: ChassisIntent): ChassisSpec {
  * Where a typical bar's left drop link meets the wheel side: on the strut tube 0.15 m above its lower point; on a
  * double wishbone's lower arm three quarters of the way out; below the wheel centre on a five-link knuckle; beside the
  * wheel on a pivot arm, a twist beam's arm or a solid axle. Estimates.
+ * @source suspension/typical-bars
  */
 export function barLinkOf(spec: AxleSpec<AnyAxleLinkage>): { link: Vec3; on?: string } {
   const W = spec.wheelCentre;

@@ -1,9 +1,14 @@
 {"searched":["powerRpm"],"read":"2026-12-23","note":"Buick's own rating, transcribed by a club: 4400 against the site's 4200. No Jeep document was opened.","near":["buick/general-specifications-for-the-198-and-225-cubic-inch-v-6"]}
 {"searched":["torqueNm"],"read":"2026-12-23","note":"225 lb-ft = 305 N.m for Buick; the site's 319 is 235 lb-ft, the figure hobby sites give for Jeep.","near":["buick/general-specifications-for-the-198-and-225-cubic-inch-v-6"]}
-{"searched":["design.rpmLimit","design.fuel","firing.intervals","design.fuelSystem"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
-{"searched":["powerRpm","design.rpmLimit","design.fuelSystem"],"read":"2026-12-23"}
+{"searched":["design.rpmLimit","design.fuel","firing.intervals","systems.fuelSystem"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
+{"searched":["powerRpm","design.rpmLimit","systems.fuelSystem"],"read":"2026-12-23"}
 {"searched":["torqueNm"],"read":"2026-12-23","note":"Not the Jeep: the 1964 AMA form of the Buick 225 V-6 gives 225 lb-ft at 2400, 155 hp, 9.0:1."}
 {"searched":["design.fuel"],"read":"2026-12-23","note":"The 1964 AMA form of the same Buick 225 asks for “Regular”; no Jeep paper found."}
 {"searched":["firing.intervals"],"read":"2026-12-23","note":"The 1964 AMA form of the Buick 225 gives the order 1-6-5-4-3-2; the intervals are not printed."}
 {"field":"design.compression","found":9,"unit":":1","doc":"buick/general-specifications-for-the-198-and-225-cubic-inch-v-6","also":["explainers/buick-225-v6-jeep-tech-pages"],"quote":"Compression Ratio | 9.0 to 1","verdict":"weak","was":9,"read":"2026-12-23"}
 {"field":"firing.order","found":[1,6,5,4,3,2],"doc":"buick/general-specifications-for-the-198-and-225-cubic-inch-v-6","also":["forums/jeepster-commando-parts-restoration-and-technical-resource-2022"],"quote":"Firing Order | 1-6-5-4-3-2","verdict":"weak","was":[1,6,5,4,3,2],"read":"2026-12-23"}
+{"field":"years","found":"1966-1971","doc":"encyclopedia/en-buick-v6-engine","quote":"tooling remained with AMC. Applications: : 1966–1971 Jeep Jeepster & Jeepster Commando","verdict":"weak","was":"1966-1971","read":"2026-12-24"}
+{"field":"engineCode","found":"Dauntless 225","doc":"encyclopedia/en-buick-v6-engine","quote":"Jeep American Motors Also called Fireball Dauntless 3800 Production 1961–2008 Layout","verdict":"weak","was":"Dauntless 225","read":"2026-12-24"}
+{"field":["powerHp","torqueRpm"],"found":[162,2400],"doc":"buick/general-specifications-for-the-198-and-225-cubic-inch-v-6","quote":"Ratio | 9.0 to 1 Brake Horsepower @ RPM | 160 BHP @ 4400 Torque § RPM | 225 Lb. Ft. @ 2400","verdict":"weak","was":[162,2400],"read":"2026-12-24"}
+{"field":"design.bore","found":95.25,"unit":"mm","doc":"buick/general-specifications-for-the-198-and-225-cubic-inch-v-6","quote":"Arrangement | In Head Bore and Stroke | 3.750 x 3.400 Piston Displacement | 225 Cu. In.","verdict":"weak","was":95.25,"read":"2026-12-24"}
+{"field":"design.stroke","found":86.36,"unit":"mm","doc":"buick/general-specifications-for-the-198-and-225-cubic-inch-v-6","quote":"| In Head Bore and Stroke | 3.750 x 3.400 Piston Displacement | 225 Cu. In.","verdict":"weak","was":86.36,"read":"2026-12-24"}

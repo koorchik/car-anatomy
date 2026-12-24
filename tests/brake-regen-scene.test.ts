@@ -14,7 +14,8 @@ import { electricCarById } from '../src/data/electric-cars.ts';
 import { energyPortions, PORTION_J, progress, TRAVEL_S } from '../src/scene/brakes/energy-flow.ts';
 import { partInfo, registerParts } from '../src/scene/parts-registry.ts';
 import { energyShares, footN, handoverOf, regenCurves } from '../src/ui/brakes/regen-figures.ts';
-import { readChanges, writeChanges } from '../src/ui/brakes/setup.ts';
+import { BY_WIRE_OPTION, brakesB, pageBase, pageOptions, withOption } from '../src/ui/brakes/page-brakes.ts';
+import { readChanges, writeChanges } from '../src/ui/brakes/changes.ts';
 import { clampRegen, factoryRegen, padsRequest, REGEN_RANGES, regenFromQuery, regenQuery, regenRequest, type RegenSetup } from '../src/ui/brakes/regen-setup.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -31,6 +32,9 @@ const factory = factoryRegen(CAR);
 /** A shorter stop, for the tests' time; nothing but its speed is changed. */
 const town: RegenSetup = { ...factory, fromKmh: 60 };
 
+/** The pedal of the page's other option. */
+const wired: Pick<RegenSetup, 'brakes' | 'scheme'> = { brakes: withOption(pageBase(CAR), pageOptions(CAR).find((o) => o.id === BY_WIRE_OPTION)!), scheme: 'by-wire' };
+
 const kept = new Map<string, BlendRecord>();
 function run(request: BlendRequest): BlendRecord {
   const key = JSON.stringify(request);
@@ -38,13 +42,13 @@ function run(request: BlendRequest): BlendRecord {
   if (!record) kept.set(key, (record = blendRunOf(request).finish()));
   return record;
 }
-const stop = (setup: RegenSetup): BlendRecord => run(regenRequest(CAR, setup));
+const stop = (setup: RegenSetup): BlendRecord => run(regenRequest(setup));
 
 describe('the figures of the scene', () => {
   it('are the record of the blended braking', () => {
     const { result } = stop(factory);
     expect(result).toEqual(blendRunOf({ car: CAR, fromKmh: 100 as BlendRequest['fromKmh'], askG: 0.2 }).finish().result);
-    const pads = run(padsRequest(CAR, factory));
+    const pads = run(padsRequest(factory));
     const html = regenFiguresHtml(stop(factory), pads, factory);
     for (const j of [result.batteryJ, result.motorJ - result.batteryJ, result.brakeJ, result.roadLoadJ]) expect(html).toContain(`${Math.round(j / 1000)} кДж`);
     expect(html).toContain(`${Math.round(result.metres)} м`);
@@ -57,7 +61,7 @@ describe('the figures of the scene', () => {
   }, 60_000);
 
   it('leave no gap for a value in any of their words', () => {
-    for (const change of [{}, { mode: 'motor' }, { mode: 'friction' }, { scheme: 'by-wire' }, { soc: 1 }] as Array<Partial<RegenSetup>>) {
+    for (const change of [{}, { mode: 'motor' }, { mode: 'friction' }, wired, { soc: 1 }] as Array<Partial<RegenSetup>>) {
       const setup = { ...town, ...change };
       const record = stop(setup);
       const html = regenFiguresHtml(record, null, setup) + handoverHtml(handoverOf(record), setup) + regenLegendHtml() + regenNotesHtml() + schemeNote(setup.scheme);
@@ -96,16 +100,16 @@ describe('the figures of the scene', () => {
 
   it('show the hand-over: held level by the electronics, late under the driver’s own foot', () => {
     const own = handoverOf(stop(town))!;
-    const wire = handoverOf(stop({ ...town, scheme: 'by-wire' }))!;
+    const wire = handoverOf(stop({ ...town, ...wired }))!;
     expect(own.to).toBeGreaterThan(own.from);
     expect(wire.sag).toBeLessThan(0.06);
     expect(own.sag).toBeGreaterThan(2 * wire.sag);
     // Nothing to hand over, or nobody to take it.
     expect(handoverOf(stop({ ...town, soc: 1 }))).toBeNull();
     expect(handoverOf(stop({ ...town, mode: 'motor' }))).toBeNull();
-    // On ice it is the road that gives way as the pads take over, and the words blame it, not the pump.
-    // Just under what the ice holds, so the motors alone still do; the slider's 0.1 g is held to the end.
-    const ice: RegenSetup = { ...town, askG: 0.115, scheme: 'by-wire', surface: 'ice' };
+    // On ice it is the road that gives way as the pads take over, and the words blame it, not the pump. Just over what
+    // these tyres hold there; at the slider's 0.1 g the anti-lock has sent the motors away long before.
+    const ice: RegenSetup = { ...town, askG: 0.06, ...wired, surface: 'ice' };
     const slid = handoverOf(stop(ice))!;
     expect([own.slipping, wire.slipping, slid.slipping]).toEqual([false, false, true]);
     expect(slid.sag).toBeGreaterThan(wire.sag);
@@ -121,17 +125,17 @@ describe('the figures of the scene', () => {
 describe('the controls of the scene', () => {
   it('has none that is dead', () => {
     const base = JSON.stringify(stop(town).result);
-    const changes: Array<Partial<RegenSetup>> = [{ askG: 0.3 }, { fromKmh: 70 }, { soc: 1 }, { batteryC: -8 }, { mode: 'friction' }, { mode: 'motor' }, { scheme: 'by-wire' }, { surface: 'ice' }];
+    const changes: Array<Partial<RegenSetup>> = [{ askG: 0.3 }, { fromKmh: 70 }, { soc: 1 }, { batteryC: -8 }, { mode: 'friction' }, { mode: 'motor' }, wired, { surface: 'ice' }];
     expect(new Set(changes.flatMap((c) => Object.keys(c)))).toEqual(new Set(Object.keys(factory)));
     for (const change of changes) expect(JSON.stringify(stop({ ...town, ...change }).result), JSON.stringify(change)).not.toBe(base);
   }, 60_000);
 
   it('go into the address and out of it, beside the changes of the other scenes', () => {
-    const setup: RegenSetup = { askG: 0.45, fromKmh: 80, soc: 0.93, batteryC: -4, mode: 'friction', scheme: 'by-wire', surface: 'wet' };
-    const other = writeChanges(undefined, { frontShare: 0.7 }, { frontShare: 0.6 }, ['frontShare'])!;
+    const setup: RegenSetup = { ...wired, askG: 0.45, fromKmh: 80, soc: 0.93, batteryC: -4, mode: 'friction', surface: 'wet' };
+    const other = brakesB(setup.brakes, writeChanges(undefined, { bootKg: 100 }, { bootKg: 0 }, ['bootKg'])!)!;
     const query = regenQuery(setup, factory, other);
     expect(regenFromQuery(query as Record<string, string>, factory)).toEqual(setup);
-    expect(readChanges(query.b!).frontShare).toBe(0.7);
+    expect(readChanges(query.b!).bootKg).toBe(100);
     // As made: nothing of the scene is left in the address.
     expect(regenQuery(factory, factory, query.b!)).toEqual({ b: other, g: null });
     expect(regenQuery(factory, factory, undefined)).toEqual({ b: null, g: null });

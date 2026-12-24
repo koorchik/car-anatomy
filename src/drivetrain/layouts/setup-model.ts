@@ -40,7 +40,7 @@ import {
 } from './transaxle-setup.ts';
 import type { TransaxleDesc } from './transaxle.ts';
 
-/** The most numbered speeds the panel gives a box that has a creeper gear too. */
+/** The most numbered speeds the panel gives a box that has a creeper gear too. @source gearboxes/setup-ranges */
 const CRAWLER_SPEEDS = 5;
 
 /** One forward speed as the panel shows it. */

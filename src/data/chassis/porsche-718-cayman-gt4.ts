@@ -16,6 +16,8 @@
 // are typical geometry (src/suspension/car-chassis.ts).
 
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/chassis.ts';
 
 /** 37.5 ft in metres. */
 const TURNING_CIRCLE_M = 37.5 * 0.3048;
@@ -27,10 +29,5 @@ export const PORSCHE_718_CAYMAN_GT4: ChassisCar = {
   turning: { kind: 'kerb-diameter', m: TURNING_CIRCLE_M },
   steering: { ratioCentre: 17.06, ratioLock: 13.15 },
   antiRollBars: { front: true, rear: true },
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',
-    'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
-    'https://newsroom.porsche.com/en/press-kits/718-spyder-cayman-gt4/fahrwerk-und-regelsysteme.html',
-  ],
-  unverified: ['turning.kind', 'front.damper'],
+  ...statedOf(STATED, 'porsche-718-cayman-gt4'),
 };

@@ -1,2 +1,10 @@
 {"searched":["torqueRpm","design.compression","design.rpmLimit","design.fuel"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
 {"searched":["firing.intervals"],"read":"2026-12-23","note":"No first-hand source with this figure was opened.","absent":true}
+{"field":"years","found":"2008-2018","doc":"encyclopedia/en-tata-nano","quote":"Tata GenX Nano (facelift 2015–2018) Production 2008–2018 Assembly India","verdict":"weak","was":"2008-2018","read":"2026-12-24"}
+{"field":["powerHp","powerRpm"],"found":[38,5500],"doc":"encyclopedia/en-tata-nano","quote":"Power : 38 PS (28 kW; 37 hp) @ 5500 +/-500 rpm","verdict":"weak","was":[38,5500],"read":"2026-12-24"}
+{"field":"torqueNm","found":51,"unit":"N·m","doc":"encyclopedia/en-tata-nano","quote":"Torque : 51 N⋅m (38 ft⋅lbf) @ 3000 +/-500 rpm","verdict":"weak","was":51,"read":"2026-12-24"}
+{"field":["design.bore","design.stroke"],"found":[73.5,73.5],"unit":"mm","doc":"encyclopedia/en-tata-nano","quote":"bore × stroke : 73.5 mm (2.9 in) × 73.5 mm (2.9 in)","verdict":"weak","was":[73.5,73.5],"read":"2026-12-24"}
+{"field":"design.compression","found":9.5,"unit":":1","doc":"encyclopedia/en-tata-nano","quote":"Compression ratio : 9.5:1","verdict":"weak","was":9.5,"read":"2026-12-24"}
+{"field":"design.valvesPerCyl","found":2,"doc":"encyclopedia/en-tata-nano","quote":"2 valves per cylinder overhead camshaft","verdict":"weak","was":2,"read":"2026-12-24"}
+{"field":"design.blockMaterial","found":"aluminium","doc":"encyclopedia/en-tata-nano","quote":"multi-point fuel injection (single injector ) all aluminium 38 metric horsepower","verdict":"weak","was":"aluminium","read":"2026-12-24"}
+{"field":"design.balanceShafts","found":1,"doc":"encyclopedia/en-tata-nano","quote":"a 2-cylinder petrol engine was being used in a car with single balancer shaft","verdict":"weak","was":1,"read":"2026-12-24"}

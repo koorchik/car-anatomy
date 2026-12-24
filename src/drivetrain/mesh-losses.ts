@@ -12,7 +12,7 @@
 import { type Matrix, solveMinNorm } from './linalg.ts';
 import type { Gearbox, StateInfo } from './topology.ts';
 
-/** η of a gear with each mesh's loss applied in its direction of power: −T_out·ω_out/(T_in·ω_in). Null unless a gear. */
+/** η of a gear with each mesh's loss applied in its direction of power: −T_out·ω_out/(T_in·ω_in). Null unless a gear. @source gearboxes/losses */
 export function exactEfficiency(box: Gearbox, state: StateInfo, meshEfficiency = box.spec.meshEfficiency): number | null {
   if (state.kind !== 'gear' || !state.speeds || !state.meshLoads) return null;
   const { spec, members, meshes } = box;

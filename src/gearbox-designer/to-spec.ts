@@ -52,6 +52,7 @@ export type WidePart = 'speed' | 'low' | 'main' | 'final' | 'transfer';
  * Face widths over the upper speeds' one [estimates: the site's reconstructed boxes, where first is 1.2-1.4 times as wide as
  * the upper gears, the constant-mesh pair about 1.15 and a final drive about 1.7]. The share is fixed, not the module's: a
  * coarser module of the upper gears must not make first gear any narrower, nor weaker.
+ * @source gearboxes/designer-layout
  */
 const FACE_SHARE: Record<WidePart, number> = { speed: 1, low: 9 / 7, main: 8 / 7, final: 1.7, transfer: 1.4 };
 
@@ -125,7 +126,7 @@ export function designTeeth(d: GearboxDesign): DesignTeeth {
 /** A crown wheel's widest face: a third of its outer cone distance (layouts/transaxle.ts throws past it). */
 export const bevelMaxFace = (module: number, pinion: number, crown: number): number => Math.floor((bevelSizes(module, pinion, crown).cone / 3) * 10) / 10;
 
-/** Sleeve and hub width, mm [layout estimate: the E30's 20 at module 1.75]. */
+/** Sleeve and hub width, mm [layout estimate: the E30's 20 at module 1.75]. @source gearboxes/designer-layout */
 const sleeveWidth = (d: GearboxDesign): number => Math.max(14, Math.round(10 * d.module + 2));
 
 function layshaftSleeves(n: number, direct: number): SleeveDesc[] {
@@ -159,6 +160,7 @@ function transaxleSleeves(n: number): TransaxleSleeveDesc[] {
 /** The layout description of a design, as a catalogue record would hold it. */
 export type DesignLayout = Exclude<GearboxLayout, { kind: 'planetary' | 'power-split' | 'cvt' }>;
 
+/** @source gearboxes/designer-layout */
 export function designLayout(d: GearboxDesign, teeth = designTeeth(d)): DesignLayout {
   const id = 'designer';
   const pair = (p: PickedPair) => ({ teeth: p.teeth, module: p.module, faceWidth: p.faceWidth, shift: p.shift });
@@ -232,10 +234,13 @@ function dctLayout(d: GearboxDesign, teeth: DesignTeeth): DctDesc {
   };
 }
 
-/** Rolling efficiency of every mesh, as in the catalogue records. */
+/** Rolling efficiency of every mesh, as in the catalogue records. @source gearboxes/losses */
 export const MESH_EFFICIENCY = 0.99;
 
-/** Friction of the cone by its lining [estimates: brass 0.10 is research §4.3; the coatings' "more friction" is unverified]. */
+/**
+ * Friction of the cone by its lining [estimates: brass 0.10 is research §4.3; the coatings' "more friction" is unverified].
+ * @source gearboxes/synchro-example
+ */
 export const CONE_MU: Readonly<Record<SynchroMaterial, number>> = { brass: 0.1, molybdenum: 0.11, carbon: 0.13 };
 /** The synchroniser of a gear with this many cones: its size follows the shafts (elements.ts estimatedSynchro), the rest is the design's. */
 export function synchroOf(d: GearboxDesign, cones: 1 | 2 | 3): SynchroDef {
@@ -278,7 +283,7 @@ function layoutSpec(layout: DesignLayout): GearboxSpec {
 
 const specCache = new Map<string, { spec: GearboxSpec; teeth: DesignTeeth; layout: DesignLayout }>();
 
-/** The design's spec, its teeth and its layout; the same objects for the same design, so buildGearbox's cache holds. */
+/** The design's spec, its teeth and its layout; the same objects for the same design, so buildGearbox's cache holds. @source gearboxes/numerics */
 export function designBuild(d: GearboxDesign): { spec: GearboxSpec; teeth: DesignTeeth; layout: DesignLayout; box: Gearbox } {
   const key = specKey(d);
   let hit = specCache.get(key);

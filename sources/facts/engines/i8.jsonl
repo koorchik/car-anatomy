@@ -1,2 +1,6 @@
-{"searched":["design.compression","firing.order","design.fuelSystem","design.sump"],"read":"2026-12-23"}
+{"searched":["design.compression","firing.order","systems.fuelSystem","design.sump"],"read":"2026-12-23"}
 {"field":"powerHp","found":269,"unit":"PS","doc":"catalogues/duesenberg-j-1931-specs-265-hp","quote":"Power 197.6 kW (269 PS / 265 hp)","verdict":"weak","was":269,"read":"2026-12-23"}
+{"field":["design.layout","design.cylinders"],"found":["inline",8],"doc":"catalogues/duesenberg-j-1931-specs-265-hp","quote":"Size 6.9 L Cylinders 8 Engine Layout Inline-8 Engine Location Front Aspiration Naturally","verdict":"weak","was":["inline",8],"read":"2026-12-24"}
+{"field":["design.valvetrain","design.charger"],"found":["dohc","none"],"doc":"catalogues/duesenberg-j-1931-specs-265-hp","quote":"Aspiration Naturally aspirated Valve Train DOHC Bore 95.3 mm Stroke 95.3 mm Fuel Type Petrol","verdict":"weak","was":["dohc","none"],"read":"2026-12-24"}
+{"field":"design.valvesPerCyl","found":4,"doc":"catalogues/duesenberg-j-sj","quote":"double overhead camshafts and 4 valves per cylinder – a technology Fred Duesenberg","verdict":"weak","was":4,"read":"2026-12-24"}
+{"field":"powerRpm","found":4200,"unit":"rpm","doc":"catalogues/duesenberg-j-1931-specs-265-hp","quote":"197.6 kW (269 PS / 265 hp) Power @ RPM 4,200 rpm Top Speed 185 km/h (115 mph) 0-60 mph 8.6","verdict":"weak","was":4200,"read":"2026-12-24"}

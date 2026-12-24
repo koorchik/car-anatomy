@@ -9,7 +9,7 @@
 // charge is the cylinder's own answer. Another compression or fuel meets the same manifold, as it would in the metal.
 
 import { earlyClosingSearch } from '../../combustion/breathing.ts';
-import { runCycle } from '../../combustion/cycle.ts';
+import { runCycle, type CycleSums } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Operating } from '../../combustion/cylinder.ts';
 import { knockOf } from '../../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../../combustion/mbt.ts';
@@ -18,10 +18,11 @@ import { designFromSpec } from '../../designer/presets.ts';
 import { isTurbo, type Design } from '../../designer/design.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
+import { systemsOf } from '../../engine/systems-spec.ts';
 import { exhaustBarFor } from '../../engine/torque-ripple.ts';
 import { mmToM, type BarGauge, type CrankDegrees, type CrankRpm, type Joules, type Kilograms, type Millimetres, type Pascals } from '../../shared/units.ts';
 import type { PageCycle, PageRun } from './kind.ts';
-import { chargeTemperature, clampSetup, clampSpark, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type PetrolId } from './setup.ts';
+import { chargeTemperature, clampSetup, clampSpark, evaporationOf, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type PetrolId } from './setup.ts';
 
 /** The outside's air, absolute bar. */
 const OUTSIDE = 1.013;
@@ -29,6 +30,16 @@ const OUTSIDE = 1.013;
 const LEAST_INLET = 0.25e5 as Pascals;
 /** Where the search for the best spark starts, and what is shown until it is over. */
 const FIRST_SPARK = -25 as CrankDegrees;
+
+/**
+ * Less of the fuel's heat than this is a charge that never lit, though a charger's pressure may still push the piston a
+ * little: to be a per cent of that says nothing. A designer's engine may be so.
+ */
+const LEAST_EFFICIENCY = 0.05;
+
+/** The work of a cycle over the one its page opened with; null while there is none, or where that one did not work. */
+export const shareOf = (cycle: PageCycle | null, opened: CycleSums | null): number | null =>
+  cycle && opened && opened.efficiency > LEAST_EFFICIENCY ? cycle.record.sums.netWork / opened.netWork : null;
 
 export type CylinderCycle = PageCycle<CylinderSetup>;
 
@@ -78,6 +89,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   sparksBefore: Sparks | null = null;
   /** The work of a cycle as the page opens: its 100 %, and the spark of the most work there. */
   factoryWork: Joules | null = null;
+  private opened: CycleSums | null = null;
   /** And its air. */
   factoryAir: Kilograms | null = null;
   anchor: CrankDegrees = FIRST_SPARK;
@@ -90,16 +102,16 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** Setups searched lately, for the way back to one of them. */
   private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks; from: ChargeState }> = [];
 
-  constructor(engine: Engine) {
+  constructor(engine: Engine, design: Design = designFromSpec(engine.spec)) {
     this.engine = engine;
     this.own = cylinderOf(engine);
-    this.design = designFromSpec(engine.spec);
+    this.design = design;
     const { fuel, lambda } = this.design;
     const { intake, exhaust } = this.own;
     const mm = (metres: number): Millimetres => (metres * 1e3) as Millimetres;
     this.factory = clampSetup(
       {
-        rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: PETROLS.includes(fuel as PetrolId) ? (fuel as PetrolId) : 'ai95', spark: 'best', throttle: 1, boost: null,
+        rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: PETROLS.includes(fuel as PetrolId) ? (fuel as PetrolId) : 'ai95', direct: this.design.directInjection, prechamber: false, spark: 'best', throttle: 1, boost: null,
         exhaustOpens: exhaust.opens, exhaustCloses: exhaust.closes, intakeOpens: intake.opens, intakeCloses: intake.closes, exhaustLift: mm(exhaust.lift), intakeLift: mm(intake.lift),
       },
       engine,
@@ -120,6 +132,11 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** A turbine drives the charger, not the crank. */
   get turbocharged(): boolean {
     return isTurbo(this.design);
+  }
+
+  /** Its fuel comes with the air from a carburettor, not out of an injector. */
+  get carburettor(): boolean {
+    return systemsOf(this.engine.spec).fuelSystem === 'carburettor';
   }
 
   /** The pressure in front of the valves at a setup, or null while the page has not been at those revs. */
@@ -163,7 +180,8 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** The work before the page has everything: the charge, a first cycle, the sparks. */
   *prepare(): Generator<void, void, void> {
     yield* this.change(this.factory, false);
-    this.factoryWork = this.shown!.record.sums.netWork;
+    this.opened = this.shown!.record.sums;
+    this.factoryWork = this.opened.netWork;
     this.factoryAir = this.shown!.record.sums.air;
     this.anchor = this.sparks!.most;
   }
@@ -210,9 +228,8 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     return yield* earlyClosingSearch(this.cylinder(setup), point, cycle.record.sums.air);
   }
 
-  /** The work on show over the factory's, or null while that is not known. */
   share(cycle: CylinderCycle | null): number | null {
-    return cycle && this.factoryWork ? cycle.record.sums.netWork / this.factoryWork : null;
+    return shareOf(cycle, this.opened);
   }
 
   private *settled(asked: CylinderSetup): Generator<void, { cycle: CylinderCycle; sparks: Sparks }, void> {
@@ -256,10 +273,10 @@ export class CylinderRun implements PageRun<CylinderSetup> {
 
   /** The exhaust stands a little over the outside; a turbine holds it at what it presses in, and so does one the visitor adds. */
   private operating(setup: CylinderSetup, intakePressure: Pascals, boost: BarGauge): Operating {
-    const { rpm, lambda, fuel, throttle } = setup;
+    const { rpm, lambda, fuel, throttle, direct, prechamber } = setup;
     const turbine = this.turbocharged || (!this.boosted && boost > 0);
     const exhaustPressure = (exhaustBarFor(throttle * (OUTSIDE + boost), turbine) * 1e5) as Pascals;
-    return { speed: rpm, intakePressure, intakeTemperature: chargeTemperature(fuel), exhaustPressure, lambda, spark: FIRST_SPARK, fuel: petrolOf(fuel) };
+    return { speed: rpm, intakePressure, intakeTemperature: chargeTemperature(fuel), exhaustPressure, lambda, spark: FIRST_SPARK, fuel: petrolOf(fuel), evaporation: direct ? evaporationOf(fuel) : undefined, prechamber };
   }
 
   /** The operating point but for its spark; the first at some revs finds the pressure in front of the valves there. */

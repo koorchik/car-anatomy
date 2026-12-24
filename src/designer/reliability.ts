@@ -51,6 +51,7 @@ export interface Reliability {
   failureRpm: number;
 }
 
+/** @source engines/verdicts */
 const VERDICTS: Record<VerdictId, { name: string; life: string; upTo: number }> = {
   solid: { name: t('Надійний'), life: t('Сотні тисяч кілометрів'), upTo: 0.75 },
   sport: { name: t('Спортивний'), life: t('Десятки тисяч кілометрів, якщо не зловживати'), upTo: 0.88 },
@@ -75,13 +76,17 @@ const n1 = (v: number): string => v.toLocaleString(numberLocale, { maximumFracti
 const n0 = (v: number): string => Math.round(v).toLocaleString(numberLocale);
 
 // Materials decide what the parts can take. Peak cylinder pressure each can live with, bar.
+/** @source engines/strength */
 const PISTON_BAR = { cast: 180, light: 205, forged: 255 };
 // A cast piston is hard but brittle, so knock finds it first. A forged one bends before it breaks.
+/** @source engines/strength */
 const PISTON_KNOCK = { cast: 1.2, light: 1.05, forged: 0.8 };
+/** @source engines/strength */
 const GASKET_BAR = { aluminium: 175, iron: 210 };
-/** What a steel rod's section takes in compression, MPa. */
+/** What a steel rod's section takes in compression, MPa. @source engines/strength */
 const ROD_MPA = { steel: 585, titanium: 505 };
 
+/** @source engines/strength */
 export function assessReliability(d: Design, perf: Performance): Reliability {
   const points = perf.points;
   const diesel = FUELS[d.fuel].diesel;
@@ -320,7 +325,7 @@ export interface WearStep {
 
 export type RestartOutlook = 'idle' | 'throttle' | 'revs' | 'fine';
 
-/** What happens if this engine is simply started again as it is, so that the page doesn't promise a repair that won't last. */
+/** What happens if this engine is simply started again as it is, so that the page doesn't promise a repair that won't last. @source engines/verdicts */
 export function restartOutlook(reliability: Reliability, idleRpm: number, rpmLimit: number): RestartOutlook {
   if (wearNow(reliability, idleRpm, 0.15).rate > 1 / 30) return 'idle';
   if (wearNow(reliability, idleRpm * 2.5, 1).rate > 1 / 3) return 'throttle';

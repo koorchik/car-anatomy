@@ -23,6 +23,7 @@ import { brakesOf } from '../src/data/brake-records.ts';
 import { cornerLosses, lapsLossHtml, lapsTableHtml, lapTime, lostSeconds } from '../src/ui/brakes/heat-laps.ts';
 import { heatFromQuery, type HeatPage } from '../src/ui/brakes/heat-setup.ts';
 import { heatFigures } from '../src/ui/brakes/heat-words.ts';
+import { pageBase } from '../src/ui/brakes/page-brakes.ts';
 import { discsText } from '../src/ui/car/lap-brakes.ts';
 import { discAt, heatLapTarget, HOT_LAP, lapDiscs, lapDiscsRequest } from '../src/ui/car/lap-discs.ts';
 
@@ -194,14 +195,14 @@ describe('the laps on the page of the scene', () => {
   it('have a row each, with what it lost', () => {
     const html = lapsTableHtml(iron, null, 0);
     expect(html.match(/<tr>/g)).toHaveLength(LAPS + 1);
-    expect(html).toContain('0:59,14');
+    expect(html).toContain('0:59,16');
     expect(html).toContain('+0,58');
     // Beside each other both sets have a column of losses.
     expect(lapsTableHtml(iron, ceramic, 0).match(/втрата, с/g)).toHaveLength(2);
     expect(lapTime(59.996)).toBe('1:00,00');
     // On other tyres the first laps differ, and the rows of the run say so.
     const first = (r: HeatRecord): string => heatFigures(r, 'laps', 'front', 230).find((f) => f.id === 'first')!.value;
-    expect([first(iron), first(ceramic)]).toEqual(['0:59,14', '1:04,46']);
+    expect([first(iron), first(ceramic)]).toEqual(['0:59,16', '1:04,48']);
   });
 
   it('say where the seconds went, or that none did and why', () => {
@@ -251,7 +252,7 @@ describe('the discs on the car’s lap', () => {
     const route = parseRoute(formatRoute(heatLapTarget(GT4, Metres(620.3), tyre)! as never));
     expect(route.path).toEqual(['fixed']);
     expect(route.query).toMatchObject({ s: 'heat', ls: '620', car: GT4 });
-    const page: HeatPage = { car: GT4, record: brakesOf(GT4)!, tyre: 'semi', laps: true, geared: true, vmaxKmh: 300 };
-    expect(heatFromQuery(route.query, page)).toMatchObject({ run: 'laps', laps: HOT_LAP, pace: 1, tyre, option: null, ducts: 'none' });
+    const page: HeatPage = { car: GT4, tyre: 'semi', laps: true, geared: true, vmaxKmh: 300 };
+    expect(heatFromQuery(route.query, page)).toMatchObject({ run: 'laps', laps: HOT_LAP, pace: 1, tyre, brakes: pageBase(GT4) });
   });
 });

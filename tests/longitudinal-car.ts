@@ -44,7 +44,7 @@ export const oneShaftDesc = (outputAhead?: boolean): DctDesc => ({
 
 const box: GearboxRecord = {
   id: 'test/one-shaft-dct', name: 'test', car: null, layout: { kind: 'dct', desc: oneShaftDesc(true) },
-  published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, verifyNote: '', sources: [], unverified: [],
+  published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, verifyNote: '', sources: [], secondary: [], unverified: [],
 };
 
 export const COUPLING_NM = 600;

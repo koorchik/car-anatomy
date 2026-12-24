@@ -24,7 +24,7 @@ import { driverTorque, manualTorque, splitMuSteer, tyreAligning } from './steeri
 import { chassisTyres } from './chassis-tyres.ts';
 import { TYRE_MU } from '../vehicle/tyre-data.ts';
 
-/** Reach of the steered axle's heave in the scene, m. */
+/** Reach of the steered axle's heave in the scene, m. @source suspension/design-limits */
 export const RIG_HEAVE_M = 0.08;
 /** Highest lateral acceleration of the torque chart, in g. */
 export const TORQUE_MAX_G = 1;
@@ -75,7 +75,8 @@ export interface BendTorque {
   assistedNm: number;
 }
 
-/** The steering of one chassis for the scene. Throws where its front axle is not steered (evaluate-steering.ts). */
+/** The steering of one chassis for the scene. Throws where its front axle is not steered (evaluate-steering.ts).
+ *  @source suspension/steering-mechanism */
 export class SteeringRig {
   readonly spec: ChassisSpec;
   readonly perf: SteeringPerformance;

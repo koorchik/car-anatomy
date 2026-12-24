@@ -20,6 +20,8 @@ import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { t } from '../../i18n/t.ts';
 import { MEMZ_969A } from '../design-engines.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'luaz-969m',
@@ -47,14 +49,5 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.71, 1.01], cowl: [-0.04, 1.17], roofX: [-0.3, -2.19] },
   },
   published: { vmaxKmh: 85, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
-  sources: [
-    'https://ride-classic.com/library/instrukciya-luaz-969m',
-    'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
-    'https://ride-classic.com/sites/default/files/books/2020-09/avtomobil-luaz-969m.-ustroystvo-tekhnicheskoe-obsluzhivanie-remont.djvu',
-  ],
-  unverified: [
-    'engine',
-    'body.cgHeightM',
-    'tyre.id',
-  ],
+  ...statedOf(STATED, 'luaz-969m'),
 };

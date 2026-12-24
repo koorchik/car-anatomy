@@ -29,12 +29,15 @@ export const lagOf = (who: Actuator, setup: DrivelineSetup): number => (who === 
 /** The wheel that runs onto ice: rear left or front left. */
 export type IcyWheel = 2 | 0;
 
-/** The pedal of the whole run: the motors keep a reserve for the axle that has to take over. */
+/** The pedal of the whole run: the motors keep a reserve for the axle that has to take over. @source drivetrains/electric-scene */
 export const PULL = 0.5;
-/** Pulling away before the picture begins, then the time shown before the ice and after it, s. */
+/** Pulling away before the picture begins, then the time shown before the ice and after it, s. @source drivetrains/electric-scene */
 const RUN_IN_S = 0.8;
+/** @source drivetrains/electric-scene */
 export const ICE_AT_S = 0.2;
+/** @source drivetrains/electric-scene */
 export const END_S = 1.2;
+/** @source drivetrains/numerics */
 const SAMPLE_STEPS = 12;
 export const SAMPLE_S = SAMPLE_STEPS * ELECTRIC_STEP;
 /** Faster than this over the road a wheel counts as spinning, m/s. */
@@ -158,7 +161,7 @@ export interface ElectricTimelineFacts {
   readonly gain: number;
 }
 
-/** The axle has taken over once it has this much of what it gains with the quickest of the cars. */
+/** The axle has taken over once it has this much of what it gains with the quickest of the cars. @source drivetrains/electric-scene */
 const TAKEN = 0.8;
 /** An axle that gains less than this, N·m at the wheels, takes nothing over: the program does not ask it to. */
 const LITTLE_NM = 100;

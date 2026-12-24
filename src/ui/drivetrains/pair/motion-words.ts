@@ -6,6 +6,8 @@ import { LAYOUT_CARS } from '../../../data/drive-layouts.ts';
 import { drivelineById } from '../../../data/drivelines.ts';
 import { engineFacts } from '../../../data/engines.ts';
 import { PAIR_EXTRAS } from '../../../data/pair-extras.ts';
+import { sourcesOf } from '../../../shared/stated.ts';
+import { numberedSources } from '../../source-links.ts';
 import { circleStart, GAS_S, lateralG } from '../../../drive-layout/corner.ts';
 import { newK2Moment, sampleK2, type K2Record } from '../../../drive-layout/k2-record.ts';
 import { idleAxle, EVEN_DEG, EVEN_S, gasVerdict, HARDLY_PULLS, sharedEndS, START_M, startVerdict, tyrePart, type GasResult, type StartResult, type TyrePart } from '../../../drive-layout/pair-motion.ts';
@@ -223,7 +225,7 @@ export function otherLines(ids: PairIds): string[] {
   const kg = ids.map((id) => num(drivingMassKg(recordOf(id))));
   const front = ids.map((id) => recordOf(id).body.frontShare);
   const guessed = ids.filter((id) => recordOf(id).body.frontShare !== undefined && recordOf(id).unverified.includes('body.frontShare') && !LAYOUT_CARS[id]?.weighedBy).map(carName);
-  const second = ids.filter((id) => PAIR_EXTRAS[id]?.unverified.includes('steeringRatio')).map(carName);
+  const second = ids.filter((id) => PAIR_EXTRAS[id]?.sources.length === 0).map(carName);
   return [
     t('Шини: {a}; {b}.', { a: tyresOf(a), b: tyresOf(b) }),
     ...(ea && eb
@@ -278,7 +280,7 @@ export function aboutHtml(scene: MotionScene, ids: PairIds, setup: MotionSetup, 
   const p = (text: string): string => `<p>${esc(text)}</p>`;
   const list = (lines: readonly string[]): string => `<ul class="dlx-links">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
   const tyres = runs ? tyresLine(scene, ids, runs) : null;
-  const sources = [...new Set(ids.flatMap((id) => PAIR_EXTRAS[id]?.sources ?? []))];
+  const sources = sourcesOf(...ids.flatMap((id) => PAIR_EXTRAS[id] ?? []));
   return `<h3>${t('Що вийшло')}</h3>
     ${scene === 'corner' ? p(turnLine(setup)) : ''}
     ${runs ? resultLines(scene, ids, setup, runs).map((l, i) => (i === 0 ? `<p class="dlx-lead">${esc(l)}</p>` : p(l))).join('') : p(waiting())}
@@ -287,7 +289,7 @@ export function aboutHtml(scene: MotionScene, ids: PairIds, setup: MotionSetup, 
     ${list(otherLines(ids))}
     <h3>${t('Що модель не знає')}</h3>
     ${list(estimateLines(ids))}
-    ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: sources.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>` : ''}`;
+    ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(sources) })}</p>` : ''}`;
 }
 
 // ---- The steps ----

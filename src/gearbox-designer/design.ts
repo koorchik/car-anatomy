@@ -197,24 +197,27 @@ export interface GearboxDesign {
   factory: GearboxFactory | null;
 }
 
-/** Fewest teeth the picker gives a gear; a pair set by hand may go lower with a profile shift. */
+/** Fewest teeth the picker gives a gear; a pair set by hand may go lower with a profile shift. @source gearboxes/designer-limits */
 export const MIN_TEETH = 12;
+/** @source gearboxes/designer-limits */
 export const MAX_TEETH = 120;
-/** Fewest teeth on a gear set by hand (a crown wheel's pinion has 9 in the 911). */
+/** Fewest teeth on a gear set by hand (a crown wheel's pinion has 9 in the 911). @source gearboxes/designer-limits */
 export const MIN_HAND_TEETH = 9;
-/** The picker looks for each pair's helix within this many degrees of the nominal one. */
+/** The picker looks for each pair's helix within this many degrees of the nominal one. @source gearboxes/designer-limits */
 export const HELIX_SPREAD = 8;
-/** Steepest helix of any pair, degrees (gearbox plan, constraints). */
+/** Steepest helix of any pair, degrees (gearbox plan, constraints). @source gearboxes/designer-limits */
 export const MAX_HELIX = 40;
-/** Smallest step between neighbouring targets, i_k/i_{k+1}: below it the grid of teeth could give two gears one ratio. */
+/** Smallest step between neighbouring targets, i_k/i_{k+1}: below it the grid of teeth could give two gears one ratio. @source gearboxes/ladder */
 export const MIN_STEP = 1.02;
-/** Most and fewest forward gears. The plan's table says 3–8 and its odd preset has ten, so ten it is. */
+/** Most and fewest forward gears. The plan's table says 3–8 and its odd preset has ten, so ten it is. @source gearboxes/designer-limits */
 export const MIN_GEARS = 3;
+/** @source gearboxes/designer-limits */
 export const MAX_GEARS = 10;
 
 /**
  * Ratio of the constant-mesh pair a layshaft box gets from its first gear [estimate of the rule, gearbox plan]:
  * i_main = clamp(i_1^0.4, 1.2, 1.8). The E30's 23/38 is 1.65, the TR-6060's 29/38 1.31.
+ * @source gearboxes/ladder
  */
 export const mainTarget = (first: number): number => Math.min(1.8, Math.max(1.2, first ** 0.4));
 
@@ -223,6 +226,7 @@ export const mainTarget = (first: number): number => Math.min(1.8, Math.max(1.2,
  * f(u) = (1 − p)·u + p·u². At p = 0 the steps are geometric; at p = 1 the bottom step's logarithm is (2 − h)/h times
  * the top one's (h = 1/(n − 1)): nine times on six speeds. Real boxes sit near the middle: the E30 at about 0.4, the
  * Civic at about 0.5. A direct gear d is held at 1 by stretching each side of it in the logarithm.
+ * @source gearboxes/ladder
  */
 export function ladder(d: Pick<GearboxDesign, 'gears' | 'firstRatio' | 'topRatio' | 'progression' | 'directGear'>): number[] {
   const n = d.gears;
@@ -262,6 +266,7 @@ export function targetRatios(d: Pick<GearboxDesign, 'gears' | 'firstRatio' | 'to
 /**
  * The starting design: a five-speed layshaft box with a direct fifth in the BMW M3 E30, its teeth picked from the
  * ladder. Its figures are close to the Getrag 265 but it is no copy of it (presets.ts has the copies).
+ * @source gearboxes/designer-starts
  */
 export const DEFAULT_GEARBOX_DESIGN: GearboxDesign = {
   name: '',

@@ -67,7 +67,8 @@ import { inclinationOf, newTyreForces, newTyreState, stepTyre, type Tyre, type T
 import { stepWheels } from '../vehicle/wheel.ts';
 import { newWheelBus, WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
 
-/** One wheel with its tyre, hub and disc, kg·m² [estimate: the gearbox plan's 16-inch wheel, WHEEL_INERTIA_ESTIMATE]. */
+/** One wheel with its tyre, hub and disc, kg·m² [estimate: the gearbox plan's 16-inch wheel, WHEEL_INERTIA_ESTIMATE].
+ *  @source suspension/free-car */
 export const WHEEL_SPIN_INERTIA = 0.9;
 
 /** Lateral-force compliance steer per axle, rad per N of the wheel's side force: positive toward understeer (the front
@@ -80,7 +81,8 @@ export interface Compliance {
 
 const DEG = Math.PI / 180;
 
-/** The illustrative compliance of the header: 0.55°/kN in front, none at the rear, up to 0.4 g. */
+/** The illustrative compliance of the header: 0.55°/kN in front, none at the rear, up to 0.4 g.
+ *  @source suspension/compliance */
 export const COMPLIANCE_ILLUSTRATIVE: Compliance = Object.freeze({ steerPerN: [(0.55 * DEG) / 1000, 0] as const, limitG: 0.4 });
 
 /** The linear limit's tyres: cornering stiffness of one tyre on each axle, N/rad, and the longitudinal slip stiffness,
@@ -128,6 +130,7 @@ export interface FreeCarOptions {
 /** Below this speed the slips of the linear tyres are taken at it, m/s (the linear limit runs at speed only). */
 const LINEAR_VMIN = 1;
 
+/** @source suspension/free-car */
 export class FreeCar implements ChassisPort {
   readonly chassis: Chassis;
   readonly sim: ChassisSim;

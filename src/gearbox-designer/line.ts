@@ -94,13 +94,16 @@ function axleTyres(stock: Tyre, d: GearboxDesign, { tyre: now }: CarRecord): Axl
 
 const drives = new Map<string, LineDrive>();
 
-/** The design in its car on a driveline, as the core drives it; `o` for the centre's options of a car with two driven axles. */
+/**
+ * The design in its car on a driveline, as the core drives it; `o` for the centre's options of a car with two driven axles.
+ * @source gearboxes/numerics
+ */
 export function designLineDrive(d: GearboxDesign, line: DesignLine, engineOf?: DesignEngine, o: AwdDriveOptions = {}): LineDrive {
   const key = JSON.stringify([d, line, engineOf?.key ?? null, o]);
   const hit = drives.get(key);
   if (hit) return hit;
   const v = designVehicle(d, engineOf);
-  const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], unverified: [] };
+  const gearbox: GearboxRecord = { id: 'designer', name: d.name, car: d.car, layout: designLayout(d), published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null }, sources: [], secondary: [], unverified: [] };
   const driveline = designDriveline(d, line.driveline, gearbox.id);
   const car = line.car ?? lineCar(d, driveline, v, line.tyres);
   const records = { car, driveline: car.id === driveline.car ? driveline : { ...driveline, car: car.id }, gearbox, map: v.map };

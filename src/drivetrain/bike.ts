@@ -52,8 +52,10 @@ export interface BikeRecord {
   basketInertia: number;
   published: { vmaxKmh: number | null; powerHp: number | null };
   sources: readonly Source[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary: readonly Source[];
   /** Field names not confirmed against a source. */
-  unverified: string[];
+  unverified: readonly string[];
 }
 
 /** Member and spring ids the bike adds to the gearbox's. */
@@ -64,22 +66,23 @@ export const CUSH = 'cush';
 export const REAR_SLOT = 0;
 export const BIKE_CRANK_SLOT = 1;
 
-/** The crank gear on its own, kg·m² [estimate: an 18-tooth steel gear of 2 mm module and 12 mm face]. */
+/** The crank gear on its own, kg·m² [estimate: a small steel gear with its hub]. @source gearboxes/bike-parts */
 const CRANK_GEAR_INERTIA = 0.00002;
-/** The rear sprocket with its carrier, kg·m² [estimate]. */
+/** The rear sprocket with its carrier, kg·m² [estimate]. @source gearboxes/bike-parts */
 const SPROCKET_INERTIA = 0.004;
-/** Damping ratio of the primary spring and of the cush rubbers [estimates: rubber]. */
+/** Damping ratio of the primary spring and of the cush rubbers [estimates: rubber]. @source gearboxes/bike-parts */
 const PRIMARY_ZETA = 0.3;
+/** @source gearboxes/bike-parts */
 const CUSH_ZETA = 0.3;
-/** The mainshaft side the primary spring's damping is rated on, kg·m² at the crank [estimate]. */
+/** The mainshaft side the primary spring's damping is rated on, kg·m² at the crank [estimate]. @source gearboxes/bike-parts */
 const PRIMARY_RATED = 0.0008;
 
-/** Section height over width of an inch-sized motorcycle tyre (3.00-17) [estimate: a round section]. */
+/** Section height over width of an inch-sized motorcycle tyre (3.00-17) [estimate: a round section]. @source gearboxes/bike-tyre */
 const INCH_TYRE_ASPECT = 1;
-/** Rolling radius over half the outer diameter, as for car tyres (tyre-size.ts). */
+/** Rolling radius over half the outer diameter, as for car tyres (tyre-size.ts). @source gearboxes/bike-tyre */
 const ROLLING_SHARE = 0.97;
 
-/** Rolling radius of an inch-sized tyre, '3.00-17': width in inches, rim in inches, m. */
+/** Rolling radius of an inch-sized tyre, '3.00-17': width in inches, rim in inches, m. @source gearboxes/bike-tyre */
 export function inchTyreRadiusM(size: string): number {
   const m = /^(\d+(?:\.\d+)?)-(\d+)$/.exec(size.trim());
   if (!m) throw new Error(`tyre size ${size}: expected width-rim in inches, such as 3.00-17`);
@@ -140,7 +143,7 @@ export const bikeStep = (box: Gearbox, desc: SequentialDesc, bike: BikeRecord, e
 /** The dog element of each speed, 1…n. */
 export const dogIds = (desc: SequentialDesc): string[] => desc.speeds.map((_, i) => dogId(i + 1));
 
-/** A wet clutch of `faces` faces whose full clamp holds `holdNm` at μ_s [the bike data's estimate helper]. */
+/** A wet clutch of `faces` faces whose full clamp holds `holdNm` at μ_s [the bike data's estimate helper]. @source gearboxes/wet-clutch */
 export function wetClutch(holdNm: number, faces: number, rIn: number, rOut: number): FrictionDef {
   const muStatic = 0.13;
   const clampN = holdNm / (muStatic * faces * ((rIn + rOut) / 2000));

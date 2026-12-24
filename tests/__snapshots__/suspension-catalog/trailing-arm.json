@@ -82,12 +82,12 @@
   "knuckle": "plain",
   "wheelCentre": [0, 0.63, 0.2818],
   "spring": {
-   "rate": 14302,
+   "rate": 15340,
    "body": [0.1, 0.48, 0.5818]
   },
   "halfshaft": null,
-  "sprungKg": 91.76,
-  "unsprungKg": 38.1,
+  "sprungKg": 98.04,
+  "unsprungKg": 40,
   "tyre": "classic",
   "tyreRadiusM": 0.2905,
   "curves": {

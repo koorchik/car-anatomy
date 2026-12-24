@@ -65,12 +65,19 @@ export function meanTread(lap: AttackLap): Celsius {
   return (sum / n) as Celsius;
 }
 
+/** The mean of each wheel's tread over a lap: FL, FR, RL, RR. */
+export function wheelTreads(lap: AttackLap): readonly Celsius[] {
+  const sums = four<Celsius>();
+  const n = lap.surface.length;
+  for (let at = 0; at < n; at++) sums[at % WHEELS] = (sums[at % WHEELS]! + treadOf(lap, at)) as Celsius;
+  return sums.map((sum) => ((sum * WHEELS) / n) as Celsius);
+}
+
 /** The mean over a lap of its hottest wheel, and which it is. */
 export function hottestWheel(lap: AttackLap): { wheel: number; tread: Celsius } {
-  const sums = four<Celsius>();
-  for (let at = 0; at < lap.surface.length; at++) sums[at % WHEELS] = (sums[at % WHEELS]! + treadOf(lap, at)) as Celsius;
-  const most = Math.max(...sums);
-  return { wheel: sums.indexOf(most as Celsius), tread: ((most * WHEELS) / lap.surface.length) as Celsius };
+  const treads = wheelTreads(lap);
+  const tread = Math.max(...treads) as Celsius;
+  return { wheel: treads.indexOf(tread), tread };
 }
 
 /** Driven since the first start line, so that the wheels and the marks go on from lap to lap. */

@@ -38,11 +38,12 @@ export interface ShiftLabInput extends LabInput {
   halfshaftNmPerRad: number;
 }
 
-/** The axle between the final drive and the car: the differential and side gears as one mass, kg·m² [estimate]. */
+/** The axle between the final drive and the car: the differential and side gears as one mass, kg·m² [estimate]. @source gearboxes/axle-inertias */
 const AXLE_INERTIA = 0.08;
 /**
  * The halfshafts' damping over their stiffness, s: KAIST's b_o/k_o = 591/9520 (research §15.1), which stands for the
  * tyres' damping of the shunt too [estimate].
+ * @source gearboxes/shift-lab
  */
 const SHUNT_TIME_S = 591 / 9520;
 export const AXLE = 'axle';
@@ -59,11 +60,12 @@ export function shiftLabCore(box: Gearbox, parts: ConverterParts, load: Automati
   return buildCore(mergeDrafts(converterLaunchDraft(box.spec.input, parts), gearboxDraft(box), gearLossDraft(box, true), axle));
 }
 
-/** The lab's step and frame, s (gearbox plan: labs run offline at 0.25 ms). */
+/** The lab's step and frame, s (gearbox plan: labs run offline at 0.25 ms). @source gearboxes/shift-lab */
 export const SHIFT_LAB_STEP_S = 0.00025;
+/** @source gearboxes/shift-lab */
 export const SHIFT_LAB_FRAME_S = 0.0025;
 
-/** The automatic's protocol [estimates]. */
+/** The automatic's protocol [estimates]. @source gearboxes/shift-lab */
 export const SHIFT_LAB = {
   startRpm: 3800,
   pedal: 0.7,
@@ -81,6 +83,7 @@ export interface ShiftLabCase {
   tuning: Partial<ShiftTuning>;
 }
 
+/** @source gearboxes/shift-lab */
 export const SHIFT_LAB_CASES: readonly ShiftLabCase[] = [
   { id: 'normal', kind: 'automatic', tuning: {} },
   { id: 'early', kind: 'automatic', tuning: { release: 'early' } },
@@ -93,7 +96,7 @@ export const SHIFT_LAB_CASES: readonly ShiftLabCase[] = [
   { id: 'no-cut', kind: 'automatic', tuning: { reduce: false } },
 ];
 
-/** KAIST's two shifts 1→2 (research §8, table 2): a dual-clutch box on a 1600 kg car, the trend to compare with. */
+/** KAIST's two shifts 1→2 (research §8, table 2): a dual-clutch box on a 1600 kg car, the trend to compare with. @source gearboxes/kaist-shifts */
 export const KAIST_SHIFTS = {
   comfort: { accel: 1.8, jerk: 13.1, dipNm: 96, timeS: 0.69, heatKJ: 2.22 },
   fast: { accel: 2.74, jerk: 21.7, dipNm: 96, timeS: 0.48, heatKJ: 1.74 },
@@ -214,7 +217,7 @@ function rigidSpeeds(core: DrivetrainCore, locked: number[], member: number, ome
   return Float64Array.from(v, (x) => (x * omega) / w);
 }
 
-/** Runs one case of the automatic's rig. About 5000 steps. */
+/** Runs one case of the automatic's rig. About 5000 steps. @source gearboxes/shift-lab */
 export function runShiftLab(input: ShiftLabInput, which: ShiftLabCase): ShiftLabResult {
   const { map, load } = input;
   const launch = input.spec.launch;

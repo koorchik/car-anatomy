@@ -9,7 +9,8 @@ import { Rocker, thirdSpringLength, thirdSpringRatio } from './rocker.ts';
 import type { AxleSpec, Vec3 } from './spec.ts';
 import { thirdSpringRate } from './templates/pushrod.ts';
 
-/** Travel of each wheel the rates are measured over, m: 10 mm, both up for heave, one up and one down for roll. */
+/** Travel of each wheel the rates are measured over, m: 10 mm, both up for heave, one up and one down for roll.
+ *  @source suspension/numerics */
 export const MODE_TRAVEL_M = 0.01;
 
 /** Wheel rates of an axle in heave and in roll, N/m at each wheel, and its roll stiffness from them, N·m/rad. */
@@ -25,7 +26,8 @@ export interface AxleModes {
   rollNmRad: number;
 }
 
-/** A pushrod axle's modes with a third spring that adds `thirdWheelNm` at each wheel in heave (0: none). */
+/** A pushrod axle's modes with a third spring that adds `thirdWheelNm` at each wheel in heave (0: none).
+ *  @source suspension/rocker */
 export function axleModes(spec: AxleSpec, thirdWheelNm: number): AxleModes {
   const r = spec.spring.rocker;
   const third = spec.thirdSpring;

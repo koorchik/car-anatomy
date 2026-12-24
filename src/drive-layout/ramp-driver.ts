@@ -25,21 +25,27 @@ import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
 const SPIN_MS = 1;
 /** The engine speed he then holds, rpm, the gas opening fully this much below it, and the clutch's way up, s [our choice: a little over idle]. */
 const SPIN_RPM = 1000;
+/** @source drivetrains/ramp-driver */
 const SPIN_BAND_RPM = 200;
+/** @source drivetrains/ramp-driver */
 const CLUTCH_UP_S = 0.3;
-/** How fast the car picks up its pace, m/s², and the gains that keep it, 1/s and 1/s²: the creeping driver's (CreepDriver, suspension/driver.ts). */
+/** How fast the car picks up its pace, m/s², and the gains that keep it, 1/s and 1/s²: the creeping driver's (CreepDriver, suspension/driver.ts). @source drivetrains/ramp-driver */
 const PICK_UP = 0.3;
+/** @source drivetrains/ramp-driver */
 const PACE_GAIN = 8;
+/** @source drivetrains/ramp-driver */
 const PACE_INTEGRAL = 25;
-/** The car stands while it gets no further than this, m. */
+/** The car stands while it gets no further than this, m. @source drivetrains/numerics */
 const STANDS_M = 0.01;
-/** It no longer rocks on its springs once it has moved slower than this, m/s, for a while (quietS). */
+/** It no longer rocks on its springs once it has moved slower than this, m/s, for a while (quietS). @source drivetrains/numerics */
 const QUIET_MS = 0.005;
-/** The front brakes hold a car that has begun to roll back at this speed, m/s, at this share of their full torque. */
+/** The front brakes hold a car that has begun to roll back at this speed, m/s, at this share of their full torque. @source drivetrains/ramp-driver */
 const HOLD_BACK_MS = 0.02;
+/** @source drivetrains/ramp-driver */
 const HOLD_SHARE = 0.6;
-/** How fast the handbrake is pulled, N·m at each rear wheel a second, and the speed at which the car goes and the hand stops, m/s [our choice]. */
+/** How fast the handbrake is pulled, N·m at each rear wheel a second, and the speed at which the car goes and the hand stops, m/s [our choice]. @source drivetrains/ramp-driver */
 export const LEVER_NM_S = 80;
+/** @source drivetrains/ramp-driver */
 const GOES_MS = 0.02;
 
 export class RampDriver {

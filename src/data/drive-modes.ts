@@ -11,7 +11,7 @@
 // a check of the model and no input. Audi says of the Q5 of 2016 that its dynamic mode sends torque to the rear axle earlier
 // and at higher levels, and of the box's sister in the A4 that it takes the sport program with sportier points and shorter shifts.
 //
-// Every number below is an estimate of ours, the same step for the same word in every car, and `unverified` lists them:
+// Every number below is an estimate of ours, the same step for the same word in every car (sources/facts/drive-modes):
 //   - the throttle: half a pedal asks for 59 % in Sport and 66 % in Sport Plus;
 //   - the upshift line moves 30 and 60 % of the way to the full-pedal shift, the downshift line sits 13 and 10 % of speed
 //     under it in place of 15;
@@ -25,6 +25,8 @@
 import { NEUTRAL_MODE, type DriveModeDef } from '../drivetrain/control/drive-mode.ts';
 import { carById } from './cars.ts';
 import { drivelineById } from './drivelines.ts';
+import { allSources, statedOf, type Source } from '../shared/stated.ts';
+import { STATED } from './stated/drive-modes.ts';
 
 export interface DriveMode extends DriveModeDef {
   /** The name on the car's switch: a proper name, the same in every language. */
@@ -34,57 +36,55 @@ export interface DriveMode extends DriveModeDef {
 export interface DriveModeSet {
   /** The car's own mode first. */
   modes: readonly DriveMode[];
-  sources: readonly string[];
-  /** The figures that are ours, as paths of DriveModeDef; a mode's launch where the maker only names the function. */
+  sources: readonly Source[];
+  /** The figures that are ours, by their path: «modes[1].pedalPower». */
   unverified: readonly string[];
 }
 
+/** @source gearboxes/numerics */
 const G = 9.81;
+/** @source gearboxes/drive-modes */
 const SPORT = { pedalPower: 0.75, shift: { later: 0.3, hysteresis: 0.13, topGear: null, cornerMs2: 0.3 * G, time: 0.9 }, coupling: { preloadNm: 0, gain: 1.25, wake: 0.6 } };
+/** @source gearboxes/drive-modes */
 const SPORT_PLUS = { pedalPower: 0.6, shift: { later: 0.6, hysteresis: 0.1, topGear: null, cornerMs2: 0.2 * G, time: 0.8 }, coupling: { preloadNm: 60, gain: 1.5, wake: 0.4 } };
+/** @source gearboxes/drive-modes */
 const IDLE_RPM = 150;
 
-const PDK_RELEASE = 'https://newsroom.porsche.com/pdf/ff58c04d-0f94-4c82-a778-be44a0d82653';
-
+/** @source gearboxes/drive-modes */
 const PORSCHE: readonly DriveMode[] = [
   { ...NEUTRAL_MODE, id: 'normal', name: 'Normal', launch: 'pedal' },
   { id: 'sport', name: 'Sport', ...SPORT, idleRaiseRpm: IDLE_RPM, launch: 'pedal' },
   { id: 'sport-plus', name: 'Sport Plus', ...SPORT_PLUS, idleRaiseRpm: IDLE_RPM, launch: 'control' },
 ];
-const SHIFT_FIGURES = ['shift.later', 'shift.hysteresis', 'shift.cornerMs2', 'shift.time'];
 
-const SETS: Readonly<Record<string, DriveModeSet>> = {
-  'porsche-macan-pdk': {
-    modes: PORSCHE,
-    sources: ['https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf', PDK_RELEASE],
-    unverified: ['pedalPower', ...SHIFT_FIGURES, 'coupling', 'idleRaiseRpm'],
-  },
+/** @source gearboxes/drive-modes */
+const MODES: Readonly<Record<string, readonly DriveMode[]>> = {
+  'porsche-macan-pdk': PORSCHE,
   // The 718 GT4 has a PDK Sport button in place of the modes (its owner's manual of model year 2021, p. 165): up and down at higher
   // revs, and no upshift to seventh by itself. Its Launch Control asks for no mode, so its start is the same in both.
-  'dct/porsche-718-cayman-gt4': {
-    modes: [
-      { ...NEUTRAL_MODE, id: 'normal', name: 'Normal' },
-      { ...NEUTRAL_MODE, id: 'pdk-sport', name: 'PDK Sport', shift: { ...SPORT_PLUS.shift, topGear: 6 } },
-    ],
-    sources: ['https://www.porsche.co.jp/owner_service/manual/pdf/718_GT4_Spyder_2021.pdf', PDK_RELEASE],
-    unverified: SHIFT_FIGURES,
-  },
+  'dct/porsche-718-cayman-gt4': [
+    { ...NEUTRAL_MODE, id: 'normal', name: 'Normal' },
+    { ...NEUTRAL_MODE, id: 'pdk-sport', name: 'PDK Sport', shift: { ...SPORT_PLUS.shift, topGear: 6 } },
+  ],
   // Audi drive select has more settings than these two; only of them does Audi say what they do to the axles and the box.
-  'audi-0cj': {
-    modes: [
-      { ...NEUTRAL_MODE, id: 'auto', name: 'auto' },
-      { ...NEUTRAL_MODE, id: 'dynamic', name: 'dynamic', ...SPORT },
-    ],
-    sources: ['https://www.audi-technology-portal.de/en/download?file=1602', 'https://static.nhtsa.gov/odi/tsbs/2015/MC-10118336-9999.pdf'],
-    unverified: ['pedalPower', ...SHIFT_FIGURES, 'coupling'],
-  },
+  'audi-0cj': [
+    { ...NEUTRAL_MODE, id: 'auto', name: 'auto' },
+    { ...NEUTRAL_MODE, id: 'dynamic', name: 'dynamic', ...SPORT },
+  ],
 };
 
+/** What the site has of a box; the register finds its rows by the same name. */
+export const DRIVE_MODES: ReadonlyArray<readonly [string, DriveModeSet]> = Object.entries(MODES).map(([box, modes]) => {
+  const stated = statedOf(STATED, box);
+  return [box, { modes, sources: allSources(stated), unverified: stated.unverified }];
+});
+const SETS: ReadonlyMap<string, DriveModeSet> = new Map(DRIVE_MODES);
+
 /** The modes of a gearbox record's control unit; null for a box without any, or whose modes no source describes. */
-export const driveModesOfBox = (gearboxId: string | null | undefined): DriveModeSet | null => (gearboxId && SETS[gearboxId]) || null;
+export const driveModesOfBox = (gearboxId: string | null | undefined): DriveModeSet | null => (gearboxId && SETS.get(gearboxId)) || null;
 
 /** The gearboxes with modes. */
-export const MODE_BOXES: readonly string[] = Object.keys(SETS);
+export const MODE_BOXES: readonly string[] = Object.keys(MODES);
 
 /** The modes of a car as it is made. */
 export function driveModesOfCar(carId: string): DriveModeSet | null {

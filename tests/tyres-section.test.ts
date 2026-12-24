@@ -3,8 +3,10 @@
 // pictures are not drawn.
 
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { parseRoute } from '../src/shell/routes.ts';
 import type { SectionContext } from '../src/shell/section.ts';
+import { LOW } from '../src/ui/tyres/room.ts';
 
 vi.mock('../src/ui/tyres/compare-view.ts', () => ({ BendView: class { resize(): void {} draw(): void {} enlarged = () => 1; }, outlineOf: () => ({}) }));
 vi.mock('../src/ui/tyres/friction-view.ts', () => ({ FrictionView: class { resize(): void {} draw(): void {} } }));
@@ -101,12 +103,15 @@ describe('coming to the comparison of tyres', () => {
     expect([...inline]).toEqual([]);
   });
 
-  it('gives the bend of a narrow desktop its room: the left panel gives way to the right one', () => {
+  it('asks the style sheet for the same low window as the panels', () => {
+    const css = readFileSync(new URL('../src/ui/tyres/tyres.css', import.meta.url), 'utf8');
+    expect(css).toContain(`(min-width: 1200px) and (min-height: 501px) and (max-height: ${LOW.height}px)`);
+  });
+
+  it.each([[1440, 900, true], [1280, 900, false], [1024, 900, false], [1440, 860, false], [1600, 860, true]])('gives the bend of a narrow or a low desktop its room, %i × %i: the left panel gives way to the right one', (width, height, both) => {
     section.enter(here, null);
-    section.layout({ width: 1200, height: 800, small: false });
-    expect(open).toEqual({ left: true, right: true });
-    section.layout({ width: 1024, height: 768, small: false });
-    expect(open).toEqual({ left: false, right: true });
+    section.layout({ width, height, small: false });
+    expect(open).toEqual({ left: both, right: true });
   });
 
   it('drives the cars through the bend once and stops them there', () => {

@@ -5,27 +5,37 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import type { SectionContext } from '../src/shell/section.ts';
-import { BarDifference, Celsius, Metres, Seconds } from '../src/shared/units.ts';
-import { bestLap, runAttack } from '../src/tyres/attack.ts';
-import { canonicalTime, serveAttack, specOf, type AttackAnswer, type AttackMessage, type AttackRequest } from '../src/ui/tyres/attack-job.ts';
+import { BarDifference, Celsius, Metres, Millimetres, Seconds } from '../src/shared/units.ts';
+import { AttackRun, bestLap, runAttack } from '../src/tyres/attack.ts';
+import { canonicalTime, factsOf, serveAttack, specOf, type AttackAnswer, type AttackMessage, type AttackRequest } from '../src/ui/tyres/attack-job.ts';
 import { attackChain, type SetRun } from '../src/ui/tyres/attack-chain.ts';
+import { compareRuns } from '../src/ui/tyres/attack-compare.ts';
+import { firstLaps, gapAt, ghostAhead } from '../src/ui/tyres/attack-ghosts.ts';
+import { comparedHtml } from '../src/ui/tyres/attack-markup.ts';
+import { overheatsFirst } from '../src/ui/tyres/attack-overheat.ts';
 import { driven, meanTread, momentAt, newAttackMoment } from '../src/ui/tyres/attack-moment.ts';
 import { carLapHref, oilHref } from '../src/ui/tyres/attack-pages.ts';
 import { AttackRunner, attackTrack, type AttackResult } from '../src/ui/tyres/attack-runner.ts';
-import { chainStrip, clockText, runText } from '../src/ui/tyres/attack-says.ts';
-import { ATTACK_CAR, allowed, coldBar, DEFAULT_ATTACK, lapsDriven, queryOf, settingsOf, stateOf, type AttackSettings, type AttackState } from '../src/ui/tyres/attack-state.ts';
+import { chainStrip, clockText, firstLapText, gapFigure, gapText, overheatText, runText } from '../src/ui/tyres/attack-says.ts';
+import {
+  allowed, ATTACK_CARS, carOf, coldBar, DEFAULT_ATTACK, lapsDriven, queryOf, settingsOf, stateOf, withGhost, withTyre, type AttackSettings, type AttackState,
+} from '../src/ui/tyres/attack-state.ts';
+import { NO_ATTACK } from '../src/ui/tyres/attack-target.ts';
 import { NEAR_S, stripOf } from '../src/ui/tyres/attack-strip.ts';
 import { timeAtDistance } from '../src/vehicle/lap.ts';
-import { TRACK_TYRE_IDS } from '../src/vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
+import { CAR_LIST } from '../src/data/cars.ts';
+import { engineById } from '../src/data/engines.ts';
 
-const requestOf = ({ tyre, front, rear, ...rest }: AttackSettings): AttackRequest => ({ ...rest, car: ATTACK_CAR.id, tyre, front: coldBar(tyre, front), rear: coldBar(tyre, rear) });
+const requestOf = ({ tyre, front, rear, ...rest }: AttackSettings): AttackRequest => ({ ...rest, tyre, front: coldBar(tyre, front), rear: coldBar(tyre, rear) });
+const ATTACK_CAR = ATTACK_CARS[0]!;
 const state = (change: Partial<AttackState> = {}): AttackState => ({ ...DEFAULT_ATTACK, laps: 3, ...change });
 /** A run of the core as the page keeps it. */
 function runOf(change: Partial<AttackState> = {}): SetRun {
   const settings = settingsOf(state(change));
   const request = requestOf(settings);
   const { laps } = runAttack(specOf(request));
-  return { settings, result: { request, laps, canonical: canonicalTime(request), done: true, failed: false } };
+  return { settings, result: { request, laps, canonical: canonicalTime(request), facts: factsOf(request.car), done: true, failed: false } };
 }
 const best = ({ result }: SetRun): number => bestLap(result.laps)!.trace.lapTime;
 
@@ -63,30 +73,56 @@ beforeEach(() => {
   LocalWorker.messages = [];
 });
 
+// Whole laps are worked out here: seconds each on a busy machine.
+vi.setConfig({ testTimeout: 120_000 });
+
 describe('the address of the laps against the clock', () => {
   it('is a page of the tyres of its own', () => {
     expect(parseRoute('#/tyres/attack')).toMatchObject({ section: 'tyres', page: 'attack' });
     expect(formatRoute({ section: 'tyres', page: 'attack', path: [], query: {} })).toBe('#/tyres/attack');
     // A plain link stays plain.
-    expect(queryOf(DEFAULT_ATTACK)).toEqual({ t: undefined, y: undefined });
+    expect(queryOf(DEFAULT_ATTACK)).toEqual({ c: undefined, t: undefined, y: undefined });
     expect(stateOf({})).toEqual(DEFAULT_ATTACK);
   });
 
   it('opens on the 718 Cayman GT4 on semi-slicks at 20 °C', () => {
     expect(ATTACK_CAR.id).toBe('porsche-718-cayman-gt4');
-    expect(DEFAULT_ATTACK).toMatchObject({ tyre: 'semi', air: 20, road: 20 });
+    expect(DEFAULT_ATTACK).toMatchObject({ car: ATTACK_CAR.id, tyre: 'semi', ghosts: ['slick', 'street'], air: 20, road: 20 });
   });
 
   it('carries every setting there and back', () => {
-    const all: AttackState = { tyre: 'slick', front: BarDifference(-0.3), rear: BarDifference(0.4), air: Celsius(5), road: Celsius(8), laps: 7, pace: 'warm', lap: 8 };
+    const all: AttackState = { car: 'civic-type-r-fk8', tyre: 'slick', ghosts: ['touring', 'track200', 'semi'], wideFront: Millimetres(-10), wideRear: Millimetres(20), front: BarDifference(-0.3), rear: BarDifference(0.4), air: Celsius(5), road: Celsius(8), laps: 7, pace: 'warm', lap: 8 };
     expect(stateOf(queryOf(all))).toEqual(all);
+    // One type names one who drives: there are no ghosts then.
+    for (const alone of [{ ...DEFAULT_ATTACK, ghosts: [] }, { ...DEFAULT_ATTACK, tyre: 'street' as const, ghosts: [] }]) expect(stateOf(queryOf(alone))).toEqual(alone);
+  });
+
+  it('seats at most three ghosts, none of them on the visitor’s own tyres', () => {
+    expect(stateOf({ t: 'street,semi,street,semi,slick,winter,touring' })).toMatchObject({ tyre: 'street', ghosts: ['semi', 'slick', 'winter'] });
+    expect(withTyre(DEFAULT_ATTACK, 'slick')).toMatchObject({ tyre: 'slick', ghosts: ['semi', 'street'] });
+    expect(withGhost(DEFAULT_ATTACK, 0, null)).toEqual(['street']);
+    expect(withGhost(DEFAULT_ATTACK, 2, 'touring')).toEqual(['slick', 'street', 'touring']);
+    // One that has a seat already changes it with the other.
+    expect(withGhost(DEFAULT_ATTACK, 0, 'street')).toEqual(['street', 'slick']);
+    expect(withGhost({ ghosts: ['slick'] }, 1, 'slick')).toEqual(['slick']);
+  });
+
+  it('opens on every car with a lap, and on the first one for the rest', () => {
+    for (const { id, engine } of CAR_LIST) {
+      expect(stateOf({ c: id }).car, id).toBe(NO_ATTACK.includes(id) ? ATTACK_CAR.id : id);
+      if (!engineById(engine)) expect(NO_ATTACK).toContain(id);
+    }
+    expect(stateOf({ c: '__proto__' }).car).toBe(ATTACK_CAR.id);
+    // No wider than the car's own wheels take.
+    const wild = Buffer.from(JSON.stringify({ front: 400, rear: -400 })).toString('base64url');
+    expect(stateOf({ y: wild })).toMatchObject({ wideFront: 40, wideRear: -40 });
   });
 
   it('takes a stranger’s link to what the page allows, and twice is as once', () => {
     const code = (o: unknown): string => Buffer.from(JSON.stringify(o)).toString('base64url');
     expect(stateOf({ y: 'not a code', t: 'nothing' })).toEqual(DEFAULT_ATTACK);
     const wild = stateOf({ y: code({ laps: 900, lap: 77, air: '<b>', temperature: 400, coldFront: -9, pace: 'mad' }), t: 'street' });
-    expect(wild).toEqual({ ...DEFAULT_ATTACK, tyre: 'street', laps: 15, lap: 14, road: 45, front: -0.8 });
+    expect(wild).toEqual({ ...DEFAULT_ATTACK, tyre: 'street', ghosts: [], laps: 15, lap: 14, road: 45, front: -0.8 });
     expect(allowed(wild)).toEqual(wild);
     // The comparison's own code: its road and its pressure of all four tyres.
     expect(stateOf({ y: code({ temperature: 7, pressure: 0.2, speed: 60 }) })).toEqual({ ...DEFAULT_ATTACK, road: 7, front: 0.2, rear: 0.2 });
@@ -102,7 +138,7 @@ describe('the address of the laps against the clock', () => {
 
 describe('the worker of the laps', () => {
   const heard = (runner: AttackRunner, request: AttackRequest): Promise<AttackResult> =>
-    new Promise((done) => runner.ask(request, (result) => (result.done || result.failed) && done(result)));
+    new Promise((done) => runner.ask([request], (result) => (result.done || result.failed) && done(result)));
 
   it('gives the core’s laps to the bit, one by one, and the canonical lap', async () => {
     const request = requestOf(state({ pace: 'warm', laps: 2 }));
@@ -125,15 +161,54 @@ describe('the worker of the laps', () => {
   it('drops the run a later change has replaced, and keeps the ones it has finished', async () => {
     const runner = new AttackRunner();
     const early = vi.fn();
-    runner.ask(requestOf(state({ laps: 15 })), early);
+    runner.ask([requestOf(state({ laps: 15 }))], early);
     const request = requestOf(state({ laps: 1 }));
     await heard(runner, request);
     expect(early).not.toHaveBeenCalled();
     LocalWorker.messages = [];
     const again = vi.fn();
-    runner.ask(request, again);
+    runner.ask([request], again);
     expect(again).toHaveBeenCalledOnce();
     expect(LocalWorker.messages).toEqual([]);
+  });
+
+  it('works a list out in its order, one run at a time, and never more than half a lap in a turn of the loop', async () => {
+    const { advance: original } = AttackRun.prototype as { advance: (this: AttackRun, passes: number) => ReturnType<AttackRun['advance']> };
+    let busy = false;
+    let pieces = 0;
+    const advance = vi.spyOn(AttackRun.prototype, 'advance').mockImplementation(function (this: AttackRun, passes: number) {
+      expect(passes).toBe(1);
+      expect(busy, 'two pieces in one turn').toBe(false);
+      busy = true;
+      queueMicrotask(() => (busy = false));
+      pieces++;
+      return original.call(this, passes);
+    });
+    try {
+      const requests = (['semi', 'slick', 'street', 'touring'] as const).map((tyre) => requestOf(state({ tyre, laps: 2 })));
+      const order: number[] = [];
+      await new Promise<void>((done) => new AttackRunner().ask(requests, (result, index) => {
+        if (order.at(-1) !== index) order.push(index);
+        if (result.done && index === 3) done();
+      }));
+      expect(order).toEqual([0, 1, 2, 3]);
+      expect(pieces).toBe(4 * 2 * 2);
+    } finally {
+      advance.mockRestore();
+    }
+  });
+
+  it('keeps the run in work when only what comes after it has changed', async () => {
+    const runner = new AttackRunner();
+    const own = requestOf(state({ laps: 2 }));
+    let laps = 0;
+    await new Promise<void>((done) => runner.ask([own, requestOf(state({ tyre: 'slick', laps: 2 }))], () => {
+      if (++laps === 1) done();
+    }));
+    const started = LocalWorker.messages[0]!.id;
+    const result = await new Promise<AttackResult>((done) => runner.ask([own, requestOf(state({ tyre: 'street', laps: 2 }))], (r, index) => index === 0 && r.done && done(r)));
+    expect(result.laps).toHaveLength(2);
+    expect(LocalWorker.messages.filter((m) => 'lap' in m && m.id === started)).toHaveLength(2);
   });
 
   it('works without a worker too', async () => {
@@ -156,7 +231,7 @@ describe('the laps on the page', () => {
 
   it('change with every control: a time of a lap or a temperature', () => {
     const changes: Array<Partial<AttackState>> = [
-      { tyre: 'street' }, { front: BarDifference(0.4) }, { rear: BarDifference(-0.4) }, { air: Celsius(5) }, { road: Celsius(35) }, { pace: 'warm' }, { laps: 5 },
+      { car: 'civic-type-r-fk8' }, { tyre: 'street' }, { wideFront: Millimetres(-20) }, { wideRear: Millimetres(20) }, { front: BarDifference(0.4) }, { rear: BarDifference(-0.4) }, { air: Celsius(5) }, { road: Celsius(35) }, { pace: 'warm' }, { laps: 5 },
     ];
     const figures = ({ result }: SetRun): string => JSON.stringify(result.laps.map((lap) => [lap.trace.lapTime.toFixed(3), meanTread(lap).toFixed(1)]));
     for (const change of changes) expect(figures(runOf(change)), JSON.stringify(change)).not.toBe(figures(own));
@@ -221,13 +296,118 @@ describe('the laps on the page', () => {
   });
 });
 
+describe('the ghosts and the run set aside', () => {
+  const own = runOf();
+  const L = attackTrack().length;
+
+  it('leave no gap between equal tyres, anywhere on any lap', () => {
+    const twin = runOf();
+    for (let lap = 0; lap < 3; lap++) {
+      for (const s of [0, 0.37 * L, L - 1].map(Metres)) {
+        expect(gapAt(own.result.laps, twin.result.laps, lap, s)).toEqual({ lap: 0, total: 0 });
+        const time = timeAtDistance(own.result.laps[lap]!.trace, s);
+        expect(Math.abs(ghostAhead(twin.result.laps, lap, time, s)!)).toBeLessThan(1e-3);
+      }
+    }
+    expect(gapText(Seconds(0))).toBe('поруч');
+  });
+
+  it('come to the line in the order of their times, and the gap there is the difference of the laps', () => {
+    const times = (['slick', 'street', 'touring'] as const).map((tyre) => runOf({ tyre }));
+    const last = own.result.laps.length - 1;
+    const mine = own.result.laps[last]!.trace.lapTime;
+    const s = Metres(L - 1e-6);
+    const finish = times.map((run) => ({ time: run.result.laps[last]!.trace.lapTime, ...gapAt(own.result.laps, run.result.laps, last, s)!, ahead: ghostAhead(run.result.laps, last, Seconds(mine - 1e-6), s)! }));
+    for (const { time, lap, total, ahead } of finish) {
+      expect(lap).toBeCloseTo(mine - time, 4);
+      expect(Math.sign(ahead)).toBe(Math.sign(mine - time));
+      expect(Math.abs(total)).toBeGreaterThan(Math.abs(lap));
+    }
+    const by = (key: 'time' | 'ahead'): number[] => finish.map((_, k) => k).sort((a, b) => (key === 'time' ? finish[a]!.time - finish[b]!.time : finish[b]!.ahead - finish[a]!.ahead));
+    expect(by('ahead')).toEqual(by('time'));
+    // As a timing board has it: the one ahead has the smaller time.
+    expect(gapFigure(Seconds(1.5))).toBe('−1,50');
+    expect(gapText(Seconds(1.5))).toBe('попереду на 1,50 с');
+    expect(ghostAhead([], 0, Seconds(1), Metres(1))).toBeNull();
+  });
+
+  it('stand on the strip on the visitor’s scale, lap one under lap one', () => {
+    const slick = runOf({ tyre: 'slick' });
+    const strip = stripOf(own.result.laps, null, [slick.result.laps, []]);
+    expect(strip.beside[0]!.map(({ index }) => index)).toEqual([0, 1, 2]);
+    // The slick is the faster, so its line runs above.
+    for (const { index, at } of strip.beside[0]!) expect(at).toBeLessThan(strip.laps[index]!.at);
+    expect(strip.beside[1]).toEqual([]);
+    const warm = runOf({ pace: 'warm', laps: 2 });
+    expect(stripOf(warm.result.laps, null, [slick.result.laps]).beside[0]!.map(({ index }) => index)).toEqual([2, 3, 4]);
+  });
+
+  it('say whom a cold first lap costs most, from the runs themselves', () => {
+    const cold = (['semi', 'slick', 'street'] as const).map((tyre) => runOf({ tyre, laps: 8, air: Celsius(5), road: Celsius(5) }));
+    const first = firstLaps(cold);
+    expect(first[0]!.tyre).toBe('slick');
+    const text = firstLapText(first, cold);
+    expect(text).toContain('Сліки');
+    // Whether it loses the lead too is what the laps say, not what the page would like.
+    const firsts = cold.map(({ result }) => result.laps[0]!.trace.lapTime);
+    expect(text.includes('програє')).toBe(firsts[1]! > Math.min(firsts[0]!, firsts[2]!));
+    expect(firstLapText(firstLaps([cold[0]!]), [cold[0]!])).toBe('');
+    // A first lap that is the fastest loses nothing, and no figure of nothing is written.
+    const [dearest, next] = first;
+    expect(text).toContain('ця втрата');
+    const free = firstLapText([dearest!, { ...next!, loses: Seconds(0) }], cold);
+    expect(free).toContain('не коштує нічого');
+    expect(free).not.toContain('0,0 с');
+  });
+
+  it('say which axle overheats first, and whether it is the driven one', () => {
+    const says = (car: string, tyre: TyreId): string => {
+      // The laps alone: the canonical one of four cars would take as long again.
+      const settings = settingsOf(state({ car, tyre, laps: 8 }));
+      return overheatText(overheatsFirst(runAttack(specOf(requestOf(settings))).laps, tyre), carOf(settings));
+    };
+    expect(says('civic-type-r-fk8', 'street')).toContain('передня вісь: вона і повертає, і везе');
+    expect(says(ATTACK_CAR.id, 'street')).toContain('задня вісь: вона і тримає');
+    expect(says('subaru-wrx-sti-va', 'street')).toContain('хоч двигун крутить обидві');
+    expect(says(ATTACK_CAR.id, 'semi')).toBe('');
+  });
+
+  it('put a run beside the one set aside, lap by lap', () => {
+    const wide = runOf({ wideRear: Millimetres(20), laps: 2 });
+    const compared = compareRuns(own, wide);
+    expect(compared.differs).toEqual(['wideRear', 'laps']);
+    expect(compared.laps.map((lap) => lap.number)).toEqual([1, 2]);
+    expect(compared.total).toBeCloseTo(compared.laps.reduce((sum, lap) => sum + lap.now - lap.a, 0), 9);
+    expect(compared.laps[1]!.now).toBe(wide.result.laps[1]!.trace.lapTime);
+    expect(comparedHtml(own, wide, compared)).toContain('295/30 R20 → 315/');
+    expect(comparedHtml(own, own, compareRuns(own, own))).toContain('той самий заїзд');
+  });
+});
+
 // ---- The page itself, coming and going
 
 const audio = { suspended: false, drives: 0, stopped: 0 };
+const models: string[] = [];
+const seen = { ghosts: [] as { ahead: number; hidden: boolean }[], colours: 0 };
 vi.mock('../src/scene/tyres/attack-model.ts', () => ({
-  AttackModel: class { update(): void {} setView(): void {} setExplode(): void {} setTyre(): void {} },
+  AttackModel: class {
+    constructor({ car, ghosts }: { car: { id: string }; ghosts: readonly string[] }) {
+      models.push(car.id);
+      seen.colours = ghosts.length;
+    }
+    update(frame: { ghosts: { ahead: number; hidden: boolean }[] }): void {
+      seen.ghosts = frame.ghosts.map((ghost) => ({ ...ghost }));
+    }
+    setView(): void {}
+    setExplode(): void {}
+    setTyre(): void {}
+    setGhosts(colours: readonly string[]): void {
+      seen.colours = colours.length;
+    }
+    dispose(): void {}
+  },
   bendSteer: () => 0,
-  newAttackFrame: () => ({ temperature: [], slide: [], ghosts: [] }),
+  newAttackFrame: (ghosts: number) => ({ temperature: [], slide: [], ghosts: Array.from({ length: ghosts }, () => ({ ahead: 0, hidden: false })) }),
 }));
 vi.mock('../src/ui/tyres/attack-strip-view.ts', () => ({ stripHtml: () => '', StripView: class { draw(): void {} select(): void {} } }));
 vi.mock('../src/ui/tyres/attack-gauges.ts', () => ({ gaugesHtml: () => '', WheelGauges: class { draw(): void {} scale(): void {} } }));
@@ -266,19 +446,24 @@ vi.mock('../src/ui/widgets/action-column.ts', () => ({
 function element(): HTMLElement {
   return {
     style: { setProperty: () => undefined }, classList: { contains: () => false, toggle: () => undefined }, dataset: {}, addEventListener: () => undefined, setAttribute: () => undefined,
-    getAttribute: () => null, querySelectorAll: () => [], querySelector: () => element(), textContent: '', className: '', hidden: true,
+    getAttribute: () => null, querySelectorAll: () => [], querySelector: () => element(), closest: () => null, textContent: '', className: '', hidden: true,
   } as unknown as HTMLElement;
 }
 
 describe('coming to the laps and leaving them', () => {
   const body = element();
-  const shell = { keys: [] as readonly string[], title: '', orbit: true, shadows: true, card: true, model: null as unknown, address: '' };
+  const shell = { keys: [] as readonly string[], title: '', orbit: true, shadows: true, card: true, moves: 0, model: null as unknown, address: '' };
+
+  /** The page's own elements by their selectors, so that what it wrote can be read back. */
+  const written = new Map<string, HTMLElement>();
+  const root: HTMLElement = Object.assign(element(), { querySelector: (at: string) => written.get(at) ?? written.set(at, element()).get(at)! });
 
   function context(): SectionContext {
+    written.clear();
     const slot = () => ({ parent: element(), add: () => undefined });
     const level = { volume: 0.8, muted: false, onChange: () => undefined, setVolume: () => undefined, setMuted: () => undefined };
     return {
-      slots: { status: slot(), panel: slot(), results: slot(), dash: slot(), root: element(), partCard: element() },
+      slots: { status: slot(), panel: slot(), results: slot(), dash: slot(), root, partCard: element() },
       audio: { level, suspend: () => (audio.suspended = true), resume: () => (audio.suspended = false) },
       keys: { bind: () => undefined, use: (contexts: readonly string[]) => (shell.keys = contexts) },
       panels: { frame: () => undefined, setOpen: () => undefined, isOpen: () => true, relayout: () => undefined },
@@ -289,7 +474,7 @@ describe('coming to the laps and leaving them', () => {
       tools: { explode: () => undefined, add: () => undefined },
       stage: {
         fitScale: 0.68, get orbit() { return shell.orbit; }, setOrbit: (on: boolean) => (shell.orbit = on), get shadows() { return shell.shadows; }, setShadows: (on: boolean) => (shell.shadows = on),
-        setModel: (model: unknown) => (shell.model = model), release: () => (shell.model = null),
+        setModel: (model: unknown) => (shell.model = model), release: () => (shell.model = null), focusWhole: () => shell.moves++,
       },
       router: { current: parseRoute('#/tyres/attack'), link: (hash: string) => hash, replace: ({ query }: { query: Record<string, string> }) => (shell.address = JSON.stringify(query)) },
     } as unknown as SectionContext;
@@ -334,6 +519,13 @@ describe('coming to the laps and leaving them', () => {
     });
     const [worker] = LocalWorker.all;
     expect(worker!.ended).toBe(false);
+    // The ghosts have joined, the slick ahead of the semi-slick and the street tyre behind it.
+    await vi.waitFor(() => expect(page.debug.rivals.map((run) => run?.done)).toEqual([true, true]), 20_000);
+    page.frame(0);
+    expect(seen.colours).toBe(2);
+    expect(seen.ghosts.map((ghost) => ghost.hidden)).toEqual([false, false, true]);
+    expect(seen.ghosts[0]!.ahead).toBeGreaterThan(0);
+    expect(seen.ghosts[1]!.ahead).toBeLessThan(0);
     // The last lap ends the drive, and the button offers a fresh one.
     page.frame(1000);
     page.frame(0);
@@ -349,5 +541,83 @@ describe('coming to the laps and leaving them', () => {
     const { drives } = audio;
     page.frame(1);
     expect(audio.drives).toBe(drives);
+  }, 40_000);
+
+  it('brings another car by its address: its model, its laps and its ghosts, and no frame works anything out', async () => {
+    const { AttackPage } = await import('../src/ui/tyres/attack-page.ts');
+    const page = new AttackPage();
+    page.mount(context());
+    models.length = 0;
+    page.enter(parseRoute('#/tyres/attack?t=semi'), null);
+    await vi.waitFor(() => expect(page.debug.shown?.laps.length).toBeGreaterThan(0), 20_000);
+    expect(page.debug.rivals).toEqual([]);
+    // Alone it opens at the tyres; the first ghost makes the camera step back.
+    expect([seen.colours, shell.moves]).toEqual([0, 0]);
+    page.enter(parseRoute(`#/tyres/attack?c=civic-type-r-fk8&t=street,semi&y=${queryOf({ ...DEFAULT_ATTACK, laps: 2 }).y}`), null);
+    await vi.waitFor(() => expect(page.debug.rivals[0]?.done).toBe(true), 20_000);
+    expect(page.debug.shown!.request).toMatchObject({ car: 'civic-type-r-fk8', tyre: 'street', laps: 2 });
+    expect(page.debug.rivals[0]!.request).toMatchObject({ car: 'civic-type-r-fk8', tyre: 'semi', laps: 2 });
+    expect(models).toEqual([ATTACK_CAR.id, 'civic-type-r-fk8']);
+    expect([seen.colours, shell.moves]).toEqual([1, 1]);
+    const advance = vi.spyOn(AttackRun.prototype, 'advance');
+    press.go!();
+    for (let k = 0; k < 100; k++) page.frame(0.02);
+    expect(advance).not.toHaveBeenCalled();
+    advance.mockRestore();
+    page.leave();
+  }, 40_000);
+
+  it('builds only the model its address asks for', async () => {
+    const { AttackPage } = await import('../src/ui/tyres/attack-page.ts');
+    const page = new AttackPage();
+    page.mount(context());
+    models.length = 0;
+    page.enter(parseRoute('#/tyres/attack?c=bmw-m3-e46&t=street'), null);
+    expect(models).toEqual(['bmw-m3-e46']);
+    page.leave();
+  });
+
+  it('never shows a seat the run of the type that has just left it', async () => {
+    const { AttackPage } = await import('../src/ui/tyres/attack-page.ts');
+    const page = new AttackPage();
+    page.mount(context());
+    page.enter(parseRoute(`#/tyres/attack?t=semi,slick,street&y=${queryOf({ ...DEFAULT_ATTACK, laps: 1 }).y}`), null);
+    await vi.waitFor(() => expect(page.debug.rivals.map((run) => run?.done)).toEqual([true, true]), 20_000);
+    const seats = (): (TyreId | undefined)[] => page.debug.rivals.map((run) => run?.request.tyre);
+    expect(seats()).toEqual(['slick', 'street']);
+    // Before the new list of runs is even asked for.
+    page['edit']({ ghosts: ['street', 'touring'] });
+    expect(seats()).toEqual(['street', undefined]);
+    page['edit'](withTyre(page.debug.state, 'street'));
+    expect(page.debug.state.ghosts).toEqual(['semi', 'touring']);
+    // The scene still plays the semi-slick, which is no ghost of itself.
+    expect(seats()).toEqual([undefined, undefined]);
+    page.leave();
+  }, 40_000);
+
+  it('goes on saying that the laps failed while the ghosts still come', async () => {
+    const { AttackPage } = await import('../src/ui/tyres/attack-page.ts');
+    const page = new AttackPage();
+    page.mount(context());
+    const one = (tyres: string): string => `#/tyres/attack?t=${tyres}&y=${queryOf({ ...DEFAULT_ATTACK, laps: 1 }).y}`;
+    page.enter(parseRoute(one('semi')), null);
+    await vi.waitFor(() => expect(page.debug.shown?.done).toBe(true), 20_000);
+    const says = (): string | null => written.get('#tya-says')!.textContent;
+    expect(says()).toContain('Найшвидше коло');
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const advance = vi.spyOn(AttackRun.prototype, 'advance').mockImplementationOnce(() => {
+      throw new Error('broken');
+    });
+    page.enter(parseRoute(one('street,slick')), null);
+    await vi.waitFor(() => expect(LocalWorker.messages.filter((m) => 'done' in m)).toHaveLength(2), 20_000);
+    expect(quiet).toHaveBeenCalled();
+    expect(says()).toContain('не вдалося порахувати');
+    advance.mockRestore();
+    quiet.mockRestore();
+    // Asked for again, they come.
+    page.enter(parseRoute(one('street,slick')), null);
+    await vi.waitFor(() => expect(page.debug.shown?.request.tyre).toBe('street'), 20_000);
+    expect(says()).toContain('Найшвидше коло');
+    page.leave();
   }, 40_000);
 });

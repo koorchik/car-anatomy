@@ -24,6 +24,13 @@ export interface RecordKind {
    * «write» makes. Until then they keep lists of their own.
    */
   stated?: true;
+  /**
+   * The words by which the pages of this kind name their unverified fields, and the fields behind each. Then the file of
+   * «write» has the words alone, and a field without one is not told: an estimate the article already explains.
+   */
+  words?: Readonly<Record<string, readonly string[]>>;
+  /** Fields that take a default where the record is silent, as the page says by itself: «design.oilL» of an engine. */
+  defaults?: readonly string[];
 }
 
 export interface Domain {

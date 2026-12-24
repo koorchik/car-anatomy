@@ -6,14 +6,16 @@
 // The US specifications publish no 0-100 km/h time and no top speed: those are the Ukrainian importer's figures for
 // the Forester 2.5i Lineartronic (Subaru Ukraine, 2013 specifications page): 9.9 s and 196 km/h. That page gives the
 // European car a final drive of 3.900, so the figures are of a near twin, not of this car, and stay unverified.
-// The weight split is NHTSA's weighing of this very car, the 2014 2.5i Premium with the CVT, before a crash test (test
-// 8313: 886.6 and 656.2 kg, 57.5 % in front). The height of the centre of mass follows from NHTSA's rollover risk of the
+// The weight split is Subaru's own: the factory manual gives this 2.5i with the CVT 866 kg in front and 661 kg at the
+// rear, 1527 kg in all (NHTSA's crash car, a Premium 16 kg heavier, had 57.5 % in front). The height of the centre of mass follows from NHTSA's rollover risk of the
 // 2014-2018 car, 16.9 %, a static stability factor of 1.23 (cg-height.ts): no measurement of the height, so it stays
 // unverified.
 // The car drives on its CVT through src/data/cvt-cars/ (stage K14). `gearbox` stays null, as the Prius's does: a link
 // asks for a DriveCar with the driveline's geometry (diffOutputs, the propshaft), which a CVT car does not have yet.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'subaru-forester-sj',
@@ -26,18 +28,10 @@ export const CAR: CarRecord = {
   massKg: 1527,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.575, cgHeightM: 0.63, cgKnown: { method: 'ssf', factor: 1.23, ratedCar: 'Subaru Forester 2014' }, wheelbaseM: 2.64, trackFrontM: 1.547, trackRearM: 1.552, inertia: null, seat: null },
+  body: { frontShare: 0.567, cgHeightM: 0.63, cgKnown: { method: 'ssf', factor: 1.23, ratedCar: 'Subaru Forester 2014' }, wheelbaseM: 2.64, trackFrontM: 1.547, trackRearM: 1.552, inertia: null, seat: null },
   tyre: { size: '225/60 R17', id: 'street' },
   roadLoad: { a: 152.4, b: 1.2836, c: 0.5536, source: 'EPA test car list MY2014 (14tstcar.csv): FORESTER, 2.5 L, CVT, axle 3.70, vehicle EBF-RE15; the same row in the lists of 2015 and 2016' },
   aero: null,
   published: { vmaxKmh: 196, vmaxLimited: false, vmaxGear: null, zeroTo100S: 9.9 },
-  sources: [
-    'https://media.subaru.com/download.do?id=394',
-    'https://media.subaru.com/pressrelease/716/1/2014-subaru-forester-press-kit',
-    'https://www.epa.gov/sites/default/files/2016-07/14tstcar.csv',
-    'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v08300/v08313R001.pdf',
-    'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
-    'https://web.archive.org/web/20130923063728/http://subaru.ua/model/forester/characteristics',
-  ],
-  unverified: ['body.cgHeightM', 'published.vmaxKmh', 'published.zeroTo100S'],
+  ...statedOf(STATED, 'subaru-forester-sj'),
 };

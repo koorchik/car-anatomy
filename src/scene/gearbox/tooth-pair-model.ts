@@ -120,13 +120,14 @@ export class ToothPairModel extends GearboxSceneBase {
     tag(this.lines, 'gbx-lab-contact');
     tag(this.dots, 'gbx-lab-contact');
     this.content.add(this.lines, this.dots, this.overlapDots);
-    // The camera frames the mesh: a box round the pitch point, the pinion and a couple of pitches either side.
+    // The camera frames the two gears whole, or the wheel would stand behind the page's name: the box is their height
+    // alone, as the widest of them is narrower than that. The mesh drawn large is the card's own figure.
     this.content.userData.noFit = true;
     this.mounted.add(this.content);
-    const rw = lab.pinion.geometry.rb / Math.cos(lab.pair.alphaWt);
-    const reach = Math.max(1.1 * lab.pinion.geometry.ra, 2.4 * Math.PI * lab.pinion.geometry.mt);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(2 * reach * MM, 2 * reach * MM, b * MM), lineMat);
-    frame.position.set(0, (rw - 0.25 * reach) * MM, 0);
+    const foot = -lab.pinion.geometry.ra;
+    const top = wc.y + lab.wheel.geometry.ra;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(b * MM, (top - foot) * MM, b * MM), lineMat);
+    frame.position.set(0, ((top + foot) / 2) * MM, 0);
     frame.visible = false;
     this.mounted.add(frame);
     this.setView('xray');

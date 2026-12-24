@@ -5,7 +5,7 @@
 
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
-/** Integrates every wheel over dt with the inertia of each, kg·m² (wheel, tyre, hub and brake disc). */
+/** Integrates every wheel over dt with the inertia of each, kg·m² (wheel, tyre, hub and brake disc). @source vehicle/step-order */
 export function stepWheels(bus: WheelBus, inertia: ArrayLike<number>, dt: number): void {
   for (let i = 0; i < WHEELS; i++) {
     const r = bus.rEff[i]!;

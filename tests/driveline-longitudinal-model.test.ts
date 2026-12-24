@@ -215,7 +215,7 @@ describe.each(PROBES)('%s', (id) => {
     }
     // The control: half a tooth out of step the side gears stand in each other.
     if (!side.length) return;
-    side[0]!.rotateZ(Math.PI / (plan.centre!.forward as { pairs: Array<{ teeth: number }> }).pairs[0]!.teeth);
+    side[0]!.rotateZ(Math.PI / (plan.centre!.forward as { pairs: Array<{ teeth: [number, number] }> }).pairs[0]!.teeth[0]);
     fine.group.updateMatrixWorld(true);
     expect(insideShare(side[0]!, side[1]!)).toBeGreaterThan(0.02);
   });
@@ -257,6 +257,29 @@ describe.each(PROBES)('%s', (id) => {
       gone.dispose();
       gone.dispose();
     }).not.toThrow();
+  });
+});
+
+describe('a side shaft whose first pair has teeth of its own', () => {
+  const inputs = sampleInputs('q5-self-locking');
+  const own = inputs.driveline.driveline.frontShaft as Exclude<NonNullable<DrivelineInputs['driveline']['driveline']['frontShaft']>, 'inside'>;
+  const geared: DrivelineInputs = { ...inputs, driveline: { ...inputs.driveline, driveline: { ...inputs.driveline.driveline, frontShaft: { ...own, teeth: [31, 35] } } } };
+  const model = new DrivelineModel(geared, { quality: 'low', body: false });
+
+  it('runs the unit’s gear ahead of the shaft by their ratio, with the teeth in mesh', () => {
+    const gears = meshesOf(model, 'side-gears');
+    const [shaft, unit, fore, pinion] = turning(model, gears).map(({ along }) => along);
+    expect(unit! / shaft!).toBeCloseTo(-35 / 31, 4);
+    expect(fore! / shaft!).toBeCloseTo(1, 4);
+    expect(pinion! / shaft!).toBeCloseTo(-1, 4);
+    for (const metres of [0, 0.237, 1.1]) {
+      model.update(rolled(model, metres));
+      model.group.updateMatrixWorld(true);
+      expect(insideShare(gears[0]!, gears[1]!), `at ${metres} m`).toBeLessThan(0.006);
+    }
+    gears[0]!.rotateZ(Math.PI / 35);
+    model.group.updateMatrixWorld(true);
+    expect(insideShare(gears[0]!, gears[1]!)).toBeGreaterThan(0.02);
   });
 });
 

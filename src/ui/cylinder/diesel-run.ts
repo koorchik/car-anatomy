@@ -5,7 +5,7 @@
 // The head is flat and the injector in the middle, as in a direct-injection diesel; the bowl is the piston's
 // (scene/cylinder/bowl.ts). The core knows only the volume of it.
 
-import { runCycle } from '../../combustion/cycle.ts';
+import { runCycle, type CycleSums } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Injection, Operating } from '../../combustion/cylinder.ts';
 import { DIESEL, holeOf, injectionOf } from '../../combustion/injector.ts';
 import type { Design } from '../../designer/design.ts';
@@ -14,17 +14,16 @@ import { designFromSpec } from '../../designer/presets.ts';
 import { shownSystems } from '../../designer/systems.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
+import { opensTwice } from '../../engine/systems-spec.ts';
 import type { CrankDegrees, CrankRpm, Degrees, Joules, KgPerS, Kilograms, Metres, Pascals } from '../../shared/units.ts';
 import { clampDiesel, DIESEL_AIR, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageCycle, PageRun } from './kind.ts';
-import { atRevs } from './run.ts';
+import { atRevs, shareOf } from './run.ts';
 import { pageRpm } from './setup.ts';
 
 export type DieselCycle = PageCycle<DieselSetup>;
 
 const EXHAUST = 1.05e5 as Pascals;
-/** Injectors whose own valve or solenoid can open twice: they give a pilot from the factory. */
-const TWICE = ['unit-injector', 'common-rail'];
 
 const flat = (engine: Engine): Cylinder => ({ ...cylinderOf(engine), roof: 0 as Degrees, plugOffset: 0 as Metres });
 
@@ -42,6 +41,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   shown: DieselCycle | null = null;
   before: DieselCycle | null = null;
   factoryWork: Joules | null = null;
+  private opened: CycleSums | null = null;
   readonly searching = false;
   private points: ReadonlyArray<{ rpm: number; fillRatio: number }> | null = null;
   /** Its injectors can open twice in a cycle. */
@@ -51,12 +51,12 @@ export class DieselRun implements PageRun<DieselSetup> {
   /** The fuel of a full injection: the factory's at the page's revs. */
   private full = 0 as Kilograms;
 
-  constructor(engine: Engine) {
+  constructor(engine: Engine, design: Design = designFromSpec(engine.spec)) {
     this.engine = engine;
     this.own = flat(engine);
-    this.design = designFromSpec(engine.spec);
+    this.design = design;
     this.prechamber = !this.design.directInjection;
-    this.opensTwice = TWICE.includes(shownSystems(this.design).fuelSystem);
+    this.opensTwice = opensTwice(shownSystems(this.design).fuelSystem);
     this.factory = clampDiesel(
       { rpm: pageRpm(engine), compression: this.own.compression, lambda: this.design.lambda, start: 'own', pilot: this.opensTwice },
       engine,
@@ -77,7 +77,8 @@ export class DieselRun implements PageRun<DieselSetup> {
 
   *prepare(): Generator<void, void, void> {
     yield* this.change(this.factory, false);
-    this.factoryWork = this.shown!.record.sums.netWork;
+    this.opened = this.shown!.record.sums;
+    this.factoryWork = this.opened.netWork;
   }
 
   *change(asked: DieselSetup, fresh: boolean): Generator<void, void, void> {
@@ -102,7 +103,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   }
 
   share(cycle: DieselCycle | null): number | null {
-    return cycle && this.factoryWork ? cycle.record.sums.netWork / this.factoryWork : null;
+    return shareOf(cycle, this.opened);
   }
 
   private air(rpm: CrankRpm): Kilograms {

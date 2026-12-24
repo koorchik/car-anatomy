@@ -52,7 +52,7 @@ export interface HybridRunResult {
   kmh: number[];
 }
 
-/** Floors the pedal from rest for `seconds` and records the run. `cap: false` lifts the limited top speed. */
+/** Floors the pedal from rest for `seconds` and records the run. `cap: false` lifts the limited top speed. @source gearboxes/runs-from-rest */
 export function hybridRun(pd: PowerSplitDrive, o: { cap?: boolean; seconds?: number; observe?: (r: HybridRig) => void } = {}): HybridRunResult {
   const r = hybridRig(pd, { cap: o.cap ?? true });
   const seconds = o.seconds ?? 20;
@@ -81,6 +81,7 @@ export function hybridRun(pd: PowerSplitDrive, o: { cap?: boolean; seconds?: num
  * Where MG1 stands with the engine held at `rpm` while the car pulls away and gathers speed: the road speed, m/s, and
  * the ring's speed, rpm, at the step MG1's speed turns from forward to backward (interpolated); null when the car does
  * not get there in `seconds`.
+ * @source gearboxes/runs-from-rest
  */
 export function mg1Crossing(pd: PowerSplitDrive, rpm: number, seconds = 90): { speed: number; ringRpm: number } | null {
   const r = hybridRig(pd, { cap: false });

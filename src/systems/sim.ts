@@ -10,7 +10,7 @@ import { Celsius, CrankRpm } from '../shared/units.ts';
 import { newOilState, oilParams, oilStep, type OilInput, type OilParams, type OilState } from './oil.ts';
 import { ThermalModel, thermalParams, type ThermalInput, type ThermalState } from './thermal.ts';
 
-/** Load EngineSim holds a warm idle on, for a page that shows idle without running it. */
+/** Load EngineSim holds a warm idle on, for a page that shows idle without running it. @source lubrication/idle-load */
 export const IDLE_LOAD = 0.15;
 
 export interface SystemsFrame {

@@ -2,7 +2,7 @@
 // src/brakes/runs/, which know no catalogue. The worker (brake-heat-worker.ts), the script and the tests ask here.
 
 import { changedBrakes, type BrakeChange } from '../brakes/change.ts';
-import { alongBrakes } from '../brakes/grip.ts';
+import { alongBrakes, roadShare } from '../brakes/grip.ts';
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
 import { reaches, type HeatRun, type HeatRunOptions } from '../brakes/runs/heat-run.ts';
 import { withBrakeLimit, type BrakeLimit } from '../brakes/lap-limit.ts';
@@ -22,7 +22,7 @@ import { gripChassisFor, gripModel, onSurface } from '../suspension/lap.ts';
 import { tyreRadiiM, vehicleSpec, type CarBody } from '../vehicle/car.ts';
 import { simulateLap, type LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import type { SurfaceId } from '../vehicle/surface.ts';
 import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
@@ -37,6 +37,8 @@ export interface HeatRequest {
   car: string;
   /** One of the car's `options` (BrakeOption.id); by default the brakes of the record itself, on the GT4 its ceramic discs. */
   option?: string | null;
+  /** Brakes of a panel in place of the car's: `option` is then not read, and `change` is made on these. */
+  spec?: BrakeSpec;
   tyre?: TyreId;
   surface?: SurfaceId;
   run: ({ kind: 'stops' } & Partial<StopsProtocol>) | ({ kind: 'descent' } & Partial<DescentProtocol>) | ({ kind: 'laps' } & Partial<LapsProtocol>);
@@ -112,7 +114,7 @@ function carOn(id: string, tyre: TyreId | undefined, surface: SurfaceId, lap: bo
     const overrun = carById(id) ? overrunFor(id) : null;
     const grip = gripChassisFor(car, TYRES[tyre ?? car.tyre.id]);
     made = {
-      grip: onSurface(lap ? grip : alongBrakes(grip), SURFACE_MU[surface]),
+      grip: onSurface(lap ? grip : alongBrakes(grip), roadShare(tyre ?? car.tyre.id, surface)),
       radius: [M(front), M(rear)],
       overrun,
       pull: overrun ? (v) => overrun.pull(v) : pullOfFigure(car),
@@ -180,7 +182,7 @@ export function stopsFrom(id: string, again: HeatCar | null = null): Ms {
 /** The run of a request, to be advanced. The same request gives the same bits. */
 export function heatRunOf(request: HeatRequest): HeatRun {
   const { car: id, option, tyre, surface, run, heat, change, rearLoadKg = 0 } = request;
-  const spec = changedBrakes(brakeSpecOf(id, option), change);
+  const spec = changedBrakes(request.spec ?? brakeSpecOf(id, option), change);
   const loaded = (car: HeatCar): HeatCar => (rearLoadKg > 0 ? withLoad(car, Kg(rearLoadKg)) : car);
   if (run.kind === 'laps') return hotLaps(loaded(lapCarOf(id, tyre)), spec, replanOf(id, tyre), run, heat);
   const car = loaded(heatCarOf(id, tyre, surface));

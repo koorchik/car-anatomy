@@ -17,6 +17,7 @@ const TYPES: readonly GearboxType[] = ['layshaft', 'layshaft', 'transaxle', 'tra
 /**
  * A random design on one of `bodies` (designs whose car, engine and road load it keeps). `random` returns 0..1, so the
  * tests can seed it.
+ * @source gearboxes/designer-starts
  */
 export function randomGearboxDesign(bodies: readonly GearboxDesign[], random: () => number = Math.random): GearboxDesign {
   if (!bodies.length) throw new Error('a random gearbox needs a body to ride on');

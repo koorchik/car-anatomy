@@ -10,6 +10,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const RR_ARTICLE: LayoutArticle = {
   lead: () => t('Двигун висить за задньою віссю, коробка лежить перед нею, а диференціал стоїть між ними, просто на осі коліс. Під час розгону жодна інша компоновка з одним ведучим мостом не притискає ведучі колеса дужче.'),
@@ -39,13 +41,5 @@ export const RR_ARTICLE: LayoutArticle = {
     () => t('Tatra 77 1934 року, одне з перших серійних авто з двигуном ззаду'),
   ],
   seeAlso: ['mr', 'fr', 'hang-on-rear'],
-  sources: [
-    'https://www.autobild.de/artikel/porsche-911-carrera-t-28462099.html',
-    'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
-    'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
-    'https://drives.today/posts/525/tech/technology-explained-porsche-torque-vectoring/wilhelm-lutjeharms.html',
-    'https://ride-classic.com/sites/default/files/books/2020-09/3a3968m.pdf',
-    'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
-    'https://en.wikipedia.org/wiki/Rear-engine,_rear-wheel-drive_layout',
-  ],
+  sources: allSources(statedOf(STATED, 'rr')),
 };

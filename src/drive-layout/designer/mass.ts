@@ -5,9 +5,10 @@
 import type { AxleName } from '../../drivetrain/awd-car.ts';
 import type { DrivenAxle, Driveline } from '../../drivetrain/driveline-record.ts';
 
+/** @source drivetrains/designer-mass */
 const STEEL = 7850;
 
-/** Masses of units without a published figure, kg [estimates, round figures for a car of 1.2–2 t]. */
+/** Masses of units without a published figure, kg [estimates, round figures for a car of 1.2–2 t]. @source drivetrains/designer-mass */
 export const UNIT_KG = {
   /** A final drive with its open differential and housing; in the gearbox's case it shares the housing. */
   axle: 25,

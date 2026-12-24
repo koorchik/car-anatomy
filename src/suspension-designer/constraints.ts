@@ -67,27 +67,33 @@ export type AxleNumericKey = {
 
 const fixed = (min: number, max: number): Range => ({ min, max });
 
-/** Room kept beside the car's centre line for a subframe and a differential, from the wheel centre inward, mm. */
+/** Room kept beside the car's centre line for a subframe and a differential, from the wheel centre inward, mm.
+ *  @source suspension/design-limits */
 const SUBFRAME_MM = 200;
 /** Clearance of a ball joint inside the rim, mm, and the least it sits above or below the hub. */
 const RIM_CLEARANCE_MM = RIM_CLEARANCE_M * 1000;
+/** @source suspension/design-limits */
 const BALL_FROM_HUB_MM = 40;
-/** Lowest a body pivot may hang above the road, mm. */
+/** Lowest a body pivot may hang above the road, mm. @source suspension/design-limits */
 const GROUND_CLEARANCE_MM = 50;
 /** Plan: the differential output no nearer than 60 mm to the centre line; the half-shaft at least 300 mm long. */
 const DIFF_MIN_Y_MM = 60;
+/** @source suspension/design-limits */
 const HALFSHAFT_MIN_MM = 300;
-/** Tyre outer diameter, mm. */
+/** Tyre outer diameter, mm. @source suspension/design-limits */
 const TYRE_MIN_MM = 500;
+/** @source suspension/design-limits */
 const TYRE_MAX_MM = 850;
-/** Largest unsprung corner as a share of the car's mass. */
+/** Largest unsprung corner as a share of the car's mass. @source suspension/design-limits */
 const UNSPRUNG_SHARE = 0.06;
-/** Body ride frequencies a spring may give over its corner, Hz (plan). */
+/** Body ride frequencies a spring may give over its corner, Hz (plan). @source suspension/typical-ride-hz */
 const RIDE_HZ: readonly [number, number] = [0.6, 6];
 /** The stiffest spring the panel offers, as the ride rate (spring and tyre in series) over the tyre's own: the spring is
- *  then 2.3 times as stiff at the wheel as the tyre, and a stiffer one changes the ride by less and less (ours). */
+ *  then 2.3 times as stiff at the wheel as the tyre, and a stiffer one changes the ride by less and less (ours).
+ *  @source suspension/typical-ride-hz */
 const STIFFEST_OF_TYRE = 0.7;
 
+/** @source suspension/design-limits */
 export const CAR_RANGES: Record<CarNumericKey, Range> = {
   massKg: fixed(500, 3500),
   frontShare: fixed(0.3, 0.7),
@@ -106,13 +112,14 @@ export const cornerSprungKg = (d: ChassisDesign, end: AxleEnd): number =>
  * Spring rate along the spring (N/m) that gives the body `hz` over the corner, with the tyre in series:
  * k_ride = m·(2πf)², k_wheel = k_ride·k_t/(k_t − k_ride), k = k_wheel/mr². A ride rate near the tyre's own is out of
  * reach; it is held at `ofTyre` k_t.
+ * @source suspension/ride-frequency
  */
 export function springForRideHz(sprungKg: number, kt: number, mrSpring: number, hz: number, ofTyre = 0.9): number {
   const ride = Math.min(sprungKg * (2 * Math.PI * hz) ** 2, ofTyre * kt);
   return (ride * kt) / (kt - ride) / (mrSpring * mrSpring);
 }
 
-/** Limits of a spring on an axle whose geometry is built. */
+/** Limits of a spring on an axle whose geometry is built. @source suspension/design-limits */
 function springRange(d: ChassisDesign, end: AxleEnd, g: AxleGeometry | Error, own: number | null): Range {
   if (g instanceof Error) return fixed(5, 500);
   const m = cornerSprungKg(d, end);
@@ -125,7 +132,8 @@ function springRange(d: ChassisDesign, end: AxleEnd, g: AxleGeometry | Error, ow
   return { min: at(RIDE_HZ[0]), max, minWhy: 'ride-frequency', maxWhy: useful < hardest ? 'tyre-rate' : 'ride-frequency' };
 }
 
-/** Limits of one axle parameter, given the others (`a` is the axle of `d` at `end`, when the caller has it). */
+/** Limits of one axle parameter, given the others (`a` is the axle of `d` at `end`, when the caller has it).
+ *  @source suspension/design-limits */
 export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a: AxleParams = axleOf(d, end)): Range {
   const front = end === 'F';
   const half = a.trackMm / 2;
@@ -135,8 +143,8 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
     case 'trackMm':
       return fixed(1100, 1900);
     case 'tyreWidthMm':
-      // From the 4.00-18 of a car of the 1920s.
-      return fixed(100, 355);
+      // From the 4.00-18 of a car of the 1920s to a road car's widest; on rockers, the rear tyre of a Formula 1 car.
+      return fixed(100, a.layout === 'pushrod' ? 470 : 355);
     case 'rimIn':
       return fixed(13, 22);
     case 'tyreAspect': {
@@ -344,7 +352,7 @@ export function clampTyre(d: ChassisDesign, end: AxleEnd, tyre: TyreFields): Tyr
   return { tyreWidthMm: a.tyreWidthMm, tyreAspect: a.tyreAspect, rimIn: a.rimIn };
 }
 
-/** The axle's numbers clamped in CLAMP_ORDER (the spring is left for later). */
+/** The axle's numbers clamped in CLAMP_ORDER (the spring is left for later). @source suspension/design-limits */
 function clampAxle(d: ChassisDesign, end: AxleEnd): ChassisDesign {
   // The axle is clamped in place and written back once: every limit reads only the car and this axle.
   const a = { ...axleOf(d, end) };

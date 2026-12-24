@@ -48,10 +48,11 @@ export interface DriveSnapshot {
 /**
  * Beyond a turn plus this long of the coordinate's own motion, s, the shown angles jump to the reported ones instead of
  * easing: another car on the crank, or frames far apart. Ordinary jitter of the reports stays well inside it.
+ * @source sound/numerics
  */
 const SNAP_S = 0.1;
 
-/** A frame continued toward the reported one: angles move on by their speeds and ease toward where they should be. */
+/** A frame continued toward the reported one: angles move on by their speeds and ease toward where they should be. @source sound/numerics */
 function continueAngles(shown: Float64Array, at: Float64Array, speed: Float64Array, age: number, dt: number): void {
   const ahead = Math.min(age, 0.1);
   for (let k = 0; k < shown.length; k++) {
@@ -67,7 +68,7 @@ function continueAngles(shown: Float64Array, at: Float64Array, speed: Float64Arr
   }
 }
 
-/** Short synthetic room so the engine isn't heard in a vacuum. */
+/** Short synthetic room so the engine isn't heard in a vacuum. @source sound/output-chain */
 function roomImpulse(ctx: BaseAudioContext): AudioBuffer {
   const seconds = 0.55;
   const length = Math.floor(ctx.sampleRate * seconds);
@@ -85,6 +86,7 @@ function roomImpulse(ctx: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
+/** @source sound/numerics */
 export class Drive {
   private local: EngineSim;
   private config: SynthConfig;
@@ -183,6 +185,7 @@ export class Drive {
     return this.audioStarting;
   }
 
+  /** @source sound/output-chain */
   private async startAudio(): Promise<boolean> {
     try {
       const ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -554,6 +557,7 @@ export class Drive {
     shown.dct = at.dct;
     shown.driveline = at.driveline;
     shown.brakes = at.brakes;
+    shown.tyres = at.tyres;
     shown.body = at.body;
     shown.launch = at.launch;
     shown.mode = at.mode;

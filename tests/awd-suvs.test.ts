@@ -60,7 +60,8 @@ describe('the gearboxes', () => {
     // give the three decimals Audi prints beside them.
     if (id === MACAN) expect(ratios.map((r) => r.toFixed(2)), id).toEqual(published.ratios.map((r) => r!.toFixed(2)));
     if (id === Q5_8R) published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! - r!), `gear ${i + 1}`).toBeLessThan(0.000501));
-    expect(unverified.includes('teeth')).toBe(id !== Q5_8R);
+    // No module of theirs is read from a document.
+    expect(unverified).toContain('layout.desc.speeds[0].module');
     expect(verifyNote).toMatch(/реконструкц/i);
   });
 
@@ -70,12 +71,10 @@ describe('the gearboxes', () => {
     const { front, driveline } = lineOf(id);
     const off = (ratio: number) => Math.abs(ratio / front!.finalDrive.ratio - 1);
     if (id === Q5_8R) {
-      // The real one is a spur pair and a bevel pair, 35:31 × 33:8. The one pair drawn for them is the nearest there is
-      // with a pinion of at least 8 teeth and a crown wheel of up to 60.
-      expect(front!.finalDrive.ratio).toBeCloseTo((35 / 31) * (33 / 8), 3);
-      let nearest = Infinity;
-      for (let pinion = 8; pinion <= 60 / 4; pinion++) nearest = Math.min(nearest, off(Math.round(front!.finalDrive.ratio * pinion) / pinion));
-      expect(off(dctFinalRatio(descOf(id), 0))).toBeCloseTo(nearest, 9);
+      // A spur pair at the unit behind the box, 35:31, drives the side shaft, and the box has the bevel pair, 33:8.
+      const [unit, side] = (driveline.frontShaft as { teeth: [number, number] }).teeth;
+      expect([unit, side]).toEqual([31, 35]);
+      expect(front!.finalDrive.ratio).toBeCloseTo((side / unit) * dctFinalRatio(descOf(id), 0), 3);
     } else expect(off(dctFinalRatio(descOf(id), 0))).toBeLessThan(0.002);
     expect(driveline.frontShaft).toBeDefined();
     const first = buildGearbox(spec).states.find((s) => s.name === '1')!;
@@ -112,7 +111,8 @@ describe('the records', () => {
     // Audi's service programme gives the Q5's: "VTK080 = Coupling with 800 Nm coupling torque".
     expect(lineOf(Q5_FY).link).toMatchObject({ coupling: { maxNm: 800 } });
     expect(lineOf(Q5_FY).unverified).not.toContain('link.coupling.maxNm');
-    expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad', 'body.frontShare', 'dimensions.profile']));
+    // The EPA's row is there, but it is the American car's with another gearbox.
+    expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad.a', 'roadLoad.b', 'roadLoad.c', 'body.frontShare', 'dimensions.profile']));
   });
 
   it('the Macan stands on its 20-inch set, was measured on the 19-inch one, and has both of Porsche’s times', () => {

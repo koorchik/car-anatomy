@@ -10,18 +10,19 @@ export interface Gas {
   readonly r: number;
 }
 
-/** Enthalpies count from here. */
+/** Enthalpies count from here. @source combustion/numerics */
 export const REFERENCE_K = 298 as KelvinAbsolute;
 
-/** What a diesel compresses. Its γ follows the enthalpy of dry air within 1.3 % from 500 to 1200 K. */
+/** What a diesel compresses. Its γ follows the enthalpy of dry air within 1.3 % from 500 to 1200 K. @source combustion/gas-air */
 export const AIR: Gas = { a: 1.42, b: 8e-5, r: 287 };
 
-/** Gas constant of petrol vapour, about 108 g/mol. */
+/** Gas constant of petrol vapour, about 108 g/mol. @source combustion/gas-fresh */
 export const PETROL_VAPOUR_R = 77;
 
 /**
  * Air and fuel vapour before the flame; fuelPerAir by mass, vapourR the vapour's own gas constant (8314 over its molar mass).
  * Petrol's is four times heavier than air, so it leaves almost all the room to the air; methanol's is as light as air.
+ * @source combustion/gas-fresh
  */
 export function freshMixture(fuelPerAir: number, vapourR: number): Gas {
   return { a: 1.383, b: 9.5e-5, r: 287 - ((287 - vapourR) * fuelPerAir) / (1 + fuelPerAir) };
@@ -31,6 +32,7 @@ export function freshMixture(fuelPerAir: number, vapourR: number): Gas {
  * Exhaust gas behind the flame. Leaner than stoichiometric it is part air; richer it holds more and lighter molecules, and
  * two-atom CO and H2 in place of CO2 and water, which take up less heat. The line follows gas of a fixed make-up (NIST-JANAF,
  * within 1 % of its enthalpy from 1500 to 2800 K): what dissociation takes on top is dissociation.ts, not a steeper γ.
+ * @source combustion/gas-burnt
  */
 export function burntGas(lambda: number): Gas {
   const lean = Math.max(0, 1 - 1 / lambda);

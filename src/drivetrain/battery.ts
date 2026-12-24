@@ -19,7 +19,7 @@ export interface BatteryDef {
   socStart: number;
 }
 
-/** Motor and inverter together, driving or generating [estimate from ORNL's maps of the Prius 3, docs/gearbox-model.md]. */
+/** Motor and inverter together, driving or generating [estimate from ORNL's maps of the Prius 3, docs/gearbox-model.md]. @source drivetrains/motor-efficiency */
 export const MOTOR_EFFICIENCY = 0.9;
 
 /** Energy between empty and full, J. */
@@ -31,7 +31,7 @@ export const electricPower = (mechanicalW: number): number => (mechanicalW > 0 ?
 /** The mechanical power that draws this electric power: electricPower inverted. */
 export const mechanicalPower = (electricW: number): number => (electricW > 0 ? electricW * MOTOR_EFFICIENCY : electricW / MOTOR_EFFICIENCY);
 
-/** Share of the state-of-charge window over which the limits fade to zero at its edges, so the control never chatters there. */
+/** Share of the state-of-charge window over which the limits fade to zero at its edges, so the control never chatters there. @source drivetrains/battery-edge */
 const EDGE = 0.02;
 
 /** Power the battery can give at this state of charge, W: full inside the window, none below it. */

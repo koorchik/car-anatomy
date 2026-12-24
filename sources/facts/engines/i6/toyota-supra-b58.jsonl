@@ -1,9 +1,17 @@
 {"field":"design.compression","found":11,"unit":":1","doc":"toyota/toyota-gr-supra-my2020-brochure-us","quote":"Compression ratio 11.0: 1","verdict":"confirms","was":11,"read":"2026-12-23","note":"BMW ST1505 says the same: \"Compression ratio 11 : 1\"."}
 {"searched":["design.fuel"],"read":"2026-12-23","note":"Toyota USA asks for \"Premium\"; RON 98 itself was not found.","near":["bmw/bmw-technical-training-b58-engine-2015"]}
 {"searched":["firing.order","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
-{"field":"design.oilL","found":6.5,"unit":"l","doc":"toyota/toyota-gr-supra-my2020-brochure-us","quote":"Engine oil capacity 6.5 liters","verdict":"confirms","was":6.5,"read":"2026-12-23"}
+{"field":"systems.oilL","found":6.5,"unit":"l","doc":"toyota/toyota-gr-supra-my2020-brochure-us","quote":"Engine oil capacity 6.5 liters","verdict":"confirms","was":6.5,"read":"2026-12-23"}
 {"field":"design.bore","found":82,"unit":"mm","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 10","verdict":"confirms","was":82,"read":"2026-12-23"}
 {"field":"design.stroke","found":94.6,"unit":"mm","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 10","verdict":"confirms","was":94.6,"read":"2026-12-23"}
 {"field":"powerHp","found":340,"unit":"PS","doc":"encyclopedia/en-bmw-b58","quote":"250 kW (340 PS; 335 hp)","verdict":"weak","was":340,"read":"2026-12-23"}
 {"field":"torqueNm","found":500,"unit":"N·m","doc":"toyota/toyota-gr-supra-full-release-february-2021","at":"p. 1","quote":"500Nm of torque. Coupled to an","verdict":"confirms","was":500,"read":"2026-12-23"}
 {"field":"design.rpmLimit","found":7000,"unit":"rpm","doc":"encyclopedia/en-bmw-b58","quote":"The redline remains at 7,000 rpm, the bore and the stroke is","verdict":"weak","was":7000,"read":"2026-12-23"}
+{"field":"engineCode","found":"B58B30","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 5","quote":"B58B30M0","verdict":"confirms","was":"B58B30","read":"2026-12-24"}
+{"field":"powerRpm","found":6500,"unit":"rpm","doc":"toyota/toyota-gr-supra-my2020-brochure-us","at":"p. 35","quote":"4.1 Max output (hp/rpm) 335/5000-6500 335/5000-6500 335/5000-6500 Max torque (lb.-ft./rpm)","verdict":"confirms","was":6500,"read":"2026-12-24"}
+{"field":"torqueRpm","found":1600,"unit":"rpm","doc":"toyota/toyota-gr-supra-my2020-brochure-us","at":"p. 35","quote":"335/5000-6500 Max torque (lb.-ft./rpm) 365/1600-4500 365/1600-4500 365/1600-4500 Top track","verdict":"confirms","was":1600,"read":"2026-12-24"}
+{"field":"design.camPhaser","found":"dual","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 5","quote":"elements�including�double�VANOS,�TwinPower�exhaust�turbocharg","verdict":"confirms","was":"dual","read":"2026-12-24"}
+{"field":"design.liftControl","found":"continuous","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 3","quote":"24 2.3.2. Valvetronic","verdict":"confirms","was":"continuous","read":"2026-12-24"}
+{"field":"design.blockMaterial","found":"aluminium","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 19","quote":"• Heat-treated�all�aluminum�crankcase�made�from�AlSiMgCu�0.5 •","verdict":"confirms","was":"aluminium","read":"2026-12-24"}
+{"field":"design.directInjection","found":true,"doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 12","quote":"8 Gas�engine�with�Turbo-Valvetronic�direct injection�(TVDI) 4 Working�method�or�fuel A","verdict":"confirms","was":true,"read":"2026-12-24"}
+{"field":"design.charger","found":"turbo","doc":"bmw/bmw-technical-training-b58-engine-2015","at":"p. 3","quote":"1.2.1. TwinPower�Turbo","verdict":"confirms","was":"turbo","read":"2026-12-24"}

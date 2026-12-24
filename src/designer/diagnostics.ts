@@ -18,9 +18,10 @@ export type Severity = 'fatal' | 'warning' | 'note';
  * Crank axis over the pan's floor beyond which the engine can't sit low in its vehicle, mm (estimate). In a car the room
  * under the crank is what the road leaves: a little more than the deepest car pan of the catalogue takes, the W12's with
  * 260 mm. A crankcase too big for a car stands in a truck, whose frame leaves room in proportion.
+ * @source engines/diagnosis-bounds
  */
 export const deepPanMm = (bore: number, stroke: number): number => Math.max(270, 2.2 * (stroke / 2 + 0.55 * bore));
-/** Oil over the pickup's bell at the limiter on a level road below which a pan is short of oil (estimate). */
+/** Oil over the pickup's bell at the limiter on a level road below which a pan is short of oil (estimate). @source engines/diagnosis-bounds */
 export const LOW_OIL_MM = 20;
 
 export interface Diagnostic {
@@ -42,6 +43,7 @@ export function designBalance(d: Design, perf: Performance): { force1: number; f
   return { force1: b.force1 * first, force2: b.force2 * second, couple1: b.couple1 * first, couple2: b.couple2 * second };
 }
 
+/** @source engines/diagnosis-bounds */
 export function diagnose(d: Design, perf: Performance): Diagnostic[] {
   const out: Diagnostic[] = [];
   const add = (id: string, severity: Severity, title: string, text: string, fix?: string): void => {

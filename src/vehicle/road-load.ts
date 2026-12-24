@@ -36,13 +36,14 @@ export interface RoadLoadTrim {
   kEpa: number;
   /** The rolling part of a car without an EPA row, per kg of driving mass: the list's mean a/m (N/kg) and b/m. */
   rolling: { aPerKg: number; bPerKg: number };
-  /** Frontal area over width × height where the maker gives all three; estimates an area nobody published. */
+  /** Frontal area over width × height where the maker gives all three; estimates an area nobody published. @source vehicle/area-share */
   areaShare: number;
   /** Cars without an EPA row: the rule that set them and the effective C_dA, m² (c = ½ρ·cdA). */
   cars: Readonly<Record<string, { rule: Exclude<RoadLoadRule, 'epa'>; cdA: number }>>;
 }
 
-/** Rolling resistance plus drag, with no speed-linear term: the generic car of a visitor's engine and the tests. */
+/** Rolling resistance plus drag, with no speed-linear term: the generic car of a visitor's engine and the tests.
+ * @source vehicle/road-load */
 export function coeffsFromDrag(massKg: number, cdA: number, crr: number): RoadLoadCoeffs {
   const c = 0.5 * AIR_DENSITY * cdA;
   return { a: crr * massKg * G, b: 0, c, aeroC: c, massKg };
@@ -58,12 +59,13 @@ export function nonEpaRule(car: CarBody): Exclude<RoadLoadRule, 'epa'> | null {
   return car.aero ? 'brochure' : null;
 }
 
-/** Null: no EPA row, no checked top speed and no maker's Cd, so nothing calibrates the car. */
+/** Null: no EPA row, no checked top speed and no maker's Cd, so nothing calibrates the car. @source vehicle/road-load-rule */
 export const roadLoadRule = (car: CarBody): RoadLoadRule | null => (car.roadLoad ? 'epa' : nonEpaRule(car));
 
 /**
  * The car's road load. The coast-down already holds the final drive and wheel bearings, so the drivetrain adds no idle
  * losses to an EPA car. A car without a row rolls like the mean of the calibration list per kg of its mass.
+ * @source vehicle/road-load-rule
  */
 export function roadLoadCoeffs(car: CarBody, trim: RoadLoadTrim = ROAD_LOAD_TRIM): RoadLoadCoeffs {
   const massKg = drivingMassKg(car);
@@ -81,9 +83,10 @@ export function roadLoadCoeffs(car: CarBody, trim: RoadLoadTrim = ROAD_LOAD_TRIM
 /**
  * Force against the motion, N. The grade is taken along the direction of travel (radians, uphill positive), so a car
  * rolling backwards down a slope gets a negative grade; the a, b and c terms depend on |v| only.
+ * @source vehicle/road-load
  */
 export const roadLoadN = (rl: RoadLoadCoeffs, v: number, gradeRad: number): number =>
   rl.a + rl.b * Math.abs(v) + rl.c * v * v + rl.massKg * G * Math.sin(gradeRad);
 
-/** The part of the road load that acts on the body at the aero height, N. */
+/** The part of the road load that acts on the body at the aero height, N. @source vehicle/road-load */
 export const aeroDragN = (rl: RoadLoadCoeffs, v: number): number => rl.aeroC * v * v;

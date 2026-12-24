@@ -36,10 +36,10 @@ import { LOCKED } from './solver.ts';
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
-/** Below this road speed the dynamic driver allows the slip of this speed, m/s: the tyre's low-speed range. */
+/** Below this road speed the dynamic driver allows the slip of this speed, m/s: the tyre's low-speed range. @source gearboxes/standing-start */
 const SLIP_SPEED = 3;
 
-/** The protocol of both runs [estimates of a quick, clean driver]. */
+/** The protocol of both runs [estimates of a quick, clean driver]. @source gearboxes/standing-start */
 export const RUN = {
   /** Launch speed as a share of the rev limit, unless the engine's torque peaks lower. */
   launchShare: 0.65,
@@ -66,6 +66,7 @@ export const driveStep = (cd: CarDrive): number => Math.min(0.001, stableStep(cd
 
 /** Engine speed of the launch, rad/s. */
 export const launchOmega = (cd: Pick<CarDrive, 'map'>): number => Math.min(peakTorque(cd.map).rpm, RUN.launchShare * cd.map.limitRpm) / RPM;
+/** @source gearboxes/best-upshift */
 const shiftOmega = (cd: CarDrive): number => (cd.map.limitRpm - RUN.shiftMarginRpm) / RPM;
 
 /** Radius of the driven wheels, m. */
@@ -92,7 +93,10 @@ export function gripForce(cd: CarDrive, fz: ArrayLike<number>, surfaceMu: ArrayL
 
 const mf = newMfForces();
 const peaks = new WeakMap<object, Map<number, number>>();
-/** Steady longitudinal slip at which one tyre at load fz pulls `force` on a dry road; the peak slip if it cannot. */
+/**
+ * Steady longitudinal slip at which one tyre at load fz pulls `force` on a dry road; the peak slip if it cannot.
+ * @source gearboxes/quasi-static-run
+ */
 export function slipFor(cd: Pick<CarDrive, 'tyre'>, force: number, fz: number): number {
   const set = cd.tyre.set;
   const at = (k: number) => {
@@ -161,7 +165,7 @@ export function bestWheelForce(cd: CarDrive, v: number): { force: number; gear: 
   return best;
 }
 
-/** Steady top speed with this road load, m/s, and the gear it is reached in. */
+/** Steady top speed with this road load, m/s, and the gear it is reached in. @source gearboxes/top-speed */
 export function steadyTopSpeed(cd: CarDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(cd.car)): { v: number; gear: string } {
   const surplus = (v: number) => (bestWheelForce(cd, v)?.force ?? 0) - roadLoadN(rl, v, 0);
   let lo = 5;
@@ -208,6 +212,7 @@ export function runMasses(cd: CarDrive): { locked: number[]; down: number[]; bod
   };
 }
 
+/** @source gearboxes/standing-start */
 class Recorder {
   readonly result: RunResult;
   private next = 0;
@@ -233,7 +238,7 @@ class Recorder {
   }
 }
 
-/** The standing start by the quasi-static model. */
+/** The standing start by the quasi-static model. @source gearboxes/quasi-static-run */
 export function quasiStaticRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   const dt = o.dt ?? 0.001;
   const rec = new Recorder(o.sampleS ?? 0.1);
@@ -337,7 +342,7 @@ export function setRolling(cd: CarDrive, veh: VehicleStep, v: number, g: CarGear
   veh.solver.command[elementIndex(core, g.element)] = RUN.sleeveN;
 }
 
-/** The standing start by the whole core on the longitudinal chassis, driven by the protocol at the top. */
+/** The standing start by the whole core on the longitudinal chassis, driven by the protocol at the top. @source gearboxes/standing-start */
 export function dynamicRun(cd: CarDrive, o: RunOptions = {}): RunResult {
   const veh = carVehicle(cd);
   const s = veh.solver;

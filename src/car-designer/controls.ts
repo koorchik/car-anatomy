@@ -204,7 +204,7 @@ function brakeStarts(donor: string): readonly BrakeStart[] {
 }
 const startOf = ({ donor, brakes }: CarBuild): string | undefined => (brakes ? brakeStarts(donor).find(({ design }) => sameDesign(design, brakes.design))?.id : undefined);
 
-/** The controls of a build; with the visitor's own units (myUnits), each unit's list starts with "Mine". */
+/** The controls of a build; with the visitor's own units (myUnits), each unit's list starts with "Mine". @source vehicle/build-bounds */
 export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
   const engineName = (d: { name: string }): string => d.name || t('Двигун із конструктора');
   const boxName = (d: { name: string }): string => d.name || t('Коробка з конструктора');

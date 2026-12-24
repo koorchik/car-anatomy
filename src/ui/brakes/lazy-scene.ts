@@ -76,6 +76,10 @@ export class LazyScene implements BrakeScene {
     if (this.mounted) this.body!.open(query);
   }
 
+  address(): Record<string, string | null> {
+    return this.mounted ? this.body!.address() : {};
+  }
+
   leave(): void {
     this.query = null;
     if (this.mounted) this.body!.leave();

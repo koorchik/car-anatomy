@@ -65,8 +65,8 @@ export interface EngineFacts {
   chamberCc?: number;
   /** How the whistle, the dump valve and the pops were settled: from reports on this car, or the quiet default. */
   voiceEvidence: 'sourced' | 'pops' | 'owner' | 'estimate' | 'default';
-  /** Field names that could not be confirmed against a source. */
-  unverified: string[];
+  /** The words for the fields that no document gives (FIELD_NAMES of the article). */
+  unverified: readonly string[];
   /** What the sump label leaves out, for the article's lubrication line. */
   sumpNote?: string;
   sources: readonly Source[];
@@ -104,7 +104,7 @@ function throwsForFiring(d: Design, order: number[], intervals: number[]): Crank
 export const publishedOf = (facts: EngineFacts | undefined): PublishedFigures | null =>
   facts ? { powerHp: facts.powerHp, powerRpm: facts.powerRpm, torqueNm: facts.torqueNm, torqueRpm: facts.torqueRpm } : null;
 
-/** @param facts What the article says about this engine. A variant is its own facts. */
+/** @param facts What the article says about this engine. A variant is its own facts. @source engines/catalogue-design */
 export function catalogueDesign(entry: CatalogueEntry, variant?: EngineVariant, facts: EngineFacts | undefined = variant): Design {
   const name = variant?.name ?? entry.example;
   const trimKey = variant ? `${entry.id}/${variant.id}` : entry.id;

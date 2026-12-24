@@ -8,6 +8,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const FR_ARTICLE: LayoutArticle = {
   lead: () => t('Двигун і коробка стоять попереду вздовж авто, а тягнуть задні колеса. Момент іде до них карданом, довгим валом під підлогою.'),
@@ -37,14 +39,5 @@ export const FR_ARTICLE: LayoutArticle = {
     () => t('Більшість вантажівок і пікапів: що важчий вантаж, то дужче він притискає ведучі колеса'),
   ],
   seeAlso: ['fwd', 'mr', 'rr'],
-  sources: [
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1662735601/homologation_form_number_5327_group_a.pdf',
-    'https://historicdb.fia.com/sites/default/files/car_attachment/1601058002/homologation_form_number_5327_group_n.pdf',
-    'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/rear_axle/rear_axle_drive',
-    'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/rear_axle/differential_limited_slip_diff_unit',
-    'https://bmwfans.info/parts-catalog/E30-2-doors/Europe/M3-S14/L-M/browse/drive_shaft/drive_shaft_univ_joint_center_mounting',
-    'https://www.lfs.net/attachment/44487',
-    'https://ik.imagekit.io/agmamedia/gt/issues/1120x/automotive-drive-concepts.pdf',
-    'https://en.wikipedia.org/wiki/Front-engine,_rear-wheel-drive_layout',
-  ],
+  sources: allSources(statedOf(STATED, 'fr')),
 };

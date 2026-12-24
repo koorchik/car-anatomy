@@ -21,9 +21,10 @@ export const ELEMENTS: readonly ElementId[] = ['coil', 'torsion', 'leaf', 'air',
 /** The law an element follows: torsion bars and leaves are linear springs like a coil. */
 export const lawOf = (id: ElementId): SpringType => (id === 'air' || id === 'hydro' ? id : 'coil');
 
-/** Load on the corner over the body's own share, kg: the plan's 0–600 kg. */
+/** Load on the corner over the body's own share, kg: the plan's 0–600 kg. @source suspension/obstacles */
 export const LOAD_KG: readonly [number, number] = [0, 600];
-/** Length the gas spring is built at, m: the force law depends only on how far it moves from there. */
+/** Length the gas spring is built at, m: the force law depends only on how far it moves from there.
+ *  @source suspension/gas-spring */
 const DESIGN_LEN_M = 0.3;
 
 /** What the stand needs of the corner. */
@@ -108,6 +109,7 @@ export interface LoadCurve {
   stopKg: number;
 }
 
+/** @source suspension/gas-spring */
 export function loadCurve(s: StandSpring, id: ElementId, levelled: boolean, count = 61): LoadCurve {
   const kg = new Float64Array(count);
   const hz = new Float64Array(count);
@@ -193,6 +195,7 @@ export function standPose(rc: ResolvedCorner, id: ElementId, levelled: boolean, 
  * once it touches, the bump stop) in series with the tyre. Off the stop it is the chart's value up to the motion
  * ratio's change with travel; on the stop the rubber, several times stiffer than the spring, takes it far above the
  * spring's own curve, which the chart draws dotted from there.
+ * @source suspension/gas-spring
  */
 export function poseHz(rc: ResolvedCorner, id: ElementId, levelled: boolean, loadKg: number): number {
   const pose = standPose(rc, id, levelled, loadKg);
