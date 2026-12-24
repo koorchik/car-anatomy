@@ -24,6 +24,7 @@ import { PressLabels } from './press-labels.ts';
 import { pressLegendHtml } from './press-legend.ts';
 import { BREAKS, choosesPedal, CIRCUITS, factoryPress, PEDALS, pistonOf, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type CircuitBreak, type PedalKind, type PressNumber, type PressRanges, type PressSetup } from './press-setup.ts';
 import type { SceneBody } from './lazy-scene.ts';
+import { demoCardRect } from '../widgets/demo-cover.ts';
 import { cardReachPx, SCENE_ATTR, type SceneDemo, type SceneHost } from './scene.ts';
 import { factorySetup, setupFromQuery } from './setup.ts';
 import { inG, num, surfaceName } from './words.ts';
@@ -285,10 +286,12 @@ export class PressScene implements SceneBody {
     this.measured = false;
     const { title, tools } = this.host.ctx.slots;
     const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
-    const under = Math.ceil(height - tools.parent.getBoundingClientRect().top);
+    // On a phone the card of a demonstration is a sheet over the tools: the wheels and their labels stand over it.
+    const sheet = small ? demoCardRect() : null;
+    const under = Math.ceil(height - (sheet ?? tools.parent.getBoundingClientRect()).top);
     const label = small ? LABEL_PX.phone : LABEL_PX.desktop;
     // Under a wrapped row of tools the wheels would be out of sight, and their labels with them.
-    const low = !small && height - top - under - label < MODEL_MIN_PX;
+    const low = sheet !== null || (!small && height - top - under - label < MODEL_MIN_PX);
     this.labels.oneLine(low);
     const [room, least] = low ? [LOW.labelPx, LOW.modelMinPx] : [label, MODEL_MIN_PX];
     return { top, bottom: Math.min(under + room, Math.max(0, height - top - least)), right: this.cardPx };
@@ -403,7 +406,8 @@ export class PressScene implements SceneBody {
       const tools = slots.tools.parent.getBoundingClientRect().top;
       // A phone has its status cards as a strip over the tools.
       const cards = slots.root.querySelector(this.host.phone ? '#status-strip' : '#status-list')!.getBoundingClientRect();
-      this.labels.measure(stage.renderer.domElement, this.host.phone && cards.height ? Math.min(tools, cards.top) : tools, this.host.phone || !cards.height ? null : cards);
+      const sheet = this.host.phone ? demoCardRect() : null;
+      this.labels.measure(stage.renderer.domElement, sheet ? sheet.top : this.host.phone && cards.height ? Math.min(tools, cards.top) : tools, this.host.phone || !cards.height ? null : cards);
     }
     this.labels.place(model, stage.camera, model.showsForces);
   }

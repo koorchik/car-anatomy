@@ -152,7 +152,8 @@ export class BrakePages implements SceneHost, DemoStage {
     const card = viewport.small
       ? demoSheetCover(this.ctx.slots.title.parent.getBoundingClientRect().bottom, viewport.height)
       : demoCardCover(this.ctx.panels.isOpen('left') ? LEFT_PX : 0, false).cover;
-    return own || card ? { ...own, ...card } : undefined;
+    // A scene that keeps room of its own over a phone's sheet, for the labels of its wheels, asks for more than the sheet.
+    return own || card ? { ...own, ...card, ...(card && 'bottom' in card ? { bottom: Math.max(card.bottom, own?.bottom ?? 0) } : {}) } : undefined;
   }
 
   layout(viewport: Viewport): PanelSizes {
