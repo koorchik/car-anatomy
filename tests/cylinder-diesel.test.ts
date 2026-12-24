@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireRise, firstBurnRate } from '../src/combustion/diesel.ts';
-import { injectionOf, ownStart } from '../src/combustion/injector.ts';
+import { injectionOf } from '../src/combustion/injector.ts';
 import { breakupTime, jetLength } from '../src/combustion/jet.ts';
 import { engineById, ENGINES } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -31,7 +31,6 @@ const set = (run: Run, change: Partial<Run['setup']>) => {
   finish(run.compare({ ...run.factory, ...change }, null));
   return run.shown!.record;
 };
-const SOFTER = 'i5/mercedes-300d-om617';
 /** The ways a diesel gets its fuel: a pump-injector, a chamber beside the cylinder, a truck's pump. */
 const DIESELS = ['i4d', 'i5/mercedes-300d-om617', 'i6d'];
 const ALL = [...DIESELS, 'i4d/vw-20-tdi-ea288', 'i6d/toyota-1hd-fte'];
@@ -39,7 +38,7 @@ const ALL = [...DIESELS, 'i4d/vw-20-tdi-ea288', 'i6d/toyota-1hd-fte'];
 describe('the injector and its jets', () => {
   it('spread the fuel over the crank as a pump does: half of it takes half the time, and a pilot is part of it', () => {
     const full = 50e-6 as Kilograms;
-    const start = ownStart(3000 as CrankRpm);
+    const start = -8 as CrankDegrees;
     const whole = injectionOf(full, full, start, false);
     expect(injectionOf(25e-6 as Kilograms, full, start, false).duration).toBeCloseTo(whole.duration / 2, 9);
     for (const fuel of [8e-6, 25e-6, 50e-6] as Kilograms[]) {
@@ -104,7 +103,10 @@ describe('the diesels of the page', () => {
     for (const id of ALL) {
       const run = ready(id);
       const { sums, diesel } = run.shown!.record;
-      expect(diesel!.mainIgnition, id).toBeGreaterThan(-6);
+      // The slow fire of a chamber beside the cylinder is lit sooner, and is half over where the others' are.
+      expect(diesel!.mainIgnition, id).toBeGreaterThan(run.prechamber ? -10 : -6);
+      expect(sums.ca50, id).toBeGreaterThan(10);
+      expect(sums.ca50, id).toBeLessThan(20);
       expect(diesel!.mainIgnition, id).toBeLessThan(4);
       expect(sums.burnt, id).toBeGreaterThan(0.98);
       expect(sums.peakPressure, id).toBeGreaterThan(80e5);
@@ -115,6 +117,22 @@ describe('the diesels of the page', () => {
       expect(run.hole, id).toBeGreaterThan(80e-6);
       expect(run.hole, id).toBeLessThan(400e-6);
       expect(dieselLine(run).every((part) => !part.bad), id).toBe(true);
+    }
+  });
+
+  it('start their injection where the engine itself does, by its revs and its fuel, and stay there without the pilot', () => {
+    const start = DIESEL_CONTROLS.find((c) => c.key === 'start')!;
+    const at = (run: Run, change: Partial<Run['setup']>): number => (set(run, change), start.value(run));
+    const rail = ready('i4d/vw-20-tdi-ea288');
+    expect(at(rail, { rpm: 1000 as CrankRpm })).toBeGreaterThan(0);
+    expect(at(rail, { rpm: 4100 as CrankRpm })).toBeLessThan(-10);
+    expect(at(rail, { lambda: 3 })).toBeGreaterThan(at(rail, {}));
+    expect(at(rail, { pilot: false })).toBe(at(rail, {}));
+    const pump = ready('i6d');
+    expect(at(pump, { rpm: 1000 as CrankRpm })).toBe(at(pump, {}));
+    for (const run of [rail, pump]) {
+      expect(start.mark(run)).toBe(start.value(run));
+      expect(start.with({ ...run.setup, start: 0 as CrankDegrees }, start.mark(run)!, run).start).toBe('own');
     }
   });
 
@@ -186,19 +204,10 @@ describe('the controls of a diesel', () => {
       expect(record.diesel!.mainIgnition! - start, id).toBeLessThan(0.8 * plain.wait);
       expect(fireRise(record).rate, id).toBeLessThan(0.96 * plain.rise);
       expect(firstBurnRate(record), id).toBeLessThan(plain.first);
-      if (id !== SOFTER) expect(firstBurnRate(record), id).toBeLessThan(0.6 * plain.first);
+      expect(firstBurnRate(record), id).toBeLessThan(0.6 * plain.first);
       // The same fuel, and about the same work.
       expect(record.sums.netWork / without.sums.netWork, id).toBeCloseTo(1, 1);
     }
-  });
-
-  // At 1000 rpm its fuel waits so briefly even without a pilot that the first push is already soft: 0.62 to 0.65 of it is left.
-  // Before the walls took their documented temperatures it read 0.52, for the ignition fell just after a sample.
-  it.fails('a pilot takes four tenths of the first push off the OM617 too', () => {
-    const run = ready(SOFTER);
-    const rpm = DIESEL_CONTROLS.find((c) => c.key === 'rpm')!.range(run).from as CrankRpm;
-    const plain = firstBurnRate(set(run, { pilot: false, rpm }));
-    expect(firstBurnRate(set(run, { pilot: true, rpm }))).toBeLessThan(0.6 * plain);
   });
 });
 

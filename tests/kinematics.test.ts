@@ -284,9 +284,9 @@ describe('torque smoothness', () => {
   });
 
   it('gives a diesel the charge whose fire makes its torque and turns its friction, whatever the mixture', () => {
-    // The published torque of three engines as mean pressures, with their λ: the peak pressure goes with the charge.
-    for (const [id, bmep, rpm, lambda] of [['i4d', 20.5, 1900, 1.35], ['i6d', 26, 2000, 1.2], ['i6d', 12.8, 1600, 1.55]] as const) {
-      const e = engine(id);
+    // The published torque of four engines as mean pressures, with their λ: the peak pressure goes with the charge.
+    for (const [id, bmep, rpm, lambda] of [['i4d', 20.5, 1900, 1.35], ['i6d', 26, 2000, 1.2], ['i6d', 12.8, 1600, 1.55], ['i5/mercedes-300d-om617', 10.5, 2400, 1.6]] as const) {
+      const e = buildEngine(engineById(id)!);
       const swept = (e.displacementCc * 1e-6) / e.spec.cylinders;
       const nm = (bmep * e.displacementCc) / (40 * Math.PI);
       const charge = fullLoadCharge(e, { nm, rpm, lambda });

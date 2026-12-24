@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Operating } from '../src/combustion/cylinder.ts';
 import { runCycle } from '../src/combustion/cycle.ts';
-import { DIESEL, injectionOf, ownStart } from '../src/combustion/injector.ts';
+import { DIESEL, injectionOf } from '../src/combustion/injector.ts';
 import { findMbt, knockLimit } from '../src/combustion/mbt.ts';
 import { FULL_THROTTLE } from '../src/combustion/reference.ts';
 import { ENGINES } from '../src/data/engines.ts';
@@ -22,6 +22,7 @@ import { designToSpec } from '../src/designer/to-spec.ts';
 import { airPerCylinder, chargedWith, cylinderOf } from '../src/engine/cylinder-of.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { opensTwice } from '../src/engine/systems-spec.ts';
+import { dieselStart } from '../src/systems/diesel-start.ts';
 import type { CrankDegrees, CrankRpm, Degrees, KelvinAbsolute, Kilograms, Metres, Pascals } from '../src/shared/units.ts';
 
 /** Of the rev limit: about where the torque and where the power is greatest. */
@@ -66,8 +67,8 @@ function compare(id: string, share: number): Compared {
   });
   if (diesel) {
     const fuel = (air / (DIESEL.airPerFuel * design.lambda)) as Kilograms;
-    const pilot = opensTwice(engine.spec.systems?.fuelSystem ?? 'diesel-pump');
-    const operating = { ...start, fuel: DIESEL, injection: injectionOf(fuel, fuel, ownStart(rpm as CrankRpm), pilot) };
+    const system = engine.spec.systems?.fuelSystem ?? 'diesel-pump';
+    const operating = { ...start, fuel: DIESEL, injection: injectionOf(fuel, fuel, -dieselStart(rpm / engine.spec.redlineRpm, 1, system) as CrankDegrees, opensTwice(system)) };
     return against(runCycle(cylinder, chargedWith(cylinder, operating, air)).sums, null);
   }
   const operating = chargedWith(cylinder, start, air);
@@ -100,6 +101,7 @@ describe('the designer beside the cylinder model', () => {
     hold((c) => c.peak, (v) => v > 0.85 && v < 1.15, {
       'v8-cross': 'two valves put the plug beside the middle of a 103 mm bore: the cycle burns a third longer and peaks lower',
       'v6-90': 'the same with 97 mm, at high speed',
+      i4d: 'a common rail starts 11° before TDC at 4100 rpm, as the F1A does, and the designer has every diesel light about TDC',
       b6: '13.3 : 1 on a 102 mm bore leaves a chamber 7 mm high: a flame that flat has little front, and the cycle burns longer',
     });
   });

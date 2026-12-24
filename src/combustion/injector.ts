@@ -1,9 +1,10 @@
 // A diesel's injector as its cycle and its jets need it: when it opens, for how long and through what holes. The catalogue
-// gives none of it, so these are rules, the same for every diesel. Angles from firing TDC.
+// gives none of it, so these are rules, the same for every diesel. When it opens is dieselStart (src/systems/diesel-start.ts).
+// Angles from firing TDC.
 
 import { DIESEL } from './reference.ts';
 import type { Injection } from './cylinder.ts';
-import { KilogramsPerM3, Pascals, type CrankDegrees, type CrankRpm, type KgPerS, type Kilograms, type Metres } from '../shared/units.ts';
+import { KilogramsPerM3, Pascals, type CrankDegrees, type KgPerS, type Kilograms, type Metres } from '../shared/units.ts';
 
 export { DIESEL };
 /** @source combustion/injector */
@@ -16,13 +17,8 @@ export const HOLES = 6;
 const HOLE_FLOW = 0.8;
 /** An engine's full fuel takes this long, whatever its size: the F1A's main injection at 2500 rpm and high load (Polito). @source combustion/injector */
 const FULL_DEG = 28;
-/** The fuel leaves so long before TDC that it lights about there: its delay when the engine is warm and loaded [estimate]. @source combustion/injector */
-const LEAD_S = 0.4e-3;
 /** A pilot is this share of the full fuel and starts so long before the main injection [the F1A's: 2 to 14 %, 9 to 17°]. @source combustion/injector */
 const PILOT = { ofFull: 0.05, before: 12 } as const;
-
-/** When the main injection starts at these revs unless the visitor says otherwise, whole degrees. */
-export const ownStart = (speed: CrankRpm): CrankDegrees => -Math.round(6 * speed * LEAD_S) as CrankDegrees;
 
 /**
  * The injection of `fuel` at a start. A pump driven by the camshaft presses as much into every degree at any revs, so less

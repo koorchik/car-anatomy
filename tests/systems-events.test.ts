@@ -7,6 +7,7 @@ import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, mod, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf, type SystemsSpec } from '../src/engine/systems-spec.ts';
 import { airParams, airStep, newAirState } from '../src/systems/air.ts';
+import { dieselStart } from '../src/systems/diesel-start.ts';
 import { FuelModel, sparkAdvance, TRAILING_LAG, type FuelInput } from '../src/systems/fuel.ts';
 import { shownAdvance, SystemsSim } from '../src/systems/sim.ts';
 
@@ -259,6 +260,22 @@ describe('injection', () => {
     // Cold, the second shot also comes from the direct injector.
     const cold = shots(1, 25);
     expect([cold.port, cold.direct]).toEqual([0, 2]);
+  });
+
+  it('starts a diesel\'s main injection as measured on the F1A, and a pump\'s at one angle', () => {
+    // Politecnico di Torino: rpm, mean pressure of the load in bar (22 is full), degrees before TDC. Table 9 of the 2021 thesis,
+    // where a minus is after TDC, and the injections drawn in the 2019 one (F1A_POINTS and F1A_UNSEEN).
+    const measured = [
+      [1250, 2, -2.8], [1750, 5, -3.4], [1500, 9, -7.2], [2000, 9.6, -2.4], [2250, 14.4, -2.4],
+      [2500, 22, 4.9], [1000, 9, -7.5], [4000, 12, 13.7], [2500, 12, 1.9], [2500, 2, -2.3],
+    ] as const;
+    const off = measured.map(([rpm, bar, start]) => dieselStart(rpm / 4400, bar / 22, 'common-rail') - start);
+    expect(Math.sqrt(off.reduce((sum, d) => sum + d * d, 0) / off.length)).toBeLessThan(2.5);
+    for (const d of off) expect(Math.abs(d)).toBeLessThan(5);
+    for (const system of ['diesel-pump', 'diesel-idi'] as const) expect(dieselStart(0.2, 0.1, system)).toBe(dieselStart(0.7, 1, system));
+    // The pump of the OM617 begins to press at 24°; its nozzle opens after that, and before a pump's straight into the cylinder.
+    expect(dieselStart(0.7, 1, 'diesel-idi')).toBeLessThan(24);
+    expect(dieselStart(0.7, 1, 'diesel-idi')).toBeGreaterThan(dieselStart(0.7, 1, 'diesel-pump'));
   });
 
   it('a diesel injects near TDC, with a pilot before it on common rail and none from a mechanical pump', () => {

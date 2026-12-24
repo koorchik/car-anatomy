@@ -1,6 +1,6 @@
 // The diesel's fire: fuel sprayed into hot air, a pause until it lights by itself, then burning as fast as it finds air.
 // Each injection's fuel passes two first-order lags,
-//   injected → vaporised (VAPORISING_S) → burnt (BURNING_S),
+//   injected → vaporised (VAPORISING_S) → burnt (BURNING_S, longer beside the cylinder: divided.ts),
 // and the second stands still until the fuel lights: what has vaporised by then goes at once, which is the sharp first
 // rise a diesel knocks with. The delay is that of Hardenberg and Hase, integrated along the cycle:
 //   τ(°) = (0.36 + 0.22·S̄_p)·exp[E_A·(1/(R·T) − 1/17190) + (21.2/(p − 12.4))^0.63],   E_A = 618840/(CN + 25),   p in bar.
@@ -11,6 +11,7 @@
 import { PA_PER_BAR, type CrankDegrees, type KelvinAbsolute, type Kilograms, type MetresPerS, type Milliseconds, type Pascals, type Seconds } from '../shared/units.ts';
 import type { Injection, Operating } from './cylinder.ts';
 import type { CycleRecord } from './cycle.ts';
+import { DIVIDED_BURNING } from './divided.ts';
 
 /** From liquid to vapour, and from vapour to burnt gas: mixing, not chemistry, holds the second [both fitted]. @source combustion/diesel-lags */
 export const VAPORISING_S = 0.1e-3 as Seconds;
@@ -115,6 +116,8 @@ export class Spray {
   private readonly cetane: number;
   private readonly pistonSpeed: MetresPerS;
   private readonly perDegree: number;
+  /** From vapour to burnt gas in this engine, s. */
+  private readonly burning: number;
   /** How far the delay has run, 0 to 1, and its rate a step ago, 1/°. */
   private waited = 0;
   private rate = -1;
@@ -122,7 +125,7 @@ export class Spray {
   private reached = -Infinity;
 
   /** earliest is where the valves have shut: nothing is injected before it. perDegree is seconds in a degree. */
-  constructor(injection: Injection, cetane: number, pistonSpeed: MetresPerS, perDegree: number, earliest: CrankDegrees) {
+  constructor(injection: Injection, cetane: number, pistonSpeed: MetresPerS, perDegree: number, earliest: CrankDegrees, divided = false) {
     const shot = (share: number, start: number, duration: number): Shot => {
       const from = Math.max(start, earliest);
       return { share, start: from, end: from + Math.max(duration, 0.01), flow: 0, lit: Infinity, liquid: 0, vapour: 0 };
@@ -135,6 +138,7 @@ export class Spray {
     this.cetane = cetane;
     this.pistonSpeed = pistonSpeed;
     this.perDegree = perDegree;
+    this.burning = divided ? DIVIDED_BURNING * BURNING_S : BURNING_S;
   }
 
   /** Back to the start of a cycle that gets this much fuel. */
@@ -209,9 +213,9 @@ export class Spray {
     const evaporates = enters + s.liquid - liquid;
     let vapour = s.vapour + evaporates;
     if (burning) {
-      const steady = inflow * BURNING_S;
-      const fading = (s.liquid - level) / VAPORISING_S / (1 / BURNING_S - 1 / VAPORISING_S);
-      const left = steady + fading * first + (s.vapour - steady - fading) * Math.exp(-h / BURNING_S);
+      const steady = inflow * this.burning;
+      const fading = (s.liquid - level) / VAPORISING_S / (1 / this.burning - 1 / VAPORISING_S);
+      const left = steady + fading * first + (s.vapour - steady - fading) * Math.exp(-h / this.burning);
       this.burnt += vapour - left;
       vapour = left;
     }

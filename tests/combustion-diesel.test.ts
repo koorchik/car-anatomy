@@ -32,6 +32,37 @@ describe('against the F1A (Politecnico di Torino)', () => {
   });
 });
 
+describe('a chamber beside the cylinder', () => {
+  // A boosted four of two litres, as in SAE 851213: 18.5 : 1 with the injector in the cylinder, 22 : 1 beside it, each with its start.
+  const four: Cylinder = { ...F1A, bore: 0.0865 as Cylinder['bore'], stroke: 0.085 as Cylinder['stroke'], rod: 0.135 as Cylinder['rod'] };
+  const run = (speed: number, lambda: number, divided: boolean, compression = divided ? 22 : 18.5, start = divided ? -15 : -6, fire = true): CycleRecord =>
+    runCycle({ ...four, compression }, {
+      ...F1A_PLAIN, speed: CrankRpm(speed), intakePressure: Pascals(1.7e5), exhaustPressure: Pascals(1.7e5), lambda, divided, fire,
+      injection: { start: CrankDegrees(start), duration: CrankDegrees((28 * 1.5) / lambda) },
+    });
+  const SPEEDS = [2000, 3000, 4000];
+
+  it('turns 10 to 15 % less of its fuel into work at a high load, as measured', () => {
+    const kept = SPEEDS.map((n) => run(n, 1.6, true).sums.efficiency / run(n, 1.6, false).sums.efficiency);
+    const mean = kept.reduce((a, b) => a + b, 0) / kept.length;
+    expect(mean).toBeGreaterThan(0.85);
+    expect(mean).toBeLessThan(0.9);
+    for (const k of kept) expect(k).toBeLessThan(0.95);
+  });
+
+  it('burns longer, starts softer and heats the walls more at equal settings', () => {
+    for (const n of SPEEDS) {
+      const [beside, direct] = [true, false].map((d) => run(n, 1.6, d, 20, -10)) as [CycleRecord, CycleRecord];
+      expect(beside.sums.ca90! - beside.sums.ca10!, `${n}`).toBeGreaterThan(1.3 * (direct.sums.ca90! - direct.sums.ca10!));
+      expect(firstBurnRate(beside), `${n}`).toBeLessThan(0.6 * firstBurnRate(direct));
+      expect(beside.sums.peakPressure, `${n}`).toBeLessThan(direct.sums.peakPressure);
+      const [turned, turnedDirect] = [true, false].map((d) => run(n, 1.6, d, 20, -10, false).sums.wallLoss as number) as [number, number];
+      expect(turned / turnedDirect, `${n}`).toBeGreaterThan(1.2);
+      expect(beside.sums.efficiency, `${n}`).toBeLessThan(direct.sums.efficiency);
+    }
+  });
+});
+
 describe('the ignition delay', () => {
   it('is Hardenberg and Hase, with the pressure inside the exponent', () => {
     // Worked by hand at 900 K, 50 bar, 6 m/s and cetane 51: E_A 8142.6 J/mol, exponent 0.6145 + 0.6970.

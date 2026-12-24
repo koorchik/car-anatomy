@@ -4,7 +4,7 @@ import type { Petrol } from '../../combustion/cylinder.ts';
 import { EVAPORATES, type Evaporation } from '../../combustion/evaporation.ts';
 import { freshMixture, heatCapacity, PETROL_VAPOUR_R } from '../../combustion/gas.ts';
 import { FUELS, type FuelId } from '../../designer/fuels.ts';
-import { DIRECT_COOLER, T_ATM } from '../../designer/physics.ts';
+import { T_ATM } from '../../designer/physics.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { BarGauge, CrankDegrees, CrankRpm, JoulesPerKg, KelvinAbsolute, Millimetres } from '../../shared/units.ts';
 
@@ -144,10 +144,10 @@ export const chargeTemperature = (id: PetrolId, behindCooler: number = T_ATM): K
 const DRAWN_IN = 330;
 /**
  * What a fuel sprayed into the cylinder takes from the gas there, by the designer's own number: a charge of λ 1 is cooler
- * by DIRECT_COOLER than with the same fuel through the port. A richer one brings more fuel, and more cold.
+ * by FuelData.directCooling than with the same fuel through the port. A richer one brings more fuel, and more cold.
  */
 export function evaporationOf(id: PetrolId): Evaporation {
-  const { afr } = FUELS[id];
-  const cold = DIRECT_COOLER * heatCapacity(freshMixture(1 / afr, PETROL_VAPOUR_R), DRAWN_IN) * (afr + 1);
+  const { afr, directCooling } = FUELS[id];
+  const cold = directCooling * heatCapacity(freshMixture(1 / afr, PETROL_VAPOUR_R), DRAWN_IN) * (afr + 1);
   return { heat: cold as JoulesPerKg, ...EVAPORATES };
 }

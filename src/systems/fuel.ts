@@ -223,7 +223,7 @@ export class FuelModel {
       const railMax = s.railMaxBar ?? RAIL_MAX_BAR;
       st.railBar = hasPetrolRail(system) ? Math.min(railMax, RAIL_IDLE_BAR + (railMax - RAIL_IDLE_BAR) * Math.max(input.load, rpm / spec.redlineRpm)) : system === 'port' ? 3.5 : null;
     } else if (fuelling) {
-      const soi = dieselStart(input.load, rpm, spec.redlineRpm);
+      const soi = dieselStart(rpm / spec.redlineRpm, input.load, system);
       const span = 4 + 28 * input.load;
       st.injectStart = mod(cycle - soi, cycle);
       st.injectEnd = mod(st.injectStart + span, cycle);
