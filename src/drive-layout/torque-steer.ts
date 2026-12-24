@@ -33,7 +33,7 @@ export interface SteerAxle {
   /** Cosine of the axis's tilt from the vertical, caster and inclination together (the paper's cos θ_z). */
   readonly axisCos: number;
   /** How far a wheel steers per metre of rack on centre, rad/m. */
-  readonly steerPerRackM: Metres;
+  readonly steerPerRackM: number;
   /** The outer joint, on the wheel's axis: its y at design, m, and its height over the design road by the wheel's travel. */
   readonly outerY: Metres;
   readonly outerZ: { readonly fromM: Metres; readonly stepM: Metres; readonly z: readonly number[] };

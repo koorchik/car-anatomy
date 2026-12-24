@@ -47,7 +47,7 @@ export interface IceReadings {
   /** The most torque the other wheel's tyre holds now, N·m. */
   dryHoldsNm: NewtonMetres;
   /** How far the wheel on ice runs ahead of its axle's mean, rad/s. */
-  aheadRad: Radians;
+  aheadRad: RadPerS;
   /** Heat of that wheel's brake, J, its power now, W, and what the car itself has gained in speed and height, J. */
   heatJ: Joules;
   heatW: Watts;
@@ -160,7 +160,7 @@ export class IceRun {
     r.gainNm = (r.iceNm > LEAST_NM && r.dryNm > this.preloadedNm ? (r.dryNm - this.preloadedNm) * Math.min(1, r.brakeNm / r.iceNm) : 0) as NewtonMetres;
     r.plainDryNm = this.plain.rig.veh.bus.driveNm[dry]! as WheelNm;
     r.dryHoldsNm = this.holds(dry) as NewtonMetres;
-    r.aheadRad = ((bus.omega[ice]! - bus.omega[dry]!) / 2) as Radians;
+    r.aheadRad = ((bus.omega[ice]! - bus.omega[dry]!) / 2) as RadPerS;
     r.heatJ = brakes.heatJ[ice]! as Joules;
     r.heatW = (r.brakeNm > 0 ? brakes.powerW[ice]! : 0) as Watts;
     r.carJ = ((mass * r.v * r.v) / 2 + mass * G * this.heightM) as Joules;

@@ -428,7 +428,7 @@ export function interference(
   a: GearGeometry, centreA: { x: number; y: number }, thetaA: Radians,
   b: GearGeometry, centreB: { x: number; y: number }, thetaB: Radians,
   tolerance = 1e-4, steps = 24,
-): Millimetres {
+): number {
   let count = 0;
   const check = (g: GearGeometry, c: { x: number; y: number }, th: number, other: GearGeometry, oc: { x: number; y: number }, oth: number) => {
     const outline = toothOutline(g, steps);
@@ -443,5 +443,5 @@ export function interference(
   };
   check(a, centreA, thetaA, b, centreB, thetaB);
   check(b, centreB, thetaB, a, centreA, thetaA);
-  return Millimetres(count);
+  return count;
 }

@@ -3,7 +3,7 @@
 
 import { buildEngine, mod } from '../engine/kinematics.ts';
 import type { EngineSpec, LayoutDef } from '../engine/spec.ts';
-import { CrankDegrees, CrankRpm, Degrees, Metres, MetricHp, Millimetres, RAD_PER_DEG, type Radians, Seconds } from '../shared/units.ts';
+import { CrankDegrees, CrankRpm, Degrees, Metres, MetricHp, Millimetres, RAD_PER_DEG, Seconds } from '../shared/units.ts';
 import type { CrankPreset, CrankThrow, Design } from './design.ts';
 
 /** Cylinder axis angles and rows, without any firing information. */
@@ -486,5 +486,5 @@ export function crankForPreset(d: Design, preset: CrankPreset): CrankThrow[] {
   }
 }
 
-/** Radians, for drawing the crank end-on. */
-export const pinVector = (pin: Radians): [number, number] => [Math.sin(pin * RAD_PER_DEG), Math.cos(pin * RAD_PER_DEG)];
+/** Where a pin stands on the crank drawn end-on, as a unit vector from its axis. */
+export const pinVector = (pin: CrankDegrees): [number, number] => [Math.sin(pin * RAD_PER_DEG), Math.cos(pin * RAD_PER_DEG)];

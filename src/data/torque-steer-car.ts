@@ -63,7 +63,7 @@ export function steerAxleOf(records: DrivelineRecords): SteerAxle {
     wheelRadiusM: Metres(wheelZ),
     kingpinOffsetM: kingpinOffset,
     axisCos: 1 / Math.hypot(1, Math.tan(caster), Math.tan(kpi)),
-    steerPerRackM: Metres(rate),
+    steerPerRackM: rate,
     outerY: Metres(outerY),
     outerZ: { fromM: Metres(TRAVEL_M.from), stepM: Metres(TRAVEL_M.step), z: [...walk(-1, TRAVEL_M.from).reverse(), ...walk(1, TRAVEL_M.to).slice(1)] },
     innerX: inner[0],

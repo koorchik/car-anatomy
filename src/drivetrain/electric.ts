@@ -10,7 +10,7 @@
 // It takes the body as numbers and not as a CarRecord, which names a catalogue engine; electricBodyOf reads them from any
 // CarBody. Main thread, scripts and tests: the page steps it there.
 
-import { type KilogramSquareMetres, type Metres, NewtonMetres, type RadPerS, type Watts } from '../shared/units.ts';
+import type { KilogramSquareMetres, Metres, RadPerS, Watts } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import type { ChassisPort } from '../vehicle/chassis-port.ts';
 import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -37,7 +37,7 @@ export const REAR_MOTOR = REAR + MOTOR;
  * with the length of a rotor of one diameter].
  * @source drivetrains/rotor-inertia
  */
-export const ROTOR_INERTIA_PER_NM = NewtonMetres(0.0237 / 207);
+export const ROTOR_INERTIA_PER_NM = 0.0237 / 207;
 export { REDUCTION_MESHES };
 
 /** The body an electric driveline moves: its longitudinal chassis and its tyre. */
