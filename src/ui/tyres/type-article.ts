@@ -1,7 +1,7 @@
 // «About the tyres» of a type's page: what kind of tyre it is, where it wins and where it loses, what tests measured of it
 // (type-facts.ts), and how far its brands stand apart, with what each figure of the model is worth. The racing wet has no
 // page of its own, as nobody has published a test of one: it is a paragraph on the slick's. The page's first text shows it
-// (type-first-text.ts), and the page itself with the articles on camber, toe and the marks (type-about.ts).
+// (type-first-text.ts), and the page itself, over the articles on camber, toe and the marks (type-about.ts).
 
 import { TYRE_SOURCES } from '../../data/tyre-tests.ts';
 import { t } from '../../i18n/t.ts';

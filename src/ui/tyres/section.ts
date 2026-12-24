@@ -62,6 +62,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
   private clock = Seconds(0);
   private playing = false;
   present = false;
+  private article: (() => string) | null = null;
   private readonly demos = new TyreDemoPlayer<CompareState>(this, () => withDictionaries(['tyres-demos'], () => import('./demo-steps-compare.ts')));
   /** The control touched last and the lane chosen, which the strip of effects tells of. */
   private touched: Control | null = null;
@@ -84,6 +85,14 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
   private borrowed: Array<() => void> = [];
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /** The article is a chunk of its own: the first text had it (first-text.ts), and the page stands with it at once. */
+  async prepare(): Promise<void> {
+    await withDictionaries(['tyres-article', 'tyre-names'], () => import('./article.ts')).then(
+      (m) => (this.article = m.articleHtml),
+      (error: unknown) => console.error(error),
+    );
+  }
+
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
     const { slots } = ctx;
@@ -91,10 +100,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'>, DemoSta
     slots.panel.add(settingsHtml());
     slots.results.add(resultsHtml());
     slots.dash.add(dashHtml());
-    withDictionaries(['tyres-article', 'tyre-names'], () => import('./article.ts')).then(
-      (m) => (this.el('ty-article').innerHTML = m.articleHtml()),
-      (error: unknown) => console.error(error),
-    );
+    if (this.article) this.el('ty-article').innerHTML = this.article();
+    else void this.prepare().then(() => (this.el('ty-article').innerHTML = this.article?.() ?? ''));
     this.bend = new BendView(this.el<HTMLCanvasElement>('ty-canvas'));
     this.chart = new FrictionView(this.el<HTMLCanvasElement>('ty-chart'), {
       temperature: (temperature) => this.edit({ temperature }, 'temperature'),

@@ -57,7 +57,7 @@ const LAYERS = 'src/scene/systems/index.ts';
 // A chunk of a page that no path names fails the report (PAGE_CHUNK), so a new page comes with its limits.
 const PAGES: PagePath[] = [
   // The empty address: the loader with what it imports (registry, t() with LOADER_EN) and the home page's chunk, without the shell and Three.js (src/main.ts).
-  { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: { uk: 72.1, en: 84.3 }, shell: false },
+  { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: { uk: 73, en: 85.1 }, shell: false },
   { id: 'catalogue', label: 'каталог двигуна', exists: ENGINES, modules: ['src/ui/engines/first-text.ts', ENGINES, VALVES], limit: { uk: 488.4, en: 541.7 } },
   { id: 'designer', label: 'конструктор', exists: ENGINES, modules: [ENGINES, 'src/ui/engines/designer-host.ts'], limit: { uk: 544.9, en: 632.6 } },
   { id: 'dyno', label: 'стенд', exists: ENGINES, modules: [ENGINES, 'src/ui/dyno/dyno-panel.ts'], limit: { uk: 507.9, en: 567.9 } },

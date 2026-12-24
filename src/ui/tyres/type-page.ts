@@ -75,7 +75,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   private readonly demos = new TyreDemoPlayer<TypeAct>(this, () =>
     withDictionaries(['tyres-demos'], () => import('./demo-steps-type.ts')).then(({ stepsOf }) => ({ steps: (id) => stepsOf(id, this.type) })));
   private borrowed: Array<() => void> = [];
-  /** The articles come after the page, in a chunk of their own. */
+  /** The type's own article, there with the page: the first text had it (type-first-text.ts). */
+  private article: typeof import('./type-article.ts') | null = null;
+  /** What stands under it comes after the page, in a chunk of its own. */
   private articles: typeof import('./type-about.ts') | null = null;
   private marks: MarksArticle | null = null;
   /** «What is written on a tyre» was asked for before it came. */
@@ -92,11 +94,12 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const { slots } = ctx;
     slots.panel.add(`<div class="panel-scroll" id="typ-setup" data-panel-tab="settings" tabindex="0"></div>
   <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div><p id="typ-links"></p><section id="typ-alignment"></section><p class="ty-note">${modelOpening()}</p><section id="typ-marks"></section></div>`);
+    if (!this.article) void this.fetchArticle().then(() => this.type && this.writeArticle());
     withDictionaries(['tyres-types'], () => import('./type-about.ts')).then(
       (articles) => {
         this.articles = articles;
         this.marks = new articles.MarksArticle(this.el('typ-marks'));
-        if (this.type) this.writeArticle();
+        if (this.type) this.writeMore();
         if (this.wantsMarks) this.showMarks();
       },
       (error: unknown) => console.error(error),
@@ -111,10 +114,17 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     });
   }
 
-  /** Fetches the scene an address asks for, if its code is not here. */
+  /** Fetches the scene an address asks for, if its code is not here, and the article, so that the page stands with it at once. */
   async prepare(route: Route): Promise<void> {
     const type = typeOfRoute(route);
-    if (type) await this.fetchScene(sceneIdOf(type, route.query.s));
+    await Promise.all([this.fetchArticle(), type && this.fetchScene(sceneIdOf(type, route.query.s))]);
+  }
+
+  private fetchArticle(): Promise<void> {
+    return withDictionaries(['tyres-types'], () => import('./type-article.ts')).then(
+      (article) => void (this.article = article),
+      (error: unknown) => console.error(error),
+    );
   }
 
   private fetchScene(id: TyreSceneId): Promise<void> {
@@ -392,16 +402,21 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   }
 
   private writeArticle(): void {
+    this.writeMore();
+    if (!this.article) return;
+    this.el('typ-article').innerHTML = this.article.typeArticleHtml(this.type);
+    this.showAttackLink();
+  }
+
+  private writeMore(): void {
     if (!this.articles) return;
-    this.el('typ-article').innerHTML = this.articles.typeArticleHtml(this.type);
     this.el('typ-alignment').innerHTML = this.articles.alignmentHtml(this.type);
     this.marks!.setType(this.type);
-    this.showAttackLink();
   }
 
   /** A track type's laps against the clock, on the page's car: the link stands in the article, which may come after the page. */
   private showAttackLink(): void {
-    this.articles?.showAttackLink(this.el('typ-article').querySelector<HTMLElement>('#typ-attack'), this.type, this.state.car);
+    this.article?.showAttackLink(this.el('typ-article').querySelector<HTMLElement>('#typ-attack'), this.type, this.state.car);
   }
 
   /** «What is written on a tyre», which every type's page carries under its own article. */

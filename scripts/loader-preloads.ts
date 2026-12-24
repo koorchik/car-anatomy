@@ -4,7 +4,10 @@
 
 import type { Plugin, Rolldown } from 'vite';
 
-/** The entry chunks' files and all they import, their styles with them. */
+/**
+ * The files of the page's entry and all they import, their styles with them. The entry is the one an HTML page names: a
+ * chunk a plugin asks for (the dictionaries of english-chunks.ts) is an entry to the bundler too, and no visitor has it yet.
+ */
 export function entryFiles(bundle: Rolldown.OutputBundle): Set<string> {
   const files = new Set<string>();
   const add = (name: string): void => {
@@ -15,7 +18,7 @@ export function entryFiles(bundle: Rolldown.OutputBundle): Set<string> {
     for (const css of chunk.viteMetadata?.importedCss ?? []) files.add(css);
     chunk.imports.forEach(add);
   };
-  for (const chunk of Object.values(bundle)) if (chunk.type === 'chunk' && chunk.isEntry) add(chunk.fileName);
+  for (const chunk of Object.values(bundle)) if (chunk.type === 'chunk' && chunk.isEntry && chunk.facadeModuleId?.endsWith('.html')) add(chunk.fileName);
   return files;
 }
 
