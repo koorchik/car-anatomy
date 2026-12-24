@@ -130,7 +130,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   'v2/hd-pan-america-revolution-max': {
     name: 'Harley-Davidson Pan America Revolution Max 1250',
     note: 'The bank angle is only 60°, but the crankpins are offset by 30°, so the firing intervals are 270° and 450°, like a 90° engine. It is the same rhythm as the Ducati in a narrow engine, and nothing like the rhythm of the base 45° Harley. The real engine has a second balancer in the cylinder head: only the main one, in the crankcase, is counted here.',
-    sumpNote: 'Harley-Davidson calls this system a semi-dry sump.',
+    sumpNote: 'Harley-Davidson calls the sump of this engine semi-dry. In the model it is an integrated dry sump.',
     cars: ['Harley-Davidson Pan America 1250'],
     years: '2021-',
   },

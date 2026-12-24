@@ -837,7 +837,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       },
     }, {
       id: 'hd-pan-america-revolution-max',
-      systems: { sump: 'integrated-dry' },
+      systems: { sump: 'integrated-dry', oilL: 4.5 },
       name: 'Harley-Davidson Pan America Revolution Max 1250',
       cars: ['Harley-Davidson Pan America 1250'],
       years: '2021-',
@@ -849,7 +849,7 @@ export const ENGINE_VARIANTS: Record<string, PageVariants> = {
       torqueRpm: 6750,
       voiceEvidence: 'default',
       unverified: ['firingIntervals', 'flywheelKg'],
-      sumpNote: 'Harley-Davidson називає таку систему напівсухим картером.',
+      sumpNote: 'Картер цього двигуна Harley-Davidson називає напівсухим. У моделі це інтегрований сухий картер.',
       sources: ['https://ultimatemotorcycling.com/?p=229359', 'https://www.enginebuildermag.com/?p=51398', 'https://ironcitymotorcycles.co.uk/harley-davidson/new-bikes/adventure-touring/pan-america-1250/2023', 'https://canadamotoguide.com/2021/02/26/harley-davidson-revolution-max-1250-engine-a-closer-look/', 'https://h-dmediakit.com/assets/documents/my21-spec/Hjbdb754gbvatysdefw/pan-america.pdf'],
       factory: {
         idleRpm: 1280,
