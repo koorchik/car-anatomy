@@ -21,6 +21,11 @@ import { TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 import { carLapMoments, type CarMoment } from './lap-moments.ts';
 import type { CarId } from '../../data/ids.ts';
 
+/** What the page asks the worker for. */
+export interface CarLapRequest {
+  car: CarId;
+}
+
 export interface CarLapData {
   /** The car's record id, its engine's catalogue id and the tyres the lap runs on (the car's own). */
   car: CarId;

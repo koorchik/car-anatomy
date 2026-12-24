@@ -25,6 +25,12 @@ export interface SceneLap {
   moments: LapMoment[];
 }
 
+/** What the scene asks the worker for. */
+export interface LapSceneRequest {
+  car: CarId;
+  tyre: TyreId;
+}
+
 export interface LapSceneData {
   /** The car's record id and the tyres. */
   car: CarId;
