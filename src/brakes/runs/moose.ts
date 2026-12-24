@@ -87,6 +87,8 @@ export class EspMoose {
 
   finish(): MooseResult {
     while (!this.advance(1000));
-    return this.search.result()!;
+    const result = this.search.result()!;
+    // With no pass the first speed has failed too, whatever was tried after it.
+    return this.search.lastPass ? result : { ...result, failKmh: this.setup.startKmh ?? result.failKmh };
   }
 }

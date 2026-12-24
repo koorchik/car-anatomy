@@ -249,9 +249,11 @@ describe('the moose test', { timeout: 60_000 }, () => {
     expect(slick.unitOf(slick.search.lastPass!)).not.toBeNull();
   });
 
-  it('still says that nobody passes on ice, after one more speed', () => {
-    const { passKmh, failKmh } = espMooseOf({ car: GT4, tyre: 'semi', surface: 'ice', esp: true }).finish();
-    expect([passKmh, failKmh]).toEqual([Number.NaN, 32]);
+  it('still says that nobody passes on ice, not even at the first speed, after one more', () => {
+    const moose = espMooseOf({ car: GT4, tyre: 'semi', surface: 'ice', esp: true });
+    const { passKmh, failKmh } = moose.finish();
+    expect(moose.search.firstFail!.entryKmh).toBe(32);
+    expect([passKmh, failKmh]).toEqual([Number.NaN, 30]);
   });
 
   it('gains where the car spins: the GT4 on wet by more than 5 km/h', () => {
