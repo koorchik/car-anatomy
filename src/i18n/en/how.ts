@@ -37,7 +37,7 @@ export const HOW_EN: Record<string, string> = {
   'Буває інакше': 'Other ways',
   'Буває інакше:': 'Other ways:',
   'дизель, де іскри немає': 'a diesel, which has no spark',
-  'упорскування просто в циліндр': 'fuel sprayed straight into the cylinder',
+  'полум\'я зблизька': 'the flame up close',
   'лежачі поршні': 'pistons lying flat',
   'замість поршня ротор': 'a rotor instead of a piston',
   'один циліндр': 'one cylinder',
@@ -171,8 +171,8 @@ export const HOW_EN: Record<string, string> = {
     'The engine and the wheels turn along with the sound, so only the picture can be slowed here: that is what “Readable” is for.',
   'На цьому кроці двигун крутиться сповільнено, щоб кожен рух було видно.': 'On this step the engine turns slowly, so that every movement can be seen.',
   'пів краплі': 'half a drop',
-  'Разом із пальним удвічі менше й повітря: заряд той самий, лише половинний. Довжина стрілки йде за тиском газу, а його крива між спалахом і випуском — спрощена.':
-    'Along with the fuel there is half the air: the same charge, only half as much. The arrow is as long as the gas pressure is high, and its curve between the flash and the exhaust is simplified.',
+  'Разом із пальним удвічі менше й повітря: заряд той самий, лише половинний. Полум\'я, колір газу й довжину стрілки взято з розрахунку одного циклу цього двигуна на 3000 об/хв. Крапель пораховано наперед одинадцять, і повзунок вибирає найближчу. Коротка стрілка є й наприкінці стискання: стиснутий газ теж тисне на поршень, який іде йому назустріч. Метал перед полум\'ям зроблено прозорим.':
+    'Along with the fuel there is half the air: the same charge, only half as much. The flame, the color of the gas and the length of the arrow come from one computed cycle of this engine at 3,000 rpm. Eleven drops are worked out ahead, and the slider picks the nearest. There is a short arrow at the end of the compression too: the squeezed gas also pushes on the piston, which is coming toward it. The metal in front of the flame is made transparent.',
   'педаль зчеплення': 'the clutch pedal',
   'Авто стоїть на підйомнику, тож замість його ваги задні колеса легко притримують гальма. Увімкнена четверта передача: на ній двигун легше заглушити, ніж на першій. Проміжок біля диска намальовано більшим, ніж він є.':
     'The car stands on a lift, so its brakes hold the rear wheels lightly in place of its weight. Fourth gear is engaged: the engine stalls in it more easily than in first. The gap beside the disc is drawn wider than it is.',

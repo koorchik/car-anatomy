@@ -62,6 +62,9 @@ const WHOLE_ROOM = { draws: 0, triangles: 4_000 } as const;
 /** Lines and coolers a phone gives for the light on the crankshaft, where they are enough; a car without its exhaust would lose more by it. */
 const FOR_THE_CRANK: readonly CarSystem[] = ['fuel', 'cooling', 'air'];
 
+/** The draws the computed fire of the first two steps takes at most, beside the engine's own (fire.ts). */
+export const FIRE_ROOM = 6;
+
 /** The triangles a phone may draw in the overview (the whole-car plan), here of the whole model, however the visitor turns it. */
 export const PHONE_TRIANGLES = 300_000;
 
