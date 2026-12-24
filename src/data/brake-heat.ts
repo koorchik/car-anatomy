@@ -136,18 +136,21 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
   return lapFor(design, engineFacts(car.engine) ?? design.factory?.published ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
 }
 
+const TEN_KMH = 10 / 3.6;
+
 /** The whole tens of km/h that a car reaches with ease. @source brakes/stops-start */
 export const easyTop = (id: string): Ms => Ms((Math.floor((carBodyById(id)!.published.vmaxKmh * 0.95) / 10) * 10) / 3.6);
 
 /**
- * From where a car stops when nobody says: 100 km/h, or the most that it reaches with ease. For a row of stops `again` is
- * the car on its road. @source brakes/stops-start
+ * From where a car stops when nobody says: 100 km/h, or the most that it reaches with ease. For a row of stops `again`
+ * is the car on its road.
+ * @source brakes/stops-start
  */
 export function stopsFrom(id: string, again: HeatCar | null = null): Ms {
-  let from = Math.min(TEN_STOPS_RUN.from, easyTop(id));
+  let from = Ms(Math.min(TEN_STOPS_RUN.from, easyTop(id)));
   // Between two stops it must come to that speed once more, and on ice not every car does.
-  while (again && from > 15 / 3.6 && !reaches(again, Ms(from))) from = ((Math.round(from * 3.6 / 10) - 1) * 10) / 3.6;
-  return Ms(from);
+  while (again && from > 1.5 * TEN_KMH && !reaches(again, from)) from = Ms(Math.round(from / TEN_KMH - 1) * TEN_KMH);
+  return from;
 }
 
 /** The run of a request, to be advanced. The same request gives the same bits. */

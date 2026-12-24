@@ -130,8 +130,8 @@ export const SECTIONS: readonly SectionEntry[] = [
     kind: designerOr,
     pages: [{ key: 'compare', href: '#/tyres' }],
   },
-  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, and the
-  // stopping distance as a tool beside them, and the designer the last.
+  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, the
+  // stopping distance as a tool beside them, and the designer.
   {
     id: 'brakes',
     load: loadBrakes,

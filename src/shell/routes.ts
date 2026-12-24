@@ -89,7 +89,7 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   suspensions: ['designer'],
   // The timed laps, #/tyres/attack; no type of tyre may take the word.
   tyres: ['attack'],
-  // The stopping distance and the designer have their pages; no type of brake may take their words.
+  // The words of the designer and of the stopping distance, which no type of brake may take.
   brakes: ['designer', 'stop'],
   car: ['designer'],
 };

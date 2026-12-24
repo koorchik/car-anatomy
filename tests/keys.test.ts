@@ -69,8 +69,8 @@ function siteKeys(): ShellKeys {
   keys.bind(OWN_KEY_CONTEXTS.powerSplit, powerSplitKeys({ gas: noop, ignition: noop, mute: noop, brake: noop }));
   keys.bind(TYRE_KEY_CONTEXTS[0], tyreKeys({ go: noop }));
   keys.bind(BRAKE_KEY_CONTEXTS[0], brakeKeys({ press: noop }));
-  keys.bind(BRAKE_DESIGNER_KEY_CONTEXTS[0], brakeKeys({ press: noop }));
   keys.bind(STOP_KEY_CONTEXTS[0], stopKeys({ toggle: noop }));
+  keys.bind(BRAKE_DESIGNER_KEY_CONTEXTS[0], brakeKeys({ press: noop }));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));
   keys.bind(DRIVE_KEY_CONTEXT, driveKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop, launch: noop }));
   keys.bind(CENTRE_KEY_CONTEXT, centreKeys(noop));
@@ -100,8 +100,8 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
   [...TYRE_KEY_CONTEXTS, SHELL_KEYS],
   [...BRAKE_KEY_CONTEXTS, SHELL_KEYS],
-  [...BRAKE_DESIGNER_KEY_CONTEXTS, SHELL_KEYS],
   [...STOP_KEY_CONTEXTS, SHELL_KEYS],
+  [...BRAKE_DESIGNER_KEY_CONTEXTS, SHELL_KEYS],
   [OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LIFT_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [howKeyContext('crank'), SHELL_KEYS],
@@ -234,8 +234,19 @@ describe('keys of the site', () => {
     expect(steps).toEqual([]);
   });
 
-  it('puts the foot on the brake from a slider too', () => {
-    expect(brakeKeys({ press: noop })[0]!.reach).toBe('controls');
+  it('puts the foot on the brake from a slider too, and leaves Space to a checkbox', () => {
+    // What Space itself works is the shell's to know (tests/shell-keys.test.ts); the section only asks to be heard on a slider.
+    let down: (event: unknown) => void = noop;
+    const keys = new ShellKeys({ addEventListener: (type: string, handler: (event: unknown) => void) => void (type === 'keydown' && (down = handler)) } as unknown as EventTarget, () => false);
+    const feet: boolean[] = [];
+    keys.bind(BRAKE_DESIGNER_KEY_CONTEXTS[0], brakeKeys({ press: (on) => void feet.push(on) }));
+    keys.use(BRAKE_DESIGNER_KEY_CONTEXTS);
+    const press = (type: string): number => {
+      feet.length = 0;
+      down({ code: 'Space', key: ' ', target: { tagName: 'INPUT', type, closest: () => null }, preventDefault: noop });
+      return feet.length;
+    };
+    expect(['range', 'checkbox', 'text'].map(press)).toEqual([1, 0, 0]);
   });
 
   it('gives the suspension pages the scenes on [ and ] from the shell, Space for the event and V for the views', () => {

@@ -90,10 +90,9 @@ export class BrakeRunner {
     try {
       const worker = new Worker(new URL('../../../data/brake-design-runs-worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }: MessageEvent<RunAnswer<AnyRecord>>) => {
-        // The first lap comes before the rest, and the designer wants them all: its verdict reads the last one.
-        if ('part' in data) return;
         const job = this.jobs.get(data.id);
-        if (!job) return;
+        // The first laps of a run come early for the page of the heat; here nothing is shown before the whole of it.
+        if (!job || 'part' in data) return;
         this.jobs.delete(data.id);
         if ('record' in data) job.resolve(data.record);
         else job.reject(new Error(data.error));

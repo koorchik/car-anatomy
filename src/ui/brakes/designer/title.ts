@@ -16,7 +16,7 @@ export interface DesignerTitle {
   worst: Severity | null;
   scene: DesignerSceneId;
   /** The address of a scene, without the design in it: the page keeps the one it shows. */
-  sceneHref(scene: DesignerSceneId): string;
+  sceneHref: (scene: DesignerSceneId) => string;
   /** Why the scene with the whole car cannot be shown for this donor. */
   noStop?: string;
   actions?: PageAction[];
