@@ -73,6 +73,15 @@ const REGEN: SceneFacts = {
 };
 const loadRegen = () => withDictionaries(['brakes-regen', 'driveline-parts'], () => import('./regen-scene.ts')).then((m) => new m.RegenScene());
 
+const ESP: SceneFacts = {
+  id: 'esp',
+  opens: 'readable',
+  overlays: () => ({ label: t('Сили'), title: t('Сили шин, їхні межі й дуги, що крутять авто') }),
+  spaceLabel: () => t('Пустити заїзд або зупинити'),
+  time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
+};
+const loadEsp = () => withDictionaries(['brakes-esp'], () => import('./esp-scene.ts')).then((m) => new m.EspScene());
+
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },
   { id: 'press', label: () => t('Педаль'), make: () => new LazyScene(PRESS, loadPress) },
@@ -80,6 +89,7 @@ export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'heat', label: () => t('Нагрів'), make: () => new LazyScene(HEAT, loadHeat) },
   { id: 'abs', label: () => t('ABS'), make: () => new LazyScene(ABS, loadAbs) },
   { id: 'mu-split', label: () => t('Різний ґрунт'), make: () => new LazyScene(SPLIT, loadSplit) },
+  { id: 'esp', label: () => t('ESP і тяга'), make: () => new LazyScene(ESP, loadEsp) },
   { id: 'regen', label: () => t('Рекуперація'), make: () => new LazyScene(REGEN, loadRegen) },
 ];
 

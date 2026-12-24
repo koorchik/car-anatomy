@@ -136,7 +136,7 @@ describe("the gearbox pages' demonstrations and labs", () => {
 
 describe("the brakes' pages' demonstrations", () => {
   it('lists the five of the plan by page, each with a name, and opens each from its address', () => {
-    expect(BRAKE_DEMOS.map(({ page, id }) => `${page} ${id}`)).toEqual(['fixed gt3-brakes', 'drum lost-circuit', 'floating abs-cycle', 'fixed boiling', 'floating warped-disc']);
+    expect(BRAKE_DEMOS.map(({ page, id }) => `${page} ${id}`)).toEqual(['fixed gt3-brakes', 'drum lost-circuit', 'floating abs-cycle', 'fixed boiling', 'floating warped-disc', 'fixed same-iron']);
     for (const demo of BRAKE_DEMOS) {
       expect(demo.title(), demo.id).toMatch(/\S/);
       const address = brakeDemoAddress(demo);

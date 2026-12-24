@@ -172,6 +172,7 @@ const SCREENS: Screen[] = [
   { id: 'brk-blended', hash: '#/brakes/blended', kind: 'catalogue' },
   { id: 'brk-abs', hash: '#/brakes/fixed?s=abs', kind: 'catalogue' },
   { id: 'brk-split', hash: '#/brakes/floating?s=mu-split', kind: 'catalogue' },
+  { id: 'brk-esp', hash: '#/brakes/fixed?s=esp', kind: 'catalogue' },
   { id: 'brk-fixed-wet', hash: '#/brakes/fixed?s=balance&g=wet', kind: 'catalogue' },
   { id: 'brk-stop', hash: '#/brakes/stop', kind: 'tool' },
   { id: 'brk-stop-ice', hash: '#/brakes/stop?g=ice', kind: 'tool' },

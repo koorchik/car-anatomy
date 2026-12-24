@@ -377,6 +377,12 @@ export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0', grav
 /** The ways of two cars over a split road (src/scene/brakes/split-model.ts) and on its plan: this stop's, and the one it is laid beside. */
 export const SPLIT_TRACE = { now: '#ff7a1a', other: '#f4e9c8' } as const;
 
+/**
+ * The scene 'ESP and traction' (src/scene/brakes/esp-model.ts), on its charts too: the turn the steering asks for beside
+ * the car's own, the wheel the unit brakes, the cones of the moose test, and the bend the car was on.
+ */
+export const ESP_COLOUR = { asked: '#7fd3ff', turns: SPLIT_TRACE.now, wheel: '#ff4fa3', cone: '#ff8c2a', guide: '#ece6d6' } as const;
+
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
 
