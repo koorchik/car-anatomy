@@ -68,7 +68,7 @@ function siteKeys(): ShellKeys {
   keys.bind(OWN_KEY_CONTEXTS.sequential, sequentialKeys({ gas: noop, shift: noop, neutral: noop, brake: noop, ignition: noop, mute: noop }));
   keys.bind(OWN_KEY_CONTEXTS.powerSplit, powerSplitKeys({ gas: noop, ignition: noop, mute: noop, brake: noop }));
   keys.bind(TYRE_KEY_CONTEXTS[0], tyreKeys({ go: noop }));
-  keys.bind(TYRE_PAGE_KEY_CONTEXTS[0], tyreKeys({ go: noop, label: 'load' }));
+  keys.bind(TYRE_PAGE_KEY_CONTEXTS[0], tyreKeys({ go: noop }));
   keys.bind(BRAKE_KEY_CONTEXTS[0], brakeKeys({ press: noop }));
   keys.bind(STOP_KEY_CONTEXTS[0], stopKeys({ toggle: noop }));
   keys.bind(LIFT_KEY_CONTEXT, liftKeys({ gas: noop, ignition: noop, mute: noop, gear: noop, brake: noop, clutch: noop }));

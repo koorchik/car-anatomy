@@ -120,6 +120,8 @@
 }
 
 .ty-curve-key .typ-dashed::before {
+  /* Two dashes and the gap between them. */
+  width: 18px;
   height: 0;
   background: none;
   border-top: 2px dashed var(--bone);

@@ -15,7 +15,7 @@ import type { FreezeOptions } from '../../shell/freeze.ts';
 import { leftLabel } from '../../shell/panels.ts';
 import { parseRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
-import type { TyreId } from '../../vehicle/vehicle.ts';
+import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { compareHref, typeOfRoute } from './catalogue.ts';
 import { controlChain, type Control } from './chain-pick.ts';
@@ -49,6 +49,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   private scene: TypeScene | null = null;
   private model: Model | null = null;
   private setup!: SetupPanel;
+  /** Space, in the words of the scene shown. */
+  private readonly goKeys = tyreKeys({ go: () => this.scene?.go() });
   private chain!: ChainStrip;
   /** The control touched last, which the strip of effects tells of. */
   private touched: Control | null = null;
@@ -79,7 +81,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     this.setup = new SetupPanel(this.el('typ-setup'), { change: (change, control) => this.edit(change, control) });
     this.chain = new ChainStrip(ctx.status.card('tyre-chain'));
     for (const scene of this.scenes.values()) scene.mount(this);
-    ctx.keys.bind(TYRE_PAGE_KEY_CONTEXTS[0], tyreKeys({ go: () => this.scene?.go(), label: t('Навантажити колесо') }));
+    ctx.keys.bind(TYRE_PAGE_KEY_CONTEXTS[0], this.goKeys);
     ctx.view.onChange((mode) => {
       if (this.present) this.model?.setView(mode);
     });
@@ -88,9 +90,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   enter(route: Route, _from: Route | null): void {
     const type = typeOfRoute(route);
     if (!type) {
-      // A type still to come opens in the comparison; the address keeps the car and the settings.
-      const asked = route.path[0] ?? '';
-      this.ctx.router.swap(parseRoute(compareHref(asked as TyreId, route.query)));
+      // A type still to come opens in the comparison, and what is no type at all opens it as it stands; the address keeps the car and the settings.
+      const asked = TYRE_IDS.find((id) => id === route.path[0]);
+      this.ctx.router.swap(asked ? parseRoute(compareHref(asked, route.query)) : { section: 'tyres', page: 'compare', path: [], query: route.query });
       return;
     }
     const arriving = !this.present;
@@ -200,6 +202,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     this.scene?.leave();
     this.takeModelOff();
     this.scene = this.scenes.get(id)!;
+    for (const key of this.goKeys) key.label = this.scene.goLabel;
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
     this.scene.enter(this.state);
     this.ctx.time.refresh();
