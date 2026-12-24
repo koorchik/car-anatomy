@@ -1,11 +1,13 @@
 // The Setup panel of the suspension page (build order, A3): spring, damper (a preset or ζ), ride height,
 // static camber and toe, tyre pressure, and the factory setup back. Each change goes straight to the section, which
 // resolves the corner again (resolveCorner, about half a millisecond), so the arrows, the lasers, the tyre's press and
-// the numbers follow the slider. The panel only edits a CornerSetup; what it means is the core's (setup.ts).
+// the numbers follow the slider. Under the pressure a link opens the same tyre on its glass road, in the tyres section
+// (wheel-link.ts), with this size and pressure. The panel only edits a CornerSetup; what it means is the core's (setup.ts).
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
+import { wheelLink, type Wheel } from '../tyres/wheel-link.ts';
 import { DAMPER_PRESETS, SETUP_RANGES, springRangeNmm, type CornerSetup, type DamperPreset, type ResolvedCorner } from '../../suspension/setup.ts';
 
 const DEG = 180 / Math.PI;
@@ -41,6 +43,7 @@ export const setupPanelHtml = (): string => `<section class="susp-setup" aria-la
     ${slider('susp-camber', t('Розвал у статиці'), SETUP_RANGES.camberDeg[0], SETUP_RANGES.camberDeg[1], 0.05)}
     ${slider('susp-toe', t('Сходження в статиці'), SETUP_RANGES.toeDeg[0], SETUP_RANGES.toeDeg[1], 0.01)}
     ${slider('susp-pressure', t('Тиск у шині'), SETUP_RANGES.pressureBar[0], SETUP_RANGES.pressureBar[1], 0.1)}
+    <p class="susp-caption"><a id="susp-tyre-close" href="#/tyres/street?s=patch">${t('Шина зблизька')}</a> <span id="susp-tyre-close-size"></span></p>
     <dl class="susp-readout susp-setup-sum" id="susp-setup-sum"></dl>
     <div class="susp-setup-actions">
       <button type="button" class="btn susp-setup-reset" id="susp-setup-reset">${t('Заводські')}</button>
@@ -53,6 +56,7 @@ export class SetupPanel {
   private factory: CornerSetup;
   private readonly onChange: (setup: CornerSetup) => void;
   private setup: CornerSetup;
+  private wheel: Omit<Wheel, 'pressureBar'> | null = null;
 
   /** `root` holds setupPanelHtml(); `onChange` hears every setup the visitor makes, and show() puts the resolved one back. */
   constructor(root: HTMLElement, factory: CornerSetup, onChange: (setup: CornerSetup) => void) {
@@ -82,6 +86,11 @@ export class SetupPanel {
     this.factory = factory;
     this.setup = { ...factory };
     this.fitSpring();
+  }
+
+  /** Whose wheel the corner turns, for the link to its tyre. */
+  setWheel(wheel: Omit<Wheel, 'pressureBar'>): void {
+    this.wheel = wheel;
   }
 
   /** The spring slider's top for this corner: past the usual one when the car's own spring is stiffer (setup.ts). */
@@ -134,6 +143,7 @@ export class SetupPanel {
     put('susp-camber', camber, `${signed(camber, 2)}°${factoryNote(s.camberDeg === 'factory')}`);
     put('susp-toe', toe, `${signed(toe, 2)}°${factoryNote(s.toeDeg === 'factory')}`);
     put('susp-pressure', s.pressureBar, t('{value} бар', { value: fmt(s.pressureBar, 1) }));
+    this.showWheel(s.pressureBar);
     const zeta = this.$<HTMLInputElement>('susp-zeta');
     if (document.activeElement !== zeta) zeta.value = String(r.zeta);
     this.$('susp-zeta-value').textContent = `ζ = ${fmt(r.zeta, 2)}`;
@@ -146,5 +156,13 @@ export class SetupPanel {
       row(t('Прогин шини в спокої'), t('{value} мм', { value: fmt(r.tyre.staticDeflM * 1000, 1) })),
       row(t('Хід до відбійника'), t('{value} мм', { value: fmt(r.bumpStop.travelM * 1000, 0) })),
     ].join('');
+  }
+
+  /** The way to this tyre at this pressure, and its size there where the cars of the tyres' pages cannot wear the corner's own. */
+  private showWheel(pressureBar: number): void {
+    if (!this.wheel) return;
+    const { href, instead } = wheelLink({ ...this.wheel, pressureBar });
+    this.$('susp-tyre-close').setAttribute('href', href);
+    this.$('susp-tyre-close-size').textContent = instead ? t('Найближчий розмір там: {size}.', { size: `${Math.round(instead.widthMm)}/${instead.aspect} R${instead.rimIn}` }) : '';
   }
 }

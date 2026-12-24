@@ -310,7 +310,7 @@ describe('the handling scene', () => {
     const { steadyRoll } = await import('../src/suspension/roll.ts');
     for (const page of SUSPENSION_PAGES) {
       // A solid-axle page (stage P6b) offers its axle's rig and the roll scene, a twist-beam page (stage P6a) its beam's
-      // travel, the roll and the tyre scenes, not this one.
+      // travel and the roll scene, not this one.
       if (page.solid || page.beam) continue;
       for (const choice of [null, ...page.cars]) {
         const shown = sceneCarOf(page, choice, handlingBaseDesign(page));

@@ -1,5 +1,5 @@
-// Small line charts with axes: a few ticks, curves, the point the sliders pick, and marks. The scenes about one tyre draw
-// theirs with it (src/ui/suspensions/tyre-scene.ts, src/ui/tyres/patch-curves.ts). One class draws them all; each chart
+// Small line charts with axes: a few ticks, curves, the point the sliders pick, and marks. The scene «Patch» of the
+// tyres draws its with it (src/ui/tyres/patch-scene.ts, patch-curves.ts). One class draws them all; each chart
 // takes its canvas's size on the page (resize) and redraws only when told. Numbers on the axes are in the visitor's locale.
 
 import { numberLocale } from '../../i18n/locale.ts';

@@ -2,6 +2,7 @@
 // A pure module without the DOM, so it is tested in Node. The table follows the address scheme of the whole-car plan
 // (docs/superpowers/plans/2026-11-12-whole-car.md).
 
+import { tyrePage } from '../data/tyres.ts';
 import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import { HOW_STEP_IDS, howReturn } from './how-steps.ts';
 
@@ -116,7 +117,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
     sections: ['suspensions', 'drivetrains', 'tyres', 'brakes'],
     meaning: 'scene of the page',
     values: {
-      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active', 'axle'],
+      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'handling', 'steering', 'springs', 'active', 'axle'],
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
       tyres: ['patch', 'rubber', 'water'],
       brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp', 'stop'],
@@ -181,6 +182,16 @@ function movedAwd(path: readonly string[], { m: _mode, demo, ...query }: Record<
 }
 
 /**
+ * The suspensions' scene «Tyre» moved to the tyres (stage T3b): `#/suspensions/<page>?s=tyre[&t=<type>]` opens the page of
+ * that type with its patch, the road tyre's without one or with one that has no page. The page's own keys are gone with
+ * the scene, and the visitor's way back stays.
+ */
+function movedTyre({ t: types = '', car, ret }: Record<string, string>): Route {
+  const type = types.split(',').find((id) => tyrePage(id)) ?? 'street';
+  return { section: 'tyres', page: 'catalogue', path: [type], query: { s: 'patch', ...(car === undefined ? {} : { car }), ...(ret === undefined ? {} : { ret }) } };
+}
+
+/**
  * Reads `location.hash`, with or without its `#`. An address nobody knows gives section 'not-found'. `home` is what the
  * empty address opens; tests pass the other one.
  */
@@ -194,6 +205,7 @@ export function parseRoute(hash: string, home: Home = HOME): Route {
   const query = parseQuery(at < 0 ? '' : text.slice(at + 1));
   if (!words.length) return { section: home.section, page: home.page, path: [], query };
   if (words[0] === 'gearboxes' && words[1] === 'awd') return movedAwd(words.slice(1), query);
+  if (words[0] === 'suspensions' && words[1] !== 'designer' && query.s === 'tyre') return movedTyre(query);
   for (const pattern of PATTERNS) {
     if (pattern.bare && words.length > pattern.prefix.length) continue;
     if (pattern.prefix.every((word, i) => words[i] === word)) return { section: pattern.section, page: pattern.page, path: words.slice(pattern.prefix.length), query };

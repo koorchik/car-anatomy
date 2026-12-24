@@ -1,4 +1,4 @@
-// What the tyre scene plots and quotes, straight from the Magic Formula (tyre.ts): side force against slip angle at
+// What the tyres' scene «Patch» plots and quotes, straight from the Magic Formula (tyre.ts): side force against slip angle at
 // several loads, force along against slip, the friction envelope of combined slip, the aligning moment, and the
 // numbers of camber («1° of camber is worth about 0.05° of slip angle», «−2° on the outer wheel: peak +1.5 %»). All on a
 // left tyre with the slip angle positive, so the side force points to the wheel's right; the plots show it positive.

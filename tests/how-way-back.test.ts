@@ -43,7 +43,7 @@ function browser(hash: string) {
 }
 
 /** The menu's pages of every section, and deeper ones. */
-const PAGES = [...SECTIONS.flatMap((s) => s.pages!.map((p) => p.href)), '#/engines/i4/civic-type-r-k20c1', '#/gearboxes/manual-rwd?m=drive', '#/suspensions/macpherson?s=tyre', '#/car/bmw-m3-e30?focus=gearbox'];
+const PAGES = [...SECTIONS.flatMap((s) => s.pages!.map((p) => p.href)), '#/engines/i4/civic-type-r-k20c1', '#/gearboxes/manual-rwd?m=drive', '#/tyres/street?s=patch', '#/car/bmw-m3-e30?focus=gearbox'];
 const AWAY = PAGES.filter((hash) => parseRoute(hash).page !== 'how');
 const hrefs = (html: string): string[] => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&'));
 
