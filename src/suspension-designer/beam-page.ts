@@ -13,13 +13,13 @@ import { typicalAxle } from './defaults.ts';
 import { onTyre } from './tyre-fit.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
 
-/** The twist beam at one end of a design, as the catalogue builds it, and whether it carries a bar inside. Throws when
+/** The twist beam at one end of a design, as the catalogue builds it, and the diameter of the bar inside, mm (0: none). Throws when
  *  that axle is not a twist beam. */
-export function beamSpec(design: ChassisDesign, end: AxleEnd): { axle: AxleSpec<TwistBeamLinkage>; bar: boolean } {
+export function beamSpec(design: ChassisDesign, end: AxleEnd): { axle: AxleSpec<TwistBeamLinkage>; barMm: number } {
   const spec = catalogueChassis(design);
   const axle = end === 'F' ? spec.front : spec.rear;
   if (axle.axle.linkage.kind !== 'twist-beam') throw new Error(`The ${end} axle of ${design.car ?? 'the design'} is not a twist beam`);
-  return { axle: axle.axle as AxleSpec<TwistBeamLinkage>, bar: axle.swayBar !== null };
+  return { axle: axle.axle as AxleSpec<TwistBeamLinkage>, barMm: (axle.swayBar?.diameterM ?? 0) * 1000 };
 }
 
 /**

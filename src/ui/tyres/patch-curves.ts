@@ -1,7 +1,7 @@
 // The curves of the scene «Patch», folded away under «Curves» for whoever wants them: side force against slip angle at four
 // loads, force along against slip, the friction ellipse and the moment that straightens the wheel, with what camber does
 // in the model's numbers. All of them of the tyre as it is set, straight from the Magic Formula (src/vehicle/tyre-curves.ts).
-// They came from the suspensions' scene «Tyre» (src/ui/suspensions/tyre-scene.ts), which shows them until it moves here.
+// They came from the suspensions' scene «Tyre» with stage T3b.
 
 import { t } from '../../i18n/t.ts';
 import { degToRad, type Degrees } from '../../shared/units.ts';
@@ -23,7 +23,8 @@ const kn = (values: readonly number[]): number[] => values.map((v) => v / 1000);
 
 /** A few round ticks from 0, or from −top, to `top`. */
 export function ticks(top: number, both = false): number[] {
-  const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200].find((s) => top / s <= 4) ?? 500;
+  // Under a tenth are only the frictions of summer tyres on ice.
+  const step = top < 0.1 ? 0.02 : [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200].find((s) => top / s <= 4) ?? 500;
   const out: number[] = [];
   for (let v = both ? -Math.floor(top / step) * step : 0; v <= top + 1e-9; v += step) out.push(Number(v.toFixed(3)));
   return out;

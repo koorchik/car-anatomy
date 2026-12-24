@@ -27,8 +27,7 @@
 // cars and engines of the page are in DCT_CARS.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
-import { GEARBOX_DCT_ARTICLE_EN, GEARBOX_DCT_EN } from '../../i18n/en/gearbox-dct.ts';
-import { locale } from '../../i18n/locale.ts';
+import { recordText } from '../../i18n/english.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
@@ -103,8 +102,8 @@ const DQ250_GOLF_GTD: GearboxRecord = {
         { teeth: [41, 31], module: 1.75, faceWidth: 15, output: 1, shares: 4 },
       ],
       // First's 13 teeth drive the shaft's 33, its 14 drive the 22: 3.990. The second pair needs 3.5 mm to clear output
-      // shaft 2.
-      reverse: { shares: 1, teeth: [33, 14, 22], output: 1, module: 3.5, faceWidth: 16, side: -1, cones: 2 },
+      // shaft 2, and spur gears of 14 teeth keep the feet of their teeth only with a profile shift.
+      reverse: { shares: 1, teeth: [33, 14, 22], output: 1, module: 3.5, faceWidth: 16, shift: [0.2, -0.2], side: -1, cones: 2 },
       sleeves: [
         { id: '2-4', output: 0, front: 2, back: 4 },
         { id: '6-R', output: 1, front: 6, back: 'R' },
@@ -232,4 +231,4 @@ const ARTICLE: GearboxArticle = {
 
 export const DCT: GearboxPage = { id: 'dct', base: PDK_992, variants: [DQ250_GOLF_GTD, PDK_718_GT4], article: ARTICLE };
 
-if (locale === 'en') applyGearboxEnglish(DCT, GEARBOX_DCT_EN, GEARBOX_DCT_ARTICLE_EN);
+applyGearboxEnglish(DCT, recordText('gearbox-records'));

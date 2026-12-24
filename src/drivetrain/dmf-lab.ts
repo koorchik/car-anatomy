@@ -5,7 +5,7 @@
 // and the input shaft's speed over a few engine cycles and how far each swings, and how often the loose gears strike
 // in their backlash (gear-rattle.ts, stage 18b). Main thread, scripts and tests only.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { massesOf } from '../engine/balance-forces.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';

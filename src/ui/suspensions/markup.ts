@@ -20,7 +20,6 @@ import { thirdSpringHtml } from './third-spring-panel.ts';
 import { travelControlsHtml } from './travel-scene.ts';
 import { rollAboutHtml, rollPanelHtml, rollToolsHtml } from './roll-scene.ts';
 import { pitchPanelHtml, pitchToolsHtml } from './pitch-scene.ts';
-import { tyreAboutHtml, tyrePanelHtml } from './tyre-scene.ts';
 import { beamPanelHtml } from './beam-scene.ts';
 import { lapAboutHtml, lapPanelHtml } from './lap-scene.ts';
 import { solidPanelHtml, solidToolsHtml } from './solid-scene.ts';
@@ -40,7 +39,7 @@ export const toolsHtml = (minMm: number, maxMm: number): string => `<div class="
     ${solidToolsHtml()}
     ${handlingToolsHtml()}
     ${steeringToolsHtml()}
-    <div class="susp-checks susp-not-tyre">
+    <div class="susp-checks">
       <label class="check"><input type="checkbox" id="susp-forces" checked /> ${t('Сили')}</label>
       <label class="check"><input type="checkbox" id="susp-laser" checked /> ${t('Лазери')}</label>
     </div>
@@ -133,26 +132,20 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
       ${rollPanelHtml()}
       ${pitchPanelHtml()}
       ${lapPanelHtml()}
-      ${tyrePanelHtml()}
       ${solidPanelHtml()}
       ${handlingPanelHtml()}
       ${steeringPanelHtml()}
-      <div class="susp-not-tyre">
       ${setupPanelHtml()}
       </div>
-      </div>
       <div class="susp-about" data-panel-tab="about">
-      ${tyreAboutHtml()}
       ${rollAboutHtml()}
       ${handlingAboutHtml()}
       ${lapAboutHtml()}
       ${steeringAboutHtml()}
-      <div class="susp-not-tyre">
       ${rideArticleHtml()}
       ${springsArticleHtml()}
       <div id="susp-article"></div>
       <p class="susp-note">${t('«Рентген» робить шину, диск і корпус амортизатора скляними, «Механізм» лишає самі ланки й шарніри. Клацни будь-яку деталь, щоб дізнатися, що вона робить.')}</p>
-      </div>
       </div>
     </div>
   `;

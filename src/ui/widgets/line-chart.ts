@@ -1,5 +1,5 @@
-// Small line charts with axes: a few ticks, curves, the point the sliders pick, and marks. The scenes about one tyre draw
-// theirs with it (src/ui/suspensions/tyre-scene.ts, src/ui/tyres/patch-curves.ts). One class draws them all; each chart
+// Small line charts with axes: a few ticks, curves, the point the sliders pick, and marks. The scene «Patch» of the
+// tyres draws its with it (src/ui/tyres/patch-scene.ts, patch-curves.ts). One class draws them all; each chart
 // takes its canvas's size on the page (resize) and redraws only when told. Numbers on the axes are in the visitor's locale.
 
 import { numberLocale } from '../../i18n/locale.ts';
@@ -16,8 +16,10 @@ export interface Mark {
   x: number;
   y: number;
   color: string;
-  /** A filled dot, or a vertical line through the chart with its label at the top. */
-  kind: 'dot' | 'vline';
+  /** A filled dot, a vertical line through the chart with its label at the top, or a stretch of the x axis from `x` to `to` with a stop at each end: a measured interval. */
+  kind: 'dot' | 'vline' | 'span';
+  /** Where a span ends. */
+  to?: number;
   label?: string;
   /** Row of a vertical line's label from the top, so two labels do not overlap. */
   row?: number;
@@ -45,7 +47,7 @@ const GRID = 'rgba(241, 239, 230, 0.08)';
 const TEXT = 'rgba(241, 239, 230, 0.72)';
 const PAD = { left: 34, right: 8, top: 14, bottom: 20 };
 
-const tick = (v: number): string => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v) : v).toLocaleString(numberLocale, { maximumFractionDigits: 1 });
+const tick = (v: number): string => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v) : v).toLocaleString(numberLocale, { maximumFractionDigits: Math.abs(v) < 0.1 ? 2 : 1 });
 
 export class Chart {
   readonly canvas: HTMLCanvasElement;
@@ -161,6 +163,16 @@ export class Chart {
         ctx.fill();
         ctx.strokeStyle = '#0b222a';
         ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (m.kind === 'span') {
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(X(m.x), Y(m.y));
+        ctx.lineTo(X(m.to ?? m.x), Y(m.y));
+        for (const end of [m.x, m.to ?? m.x]) {
+          ctx.moveTo(X(end), Y(m.y) - 6);
+          ctx.lineTo(X(end), Y(m.y) + 6);
+        }
         ctx.stroke();
       } else {
         ctx.setLineDash([3, 3]);

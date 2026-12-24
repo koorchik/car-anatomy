@@ -14,9 +14,12 @@ import type { StateInfo } from '../../../drivetrain/topology.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
-import type { AutomaticLoadSpec } from '../../../vehicle/automatic-load.ts';
+import { AutomaticLoad, type AutomaticLoadSpec } from '../../../vehicle/automatic-load.ts';
 import { footPedalKeys } from '../../widgets/foot-pedal.ts';
 import type { PageLookup } from '../page-scope.ts';
+import { registerLoad } from '../../../engine/load-registry.ts';
+
+registerLoad('automatic', AutomaticLoad);
 
 const num = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 0 });
 const TAU = Math.PI * 2;

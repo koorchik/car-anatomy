@@ -49,12 +49,12 @@ const NOT_PRINTED: ReadonlySet<string> = new Set([
   // Where the engine sits and which wheels it drives nobody writes down as a thing to check.
   'engineAt', 'drive',
   // The typical points, springs, dampers and bars: the sentence under the facts.
-  'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm', 'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm',
+  'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm', 'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'steerArmAhead',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'sweepDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm', 'beamBushDzMm', 'beamTorsionNmRad',
   'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg', 'upperLinkAngleDeg', 'lateralZMm', 'rockerRatio', 'rockerProgressionDeg', 'diffOutputYMm', 'diffOutputDzMm',
   'camberDeg', 'toeDeg', 'springKind', 'damper', 'dampers', 'barWallMm', 'barArmMm', 'unsprungKg', 'knuckle', 'strutDamper', 'brakeInboard', 'finalDrive',
   // The rubber of old cars has a sentence of its own, and the steering a scene that says what is typical in it.
-  'tyre', 'steeringGear', 'rackMmPerRev', 'variableRatio', 'boxRatio', 'dragLinkDeg', 'assist',
+  'tyre', 'steeringGear', 'rackMmPerRev', 'variableRatio', 'boxRatio', 'dragLinkDeg', 'assist', 'ackermann', 'lockDeg',
 ]);
 
 /** Each once, in the order of WORDS; a field that is neither there nor among the unprinted throws, so a new one finds its word. */

@@ -11,7 +11,6 @@ import { SUSPENSION_CATALOGUE } from '../src/ui/suspensions/catalogue.ts';
 import { pageTitle, sceneModes } from '../src/ui/suspensions/page-title.ts';
 import { pageName, type PageChoice } from '../src/ui/suspensions/pages.ts';
 import { defaultSceneOf, pageScenesOf, sceneOf, scenesOf } from '../src/ui/suspensions/scenes.ts';
-import { TYRE_HEADING } from '../src/ui/suspensions/tyre-scene.ts';
 
 /** A target written as the router writes it without a visitor's context: the keys given null left out. */
 const href = (target: RouteTarget): string =>
@@ -47,7 +46,7 @@ describe('the suspension page in the TitleBlock', () => {
   it('puts more than six scenes behind one button, so they take one line on a phone', () => {
     const modes = sceneModes(page('macpherson'), 'roll', true, href);
     expect(modes.length).toBeGreaterThan(6);
-    const html = modesHtml(modes, pageTitle(page('macpherson'), 'roll', modes).modeLabel);
+    const html = modesHtml(modes, pageTitle(page('macpherson'), modes).modeLabel);
     expect(html).toContain('class="btn mode-menu-open"');
     expect(html).toContain('Сцена: Крен ▾');
     expect(html.match(/role="option"/g)).toHaveLength(modes.length);
@@ -61,18 +60,14 @@ describe('the suspension page in the TitleBlock', () => {
     expect(modes.find((m) => m.key === 'bump')!.href).toBe('#/suspensions/macpherson');
   });
 
-  it('names the type, or the car with the type in the line under it, in every scene', () => {
+  it('names the type, or the car with the type in the line under it', () => {
     const macpherson = page('macpherson');
     const modes = sceneModes(macpherson, 'bump', true, href);
-    expect(pageTitle(macpherson, 'bump', modes).title).toBe(pageName('macpherson'));
+    expect(pageTitle(macpherson, modes).title).toBe(pageName('macpherson'));
     const p = SUSPENSION_PAGES.find((x) => x.cars.length)!;
     const car = { page: p, car: p.cars[0]! };
-    const state = pageTitle(car, 'roll', sceneModes(car, 'roll', true, href));
+    const state = pageTitle(car, sceneModes(car, 'roll', true, href));
     expect(state.title).not.toBe(pageName(p.id));
     expect(state.sub).toContain(pageName(p.id));
-    // The tyre scene keeps the page's name, so the neighbours and the cars stay; its line says what the scene shows.
-    const tyre = pageTitle(macpherson, 'tyre', modes);
-    expect(tyre.title).toBe(pageName('macpherson'));
-    expect(tyre.sub).toBe(TYRE_HEADING.sub);
   });
 });

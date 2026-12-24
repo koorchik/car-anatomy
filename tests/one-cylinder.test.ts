@@ -107,7 +107,6 @@ describe('the designer beside the cylinder model', () => {
   it('loses as much torque to a spark 10° late, within a factor of 1.5', () => {
     hold((c) => c.late, (v) => v > 1 / 1.5 && v < 1.5, {
       'v8-cross': 'near the limiter its burn takes 39° and the best timing is a plateau: 10° move the work by less than a hundredth',
-      b6: 'the widest bore of the four-valve engines at the highest revs: a burn of 30°, and a plateau again',
     });
   });
 
@@ -116,7 +115,6 @@ describe('the designer beside the cylinder model', () => {
     hold((c) => c.exhaust, (v) => Math.abs(v) < 80, {
       b2: 'the smallest chamber but the triple\'s, 74 by 70 mm: the designer\'s wall law takes twice what the cycle\'s walls do',
       f12: 'the next smallest, 82 by 78 mm, at low speed for the same reason',
-      v10: 'a short stroke of 79 mm at low speed, for the same reason and by 3 K',
     });
   });
 

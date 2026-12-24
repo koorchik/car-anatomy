@@ -5,7 +5,7 @@
 // here on the main thread; what comes out is one upshift of each run on a common clock: the body's acceleration and the
 // engine speed, how long the clutch carried no torque, and when it held again. Main thread, scripts and tests only.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';

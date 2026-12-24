@@ -16,7 +16,7 @@ import { RIM_CLEARANCE_M } from '../suspension/templates/tyre-height.ts';
 import {
   AXLE_KEYS, BOX_GEARS, CAR_KEYS, DAMPER_CHOICES, DAMPER_KINDS, DRIVES, FRONT_LAYOUTS, KNUCKLES, REAR_LAYOUTS, STRUT_DAMPERS,
   SOLID_LATERALS, SOLID_LINKS, SPRING_KINDS, STEERING_ASSISTS, STEERING_GEARS, TYRES,
-  axleOf, isDriven, withAxle, type AxleEnd, type AxleKey, type AxleParams, type ChassisDesign,
+  axleOf, isDriven, isWishbone, withAxle, type AxleEnd, type AxleKey, type AxleParams, type ChassisDesign,
   type DesignLayout,
 } from './design.ts';
 import { DEFAULT_CHASSIS, typicalAxle } from './defaults.ts';
@@ -327,6 +327,8 @@ function typed(input: unknown): ChassisDesign {
     // A split steering axis steers; the rear strut's knuckle is plain.
     out[k('knuckle')] = end === 'R' ? 'plain' : oneOf(KNUCKLES, own(src, k('knuckle')), 'plain');
     out[k('strutDamper')] = oneOf(STRUT_DAMPERS, own(src, k('strutDamper')), 'conventional');
+    // Only a front axle steers, and only the wishbone templates place their steering arm by a number.
+    if (end === 'R' || !isWishbone(out[k('layout')] as DesignLayout)) out[k('steerArmAhead')] = false;
     out[k('solidLateral')] = oneOf(SOLID_LATERALS, own(src, k('solidLateral')), 'panhard');
     out[k('solidLinks')] = oneOf(SOLID_LINKS, own(src, k('solidLinks')), 'four');
     out[k('damper')] = oneOf(DAMPER_CHOICES, own(src, k('damper')), 'comfort');

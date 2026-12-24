@@ -4,6 +4,15 @@
 
 import { vi } from 'vitest';
 import type { Drive, DriveSnapshot } from '../src/audio/drive.ts';
+import { DynoLoad } from '../src/engine/dyno-load.ts';
+import { registerLoad } from '../src/engine/load-registry.ts';
+import { LapTraceLoad } from '../src/vehicle/lap-trace-load.ts';
+import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+
+// The loads these tests put on the crank, as the chunks of their pages register them.
+registerLoad('vehicle', VehicleLoad);
+registerLoad('dyno', DynoLoad);
+registerLoad('lap-trace', LapTraceLoad);
 
 const RATE = 48000;
 const BLOCK = 128;

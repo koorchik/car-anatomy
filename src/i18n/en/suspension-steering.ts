@@ -67,10 +67,11 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Який саме підсилювач у цього авто, не звірено: стоїть типовий.': 'Which kind of assist this car has is not checked: a typical one is shown.',
   'За документами, підсилювача керма це авто не має.': 'This car has no power steering, by its documents.',
   'Підсилювач такий, як у документах на це авто.': 'The assist is the one in the documents of this car.',
-  'Справжнє кермо цього авто має кулькову передачу із сошкою. На незалежній осі сцена вміє показати лише рейку, тож показує її.':
-    'The real car has a recirculating-ball box with a pitman arm. On an independent axle the scene can only show a rack, so it shows one.',
-  'Справжнє кермо цього авто має черв’як з роликом і сошку. На незалежній осі сцена вміє показати лише рейку, тож показує її.':
-    'The real car has a worm and roller with a pitman arm. On an independent axle the scene can only show a rack, so it shows one.',
+  'Справжнє кермо цього авто має черв’як з роликом, а обидві рульові тяги йдуть від його сошки, без середньої тяги й маятникового важеля. На типовій стійці так не зробити, тож тут рейка. Її підібрано під цифри документів: передатне число керма {ratio} : 1 і {turns} оберта від упору до упору.':
+    'The real car has a worm-and-roller box, and both tie rods run from its pitman arm, with no relay rod and no idler arm. The typical strut cannot take that, so here it has a rack, set to the documents’ figures: a steering ratio of {ratio}:1 and {turns} turns from lock to lock.',
+  'За документами, передатне число керма цього авто {ratio} : 1, а від упору до упору {turns} оберта. Довжин сошки, важелів і тяг там немає. Тут вони типові, підібрані під це передатне число, тож оберти модель дає наближено.':
+    'By its documents this car has a steering ratio of {ratio}:1 and {turns} turns from lock to lock. They give no lengths of the pitman arm, the steering arms or the rods. Here those are typical, chosen to give that ratio, so the model’s turns are approximate.',
+  'Кут повного повороту виведено з опублікованого діаметра розвороту.': 'The full-lock angle is worked out from the published turning circle.',
   'Передатне число керма й діаметр розвороту цього авто опубліковані.': 'This car’s steering ratio and turning circle are published figures.',
   'Оберти керма від упору до упору й діаметр розвороту цього авто опубліковані, а передатне число виходить із моделі.':
     'This car’s turns from lock to lock and its turning circle are published figures; the steering ratio comes from the model.',
@@ -185,14 +186,6 @@ export const SUSPENSION_STEERING_EN: Record<string, string> = {
   'Привід рейки': 'Rack actuator',
   'Електродвигун, який сам рухає рейку за командою від блока керування. Механічного зв’язку з кермом немає, тож передатне число може змінюватися як завгодно.':
     'An electric motor that moves the rack by itself at the control unit’s command. There is no mechanical link to the steering wheel, so the ratio can change any way it likes.',
-  'Механізм з кульовою гайкою': 'Recirculating-ball steering gear',
-  'Гвинт на рульовому валу крутиться в гайці, а між ними по канавках біжать кульки й повертаються трубкою назад. Гайка має зубці й повертає сектор вала сошки. Кульки замінюють тертя ковзання тертям кочення, тож механізм легкий і міцний.':
-    'A worm on the steering shaft turns inside a nut, with balls running in the grooves between them and returning through a tube. The nut has teeth and turns the sector of the pitman shaft. The balls replace sliding friction with rolling, so the gear is light to turn and strong.',
-  'Механізм черв’як-ролик': 'Worm-and-roller steering gear',
-  'Глобоїдний черв’як на рульовому валу котить ролик на валу сошки. Простий і дешевий, але тертя в ньому більше, ніж у кульовій гайці.':
-    'An hourglass worm on the steering shaft rolls a roller on the pitman shaft. Simple and cheap, but with more friction than a recirculating ball.',
-  'Сошка': 'Pitman arm',
-  'Важіль на валу рульового механізму. Механізм повертає її, і вона тягне за собою рульову тягу.': 'The arm on the steering gear’s output shaft. The gear swings it, and it pulls the steering link along.',
   'Поздовжня рульова тяга': 'Drag link',
   'Тяга від сошки на рамі до кулака моста. Сошка стоїть на рамі, а кулак на мосту, тож коли міст ходить на ресорах, кінець тяги описує власну дугу. Якщо вона не збігається з дугою моста, колеса повертаються без руху керма.':
     'The link from the pitman arm on the frame to the axle’s knuckle. The pitman arm is on the frame and the knuckle on the axle, so as the axle moves on its springs the link’s end follows its own arc. Where that arc differs from the axle’s, the wheels turn with the steering wheel still.',

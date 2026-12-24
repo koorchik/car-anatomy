@@ -9,7 +9,7 @@ import { engineById, engineFacts } from '../../data/engines.ts';
 import { decodeDesign } from '../../designer/codec.ts';
 import type { Design } from '../../designer/design.ts';
 import { evaluate } from '../../designer/physics.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { designToSpec } from '../../designer/to-spec.ts';
 import type { EngineSpec } from '../../engine/spec.ts';
 import type { RouteTarget } from '../../shell/router.ts';

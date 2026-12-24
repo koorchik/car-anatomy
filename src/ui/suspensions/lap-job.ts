@@ -8,7 +8,7 @@
 import { CARS } from '../../data/cars.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { SUMP_CARS } from '../../data/sump-cars.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { lapFor, pointLapFor } from '../../lubrication/scenario.ts';
 import { gripChassisFor, type GripChassis } from '../../suspension/lap.ts';
 import { traceWheelUsage, transferMoments, type LapMoment } from '../../suspension/lap-wheels.ts';

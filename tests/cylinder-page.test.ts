@@ -26,6 +26,8 @@ vi.stubGlobal('window', { devicePixelRatio: 1 });
 const { arrowLength, CylinderModel } = await import('../src/scene/cylinder/cylinder-model.ts');
 const { enclosedVolume, FlameShape, flameTriangles } = await import('../src/scene/cylinder/flame-shape.ts');
 const { CRANKCASE, momentAt, newMoment, signedAngle, wrapCycle } = await import('../src/scene/cylinder/moment.ts');
+const { pocketDepth } = await import('../src/scene/cylinder/pockets.ts');
+const { placeValves } = await import('../src/scene/cylinder/valve-places.ts');
 const { CylinderRun, finish } = await import('../src/ui/cylinder/run.ts');
 const { ringAt } = await import('../src/scene/cylinder/knock-ring.ts');
 const { cylinderChoice, cylinderWalk, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
@@ -251,10 +253,37 @@ describe('the cylinder page', () => {
     }
   });
 
+  it('cuts pockets under the valves of a piston squeezed close to the roof, and leaves a deep chamber\'s crown flat', () => {
+    const down = new THREE.Vector3(0, -1, 0);
+    const deepest = [...RUNS].map(([id, { own: cylinder }]) => {
+      const gap = chamberOf(cylinder).gap * 10;
+      const places = placeValves(cylinder, chamberOf(cylinder));
+      const { piston } = new CylinderModel(cylinder, 'aluminium');
+      piston.updateMatrixWorld(true);
+      const top = new THREE.Box3().setFromObject(piston).max.y;
+      const depths = places.map((v) => {
+        // Straight down on the metal from over the head's middle and from over its lowest edge.
+        for (const out of [0, 0.7]) {
+          const x = v.x - Math.sign(v.lean) * out * v.radius;
+          const [hit] = new THREE.Raycaster(new THREE.Vector3(x, top + 1, v.z), down).intersectObject(piston, true);
+          expect(top - hit!.point.y, `${id} ${v.intake ? 'intake' : 'exhaust'} ${out}`).toBeCloseTo(pocketDepth(places, gap, x, v.z), 2);
+        }
+        return pocketDepth(places, gap, v.x - Math.sign(v.lean) * 0.7 * v.radius, v.z);
+      });
+      return [id, Math.max(...depths) * 100] as const;
+    });
+    for (const [id, mm] of deepest) {
+      if (id === 'i8') expect(mm, id).toBe(0);
+      expect(mm, id).toBeLessThan(5);
+    }
+    expect(Object.fromEntries(deepest).b6).toBeGreaterThan(1);
+  });
+
   it('keeps the valves inside the bore, off each other and off the piston', () => {
     for (const [id, run] of RUNS) {
       const { own: cylinder, shown } = run;
       const ch = chamberOf(cylinder);
+      const places = placeValves(cylinder, ch);
       const model = new CylinderModel(cylinder, 'aluminium');
       const m = newMoment();
       const matrix = new THREE.Matrix4();
@@ -268,6 +297,7 @@ describe('the cylinder page', () => {
       for (const a of degrees(-360, 350, 5)) {
         momentAt(shown!.record, a, m);
         model.update({ moment: m, spark: run.spark });
+        // The drawn crown, its pockets under the valves included.
         const crown = model.deckY - (ch.gap + pistonTravel(ch, a)) * 10;
         // The rim of every head as it stands: points on it, and its plane.
         const heads = meshes.flatMap((mesh, k) => Array.from({ length: mesh.count }, (_, i) => {
@@ -279,8 +309,7 @@ describe('the cylinder page', () => {
         for (const head of heads) {
           for (const p of head.rim) {
             if (!(Math.hypot(p.x, p.z) < cylinder.bore * 5 + 1e-6)) wrong.push(`${a}: past the bore`);
-            // The core's crown is flat, without the pockets a real one has.
-            if (!(p.y > crown)) wrong.push(`${a}: in the piston`);
+            if (!(p.y > crown - pocketDepth(places, ch.gap * 10, p.x, p.z))) wrong.push(`${a}: in the piston`);
           }
           for (const other of heads) {
             if (other === head) continue;

@@ -20,7 +20,7 @@ export async function loadEngines(route: Route): Promise<Section> {
   // And the arrows of the inertia forces (?l=forces).
   const forcesCode = !isToolPage(route) && routeForces(route) ? FORCES.load() : null;
   const [{ EnginesSection }] = await Promise.all([
-    withDictionaries(['engines'], () => import('./section.ts')),
+    withDictionaries(['engines', 'engine-common', 'engine-records'], () => import('./section.ts')),
     pageCode?.catch(() => null),
     featureCode?.catch(() => null),
     layerCode?.catch(() => null),

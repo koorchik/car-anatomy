@@ -121,7 +121,7 @@ export class AttackRunner {
   private async here(): Promise<void> {
     this.alone = true;
     try {
-      const { serveAttack } = await withDictionaries(['engines', 'presets', 'systems', 'lubrication'], () => import('./attack-job.ts'));
+      const { serveAttack } = await withDictionaries(['engine-common', 'lubrication-common', 'engine-records', 'gearbox-records'], () => import('./attack-job.ts'));
       this.port ??= serveAttack((answer) => this.hear(answer));
       if (this.job) this.port({ id: this.job.id, request: this.job.result.request });
     } catch (error) {

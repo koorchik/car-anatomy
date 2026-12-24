@@ -58,12 +58,12 @@ const TOOLS_H = 62;
 /** A swipe over the card: this far, and at least twice as far across as along. */
 const SWIPE_PX = 50;
 
-/** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. */
-const loadScene = () =>
+/** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. The loader starts it (car/load.ts). */
+export const loadScene = () =>
   Promise.all([
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./scene.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./about.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./figures.ts')),
+    withDictionaries(['how', 'car', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records', 'driving'], () => import('./scene.ts')),
+    withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records'], () => import('./about.ts')),
+    withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records'], () => import('./figures.ts')),
   ]);
 
 /** The steps whose part stands inside a closed engine, gearbox or axle: the whole car shows a wall there. */
@@ -78,7 +78,7 @@ export const refusedViews = (id: HowStepId): ViewRefusals => ({
 });
 
 /** Steps 7 to 9 on the road; its runs come from a worker (road-runner.ts). */
-const loadRoad = () => withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./road.ts'));
+const loadRoad = () => withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common'], () => import('./road.ts'));
 
 /** The TitleBlock of a step: the route's name, its car, and the steps on both sides. */
 export function howTitle(at: number): TitleState {

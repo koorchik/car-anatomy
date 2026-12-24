@@ -8,7 +8,7 @@ import { anchorFor, anchoredTorque, noAnchor } from './anchor.ts';
 import { isTurbo, type Design, type PublishedFigures } from './design.ts';
 import { FUELS } from './fuels.ts';
 import { evaluate, type Performance, type RpmPoint } from './physics.ts';
-import { designFromSpec } from './presets.ts';
+import { designFromSpec } from './from-spec.ts';
 
 /**
  * Turbo time constant on a loaded crank as a share of the designer's turbo lag, which is set for the free-revving

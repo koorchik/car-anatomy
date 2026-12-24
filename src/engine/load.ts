@@ -101,7 +101,7 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   maxStepS?(): number;
   /**
    * The whole state for the hand-over between the audio thread and the main-thread copy, both ways (EngineSnapshot).
-   * Every load of LoadSpec has it (createLoad), since a mute may come at any moment; only a load of a page's own that
+   * Every load of LoadSpec has it (SharedLoad), since a mute may come at any moment; only a load of a page's own that
    * never reaches the audio thread goes without.
    */
   snapshot?(): LoadSnapshot;

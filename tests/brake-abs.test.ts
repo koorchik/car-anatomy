@@ -24,7 +24,7 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
-import { peakSlip } from '../src/suspension/brake-turn.ts';
+import { peakSlip } from '../src/suspension/braking-peak.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { ROAD_SURFACE_IDS, SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';

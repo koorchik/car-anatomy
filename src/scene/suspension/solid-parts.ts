@@ -5,7 +5,7 @@
 import { t } from '../../i18n/t.ts';
 import type { AxleSpec, SolidAxleLinkage } from '../../suspension/spec.ts';
 import type { PartInfo } from '../parts-info.ts';
-import { SUSPENSION_PARTS } from './parts.ts';
+import { AXLE_PARTS, SUSPENSION_PARTS } from './parts.ts';
 
 const OWN: Record<string, PartInfo> = {
   'susp.axle-housing': {
@@ -81,11 +81,12 @@ const OWN: Record<string, PartInfo> = {
 const SHARED = ['susp.tyre', 'susp.wheel', 'susp.brake-disc', 'susp.cv-inner', 'susp.cv-outer'] as const;
 
 /** Cards of the parts a solid axle draws, under the keys it tags them with (`key` adds the axle's space). */
-export function solidAxleParts(spec: AxleSpec<SolidAxleLinkage>, key: (k: string) => string = (k) => k, brakeInboard = false): Record<string, PartInfo> {
+export function solidAxleParts(spec: AxleSpec<SolidAxleLinkage>, key: (k: string) => string = (k) => k, brakeInboard = false, bar = false): Record<string, PartInfo> {
   const link = spec.linkage;
   const have = new Set<string>([link.axlePart, 'susp.bush', 'susp.damper', 'susp.hub', 'susp.body', 'susp.tyre', 'susp.wheel']);
   if (brakeInboard && spec.halfshaft) have.add('susp.inboard-brake');
   else have.add('susp.caliper').add('susp.brake-disc');
+  if (bar) have.add('susp.anti-roll-bar').add('susp.bar-link');
   for (const r of link.rods) have.add(r.part);
   if (link.lateral.kind === 'panhard') have.add('susp.panhard-rod');
   if (link.lateral.kind === 'watt') have.add('susp.watt-linkage');
@@ -94,7 +95,7 @@ export function solidAxleParts(spec: AxleSpec<SolidAxleLinkage>, key: (k: string
   if (spec.halfshaft) have.add('susp.differential').add('susp.halfshaft').add('susp.cv-inner').add('susp.cv-outer');
   const out: Record<string, PartInfo> = {};
   for (const k of have) {
-    const info = OWN[k] ?? (SHARED.includes(k as (typeof SHARED)[number]) ? SUSPENSION_PARTS[k] : undefined);
+    const info = OWN[k] ?? AXLE_PARTS[k] ?? (SHARED.includes(k as (typeof SHARED)[number]) ? SUSPENSION_PARTS[k] : undefined);
     if (info) out[key(k)] = info;
   }
   return out;

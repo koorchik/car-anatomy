@@ -100,7 +100,7 @@ export class StopRunner {
   /** The stop on the page's thread, in portions between the frames. */
   private async here(job: Job): Promise<void> {
     try {
-      const { stopRunOf } = await withDictionaries(['engines', 'presets', 'systems'], () => import('../../data/brake-stops.ts'));
+      const { stopRunOf } = await withDictionaries(['engine-common', 'engine-records', 'gearbox-records'], () => import('../../data/brake-stops.ts'));
       const run = stopRunOf(job.request);
       do {
         if (this.jobs.get(job.key) !== job) return;

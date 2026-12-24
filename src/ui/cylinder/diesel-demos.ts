@@ -83,7 +83,7 @@ export const DIESEL_DEMO: PageDemo<DieselSetup, DieselRun> = {
           f: percent(b!.record.sums.efficiency),
           w: workChange(a, b!),
           t: exhaustChange(a, b!),
-        }),
+        }) + (a.record.sums.efficiency < b!.record.sums.efficiency ? ` ${t('Сам вогонь віддає не менше, але прокачати те саме повітря коштує стільки ж роботи, а палива вдвічі менше.')}` : ''),
     },
   ],
 };

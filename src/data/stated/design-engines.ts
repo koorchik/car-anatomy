@@ -17,7 +17,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'years',
       'torqueRpm',
       'fuel',
-      'blockMaterial',
       'valvesPerCyl',
     ],
   },

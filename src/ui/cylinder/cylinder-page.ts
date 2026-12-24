@@ -423,7 +423,7 @@ export class CylinderPage {
   }
 
   private pick(spec: PageControl, value: number): void {
-    if (this.run) this.ask(spec.with(this.asked(), value), spec.key, value);
+    if (this.run) this.ask(spec.with(this.asked(), value, this.run), spec.key, value);
   }
 
   /** The visitor changed the setup: the cycle follows outside the frame, at most every RERUN_MS. */

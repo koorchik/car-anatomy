@@ -113,6 +113,15 @@ const LIVO_LOAD = 0.2;
 /** @source combustion/multiair-late-opening */
 const LIVO_RPM = 3000;
 
+/** Up to this share over the idle speed the phasers rest. @source combustion/valve-thresholds */
+export const IDLE_PARK = 1.3;
+
+/** A phaser's shift at some load between park, its place at a medium load and that at a full one. @source combustion/valve-thresholds */
+export function shiftAtLoad(part: number, full: number, load: number): number {
+  const mid = part * smooth(load, 0.25, 0.4);
+  return mid + (full - mid) * smooth(load, 0.6, 0.85);
+}
+
 /** Lift share the computer asks for at this load: small at idle, full at full throttle. @source combustion/valve-thresholds */
 export const liftShareFor = (load: number): number => 0.02 + 0.98 * clamp((load - 0.12) / 0.73, 0, 1) ** 1.3;
 
@@ -159,14 +168,11 @@ export class ValveControl {
     if (v.phaser === 'none' || input.state !== 'running') return { intake: 0, exhaust: 0 };
     const { rpm, load } = input;
     // Idle and light load stay at park: no overlap, no charge pushed back, a steady idle.
-    if (rpm < this.idleRpm * 1.3 && load < 0.3) return { intake: 0, exhaust: 0 };
-    const part = smooth(load, 0.25, 0.4);
-    const full = smooth(load, 0.6, 0.85);
-    const wotIntake = interpolate(v.wotRpm, v.wotIntake, rpm);
-    const wotExhaust = interpolate(v.wotRpm, v.wotExhaust, rpm);
-    const midIntake = v.partIntake * part;
-    const midExhaust = v.partExhaust * part;
-    return { intake: midIntake + (wotIntake - midIntake) * full, exhaust: midExhaust + (wotExhaust - midExhaust) * full };
+    if (rpm < this.idleRpm * IDLE_PARK && load < 0.3) return { intake: 0, exhaust: 0 };
+    return {
+      intake: shiftAtLoad(v.partIntake, interpolate(v.wotRpm, v.wotIntake, rpm), load),
+      exhaust: shiftAtLoad(v.partExhaust, interpolate(v.wotRpm, v.wotExhaust, rpm), load),
+    };
   }
 
   step(dt: number, input: ValveInputs): void {

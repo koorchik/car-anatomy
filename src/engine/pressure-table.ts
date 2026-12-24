@@ -21,6 +21,7 @@ import { cylinderOf } from './cylinder-of.ts';
 import type { Engine } from './kinematics.ts';
 import { hasPetrolRail, opensTwice } from './systems-spec.ts';
 import { airOf, exhaustBarFor } from './torque-ripple.ts';
+import { IDLE_PARK, interpolate, liveTiming, restingState, shiftAtLoad } from './valve-control.ts';
 
 /** What the cylinder is given besides the engine's own metal. */
 export interface PressureConditions {
@@ -58,19 +59,28 @@ const PETROL_LAMBDA = 0.92;
 export const DIESEL_LAMBDA = 1.4;
 /** In front of the valves: under a bonnet, or behind the charger's cooler [estimate]. @source combustion/pressure-conditions */
 const INTAKE_K = 315 as KelvinAbsolute;
-/** How much petrol sprayed into the cylinder cools the charge there, which the core counts as cooler air [estimate, as the designer's]. @source combustion/pressure-conditions */
-const SPRAY_COOLS = 20;
+/** How much petrol sprayed into the cylinder cools the charge there, which the core counts as cooler air: the designer's DIRECT_COOLER, measured. @source combustion/pressure-conditions */
+const SPRAY_COOLS = 14;
 /** The lowest charge of the grid, about a warm engine's idle: with less a petrol flame dies, and a diesel's fuel is a drop. @source combustion/pressure-grid */
 const LOW = 0.3;
 /** Where the search for the best spark starts, at idle; each point goes on from the last one's. @source combustion/pressure-grid */
 const FIRST_SPARK = -16 as CrankDegrees;
+/**
+ * The latest an engine burns half of its charge, degrees after TDC: neither Honda's L15B7 nor Sandia's engine does it later at
+ * their knock limit. Past it a computer takes boost off or adds fuel, which this grid does not know. @source combustion/pressure-grid
+ */
+export const LATEST_HALF = 30;
+/** How far the half goes with a degree of a late spark, about; and where it is counted when the flame dies before it [estimate]. @source combustion/pressure-grid */
+const HALF_PER_SPARK = 1.4;
+const BURN_ENDS = 60;
 /** Slower than this a diesel's delay was never measured (LEAST_RPM of the core), and neither engine idles there. @source combustion/pressure-grid */
 const SLOWEST = 500;
 
 /** One engine's cylinder, run at one speed and charge after another. */
 class Bench {
   private readonly engine: Engine;
-  private readonly cylinder: Cylinder;
+  /** With the valves as they rest. */
+  private readonly own: Cylinder;
   private readonly diesel: boolean;
   private readonly turbo: boolean;
   private readonly intakeTemperature: KelvinAbsolute;
@@ -86,13 +96,25 @@ class Bench {
     this.diesel = spec.fuel === 'diesel';
     const own = cylinderOf(engine);
     // A direct-injection diesel has a flat head with the injector in the middle; the bowl is only its volume.
-    this.cylinder = this.diesel ? { ...own, roof: 0 as Degrees, plugOffset: 0 as Metres } : own;
+    this.own = this.diesel ? { ...own, roof: 0 as Degrees, plugOffset: 0 as Metres } : own;
     this.turbo = spec.aspiration.includes('turbo');
     this.intakeTemperature = (INTAKE_K - (hasPetrolRail(spec.systems?.fuelSystem ?? 'port') ? SPRAY_COOLS : 0)) as KelvinAbsolute;
     this.fuel = o.fuel ?? (this.diesel ? DIESEL : { ...PETROL, octane: spec.aspiration === 'na' ? RON.na : RON.charged });
     this.lambda = o.lambda ?? (this.diesel ? DIESEL_LAMBDA : PETROL_LAMBDA);
     this.top = Math.max(1, o.top ?? 1);
-    this.scratch = newRecord(this.cylinder, this.point(1000 as CrankRpm, 1));
+    this.scratch = newRecord(this.own, this.point(1000 as CrankRpm, 1));
+  }
+
+  /** With the phasers where the engine's computer has them: at rest at the idle speed, whatever the charge. A second, short cam stays out, as on the cylinder's page. @source combustion/pressure-grid */
+  private cylinder(speed: CrankRpm, charge: number): Cylinder {
+    const { spec, timing } = this.engine;
+    const { vvt } = spec;
+    if (!vvt || vvt.phaser === 'none' || speed < spec.idleRpm * IDLE_PARK) return this.own;
+    // The lowest charge is an idling engine's, which carries no load.
+    const load = Math.max(0, (charge - LOW) / (this.top - LOW));
+    const shift = (part: number, full: number[]): number => shiftAtLoad(part, interpolate(vvt.wotRpm, full, speed), load);
+    const state = { ...restingState(), intakeShift: shift(vvt.partIntake, vvt.wotIntake), exhaustShift: shift(vvt.partExhaust, vvt.wotExhaust), highCam: true };
+    return cylinderOf(this.engine, liveTiming(timing, vvt, state));
   }
 
   private point(speed: CrankRpm, air: number): Operating {
@@ -104,7 +126,7 @@ class Bench {
   }
 
   unfired(speed: CrankRpm, air: number): CycleRecord {
-    return runCycle(this.cylinder, { ...this.point(speed, air), fire: false }, this.scratch);
+    return runCycle(this.cylinder(speed, air), { ...this.point(speed, air), fire: false }, this.scratch);
   }
 
   fired(speed: CrankRpm, charge: number): CycleRecord {
@@ -112,13 +134,20 @@ class Bench {
   }
 
   private sparked(speed: CrankRpm, charge: number): CycleRecord {
+    const cylinder = this.cylinder(speed, charge);
     const point = this.point(speed, charge);
-    const { spark, record } = findMbt(this.cylinder, point, this.scratch);
+    const { spark, record } = findMbt(cylinder, point, this.scratch);
     this.spark = spark;
     if (!knockOf(record)) return record;
     const from: ChargeState = record.sums.next;
-    const limit = knockLimitedSpark(this.cylinder, point, from) ?? spark;
-    return limit <= spark ? record : runCycle(this.cylinder, { ...point, spark: limit }, this.scratch, from);
+    let late = knockLimitedSpark(cylinder, point, from) ?? spark;
+    if (late <= spark) return record;
+    let run = runCycle(cylinder, { ...point, spark: late as CrankDegrees }, this.scratch, from);
+    for (let i = 0; i < 3 && (run.sums.ca50 ?? BURN_ENDS) > LATEST_HALF + 1; i++) {
+      late = Math.max(spark, late - ((run.sums.ca50 ?? BURN_ENDS) - LATEST_HALF) / HALF_PER_SPARK) as CrankDegrees;
+      run = runCycle(cylinder, { ...point, spark: late }, this.scratch, from);
+    }
+    return run;
   }
 
   private injected(speed: CrankRpm, charge: number): CycleRecord {
@@ -131,7 +160,7 @@ class Bench {
     const full = ((fuel * this.top) / charge) as Kilograms;
     const start = -dieselStart(charge / this.top, speed, this.engine.spec.redlineRpm) as CrankDegrees;
     const pilot = opensTwice(this.engine.spec.systems?.fuelSystem ?? 'diesel-pump');
-    return runCycle(this.cylinder, { ...point, lambda, injection: injectionOf(fuel, full, start, pilot) }, this.scratch);
+    return runCycle(this.own, { ...point, lambda, injection: injectionOf(fuel, full, start, pilot) }, this.scratch);
   }
 }
 

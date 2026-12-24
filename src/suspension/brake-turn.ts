@@ -17,12 +17,12 @@
 // speed to rest with a demand beyond the tyres, so the anti-lock sets the deceleration: its distance compares with
 // road tests (tests/suspension-cars.test.ts). No DOM.
 
+import { BRAKE_RAMP_S, brakingPeak, peakSlip } from './braking-peak.ts';
 import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, SpeedController, type DriverParams, type PathPoint } from './driver.ts';
 import { G } from './forces.ts';
 import { FreeCar, type FreeCarOptions } from './free-car.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
-import { mfEval, newMfForces, type Tyre } from '../vehicle/tyre.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 
@@ -30,11 +30,9 @@ import { SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.t
 export const BRAKE_RADIUS_M = 100;
 /** @source suspension/brake-turn */
 export const BRAKE_AY = 4;
-/** The run holds the circle for this long before the brakes, s; the brakes then ramp in this long, s, and the run goes
+/** The run holds the circle for this long before the brakes, s; the brakes then ramp in over BRAKE_RAMP_S, and the run goes
  *  on for BRAKE_RUN_S. @source suspension/brake-turn */
 export const BRAKE_SETTLE_S = 2;
-/** @source suspension/brake-turn */
-export const BRAKE_RAMP_S = 0.2;
 /** @source suspension/brake-turn */
 export const BRAKE_RUN_S = 2.5;
 /** When the run reads its numbers, s after the brakes go on (ISO 7975 reads at one second [unverified]). */
@@ -54,26 +52,6 @@ const ABS_GAIN = 30;
 const TRIM_TURNS = 3;
 /** @source suspension/numerics */
 const TRIM_HOLD_S = 3;
-
-/** A tyre's peak braking force at load `fz` on a surface with this share of dry friction, and its slip there, by a scan
- *  of its Magic Formula. The slip stiffness does not depend on the road, so the peak moves in with the friction, and the
- *  scan with it. @source suspension/brake-turn */
-function brakingPeak(tyre: Tyre, fz: number, surfaceMu = 1): { slip: number; forceN: number } {
-  const o = newMfForces();
-  let best = 0;
-  let at = 0.1 * surfaceMu;
-  for (let k = 0.01; k <= 0.4; k += 0.005) {
-    mfEval(tyre.set, -k * surfaceMu, 0, 0, fz, surfaceMu, o);
-    if (-o.fx > best) {
-      best = -o.fx;
-      at = k * surfaceMu;
-    }
-  }
-  return { slip: at, forceN: best };
-}
-
-/** The slip of a tyre's peak force along the road at load `fz`, on a surface with this share of dry friction. */
-export const peakSlip = (tyre: Tyre, fz: number, surfaceMu = 1): number => brakingPeak(tyre, fz, surfaceMu).slip;
 
 /** What the car's four tyres hold along the road standing on them, m/s². */
 const gripAlong = (car: FreeCar): number =>
