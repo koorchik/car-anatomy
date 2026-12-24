@@ -6,14 +6,17 @@ import type { CrankDegrees, Kilograms } from '../shared/units.ts';
 import { newRecord, runCycle } from './cycle.ts';
 import type { ChargeState, Cylinder, Operating } from './cylinder.ts';
 
-/** The shortest opening of the intake valves the search tries, and the latest closing: a little past BDC the air is at its most. */
+/** The shortest opening of the intake valves the search tries, and the latest closing: a little past BDC the air is at its most. @source combustion/early-closing-range */
 export const SHORTEST_INTAKE = 40;
+/** @source combustion/early-closing-range */
 const LATEST = 560;
+/** @source combustion/early-closing-range */
 const WITHIN = 0.25;
 
 /**
  * The closing of the intake valves, within a quarter of a degree, that traps this mass of air before the piston turns
  * back; the end of the range where none does. The opening and the lift stay. Yields after every cycle, about nine of them.
+ * @source combustion/early-closing
  */
 export function* earlyClosingSearch(cylinder: Cylinder, operating: Operating, air: Kilograms): Generator<void, CrankDegrees, void> {
   const trial: Operating = { ...operating, step: 1 as CrankDegrees };

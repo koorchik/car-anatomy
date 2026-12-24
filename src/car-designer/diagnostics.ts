@@ -5,8 +5,12 @@
 import { SUMP_NAMES } from '../designer/lubrication.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { treadMarks } from '../tyres/warmth.ts';
+import { TYRE_GROUPS, type TyreId } from '../vehicle/vehicle.ts';
 import type { CarPerformance } from './evaluate.ts';
 import type { ResolveNote } from './resolve.ts';
+import type { DiameterBound } from './tyres.ts';
+import { archTrouble } from './wheel-arch.ts';
 
 export type Severity = 'fatal' | 'warning' | 'note';
 
@@ -16,6 +20,8 @@ export interface CarDiagnostic {
   title: string;
   text: string;
   fix?: string;
+  /** Where the site shows it: the timed laps on these tyres. */
+  link?: { to: 'attack'; type: TyreId; car: string };
 }
 
 /** Thresholds [ours]. */
@@ -39,6 +45,14 @@ const n2 = (v: number): string => v.toLocaleString(numberLocale, { maximumFracti
 const GEARBOX_ORDER = { solid: 0, rated: 1, short: 2, doomed: 3 } as const;
 const ENGINE_ORDER = { solid: 0, sport: 1, race: 2, oneshot: 3, doomed: 4 } as const;
 
+/** Why the diameters of the two axles may part by this much and no further, by what stands between them. */
+export const DIAMETER_WHY: Record<DiameterBound['by'], (percent: string) => string> = {
+  'centre-gears': (n) => t('Між осями стоять шестерні, тож діаметри передніх і задніх шин мають збігатися до {n} %: інакше міжосьовий крутився б увесь час.', { n }),
+  dog: (n) => t('Осі з’єднує кулачкова муфта, тож діаметри передніх і задніх шин мають збігатися до {n} %: інакше привід закрутило б.', { n }),
+  decoupler: (n) => t('Другу вісь від’єднує муфта, тож діаметри передніх і задніх шин мають збігатися до {n} %: інакше вона не ввімкнулася б на ходу.', { n }),
+  clutch: (n) => t('Осі з’єднує муфта, тож діаметри передніх і задніх шин мають збігатися до {n} %: інакше вона ковзала б і грілася.', { n }),
+};
+
 /** What resolveBuild had to change, in words. */
 export function noteText(n: ResolveNote): { title: string; text: string } {
   switch (n.id) {
@@ -61,6 +75,10 @@ export function noteText(n: ResolveNote): { title: string; text: string } {
       return { title: t('Такої підвіски немає'), text: t('Підвіски «{id}» немає в каталозі, тож стоїть заводська підвіска авто.', { id: n.asked }) };
     case 'tyre':
       return { title: t('Шини не прочитано'), text: t('Розмір шин у посиланні не прочитався, тож стоять шини авто.') };
+    case 'tyre-diameter': {
+      const share = (n.share * 100).toLocaleString(numberLocale, { maximumFractionDigits: 2 });
+      return { title: t('Такі шини на двох осях не зійшлися'), text: DIAMETER_WHY[n.by](share) };
+    }
     case 'driveline':
       return { title: t('Привід не прочитано'), text: t('Привід із посилання не прочитався, тож авто їде зі своїм.') };
     case 'driveline-donor':
@@ -72,8 +90,8 @@ export function noteText(n: ResolveNote): { title: string; text: string } {
 
 export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
   const out: CarDiagnostic[] = [];
-  const add = (id: string, severity: Severity, title: string, text: string, fix?: string): void => {
-    out.push({ id, severity, title, text, fix });
+  const add = (id: string, severity: Severity, title: string, text: string, fix?: string, link?: CarDiagnostic['link']): void => {
+    out.push({ id, severity, title, text, fix, ...(link ? { link } : {}) });
   };
 
   for (const n of p.notes) {
@@ -143,6 +161,20 @@ export function diagnoseBuild(p: CarPerformance): CarDiagnostic[] {
   }
   if (Math.abs(p.frontShare - p.donor.body.frontShare) > CAR_LIMITS.frontShare) {
     add('balance', 'note', t('Розподіл маси змінився'), t('На передню вісь припадає {now}% ваги замість {was}%.', { now: n0(p.frontShare * 100), was: n0(p.donor.body.frontShare * 100) }));
+  }
+
+  // The tyres.
+  for (const { axle, where, by } of archTrouble(p.donor, p.car.tyre)) {
+    const front = axle === 'front';
+    const mm = n0(by);
+    const text = where === 'outside'
+      ? front ? t('Передня шина на {mm} мм виступає за бік кузова.', { mm }) : t('Задня шина на {mm} мм виступає за бік кузова.', { mm })
+      : front ? t('Передній шині бракує {mm} мм до стінки арки на ході або в повороті керма.', { mm }) : t('Задній шині бракує {mm} мм до стінки арки на ході.', { mm });
+    add(`arch-${axle}`, 'warning', t('Шина не вміщується в арку'), `${text} ${t('У 3D арку вирізано під нову шину, у справжнього кузова довелося б її розширювати. Кути підвіски типові, тож це оцінка.')}`, where === 'outside' ? t('Вужча шина.') : t('Вужча шина або нижчий профіль.'));
+  }
+  if ((TYRE_GROUPS.winter as readonly TyreId[]).includes(p.car.tyre.id)) {
+    const { id } = p.car.tyre;
+    add('tyre-heat', 'note', t('Зимові шини на колі перегріваються'), t('Теплого дня їхня гума вже на першому колі гарячіша за {to} °C, до яких вона тримає найкраще, і кожне наступне коло повільніше. Це оцінка моделі нагріву, а час кола тут пораховано без неї.', { to: n0(treadMarks(id).to) }), undefined, { to: 'attack', type: id, car: p.donor.id });
   }
 
   // Gearing.

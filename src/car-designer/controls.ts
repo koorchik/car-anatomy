@@ -8,17 +8,19 @@
 
 import { CAR_LIST } from '../data/cars.ts';
 import { gearboxById } from '../data/gearboxes.ts';
-import { TYRE_NAMES } from '../data/vehicle-names.ts';
+import { TYRE_OPTIONS } from '../data/tyre-names.ts';
 import { paramRange } from '../designer/constraints.ts';
 import { effectiveOilL, effectiveSump, SUMP_NAMES } from '../designer/lubrication.ts';
 import { CATALOGUE_CHOICES } from '../designer/presets.ts';
 import { SUMP_KINDS, type SumpKind } from '../engine/systems-spec.ts';
 import { DIFF_CHOICES, type DiffChoice } from '../gearbox-designer/design.ts';
+import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { BarGauge } from '../shared/units.ts';
 import { CHASSIS_CATALOGUE } from '../suspension-designer/catalogue.ts';
 import { CARS } from '../data/cars.ts';
-import { DESIGNER_TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
-import { donorById, DONORS, FINAL_DRIVE, FRONT_SHARE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type CarBuild } from './build.ts';
+import type { TyreId } from '../vehicle/vehicle.ts';
+import { donorById, DONORS, FINAL_DRIVE, FRONT_SHARE, IDEAL_DEFAULT, IDEAL_GEARS, IDEAL_SPREAD, type BuildTyre, type CarBuild } from './build.ts';
 import { isFactory as isOwnDriveline, rangeOf, resolveDriveline } from '../drive-layout/designer/constraints.ts';
 import { hasCentreGears } from '../drive-layout/designer/design.ts';
 import { mainAxle } from '../gearbox-designer/line-car.ts';
@@ -26,8 +28,10 @@ import { designable, drivelineDesignOf, plainDesign } from './driveline.ts';
 import { drivelineName } from './driveline-words.ts';
 import { hasMine, type MyUnits } from './mine.ts';
 import { carOf, gearboxBase, lineOf, ownDiff } from './own.ts';
-import { donorGearboxType, drivenTyreSize, engineDesignOf, gearboxChoices, resolveBuild, validSize } from './resolve.ts';
+import { donorGearboxType, engineDesignOf, gearboxChoices, resolveBuild, withDesignTyres, withTyresKept } from './resolve.ts';
 import { patchBuild, withUnit, type CarUnit } from './store.ts';
+import { diameterBound, drivenTyreSize, PRESSURE_STEP, pressureRange, sameSize, sizesAlike, sizesAround, turnAlike, tyresOf, validSize } from './tyres.ts';
+import { DIAMETER_WHY } from './diagnostics.ts';
 
 export type ControlGroup = 'car' | 'engine' | 'gearbox' | 'driveline' | 'suspension' | 'tyres';
 
@@ -78,8 +82,9 @@ export type BuildControl = ChoiceControl | NumberControl;
  * "Put in the car"). The result is resolved.
  */
 export function editBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
-  return resolveBuild(patchBuild(b, patch));
+  return resolveBuild(withTyresKept(b, patchBuild(b, patch)));
 }
+
 
 /** Whether the axle the differential's control sets is the front one: on a car that drives both, the one always driven. */
 const mainInFront = (b: CarBuild): boolean => {
@@ -113,7 +118,10 @@ const MINE_GROUP = { group: t('Мої') } as const;
 const mineOption = (has: boolean, name: string, off = false): ChoiceOption[] => (has ? [[MINE, name, { ...MINE_GROUP, off }]] : []);
 /** Two units of one name in a list: the one that stands in the build now says that it does. */
 const inBuild = (name: string, mine: string | null): string => (name === mine ? t('{name} (зараз у збірці)', { name }) : name);
-const take = (b: CarBuild, unit: CarUnit): CarBuild => resolveBuild(withUnit(b, unit));
+const take = (b: CarBuild, unit: CarUnit): CarBuild => {
+  const next = withUnit(b, unit);
+  return resolveBuild('suspension' in unit ? withDesignTyres(next) : withTyresKept(b, next));
+};
 
 const isIdeal = (b: CarBuild): boolean => !!b.gearbox && 'ideal' in b.gearbox;
 const isPiston = (b: CarBuild): boolean => engineDesignOf(b.engine).layout !== 'rotary';
@@ -125,16 +133,46 @@ function gearboxName(id: string): string {
   return car ? `${g.name} · ${car.name}` : g.name;
 }
 
-/** Driven-axle sizes of the site's cars that the models take, and the build's own. */
-function sizeOptions(b: CarBuild): Array<[string, string]> {
-  const sizes = new Set<string>([drivenTyreSize(carOf(b)), ...(b.tyre ? [b.tyre.size] : [])]);
-  for (const car of CAR_LIST) {
-    for (const size of [car.tyre.size, car.tyre.sizeRear]) if (size && validSize(size)) sizes.add(size);
+/** The build's tyres said out, and with a change: what the change makes the same as the car's own is dropped (resolveTyre). */
+const tyres = (b: CarBuild) => tyresOf(carOf(b), b.tyre);
+const editTyre = (b: CarBuild, patch: Partial<BuildTyre>): CarBuild => editBuild(b, { tyre: { id: tyres(b).id, size: tyres(b).size, ...b.tyre, ...patch } });
+
+/** Whether the axles have a size each, by the car's making or by the visitor's choice. */
+const splitSizes = (b: CarBuild): boolean => !!carOf(b).tyre.sizeRear || !!b.tyre?.other;
+const frontIsMain = (b: CarBuild): boolean => carOf(b).drive === 'fwd';
+
+/** The sizes offered for an axle: those near its own and those of the site's cars, `now` among them; only what `fits`. */
+function sizeOptions(made: string, now: string, fits: (size: string) => boolean = () => true): ChoiceOption[] {
+  const near = sizesAround(made).filter(({ size }) => fits(size));
+  const sizes: string[] = [];
+  const add = (size: string): void => {
+    if (![...near.map((n) => n.size), ...sizes].some((s) => sameSize(s, size))) sizes.push(size);
+  };
+  // The one that stands there keeps the way it was written.
+  if (!near.some((n) => n.size === now)) {
+    const same = near.findIndex((n) => sameSize(n.size, now));
+    if (same >= 0) near[same] = { ...near[same]!, size: now };
+    else sizes.push(now);
   }
-  return [...sizes].sort().map((s) => [s, s]);
+  for (const { tyre } of CAR_LIST) for (const size of [tyre.size, tyre.sizeRear]) if (size && validSize(size) && fits(size)) add(size);
+  return [
+    ...near.map(({ size, change }): ChoiceOption => [size, change ? t('{size}, {n} мм', { size, n: (change > 0 ? '+' : '−') + Math.abs(change) }) : t('{size}, заводський', { size }), { group: t('Навколо заводського') }]),
+    ...sizes.sort().map((size): ChoiceOption => [size, size, { group: t('Інші розміри') }]),
+  ];
 }
 
-const tyreOf = (b: CarBuild): { id: TyreId; size: string } => b.tyre ?? { id: donorById(b.donor)!.tyre.id, size: drivenTyreSize(carOf(b)) };
+/** The other axle's sizes; where gears tie it to the driven one, only those that roll as its tyres do. */
+function otherOptions(b: CarBuild): ChoiceOption[] {
+  const car = carOf(b);
+  const { size, other } = tyres(b);
+  const bound = diameterBound(b);
+  const made = car.tyre.sizeRear ? (frontIsMain(b) ? car.tyre.sizeRear : car.tyre.size) : drivenTyreSize(car);
+  if (!bound) return sizeOptions(made, other);
+  const fits = (s: string): boolean => turnAlike(car, size, s, bound);
+  const list = sizeOptions(made, other, fits);
+  const more = sizesAlike(made, fits).filter((s) => !list.some(([v]) => sameSize(v, s)));
+  return [...list, ...more.map((s): ChoiceOption => [s, s, { group: t('Інші розміри') }])];
+}
 const lubeOf = (b: CarBuild): { sump: SumpKind; oilL: number } => {
   if (b.lubrication) return b.lubrication;
   const d = engineDesignOf(b.engine);
@@ -145,6 +183,7 @@ const lubeOf = (b: CarBuild): { sump: SumpKind; oilL: number } => {
 export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
   const engineName = (d: { name: string }): string => d.name || t('Двигун із конструктора');
   const boxName = (d: { name: string }): string => d.name || t('Коробка з конструктора');
+  const bound = diameterBound(b);
   const list: BuildControl[] = [
     {
       kind: 'choice', id: 'donor', group: 'car', label: t('Донор'),
@@ -241,16 +280,35 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
     },
     {
       kind: 'choice', id: 'tyre', group: 'tyres', label: t('Шини'),
-      options: () => DESIGNER_TYRE_IDS.map((id): [string, string] => [id, TYRE_NAMES[id]]),
-      get: (x) => tyreOf(x).id,
-      set: (x, v) => editBuild(x, { tyre: { ...tyreOf(x), id: v as TyreId } }),
+      options: () => TYRE_OPTIONS.map(({ id, name, group }): ChoiceOption => [id, name, { group }]),
+      get: (x) => tyres(x).id,
+      // Each type has a usual pressure of its own.
+      set: (x, v) => editTyre(x, { id: v as TyreId, bar: undefined }),
     },
     {
-      kind: 'choice', id: 'tyreSize', group: 'tyres', label: carOf(b).drive !== 'awd' ? t('Розмір шин ведучої осі') : carOf(b).tyre.sizeRear ? t('Розмір задніх шин') : t('Розмір шин усіх коліс'),
-      options: sizeOptions,
-      get: (x) => tyreOf(x).size,
-      set: (x, v) => editBuild(x, { tyre: { ...tyreOf(x), size: v } }),
+      kind: 'choice', id: 'tyreSize', group: 'tyres', label: !splitSizes(b) ? t('Розмір шин усіх коліс') : frontIsMain(b) ? t('Розмір передніх шин') : t('Розмір задніх шин'),
+      // Where gears tie the axles of a car made with a size to each, only what turns as the other axle's does.
+      options: (x) => sizeOptions(drivenTyreSize(carOf(x)), tyres(x).size, (s) => !bound || !carOf(x).tyre.sizeRear || turnAlike(carOf(x), s, tyres(x).other, bound)),
+      get: (x) => tyres(x).size,
+      set: (x, v) => editTyre(x, { size: v }),
     },
+    {
+      kind: 'choice', id: 'tyreOther', group: 'tyres', label: frontIsMain(b) ? t('Окремо ззаду') : t('Окремо спереду'),
+      ...(bound ? { note: DIAMETER_WHY[bound.by]((bound.share * 100).toLocaleString(numberLocale, { maximumFractionDigits: 2 })) } : {}),
+      options: otherOptions,
+      get: (x) => tyres(x).other,
+      set: (x, v) => editTyre(x, { other: v }),
+    },
+    ...([0, 1] as const).map((axle): NumberControl => ({
+      kind: 'number', id: axle === 0 ? 'pressureFront' : 'pressureRear', group: 'tyres', label: axle === 0 ? t('Тиск спереду, бар') : t('Тиск ззаду, бар'), step: PRESSURE_STEP,
+      ...(axle === 1 ? { note: t('Звичайний тиск типу й межі повзунків — оцінка.') } : {}),
+      range: (x) => pressureRange(tyres(x).id),
+      get: (x) => tyres(x).bar[axle],
+      set: (x, v) => {
+        const { bar } = tyres(x);
+        return editTyre(x, { bar: axle === 0 ? [BarGauge(v), bar[1]] : [bar[0], BarGauge(v)] });
+      },
+    })),
     {
       kind: 'choice', id: 'sump', group: 'engine', label: t('Картер'), applies: isPiston,
       options: () => SUMP_KINDS.map((k): [string, string] => [k, SUMP_NAMES[k]]),

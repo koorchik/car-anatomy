@@ -13,6 +13,7 @@ import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
 import type { SumpKind } from '../engine/systems-spec.ts';
 import type { DiffChoice, GearboxDesign } from '../gearbox-designer/design.ts';
 import { ownLine } from '../gearbox-designer/line-car.ts';
+import type { BarGauge } from '../shared/units.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
@@ -34,6 +35,17 @@ export interface IdealGearbox {
   spread: number;
 }
 
+/** The tyres of a build (tyres.ts): only what differs from the car's own is there. */
+export interface BuildTyre {
+  id: TyreId;
+  /** The driven axle's, the rear one where both are driven; all four wheels' on a car of one size with no `other`. */
+  size: string;
+  /** The other axle's. */
+  other?: string;
+  /** Cold, front and rear; left out, the usual one of the type. */
+  bar?: readonly [BarGauge, BarGauge];
+}
+
 export interface CarBuild {
   /** CarRecord id: body, dimensions, aero, packaging, tyres and, unless replaced, suspension and gearbox. */
   donor: string;
@@ -46,8 +58,8 @@ export interface CarBuild {
   differential: DiffChoice | null;
   /** Null: the donor's (the suspension catalogue's copy of it, when the catalogue has the donor). */
   suspension: { catalogue: string } | { design: ChassisDesign } | null;
-  /** Compound and the driven axle's size; null: the donor's. */
-  tyre: { id: TyreId; size: string } | null;
+  /** Null: the donor's. */
+  tyre: BuildTyre | null;
   /** Piston engines only: the sump type and oil, as in the engine designer; null: the engine's own. */
   lubrication: { sump: SumpKind; oilL: number } | null;
   /** Null: the donor's. */
