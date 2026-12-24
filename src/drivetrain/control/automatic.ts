@@ -290,7 +290,6 @@ const CAP_BAND = 0.2;
  */
 const HELD_SLIP = 10;
 
-
 export class AutomaticControl {
   readonly spec: AutomaticSpec;
   tuning: ShiftTuning = { ...SHIFT_TUNING };

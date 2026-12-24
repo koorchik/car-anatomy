@@ -1,6 +1,7 @@
 // Every car the site can put on a crank, and one fixed program of driving for each kind of load: what load-hash.ts and
-// tests/load-state.test.ts drive them through. The program works every command a load of that kind takes, so a state no
-// command reaches is a state neither of them has seen.
+// tests/load-state.test.ts drive them through. The program works every command a load of that kind takes, and leaves it
+// standing at CHANGED_AT, where the test hands the car to a copy nobody has driven: a state no command reaches by then is
+// one the comparison cannot see.
 
 import { synthConfig } from '../src/audio/synth.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
@@ -13,7 +14,7 @@ import { AWD_CARS } from '../src/data/awd-cars.ts';
 import { buildBikeDrive } from '../src/data/bike-drive.ts';
 import { BIKES } from '../src/data/bikes.ts';
 import { tractionCarOf } from '../src/data/brake-traction.ts';
-import { buildAnyDrive, buildAutomaticDrive, buildCvtDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
+import { buildAnyDrive, buildCarDrive, buildAutomaticDrive, buildCvtDrive, buildPowerSplitDrive } from '../src/data/car-drive.ts';
 import { CARS, carById } from '../src/data/cars.ts';
 import { CVT_CARS } from '../src/data/cvt-cars.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
@@ -59,6 +60,9 @@ export interface LoadCase {
   make(): LoadRig;
 }
 
+/** The moment of the program, s, at which everything a visitor can set stands otherwise than in a new load. */
+export const CHANGED_AT = 8.5;
+
 /** The audio thread's step at 48 kHz, 16 samples, s. */
 export const PROGRAM_DT = 1 / 3000;
 
@@ -88,6 +92,7 @@ const caseOf = (id: string, parts: () => Parts): LoadCase => {
 };
 
 const ANTI_LOCK_CAR = 'porsche-718-cayman-gt4';
+const LASH_CAR = 'bmw-m3-e30';
 
 /** Every load of the site, by the car and the place it drives in. */
 export function loadCases(): LoadCase[] {
@@ -103,6 +108,9 @@ export function loadCases(): LoadCase[] {
     cases.push(caseOf(`road/${car}`, () => ({ spec: withModes(vehicleLoadSpec(cd()), modes), map: cd().map, engine: engineOf(car) })));
     cases.push(caseOf(`lift/${car}`, () => ({ spec: liftLoadSpec(cd()), map: cd().map, engine: engineOf(car) })));
   }
+  // The demonstration of the shunt: the driveline has backlash.
+  const slack = memo(() => buildCarDrive(LASH_CAR, { lashScale: 3 }));
+  cases.push(caseOf(`lash/${LASH_CAR}`, () => ({ spec: vehicleLoadSpec(slack()), map: slack().map, engine: engineOf(LASH_CAR) })));
   // The overview's drive: the whole chassis on the straight and on the lap, on brakes and tyres that heat.
   for (const car of OVERVIEW_CARS) {
     const drive = memo(() => withOwnBrakes(withTyreHeat(driveOf(factoryBuild(car)))));
@@ -150,11 +158,11 @@ function vehicleActs({ sim, load }: LoadRig, car: VehicleLoad, launch: boolean):
   const say = (c: Say): void => load.command({ kind: 'vehicle', ...c } as LoadCommand);
   const { spec } = car;
   if (launch) return [[0.5, () => say({ action: 'launch', on: true })]];
-  const weather = { air: Celsius(20), road: Celsius(20) };
+  const weather = { air: Celsius(10), road: Celsius(35) };
   const last = spec.modes?.at(-1)?.id ?? 'none';
   return [
-    [0.1, () => say({ action: 'brakeControl', edl: true, vectoring: true })],
-    [0.2, () => say({ action: 'tyreHeat', on: true, ...weather })],
+    [0.1, () => { say({ action: 'brakeControl', edl: true, vectoring: true }); say({ action: 'range', range: 'low' }); say({ action: 'amt', on: true }); }],
+    [0.2, () => { say({ action: 'tyreHeat', on: true, ...weather }); if (car.brakes) car.brakes.system.water = 0.02; }],
     [0.3, () => { say({ action: 'dctAuto', on: false }); say({ action: 'gear', gear: '1' }); sim.pedal = 0.55; }],
     [1.4, () => say({ action: 'centreClutch', level: 0.6 })],
     // Ice under the left wheels, up a hill on a chassis that takes one: the limited slip, the EDL, the coupling and the traction control all work.
@@ -163,13 +171,13 @@ function vehicleActs({ sim, load }: LoadRig, car: VehicleLoad, launch: boolean):
     [2.8, () => { say({ action: 'centreLock', locked: true }); say({ action: 'axleDog', engaged: true }); say({ action: 'driveMode', mode: last }); }],
     [3.0, () => { say({ action: 'revMatch', on: true }); say({ action: 'gear', gear: '2' }); sim.pedal = 1; }],
     [4.6, () => { say({ action: 'sideSplit', split: { share: 0.5, outer: 0.7, hold: true } }); say({ action: 'gear', gear: '3' }); }],
-    [5.4, () => { say({ action: 'dctAuto', on: true }); say({ action: 'centreLock', locked: false }); say({ action: 'sideSplit', split: null }); }],
+    [5.4, () => { say({ action: 'dctAuto', on: true }); say({ action: 'centreLock', locked: false }); }],
     [6.2, () => { sim.pedal = 0; say({ action: 'brake', value: 0.8 }); say({ action: 'wheelBrake', wheel: 2, value: 0.4 }); }],
     [6.9, () => { say({ action: 'gear', gear: '2' }); say({ action: 'brake', value: 0.2 }); }],
-    [7.5, () => { say({ action: 'autoClutch', on: false }); say({ action: 'clutch', pedal: 0.7 }); say({ action: 'brakesCold', on: true }); say({ action: 'amt', on: false }); say({ action: 'teeth', spur: true }); }],
-    [8.0, () => { say({ action: 'clutch', pedal: 0 }); say({ action: 'autoClutch', on: true }); say({ action: 'brake', value: 0 }); sim.pedal = 0.8; say({ action: 'wheelBrake', wheel: 2, value: 0 }); }],
-    [9.0, () => { sim.pedal = 0; say({ action: 'brake', value: 1 }); }],
-    [11.0, () => { say({ action: 'gear', gear: 'N' }); say({ action: 'range', range: 'low' }); }],
+    [7.5, () => { say({ action: 'autoClutch', on: false }); say({ action: 'clutch', pedal: 0.7 }); say({ action: 'brakesCold', on: true }); say({ action: 'teeth', spur: true }); say({ action: 'dctAuto', on: false }); say({ action: 'brakeControl', edl: true, vectoring: false }); say({ action: 'road', gradeRad: spec.chassis.kind === 'road' ? 0 : 0.01, surfaceMu: [0.7, 0.8, 0.6, 0.9] }); }],
+    [9.0, () => { say({ action: 'sideSplit', split: null }); say({ action: 'dctAuto', on: true }); say({ action: 'clutch', pedal: 0 }); say({ action: 'autoClutch', on: true }); say({ action: 'brake', value: 0 }); sim.pedal = 0.8; say({ action: 'wheelBrake', wheel: 2, value: 0 }); }],
+    [10.0, () => { sim.pedal = 0; say({ action: 'brake', value: 1 }); say({ action: 'amt', on: false }); say({ action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] }); }],
+    [11.0, () => { say({ action: 'gear', gear: 'N' }); say({ action: 'range', range: 'high' }); }],
     [12.0, () => { say({ action: 'brake', value: 0 }); say({ action: 'gear', gear: 'R' }); sim.pedal = 0.3; }],
     [13.0, () => say({ action: 'brakesCold', on: false })],
   ];
@@ -182,7 +190,7 @@ function lapActs({ sim, load }: LoadRig): Act[] {
     [6.0, () => load.command({ kind: 'vehicle', action: 'pace', value: 0.9 })],
     [7.0, () => load.command({ kind: 'vehicle', action: 'gear', gear: '3' })],
     [8.0, () => { sim.pedal = 0.4; load.command({ kind: 'vehicle', action: 'brake', value: 0.2 }); }],
-    [9.0, () => { sim.pedal = 0; load.command({ kind: 'vehicle', action: 'brake', value: 0 }); load.command({ kind: 'vehicle', action: 'lapGears', driver: true }); }],
+    [9.5, () => { sim.pedal = 0; load.command({ kind: 'vehicle', action: 'brake', value: 0 }); load.command({ kind: 'vehicle', action: 'lapGears', driver: true }); }],
   ];
 }
 
@@ -194,7 +202,7 @@ function automaticActs({ sim, load }: LoadRig): Act[] {
     [6.0, () => { load.command({ kind: 'automatic', action: 'traction', on: false }); load.command({ kind: 'automatic', action: 'road', gradeRad: 0.05, surfaceMu: [1, 1, 1, 1] }); }],
     [7.0, () => load.command({ kind: 'automatic', action: 'tap', direction: 1 })],
     [8.0, () => { sim.pedal = 0; load.command({ kind: 'automatic', action: 'brake', value: 0.6 }); }],
-    [9.5, () => load.command({ kind: 'automatic', action: 'tap', direction: -1 })],
+    [10.0, () => load.command({ kind: 'automatic', action: 'tap', direction: -1 })],
     [11.0, () => { load.command({ kind: 'automatic', action: 'brake', value: 1 }); load.command({ kind: 'automatic', action: 'select', selector: 'D' }); }],
     [13.0, () => { load.command({ kind: 'automatic', action: 'brake', value: 0 }); load.command({ kind: 'automatic', action: 'road', gradeRad: 0.15, surfaceMu: [1, 1, 1, 1] }); }],
   ];
@@ -206,7 +214,8 @@ function cvtActs({ sim, load }: LoadRig): Act[] {
     [3.0, () => { load.command({ kind: 'cvt', action: 'mode', mode: 'steps' }); sim.pedal = 0.9; }],
     [6.0, () => { load.command({ kind: 'cvt', action: 'mode', mode: 'sport' }); load.command({ kind: 'cvt', action: 'road', gradeRad: 0.04, surfaceMu: [1, 0.3, 1, 1] }); }],
     [8.0, () => { sim.pedal = 0; load.command({ kind: 'cvt', action: 'brake', value: 0.5 }); }],
-    [11.0, () => { load.command({ kind: 'cvt', action: 'mode', mode: 'eco' }); load.command({ kind: 'cvt', action: 'brake', value: 0 }); sim.pedal = 0.3; }],
+    [8.4, () => load.command({ kind: 'cvt', action: 'drive', on: false })],
+    [11.0, () => { load.command({ kind: 'cvt', action: 'drive', on: true }); load.command({ kind: 'cvt', action: 'mode', mode: 'eco' }); load.command({ kind: 'cvt', action: 'brake', value: 0 }); sim.pedal = 0.3; }],
   ];
 }
 
@@ -215,8 +224,8 @@ function hybridActs({ load }: LoadRig): Act[] {
     [0.3, () => load.command({ kind: 'hybrid', action: 'pedal', value: 0.3 })],
     [3.0, () => load.command({ kind: 'hybrid', action: 'pedal', value: 1 })],
     [6.0, () => load.command({ kind: 'hybrid', action: 'hold', rpm: 2500, share: 0.5 })],
-    [8.0, () => { load.command({ kind: 'hybrid', action: 'hold', rpm: null }); load.command({ kind: 'hybrid', action: 'cap', on: false }); load.command({ kind: 'hybrid', action: 'road', gradeRad: 0.05, surfaceMu: [1, 1, 1, 1] }); }],
-    [9.0, () => { load.command({ kind: 'hybrid', action: 'pedal', value: 0 }); load.command({ kind: 'hybrid', action: 'brake', value: 0.4 }); }],
+    [8.0, () => { load.command({ kind: 'hybrid', action: 'cap', on: false }); load.command({ kind: 'hybrid', action: 'brake', value: 0.1 }); load.command({ kind: 'hybrid', action: 'road', gradeRad: 0.05, surfaceMu: [1, 1, 1, 1] }); }],
+    [9.0, () => { load.command({ kind: 'hybrid', action: 'hold', rpm: null }); load.command({ kind: 'hybrid', action: 'pedal', value: 0 }); load.command({ kind: 'hybrid', action: 'brake', value: 0.4 }); }],
     [13.0, () => { load.command({ kind: 'hybrid', action: 'brake', value: 0 }); load.command({ kind: 'hybrid', action: 'pedal', value: 0.2 }); }],
   ];
 }
@@ -228,7 +237,8 @@ function bikeActs({ sim }: LoadRig, bike: BikeLoad): Act[] {
     [0.6, () => { sim.pedal = 1; }],
     [3.0, tap(1)],
     [5.0, tap(1)],
-    [8.0, tap(1)],
+    [7.0, tap(1)],
+    [8.0, () => { sim.pedal = 0.7; bike.control.brake = 0.1; bike.gradeRad = 0.03; }],
     [10.0, () => { sim.pedal = 0; bike.control.brake = 0.5; }],
     [11.0, tap(-1)],
     [12.0, tap(-1)],

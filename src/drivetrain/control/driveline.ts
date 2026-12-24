@@ -26,7 +26,7 @@
 // top level of the DCCD, a clutch that pulls the axles together whatever their slip.
 //
 // It steps on the audio thread inside VehicleLoad: plain numbers, no allocation, no text. The spec is built on the main
-// thread (car-load.ts), since the ids live beside the gearbox derivation; snapshot() carries the whole state.
+// thread (car-load.ts), since the ids live beside the gearbox derivation; carry() has the whole state.
 
 import type { State } from '../../shared/state.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';

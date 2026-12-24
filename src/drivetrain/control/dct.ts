@@ -18,8 +18,8 @@
 // power; in a car (control/dct-car.ts) a shift with the engine dragging lets the offgoing clutch go at once (release
 // 'early') and the car's control blips the throttle for a downshift, as the box's own unit does.
 //
-// The car's control also hands the box back and forth: snapshot() and restore() carry every number of a shift between
-// the worklet and the main-thread copy, adopt() takes the gear another control put in, clearFree() empties the free side.
+// The car's control also hands the box back and forth: carry() takes every number of a shift between the worklet and the
+// main-thread copy, adopt() takes the gear another control put in, clearFree() empties the free side.
 
 import type { State } from '../../shared/state.ts';
 import { stribeckMu } from '../elements.ts';

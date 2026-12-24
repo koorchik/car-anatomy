@@ -1,5 +1,6 @@
 // The state of a simulation declared once (src/shared/state.ts): one method counts, writes and reads. The kinds of values,
-// and the one mistake it leaves: two names of a line that differ. tests/load-state.test.ts finds what was left out.
+// and by the sources the two mistakes it leaves: two names of a line that differ, and a field no line has. The second is
+// also what tests/load-state.test.ts looks for by driving, in whole loads, but only where its program reaches the field.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -95,5 +96,63 @@ describe('the declarations in the sources', () => {
   it('drop no value: num() and its kin only exchange', () => {
     const lost = files.flatMap((f) => [...readFileSync(`src/${f}`, 'utf8').matchAll(/^\s*state\.(num|flag|pick|maybe)\(.*$/gm)].map(([line]) => `${f}: ${line.trim()}`));
     expect(lost).toEqual([]);
+  });
+
+  /** A field that changes and is not carried, by class, with the reason. */
+  const NOT_CARRIED: Record<string, Record<string, string>> = {
+    'figures of the last step for a page or a record, which no step reads': {
+      RegenBlend: 'motorN frictionN heldN batteryW acceptW limit',
+      LaunchDriver: 'onLimit',
+      FreeCar: 'accel',
+      BrakeControl: 'yawNm',
+      VectoringControl: 'yawNm',
+      CouplingControl: 'aim',
+      CvtControl: 'capacityNm targetOmega',
+      ThsControl: 'mg1Nm mg2Nm mg1Omega mg2Omega batteryW outputNm engineTargetOmega mode',
+      MotorControl: 'shareTarget',
+      GearedLoad: 'sum',
+    },
+    'worked out in a step before it is read there': {
+      TractionControl: 'along',
+      DrivetrainSolver: 'dragApplied rows',
+      LaunchDriver: 'centreFree',
+    },
+    'follows from what is carried': {
+      BrakeSystem: 'boils',
+      HeatedBrake: 'windOmega windMix windVanes windInner windOuter',
+      LapDriver: 'planned plannedGive plannedTyres planLapS',
+      LaunchDriver: 'how swapTime',
+      CouplingControl: 'mode',
+      DctDrive: 'mode',
+      ManualControl: 'idleRaiseRpm',
+    },
+    'carried by the chassis around it (RoadChassis)': { FreeCar: 'steer ax ay yawAcc' },
+    'set by whoever builds the car, and never across threads': {
+      FreeCar: 'ground',
+      AutomaticControl: 'tuning',
+      CouplingControl: 'hold',
+      MotorControl: 'regenFadeMs holdsSlip',
+      TyreHeat: 'account',
+    },
+    'the lift has no road': { LiftChassis: 'gradeRad' },
+  };
+
+  it('leave out no field that changes, but for those with a reason', () => {
+    const left: string[] = [];
+    let classes = 0;
+    for (const f of files) {
+      for (const [source, name] of readFileSync(`src/${f}`, 'utf8').matchAll(/^(?:export )?(?:abstract )?class (\w+)[\s\S]*?^}/gm)) {
+        const carry = /^  (?:override )?carry\(state: State\): void \{\n([\s\S]*?)^  \}/m.exec(source)?.[1];
+        if (!carry) continue;
+        classes++;
+        // A field that is not readonly: its declaration stands at the class's own indent.
+        for (const [, words, field] of source.matchAll(/^  ((?:(?:private|protected|public|readonly) )*)(\w+)\??(?:: | = |;)/gm)) {
+          if (!words!.includes('readonly') && !new RegExp(`\\b${field}\\b`).test(carry)) left.push(`${name}.${field}`);
+        }
+      }
+    }
+    expect(classes).toBeGreaterThan(35);
+    const known = Object.values(NOT_CARRIED).flatMap((byClass) => Object.entries(byClass).flatMap(([name, fields]) => fields.split(' ').map((field) => `${name}.${field}`)));
+    expect(left.sort()).toEqual(known.sort());
   });
 });

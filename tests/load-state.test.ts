@@ -3,16 +3,18 @@
 // compared field by field, whatever a class declares or forgets: a number the step works out anew is the same by then, and
 // one that comes from the past and was not handed over is not. Then both go on, and the crank must feel the same to the bit.
 //
-// A field that may differ stands in ALLOWED with the reason. A new state in a load needs no test of its own: it fails here
-// until carry() (src/shared/state.ts) has it.
+// A field that may differ stands in ALLOWED with the reason. It sees a state only where the program has made it differ in the
+// two, so a new command goes into the program too; what no short drive reaches (a finished lap, a grinding synchroniser) is
+// left to the reading of the sources in tests/state.test.ts.
 
 import { describe, expect, it } from 'vitest';
-import { loadCases, LoadProgram, type LoadRig } from '../scripts/load-program.ts';
+import { CHANGED_AT, loadCases, LoadProgram, type LoadRig } from '../scripts/load-program.ts';
 
 /** Path of a field in a load, with [] for any index, to why it may differ in a copy. */
 const ALLOWED: ReadonlyArray<readonly [path: RegExp, reason: string]> = [
   [/^\.sum\./, 'means for the page since the last report: the readings, not the car'],
   [/^\.rattle\./, 'sound: the hits heard since the last report, and the teeth start from the middle of their play'],
+  [/\.solver\.lash(Hits|Energy)$/, 'sound: the knocks of the backlash since the voice of the gears last took them'],
   [/\.synchro\.sound\./, 'sound: the last clunk, kept for the voice of the gears'],
   [/^\.knocks\[\]/, 'the knocks of the dogs since the page last took them'],
   [/\.solver\.events\[\]/, 'the events of the solver since they were last taken'],
@@ -73,8 +75,11 @@ function next(program: LoadProgram, steps: number): number[] {
   return out;
 }
 
-/** How far the first one has gone when it hands over, and how far the other has by then, s. */
-const HAND_OVERS = [[2, 3.3], [7, 4.4]] as const;
+/**
+ * How far the first one has gone when it hands over, s: in the middle of an upshift, of a downshift, and with every setting
+ * changed. And how far the other has driven by then; null is a car nobody has driven, which stands as it was built.
+ */
+const HAND_OVERS = [[3.06, 1.6], [6.98, 2.5], [CHANGED_AT, null]] as const;
 /** Steps on after the hand-over: a tenth of a second. */
 const ON = 300;
 
@@ -84,7 +89,8 @@ describe('a copy that has driven elsewhere takes the snapshot', () => {
     let copy = two;
     for (const [there, elsewhere] of HAND_OVERS) {
       one.run(there - one.time);
-      copy.run(elsewhere);
+      if (elsewhere === null) copy = new LoadProgram(id, load.make());
+      else copy.run(elsewhere);
       copy.rig.sim.restore(one.rig.sim.snapshot());
       copy.rig.sim.pedal = one.rig.sim.pedal;
       copy = new LoadProgram(id, copy.rig).joinAt(one);
