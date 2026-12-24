@@ -133,6 +133,49 @@ body.section-drivetrains .hint {
   color: var(--bone);
 }
 
+.dl-shod td {
+  white-space: nowrap;
+}
+
+/* A name of two lines keeps clear of its chip, and one that must not break never drops under it. */
+#dl-results tbody th {
+  position: relative;
+  padding-left: 17px;
+}
+
+#dl-results tbody th small {
+  margin-left: 0;
+}
+
+/* "did not get there" in the last column leaves the names just room enough. */
+#dl-results td {
+  padding-left: 9px;
+}
+
+#dl-results tbody .dl-chip {
+  position: absolute;
+  top: 14px;
+  left: 0;
+}
+
+/* The name of a row that puts its road and tyres on the race. */
+.dl-watch {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dl-watch:hover {
+  text-decoration-color: currentcolor;
+}
+
 /* The dash */
 .dash > .dl-now {
   flex: 0 0 330px;

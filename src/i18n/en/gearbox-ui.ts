@@ -17,6 +17,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Автомобіль': 'Car',
   ', {hp} к.с.': ', {hp} hp',
   'Шини': 'Tires',
+  'Порівняти шини': 'Compare tires',
   '{size}, радіус кочення {mm} мм': '{size}, rolling radius {mm} mm',
   'Передачі {speeds} у справжній коробці йдуть через другу головну передачу, {second}. Число кожної з них вище зведено до першої, {first}: загальне число з колесами те саме.':
     'In the real transmission, gears {speeds} run through a second final drive, {second}. Each of their ratios above is referred to the first one, {first}: the overall ratio to the wheels is the same.',

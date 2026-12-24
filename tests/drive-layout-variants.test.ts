@@ -285,7 +285,7 @@ describe('on ice', () => {
     }
     return { rig, line };
   };
-  const steps = (page: 'centre-lsd' | 'hang-on', car: string): AwdDemoStep[] => stepsOf(page, 'ice', (id) => buildTwoAxleDrive(id), car);
+  const steps = (page: 'centre-lsd' | 'hang-on', car: string): AwdDemoStep[] => stepsOf(page, 'ice', (id) => buildTwoAxleDrive(id), 'weather', car);
 
   it('the first Q5: the lock takes it up a hill its gears alone cannot, and past the lock’s own limit it stays', RUNS, () => {
     const all = steps('centre-lsd', Q5_8R);
