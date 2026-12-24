@@ -4,6 +4,7 @@
 //
 // Every page of the section shows it: give a card to `new ChainStrip(card)` and a chain of src/tyres/chain.ts to show().
 
+import './chain.css';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import type { StatusCard } from '../../shell/section.ts';
@@ -52,7 +53,7 @@ interface Cell {
 /** The one axle whose tyres were changed; null where all four were, and the larger of the two changes is told. */
 const axleOf = ({ changed }: Chain): Axle | null => {
   const [first] = changed;
-  return changed.length === 1 && (first!.of === 'width' || first!.of === 'profile') ? first!.axle : null;
+  return changed.length === 1 && (first!.of === 'width' || first!.of === 'profile' || first!.of === 'pressure') ? (first!.axle ?? null) : null;
 };
 const byAxle = (axle: Axle | null, both: string, front: string, rear: string): string => (axle === null ? both : axle === 0 ? front : rear);
 
@@ -65,7 +66,7 @@ function changeCell(chain: Chain): Cell {
     case 'type': return of(TYRE_NAMES[first.after], t('були {type}', { type: inSentence(first.before) }));
     case 'width': return of(t('{n} мм', { n: signed(first.after.widthMm - first.before.widthMm) }), byAxle(axleOf(chain), t('ширина шин'), t('ширина спереду'), t('ширина ззаду')));
     case 'profile': return of(sizeText(first.after), t('був {size}', { size: sizeText(first.before) }));
-    case 'pressure': return of(t('{n} бар', { n: signed(first.after - first.before, 1) }), t('тиск'));
+    case 'pressure': return of(t('{n} бар', { n: signed(first.after - first.before, 1) }), byAxle(axleOf(chain), t('тиск'), t('тиск спереду'), t('тиск ззаду')));
     case 'tread': return of(t('{n} мм', { n: signed(first.after - first.before, 1) }), t('протектор'));
     case 'water': return of(t('{n} мм', { n: signed(first.after - first.before, 1) }), t('вода на дорозі'));
     case 'temperature': return of(t('{n} °C', { n: signed(first.after - first.before) }), t('дорога, тепер {at}', { at: degrees(first.after) }));

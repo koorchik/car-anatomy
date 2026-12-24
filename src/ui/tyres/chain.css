@@ -1,0 +1,141 @@
+/* The cells of the chain of effects (chain-strip.ts), wherever it stands: the card of the tyres section, the panel of the
+ * car builder. */
+.ty-chain {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-3) 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ty-chain li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.ty-chain li + li::before {
+  content: '→';
+  position: absolute;
+  left: -19px;
+  color: var(--bone-dim);
+}
+
+.ty-pic {
+  flex: none;
+  color: var(--bone-dim);
+}
+
+.ty-chain li:last-child .ty-pic {
+  color: var(--bone);
+}
+
+.ty-chain b,
+.ty-chain small {
+  display: block;
+  line-height: 1.2;
+}
+
+.ty-chain b {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ty-chain small {
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+
+.ty-chain-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--bone-dim);
+}
+
+.ty-chain-note:empty {
+  display: none;
+}
+
+@media (min-width: 861px) {
+  .ty-chain-box {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+  }
+
+  .ty-chain-box .ty-chain {
+    flex: 1;
+  }
+
+  .ty-chain-box .ty-chain-note {
+    flex: 0 0 132px;
+  }
+
+  /* Between two open panels of a laptop the note goes under the cells, which need the whole width for their words. */
+  @container (max-width: 620px) {
+    .ty-chain-box {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .ty-chain-box .ty-chain-note {
+      flex: none;
+    }
+
+    .ty-chain b {
+      font-size: 14.5px;
+    }
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+  .ty-chain b {
+    font-size: 14px;
+  }
+
+  .ty-pic {
+    width: 20px;
+  }
+}
+
+@media (max-width: 860px) {
+  .ty-chain {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ty-chain li:nth-child(3)::before {
+    content: none;
+  }
+
+  .ty-chain-note {
+    margin-top: var(--s-2);
+  }
+}
+
+/* In a panel's column the four cells stand two by two at any width. */
+.cd-chain .ty-chain {
+  grid-template-columns: 1fr 1fr;
+}
+
+.cd-chain .ty-chain li:nth-child(3)::before {
+  content: none;
+}
+
+.cd-chain .ty-chain b {
+  font-size: 14px;
+  white-space: normal;
+}
+
+.cd-chain .ty-pic {
+  width: 20px;
+}
+
+.cd-chain .ty-chain-note {
+  margin-top: var(--s-2);
+}
