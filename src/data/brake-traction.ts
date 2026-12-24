@@ -1,0 +1,59 @@
+// Traction control's runs by the car's id (src/brakes/traction.ts): a start with the gas floored in first gear, and the gas
+// floored on the way round a bend with the steering held. They are the drivetrains' own runs (k2-car.ts: the whole free car
+// with its engine on the crank and its driveline) of a car on its own brakes, with traction control and without it, so a
+// scene plays them as that section does. Worker, main thread, scripts and tests.
+//
+// Any car with an anti-lock on record may have it here, whether its maker gave it one or not, as with stability control
+// (brake-stability.ts).
+
+import type { LiveBrakesSpec } from '../brakes/live.ts';
+import type { BrakeSpec } from '../brakes/spec.ts';
+import { tractionSpecOf } from '../brakes/traction-spec.ts';
+import { M } from '../brakes/units.ts';
+import { K2Run, type CircleRun, type K2Car, type PedalRun } from '../drive-layout/k2-runs.ts';
+import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { brakesOf } from './brake-records.ts';
+import { carById } from './cars.ts';
+import { k2Build, ownDriveline } from './k2-car.ts';
+
+export interface TractionRequest {
+  /** Shared car id, of a car with a brake record and a driveline. */
+  car: string;
+  /** What lies under all four wheels, or under each, FL, FR, RL, RR, wherever the car goes. */
+  surface: SurfaceId | readonly [SurfaceId, SurfaceId, SurfaceId, SurfaceId];
+  /** Whether traction control is on the car. */
+  traction: boolean;
+}
+
+/** The gas floored at once, in first gear, for as long as a slippery road takes to show it [our choice]. @source brakes/traction-runs */
+export const TRACTION_START: PedalRun = Object.freeze({ kind: 'pedal', pedal: 1, inFirst: true, maxS: 6 });
+/** On a circle of 40 m at the speed a wet road holds with something in hand, then the gas floored with the steering held [our choice]. @source brakes/traction-runs */
+export const TRACTION_BEND: CircleRun = Object.freeze({ kind: 'circle', radiusM: 40, speedKmh: 40, step: Object.freeze({ atS: 0.5, pedal: 1, hands: 'held' as const }), maxS: 4 });
+
+/** A car of the drivetrains' on these brakes, ready to run: each axle on tyres of its own size, as the brakes section has the car. */
+export function carOnBrakes(id: string, spec: BrakeSpec, traction: boolean): K2Car {
+  const record = carById(id);
+  const driveline = ownDriveline(id);
+  if (!record || !driveline) throw new Error(`${id}: no driveline to spin a wheel with`);
+  const { car, drive } = k2Build({ car: id, lane: 'own', sized: true });
+  const devices = { front: driveline.front?.device ?? null, rear: driveline.rear?.device ?? null };
+  const brakes: LiveBrakesSpec = { spec, radius: Array.from(drive.radius, M), ...(traction ? { traction: tractionSpecOf(record, devices) } : {}) };
+  return { ...car, load: { ...car.load, brakes } };
+}
+
+/** The same on the car's own brakes. Throws for a car without an anti-lock: there is no pump to press with. */
+export function tractionCarOf(id: string, traction: boolean): K2Car {
+  const spec = brakesOf(id)?.spec;
+  if (!spec?.abs) throw new Error(`${id}: no anti-lock to build traction control on`);
+  return carOnBrakes(id, spec, traction);
+}
+
+/** What lies under a car, as its run takes it. */
+export function underWheels(surface: TractionRequest['surface']): [number, number, number, number] {
+  const under: readonly SurfaceId[] = typeof surface === 'string' ? [surface, surface, surface, surface] : surface;
+  return under.map((id) => SURFACE_MU[id]) as [number, number, number, number];
+}
+
+/** One run, to be advanced. */
+export const tractionRunOf = ({ car, surface, traction }: TractionRequest, run: PedalRun | CircleRun = TRACTION_START): K2Run =>
+  new K2Run(tractionCarOf(car, traction), { ...run, surfaceMu: underWheels(surface) });

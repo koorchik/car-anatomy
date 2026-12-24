@@ -49,6 +49,8 @@ export interface SensorReadings {
   omega: Float64Array;
   /** Torque of the engine or motors on each wheel, N·m: what the engine's unit says it gives. */
   driveNm: Float64Array;
+  /** What the engine gives at the crank now, by its own unit; 0 where the car has no engine to ask. */
+  engineNm: Nm;
   /** Steer of the front wheels, positive to the left. */
   steer: Rad;
   yawRate: RadS;
@@ -58,7 +60,7 @@ export interface SensorReadings {
 }
 
 export const newSensorReadings = (): SensorReadings => ({
-  omega: new Float64Array(WHEELS), driveNm: new Float64Array(WHEELS), steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2,
+  omega: new Float64Array(WHEELS), driveNm: new Float64Array(WHEELS), engineNm: 0 as Nm, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2,
 });
 
 /** What every controller sees. Arrays in the order of wheel-bus.ts. */
@@ -73,6 +75,8 @@ export interface BrakeSense {
   yawRate: RadS;
   ax: Ms2;
   ay: Ms2;
+  /** The engine's torque now, at the crank. */
+  engineNm: Nm;
   /** Pressure of the foot at each wheel, Pa: what the hydraulics give with the electronics asleep. */
   driver: Float64Array;
   /** Pressure at each wheel, Pa, by the unit's own model of its valves. */
@@ -237,7 +241,7 @@ export class BrakeUnit {
     this.controllers = PLACES.flatMap((place) => controllers.filter((c) => c.place === place));
     this.estimator = new SpeedEstimator(car);
     this.sense = {
-      wheel: this.estimator.wheel, accel: this.estimator.accel, ground: this.estimator.ground, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2,
+      wheel: this.estimator.wheel, accel: this.estimator.accel, ground: this.estimator.ground, steer: 0 as Rad, yawRate: 0 as RadS, ax: 0 as Ms2, ay: 0 as Ms2, engineNm: 0 as Nm,
       driver: new Float64Array(WHEELS), pressure: this.modulator.pressure, speed: 0 as Ms,
     };
   }
@@ -261,6 +265,7 @@ export class BrakeUnit {
       sense.yawRate = sensors.yawRate;
       sense.ax = sensors.ax;
       sense.ay = sensors.ay;
+      sense.engineNm = sensors.engineNm;
       for (let w = 0; w < WHEELS; w++) sense.driver[w] = driver[w]!;
       demand.raise.fill(0);
       demand.cap.fill(Infinity);

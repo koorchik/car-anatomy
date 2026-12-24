@@ -135,6 +135,8 @@ export interface PedalRun {
   kind: 'pedal';
   /** Travel of the pedal, 0…1. */
   pedal: number;
+  /** The car stays in first, so that nobody has to shift: a start on a slippery road. Any gearbox does then. */
+  inFirst?: boolean;
   maxS: number;
 }
 
@@ -274,7 +276,7 @@ export class K2Run {
     if (protocol.lockCentre && !(tie && (tie.lock >= 0 || tie.dog >= 0))) throw new Error(`k2: the car has no ${CENTRE_LOCK}`);
     this.car = car;
     this.protocol = protocol;
-    if (protocol.kind === 'pedal' && !car.load.control.dct) throw new Error('k2: nobody shifts for a foot on the gas alone, the car needs a box that does');
+    if (protocol.kind === 'pedal' && !protocol.inFirst && !car.load.control.dct) throw new Error('k2: nobody shifts for a foot on the gas alone, the car needs a box that does');
     if (protocol.mode && !car.load.modes?.some((m) => m.id === protocol.mode)) throw new Error(`k2: the car has no mode ${protocol.mode}`);
     this.load = new VehicleLoad(
       protocol.kind === 'launch' || protocol.kind === 'pedal' ? car.load : protocol.kind === 'ramp' ? beforeRamp(car.load, car.load.chassis.core, protocol) : onCircle(car.load, car.load.chassis.core, protocol),
@@ -376,6 +378,7 @@ export class K2Run {
     const h = this.stepS;
     if (!this.asked && this.steps * h >= IDLE_S) {
       this.asked = true;
+      if (p.inFirst) this.command({ kind: 'vehicle', action: 'dctAuto', on: false });
       this.command({ kind: 'vehicle', action: 'gear', gear: this.car.names[0]! });
     }
     this.steps++;

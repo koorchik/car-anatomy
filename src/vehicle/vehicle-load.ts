@@ -6,7 +6,8 @@
 //   2. the controls set the clutch, the sleeves and the brakes (control/manual.ts, or control/amt.ts during an
 //      automated manual's shift, or control/dct-car.ts, a dual-clutch box's unit over the manual control), and on a car
 //      with both axles driven what sits between them (control/driveline.ts: the coupling, the range, the locks);
-//      The car's own brakes (src/brakes/live.ts), where the spec has them, turn the pedal into torque by their heat;
+//      The car's own brakes (src/brakes/live.ts), where the spec has them, turn the pedal into torque by their heat, and
+//      their traction control (LiveBrakesSpec.traction) brakes a spinning wheel and bounds the engine's torque;
 //   3. VehicleStep steps the chassis, the tyres, the drivetrain and the wheels against that angle and speed;
 //   4. the torque the damper passed to the crank goes back, with its slope c + k·dt for the semi-implicit crank.
 // active() is always true: the pedal asks the engine for torque, as an electronic throttle does, so in neutral a
@@ -31,7 +32,8 @@ import { pedalThrottle, type DriveModeSpec } from '../drivetrain/control/drive-m
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
-import type { MetresPerS, Seconds } from '../shared/units.ts';
+import type { TractionControl } from '../brakes/traction.ts';
+import type { MetresPerS, NewtonMetres, Seconds } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
@@ -191,6 +193,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   private readonly merged: EngineRequest = {};
   /** The request with the drive mode's pedal and idle laid under it (engineRequest). */
   private readonly moded: EngineRequest = {};
+  /** The request held to what the brakes' electronics allow (engineRequest). */
+  private readonly held: EngineRequest = {};
   /** The drive mode, an index into spec.modes; −1 on a car without modes. */
   modeIndex = -1;
   /** The driver's pedal on the last step: a blip never closes the throttle the driver holds open. */
@@ -213,6 +217,8 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
   readonly lap: LapDriver | null;
   /** The car's own brakes, when the spec has them (src/brakes/live.ts). */
   readonly brakes: LiveBrakes | null;
+  /** The traction control among their electronics, when the spec has it (LiveBrakesSpec.traction). */
+  readonly traction: TractionControl | null;
 
   constructor(spec: VehicleLoadSpec) {
     this.spec = spec;
@@ -238,6 +244,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     if (spec.lap && !(this.chassis instanceof RoadChassis)) throw new Error('vehicle: the lap driver needs the whole chassis on a track');
     this.slip = c.kind === 'road' ? newTyreSlip() : null;
     this.brakes = spec.brakes ? new LiveBrakes(spec.brakes, this.chassis instanceof RoadChassis ? this.chassis.car : null) : null;
+    this.traction = this.brakes?.traction ?? null;
     this.lap = spec.lap ? new LapDriver(spec.lap, this.chassis as RoadChassis, this.brakes) : null;
     // The lap's driver downshifts on the move: the rev matching blips for it.
     if (this.lap) this.control.revMatch = true;
@@ -320,7 +327,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
     // In place of the pedal's torque that the control has just written.
-    this.brakes?.step(this.control.brake, bus, dt as Seconds);
+    if (this.brakes) {
+      // One of the two brakes a spinning wheel: the car's own EDL, where it has it switched on, or the traction control.
+      if (this.traction) this.traction.locks = !this.driveline?.brakes?.edl;
+      this.brakes.step(this.control.brake, bus, dt as Seconds, input.engineNm as NewtonMetres);
+    }
     const floored = this.control.spec.brakeNm;
     for (let i = 0; i < WHEELS; i++) {
       const own = this.wheelBrake[i]! * floored[i]!;
@@ -328,6 +339,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     }
     this.launch?.afterControl(bus);
     this.lap?.afterControl(bus);
+    this.brakes?.keepRaised(bus);
     // After the drivers' own limit on their pedal: the EDL brakes a spinning wheel with far more than its tyre holds.
     if (this.driveline) {
       const steer = this.chassis instanceof RoadChassis ? this.chassis.car.steer : 0;
@@ -384,8 +396,21 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     return this.slip && tyreSlip(this.vehicle.bus, this.slip);
   }
 
-  /** What the car asks of the engine: a driver in the load, the box and the rev matching, and the drive mode under them all. */
+  /** What the car asks of the engine, its torque no higher than the brakes' electronics allow (LiveBrakes.engineMax). */
   engineRequest(): EngineRequest | null {
+    const own = this.driversRequest();
+    const most = this.brakes?.engineMax ?? Number.POSITIVE_INFINITY;
+    if (most === Number.POSITIVE_INFINITY) return own;
+    const m = this.held;
+    m.throttle = own?.throttle;
+    m.cutFuel = own?.cutFuel;
+    m.idleRpm = own?.idleRpm;
+    m.maxNm = Math.min(own?.maxNm ?? most, most);
+    return m;
+  }
+
+  /** What a driver in the load, the box and the rev matching ask, and the drive mode under them all. */
+  private driversRequest(): EngineRequest | null {
     const own = this.controlRequest();
     const { mode } = this;
     if (!mode || (mode.pedalPower === 1 && mode.idleRaiseRpm === 0)) return own;
