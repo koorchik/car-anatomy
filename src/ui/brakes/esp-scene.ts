@@ -252,7 +252,7 @@ export class EspScene implements SceneBody {
     play: (act) => {
       if (act.scene !== 'esp') return;
       this.then = () => (this.calm.matches ? this.clock.stand() : this.clock.replay());
-      this.take(clampEsp({ ...this.factory, surface: undefined, brakes: this.host.brakes, ...act.setup }, this.factory), false);
+      this.take(clampEsp({ ...this.factory, surface: undefined, tyre: undefined, brakes: this.host.brakes, ...act.setup }, this.factory), false);
     },
     keep: () => {
       const back = this.clock.keep();

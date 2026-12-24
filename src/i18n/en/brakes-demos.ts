@@ -28,8 +28,8 @@ export const BRAKES_DEMOS_EN: Dictionary = {
   'Тепер кожен контур має переднє колесо й протилежне заднє, тож без одного з них завжди лишається переднє гальмо. Без першого, разом із підсилювачем, та сама нога дає {a} замість {was}, а 500 Н дають {most}: стандарт виконано.':
     'Now each circuit has a front wheel and the opposite rear one, so with one of them lost a front brake always remains. Without the first, and the booster with it, the same foot gives {a} instead of {was}, and 500 N gives {most}: the standard is met.',
   'Колесо зривається': 'The wheel lets go',
-  'Час іде у 50 разів повільніше. За {s} с після дотику тиск доходить до {bar} бар, шина віддає все, що має, і ковзання росте до {slip} %. Ще мить, і колесо стане.':
-    'Time runs 50 times slower. {s} s after the touch the pressure reaches {bar} bar, the tire gives all it has, and the slip grows to {slip}%. A moment more and the wheel will lock.',
+  'Час іде у 50 разів повільніше. За {s} с після дотику тиск доходить до {bar} бар, і колесо гальмує вже різко. Клапан закривається: нога тисне далі, але до колеса доходить лише по краплі. За {until} с набирається {top} бар, шина віддає все, що має, і ковзання росте до {slip} %. Ще мить, і колесо стане.':
+    'Time runs 50 times slower. {s} s after the touch the pressure reaches {bar} bar, and the wheel is already slowing hard. The valve shuts: the foot presses on, but only a trickle gets to the wheel. By {until} s it adds up to {top} bar, the tire gives all it has, and the slip grows to {slip}%. A moment more and the wheel will lock.',
   'Клапан випускає тиск': 'The valve lets the pressure out',
   'Впускний клапан закрито, випускний відкрито. Тиск падає до {bar} бар, і колесо знову розганяється. Випущену рідину насос жене назад до головного циліндра, тож педаль підіймається під ногою.':
     'The inlet valve is closed, the outlet valve is open. The pressure falls to {bar} bar, and the wheel spins up again. The pump drives the released fluid back to the master cylinder, so the pedal rises under the foot.',
