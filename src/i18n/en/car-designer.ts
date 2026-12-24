@@ -216,7 +216,6 @@ export const CAR_DESIGNER_EN: Record<string, string> = {
   'Цю збірку 3D не змогло скласти. Цифри рахуються.': 'The 3D could not put this build together. The figures are worked out all the same.',
   'Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.': "The figures use the chosen driveline; the 3D still shows the donor's.",
   'Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.': "A suspension from the designer or from another car is drawn as the donor's for now.",
-  'Барабани в авто 3D ще не малює: на їхньому місці типові диски.': 'The 3D does not draw drums in a car yet: typical discs stand in their place.',
   'Скинуто: {car} як із заводу.': 'Reset: the {car} as made.',
   'Готове авто або дивна збірка…': 'A ready car or an odd build…',
   'Готові авто': 'Ready cars',

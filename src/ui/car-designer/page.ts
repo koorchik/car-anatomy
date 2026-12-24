@@ -20,7 +20,7 @@
 // The page is shown by the car section (src/ui/car/host.ts) as one of its pages: it gets the section's context and
 // borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
-import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildBrakes, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
+import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
 import { DEFAULT_DONOR, DONORS, factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
@@ -582,7 +582,6 @@ export class CarDesignerPage {
       const kept: string[] = [];
       if (p.build.suspension) kept.push(t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.'));
       if (!drawsBuildDrive(p)) kept.push(t('Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.'));
-      if (!drawsBuildBrakes(p)) kept.push(t('Барабани в авто 3D ще не малює: на їхньому місці типові диски.'));
       text = kept.join(' ');
     }
     if (text) note.set({ text, tone: 'info' });

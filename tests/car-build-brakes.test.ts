@@ -10,7 +10,7 @@ import { donorOf } from '../src/brake-designer/donor.ts';
 import { editBrakes, onDonor } from '../src/brake-designer/edit.ts';
 import { evaluateBrakes } from '../src/brake-designer/evaluate.ts';
 import { randomBrakes } from '../src/brake-designer/random.ts';
-import { assemblyInputs, assemblyKey, drawsBuildBrakes } from '../src/car-designer/assembly-inputs.ts';
+import { assemblyInputs, assemblyKey } from '../src/car-designer/assembly-inputs.ts';
 import { brakeDonor, brakesMoved, brakesOverRimMm, carryingBrakes } from '../src/car-designer/brakes.ts';
 import { DONORS, factoryBuild, isFactory, type CarBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
@@ -321,8 +321,7 @@ describe('the car on its new brakes', () => {
     expect(assemblyKey(again)).toBe(assemblyKey(booster));
     expect(new Set([own, booster, large].map(assemblyKey)).size).toBe(3);
     expect(assemblyInputs(large)!.brakes!.spec.front).toMatchObject({ kind: 'disc', material: 'carbon-ceramic' });
-    expect(drawsBuildBrakes(large)).toBe(true);
-    expect(drawsBuildBrakes(evaluateBuild(withBrakes(CIVIC, factoryBrakes(LUAZ))))).toBe(false);
+    expect(assemblyInputs(evaluateBuild(withBrakes(CIVIC, factoryBrakes(LUAZ))))!.brakes!.spec.rear.kind).toBe('drum');
   });
 });
 
