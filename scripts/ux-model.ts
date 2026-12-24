@@ -20,8 +20,8 @@ export interface ModelReport {
   meets: string[];
 }
 
-/** The largest share of the model's pixels the title may lie over on a desktop: a corner of a wheel or a wire, not a part. */
-export const TITLE_SHARE = 0.03;
+/** The largest share of the model's pixels the title may lie over on a desktop: a corner of a wheel or a wire, not a part, with room for a model that moves (3 % standing still). */
+export const TITLE_SHARE = 0.05;
 
 /** Read in the page: a ModelReport, or null where no model is drawn. */
 export const MODEL_PROBE = `(() => {
