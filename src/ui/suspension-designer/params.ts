@@ -2,6 +2,7 @@
 // how it is shown, a line of help, the names of its choices, and the groups of the panel. The model holds no text; the
 // limits come from paramRange and the reasons for them are named here (LimitReason).
 
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import type { LimitReason } from '../../suspension-designer/constraints.ts';
 import type { AxleKey, CarParams } from '../../suspension-designer/design.ts';
@@ -108,7 +109,7 @@ export const PARAMS: Record<keyof CarParams | AxleKey, ParamInfo> = {
 /** Names of a choice's values. */
 const OPTIONS: Record<string, () => Record<string, string>> = {
   drive: () => ({ fwd: t('Передній'), rwd: t('Задній'), awd: t('Повний') }),
-  tyre: () => ({ street: t('Дорожні'), semi: t('Напівсліки'), slick: t('Сліки'), classic: t('Класичні вузькі') }),
+  tyre: () => TYRE_NAMES,
   dampers: () => ({ passive: t('Пасивні'), adaptive: t('Адаптивні'), magneride: 'MagneRide', active: t('Активні') }),
   layout: () => ({
     macpherson: t('Стійка Макферсон'),

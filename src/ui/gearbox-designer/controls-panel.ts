@@ -10,6 +10,7 @@ import { offeredRange } from '../../gearbox-designer/module-fit.ts';
 import { previewGearboxEffects, type GearboxEffect } from '../../gearbox-designer/sensitivity.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { optionsHtml } from '../widgets/options.ts';
 import { DOG_GROUP, GROUP_INTRO, HELP, NUMBER_LOOK, OPEN_GROUPS } from './params.ts';
 
 export type GearboxPatch = Partial<GearboxDesign>;
@@ -155,13 +156,7 @@ function choiceRow(c: ChoiceControl, at: GearboxDesign, onChange: (patch: Gearbo
         const list = c.options(d);
         const next = list.map(([v, n]) => `${v}:${n}`).join('|');
         if (next !== signature) {
-          select.replaceChildren(
-            ...list.map(([v, name]) => {
-              const option = el('option', undefined, name);
-              option.value = String(v);
-              return option;
-            }),
-          );
+          select.innerHTML = optionsHtml(list.map(([v, name, group]) => [String(v), name, { group }]));
           signature = next;
         }
         select.value = String(c.get(d));

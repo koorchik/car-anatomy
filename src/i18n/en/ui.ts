@@ -357,4 +357,8 @@ export const UI_EN: Record<string, string> = {
   'Тертя {mu} за {c} °C ({status}), для типу шин, а не марки. Крива ковзання лишається від штатних.':
     'Friction {mu} at {c} °C ({status}), for a type of tire, not a brand. The slip curve stays that of the car’s own.',
   'оцінка': 'estimate',
+  // The groups of the types of tyres (TYRE_GROUPS, src/data/tyre-names.ts)
+  'Для дороги': 'For the road',
+  'Для зими': 'For winter',
+  'Для треку': 'For the track',
 };

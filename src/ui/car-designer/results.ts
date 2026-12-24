@@ -16,6 +16,7 @@ import { modelOpening } from '../../shell/model-note.ts';
 import type { RiskBand } from '../../lubrication/run.ts';
 import { tractionSvg } from '../gearbox-designer/charts.ts';
 import { stopIn } from '../../data/published-figures.ts';
+import { attackHref } from '../tyres/pages.ts';
 import { factoryModelHtml, publishedOf, type FigureRow } from '../widgets/factory-model.ts';
 import { lapSpeedSvg } from './charts.ts';
 
@@ -30,6 +31,12 @@ export interface ResultsHandlers {
 }
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
+
+/** The way to the page a diagnosis speaks of; nothing while the site has no such page. */
+function linkHtml({ link }: CarDiagnostic): string {
+  const href = link && attackHref(link.type, link.car);
+  return href ? `<p><a class="btn link" href="${escapeHtml(href)}">${t('Кола на час на цих шинах')}</a></p>` : '';
+}
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -185,6 +192,7 @@ export class BuildResults {
       t('Охолодження й впуск на нову потужність не перевіряються.'),
       t('Кермо не перераховується під нову масу.'),
       t('Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.'),
+      t('Тиск шин тут міняє лише їхню жорсткість: відгук на кермо й те, як авто сидить на них. Розгону, гальмування й кола він не міняє. Звичайний тиск типу — оцінка.'),
       t('Зчеплення на колі взято з випробувань цілих авто, тож заводський розмір шин у ньому вже є. Інший розмір модель рахує як різницю з заводським, і величина цієї різниці — оцінка.'),
       // Else said only in the level's tooltip, which a finger never sees.
       LEVEL_HELP.chassis(),
@@ -257,7 +265,7 @@ export class BuildResults {
       ? diagnoses
           .map(
             (d) =>
-              `<div class="cd-diag cd-d-${d.severity}" data-diag="${escapeHtml(d.id)}"><h4><span class="cd-sev">${escapeHtml(SEVERITY[d.severity]())}</span> ${escapeHtml(d.title)}</h4><p>${escapeHtml(d.text)}</p>${d.fix ? `<p class="cd-fix">${escapeHtml(d.fix)}</p>` : ''}</div>`,
+              `<div class="cd-diag cd-d-${d.severity}" data-diag="${escapeHtml(d.id)}"><h4><span class="cd-sev">${escapeHtml(SEVERITY[d.severity]())}</span> ${escapeHtml(d.title)}</h4><p>${escapeHtml(d.text)}</p>${d.fix ? `<p class="cd-fix">${escapeHtml(d.fix)}</p>` : ''}${linkHtml(d)}</div>`,
           )
           .join('')
       : `<p class="cd-clean">${t('Діагнозів немає: збірка виглядає здоровою.')}</p>`;
