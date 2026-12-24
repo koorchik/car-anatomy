@@ -21,6 +21,7 @@ import { keyHintHtml } from './key-hint.ts';
 import { touchScreen } from './key-words.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
 import { routeEntry, sectionLabel } from './menu-model.ts';
+import { chosenCarPages } from './car-pages.ts';
 import { ShellMenu } from './menu.ts';
 import { modalOpen } from './modal.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
@@ -28,6 +29,7 @@ import { ShellNav } from './nav.ts';
 import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, type PanelFrameSpec, type PanelTab } from './panels.ts';
 import { NotFound } from './not-found.ts';
 import { ParamsSheet } from './params-sheet.ts';
+import { PartCard, partCardPlace } from './part-card.ts';
 import { partUi } from './part-ui.ts';
 import { watchBar } from './low-bar.ts';
 import { lowLayout, phoneLayout } from './phone.ts';
@@ -93,6 +95,8 @@ export class Shell {
   /** The key of the first view, whose name in the help of the keys follows the section shown. */
   private readonly solidKey: KeyBinding;
   private readonly scaleBar: ScaleBar;
+  /** The card of the part tapped (part-card.ts). */
+  private readonly partCard: PartCard;
   /** Hides what a section put into the shared places while another one is shown. */
   private readonly sectionDom: SectionDom;
   /** The arrows at the edges of a dash that scrolls sideways (dash-edges.ts). */
@@ -175,7 +179,7 @@ export class Shell {
     this.open = { right: !small, left: !small };
     this.wasSmall = small;
 
-    this.menu = new ShellMenu(elements.menu, sections, router);
+    this.menu = new ShellMenu(elements.menu, sections, router, chosenCarPages);
     this.lost = new NotFound(elements.notFound);
     const help = elements.keysHelp;
     const about = elements.modelsAbout;
@@ -243,6 +247,8 @@ export class Shell {
       router,
       () => {
         this.refreshHint();
+        // Another page of a section may show another thing: the tyres have a page of cars and pages of one tyre.
+        if (this.shown) this.nameView(this.shown);
         this.sheet.figures(figuresHtml(this.nav?.state?.figures ?? []));
         // The frame names the panel after the section's words, which come with its catalogue: once they are here. A
         // TitleBlock drawn again with the same words (a designer's name as it is typed) lays nothing out again.
@@ -284,7 +290,7 @@ export class Shell {
         else if (this.menu.sheetOpen) this.menu.openSheet(false);
         else if (slots.table.isOpen) this.nav.closeTable();
         else if (demos.closeMenu() || this.tools.closeMenu() || demos.key('Escape')) return;
-        else slots.partCard.hidden = true;
+        else this.partCard.close();
       },
       view: (mode) => view.set(mode),
       currentView: () => view.mode,
@@ -333,6 +339,7 @@ export class Shell {
     elements.tableClose.addEventListener('click', () => this.nav.closeTable());
     // Before any page listens to a slider of its own.
     new TouchSliders(window);
+    this.partCard = new PartCard(slots.partCard, () => partCardPlace(router.current, demos.current));
     partUi(this.stage, { canvas: elements.canvas, tip: elements.partTip, card: slots.partCard, callout: elements.partsCallout });
     this.scaleBar = new ScaleBar(this.stage, elements.scaleLine, elements.scaleLabel);
     window.addEventListener('popstate', () => this.nav.arrived());
@@ -469,12 +476,17 @@ export class Shell {
       section.mount(this.context);
     }
     this.shown = section;
-    this.view.name(section.solidLabel);
-    this.solidKey.label = section.solidLabel;
-    this.elements.canvas.setAttribute('aria-label', t('Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.', { name: section.solidLabel.toLocaleLowerCase() }));
+    this.nameView(section);
     this.time.showSection();
     this.refreshHint();
     this.applyFrame();
+  }
+
+  /** The first view in the words of the section shown (Section.solidLabel). */
+  private nameView({ solidLabel }: Section): void {
+    this.view.name(solidLabel);
+    this.solidKey.label = solidLabel;
+    this.elements.canvas.setAttribute('aria-label', t('Тривимірна модель: {name}. Перетягуй, щоб обертати, коліщатком наближай.', { name: solidLabel.toLocaleLowerCase() }));
   }
 
   /**
@@ -594,6 +606,7 @@ export class Shell {
     // The table lies over the page it was opened on: another address (a link in it, Back) closes it, within the section
     // too. A page whose own address asks for the table opens it after this (ShellNav.tableOn, from mark).
     this.context.slots.table.open(false);
+    this.partCard.close();
     this.mark(route);
     // The card of a lost address and the home page have already left the section under them (leaveForCover).
     const left = this.away;
@@ -673,6 +686,7 @@ export class Shell {
     this.showHelp(false);
     this.showAbout(false);
     this.context.slots.table.open(false);
+    this.partCard.close();
     this.demos.dismiss();
     this.shown?.leave(route);
     this.audio.release();
@@ -805,6 +819,7 @@ export class Shell {
     this.shown?.frame(dt, now);
     this.stage.render(dt);
     this.scaleBar.update();
+    this.partCard.update();
     this.dashEdges.update(now);
   };
 }

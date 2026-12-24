@@ -39,6 +39,8 @@ import type { PanelSizes, Route, SectionContext, TimeCapabilities, Viewport } fr
 import type { SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
+import { DesignAddress } from '../../widgets/design-address.ts';
+import { IntoCar } from '../../widgets/into-car.ts';
 import { BRAKE_DESIGNER_KEY_CONTEXTS, brakeKeys } from '../keys.ts';
 import { num } from '../words.ts';
 import { BalanceDeck } from './balance-deck.ts';
@@ -47,7 +49,7 @@ import type { Deck, DeckHost, Shown } from './deck.ts';
 import { effectsHtml, metricsOf } from './figures.ts';
 import { HeatDeck } from './heat-deck.ts';
 import { DesignerResults } from './results.ts';
-import { brakeDesignerRoute, designFromPath, ownTyre, presetFromPath, savedDesign, saveDesign, stateFromQuery, type DesignerSceneId, type PageState } from './route.ts';
+import { brakeDesignerRoute, designFromPath, ownTyre, presetFromPath, savedDesign, stateFromQuery, type DesignerSceneId, type PageState } from './route.ts';
 import { BrakeRunner } from './runner.ts';
 import { DesignStage } from './stage.ts';
 import { StopDeck, stopProblem } from './stop-deck.ts';
@@ -59,7 +61,6 @@ import './designer.css';
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const REBUILD_MS = 130;
-const URL_MS = 300;
 /** The causes and the laps of the track start this long after the last change. */
 const CAUSES_MS = 500;
 const TRACK_MS = 1200;
@@ -98,7 +99,8 @@ export class BrakeDesignerPage {
   private tools: Array<{ el: HTMLElement; kind: 'pair' | 'car' }> = [];
   private lastBuild = -Infinity;
   private rebuildTimer = 0;
-  private urlTimer = 0;
+  /** The address with the design's code, the scene and the road, and the design kept for the next visit; from mount on. */
+  private address!: DesignAddress;
   private causesTimer = 0;
   private trackTimer = 0;
   /** The laps the findings wait for. */
@@ -108,9 +110,18 @@ export class BrakeDesignerPage {
   private readonly previews = new Set<() => void>();
   private figuresShown = false;
   private homedFor: FreezeOptions | null = null;
+  /** 'Put in the car' and the way back to the car builder, which fits any car's brakes to the build's rims. */
+  private readonly intoCar = new IntoCar({
+    kind: 'brakes',
+    card: () => this.ctx.status.card('bkd-into-car'),
+    code: () => encodeBrakes(this.design),
+    unit: () => ({ brakes: this.design }),
+    settle: () => this.address.commit(),
+  });
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.address = new DesignAddress(ctx.router, { target: () => brakeDesignerRoute(this.design, this.state), keep: () => this.intoCar.keep() });
     const { slots } = ctx;
     registerParts(BRAKE_PARTS);
     registerParts(BODY_PARTS);
@@ -210,9 +221,14 @@ export class BrakeDesignerPage {
   enter(route: Route): void {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
+    // A change that the address has not followed yet is kept before another address is taken.
+    else {
+      this.address.leave();
+      this.intoCar.leave();
+    }
     const { path, query } = route;
     const wanted = designFromPath(path);
-    const design = wanted ?? (arriving ? (savedDesign() ?? this.design) : this.design);
+    const design = wanted ?? (arriving ? (savedDesign(route) ?? this.design) : this.design);
     // An address without a design in it is one of the page's own scenes, or the menu's link: the design and its road stay.
     const state = stateFromQuery(query, design.car, wanted || design.car !== this.design.car ? undefined : this.state);
     if (state.scene === 'stop' && stopProblem(design.car)) state.scene = 'heat';
@@ -229,11 +245,10 @@ export class BrakeDesignerPage {
       this.state = state;
       this.build(true);
       this.write();
-      this.scheduleUrl();
-    } else {
-      this.writeTitle();
-      if (!wanted) this.scheduleUrl();
-    }
+      this.address.schedule();
+    } else if (!wanted) this.address.schedule();
+    this.intoCar.enter(route);
+    this.writeTitle();
     // The design shown stays under a link nobody can read, and the page says so.
     if (unread) this.panel.setNote(unread);
     if (arriving || another) {
@@ -246,7 +261,7 @@ export class BrakeDesignerPage {
   leave(): void {
     if (!this.present) return;
     this.present = false;
-    for (const timer of [this.rebuildTimer, this.urlTimer, this.causesTimer, this.trackTimer]) window.clearTimeout(timer);
+    for (const timer of [this.rebuildTimer, this.causesTimer, this.trackTimer]) window.clearTimeout(timer);
     this.panel.rest();
     this.dropFigures?.();
     this.dropCauses?.();
@@ -254,8 +269,8 @@ export class BrakeDesignerPage {
     for (const drop of this.previews) drop();
     this.previews.clear();
     this.dropTrack();
-    // The address had no time to follow the last change, and coming back starts from what is saved.
-    saveDesign(this.design);
+    this.address.leave();
+    this.intoCar.leave();
     this.deck.leave();
     this.stage.hide(this.ctx.stage);
     this.ctx.keys.use([]);
@@ -274,6 +289,7 @@ export class BrakeDesignerPage {
       if (!state) this.state = { ...this.state, tyre: ownTyre(design.car) };
     }
     this.design = resolveBrakes(design);
+    this.intoCar.edited();
     this.before = null;
     this.evaluate();
     this.panel.clearEffects();
@@ -289,7 +305,7 @@ export class BrakeDesignerPage {
     this.deck.design();
     this.write();
     this.build(home || another);
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** The tyres or the road, which are not the design's. */
@@ -301,7 +317,7 @@ export class BrakeDesignerPage {
     this.syncPanel();
     this.deck.design();
     this.write();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** One change from the panel, with what follows from it (editBrakes), and what it moved. */
@@ -310,13 +326,14 @@ export class BrakeDesignerPage {
     if (this.before?.key !== key) this.before = { key, metrics: this.metrics };
     const next = editBrakes(was, { [key]: value });
     this.design = next;
+    this.intoCar.edited();
     this.panel.setNote('');
     this.syncPanel();
     this.panel.flash(DESIGN_KEYS.filter((k) => k !== key && was[k] !== next[k]));
     this.deck.design();
     this.scheduleFigures();
     this.scheduleBuild();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** The figures at once, for a design that comes whole. */
@@ -577,8 +594,9 @@ export class BrakeDesignerPage {
     if (!this.present) return;
     this.figuresShown = this.wantsFigures();
     const { router } = this.ctx;
-    this.ctx.title.set(
-      designerTitle({
+    this.ctx.title.set({
+      ...this.intoCar.title(),
+      ...designerTitle({
         design: this.of,
         perf: this.perf,
         worst: this.findings()[0]?.severity ?? null,
@@ -586,9 +604,9 @@ export class BrakeDesignerPage {
         // Without the design: a scene of the page keeps the one it shows, however late the address follows an edit.
         sceneHref: (scene) => router.href({ ...brakeDesignerRoute(this.design, { ...this.state, scene }), path: [] }),
         noStop: stopProblem(this.design.car) ?? undefined,
-        actions: this.figuresShown ? [{ key: 'bkd-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [],
+        actions: [...this.intoCar.actions(), ...(this.figuresShown ? [{ key: 'bkd-figures', label: t('Показники'), run: () => this.toggleFigures() }] : [])],
       }),
-    );
+    });
     document.title = t('Конструктор гальм. Анатомія авто');
   }
 
@@ -603,15 +621,6 @@ export class BrakeDesignerPage {
     panels.setOpen('left', open);
     if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
     panels.relayout();
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.present) return;
-      this.ctx.router.replace(brakeDesignerRoute(this.design, this.state));
-      saveDesign(this.design);
-    }, URL_MS);
   }
 
   layout({ width, small }: Viewport): PanelSizes {

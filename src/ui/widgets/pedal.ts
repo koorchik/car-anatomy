@@ -8,7 +8,7 @@ import { pedalStep } from './foot-pedal.ts';
 export const pedalHtml = (words: { aria: string; name: string } = { aria: t('Педаль газу'), name: t('Газ') }): string => `
       <div class="pedal" id="pedal" role="slider" tabindex="0" aria-label="${words.aria}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="pedal-fill" id="pedal-fill"></div>
-        <div class="pedal-text">${words.name}<small>${t('тисни і тримай')}</small></div>
+        <div class="pedal-text">${words.name}<small>${t('тисни й тримай')}</small></div>
       </div>
       <button class="latch" id="latch" type="button" aria-pressed="false">${t('Утримувати')}</button>
     `;

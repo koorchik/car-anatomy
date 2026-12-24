@@ -22,6 +22,7 @@ import type { TyreSpec, VehicleSpec } from '../vehicle/vehicle.ts';
 import { FL, RL, WHEELS } from '../vehicle/wheel-bus.ts';
 import { relativeToReference } from './friction.ts';
 import { evenShares, withTyreHeat, type AxleShares } from './lap-heat.ts';
+import { slidingShare } from './slip-power.ts';
 import { coldPressure, TyreHeat, type HeatedTyre } from './thermal.ts';
 import { treadLost, treadWorn, wornDryPeak } from './wear.ts';
 
@@ -51,7 +52,7 @@ export interface AttackSpec {
   readonly resetAfter: number | null;
 }
 
-const WARMING_LAPS = 2;
+export const WARMING_LAPS = 2;
 /** The grip a driver takes while he warms the tyres. */
 const WARM_SHARE = 0.8;
 const PASSES = 2;
@@ -72,6 +73,8 @@ export interface AttackLap {
   readonly share: Float32Array;
   /** Tread left, mm. */
   readonly tread: Float32Array;
+  /** Share of the patch that slides (slip-power.ts): what leaves a mark on the road. */
+  readonly slide: Float32Array;
 }
 
 /** The car's lap on tyres that hold `shares` of their friction: with shares of 1 the canonical lap of this car and tyre. */
@@ -139,7 +142,7 @@ export class AttackRun {
     const each = (): Float32Array => new Float32Array(last ? WHEELS * car.track.n : 0);
     const lap: AttackLap = {
       number: this.laps.length + 1 - (warming ? 0 : this.warming), warming, trace,
-      surface: each(), bulk: each(), pressure: each(), share: each(), tread: each(),
+      surface: each(), bulk: each(), pressure: each(), share: each(), tread: each(), slide: each(),
     };
     this.shares = this.march(trace, last ? lap : null);
     if (!last) return;
@@ -182,6 +185,7 @@ export class AttackRun {
       lapSlipPower(chassis, trace, i, power, wheels);
       const dt = sampleDt(trace, i) as Seconds;
       for (let w = 0; w < WHEELS; w++) {
+        if (record) record.slide[WHEELS * i + w] = slidingShare(wheels.usage[w]!);
         heat.step(dt, w, power[w]! as Watts, loads[w]! as Newtons, v, v, 'dry');
         tread[w] = Math.max(0, tread[w]! - treadWorn(heat.tyres[w]!.rubber, (power[w]! * dt) as Joules, heat.area[w]! as SquareMetres));
       }

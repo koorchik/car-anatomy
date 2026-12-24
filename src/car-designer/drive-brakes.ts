@@ -1,12 +1,16 @@
-// The drive of a build on the donor's own brakes (brakes plan, stage B7a), for a car whose brakes the site has a record
-// of: the pedal then works them through their hydraulics and they heat. Any other car keeps the brakes of its drive,
-// which hold the same torque however long they work.
+// The drive of a build on its own brakes: those of a design (brakes plan, stage B8d), or the donor's (stage B7a) where the
+// site has a record of them. The pedal then works them through their hydraulics and they heat. Any other car keeps the
+// brakes of its drive, which hold the same torque however long they work.
 
-import { brakesOf } from '../data/brake-records.ts';
+import { airflowOf } from '../brake-designer/to-spec.ts';
 import { Metres } from '../shared/units.ts';
+import { knownSpec } from './brakes.ts';
 import type { DriveBuild } from './drive.ts';
 
 export function withOwnBrakes(drive: DriveBuild): DriveBuild {
-  const record = brakesOf(drive.perf.donor.id);
-  return record ? { ...drive, spec: { ...drive.spec, brakes: { spec: record.spec, radius: Array.from(drive.cd.radius, Metres) } } } : drive;
+  const { build } = drive.perf;
+  const spec = knownSpec(build);
+  if (!spec) return drive;
+  const brakes = { spec, radius: Array.from(drive.cd.radius, Metres), ...(build.brakes?.design.ducts ? { airflow: airflowOf(build.brakes.design) } : {}) };
+  return { ...drive, spec: { ...drive.spec, brakes } };
 }

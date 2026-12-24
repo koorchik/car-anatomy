@@ -13,7 +13,7 @@ import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../vehicle/car-systems.ts';
-import type { PageIndex } from '../../vehicle/links.ts';
+import { suspensionHref, type PageIndex } from '../../vehicle/links.ts';
 import type { CatalogueCardData, CatalogueCardLink, CatalogueTableData } from '../../shell/catalogue.ts';
 import { drivetrainHref, suspensionPageName } from './article.ts';
 import { CAR_BODY_SHAPE, carArt, type CarLayout } from './car-art.ts';
@@ -49,13 +49,13 @@ function gearboxLinks(car: CarRecord, pages: PageIndex): Link[] {
 
 function suspensionLinks(car: CarRecord, pages: PageIndex): Link[] {
   if (!car.suspension) return [];
-  // A suspension page shows only the real cars it lists; another car gets the page of its type (links.ts).
-  const end = (page: string, sub: string): Link => ({
-    href: pages.has('suspensions', page) ? `#/suspensions/${page}${pages.lists('suspensions', page, car.id) ? `/${car.id}` : ''}` : null,
-    title: suspensionPageName(page),
+  const { suspension } = car;
+  const at = (end: 'front' | 'rear', sub: string): Link => ({
+    href: pages.has('suspensions', suspension[end]) ? suspensionHref(car, end, pages) : null,
+    title: suspensionPageName(suspension[end]),
     sub,
   });
-  return [end(car.suspension.front, t('Підвіска спереду')), end(car.suspension.rear, t('Підвіска ззаду'))];
+  return [at('front', t('Підвіска спереду')), at('rear', t('Підвіска ззаду'))];
 }
 
 /** The home page's picture of a car the overview shows: its outline, its engine's place and its driven wheels. */

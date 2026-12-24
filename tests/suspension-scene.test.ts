@@ -107,8 +107,9 @@ const FULL_CORNER = [
 describe('MacPherson corner in 3D', () => {
   it('has the full corner, and a card for every part', () => {
     const model = new CornerModel(resolved);
-    // Checked by tsc: the corner is a SceneModel of its own frame, with every optional method the plan lists.
-    const asScene: Required<SceneModel<CornerFrame>> = model;
+    // Checked by tsc: the corner is a SceneModel of its own frame, with every optional method the plan lists. What is lit
+    // and what is faded only the whole car says.
+    const asScene: Required<Omit<SceneModel<CornerFrame>, 'standing'>> = model;
     expect(Object.keys(asScene.anchors())).toEqual(expect.arrayContaining(['wheelCentre', 'contact', 'strutTop', 'rackEnd', 'diffOutput']));
     const all = new Set<string>();
     model.group.traverse((o) => {

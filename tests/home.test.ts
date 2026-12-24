@@ -131,11 +131,12 @@ describe('home', () => {
       // A comparison is not one of the items it compares: its link says so instead of naming one.
       const compares = entry.pages![0]!.key === 'compare';
       if (compares) expect(summary.first, entry.id).toBeNull();
-      else expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title());
+      else expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title() ?? null);
       const markup = sectionCardHtml(card, summary);
       // The count is the way to that table: the shell opens it over the section's first page.
       expect(markup).toContain(`<a href="${card.href}" data-table>${summary.all}<`);
-      expect(markup).toContain(compares ? `>${tabLabel(`${entry.id}/compare`)}<` : `Відкрити: ${summary.first!.replace(/&/g, '&amp;')}`);
+      // A section that opens on a comparison or a tool names that by its tab.
+      expect(markup).toContain(summary.first === null ? `>${tabLabel(`${entry.id}/${entry.pages![0]!.key}`)}<` : `Відкрити: ${summary.first.replace(/&/g, '&amp;')}`);
       expect(html).toContain(markup.trim().split('\n')[0]!);
       // Its designer and its other pages, under their tabs' names.
       for (const page of entry.pages!.slice(1)) expect(markup, `${entry.id}/${page.key}`).toContain(`href="${page.href}">${tabLabel(`${entry.id}/${page.key}`)}<`);
@@ -170,6 +171,8 @@ describe('home', () => {
     const sectionLinks = sectionCards().flatMap((card) => [card.first?.href, ...card.links.map((l) => l.href)]);
     for (const entry of SECTIONS) for (const page of entry.pages ?? []) {
       expect(sectionLinks, `${entry.id}/${page.key}`).toContain(page.href);
+      // The page a section opens on has the section's own card: a second one would say the same.
+      if (page === entry.pages![0]) continue;
       if (entry.kind(parseRoute(page.href)) !== 'catalogue') expect(keys, `${entry.id}/${page.key}`).toContain(`${entry.id}/${page.key}`);
     }
     for (const card of pages) {
@@ -207,6 +210,19 @@ describe('home', () => {
       const from = reachable(start);
       expect([...from.keys()].filter(usesThree).map((file) => chain(from, file)), start).toEqual([]);
     }
+  });
+
+  it('waits for no chosen car: the menu that keeps one takes its pages from the shell', () => {
+    // src/shell/car-pages.ts reads every record; through the menu it once came with the loader (stage X10). The home page's
+    // own cards of the ready cars read the records too, in its chunk, not in the loader.
+    const reached = (start: string): Set<string> => {
+      const seen = new Set([start]);
+      for (const file of seen) for (const edge of importsOf(file)) if (!edge.dynamic) seen.add(edge.to);
+      return seen;
+    };
+    const loader = reached('src/main.ts');
+    expect(['src/data/cars.ts', 'src/shell/car-pages.ts'].filter((file) => loader.has(file))).toEqual([]);
+    expect(reached('src/home/home.ts').has('src/shell/car-pages.ts')).toBe(false);
   });
 
   it('opens a page with every link it has: no link leads home again, nowhere or to a page not shown', () => {
