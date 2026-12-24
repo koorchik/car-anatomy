@@ -42,6 +42,8 @@ const BODY_CLASS = 'section-tyres';
 const PANEL_CLOSED = 'panel-closed';
 /** The least window for both side panels beside the bend, px, as on the drivetrains' pages. */
 const BOTH_PANELS = 1200;
+/** A low window has the bend beside the words, not under them (tyres.css asks for the same height), so both panels need a wider one, px. */
+const BESIDE = { height: 800, bothPanels: 1600 } as const;
 /** From this height of the window down the chart gives some of its own to the bend, px. */
 const LOW_PX = 820;
 /** The cars stand where they came to a moment before the clock stops, s. */
@@ -50,6 +52,8 @@ const AFTER_S = Seconds(0.4);
 const ADDRESS_MS = 300;
 /** What the page pours on a road without puddles when the pressure or the tread is to differ: they show in water alone. */
 const POURED = PUDDLE;
+
+const roomForBoth = (width = window.innerWidth, height = window.innerHeight): boolean => width >= (height <= BESIDE.height ? BESIDE.bothPanels : BOTH_PANELS);
 
 export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private ctx!: SectionContext;
@@ -186,9 +190,9 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   layout({ width, height, small }: Viewport): PanelSizes {
-    // Both panels at once leave a narrow desktop's bend no room: the left one gives way.
+    // Both panels at once leave the bend of a narrow or a low desktop no room: the left one gives way.
     const { panels } = this.ctx;
-    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
+    if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     return { right: 380, left: 320, dash: dashHeight(height <= LOW_PX ? 168 : 212, small), rightLabel: t('Про шини') };
   }
 
@@ -468,16 +472,16 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
   }
 
-  /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
+  /** A narrow or a low desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (!roomForBoth() || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
     const { panels } = this.ctx;
     const open = !panels.isOpen('left');
     panels.setOpen('left', open);
-    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
+    if (open && !roomForBoth()) panels.setOpen('right', false);
     panels.relayout();
   }
 
@@ -531,7 +535,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     keys.use(TYRE_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
     panels.setOpen('right', !small);
-    panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
+    panels.setOpen('left', !small && roomForBoth());
     this.ctx.time.refresh();
     panels.relayout();
   }

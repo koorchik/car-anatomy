@@ -101,12 +101,10 @@ describe('coming to the comparison of tyres', () => {
     expect([...inline]).toEqual([]);
   });
 
-  it('gives the bend of a narrow desktop its room: the left panel gives way to the right one', () => {
+  it.each([[1200, 900, true], [1024, 900, false], [1440, 800, false], [1600, 800, true]])('gives the bend of a narrow or a low desktop its room, %i × %i: the left panel gives way to the right one', (width, height, both) => {
     section.enter(here, null);
-    section.layout({ width: 1200, height: 800, small: false });
-    expect(open).toEqual({ left: true, right: true });
-    section.layout({ width: 1024, height: 768, small: false });
-    expect(open).toEqual({ left: false, right: true });
+    section.layout({ width, height, small: false });
+    expect(open).toEqual({ left: both, right: true });
   });
 
   it('drives the cars through the bend once and stops them there', () => {
