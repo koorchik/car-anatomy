@@ -146,6 +146,27 @@ describe('a start with one side on ice', () => {
     expect(mean(held, 3, (m) => m.kappa[RR]!)).toBeLessThan(0.08);
   }, RUNS_MS);
 
+  it.each(CARS)('%s: the engine is held back once the brake gives all it may, and the dry wheel loses nothing by it', (car) => {
+    const run = tractionRunOf({ car, surface: SPLIT, traction: true });
+    const { traction } = run.load;
+    const held = run.finish();
+    const free = tractionRunOf({ car, surface: SPLIT, traction: true });
+    // The same unit with its hands off the engine: the wheel on ice goes up to the limiter.
+    const step = free.load.traction!.step.bind(free.load.traction);
+    free.load.traction!.step = (sense, demand, dt) => {
+      step(sense, demand, dt);
+      demand.engineNm = Infinity as typeof demand.engineNm;
+    };
+    const spun = free.finish();
+    const { radius } = unitCar(run.load);
+    const spin = (r: K2Record): number => mean(r, 1.5, (m) => m.omega[RL]! * radius[RL]! - m.v);
+    expect(traction!.cuts).toBe(true);
+    expect(3.6 * spin(held)).toBeLessThan(35);
+    expect(spin(spun)).toBeGreaterThan(2 * spin(held));
+    // A differential passes on what the brake holds, whatever the braked wheel's speed.
+    expect(atEnd(held).x / atEnd(spun).x).toBeCloseTo(1, 1);
+  }, RUNS_MS);
+
   it("asks for the torque the driveline's own EDL asks for", () => {
     const car = tractionCarOf(E30, true);
     const { load } = onCrank(car, 'dry');
