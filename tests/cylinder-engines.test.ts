@@ -50,13 +50,11 @@ function pressedByModel(design: Design, rpm: number): { gross: number; retard: n
  * held back by knock: the two models have one formula for it over two charges, and the cylinder's end gas is squeezed by a
  * flame of its own, so its limit falls elsewhere.
  */
-const APART: Record<string, { from: number; to: number; why: 'waits longer' | 'loses less' | 'as every diesel' }> = {
+const APART: Record<string, { from: number; to: number; why: 'waits longer' | 'as every diesel' }> = {
   // The spark waits 12 to 28° longer than the performance model's; at that one's spark the two agree.
   'v8-cross/camaro-ss-lt1': { from: 0.75, to: 0.85, why: 'waits longer' },
   i3: { from: 0.79, to: 0.85, why: 'waits longer' },
   'i3/bmw-i8-15': { from: 0.79, to: 0.85, why: 'waits longer' },
-  // Both hold it back by about 25°, which the performance model charges a fifth of the work for and the cylinder an eighth.
-  'v8-flat/mclaren-720s-m840t': { from: 1.15, to: 1.25, why: 'loses less' },
   // The cylinder is 8 to 15 % above for every diesel: this one is a hair past the line, with nothing of its own behind it.
   'i6d/mercedes-s400d-om656': { from: 1.15, to: 1.18, why: 'as every diesel' },
 };
@@ -100,13 +98,8 @@ describe('the engines of the cylinder page', () => {
         finish(petrol.change({ ...petrol.factory, spark: spark as CrankDegrees }, false));
         return petrol.shown!.record.sums.grossPressure / 1e5;
       };
-      if (apart.why === 'waits longer') {
-        expect(best - most, id).toBeGreaterThan(model.retard + 10);
-        expect(Math.abs(grossAt(most + model.retard) / model.gross - 1), id).toBeLessThan(0.1);
-      } else {
-        expect(Math.abs(best - most - model.retard), id).toBeLessThan(5);
-        expect(grossAt(most + model.retard) / grossAt(most), id).toBeGreaterThan(0.85);
-      }
+      expect(best - most, id).toBeGreaterThan(model.retard + 10);
+      expect(Math.abs(grossAt(most + model.retard) / model.gross - 1), id).toBeLessThan(0.1);
     }
     expect(new Set(seen)).toEqual(new Set(Object.keys(APART)));
     // One bias of the two models, not a dozen: all diesels lie in a narrow band above, and the exception next to its top.

@@ -384,7 +384,8 @@ describe('the pair on the move in 3D', () => {
       const [a, b] = [of(from), of(to)];
       return { prop: b.prop - a.prop, wheel: b.wheel - a.wheel };
     };
-    const before = turned(0.2, 0.8);
+    // Cut off, the shaft takes 1.6 s to run down, and the record may begin with the last of that; the gas comes at 1 s.
+    const before = turned(0.4, 0.9);
     expect(before.wheel).toBeGreaterThan(10);
     expect(Math.abs(before.prop)).toBeLessThan(0.1);
     expect([frame.decoupled, frame.coupling]).toEqual([true, 0]);
