@@ -15,7 +15,8 @@ const { PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
 const { HowLive, isLive } = await import('../src/ui/how/live.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
-const { drawnTriangles, PHONE_TRIANGLES, showStep, stepBox } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
+const { showStep, stepBox } = await import('../src/ui/how/places.ts');
 
 const BUDGET = { meshes: 450, calls: 600 };
 
@@ -76,7 +77,7 @@ describe('another view chosen on a step', () => {
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
-  scene.layout(true);
+  scene.layout(true, true);
   scene.enter(false);
 
   it('draws the clutch’s disc on its own step only, and the lift under the first six and the whole car', () => {

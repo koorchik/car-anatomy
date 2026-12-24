@@ -30,6 +30,7 @@ import { registerParts } from '../../../scene/parts-registry.ts';
 import { DesignAddress } from '../../widgets/design-address.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../../shell/panels.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
 import { IntoCar } from '../../widgets/into-car.ts';
@@ -45,7 +46,6 @@ import { designerTitle } from './title.ts';
 import { ADDED, presetNote, turnNote } from './words.ts';
 import './designer.css';
 
-const PHONE = 860;
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
 const REBUILD_MS = 130;
@@ -124,7 +124,7 @@ export class DrivetrainDesignerPage {
     const dash = document.createElement('template');
     dash.innerHTML = this.deck.dashHtml();
     for (const col of Array.from(dash.content.children)) slots.dash.add(col);
-    this.stage = new DesignStage(this.labels, window.innerWidth <= PHONE);
+    this.stage = new DesignStage(this.labels, phoneLayout());
     this.deck.mount();
     ctx.keys.bind(DESIGNER_KEY_CONTEXTS[0], drivetrainKeys({ toggle: () => this.deck.toggle() }, t('Проїхати або стати')));
     ctx.view.onChange((mode) => {
@@ -409,7 +409,7 @@ export class DrivetrainDesignerPage {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -442,7 +442,7 @@ export class DrivetrainDesignerPage {
     const { slots, audio, keys, panels, stage, tools, status } = this.ctx;
     // Nothing here has an engine to hear.
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
     const { body } = document;
     this.borrowed.push(

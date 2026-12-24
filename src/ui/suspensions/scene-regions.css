@@ -42,7 +42,7 @@
   white-space: normal;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* One low dash: the action column first, then each chart a column of its own, scrolled sideways. */
   body.section-suspensions .susp-dash:not([hidden]) {
     display: flex;
@@ -83,7 +83,7 @@
 
 /* The suspension pages have no line of key hints over the stage (suspensions.css), so the status cards stand right
  * under the top bar rather than where the hint would end. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   body.section-suspensions .status-cards {
     top: calc(var(--top-h) + var(--s-3));
   }
@@ -94,7 +94,7 @@
   border: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The scenes' numbers live in «Показники» on a phone: the copies the scenes keep in «Налаштувати» would repeat them. */
   body.section-suspensions .susp-panel dl[id$='-numbers-phone'] {
     display: none;

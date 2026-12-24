@@ -14,6 +14,7 @@ import { PistonEngineModel } from '../../scene/piston-engine.ts';
 import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { beforeStartWords, readableDegreesPerSecond } from '../../shell/time.ts';
 import { IDLE_LOAD, shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
@@ -322,7 +323,7 @@ export class EnginesSection implements Section {
     const sb = $('spectrum-body');
     this.dash.spectrum.resize(sb.clientWidth, sb.clientHeight);
     if (this.sump.on) this.sump.page?.resize();
-    if (this.cylinder.on) this.cylinder.laidOut(window.innerWidth <= 860);
+    if (this.cylinder.on) this.cylinder.laidOut(phoneLayout());
   }
 
   time(): TimeCapabilities {
@@ -476,7 +477,7 @@ export class EnginesSection implements Section {
       slots.table.open(false);
     }
     const wantsDesigner = this.page() === 'designer';
-    const small = window.innerWidth <= 860;
+    const small = phoneLayout();
     if (wantsDesigner !== this.onDesigner) {
       const on = wantsDesigner;
       this.onDesigner = on;
@@ -532,7 +533,7 @@ export class EnginesSection implements Section {
     $('article').addEventListener('click', (event) => {
       if (!(event.target as HTMLElement).closest('[data-show-forces]')) return;
       this.features.showForces();
-      if (window.innerWidth <= 860) this.setPanel(false);
+      if (phoneLayout()) this.setPanel(false);
     });
   }
 

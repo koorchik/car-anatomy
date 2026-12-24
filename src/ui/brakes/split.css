@@ -207,7 +207,7 @@ body.section-brakes:has(.dash > .brk-sp-wheel-col:not([hidden])) :is(h1, .title-
   text-shadow: 0 0 6px var(--petrol-deep), 0 0 2px var(--petrol-deep);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > #brk-sp-action {
     flex-basis: 132px;
     padding-inline: 6px;

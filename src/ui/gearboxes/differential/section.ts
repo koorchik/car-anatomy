@@ -28,6 +28,7 @@ import { AxleModel, SIDE_TO_SPIDER } from '../../../scene/gearbox/axle-model.ts'
 import { CardanBenchModel, type BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import type { CarRecord } from '../../../vehicle/car.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
@@ -45,7 +46,6 @@ import './differential.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const CAR_ID = DIFFERENTIAL_PAGE_CAR;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** Below this width a demonstration closes the article, so the card does not cover the axle. */
 const DEMO_WITH_ARTICLE = 1800;
@@ -292,7 +292,7 @@ export class DifferentialSection implements Section {
     this.axle = null;
     this.bench = null;
     this.buildModel();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
@@ -301,7 +301,7 @@ export class DifferentialSection implements Section {
   }
 
   private buildModel(): void {
-    const phone = window.innerWidth <= PHONE;
+    const phone = phoneLayout();
     if (this.scene === 'axle') {
       const model = new AxleModel(this.car, this.driveCar, { quality: phone ? 'low' : 'high' });
       this.ctx.stage.setModel(model, { home: HOME_AXLE, fitScale: phone ? FIT_PHONE : FIT });
@@ -386,7 +386,7 @@ export class DifferentialSection implements Section {
     this.el('gbf-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -446,7 +446,7 @@ export class DifferentialSection implements Section {
     // The address names the bench while the cardan's demonstration plays on it.
     this.ctx.router.replace({ query: { ...this.ctx.router.current.query, v: id === 'cardan' ? 'cardan' : null } });
     // The figures are half of the demonstration and the axle the other half: the article gives way where room is short.
-    if (window.innerWidth > PHONE) {
+    if (!phoneLayout()) {
       const { panels } = this.ctx;
       panels.setOpen('left', true);
       if (window.innerWidth < DEMO_WITH_ARTICLE) panels.setOpen('right', false);

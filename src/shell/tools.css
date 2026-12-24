@@ -62,7 +62,7 @@
   color: var(--bone-dim);
 }
 
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .tool-row:has(.time-what:not([hidden])) {
     row-gap: calc(var(--s-4) + var(--s-2));
   }
@@ -184,6 +184,10 @@
 .demo-menu {
   position: fixed;
   z-index: var(--z-sheet);
+  top: var(--menu-top, 120px);
+  max-height: calc(100dvh - var(--menu-top, 120px) - var(--s-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: var(--s-1) 0;
   list-style: none;
@@ -302,7 +306,7 @@ body.demo-open .parts-callout {
   opacity: 0.4;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* Three menu buttons in one row: «Вигляд ▾», «Швидкість ▾», «⋯ Інструменти»; each opens its group above the row. */
   .tool-row {
     padding: var(--s-1);
@@ -423,10 +427,30 @@ body.demo-open .parts-callout {
     right: 10px;
     width: auto;
     bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + var(--s-3));
+    /* The open cards reach up to the top bar, over the page's whole name, and no further: the list scrolls, the strip
+     * that closes it stays. */
+    max-height: calc(100dvh - var(--top-h) - var(--dash-h) - var(--tool-row-h, 52px) - var(--s-3));
+  }
+
+  .status-cards.expanded .status-list {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+
+  .status-list > .status-card {
+    flex: none;
+  }
+
+  /* Open, they lie over the page's name and its buttons: their words need a ground of their own. */
+  .status-cards.expanded :is(.status-card, .status-strip) {
+    background: var(--petrol-deep);
   }
 
   .status-strip {
     display: block;
+    flex: none;
     order: 2;
     min-height: 40px;
     padding: var(--s-2) var(--s-3);

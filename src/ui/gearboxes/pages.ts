@@ -118,6 +118,8 @@ export class GearboxPages implements Section {
     // before slowed down to by itself. Before it enters, so that it can open at a speed of its own.
     if (switched) this.ctx.time.restore();
     this.current!.page.enter(route, fromForPage);
+    // A page that mounted now laid itself out while it was not the section's page yet, over the usual dash.
+    if (fromForPage === null) this.ctx.panels.relayout();
     // Another page of the section offers its own time modes.
     if (switched) this.ctx.time.refresh();
   }

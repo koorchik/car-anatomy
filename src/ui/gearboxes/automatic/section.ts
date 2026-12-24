@@ -32,6 +32,7 @@ import { PLANETARY_PARTS } from '../../../scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel, type PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { beforeStartWords, readableDegreesPerSecond } from '../../../shell/time.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
@@ -59,7 +60,6 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 const PAGE_ID = 'automatic';
 /** The key context of this page (the shell's KeyMap): its own, so that the manual page's bindings never reach it. */
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.automatic;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front left and above, so the sets show one behind another. */
 const HOME: [number, number, number] = [-0.9, 0.45, 0.85];
@@ -389,7 +389,7 @@ export class AutomaticSection implements Section {
     this.model?.setView(view.mode);
     this.el('gba-slow-tool').hidden = time.mode !== 'slow';
     this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
@@ -399,8 +399,8 @@ export class AutomaticSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new PlanetaryModel(this.box, { quality: window.innerWidth <= PHONE ? 'low' : 'high', converter: true });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new PlanetaryModel(this.box, { quality: phoneLayout() ? 'low' : 'high', converter: true });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -513,7 +513,7 @@ export class AutomaticSection implements Section {
     this.el('gba-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -767,7 +767,7 @@ export class AutomaticSection implements Section {
   private startDemo(): void {
     this.demo = { steps: matrixSteps(this.box), at: 0 };
     // The lever diagram is half of the demonstration: open it where there is room.
-    if (window.innerWidth > PHONE && !this.ctx.panels.isOpen('left')) {
+    if (!phoneLayout() && !this.ctx.panels.isOpen('left')) {
       this.ctx.panels.setOpen('left', true);
       if (window.innerWidth < BOTH_PANELS) this.ctx.panels.setOpen('right', false);
       this.ctx.panels.relayout();

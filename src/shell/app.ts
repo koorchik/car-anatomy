@@ -6,6 +6,7 @@
 import './shell.css';
 import './regions.css';
 import './tools.css';
+import './phone.css';
 import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
@@ -28,6 +29,8 @@ import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, type 
 import { NotFound } from './not-found.ts';
 import { ParamsSheet } from './params-sheet.ts';
 import { partUi } from './part-ui.ts';
+import { watchBar } from './low-bar.ts';
+import { lowLayout, phoneLayout } from './phone.ts';
 import type { SectionEntry } from './registry.ts';
 import { router, type Router } from './router.ts';
 import { parseRoute, type Route } from './routes.ts';
@@ -55,9 +58,6 @@ declare global {
     };
   }
 }
-
-/** Below this width the side panels are sheets over the stage. */
-const PHONE_WIDTH = 860;
 
 /** A section that takes longer than this to load shows that it is loading. */
 const LOADING_DELAY_MS = 150;
@@ -168,7 +168,7 @@ export class Shell {
       root.innerHTML = `<div class="no-webgl"><p>${t('Ця сторінка показує двигуни у 3D, а браузер не зміг увімкнути WebGL. Спробуй увімкнути апаратне прискорення або відкрий сторінку в іншому браузері.')}</p></div>`;
       throw error;
     }
-    const small = window.innerWidth <= PHONE_WIDTH;
+    const small = phoneLayout();
     this.open = { right: !small, left: !small };
     this.wasSmall = small;
 
@@ -193,7 +193,7 @@ export class Shell {
       },
       reveal: (side) => {
         const other = side === 'right' ? 'left' : 'right';
-        const over = window.innerWidth <= PHONE_WIDTH && this.open[other];
+        const over = phoneLayout() && this.open[other];
         if (this.open[side] && !over) return;
         this.open[side] = true;
         if (over) this.open[other] = false;
@@ -303,7 +303,7 @@ export class Shell {
       this.relayout();
       // A panel closing under the keyboard's focus hands it to the button that brings the panel back.
       if (!open && hadFocus) {
-        const back = side === 'right' ? (window.innerWidth <= PHONE_WIDTH ? elements.panelOpen : elements.panelToggleClosed) : elements.resultsOpen;
+        const back = side === 'right' ? (phoneLayout() ? elements.panelOpen : elements.panelToggleClosed) : elements.resultsOpen;
         if (!back.hidden) back.focus();
       }
     };
@@ -365,6 +365,7 @@ export class Shell {
     router.owner = section.id;
     this.show(section);
     new ResizeObserver(() => this.relayout()).observe(this.root);
+    watchBar(this.elements.topBar);
     // On a phone the scale bar stands under the page's title block, whose height each page's buttons, cars and chips
     // decide (a variant list, the way back to the car, a row of demonstrations): a fixed place crossed them.
     // The status cards keep clear of it too, where the stage is too narrow for both side by side.
@@ -700,8 +701,8 @@ export class Shell {
     if (!section) return;
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const small = width <= PHONE_WIDTH;
-    // Crossing the phone width: a side panel would otherwise become a sheet covering the model.
+    const small = phoneLayout(width, height);
+    // Crossing into the phone layout or out of it: a side panel would otherwise become a sheet covering the model.
     if (small !== this.wasSmall) {
       this.wasSmall = small;
       this.open.right = !small;
@@ -751,11 +752,13 @@ export class Shell {
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
     this.nav.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
-    const toolsH = el.tools.offsetHeight + 8;
-    // On a phone a designer's title block carries the design's line and figures too, except over an open sheet.
-    const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 ? 130 : 90) : 60;
+    // A phone held sideways has the row beside the page's navigation instead (phone.css), and its name in the bar.
+    const low = lowLayout(width, height);
+    const toolsH = low ? 0 : el.tools.offsetHeight + 8;
+    // On an upright phone a designer's title block carries the design's line and figures too, except over an open sheet.
+    const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 && !low ? 130 : 90) : 60;
     const topH = Math.max(titleH, sizes.cover?.top ?? 0);
-    const bottomH = Math.max(covered, sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
+    const bottomH = Math.max(covered, sizes.dash + (low ? 8 : small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
     this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);

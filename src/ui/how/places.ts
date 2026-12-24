@@ -5,7 +5,8 @@
 
 import * as THREE from 'three';
 import type { CarAssembly } from '../../scene/car/assembly.ts';
-import { drawCalls, drawn, LEFT_OUT_LAYER } from '../../scene/car/detail.ts';
+import { drawCalls, LEFT_OUT_LAYER } from '../../scene/car/detail.ts';
+import { drawnTriangles, PHONE_TRIANGLES } from '../../scene/car/phone-room.ts';
 import { PHONE_DRAWS } from '../../scene/car/road-look.ts';
 import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
 import { POWER } from '../../scene/palette.ts';
@@ -61,9 +62,6 @@ export const ROAD_ROOM = { draws: 10, triangles: 12_000 } as const;
 const WHOLE_ROOM = { draws: 0, triangles: 4_000 } as const;
 /** Lines and coolers a phone gives for the light on the crankshaft, where they are enough; a car without its exhaust would lose more by it. */
 const FOR_THE_CRANK: readonly CarSystem[] = ['fuel', 'cooling', 'air'];
-
-/** The triangles a phone may draw in the overview (the whole-car plan), here of the whole model, however the visitor turns it. */
-export const PHONE_TRIANGLES = 300_000;
 
 /** How close two parts of one cylinder stand along the crank, scene units (its bore is just under one). */
 const SAME_CYLINDER = 0.55;
@@ -182,16 +180,4 @@ function bringBack(model: CarAssembly): void {
     o.layers.set(0);
     delete o.userData.untold;
   });
-}
-
-/** Triangles of what is drawn now, for the budget. */
-export function drawnTriangles(root: THREE.Object3D): number {
-  let n = 0;
-  root.traverse((o) => {
-    const mesh = o as THREE.InstancedMesh;
-    if (!mesh.isMesh || !drawn(mesh)) return;
-    const { index, attributes } = mesh.geometry;
-    n += ((index ? index.count : attributes.position!.count) / 3) * (mesh.isInstancedMesh ? mesh.count : 1);
-  });
-  return Math.round(n);
 }

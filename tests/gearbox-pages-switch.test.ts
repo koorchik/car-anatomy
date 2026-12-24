@@ -11,6 +11,8 @@ import type { SectionContext } from '../src/shell/section.ts';
 
 /** What the shell holds for the section now: the last value each page or the section set. */
 const shell = { title: null as unknown, frame: null as unknown, explode: null as unknown };
+/** The height of the dash the shell last framed the model over. */
+let framedOver: number | null = null;
 
 /** A stand-in for a page on the shared frame: it sets the shell's state as it mounts and as it comes back. */
 class FramedPage {
@@ -58,7 +60,7 @@ class OwnPage {
   leave(): void {}
   frame(): void {}
   layout(): never {
-    return {} as never;
+    return { dash: 176 } as never;
   }
   time(): never {
     return { modes: ['real'] } as never;
@@ -85,12 +87,12 @@ const told: Array<Promise<unknown>> = [];
 /** A slot that only counts: the stand-in pages put nothing in. */
 const slot = () => ({ parent: {} as HTMLElement, add: () => undefined });
 
-function context(): SectionContext {
+function context(layout: () => { dash: number }): SectionContext {
   return {
     slots: { backdrop: slot(), actions: slot(), title: slot(), tools: slot(), status: slot(), panel: slot(), results: slot(), dash: slot(), afterDash: slot(), root: {} },
     tools: { explode: (on: unknown) => (shell.explode = on), add: () => undefined, addSpeed: () => undefined },
     title: { set: (model: unknown) => (shell.title = model) },
-    panels: { frame: (spec: unknown) => (shell.frame = spec) },
+    panels: { frame: (spec: unknown) => (shell.frame = spec), relayout: () => (framedOver = layout().dash) },
     demos: { offer: () => undefined },
     keys: { use: () => undefined },
     time: { refresh: () => undefined, restore: () => undefined },
@@ -110,8 +112,9 @@ describe('going from one gearbox page to another', () => {
     shell.title = shell.frame = shell.explode = null;
     told.length = 0;
     network.down = false;
+    framedOver = null;
     pages = new GearboxPages();
-    pages.mount(context());
+    pages.mount(context(() => pages.layout({} as never)));
   });
 
   it('keeps the title and the panels a page sets as it mounts after another page', async () => {
@@ -155,5 +158,13 @@ describe('going from one gearbox page to another', () => {
     pages.enter(automatic, automatic);
     await loaded();
     expect(pages.page).toBeInstanceOf(OwnPage);
+  });
+
+  it('frames the model over the dash of a page that came with its own chunk, after the shell had laid the section out', async () => {
+    // The shell lays the section out as it shows it, while the page's code is still on its way: over the usual dash.
+    pages.enter(automatic, null);
+    expect(pages.layout({} as never).dash).toBe(212);
+    await loaded();
+    expect(framedOver).toBe(176);
   });
 });

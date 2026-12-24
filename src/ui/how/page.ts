@@ -20,6 +20,7 @@
 // layout frames the whole car again (Stage.resize), which between two steps would be a jump.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
+import { lowLayout, narrowStage } from '../../shell/phone.ts';
 import { t } from '../../i18n/t.ts';
 import { allLabel } from '../../shell/catalogue-table.ts';
 import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
@@ -432,7 +433,7 @@ export class HowPage {
   /** The car on the stage at the step shown: whole first for a visitor who comes to the route, then the flight. */
   private stand(): void {
     const scene = this.scene!;
-    scene.layout(this.small);
+    scene.layout(this.small, narrowStage());
     scene.enter(!this.opened, HOW_STEPS[this.at]!);
     scene.show(HOW_STEPS[this.at]!, this.opened ? 0 : undefined);
     this.opened = true;
@@ -495,13 +496,15 @@ export class HowPage {
   layout(viewport: Viewport): PanelSizes {
     this.small = viewport.small;
     if (this.shown) this.ctx.stage.setShadows(!viewport.small);
-    this.scene?.layout(viewport.small);
+    this.scene?.layout(viewport.small, narrowStage(viewport.width, viewport.height));
     this.measure();
-    // What stands on the dash of another page (the row of tools, the scale) stands on the sheet here.
-    const dash = viewport.small && this.shown ? this.card.offsetHeight : 0;
-    // The car is framed beside the card on a wide screen, and under the TitleBlock on a phone.
+    // What stands on the dash of another page (the row of tools, the scale) stands on the sheet here. The car is framed
+    // beside the card on a wide screen and on a phone held sideways, and under the TitleBlock over the sheet on an
+    // upright phone.
+    const sheet = viewport.small && !lowLayout(viewport.width, viewport.height);
+    const dash = sheet && this.shown ? this.card.offsetHeight : 0;
     const title = this.ctx.slots.title.parent.getBoundingClientRect().bottom;
-    const cover = !this.shown ? undefined : viewport.small ? { top: title } : { left: this.card.getBoundingClientRect().right };
+    const cover = !this.shown ? undefined : sheet ? { top: title } : { left: this.card.getBoundingClientRect().right };
     return { right: PANEL_W, left: 0, dash, cover, rightLabel: t('Про маршрут') };
   }
 

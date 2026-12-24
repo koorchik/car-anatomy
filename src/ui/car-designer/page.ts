@@ -39,6 +39,7 @@ import { compareMetrics, type Metric } from '../../shared/sensitivity-core.ts';
 import { DesignAddress } from '../widgets/design-address.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
+import { narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { isDriveRoute } from '../car/overview-cars.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
@@ -66,8 +67,6 @@ const DRIVE_PROBLEM = {
   gearbox: () => t('Поїхати не можна: водій прямої ще не вміє перемикати таку коробку.'),
 } as const;
 
-/** The shell's phone width (src/shell/app.ts): at or below it the panels are sheets with their own buttons. */
-const PHONE_WIDTH = 860;
 const PANEL_CLOSED = 'panel-closed';
 
 /** Every donor is framed for the longest of them, so cars opened one after another show true size. */
@@ -240,7 +239,7 @@ export class CarDesignerPage {
     this.borrowed.push(
       this.borrow(() => document.title, (v) => (document.title = v), t('Зібрати авто. Анатомія авто')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), this.small ? FIT.phone : FIT.wide),
+      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), narrowStage() ? FIT.phone : FIT.wide),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     );
@@ -263,7 +262,7 @@ export class CarDesignerPage {
     // a page that closed it (the gearbox designer below 1280 px does) must not take them away here. On a phone the
     // panels are sheets over the car, and a sheet left open by the page before (a unit's designer) would hide the car
     // the visitor came back to see.
-    if (window.innerWidth > PHONE_WIDTH) panels.setOpen('left', true);
+    if (!phoneLayout()) panels.setOpen('left', true);
     else for (const side of ['left', 'right'] as const) panels.setOpen(side, false);
     panels.relayout();
   }
@@ -535,7 +534,7 @@ export class CarDesignerPage {
     // setModel disposes the assembly it replaces; releasing it first would leave its geometry on the GPU.
     this.model = model;
     this.rebuilds++;
-    stage.fitScale = this.small ? FIT.phone : FIT.wide;
+    stage.fitScale = narrowStage() ? FIT.phone : FIT.wide;
     stage.setModel(model, { home: HOME, frameScale: LONGEST_M / p.car.dimensions!.lengthM, keepCamera: !first, keepScale: !first });
     model.setView(view.mode);
     if (this.explode) model.setExplode(this.explode);
@@ -584,7 +583,7 @@ export class CarDesignerPage {
     this.small = viewport.small;
     if (this.shown) {
       this.ctx.stage.setShadows(!viewport.small);
-      this.ctx.stage.fitScale = viewport.small ? FIT.phone : FIT.wide;
+      this.ctx.stage.fitScale = narrowStage(viewport.width, viewport.height) ? FIT.phone : FIT.wide;
     }
     // The shared frame's sizes (panels.ts), which the shell applies once the section's words have come.
     return { right: PANEL_RIGHT_W, left: PANEL_LEFT_W, dash: 0, rightLabel: t('Параметри') };

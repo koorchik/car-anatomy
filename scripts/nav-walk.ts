@@ -10,6 +10,7 @@
 import { join, resolve } from 'node:path';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { launchChrome, openTab, sleep } from './cdp.ts';
+import { phoneLayout } from '../src/shell/phone.ts';
 
 const options = { url: 'http://127.0.0.1:5200/', port: 0, chrome: process.env.CHROME ?? 'google-chrome', size: '1440x900', lang: 'uk' };
 const wanted: string[] = [];
@@ -60,7 +61,7 @@ try {
     const pages = [...new Set(items.flatMap((item) => [item.href, ...item.variants.map((v) => v.href)]))];
     const tab = await openTab(browser.cdp);
     const read = async (): Promise<Shown | null> => (await tab.send<{ result: { value?: Shown | null } }>('Runtime.evaluate', { expression: PROBE, returnByValue: true })).result.value ?? null;
-    await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 860 });
+    await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: phoneLayout(width, height) });
     await tab.send('Page.navigate', { url: new URL(`?lang=${options.lang}${pages[0]}`, options.url).href });
     for (let i = 0; i < 100 && !(await read()); i++) await sleep(250);
     await sleep(2000);

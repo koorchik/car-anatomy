@@ -12,6 +12,7 @@ import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import { EDL_THRESHOLD } from '../../../drivetrain/control/brakes.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { esc, num, pct } from '../words.ts';
@@ -53,9 +54,6 @@ const heatRow = (id: 'heat' | 'car', label: string): string => `<div class="dlp-
         <span>${label}</span><b id="dlp-ice-${id}-kj"></b>
         <span class="dlp-ice-bar" aria-hidden="true"><i data-part="${id}" id="dlp-ice-${id}-bar"></i></span>
       </div>`;
-
-/** From this width down the page is laid out for a phone (the shell's breakpoint). */
-const PHONE = 860;
 
 export class IceScene implements LayoutScene {
   readonly id = 'ice' as const;
@@ -366,7 +364,7 @@ export class IceScene implements LayoutScene {
       if (this.result.textContent !== said) {
         this.result.textContent = said;
         // The sheet of a phone grew with the words: the car is framed over it anew. Not back again, or it would jump.
-        const px = window.innerWidth <= PHONE ? this.result.offsetHeight : 0;
+        const px = phoneLayout() ? this.result.offsetHeight : 0;
         if (px > this.resultPx) {
           this.resultPx = px;
           host.ctx.panels.relayout();

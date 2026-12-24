@@ -36,6 +36,7 @@ import { KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
 import { balanceLegendHtml } from './balance-legend.ts';
 import { balanceNotesHtml } from './balance-notes.ts';
+import { narrowStage } from '../../shell/phone.ts';
 import { cardReachPx, type BrakeScene, type SceneHost } from './scene.ts';
 import { factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, VALVES, type BrakeSetup, type SetupNumber, type ValveKind } from './setup.ts';
 import { axleName, inG, num, pct, surfaceName, valveName } from './words.ts';
@@ -229,7 +230,7 @@ export class BalanceScene implements BrakeScene {
     this.wheelRadiusM = (radii.front + radii.rear) / 2;
     this.model = new BalanceModel(host.car, this.brakes, { phone: host.phone });
     // From the right side, a little above: both axles with their arrows, the nose to the right.
-    host.show(this.model, { home: [0.94, 0.36, -0.2], fitScale: host.phone ? 0.98 : 0.8 });
+    host.show(this.model, { home: [0.94, 0.36, -0.2], fitScale: narrowStage() ? 0.98 : 0.8 });
     this.demandG = 0;
     this.pitch = 0;
     // Of its own car, and the shared ones.
