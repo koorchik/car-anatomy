@@ -56,11 +56,11 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
       'teeth-break',
       rel.verdict === 'doomed' && rel.worst.id === 'teeth' ? 'fatal' : 'warning',
       t('Зубцям {gear}-ї передачі цього забагато', { gear: weakest.gear }),
-      t('Пара {teeth} навантажена на {pct}% від межі. Зубці реконструйовано, тож це лише порядок величини, але такий запас серійна коробка навряд чи має.', { teeth: pair(weakest.weakest.teeth), pct: n0(weakest.bending * 100) }),
+      t('Пара {teeth} навантажена на {pct}% від межі. Розміри зубців реконструйовано, тож це лише порядок величини, але такий запас серійна коробка навряд чи має.', { teeth: pair(weakest.weakest.teeth), pct: n0(weakest.bending * 100) }),
       teethFix(perf, weakest.gear),
     );
   } else if (weakest && weakest.weakest && guess(weakest.gear) && Math.max(weakest.bending, flank.contact) > OVER_LOAD) {
-    add('teeth-guess', 'note', t('Запас зубців відомий лише приблизно'), t('Виробник не публікує зубців і ширин цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct}%, але до {spread}% це може бути похибка реконструкції, а не слабка коробка.', {
+    add('teeth-guess', 'note', t('Запас зубців відомий лише приблизно'), t('Виробник не публікує всіх розмірів зубців цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct}%, але до {spread}% це може бути похибка реконструкції, а не слабка коробка.', {
       pct: n0(Math.max(weakest.bending, flank.contact) * 100), spread: n0(RECONSTRUCTED_SPREAD * 100),
     }));
   } else if (weakest && weakest.bending > OVER_LOAD && weakest.weakest) {

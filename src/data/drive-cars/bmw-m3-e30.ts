@@ -1,10 +1,10 @@
 // BMW M3 E30 (European car without a catalytic converter): its drivetrain beyond the shared car record.
 //
-// Final drive 3.25 and the ZF plate limited-slip differential with a 25 % locking value: Wikipedia, auto motor und
-// sport's test and m3-klassik.de (secondary). BMW's parts catalogue (ETK, as bmwfans.info mirrors it, read at stage
+// Final drive 3.25, 39 : 12, hypoid, with a plate limited-slip differential, and a 228 mm clutch disc under a diaphragm
+// spring: BMW Motorsport's FISA homologation forms A-5327 (art. 605) and N-5327 (art. 602) of the M3 (primary). They
+// give no locking value, inner diameter or clamp force. BMW's parts catalogue (ETK, as bmwfans.info mirrors it, read at stage
 // K6b) confirms both for the European M3 S14: "Exch. final drive with differential, I=39:12=3,25", type 188, and the
-// limited-slip unit "25%". So the teeth are 12 on the pinion and 39 on the crown wheel; that BMW rear axles are hypoid
-// is not in the catalogue. The coast locking value is taken equal to the drive one. The differential's outputs sit on
+// limited-slip unit "25%". The coast locking value is taken equal to the drive one. The differential's outputs sit on
 // the rear axle line (wheelbase 2562 mm, Wikipedia) about 0.16 m off the centre line at wheel-centre height, an
 // estimate. Since stage C8a the propshaft starts where the overview's car puts the gearbox's output flange (the
 // engine at the record's crankFront, the Getrag 265 model bolted to it: 0.976 m behind the front axle, 0.38 m up),
@@ -20,7 +20,7 @@
 // 30 × 55 mm ball bearing in a rubber mount), a universal joint behind the bearing, the rear tube and a second
 // universal joint whose flange bolts to the pinion with four M10 bolts; the whole shaft 8.5 kg up to 09/1987. The
 // halfshafts ("output shaft", 6.3 kg each) have a constant-velocity joint at each end. The sizes are estimates until
-// a workshop manual gives them: a 228 mm dry disc (the default of elements.ts); the tubes as one steel tube of
+// a workshop manual gives them: the disc's inner diameter, two thirds of the outer; the tubes as one steel tube of
 // 70 × 1.6 mm, the flex disc at 5 kN·m/rad (research §3.2: "much softer than the tube, a few kN·m/rad");
 // halfshafts as 24 mm steel between joint centres 0.47 m apart (from the differential output 0.16 m off the centre
 // line to an outer joint 0.08 m inboard of the wheel centre at half the 1424 mm track); a 15″ wheel with its tyre,

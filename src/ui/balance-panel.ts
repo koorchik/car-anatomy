@@ -7,12 +7,13 @@ import { engineById, pageChoices } from '../data/engines.ts';
 import { DEFAULT_DESIGN } from '../designer/design.ts';
 import { reciprocatingMass } from '../designer/physics.ts';
 import { BalanceForces, arrowScale, atRpm, massesOf, roughly, type BalanceMasses, type OrderResidual } from '../engine/balance-forces.ts';
-import { BalancePhasors, type BalanceView, type ElementKind, type PhasorView } from '../engine/balance-phasors.ts';
+import { BalancePhasors, openingView, type BalanceView, type ElementKind, type PhasorView } from '../engine/balance-phasors.ts';
 import { buildEngine, type Engine } from '../engine/kinematics.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { BalanceOverlay, FORCE_COLORS, colorOf } from '../scene/balance-arrows.ts';
 import type { EngineModel } from '../scene/model-types.ts';
+import { phoneLayout } from '../shell/phone.ts';
 import type { ViewControl } from '../shell/section.ts';
 import { DiagramSheet, ForceDiagram } from './balance-diagram.ts';
 import { forcesToggle } from './forces-toggle.ts';
@@ -36,8 +37,8 @@ const KIND_WORDS: Record<ElementKind, string> = {
   shaft: t('балансирні вали'),
 };
 
-/** The visitor's choice, kept from engine to engine. Counterweights and shafts are on, as the engine is built. */
-const chosen: { view: BalanceView; counterweights: boolean; shafts: boolean } = { view: 'order1', counterweights: true, shafts: true };
+/** The visitor's choice, kept from engine to engine; no view until one is chosen. Counterweights and shafts are on, as the engine is built. */
+const chosen: { view: BalanceView | null; counterweights: boolean; shafts: boolean } = { view: null, counterweights: true, shafts: true };
 
 const pageScales = new Map<string, number>();
 
@@ -105,6 +106,8 @@ export class BalancePanel {
   private forces: BalanceForces | null = null;
   private phasors: BalancePhasors | null = null;
   private overlay: BalanceOverlay | null = null;
+  /** The view of this engine until the visitor chooses one (openingView). */
+  private opening: BalanceView = 'order1';
   private readonly view: ViewControl | null;
   /** The forces put the model in X-ray, and no view has been chosen since: switching them off goes back. */
   private xrayed = false;
@@ -117,6 +120,8 @@ export class BalancePanel {
   /** What shareStage watches, let go when it is called again with another list. */
   private sharing: { disconnect(): void }[] = [];
   private on = false;
+  /** Told when the arrows switch on or off, by the switch or by the card: the page writes it into the address. */
+  changed: () => void = () => {};
   /** The card is redrawn with each engine and set of layers, and must not fold the note back up. */
   private noteOpen = false;
   /** Speed of the last frame, and the one the figures were last written for. */
@@ -186,7 +191,7 @@ export class BalancePanel {
       const nameRight = name?.getBoundingClientRect().right ?? stage.left;
       const topH = parseFloat(getComputedStyle(this.stageBox).getPropertyValue('--top-h')) || 0;
       const fullBottom = stage.top + topH + 8 + this.fullHeight;
-      const compact = window.innerWidth <= 860 || stage.right - CARD_GAP - CARD_W < nameRight + 12 || fullBottom + 8 > this.room();
+      const compact = phoneLayout() || stage.right - CARD_GAP - CARD_W < nameRight + 12 || fullBottom + 8 > this.room();
       this.card.classList.toggle('compact', compact);
       this.publish();
     };
@@ -279,6 +284,7 @@ export class BalancePanel {
     this.refit();
     if (on && !this.overlay) this.build();
     if (this.overlay) this.overlay.group.visible = on;
+    if (on !== was) this.changed();
   }
 
   /** The whole model would hide the arrows inside it: they show in X-ray unless the visitor chooses otherwise. */
@@ -305,11 +311,11 @@ export class BalancePanel {
     }
   }
 
-  /** The view the visitor chose, or the first this engine has: a rotary has only its turning masses. */
+  /** The view the visitor chose, or the one that says what this engine leaves: a rotary has only its turning masses. */
   private currentView(): PhasorView | null {
     const ph = this.phasors;
     if (!ph) return null;
-    const view = ph.views.includes(chosen.view) ? chosen.view : ph.views[0]!;
+    const view = chosen.view && ph.views.includes(chosen.view) ? chosen.view : this.opening;
     return ph.view(view, { counterweights: chosen.counterweights, shafts: chosen.shafts });
   }
 
@@ -369,6 +375,7 @@ export class BalancePanel {
     if (!this.engine || !this.model) return;
     this.forces = new BalanceForces(this.engine, massesOf(this.engine.spec));
     this.phasors = new BalancePhasors(this.forces);
+    this.opening = openingView(this.phasors);
     this.overlay = new BalanceOverlay(this.phasors, this.scale);
     this.model.mounted.add(this.overlay.group);
     this.applyView();

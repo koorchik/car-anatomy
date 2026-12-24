@@ -3,6 +3,7 @@
 // places on `from === null` alone came from the menu without its body class, its panels and its keys, with the 3D
 // stage's hints over the race. The DOM here is a stand-in that answers everything; the pictures are not drawn.
 
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseRoute } from '../src/shell/routes.ts';
 import type { SectionContext } from '../src/shell/section.ts';
@@ -30,7 +31,7 @@ function element(): HTMLElement {
 }
 
 const body = element();
-/** The body's own inline properties, kept: what the section leaves there is what the next one is laid out by. */
+/** The body's own inline properties, kept: the section writes none, for what it left there the next one would be laid out by. */
 const inline = new Map<string, string>();
 Object.assign(body.style, {
   setProperty: (name: string, value: string) => void inline.set(name, value),
@@ -66,7 +67,7 @@ describe('coming to the comparison', () => {
   const engines = parseRoute('#/engines/v8-cross');
   let section: InstanceType<typeof DrivetrainsSection>;
 
-  const there = (): boolean => body.className === 'section-drivetrains' && shell.keys.includes('drivetrains') && shell.title === 'Хто рушить першим';
+  const there = (): boolean => body.className === 'section-drivetrains' && shell.keys.includes('drivetrains') && shell.title === 'Передній, задній чи повний: хто рушить першим';
 
   beforeEach(() => {
     Object.assign(shell, { keys: [], frames: 0, suspended: 0, title: '' });
@@ -87,12 +88,13 @@ describe('coming to the comparison', () => {
     expect(shell.suspended).toBe(2);
   });
 
-  it('takes the height of its dash away with it: a page without a dash, such as the car overview, keeps the whole height', () => {
+  it("asks for its dash's height and leaves the writing of it to the shell", () => {
     section.enter(here, engines);
-    section.layout({ width: 1440, height: 900, small: false });
-    expect(inline.get('--dash-h')).toBe('168px');
+    expect(section.layout({ width: 1440, height: 900, small: false }).dash).toBe(168);
+    expect(section.layout({ width: 390, height: 844, small: true }).dash).toBe(176);
+    expect([...inline]).toEqual([]);
     section.leave();
-    expect(inline.has('--dash-h')).toBe(false);
+    expect([...inline]).toEqual([]);
   });
 
   it('gives the lanes of a narrow desktop their room: the left panel gives way to the right one', () => {
@@ -113,5 +115,15 @@ describe('coming to the comparison', () => {
     section.enter(parseRoute('#/drivetrains?c=bmw-m3-e30'), here);
     expect(shell.frames).toBe(1);
     expect(there()).toBe(true);
+  });
+});
+
+describe("the dash's height on the body", () => {
+  // A page that wrote it itself gave its own height back on leaving, and the car's overview after it stood over an empty
+  // band. The shell alone writes it, from what the page's layout() says (src/shell/app.ts).
+  it('is written by no page', () => {
+    const files = readdirSync('src/ui', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((f) => /setProperty\('--dash-h'/.test(readFileSync(`src/ui/${f}`, 'utf8')))).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 // The drivetrains as the shell walks them (src/shell/catalogue.ts): a layout an item, shown on the car that stands for
 // it, in the plan's two groups, one driven axle and both. An item opens its layout's page; one whose page is still to
 // come opens the comparison with its car. The other cars of a layout are its variants (layout-cars.ts). ← → and the
-// variants' chips keep the road there and the scene here. Pure and without Three.js: the home page counts from it.
+// variants' chips keep the tyres, the road there and the scene here. Pure and without Three.js: the home page counts from it.
 
 import { carBodyById } from '../../data/car-bodies.ts';
 import { LAYOUT_PAGES, layoutLabel, layoutOfCar, layoutPage, type DriveLayoutId, type DriveLayoutPage, type J1952 } from '../../data/drive-layouts.ts';
@@ -13,6 +13,7 @@ import { layoutGlyph } from './glyph.ts';
 import { carLine, layoutCardLinks, layoutVariants, locateLayout } from './layout-cars.ts';
 import { layoutHref, layoutOfRoute, layoutOpen } from './pages.ts';
 import { compareCarOf, raceOf } from './race.ts';
+import { layoutShort } from './short-names.ts';
 import { groupName, j1952Name, laneName, num, weightPct } from './words.ts';
 
 /** The comparison's address for a car. */
@@ -41,9 +42,13 @@ const itemOf = (page: DriveLayoutPage): CatalogueItem => ({
   id: page.id,
   href: layoutItemHref(page.id),
   title: () => layoutLabel(page.id),
+  short: () => layoutShort(page.id),
   group: () => groupName(page.group),
   variants: layoutVariants(page),
 });
+
+/** Every car a layout's page shows, as the other sections count their variants. */
+const countOf = (pages: readonly DriveLayoutPage[]): number => shownOf(pages).reduce((n, page) => n + Math.max(1, layoutVariants(page).length), 0);
 
 const withClass = (text: string, j1952: J1952 | null): string => (j1952 ? `${text} · ${j1952Name(j1952)}` : text);
 
@@ -58,6 +63,7 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
     either: () => t('Попередній або наступний привід'),
     other: () => t('інший привід'),
     about: () => t('Про привід'),
+    variants: () => t('Авто'),
   },
   items: () => shownOf(pages).map(itemOf),
   locate: (route: Route) => {
@@ -65,18 +71,30 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
     if (route.page === 'compare') return { item: layoutOfCar(compareCarOf(route.query))!.id };
     return route.page === 'catalogue' ? locateLayout(route, pages) : null;
   },
-  // Every car a layout's page shows, as the other sections count their variants.
-  count: () => shownOf(pages).reduce((n, page) => n + Math.max(1, layoutVariants(page).length), 0),
+  count: () => countOf(pages),
+  types: ({ n, of }) => {
+    const all = countOf(pages);
+    return all > of ? t('Тип {n} з {of} · усього авто {all}', { n, of, all }) : t('Тип {n} з {of}', { n, of });
+  },
   // A layout's page opens the designer on its own car, the comparison on the car it shows.
   designerHref: (route) => {
     if (route.section !== 'drivetrains' || route.page === 'designer') return null;
     const car = route.page === 'compare' ? compareCarOf(route.query) : layoutOfRoute(route, pages)?.car;
     return car === undefined ? '#/drivetrains/designer' : formatRoute({ section: 'drivetrains', page: 'designer', path: ['from', car], query: {} });
   },
-  keep: ['g', 's'],
+  keep: ['g', 's', 't'],
   table: async () => ({
     intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.'),
-    more: [{ href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') }],
+    more: [
+      { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') },
+      // The axle's gears and the shafts to them are a page of the gearboxes, and a visitor looks for them here.
+      { href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: ['differential'], query: {} }), title: t('Диференціал і кардан') },
+    ],
+    banner: {
+      href: '#/drivetrains/designer',
+      title: t('Сконструюй свій привід'),
+      text: t('Обери ведучі осі, муфти й самоблоки справжньому авто, а тоді подивись, як воно рушає на сухому, на снігу й на льоду.'),
+    },
     cards: shownOf(pages).map((page) => {
       const race = raceOf(page.car);
       const coupled = drivelineById(page.car)?.link?.kind === 'coupling';

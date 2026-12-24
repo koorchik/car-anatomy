@@ -22,11 +22,11 @@ import { LOCKED } from './solver.ts';
 const RPM = 30 / Math.PI;
 
 /**
- * Where the demonstration presses the gas, and how far, 0…1 [estimate: a sharp but not a full press; at 60 % the
- * Civic's and the 911's driven tyres spin in first, and a spinning wheel swings at another frequency than the shunt].
+ * Where the demonstration presses the gas, and how far, 0…1 [estimate: a sharp press that the driven tyres still hold in
+ * first. At 40 % the Civic's spin, and a spinning wheel swings at another frequency than the shunt].
  * @source gearboxes/shunt-press
  */
-export const SHUNT_TIP = { rpm: 2000, pedal: 0.4 } as const;
+export const SHUNT_TIP = { rpm: 2000, pedal: 0.33 } as const;
 const DEG = 180 / Math.PI;
 
 export interface ShuntOptions {

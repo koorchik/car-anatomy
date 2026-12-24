@@ -70,6 +70,13 @@ export function demoMenuHtml(list: readonly Pick<DemoEntry, 'id' | 'title' | 'st
     .join('');
 }
 
+/** A way on from the last step of a card. */
+export interface OnwardLink {
+  /** `#/…`, with whatever way back it carries. */
+  href: string;
+  label: string;
+}
+
 /** What a card of a step shows: a demonstration's, or a page whose steps are the page itself («How a car works»). */
 export interface StepCard {
   /** Over the step: the demonstration's name, the route's. */
@@ -83,6 +90,8 @@ export interface StepCard {
   text: string;
   /** Markup between what the step brings to try and the buttons: the route's ways to other kinds of the part. */
   more?: string;
+  /** Where the last step leads on, in place of a Next with nowhere to go; the first is the main one. */
+  onward?: readonly OnwardLink[];
   /** The buttons besides Back and Next: Close in the head, Again between them. A page's own steps have neither. */
   close?: boolean;
   again?: boolean;
@@ -92,11 +101,15 @@ export interface StepCard {
 export function stepCardHtml(card: StepCard): string {
   const { at, count } = card;
   const button = (move: DemoMove, label: string, off = false): string => `<button class="btn" type="button" data-demo-move="${move}"${off ? ' disabled' : ''}>${esc(label)}</button>`;
+  const onward = at === count - 1 ? card.onward : undefined;
+  const next = onward
+    ? onward.map(({ href, label }, i) => `<a class="btn${i === 0 ? ' primary' : ''}" href="${esc(href)}">${esc(label)}</a>`).join('')
+    : button('next', t('Далі'), at === count - 1);
   return `<header class="demo-card-head"><span class="demo-card-name">${esc(card.name)}<span class="demo-card-of"> · <span class="demo-card-count">${esc(card.counter)}</span></span></span>${card.close ? button('close', t('Закрити')) : ''}</header>
       <h3 class="demo-card-title">${esc(card.title)}</h3>
       <p class="demo-card-text">${esc(card.text)}</p>
       <div class="demo-card-extra"></div>
-      ${card.more ?? ''}<footer class="demo-card-foot">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${button('next', t('Далі'), at === count - 1)}</footer>`;
+      ${card.more ?? ''}<footer class="demo-card-foot${onward ? ' onward' : ''}">${button('prev', t('Назад'), at === 0)}${card.again ? button('again', t('Ще раз')) : ''}${next}</footer>`;
 }
 
 /** The card for step `at` of a demonstration. */
@@ -323,11 +336,11 @@ export class ShellDemos implements DemosControl {
     const button = document.querySelector<HTMLElement>('[data-action="demos"]');
     this.opener = (document.activeElement as HTMLElement | null) ?? button;
     menu.innerHTML = demoMenuHtml(this.list);
-    // Under the button, inside the window.
+    // Under the button, inside the window; a list longer than the room below scrolls (tools.css).
     const rect = button?.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, rect?.left ?? 18)}px`;
-    menu.style.top = `${(rect?.bottom ?? 120) + 4}px`;
     menu.hidden = false;
+    menu.style.left = `${Math.max(8, Math.min(rect?.left ?? 18, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.setProperty('--menu-top', `${(rect?.bottom ?? 120) + 4}px`);
     button?.setAttribute('aria-expanded', 'true');
     menu.querySelector<HTMLElement>('[data-demo]')?.focus();
   }

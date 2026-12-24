@@ -94,9 +94,24 @@ export const newGripLimit = (): GripLimit => ({ ayMax: 0, brakeMax: 0, driveMax:
  * `v`, accelerations `ax` (forward) and `ay` (left) and normal acceleration `n` (g, the road's vertical curvature and
  * downforce per kilogram), m/s², writes what the tyres allow at the wheel loads of that state. The lap solves for the
  * state whose own loads allow it, because the loads depend on the accelerations they allow.
+ *
+ * Wrappers stand one on another in any order (withTyreHeat, src/tyres/lap-heat.ts; a brake that fades). For that a
+ * wrapper starts from the model it wraps, `{ ...grip, limit }`, so whatever it does not know is passed on; one with an
+ * `at` of its own calls the wrapped model's from it.
  */
 export interface GripModel {
+  /**
+   * Which sample of the track the next limits are for, for a model whose grip depends on the place. simulateLap calls it
+   * before `limit` whenever it asks about another sample. A model without it has one grip all round.
+   */
+  at?(sample: number): void;
   limit(v: number, ax: number, ay: number, n: number, out: GripLimit): void;
+}
+
+/** A grip model that knows its two axles, so that a wrapper can change their friction before any limit is taken. */
+export interface AxleGripModel extends GripModel {
+  /** The friction of the front and the rear tyres from now on, over their own: 1 and 1 leave every limit to the bit. */
+  friction(front: number, rear: number): void;
 }
 
 export interface LapOptions {
@@ -151,14 +166,17 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
   const normal = (v: number, i: number): number => G + v * v * kappaV[i]! + aero * v * v;
   const grip = o.grip;
   const lim = newGripLimit();
+  /** One curvature at both samples, and a grip that is the same all round: the same answers there. */
+  const sameRoad = (i: number, j: number): boolean => !grip?.at && kappa[i] === kappa[j] && kappaV[i] === kappaV[j];
   const vLim = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     if (grip) {
       // The same curvature as the sample before (the track is arcs and straights): the same limit, worked out once.
-      if (i > 0 && kappa[i] === kappa[i - 1] && kappaV[i] === kappaV[i - 1]) {
+      if (i > 0 && sameRoad(i, i - 1)) {
         vLim[i] = vLim[i - 1]!;
         continue;
       }
+      grip.at?.(i);
       vLim[i] = gripCornerSpeed(grip, lim, kappa[i]!, (v) => normal(v, i), (v) => {
         pt.maxDrive(v, drive);
         return Math.min(dragForce(car, v), Math.max(0, drive.forceN)) / m;
@@ -192,6 +210,7 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
     const nv = normal(v, i);
     const drag = dragForce(car, v) / m;
     const force = Math.max(0, drive.forceN / m);
+    grip!.at?.(i);
     const excess = (ax: number): number => {
       grip!.limit(v, ax, ay, nv, lim);
       return Math.min(force, lim.driveMax) - drag - ax;
@@ -214,6 +233,7 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
    * at its limit the driven axle has little along the road, and lifting off would unload it past its peak across.
    */
   const gripBrakeInto = (vNext: number, i: number, vCap: number): number => {
+    grip!.at?.(i);
     const room = (u: number): number => {
       const decel = (u * u - vNext * vNext) / (2 * ds);
       const ay = u * u * kappa[i]!;
@@ -242,7 +262,6 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
   const memoV = grip ? new Float64Array(n).fill(NaN) : null;
   const memoCap = grip ? new Float64Array(n).fill(NaN) : null;
   const memoOut = grip ? new Float64Array(n) : null;
-  const sameRoad = (i: number, j: number): boolean => kappa[i] === kappa[j] && kappaV[i] === kappaV[j];
   let lastI = -1;
   const accelAt = (vi: number, i: number): number => {
     if (memoV![i] === vi) return memoOut![i]!;
@@ -326,6 +345,7 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
       trace.throttle[i] = 0;
       let most = m * mu * normal(vi, i);
       if (grip) {
+        grip.at?.(i);
         grip.limit(vi, ax, trace.ay[i]!, normal(vi, i), lim);
         most = m * lim.brakeMax;
       }

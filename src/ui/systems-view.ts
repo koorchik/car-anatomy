@@ -4,6 +4,7 @@
 import type { Engine } from '../engine/kinematics.ts';
 import { isDieselSystem } from '../engine/systems-spec.ts';
 import { LAYER_CODE } from './engines/chunks.ts';
+import { PHONE_QUERY } from '../shell/phone.ts';
 import { rowItems } from '../shell/tool-row.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
@@ -24,6 +25,8 @@ export interface SystemsHost {
   markers?(markers: CycleMarkers | null): void;
   /** After a layer was switched on or off, so the address can say which are on. */
   switched?(): void;
+  /** The layers' code is on its way: the page says so, and offers `retry` when it does not come. */
+  loading?(code: Promise<unknown>, retry: () => void): void;
   /**
    * Shows or hides the readout, for a page that holds it in a card of its own (a status card). Left out, the readout
    * element itself is shown and hidden.
@@ -44,7 +47,7 @@ const LAYERS: Array<{ id: LayerId; label: string; title: string }> = [
   { id: 'air', label: t('Повітря'), title: t('Повітря: фільтр, дросель, ресивер, патрубки, наддув') },
 ];
 
-/** Small pictures for the switches: a drop, a thermometer, a flame and gusts. Their text shows on wide stages only. */
+/** Small pictures for the switches, beside their names: a drop, a thermometer, a flame and gusts. */
 const ICONS: Record<LayerId, string> = {
   oil: '<path d="M8 1.6C6.4 4.2 3.8 7 3.8 10a4.2 4.2 0 0 0 8.4 0C12.2 7 9.6 4.2 8 1.6z"/>',
   coolant: '<path d="M6.4 2.6a1.6 1.6 0 0 1 3.2 0v6.6a3.2 3.2 0 1 1-3.2 0z"/>',
@@ -69,6 +72,19 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   if (text !== undefined) node.textContent = text;
   return node;
 };
+
+/** How far right the title block's words and buttons reach between two heights of the screen, px. */
+function titleRight(title: HTMLElement | null, top: number, bottom: number): number {
+  if (!title) return 0;
+  let right = title.getBoundingClientRect().left;
+  for (const el of title.querySelectorAll<HTMLElement>('h1, p, a, button')) {
+    // A line of words is as wide as its words, not as the block that holds it.
+    const words = document.createRange();
+    words.selectNodeContents(el);
+    for (const r of [...words.getClientRects(), ...(el.matches('a, button') ? [el.getBoundingClientRect()] : [])]) if (r.width > 0 && r.bottom > top && r.top < bottom) right = Math.max(right, r.right);
+  }
+  return right;
+}
 
 /** One layer's block in the readout. Built once; the numbers change in place. */
 interface Section {
@@ -100,6 +116,9 @@ export class SystemsView {
   private readonly reducedMotion: boolean;
   /** Whether the readout is in sight: a layer is on and shows. */
   private readoutShown = false;
+  /** Puts the switches in the row or at the stage's top right; the section asks after a layout, since a side panel that
+   * opens or closes moves them against the title block without changing any size observed here. */
+  place: () => void = () => undefined;
 
   constructor(tool: HTMLElement, readout: HTMLElement, host: SystemsHost) {
     this.tool = tool;
@@ -137,23 +156,53 @@ export class SystemsView {
     this.live.setAttribute('aria-live', 'polite');
     if (host.placeLive) host.placeLive(this.live);
     else readout.after(this.live);
-    // Where the row of view options has no room for the switches, they move to the top right of the stage, so the row
-    // keeps to one line. Whatever the row takes, the first-visit hint and the scale bar stay above it.
+    // Where the switches would add a line to the row of view options, they move to the top right of the stage: in one
+    // line beside the title block, or two by two where that is too wide. A row that takes a second line anyway keeps
+    // them on it, two by two if need be; only where neither fits do they stand without their names. Whatever the
+    // row takes, the first-visit hint and the scale bar stay above it.
     // The shell's tool row, whose groups dissolve into it on a desktop (tool-row.ts): the switches stand among its items.
     const row = tool.closest<HTMLElement>('.view-tools') ?? tool.parentElement;
     if (row && typeof ResizeObserver !== 'undefined') {
       const root = document.documentElement;
-      const phone = window.matchMedia?.('(max-width: 860px)');
+      const phone = window.matchMedia?.(PHONE_QUERY);
+      const title = document.querySelector<HTMLElement>('[data-region="title-block"]');
       const place = (): void => {
         const style = getComputedStyle(row);
+        // Measured in one line in the row, wherever they stand now.
+        tool.classList.remove('aside', 'pairs', 'bare');
         const others = rowItems(row).filter((c) => c !== tool && c.offsetParent !== null);
         const gap = parseFloat(style.columnGap) || 0;
         const needed = others.reduce((sum, c) => sum + c.offsetWidth + gap, tool.offsetWidth);
         // The row's backing takes its padding and border out of its width.
         const room = parseFloat(style.maxWidth) - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.borderLeftWidth) || 0) - (parseFloat(style.borderRightWidth) || 0);
-        const aside = !phone?.matches && needed > room;
-        tool.classList.toggle('aside', aside);
-        // The row's own --dash-h: the dyno sets a taller one on the body, which the root does not see.
+        // Whether they cost the row a line of its own, as they stand now, and not just the few pixels by which they are
+        // taller than their neighbours.
+        const addsLine = (): boolean => {
+          const height = row.offsetHeight;
+          tool.classList.add('aside');
+          const adds = height - row.offsetHeight > tool.offsetHeight / 2;
+          tool.classList.remove('aside');
+          return adds;
+        };
+        const meetsTitle = (): boolean => {
+          const box = tool.getBoundingClientRect();
+          return titleRight(title, box.top, box.bottom) + gap > box.left;
+        };
+        if (!phone?.matches && needed > room && addsLine()) {
+          tool.classList.add('aside');
+          if (meetsTitle()) tool.classList.add('pairs');
+          if (tool.classList.contains('pairs') && meetsTitle()) {
+            // A narrow window: two by two on the row's second line, else only the pictures, whose hints still name them.
+            tool.classList.remove('aside');
+            if (addsLine()) {
+              tool.classList.add('aside', 'bare');
+              tool.classList.remove('pairs');
+            }
+          }
+        }
+        const aside = tool.classList.contains('aside');
+        root.style.setProperty('--systems-aside-h', `${aside ? tool.offsetHeight : 0}px`);
+        // The row's own --dash-h: the shell writes it on the body, which the root does not see.
         const above = parseFloat(style.bottom) - parseFloat(style.getPropertyValue('--dash-h'));
         root.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
       };
@@ -162,6 +211,8 @@ export class SystemsView {
       observer.observe(root);
       // Hidden while another section is shown, the switches measure nothing; they place themselves again on coming back.
       observer.observe(tool);
+      if (title) observer.observe(title);
+      this.place = place;
     }
 
     try {
@@ -189,6 +240,8 @@ export class SystemsView {
     const flags = el('div', 'systems-flags');
     const warning = el('div', 'systems-warning');
     root.append(flags, warning);
+    // A finger has no hover: a tap opens the line the compact card cuts, and closes it again.
+    root.addEventListener('click', () => root.classList.toggle('open'));
     return { root, lines, gauge, flags, warning };
   }
 
@@ -221,12 +274,16 @@ export class SystemsView {
     this.lastText = 0;
   }
 
+  private readonly layersAgain = (): void => this.buildLayers();
+
   /** Loads the layers' code if need be and builds the layers of the model on stage. */
   private buildLayers(): void {
     const target = this.target;
     if (!target || this.layers) return;
     // Loaded the first time a layer is wanted, as most visits never switch one on; an address with `l=` starts it early.
-    void LAYER_CODE.load().then(({ SystemsLayers }) => {
+    const code = LAYER_CODE.load();
+    if (!LAYER_CODE.value) this.host.loading?.(code, this.layersAgain);
+    code.then(({ SystemsLayers }) => {
       // Another engine may have come on stage meanwhile; its own attach builds its layers.
       if (this.target !== target || this.layers) return;
       const layers = new SystemsLayers(target.engine, target.model, this.reducedMotion);
@@ -234,7 +291,7 @@ export class SystemsView {
       layers.setExplode(this.explode);
       for (const id of this.on) layers.set(id, true);
       this.layers = layers;
-    });
+    }, () => undefined);
   }
 
   /** Same model on stage, new figures: the designer's mixture, ignition or boost moved. */
@@ -411,7 +468,7 @@ export class SystemsView {
     }
     const fuel = this.sections.get('fuel');
     if (fuel && this.on.has('fuel')) this.renderFuel(s, fuel);
-    // A compact card cuts each layer to one line; the whole of it shows on hover.
+    // A compact card cuts each layer to one line; the whole of it shows on hover, or after a tap (section()).
     for (const [id, section] of this.sections) {
       if (!this.on.has(id)) continue;
       const text = [section.lines[0]!.textContent, section.flags.hidden ? '' : section.flags.textContent].filter(Boolean).join(' · ');

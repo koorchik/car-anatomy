@@ -28,10 +28,14 @@ import { POWER_SPLIT_PARTS } from '../../../scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../../scene/gearbox/power-split-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { dashKeys } from '../../../shell/key-words.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../../vehicle/car.ts';
 import type { HybridLoadSpec, HybridReadings } from '../../../vehicle/hybrid-load.ts';
+import { footPedalKeys } from '../../widgets/foot-pedal.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
@@ -51,7 +55,6 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 const PAGE_ID = 'power-split';
 const CAR_ID = 'toyota-prius-xw30';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.powerSplit;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from the front right and above, the axis across the picture. */
 const HOME: [number, number, number] = [1, 0.5, 0.45];
@@ -114,7 +117,7 @@ export class PowerSplitSection implements Section {
   private readonly meshPower: number[] = [];
   /** The motors' and the engine's torques of the latest reading, N·m: one object, filled each frame. */
   private readonly torqueNow = { mg1: 0, engine: 0, mg2: 0 };
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
   private readonly shown: Record<string, string> = {};
@@ -222,6 +225,10 @@ export class PowerSplitSection implements Section {
     this.away = true;
     this.closeDemo();
     this.pedal.reset();
+    // A brake held as the visitor leaves comes up on another page: it must not be down on coming back.
+    this.brakePointer = 0;
+    this.brakeKey = false;
+    this.brakeKeyValue = 0;
     this.takeCarOff();
     const drive = this.drive;
     drive.lock(null);
@@ -231,7 +238,6 @@ export class PowerSplitSection implements Section {
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -248,9 +254,9 @@ export class PowerSplitSection implements Section {
     this.showMode();
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 360 : 400, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про коробку') };
+    return { right: narrow ? 360 : 400, left: narrow ? 330 : 370, dash: dashHeight(212, small), rightLabel: t('Про коробку') };
   }
 
   time(): TimeCapabilities {
@@ -289,6 +295,8 @@ export class PowerSplitSection implements Section {
       car: { name: carName, years: this.pd.car.years.replace('-', '–') },
       engine: { href, name: engineName, powerHp: facts?.powerHp ?? null },
     });
+    // On the table the car rolls at 30 km/h from the start, but not for a visitor who asks for less motion.
+    if (this.ctx.time.calm) this.tableKmh = 0;
     (this.el('gbp-speed') as HTMLInputElement).value = String(this.tableKmh);
     this.el('gbp-speed-value').textContent = String(this.tableKmh);
   }
@@ -297,7 +305,6 @@ export class PowerSplitSection implements Section {
     const { view, panels, stage } = this.ctx;
     // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame());
-    this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Гібрид із розподілом потужності') });
@@ -306,7 +313,7 @@ export class PowerSplitSection implements Section {
     this.measureTools();
     this.buildModel();
     this.model?.setView(view.mode);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
@@ -316,8 +323,8 @@ export class PowerSplitSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new PowerSplitModel(this.box, { quality: window.innerWidth <= PHONE ? 'low' : 'high' });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new PowerSplitModel(this.box, { quality: phoneLayout() ? 'low' : 'high' });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -410,7 +417,7 @@ export class PowerSplitSection implements Section {
     this.el('gbp-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -433,6 +440,8 @@ export class PowerSplitSection implements Section {
     };
     brake.addEventListener('pointerup', release);
     brake.addEventListener('pointercancel', release);
+    footPedalKeys(brake, { value: () => this.brakePointer, set: (value) => (this.brakePointer = value), hold: (on) => (this.brakeKey = on) });
+    window.addEventListener('blur', release);
   }
 
   private setPedal(value: number): void {
@@ -511,7 +520,7 @@ export class PowerSplitSection implements Section {
     if (this.mode !== 'drive') this.setMode('drive');
     this.demo = { steps: this.demoSteps(), at: 0, done: false };
     // The nomogram is half of the demonstration: open it where there is room.
-    if (window.innerWidth > PHONE && !this.ctx.panels.isOpen('left')) {
+    if (!phoneLayout() && !this.ctx.panels.isOpen('left')) {
       this.ctx.panels.setOpen('left', true);
       if (window.innerWidth < BOTH_PANELS) this.ctx.panels.setOpen('right', false);
       this.ctx.panels.relayout();
@@ -673,7 +682,7 @@ export class PowerSplitSection implements Section {
       const mode = !this.ready ? '' : r ? this.modeName(r.mode) : '';
       this.put('gbp-mode', mode);
       note = !this.ready
-        ? t('Увімкніть систему: двигун не запуститься, доки керування його не попросить. Тисніть газ, B — гальмо.')
+        ? t('Увімкніть систему: двигун не запуститься, доки керування його не попросить. Далі тисніть газ{gas} і гальмо{brake}.', dashKeys())
         : r?.mode === 'starting'
           ? t('MG1 розкручує двигун: стартера немає')
           : r?.mode === 'ev' || r?.mode === 'standby'
@@ -745,15 +754,6 @@ export class PowerSplitSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

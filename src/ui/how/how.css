@@ -2,10 +2,6 @@
  * a demonstration's (tools.css): under the TitleBlock on a wide screen, a sheet at the bottom of a phone. The page's
  * chunk loads it without the overview's styles, so the rule that hides the other page's elements stands here as well. */
 
-body.section-how {
-  --dash-h: 0px;
-}
-
 body.section-how .dash {
   display: none;
 }
@@ -434,8 +430,8 @@ body.section-how .engine-name::after {
   flex: 0 1 auto;
 }
 
-@media (max-width: 860px) {
-  /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h, page.ts). */
+@media (max-width: 860px), (max-height: 500px) {
+  /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h). */
   .how-card {
     bottom: 0;
     max-height: 50vh;
@@ -448,7 +444,7 @@ body.section-how .engine-name::after {
 }
 
 /* A low window of a computer has the phone's sizes in a wider card: the control and what it answers stay in sight. */
-@media (min-width: 861px) and (max-height: 800px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 800px) {
   .how-card {
     width: min(440px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 36px));
   }
@@ -537,6 +533,17 @@ body.section-how .engine-name::after {
   }
 }
 
+/* A phone held sideways: the card stands beside the car for the height under the page's row, and scrolls. */
+@media (max-height: 500px) and (min-width: 560px) {
+  #app .how-card {
+    top: calc(var(--top-h) + 48px);
+    bottom: 0;
+    /* Over the height of the tallest step, which page.ts sets for the other screens. */
+    min-height: 0 !important;
+    max-height: none;
+  }
+}
+
 /* Next is what a visitor of the route presses. */
 .how-card [data-demo-move='next']:not(:disabled) {
   background: var(--ignition);
@@ -593,7 +600,7 @@ body.section-how .engine-name::after {
 }
 
 /* On a phone the row is one line that scrolls sideways, out to the sheet's edges, and a swipe on it turns no step. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .how-others {
     flex-wrap: nowrap;
     min-height: 36px;
@@ -610,6 +617,110 @@ body.section-how .engine-name::after {
 
   .how-others .chip {
     padding: 6px var(--s-3);
+  }
+}
+
+/* The last step (whole.ts): which car stands there, a sentence about it, and the doors into the catalogues. */
+.how-whole .segmented {
+  flex: 1 1 100%;
+  background: transparent;
+  border-color: var(--petrol-deep);
+}
+
+.how-whole .segmented button {
+  flex: 1 1 0;
+  min-height: 44px;
+  border-color: var(--petrol-deep);
+  font-size: 15px;
+}
+
+.how-whole .segmented button:hover:not(:disabled) {
+  background: var(--bone-dim);
+}
+
+.how-whole .segmented button[aria-pressed='true'] {
+  background: var(--petrol-deep);
+  color: var(--bone);
+}
+
+/* Room for two lines is kept, and in English for the three it takes here: the doors under it stay in place from car to car. */
+.how-stands {
+  flex: 1 1 100%;
+  min-height: 2.7em;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.how-stands:lang(en) {
+  min-height: 4.05em;
+}
+
+.how-doors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0 0 var(--s-2);
+}
+
+.how-card .how-doors .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: var(--s-1) var(--s-2);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--petrol-deep) 45%, transparent);
+  color: var(--petrol-deep);
+  font-size: 14.5px;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Five doors: the last one takes the place of two, so no hole is left in either grid. */
+.how-card .how-doors .btn:last-child {
+  grid-column: span 2;
+}
+
+.how-card .how-doors .btn:hover {
+  background: var(--bone-dim);
+}
+
+@media (max-width: 860px), (max-height: 800px) {
+  .how-stands,
+  .how-stands:lang(en) {
+    min-height: 2.6em;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  /* The line that asks to try repeats the names on the buttons under it: the ways on at the card's foot take its place. */
+  .how-card:has(.how-doors) .how-try {
+    display: none;
+  }
+
+  .how-doors {
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: var(--s-1);
+  }
+
+  .how-card .how-doors .btn {
+    padding: 2px var(--s-1);
+    font-size: 13px;
+    line-height: 1.15;
+  }
+}
+
+/* Lower still, the doors and the ways on keep to less. */
+@media (max-height: 700px) {
+  .how-card .how-doors .btn {
+    min-height: 34px;
+  }
+}
+
+/* The car stands where the first visit's hint would lie. */
+@media (max-width: 860px), (max-height: 500px) {
+  body.section-how:has(.how-whole) .parts-callout {
+    display: none;
   }
 }
 
@@ -780,7 +891,7 @@ body.section-how .engine-name::after {
   min-height: 3.9em;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* What these steps show happens at the tyre's foot, where the first visit's hint would lie. */
   body.section-how:has(.how-road) .parts-callout {
     display: none;

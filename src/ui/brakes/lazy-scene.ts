@@ -40,6 +40,10 @@ export class LazyScene implements BrakeScene {
     return this.facts.spaceLabel?.();
   }
 
+  get demo(): BrakeScene['demo'] {
+    return this.mounted && this.query ? this.body!.demo : null;
+  }
+
   time(): TimeCapabilities {
     return this.facts.time();
   }
@@ -102,17 +106,18 @@ export class LazyScene implements BrakeScene {
         // Whoever has gone to another scene meanwhile keeps that one.
         if (!this.query) return;
         this.start(body, this.query);
-        // The page was laid out before the scene could say what it keeps of the stage.
-        this.host.ctx.panels.relayout();
       })
       .catch((error: unknown) => console.error(error))
       .finally(() => (this.loading = false));
   }
 
   private start(body: SceneBody, query: Readonly<Record<string, string>>): void {
-    if (!this.mounted) this.place(body);
+    const first = !this.mounted;
+    if (first) this.place(body);
     body.enter(query);
     body.frame(0);
+    // The page was laid out before the scene could say what it keeps of the stage.
+    if (first) this.host.ctx.panels.relayout();
   }
 
   private place(body: SceneBody): void {

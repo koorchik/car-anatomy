@@ -94,7 +94,7 @@
   background: rgba(29, 111, 159, 0.35);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The chart is the lab: on a phone it keeps its height, and the words scroll under it. */
   .sq-lab .sq-chart svg {
     max-height: 210px;

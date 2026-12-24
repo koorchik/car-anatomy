@@ -3,6 +3,7 @@
 import { cylinderChoices, type NumericKey } from '../../designer/constraints.ts';
 import { effectiveOpen, effectivePops, effectiveRasp, isBoosted, isRotary, isTurbo, type Design } from '../../designer/design.ts';
 import { FUELS, type FuelId } from '../../designer/fuels.ts';
+import { COVER_COLORS } from '../../designer/to-spec.ts';
 import { VALVETRAIN_GROUP } from './valvetrain-params.ts';
 import type { Performance } from '../../designer/physics.ts';
 import { FUEL_SYSTEM_NAMES, fuelSystemsFor, shownSystems } from '../../designer/systems.ts';
@@ -28,6 +29,8 @@ export interface NumberParam {
   /** Changes only this, not the engine's figures. Said plainly so no control seems broken. */
   only?: 'sound' | 'looks';
   help: string;
+  /** Label and help where the same field means another thing on this engine. */
+  words?: (d: Design) => { label: string; help: string } | null;
   applies?: (d: Design) => boolean;
 }
 
@@ -125,7 +128,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
       { kind: 'number', key: 'narrowAngle', label: t('Вузький кут'), unit: '°', step: 1, help: t('Кут між сусідніми циліндрами в зигзагу. Що менший, то компактніша одна спільна головка.'), applies: (d) => d.layout === 'vr' || d.layout === 'w' },
       { kind: 'number', key: 'tilt', label: t('Нахил двигуна'), unit: '°', step: 1, only: 'looks', help: t('Нахил рядного двигуна, щоб опустити капот. На механіку майже не впливає.'), applies: (d) => d.layout === 'inline' },
       { kind: 'choice', key: 'blockMaterial', label: t('Блок'), options: [['aluminium', t('Алюміній')], ['iron', t('Чавун')]], help: t('Алюміній легший, чавун міцніший і дешевший.') },
-      { kind: 'color', key: 'coverColor', label: t('Колір кришок'), help: t('На роботу не впливає, зате легко впізнати свій двигун.'), only: 'looks', shown: (d) => d.coverColor ?? '#a81c20' },
+      { kind: 'color', key: 'coverColor', label: t('Колір кришок'), help: t('На роботу не впливає, зате легко впізнати свій двигун.'), only: 'looks', shown: (d) => d.coverColor ?? COVER_COLORS[d.layout] },
     ],
   },
   {
@@ -282,7 +285,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
   {
     id: 'fuel',
     title: t('Паливо і запалювання'),
-    intro: t('Яке паливо, скільки його і коли запалити. Від цього залежать потужність, витрата і детонація.'),
+    intro: t('Яке паливо, скільки його і коли воно спалахне. Від цього залежать потужність, витрата, тиск у циліндрі, а в бензинового двигуна й детонація.'),
     params: [
       {
         kind: 'choice',
@@ -293,8 +296,16 @@ export const PARAM_GROUPS: ParamGroup[] = [
         help: t('Вищий октан стійкіший до детонації. E85 і метанол енергетично бідніші: E85 витрачається приблизно в 1,4 раза швидше за бензин, метанол удвічі, зате обидва охолоджують заряд. Дизель спалахує від стиснення.'),
       },
       { kind: 'number', key: 'lambda', label: t('Склад суміші λ'), unit: '', step: 0.01, digits: 2, help: t('Менше 1 означає багату суміш, більше 1 бідну. Найбільша потужність близько 0,88, найкраща економія близько 1,05. Дизель працює бідно завжди.') },
-      { kind: 'number', key: 'ignitionOffset', label: t('Запалювання від оптимуму'), unit: '°', step: 1, help: t('Плюс означає раніше, мінус пізніше. Далі від оптимуму момент падає. Раннє запалювання підвищує тиск і детонацію.') },
-      { kind: 'toggle', key: 'directInjection', label: t('Безпосереднє упорскування'), help: t('Паливо подається прямо в циліндр. Заряд холодніший, суміш менше часу проводить під тиском, тому можна більше стиснення. Насос забирає трохи потужності.') },
+      {
+        kind: 'number',
+        key: 'ignitionOffset',
+        label: t('Запалювання від оптимуму'),
+        unit: '°',
+        step: 1,
+        help: t('Плюс означає раніше, мінус пізніше. Далі від оптимуму момент падає. Раннє запалювання підвищує тиск і детонацію, пізнє нагріває вихлоп.'),
+        words: (d) => (notDiesel(d) ? null : { label: t('Впорскування від оптимуму'), help: t('Плюс означає раніше, мінус пізніше. Дизель спалахує сам за мить після впорскування, тому момент спалаху задає саме воно. Раннє впорскування підвищує тиск і робить двигун гучнішим, пізнє нагріває вихлоп і забирає момент. Детонації дизель не знає.') }),
+      },
+      { kind: 'toggle', key: 'directInjection', label: t('Безпосереднє упорскування'), help: t('Паливо подається прямо в циліндр. Там воно випаровується й охолоджує заряд, тому детонація починається пізніше й можна додати приблизно одиницю стиснення. Насос забирає трохи потужності.') },
       {
         kind: 'choice',
         key: 'fuelSystem',
@@ -321,11 +332,12 @@ export const PARAM_GROUPS: ParamGroup[] = [
     ],
     readouts: (d, perf) => {
       const worst = perf.points.reduce((a, b) => (b.knockRetard > a.knockRetard ? b : a), perf.points[0]!);
+      const highest: [string, string] = [t('Найвищий тиск у циліндрі'), t('{value} бар', { value: Math.round(perf.points.reduce((a, b) => Math.max(a, b.peakPressureBar), 0)) })];
       return FUELS[d.fuel].diesel
-        ? [[t('Нагрів при холодному пуску'), `${Math.round(perf.coldCompressionK - 273)} °C`]]
+        ? [[t('Нагрів при холодному пуску'), `${Math.round(perf.coldCompressionK - 273)} °C`], highest]
         : [
             [t('Найбільший відкат запалювання'), worst.knockRetard > 0 ? t('{deg}° на {rpm}', { deg: worst.knockRetard, rpm: rpm(worst.rpm) }) : t('немає')],
-            [t('Найвищий тиск у циліндрі'), t('{value} бар', { value: Math.round(perf.points.reduce((a, b) => Math.max(a, b.peakPressureBar), 0)) })],
+            highest,
           ];
     },
   },
@@ -369,7 +381,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
     params: [
       { kind: 'number', key: 'headerLength', label: t('Довжина первинних труб'), unit: t('мм'), step: 10, log: true, help: t('Хвиля розрідження повертається до клапана і допомагає витягнути гази. Довгі труби налаштовані на нижчі оберти. Ще довжина змінює висоту звуку.') },
       { kind: 'number', key: 'headerDia', label: t('Діаметр первинних труб'), unit: t('мм'), step: 1, help: t('Вузькі труби тримають швидкість газів і момент внизу, широкі менше душать на верхах.') },
-      { kind: 'number', key: 'headerSpread', label: t('Різниця довжин труб'), unit: '%', step: 0.01, percent: true, only: 'sound', help: t('Труби різної довжини зсувають імпульси в часі. Саме так Subaru отримує своє бурчання при рівних спалахах.') },
+      { kind: 'number', key: 'headerSpread', label: t('Різниця довжин труб'), unit: '%', step: 0.01, percent: true, only: 'sound', applies: (d) => d.headerLengths === null, help: t('Труби різної довжини зсувають імпульси в часі. Саме так Subaru отримує своє бурчання при рівних спалахах.') },
       {
         kind: 'choice',
         key: 'collector',

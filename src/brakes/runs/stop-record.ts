@@ -38,12 +38,13 @@ export const stopCarAt = (c: StopCarChannel): number => STOP_CAR.indexOf(c);
 export const stopWheelAt = (c: StopWheelChannel, wheel: number): number => STOP_CAR.length + STOP_WHEEL.indexOf(c) * WHEELS + wheel;
 const VALVE_AT = stopWheelAt('valve', 0);
 
-/** How a run ended: at rest, over on its side, or out of its time. */
+/** How a run ended: at rest, over on its side or its nose, or out of its time. */
 export type StopEnd = 'stopped' | 'rollover' | 'time';
 
 export interface StopResult {
   end: StopEnd;
-  /** The way until the foot touches the pedal, from there to the end, along the road the car was on, and its time. */
+  /** The way until the foot touches the pedal, from there to the end, along the road the car was on, and its time. Only
+   *  of a run whose end is 'stopped' is it a stopping distance: a car that went over never stood. */
   reactionM: M;
   brakingM: M;
   brakingS: S;

@@ -34,5 +34,11 @@ export function stepOfReturn(ret: string | undefined): HowStepId | null {
   return HOW_STEP_IDS.find((id) => id === ret.slice(RETURN_PREFIX.length)) ?? null;
 }
 
+/** '← Step 5' and '← 5', where the row over the page's name has no room for more. */
+export const howBackShort = (id: HowStepId): string[] => {
+  const n = HOW_STEP_IDS.indexOf(id) + 1;
+  return [t('← Крок {n}', { n }), `← ${n}`];
+};
+
 /** '← Step 5: Transmission', the shell's way back to a step. */
 export const howBackLabel = (id: HowStepId): string => t('← Крок {n}: {title}', { n: HOW_STEP_IDS.indexOf(id) + 1, title: HOW_STEP_TITLES[id]() });

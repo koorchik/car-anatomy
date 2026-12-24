@@ -10,6 +10,7 @@ export const DRIVETRAIN_KEY_CONTEXTS = ['drivetrains'] as const;
 export const LAYOUT_KEY_CONTEXTS = ['drivetrains/catalogue'] as const;
 export const DESIGNER_KEY_CONTEXTS = ['drivetrains/designer'] as const;
 export const PAIR_KEY_CONTEXTS = ['drivetrains/pair'] as const;
+export const MOTION_KEY_CONTEXTS = ['drivetrains/pair-motion'] as const;
 
 export function drivetrainKeys(actions: { toggle(): void; mute?(): boolean }, label = t('Старт або пауза')): KeyBinding[] {
   return [
@@ -17,9 +18,6 @@ export function drivetrainKeys(actions: { toggle(): void; mute?(): boolean }, la
       codes: ['Space'],
       label,
       down: (event) => {
-        // A focused button or link takes Space itself, as a keyboard expects.
-        const el = event.target as { closest?: (selector: string) => unknown } | null;
-        if (typeof el?.closest === 'function' && el.closest('button, a[href], [role="button"], select')) return false;
         event.preventDefault();
         if (!event.repeat) actions.toggle();
         return true;

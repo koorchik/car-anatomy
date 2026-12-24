@@ -140,6 +140,12 @@
   text-align: center;
 }
 
+/* The element's letter reads in the text's colour; its own colour underlines it. */
+.gba-element {
+  padding: 0 3px 1px;
+  border-bottom: 2px solid;
+}
+
 .gba-matrix td:last-child {
   text-align: right;
 }
@@ -173,7 +179,7 @@
   white-space: normal;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .gba-gears {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 3px;
@@ -304,7 +310,7 @@
   background: #e0b62e;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .gba-lab-chart svg {
     max-height: 96px;
   }
@@ -324,6 +330,17 @@ body.gba-car .gba-elements {
 /* The brake beside the gas in the car, as on the manual pages. */
 body.gba-car .dash > .gbx-pedal {
   min-width: 150px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Two pedals: no clutch before them as on the manual pages. */
+body.gba-car .gbx-pedal .gbx-brake {
+  grid-column: 1;
+}
+
+body.gba-car .gbx-pedal #pedal,
+body.gba-car .gbx-pedal .latch {
+  grid-column: 2;
 }
 
 body.gba-car .gba-elements button:disabled {
@@ -336,7 +353,18 @@ body.gba-car #gba-note {
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
+  /* The lever stands beside the pedals within the screen (widgets.css). */
+  body.gba-car .dash > .gbx-pedal {
+    flex: 0 0 min(29vw, 150px);
+    min-width: 0;
+    padding-inline: var(--s-1);
+  }
+
+  body.gba-car .gbx-pedal .latch {
+    grid-column: 1 / -1;
+  }
+
   body.gba-car #gba-car-figures {
     display: none;
   }

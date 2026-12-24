@@ -2,8 +2,9 @@
 // sources, read for docs/research/drivetrains.md §3.2, §5 and §7.3: Porsche's July 2020 release on the 718's PDK for the
 // locking values, 30 per cent under load and 37 on overrun, and its 2020 press kit of the 718 Spyder and 718 Cayman GT4
 // for Porsche Torque Vectoring, «targeted braking applications to the inner rear wheel». The press kit's own locking
-// values, 22 and 27 per cent, are the manual's. Porsche publishes neither the weight split nor the height of the centre
-// of mass. That the 911 RSR of 2017 has its engine ahead of the rear axle is in Porsche's release of 16
+// values, 22 and 27 per cent, are the manual's. Porsche publishes neither the weight split, which is AUTO BILD's
+// 43 : 57 of a PDK car with the Clubsport package (March 2022, whole per cent), nor the height of the centre of mass. The
+// 1450 kg are Porsche's: the GT4 RS weighs 1415 kg, "35 kg less than a PDK-equipped 718 GT4" (November 2021). That the 911 RSR of 2017 has its engine ahead of the rear axle is in Porsche's release of 16
 // November 2016. English: src/i18n/en/drivetrains-mr.ts.
 
 import { t } from '../../i18n/t.ts';
@@ -20,7 +21,7 @@ export const MR_ARTICLE: LayoutArticle = {
   car: () =>
     t('У 718 Cayman GT4 з PDK стоїть механічний самоблок. Porsche дає для нього 30 % блокування під тягою й 37 % під час гальмування двигуном, а з механічною коробкою 22 і 27 %. Тридцять відсотків означають, що колесо, яке тримає, отримує до 1,86 раза більший момент, ніж те, що буксує. Поруч працює Porsche Torque Vectoring: у повороті електроніка пригальмовує внутрішнє заднє колесо, і авто охочіше завертає. Це саме гальмо, а не муфта. У сцені потоку авто їде прямо, тому там працює лише самоблок.'),
   verify: () =>
-    t('Не звірено з першоджерелом: поділ ваги 44:56 (у пресі, Porsche його не публікує), висота центра мас 0,47 м (оцінка за класом авто), розміри піввісей, інерція коліс і те, що самоблок саме дисковий: Porsche пише лише «механічний». Як стоять вали в коробці, Porsche не описує: тут їх узято за зразком коробки VW DQ250. Модель бере одну шину для обох осей, а в справжнього авто задні ширші.'),
+    t('Не звірено з першоджерелом: поділ ваги 43:57 (наміряла редакція AUTO BILD на GT4 з PDK і пакетом Clubsport, Porsche його не публікує), висота центра мас 0,47 м (оцінка за класом авто), розміри піввісей, інерція коліс і те, що самоблок саме дисковий: Porsche пише лише «механічний». Як стоять вали в коробці, Porsche не описує: тут їх узято за зразком коробки VW DQ250. Модель бере одну шину для обох осей, а в справжнього авто задні ширші. Момент інерції рискання теж оцінено, з маси й бази за середнім відношенням авто, які виміряла NHTSA: виграшу від двигуна посередині в ньому немає, тож сцени його не показують.'),
   pros: [
     () => t('Ведучі колеса навантажені найбільше, і розгін навантажує їх ще'),
     () => t('Найважче стоїть близько до середини: авто швидко міняє напрямок'),

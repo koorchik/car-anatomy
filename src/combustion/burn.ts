@@ -3,21 +3,48 @@
 //   dm_e/dt = ρ_u·A_f·(u' + S_L)        dm_b/dt = ρ_u·A_f·S_L + (m_e − m_b)/τ
 // Three fitted constants, the same for every petrol engine: TURBULENCE, KERNEL_GROWTH_M and EDDY_M.
 
-import type { MetresPerS, Seconds } from '../shared/units.ts';
+import type { CrankDegrees, MetresPerS, Seconds } from '../shared/units.ts';
+import type { Operating } from './cylinder.ts';
 
 /** u' at inlet closing over the mean piston speed, times the cube root of the compression [fitted]. @source combustion/burn-fit */
 export const TURBULENCE = 1;
 /** The young flame feels only the eddies smaller than itself: u' grows as 1 − exp(−r/this) [fitted]. @source combustion/burn-fit */
 export const KERNEL_GROWTH_M = 8e-3;
 /** The eddy the flame burns out, in τ = EDDY_M/S_L·√(2/u')·√(6/ρ_u) [fitted]. @source combustion/burn-fit */
-export const EDDY_M = 0.2e-3;
+export const EDDY_M = 0.22e-3;
 /** Radius of the kernel the spark leaves [estimate]. @source combustion/kernel-radius */
 export const KERNEL_M = 1.5e-3;
 /** Share of the released heat that reaches the gas: crevices and blow-by take the rest [estimate]. @source combustion/burnt-heat-share */
-export const COMBUSTION_EFFICIENCY = 0.95;
+export const COMBUSTION_EFFICIENCY = 0.92;
+
+/**
+ * λ a homogeneous petrol charge burns at. Leaner, the flame dies between the plug and the walls (MIT 2.61, lecture 10), and
+ * the speed correlation has nothing left but its floor; richer, there is as little to burn with. As in the designer.
+ */
+export const RICHEST = 0.65;
+export const LEANEST = 1.5;
+/**
+ * Crank degrees from the spark to a tenth burnt past which a flame is no longer the same from one cycle to the next: some
+ * burn late, some go out [estimate: λ 1.4 to 1.5 at full throttle, the usual lean limit of such an engine].
+ */
+export const STEADY_START = 40 as CrankDegrees;
+/** Less than this of the charge burnt when the exhaust opens: the flame did not finish. */
+export const FINISHED = 0.98;
 
 /** @source combustion/standard-atmosphere */
 const PA_PER_ATM = 101325;
+
+export type NoFlame = 'lean' | 'rich';
+
+/** Why the model has no answer for this mixture in a petrol engine; null when it has one. A missing λ counts as lean. */
+export const flammable = (lambda: number): NoFlame | null => (lambda < RICHEST - 1e-9 ? 'rich' : lambda <= LEANEST + 1e-9 ? null : 'lean');
+
+/** Throws where flammable() finds a reason: past the limits the cycle would burn what no spark lights, and burn it all. */
+export function refuseMixture(o: Operating): void {
+  if (o.injection || o.fire === false) return;
+  const reason = flammable(o.lambda);
+  if (reason) throw new RangeError(`λ = ${o.lambda} is too ${reason} for a spark: a petrol charge burns from ${RICHEST} to ${LEANEST}`);
+}
 
 /**
  * Laminar burning speed by Metghalchi and Keck, as Conway writes it (eqs. 3.6–3.9): temperature (K) and pressure (Pa) of

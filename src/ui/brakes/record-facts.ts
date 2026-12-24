@@ -100,7 +100,7 @@ function stopRow(stop: MeasuredStop): FactRow {
   const which = stop.stop && { cold: t('холодні гальма'), warm: t('теплі гальма'), mean: t('середнє з кількох') }[stop.stop];
   const metres = t('{n} м', { n: num(stop.metres, 1) });
   const shown = typeof stop.source === 'string' ? `<a href="${esc(stop.source)}" target="_blank" rel="noopener">${metres}</a>` : metres;
-  const notes = [which, stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.source && t('з уривка статті')].filter(Boolean).join(', ');
+  const notes = [which, stop.newTyres && t('на нових сучасних шинах'), stop.tyres && esc(stop.tyres), stop.by && esc(stop.by), !stop.source && t('з уривка статті')].filter(Boolean).join(', ');
   return [t('Виміряно, {speeds}', { speeds }), notes ? `${shown} (${notes})` : shown];
 }
 
@@ -175,3 +175,13 @@ export function estimatesOf(record: Kept): string[] {
   const words = keys.filter((key) => !keys.some((whole) => key.startsWith(`${whole}.`))).map((key) => WORDS[key]!(record.spec));
   return [...new Set(words.filter((w): w is string => w !== null))];
 }
+
+/** What the way from the foot to the road is made of, by the words' own keys. */
+const PRESSED: ReadonlySet<string> = new Set([
+  'calliper', 'calliper.pistonsM', 'effectiveRadiusM', 'pad', 'radiusM', 'arcDeg', 'pivotM', 'armM', 'lining', 'layout', 'cylinderM',
+  'booster', 'booster.gain', 'booster.kneeN', 'booster.kneePa', 'master', 'pedalRatio',
+]);
+
+/** The estimates that the forces of the scene 'Pedal' are made of. */
+export const pressEstimates = ({ spec, unverified }: Kept): string[] =>
+  estimatesOf({ spec, unverified: unverified.filter((path) => !path.startsWith('parking.') && PRESSED.has(wordKey(path) ?? '')) });

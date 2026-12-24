@@ -4,10 +4,13 @@
 
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { HEAT_STRIDE, heatDuration, heatWheelChannel, newHeatMoment, sampleHeat, type HeatRecord } from '../src/brakes/runs/heat-record.ts';
+import { HEAT_STRIDE, heatCarChannel, heatDuration, heatWheelChannel, newHeatMoment, sampleHeat, type HeatRecord } from '../src/brakes/runs/heat-record.ts';
+import { PEDAL_MAX } from '../src/brakes/pedal.ts';
+import { Kmh } from '../src/brakes/units.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from '../src/data/brake-links.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
+import { stopRunOf } from '../src/data/brake-stops.ts';
 import { brakePage, scenesOfPage } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { VAPOUR_MAX } from '../src/brakes/fluid.ts';
@@ -19,11 +22,12 @@ import { HeatFailures, type HeatFailure } from '../src/ui/brakes/heat-failure.ts
 import { lapPower } from '../src/ui/brakes/heat-map.ts';
 import { HeatPlayback, READABLE_PACE, STAND_PACE } from '../src/ui/brakes/heat-playback.ts';
 import { HeatRunner, LATER, type HeatSlot } from '../src/ui/brakes/heat-runner.ts';
-import { clampHeat, descentMaxKmh, factoryHeat, heatControls, heatFromQuery, heatQuery, heatRequest, heatSpec, runsOf, STAND, type HeatPage, type HeatSetup } from '../src/ui/brakes/heat-setup.ts';
-import { failureCard, fluidPeak, heatFigures, highest, phaseText, soakCard } from '../src/ui/brakes/heat-words.ts';
+import { clampHeat, descentMaxKmh, factoryHeat, heatControls, heatFromQuery, heatQuery, heatRequest, heatSpec, runsOf, shapeOf, STAND, type HeatPage, type HeatSetup } from '../src/ui/brakes/heat-setup.ts';
+import { failureCard, fluidPeak, heatFigures, highest, phaseText, pulseFigures, soakCard } from '../src/ui/brakes/heat-words.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
-import { readChanges, writeChanges } from '../src/ui/brakes/setup.ts';
+import { readChanges, tyresOf, writeChanges } from '../src/ui/brakes/setup.ts';
 import { TEST_CIRCUIT, buildTrack } from '../src/vehicle/track.ts';
+import { DESIGNER_TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const pageOf = (id: BrakePageId): HeatPage => {
   const car = carBodyById(BRAKE_PAGE_CAR[id])!;
@@ -38,7 +42,7 @@ const runOf = (setup: HeatSetup, page: HeatPage): HeatRecord => {
 };
 const setupOf = (page: HeatPage, change: Partial<HeatSetup>): HeatSetup => clampHeat({ ...factoryHeat(page), ...change }, page);
 /** The figures of the left panel for a setup, as numbers. */
-const shown = (setup: HeatSetup, page: HeatPage): number[] => heatFigures(runOf(setup, page), setup.run, setup.axle, new HeatFailures(heatSpec(setup, page)).boils).map((f) => f.raw);
+const shown = (setup: HeatSetup, page: HeatPage): number[] => [...heatFigures(runOf(setup, page), setup.run, setup.axle, new HeatFailures(heatSpec(setup, page)).boils), ...pulseFigures(heatSpec(setup, page), setup.axle, shapeOf(setup))].map((f) => f.raw);
 
 const fixed = pageOf('fixed');
 const drum = pageOf('drum');
@@ -186,7 +190,7 @@ describe('the playback', () => {
 
 describe('the controls', () => {
   const cases: ReadonlyArray<[page: string, HeatPage, HeatSetup, Partial<HeatSetup>]> = [
-    ...([{ option: 'iron' }, { solid: true }, { face: 'plain' }, { pad: 'race' }, { fluid: 'DOT 5.1' }, { old: true }, { ducts: 'weak' }, { ducts: 'track' }, { bootKg: 200 }, { tyre: 'slick' }, { axle: 'rear' }, { laps: 4 }, { pace: 0.9 }] as Partial<HeatSetup>[]).map(
+    ...([{ option: 'iron' }, { solid: true }, { face: 'plain' }, { pad: 'race' }, { fluid: 'DOT 5.1' }, { old: true }, { ducts: 'weak' }, { ducts: 'track' }, { bootKg: 200 }, { tyre: 'slick' }, { axle: 'rear' }, { laps: 4 }, { pace: 0.9 }, { cool: true }, { runoutMm: 0.05 }, { depositMm: 0.01 }] as Partial<HeatSetup>[]).map(
       (change) => ['fixed', fixed, setupOf(fixed, { run: 'laps', laps: 3 }), change] as [string, HeatPage, HeatSetup, Partial<HeatSetup>],
     ),
     ...([{ grade: 0.12 }, { speedKmh: 40 }, { gear: '2' }, { run: 'stops' }, { ducts: 'track' }, { bootKg: 200 }, { old: true }, { axle: 'rear' }] as Partial<HeatSetup>[]).map(
@@ -213,6 +217,21 @@ describe('what the runs teach', () => {
     expect(first('iron')).toBeCloseTo(first(null), 6);
   });
 
+  // What the notes of the scene say of the page 'Stopping distance'.
+  it('the first stop is within a few per cent of the stopping distance page’s, on the drums too', () => {
+    const over = (page: HeatPage, tyre: TyreId): number => {
+      const { data, result } = runOf(setupOf(page, { tyre }), page);
+      const fromKmh = Kmh(data[heatCarChannel('v')]! * 3.6);
+      return stopRunOf({ car: page.car, tyre, fromKmh }).finish().result.brakingM / result.stops[0]!.metres;
+    };
+    for (const id of BRAKE_PAGE_IDS.filter((page) => page !== 'drum')) {
+      for (const tyre of DESIGNER_TYRE_IDS.filter((offered) => tyresOf(pageOf(id).tyre).includes(offered))) expect(Math.abs(over(pageOf(id), tyre) - 1), `${id} ${tyre}`).toBeLessThan(0.08);
+    }
+    expect(Math.abs(over(drum, drum.tyre) - 1)).toBeLessThan(0.05);
+    // Why the driver of the drums does not press all they can there.
+    expect(stopRunOf({ car: drum.car, tyre: drum.tyre, fromKmh: Kmh(80), pedal: PEDAL_MAX }).finish().result.end).toBe('rollover');
+  });
+
   it('standing still after the laps heats the fluid on while the disc cools', () => {
     const r = runOf(setupOf(fixed, { run: 'laps' }), fixed);
     const { standsAt, fluidAt, fluidMax } = r.result;
@@ -232,6 +251,28 @@ describe('what the runs teach', () => {
     expect(failure.travel).toBeGreaterThan(1.5 * failure.sound);
     // Fresh fluid in the same car holds.
     expect(failuresOf({ ...setup, old: false }, fixed).has('boiling')).toBe(false);
+  });
+
+  it('a slow lap before the stop costs the disc its heat and changes no lap before it', () => {
+    const setup = setupOf(fixed, { option: 'iron', run: 'laps', pace: 1 });
+    const [at, eased] = [runOf(setup, fixed), runOf({ ...setup, cool: true }, fixed)];
+    expect(eased.result.laps.slice(0, -1)).toEqual(at.result.laps);
+    const slow = eased.result.laps.at(-1)!;
+    expect(slow.cool).toBe(true);
+    // Half the speed, but for the way on which the driver eases down to it.
+    expect(slow.seconds / at.result.laps[0]!.seconds).toBeGreaterThan(1.8);
+    expect(slow.seconds / at.result.laps[0]!.seconds).toBeLessThan(2);
+    const m = newHeatMoment();
+    const disc = (r: HeatRecord): number => sampleHeat(r, r.result.standsAt!, m).bulk[0]!;
+    expect(disc(eased)).toBeLessThan(disc(at) - 150);
+    expect(eased.result.fluidMax).toBeLessThan(at.result.fluidMax - 4);
+    sampleHeat(eased, slow.at + 20, m);
+    expect(phaseText(m, 'laps', setup.laps, eased.result.standsAt, false)).toBe('Повільне коло');
+    // The map's thick line and the row of the pedal are the fast lap's.
+    const length = buildTrack(TEST_CIRCUIT, 1).length;
+    expect(Math.max(...lapPower(eased, length))).toBeCloseTo(Math.max(...lapPower(at, length)), -2);
+    const pedal = (r: HeatRecord): number => heatFigures(r, 'laps', 'front', 230).find((f) => f.id === 'pedal')!.raw;
+    expect(pedal(eased)).toBe(pedal(at));
   });
 
   it('a street pad fades at the limit, hot, and a race pad does not', () => {

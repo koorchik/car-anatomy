@@ -1,0 +1,231 @@
+/* The scene 'A split road' of the brakes' pages: the steering wheel, the plan with the two ways, the figures. Only tokens here. */
+
+/* The steering wheel */
+.dash > .brk-sp-wheel-col {
+  flex: 0 0 158px;
+  align-items: center;
+  gap: 2px;
+  padding: 8px;
+}
+
+.brk-sp-wheel {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.brk-sp-rim,
+.brk-sp-spoke {
+  fill: none;
+  stroke: var(--petrol-lit);
+  stroke-width: 9;
+}
+
+.brk-sp-spoke {
+  stroke-width: 8;
+}
+
+.brk-sp-hub {
+  fill: var(--petrol-lit);
+}
+
+.brk-sp-top {
+  stroke: var(--ignition);
+  stroke-width: 5;
+}
+
+.brk-sp-hands path,
+.brk-sp-off path {
+  fill: var(--bone);
+  stroke: var(--petrol-deep);
+  stroke-width: 1.5;
+}
+
+.brk-sp-off,
+.brk-sp-wheel.off .brk-sp-hands {
+  display: none;
+}
+
+.brk-sp-wheel.off .brk-sp-off {
+  display: inline;
+  opacity: 0.6;
+}
+
+.brk-sp-wheel-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--bone-dim);
+}
+
+.brk-sp-wheel-text b {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--bone);
+}
+
+/* The plan */
+.dash > .brk-sp-plan-col {
+  flex: 1 1 420px;
+  min-width: 0;
+  max-width: 620px;
+  padding-block: 8px 4px;
+}
+
+.brk-sp-plan {
+  width: 100%;
+}
+
+.brk-sp-side {
+  fill: var(--petrol-up);
+}
+
+.brk-sp-side.ice {
+  fill: var(--intake);
+  fill-opacity: 0.55;
+}
+
+.brk-sp-side.snow {
+  fill: var(--bone);
+  fill-opacity: 0.45;
+}
+
+.brk-sp-side.wet {
+  fill: var(--intake);
+  fill-opacity: 0.22;
+}
+
+.brk-sp-lane {
+  stroke: var(--bone);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+
+.brk-sp-line {
+  stroke: var(--petrol-deep);
+  stroke-width: 1;
+}
+
+.brk-chart .brk-sp-way {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.brk-sp-now .brk-sp-way {
+  stroke: var(--ignition);
+}
+
+.brk-sp-now .brk-sp-way.ahead {
+  stroke-opacity: 0.4;
+}
+
+.brk-sp-other .brk-sp-way {
+  stroke: var(--bone);
+  stroke-width: 1.8;
+}
+
+.brk-chart .brk-sp-car {
+  stroke: var(--petrol-deep);
+}
+
+.brk-chart .brk-sp-now .brk-sp-car {
+  fill: var(--ignition);
+}
+
+.brk-chart .brk-sp-other .brk-sp-car {
+  fill: var(--bone);
+}
+
+.brk-chart .brk-sp-was {
+  stroke-opacity: 0.55;
+}
+
+.brk-sp-now .brk-sp-was {
+  stroke: var(--ignition);
+}
+
+.brk-sp-other .brk-sp-was {
+  stroke: var(--bone);
+}
+
+.brk-sp-plan .brk-c-num {
+  fill: var(--bone-dim);
+}
+
+.brk-sp-plan .brk-c-name {
+  fill: var(--bone);
+}
+
+/* The figures */
+.brk-sp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.brk-sp-table th,
+.brk-sp-table td {
+  padding: 2px 0 2px var(--s-2);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.brk-sp-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  color: var(--bone-dim);
+}
+
+.dash > .brk-sp-now-col {
+  flex: 1 1 290px;
+  min-width: 270px;
+  justify-content: center;
+}
+
+.brk-sp-now-col .brk-sp-table {
+  max-width: 340px;
+}
+
+.brk-sp-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+/* The page's names are read over ice and snow here, too light for the dim ink. */
+body.section-brakes:has(.dash > .brk-sp-wheel-col:not([hidden])) :is(h1, .title-sub, .topbar .brand, .topbar .sections a) {
+  color: var(--bone);
+  text-shadow: 0 0 6px var(--petrol-deep), 0 0 2px var(--petrol-deep);
+}
+
+@media (max-width: 860px), (max-height: 500px) {
+  .dash > #brk-sp-action {
+    flex-basis: 132px;
+    padding-inline: 6px;
+  }
+
+  .dash > .brk-sp-wheel-col {
+    flex-basis: 140px;
+  }
+
+  /* The plan is as wide as the screen but for the edge of the next column. */
+  .dash > .brk-sp-plan-col {
+    flex: 0 0 min(440px, calc(100vw - 24px));
+    justify-content: center;
+    padding-inline: 8px;
+  }
+
+  .brk-chart.brk-sp-plan {
+    width: 100%;
+    height: auto;
+  }
+}

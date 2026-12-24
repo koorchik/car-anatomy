@@ -14,7 +14,7 @@ import { bosses, carrier, fixedBody, floatingBody, pad, pins, sidePlanes } from 
 import { calliperPaint, discColor } from './car-brake.ts';
 import { bolts, hatOutline, ringGeometry, vanes, type Detail } from './disc.ts';
 import { cornerLayout, M_TO_SCENE, RIM_WELL, type CornerLayout, type LayoutInput } from './layout.ts';
-import { cast, fuse, turned, type Block, type CastDetail } from './shapes.ts';
+import { cast, fuse, turned, withoutFace, type Block, type CastDetail } from './shapes.ts';
 
 /** Colours of what the paint does not cover. */
 const LOOK = { aluminium: '#b9bcbe', iron: '#74787b', steel: '#8d9093', carrier: '#6d7276', chrome: '#dfe3e6', friction: '#4a423b' } as const;
@@ -59,9 +59,15 @@ function painted(parts: ReadonlyArray<readonly [color: string, geometry: THREE.B
 
 function discShape(brake: DiscBrake, l: CornerLayout): THREE.BufferGeometry {
   const ring = discColor(brake);
+  // Nobody sees into the channels here: the cheeks go without the faces that close them, and the vanes without their ends.
+  const inChannel = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
+    // The ring's inner edge is a polygon, whose sides come nearer the axis than its corners; a two-piece disc's lugs, inside it, stay whole.
+    const from = l.innerR * Math.cos(Math.PI / DETAIL.round) - 1e-6;
+    return brake.vanes > 0 ? withoutFace(withoutFace(g, l.ringIn + l.cheek, from), l.ringOut - l.cheek, from) : g;
+  };
   return painted([
-    [ring, ringGeometry(brake, l, DETAIL)],
-    ...(brake.vanes > 0 ? [[ring, baked(vanes(brake, l, UNSEEN))] as const] : []),
+    [ring, inChannel(ringGeometry(brake, l, DETAIL))],
+    ...(brake.vanes > 0 ? [[ring, inChannel(baked(vanes(brake, l, UNSEEN)))] as const] : []),
     [brake.hat === 'two-piece' ? LOOK.aluminium : LOOK.iron, turned(hatOutline(brake, l), HAT_STEPS)],
     ...(brake.hat === 'two-piece' ? [[LOOK.steel, baked(bolts(l, UNSEEN))] as const] : []),
   ]);

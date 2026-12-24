@@ -10,6 +10,7 @@ import { electricStockOf } from '../src/drive-layout/electric-flow.ts';
 import {
   ACTUATORS, electricTimelineFacts, ElectricTimelineRecorder, ElectricTimelineRun, END_S, ICE_AT_S, lagOf, RIVAL_LAG_S, SAMPLE_S, takeoverNm, type Actuator, type ElectricTimeline, type IcyWheel,
 } from '../src/drive-layout/electric-timeline.ts';
+import { MOTOR_LAG_S } from '../src/drivetrain/control/motors.ts';
 import { factTexts, timelineResult } from '../src/ui/drivetrains/layout/electric-timeline-words.ts';
 
 const RECORDS = electricRecords('tesla-model-3-lr-awd');
@@ -33,7 +34,7 @@ describe('who is first', () => {
     expect(coupling!.pickS!).toBeGreaterThan(plates!.pickS!);
     expect(motor!.peakSlip).toBeLessThan(plates!.peakSlip / 3);
     expect(coupling!.peakSlip).toBeGreaterThan(plates!.peakSlip);
-    // The program stops the wheel with the motor's lag; the others still spin it at the end.
+    // The program stops the wheel at once with the motor's lag; with the others it spins most of the second or all of it.
     expect(motor!.spunS).toBeLessThan(0.25);
     // All three come to the ice alike.
     const at = Math.round(ICE_AT_S / SAMPLE_S);
@@ -52,6 +53,14 @@ describe('who is first', () => {
     // Ice under a wheel that is not driven changes nothing.
     const idle = factsOf(ACTUATORS.map((who) => record(0, who, change)));
     expect(timelineResult(0, idle.facts, false)).toContain('навіть лід');
+  });
+});
+
+describe('the lags of the rivals', () => {
+  it('agree with both of Porsche’s figures: some five times the motors’, and the response over within 100 ms', () => {
+    expect(Math.abs(RIVAL_LAG_S.plates / MOTOR_LAG_S - 5)).toBeLessThan(1);
+    // 'A maximum response time of 100 milliseconds': the page reads it as 90 % of the way.
+    expect(1 - Math.exp(-0.1 / RIVAL_LAG_S.plates)).toBeCloseTo(0.9, 1);
   });
 });
 

@@ -3,9 +3,10 @@
 // estimates. The Q5 beside the Macan is what the page was asked for, and has its own first paragraph.
 
 import { carBodyById } from '../../../data/car-bodies.ts';
+import { driveModesOfCar } from '../../../data/drive-modes.ts';
 import { DEFAULT_PAIR, presetOf } from '../../../data/driveline-pairs.ts';
 import { drivelineById } from '../../../data/drivelines.ts';
-import { layoutLabel, pageOfCar } from '../../../data/drive-layouts.ts';
+import { LAYOUT_CARS, layoutLabel, pageOfCar } from '../../../data/drive-layouts.ts';
 import type { Driveline } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
@@ -14,6 +15,7 @@ import { pageShown } from '../../../shell/registry.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
 import { numberedSources } from '../../source-links.ts';
+import { estimateSentence } from '../../drive-modes/words.ts';
 import { layoutHref, layoutOpen } from '../pages.ts';
 import { esc, num, splitLabel, weightPct } from '../words.ts';
 import { shortName } from './words.ts';
@@ -80,7 +82,7 @@ export function estimatesOf({ car, driveline: d, figures }: PairedCar): string[]
   return [
     // The engine's own size is the model's, and no maker says where it stands over the axle.
     ...(figures.engineAheadM === null ? [] : [t('виступ двигуна')]),
-    ...(car.unverified.includes('body.frontShare') ? [t('частка ваги')] : []),
+    ...(car.unverified.includes('body.frontShare') && !LAYOUT_CARS[car.id]?.weighedBy ? [t('частка ваги')] : []),
     ...(unsure('front.halfshaft') || unsure('rear.halfshaft') || unsure('driveline.diffOutputs') ? [t('довжина піввісей і місце диференціала')] : []),
     ...(d.link?.kind === 'coupling' && unsure('link.coupling.maxNm') ? [t('місткість муфти')] : []),
     ...(unsure('link.coupling.decouple') || unsure('link.coupling.letGo') ? [t('коли муфта розмикається')] : []),
@@ -91,6 +93,25 @@ const estimates = (one: PairedCar): string => {
   const list = estimatesOf(one);
   return list.length ? t('Оцінки, а не дані виробника, для {car}: {list}.', { car: nameOf(one), list: list.join(', ') }) : '';
 };
+
+/** What the makers say their modes do, by the car; a figure of theirs is here only as a check of the model. */
+const PUBLISHED: Readonly<Record<string, () => string>> = {
+  'porsche-macan-95b': () =>
+    t('Porsche пише, що Sport і Sport Plus перемикають швидше й на вищих обертах і піднімають оберти холостого ходу, а Launch Control є лише в Sport Plus. Розгін 0–100: 6,4 с, із Sport Plus 6,2 с. Ці два числа перевіряють модель, а не задають її: у ній різниця між режимами більша, десь 0,4 с.'),
+  'audi-q5-fy': () => t('Audi пише, що в dynamic момент іде на задню вісь раніше й більший. Що коробка тоді переходить у спортивну програму, Audi пише про споріднену коробку A4.'),
+};
+
+/** The modes of the pair's cars: what is published, and what is ours. '' for a pair without any. */
+export function modesText(cars: readonly PairedCar[]): string {
+  const parts = cars.flatMap((one) => {
+    const set = driveModesOfCar(one.car.id);
+    if (!set) return [];
+    const names = set.modes.map((m) => m.name).join(', ');
+    return [`<p><b>${nameOf(one)}: ${names}.</b> ${PUBLISHED[one.car.id]?.() ?? ''} ${estimateSentence(set)}</p>`];
+  });
+  if (!parts.length) return '';
+  return `${parts.join('')}<p>${t('Повністю натиснута педаль дає той самий момент двигуна в кожному режимі. У сцені авто стоять на першій передачі, тож там видно лише педаль і муфту, а перемикання показують два заїзди внизу: оранжева риска на тахометрі стоїть там, де коробка перемкне вгору.')}</p>`;
+}
 
 interface Link {
   href: string;
@@ -113,7 +134,8 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
   const lets = [a, b].some(({ driveline: { link } }) => link?.kind === 'coupling' && (link.coupling.letGo || link.coupling.decouple));
   const links = [...linksOf(a), ...linksOf(b)];
   const all = ({ sources, secondary = [] }: Driveline): readonly Source[] => allSources({ sources, secondary });
-  const sources = [...new Set([...all(a.driveline), ...all(b.driveline), ...(asked ? all(drivelineById('audi-q5-8r')!) : [])])];
+  const sources = [...new Set([...all(a.driveline), ...all(b.driveline), ...(asked ? all(drivelineById('audi-q5-8r')!) : []), ...[a, b].flatMap(({ car }) => driveModesOfCar(car.id)?.sources ?? [])])];
+  const modes = modesText([a, b]);
   const drives = asked
     ? t(
         'Обидва двигуни стоять уздовж авто в тому самому місці, перед передньою віссю. Різниця в тому, яка вісь їде завжди. Audi Q5 із системою quattro ultra завжди веде передню, а задню підключає муфта на виході коробки. Porsche Macan завжди веде задню, а передню підключає муфта. Q5 2008 року був іще іншим: його самоблокувальний міжосьовий диференціал ділив момент 40:60, більше назад.',
@@ -127,6 +149,7 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
     <p>${engineSentence(a)} ${engineSentence(b)} ${halfshaftSentence(a)} ${halfshaftSentence(b)}</p>
     <h3>${t('Скільки ваги на осях')}</h3>
     <p>${t('На передній осі в спокої {x} % ваги {a} і {y} % ваги {b}: це смужки під осями. Скільки тяги шини тримають, залежить від ваги над ними, а котра вісь її отримує, вирішує привід.', { x: weightPct(a.figures.frontShare), y: weightPct(b.figures.frontShare), a: nameOf(a), b: nameOf(b) })}</p>
+    ${modes ? `<details class="dlx-about-modes" open><summary>${t('Режими')}</summary>${modes}</details>` : ''}
     ${note ? `<p class="dl-note">${note}</p>` : ''}
     <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}${lets ? ` ${t('На льоду під ведучою віссю й малому газу муфта то вмикає другу вісь, то відпускає її: модель не пам’ятає, що дорога слизька.')}` : ''}</p>
     ${links.length ? `<h3>${t('Сторінки цих авто')}</h3><ul class="dlx-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : ''}

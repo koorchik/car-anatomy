@@ -4,8 +4,11 @@ import type { Dictionary } from '../english.ts';
 
 export const BRAKES_CORNER_EN: Dictionary = {
   'Робоче кільце диска': 'Rotor ring',
-  'Його з двох боків стискають колодки, і тут рух авто стає теплом. Кільце не підсилює себе саме: гальмівний момент прямо пропорційний тиску й тертю. До 450 °C чавун лише сіріє, а від 500 будь-який диск світиться темно-червоним, після 700 — помаранчевим.':
-    'The pads squeeze it from both sides, and here the car’s motion turns into heat. The ring does not boost itself: the braking torque is directly proportional to the pressure and the friction. Up to 450 °C iron only turns gray; from 500 any rotor glows dark red, past 700 orange.',
+  'Його з двох боків стискають колодки, і тут рух авто стає теплом. Кільце не підсилює себе саме: гальмівний момент прямо пропорційний тиску й тертю. До 450 °C чавун лише сіріє, а від 500 будь-який диск світиться темно-червоним, після 700 — помаранчевим. Чавунне кільце намальовано світлішим, а карбон-керамічне темним, з крапками волокна: такий диск приблизно вдвічі легший.':
+    'The pads squeeze it from both sides, and here the car’s motion turns into heat. The ring does not boost itself: the braking torque is directly proportional to the pressure and the friction. Up to 450 °C iron only turns gray; from 500 any rotor glows dark red, past 700 orange. An iron ring is drawn lighter, a carbon-ceramic one dark, with flecks of its fiber: such a rotor weighs about half as much.',
+  'Слід колодки': 'Pad deposit',
+  'Шар матеріалу колодки, який лишився на диску там, де вона його перегріла. Диск тут трохи товщий, тож раз за оберт колодки розсуваються й штовхають педаль. Товщину сліду й биття диска збільшено у 200 разів.':
+    'A layer of pad material left on the rotor where the pad overheated it. The rotor is slightly thicker here, so once a turn the pads are pushed apart and push the pedal back. The thickness of the deposit and the run-out are enlarged 200 times.',
   'Лопатки каналів': 'Vanes',
   'Тримають дві щоки диска й женуть повітря від центра до краю, як відцентровий насос. Що швидше крутиться колесо, то більше тепла вони виносять. У суцільного диска їх немає.':
     'They hold the two cheeks of the rotor and drive air from the center to the edge like a centrifugal pump. The faster the wheel turns, the more heat they carry away. A solid rotor has none.',

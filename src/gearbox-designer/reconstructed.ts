@@ -1,5 +1,5 @@
-// Which gears of a design carry a real box's teeth as the site reconstructed them. Makers publish ratios, not teeth, so
-// a catalogue record's teeth, modules, widths and centre distance are chosen to give those ratios (each record's
+// Which gears of a design carry a real box's teeth as the site reconstructed them. Makers publish ratios, seldom teeth
+// and never modules or widths, so what a catalogue record lacks of them is chosen to give those ratios (each record's
 // verifyNote says so). The strength of such a pair says how the reconstruction would fare, not how the real box does:
 // reliability.ts gives it no number of starts and no «the teeth will break». A pair the designer or the visitor cut is
 // the design itself, and is judged in full. No DOM, no text.
@@ -16,7 +16,7 @@ function records(): Set<string> {
   if (known) return known;
   known = new Set();
   for (const r of ALL_GEARBOXES) {
-    // The TR-6060 MZ6's pairs are GM's own.
+    // The TR-6060 MZ6's first pair is measured, width and all. The E30's and the 0B5's teeth are published, but not their width.
     if (r === TR6060_MZ6) continue;
     if (r.layout.kind === 'layshaft' || r.layout.kind === 'transaxle') {
       const { centreMm, speeds } = r.layout.desc;

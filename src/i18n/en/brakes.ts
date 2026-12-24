@@ -26,8 +26,16 @@ export const BRAKES_EN: Record<string, string> = {
   'Попередні гальма': 'Previous brakes',
   'Наступні гальма': 'Next brakes',
   'Попередні або наступні гальма': 'Previous or next brakes',
+  'Тип {n} з {of}': 'Type {n} of {of}',
+  'Нерухома': 'Fixed',
+  'Плаваюча': 'Floating',
+  'Барабанні': 'Drum',
+  'За проводом': 'By wire',
   'інші гальма': 'other brakes',
   'Про гальма': 'About the brakes',
+  'Сконструюй свої гальма': 'Design your own brakes',
+  'Обери диски, поршні й головний циліндр справжньому авто, а тоді зупини його й порівняй із заводськими.':
+    'Choose the discs, the pistons and the master cylinder of a real car, then stop it and compare it with the brakes it left the factory with.',
   'Чим гальмо притискає колодки, кожне на справжньому авто. Числа — розрахунок моделі, а не дані виробників.': 'What presses the pads, each kind on a real car. The numbers are worked out by the model, not makers’ data.',
   'Ідеальний розподіл гальмівної сили між осями залежить від того, як сильно авто гальмує. Сталий розподіл збігається з ним лише в одній точці.':
     'The ideal split of the brake force between the axles depends on how hard the car is braking. A fixed split matches it at one point only.',
@@ -41,6 +49,8 @@ export const BRAKES_EN: Record<string, string> = {
   'Ціле авто': 'Whole car',
   'Гальмувати, доки тримаєте': 'Brake while held',
   'Між осями': 'Between axles',
+  'Різний ґрунт': 'Split road',
+  'Сили шин, їхні межі й дуги, що крутять авто': 'The tires’ forces, their limits and the arcs that turn the car',
   'Сцена': 'Scene',
   'Сили': 'Forces',
   'Сили, кола тертя й навантаження': 'Forces, friction circles and loads',
@@ -69,11 +79,14 @@ export const BRAKES_EN: Record<string, string> = {
   'Мокро': 'Wet',
   'Сніг': 'Snow',
   'Лід': 'Ice',
+  'Гравій': 'Gravel',
   'шина тримає {n} від ваги, що на неї тисне': 'a tire holds {n} of the load on it',
+  'шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}':
+    'a tire holds {n} of the load on it, and a locked one piles up a wedge of stones in front of itself and holds {locked}',
   'Шини': 'Tires',
-  'на сухому μ {n}: спільне число сайту для таких шин': 'μ {n} in the dry: the site’s one number for such tires',
-  'на сухому μ {n}. Мокре, сніг і лід поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно':
-    'μ {n} in the dry. For now water, snow and ice take the same share from every tire, so the advantage of winter and studded ones does not show here yet',
+  'на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні': 'μ {n} in the dry: what such tires hold under braking, by the site’s estimate',
+  'на сухому μ {n}. Мокре, сніг, лід і гравій поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно':
+    'μ {n} in the dry. For now water, snow, ice and gravel take the same share from every tire, so the advantage of winter and studded ones does not show here yet',
   'Вантаж над задньою віссю': 'Load over the rear axle',
   'з ним ідеальна крива піднімається: задні колеса тримають більше': 'it lifts the ideal curve: the rear wheels hold more',
   'Як із заводу': 'As from the factory',
@@ -94,25 +107,27 @@ export const BRAKES_EN: Record<string, string> = {
   '{axle}, на {g}': '{axle}, at {g}',
   'Навіть педаль до підлоги не блокує коліс.': 'Even the pedal on the floor locks no wheel.',
   'Авто їде прямо, але не слухається керма. Задні шини ще мали запас, який лишився невикористаним.': 'The car goes straight on but does not answer the steering. The rear tires still had grip in reserve, and it went unused.',
-  'Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. Тому американський стандарт FMVSS 135 вимагає, щоб передні блокувалися раніше.':
-    'A locked rear wheel holds nothing sideways, and the slightest push spins the car. That is why the US standard FMVSS 135 requires the front wheels to lock first.',
+  'Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. У цьому авто до цього не доходить: ABS відпускає задні гальма. Від авто без ABS американський стандарт FMVSS 135 вимагає, щоб на сповільненнях від 0,15 до 0,8 g задні не блокувалися раніше за передні.':
+    'A locked rear wheel holds nothing sideways, and the slightest push spins the car. In this car it does not come to that: ABS releases the rear brakes. Of a car without ABS the US standard FMVSS 135 requires that at decelerations from 0.15 to 0.8 g the rear wheels do not lock before the front ones.',
+  'Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. Тому американський стандарт FMVSS 135 вимагає від сучасних авто без ABS, щоб на сповільненнях від 0,15 до 0,8 g задні не блокувалися раніше за передні.':
+    'A locked rear wheel holds nothing sideways, and the slightest push spins the car. That is why the US standard FMVSS 135 requires of modern cars without ABS that at decelerations from 0.15 to 0.8 g the rear wheels do not lock before the front ones.',
   'Чому задні гальма завеликі': 'Why the rear brakes are too big',
   'Гальма прийшли з важчого ззаду {twin}: журнал auto motor und sport пише про «Eins-zu-eins-Adaption aus dem GT3» і що «die Hinterachsbremse ist im Verhältnis eigentlich zu groß», тобто задні гальма для цього авто насправді завеликі.':
     'The brakes came from the {twin}, which is heavier at the back: the magazine auto motor und sport writes of an “Eins-zu-eins-Adaption aus dem GT3” (a one-to-one adaptation from the GT3) and says “die Hinterachsbremse ist im Verhältnis eigentlich zu groß”, that is, the rear brakes are really too big for this car.',
   'Далі рахуємо ми, а не Porsche: розподіл {split}, ідеальний для {twin} на {at}, у цього авто ідеальний уже на {own}. Пунктир на графіку — ідеальна крива {twin}.':
     'From here on it is our calculation, not Porsche’s: the split {split}, ideal for the {twin} at {at}, is ideal for this car already at {own}. The dashed line on the chart is the ideal curve of the {twin}.',
   'Чому задню вісь доводиться стримувати': 'Why the rear axle has to be held back',
-  'Гальма ділять силу {split} завжди, а ідеально це лише на {own}. Шини цього авто тримають {grip}, тож на сильному гальмуванні першою зривається задня вісь. Тут допомагає клапан у задньому контурі або ABS: спробуйте регулятор у «Налаштувати».':
-    'The brakes always split the force {split}, which is ideal only at {own}. This car’s tires hold {grip}, so under hard braking the rear axle locks first. A valve in the rear circuit helps here, or ABS: try the limiter in “Setup”.',
+  'Гальма ділять силу {split} завжди, а ідеально це лише на {own}. Шини, які авто носило тоді, за оцінкою сайту тримають на гальмуванні {grip}, тож на сильному гальмуванні першою зривається задня вісь. Тут допомагає клапан у задньому контурі або ABS: спробуйте регулятор у «Налаштувати».':
+    'The brakes always split the force {split}, which is ideal only at {own}. The tires the car wore then hold {grip} under braking by the site’s estimate, so under hard braking the rear axle locks first. A valve in the rear circuit helps here, or ABS: try the limiter in “Setup”.',
   'Омологаційна форма FISA каже, що регулятор гальмівної сили у M3 є, але не пояснює, що це за пристрій і з якого тиску він діє.':
     'The FISA homologation form says that the M3 has a brake force regulator, but does not explain what the device is or at what pressure it works.',
   'Задні колеса майже нічого не важать': 'The rear wheels carry almost nothing',
-  'Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip}, межі його шин, на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.':
-    'The car is short and tall: a wheelbase of {base} m and a center of mass {height} m up. At {grip}, the limit of its tires, only {n}% of the weight is left on the rear wheels. They can brake almost nothing, and the booster helps only the front ones.',
+  'Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip} — стільки на гальмуванні, за оцінкою сайту, тримають шини тих років — без вантажу на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.':
+    'The car is short and tall: a wheelbase of {base} m and a center of mass {height} m up. At {grip}, what tires of those years hold under braking by the site’s estimate, only {n}% of the weight is left on the rear wheels of the unloaded car. They can brake almost nothing, and the booster helps only the front ones.',
   'Висота центра мас — оцінка, як і розподіл сили.': 'The height of the center of mass is an estimate, and so is the split of the force.',
   'Мотори тут не гальмують': 'The motors do not brake here',
-  'Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу.':
-    'The scene counts the pads alone. In the real Tesla the motors slow the car before the brake pedal is touched, as soon as the driver lifts off the accelerator.',
+  'Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу: це показує сцена «Рекуперація».':
+    'The scene counts the pads alone. In the real Tesla the motors slow the car before the brake pedal is touched, as soon as the driver lifts off the accelerator: the scene “Regeneration” shows this.',
   'Батарея лежить у підлозі, і центр мас низький: {height} м. Тому навіть на {grip} на задніх колесах лишається {n} % ваги.':
     'The battery lies in the floor, and the center of mass is low: {height} m. So even at {grip} the rear wheels still carry {n}% of the weight.',
   'Лінії графіка': 'Lines of the chart',
@@ -165,7 +180,7 @@ export const BRAKES_EN: Record<string, string> = {
   'Де ще трапляється': 'Where else you find it',
   'Маса з водієм': 'Mass with driver',
   'Вага спереду й ззаду': 'Weight front and rear',
-  '{share}, оцінка': '{share}, an estimate',
+  '{share}, цифра не від виробника': '{share}, not the maker’s figure',
   'Висота центра мас': 'Center of mass height',
   'виміряна NHTSA на {car}': 'measured by NHTSA on a {car}',
   'виміряна': 'measured',
@@ -173,11 +188,11 @@ export const BRAKES_EN: Record<string, string> = {
   'оцінка за класом авто: виробник її не публікує': 'an estimate for the class of car: the maker does not publish it',
   'База': 'Wheelbase',
   '{front} спереду, {rear} ззаду': '{front} front, {rear} rear',
-  'Що тут рахується, а чого немає': 'What is worked out here, and what is not',
-  'Модель знає масу авто, де його центр мас і скільки тримають шини, а решту рахує з рівноваги сил: вагу на осях, межу кожної шини, вісь, що зірветься першою. Дорога під авто біжить зі сталою швидкістю, тож ви бачите одну мить гальмування, а не весь шлях.':
-    'The model knows the car’s mass, where its center of mass is and how much the tires hold, and works out the rest from the balance of forces: the load on the axles, the limit of each tire, the axle that locks first. The road runs under the car at a steady speed, so you see one moment of the braking, not the whole stop.',
-  'Зчеплення шини тут стале. Справжня шина під більшою вагою тримає відносно гірше, тому передні насправді здаються трохи раніше, ніж на графіку, а задні пізніше. Немає ще ABS, повороту, ухилу й нагріву гальм, а опір повітря не враховано.':
-    'A tire’s friction is constant here. A real tire under more load holds relatively less, so the front ones really give up a little earlier than on the chart, and the rear ones later. There is no ABS, turn, slope or heating of the brakes yet, and air drag is left out.',
+  'Що рахує сцена «Між осями»': 'What the scene “Between axles” works out',
+  'Модель знає масу авто, де його центр мас і скільки тримають шини, а решту рахує з рівноваги сил: вагу на осях, межу кожної шини, вісь, що зірветься першою. Дорога під авто біжить зі сталою швидкістю, тож тут видно одну мить гальмування. Нагрів гальм має власну сцену, а весь шлях до зупинки — сторінку «Гальмівний шлях».':
+    'The model knows the car’s mass, where its center of mass is and how much the tires hold, and works out the rest from the balance of forces: the load on the axles, the limit of each tire, the axle that locks first. The road runs under the car at a steady speed, so what you see is one moment of the braking. The heating of the brakes has a scene of its own, and the whole way to a halt the page “Stopping distance”.',
+  'Зчеплення шини тут стале. Справжня шина під більшою вагою тримає відносно гірше, тому передні насправді здаються трохи раніше, ніж на графіку, а задні пізніше. ABS, повороту й ухилу в цій сцені немає, а опір повітря не враховано.':
+    'A tire’s friction is constant here. A real tire under more load holds relatively less, so the front ones really give up a little earlier than on the chart, and the rear ones later. This scene has no ABS, no turn and no slope, and air drag is left out.',
   'Джерела: {links}': 'Sources: {links}',
   'Преса, каталоги й енциклопедії: {links}': 'Press, catalogs and encyclopedias: {links}',
   'Де ще на сайті': 'Elsewhere on the site',
@@ -235,6 +250,7 @@ export const BRAKES_EN: Record<string, string> = {
   '{from}–{to} км/год (від {mph} миль/год)': '{from}–{to} km/h (from {mph} mph)',
   'холодні гальма': 'cold brakes',
   'теплі гальма': 'warm brakes',
+  'на нових сучасних шинах': 'on new modern tires',
   'середнє з кількох': 'mean of several',
   '{n} м': '{n} m',
   'з уривка статті': 'from an excerpt of the article',
@@ -297,8 +313,23 @@ export const BRAKES_EN: Record<string, string> = {
   'Тепло': 'Heat',
   'Стрілки тепла й повітря в каналах': 'Heat arrows and the air in the vanes',
   'Пустити заїзд або зупинити': 'Start or pause the run',
+  'Педаль': 'Pedal',
+  'Сила ноги й сили коліс на дорозі': 'The force of the foot and those of the wheels on the road',
+  'Тиснути на педаль, доки тримаєте': 'Press the pedal while you hold it',
+  'Тут ніщо не крутиться: рухається лише те, що штовхає нога': 'Nothing turns here: only what the foot pushes moves',
   'Нагрів': 'Heat',
   // The scene 'Self-servo'
   'Самопідсилення': 'Self-servo',
   'Тут крутиться колесо, а не двигун': 'A wheel turns here, not an engine',
+  // The scene 'Regeneration' (scenes.ts)
+  'Рекуперація': 'Regeneration',
+  'Сила мотора й сила колодок під кожним колесом': 'The force of the motor and of the pads under each wheel',
+  'Гальмувати або зупинити показ': 'Brake or pause the playback',
+  'Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»': 'The stop plays in real time. “Slow motion” slows it down',
+  // The demonstrations (src/ui/brakes/demos.ts)
+  'Гальма GT3 на іншому авто': 'The GT3’s brakes on another car',
+  'Зник один контур': 'One circuit is lost',
+  'Чому педаль дрижить': 'Why the pedal trembles',
+  'Рідина закипає після фінішу': 'The fluid boils after the finish',
+  '«Поведений» диск': 'The “warped” rotor',
 };

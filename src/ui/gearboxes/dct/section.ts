@@ -29,8 +29,10 @@ import { DctModel, type DctFrame } from '../../../scene/gearbox/dct-model.ts';
 import { GEARBOX_PARTS } from '../../../scene/gearbox/parts.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
-import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
+import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../../shell/section.ts';
 import { dctShiftCases, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
@@ -51,7 +53,6 @@ type Run = DctLabResult['run'];
 
 const PAGE_ID = 'dct';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.dct;
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** From the front left and above: the clutches, both output shafts and the reverse shaft show. */
 const HOME: [number, number, number] = [-1, 0.55, 0.3];
@@ -94,12 +95,16 @@ export class DctSection implements Section {
   private lab: ShiftQualityLab | null = null;
   /** Run time shown, s, and how long the end has been held. */
   private at = 0;
+  /** With reduced motion a run stands at its start until the visitor plays it. */
+  private waiting = false;
   private held = 0;
   private explode = 0;
   private glow = true;
   private engineOn = false;
-  /** The page has opened slowed down once; later visits keep the visitor's choice. */
-  private slowed = false;
+  /** The speed the page opens at: slowed down at first, since a shift takes a few tenths of a second; then as it was left. */
+  private speed: { mode: TimeMode; factor: number } = { mode: 'slowdown', factor: START_SLOWDOWN };
+  /** The page takes its speed on the way in, not while it is shown. */
+  private entered = false;
   /** Engine speed in the frame shown, rpm. */
   private rpmShown = 0;
   private homedFor: FreezeOptions | null = null;
@@ -108,7 +113,7 @@ export class DctSection implements Section {
   private cursorAt = '';
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private readonly shown: Record<string, string> = {};
   private readonly els = new Map<string, HTMLElement>();
   /** The power path of each gear (forward gears, then reverse): each mesh's share of the input power. */
@@ -151,7 +156,7 @@ export class DctSection implements Section {
     slots.dash.add(dashHtml());
     this.tacho = new Tacho();
     this.el('gbd-tacho').append(this.tacho.element);
-    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     // The gas asks for the shift again from the driver's request, a silent engine starting first; S and M as on every
     // page with sound.
@@ -190,8 +195,9 @@ export class DctSection implements Section {
       this.present();
     }
     if (from === null) this.ctx.time.refresh();
-    // The first visit opens slowed down: a shift takes a few tenths of a second.
-    if (!this.slowed) this.slowed = this.ctx.time.set('slowdown', START_SLOWDOWN);
+    // Its own speed (open), not one chosen for the pages after it.
+    if (!this.entered) this.ctx.time.open(this.speed.mode, this.speed.factor);
+    this.entered = true;
     this.showTitle();
   }
 
@@ -239,6 +245,8 @@ export class DctSection implements Section {
 
   leave(): void {
     this.away = true;
+    this.speed = { mode: this.ctx.time.mode, factor: this.ctx.time.factor };
+    this.entered = false;
     const drive = this.drive;
     drive.lock(null);
     drive.setPedal(0);
@@ -251,7 +259,6 @@ export class DctSection implements Section {
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -260,9 +267,9 @@ export class DctSection implements Section {
     else root.removeProperty('--tools-h');
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про коробку') };
+    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: dashHeight(212, small), rightLabel: t('Про коробку') };
   }
 
   time(): TimeCapabilities {
@@ -306,6 +313,7 @@ export class DctSection implements Section {
     }
     this.showPage();
     this.again();
+    this.waiting = this.ctx.time.calm && !this.demo;
     if (show) this.present();
   }
 
@@ -361,7 +369,6 @@ export class DctSection implements Section {
     const { view, panels, stage, time } = this.ctx;
     // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame());
-    this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Коробка з двома зчепленнями') });
@@ -370,7 +377,7 @@ export class DctSection implements Section {
     this.measureTools();
     this.buildModel();
     this.model?.setView(view.mode);
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small);
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
@@ -381,8 +388,8 @@ export class DctSection implements Section {
   }
 
   private buildModel(): void {
-    const model = new DctModel(this.box, this.desc, { quality: window.innerWidth <= PHONE ? 'low' : 'high' });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new DctModel(this.box, this.desc, { quality: phoneLayout() ? 'low' : 'high' });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -421,6 +428,7 @@ export class DctSection implements Section {
     const run = this.currentRun();
     this.at = this.span(run)[0];
     this.held = 0;
+    this.waiting = false;
     this.chartKey = '';
   }
 
@@ -440,7 +448,7 @@ export class DctSection implements Section {
     this.el('gbd-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -458,7 +466,7 @@ export class DctSection implements Section {
     } else if (which !== 'lab' && this.lab) {
       this.lab = null;
     }
-    if (which) this.ctx.time.set('slowdown', START_SLOWDOWN);
+    if (which) this.ctx.time.open('slowdown', START_SLOWDOWN);
     this.showStep();
     this.again();
   }
@@ -502,8 +510,9 @@ export class DctSection implements Section {
     } else {
       run = this.currentRun();
       const [, x1] = this.span(run);
-      if (this.at < x1) this.at = Math.min(x1, this.at + play);
-      else if (!frozen && (this.held += dt) > HOLD_S) this.again();
+      if (this.waiting) this.at = this.span(run)[0];
+      else if (this.at < x1) this.at = Math.min(x1, this.at + play);
+      else if (!frozen && !time.calm && (this.held += dt) > HOLD_S) this.again();
     }
     this.draw(run, this.at);
     time.clock(Math.max(0, this.at - run.requestS));
@@ -608,15 +617,6 @@ export class DctSection implements Section {
       this.els.set(id, el);
     }
     return el as T;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

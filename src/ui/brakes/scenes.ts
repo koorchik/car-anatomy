@@ -14,6 +14,18 @@ export interface SceneModule {
   make(): BrakeScene;
 }
 
+const PRESS: SceneFacts = {
+  id: 'press',
+  opens: 'real',
+  overlays: () => ({ label: t('Сили'), title: t('Сила ноги й сили коліс на дорозі') }),
+  spaceLabel: () => t('Тиснути на педаль, доки тримаєте'),
+  time: () => {
+    const why = t('Тут ніщо не крутиться: рухається лише те, що штовхає нога');
+    return { modes: ['real'], unavailable: { readable: why, slow: why, slowdown: why } };
+  },
+};
+const loadPress = () => withDictionaries(['brakes-press', 'brake-hydraulics', 'brakes-corner', 'brake-drum'], () => import('./press-scene.ts')).then((m) => new m.PressScene());
+
 const HEAT: SceneFacts = {
   id: 'heat',
   opens: 'readable',
@@ -39,11 +51,36 @@ const ABS: SceneFacts = {
 };
 const loadAbs = () => withDictionaries(['brakes-abs', 'brakes-corner', 'brake-hydraulics'], () => import('./abs-scene.ts')).then((m) => new m.AbsScene());
 
+const SPLIT: SceneFacts = {
+  id: 'mu-split',
+  opens: 'readable',
+  overlays: () => ({ label: t('Сили'), title: t('Сили шин, їхні межі й дуги, що крутять авто') }),
+  spaceLabel: () => t('Загальмувати або зупинити показ'),
+  time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
+};
+const loadSplit = () => withDictionaries(['brakes-split'], () => import('./split-scene.ts')).then((m) => new m.SplitScene());
+
+const REGEN: SceneFacts = {
+  id: 'regen',
+  opens: 'real',
+  overlays: () => ({ label: t('Сили'), title: t('Сила мотора й сила колодок під кожним колесом') }),
+  spaceLabel: () => t('Гальмувати або зупинити показ'),
+  time: () => ({
+    modes: ['real', 'slowdown'],
+    slowdown: [0.5, 0.25, 0.1],
+    unavailable: { slow: t('Тут їде все авто, а не один двигун'), readable: t('Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»') },
+  }),
+};
+const loadRegen = () => withDictionaries(['brakes-regen', 'driveline-parts'], () => import('./regen-scene.ts')).then((m) => new m.RegenScene());
+
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },
+  { id: 'press', label: () => t('Педаль'), make: () => new LazyScene(PRESS, loadPress) },
   { id: 'servo', label: () => t('Самопідсилення'), make: () => new LazyScene(SERVO, loadServo) },
   { id: 'heat', label: () => t('Нагрів'), make: () => new LazyScene(HEAT, loadHeat) },
   { id: 'abs', label: () => t('ABS'), make: () => new LazyScene(ABS, loadAbs) },
+  { id: 'mu-split', label: () => t('Різний ґрунт'), make: () => new LazyScene(SPLIT, loadSplit) },
+  { id: 'regen', label: () => t('Рекуперація'), make: () => new LazyScene(REGEN, loadRegen) },
 ];
 
 export const sceneModule = (id: string): SceneModule | undefined => SCENE_MODULES.find((m) => m.id === id);

@@ -12,6 +12,7 @@
 
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
+import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import type { LongitudinalTyre, TyreLongForce, TyreLongState } from './tyre.ts';
 import { stepWheels } from './wheel.ts';
@@ -28,6 +29,9 @@ export interface VehicleStepSpec {
   propshaft: number;
   /** The wheels' bus, when the chassis already holds one (FreeCar); a new one otherwise. */
   bus?: WheelBus;
+  /** The tyres' temperature and wear (src/tyres/car-heat.ts), for a chassis whose tyres this step runs; one with a tyre
+   *  pass of its own (FreeCar) keeps their heat itself. */
+  heat?: CarHeatSpec;
 }
 
 /** @source vehicle/step-order */
@@ -42,6 +46,7 @@ export class VehicleStep {
   /** Springs that end on a wheel, with their slots. */
   private readonly hubs: Array<[number, number]>;
   private readonly force: TyreLongForce = { fx: 0, dFxdOmega: 0, dFxdV: 0 };
+  readonly heat: CarHeat | null;
   time = 0;
 
   constructor(spec: VehicleStepSpec) {
@@ -53,6 +58,8 @@ export class VehicleStep {
     this.wheelInertia = Float64Array.from(spec.wheelInertia);
     this.propshaft = spec.propshaft;
     this.bus = spec.bus ?? newWheelBus();
+    if (spec.heat && spec.chassis.tyrePass) throw new Error('vehicle: a chassis that runs its tyres keeps their heat itself');
+    this.heat = spec.heat ? new CarHeat(spec.heat) : null;
     const S = spec.core.springs;
     this.hubs = [];
     for (let j = 0; j < S.ids.length; j++) if (S.anchor[j]! >= 0 && S.anchor[j]! < WHEELS) this.hubs.push([j, S.anchor[j]!]);
@@ -61,6 +68,7 @@ export class VehicleStep {
   step(dt: number): void {
     const { bus, solver } = this;
     this.chassis.preStep(bus);
+    this.heat?.onRoad(bus);
     if (this.chassis.tyrePass) this.chassis.tyrePass(bus, dt);
     else for (let i = 0; i < WHEELS; i++) {
       this.tyres[i]!.step(this.tyreStates[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.fz[i]!, bus.surfaceMu[i]!, dt, this.force);
@@ -77,12 +85,13 @@ export class VehicleStep {
     bus.propNm = this.propshaft >= 0 ? solver.springApplied[this.propshaft]! : 0;
     stepWheels(bus, this.wheelInertia, dt);
     this.chassis.postStep(bus, dt);
+    this.heat?.after(bus, dt);
     this.time += dt;
   }
 
-  /** Numbers in a snapshot: the drivetrain, each wheel's (see snapshot), the chassis, the time. */
+  /** Numbers in a snapshot: the drivetrain, each wheel's (see snapshot), the chassis, the time, the tyres' heat. */
   snapshotSize(): number {
-    return this.solver.snapshotSize() + 5 * WHEELS + this.chassis.snapshotSize() + 1;
+    return this.solver.snapshotSize() + 5 * WHEELS + this.chassis.snapshotSize() + 1 + (this.heat?.snapshotSize() ?? 0);
   }
 
   /**
@@ -104,6 +113,7 @@ export class VehicleStep {
     this.chassis.snapshot(out, o);
     o += this.chassis.snapshotSize();
     out[o] = this.time;
+    this.heat?.snapshot(out, o + 1);
   }
 
   restore(from: Float64Array, offset: number): void {
@@ -120,5 +130,6 @@ export class VehicleStep {
     this.chassis.restore(from, o);
     o += this.chassis.snapshotSize();
     this.time = from[o]!;
+    this.heat?.restore(from, o + 1);
   }
 }

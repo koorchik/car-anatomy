@@ -1,11 +1,14 @@
 // The comparison's article: why the driven axle decides the start, the textbook's table for the section's cars and what
-// this model leaves out. The table is computed here from the closed forms, so it cannot drift from the page's maths; the
-// test of launch-bound.ts holds the same forms to the research's own numbers.
+// the full run on the page leaves out, with the closed form beside it said apart. The table is computed here from the
+// closed forms, so it cannot drift from the page's maths; the test of launch-bound.ts holds the same forms to the
+// research's own numbers.
 
 import { cgHeightOf, DRIVE_LAYOUTS, factorySplitOf } from '../../data/drive-layouts.ts';
 import { carById } from '../../data/cars.ts';
 import { textbookIdealShare, textbookLimitG } from '../../drive-layout/launch-bound.ts';
+import { DRIVE_EFFICIENCY } from '../../drive-layout/launch-car.ts';
 import { t } from '../../i18n/t.ts';
+import { DRIVER_GRIP } from './maker-time.ts';
 import { num, esc } from './words.ts';
 
 /** The columns of the textbook's table: front drive, rear drive and two fixed splits. */
@@ -41,9 +44,11 @@ export const articleHtml = (): string => `
     <p class="note">${t('Підручникові числа: μ поверхні однаковий для всіх шин. Доріжки на сцені рахують на шинах моделі, у яких μ падає з навантаженням. Тому їхні межі інші. Висота центра мас там і тут та сама, своя в кожного авто.')}</p>
     <h3>${t('Чого тут немає')}</h3>
     <ul>
-      <li>${t('Перемикань, зчеплення й буксування: колеса стоять рівно на піку тертя, а коробка ідеальна. Це межа, а не заїзд. Повний заїзд із коробкою рахує модель розділу коробок передач, і цифра 0–100 на доріжці свого приводу взята звідти.')}</li>
-      <li>${t('Самоблокувальних диференціалів і муфт справжніх авто. Доріжка «Повний» тримає незмінний поділ, як вільний міжосьовий диференціал, у якого ще не буксує жодне колесо. Доріжка «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.')}</li>
-      <li>${t('Підвіски: клювання й присідання змінюють лише позу кузова, а не те, скільки ваги переходить на задню вісь.')}</li>
+      <li>${t('Ваги зайвої осі й валів та втрат у них: у всіх доріжках авто важить однаково, тож справжній повний розганявся б трохи повільніше.')}</li>
+      <li>${t('Живого водія: педалями керує програма. Вона в кожній доріжці рушає однаково обережно й тримає шини на {n} % їхньої межі.', { n: num(100 * DRIVER_GRIP) })}</li>
+      <li>${t('Електроніки: немає ні протибуксовної системи, ні електронної системи старту.')}</li>
+      <li>${t('Самоблокувальних міжосьових і муфт справжніх авто. У доріжки «Повний» міжосьовий вільний і поділ незмінний, а в «Повного ідеального» міжосьовий заблоковано: на прямій поділ тоді сам іде за навантаженням.')}</li>
+      <li>${t('Своєї підвіски кожного авто: де її на сайті ще немає, стоїть типова, і про це сказано під доріжками.')}</li>
       <li>${t('Ширших задніх шин: на обох осях стоїть та сама шина моделі, підібрана під середнє навантаження колеса. У Porsche 718 GT4 і 911 задні ширші, тож справжня задня вісь тримає трохи краще.')}</li>
-      <li>${t('Різниці у втратах: до коліс доходить {n} % потужності в кожному приводі (оцінка), а справжній повний губить трохи більше.', { n: 90 })}</li>
-    </ul>`;
+    </ul>
+    <p class="note">${t('Стовпчик «Межа», швидкості під «Доки веде повний» і тонкі лінії графіка дає не заїзд, а замкнена формула. У ній коробка ідеальна, колеса стоять рівно на піку тертя, а до них доходить {n} % потужності в кожному приводі (оцінка). За нею доріжки їдуть, доки повна модель рахує заїзд.', { n: num(100 * DRIVE_EFFICIENCY) })}</p>`;

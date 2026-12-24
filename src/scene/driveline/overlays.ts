@@ -65,6 +65,9 @@ const DOT = 0.14;
 const LIFT = 0.05;
 const YAW_RADIUS = 9;
 const YAW_WIDTH = 0.17;
+/** A shorter arc is all head and lies on the road as two dots that belong to nothing. This one is three
+ *  and a half of its heads long, the least that reads as an arrow in the pages' pictures. */
+const YAW_LEAST = 2.5;
 const YAW_HEIGHT = 0.4;
 /** A load bar's side, how far outside the left wheel it stands, and the tick at the load at rest. */
 const BAR = { side: 0.8, out: 4.5, tick: 1.05, tickHeight: 0.05 };
@@ -196,6 +199,7 @@ export class DrivelineOverlays {
   readonly labels: readonly ShaftLabel[];
   private readonly car: OverlayCar;
   private readonly scale: number;
+  private readonly arrow: number;
   private readonly forces: Arrows;
   private readonly circles: Instances;
   private readonly dots: Instances;
@@ -204,7 +208,7 @@ export class DrivelineOverlays {
   private readonly yaw: CoupleArcs;
   private gain = PLAIN;
   /** Of the forces' arrows, as the gain asks: Arrows reads it at every set(). */
-  private readonly widths: number[] = Array.from({ length: 2 * WHEELS }, () => ARROW_WIDTH);
+  private readonly widths: number[] = new Array<number>(2 * WHEELS);
   private readonly on: Record<OverlayLayer, boolean> = { forces: true, slip: true, heat: true, windUp: true, circles: true, loads: true, yaw: true };
   /** The layers that are on and that fit(): what update() draws. */
   private readonly shown: Record<OverlayLayer, boolean> = { ...this.on };
@@ -222,9 +226,10 @@ export class DrivelineOverlays {
   private readonly axis = new THREE.Vector3();
   private readonly upright = new THREE.Quaternion();
 
-  /** `scale` is scene units a newton, for a scene that needs its forces larger than the site's 1 kN = 40 mm and says so in its legend. */
-  constructor(car: OverlayCar, scale = FORCE_SCALE) {
+  /** `scale` is scene units a newton, for a scene that needs its forces larger than the site's 1 kN = 40 mm and says so in its legend; `arrow` is the width of their shafts, for one seen from afar. */
+  constructor(car: OverlayCar, scale = FORCE_SCALE, arrow = ARROW_WIDTH) {
     this.car = car;
+    this.arrow = arrow;
     this.scale = scale;
     const shaft = arrowShaftGeometry();
     const head = arrowHeadGeometry();
@@ -243,6 +248,7 @@ export class DrivelineOverlays {
     // Each axle's bar: the load it keeps, what it gained or lost, and the tick at rest.
     this.bars = new Instances(box, flat, 2 * 3, ON_TOP - 2);
     const colors = Array.from({ length: 2 * WHEELS }, (_, i) => (i % 2 === 0 ? COLOR.along : COLOR.across));
+    this.widths.fill(arrow);
     this.forces = new Arrows(shaft, head, flat, colors, this.widths);
     this.dots = new Instances(ball, flat, WHEELS, ON_TOP + 1);
     const yawMaterial = overlayMaterial(COLOR.yaw);
@@ -290,7 +296,7 @@ export class DrivelineOverlays {
   /** Draws the forces and the yaw arc larger; null: on their own scales. The next update() shows it. */
   setGain(gain: OverlayGain | null): void {
     this.gain = gain ?? PLAIN;
-    this.widths.fill(ARROW_WIDTH * (this.gain.thrust ?? 1));
+    this.widths.fill(this.arrow * (this.gain.thrust ?? 1));
   }
 
   layerOn(layer: OverlayLayer): boolean {
@@ -320,7 +326,8 @@ export class DrivelineOverlays {
     this.drawGlows(f);
     this.drawLoads(f);
     const nm = this.shown.yaw ? f.yawNm : 0;
-    this.yaw.set(0, nm, Math.abs(nm) * YAW_SCALE * this.gain.yaw);
+    const arc = Math.abs(nm) * YAW_SCALE * this.gain.yaw;
+    this.yaw.set(0, arc < YAW_LEAST ? 0 : nm, arc);
     for (let i = 0; i < this.labels.length; i++) this.labels[i]!.torqueNm = f.shaftNm[i]!;
   }
 

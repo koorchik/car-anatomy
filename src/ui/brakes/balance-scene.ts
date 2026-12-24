@@ -18,6 +18,7 @@ import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { PeakSlip } from '../../vehicle/peak-slip.ts';
 import { t } from '../../i18n/t.ts';
 import { BalanceModel } from '../../scene/brakes/balance-model.ts';
+import { touchScreen } from '../../shell/key-words.ts';
 import type { PanelSizes, StatusCard, TimeCapabilities } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
@@ -25,6 +26,7 @@ import { tyreRadiiM } from '../../vehicle/car.ts';
 import type { AxleTyres } from '../../vehicle/car-tyre.ts';
 import { G } from '../../vehicle/constants.ts';
 import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { Pedal, pedalHtml } from '../widgets/pedal.ts';
@@ -34,7 +36,8 @@ import { KMH_MIN, KMH_STEP } from './abs-setup.ts';
 import { BalanceChart, balanceChartHtml, chartLines } from './balance-chart.ts';
 import { balanceLegendHtml } from './balance-legend.ts';
 import { balanceNotesHtml } from './balance-notes.ts';
-import { cardReachPx, type BrakeScene, type SceneHost } from './scene.ts';
+import { cardReachPx, type BrakeScene, type SceneDemo, type SceneHost } from './scene.ts';
+import { narrowStage } from '../../shell/phone.ts';
 import { factorySetup, loadedCar, SETUP_RANGES, setupFromQuery, setupQuery, splitOf, tyresOf, VALVES, type BrakeSetup, type SetupNumber, type ValveKind } from './setup.ts';
 import { axleName, inG, num, pct, surfaceName, valveName } from './words.ts';
 
@@ -107,6 +110,8 @@ export class BalanceScene implements BrakeScene {
   private twin: BrakeCar | null = null;
   private split!: BrakeSplit;
   private grip!: TyreGrip;
+  /** What the rubber alone holds on the road chosen, over the load: less than grip.mu on gravel, where a wedge of stones adds to it. */
+  private rollingMu = 1;
   private points!: LockPoints;
   private tyres!: AxleTyres;
   private peaks!: AxlePeaks;
@@ -225,7 +230,7 @@ export class BalanceScene implements BrakeScene {
     this.wheelRadiusM = (radii.front + radii.rear) / 2;
     this.model = new BalanceModel(host.car, this.brakes, { phone: host.phone });
     // From the right side, a little above: both axles with their arrows, the nose to the right.
-    host.show(this.model, { home: [0.94, 0.36, -0.2], fitScale: host.phone ? 0.98 : 0.8 });
+    host.show(this.model, { home: [0.94, 0.36, -0.2], fitScale: narrowStage() ? 0.98 : 0.8 });
     this.demandG = 0;
     this.pitch = 0;
     // Of its own car, and the shared ones.
@@ -262,6 +267,31 @@ export class BalanceScene implements BrakeScene {
     this.key = on;
     if (on) this.latch(false);
   }
+
+  readonly demo: SceneDemo = {
+    play: (act) => {
+      if (act.scene !== 'balance') return;
+      this.setup = { ...this.factory, ...act.setup };
+      this.flatSetup = FLAT_FACTORY;
+      this.apply();
+      if (act.does === 'flat-out') {
+        window.clearTimeout(this.asking);
+        this.startFlat();
+        return;
+      }
+      this.endFlat();
+      this.demandG = 0;
+      this.latch(true);
+    },
+    keep: () => {
+      const [flat, latched] = [this.flat.on, this.latched];
+      return () => {
+        if (flat) this.startFlat();
+        else this.endFlat();
+        this.latch(!flat && latched);
+      };
+    },
+  };
 
   time(): TimeCapabilities {
     return { modes: ['readable', 'real'], unavailable: { slow: t('Тут їде все авто, а не один двигун') } };
@@ -380,6 +410,7 @@ export class BalanceScene implements BrakeScene {
     this.car = loadedCar(this.made, setup);
     this.split = splitOf(setup);
     this.grip = tyreGrip(record, setup.tyre, setup.surface);
+    this.rollingMu = TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * SURFACE_MU[setup.surface];
     this.points = lockPoints(this.car, this.split, this.grip, FULL_PEDAL_G);
     this.tyres = brakeTyresOf(record, setup.tyre);
     this.peaks = [new PeakSlip(this.tyres[0].set), new PeakSlip(this.tyres[1].set)];
@@ -467,14 +498,20 @@ export class BalanceScene implements BrakeScene {
       const force = (front ? state.frontForceN : state.rearForceN) / 2;
       const peak = (front ? state.frontPeakN : state.rearPeakN) / 2;
       const locked = front ? state.frontLocked : state.rearLocked;
+      const rolling = this.rollingMu * load;
       f.fz[i] = load;
       f.fx[i] = -force;
-      f.dx[i] = f.dy[i] = peak;
+      f.dx[i] = peak;
+      // The wedge holds along the road alone.
+      f.dy[i] = rolling;
       f.locked[i] = locked ? 1 : 0;
       f.kappaPeak[i] = this.peaks[front ? 0 : 1].at(load, share);
-      // Before the peak the slip grows with the force and faster and faster [illustration: a brush tyre's shape].
-      const use = peak > 0 ? Math.min(1, force / peak) : 0;
-      f.kappa[i] = locked ? -1 : -f.kappaPeak[i]! * (1 - Math.sqrt(1 - use * use) * (1 - use / 2)) * use;
+      // Before the peak of the rubber's friction the slip grows with the force and faster and faster [illustration: a
+      // brush tyre's shape]; past it, on gravel, the wedge of stones takes the rest, in step with the slip.
+      const use = rolling > 0 ? Math.min(1, force / rolling) : 0;
+      const wedge = this.grip.mu > this.rollingMu ? Math.max(0, (force - rolling) / (peak - rolling)) : 0;
+      const kappa = f.kappaPeak[i]! * (1 - Math.sqrt(1 - use * use) * (1 - use / 2)) * use;
+      f.kappa[i] = locked ? -1 : -(kappa + (1 - kappa) * wedge);
       f.brakeW[i] = locked ? 0 : force * ROAD_MS;
     }
   }
@@ -503,13 +540,20 @@ export class BalanceScene implements BrakeScene {
     );
     put('brk-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));
     put('brk-bootKg-note', t('з ним ідеальна крива піднімається: задні колеса тримають більше'));
-    put('brk-surface-note', t('шина тримає {n} від ваги, що на неї тисне', { n: num(this.grip.mu, 2) }));
-    const dryMu = num(this.grip.mu / SURFACE_MU[setup.surface], 2);
+    const mu = this.rollingMu;
+    const { slideMu } = this.grip;
+    put(
+      'brk-surface-note',
+      slideMu > mu
+        ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(mu, 2), locked: num(slideMu, 2) })
+        : t('шина тримає {n} від ваги, що на неї тисне', { n: num(mu, 2) }),
+    );
+    const dryMu = num(mu / SURFACE_MU[setup.surface], 2);
     put(
       'brk-tyre-note',
       setup.surface === 'dry'
-        ? t('на сухому μ {n}: спільне число сайту для таких шин', { n: dryMu })
-        : t('на сухому μ {n}. Мокре, сніг і лід поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно', { n: dryMu }),
+        ? t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: dryMu })
+        : t('на сухому μ {n}. Мокре, сніг, лід і гравій поки забирають у всіх шин однакову частку, тож переваги зимових і шипованих тут ще не видно', { n: dryMu }),
     );
     setSegment(host.el('brk-valve'), setup.valve);
     setSegment(host.el('brk-surface'), setup.surface);
@@ -533,7 +577,9 @@ export class BalanceScene implements BrakeScene {
         ? t('Навіть педаль до підлоги не блокує коліс.')
         : first === 'front'
           ? t('Авто їде прямо, але не слухається керма. Задні шини ще мали запас, який лишився невикористаним.')
-          : t('Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. Тому американський стандарт FMVSS 135 вимагає, щоб передні блокувалися раніше.'),
+          : this.brakes.abs
+            ? t('Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. У цьому авто до цього не доходить: ABS відпускає задні гальма. Від авто без ABS американський стандарт FMVSS 135 вимагає, щоб на сповільненнях від 0,15 до 0,8 g задні не блокувалися раніше за передні.')
+            : t('Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. Тому американський стандарт FMVSS 135 вимагає від сучасних авто без ABS, щоб на сповільненнях від 0,15 до 0,8 g задні не блокувалися раніше за передні.'),
     );
   }
 
@@ -577,7 +623,7 @@ export class BalanceScene implements BrakeScene {
       put(`brk-ut-${end}`, locked ? t('блок') : t('{n} %', { n: num(100 * use) }));
     }
     if (this.flat.on) return;
-    this.action.setStatus(!braking ? host.phone ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
+    this.action.setStatus(!braking ? host.phone || touchScreen() ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
     this.writeCard();
   }
 

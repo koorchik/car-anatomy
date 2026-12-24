@@ -7,11 +7,13 @@
 // the PDK car on sale from 12/2020 to 03/2024.
 // The gearbox is the PDK variant of the dual-clutch page (stage K13), driven through the car's DriveCar
 // (src/data/drive-cars/porsche-718-cayman-gt4.ts).
-// Porsche publishes no weight split, overhangs, ground clearance, side profile or positions of parts, so those are
-// estimates. The engine sits between the cabin and the rear axle with its timing end forward and the PDK behind it:
-// placed so that the PDK's crown wheel axis (its layout on the dual-clutch page, dctFrame) lies on the rear axle's
-// line, where the 718's differential sits, the box itself hanging behind the axle. The two tailpipes leave in the middle of the tail and the
-// radiators sit behind the front corners of the nose, the 718's layout as its photographs show it.
+// Porsche publishes no weight split: AUTO BILD has 57 % on the rear axle of a PDK car with the Clubsport package (March
+// 2022, whole per cent, secondary), which fits the manual's 44 : 56 with the PDK's 30 kg behind. Overhangs, ground
+// clearance, side profile and positions of parts it does not publish either, so those are estimates. The engine sits
+// between the cabin and the rear axle with its timing end forward and the PDK behind it: placed so that the PDK's crown
+// wheel axis (its layout on the dual-clutch page, dctFrame) lies on the rear axle's line, where the 718's differential
+// sits, the box itself hanging behind the axle. The two tailpipes leave in the middle of the tail and the radiators sit
+// behind the front corners of the nose, the 718's layout as its photographs show it.
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
@@ -29,7 +31,7 @@ export const CAR: CarRecord = {
   massKg: 1450,
   massBasis: 'kerb',
   drive: 'rwd',
-  body: { frontShare: 0.44, cgHeightM: CG_CLASS_M.sports, cgKnown: { method: 'class' }, wheelbaseM: 2.484, trackFrontM: 1.538, trackRearM: 1.534, inertia: null, seat: null },
+  body: { frontShare: 0.43, cgHeightM: CG_CLASS_M.sports, cgKnown: { method: 'class' }, wheelbaseM: 2.484, trackFrontM: 1.538, trackRearM: 1.534, inertia: null, seat: null },
   tyre: { size: '245/35 ZR20', sizeRear: '295/30 ZR20', id: 'street' },
   roadLoad: null,
   aero: { cd: 0.34, areaM2: 2 },

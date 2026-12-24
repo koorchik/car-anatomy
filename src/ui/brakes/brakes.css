@@ -182,6 +182,11 @@ body.section-brakes {
   margin-top: 4px;
   font-size: 12px;
   font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.brk-pedal-col .pedal.active .pedal-text small {
+  color: inherit;
 }
 
 .brk-pedal-col .latch {
@@ -416,7 +421,7 @@ body.section-brakes {
 }
 
 /* A laptop: a lower tool row leaves the car its height, as on the drivetrains' pages. */
-@media (min-width: 861px) and (max-width: 1599px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1599px) {
   body.section-brakes .view-tools {
     gap: var(--s-2) var(--s-3);
   }
@@ -431,8 +436,8 @@ body.section-brakes {
   }
 }
 
-/* A phone keeps the action and the chart in sight; the pedal and the figures are a swipe away. */
-@media (max-width: 860px) {
+/* A phone keeps the action, the pedal and the most of the chart in sight; the figures are a swipe away. */
+@media (max-width: 860px), (max-height: 500px) {
   .dash > #brk-action {
     flex-basis: 124px;
   }
@@ -453,12 +458,8 @@ body.section-brakes {
     font-size: 17px;
   }
 
-  .dash > .brk-pedal-col {
-    order: 2;
-  }
-
   .dash > .brk-now {
-    order: 3;
+    order: 2;
     flex: 0 0 auto;
     padding-block: 4px;
   }

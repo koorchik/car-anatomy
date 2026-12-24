@@ -3,24 +3,26 @@
 //
 // What is published (docs/gearbox-model.md, the manual-transaxle section):
 // - Civic: 3.625 / 2.115 / 1.529 / 1.125 / 0.911 / 0.734, reverse 3.757, final drive 4.111 and the helical limited-slip
-//   differential, from Honda Europe's 2017 release (primary). American Honda gives sixth as 0.735 (primary); the Civic Type
-//   R FL5 has the same set with a 3.842 final drive (Honda, primary).
+//   differential, from Honda Europe's 2017 release (primary). Honda's US release of 2017 gives sixth as 0.735 and reverse
+//   as 3.758 (primary); the Civic Type R FL5 has the same set with a 3.842 final drive (Honda, primary).
 // - 911 Carrera T: 3.91 / 2.29 / 1.58 / 1.18 / 0.94 / 0.79 / 0.62, reverse 3.55, final drive 3.56 and the 9.0 in
 //   (229 mm) clutch, from Porsche's US technical specifications (primary).
 // - Focus RS: 3.231 / 1.952 / 1.321 / 1.029 through a 4.063 final drive, 1.129 / 0.943 through a 2.955 one, and reverse as
 //   the product 1.423 × 3.231 × 2.955, from Ford of Europe's technical specifications (primary).
 //
-// Reconstructed (ours): every tooth count, module, helix and centre distance. We read Honda's figures as tooth ratios
-// cut after three places rather than rounded, since Honda Europe gives sixth as 0.734 and American Honda as 0.735; the
-// Civic's teeth reproduce them that way (sixth 36/49 = 0.73469 gives both). The final drive 18/74 shares its tooth sum 92 with the
-// FL5's 19/73 = 3.842, so both run on one centre distance in one case. No single reverse idler between shafts 80 mm
-// apart gives 3.757, so the Civic's reverse runs through a compound idler; so does the 911's, since a single idler
-// reaches 3.55 at 85 mm only with a 1.5 mm module, too fine for 450 N·m (docs/gearbox-model.md). The 911's pairs
-// reproduce Porsche's two places; its 9/32 crown wheel and pinion matches the 991 manual's 3.44 = 31/9. The Focus RS's
-// MMT6 has two output shafts, each with its pinion on the one ring gear: 65/16 = 4.0625 and 65/22 = 2.9545 give both of
-// Ford's final drives with one 65-tooth ring. The record has one output shaft, as the GR Yaris's does (awd.ts), so fifth,
-// sixth and reverse are toothed for their overall ratio over the first final drive (published.secondFinalDrive). Shaft
-// positions, face widths, hands, the sleeves' order and the differential's place are layout estimates.
+// Reconstructed (ours): every tooth count, module, helix and centre distance. We read Honda Europe's figures as tooth
+// ratios cut after three places rather than rounded, since Honda in the US prints 0.735 and 3.758 where it prints
+// 0.734 and 3.757; the Civic's teeth give both (sixth 36/49 = 0.73469, reverse 3.7579). The final drive 18/74 shares
+// its tooth sum 92 with the FL5's 19/73 = 3.842, so both run on one centre distance in one case. No single reverse
+// idler between shafts 80 mm apart gives 3.757, so the Civic's reverse runs through a compound idler; so does the
+// 911's, since a single idler reaches 3.55 at 85 mm only with a 1.5 mm module, too fine for 450 N·m (docs/gearbox-model.md). The 911's pairs reproduce Porsche's two places; its 9/32 crown wheel and pinion matches the 991 manual's
+// 3.44 = 31/9. The Focus RS's MMT6 has two output shafts, each with its pinion on the one ring gear: 65/16 = 4.0625
+// and 65/22 = 2.9545 give both of Ford's final drives with one 65-tooth ring. The record has one output shaft, as the
+// GR Yaris's does (awd.ts), so fifth, sixth and reverse are toothed for their overall ratio over the first final drive
+// (published.secondFinalDrive). Reverse is synchronised in the first three: Ford's by Motorsport Australia's
+// recognition document 3-17-007 (reverse 4.60 there); the Civic's 3-21-001 marks none, one letter in a form the
+// federation fills in itself, so ours stays until a Honda service manual settles it. Shaft positions, face widths,
+// hands, the sleeves' order and the differential's place are layout estimates.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN, GEARBOX_MANUAL_TRANSAXLE_EN } from '../../i18n/en/gearbox-manual-transaxle.ts';
@@ -66,10 +68,10 @@ const CIVIC_FK8: GearboxRecord = {
   published: { ratios: [3.625, 2.115, 1.529, 1.125, 0.911, 0.734], reverse: 3.757, ratedTorqueNm: null, centreMm: null, finalDrive: 4.111 },
   verifyNote:
     'Передаточні числа 3,625 / 2,115 / 1,529 / 1,125 / 0,911 / 0,734, задній хід 3,757 і головна передача 4,111 — з технічних характеристик Honda Europe для Civic Type R 2017 року. ' +
-    'Зубці, модулі, кути нахилу й міжосьові відстані — наша реконструкція. Ми припускаємо, що Honda обрізає числа після третього знака, а не округлює: шосту Honda Europe дає як 0,734, а американська Honda для того самого авто як 0,735. Наша шоста 36/49 = 0,73469 дає обидва: обрізане й округлене. ' +
+    'Зубці, модулі, кути нахилу й міжосьові відстані — наша реконструкція. Honda Europe обрізає числа після третього знака, а не округлює: для того самого авто Honda у США дає шосту 0,735 і задній хід 3,758. Наші 36/49 = 0,73469 і 3,7579 дають обидва записи. ' +
     'Головну пару 18/74 підказує Civic Type R FL5 з головною передачею 3,842 = 73/19: сума зубців та сама (92), тож у тому самому картері обидві пари стоять на одній міжосьовій. ' +
-    'Задній хід 3,757 не дає жодна пара через одну проміжну шестерню, що вміщується між валами за 80 мм, тож ми взяли подвійну проміжну шестерню (19 → 34 і 20 → 42). ' +
-    'Міжосьова 80 мм, розташування валів, ширини вінців, напрям нахилу зубців, порядок муфт (1–2 на вторинному валу, 3–4 і 5–6 на первинному) і місце диференціала — оцінка. У формі австралійської автоспортивної федерації на це авто задній хід без синхронізатора, а в моделі він його має.',
+    'Задній хід 3,757 не дає жодна пара через одну проміжну шестерню, що вміщується між валами за 80 мм, тож ми взяли подвійну проміжну шестерню (19 → 34 і 20 → 42). Чи має він синхронізатор, точно не відомо: у моделі він є, а картка, яку австралійська автоспортивна федерація склала на це авто, позначає, що немає. ' +
+    'Міжосьова 80 мм, розташування валів, ширини вінців, напрям нахилу зубців, порядок муфт (1–2 на вторинному валу, 3–4 і 5–6 на первинному) і місце диференціала — оцінка.',
   ...statedOf(STATED, 'manual-transaxle'),
 };
 

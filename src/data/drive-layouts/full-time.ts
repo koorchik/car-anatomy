@@ -1,7 +1,7 @@
 // The article of the page «Full-time four-wheel drive» (#/drivetrains/full-time), on the Toyota Land Cruiser 100. Its
 // sources, read for docs/research/drivetrains.md §6.2 and §7.6 and for the car's records: Toyota's New Car Features
 // NCF147E for the transfer case (H4/L4 1.000 / 2.488, a "straight bevel gear with diff. lock mechanism"), the finals
-// 3.909 and the axle loads; Audi's Technology Portal for the first quattro; Porsche's history of its all-wheel drives
+// 3.909, the axle loads and the clutch; Audi's Technology Portal for the first quattro; Porsche's history of its all-wheel drives
 // for the 964. That straight bevel gears share the torque equally is derived. English:
 // src/i18n/en/drivetrains-full-time.ts.
 
@@ -20,7 +20,7 @@ export const FULL_TIME_ARTICLE: LayoutArticle = {
   car: () =>
     t('У Land Cruiser 100 роздавальна коробка HF2A: пряма передача 1,000 і знижена 2,488. На зниженій сила на колесах у 2,488 раза більша, а швидкість на тих самих обертах у стільки ж разів менша. Міжосьовий конічний, прямозубий, із блокуванням. Диференціали в мостах вільні, тож заблокований міжосьовий рятує від осі на льоду, але не від двох коліс по діагоналі: на це потрібні ще й блокування мостів або гальма.'),
   verify: () =>
-    t('Не звірено: висота центра мас 0,72 м (оцінка за класом, NHTSA це авто не оцінювала), розміри валів, зчеплення й інерція коліс. Опір руху взято з рядка EPA того самого кузова з бензиновим V8, бо дизель із механікою в США не продавали.'),
+    t('Не звірено: висота центра мас 0,72 м (оцінка за класом, NHTSA це авто не оцінювала), розміри валів, інерція коліс і те, що задній диференціал саме цього авто вільний: Toyota ставила ззаду й блокування, і самоблок. Опір руху взято з рядка EPA того самого кузова з бензиновим V8, бо дизель із механікою в США не продавали.'),
   pros: [
     () => t('Повний привід працює завжди, і на сухому асфальті теж'),
     () => t('Заблокований міжосьовий віддає всю тягу осі, що тримає'),

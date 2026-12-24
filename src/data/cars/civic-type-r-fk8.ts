@@ -1,9 +1,9 @@
 // Honda Civic Type R FK8, the European car. Mass (curb weight 1380 kg), wheelbase, tracks, tyres, top speed and
 // 0-100 km/h from Honda's launch release; Honda does not say whether its curb weight holds a driver, and by the usual
-// meaning of the word it does not. The weight split is Honda's for the American 2017 car, 61.8 / 38.2 %. The way the engine
-// faces is the oil page's own figure. The
-// road load is the EPA coast-down of the US car (2017-2019); the second row EPA prints for it is the cold CO test's,
-// which carries 10 % more road load by rule.
+// meaning of the word it does not. The weight split is Honda's for the American car: 61.8 : 38.2 in 2017, and in 2021
+// 61.9 : 38.1 in the Touring trim and 62.1 : 37.9 in the Limited Edition; Honda Europe prints none. The way the engine
+// faces is the oil page's own figure. The road load is the EPA coast-down of the US car (2017-2019); the second row EPA
+// prints for it is the cold CO test's, which carries 10 % more road load by rule.
 // Length, width without mirrors and height are Honda Europe's; the ground clearance is Honda Japan's for the 2020-2021
 // car (6BA-FK8), whose spec sheet also holds a side-view dimension drawing to scale (4560 mm long, 2700 mm wheelbase).
 // The overhangs and the side profile are measured off that drawing; the three tailpipes in the middle of the diffuser

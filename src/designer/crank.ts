@@ -175,16 +175,28 @@ const positions = (d: Design): number[] => {
   return order.map((n) => engine.cylinders.find((c) => c.n === n)!.z / (d.bore * 1.18));
 };
 
-const layoutKey = (d: Design): string => `${d.layout}/${d.cylinders}/${Math.round(d.veeAngle / 5)}/${d.narrowAngle}/${d.wAngle}/${d.numbering}/${d.veeMirror}`;
+/**
+ * The engine the searches weigh orders on: this layout with one bore, stroke and rod for all. A search is too slow to
+ * run on every step of a slider, so its answers are kept; and since many orders balance almost alike, the last
+ * millimetre of a stroke picks another of them. So an answer reads nothing its key does not hold: the crank of a
+ * design, and of its link, then never depends on which designs were opened before it, nor flips as the stroke moves.
+ */
+const nominal = (d: Design): Design => ({ ...d, bore: 86, stroke: 86, rodLength: 145, tilt: 0 });
+
+/** What the search of an order reads: the bank angle in steps of five degrees, about which the best order holds. */
+const orderDesign = (d: Design): Design => ({ ...nominal(d), veeAngle: 5 * Math.round(d.veeAngle / 5) });
+
+/** Everything the axes of the cylinders come from. */
+const layoutKey = (d: Design): string => `${d.layout}/${d.cylinders}/${d.veeAngle}/${d.narrowAngle}/${d.wAngle}/${d.numbering}/${d.veeMirror}`;
 
 const orderCache = new Map<string, number[]>();
 
 /**
  * Finds a firing order for even firing with the least shake, by hill climbing from random starts, and up to eight
  * cylinders by trying them all. A new term in the cost needs the same check: the climb alone gets stuck.
- * Geometry barely changes the answer, so results are cached by layout and cylinder count.
  */
-export function balancedOrder(d: Design): number[] {
+export function balancedOrder(design: Design): number[] {
+  const d = orderDesign(design);
   const n = d.cylinders;
   if (n <= 2) return Array.from({ length: n }, (_, i) => i + 1);
   const key = layoutKey(d);
@@ -386,11 +398,12 @@ const sharedCache = new Map<string, SharedPins | null>();
  * The best crank with both rods of a row on one pin, found by trying every arrangement of its pins, or null when no
  * such crank fires evenly. A V180 gets one anyway: its pins are then spread evenly and only the firings are uneven.
  */
-function sharedPins(d: Design): SharedPins | null {
+function sharedPins(design: Design): SharedPins | null {
+  // The exact angle, not the order's step of five degrees: a degree off, shared pins no longer fire evenly.
+  const d = nominal(design);
   const rows = rowCount(d);
   if (d.cylinders !== rows * 2) return null;
-  // The exact angle, not the order's step of five degrees: a degree off, shared pins no longer fire evenly.
-  const key = `${layoutKey(d)}/${d.veeAngle}`;
+  const key = layoutKey(d);
   const cached = sharedCache.get(key);
   if (cached !== undefined) return cached;
   const evenly = evenPinSets(d);
@@ -417,8 +430,10 @@ function sharedPins(d: Design): SharedPins | null {
 }
 
 /** Even firing with the least shake. Two rods share a pin where that costs no balance, and always in a V180, which is built so. */
-function evenPreset(d: Design): CrankThrow[] {
-  if (!['vee', 'flatvee'].includes(d.layout)) return evenThrows(d, balancedOrder(d));
+function evenPreset(design: Design): CrankThrow[] {
+  if (!['vee', 'flatvee'].includes(design.layout)) return evenThrows(design, balancedOrder(design));
+  // Both are weighed on the same nominal engine; the pins themselves follow from the angles alone.
+  const d = nominal(design);
   const shared = sharedPins(d);
   if (shared && d.layout === 'flatvee') return shared.throws;
   const free = evenThrows(d, balancedOrder(d));

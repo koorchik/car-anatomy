@@ -8,6 +8,7 @@
 
 import type { Engine } from '../../engine/kinematics.ts';
 import type { EngineModel } from '../../scene/model-types.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { BalancePanel } from '../balance-panel.ts';
 import type { DynoPanel, EngineSource } from '../dyno/dyno-panel.ts';
@@ -17,7 +18,7 @@ import { SystemsView } from '../systems-view.ts';
 import type { ValveReadout } from '../valve-readout.ts';
 import { DYNO, FORCES, VALVES } from './chunks.ts';
 import { $ } from './dom.ts';
-import { featureQuery, isToolPage, LAYER_IDS, routeLayers } from './routes.ts';
+import { featureQuery, isToolPage, LAYER_IDS, routeForces, routeLayers } from './routes.ts';
 import type { EnginesSection } from './section.ts';
 import { OVERVIEW_MODE } from './title.ts';
 
@@ -49,7 +50,9 @@ export class EngineFeatures {
     this.forcesSwitch = forcesToggle(slots.tools.parent);
     // Once the arrows' code is here it listens to the switch itself.
     this.forcesSwitch.addEventListener('change', () => {
-      if (!this.balance) void this.loadForces().then((balance) => balance.show(this.forcesSwitch.checked));
+      if (this.balance) return;
+      if (this.forcesSwitch.checked) this.showForces();
+      this.toRoute();
     });
     this.systems = new SystemsView($('systems-tool'), $('systems-readout'), {
       wantXray: () => view.set('xray'),
@@ -61,6 +64,7 @@ export class EngineFeatures {
       },
       markers: (markers) => section.dash.firing.setMarkers(markers),
       switched: () => this.toRoute(),
+      loading: (code, retry) => section.ctx.loading.part(code, retry),
       // The readout is a status card (section.ts); the tool pages have their own words instead.
       showReadout: (on) => section.cards.systems.show(on && !section.sump?.on && !section.cylinder?.on),
       // Out of the card, which the oil page hides while the oil's warnings still have to be heard.
@@ -78,9 +82,9 @@ export class EngineFeatures {
   }
 
   /**
-   * What an address of the catalogue or the designer asks of the features: the dyno (`m=dyno`) and the layers
-   * (`l=oil,coolant`). An address that does not mention them changes nothing, so the dyno and the layers stay on from
-   * one engine to the next as they always did; then the address is rewritten in place to say what is on.
+   * What an address of the catalogue or the designer asks of the features: the dyno (`m=dyno`), the layers and
+   * the inertia forces (`l=oil,coolant,forces`). An address that does not mention them changes nothing, so they stay on
+   * from one engine to the next as they always did; then the address is rewritten in place to say what is on.
    */
   fromRoute(route: Route): void {
     if (isToolPage(route)) return;
@@ -93,25 +97,53 @@ export class EngineFeatures {
     this.applying = true;
     try {
       if (layers) for (const id of LAYER_IDS) if (layers.includes(id) !== this.systems.isOn(id)) this.systems.toggle(id, false);
+      const forces = routeForces(route);
+      if (forces !== null) this.setForces(forces);
     } finally {
       this.applying = false;
     }
     if (route.query.m === 'dyno' && !this.dyno?.isActive) {
-      this.dynoAsked = route;
-      void this.loadDyno().then((dyno) => {
-        const asked = this.dynoAsked === route;
-        this.dynoAsked = null;
-        // A later address, another section or a tool page came first: theirs is the say.
-        if (asked && !this.section.away && !isToolPage(this.section.ctx.router.current)) dyno.setActive(true);
-        this.toRoute();
-      });
+      this.askDyno(route);
+      return;
     }
     this.toRoute();
   }
 
+  private readonly dynoAgain = (): void => {
+    if (!this.dynoShown) this.toggleDyno();
+  };
+
+  private readonly forcesAgain = (): void => this.showForces();
+
+  /**
+   * The dyno's code, then the dyno on: for an address with m=dyno and for a press of its button alike. Until the code is
+   * here the dyno counts as on (dynoShown); a press, a later address, another section or a tool page take it back.
+   */
+  private askDyno(route: Route): void {
+    this.dynoAsked = route;
+    this.toRoute();
+    const code = DYNO.load();
+    if (!DYNO.value) this.section.ctx.loading.part(code, this.dynoAgain);
+    code.then(
+      async () => {
+        if (this.dynoAsked !== route) return;
+        const dyno = await this.loadDyno();
+        if (this.dynoAsked !== route) return;
+        this.dynoAsked = null;
+        dyno.setActive(true);
+        this.toRoute();
+      },
+      () => {
+        if (this.dynoAsked !== route) return;
+        this.dynoAsked = null;
+        this.toRoute();
+      },
+    );
+  }
+
   /**
    * Off the dyno, and no more on the way there: a page whose address without m=dyno means 'off' (the designer's
-   * 'Overview' tab). A dyno still loading for an earlier address would otherwise switch on after the visitor left it.
+   * 'Overview' tab), a tool page, another section. A dyno still loading would otherwise switch on after the visitor left.
    */
   dropDyno(): void {
     this.dynoAsked = null;
@@ -124,7 +156,7 @@ export class EngineFeatures {
     const { router } = s.ctx;
     const route = router.current;
     if (this.applying || s.away || route.section !== 'engines' || isToolPage(route)) return;
-    router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown) } });
+    router.replace({ query: { ...route.query, ...featureQuery(this.dynoShown, this.systems.shown, this.forcesOn) } });
     // The modes' addresses carry the layers and say which mode is on.
     s.publishTitle();
   }
@@ -144,7 +176,48 @@ export class EngineFeatures {
     else if (this.dynoAsked) {
       this.dynoAsked = null;
       this.toRoute();
-    } else void this.loadDyno().then((dyno) => dyno.setActive(true));
+    } else this.askDyno(this.section.ctx.router.current);
+  }
+
+  /** The force arrows, once their code is here: the switch is on meanwhile, and off again if it does not come. */
+  showForces(): void {
+    if (this.balance) {
+      this.balance.show(true);
+      return;
+    }
+    this.forcesSwitch.checked = true;
+    const code = FORCES.load();
+    if (!FORCES.value) this.section.ctx.loading.part(code, this.forcesAgain);
+    code.then(
+      () => this.catchUp(),
+      () => {
+        if (this.balance) return;
+        this.forcesSwitch.checked = false;
+        this.toRoute();
+      },
+    );
+  }
+
+  /**
+   * Builds what is wanted and not here yet: the arrows of a switch left on, the labels of an engine with variable valve
+   * gear. Only while the section is shown, since both put themselves into the shared page: code that comes after the
+   * visitor has left waits, and the section asks again as it comes back; so do the arrows on the tool pages, which have none.
+   */
+  catchUp(): void {
+    const s = this.section;
+    if (s.away) return;
+    if (!this.balance && this.forcesSwitch.checked && !s.sump.on && !s.cylinder.on) {
+      if (!FORCES.value) this.showForces();
+      else void this.loadForces().then((balance) => balance.show(this.forcesSwitch.checked));
+    }
+    if (!this.valves && s.engine.spec.vvt)
+      VALVES.load().then(
+        () => {
+          if (!s.away) void this.loadValves();
+        },
+        // Nobody asked for the labels: the next engine that has them does.
+        (error: unknown) => console.error(error),
+      );
   }
 
   /** Whether the force arrows' switch is on. */
@@ -184,6 +257,7 @@ export class EngineFeatures {
     const app = slots.root;
     const balance = new BalancePanel(slots.tools.parent, app, this.forcesSwitch, s.ctx.view);
     this.balance = balance;
+    balance.changed = () => this.toRoute();
     // The valve gear's labels stay after the card, as they were when both were made at the start.
     if (this.valves) app.append(this.valves.element);
     if (s.model) {
@@ -212,11 +286,13 @@ export class EngineFeatures {
         stage.fit(false, true);
       },
       leaveSlowMotion() {
-        if (time.mode === 'slow') time.set('readable');
+        if (time.mode === 'slow') time.open('readable');
       },
       // Slow motion locks the crank at walking pace, where no absorber can work (EnginesSection.time).
-      changed: () => {
-        time.refresh();
+      // Off the dyno it is back, if the visitor had chosen it.
+      changed: (on) => {
+        if (on) time.refresh();
+        else time.restore();
         this.toRoute();
       },
       toggle: this.dynoButton,
@@ -271,7 +347,7 @@ export class EngineFeatures {
         const tool = $('systems-tool');
         const limit = valves && shown(valves) ? valves.getBoundingClientRect().top : Infinity;
         const aside = shown(tool) && tool.classList.contains('aside');
-        const withCards = shown(cards) && window.innerWidth > 860;
+        const withCards = shown(cards) && !phoneLayout();
         if (!aside && !withCards) return limit;
         const bottom = Math.min(limit, app.getBoundingClientRect().bottom - parseFloat(getComputedStyle(app).getPropertyValue('--dash-h')) - 116);
         // Until a status card shows, only the switches go under the force card (18 px below it, as engines.css puts them).

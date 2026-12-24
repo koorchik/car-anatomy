@@ -75,7 +75,12 @@ export function gearboxArticleHtml(f: ArticleFacts): string {
     rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}${f.engine.own ? t(', двигун — модель конструктора') : ''}`]);
   }
   if (f.car && f.rollingRadiusMm !== null) rows.push([t('Шини'), t('{size}, радіус кочення {mm} мм', { size: escapeHtml(f.tyre), mm: num(f.rollingRadiusMm) })]);
-  const published = p.ratios.length ? `<p class="note">${t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.', { ratios: figs(p.ratios) })}</p>` : '';
+  // Most makers publish no teeth; some boxes' are in a homologation form or a workshop manual.
+  const published = !p.ratios.length ? '' : `<p class="note">${
+    record.unverified.includes('teeth')
+      ? t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.', { ratios: figs(p.ratios) })
+      : t('Опубліковані числа: {ratios}. Числа вище пораховано із зубців, теж опублікованих.', { ratios: figs(p.ratios) })
+  }</p>`;
   // The teeth of a box drawn with one output shaft give these speeds over the first final drive, so the two rows differ.
   const second = p.secondFinalDrive;
   const twoFinals = second && p.finalDrive

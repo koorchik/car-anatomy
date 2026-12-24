@@ -23,7 +23,7 @@ import { SURFACE_MU, type SurfaceId } from '../../../vehicle/surface.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { k2Singles } from '../k2-runner.ts';
 import { TimeChart } from '../layout/time-chart.ts';
-import { num, pct, signed, signedGap, surfaceName, TIE_S } from '../words.ts';
+import { num, pct, signed, signedGap, surfaceName, TIE_S, unitsWhole } from '../words.ts';
 import type { DesignStage } from './stage.ts';
 import { PROBLEMS, RUN_NAMES, runNote } from './words.ts';
 
@@ -70,8 +70,10 @@ export function runRequest(d: DrivelineDesign, kind: DesignRunKind, surface: Run
 export function outcomeText(kind: DesignRunKind, own: K2Record, made: K2Record | null, circle: number): string {
   if (own.overturned) return t('Передок відірвався, і авто перекинулося назад.');
   if (kind === 'launch') {
+    if (own.spun) return t('На розгоні авто розвернуло: далі його прогону немає.');
     if (own.to100KmhS === null) return t('За {s} с до 100 км/год не дійшло.', { s: num(LAUNCH_MAX_S) });
     if (!made) return '';
+    if (made.spun) return t('Заводський привід на цьому газі розвертає авто, а цей тримає.');
     if (made.to100KmhS === null) return t('Заводський привід за цей час до 100 км/год не доходить, а цей дійшов.');
     const gap = own.to100KmhS - made.to100KmhS;
     if (Math.abs(gap) < TIE_S) return t('До 100 км/год — нарівні із заводським приводом.');
@@ -328,7 +330,7 @@ export class RunDeck {
   private write(): void {
     const { host, kind, surface, problem } = this;
     for (const [id, v] of [['dld-kind', kind], ['dld-surface', surface]] as const) for (const b of host.el(id).querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
-    this.put('dld-run-note', problem ? PROBLEMS[problem]() : runNote(this.design, kind, circleKmh(this.design.donor, surface)));
+    this.put('dld-run-note', problem ? PROBLEMS[problem]() : unitsWhole(runNote(this.design, kind, circleKmh(this.design.donor, surface))));
     this.put('dld-chart-title', kind === 'launch' ? t('Швидкість, км/год') : t('Поворотність, °: плюс — назовні'));
     host.el('dld-chart').setAttribute('aria-label', kind === 'launch' ? t('Швидкість від часу') : t('Поворотність від часу'));
     host.el('dld-chart').parentElement!.classList.toggle('dld-idle', !this.record);

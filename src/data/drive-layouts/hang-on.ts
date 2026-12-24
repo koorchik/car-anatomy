@@ -1,8 +1,8 @@
 // The article of the page «Four-wheel drive with a coupling to the rear axle» (#/drivetrains/hang-on), on the Toyota GR
 // Yaris. Its sources, read for docs/research/drivetrains.md §4.3, §6.6 and §7.8 and for the car's records: Toyota (GB)'s
 // launch release of 2020 (no centre differential, the coupling, the modes 60:40, 30:70 and 50:50, "a theoretical range
-// from 100:0 to 0:100", Torsens with the Circuit Pack alone, "slightly different gear ratios"), Motor-Fan's talk with its engineers ("under 1 %") and its sheet of 2024 for
-// the gearbox; Volkswagen's self-study programmes 206 and 333 for the Haldex coupling and the diagonal; Volkswagen's and
+// from 100:0 to 0:100", Torsens with the Circuit Pack alone, "slightly different gear ratios"), its Japanese sheet of
+// 2020 for the reductions, and its developers in Car Watch for the 0.7 %; Volkswagen's self-study programmes 206 and 333 for the Haldex coupling and the diagonal; Volkswagen's and
 // Audi's own pages for the Golf R and the quattro with ultra, BorgWarner's paper for the later Haldex generations. That a coupling's share is what its capacity and the tyres
 // make of it is derived. English: src/i18n/en/drivetrains-hang-on.ts.
 
@@ -21,7 +21,7 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
   car: () =>
     t('Toyota називає цю систему GR-Four і дає їй три режими: 60:40 у Normal, 30:70 у Sport і 50:50 у Track, а межі описує як «теоретично від 100:0 до 0:100». Це цілі керування, а не передаточні числа: у сцені «Хто перший» кожен режим задано межею муфти, і видно, що з неї виходить. Диференціали в мостах базового авто вільні, Torsen спереду й ззаду йде лише з пакетом Circuit Pack: поставте «Гвинтовий самоблок» обом мостам і порівняйте.'),
   verify: () =>
-    t('Найбільший момент муфти 1300 Н·м і запізнення 0,1 с — оцінки: Toyota їх не публікує. Закони режимів Normal, Sport і Track теж не опубліковано, тож тут муфта лише стискається від газу. Toyota пише, що передавальні числа переднього й заднього мостів трохи різні, але самих чисел не дає. Її інженери сказали Motor-Fan, що різниця менша за 1 %, а з величин, які вони пробували, такою є лише 0,5 %. Модель бере її: вал до задньої осі крутиться на 0,5 % повільніше. Числа коробки взято з характеристик авто 2024 року. Оцінено також висоту центра мас 0,52 м, розміри валів і зчеплення, інерцію коліс.'),
+    t('Найбільший момент муфти 1300 Н·м і запізнення 0,1 с — оцінки: Toyota їх не публікує. Закони режимів Normal, Sport і Track теж не опубліковано, тож тут муфта лише стискається від газу. За аркушем Toyota 2020 року головна передача спереду 3,941 на 1–4-й передачах і 3,350 на решті, а ззаду 2,277, бо роздавальний редуктор розганяє кардан. Числа самого редуктора Toyota не публікує, тож у моделі кардан крутиться зі швидкістю передньої ведучої шестерні, а задній міст має ті самі 3,941: для коліс це те саме, а справжній кардан крутиться в 1,73 раза повільніше. На рівному ходу вал за муфтою крутиться на 0,7 % повільніше, ніж вал перед нею, тож муфті завжди є що передати. Цю цифру назвали пресі розробники, і то про авто з 2024 року; про перше авто друкували лише «менше ніж 1 %». Оцінено також висоту центра мас 0,52 м, розміри валів і зчеплення, інерцію коліс.'),
   pros: [
     () => t('Легко додати до передньопривідного авто з поперечним двигуном'),
     () => t('Муфта відпускає задню вісь, коли вона заважає: у повороті й під гальмуванням'),
@@ -40,5 +40,15 @@ export const HANG_ON_ARTICLE: LayoutArticle = {
     () => t('Audi quattro з ultra 2016 року: муфта стоїть на виході коробки, а ще одна роз’єднує задній міст, і кардан тоді не крутиться'),
   ],
   seeAlso: ['hang-on-rear', 'centre-lsd', 'fwd'],
+  variants: {
+    // The record's own sources (src/data/drivelines/audi-q5-fy.ts) and docs/research/awd-layouts.md §1.2.
+    'audi-q5-fy': {
+      car: () =>
+        t('Audi називає цю систему quattro ultra. Двигун стоїть уздовж авто, коробка крутить передній міст напряму. Задню вісь веде багатодискова муфта, але стоїть вона не біля заднього моста, а на виході коробки. Друга муфта, зубчаста, розрізає праву піввісь заднього моста. Коли повний привід не потрібен, розмикаються обидві, і кардан із веденою шестернею стоять. Керування дивиться наперед і, як пише Audi, рідко чекає на ковзання. У «Потоці потужності» видно, коли задню вісь від’єднано, і її можна втримати так, як ви хочете.'),
+      verify: () =>
+        t('800 Н·м — розрахунковий момент муфти з сервісної програми Audi. Коли задня вісь від’єднується, Audi не публікує: запізнення 0,05 с і пороги керування — наші оцінки. Для A6 allroad з такою самою системою Audi називає близько 0,2 с на повне під’єднання й понад 70 % моменту назад під сильним газом; чи так само в Q5, вона не каже. Головну передачу 5,302 узято з технічних даних Audi для переднього моста, а для заднього ми припускаємо таку саму. Що вал переднього моста йде всередині вихідного вала, відомо для спорідненої коробки, а для цієї це наш висновок. Висоту центра мас пораховано з коефіцієнта NHTSA для цього кузова. Оцінено розподіл ваги, положення й розміри валів, інерцію коліс.'),
+      sources: allSources(statedOf(STATED, 'hang-on/audi-q5-fy')),
+    },
+  },
   sources: allSources(statedOf(STATED, 'hang-on')),
 };

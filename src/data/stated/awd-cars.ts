@@ -31,11 +31,11 @@ export const STATED: Readonly<Record<string, Stated>> = {
     secondary: [
       'https://motor-fan.jp/article/1530650/',
       'https://car.watch.impress.co.jp/docs/news/1262255.html',
+      'https://car.watch.impress.co.jp/docs/news/2057986.html',
     ],
     unverified: [
       'centre.device.maxNm',
       'centre.device.lagS',
-      'centre.overspeed',
       'front.finalDrive.kind',
       'front.finalDrive.teeth',
       'rear.finalDrive.kind',
@@ -71,6 +71,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'rear.shaft.tubeOuterMm',
       'rear.shaft.tubeWallMm',
       'rear.shaft.lengthM',
+      'clutch.clampN',
     ],
   },
 };

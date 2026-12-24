@@ -29,9 +29,21 @@ body:not(.section-drive-layout) .dlp-shafts {
   border-radius: var(--r-1);
 }
 
+/* A run still being worked out has no torque to write. */
+.dlp-shaft:empty {
+  display: none;
+}
+
 /* What stands over the tool row: the first visit's hint and the scale bar. */
 body.section-drive-layout {
   --tools-h: calc(var(--tool-row-h, 62px) + 12px);
+}
+
+/* Some scenes have a grey road and grass under the scale, where its own colour is lost. */
+body.section-drive-layout .scale-bar {
+  padding: 3px 6px;
+  background: var(--status-glass);
+  border-radius: var(--r-1);
 }
 
 .dlp-overlays input {
@@ -428,7 +440,7 @@ body.section-drive-layout {
 }
 
 /* A laptop: the tool row on one line leaves the car its height. */
-@media (min-width: 861px) and (max-width: 1599px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1599px) {
   body.section-drive-layout .view-tools {
     gap: var(--s-2) var(--s-3);
   }
@@ -443,7 +455,22 @@ body.section-drive-layout {
   }
 }
 
-@media (max-width: 860px) {
+/* A small laptop or a tablet: a column keeps the width it can be read at, and the dash scrolls sideways past what it holds. */
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1399px) {
+  body.section-drive-layout .dash {
+    overflow: auto hidden;
+  }
+
+  body.section-drive-layout .dash > .dash-col:not(.action-col, .dlp-sliders, .dle-mode-col, .dlp-strip-col) {
+    min-width: 220px;
+  }
+
+  body.section-drive-layout .dash > .dlp-strip-col {
+    min-width: 350px;
+  }
+}
+
+@media (max-width: 860px), (max-height: 500px) {
   /* The phone's dash is lower: where to listen from gives way to the state, as on the engines' pages, and so does the
      volume, which a phone has on its side. The mute stands beside the smaller buttons, so four lines of state fit. */
   .dash > .action-col:has(.dlp-listen) {
@@ -640,7 +667,7 @@ body.section-drive-layout {
 }
 
 /* On a phone the dash scrolls sideways: each column keeps the width its rows need. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dlp-launch-lanes {
     flex: 0 0 352px;
   }

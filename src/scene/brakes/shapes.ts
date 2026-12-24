@@ -35,6 +35,19 @@ export function fuse(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeomet
   return out;
 }
 
+/** The body without its flat faces in the plane x from the radius r out, where another body covers them. */
+export function withoutFace(g: THREE.BufferGeometry, x: number, r: number): THREE.BufferGeometry {
+  const p = g.getAttribute('position');
+  const keep: number[] = [];
+  for (let i = 0; i < p.count; i += 3) if (![0, 1, 2].every((k) => Math.abs(p.getX(i + k) - x) < 1e-6 && Math.hypot(p.getY(i + k), p.getZ(i + k)) > r)) keep.push(i, i + 1, i + 2);
+  const out = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal'] as const) {
+    const from = g.getAttribute(name);
+    out.setAttribute(name, new THREE.BufferAttribute(new Float32Array(keep.flatMap((i) => [from.getX(i), from.getY(i), from.getZ(i)])), 3));
+  }
+  return out;
+}
+
 /** (y, z) of the point at radius r in the direction a. */
 export const around = (r: number, a: number): [y: number, z: number] => [r * Math.sin(a), r * Math.cos(a)];
 

@@ -9,6 +9,7 @@ import { CAMERA_FAR, CameraMove, DEFAULT_MOVE_S, farPlane, fitDistance, presetDi
 import type { SceneModel } from './model-types.ts';
 import { partInfo, type PartInfo } from './parts-registry.ts';
 import { QualityGovernor } from './stage-quality.ts';
+import { SlowOrbit } from './slow-orbit.ts';
 
 export type { CameraPreset, FocusOptions, Insets, MoveOptions } from './camera-moves.ts';
 
@@ -162,8 +163,7 @@ export class Stage {
   /** A camera move under way (setCameraPreset, focus); null when the camera rests or the visitor holds it. */
   private move: CameraMove | null = null;
   private reducedMotion = false;
-  private idleSince = 0;
-  private orbitAllowed = true;
+  private readonly orbiting: SlowOrbit;
   /** Held still for a snapshot: the resolution stays put and the orbit does not pick itself back up. */
   private frozen = false;
   /** How tightly the model fills the free area. Below 1 it may reach under the panels when turned. */
@@ -189,17 +189,15 @@ export class Stage {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.enablePan = false;
-    this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.55;
     this.controls.maxPolarAngle = Math.PI * 0.92;
     this.controls.addEventListener('start', () => {
-      this.controls.autoRotate = false;
-      this.idleSince = 0;
+      this.orbiting.grab();
       // The visitor takes the camera: a move under way stops where it is.
       this.move = null;
     });
     this.controls.addEventListener('end', () => {
-      this.idleSince = performance.now();
+      this.orbiting.letGo(performance.now());
     });
 
     this.key = new THREE.DirectionalLight('#fff1e0', 2.1);
@@ -225,8 +223,10 @@ export class Stage {
 
     const motion = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     this.reducedMotion = motion?.matches ?? false;
+    this.orbiting = new SlowOrbit(this.controls, this.reducedMotion);
     motion?.addEventListener('change', (event) => {
       this.reducedMotion = event.matches;
+      this.orbiting.reduce(event.matches);
     });
   }
 
@@ -387,8 +387,8 @@ export class Stage {
   private moveTo(to: CameraPose, options: MoveOptions): void {
     const durationS = this.reducedMotion ? 0 : (options.durationS ?? DEFAULT_MOVE_S);
     // A chosen view holds: the slow orbit picks itself back up only after the visitor has left the page alone a while.
-    this.controls.autoRotate = false;
-    this.idleSince = performance.now();
+    this.orbiting.grab();
+    this.orbiting.letGo(performance.now());
     // The controls clamp the camera's distance every frame; a close look at one part of a big model may be nearer
     // than the whole model allows, and the move should end where it was sent.
     this.controls.minDistance = Math.min(this.controls.minDistance, to.distance);
@@ -403,7 +403,7 @@ export class Stage {
     move.step(dt, this.camera.position, this.controls.target);
     if (move.done) {
       this.move = null;
-      this.idleSince = performance.now();
+      this.orbiting.letGo(performance.now());
     }
   }
 
@@ -445,12 +445,12 @@ export class Stage {
 
   /** Whether the slow orbit is allowed (setOrbit), so that a section can give back what it found. */
   get orbit(): boolean {
-    return this.orbitAllowed;
+    return this.orbiting.allowed;
   }
 
+  /** Allows the slow orbit or forbids it. With prefers-reduced-motion it stands still even where it is allowed. */
   setOrbit(enabled: boolean): void {
-    this.orbitAllowed = enabled;
-    this.controls.autoRotate = enabled;
+    this.orbiting.allow(enabled);
   }
 
   /**
@@ -462,11 +462,11 @@ export class Stage {
       if (!this.frozen) return;
       this.frozen = false;
       this.controls.enableDamping = true;
-      this.controls.autoRotate = this.orbitAllowed;
+      this.orbiting.hold(null);
       return;
     }
     this.frozen = true;
-    this.controls.autoRotate = options.orbit;
+    this.orbiting.hold(options.orbit);
     // Without damping the controls drop what is left of a drag or of the orbit at once instead of drifting on.
     this.controls.enableDamping = false;
     this.controls.update(0);
@@ -493,10 +493,7 @@ export class Stage {
 
   render(dtSeconds: number): void {
     // Picks the slow orbit back up after the viewer has left the model alone for a while.
-    if (!this.frozen && this.orbitAllowed && this.idleSince > 0 && performance.now() - this.idleSince > 12000) {
-      this.controls.autoRotate = true;
-      this.idleSince = 0;
-    }
+    this.orbiting.step(performance.now());
     this.stepMove(dtSeconds);
     this.controls.update(dtSeconds);
     // A step less resolution when a machine can't keep up, and a step back once it can; a frozen page holds its own.

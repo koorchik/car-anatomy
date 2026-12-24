@@ -104,11 +104,8 @@ function pickedPairRatios(d: GearboxDesign): Array<number | null> {
 /** The reverse's own ratio: a layshaft's runs through the constant-mesh pair too. */
 const reversePairRatio = (d: GearboxDesign): number => (d.type === 'layshaft' ? d.reverseRatio / mainRatioOf(d) : d.reverseRatio);
 
-/**
- * Coarsest module the reverse leaves room for: two gears that never mesh share the centre distance [tip rule of teeth.ts].
- * @source gearboxes/module-room
- */
-const reverseMaxModule = (d: GearboxDesign): number => {
+/** Coarsest module the reverse leaves room for: two gears that never mesh share the centre distance [tip rule of teeth.ts]. @source gearboxes/module-room */
+export const reverseMaxModule = (d: GearboxDesign): number => {
   if (d.type !== 'layshaft') return Infinity; // a transaxle turns to a compound idler
   const u = reversePairRatio(d);
   return (2 * d.centreMm) / (12 * (1 + Math.max(u, 1 / u)) + 5);
@@ -198,11 +195,8 @@ function dctRingModules(d: GearboxDesign): Range {
 const floorTo = (v: number, step: number): number => Number((Math.floor(v / step + 1e-9) * step).toFixed(10));
 const ceilTo = (v: number, step: number): number => Number((Math.ceil(v / step - 1e-9) * step).toFixed(10));
 
-/**
- * Modules between the finest that keeps the big gears within MAX_TEETH and the coarsest that leaves the pinions room.
- * @source gearboxes/module-room
- */
-function moduleRange(min: number, max: number): Range {
+/** Modules between the finest that keeps the big gears within MAX_TEETH and the coarsest that leaves the pinions room. @source gearboxes/module-room */
+export function moduleRange(min: number, max: number): Range {
   const lo = Math.max(MODULE_FLOOR, ceilTo(min, 0.05));
   return { min: lo, max: Math.max(lo, floorTo(max, 0.05)) };
 }
@@ -238,7 +232,7 @@ function cleanPair(v: unknown): PairSetting | null {
 }
 
 /** Whether a pair spans the centre distance with a helix of 0–40°. */
-const spans = (p: PairSetting, centreMm: number, alpha: number): boolean => {
+export const spans = (p: PairSetting, centreMm: number, alpha: number): boolean => {
   const beta = helixForCentre(centreMm, p.module, p.teeth[0], p.teeth[1], alpha, p.shift[0] + p.shift[1]);
   return Number.isFinite(beta) && beta >= 0 && beta <= MAX_HELIX;
 };
@@ -253,7 +247,8 @@ function cleanReverse(v: unknown, type: GearboxType): ReverseSetting | null {
   const helix = numIn(v.helix, 0, 35);
   const b = finite(v.faceWidth, NaN);
   if (teeth.some((z) => z === null) || m === null || helix === null || !Number.isFinite(b)) return null;
-  return { teeth: teeth as number[], module: m, helix, faceWidth: Math.min(14 * m, Math.max(6 * m, b)) };
+  const shift = type === 'layshaft' && Array.isArray(v.shift) ? teeth.map((_, i) => numIn((v.shift as unknown[])[i], -SHIFT_LIMIT, SHIFT_LIMIT) ?? 0) : null;
+  return { teeth: teeth as number[], module: m, helix, faceWidth: Math.min(14 * m, Math.max(6 * m, b)), ...(shift?.some((x) => x !== 0) ? { shift } : {}) };
 }
 
 /** @source gearboxes/designer-limits */
@@ -271,6 +266,18 @@ function cleanFinal(v: unknown, kind: 'helical' | 'bevel'): FinalSetting | null 
   const max = kind === 'bevel' ? bevelMaxFace(m, zp, zr) : 14 * m;
   const min = kind === 'bevel' ? Math.min(max, 3 * m) : 6 * m;
   return { teeth: [zp, zr], module: m, faceWidth: Math.min(max, Math.max(min, b)), helix: kind === 'bevel' ? 0 : helix, shift: kind === 'bevel' ? shift : 0 };
+}
+
+/** The design with pairs set by hand handed back to the picker, each keeping its ratio as a typed-in one: the gears at these places, or all with the constant mesh. */
+export function dropHandPairs(d: GearboxDesign, which: readonly number[] | 'all'): GearboxDesign {
+  const kept = handRatios(d);
+  const goes = (i: number): boolean => d.pairs[i] !== null && (which === 'all' || which.includes(i));
+  return {
+    ...d,
+    ratios: d.ratios.map((r, i) => (goes(i) ? (kept[i] ?? r) : r)),
+    pairs: d.pairs.map((p, i) => (goes(i) ? null : p)),
+    mainPair: which === 'all' ? null : d.mainPair,
+  };
 }
 
 /** Moves every field inside its limits, given the others. Accepts anything; the result always builds. @source gearboxes/designer-limits */

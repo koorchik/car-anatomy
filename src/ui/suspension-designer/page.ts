@@ -12,7 +12,6 @@
 // The page is shown by the suspensions section (src/ui/suspensions/host.ts) as one of its pages: it gets the section's
 // context and borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
-import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
 import { t } from '../../i18n/t.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
@@ -20,6 +19,7 @@ import { SpecChassisModel } from '../../scene/suspension/spec-chassis-model.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import type { RouteTarget } from '../../shell/router.ts';
 import { evaluateChassis, type ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import { evaluateSteering, type SteeringPerformance } from '../../suspension/evaluate-steering.ts';
@@ -38,17 +38,15 @@ import { chassisPreset, randomChassis } from '../../suspension-designer/presets.
 import { chassisMetrics } from '../../suspension-designer/sensitivity.ts';
 import { chassisToSpec, springRateNm } from '../../suspension-designer/to-spec.ts';
 import { drawnRimWidthM } from '../../vehicle/tyre-size.ts';
+import { IntoCar } from '../widgets/into-car.ts';
 import { ControlsPanel } from './controls.ts';
 import { optionLabel } from './params.ts';
 import { DesignerResults, type DesignCurves } from './results.ts';
 import { designerTitle } from './title.ts';
 import './designer.css';
 
-/** Where the visitor's design is kept between visits (suspensions plan, presets and links). */
-export const STORAGE_KEY = 'car-anatomy.chassis-design';
 /** The 3D is rebuilt at most this often while a slider moves (plan: 130 ms). */
 export const REBUILD_INTERVAL_MS = 130;
-const URL_DELAY_MS = 300;
 /** The whole car seen from the front left and above. */
 const HOME: readonly [number, number, number] = [-0.9, 0.55, 1];
 const BODY_CLASS = 'section-suspensions susp-designer';
@@ -64,13 +62,9 @@ export function designFromPath(path: readonly string[]): ChassisDesign | null {
   return first ? decodeChassis(first) : null;
 }
 
-function savedDesign(): ChassisDesign | null {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? decodeChassis(saved) : null;
-  } catch {
-    return null;
-  }
+function savedDesign(route: Route): ChassisDesign | null {
+  const saved = IntoCar.savedCode('suspension', route);
+  return saved ? decodeChassis(saved) : null;
 }
 
 /** The keys of `after` the design changed by itself, beyond those the visitor set. */
@@ -164,7 +158,8 @@ export class SuspensionDesignerPage {
   private builtKey = '';
   private lastRebuild = -Infinity;
   private rebuildTimer = 0;
-  private urlTimer = 0;
+  /** The address with the design's code, and the design kept for the next visit; from mount on. */
+  private address!: DesignAddress;
   private drawRequested = false;
   private shown = false;
   private axleView: 'both' | 'front' | 'rear' = 'both';
@@ -172,8 +167,14 @@ export class SuspensionDesignerPage {
   private readonly axleTool = document.createElement('div');
   /** The status card that says which axles the 3D draws only as wheels. */
   private note3d: StatusCard | null = null;
-  /** The visitor came from the car builder: 'Put in the car' leads back there. */
-  private inCar = false;
+  /** 'Put in the car' and the way back to the car builder. */
+  private readonly intoCar = new IntoCar({
+    kind: 'suspension',
+    card: () => this.ctx.status.card('sd-into-car'),
+    code: () => encodeChassis(this.ev.design),
+    unit: () => ({ suspension: this.ev.design }),
+    settle: () => this.address.commit(),
+  });
   private borrowed: Array<() => void> = [];
   private homedFor: FreezeOptions | null = null;
   /** Counts the 3D rebuilds, for checks in the browser. */
@@ -181,6 +182,7 @@ export class SuspensionDesignerPage {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.address = new DesignAddress(ctx.router, { target: () => chassisDesignerRoute(this.ev.design), keep: () => this.intoCar.keep() });
     registerParts(SUSPENSION_REGISTERED);
     this.panel = new ControlsPanel({
       edit: (patch) => this.edit(patch),
@@ -226,8 +228,13 @@ export class SuspensionDesignerPage {
     const wanted = designFromPath(route.path);
     const first = !this.shown;
     if (first) this.present();
-    this.inCar = cameFromCar(route);
+    this.show(route, wanted, first);
+    // Whose part this is, the car's or the visitor's own, shows in the title.
+    this.intoCar.enter(route);
     this.writeTitle();
+  }
+
+  private show(route: Route, wanted: ChassisDesign | null, first: boolean): void {
     if (wanted) {
       // The page's own address coming back (Back, or a reload) keeps the visitor's ghost.
       // A design carried from a page's Setup panel comes with its note.
@@ -240,8 +247,9 @@ export class SuspensionDesignerPage {
       return;
     }
     // No design in the address: the one kept from the last visit, or the one shown before.
-    const saved = first && this.base === this.ev && sameDesign(this.ev.design, DEFAULT_CHASSIS) ? savedDesign() : null;
-    if (saved) this.setDesign(saved, '');
+    // The one on the page may be the car's, or the visitor's own where the car's is asked for.
+    const saved = first ? (savedDesign(route) ?? DEFAULT_CHASSIS) : null;
+    if (saved && !sameDesign(saved, this.ev.design)) this.setDesign(saved, '');
     else this.refresh();
   }
 
@@ -258,25 +266,17 @@ export class SuspensionDesignerPage {
     const canvas = stage.renderer.domElement;
     const results = slots.results.parent;
     const root = slots.root;
-    const text = (selector: string, value: string): void => {
-      const el = root.querySelector<HTMLElement>(selector);
-      if (el) this.borrowed.push(this.borrow(() => el.textContent ?? '', (v) => (el.textContent = v), value));
-    };
     const attribute = (el: Element | null, name: string, value: string): void => {
       if (el) this.borrowed.push(this.borrow(() => el.getAttribute(name), (v) => (v === null ? el.removeAttribute(name) : el.setAttribute(name, v)), value));
     };
     this.borrowed.push(
-      this.borrow(() => document.title, (v) => (document.title = v), t('Своя підвіска. Анатомія авто')),
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Параметри')),
+      this.borrow(() => document.title, (v) => (document.title = v), t('Конструктор підвіски. Анатомія авто')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), 0.9),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель обох осей твоєї підвіски. Перетягуй, щоб обертати, коліщатком наближай.'));
-    attribute(root.querySelector('#panel'), 'aria-label', t('Параметри'));
-    attribute(results, 'aria-label', t('Показники'));
     attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
-    text('#panel-toggle-closed', t('Параметри'));
     const body = document.body;
     const own = [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));
@@ -299,8 +299,9 @@ export class SuspensionDesignerPage {
   leave(): void {
     if (!this.shown) return;
     this.shown = false;
+    this.intoCar.leave();
     window.clearTimeout(this.rebuildTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
     const { stage, slots, tools } = this.ctx;
     // The page's tools leave the row with it: the catalogue's pages have tools of their own. The switch goes first, so
     // that the row's refresh in explode(null) finds the phone's menu '⋯ Tools' empty and hides it.
@@ -357,7 +358,7 @@ export class SuspensionDesignerPage {
     if (moved.length) this.panel.flash(moved);
     this.requestDraw();
     this.scheduleRebuild();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** Everything again for the design shown: figures, panel, graphs, 3D now and the address soon. */
@@ -366,13 +367,14 @@ export class SuspensionDesignerPage {
     this.panel.sync(this.ev.design);
     this.requestDraw();
     this.rebuildNow();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** The figures, the headline and the title: on every change, at once. */
   private writeNumbers(): void {
     const { perf, steering, character, diagnoses } = this.ev;
     this.results.update(perf, steering, character, diagnoses);
+    this.intoCar.edited();
     this.writeTitle();
   }
 
@@ -380,15 +382,7 @@ export class SuspensionDesignerPage {
   private writeTitle(): void {
     if (!this.shown) return;
     const { design, perf, character, diagnoses } = this.ev;
-    this.ctx.title.set(designerTitle({ design, perf, character, diagnoses, inCar: this.inCar, putInCar: () => this.putInCar() }));
-  }
-
-  /** Back into the car builder's build with this chassis (whole-car plan, the way there and back). */
-  private putInCar(): void {
-    // The address this page has yet to write would land over the builder's once the push is made: drop it.
-    window.clearTimeout(this.urlTimer);
-    putInCar({ suspension: this.ev.design });
-    this.ctx.router.push(BACK_TO_BUILD);
+    this.ctx.title.set({ ...designerTitle({ design, perf, character, diagnoses, actions: this.intoCar.actions() }), ...this.intoCar.title() });
   }
 
   /** 'Save for comparison': the design shown becomes the pale ghost of the graphs, as a preset or a link does. */
@@ -475,20 +469,6 @@ export class SuspensionDesignerPage {
     this.model.show(which);
     // Framed afresh on what is shown.
     this.ctx.stage.setModel(this.model, { home: HOME });
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.shown) return;
-      const target = chassisDesignerRoute(this.ev.design);
-      this.ctx.router.replace(target);
-      try {
-        localStorage.setItem(STORAGE_KEY, target.path[0]!);
-      } catch {
-        // A private window can refuse storage. The link still holds the design.
-      }
-    }, URL_DELAY_MS);
   }
 
   private async copyLink(button: HTMLButtonElement): Promise<void> {

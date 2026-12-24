@@ -16,10 +16,12 @@ const inLine = (label: string): string => label.charAt(0).toLocaleLowerCase() + 
 
 /**
  * The hint as markup: two lines on turning the model, then the page's keys and '? all keys'. A key goes to the first
- * context of `stack` that binds it, as a press does; a binding without a label holds it back and names nothing.
+ * context of `stack` that binds it, as a press does; a binding without a label holds it back and names nothing. On a
+ * touch screen (`touch`) there are no keys to name, and a part is touched, not pointed at.
  */
-export function keyHintHtml(stack: readonly string[] | null, bindingsOf: (context: string) => readonly KeyBinding[] = () => []): string {
+export function keyHintHtml(stack: readonly string[] | null, bindingsOf: (context: string) => readonly KeyBinding[] = () => [], touch = false): string {
   if (!stack) return '';
+  if (touch) return `${esc(t('Перетягни модель, щоб покрутити'))}<br />${esc(t('Торкнись будь-якої деталі, щоб дізнатися, що це'))}`;
   const named: string[] = [];
   for (const code of HINTED) {
     const binding = stack.flatMap((context) => bindingsOf(context)).find((b) => b.codes.includes(code));

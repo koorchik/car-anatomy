@@ -257,7 +257,7 @@ const reverseRatio = (teeth: number[]): number =>
   teeth.length === 4 ? (teeth[1]! / teeth[0]!) * (teeth[3]! / teeth[2]!) : teeth[2]! / teeth[0]!;
 
 export const handReverse = (r: ReverseSetting, shift?: number[]): PickedReverse => ({
-  teeth: [...r.teeth], module: r.module, helix: r.helix, faceWidth: r.faceWidth, shift: shift ?? r.teeth.map(() => 0),
+  teeth: [...r.teeth], module: r.module, helix: r.helix, faceWidth: r.faceWidth, shift: shift ?? (r.shift ? [...r.shift] : r.teeth.map(() => 0)),
   ratio: reverseRatio(r.teeth), target: null, hand: true,
 });
 

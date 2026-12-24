@@ -8,6 +8,7 @@ import type { ModelOptions } from '../../scene/stage.ts';
 import type { SceneModel } from '../../scene/model-types.ts';
 import type { PanelSizes, SectionContext, StatusCard, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
+import type { DemoAct } from './demo-act.ts';
 
 /** The page as a scene sees it. */
 export interface SceneHost {
@@ -17,7 +18,7 @@ export interface SceneHost {
   readonly phone: boolean;
   /** Puts the scene's model on the stage in place of whatever stands there, in the view and pulled apart as the visitor has it. */
   show(model: BrakeModel, options: ModelOptions): void;
-  /** Writes keys of the scene into the address, a moment after the last change: null drops a key. */
+  /** Writes keys of the scene into the address, a moment after the last change: null drops a key. Only a visitor's hand calls it: it takes the scene over from a demonstration. */
   record(query: Record<string, string | null>): void;
   /** An element of the page by id, wherever the page put it. */
   el<T extends HTMLElement = HTMLElement>(id: string): T;
@@ -29,6 +30,30 @@ export type BrakeModel = SceneModel<unknown> & {
   /** The forces over the model, on or off. */
   setOverlays(on: boolean): void;
 };
+
+/** The pedal under a foot that holds it, for the card of a demonstration: the height of its curve over the last `span` of what it goes by. */
+export interface PedalCurve {
+  /** Now, in what the curve goes by: seconds, or turns of the wheel. */
+  readonly at: number;
+  readonly span: number;
+  /** Height of the pedal, mm, up from where it is at `lo`. */
+  height(x: number): number;
+  readonly lo: number;
+  readonly hi: number;
+  /** What it reads now, and what the curve goes by. */
+  readonly now: string;
+  readonly axis: string;
+}
+
+/** What a demonstration (demo-player.ts) does with a scene. */
+export interface SceneDemo {
+  /** Sets the visitor's own controls over the car as made and does what a hand would do then. Writes nothing into the address. */
+  play(act: DemoAct): void;
+  /** What of the scene now its address does not carry: the function given puts it back after open() has taken the address. */
+  keep(): () => void;
+  /** The pedal for the card, while there is something to draw. */
+  pedal?(): PedalCurve | null;
+}
 
 export interface BrakeScene {
   readonly id: BrakeSceneId;
@@ -58,6 +83,8 @@ export interface BrakeScene {
   /** What the shared switch over the model shows here, and what the help says of Space; without them the forces, and the brake held. */
   overlays?(): { label: string; title: string } | undefined;
   spaceLabel?(): string | undefined;
+  /** Null while the scene's code has not come; undefined where no demonstration plays in it. */
+  readonly demo?: SceneDemo | null;
 }
 
 /** How far a status card reaches from the window's right edge where a long title has pushed it down beside the model, px; 0 up beside the title, and on a phone, where the cards are a strip. */

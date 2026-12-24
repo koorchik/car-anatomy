@@ -11,10 +11,12 @@ export class StopClock {
   private from = 0;
   private still = 0;
   private end = 0;
+  /** Where a stretch played by a demonstration ends. */
+  private until = Infinity;
 
   /** A record from `from` to `end` that shows itself at `still` until it is played. One that is playing starts over. */
   load(from: number, still: number, end: number): void {
-    Object.assign(this, { from, still, end });
+    Object.assign(this, { from, still, end, until: Infinity });
     if (this.state === 'playing') this.t = from;
     else this.stand();
   }
@@ -27,11 +29,25 @@ export class StopClock {
 
   /** The button: plays from the start, holds, goes on. */
   toggle(): void {
+    this.until = Infinity;
     if (this.state === 'playing') this.state = 'held';
     else {
       if (this.state !== 'held') this.t = this.from;
       this.state = 'playing';
     }
+  }
+
+  /** From one moment to another, and stands there. */
+  play(from: number, until: number): void {
+    this.t = Math.min(this.end, Math.max(this.from, from));
+    this.until = until;
+    this.state = 'playing';
+  }
+
+  /** What it does now, to be put back over the same record. */
+  keep(): () => void {
+    const { t, state, until } = this;
+    return () => Object.assign(this, { t, state, until });
   }
 
   /** From the start, whatever it did. */
@@ -55,7 +71,11 @@ export class StopClock {
   /** A frame: `dt` seconds of the screen at a pace. */
   frame(dt: number, pace: number): void {
     if (this.state !== 'playing') return;
-    this.t = Math.min(this.end, this.t + dt * pace);
+    this.t = Math.min(this.end, this.until, this.t + dt * pace);
     if (this.t >= this.end) this.state = 'done';
+    else if (this.t >= this.until) {
+      this.state = 'held';
+      this.until = Infinity;
+    }
   }
 }

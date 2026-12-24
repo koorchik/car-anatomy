@@ -1,7 +1,8 @@
 // The words of the scene 'Heat': its choices, the figures of a run, what a failure means for the foot, and what of all this
 // nobody has measured. The figures come from the record alone.
 
-import type { DiscFace } from '../../brakes/spec.ts';
+import { discPulse, type DiscShape } from '../../brakes/pedal-pulse.ts';
+import type { BrakeSpec, DiscFace } from '../../brakes/spec.ts';
 import { HEAT_STRIDE, heatCarChannel, heatWheelChannel, PHASES, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
 import type { BrakeRecord } from '../../brakes/record.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
@@ -50,6 +51,8 @@ export function phaseText(m: HeatMoment, run: HeatRunKind, of: number, standsAt:
     case 'accelerate':
       return run === 'descent' ? t('Гальмує внизу') : t('Стоп {n} з {all}', { n: m.count + 1, all: of });
     case 'lap':
+      // The slow lap comes after the ones counted.
+      if (m.count >= of) return t('Повільне коло');
       return t('Коло {n} з {all}', { n: m.count + 1, all: of });
     case 'descend':
       return t('Спуск, {time}', { time: minutes(m.t) });
@@ -111,11 +114,24 @@ export function heatFigures(r: HeatRecord, run: HeatRunKind, axle: HeatSetup['ax
     const share = (id: string, label: string, joules: number): HeatFigure => ({ id, label, value: t('{n} %', { n: num((100 * joules) / all) }), raw: joules / all });
     out.push(share('brakes', t('Енергію взяли гальма'), energy.brakes), share('engine', t('Енергію взяв двигун'), energy.engine), share('drag', t('Енергію взяли повітря й кочення'), energy.drag));
   } else if (result.laps.length) {
-    const last = result.laps.at(-1)!;
+    const last = result.laps.filter((lap) => !lap.cool).at(-1)!;
     out.push(pedal(last.pedalN, t('Сила на педалі на останньому колі')));
     out.push({ id: 'missing', label: t('Забракло сповільнення'), value: inG(last.missing / G), raw: last.missing });
   }
   return out;
+}
+
+/** What a disc that is not even does to the pedal: rows beside the run's, none of an even disc. */
+export function pulseFigures(spec: BrakeSpec, axle: HeatSetup['axle'], shape: DiscShape): HeatFigure[] {
+  const pulse = shape.runoutM > 0 || shape.depositM > 0 ? discPulse(spec, axle, shape) : null;
+  const brake = spec[axle];
+  if (!pulse || brake.kind !== 'disc') return [];
+  const millimetres = (id: string, label: string, metres: number): HeatFigure => ({ id, label, value: t('{n} мм', { n: num(1000 * metres, 2) }), raw: metres });
+  return [
+    millimetres('follows', brake.calliper.kind === 'floating' ? t('Скоба їздить за диском на') : t('Поршні їздять за диском на'), pulse.followsM),
+    millimetres('pulse', t('Педаль здригається на'), pulse.pedalM),
+    { id: 'ripple', label: t('А якщо тримати її нерухомо, тиск стрибає на'), value: t('{n} бар', { n: num(pulse.pressurePa / 1e5, 1) }), raw: pulse.pressurePa },
+  ];
 }
 
 const bandFigure = (cool: number, warm: number): HeatFigure => ({ id: 'band', label: t('з трековими повітроводами й без'), value: t('{from}–{to} °C', { from: num(cool), to: num(warm) }), raw: warm - cool });
@@ -170,6 +186,8 @@ export function heatNotesHtml(page: BrakePageId): string {
       <p>${t('Скільки повітря дістають диски справжнього GT4, теж не опубліковано. Тому на колах за кривою диска лежить смуга: вгорі без повітроводів, унизу з трековими.')}</p>
       <h3>${t('Чи холодніша кераміка')}</h3>
       <p>${t('Керамічний диск удвічі легший, тож за один стоп гріється сильніше за чавунний. На спокійних колах він трохи холодніший, бо більший і віддає більше тепла, а на межі різниця зникає.')}</p>`,
+    floating: `<h3>${t('Чому шлях довший, ніж у журналі')}</h3>
+      <p>${t('auto motor und sport зупинив M3 зі 100 км/год за 39,5 м, але на нових дорожніх шинах. Модель стоїть на класичних, які тримають слабше. Виберіть «Дорожні» в «Налаштувати», і перший стоп стане значно коротшим.')}</p>`,
     drum: `<h3>${t('Чому тепло барабана йде в маточину')}</h3>
       <p>${t('Тертя йде всередині барабана, а вітер обдуває його лише зовні. Каналів, як у вентильованого диска, немає, тож більше тепла забирають маточина й колодки, ніж повітря.')}</p>
       <h3>${t('Чому шлях міняється від стопу до стопу')}</h3>
@@ -179,6 +197,11 @@ export function heatNotesHtml(page: BrakePageId): string {
   };
   return `<h3>${t('Чому перший стоп однаковий')}</h3>
       <p>${t('Доки гальма холодні, шлях визначають шини, а не диски: сили вистачає всім. Диск, колодка й рідина показують себе, коли стопів багато.')}</p>
+      <p class="brk-note">${
+        page === 'drum'
+          ? t('На сторінці «Гальмівний шлях» те саме авто зупиняється майже так само: і там водій не тисне щосили, бо задні колеса відірвалися б від дороги.')
+          : t('Шини тут усю зупинку на межі, без циклів ABS. Тому шлях на кілька відсотків інший, ніж на сторінці «Гальмівний шлях»: на одних шинах довший, на інших коротший.')
+      }</p>
       ${own[page] ?? ''}
       <h3>${t('Що тут оцінка')}</h3>
       <p class="brk-note">${t('Повітроводи: +25 і +50 % до обдуву, число вибрали ми. Криві тертя дорожньої колодки й накладки, об’єм пари та шлях тепла до рідини теж оцінені: шлях підібрано на одному досліді Volvo. Стара рідина має 3,7 % води, як у стандарті FMVSS 116. Стрілки тим товщі, чим більше ватів, а швидкість повітря в каналах ілюстративна.')}</p>`;

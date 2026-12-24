@@ -29,7 +29,7 @@
 // frames (sensitivity.ts); evaluateBuild runs it through. The input goes through resolveBuild first.
 
 import { engineById, engineFacts } from '../data/engines.ts';
-import { lapCarDrive } from '../data/car-drive.ts';
+import { lapAwdDrive, lapCarDrive } from '../data/car-drive.ts';
 import { gearboxById } from '../data/gearboxes.ts';
 import type { Design, PublishedFigures } from '../designer/design.ts';
 import { FUELS } from '../designer/fuels.ts';
@@ -50,7 +50,7 @@ import { drivenGripN, evaluateGearbox, modelVehicle, type GearboxPerformance } f
 import { lineModel, type DesignLine } from '../gearbox-designer/line.ts';
 import { mainAxle } from '../gearbox-designer/line-car.ts';
 import { gearboxMass } from '../gearbox-designer/mass.ts';
-import { designFromRecord, withGearboxType } from '../gearbox-designer/presets.ts';
+import { withGearboxType } from '../gearbox-designer/presets.ts';
 import { assessGearbox, type GearboxReliability, type GearboxVerdictId } from '../gearbox-designer/reliability.ts';
 import { designBuild } from '../gearbox-designer/to-spec.ts';
 import { clampToHold, clutchHoldNm, designDiff, designVehicle, type DesignEngine, type DesignVehicle } from '../gearbox-designer/vehicle.ts';
@@ -59,9 +59,7 @@ import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
-import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../suspension-designer/design.ts';
-import { onTyre } from '../suspension-designer/tyre-fit.ts';
-import { springRateNm } from '../suspension-designer/to-spec.ts';
+import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { evaluateChassis, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
 import type { ChassisSpec } from '../suspension/spec.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec, type CarRecord, type Vec3 } from '../vehicle/car.ts';
@@ -70,12 +68,13 @@ import { CANONICAL_LAP_LEVEL, type LapLevel, type LapTrace } from '../vehicle/la
 import { engineToCar } from '../vehicle/packaging.ts';
 import { topSpeed } from '../vehicle/powertrain.ts';
 import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
-import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { TyreId, VehicleSpec } from '../vehicle/vehicle.ts';
 import { donorById, FRONT_SHARE, type CarBuild, type IdealGearbox } from './build.ts';
+import { chassisInCar } from './chassis-in-car.ts';
 import { factoryDesign as ownDriveline } from '../drive-layout/designer/constraints.ts';
 import { axleBringsDiff, buildLine, drivelineChange, drivenFrontShare, onAxles } from './driveline.ts';
 import { buildLap, buildLapPowertrain, type LapBox } from './lap.ts';
+import { gearboxCopy } from './own.ts';
 import { donorGearboxType, drivenTyreSize, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
 
 const KMH = 3.6;
@@ -98,7 +97,6 @@ function remember<T>(cache: Map<string, T>, key: string, make: () => T): T {
 }
 const perfs = new Map<string, Performance>();
 const reliabilities = new Map<string, Reliability>();
-const copies = new Map<string, GearboxDesign>();
 const gearboxes = new Map<string, GearboxPerformance>();
 const chassisSpecs = new Map<string, ChassisSpec | null>();
 const chassisPerfs = new Map<string, ChassisPerformance | null>();
@@ -107,8 +105,6 @@ const masses = new Map<string, number>();
 /** The engine designer's model of a design, run once per design. */
 export const enginePerf = (d: Design): Performance => remember(perfs, JSON.stringify(d), () => evaluate(d));
 const engineReliability = (d: Design): Reliability => remember(reliabilities, JSON.stringify(d), () => assessReliability(d, enginePerf(d)));
-/** A catalogue gearbox in its own car as the gearbox designer copies it. */
-const gearboxCopy = (id: string): GearboxDesign => remember(copies, id, () => designFromRecord(gearboxById(id)!));
 const gearboxMassKg = (d: GearboxDesign): number => remember(masses, JSON.stringify(d), () => gearboxMass(d, designBuild(d).spec).totalKg);
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -388,30 +384,6 @@ export function spinSpeedKmh(v: DesignVehicle, perf: GearboxPerformance): number
 // ---------------------------------------------------------------------------------------------------------------------
 // The chassis.
 
-/** A chassis design under this build's car: the car's mass, split, centre of mass, wheelbase, drive and tyres; the
- *  springs pinned to the rate they had in the car the chassis came from. */
-function rebaseChassis(d: ChassisDesign, car: CarRecord, tyre: { id: TyreId; size: string }): ChassisDesign {
-  let out: ChassisDesign = d;
-  for (const end of ['F', 'R'] as AxleEnd[]) {
-    if (axleOf(d, end).springNmm === null) out = withAxle(out, end, { springNmm: springRateNm(d, end) / 1000 });
-  }
-  const size = parseTyreSize(tyre.size);
-  // A car that drives both axles on one tyre size changes all four. The axle stands on the new tyres: its hardpoints go
-  // up or down with the hub.
-  const driven: AxleEnd[] = car.drive === 'fwd' ? ['F'] : car.drive === 'rwd' || car.tyre.sizeRear ? ['R'] : ['F', 'R'];
-  for (const end of driven) out = withAxle(out, end, onTyre(axleOf(out, end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }));
-  return {
-    ...out,
-    car: car.id,
-    massKg: drivingMassKg(car),
-    frontShare: car.body.frontShare,
-    cgHeightMm: Math.round(cgHeightM(car) * 1e6) / 1e3,
-    wheelbaseMm: Math.round(car.body.wheelbaseM * 1e6) / 1e3,
-    drive: car.drive,
-    tyre: tyre.id,
-  };
-}
-
 /** The suspension model's spec of a chassis design; null when it cannot be built. */
 function chassisSpec(d: ChassisDesign): ChassisSpec | null {
   return remember(chassisSpecs, JSON.stringify(d), () => {
@@ -682,16 +654,16 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const gearboxReliability = assessGearbox(gearbox);
   // The donor's own box laps as the canonical lap drives it (lapPowertrain) only with its own final drive: that path
   // knows nothing of the build's, so with another final drive (the panel rounds it to 0.01) it laps on the new overall
-  // ratios, as any other box. The same goes for a build on other axles. A donor without a real box on the canonical lap
-  // stays on the stand-in (lap.ts).
-  if (kind !== 'ideal' && lapCarDrive(donor.id) && (build.driveline || kind === 'catalogue' || kind === 'design' || (kind === 'donor' && build.finalDrive !== null && Math.abs(build.finalDrive - donorBox!.finalDrive) > 0.005))) {
+  // ratios, as any other box. The same goes for a build on other axles. A donor whose canonical lap runs on the stand-in box
+  // stays on it, or a final drive would seem to move the lap by what separates the two boxes.
+  if (kind !== 'ideal' && (lapCarDrive(donor.id) || lapAwdDrive(donor.id)) && (build.driveline || kind === 'catalogue' || kind === 'design' || (kind === 'donor' && build.finalDrive !== null && Math.abs(build.finalDrive - donorBox!.finalDrive) > 0.005))) {
     lapBox = { kind: 'real', gears: gearbox.gears.map((x) => ({ overall: x.overall, efficiency: x.efficiency })) };
   }
   yield;
 
   // The chassis.
   const ownChassis = build.suspension === null ? donorChassis(donor) : 'catalogue' in build.suspension ? (catalogueEntry(build.suspension.catalogue)?.design ?? null) : build.suspension.design;
-  const placed = ownChassis ? rebaseChassis(ownChassis, car, tyre) : null;
+  const placed = ownChassis ? chassisInCar(ownChassis, car) : null;
   // A chosen split of the drive reaches the chassis too; the donor's own axles keep what its chassis design says.
   const driveFront = build.driveline && drivenFrontShare(build.driveline);
   // Within the suspension designer's own range (0.1 to 0.9), so its page opens the same chassis.
@@ -702,7 +674,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const chassis = chassisDesign ? chassisPerf(chassisDesign) : null;
   yield;
   const donorOwnChassis = donorChassis(donor);
-  const donorChassisDesign = donorOwnChassis ? rebaseChassis(donorOwnChassis, donor, { id: donor.tyre.id, size: drivenTyreSize(donor) }) : null;
+  const donorChassisDesign = donorOwnChassis ? chassisInCar(donorOwnChassis, donor) : null;
   if (donorChassisDesign) chassisSpec(donorChassisDesign);
   yield;
   const donorChassisPerf = donorChassisDesign ? chassisPerf(donorChassisDesign) : null;

@@ -66,10 +66,11 @@ export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoe
  * on the grade, the rear axle gets (s_r/s_f) of it, and
  *   m·g·sin θ = F_front(θ)·(1 + s_r/s_f) − a,
  * with a the rolling part of the road load at rest. The front axle unloads as the grade grows (longitudinal.ts), so
- * the limit is found by bisection. The rear tyres must hold their share, or the dry axle is the limit instead.
+ * the limit is found by bisection. The rear tyres must hold their share, or the dry axle is the limit instead. `muDry`
+ * is what the dry road holds under other tyres, as a share of the car's own dry friction.
  * @source drivetrains/limit-grade
  */
-export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontShare, mu = SURFACE_MU.ice): number {
+export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontShare, mu = SURFACE_MU.ice, muDry = 1): number {
   const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
   const m = ch.spec.roadLoad.massKg;
   const surplus = (grade: number): number => {
@@ -77,7 +78,7 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
     const { front, rear } = ch.axleLoads(0);
     const fFront = frontShare === 0 ? 0 : 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, mu);
     const share = frontShare === 0 ? Number.POSITIVE_INFINITY : (fFront * (1 - frontShare)) / frontShare;
-    const fRear = Math.min(share, 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, 1));
+    const fRear = Math.min(share, 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, muDry));
     return fFront + fRear - ch.spec.roadLoad.a - m * G * Math.sin(ch.gradeRad);
   };
   if (surplus(0) <= 0) return 0;
@@ -93,13 +94,13 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
 
 /**
  * The most the four tyres hold together, N, each at its peak at its own load, standing on a grade (rise over run) with
- * the front axle on a surface of share `muFront` and the rear one dry. What the gears give beyond it only spins wheels.
+ * the front axle on a surface of share `muFront` and the rear one on one of share `muRear` (dry). What the gears give beyond it only spins wheels.
  */
-export function tyreHoldN(ad: AwdDrive, grade = 0, muFront = 1): number {
+export function tyreHoldN(ad: AwdDrive, grade = 0, muFront = 1, muRear = 1): number {
   const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
   ch.gradeRad = Math.atan(grade);
   const { front, rear } = ch.axleLoads(0);
-  return 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, 1);
+  return 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, muRear);
 }
 
 /** Wheel slots of each axle, for the tests and the tables. */

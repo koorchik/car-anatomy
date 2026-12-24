@@ -28,6 +28,7 @@ import type { OverlayGain } from '../../../scene/driveline/overlays.ts';
 import { TurnGround, WheelTrails } from '../../../scene/driveline/turn-ground.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
 import { POWER } from '../../../scene/palette.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -36,7 +37,7 @@ import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { k2Key, k2Runs } from '../k2-runner.ts';
 import { laneColours } from '../race-view.ts';
 import { num, pct, signed } from '../words.ts';
-import { CIRCLE_HOME, CircleCamera, PHONE } from './circle-camera.ts';
+import { CIRCLE_HOME, CircleCamera } from './circle-camera.ts';
 import { yawText } from './corner-race.ts';
 import { RadiusChart, type RadiusDot } from './radius-chart.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
@@ -571,7 +572,7 @@ export class VectorScene implements LayoutScene {
       for (const id of [`lane-${k}`, `row-${k}`, `cost-${k}`]) host.el(`${P}-${id}`).hidden = !lane;
       if (!lane) continue;
       // On a phone the moment must stand beside the name without a scroll of the dash.
-      host.put(`${P}-lane-${k}-name`, window.innerWidth <= PHONE ? lane.short : lane.name);
+      host.put(`${P}-lane-${k}-name`, phoneLayout() ? lane.short : lane.name);
       host.put(`${P}-row-${k}-name`, lane.name);
       for (const id of ['lane', 'row']) {
         host.el(`${P}-${id}-${k}-chip`).dataset.lane = lane.color;
@@ -621,7 +622,9 @@ export class VectorScene implements LayoutScene {
   private writeMoment(): void {
     const { host } = this;
     const { moment } = this.going!.pose;
-    host.put(`${P}-now`, t('{v} км/год, {g} g убік, педаль {n} %', { v: num(moment.v * KMH), g: num(Math.abs(moment.ay) / 9.81, 2), n: pct(moment.pedal) }));
+    // A phone's dash has room for four lanes and one line under them.
+    const now = { v: num(moment.v * KMH), g: num(Math.abs(moment.ay) / 9.81, 2) };
+    host.put(`${P}-now`, phoneLayout() ? t('{v} км/год, {g} g убік', now) : t('{v} км/год, {g} g убік, педаль {n} %', { ...now, n: pct(moment.pedal) }));
     const pushes = [moment.fx[2]!, moment.fx[3]!];
     const most = Math.max(1000, ...pushes.map(Math.abs));
     WHEELS.forEach((wheel, k) => {
@@ -668,7 +671,7 @@ export class VectorScene implements LayoutScene {
         this.host.sceneSet();
         this.ask(0);
         // The card takes a part of the stage: the car is framed beside it. On a phone it is as tall as its step's words.
-        if (opening || window.innerWidth <= PHONE) this.reframe();
+        if (opening || phoneLayout()) this.reframe();
       },
       close: () => {
         this.step = null;
@@ -711,6 +714,6 @@ export class VectorScene implements LayoutScene {
     if (!this.step || demos.current?.id !== 'vector') return;
     demos.follow(demos.current.step);
     // The step's words came with the runs, and the sheet of a phone grew with them.
-    if (window.innerWidth <= PHONE) this.reframe();
+    if (phoneLayout()) this.reframe();
   }
 }

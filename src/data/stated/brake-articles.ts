@@ -9,6 +9,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://service.tesla.com/docs/Model3/ServiceManual/en-us/GUID-0CE8F156-928A-4338-A693-CF6EEB9055E6.html',
       'https://service.tesla.com/docs/Model3/ServiceManual/en-us/GUID-242044A0-A455-4E05-A408-E9702C8BB268.html',
       'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf',
+      'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-3DFFB071-C0F6-474D-8A45-17BE1A006365.html',
       'https://www.mlit.go.jp/common/001003914.pdf',
     ],
     secondary: [

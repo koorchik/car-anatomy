@@ -7,7 +7,7 @@ import type { OverlayFrame } from '../../../drive-layout/overlay-frame.ts';
 import type { CentreMode } from '../../../drivetrain/awd-rig.ts';
 import { t } from '../../../i18n/t.ts';
 import { num, pct, signed } from '../words.ts';
-import { loadRow, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
+import { loadRow, WHEEL_NAMES, WHEEL_SHORT, wheelLegend } from './flow-scene.ts';
 import type { SceneHost } from './scene.ts';
 
 export interface FourFigures {
@@ -33,6 +33,8 @@ export interface FourFigures {
 const RPM = 30 / Math.PI;
 /** Less than this in both shafts is no share to speak of, N·m: a car that only rolls still turns its gears and bearings. */
 const LEAST_NM = 15;
+/** And less than this in one of them is what a shaft nothing drives drags with, not the axles against each other. */
+const DRAG_NM = 5;
 
 const shaftRow = (p: string, axle: 'front' | 'rear', label: string): string =>
   `<div class="dlp-load"><span>${label}</span><b id="${p}-shaft-${axle}"></b><span class="dlp-load-bar dla-shaft-bar" aria-hidden="true"><i id="${p}-shaft-${axle}-bar"></i></span></div>`;
@@ -56,16 +58,17 @@ export const fourFiguresHtml = (p: string): string => `<h3>${t('Момент м�
           .map(([key, label]) => `<tr${key === 'half' ? ` id="${p}-half" hidden` : ''}><th scope="row">${label}</th>${[0, 1, 2, 3].map((k) => `<td id="${p}-${key}-${k}"></td>`).join('')}</tr>`)
           .join('')}
       </tbody>
-    </table>`;
+    </table>
+    ${wheelLegend()}`;
 
 /** What the coupling holds, in a line: its lag shows here. */
 const couplingText = (f: FourFigures, mode: CentreMode): string => (mode === 'coupling' ? ` ${t('Диски стиснуто на {nm} Н·м.', { nm: num(f.couplingNm) })}` : '');
 
 /** What the torque does between the axles, in a line. */
-function shaftText(f: FourFigures, mode: CentreMode): string {
+export function shaftText(f: Pick<FourFigures, 'frontNm' | 'rearNm' | 'frontOmega' | 'rearOmega' | 'sideNm'>, mode: CentreMode): string {
   const both = Math.abs(f.frontNm) + Math.abs(f.rearNm);
   if (both < LEAST_NM) return t('Вали майже без моменту.');
-  if (f.frontNm * f.rearNm < 0) return t('Осі закручують вали одна проти одної: одна тягне, другу тягнуть.');
+  if (f.frontNm * f.rearNm < 0 && Math.min(Math.abs(f.frontNm), Math.abs(f.rearNm)) >= DRAG_NM) return t('Осі закручують вали одна проти одної: одна тягне, другу тягнуть.');
   const apart = Math.abs(f.frontOmega - f.rearOmega) * RPM;
   const share = t('{f} : {r}', { f: pct(Math.abs(f.frontNm) / both), r: pct(Math.abs(f.rearNm) / both) });
   if (f.sideNm) return t('Поділ {share}. Муфти задніх коліс можуть утримати {left} Н·м ліворуч і {right} Н·м праворуч.', { share, left: num(f.sideNm[0]), right: num(f.sideNm[1]) });

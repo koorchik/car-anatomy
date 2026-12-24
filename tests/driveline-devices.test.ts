@@ -175,12 +175,12 @@ describe('the overspeed of the axle behind the coupling', () => {
 
   it('0 leaves the car as it was, and the overall ratio stays that of the driven axle', () => {
     expect(coupled('front', 0).core).toEqual(coupled('front').core);
-    // The record gives the car an estimated 0.5 %: its drive without one is the axles at their own final drives.
+    // The record gives the car the 0.7 % its developers named: its drive without one is the axles at their own final drives.
     const gr = buildAwdDrive('toyota-gr-yaris', { centre: { overspeed: 0 } });
     const led = buildAwdDrive('toyota-gr-yaris');
     expect(led.core).not.toEqual(gr.core);
     expect(overallRatio(led, '1')).toBe(overallRatio(gr, '1'));
-    expect(led.rear.ratio).toBeCloseTo(gr.rear.ratio / 1.005, 12);
+    expect(led.rear.ratio).toBeCloseTo(gr.rear.ratio / 1.007, 12);
     expect(led.front.ratio).toBe(gr.front.ratio);
   });
 
@@ -297,9 +297,12 @@ describe('the rig and the figures on cars with these devices', () => {
       for (const mode of rig.modes) {
         rig.setMode(mode);
         const { lockToFront, lockToRear, overspeed } = rig.ad.centre;
-        expect([lockToFront, lockToRear, overspeed], mode).toEqual([undefined, undefined, undefined]);
+        // Its own gears with their own lock are no comparison: they keep the values of the record.
+        expect([lockToFront, lockToRear, overspeed], mode).toEqual(mode === 'self-locking' ? [0.3, 0.25, undefined] : [undefined, undefined, undefined]);
       }
     }
+    expect(rigOf(crown).modes).toContain('self-locking');
+    for (const ad of [gearless, partTime('front'), base]) expect(rigOf(ad).modes).not.toContain('self-locking');
     // The Torsen of the comparison is the STI's own comparison Torsen, not one with the crown gears' limits.
     const [a, b] = [rigOf(crown), rigOf(base)];
     for (const rig of [a, b]) rig.setMode('torsen');
@@ -312,7 +315,8 @@ describe('the rig and the figures on cars with these devices', () => {
     rig.setGround(0, 'ice');
     rig.setGround(1, 'ice');
     rig.go(true);
-    rig.advance(1.5);
+    // Still gathering speed: once the car has caught up with the held engine nothing pulls at either end.
+    rig.advance(1);
     const r = rig.readings();
     expect(Math.abs(r.frontShaftNm)).toBeLessThan(0.05 * r.rearShaftNm);
     expect(r.v).toBeGreaterThan(2);

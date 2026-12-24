@@ -1,6 +1,6 @@
 // A straight stop from any speed on the free car (src/suspension/free-car.ts): the driver sees, reacts, presses, and the
 // brakes, the electronics and the tyres do the rest. The pattern is brakingDistance (src/suspension/brake-turn.ts), which
-// stays the ideal: there an anti-lock that knows the true slip scales the torque smoothly, here pressures go through
+// stays the ideal: there an anti-lock that knows the true slip and the road scales the torque smoothly, here pressures go through
 // valves and a controller that knows only what a unit knows.
 //
 // One step: the foot's force gives a pressure at every wheel (Hydraulics), the unit's controllers and modulator make
@@ -19,7 +19,7 @@
 // Heat: a brake takes its torque times the wheel's speed, so a locked wheel heats no disc by itself; a tyre takes its
 // force times the speed at which it slides over the road. No DOM.
 
-import { BRAKE_RAMP_S, AntiLock } from '../../suspension/brake-turn.ts';
+import { AntiLock, BRAKE_RAMP_S } from '../../suspension/brake-turn.ts';
 import { ROLLOVER_RAD } from '../../suspension/chassis-sim.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import { FreeCar } from '../../suspension/free-car.ts';
@@ -34,6 +34,8 @@ import { PEDAL_MAX } from '../pedal.ts';
 import type { J, M, Ms, N, Rad, RadS, S } from '../units.ts';
 import type { WheelBrakes } from '../wheel-brakes.ts';
 import { readSensors, unitCarOf } from './free-car-unit.ts';
+import type { WheelPlaces } from './mu-split.ts';
+import { surfacesUnder, type SplitRoad } from './split-road.ts';
 import { STOP_CAR, STOP_STRIDE, STOP_WHEEL, type StopEnd, type StopRecord, type StopResult } from './stop-record.ts';
 
 /** The step of the run: short enough for the tyre's slip under a valve that opens and shuts, s. @source brakes/numerics */
@@ -72,6 +74,10 @@ export interface StopSetup {
   fromMs: Ms;
   /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
   surfaceMu?: ArrayLike<number>;
+  /** What each wheel ploughs up on a loose surface when it slides (SURFACE_PLOUGH); nothing by default. */
+  plough?: ArrayLike<number>;
+  /** A road whose sides differ by its place, in place of `surfaceMu`: a wheel that crosses the line changes surface. */
+  road?: SplitRoad;
   /** Between seeing and pressing; 0 by default. */
   reactionS?: S;
   /** The foot's force, PEDAL_MAX by default, and how long it takes to get there. */
@@ -95,6 +101,7 @@ export class StopRun {
   private readonly setup: StopSetup;
   private readonly dt: number;
   private readonly hands: StopHands | null;
+  private readonly places: WheelPlaces;
   private readonly foot = newHydraulicState();
   private readonly sensors = newSensorReadings();
   private readonly brakeStep: number;
@@ -129,7 +136,10 @@ export class StopRun {
     const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
     this.hands = setup.hands?.(car) ?? null;
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+    if (setup.plough) car.plough.set(setup.plough);
     const unitCar = unitCarOf(car);
+    this.places = unitCar;
+    this.lay();
     this.unit = new BrakeUnit(unitCar, setup.electronics?.(unitCar));
     this.brakeStep = Math.round((setup.reactionS ?? 0) / this.dt);
     this.lastStep = this.brakeStep + Math.round((setup.maxS ?? 120) / this.dt);
@@ -173,10 +183,20 @@ export class StopRun {
     this.kineticJ = 0.5 * car.chassis.massKg * (car.u ** 2 + car.v ** 2) + wheelEnergy(car.bus, car.wheelInertia);
   }
 
+  /** The road under the wheels where the car now is. */
+  private lay(): void {
+    const { road } = this.setup;
+    if (!road) return;
+    const { car, places } = this;
+    surfacesUnder(road, places, car.y as M, car.yaw as Rad, car.sim.surfaceMu);
+    if (road.plough) surfacesUnder(road.plough, places, car.y as M, car.yaw as Rad, car.plough);
+  }
+
   private step(): void {
     const { car, dt, setup } = this;
     const { bus } = car;
     const load = car.chassis.spec.longitudinal.roadLoad;
+    this.lay();
     if (this.hands) car.steer = this.hands.steer(car, dt as S);
     if (this.steps < this.brakeStep) {
       // The driver still holds the speed: as much drive as the air and the rolling take.
@@ -310,22 +330,23 @@ export class StopRun {
 }
 
 /**
- * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and works without
- * valves: brakingDistance on any surface. A yardstick and no lower bound: it steers the torque smoothly, and the E30's
- * rear axle hops under it on a dry road, so a real unit stops that car shorter.
- * NaN when the car goes over its nose, which nothing here holds down: the short, tall LuAZ on a dry road.
+ * The same stop with the ideal anti-lock of the suspension section, which knows the true slip and the slip each tyre
+ * holds the most at on this road, and works without valves: brakingDistance on any surface. A yardstick and no lower
+ * bound: it steers the torque smoothly, and the E30's rear axle hops under it on a dry road, so a real unit stops that
+ * car shorter. Null for a car that goes over its nose, which nothing here holds down: the short, tall LuAZ on a dry road.
  * @source brakes/ideal-stop
  */
-export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu'>, stepS = STOP_STEP_S as S): M {
+export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' | 'surfaceMu' | 'plough'>, stepS = STOP_STEP_S as S): M | null {
   const car = new FreeCar(setup.chassis, { tyre: setup.tyre });
   if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+  if (setup.plough) car.plough.set(setup.plough);
   const abs = new AntiLock(car);
   car.place(0, 0, 0, setup.fromMs, 0);
   while (car.u > STOPPED_MS && car.t < 120) {
     car.setDrive(-1.5 * G * Math.min(1, car.t / BRAKE_RAMP_S));
     abs.apply(car, stepS);
     car.step(stepS);
-    if (Math.abs(car.sim.pos[PITCH]!) > ROLLOVER_RAD) return Number.NaN as M;
+    if (car.sim.rolledOver) return null;
   }
   return car.x as M;
 }

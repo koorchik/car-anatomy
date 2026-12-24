@@ -6,12 +6,12 @@
 // little less along the road (BRAKING_OVER_CORNERING in tyre-data.ts). No t().
 
 import type { BrakeCar } from '../brakes/balance.ts';
-import { onSurface, type HeatCar } from '../brakes/runs/quasi.ts';
+import type { HeatCar } from '../brakes/runs/quasi.ts';
 import type { M, Ms } from '../brakes/units.ts';
 import { brakeCarOf, brakeTyresOf } from '../data/brake-cars.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import { carBodyById } from '../data/car-bodies.ts';
-import { steadyLimits } from '../suspension/lap.ts';
+import { onSurface, steadyLimits } from '../suspension/lap.ts';
 import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
@@ -23,8 +23,10 @@ export interface BrakeDonor {
   readonly radii: { readonly front: M; readonly rear: M };
   /** The hardest its tyres slow it with both axles used to the full, no drag counted, g. */
   readonly tyreG: number;
-  /** From where it stops: 100 km/h, or the whole tens a slow car reaches with ease. */
+  /** From where it stops: 100 km/h, or the whole tens a slow car reaches with ease on this road. */
   readonly from: Ms;
+  /** The road's share of dry friction. */
+  readonly roadMu: number;
 }
 
 const donors = new Map<string, BrakeDonor>();
@@ -44,7 +46,8 @@ export function donorOf(car: string, tyre?: TyreId, surface: SurfaceId = 'dry'):
       body: brakeCarOf(record),
       radii: { front: own.radius[0], rear: own.radius[1] },
       tyreG: steadyLimits(heat.grip).braking / G,
-      from: stopsFrom(car),
+      from: stopsFrom(car, heat),
+      roadMu: SURFACE_MU[surface],
     };
     donors.set(key, made);
   }

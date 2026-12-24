@@ -30,11 +30,11 @@ const mf = newMfForces();
 
 /** What a tyre spun by the engine still holds across, as a share of all it holds, and the time in which the forces of full
  *  gas come up on the tyres, s. Both are fitted once, for every car, to the K2 circles of six cars with front, rear and
- *  all-wheel drive: the friction ellipse alone would leave a spinning tyre nothing, the Magic Formula leaves it a fifth or
- *  more, and the shafts, the load and the tyres need a moment to follow the pedal. @source drivetrains/designer-circle-fit */
-const SPINNING = 0.2;
+ *  all-wheel drive: the friction ellipse alone would leave a spinning tyre nothing, the Magic Formula leaves it three
+ *  tenths, and the shafts, the load and the tyres need a moment to follow the pedal. @source drivetrains/designer-circle-fit */
+const SPINNING = 0.3;
 /** @source drivetrains/designer-circle-fit */
-const BUILD_S = 0.15;
+const BUILD_S = 0.1;
 
 /** An axle's tyres in the turn: what they hold across with their drive force on them, and how stiff they are, N, N/rad. */
 interface AxleGrip {

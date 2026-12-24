@@ -30,7 +30,9 @@ import { SEQUENTIAL_PARTS } from '../../../scene/gearbox/sequential-parts.ts';
 import { SequentialModel, type SequentialFrame } from '../../../scene/gearbox/sequential-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { GearSelector } from '../../widgets/gear-selector.ts';
 import { Pedal } from '../../widgets/pedal.ts';
 import { Tacho } from '../../widgets/tacho.ts';
@@ -53,7 +55,6 @@ const PAGE_ID = 'sequential';
 const BIKE_ID = 'honda-cg125';
 const KEY_CONTEXT = OWN_KEY_CONTEXTS.sequential;
 const DEMO_ID = 'dogs';
-const PHONE = 860;
 const BOTH_PANELS = 1200;
 /** The view from the model toward the camera: from behind on the sprocket's side, above, so the drum and forks show. */
 const HOME: [number, number, number] = [0.75, 0.6, -0.7];
@@ -101,6 +102,8 @@ export class SequentialSection implements Section {
   private brakeKey = false;
   /** The scripted rider: full throttle from a standstill, a tap up at shiftRpm. */
   private auto = false;
+  /** Whether the visitor has asked anything of the bike yet: with reduced motion it stands, engine and all, until then. */
+  private stirred = false;
   private demo = false;
   private shiftRpm = 0;
   private explode = 0;
@@ -122,7 +125,7 @@ export class SequentialSection implements Section {
   private memberMap: number[] = [];
   private angles!: Float64Array;
   private readonly frameState: SequentialFrame = { angles: new Float64Array(0), crank: 0, drum: 0, glow: 0, path: null };
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
   private readonly shown: Record<string, string> = {};
@@ -157,7 +160,7 @@ export class SequentialSection implements Section {
     this.tacho = new Tacho();
     this.el('gbq-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbq-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbq-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     this.lever = new GearSelector(this.el('gbq-lever'), { select: () => this.neutral(), shift: (direction) => this.tap(direction) });
     this.pedal = new Pedal(this.el('gbq-pedal-col'), { setThrottle: (value) => (this.throttle = value), press: () => void this.pressThrottle() });
@@ -228,13 +231,14 @@ export class SequentialSection implements Section {
     this.engineOn = false;
     this.ignition.show(false);
     this.pedal.reset();
+    // A brake held as the visitor leaves comes up on another page: it must not be down on coming back.
+    this.brakeKey = false;
     this.ctx.keys.use([]);
     this.ctx.time.clock(null);
     this.ctx.slots.partCard.hidden = true;
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -243,9 +247,9 @@ export class SequentialSection implements Section {
     else root.removeProperty('--tools-h');
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про коробку') };
+    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: dashHeight(212, small), rightLabel: t('Про коробку') };
   }
 
   time(): TimeCapabilities {
@@ -316,7 +320,6 @@ export class SequentialSection implements Section {
     const { panels, stage, time } = this.ctx;
     // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame());
-    this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Кулачкова коробка') });
@@ -324,7 +327,7 @@ export class SequentialSection implements Section {
     this.toolsHBefore = document.documentElement.style.getPropertyValue('--tools-h');
     this.measureTools();
     this.buildModel();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.setOpen('right', !small);
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     panels.relayout();
@@ -337,8 +340,8 @@ export class SequentialSection implements Section {
 
   private buildModel(): void {
     const bike = this.bd.bike;
-    const model = new SequentialModel(this.bd.box, this.bd.desc, { quality: window.innerWidth <= PHONE ? 'low' : 'high', sprocketTeeth: bike.chain.front });
-    this.ctx.stage.setModel(model, { home: HOME, fitScale: window.innerWidth <= PHONE ? FIT_PHONE : FIT });
+    const model = new SequentialModel(this.bd.box, this.bd.desc, { quality: phoneLayout() ? 'low' : 'high', sprocketTeeth: bike.chain.front });
+    this.ctx.stage.setModel(model, { home: HOME, fitScale: phoneLayout() ? FIT_PHONE : FIT });
     this.model = model;
     model.setView(this.ctx.view.mode);
     model.setExplode(this.explode);
@@ -413,7 +416,7 @@ export class SequentialSection implements Section {
     this.el('gbq-article').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-demo]');
       if (!button) return;
-      if (window.innerWidth <= PHONE) {
+      if (phoneLayout()) {
         this.ctx.panels.setOpen('right', false);
         this.ctx.panels.relayout();
       }
@@ -465,7 +468,9 @@ export class SequentialSection implements Section {
     const wall = this.last ? Math.min(MAX_FRAME_S, (now - this.last) / 1000) : Math.min(dt, MAX_FRAME_S);
     this.last = now;
     const factor = time.mode === 'slowdown' ? time.factor : 1;
-    if (!frozen) this.ride(wall * factor);
+    const c = this.rig.load.control;
+    this.stirred ||= !time.calm || this.auto || this.engineOn || this.brakeKey || this.throttle > 0 || c.busy;
+    if (!frozen && this.stirred) this.ride(wall * factor);
     this.draw();
     time.clock(this.rig.load.time);
     if (!frozen) this.homedFor = null;
@@ -587,15 +592,6 @@ export class SequentialSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

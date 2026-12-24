@@ -37,7 +37,7 @@ export const HOW_EN: Record<string, string> = {
   'Буває інакше': 'Other ways',
   'Буває інакше:': 'Other ways:',
   'дизель, де іскри немає': 'a diesel, which has no spark',
-  'упорскування просто в циліндр': 'fuel sprayed straight into the cylinder',
+  'полум\'я зблизька': 'the flame up close',
   'лежачі поршні': 'pistons lying flat',
   'замість поршня ротор': 'a rotor instead of a piston',
   'один циліндр': 'one cylinder',
@@ -57,6 +57,11 @@ export const HOW_EN: Record<string, string> = {
   'розділ «Гальма»': 'the Brakes section',
   'як авто клює носом під час гальмування': 'how a car dives under braking',
 
+  // The ways on from the last step (onward.ts)
+  'Проїхатися цим авто': 'Drive this car',
+  'Зібрати своє авто': 'Build your own car',
+  'Завести двигун': 'Start its engine',
+
   // The page (page.ts)
   'Десять кроків від краплі пального до колеса на BMW M3 (E30)': 'Ten steps from a drop of fuel to the wheel on a BMW M3 (E30)',
   'Попередній': 'Previous',
@@ -74,7 +79,7 @@ export const HOW_EN: Record<string, string> = {
 
   // On the road, steps 7 to 9 (page.ts, road-controls.ts)
   'На дорозі показано записаний заїзд: у справжньому часі або сповільнено.': 'On the road a recorded run is shown: in real time or slowed down.',
-  'Поїхати': 'Drive',
+  'Поїхати': 'Drive this car',
   'Плавно': 'Gently',
   'До підлоги': 'To the floor',
   'Дорога': 'Road',
@@ -171,8 +176,8 @@ export const HOW_EN: Record<string, string> = {
     'The engine and the wheels turn along with the sound, so only the picture can be slowed here: that is what “Readable” is for.',
   'На цьому кроці двигун крутиться сповільнено, щоб кожен рух було видно.': 'On this step the engine turns slowly, so that every movement can be seen.',
   'пів краплі': 'half a drop',
-  'Разом із пальним удвічі менше й повітря: заряд той самий, лише половинний. Довжина стрілки йде за тиском газу, а його крива між спалахом і випуском — спрощена.':
-    'Along with the fuel there is half the air: the same charge, only half as much. The arrow is as long as the gas pressure is high, and its curve between the flash and the exhaust is simplified.',
+  'Разом із пальним удвічі менше й повітря: заряд той самий, лише половинний. Полум\'я, колір газу й довжину стрілки взято з розрахунку одного циклу цього двигуна на 3000 об/хв. Крапель пораховано наперед одинадцять, і повзунок вибирає найближчу. Коротка стрілка є й наприкінці стискання: стиснутий газ теж тисне на поршень, який іде йому назустріч. Метал перед полум\'ям зроблено прозорим.':
+    'Along with the fuel there is half the air: the same charge, only half as much. The flame, the color of the gas and the length of the arrow come from one computed cycle of this engine at 3,000 rpm. Eleven drops are worked out ahead, and the slider picks the nearest. There is a short arrow at the end of the compression too: the squeezed gas also pushes on the piston, which is coming toward it. The metal in front of the flame is made transparent.',
   'педаль зчеплення': 'the clutch pedal',
   'Авто стоїть на підйомнику, тож замість його ваги задні колеса легко притримують гальма. Увімкнена четверта передача: на ній двигун легше заглушити, ніж на першій. Проміжок біля диска намальовано більшим, ніж він є.':
     'The car stands on a lift, so its brakes hold the rear wheels lightly in place of its weight. Fourth gear is engaged: the engine stalls in it more easily than in first. The gap beside the disc is drawn wider than it is.',
@@ -180,4 +185,26 @@ export const HOW_EN: Record<string, string> = {
   'Диференціал ділить оберти між колесами: коли одне стоїть, друге крутиться вдвічі швидше. У цього авто в диференціалі є ще й тертя пластин, тож двигунові доводиться його долати. Коли колесо відпустити, гальмо другого вирівнює їхні оберти.':
     "The differential shares its turns between the wheels: while one stands, the other turns twice as fast. This car's differential also has friction plates, and the engine has to overcome them. When the wheel is let go, the other one's brake evens their speeds.",
   'Що спрощено': 'What is simplified',
+  'усе авто': 'the whole car',
+  'На підйомнику двигун повільно крутить колеса на третій передачі: так видно, які з них ведучі. Двигуна тут не чути. Світиться шлях сили від колінвала до цих коліс. На телефоні двигун може не світитися, а частин, про які маршрут не розповідав, може не бути видно.':
+    'On the lift the engine turns the wheels slowly in third gear, which shows the ones it drives. The engine is not heard here. The way of the force glows from the crankshaft to those wheels. On a phone the engine may stay unlit, and some parts the route has not spoken of may not be drawn.',
+  // The last step: another car and the doors (src/ui/how/whole.ts, page.ts).
+  'На останньому кроці замість нього можна поставити інше.': 'On the last step you can bring in another car in its place.',
+  'Постав інше авто': 'Bring in another car',
+  '{car}: двигун стоїть {where}, а сила йде {wheels}.': '{car}: the engine sits {where} and drives {wheels}.',
+  'спереду вздовж авто': 'lengthwise at the front',
+  'спереду впоперек': 'crosswise at the front',
+  'посередині вздовж авто': 'lengthwise in the middle',
+  'посередині впоперек': 'crosswise in the middle',
+  'ззаду вздовж авто': 'lengthwise at the back',
+  'ззаду впоперек': 'crosswise at the back',
+  'на передні колеса': 'the front wheels',
+  'на задні колеса': 'the rear wheels',
+  'на всі чотири колеса': 'all four wheels',
+  'Не вдалося поставити це авто.': 'This car could not be brought in.',
+  'Каталоги й огляд авто': 'The catalogues and the car overview',
+  'Коробки': 'Transmissions',
+  '{section}: {count}': '{section}: {count}',
+  'Огляд авто': 'Car overview',
+  'Увімкнути звук': 'Unmute',
 };

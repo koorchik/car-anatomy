@@ -16,6 +16,14 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Обидва двигуни стоять уздовж перед передньою віссю, але опозитний низький і широкий, а рядний високий і вузький.':
     'Both engines sit lengthwise ahead of the front axle, but the boxer is low and wide, the inline one tall and narrow.',
 
+  // The drive modes (about.ts)
+  'Режими': 'Modes',
+  'Porsche пише, що Sport і Sport Plus перемикають швидше й на вищих обертах і піднімають оберти холостого ходу, а Launch Control є лише в Sport Plus. Розгін 0–100: 6,4 с, із Sport Plus 6,2 с. Ці два числа перевіряють модель, а не задають її: у ній різниця між режимами більша, десь 0,4 с.':
+    'Porsche says that Sport and Sport Plus shift faster and at higher revs and raise the idle speed, and that only Sport Plus has Launch Control. 0–100 km/h takes 6.4 s, or 6.2 s with Sport Plus. These two figures check the model and are not its input: in it the modes are further apart, by some 0.4 s.',
+  'Audi пише, що в dynamic момент іде на задню вісь раніше й більший. Що коробка тоді переходить у спортивну програму, Audi пише про споріднену коробку A4.': 'Audi says that in dynamic the rear axle gets its torque earlier and more of it. That the gearbox then takes its sport program, Audi says of the related gearbox of the A4.',
+  'Повністю натиснута педаль дає той самий момент двигуна в кожному режимі. У сцені авто стоять на першій передачі, тож там видно лише педаль і муфту, а перемикання показують два заїзди внизу: оранжева риска на тахометрі стоїть там, де коробка перемкне вгору.':
+    'The pedal on the floor gives the same engine torque in every mode. In the scene both cars stay in first gear, so it shows only the pedal and the clutch; the two runs below show the shifts: the orange mark on the rev counter stands where the gearbox will shift up.',
+
   // The controls (markup.ts, page.ts)
   'Розміри': 'Dimensions',
   'Вага': 'Weight',
@@ -157,4 +165,147 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   '{car}: {layout}': '{car}: {layout}',
   '{car}: усе авто': '{car}: the whole car',
   'Джерела: {links}': 'Sources: {links}',
+
+  // The two on the move (motion*.ts, stage W8).
+  'Заїзд не порахувався': 'The run could not be worked out',
+  'Змініть умови або авто, і розрахунок почнеться знову.': 'Change the conditions or a car, and the calculation starts again.',
+  'Рахую заїзди: {n} з {of}': 'Working out the runs: {n} of {of}',
+  'Повна модель кожного авто: коробка, муфта між осями, підвіска, ковзання шин.':
+    'The full model of each car: gearbox, clutch between the axles, suspension, tire slip.',
+  'с': 's',
+  'газ': 'gas',
+  'Кінець запису': 'End of the recording',
+  'Рівно по колу': 'Steady on the circle',
+  'Газ є, кермо стоїть': 'Gas on, steering held',
+  '{r} м': '{r} m',
+  '{n}°': '{n}°',
+  '{g} g убік, найбільше на цьому колі {v} км/год.': '{g} g sideways; the most on this circle is {v} km/h.',
+  '{car} на шинах іншого авто': '{car} on the other car’s tires',
+  'Рахую обидва авто…': 'Working out both cars…',
+  '{f} і {r} кН': '{f} and {r} kN',
+  'Зараз ідуть поруч.': 'Now they are level.',
+  'Зараз попереду {car}, на {m} м.': 'The {car} is ahead now, by {m} m.',
+  'Слизький старт: котра вісь зривається першою': 'Slippery start: which axle lets go first',
+  'Газ у повороті: чи видно, котра вісь ведуча': 'Gas in a turn: can you tell which axle is driven',
+  'менше за 0,01 с': 'less than 0.01 s',
+  '{n} с': '{n} s',
+  '{car}: жодна вісь не зривається.': '{car}: neither axle lets go.',
+  '{car}: обидві осі зриваються разом, на {s} с.': '{car}: both axles let go together, at {s} s.',
+  '{car}: першою зривається передня вісь, на {s} с.': '{car}: the front axle lets go first, at {s} s.',
+  '{car}: першою зривається задня вісь, на {s} с.': '{car}: the rear axle lets go first, at {s} s.',
+  'Задня не зривається.': 'The rear one does not.',
+  'Передня не зривається.': 'The front one does not.',
+  'Задня на {s} с.': 'The rear one at {s} s.',
+  'Передня на {s} с.': 'The front one at {s} s.',
+  'Саме її коробка крутить напряму.': 'It is the one the gearbox turns directly.',
+  'Лише на мить: за {s} с вона знову котиться.': 'Only for a moment: in {s} s it rolls again.',
+  '{car}: муфти немає, обидві осі завжди з’єднує міжосьовий диференціал.': '{car}: no clutch; the center differential always connects both axles.',
+  '{car}: муфти між осями немає.': '{car}: no clutch between the axles.',
+  '{car}: муфта так і не набирає половини місткості.': '{car}: the clutch never reaches half of its capacity.',
+  '{car}: муфта набирає половину місткості за {s} с.': '{car}: the clutch reaches half of its capacity in {s} s.',
+  '{car}: муфта тримає половину місткості ще до руху.': '{car}: the clutch holds half of its capacity before the car moves.',
+  '{car}: муфта тримає половину місткості ще до газу.': '{car}: the clutch holds half of its capacity before the gas.',
+  '{car}: до газу везе лише передня вісь.': '{car}: before the gas the front axle alone pulls.',
+  '{car}: до газу везе лише задня вісь.': '{car}: before the gas the rear axle alone pulls.',
+  'Другу відчеплено, її кардан стоїть.': 'The other one is cut off, and its propshaft stands still.',
+  'У моделі муфту притискає вже педаль газу, вона не чекає, доки колеса зірвуться.':
+    'In the model the gas pedal alone presses the clutch; it does not wait for the wheels to let go.',
+  'Не обидва авто проїхали {m} м, тож порівняти час ні з чим.': 'Not both cars covered {m} m, so there is no time to compare.',
+  'Різниця на {m} м: {d}. Менше за {limit} с ми різницею не вважаємо, тож тут обидва рівні.':
+    'The difference over {m} m: {d}. We do not count less than {limit} s as a difference, so the two are even here.',
+  '{car} проїжджає {m} м на {d} раніше, другому тоді лишається {gap} м.': 'The {car} covers {m} m {d} sooner; the other one still has {gap} m to go then.',
+  'Дорогою передня вісь дає {a} % тяги {carA} і {b} % тяги {carB}.': 'On the way the front axle gives {a}% of the thrust of the {carA} and {b}% of the {carB}.',
+  'Обидва тягнуть усіма чотирма, тож котра вісь ведуча завжди, на часі майже не видно.':
+    'Both pull with all four, so the time hardly shows which axle is always driven.',
+  '{car}: на цьому колі такої швидкості не втримати, авто зійшло з нього ще до газу.':
+    '{car}: this circle cannot be held at such a speed; the car left it before the gas.',
+  '{car}: рівного кола з такою швидкістю не вийшло, тож газ порівняти ні з чим.':
+    '{car}: no steady circle came out at such a speed, so there is nothing to compare the gas with.',
+  '{car}: за пів секунди після газу поворот майже той самий, зміна {n}°.': '{car}: half a second after the gas the turn is nearly the same, a change of {n}°.',
+  '{car}: за пів секунди газ виносить авто назовні на {n}°.': '{car}: in half a second the gas runs the car wide by {n}°.',
+  '{car}: за пів секунди газ закручує авто всередину на {n}°.': '{car}: in half a second the gas turns the car in by {n}°.',
+  'Порівнювати нема чого: до газу обидва авто мають іти колом рівно.': 'There is nothing to compare: before the gas both cars must go round steadily.',
+  'Різниця між ними {d}°. Менше за {limit}° ми різницею не вважаємо, тож на цей газ вони відповідають однаково.':
+    'The difference between them is {d}°. We do not count less than {limit}° as a difference, so they answer this gas alike.',
+  '{car} повертає слабше, ніж {other}: різниця {d}°.': 'The {car} turns less than the {other}: a difference of {d}°.',
+  'Через пів секунди передня вісь дає {a} % тяги {carA} і {b} % тяги {carB}.':
+    'Half a second later the front axle gives {a}% of the thrust of the {carA} and {b}% of the {carB}.',
+  'Розгін зняв із передніх осей {a} і {b} кН ваги, і передні шини тримають поворот слабше: тому виносить обидва.':
+    'Speeding up took {a} and {b} kN of load off the front axles, and the front tires hold the turn less: that is why both run wide.',
+  'Обидва вже тягнуть двома осями, тому завжди ведуча вісь тут мало що вирішує.': 'Both already pull with two axles, so which one is always driven decides little here.',
+  'Через {s} с після газу {carA} зміщується від кола на {a} м, {carB} на {b} м (плюс — назовні). Швидкість тоді {va} і {vb} км/год.':
+    '{s} s after the gas the {carA} is off the circle by {a} m and the {carB} by {b} m (plus is outward). Their speeds are then {va} and {vb} km/h.',
+  'Обидва їдуть однаковим колом: радіус {r} м, {v} км/год, {g} g убік. На позначці газ на {p} %, а кермо стоїть.':
+    'Both go round the same circle: radius {r} m, {v} km/h, {g} g sideways. At the mark the gas goes to {p}% and the steering is held.',
+  '{car} тут на шинах {size}, однакових спереду й ззаду, як в іншого авто.': 'Here the {car} is on {size} tires, the same front and rear, as on the other car.',
+  'Час на {m} м від цього змінюється менше ніж на 0,01 с.': 'This changes the time over {m} m by less than 0.01 s.',
+  'Час на {m} м від цього змінюється на {d}.': 'This changes the time over {m} m by {d}.',
+  'Уздовж дороги модель дає шинам різної ширини однакове зчеплення, тож на прямій різницю між авто робить не їхня ширина.':
+    'Along the road the model gives tires of different widths the same grip, so on a straight it is not their width that sets the cars apart.',
+  'Газ змінює поворот на {on}° замість {own}° на своїх. Різниця між авто {d1}° замість {d0}°.':
+    'The gas changes the turn by {on}° instead of {own}° on its own. The difference between the cars is {d1}° instead of {d0}°.',
+  'Обидві різниці менші за {limit}°: ні ширші задні шини, ні привід тут ясної різниці не дають.':
+    'Both differences are under {limit}°: neither the wider rear tires nor the drive makes a clear difference here.',
+  'Власні шини ховають різницю: на однакових вона вже ясна.': 'Its own tires hide the difference: on alike ones it is clear.',
+  'Шини дають {n}° цієї різниці, решту — привід, момент двигуна й маса.': 'The tires make {n}° of this difference; the drive, the engine torque and the mass make the rest.',
+  'Власні шини зменшують цю різницю на {n}°: на однакових вона більша.': 'Its own tires make this difference {n}° smaller: on alike ones it is larger.',
+  'Цю різницю дають самі шини: на однакових ясної вже немає.': 'The tires alone make this difference: on alike ones no clear one is left.',
+  'Цю різницю дають самі шини: на однакових слабше повертає вже інше авто.': 'The tires alone make this difference: on alike ones it is the other car that turns less.',
+  '{car} спереду {front}, ззаду {rear}': '{car} {front} in front, {rear} at the rear',
+  '{car} {size} на всіх колесах': '{car} {size} on all wheels',
+  'Шини: {a}; {b}.': 'Tires: {a}; {b}.',
+  'Передатне число керма: {A} {a}:1, {B} {b}:1. Менше число — пряміше кермо. На ці заїзди воно не впливає: колеса тут повернуто на потрібний кут одразу.':
+    'Steering ratio: {A} {a}:1, {B} {b}:1. A smaller number means more direct steering. It has no part in these runs: the wheels are turned to the angle they need at once.',
+  'Число для {cars} не від виробника.': 'The number for the {cars} is not from the maker.',
+  'Задній самоблок {car} був опцією ({name}). Тут диференціал вільний.':
+    'A rear limited-slip differential was an option on the {car} ({name}). Here the differential is open.',
+  'Момент двигуна: {A} {a} Н·м, {B} {b} Н·м. Маса з водієм: {ka} і {kb} кг.': 'Engine torque: {A} {a} N·m, {B} {b} N·m. Mass with the driver: {ka} and {kb} kg.',
+  'Частка ваги спереду майже однакова: {a} і {b} %, тож причина не в ній.': 'The share of weight in front is nearly the same, {a} and {b}%, so it is not the cause.',
+  'Частка ваги спереду різна: {a} і {b} %.': 'The share of weight in front differs: {a} and {b}%.',
+  'Для {cars} це оцінка.': 'For the {cars} it is an estimate.',
+  'Коли й наскільки блок керування стискає муфту, виробники не публікують. Місткість, затримка й правила муфти тут наша оцінка: {cars}.':
+    'Makers do not publish when and how hard the control unit presses the clutch. The capacity, the lag and the rules of the clutch are our estimate here: {cars}.',
+  'Підвіска в моделі типова для такої схеми, а не заводська: {cars}.': 'The suspension in the model is typical of such a layout, not the factory one: {cars}.',
+  'Ширину шини модель знає лише як запас бічної сили, це теж оцінка.': 'The model knows the width of a tire only as a reserve of side force; that is an estimate too.',
+  'Протибуксовки й стабілізації немає: електроніка справжнього авто прибрала б газ або пригальмувала колесо.':
+    'There is no traction or stability control: the electronics of a real car would cut the gas or brake a wheel.',
+  'Що вийшло': 'What came out',
+  'Що дає сам привід': 'What the drive alone gives',
+  'Що ще робить їх різними': 'What else sets them apart',
+  'Яка вісь зривається першою': 'Which axle lets go first',
+  'Дорога: {road}. Педаль і водій в обох однакові.': 'The road: {road}. The pedal and the driver are the same for both.',
+  'Коли підключається друга': 'When the second one joins',
+  'Хто попереду': 'Who is ahead',
+  'Куди веде газ': 'Where the gas takes it',
+  'Чи є різниця': 'Is there a difference',
+  'Сліди з однієї точки': 'Trails from one point',
+  'Згори': 'From above',
+  'Котра вісь зривається й коли': 'Which axle lets go, and when',
+  'Ковзання кожної осі обох авто за часом: зелене — колесо котиться, жовте — на межі, червоне — зірвалося. Ромб — муфта тримає половину місткості':
+    'Slip of each axle of both cars over time: green, the wheel rolls; yellow, at the limit; red, it has let go. The diamond: the clutch holds half of its capacity',
+  'котиться': 'rolling',
+  'на межі': 'at the limit',
+  'зірвалося': 'let go',
+  'муфта тримає половину': 'the clutch holds half',
+  'Сліди з однієї точки, згори': 'Trails from one point, from above',
+  'Шлях обох авто від моменту газу проти кола, яким вони їхали': 'The way of both cars from the moment of the gas, against the circle they were on',
+  'Виносить (+) чи закручує (−), °': 'Runs wide (+) or turns in (−), °',
+  'На скільки градусів кожне авто повертає слабше або сильніше, ніж перед газом, за часом':
+    'By how many degrees each car turns less or more than before the gas, over time',
+  'Радіус кола': 'Radius of the circle',
+  'Швидкість перед газом': 'Speed before the gas',
+  'Крок газу': 'Step of the gas',
+  'Дорога, педаль і водій однакові для обох авто.': 'The road, the pedal and the driver are the same for both cars.',
+  'Початкові умови': 'Initial conditions',
+  'Пройшло': 'Distance covered',
+  'Від кола, плюс назовні': 'Off the circle, plus is outward',
+  'Зміна повороту від газу': 'Change of the turn by the gas',
+  'Муфта між осями стиснута': 'Clutch between the axles pressed',
+  'Вага на осях, перед і зад': 'Load on the axles, front and rear',
+  'Блокування між осями {cars} у заїзді вимкнено, працюють самі шестерні. З блокуванням справжнє авто на слизькому тягло б краще.':
+    'The lock between the axles of the {cars} is off in this run and the gears work alone. With the lock the real car would pull better on a slippery road.',
+  '{car}: задня вісь тягне на межі зчеплення, а передня бере лише {n} % свого, і водій тримає газ за задньою.':
+    '{car}: the rear axle pulls at the limit of its grip while the front one uses only {n}% of its own, and the driver keeps the gas to the rear.',
+  '{car}: передня вісь тягне на межі зчеплення, а задня бере лише {n} % свого, і водій тримає газ за передньою.':
+    '{car}: the front axle pulls at the limit of its grip while the rear one uses only {n}% of its own, and the driver keeps the gas to the front.',
 };

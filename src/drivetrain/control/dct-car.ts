@@ -29,7 +29,8 @@ import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import { mapAt, type ShiftMap } from './automatic.ts';
-import { DCT_CONTROL_SIZE, DctControl, type DctControlSpec } from './dct.ts';
+import { DCT_CONTROL_SIZE, DCT_TUNING, DctControl, type DctControlSpec } from './dct.ts';
+import type { DriveModeSpec } from './drive-mode.ts';
 import type { ManualControl } from './manual.ts';
 
 /** What the audio thread gets (car-load.ts): the box's control data, which manual gear each of its gears is, the map. */
@@ -81,6 +82,8 @@ export class DctDrive {
   readonly tcu: DctControl;
   /** The automatic mode (D): the box picks the gear; off, the visitor's paddles do (M). */
   auto = true;
+  /** The drive mode (drive-mode.ts), null on a car without modes: VehicleLoad sets it (setMode) and carries it across threads. */
+  mode: DriveModeSpec | null = null;
   /** The throttle a downshift asks for on the coming step, 0 none. */
   blip = 0;
   /** Engine speed on the last step, rad/s, and how fast it rose over it, rad/s², for the blip's look ahead. */
@@ -109,6 +112,41 @@ export class DctDrive {
     return this.tcu.phase !== 'engaged';
   }
 
+  /** Takes a drive mode's map and the pace of its swaps; null: the car's own. */
+  setMode(mode: DriveModeSpec | null): void {
+    this.mode = mode;
+    const time = mode?.shift.time ?? 1;
+    for (const k of ['torqueS', 'inertiaS', 'downInertiaS'] as const) this.tcu.tuning[k] = DCT_TUNING[k] * time;
+  }
+
+  private get map(): ShiftMap {
+    return this.mode?.map ?? this.spec.map;
+  }
+
+  /**
+   * The pedal the upshift goes by. A mode that holds the gear in a corner holds it as far as the floored pedal's shift:
+   * past it the engine would hang on its limiter.
+   */
+  private upPedal(pedal: number, ay: number): number {
+    const corner = this.mode?.shift.cornerMs2 ?? null;
+    return corner !== null && Math.abs(ay) > corner ? 1 : pedal;
+  }
+
+  /** The engine speeds at which the automatic mode leaves the gear in at this pedal and side pull, rpm, up and down; NaN for none. */
+  shiftRpm(m: ManualControl, pedal: number, ay: number, out: { upRpm: number; downRpm: number }): void {
+    const g = this.boxGear(m.sleeve);
+    const on = this.auto && g >= 0 && g < this.forward;
+    const { map } = this;
+    const rpm = on ? this.spec.gears[g]!.ratio / this.spec.radiusM / RAD : 0;
+    out.upRpm = on && g < this.top ? mapAt(map, map.up[g]!, this.upPedal(pedal, ay)) * rpm : Number.NaN;
+    out.downRpm = on && g > 0 ? mapAt(map, map.down[g - 1]!, pedal) * rpm : Number.NaN;
+  }
+
+  /** The highest gear the automatic mode takes. */
+  private get top(): number {
+    return Math.min(this.forward, this.mode?.shift.topGear ?? this.forward) - 1;
+  }
+
   /** The box's gear of a manual gear index, −1 for neutral. */
   private boxGear(manual: number): number {
     return manual < 0 || manual >= this.ofManual.length ? -1 : this.ofManual[manual]!;
@@ -122,9 +160,10 @@ export class DctDrive {
   /**
    * Sets the clutches, the sleeves and the brakes for the coming step. `leverHeld`: a driver in the load works the lever
    * (the straight's run, the lap's driver), so the automatic mode leaves the gear to it. `foot`: the throttle of whoever
-   * drives, 0–1, which such a driver asks for past the visitor's pedal; the gear that waits goes by it.
+   * drives, 0–1, which such a driver asks for past the visitor's pedal; the gear that waits goes by it. `ay`: how hard the
+   * car pulls sideways, m/s², for a drive mode that holds its gear in a corner.
    */
-  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number, leverHeld: boolean, foot = input.pedal): void {
+  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number, leverHeld: boolean, foot = input.pedal, ay = 0): void {
     const tcu = this.tcu;
     const sp = this.spec;
     const G = this.forward;
@@ -136,7 +175,7 @@ export class DctDrive {
       const g = inGear >= 0 && inGear < G ? sp.gears[inGear]! : null;
       const held = !!g && s.state[g.synchro] === LOCKED && s.state[g.clutch] === LOCKED;
       const cruising = held && m.phase === 'engaged' && m.clamp >= 1 && moving && input.state === 'running';
-      if (cruising && !leverHeld && (this.auto || inGear > 0)) this.choose(m, input, v, inGear, omegaOut);
+      if (cruising && !leverHeld && (this.auto || inGear > 0)) this.choose(m, input, v, inGear, omegaOut, ay);
       if (cruising) this.refuseOverRev(m, omegaOut);
       const target = this.boxGear(m.target);
       if (cruising && target >= 0 && target < G && target !== inGear) {
@@ -196,22 +235,26 @@ export class DctDrive {
     // The gear expected next waits on the free side: down with the foot off or on the brake, up under power.
     if (foot >= FOOT_ON && m.brake === 0) this.down = false;
     else if (foot <= FOOT_OFF) this.down = true;
-    const want = this.down ? (now > 0 ? now - 1 : now + 1) : now < G - 1 ? now + 1 : now - 1;
+    // Never one the mode's automatic control leaves out: the paddles may still ask for it.
+    const last = this.auto ? this.top : G - 1;
+    const want = this.down ? (now > 0 ? now - 1 : now + 1) : now < last ? now + 1 : now - 1;
     tcu.want = want >= 0 && want < G ? want : -1;
     tcu.step(s, input.engineNm, dt);
   }
 
   /** The automatic mode's gear, and the lug guard of both: the target the lever gets. */
-  private choose(m: ManualControl, input: CrankInput, v: number, g: number, omegaOut: number): void {
+  private choose(m: ManualControl, input: CrankInput, v: number, g: number, omegaOut: number, ay: number): void {
     const sp = this.spec;
-    const G = this.forward;
     let want = g;
     if (this.auto) {
-      const map = sp.map;
+      const { map, top } = this;
       const pedal = input.pedal;
       // Down by the road's speed, but never into a gear that would turn the engine past its own full-pedal upshift.
       while (want > 0 && v < mapAt(map, map.down[want - 1]!, pedal) && omegaOut * sp.gears[want - 1]!.ratio < map.fullRpm[want - 1]! * RAD) want--;
-      if (want === g) while (want < G - 1 && v >= mapAt(map, map.up[want]!, pedal)) want++;
+      const upAt = this.upPedal(pedal, ay);
+      if (want === g) while (want < top && v >= mapAt(map, map.up[want]!, upAt)) want++;
+      // Out of a gear the mode leaves out, once the one below can take the speed.
+      if (want === g && g > top && omegaOut * sp.gears[top]!.ratio < map.fullRpm[top]! * RAD) want = top;
     } else if (g > 0 && input.omega < LUG_SHARE * sp.idleRpm * RAD) {
       want = g - 1;
     }

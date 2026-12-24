@@ -93,17 +93,17 @@ describe('descriptions that cannot be built are refused', () => {
 
 describe('ratios from teeth', () => {
   it('BMW M3 E30: the published ratios to the last published digit', () => {
-    // Forward ratios are published to three places, reverse to two (auto motor und sport, m3-klassik.de).
+    // The homologation forms print every ratio, reverse too, to three places.
     e30Record.published.ratios.forEach((published, k) => {
       expect(Math.abs(stateByName(e30, String(k + 1)).ratio! - published), `gear ${k + 1}`).toBeLessThanOrEqual(0.0005);
     });
     expect(stateByName(e30, '5').ratio).toBeCloseTo(1, 12);
-    expect(Math.abs(Math.abs(stateByName(e30, 'R').ratio!) - e30Record.published.reverse!)).toBeLessThanOrEqual(0.005);
+    expect(Math.abs(Math.abs(stateByName(e30, 'R').ratio!) - e30Record.published.reverse!)).toBeLessThanOrEqual(0.0005);
   });
 
   it("Honda Civic Type R FK8: every figure Honda publishes, cut after three places as we read Honda's figures", () => {
     // Honda Europe: 3.625 / 2.115 / 1.529 / 1.125 / 0.911 / 0.734, reverse 3.757, final drive 4.111. Sixth, 36/49 =
-    // 0.73469, is 0.734 for Honda and 0.735 for DSPORT, so we take it that Honda cuts rather than rounds (an assumption).
+    // 0.73469, is 0.734 in Europe and 0.735 on Honda's US sheet, so the European one cuts rather than rounds.
     const cut = (r: number) => Math.floor(Math.abs(r) * 1000 + 1e-9);
     const published = civicRecord.published;
     published.ratios.forEach((p, k) => expect(cut(speedRatio(civic, stateByName(civic, String(k + 1)))!), `gear ${k + 1}`).toBe(Math.round(p * 1000)));
@@ -223,9 +223,9 @@ describe('sign', () => {
   it('the countershaft turns against the input, a loose gear and the reverse idler with it', () => {
     const speeds = stateByName(e30, '1').speeds!;
     const at = (m: string) => speeds[e30.members.indexOf(m)]!;
-    expect(at('counter')).toBeCloseTo(-23 / 45, 12);
-    expect(at('gear-2')).toBeCloseTo((23 / 45) * (35 / 43), 12);
-    expect(at('idler')).toBeCloseTo((23 / 45) * (25 / 19), 12);
+    expect(at('counter')).toBeCloseTo(-23 / 38, 12);
+    expect(at('gear-2')).toBeCloseTo((23 / 38) * (22 / 32), 12);
+    expect(at('idler')).toBeCloseTo((23 / 38) * (16 / 19), 12);
   });
 });
 
@@ -466,9 +466,10 @@ describe('ZF 8HP: four planetary sets, five elements', () => {
 
   it('6. the planet counts are the ones the assembly condition allows and we choose; a wrong count is refused', () => {
     for (const { record, desc } of all) {
-      for (const set of desc.sets) {
+      for (const [i, set] of desc.sets.entries()) {
         expect(assemblableCounts(set.sun, set.ring), `${record.id} ${set.sun}/${set.ring}`).toContain(set.planets);
-        expect(chosenPlanetCount(set.sun, set.ring, set.module), `${record.id} ${set.sun}/${set.ring}`).toBe(set.planets);
+        // ZF's functional description, p. 17: sets 3 and 4 have three or four planets in every 8HP.
+        expect(chosenPlanetCount(set.sun, set.ring, set.module, 20, i < 2 ? undefined : 4), `${record.id} ${set.sun}/${set.ring}`).toBe(set.planets);
       }
     }
     // Research §10.2: 24/102 allows 3 and 6 only; 48/96 allows 4.

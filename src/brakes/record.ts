@@ -21,6 +21,8 @@ export interface MeasuredStop {
   tyres: string | null;
   /** The site's kind of tyre nearest to those, for a car whose page opens on another; left out where it is the page's own. */
   kind?: TyreId;
+  /** The stop was made decades after the car, on new tyres of that later year, and not on the ones the site's car wears. */
+  newTyres?: true;
   /** The option of the record the car had (BrakeOption.id); null for the brakes of the record's own spec, or where the source does not say. */
   option: string | null;
   /** Which stop the figure is; the page has the words. */

@@ -12,6 +12,7 @@ const pad = (x: number, digits: number, n: number): string => x.toFixed(digits).
 export function blendTables(): void {
   const rows: Array<[string, Partial<BlendRequest>]> = [
     ['as usual', {}],
+    ['stopping: hold', { stopping: 'hold' }],
     ['charge 95 %', { soc: 0.95 }],
     ['full battery', { soc: 1 }],
     ['battery at −5 °C', { batteryC: Celsius(-5) }],

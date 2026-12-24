@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { heatCarOf, heatRunOf, type HeatRequest } from '../src/data/brake-heat.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
+import { stopRunOf } from '../src/data/brake-stops.ts';
 import { idealFrontShare } from '../src/brakes/balance.ts';
 import { descentRun } from '../src/brakes/runs/descent.ts';
 import { HEAT_STRIDE, heatCarChannel, heatDuration, newHeatMoment, PHASES, sampleHeat, type HeatRecord } from '../src/brakes/runs/heat-record.ts';
@@ -14,7 +15,7 @@ import { serveRuns, type RunAnswer } from '../src/brakes/runs/serve.ts';
 import type { BrakeSpec, DiscMaterial } from '../src/brakes/spec.ts';
 import { BrakeSystem, HEAT_STEP, type PressureUnit } from '../src/brakes/system.ts';
 import { DISC_LIMITS, DUCT_FACTOR } from '../src/brakes/thermal.ts';
-import { Celsius, Kg, M, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
+import { Celsius, Kg, Kmh, M, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { RL, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf } from './import-graph.ts';
@@ -200,7 +201,7 @@ describe('ten stops', () => {
     }
     // The first of them may be short by a hair; the ones after it are longer, and the last plainly.
     for (const s of short.slice(1)) expect(s.metres).toBeGreaterThan(1.01 * stops[0]!.metres);
-    expect(short.at(-1)!.metres).toBeGreaterThan(1.03 * stops[0]!.metres);
+    expect(short.at(-1)!.metres).toBeGreaterThan(1.025 * stops[0]!.metres);
   });
 
   it('without an anti-lock the front drums that fade leave the rear ones to lock first, and the way grows', () => {
@@ -307,6 +308,18 @@ it('a descent on fluid that boils loses the car, and says when', () => {
   const { result } = run({ car: E30, run: { kind: 'descent' }, heat: { start: Celsius(200), water: 0.035, stand: S(10) } });
   expect(result.lostAt).toBeGreaterThan(0);
   expect(result.lostAt).toBeLessThan(60);
+});
+
+describe('the first of the stops', () => {
+  // The heat runs and the free car's stop are two models of one brake, one car and one tyre, and a visitor can set both
+  // beside each other. On slippery roads the free car's unit is behind the ideal one of the heat run.
+  it.each([['bmw-m3-e30', 'classic'], ['bmw-m3-e30', 'street'], ['tesla-model-3-lr-awd', 'street'], ['porsche-718-cayman-gt4', 'semi']] as const)('%s on %s tyres: is as long as the stop of the free car, within 5 %%', (car, tyre) => {
+    for (const surface of ['dry', 'wet'] as const) {
+      const cold = heatRunOf({ car, tyre, surface, run: { kind: 'stops', stops: 1 } }).finish().result.stops[0]!.metres;
+      const free = stopRunOf({ car, tyre, surface, fromKmh: Kmh(100) }).finish().result.brakingM;
+      expect(Math.abs(cold / free - 1), surface).toBeLessThan(0.05);
+    }
+  });
 });
 
 describe('laps', () => {

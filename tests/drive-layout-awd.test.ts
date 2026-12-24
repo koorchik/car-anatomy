@@ -21,6 +21,7 @@ import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { layoutArticleHtml } from '../src/ui/drivetrains/layout/article.ts';
+import { shaftText } from '../src/ui/drivetrains/layout/awd-figures.ts';
 import { fourStrip, fourStripLabel, fourStripSvg } from '../src/ui/drivetrains/layout/awd-strip.ts';
 import { linkedParts, pageLinks } from '../src/ui/drivetrains/layout/links.ts';
 import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
@@ -55,7 +56,7 @@ const DIAGONAL: FourGrounds = ['air', 'dry', 'dry', 'air'];
 describe.each(PAGES)('the flow of power on the page %s', (id) => {
   // The clutch and the centre slip, a wheel past its axle's device runs away and the brakes hold it: what can turn power into heat does.
   const slipping: Record<Page, { grounds: FourGrounds; input: number; four: Partial<FourWheelSetup> }> = {
-    'part-time': { grounds: ['ice', 'dry', 'ice', 'dry'], input: 0.3, four: { centre: 'locked', rearDevice: 'plate' } },
+    'part-time': { grounds: ['ice', 'dry', 'ice', 'dry'], input: 0.4, four: { centre: 'locked', rearDevice: 'plate' } },
     'full-time': { grounds: ['ice', 'ice', 'ice', 'dry'], input: 0.7, four: { centre: 'torsen' } },
     'centre-lsd': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.3, four: { level: 1, frontDevice: 'plate', rearDevice: 'open' } },
     'hang-on': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', couplingNm: 50 } },
@@ -504,5 +505,14 @@ describe('the articles of the four-wheel drives', () => {
     };
     expect(Math.abs(share('dry') - 0.41)).toBeLessThan(0.06);
     expect(share('snow')).toBeGreaterThan(0.5);
+  });
+});
+
+describe('the line under the torques between the axles', () => {
+  it('speaks of axles against each other only when both shafts carry more than drag', () => {
+    const shafts = (frontNm: number, rearNm: number): string => shaftText({ frontNm, rearNm, frontOmega: 20, rearOmega: 20 }, 'locked');
+    expect(shafts(-160, 161)).toContain('одна проти одної');
+    expect(shafts(141, -0.4)).toContain('100 : 0');
+    expect(shafts(-0.4, 31)).not.toContain('одна проти одної');
   });
 });

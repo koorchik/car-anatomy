@@ -17,7 +17,7 @@ import type { CarRecord } from '../vehicle/car.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { G } from '../vehicle/constants.ts';
-import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
+import { SURFACE_MU, type RoadSurfaceId } from '../vehicle/surface.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { TwoAxleFlow, type FourFlowReadings } from './awd-flow.ts';
 import { centreDevice, centreOf, shareRange, type CentreDeviceId } from './centre-devices.ts';
@@ -28,7 +28,7 @@ import { launchCarOf } from './launch-car.ts';
 
 /** The road under each axle. On ice under one of them a self-locking centre goes to its limit. */
 export type SplitRoad = 'dry' | 'snow' | 'front-ice' | 'rear-ice';
-export const SPLIT_ROADS: Readonly<Record<SplitRoad, readonly [front: SurfaceId, rear: SurfaceId]>> = {
+export const SPLIT_ROADS: Readonly<Record<SplitRoad, readonly [front: RoadSurfaceId, rear: RoadSurfaceId]>> = {
   dry: ['dry', 'dry'],
   snow: ['snow', 'snow'],
   'front-ice': ['ice', 'dry'],
@@ -185,6 +185,11 @@ export class SplitRun {
     this.t = this.carryS = this.frontNm = this.rearNm = this.frontN = this.rearN = this.g = 0;
     this.ended = false;
     this.top = null;
+  }
+
+  /** The engine has less in first than the tyres hold with this centre: it then sets how hard the car pulls. */
+  get engineShort(): boolean {
+    return this.setupNow.input >= this.mostInput;
   }
 
   /** Pulls away; a run that is over starts anew. `false` holds the picture where it is. */

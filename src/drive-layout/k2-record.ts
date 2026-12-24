@@ -32,6 +32,9 @@ export const K2_CAR = [
   /** Up a ramp (stage V8b): what it pushes the car back with, and what the drive would push it on with were the front
    *  brakes off, N; 0 on every other run. */
   'slopeN', 'pullN',
+  /** The coupling between the axles (stage W8): the torque its plates can hold, N·m, how much faster the front one of its two
+   *  shafts turns, rad/s, and 1 while the axle behind it is cut off by a dog; 0 on a car without one. */
+  'couplingNm', 'couplingSlip', 'apart',
 ] as const;
 
 /** What is recorded of every wheel, FL, FR, RL, RR. */
@@ -55,7 +58,7 @@ export type K2CarChannel = (typeof K2_CAR)[number];
 export type K2WheelChannel = (typeof K2_WHEEL)[number];
 
 /** The channels that step: a moment between two samples takes the earlier one's. */
-const STEPS: readonly K2CarChannel[] = ['gear', 'onLimit'];
+const STEPS: readonly K2CarChannel[] = ['gear', 'onLimit', 'apart'];
 
 export const K2_STRIDE = K2_CAR.length + WHEELS * K2_WHEEL.length;
 const CAR_AT = Object.fromEntries(K2_CAR.map((c, i) => [c, i])) as Record<K2CarChannel, number>;
@@ -85,7 +88,7 @@ export interface K2Record {
   to100MS: number | null;
   /** The front wheels lifted and the car went over backwards (a high, light, tail-heavy one): the record ends there. */
   overturned: boolean;
-  /** The car turned sideways to its way on the circle (SPUN_RAD): the record ends there. */
+  /** The car turned sideways to its way on the circle, or off the straight of a launch (SPUN_RAD): the record ends there. */
   spun: boolean;
   /** The circle's car held the speed asked for on its radius when the record began; false: its tyres or its engine did
    *  not let it, and the record shows what it did instead. True for every other run. */

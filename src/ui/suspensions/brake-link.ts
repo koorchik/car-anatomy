@@ -3,7 +3,7 @@
 // brakes in a turn, and the brakes put two wheels of one car on different ground. The pairs are in
 // src/data/brake-links.ts, so a scene of the brakes that is still to come has no link yet.
 
-import { brakeSceneFor, OPEN_BRAKE_PAGES } from '../../data/brake-links.ts';
+import { brakeSceneFor, LINKED_SCENE_PAGES, OPEN_BRAKE_PAGES, type BrakePageId } from '../../data/brake-links.ts';
 import { t } from '../../i18n/t.ts';
 import { formatRoute } from '../../shell/routes.ts';
 import { BRAKE_PAGE_OF_CAR } from '../../vehicle/car-systems.ts';
@@ -20,7 +20,8 @@ export function brakeLink(scene: keyof typeof LABEL, car: string | null): { href
   const brakes = brakeSceneFor(scene);
   if (!brakes) return null;
   const own = car === null ? undefined : BRAKE_PAGE_OF_CAR[car];
-  const page = OPEN_BRAKE_PAGES.find((p) => p === own) ?? TYPICAL_PAGE;
+  const has: readonly BrakePageId[] = LINKED_SCENE_PAGES[brakes];
+  const page = OPEN_BRAKE_PAGES.find((p) => p === own && has.includes(p)) ?? TYPICAL_PAGE;
   return { href: formatRoute({ section: 'brakes', page: 'catalogue', path: [page], query: { s: brakes } }), label: LABEL[scene]() };
 }
 

@@ -65,6 +65,18 @@ function awdParts(carId: string): Pick<DriveCar, 'finalDrive' | 'differential'> 
   return { finalDrive, differential: device.kind === 'twin-clutch' || device.kind === 'superposition' ? { kind: 'open' } : device, dynamics: { clutch: line.clutch } };
 }
 
+const copyName = (record: GearboxRecord, carId: string): string => `${record.name} · ${CARS[carId]!.name}`;
+
+const catalogueNames = new Set(
+  ALL_GEARBOXES.flatMap((g) => {
+    const car = g.car ?? DCT_CARS[g.id]?.car;
+    return car ? [copyName(g, car)] : [];
+  }),
+);
+
+/** A changed gearbox is no longer the car's own, so a name out of the catalogue says so; the visitor's own name stays. */
+export const changedName = (name: string): string => (catalogueNames.has(name) ? t('Моя {name}, змінена', { name }) : name);
+
 /** A catalogue gearbox in its car as a design; throws for a record hasDesignCopy (copyable.ts) refuses. */
 export function designFromRecord(record: GearboxRecord): GearboxDesign {
   if (!record.car) throw new Error(`${record.id} sits in no car`);
@@ -103,7 +115,7 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
   const final = layout.kind === 'transaxle' ? layout.desc.final : null;
   const d: GearboxDesign = {
     ...DEFAULT_GEARBOX_DESIGN,
-    name: `${record.name} · ${car.name}`,
+    name: copyName(record, car.id),
     type: layout.kind as GearboxType,
     gears: pairs.length,
     firstRatio: ratios[0]!,
@@ -113,7 +125,7 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
     pairs,
     mainPair: main,
     reverseRatio: record.published.reverse ?? DEFAULT_GEARBOX_DESIGN.reverseRatio,
-    reverse: { teeth: [...r.teeth], module: r.module, helix: r.helix, faceWidth: r.faceWidth },
+    reverse: { teeth: [...r.teeth], module: r.module, helix: r.helix, faceWidth: r.faceWidth, ...('shift' in r && r.shift ? { shift: [...r.shift] } : {}) },
     finalDrive: layout.kind === 'layshaft' ? drive.finalDrive.ratio : (record.published.finalDrive ?? final!.teeth[1] / final!.teeth[0]),
     finalPair: !final
       ? null
@@ -171,7 +183,7 @@ function dctDesignFromRecord(record: GearboxRecord): GearboxDesign {
   const drv = car.drive === 'fwd' ? 'fwd' : 'rwd';
   const d: GearboxDesign = {
     ...DEFAULT_GEARBOX_DESIGN,
-    name: `${record.name} · ${car.name}`,
+    name: copyName(record, car.id),
     type: 'dct',
     gears: ratios.length,
     firstRatio: ratios[0]!,
@@ -284,7 +296,7 @@ export function publishedRatioPresets(): GearboxPreset[] {
   const ratios = pdk.published.ratios;
   const desc = pdk.layout.kind === 'dct' ? pdk.layout.desc : null;
   if (!desc) throw new Error('the dct record is a dual-clutch box');
-  const name = `${pdk.name} · ${CARS[car.car!]!.name}`;
+  const name = copyName(pdk, car.car!);
   const d: GearboxDesign = {
     ...withGearboxType(body, 'dct'),
     name,

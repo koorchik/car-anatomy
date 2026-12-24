@@ -213,13 +213,13 @@ body.gbd-on .dash > #gbd-gears .gear-gate {
 }
 
 /* The figures stay open beside the parameters on a desktop (the plan of one layout, LeftPanel). */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   body.gbd-on #results-close {
     display: none;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   body.gbd-on .dash > .gbx-pedal {
     flex: 0 0 76px;
     min-width: 76px;
@@ -230,16 +230,8 @@ body.gbd-on .dash > #gbd-gears .gear-gate {
     min-width: 150px;
   }
 
-  /* Three positions a row, so the start, the pedal and the lever fit a phone's width; four past seven speeds. */
+  /* Three positions a row, so the start, the pedal and the lever fit a phone's width. */
   body.gbd-on .dash > #gbd-gears .gear-gate {
-    grid-template-columns: repeat(3, 40px);
-  }
-
-  body.gbd-on .dash > #gbd-gears .gear-gate:has(> .gear-pos:nth-child(10)) {
-    grid-template-columns: repeat(4, 40px);
-  }
-
-  body.gbd-on .dash > #gbd-gears {
-    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

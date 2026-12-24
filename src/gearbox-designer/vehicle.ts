@@ -15,7 +15,7 @@ import { AIR_DENSITY, G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
 import { loadRatio } from '../vehicle/tyre-rating.ts';
-import { longitudinalPeakN, staticWheelLoadN, tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { driveTyreAt, longitudinalPeakN, staticWheelLoadN, type Tyre } from '../vehicle/tyre.ts';
 import { dctClutches } from './dct-layout.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
 import { engineSource } from './engine-source.ts';
@@ -194,7 +194,7 @@ export interface DesignEngine {
 export function designTyre(d: GearboxDesign): Tyre {
   const base = CARS[d.car]!;
   const made = d.drive === 'fwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
-  return tyreAt(d.tyre, staticWheelLoadN(base) * loadRatio(parseTyreSize(d.tyreSize), parseTyreSize(made)));
+  return driveTyreAt(d.tyre, staticWheelLoadN(base) * loadRatio(parseTyreSize(d.tyreSize), parseTyreSize(made)));
 }
 
 const vehicles = new Map<string, DesignVehicle>();

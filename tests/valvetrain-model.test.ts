@@ -6,7 +6,7 @@ import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
 import { paramRange, resolveDesign } from '../src/designer/constraints.ts';
 import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
-import { CRUISE_KW, evaluate, lastEvaluateCalls, Model } from '../src/designer/physics.ts';
+import { CRUISE_KW, evaluate, KNOCK_MARGIN, lastEvaluateCalls, Model } from '../src/designer/physics.ts';
 import { editDesign, randomDesign } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { camAt, deactivationSets, effectiveCompression, hasVariableValves, mechanismFrictionBar, phaserRanges, remainingIntervals } from '../src/designer/valvetrain.ts';
@@ -283,8 +283,8 @@ describe('compression from the moment the intake closes', () => {
     const plain = at(atBdc);
     expect(effectiveCompression(d, early)).toBeLessThan(effectiveCompression(d, camAt(d, { high: true, intakeShift: atBdc }).events));
     expect(miller.knockRetard).toBeLessThan(plain.knockRetard);
-    // On a fuel that never knocks, so that the retard doesn't lower the plain cycle's peak for it.
-    const race = new Model({ ...d, fuel: 'methanol' });
+    // Where neither cycle knocks, so that the retard doesn't lower the plain cycle's peak for it.
+    const race = new Model({ ...d, fuel: 'methanol', compression: 9 });
     const peak = (shift: number) => race.at(3000, { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: true, intakeShift: shift }) });
     expect(peak(-80).knockRetard).toBe(0);
     expect(peak(-80).peakPressureBar).toBeLessThan(peak(atBdc).peakPressureBar);
@@ -292,7 +292,8 @@ describe('compression from the moment the intake closes', () => {
 
   it('a late close lowers the peak pressure at the same geometric compression', () => {
     const d = base({ compression: 12, camPhaser: 'intake', intakePhaseRange: 60 });
-    const model = new Model(d);
+    // On a fuel that never knocks there: a later spark would lower the higher compression's peak.
+    const model = new Model({ ...d, fuel: 'methanol' });
     const op = (shift: number) => ({ throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: true, intakeShift: shift }) });
     expect(model.at(3000, op(0)).peakPressureBar).toBeLessThan(model.at(3000, op(-60)).peakPressureBar);
   });
@@ -421,7 +422,7 @@ describe('cost and the catalogue', () => {
     const model = new Model(d);
     const lim = { intake: phaserRanges(d).intake, exhaust: phaserRanges(d).exhaust };
     for (const p of evaluate(d).points) {
-      if (p.knockRetard <= 6) continue;
+      if (p.knockRetard <= KNOCK_MARGIN) continue;
       const middle = d.camPhaser === 'coupled' ? { intakeShift: lim.intake / 2, exhaustShift: lim.intake / 2 } : { intakeShift: -lim.intake / 2, exhaustShift: lim.exhaust / 2 };
       const at = model.at(p.rpm, { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { ...middle, high: p.highCam }) });
       expect(p.knockRetard, `${id} at ${Math.round(p.rpm)} rpm`).toBeLessThanOrEqual(at.knockRetard + 1e-9);

@@ -95,7 +95,7 @@ export function assessGearbox(perf: GearboxPerformance): GearboxReliability {
   const hardest = done.reduce((w, s) => (!w || s.load > w.load ? s : w), done[0]);
   const c = perf.clutch;
   const guess = (gear: number): boolean => guessed(perf, gear);
-  const roughly = (gear: number): string => (guess(gear) ? ` ${t('Зубці реконструйовано, тож це лише порядок величини.')}` : '');
+  const roughly = (gear: number): string => (guess(gear) ? ` ${t('Розміри зубців реконструйовано, тож це лише порядок величини.')}` : '');
   const heat = c.hotPlateC === null ? null : (c.hotPlateC - BELL_HOUSING_C) / (c.facingLimitC! - BELL_HOUSING_C);
   const { limits } = perf.synchro;
   const items: GearboxLimit[] = [

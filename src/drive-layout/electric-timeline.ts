@@ -16,7 +16,10 @@ import { ELECTRIC_STEP } from './electric-rig.ts';
 export type Actuator = 'motor' | 'plates' | 'coupling';
 
 /**
- * Lag of the two rivals, s. PTM: PTM_LAG_S, from what Porsche says of the 911 Turbo (997). The electromagnetic coupling: an estimate, that of the coupling the site compares other cars with (DEMO_COUPLING).
+ * Lag of the two rivals, s. The plates: PTM_LAG_S, from what Porsche says of the 911 Turbo (997); it leaves the motors 4.5
+ * times quicker, and Porsche says of its own that they answer «around five times faster than a conventional hang-on
+ * part-time all-wheel-drive system». The electromagnetic coupling: an estimate, that of the coupling the site compares other
+ * cars with (DEMO_COUPLING).
  */
 export const RIVAL_LAG_S: Readonly<Record<Exclude<Actuator, 'motor'>, number>> = { plates: PTM_LAG_S, coupling: DEMO_COUPLING.lagS };
 export const ACTUATORS: readonly Actuator[] = ['motor', 'plates', 'coupling'];

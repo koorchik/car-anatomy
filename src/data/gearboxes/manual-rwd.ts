@@ -1,19 +1,17 @@
 // Page manual-rwd, the manual gearbox with a countershaft: BMW M3 E30 (1986–1989, European car) with the Getrag 265/5 dogleg.
 //
 // What is published (docs/gearbox-model.md, the BMW M3 E30 section):
-// - ratios 3.72 / 2.40 / 1.77 / 1.26 / 1.00, reverse 4.23, final drive 3.25: auto motor und sport's test of the M3
-//   E30 and m3-klassik.de (secondary); the same set to three places, 3.717 / 2.404 / 1.766 / 1.264 / 1.000, from the
-//   e9coupe.com forum for the close-ratio 265/5 without naming the car (secondary);
-// - the car's own homologation form, FIA N-5327, p. 6: 3.717 / 2.403 / 1.766 / 1.263 / 1.000, reverse 4.234, with the
-//   teeth 23/38, 16/36, 22/32, 29/31, 34/26 and 16/41 and no synchroniser on reverse (primary). It was read after the
-//   teeth below were picked, and they differ from it;
-// - centre distance 76 mm and a 380 N·m rating: auto motor und sport on the Getrag 265 (secondary).
+// - ratios 3.717 / 2.403 / 1.766 / 1.263 / 1.000, reverse 4.234, and the teeth of the constant-mesh pair (38 : 23), of
+//   every speed (36 : 16, 32 : 22, 31 : 29, 26 : 34) and of reverse (41 : 16): BMW Motorsport's FISA homologation forms
+//   N-5327 and A-5327 of the M3, p. 6 (primary). The forms print driven : driver. They mark a synchroniser on first to
+//   fifth and none on reverse, and draw the gate with R opposite 1, 2 opposite 3 and 4 opposite 5, one rail each. The
+//   e9coupe.com forum's 2.404 and 1.264, which this record had, are not what these teeth give;
+// - centre distance 76 mm and a 380 N·m rating: auto motor und sport on the Getrag 265 (secondary). The published
+//   teeth span 76 mm with modules of 2.25 and 2.5 mm at 25–31°, as a car's box would.
 //
-// Reconstructed (ours): at 76 mm with helix angles of 15–35°, modules of 1.5–4.5 mm and 10–60 teeth per gear only the
-// main pairs 23/45 and 23/36 reproduce all four of the forum's three-place ratios (finer modules allow others);
-// 23/45 needs pair modules of 1.75–2.25 mm while 23/36 needs at most 1.77 mm on third and at least
-// 2.65 mm on fourth. gear-pick.ts then gives each pair the teeth below, the nearest to the published ratio. Reverse,
-// face widths, hands and the sleeves' order (1/R, 2/3, 4/5, which a dogleg pattern implies) are estimates.
+// Reconstructed (ours): the modules and so the helix angles, the reverse idler (19 teeth), reverse as a spur train
+// whose 16-tooth gear is shifted by 0.1 against undercut and engages with dogs, face widths, hands and the sleeves'
+// order along the shaft.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { GEARBOX_MANUAL_RWD_ARTICLE_EN, GEARBOX_MANUAL_RWD_EN } from '../../i18n/en/gearbox-manual-rwd.ts';
@@ -35,15 +33,15 @@ const GETRAG_265_M3: GearboxRecord = {
       centreMm: 76,
       pressureAngle: 20,
       counterHand: 'right',
-      main: { teeth: [23, 45], module: 2, faceWidth: 20 },
+      main: { teeth: [23, 38], module: 2.25, faceWidth: 20 },
       speeds: [
-        { teeth: [20, 38], module: 2.25, faceWidth: 24 },
-        { teeth: [35, 43], module: 1.75, faceWidth: 20 },
-        { teeth: [41, 37], module: 1.75, faceWidth: 18 },
-        { teeth: [48, 31], module: 1.75, faceWidth: 16 },
+        { teeth: [16, 36], module: 2.5, faceWidth: 24 },
+        { teeth: [22, 32], module: 2.5, faceWidth: 20 },
+        { teeth: [29, 31], module: 2.25, faceWidth: 18 },
+        { teeth: [34, 26], module: 2.25, faceWidth: 16 },
         'direct',
       ],
-      reverse: { teeth: [25, 19, 54], module: 1.75, helix: 0, faceWidth: 16, side: 1, engage: 'synchro' },
+      reverse: { teeth: [16, 19, 41], module: 2.25, helix: 0, faceWidth: 16, shift: [0.1, 0, 0], side: 1, engage: 'dog' },
       sleeves: [
         { id: '4-5', front: 5, back: 4 },
         { id: '2-3', front: 3, back: 2 },
@@ -53,14 +51,13 @@ const GETRAG_265_M3: GearboxRecord = {
       meshEfficiency: 0.99,
     },
   },
-  published: { ratios: [3.717, 2.404, 1.766, 1.264, 1.0], reverse: 4.23, ratedTorqueNm: 380, centreMm: 76 },
+  published: { ratios: [3.717, 2.403, 1.766, 1.263, 1.0], reverse: 4.234, ratedTorqueNm: 380, centreMm: 76 },
   verifyNote:
-    'Передаточні числа 3,717 / 2,404 / 1,766 / 1,264 / 1,000 наводить форум e9coupe.com для близькоступеневої Getrag 265/5, не називаючи авто. ' +
-    'Для M3 E30 ті самі числа, округлені до 3,72 / 2,40 / 1,77 / 1,26 / 1,00, і задній хід 4,23 дають тест auto motor und sport і сайт m3-klassik.de, ' +
-    'а міжосьову відстань 76 мм і розрахунковий момент 380 Н·м — стаття auto motor und sport про цю коробку. Форма омологації FIA N-5327 дає для цього авто 3,717 / 2,403 / 1,766 / 1,263 / 1,000 і задній хід 4,234 разом із зубцями: головна пара 23/38, передачі 16/36, 22/32, 29/31 і 34/26, задній хід 16/41. ' +
-    'Зубці, модулі й кути нахилу в моделі — наша реконструкція, зроблена до того, як ми прочитали цю форму. З міжосьовою 76 мм, кутами нахилу 15–35°, модулями 1,5–4,5 мм і 10–60 зубцями на шестерні усі чотири числа з форуму відтворюють лише головні пари 23/45 і 23/36, ' +
-    'і ми взяли 23/45, бо її пари обходяться модулями 1,75–2,25 мм. Числа передач виходять ті самі, що у FIA, з точністю до 0,2 %, але зубці інші. ' +
-    'Зубці заднього ходу (25 і 54 через проміжну на 19), ширини вінців і напрям нахилу зубців — оцінка. У формі FIA задній хід без синхронізатора, а в моделі він його має.',
+    'Передаточні числа 3,717 / 2,403 / 1,766 / 1,263 / 1,000, задній хід 4,234 і зубці всіх пар (головна 23/38, передачі 16/36, 22/32, 29/31 і 34/26, задній хід 16/41) — з омологаційних форм FISA N-5327 і A-5327, які BMW Motorsport подала на M3. ' +
+    'Синхронізатори форма позначає на передачах з першої по п’яту, а на задньому ході позначки немає, тож у моделі його вмикають кулачки. Пари на кулісі, R і 1, 2 і 3, 4 і 5, теж звідти. ' +
+    'Міжосьову відстань 76 мм і розрахунковий момент 380 Н·м наводить стаття auto motor und sport про цю коробку. ' +
+    'Модулі 2,25 і 2,5 мм — наша оцінка; кути нахилу 25–31° випливають із них і з міжосьової. Проміжної шестерні заднього ходу форма не називає, у нас вона має 19 зубців. ' +
+    'Ширини вінців, напрям нахилу зубців і порядок муфт уздовж вала — теж оцінка.',
   ...statedOf(STATED, 'manual-rwd'),
 };
 

@@ -9,7 +9,7 @@
 // springs end on wheel angles the chassis integrates (anchors), its plate differential takes a capacity from the
 // halfshaft torques, and the gearbox and the final drive lose a share of the torque they carry.
 
-import { DISC_HUB, DRY_STRIBECK, ESTIMATED_SYNCHRO, MANUAL_SPIN_LOSS, clampTorque, plateHeatCapacity } from './elements.ts';
+import { DISC_HUB, discInertia, DRY_STRIBECK, ESTIMATED_SYNCHRO, MANUAL_SPIN_LOSS, clampTorque, plateHeatCapacity } from './elements.ts';
 import { type Matrix, nullSpace } from './linalg.ts';
 import type { DamperDef, FrictionDef, SpinLossDef, SynchroDef } from './spec.ts';
 import { coneTorquePerN } from './synchro-math.ts';
@@ -264,6 +264,18 @@ export interface LaunchParts {
   clutch: FrictionDef | null;
   /** The disc's hub and side plates, which always turn with the input shaft, kg·m² (default DISC_HUB). */
   discHub?: number;
+}
+
+/**
+ * The launch of a car on its own engine. With the driver's clutch open its whole disc turns with the gearbox input, and
+ * that is what a synchroniser slows (elements.ts, discInertia), so the hub gets all of it; the facings that a disc
+ * damper still has as its ring come off the engine, so the car's inertia stays what it is. The gearbox designer's drive
+ * does the same, and the quasi-static runs take the same disc (shift-break.ts). A box with its own clutches keeps the
+ * basket's hub.
+ */
+export function engineLaunch(mapInertia: number, damper: DamperDef, clutch: FrictionDef | null): LaunchParts {
+  if (!clutch) return { engineInertia: mapInertia, damper, clutch };
+  return { engineInertia: mapInertia - (damper.kind === 'disc' ? damper.inertia : 0), damper, clutch, discHub: discInertia(2 * clutch.rOut, clutch.faces / 2) };
 }
 
 /** Member ids of the launch draft. */

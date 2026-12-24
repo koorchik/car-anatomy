@@ -86,6 +86,8 @@ export interface ElectricReadings {
   held: boolean;
   /** The motors brake the car. */
   recovers: boolean;
+  /** The friction brakes work on the wheels. */
+  brakes: boolean;
 }
 
 /** The least window the powers are averaged over, s, as in flow-rig.ts. */
@@ -243,7 +245,7 @@ export class ElectricFlow {
   readings(out?: ElectricReadings): ElectricReadings {
     const { rig, current: s } = this;
     const { chassis, control } = rig;
-    const res: ElectricReadings = out ?? { v: 0, ax: 0, frontN: 0, rearN: 0, restFrontN: 0, restRearN: 0, loadShare: 0, shareTarget: 0, share: 0, front: newMotor(), rear: newMotor(), held: false, recovers: false };
+    const res: ElectricReadings = out ?? { v: 0, ax: 0, frontN: 0, rearN: 0, restFrontN: 0, restRearN: 0, loadShare: 0, shareTarget: 0, share: 0, front: newMotor(), rear: newMotor(), held: false, recovers: false, brakes: false };
     const weight = chassis.spec.roadLoad.massKg * G;
     const loads = chassis.axleLoads();
     res.v = chassis.v;
@@ -259,6 +261,7 @@ export class ElectricFlow {
     res.share = Math.abs(f) + Math.abs(r) > LITTLE_N ? f / (f + r) : Number.NaN;
     res.recovers = f + r < -LITTLE_N;
     res.held = rig.isHeld;
+    res.brakes = rig.veh.bus.brakeNm.some((nm) => nm > 1);
     this.motor(control.front, res.front);
     this.motor(control.rear, res.rear);
     return res;

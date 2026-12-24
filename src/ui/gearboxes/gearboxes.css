@@ -24,7 +24,7 @@
 }
 
 /* The button that brings 'Performance' back (page-frame.ts): a phone has it in the top bar. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .page-actions [data-action="gbx-figures"] {
     display: none;
   }
@@ -93,6 +93,13 @@
   background: var(--bone);
   color: var(--petrol-deep);
   border-color: var(--bone);
+}
+
+.gbx-show-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--bone-dim);
 }
 
 .gbx-gear-note {
@@ -492,10 +499,10 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* A phone: the tachometer gives its column to the gears; the shafts' revs stand under the start button. */
   .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 76px;
+    grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1.1fr);
   }
 
   .dash > .gbx-tacho {
@@ -514,6 +521,14 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
     gap: 0;
   }
 
+  /* A figure beside its name where both fit: the gear buttons need the height. */
+  .gbx-shafts > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 4px;
+  }
+
   .gbx-shafts dd {
     margin-bottom: 1px;
   }
@@ -522,9 +537,13 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
     display: none;
   }
 
+  /* Before the first start the figures are all nothing: the line that says why stands in their place. */
+  .gbx-gears-col:has(.gbx-show-note:not([hidden])) .gbx-shafts {
+    display: none;
+  }
+
   .gbx-gears-col {
-    order: -1;
-    grid-column: 2;
+    grid-column: 3;
     grid-row: 1;
   }
 
@@ -534,7 +553,7 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
   }
 
   .gbx-pedal {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
   }
 
@@ -558,6 +577,7 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
   }
 
   .gbx-gears button {
+    min-height: 40px;
     font-size: 16px;
     padding: 2px 0;
   }
@@ -566,9 +586,9 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
     display: none;
   }
 
-  /* The car on a phone: the speed and the gear under the start button, both pedals at the right, no figures. */
+  /* The car on a phone: the speed and the gear under the start button, the pedals beside it, no figures. */
   body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) 112px;
+    grid-template-columns: minmax(0, 0.9fr) 112px minmax(0, 1.1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
@@ -594,11 +614,19 @@ body.gbx-car:has(.gbx-wheel-road.compact:not([hidden])) .parts-callout {
   }
 
   body.gbx-car .gbx-kmh b {
-    font-size: 34px;
+    font-size: 28px;
+  }
+
+  /* The unit on the number's line: the gear under it stays whole at the bottom of the screen. */
+  body.gbx-car .gbx-kmh {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 4px;
   }
 
   body.gbx-car .gbx-gear-now b {
-    font-size: 22px;
+    font-size: 17px;
   }
 
   body.gbx-car #gbx-car-figures {
@@ -782,6 +810,23 @@ body.gbx-car .gbx-hint {
   font-size: 14px;
 }
 
+.gbx-tyre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gbx-tyre select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--petrol-deep);
+  color: var(--bone);
+  font: inherit;
+}
+
 .gbx-surface,
 .gbx-listen,
 .gbx-teeth {
@@ -818,10 +863,10 @@ body.gbx-car .gbx-hint {
   }
 }
 
-@media (max-width: 860px) {
-  /* A phone: start and speed at the left, the gate in the middle, three pedals at the right. */
+@media (max-width: 860px), (max-height: 500px) {
+  /* A phone: start and speed at the left, three pedals in the middle, the gate at the right (widgets.css, the order). */
   body.gbx-car .dash:has(> .gbx-gears-col:not([data-section-away]):not([data-gbx-page-away])) {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 150px;
+    grid-template-columns: minmax(0, 0.8fr) 150px minmax(0, 1fr);
   }
 
   body.gbx-car .gbx-gears-col {
@@ -956,7 +1001,7 @@ body.gbx-car .gbx-pedal .pedal-text {
   margin: 0 0 6px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .gbx-car-demos-label {
     display: none;
   }
@@ -977,7 +1022,7 @@ body.gbx-car .gbx-pedal .pedal-text {
  * buttons of the top bar did not fit and the article's went off the screen, so they shrink with an ellipsis, the drive
  * panel's first. (The scale bar finds its place under the title block and its demonstrations' row by itself, shell.css.)
  */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   body.gbx-car .topbar #results-open,
   body.gbx-car .topbar #panel-open {
     min-width: 0;
@@ -1151,7 +1196,7 @@ body.gbx-car .gbx-pedal .pedal-text {
   color: var(--bone);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .gbx-lab-quiet {
     display: none;
   }
@@ -1389,7 +1434,7 @@ body.gbx-car .gbx-pedal .pedal-text {
   margin-bottom: 6px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   #gbx-teeth-figure .gbx-teeth-fig {
     max-height: 120px;
   }
@@ -1426,7 +1471,7 @@ body.gbx-car .gbx-pedal .pedal-text {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .gbx-pedal {
     flex: 0 0 auto;
     min-width: 76px;
@@ -1437,6 +1482,11 @@ body.gbx-car .gbx-pedal .pedal-text {
     order: 0;
     flex: 0 0 auto;
     min-width: 170px;
+  }
+
+  /* The manual's grid has its own tracks, no wider than the screen. */
+  .dash > #gbx-pedal-col + .gbx-gears-col {
+    min-width: 0;
   }
 
   .dash > .gbx-speedo {

@@ -7,10 +7,13 @@
 // - R ABD, 1 ABC, 2 ABE, 3 BCE, 4 BDE, 5 BCD, 6 CDE, 7 ACD, 8 ADE.
 //
 // The page shows the 8HP51 of the Toyota GR Supra A90 (automatic.ts, owner decision A2). The 8HP45, the 8HP70 and the
-// 8HP50 here have no page: their teeth reproduce their published ratios, and the derivation is tested on all four.
+// 8HP50 here have no page: their teeth reproduce their published ratios, and the derivation is tested on all four. The
+// ratios and the reverse of all four are in ZF's own table (Functional description, 8-speed automatic transmissions
+// passenger cars, version M, 2018-10, p. 59, primary); the teeth are Wikipedia's.
 //
 // Ours, not published: the planet counts (the most the assembly condition (z_s + z_r)/n allows, up to five, with room
-// for the carrier's posts between the planets: chosenPlanetCount in layouts/planetary.ts), the module, face widths,
+// for the carrier's posts between the planets: chosenPlanetCount in layouts/planetary.ts; the same ZF document, p. 17,
+// gives sets 3 and 4 three or four, so four is their limit), the module, face widths,
 // spur teeth, the sets' places along the axis and where each plate pack sits.
 
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
@@ -83,6 +86,6 @@ const record = (id: string, name: string, teeth: Zf8hpTeeth, ratios: number[], r
 /** First generation, 2010: the 450 N·m box. */
 export const ZF_8HP45 = record('zf-8hp45', 'ZF 8HP45', [[48, 96, 4], [48, 96, 4], [60, 96, 4], [28, 104, 4]], [4.714, 3.143, 2.106, 1.667, 1.285, 1.0, 0.839, 0.667], 3.295, 450);
 /** First generation, the 8HP55/65/70/90 set: only set 3 differs from the 8HP45 (and the reverse with it). */
-export const ZF_8HP70 = record('zf-8hp70', 'ZF 8HP70', [[48, 96, 4], [48, 96, 4], [69, 111, 5], [28, 104, 4]], [4.714, 3.143, 2.106, 1.667, 1.285, 1.0, 0.839, 0.667], 3.317, 700);
+export const ZF_8HP70 = record('zf-8hp70', 'ZF 8HP70', [[48, 96, 4], [48, 96, 4], [69, 111, 4], [28, 104, 4]], [4.714, 3.143, 2.106, 1.667, 1.285, 1.0, 0.839, 0.667], 3.317, 700);
 /** Second generation, 2014: the 500 N·m box (BMW 530d G30 among others). */
 export const ZF_8HP50 = record('zf-8hp50', 'ZF 8HP50', [[48, 96, 4], [54, 96, 5], [60, 96, 4], [24, 96, 4]], [5.0, 3.2, 2.143, 1.72, 1.314, 1.0, 0.822, 0.64], 3.456, 500);

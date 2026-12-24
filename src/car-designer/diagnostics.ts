@@ -39,24 +39,26 @@ const n2 = (v: number): string => v.toLocaleString(numberLocale, { maximumFracti
 const GEARBOX_ORDER = { solid: 0, rated: 1, short: 2, doomed: 3 } as const;
 const ENGINE_ORDER = { solid: 0, sport: 1, race: 2, oneshot: 3, doomed: 4 } as const;
 
-function noteText(n: ResolveNote): { title: string; text: string } {
+/** What resolveBuild had to change, in words. */
+export function noteText(n: ResolveNote): { title: string; text: string } {
   switch (n.id) {
     case 'donor':
       return { title: t('Такого авто немає'), text: t('В посиланні авто «{id}», якого немає серед донорів. Збірка починається з Civic Type R.', { id: n.asked }) };
     case 'engine':
-      return { title: t('Такого двигуна немає'), text: t('Двигуна «{id}» немає в каталозі, тож в авто стоїть його власний.', { id: n.asked }) };
+      return { title: t('Такого двигуна немає'), text: t('Двигуна «{id}» немає в каталозі, тож в авто стоїть його заводський.', { id: n.asked }) };
     case 'gearbox':
-      return { title: t('Такої коробки немає'), text: t('Коробки «{id}» немає серед тих, що пасують цьому авто, тож стоїть його власна.', { id: n.asked }) };
+      return { title: t('Такої коробки немає'), text: t('Коробки «{id}» немає серед тих, що пасують цьому авто, тож стоїть його заводська.', { id: n.asked }) };
     case 'gearbox-type':
-      return n.donor === 'transaxle'
-        ? { title: t('Коробку замінено'), text: t('Коробка такої будови цьому авто не підійде: стоїть власна коробка авто.') }
-        : { title: t('Коробку замінено'), text: t('Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть власна коробка авто.') };
+      // Only one pair of kinds has a reason that short: the others differ in more than where the final drive sits.
+      return n.asked === 'transaxle' && n.donor === 'layshaft'
+        ? { title: t('Коробку замінено'), text: t('Двовальна коробка з головною передачею в картері не стане за поздовжнім двигуном спереду: стоїть заводська коробка авто.') }
+        : { title: t('Коробку замінено'), text: t('Коробка такої будови цьому авто не підійде: стоїть заводська коробка авто.') };
     case 'gearbox-axis':
       return n.donor === 'transverse'
-        ? { title: t('Коробку замінено'), text: t('Коробка для поздовжнього двигуна не стане біля поперечного: стоїть власна коробка авто.') }
-        : { title: t('Коробку замінено'), text: t('Коробка для поперечного двигуна не стане за поздовжнім: стоїть власна коробка авто.') };
+        ? { title: t('Коробку замінено'), text: t('Коробка для поздовжнього двигуна не стане біля поперечного: стоїть заводська коробка авто.') }
+        : { title: t('Коробку замінено'), text: t('Коробка для поперечного двигуна не стане за поздовжнім: стоїть заводська коробка авто.') };
     case 'suspension':
-      return { title: t('Такої підвіски немає'), text: t('Підвіски «{id}» немає в каталозі, тож стоїть власна підвіска авто.', { id: n.asked }) };
+      return { title: t('Такої підвіски немає'), text: t('Підвіски «{id}» немає в каталозі, тож стоїть заводська підвіска авто.', { id: n.asked }) };
     case 'tyre':
       return { title: t('Шини не прочитано'), text: t('Розмір шин у посиланні не прочитався, тож стоять шини авто.') };
     case 'driveline':

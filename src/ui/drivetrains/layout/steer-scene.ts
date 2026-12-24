@@ -24,6 +24,7 @@ import { withDictionaries } from '../../../i18n/dictionaries.ts';
 import { t } from '../../../i18n/t.ts';
 import { SteerOverlay } from '../../../scene/driveline/steer-overlay.ts';
 import { RACK_FORCE } from '../../../scene/palette.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { k2Singles } from '../k2-runner.ts';
@@ -144,6 +145,7 @@ export class SteerScene implements LayoutScene {
       ${row('dlp-steer-top-pull', t('з неї від різниці тяги'))}
       ${row('dlp-steer-top-joint', t('з неї від шарнірів'))}
     </dl>
+    <p class="dl-note" id="dlp-steer-why"></p>
     <h3>${t('Що повертає колеса')}</h3>
     <table class="dl-table dlp-wheel-table">
       <thead><tr><th scope="col"></th><th scope="col">${t('Ліве')}</th><th scope="col">${t('Праве')}</th></tr></thead>
@@ -488,8 +490,8 @@ export class SteerScene implements LayoutScene {
   private state(): string {
     if (this.failed) return t('Старт порахувати не вдалося');
     if (!this.run || this.waiting) return t('Рахуємо старт…');
-    if (this.playing) return t('Зчеплення ковзає, авто рушає');
-    return this.atPeak ? t('Мить піку: старт зупинено') : this.at >= this.end ? t('Момент сталий, піввісі вже закручені') : t('Старт зупинено');
+    if (this.playing) return t('Зчеплення ковзає');
+    return this.atPeak ? t('Пауза на піку') : this.at >= this.end ? t('Момент сталий') : t('Старт зупинено');
   }
 
   /** The controls as the setup has them, and the verdict. */
@@ -532,8 +534,23 @@ export class SteerScene implements LayoutScene {
           ? t('Одна піввісь {right} мм через пів авто. Вона м’якша за ліву ({left} мм) і закручується швидше.', { right: num(spanM[1] * 1000), left: num(spanM[0] * 1000) })
           : t('Одна піввісь {right} мм через пів авто. Навіть вона жорсткіша за тонку ліву ({left} мм), і швидше закручується ліва.', { right: num(spanM[1] * 1000), left: num(spanM[0] * 1000) }),
     );
-    const card = host.ctx.status.card('dlp-steer');
-    card.show(this.run !== null);
+    if (this.run) host.put('dlp-steer-why', this.reason());
+    this.writeCard();
+  }
+
+  laidOut(): void {
+    this.writeCard();
+  }
+
+  /**
+   * The scene is about the left wheel against the right one, and a card would stand over the right. The open figures say
+   * how far the steering is pulled and why, and the label on the rack says which way, so the card is there only without
+   * them: with the figures closed, and in a phone's strip.
+   */
+  private writeCard(): void {
+    const { ctx } = this.host;
+    const card = ctx.status.card('dlp-steer');
+    card.show(this.run !== null && (phoneLayout() || !ctx.panels.isOpen('left')));
     if (this.run) card.set({ title: this.verdict(), text: this.reason() });
   }
 

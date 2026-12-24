@@ -9,14 +9,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { DONORS, factoryBuild, isFactory, type CarBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
 import { buildControls, editBuild, type NumberControl } from '../src/car-designer/controls.ts';
-import { diagnoseBuild } from '../src/car-designer/diagnostics.ts';
+import { diagnoseBuild, noteText } from '../src/car-designer/diagnostics.ts';
 import { evaluateBuild, oilAndWear, type CarPerformance } from '../src/car-designer/evaluate.ts';
 import { carMetrics } from '../src/car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../src/car-designer/presets.ts';
 import { publishedRows, ZERO_TO_100, ZERO_TO_100_EXCEPTIONS } from '../src/car-designer/published.ts';
 import { gearboxChoices, resolveBuild, resolveBuildWithNotes } from '../src/car-designer/resolve.ts';
 import { drivelineJump } from '../src/car-designer/routes.ts';
-import { keepBuild, keptBuild, putInCar, resetBuildStore, takePut } from '../src/car-designer/store.ts';
+import { keepBuild, keptBuild, previousBuild, putInCar, resetBuildStore, takePut } from '../src/car-designer/store.ts';
 import { drivelineDesignOf } from '../src/car-designer/driveline.ts';
 import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
 import { controlTries, runPass, sensitivityPass } from '../src/car-designer/sensitivity.ts';
@@ -28,6 +28,7 @@ import { evaluateDriveline } from '../src/drive-layout/designer/evaluate.ts';
 import { crankFrontZMm, engineEnvelope } from '../src/engine/envelope.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { drivenGripN, evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
+import type { GearboxType } from '../src/gearbox-designer/design.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { designFromRecord, withGearboxType } from '../src/gearbox-designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
@@ -257,12 +258,14 @@ describe('a drive of the drivetrain designer', () => {
       const d = designedDrive(CIVIC, { driven: 'both' });
       keepBuild(resolveBuild({ donor: CIVIC, engine: { catalogue: 'i6' }, differential: 'plate' }));
       putInCar({ driveline: d });
-      expect(takePut()).toBe('driveline');
+      expect(takePut()).toMatchObject({ unit: { driveline: d }, kind: 'driveline' });
+      expect(previousBuild()).toMatchObject({ donor: CIVIC });
       // Its own differentials come with it; the engine stays.
       expect(resolveBuild(keptBuild())).toMatchObject({ donor: CIVIC, engine: { catalogue: 'i6' }, driveline: { design: d }, differential: null });
       keepBuild(resolveBuild({ donor: 'bmw-m3-e30', engine: { catalogue: 'i6' } }));
       putInCar({ driveline: d });
-      expect(takePut()).toBe('driveline-car');
+      expect(takePut()).toMatchObject({ unit: { driveline: d }, kind: 'driveline-car' });
+      expect(previousBuild()).toMatchObject({ donor: 'bmw-m3-e30' });
       expect(resolveBuild(keptBuild())).toEqual(resolveBuild({ donor: CIVIC, driveline: { design: d } }));
     } finally {
       resetBuildStore(() => null);
@@ -425,6 +428,20 @@ describe('links', () => {
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 
+  it('give a reason for a refused gearbox that is true of the box and the car', () => {
+    const text = (donor: string, type: GearboxType): string => {
+      const own = designFromRecord(gearboxById(DONORS.find((c) => c.id === donor)!.gearbox!)!);
+      const { build, notes } = resolveBuildWithNotes({ ...factoryBuild(donor), gearbox: { design: withGearboxType(own, type) } });
+      expect(build.gearbox).toBeNull();
+      return noteText(notes[0]!).text;
+    };
+    // Only the E30 has its engine along the car at the front, and only the two-shaft box has the final drive that is in its way.
+    expect(text('bmw-m3-e30', 'transaxle')).toContain('Двовальна коробка');
+    for (const [donor, type] of [['bmw-m3-e30', 'dct'], ['bmw-m3-e30', 'dog'], ['porsche-718-cayman-gt4', 'transaxle'], ['porsche-718-cayman-gt4', 'layshaft'], ['civic-type-r-fk8', 'dct']] as const) {
+      expect(text(donor, type), `${type} in ${donor}`).not.toMatch(/Двовальна|спереду/);
+    }
+  });
+
   it('say what they had to change', () => {
     expect(resolveBuildWithNotes({ donor: 'bmw-m3-e30', gearbox: { catalogue: 'manual-transaxle' } }).notes).toEqual([{ id: 'gearbox-type', asked: 'transaxle', donor: 'layshaft' }]);
     expect(resolveBuildWithNotes({ donor: 'nope' }).notes[0]!.id).toBe('donor');
@@ -502,6 +519,45 @@ describe('no control is dead', () => {
         const labels = c.options(b).map(([, label]) => label);
         expect(new Set(labels).size, c.id).toBe(labels.length);
       }
+    }
+  });
+
+  it('every option a choice offers can be chosen', () => {
+    for (const car of DONORS) {
+      const b = resolveBuild({ ...factoryBuild(car.id), tyre: { id: 'slick', size: car.tyre.sizeRear ?? car.tyre.size } });
+      for (const c of buildControls(b)) {
+        if (c.kind !== 'choice') continue;
+        for (const [value, label] of c.options(b)) {
+          const next = c.set(b, value);
+          expect(c.get(next), `${car.id} ${c.id}: ${label}`).toBe(value);
+          if (c.id === 'tyreSize') expect(next.tyre?.id, `${car.id}: the compound on ${label}`).toBe('slick');
+        }
+      }
+    }
+    // A size that cannot be read is the donor's; the compound beside it stays.
+    const { build, notes } = resolveBuildWithNotes({ donor: 'civic-type-r-fk8', tyre: { id: 'slick', size: '5.90-13' } });
+    expect(build.tyre).toEqual({ id: 'slick', size: '245/30 R20' });
+    expect(notes).toEqual([{ id: 'tyre' }]);
+  });
+
+  it('choosing back what the car has gives the car as made', () => {
+    for (const car of DONORS) {
+      const made = factoryBuild(car.id);
+      const boxes = [null, ...gearboxChoices(car).filter((id) => id !== car.gearbox).map((id) => ({ catalogue: id }))];
+      for (const gearbox of boxes) {
+        const b = resolveBuild({ ...made, gearbox });
+        for (const c of buildControls(b)) {
+          if (c.kind === 'choice') {
+            const own = c.get(b);
+            for (const [other] of c.options(b)) if (c.id !== 'donor' && c.id !== 'engine' && c.id !== 'gearbox') expect(c.set(c.set(b, other), own), `${car.id} ${c.id}: ${other} and back`).toEqual(b);
+          } else if (c.id === 'finalDrive') {
+            // The slider goes by hundredths, and the Civic's own is 4.111.
+            const own = Math.round(c.get(b) / c.step) * c.step;
+            expect(c.set(c.set(b, 5), own), `${car.id}: the final drive and back`).toEqual(b);
+          }
+        }
+      }
+      expect(isFactory(resolveBuild(made))).toBe(true);
     }
   });
 

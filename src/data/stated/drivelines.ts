@@ -124,6 +124,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'rear.halfshaft',
       'wheelInertia',
       'driveline.diffOutputs',
+      'rear.finalDrive.teeth',
     ],
   },
   'audi-q5-fy': {

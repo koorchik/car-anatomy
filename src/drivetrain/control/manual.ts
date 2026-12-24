@@ -136,6 +136,8 @@ export class ManualControl {
   clamp = 1;
   /** Rev matching on: the control blips the throttle for a gear that needs the engine faster. */
   revMatch = false;
+  /** Idle over the engine's own, rpm: the drive mode's (drive-mode.ts), set by VehicleLoad. */
+  idleRaiseRpm = 0;
   /** The throttle the rev matching asks for on the coming step, 0 none. */
   blip = 0;
   /** Engine speed on the last step, rad/s, for its acceleration. */
@@ -218,7 +220,7 @@ export class ManualControl {
       const engine = input.omega;
       const shaft = s.memberSpeed(sp.input);
       const hold = this.launchOmega(input.pedal);
-      const idle = sp.idleRpm * RAD;
+      const idle = (sp.idleRpm + this.idleRaiseRpm) * RAD;
       if (this.phase === 'launch') {
         if ((locked && engine > HOLD_SHARE * idle) || (!locked && shaft >= hold)) this.phase = 'closing';
       } else if (locked ? engine < LET_GO_SHARE * idle : shaft < hold && this.phase !== 'closing') {

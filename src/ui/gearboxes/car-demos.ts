@@ -2,7 +2,7 @@
 // step is one idea and drives the car itself, as a driver would: the pedals, the lever and the helpers, step by step
 // against what the car does (the shown snapshot), and then says what came of it in the model's own numbers. The
 // figures in the text come from the box and the engine on the page (demonstration 3 on the E30: at 6750 rpm a 1→2
-// drops the engine to 6750·2.404/3.717 ≈ 4366 rpm). No DOM: the section shows the words and lends the controls.
+// drops the engine to 6750·2.403/3.717 ≈ 4364 rpm). No DOM: the section shows the words and lends the controls.
 
 import type { AwdDrive } from '../../drivetrain/awd.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
@@ -329,11 +329,11 @@ export function pullAwayDemo(): CarDemo {
 
 /** Shifting and revs: 1→2 at the power peak, then a downshift without and with rev matching. */
 export function shiftingDemo(cd: CarDrive | AwdDrive): CarDemo {
-  // The ratios as the text prints them, to three places, so the sum the visitor reads is the sum the text works out:
-  // the E30's teeth give 3.71739 and 2.40373, whose own quotient would print 4365 under «6 750 · 2,404/3,717». A
-  // transaxle's gears are overall (its final drive is in the case), so the text takes the speed's own figure, the one
-  // the maker publishes and the article lists: the Civic's 3,625 and 2,115, not 14,903 and 8,697. A car with both axles
-  // driven keeps its final drives apart from the box (withoutFinalDrive).
+  // The ratios as the text prints them, to three places, so the sum the visitor reads is the sum the text works out,
+  // not one off in the last digit from the teeth's own quotient. A transaxle's gears are overall (its final drive is
+  // in the case), so the text takes the speed's own figure, the one the maker publishes and the article lists: the
+  // Civic's 3,625 and 2,115, not 14,903 and 8,697. A car with both axles driven keeps its final drives apart from the
+  // box (withoutFinalDrive).
   const inBox = 'axle' in cd && cd.axle.inBox ? finalRatio(cd.box.spec)! : 1;
   const ratio = (name: string): number => Math.round(((cd.gears.find((g) => g.name === name)?.ratio ?? Number.NaN) / inBox) * 1000) / 1000;
   const r1 = ratio('1');

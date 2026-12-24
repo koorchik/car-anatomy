@@ -11,11 +11,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.auto-motor-und-sport.de/oldtimer/getrag-5-gang-265-275-dogleg-schaltgetriebe-erster-gang-hinten-links/',
     ],
     unverified: [
-      'layout.desc.main.teeth',
-      'layout.desc.speeds[0].teeth',
-      'layout.desc.speeds[1].teeth',
-      'layout.desc.speeds[2].teeth',
-      'layout.desc.speeds[3].teeth',
       'layout.desc.reverse.teeth',
       'layout.desc.reverse.engage',
       'layout.desc.sleeves',
@@ -37,6 +32,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'layout.desc.meshEfficiency',
       'layout.desc.sleeveWidth',
       'layout.desc.counterHand',
+      'layout.desc.reverse.shift',
     ],
   },
   'manual-rwd/bmw-m3-e46': {
@@ -760,17 +756,10 @@ export const STATED: Readonly<Record<string, Stated>> = {
   'audi-0b5': {
     sources: [],
     secondary: [
-      'https://www.auto-motor-und-sport.de/test/audi-q5-2-0-tfsi-quattro/technische-daten/',
       'https://workshop-manuals.com/audi/q5_mk1/7_speed_dual_clutch_gearbox_0b5_s_tronic/technical_data/allocation_of_gearbox_to_engine/',
       'https://www.audiblog.nl/2008/07/q5-in-detail',
     ],
     unverified: [
-      'layout.desc.speeds[1].teeth',
-      'layout.desc.speeds[2].teeth',
-      'layout.desc.speeds[3].teeth',
-      'layout.desc.speeds[4].teeth',
-      'layout.desc.speeds[5].teeth',
-      'layout.desc.speeds[6].teeth',
       'layout.desc.final.teeth',
       'layout.desc.speeds[0].module',
       'layout.desc.speeds[0].shift',
@@ -814,6 +803,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'layout.desc.meshEfficiency',
       'layout.desc.sleeveWidth',
       'layout.desc.inputHand',
+      'layout.desc.reverse.teeth',
+      'published.finalDrive',
     ],
   },
   'audi-0cj': {

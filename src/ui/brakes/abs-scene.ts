@@ -7,6 +7,7 @@
 
 import { VALVE } from '../../brakes/control.ts';
 import type { StopRecord } from '../../brakes/runs/stop-record.ts';
+import { PedalStand } from '../../brakes/pedal-pulse.ts';
 import { brakeTyresOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { wheelSizeOf } from '../../data/brake-wheels.ts';
@@ -15,20 +16,21 @@ import { t } from '../../i18n/t.ts';
 import { AbsCornerModel, type AbsFrame } from '../../scene/brakes/abs-corner.ts';
 import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
-import { SURFACE_IDS, SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
-import { TYRE_MU } from '../../vehicle/tyre-data.ts';
+import { SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH, type SurfaceId } from '../../vehicle/surface.ts';
+import { tyreGrip } from '../../brakes/grip.ts';
+import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import { outerDiameterM } from '../../vehicle/tyre-size.ts';
 import { staticWheelLoadN, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { SlipChart, slipChartHtml, TraceChart, traceHtml } from './abs-chart.ts';
 import { AbsLabels, labelsHtml } from './abs-labels.ts';
-import { AbsPlayback, joules } from './abs-playback.ts';
+import { AbsPlayback, joules, PedalTravel } from './abs-playback.ts';
 import { absFactory, absFromQuery, absQuery, absRequests, ABS_WHEELS, clampAbs, KMH_MIN, KMH_STEP, kmhMax, type AbsSetup, type AbsWheel } from './abs-setup.ts';
 import { AbsStrip, LANES, stripHtml, type Lane } from './abs-strip.ts';
 import { absNotesHtml, compareText, kJ, leftKmh, nowCard } from './abs-words.ts';
 import type { SceneBody } from './lazy-scene.ts';
-import { cardReachPx, SCENE_ATTR, type SceneHost } from './scene.ts';
+import { cardReachPx, SCENE_ATTR, type PedalCurve, type SceneDemo, type SceneHost } from './scene.ts';
 import { tyresOf } from './setup.ts';
 import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
@@ -53,6 +55,8 @@ const choice = <T extends string>(id: string, label: string, ids: readonly T[], 
       <div class="segmented" id="brk-a-${id}" role="group" aria-label="${label}">${buttons(ids, name)}</div>
       <p class="brk-note" id="brk-a-${id}-note"></p>
     </div>`;
+/** The curve of the pedal in a demonstration's card goes back so far, s of the record. */
+const PEDAL_SPAN_S = 0.6;
 const ON_OFF = ['on', 'off'] as const;
 
 export class AbsScene implements SceneBody {
@@ -171,11 +175,15 @@ export class AbsScene implements SceneBody {
   }
 
   open(query: Readonly<Record<string, string>>): void {
+    this.then = null;
     this.take(absFromQuery(query, this.factory), false);
   }
 
   leave(): void {
     window.clearTimeout(this.asking);
+    this.asking = 0;
+    this.then = null;
+    this.pedalOf = null;
     for (const lane of LANES) this.runner.forget(lane);
     this.plays.with = this.plays.without = null;
     this.card.show(false);
@@ -208,9 +216,48 @@ export class AbsScene implements SceneBody {
     panels.relayout();
   }
 
+  // ---- A demonstration ----
+
+  readonly demo: SceneDemo = {
+    play: (act) => {
+      if (act.scene !== 'abs') return;
+      this.then = () => {
+        const [from, until] = this.play!.stretch(act.stretch, WHEEL[this.setup.absWheel]);
+        if (this.calm.matches) this.clock.hold(until);
+        else this.clock.play(from, until);
+      };
+      this.take(clampAbs({ ...this.factory, ...act.setup }, this.factory), false);
+    },
+    keep: () => {
+      const back = this.clock.keep();
+      return () => {
+        // The address has been taken already: its stop is here, or comes and is then put to the moment.
+        this.then = back;
+        if (this.play && !this.asking) this.showRecord(true);
+      };
+    },
+    pedal: () => this.pedalCurve(),
+  };
+  /** What waits for the close-up's record. */
+  private then: (() => void) | null = null;
+  private pedalOf: { play: AbsPlayback; travel: PedalTravel } | null = null;
+
+  /** The pedal over the last of the stop: a deeper one stands lower. */
+  private pedalCurve(): PedalCurve | null {
+    const { play, clock, host } = this;
+    if (!play) return null;
+    if (this.pedalOf?.play !== play) this.pedalOf = { play, travel: new PedalTravel(play.record, new PedalStand(brakesOf(host.car.id)!.spec)) };
+    const { travel } = this.pedalOf;
+    return {
+      at: clock.t, span: PEDAL_SPAN_S, height: (t) => -travel.at(t), lo: -travel.most, hi: -travel.least,
+      now: t('хід {n} мм', { n: num(travel.at(clock.t)) }), axis: t('Педаль за останні {n} с', { n: num(PEDAL_SPAN_S, 1) }),
+    };
+  }
+
   // ---- What the visitor does ----
 
   edit(change: Partial<AbsSetup>): void {
+    this.then = null;
     this.take(clampAbs({ ...this.setup, ...change }, this.factory), false);
     this.host.record(absQuery(this.setup, this.factory, this.host.ctx.router.current.query.b));
   }
@@ -247,12 +294,13 @@ export class AbsScene implements SceneBody {
     this.tyre = brakeTyresOf(this.host.car, setup.tyre)[setup.absWheel === 'front' ? 0 : 1];
     this.showModel();
     this.model!.setSurface(setup.surface);
-    this.slip.show(this.tyre, SURFACE_MU[setup.surface], staticWheelLoadN(this.host.car));
+    this.slip.show(this.tyre, SURFACE_MU[setup.surface], staticWheelLoadN(this.host.car), SURFACE_PLOUGH[setup.surface]);
     const same = before && before.absKmh === setup.absKmh && before.tyre === setup.tyre && before.surface === setup.surface;
     // Another wheel or the other car of the same two stops: a stop the slider has asked for is still to come.
     if (same) this.showRecord(true);
     else {
       window.clearTimeout(this.asking);
+      this.asking = 0;
       if (before && before.absKmh !== setup.absKmh) this.asking = window.setTimeout(() => this.ask(), ASK_AFTER_MS);
       else this.ask();
     }
@@ -260,6 +308,7 @@ export class AbsScene implements SceneBody {
   }
 
   private ask(): void {
+    this.asking = 0;
     const { withAbs, without } = absRequests(this.host.car.id, this.setup);
     // Neither car waits beside the other one's new stop: the two are only ever compared at the same speed, road and tyres.
     this.plays.with = this.plays.without = null;
@@ -297,6 +346,12 @@ export class AbsScene implements SceneBody {
     if (!on || clock.state === 'ready') clock.load(0, still === null ? from : still + (setup.abs ? 0.01 : 0.05), play.duration);
     this.model!.setRolling(play.rollingM[wheel]!);
     this.trace.show(play.record, wheel, play.rollingM[wheel]!);
+    // While another stop is still to be asked for this one is the last setup's: what waits is not for it.
+    if (!this.asking) {
+      const { then } = this;
+      this.then = null;
+      then?.();
+    }
     this.showBoth();
   }
 
@@ -339,7 +394,7 @@ export class AbsScene implements SceneBody {
     const wheel = WHEEL[setup.absWheel];
     const at = Math.min(clock.t, play.duration);
     const moment = play.at(at);
-    const frame = play.frame(at, wheel, this.tyre, SURFACE_MU[setup.surface], this.size, this.frameOut);
+    const frame = play.frame(at, wheel, this.tyre, SURFACE_MU[setup.surface], this.size, this.frameOut, SURFACE_PLOUGH[setup.surface]);
     model.update(frame);
     this.labels.place(model.group, model.spots, host.ctx.stage.camera, model.showsForces);
     this.labels.write(frame.valve === VALVE.open || frame.valve === VALVE.build, frame.valve === VALVE.dump, play.pumping(at));
@@ -401,8 +456,11 @@ export class AbsScene implements SceneBody {
     put('brk-a-kmh-note', t('на цій дорозі показуємо щонайбільше {n} км/год', { n: num(kmhMax(setup.surface)) }));
     put('brk-a-abs-note', setup.abs ? t('смуга над кнопками показує й друге авто, без ABS') : t('зблизька видно авто без ABS, а з ABS — у смузі над кнопками'));
     put('brk-a-wheel-note', t('праве колесо; авто їде праворуч'));
-    put('brk-a-surface-note', t('зчеплення {n} % від сухого асфальту', { n: pct(SURFACE_MU[setup.surface]) }));
-    put('brk-a-tyre-note', t('на сухому μ {n}: спільне число сайту для таких шин', { n: num(TYRE_MU[setup.tyre], 2) }));
+    const { slideMu } = tyreGrip(this.host.car, setup.tyre, setup.surface);
+    put('brk-a-surface-note', SURFACE_PLOUGH[setup.surface] > 0
+      ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre] * SURFACE_MU[setup.surface], 2), locked: num(slideMu, 2) })
+      : t('зчеплення {n} % від сухого асфальту', { n: pct(SURFACE_MU[setup.surface]) }));
+    put('brk-a-tyre-note', t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(TYRE_MU[setup.tyre] * BRAKING_OVER_CORNERING[setup.tyre], 2) }));
     setSegment(host.el('brk-a-abs'), setup.abs ? 'on' : 'off');
     setSegment(host.el('brk-a-wheel'), setup.absWheel);
     setSegment(host.el('brk-a-surface'), setup.surface);

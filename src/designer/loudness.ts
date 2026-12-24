@@ -46,7 +46,11 @@ export const designTargetDb = (spec: EngineSpec): number =>
   MUFFLER_DB * (spec.exhaust.open - MUFFLER_NEUTRAL) +
   BOOST_DB * Math.min(2, Math.log2(Math.max(1, spec.tuning?.boostRatio ?? 1)));
 
-/** Where the soft clip is measured besides the loudness points: full throttle at every tenth of the redline from 0.3. @source sound/headroom */
+/**
+ * Where the soft clip is measured besides the loudness points: full throttle at every tenth of the redline from 0.3.
+ * A narrow bass note may peak between two of them: the synth's own peak limiter holds it there (PEAK_LIMIT in synth.ts).
+ * @source sound/headroom
+ */
 export const HEADROOM_POINTS: ReadonlyArray<readonly [share: number, pedal: number]> = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((share) => [share, 1]);
 
 /**
@@ -117,8 +121,9 @@ const heardDb = (x: Float32Array, fs: number): number => {
 /**
  * Both channels of an engine's sound at one trim, held at a share of the redline and a pedal, once it has settled. A
  * turbo keeps the boost it has there under load (EngineSim.lockedBoost): that is where the engine is at its loudest.
+ * `limited` false leaves the synth's peak limiter out (EngineSynth.limitPeaks): the trim sets an engine's level before it.
  */
-export type Hear = (trim: number, share: number, pedal: number) => Float32Array[];
+export type Hear = (trim: number, share: number, pedal: number, limited?: boolean) => Float32Array[];
 
 /** Mean level over the loudness points, dB. @source sound/loudness-measure */
 export const meanLevelDb = (hear: Hear, trim: number, fs: number): number => {
@@ -137,7 +142,7 @@ export function* fitTrim(hear: Hear, fs: number, targetDb = LOUDNESS_TARGET_DB):
   for (let pass = 0; pass < 4; pass++) {
     let level = 0;
     for (const [share, pedal] of LOUDNESS_POINTS) {
-      for (const x of hear(trim, share, pedal)) level += heardDb(x, fs) / (2 * LOUDNESS_POINTS.length);
+      for (const x of hear(trim, share, pedal, false)) level += heardDb(x, fs) / (2 * LOUDNESS_POINTS.length);
       yield;
     }
     const change = targetDb - level;
@@ -158,7 +163,7 @@ export function* fitTrim(hear: Hear, fs: number, targetDb = LOUDNESS_TARGET_DB):
 }
 
 /** The engine held at one point, both channels. @source sound/loudness-measure */
-const heardAt = (spec: EngineSpec): Hear => (trim, share, pedal) => {
+const heardAt = (spec: EngineSpec): Hear => (trim, share, pedal, limited = true) => {
   const synth = new EngineSynth(synthConfig(buildEngine(spec), trim), FS);
   const rpm = spec.redlineRpm * share;
   synth.sim.state = 'running';
@@ -167,6 +172,7 @@ const heardAt = (spec: EngineSpec): Hear => (trim, share, pedal) => {
   synth.sim.pedal = pedal;
   synth.sim.lockedRpm = rpm;
   synth.sim.lockedBoost = true;
+  synth.limitPeaks = limited;
   const left = new Float32Array(256);
   const right = new Float32Array(256);
   const settle = Math.floor((FS * 0.15) / left.length);

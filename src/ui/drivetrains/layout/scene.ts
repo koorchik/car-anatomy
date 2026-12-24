@@ -50,6 +50,8 @@ export interface LayoutScene {
   readonly opens?: TimeMode;
   /** The scene sets the car itself, step by step: the panel's controls stand aside while it is on. */
   readonly bySteps?: boolean;
+  /** It has the choice of tyres in its panel and runs on them (tyre-control.ts): the page's subtitle names them. */
+  readonly shoes?: boolean;
   /** The scene sets what stands between the axles itself: a line of its own stands where the panel has the devices of the drive. */
   ownDevices?(): string;
   /** Units between the axles the scene draws in place of the car's own: the page builds its model with them. */
@@ -67,6 +69,8 @@ export interface LayoutScene {
   toFactory?(): void;
   /** How the scene looks at the car; absent: the whole of it, as every page opens. */
   closeUp?(): CloseUp;
+  /** The shell laid the page out again: a panel opened or closed, or the window changed its size. */
+  laidOut?(): void;
   /** Once, after the markup is on the page. */
   mount(host: SceneHost): void;
   /** The scene is shown: first, after another one, or with another car. It starts anew. */

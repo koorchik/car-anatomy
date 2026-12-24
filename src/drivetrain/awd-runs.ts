@@ -151,7 +151,8 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     const slip = wheel * r - ch.v;
     slipFelt += (dt / (RUN.feelS + dt)) * (slip - slipFelt);
     const allowed = peakSlip * Math.max(ch.v, SLIP_SPEED);
-    // The tyre peaks at a slip as much smaller as the friction, and the foot eases no faster there (launch-driver.ts).
+    // The tyre peaks at a slip as much smaller as the friction, and the foot eases no faster there. launch-driver.ts, which
+    // meets one light wheel behind open gears on a body that sways, eases more gently.
     const surface = driven.reduce((sum, i) => sum + b.surfaceMu[i]!, 0) / driven.length;
     const easing = Math.min(1, Math.max(0, 1 + surface - slipFelt / allowed));
     const peakOf = (i: number): number => tyre.peakMu(b.fz[i]!) * b.fz[i]! * b.surfaceMu[i]!;

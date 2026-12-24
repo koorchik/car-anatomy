@@ -16,32 +16,38 @@ import type { LaunchNumber, LaunchSetup } from '../../drive-layout/launch-car.ts
 import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { t } from '../../i18n/t.ts';
 import { leftLabel } from '../../shell/panels.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { formatRoute, parseRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
-import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
+import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
+import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { shoeName, shoeNote, tyresHref } from '../widgets/shoe.ts';
 import { AccelChart } from './accel-chart.ts';
 import { articleHtml } from './article.ts';
 import { compareModes } from './compare-modes.ts';
 import { cgHeightNote, frontShareNote } from './figure-notes.ts';
+import { fourOrWinter, type FourOrWinter, type WinterRoad } from './four-or-winter.ts';
+import { fourOrWinterText } from './four-or-winter-text.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from './k2-race.ts';
 import { k2Runs } from './k2-runner.ts';
 import { DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys } from './keys.ts';
 import { dashHtml, raceHtml, resultsHtml, settingsHtml } from './markup.ts';
 import { layoutChips } from './layout-cars.ts';
+import { makerTimeText } from './maker-time.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
 import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
+import { layoutShort } from './short-names.ts';
 import { siteTimes } from './site-time.ts';
-import { deltaText, esc, laneName, limitWord, num, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
+import { brokenOff, deltaText, esc, laneName, limitWord, num, ownShortText, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
 import './drivetrains.css';
 
 const BODY_CLASS = 'section-drivetrains';
 const PANEL_CLOSED = 'panel-closed';
-const PHONE = 860;
 /** The cars stand on the line this long before they go, s. */
 const LEAD_S = 0.8;
 /** A lane that never gets over the strip does not hold the race up longer than this, s. */
@@ -101,11 +107,19 @@ export class DrivetrainsSection implements Section {
       const here = ctx.router.current;
       ctx.router.push({ ...here, query: { ...here.query, c: (event.target as HTMLSelectElement).value } });
     });
-    onSegment(this.el('dl-surface'), (value) => this.edit({ surface: value as SurfaceId }));
+    onSegment(this.el('dl-surface'), (value) => this.edit({ surface: value as RoadSurfaceId }));
+    this.el<HTMLSelectElement>('dl-tyre').addEventListener('change', (event) => this.edit({ tyre: shoeOf((event.target as HTMLSelectElement).value) }));
+    // Either car of the summer and winter table is raced on its own tyres, all four drives of it.
+    for (const side of ['four', 'two'] as const) {
+      this.el(`dl-shod-${side}`).addEventListener('click', () => {
+        const { surface, [side]: car } = this.shod;
+        this.edit({ surface, tyre: car.tyre });
+      });
+    }
     for (const key of NUMBERS) this.el<HTMLInputElement>(`dl-${key}`).addEventListener('input', (event) => this.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
     this.el('dl-factory').addEventListener('click', () => {
       this.change = {};
-      this.writeSurface('dry');
+      this.writeRoad();
       this.recompute();
     });
     ctx.keys.bind('drivetrains', drivetrainKeys({ toggle: () => this.pause() }));
@@ -129,20 +143,20 @@ export class DrivetrainsSection implements Section {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
-    const asked = route.query.g as SurfaceId | undefined;
-    const surface = asked !== undefined && SURFACE_IDS.includes(asked) ? asked : 'dry';
-    const was = this.change.surface ?? 'dry';
+    const asked = route.query.g as RoadSurfaceId | undefined;
+    const surface = asked !== undefined && ROAD_SURFACE_IDS.includes(asked) ? asked : 'dry';
+    const tyre = shoeOf(route.query.t);
     if (car !== this.carId) {
       this.carId = car;
-      this.change = surface === 'dry' ? {} : { surface };
+      this.change = { ...(surface === 'dry' ? {} : { surface }), ...(tyre === 'weather' ? {} : { tyre }) };
       this.siteS = undefined;
       this.recompute();
       void siteTimes.get(car).then(
         (seconds) => this.setSiteTime(car, seconds),
         () => this.setSiteTime(car, null),
       );
-    } else if (surface !== was) {
-      this.edit({ surface });
+    } else if (surface !== (this.change.surface ?? 'dry') || tyre !== this.tyre) {
+      this.edit({ surface, tyre });
     } else if (arriving) {
       // The runs the page left without, or that failed, are asked for again: those worked out by then are kept.
       if (!this.runs.full) {
@@ -172,7 +186,7 @@ export class DrivetrainsSection implements Section {
     // narrower, or the right panel opened again beside the left one. The left one gives way.
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід') };
+    return { right: 380, left: 320, dash: dashHeight(168, small), rightLabel: t('Про привід') };
   }
 
   laidOut(): void {
@@ -247,13 +261,25 @@ export class DrivetrainsSection implements Section {
   private edit(change: Partial<LaunchSetup>): void {
     this.change = { ...this.change, ...change };
     // The address first: the neighbours the title block draws keep the road from it.
-    if (change.surface) this.writeSurface(change.surface);
+    if (change.surface || change.tyre) this.writeRoad();
     this.recompute();
   }
 
-  private writeSurface(surface: SurfaceId): void {
-    const { g: _g, ...query } = this.ctx.router.current.query;
-    this.ctx.router.replace({ query: surface === 'dry' ? query : { ...query, g: surface } });
+  private get tyre(): Shoe {
+    return this.change.tyre ?? 'weather';
+  }
+
+  /** The road and the tyres into the address: a plain one is dry and shod for the weather. */
+  private writeRoad(): void {
+    const { g: _g, t: _t, ...query } = this.ctx.router.current.query;
+    const { surface = 'dry' } = this.change;
+    this.ctx.router.replace({ query: { ...query, ...(surface === 'dry' ? {} : { g: surface }), ...(this.tyre === 'weather' ? {} : { t: this.tyre }) } });
+  }
+
+  /** The two cars of the summer and winter table, on the road shown when it is ice and on snow otherwise. */
+  private get shod(): FourOrWinter {
+    const road: WinterRoad = this.race.setup.surface === 'ice' ? 'ice' : 'snow';
+    return fourOrWinter(this.carId, road);
   }
 
   private recompute(): void {
@@ -319,16 +345,16 @@ export class DrivetrainsSection implements Section {
         ? t('Повна модель не порахувалася: їде спрощена, без коробки й перемикань.')
         : coming
           ? t('Рахую заїзд повної моделі: {n} з {of}. Поки що цифри спрощеної, без перемикань.', { n: coming.done, of: coming.of })
-          : `${t('Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: сповільнений запис мав би чужий тон.')}${standInChassis ? ` ${t('Своєї підвіски цього авто на сайті ще немає, тут типова.')}` : ''}${runs.runs.some((r) => r.overturned) ? ` ${t('З таким центром мас одне з авто перекидається назад: далі його заїзду немає.')}` : ''}`;
+          : `${t('Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: сповільнений запис мав би чужий тон.')}${standInChassis ? ` ${t('Своєї підвіски цього авто на сайті ще немає, тут типова.')}` : ''}${brokenOff(runs).map((s) => ` ${s}`).join('')}`;
     const el = this.el('dl-model');
     if (el.textContent !== words) el.textContent = words;
     el.classList.toggle('is-coming', this.waiting);
     this.el('dl-race').setAttribute('aria-busy', String(this.waiting));
-    this.el('dl-chart-title').textContent = runs.full ? t('Прискорення в заїзді, тонкі лінії — межа') : t('Прискорення на межі шин і потужності');
+    this.el('dl-chart-title').textContent = runs.full ? t('Прискорення в заїзді, тонкі лінії й риски — межа') : t('Прискорення на межі шин і потужності');
     this.el('dl-chart').setAttribute(
       'aria-label',
       runs.full
-        ? t('Прискорення чотирьох приводів у заїзді залежно від швидкості, з провалами на перемиканнях, і тонкими лініями межа шин і потужності')
+        ? t('Прискорення чотирьох приводів у заїзді залежно від швидкості, з провалами на перемиканнях. Тонкі лінії — межа шин і потужності за замкненою формулою, риски — швидкості, на яких її дає вже потужність.')
         : t('Прискорення чотирьох приводів залежно від швидкості: рівна ділянка тримається на шинах, спадна на потужності'),
     );
   }
@@ -349,19 +375,20 @@ export class DrivetrainsSection implements Section {
 
   private unchanged(keys: readonly LaunchNumber[]): boolean {
     const { setup, factory } = this.race;
-    return setup.surface === factory.surface && keys.every((key) => setup[key] === factory[key]);
+    return setup.surface === factory.surface && setup.tyre === factory.tyre && keys.every((key) => setup[key] === factory[key]);
   }
 
   /** Whose figure the site's 0–100 is, when the lanes run on another road or with another car; empty when it is this one. */
   private siteCar(): string {
     // The split of the all-wheel lane is not a figure of a car with one driven axle.
     if (this.unchanged(NUMBERS.filter((key) => key !== 'splitFront' || this.race.own === 'split'))) return '';
-    return this.race.setup.surface === 'dry' ? t('заводське авто') : t('на сухому');
+    return this.race.setup.surface === 'dry' ? t('модель, як із заводу') : t('на сухому');
   }
 
   private deltaNote(i: number): string {
     const { full, runs, deltaS } = this.runs;
     if (runs[i]!.overturned) return t('перекинулось назад');
+    if (runs[i]!.spun) return t('розвернуло на розгоні');
     if (runs[i]!.to100KmhS === null) return full ? t('до 100 за час заїзду не дійшло') : t('до 100 не дійде: опір більший за тягу');
     if (deltaS[i] === null) return full ? t('до 100 дійшло, а свій привід за час заїзду ні') : t('до 100 дійде, а свій привід на цій дорозі ні');
     const d = this.delta(i);
@@ -384,7 +411,7 @@ export class DrivetrainsSection implements Section {
         if (lane.lane === race.own) {
           const when = this.siteCar();
           const run = boxed ? t('0–100 за {s}, як у розділі коробок', { s: site }) : t('0–100 за {s}, повний заїзд із коробкою', { s: site });
-          return [lane.lane, { name, note: when ? t('{run} ({when})', { run, when }) : run, short: site, under: when || (boxed ? t('як у коробках') : t('з коробкою')) }];
+          return [lane.lane, { name, note: when ? t('{run} ({when})', { run, when }) : run, short: site, under: when || (boxed ? t('модель коробок') : t('модель')) }];
         }
         return [lane.lane, { name, note: this.deltaNote(i), short: this.delta(i), under: t('модель') }];
       }),
@@ -402,6 +429,12 @@ export class DrivetrainsSection implements Section {
     this.el<HTMLSelectElement>('dl-car').value = this.carId;
     this.el('dl-car-note').textContent = t('{layout}. {hp} к.с., у кожній доріжці ті самі.', { layout: layoutLabel(layout.id), hp: num(layout.powerHp) });
     setSegment(this.el('dl-surface'), setup.surface);
+    this.el<HTMLSelectElement>('dl-tyre').value = this.tyre;
+    this.el('dl-tyre-note').textContent = shoeNote(this.tyre, setup.surface);
+    const about = tyresHref(this.tyre, setup.surface, this.carId);
+    const link = this.el<HTMLAnchorElement>('dl-tyre-link');
+    link.hidden = about === null;
+    if (about) link.href = about;
     const put = (key: LaunchNumber, text: string, note: string): void => {
       const input = this.el<HTMLInputElement>(`dl-${key}`);
       // A slider being dragged keeps the visitor's own value.
@@ -433,6 +466,7 @@ export class DrivetrainsSection implements Section {
 
   private writeResults(): void {
     const { race } = this;
+    this.writeShod();
     race.lanes.forEach((lane, i) => {
       const row = this.ctx.slots.root.querySelector<HTMLElement>(`#dl-results tr[data-lane="${lane.lane}"]`)!;
       const own = lane.lane === race.own;
@@ -452,16 +486,18 @@ export class DrivetrainsSection implements Section {
     if (this.siteCar()) {
       const at = LAUNCH_LANES.indexOf(race.own);
       const ownDelta = this.runs.deltaS[at];
-      lines.push(t('Це час заводського авто на сухому, а різниці пораховано для вибраних умов.'));
+      lines.push(t('Це час моделі з заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.'));
       if (race.lanes[at]!.trace.toSpeedS === null) lines.push(t('На цій дорозі власний привід до 100 не дійде: опір більший за тягу.'));
+      else lines.push(ownShortText(this.runs, at));
       if (ownDelta && Math.abs(ownDelta) >= TIE_S) lines.push(t('З таким поділом 0–100 власного приводу змінюється на {d} с.', { d: signedGap(ownDelta) }));
     }
+    lines.splice(1, 0, makerTimeText(race.record, this.siteS));
     lines.push(
       this.runs.full
         ? t('Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» дає замкнена формула.')
         : t('Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.'),
     );
-    this.el('dl-time-note').textContent = lines.join(' ');
+    this.el('dl-time-note').textContent = lines.filter(Boolean).join(' ');
     this.el('dl-ideal').textContent = splitLabel(race.idealShare);
     const split = race.lanes[LAUNCH_LANES.indexOf('split')]!;
     const ideal = race.lanes[LAUNCH_LANES.indexOf('ideal')]!;
@@ -485,13 +521,28 @@ export class DrivetrainsSection implements Section {
             : t('Це авто вже повнопривідне, але його поділ тут далекий від найкращого, тож ідеальний веде довше.');
   }
 
+  /** Four driven wheels on summer tyres against two on winter ones. */
+  private writeShod(): void {
+    const { shod } = this;
+    this.el('dl-shod-road').textContent = shod.surface === 'snow' ? t('На снігу') : t('На льоду');
+    for (const side of ['four', 'two'] as const) {
+      const car = shod[side];
+      this.el(`dl-shod-${side}`).textContent = t('{drive}: {tyres}', { drive: laneName(car.lane, 1), tyres: shoeName(car.tyre).toLowerCase() });
+      this.el(`dl-shod-${side}-chip`).setAttribute('data-lane', car.lane);
+      this.el(`dl-shod-${side}-pull`).textContent = t('{g} g', { g: num(car.pullG, 2) });
+      this.el(`dl-shod-${side}-bend`).textContent = t('{g} g', { g: num(car.bendG, 2) });
+    }
+    this.el('dl-shod-note').innerHTML = fourOrWinterText(shod, this.carId);
+  }
+
   private showTitle(): void {
     const { record, setup } = this.race;
     const layout = layoutOfCar(this.carId)!.id;
     this.figuresShown = this.wantsFigures();
+    const title = t('Передній, задній чи повний: хто рушить першим');
     this.ctx.title.set({
-      title: t('Хто рушить першим'),
-      sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}`,
+      title,
+      sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}${this.tyre === 'weather' ? '' : ` · ${esc(t('шини: {name}', { name: shoeName(this.tyre).toLowerCase() }))}`}`,
       modes: compareModes('compare'),
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : []),
@@ -500,23 +551,23 @@ export class DrivetrainsSection implements Section {
       ],
       walk: this.walk(),
     });
-    document.title = t('{title}. Анатомія авто', { title: t('Хто рушить першим') });
+    document.title = t('{title}. Анатомія авто', { title });
   }
 
-  /** ← → go through the cars raced here, on the same road; the catalogue's own items lead to the layouts' pages. */
+  /** ← → go through the cars raced here, on the same road and tyres; the catalogue's own items lead to the layouts' pages. */
   private walk(): NonNullable<TitleState['walk']> {
-    const { g } = this.ctx.router.current.query;
+    const { g, t: tyre } = this.ctx.router.current.query;
     const at = COMPARE_CARS.indexOf(this.carId);
     const link = (step: number) => {
       const car = COMPARE_CARS[(at + step + COMPARE_CARS.length) % COMPARE_CARS.length]!;
-      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id) };
+      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}), ...(tyre ? { t: tyre } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
     };
     return { prev: link(-1), next: link(1) };
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -554,19 +605,14 @@ export class DrivetrainsSection implements Section {
     this.present = true;
     const { slots, audio, keys, panels } = this.ctx;
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
-    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const body = document.body;
     this.borrowed = [
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про привід')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
-      this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), t('Показники')),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(168, small)}px`),
     ];
-    if (toggle) this.borrowed.push(this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про привід')));
     slots.partCard.hidden = true;
     keys.use(DRIVETRAIN_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
@@ -574,12 +620,6 @@ export class DrivetrainsSection implements Section {
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     this.ctx.time.refresh();
     panels.relayout();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(168, small);
-    document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 
   /** Puts `value` in a shared place and gives back what was there on leaving. */

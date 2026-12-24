@@ -46,6 +46,12 @@ export class HeatPlayback {
     this.state = state;
   }
 
+  /** What it does now, to be put back over the same record. */
+  keep(): () => void {
+    const { state, at, end, halt } = this;
+    return () => Object.assign(this, { state, at, end, halt });
+  }
+
   /** The car stands: the run is over at this moment. */
   get standing(): boolean {
     return this.at >= this.halt;

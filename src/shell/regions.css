@@ -4,14 +4,14 @@
 
 /* A page on the shared regions has the whole stage's width for its TitleBlock, so that ItemNav with the designer's
  * link stays one row between the panels; a page not on them keeps the narrower block its own markup was laid out for. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .engine-name:has(> .title-shared:not([hidden])) {
     max-width: min(680px, calc(100vw - var(--panel-w, 0px) - var(--left-w, 0px) - var(--s-6)));
   }
 }
 
-/* The open list of modes stands over the tool row, the panels and the dash, under the dialogs. */
-.engine-name:has(.mode-menu-list:not([hidden])) {
+/* The open list of modes, or of the real examples, stands over the tool row, the panels and the dash, under the dialogs. */
+.engine-name:has(.mode-menu-list:not([hidden]), .chip-more[aria-expanded='true']) {
   z-index: var(--z-tools);
 }
 
@@ -31,6 +31,85 @@
   pointer-events: auto;
 }
 
+/* ItemNav stands at one height on every page of a section, so that a second click on 'Next' in the same place goes on
+ * again: the Crumbs take the height of their tallest link, the name stays on one line, a size or more smaller where the
+ * stage is too narrow for it (title-block.ts sets data-fit), and so does the line under it on a catalogue page. */
+@media (min-width: 861px) and (min-height: 501px) {
+  .title-nav {
+    min-height: 27px;
+  }
+
+  .title-shared h1,
+  .title-shared:has(.item-prev, .item-next) .title-sub {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-x: clip;
+    text-overflow: ellipsis;
+  }
+
+  .title-shared h1 {
+    line-height: clamp(30px, 3.1vw, 46px);
+  }
+
+  .title-shared h1[data-fit='1'] {
+    font-size: clamp(25px, 2.6vw, 39px);
+  }
+
+  .title-shared h1[data-fit='2'] {
+    font-size: clamp(22px, 2.3vw, 34px);
+  }
+
+  .title-shared h1[data-fit='3'] {
+    font-size: clamp(20px, 2vw, 30px);
+  }
+
+  .title-shared .title-sub {
+    line-height: 22.5px;
+  }
+
+  .title-shared .title-sub[data-fit='1'] {
+    font-size: 14px;
+  }
+
+  .title-shared .title-sub[data-fit='2'],
+  .title-shared .title-sub[data-fit='3'] {
+    font-size: 13px;
+  }
+}
+
+.title-summary {
+  display: block;
+}
+
+/* A designer's main figures: under its line, and over a phone's sheet of parameters (.panel-figures below). */
+.title-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin-top: var(--s-1);
+  font-size: 13.5px;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.title-figures small {
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+
+.title-figures [data-tone='ok'] {
+  color: var(--ok);
+}
+
+.title-figures [data-tone='warn'] {
+  color: var(--warn);
+}
+
+/* --bad itself reads at about 4 : 1 as text here; lightened towards the bone it passes 5 : 1. */
+.title-figures [data-tone='bad'] {
+  color: color-mix(in srgb, var(--bad) 70%, var(--bone));
+}
+
 .item-nav,
 .variant-chips,
 .mode-tabs,
@@ -42,7 +121,33 @@
 .item-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-2);
+  gap: var(--s-1) var(--s-2);
+}
+
+/* The level of types, a line of its own over the buttons: 'Type 4 of 25 · 137 engines in all'. */
+.item-types {
+  flex-basis: 100%;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+/* Both neighbours are as wide as the section's widest short name (title-block.ts), so 'Next' stands in one place too. */
+.item-nav .item-prev:has(.item-short),
+.item-nav .item-next:has(.item-short) {
+  width: var(--step-w, auto);
+  padding-inline: var(--s-2);
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 'Change parameters': on a desktop the parameters stand open beside the model. */
+@media (min-width: 861px) and (min-height: 501px) {
+  .item-nav .item-change {
+    display: none;
+  }
 }
 
 /* The designer's link lies over the model like the buttons beside it: it gets their backing, so the model does not show
@@ -51,14 +156,30 @@
   background: var(--tools-glass);
 }
 
-/* The chips wrap onto two rows at most; the rest scroll inside them. */
+/* The chips keep two rows, a page's own (.action-chips) one, or two when it is named; the rest stand behind the last one, 'N more ▾' (chip-fold.ts). */
 .variant-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--s-1) var(--s-2);
-  max-height: 64px;
-  overflow-y: auto;
-  scrollbar-width: thin;
+}
+
+.chip-label {
+  flex: none;
+  font-size: 13.5px;
+  color: var(--bone-dim);
+}
+
+.chip-more {
+  border-style: dashed;
+}
+
+/* The whole list, opened: on a ground of its own, as on a low screen it lies over the tool row. */
+.variant-chips:has(.chip-more[aria-expanded='true']),
+.action-chips:has(.chip-more[aria-expanded='true']) {
+  background: var(--petrol);
+  border-radius: var(--r-1);
+  box-shadow: 0 0 0 var(--s-1) var(--petrol);
 }
 
 .mode-menu {
@@ -74,6 +195,10 @@
   padding: var(--s-1) 0;
   list-style: none;
   min-width: 220px;
+  /* A dozen scenes are taller than a small phone: the list scrolls (title-block.ts says where its top is). */
+  max-height: calc(100dvh - var(--mode-menu-top, 50dvh) - var(--s-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--petrol);
   border: 1px solid var(--rule);
   border-radius: var(--r-2);
@@ -111,11 +236,13 @@
   border-radius: var(--r-2);
 }
 
-/* A row of chips among the actions (the car's systems) takes a row of its own. */
+/* The chips among the actions (the car's systems) take a line of their own, and one only until they are opened;
+ * opened, they lie over what stands under the title and move none of it (foldRow). */
 .action-chips {
   display: flex;
   flex-wrap: wrap;
   flex-basis: 100%;
+  align-items: center;
   gap: var(--s-1);
 }
 
@@ -145,7 +272,7 @@
 
 /* A section being fetched: its name and two grey lines over the stage, its head in the panel, «Завантажую…». */
 .engine-name.loading > :not(.title-nav):not(.section-loading) {
-  visibility: hidden;
+  display: none;
 }
 
 .section-loading {
@@ -154,6 +281,22 @@
 
 .section-loading p {
   margin: 0 0 var(--s-2);
+}
+
+/* A phone hides the title's other lines: not what became of the page. */
+.engine-name .section-loading p {
+  display: block;
+}
+
+/* A part of the page that did not come: under the title and over the model, so on a backing of its own. */
+.section-loading.of-part {
+  width: fit-content;
+  margin-top: var(--s-2);
+  padding: var(--s-3);
+  border-left: 3px solid var(--bad);
+  border-radius: var(--r-1);
+  background: var(--status-glass);
+  color: var(--bone);
 }
 
 .section-loading .loading-name {
@@ -217,6 +360,9 @@
 
 /* The table «Усі …» (catalogue-table.ts): one grid of cards for every section. */
 .cat-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
   margin-top: var(--s-2);
 }
 
@@ -233,6 +379,11 @@
 
 .cat-group:first-of-type {
   margin-top: 0;
+}
+
+/* The first heading under cards that stand in no group. */
+.cat-grid + .cat-group {
+  margin-top: var(--s-5);
 }
 
 .cat-grid {
@@ -278,6 +429,12 @@
 .cat-card-glyph .susp-glyph {
   width: 150px;
   height: 130px;
+}
+
+.cat-card-glyph .art-car {
+  width: 100%;
+  max-width: 230px;
+  height: auto;
 }
 
 .cat-card-title {
@@ -342,6 +499,34 @@ a.cat-card-link:hover {
   background: var(--petrol-up);
 }
 
+/* A card whose item has no page of its own: its name is a plain label, and the links under it look like links. */
+.cat-card-parts .cat-card-title {
+  font-family: var(--body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--bone-dim);
+}
+
+.cat-card-parts .cat-card-numbers {
+  color: var(--bone-dim);
+}
+
+.cat-card-below {
+  margin: var(--s-2) 0 0;
+  font-size: 13px;
+  color: var(--bone);
+}
+
+.cat-card-below + .cat-card-links {
+  margin-top: 0;
+}
+
+.cat-card-parts a.cat-card-link > span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .cat-card-link.active {
   background: var(--bone);
   color: var(--petrol-deep);
@@ -355,16 +540,22 @@ a.cat-card-link:hover {
   color: var(--bone-dim);
 }
 
-@media (max-width: 860px) {
-  /* The block takes the screen's width, so ItemNav's arrows stand at its edges on every page and in every mode, not
+@media (max-width: 860px), (max-height: 500px) {
+  /* The block takes the tool row's width, so ItemNav's arrows stand at its edges on every page and in every mode, not
    * only where a wide row (the car's chips) stretches the block; the lap of a car has none. */
   .engine-name:has(> .title-shared:not([hidden])) {
-    width: calc(100vw - 24px);
+    width: calc(100vw - 36px);
+    max-width: none;
   }
 
   .item-nav {
     flex-wrap: nowrap;
     align-self: stretch;
+  }
+
+  /* The sheet of a route's step has Back and Next of its own; the table stays in the sheet «Розділи» (menu.ts). */
+  .item-nav.on-card {
+    display: none;
   }
 
   .item-nav .btn {
@@ -377,11 +568,77 @@ a.cat-card-link:hover {
     display: none;
   }
 
+  /* The line of types goes over the row of three buttons. */
+  .item-nav:has(.item-types) {
+    flex-wrap: wrap;
+  }
+
+  .item-types {
+    font-size: 12.5px;
+  }
+
   /* Three buttons in a row: the arrows, and 'All …' between them taking the rest. */
   .item-nav .item-prev,
   .item-nav .item-next {
     flex: 0 0 44px;
     text-align: center;
+  }
+
+  /* A neighbour's short name stands on its button, on two lines where it has two words. */
+  .item-nav .item-prev:has(.item-short),
+  .item-nav .item-next:has(.item-short) {
+    display: flex;
+    flex: 0 0 max(27%, var(--step-w, 0px));
+    width: auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-1);
+    padding: 0 var(--s-1);
+    font-size: 13px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .item-nav:has(.item-short) .item-all {
+    flex: 1 1 0;
+    padding-inline: var(--s-1);
+    font-size: 14px;
+    /* Two lines on a narrow phone rather than a second row of buttons. */
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  /* A designer: 'Change parameters' takes the row, the list of ready things its own width beside it. */
+  .item-nav:has(.item-change) .item-all {
+    flex: 0 0 auto;
+  }
+
+  /* One orange button on the block: the page's own main action ('Drive', 'Put in the car') keeps the orange as a frame. */
+  .title-shared:has(.item-change) .page-actions .btn.primary {
+    color: var(--bone);
+    background: var(--tools-glass);
+    border-color: var(--ignition);
+  }
+
+  /* The shell hides the line under a page's name on a phone. A designer's stays: what is being built, cut to one line,
+   * and its figures. */
+  .engine-name .title-sub:has(> .title-figures) {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .title-summary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .title-figures {
+    margin-top: 0;
+    font-size: 12.5px;
+    gap: 2px 10px;
   }
 
   .variant-chips,
@@ -410,7 +667,135 @@ a.cat-card-link:hover {
     font-size: 12.5px;
   }
 
+  /* The row that scrolls cuts off what stands outside a chip: the ring of the focus goes inside. */
+  .action-chips .chip:focus-visible {
+    outline-offset: -2px;
+  }
+
   .section-loading .loading-name {
     font-size: 26px;
   }
+
+  /* A designer's parameters (params-sheet.ts): a sheet from the bottom edge, --sheet-h high, the model above it. */
+  .panel.sheet {
+    top: auto;
+    height: var(--sheet-h);
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    border-radius: var(--r-2);
+    transition:
+      transform 0.22s ease,
+      height 0.22s ease;
+  }
+
+  .panel.sheet.closed {
+    transform: translateY(100%);
+  }
+
+  .panel.sheet.dragging,
+  .panel.sheet.no-slide {
+    transition: none;
+  }
+
+  /* The head is the sheet's handle, but for the button that closes it. */
+  .panel.sheet > .panel-head {
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .sheet-grip {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 96px;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    transform: translateX(-50%);
+    cursor: grab;
+  }
+
+  .sheet-grip::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 44px;
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--bone-dim);
+    transform: translateX(-50%);
+  }
+
+  .panel.sheet > .panel-figures {
+    position: sticky;
+    top: var(--top-h);
+    z-index: 1;
+    margin: 0;
+    padding: var(--s-1) 20px;
+    background: var(--petrol);
+    border-bottom: 1px solid var(--rule);
+    font-size: 14px;
+  }
+
+  /* While the sheet is open the block keeps the page's name only: the figures stand over the sheet, and the room is
+   * the model's. A part's card comes over the sheet. */
+  .params-sheet .engine-name > .title-nav,
+  .params-sheet .title-shared > [data-region]:not(h1) {
+    display: none;
+  }
+
+  .params-sheet .part-card {
+    z-index: 13;
+  }
+}
+
+/* A phone lying on its side has no room for a designer's line and figures: they pushed the page's modes under the row of
+ * tools. The sheet and 'Performance' still have them. */
+@media (max-width: 860px) and (max-height: 500px) {
+  .engine-name .title-sub:has(> .title-figures) {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) and (prefers-reduced-motion: reduce), (max-height: 500px) and (prefers-reduced-motion: reduce) {
+  .panel.sheet {
+    transition: none;
+  }
+}
+
+/* The edges of a dash that scrolls sideways (dash-edges.ts): the one with more behind it fades out under an arrow. Only
+ * the arrow takes the finger, so what stands under the fade still works. */
+.dash-edge {
+  position: absolute;
+  z-index: 7;
+  bottom: 0;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  color: var(--bone);
+  pointer-events: none;
+}
+
+.dash-edge-right {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to right, transparent, var(--petrol-deep) 70%);
+}
+
+.dash-edge-left {
+  left: 0;
+  background: linear-gradient(to left, transparent, var(--petrol-deep) 70%);
+}
+
+.dash-edge span {
+  padding: var(--s-3) var(--s-1);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
 }

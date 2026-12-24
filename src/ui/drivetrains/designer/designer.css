@@ -43,26 +43,7 @@ body.section-drive-designer {
   accent-color: var(--ignition);
 }
 
-/* The line under the name: the donor and its drive, then the figures that say most. */
-.dld-summary {
-  display: block;
-}
-
-.dld-headline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-3);
-  margin-top: var(--s-1);
-  font-size: 13.5px;
-  color: var(--bone);
-  font-variant-numeric: tabular-nums;
-}
-
-.dld-headline small {
-  font-size: 12px;
-  color: var(--bone-dim);
-}
-
+/* Under the line of the name: the car builder has not got this donor. */
 .dld-homeless {
   display: block;
   margin-top: var(--s-1);
@@ -70,13 +51,18 @@ body.section-drive-designer {
   color: var(--bone-dim);
 }
 
-.dld-headline [data-severity='fatal'],
+/* A phone keeps the design's line to one row. */
+@media (max-width: 860px), (max-height: 500px) {
+  .dld-homeless {
+    display: none;
+  }
+}
+
 .dld-verdict[data-severity='fatal'],
 .dld-finding[data-severity='fatal'] small {
   color: var(--dld-bad-ink);
 }
 
-.dld-headline [data-severity='warning'],
 .dld-verdict[data-severity='warning'],
 .dld-finding[data-severity='warning'] small {
   color: var(--warn);
@@ -536,22 +522,23 @@ body.section-drive-designer {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 860px) {
-  /* The shell hides the line under a page's name on a phone; the figures stay, the summary goes. */
-  .engine-name .title-sub:has(> .dld-headline) {
-    display: block;
+/* A laptop: the tool row on one line leaves the car its height, as on the layouts' pages. */
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1599px) {
+  body.section-drive-designer .view-tools {
+    gap: var(--s-2) var(--s-3);
   }
 
-  .dld-summary {
-    display: none;
+  body.section-drive-designer .view-tools .segmented button {
+    padding-inline: 6px;
+    font-size: 13.5px;
   }
 
-  .dld-headline {
-    margin-top: 0;
-    font-size: 12.5px;
-    gap: 2px 10px;
+  body.section-drive-designer .tool-explode-shared input {
+    width: 84px;
   }
+}
 
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dld-chart-col {
     flex: 0 0 320px;
   }

@@ -53,9 +53,30 @@
 }
 
 .cyl-chart {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
+}
+
+.cyl-chart {
+  position: relative;
+}
+
+/* Over the empty corner of the loop: right and high there is neither curve nor axis. */
+.cyl-near {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: auto;
+  min-height: 26px;
+  padding: 2px var(--s-2);
+  font-size: 13px;
+}
+
+.cyl-near[aria-pressed='true'] {
+  background: var(--bone);
+  color: var(--petrol-deep);
 }
 
 .cyl-chart-angle {
@@ -68,6 +89,17 @@
 
 .cyl-chart-angle canvas {
   cursor: ew-resize;
+}
+
+/* Over the angle chart, on the side the pressure has left. */
+.cyl-zoom {
+  position: absolute;
+  top: 30px;
+  right: 10px;
+  padding: 2px var(--s-2);
+  min-height: 0;
+  height: auto;
+  font-size: 12.5px;
 }
 
 .cyl-result {
@@ -92,29 +124,59 @@
   padding-left: 18px;
 }
 
+/* What the cylinder burns: the two kinds of engine side by side. */
+.cyl-fuels,
+.cyl-control-pair {
+  display: flex;
+}
+
+.cyl-fuels button,
+.cyl-control-pair button {
+  flex: 1 1 0;
+}
+
+.cyl-fuels {
+  margin: var(--s-3) 0;
+}
+
+.cyl-control-pair {
+  margin-top: var(--s-1);
+}
+
+.cyl-aside {
+  margin: var(--s-2) 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
 .cyl-hint {
   margin: var(--s-3) 0;
   font-size: 13.5px;
   color: var(--bone-dim);
 }
 
-.cyl-spark-head {
+.cyl-control {
+  margin-bottom: var(--s-4);
+}
+
+.cyl-control-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: var(--s-2);
   font-size: 16px;
 }
 
-.cyl-spark-head output {
+.cyl-control-head output {
   font-weight: 500;
 }
 
-.cyl-spark-track {
+.cyl-control-track {
   position: relative;
   padding-top: var(--s-2);
 }
 
-.cyl-spark-track input {
+.cyl-control-track input {
   display: block;
   width: 100%;
   height: 24px;
@@ -122,8 +184,20 @@
   accent-color: var(--ignition);
 }
 
-/* The best spark: a tick over the track that points at it. */
-.cyl-spark-mark {
+.cyl-control select {
+  width: 100%;
+  margin-top: var(--s-1);
+  min-height: 34px;
+  padding: 0 var(--s-2);
+  font: inherit;
+  color: var(--bone);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+}
+
+/* The best spark, or the factory's own value: a tick over the track that points at it. */
+.cyl-control-mark {
   position: absolute;
   top: 0;
   width: 0;
@@ -135,49 +209,146 @@
   pointer-events: none;
 }
 
-.cyl-spark-ends {
+/* The sparks that knock: a red line over that end of the track. */
+.cyl-control-loud {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 3px;
+  background: var(--bad);
+  pointer-events: none;
+}
+
+.cyl-control-ends {
   display: flex;
   justify-content: space-between;
   font-size: 12.5px;
   color: var(--bone-dim);
 }
 
-.cyl-spark-best {
-  margin: var(--s-2) 0 var(--s-3);
+.cyl-control-note {
+  margin: var(--s-1) 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
 }
 
-.cyl-table table {
-  width: 100%;
-  border-collapse: collapse;
+.cyl-control-best {
+  margin-top: var(--s-2);
+}
+
+/* The dial of the valves: its ring, and the four events in words. */
+.cyl-dial svg {
+  display: block;
+  width: min(100%, 236px);
+  margin: 0 auto;
+  user-select: none;
+}
+
+.cyl-dial path,
+.cyl-dial-ring {
+  fill: none;
+}
+
+.cyl-dial-cross,
+.cyl-dial-ring {
+  stroke: var(--rule);
+}
+
+.cyl-dial-arc {
+  stroke-width: 9;
+}
+
+.cyl-dial-factory {
+  stroke-width: 3;
+  opacity: 0.55;
+  stroke-dasharray: 2 4;
+}
+
+.cyl-dial-hand {
+  stroke: var(--bone);
+  stroke-width: 2;
+  fill: var(--bone);
+}
+
+.cyl-dial text {
+  font-size: 12px;
+  text-anchor: middle;
+  fill: var(--bone-dim);
+}
+
+.cyl-dial .cyl-dial-overlap {
+  fill: var(--bone);
+}
+
+.cyl-dial-knob {
+  stroke: var(--bone);
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.cyl-dial-knob.focus,
+.cyl-dial-knob.held {
+  stroke: var(--ignition);
+  stroke-width: 4;
+}
+
+.cyl-dial-events {
+  display: grid;
+  gap: var(--s-1);
+  margin: var(--s-2) 0 var(--s-4);
+  font-size: 14.5px;
+}
+
+.cyl-dial-event {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.cyl-dial-event i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.cyl-dial-event output {
+  margin-left: auto;
+  font-weight: 500;
+}
+
+.cyl-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* A step's figures with 'Hear the knock' beside them. */
+.cyl-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.cyl-extra .btn {
+  flex: none;
+}
+
+.cyl-found {
+  margin: 0;
   font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
-.cyl-table th,
-.cyl-table td {
-  padding: var(--s-1) 0 var(--s-1) var(--s-2);
-  border-bottom: 1px solid var(--rule);
-  text-align: right;
-  font-weight: 400;
+.cyl-found:empty {
+  display: none;
 }
 
-.cyl-table td {
-  white-space: nowrap;
-}
-
-.cyl-table tbody th,
-.cyl-table thead td {
-  padding-left: 0;
-  text-align: left;
-  color: var(--bone-dim);
-}
-
-.cyl-table thead th {
-  font-size: 12.5px;
-  color: var(--bone-dim);
-}
-
-.cyl-table td:last-child {
-  color: var(--bone);
+.cyl-result-bad {
+  color: var(--bad);
 }
 
 .cyl-legend i {
@@ -204,7 +375,34 @@
   transform: translateX(-80%);
 }
 
-@media (max-width: 860px) {
+/* The step's card takes the room beside the cylinder, which is narrower than an engine: its figures stand in
+   sight under a subtitle of two rows too (a part throttle, a long name). */
+@media (min-width: 861px) and (min-height: 501px) {
+  .cylinder-mode .demo-card {
+    width: clamp(min(360px, calc(100vw - var(--panel-w) - 36px)), 36vw, 520px);
+    padding-top: var(--s-2);
+  }
+
+  .cylinder-mode .demo-card-head .btn {
+    min-height: 0;
+    padding-block: var(--s-1);
+  }
+
+  .cylinder-mode .demo-card-title {
+    margin-top: 0;
+    line-height: 1.15;
+  }
+
+  .cylinder-mode .demo-card-text {
+    margin-bottom: var(--s-1);
+  }
+
+  .cylinder-mode .demo-card-foot {
+    padding-top: var(--s-1);
+  }
+}
+
+@media (max-width: 860px), (max-height: 500px) {
   .cyl-dash {
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -238,23 +436,31 @@
   }
 
   .cyl-spark-col {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
     flex: 1 0 172px;
     border-left: 1px solid var(--rule);
   }
 
-  .cyl-spark-head {
+  .cyl-spark-col .cyl-control {
+    margin-bottom: var(--s-3);
+  }
+
+  .cyl-spark-col .cyl-control-note {
+    display: none;
+  }
+
+  .cyl-control-head {
     font-size: 14px;
   }
 
-  .cyl-spark-best {
+  .cyl-control-best {
     width: 100%;
-    padding-inline: var(--s-1);
+    height: auto;
+    padding: var(--s-1);
     font-size: 13px;
-  }
-
-  .cyl-result-more {
-    display: none;
+    white-space: normal;
   }
 
   .cyl-tabs {
@@ -262,8 +468,30 @@
     align-self: flex-start;
   }
 
+  .cyl-tabs button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+
+  .cyl-near {
+    display: none;
+  }
+
   .cyl-result {
     font-size: 12.5px;
     line-height: 1.25;
   }
+}
+
+/* The chamber close by stands behind the keys' hint and the end of the page's subtitle, which the fuel and the mixture
+   have made long: bright stems and the cut metal would swallow their thin letters. */
+.cylinder-mode .hint,
+.cylinder-mode .title-sub {
+  text-shadow: 0 0 3px var(--petrol-deep), 0 0 3px var(--petrol-deep), 0 0 6px var(--petrol-deep);
+}
+
+.cylinder-mode .title-sub {
+  color: var(--bone);
+  /* Two even rows end short of the valves, and never inside a unit. */
+  text-wrap: balance;
 }

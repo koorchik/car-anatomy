@@ -135,6 +135,8 @@ export class ElectricTimelineScene implements LayoutScene {
     this.drawn = '';
     this.motors = new MotorVoice(electric!.driveline, stage.model.plan);
     this.play();
+    // With less motion asked for, the run waits for 'Start'.
+    if (this.host.ctx.time.calm) this.playing = false;
   }
 
   leave(): void {
@@ -181,7 +183,7 @@ export class ElectricTimelineScene implements LayoutScene {
 
   /** What a record depends on: the wheel, the lag's owner, the motors and the masses. */
   private key({ electric, cgHeightM, frontShare }: DrivelineSetup, who: Actuator): string {
-    const { lagS, regenG: _none, ...motors } = electric!;
+    const { lagS, regenG: _g, regenKw: _kw, ...motors } = electric!;
     return JSON.stringify([this.wheel, who, who === 'motor' ? lagS : null, motors, cgHeightM, frontShare]);
   }
 

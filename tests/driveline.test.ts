@@ -265,7 +265,7 @@ describe('the adapters', () => {
   });
 
   it("give the coupling car a coupling link and the others their centre, one axle's cars none", () => {
-    expect(twoAxleRecords('toyota-gr-yaris').driveline.link).toMatchObject({ kind: 'coupling', primary: 'front', overspeed: 0.005 });
+    expect(twoAxleRecords('toyota-gr-yaris').driveline.link).toMatchObject({ kind: 'coupling', primary: 'front', overspeed: 0.007 });
     expect(twoAxleRecords('subaru-wrx-sti-va').driveline.link).toMatchObject({ kind: 'centre', centre: { frontShare: 0.41 } });
     expect(twoAxleRecords('toyota-land-cruiser-100').driveline.transfer).toEqual({ high: 1, low: 2.488 });
     expect(oneAxleRecords('civic-type-r-fk8').driveline).toMatchObject({ driven: 'front', link: null, transfer: null, rear: null });

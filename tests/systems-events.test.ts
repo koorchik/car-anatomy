@@ -107,12 +107,12 @@ describe('sparks', () => {
       const at = (systems: SystemsSpec): number => new FuelModel(engine, systems).step(input(engine, { rpm: point.rpm, load: 1, pressureRatio: 2 })).advance;
       return { shown: at(s), typical: at({ ...s, breathing: undefined }), retard: point.knockRetard };
     };
-    // Race fuel and little compression: no knock, so nothing holds the spark back for it.
-    const calm = advance(8.5, 'race');
+    // Methanol and little compression: no knock, so nothing holds the spark back for it.
+    const calm = advance(8.5, 'methanol');
     expect(calm.retard).toBe(0);
     expect(calm.shown).toBeGreaterThan(calm.typical);
-    // The same boost on pump petrol: later than on race fuel by what the model found, and by no more.
-    const knocking = advance(10, 'ai95');
+    // The same boost on pump petrol: later than on methanol by what the model found, and by no more.
+    const knocking = advance(9, 'ai95');
     expect(knocking.retard).toBeGreaterThan(0);
     expect(calm.shown - knocking.shown).toBeCloseTo(knocking.retard, 0);
   });

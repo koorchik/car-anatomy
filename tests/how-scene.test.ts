@@ -15,7 +15,8 @@ const { PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
 const { HowLive, isLive } = await import('../src/ui/how/live.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
-const { drawnTriangles, PHONE_TRIANGLES, showStep, stepBox } = await import('../src/ui/how/places.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
+const { showStep, stepBox } = await import('../src/ui/how/places.ts');
 
 const BUDGET = { meshes: 450, calls: 600 };
 
@@ -49,7 +50,7 @@ describe.each(HOW_STEPS.map((step) => [step.id, step] as const))('step %s', (id,
   it('lights what its card speaks of and gives the light back', () => {
     const light = showStep(model, step, false);
     // The drop is seen in the cylinder itself, and the gearbox in focus is its own subject.
-    if (id !== 'fuel' && id !== 'gears' && id !== 'whole') expect(count().lit).toBeGreaterThan(0);
+    if (id !== 'fuel' && id !== 'gears') expect(count().lit).toBeGreaterThan(0);
     light?.dispose();
     model.glowPower(false);
     expect(count().lit).toBe(0);
@@ -76,10 +77,10 @@ describe('another view chosen on a step', () => {
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const scene = new HowScene({ stage, view: { mode: 'xray' } } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
-  scene.layout(true);
+  scene.layout(true, true);
   scene.enter(false);
 
-  it('draws the clutch’s disc on its own step only, and the lift under the first six', () => {
+  it('draws the clutch’s disc on its own step only, and the lift under the first six and the whole car', () => {
     const drawn = (id: string): boolean => {
       let on = false;
       scene.model.group.traverseVisible((o) => (on ||= o.userData.part === id));
@@ -88,7 +89,7 @@ describe('another view chosen on a step', () => {
     for (const step of HOW_STEPS) {
       scene.show(step, 0);
       expect(drawn('car.clutch-disc'), step.id).toBe(step.id === 'clutch');
-      expect(stage.extras instanceof THREE.Group && stage.extras.children.some((o) => o.visible), step.id).toBe(isLive(step.id));
+      expect(stage.extras instanceof THREE.Group && stage.extras.children.some((o) => o.visible), step.id).toBe(isLive(step.id) || step.id === 'whole');
     }
   });
 
