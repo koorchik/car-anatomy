@@ -663,6 +663,15 @@ body.section-car .dash > .car-dash-extra {
   border-color: var(--bone);
 }
 
+.drive-surface {
+  margin-top: 6px;
+}
+
+.drive-surface button {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
 .drive-mine[hidden] {
   display: none;
 }

@@ -9,7 +9,7 @@
 
 import type { Chassis } from '../../suspension/chassis.ts';
 import { SpeedController } from '../../suspension/driver.ts';
-import type { FreeCar } from '../../suspension/free-car.ts';
+import type { FreeCar, FreeCarOptions } from '../../suspension/free-car.ts';
 import { freeCarOf } from '../../suspension/own-tyres.ts';
 import { LINEAR_RANGE_G } from '../../suspension/skidpad.ts';
 import { G } from '../../vehicle/constants.ts';
@@ -76,9 +76,9 @@ export class SlowSteerRun {
   private steps = 0;
   private ended = false;
 
-  /** `ratio`: the steering wheel's turn over the front wheels'. */
-  constructor(chassis: Chassis, ratio: number) {
-    this.car = freeCarOf(chassis);
+  /** `ratio`: the steering wheel's turn over the front wheels'. `on`: tyres and rolling radii other than the chassis's own. */
+  constructor(chassis: Chassis, ratio: number, on: Pick<FreeCarOptions, 'tyre' | 'radius'> = {}) {
+    this.car = freeCarOf(chassis, on);
     this.car.place(0, 0, 0, RULE_SPEED, 0);
     this.rate = SLOW_STEER_RATE / ratio;
   }
