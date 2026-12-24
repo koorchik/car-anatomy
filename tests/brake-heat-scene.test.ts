@@ -26,7 +26,8 @@ import { clampHeat, descentMaxKmh, factoryHeat, heatControls, heatFromQuery, hea
 import { failureCard, fluidPeak, heatFigures, highest, phaseText, pulseFigures, soakCard } from '../src/ui/brakes/heat-words.ts';
 import { brakesB, brakesOn, pageBase, pageOptions, withOption } from '../src/ui/brakes/page-brakes.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
-import { readChanges, tyresOf, writeChanges } from '../src/ui/brakes/setup.ts';
+import { readChanges, writeChanges } from '../src/ui/brakes/setup.ts';
+import { tyresOf } from '../src/ui/brakes/tyre-list.ts';
 import { TEST_CIRCUIT, buildTrack } from '../src/vehicle/track.ts';
 import { DESIGNER_TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 

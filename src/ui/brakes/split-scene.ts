@@ -26,7 +26,7 @@ import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import { cardReachPx, type SceneHost } from './scene.ts';
-import { tyresOf } from './setup.ts';
+import { tyresOf } from './tyre-list.ts';
 import { SplitChart, splitChartHtml } from './split-chart.ts';
 import { LANE_HALF_M, SplitPlayback, stills } from './split-playback.ts';
 import { clampSplit, lateQuery, LATE_HANDS, onRoadOf, otherHands, SPLIT_RANGES, splitFactory, splitFromQuery, splitKmhMax, splitQuery, splitRequest, steeringRatioOf, type SplitNumber, type SplitSetup } from './split-setup.ts';

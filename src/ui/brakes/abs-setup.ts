@@ -10,7 +10,8 @@ import type { StopRequest } from '../../data/brake-stops.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { brakesOn, pageBase } from './page-brakes.ts';
-import { readChanges, tyresOf, writeChanges } from './setup.ts';
+import { readChanges, writeChanges } from './setup.ts';
+import { tyresOf } from './tyre-list.ts';
 
 export const ABS_WHEELS = ['front', 'rear'] as const;
 export type AbsWheel = (typeof ABS_WHEELS)[number];

@@ -18,11 +18,12 @@ import { brakesOf } from '../../data/brake-records.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
-import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import { brakesOn, editOnPage, pageBase } from './page-brakes.ts';
+import { tyresOf } from './tyre-list.ts';
 
 export interface BrakeSetup {
   brakes: BrakeDesign;
@@ -37,9 +38,6 @@ export interface BrakeSetup {
 export const BOOT_KG = { min: 0, max: 200, step: 10 } as const;
 /** The front share a slider offers, as far as the rear pistons that make it can be built. */
 export const SHARE_RANGE = { min: 0.4, max: 0.95, step: 0.005 } as const;
-
-/** The tyres a page offers: the shared ones, and its own car's when they are of another kind. */
-export const tyresOf = (own: TyreId): readonly TyreId[] => (TYRE_IDS.includes(own) ? TYRE_IDS : [own, ...TYRE_IDS]);
 
 /** The page's car as made, on a dry road. */
 export const factorySetup = (car: string, page: PageBalance): BrakeSetup => ({ brakes: pageBase(car), ebd: false, bootKg: 0, tyre: page.tyre, surface: 'dry' });

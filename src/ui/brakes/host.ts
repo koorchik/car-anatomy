@@ -19,7 +19,7 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.brakes;
 
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
-  catalogue: () => withDictionaries(['brakes', 'brakes-designer', 'drivetrains', 'driveline-overlays', 'lubrication', 'brakes-abs'], () => import('./section.ts')).then((m) => new m.BrakePages()),
+  catalogue: () => withDictionaries(['brakes', 'drivetrains', 'driveline-overlays', 'lubrication', 'brakes-abs'], () => import('./section.ts')).then((m) => new m.BrakePages()),
   stop: () => withDictionaries(['brakes', 'brakes-stop', 'drivetrains', 'lubrication'], () => import('./stop/page.ts')).then((m) => new m.StopPage()),
   designer: () => withDictionaries(['brakes', 'brakes-designer', 'brakes-corner', 'brake-drum', 'drivetrains', 'driveline-overlays', 'lubrication', 'engines', 'presets'], () => import('./designer/page.ts')).then((m) => new m.BrakeDesignerPage()),
 };

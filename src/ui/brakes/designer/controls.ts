@@ -17,7 +17,7 @@ import type { RouteTarget } from '../../../shell/router.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { DESIGNER_WORDS, designerActionsRow } from '../../widgets/designer-actions.ts';
-import { tyresOf } from '../setup.ts';
+import { tyresOf } from '../tyre-list.ts';
 import { surfaceName } from '../words.ts';
 import { controlRow, make, nothing, option, type ControlRow, type DesignValue, type RowHost } from './control-rows.ts';
 import { effectsHtml } from './figures.ts';

@@ -11,7 +11,7 @@ import { carBodyById } from '../../../data/car-bodies.ts';
 import type { RouteTarget } from '../../../shell/router.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../../vehicle/surface.ts';
 import type { TyreId } from '../../../vehicle/vehicle.ts';
-import { tyresOf } from '../setup.ts';
+import { tyresOf } from '../tyre-list.ts';
 
 /** Where the visitor's design is kept between visits. */
 export const STORAGE_KEY = 'car-anatomy.brake-design';

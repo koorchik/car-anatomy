@@ -128,4 +128,6 @@ export const BRAKES_SERVO_EN: Dictionary = {
   'з μ {n}': 'from μ {n}',
   'Самопідсилення C*': 'Self-servo C*',
   'Момент на колесі': 'Torque at the wheel',
+  'Барабан': 'Drum',
+  'ніколи': 'never',
 };

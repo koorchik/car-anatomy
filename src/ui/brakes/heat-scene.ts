@@ -38,7 +38,7 @@ import { endName, failureCard, fluidPeak, gearName, heatFigures, heatNotesHtml, 
 import type { SceneBody } from './lazy-scene.ts';
 import type { PedalCurve, SceneDemo, SceneHost } from './scene.ts';
 import { brakesOn } from './page-brakes.ts';
-import { tyresOf } from './setup.ts';
+import { tyresOf } from './tyre-list.ts';
 import { esc, inG, num } from './words.ts';
 import './heat.css';
 

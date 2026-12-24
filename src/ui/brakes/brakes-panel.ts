@@ -218,10 +218,10 @@ export class BrakesPanel {
     );
   }
 
-  /** What was changed in another scene stays on the car, and has little or nothing to say in this one. */
+  /** What was changed in another scene stays on the car, and has no row in this one. */
   private writeOthers(): void {
     const { design, scene, scenes, sceneName } = this.state;
     const list = elsewhere(design, scene, scenes);
-    this.others.textContent = list.length ? t('Змінено також: {list}. Тут цього майже не видно.', { list: list.map(({ key, scene: at }) => `${fullName(key)} (${sceneName(at)})`).join(', ') }) : '';
+    this.others.textContent = list.length ? t('Змінено також: {list}. У дужках сцена, де це міняють.', { list: list.map(({ key, scene: at }) => `${fullName(key)} (${sceneName(at)})`).join(', ') }) : '';
   }
 }

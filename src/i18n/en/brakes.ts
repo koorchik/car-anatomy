@@ -341,7 +341,7 @@ export const BRAKES_EN: Record<string, string> = {
   'Повзунок міняє поршні задніх гальм': 'The slider changes the pistons of the rear brakes',
   'Регулятор стримує задні гальма від {g}.': 'The valve holds the rear brakes back from {g}.',
   'Задні гальма стримує пружина біля педалі: вона діє від найлегшого натиску, тож уже врахована в частці.': 'A spring by the pedal holds the rear brakes back: it acts from the lightest press, so the share already has it in.',
-  'Змінено також: {list}. Тут цього майже не видно.': 'Also changed: {list}. It hardly shows here.',
+  'Змінено також: {list}. У дужках сцена, де це міняють.': 'Also changed: {list}. In brackets is the scene where it is set.',
   'стандартні диски GT4': 'the GT4’s standard rotors',
   'як на моделі сайту': 'as on the site’s model',
   'як у цього авто': 'as in this car',

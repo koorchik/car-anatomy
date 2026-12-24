@@ -40,7 +40,8 @@ import { balanceNotesHtml } from './balance-notes.ts';
 import { comparePlace, showCompared } from './compare.ts';
 import { cardReachPx, type BrakeScene, type SceneDemo, type SceneHost } from './scene.ts';
 import { narrowStage } from '../../shell/phone.ts';
-import { BOOT_KG, factorySetup, loadedCar, pageShare, setupFromQuery, setupQuery, splitOf, tyresOf, type BrakeSetup } from './setup.ts';
+import { BOOT_KG, factorySetup, loadedCar, pageShare, setupFromQuery, setupQuery, splitOf, type BrakeSetup } from './setup.ts';
+import { tyresOf } from './tyre-list.ts';
 import { axleName, inG, num, pct, surfaceName } from './words.ts';
 
 /** The pedal at the floor asks for this, g: past what any road tyre holds, as a car without ABS would lock its wheels [illustration]. */

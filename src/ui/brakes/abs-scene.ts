@@ -33,7 +33,7 @@ import { absNotesHtml, compareText, kJ, leftKmh, nowCard } from './abs-words.ts'
 import { comparePlace, showCompared } from './compare.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import { cardReachPx, SCENE_ATTR, type PedalCurve, type SceneDemo, type SceneHost } from './scene.ts';
-import { tyresOf } from './setup.ts';
+import { tyresOf } from './tyre-list.ts';
 import { StopClock } from './stop-clock.ts';
 import { StopRunner } from './stop-runner.ts';
 import { num, pct, surfaceName } from './words.ts';

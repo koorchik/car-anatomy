@@ -117,12 +117,12 @@ type Field = CarKey | AxleKey | DesignKey;
 
 /**
  * What of the brakes moves something a scene shows, in the panel's order (tests/brake-panel.test.ts holds each to it). What a
- * scene does not list has no effect there: the cold algebra of the balance does not care how thick a disc is.
+ * scene does not list says little or nothing there: the cold algebra of the balance does not care how thick a disc is.
  */
 export const SCENE_FIELDS: Readonly<Record<BrakeSceneId, readonly Field[]>> = {
   balance: ['outerMm', 'pistons', 'boreMm', 'pad', 'shoes', 'lining', 'drumMm', 'cylinderMm', 'limiter', 'limiterBar'],
   press: ['outerMm', 'calliper', 'pistons', 'boreMm', 'pad', 'shoes', 'lining', 'drumMm', 'cylinderMm', 'booster', 'boosterGain', 'circuits', 'limiter', 'limiterBar'],
-  heat: ['outerMm', 'thicknessMm', 'vanes', 'face', 'material', 'pad', 'drumMm', 'lining', 'fluid', 'waterPct', 'ducts'],
+  heat: ['outerMm', 'thicknessMm', 'vanes', 'face', 'material', 'pad', 'shoes', 'drumMm', 'lining', 'fluid', 'waterPct', 'ducts'],
   abs: ['boreMm', 'pad', 'abs'],
   'mu-split': ['abs', 'yawDelay', 'selectLow'],
   servo: ['shoesR', 'drumMmR', 'pivotMmR', 'cylinderMmR'],
@@ -144,7 +144,7 @@ const spanOf = (d: BrakeDesign, key: Parameters<typeof paramRange>[1]): number =
   return max - min;
 };
 
-/** Changed fields that the scene shown says nothing of, each with a scene of the page that does. */
+/** Changed fields that the scene shown has no row for, each with a scene of the page that does. */
 export function elsewhere(d: BrakeDesign, scene: BrakeSceneId, scenes: readonly BrakeSceneId[]): ReadonlyArray<{ key: DesignKey; scene: BrakeSceneId }> {
   const here = new Set(SCENE_FIELDS[scene].flatMap(keysOf));
   return (Object.keys(brakesPatch(d)) as DesignKey[]).flatMap((key) => {

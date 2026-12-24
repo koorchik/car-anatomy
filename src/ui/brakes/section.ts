@@ -21,7 +21,7 @@ import { dashHeight } from '../widgets/dash-size.ts';
 import { demoCardCover, demoModelCover } from '../widgets/demo-cover.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
-import { BrakesPanel } from './brakes-panel.ts';
+import type { BrakesPanel } from './brakes-panel.ts';
 import type { DemoAct } from './demo-act.ts';
 import { DemoPlayer, type DemoStage } from './demo-player.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
@@ -78,7 +78,9 @@ export class BrakePages implements SceneHost, DemoStage {
   private covered = '';
   private homedFor: FreezeOptions | null = null;
   private recording: { timer: number; query: Record<string, string | null> } | null = null;
-  private panel!: BrakesPanel;
+  /** Its rows and their words are the designer's, and come after the first scene has asked for its own. */
+  private panel: BrakesPanel | null = null;
+  private panelComing = false;
   /** The brakes of a demonstration's step, over the visitor's own, which stay in the address. */
   private worn: BrakeDesign | null = null;
   /** The visitor's design, read once for an address. */
@@ -101,13 +103,6 @@ export class BrakePages implements SceneHost, DemoStage {
         slots.dash.add(col);
       }
     }
-    this.panel = new BrakesPanel(this.el('brk-brakes'), {
-      edit: (design) => this.change((query) => ({ b: brakesB(design, query.b) })),
-      asMade: () => this.change(asMadeQuery),
-      remember: (on) => this.change((query) => ({ b: on ? rememberedB(query) : forgottenB(query) })),
-      compare: (on) => this.change((query) => ({ b: comparedB(query, on) })),
-      href: (to) => ctx.router.href(to),
-    });
     for (const scene of this.scenes.values()) scene.mount(this);
     ctx.keys.bind(BRAKE_KEY_CONTEXTS[0], this.keys);
     ctx.view.onChange((mode) => {
@@ -269,9 +264,29 @@ export class BrakePages implements SceneHost, DemoStage {
     this.scene.open(this.query);
   }
 
+  private loadPanel(): void {
+    if (this.panelComing) return;
+    this.panelComing = true;
+    withDictionaries(['brakes-designer'], () => import('./brakes-panel.ts')).then(
+      ({ BrakesPanel }) => {
+        this.panel = new BrakesPanel(this.el('brk-brakes'), {
+          edit: (design) => this.change((query) => ({ b: brakesB(design, query.b) })),
+          asMade: () => this.change(asMadeQuery),
+          remember: (on) => this.change((query) => ({ b: on ? rememberedB(query) : forgottenB(query) })),
+          compare: (on) => this.change((query) => ({ b: comparedB(query, on) })),
+          href: (to) => this.ctx.router.href(to),
+        });
+        this.showBrakes();
+      },
+      // A chunk the network lost is asked for again when the brakes are shown next.
+      () => (this.panelComing = false),
+    );
+  }
+
   /** The panel's brakes as they are now. */
   private showBrakes(): void {
     const { page, scene } = this;
+    if (!this.panel) return this.loadPanel();
     this.panel.show({
       page, scene: scene.id, scenes: scenesHere(page.id), sceneName: (id) => sceneModule(id)!.label(), design: this.brakes, query: this.query, demo: this.worn !== null,
     });
