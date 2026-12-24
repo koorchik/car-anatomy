@@ -297,15 +297,14 @@ const FIT_STEPS = 3;
 
 /**
  * Keeps a line that does not wrap on its one line: a size or more smaller where it is wider than the block, and, where
- * even that is not enough, in two rows (`wraps`) or cut with its whole text in the tooltip. A line that may wrap (a phone's) is never wider.
+ * even that is not enough, in two rows (regions.css, the line under a catalogue page’s name) or cut with its whole text
+ * in the tooltip. A line that may wrap (a phone’s) is never wider.
  */
-function fitLine(line: HTMLElement | null, wraps = false): void {
+function fitLine(line: HTMLElement | null): void {
   if (!line) return;
   const over = (): boolean => line.scrollWidth > line.clientWidth + 1;
   line.removeAttribute('data-fit');
   for (let step = 1; step <= FIT_STEPS && over(); step++) line.dataset.fit = String(step);
-  // The longest names in the smallest size still: a second row rather than a name without its end.
-  if (wraps && over()) line.dataset.fit = 'wrap';
   if (over()) line.title = line.textContent ?? '';
   else line.removeAttribute('title');
 }
@@ -531,7 +530,7 @@ export class TitleBlock {
     if (this.el.hidden) return;
     fitSteps(this.el, this.stepNames);
     fitLine(this.el.querySelector('h1'));
-    fitLine(this.el.querySelector('.title-sub'), true);
+    fitLine(this.el.querySelector('.title-sub'));
     const rows = this.el.querySelectorAll<HTMLElement>('.variant-chips, .action-chips');
     for (const chips of rows) foldRow(chips);
     // A screen turned, or a window made as narrow as a phone's: the row that scrolls now starts from its first chip, and

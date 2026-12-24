@@ -65,7 +65,7 @@ const PAGES: PagePath[] = [
   { id: 'forces', label: 'сили й фази', exists: ENGINES, modules: [ENGINES, 'src/ui/balance-panel.ts', VALVES], limit: { uk: 502.4, en: 559.2 } },
   { id: 'sump', label: 'олива на треку', exists: ENGINES, modules: ['src/ui/sump/first-text.ts', ENGINES, 'src/ui/sump/sump-page.ts', LAYERS], limit: { uk: 730.5, en: 822.1 } },
   { id: 'cylinder', label: 'усередині циліндра', exists: 'src/ui/cylinder/cylinder-page.ts', modules: ['src/ui/cylinder/first-text.ts', ENGINES, 'src/ui/cylinder/cylinder-page.ts'], limit: { uk: 569.2, en: 655.5 } },
-  { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/first-text.ts', 'src/ui/gearboxes/pages.ts'], limit: { uk: 527.5, en: 605.2 } },
+  { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/first-text.ts', 'src/ui/gearboxes/pages.ts'], limit: { uk: 527.7, en: 605.4 } },
   { id: 'gearbox-car', label: 'коробка в авто', exists: 'src/ui/gearboxes/car-mode.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/car-mode.ts'], limit: { uk: 679.3, en: 757.7 } },
   // A gearbox page with a section of its own (src/ui/gearboxes/own-pages.ts) comes after the gearboxes' host, which holds the manual pages.
   { id: 'automatic', label: 'автомат', exists: 'src/ui/gearboxes/automatic/section.ts', modules: ['src/ui/gearboxes/automatic/first-text.ts', 'src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/automatic/section.ts'], limit: { uk: 682.2, en: 772.4 } },
@@ -82,7 +82,7 @@ const PAGES: PagePath[] = [
   { id: 'pair-motion', label: 'дві схеми в русі', exists: 'src/ui/drivetrains/pair/motion.ts', modules: ['src/ui/drivetrains/pair/motion.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 773.1, en: 883.4 } },
   { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/first-text.ts', 'src/ui/suspensions/section.ts'], limit: { uk: 488.9, en: 574 } },
   { id: 'suspension-handling', label: 'поворот на швидкості', exists: 'src/ui/suspensions/scene-chunks.ts', modules: ['src/ui/suspensions/first-text.ts', 'src/ui/suspensions/section.ts', 'src/ui/suspensions/handling-scene.ts'], limit: { uk: 558.1, en: 657.6 } },
-  { id: 'suspension-steering', label: 'кермо', exists: 'src/ui/suspensions/scene-chunks.ts', modules: ['src/ui/suspensions/first-text.ts', 'src/ui/suspensions/section.ts', 'src/ui/suspensions/steering-scene.ts'], limit: { uk: 516.7, en: 618.7 } },
+  { id: 'suspension-steering', label: 'кермо', exists: 'src/ui/suspensions/scene-chunks.ts', modules: ['src/ui/suspensions/first-text.ts', 'src/ui/suspensions/section.ts', 'src/ui/suspensions/steering-scene.ts'], limit: { uk: 516.7, en: 619 } },
   { id: 'suspension-designer', label: 'конструктор підвіски', exists: 'src/ui/suspension-designer/page.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspension-designer/page.ts'], limit: { uk: 575.3, en: 679.4 } },
   { id: 'tyres', label: 'шини', exists: 'src/ui/tyres/section.ts', modules: ['src/ui/tyres/first-text.ts', 'src/ui/tyres/section.ts', 'src/ui/tyres/host.ts'], limit: { uk: 369.8, en: 387.6 } },
   { id: 'tyres-attack', label: 'шини на час', exists: 'src/ui/tyres/attack-page.ts', modules: ['src/ui/tyres/attack-first-text.ts', 'src/ui/tyres/attack-page.ts', 'src/ui/tyres/host.ts'], limit: { uk: 394.2, en: 414.9 } },

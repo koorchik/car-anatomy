@@ -940,8 +940,8 @@ export class Shell {
     return {
       bounds: { left: insets.left, right: window.innerWidth - insets.right, top: Math.max(topBar.offsetHeight, cover?.top ?? 0), bottom: window.innerHeight - Math.max(dashH, cover?.bottom ?? 0) },
       over: over.filter((b) => b.right > b.left && b.bottom > b.top),
+      clear: clearOfWords,
       ...(toolsUnfolded({ width: window.innerWidth, height: window.innerHeight }) ? { mostBack: clearOfWords ? CLEAR_BACK : DESKTOP_BACK } : {}),
-      ...(clearOfWords ? { clear: true } : {}),
     };
   }
 

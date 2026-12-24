@@ -3,7 +3,7 @@
 import { DESIGN_ENGINES } from '../data/design-engines.ts';
 import { ENGINE_VARIANTS } from '../data/engine-variants.ts';
 import { CATALOGUE, engineById } from '../data/engines.ts';
-import { knowNameAround, knowNames } from '../i18n/site-names.ts';
+import { knowNames } from '../i18n/site-names.ts';
 import { t } from '../i18n/t.ts';
 import { resolveDesign } from './constraints.ts';
 import { DEFAULT_DESIGN, isRotary, type ChargerKind, type Design, type DesignLayout, type DesignPatch, type Muffler } from './design.ts';
@@ -77,8 +77,8 @@ const catalogueNames = new Set([
   ...DESIGN_ENGINES.map((e) => e.facts.name),
 ]);
 
-knowNames([...catalogueNames, t('Випадковий двигун')]);
-knowNameAround((t) => t('Мій {name}, змінений'), catalogueNames);
+knowNames(new Set([t('Випадковий двигун')]));
+knowNames(catalogueNames, (t, name) => t('Мій {name}, змінений', { name }));
 
 /** A changed engine is no longer the car's own, so a name out of the catalogue says so; the visitor's own name stays. */
 export const changedName = (name: string): string => (catalogueNames.has(name) ? t('Мій {name}, змінений', { name }) : name);
@@ -133,7 +133,7 @@ export interface DesignPreset {
 }
 
 const make = (over: DesignPatch & { name: string }): (() => Design) => {
-  knowNames([over.name]);
+  knowNames(new Set([over.name]));
   return () => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
 };
 

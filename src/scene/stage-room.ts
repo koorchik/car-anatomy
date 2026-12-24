@@ -23,7 +23,7 @@ export interface StageRoom {
   /** How many times farther the camera may go for a place at most: in a desktop's window a model keeps its size, and the words lie over a little more of it. */
   mostBack?: number;
   /** The words keep off the model all but a hair, and the camera would rather step back than leave them on it (CLEAR). */
-  clear?: boolean;
+  clear?: boolean | undefined;
 }
 
 /** How the camera sees the points: through a window this size, from this far. */

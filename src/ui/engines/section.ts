@@ -313,7 +313,7 @@ export class EnginesSection implements Section {
     return {
       ...(title && title.height > 0 ? { cover: { top: Math.round(title.bottom) } } : {}),
       // A designed engine may be a small one, and the title's lines lie over the top of it.
-      ...(this.onDesigner ? { clearOfWords: true } : {}),
+      clearOfWords: this.onDesigner,
       right: this.onDesigner || this.sump.on ? PANEL_RIGHT_W : 400,
       left: this.onDesigner ? PANEL_LEFT_W : 0,
       dash: !this.sump.on && this.features.dyno?.isActive ? this.features.dyno.dashHeight(viewport.small) : dashHeight(212, viewport.small),

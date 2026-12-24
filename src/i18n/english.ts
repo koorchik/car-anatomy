@@ -9,6 +9,12 @@ export type Dictionary = Readonly<Record<string, string>>;
 /** Every registered translation, read by t(). */
 export const ENGLISH: Record<string, string> = {};
 
+/** Names the site gives its own engines and designs, in the source language and in English (site-names.ts). */
+export const SITE_NAMES: Array<[source: string, english: string]> = [];
+
+/** A design's name in a link (the source language, 0) and on the page (1), each from the other; a typed one as it is. */
+export const siteName = (name: string, to: 0 | 1): string => SITE_NAMES.find((pair) => pair[1 - to] === name)?.[to] ?? name;
+
 const registered = new Set<string>();
 
 /** Adds a dictionary under its name. The same name twice adds it once. */
