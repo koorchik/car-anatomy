@@ -8,6 +8,7 @@ import { buildLoad, requireLoad } from '../engine/load-registry.ts';
 import { EngineSim, type EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { ValveState } from '../engine/valve-control.ts';
+import { continueFrame } from '../vehicle/frame-continue.ts';
 import type { LadderRung } from './load-ladder.ts';
 import type { LoadMethod } from './process-meter.ts';
 import { synthConfig, type ListenPosition, type SynthConfig } from './synth-config.ts';
@@ -43,29 +44,6 @@ export interface DriveSnapshot {
    * more (AudioContext.getOutputTimestamp). Above 0 the output lost blocks, which is heard as crackle.
    */
   audioLag?: number;
-}
-
-/**
- * Beyond a turn plus this long of the coordinate's own motion, s, the shown angles jump to the reported ones instead of
- * easing: another car on the crank, or frames far apart. Ordinary jitter of the reports stays well inside it.
- * @source sound/numerics
- */
-const SNAP_S = 0.1;
-
-/** A frame continued toward the reported one: angles move on by their speeds and ease toward where they should be. @source sound/numerics */
-function continueAngles(shown: Float64Array, at: Float64Array, speed: Float64Array, age: number, dt: number): void {
-  const ahead = Math.min(age, 0.1);
-  for (let k = 0; k < shown.length; k++) {
-    if (Math.abs(at[k]! + speed[k]! * ahead - shown[k]!) <= 2 * Math.PI + Math.abs(speed[k]!) * SNAP_S) continue;
-    // All of them at once, so the members (P·φ) stay in mesh.
-    for (let j = 0; j < shown.length; j++) shown[j] = at[j]! + speed[j]! * ahead;
-    return;
-  }
-  for (let k = 0; k < shown.length; k++) {
-    const predicted = at[k]! + speed[k]! * ahead;
-    shown[k] = shown[k]! + speed[k]! * dt;
-    shown[k] = shown[k]! + (predicted - shown[k]!) * 0.25;
-  }
 }
 
 /** Short synthetic room so the engine isn't heard in a vacuum. @source sound/output-chain */
@@ -519,54 +497,7 @@ export class Drive {
 
   /** The shown frame of the load from the one reported `age` s ago (or from the local copy, age 0). */
   private continueFrame(at: LoadFrame | undefined, age: number, dt: number): void {
-    const shown = this.shownFrame;
-    if (!at) {
-      this.shownFrame = null;
-      return;
-    }
-    if (!shown || shown.phi.length !== at.phi.length) {
-      // Another car, or the first frame: from where it is now.
-      const ahead = Math.min(age, 0.1);
-      this.shownFrame = {
-        ...at,
-        phi: at.phi.map((v, k) => v + at.phiDot[k]! * ahead),
-        phiDot: Float64Array.from(at.phiDot),
-        wheelAngle: at.wheelAngle.map((v, k) => v + at.wheelOmega[k]! * ahead),
-      };
-      return;
-    }
-    continueAngles(shown.phi, at.phi, at.phiDot, age, dt);
-    continueAngles(shown.wheelAngle, at.wheelAngle, at.wheelOmega, age, dt);
-    shown.phiDot.set(at.phiDot);
-    shown.wheelOmega = at.wheelOmega;
-    shown.wheelRadius = at.wheelRadius;
-    shown.speed = at.speed;
-    shown.distance = at.distance;
-    shown.accel = at.accel;
-    shown.time = at.time;
-    shown.gear = at.gear;
-    shown.selected = at.selected;
-    shown.lever = at.lever;
-    shown.shift = at.shift;
-    shown.clutch = at.clutch;
-    shown.clutchSlip = at.clutchSlip;
-    shown.brake = at.brake;
-    shown.clutchC = at.clutchC;
-    shown.clutchJ = at.clutchJ;
-    shown.driveNm = at.driveNm;
-    shown.blip = at.blip;
-    shown.crunchHz = at.crunchHz;
-    shown.crunches = at.crunches;
-    shown.auto = at.auto;
-    shown.dct = at.dct;
-    shown.driveline = at.driveline;
-    shown.brakes = at.brakes;
-    shown.tyres = at.tyres;
-    shown.body = at.body;
-    shown.launch = at.launch;
-    shown.mode = at.mode;
-    shown.straight = at.straight;
-    shown.lap = at.lap;
+    this.shownFrame = at ? continueFrame(this.shownFrame, at, age, dt) : null;
   }
 
   /** The audio clock against the wall clock over windows of a second or more (DriveSnapshot.audioLag). */
