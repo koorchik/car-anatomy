@@ -48,7 +48,7 @@ export const TYRES_ATTACK_EN: Dictionary = {
   'Скільки кіл на час': 'Timed laps',
   'Темп': 'Pace',
   'Шини зараз': 'The tires now',
-  'Що вийшло': 'What came out',
+  'Що вийшло': 'What came of it',
   'Те саме місце кола': 'The same place on the lap',
   'Авто цілком: крен, підвіска й олива': 'The whole car: roll, suspension and oil',
   'Швидкість програвання': 'Playback speed',
