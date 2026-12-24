@@ -23,6 +23,7 @@ import { t } from '../../i18n/t.ts';
 import { SYNCHRO_HOME, SynchroModel, type SynchroFrame } from '../../scene/gearbox/synchro-model.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { Stage } from '../../scene/stage.ts';
+import { Degrees, Hertz, Newtons, RadPerS, RPM_PER_RAD_S, Seconds } from '../../shared/units.ts';
 import type { TimeControl } from '../../shell/section.ts';
 
 /** Engine speed at the start of the lab's upshift, rpm (the research example's 6000 rpm, §4.2). */
@@ -33,7 +34,6 @@ export const LAB_SLOWDOWN = [0.1, 0.02, 0.005, 0.001] as const;
 const MAX_FORCE = 3 * SHIFT_FORCE_N.normal;
 /** A step's stretch ends, holds this long on screen, s, and starts again. */
 const HOLD_S = 0.8;
-const RPM = 30 / Math.PI;
 const TAU = Math.PI * 2;
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -57,15 +57,15 @@ export function labCase(box: Gearbox, s: LabSettings): SynchroLabCase | null {
   const to = s.direction === 'up' ? '3' : '2';
   const loose = looseGearRatio(box, to);
   if (i2 === null || i3 === null || !loose) return null;
-  const def: SynchroDef = { ...LAB_SYNCHRO, chamfer: s.roof / 2, coneHalfAngle: s.cone };
-  const out = LAB_RPM / RPM / i2;
+  const def: SynchroDef = { ...LAB_SYNCHRO, chamfer: Degrees(s.roof / 2), coneHalfAngle: Degrees(s.cone) };
+  const out = LAB_RPM / RPM_PER_RAD_S / i2;
   return {
     def,
-    forceN: s.forceN,
+    forceN: Newtons(s.forceN),
     inputInertia: inputSideInertia(box, discInertia()),
     ratio: loose.ratio,
-    outputOmega: (out * (s.direction === 'up' ? i3 : i2)) / loose.ratio,
-    inputOmega: out * (s.direction === 'up' ? i2 : i3),
+    outputOmega: RadPerS((out * (s.direction === 'up' ? i3 : i2)) / loose.ratio),
+    inputOmega: RadPerS(out * (s.direction === 'up' ? i2 : i3)),
     spinLoss: MANUAL_SPIN_LOSS,
     dragScale: s.cold ? COLD_OIL_DRAG : 1,
   };
@@ -264,7 +264,7 @@ export class SynchroLab {
     }
     const pitch = TAU / c.def.dogTeeth;
     const home = at(r.starts.engage, r.length * r.dt);
-    const k = labFrame(r, home);
+    const k = labFrame(r, Seconds(home));
     const shift = -angle[k]! + Math.round(angle[k]! / pitch) * pitch;
     for (let i = 0; i < r.length; i++) angle[i]! += shift;
     this.gearAngle = angle;
@@ -388,7 +388,7 @@ export class SynchroLab {
     }
     time.clock(this.time);
     this.el('gbx-lab-quiet').hidden = !slowed;
-    const i = labFrame(r, this.time);
+    const i = labFrame(r, this.time as Seconds);
     const f = this.frame;
     const phase = SYNCHRO_PHASES[r.phase[i]!]!;
     f.x = r.x[i]!;
@@ -409,8 +409,8 @@ export class SynchroLab {
     this.drawnIndex = i;
     this.el<HTMLInputElement>('gbx-lab-time').value = String(Math.round(this.time * 10000));
     this.text('gbx-lab-phase', phaseName(phase));
-    this.text('gbx-lab-slip', t('{rpm} об/хв', { rpm: num(Math.abs(r.slip[i]!) * RPM) }));
-    this.text('gbx-lab-input', t('{rpm} об/хв', { rpm: num(r.input[i]! * RPM) }));
+    this.text('gbx-lab-slip', t('{rpm} об/хв', { rpm: num(Math.abs(r.slip[i]!) * RPM_PER_RAD_S) }));
+    this.text('gbx-lab-input', t('{rpm} об/хв', { rpm: num(r.input[i]! * RPM_PER_RAD_S) }));
     this.text('gbx-lab-force-now', t('{n} Н', { n: num(r.case.forceN) }));
     const scale = Number(this.el('gbx-lab-bars').dataset.scale) || 1;
     const chamfersOn = phase === 'blocking' || (phase === 'crunch' && r.x[i]! < SLEEVE_AT.passed);
@@ -448,9 +448,9 @@ export class SynchroLab {
         const steps = Math.ceil((r.length * r.dt * fs) / every);
         const engage = Number.isNaN(r.starts.engage) ? -1 : Math.round((r.starts.engage * fs) / every);
         const data = renderGearSound((k, into) => {
-          into.crunchHz = r.crunchHz[labFrame(r, (k * every) / fs)]!;
+          into.crunchHz = Hertz(r.crunchHz[labFrame(r, Seconds((k * every) / fs))]!);
           if (k === engage) into.clunkJ = r.clunkJ;
-        }, steps, every, fs);
+        }, steps, every, Hertz(fs));
         this.buffer = this.audio.createBuffer(1, data.length, fs);
         this.buffer.copyToChannel(data, 0);
       }

@@ -14,6 +14,7 @@
 // value between them an all-wheel drive whose centre holds that split. The ideal all-wheel drive puts on each axle all
 // it can carry, which a locked centre does to within the slip of its tyres.
 
+import { FrictionCoefficient, type Kilograms, Metres, MetresPerS, Newtons, Seconds, type Watts } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 
 /** The four cars of the race: the same car with another drive. */
@@ -26,45 +27,45 @@ export type LimitedBy = 'front' | 'rear' | 'both' | 'lift';
 
 /** The most a lane's motors push with at the wheels, N, and their power there, W. */
 export interface LaneDrive {
-  thrustN: number;
-  powerW: number;
+  thrustN: Newtons;
+  powerW: Watts;
 }
 
 /** The car on its road, SI. */
 export interface LaunchCar {
   /** With the driver. */
-  massKg: number;
+  massKg: Kilograms;
   /** Front share of the weight at rest, φ. */
   frontShare: number;
-  wheelbaseM: number;
-  cgHeightM: number;
+  wheelbaseM: Metres;
+  cgHeightM: Metres;
   /** Peak friction of one tyre at this load on this road: the tyre's own times the surface's share. */
-  peakMu(wheelLoadN: number): number;
+  peakMu(wheelLoadN: Newtons): FrictionCoefficient;
   /** The same of a rear tyre, on a road whose surface differs under the two axles; absent: as `peakMu`. */
-  peakMuRear?(wheelLoadN: number): number;
+  peakMuRear?(wheelLoadN: Newtons): FrictionCoefficient;
   /** Power at the driven wheels, W. */
-  wheelPowerW: number;
+  wheelPowerW: Watts;
   /** What drives each lane where that is not one engine through a gearbox: the motors on the axles it drives (electric-lanes.ts). */
   lanes?: Partial<Record<LaunchLane, LaneDrive>>;
   /** Rolling resistance and drag at a speed, N. */
-  resistanceN(v: number): number;
+  resistanceN(v: MetresPerS): Newtons;
 }
 
 /** A thrust the tyres can carry, N, with the axle that stops it and what each axle holds there. */
 export interface TractionLimit {
-  thrustN: number;
+  thrustN: Newtons;
   by: LimitedBy;
   /** Friction coefficients at the loads of the limit. */
-  muF: number;
-  muR: number;
-  loadFN: number;
-  loadRN: number;
+  muF: FrictionCoefficient;
+  muR: FrictionCoefficient;
+  loadFN: Newtons;
+  loadRN: Newtons;
   /** Fixed-point steps the loads took. */
   iterations: number;
 }
 
 /** The friction a rear tyre has at a load: its own surface's where the road differs under the axles. */
-const rearPeakMu = (car: LaunchCar, fz: number): number => (car.peakMuRear ? car.peakMuRear(fz) : car.peakMu(fz));
+const rearPeakMu = (car: LaunchCar, fz: number): number => (car.peakMuRear ? car.peakMuRear(fz as Newtons) : car.peakMu(fz as Newtons));
 
 /** The limit in g, as the research's table counts it: thrust over weight, before rolling resistance and drag. */
 export const limitG = (car: Pick<LaunchCar, 'massKg'>, limit: Pick<TractionLimit, 'thrustN'>): number => limit.thrustN / (car.massKg * G);
@@ -78,27 +79,27 @@ export const laneShare = (lane: LaunchLane, splitFront: number): number | null =
  * ideal drive both at once. A thrust that would lift the front axle, φ/k, stops them all.
  * @source drivetrains/traction-limit
  */
-export function closedForm(phi: number, k: number, muF: number, muR: number, s: number | null): { t: number; by: LimitedBy } {
+export function closedForm(phi: number, k: number, muF: FrictionCoefficient, muR: FrictionCoefficient, s: number | null): { t: Seconds; by: LimitedBy } {
   const lift = k > 0 ? phi / k : Number.POSITIVE_INFINITY;
   if (s === null) {
     const t = (muF * phi + muR * (1 - phi)) / (1 + (muF - muR) * k);
-    return t < lift ? { t, by: 'both' } : { t: lift, by: 'lift' };
+    return t < lift ? { t: Seconds(t), by: 'both' } : { t: Seconds(lift), by: 'lift' };
   }
   const front = s > 0 ? (muF * phi) / (s + muF * k) : lift;
   const room = 1 - s - muR * k;
   const rear = room > 0 ? (muR * (1 - phi)) / room : Number.POSITIVE_INFINITY;
   const t = Math.min(front, rear, lift);
-  if (t === lift) return { t, by: 'lift' };
-  if (Math.abs(front - rear) < 1e-6 * t) return { t, by: 'both' };
-  return { t, by: front < rear ? 'front' : 'rear' };
+  if (t === lift) return { t: Seconds(t), by: 'lift' };
+  if (Math.abs(front - rear) < 1e-6 * t) return { t: Seconds(t), by: 'both' };
+  return { t: Seconds(t), by: front < rear ? 'front' : 'rear' };
 }
 
 /** The same with one friction coefficient for every tyre: the textbook's table, no tyre involved. */
-export const textbookLimitG = (car: { frontShare: number; wheelbaseM: number; cgHeightM: number }, mu: number, s: number | null): number =>
+export const textbookLimitG = (car: { frontShare: number; wheelbaseM: Metres; cgHeightM: Metres }, mu: FrictionCoefficient, s: number | null): number =>
   closedForm(car.frontShare, car.cgHeightM / car.wheelbaseM, mu, mu, s).t;
 
 /** Front share of the thrust at which both axles reach their limit together, one friction coefficient: φ − μ·h/L. */
-export const textbookIdealShare = (car: { frontShare: number; wheelbaseM: number; cgHeightM: number }, mu: number): number =>
+export const textbookIdealShare = (car: { frontShare: number; wheelbaseM: Metres; cgHeightM: Metres }, mu: FrictionCoefficient): number =>
   Math.max(0, car.frontShare - (mu * car.cgHeightM) / car.wheelbaseM);
 
 /** @source drivetrains/numerics */
@@ -118,23 +119,23 @@ export function tractionLimit(car: LaunchCar, s: number | null): TractionLimit {
   const k = car.cgHeightM / car.wheelbaseM;
   let loadF = phi * weight;
   let loadR = weight - loadF;
-  let muF = car.peakMu(loadF / 2);
+  let muF = car.peakMu(Newtons(loadF / 2));
   let muR = rearPeakMu(car, loadR / 2);
-  let at = closedForm(phi, k, muF, muR, s);
+  let at = closedForm(phi, k, muF, FrictionCoefficient(muR), s);
   let iterations = 0;
   while (iterations < MAX_ITERATIONS) {
     iterations++;
     loadF = Math.max(0, (phi - at.t * k) * weight);
     loadR = weight - loadF;
     // An axle off the road has no friction to ask for; keep the last one, its limit is zero either way.
-    if (loadF > 0) muF = car.peakMu(loadF / 2);
+    if (loadF > 0) muF = car.peakMu(Newtons(loadF / 2));
     muR = rearPeakMu(car, loadR / 2);
-    const next = closedForm(phi, k, muF, muR, s);
+    const next = closedForm(phi, k, muF, FrictionCoefficient(muR), s);
     const settled = Math.abs(next.t - at.t) < TOLERANCE;
     at = next;
     if (settled) break;
   }
-  return { thrustN: at.t * weight, by: at.by, muF, muR, loadFN: loadF, loadRN: loadR, iterations };
+  return { thrustN: Newtons(at.t * weight), by: at.by, muF, muR: FrictionCoefficient(muR), loadFN: Newtons(loadF), loadRN: Newtons(loadR), iterations };
 }
 
 export const laneLimit = (car: LaunchCar, lane: LaunchLane, splitFront: number): TractionLimit => tractionLimit(car, laneShare(lane, splitFront));
@@ -147,31 +148,31 @@ export function idealFrontShare(car: LaunchCar): number {
 }
 
 /** What drives a lane: an ideal gearbox gives any thrust the power allows, motors no more than their torque. */
-export const laneDrive = (car: Pick<LaunchCar, 'wheelPowerW' | 'lanes'>, lane: LaunchLane): LaneDrive => car.lanes?.[lane] ?? { thrustN: Number.POSITIVE_INFINITY, powerW: car.wheelPowerW };
+export const laneDrive = (car: Pick<LaunchCar, 'wheelPowerW' | 'lanes'>, lane: LaunchLane): LaneDrive => car.lanes?.[lane] ?? { thrustN: Newtons(Number.POSITIVE_INFINITY), powerW: car.wheelPowerW };
 
 /** Speed at which the power, not the tyres, starts to set a thrust: v* = η·P/T, m/s. */
-export const powerCrossover = (car: Pick<LaunchCar, 'wheelPowerW'>, thrustN: number): number => car.wheelPowerW / thrustN;
+export const powerCrossover = (car: Pick<LaunchCar, 'wheelPowerW'>, thrustN: Newtons): MetresPerS => MetresPerS(car.wheelPowerW / thrustN);
 
 /** One launch: x and v against time at a constant step, from rest until both goals are behind or out of reach. */
 export interface LaunchTrace {
   lane: LaunchLane;
-  dt: number;
+  dt: Seconds;
   x: Float64Array;
   v: Float64Array;
   /** Thrust of the driven tyres, N. */
   thrust: Float64Array;
   limit: TractionLimit;
   /** Seconds to LAUNCH_SPEED and to LAUNCH_DISTANCE_M; null for a speed the resistance never lets the car reach. */
-  toSpeedS: number | null;
-  toDistanceS: number | null;
+  toSpeedS: Seconds | null;
+  toDistanceS: Seconds | null;
 }
 
 /** 100 km/h, m/s. */
-export const LAUNCH_SPEED = 100 / 3.6;
+export const LAUNCH_SPEED = MetresPerS(100 / 3.6);
 /** The strip of the race, m. */
-export const LAUNCH_DISTANCE_M = 100;
+export const LAUNCH_DISTANCE_M = Metres(100);
 /** @source drivetrains/numerics */
-export const LAUNCH_DT = 0.01;
+export const LAUNCH_DT = Seconds(0.01);
 /** @source drivetrains/numerics */
 const LAUNCH_MAX_S = 600;
 
@@ -184,7 +185,7 @@ export function launch(car: LaunchCar, lane: LaunchLane, splitFront: number): La
   const { thrustN, powerW } = laneDrive(car, lane);
   const most = Math.min(limit.thrustN, thrustN);
   const thrustAt = (v: number): number => (v * most > powerW ? powerW / v : most);
-  const accel = (v: number): number => Math.max(0, thrustAt(v) - car.resistanceN(v)) / car.massKg;
+  const accel = (v: number): number => Math.max(0, thrustAt(v) - car.resistanceN(MetresPerS(v))) / car.massKg;
   // The thrust only falls with speed and the resistance only grows, so a car with nothing to spare at LAUNCH_SPEED
   // never gets there, however long it runs.
   const reaches = accel(LAUNCH_SPEED) > 0;
@@ -208,45 +209,45 @@ export function launch(car: LaunchCar, lane: LaunchLane, splitFront: number): La
     vs.push(v);
     thrusts.push(thrustAt(v));
   }
-  return { lane, dt: h, x: Float64Array.from(xs), v: Float64Array.from(vs), thrust: Float64Array.from(thrusts), limit, toSpeedS, toDistanceS };
+  return { lane, dt: h, x: Float64Array.from(xs), v: Float64Array.from(vs), thrust: Float64Array.from(thrusts), limit, toSpeedS: toSpeedS as Seconds | null, toDistanceS: toDistanceS as Seconds | null };
 }
 
 /** A moment of a launch as the picture shows it. Forces and loads in N. */
 export interface LaunchMoment {
-  x: number;
-  v: number;
+  x: Metres;
+  v: MetresPerS;
   /** Thrust of each axle and the most its tyres could carry now. */
-  driveF: number;
-  driveR: number;
-  capF: number;
-  capR: number;
-  loadF: number;
-  loadR: number;
+  driveF: Newtons;
+  driveR: Newtons;
+  capF: Newtons;
+  capR: Newtons;
+  loadF: Newtons;
+  loadR: Newtons;
   /** The tyres, not the power, hold the thrust. */
   onLimit: boolean;
 }
 
-export const newLaunchMoment = (): LaunchMoment => ({ x: 0, v: 0, driveF: 0, driveR: 0, capF: 0, capR: 0, loadF: 0, loadR: 0, onLimit: false });
+export const newLaunchMoment = (): LaunchMoment => ({ x: Metres(0), v: MetresPerS(0), driveF: Newtons(0), driveR: Newtons(0), capF: Newtons(0), capR: Newtons(0), loadF: Newtons(0), loadR: Newtons(0), onLimit: false });
 
 /** The moment `t` seconds into a launch, written into `out`; past its end the last one. Before the start (t < 0) the car stands on its static loads. */
-export function launchAt(car: LaunchCar, trace: LaunchTrace, splitFront: number, t: number, out: LaunchMoment): LaunchMoment {
+export function launchAt(car: LaunchCar, trace: LaunchTrace, splitFront: number, t: Seconds, out: LaunchMoment): LaunchMoment {
   const weight = car.massKg * G;
   const last = trace.x.length - 1;
   const at = Math.min(Math.max(t / trace.dt, 0), last);
   const i = Math.min(Math.floor(at), last - 1);
   const f = at - i;
   const mix = (a: Float64Array): number => a[i]! + (a[i + 1]! - a[i]!) * f;
-  out.x = mix(trace.x);
-  out.v = mix(trace.v);
+  out.x = mix(trace.x) as Metres;
+  out.v = mix(trace.v) as MetresPerS;
   const thrust = t < 0 ? 0 : mix(trace.thrust);
   const moved = (thrust * car.cgHeightM) / car.wheelbaseM;
-  out.loadF = Math.max(0, car.frontShare * weight - moved);
-  out.loadR = weight - out.loadF;
-  out.capF = out.loadF > 0 ? car.peakMu(out.loadF / 2) * out.loadF : 0;
-  out.capR = rearPeakMu(car, out.loadR / 2) * out.loadR;
+  out.loadF = Math.max(0, car.frontShare * weight - moved) as Newtons;
+  out.loadR = (weight - out.loadF) as Newtons;
+  out.capF = (out.loadF > 0 ? car.peakMu((out.loadF / 2) as Newtons) * out.loadF : 0) as Newtons;
+  out.capR = (rearPeakMu(car, out.loadR / 2) * out.loadR) as Newtons;
   const s = laneShare(trace.lane, splitFront) ?? out.capF / (out.capF + out.capR);
-  out.driveF = s * thrust;
-  out.driveR = (1 - s) * thrust;
+  out.driveF = (s * thrust) as Newtons;
+  out.driveR = ((1 - s) * thrust) as Newtons;
   out.onLimit = t >= 0 && thrust >= trace.limit.thrustN * (1 - 1e-9);
   return out;
 }

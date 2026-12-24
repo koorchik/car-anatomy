@@ -11,6 +11,7 @@ import { propshaftLayout, propshaftPose } from '../../../drivetrain/propshaft-po
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import { allSources } from '../../../shared/stated.ts';
+import { RAD_PER_DEG } from '../../../shared/units.ts';
 import type { FirstText } from '../../../shell/boot-frame.ts';
 import { modelNoteHtml } from '../../../shell/model-note.ts';
 import type { Route } from '../../../shell/routes.ts';
@@ -18,8 +19,6 @@ import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { tyreFor } from '../../../vehicle/tyre.ts';
 import { differentialArticleHtml } from './article.ts';
-
-const DEG = Math.PI / 180;
 
 export function differentialWords(): { title: string; sub: string; html: string } {
   const car = carById(DIFFERENTIAL_PAGE_CAR)!;
@@ -36,7 +35,7 @@ export function differentialWords(): { title: string; sub: string; html: string 
       lockPct: 100 * (differential.kind === 'plate' ? (differential.lockDrive ?? 0) : 0),
       helicalTbr: HELICAL_TBR_ESTIMATE,
       limits: { open: 100 * limits.open.grade, plate: 100 * limits.plate.grade, helical: 100 * limits.helical.grade, locked: 100 * limits.locked.grade },
-      propAnglesDeg: [prop.angles[0] / DEG, prop.angles[1] / DEG],
+      propAnglesDeg: [prop.angles[0] / RAD_PER_DEG, prop.angles[1] / RAD_PER_DEG],
       propSwingPct: (100 * unevenness((th) => propshaftPose(prop, th).speeds[1])) / 2,
       sources: allSources({ sources, secondary: secondary ?? [] }),
     }),

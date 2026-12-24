@@ -11,15 +11,17 @@ import { DRIVELINE_LASH_RAD, HALFSHAFT_LEFT, lashOf, PROPSHAFT } from '../src/dr
 import { SHUNT_TIP, shuntRun, swingHz } from '../src/drivetrain/shunt-lab.ts';
 import { DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
+import { KilogramSquareMetres, MetresPerS, NewtonMetreSecondsPerRad, NewtonMetresPerRad, Radians, Seconds } from '../src/shared/units.ts';
 
 const CAR = 'bmw-m3-e30';
 
 /** Two bodies, 0.1 and 0.4 kg·m², joined by a spring of 1000 N·m/rad with a backlash of `lash` rad. */
 function pair(lash: number): DrivetrainSolver {
   const draft: CoreDraft = {
-    members: [{ id: 'a', inertia: 0.1 }, { id: 'b', inertia: 0.4 }],
+    members: [{ id: 'a', inertia: KilogramSquareMetres(0.1) }, { id: 'b', inertia: KilogramSquareMetres(0.4) }],
     links: [],
-    springs: [{ id: 's', a: 'a', b: 'b', stiffness: 1000, damping: 2, lash }],
+    springs: [{ id: 's', a: 'a', b: 'b', stiffness: NewtonMetresPerRad(1000), damping: NewtonMetreSecondsPerRad(2), lash: Radians(lash) }],
     elements: [],
     prefer: ['a', 'b'],
     drag: null,
@@ -35,7 +37,7 @@ describe('backlash in a spring (Lagerberg and Egardt, ECC 2003)', () => {
     let moved = Number.NaN;
     let firstHit = Number.NaN;
     for (let i = 0; i < 3000; i++) {
-      s.step(1e-4);
+      s.step(Seconds(1e-4));
       // b stays at rest until a has crossed half the gap (it starts in the middle).
       if (Number.isNaN(moved) && Math.abs(s.phiDot[1]!) > 1e-9) moved = s.phi[0]! - s.phi[1]!;
       if (Number.isNaN(firstHit) && s.lashHits > 0) firstHit = s.time;
@@ -51,8 +53,8 @@ describe('backlash in a spring (Lagerberg and Egardt, ECC 2003)', () => {
   it('lets the same spring without backlash pass torque from the first step', () => {
     const s = pair(0);
     s.memberTorque[0] = 10;
-    s.step(1e-4);
-    s.step(1e-4);
+    s.step(Seconds(1e-4));
+    s.step(Seconds(1e-4));
     expect(s.phiDot[1]!).toBeGreaterThan(0);
     expect(s.lashHits).toBe(0);
   });
@@ -60,15 +62,13 @@ describe('backlash in a spring (Lagerberg and Egardt, ECC 2003)', () => {
   it('carries the position in the gap through snapshot and restore', () => {
     const a = pair(0.06);
     a.memberTorque[0] = 10;
-    for (let i = 0; i < 400; i++) a.step(1e-4);
-    const snap = new Float64Array(a.snapshotSize());
-    a.snapshot(snap, 0);
+    for (let i = 0; i < 400; i++) a.step(Seconds(1e-4));
     const b = pair(0.06);
-    b.restore(snap, 0);
+    setState(b, stateOf(a));
     b.memberTorque[0] = 10;
     for (let i = 0; i < 400; i++) {
-      a.step(1e-4);
-      b.step(1e-4);
+      a.step(Seconds(1e-4));
+      b.step(Seconds(1e-4));
     }
     expect(b.phi[1]).toBeCloseTo(a.phi[1]!, 12);
     expect(b.backlash[0]).toBeCloseTo(a.backlash[0]!, 12);
@@ -90,9 +90,9 @@ describe('backlash in a spring (Lagerberg and Egardt, ECC 2003)', () => {
 /** A body of 0.5 kg·m² on a spring of 5000 N·m/rad anchored to slot 0, a halfshaft on its wheel, with a backlash. */
 function anchored(lash: number): DrivetrainSolver {
   const draft: CoreDraft = {
-    members: [{ id: 'a', inertia: 0.5 }],
+    members: [{ id: 'a', inertia: KilogramSquareMetres(0.5) }],
     links: [],
-    springs: [{ id: 's', a: 'a', b: null, anchor: 0, stiffness: 5000, damping: 7, lash }],
+    springs: [{ id: 's', a: 'a', b: null, anchor: 0, stiffness: NewtonMetresPerRad(5000), damping: NewtonMetreSecondsPerRad(7), lash: Radians(lash) }],
     elements: [],
     prefer: ['a'],
     drag: null,
@@ -111,7 +111,7 @@ describe('backlash on a spring anchored to a turning wheel', () => {
     for (let i = 0; i < 3000; i++) {
       s.anchorAngle[0] = w * i * h;
       s.anchorSpeed[0] = w;
-      s.step(h);
+      s.step(Seconds(h));
     }
     expect(Math.abs(s.backlash[0]!)).toBeLessThan(1e-3);
     expect(s.lashHits).toBe(0);
@@ -140,7 +140,7 @@ describe('the shunt after the gas goes down at once', () => {
     for (const [r, gear] of [[first, '1'], [fourth, '4'], [tight, '1']] as const) {
       const g = cd.gears.find((x) => x.name === gear)!;
       const v = ((SHUNT_TIP.rpm * Math.PI) / 30 / (g.ratio * cd.axle.ratio)) * cd.radius[cd.driven[0]]!;
-      expect(Math.abs(r.shuntHz / vehicleModes(cd, g, v)[0]!.hz - 1)).toBeLessThan(0.15);
+      expect(Math.abs(r.shuntHz / vehicleModes(cd, g, MetresPerS(v))[0]!.hz - 1)).toBeLessThan(0.15);
     }
   });
 
@@ -166,7 +166,7 @@ describe('the shunt after the gas goes down at once', () => {
   it('reads a pure swing\'s frequency back from its samples', () => {
     const dt = 0.001;
     const values = Array.from({ length: 2000 }, (_, i) => 50 * i * dt + Math.sin(2 * Math.PI * 3.3 * i * dt));
-    expect(swingHz(values, dt)).toBeCloseTo(3.3, 1);
+    expect(swingHz(values, Seconds(dt))).toBeCloseTo(3.3, 1);
   });
 });
 

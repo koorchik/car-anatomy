@@ -5,19 +5,13 @@
 //
 // A race asks for all its lanes at once (race, stage V5c). Two workers share them where the machine has the threads, and
 // a lane still queued for a race nobody waits for any more is left out, so a slider moved twice costs one race and a part.
-// A worker without a run for a while ends (WORKER_IDLE_MS): the records are the page's, and the next run starts another.
+// A worker without a run for a while ends (worker-jobs.ts): the records are the page's, and the next run starts another.
 
 import type { K2Request, K2RunRequest } from '../../data/k2-car.ts';
 import type { K2Record } from '../../drive-layout/k2-record.ts';
 import type { CircleRun } from '../../drive-layout/k2-runs.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
-import { WORKER_IDLE_MS } from '../../shared/worker-jobs.ts';
-
-interface Answer {
-  id: number;
-  record?: K2Record;
-  error?: string;
-}
+import { WorkerJobs } from '../../shared/worker-jobs.ts';
 
 /** The runs kept: four lanes on two surfaces at three heights; a launch on snow is up to a megabyte. */
 const KEEP = 24;
@@ -53,26 +47,22 @@ const SECOND_WORKER_FROM = 6;
 export class K2Dropped extends Error {}
 
 interface Job {
-  id: number;
   key: string;
   request: K2Request;
   resolve: (r: K2Record) => void;
   reject: (e: Error) => void;
 }
 
+/** A worker and whether it is at a run: it gets one at a time, so that what waits can still be dropped. */
 interface Slot {
-  worker: Worker;
-  job: Job | null;
-  /** Ends the worker, while it has no run. */
-  idle: ReturnType<typeof setTimeout> | undefined;
+  readonly jobs: WorkerJobs<{ request: K2Request }, K2Record>;
+  busy: boolean;
 }
 
 export class K2Runner {
-  /** The workers started; null once one of them could not: every run then goes on this thread. */
-  private slots: Slot[] | null = [];
+  private readonly slots: Slot[] = [];
   private readonly queue: Job[] = [];
   private readonly kept = new Map<string, Promise<K2Record>>();
-  private next = 1;
 
   get(request: K2Request): Promise<K2Record> {
     const key = k2Key(request);
@@ -119,9 +109,8 @@ export class K2Runner {
   }
 
   private run(key: string, request: K2Request): Promise<K2Record> {
-    if (!this.slots) return this.here(request);
     return new Promise<K2Record>((resolve, reject) => {
-      this.queue.push({ id: this.next++, key, request, resolve, reject });
+      this.queue.push({ key, request, resolve, reject });
       this.feed();
     }).catch((error: unknown) => {
       if (error instanceof K2Dropped) throw error;
@@ -138,57 +127,30 @@ export class K2Runner {
     return run.record;
   }
 
-  /** Gives waiting runs to free workers, and starts a worker while there is more to do than there are workers. */
+  /** Gives waiting runs to free workers, and takes another while there is more to do than there are workers. */
   private feed(): void {
-    while (this.queue.length && this.slots) {
-      const slot = this.slots.find((s) => !s.job) ?? this.start();
+    while (this.queue.length) {
+      const slot = this.slots.find((s) => !s.busy) ?? this.another();
       if (!slot) return;
-      const job = (slot.job = this.queue.shift()!);
-      clearTimeout(slot.idle);
-      slot.worker.postMessage({ id: job.id, request: job.request });
-    }
-  }
-
-  /** Another worker, or null while the machine has no room for one or none can start. */
-  private start(): Slot | null {
-    const most = (globalThis.navigator?.hardwareConcurrency ?? 1) >= SECOND_WORKER_FROM ? 2 : 1;
-    if (!this.slots || this.slots.length >= most) return null;
-    try {
-      const worker = new Worker(new URL('../../drive-layout/k2-runs-worker.ts', import.meta.url), { type: 'module' });
-      const slot: Slot = { worker, job: null, idle: undefined };
-      worker.onmessage = (e: MessageEvent<Answer>) => {
-        const job = slot.job;
-        if (!job || job.id !== e.data.id) return;
-        slot.job = null;
-        if (e.data.record) job.resolve(e.data.record);
-        else job.reject(new Error(e.data.error ?? 'K2 worker failed'));
+      const { request, resolve, reject } = this.queue.shift()!;
+      slot.busy = true;
+      const free = (): void => {
+        slot.busy = false;
         this.feed();
-        if (!slot.job) slot.idle = setTimeout(() => this.end(slot), WORKER_IDLE_MS);
       };
-      worker.onerror = () => this.giveUp();
-      this.slots.push(slot);
-      return slot;
-    } catch {
-      this.giveUp();
-      return null;
+      const answer = slot.jobs.ask({ request });
+      answer.then(resolve, reject);
+      answer.then(free, free);
     }
   }
 
-  private end(slot: Slot): void {
-    this.slots = this.slots?.filter((s) => s !== slot) ?? null;
-    slot.worker.terminate();
-  }
-
-  /** A worker that cannot load: everything the workers owe and everything after runs on this thread. */
-  private giveUp(): void {
-    const slots = this.slots ?? [];
-    this.slots = null;
-    const owed = [...slots.flatMap((s) => (s.job ? [s.job] : [])), ...this.queue.splice(0)];
-    for (const { worker, idle } of slots) {
-      clearTimeout(idle);
-      worker.terminate();
-    }
-    for (const job of owed) job.reject(new Error('K2 worker failed to load'));
+  /** Another worker, or null while the machine has no room for one. */
+  private another(): Slot | null {
+    const most = (globalThis.navigator?.hardwareConcurrency ?? 1) >= SECOND_WORKER_FROM ? 2 : 1;
+    if (this.slots.length >= most) return null;
+    const slot: Slot = { jobs: new WorkerJobs(() => new Worker(new URL('../../drive-layout/k2-runs-worker.ts', import.meta.url), { type: 'module' })), busy: false };
+    this.slots.push(slot);
+    return slot;
   }
 }
 

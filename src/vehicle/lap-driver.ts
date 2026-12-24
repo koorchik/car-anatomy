@@ -44,9 +44,10 @@
 // No DOM, nothing allocated per step.
 
 import type { ManualControl } from '../drivetrain/control/manual.ts';
-import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
+import { carryRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
 import { engineBound } from '../brakes/traction.ts';
-import type { NewtonMetres, Newtons } from '../shared/units.ts';
+import type { State } from '../shared/state.ts';
+import type { CrankNm, CrankRadPerS, CrankRpm, Kilograms, Metres, MetresPerS2, Newtons, Seconds } from '../shared/units.ts';
 import type { PathPoint } from '../suspension/driver.ts';
 import { BrakeFeel } from './brake-feel.ts';
 import type { RoadChassis } from './road-chassis.ts';
@@ -58,16 +59,16 @@ export interface LapDriverSpec {
   /** The canonical lap's speed at each sample of the road's track, m/s (LapTrace.v). */
   v: Float32Array;
   /** The canonical lap's time, s: the pace's prediction is this over the pace. */
-  lapTimeS: number;
+  lapTimeS: Seconds;
   /** The pace the drive starts at, a share of the profile's speed. */
   pace: number;
   /** The track's plan curvature at each sample, 1/m (Track.kappa). */
   kappa: Float32Array;
   /** The most lateral acceleration the car holds on Car and Driver's skidpad (skidpad.ts), m/s². */
-  lateralLimit: number;
+  lateralLimit: MetresPerS2;
   /** The canonical lap's strongest braking, m/s², positive. */
-  brakeDecel: number;
-  massKg: number;
+  brakeDecel: MetresPerS2;
+  massKg: Kilograms;
   /** Wheel slots of the driven wheels, both of an axle together; with both axles driven the one `axleRatio` is of comes first. */
   driven: number[];
   /** The driven tyre's peak slip on a dry road at its static load: past it the driver eases off, as on the straight's run. */
@@ -77,10 +78,10 @@ export interface LapDriverSpec {
   /** The final drive outside the box, positive (1 in a transaxle). */
   axleRatio: number;
   /** The forward gears, first first: the control's index, the efficiency crank to wheels, and the upshift speed, rad/s. */
-  gears: Array<{ index: number; efficiency: number; upOmega: number }>;
+  gears: Array<{ index: number; efficiency: number; upOmega: CrankRadPerS }>;
   /** The engine's full-load torque, N·m, at engine speeds, rpm, ascending (EngineTorqueMap.wotNm). */
-  torqueRpm: number[];
-  torqueNm: number[];
+  torqueRpm: CrankRpm[];
+  torqueNm: CrankNm[];
 }
 
 /** The pace the visitor may choose (the plan's 70–100 %). @source vehicle/lap-driver */
@@ -182,8 +183,8 @@ export class LapDriver {
   /** What the driver is doing: 'visitor' while the visitor's pedals override it. */
   phase: LapDriverPhase = 'idle';
   /** Distance along the lap, m, and the car's distance off the line, m (positive to the right). */
-  s = 0;
-  offset = 0;
+  s = 0 as Metres;
+  offset = 0 as Metres;
   /** Laps completed, the time the lap now under way started (NaN before the car first moves), the last and best, s. */
   laps = 0;
   lapStart = Number.NaN;
@@ -192,7 +193,7 @@ export class LapDriver {
   lastLap = Number.NaN;
   bestLap = Number.NaN;
   /** The farthest the car has been off the line on the lap under way and on the last one, m. */
-  wideNow = 0;
+  wideNow = 0 as Metres;
   wideLast = Number.NaN;
   private integral = 0;
   private throttle = 0;
@@ -206,7 +207,7 @@ export class LapDriver {
   /** The mean share of their friction the driver counts on the tyres for: 1 on tyres that do not warm. */
   tyres = 1;
   private plannedTyres = Number.NaN;
-  planLapS = 0;
+  planLapS = 0 as Seconds;
   /** What the tyres allow, read off the wheels' bus right after a step (afterStep), as in launch-driver.ts. */
   private grip = Number.POSITIVE_INFINITY;
   /** The most the driven tyres take along the road together, N·m at the wheels. */
@@ -278,7 +279,7 @@ export class LapDriver {
     }
     let time = 0;
     for (let i = 0; i < n; i++) time += (2 * ds) / Math.max(0.5, plan[i]! + plan[(i + 1) % n]!);
-    this.planLapS = time;
+    this.planLapS = time as Seconds;
   }
 
   /** What the tyres hold now on this road, on average, once it is noticeably another figure than the plan has. */
@@ -331,13 +332,13 @@ export class LapDriver {
   }
 
   /** Sets the lever, the brake and the engine request for the coming step (before control.step). */
-  beforeControl(control: ManualControl, bus: WheelBus, input: CrankInput, time: number, dt: number): void {
+  beforeControl(control: ManualControl, bus: WheelBus, input: CrankInput, time: Seconds, dt: Seconds): void {
     const road = this.road;
     const car = road.car;
-    road.track!.locate(car.x, car.y, this.at);
+    road.track!.locate(car.x as Metres, car.y as Metres, this.at);
     const before = this.s;
-    this.s = this.at.s;
-    this.offset = this.at.offset;
+    this.s = this.at.s as Metres;
+    this.offset = this.at.offset as Metres;
     const L = road.track!.spec.length;
     const v = car.u;
     this.time = time;
@@ -356,11 +357,11 @@ export class LapDriver {
       this.lastLap = time - this.lapStart;
       this.bestLap = Number.isNaN(this.bestLap) ? this.lastLap : Math.min(this.bestLap, this.lastLap);
       this.wideLast = this.wideNow;
-      this.wideNow = 0;
+      this.wideNow = 0 as Metres;
       this.laps++;
       this.lapStart = time;
     }
-    this.wideNow = Math.max(this.wideNow, Math.abs(this.offset));
+    this.wideNow = Math.max(this.wideNow, Math.abs(this.offset)) as Metres;
     this.feelTyres();
 
     const req = this.request;
@@ -438,8 +439,8 @@ export class LapDriver {
     if (this.feel) {
       const own = brake > 0 && !visitorGas && !visitorBrake && asked < -COAST;
       const { massKg } = sp;
-      if (own) this.feel.press(this.brakes!.forceAt(brake) / massKg, this.wholePedal, -road.ax, this.trembles || this.brakes!.trembles, dt);
-      else if (this.feel.release(this.wholePedal, this.askedOfBrakes, -road.ax, dt)) this.replan();
+      if (own) this.feel.press((this.brakes!.forceAt(brake) / massKg) as MetresPerS2, this.wholePedal, (-road.ax) as MetresPerS2, this.trembles || this.brakes!.trembles, dt);
+      else if (this.feel.release(this.wholePedal, this.askedOfBrakes, (-road.ax) as MetresPerS2, dt)) this.replan();
     }
     if (visitorGas || visitorBrake) {
       this.phase = 'visitor';
@@ -453,8 +454,8 @@ export class LapDriver {
     control.brake = brake;
     req.throttle = throttle;
     if (throttle > 0 && Number.isFinite(this.grip)) {
-      const most = engineBound(this.grip as NewtonMetres, input.omega, (control.spec.idleRpm * Math.PI) / 30);
-      if (Number.isFinite(most)) req.maxNm = most;
+      const most = engineBound(this.grip as CrankNm, input.omega, (control.spec.idleRpm * Math.PI) / 30);
+      if (Number.isFinite(most)) req.maxNm = most as CrankNm;
     }
   }
 
@@ -474,11 +475,11 @@ export class LapDriver {
   }
 
   /** What the whole pedal gives with the brakes cold, and the most the plan asks of them, m/s². */
-  private get wholePedal(): number {
-    return this.brakes!.forceAt(1) / this.spec.massKg;
+  private get wholePedal(): MetresPerS2 {
+    return (this.brakes!.forceAt(1) / this.spec.massKg) as MetresPerS2;
   }
-  private get askedOfBrakes(): number {
-    return this.spec.brakeDecel * this.tyres * this.pace * this.pace;
+  private get askedOfBrakes(): MetresPerS2 {
+    return (this.spec.brakeDecel * this.tyres * this.pace * this.pace) as MetresPerS2;
   }
 
   /**
@@ -495,7 +496,7 @@ export class LapDriver {
       const w = sp.driven[n]!;
       // An axle that gets no fixed share (behind a coupling) sets no limit.
       if (sp.shares && !(sp.shares[n]! > 0)) continue;
-      const cap = tyre.peakMu(bus.fz[w]!) * bus.fz[w]! * bus.surfaceMu[w]!;
+      const cap = tyre.peakMu(bus.fz[w]! as Newtons) * bus.fz[w]! * bus.surfaceMu[w]!;
       const left = Math.sqrt(Math.max(0, cap * cap - bus.fy[w]! * bus.fy[w]!));
       most += cap;
       least = Math.min(least, sp.shares ? left / (2 * sp.shares[n]!) : left);
@@ -507,7 +508,7 @@ export class LapDriver {
     this.tyresNm = most * radius;
     this.grip = (force * radius) / (this.ratio(control, k) * g.efficiency);
     for (let i = 0; i < WHEELS; i++) {
-      const cap = this.road.brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
+      const cap = this.road.brakingMu(i, bus.fz[i]! as Newtons) * bus.fz[i]! * bus.surfaceMu[i]!;
       const r = bus.rEff[i]!;
       const vx = bus.vx[i]!;
       const locking = vx > 1 && bus.omega[i]! * r < (1 - ABS_SLIP) * vx;
@@ -523,11 +524,11 @@ export class LapDriver {
       const mu = bus.surfaceMu[i]!;
       const tyreOf = this.road.car.tyres[i < 2 ? 0 : 1];
       const set = bus.fx[i]! < 0 ? brakingSet(tyreOf) : tyreOf.set;
-      const x = bus.fx[i]! / longitudinalPeakN(set, fz, 0, mu);
-      const y = bus.fy[i]! / lateralPeakN(set, fz, 0, mu);
+      const x = bus.fx[i]! / longitudinalPeakN(set, fz as Newtons, 0, mu);
+      const y = bus.fy[i]! / lateralPeakN(set, fz as Newtons, 0, mu);
       usage = Math.max(usage, Math.sqrt(x * x + y * y));
     }
-    this.split.classify(this.time, amtShifting || declutched(control), usage);
+    this.split.classify(this.time as Seconds, amtShifting || declutched(control), usage);
   }
 
   /**
@@ -552,70 +553,37 @@ export class LapDriver {
   }
 
   /** The pace's prediction of the lap: the canonical lap's time over the pace, s. */
-  get predictedLapS(): number {
-    return this.spec.lapTimeS / this.pace;
+  get predictedLapS(): Seconds {
+    return (this.spec.lapTimeS / this.pace) as Seconds;
   }
 
-  static readonly SNAPSHOT = 21 + 2 * WHEELS + REQUEST_SIZE + LapSplit.SNAPSHOT + BrakeFeel.SNAPSHOT;
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.pace;
-    out[o + 1] = this.ownGears ? 1 : 0;
-    out[o + 2] = this.visitorBrake;
-    out[o + 3] = PHASE_NAMES.indexOf(this.phase);
-    out[o + 4] = this.s;
-    out[o + 5] = this.offset;
-    out[o + 6] = this.laps;
-    out[o + 7] = this.lapStart;
-    out[o + 8] = this.lastLap;
-    out[o + 9] = this.bestLap;
-    out[o + 10] = this.wideNow;
-    out[o + 11] = this.wideLast;
-    out[o + 12] = this.integral;
-    out[o + 13] = this.throttle;
-    out[o + 14] = this.grip;
-    out[o + 15] = this.backOff;
-    out.set(this.brakeCap, o + 16);
-    out[o + 16 + WHEELS] = this.halfway ? 1 : 0;
-    out[o + 17 + WHEELS] = this.time;
-    writeRequest(this.request, out, o + 18 + WHEELS);
-    out.set(this.slipFelt, o + 18 + WHEELS + REQUEST_SIZE);
-    const rest = o + 18 + 2 * WHEELS + REQUEST_SIZE;
-    this.split.snapshot(out, rest);
-    out[rest + LapSplit.SNAPSHOT] = this.trembles ? 1 : 0;
-    out[rest + LapSplit.SNAPSHOT + 1] = this.tyres;
-    out[rest + LapSplit.SNAPSHOT + 2] = this.tyresNm;
-    this.feel?.snapshot(out, rest + LapSplit.SNAPSHOT + 3);
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.pace = from[o]!;
-    this.ownGears = from[o + 1] === 1;
-    this.visitorBrake = from[o + 2]!;
-    this.phase = PHASE_NAMES[from[o + 3]!] ?? 'idle';
-    this.s = from[o + 4]!;
-    this.offset = from[o + 5]!;
-    this.laps = from[o + 6]!;
-    this.lapStart = from[o + 7]!;
-    this.lastLap = from[o + 8]!;
-    this.bestLap = from[o + 9]!;
-    this.wideNow = from[o + 10]!;
-    this.wideLast = from[o + 11]!;
-    this.integral = from[o + 12]!;
-    this.throttle = from[o + 13]!;
-    this.grip = from[o + 14]!;
-    this.backOff = from[o + 15]!;
-    const rest = o + 18 + 2 * WHEELS + REQUEST_SIZE;
-    this.slipFelt.set(from.subarray(rest - WHEELS, rest));
-    this.trembles = from[rest + LapSplit.SNAPSHOT] === 1;
-    this.tyres = from[rest + LapSplit.SNAPSHOT + 1]!;
-    this.tyresNm = from[rest + LapSplit.SNAPSHOT + 2]!;
-    this.feel?.restore(from, rest + LapSplit.SNAPSHOT + 3);
-    this.replan();
-    this.brakeCap.set(from.subarray(o + 16, o + 16 + WHEELS));
-    this.halfway = from[o + 16 + WHEELS] === 1;
-    this.time = from[o + 17 + WHEELS]!;
-    readRequest(this.request, from, o + 18 + WHEELS);
-    this.split.restore(from, rest);
+  carry(state: State): void {
+    this.pace = state.num(this.pace);
+    this.ownGears = state.flag(this.ownGears);
+    this.visitorBrake = state.num(this.visitorBrake);
+    this.phase = state.pick(PHASE_NAMES, this.phase);
+    this.s = state.num(this.s);
+    this.offset = state.num(this.offset);
+    this.laps = state.num(this.laps);
+    this.lapStart = state.num(this.lapStart);
+    this.lastLap = state.num(this.lastLap);
+    this.bestLap = state.num(this.bestLap);
+    this.wideNow = state.num(this.wideNow);
+    this.wideLast = state.num(this.wideLast);
+    this.integral = state.num(this.integral);
+    this.throttle = state.num(this.throttle);
+    this.grip = state.num(this.grip);
+    this.backOff = state.num(this.backOff);
+    state.array(this.brakeCap);
+    this.halfway = state.flag(this.halfway);
+    this.time = state.num(this.time);
+    carryRequest(state, this.request);
+    state.array(this.slipFelt);
+    this.split.carry(state);
+    this.trembles = state.flag(this.trembles);
+    this.tyres = state.num(this.tyres);
+    this.tyresNm = state.num(this.tyresNm);
+    this.feel?.carry(state);
+    if (state.reading) this.replan();
   }
 }

@@ -14,9 +14,11 @@
 // exactly the threshold ahead of the mean, and the mean is the differential case, which the closed clutch ties to the
 // held engine:  v = (ω_case − threshold)·r.  tests/drive-layout-ice.test.ts holds the rig to both. No DOM, no text.
 
-import { BrakeControl, EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
+import { EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
 import { limitGrade, RIG_RPM } from '../drivetrain/diff-rig.ts';
 import type { DrivelineRecords } from '../drivetrain/driveline.ts';
+import { setState, stateOf } from '../shared/state.ts';
+import { type Joules, type Metres, type MetresPerS, type NewtonMetres, type Newtons, RAD_S_PER_RPM, type Radians, RadPerS, type Seconds, type Watts, type WheelNm } from '../shared/units.ts';
 import { icyRoadShare } from '../tyres/shoes.ts';
 import { G } from '../vehicle/constants.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
@@ -24,33 +26,32 @@ import { longitudinalPeakN } from '../vehicle/tyre.ts';
 import { defOf, setupBias, type DrivelineSetup, type FourGrounds } from './edit-driveline.ts';
 import { OneAxleFlow } from './flow-rig.ts';
 
-const RAD = Math.PI / 30;
 /** Below this the braked halfshaft carries too little to share the dry wheel's torque by, N·m. */
 const LEAST_NM = 1;
 
 export interface IceReadings {
   /** Since the car was let go of the start, s. */
-  time: number;
+  time: Seconds;
   /** Speed, m/s, and way gone, m: this car, and the same one without the control. */
-  v: number;
-  x: number;
-  plainV: number;
-  plainX: number;
+  v: MetresPerS;
+  x: Metres;
+  plainV: MetresPerS;
+  plainX: Metres;
   /** Torque of the halfshaft to the wheel on ice, N·m, and the brake's part of it. */
-  iceNm: number;
-  brakeNm: number;
+  iceNm: WheelNm;
+  brakeNm: WheelNm;
   /** Torque of the halfshaft to the other wheel, the part of it that is there because of the brake, and what it is without the control. */
-  dryNm: number;
-  gainNm: number;
-  plainDryNm: number;
+  dryNm: WheelNm;
+  gainNm: NewtonMetres;
+  plainDryNm: WheelNm;
   /** The most torque the other wheel's tyre holds now, N·m. */
-  dryHoldsNm: number;
+  dryHoldsNm: NewtonMetres;
   /** How far the wheel on ice runs ahead of its axle's mean, rad/s. */
-  aheadRad: number;
+  aheadRad: RadPerS;
   /** Heat of that wheel's brake, J, its power now, W, and what the car itself has gained in speed and height, J. */
-  heatJ: number;
-  heatW: number;
-  carJ: number;
+  heatJ: Joules;
+  heatW: Watts;
+  carJ: Joules;
   /** The hill hold still keeps the car, and the control waits for it. */
   held: boolean;
 }
@@ -66,7 +67,7 @@ export class IceRun {
   /** What the device's preload alone gives the dry wheel, N·m. */
   private preloadedNm = 0;
 
-  constructor(records: DrivelineRecords, stock: { cgHeightM: number }) {
+  constructor(records: DrivelineRecords, stock: { cgHeightM: Metres }) {
     this.own = new OneAxleFlow(records, stock);
     this.plain = new OneAxleFlow(records, stock);
     this.slots = this.own.rig.driven;
@@ -82,14 +83,14 @@ export class IceRun {
   }
 
   /** The most the EDL brakes a wheel with, N·m. */
-  get brakeMaxNm(): number {
+  get brakeMaxNm(): WheelNm {
     return this.own.rig.brakes!.spec.axles[0]!.edlNm;
   }
 
   /** The case's speed with the clutch closed, rad/s: the mean of the two wheels. */
-  get caseRad(): number {
+  get caseRad(): Radians {
     const { cd } = this.own.rig;
-    return Math.abs((RIG_RPM * RAD) / (cd.gears[0]!.ratio * cd.axle.ratio));
+    return Math.abs((RIG_RPM * RAD_S_PER_RPM) / (cd.gears[0]!.ratio * cd.axle.ratio)) as Radians;
   }
 
   apply(setup: DrivelineSetup): void {
@@ -108,17 +109,16 @@ export class IceRun {
   /** The control as the setup has it; the car goes on, and so do its heat and the torque the control holds. */
   private control(setup: DrivelineSetup): void {
     const device = defOf(setup);
-    const preloadNm = 'preloadNm' in device ? (device.preloadNm ?? 0) : 0;
+    const preloadNm = 'preloadNm' in device ? (device.preloadNm ?? (0 as NewtonMetres)) : (0 as NewtonMetres);
     const def = { edl: setup.edl, vectoring: false, edlThreshold: setup.edlThreshold, bias: setupBias(setup), preloadNm };
     const key = JSON.stringify([def.edl, def.edlThreshold, String(def.bias), def.preloadNm]);
     this.preloadedNm = def.bias === Number.POSITIVE_INFINITY ? 0 : (def.preloadNm * (def.bias + 1)) / 2;
     if (key === this.brakes) return;
     this.brakes = key;
     const { rig } = this.own;
-    const was = new Float64Array(BrakeControl.SNAPSHOT);
-    rig.brakes?.snapshot(was, 0);
+    const was = rig.brakes && stateOf(rig.brakes);
     rig.setBrakeControl(def);
-    rig.brakes!.restore(was, 0);
+    if (was) setState(rig.brakes!, was);
     rig.brakes!.edl = setup.edl;
   }
 
@@ -133,7 +133,7 @@ export class IceRun {
     this.heightM = 0;
   }
 
-  advance(seconds: number): void {
+  advance(seconds: Seconds): void {
     const { chassis } = this.own.rig;
     const from = chassis.x;
     this.own.advance(seconds);
@@ -149,21 +149,21 @@ export class IceRun {
     const { chassis } = rig;
     const brakes = rig.brakes!;
     const mass = chassis.spec.roadLoad.massKg;
-    r.time = rig.veh.time;
+    r.time = rig.veh.time as Seconds;
     r.v = chassis.v;
     r.x = chassis.x;
     r.plainV = this.plain.rig.chassis.v;
     r.plainX = this.plain.rig.chassis.x;
-    r.iceNm = bus.driveNm[ice]!;
-    r.brakeNm = brakes.torque[ice]!;
-    r.dryNm = bus.driveNm[dry]!;
-    r.gainNm = r.iceNm > LEAST_NM && r.dryNm > this.preloadedNm ? (r.dryNm - this.preloadedNm) * Math.min(1, r.brakeNm / r.iceNm) : 0;
-    r.plainDryNm = this.plain.rig.veh.bus.driveNm[dry]!;
-    r.dryHoldsNm = this.holds(dry);
-    r.aheadRad = (bus.omega[ice]! - bus.omega[dry]!) / 2;
-    r.heatJ = brakes.heatJ[ice]!;
-    r.heatW = r.brakeNm > 0 ? brakes.powerW[ice]! : 0;
-    r.carJ = (mass * r.v * r.v) / 2 + mass * G * this.heightM;
+    r.iceNm = bus.driveNm[ice]! as WheelNm;
+    r.brakeNm = brakes.torque[ice]! as WheelNm;
+    r.dryNm = bus.driveNm[dry]! as WheelNm;
+    r.gainNm = (r.iceNm > LEAST_NM && r.dryNm > this.preloadedNm ? (r.dryNm - this.preloadedNm) * Math.min(1, r.brakeNm / r.iceNm) : 0) as NewtonMetres;
+    r.plainDryNm = this.plain.rig.veh.bus.driveNm[dry]! as WheelNm;
+    r.dryHoldsNm = this.holds(dry) as NewtonMetres;
+    r.aheadRad = ((bus.omega[ice]! - bus.omega[dry]!) / 2) as RadPerS;
+    r.heatJ = brakes.heatJ[ice]! as Joules;
+    r.heatW = (r.brakeNm > 0 ? brakes.powerW[ice]! : 0) as Watts;
+    r.carJ = ((mass * r.v * r.v) / 2 + mass * G * this.heightM) as Joules;
     r.held = this.isGoing && bus.brakeNm[ice === 0 ? 2 : 0]! > 0;
     return r;
   }
@@ -171,7 +171,7 @@ export class IceRun {
   private holds(slot: number): number {
     const { rig } = this.own;
     const { bus } = rig.veh;
-    return longitudinalPeakN(rig.cd.tyre.set, bus.fz[slot]!, 0, bus.surfaceMu[slot]!) * bus.rEff[slot]!;
+    return longitudinalPeakN(rig.cd.tyre.set, bus.fz[slot]! as Newtons, 0, bus.surfaceMu[slot]!) * bus.rEff[slot]!;
   }
 }
 
@@ -180,15 +180,15 @@ export interface IceFacts {
   /** How many times the braked wheel's torque the car's own device passes on; 1 for an open differential. */
   bias: number;
   /** The most the control brakes with, and what the dry wheel gets of it, N·m. */
-  brakeNm: number;
-  gainNm: number;
+  brakeNm: WheelNm;
+  gainNm: NewtonMetres;
   /** The steepest grade the car climbs with one wheel on ice, without the control and with it, tan θ. */
   limit: number;
   edlLimit: number;
   /** The grade the steps climb: past the first limit and short of the second. */
   grade: number;
   /** The speed the car settles at on that grade, m/s, by the control's threshold in rad/s. */
-  settles(threshold: number): number;
+  settles(threshold: RadPerS): MetresPerS;
 }
 
 /**
@@ -212,11 +212,11 @@ export function iceFacts(run: IceRun): IceFacts {
   return {
     bias,
     brakeNm: brakeMaxNm,
-    gainNm: bias * brakeMaxNm,
+    gainNm: (bias * brakeMaxNm) as NewtonMetres,
     limit,
     edlLimit,
     grade: Math.round(100 * (limit + Math.min(PAST_LIMIT, MOST_OF_WAY * (edlLimit - limit)))) / 100,
-    settles: (threshold) => (caseRad - threshold) * cd.radius[run.slots[0]]!,
+    settles: (threshold) => ((caseRad - threshold) * cd.radius[run.slots[0]]!) as MetresPerS,
   };
 }
 
@@ -229,13 +229,13 @@ export interface IceStep {
 }
 
 /** A threshold twice the control's own, for the step that shows what it does, rad/s. */
-export const LATE_THRESHOLD = 2 * EDL_THRESHOLD;
+export const LATE_THRESHOLD = RadPerS(2 * EDL_THRESHOLD);
 
 /** The left driven wheel on ice, the others on a dry road. */
 export const iceUnder = (slot: number): FourGrounds => [0, 1, 2, 3].map((k) => (k === slot ? 'ice' : 'dry')) as unknown as FourGrounds;
 
 /** The steps: each with the control on, on the car's own device. What the devices do without it is demonstration 6 of the differential page. */
 export function iceSteps(facts: Pick<IceFacts, 'grade'>, slot: number): readonly IceStep[] {
-  const step = (id: IceStepId, grade: number, edlThreshold: number): IceStep => ({ id, change: { grounds: iceUnder(slot), grade, input: 1, edl: true, edlThreshold } });
+  const step = (id: IceStepId, grade: number, edlThreshold: number): IceStep => ({ id, change: { grounds: iceUnder(slot), grade, input: 1, edl: true, edlThreshold: edlThreshold as RadPerS } });
   return [step('catch', 0, EDL_THRESHOLD), step('climb', facts.grade, EDL_THRESHOLD), step('late', facts.grade, LATE_THRESHOLD)];
 }

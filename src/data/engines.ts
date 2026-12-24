@@ -5,6 +5,7 @@ import { ENGINE_VARIANTS } from './engine-variants.ts';
 import { applyEnglish } from '../i18n/en/apply.ts';
 import { recordText } from '../i18n/english.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import type { CatalogueEngineId } from './ids.ts';
 
 // Each engine is a configuration of the designer. Fields not listed keep the designer's defaults.
 // Boost, turbine size, cams and valves are estimates for the real engine where makers don't publish them.
@@ -1259,6 +1260,9 @@ export const engineById = (id: string): EngineSpec | undefined => {
   return spec;
 };
 
+/** The only way from text to the id of an engine of the catalogue. */
+export const isCatalogueEngineId = (id: unknown): id is CatalogueEngineId => typeof id === 'string' && engineById(id) !== undefined;
+
 /** The configuration behind a page's engine or its variant, ready to be changed. */
 export const engineDesign = (id: string): Design | undefined => {
   const [page, variantId] = id.split('/');
@@ -1269,12 +1273,12 @@ export const engineDesign = (id: string): Design | undefined => {
 };
 
 /** All engines of a page in list order, the page's own first. */
-export const pageChoices = (id: string): Array<{ id: string; name: string }> => {
+export const pageChoices = (id: string): Array<{ id: CatalogueEngineId; name: string }> => {
   const page = id.split('/')[0]!;
   const entry = CATALOGUE.find((e) => e.id === page);
   if (!entry) return [];
   const known = ENGINE_VARIANTS[page];
-  return [{ id: page, name: known?.base.name ?? entry.example }, ...(known?.variants ?? []).map((v) => ({ id: `${page}/${v.id}`, name: v.name }))];
+  return [{ id: entry.id, name: known?.base.name ?? entry.example }, ...(known?.variants ?? []).map((v) => ({ id: `${entry.id}/${v.id}` as const, name: v.name }))];
 };
 
 /** Facts about one engine for the article, where researched; those of a real car's designer engine too (design-engines.ts). */

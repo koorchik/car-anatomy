@@ -4,13 +4,14 @@ import { brakesOf } from '../src/data/brake-records.ts';
 import { carOnBrakes, droppedStart, TRACTION_BEND, TRACTION_START, tractionRunOf, underWheels, type TractionRequest } from '../src/data/brake-traction.ts';
 import { k2Duration, newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { K2Run } from '../src/drive-layout/k2-runs.ts';
+import { DEG_PER_RAD, Seconds } from '../src/shared/units.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
-const DEG = 180 / Math.PI;
-const GT4 = 'porsche-718-cayman-gt4';
-const OWN: ReadonlyArray<readonly [string, string]> = [['E30', 'bmw-m3-e30'], ['GT4', GT4]];
+const GT4: BodyCarId = 'porsche-718-cayman-gt4';
+const OWN: ReadonlyArray<readonly [string, BodyCarId]> = [['E30', 'bmw-m3-e30'], ['GT4', GT4]];
 /** Four driven wheels: the site has no brakes of these cars, so they borrow the GT4's. */
-const FOUR: ReadonlyArray<readonly [string, string]> = [['WRX STI', 'subaru-wrx-sti-va'], ['GR Yaris', 'toyota-gr-yaris']];
+const FOUR: ReadonlyArray<readonly [string, BodyCarId]> = [['WRX STI', 'subaru-wrx-sti-va'], ['GR Yaris', 'toyota-gr-yaris']];
 const ROADS: ReadonlyArray<readonly [string, TractionRequest['surface']]> = [['ice', 'ice'], ['snow', 'snow'], ['wet', 'wet'], ['dry', 'dry'], ['left on ice', ['ice', 'dry', 'ice', 'dry']]];
 /** Under a start with the clutch dropped: one road, and a wet one with a patch of ice from 2 s to 2.7 s. */
 const DROPS: ReadonlyArray<readonly [string, (t: number) => SurfaceId]> = [
@@ -26,8 +27,8 @@ const end = (r: K2Record): string => {
 function bend(r: K2Record, until: number): string {
   const from = sampleK2(r, TRACTION_BEND.step!.atS, m).yaw;
   let slip = 0;
-  for (let t = 0; t <= k2Duration(r); t += r.sampleS) slip = Math.max(slip, Math.abs(sampleK2(r, t, m).beta));
-  return `${((sampleK2(r, until, m).yaw - from) * DEG).toFixed(0)}°, body slip ${(slip * DEG).toFixed(0)}°${r.spun ? ', spins' : ''}`;
+  for (let t = 0; t <= k2Duration(r); t += r.sampleS) slip = Math.max(slip, Math.abs(sampleK2(r, Seconds(t), m).beta));
+  return `${((sampleK2(r, Seconds(until), m).yaw - from) * DEG_PER_RAD).toFixed(0)}°, body slip ${(slip * DEG_PER_RAD).toFixed(0)}°${r.spun ? ', spins' : ''}`;
 }
 
 export function tractionTables(): void {

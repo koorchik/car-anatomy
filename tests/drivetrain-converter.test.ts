@@ -13,6 +13,7 @@ import { BRAKE, CRANK, elementIndex, LOCKUP, memberIndex, PUMP, TURBINE } from '
 import { DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
+import { CrankNm, CrankRadPerS, CrankRpm, KilogramSquareMetres, NewtonMetres, RadPerS, Seconds } from '../src/shared/units.ts';
 
 const input = automaticLabInput();
 const run = runConverterLab(input);
@@ -30,9 +31,9 @@ describe('the converter law', () => {
   it('the torque passes zero at SR 1 without a step, both ways', () => {
     const c = newConverterPoint();
     const w = 300;
-    converterTorques(w, w * (1 - 1e-6), 100, c);
+    converterTorques(RadPerS(w), RadPerS(w * (1 - 1e-6)), 100, c);
     const below = c.turbine;
-    converterTorques(w, w * (1 + 1e-6), 100, c);
+    converterTorques(RadPerS(w), RadPerS(w * (1 + 1e-6)), 100, c);
     expect(Math.abs(below)).toBeLessThan(0.01);
     expect(Math.abs(c.turbine)).toBeLessThan(0.01);
     expect(capacity(1)).toBe(0);
@@ -44,12 +45,12 @@ describe('the converter law', () => {
     for (const [wp, wt] of [
       [200, 30], [250, 160], [300, 280], [300, 296], [150, 200], [100, 400], [220, -20],
     ] as Array<[number, number]>) {
-      converterTorques(wp, wt, 100, c);
+      converterTorques(RadPerS(wp), RadPerS(wt), 100, c);
       const e = 1e-4;
-      converterTorques(wp + e, wt, 100, d);
+      converterTorques(RadPerS(wp + e), RadPerS(wt), 100, d);
       const pumpP = (d.pump - c.pump) / e;
       const turbP = (d.turbine - c.turbine) / e;
-      converterTorques(wp, wt + e, 100, d);
+      converterTorques(RadPerS(wp), RadPerS(wt + e), 100, d);
       const pumpT = (d.pump - c.pump) / e;
       const turbT = (d.turbine - c.turbine) / e;
       const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-3 * Math.max(1, Math.abs(b)));
@@ -65,7 +66,7 @@ describe('the converter law', () => {
     for (let i = 0; i <= 40; i++) {
       const wp = 250;
       const wt = (i / 20) * wp;
-      converterTorques(wp, wt, 100, c);
+      converterTorques(RadPerS(wp), RadPerS(wt), 100, c);
       expect(c.pump * wp - c.turbine * wt).toBeGreaterThanOrEqual(-1e-9);
     }
   });
@@ -86,7 +87,7 @@ describe('7. torque converter', () => {
     expect(run.stallRpm).toBeGreaterThan(2150);
     expect(run.stallRpm).toBeLessThan(2250);
     // The torque goes with the square of the speed over K: the 2 % of speed allowed above is 2 % of K and less.
-    expect(Math.abs(kForStall((rpm) => fullLoad(input.map, rpm), 2200) / run.kStall - 1)).toBeLessThan(0.02);
+    expect(Math.abs(kForStall((rpm) => fullLoad(input.map, rpm), CrankRpm(2200)) / run.kStall - 1)).toBeLessThan(0.02);
   });
 
   it('on a lift of the throttle from any speed: no NaN, no kink but what the step makes, at 1/3000 s and half of it, and the same at 1 ms', () => {
@@ -98,7 +99,7 @@ describe('7. torque converter', () => {
     const core = automaticCore(
       box,
       { engineInertia: map.inertia, damper: converterDamper(map.inertia), turbineInertia: TURBINE_INERTIA, kStall: launch.kStall, lockup: lockupClutch(peakTorque(map).nm) },
-      { ...input.load, brakeNm: 1 },
+      { ...input.load, brakeNm: NewtonMetres(1) },
     );
     const crank = memberIndex(core, CRANK);
     const wheels = memberIndex(core, WHEELS);
@@ -113,8 +114,8 @@ describe('7. torque converter', () => {
         // Drive at a steady speed with a part throttle, then let the wheels go and lift.
         s.drive[wheels] = kmh / 3.6 / input.load.radiusM;
         for (let t = 0; t < 1; t += h) {
-          s.memberTorque[crank] = labEngineTorque(map, s.memberSpeed(crank), 0.3);
-          s.step(h);
+          s.memberTorque[crank] = labEngineTorque(map, CrankRadPerS(s.memberSpeed(crank)), 0.3);
+          s.step(Seconds(h));
         }
         s.drive[wheels] = Number.NaN;
         // The scale is the torque the converter carried before the lift. Near SR 1 the converter is a stiff fluid
@@ -131,8 +132,8 @@ describe('7. torque converter', () => {
         let at1 = 0;
         for (let t = 0; t < 3; t += h) {
           if (t < 1) at1 = s.converter.turbine;
-          s.memberTorque[crank] = labEngineTorque(map, s.memberSpeed(crank), 0);
-          s.step(h);
+          s.memberTorque[crank] = labEngineTorque(map, CrankRadPerS(s.memberSpeed(crank)), 0);
+          s.step(Seconds(h));
           const now = s.converter.turbine;
           expect(Number.isFinite(now) && Number.isFinite(s.memberSpeed(crank))).toBe(true);
           biggest = Math.max(biggest, Math.abs(now - before - lastDelta));
@@ -216,7 +217,7 @@ describe('the lab (demonstration 9)', () => {
     const spec = withPlanetaryFriction(input.spec, input.ratedInputNm);
     const core = automaticCore(
       buildGearbox(spec),
-      { engineInertia: 0.1, damper: converterDamper(0.1), turbineInertia: TURBINE_INERTIA, kStall: 100, lockup: lockupClutch(500) },
+      { engineInertia: KilogramSquareMetres(0.1), damper: converterDamper(KilogramSquareMetres(0.1)), turbineInertia: TURBINE_INERTIA, kStall: 100, lockup: lockupClutch(CrankNm(500)) },
       input.load,
     );
     const e = elementIndex(core, LOCKUP);

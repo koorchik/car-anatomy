@@ -4,6 +4,7 @@
 import { STOP_STRIDE, stopCarAt, type StopMoment, type StopRows } from '../../brakes/runs/stop-record.ts';
 import type { OverlayFrame, PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import type { PathPoint } from '../../scene/brakes/path-trace.ts';
+import { Newtons } from '../../shared/units.ts';
 import type { MfSet } from '../../vehicle/tyre-data.ts';
 import { lateralPeakN, longitudinalPeakN } from '../../vehicle/tyre.ts';
 
@@ -31,10 +32,10 @@ export function overlayWheels(m: StopMoment, going: boolean, shares: ArrayLike<n
     out.fz[w] = load;
     out.fx[w] = going ? m.fx[w]! : 0;
     out.fy[w] = going ? m.fy[w]! : 0;
-    out.dx[w] = load > 0 ? longitudinalPeakN(set, load, 0, mu) : 0;
-    out.dy[w] = load > 0 ? lateralPeakN(set, load, 0, mu) : 0;
+    out.dx[w] = load > 0 ? longitudinalPeakN(set, Newtons(load), 0, mu) : 0;
+    out.dy[w] = load > 0 ? lateralPeakN(set, Newtons(load), 0, mu) : 0;
     out.kappa[w] = going ? m.slip[w]! : 0;
-    out.kappaPeak[w] = peak.at(load, mu);
+    out.kappaPeak[w] = peak.at(Newtons(load), mu);
     out.locked[w] = going && m.slip[w]! < STANDS ? 1 : 0;
     out.steer[w] = w < 2 ? m.steer : 0;
     out.brakeW[w] = m.torqueNm[w]! * Math.abs(m.omega[w]!);

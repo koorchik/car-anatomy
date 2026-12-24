@@ -2,7 +2,7 @@
 // tube delays it by its own volume, the crank's windage and low inlet pressure add air on top.
 
 import { AERATION_IDLE, AERATION_SPAN, ATM_BAR, CAVITATION_BAR, OIL_DENSITY, PICKUP_LOSS_K, PICKUP_SUBMERGED, TUBE_FRICTION } from './constants.ts';
-import { BarAbsolute, G, Litres, PA_PER_BAR, type CrankRpm, type LitresPerS, type Metres, type SceneUnits } from '../shared/units.ts';
+import { type BarAbsolute, G, type Litres, PA_PER_BAR, type CrankRpm, type LitresPerS, type Metres, type SceneUnits } from '../shared/units.ts';
 
 /**
  * Share of oil in what enters the screen, 0..1, from how far the surface stands over the top of its bell and the

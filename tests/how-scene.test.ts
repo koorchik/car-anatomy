@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { HOW_CAR, HOW_STEPS } from '../src/ui/how/steps.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -135,7 +136,7 @@ describe('another view chosen on a step', () => {
     const answered = new Set<string>();
     for (const { mesh, box } of parts) {
       const key = mesh.userData.part as string;
-      expect(car.parts[key], key).toBe(HOW_PARTS[key]);
+      expect(car.parts[key], key).toBe(partIn(HOW_PARTS, key));
       expect(car.parts[key]!.name.length, key).toBeLessThanOrEqual(20);
       const middle = box.getCenter(new THREE.Vector3()).project(camera);
       const corner = new THREE.Vector3();

@@ -61,7 +61,7 @@ describe.each(TYRE_IDS)('%s, one friction in every section', (type) => {
       const { surfaceMu } = stopPartsOf({ car: CAR, tyre: type, surface, fromKmh: KmPerH(50) }).common;
       for (const share of Array.from(surfaceMu!)) expect(share * TYRE_MU[type], `${surface}: the stop`).toBeCloseTo(mu, 12);
       const esp = stabilityPartsOf({ car: CAR, tyre: type, surface, esp: true }).surfaceMu;
-      for (const share of esp!) expect(share * TYRE_MU[type], `${surface}: the manoeuvres of ESP`).toBeCloseTo(mu, 12);
+      for (const share of esp) expect(share * TYRE_MU[type], `${surface}: the manoeuvres of ESP`).toBeCloseTo(mu, 12);
       // The traction control's runs are on the car's own tyres: a share of theirs stands for any type.
       expect(underWheels(CAR, surface, type)[0] * TYRE_MU[car.tyre.id], `${surface}: the gas of the traction control`).toBeCloseTo(mu, 12);
     }

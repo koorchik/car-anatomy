@@ -17,10 +17,10 @@
 // speed to rest with a demand beyond the tyres, so the anti-lock sets the deceleration: its distance compares with
 // road tests (tests/suspension-cars.test.ts). No DOM.
 
+import { G, type Metres, type MetresPerS2 } from '../shared/units.ts';
 import { BRAKE_ASKED_G, BRAKE_RAMP_S, brakingPeak, peakSlip } from './braking-peak.ts';
 import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, SpeedController, type DriverParams, type PathPoint } from './driver.ts';
-import { G } from './forces.ts';
 import type { FreeCar, FreeCarOptions } from './free-car.ts';
 import { freeCarOf } from './own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
@@ -263,7 +263,7 @@ export class BrakeTurnRun {
 
   private record(): void {
     this.sinceSample = 0;
-    recordFreeCar(this.trace, this.car, this.car.ay, this.offset);
+    recordFreeCar(this.trace, this.car, this.car.ay as MetresPerS2, this.offset as Metres);
   }
 
   result(): BrakeTurnResult | null {

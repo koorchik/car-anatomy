@@ -39,6 +39,8 @@ import { parseRoute } from '../src/shell/routes.ts';
 import type { Shoe } from '../src/tyres/shoes.ts';
 import { carOfLayoutPath, layoutPathOf } from '../src/vehicle/car-systems.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
+import { Metres, NewtonMetresPerRad, Seconds, Watts } from '../src/shared/units.ts';
 
 const Q5_8R = 'audi-q5-8r';
 const Q5_FY = 'audi-q5-fy';
@@ -53,14 +55,14 @@ const recordOf = (r: K2Request): K2Record => {
   if (!kept.has(key)) kept.set(key, k2RunOf(r).finish());
   return kept.get(key)!;
 };
-const setOf = (id: string) => {
+const setOf = (id: BodyCarId) => {
   const records = drivelineRecords(id);
   const cgHeightM = cgHeightOf(records.car).m;
-  return { records, cgHeightM, stock: fourStockOf(records, cgHeightM, centreLevelsOf(id)) };
+  return { records, cgHeightM, stock: fourStockOf(records, Metres(cgHeightM), centreLevelsOf(id)) };
 };
 const words = (text: string): void => expect(text).not.toMatch(/^$|NaN|undefined|Infinity|\{/);
 /** No other car's name in it: the page's own above all. */
-const about = (text: string, car: string): void => {
+const about = (text: string, car: BodyCarId): void => {
   words(text);
   for (const name of ['STI', 'Subaru', 'Yaris', 'Toyota', '41:59', 'DCCD']) expect(text, `${car}: ${text}`).not.toContain(name);
 };
@@ -96,7 +98,7 @@ describe('the other cars of the pages', () => {
       }
     }
     // A row names cars of its own pages only.
-    for (const { shown, off } of DRIVE_SCENES) for (const car of Object.keys(off ?? {})) expect(shown).toContain(pageOfCar(car)!.id);
+    for (const { shown, off } of DRIVE_SCENES) for (const car of Object.keys(off ?? {})) expect(shown).toContain(pageOfCar(car as BodyCarId)!.id);
   });
 });
 
@@ -127,8 +129,8 @@ describe('the article on another car of the page', () => {
   });
 
   it('names no figure the records do not have', () => {
-    const [q5, fy, macan] = [Q5_8R, Q5_FY, MACAN].map((id) => drivelineRecords(id).driveline);
-    const texts = (id: string, page: OpenLayoutId) => LAYOUT_ROWS[page].article().then((a) => `${a.variants![id]!.car()} ${a.variants![id]!.verify()}`);
+    const [q5, fy, macan] = ([Q5_8R, Q5_FY, MACAN] as const).map((id) => drivelineRecords(id).driveline);
+    const texts = (id: BodyCarId, page: OpenLayoutId) => LAYOUT_ROWS[page].article().then((a) => `${a.variants![id]!.car()} ${a.variants![id]!.verify()}`);
     return Promise.all([texts(Q5_8R, 'centre-lsd'), texts(Q5_FY, 'hang-on'), texts(MACAN, 'hang-on-rear')]).then(([a, b, c]) => {
       if (q5!.link?.kind !== 'centre' || fy!.link?.kind !== 'coupling' || macan!.link?.kind !== 'coupling') throw new Error('another link');
       const [least, most] = ownShareRange(q5!.link.centre);
@@ -151,7 +153,7 @@ describe('the article on another car of the page', () => {
     const magazine = LAYOUT_CARS[MACAN]!.weighedBy!;
     expect(frontShareNote(carBodyById(MACAN)!, 0, 0)).toContain(magazine);
     expect((await LAYOUT_ROWS['hang-on-rear'].article()).variants![MACAN]!.verify()).toContain(magazine);
-    for (const id of [Q5_8R, Q5_FY]) expect(frontShareNote(carBodyById(id)!, 0, 0), id).toContain('не від виробника');
+    for (const id of [Q5_8R, Q5_FY] as const) expect(frontShareNote(carBodyById(id)!, 0, 0), id).toContain('не від виробника');
   });
 
   it('sets every two-axle car beside one it can stand with, by a ready pair where there is one', () => {
@@ -171,15 +173,15 @@ describe('the article on another car of the page', () => {
 });
 
 describe('the power flow', () => {
-  const flowOf = (id: string, input: number): TwoAxleFlow => {
+  const flowOf = (id: BodyCarId, input: number): TwoAxleFlow => {
     const { records, cgHeightM, stock } = setOf(id);
-    const flow = new TwoAxleFlow(records, { cgHeightM, levels: null });
+    const flow = new TwoAxleFlow(records, { cgHeightM: Metres(cgHeightM), levels: null });
     flow.apply(editDriveline(stock, { input, grade: 0 }, stock));
     flow.go(true);
     return flow;
   };
   const run = (flow: TwoAxleFlow, s: number): void => {
-    for (let i = 0; i < 60 * s; i++) flow.advance(1 / 60);
+    for (let i = 0; i < 60 * s; i++) flow.advance(Seconds(1 / 60));
   };
 
   const heard = (flow: TwoAxleFlow): { power: number[] } => ({ power: Object.values<number | ArrayLike<number>>({ ...flow.flow }).flatMap((v) => (typeof v === 'number' ? [v] : Array.from(v))) });
@@ -244,7 +246,7 @@ describe('the start and the gas in a turn on the first Q5', () => {
   it('every step of the start reads the runs of the Q5', RUNS, () => {
     for (const step of launchSteps(Q5_8R)) {
       const race = launchRaceOf(Q5_8R, step.surface, stockFigures(carBodyById(Q5_8R)!));
-      const runs = k2RaceRuns(race, k2RaceRequests(race, variantsToM(race)).map(recordOf));
+      const runs = k2RaceRuns(race, k2RaceRequests(race, Metres(variantsToM(race))).map(recordOf));
       expect(race.lanes.map((l) => l.lane)).toEqual(['split', 'fwd', 'rwd', 'ideal']);
       expect(race.setup.splitFront).toBe(0.4);
       about(step.words(race, runs).text, Q5_8R);
@@ -269,7 +271,7 @@ describe('the start and the gas in a turn on the first Q5', () => {
 
 describe('on ice', () => {
   /** The scene's own controls without the page. */
-  const play = (step: AwdDemoStep, car: string, seconds: number, tyre: Shoe = 'weather'): { rig: AwdRig; line: string } => {
+  const play = (step: AwdDemoStep, car: BodyCarId, seconds: number, tyre: Shoe = 'weather'): { rig: AwdRig; line: string } => {
     const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(car, o) });
     const again = (change: () => void): void => {
       change();
@@ -280,13 +282,13 @@ describe('on ice', () => {
     applyAwdScene(rig, step.scene, tyre);
     let line = '';
     for (let k = 0; k < 30 * seconds; k++) {
-      rig.advance(1 / 30);
+      rig.advance(Seconds(1 / 30));
       const { brakes } = rig;
       line = step.result({ rig: rig.readings(), car, wheelNm: rig.veh.bus.driveNm, ...(brakes ? { brakes } : {}) }, controls);
     }
     return { rig, line };
   };
-  const steps = (page: 'centre-lsd' | 'hang-on', car: string, tyre: Shoe = 'weather'): AwdDemoStep[] => stepsOf(page, 'ice', (id) => buildTwoAxleDrive(id), tyre, car);
+  const steps = (page: 'centre-lsd' | 'hang-on', car: BodyCarId, tyre: Shoe = 'weather'): AwdDemoStep[] => stepsOf(page, 'ice', (id) => buildTwoAxleDrive(id), tyre, car);
 
   it('the first Q5: the lock takes it up a hill its gears alone cannot, and past the lock’s own limit it stays', RUNS, () => {
     const all = steps('centre-lsd', Q5_8R);
@@ -306,7 +308,7 @@ describe('on ice', () => {
     // The limit is the rig's own as well: two points past it the same car stands.
     const past = new AwdRig({ build: (o) => buildTwoAxleDrive(Q5_8R, o) });
     applyAwdScene(past, { ...all[1]!.scene, mode: 'self-locking', grade: limits.own + 0.02 });
-    for (let k = 0; k < 30 * 6; k++) past.advance(1 / 30);
+    for (let k = 0; k < 30 * 6; k++) past.advance(Seconds(1 / 30));
     expect(past.readings().v).toBeLessThan(0.1);
   });
 
@@ -325,9 +327,9 @@ describe('on ice', () => {
       if (link?.kind !== 'coupling') throw new Error('no coupling');
       const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(Q5_FY, o) });
       applyAwdScene(rig, { ...back!.scene, mode: 'coupling' }, tyre);
-      rig.advance(2);
+      rig.advance(Seconds(2));
       expect(rig.readings().rearShaftNm, tyre).toBeCloseTo(link.coupling.maxNm, 0);
-      rig.advance(1.5);
+      rig.advance(Seconds(1.5));
       expect(rig.readings().rearShaftNm, tyre).toBeLessThan(0.8 * link.coupling.maxNm);
       expect(rig.readings().slip[2], tyre).toBeGreaterThan(1);
     }
@@ -364,27 +366,27 @@ describe('on ice', () => {
 });
 
 describe('a wheel on the ramp', () => {
-  const poseOf = (id: string, step: RampStep): RampPose => {
+  const poseOf = (id: BodyCarId, step: RampStep): RampPose => {
     const { records, cgHeightM } = setOf(id);
     const { centre } = buildTwoAxleDrive(id).awd;
     const request: K2Request = { car: id, lane: 'own', figures: { cgHeightM }, surfaceMu: [1, 1, 1, 1], ...rampSetting(centre, step) };
     return new RampPose(
       {
         car: records.car, driveline: records.driveline, tyre: tyreFor(records.car).set, surfaceMu: 1, ground: 'dry', shafts: ['front-left', 'front-right', 'rear-left', 'rear-right', 'front-prop', 'rear-prop'],
-        clutches: FOUR_CLUTCHES, stiffness: { half: 1e4, prop: 1e4 }, fullW: 5e4, frontShare: 0.5,
+        clutches: FOUR_CLUTCHES, stiffness: { half: NewtonMetresPerRad(1e4), prop: NewtonMetresPerRad(1e4) }, fullW: Watts(5e4), frontShare: 0.5,
       },
       recordOf(request),
     );
   };
 
   it('has the index of their suspensions as made', RUNS, () => {
-    for (const id of [Q5_8R, Q5_FY]) expect(LAYOUT_CARS[id]!.rti, id).toBe(Math.round(k2RampIndex(id, cgHeightOf(carBodyById(id)!).m).rti));
+    for (const id of [Q5_8R, Q5_FY] as const) expect(LAYOUT_CARS[id]!.rti, id).toBe(Math.round(k2RampIndex(id, cgHeightOf(carBodyById(id)!).m).rti));
   });
 
   /** Where each stands: the light front right wheel holds little, and the FY's own coupling alone does not get it over. */
   const STANDS: Record<string, readonly RampStep[]> = { [Q5_8R]: ['open', 'torsen'], [Q5_FY]: ['open', 'torsen', 'lock'] };
 
-  it.each([Q5_8R, Q5_FY])('%s: says of each step what its run did, with the front right wheel nearly off the ground', RUNS, (id) => {
+  it.each([Q5_8R, Q5_FY] as const)('%s: says of each step what its run did, with the front right wheel nearly off the ground', RUNS, (id) => {
     const car = id === Q5_8R ? { link: 'gears', slipLimited: false, ownLockFront: 0.65 } as const : { link: 'coupling', slipLimited: false } as const;
     for (const step of RAMP_STEPS) {
       const pose = poseOf(id, step);
@@ -418,7 +420,7 @@ describe('who is first', () => {
   it.each([[Q5_FY, 'rear'], [MACAN, 'front']] as const)('%s: every step it has reads its own run', RUNS, (id, hung) => {
     const { records, cgHeightM, stock } = setOf(id);
     const ad = buildTwoAxleDrive(id);
-    const carOf = (change: Parameters<typeof editDriveline>[1]): TimelineCar => ({ records, cgHeightM, levels: null, setup: editDriveline(stock, change, stock) });
+    const carOf = (change: Parameters<typeof editDriveline>[1]): TimelineCar => ({ records, cgHeightM: Metres(cgHeightM), levels: null, setup: editDriveline(stock, change, stock) });
     const played = TIMELINE_STEPS[hung].filter((s) => stepOff(s.step, id) === null);
     expect(TIMELINE_STEPS[hung].filter((s) => stepOff(s.step, id) !== null).map((s) => s.step)).toEqual(id === Q5_FY ? ['modes'] : []);
     for (const script of played) {

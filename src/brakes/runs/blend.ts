@@ -12,10 +12,10 @@
 // foot's part. Motors alone do not stop the car: under the hand-over it rolls on until the air and the rolling have it, or the run's
 // time is out. The run works in portions, like StopRun, and any split of them gives the same bits. No DOM.
 
+import { G, type MetresPerS, type Radians } from '../../shared/units.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { freeCarOf } from '../../suspension/own-tyres.ts';
-import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Tyre } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -196,7 +196,7 @@ export class BlendRun {
     const u = car.u;
     car.step(dt);
     this.steps++;
-    this.roadLoadJ += Math.abs(roadLoadN(car.chassis.spec.longitudinal.roadLoad, u, 0) * u) * dt;
+    this.roadLoadJ += Math.abs(roadLoadN(car.chassis.spec.longitudinal.roadLoad, u as MetresPerS, 0 as Radians) * u) * dt;
     this.account(dt);
     if (car.sim.rolledOver) this.ended = 'rollover';
     else if (car.u < STOPPED_MS) this.ended = 'stopped';

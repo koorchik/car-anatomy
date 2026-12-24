@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { Degrees, Metres } from '../src/shared/units.ts';
 import { pageCorner, designCorner } from '../src/suspension-designer/page-cars.ts';
 import { designSweep, morphCorner, morphDesign, rollCentreBySweep } from '../src/suspension-designer/pivot-morph.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
@@ -40,8 +41,8 @@ describe('the pivot-axis pages', () => {
     const a = newCornerSample();
     const b = newCornerSample();
     for (const q of [-0.08, -0.04, 0, 0.04, 0.08]) {
-      closed.measureAt(q, a);
-      links.measureAt(q, b);
+      closed.measureAt(Metres(q), a);
+      links.measureAt(Metres(q), b);
       expect(Math.abs(a.wheelY - b.wheelY), `wheel y at ${q}`).toBeLessThan(1e-6);
       expect(Math.abs(a.wheelZ - b.wheelZ), `wheel z at ${q}`).toBeLessThan(1e-6);
       expect(Math.abs(a.camber - b.camber), `camber at ${q}`).toBeLessThan(1e-6);
@@ -54,7 +55,7 @@ describe('the pivot-axis pages', () => {
     expect(morphDesign(d.design, d.end, own)).toBe(d.design);
     expect(morphCorner(d.design, d.end, own)).toEqual(designCorner(d.design, d.end));
     for (let sweep = 0; sweep <= 90; sweep += 10) {
-      const corner = morphCorner(d.design, d.end, sweep);
+      const corner = morphCorner(d.design, d.end, Degrees(sweep));
       const curves = travelCurves(new Axle(corner.axle));
       expect(curves.camberDeg.every(Number.isFinite), `${sweep}°`).toBe(true);
     }
@@ -62,13 +63,13 @@ describe('the pivot-axis pages', () => {
 
   it('turns the layout with the angle: trailing arm at 0°, semi-trailing between, swing axle at 90°', () => {
     const d = PIVOT_PAGES[1]!.base.design!();
-    expect(morphCorner(d, 'R', 0).axle.layout).toBe('trailing-arm');
-    expect(morphCorner(d, 'R', 20).axle.layout).toBe('semi-trailing');
-    expect(morphCorner(d, 'R', 90).axle.layout).toBe('swing-axle');
+    expect(morphCorner(d, 'R', Degrees(0)).axle.layout).toBe('trailing-arm');
+    expect(morphCorner(d, 'R', Degrees(20)).axle.layout).toBe('semi-trailing');
+    expect(morphCorner(d, 'R', Degrees(90)).axle.layout).toBe('swing-axle');
   });
 
   it.each(PIVOT_PAGES.map((p) => [p.id, p] as const))('%s: the roll centre climbs from the road to the pivot axis', (_id, p) => {
-    const sweeps = Array.from({ length: 19 }, (_, i) => i * 5);
+    const sweeps = Array.from({ length: 19 }, (_, i) => Degrees(i * 5));
     const rows = rollCentreBySweep(p.base.design!(), p.base.end, sweeps);
     expect(Math.abs(rows[0]!.rcMm)).toBeLessThan(2);
     for (let i = 1; i < rows.length; i++) expect(rows[i]!.rcMm, `${rows[i]!.sweepDeg}°`).toBeGreaterThanOrEqual(rows[i - 1]!.rcMm - 0.5);
@@ -96,18 +97,18 @@ describe('the pivot-axis pages', () => {
       expect(camberFlat(curves), d.name).toBe(designSweep(d.design, d.end) === 0);
     }
     const semi = PIVOT_PAGES[1]!.base.design!();
-    expect(camberFlat(travelCurves(new Axle(morphCorner(semi, 'R', 5).axle)))).toBe(false);
+    expect(camberFlat(travelCurves(new Axle(morphCorner(semi, 'R', Degrees(5)).axle)))).toBe(false);
   });
 
   it('lifts the body by the sideways force times the slope of the force line, none on a trailing arm', () => {
     const s = newCornerSample();
     // A trailing arm's force line lies on the road.
-    new Axle(pageCorner(PIVOT_PAGES[0]!, null).axle).measureAt(0, s);
+    new Axle(pageCorner(PIVOT_PAGES[0]!, null).axle).measureAt(Metres(0), s);
     expect(Math.abs(jackingLift(3000, s.tanBeta))).toBeLessThan(1);
     // A swing axle's instant centre is its joint: the force line runs from the patch through it, whatever the solver.
     const swing = catalogueChassis(PIVOT_PAGES[2]!.base.design!()).rear.axle as AxleSpec<PivotLinkage>;
     const [, jointY, jointZ] = swing.linkage.axisA;
-    new Axle(asLinksCorner(swing)).measureAt(0, s);
+    new Axle(asLinksCorner(swing)).measureAt(Metres(0), s);
     const slope = (jointZ - s.contactZ) / (s.contactY - jointY);
     expect(jackingLift(3000, s.tanBeta)).toBeCloseTo(3000 * slope, 3);
     expect(jackingLift(3000, s.tanBeta)).toBeGreaterThan(1000);
@@ -121,13 +122,13 @@ describe('the pivot-axis pages', () => {
     };
     const s = newCornerSample();
     const semi = at('semi-trailing');
-    semi.axle.measureAt(0, s);
+    semi.axle.measureAt(Metres(0), s);
     const plunge0 = s.plunge;
     const semiText = semiTrailingArticleHtml();
     expect(semiText).toContain(`центр крену близько ${Math.round(s.rcHeight * 1000)} мм`);
     expect(semiText).toContain(`${uk((s.camberGain * 180) / Math.PI, 1)}° на метр ходу`);
     expect(semiText).toContain(`розвал ${uk(curveAt(semi.curves, 'camber', 0.12), 1)}°`);
-    semi.axle.measureAt(0.12, s);
+    semi.axle.measureAt(Metres(0.12), s);
     expect(semiText).toContain(`на ${uk(Math.abs(s.plunge - plunge0) * 1000, 1)} мм`);
     const swing = at('swing-axle');
     const swingText = swingAxleArticleHtml();

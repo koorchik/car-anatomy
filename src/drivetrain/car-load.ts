@@ -5,6 +5,7 @@
 
 import { GEAR_TRIM } from '../audio/gear-trim.ts';
 import { fullLoadNm, peakTorque } from '../engine/torque-map.ts';
+import { CrankNm, type KilogramSquareMetres, Metres, Newtons, Seconds, type WheelNm } from '../shared/units.ts';
 import { brakeFrontShare } from '../vehicle/brake-share.ts';
 import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
@@ -27,7 +28,7 @@ import { anchorCrank, buildCore, elementIndex, memberIndex, type DrivetrainCore 
 import { rattleSpec } from './gear-rattle.ts';
 import { whineSpec } from './gear-whine.ts';
 import { stableStep } from './modes.ts';
-import { RUN } from './runs.ts';
+import { RUN } from './launch-protocol.ts';
 
 /**
  * Deceleration the brakes give with the pedal floored, in g [estimate: more than the classic and street tyres hold
@@ -43,12 +44,12 @@ export const BRAKE_FLOORED_G = 1.2;
  * front to rear by the site's one rule (brakeFrontShare), or by `front`, the share of a car whose own brakes the site
  * has on record (src/brakes/force-share.ts).
  */
-export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>, front?: number): number[] {
+export function brakeTorques(cd: Pick<CarDrive, 'car' | 'radius'>, front?: number): WheelNm[] {
   const { car } = cd;
   front ??= brakeFrontShare(car.body.frontShare, cgHeightM(car), car.body.wheelbaseM);
   const force = BRAKE_FLOORED_G * drivingMassKg(car) * G;
   const at = (i: number) => (force * (i === FL || i === FR ? front : 1 - front) * cd.radius[i]!) / 2;
-  return [at(FL), at(FR), at(RL), at(RR)];
+  return [at(FL), at(FR), at(RL), at(RR)] as WheelNm[];
 }
 
 /**
@@ -81,7 +82,7 @@ export function manualSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore): Manua
     input: memberIndex(core, cd.box.spec.input),
     output: memberIndex(core, cd.box.spec.output),
     gears,
-    sleeveN: dual ? DCT_SLEEVE_N : RUN.sleeveN,
+    sleeveN: Newtons(dual ? DCT_SLEEVE_N : RUN.sleeveN),
     idleRpm: cd.map.idleRpm,
     brakeNm: brakeTorques(cd),
     ...(cd.gearbox.amt ? { amt: { ...cd.gearbox.amt, peakNm: peakTorque(cd.map).nm, limitRpm: cd.map.limitRpm } } : {}),
@@ -100,7 +101,7 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
     ratios: cd.gears.map((g) => g.ratio),
     efficiencies: cd.gears.map((g) => g.efficiency),
     finalDrive: 'awd' in cd ? overallRatio(cd, cd.gears[0]!.name) / cd.gears[0]!.ratio : cd.axle.ratio,
-    radiusM,
+    radiusM: Metres(radiusM),
     idleRpm: cd.map.idleRpm,
     limitRpm: cd.map.limitRpm,
     fullLoadNm: (rpm) => fullLoadNm(cd.map, rpm),
@@ -110,8 +111,8 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
   const perOutput = ahead && 'awd' in cd ? (-radiusM * cd.gears[0]!.ratio) / overallRatio(cd, cd.gears[0]!.name) : radiusM;
   const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
   return {
-    ...control, manual, map, radiusM: perOutput, roadWheels: undriven, roadRadiusM: cd.radius[undriven[0]]!,
-    idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: POWER_OFF_SHARE * peakTorque(cd.map).nm,
+    ...control, manual, map, radiusM: Metres(perOutput), roadWheels: undriven, roadRadiusM: Metres(cd.radius[undriven[0]]!),
+    idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: CrankNm(POWER_OFF_SHARE * peakTorque(cd.map).nm),
   };
 }
 
@@ -175,11 +176,11 @@ export function vehicleLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
     drivetrain: core,
     chassis: { kind: 'longitudinal', core: longitudinalSpec(cd.car) },
     tyres: [cd.tyre, cd.tyre, cd.tyre, cd.tyre],
-    wheelInertia: Array.from(cd.wheelInertia),
+    wheelInertia: Array.from(cd.wheelInertia) as KilogramSquareMetres[],
     propshaft: core.springs.ids.indexOf('awd' in cd ? REAR_SHAFT : PROPSHAFT),
     control,
     ...(between ? { driveline: { ...between, ...(def ? { brake: brakeControlSpec(cd.car, def) } : {}), ...(vectoring.length ? { vectoring } : {}) } } : {}),
-    maxStepS: Math.min(0.001, stableStep(core)),
+    maxStepS: Seconds(Math.min(0.001, stableStep(core))),
     whine: whineSpec(cd.box, core, control.gears.map((g) => g.name), control.clutch, GEAR_TRIM[cd.car.id] ?? 1, control.gears.map((g) => g.clutch ?? control.clutch)),
     rattle: rattleSpec(cd.box, core),
   };

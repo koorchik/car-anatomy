@@ -11,7 +11,8 @@
 // wheel rate scales with the spring's rate along its axis (the motion ratio does not change with the load, the stand
 // holds the wheel at its travel). Pure: no DOM, no text.
 
-import { bumpStopForce, coilForce, G, gasSpringFor, gasSpringForce, levelGasSpring, P_ATM_PA, type GasSpring } from './forces.ts';
+import { G, type Metres, type Newtons, type NewtonsPerMetre } from '../shared/units.ts';
+import { bumpStopForce, coilForce, gasSpringFor, gasSpringForce, levelGasSpring, P_ATM_PA, type GasSpring } from './forces.ts';
 import type { ResolvedCorner } from './setup.ts';
 import { springUnderLoad, type SpringAtDesign, type SpringType } from './spring-types.ts';
 
@@ -74,8 +75,8 @@ export interface LoadState {
 export function loadState(s: StandSpring, id: ElementId, levelled: boolean, loadKg: number): LoadState {
   const type = lawOf(id);
   const extraAlongN = (loadKg * G) / s.mr;
-  const design: SpringAtDesign = { type, staticN: s.staticN, rateNm: s.rateNm, lenM: DESIGN_LEN_M, levelled: levelled && type !== 'coil' };
-  const under = springUnderLoad(design, s.staticN + extraAlongN);
+  const design: SpringAtDesign = { type, staticN: s.staticN as Newtons, rateNm: s.rateNm as NewtonsPerMetre, lenM: DESIGN_LEN_M as Metres, levelled: levelled && type !== 'coil' };
+  const under = springUnderLoad(design, (s.staticN + extraAlongN) as Newtons);
   const wheelRate = s.wheelRate * (under.rateNm / s.rateNm);
   const ride = (wheelRate * s.kt) / (wheelRate + s.kt);
   const hz = Math.sqrt(ride / (s.sprungKg + loadKg)) / (2 * Math.PI);
@@ -86,7 +87,7 @@ export function loadState(s: StandSpring, id: ElementId, levelled: boolean, load
   let gasShare = Number.NaN;
   let oilShare = 0;
   if (type !== 'coil') {
-    const g = gasSpringFor(type, s.staticN, s.rateNm, DESIGN_LEN_M);
+    const g = gasSpringFor(type, s.staticN as Newtons, s.rateNm as NewtonsPerMetre, DESIGN_LEN_M as Metres);
     const loadN = s.staticN + extraAlongN;
     gaugePa = loadN / g.areaM2;
     const pAbs = gaugePa + P_ATM_PA;
@@ -146,11 +147,11 @@ function standForces(rc: ResolvedCorner, gas: GasSpring | null, q: number): { sp
   const axle = rc.axle;
   const sp = rc.spring;
   const bs = rc.bumpStop;
-  const len = axle.value('springLen', q);
+  const len = axle.value('springLen', q as Metres);
   const springN = gas ? gasSpringForce(gas, len) : coilForce(sp.rate, sp.freeM, len, sp.rate2, sp.fromM);
-  const dl = axle.value('damperLen', q);
-  const stopN = dl < bs.contactM ? bumpStopForce(bs.contactM - dl, bs.rate, bs.lengthM) : 0;
-  return { springN, stopN, support: springN * axle.value('mrSpring', q) + stopN * axle.value('mrDamper', q) };
+  const dl = axle.value('damperLen', q as Metres);
+  const stopN = dl < bs.contactM ? bumpStopForce((bs.contactM - dl) as Metres, bs.rate, bs.lengthM) : 0;
+  return { springN, stopN, support: springN * axle.value('mrSpring', q as Metres) + stopN * axle.value('mrDamper', q as Metres) };
 }
 
 /** The gas spring of `id` built for the corner at rest (null for the linear kinds). */
@@ -174,8 +175,8 @@ export function standPose(rc: ResolvedCorner, id: ElementId, levelled: boolean, 
     const mr = rc.axle.value('mrSpring', q0);
     return { travel: q0, springN: rest.springN + (target - rest.support) / mr, stopN: rest.stopN, onStop: rest.stopN > 0 };
   }
-  let lo = q0;
-  let hi = rc.corner.axle.travel.bumpM;
+  let lo: number = q0;
+  let hi: number = rc.corner.axle.travel.bumpM;
   if (forces(hi).support < target) {
     const f = forces(hi);
     return { travel: hi, springN: f.springN, stopN: f.stopN, onStop: true };
@@ -201,7 +202,7 @@ export function poseHz(rc: ResolvedCorner, id: ElementId, levelled: boolean, loa
   const pose = standPose(rc, id, levelled, loadKg);
   const built = standGas(rc, id);
   // A levelled spring holds the pose with the gas its levelling put in (air added, or oil that shrank the nitrogen).
-  const gas = built && levelled ? levelGasSpring(built, pose.springN) : built;
+  const gas = built && levelled ? levelGasSpring(built, pose.springN as Newtons) : built;
   const h = 2e-4;
   const top = rc.corner.axle.travel.bumpM;
   // The pose lies between rest and the bump end, well inside the tables either way.

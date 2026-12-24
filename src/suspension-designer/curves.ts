@@ -8,6 +8,7 @@
 // rest outward. A point the linkage cannot reach is NaN and the graph leaves a gap there. The turn reads turnAt, the
 // same models as the understeer gradient and the skidpad limit, so a graph and its number never disagree.
 
+import { G, Hertz, Metres, MetresPerS2 } from '../shared/units.ts';
 import { Axle, newCornerSample } from '../suspension/kinematics.ts';
 import { CornerSolver, POSE_SIZE } from '../suspension/solve.ts';
 import { rolledRollCentre } from '../suspension/axle-lite.ts';
@@ -16,7 +17,6 @@ import { TwistBeamSolver } from '../suspension/solve-twist-beam.ts';
 import { SolidAxle, newSolidSample } from '../suspension/solid-kinematics.ts';
 import { frequencyResponse, type ChassisPerformance, type UndersteerTerms } from '../suspension/evaluate-chassis.ts';
 import type { SteeringPerformance } from '../suspension/evaluate-steering.ts';
-import { G } from '../suspension/forces.ts';
 import type { AnyAxleLinkage, AxleSpec, SolidAxleLinkage, TwistBeamLinkage } from '../suspension/spec.ts';
 
 /** Points of a curve over the travel. @source suspension/numerics */
@@ -101,7 +101,7 @@ class CornerWalk {
     if (!this.axle.solver.solve(trial, q, 0, 30).ok) return null;
     this.pose.set(trial);
     const s = newCornerSample();
-    this.axle.measure(trial, q, 0, s);
+    this.axle.measure(trial, Metres(q), Metres(0), s);
     return s;
   }
 }
@@ -133,8 +133,8 @@ class BeamWalk {
   at(zL: number, zR: number): { camber: number; toe: number; rc: number } | null {
     const trial = this.state.slice();
     try {
-      if (this.beam) this.beam.solve(trial, zL, zR);
-      else this.solid!.solve(trial, zL, zR);
+      if (this.beam) this.beam.solve(trial, Metres(zL), Metres(zR));
+      else this.solid!.solve(trial, Metres(zL), Metres(zR));
     } catch {
       return null;
     }
@@ -209,7 +209,7 @@ export function rollCentreCurve(spec: AxleSpec<AnyAxleLinkage>, n = ROLL_POINTS)
 
 /** Gains of each axle's quarter car (evaluate-chassis.ts frequencyResponse). @source suspension/linear-quarter */
 export function responseCurves(perf: ChassisPerformance): Array<ReturnType<typeof frequencyResponse>> {
-  return perf.axles.map((a) => frequencyResponse(a.linear, 0.5, 25, 90));
+  return perf.axles.map((a) => frequencyResponse(a.linear, Hertz(0.5), Hertz(25), 90));
 }
 
 /** A steady turn of TURN_RADIUS_M from rest to the skidpad limit. */
@@ -235,7 +235,7 @@ export function turnCurves(perf: ChassisPerformance, steering: SteeringPerforman
   for (let i = 0; i < n; i++) {
     // The last point just inside the limit, where the tyres still make the force.
     const ay = (top * 0.97 * i) / (n - 1);
-    const turn = perf.turnAt(ay);
+    const turn = perf.turnAt(MetresPerS2(ay));
     out.ay.push(ay);
     out.steeringWheel.push((L / TURN_RADIUS_M + turn.slipDiff + turn.rollSteerDiff) * ratio);
     out.loads.push(turn.loads);

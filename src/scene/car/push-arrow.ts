@@ -3,6 +3,7 @@
 // (arrows.ts), and its length is the caller's share of the most the gas ever pushes with.
 
 import { pistonPin, type Cylinder, type Engine } from '../../engine/kinematics.ts';
+import type { CrankDegrees } from '../../shared/units.ts';
 import { arrowHeadGeometry, arrowShaftGeometry, Arrows, overlayMaterial } from '../arrows.ts';
 import { MM } from '../geometry.ts';
 import { ARROW_RIM, GAS_PUSH, OVERLAY_WHITE } from '../palette.ts';
@@ -19,7 +20,7 @@ const SHORTEST = 0.02;
 const CROWN = 0.42;
 
 /** Height of the piston's crown over the crank's axis at a crank angle, scene units, in the cylinder's own frame. */
-export const crownHeight = (engine: Engine, cylinder: Cylinder, theta: number): number => (pistonPin(engine, cylinder, theta) + engine.spec.stroke * CROWN) * MM;
+export const crownHeight = (engine: Engine, cylinder: Cylinder, theta: number): number => (pistonPin(engine, cylinder, theta as CrankDegrees) + engine.spec.stroke * CROWN) * MM;
 
 export class PushArrow {
   private readonly shaft = arrowShaftGeometry();

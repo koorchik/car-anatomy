@@ -30,6 +30,7 @@
 //
 // No DOM, no t(); a step allocates nothing.
 
+import type { State } from '../shared/state.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
 import { electronicsOf } from './abs.ts';
 import { askAtLeast, type BrakeController, type BrakeDemand, type BrakeSense, type UnitCar } from './control.ts';
@@ -183,28 +184,14 @@ export class StabilityControl implements BrakeController {
     this.wanted = Math.max(-most, Math.min(most, this.turn)) as RadS;
   }
 
-  snapshotSize(): number {
-    return 7;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.wanted;
-    out[offset + 1] = this.wheel;
-    out[offset + 2] = this.turn;
-    out[offset + 3] = this.drift;
-    out[offset + 4] = this.grip;
-    out[offset + 5] = this.offFor;
-    out[offset + 6] = this.slow;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.wanted = from[offset]! as RadS;
-    this.wheel = from[offset + 1]!;
-    this.turn = from[offset + 2]!;
-    this.drift = from[offset + 3]!;
-    this.grip = from[offset + 4]!;
-    this.offFor = from[offset + 5]!;
-    this.slow = from[offset + 6]!;
+  carry(state: State): void {
+    this.wanted = state.num(this.wanted);
+    this.wheel = state.num(this.wheel);
+    this.turn = state.num(this.turn);
+    this.drift = state.num(this.drift);
+    this.grip = state.num(this.grip);
+    this.offFor = state.num(this.offFor);
+    this.slow = state.num(this.slow);
   }
 }
 

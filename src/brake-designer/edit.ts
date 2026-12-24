@@ -7,13 +7,14 @@
 
 import { brakeCarOf } from '../data/brake-cars.ts';
 import { carBodyById } from '../data/car-bodies.ts';
-import { M, PA_PER_BAR } from '../brakes/units.ts';
+import { PA_PER_BAR } from '../brakes/units.ts';
 import { tyreRadiiM } from '../vehicle/car.ts';
 import { paramRange, resolveBrakes, type NumericKey } from './constraints.ts';
 import { factoryBrakes, isDonor, typicalParkingShoes, TYPICAL_BOOSTER, TYPICAL_PULL } from './defaults.ts';
 import { axleOf, ENDS, parkingShoes, sameDesign, suffixed, type AxleEnd, type AxleParams, type BoosterKind, type BrakeDesign, type ShoeParams } from './design.ts';
 import { ColdStatics } from './statics.ts';
 import { brakesToSpec, parkParams } from './to-spec.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 type Patch = Partial<BrakeDesign>;
 
@@ -35,7 +36,7 @@ function refitted(d: BrakeDesign, end: AxleEnd): Patch {
 }
 
 /** The same brakes on another donor, made to fit its rims. */
-export function onDonor(d: BrakeDesign, car: string): BrakeDesign {
+export function onDonor(d: BrakeDesign, car: BodyCarId): BrakeDesign {
   const moved: BrakeDesign = { ...d, car, regen: factoryBrakes(car).regen };
   return fitted({ ...moved, ...refitted(moved, 'F'), ...refitted(moved, 'R') });
 }
@@ -53,7 +54,7 @@ const KNEE_BEFORE_G = 0.1;
 function limiterBar(d: BrakeDesign): number | null {
   const car = carBodyById(d.car)!;
   const { front, rear } = tyreRadiiM(car);
-  const statics = new ColdStatics(brakesToSpec({ ...d, limiter: false }), brakeCarOf(car), { front: M(front), rear: M(rear) });
+  const statics = new ColdStatics(brakesToSpec({ ...d, limiter: false }), brakeCarOf(car), { front, rear });
   const critical = statics.criticalG();
   if (critical === null || critical <= KNEE_BEFORE_G) return null;
   const pressure = statics.rearPressureAt(critical - KNEE_BEFORE_G);
@@ -98,20 +99,20 @@ function buildable(d: BrakeDesign, patch: Patch): Patch {
 }
 
 /** The figures of a booster of a kind on a car: its own if it came with one, else typical ones. */
-function boosterFigures(car: string, kind: BoosterKind): Patch {
+function boosterFigures(car: BodyCarId, kind: BoosterKind): Patch {
   const own = factoryBrakes(car);
   const typical = TYPICAL_BOOSTER[kind];
   return own.booster === kind ? (Object.fromEntries(Object.keys(typical).map((key) => [key, own[key as keyof typeof own]])) as Patch) : typical;
 }
 
 /** The same of what pulls the parking brake. */
-function pullFigures(car: string, by: BrakeDesign['pullBy']): Patch {
+function pullFigures(car: BodyCarId, by: BrakeDesign['pullBy']): Patch {
   const { parking, pullBy, pullN, pullRatio } = factoryBrakes(car);
   return parking !== 'calliper' && pullBy === by ? { pullN, pullRatio } : TYPICAL_PULL[by];
 }
 
 /** The parking brake that goes with another kind of rear brake: the car's own on its own kind, else what a hand pulls. */
-function parkingFor(car: string, brakeR: BrakeDesign['brakeR']): Patch {
+function parkingFor(car: BodyCarId, brakeR: BrakeDesign['brakeR']): Patch {
   const { parking, pullBy, pullN, pullRatio, brakeR: own } = factoryBrakes(car);
   return brakeR === own ? { parking, pullBy, pullN, pullRatio } : { pullBy: 'hand', ...TYPICAL_PULL.hand };
 }

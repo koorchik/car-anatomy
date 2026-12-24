@@ -5,18 +5,20 @@
 import { BothAxlesCar, MotorsCar, OneAxleCar, type PairCar } from '../drive-layout/pair-rig.ts';
 import { twoAxleDrive } from '../drivetrain/driveline.ts';
 import { electricBodyOf, electricDriveOf } from '../drivetrain/electric.ts';
+import { Metres } from '../shared/units.ts';
 import { carBodyById } from './car-bodies.ts';
 import { cgHeightOf } from './drive-layouts.ts';
 import { drivelineRecords } from './driveline-drive.ts';
 import { drivelineById } from './drivelines.ts';
 import { electricCarById } from './electric-cars.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** A car on its rig, standing. */
-export function pairCar(id: string): PairCar {
+export function pairCar(id: BodyCarId): PairCar {
   const electric = electricCarById(id);
   const driveline = drivelineById(id);
   if (!driveline) throw new Error(`${id}: no driveline to stand in a pair`);
   if (electric) return new MotorsCar(electric, electricDriveOf(electricBodyOf(electric), driveline));
   const records = drivelineRecords(id);
-  return driveline.driven === 'both' ? new BothAxlesCar(() => twoAxleDrive(records)) : new OneAxleCar(records, cgHeightOf(carBodyById(id)!).m);
+  return driveline.driven === 'both' ? new BothAxlesCar(() => twoAxleDrive(records)) : new OneAxleCar(records, Metres(cgHeightOf(carBodyById(id)!).m));
 }

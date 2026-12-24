@@ -4,6 +4,7 @@
 // Three fitted constants, the same for every petrol engine: TURBULENCE, KERNEL_GROWTH_M and EDDY_M.
 
 import type { CrankDegrees, MetresPerS, Seconds } from '../shared/units.ts';
+import { PA_PER_ATM } from '../shared/units.ts';
 import type { Operating } from './cylinder.ts';
 
 /** u' at inlet closing over the mean piston speed, times the cube root of the compression [fitted]. @source combustion/burn-fit */
@@ -33,9 +34,6 @@ export const LEANEST = 1.5;
 export const STEADY_START = 40 as CrankDegrees;
 /** Less than this of the charge burnt when the exhaust opens: the flame did not finish. @source combustion/flammable */
 export const FINISHED = 0.98;
-
-/** @source combustion/standard-atmosphere */
-const PA_PER_ATM = 101325;
 
 export type NoFlame = 'lean' | 'rich';
 

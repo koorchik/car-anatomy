@@ -20,13 +20,16 @@ import { motorSoundSpec, motorTones, newMotorTones, type MotorSoundSpec } from '
 import { planElectric } from '../src/scene/driveline/electric-plan.ts';
 import { newTyreSlip, tyreSlip } from '../src/vehicle/tyre-slip.ts';
 import { floatToWav } from './render-audio.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
+import { Hertz, Joules, Metres, NewtonMetres, RadPerS, Seconds, Watts } from '../src/shared/units.ts';
+import { askedCar } from './asked-car.ts';
 
 export const FS = 48_000;
 const FRAME = 1 / 60;
-export const silent = (): PageSoundFrame => ({ tyres: null, motors: [], lashJ: 0, pace: 1, dt: FRAME });
+export const silent = (): PageSoundFrame => ({ tyres: null, motors: [], lashJ: Joules(0), pace: 1, dt: Seconds(FRAME) });
 
 /** Plays `seconds` of the voice, a frame of `at(time)` every 1/60 s. */
-export function renderPageVoice(seconds: number, at: (t: number, dt: number) => PageSoundFrame, voice = new PageVoice(FS)): { l: Float32Array; r: Float32Array } {
+export function renderPageVoice(seconds: number, at: (t: number, dt: number) => PageSoundFrame, voice = new PageVoice(Hertz(FS))): { l: Float32Array; r: Float32Array } {
   const every = Math.round(FS * FRAME);
   const n = Math.round(seconds / FRAME);
   const l = new Float32Array(n * every);
@@ -39,7 +42,7 @@ export function renderPageVoice(seconds: number, at: (t: number, dt: number) => 
 }
 
 /** The motors of an electric car of the site with the gears its 3D draws. */
-export function motorSoundsOf(id: string): Array<{ motor: MotorAxleDef; spec: MotorSoundSpec }> {
+export function motorSoundsOf(id: BodyCarId): Array<{ motor: MotorAxleDef; spec: MotorSoundSpec }> {
   const car = ELECTRIC_CARS.find((c) => c.id === id)!;
   const driveline = drivelineById(id)!;
   return planElectric({ car, driveline }).motors.flatMap((m) => {
@@ -50,30 +53,30 @@ export function motorSoundsOf(id: string): Array<{ motor: MotorAxleDef; spec: Mo
 }
 
 /** The power flow scene of a car, heard at the real pace. */
-export function flowSound(id: string, change: Partial<DrivelineSetup>, seconds: number): ReturnType<typeof renderPageVoice> {
+export function flowSound(id: BodyCarId, change: Partial<DrivelineSetup>, seconds: number): ReturnType<typeof renderPageVoice> {
   const records = drivelineRecords(id);
   const cgHeightM = cgHeightOf(records.car).m;
-  const stock = stockOf(records, cgHeightM);
-  const flow = new OneAxleFlow(records, { cgHeightM });
+  const stock = stockOf(records, Metres(cgHeightM));
+  const flow = new OneAxleFlow(records, { cgHeightM: Metres(cgHeightM) });
   flow.apply(editDriveline(stock, change, stock));
   flow.go(true);
   const slip = newTyreSlip();
   return renderPageVoice(seconds, (_t, dt) => {
-    flow.advance(dt);
+    flow.advance(Seconds(dt));
     return { ...silent(), tyres: tyreSlip(flow.rig.veh.bus, slip) };
   });
 }
 
 /** The backlash of a car's axle closing as the clutch lets the torque in, `lashScale` times the usual one. */
-export function lashSound(id: string, lashScale: number, seconds: number): ReturnType<typeof renderPageVoice> & { joules: number } {
+export function lashSound(id: BodyCarId, lashScale: number, seconds: number): ReturnType<typeof renderPageVoice> & { joules: number } {
   const rig = new DiffRig({ build: (differential) => buildCarDrive(id, { differential, lashScale }), factory: { kind: 'open' }, start: { kind: 'open' } });
   rig.go(true);
   let joules = 0;
   const sound = renderPageVoice(seconds, (_t, dt) => {
-    rig.advance(dt);
+    rig.advance(Seconds(dt));
     const { solver } = rig.veh;
     const lashJ = solver.lashEnergy;
-    solver.lashEnergy = 0;
+    solver.lashEnergy = Joules(0);
     joules += lashJ;
     return { ...silent(), lashJ };
   });
@@ -93,7 +96,7 @@ if (process.argv[1]?.endsWith('page-voice.ts')) {
     writeFileSync(`${OUT}/${name}.wav`, floatToWav(l, r, FS));
     console.log(`${OUT}/${name}.wav`.padEnd(48), `${(l.length / FS).toFixed(1)} s, RMS ${Math.sqrt(sum / 2 / l.length).toFixed(4)}, peak ${top.toFixed(2)}`);
   };
-  const id = process.argv[2] ?? 'porsche-911-carrera-t-992';
+  const id = askedCar(process.argv[2] ?? 'porsche-911-carrera-t-992');
   const driven = drivelineRecords(id).driveline.driven === 'front' ? 0 : 2;
   const ice = ['dry', 'dry', 'dry', 'dry'].map((g, k) => (k === driven ? 'ice' : g)) as unknown as DrivelineSetup['grounds'];
   write(`page-${id}-dry`, flowSound(id, { input: 1 }, 6));
@@ -105,8 +108,8 @@ if (process.argv[1]?.endsWith('page-voice.ts')) {
   write('page-motors', renderPageVoice(12, (t) => {
     const omega = ((t < 8 ? t / 8 : (12 - t) / 4) * 12_000 * Math.PI) / 30;
     motors.forEach(({ motor, spec }, k) => {
-      const limits = { maxNm: motor.maxNm, maxW: 1000 * motor.maxKw, maxOmega: (motor.maxRpm * Math.PI) / 30 };
-      motorTones(spec, omega, t < 8 ? motorLimitNm(limits, omega, 1) : -motorLimitNm(limits, omega, -1) / 3, tones[k]!);
+      const limits = { maxNm: motor.maxNm, maxW: Watts(1000 * motor.maxKw), maxOmega: RadPerS((motor.maxRpm * Math.PI) / 30) };
+      motorTones(spec, RadPerS(omega), NewtonMetres(t < 8 ? motorLimitNm(limits, RadPerS(omega), 1) : -motorLimitNm(limits, RadPerS(omega), -1) / 3), tones[k]!);
     });
     return { ...silent(), motors: tones };
   }));

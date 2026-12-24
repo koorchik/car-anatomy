@@ -6,6 +6,7 @@
 // the module and face width of the finest pair, so it spans the shared centre distance with a helix of 15–35°.
 // Reverse and every other pair stay as they are.
 
+import { Degrees, Millimetres } from '../../shared/units.ts';
 import { pickPair } from '../gear-pick.ts';
 import type { LayshaftDesc, PairDesc, SleeveDesc } from './layshaft.ts';
 
@@ -39,11 +40,11 @@ export function withSpeedCount(desc: LayshaftDesc, count: number): LayshaftDesc 
       ratio: (top * top) / below / (desc.main.teeth[1] / desc.main.teeth[0]),
       centreMm: desc.centreMm,
       module: finest.module,
-      helixRange: [15, 35],
+      helixRange: [Degrees(15), Degrees(35)],
       pressureAngle: desc.pressureAngle,
     });
     if (!pick) throw new Error(`${desc.id}: no pair for speed ${n + 1} at ${desc.centreMm} mm with module ${finest.module}`);
-    speeds = [...speeds, { teeth: pick.teeth, module: finest.module, faceWidth: Math.min(...pairs.map((p) => p.faceWidth)) }];
+    speeds = [...speeds, { teeth: pick.teeth, module: finest.module, faceWidth: Millimetres(Math.min(...pairs.map((p) => p.faceWidth))) }];
     // On a free side of the last sleeve if it has one, otherwise on a new sleeve at the back.
     const last = sleeves[sleeves.length - 1];
     if (last && last.back === null) sleeves = [...sleeves.slice(0, -1), { ...last, back: n + 1 }];

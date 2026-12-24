@@ -10,6 +10,7 @@
 // It takes the body as numbers and not as a CarRecord, which names a catalogue engine; electricBodyOf reads them from any
 // CarBody. Main thread, scripts and tests: the page steps it there.
 
+import type { KilogramSquareMetres, Metres, RadPerS, Watts } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import type { ChassisPort } from '../vehicle/chassis-port.ts';
 import { LongitudinalChassis, longitudinalSpec, type LongitudinalSpec } from '../vehicle/longitudinal.ts';
@@ -67,7 +68,7 @@ export interface ElectricDrive {
 }
 
 /** The rotor's inertia, kg·m²: the motor's own figure or the estimate from its torque. */
-export const rotorInertia = (m: MotorAxleDef): number => m.rotorInertia ?? ROTOR_INERTIA_PER_NM * m.maxNm;
+export const rotorInertia = (m: MotorAxleDef): KilogramSquareMetres => (m.rotorInertia ?? ROTOR_INERTIA_PER_NM * m.maxNm) as KilogramSquareMetres;
 
 /** Throws on a description an electric drivetrain has no place for. */
 function motorsOf(d: Driveline): { front: MotorAxleDef | null; rear: MotorAxleDef | null } {
@@ -125,14 +126,14 @@ export function electricDriveOf(body: ElectricBody, d: Driveline): ElectricDrive
   );
   const core = buildCore(draft);
   const { chassis } = body;
-  const axle = (prefix: string, m: MotorAxleDef | null, parts: AxleParts | null, radius: number): MotorAxleSpec | null =>
+  const axle = (prefix: string, m: MotorAxleDef | null, parts: AxleParts | null, radius: Metres): MotorAxleSpec | null =>
     m && parts && {
       motor: memberIndex(core, prefix + MOTOR),
       sides: [memberIndex(core, prefix + SIDE_LEFT), memberIndex(core, prefix + SIDE_RIGHT)],
-      limits: { maxNm: m.maxNm, maxW: 1000 * m.maxKw, maxOmega: (m.maxRpm * Math.PI) / 30 },
+      limits: { maxNm: m.maxNm, maxW: (1000 * m.maxKw) as Watts, maxOmega: ((m.maxRpm * Math.PI) / 30) as RadPerS },
       ratio: parts.ratio,
       radius,
-      inertia: parts.ratio ** 2 * (rotorInertia(m) + PINION_INERTIA) + CASE_INERTIA + 2 * (SIDE_INERTIA + d.wheelInertia),
+      inertia: (parts.ratio ** 2 * (rotorInertia(m) + PINION_INERTIA) + CASE_INERTIA + 2 * (SIDE_INERTIA + d.wheelInertia)) as KilogramSquareMetres,
     };
   return {
     body, driveline: d, front, rear, draft, core,

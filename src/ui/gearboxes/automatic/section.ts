@@ -30,6 +30,7 @@ import { elementColor } from '../../../scene/gearbox/element-colors.ts';
 import { PLANETARY_PARTS } from '../../../scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel, type PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { CrankRpm, type Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -55,6 +56,7 @@ import '../../engines/engines.css';
 import '../gearboxes.css';
 import './automatic.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
+import { sectionQuery } from '../../../shell/routes.ts';
 
 const PAGE_ID = 'automatic';
 /** The key context of this page (the shell's KeyMap): its own, so that the manual page's bindings never reach it. */
@@ -208,7 +210,8 @@ export class AutomaticSection implements Section {
       this.model?.setExplode(x);
     });
     if (this.away) this.resume();
-    const mode = route.query.m === 'drive' && !route.query.demo ? 'drive' : 'table';
+    const query = sectionQuery('gearboxes', route.query);
+    const mode = query.m === 'drive' && !query.demo ? 'drive' : 'table';
     if (mode !== this.mode || (mode === 'drive' && !this.car?.on)) void this.setMode(mode);
     // On the table, and staying there: a car still on its way for an address left since does not come.
     else if (mode === 'table') this.modeTicket++;
@@ -374,7 +377,7 @@ export class AutomaticSection implements Section {
     this.buildModel();
     this.model?.setView(view.mode);
     this.el('gba-slow-tool').hidden = time.mode !== 'slow';
-    this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+    this.drive.lock((time.mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     const small = phoneLayout();
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
@@ -478,7 +481,7 @@ export class AutomaticSection implements Section {
     time.onChange((mode) => {
       if (this.away) return;
       this.el('gba-slow-tool').hidden = mode !== 'slow';
-      this.drive.lock(mode === 'slow' ? this.slowRpm : null);
+      this.drive.lock((mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     });
     this.el('gba-elements').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-element]');
@@ -491,7 +494,7 @@ export class AutomaticSection implements Section {
     this.el<HTMLInputElement>('gba-slow-rpm').addEventListener('input', (event) => {
       this.slowRpm = Number((event.target as HTMLInputElement).value);
       this.el('gba-slow-value').textContent = String(this.slowRpm);
-      if (time.mode === 'slow') this.drive.lock(this.slowRpm);
+      if (time.mode === 'slow') this.drive.lock(CrankRpm(this.slowRpm));
     });
     this.el<HTMLInputElement>('gba-glow').addEventListener('change', (event) => {
       this.glow = (event.target as HTMLInputElement).checked;
@@ -549,7 +552,7 @@ export class AutomaticSection implements Section {
   private leaveCar(): void {
     const { router } = this.ctx;
     // The query's other keys stay: the demonstration the card has just written among them.
-    if (router.current.query.m === 'drive') router.replace({ query: { ...router.current.query, m: null } });
+    if (sectionQuery('gearboxes', router.current.query).m === 'drive') router.amend('gearboxes', { m: null });
     if (this.mode === 'drive') void this.setMode('table');
     else this.modeTicket++;
   }
@@ -580,7 +583,7 @@ export class AutomaticSection implements Section {
       this.mode = 'table';
       this.car?.leave();
       this.pedal.reset();
-      this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+      this.drive.lock((time.mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
       this.readoutsFor.key = '';
       this.stateChanged();
     }
@@ -671,7 +674,7 @@ export class AutomaticSection implements Section {
       this.table.select(shown.gear);
       this.stateChanged();
     }
-    this.table.step(shown.moved, shown.engineRpm);
+    this.table.step(shown.moved as Seconds, shown.engineRpm as CrankRpm);
     if (this.model) {
       const pose = this.table.frame();
       this.labPose.angles = pose.angles;
@@ -819,7 +822,7 @@ export class AutomaticSection implements Section {
     const rollBase = time.mode === 'slow' ? this.slowRpm : time.mode === 'readable' || this.demoMode ? readableDegreesPerSecond(spec.idleRpm, spec.idleRpm, spec.redlineRpm) / 6 : spec.idleRpm;
     // It turns by itself before the first start only for a visitor who has nothing against it.
     const still = this.demoMode && time.calm && time.mode !== 'slow';
-    this.table.step(frozen || still ? 0 : dt, held ? 0 : revs.seen, ROLL_SHARE * rollBase);
+    this.table.step((frozen || still ? 0 : dt) as Seconds, (held ? 0 : revs.seen) as CrankRpm, ROLL_SHARE * rollBase);
     if (this.model) {
       const pose = this.table.frame();
       if (this.glow) this.model.update(pose);
@@ -843,7 +846,7 @@ export class AutomaticSection implements Section {
   private labFrame(dt: number): void {
     const lab = this.lab!;
     const shown = lab.frame(dt);
-    this.table.step(shown.moved, shown.turbineRpm);
+    this.table.step(shown.moved as Seconds, shown.turbineRpm as CrankRpm);
     if (this.model) {
       const pose = this.table.frame();
       this.labPose.angles = pose.angles;

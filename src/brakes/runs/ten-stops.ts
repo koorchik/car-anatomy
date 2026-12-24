@@ -1,9 +1,9 @@
 // A row of stops with nothing but the car's hardest acceleration between them: ten from 100 km/h, as the magazines
 // count fade. The first is the tyres' on any disc; what the disc adds is what is left at the tenth. No DOM, no t().
 
+import { G, type Radians } from '../../shared/units.ts';
 import { BRAKE_RAMP_S } from '../../suspension/braking-peak.ts';
 import { steadyLimits } from '../../suspension/lap.ts';
-import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { BrakeSpec } from '../spec.ts';
 import type { M, Ms2, S } from '../units.ts';
@@ -26,7 +26,7 @@ export function* stops(run: HeatRun, { stops: count, from, decel, gear }: StopsP
   const { massKg, roadLoad } = run.car.grip;
   const most = steadyLimits(run.car.grip).braking;
   const { ramp, brake } = run.steps;
-  const ask: BrakingAsk = { v: from, decel: 0 as Ms2, ay: 0 as Ms2, normal: G as Ms2, slope: 0, gear };
+  const ask: BrakingAsk = { v: from, decel: 0 as Ms2, ay: 0 as Ms2, normal: G, slope: 0, gear };
   run.v = from;
   for (let i = 0; i < count; i++) {
     run.count = i;
@@ -41,7 +41,7 @@ export function* stops(run: HeatRun, { stops: count, from, decel, gear }: StopsP
       const down = (step * ramp) / BRAKE_RAMP_S;
       ask.v = run.v;
       // The foot leaves the gas first, so the air already slows the car.
-      const coasting = roadLoadN(roadLoad, run.v, 0) / massKg;
+      const coasting = roadLoadN(roadLoad, run.v, 0 as Radians) / massKg;
       ask.decel = Math.max(coasting, down < 1 ? down * (decel ?? most) : (decel ?? ALL)) as Ms2;
       run.brake(ask, down < 1 ? ramp : brake);
       yield;

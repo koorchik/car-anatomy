@@ -14,6 +14,7 @@ import { gripChassisFor, type GripChassis } from '../../suspension/lap.ts';
 import { traceWheelUsage, transferMoments, type LapMoment } from '../../suspension/lap-wheels.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
 import { TYRES, type TyreId } from '../../vehicle/vehicle.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** One lap of the scene and what the scene reads from it. */
 export interface SceneLap {
@@ -24,9 +25,15 @@ export interface SceneLap {
   moments: LapMoment[];
 }
 
+/** What the scene asks the worker for. */
+export interface LapSceneRequest {
+  car: CarId;
+  tyre: TyreId;
+}
+
 export interface LapSceneData {
   /** The car's record id and the tyres. */
-  car: string;
+  car: CarId;
   tyre: TyreId;
   /** The point lap (L1) and the lap with weight transfer (L2, the site's canonical lap and the oil page's). */
   point: SceneLap;
@@ -35,10 +42,10 @@ export interface LapSceneData {
 }
 
 /** Everything the scene shows of car `car` (a record id of the oil page's cars) on tyres `tyre`. */
-export function lapSceneData(car: string, tyre: TyreId): LapSceneData {
+export function lapSceneData(car: CarId, tyre: TyreId): LapSceneData {
   const c = SUMP_CARS.find((x) => x.car === car);
   const record = CARS[car];
-  if (!c || !record) throw new Error(`${car} is not a car of the oil page`);
+  if (!c) throw new Error(`${car} is not a car of the oil page`);
   const design = designFromSpec(engineById(c.engineId)!);
   const published = engineFacts(c.engineId) ?? null;
   const point = pointLapFor(design, published, c.vehicle, tyre);

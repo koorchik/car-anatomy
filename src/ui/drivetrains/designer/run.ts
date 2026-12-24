@@ -26,19 +26,20 @@ import { TimeChart } from '../layout/time-chart.ts';
 import { num, pct, signed, signedGap, surfaceName, TIE_S, unitsWhole } from '../words.ts';
 import type { DesignStage } from './stage.ts';
 import { PROBLEMS, RUN_NAMES, runNote } from './words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { DEG_PER_RAD, KmPerH, type Metres, type Radians, Seconds } from '../../../shared/units.ts';
 
 /** The run's own slow speed: a start to 100 km/h in a third of a minute. */
 const READABLE = 0.3;
 /** The longest step of a slow frame, s. */
 const MAX_STEP_S = 1 / 20;
 const FIGURES_EVERY = 0.1;
-const DEG = 180 / Math.PI;
 /** Half the thumb of the slider under the chart, px. */
 const THUMB_PX = 6;
 /** A car that spins goes past any angle worth a scale. */
 const CHART_MAX_DEG = 30;
 /** A launch that has not come to 100 km/h by now has said what it had to, s; the slowest preset that gets there on snow takes some 31. */
-const LAUNCH_MAX_S = 35;
+const LAUNCH_MAX_S = Seconds(35);
 /** Speed on the 40 m circle, km/h: half a g on a dry road, and what snow, or a car too weak for the other, still holds. */
 const CIRCLE_KMH = 50;
 const SLOW_CIRCLE_KMH = 30;
@@ -50,11 +51,11 @@ export const RUN_SURFACES: readonly RunSurface[] = ['dry', 'snow'];
 const strong = new Map<string, boolean>();
 
 /** The speed a donor's circle starts at: the design's own and the donor's as made alike. */
-export function circleKmh(donor: string, surface: RunSurface): number {
-  if (surface !== 'dry') return SLOW_CIRCLE_KMH;
+export function circleKmh(donor: BodyCarId, surface: RunSurface): KmPerH {
+  if (surface !== 'dry') return KmPerH(SLOW_CIRCLE_KMH);
   let fast = strong.get(donor);
   if (fast === undefined) strong.set(donor, (fast = evaluateDriveline(factoryDesign(donor)).dry.toHundredS !== null));
-  return fast ? CIRCLE_KMH : SLOW_CIRCLE_KMH;
+  return fast ? KmPerH(CIRCLE_KMH) : KmPerH(SLOW_CIRCLE_KMH);
 }
 
 /** The request of a design's run. */
@@ -83,7 +84,7 @@ export function outcomeText(kind: DesignRunKind, own: K2Record, made: K2Record |
   if (own.spun) return t('Задні шини не втримали тягу: авто розвернуло.');
   if (!made) return '';
   if (made.spun) return t('Заводський привід на цьому газі розвертає авто, а цей тримає.');
-  const end = (r: K2Record): string => signed(sampleK2(r, k2Duration(r), newK2Moment()).understeer * DEG);
+  const end = (r: K2Record): string => signed(sampleK2(r, k2Duration(r), newK2Moment()).understeer * DEG_PER_RAD);
   return t('Наприкінці поворотність {own}°, із заводським приводом {made}°.', { own: end(own), made: end(made) });
 }
 
@@ -92,8 +93,8 @@ export function chartValues(kind: DesignRunKind, r: K2Record, samples: number): 
   const m = newK2Moment();
   return Float64Array.from({ length: samples }, (_, i) => {
     if (i >= r.samples) return Number.NaN;
-    sampleK2(r, i * r.sampleS, m);
-    return kind === 'launch' ? m.v * 3.6 : Math.max(-CHART_MAX_DEG, Math.min(CHART_MAX_DEG, m.understeer * DEG));
+    sampleK2(r, Seconds(i * r.sampleS), m);
+    return kind === 'launch' ? m.v * 3.6 : Math.max(-CHART_MAX_DEG, Math.min(CHART_MAX_DEG, m.understeer * DEG_PER_RAD));
   });
 }
 
@@ -299,10 +300,10 @@ export class RunDeck {
         this.redraw();
       }
     }
-    sampleK2(record, this.at, m);
+    sampleK2(record, this.at as Seconds, m);
     const grounds = stage.frame.grounds as DrivelineGround[];
     grounds.fill(this.surface);
-    replayFrame(m, stage.replay, wayAt(way.turn, record.sampleS, this.at), wayAt(way.way, record.sampleS, this.at), stage.frame);
+    replayFrame(m, stage.replay, wayAt(way.turn, record.sampleS, this.at as Seconds) as Radians, wayAt(way.way, record.sampleS, this.at as Seconds) as Metres, stage.frame);
     replayOverlay(m, stage.replay, stage.shafts, stage.clutches, stage.stiffness, stage.overlay);
     this.since += dt;
     const due = this.since >= FIGURES_EVERY;

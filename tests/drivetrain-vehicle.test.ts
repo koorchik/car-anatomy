@@ -21,9 +21,9 @@ import { nullSpace } from '../src/drivetrain/linalg.ts';
 import { dynamicRun, dynamicTopSpeed, inputForForce, quasiStaticRun, setRolling, steadyTopSpeed } from '../src/drivetrain/runs.ts';
 import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { designFromRecord } from '../src/gearbox-designer/presets.ts';
+import { G, KMH_PER_MPS, Metres, MetresPerS, Newtons, NewtonSecondsPerMetre, Radians, RadPerS, Seconds, WheelRadPerS } from '../src/shared/units.ts';
 import { vehicleSpec, type CarRecord } from '../src/vehicle/car.ts';
 import type { ChassisPort } from '../src/vehicle/chassis-port.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { longitudinalOf } from '../src/vehicle/tyre.ts';
@@ -31,16 +31,16 @@ import { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, newWheelBus, RL, RR, WHEELS, type WheelBus } from '../src/vehicle/wheel-bus.ts';
 import { stepWheels } from '../src/vehicle/wheel.ts';
 import { gripBoundS } from './grip-bound.ts';
+import type { BodyCarId, CarId } from '../src/data/ids.ts';
 
 const H = 1 / 3000;
-const KMH = 3.6;
-const driven = Object.values(DRIVE_CARS).filter((d) => d.dynamics).map((d) => CARS[d.car]!);
+const driven = Object.values(DRIVE_CARS).filter((d) => d.dynamics).map((d) => CARS[d.car as CarId]);
 const models = Object.fromEntries(driven.map((car) => [car.id, buildCarDrive(car.id)])) as Record<string, CarDrive>;
 const ids = driven.map((c) => c.id);
 const chassisOf = (veh: VehicleStep) => veh.chassis as LongitudinalChassis;
 
 it('drives at least the BMW M3 E30, the Civic Type R FK8 and the 911 Carrera T (stage K6a: the transaxles)', () => {
-  expect(ids).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992']));
+  expect(ids).toEqual(expect.arrayContaining(['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const));
 });
 
 describe('1. calibration of v_max', () => {
@@ -49,10 +49,10 @@ describe('1. calibration of v_max', () => {
     const cd = models[id]!;
     const steady = steadyTopSpeed(cd);
     const g = cd.gears.find((x) => x.name === steady.gear)!;
-    const v0 = (0.98 * car.published.vmaxKmh) / KMH;
-    const { v, drift } = dynamicTopSpeed(cd, g, v0, 60);
+    const v0 = (0.98 * car.published.vmaxKmh) / KMH_PER_MPS;
+    const { v, drift } = dynamicTopSpeed(cd, g, MetresPerS(v0), Seconds(60));
     expect(Math.abs(drift)).toBeLessThan(0.05);
-    expect(Math.abs((v * KMH) / car.published.vmaxKmh - 1)).toBeLessThan(0.02);
+    expect(Math.abs((v * KMH_PER_MPS) / car.published.vmaxKmh - 1)).toBeLessThan(0.02);
   });
 });
 
@@ -77,14 +77,14 @@ describe('3. independent checks', () => {
   // Decision 13: with an EPA coast-down the road load is the EPA's, and v_max is a check of the model, not a fit.
   const epa = driven.filter((c) => c.roadLoad && !c.published.vmaxLimited);
   it('has driven cars with an EPA row and no limiter: the Civic Type R and the 911 Carrera T', () => {
-    expect(epa.map((c) => c.id)).toEqual(expect.arrayContaining(['civic-type-r-fk8', 'porsche-911-carrera-t-992']));
+    expect(epa.map((c) => c.id)).toEqual(expect.arrayContaining(['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const));
   });
   it.each(epa.map((c) => [c.id, c] as const))('%s: with the EPA road load the whole model settles within ±7 % of the published v_max', (id, car) => {
     const cd = models[id]!;
     const steady = steadyTopSpeed(cd);
-    expect(Math.abs((steady.v * KMH) / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
+    expect(Math.abs((steady.v * KMH_PER_MPS) / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
     // The whole model, rolling at full load in that gear, holds the quasi-static figure.
-    const { v, drift } = dynamicTopSpeed(cd, cd.gears.find((x) => x.name === steady.gear)!, steady.v, 60);
+    const { v, drift } = dynamicTopSpeed(cd, cd.gears.find((x) => x.name === steady.gear)!, steady.v, Seconds(60));
     expect(Math.abs(drift)).toBeLessThan(0.05);
     expect(Math.abs(v / steady.v - 1)).toBeLessThan(0.01);
   });
@@ -92,9 +92,9 @@ describe('3. independent checks', () => {
 
 describe('4. road load', () => {
   it.each(ids)('%s: the chassis pushes against the site\'s one road load, the lap\'s at every speed', (id) => {
-    const car = CARS[id]!;
+    const car = CARS[id];
     expect(longitudinalSpec(car).roadLoad).toEqual(roadLoadCoeffs(car));
-    for (const kmh of [50, 100, 200]) expect(roadLoadN(longitudinalSpec(car).roadLoad, kmh / KMH, 0)).toBeCloseTo(roadLoadN(vehicleSpec(car).roadLoad, kmh / KMH, 0), 9);
+    for (const kmh of [50, 100, 200]) expect(roadLoadN(longitudinalSpec(car).roadLoad, MetresPerS(kmh / KMH_PER_MPS), Radians(0))).toBeCloseTo(roadLoadN(vehicleSpec(car).roadLoad, MetresPerS(kmh / KMH_PER_MPS), Radians(0)), 9);
   });
 });
 
@@ -102,7 +102,7 @@ describe('5. the tyre at zero', () => {
   it.each(ids)('%s: a standing start runs without NaN', (id) => {
     let finite = true;
     dynamicRun(models[id]!, {
-      maxS: 3,
+      maxS: Seconds(3),
       observe: (veh) => {
         const b = veh.bus;
         for (const a of [b.fx, b.fz, b.omega, b.driveNm, veh.solver.phiDot]) for (const x of a) if (!Number.isFinite(x)) finite = false;
@@ -115,26 +115,26 @@ describe('5. the tyre at zero', () => {
     // The wheels driven straight through the bus with the torque that balances the slope and the road load.
     const cd = models[id]!;
     const chassis = new LongitudinalChassis(longitudinalSpec(cd.car));
-    chassis.gradeRad = Math.atan(0.02);
-    chassis.v = 0.5;
+    chassis.gradeRad = Radians(Math.atan(0.02));
+    chassis.v = MetresPerS(0.5);
     const bus = newWheelBus();
     const tyre = longitudinalOf(cd.tyre);
-    const states = Array.from({ length: WHEELS }, () => ({ u: 0 }));
-    const out = { fx: 0, dFxdOmega: 0, dFxdV: 0 };
+    const states = Array.from({ length: WHEELS }, () => ({ u: Metres(0) }));
+    const out = { fx: Newtons(0), dFxdOmega: 0, dFxdV: NewtonSecondsPerMetre(0) };
     for (let i = 0; i < WHEELS; i++) bus.omega[i] = 0.5 / cd.radius[i]!;
     const rl = chassis.spec.roadLoad;
-    const push = rl.massKg * G * Math.sin(chassis.gradeRad) + roadLoadN(rl, 0.5, 0);
+    const push = rl.massKg * G * Math.sin(chassis.gradeRad) + roadLoadN(rl, MetresPerS(0.5), Radians(0));
     const forces: number[] = [];
     for (let k = 0; k < 2 / H; k++) {
       chassis.preStep(bus);
       for (let i = 0; i < WHEELS; i++) {
-        tyre.step(states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.fz[i]!, bus.surfaceMu[i]!, H, out);
+        tyre.step(states[i]!, WheelRadPerS(bus.omega[i]!), Metres(bus.rEff[i]!), MetresPerS(bus.vx[i]!), Newtons(bus.fz[i]!), bus.surfaceMu[i]!, Seconds(H), out);
         bus.fx[i] = out.fx;
         bus.dFxdOmega[i] = out.dFxdOmega;
       }
       for (const i of cd.driven) bus.driveNm[i] = (push / 2) * cd.radius[i]!;
-      stepWheels(bus, cd.wheelInertia, H);
-      chassis.postStep(bus, H);
+      stepWheels(bus, cd.wheelInertia, Seconds(H));
+      chassis.postStep(bus, Seconds(H));
       if (k * H >= 0.2) forces.push(bus.fx[cd.driven[0]]! + bus.fx[cd.driven[1]]!);
     }
     const mean = forces.reduce((a, b) => a + b, 0) / forces.length;
@@ -144,17 +144,17 @@ describe('5. the tyre at zero', () => {
 });
 
 describe('6. weight transfer', () => {
-  it.each(ids.filter((id) => CARS[id]!.drive === 'rwd'))('%s: accelerating at 0.3 g, the rear axle carries m·g·l_f/L + m·a·h/L', (id) => {
+  it.each(ids.filter((id) => CARS[id].drive === 'rwd'))('%s: accelerating at 0.3 g, the rear axle carries m·g·l_f/L + m·a·h/L', (id) => {
     const cd = models[id]!;
     const car = cd.car;
     const veh = carVehicle(cd);
     const ch = chassisOf(veh);
     const third = cd.gears[2]!;
-    setRolling(cd, veh, 60 / KMH, third);
+    setRolling(cd, veh, MetresPerS(60 / KMH_PER_MPS), third);
     const s = veh.solver;
     const crank = memberIndex(s.core, CRANK);
     const m = ch.spec.roadLoad.massKg;
-    const torque = inputForForce(cd, third, 0.3 * m * G + 900, (60 / KMH / cd.radius[RL]!) * third.ratio * cd.axle.ratio);
+    const torque = inputForForce(cd, third, Newtons(0.3 * m * G + 900), RadPerS((60 / KMH_PER_MPS / cd.radius[RL]!) * third.ratio * cd.axle.ratio));
     let checked = 0;
     while (veh.time < 2) {
       s.memberTorque[crank] = torque;
@@ -174,7 +174,7 @@ describe('6. weight transfer', () => {
 
 describe('7. quasi-static against the whole model', () => {
   const whole = new Map<string, ReturnType<typeof dynamicRun>>();
-  const dynamic = (id: string) => whole.get(id) ?? whole.set(id, dynamicRun(models[id]!)).get(id)!;
+  const dynamic = (id: BodyCarId) => whole.get(id) ?? whole.set(id, dynamicRun(models[id]!)).get(id)!;
 
   it.each(ids)('%s: 0–100 km/h and 0–400 m agree to 3 per cent', (id) => {
     const q = quasiStaticRun(models[id]!);
@@ -213,19 +213,15 @@ describe('8. the chassis port', () => {
       }
     }
     postStep(): void {}
-    snapshotSize(): number {
-      return 0;
-    }
-    snapshot(): void {}
-    restore(): void {}
+    carry(): void {}
   }
 
   it('longitudinal.ts and another chassis writing the same port give the drivetrain the same wheel speeds to 1e-9', () => {
     const drive = (chassis?: ChassisPort) => {
       const veh = chassis ? new VehicleStep({ core: cd.core, chassis, tyres: Array(4).fill(longitudinalOf(cd.tyre)), wheelInertia: cd.wheelInertia, propshaft: cd.core.springs.ids.indexOf('propshaft') }) : carVehicle(cd);
       const g = cd.gears[1]!;
-      setRolling(cd, veh, 30 / KMH, g);
-      if (chassis) for (let i = 0; i < WHEELS; i++) veh.bus.omega[i] = 30 / KMH / cd.radius[i]!;
+      setRolling(cd, veh, MetresPerS(30 / KMH_PER_MPS), g);
+      if (chassis) for (let i = 0; i < WHEELS; i++) veh.bus.omega[i] = 30 / KMH_PER_MPS / cd.radius[i]!;
       const crank = memberIndex(veh.solver.core, CRANK);
       const frames: Float64Array[] = [];
       const omegas: number[][] = [];
@@ -253,9 +249,7 @@ describe('8. the chassis port', () => {
         bus.rEff.set(cd.radius);
       },
       postStep: () => {},
-      snapshotSize: () => 0,
-      snapshot: () => {},
-      restore: () => {},
+      carry: () => {},
     };
     const veh = new VehicleStep({ core, chassis: lift, tyres: Array(4).fill(longitudinalOf(cd.tyre)), wheelInertia: cd.wheelInertia, propshaft: core.springs.ids.indexOf('propshaft') });
     const s = veh.solver;
@@ -291,22 +285,22 @@ describe('8. the chassis port', () => {
 
 // Whole runs with the real engine at 1 ms: two minutes of road in test 2 take several seconds on a busy machine.
 describe('2–4. the Prius on its power-split box', () => {
-  const car = CARS['toyota-prius-xw30']!;
+  const car = CARS['toyota-prius-xw30'];
   const pd = buildPowerSplitDrive(car.id);
 
   it('2. limited: without the cap it passes the published 180 km/h, with it it stands there (±1 km/h); C_dA is not solved from it', () => {
     expect(car.published.vmaxLimited).toBe(true);
     expect(roadLoadRule(car)).toBe('epa');
     expect(nonEpaRule(car)).not.toBe('vmax');
-    const free = hybridRun(pd, { cap: false, seconds: 60 });
+    const free = hybridRun(pd, { cap: false, seconds: Seconds(60) });
     expect(free.endKmh).toBeGreaterThanOrEqual(car.published.vmaxKmh);
-    const capped = hybridRun(pd, { cap: true, seconds: 60 });
+    const capped = hybridRun(pd, { cap: true, seconds: Seconds(60) });
     expect(Math.abs(capped.endKmh - car.published.vmaxKmh)).toBeLessThan(1);
     expect(Math.abs(capped.driftKmh)).toBeLessThan(0.5);
   }, 120_000);
 
   it('3. 0–100 km/h within ±25 % of the published 10.4 s (its top speed is limited, so the ±7 % check of v_max does not apply)', () => {
-    const run = hybridRun(pd, { seconds: 15 });
+    const run = hybridRun(pd, { seconds: Seconds(15) });
     expect(Math.abs(run.zeroTo100S! / car.published.zeroTo100S! - 1)).toBeLessThan(0.25);
   }, 60_000);
 
@@ -315,14 +309,14 @@ describe('2–4. the Prius on its power-split box', () => {
     expect(rl).toEqual(roadLoadCoeffs(car));
     const mph = 100 / 1.609344;
     const epaN = (20.234 + 0.01993 * mph + 0.01874 * mph * mph) * 4.4482216152605;
-    expect(Math.abs(roadLoadN(rl, 100 / KMH, 0) - epaN)).toBeLessThan(1);
+    expect(Math.abs(roadLoadN(rl, MetresPerS(100 / KMH_PER_MPS), Radians(0)) - epaN)).toBeLessThan(1);
   });
 });
 
 // Stage K14: the Forester SJ 2.5i on its Lineartronic TR580, the real engine at 1 ms. Two minutes of road take several
 // seconds on a busy machine.
 describe('1–3. the Forester on its CVT', () => {
-  const car = CARS['subaru-forester-sj']!;
+  const car = CARS['subaru-forester-sj'];
   const cd = buildCvtDrive(car.id);
 
   it('1. takes the EPA row (decision 13, the first rule): C_dA is never solved from its top speed', () => {
@@ -331,7 +325,7 @@ describe('1–3. the Forester on its CVT', () => {
     // Vehicle EBF-RE15: 34.26 + 0.129·v + 0.02487·v² lbf, ±1 N at 100 km/h.
     const mph = 100 / 1.609344;
     const epaN = (34.26 + 0.129 * mph + 0.02487 * mph * mph) * 4.4482216152605;
-    expect(Math.abs(roadLoadN(roadLoadCoeffs(car), 100 / KMH, 0) - epaN)).toBeLessThan(1);
+    expect(Math.abs(roadLoadN(roadLoadCoeffs(car), MetresPerS(100 / KMH_PER_MPS), Radians(0)) - epaN)).toBeLessThan(1);
   });
 
   it('2. is not limited: the limited-car rule does not apply, and a limited copy would not be solved from v_max either', () => {
@@ -340,7 +334,7 @@ describe('1–3. the Forester on its CVT', () => {
   });
 
   it('3. 0–100 km/h within ±25 % of the published 9.9 s, and the top speed within ±7 % of the published 196 km/h', () => {
-    const run = cvtRun(cd, { mode: 'sport', seconds: 110, every: 0.5 });
+    const run = cvtRun(cd, { mode: 'sport', seconds: Seconds(110), every: Seconds(0.5) });
     expect(Math.abs(run.zeroTo100S! / car.published.zeroTo100S! - 1)).toBeLessThan(0.25);
     const end = run.samples[run.samples.length - 1]!;
     const before = run.samples.find((x) => x.t >= end.t - 10)!;
@@ -354,25 +348,25 @@ describe('1–3. the Forester on its CVT', () => {
 // Stage K16b: the cars of the four-wheel-drive page on their AWD drive (awd-runs.ts), the whole core at its stable
 // step. Two minutes of road take several seconds on a busy machine.
 describe('1–3. the four-wheel-drive cars', () => {
-  const awdCars = AWD_CARS.map((a) => CARS[a.car]!);
+  const awdCars = AWD_CARS.map((a) => CARS[a.car as CarId]);
 
   it('drives the WRX STI, the GR Yaris and the Land Cruiser 100', () => {
-    expect(awdCars.map((c) => c.id)).toEqual(expect.arrayContaining(['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100']));
+    expect(awdCars.map((c) => c.id)).toEqual(expect.arrayContaining(['subaru-wrx-sti-va', 'toyota-gr-yaris', 'toyota-land-cruiser-100'] as const));
   });
 
   it('1. none is calibrated on its top speed: the STI and the Land Cruiser have EPA rows, the GR Yaris is limited', () => {
     for (const car of awdCars) expect(roadLoadRule(car), car.id).not.toBe('vmax');
-    expect(roadLoadRule(CARS['toyota-gr-yaris']!)).toBe('brochure');
+    expect(roadLoadRule(CARS['toyota-gr-yaris'])).toBe('brochure');
   });
 
   it('2. the GR Yaris, limited: without the cap it passes the published 230 km/h, with it it stands there (±1 km/h)', () => {
-    const car = CARS['toyota-gr-yaris']!;
+    const car = CARS['toyota-gr-yaris'];
     expect(car.published.vmaxLimited).toBe(true);
     expect(nonEpaRule(car)).not.toBe('vmax');
     const ad = buildAwdDrive(car.id);
-    const free = awdDynamicRun(ad, { maxS: 100, sampleS: 1 });
+    const free = awdDynamicRun(ad, { maxS: Seconds(100), sampleS: Seconds(1) });
     expect(free.endKmh).toBeGreaterThanOrEqual(car.published.vmaxKmh);
-    const capped = awdDynamicRun(ad, { maxS: 90, sampleS: 1, limitKmh: car.published.vmaxKmh });
+    const capped = awdDynamicRun(ad, { maxS: Seconds(90), sampleS: Seconds(1), limitKmh: car.published.vmaxKmh });
     expect(Math.abs(capped.endKmh - car.published.vmaxKmh)).toBeLessThan(1);
     expect(Math.abs(capped.driftKmh)).toBeLessThan(0.5);
   }, 180_000);
@@ -385,8 +379,8 @@ describe('1–3. the four-wheel-drive cars', () => {
   }, 60_000);
 
   it('3. the WRX STI, EPA row and no limiter: the whole model settles within ±7 % of the published 255 km/h', () => {
-    const car = CARS['subaru-wrx-sti-va']!;
-    const run = awdDynamicRun(buildAwdDrive(car.id), { maxS: 120, sampleS: 1 });
+    const car = CARS['subaru-wrx-sti-va'];
+    const run = awdDynamicRun(buildAwdDrive(car.id), { maxS: Seconds(120), sampleS: Seconds(1) });
     expect(Math.abs(run.driftKmh)).toBeLessThan(0.5);
     expect(Math.abs(run.endKmh / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
   }, 180_000);
@@ -394,11 +388,11 @@ describe('1–3. the four-wheel-drive cars', () => {
   it('3. the Land Cruiser 100, the documented exception: its EPA row is the V8\'s, and the model is held by the rev limit in fifth', () => {
     // docs/vehicle-model.md: the coast-down of the same body with the 2UZ-FE, since the diesel manual was not sold in
     // the US; solved from 160 km/h instead the drag would be no car's. The model ends at the rev cut, about +10 %.
-    const car = CARS['toyota-land-cruiser-100']!;
+    const car = CARS['toyota-land-cruiser-100'];
     const ad = buildAwdDrive(car.id);
-    const run = awdDynamicRun(ad, { maxS: 120, sampleS: 1 });
+    const run = awdDynamicRun(ad, { maxS: Seconds(120), sampleS: Seconds(1) });
     expect(run.gear).toBe('5');
-    const rpm = ((run.endKmh / KMH / ad.radius[RL]!) * overallRatio(ad, '5') * 30) / Math.PI;
+    const rpm = ((run.endKmh / KMH_PER_MPS / ad.radius[RL]!) * overallRatio(ad, '5') * 30) / Math.PI;
     expect(rpm).toBeGreaterThan(0.97 * ad.map.limitRpm);
     expect(run.endKmh).toBeGreaterThan(car.published.vmaxKmh);
     expect(run.endKmh / car.published.vmaxKmh - 1).toBeLessThan(0.12);

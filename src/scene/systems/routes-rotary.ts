@@ -3,8 +3,9 @@
 // rotors, and the metering pump that feeds oil into the chambers for the apex seals.
 
 import * as THREE from 'three';
-import { DEG, type Engine } from '../../engine/kinematics.ts';
+import { type Engine } from '../../engine/kinematics.ts';
 import type { SystemsSpec } from '../../engine/systems-spec.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { SumpLayout } from './sump-layout.ts';
 import type { RotaryAnchors } from './anchors.ts';
 import { addScavenge, OIL_SIZES } from './routes-oil.ts';
@@ -14,7 +15,7 @@ const v = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(
 
 /** Centre of a rotor's journal in the shaft's own frame, as RotaryEngineModel builds it. */
 export const journalCentre = (a: RotaryAnchors, rotor: number): THREE.Vector3 => {
-  const angle = (90 - a.rotorPhase[rotor]!) * DEG;
+  const angle = (90 - a.rotorPhase[rotor]!) * RAD_PER_DEG;
   return v(a.e * Math.sin(angle), a.e * Math.cos(angle), a.rotorZ[rotor]!);
 };
 

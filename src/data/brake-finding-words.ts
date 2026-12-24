@@ -6,13 +6,14 @@ import type { BrakePreset } from '../brake-designer/presets.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { carBodyById } from './car-bodies.ts';
+import type { BodyCarId } from './ids.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 const inG = (g: number): string => t('{g} g', { g: num(g, 2) });
 
 // ---- The donors and the starts ----
 
-export const donorName = (car: string): string => carBodyById(car)!.name;
+export const donorName = (car: BodyCarId): string => carBodyById(car)!.name;
 
 export const IDEAS: Readonly<Record<string, { name: () => string; note: () => string }>> = {
   'gt4-drums': {

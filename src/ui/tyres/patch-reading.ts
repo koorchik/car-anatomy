@@ -2,7 +2,7 @@
 // much of it sticks, the forces and what is left of the friction. Pure, so the tests read it in Node; every number comes
 // from the site's tyre (src/vehicle/tyre.ts) with the size, the pressure and the tread of the settings (src/tyres/).
 
-import { Celsius, degToRad, Degrees, Metres, Newtons, type BarGauge, type FrictionCoefficient, type Millimetres, type NewtonsPerMetre } from '../../shared/units.ts';
+import { type BarGauge, type Celsius, Degrees, degToRad, type FrictionCoefficient, Metres, type Millimetres, Newtons, type NewtonsPerMetre, SlipRatio } from '../../shared/units.ts';
 import { evenSided, frictionAt, onTread } from '../../tyres/alone.ts';
 import { treadTemperature } from '../../tyres/grip.ts';
 import { printEdges, printOf, springOf, type Print, type PrintEdges } from '../../tyres/patch.ts';
@@ -63,15 +63,15 @@ export function readPatch(state: CompareState, load: Newtons = state.load): Read
   const [alpha, camber] = [degToRad(state.slip), degToRad(forceCamber(state.camber))];
   const kappa = state.along / 100;
   const spring = springOf(type, size, pressure);
-  const drawn = contactPatch({ set: tyre.set, fz: load, alpha, kappa, camber, freeRadiusM: radius, ktNm: spring, widthM: print.width / 1000 });
-  const { fx, fy, mz } = tyrePoint(tyre.set, load, alpha, kappa, camber);
+  const drawn = contactPatch({ set: tyre.set, fz: load, alpha, kappa: SlipRatio(kappa), camber, freeRadiusM: radius, ktNm: spring, widthM: Metres(print.width / 1000) });
+  const { fx, fy, mz } = tyrePoint(tyre.set, load, alpha, SlipRatio(kappa), camber);
   const friction = frictionAt(tyre, load, camber);
   return {
     type, tyre, size, factory, pressure, temperature, spring, load, print,
     depth: car.set.tread,
     edges: printEdges(print, radius, degToRad(state.camber)),
-    contact: { ...drawn, lengthM: print.length / 1000, deflectionM: print.sag / 1000 },
-    along: Newtons(fx), across: Newtons(fy), moment: mz,
+    contact: { ...drawn, lengthM: Metres(print.length / 1000), deflectionM: Metres(print.sag / 1000) },
+    along: fx, across: fy, moment: mz,
     holds: Newtons(friction * load), friction,
   };
 }

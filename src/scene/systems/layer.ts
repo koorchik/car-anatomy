@@ -5,14 +5,14 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DEG, pistonPin, type Engine } from '../../engine/kinematics.ts';
+import { pistonPin, type Engine } from '../../engine/kinematics.ts';
+import { type CrankDegrees, RAD_PER_DEG, SCENE_PER_MM } from '../../shared/units.ts';
 import { glowTexture } from '../materials.ts';
 import { FLUID, SPARK } from '../palette.ts';
 import type { EngineAnchors } from './anchors.ts';
 import { flowMaterial, MAX_CHANNELS, type FlowMaterial } from './flow-material.ts';
 import { pathLength, tightPath, type LayerPlan, type PartMaterial, type PartPlacement, type Space } from './route.ts';
 
-const MM = 0.01;
 /** Most corners the oil surface can have once cut by the pan's floor and top. */
 const LEVEL_CORNERS = 8;
 
@@ -530,7 +530,7 @@ export class SystemLayer {
         const sp = this.spinnerData[i]!;
         this.baseQuat.setFromUnitVectors(UP, sp.axis);
         // The arm is built along X and turns about Y, which the base turn points along the part's axis.
-        this.spinQuat.setFromAxisAngle(UP, -theta * sp.ratio * DEG);
+        this.spinQuat.setFromAxisAngle(UP, -theta * sp.ratio * RAD_PER_DEG);
         this.scratchQuat.multiplyQuaternions(this.baseQuat, this.spinQuat);
         this.scratchMatrix.compose(sp.position, this.scratchQuat, this.scratchScale.set(sp.length, sp.radius, sp.radius));
         this.spinners.setMatrixAt(i, this.scratchMatrix);
@@ -557,7 +557,7 @@ export class SystemLayer {
         this.baseQuat.setFromUnitVectors(UP, m.axis);
         if (m.turn) {
           // A plate about a diameter: its face across the bore when shut, nearly edge-on when open.
-          this.spinQuat.setFromAxisAngle(this.scratchB.set(1, 0, 0), (8 + 80 * Math.min(1, Math.max(0, value))) * DEG);
+          this.spinQuat.setFromAxisAngle(this.scratchB.set(1, 0, 0), (8 + 80 * Math.min(1, Math.max(0, value))) * RAD_PER_DEG);
           this.scratchQuat.multiplyQuaternions(this.baseQuat, this.spinQuat);
         } else {
           this.scratchQuat.copy(this.baseQuat);
@@ -586,7 +586,7 @@ export class SystemLayer {
     for (let i = 0; i < this.sprayCylinder.length; i++) {
       const cyl = e.cylinders[this.sprayCylinder[i]!]!;
       const frame = this.frames[this.sprayCylinder[i]!]!;
-      const wrist = pistonPin(e, cyl, theta) * MM;
+      const wrist = pistonPin(e, cyl, theta as CrankDegrees) * SCENE_PER_MM;
       const from = this.scratchA.set(this.sprayFrom[i * 2]!, this.sprayFrom[i * 2 + 1]!, 0).applyMatrix4(frame.matrix);
       const to = this.scratchB.set(this.sprayTo[i * 2]!, wrist + this.sprayTo[i * 2 + 1]!, 0).applyMatrix4(frame.matrix);
       const dir = to.sub(from);

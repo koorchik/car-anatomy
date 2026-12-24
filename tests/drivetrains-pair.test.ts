@@ -27,6 +27,8 @@ import { pairHref } from '../src/ui/drivetrains/pages.ts';
 import { labelText, pairRow, pairWalk, stageLine, wayLine } from '../src/ui/drivetrains/pair/words.ts';
 import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { reachable } from './import-graph.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -38,7 +40,7 @@ const STI = 'subaru-wrx-sti-va';
 const TESLA = 'tesla-model-3-lr-awd';
 
 const outlines = PAIR_CARS.map((id) => carBodyById(id)!);
-const pairModel = (a: string, b: string, quality: 'low' | 'high' = 'low'): PairModel => new PairModel({ a: pairInputs(a), b: pairInputs(b) }, outlines, quality);
+const pairModel = (a: string, b: string, quality: 'low' | 'high' = 'low'): PairModel => new PairModel({ a: pairInputs(a as BodyCarId), b: pairInputs(b as BodyCarId) }, outlines, quality);
 
 type Marks = Record<'sizes' | 'loads', THREE.InstancedMesh>;
 /** The boxes a layer draws, as they are placed. */
@@ -64,11 +66,11 @@ function wheels(model: PairModel, side: PairSide, axle: 'front' | 'rear'): THREE
   return box;
 }
 
-const run = (id: string, seconds: number, change: Partial<PairDrive> = {}): PairCar => {
+const run = (id: BodyCarId, seconds: number, change: Partial<PairDrive> = {}): PairCar => {
   const car = pairCar(id);
   car.apply({ ...PAIR_START, ...change });
   car.go(true);
-  car.advance(seconds);
+  car.advance(Seconds(seconds));
   return car;
 };
 
@@ -85,12 +87,12 @@ describe('the address of a pair', () => {
 
   it('falls back to the default pair from a car nobody can stand there', () => {
     expect(DEFAULT_PAIR).toEqual(['audi-q5-fy', 'porsche-macan-95b']);
-    expect(pairOf([Q5, STI])).toEqual([Q5, STI]);
+    expect(pairOf([Q5, STI] as const)).toEqual([Q5, STI]);
     for (const path of [[], [Q5], ['nothing', MACAN], [Q5, 'nothing'], [Q5, 'camaro-ss']]) expect(pairOf(path), path.join('/')).toEqual(DEFAULT_PAIR);
   });
 
   it('takes any car of the section that has a driveline, one with motors too', () => {
-    for (const id of [Q5, Q5_2008, MACAN, STI, TESLA, 'bmw-m3-e30', 'luaz-969m']) expect(PAIR_CARS).toContain(id);
+    for (const id of [Q5, Q5_2008, MACAN, STI, TESLA, 'bmw-m3-e30', 'luaz-969m'] as const) expect(PAIR_CARS).toContain(id);
     for (const id of PAIR_CARS) expect(drivelineById(id), id).toBeDefined();
   });
 
@@ -123,7 +125,7 @@ describe('the ready pairs', () => {
     for (let i = 0; i < DRIVELINE_PAIRS.length; i++) {
       seen.push(href);
       const [a, b] = parseRoute(href).path;
-      href = pairWalk(presetOf(a!, b!)).next.href;
+      href = pairWalk(presetOf(a! as BodyCarId, b! as BodyCarId)).next.href;
     }
     expect(new Set(seen).size).toBe(DRIVELINE_PAIRS.length);
     expect(href).toBe(seen[0]);
@@ -285,7 +287,7 @@ describe('the pair under way', () => {
       expect(full, id).toBeGreaterThan(0.4);
       expect(full, id).toBeLessThan(0.65);
       car.apply(PAIR_START);
-      car.advance(6);
+      car.advance(Seconds(6));
       expect(Math.abs(car.readings().frontShare - own), id).toBeLessThan(0.02);
     }
   });
@@ -305,11 +307,11 @@ describe('the pair under way', () => {
     expect(run(STI, 10).readings().frontShare).toBeCloseTo(link.centre.frontShare, 2);
   });
 
-  it.each([Q5, MACAN, STI, Q5_2008])('settles at a pull that is the resistance and the hill: %s', (id) => {
+  it.each([Q5, MACAN, STI, Q5_2008] as const)('settles at a pull that is the resistance and the hill: %s', (id) => {
     const car = run(id, 10) as BothAxlesCar;
     const mean = { pull: 0, n: 0 };
     for (let k = 0; k < 60; k++) {
-      car.advance(1 / 60);
+      car.advance(Seconds(1 / 60));
       const r = car.readings();
       mean.pull += r.frontN + r.rearN;
       mean.n++;
@@ -323,7 +325,7 @@ describe('the pair under way', () => {
     const car = run(id, 18);
     let [least, most] = [1, 0];
     for (let k = 0; k < 120; k++) {
-      car.advance(1 / 60);
+      car.advance(Seconds(1 / 60));
       const { frontShare } = car.readings();
       least = Math.min(least, frontShare);
       most = Math.max(most, frontShare);

@@ -5,7 +5,8 @@
 // The limit is the foot's alone. While the tyres are what ends the braking, on a straight and level road, it is infinite
 // and the lap is the canonical one to the bit. No DOM, no t().
 
-import { G } from '../vehicle/constants.ts';
+import { setState, stateOf } from '../shared/state.ts';
+import { G, type MetresPerS, type MetresPerS2 } from '../shared/units.ts';
 import type { GripLimit, GripModel } from '../vehicle/lap.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { PEDAL_MAX } from './pedal.ts';
@@ -25,7 +26,7 @@ export function withBrakeLimit<T extends GripModel>(grip: T, decelAt: BrakeLimit
   return {
     ...grip,
     limit(v: number, ax: number, ay: number, n: number, out: GripLimit): void {
-      grip.limit(v, ax, ay, n, out);
+      grip.limit(v as MetresPerS, ax as MetresPerS2, ay as MetresPerS2, n as MetresPerS2, out);
       const most = decelAt(v as Ms);
       if (most < out.brakeMax) out.brakeMax = most;
     },
@@ -50,7 +51,7 @@ export class WorstBrakes {
   private readonly omega: Float64Array;
   private readonly torque = new Float64Array(WHEELS);
   private weakest = Infinity;
-  private heat: number[][] = [];
+  private heat: Float64Array[] = [];
   /** The limit at every EVERY m/s, never higher than it was: a driver who has had to brake earlier does not go back. */
   private readonly table = new Float64Array(TOP / EVERY + 1).fill(Infinity);
 
@@ -66,7 +67,7 @@ export class WorstBrakes {
 
   /** The brakes of the run at a moment: remembered when their full force is the least so far. */
   look(system: BrakeSystem): void {
-    const heat = system.heat.map((h) => h.snapshot());
+    const heat = system.heat.map((h) => stateOf(h));
     this.put(heat);
     const { probe, omega, torque } = this;
     probe.torques(probe.press(PEDAL_MAX), omega, torque);
@@ -86,7 +87,7 @@ export class WorstBrakes {
     const { table, braking, car } = this;
     if (this.heat.length) {
       this.put(this.heat);
-      const ask: BrakingAsk = { v: 0 as Ms, decel: ALL, ay: 0 as Ms2, normal: G as Ms2, slope: 0, gear: null };
+      const ask: BrakingAsk = { v: 0 as Ms, decel: ALL, ay: 0 as Ms2, normal: G, slope: 0, gear: null };
       for (let k = 1; k < table.length; k++) {
         ask.v = (k * EVERY) as Ms;
         ask.gear = gearAt(ask.v);
@@ -107,8 +108,8 @@ export class WorstBrakes {
     };
   }
 
-  private put(heat: ReadonlyArray<readonly number[]>): void {
-    this.probe.heat.forEach((h, w) => h.restore(heat[w]!));
+  private put(heat: readonly Float64Array[]): void {
+    this.probe.heat.forEach((h, w) => setState(h, heat[w]!));
     this.probe.boil();
   }
 }

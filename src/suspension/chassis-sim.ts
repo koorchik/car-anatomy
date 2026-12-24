@@ -70,9 +70,10 @@
 // (wheel-forces.ts marks such a sample impossible instead): whether real tyres would let go first is for the scene to
 // read from `impossible` and for the designer's rollover diagnosis.
 
+import { G, type Metres, type MetresPerS, type MetresPerS2 } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { newWheelSample, type WheelSample } from './axle-tables.ts';
-import { bumpStopForce, damperForce, G, springForce, tyreNormalForce } from './forces.ts';
+import { bumpStopForce, damperForce, springForce, tyreNormalForce } from './forces.ts';
 import { brakesOnKnuckle, newTyreShare, type TyreShare, type WheelForces } from './wheel-forces.ts';
 
 /** Fixed physics step, s. @source suspension/numerics */
@@ -218,7 +219,7 @@ export class ChassisSim {
     this.pos[0] = r.z;
     this.pos[1] = 0;
     this.pos[2] = r.pitch;
-    for (let i = 0; i < 4; i++) this.pos[3 + i] = r.wheelZ[i];
+    for (let i = 0; i < 4; i++) this.pos[3 + i] = r.wheelZ[i]!;
     this.accelerations(this.pos, this.vel, this.acc, true);
   }
 
@@ -230,9 +231,9 @@ export class ChassisSim {
     const c = this.chassis;
     const sb = c.sprung;
     const xs = sb.cgX;
-    const z = p[0];
-    const phi = p[1];
-    const theta = p[2];
+    const z = p[0]!;
+    const phi = p[1]!;
+    const theta = p[2]!;
     const ay = this.ay;
     const accel = this.ax;
     const { q, qd, fs, fd, fst, sEl, sJ, sG, sU, sA, samples } = this;
@@ -242,52 +243,52 @@ export class ChassisSim {
     const fx = o.fx;
     // Travels and tyres.
     for (let i = 0; i < 4; i++) {
-      const k = c.corners[i];
+      const k = c.corners[i]!;
       const dx = k.x - xs;
       const zc = z + k.y * phi - dx * theta;
-      const zcd = v[0] + k.y * v[1] - dx * v[2];
-      q[i] = p[3 + i] - k.designWheelZM - zc;
-      qd[i] = v[3 + i] - zcd;
-      const defl = k.tyre.freeRadiusM - (p[3 + i] - this.road[i]);
-      fz[i] = tyreNormalForce(defl, this.roadRate[i] - v[3 + i], k.tyre.kt, k.tyre.ct);
+      const zcd = v[0]! + k.y * v[1]! - dx * v[2]!;
+      q[i] = p[3 + i]! - k.designWheelZM - zc;
+      qd[i] = v[3 + i]! - zcd;
+      const defl = k.tyre.freeRadiusM - (p[3 + i]! - this.road[i]!);
+      fz[i] = tyreNormalForce(defl as Metres, (this.roadRate[i]! - v[3 + i]!) as MetresPerS, k.tyre.kt, k.tyre.ct);
     }
     // The patch forces at these loads, unless the free mode's tyres made them.
-    this.forces?.share(fz, accel, ay, this.v, this.surfaceMu, this.gripLimit, o);
+    this.forces?.share(fz, accel as MetresPerS2, ay as MetresPerS2, this.v as MetresPerS, this.surfaceMu, this.gripLimit, o);
     // Elastic support and the links' share, axle by axle.
     for (let ax = 0; ax < 2; ax++) {
       const iL = 2 * ax;
       const iR = iL + 1;
-      const L = samples[iL];
-      const R = samples[iR];
-      c.axles[ax].sample(q[iL], q[iR], L, R);
+      const L = samples[iL]!;
+      const R = samples[iR]!;
+      c.axles[ax]!.sample(q[iL]!, q[iR]!, L, R);
       this.springAndStop(iL, L);
       this.springAndStop(iR, R);
       // Damper speeds dL/dt = −(mr·q̇_own + mrX·q̇_other).
-      fd[iL] = damperForce(-(L.mrDamper * qd[iL] + L.mrDamperCross * qd[iR]), c.corners[iL].damper);
-      fd[iR] = damperForce(-(R.mrDamper * qd[iR] + R.mrDamperCross * qd[iL]), c.corners[iR].damper);
-      const eL = fd[iL] + fst[iL];
-      const eR = fd[iR] + fst[iR];
+      fd[iL] = damperForce(-(L.mrDamper * qd[iL]! + L.mrDamperCross * qd[iR]!) as MetresPerS, c.corners[iL]!.damper);
+      fd[iR] = damperForce(-(R.mrDamper * qd[iR]! + R.mrDamperCross * qd[iL]!) as MetresPerS, c.corners[iR]!.damper);
+      const eL = fd[iL] + fst[iL]!;
+      const eR = fd[iR] + fst[iR]!;
       // Bar: twist (z_L − z_R)/arm, torque K·twist; on travel i it pushes the body up with T·∂twist/∂q_i.
-      const bar = c.bars[ax];
+      const bar = c.bars[ax]!;
       const twist = (L.barZ - R.barZ) / bar.armM;
       const torque = bar.rate * twist;
       const barL = (torque * (L.mrBar - R.mrBarCross)) / bar.armM;
       const barR = (torque * (L.mrBarCross - R.mrBar)) / bar.armM;
       // Twist beam: k·τ·∂τ/∂q_i.
-      const kb = c.beamTorsion[ax];
+      const kb = c.beamTorsion[ax]!;
       const beamL = kb * L.beamTwist * L.twistRate;
       const beamR = kb * R.beamTwist * R.twistRate;
       // Third spring: both wheels get k₃·mr₃²·(q_L + q_R).
-      const third = c.thirdRates[ax] * (q[iL] + q[iR]);
-      sEl[iL] = fs[iL] * L.mrSpring + fs[iR] * R.mrSpringCross + eL * L.mrDamper + eR * R.mrDamperCross + barL + beamL + third;
-      sEl[iR] = fs[iR] * R.mrSpring + fs[iL] * L.mrSpringCross + eR * R.mrDamper + eL * L.mrDamperCross + barR + beamR + third;
+      const third = c.thirdRates[ax]! * (q[iL]! + q[iR]!);
+      sEl[iL] = fs[iL]! * L.mrSpring + fs[iR]! * R.mrSpringCross + eL * L.mrDamper + eR * R.mrDamperCross + barL + beamL + third;
+      sEl[iR] = fs[iR]! * R.mrSpring + fs[iL]! * L.mrSpringCross + eR * R.mrDamper + eL * L.mrDamperCross + barR + beamR + third;
       // Side forces: the axle's share of m·a_y (wheel-forces.ts shared it by load); in the free mode what its tyres make.
-      const fyAxle = this.forces === null ? fy[iL] + fy[iR] : c.massKg * ay * c.lateralShare[ax];
-      const mu = c.corners[iL].unsprungKg;
+      const fyAxle = this.forces === null ? fy[iL]! + fy[iR]! : c.massKg * ay * c.lateralShare[ax]!;
+      const mu = c.corners[iL]!.unsprungKg;
       // Of each wheel's side force, the unsprung mass takes m_u·a_y; the rest carries the body.
       const sprungShare = fyAxle !== 0 ? 1 - (2 * mu * ay) / fyAxle : 1;
-      const tyreL = -(fy[iL] * L.tanBeta + fy[iR] * R.tanBetaCross);
-      const tyreR = -(fy[iR] * R.tanBeta + fy[iL] * L.tanBetaCross);
+      const tyreL = -(fy[iL]! * L.tanBeta + fy[iR]! * R.tanBetaCross);
+      const tyreR = -(fy[iR]! * R.tanBeta + fy[iL]! * L.tanBetaCross);
       const wcL = mu * ay * (L.tanBetaWC + R.tanBetaWCCross);
       const wcR = mu * ay * (R.tanBetaWC + L.tanBetaWCCross);
       sG[iL] = tyreL * sprungShare;
@@ -297,12 +298,12 @@ export class ChassisSim {
       // Along the road, each force through the point that holds its torque (see the header).
       const onK = this.brakeOnKnuckle[ax];
       const onA = this.driveOnAxle[ax];
-      const bL = o.brakeN[iL];
-      const bR = o.brakeN[iR];
-      const dL = o.driveN[iL];
-      const dR = o.driveN[iR];
-      const rL = o.rollingN[iL];
-      const rR = o.rollingN[iR];
+      const bL = o.brakeN[iL]!;
+      const bR = o.brakeN[iR]!;
+      const dL = o.driveN[iL]!;
+      const dR = o.driveN[iR]!;
+      const rL = o.rollingN[iL]!;
+      const rR = o.rollingN[iR]!;
       sA[iL] =
         -(bL * (onK ? L.tanThetaKP : L.tanThetaWC) + dL * (onA ? L.tanThetaKP : L.tanThetaWC) + rL * L.tanThetaWC) -
         (bR * (onK ? R.tanThetaKPCross : R.tanThetaWCCross) + dR * (onA ? R.tanThetaKPCross : R.tanThetaWCCross) +
@@ -335,28 +336,28 @@ export class ChassisSim {
     let ahead = 0;
     const road = this.road;
     const plane = this.incline();
-    const rise = (road[0] + road[1] + road[2] + road[3]) / 4;
+    const rise = (road[0]! + road[1]! + road[2]! + road[3]!) / 4;
     let unsprungRoll = 0;
     let unsprungPitch = 0;
     const tW = this.trackW;
     for (let i = 0; i < 4; i++) {
-      const k = c.corners[i];
-      const s = samples[i];
-      const S = sEl[i] + sJ[i];
+      const k = c.corners[i]!;
+      const s = samples[i]!;
+      const S = sEl[i]! + sJ[i]!;
       sumS += S;
-      const e = road[i];
+      const e = road[i]!;
       roll += S * (s.contactY + phi * (h - e));
       pitch -= S * (c.axleX[k.axle] + s.contactX - xs - theta * (h - e));
-      sumFy += fy[i];
-      sumFx += fx[i];
-      raisedFy += e * fy[i];
-      raisedFx += e * fx[i];
-      ahead += fz[i] * (p[3 + i] - e) * (this.slope[i] - plane);
-      unsprungRoll += k.unsprungKg * ay * (h - p[3 + i]);
-      unsprungPitch += k.unsprungKg * accel * (h - p[3 + i]);
+      sumFy += fy[i]!;
+      sumFx += fx[i]!;
+      raisedFy += e * fy[i]!;
+      raisedFx += e * fx[i]!;
+      ahead += fz[i]! * (p[3 + i]! - e) * (this.slope[i]! - plane);
+      unsprungRoll += k.unsprungKg * ay * (h - p[3 + i]!);
+      unsprungPitch += k.unsprungKg * accel * (h - p[3 + i]!);
       // A live axle's pinion turns the axle against the engine: its left wheel down, its right one up.
-      const prop = o.axlePropNm[k.axle] / tW[k.axle];
-      a[3 + i] = (fz[i] - S + (k.side === 'left' ? -prop : prop)) / k.unsprungKg - G;
+      const prop = o.axlePropNm[k.axle]! / tW[k.axle];
+      a[3 + i] = (fz[i]! - S + (k.side === 'left' ? -prop : prop)) / k.unsprungKg - G;
     }
     roll += h * sumFy - raisedFy - unsprungRoll + o.propNm;
     // The patch forces at the road, the wheels' inertia at their centres, the drag at its own height.
@@ -376,25 +377,25 @@ export class ChassisSim {
       o.rollAcc = a[1];
       o.pitchAcc = a[2];
       for (let i = 0; i < 4; i++) {
-        const s = samples[i];
-        const left = c.corners[i].side === 'left';
-        o.travel[i] = q[i];
-        o.travelRate[i] = qd[i];
-        o.wheelZ[i] = p[3 + i];
-        o.wheelAcc[i] = a[3 + i];
+        const s = samples[i]!;
+        const left = c.corners[i]!.side === 'left';
+        o.travel[i] = q[i]!;
+        o.travelRate[i] = qd[i]!;
+        o.wheelZ[i] = p[3 + i]!;
+        o.wheelAcc[i] = a[3 + i]!;
         o.camber[i] = s.camber;
         // Roll tilts the body's vertical toward −y: in on the left wheel, out on the right one.
         o.camberRoad[i] = left ? s.camber - phi : s.camber + phi;
         o.toe[i] = s.toe;
-        o.springN[i] = fs[i];
-        o.damperN[i] = fd[i];
-        o.stopN[i] = fst[i];
-        o.elasticN[i] = sEl[i];
-        o.linksN[i] = sJ[i];
-        o.geometricN[i] = sG[i];
-        o.unsprungN[i] = sU[i];
-        o.antiN[i] = sA[i];
-        o.supportN[i] = sEl[i] + sJ[i];
+        o.springN[i] = fs[i]!;
+        o.damperN[i] = fd[i]!;
+        o.stopN[i] = fst[i]!;
+        o.elasticN[i] = sEl[i]!;
+        o.linksN[i] = sJ[i]!;
+        o.geometricN[i] = sG[i]!;
+        o.unsprungN[i] = sU[i]!;
+        o.antiN[i] = sA[i]!;
+        o.supportN[i] = sEl[i]! + sJ[i]!;
         o.inAir[i] = fz[i] === 0 ? 1 : 0;
       }
     }
@@ -402,14 +403,14 @@ export class ChassisSim {
 
   /** Spring force and stop force of corner i at its sample, into this.fs and this.fst. */
   private springAndStop(i: number, s: WheelSample): void {
-    const k = this.chassis.corners[i];
-    this.fs[i] = springForce(k.spring, s.springLen);
+    const k = this.chassis.corners[i]!;
+    this.fs[i] = springForce(k.spring, s.springLen as Metres);
     const b = k.bumpStop;
     this.fst[i] =
       s.damperLen < b.contactM
-        ? bumpStopForce(b.contactM - s.damperLen, b.rate, b.lengthM)
+        ? bumpStopForce((b.contactM - s.damperLen) as Metres, b.rate, b.lengthM)
         : s.damperLen > k.topOutM
-          ? -bumpStopForce(s.damperLen - k.topOutM, b.rate, b.lengthM)
+          ? -bumpStopForce((s.damperLen - k.topOutM) as Metres, b.rate, b.lengthM)
           : 0;
   }
 
@@ -422,19 +423,19 @@ export class ChassisSim {
     const { pos, vel, acc } = this;
     this.accelerations(pos, vel, acc, true);
     for (let i = 0; i < CHASSIS_DOF; i++) {
-      vel[i] += h * acc[i];
-      pos[i] += h * vel[i];
+      vel[i]! += h * acc[i]!;
+      pos[i]! += h * vel[i]!;
     }
     this.t += h;
     // Written so that NaN counts as rolled over too. The nose is down when the pitch is positive, and up by the road's
     // own rise on an incline.
-    if (!(Math.abs(pos[1]) <= ROLLOVER_RAD && Math.abs(pos[2] + this.incline()) <= ROLLOVER_RAD)) this.rolledOver = true;
+    if (!(Math.abs(pos[1]!) <= ROLLOVER_RAD && Math.abs(pos[2]! + this.incline()) <= ROLLOVER_RAD)) this.rolledOver = true;
   }
 
   /** Rise of the road under the front wheels over the rear ones, over the wheelbase: uphill positive. */
   private incline(): number {
     const { road, chassis } = this;
-    return (road[0] + road[1] - road[2] - road[3]) / (2 * (chassis.axleX[0] - chassis.axleX[1]));
+    return (road[0]! + road[1]! - road[2]! - road[3]!) / (2 * (chassis.axleX[0] - chassis.axleX[1]));
   }
 
   /** Fills `out` for the current state without stepping. */

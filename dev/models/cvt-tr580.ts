@@ -9,6 +9,7 @@ import { ratioLimits } from '../../src/drivetrain/variator.ts';
 import { CVT_PARTS } from '../../src/scene/gearbox/cvt-parts.ts';
 import { CvtModel } from '../../src/scene/gearbox/cvt-model.ts';
 import { defineModel } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const record = gearboxById('cvt')!;
 if (record.layout.kind !== 'cvt') throw new Error('cvt: not a CVT');
@@ -57,7 +58,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => CVT_PARTS[key],
+      part: (key) => partIn(CVT_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

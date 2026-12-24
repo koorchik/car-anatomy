@@ -10,16 +10,17 @@
 // skyhook takes the body's resonance down and leaves the wheel hopping. The stand's linear skyhook is the ideal one;
 // a semi-active damper only approaches it (it cannot push), which the run in time shows. Pure: no DOM, no text.
 
+import { G } from '../shared/units.ts';
 import { RideMeter, type RideResult } from './comfort.ts';
 import { controlledLinear, controllerFor, ADAPTIVE_SCALES, PREVIEW_M } from './damper-control.ts';
 import { invariantPoints, lineariseQuarter, quarterModes, type QuarterLinear, type QuarterMode } from './evaluate.ts';
-import { G } from './forces.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
 import { roughTyre } from './rough-run.ts';
 import { EventRoad, Iso8608Road, RoadBuffer, type RoadEvent, type RoadProfile } from './road.ts';
 import { frfCurve, postAmplitude, type FrfCurve } from './shaker-scene.ts';
 import type { ResolvedCorner } from './setup.ts';
 import type { DamperKind } from './spec.ts';
+import { oneOf } from '../shared/parse.ts';
 
 export type ActiveMode = 'passive' | 'adaptive' | 'magneride' | 'active' | 'preview';
 export const ACTIVE_MODES: readonly ActiveMode[] = ['passive', 'adaptive', 'magneride', 'active', 'preview'];
@@ -39,7 +40,7 @@ export const ACTIVE_SPEED_KMH: readonly [number, number] = [30, 130];
 export const ACTIVE_DEFAULT: ActiveScene = { mode: 'magneride', adaptive: 0, speedKmh: 60 };
 
 export function clampActive(s: Partial<ActiveScene>): ActiveScene {
-  const mode = ACTIVE_MODES.includes(s.mode as ActiveMode) ? (s.mode as ActiveMode) : ACTIVE_DEFAULT.mode;
+  const mode = oneOf(ACTIVE_MODES, s.mode) ?? ACTIVE_DEFAULT.mode;
   const a = Math.round(Number(s.adaptive));
   const adaptive = a >= 0 && a < ADAPTIVE_SCALES.length ? a : ACTIVE_DEFAULT.adaptive;
   const v = Number(s.speedKmh);

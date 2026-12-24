@@ -2,7 +2,11 @@
 // gearbox row of an engine article) names the gearbox from here, without loading the gearbox data and its text; the
 // page's record takes its name from here too, so the two cannot differ. One line per page and per variant.
 
-export const GEARBOX_PAGE_NAMES: Readonly<Record<string, string>> = {
+import { keysOf } from '../shared/keys.ts';
+import type { CarRecord } from '../vehicle/car.ts';
+import type { GearboxId } from './ids.ts';
+
+const PAGE_NAMES = {
   'manual-rwd': 'Getrag 265/5',
   'manual-rwd/bmw-m3-e46': 'Getrag S6S420G',
   'manual-transaxle': 'Honda 6MT',
@@ -16,11 +20,13 @@ export const GEARBOX_PAGE_NAMES: Readonly<Record<string, string>> = {
   dct: 'Porsche PDK (8)',
   'dct/vw-dq250-golf-gtd': 'VW DSG DQ250',
   'dct/porsche-718-cayman-gt4': 'Porsche PDK (7)',
-};
+} as const satisfies Partial<Record<GearboxId, string>>;
+/** The page of each gearbox by its id; a stranger's gives undefined. */
+export const GEARBOX_PAGE_NAMES: Readonly<Partial<Record<string, string>>> = PAGE_NAMES;
 
 /**
  * The gearbox page a link from the car leads to: the record's, or for a four-wheel-drive car, whose record leaves
  * `gearbox` null for the overview and the car builder, the variant with the car's own id. Null when no page shows its box.
  */
-export const gearboxPageOf = (car: { id: string; gearbox: string | null }): string | null =>
-  car.gearbox ?? Object.keys(GEARBOX_PAGE_NAMES).find((id) => id.endsWith(`/${car.id}`)) ?? null;
+export const gearboxPageOf = (car: Pick<CarRecord, 'id' | 'gearbox'>): GearboxId | null =>
+  car.gearbox ?? keysOf(PAGE_NAMES).find((id) => id.endsWith(`/${car.id}`)) ?? null;

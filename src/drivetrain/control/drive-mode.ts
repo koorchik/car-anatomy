@@ -15,12 +15,13 @@
 // The figures are data (src/data/drive-modes.ts), found by the car's gearbox; hardly any maker publishes them. Built on
 // the main thread, plain data for the audio thread (modesOf). No DOM and no text.
 
+import { CrankRpm, type MetresPerS, type MetresPerS2, NewtonMetres } from '../../shared/units.ts';
 import type { ShiftMap } from './automatic.ts';
 
 /** How the coupling's control reads the driver in a mode. */
 export interface CouplingMode {
   /** What the plates hold at the least, N·m: above 0 the axle behind them is never let go. */
-  preloadNm: number;
+  preloadNm: NewtonMetres;
   /** The clamp asked for ahead of the slip, per throttle, times the car's own. */
   gain: number;
   /** The pedal and the slip at which the axle is wanted, times the car's own thresholds (LetGoRule, DecoupleRule). */
@@ -36,7 +37,7 @@ export interface ShiftMode {
   /** The highest gear the box takes by itself, counted from 1; null: the top one. */
   topGear: number | null;
   /** While the car pulls sideways harder than this, m/s², no upshift before the full-pedal one; null: it shifts in a corner as elsewhere. */
-  cornerMs2: number | null;
+  cornerMs2: MetresPerS2 | null;
   /** The swap's torque and inertia phases, times the car's own. */
   time: number;
 }
@@ -49,19 +50,19 @@ export interface DriveModeDef {
   shift: ShiftMode;
   coupling: CouplingMode;
   /** Idle speed over the engine's own, rpm. */
-  idleRaiseRpm: number;
+  idleRaiseRpm: CrankRpm;
   /** The dead bands of the stability control, times its own. */
   espBands: number;
   /** The standing start: the foot down from idle, the launch control, or null, the protocol of runs.ts as it is. */
   launch: 'pedal' | 'control' | null;
 }
 
-const NO_COUPLING_CHANGE: Readonly<CouplingMode> = Object.freeze({ preloadNm: 0, gain: 1, wake: 1 });
+const NO_COUPLING_CHANGE: Readonly<CouplingMode> = Object.freeze({ preloadNm: NewtonMetres(0), gain: 1, wake: 1 });
 const NO_SHIFT_CHANGE: Readonly<ShiftMode> = Object.freeze({ later: 0, hysteresis: null, topGear: null, cornerMs2: null, time: 1 });
 
 /** The mode that changes nothing: a def is this with its own changes. */
 export const NEUTRAL_MODE: Readonly<Omit<DriveModeDef, 'id'>> = Object.freeze({
-  pedalPower: 1, shift: NO_SHIFT_CHANGE, coupling: NO_COUPLING_CHANGE, idleRaiseRpm: 0, espBands: 1, launch: null,
+  pedalPower: 1, shift: NO_SHIFT_CHANGE, coupling: NO_COUPLING_CHANGE, idleRaiseRpm: CrankRpm(0), espBands: 1, launch: null,
 });
 
 /** A mode as the load carries it: its figures and its shift map, null for a box the driver shifts. */
@@ -86,7 +87,7 @@ export function modeShiftMap(map: ShiftMap, mode: Pick<ShiftMode, 'later' | 'hys
   if (later === 0 && hysteresis === null) return map;
   const up = map.up.map((line) => line.map((v) => v + later * (line[line.length - 1]! - v)));
   const down = map.down.map((line, g) => line.map((v, k) => up[g]![k]! * (hysteresis === null ? v / map.up[g]![k]! : 1 - hysteresis)));
-  return { ...map, up, down };
+  return { ...map, up: up as MetresPerS[][], down: down as MetresPerS[][] };
 }
 
 /** The modes ready for a load whose dual-clutch box shifts by `map`, or whose box the driver shifts. */

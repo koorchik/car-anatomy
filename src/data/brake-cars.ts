@@ -3,7 +3,7 @@
 // section's rule), so the two sections never show two heights of one car; and the split of its brakes as its record of
 // them has it.
 
-import { Kg, M } from '../brakes/units.ts';
+import { M } from '../brakes/units.ts';
 import type { BrakeCar } from '../brakes/balance.ts';
 import { forceShare } from '../brakes/force-share.ts';
 import { tyreGrip } from '../brakes/grip.ts';
@@ -13,12 +13,13 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 import { brakesOf } from './brake-records.ts';
 import { carBodyById } from './car-bodies.ts';
 import { cgHeightOf } from './drive-layouts.ts';
+import type { BodyCarId } from './ids.ts';
 
 export const brakeCarOf = (car: CarBody): BrakeCar => ({
-  massKg: Kg(drivingMassKg(car)),
+  massKg: drivingMassKg(car),
   frontShare: car.body.frontShare,
   cgHeightM: M(cgHeightOf(car).m),
-  wheelbaseM: M(car.body.wheelbaseM),
+  wheelbaseM: car.body.wheelbaseM,
 });
 
 /** The share of its load at rest that a foot without an anti-lock leaves on the rear axle. @source brakes/tail-foot */
@@ -41,7 +42,7 @@ export function tipsFromG(car: CarBody): number {
 }
 
 /** β: the front share of the brake force the car's own brakes give at the same foot, by its record. */
-export function ownForceShare(id: string): number {
+export function ownForceShare(id: BodyCarId): number {
   const radii = tyreRadiiM(carBodyById(id)!);
-  return forceShare(brakesOf(id)!.spec, { front: M(radii.front), rear: M(radii.rear) });
+  return forceShare(brakesOf(id)!.spec, { front: radii.front, rear: radii.rear });
 }

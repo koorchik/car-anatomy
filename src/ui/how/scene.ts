@@ -26,7 +26,7 @@ import type { PistonAnchors } from '../../scene/systems/anchors.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { SectionContext } from '../../shell/section.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
-import { RAD_PER_DEG, radToDeg, RPM_PER_RAD_S, type Degrees, type Radians, type Rpm } from '../../shared/units.ts';
+import { type CrankDegrees, type Degrees, RAD_PER_DEG, type Radians, radToDeg, type Rpm, RPM_PER_RAD_S } from '../../shared/units.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import { overviewFrameScale } from '../car/frame.ts';
 import type { LiftDrive, TurnedAngles } from '../car/lift-drive.ts';
@@ -39,6 +39,7 @@ import { isRoadStep, type RoadChoice } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, type HowStep, type HowStepId } from './steps.ts';
 import type { PagePoint } from './turn-dials.ts';
 import { buildGuest, disposeGuest, GearedCar, ghostLift, nextFrame, type Guest } from './whole-car.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** From the front left and a little above, as in the overview: the last step's direction. */
 const HOME = HOW_STEPS[HOW_STEPS.length - 1]!.from;
@@ -149,7 +150,7 @@ export class HowScene {
     this.ctx = ctx;
     this.live = live;
     this.model = new CarAssembly(carInputs(HOW_CAR));
-    this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0);
+    this.neutral = poseAt(this.model.gearboxModel.box, 'N', 0 as Radians);
     this.turned = { theta: 0, wheels: new Float64Array(4), angles: this.neutral.angles };
     this.geared = new GearedCar(this.model, this.frameState, this.turned);
     this.delta = this.neutral.angles.slice();
@@ -192,7 +193,7 @@ export class HowScene {
    * Puts another car on the last step, under the same camera and as large as it is beside the present one, which goes on
    * turning until the other is ready. False when the visitor has asked for something else meanwhile.
    */
-  async putCar(id: string): Promise<boolean> {
+  async putCar(id: CarId): Promise<boolean> {
     const asked = ++this.asked;
     if (id === this.shown.car.id) return true;
     let guest: Guest | null = null;
@@ -571,7 +572,7 @@ export class HowScene {
   private turnFree(degrees: number): void {
     const { turned, delta } = this;
     turned.theta += degrees;
-    memberAngles(this.model.gearboxModel.box, degrees * RAD_PER_DEG, 0, delta);
+    memberAngles(this.model.gearboxModel.box, (degrees * RAD_PER_DEG) as Radians, 0 as Radians, delta);
     for (let i = 0; i < delta.length; i++) turned.angles[i]! += delta[i]!;
   }
 
@@ -668,7 +669,7 @@ export class HowScene {
 
   /** The front cylinder's place in its cycle. */
   private get phase(): number {
-    return cyclePhase(this.model.engine, this.front, this.turned.theta);
+    return cyclePhase(this.model.engine, this.front, this.turned.theta as CrankDegrees);
   }
 
   /** What the card says of the picture. */

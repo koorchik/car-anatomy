@@ -2,13 +2,14 @@
 // article, the same the page itself writes (section.ts). The pages with a section of their own have a first-text.ts each
 // (own-pages.ts). A chunk of data and text without styles or Three.js, all of which the page needs anyway.
 
-import { CARS } from '../../data/cars.ts';
+import { carById } from '../../data/cars.ts';
 import { drivelineById } from '../../data/drivelines.ts';
 import { driveCarById } from '../../data/drive-cars.ts';
 import { GEARBOX_PAGES } from '../../data/gearboxes.ts';
 import type { GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import type { Metres } from '../../shared/units.ts';
 import type { FirstText } from '../../shell/boot-frame.ts';
 import { modelNoteHtml } from '../../shell/model-note.ts';
 import type { Route } from '../../shell/routes.ts';
@@ -25,7 +26,7 @@ export function tablePageId(route: Route): string | null {
   if (route.page !== 'catalogue') return null;
   const id = route.path[0] ?? GEARBOX_PAGES_SHOWN[0]!;
   // The planetary automatic has a page of its own (pages.ts).
-  const page = GEARBOX_PAGES_SHOWN.includes(id) ? GEARBOX_PAGES.find((p) => p.id === id && p.base.layout.kind !== 'planetary') : undefined;
+  const page = GEARBOX_PAGES.find((p) => p.id === id && GEARBOX_PAGES_SHOWN.includes(p.id) && p.base.layout.kind !== 'planetary');
   if (!page) return null;
   const variant = route.path[1];
   if (variant === undefined) return page.id;
@@ -42,13 +43,13 @@ export interface TableRecords {
   hubRatio: number;
   /** The driven wheels' tyre as printed, and its rolling radius, m. */
   tyre: string;
-  radiusM: number;
+  radiusM: Metres;
 }
 
 export function tableRecords(id: string): TableRecords {
   const page = GEARBOX_PAGES.find((p) => p.id === id.split('/')[0])!;
   const record = [page.base, ...page.variants].find((r) => r.id === id)!;
-  const car = record.car ? CARS[record.car] : undefined;
+  const car = record.car ? carById(record.car) : undefined;
   if (!car) throw new Error(`${id}: the page needs its car`);
   // A layshaft box needs its car's final drive; a transaxle has its own, in a car without a DriveCar too.
   const driveCar = driveCarById(car.id);

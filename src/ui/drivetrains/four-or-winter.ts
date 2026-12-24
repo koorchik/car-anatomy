@@ -13,6 +13,7 @@ import { G } from '../../vehicle/constants.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import { TYRES } from '../../vehicle/vehicle.ts';
 import { raceOf } from './race.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 export type WinterRoad = Extract<SurfaceId, 'snow' | 'ice'>;
 
@@ -37,7 +38,7 @@ export interface FourOrWinter {
 
 const known = new Map<string, FourOrWinter>();
 
-export function fourOrWinter(carId: string, surface: WinterRoad): FourOrWinter {
+export function fourOrWinter(carId: BodyCarId, surface: WinterRoad): FourOrWinter {
   const key = `${carId} ${surface}`;
   const had = known.get(key);
   if (had) return had;

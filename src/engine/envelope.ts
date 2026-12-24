@@ -8,8 +8,9 @@
 // origin at the crankshaft's front end (crankFrontZMm), where a car record's crankFront places it. No DOM: it reads the
 // pan from systems/sump.ts as the oil model does, so the audio thread never imports it.
 
+import { M_PER_MM, Millimetres, MM_PER_SCENE, RAD_PER_DEG } from '../shared/units.ts';
 import { panShape } from '../systems/sump.ts';
-import { blockCamMm, DEG, type Engine } from './kinematics.ts';
+import { blockCamMm, type Engine } from './kinematics.ts';
 import { systemsOf, type SystemsSpec } from './systems-spec.ts';
 
 export type Vec3 = readonly [number, number, number];
@@ -47,22 +48,17 @@ export const TIMING_COVER_BORES = 0.4;
  */
 export const ROTARY = { halfWidthR: 1.32, tallRE: 1.28, bandMm: 3, boltsMm: 13, shaftEndMm: 55, flywheelR: 1.1, flywheelThickR: 0.26, flywheelMm: 45 } as const;
 
-/** systems/sump.ts works in scene units (1 = 100 mm) and kinematics.ts in millimetres. */
-const SCENE_MM = 100;
-/** @source engines/numerics */
-const MM_M = 0.001;
-
 /** Flywheel radius, mm, as the 3D model draws it: a heavier flywheel is larger, within what fits under the engine. @source engines/envelope */
-export function flywheelRadiusMm(engine: Engine): number {
+export function flywheelRadiusMm(engine: Engine): Millimetres {
   const b = engine.spec.bore;
   const kg = engine.spec.tuning?.flywheelKg;
   const scale = kg ? Math.min(1.25, Math.max(0.72, Math.cbrt(kg / 10))) : 1;
-  return Math.max(1.28 * b, engine.r + 1.05 * b) * scale;
+  return Millimetres(Math.max(1.28 * b, engine.r + 1.05 * b) * scale);
 }
 
 /** Where a record's crankFront sits on the crank axis, engine-frame Z in mm: the crank pulley's outer face. */
-export const crankFrontZMm = (engine: Engine): number =>
-  engine.isRotary ? engine.zMax + ROTARY.shaftEndMm : engine.zMax + PULLEY_FACE_BORES * engine.spec.bore;
+export const crankFrontZMm = (engine: Engine): Millimetres =>
+  engine.isRotary ? Millimetres(engine.zMax + ROTARY.shaftEndMm) : Millimetres(engine.zMax + PULLEY_FACE_BORES * engine.spec.bore);
 
 /** Height of a bank's top above the crank axis along its cylinders, mm: block, head, cam cover and coil packs. */
 function bankTopMm(engine: Engine): number {
@@ -87,8 +83,8 @@ class Bounds {
   /** Metres, with Z measured from the crankshaft's front end. */
   box(front: number): Box3 {
     return {
-      min: [this.min[0]! * MM_M, this.min[1]! * MM_M, (this.min[2]! - front) * MM_M],
-      max: [this.max[0]! * MM_M, this.max[1]! * MM_M, (this.max[2]! - front) * MM_M],
+      min: [this.min[0]! * M_PER_MM, this.min[1]! * M_PER_MM, (this.min[2]! - front) * M_PER_MM],
+      max: [this.max[0]! * M_PER_MM, this.max[1]! * M_PER_MM, (this.max[2]! - front) * M_PER_MM],
     };
   }
 }
@@ -110,8 +106,8 @@ function rotaryEnvelope(engine: Engine, systems: SystemsSpec): Box3 {
   out.take(-fly, -fly, flyZ - (ROTARY.flywheelThickR * R) / 2);
   out.take(fly, fly, flyZ + (ROTARY.flywheelThickR * R) / 2);
   const pan = panShape(engine, systems);
-  out.take(-pan.halfW * SCENE_MM, pan.bottom * SCENE_MM, pan.zMin * SCENE_MM);
-  out.take(pan.halfW * SCENE_MM, pan.bottom * SCENE_MM, pan.zMax * SCENE_MM);
+  out.take(-pan.halfW * MM_PER_SCENE, pan.bottom * MM_PER_SCENE, pan.zMin * MM_PER_SCENE);
+  out.take(pan.halfW * MM_PER_SCENE, pan.bottom * MM_PER_SCENE, pan.zMax * MM_PER_SCENE);
   return out.box(front);
 }
 
@@ -148,17 +144,17 @@ export function engineEnvelope(engine: Engine, systems: SystemsSpec = systemsOf(
   for (const bank of engine.banks) {
     const spread = bank.cylinders.reduce((m, n) => {
       const cyl = engine.cylinders.find((c) => c.n === n)!;
-      return Math.max(m, Math.abs(Math.sin((cyl.alpha - bank.alpha) * DEG)) * engine.deck);
+      return Math.max(m, Math.abs(Math.sin((cyl.alpha - bank.alpha) * RAD_PER_DEG)) * engine.deck);
     }, 0);
     const halfW = HEAD_HALF_WIDTH_BORES * b + spread;
-    const a = bank.alpha * DEG;
+    const a = bank.alpha * RAD_PER_DEG;
     for (const u of [-halfW, halfW]) {
       for (const v of [0, top]) out.take(u * Math.cos(a) + v * Math.sin(a), -u * Math.sin(a) + v * Math.cos(a), nose);
     }
   }
   // The pan the 3D model draws: the engine's own sump and oil, or the ones asked for.
   const pan = panShape(engine, systems);
-  out.take(-pan.halfW * SCENE_MM, pan.bottom * SCENE_MM, pan.zMin * SCENE_MM);
-  out.take(pan.halfW * SCENE_MM, pan.bottom * SCENE_MM, pan.zMax * SCENE_MM);
+  out.take(-pan.halfW * MM_PER_SCENE, pan.bottom * MM_PER_SCENE, pan.zMin * MM_PER_SCENE);
+  out.take(pan.halfW * MM_PER_SCENE, pan.bottom * MM_PER_SCENE, pan.zMax * MM_PER_SCENE);
   return out.box(front);
 }

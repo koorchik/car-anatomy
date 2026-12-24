@@ -24,6 +24,8 @@ import type { GearboxSpec } from '../drivetrain/spec.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { linkGripOf } from './link-grip.ts';
 import type { CarBuild, DrivelineChoice } from './build.ts';
+import type { BodyCarId } from '../data/ids.ts';
+import { Kilograms } from '../shared/units.ts';
 
 /** A car record's word for the axles a drive turns. */
 export const DRIVE = { front: 'fwd', rear: 'rwd', both: 'awd' } as const;
@@ -59,7 +61,7 @@ export const axleBringsDiff = ({ gearbox, driveline }: Pick<CarBuild, 'gearbox' 
   !(gearbox && 'design' in gearbox) || (driveline !== null && 'design' in driveline);
 
 /** Whether the drivetrain designer takes this donor. */
-export const designable = (donorId: string): boolean => DONOR_IDS.includes(donorId);
+export const designable = (donorId: BodyCarId): boolean => DONOR_IDS.includes(donorId);
 
 /** The donor on these axles, as the drivetrain designer first has it: both of them behind free centre gears. */
 export const plainDesign = (donorId: string, driven: DrivenAxles, centreSplit = 0.5): DrivelineDesign =>
@@ -97,7 +99,7 @@ export function buildDriveline(donor: CarRecord, choice: DrivelineChoice | null,
 export function drivelineChange(donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord, box?: LaneCar['box']): DrivelineMass {
   const own = drivelineById(donor.id);
   const now = choice && buildDriveline(donor, choice, car, box);
-  if (!own || !now || !('gearbox' in own.power)) return { frontKg: 0, middleKg: 0, rearKg: 0 };
+  if (!own || !now || !('gearbox' in own.power)) return { frontKg: Kilograms(0), middleKg: Kilograms(0), rearKg: Kilograms(0) };
   return layoutChange(own, now, { car, box: box ?? gearboxSpec(gearboxById(own.power.gearbox)!) });
 }
 

@@ -10,6 +10,7 @@ import { mg1StillKmh } from '../../../drivetrain/power-split-view.ts';
 import { buildGearbox } from '../../../drivetrain/topology.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { CrankRpm } from '../../../shared/units.ts';
 import type { FirstText } from '../../../shell/boot-frame.ts';
 import { modelNoteHtml } from '../../../shell/model-note.ts';
 import type { Route } from '../../../shell/routes.ts';
@@ -40,7 +41,7 @@ export function powerSplitWords(): { title: string; sub: string; html: string } 
       desc: layout.desc,
       ringToDiff: kin.ring,
       mg2Reduction: Math.abs(kin.mg2 / kin.ring),
-      stillKmh: [mg1StillKmh(kin, 1000, radius), mg1StillKmh(kin, 2000, radius)],
+      stillKmh: [mg1StillKmh(kin, CrankRpm(1000), radius), mg1StillKmh(kin, CrankRpm(2000), radius)],
       battery,
       systemKw: control.systemKw,
       evMaxKmh: control.evMaxKmh,

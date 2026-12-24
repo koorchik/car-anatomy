@@ -5,7 +5,7 @@
 //
 // The factory width with the factory profile gives the factory's own dimensions back, so nothing changes by a bit.
 
-import { mToMm, Metres, Millimetres } from '../shared/units.ts';
+import { Millimetres, mToMm } from '../shared/units.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import { outerDiameterM } from '../vehicle/tyre-size.ts';
 
@@ -28,7 +28,7 @@ export interface WidthRange {
   readonly why: { readonly min: WidthReason; readonly max: WidthReason };
 }
 
-const diameterMm = (s: TyreDims): Millimetres => mToMm(Metres(outerDiameterM({ ...s, speed: '' })));
+const diameterMm = (s: TyreDims): Millimetres => mToMm(outerDiameterM({ ...s, speed: '' }));
 
 /** How far this size's diameter is from the factory's, a share of it: positive for a larger tyre. */
 export const diameterChange = (size: TyreDims, factory: TyreDims): number => (size === factory ? 0 : diameterMm(size) / diameterMm(factory) - 1);
@@ -39,7 +39,7 @@ function profiles(factory: TyreDims, widthMm: number): readonly number[] {
   const { min, max, step } = MADE.aspect;
   const made: number[] = [];
   for (let aspect: number = min; aspect <= Math.max(max, factory.aspect); aspect += step) if (!own.includes(aspect)) made.push(aspect);
-  const off = (aspect: number): number => Math.abs(diameterChange({ ...factory, widthMm, aspect }, factory));
+  const off = (aspect: number): number => Math.abs(diameterChange({ ...factory, widthMm: Millimetres(widthMm), aspect }, factory));
   return [...own, ...made].filter((aspect) => off(aspect) <= DIAMETER_TOLERANCE).sort((a, b) => off(a) - off(b));
 }
 
@@ -51,7 +51,7 @@ export function sizeAt(factory: TyreDims, change: Millimetres, step = 0): TyreDi
   const widthMm = factory.widthMm + change;
   const [nearest = factory.aspect] = profiles(factory, widthMm);
   const aspect = nearest + (profileSteps(factory, change).includes(step) ? step : 0) * MADE.aspect.step;
-  return widthMm === factory.widthMm && aspect === factory.aspect ? factory : { widthMm, aspect, rimIn: factory.rimIn };
+  return widthMm === factory.widthMm && aspect === factory.aspect ? factory : { widthMm: Millimetres(widthMm), aspect, rimIn: factory.rimIn };
 }
 
 /** The steps of the profile this width allows, from the lowest: at least 0, the nearest diameter. */

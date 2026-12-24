@@ -17,6 +17,7 @@ import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import { buildGearbox } from '../drivetrain/topology.ts';
 import { designBuild, geometryKey as gearboxGeometryKey } from '../gearbox-designer/to-spec.ts';
 import { awdCentrePoint, carInputs, drivelineOf, finalDriveInBox, missingForAssembly, type CarInputs } from '../scene/car/assembly.ts';
+import { Metres } from '../shared/units.ts';
 import { carChassis } from '../suspension/car-chassis.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { transaxleSwapJoint } from '../vehicle/gearbox-place.ts';
@@ -46,7 +47,7 @@ function lowered(p: CarPerformance): CarRecord {
   const pack = p.car.packaging;
   if (!(drop > 0) || !pack) return p.car;
   const [x, y, z] = pack.crankFront;
-  return { ...p.car, packaging: { ...pack, crankFront: [x, y, z - drop] } };
+  return { ...p.car, packaging: { ...pack, crankFront: [x, y, Metres(z - drop)] } };
 }
 
 /** The parts of the 3D, or null when the build cannot be drawn (assemblyGap). */

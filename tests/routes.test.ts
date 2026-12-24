@@ -22,7 +22,7 @@ import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { OPEN_TYRE_PAGES } from '../src/data/tyres.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../src/vehicle/lap.ts';
-import { Metres } from '../src/shared/units.ts';
+import { Metres, Seconds } from '../src/shared/units.ts';
 import { lapDistanceOf, lapDistanceParam, lapMomentTime } from '../src/vehicle/lap-moment.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -445,7 +445,7 @@ describe('the moment of the lap between pages (ls=)', () => {
   const published = engineFacts(CIVIC.engineId) ?? null;
   const smp = newLapSample();
   const distanceAt = (trace: LapTrace, time: number): number => {
-    sampleLap(trace, time, smp);
+    sampleLap(trace, Seconds(time), smp);
     return smp.s;
   };
   /** Metres between two distances on the lap, the short way round. */

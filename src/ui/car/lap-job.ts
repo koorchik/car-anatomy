@@ -19,10 +19,16 @@ import { replayLap, type LapReplay } from '../../suspension/lap-replay.ts';
 import type { LapLevel, LapTrace } from '../../vehicle/lap.ts';
 import { TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 import { carLapMoments, type CarMoment } from './lap-moments.ts';
+import type { CarId } from '../../data/ids.ts';
+
+/** What the page asks the worker for. */
+export interface CarLapRequest {
+  car: CarId;
+}
 
 export interface CarLapData {
   /** The car's record id, its engine's catalogue id and the tyres the lap runs on (the car's own). */
-  car: string;
+  car: CarId;
   engineId: string;
   tyre: TyreId;
   level: LapLevel;
@@ -35,13 +41,13 @@ export interface CarLapData {
 }
 
 /** The chassis the replay plays the lap through: the suspension catalogue's design of the car, with its bars. */
-export const carLapChassis = (car: string) => rollChassis(rollSpec(catalogueEntry(car)!.design, car));
+export const carLapChassis = (car: CarId) => rollChassis(rollSpec(catalogueEntry(car)!.design, car));
 
 /** Everything the car lap shows of car `car` (a record id the car lap plays, lap-cars.ts hasCarLap). */
-export function carLapData(car: string): CarLapData {
+export function carLapData(car: CarId): CarLapData {
   const c = SUMP_CARS.find((x) => x.car === car);
   const record = CARS[car];
-  if (!c || !record || !catalogueEntry(car)) throw new Error(`${car} has no car lap`);
+  if (!c || !catalogueEntry(car)) throw new Error(`${car} has no car lap`);
   const spec = engineById(c.engineId)!;
   const tyre = record.tyre.id;
   const trace = lapFor(designFromSpec(spec), engineFacts(c.engineId) ?? null, c.vehicle, tyre);

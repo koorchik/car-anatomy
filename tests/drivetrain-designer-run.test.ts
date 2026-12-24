@@ -22,6 +22,7 @@ import { awdRunMasses } from '../src/drivetrain/launch-spec.ts';
 import type { AwdDrive } from '../src/drivetrain/awd.ts';
 import { designInputs, designModelKey } from '../src/scene/driveline/design-inputs.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
+import { Metres, NewtonMetres, Radians, Seconds } from '../src/shared/units.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
@@ -97,7 +98,7 @@ describe('The picture of a design', () => {
   it('is built anew for another layout and not for another setting', () => {
     const d = factoryDesign('civic-type-r-fk8');
     const key = (patch: Partial<DrivelineDesign>): string => designModelKey(designInputs(editDesign(d, patch)));
-    expect(key({ cgHeightM: 0.6 })).toBe(key({}));
+    expect(key({ cgHeightM: Metres(0.6) })).toBe(key({}));
     expect(key({ driven: 'both' })).not.toBe(key({}));
     expect(key({ deviceF: 'open' })).not.toBe(key({}));
   });
@@ -154,7 +155,7 @@ describe('The replay of a run', () => {
     axles: [{ ratio: own.front!.finalDrive.ratio, hub: 1 }, { ratio: own.rear!.finalDrive.ratio, hub: 1 }],
     tracksM: [donor.car.body.trackFrontM, donor.car.body.trackRearM],
     tyre: donor.tyre.set, peak: new PeakSlip(donor.tyre.set), surfaceMu: 1,
-    fullNm: { half: 3000, prop: 2000 }, hung: 'rear', couplingNm: 1000, ahead: own.rear!.finalDrive.ratio, locked: false, motorKw: null,
+    fullNm: { half: NewtonMetres(3000), prop: NewtonMetres(2000) }, hung: 'rear', couplingNm: NewtonMetres(1000), ahead: own.rear!.finalDrive.ratio, locked: false, motorKw: null,
   };
 
   it('turns the shafts with the wheels and lights them by their torque', { timeout: 60_000 }, () => {
@@ -165,8 +166,8 @@ describe('The replay of a run', () => {
     const overlay = newOverlayFrame({ shafts: ['front-left', 'front-right', 'rear-left', 'rear-right', 'prop-rear'] as never, clutches: ['clutch', 'device'] as never });
     let lit = 0;
     for (let t = 0; t <= k2Duration(record); t += 0.25) {
-      sampleK2(record, t, m);
-      replayFrame(m, car, wayAt(turn, record.sampleS, t), wayAt(way, record.sampleS, t), frame);
+      sampleK2(record, Seconds(t), m);
+      replayFrame(m, car, Radians(wayAt(turn, record.sampleS, Seconds(t))), Metres(wayAt(way, record.sampleS, Seconds(t))), frame);
       replayOverlay(m, car, ['front-left', 'front-right', 'rear-left', 'rear-right', 'prop-rear'], ['clutch', 'device'], { half: 1e4, prop: 1e4 }, overlay);
       for (const a of [0, 1] as const) {
         const { sides, diffCase, prop } = frame.angles.axles[a]!;
@@ -185,9 +186,9 @@ describe('The replay of a run', () => {
     }
     expect(lit).toBeGreaterThan(0.2);
     // A car that has reached 100 km/h has gone some way and its engine has turned.
-    const [from, to] = [0, 1e3].map((t) => sampleK2(record, t, newK2Moment()).x);
-    expect(wayAt(way, record.sampleS, 1e3)).toBeCloseTo(to! - from!, 1);
-    expect(wayAt(turn, record.sampleS, 1e3)).toBeGreaterThan(100);
+    const [from, to] = [0, 1e3].map((t) => sampleK2(record, Seconds(t), newK2Moment()).x);
+    expect(wayAt(way, record.sampleS, Seconds(1e3))).toBeCloseTo(to! - from!, 1);
+    expect(wayAt(turn, record.sampleS, Seconds(1e3))).toBeGreaterThan(100);
   });
 
   it('shows a clutch slip as the car’s own shafts do, also behind a dual-clutch box', { timeout: 60_000 }, () => {
@@ -202,18 +203,18 @@ describe('The replay of a run', () => {
       ...car, axles: [{ ratio: drawn, hub: 1 }, { ratio: drawn, hub: 1 }], hung: 'front', couplingNm: link.coupling.maxNm,
       ahead: aheadRatio([rear!.finalDrive.ratio, front!.finalDrive.ratio], link.overspeed, drawn),
     };
-    const record = anyK2RunOf({ ...request(small, { maxS: 4 }), surfaceMu: [0.3, 0.3, 0.3, 0.3] }).finish();
+    const record = anyK2RunOf({ ...request(small, { maxS: Seconds(4) }), surfaceMu: [0.3, 0.3, 0.3, 0.3] }).finish();
     const m = newK2Moment();
     const frame = newDrivelineFrame();
     const at = (t: number): { ahead: number; behind: number } => {
-      replayFrame(sampleK2(record, t, m), gt4, 0, 0, frame);
+      replayFrame(sampleK2(record, Seconds(t), m), gt4, Radians(0), Metres(0), frame);
       return { ahead: frame.angles.axles[0]!.prop, behind: frame.angles.axles[0]!.diffCase * drawn };
     };
     // The core's own two shafts, summed over the same second, say how far one ran ahead of the other.
     const [from, to] = [at(1), at(3)];
     let [first, hung] = [0, 0];
     for (let t = 1; t < 3; t += record.sampleS) {
-      sampleK2(record, t + record.sampleS / 2, m);
+      sampleK2(record, Seconds(t + record.sampleS / 2), m);
       first += m.shaftRearRad;
       hung += m.shaftFrontRad;
     }
@@ -231,12 +232,12 @@ describe('The replay of a run', () => {
   });
 
   it('drives with the centre’s lock open, which the page says', () => {
-    const record = finish(presetById('luaz-full-time')!.design(), { maxS: 8 });
+    const record = finish(presetById('luaz-full-time')!.design(), { maxS: Seconds(8) });
     // Tied, the two shafts could not part at all.
     const m = newK2Moment();
     let apart = 0;
     for (let t = 1; t < k2Duration(record); t += 0.1) {
-      sampleK2(record, t, m);
+      sampleK2(record, Seconds(t), m);
       apart = Math.max(apart, Math.abs(m.shaftFrontRad - m.shaftRearRad));
     }
     expect(apart).toBeGreaterThan(0.2);

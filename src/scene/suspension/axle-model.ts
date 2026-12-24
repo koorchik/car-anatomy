@@ -30,6 +30,7 @@ import type { RodView } from './link-builder.ts';
 import { AXLE_PARTS, RELAY_PARTS } from './parts.ts';
 import { RelayLinkage, type RelayGear } from './relay-linkage.ts';
 import { LINK_ARMS_AHEAD } from '../../suspension/steering.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** What an axle shows this frame. */
 export interface AxleFrame {
@@ -306,7 +307,7 @@ export class IndependentAxleModel implements AxleModel {
   constructor(options: IndependentAxleOptions) {
     this.which = options.which;
     const space = options.which;
-    const key = (k: string): string => spacedKey(k, space);
+    const key = (k: PartKey): PartKey => spacedKey(k, space);
     const relay = options.relay ?? null;
     const cornerOptions: CornerModelOptions = { linkArcM: relay ? LINK_ARMS_AHEAD * relay.armM : 0, road: false, bodyPieces: false, rackEnd: false, partSpace: space, quality: options.quality ?? 'high', ...(options.wheel ? { wheel: options.wheel } : {}), ...(options.brake ? { brake: options.brake } : {}) };
     this.left = new CornerModel(options.corner, null, cornerOptions);
@@ -422,7 +423,7 @@ export class IndependentAxleModel implements AxleModel {
     this.group.add(this.subframe, this.towers, this.barGroup);
 
     // ---- Cards: the corners', then the axle's own (the whole rack over a corner's rack end) ----
-    this.parts = { ...this.left.parts, ...Object.fromEntries(Object.entries(AXLE_PARTS).map(([k, info]) => [key(k), info])) };
+    this.parts = { ...this.left.parts, ...Object.fromEntries(Object.entries(AXLE_PARTS).map(([k, info]) => [key(k as PartKey), info])) };
     if (options.barMm <= 0) {
       delete this.parts[key('susp.anti-roll-bar')];
       delete this.parts[key('susp.bar-link')];
@@ -430,7 +431,7 @@ export class IndependentAxleModel implements AxleModel {
     // An axle that does not steer has no rack, and no card for one.
     if (!this.rack) delete this.parts[key('susp.rack')];
     if (relay && this.relay) {
-      for (const k of [relay.gear === 'worm-roller' ? 'susp.box-worm' : 'susp.box-ball', 'susp.pitman-arm', 'susp.idler-arm', 'susp.relay-rod']) this.parts[key(k)] = RELAY_PARTS[k]!;
+      for (const k of [relay.gear === 'worm-roller' ? 'susp.box-worm' : 'susp.box-ball', 'susp.pitman-arm', 'susp.idler-arm', 'susp.relay-rod'] as const) this.parts[key(k)] = RELAY_PARTS[k];
     }
 
     this.group.traverse((o) => {
@@ -494,7 +495,7 @@ export class IndependentAxleModel implements AxleModel {
     return { top, end, bend, middle, seat };
   }
 
-  private buildBar(layout: BarLayout, radiusM: number, key: (k: string) => string, stripe: boolean): void {
+  private buildBar(layout: BarLayout, radiusM: number, key: (k: PartKey) => PartKey, stripe: boolean): void {
     const m = this.m;
     const r = radiusM * 10;
     // The torsion section across the car, from bend to bend, and on each side the arm from its bend to its end.
@@ -535,7 +536,7 @@ export class IndependentAxleModel implements AxleModel {
    * A stripe along the torsion section, on its top at design. Each arm turns its end of the section, so the stripe
    * runs from the right arm's angle to the left one's: in roll it twists along the bar, in heave it only turns.
    */
-  private buildStripe(layout: BarLayout, r: number, key: (k: string) => string): void {
+  private buildStripe(layout: BarLayout, r: number, key: (k: PartKey) => PartKey): void {
     const n = BAR.stripeSections;
     const positions = new Float32Array((n + 1) * 2 * 3);
     const index: number[] = [];

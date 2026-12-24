@@ -11,6 +11,7 @@ import type { Gearbox } from '../../drivetrain/topology.ts';
 import { peakTorque } from '../../engine/torque-map.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { NewtonMetres } from '../../shared/units.ts';
 import { gripFoot, scripted, standStill, wait, type CarDemo, type CarDemoStep, type DemoControls, type DemoView, type Phase } from './car-demos.ts';
 import type { DriveSettings } from './drive-panel.ts';
 
@@ -63,7 +64,7 @@ export function gearSoundDemo(cd: CarDrive | AwdDrive): CarDemo {
   const top = Math.min(6500, cd.map.limitRpm - 300);
   const second = loadedTones(box, '2');
   const straightDb = -helixGainDb(box, '2', torque);
-  const halfDb = -helixGainDb(box, '2', torque / 2);
+  const halfDb = -helixGainDb(box, '2', NewtonMetres(torque / 2));
   // The direct gear: a gear whose power goes through no mesh (gearbox demonstration 1 finds it the same way).
   const gearStates = box.states.filter((s) => s.kind === 'gear' && (s.ratio ?? 0) > 0);
   const direct = gearStates.find((s) => s.meshLoads?.every((m) => m.power === 0));

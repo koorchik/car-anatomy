@@ -17,11 +17,11 @@
 // the estimate of src/drivetrain/final-drive.ts (HELICAL_TBR_ESTIMATE). Rev matching is the car's own: Honda's
 // release says the gearbox's rev-matching function aligns the revs on up- and downshifts and can be switched off.
 
-import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { defineDriveCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/drive-cars.ts';
 
-export const CIVIC_TYPE_R_FK8: DriveCar = {
+export const CIVIC_TYPE_R_FK8 = defineDriveCar({
   car: 'civic-type-r-fk8',
   gearbox: 'manual-transaxle',
   finalDrive: { ratio: 4.111, teeth: null, kind: 'helical' },
@@ -38,4 +38,4 @@ export const CIVIC_TYPE_R_FK8: DriveCar = {
     wheelInertia: 1.2,
   },
   ...statedOf(STATED, 'civic-type-r-fk8'),
-};
+});

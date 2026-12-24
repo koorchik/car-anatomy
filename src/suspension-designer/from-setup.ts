@@ -5,6 +5,7 @@
 // they stay behind and the page says so. An unchanged setup opens the car's design as it is.
 
 import { t } from '../i18n/t.ts';
+import { MetresPerS } from '../shared/units.ts';
 import { dampingFromZeta } from '../suspension/forces.ts';
 import type { CornerSetup } from '../suspension/setup.ts';
 import { cornerSprungKg } from './constraints.ts';
@@ -24,14 +25,14 @@ export interface CarriedSetup {
 }
 
 /** Knee of a preset's damper, m/s (to-spec.ts PRESET_KNEE_MS). @source suspension/damper-presets */
-const PRESET_KNEE_MS = 0.1;
+const PRESET_KNEE_MS = MetresPerS(0.1);
 
 export function designWithSetup(base: ChassisDesign, end: AxleEnd, setup: CornerSetup, factory: CornerSetup): CarriedSetup {
   const patch: Record<string, unknown> = {};
   if (Math.abs(setup.springNmm - factory.springNmm) > 1e-9) patch[axleKey('springNmm', end)] = setup.springNmm;
   if (typeof setup.damper === 'number') {
     // ζ belongs to the body frequency on the visitor's spring (setup.ts does the same), not on the factory one.
-    const sprung = axleKey('springNmm', end) in patch ? editChassis(base, patch as Partial<ChassisDesign>) : base;
+    const sprung = axleKey('springNmm', end) in patch ? editChassis(base, patch) : base;
     const g = axleGeometry(sprung, end);
     const own = dampingFromZeta(setup.damper, rideHz(sprung, end, g), cornerSprungKg(sprung, end), g.mrDamper);
     patch[axleKey('damper', end)] = 'custom';
@@ -47,7 +48,7 @@ export function designWithSetup(base: ChassisDesign, end: AxleEnd, setup: Corner
   const dropped: DroppedSetting[] = [];
   if (Math.abs(setup.rideHeightM) > 1e-9) dropped.push('rideHeight');
   if (Math.abs(setup.pressureBar - factory.pressureBar) > 1e-9) dropped.push('pressure');
-  return { design: Object.keys(patch).length ? editChassis(base, patch as Partial<ChassisDesign>) : base, dropped };
+  return { design: Object.keys(patch).length ? editChassis(base, patch) : base, dropped };
 }
 
 /** The design a suspension page stands for: its car's, or the typical car its own corner comes from (the page names it;

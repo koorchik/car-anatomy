@@ -4,14 +4,14 @@
 // clearance and the drillings, a fraction of a second.
 
 import { FILM_BAR, FILM_RESERVE_S, JOURNAL_STROKES, MAIN_JOURNAL_SHARE, OIL_DENSITY, RESERVE_REFILL } from './constants.ts';
-import { BarGauge, Metres, PA_PER_BAR, Seconds, type CrankRpm, type Millimetres } from '../shared/units.ts';
+import { type BarGauge, type Metres, PA_PER_BAR, type Seconds, type CrankRpm, type Millimetres } from '../shared/units.ts';
 
 /**
  * Main journal radius. It follows the bore up to square; a shorter stroke then holds it back: a big-bore, high-revving
  * engine keeps its journals small, or their surface speed and the head in its drillings run away.
  * @source lubrication/journal-size
  */
-export const mainJournalRadius = (bore: Millimetres, stroke: Millimetres): Metres => Metres((MAIN_JOURNAL_SHARE * Math.min(bore, JOURNAL_STROKES * stroke)) / 2000);
+export const mainJournalRadius = (bore: Millimetres, stroke: Millimetres): Metres => ((MAIN_JOURNAL_SHARE * Math.min(bore, JOURNAL_STROKES * stroke)) / 2000) as Metres;
 
 /** Gallery pressure the rod bearings need at a crank speed. @source lubrication/bearing-need */
 export function pressureNeed(rpm: CrankRpm, journalRadius: Metres): BarGauge {
@@ -20,7 +20,7 @@ export function pressureNeed(rpm: CrankRpm, journalRadius: Metres): BarGauge {
 }
 
 /** The builders' rule of thumb, 10 psi per 1000 rpm: drawn on the gauge for comparison only. @source lubrication/builders-rule */
-export const buildersRule = (rpm: CrankRpm): BarGauge => BarGauge((10 * 0.0689476 * rpm) / 1000);
+export const buildersRule = (rpm: CrankRpm): BarGauge => ((10 * 0.0689476 * rpm) / 1000) as BarGauge;
 
 /** The film left in the bearings, seconds of running. @source lubrication/film-reserve */
 export class FilmReserve {

@@ -11,7 +11,10 @@ import { starvationLoad, wearRateAt } from '../designer/wear.ts';
 import { deliveredOil, newOilState, oilStep, type OilInput } from '../systems/oil.ts';
 import { SCAVENGE_BELL } from '../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../vehicle/lap.ts';
-import { BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, Metres, MetresPerS2, Millimetres, perMinToPerS, perSToPerMin, SCENE_PER_MM, SceneUnits, sceneToM, sceneToMm, Seconds, type Along } from '../shared/units.ts';
+import {
+  type Along, BarGauge, CrankRpm, G, Litres, LitresPerS, M_PER_SCENE, type Metres, type MetresPerS2, type Millimetres, perMinToPerS, perSToPerMin,
+  SCENE_PER_MM, sceneToM, sceneToMm, SceneUnits, type Seconds,
+} from '../shared/units.ts';
 import { surfaceSlope, type Vec3 } from '../vehicle/mount.ts';
 import { Accumulator } from './accumulator.ts';
 import { FilmReserve, pressureNeed } from './bearings.ts';
@@ -85,7 +88,7 @@ export interface LubeRun {
 /** What one step of the oil reads of the car: the engine's speed and throttle, and the accelerations the oil feels. */
 export type OilSample = Pick<LapSample, 'rpm' | 'throttle' | 'axF' | 'ayF' | 'avF'>;
 
-export const newOilSample = (): OilSample => ({ rpm: CrankRpm(0), throttle: 0, axF: MetresPerS2(0), ayF: MetresPerS2(0), avF: MetresPerS2(0) });
+export const newOilSample = (): OilSample => ({ rpm: 0 as CrankRpm, throttle: 0, axF: 0 as MetresPerS2, ayF: 0 as MetresPerS2, avF: 0 as MetresPerS2 });
 
 /** What the last step left, recorded lap or not: the live drive reads it (stepLive). The fields as in LubeRun. */
 export interface LiveOil {
@@ -107,8 +110,8 @@ export interface LiveOil {
 }
 
 const newLiveOil = (): LiveOil => ({
-  pressure: BarGauge(0), need: BarGauge(0), pickupOil: 1, pumpSupply: 1, aeration: 0, panL: Litres(0), boxL: Litres(0), tankL: Litres(0),
-  levelOut: SceneUnits(0), levelBox: SceneUnits(0), slopeX: 0, slopeZ: 0, immersion: Millimetres(0), reserve: Seconds(0), wearRate: 0,
+  pressure: 0 as BarGauge, need: 0 as BarGauge, pickupOil: 1, pumpSupply: 1, aeration: 0, panL: 0 as Litres, boxL: 0 as Litres, tankL: 0 as Litres,
+  levelOut: 0 as SceneUnits, levelBox: 0 as SceneUnits, slopeX: 0, slopeZ: 0, immersion: 0 as Millimetres, reserve: 0 as Seconds, wearRate: 0,
 });
 
 /** @source lubrication/laps-band */
@@ -167,8 +170,8 @@ export class LubeRunner {
     this.total = 2 * this.lapSteps;
     this.accumulator = accumulator && setup.kind !== 'dry' ? new Accumulator() : null;
     this.headL = new Float64Array(setup.heads.length);
-    this.tube = new DelayLine(Litres(Math.max(1e-4, setup.tube.litres)));
-    this.gallery = new DelayLine(Litres(Math.max(1e-3, setup.galleryL)));
+    this.tube = new DelayLine(Math.max(1e-4, setup.tube.litres) as Litres);
+    this.gallery = new DelayLine(Math.max(1e-3, setup.galleryL) as Litres);
     this.boxCap = capacity(setup.grid.box);
     const e = setup.engine;
     const orbit = (e.r + 0.3 * e.spec.bore) * SCENE_PER_MM;
@@ -194,11 +197,11 @@ export class LubeRunner {
       reserve: f(), wearRate: f(), lifters: new Uint8Array(n), delivered: f(),
       summary: { minPressure: 0, belowNeedS: 0, starvedS: 0, wearPerLap: 0, lapsToFailure: null, band: 'none', longestDipS: 0 },
     };
-    if (trace) sampleLap(trace, 0, this.sample);
+    if (trace) sampleLap(trace, 0 as Seconds, this.sample);
     else {
-      this.sample.rpm = CrankRpm(setup.engine.spec.idleRpm);
+      this.sample.rpm = setup.engine.spec.idleRpm;
       this.sample.throttle = 0;
-      this.sample.axF = this.sample.ayF = this.sample.avF = MetresPerS2(0);
+      this.sample.axF = this.sample.ayF = this.sample.avF = 0 as MetresPerS2;
     }
     this.start(this.sample);
   }
@@ -309,7 +312,7 @@ export class LubeRunner {
     if (!trace) return true;
     const end = Math.min(this.total, this.step + maxSteps);
     while (this.step < end) {
-      sampleLap(trace, this.step * DT, this.sample);
+      sampleLap(trace, (this.step * DT) as Seconds, this.sample);
       this.stepOnce(this.sample, this.step >= this.lapSteps ? this.step - this.lapSteps : -1);
       this.step++;
     }
@@ -391,7 +394,7 @@ export class LubeRunner {
     const atPump = this.tube.push(atScreen, (tubeFlow * DT) as Litres);
     const lift = ((s.tube.inletY - level) * M_PER_SCENE) as Metres;
     const inlet = inletPressure(lift, tubeFlow, s.tube.d, s.tube.length);
-    const aeration = windageAeration(rpm, s.engine.spec.redlineRpm as CrankRpm, k.aeration) + cavitationAeration(inlet);
+    const aeration = windageAeration(rpm, s.engine.spec.redlineRpm, k.aeration) + cavitationAeration(inlet);
     const supply = Math.max(0, atPump * (1 - aeration));
 
     // Gallery pressure with the accumulator's flow, lagged by the gallery's compliance. It refills only from the

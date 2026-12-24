@@ -10,6 +10,7 @@
 //
 // No DOM, no t(); a step allocates nothing.
 
+import type { State } from '../shared/state.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import type { BrakeController, BrakeDemand, BrakeSense } from './control.ts';
 import type { Handling } from './esp.ts';
@@ -60,16 +61,8 @@ class Switched implements BrakeController {
     this.inner.reset();
   }
 
-  snapshotSize(): number {
-    return this.inner.snapshotSize();
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    this.inner.snapshot(out, offset);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.inner.restore(from, offset);
+  carry(state: State): void {
+    this.inner.carry(state);
   }
 }
 
@@ -118,19 +111,10 @@ export class DriverAids {
     return f;
   }
 
-  static readonly SNAPSHOT = 3 + WHEELS;
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.on ? 1 : 0;
-    out[offset + 1] = this.cut;
-    out[offset + 2] = this.count;
-    out.set(this.braked, offset + 3);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.on = from[offset] === 1;
-    this.cut = from[offset + 1]!;
-    this.count = from[offset + 2]!;
-    this.braked.set(from.subarray(offset + 3, offset + 3 + WHEELS));
+  carry(state: State): void {
+    this.on = state.flag(this.on);
+    this.cut = state.num(this.cut);
+    this.count = state.num(this.count);
+    state.array(this.braked);
   }
 }

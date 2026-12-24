@@ -24,6 +24,7 @@ import { t } from '../../../i18n/t.ts';
 import { CVT_PARTS } from '../../../scene/gearbox/cvt-parts.ts';
 import { CvtModel, type CvtFrame } from '../../../scene/gearbox/cvt-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { type CrankRpm, type KmPerH, type Millimetres, type Radians, Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -304,7 +305,7 @@ export class CvtSection implements Section {
 
   /** A new run in the present mode; it is computed in slices from the next frame on. */
   private startRun(): void {
-    this.run = new CvtRun(this.cd, { mode: this.mode, ...(this.mode === 'eco' ? { pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH } : {}), seconds: RUN_S, holdS: HOLD_S, every: SAMPLE_S });
+    this.run = new CvtRun(this.cd, { mode: this.mode, ...(this.mode === 'eco' ? { pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH } : {}), seconds: Seconds(RUN_S), holdS: Seconds(HOLD_S), every: Seconds(SAMPLE_S) });
     this.at = -HOLD_S;
     this.endWait = 0;
     this.waiting = false;
@@ -327,7 +328,7 @@ export class CvtSection implements Section {
   private compute(): void {
     const run = this.run;
     const t0 = performance.now();
-    while (!run.done && performance.now() - t0 < COMPUTE_MS) run.advance(COMPUTE_SLICE_S);
+    while (!run.done && performance.now() - t0 < COMPUTE_MS) run.advance(Seconds(COMPUTE_SLICE_S));
     if (run.done && this.mode === 'sport') this.noteZeroTo100(run.zeroTo100S);
   }
 
@@ -450,19 +451,19 @@ export class CvtSection implements Section {
     const w = Math.max(0, Math.min(1, f - k));
     const x = Object.assign(this.shownSample, a);
     if (a === b || w === 0) return x;
-    x.t = lerp(a.t, b.t, w);
-    x.kmh = lerp(a.kmh, b.kmh, w);
-    x.rpm = lerp(a.rpm, b.rpm, w);
+    x.t = lerp(a.t, b.t, w) as Seconds;
+    x.kmh = lerp(a.kmh, b.kmh, w) as KmPerH;
+    x.rpm = lerp(a.rpm, b.rpm, w) as CrankRpm;
     x.ratio = lerp(a.ratio, b.ratio, w);
     x.overall = lerp(a.overall, b.overall, w);
-    x.rp = lerp(a.rp, b.rp, w);
-    x.rs = lerp(a.rs, b.rs, w);
-    x.primaryShift = lerp(a.primaryShift, b.primaryShift, w);
-    x.secondaryShift = lerp(a.secondaryShift, b.secondaryShift, w);
-    x.primaryAngle = lerp(a.primaryAngle, b.primaryAngle, w);
-    x.secondaryAngle = lerp(a.secondaryAngle, b.secondaryAngle, w);
-    x.outputAngle = lerp(a.outputAngle, b.outputAngle, w);
-    x.chainTravel = lerp(a.chainTravel, b.chainTravel, w);
+    x.rp = lerp(a.rp, b.rp, w) as Millimetres;
+    x.rs = lerp(a.rs, b.rs, w) as Millimetres;
+    x.primaryShift = lerp(a.primaryShift, b.primaryShift, w) as Millimetres;
+    x.secondaryShift = lerp(a.secondaryShift, b.secondaryShift, w) as Millimetres;
+    x.primaryAngle = lerp(a.primaryAngle, b.primaryAngle, w) as Radians;
+    x.secondaryAngle = lerp(a.secondaryAngle, b.secondaryAngle, w) as Radians;
+    x.outputAngle = lerp(a.outputAngle, b.outputAngle, w) as Radians;
+    x.chainTravel = lerp(a.chainTravel, b.chainTravel, w) as Millimetres;
     return x;
   }
 
@@ -479,7 +480,7 @@ export class CvtSection implements Section {
     if (this.engineOn) {
       const drive = this.drive;
       drive.setPedal(x.t >= 0 ? x.charge : 0);
-      drive.lock(Math.max(this.engine.spec.idleRpm, x.rpm));
+      drive.lock(Math.max(this.engine.spec.idleRpm, x.rpm) as CrankRpm);
     }
     this.set('gbc-ratio', num(x.overall, 3));
     this.set('gbc-speed', t('{kmh} км/год', { kmh: num(x.kmh) }));

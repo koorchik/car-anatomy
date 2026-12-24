@@ -13,6 +13,7 @@ import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { BalanceOverlay, FORCE_COLORS, colorOf } from '../scene/balance-arrows.ts';
 import type { EngineModel } from '../scene/model-types.ts';
+import type { CrankRpm } from '../shared/units.ts';
 import { phoneLayout } from '../shell/phone.ts';
 import { titleReach } from '../shell/stage-words.ts';
 import type { ViewControl } from '../shell/section.ts';
@@ -354,8 +355,8 @@ export class BalancePanel {
     const force = view.force.locus.major;
     const couple = view.couple.locus.major;
     line.textContent = t('Сума: зараз {force} Н, {couple} Н·м · на межі {forceMax} Н, {coupleMax} Н·м', {
-      force: num(atRpm(force, rpm)),
-      couple: num(atRpm(couple, rpm)),
+      force: num(atRpm(force, rpm as CrankRpm)),
+      couple: num(atRpm(couple, rpm as CrankRpm)),
       forceMax: num(atRpm(force, limit)),
       coupleMax: num(atRpm(couple, limit)),
     });

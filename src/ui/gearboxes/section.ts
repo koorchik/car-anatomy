@@ -21,7 +21,7 @@
 
 import * as THREE from 'three';
 import type { Drive } from '../../audio/drive.ts';
-import { CARS } from '../../data/cars.ts';
+import { carById } from '../../data/cars.ts';
 import { carEngineSpec } from '../../data/car-engine.ts';
 import { driveCarById } from '../../data/drive-cars.ts';
 import type { GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
@@ -70,6 +70,9 @@ import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
 import './gearboxes.css';
 import { pageLookup, type PageLookup } from './page-scope.ts';
+import { sectionQuery } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
+import { CrankRpm, type Seconds } from '../../shared/units.ts';
 
 /** The designer in the shared panels: its parameters on the right, its figures on the left, 'Performance'. */
 const DESIGNER_FRAME: PanelFrameSpec = { kind: 'designer', left: true };
@@ -333,14 +336,15 @@ export class GearboxSection implements Section {
       this.showPage();
       this.present();
     }
+    const asked = sectionQuery('gearboxes', route.query);
     // The tyres an address names; one without them leaves the car on those it has.
-    if (route.query.t !== undefined) {
-      if (this.car?.on && !otherPage) this.car.panel.set({ tyre: shoeOf(route.query.t) });
-      else this.askedTyre = shoeOf(route.query.t);
+    if (asked.t !== undefined) {
+      if (this.car?.on && !otherPage) this.car.panel.set({ tyre: shoeOf(asked.t) });
+      else this.askedTyre = shoeOf(asked.t);
     }
-    const carDemo = (CAR_DEMO_IDS as readonly string[]).includes(route.query.demo ?? '') ? (route.query.demo as CarDemoId) : null;
+    const carDemo = oneOf(CAR_DEMO_IDS, asked.demo);
     // A demonstration in the car takes the page into the car.
-    const mode: GearboxMode = route.query.m === 'drive' || carDemo ? 'drive' : 'table';
+    const mode: GearboxMode = asked.m === 'drive' || carDemo ? 'drive' : 'table';
     // Another page or variant in the car puts its own car on the crank (or goes to the table if it has none to drive):
     // the old one would drive on under the new page's engine, box and gate.
     if (mode !== this.mode || (mode === 'drive' && (!this.car?.on || otherPage))) void this.setMode(mode);
@@ -523,7 +527,7 @@ export class GearboxSection implements Section {
         close: () => this.closeCarDemo(),
       });
       const { record } = this.data;
-      return carDemoIds({ fourWheelDrive: !!record.car && CARS[record.car]?.drive === 'awd', amt: !!record.amt }).map(car);
+      return carDemoIds({ fourWheelDrive: !!record.car && carById(record.car)?.drive === 'awd', amt: !!record.amt }).map(car);
     }
     if (!this.data.layout.demo) return [];
     const lab = (id: string): DemoEntry => ({
@@ -561,16 +565,16 @@ export class GearboxSection implements Section {
       this.ctx.demos.open(id);
       return;
     }
-    this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: null, demo: id } });
+    this.ctx.router.amend('gearboxes', { m: null, demo: id });
     void this.setMode('table');
   }
 
   /** A table's demonstration while the car is still on its way: the page stays on the table, and the address says so. */
   private stayOnTable(): void {
     const { router } = this.ctx;
-    if (this.mode !== 'table' || router.current.query.m !== 'drive') return;
+    if (this.mode !== 'table' || sectionQuery('gearboxes', router.current.query).m !== 'drive') return;
     this.modeTicket++;
-    router.replace({ query: { ...router.current.query, m: null } });
+    router.amend('gearboxes', { m: null });
   }
 
   /** The line at the top of 'Performance' that says what the mode shown does; none in the designer. */
@@ -602,7 +606,7 @@ export class GearboxSection implements Section {
     this.el('gbx-slow-tool').hidden = time.mode !== 'slow';
     // The engine in front of the box is offered in the car only: a page left in the car comes back on the table.
     this.el('gbx-engine-tool').hidden = this.mode !== 'drive';
-    this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+    this.drive.lock((time.mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     const small = phoneLayout();
     panels.setOpen('right', !small);
     // The figures stay open beside the page on a wide desktop, and beside the designer's parameters on every desktop
@@ -753,7 +757,7 @@ export class GearboxSection implements Section {
       if (!module) return;
       const { record } = this.data;
       if (ticket !== this.modeTicket || this.away || !record.car || !this.carModeOffered()) return;
-      this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${CARS[record.car!]!.engine}?m=dyno`, (tyre) => this.writeTyre(tyre));
+      this.car ??= new module.CarMode(this.root, () => this.drive, this.ctx.runs, () => `#/engines/${carById(record.car!)!.engine}?m=dyno`, (tyre) => this.writeTyre(tyre));
       this.mode = 'drive';
       if (this.askedTyre) this.car.panel.settings.tyre = this.askedTyre;
       this.askedTyre = null;
@@ -793,9 +797,8 @@ export class GearboxSection implements Section {
   /** The tyres of the car into the address; shod for the weather, as a car starts, goes unsaid. */
   private writeTyre(tyre: Shoe): void {
     const { router } = this.ctx;
-    const { t: was, ...query } = router.current.query;
-    if (this.away || shoeOf(was) === tyre) return;
-    router.replace({ query: tyre === 'weather' ? query : { ...query, t: tyre } });
+    if (this.away || shoeOf(router.current.query.t) === tyre) return;
+    router.amend('gearboxes', { t: tyre === 'weather' ? null : tyre });
     // The way to the table and back carries the tyres: with the last ones in it, it would put them on again.
     this.setTitle();
   }
@@ -993,7 +996,7 @@ export class GearboxSection implements Section {
       else hi = mid - 1;
     }
     const s = samples[lo]!;
-    this.drive.lock(s.rpm);
+    this.drive.lock(CrankRpm(s.rpm));
     this.drive.setPedal(s.throttle);
     const gear = p.run.gearNames[s.gear - 1] ?? 'N';
     if (gear !== p.gear) {
@@ -1008,7 +1011,7 @@ export class GearboxSection implements Section {
     const p = this.playback;
     if (!p) return;
     this.playback = null;
-    this.drive.lock(this.ctx.time.mode === 'slow' ? this.slowRpm : null);
+    this.drive.lock((this.ctx.time.mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     this.drive.setPedal(0);
     this.table.select('N');
     this.pressGear('N');
@@ -1027,7 +1030,7 @@ export class GearboxSection implements Section {
     time.onChange((mode) => {
       if (this.away) return;
       this.el('gbx-slow-tool').hidden = mode !== 'slow';
-      this.drive.lock(mode === 'slow' ? this.slowRpm : null);
+      this.drive.lock((mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     });
     this.el('gbx-gears').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-gear]');
@@ -1036,7 +1039,7 @@ export class GearboxSection implements Section {
     this.el<HTMLInputElement>('gbx-slow-rpm').addEventListener('input', (event) => {
       this.slowRpm = Number((event.target as HTMLInputElement).value);
       this.el('gbx-slow-value').textContent = String(this.slowRpm);
-      if (time.mode === 'slow') this.drive.lock(this.slowRpm);
+      if (time.mode === 'slow') this.drive.lock(CrankRpm(this.slowRpm));
     });
     this.el<HTMLInputElement>('gbx-with-engine').addEventListener('change', (event) => {
       this.withEngine = (event.target as HTMLInputElement).checked;
@@ -1436,7 +1439,7 @@ export class GearboxSection implements Section {
     // The box turns by itself before the first start only for a visitor who has nothing against it.
     const still = this.demoMode && time.calm && time.mode !== 'slow';
     const carPose = this.car?.on ? this.car.frame(frozen ? 0 : dt, snap, this.ctx.panels.isOpen('left')) : null;
-    if (!this.car?.on) this.table.step(frozen ? 0 : dt, still ? 0 : revs.seen);
+    if (!this.car?.on) this.table.step((frozen ? 0 : dt) as Seconds, (still ? 0 : revs.seen) as CrankRpm);
     else if (snap?.vehicle) this.pressGear(snap.vehicle.selected);
     if (this.model) {
       if (this.rebuildDue && (this.sinceRebuild += dt) >= REBUILD_S) this.buildModel(true);

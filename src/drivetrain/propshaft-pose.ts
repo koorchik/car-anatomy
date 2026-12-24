@@ -13,12 +13,13 @@
 //
 // No DOM: the 3D and the tests share it, so the test of the joints checks what the visitor sees.
 
+import { Metres, type Radians } from '../shared/units.ts';
 import { across, axisAngle, jointChain, rotate, unitBetween, yokeAngle, type Vec3 } from './cardan.ts';
 
 /** The centre joint's middle behind the centre bearing, m [estimate from the parts catalogue's drawing]. @source drivetrains/propshaft-joints */
-export const JOINT_BEHIND_BEARING_M = 0.08;
+export const JOINT_BEHIND_BEARING_M = Metres(0.08);
 /** The rear joint's middle ahead of the pinion flange, m [estimate]. @source drivetrains/propshaft-joints */
-export const REAR_JOINT_AHEAD_M = 0.05;
+export const REAR_JOINT_AHEAD_M = Metres(0.05);
 
 export interface PropshaftLayout {
   /** In the car's front-axle frame (x forward, y left, z up), m. */
@@ -30,7 +31,7 @@ export interface PropshaftLayout {
   /** Unit axes, pointing rearward: the gearbox output with the front tube, the rear tube, the pinion. */
   axes: [Vec3, Vec3, Vec3];
   /** Bend of the centre and the rear joint, rad. */
-  angles: [number, number];
+  angles: [Radians, Radians];
   /** Each shaft's zero angle: a direction across its axis, as near to straight up as the axis allows. */
   refs: [Vec3, Vec3, Vec3];
 }
@@ -63,7 +64,7 @@ export function propshaftLayout(points: readonly Vec3[]): PropshaftLayout {
 
 /** What the 3D sets each frame: each shaft's angle about its axis from its ref, rad, its speed per unit input speed, and each joint's cross. */
 export interface PropshaftPose {
-  angles: [number, number, number];
+  angles: [Radians, Radians, Radians];
   speeds: [number, number, number];
   /** Each cross's two arms (unit): along the yoke in front of it and the yoke behind it. */
   crosses: [[Vec3, Vec3], [Vec3, Vec3]];
@@ -74,10 +75,10 @@ export interface PropshaftPose {
  * `phase` from its first (0 as assembled). The pinion turns with the input on average; with equal joint angles and
  * the phase 0 it turns exactly with it.
  */
-export function propshaftPose(layout: PropshaftLayout, theta: number, phase = 0): PropshaftPose {
+export function propshaftPose(layout: PropshaftLayout, theta: Radians, phase: Radians | 0 = 0): PropshaftPose {
   const { axes, refs } = layout;
   const input = rotate(refs[0], axes[0], theta);
-  const chain = jointChain(axes, [0, phase], input);
+  const chain = jointChain(axes, [0 as Radians, phase as Radians], input);
   const rearYoke = phase ? rotate(chain[1]!.pins, axes[1], phase) : chain[1]!.pins;
   return {
     angles: [theta, yokeAngle(chain[1]!.pins, axes[1], refs[1]), yokeAngle(chain[2]!.pins, axes[2], refs[2])],
@@ -93,18 +94,18 @@ export function propshaftPose(layout: PropshaftLayout, theta: number, phase = 0)
  * The bench of demonstration 17 in its own frame (input along +z, bends in the x–z plane): one joint bent by β, or
  * two in the Z arrangement with the intermediate shaft's second yoke turned by `phase`. Axes for jointChain.
  */
-export function benchAxes(beta: number, joints: 1 | 2): Vec3[] {
+export function benchAxes(beta: Radians, joints: 1 | 2): Vec3[] {
   const u: Vec3 = [0, 0, 1];
   const w: Vec3 = [Math.sin(beta), 0, Math.cos(beta)];
   return joints === 1 ? [u, w] : [u, w, u];
 }
 
 /** The bench's shafts at input angle `theta` (its yoke from +x): angle of each from its ref (+x moved across its axis), and speeds. */
-export function benchPose(beta: number, joints: 1 | 2, phase: number, theta: number): { angles: number[]; speeds: number[]; pins: Vec3[] } {
+export function benchPose(beta: Radians, joints: 1 | 2, phase: Radians, theta: Radians): { angles: Radians[]; speeds: number[]; pins: Vec3[] } {
   const axes = benchAxes(beta, joints);
   const refs = axes.map((a) => across(a, [1, 0, 0]));
   const input = rotate(refs[0]!, axes[0]!, theta);
-  const chain = jointChain(axes, [0, phase], input);
+  const chain = jointChain(axes, [0 as Radians, phase], input);
   return {
     angles: chain.map((c, k) => yokeAngle(c.pins, axes[k]!, refs[k]!)),
     speeds: chain.map((c) => c.omega),

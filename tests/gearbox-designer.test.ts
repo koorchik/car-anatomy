@@ -11,7 +11,8 @@ import { dctSpeedRatio } from '../src/drivetrain/layouts/dct.ts';
 import { centreDistance, gearGeometry, helixForCentre, shiftSumForCentre, undercut } from '../src/drivetrain/gear-geometry.ts';
 import { gcd } from '../src/drivetrain/gear-pick.ts';
 import { limitGrade } from '../src/drivetrain/limit-grade.ts';
-import { quasiStaticRun, RUN } from '../src/drivetrain/runs.ts';
+import { RUN } from '../src/drivetrain/launch-protocol.ts';
+import { quasiStaticRun } from '../src/drivetrain/runs.ts';
 import { designCarDrive } from '../src/gearbox-designer/drive-run.ts';
 import { decodeGearboxDesign, encodeGearboxDesign } from '../src/gearbox-designer/codec.ts';
 import { paramRange, resolveGearboxDesign, typeStart, type NumericKey } from '../src/gearbox-designer/constraints.ts';
@@ -39,6 +40,8 @@ import {
 } from '../src/gearbox-designer/strength.ts';
 import { designClutches, designDifferential } from '../src/gearbox-designer/vehicle.ts';
 import { staticCapacity } from '../src/drivetrain/elements.ts';
+import { CrankRpm, DEG_PER_RAD, Degrees, Millimetres } from '../src/shared/units.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const seeded = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -241,7 +244,6 @@ describe('2. ratios from the teeth', () => {
     // β = acos(m·Z/2a) within ±8° of the nominal helix; a spur pair's sum is closed by a shift sum S of at most ±1. A pair
     // is cut without undercut when its shift sum reaches the two gears' limits.
     let checked = 0;
-    const DEG = 180 / Math.PI;
     for (const d of designs) {
       const { teeth } = designBuild(d);
       const a = d.centreMm;
@@ -249,19 +251,19 @@ describe('2. ratios from the teeth', () => {
       for (const p of [...teeth.speeds, teeth.main]) {
         if (!p || p.hand || !p.coprime) continue;
         const m = p.module;
-        const beta = helixForCentre(a, m, p.teeth[0], p.teeth[1], alpha, p.shift[0] + p.shift[1]);
+        const beta = helixForCentre(Millimetres(a), Millimetres(m), p.teeth[0], p.teeth[1], Degrees(alpha), p.shift[0] + p.shift[1]);
         const spur = d.helix === 0 || d.type === 'dog';
         if (!spur && !(beta > 0)) continue;
         const sums: Array<{ sum: number; shiftSum: number; helix: number }> = [];
         if (spur) {
           for (let sum = Math.floor((2 * a) / m) - 3; sum <= Math.ceil((2 * a) / m) + 3; sum++) {
-            const shiftSum = Math.abs((m * sum) / 2 - a) < 1e-9 ? 0 : shiftSumForCentre(a, m, 1, sum - 1, 0, alpha);
+            const shiftSum = Math.abs((m * sum) / 2 - a) < 1e-9 ? 0 : shiftSumForCentre(Millimetres(a), Millimetres(m), 1, sum - 1, Degrees(0), Degrees(alpha));
             if (Math.abs(shiftSum) <= 1) sums.push({ sum, shiftSum, helix: 0 });
           }
         } else {
           for (let sum = 24; sum <= 240; sum++) {
             const c = (m * sum) / (2 * a);
-            const helix = Math.acos(c) * DEG;
+            const helix = Math.acos(c) * DEG_PER_RAD;
             if (c <= 1 && helix >= Math.max(0, d.helix - 8) && helix <= Math.min(40, d.helix + 8)) sums.push({ sum, shiftSum: 0, helix });
           }
         }
@@ -270,7 +272,7 @@ describe('2. ratios from the teeth', () => {
           for (let z1 = Math.max(12, sum - 120); z1 <= Math.min(120, sum - 12); z1++) {
             const z2 = sum - z1;
             if (gcd(z1, z2) !== 1) continue;
-            const limits = undercut(z1, 0, helix, alpha).minShift + undercut(z2, 0, helix, alpha).minShift;
+            const limits = undercut(z1, 0, Degrees(helix), Degrees(alpha)).minShift + undercut(z2, 0, Degrees(helix), Degrees(alpha)).minShift;
             if (shiftSum < limits + 0.002) continue;
             nearest = Math.min(nearest, Math.abs(z2 / z1 - p.target!));
           }
@@ -303,7 +305,7 @@ describe('2. ratios from the teeth', () => {
         if (!p || p.hand) continue;
         const sum = p.shift[0] + p.shift[1];
         expect(Math.abs(sum)).toBeLessThanOrEqual(1 + 1e-12);
-        expect(centreDistance(p.module, p.teeth[0], p.teeth[1], 0, d.pressureAngle, sum)).toBeCloseTo(d.centreMm, 6);
+        expect(centreDistance(Millimetres(p.module), p.teeth[0], p.teeth[1], Degrees(0), Degrees(d.pressureAngle), sum)).toBeCloseTo(d.centreMm, 6);
       }
     }
   });
@@ -319,7 +321,7 @@ describe('2. ratios from the teeth', () => {
         if (!(g.id.startsWith('final-pinion') && g.cone !== undefined)) expect(g.teeth, `${d.type} ${g.id}`).toBeGreaterThanOrEqual(12);
         // A bevel gear by Tredgold's virtual teeth z/cos δ, a spur or helical one by its own.
         const z = g.cone === undefined ? g.teeth : g.teeth / Math.cos((g.cone * Math.PI) / 180);
-        expect(undercut(z, g.shift, Math.abs(g.helix), g.pressureAngle).undercut, `${d.type} α ${d.pressureAngle} ${g.id} z ${g.teeth} x ${g.shift}`).toBe(false);
+        expect(undercut(z, g.shift, Degrees(Math.abs(g.helix)), g.pressureAngle).undercut, `${d.type} α ${d.pressureAngle} ${g.id} z ${g.teeth} x ${g.shift}`).toBe(false);
         if (g.shift > 0) shifted++;
       }
     }
@@ -363,7 +365,7 @@ describe('catalogue copies and presets', () => {
   const copies = catalogueGearboxPresets();
 
   it('copies every gearbox that sits in a car of the site', () => {
-    expect(copies.map((c) => c.id).sort()).toEqual(ALL_GEARBOXES.filter((g) => g.car && DRIVE_CARS[g.car]).map((g) => g.id).sort());
+    expect(copies.map((c) => c.id).sort()).toEqual(ALL_GEARBOXES.filter((g) => g.car && DRIVE_CARS[g.car as CarId]).map((g) => g.id).sort());
     expect(copies.map((c) => c.id)).toEqual(expect.arrayContaining(['manual-rwd', 'manual-transaxle', 'manual-transaxle/porsche-911-carrera-t-992']));
   });
 
@@ -415,7 +417,7 @@ describe('catalogue copies and presets', () => {
 
   it('the copy of a car that drives gives the standing start of the quasi-static run of runs.ts to half a per cent', () => {
     for (const id of Object.values(DRIVE_CARS).filter((c) => c.dynamics).map((c) => c.car)) {
-      const ours = evaluateGearbox(designFromRecord(gearboxById(DRIVE_CARS[id]!.gearbox)!));
+      const ours = evaluateGearbox(designFromRecord(gearboxById(DRIVE_CARS[id as CarId]!.gearbox)!));
       const theirs = quasiStaticRun(buildCarDrive(id));
       // Both wait for the synchroniser where it takes longer than the driver's RUN.shiftS (the M3 E46's 1→2 from 8000 rpm
       // on the single cone it assumes). A dual-clutch box pauses in neither model.
@@ -496,7 +498,7 @@ describe('figures', () => {
     const d = resolveGearboxDesign({ ...DEFAULT_GEARBOX_DESIGN, engine: 'i4d' });
     const e = evaluateGearbox(d);
     const map = catalogueTorqueMap(engineById('i4d')!);
-    const force = (g: GearFigures, rpm: number) => g.overall * g.efficiency * mapValue(map, map.wotNm, Math.min(rpm, map.limitRpm));
+    const force = (g: GearFigures, rpm: number) => g.overall * g.efficiency * mapValue(map, map.wotNm, CrankRpm(Math.min(rpm, map.limitRpm)));
     let early = 0;
     for (const s of e.shifts) {
       const from = e.gears[s.from - 1]!;

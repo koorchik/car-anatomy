@@ -15,6 +15,7 @@ import { SURFACE_IDS } from '../../vehicle/surface.ts';
 import { OFF_DEG_S, tipped, type EspPlayback } from './esp-playback.ts';
 import { BEND_KMH, BEND_M, ESP_RANGES, type EspEvent, type EspSetup } from './esp-setup.ts';
 import { num } from './words.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /** A wheel this much faster than the road plainly spins, km/h. */
 const SPINS_KMH = 5;
@@ -128,7 +129,7 @@ export function espDiffers(a: EspSetup, now: EspSetup): string {
 
 const swatch = (color: string, text: string): string => `<li><i class="brk-key" style="--c:${color}" aria-hidden="true"></i>${text}</li>`;
 
-export function espNotesHtml(page: BrakePageId, car: string): string {
+export function espNotesHtml(page: BrakePageId, car: BodyCarId): string {
   const motors = startsOnMotors(car);
   return `<h3>${t('Як одне гальмо повертає авто')}</h3>
     <p>${t('Датчик повороту каже, як швидко авто крутиться, а кермо й швидкість — як швидко воно мало б. Коли хвіст заносить, ESP гальмує зовнішнє переднє колесо: воно тягне ніс назовні й спиняє обертання. Коли ніс не слухається керма, вона гальмує внутрішнє заднє.')}</p>

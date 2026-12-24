@@ -21,6 +21,7 @@ import { DIFF, ENGINE_CARRIER, MG1_ROTOR, MG2_ROTOR, REDUCTION_CARRIER, RING, CO
 import { transverse } from '../../drivetrain/gear-geometry.ts';
 import type { GearDef } from '../../drivetrain/spec.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
+import { DEG_PER_RAD, type Degrees } from '../../shared/units.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
 import { castAluminiumMaterial } from '../materials.ts';
 import { tag, type SceneModel, type ViewMode } from '../model-types.ts';
@@ -28,6 +29,7 @@ import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts
 import { POWER_SPLIT_COLORS } from './power-split-colors.ts';
 import { acquireRingGeometry } from './ring-mesh.ts';
 import { GearboxSceneBase, lathe, ring } from './scene-base.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** What the model draws in a frame. */
 export interface PowerSplitFrame {
@@ -70,7 +72,6 @@ const DAMPER_GAP = 34;
 const CASE_WALL = 8;
 
 const TAU = Math.PI * 2;
-const DEG = 180 / Math.PI;
 
 /** A flat bar from radius r0 to r1 (mm) in the direction `a` (rad, clockwise from +Y), PLATE thick, at scene-side z (mm). */
 function box3(r0: number, r1: number, a: number, z: number): THREE.BufferGeometry {
@@ -88,7 +89,7 @@ function box3(r0: number, r1: number, a: number, z: number): THREE.BufferGeometr
 function straight(g: GearDef): GearDef {
   if (!g.helix) return g;
   const { mt, alphaT } = transverse(g.module, g.helix, g.pressureAngle);
-  return { ...g, helix: 0, module: mt, pressureAngle: alphaT * DEG, shift: (g.shift * g.module) / mt };
+  return { ...g, helix: 0 as Degrees, module: mt, pressureAngle: (alphaT * DEG_PER_RAD) as Degrees, shift: (g.shift * g.module) / mt };
 }
 const wrap = (angle: number): number => angle - Math.floor(angle / TAU) * TAU;
 
@@ -330,7 +331,7 @@ export class PowerSplitModel extends GearboxSceneBase implements SceneModel<Powe
   private buildMotors(): void {
     const segments = this.segments();
     const [split, reduction] = this.sets as [SetView, SetView];
-    const motor = (id: string, set: SetView, d: MotorDraw, side: 1 | -1, part: string): number => {
+    const motor = (id: string, set: SetView, d: MotorDraw, side: 1 | -1, part: 'gbx-mg1' | 'gbx-mg2'): number => {
       // Middle of the stack, scene-side mm: past the set's carrier plate and the end turns.
       const z = set.z + side * (set.width / 2 + 2 + PLATE + MOTOR_GAP + END_TURN + d.length / 2);
       const view = this.member(id);
@@ -393,7 +394,7 @@ export class PowerSplitModel extends GearboxSceneBase implements SceneModel<Powe
     const fd = box.spec.finalDrive!;
     const counter = this.member(COUNTER);
     const diff = this.member(DIFF);
-    const place = (def: GearDef, view: MemberView, bore: number, part: string): void => {
+    const place = (def: GearDef, view: MemberView, bore: number, part: PartKey): void => {
       const geo = acquireGearGeometry({ ...def, boreRadius: bore }, this.quality);
       this.acquired.push(geo);
       const mesh = tag(new THREE.Mesh(geo, this.gearMaterial(def, view.material)), part);

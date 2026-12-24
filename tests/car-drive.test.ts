@@ -16,6 +16,7 @@ import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/co
 import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
 import { presetById } from '../src/drive-layout/designer/presets.ts';
 import { overallRatio, primaryRadius } from '../src/drivetrain/awd.ts';
+import { Hertz, KMH_PER_MPS, NewtonMetres, Seconds } from '../src/shared/units.ts';
 import type { RouteTarget } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { isDriveRoute } from '../src/ui/car/overview-cars.ts';
@@ -25,8 +26,7 @@ import { peakTorque } from '../src/engine/torque-map.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { engineById } from '../src/data/engines.ts';
-
-const KMH_PER_MS = 3.6;
+import type { CarId } from '../src/data/ids.ts';
 
 /** Builds as links carry them: a swap, a designer engine with another sump, new tyres and a final drive. */
 const BUILDS = {
@@ -74,7 +74,7 @@ describe.each(Object.entries(BUILDS))('the drive of %s from a link', (_name, bui
     const radius = 'awd' in cd ? primaryRadius(cd) : cd.radius[cd.driven[0]]!;
     expect(gears.length).toBe(designer.gearbox.gears.length);
     gears.forEach((g, k) => {
-      const kmhPer1000 = ((1000 * Math.PI) / 30 / overall(g)) * radius * KMH_PER_MS;
+      const kmhPer1000 = ((1000 * Math.PI) / 30 / overall(g)) * radius * KMH_PER_MPS;
       expect(kmhPer1000, `gear ${g.name}`).toBeCloseTo(designer.gearbox.gears[k]!.kmhPer1000, 6);
     });
   });
@@ -117,10 +117,10 @@ function liveTo100(raw: unknown): { live: number; panel: number; maxStepS: numbe
   sim.attach(new LoadedCrank(drive.map, load));
   sim.startImmediately();
   const synth = { stepSamples: 16, lightGears: false };
-  applyRung(synth, 0, load.maxStepS(), FS);
+  applyRung(synth, 0, load.maxStepS(), Hertz(FS));
   const dt = synth.stepSamples / FS;
   const run = (s: number): void => {
-    for (let t = 0; t < s; t += dt) sim.step(dt);
+    for (let t = 0; t < s; t += dt) sim.step(Seconds(dt));
   };
   run(1);
   load.command({ kind: 'vehicle', action: 'launch', on: true });
@@ -129,13 +129,13 @@ function liveTo100(raw: unknown): { live: number; panel: number; maxStepS: numbe
 }
 
 describe('a designed drive on the road (stage V9c)', () => {
-  const design = (donor: string, patch: Partial<DrivelineDesign>) => ({ donor, driveline: { design: resolveDriveline({ ...factoryDesign(donor), ...patch }) } });
+  const design = (donor: CarId, patch: Partial<DrivelineDesign>) => ({ donor, driveline: { design: resolveDriveline({ ...factoryDesign(donor), ...patch }) } });
 
   it.each([
     ['the Civic with a designed all-wheel drive', BUILDS['the Civic with a designed all-wheel drive']],
     ['the GT4 designed to pull with its front wheels', BUILDS['the GT4 designed to pull with its front wheels']],
     // A clutch that needs time, one too small for the tyres, a viscous one, and one the driver engages.
-    ['a clutch to the Civic\'s rear axle that needs slip', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'slip', couplingNm: 300 })],
+    ['a clutch to the Civic\'s rear axle that needs slip', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'slip', couplingNm: NewtonMetres(300) })],
     ['a viscous coupling to the Civic\'s rear axle', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', couplingMode: 'viscous' })],
     // A clutch for each wheel, in place of the differential and on it, which the load's control steps (stage V8c).
     ['a clutch for each rear wheel of the Civic', design('civic-type-r-fk8', { driven: 'both', cls: 'coupling', deviceR: 'twin-clutch' })],
@@ -187,7 +187,7 @@ describe('the way into the drive', () => {
     for (const donor of DONORS) expect(driveProblem(evaluateBuild(factoryBuild(donor.id))), donor.id).toBeNull();
     const civic = evaluateBuild(BUILDS['the Civic as made']);
     // A donor without the overview's 3D: none is left among the donors, so one is made up.
-    const away = { ...civic, donor: { ...civic.donor, id: 'no-such-car' } };
+    const away = { ...civic, donor: { ...civic.donor, id: 'no-such-car' as CarId } };
     expect(driveProblem(away)).toBe('donor');
     expect(() => driveOfPerformance(away)).toThrow();
     expect(driveProblem({ ...civic, chassisDesign: null })).toBe('chassis');

@@ -18,9 +18,11 @@
 // power; in a car (control/dct-car.ts) a shift with the engine dragging lets the offgoing clutch go at once (release
 // 'early') and the car's control blips the throttle for a downshift, as the box's own unit does.
 //
-// The car's control also hands the box back and forth: snapshot() and restore() carry every number of a shift between
-// the worklet and the main-thread copy, adopt() takes the gear another control put in, clearFree() empties the free side.
+// The car's control also hands the box back and forth: carry() takes every number of a shift between the worklet and the
+// main-thread copy, adopt() takes the gear another control put in, clearFree() empties the free side.
 
+import type { State } from '../../shared/state.ts';
+import { type KilogramSquareMetres, type NewtonMetres, Newtons, Seconds } from '../../shared/units.ts';
 import { stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 
@@ -50,32 +52,32 @@ export interface DctControlSpec {
   basket: number;
   output: number;
   /** What turns with the basket while a clutch slips: crank, damper, basket, kg·m². */
-  engineInertia: number;
+  engineInertia: KilogramSquareMetres;
   /** Sleeve force of the hydraulic shift actuator, N [estimate]. */
-  sleeveN: number;
+  sleeveN: Newtons;
 }
 
 /** How a shift is carried out [estimates; KAIST's protocol, research §8]. */
 export interface DctTuning {
   /** The oncoming clutch's fill to its touch point, s. */
-  fillS: number;
-  torqueS: number;
-  inertiaS: number;
-  downInertiaS: number;
+  fillS: Seconds;
+  torqueS: Seconds;
+  inertiaS: Seconds;
+  downInertiaS: Seconds;
   /** Cut the engine's torque by what its inertia gives back in the inertia phase. */
   reduce: boolean;
   release: 'zero' | 'early' | 'late';
-  lateS: number;
+  lateS: Seconds;
 }
 
 /** The shift actuator's push on a sleeve, N [estimate: a hydraulic piston at 20 bar on about 3 cm²]. @source gearboxes/shift-force */
-export const DCT_SLEEVE_N = 600;
+export const DCT_SLEEVE_N = Newtons(600);
 
 /** @source gearboxes/shift-timing */
-export const DCT_TUNING: DctTuning = { fillS: 0.05, torqueS: 0.1, inertiaS: 0.2, downInertiaS: 0.2, reduce: true, release: 'zero', lateS: 0.08 };
+export const DCT_TUNING: DctTuning = { fillS: Seconds(0.05), torqueS: Seconds(0.1), inertiaS: Seconds(0.2), downInertiaS: Seconds(0.2), reduce: true, release: 'zero', lateS: Seconds(0.08) };
 
 /** The sleeve's way out of its dog teeth, s [estimate, as control/manual.ts's half of 0.2 s]. @source gearboxes/shift-timing */
-export const SLEEVE_OUT_S = 0.1;
+export const SLEEVE_OUT_S = Seconds(0.1);
 /** The oncoming clamp rises to full after the lock over this time, s [estimate]. @source gearboxes/shift-timing */
 const FINISH_S = 0.08;
 /** The torque phase of a downshift, after the engine has reached the new speed, s [estimate]. @source gearboxes/shift-timing */
@@ -93,8 +95,6 @@ export const DCT_PHASES = ['engaged', 'select', 'fill', 'torque', 'inertia', 'do
 export type DctPhase = (typeof DCT_PHASES)[number];
 
 const RELEASES: ReadonlyArray<DctTuning['release']> = ['zero', 'early', 'late'];
-/** Numbers in a snapshot of the control. @source gearboxes/numerics */
-export const DCT_CONTROL_SIZE = 25;
 
 export class DctControl {
   readonly spec: DctControlSpec;
@@ -198,7 +198,7 @@ export class DctControl {
   }
 
   /** Asks for a shift to gear `to` (an index into spec.gears). */
-  request(s: DrivetrainSolver, to: number, engineNm: number): void {
+  request(s: DrivetrainSolver, to: number, engineNm: NewtonMetres): void {
     if (this.phase !== 'engaged' || to === this.gear || to < 0 || to >= this.G) return;
     const now = this.gearOf(this.gear)!;
     const target = this.gearOf(to)!;
@@ -259,7 +259,7 @@ export class DctControl {
   }
 
   /** Sets the clutches and sleeves for the coming step; `engineNm` is the engine's torque on the last step. */
-  step(s: DrivetrainSolver, engineNm: number, dt: number): void {
+  step(s: DrivetrainSolver, engineNm: NewtonMetres, dt: Seconds): void {
     this.timer += dt;
     let cut = 0;
     this.stepSleeves(s, dt);
@@ -411,7 +411,7 @@ export class DctControl {
           if (this.goal >= 0) {
             const goal = this.goal;
             this.goal = -1;
-            this.request(s, goal, this.te0);
+            this.request(s, goal, this.te0 as NewtonMetres);
           }
         }
         return 0;
@@ -429,42 +429,31 @@ export class DctControl {
     this.phase = 'finish';
   }
 
-  /** Every number of the control, the shift running included, from `o` on: DCT_CONTROL_SIZE of them. */
-  snapshot(out: Float64Array, o: number): void {
-    const v = [
-      this.gear, this.waiting, this.want, this.target, this.from, DCT_PHASES.indexOf(this.phase), this.maxNm, this.off, this.on,
-      this.outLeft, this.entering, this.timer, this.sign0, this.released ? 1 : 0, this.late, this.te0, this.tc0, this.gap0,
-      this.cOn, this.cOff, this.cut, this.offStart, this.goal, RELEASES.indexOf(this.tuning.release), this.offNm,
-    ];
-    for (let i = 0; i < DCT_CONTROL_SIZE; i++) out[o + i] = v[i]!;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    const v = (i: number): number => from[o + i]!;
-    this.gear = v(0);
-    this.waiting = v(1);
-    this.want = v(2);
-    this.target = v(3);
-    this.from = v(4);
-    this.phase = DCT_PHASES[v(5)] ?? 'engaged';
-    this.maxNm = v(6);
-    this.off = v(7);
-    this.on = v(8);
-    this.outLeft = v(9);
-    this.entering = v(10);
-    this.timer = v(11);
-    this.sign0 = v(12);
-    this.released = v(13) !== 0;
-    this.late = v(14);
-    this.te0 = v(15);
-    this.tc0 = v(16);
-    this.gap0 = v(17);
-    this.cOn = v(18);
-    this.cOff = v(19);
-    this.cut = v(20);
-    this.offStart = v(21);
-    this.goal = v(22);
-    this.tuning.release = RELEASES[v(23)] ?? 'zero';
-    this.offNm = v(24);
+  carry(state: State): void {
+    this.gear = state.num(this.gear);
+    this.waiting = state.num(this.waiting);
+    this.want = state.num(this.want);
+    this.target = state.num(this.target);
+    this.from = state.num(this.from);
+    this.phase = state.pick(DCT_PHASES, this.phase);
+    this.maxNm = state.num(this.maxNm);
+    this.off = state.num(this.off);
+    this.on = state.num(this.on);
+    this.outLeft = state.num(this.outLeft);
+    this.entering = state.num(this.entering);
+    this.timer = state.num(this.timer);
+    this.sign0 = state.num(this.sign0);
+    this.released = state.flag(this.released);
+    this.late = state.num(this.late);
+    this.te0 = state.num(this.te0);
+    this.tc0 = state.num(this.tc0);
+    this.gap0 = state.num(this.gap0);
+    this.cOn = state.num(this.cOn);
+    this.cOff = state.num(this.cOff);
+    this.cut = state.num(this.cut);
+    this.offStart = state.num(this.offStart);
+    this.goal = state.num(this.goal);
+    this.tuning.release = state.pick(RELEASES, this.tuning.release);
+    this.offNm = state.num(this.offNm);
   }
 }

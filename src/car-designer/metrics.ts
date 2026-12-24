@@ -4,10 +4,8 @@
 
 import { t } from '../i18n/t.ts';
 import type { Metric } from '../shared/sensitivity-core.ts';
-import { G } from '../vehicle/constants.ts';
+import { DEG_PER_RAD, G } from '../shared/units.ts';
 import type { CarPerformance } from './evaluate.ts';
-
-const DEG = 180 / Math.PI;
 
 export type MetricLevel = 'estimate' | 'quasi-static' | 'lap' | 'chassis' | 'geometry' | 'brakes';
 
@@ -48,7 +46,7 @@ export function carMetrics(p: CarPerformance): CarMetric[] {
     val('discRear', t('Задні гальма після десяти стопів'), stops.ring[1], '°C', 0, 100, 'brakes'),
     val('rearFirst', t('Задні блокуються першими від'), criticalG, 'g', 2, 0.2, 'brakes'),
     pct('skidpad', t('Межа на скідпеді'), c ? c.skidpadAcc / G : null, 'chassis'),
-    val('understeer', t('Недостатня поворотність'), c ? c.understeerPerG * DEG : null, t('°/g'), 2, 1, 'chassis'),
+    val('understeer', t('Недостатня поворотність'), c ? c.understeerPerG * DEG_PER_RAD : null, t('°/g'), 2, 1, 'chassis'),
     pct('rideF', t('Частота кузова спереду'), c ? c.axles[0].rideHz : null, 'chassis'),
     pct('rideR', t('Частота кузова ззаду'), c ? c.axles[1].rideHz : null, 'chassis'),
     pct('comfort', t('Прискорення кузова на дорозі'), c ? c.comfortAw : null, 'chassis'),

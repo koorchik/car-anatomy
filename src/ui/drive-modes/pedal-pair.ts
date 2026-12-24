@@ -16,6 +16,8 @@ import { k2Runs } from '../drivetrains/k2-runner.ts';
 import { ModeGauge } from './gauge.ts';
 import { modeSentence } from './words.ts';
 import './pedal-pair.css';
+import type { BodyCarId } from '../../data/ids.ts';
+import { Seconds } from '../../shared/units.ts';
 
 /** Seconds of the run that are played, and how long its last moment stays, of the visitor's time. The run itself is longer,
  *  so that the mark of the last gear played is known. */
@@ -35,7 +37,7 @@ export function modePair(set: DriveModeSet, chosen: string): readonly [string, s
 }
 
 /** The run of a car in a mode: a part of the pedal held on a dry flat road. */
-export const pedalRequest = (car: string, mode: string): K2Request => ({ car, lane: 'own', surfaceMu: DRY, mode, run: { kind: 'pedal' } });
+export const pedalRequest = (car: BodyCarId, mode: string): K2Request => ({ car, lane: 'own', surfaceMu: DRY, mode, run: { kind: 'pedal' } });
 
 interface Side {
   root: HTMLElement;
@@ -84,7 +86,7 @@ export class PedalPair {
   }
 
   /** Shows `car` (its short name `name`) in the mode chosen and the one it is set against. */
-  show(car: string, name: string, set: DriveModeSet, chosen: string): void {
+  show(car: BodyCarId, name: string, set: DriveModeSet, chosen: string): void {
     const modes = modePair(set, chosen);
     const key = [car, ...modes].join(' ');
     if (key === this.key) return;
@@ -152,7 +154,7 @@ export class PedalPair {
       const record = (side.record = records[i]!);
       side.marks = upshiftRpm(record);
       for (let at = 0; at < PLAY_S; at += 0.05) {
-        const m = sampleK2(record, at, this.moment);
+        const m = sampleK2(record, Seconds(at), this.moment);
         scales.thrustN = Math.max(scales.thrustN, thrust(m.fx));
         if (this.second) scales.shaftNm = Math.max(scales.shaftNm, m[this.second]);
       }
@@ -167,7 +169,7 @@ export class PedalPair {
     const write = this.since >= FIGURES_EVERY;
     if (write) this.since = 0;
     for (const side of this.sides) {
-      const m = sampleK2(side.record!, at, this.moment);
+      const m = sampleK2(side.record!, at as Seconds, this.moment);
       const gear = m.gear >= 0 ? m.gear : 0;
       side.gauge.update(m.rpm, side.record!.gears[gear] ?? '', side.marks[gear] ?? Number.NaN, num(Math.round(m.rpm / 50) * 50));
       const pull = thrust(m.fx);

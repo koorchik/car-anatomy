@@ -2,6 +2,7 @@
 // layshaft page and the transaxle page: the setup of each layout is its own module (layshaft-setup.ts,
 // transaxle-setup.ts), and this binds it to the page's factory box. No text here: the panel's words are the page's.
 
+import type { Degrees, Millimetres } from '../../shared/units.ts';
 import {
   factorySetup,
   FINAL_DRIVE_RANGE,
@@ -50,7 +51,7 @@ export interface SetupRow {
   /** How the ratio comes from the teeth, as numbers ('45/23 × 38/20 ='). */
   formula: string;
   /** Helix angle of the pair, degrees; null for a direct speed. */
-  helix: number | null;
+  helix: Degrees | null;
 }
 
 export interface SetupModel<D, S> {
@@ -70,7 +71,7 @@ export interface SetupModel<D, S> {
   /** Each forward speed's ratio, the final drive left out: what the slider sets and the makers publish. */
   ratios(desc: D): number[];
   rows(desc: D): SetupRow[];
-  centreMm(desc: D): number;
+  centreMm(desc: D): Millimetres;
   teethForRatio(desc: D, index: number, ratio: number): [number, number] | null;
   stepTeeth(desc: D, index: number, which: 0 | 1, delta: 1 | -1): [number, number] | null;
   setTeeth(setup: S, index: number, teeth: readonly [number, number]): S;

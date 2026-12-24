@@ -9,23 +9,25 @@
 
 import type { AwdDriveOptions } from '../drivetrain/awd.ts';
 import type { CentreLevels } from '../drivetrain/control/centre-level.ts';
+import { NewtonMetres } from '../shared/units.ts';
+import type { BodyCarId } from './ids.ts';
 
-const LEVELS: Readonly<Record<string, CentreLevels>> = {
+const LEVELS: Readonly<Partial<Record<BodyCarId, CentreLevels>>> = {
   'subaru-wrx-sti-va': {
     name: 'DCCD',
     levels: 6,
     // [estimate] The gears keep the whole torque on the rear axle, with the front one on ice, once the clutch holds the
     // front's 0.41 of it: the model's 393 N·m through second is 880 N·m at the centre, so 360 N·m there and 590 N·m in
     // first. With 500 N·m the upper levels hold from second gear on and slip in first at full throttle.
-    clutchNm: 500,
+    clutchNm: NewtonMetres(500),
   },
 };
 
 /** The levels of a car's centre lock; null for a car without them. */
-export const centreLevelsOf = (carId: string): CentreLevels | null => LEVELS[carId] ?? null;
+export const centreLevelsOf = (carId: BodyCarId): CentreLevels | null => LEVELS[carId] ?? null;
 
 /** What the car's drive is built with so that the levels between open and locked have their clutch. */
-export function centreLevelOptions(carId: string): AwdDriveOptions {
+export function centreLevelOptions(carId: BodyCarId): AwdDriveOptions {
   const levels = centreLevelsOf(carId);
   return levels ? { centre: { clutchNm: levels.clutchNm } } : {};
 }

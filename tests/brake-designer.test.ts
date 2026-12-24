@@ -23,15 +23,16 @@ import { STAND_MAX } from '../src/brakes/runs/heat-run.ts';
 import { stopsRun } from '../src/brakes/runs/ten-stops.ts';
 import { specProblems } from '../src/brakes/spec.ts';
 import { DUCT_FACTOR } from '../src/brakes/thermal.ts';
-import { Kmh, M, N } from '../src/brakes/units.ts';
+import { Kmh, N } from '../src/brakes/units.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { replanOf } from '../src/data/brake-heat.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
+import { G } from '../src/shared/units.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
-import { G } from '../src/vehicle/constants.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { reachable } from './import-graph.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const LUAZ = 'luaz-969m';
@@ -114,7 +115,7 @@ describe('resolveBrakes', () => {
 
   it('says with a code what stood in the way', () => {
     const why = (patch: Partial<BrakeDesign>, car = GT4): Record<string, unknown> =>
-      Object.fromEntries(resolveNoted({ ...factoryBrakes(car), ...patch }).notes.map((n) => [n.key, n.why]));
+      Object.fromEntries(resolveNoted({ ...factoryBrakes(car as BodyCarId), ...patch }).notes.map((n) => [n.key, n.why]));
     expect(why({ outerMmF: 440 })).toMatchObject({ outerMmF: 'rim' });
     expect(why({ innerMmF: 390 })).toMatchObject({ innerMmF: 'ring' });
     expect(why({ padCm2F: 400 })).toMatchObject({ padCm2F: 'ring' });
@@ -262,7 +263,7 @@ describe('editBrakes', { timeout: 60_000 }, () => {
     const small = editBrakes(editBrakes(gt4, { padF: 'race' }), { car: LUAZ });
     expect(small.parkDrumMm).toBeLessThan(gt4.parkDrumMm);
     expect(small.parkPivotMm / small.parkDrumMm).toBeCloseTo(gt4.parkPivotMm / gt4.parkDrumMm, 9);
-    expect(editBrakes(gt4, { car: 'no-such-car' })).toEqual(gt4);
+    expect(editBrakes(gt4, { car: 'no-such-car' as BodyCarId })).toEqual(gt4);
   });
 });
 
@@ -322,7 +323,7 @@ describe('the figures', { timeout: 60_000 }, () => {
   });
 
   it('find the crossing of the axles where the core has it', () => {
-    for (const car of [GT4, E30, 'tesla-model-3-lr-awd']) {
+    for (const car of [GT4, E30, 'tesla-model-3-lr-awd'] as const) {
       const design = factoryBrakes(car);
       const donor = donorOf(car);
       expect(figuresOf(design).criticalG, car).toBeCloseTo(criticalDecelG(donor.body, shareOf(design))!, 2);
@@ -336,7 +337,7 @@ describe('the figures', { timeout: 60_000 }, () => {
     for (const { design, car } of brakePresets()) {
       const perf = figuresOf(design);
       const { front, rear } = tyreRadiiM(carBodyById(car)!);
-      const statics = new ColdStatics(brakesToSpec(design), donorOf(car).body, { front: M(front), rear: M(rear) });
+      const statics = new ColdStatics(brakesToSpec(design), donorOf(car).body, { front, rear });
       // The LuAZ alone does not get to 1 g with all that a foot has.
       expect(perf.pedal1g === null, car).toBe(perf.footG < 1);
       if (perf.pedal1g) expect(statics.press(perf.pedal1g.forceN)).toBeCloseTo(1, 6);
@@ -409,7 +410,7 @@ describe('the donor', { timeout: 60_000 }, () => {
 
 describe('the diagnoses', { timeout: 60_000 }, () => {
   const ids = (d: BrakeDesign, perf = figuresOf(d)): string[] => diagnoseBrakes(d, perf).map((x) => `${x.severity} ${x.id}`);
-  const edited = (car: string, patch: Partial<BrakeDesign>): BrakeDesign => editBrakes(factoryBrakes(car), patch);
+  const edited = (car: BodyCarId, patch: Partial<BrakeDesign>): BrakeDesign => editBrakes(factoryBrakes(car), patch);
 
   it('name what is wrong, and nothing else does it', () => {
     expect(ids(factoryBrakes(LUAZ))).toContain('warning rear-first');

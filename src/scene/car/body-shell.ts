@@ -20,12 +20,12 @@ import { glassMaterial } from '../materials.ts';
 import { markDamaged, tag, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT } from '../palette.ts';
 import type { PartInfo } from '../parts-info.ts';
-import type { CarPackaging, CarRecord, Vec3 } from '../../vehicle/car.ts';
+import type { CarBody, CarPackaging, CarRecord, Vec3 } from '../../vehicle/car.ts';
 import { ARCH_CLEARANCE_M } from '../../vehicle/wheel-arch.ts';
 import { BODY_PARTS } from './body-parts.ts';
 
 /** What a body is drawn from: a car's record, or as much of one as a car without an engine has. */
-export type ShellCar = Pick<CarRecord, 'id' | 'body' | 'dimensions'> & {
+export type ShellCar = Pick<CarBody, 'id' | 'body' | 'dimensions'> & {
   mount: Pick<CarRecord['mount'], 'position'>;
   packaging?: Pick<CarPackaging, 'bay'>;
   /** Where the bulkhead stands when it is not at the bay's cabin end, m. */
@@ -315,7 +315,7 @@ export function bodyShape(car: ShellCar, arches: WheelArch[]): BodyShape {
 
   // ---- Stations: every STATION_M, and either side of each arch's ends, where the well opens ----
   const xs: number[] = [];
-  for (let x = xF; x > xR; x -= STATION_M) xs.push(x);
+  for (let x: number = xF; x > xR; x -= STATION_M) xs.push(x);
   xs.push(xR);
   for (const a of arches) for (const end of [a.x - a.radius, a.x + a.radius]) xs.push(end - 1e-4, end + 1e-4);
   const stations = [...new Set(xs.filter((x) => x <= xF && x >= xR))].sort((a, b) => b - a);
@@ -681,7 +681,7 @@ export class BodyShell {
     this.lidCutouts = options.lidCutouts ?? [];
     this.painted = options.paint !== undefined;
     const lidKey = this.shape.lid.kind === 'bonnet' ? 'car.bonnet' : 'car.engine-lid';
-    this.parts = { 'car.body': BODY_PARTS['car.body']!, [lidKey]: BODY_PARTS[lidKey]!, 'car.bulkhead': BODY_PARTS['car.bulkhead']! };
+    this.parts = { 'car.body': BODY_PARTS['car.body'], [lidKey]: BODY_PARTS[lidKey], 'car.bulkhead': BODY_PARTS['car.bulkhead'] };
     const glass = shellGlass;
     const painted = (vertexColors: boolean): THREE.MeshStandardMaterial =>
       new THREE.MeshStandardMaterial({ color: vertexColors ? '#ffffff' : options.paint!, vertexColors, metalness: 0.35, roughness: 0.42, side: THREE.DoubleSide });

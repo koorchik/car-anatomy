@@ -26,14 +26,16 @@
 // the overview, the drive and the lap drive it. The 911 T's DriveCar is its manual, so the base names no car; the
 // cars and engines of the page are in DCT_CARS.
 
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { recordText } from '../../i18n/english.ts';
-import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import type { GearboxArticle, GearboxPage } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
+import type { BodyCarId, CatalogueEngineId, GearboxId } from '../ids.ts';
 
-const PDK_992: GearboxRecord = {
+const PDK_992 = defineGearbox({
   id: 'dct',
   name: GEARBOX_PAGE_NAMES['dct']!,
   car: null,
@@ -80,9 +82,9 @@ const PDK_992: GearboxRecord = {
     'Вали Porsche не описує, тож два вторинні вали й вал заднього ходу ми взяли за зразком VW DQ250. Зубці, модулі, кути нахилу, міжосьові, порядок шестерень уздовж валів, кількість дисків і сила їх стиснення — наша реконструкція, що відтворює кожне число до опублікованого знака. ' +
     'Стала пара 23/25 дає 0,92, конічна 18/61 дає 3,39.',
   ...statedOf(STATED, 'dct'),
-};
+});
 
-const DQ250_GOLF_GTD: GearboxRecord = {
+const DQ250_GOLF_GTD = defineGearbox({
   id: 'dct/vw-dq250-golf-gtd',
   name: GEARBOX_PAGE_NAMES['dct/vw-dq250-golf-gtd']!,
   car: null,
@@ -125,9 +127,9 @@ const DQ250_GOLF_GTD: GearboxRecord = {
     'Модулі, кути нахилу, міжосьові, кути валів, порядок шестерень уздовж валів, диски зчеплень і сила їх стиснення — наша реконструкція. Спільна шестерня 4/6 має 41 зубець, і друга її пара доходить до свого вала зі зміщенням профілю. ' +
     'У Golf GTD стоїть потужніша версія EA288, якої в каталозі двигунів сайту немає: звук і лабораторія сторінки йдуть на 2.0 TDI EA288 на 150 к.с. (CRBC), тож моменти на перемиканнях менші, ніж у GTD.',
   ...statedOf(STATED, 'dct/vw-dq250-golf-gtd'),
-};
+});
 
-const PDK_718_GT4: GearboxRecord = {
+const PDK_718_GT4 = defineGearbox({
   id: 'dct/porsche-718-cayman-gt4',
   name: GEARBOX_PAGE_NAMES['dct/porsche-718-cayman-gt4']!,
   // The 718 Cayman GT4's own gearbox: its DriveCar drives it in the overview, the drive and the lap.
@@ -172,7 +174,7 @@ const PDK_718_GT4: GearboxRecord = {
     'Як 3,62 ділиться на сталу пару й конічну, Porsche не пише: ми взяли сталу пару 23/25 = 0,92, як у восьмиступінчастій PDK, і конічну 59/15, що разом дають 3,62. ' +
     'Діаметри зчеплень 202 і 153 мм узято, як у PDK 991. Вали, зубці, модулі, кути нахилу, міжосьові й порядок шестерень — наша реконструкція.',
   ...statedOf(STATED, 'dct/porsche-718-cayman-gt4'),
-};
+});
 
 /**
  * The car and the engine each box of the page sits behind, for the heading, the sound and the lab. `car` is the shared
@@ -181,19 +183,20 @@ const PDK_718_GT4: GearboxRecord = {
  */
 export interface DctCar {
   name: string;
-  car: string | null;
-  engine: string;
+  car: BodyCarId | null;
+  engine: CatalogueEngineId;
   /** Odd (0) or even (1): the clutch that carries reverse, as the maker states it. */
   reverseSide: 0 | 1;
   /** Clutch diameters as published, mm; null when estimated. */
   clutchMm: [number, number] | null;
 }
 
-export const DCT_CARS: Readonly<Record<string, DctCar>> = {
+const CARS_BY_BOX = {
   dct: { name: 'Porsche 911 Carrera T (992)', car: 'porsche-911-carrera-t-992', engine: 'b6/porsche-992-carrera-3-0', reverseSide: 0, clutchMm: [221, 168] },
   'dct/vw-dq250-golf-gtd': { name: 'Volkswagen Golf GTD (Mk7)', car: null, engine: 'i4d/vw-20-tdi-ea288', reverseSide: 0, clutchMm: null },
   'dct/porsche-718-cayman-gt4': { name: 'Porsche 718 Cayman GT4 (2021)', car: 'porsche-718-cayman-gt4', engine: 'b6/porsche-718-gt4-4-0-pdk', reverseSide: 0, clutchMm: null },
-};
+} as const satisfies Partial<Record<GearboxId, DctCar>>;
+export const DCT_CARS: Readonly<Partial<Record<string, DctCar>>> = CARS_BY_BOX;
 
 // The article (stage K13). Two clutches, two input shafts, the odd and even halves, pre-selection and the clutch-to-
 // clutch shift without a break in traction: research §8 (VW SSP 308, Porsche's PDK article, KAIST); a downshift needs

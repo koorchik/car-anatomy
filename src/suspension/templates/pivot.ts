@@ -15,6 +15,7 @@
 // No drawing of a real car is behind these numbers: every point here is typical geometry, an estimate
 // (docs/suspension-model.md has the table). The half-shaft joint limits are the GKN figures of the macpherson corner.
 
+import { Degrees, Metres, MetresPerS, NewtonSecondsPerMetre, NewtonsPerMetre, RAD_PER_DEG } from '../../shared/units.ts';
 import type { AxleSpec, LayoutId, PivotLinkage, Vec3 } from '../spec.ts';
 import { add, cross, dist, dot, scale, sub, unit } from '../vec.ts';
 import { pivotFrontViewCentre, PivotSolver } from '../solve-pivot.ts';
@@ -25,34 +26,34 @@ export type PivotLayout = Extract<LayoutId, 'trailing-arm' | 'semi-trailing' | '
 export interface PivotIntent {
   /** Plan-view angle of the pivot axis from the car's transverse axis, degrees, outer end forward: 0 a trailing arm,
    *  90 a swing axle. */
-  sweepDeg: number;
+  sweepDeg: Degrees;
   /** Side-view slope of the axis, degrees, positive when it rises toward the front. A transverse axis has none. */
-  svAngleDeg: number;
+  svAngleDeg: Degrees;
   /** The inner pivot Q: how far ahead of the wheel centre, how far from the car's centre line, how high above the road
    *  at design, m. A swing axle turns about its inner joint, so there Q's y and z are the joint's. */
-  armM: number;
-  pivotYM: number;
-  pivotZM: number;
+  armM: Metres;
+  pivotYM: Metres;
+  pivotZM: Metres;
   /** From the inner pivot to the outer bush along the axis, m (where the drawing puts the second bush). */
-  bushSpanM: number;
+  bushSpanM: Metres;
   /** Track and wheel centre height above the road at design, m. */
-  trackM: number;
-  wheelCentreZM: number;
+  trackM: Metres;
+  wheelCentreZM: Metres;
   driven: boolean;
   /** Lateral position of the half-shaft's inner joint (the differential output) of a driven trailing or semi-trailing
    *  corner, m, at wheel-centre height. A swing axle's joint is where its axis crosses the wheel's transverse plane. */
-  diffOutputYM: number;
+  diffOutputYM: Metres;
 }
 
 /** The layout a sweep angle gives. */
-export function pivotLayout(sweepDeg: number): PivotLayout {
+export function pivotLayout(sweepDeg: Degrees): PivotLayout {
   if (sweepDeg <= 0) return 'trailing-arm';
   if (sweepDeg >= 90) return 'swing-axle';
   return 'semi-trailing';
 }
 
 /** @source suspension/pivot-typical */
-const COMMON = { svAngleDeg: 0, pivotZM: 0.3, bushSpanM: 0.35, trackM: 1.4, wheelCentreZM: 0.3 } as const;
+const COMMON = { svAngleDeg: Degrees(0), pivotZM: Metres(0.3), bushSpanM: Metres(0.35), trackM: Metres(1.4), wheelCentreZM: Metres(0.3) } as const;
 
 /**
  * Typical intents of each layout, estimates. The semi-trailing sweep sits in the plan's 10–25° and puts the roll centre
@@ -61,9 +62,9 @@ const COMMON = { svAngleDeg: 0, pivotZM: 0.3, bushSpanM: 0.35, trackM: 1.4, whee
  * @source suspension/pivot-typical
  */
 export const PIVOT_TYPICAL: Record<PivotLayout, PivotIntent> = {
-  'trailing-arm': { ...COMMON, sweepDeg: 0, armM: 0.4, pivotYM: 0.25, driven: false, diffOutputYM: 0.2 },
-  'semi-trailing': { ...COMMON, sweepDeg: 15, armM: 0.35, pivotYM: 0.2, driven: true, diffOutputYM: 0.2 },
-  'swing-axle': { ...COMMON, sweepDeg: 90, armM: 0, pivotYM: 0.1, driven: true, diffOutputYM: 0.1 },
+  'trailing-arm': { ...COMMON, sweepDeg: Degrees(0), armM: Metres(0.4), pivotYM: Metres(0.25), driven: false, diffOutputYM: Metres(0.2) },
+  'semi-trailing': { ...COMMON, sweepDeg: Degrees(15), armM: Metres(0.35), pivotYM: Metres(0.2), driven: true, diffOutputYM: Metres(0.2) },
+  'swing-axle': { ...COMMON, sweepDeg: Degrees(90), armM: Metres(0), pivotYM: Metres(0.1), driven: true, diffOutputYM: Metres(0.1) },
 };
 
 const ARM_PART: Record<PivotLayout, string> = {
@@ -77,7 +78,7 @@ const ARM_PART: Record<PivotLayout, string> = {
 export const PIVOT_BUMP_STOP_TRAVEL_M = 0.08;
 /** Travel range of the tables, m: to a pressed bump stop and to damper top-out. Typical, an estimate.
  *  @source suspension/travel-range */
-export const PIVOT_TRAVEL = { bumpM: 0.12, droopM: 0.1 } as const;
+export const PIVOT_TRAVEL = { bumpM: Metres(0.12), droopM: Metres(0.1) } as const;
 /** Where the coil-over sits on the arm: this share of the way from the axis to the wheel centre, then this far inboard;
  *  and how long it is at design. Typical, an estimate. @source suspension/pivot-typical */
 const SPRING_SHARE = 0.75;
@@ -89,13 +90,11 @@ const SPRING_LENGTH_M = 0.3;
  *  An estimate. @source suspension/pivot-typical */
 const OUTER_JOINT_INBOARD_M = 0.12;
 
-const DEG = Math.PI / 180;
-
 /** Unit direction of the pivot axis, pointing out (and forward when swept). */
-export function pivotAxisDirection(sweepDeg: number, svAngleDeg: number): Vec3 {
-  const a = sweepDeg * DEG;
+export function pivotAxisDirection(sweepDeg: Degrees, svAngleDeg: Degrees): Vec3 {
+  const a = sweepDeg * RAD_PER_DEG;
   const sa = Math.sin(a);
-  return unit([sa, Math.cos(a), sa * Math.tan(svAngleDeg * DEG)]);
+  return unit([sa, Math.cos(a), sa * Math.tan(svAngleDeg * RAD_PER_DEG)]);
 }
 
 /** A single-axis corner from its intent. Spring and damper coefficients are left for the corner, as on macpherson.
@@ -150,10 +149,10 @@ export function pivotAxle(intent: PivotIntent): AxleSpec<PivotLinkage> {
         inner: 'cross',
         outer: 'none',
         // No maker figure found for the joint; the shaft swings about ±11° over the typical travel; an estimate.
-        innerMaxDeg: 20,
-        outerMaxDeg: 0,
-        plungeM: [0, 0],
-        diameterM: 0.03,
+        innerMaxDeg: Degrees(20),
+        outerMaxDeg: Degrees(0),
+        plungeM: [Metres(0), Metres(0)],
+        diameterM: Metres(0.03),
       };
     }
   } else if (intent.driven) {
@@ -167,10 +166,10 @@ export function pivotAxle(intent: PivotIntent): AxleSpec<PivotLinkage> {
       inner: 'tripod',
       outer: 'fixed-ball',
       // GKN, by a search excerpt of the «Spidan» brochure: tripod GI up to 23° and 50 mm of plunge, fixed AC 47°.
-      innerMaxDeg: 23,
-      outerMaxDeg: 47,
-      plungeM: [-0.025, 0.025],
-      diameterM: 0.024,
+      innerMaxDeg: Degrees(23),
+      outerMaxDeg: Degrees(47),
+      plungeM: [Metres(-0.025), Metres(0.025)],
+      diameterM: Metres(0.024),
     };
   }
 
@@ -180,31 +179,31 @@ export function pivotAxle(intent: PivotIntent): AxleSpec<PivotLinkage> {
     linkage,
     wheelCentre: W,
     spinAxis,
-    spring: { kind: 'coil', rate: 30000, progressive: null, body: top, wheel: seat },
+    spring: { kind: 'coil', rate: NewtonsPerMetre(30000), progressive: null, body: top, wheel: seat },
     damper: {
       kind: 'passive',
       body: top,
       wheel: seat,
-      compression: 0,
-      rebound: 0,
+      compression: NewtonSecondsPerMetre(0),
+      rebound: NewtonSecondsPerMetre(0),
       // As on the macpherson corner: knee at 0.1 m/s, an estimate.
-      kneeMs: 0.1,
+      kneeMs: MetresPerS(0.1),
       highRatio: 0.5,
-      strokeM: 0.2,
+      strokeM: Metres(0.2),
     },
     // The macpherson corner's illustrative stop; the gap is set below.
-    bumpStop: { gapM: 0, lengthM: 0.06, rate: 81000 },
+    bumpStop: { gapM: Metres(0), lengthM: Metres(0.06), rate: NewtonsPerMetre(81000) },
     driven: intent.driven,
     diff: intent.driven ? 'body' : 'none',
     halfshaft,
     travel: { ...PIVOT_TRAVEL },
   };
-  spec.bumpStop.gapM = dist(top, seat) - damperLengthAt(spec, PIVOT_BUMP_STOP_TRAVEL_M);
+  spec.bumpStop.gapM = Metres(dist(top, seat) - damperLengthAt(spec, Metres(PIVOT_BUMP_STOP_TRAVEL_M)));
   return spec;
 }
 
 /** Length of the damper of a single-axis corner at `travel`, by the closed form. */
-export function damperLengthAt(spec: AxleSpec<PivotLinkage>, travel: number): number {
+export function damperLengthAt(spec: AxleSpec<PivotLinkage>, travel: Metres): Metres {
   const d = spec.damper;
   if (d.wheel === 'strut') throw new Error('A pivot arm has no strut');
   const solver = new PivotSolver(spec);
@@ -213,5 +212,5 @@ export function damperLengthAt(spec: AxleSpec<PivotLinkage>, travel: number): nu
   if (!res.ok) throw new Error(`The arm does not reach ${travel} m of travel`);
   const p = [0, 0, 0];
   solver.point(pose, d.wheel, p);
-  return dist(d.body, [p[0], p[1], p[2]]);
+  return Metres(dist(d.body, [p[0]!, p[1]!, p[2]!]));
 }

@@ -48,6 +48,7 @@ import { gearboxSpec } from '../../drivetrain/catalogue.ts';
 import { buildGearbox, type Gearbox } from '../../drivetrain/topology.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
+import type { Metres, Radians } from '../../shared/units.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import { sumpLayout } from '../systems/sump-layout.ts';
 import { cgPoint, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
@@ -81,6 +82,7 @@ import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
 import { FuelSystemModel, fuelInlet, fuelLineRoute } from './fuel-line.ts';
 import { HighlightOverlay, isTinted } from './highlight-overlay.ts';
 import { SYSTEM_CARDS, type CarSystem } from './parts.ts';
+import type { CarId } from '../../data/ids.ts';
 
 export type { CarSystem } from './parts.ts';
 
@@ -253,7 +255,7 @@ export function missingForAssembly(car: CarRecord): string | null {
 }
 
 /** Resolves a car's data from the catalogues. `engine` replaces its own, for the builder's swaps and the bay check. */
-export function carInputs(carId: string, engine?: Engine): CarInputs {
+export function carInputs(carId: CarId, engine?: Engine): CarInputs {
   const car = carById(carId);
   if (!car) throw new Error(`No car ${carId}`);
   const missing = missingForAssembly(car);
@@ -296,7 +298,7 @@ function chassisModelOf(inputs: CarInputs): ChassisModel {
  * Builds a car as `new CarAssembly(carInputs(id))` does, a model at a time, so that a page may draw a frame of what it
  * shows meanwhile between any two. A caller that stops halfway calls return(), which frees what was built.
  */
-export function* assemblySteps(carId: string): Generator<void, CarAssembly, void> {
+export function* assemblySteps(carId: CarId): Generator<void, CarAssembly, void> {
   const inputs = carInputs(carId);
   const models: Partial<CarModels> = {};
   let done = false;
@@ -396,7 +398,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
     this.gearboxModel = inputs.models?.gearbox ?? gearboxModelOf(inputs);
     this.outputIndex = gearbox.members.indexOf(gearbox.spec.output);
     const toMetres = new THREE.Matrix4().makeScale(0.1, 0.1, 0.1);
-    const mount = new THREE.Matrix4().fromArray(mountMatrix(car.mount, packaging, crankFrontZMm(engine) / 1000));
+    const mount = new THREE.Matrix4().fromArray(mountMatrix(car.mount, packaging, (crankFrontZMm(engine) / 1000) as Metres));
     this.powertrain.matrixAutoUpdate = false;
     this.powertrain.matrix.copy(CAR_TO_SCENE).multiply(mount).multiply(toMetres);
     // The engine's group shakes on its own, so it sits in a frame that undoes its centring; the gearbox beside it.
@@ -418,7 +420,7 @@ export class CarAssembly implements SceneModel<CarFrame> {
       this.group.add(axle.group);
       this.axleModel = axle;
       const grounds: [WheelGround, WheelGround] = ['dry', 'dry'];
-      const angles: RigAngles = { propFront: 0, pinion: 0, diffCase: 0, sides: [0, 0], wheels: [0, 0], roads: [0, 0] };
+      const angles: RigAngles = { propFront: 0 as Radians, pinion: 0 as Radians, diffCase: 0 as Radians, sides: [0 as Radians, 0 as Radians], wheels: [0 as Radians, 0 as Radians], roads: [0 as Metres, 0 as Metres] };
       this.axleFrame = { angles, device: deviceOf(drive), grounds, glow: [0, 0] };
     } else {
       this.axleModel = null;
@@ -649,12 +651,12 @@ export class CarAssembly implements SceneModel<CarFrame> {
       // (each continued to the frame on its own), so the case taken from the wheels would sit a few hundredths of a
       // radian off the pinion and their teeth would cut into each other; this way every mesh in the axle is exact.
       const a = axle.angles;
-      a.propFront = a.pinion = frame.gearbox.angles[this.outputIndex] ?? 0;
+      a.propFront = a.pinion = (frame.gearbox.angles[this.outputIndex] ?? 0) as Radians;
       const spin = frame.chassis.rear.spin;
       const half = (spin[0] - spin[1]) / 2;
-      a.diffCase = a.pinion / this.axleModel.ratio;
-      a.sides[0] = a.wheels[0] = a.diffCase + half;
-      a.sides[1] = a.wheels[1] = a.diffCase - half;
+      a.diffCase = (a.pinion / this.axleModel.ratio) as Radians;
+      a.sides[0] = a.wheels[0] = (a.diffCase + half) as Radians;
+      a.sides[1] = a.wheels[1] = (a.diffCase - half) as Radians;
       this.axleModel.update(axle);
     }
     this.lineModel?.turn(frame.chassis.front.spin, frame.chassis.rear.spin);
@@ -672,15 +674,15 @@ export class CarAssembly implements SceneModel<CarFrame> {
       const r = frame.chassis.rear.spin;
       const apart = ((f[0] + f[1]) * ratios.front - (r[0] + r[1]) * ratios.rear) / 2;
       const prop = shaft - ratios.share * apart;
-      a.output = a.centreCase = shaft;
-      a.centreFront = prop + apart;
-      a.centreRear = prop;
+      a.output = a.centreCase = shaft as Radians;
+      a.centreFront = (prop + apart) as Radians;
+      a.centreRear = prop as Radians;
       const rear = a.axles[1]!;
-      rear.prop = rear.pinion = prop;
-      rear.diffCase = prop / ratios.rear;
+      rear.prop = rear.pinion = prop as Radians;
+      rear.diffCase = (prop / ratios.rear) as Radians;
       const half = (r[0] - r[1]) / 2;
-      rear.sides[0] = rear.diffCase + half;
-      rear.sides[1] = rear.diffCase - half;
+      rear.sides[0] = (rear.diffCase + half) as Radians;
+      rear.sides[1] = (rear.diffCase - half) as Radians;
       this.awdModel.update(awd);
     }
   }

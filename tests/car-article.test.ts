@@ -12,6 +12,7 @@ import { systemsOf } from '../src/engine/systems-spec.ts';
 import { summaryLine } from '../src/ui/car/markup.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { linksIn } from './source-links-in.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -53,7 +54,7 @@ describe('the way to the brakes (stage B7c)', () => {
   const pages = pageIndex({ engines: () => true, brakes: (target) => pageShown('brakes', target) });
 
   it('is a link last in the list, on the cars a page of the brakes stands on alone', () => {
-    const last = (id: string): string => sectionLinks(carById(id)!, pages).at(-1)!;
+    const last = (id: CarId): string => sectionLinks(carById(id)!, pages).at(-1)!;
     expect(last('porsche-718-cayman-gt4')).toBe('<a class="sibling" href="#/brakes/fixed">Гальма: нерухома скоба</a>');
     expect(last('bmw-m3-e30')).toBe('<a class="sibling" href="#/brakes/floating">Гальма: плаваюча скоба</a>');
     for (const id of OVERVIEW_CARS) expect(sectionLinks(carById(id)!, pages).some((l) => l.includes('#/brakes/')), id).toBe(['porsche-718-cayman-gt4', 'bmw-m3-e30'].includes(id));
@@ -97,7 +98,7 @@ describe('the article beside the overview', () => {
 
 describe('the suspension links of the article', () => {
   const pages = pageIndex({ suspensions: () => true });
-  const texts = (id: string): string[] => sectionLinks(carById(id)!, pages).filter((l) => l.includes('#/suspensions/')).map((l) => l.replace(/<[^>]*>/g, ''));
+  const texts = (id: CarId): string[] => sectionLinks(carById(id)!, pages).filter((l) => l.includes('#/suspensions/')).map((l) => l.replace(/<[^>]*>/g, ''));
 
   it('names both axles in one link where both lead to the page of their type, which has no axle of the car', () => {
     const none = pageIndex({ suspensions: () => true }, { suspensions: () => false });
@@ -121,7 +122,7 @@ describe('the body card', () => {
 });
 
 describe('the final drive card of a plate differential', () => {
-  const final = (id: string) => systemCards(carById(id)!, new CarAssembly(carInputs(id)))['final-drive'];
+  const final = (id: CarId) => systemCards(carById(id)!, new CarAssembly(carInputs(id)))['final-drive'];
 
   it('shows both locking values Porsche publishes for the GT4 and calls only the preload unpublished', () => {
     const { rows, note } = final('porsche-718-cayman-gt4');
@@ -181,7 +182,7 @@ describe('the oil card', () => {
 });
 
 describe('the final drive’s card of a plate limited-slip', () => {
-  const card = (id: string) => systemCards(carById(id)!, new CarAssembly(carInputs(id)))['final-drive'];
+  const card = (id: CarId) => systemCards(carById(id)!, new CarAssembly(carInputs(id)))['final-drive'];
 
   it('gives both lockings of the GT4, as its drive’s page does, and calls only the preload unpublished', () => {
     const { rows, note } = card('porsche-718-cayman-gt4');

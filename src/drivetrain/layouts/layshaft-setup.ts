@@ -11,6 +11,7 @@
 // their shafts as the 3D draws them (gearbox-model.ts: a loose gear turns on the output shaft, 0.2 of the centre
 // distance across), so a slider never leaves the box undrawable.
 
+import { Degrees } from '../../shared/units.ts';
 import { gearGeometry, helixForCentre } from '../gear-geometry.ts';
 import { pairCandidates } from '../gear-pick.ts';
 import type { LayshaftDesc, PairDesc } from './layshaft.ts';
@@ -23,7 +24,7 @@ export const FINAL_DRIVE_RANGE: readonly [number, number] = [2, 5.5];
 /** Overall ratio range of a speed's slider. @source gearboxes/setup-ranges */
 export const RATIO_RANGE: readonly [number, number] = [0.6, 5];
 /** Helix angles a re-toothed pair may take, degrees: the range layshaft-speeds.ts adds speeds with. @source gearboxes/setup-ranges */
-export const SETUP_HELIX: [number, number] = [15, 35];
+export const SETUP_HELIX: [Degrees, Degrees] = [Degrees(15), Degrees(35)];
 /** Fewest teeth on a gear of the panel. @source gearboxes/setup-ranges */
 const MIN_TEETH = 12;
 /** A gear's root circle clears the shaft it sits on (or turns on) by at least this, mm. */
@@ -72,7 +73,7 @@ export function speedRatios(desc: LayshaftDesc): number[] {
 }
 
 /** The helix angle that closes the centre distance with these teeth, degrees; NaN when none does. */
-export function pairHelix(desc: LayshaftDesc, pair: PairDesc, teeth: readonly [number, number]): number {
+export function pairHelix(desc: LayshaftDesc, pair: PairDesc, teeth: readonly [number, number]): Degrees {
   const shift = pair.shift ?? [0, 0];
   return helixForCentre(desc.centreMm, pair.module, teeth[0], teeth[1], desc.pressureAngle, shift[0] + shift[1]);
 }

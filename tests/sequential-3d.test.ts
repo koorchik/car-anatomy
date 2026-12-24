@@ -9,6 +9,7 @@ import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { SEQUENTIAL_PARTS } from '../src/scene/gearbox/sequential-parts.ts';
 import { SequentialModel } from '../src/scene/gearbox/sequential-model.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -46,7 +47,7 @@ describe('the dog box model', () => {
     model.group.traverse((o) => {
       if (o.userData.part) keys.add(o.userData.part as string);
     });
-    for (const key of keys) expect(SEQUENTIAL_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(SEQUENTIAL_PARTS, key), key).toBeDefined();
     for (const view of ['solid', 'xray', 'mechanism'] as const) {
       model.setView(view);
       const stats = model.drawStats();
@@ -64,7 +65,7 @@ describe('the dog box model', () => {
     car.group.traverse((o) => {
       if (o.userData.part) keys.add(o.userData.part as string);
     });
-    for (const key of keys) expect(SEQUENTIAL_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(SEQUENTIAL_PARTS, key), key).toBeDefined();
     for (const bike of ['gbx-seq-sprocket', 'gbx-seq-chain', 'gbx-seq-primary', 'gbx-seq-crank', 'gbx-seq-clutch', 'gbx-seq-countershaft', 'gbx-seq-case']) expect(keys.has(bike), bike).toBe(false);
     expect([...keys].filter((k) => k === 'gbx-seq-output' || k === 'gbx-seq-gearcase').sort()).toEqual(['gbx-seq-gearcase', 'gbx-seq-output']);
     expect(() => car.update({ angles: new Float64Array(box.members.length).fill(0.3), crank: 1, drum: 2.5, glow: 1, path: '2' })).not.toThrow();

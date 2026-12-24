@@ -13,6 +13,7 @@ import { tag } from '../model-types.ts';
 import type { AxleSpec } from '../../suspension/spec.ts';
 import { slab } from './geometry.ts';
 import { towerTop } from './axle-model.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** Sizes of the drawing, m. */
 const SECTION = {
@@ -37,7 +38,7 @@ export function sectionTopM(spec: AxleSpec, tyreRadiusM: number): number {
 }
 
 /** The glass slice of the body round an axle; `part` is its card's key. */
-export function bodySection(spec: AxleSpec, tyreRadiusM: number, tyreWidthM: number, part: string): THREE.Mesh {
+export function bodySection(spec: AxleSpec, tyreRadiusM: number, tyreWidthM: number, part: PartKey): THREE.Mesh {
   const [, yc, wz] = spec.wheelCentre;
   const yIn = yc - tyreWidthM / 2 - SECTION.innerGapM;
   const yOut = yc + tyreWidthM / 2 + SECTION.outerGapM;

@@ -18,6 +18,8 @@ import type { CarBody } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { raceOf, shortOf100, type Race } from '../race.ts';
 import { num, pct, TIE_S } from '../words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { Metres, Seconds } from '../../../shared/units.ts';
 
 export type LaunchSurface = 'dry' | 'snow';
 
@@ -39,7 +41,7 @@ export function variantsToM(race: Race): number {
 const VARIANTS: readonly LaunchLane[] = ['fwd', 'rwd', 'ideal'];
 
 /** The race of the scene: the car's own drive first, then the variants it has not. */
-export function launchRaceOf(carId: string, surface: LaunchSurface, setup: Pick<DrivelineSetup, 'cgHeightM' | 'frontShare'>): Race {
+export function launchRaceOf(carId: BodyCarId, surface: LaunchSurface, setup: Pick<DrivelineSetup, 'cgHeightM' | 'frontShare'>): Race {
   const race = raceOf(carId, { surface, cgHeightM: setup.cgHeightM, frontShare: setup.frontShare });
   const lanes = [race.own, ...VARIANTS.filter((lane) => lane !== race.own)];
   return { ...race, lanes: lanes.map((lane) => race.lanes.find((l) => l.lane === lane)!) };
@@ -109,7 +111,7 @@ const LOOK_S = 1;
 
 /** How much of the weight the front axle keeps in the launch, against rest. */
 export function transferText(race: Race, runs: RaceRuns): string {
-  const m = runs.runs[0]!.at(LOOK_S, newLaunchMoment());
+  const m = runs.runs[0]!.at(Seconds(LOOK_S), newLaunchMoment());
   return t('Розгін переносить вагу назад: за секунду після старту на передній осі {n} % ваги, а в спокої {rest} %.', { n: pct(m.loadF / (m.loadF + m.loadR)), rest: pct(race.car.frontShare) });
 }
 
@@ -149,7 +151,7 @@ export function motorsText(race: Race): string {
 
 /** Who sets the split off the line: the motors by their size while both give all they have, the program once a tyre slips. */
 const fullText = (runs: RaceRuns): string =>
-  runs.runs[0]!.at(LOOK_S, newLaunchMoment()).onLimit
+  runs.runs[0]!.at(Seconds(LOOK_S), newLaunchMoment()).onLimit
     ? t('Одна з осей уже на межі шин, і програма притримує її мотор.')
     : t('Шини мають запас, і обидва мотори дають увесь момент, тож скільки тягне кожна вісь, тут вирішує розмір мотора, а не програма.');
 
@@ -205,7 +207,7 @@ const OWNER: LaunchStep = {
   }),
 };
 
-export const launchSteps = (carId: string): readonly LaunchStep[] => (electricCarById(carId) ? MOTOR_STEPS : carId === OWNER_CAR ? [...STEPS, OWNER] : STEPS);
+export const launchSteps = (carId: BodyCarId): readonly LaunchStep[] => (electricCarById(carId) ? MOTOR_STEPS : carId === OWNER_CAR ? [...STEPS, OWNER] : STEPS);
 
 /** Where a car's own setup starts, for a race without a page. */
-export const stockFigures = (car: CarBody): Pick<DrivelineSetup, 'cgHeightM' | 'frontShare'> => ({ cgHeightM: cgHeightOf(car).m, frontShare: car.body.frontShare });
+export const stockFigures = (car: CarBody): Pick<DrivelineSetup, 'cgHeightM' | 'frontShare'> => ({ cgHeightM: Metres(cgHeightOf(car).m), frontShare: car.body.frontShare });

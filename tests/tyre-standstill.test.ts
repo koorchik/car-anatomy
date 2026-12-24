@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { ELECTRIC_CARS } from '../src/data/electric-cars.ts';
+import { Metres, MetresPerS, Newtons, Radians, Seconds, WheelRadPerS } from '../src/shared/units.ts';
 import type { CarBody } from '../src/vehicle/car.ts';
 import { SURFACE_IDS, SURFACE_MU } from '../src/vehicle/surface.ts';
 import { newTyreForces, newTyreState, staticWheelLoadN, stepTyre, tyreFor } from '../src/vehicle/tyre.ts';
@@ -25,7 +26,7 @@ describe.each(SURFACE_IDS)('on %s', (ground) => {
           let most = 0;
           // Turned ever faster from rest: 0.5 m/s of sliding at the end.
           for (let t = 0; t < 3; t += DT) {
-            stepTyre(tyre, 'left', state, (way * 0.5 * (t / 3) ** 2) / RADIUS, RADIUS, 0, 0, load * staticWheelLoadN(car), 0, mu, DT, o);
+            stepTyre(tyre, 'left', state, WheelRadPerS((way * 0.5 * (t / 3) ** 2) / RADIUS), Metres(RADIUS), MetresPerS(0), MetresPerS(0), Newtons(load * staticWheelLoadN(car)), Radians(0), mu, Seconds(DT), o);
             most = Math.max(most, Math.abs(o.fx) / o.dx);
           }
           expect(most, what).toBeLessThanOrEqual(1 + 1e-9);
@@ -42,7 +43,7 @@ describe.each(SURFACE_IDS)('on %s', (ground) => {
       for (const v of [0.1, 0.5, 1, 2, 3, 5]) {
         const [state, o] = [newTyreState(), newTyreForces()];
         // The tread runs at twice the car's speed.
-        for (let t = 0; t < 2; t += DT) stepTyre(tyre, 'left', state, (2 * v) / RADIUS, RADIUS, v, 0, staticWheelLoadN(car), 0, mu, DT, o);
+        for (let t = 0; t < 2; t += DT) stepTyre(tyre, 'left', state, WheelRadPerS((2 * v) / RADIUS), Metres(RADIUS), MetresPerS(v), MetresPerS(0), staticWheelLoadN(car), Radians(0), mu, Seconds(DT), o);
         expect(o.fx / o.dx, `${car.id} at ${v} m/s`).toBeGreaterThan(0.5);
         expect(o.fx / o.dx, `${car.id} at ${v} m/s`).toBeLessThan(1.02);
       }

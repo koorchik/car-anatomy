@@ -43,7 +43,7 @@ const HOLDS_WHEEL: ReadonlyArray<readonly [readonly string[], PartInfo]> = [
   [['rack'], { name: t('Рульова рейка'), text: t('Кермо рухає її вбік, а вона через тяги повертає колеса.') }],
 ];
 
-export const HOW_PARTS: PartDictionary = {
+export const HOW_PARTS = {
   liner: { name: t('Циліндр'), text: t('Металева труба, у якій ходить поршень.') },
   gas: { name: t('Газ у циліндрі'), text: t('Повітря з бензином, а після іскри розжарений газ. Колір показує, що з ним зараз.') },
   piston: { name: t('Поршень'), text: t('Газ штовхає його, а він через шатун крутить колінвал.') },
@@ -138,4 +138,4 @@ export const HOW_PARTS: PartDictionary = {
   'car.intercooler': { name: t('Охолоджувач повітря'), text: t('Остуджує повітря від турбіни, щоб у циліндри його вмістилося більше.') },
   ...both(['car.fuel-tank', 'car.fuel-tank-front'], { name: t('Паливний бак'), text: t('Тут запас бензину, а насос усередині жене його до двигуна.') }),
   'car.fuel-line': { name: t('Паливна трубка'), text: t('Веде бензин із бака до двигуна.') },
-};
+} satisfies PartDictionary;

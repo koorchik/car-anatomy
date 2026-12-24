@@ -4,8 +4,8 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { G } from '../../shared/units.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
-import { G } from '../../vehicle/constants.ts';
 
 const BONE = '#ece6d6';
 const DIM = 'rgba(236, 230, 214, 0.55)';

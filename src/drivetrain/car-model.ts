@@ -5,6 +5,7 @@
 // file imports no text data (tests/worklet-imports.test.ts).
 
 import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import type { Kilograms, KilogramSquareMetres, Metres, WheelRadPerS } from '../shared/units.ts';
 import { drivingMassKg, tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { longitudinalOf, tyreFor, type Tyre } from '../vehicle/tyre.ts';
@@ -114,7 +115,7 @@ export function dctControlSpecOf(cd: Pick<CarDrive, 'box' | 'gears' | 'map' | 'l
     reverse: gear({ name: reverse.name, ratio: reverse.ratio!, ...gearParts(box, reverse) }),
     basket: memberIndex(core, input),
     output: memberIndex(core, box.spec.output),
-    engineInertia: cd.map.inertia + cd.launch.damper.inertia + core.inertia[core.members.indexOf(DISC_HUB_MEMBER)]! + box.inertia[box.members.indexOf(input)]!,
+    engineInertia: (cd.map.inertia + cd.launch.damper.inertia + core.inertia[core.members.indexOf(DISC_HUB_MEMBER)]! + box.inertia[box.members.indexOf(input)]!) as KilogramSquareMetres,
     sleeveN: DCT_SLEEVE_N,
   };
 }
@@ -166,10 +167,10 @@ export function carDriveOf(records: CarDriveRecords, o: CarDriveOptions = {}): C
   if (prop && o.propshaft !== false) {
     if (points.length < 2) throw new Error(`${carId}: a propshaft needs its points`);
     const length = pathLength(points);
-    const tube = tubeTorsion(prop.tubeOuterMm, prop.tubeWallMm, length);
+    const tube = tubeTorsion(prop.tubeOuterMm, prop.tubeWallMm, length as Metres);
     propshaft = {
       stiffness: prop.couplingNmPerRad === null ? tube : seriesStiffness(tube, prop.couplingNmPerRad),
-      inertia: tubeInertia(prop.tubeOuterMm, prop.tubeWallMm, length) + 2 * PROPSHAFT_FITTINGS,
+      inertia: (tubeInertia(prop.tubeOuterMm, prop.tubeWallMm, length as Metres) + 2 * PROPSHAFT_FITTINGS) as KilogramSquareMetres,
     };
   }
   const driven: [number, number] = car.drive === 'fwd' ? [FL, FR] : [RL, RR];
@@ -228,7 +229,7 @@ export function modalCore(cd: CarDrive): DrivetrainCore {
   const wheelOf = (slot: number | undefined) => (slot === l ? WHEEL_LEFT : slot === r ? WHEEL_RIGHT : null);
   const draft: CoreDraft = {
     ...base,
-    members: [...base.members, { id: WHEEL_LEFT, inertia: cd.wheelInertia[l]! + body * rd * rd }, { id: WHEEL_RIGHT, inertia: cd.wheelInertia[r]! }],
+    members: [...base.members, { id: WHEEL_LEFT, inertia: (cd.wheelInertia[l]! + body * rd * rd) as KilogramSquareMetres }, { id: WHEEL_RIGHT, inertia: cd.wheelInertia[r]! as KilogramSquareMetres }],
     links: [...base.links, [[WHEEL_LEFT, 1], [WHEEL_RIGHT, -1]]],
     springs: base.springs.map((s) => (s.anchor === undefined ? s : { id: s.id, a: s.a, b: wheelOf(s.anchor), stiffness: s.stiffness, damping: s.damping })),
   };
@@ -240,7 +241,7 @@ export function modalCore(cd: CarDrive): DrivetrainCore {
  * and the tyres taken as rigid: the motion modalCore leaves, read back by coordinate id. For a box whose members the
  * plain list of setRolling (runs.ts) does not name, a dual-clutch box's two input shafts and free loose gears.
  */
-export function rollingSpeeds(cd: CarDrive, locked: string[], wheel: number): Float64Array {
+export function rollingSpeeds(cd: CarDrive, locked: string[], wheel: WheelRadPerS): Float64Array {
   const core = modalCore(cd);
   const { n, P } = core;
   const rows: Matrix = [
@@ -270,7 +271,7 @@ export function rollingSpeeds(cd: CarDrive, locked: string[], wheel: number): Fl
  * Mass at the tyres of everything that moves as one with these elements locked and these members held, the springs
  * taken as rigid, kg: 2·(kinetic energy) at 1 m/s. The rigid motion must be the only one left.
  */
-export function rigidMass(cd: { radius: ArrayLike<number>; driven: readonly number[] }, core: DrivetrainCore, locked: string[], held: string[] = []): number {
+export function rigidMass(cd: { radius: ArrayLike<number>; driven: readonly number[] }, core: DrivetrainCore, locked: string[], held: string[] = []): Kilograms {
   const { n, P } = core;
   const rows: Matrix = [
     ...locked.map((id) => Array.from(core.elements.rows.subarray(core.elements.ids.indexOf(id) * n, (core.elements.ids.indexOf(id) + 1) * n))),
@@ -287,7 +288,7 @@ export function rigidMass(cd: { radius: ArrayLike<number>; driven: readonly numb
   let e = 0;
   for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) e += v[a]! * core.mass[a * n + b]! * v[b]!;
   const speed = ww * cd.radius[cd.driven[0]!]!;
-  return e / (speed * speed);
+  return (e / (speed * speed)) as Kilograms;
 }
 
 export { CLUTCH, CRANK, DAMPER, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, PROPSHAFT };

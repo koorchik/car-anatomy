@@ -17,9 +17,12 @@
 // spur teeth, the sets' places along the axis and where each plate pack sits.
 
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import type { PlanetaryDesc, PlanetarySetDesc } from '../../drivetrain/layouts/planetary.ts';
 import { statedOf } from '../../shared/stated.ts';
+import type { Plain } from '../../shared/units.ts';
 import { STATED } from '../stated/gearboxes.ts';
+import type { GearboxId } from '../ids.ts';
 
 /** Sun and ring teeth of sets 1–4, and the planets per set. */
 export type Zf8hpTeeth = [[number, number, number], [number, number, number], [number, number, number], [number, number, number]];
@@ -43,8 +46,8 @@ export const ZF8HP_GEARS: PlanetaryDesc['gears'] = [
 ];
 
 /** The 8HP's description with these teeth. */
-export function zf8hpDesc(id: string, teeth: Zf8hpTeeth): PlanetaryDesc {
-  const sets: PlanetarySetDesc[] = teeth.map(([sun, ring, planets], i) => ({ sun, ring, planets, module: MODULE, faceWidth: FACE[i]!, z: SET_Z[i]! }));
+export function zf8hpDesc(id: string, teeth: Zf8hpTeeth): Plain<PlanetaryDesc> {
+  const sets: Plain<PlanetarySetDesc>[] = teeth.map(([sun, ring, planets], i) => ({ sun, ring, planets, module: MODULE, faceWidth: FACE[i]!, z: SET_Z[i]! }));
   return {
     id,
     pressureAngle: 20,
@@ -74,7 +77,7 @@ export function zf8hpDesc(id: string, teeth: Zf8hpTeeth): PlanetaryDesc {
   };
 }
 
-const record = (id: string, name: string, teeth: Zf8hpTeeth, ratios: number[], reverse: number, ratedTorqueNm: number | null): GearboxRecord => ({
+const record = (id: GearboxId, name: string, teeth: Zf8hpTeeth, ratios: number[], reverse: number, ratedTorqueNm: number | null): GearboxRecord => defineGearbox({
   id,
   name,
   car: null,

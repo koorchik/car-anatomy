@@ -18,11 +18,11 @@ import type { BrakeSpec } from '../brakes/spec.ts';
 import { NO_SPLIT_CONTROL, splitElectronicsOf, type SplitChoice } from '../brakes/split.ts';
 import { Kg, Ms, RadS, type Kmh, type M, type Ms2, type N, type S } from '../brakes/units.ts';
 import { ColdBrakes, SplitBrakes } from '../brakes/wheel-brakes.ts';
+import { G, Metres } from '../shared/units.ts';
 import { catalogueEntry, shodChassis } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures } from '../suspension-designer/page-cars.ts';
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
-import { G } from '../vehicle/constants.ts';
 import { SURFACE_PLOUGH, type SurfaceId } from '../vehicle/surface.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
@@ -34,10 +34,11 @@ import { CAR_LIST, carById } from './cars.ts';
 import { cgHeightOf } from './drive-layouts.ts';
 import { ELECTRIC_CARS, electricCarById } from './electric-cars.ts';
 import { electricChassis } from './electric-chassis.ts';
+import type { BodyCarId } from './ids.ts';
 
 export interface StopRequest {
   /** Shared car id, of a car with a brake record, or any with a chassis when `spec` brings the brakes. */
-  car: string;
+  car: BodyCarId;
   /** Another of the record's brakes (BrakeOption.id). */
   option?: string;
   /** Brakes of a panel in place of the car's: `option` is then not read. */
@@ -80,7 +81,7 @@ const chassisMade = new Map<string, Chassis>();
 function standIn(id: string): ChassisDesign | null {
   const car = id === 'luaz-969m' ? carById(id) : undefined;
   if (!car) return null;
-  return figuresDesign(recordFigures({ ...car, body: { ...car.body, cgHeightM: cgHeightOf(car).m } }, ['trailing-arm', 'trailing-arm']));
+  return figuresDesign(recordFigures({ ...car, body: { ...car.body, cgHeightM: Metres(cgHeightOf(car).m) } }, ['trailing-arm', 'trailing-arm']));
 }
 
 /** Mass and front share with a load over the rear axle at the height of the car's own centre of mass (withRearLoad). */
@@ -120,10 +121,10 @@ const TO_LOCK_FROM = 0.98;
 const plainLines = (spec: BrakeSpec): Hydraulics => new Hydraulics({ ...spec, booster: { kind: 'none' }, rearLimiter: null });
 
 /** The width of the front tyres, which cross a line on the road first. */
-export const patchWidthM = (id: string): M => (parseTyreSize(carBodyById(id)!.tyre.size).widthMm / 1000) as M;
+export const patchWidthM = (id: BodyCarId): M => (parseTyreSize(carBodyById(id)!.tyre.size).widthMm / 1000) as M;
 
 /** The brakes of a car's record, or another of its options. */
-function specOf(car: string, id: string | undefined): BrakeSpec {
+function specOf(car: BodyCarId, id: string | undefined): BrakeSpec {
   const record = brakesOf(car);
   if (!record) throw new Error(`${car}: no record of its brakes`);
   const option = id === undefined ? record : record.options.find((o) => o.id === id);

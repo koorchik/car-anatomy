@@ -19,12 +19,12 @@
 // the years and the clearance, 202 mm, are its data sheet's of a car on air suspension, which does not say for which one
 // the 202 mm is. The rest is estimated: the overhangs and the side profile.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'porsche-macan-95b',
   name: 'Porsche Macan 2.0 (95B)',
   years: '2021-2024',
@@ -51,4 +51,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 232, vmaxLimited: false, vmaxGear: null, zeroTo100S: 6.4, quicker: { mode: 'Sport Plus', zeroTo100S: 6.2 } },
   ...statedOf(STATED, 'porsche-macan-95b'),
-};
+});

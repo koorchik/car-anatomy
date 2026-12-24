@@ -5,6 +5,7 @@
 
 import type { Driveline } from '../drivetrain/driveline-record.ts';
 import { FINAL_DRIVE_EFFICIENCY, REDUCTION_MESHES } from '../drivetrain/mesh-efficiency.ts';
+import { Newtons, Watts } from '../shared/units.ts';
 import { tyreRadiiM, type CarBody } from '../vehicle/car.ts';
 import type { LaneDrive, LaunchLane } from './launch-bound.ts';
 
@@ -16,12 +17,12 @@ export function electricLanes(car: CarBody, driveline: Driveline | undefined): P
   const of = (axle: 'front' | 'rear'): LaneDrive => {
     const motor = motors[axle];
     const drive = driveline[axle];
-    if (!motor || !drive) return { thrustN: 0, powerW: 0 };
+    if (!motor || !drive) return { thrustN: Newtons(0), powerW: Watts(0) };
     const efficiency = FINAL_DRIVE_EFFICIENCY[drive.finalDrive.kind] ** REDUCTION_MESHES;
-    return { thrustN: (motor.maxNm * drive.finalDrive.ratio * efficiency) / radii[axle], powerW: 1000 * motor.maxKw * efficiency };
+    return { thrustN: Newtons((motor.maxNm * drive.finalDrive.ratio * efficiency) / radii[axle]), powerW: Watts(1000 * motor.maxKw * efficiency) };
   };
   const [fwd, rwd] = [of('front'), of('rear')];
-  const both = { thrustN: fwd.thrustN + rwd.thrustN, powerW: fwd.powerW + rwd.powerW };
+  const both = { thrustN: Newtons(fwd.thrustN + rwd.thrustN), powerW: Watts(fwd.powerW + rwd.powerW) };
   return { fwd, rwd, ideal: both, split: both };
 }
 

@@ -4,7 +4,6 @@
 
 import { idealFrontShare } from '../brakes/balance.ts';
 import { forceShare } from '../brakes/force-share.ts';
-import { M } from '../brakes/units.ts';
 import { brakeCarOf } from '../data/brake-cars.ts';
 import { BRAKE_RECORDS, brakesOf } from '../data/brake-records.ts';
 import { carBodyById } from '../data/car-bodies.ts';
@@ -14,6 +13,7 @@ import { factoryBrakes } from './defaults.ts';
 import { axleOf, DISC_KEYS, suffixed, type AxleEnd, type AxleParams, type BrakeDesign } from './design.ts';
 import { editBrakes, onDonor } from './edit.ts';
 import { brakesToSpec, designFromSpec } from './to-spec.ts';
+import type { BodyCarId } from '../data/ids.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const LUAZ = 'luaz-969m';
@@ -25,14 +25,14 @@ export interface BrakePreset {
   readonly id: string;
   /** 'factory' for the brakes of a record; 'idea' for one nobody built. */
   readonly kind: 'factory' | 'idea';
-  readonly car: string;
+  readonly car: BodyCarId;
   /** The record's option (BrakeOption.id), null for the brakes its car wears here. */
   readonly option: string | null;
   readonly design: BrakeDesign;
 }
 
 /** The brakes of a record's option as a design. */
-export const optionBrakes = (car: string, option: string): BrakeDesign => {
+export const optionBrakes = (car: BodyCarId, option: string): BrakeDesign => {
   const spec = brakesOf(car)?.options.find((o) => o.id === option)?.spec;
   if (!spec) throw new Error(`${car} has no brakes ${option}`);
   return resolveBrakes(designFromSpec(spec, factoryBrakes(car)));
@@ -41,7 +41,7 @@ export const optionBrakes = (car: string, option: string): BrakeDesign => {
 /** β of a design on its donor, with a light foot. */
 export function shareOf(d: BrakeDesign): number {
   const { front, rear } = tyreRadiiM(carBodyById(d.car)!);
-  return forceShare(brakesToSpec(d), { front: M(front), rear: M(rear) });
+  return forceShare(brakesToSpec(d), { front, rear });
 }
 
 /** The design with rear pistons, or a drum's cylinder, that give the front axle a share of the force: the torque goes with the square of the bore. */

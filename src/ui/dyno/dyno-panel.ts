@@ -3,7 +3,7 @@
 // reads what the dyno's software would see.
 
 import type { Drive, DriveSnapshot } from '../../audio/drive.ts';
-import type { Design } from '../../designer/design.ts';
+import type { Design, PublishedFigures } from '../../designer/design.ts';
 import type { Performance } from '../../designer/physics.ts';
 import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
 import { absorberMax, DynoLoad, freePedalFor, holdRange, sizeAbsorber, sweepEndRpm, sweepStartRpm, type AbsorberKind, type DynoCommand, type DynoSpec } from '../../engine/dyno-load.ts';
@@ -13,10 +13,11 @@ import { PEDAL_TOP_SPEED } from '../../engine/sim.ts';
 import { DynoRig } from '../../scene/dyno-rig.ts';
 import type { EngineModel, ViewMode } from '../../scene/model-types.ts';
 import type * as THREE from 'three';
-import { HP_PER_KW, powerKw, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import { powerKw, type EngineTorqueMap } from '../../engine/torque-map.ts';
 import { registerLoad } from '../../engine/load-registry.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
+import { CrankNm, CrankRpm, HP_PER_KW, RpmPerS } from '../../shared/units.ts';
 import type { RunStore } from '../../shell/section.ts';
 import { RpmChart, type ChartSeries } from '../designer/chart.ts';
 import { publishedText } from '../published.ts';
@@ -425,9 +426,9 @@ export class DynoPanel {
     if (!this.spec || !this.engine) return;
     if (this.listening) {
       const s = this.engine.spec;
-      this.command({ kind: 'dyno', action: 'free', pedal: freePedalFor(this.holdRpm, s.idleRpm, s.redlineRpm, PEDAL_TOP_SPEED) });
+      this.command({ kind: 'dyno', action: 'free', pedal: freePedalFor(CrankRpm(this.holdRpm), s.idleRpm, s.redlineRpm, PEDAL_TOP_SPEED) });
     } else {
-      this.command({ kind: 'dyno', action: 'hold', rpm: this.holdRpm, throttle: null, keep: true });
+      this.command({ kind: 'dyno', action: 'hold', rpm: CrankRpm(this.holdRpm), throttle: null, keep: true });
     }
   }
 
@@ -525,7 +526,7 @@ export class DynoPanel {
     const to = sweepEndRpm(this.spec);
     this.listening = false;
     this.beginRun(this.map, 'sweep', this.rate, 1, from + Math.max(200, 0.4 * this.rate));
-    this.command({ kind: 'dyno', action: 'sweep', fromRpm: from, toRpm: to, rate: this.rate, throttle: 1 });
+    this.command({ kind: 'dyno', action: 'sweep', fromRpm: from, toRpm: to, rate: RpmPerS(this.rate), throttle: 1 });
     this.sweeping = true;
     this.sweepSeenRamp = false;
     this.refreshControls();
@@ -681,7 +682,7 @@ export class DynoPanel {
     this.powerChart.setFrame({ xMax, yMax: topHp * 1.1 });
   }
 
-  private publishedForDesigner(): { powerHp: number; powerRpm: number | null; torqueNm: number | null; torqueRpm: number | null } | null {
+  private publishedForDesigner(): PublishedFigures | null {
     return this.source.kind === 'designer' ? (this.source.design.factory?.published ?? null) : null;
   }
 
@@ -726,7 +727,7 @@ export class DynoPanel {
     const rpm = this.shown.rpm;
     // An absorber only brakes. While the engine slows, the inertia term alone would show a negative engine torque.
     const nm = Math.max(0, this.shown.nm);
-    const kw = powerKw(nm, rpm);
+    const kw = powerKw(CrankNm(nm), CrankRpm(rpm));
     const hp = kw * HP_PER_KW;
     this.$('rpm').textContent = rpmText(rpm);
     this.$('nm').textContent = num(nm);
@@ -740,7 +741,7 @@ export class DynoPanel {
     // The load cell holds the absorber's casing, and the heat goes into its water: both are the absorber's torque alone.
     const absorberNm = Math.max(0, this.shown.absorber);
     const force = absorberNm / ARM_M;
-    const heatKw = powerKw(absorberNm, rpm);
+    const heatKw = powerKw(CrankNm(absorberNm), CrankRpm(rpm));
     const kettles = Math.round(heatKw / KETTLE_KW);
     const n = num(kettles);
     this.$('feel').textContent = t('Датчик: {n} Н ({kg} кг) на важелі {arm} м. Тепло у воду: {kw} кВт, як {kettles}; на {rise} °C нагріву це {litres} л/хв.', {
@@ -901,7 +902,7 @@ export class DynoPanel {
           j: num(spec.inertia, 3),
         })
       : '';
-    const max = spec ? absorberMax(spec, Math.max(1, this.holdRpm)) : 0;
+    const max = spec ? absorberMax(spec, CrankRpm(Math.max(1, this.holdRpm))) : 0;
     const paragraphs = [
       t('Двигун крутить ротор гальма. Корпус гальма підвішено на опорах, і момент, з яким ротор тягне його за собою, тримає тензодатчик на важелі. Це і є виміряний момент. Потужність стенд не міряє, а рахує: P = M × n ÷ 9549, у кіловатах, а 1 к.с. дорівнює 0,7355 кВт.'),
       t('Вихрострумове гальмо: у роторі, що обертається в полі котушок, виникають вихрові струми й гальмують його. Струм котушок змінюється за десяті частки секунди, тому стенд швидко тримає задані оберти. Крутити двигун таке гальмо не вміє, лише гальмує. На дуже низьких обертах сили в нього мало, далі межу ставить найбільший момент, а ще вище найбільша потужність, яку встигає відвести охолодна вода.'),

@@ -4,13 +4,14 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { pageCar, suspensionPage, SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { stateOf } from '../src/shared/state.ts';
+import { Degrees, G, Gravities, MetresPerS2, Milliseconds, RAD_PER_DEG, Seconds } from '../src/shared/units.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { handlingBaseDesign, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { CirclePath, PathFollower, SpeedController } from '../src/suspension/driver.ts';
 import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, type LinearTyres } from '../src/suspension/free-car.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
-import { G } from '../src/suspension/forces.ts';
 import { runSkidpad, SAMPLE_EVERY_S, SkidpadRun, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { settle } from '../src/suspension/statics.ts';
 import { withAxle } from '../src/suspension-designer/design.ts';
@@ -21,7 +22,6 @@ import {
   GM_DO_BRASIL_1_SHARES, UndersteerBreakdown, UNDERSTEER_TERMS, type UndersteerBreakdownResult,
 } from '../src/suspension/understeer-breakdown.ts';
 
-const DEG = Math.PI / 180;
 const rwd = rollChassis(rollSpec(TYPICAL_RWD, null));
 const hotHatch = rollChassis(rollSpec(ROLL_HOT_HATCH, null));
 /** The semi-trailing page's E30: rear arms whose side-view lines are steep, so a force along the road that is put
@@ -34,15 +34,15 @@ const LINEAR: LinearTyres = { cornering: [55000, 75000], longitudinal: 120000 };
 const skidpads = new Map<string, ReturnType<typeof runSkidpad>>();
 const skidpad = (name: 'rwd' | 'hot hatch' | 'e30', dt = 0.001) => {
   const key = `${name} ${dt}`;
-  if (!skidpads.has(key)) skidpads.set(key, runSkidpad(name === 'rwd' ? rwd : name === 'e30' ? e30 : hotHatch, { dt }));
+  if (!skidpads.has(key)) skidpads.set(key, runSkidpad(name === 'rwd' ? rwd : name === 'e30' ? e30 : hotHatch, { dt: Seconds(dt) }));
   return skidpads.get(key)!;
 };
 
 describe('the linear limit', () => {
   it('has the understeer gradient of the bicycle model, W_f/C_f − W_r/C_r', () => {
-    const { result } = runSkidpad(rwd, { car: { linear: LINEAR }, maxG: 0.5 });
+    const { result } = runSkidpad(rwd, { car: { linear: LINEAR }, maxG: Gravities(0.5) });
     const k = bicycleModel(rwd, LINEAR, 20).gradient;
-    expect(k).toBeGreaterThan(0.5 * DEG);
+    expect(k).toBeGreaterThan(0.5 * RAD_PER_DEG);
     expect(result.gradient / k).toBeGreaterThan(0.95);
     expect(result.gradient / k).toBeLessThan(1.05);
     // The understeer angle starts from nothing: δ = L/R + K·a_y.
@@ -64,7 +64,7 @@ describe('the linear limit', () => {
     const { a, b } = rwd;
     const cf = 2 * LINEAR.cornering[0];
     const cr = 2 * LINEAR.cornering[1];
-    const steer = 0.5 * DEG;
+    const steer = 0.5 * RAD_PER_DEG;
     const dt = 0.001;
     let v = 0;
     let r = 0;
@@ -108,7 +108,7 @@ describe('the skidpad', () => {
       const { result } = skidpad(name);
       const chassis = name === 'rwd' ? rwd : hotHatch;
       expect(result.gradient).toBeGreaterThan(0);
-      expect(result.gradient).toBeLessThan(6 * DEG);
+      expect(result.gradient).toBeLessThan(6 * RAD_PER_DEG);
       expect(result.end === 'wide' || result.end === 'spin').toBe(true);
       // The limit is below the steady estimate of the designer, which takes each axle's peak side force with nothing
       // asked of the tyres along the road: on the skidpad they also drive the car against the cornering drag.
@@ -137,7 +137,7 @@ describe('the skidpad', () => {
     for (const page of SUSPENSION_PAGES) {
       for (const car of page.cars) {
         const chassis = rollChassis(rollSpec(car.design, car.link.car));
-        const { run } = runSkidpad(chassis, { maxG: 0.5 });
+        const { run } = runSkidpad(chassis, { maxG: Gravities(0.5) });
         const tr = run.trace;
         let worst = 0;
         let least = Infinity;
@@ -172,7 +172,7 @@ describe('the skidpad', () => {
     const { run } = skidpad('rwd');
     const tr = run.trace;
     const k = Array.from(tr.ay.subarray(0, tr.n)).findIndex((a) => a > 0.4 * G);
-    const s = settle(rwd, tr.ay[k]!);
+    const s = settle(rwd, MetresPerS2(tr.ay[k]!));
     expect(tr.roll[k]! / s.roll).toBeGreaterThan(0.95);
     expect(tr.roll[k]! / s.roll).toBeLessThan(1.05);
     // Each axle's lateral load transfer; the loads themselves differ by the fore-aft transfer of the drive the free car
@@ -197,15 +197,15 @@ describe('the skidpad', () => {
   it('steers the rear wheels as the share asks', () => {
     // Rear wheels turned with the front ones (in phase) take understeer in; against them, oversteer.
     const base = skidpad('rwd').result.gradient;
-    const inPhase = runSkidpad(rwd, { car: { rearSteerShare: 0.1 }, maxG: 0.45 }).result.gradient;
-    const against = runSkidpad(rwd, { car: { rearSteerShare: -0.1 }, maxG: 0.45 }).result.gradient;
+    const inPhase = runSkidpad(rwd, { car: { rearSteerShare: 0.1 }, maxG: Gravities(0.45) }).result.gradient;
+    const against = runSkidpad(rwd, { car: { rearSteerShare: -0.1 }, maxG: Gravities(0.45) }).result.gradient;
     expect(inPhase).toBeGreaterThan(base);
     expect(against).toBeLessThan(base);
   });
 
   it('is computed in portions that give the same run', () => {
     const run = new SkidpadRun(rwd);
-    while (!run.advance(0.5));
+    while (!run.advance(Milliseconds(0.5)));
     const whole = skidpad('rwd').run;
     expect(run.trace.n).toBe(whole.trace.n);
     expect(run.result()).toEqual(whole.result());
@@ -274,7 +274,7 @@ describe('the handling scene', () => {
       },
       circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M },
     });
-    const frame = newHandlingFrame(steadyRoll(rwd, 0.5 * G)!);
+    const frame = newHandlingFrame(steadyRoll(rwd, MetresPerS2(0.5 * G))!);
     frame.x = 12;
     frame.y = 3;
     frame.yaw = 0.4;
@@ -332,7 +332,7 @@ describe('the handling scene', () => {
           },
           circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M },
         });
-        model.update(newHandlingFrame(steadyRoll(chassis, 0.5 * G)!));
+        model.update(newHandlingFrame(steadyRoll(chassis, MetresPerS2(0.5 * G))!));
         const bad: string[] = [];
         model.group.traverse((o) => {
           const position = (o as InstanceType<typeof THREE.Mesh>).geometry?.attributes?.position;
@@ -525,18 +525,14 @@ describe('the moose test, ISO 3888-2 (stage P12b)', () => {
 describe('the ghost (stage P12b)', () => {
   it('drives the same path bit for bit with the same setup', () => {
     // Two simulators with the same inputs give the same states to the last bit: the ghost of setup A is honest.
-    const one = new SkidpadRun(hotHatch, { untilG: 0.5 });
-    const two = new SkidpadRun(hotHatch, { untilG: 0.5 });
+    const one = new SkidpadRun(hotHatch, { untilG: Gravities(0.5) });
+    const two = new SkidpadRun(hotHatch, { untilG: Gravities(0.5) });
     one.finish();
-    while (!two.advance(0.3));
+    while (!two.advance(Milliseconds(0.3)));
     for (const key of ['x', 'y', 'yaw', 'roll', 'steer', 'fz'] as const) {
       expect(two.trace[key].subarray(0, two.trace.n), key).toEqual(one.trace[key].subarray(0, one.trace.n));
     }
-    const s1 = new Float64Array(one.car.snapshotSize());
-    const s2 = new Float64Array(two.car.snapshotSize());
-    one.car.snapshot(s1, 0);
-    two.car.snapshot(s2, 0);
-    expect(s2).toEqual(s1);
+    expect(stateOf(two.car)).toEqual(stateOf(one.car));
   });
 
   it('is drawn where the car is when it has the same setup and the same moment', async () => {
@@ -563,7 +559,7 @@ describe('the ghost (stage P12b)', () => {
     };
     const model = new HandlingModel({ roll, circle: { x: 0, y: SKIDPAD_RADIUS_M, radiusM: SKIDPAD_RADIUS_M } });
     model.setGhostCar(roll);
-    const frame = newHandlingFrame(steadyRoll(rwd, 0.5 * G)!);
+    const frame = newHandlingFrame(steadyRoll(rwd, MetresPerS2(0.5 * G))!);
     frame.x = 31;
     frame.y = -7;
     frame.yaw = 2.2;
@@ -594,7 +590,7 @@ describe('toe drag', () => {
     // A wheel toed in runs at its toe as its slip angle; its side force, turned along the car, holds it back: twice the
     // toe, four times the drag (5 %).
     const drag = (toeDeg: number): number => {
-      const chassis = rollChassis(rollSpec(withAxle(TYPICAL_RWD, 'F', { toeDeg }), null));
+      const chassis = rollChassis(rollSpec(withAxle(TYPICAL_RWD, 'F', { toeDeg: Degrees(toeDeg) }), null));
       const car = freeCarOf(chassis);
       const speed = new SpeedController();
       car.place(0, 0, 0, 25, 0);

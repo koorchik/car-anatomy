@@ -11,7 +11,8 @@ import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import { cgPoint, type Vec3 } from '../src/vehicle/car.ts';
+import { Metres, Millimetres, SCENE_PER_MM } from '../src/shared/units.ts';
+import { carPoint, cgPoint, type Vec3 } from '../src/vehicle/car.ts';
 import { transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { carToEngine, mountMatrix } from '../src/vehicle/mount.ts';
 import { bayOverflow, bodyBox, crankFrontZMm, engineBoxInCar, engineToCar, fitsBay, wheelCentre } from '../src/vehicle/packaging.ts';
@@ -31,8 +32,6 @@ const { ANCILLARY, FuelTankModel } = await import('../src/scene/car/ancillaries.
 const { fuelPlan } = await import('../src/scene/systems/routes-fuel.ts');
 const { systemsOf } = await import('../src/engine/systems-spec.ts');
 
-/** 1 mm in scene units. */
-const MM_SCENE = 0.01;
 const fromScene = (v: THREE.Vector3): Vec3 => [v.z / 10, v.x / 10, v.y / 10];
 const toSceneV = (p: Vec3): THREE.Vector3 => new THREE.Vector3(p[1] * 10, p[2] * 10, p[0] * 10);
 const near = (a: Vec3, b: Vec3, tol: number, label: string): void => {
@@ -46,7 +45,7 @@ const civic = built.get('civic-type-r-fk8')!;
  * stands above the Civic's bay and leaves it nowhere else (packaging.ts), and high enough to come through the bonnet.
  */
 const tallSix = engineById('i6d')!;
-const oversize = new CarAssembly(carInputs('civic-type-r-fk8', buildEngine({ ...tallSix, stroke: tallSix.stroke * 1.3 })));
+const oversize = new CarAssembly(carInputs('civic-type-r-fk8', buildEngine({ ...tallSix, stroke: Millimetres(tallSix.stroke * 1.3) })));
 
 /** The first mesh under `root` with this part key. */
 function partMesh(root: THREE.Object3D, key: string): THREE.Object3D {
@@ -77,7 +76,7 @@ describe('mountMatrix', () => {
   it('turns the engine without mirroring or scaling it, the inverse of carToEngine, and puts its front at crankFront', () => {
     for (const front of MOUNTS) {
       const mount: EngineMount = { axis: front === 'forward' || front === 'rearward' ? 'longitudinal' : 'transverse', front, position: 'front' };
-      const m = new THREE.Matrix4().fromArray(mountMatrix(mount, { crankFront: [0.3, -0.2, 0.45] }, 0.25));
+      const m = new THREE.Matrix4().fromArray(mountMatrix(mount, { crankFront: carPoint(Metres(0.3), Metres(-0.2), Metres(0.45)) }, Metres(0.25)));
       expect(m.determinant(), front).toBeCloseTo(1, 12);
       // A car-frame direction into the engine frame and back through the matrix's turn comes back unchanged.
       const turn = new THREE.Matrix3().setFromMatrix4(m);
@@ -96,11 +95,11 @@ describe('mountMatrix', () => {
 
 describe('the car as the overview assembles it', () => {
   for (const [id, assembly] of built) {
-    const car = CARS[id]!;
+    const car = CARS[id];
 
     it(`${id}: bolts the gearbox's bellhousing to the engine's flywheel plane within 1 mm`, () => {
       const a = assembly.anchors();
-      expect(a.flywheel!.distanceTo(a.bellhousing!)).toBeLessThan(MM_SCENE);
+      expect(a.flywheel!.distanceTo(a.bellhousing!)).toBeLessThan(SCENE_PER_MM);
     });
 
     it(`${id}: draws the engine exactly as large as its page does, with its crank's front end at the record's crankFront`, () => {
@@ -733,7 +732,7 @@ describe('the overview\'s framing', () => {
 });
 
 describe('the bonnet against an engine too tall for the bay', () => {
-  const car = CARS['civic-type-r-fk8']!;
+  const car = CARS['civic-type-r-fk8'];
   const overflow = bayOverflow(car, oversize.engine);
   const shape = oversize.chassisModel.shell!.shape;
 

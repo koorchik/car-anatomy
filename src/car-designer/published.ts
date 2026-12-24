@@ -11,6 +11,7 @@
 
 import { roadLoadRule } from '../vehicle/road-load.ts';
 import type { CarPerformance } from './evaluate.ts';
+import type { CarId } from '../data/ids.ts';
 
 /** @source vehicle/published-bounds */
 export const VMAX_CALIBRATED = 0.02;
@@ -27,7 +28,7 @@ export const ZERO_TO_100_SECTION = 0.25;
  * along the road as the whole car's brakes find there (tyre.ts, tyreFor): before, four of the site's cars ran 14–24 %
  * slower than their makers say. docs/gearbox-model.md describes the protocol.
  */
-export const ZERO_TO_100_EXCEPTIONS: Readonly<Record<string, string>> = {};
+export const ZERO_TO_100_EXCEPTIONS: Readonly<Partial<Record<CarId, string>>> = {};
 
 export interface PublishedRow {
   figure: 'vmax' | 'zeroTo100';

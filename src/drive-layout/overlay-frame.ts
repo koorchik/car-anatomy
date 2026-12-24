@@ -9,6 +9,7 @@
 //
 // No DOM, no three.js, no text.
 
+import { type Joules, type Metres, type NewtonMetres, type NewtonMetresPerRad, type Newtons, type Radians, type SlipRatio, Watts } from '../shared/units.ts';
 import { cgBehindFrontAxleM, drivingMassKg, tyreRadiiM, type CarBody, type Vec3 } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -24,9 +25,9 @@ export interface OverlayShaft {
   id: string;
   /** Its axis as a polyline, a point at each joint. */
   points: readonly Vec3[];
-  radiusM: number;
+  radiusM: Metres;
   /** Stored energy that lights it fully, J. */
-  fullJ: number;
+  fullJ: Joules;
 }
 
 /** A clutch, coupling or lock that can slip: where it stands and the drum the heat is drawn on. */
@@ -35,31 +36,31 @@ export interface OverlayClutch {
   at: Vec3;
   /** Direction of its axis. */
   axis: Vec3;
-  radiusM: number;
-  lengthM: number;
+  radiusM: Metres;
+  lengthM: Metres;
   /** Friction power that lights it fully, W. */
-  fullW: number;
+  fullW: Watts;
 }
 
 /** The car the overlays stand on: what does not change from frame to frame. Pairs are front, rear. */
 export interface OverlayCar {
   /** Where the wheel centres stand along the car, m: 0 and minus the wheelbase, or where a model draws its axles. */
-  axlesXM: readonly [number, number];
-  tracksM: readonly [number, number];
-  radiiM: readonly [number, number];
-  tyreWidthsM: readonly [number, number];
+  axlesXM: readonly [Metres, Metres];
+  tracksM: readonly [Metres, Metres];
+  radiiM: readonly [Metres, Metres];
+  tyreWidthsM: readonly [Metres, Metres];
   /** The centre of mass behind the front axle, m. */
-  cgBehindFrontM: number;
+  cgBehindFrontM: Metres;
   /** Axle loads at rest on the level, N: the ticks of the load bars. */
-  restN: readonly [number, number];
+  restN: readonly [Newtons, Newtons];
   /** Friction power that lights a brake disc fully, W. */
-  brakeFullW: number;
+  brakeFullW: Watts;
   shafts: readonly OverlayShaft[];
   clutches: readonly OverlayClutch[];
 }
 
 /** A hard stop at a front wheel: 1500 kg at 1 g from 100 km/h is 400 kW, some 120 kW on each front disc (illustrative). @source drivetrains/overlay-scale */
-export const BRAKE_FULL_W = 120e3;
+export const BRAKE_FULL_W = Watts(120e3);
 
 /** The overlays' car from the shared record, with the shafts and clutches its driveline has. */
 export function overlayCarOf(car: CarBody, shafts: readonly OverlayShaft[] = [], clutches: readonly OverlayClutch[] = []): OverlayCar {
@@ -67,12 +68,12 @@ export function overlayCarOf(car: CarBody, shafts: readonly OverlayShaft[] = [],
   const radii = tyreRadiiM(car);
   const weight = drivingMassKg(car) * G;
   return {
-    axlesXM: [0, -wheelbaseM],
+    axlesXM: [0 as Metres, (-wheelbaseM) as Metres],
     tracksM: [trackFrontM, trackRearM],
     radiiM: [radii.front, radii.rear],
-    tyreWidthsM: [parseTyreSize(car.tyre.size).widthMm / 1000, parseTyreSize(car.tyre.sizeRear ?? car.tyre.size).widthMm / 1000],
+    tyreWidthsM: [(parseTyreSize(car.tyre.size).widthMm / 1000) as Metres, (parseTyreSize(car.tyre.sizeRear ?? car.tyre.size).widthMm / 1000) as Metres],
     cgBehindFrontM: cgBehindFrontAxleM(car),
-    restN: [weight * frontShare, weight * (1 - frontShare)],
+    restN: [(weight * frontShare) as Newtons, (weight * (1 - frontShare)) as Newtons],
     brakeFullW: BRAKE_FULL_W,
     shafts,
     clutches,
@@ -100,7 +101,7 @@ export interface OverlayFrame {
    * Yaw moment of the wheels' longitudinal forces (driveYawNm), N·m, positive turning the car to the left. Not the total
    * one: in a steady turn the side forces balance it.
    */
-  yawNm: number;
+  yawNm: NewtonMetres;
   /** By shaft of the car: the torque it carries, N·m, and the energy its twist stores, J. */
   shaftNm: Float64Array;
   shaftJ: Float64Array;
@@ -112,7 +113,7 @@ export interface OverlayFrame {
 export function newOverlayFrame(car: Pick<OverlayCar, 'shafts' | 'clutches'>): OverlayFrame {
   const w = (): Float64Array => new Float64Array(WHEELS);
   return {
-    fz: w(), fx: w(), fy: w(), dx: w(), dy: w(), kappa: w(), kappaPeak: w(), locked: new Uint8Array(WHEELS), steer: w(), groundM: w(), brakeW: w(), yawNm: 0,
+    fz: w(), fx: w(), fy: w(), dx: w(), dy: w(), kappa: w(), kappaPeak: w(), locked: new Uint8Array(WHEELS), steer: w(), groundM: w(), brakeW: w(), yawNm: 0 as NewtonMetres,
     shaftNm: new Float64Array(car.shafts.length),
     shaftJ: new Float64Array(car.shafts.length),
     clutchW: new Float64Array(car.clutches.length),
@@ -129,7 +130,7 @@ export const SLIP_NEAR = 0.8;
 export const SLIP_PAST = 1.15;
 
 /** Slip as a share of the slip at the peak; 0 where no peak is known (a wheel off the ground). */
-export const slipShare = (kappa: number, kappaPeak: number): number => (kappaPeak > 0 ? Math.abs(kappa) / kappaPeak : 0);
+export const slipShare = (kappa: SlipRatio, kappaPeak: SlipRatio): number => (kappaPeak > 0 ? Math.abs(kappa) / kappaPeak : 0);
 
 /**
  * Wheel i's state, the one its tyre is coloured by. It is the slip along the wheel alone, against the peak on a straight:
@@ -137,7 +138,7 @@ export const slipShare = (kappa: number, kappaPeak: number): number => (kappaPea
  */
 export function slipState(f: OverlayFrame, i: number): SlipState {
   if (f.locked[i]) return 'locked';
-  const u = slipShare(f.kappa[i]!, f.kappaPeak[i]!);
+  const u = slipShare(f.kappa[i]! as SlipRatio, f.kappaPeak[i]! as SlipRatio);
   return u < SLIP_NEAR ? 'below' : u <= SLIP_PAST ? 'near' : 'past';
 }
 
@@ -158,24 +159,24 @@ export function wheelsFromBus(bus: WheelBus, set: MfSet, peak: PeakSlip, out: Ov
     const fz = bus.fz[i]!;
     const mu = bus.surfaceMu[i]!;
     // The peaks at the wheel's own camber, as the tyre step takes them: only its square counts, so no sign by side.
-    const camber = bus.camber[i]!;
+    const camber = bus.camber[i]! as Radians;
     const vx = bus.vx[i]!;
     const rim = bus.omega[i]! * bus.rEff[i]!;
     out.fz[i] = Math.max(0, fz);
     out.fx[i] = bus.fx[i]!;
     out.fy[i] = bus.fy[i]!;
-    out.dx[i] = longitudinalPeakN(set, fz, camber, mu);
-    out.dy[i] = lateralPeakN(set, fz, camber, mu);
+    out.dx[i] = longitudinalPeakN(set, fz as Newtons, camber, mu);
+    out.dy[i] = lateralPeakN(set, fz as Newtons, camber, mu);
     out.kappa[i] = (rim - vx) / Math.max(LOW_SPEED_MS, Math.abs(vx));
-    out.kappaPeak[i] = peak.at(fz, mu);
+    out.kappaPeak[i] = peak.at(fz as Newtons, mu);
     out.locked[i] = bus.brakeNm[i]! > 0 && Math.abs(vx) > LOCK_MS && Math.abs(rim) < 0.02 * Math.abs(vx) ? 1 : 0;
     out.brakeW[i] = bus.brakeNm[i]! * Math.abs(bus.omega[i]!);
   }
 }
 
 /** Yaw moment of the wheels' forces along the car, M_z = Σ (F_x,right − F_x,left)·t/2, N·m: what a device that sends more torque to one side adds. @source drivetrains/wheel-yaw */
-export const driveYawNm = (fx: ArrayLike<number>, tracksM: readonly [number, number]): number =>
-  ((fx[1]! - fx[0]!) * tracksM[0]) / 2 + ((fx[3]! - fx[2]!) * tracksM[1]) / 2;
+export const driveYawNm = (fx: ArrayLike<number>, tracksM: readonly [Metres, Metres]): NewtonMetres =>
+  (((fx[1]! - fx[0]!) * tracksM[0]) / 2 + ((fx[3]! - fx[2]!) * tracksM[1]) / 2) as NewtonMetres;
 
 /** Energy the twist of a shaft of stiffness `k`, N·m/rad, stores under torque `nm`, J. */
-export const twistEnergyJ = (nm: number, k: number): number => (nm * nm) / (2 * k);
+export const twistEnergyJ = (nm: NewtonMetres, k: NewtonMetresPerRad): Joules => ((nm * nm) / (2 * k)) as Joules;

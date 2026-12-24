@@ -47,12 +47,14 @@
 // No DOM, no t(); a step allocates nothing.
 
 import { edlOnAxle, type BrakeAxle } from '../drivetrain/control/brakes.ts';
+import type { State } from '../shared/state.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { LEARNS_S } from './abs.ts';
 import { askAtLeast, type BrakeController, type BrakeDemand, type BrakeSense, type UnitCar } from './control.ts';
 import type { BrakeSpec } from './spec.ts';
 import { PA_PER_BAR, type Ms, type Nm, type Pa, type S } from './units.ts';
 import { ColdBrakes } from './wheel-brakes.ts';
+import type { Metres } from '../shared/units.ts';
 
 /** The driven axles, plain data for either thread (brakeControlSpec of src/drivetrain/control/brakes.ts makes them). */
 export interface TractionSpec {
@@ -169,7 +171,7 @@ export class TractionControl implements BrakeController {
 
   constructor(car: UnitCar, { axles }: TractionSpec, brakes: BrakeSpec) {
     // By the unit's own radii: it takes its wheels' speeds from them.
-    this.axles = axles.map((axle) => ({ ...axle, radiusM: car.radius[axle.wheels[0]]! }));
+    this.axles = axles.map((axle) => ({ ...axle, radiusM: car.radius[axle.wheels[0]]! as Metres }));
     const driven = axles.flatMap((axle) => axle.wheels);
     this.rolling = Array.from({ length: WHEELS }, (_, w) => w).filter((w) => !driven.includes(w));
     this.peak = car.peakSlip;
@@ -346,36 +348,18 @@ export class TractionControl implements BrakeController {
     return (sense.wheel[w]! - this.under[w]!) / Math.max(CRAWL_MS, this.under[w]!) / this.peak[w]!;
   }
 
-  snapshotSize(): number {
-    return 9 + 2 * WHEELS;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.bound;
-    out[offset + 1] = this.road;
-    out[offset + 2] = this.idle;
-    out[offset + 3] = this.over;
-    out[offset + 4] = this.locks ? 1 : 0;
-    out[offset + 5] = this.cut;
-    out[offset + 6] = this.slipThen;
-    out[offset + 7] = this.carried;
-    out[offset + 8] = this.passed;
-    out.set(this.integral, offset + 9);
-    out.set(this.ahead, offset + 9 + WHEELS);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.bound = from[offset]!;
-    this.road = from[offset + 1]!;
-    this.idle = from[offset + 2]!;
-    this.over = from[offset + 3]!;
-    this.locks = from[offset + 4] === 1;
-    this.cut = from[offset + 5]!;
-    this.slipThen = from[offset + 6]!;
-    this.carried = from[offset + 7]!;
-    this.passed = from[offset + 8]!;
-    this.integral.set(from.subarray(offset + 9, offset + 9 + WHEELS));
-    this.ahead.set(from.subarray(offset + 9 + WHEELS, offset + 9 + 2 * WHEELS));
+  carry(state: State): void {
+    this.bound = state.num(this.bound);
+    this.road = state.num(this.road);
+    this.idle = state.num(this.idle);
+    this.over = state.num(this.over);
+    this.locks = state.flag(this.locks);
+    this.cut = state.num(this.cut);
+    this.slipThen = state.num(this.slipThen);
+    this.carried = state.num(this.carried);
+    this.passed = state.num(this.passed);
+    state.array(this.integral);
+    state.array(this.ahead);
   }
 }
 

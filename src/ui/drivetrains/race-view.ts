@@ -14,6 +14,7 @@ import { carById } from '../../data/cars.ts';
 import { outlineOf, type CarOutline } from '../../data/drive-layouts.ts';
 import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { t } from '../../i18n/t.ts';
+import { Newtons, type Seconds } from '../../shared/units.ts';
 import { parseTyreSize, outerDiameterM } from '../../vehicle/tyre-size.ts';
 import type { Race } from './race.ts';
 import { num, signedGap, TIE_S } from './words.ts';
@@ -103,12 +104,12 @@ export class RaceView {
 
   /** The thrust an arrow as long as the car's wheelbase stands for, N: the axles' whole weight on this road. */
   arrowScaleN(race: Race): number {
-    return race.car.massKg * G * race.car.peakMu((race.car.massKg * G) / 4);
+    return race.car.massKg * G * race.car.peakMu(Newtons((race.car.massKg * G) / 4));
   }
 
   draw(race: Race, at: RaceMoment): void {
     // A car over the strip stays as it crossed the line.
-    at.runs.runs.forEach((run, i) => run.at(Math.min(at.t, run.to100MS ?? at.t), this.moments[i]!));
+    at.runs.runs.forEach((run, i) => run.at(Math.min(at.t, run.to100MS ?? at.t) as Seconds, this.moments[i]!));
     if (this.width < 40 || this.height < 40) return;
     const g = this.g;
     g.clearRect(0, 0, this.width, this.height);

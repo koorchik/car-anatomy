@@ -7,21 +7,23 @@
 // No DOM. The figures' owner is the fact list, as EngineFacts is for a catalogue engine: engineFacts() answers from it.
 
 import type { EngineFacts } from '../designer/catalogue.ts';
-import type { Design } from '../designer/design.ts';
+import type { DesignPatch } from '../designer/design.ts';
 import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 import { allSources, statedOf } from '../shared/stated.ts';
 import { STATED } from './stated/design-engines.ts';
+import type { DesignEngineId } from './ids.ts';
+import { CrankNm, CrankRpm, MetricHp } from '../shared/units.ts';
 
 /** How an engine id names a design; engine-source.ts reads the same prefix. */
 export const DESIGN_ENGINE_PREFIX = 'design:';
 
 export interface DesignEngine {
   /** `design:<code>`: what CarRecord.engine holds. */
-  id: string;
+  id: DesignEngineId;
   /** The same design, readable: only what differs from the designer's default; the crank follows the firing order. */
-  design: Partial<Design>;
+  design: DesignPatch;
   firing: number[];
   /** Output trim of its sound (src/designer/loudness.ts, measureTrim at the catalogue's level), measured once: a page must not wait for it. */
   trim: number;
@@ -100,10 +102,10 @@ export const MEMZ_969A: DesignEngine = {
     years: '1979–1992',
     engineCode: t('МеМЗ-969А'),
     note: '',
-    powerHp: 40,
-    powerRpm: 4200,
-    torqueNm: 74.5,
-    torqueRpm: 2800,
+    powerHp: MetricHp(40),
+    powerRpm: CrankRpm(4200),
+    torqueNm: CrankNm(74.5),
+    torqueRpm: CrankRpm(2800),
     voiceEvidence: 'default',
     unverified: LUAZ_STATED.unverified,
     sources: allSources(LUAZ_STATED),

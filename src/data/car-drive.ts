@@ -19,9 +19,10 @@ import { twoAxleDrive } from '../drivetrain/driveline.ts';
 import { awdCarById } from './awd-cars.ts';
 import { centreLevelOptions } from './centre-levels.ts';
 import { drivelineById } from './drivelines.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** A car of DRIVE_CARS ready to drive: throws when its record has no dynamics yet. */
-export function buildCarDrive(carId: string, o: CarDriveOptions = {}): CarDrive {
+export function buildCarDrive(carId: BodyCarId, o: CarDriveOptions = {}): CarDrive {
   const drive = driveCarById(carId);
   const car = carById(carId);
   if (!drive || !car) throw new Error(`no drive car ${carId}`);
@@ -44,7 +45,7 @@ export function lapCarDrive(carId: string): CarDrive | null {
   if (hit !== undefined) return hit;
   const drive = driveCarById(carId);
   const car = carById(carId);
-  const cd = drive?.dynamics && car && car.drive !== 'awd' ? buildCarDrive(carId) : null;
+  const cd = drive?.dynamics && car && car.drive !== 'awd' ? buildCarDrive(car.id) : null;
   lapDrives.set(carId, cd);
   return cd;
 }
@@ -52,14 +53,14 @@ export function lapCarDrive(carId: string): CarDrive | null {
 const lapAwdDrives = new Map<string, AwdDrive | null>();
 
 /** The same for a car of AWD_CARS, both axles driven; null for every other car. Cached. */
-export function lapAwdDrive(carId: string): AwdDrive | null {
+export function lapAwdDrive(carId: BodyCarId): AwdDrive | null {
   let hit = lapAwdDrives.get(carId);
   if (hit === undefined) lapAwdDrives.set(carId, (hit = awdCarById(carId) ? buildAwdDrive(carId) : null));
   return hit;
 }
 
 /** A power-split car of HYBRID_CARS ready to drive (stage K15a). */
-export function buildPowerSplitDrive(carId: string): PowerSplitDrive {
+export function buildPowerSplitDrive(carId: BodyCarId): PowerSplitDrive {
   const hybrid = hybridCarById(carId);
   const car = carById(carId);
   if (!hybrid || !car) throw new Error(`no hybrid car ${carId}`);
@@ -70,7 +71,7 @@ export function buildPowerSplitDrive(carId: string): PowerSplitDrive {
 }
 
 /** A car with a planetary automatic of AUTOMATIC_CARS ready to drive (stage K12b). */
-export function buildAutomaticDrive(carId: string): AutomaticDrive {
+export function buildAutomaticDrive(carId: BodyCarId): AutomaticDrive {
   const auto = automaticCarById(carId);
   const car = carById(carId);
   if (!auto || !car) throw new Error(`no automatic car ${carId}`);
@@ -81,7 +82,7 @@ export function buildAutomaticDrive(carId: string): AutomaticDrive {
 }
 
 /** A CVT car of CVT_CARS ready to drive (stage K14). */
-export function buildCvtDrive(carId: string): CvtDrive {
+export function buildCvtDrive(carId: BodyCarId): CvtDrive {
   const cvt = cvtCarById(carId);
   const car = carById(carId);
   if (!cvt || !car) throw new Error(`no CVT car ${carId}`);
@@ -92,7 +93,7 @@ export function buildCvtDrive(carId: string): CvtDrive {
 }
 
 /** A four-wheel-drive car of AWD_CARS ready to drive (stage K16a). */
-export function buildAwdDrive(carId: string, o: AwdDriveOptions = {}): AwdDrive {
+export function buildAwdDrive(carId: BodyCarId, o: AwdDriveOptions = {}): AwdDrive {
   const awd = awdCarById(carId);
   const car = carById(carId);
   if (!awd || !car) throw new Error(`no AWD car ${carId}`);
@@ -103,7 +104,7 @@ export function buildAwdDrive(carId: string, o: AwdDriveOptions = {}): AwdDrive 
 }
 
 /** A car with both axles driven through its Driveline (stage V3a1), whichever record holds it. Throws for one without. */
-export function buildAwdLineDrive(carId: string, o: AwdDriveOptions = {}): AwdDrive {
+export function buildAwdLineDrive(carId: BodyCarId, o: AwdDriveOptions = {}): AwdDrive {
   const driveline = drivelineById(carId);
   if (driveline?.driven !== 'both' || !('gearbox' in driveline.power)) throw new Error(`${carId} has no driveline with both axles driven`);
   const car = carById(carId);
@@ -114,4 +115,4 @@ export function buildAwdLineDrive(carId: string, o: AwdDriveOptions = {}): AwdDr
 }
 
 /** A car ready to drive whichever axles its engine turns: `'awd' in drive` tells the two apart. Throws for a car without a drive. */
-export const buildAnyDrive = (carId: string): CarDrive | AwdDrive => (drivelineById(carId)?.driven === 'both' ? buildAwdLineDrive(carId, centreLevelOptions(carId)) : buildCarDrive(carId));
+export const buildAnyDrive = (carId: BodyCarId): CarDrive | AwdDrive => (drivelineById(carId)?.driven === 'both' ? buildAwdLineDrive(carId, centreLevelOptions(carId)) : buildCarDrive(carId));

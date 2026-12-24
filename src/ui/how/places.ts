@@ -14,6 +14,7 @@ import { POWER } from '../../scene/palette.ts';
 import { isRoadStep } from './road-steps.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
 import type { HowPlace, HowStep, HowStepId } from './steps.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export interface PlaceParts {
   keys: readonly string[];
@@ -90,7 +91,7 @@ export function partsOf(model: CarAssembly, { keys, pick }: PlaceParts): Array<{
   const found: Array<{ mesh: THREE.Mesh; box: THREE.Box3; at: THREE.Vector3 }> = [];
   model.group.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || !keys.includes(o.userData.part as string)) return;
+    if (!mesh.isMesh || oneOf(keys, o.userData.part) === null) return;
     mesh.geometry.boundingBox ?? mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld);
     found.push({ mesh, box, at: box.getCenter(new THREE.Vector3()) });
@@ -203,7 +204,7 @@ function wholeWay(model: CarAssembly, phone: boolean, room: () => number, triang
 /** Parts not drawn until the next step (bringBack). */
 function leaveOut(root: THREE.Object3D, keys: readonly string[]): void {
   root.traverse((o) => {
-    if (!(o as THREE.Mesh).isMesh || !keys.includes(o.userData.part as string) || !o.layers.isEnabled(0)) return;
+    if (!(o as THREE.Mesh).isMesh || oneOf(keys, o.userData.part) === null || !o.layers.isEnabled(0)) return;
     o.layers.set(LEFT_OUT_LAYER);
     o.userData.untold = true;
   });

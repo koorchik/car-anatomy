@@ -22,17 +22,19 @@ import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { VehicleLoad, type VehicleCommand, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { awdDrive, DCCD_NM, LC100, onWholeChassis, STI, YARIS } from './awd-load.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
+import { CrankNm, CrankRadPerS, Hertz, JoulesPerKelvin, KelvinDifference, Metres, MetresPerS, NewtonMetres, NewtonMetreSecondsPerRad, Radians, Seconds } from '../src/shared/units.ts';
 
 const H = 1 / 3000;
 const ICE = 0.1;
 /** The Focus RS on its whole chassis, and an axle with Audi's stages (the numbers of its sport differential). */
 const FOCUS = k2Build({ car: 'ford-focus-rs-mk3', lane: 'own' });
-const SPORT = { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 } as const;
+const SPORT = { kind: 'superposition', ratio: 0.1, maxDeltaNm: NewtonMetres(1800) } as const;
 const FOCUS_SPORT = k2Build({ car: 'ford-focus-rs-mk3', lane: 'own', devices: { centre: { device: { kind: 'open' }, frontShare: 0.45 }, rear: SPORT } });
 /** The load driven round a circle of 25 m, turning left. */
 const onCircle = (load: VehicleLoadSpec): VehicleLoadSpec => {
   if (load.chassis?.kind !== 'road') throw new Error('the whole chassis is expected');
-  return { ...load, chassis: { kind: 'road', core: { ...load.chassis.core, circle: { radiusM: 25 } } } };
+  return { ...load, chassis: { kind: 'road', core: { ...load.chassis.core, circle: { radiusM: Metres(25) } } } };
 };
 
 interface Rig {
@@ -55,7 +57,7 @@ const command = (r: Rig, cmd: VehicleCommand extends infer C ? (C extends { kind
 
 function run(r: Rig, seconds: number, each?: () => void): void {
   for (let i = 0, n = Math.round(seconds / H); i < n; i++) {
-    r.sim.step(H);
+    r.sim.step(Seconds(H));
     each?.();
   }
 }
@@ -70,7 +72,7 @@ function pullAway(r: Rig, pedal: number, seconds: number, each?: () => void): vo
 
 /** The STI's gears with a viscous coupling across them that a second of slip brings to its hump. */
 const viscousSti = (): TwoAxleDrive =>
-  awdDrive(STI, { centre: { lock: false, device: { kind: 'viscous', nmPerRadS: 5, hump: { maxNm: 900, onK: 20, offK: 5, heatJPerK: 50, coolingS: 3 } } } });
+  awdDrive(STI, { centre: { lock: false, device: { kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(5), hump: { maxNm: NewtonMetres(900), onK: KelvinDifference(20), offK: KelvinDifference(5), heatJPerK: JoulesPerKelvin(50), coolingS: Seconds(3) } } } });
 
 const outputs = (r: Rig): [number, number] => {
   const s = r.load.vehicle.solver;
@@ -95,7 +97,7 @@ describe('the load of a driveline', () => {
     expect(load.frame().driveline).toBeUndefined();
   });
 
-  it.each([STI, YARIS, LC100])('%s: the crank outside, the gears of its box, the rear shaft as the propshaft, the same from its Driveline and its AwdCar', (carId) => {
+  it.each([STI, YARIS, LC100] as const)('%s: the crank outside, the gears of its box, the rear shaft as the propshaft, the same from its Driveline and its AwdCar', (carId) => {
     const d = awdDrive(carId);
     const spec = vehicleLoadSpec(d);
     expect(spec).toEqual(vehicleLoadSpec(buildAwdDrive(carId)));
@@ -109,7 +111,7 @@ describe('the load of a driveline', () => {
   });
 
   it('knows what each car has between its axles', () => {
-    const of = (carId: string) => vehicleLoadSpec(awdDrive(carId)).driveline!;
+    const of = (carId: BodyCarId) => vehicleLoadSpec(awdDrive(carId)).driveline!;
     expect(of(STI)).toMatchObject({ coupling: null, range: null, clutch: -1, dog: -1, dogEngaged: false });
     expect(of(STI).lock).toBeGreaterThanOrEqual(0);
     expect(of(YARIS)).toMatchObject({ coupling: { def: { maxNm: 1300, lagS: 0.1, control: 'predictive' } }, range: null, lock: -1 });
@@ -160,7 +162,7 @@ describe('the load of a driveline', () => {
 describe('the control between the axles', () => {
   it("the centre lock on the move: with the front on ice both axles turn as one, and unlocked the front spins ahead", () => {
     const r = rig(awdDrive(STI));
-    command(r, { action: 'road', gradeRad: 0, surfaceMu: [ICE, ICE, 1, 1] });
+    command(r, { action: 'road', gradeRad: Radians(0), surfaceMu: [ICE, ICE, 1, 1] });
     pullAway(r, 0.5, 2);
     const [f0, r0] = outputs(r);
     expect(f0).toBeGreaterThan(1.5 * r0);
@@ -176,8 +178,8 @@ describe('the control between the axles', () => {
   });
 
   it("the DCCD's level is the torque its slipping clutch moves from the spinning front axle to the rear", () => {
-    const r = rig(awdDrive(STI, { centre: { clutchNm: DCCD_NM } }));
-    command(r, { action: 'road', gradeRad: 0, surfaceMu: [ICE, ICE, 1, 1] });
+    const r = rig(awdDrive(STI, { centre: { clutchNm: NewtonMetres(DCCD_NM) } }));
+    command(r, { action: 'road', gradeRad: Radians(0), surfaceMu: [ICE, ICE, 1, 1] });
     pullAway(r, 0.6, 1.5);
     for (const level of [0.2, 0.4]) {
       command(r, { action: 'centreClutch', level });
@@ -225,16 +227,16 @@ describe('the control between the axles', () => {
     command(creeping, { action: 'gear', gear: '1' });
     run(creeping, 0.5);
     creeping.sim.pedal = 0.15;
-    for (let i = 0; i < 9000 && creeping.load.chassis.v < 0.84 * RANGE_STAND; i++) creeping.sim.step(H);
+    for (let i = 0; i < 9000 && creeping.load.chassis.v < 0.84 * RANGE_STAND; i++) creeping.sim.step(Seconds(H));
     expect(creeping.load.chassis.v).toBeGreaterThan(0.8 * RANGE_STAND);
     expect(creeping.load.chassis.v).toBeLessThan(RANGE_STAND);
     // Asked for high with the wheels spinning on ice where the car stands: the same.
     const spinning = rig(awdDrive(LC100));
-    command(spinning, { action: 'road', gradeRad: 0, surfaceMu: [0.02, 0.02, 0.02, 0.02] });
+    command(spinning, { action: 'road', gradeRad: Radians(0), surfaceMu: [0.02, 0.02, 0.02, 0.02] });
     command(spinning, { action: 'gear', gear: '1' });
     run(spinning, 0.5);
     spinning.sim.pedal = 0.4;
-    for (let i = 0; i < 9000 && outputs(spinning)[1] < 30; i++) spinning.sim.step(H);
+    for (let i = 0; i < 9000 && outputs(spinning)[1] < 30; i++) spinning.sim.step(Seconds(H));
     expect(outputs(spinning)[1]).toBeGreaterThanOrEqual(30);
     expect(spinning.load.chassis.v).toBeLessThan(RANGE_STAND);
     for (const [r, from, to] of [[creeping, 'low', 'high'], [spinning, 'high', 'low']] as const) {
@@ -259,7 +261,7 @@ describe('the control between the axles', () => {
     expect(spec.driveline).toMatchObject({ coupling: null, lock: -1, hubs: [], dogEngaged: false });
     expect(spec.driveline!.dog).toBe(elementIndex(spec.drivetrain, CENTRE_LOCK));
     const r = rig(d, spec);
-    command(r, { action: 'road', gradeRad: 0, surfaceMu: [ICE, ICE, 1, 1] });
+    command(r, { action: 'road', gradeRad: Radians(0), surfaceMu: [ICE, ICE, 1, 1] });
     pullAway(r, 0.4, 1.5);
     const [f0, r0] = outputs(r);
     expect(f0 - r0).toBeGreaterThan(DOG_IN_SLIP);
@@ -304,7 +306,7 @@ describe('the control between the axles', () => {
 
   it('the hump of a viscous coupling heats in the car: with the front on ice its plates touch and hold', () => {
     const r = rig(viscousSti());
-    command(r, { action: 'road', gradeRad: 0, surfaceMu: [ICE, ICE, 1, 1] });
+    command(r, { action: 'road', gradeRad: Radians(0), surfaceMu: [ICE, ICE, 1, 1] });
     pullAway(r, 0.6, 0.2);
     expect(r.load.driveline!.hump!.touching).toBe(false);
     let held = 0;
@@ -317,7 +319,7 @@ describe('the control between the axles', () => {
 
   it('a clutch for each wheel comes with its control, on both axles driven and on one, and a split set by hand reaches a twin clutch only', () => {
     const r = rig(FOCUS.drive as TwoAxleDrive, FOCUS.car.load);
-    command(r, { action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] });
+    command(r, { action: 'road', gradeRad: Radians(0), surfaceMu: [1, 1, 1, 1] });
     pullAway(r, 0.4, 2);
     const f = r.load.frame().driveline!;
     // Going straight the two clutches hold alike, on the mean of half a second: the half-shafts swing about it, each its own
@@ -381,38 +383,38 @@ describe('the coupling in the car', () => {
   });
 
   it('a brush of the pedal below the brake light switch leaves it closed', () => {
-    const def: CouplingDef = { maxNm: 800, lagS: 0.1, control: 'predictive', openOnBrake: true };
+    const def: CouplingDef = { maxNm: NewtonMetres(800), lagS: Seconds(0.1), control: 'predictive', openOnBrake: true };
     const s = new VehicleLoad(vehicleLoadSpec(awdDrive(YARIS))).vehicle.solver;
     const c = new CouplingControl(s, def, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
-    for (let i = 0; i < 3000; i++) c.step(s, H, 1, BRAKE_ON / 2);
+    for (let i = 0; i < 3000; i++) c.step(s, Seconds(H), 1, BRAKE_ON / 2);
     expect(c.capacity).toBeCloseTo(800, 0);
   });
 
   it('the taper lets the clamp fade with road speed, and an absent one changes nothing', () => {
-    const taper = { fromMs: 10, toMs: 30, share: 0.4 };
-    for (const [v, share] of [[0, 1], [10, 1], [20, 0.7], [-20, 0.7], [30, 0.4], [60, 0.4]] as const) expect(taperShare(taper, v), `${v} m/s`).toBeCloseTo(share, 12);
+    const taper = { fromMs: MetresPerS(10), toMs: MetresPerS(30), share: 0.4 };
+    for (const [v, share] of [[0, 1], [10, 1], [20, 0.7], [-20, 0.7], [30, 0.4], [60, 0.4]] as const) expect(taperShare(taper, MetresPerS(v)), `${v} m/s`).toBeCloseTo(share, 12);
     const s = new VehicleLoad(vehicleLoadSpec(awdDrive(YARIS))).vehicle.solver;
     const ids = { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR };
-    const def: CouplingDef = { maxNm: 800, lagS: 0.1, control: 'predictive' };
+    const def: CouplingDef = { maxNm: NewtonMetres(800), lagS: Seconds(0.1), control: 'predictive' };
     const settled = (d: CouplingDef, v: number): number => {
       const c = new CouplingControl(s, d, ids);
-      for (let i = 0; i < 6000; i++) c.step(s, H, 1, 0, v);
+      for (let i = 0; i < 6000; i++) c.step(s, Seconds(H), 1, 0, v);
       return c.capacity;
     };
     expect(settled({ ...def, taper }, 20)).toBeCloseTo(0.7 * 800, 3);
     expect(settled(def, 20)).toBe(settled(def, 0));
-    for (const bad of [{ fromMs: 30, toMs: 10, share: 0.4 }, { fromMs: 0, toMs: 10, share: 2 }]) expect(() => new CouplingControl(s, { ...def, taper: bad }, ids)).toThrow(/taper/);
+    for (const bad of [{ fromMs: MetresPerS(30), toMs: MetresPerS(10), share: 0.4 }, { fromMs: MetresPerS(0), toMs: MetresPerS(10), share: 2 }]) expect(() => new CouplingControl(s, { ...def, taper: bad }, ids)).toThrow(/taper/);
   });
 });
 
 describe('snapshot and restore across threads', () => {
-  const sti = awdDrive(STI, { centre: { clutchNm: DCCD_NM } });
+  const sti = awdDrive(STI, { centre: { clutchNm: NewtonMetres(DCCD_NM) } });
   const cases: Array<[string, TwoAxleDrive, VehicleLoadSpec, () => Rig, VehicleCommand[]]> = [
     [
       'the STI on the whole chassis, its DCCD slipping, the lock closed on the way', sti, onWholeChassis(sti),
       () => {
         const r = rig(sti, onWholeChassis(sti));
-        command(r, { action: 'road', gradeRad: 0, surfaceMu: [ICE, 0.2, 1, 0.9] });
+        command(r, { action: 'road', gradeRad: Radians(0), surfaceMu: [ICE, 0.2, 1, 0.9] });
         command(r, { action: 'centreClutch', level: 0.2 });
         pullAway(r, 0.5, 2);
         expect(elementState(r, CENTRE_CLUTCH)).toBe(SLIP);
@@ -424,7 +426,7 @@ describe('snapshot and restore across threads', () => {
       'the GR Yaris, its coupling filling', awdDrive(YARIS), vehicleLoadSpec(awdDrive(YARIS)),
       () => {
         const r = rig(awdDrive(YARIS));
-        command(r, { action: 'road', gradeRad: 0.05, surfaceMu: [0.3, 0.3, 1, 1] });
+        command(r, { action: 'road', gradeRad: Radians(0.05), surfaceMu: [0.3, 0.3, 1, 1] });
         pullAway(r, 0.5, 0.2);
         const { capacity } = r.load.driveline!.coupling!;
         expect(capacity).toBeGreaterThan(100);
@@ -451,7 +453,7 @@ describe('snapshot and restore across threads', () => {
       'the Focus RS in a bend, the split of its rear clutches set by hand', FOCUS.drive as TwoAxleDrive, onCircle(FOCUS.car.load),
       () => {
         const r = rig(FOCUS.drive as TwoAxleDrive, onCircle(FOCUS.car.load));
-        command(r, { action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] });
+        command(r, { action: 'road', gradeRad: Radians(0), surfaceMu: [1, 1, 1, 1] });
         command(r, { action: 'sideSplit', split: { share: 0.55, outer: 0.9, hold: true } });
         pullAway(r, 0.4, 2);
         const [, , left, right] = r.load.frame().driveline!.sideNm!;
@@ -464,7 +466,7 @@ describe('snapshot and restore across threads', () => {
       'the Focus RS with stages of a superposition on its rear axle', FOCUS_SPORT.drive as TwoAxleDrive, onCircle(FOCUS_SPORT.car.load),
       () => {
         const r = rig(FOCUS_SPORT.drive as TwoAxleDrive, onCircle(FOCUS_SPORT.car.load));
-        command(r, { action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] });
+        command(r, { action: 'road', gradeRad: Radians(0), surfaceMu: [1, 1, 1, 1] });
         pullAway(r, 0.4, 2);
         expect(r.load.frame().driveline!.sideNm![3]).toBeGreaterThan(20);
         return r;
@@ -475,14 +477,14 @@ describe('snapshot and restore across threads', () => {
 
   it("the hump's heat and touch travel with the rest", () => {
     const a = rig(viscousSti());
-    command(a, { action: 'road', gradeRad: 0, surfaceMu: [ICE, ICE, 1, 1] });
+    command(a, { action: 'road', gradeRad: Radians(0), surfaceMu: [ICE, ICE, 1, 1] });
     pullAway(a, 0.6, 0.2);
-    for (let i = 0; i < 9000 && !a.load.driveline!.hump!.touching; i++) a.sim.step(H);
+    for (let i = 0; i < 9000 && !a.load.driveline!.hump!.touching; i++) a.sim.step(Seconds(H));
     expect(a.load.driveline!.hump!.touching).toBe(true);
     const copy = createLoad(structuredClone(a.load.spec)) as VehicleLoad;
     copy.restore(structuredClone(a.load.snapshot()));
-    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 0.6, engineNm: 200, engineInertia: a.d.map.inertia, state: 'running' };
-    for (let i = 0; i < 1500; i++) expect(copy.step(input, H).torqueNm).toBe(a.load.step(input, H).torqueNm);
+    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 0.6, engineNm: CrankNm(200), engineInertia: a.d.map.inertia, state: 'running' };
+    for (let i = 0; i < 1500; i++) expect(copy.step(input, Seconds(H)).torqueNm).toBe(a.load.step(input, Seconds(H)).torqueNm);
     expect(copy.snapshot().values).toEqual(a.load.snapshot().values);
   });
 
@@ -496,12 +498,12 @@ describe('snapshot and restore across threads', () => {
     const copies = [fresh, elsewhere.load];
     for (const copy of copies) copy.restore(structuredClone(load.snapshot()));
     for (const copy of copies) expect(copy.snapshot().values).toEqual(load.snapshot().values);
-    const input: CrankInput = { omega: 0, pedal: 0.6, engineNm: 200, engineInertia: d.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(0), pedal: 0.6, engineNm: CrankNm(200), engineInertia: d.map.inertia, state: 'running' };
     for (let i = 0; i < 6000; i++) {
-      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
       if (i === 1000) for (const l of [load, ...copies]) for (const cmd of later) l.command(cmd);
-      const t = load.step(input, H).torqueNm;
-      for (const copy of copies) if (copy.step(input, H).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
+      const t = load.step(input, Seconds(H)).torqueNm;
+      for (const copy of copies) if (copy.step(input, Seconds(H)).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
     }
     for (const copy of copies) {
       expect(copy.snapshot().values).toEqual(load.snapshot().values);
@@ -551,7 +553,7 @@ describe('the step the audio thread may take', () => {
       expect(spec.maxStepS).toBeGreaterThan(16 / fs);
       expect(spec.maxStepS).toBeLessThan(32 / fs);
       const synth = { stepSamples: 16, lightGears: false };
-      applyRung(synth, 1, new VehicleLoad(spec).maxStepS(), fs);
+      applyRung(synth, 1, new VehicleLoad(spec).maxStepS(), Hertz(fs));
       expect(synth.stepSamples).toBe(16);
     }
   });

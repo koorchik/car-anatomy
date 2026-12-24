@@ -251,7 +251,7 @@ float alongAt(vec3 at) { float low = 1.0 - rootward(at.y); return aLamella + (at
 
   private build(): void {
     const { type, road } = this.kind;
-    this.tread = Celsius(Number.NaN);
+    this.tread = Number.NaN as Celsius;
     let ground = this.roads.get(road);
     if (!ground) this.roads.set(road, (ground = roadGeometry(road)));
     this.road.geometry = ground;

@@ -14,6 +14,7 @@ import { t } from '../../i18n/t.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import { SteeringModel } from '../../scene/suspension/steering-model.ts';
+import { Degrees, Metres, RAD_PER_DEG } from '../../shared/units.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import type { ChassisSpec } from '../../suspension/spec.ts';
@@ -30,10 +31,10 @@ import { chassisToSpec } from '../../suspension-designer/to-spec.ts';
 import type { PageChoice } from './pages.ts';
 import { LineChart, PlanView, WHEEL_COLORS, type ChartSpec } from './steering-charts.ts';
 import './steering-scene.css';
+import { oneOf } from '../../shared/parse.ts';
 
 export { STEERING_PARTS } from '../../scene/suspension/steering-parts.ts';
 
-const DEG = Math.PI / 180;
 /** The panel's reach, as the designer's (constraints.ts): rack travel per turn, mm; box ratio; variable gain; drag link,
  *  degrees; scrub radius, mm. */
 export const STEER_RACK_MM: readonly [number, number] = [30, 120];
@@ -51,7 +52,7 @@ const signed = (v: number, digits: number): string => {
   const r = Number(v.toFixed(digits));
   return r > 0 ? `+${fmt(r, digits)}` : r < 0 ? `−${fmt(-r, digits)}` : fmt(0, digits);
 };
-const deg = (rad: number, digits = 1): string => `${signed(rad / DEG, digits)}°`;
+const deg = (rad: number, digits = 1): string => `${signed(rad / RAD_PER_DEG, digits)}°`;
 const nm = (v: number, digits = 1): string => t('{value} Н·м', { value: fmt(v, digits) });
 
 export const assistLabel = (a: SteeringAssist): string =>
@@ -207,7 +208,7 @@ export class SteeringScene {
     this.host = host;
     this.plan = new PlanView($<HTMLCanvasElement>('susp-steer-plan'));
     this.chart = new LineChart($<HTMLCanvasElement>('susp-steer-curve'));
-    $<HTMLInputElement>('susp-steer-theta').addEventListener('input', (e) => this.setTheta(Number((e.target as HTMLInputElement).value) * DEG));
+    $<HTMLInputElement>('susp-steer-theta').addEventListener('input', (e) => this.setTheta(Number((e.target as HTMLInputElement).value) * RAD_PER_DEG));
     $<HTMLInputElement>('susp-steer-heave').addEventListener('input', (e) => this.setHeave(Number((e.target as HTMLInputElement).value) / 1000));
     const num = (id: string, key: keyof Patch): void =>
       $<HTMLInputElement>(id).addEventListener('input', (e) => this.edit({ [key]: Number((e.target as HTMLInputElement).value) } as Patch));
@@ -379,12 +380,12 @@ export class SteeringScene {
     const beam = !!rig.beam;
     const choice = this.choice!;
     // Sliders under the stage.
-    const lockDeg = Math.floor(rig.thetaLock / DEG);
+    const lockDeg = Math.floor(rig.thetaLock / RAD_PER_DEG);
     const thetaInput = $<HTMLInputElement>('susp-steer-theta');
     thetaInput.min = String(-lockDeg);
     thetaInput.max = String(lockDeg);
-    if (document.activeElement !== thetaInput) thetaInput.value = String(Math.round(this.theta / DEG));
-    $('susp-steer-theta-value').textContent = `${signed(this.theta / DEG, 0)}°`;
+    if (document.activeElement !== thetaInput) thetaInput.value = String(Math.round(this.theta / RAD_PER_DEG));
+    $('susp-steer-theta-value').textContent = `${signed(this.theta / RAD_PER_DEG, 0)}°`;
     $('susp-steer-heave-tool').hidden = !beam;
     $<HTMLInputElement>('susp-steer-heave').value = String(Math.round(this.heaveM * 1000));
     $('susp-steer-heave-value').textContent = t('{value} мм', { value: signed(this.heaveM * 1000, 0) });
@@ -442,7 +443,7 @@ export class SteeringScene {
     });
     // The assists a box can have; on a box shown with another, its own stays pressed.
     const assists = this.$('susp-steer-assist');
-    assists.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => (btn.hidden = box && !BOX_ASSISTS.includes(btn.dataset.v as SteeringAssist)));
+    assists.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => (btn.hidden = box && oneOf(BOX_ASSISTS, btn.dataset.v) === null));
     setSegment(assists, a.assist);
     const rows = this.knuckleRowsOf(design);
     $('susp-steer-knuckle-ctl').hidden = !rows;
@@ -462,7 +463,7 @@ export class SteeringScene {
     const inboard = spec.longitudinal.brakeInboard[0];
     const lever = inboard ? rig.kin.kingpinOffset : rig.kin.scrub;
     const pull = splitMuPull(perf.splitMuKingpinNm);
-    const mirrored = splitMuWith(spec, -lever);
+    const mirrored = splitMuWith(spec, Metres(-lever));
     const sideText = (p: -1 | 0 | 1): string => (p > 0 ? t('вправо') : t('вліво'));
     let splitCaption =
       pull === 0
@@ -490,7 +491,7 @@ export class SteeringScene {
     const outerCamber = this.theta >= 0 ? s.camberRight : s.camberLeft;
     const lift = (s.dropLeft + s.dropRight) / 2;
     const rows2: Array<{ id: string; label: string; value: string; alarm?: boolean }> = [
-      { id: 'theta', label: t('Кермо'), value: `${signed(this.theta / DEG, 0)}° · ${t('{value} оберта', { value: fmt(Math.abs(this.theta) / (2 * Math.PI), 2) })}` },
+      { id: 'theta', label: t('Кермо'), value: `${signed(this.theta / RAD_PER_DEG, 0)}° · ${t('{value} оберта', { value: fmt(Math.abs(this.theta) / (2 * Math.PI), 2) })}` },
       { id: 'wheels', label: t('Колеса, ліве / праве'), value: `${deg(left)} / ${deg(right)}` },
       { id: 'ratio', label: t('Передатне число, центр / упор'), value: `${fmt(perf.ratioCentre, 1)} / ${fmt(perf.ratioLock, 1)}` },
       { id: 'turns', label: t('Обертів від упору до упору'), value: fmt(perf.turnsLockToLock, 2) },
@@ -504,7 +505,7 @@ export class SteeringScene {
     if (this.split) rows2.push({ id: 'split', label: t('Гальмування на льоду зліва'), value: `${pull > 0 ? t('кермо тягне вправо') : pull < 0 ? t('кермо тягне вліво') : t('кермо не тягне')}, ${nm(Math.abs(perf.splitMuTorqueNm))}`, alarm: pull > 0 });
     if (Number.isFinite(perf.spindleNm)) rows2.push({ id: 'spindle', label: t('Тяга під газом на кулак'), value: nm(perf.spindleNm, 0) });
     if (beam) {
-      rows2.push({ id: 'axle-steer', label: t('Підрулювання на ході {mm} мм', { mm: fmt(AXLE_STEER_HEAVE_M * 1000, 0) }), value: deg(perf.axleSteer, 2), alarm: Math.abs(perf.axleSteer) > 0.5 * DEG });
+      rows2.push({ id: 'axle-steer', label: t('Підрулювання на ході {mm} мм', { mm: fmt(AXLE_STEER_HEAVE_M * 1000, 0) }), value: deg(perf.axleSteer, 2), alarm: Math.abs(perf.axleSteer) > 0.5 * RAD_PER_DEG });
     }
     const html = rows2.map((r) => `<div class="susp-number${r.alarm ? ' alarm' : ''}" data-row="${r.id}"><dt>${r.label}</dt><dd>${r.value}</dd></div>`).join('');
     $('susp-steer-numbers').innerHTML = html;
@@ -552,7 +553,7 @@ export class SteeringScene {
       const legend: Array<[string, string, boolean]> = [];
       if (this.chartId === 'ackermann') {
         const c = rig.ackermannCurve();
-        const outer = c.outer.map((v) => v / DEG);
+        const outer = c.outer.map((v) => v / RAD_PER_DEG);
         spec = {
           title: t('Кут внутрішнього колеса від кута зовнішнього, °'),
           xLabel: t('зовнішнє колесо, до {max}°', { max: fmt(outer.at(-1) ?? 0, 0) }),
@@ -560,8 +561,8 @@ export class SteeringScene {
           fromZero: true,
           series: [
             { color: 'rgba(236, 230, 214, 0.55)', faint: true, label: t('паралельно'), x: outer, y: outer },
-            { color: 'rgba(236, 230, 214, 0.85)', dashed: true, label: t('повний Аккерман'), x: outer, y: c.ideal.map((v) => v / DEG) },
-            { color: WHEEL_COLORS.left, label: t('це авто'), x: outer, y: c.inner.map((v) => v / DEG) },
+            { color: 'rgba(236, 230, 214, 0.85)', dashed: true, label: t('повний Аккерман'), x: outer, y: c.ideal.map((v) => v / RAD_PER_DEG) },
+            { color: WHEEL_COLORS.left, label: t('це авто'), x: outer, y: c.inner.map((v) => v / RAD_PER_DEG) },
           ],
         };
       } else if (this.chartId === 'torque') {
@@ -585,7 +586,7 @@ export class SteeringScene {
         let parallel: { heave: number[]; steer: number[] } | null = null;
         if (Math.abs(own) > 1e-9) {
           try {
-            parallel = new SteeringRig(chassisToSpec(editChassis(b.design, { dragLinkDegF: 0 }))).heaveCurve();
+            parallel = new SteeringRig(chassisToSpec(editChassis(b.design, { dragLinkDegF: Degrees(0) }))).heaveCurve();
           } catch {
             parallel = null;
           }
@@ -596,9 +597,9 @@ export class SteeringScene {
           yDigits: 2,
           series: [
             parallel
-              ? { color: 'rgba(236, 230, 214, 0.85)', dashed: true, label: t('тяга паралельна поперечній'), x: parallel.heave.map((h) => h * 1000), y: parallel.steer.map((v) => v / DEG) }
+              ? { color: 'rgba(236, 230, 214, 0.85)', dashed: true, label: t('тяга паралельна поперечній'), x: parallel.heave.map((h) => h * 1000), y: parallel.steer.map((v) => v / RAD_PER_DEG) }
               : { color: 'rgba(236, 230, 214, 0.55)', faint: true, label: t('без підрулювання'), x: c.heave.map((h) => h * 1000), y: c.heave.map(() => 0) },
-            { color: WHEEL_COLORS.left, label: t('ця поздовжня тяга'), x: c.heave.map((h) => h * 1000), y: c.steer.map((v) => v / DEG) },
+            { color: WHEEL_COLORS.left, label: t('ця поздовжня тяга'), x: c.heave.map((h) => h * 1000), y: c.steer.map((v) => v / RAD_PER_DEG) },
           ],
         };
       }
@@ -609,7 +610,7 @@ export class SteeringScene {
         (this.chartId === 'torque' ? `<span class="susp-steer-legend-note">${t('крива підсилювача ілюстративна, поріг {value}', { value: nm(ASSIST_THRESHOLD_NM, 0) })}</span>` : '');
     }
     const s = rig.at(this.theta);
-    const cursor = this.chartId === 'ackermann' ? Math.abs(this.theta >= 0 ? s.right : s.left) / DEG : this.chartId === 'torque' ? STEER_LEVEL_G : this.heaveM * 1000;
+    const cursor = this.chartId === 'ackermann' ? Math.abs(this.theta >= 0 ? s.right : s.left) / RAD_PER_DEG : this.chartId === 'torque' ? STEER_LEVEL_G : this.heaveM * 1000;
     this.chart.setCursor(cursor);
   }
 

@@ -15,16 +15,17 @@ import { resolveBuild, resolveBuildWithNotes } from '../src/car-designer/resolve
 import { diameterBound, drivenTyreSize, pressureRange, resolveTyre, sizesAround, turnAlike, tyresOf } from '../src/car-designer/tyres.ts';
 import { CARS } from '../src/data/cars.ts';
 import { attackSpec } from '../src/lubrication/attack-scenario.ts';
-import { BarGauge, Celsius } from '../src/shared/units.ts';
+import { BarGauge, Celsius, Millimetres } from '../src/shared/units.ts';
 import { AttackRun } from '../src/tyres/attack.ts';
 import { treadMarks } from '../src/tyres/warmth.ts';
 import { tyreChain } from '../src/ui/car-designer/tyre-chain.ts';
 import { attackHref } from '../src/ui/tyres/pages.ts';
 import { chainHtml, oneChange } from '../src/ui/tyres/chain-strip.ts';
 import { TYRE_GROUPS } from '../src/vehicle/vehicle.ts';
+import type { CarId } from '../src/data/ids.ts';
 
-const donor = (id: string) => DONORS.find((d) => d.id === id)!;
-const on = (id: string, tyre: CarBuild['tyre'], more: Partial<CarBuild> = {}): CarBuild => ({ ...factoryBuild(id), ...more, tyre });
+const donor = (id: CarId) => DONORS.find((d) => d.id === id)!;
+const on = (id: CarId, tyre: CarBuild['tyre'], more: Partial<CarBuild> = {}): CarBuild => ({ ...factoryBuild(id), ...more, tyre });
 const M3 = 'bmw-m3-e30', FK8 = 'civic-type-r-fk8', GT4 = 'porsche-718-cayman-gt4', STI = 'subaru-wrx-sti-va';
 
 describe('what a link says of the tyres', () => {
@@ -66,7 +67,7 @@ describe('what a link says of the tyres', () => {
     expect(notes).toEqual([{ id: 'tyre-diameter', ...bound }]);
     expect(resolveBuildWithNotes(build)).toEqual({ build, notes: [] });
     // Nothing ties the axles of a car that drives one of them.
-    for (const id of [M3, FK8, GT4]) expect(diameterBound(factoryBuild(id))).toBeNull();
+    for (const id of [M3, FK8, GT4] as const) expect(diameterBound(factoryBuild(id))).toBeNull();
     // What its panel offers for the other axle turns alike.
     const control = buildControls(factoryBuild(STI)).find((c) => c.id === 'tyreOther')!;
     if (control.kind !== 'choice') throw new Error('a choice');
@@ -77,7 +78,7 @@ describe('what a link says of the tyres', () => {
 
   it('holds the bound of a car with a size to each axle where the link names one of them alone', () => {
     // No donor of the builder is such a car yet; the all-wheel-drive 911 has the tyres of one.
-    const car = CARS['porsche-911-carrera-4-992']!;
+    const car = CARS['porsche-911-carrera-4-992'];
     const bound = { by: 'centre-gears', share: 0.0025 } as const;
     const resolved = (size: string) => {
       const notes: Parameters<typeof resolveTyre>[3] = [];
@@ -102,7 +103,7 @@ describe('what a link says of the tyres', () => {
 
   it('takes a suspension worked out on another drive with its tyres where they were', () => {
     const d = evaluateBuild(factoryBuild(FK8)).chassisDesign!;
-    const unit = { suspension: { ...d, drive: 'rwd' as const, tyreWidthMmR: 265 } };
+    const unit = { suspension: { ...d, drive: 'rwd' as const, tyreWidthMmR: Millimetres(265) } };
     const { raw } = planPut('suspension', withUnit(factoryBuild(FK8), unit), factoryBuild(FK8));
     expect(evaluateBuild(raw).car.tyre).toMatchObject({ size: '245/30 R20', sizeRear: '265/30 R20' });
   });
@@ -112,7 +113,7 @@ describe('what the tyres do to the figures', () => {
   const zeroTo100 = (build: CarBuild): number => evaluateBuild(build).zeroTo100S!;
 
   it('+20 mm at the driven axle takes under 3 % off 0–100 of a car short of grip', () => {
-    for (const id of [M3, FK8, GT4]) {
+    for (const id of [M3, FK8, GT4] as const) {
       const car = donor(id);
       const wider = sizesAround(drivenTyreSize(car)).find((s) => s.change === 20)!.size;
       const change = zeroTo100(on(id, { id: car.tyre.id, size: wider, other: tyresOf(car, null).other })) / zeroTo100(factoryBuild(id)) - 1;
@@ -123,7 +124,7 @@ describe('what the tyres do to the figures', () => {
 
   it('and nothing off that of a car short of power', () => {
     // Sixty-odd kilowatts on slicks; 225/50 is as tall as 205/55, so the gearing stays too.
-    const small = { engine: { catalogue: 'i2' } };
+    const small = { engine: { catalogue: 'i2' } } as const;
     const change = zeroTo100(on(M3, { id: 'slick', size: '225/50 R15', other: '205/55 R15' }, small)) / zeroTo100(on(M3, { id: 'slick', size: '205/55 R15' }, small)) - 1;
     expect(Math.abs(change)).toBeLessThan(0.0005);
   });
@@ -157,7 +158,7 @@ describe('the diagnoses of the tyres', () => {
   it('says a winter tyre overheats on the lap, as the model of the heat has it on every donor', () => {
     for (const id of TYRE_GROUPS.winter) {
       expect(ids(on(M3, { id, size: drivenTyreSize(donor(M3)) }))).toContain('tyre-heat');
-      for (const car of [M3, GT4]) {
+      for (const car of [M3, GT4] as const) {
         const p = evaluateBuild(on(car, { id, size: drivenTyreSize(donor(car)) }));
         const powertrain = buildLapPowertrain(p.engine.design, p.engine.published, p.vehicle, p.engine.perf, { kind: 'donor' });
         const bar = BarGauge(2.3);

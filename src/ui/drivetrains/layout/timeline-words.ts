@@ -9,7 +9,8 @@ import { GR_FOUR_MODES, modeCapNm, type LagMark, type TimelineFacts, type Timeli
 import type { FourWheelSetup } from '../../../drive-layout/edit-awd.ts';
 import { t } from '../../../i18n/t.ts';
 import { lagText, num, pct } from '../words.ts';
-import { KMH } from './flow-scene.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { KMH_PER_MPS } from '../../../shared/units.ts';
 
 export interface TimelineChoice {
   readonly id: string;
@@ -65,15 +66,15 @@ export const stepName = (step: TimelineStep): string => STEP_NAMES[step]();
 
 const GR_YARIS = 'toyota-gr-yaris';
 /** Why a car cannot play a step; null for one that can. */
-export const stepOff = (step: TimelineStep, car: string): string | null =>
+export const stepOff = (step: TimelineStep, car: BodyCarId): string | null =>
   step === 'modes' && car !== GR_YARIS ? t('«Режими GR-Four» тут неактивні: це режими Toyota, і має їх лише GR Yaris.') : null;
 
 /** What is known of the car's own coupling under braking, after what the first Haldex did. */
-const ownBrakeRule = (car: string): string =>
+const ownBrakeRule = (car: BodyCarId): string =>
   car === GR_YARIS ? t('Чи робить так GR Yaris, Toyota не пише.') : car === 'audi-q5-fy' ? t('Чи робить так муфта Q5, ми не знаємо.') : t('Чи робить так муфта Porsche, ми не знаємо.');
 
 /** What the step is about, before it is played. */
-export function stepText(script: TimelineScript, hung: AxleName, ad: AwdDrive, car: string): string {
+export function stepText(script: TimelineScript, hung: AxleName, ad: AwdDrive, car: BodyCarId): string {
   const at = num(script.atS, 1);
   const input = pct(script.input);
   switch (script.step) {
@@ -96,7 +97,7 @@ export function stepText(script: TimelineScript, hung: AxleName, ad: AwdDrive, c
 const AT_CAP = 0.03;
 const ms = (v: number): string => num(Math.abs(v), 1);
 const nm = (v: number): string => num(v);
-const kmh = (v: number): string => num(KMH * v, 1);
+const kmh = (v: number): string => num(KMH_PER_MPS * v, 1);
 
 export interface TimelineTold {
   readonly script: TimelineScript;

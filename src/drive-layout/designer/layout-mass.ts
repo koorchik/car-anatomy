@@ -10,6 +10,7 @@
 
 import type { AwdAxle, AxleName } from '../../drivetrain/awd-car.ts';
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { Kilograms } from '../../shared/units.ts';
 import { finalDriveInCase, floorShaft, type LaneCar } from '../k2-lanes.ts';
 import { drivelineMass, shaftKg, UNIT_KG, type DrivelineMass } from './mass.ts';
 
@@ -35,12 +36,12 @@ function massAt(d: Driveline, at: LaneCar | null): DrivelineMass {
   if (!at) return drivelineMass(d, null);
   const mass = drivelineMass(d, caseAxle(d, at));
   const shaft = farShaft(d, at);
-  return shaft ? { ...mass, middleKg: mass.middleKg + UNIT_KG.takeOff + (d.front?.shaft || d.rear?.shaft ? 0 : shaftKg(shaft)) } : mass;
+  return shaft ? { ...mass, middleKg: Kilograms(mass.middleKg + UNIT_KG.takeOff + (d.front?.shaft || d.rear?.shaft ? 0 : shaftKg(shaft))) } : mass;
 }
 
 /** What `now` in the place of `was` adds over the front axle, between the axles and over the rear one, kg; `at`: null for a car with motors. */
 export function layoutChange(was: Driveline, now: Driveline, at: LaneCar | null): DrivelineMass {
-  if (now === was) return { frontKg: 0, middleKg: 0, rearKg: 0 };
+  if (now === was) return { frontKg: Kilograms(0), middleKg: Kilograms(0), rearKg: Kilograms(0) };
   const [a, b] = [massAt(was, at), massAt(now, at)];
-  return { frontKg: b.frontKg - a.frontKg, middleKg: b.middleKg - a.middleKg, rearKg: b.rearKg - a.rearKg };
+  return { frontKg: Kilograms(b.frontKg - a.frontKg), middleKg: Kilograms(b.middleKg - a.middleKg), rearKg: Kilograms(b.rearKg - a.rearKg) };
 }

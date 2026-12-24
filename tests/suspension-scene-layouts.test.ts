@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { Metres } from '../src/shared/units.ts';
 import { factorySetup, resolveCorner, type ResolvedCorner } from '../src/suspension/setup.ts';
 import { doubleWishbone, wishboneDefaults } from '../src/suspension/templates/double-wishbone.ts';
 import { jtektCorner, macphersonJtekt } from '../src/suspension/templates/macpherson.ts';
@@ -146,8 +147,8 @@ describe.each(CORNERS)('the %s in 3D', (_name, resolved) => {
       frame.travel = table.travel0 + i * table.step;
       model.update(frame);
       // The tables interpolate between exact nodes; on a node they are exact.
-      expect(Math.abs(model.damper.length / 10 - resolved.axle.value('damperLen', frame.travel)), `at ${frame.travel}`).toBeLessThan(1e-6);
-      if (model.loneSpring) expect(Math.abs(model.loneSpring.length / 10 - resolved.axle.value('springLen', frame.travel)), `spring at ${frame.travel}`).toBeLessThan(1e-6);
+      expect(Math.abs(model.damper.length / 10 - resolved.axle.value('damperLen', Metres(frame.travel))), `at ${frame.travel}`).toBeLessThan(1e-6);
+      if (model.loneSpring) expect(Math.abs(model.loneSpring.length / 10 - resolved.axle.value('springLen', Metres(frame.travel))), `spring at ${frame.travel}`).toBeLessThan(1e-6);
     }
     model.dispose();
   });

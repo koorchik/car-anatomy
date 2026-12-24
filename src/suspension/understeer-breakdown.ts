@@ -12,6 +12,7 @@
 // The runs are the skidpad's, stopped once past the linear range (untilG), computed in portions (advance) as the scene
 // asks. No DOM.
 
+import type { Gravities, Milliseconds, Seconds } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import type { DriverParams } from './driver.ts';
 import { COMPLIANCE_ILLUSTRATIVE, type Compliance, type FreeCarOptions, type FreeCarTerms } from './free-car.ts';
@@ -62,7 +63,7 @@ export class UndersteerBreakdown {
   private readonly order: number[];
   private next = 0;
 
-  constructor(chassis: Chassis, options: { car?: FreeCarOptions; driver?: DriverParams; dt?: number } = {}) {
+  constructor(chassis: Chassis, options: { car?: FreeCarOptions; driver?: DriverParams; dt?: Seconds } = {}) {
     this.chassis = chassis;
     const base = options.car ?? {};
     const compliance = base.compliance === undefined ? COMPLIANCE_ILLUSTRATIVE : base.compliance;
@@ -70,7 +71,7 @@ export class UndersteerBreakdown {
     const order = (this.order = UNDERSTEER_TERMS.map((_, k) => UNDERSTEER_TERMS.length - 1 - k));
     this.runs = [];
     for (const k of order) {
-      this.runs[k] = new SkidpadRun(chassis, { car: stepOptions(k, base, compliance), untilG: UNTIL_G, driver: options.driver, dt: options.dt });
+      this.runs[k] = new SkidpadRun(chassis, { car: stepOptions(k, base, compliance), untilG: UNTIL_G as Gravities, driver: options.driver, dt: options.dt });
     }
   }
 
@@ -84,7 +85,7 @@ export class UndersteerBreakdown {
     while (!this.done) {
       const k = this.order[this.next]!;
       const run = this.runs[k]!;
-      run.advance(Math.max(0.5, until - performance.now()));
+      run.advance(Math.max(0.5, until - performance.now()) as Milliseconds);
       if (run.done) {
         this.steps[k] = run.result().gradient;
         this.next++;

@@ -12,12 +12,13 @@ import { stopRunOf } from './brake-stops.ts';
 import { lapAwdDrive, lapCarDrive } from './car-drive.ts';
 import { carById } from './cars.ts';
 import { siteZeroTo100 } from './site-time.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** A stop is on the car's own tyres unless the page that shows it stands on others. */
-export type SiteFigureRequest = { car: string; figure: 'zeroTo100' | 'vmax' } | { car: string; figure: 'stop'; fromKmh: number; tyre?: TyreId };
+export type SiteFigureRequest = { car: BodyCarId; figure: 'zeroTo100' | 'vmax' } | { car: BodyCarId; figure: 'stop'; fromKmh: number; tyre?: TyreId };
 
 /** Top speed on the level, km/h; null for a car whose gearbox the site does not have. */
-export function siteVmaxKmh(carId: string): number | null {
+export function siteVmaxKmh(carId: BodyCarId): number | null {
   const car = carById(carId);
   if (!car) return null;
   const { roadLoad } = vehicleSpec(car);

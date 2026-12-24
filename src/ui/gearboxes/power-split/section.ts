@@ -27,6 +27,7 @@ import { t } from '../../../i18n/t.ts';
 import { POWER_SPLIT_PARTS } from '../../../scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../../scene/gearbox/power-split-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { type CrankRadPerS, CrankRpm, Metres, type MetresPerS, type RadPerS, type Rpm, RPM_PER_RAD_S, type Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -51,6 +52,7 @@ import '../gearboxes.css';
 import '../automatic/automatic.css';
 import './power-split.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
+import { sectionQuery } from '../../../shell/routes.ts';
 
 registerLoad('hybrid', HybridLoad);
 
@@ -63,7 +65,6 @@ const HOME: [number, number, number] = [1, 0.5, 0.45];
 const FIT = 0.95;
 const FIT_PHONE = 0.9;
 const DEMO_ID = 'split';
-const RPM = 30 / Math.PI;
 /** The brake key eases the pedal toward this far, of floored, at these rates, 1/s (as on the manual car). */
 const KEY_BRAKE = 0.6;
 const KEY_RATE_ON = 5;
@@ -128,7 +129,7 @@ export class PowerSplitSection implements Section {
     this.demoControls = {
       pedal: (value) => this.drive.loadCommand({ kind: 'hybrid', action: 'pedal', value }),
       brake: (value) => this.drive.loadCommand({ kind: 'hybrid', action: 'brake', value }),
-      hold: (rpm) => this.drive.loadCommand({ kind: 'hybrid', action: 'hold', rpm, share: 0.85 }),
+      hold: (rpm) => this.drive.loadCommand({ kind: 'hybrid', action: 'hold', rpm: rpm as CrankRpm | null, share: 0.85 }),
       reset: () => this.putCar(),
     };
   }
@@ -191,7 +192,7 @@ export class PowerSplitSection implements Section {
     });
     if (this.away) this.resume();
     const demo = route.query.demo === DEMO_ID;
-    const mode: Mode = route.query.m === 'drive' || demo ? 'drive' : 'table';
+    const mode: Mode = sectionQuery('gearboxes', route.query).m === 'drive' || demo ? 'drive' : 'table';
     if (mode !== this.mode) this.setMode(mode);
     // The shell's card opens the demonstration the address names (demo-card.ts) and closes it when it names none.
     if (!demo) this.closeDemo();
@@ -502,7 +503,7 @@ export class PowerSplitSection implements Section {
   }
 
   private startDemo(): void {
-    if (this.ctx.router.current.query.m !== 'drive') this.ctx.router.replace({ query: { ...this.ctx.router.current.query, m: 'drive' } });
+    if (sectionQuery('gearboxes', this.ctx.router.current.query).m !== 'drive') this.ctx.router.amend('gearboxes', { m: 'drive' });
     if (this.mode !== 'drive') this.setMode('drive');
     this.demo = { steps: this.demoSteps(), at: 0, done: false };
     // The nomogram is half of the demonstration: open it where there is room.
@@ -544,7 +545,7 @@ export class PowerSplitSection implements Section {
       v.speed = r.speed;
       v.mg1Rpm = r.mg1Rpm;
       v.mg2Rpm = r.mg2Rpm;
-      v.ringRpm = outputOmega * this.pd.kin.ring * RPM;
+      v.ringRpm = outputOmega * this.pd.kin.ring * RPM_PER_RAD_S;
       demo.done = step.frame(v, this.demoControls, dt);
     }
     const result = step.result();
@@ -579,7 +580,7 @@ export class PowerSplitSection implements Section {
       }
       this.sendBrake(dt);
       const r = this.ready ? this.latest?.load : undefined;
-      outputOmega = r ? r.mg2Rpm / RPM / kin.mg2 : 0;
+      outputOmega = r ? r.mg2Rpm / RPM_PER_RAD_S / kin.mg2 : 0;
       if (r) {
         torques = this.torqueNow;
         torques.mg1 = r.mg1Nm;
@@ -588,12 +589,12 @@ export class PowerSplitSection implements Section {
       }
       this.demoFrame(carDt, engineRpm, running, outputOmega);
     } else {
-      outputOmega = outputOfRoad(this.tableKmh / 3.6, this.radius);
+      outputOmega = outputOfRoad((this.tableKmh / 3.6) as MetresPerS, this.radius as Metres);
     }
-    const ringRpm = outputOmega * kin.ring * RPM;
+    const ringRpm = outputOmega * kin.ring * RPM_PER_RAD_S;
     const spec = this.engine.spec;
-    const scale = time.mode === 'readable' ? readableScale(engineRpm, ringRpm, (rpm) => readableDegreesPerSecond(rpm, spec.idleRpm, spec.redlineRpm)) : 1;
-    this.angles.step(step, (engineRpm / RPM) * scale, outputOmega * scale);
+    const scale = time.mode === 'readable' ? readableScale(engineRpm as CrankRpm, ringRpm as Rpm, (rpm) => readableDegreesPerSecond(rpm, spec.idleRpm, spec.redlineRpm)) : 1;
+    this.angles.step(step as Seconds, ((engineRpm / RPM_PER_RAD_S) * scale) as CrankRadPerS, (outputOmega * scale) as RadPerS);
     if (this.model) {
       this.powerShares(engineRpm, outputOmega, torques);
       this.model.update({ angles: this.angles.angles(), meshPower: this.meshPower });
@@ -633,7 +634,7 @@ export class PowerSplitSection implements Section {
       return;
     }
     const full = 1000 * this.pd.hybrid.control.systemKw;
-    const engine = Math.abs(torques.engine * (engineRpm / RPM)) / full;
+    const engine = Math.abs(torques.engine * (engineRpm / RPM_PER_RAD_S)) / full;
     const mg2 = Math.abs(torques.mg2 * outputOmega * this.pd.kin.mg2) / full;
     const wheels = Math.abs((this.latest?.load.wheelNm ?? 0) * outputOmega) / full;
     this.box.meshes.forEach((m, j) => {
@@ -644,9 +645,9 @@ export class PowerSplitSection implements Section {
 
   private readouts(engineRpm: number, outputOmega: number, running: boolean): void {
     const kin = this.pd.kin;
-    const mg1 = kin.mg1[0] * engineRpm + kin.mg1[1] * outputOmega * RPM;
-    const mg2 = kin.mg2 * outputOmega * RPM;
-    const ring = kin.ring * outputOmega * RPM;
+    const mg1 = kin.mg1[0] * engineRpm + kin.mg1[1] * outputOmega * RPM_PER_RAD_S;
+    const mg2 = kin.mg2 * outputOmega * RPM_PER_RAD_S;
+    const ring = kin.ring * outputOmega * RPM_PER_RAD_S;
     const r = this.mode === 'drive' && this.ready ? this.latest?.load : undefined;
     const rpm = (v: number): string => t('{rpm} об/хв', { rpm: num(Math.abs(v)) }) + (v < -20 ? ` ${t('назад')}` : '');
     const withNm = (v: number, nm: number | undefined): string => (nm === undefined ? rpm(v) : `${rpm(v)} · ${t('{nm} Н·м', { nm: num(nm) })}`);
@@ -679,7 +680,7 @@ export class PowerSplitSection implements Section {
                 : t('MG1 тримає реакцію двигуна й дає струм для MG2 і батареї');
       state = r ? t('{mode}: {kmh} км/год', { mode: this.modeName(r.mode), kmh }) : t('Система вимкнена');
     } else {
-      const still = mg1StillKmh(kin, engineRpm, this.radius);
+      const still = mg1StillKmh(kin, engineRpm as CrankRpm, this.radius as Metres);
       const mg1Max = this.desc.mg1.maxRpm;
       note =
         Math.abs(mg1) > mg1Max
@@ -695,7 +696,7 @@ export class PowerSplitSection implements Section {
     this.put('gbp-state', state);
     const still =
       engineRpm >= 1 && (running || this.mode === 'table')
-        ? t('З двигуном на {rpm} об/хв MG1 стоїть на {kmh} км/год: коронна тоді крутиться в 108/78 раза швидше за двигун.', { rpm: num(engineRpm), kmh: num(mg1StillKmh(kin, engineRpm, this.radius)) })
+        ? t('З двигуном на {rpm} об/хв MG1 стоїть на {kmh} км/год: коронна тоді крутиться в 108/78 раза швидше за двигун.', { rpm: num(engineRpm), kmh: num(mg1StillKmh(kin, engineRpm as CrankRpm, this.radius as Metres)) })
         : t('Двигун стоїть, тож MG1 крутиться назад у 78/30 = 2,6 раза швидше за коронну.');
     this.put('gbp-still', still);
   }

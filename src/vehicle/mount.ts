@@ -2,7 +2,8 @@
 // the crank to the engine's front (the timing end), Y up, X to the right of someone facing the engine's front, which
 // is the left of a driver looking the way the engine's front points. Every mapping keeps the frame right-handed.
 
-import type { Along, MetresPerS2 } from '../shared/units.ts';
+import type { CarPoint } from './car.ts';
+import type { Along, Metres, MetresPerS2 } from '../shared/units.ts';
 import type { EngineMount } from './vehicle.ts';
 
 export interface Vec3 {
@@ -53,9 +54,10 @@ export function surfaceSlope(mount: EngineMount, ax: MetresPerS2, ay: MetresPerS
  * turn is the inverse of carToEngine, a proper rotation (determinant +1, so nothing is mirrored or scaled), and the
  * shift brings the crankshaft's front end, `crankFrontZM` along the crank, to the record's packaging.crankFront.
  * Column-major 4×4, as THREE.Matrix4.fromArray reads it; plain numbers, so the shared core stays free of three.js.
+ * What it multiplies comes out in the front-axle frame.
  * @source vehicle/engine-place
  */
-export function mountMatrix(mount: EngineMount, packaging: { crankFront: readonly [number, number, number] }, crankFrontZM: number): number[] {
+export function mountMatrix(mount: EngineMount, packaging: { crankFront: CarPoint }, crankFrontZM: Metres): number[] & Along<'front-axle'> {
   // The car-frame images of the engine's X, Y and Z axes (engineToCar in packaging.ts).
   const axes: Record<EngineMount['front'], [[number, number, number], [number, number, number]]> = {
     forward: [[0, 1, 0], [1, 0, 0]],

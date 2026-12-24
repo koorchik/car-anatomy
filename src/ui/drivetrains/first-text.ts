@@ -2,10 +2,12 @@
 // it and its article, the same the page itself writes. A chunk of data and text without styles or Three.js.
 
 import { carBodyById } from '../../data/car-bodies.ts';
+import type { LayoutCarId } from '../../data/drive-layouts.ts';
 import { t } from '../../i18n/t.ts';
+import { oneOf } from '../../shared/parse.ts';
 import type { FirstText } from '../../shell/boot-frame.ts';
 import { modelNoteHtml } from '../../shell/model-note.ts';
-import type { Route } from '../../shell/routes.ts';
+import { sectionQuery, type QueryText, type Route } from '../../shell/routes.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
 import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { shoeName } from '../widgets/shoe.ts';
@@ -14,15 +16,15 @@ import { compareCarOf } from './race.ts';
 import { esc, surfaceName } from './words.ts';
 
 export interface CompareChoice {
-  car: string;
+  car: LayoutCarId;
   surface: RoadSurfaceId;
   tyre: Shoe;
 }
 
 /** The car, the road and its tyres an address asks for. */
-export function compareChoice(query: Readonly<Record<string, string>>): CompareChoice {
-  const asked = query.g as RoadSurfaceId | undefined;
-  return { car: compareCarOf(query), surface: asked !== undefined && ROAD_SURFACE_IDS.includes(asked) ? asked : 'dry', tyre: shoeOf(query.t) };
+export function compareChoice(query: QueryText): CompareChoice {
+  const asked = sectionQuery('drivetrains', query);
+  return { car: compareCarOf(query), surface: oneOf(ROAD_SURFACE_IDS, asked.g) ?? 'dry', tyre: shoeOf(asked.t) };
 }
 
 /** The page's name and the line under it. */

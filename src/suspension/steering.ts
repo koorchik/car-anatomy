@@ -33,6 +33,7 @@
 // The Jeantaud rule puts the steering arms on the lines from the kingpins to the middle of the rear axle; `withAckermann`
 // turns the arms to a share of that angle, a first-order rule that the measured share then reports honestly.
 
+import { Metres, Radians } from '../shared/units.ts';
 import type { AxleSpec, CornerLinkage, SolidAxleLinkage, Vec3 } from './spec.ts';
 import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver, POSE_SIZE } from './solve.ts';
@@ -53,11 +54,11 @@ export const STEERING_ASSISTS = [
 export interface SteeringGear {
   kind: SteeringGearKind;
   /** Rack: rack travel per turn of the steering wheel on centre, m. */
-  rackPerRevM: number;
+  rackPerRevM: Metres;
   /** Box: steering-wheel angle per pitman-arm angle on centre. */
   boxRatio: number;
   /** Box: pitman arm, ball to sector shaft, m. */
-  pitmanArmM: number;
+  pitmanArmM: Metres;
   /** Gain of the gear past the ramp over its gain on centre: 1 is a constant ratio, above 1 quicker toward the lock. */
   variable: number;
 }
@@ -77,7 +78,7 @@ export const VARIABLE_RAMP_RAD = Math.PI;
 export const GEAR_EFFICIENCY: Record<SteeringGearKind, number> = { rack: 0.9, 'recirculating-ball': 0.85, 'worm-roller': 0.75 };
 
 /** The gear's gain at steering-wheel angle `theta` over its gain on centre. */
-export function gearGain(gear: SteeringGear, theta: number): number {
+export function gearGain(gear: SteeringGear, theta: Radians): number {
   const u = Math.min(1, Math.abs(theta) / VARIABLE_RAMP_RAD);
   return 1 + (gear.variable - 1) * u * u;
 }
@@ -91,24 +92,24 @@ function gainIntegral(gear: SteeringGear, theta: number): number {
 }
 
 /** What the gear moves for steering-wheel angle `theta` (rad, positive left): rack travel, m, or pitman angle, rad. */
-export function gearOutput(gear: SteeringGear, theta: number): number {
+export function gearOutput(gear: SteeringGear, theta: Radians): number {
   const i = gainIntegral(gear, theta);
   return gear.kind === 'rack' ? (gear.rackPerRevM * i) / (2 * Math.PI) : i / gear.boxRatio;
 }
 
 /** d(gearOutput)/dθ: m or rad per radian of steering wheel. */
-export const gearOutputRate = (gear: SteeringGear, theta: number): number =>
+export const gearOutputRate = (gear: SteeringGear, theta: Radians): number =>
   (gear.kind === 'rack' ? gear.rackPerRevM / (2 * Math.PI) : 1 / gear.boxRatio) * gearGain(gear, theta);
 
 /** Travel of the tie rods' inner joints across the car on an independent axle, m: the rack, or the centre link. */
-export function linkTravel(gear: SteeringGear, theta: number): number {
+export function linkTravel(gear: SteeringGear, theta: Radians): number {
   const out = gearOutput(gear, theta);
   // A pitman arm past square to the centre link would bring it back: the travel stops there.
   return gear.kind === 'rack' ? out : gear.pitmanArmM * Math.sin(Math.max(-Math.PI / 2, Math.min(Math.PI / 2, out)));
 }
 
 /** d(linkTravel)/dθ, m/rad. */
-export function linkTravelRate(gear: SteeringGear, theta: number): number {
+export function linkTravelRate(gear: SteeringGear, theta: Radians): number {
   const rate = gearOutputRate(gear, theta);
   if (gear.kind === 'rack') return rate;
   const out = gearOutput(gear, theta);
@@ -117,14 +118,14 @@ export function linkTravelRate(gear: SteeringGear, theta: number): number {
 
 /** The steering-wheel angle that gives `out` of `fn` (monotonic in θ), rad; bisection to a microradian.
  *  @source suspension/steering-mechanism */
-export function gearInputFor(fn: (theta: number) => number, out: number, maxTheta = 8 * Math.PI): number {
+export function gearInputFor(fn: (theta: Radians) => number, out: number, maxTheta = 8 * Math.PI): number {
   let lo = 0;
   let hi = maxTheta;
   const target = Math.abs(out);
-  if (fn(hi) < target) return Math.sign(out) * Infinity;
+  if (fn(Radians(hi)) < target) return Math.sign(out) * Infinity;
   for (let i = 0; i < 80 && hi - lo > 1e-6; i++) {
     const mid = (lo + hi) / 2;
-    if (fn(mid) < target) lo = mid;
+    if (fn(Radians(mid)) < target) lo = mid;
     else hi = mid;
   }
   return Math.sign(out) * (lo + hi) / 2;
@@ -134,13 +135,13 @@ export function gearInputFor(fn: (theta: number) => number, out: number, maxThet
 // Ackermann (the turning circle is in turning-circle.ts).
 
 /** The inner wheel's angle that full Ackermann gives for outer angle `outer` (rad), wheelbase L and axis track t. */
-export function ackermannInner(outer: number, wheelbaseM: number, axisTrackM: number): number {
-  if (outer <= 0) return 0;
-  return Math.atan(1 / (1 / Math.tan(outer) - axisTrackM / wheelbaseM));
+export function ackermannInner(outer: Radians, wheelbaseM: Metres, axisTrackM: Metres): Radians {
+  if (outer <= 0) return Radians(0);
+  return Radians(Math.atan(1 / (1 / Math.tan(outer) - axisTrackM / wheelbaseM)));
 }
 
 /** Share of full Ackermann of a pair of inner and outer angles (rad). NaN when the outer wheel is straight. */
-export function ackermannShare(inner: number, outer: number, wheelbaseM: number, axisTrackM: number): number {
+export function ackermannShare(inner: Radians, outer: Radians, wheelbaseM: Metres, axisTrackM: Metres): number {
   if (!(outer > 1e-6)) return NaN;
   return (inner - outer) / (ackermannInner(outer, wheelbaseM, axisTrackM) - outer);
 }
@@ -156,18 +157,18 @@ function axisAt(lower: Vec3, upper: Vec3, z: number): Vec3 {
  * rod's knuckle end (the outer tie-rod joint) and its inner end both move across the car, so the tie rod keeps its
  * length and its line in the front view. The kingpin point is the steering axis at the joint's height at design.
  */
-export function withAckermann(spec: AxleSpec, share: number, wheelbaseM: number): AxleSpec {
+export function withAckermann(spec: AxleSpec, share: number, wheelbaseM: Metres): AxleSpec {
   const axle = new Axle(spec, { table: false });
   const pose = CornerSolver.identity();
   const point = new Float64Array(3);
   const dir = new Float64Array(3);
-  if (!axle.steeringAxis(pose, 0, point, dir)) throw new Error('The corner has no steering axis');
+  if (!axle.steeringAxis(pose, Metres(0), point, dir)) throw new Error('The corner has no steering axis');
   const rodIndex = spec.linkage.rods.findIndex((r) => r.steer);
   if (rodIndex < 0) throw new Error('The corner has no steered rod');
-  const rod = spec.linkage.rods[rodIndex];
+  const rod = spec.linkage.rods[rodIndex]!;
   const T = rod.knuckle;
-  const k = (T[2] - point[2]) / dir[2];
-  const K: Vec3 = [point[0] + dir[0] * k, point[1] + dir[1] * k, T[2]];
+  const k = (T[2] - point[2]!) / dir[2]!;
+  const K: Vec3 = [point[0]! + dir[0]! * k, point[1]! + dir[1]! * k, T[2]];
   const y = K[1] + ((T[0] - K[0]) * K[1] * share) / wheelbaseM;
   const dy = y - T[1];
   const rods = spec.linkage.rods.slice();
@@ -177,16 +178,16 @@ export function withAckermann(spec: AxleSpec, share: number, wheelbaseM: number)
 }
 
 /** The share of the Jeantaud angle a corner's steering arm has as drawn (withAckermann's inverse). */
-export function ackermannArmShare(spec: AxleSpec, wheelbaseM: number): number {
+export function ackermannArmShare(spec: AxleSpec, wheelbaseM: Metres): number {
   const axle = new Axle(spec, { table: false });
   const point = new Float64Array(3);
   const dir = new Float64Array(3);
-  if (!axle.steeringAxis(CornerSolver.identity(), 0, point, dir)) return NaN;
+  if (!axle.steeringAxis(CornerSolver.identity(), Metres(0), point, dir)) return NaN;
   const rod = spec.linkage.rods.find((r) => r.steer);
   if (!rod) return NaN;
   const T = rod.knuckle;
-  const k = (T[2] - point[2]) / dir[2];
-  const K: Vec3 = [point[0] + dir[0] * k, point[1] + dir[1] * k, T[2]];
+  const k = (T[2] - point[2]!) / dir[2]!;
+  const K: Vec3 = [point[0]! + dir[0]! * k, point[1]! + dir[1]! * k, T[2]];
   return ((T[1] - K[1]) * wheelbaseM) / ((T[0] - K[0]) * K[1]);
 }
 
@@ -198,17 +199,17 @@ export interface SteerSample {
   /** Travel of the rack or centre link toward a left turn, m. */
   travel: number;
   /** Road-wheel steer angles, positive to the left. */
-  left: number;
-  right: number;
+  left: Radians;
+  right: Radians;
   /** Camber of each wheel (positive: top out, as kinematics.ts). */
-  camberLeft: number;
-  camberRight: number;
+  camberLeft: Radians;
+  camberRight: Radians;
   /** How far each wheel centre has dropped relative to the body from straight ahead: the tyre stays on the road, so
    *  the body rises by this much over that wheel. The wheel centre, not the lowest point of the wheel's circle: a tyre's
    *  crown is round, and the camber the steer brings barely lifts its contact (the circle's lowest point would rise
    *  by r·(1 − cos γ), a thin disc's). */
-  dropLeft: number;
-  dropRight: number;
+  dropLeft: Metres;
+  dropRight: Metres;
 }
 
 /** Largest step of the rack between two solves of a sweep, m. @source suspension/numerics */
@@ -229,9 +230,9 @@ export class CornerSteering {
   /** Steer of each wheel per metre of rack travel toward a left turn on centre, rad/m. */
   readonly ratePerM: number;
   /** Distance between the two steering axes at the road at design, m. */
-  readonly axisTrackM: number;
+  readonly axisTrackM: Metres;
   /** Solved left-corner poses by rack, walked out in RACK_STEP_M steps: index k holds rack k·step·dir. */
-  private readonly walks: { [dir: number]: Float64Array[] } = { 1: [], [-1]: [] };
+  private readonly walks: Record<1 | -1, Float64Array[]> = { 1: [], [-1]: [] };
   private readonly v: Float64Array;
   private readonly sample = newCornerSample();
 
@@ -239,7 +240,7 @@ export class CornerSteering {
    * `linkArcM`: 0 when a rack moves the tie rods' inner joints, or the pitman and idler arms' length when a centre link
    * does (signed by LINK_ARMS_AHEAD; CornerSolver's `linkArcM`).
    */
-  constructor(spec: AxleSpec, linkArcM = 0) {
+  constructor(spec: AxleSpec, linkArcM: Metres = Metres(0)) {
     if (!spec.linkage.rods.some((r) => r.steer)) throw new Error('The corner has no steered rod');
     this.axle = new Axle(spec, { table: false });
     const solver = this.axle.solver;
@@ -248,7 +249,7 @@ export class CornerSteering {
     const res = solver.solve(pose, 0, 0, 40);
     if (!res.ok) throw new Error(`The corner does not assemble at design: ${res.worst}`);
     this.design = newCornerSample();
-    this.axle.measure(pose, 0, 0, this.design);
+    this.axle.measure(pose, Metres(0), Metres(0), this.design);
     this.walks[1].push(pose);
     this.walks[-1].push(pose);
     this.v = new Float64Array(solver.n);
@@ -257,18 +258,18 @@ export class CornerSteering {
     solver.derivatives(pose, 0, 0, null, dr);
     const s = [0, 0, 0];
     solver.direction(pose, spec.spinAxis, s);
-    const dsx = dr[4] * s[2] - dr[5] * s[1];
-    const dsy = dr[5] * s[0] - dr[3] * s[2];
-    const toeRate = (s[1] * dsx - s[0] * dsy) / (s[0] * s[0] + s[1] * s[1]);
+    const dsx = dr[4]! * s[2]! - dr[5]! * s[1]!;
+    const dsy = dr[5]! * s[0]! - dr[3]! * s[2]!;
+    const toeRate = (s[1]! * dsx - s[0]! * dsy) / (s[0]! * s[0]! + s[1]! * s[1]!);
     if (!(Math.abs(toeRate) > 1e-6)) throw new Error('The rack does not steer the wheel');
     this.sign = toeRate < 0 ? 1 : -1;
     this.ratePerM = Math.abs(toeRate);
     const d = this.design;
-    this.axisTrackM = 2 * (d.contactY - d.scrub);
+    this.axisTrackM = Metres(2 * (d.contactY - d.scrub));
   }
 
   /** The left corner at rack `rack` (along +y in its own frame), measured into `out`; throws past what it reaches. */
-  corner(rack: number, out: CornerSample): void {
+  corner(rack: Metres, out: CornerSample): void {
     const dir = rack >= 0 ? 1 : -1;
     const walk = this.walks[dir];
     const solver = this.axle.solver;
@@ -278,7 +279,7 @@ export class CornerSteering {
     const need = Math.floor(Math.abs(rack) / step);
     while (walk.length <= need) {
       const k = walk.length;
-      const from = walk[k - 1];
+      const from = walk[k - 1]!;
       const r0 = (k - 1) * step * dir;
       const r1 = k * step * dir;
       const next = new Float64Array(POSE_SIZE);
@@ -292,28 +293,28 @@ export class CornerSteering {
     // From the nearest walked pose below.
     const k = need;
     const pose = new Float64Array(POSE_SIZE);
-    pose.set(walk[k]);
+    pose.set(walk[k]!);
     const r0 = k * step * dir;
     solver.derivatives(pose, 0, r0, null, this.v);
     predict(pose, this.v, rack - r0, solver.split);
     const res = solver.solve(pose, 0, rack, 20);
     if (!res.ok) throw new Error(`The steering linkage does not reach ${(rack * 1000).toFixed(0)} mm of rack: ${res.worst}`);
-    this.axle.measure(pose, 0, rack, out);
+    this.axle.measure(pose, Metres(0), rack, out);
   }
 
   /** Both wheels with the rack (or centre link) moved `travel` toward a left turn, m. */
   at(travel: number): SteerSample {
     const d = this.design;
     const s = this.sample;
-    this.corner(this.sign * travel, s);
+    this.corner(Metres(this.sign * travel), s);
     const left = -(s.toe - d.toe);
     const camberLeft = s.camber;
     // The solver holds the wheel centre's height, so the steer moves the links instead: the spring shortened by ΔL is
     // a wheel ΔL/mr lower at the spring's own length.
     const drop = (x: CornerSample): number => (d.springLen - x.springLen) / d.mrSpring;
     const dropLeft = drop(s);
-    this.corner(-this.sign * travel, s);
-    return { travel, left, right: s.toe - d.toe, camberLeft, camberRight: s.camber, dropLeft, dropRight: drop(s) };
+    this.corner(Metres(-this.sign * travel), s);
+    return { travel, left: Radians(left), right: Radians(s.toe - d.toe), camberLeft, camberRight: s.camber, dropLeft: Metres(dropLeft), dropRight: Metres(drop(s)) };
   }
 
   /**
@@ -321,7 +322,7 @@ export class CornerSteering {
    * anti-Ackermann) reaches `lockRad`, and both wheels there; the last travel the linkage reaches, when it cannot get
    * that far.
    */
-  lock(lockRad: number, maxTravelM = 0.2): SteerSample {
+  lock(lockRad: Radians, maxTravelM: Metres = Metres(0.2)): SteerSample {
     // The first step goes most of the way the centre's rate says (steer grows faster than the travel toward the lock
     // on a typical arm, so this stays short of it).
     const first = Math.min(maxTravelM, (0.8 * lockRad) / this.ratePerM);
@@ -403,11 +404,11 @@ function findLock(at: (x: number) => SteerSample, lockRad: number, step: number,
 
 /** pose ← pose + v·Δ (translation, rotation, and the split knuckle's turn). @source suspension/steering-mechanism */
 function predict(pose: Float64Array, v: Float64Array, delta: number, split: boolean): void {
-  pose[0] += v[0] * delta;
-  pose[1] += v[1] * delta;
-  pose[2] += v[2] * delta;
-  rotateQuatBy(pose, 3, v[3] * delta, v[4] * delta, v[5] * delta);
-  if (split) pose[7] += v[6] * delta;
+  pose[0]! += v[0]! * delta;
+  pose[1]! += v[1]! * delta;
+  pose[2]! += v[2]! * delta;
+  rotateQuatBy(pose, 3, v[3]! * delta, v[4]! * delta, v[5]! * delta);
+  if (split) pose[7]! += v[6]! * delta;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -444,10 +445,10 @@ export class SteeredBeam {
   readonly axle: SolidAxle;
   readonly beam: SteeredBeamSpec;
   /** Lengths of the drag link and the tie rod, m. */
-  readonly dragLinkM: number;
-  readonly tieRodM: number;
+  readonly dragLinkM: Metres;
+  readonly tieRodM: Metres;
   /** Kingpins: a point and the unit direction (upward) of each, axle frame; [left, right]. */
-  private readonly kingpins: ReadonlyArray<{ point: Vec3; dir: Vec3 }>;
+  private readonly kingpins: readonly [left: { point: Vec3; dir: Vec3 }, right: { point: Vec3; dir: Vec3 }];
   private readonly rest: Float64Array;
   /** +1 when a positive pitman angle turns the car left. */
   readonly sign: number;
@@ -461,17 +462,17 @@ export class SteeredBeam {
       { point: beam.kingpinLower, dir: dirL },
       { point: mirrorY(beam.kingpinLower), dir: mirrorY(dirL) },
     ];
-    this.dragLinkM = Math.hypot(...sub(beam.pitmanBall, beam.dragKnuckle));
-    this.tieRodM = 2 * Math.abs(beam.armBall[1]);
+    this.dragLinkM = Metres(Math.hypot(...sub(beam.pitmanBall, beam.dragKnuckle)));
+    this.tieRodM = Metres(2 * Math.abs(beam.armBall[1]));
     this.rest = this.axle.rest();
     this.sign = 1;
-    const probe = this.knuckleTurn(this.rest, 1e-3);
+    const probe = this.knuckleTurn(this.rest, Radians(1e-3));
     if (!Number.isFinite(probe) || probe === 0) throw new Error('The pitman arm does not steer the axle');
     (this as { sign: number }).sign = probe > 0 ? 1 : -1;
   }
 
   /** The pitman ball for pitman angle `phi`, body frame. */
-  pitmanBall(phi: number): Vec3 {
+  pitmanBall(phi: Radians): Vec3 {
     const b = this.beam;
     return rotateAbout(b.pitmanBall, b.pitmanShaft, unit(b.shaftAxis), phi);
   }
@@ -480,7 +481,7 @@ export class SteeredBeam {
   private body(state: Float64Array, p: Vec3): Vec3 {
     const s = this.scratch;
     this.axle.solver.point(state, p, s);
-    return [s[0], s[1], s[2]];
+    return [s[0]!, s[1]!, s[2]!];
   }
 
   /**
@@ -488,8 +489,8 @@ export class SteeredBeam {
    * wheel left) that keeps the drag link's length, for the axle `state` and pitman angle `phi` (sign-corrected unless
    * `raw`). Newton from straight ahead; NaN where the drag link cannot reach.
    */
-  knuckleTurn(state: Float64Array, phi: number, raw = false): number {
-    const P = this.pitmanBall(raw ? phi : this.sign * phi);
+  knuckleTurn(state: Float64Array, phi: Radians, raw = false): Radians {
+    const P = this.pitmanBall(raw ? phi : Radians(this.sign * phi));
     const kp = this.kingpins[1];
     const L = this.dragLinkM;
     const f = (d: number): number => {
@@ -499,19 +500,19 @@ export class SteeredBeam {
     let d = 0;
     for (let i = 0; i < 30; i++) {
       const fd = f(d);
-      if (Math.abs(fd) < 1e-11) return d;
+      if (Math.abs(fd) < 1e-11) return Radians(d);
       const h = 1e-6;
       const slope = (f(d + h) - f(d - h)) / (2 * h);
-      if (!(Math.abs(slope) > 1e-9)) return NaN;
+      if (!(Math.abs(slope) > 1e-9)) return Radians(NaN);
       const step = fd / slope;
       d -= Math.max(-0.2, Math.min(0.2, step));
-      if (Math.abs(d) > 1.4) return NaN;
+      if (Math.abs(d) > 1.4) return Radians(NaN);
     }
-    return Math.abs(f(d)) < 1e-8 ? d : NaN;
+    return Radians(Math.abs(f(d)) < 1e-8 ? d : NaN);
   }
 
   /** The left knuckle's turn that keeps the tie rod's length for the right knuckle's turn `right` (rad). */
-  leftTurn(right: number): number {
+  leftTurn(right: Radians): Radians {
     const [kl, kr] = this.kingpins;
     const AR = rotateAbout(mirrorY(this.beam.armBall), kr.point, kr.dir, right);
     const L = this.tieRodM;
@@ -519,31 +520,31 @@ export class SteeredBeam {
       const AL = rotateAbout(this.beam.armBall, kl.point, kl.dir, d);
       return Math.hypot(AL[0] - AR[0], AL[1] - AR[1], AL[2] - AR[2]) - L;
     };
-    let d = right;
+    let d: number = right;
     for (let i = 0; i < 30; i++) {
       const fd = f(d);
-      if (Math.abs(fd) < 1e-11) return d;
+      if (Math.abs(fd) < 1e-11) return Radians(d);
       const h = 1e-6;
       const slope = (f(d + h) - f(d - h)) / (2 * h);
-      if (!(Math.abs(slope) > 1e-9)) return NaN;
+      if (!(Math.abs(slope) > 1e-9)) return Radians(NaN);
       d -= Math.max(-0.2, Math.min(0.2, fd / slope));
     }
-    return d;
+    return Radians(d);
   }
 
   /** Heading of a wheel whose knuckle has turned by `turn` about its kingpin (side 0 left, 1 right), axle frame:
    *  the road-wheel steer angle, positive left, and its camber. */
-  wheel(side: 0 | 1, turn: number): { steer: number; camber: number } {
+  wheel(side: 0 | 1, turn: Radians): { steer: Radians; camber: Radians } {
     const kp = this.kingpins[side];
     const spin = side === 0 ? this.axle.spec.spinAxis : mirrorY(this.axle.spec.spinAxis);
     const s = rotateAbout(spin, [0, 0, 0], kp.dir, turn);
     const heading = (v: Vec3): number => (side === 0 ? Math.atan2(-v[0], v[1]) : Math.atan2(v[0], -v[1]));
     // Camber is positive with the top out on both sides: the outboard spin axis then points down.
-    return { steer: heading(s) - heading(spin), camber: -Math.asin(s[2]) };
+    return { steer: Radians(heading(s) - heading(spin)), camber: Radians(-Math.asin(s[2])) };
   }
 
   /** Both wheels on the axle at rest for pitman angle `phi` toward a left turn. */
-  at(phi: number): SteerSample {
+  at(phi: Radians): SteerSample {
     const right = this.knuckleTurn(this.rest, phi);
     const left = this.leftTurn(right);
     const wl = this.wheel(0, left);
@@ -554,8 +555,8 @@ export class SteeredBeam {
       right: wr.steer,
       camberLeft: wl.camber,
       camberRight: wr.camber,
-      dropLeft: this.centreDrop(0, left),
-      dropRight: this.centreDrop(1, right),
+      dropLeft: Metres(this.centreDrop(0, left)),
+      dropRight: Metres(this.centreDrop(1, right)),
     };
   }
 
@@ -567,9 +568,9 @@ export class SteeredBeam {
   }
 
   /** The pitman angle toward a left turn at which the wheel that turns more reaches `lockRad`, and both wheels there. */
-  lock(lockRad: number): SteerSample {
+  lock(lockRad: Radians): SteerSample {
     return findLock((phi) => {
-      const s = this.at(phi);
+      const s = this.at(Radians(phi));
       if (!Number.isFinite(s.left) || !Number.isFinite(s.right)) throw new Error('The drag link does not reach');
       return s;
     }, lockRad, 0.05, 1.4);
@@ -578,34 +579,34 @@ export class SteeredBeam {
   /** Steer of each wheel per radian of pitman arm on centre, rad/rad. */
   ratePerPitman(): number {
     const h = 1e-4;
-    const a = this.at(h);
-    const b = this.at(-h);
+    const a = this.at(Radians(h));
+    const b = this.at(Radians(-h));
     return (a.left + a.right - b.left - b.right) / (4 * h);
   }
 
   /** Turn of the knuckles relative to the axle when both wheels rise by `heave` (m) with the pitman arm held straight:
    *  the bump steer of the drag link, rad, positive to the left. */
-  heaveSteer(heave: number): number {
+  heaveSteer(heave: Metres): Radians {
     const state = this.axle.rest();
     this.axle.solve(state, heave, heave);
-    const right = this.knuckleTurn(state, 0);
-    return this.wheel(1, right).steer - this.wheel(1, this.knuckleTurn(this.rest, 0)).steer;
+    const right = this.knuckleTurn(state, Radians(0));
+    return Radians(this.wheel(1, right).steer - this.wheel(1, this.knuckleTurn(this.rest, Radians(0))).steer);
   }
 
   /** The steering axis of the left knuckle at design: caster, KPI, scrub radius, trail and kingpin offset at the hub,
    *  with the conventions of kinematics.ts. */
-  axis(): { caster: number; kpi: number; scrub: number; trail: number; kingpinOffset: number } {
+  axis(): { caster: Radians; kpi: Radians; scrub: Metres; trail: Metres; kingpinOffset: Metres } {
     const { kingpinLower: lo, kingpinUpper: up } = this.beam;
     const W = this.axle.spec.wheelCentre;
     const a = unit(sub(up, lo));
     const ground = axisAt(lo, up, 0);
     const hub = axisAt(lo, up, W[2]);
     return {
-      caster: Math.atan2(-a[0], a[2]),
-      kpi: Math.atan2(-a[1], a[2]),
-      scrub: W[1] - ground[1],
-      trail: ground[0] - W[0],
-      kingpinOffset: W[1] - hub[1],
+      caster: Radians(Math.atan2(-a[0], a[2])),
+      kpi: Radians(Math.atan2(-a[1], a[2])),
+      scrub: Metres(W[1] - ground[1]),
+      trail: Metres(ground[0] - W[0]),
+      kingpinOffset: Metres(W[1] - hub[1]),
     };
   }
 }

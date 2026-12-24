@@ -9,6 +9,7 @@ import { designFromSpec, editDesign } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { EngineSpec } from '../src/engine/spec.ts';
+import { Hertz } from '../src/shared/units.ts';
 
 const copyOf = (spec: EngineSpec): EngineSpec => {
   const d = designFromSpec(spec);
@@ -32,7 +33,7 @@ const expectSame = (actual: unknown, wanted: unknown, path: string): void => {
 };
 
 const drive = (spec: EngineSpec): Float32Array => {
-  const synth = new EngineSynth(synthConfig(buildEngine(spec)), 48000);
+  const synth = new EngineSynth(synthConfig(buildEngine(spec)), Hertz(48000));
   synth.sim.start();
   const out = new Float32Array(48000 * 4);
   const block = 128;

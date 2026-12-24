@@ -19,6 +19,7 @@
 // Compound, tread and construction are the kind's (classic, street, semi, slick) and do not follow from the size.
 // Plain numbers, no text, no DOM: the audio worklet may load it.
 
+import { type BarGauge, Inches, KGF_N, Millimetres, type Newtons, type NewtonsPerMetre } from '../shared/units.ts';
 import { outerDiameterM, type TyreSize } from './tyre-size.ts';
 import { TYRE_SETS, tyreVertical, type TyreChoice, type TyreFileId, type TyreVertical } from './tyre-data.ts';
 
@@ -27,27 +28,27 @@ export type TyreDims = Pick<TyreSize, 'widthMm' | 'aspect' | 'rimIn'>;
 
 /** The sizes the two files were measured on. @source tyres/mf-sets */
 export const FILE_SIZE: Readonly<Record<TyreFileId, TyreDims>> = {
-  'sedan-pac02': { widthMm: 245, aspect: 40, rimIn: 18 },
-  'mf-185-80r14': { widthMm: 185, aspect: 80, rimIn: 14 },
+  'sedan-pac02': { widthMm: Millimetres(245), aspect: 40, rimIn: Inches(18) },
+  'mf-185-80r14': { widthMm: Millimetres(185), aspect: 80, rimIn: Inches(14) },
 };
 
 const outerMm = (s: TyreDims): number => outerDiameterM({ ...s, speed: '' }) * 1000;
 
 /** How much more load a tyre of size `size` is made for than one of size `than`: section width times outer diameter. */
-export const loadRatio = (size: TyreDims, than: TyreDims): number =>
-  size.widthMm === than.widthMm && size.aspect === than.aspect && size.rimIn === than.rimIn ? 1 : (size.widthMm * outerMm(size)) / (than.widthMm * outerMm(than));
+export const loadRatio = (size: TyreDims, than: TyreDims): NewtonsPerMetre =>
+  size.widthMm === than.widthMm && size.aspect === than.aspect && size.rimIn === than.rimIn ? 1 as NewtonsPerMetre : ((size.widthMm * outerMm(size)) / (than.widthMm * outerMm(than))) as NewtonsPerMetre;
 
 /** The load a tyre of this kind and size has its Magic Formula set centred on, N. */
-export function nominalLoadN(id: TyreChoice, size: TyreDims): number {
+export function nominalLoadN(id: TyreChoice, size: TyreDims): Newtons {
   const set = TYRE_SETS[id];
-  return set.LFZO * set.FNOMIN * loadRatio(size, FILE_SIZE[tyreVertical(id).file]);
+  return (set.LFZO * set.FNOMIN * loadRatio(size, FILE_SIZE[tyreVertical(id).file])) as Newtons;
 }
 
 /** Rhyne's vertical stiffness of a radial tyre, N/m (see the header). @source tyres/rhyne */
-export function rhyneStiffnessNm(size: TyreDims, bar: number): number {
+export function rhyneStiffnessNm(size: TyreDims, bar: BarGauge): NewtonsPerMetre {
   const s = size.widthMm;
   const kgPerMm = 0.00028 * bar * 100 * Math.sqrt((1.03 - 0.004 * size.aspect) * s * ((s * size.aspect) / 50 + size.rimIn * 25.4)) + 3.45;
-  return kgPerMm * 9.80665 * 1000;
+  return (kgPerMm * KGF_N * 1000) as NewtonsPerMetre;
 }
 
 /**
@@ -58,5 +59,5 @@ export function sizedVertical(id: TyreChoice, size: TyreDims | null | undefined)
   const file = tyreVertical(id);
   const own = FILE_SIZE[file.file];
   if (!size || loadRatio(size, own) === 1) return file;
-  return { ...file, ktNm: (file.ktNm * rhyneStiffnessNm(size, file.nominalBar)) / rhyneStiffnessNm(own, file.nominalBar) };
+  return { ...file, ktNm: ((file.ktNm * rhyneStiffnessNm(size, file.nominalBar)) / rhyneStiffnessNm(own, file.nominalBar)) as NewtonsPerMetre };
 }

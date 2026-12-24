@@ -12,6 +12,8 @@ import type { DrumBrake } from '../src/brakes/spec.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
+import type { CarId } from '../src/data/ids.ts';
+import { SCENE_PER_MM } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -26,10 +28,9 @@ const { systemCards } = await import('../src/ui/car/cards.ts');
 type Axle = 'front' | 'rear';
 type Car = InstanceType<typeof CarAssembly>;
 const AXLES = ['front', 'rear'] as const;
-const MM = 0.01;
 const LUAZ = factoryBrakes('luaz-969m');
 
-const withBrakes = (donor: string, design: BrakeDesign): Car => new CarAssembly(assemblyInputs(evaluateBuild(resolveBuild({ ...factoryBuild(donor), brakes: { design } })))!);
+const withBrakes = (donor: CarId, design: BrakeDesign): Car => new CarAssembly(assemblyInputs(evaluateBuild(resolveBuild({ ...factoryBuild(donor), brakes: { design } })))!);
 const built = new Map(OVERVIEW_CARS.map((id) => [id, withBrakes(id, LUAZ)]));
 
 /** The left corner's meshes by part, with the way from each into the hub's frame. */
@@ -39,8 +40,8 @@ function corner(car: Car, at: Axle): Map<string, Array<{ mesh: THREE.Mesh; to: T
   const hub = left.hubFrame.matrixWorld.clone().invert();
   const out = new Map<string, Array<{ mesh: THREE.Mesh; to: THREE.Matrix4 }>>();
   left.group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || !o.userData.part) return;
     const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || !o.userData.part) return;
     const key = (o.userData.part as string).replace(`susp.${at}.`, '');
     out.set(key, [...(out.get(key) ?? []), { mesh, to: new THREE.Matrix4().multiplyMatrices(hub, mesh.matrixWorld) }]);
   });
@@ -72,17 +73,17 @@ describe.each(OVERVIEW_CARS)('the drums of the LuAZ in %s', (id) => {
     const drum = [...points(parts.get('brake-disc')![0]!, 1)];
     // The rubbed surface is the innermost of the ring, off the face that closes it.
     const rubbed = Math.min(...drum.filter((p) => p.x < l.shift + l.x.half).map((p) => p.r));
-    expect(rubbed / MM).toBeCloseTo(brake.radiusM * 1000, 0);
+    expect(rubbed / SCENE_PER_MM).toBeCloseTo(brake.radiusM * 1000, 0);
     expect(Math.max(...drum.map((p) => p.r))).toBeLessThan(car.chassisModel.chassis[at].wheel.rimRadiusM * 10);
-    const linings = [...points(parts.get('caliper')![0]!, 1)].filter((p) => Math.abs(p.r / MM - brake.radiusM * 1000) < 0.2);
-    expect((Math.max(...linings.map((p) => p.x)) - Math.min(...linings.map((p) => p.x))) / MM).toBeCloseTo(brake.widthM * 1000, 1);
+    const linings = [...points(parts.get('caliper')![0]!, 1)].filter((p) => Math.abs(p.r / SCENE_PER_MM - brake.radiusM * 1000) < 0.2);
+    expect((Math.max(...linings.map((p) => p.x)) - Math.min(...linings.map((p) => p.x))) / SCENE_PER_MM).toBeCloseTo(brake.widthM * 1000, 1);
     const reach = Math.max(...drum.map((p) => p.x));
     for (const mesh of parts.get('wheel')!) for (const p of points(mesh, 6)) if (p.r < l.outerR) expect(p.x).toBeGreaterThan(reach - 1e-6);
   });
 
   it.each(AXLES)('%s: keep the suspension out over the travel and the whole lock', (at) => {
     const l = carDrumLayout(spec, at)!;
-    const [plate, open, outside] = [l.x.plate - 2.5 * l.layout.k * MM, l.x.open, l.x.outside].map((x) => x + l.shift) as [number, number, number];
+    const [plate, open, outside] = [l.x.plate - 2.5 * l.layout.k * SCENE_PER_MM, l.x.open, l.x.outside].map((x) => x + l.shift) as [number, number, number];
     const { lock } = car.chassisModel.chassis[at];
     // The bearing's housing of the knuckle, or of an arm, goes through the plate's middle, inside the shoes, and the
     // halfshaft's joint through that.
@@ -98,9 +99,9 @@ describe.each(OVERVIEW_CARS)('the drums of the LuAZ in %s', (id) => {
         if (['brake-disc', 'caliper', 'wheel', 'tyre', 'hub'].includes(part)) continue;
         for (const mesh of meshes) for (const p of points(mesh, 3)) {
           const where = `${part}, travel ${travel} m, rack ${share}`;
-          const inside = Math.min(outside - p.x, l.outerR - p.r, p.r - middle) / MM;
-          const drum = Math.min(inside, (p.x - open) / MM);
-          const plated = Math.min(inside, (p.x - plate) / MM);
+          const inside = Math.min(outside - p.x, l.outerR - p.r, p.r - middle) / SCENE_PER_MM;
+          const drum = Math.min(inside, (p.x - open) / SCENE_PER_MM);
+          const plated = Math.min(inside, (p.x - plate) / SCENE_PER_MM);
           if (drum > turning.mm) turning = { mm: drum, where };
           if (plated > standing.mm) standing = { mm: plated, where };
         }

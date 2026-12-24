@@ -15,8 +15,9 @@ import { assemblySteps, carFrame, type CarAssembly, type CarFrame } from '../../
 import { LiftRig } from '../../scene/car/lift-model.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { Stage } from '../../scene/stage.ts';
-import { RAD_PER_DEG, type Degrees } from '../../shared/units.ts';
+import { type Degrees, RAD_PER_DEG, Radians } from '../../shared/units.ts';
 import type { TurnedAngles } from '../car/lift-drive.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** The gear the cars stand in: every pair of a gearbox's way has work in it, and the wheels turn slowly enough to follow. */
 export const GEAR = '3';
@@ -48,7 +49,7 @@ export class GearedCar {
     const { box } = model.gearboxModel;
     this.model = model;
     this.frame = frame;
-    this.pose = poseAt(box, GEAR, 0);
+    this.pose = poseAt(box, GEAR, Radians(0));
     this.turned = turned ?? { theta: 0, wheels: new Float64Array(4), angles: this.pose.angles };
     this.pose.angles = this.turned.angles;
     this.delta = this.pose.angles.slice();
@@ -68,7 +69,7 @@ export class GearedCar {
     const { turned, delta, model, frame } = this;
     const crank = degrees * RAD_PER_DEG;
     turned.theta += degrees;
-    memberAngles(model.gearboxModel.box, crank, crank / this.box, delta);
+    memberAngles(model.gearboxModel.box, Radians(crank), Radians(crank / this.box), delta);
     for (let i = 0; i < delta.length; i++) turned.angles[i]! += delta[i]!;
     const wheel = crank / this.ratio;
     const { wheels } = turned;
@@ -119,7 +120,7 @@ export const nextFrame = (): Promise<void> => new Promise((done) => requestAnima
  * Builds a car in the view the page shows while the `present` one goes on turning. Null when `stale` says that the
  * visitor has gone or has asked for another car meanwhile: nothing of it is left then.
  */
-export async function buildGuest(carId: string, stage: Stage, present: () => CarAssembly, view: () => ViewMode, stale: () => boolean): Promise<Guest | null> {
+export async function buildGuest(carId: CarId, stage: Stage, present: () => CarAssembly, view: () => ViewMode, stale: () => boolean): Promise<Guest | null> {
   const steps = assemblySteps(carId);
   let model: CarAssembly;
   for (;;) {

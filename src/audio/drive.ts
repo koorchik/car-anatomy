@@ -8,6 +8,8 @@ import { buildLoad, requireLoad } from '../engine/load-registry.ts';
 import { EngineSim, type EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { ValveState } from '../engine/valve-control.ts';
+import type { CrankDegrees, CrankRpm, Hertz, Seconds } from '../shared/units.ts';
+import { continueFrame } from '../vehicle/frame-continue.ts';
 import type { LadderRung } from './load-ladder.ts';
 import type { LoadMethod } from './process-meter.ts';
 import { synthConfig, type ListenPosition, type SynthConfig } from './synth-config.ts';
@@ -15,8 +17,8 @@ import type { WorkletCommand, WorkletReport } from './worklet.ts';
 import workletUrl from './worklet.ts?worker&url';
 
 export interface DriveSnapshot {
-  angle: number;
-  rpm: number;
+  angle: CrankDegrees;
+  rpm: CrankRpm;
   state: EngineState;
   load: number;
   throttle: number;
@@ -43,29 +45,6 @@ export interface DriveSnapshot {
    * more (AudioContext.getOutputTimestamp). Above 0 the output lost blocks, which is heard as crackle.
    */
   audioLag?: number;
-}
-
-/**
- * Beyond a turn plus this long of the coordinate's own motion, s, the shown angles jump to the reported ones instead of
- * easing: another car on the crank, or frames far apart. Ordinary jitter of the reports stays well inside it.
- * @source sound/numerics
- */
-const SNAP_S = 0.1;
-
-/** A frame continued toward the reported one: angles move on by their speeds and ease toward where they should be. @source sound/numerics */
-function continueAngles(shown: Float64Array, at: Float64Array, speed: Float64Array, age: number, dt: number): void {
-  const ahead = Math.min(age, 0.1);
-  for (let k = 0; k < shown.length; k++) {
-    if (Math.abs(at[k]! + speed[k]! * ahead - shown[k]!) <= 2 * Math.PI + Math.abs(speed[k]!) * SNAP_S) continue;
-    // All of them at once, so the members (P·φ) stay in mesh.
-    for (let j = 0; j < shown.length; j++) shown[j] = at[j]! + speed[j]! * ahead;
-    return;
-  }
-  for (let k = 0; k < shown.length; k++) {
-    const predicted = at[k]! + speed[k]! * ahead;
-    shown[k] = shown[k]! + speed[k]! * dt;
-    shown[k] = shown[k]! + (predicted - shown[k]!) * 0.25;
-  }
 }
 
 /** Short synthetic room so the engine isn't heard in a vacuum. @source sound/output-chain */
@@ -154,8 +133,8 @@ export class Drive {
     return this.node !== null && this.ctx?.state === 'running';
   }
 
-  get sampleRate(): number {
-    return this.ctx?.sampleRate ?? 48000;
+  get sampleRate(): Hertz {
+    return (this.ctx?.sampleRate ?? 48000) as Hertz;
   }
 
   /**
@@ -365,7 +344,7 @@ export class Drive {
     this.waiting = null;
     // Both copies stand now, and the local one is the newest: a last report from before the halt says the engine still
     // runs, and taken over from there it would run down after all, on the audio thread, on the page that comes back.
-    if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
+    if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle as CrankDegrees;
     this.wasWorklet = false;
     this.awaiting = false;
     this.unreported = [];
@@ -375,7 +354,7 @@ export class Drive {
   }
 
   /** Holds the crank at a fixed speed for slow motion. Null releases it. */
-  lock(rpm: number | null): void {
+  lock(rpm: CrankRpm | null): void {
     this.lockedRpm = rpm;
     this.local.lockedRpm = rpm;
     const running = this.wanted && this.snapshot().state === 'running';
@@ -463,7 +442,7 @@ export class Drive {
   }
 
   /** Advance one frame and report the engine's state. */
-  tick(elapsed: number): DriveSnapshot {
+  tick(elapsed: Seconds): DriveSnapshot {
     // Two frames may carry one timestamp, or a page's clock step back: then nothing moves.
     const dt = Math.max(0, elapsed);
     const audioRunning = this.node !== null && this.ctx?.state === 'running';
@@ -477,7 +456,7 @@ export class Drive {
       // is stable only below its own step.
       const longest = Math.min(0.005, this.local.crank?.load.maxStepS?.() ?? Number.POSITIVE_INFINITY);
       const steps = Math.ceil(dt / longest);
-      for (let i = 0; i < steps; i++) this.local.step(dt / steps);
+      for (let i = 0; i < steps; i++) this.local.step((dt / steps) as Seconds);
       this.shownAngle = this.local.angle;
       if (this.local.crank && steps > 0) this.queueReading(this.local.crank.readings());
       const frame = this.local.crank?.load.frame?.(this.localFrame ?? undefined);
@@ -519,54 +498,7 @@ export class Drive {
 
   /** The shown frame of the load from the one reported `age` s ago (or from the local copy, age 0). */
   private continueFrame(at: LoadFrame | undefined, age: number, dt: number): void {
-    const shown = this.shownFrame;
-    if (!at) {
-      this.shownFrame = null;
-      return;
-    }
-    if (!shown || shown.phi.length !== at.phi.length) {
-      // Another car, or the first frame: from where it is now.
-      const ahead = Math.min(age, 0.1);
-      this.shownFrame = {
-        ...at,
-        phi: at.phi.map((v, k) => v + at.phiDot[k]! * ahead),
-        phiDot: Float64Array.from(at.phiDot),
-        wheelAngle: at.wheelAngle.map((v, k) => v + at.wheelOmega[k]! * ahead),
-      };
-      return;
-    }
-    continueAngles(shown.phi, at.phi, at.phiDot, age, dt);
-    continueAngles(shown.wheelAngle, at.wheelAngle, at.wheelOmega, age, dt);
-    shown.phiDot.set(at.phiDot);
-    shown.wheelOmega = at.wheelOmega;
-    shown.wheelRadius = at.wheelRadius;
-    shown.speed = at.speed;
-    shown.distance = at.distance;
-    shown.accel = at.accel;
-    shown.time = at.time;
-    shown.gear = at.gear;
-    shown.selected = at.selected;
-    shown.lever = at.lever;
-    shown.shift = at.shift;
-    shown.clutch = at.clutch;
-    shown.clutchSlip = at.clutchSlip;
-    shown.brake = at.brake;
-    shown.clutchC = at.clutchC;
-    shown.clutchJ = at.clutchJ;
-    shown.driveNm = at.driveNm;
-    shown.blip = at.blip;
-    shown.crunchHz = at.crunchHz;
-    shown.crunches = at.crunches;
-    shown.auto = at.auto;
-    shown.dct = at.dct;
-    shown.driveline = at.driveline;
-    shown.brakes = at.brakes;
-    shown.tyres = at.tyres;
-    shown.body = at.body;
-    shown.launch = at.launch;
-    shown.mode = at.mode;
-    shown.straight = at.straight;
-    shown.lap = at.lap;
+    this.shownFrame = at ? continueFrame(this.shownFrame, at, age as Seconds, dt as Seconds) : null;
   }
 
   /** The audio clock against the wall clock over windows of a second or more (DriveSnapshot.audioLag). */
@@ -609,7 +541,7 @@ export class Drive {
     if (sameLoad) for (const { command } of this.unreported) this.local.crank?.load.command(command);
     this.unreported = [];
     // The crank goes on from where the picture showed it.
-    if (Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
+    if (Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle as CrankDegrees;
     if (!this.wanted) this.local.stop();
     else if (r.taken < start) this.startLocal();
   }
@@ -619,7 +551,7 @@ export class Drive {
     if (this.usingWorklet() || this.wasWorklet) {
       const r = this.report!;
       return {
-        angle: this.shownAngle,
+        angle: this.shownAngle as CrankDegrees,
         rpm: r.engine.rpm,
         state: r.engine.state,
         load: r.engine.load,

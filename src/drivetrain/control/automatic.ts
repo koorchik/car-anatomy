@@ -33,16 +33,20 @@
 // limited top speed take engine torque away through the same maxNm.
 
 import type { CrankInput } from '../../engine/load.ts';
+import {
+  type CrankNm, type CrankRpm, G, type Kilograms, type KilogramSquareMetres, KmPerH, type Metres, type MetresPerS, type NewtonMetres, type Newtons,
+  RAD_S_PER_RPM, type Radians, type RadPerS, Rpm, Seconds, type WheelNm,
+} from '../../shared/units.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
+import type { State } from '../../shared/state.ts';
 import { roadLoadN, type RoadLoadCoeffs } from '../../vehicle/road-load.ts';
 import { GradeHold } from './grade-hold.ts';
 import { LockupControl } from './lockup.ts';
 import { pedalThrottle, pedalTorque } from './pedal-demand.ts';
 
-const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 // ---- The shift map ----
@@ -50,9 +54,9 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 /** Pedal positions the map is given at, 0…1. @source gearboxes/shift-map */
 export const MAP_PEDALS: readonly number[] = [0, 0.3, 0.45, 0.6, 0.75, 0.9, 1];
 /** A floored pedal upshifts this far under the rev limit, rpm (gearbox plan). @source gearboxes/shift-map */
-export const LIMIT_MARGIN_RPM = 200;
+export const LIMIT_MARGIN_RPM = Rpm(200);
 /** The light-pedal upshift: at pedal 0 and at LIGHT_PEDAL, rpm (gearbox plan: 1500–2000). @source gearboxes/shift-map */
-export const LIGHT_RPM: readonly [number, number] = [1500, 2000];
+export const LIGHT_RPM: readonly [CrankRpm, CrankRpm] = [1500 as CrankRpm, 2000 as CrankRpm];
 /** @source gearboxes/shift-map */
 const LIGHT_PEDAL = 0.3;
 /** The engine after a light upshift turns at least this share of idle [estimate: no lugging in the new gear]. @source gearboxes/shift-map */
@@ -66,26 +70,26 @@ export interface ShiftMapInput {
   efficiencies: readonly number[];
   finalDrive: number;
   /** Rolling radius of the driven tyres, m. */
-  radiusM: number;
-  idleRpm: number;
-  limitRpm: number;
+  radiusM: Metres;
+  idleRpm: CrankRpm;
+  limitRpm: CrankRpm;
   /** The engine's full-load torque at a speed, N·m. */
-  fullLoadNm: (rpm: number) => number;
+  fullLoadNm: (rpm: CrankRpm) => CrankNm;
 }
 
 export interface ShiftMap {
   pedals: number[];
   /** Road speed of the upshift from gear g to g + 1 at each pedal of `pedals`, m/s: up[g][k]. */
-  up: number[][];
+  up: MetresPerS[][];
   /** Road speed under which gear g + 1 shifts down to g, m/s: down[g][k]. */
-  down: number[][];
+  down: MetresPerS[][];
   /** Engine speed of the full-pedal upshift of each gear, rpm, and whether the next gear's pull set it. */
-  fullRpm: number[];
+  fullRpm: CrankRpm[];
   crossover: boolean[];
 }
 
 /** Road speed, m/s, at an engine speed in a gear. */
-const speedAt = (rpm: number, ratio: number, m: ShiftMapInput): number => (rpm * RAD * m.radiusM) / (ratio * m.finalDrive);
+const speedAt = (rpm: number, ratio: number, m: ShiftMapInput): number => (rpm * RAD_S_PER_RPM * m.radiusM) / (ratio * m.finalDrive);
 
 /** The shift map of a car: see the header. @source gearboxes/shift-map */
 export function shiftMap(m: ShiftMapInput): ShiftMap {
@@ -95,8 +99,8 @@ export function shiftMap(m: ShiftMapInput): ShiftMap {
   const fullRpm: number[] = [];
   const crossover: boolean[] = [];
   const force = (g: number, v: number): number => {
-    const rpm = (v * m.ratios[g]! * m.finalDrive) / (m.radiusM * RAD);
-    return (m.fullLoadNm(rpm) * m.ratios[g]! * m.efficiencies[g]! * m.finalDrive) / m.radiusM;
+    const rpm = (v * m.ratios[g]! * m.finalDrive) / (m.radiusM * RAD_S_PER_RPM);
+    return (m.fullLoadNm(rpm as CrankRpm) * m.ratios[g]! * m.efficiencies[g]! * m.finalDrive) / m.radiusM;
   };
   for (let g = 0; g < n - 1; g++) {
     const top = speedAt(m.limitRpm - LIMIT_MARGIN_RPM, m.ratios[g]!, m);
@@ -110,7 +114,7 @@ export function shiftMap(m: ShiftMapInput): ShiftMap {
         break;
       }
     }
-    const fullAt = (full * m.ratios[g]! * m.finalDrive) / (m.radiusM * RAD);
+    const fullAt = (full * m.ratios[g]! * m.finalDrive) / (m.radiusM * RAD_S_PER_RPM);
     const lightMin = (AFTER_SHIFT_IDLE * m.idleRpm * m.ratios[g]!) / m.ratios[g + 1]!;
     const row = MAP_PEDALS.map((p) => {
       const light = LIGHT_RPM[0] + ((LIGHT_RPM[1] - LIGHT_RPM[0]) * Math.min(p, LIGHT_PEDAL)) / LIGHT_PEDAL;
@@ -123,7 +127,7 @@ export function shiftMap(m: ShiftMapInput): ShiftMap {
     fullRpm.push(fullAt);
     crossover.push(crossed);
   }
-  return { pedals: [...MAP_PEDALS], up, down, fullRpm, crossover };
+  return { pedals: [...MAP_PEDALS], up: up as MetresPerS[][], down: down as MetresPerS[][], fullRpm: fullRpm as CrankRpm[], crossover };
 }
 
 /** A line of the map at a pedal, linear between the given pedals. */
@@ -164,56 +168,56 @@ export interface AutomaticSpec {
   output: number;
   finalDrive: number;
   /** Rolling radius of the driven tyres, m: the map reads road speed from the output shaft. */
-  radiusM: number;
+  radiusM: Metres;
   map: ShiftMap;
   /** The engine's torque map: the throttle for the pedal, and what the next gear could pull with. */
   torque: EngineTorqueMap;
   /** The car's mass with its driver, kg, and its road load on the level: what it pulls against beyond them is a grade. */
-  massKg: number;
+  massKg: Kilograms;
   roadLoad: RoadLoadCoeffs;
-  idleRpm: number;
-  limitRpm: number;
-  peakNm: number;
+  idleRpm: CrankRpm;
+  limitRpm: CrankRpm;
+  peakNm: NewtonMetres;
   /**
    * Inertia whose speed the input's change carries in a shift from gear a to gear b (single swaps), kg·m², at
    * a·G + b: the turbine and the box's members with the output held and the elements of the swap's slipping side
    * open; NaN for a pair that is no single swap.
    */
-  pairInertia: number[];
+  pairInertia: KilogramSquareMetres[];
   /**
    * The box's cross inertia of the same slipping state over the new gear's ratio, kg·m², at a·G + b (slipInertia in
    * automatic-car.ts): the input's slowing reaches the output as i_new·(pairInertia + pumpInertia while the lock-up
    * holds + pairCross)·|ω̇|, not as i_new·(pairInertia + …)·|ω̇|. NaN as pairInertia.
    */
-  pairCross: number[];
+  pairCross: KilogramSquareMetres[];
   /** What turns with the pump while the lock-up holds: the pump with the cover and the engine, kg·m². */
-  pumpInertia: number;
+  pumpInertia: KilogramSquareMetres;
   /** Brake torque each wheel holds with the pedal floored, N·m, FL, FR, RL, RR. */
-  brakeNm: number[];
+  brakeNm: WheelNm[];
   /** Wheel slots of the driven wheels. */
   driven: [number, number];
   /** The limited top speed, m/s; null for none. */
-  vmaxCap: number | null;
+  vmaxCap: MetresPerS | null;
 }
 
 /** How a shift is carried out: the car's defaults, and what the shift-quality lab changes [estimates, gearbox plan]. */
 export interface ShiftTuning {
   /** The oncoming piston fills to its touch point, s (gearbox plan: 0.1 s). */
-  fillS: number;
+  fillS: Seconds;
   /** The oncoming clamp rises to the torque it takes over in the torque phase over this time, s. */
-  torqueS: number;
+  torqueS: Seconds;
   /** The inertia phase's target duration, up and down, s (gearbox plan: 0.2 s up). */
-  inertiaS: number;
-  downInertiaS: number;
+  inertiaS: Seconds;
+  downInertiaS: Seconds;
   /** Cut the engine's torque by what the input's inertia gives back in the inertia phase (KAIST). */
   reduce: boolean;
   /** When the offgoing element lets go in a power-on upshift: at its torque's zero, at once, or LATE_S after the zero. */
   release: 'zero' | 'early' | 'late';
-  lateS: number;
+  lateS: Seconds;
 }
 
 /** @source gearboxes/shift-timing */
-export const SHIFT_TUNING: ShiftTuning = { fillS: 0.1, torqueS: 0.12, inertiaS: 0.2, downInertiaS: 0.25, reduce: true, release: 'zero', lateS: 0.1 };
+export const SHIFT_TUNING: ShiftTuning = { fillS: Seconds(0.1), torqueS: Seconds(0.12), inertiaS: Seconds(0.2), downInertiaS: Seconds(0.25), reduce: true, release: 'zero', lateS: Seconds(0.1) };
 
 /** Selector positions; codes for the snapshot. */
 export const SELECTOR = ['P', 'R', 'N', 'D', 'M'] as const;
@@ -238,9 +242,9 @@ const SWAP = 6;
 /** The lock-up closes from this gear (index; 2 is third) above this road speed (gearbox plan [estimate]). @source gearboxes/lockup-schedule */
 export const LOCKUP_GEAR = 2;
 /** @source gearboxes/lockup-schedule */
-export const LOCKUP_KMH = 40;
+export const LOCKUP_KMH = KmPerH(40);
 /** A garage shift (N to D or R) closes the gear's elements over this time, s [estimate]. @source gearboxes/shift-timing */
-export const ENGAGE_S = 0.4;
+export const ENGAGE_S = Seconds(0.4);
 /** The oncoming clamp rises to full after the lock over this time, s [estimate]. @source gearboxes/shift-timing */
 const FINISH_S = 0.1;
 /** Power off: the offgoing element lets go and the oncoming one takes hold over this time, s [estimate]. @source gearboxes/shift-timing */
@@ -253,8 +257,6 @@ const SHIFT_TIMEOUT_S = 2;
 const DWELL_S = 0.4;
 /** A climb the control reckons with, as a share of the car's weight [estimate: 1.5 %]. @source gearboxes/grade-hold */
 const GRADE_FROM = 0.015;
-/** @source gearboxes/numerics */
-const G_ACC = 9.81;
 /** Input torque above which a shift counts as power-on, N·m [estimate]. @source gearboxes/shift-timing */
 const POWER_ON_NM = 20;
 /** The oncoming clamp of the torque phase aims this much past the torque it takes over [estimate]. @source gearboxes/shift-timing */
@@ -288,9 +290,6 @@ const CAP_BAND = 0.2;
  * @source gearboxes/lockup-schedule
  */
 const HELD_SLIP = 10;
-
-/** @source gearboxes/numerics */
-const SNAPSHOT = 29;
 
 export class AutomaticControl {
   readonly spec: AutomaticSpec;
@@ -365,13 +364,13 @@ export class AutomaticControl {
   }
 
   /** Road speed the output shaft stands for, m/s. */
-  roadSpeed(s: DrivetrainSolver): number {
-    return (s.memberSpeed(this.spec.output) * this.spec.radiusM) / this.spec.finalDrive;
+  roadSpeed(s: DrivetrainSolver): MetresPerS {
+    return ((s.memberSpeed(this.spec.output) * this.spec.radiusM) / this.spec.finalDrive) as MetresPerS;
   }
 
   /** Torque into the gearbox input, N·m: the turbine's fluid torque and what the lock-up clutch passes. */
-  inputTorque(s: DrivetrainSolver): number {
-    return s.converter.turbine - s.torque[this.spec.lockup]!;
+  inputTorque(s: DrivetrainSolver): NewtonMetres {
+    return (s.converter.turbine - s.torque[this.spec.lockup]!) as NewtonMetres;
   }
 
   /** The driver moves the selector; P and R only near standstill. */
@@ -397,7 +396,7 @@ export class AutomaticControl {
     if (this.selector !== 'M' || this.phase !== 'engaged' || this.gear < 0 || this.gear >= this.G) return;
     const to = this.gear + direction;
     if (to < 0 || to >= this.G) return;
-    const rpm = (s.memberSpeed(this.spec.output) * this.spec.gears[to]!.ratio) / RAD;
+    const rpm = (s.memberSpeed(this.spec.output) * this.spec.gears[to]!.ratio) / RAD_S_PER_RPM;
     if (direction < 0 && rpm > this.spec.limitRpm - LIMIT_MARGIN_RPM) return;
     this.startShift(s, to, this.inputTorque(s));
   }
@@ -411,13 +410,13 @@ export class AutomaticControl {
   }
 
   /** Sets the elements, the lock-up, the brakes and the engine's limit for the coming step. */
-  step(s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number): void {
+  step(s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: Seconds): void {
     const sp = this.spec;
     this.pedal = input.pedal;
     const v = this.roadSpeed(s);
     const tIn = this.inputTorque(s);
-    this.throttle = input.state === 'running' ? pedalThrottle(sp.torque, input.omega / RAD, input.pedal) : null;
-    this.gradeHold.step(v, this.gear >= 0 && this.gear < this.G ? this.gearForce(this.gear, tIn) : 0, sp.massKg, dt);
+    this.throttle = input.state === 'running' ? pedalThrottle(sp.torque, (input.omega / RAD_S_PER_RPM) as CrankRpm, input.pedal) : null;
+    this.gradeHold.step(v, (this.gear >= 0 && this.gear < this.G ? this.gearForce(this.gear, tIn) : 0) as Newtons, sp.massKg, dt);
     this.timer += dt;
     this.dwell = Math.max(0, this.dwell - dt);
     let cut = 0;
@@ -438,7 +437,7 @@ export class AutomaticControl {
     const driving = this.selector === 'D' || this.selector === 'M';
     const forward = this.gear >= 0 && this.gear < this.G;
     this.lockupOn = driving && forward && input.state === 'running' && (this.lockupHold || (this.gear >= LOCKUP_GEAR && v * 3.6 > LOCKUP_KMH));
-    const slip = s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine);
+    const slip = (s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) as RadPerS;
     if (this.lockupOn && (this.lockupHold || (this.heldLockup && this.phase !== 'engaged'))) s.command[sp.lockup] = 1;
     else s.command[sp.lockup] = this.lockupControl.step(dt, this.lockupOn, slip);
 
@@ -482,7 +481,7 @@ export class AutomaticControl {
     let k = g;
     while (k > 0 && v < mapAt(map, map.down[k - 1]!, pedal)) k--;
     // Never into a gear that would pass the limit.
-    while (k < g && (s.memberSpeed(this.spec.output) * this.spec.gears[k]!.ratio) / RAD > this.spec.limitRpm - LIMIT_MARGIN_RPM) k++;
+    while (k < g && (s.memberSpeed(this.spec.output) * this.spec.gears[k]!.ratio) / RAD_S_PER_RPM > this.spec.limitRpm - LIMIT_MARGIN_RPM) k++;
     if (k >= g) return;
     // A skip that is no single swap goes through the nearest gear that is.
     let to = g - 1;
@@ -511,12 +510,12 @@ export class AutomaticControl {
   private wouldHunt(s: DrivetrainSolver, g: number, v: number, pedal: number): boolean {
     const sp = this.spec;
     const force = (gear: number, speed: number): number => {
-      const rpm = (speed * sp.gears[gear]!.ratio * sp.finalDrive) / (sp.radiusM * RAD);
-      return this.gearForce(gear, pedalTorque(sp.torque, Math.max(rpm, sp.idleRpm), pedal));
+      const rpm = (speed * sp.gears[gear]!.ratio * sp.finalDrive) / (sp.radiusM * RAD_S_PER_RPM);
+      return this.gearForce(gear, pedalTorque(sp.torque, Math.max(rpm, sp.idleRpm) as CrankRpm, pedal));
     };
-    if ((s.memberSpeed(sp.output) * sp.gears[g]!.ratio) / RAD > sp.limitRpm - LIMIT_MARGIN_RPM) return false;
+    if ((s.memberSpeed(sp.output) * sp.gears[g]!.ratio) / RAD_S_PER_RPM > sp.limitRpm - LIMIT_MARGIN_RPM) return false;
     const resist = this.gradeHold.resistN;
-    if (resist - roadLoadN(sp.roadLoad, v, 0) < GRADE_FROM * sp.massKg * G_ACC) return false;
+    if (resist - roadLoadN(sp.roadLoad, v as MetresPerS, 0 as Radians) < GRADE_FROM * sp.massKg * G) return false;
     return force(g, v) > resist && force(g + 1, mapAt(sp.map, sp.map.down[g]!, pedal)) < resist;
   }
 
@@ -785,55 +784,37 @@ export class AutomaticControl {
     this.phase = 'finish';
   }
 
-  snapshotSize(): number {
-    return SNAPSHOT + this.lockupControl.snapshotSize() + this.gradeHold.snapshotSize();
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    const v = [
-      SELECTOR.indexOf(this.selector), this.gear, this.target, SHIFT_PHASES.indexOf(this.phase), this.brake, this.pedal,
-      this.traction ? 1 : 0, this.capOn ? 1 : 0, this.lockupHold ? 1 : 0, this.lockupOn ? 1 : 0, this.kickdown ? 1 : 0,
-      this.off, this.on, this.from, this.timer, this.dwell, this.sign0, this.released ? 1 : 0, this.late, this.tIn0,
-      this.gap0, this.cOn, this.cOff, this.cut, this.te0, this.tcs, this.maxNm === Number.POSITIVE_INFINITY ? -1 : this.maxNm,
-      this.heldLockup ? 1 : 0, this.throttle ?? -1,
-    ];
-    for (let i = 0; i < SNAPSHOT; i++) out[o + i] = v[i]!;
-    this.lockupControl.snapshot(out, o + SNAPSHOT);
-    this.gradeHold.snapshot(out, o + SNAPSHOT + this.lockupControl.snapshotSize());
-  }
-
-  restore(from: Float64Array, o: number): void {
-    const v = (i: number) => from[o + i]!;
-    this.selector = SELECTOR[v(0)] ?? 'N';
-    this.gear = v(1);
-    this.target = v(2);
-    this.phase = SHIFT_PHASES[v(3)] ?? 'engaged';
-    this.brake = v(4);
-    this.pedal = v(5);
-    this.traction = v(6) === 1;
-    this.capOn = v(7) === 1;
-    this.lockupHold = v(8) === 1;
-    this.lockupOn = v(9) === 1;
-    this.kickdown = v(10) === 1;
-    this.off = v(11);
-    this.on = v(12);
-    this.from = v(13);
-    this.timer = v(14);
-    this.dwell = v(15);
-    this.sign0 = v(16);
-    this.released = v(17) === 1;
-    this.late = v(18);
-    this.tIn0 = v(19);
-    this.gap0 = v(20);
-    this.cOn = v(21);
-    this.cOff = v(22);
-    this.cut = v(23);
-    this.te0 = v(24);
-    this.tcs = v(25);
-    this.maxNm = v(26) < 0 ? Number.POSITIVE_INFINITY : v(26);
-    this.heldLockup = v(27) === 1;
-    this.throttle = v(28) < 0 ? null : v(28);
-    this.lockupControl.restore(from, o + SNAPSHOT);
-    this.gradeHold.restore(from, o + SNAPSHOT + this.lockupControl.snapshotSize());
+  carry(state: State): void {
+    this.selector = state.pick(SELECTOR, this.selector);
+    this.gear = state.num(this.gear);
+    this.target = state.num(this.target);
+    this.phase = state.pick(SHIFT_PHASES, this.phase);
+    this.brake = state.num(this.brake);
+    this.pedal = state.num(this.pedal);
+    this.traction = state.flag(this.traction);
+    this.capOn = state.flag(this.capOn);
+    this.lockupHold = state.flag(this.lockupHold);
+    this.lockupOn = state.flag(this.lockupOn);
+    this.kickdown = state.flag(this.kickdown);
+    this.off = state.num(this.off);
+    this.on = state.num(this.on);
+    this.from = state.num(this.from);
+    this.timer = state.num(this.timer);
+    this.dwell = state.num(this.dwell);
+    this.sign0 = state.num(this.sign0);
+    this.released = state.flag(this.released);
+    this.late = state.num(this.late);
+    this.tIn0 = state.num(this.tIn0);
+    this.gap0 = state.num(this.gap0);
+    this.cOn = state.num(this.cOn);
+    this.cOff = state.num(this.cOff);
+    this.cut = state.num(this.cut);
+    this.te0 = state.num(this.te0);
+    this.tcs = state.num(this.tcs);
+    this.maxNm = state.num(this.maxNm);
+    this.heldLockup = state.flag(this.heldLockup);
+    this.throttle = state.maybe(this.throttle, null);
+    this.lockupControl.carry(state);
+    this.gradeHold.carry(state);
   }
 }

@@ -10,7 +10,8 @@
 // typical geometry, then the typical tyre and track, then the typical axle of its end. No text here: a limit names its
 // reason with a code (LimitReason), and the page words it.
 
-import { CARS } from '../data/cars.ts';
+import { isCarId } from '../data/ids.ts';
+import { Hertz, Kilograms, NewtonsPerMetre, NewtonsPerMm } from '../shared/units.ts';
 import { CROSS_PLY_ASPECT } from '../vehicle/tyre-size.ts';
 import { RIM_CLEARANCE_M } from '../suspension/templates/tyre-height.ts';
 import {
@@ -22,6 +23,7 @@ import {
 import { DEFAULT_CHASSIS, typicalAxle } from './defaults.ts';
 import { axleGeometryOf, axleStiffnessNm, rimRadiusM, wheelCentreZM, type AxleGeometry } from './geometry.ts';
 import { typicalGeometryOn, type TyreFields } from './tyre-fit.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** Why a limit sits where it does when another parameter (or the model) sets it. */
 export type LimitReason =
@@ -87,7 +89,7 @@ const TYRE_MAX_MM = 850;
 /** Largest unsprung corner as a share of the car's mass. @source suspension/design-limits */
 const UNSPRUNG_SHARE = 0.06;
 /** Body ride frequencies a spring may give over its corner, Hz (plan). @source suspension/typical-ride-hz */
-const RIDE_HZ: readonly [number, number] = [0.6, 6];
+const RIDE_HZ: readonly [Hertz, Hertz] = [Hertz(0.6), Hertz(6)];
 /** The stiffest spring the panel offers, as the ride rate (spring and tyre in series) over the tyre's own: the spring is
  *  then 2.3 times as stiff at the wheel as the tyre, and a stiffer one changes the ride by less and less (ours).
  *  @source suspension/typical-ride-hz */
@@ -105,8 +107,8 @@ export const CAR_RANGES: Record<CarNumericKey, Range> = {
 };
 
 /** Sprung mass over one corner of an axle, kg. */
-export const cornerSprungKg = (d: ChassisDesign, end: AxleEnd): number =>
-  (d.massKg * (end === 'F' ? d.frontShare : 1 - d.frontShare)) / 2 - (end === 'F' ? d.unsprungKgF : d.unsprungKgR);
+export const cornerSprungKg = (d: ChassisDesign, end: AxleEnd): Kilograms =>
+  Kilograms((d.massKg * (end === 'F' ? d.frontShare : 1 - d.frontShare)) / 2 - (end === 'F' ? d.unsprungKgF : d.unsprungKgR));
 
 /**
  * Spring rate along the spring (N/m) that gives the body `hz` over the corner, with the tyre in series:
@@ -114,9 +116,9 @@ export const cornerSprungKg = (d: ChassisDesign, end: AxleEnd): number =>
  * reach; it is held at `ofTyre` k_t.
  * @source suspension/ride-frequency
  */
-export function springForRideHz(sprungKg: number, kt: number, mrSpring: number, hz: number, ofTyre = 0.9): number {
+export function springForRideHz(sprungKg: Kilograms, kt: NewtonsPerMetre, mrSpring: number, hz: Hertz, ofTyre = 0.9): NewtonsPerMetre {
   const ride = Math.min(sprungKg * (2 * Math.PI * hz) ** 2, ofTyre * kt);
-  return (ride * kt) / (kt - ride) / (mrSpring * mrSpring);
+  return NewtonsPerMetre((ride * kt) / (kt - ride) / (mrSpring * mrSpring));
 }
 
 /** Limits of a spring on an axle whose geometry is built. @source suspension/design-limits */
@@ -124,7 +126,7 @@ function springRange(d: ChassisDesign, end: AxleEnd, g: AxleGeometry | Error, ow
   if (g instanceof Error) return fixed(5, 500);
   const m = cornerSprungKg(d, end);
   const kt = axleStiffnessNm(d, end);
-  const at = (hz: number): number => Math.round(springForRideHz(m, kt, g.mrSpring, hz)) / 1000;
+  const at = (hz: Hertz): number => Math.round(springForRideHz(m, kt, g.mrSpring, hz)) / 1000;
   const hardest = at(RIDE_HZ[1]);
   const useful = Math.round(springForRideHz(m, kt, g.mrSpring, RIDE_HZ[1], STIFFEST_OF_TYRE)) / 1000;
   // A link made when the range ran further keeps its spring: the slider then ends at that rate.
@@ -300,7 +302,6 @@ const CLAMP_ORDER = [
 
 const clamp = (v: number, r: Range): number => Math.min(r.max, Math.max(r.min, v));
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const oneOf = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 
 /** A field of the input, read only from its own properties. */
 const own = (input: object, key: string): unknown => (Object.hasOwn(input, key) ? (input as Record<string, unknown>)[key] : undefined);
@@ -316,29 +317,29 @@ function typed(input: unknown): ChassisDesign {
     if (typeof d === 'number') out[key] = isNumber(v) ? v : d;
     else if (typeof d === 'boolean') out[key] = typeof v === 'boolean' ? v : d;
   }
-  out.car = typeof own(src, 'car') === 'string' && Object.hasOwn(CARS, own(src, 'car') as string) ? own(src, 'car') : null;
-  out.drive = oneOf(DRIVES, own(src, 'drive'), DEFAULT_CHASSIS.drive);
-  out.tyre = oneOf(TYRES, own(src, 'tyre'), DEFAULT_CHASSIS.tyre);
-  out.dampers = oneOf(DAMPER_KINDS, own(src, 'dampers'), DEFAULT_CHASSIS.dampers);
+  out.car = isCarId(own(src, 'car')) ? own(src, 'car') : null;
+  out.drive = oneOf(DRIVES, own(src, 'drive')) ?? DEFAULT_CHASSIS.drive;
+  out.tyre = oneOf(TYRES, own(src, 'tyre')) ?? DEFAULT_CHASSIS.tyre;
+  out.dampers = oneOf(DAMPER_KINDS, own(src, 'dampers')) ?? DEFAULT_CHASSIS.dampers;
   for (const end of ['F', 'R'] as const) {
     const k = (key: AxleKey): string => `${key}${end}`;
     const layouts: readonly DesignLayout[] = end === 'F' ? FRONT_LAYOUTS : REAR_LAYOUTS;
-    out[k('layout')] = oneOf(layouts, own(src, k('layout')), base[k('layout')] as DesignLayout);
+    out[k('layout')] = oneOf(layouts, own(src, k('layout'))) ?? base[k('layout')];
     // A split steering axis steers; the rear strut's knuckle is plain.
-    out[k('knuckle')] = end === 'R' ? 'plain' : oneOf(KNUCKLES, own(src, k('knuckle')), 'plain');
-    out[k('strutDamper')] = oneOf(STRUT_DAMPERS, own(src, k('strutDamper')), 'conventional');
+    out[k('knuckle')] = end === 'R' ? 'plain' : oneOf(KNUCKLES, own(src, k('knuckle'))) ?? 'plain';
+    out[k('strutDamper')] = oneOf(STRUT_DAMPERS, own(src, k('strutDamper'))) ?? 'conventional';
     // Only a front axle steers, and only the wishbone templates place their steering arm by a number.
     if (end === 'R' || !isWishbone(out[k('layout')] as DesignLayout)) out[k('steerArmAhead')] = false;
-    out[k('solidLateral')] = oneOf(SOLID_LATERALS, own(src, k('solidLateral')), 'panhard');
-    out[k('solidLinks')] = oneOf(SOLID_LINKS, own(src, k('solidLinks')), 'four');
-    out[k('damper')] = oneOf(DAMPER_CHOICES, own(src, k('damper')), 'comfort');
-    out[k('springKind')] = oneOf(SPRING_KINDS, own(src, k('springKind')), 'coil');
+    out[k('solidLateral')] = oneOf(SOLID_LATERALS, own(src, k('solidLateral'))) ?? 'panhard';
+    out[k('solidLinks')] = oneOf(SOLID_LINKS, own(src, k('solidLinks'))) ?? 'four';
+    out[k('damper')] = oneOf(DAMPER_CHOICES, own(src, k('damper'))) ?? 'comfort';
+    out[k('springKind')] = oneOf(SPRING_KINDS, own(src, k('springKind'))) ?? 'coil';
     const spring = own(src, k('springNmm'));
     out[k('springNmm')] = isNumber(spring) ? spring : null;
     // A solid axle is steered by a box and a drag link, never a rack.
     const gears = out[k('layout')] === 'live-axle' ? BOX_GEARS : STEERING_GEARS;
-    out[k('steeringGear')] = oneOf(gears, own(src, k('steeringGear')), gears === BOX_GEARS ? 'recirculating-ball' : 'rack');
-    out[k('assist')] = oneOf(STEERING_ASSISTS, own(src, k('assist')), DEFAULT_CHASSIS.assistF);
+    out[k('steeringGear')] = oneOf(gears, own(src, k('steeringGear'))) ?? (gears === BOX_GEARS ? 'recirculating-ball' : 'rack');
+    out[k('assist')] = oneOf(STEERING_ASSISTS, own(src, k('assist'))) ?? DEFAULT_CHASSIS.assistF;
     const ackermann = own(src, k('ackermann'));
     out[k('ackermann')] = isNumber(ackermann) ? ackermann : null;
     const lock = own(src, k('lockDeg'));
@@ -350,7 +351,7 @@ function typed(input: unknown): ChassisDesign {
 /** The tyre fields of an axle inside their limits, in the order resolveChassis clamps them. */
 export function clampTyre(d: ChassisDesign, end: AxleEnd, tyre: TyreFields): TyreFields {
   const a = { ...axleOf(d, end), tyreWidthMm: tyre.tyreWidthMm, tyreAspect: tyre.tyreAspect, rimIn: tyre.rimIn };
-  for (const key of ['tyreWidthMm', 'rimIn', 'tyreAspect'] as const) a[key] = clamp(a[key], axleRange(d, end, key, a));
+  for (const key of ['tyreWidthMm', 'rimIn', 'tyreAspect'] as const) a[key] = clamp(a[key], axleRange(d, end, key, a)) as never;
   return { tyreWidthMm: a.tyreWidthMm, tyreAspect: a.tyreAspect, rimIn: a.rimIn };
 }
 
@@ -367,7 +368,8 @@ function clampAxle(d: ChassisDesign, end: AxleEnd): ChassisDesign {
     else if (key === 'barWallMm') next = v < 0.75 ? 0 : clamp(v, axleRange(d, end, key, a));
     else next = clamp(v, axleRange(d, end, key, a));
     if (next !== v) {
-      a[key] = next;
+      // Clamping keeps the field's unit, which a key of the list does not say.
+      a[key] = next as never;
       patch[key] = next;
       changed = true;
     }
@@ -381,7 +383,7 @@ function clampAxle(d: ChassisDesign, end: AxleEnd): ChassisDesign {
       changed = true;
     }
   }
-  return changed ? withAxle(d, end, patch) : d;
+  return changed ? withAxle(d, end, patch as Partial<AxleParams>) : d;
 }
 
 /** The axle clamped and built; falls back to typical geometry, then the typical tyre and track, then the end's typical
@@ -418,7 +420,7 @@ export function resolveChassis(input: unknown): ChassisDesign {
     const spring = axleOf(d, end).springNmm;
     if (spring !== null) {
       const v = clamp(spring, axleRange(d, end, 'springNmm'));
-      if (v !== spring) d = withAxle(d, end, { springNmm: v });
+      if (v !== spring) d = withAxle(d, end, { springNmm: NewtonsPerMm(v) });
     }
   }
   return Object.freeze(d);

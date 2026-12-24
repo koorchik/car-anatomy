@@ -6,6 +6,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { Degrees, Metres, MetresPerS2, RAD_PER_DEG } from '../src/shared/units.ts';
 import { axleOf, withAxle } from '../src/suspension-designer/design.ts';
 import { brakeInboardAt, choiceDesign, designCorner, independentTwin, solidSpec } from '../src/suspension-designer/page-cars.ts';
 import { rollChassis, rollDesignOf, rollSpec } from '../src/suspension-designer/roll-cars.ts';
@@ -24,7 +25,6 @@ const { BIND_FULL_M } = await import('../src/scene/suspension/solid-axle-model.t
 const { SolidRigModel, solidWheel } = await import('../src/scene/suspension/solid-rig-model.ts');
 const { RollModel } = await import('../src/scene/suspension/roll-model.ts');
 
-const DEG = Math.PI / 180;
 const SOLID = SUSPENSION_PAGES.filter((p) => p.solid);
 const choices = SOLID.flatMap((page) => [null, ...page.cars].map((car) => ({ name: `${page.id}/${car?.link.car ?? 'page'}`, page, car })));
 
@@ -55,8 +55,8 @@ describe('the solid-axle pages', () => {
     expect(sweep.roll.length).toBeGreaterThan(20);
     for (const c of sweep.solid) expect(Math.abs(c)).toBeLessThan(1e-5);
     // At 5° of roll the independent axle's outer wheel leans out by degrees.
-    const at = sweep.roll.findIndex((r) => r > 4.9 * DEG);
-    expect(sweep.indep[at]!).toBeGreaterThan(0.5 * DEG);
+    const at = sweep.roll.findIndex((r) => r > 4.9 * RAD_PER_DEG);
+    expect(sweep.indep[at]!).toBeGreaterThan(0.5 * RAD_PER_DEG);
   });
 
   it('puts the independent twin’s left wheel on the bump too, as the axle’s', () => {
@@ -67,14 +67,14 @@ describe('the solid-axle pages', () => {
     const [l1, r1] = cornerCamberRoad(axle, 0, 0, 0.05);
     // The bump lifts only the left wheel of an independent axle: its camber follows its own curve, the right one stays.
     expect(r1).toBeCloseTo(r0, 12);
-    expect(l1 - l0).toBeCloseTo(axle.value('camber', 0.05) - axle.value('camber', 0), 12);
-    expect(Math.abs(l1 - l0)).toBeGreaterThan(0.1 * DEG);
+    expect(l1 - l0).toBeCloseTo(axle.value('camber', Metres(0.05)) - axle.value('camber', Metres(0)), 12);
+    expect(Math.abs(l1 - l0)).toBeGreaterThan(0.1 * RAD_PER_DEG);
     // The solid axle tilts both wheels by the bump over the track.
     const rig = new SolidRig(solidSpec(design, 'R'));
     const out = rig.solve({ rollRad: 0, heaveM: 0, bumpM: 0.05 });
     const tilt = Math.atan(0.05 / (2 * solidSpec(design, 'R').wheelCentre[1]));
-    expect(Math.abs(out.camberRoad[0] + tilt)).toBeLessThan(0.05 * DEG);
-    expect(Math.abs(out.camberRoad[1] - tilt)).toBeLessThan(0.05 * DEG);
+    expect(Math.abs(out.camberRoad[0] + tilt)).toBeLessThan(0.05 * RAD_PER_DEG);
+    expect(Math.abs(out.camberRoad[1] - tilt)).toBeLessThan(0.05 * RAD_PER_DEG);
   });
 
   it('binds four parallel links and a Panhard rod by the page’s demonstration and by heave, and the bushes show it', () => {
@@ -86,19 +86,19 @@ describe('the solid-axle pages', () => {
     expect(a.upperLinkAngleDeg).toBe(a.linkAngleDeg);
     // Pure roll on the parallel set: next to nothing.
     const parallel = new SolidRig(solidSpec(base, 'R'));
-    expect(parallel.solve({ rollRad: 3 * DEG, heaveM: 0, bumpM: 0 }).bindM).toBeLessThan(BIND_SHOWN_M);
+    expect(parallel.solve({ rollRad: 3 * RAD_PER_DEG, heaveM: 0, bumpM: 0 }).bindM).toBeLessThan(BIND_SHOWN_M);
     // Heave with the roll: the unequal links bind past what the page calls binding.
-    expect(parallel.solve({ rollRad: 3 * DEG, heaveM: 0.03, bumpM: 0 }).bindM).toBeGreaterThan(BIND_SHOWN_M);
+    expect(parallel.solve({ rollRad: 3 * RAD_PER_DEG, heaveM: 0.03, bumpM: 0 }).bindM).toBeGreaterThan(BIND_SHOWN_M);
     // The demonstration: the upper links level, the lower ones at their slope, 3° of roll.
-    const demo = withAxle(base, 'R', { upperLinkAngleDeg: 0 });
+    const demo = withAxle(base, 'R', { upperLinkAngleDeg: Degrees(0) });
     const spec = solidSpec(demo, 'R');
     const rig = new SolidRig(spec);
-    const out = rig.solve({ rollRad: 3 * DEG, heaveM: 0, bumpM: 0 });
+    const out = rig.solve({ rollRad: 3 * RAD_PER_DEG, heaveM: 0, bumpM: 0 });
     expect(out.bindM).toBeGreaterThan(BIND_FULL_M);
     expect(out.worst).toMatch(/^(upper|lower)-(left|right)$|^panhard$/);
     // The 3D colours the worst rod's bushes fully: it draws the rig's state as solved.
     const model = new SolidRigModel({ which: 'rear', spec, wheel: solidWheel(axleOf(demo, 'R')) });
-    model.show(rig.state, { rollRad: 3 * DEG, heaveM: 0, bumpM: 0 });
+    model.show(rig.state, { rollRad: 3 * RAD_PER_DEG, heaveM: 0, bumpM: 0 });
     const row = rig.axle.solver.rows.indexOf(out.worst);
     expect(Math.abs(model.axle.residuals[row]!)).toBeCloseTo(out.bindM, 9);
     model.dispose();
@@ -113,8 +113,8 @@ describe('the solid-axle pages', () => {
       const demo = bindDemoLocator(own);
       expect(redundant(demo), name).toBe(true);
       if (redundant(own)) expect(demo, name).toBe(own);
-      const rig = new SolidRig(solidSpec(withAxle(design, end, { ...patch[demo as keyof typeof patch], upperLinkAngleDeg: 0 }), end));
-      expect(rig.solve({ rollRad: 3 * DEG, heaveM: 0, bumpM: 0 }).bindM, name).toBeGreaterThan(BIND_FULL_M);
+      const rig = new SolidRig(solidSpec(withAxle(design, end, { ...patch[demo as keyof typeof patch], upperLinkAngleDeg: Degrees(0) }), end));
+      expect(rig.solve({ rollRad: 3 * RAD_PER_DEG, heaveM: 0, bumpM: 0 }).bindM, name).toBeGreaterThan(BIND_FULL_M);
     }
   });
 
@@ -122,7 +122,7 @@ describe('the solid-axle pages', () => {
     for (const { page, car } of choices.filter((c) => c.car && locatorOf(axleOf(c.car.design, c.car.link.end)) !== 'watt4' && locatorOf(axleOf(c.car.design, c.car.link.end)) !== 'panhard4')) {
       const design = choiceDesign(page, car)!;
       const rig = new SolidRig(solidSpec(design, 'R'));
-      expect(rig.solve({ rollRad: 4 * DEG, heaveM: 0.03, bumpM: 0.02 }).bindM, car!.link.car).toBeLessThan(1e-6);
+      expect(rig.solve({ rollRad: 4 * RAD_PER_DEG, heaveM: 0.03, bumpM: 0.02 }).bindM, car!.link.car).toBeLessThan(1e-6);
     }
   });
 
@@ -136,8 +136,8 @@ describe('the solid-axle pages', () => {
       const s = shaftState(rig, spec)!;
       expect(Math.abs(s.plungeM)).toBeGreaterThan(0.001);
       expect(Math.abs(s.plungeM)).toBeLessThan(spec.halfshaft!.plungeM[1]);
-      expect(s.innerRad / DEG).toBeGreaterThan(1);
-      expect(s.innerRad / DEG).toBeLessThan(spec.halfshaft!.innerMaxDeg);
+      expect(s.innerRad / RAD_PER_DEG).toBeGreaterThan(1);
+      expect(s.innerRad / RAD_PER_DEG).toBeLessThan(spec.halfshaft!.innerMaxDeg);
     }
     // A live axle has no half-shafts of its own.
     expect(shaftState(new SolidRig(solidSpec(SOLID[0]!.base.design!(), 'R')), solidSpec(SOLID[0]!.base.design!(), 'R'))).toBeNull();
@@ -147,7 +147,7 @@ describe('the solid-axle pages', () => {
     for (const { page, car } of choices) {
       const design = rollDesignOf(page, car);
       const chassis = rollChassis(rollSpec(design, car?.link.car ?? null));
-      const s = steadyRoll(chassis, 0.4 * 9.81);
+      const s = steadyRoll(chassis, MetresPerS2(0.4 * 9.81));
       expect(s, page.id).not.toBeNull();
       const end = car ? car.link.end : page.base.end;
       const spec = solidSpec(design, end);
@@ -166,7 +166,7 @@ describe('the solid-axle pages', () => {
       // The scene's roll centre (from the chassis' tables at the rolled state) within 3 cm of the rig's at design.
       expect(Math.abs(rc.z - rig.left.rcHeight), page.id).toBeLessThan(0.03);
       // The core's roll centre of the chassis at design takes the other wheel's slope too: on the centre line, at the rig's.
-      const own = axleRollCentre(chassis, 1, 0, 0, { y: 0, z: 0 })!;
+      const own = axleRollCentre(chassis, 1, Metres(0), Metres(0), { y: Metres(0), z: Metres(0) })!;
       expect(Math.abs(own.y), page.id).toBeLessThan(1e-6);
       expect(Math.abs(own.z - rig.left.rcHeight), page.id).toBeLessThan(0.01);
       model.dispose();

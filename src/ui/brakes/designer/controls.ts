@@ -6,7 +6,7 @@
 
 import { isNumericKey } from '../../../brake-designer/constraints.ts';
 import { controlsFor, controlTries, type BrakeControl } from '../../../brake-designer/controls.ts';
-import { donorIds } from '../../../brake-designer/defaults.ts';
+import { donorIds, DEFAULT_DONOR } from '../../../brake-designer/defaults.ts';
 import type { BrakeDesign, DesignKey } from '../../../brake-designer/design.ts';
 import { brakePresets } from '../../../brake-designer/presets.ts';
 import type { ControlEffects } from '../../../brake-designer/sensitivity.ts';
@@ -23,13 +23,15 @@ import { controlRow, make, nothing, option, type ControlRow, type DesignValue, t
 import { effectsHtml } from './figures.ts';
 import { ownTyre } from './route.ts';
 import { donorName, GROUP_NAMES, groupOf, GROUPS, presetName, tryText, type ControlGroup } from './words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { oneOf } from '../../../shared/parse.ts';
 
 export { limitText, slid, stepOf, type DesignValue } from './control-rows.ts';
 
 export interface ControlsHost {
   edit(key: DesignKey, value: DesignValue): void;
   preset(id: string): void;
-  donor(car: string): void;
+  donor(car: BodyCarId): void;
   tyre(id: TyreId): void;
   surface(id: SurfaceId): void;
   random(): void;
@@ -114,7 +116,7 @@ export class ControlsPanel {
     this.start = head.querySelector('select')!;
     this.start.addEventListener('change', () => host.preset(this.start.value));
     [this.donor, this.tyre, this.surface] = [...car.querySelectorAll('select')] as [HTMLSelectElement, HTMLSelectElement, HTMLSelectElement];
-    this.donor.addEventListener('change', () => host.donor(this.donor.value));
+    this.donor.addEventListener('change', () => host.donor(oneOf(donorIds(), this.donor.value) ?? DEFAULT_DONOR));
     this.tyre.addEventListener('change', () => host.tyre(this.tyre.value as TyreId));
     this.surface.addEventListener('change', () => host.surface(this.surface.value as SurfaceId));
     this.made = car.querySelector('#bkd-made')!;
@@ -139,7 +141,7 @@ export class ControlsPanel {
   }
 
   /** The car, its tyres and road; `made` says what the brakes of the donor are known from. */
-  setCar(car: string, tyre: TyreId, surface: SurfaceId, made: string): void {
+  setCar(car: BodyCarId, tyre: TyreId, surface: SurfaceId, made: string): void {
     this.donor.value = car;
     const own = ownTyre(car);
     this.tyre.innerHTML = tyresOf(own).map((id) => option(id, id === own ? t('{name}, як у цього авто', { name: TYRE_NAMES[id] }) : TYRE_NAMES[id])).join('');

@@ -22,7 +22,8 @@ import {
 } from '../src/drivetrain/driveline.ts';
 import { DIFF_CASE, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { setSideClutches, type SuperpositionDef, type TwinClutchDef } from '../src/drivetrain/vectoring-axle.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
+import { G, Metres, MetresPerS, MetresPerS2, NewtonMetres, PerMetre, Radians, Seconds } from '../src/shared/units.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
@@ -33,7 +34,7 @@ const RS = carById('ford-focus-rs-mk3')!.body;
 const TWIN = drivelineById('ford-focus-rs-mk3')!.rear!.device as TwinClutchDef;
 const FOCUS: TwinClutchGeometry = { overspeed: TWIN.overspeed, trackM: RS.trackRearM, wheelbaseM: RS.wheelbaseM };
 /** Audi's sport differential: 10 % faster than the case, 1800 N·m between the wheels [primary]. */
-const SPORT: SuperpositionDef = { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 };
+const SPORT: SuperpositionDef = { kind: 'superposition', ratio: 0.1, maxDeltaNm: NewtonMetres(1800) };
 
 const records = (change: Partial<Driveline> = {}): DrivelineRecords => {
   const { car, awd, gearbox, map } = buildAwdDrive('subaru-wrx-sti-va');
@@ -60,7 +61,7 @@ class Turn {
     this.radius = radius;
     this.chassis = new TurningChassis({ ...longitudinalSpec(drive.car), wheelbaseM: FOCUS.wheelbaseM }, FOCUS.trackM, FOCUS.trackM);
     this.chassis.frontAhead = true;
-    this.chassis.curvature = 1 / radius;
+    this.chassis.curvature = PerMetre(1 / radius);
     this.veh = awdVehicle(drive, this.chassis);
     this.springs = REAR_HALFSHAFTS.map((id) => drive.core.springs.ids.indexOf(id)) as [number, number];
   }
@@ -82,10 +83,10 @@ class Turn {
 
   /** Already rolling at v with the drivetrain at the wheels' speed, in neutral. */
   roll(v: number): this {
-    this.chassis.v = v;
+    this.chassis.v = MetresPerS(v);
     this.chassis.preStep(this.veh.bus);
     const { bus, solver } = this.veh;
-    for (const i of [FL, FR, RL, RR]) bus.omega[i] = bus.vx[i]! / bus.rEff[i]!;
+    for (const i of [FL, FR, RL, RR] as const) bus.omega[i] = bus.vx[i]! / bus.rEff[i]!;
     const mean = (bus.omega[FL]! + bus.omega[FR]!) / 2;
     const { core } = solver;
     // Rigid on the front wheels: the through shaft, the housing and the sides go with them until the tyres say otherwise.
@@ -121,13 +122,13 @@ describe('the limits of a turn (vectoring-limits.ts)', () => {
     [0.018, 1.539, 2.647, 4.9, 37.5],
     [0.02, 1.539, 2.647, 5.01, 33.1],
   ])('overspeed %f, track %f m, wheelbase %f m: no drive from %f to %f m', (overspeed, trackM, wheelbaseM, from, to) => {
-    const g = { overspeed, trackM, wheelbaseM };
+    const g = { overspeed, trackM: Metres(trackM), wheelbaseM: Metres(wheelbaseM) };
     const gap = twinClutchNoDrive(g)!;
     expect(Math.abs(gap.from - from)).toBeLessThan(0.05);
     expect(Math.abs(gap.to / to - 1)).toBeLessThan(0.01);
     // They are the roots of f itself, not only of its square, and f changes sign at each.
     for (const root of [gap.from, gap.to]) expect(Math.abs(twinClutchMargin(g, root))).toBeLessThan(1e-9);
-    expect([0.9 * gap.from, 1.1 * gap.from, 0.9 * gap.to, 1.1 * gap.to].map((R) => Math.sign(twinClutchMargin(g, R)))).toEqual([1, -1, -1, 1]);
+    expect([0.9 * gap.from, 1.1 * gap.from, 0.9 * gap.to, 1.1 * gap.to].map((R) => Math.sign(twinClutchMargin(g, Metres(R))))).toEqual([1, -1, -1, 1]);
   });
 
   it('without overspeed there is no upper end; with enough of it no gap at all', () => {
@@ -136,7 +137,7 @@ describe('the limits of a turn (vectoring-limits.ts)', () => {
     expect(level.from).toBeCloseTo((FOCUS.wheelbaseM ** 2 - FOCUS.trackM ** 2 / 4) / FOCUS.trackM, 9);
     expect(level.to).toBe(Number.POSITIVE_INFINITY);
     expect(twinClutchNoDrive({ ...FOCUS, overspeed: 0.05 })).toBeNull();
-    for (let R = 1; R < 200; R += 0.5) expect(twinClutchMargin({ ...FOCUS, overspeed: 0.05 }, R)).toBeGreaterThan(0);
+    for (let R = 1; R < 200; R += 0.5) expect(twinClutchMargin({ ...FOCUS, overspeed: 0.05 }, Metres(R))).toBeGreaterThan(0);
   });
 
   it('front tyres that pull shrink the interval from both ends', () => {
@@ -146,14 +147,14 @@ describe('the limits of a turn (vectoring-limits.ts)', () => {
   });
 
   it('a stage 10 % faster than the case drives the outer wheel in any turn wider than five tracks', () => {
-    expect(superpositionMinRadius(0.1, 1.55)).toBeCloseTo(7.75, 9);
+    expect(superpositionMinRadius(0.1, Metres(1.55))).toBeCloseTo(7.75, 9);
   });
 });
 
 describe('a kinematic turn with the front axle on its own path', () => {
   it('turns the front wheels at √(R² + L²) in the mean, the rear ones at R', () => {
     const turn = new Turn(DRIVES.twin, 6);
-    turn.chassis.v = 6;
+    turn.chassis.v = MetresPerS(6);
     const bus = turn.veh.bus;
     turn.chassis.preStep(bus);
     expect((bus.vx[FL]! + bus.vx[FR]!) / 2).toBeCloseTo(Math.hypot(6, FOCUS.wheelbaseM), 9);
@@ -170,7 +171,7 @@ describe('two clutches with a faster housing', () => {
    */
   const light = (radius: number): number => {
     const turn = new Turn(DRIVES.twin, radius).roll(8);
-    setSideClutches(turn.veh.solver, TWIN, 0, 10, REAR);
+    setSideClutches(turn.veh.solver, TWIN, NewtonMetres(0), NewtonMetres(10), REAR);
     turn.mean(1);
     return turn.mean(0.3)[1];
   };
@@ -185,7 +186,7 @@ describe('two clutches with a faster housing', () => {
 
   it.each([[50, 1], [15, -1], [4, 1]])('pulling away at R = %i m, the outer clutch turns its wheel the way of %i', (radius, sign) => {
     const turn = new Turn(DRIVES.twin, radius);
-    setSideClutches(turn.veh.solver, TWIN, 0, 150, REAR);
+    setSideClutches(turn.veh.solver, TWIN, NewtonMetres(0), NewtonMetres(150), REAR);
     turn.drive(DRIVES.twin.gears);
     const [inner, outer] = turn.mean(0.5);
     expect(turn.chassis.v).toBeGreaterThan(1);
@@ -200,7 +201,7 @@ describe('two clutches with a faster housing', () => {
   it.each([[50, 1], [15, -1], [4, 1]])('the Focus RS itself pulls away at R = %i m the same way, %i', (radius, sign) => {
     const drive = fourWheelDrive('ford-focus-rs-mk3') as TwoAxleDrive;
     const turn = new Turn(drive, radius);
-    setSideClutches(turn.veh.solver, TWIN, 0, 150, REAR);
+    setSideClutches(turn.veh.solver, TWIN, NewtonMetres(0), NewtonMetres(150), REAR);
     turn.drive(drive.gears);
     const outer = turn.mean(0.5)[1];
     expect(Math.sign(outer)).toBe(sign);
@@ -210,7 +211,7 @@ describe('two clutches with a faster housing', () => {
 
   it('a slipping clutch gives its wheel its capacity, whatever the other one holds', () => {
     const turn = new Turn(DRIVES.twin, 200);
-    setSideClutches(turn.veh.solver, TWIN, 60, 140, REAR);
+    setSideClutches(turn.veh.solver, TWIN, NewtonMetres(60), NewtonMetres(140), REAR);
     turn.drive(DRIVES.twin.gears);
     const [inner, outer] = turn.mean(0.5);
     // Both still slip: 1.8 % less the 0.39 % by which the outer wheel's path is the longer.
@@ -229,7 +230,7 @@ describe('two clutches with a faster housing', () => {
 describe('a differential with superposition stages', () => {
   it.each([[10, 1], [6, -1]])('at R = %i m the outer clutch turns its wheel the way of %i: the limit is t/(2·0.1) = 7.8 m', (radius, sign) => {
     const turn = new Turn(DRIVES.sport, radius);
-    setSideClutches(turn.veh.solver, SPORT, 0, 200, REAR);
+    setSideClutches(turn.veh.solver, SPORT, NewtonMetres(0), NewtonMetres(200), REAR);
     turn.drive(DRIVES.sport.gears);
     const [inner, outer] = turn.mean(0.5);
     expect(Math.sign(outer - inner)).toBe(sign);
@@ -239,7 +240,7 @@ describe('a differential with superposition stages', () => {
   it('takes the stage\'s extra 10 % off the case: T_l + T_r = T_case − 0.1·T_c', () => {
     const turn = new Turn(DRIVES.sport, 20);
     const s = turn.veh.solver;
-    setSideClutches(s, SPORT, 0, 400, REAR);
+    setSideClutches(s, SPORT, NewtonMetres(0), NewtonMetres(400), REAR);
     turn.drive(DRIVES.sport.gears);
     const shaft = s.core.springs.ids.indexOf(REAR_SHAFT);
     let [tCase, n] = [0, 0];
@@ -265,13 +266,13 @@ describe('a differential with superposition stages', () => {
       const turn = new Turn(DRIVES.sport, radius);
       const s = turn.veh.solver;
       const control = new VectoringControl(s, SPORT, vectoringBodyOf(DRIVES.sport.car), REAR);
-      const input: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0 };
+      const input: VectoringInput = { v: MetresPerS(0), ax: MetresPerS2(0), ay: MetresPerS2(0), steerRad: Radians(0), driveNm: NewtonMetres(0) };
       let worst = 0;
       let highest = 0;
       const step = (): void => {
-        input.v = Math.max(1, turn.chassis.v);
-        input.ay = 3 * G;
-        control.step(s, H, input);
+        input.v = MetresPerS(Math.max(1, turn.chassis.v));
+        input.ay = MetresPerS2(3 * G);
+        control.step(s, Seconds(H), input);
         highest = Math.max(highest, s.command[elementIndex(s.core, `${REAR}side-clutch-right`)]!);
         worst = Math.max(worst, Math.abs(s.springApplied[turn.springs[1]]! - s.springApplied[turn.springs[0]]!));
       };
@@ -289,7 +290,7 @@ describe('a differential with superposition stages', () => {
   });
 
   it('works on the one driven axle of a DriveCar too, a transaxle\'s included', () => {
-    for (const id of ['bmw-m3-e30', 'civic-type-r-fk8']) {
+    for (const id of ['bmw-m3-e30', 'civic-type-r-fk8'] as const) {
       const { car, drive, gearbox, map } = buildCarDrive(id);
       const line = drivelineOfDriveCar(drive);
       const axle = line.driven as 'front' | 'rear';
@@ -302,27 +303,27 @@ describe('a differential with superposition stages', () => {
 
 describe('the control', () => {
   const body = vectoringBodyOf(DRIVES.twin.car);
-  const at = (o: Partial<VectoringInput>): VectoringInput => ({ v: 20, ax: 0, ay: 0, steerRad: 0, driveNm: 0, ...o });
+  const at = (o: Partial<VectoringInput>): VectoringInput => ({ v: MetresPerS(20), ax: MetresPerS2(0), ay: MetresPerS2(0), steerRad: Radians(0), driveNm: NewtonMetres(0), ...o });
   /** The steer angle at which a neutral car makes this turn. */
   const neutral = (ay: number, v = 20): number => (ay * body.wheelbaseM) / v ** 2;
 
   it('asks for a moment into the turn, more when the car runs wide, the other way when the driver steers against it', () => {
     const ay = 0.6 * G;
-    const asSteered = targetYawNm(body, at({ ay, steerRad: neutral(ay) }));
+    const asSteered = targetYawNm(body, at({ ay: MetresPerS2(ay), steerRad: Radians(neutral(ay)) }));
     expect(asSteered).toBeCloseTo(body.massKg * body.wheelbaseM * YAW_PER_TURN * ay, 6);
-    expect(targetYawNm(body, at({ ay, steerRad: 1.3 * neutral(ay) }))).toBeGreaterThan(asSteered);
-    expect(targetYawNm(body, at({ ay, steerRad: -neutral(ay) }))).toBeLessThan(0);
+    expect(targetYawNm(body, at({ ay: MetresPerS2(ay), steerRad: Radians(1.3 * neutral(ay)) }))).toBeGreaterThan(asSteered);
+    expect(targetYawNm(body, at({ ay: MetresPerS2(ay), steerRad: Radians(-neutral(ay)) }))).toBeLessThan(0);
     // Left and right alike, and nothing on the straight or in reverse.
-    expect(targetYawNm(body, at({ ay: -ay, steerRad: -neutral(ay) }))).toBeCloseTo(-asSteered, 9);
+    expect(targetYawNm(body, at({ ay: MetresPerS2(-ay), steerRad: Radians(-neutral(ay)) }))).toBeCloseTo(-asSteered, 9);
     expect(targetYawNm(body, at({}))).toBe(0);
-    expect(targetYawNm(body, at({ v: -5, ay }))).toBe(0);
+    expect(targetYawNm(body, at({ v: MetresPerS(-5), ay: MetresPerS2(ay) }))).toBe(0);
   });
 
   it('gives the rear axle its share of the weight and no more than 70 % of the drive', () => {
     expect(targetShare(body, at({}))).toBeCloseTo(1 - DRIVES.twin.car.body.frontShare, 9);
     expect(targetShare(body, at({ ay: G })) - targetShare(body, at({}))).toBeCloseTo(SHARE_PER_G, 9);
     expect(targetShare(body, at({ ax: G, ay: G }))).toBeLessThanOrEqual(0.7);
-    expect(targetShare(body, at({ ax: 5 * G }))).toBe(0.7);
+    expect(targetShare(body, at({ ax: MetresPerS2(5 * G) }))).toBe(0.7);
   });
 
   const settled = (unit: TwinClutchDef | SuperpositionDef, input: VectoringInput): VectoringControl => {
@@ -332,27 +333,27 @@ describe('the control', () => {
     s.core.coords.forEach((_, k) => (s.phiDot[k] = s.core.P[memberIndex(s.core, REAR + DIFF_CASE) * s.core.n + k]! === 0 ? 0 : 1));
     const spin = 1.1 * (input.v / body.radiusM) / s.memberSpeed(memberIndex(s.core, REAR + DIFF_CASE));
     s.phiDot.forEach((x, k) => (s.phiDot[k] = x * spin));
-    for (let i = 0; i < 6000; i++) control.step(s, H, input);
+    for (let i = 0; i < 6000; i++) control.step(s, Seconds(H), input);
     return control;
   };
 
   it('splits the twin clutch\'s share so that the difference is the moment asked, up to all of it on the outer wheel', () => {
-    const input = at({ ay: 0.3 * G, steerRad: neutral(0.3 * G), driveNm: 3000 });
+    const input = at({ ay: MetresPerS2(0.3 * G), steerRad: Radians(neutral(0.3 * G)), driveNm: NewtonMetres(3000) });
     const c = settled(TWIN, input);
     expect(c.left + c.right).toBeCloseTo(c.share * 3000, 6);
     expect(((c.right - c.left) / body.radiusM) * (body.trackM / 2)).toBeCloseTo(c.yawNm, 6);
-    const hard = settled(TWIN, at({ ay: G, steerRad: 2 * neutral(G), driveNm: 1500 }));
+    const hard = settled(TWIN, at({ ay: G, steerRad: Radians(2 * neutral(G)), driveNm: NewtonMetres(1500) }));
     expect(hard.left).toBeCloseTo(0, 9);
     expect(hard.right).toBeCloseTo(hard.share * 1500, 6);
     // The overrun leaves nothing to share, and the clutches' own capacity is the limit of a hard pull.
-    expect(settled(TWIN, at({ ay: G, driveNm: -500 })).right).toBe(0);
-    expect(settled(TWIN, at({ ay: G, driveNm: 20000 })).right).toBeCloseTo(TWIN.maxNm, 6);
+    expect(settled(TWIN, at({ ay: G, driveNm: NewtonMetres(-500) })).right).toBe(0);
+    expect(settled(TWIN, at({ ay: G, driveNm: NewtonMetres(20000) })).right).toBeCloseTo(TWIN.maxNm, 6);
   });
 
   it('pushes one side of the superposition unit alone, the outer one of either turn, with or without drive', () => {
     for (const driveNm of [2000, -500]) {
-      const left = settled(SPORT, at({ ay: 0.4 * G, steerRad: neutral(0.4 * G), driveNm }));
-      const right = settled(SPORT, at({ ay: -0.4 * G, steerRad: -neutral(0.4 * G), driveNm }));
+      const left = settled(SPORT, at({ ay: MetresPerS2(0.4 * G), steerRad: Radians(neutral(0.4 * G)), driveNm: NewtonMetres(driveNm) }));
+      const right = settled(SPORT, at({ ay: MetresPerS2(-0.4 * G), steerRad: Radians(-neutral(0.4 * G)), driveNm: NewtonMetres(driveNm) }));
       expect(left.left).toBe(0);
       expect((left.right / body.radiusM) * (body.trackM / 2)).toBeCloseTo(left.yawNm, 6);
       expect([right.left, right.right]).toEqual([expect.closeTo(left.right, 9), 0]);
@@ -363,7 +364,7 @@ describe('the control', () => {
     for (const h of [H, 1 / 1000]) {
       const s = awdVehicle(DRIVES.twin).solver;
       const c = new VectoringControl(s, TWIN, body, REAR);
-      for (let i = 0; i < Math.round(TWIN.lagS / h); i++) c.step(s, h, at({ v: 0, driveNm: 1000 }));
+      for (let i = 0; i < Math.round(TWIN.lagS / h); i++) c.step(s, Seconds(h), at({ v: MetresPerS(0), driveNm: NewtonMetres(1000) }));
       expect(c.right / ((c.share * 1000) / 2)).toBeCloseTo(1 - Math.exp(-1), 6);
     }
   });
@@ -374,16 +375,16 @@ describe('the control', () => {
       const turn = new Turn(DRIVES.twin, radius).roll(10);
       const s = turn.veh.solver;
       const control = new VectoringControl(s, TWIN, { ...body, trackM: FOCUS.trackM, wheelbaseM: FOCUS.wheelbaseM }, REAR);
-      const input = at({ driveNm: 400 });
+      const input = at({ driveNm: NewtonMetres(400) });
       const third = DRIVES.twin.gears[2]!;
       s.command[elementIndex(s.core, third.element)] = 600;
       s.command[elementIndex(s.core, CLUTCH)] = 1;
       s.drive[memberIndex(s.core, CRANK)] = (10 / DRIVES.twin.radius[FL]!) * third.ratio * DRIVES.twin.awd.front.finalDrive.ratio;
       const step = (): void => {
         input.v = turn.chassis.v;
-        input.ay = turn.chassis.v ** 2 / radius;
-        input.steerRad = Math.atan(FOCUS.wheelbaseM / radius);
-        control.step(s, H, input);
+        input.ay = MetresPerS2(turn.chassis.v ** 2 / radius);
+        input.steerRad = Radians(Math.atan(FOCUS.wheelbaseM / radius));
+        control.step(s, Seconds(H), input);
       };
       turn.mean(3, step);
       const [inner, outer] = turn.mean(1, step);
@@ -408,16 +409,16 @@ describe('the control', () => {
       const turn = new Turn(DRIVES.twin, radius).roll(6);
       const s = turn.veh.solver;
       const control = new VectoringControl(s, TWIN, { ...body, trackM: FOCUS.trackM, wheelbaseM: FOCUS.wheelbaseM }, REAR);
-      const input = at({ v: 6, ay: 36 / radius, steerRad: Math.atan(FOCUS.wheelbaseM / radius) });
+      const input = at({ v: MetresPerS(6), ay: MetresPerS2(36 / radius), steerRad: Radians(Math.atan(FOCUS.wheelbaseM / radius)) });
       s.command[elementIndex(s.core, third.element)] = 600;
       s.command[elementIndex(s.core, CLUTCH)] = 1;
       const step = (): void => {
         // A brake elsewhere keeps the speed: the turn is what is tested, not the pull.
-        turn.chassis.v = 6;
+        turn.chassis.v = MetresPerS(6);
         const ramp = Math.min(1, turn.veh.time / 1.5);
-        input.driveNm = 1200 * ramp;
+        input.driveNm = NewtonMetres(1200 * ramp);
         s.memberTorque[memberIndex(s.core, CRANK)] = inNm * ramp;
-        control.step(s, H, input);
+        control.step(s, Seconds(H), input);
       };
       turn.mean(3.5, step);
       const [inner, outer] = turn.mean(0.5, step);
@@ -438,25 +439,25 @@ describe('the control', () => {
     s.core.coords.forEach((_, k) => (s.phiDot[k] = s.core.P[housing * s.core.n + k]! === 0 ? 0 : 1));
     const spin = speed / control.body.radiusM / s.memberSpeed(housing);
     s.phiDot.forEach((x, k) => (s.phiDot[k] = x * spin));
-    for (let i = 0; i < 6000; i++) control.step(s, H, input);
+    for (let i = 0; i < 6000; i++) control.step(s, Seconds(H), input);
     return control;
   };
 
   it('drives a car that rolls back on a hill with its front wheels spinning, and one that backs away, but not the overrun', () => {
     const half = (c: VectoringControl): number => (c.share * 1000) / 2;
-    const rolling = onHousing(2, at({ v: -0.3, driveNm: 1000 }));
+    const rolling = onHousing(2, at({ v: MetresPerS(-0.3), driveNm: NewtonMetres(1000) }));
     expect(rolling.left).toBeCloseTo(0.9 * half(rolling), 6);
     for (const v of [0, -0.5, -5]) {
-      const back = onHousing(v - 1, at({ v, driveNm: -1000 }));
+      const back = onHousing(v - 1, at({ v: MetresPerS(v), driveNm: NewtonMetres(-1000) }));
       expect(back.right, `v ${v}`).toBeCloseTo(half(back), 6);
     }
-    expect(onHousing(10.2, at({ v: 10, driveNm: -1000 })).left).toBe(0);
-    expect(onHousing(-10.2, at({ v: -10, driveNm: 1000 })).left).toBe(0);
+    expect(onHousing(10.2, at({ v: MetresPerS(10), driveNm: NewtonMetres(-1000) })).left).toBe(0);
+    expect(onHousing(-10.2, at({ v: MetresPerS(-10), driveNm: NewtonMetres(1000) })).left).toBe(0);
   });
 
   it('on a front axle counts the longer way its wheels go', () => {
     // R = 6 m: the front axle's middle goes 9 % further than the rear one's, so a housing 5 % ahead of v outruns no wheel but the inner.
-    const input = at({ v: 6, ay: 6, steerRad: neutral(6, 6), driveNm: 1000 });
+    const input = at({ v: MetresPerS(6), ay: MetresPerS2(6), steerRad: Radians(neutral(6, 6)), driveNm: NewtonMetres(1000) });
     expect(onHousing(1.05 * 6, input, 'front').right).toBe(0);
     expect(onHousing(1.4 * 6, input, 'front').right).toBeGreaterThan(100);
   });
@@ -464,20 +465,18 @@ describe('the control', () => {
   it('hands its state over: a restored control goes on bit for bit', () => {
     const s = awdVehicle(DRIVES.twin).solver;
     const [a, b] = [new VectoringControl(s, TWIN, body, REAR), new VectoringControl(s, TWIN, body, REAR)];
-    const input = at({ ay: 3, driveNm: 1200 });
-    for (let i = 0; i < 100; i++) a.step(s, H, input);
-    const state = new Float64Array(a.snapshotSize());
-    a.snapshot(state, 0);
-    b.restore(state, 0);
-    for (const c of [a, b]) c.step(s, H, input);
+    const input = at({ ay: MetresPerS2(3), driveNm: NewtonMetres(1200) });
+    for (let i = 0; i < 100; i++) a.step(s, Seconds(H), input);
+    setState(b, stateOf(a));
+    for (const c of [a, b]) c.step(s, Seconds(H), input);
     expect([b.left, b.right]).toEqual([a.left, a.right]);
   });
 
   it('drives the rear axle in the site\'s standing start, which a twin clutch left alone would not', () => {
-    const run = awdDynamicRun(DRIVES.twin, { maxS: 3 });
+    const run = awdDynamicRun(DRIVES.twin, { maxS: Seconds(3) });
     const { front } = records().driveline;
     const open = twoAxleDrive(records({ link: THROUGH_SHAFT, front: front!, rear: { ...records().driveline.rear!, device: { ...TWIN, maxShare: 0 } } }));
-    expect(run.speeds.at(-1)!).toBeGreaterThan(1.1 * awdDynamicRun(open, { maxS: 3 }).speeds.at(-1)!);
+    expect(run.speeds.at(-1)!).toBeGreaterThan(1.1 * awdDynamicRun(open, { maxS: Seconds(3) }).speeds.at(-1)!);
   });
 });
 
@@ -494,10 +493,10 @@ describe('what the record refuses', () => {
   });
 
   it('a unit without capacity, or slower than its wheels', () => {
-    expect(() => on({ ...TWIN, maxNm: 0 })).toThrow(/capacity/);
+    expect(() => on({ ...TWIN, maxNm: NewtonMetres(0) })).toThrow(/capacity/);
     expect(() => on({ ...TWIN, overspeed: -0.01 })).toThrow(/slower/);
     expect(() => on({ ...SPORT, ratio: 0 })).toThrow(/slower/);
-    expect(() => on({ ...SPORT, lagS: 0 })).toThrow(/lag/);
+    expect(() => on({ ...SPORT, lagS: Seconds(0) })).toThrow(/lag/);
     expect(() => on({ ...TWIN, maxShare: 1.2 })).toThrow(/between 0 and 1/);
   });
 
@@ -539,7 +538,7 @@ describe('what the record refuses', () => {
       expect(drivelineOfAwdCar(drive.awd).rear).toEqual(drive.driveline.rear);
       const plain = twoAxleDrive({ ...records(), driveline: drive.driveline }, { rearDifferential: { kind: 'open' } });
       expect(plain.core.elements.ids.filter((id) => id.includes('side-clutch'))).toEqual([]);
-      expect(plain.core.members).toEqual(expect.arrayContaining([DIFF_CASE, SIDE_LEFT, SIDE_RIGHT].flatMap((id) => [FRONT + id, REAR + id])));
+      expect(plain.core.members).toEqual(expect.arrayContaining(([DIFF_CASE, SIDE_LEFT, SIDE_RIGHT] as const).flatMap((id) => [FRONT + id, REAR + id])));
     }
   });
 });

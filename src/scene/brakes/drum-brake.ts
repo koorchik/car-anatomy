@@ -15,20 +15,22 @@
 
 import * as THREE from 'three';
 import type { N } from '../../brakes/units.ts';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import { arrowHeadGeometry, Arrows, arrowShaftGeometry, overlayMaterial } from '../arrows.ts';
 import { castBumpTexture, glassMaterial } from '../materials.ts';
 import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT, OVERLAY_WHITE, SHOE_FORCE } from '../palette.ts';
 import {
-  adjusterGeometry, axialOf, casingGeometry, cylinderGeometry, drumPort, holdDownGeometry, housingGeometry, leverGeometry, leverPlace, liningGeometry, M_TO_SCENE,
+  adjusterGeometry, axialOf, casingGeometry, cylinderGeometry, drumPort, holdDownGeometry, housingGeometry, leverGeometry, leverPlace, liningGeometry,
   pistonGeometry, plateGeometry, returnSpringGeometry, shoeGeometry, supportGeometry, trackGeometry, unitRodGeometry, type DrumAxial,
 } from './drum-geometry.ts';
 import { brakeMaterial, type BrakeLook } from './heat-material.ts';
 import { DrumLayout, movedY, movedZ, newMotion, type DrumSetup, type Motion, type Pt, type Which } from './drum-layout.ts';
 import type { PartDictionary } from '../parts-registry.ts';
 import { drumParts } from './drum-parts.ts';
+import type { PartKey } from '../part-keys.ts';
 
-const S = M_TO_SCENE;
+const S = SCENE_PER_M;
 
 export interface DrumFrame {
   /** Angle of the drum, rad, growing as the car goes forwards. */
@@ -315,7 +317,7 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     this.update({ angle: 0, forward: true, travel: 0, forceN: 0 as N, by: 'cylinder', mu: 0 });
   }
 
-  private mesh(on: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, part: string, shadow = false): THREE.Mesh {
+  private mesh(on: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, part: PartKey, shadow = false): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geometry, material), part);
     mesh.castShadow = shadow;
     on.add(mesh);

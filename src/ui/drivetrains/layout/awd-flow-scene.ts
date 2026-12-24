@@ -14,12 +14,13 @@ import { groundAt, type DrivelineSetup, type FourGrounds } from '../../../drive-
 import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
+import { KMH_PER_MPS, Metres, type Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num, pct, splitLabel } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { fourStrip, fourStripLabel, fourStripSvg } from './awd-strip.ts';
-import { FIGURES_EVERY, KMH, MAX_STEP_S, READABLE, row, slider, WHEEL_NAMES, WHEEL_SHORT, wheelSelect } from './flow-scene.ts';
+import { FIGURES_EVERY, MAX_STEP_S, READABLE, row, slider, WHEEL_NAMES, WHEEL_SHORT, wheelSelect } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { kw } from './strip.ts';
 import { voiceColumn } from './voice.ts';
@@ -126,7 +127,7 @@ export class FourFlowScene implements LayoutScene {
 
   enter(): void {
     const { records, setup, stage } = this.host;
-    this.rig = new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id) });
+    this.rig = new TwoAxleFlow(records, { cgHeightM: Metres(cgHeightOf(records.car).m), levels: centreLevelsOf(records.car.id) });
     this.rig.props = stage.props;
     this.rig.apply(setup);
     this.readings = this.rig.readings();
@@ -179,7 +180,7 @@ export class FourFlowScene implements LayoutScene {
   frame(dt: number): void {
     const { time } = this.host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
-    if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor) as Seconds);
     this.host.voice.rig(this.rig.rig.veh, factor);
     this.rig.frame(this.pose);
     const { stage } = this.host;
@@ -324,7 +325,7 @@ export class FourFlowScene implements LayoutScene {
       stored: flow.storedW + flow.spinW, tyres: sum(flow.tyreW), push: sum(flow.pushW),
     };
     for (const [id] of POWERS) put(`${P}-p-${id}`, kw(watts[id]));
-    put(`${P}-speed`, t('{v} км/год', { v: num(KMH * r.v, 1) }));
+    put(`${P}-speed`, t('{v} км/год', { v: num(KMH_PER_MPS * r.v, 1) }));
     if (this.strip.width > 0) {
       const figures = fourStrip(flow, rig.rig.mode === 'self-locking');
       const svg = host.el(`${P}-strip`);

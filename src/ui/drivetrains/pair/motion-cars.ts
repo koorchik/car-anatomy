@@ -24,6 +24,8 @@ import { tyreFor } from '../../../vehicle/tyre.ts';
 import { parseTyreSize } from '../../../vehicle/tyre-size.ts';
 import { clutchesOf, shaftsOf } from '../layout/stage.ts';
 import { recordOf } from './motion-race.ts';
+import type { CarId } from '../../../data/ids.ts';
+import { MetricHp } from '../../../shared/units.ts';
 
 /** The road under a run: its friction as a share of the dry one's, and its name. */
 export interface MotionGround {
@@ -32,7 +34,7 @@ export interface MotionGround {
 }
 
 export interface MotionCar {
-  readonly id: string;
+  readonly id: CarId;
   readonly inputs: DrivelineInputs;
   /** The centre of mass in the car's front-axle frame, which the body leans about. */
   readonly cg: Vec3;
@@ -44,13 +46,13 @@ export interface MotionCar {
 }
 
 /** @param tyresOf The car whose tyre sizes this one stands on; null: its own. */
-export function motionCar(id: string, tyresOf: string | null): MotionCar {
+export function motionCar(id: CarId, tyresOf: string | null): MotionCar {
   const records = drivelineRecords(id);
   const { driveline } = records;
   const car = tyresOf === null ? recordOf(id) : onTyresOf(recordOf(id), tyresOf);
   const engine = buildEngine(carEngineSpec(car.engine)!);
   const { fullNm, stiffness } = driveline.driven === 'both' ? fourShaftScales(twoAxleDrive(records)) : shaftScales(oneAxleDrive(records));
-  const { wheelPowerW } = launchCarOf(car, LAYOUT_CARS[id]!.powerHp, factorySetup(car));
+  const { wheelPowerW } = launchCarOf(car, MetricHp(LAYOUT_CARS[id]!.powerHp), factorySetup(car));
   const [front, rear] = onChassis(tyreFor(car), [parseTyreSize(car.tyre.size), parseTyreSize(car.tyre.sizeRear ?? car.tyre.size)]);
   return {
     id,

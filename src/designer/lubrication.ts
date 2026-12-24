@@ -4,6 +4,7 @@
 
 import type { SumpKind } from '../engine/systems-spec.ts';
 import { t } from '../i18n/t.ts';
+import { BarDifference, Kilograms, Litres, type MetresPerS } from '../shared/units.ts';
 import { derivedOilL } from '../systems/oil-capacity.ts';
 import { displacementL, isRotary, type Design } from './design.ts';
 import { FUELS } from './fuels.ts';
@@ -21,11 +22,11 @@ export const SUMP_NAMES: Record<SumpKind, string> = {
  * scavenge stages; pump, tank and lines). Estimates; see docs/lubrication-model.md.
  * @source lubrication/sump-windage, lubrication/sump-mass
  */
-export const SUMP_HARDWARE: Record<SumpKind, { windage: number; massKg: number }> = {
-  wet: { windage: 1, massKg: 0 },
-  baffled: { windage: 0.75, massKg: 0.6 },
-  'integrated-dry': { windage: 0.7, massKg: 2.5 },
-  dry: { windage: 0.25, massKg: 6 },
+export const SUMP_HARDWARE: Record<SumpKind, { windage: number; massKg: Kilograms }> = {
+  wet: { windage: 1, massKg: Kilograms(0) },
+  baffled: { windage: 0.75, massKg: Kilograms(0.6) },
+  'integrated-dry': { windage: 0.7, massKg: Kilograms(2.5) },
+  dry: { windage: 0.25, massKg: Kilograms(6) },
 };
 
 /**
@@ -34,11 +35,11 @@ export const SUMP_HARDWARE: Record<SumpKind, { windage: number; massKg: number }
  * engines of tests/real-engines.ts are mostly dry). A dry sump's scavenge stages cost SCAVENGE_DRIVE_BAR back.
  * @source lubrication/sump-windage
  */
-export const WINDAGE_BAR = 0.4;
+export const WINDAGE_BAR = BarDifference(0.4);
 /** @source lubrication/sump-windage */
-export const WINDAGE_CAP_BAR = 0.3;
+export const WINDAGE_CAP_BAR = BarDifference(0.3);
 /** @source lubrication/sump-windage */
-export const SCAVENGE_DRIVE_BAR = 0.05;
+export const SCAVENGE_DRIVE_BAR = BarDifference(0.05);
 
 export const effectiveSump = (d: Design): SumpKind => d.sump ?? 'wet';
 
@@ -46,17 +47,17 @@ export const effectiveSump = (d: Design): SumpKind => d.sump ?? 'wet';
 const litres = (d: Design): number => displacementL(d) * (isRotary(d) ? 2 : 1);
 
 /** Oil capacity the design's size and sump imply, litres. */
-export const derivedDesignOilL = (d: Design): number => derivedOilL(litres(d), effectiveSump(d), FUELS[d.fuel].diesel);
+export const derivedDesignOilL = (d: Design): Litres => Litres(derivedOilL(litres(d), effectiveSump(d), FUELS[d.fuel].diesel));
 
-export const effectiveOilL = (d: Design): number => d.oilL ?? derivedDesignOilL(d);
+export const effectiveOilL = (d: Design): Litres => d.oilL ?? derivedDesignOilL(d);
 
 /** Change of friction mean effective pressure from the sump, bar, at a mean piston speed in m/s. Zero for a rotary. @source lubrication/sump-windage */
-export function sumpFrictionBar(d: Design, sp: number): number {
-  if (isRotary(d)) return 0;
+export function sumpFrictionBar(d: Design, sp: MetresPerS): BarDifference {
+  if (isRotary(d)) return BarDifference(0);
   const kind = effectiveSump(d);
   const saved = Math.min(WINDAGE_CAP_BAR, (1 - SUMP_HARDWARE[kind].windage) * WINDAGE_BAR * (sp / 20) ** 2);
-  return -saved + (kind === 'dry' ? (SCAVENGE_DRIVE_BAR * sp) / 20 : 0);
+  return BarDifference(-saved + (kind === 'dry' ? (SCAVENGE_DRIVE_BAR * sp) / 20 : 0));
 }
 
 /** Mass the sump hardware adds, kg. Oil is not counted, as elsewhere. Zero for a rotary, whose figures stay. */
-export const sumpMassKg = (d: Design): number => (isRotary(d) ? 0 : SUMP_HARDWARE[effectiveSump(d)].massKg);
+export const sumpMassKg = (d: Design): Kilograms => (isRotary(d) ? Kilograms(0) : SUMP_HARDWARE[effectiveSump(d)].massKg);

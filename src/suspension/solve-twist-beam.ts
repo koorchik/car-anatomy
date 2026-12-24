@@ -83,13 +83,13 @@ export class TwistBeamSolver {
   private twisted(r: number): void {
     const c = Math.cos(r);
     const s = Math.sin(r);
-    for (let k = 0; k < 3; k++) this.v[k] = this.along[k] + c * this.across[k] + s * this.turn[k];
+    for (let k = 0; k < 3; k++) this.v[k] = this.along[k]! + c * this.across[k]! + s * this.turn[k]!;
   }
 
   /** Travel of the left wheel (W_z − c0_z) at angles (h, r). */
   travelAt(h: number, r: number): number {
     this.twisted(r);
-    return this.bush[2] - this.v[0] * Math.sin(h) + this.v[2] * Math.cos(h) - this.c0[2];
+    return this.bush[2] - this.v[0]! * Math.sin(h) + this.v[2]! * Math.cos(h) - this.c0[2];
   }
 
   /** ∂W_z/∂h and ∂W_z/∂r of the left wheel at (h, r), into this.g. */
@@ -100,8 +100,8 @@ export class TwistBeamSolver {
     const ch = Math.cos(h);
     const sh = Math.sin(h);
     // d = W − B = R_y(h)·v and a = R_y(h)·e; ∂W/∂h = ŷ × d, ∂W/∂r = a × d.
-    const dx = v[0] * ch + v[2] * sh;
-    const dy = v[1];
+    const dx = v[0]! * ch + v[2]! * sh;
+    const dy = v[1]!;
     const ax = e[0] * ch + e[2] * sh;
     this.g[0] = -dx;
     this.g[1] = ax * dy - e[1] * dx;
@@ -113,8 +113,8 @@ export class TwistBeamSolver {
    * where an arm passes the vertical or the two axes stop telling heave from roll.
    */
   solve(state: Float64Array, zL: number, zR: number, maxIterations = 12): SolveResult {
-    let h = state[0];
-    let r = state[1];
+    let h = state[0]!;
+    let r = state[1]!;
     let residual = Infinity;
     let det = 0;
     let iterations = 0;
@@ -123,11 +123,11 @@ export class TwistBeamSolver {
       const fR = this.travelAt(h, -r) - zR;
       residual = Math.max(Math.abs(fL), Math.abs(fR));
       this.slopes(h, r);
-      const a = this.g[0];
-      const b = this.g[1];
+      const a = this.g[0]!;
+      const b = this.g[1]!;
       this.slopes(h, -r);
-      const c = this.g[0];
-      const d = -this.g[1];
+      const c = this.g[0]!;
+      const d = -this.g[1]!;
       det = a * d - b * c;
       if (!(residual >= TARGET_M) || iterations >= maxIterations) break;
       if (!(Math.abs(det) > 1e-300)) break;
@@ -158,8 +158,8 @@ export class TwistBeamSolver {
 
   /** Pose of `side`'s knuckle at `state`, as the left corner sees it (mirrorPose gives the right one). */
   pose(state: Float64Array, side: Side, out: Float64Array): void {
-    const h = state[0];
-    const r = side === 'left' ? state[1] : -state[1];
+    const h = state[0]!;
+    const r = side === 'left' ? state[1]! : -state[1]!;
     // q = q_y(h) ⊗ q_e(r)
     const e = this.rollAxis;
     const sr = Math.sin(r / 2);
@@ -177,7 +177,7 @@ export class TwistBeamSolver {
     // W = B + R·(c0 − B), so t = W − c0.
     const B = this.bush;
     rotateInto(q, 0, this.c0[0] - B[0], this.c0[1] - B[1], this.c0[2] - B[2], out, 0);
-    for (let k = 0; k < 3; k++) out[k] += B[k] - this.c0[k];
+    for (let k = 0; k < 3; k++) out[k]! += B[k]! - this.c0[k]!;
     out.set(q, 3);
   }
 
@@ -187,15 +187,15 @@ export class TwistBeamSolver {
    * Returns the sign of the 2×2 determinant (own, other) by (h, this side's r).
    */
   derivatives(state: Float64Array, side: Side, dOwn: Float64Array | null, dOther: Float64Array | null): number {
-    const h = state[0];
-    const r = side === 'left' ? state[1] : -state[1];
+    const h = state[0]!;
+    const r = side === 'left' ? state[1]! : -state[1]!;
     // (own, other) = (W_z(h, r), W_z(h, −r)) − c0_z for this side's r.
     this.slopes(h, -r);
-    const c = this.g[0];
-    const d = -this.g[1];
+    const c = this.g[0]!;
+    const d = -this.g[1]!;
     this.slopes(h, r);
-    const a = this.g[0];
-    const b = this.g[1];
+    const a = this.g[0]!;
+    const b = this.g[1]!;
     const det = a * d - b * c;
     // d(h, r)/d own = (d, −c)/det, d(h, r)/d other = (−b, a)/det.
     const ch = Math.cos(h);
@@ -208,9 +208,9 @@ export class TwistBeamSolver {
     // W − B = R_y(h)·v(r); this.v holds v(r) after slopes(h, r).
     const v = this.v;
     const arm = this.arm;
-    arm[0] = v[0] * ch + v[2] * sh;
-    arm[1] = v[1];
-    arm[2] = -v[0] * sh + v[2] * ch;
+    arm[0] = v[0]! * ch + v[2]! * sh;
+    arm[1] = v[1]!;
+    arm[2] = -v[0]! * sh + v[2]! * ch;
     if (dOwn) this.velocity(dOwn, d / det, -c / det);
     if (dOther) this.velocity(dOther, -b / det, a / det);
     return Math.sign(det);
@@ -218,13 +218,13 @@ export class TwistBeamSolver {
 
   /** (dt, dθ) of the knuckle for angle rates dh, dr: ω = ŷ·dh + this.roll·dr, dt = ω × this.arm. */
   private velocity(out: Float64Array, dh: number, dr: number): void {
-    const ox = this.roll[0] * dr;
-    const oy = dh + this.roll[1] * dr;
-    const oz = this.roll[2] * dr;
+    const ox = this.roll[0]! * dr;
+    const oy = dh + this.roll[1]! * dr;
+    const oz = this.roll[2]! * dr;
     const w = this.arm;
-    out[0] = oy * w[2] - oz * w[1];
-    out[1] = oz * w[0] - ox * w[2];
-    out[2] = ox * w[1] - oy * w[0];
+    out[0] = oy * w[2]! - oz * w[1]!;
+    out[1] = oz * w[0]! - ox * w[2]!;
+    out[2] = ox * w[1]! - oy * w[0]!;
     out[3] = ox;
     out[4] = oy;
     out[5] = oz;
@@ -232,14 +232,14 @@ export class TwistBeamSolver {
 
   /** dr/d(left travel) and dr/d(right travel) at `state`, into `out`. */
   rollRates(state: Float64Array, out: Float64Array): void {
-    const h = state[0];
-    const r = state[1];
+    const h = state[0]!;
+    const r = state[1]!;
     this.slopes(h, -r);
-    const c = this.g[0];
-    const d = -this.g[1];
+    const c = this.g[0]!;
+    const d = -this.g[1]!;
     this.slopes(h, r);
-    const a = this.g[0];
-    const b = this.g[1];
+    const a = this.g[0]!;
+    const b = this.g[1]!;
     const det = a * d - b * c;
     out[0] = -c / det;
     out[1] = a / det;
@@ -252,14 +252,14 @@ export class TwistBeamSolver {
    */
   twist(state: Float64Array): number {
     const ey = this.rollAxis[1];
-    const r = state[1];
+    const r = state[1]!;
     return 2 * Math.atan2(ey * Math.sin(r), 1 - ey * ey * (1 - Math.cos(r)));
   }
 
   /** dτ/dr at `state`. */
   twistPerRoll(state: Float64Array): number {
     const ey = this.rollAxis[1];
-    const r = state[1];
+    const r = state[1]!;
     const n = ey * Math.sin(r);
     const dn = ey * Math.cos(r);
     const den = 1 - ey * ey * (1 - Math.cos(r));
@@ -270,9 +270,9 @@ export class TwistBeamSolver {
   /** World point of a knuckle (arm) point `k`, given at design, for a pose of this solver. */
   point(pose: Float64Array, k: Vec3, out: Float64Array | number[], o = 0): void {
     rotateInto(pose, 3, k[0] - this.c0[0], k[1] - this.c0[1], k[2] - this.c0[2], out, o);
-    out[o] += this.c0[0] + pose[0];
-    out[o + 1] += this.c0[1] + pose[1];
-    out[o + 2] += this.c0[2] + pose[2];
+    out[o]! += this.c0[0] + pose[0]!;
+    out[o + 1]! += this.c0[1] + pose[1]!;
+    out[o + 2]! += this.c0[2] + pose[2]!;
   }
 
   /** A knuckle direction `d` (given at design) turned by a pose. */

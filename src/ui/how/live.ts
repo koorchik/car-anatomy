@@ -10,12 +10,13 @@ import { RAD_PER_DEG, RPM_PER_RAD_S, type CrankDegrees, type Degrees, type Newto
 import type { VehicleCommand } from '../../vehicle/vehicle-load.ts';
 import type { SoundLevel } from '../../shell/sound-level.ts';
 import type { HowStepId } from './steps.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 /** The steps with a control of this stage, in the order of the route. */
 export const LIVE_STEPS = ['fuel', 'piston', 'crank', 'clutch', 'gears', 'differential'] as const;
 export type LiveStep = (typeof LIVE_STEPS)[number];
 
-export const isLive = (id: HowStepId): id is LiveStep => (LIVE_STEPS as readonly string[]).includes(id);
+export const isLive = (id: HowStepId): id is LiveStep => oneOf(LIVE_STEPS, id) !== null;
 /** The steps the car drives itself on, in real time; on the two before them the crank turns slowly. */
 export const drives = (id: HowStepId): boolean => isLive(id) && id !== 'fuel' && id !== 'piston';
 

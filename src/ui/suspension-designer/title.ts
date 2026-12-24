@@ -4,16 +4,14 @@
 // the Crumbs and ItemNav ('All suspensions: N') from the section's catalogue. Pure, so the tests read it in Node.
 
 import { t } from '../../i18n/t.ts';
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 import type { PageAction, TitleFigure, TitleState } from '../../shell/title-block.ts';
 import type { ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
-import { G } from '../../suspension/forces.ts';
 import type { ChassisDesign } from '../../suspension-designer/design.ts';
 import type { ChassisCharacter, ChassisDiagnostic } from '../../suspension-designer/diagnostics.ts';
 import { diagnosesFigure } from '../widgets/diagnoses-figure.ts';
 import { fmt } from './charts.ts';
 import { optionLabel } from './params.ts';
-
-const DEG = 180 / Math.PI;
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 
@@ -28,7 +26,7 @@ export function headlineFigures(perf: ChassisPerformance, character: ChassisChar
   return [
     { label: t('Характер'), value: character.label },
     { label: t('Скідпед'), value: t('{value} g', { value: fmt(perf.skidpadAcc / G, 2) }) },
-    { label: t('Недостатня'), value: t('{value}°/g', { value: fmt(perf.understeerPerG * DEG, 2) }) },
+    { label: t('Недостатня'), value: t('{value}°/g', { value: fmt(perf.understeerPerG * DEG_PER_RAD, 2) }) },
     { label: t('Частота F / R'), value: `${fmt(perf.axles[0].rideHz, 2)} / ${fmt(perf.axles[1].rideHz, 2)} ${t('Гц')}` },
     diagnosesFigure(diagnoses, '#sd-diagnoses'),
   ];

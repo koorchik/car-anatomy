@@ -10,12 +10,12 @@
 // The weight split is the training's: "50/50 weight distribution"; the press kit has "nahezu 50 : 50". The CG height is
 // an estimate. No dimensions or packaging yet: the car is not in the overview.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'bmw-m3-e46',
   name: 'BMW M3 (E46)',
   years: '2000-2006',
@@ -32,4 +32,4 @@ export const CAR: CarRecord = {
   aero: { cd: 0.33, areaM2: 2.085 },
   published: { vmaxKmh: 250, vmaxLimited: true, vmaxGear: null, zeroTo100S: 5.2 },
   ...statedOf(STATED, 'bmw-m3-e46'),
-};
+});

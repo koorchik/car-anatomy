@@ -11,16 +11,21 @@
 //
 // This file and everything under src/drivetrain/ is plain data and maths: no DOM, no Web Audio, no t().
 
+import type {
+  Degrees, FrictionCoefficient, JoulesPerKelvin, KelvinDifference, KilogramSquareMetres, Kilowatts, MetresPerS, Millimetres, NewtonMetres,
+  NewtonMetreSecondsPerRad, NewtonMetresPerRad, Newtons, RadPerS, Rpm, Seconds,
+} from '../shared/units.ts';
+
 /** A shaft line: where rotating members sit, in mm from the gearbox centre line (the input shaft). */
 export interface AxisDef {
   id: string;
-  x: number;
-  y: number;
+  x: Millimetres;
+  y: Millimetres;
   /**
    * A crown wheel's axis runs across the shafts, along X, through (x, y) at this depth, mm behind the front face (like
    * GearDef.z). A gear on it has its `z` along X from that crossing. Absent: the axis runs along Z.
    */
-  across?: number;
+  across?: Millimetres;
 }
 
 /** Anything that turns as one body: a shaft with its fixed gears, a loose gear, a carrier, a drum. */
@@ -28,7 +33,7 @@ export interface MemberDef {
   id: string;
   axis: string;
   /** Inertia not carried by its gears (shaft, hub, drum, disc), kg·m². Gears add their own from geometry. */
-  inertia?: number;
+  inertia?: KilogramSquareMetres;
   /** Planets turn with this carrier: their axis orbits the carrier's. */
   carrier?: string;
   /** Number of planets this member stands for. */
@@ -40,22 +45,22 @@ export interface GearDef {
   member: string;
   teeth: number;
   /** Normal module, mm. */
-  module: number;
+  module: Millimetres;
   /** Helix angle at the reference circle, degrees. Positive is a right hand, 0 is spur. */
-  helix: number;
+  helix: Degrees;
   /** Normal pressure angle, degrees. */
-  pressureAngle: number;
+  pressureAngle: Degrees;
   /** Profile shift coefficient. */
   shift: number;
   /** Face width, mm. */
-  faceWidth: number;
+  faceWidth: Millimetres;
   /** Middle of the face along the shaft, mm behind the gearbox front face. */
-  z: number;
+  z: Millimetres;
   /** Bore through the gear body, mm: a loose gear's needle bearing seat. Absent: solid to the axis. */
-  bore?: number;
+  bore?: Millimetres;
   internal?: boolean;
   /** Bevel or hypoid: pitch cone angle, degrees. Its pair meshes across the shafts (AxisDef.across). */
-  cone?: number;
+  cone?: Degrees;
 }
 
 /** z_a·(ω_a − ω_c) ± z_b·(ω_b − ω_c) = 0, minus for an internal pair. Without a carrier ω_c = 0. */
@@ -78,14 +83,14 @@ export interface FrictionDef {
   /** Friction faces: 2 for a single dry disc, twice the plates for a pack. */
   faces: number;
   /** Inner and outer radius of the facing, mm. */
-  rIn: number;
-  rOut: number;
-  muStatic: number;
-  muKinetic: number;
+  rIn: Millimetres;
+  rOut: Millimetres;
+  muStatic: FrictionCoefficient;
+  muKinetic: FrictionCoefficient;
   /** Stribeck decay of the static excess, rad/s. Judder appears where the slope is negative. */
-  stribeck: number;
+  stribeck: RadPerS;
   /** Clamp force at full command, N. */
-  clampN: number;
+  clampN: Newtons;
   /** Command to clamp: diaphragm spring, hydraulic piston with fill time, or electric. */
   actuator: 'diaphragm' | 'hydraulic' | 'electric';
 }
@@ -93,21 +98,21 @@ export interface FrictionDef {
 export interface SynchroDef {
   cones: 1 | 2 | 3;
   /** Cone half angle α, degrees. */
-  coneHalfAngle: number;
+  coneHalfAngle: Degrees;
   /** Mean radius of the outer cone, mm; further cones sit inside it (synchro-math.ts). */
-  coneRadius: number;
+  coneRadius: Millimetres;
   /** Width of each cone face, mm; synchro-math.ts takes an estimate without it. */
-  coneWidth?: number;
-  muCone: number;
+  coneWidth?: Millimetres;
+  muCone: FrictionCoefficient;
   /** Half the roof angle of the blocking chamfers, from the shaft axis, degrees. */
-  chamfer: number;
+  chamfer: Degrees;
   /** Radius of the blocking chamfers, mm. */
-  chamferRadius: number;
-  muChamfer: number;
+  chamferRadius: Millimetres;
+  muChamfer: FrictionCoefficient;
   /** Engagement (dog) teeth on the gear, for the crunch pitch and the 3D. */
   dogTeeth: number;
   /** Sleeve travel from neutral to engaged, mm. */
-  travel: number;
+  travel: Millimetres;
 }
 
 export interface ElementDef {
@@ -118,7 +123,7 @@ export interface ElementDef {
   b: string | null;
   friction?: FrictionDef;
   synchro?: SynchroDef;
-  dog?: { teeth: number; backlashDeg: number; backCutDeg: number };
+  dog?: { teeth: number; backlashDeg: Degrees; backCutDeg: Degrees };
   /** Sleeve, rail or drum track that moves it, for the lever, the interlock and the 3D. */
   actuator?: string;
 }
@@ -172,10 +177,10 @@ export interface GearboxSpec {
 export interface PackPlace {
   element: string;
   /** Middle of the pack, mm behind the gearbox front face (like GearDef.z). */
-  z: number;
+  z: Millimetres;
   /** Inner and outer radius of the plates, mm. */
-  rIn: number;
-  rOut: number;
+  rIn: Millimetres;
+  rOut: Millimetres;
   /** Friction plates; as many steel plates sit between them. */
   plates: number;
 }
@@ -196,11 +201,11 @@ export interface FinalDriveDef {
 export interface SleevePlace {
   id: string;
   /** Middle of the hub, mm behind the gearbox front face (like GearDef.z). */
-  z: number;
+  z: Millimetres;
   /** Hub and sleeve width, mm. */
-  width: number;
+  width: Millimetres;
   /** Space between the hub and the gear face on each side, for the dog ring and the blocker ring, mm. */
-  gap: number;
+  gap: Millimetres;
   /** Element engaged by pushing the sleeve forward (toward the engine) and backward; null engages nothing. */
   front: string | null;
   back: string | null;
@@ -218,22 +223,22 @@ export type LaunchDef =
 export interface DamperDef {
   kind: 'disc' | 'dmf' | 'converter';
   /** N·m/rad. */
-  stiffness: number;
+  stiffness: NewtonMetresPerRad;
   /** N·m·s/rad. */
-  damping: number;
+  damping: NewtonMetreSecondsPerRad;
   /** Mass behind the spring before the launch element: DMF secondary, disc ring, converter cover and impeller. */
-  inertia: number;
+  inertia: KilogramSquareMetres;
 }
 
 export interface VariatorDef {
   kind: 'push-belt' | 'chain' | 'toroidal';
   primary: string;
   secondary: string;
-  rMin: number;
-  rMax: number;
-  centre: number;
-  sheaveHalfAngle: number;
-  mu: number;
+  rMin: Millimetres;
+  rMax: Millimetres;
+  centre: Millimetres;
+  sheaveHalfAngle: Degrees;
+  mu: FrictionCoefficient;
   safety: number;
   /** Fastest ratio change the hydraulics allow, 1/s. */
   maxRate: number;
@@ -242,17 +247,17 @@ export interface VariatorDef {
 export interface MotorDef {
   id: string;
   member: string;
-  maxNm: number;
-  maxKw: number;
-  maxRpm: number;
+  maxNm: NewtonMetres;
+  maxKw: Kilowatts;
+  maxRpm: Rpm;
 }
 
 export interface SpinLossDef {
   /** Drag at the input, N·m: a + b·ω, at 90 °C. */
-  a: number;
-  b: number;
+  a: NewtonMetres;
+  b: NewtonMetreSecondsPerRad;
   /** Pump drag for automatics, N·m at 1000 rpm, rising linearly. */
-  pump?: number;
+  pump?: NewtonMetres;
 }
 
 /**
@@ -262,13 +267,13 @@ export interface SpinLossDef {
  */
 export interface ViscousHumpDef {
   /** What the touching plates hold at the hump's height, N·m between the coupling's two halves. */
-  maxNm: number;
+  maxNm: NewtonMetres;
   /** The rise at which the plates touch, and the one at which they have let go again, K. */
-  onK: number;
-  offK: number;
+  onK: KelvinDifference;
+  offK: KelvinDifference;
   /** Heat capacity of the plates, the housing and the fluid, J/K, and the time constant of their cooling, s. */
-  heatJPerK: number;
-  coolingS: number;
+  heatJPerK: JoulesPerKelvin;
+  coolingS: Seconds;
 }
 
 /**
@@ -287,13 +292,13 @@ export interface ViscousHumpDef {
 export type DifferentialDef =
   /** `lock`: a dog the driver closes ties the side gears together (final-drive.ts, DIFF_LOCK); absent, there is none. */
   | { kind: 'open'; lock?: true }
-  | { kind: 'plate'; lockDrive?: number; lockCoast?: number; preloadNm?: number }
-  | { kind: 'torsen' | 'helical'; tbr?: number; preloadNm?: number }
+  | { kind: 'plate'; lockDrive?: number; lockCoast?: number; preloadNm?: NewtonMetres }
+  | { kind: 'torsen' | 'helical'; tbr?: number; preloadNm?: NewtonMetres }
   /** `hump`: the self-locking after long slip, only between the axles (a centre device); absent, a plain damper. */
-  | { kind: 'viscous'; nmPerRadS: number; hump?: ViscousHumpDef }
+  | { kind: 'viscous'; nmPerRadS: NewtonMetreSecondsPerRad; hump?: ViscousHumpDef }
   | { kind: 'locked' }
   /** Haldex-type, only as a centre device. */
-  | { kind: 'coupling'; maxNm: number; lagS: number; control: 'slip' | 'predictive'; openOnBrake?: boolean; taper?: SpeedTaper; decouple?: DecoupleRule; letGo?: LetGoRule };
+  | { kind: 'coupling'; maxNm: NewtonMetres; lagS: Seconds; control: 'slip' | 'predictive'; openOnBrake?: boolean; taper?: SpeedTaper; decouple?: DecoupleRule; letGo?: LetGoRule };
 
 /**
  * When a coupling's control cuts the axle behind it off (control/coupling.ts), with the dog on that axle's halfshaft
@@ -306,9 +311,9 @@ export interface DecoupleRule {
   /** So it is with the driven axle's shaft faster or slower than the other one's by more than this share of its speed. */
   slip: number;
   /** Neither for this long, s, nor a slippery road the driven axle could not manage alone: the coupling opens, and once it holds nothing, the dog. */
-  holdS: number;
+  holdS: Seconds;
   /** What the coupling holds to bring the standing shaft up to speed before the dog goes in, N·m. */
-  syncNm: number;
+  syncNm: NewtonMetres;
 }
 
 /**
@@ -322,7 +327,7 @@ export type LetGoRule = Pick<DecoupleRule, 'throttle' | 'slip' | 'holdS'>;
  * [the shape is ours; no maker's curve is known to the site].
  */
 export interface SpeedTaper {
-  fromMs: number;
-  toMs: number;
+  fromMs: MetresPerS;
+  toMs: MetresPerS;
   share: number;
 }

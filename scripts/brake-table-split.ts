@@ -6,10 +6,11 @@ import { newStopMoment, sampleStop, stopCarAt, STOP_STRIDE, type StopRecord } fr
 import { DELAY_DEFAULT, DELAY_SLOWEST } from '../src/brakes/split.ts';
 import { Kmh, S } from '../src/brakes/units.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
+import { DEG_PER_RAD } from '../src/shared/units.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
-const DEG = 180 / Math.PI;
-const CARS: ReadonlyArray<readonly [string, TyreId]> = [
+const CARS: ReadonlyArray<readonly [BodyCarId, TyreId]> = [
   ['bmw-m3-e30', 'street'],
   ['porsche-718-cayman-gt4', 'semi'],
   ['tesla-model-3-lr-awd', 'street'],
@@ -18,7 +19,7 @@ const CARS: ReadonlyArray<readonly [string, TyreId]> = [
 const DELAYS = [S(0), DELAY_DEFAULT, S(2), DELAY_SLOWEST];
 const pad = (x: number, digits: number, n: number): string => x.toFixed(digits).padStart(n);
 
-const run = (car: string, tyre: TyreId, more: Partial<StopRequest>): StopRecord =>
+const run = (car: BodyCarId, tyre: TyreId, more: Partial<StopRequest>): StopRecord =>
   stopRunOf({ car, tyre, fromKmh: Kmh(100), surface: ['ice', 'dry', 'ice', 'dry'], ...more }).finish();
 
 function most(r: StopRecord, channel: 'steer' | 'y'): number {
@@ -28,7 +29,7 @@ function most(r: StopRecord, channel: 'steer' | 'y'): number {
 }
 
 /** The largest moment of the forces along the wheels before the hands move, kN·m. */
-function firstMoment(car: string, tyre: TyreId, r: StopRecord): number {
+function firstMoment(car: BodyCarId, tyre: TyreId, r: StopRecord): number {
   const { corners } = brakeChassis(car, tyre);
   const places = { x: corners.map((c) => c.x), y: corners.map((c) => c.y) };
   const out = yawMoments({ fx: new Float64Array(4), fy: new Float64Array(4), steer: 0 }, places, { along: 0, aside: 0 } as ReturnType<typeof yawMoments>);
@@ -39,7 +40,7 @@ function firstMoment(car: string, tyre: TyreId, r: StopRecord): number {
 }
 
 export function splitTables(): void {
-  console.log(`\nIce on the left, dry on the right, from 100 km/h; the hands ${DEFAULT_HANDS.delayS} s late, ${(DEFAULT_HANDS.rate * DEG).toFixed(0)}°/s at the front wheels`);
+  console.log(`\nIce on the left, dry on the right, from 100 km/h; the hands ${DEFAULT_HANDS.delayS} s late, ${(DEFAULT_HANDS.rate * DEG_PER_RAD).toFixed(0)}°/s at the front wheels`);
   console.log('car                      hands    select-low  delay T   stop, m   yaw, °   steer, °   aside, m   first moment, kN·m');
   for (const [car, tyre] of CARS) {
     for (const hands of [undefined, DEFAULT_HANDS]) {
@@ -47,7 +48,7 @@ export function splitTables(): void {
         for (const yawDelayS of [S(0), DELAY_DEFAULT, DELAY_SLOWEST]) {
           const r = run(car, tyre, { hands, sides: { selectLow, yawDelayS } });
           console.log(
-            `${car.padEnd(24)} ${hands ? 'steer   ' : 'straight'} ${selectLow ? 'yes' : 'no '}         ${yawDelayS === 0 ? 'none' : `${yawDelayS} s `}    ${pad(r.result.brakingM, 1, 6)}   ${pad(r.result.maxYaw * DEG, 1, 5)}     ${pad(most(r, 'steer') * DEG, 1, 5)}      ${pad(most(r, 'y'), 1, 5)}      ${pad(firstMoment(car, tyre, r), 1, 4)}`,
+            `${car.padEnd(24)} ${hands ? 'steer   ' : 'straight'} ${selectLow ? 'yes' : 'no '}         ${yawDelayS === 0 ? 'none' : `${yawDelayS} s `}    ${pad(r.result.brakingM, 1, 6)}   ${pad(r.result.maxYaw * DEG_PER_RAD, 1, 5)}     ${pad(most(r, 'steer') * DEG_PER_RAD, 1, 5)}      ${pad(most(r, 'y'), 1, 5)}      ${pad(firstMoment(car, tyre, r), 1, 4)}`,
           );
         }
       }
@@ -59,7 +60,7 @@ export function splitTables(): void {
       let last = Number.NaN;
       for (let late = 0; late <= 20; late++) {
         const delayS = S(late * 0.05);
-        if (run(car, tyre, { hands: { ...DEFAULT_HANDS, delayS }, sides: { selectLow: true, yawDelayS } }).result.maxYaw * DEG >= 15) break;
+        if (run(car, tyre, { hands: { ...DEFAULT_HANDS, delayS }, sides: { selectLow: true, yawDelayS } }).result.maxYaw * DEG_PER_RAD >= 15) break;
         last = delayS;
       }
       return `T ${yawDelayS}: ${last.toFixed(2)}`;

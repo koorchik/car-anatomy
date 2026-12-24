@@ -25,7 +25,8 @@ export const FIRST_PAGES: Readonly<Record<string, readonly string[]>> = {
 };
 
 export function chunkSizes(): Plugin {
-  let root = '';
+  // The site's own folder, which is not the working one when another commit is built (scripts/bundle-report.ts --at).
+  let root = process.cwd();
   return {
     name: 'chunk-sizes',
     configResolved(config) {

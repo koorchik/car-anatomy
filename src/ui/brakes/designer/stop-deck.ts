@@ -16,6 +16,8 @@ import type { ChartModel } from '../../drivetrains/layout/time-chart.ts';
 import { num, surfaceName } from '../words.ts';
 import { ReplayDeck, row } from './deck.ts';
 import { runNote } from './words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { Newtons } from '../../../shared/units.ts';
 import { tableText } from './table-gap.ts';
 
 /** A stop of three seconds takes ten in 'Readable'. */
@@ -27,7 +29,7 @@ const POINTS = 320;
 const TIE_M = 0.25;
 
 /** Why a donor cannot make this run; null for one that can. */
-export const stopProblem = (car: string): string | null => (canStop(car) ? null : t('Підвіски цього авто в нас ще немає, а без неї цілого авто не зупинити. Перші й десяті стопи в таблиці є.'));
+export const stopProblem = (car: BodyCarId): string | null => (canStop(car) ? null : t('Підвіски цього авто в нас ще немає, а без неї цілого авто не зупинити. Перші й десяті стопи в таблиці є.'));
 
 export class StopDeck extends ReplayDeck<'stop'> {
   readonly id = 'stop' as const;
@@ -103,7 +105,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
     for (let w = 0; w < 4; w++) {
       f.fz[w] = (w < 2 ? at.front : at.rear) / 2;
       f.dx[w] = f.dy[w] = mu * f.fz[w]!;
-      f.kappaPeak[w] = slip.at(f.fz[w]!, roadShare(tyre, surface));
+      f.kappaPeak[w] = slip.at(Newtons(f.fz[w]!), roadShare(tyre, surface));
     }
     car.update({ advanceM: 0, pitch: 0 });
   }
@@ -137,7 +139,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
       f.fy[w] = m.fy[w]!;
       f.dx[w] = f.dy[w] = m.use[w]! > 0.05 ? force / m.use[w]! : mu * m.fz[w]!;
       f.kappa[w] = m.slip[w]!;
-      f.kappaPeak[w] = slip.at(Math.max(1, m.fz[w]!), share);
+      f.kappaPeak[w] = slip.at(Math.max(1, m.fz[w]!) as Newtons, share);
       f.locked[w] = m.slip[w]! < LOCKED && m.u > 0.5 ? 1 : 0;
       f.brakeW[w] = Math.max(0, m.torqueNm[w]! * m.omega[w]!);
     }

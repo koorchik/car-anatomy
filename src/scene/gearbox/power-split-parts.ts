@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const POWER_SPLIT_PARTS: Record<string, PartInfo> = {
+export const POWER_SPLIT_PARTS = {
   'gbx-ps-sun': {
     name: t('Сонячна шестерня'),
     text: t('У ряду розподілу на ній сидить ротор MG1, у редукторному ряду — ротор MG2. Сонячна ряду розподілу має 30 зубців, і їй дістається 28 % моменту двигуна: стільки MG1 мусить тримати.'),
@@ -73,4 +73,4 @@ export const POWER_SPLIT_PARTS: Record<string, PartInfo> = {
     name: t('Картер коробки'),
     text: t('Литий алюмінієвий корпус коробки, моторів і диференціала. У ньому стоять статори, і до нього прикручене водило редукторного ряду.'),
   },
-};
+} satisfies Record<string, PartInfo>;

@@ -18,6 +18,7 @@ import { DrivelineModel } from '../../../scene/driveline/model.ts';
 import { DrivelineOverlays, overlayRoom } from '../../../scene/driveline/overlays.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
 import type { Stage } from '../../../scene/stage.ts';
+import { Metres, NewtonMetres, Newtons, Watts } from '../../../shared/units.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { longitudinalPeakN } from '../../../vehicle/tyre.ts';
@@ -57,7 +58,7 @@ export class DesignStage {
   private overlays: DrivelineOverlays | null = null;
   private inputs!: DesignInputs;
   private key = '';
-  private readonly restN: [number, number] = [0, 0];
+  private readonly restN: [Newtons, Newtons] = [Newtons(0), Newtons(0)];
   private tags: HTMLElement[] = [];
   private readonly at = new THREE.Vector3();
   private view: ViewMode = 'xray';
@@ -104,7 +105,7 @@ export class DesignStage {
     const { driveline } = inputs;
     const radii = overlayCarOf(donor.car).radiiM;
     // A halfshaft is lit fully by what its tyre holds with half the car on the axle, a shaft by both of them.
-    const wheelNm = (longitudinalPeakN(donor.tyre.set, (drivingMassKg(donor.car) * G) / 3) * (radii[0] + radii[1])) / 2;
+    const wheelNm = (longitudinalPeakN(donor.tyre.set, Newtons((drivingMassKg(donor.car) * G) / 3)) * (radii[0] + radii[1])) / 2;
     const own = driveline.front ?? driveline.rear!;
     const ratio = (a: 0 | 1): number => {
       const { teeth } = plan[FRONT_REAR[a]].drive!.final;
@@ -112,14 +113,14 @@ export class DesignStage {
     };
     const drawn = FRONT_REAR.map((axle, a) => (plan[axle].drive ? { ratio: ratio(a as 0 | 1), hub: (axle === 'front' ? driveline.front : driveline.rear)?.hubRatio ?? 1 } : null)) as unknown as ReplayCar['axles'];
     const one = drawn.find((x) => x !== null)!;
-    const fullNm = { half: wheelNm / one.hub, prop: (2 * wheelNm) / one.hub / one.ratio };
+    const fullNm = { half: NewtonMetres(wheelNm / one.hub), prop: NewtonMetres((2 * wheelNm) / one.hub / one.ratio) };
     this.stiffness = { half: shaftTorsion(own.halfshaft.diameterMm, own.halfshaft.lengthM), prop: PROP_NM_PER_RAD };
     const clutches = 'engine' in inputs ? clutchesOf(plan, inputs.engine).slice(0, 1) : [];
     const { centre } = plan;
     if (centre?.coupling) clutches.push(this.pack(centre.coupling));
     else if (centre && centre.kind !== 'through') clutches.push(this.pack(centre.at));
     const base = overlayCarOf(donor.car, shaftsOf(plan, fullNm, this.stiffness), clutches);
-    const car: OverlayCar = { ...base, restN: this.restN, axlesXM: [plan.front.wheels[0][0], plan.rear.wheels[0][0]] };
+    const car: OverlayCar = { ...base, restN: this.restN, axlesXM: [Metres(plan.front.wheels[0][0]), Metres(plan.rear.wheels[0][0])] };
     this.shafts = car.shafts.map((s) => s.id);
     this.clutches = car.clutches.map((c) => c.id);
     this.overlays = new DrivelineOverlays(car).seat('gearbox', plan.midX);
@@ -127,7 +128,7 @@ export class DesignStage {
     model.group.add(this.overlays.group);
     this.replay = {
       axles: drawn, tracksM: base.tracksM, tyre: donor.tyre.set, peak: new PeakSlip(donor.tyre.set), surfaceMu: 1, fullNm,
-      hung: null, couplingNm: 0, ahead: 1, locked: false, motorKw: null,
+      hung: null, couplingNm: NewtonMetres(0), ahead: 1, locked: false, motorKw: null,
     };
     // The stage disposes the model it had.
     const { camera, controls } = stage;
@@ -155,21 +156,21 @@ export class DesignStage {
     this.rebuilds++;
   }
 
-  private readonly pack = (at: OverlayClutch['at']): OverlayClutch => ({ id: 'centre', at, axis: [1, 0, 0], radiusM: 0.075, lengthM: 0.09, fullW: CENTRE_FULL_W });
+  private readonly pack = (at: OverlayClutch['at']): OverlayClutch => ({ id: 'centre', at, axis: [1, 0, 0], radiusM: Metres(0.075), lengthM: Metres(0.09), fullW: Watts(CENTRE_FULL_W) });
 
   /** What a design sets without another shape. */
   private adjust({ design, car, clutch }: DrivelinePerformance): void {
     const { replay, frame } = this;
     const weight = car.massKg * G;
-    this.restN[0] = weight * car.frontShare;
-    this.restN[1] = weight * (1 - car.frontShare);
+    this.restN[0] = Newtons(weight * car.frontShare);
+    this.restN[1] = Newtons(weight * (1 - car.frontShare));
     const { link, power, front, rear } = designToDriveline(design);
     replay.hung = hungAxle(link);
     if (replay.hung) {
       const [first, second] = replay.hung === 'front' ? [rear!, front!] : [front!, rear!];
       replay.ahead = aheadRatio([first.finalDrive.ratio, second.finalDrive.ratio], link!.kind === 'coupling' ? link!.overspeed : 0, replay.axles[replay.hung === 'front' ? 0 : 1]!.ratio);
     }
-    replay.couplingNm = clutch?.capacityNm ?? design.centreViscous * VISCOUS_FULL_RAD_S;
+    replay.couplingNm = NewtonMetres(clutch?.capacityNm ?? design.centreViscous * VISCOUS_FULL_RAD_S);
     // A centre's lock is the driver's to shut, and the runs leave it open; a part-time dog starts as the design has it.
     replay.locked = hasDog(design) && design.dogEngaged;
     replay.motorKw = 'motors' in power ? [design.motorKwF, design.motorKwR] : null;

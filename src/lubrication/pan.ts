@@ -4,7 +4,7 @@
 // volumes come out in litres. No DOM, no allocation per step.
 
 import type { PanShape, PanRect } from '../systems/sump.ts';
-import { Litres, SceneUnits } from '../shared/units.ts';
+import type { Litres, SceneUnits } from '../shared/units.ts';
 import { CRANKCASE_CEIL } from './constants.ts';
 
 /** @source lubrication/numerics */
@@ -77,7 +77,7 @@ export function panGrid(shape: PanShape, nx = GRID_X, nz = GRID_Z): PanGrid {
       (inBox ? box : outside).push(cell);
     }
   }
-  return { all: region(all, dx * dz), box: region(box, dx * dz), outside: region(outside, dx * dz), dx: SceneUnits(dx), dz: SceneUnits(dz) };
+  return { all: region(all, dx * dz), box: region(box, dx * dz), outside: region(outside, dx * dz), dx: dx as SceneUnits, dz: dz as SceneUnits };
 }
 
 /** Oil under the plane y = h + sx·x + sz·z in a region. @source lubrication/pan-volume */
@@ -96,7 +96,7 @@ export function volumeUnder(r: PanRegion, h: SceneUnits, sx: number, sz: number)
 export function capacity(r: PanRegion): Litres {
   let v = 0;
   for (let i = 0; i < r.count; i++) v += r.ceil[i]! - r.floor[i]!;
-  return Litres(v * r.area);
+  return (v * r.area) as Litres;
 }
 
 /** Scratch for one solve, reused. */
@@ -107,7 +107,7 @@ export interface LevelSolve {
   iterations: number;
 }
 
-export const newLevelSolve = (): LevelSolve => ({ h: SceneUnits(0), wetArea: 0, iterations: 0 });
+export const newLevelSolve = (): LevelSolve => ({ h: 0 as SceneUnits, wetArea: 0, iterations: 0 });
 
 /**
  * Level h of a volume under a plane of slope (sx, sz), starting from `guess`. Writes into `out`. A volume of zero or

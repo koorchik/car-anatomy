@@ -26,7 +26,7 @@ export const gearboxDesignTitle = (d: GearboxDesign): string => d.name || t('С�
 
 /** The line under the name: the gears and the type, the car and its engine. */
 export function gearboxDesignSummary(d: GearboxDesign): string {
-  const car = CARS[d.car]?.name ?? d.car;
+  const car = CARS[d.car].name;
   const engine = engineSource(d.engine)?.name ?? d.engine;
   return t('{gears} передач, {type} · {car} · двигун {engine}', { gears: d.gears, type: TYPE_WORDS[d.type](), car, engine });
 }

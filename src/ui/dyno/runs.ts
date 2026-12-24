@@ -3,7 +3,8 @@
 
 import type { DynoCommand, DynoSpec } from '../../engine/dyno-load.ts';
 import type { CrankReadings } from '../../engine/loaded-crank.ts';
-import { HP_PER_KW, mapValue, powerKw, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import { mapValue, powerKw, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import { CrankNm, CrankRpm, HP_PER_KW } from '../../shared/units.ts';
 
 export type RunKind = 'sweep' | 'steps' | 'points';
 
@@ -46,7 +47,7 @@ export interface ShownPoint {
 
 export const shownPoint = (p: RunPoint, correction: boolean): ShownPoint => {
   const nm = p.nm + (correction ? p.inertiaNm : 0);
-  const kw = powerKw(nm, p.rpm);
+  const kw = powerKw(CrankNm(nm), CrankRpm(p.rpm));
   return { rpm: p.rpm, nm, kw, hp: kw * HP_PER_KW, settled: p.settled };
 };
 
@@ -194,7 +195,7 @@ export function turboSag(run: Run): Sag | null {
   for (let i = 0; i < shown.length && shown[i]!.rpm <= top; i++) {
     const near = shown.slice(Math.max(0, i - SAG_SMOOTH), i + SAG_SMOOTH + 1);
     const nm = near.reduce((sum, p) => sum + p.nm, 0) / near.length;
-    const steady = mapValue(map, map.wotNm, shown[i]!.rpm);
+    const steady = mapValue(map, map.wotNm, CrankRpm(shown[i]!.rpm));
     const share = 1 - nm / steady;
     if (!worst || share > worst.share) worst = { rpm: shown[i]!.rpm, share };
   }
@@ -246,7 +247,7 @@ export class StepTest {
     const rpm = this.speeds[this.index]!;
     this.state = { rpm, started: this.time, window: [], history: [] };
     this.averaging = null;
-    return { kind: 'dyno', action: 'hold', rpm, throttle: this.throttle, keep: true };
+    return { kind: 'dyno', action: 'hold', rpm: CrankRpm(rpm), throttle: this.throttle, keep: true };
   }
 
   start(): DynoCommand {
@@ -292,7 +293,7 @@ export class StepTest {
   /** Speed held now, and the steady full-load torque the model expects there, for the readout. */
   get target(): { rpm: number; nm: number } | null {
     if (!this.state) return null;
-    return { rpm: this.state.rpm, nm: mapValue(this.map, this.map.wotNm, this.state.rpm) };
+    return { rpm: this.state.rpm, nm: mapValue(this.map, this.map.wotNm, CrankRpm(this.state.rpm)) };
   }
 
   get progress(): { index: number; count: number } {

@@ -19,13 +19,13 @@ import {
   type DynoCommand,
 } from '../src/engine/dyno-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import type { CrankLoad, EngineRequest, LoadReadings } from '../src/engine/load.ts';
+import type { CrankLoad, EngineRequest, LoadReadings, LoadTorque } from '../src/engine/load.ts';
 import { LoadedCrank, type CrankReadings } from '../src/engine/loaded-crank.ts';
 import { EngineSim, PEDAL_TOP_SPEED, type SimParams } from '../src/engine/sim.ts';
 import { ATM_BAR, brakeTorque, chargeLimit, mapValue, peakPower, peakTorque, type EngineTorqueMap } from '../src/engine/torque-map.ts';
+import { CrankNm, CrankRpm, KilogramSquareMetres, NewtonMetreSecondsPerRad, RAD_S_PER_RPM, RpmPerS, Seconds } from '../src/shared/units.ts';
 
 const DT = 1 / 3000;
-const RAD = Math.PI / 30;
 
 interface Rig {
   sim: EngineSim;
@@ -56,14 +56,14 @@ function rig(id: string, absorber: AbsorberKind = 'eddy', idle = 2): Rig {
 function run(sim: EngineSim, seconds: number, onStep?: (t: number) => void, dt = DT): void {
   const steps = Math.round(seconds / dt);
   for (let i = 0; i < steps; i++) {
-    sim.step(dt);
+    sim.step(Seconds(dt));
     onStep?.(i * dt);
   }
 }
 
 type WithoutKind<T> = T extends unknown ? Omit<T, 'kind'> : never;
 const cmd = (r: Rig, c: WithoutKind<DynoCommand>): void => r.load.command({ kind: 'dyno', ...c } as DynoCommand);
-const hold = (r: Rig, rpm: number, throttle: number | null = null): void => cmd(r, { action: 'hold', rpm, throttle, keep: true });
+const hold = (r: Rig, rpm: number, throttle: number | null = null): void => cmd(r, { action: 'hold', rpm: CrankRpm(rpm), throttle, keep: true });
 
 interface Bin {
   rpm: number;
@@ -77,7 +77,7 @@ interface Bin {
 function sweep(r: Rig, rate: number, dt = DT): { bins: Bin[]; from: number; to: number; readings: CrankReadings[] } {
   const from = sweepStartRpm(r.map, r.load.spec);
   const to = sweepEndRpm(r.load.spec);
-  cmd(r, { action: 'sweep', fromRpm: from, toRpm: to, rate, throttle: 1 });
+  cmd(r, { action: 'sweep', fromRpm: from, toRpm: to, rate: RpmPerS(rate), throttle: 1 });
   r.crank.readings();
   const bins = new Map<number, Bin>();
   const readings: CrankReadings[] = [];
@@ -115,24 +115,24 @@ describe('absorber envelopes, after Martyr & Plint', () => {
 
   it('an eddy-current brake is weak only near standstill, then torque-limited, then power-limited', () => {
     const spec = sizeAbsorber(map, 'eddy');
-    const base = (spec.ratedKw * 1000) / spec.ratedNm / RAD;
-    expect(absorberMax(spec, 0)).toBe(0);
-    expect(absorberMax(spec, 0.3 * base)).toBeCloseTo(spec.ratedNm, 6);
-    expect(absorberMax(spec, 0.9 * base)).toBeCloseTo(spec.ratedNm, 6);
+    const base = (spec.ratedKw * 1000) / spec.ratedNm / RAD_S_PER_RPM;
+    expect(absorberMax(spec, CrankRpm(0))).toBe(0);
+    expect(absorberMax(spec, CrankRpm(0.3 * base))).toBeCloseTo(spec.ratedNm, 6);
+    expect(absorberMax(spec, CrankRpm(0.9 * base))).toBeCloseTo(spec.ratedNm, 6);
     for (const share of [1.2, 1.5]) {
       const rpm = share * base;
-      expect((absorberMax(spec, rpm) * rpm * RAD) / 1000 / spec.ratedKw).toBeCloseTo(1, 3);
+      expect((absorberMax(spec, CrankRpm(rpm)) * rpm * RAD_S_PER_RPM) / 1000 / spec.ratedKw).toBeCloseTo(1, 3);
     }
-    expect(absorberMax(spec, spec.maxRpm + 1)).toBe(0);
+    expect(absorberMax(spec, CrankRpm(spec.maxRpm + 1))).toBe(0);
   });
 
   it('a water brake holds torque as the square of speed', () => {
     const spec = sizeAbsorber(map, 'water');
-    const base = (spec.ratedKw * 1000) / spec.ratedNm / RAD;
-    const a = absorberMax(spec, 0.2 * base);
-    const b = absorberMax(spec, 0.4 * base);
+    const base = (spec.ratedKw * 1000) / spec.ratedNm / RAD_S_PER_RPM;
+    const a = absorberMax(spec, CrankRpm(0.2 * base));
+    const b = absorberMax(spec, CrankRpm(0.4 * base));
     expect(b / a).toBeCloseTo(4, 3);
-    expect(absorberMin(spec, 0.4 * base)).toBeLessThan(b);
+    expect(absorberMin(spec, CrankRpm(0.4 * base))).toBeLessThan(b);
   });
 
   it('is sized with margin over the engine, and rotor inertias follow the Horiba ranges', () => {
@@ -181,22 +181,22 @@ describe('a slow sweep draws the steady full-load curve', () => {
     const { bins, from, to } = sweep(r, 150);
     const top = peakTorque(r.map).nm;
     const start = r.map.boostKind === 'turbo' ? Math.max(from + 300, r.map.spoolRpm + 1000) : from + 300;
-    const inertiaNm = r.map.inertia * 150 * RAD;
+    const inertiaNm = r.map.inertia * 150 * RAD_S_PER_RPM;
     const checked = bins.filter((b) => b.rpm > start && b.rpm < to - 100);
     expect(checked.length).toBeGreaterThan(20);
-    for (const b of checked) expect(Math.abs(mapValue(r.map, r.map.wotNm, b.rpm) - b.measured)).toBeLessThan(inertiaNm + 0.01 * top);
+    for (const b of checked) expect(Math.abs(mapValue(r.map, r.map.wotNm, CrankRpm(b.rpm)) - b.measured)).toBeLessThan(inertiaNm + 0.01 * top);
   });
 
   it.each(NA)('%s at 600 rpm/s reads low by exactly J·ε, and the inertia correction takes it back', (id) => {
     const r = rig(id);
     const { bins, from, to } = sweep(r, 600);
     const checked = bins.filter((b) => b.rpm > from + 300 && b.rpm < to - 100);
-    const shortfall = checked.reduce((sum, b) => sum + (mapValue(r.map, r.map.wotNm, b.rpm) - b.measured), 0) / checked.length;
-    const expected = r.map.inertia * 600 * RAD;
+    const shortfall = checked.reduce((sum, b) => sum + (mapValue(r.map, r.map.wotNm, CrankRpm(b.rpm)) - b.measured), 0) / checked.length;
+    const expected = r.map.inertia * 600 * RAD_S_PER_RPM;
     expect(Math.abs(shortfall / expected - 1)).toBeLessThan(0.1);
     for (const b of checked) {
       const corrected = b.measured + r.map.inertia * b.alpha;
-      expect(Math.abs(corrected / mapValue(r.map, r.map.wotNm, b.rpm) - 1)).toBeLessThan(0.005);
+      expect(Math.abs(corrected / mapValue(r.map, r.map.wotNm, CrankRpm(b.rpm)) - 1)).toBeLessThan(0.005);
     }
   });
 
@@ -237,7 +237,7 @@ describe('the turbo spools up at a held speed as Honda R&D measured', () => {
     hold(r, rpm, 0.15);
     run(r.sim, 6);
     hold(r, rpm, 1);
-    const target = (mapValue(r.map, r.map.pressureRatio, rpm) - 1) * ATM_BAR;
+    const target = (mapValue(r.map, r.map.pressureRatio, CrankRpm(rpm)) - 1) * ATM_BAR;
     let open = -1;
     let reached = -1;
     run(r.sim, 10, (t) => {
@@ -273,7 +273,7 @@ describe('the turbo spools up at a held speed as Honda R&D measured', () => {
     run(r.sim, 8);
     r.crank.readings();
     run(r.sim, 0.5);
-    expect(r.crank.readings().manifoldBar).toBeCloseTo((mapValue(r.map, r.map.pressureRatio, 3500) - 1) * ATM_BAR, 1);
+    expect(r.crank.readings().manifoldBar).toBeCloseTo((mapValue(r.map, r.map.pressureRatio, CrankRpm(3500)) - 1) * ATM_BAR, 1);
   });
 });
 
@@ -339,10 +339,10 @@ describe('with the absorber off the engine runs free, only slower', () => {
     const used = new EngineSim(paramsFor('i3'));
     const map = mapFor('i3');
     used.attach(new LoadedCrank(map, new DynoLoad(sizeAbsorber(map, 'eddy'))));
-    used.step(DT);
+    used.step(Seconds(DT));
     used.attach(null);
     const fresh = new EngineSim(paramsFor('i3'));
-    fresh.step(DT);
+    fresh.step(Seconds(DT));
     expect(story(used)).toEqual(story(fresh));
     expect(plain.inertiaShare).toBe(1);
   });
@@ -366,7 +366,7 @@ describe('idle under the loaded crank', () => {
     const r = rig(id);
     hold(r, r.map.idleRpm + 1500);
     run(r.sim, 0.5);
-    r.sim.rpm = r.map.idleRpm * 0.8;
+    r.sim.rpm = CrankRpm(r.map.idleRpm * 0.8);
     let peak = 0;
     let lastOff = 0;
     run(r.sim, 4, (t) => {
@@ -467,7 +467,7 @@ describe('the rev limiter and fuel under load', () => {
     let overrunCut = false;
     const from = sweepStartRpm(r.map, r.load.spec);
     const to = sweepEndRpm(r.load.spec);
-    cmd(r, { action: 'sweep', fromRpm: from, toRpm: to, rate: 300, throttle: 1 });
+    cmd(r, { action: 'sweep', fromRpm: from, toRpm: to, rate: RpmPerS(300), throttle: 1 });
     run(r.sim, 6 + (to - from) / 300 + (to - from) / 1000, () => {
       const reading = r.crank.readings().load;
       if (reading.phase === 'settle' || reading.phase === 'ramp') cutInRun ||= r.sim.fuelCut;
@@ -498,7 +498,7 @@ describe('the controller', () => {
   it.each(['eddy', 'water'] as const)('%s brake follows a 300 rpm/s sweep within 30 rpm', (absorber) => {
     const r = rig('v8-cross', absorber);
     const from = sweepStartRpm(r.map, r.load.spec);
-    cmd(r, { action: 'sweep', fromRpm: from, toRpm: sweepEndRpm(r.load.spec), rate: 300, throttle: 1 });
+    cmd(r, { action: 'sweep', fromRpm: from, toRpm: sweepEndRpm(r.load.spec), rate: RpmPerS(300), throttle: 1 });
     let rampTime = 0;
     let worst = 0;
     run(r.sim, 6 + (sweepEndRpm(r.load.spec) - from) / 300, () => {
@@ -545,7 +545,7 @@ describe('the controller', () => {
     hold(r, 3000);
     r.sim.pedal = 1;
     run(r.sim, 6);
-    cmd(r, { action: 'free', pedal: freePedalFor(3000, r.params.idleRpm, r.params.redlineRpm, PEDAL_TOP_SPEED) });
+    cmd(r, { action: 'free', pedal: freePedalFor(CrankRpm(3000), r.params.idleRpm, r.params.redlineRpm, PEDAL_TOP_SPEED) });
     run(r.sim, 3);
     r.crank.readings();
     run(r.sim, 1);
@@ -556,17 +556,17 @@ describe('the controller', () => {
 });
 
 /** A stand-in for a future drivetrain: always coupled, its torque and requests set by the test. */
-class StubLoad implements CrankLoad {
+class StubLoad implements CrankLoad<LoadReadings> {
   torque = 0;
   request: EngineRequest | null = null;
   active(): boolean {
     return true;
   }
-  inertia(): number {
-    return 0.05;
+  inertia(): KilogramSquareMetres {
+    return KilogramSquareMetres(0.05);
   }
-  step(): { torqueNm: number; dTorque: number } {
-    return { torqueNm: this.torque, dTorque: 0 };
+  step(): LoadTorque {
+    return { torqueNm: CrankNm(this.torque), dTorque: NewtonMetreSecondsPerRad(0) };
   }
   engineRequest(): EngineRequest | null {
     return this.request;
@@ -622,7 +622,7 @@ describe('hooks the drivetrain will use', () => {
     const lock = 3 * peakTorque(mapFor('i4')).nm;
     const idle = mapFor('i4').idleRpm;
     stub.torque = lock;
-    for (let i = 0; sim.rpm > 0 && i < 3000; i++) sim.step(DT);
+    for (let i = 0; sim.rpm > 0 && i < 3000; i++) sim.step(Seconds(DT));
     expect(sim.rpm).toBe(0);
     expect(sim.state).toBe('running');
     // Halfway through the stand the car goes to the other thread's copy, whose clock must not begin again.
@@ -630,7 +630,7 @@ describe('hooks the drivetrain will use', () => {
     expect(sim.state).toBe('running');
     const copy = stubbed();
     copy.stub.torque = lock;
-    copy.sim.rpm = 0;
+    copy.sim.rpm = CrankRpm(0);
     copy.crank.restore(crank.snapshot());
     for (const s of [sim, copy.sim]) {
       run(s, 0.025);

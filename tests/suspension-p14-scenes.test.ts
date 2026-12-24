@@ -2,7 +2,7 @@
 // different behaviours, and on the active-suspension scene the skyhook calms the body while the invariant point stays.
 
 import { describe, expect, it } from 'vitest';
-import { G } from '../src/suspension/forces.ts';
+import { G, Hertz, NewtonSecondsPerMetre } from '../src/shared/units.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { ELEMENTS, LOAD_KG, loadCurve, loadState, poseHz, standPose, standSpring, standStopKg } from '../src/suspension/springs-scene.ts';
@@ -89,9 +89,9 @@ describe('active-suspension scene', () => {
     const amp = postAmplitude(ac.invariant.hz);
     for (const m of ACTIVE_MODES) {
       const lin = modeLinear(ac.lin, m, ACTIVE_DEFAULT.adaptive);
-      expect(Math.abs((quarterGains(lin, ac.invariant.hz, g).bodyAcc * amp) / ac.invariant.bodyAcc - 1)).toBeLessThan(0.1);
+      expect(Math.abs((quarterGains(lin, Hertz(ac.invariant.hz), g).bodyAcc * amp) / ac.invariant.bodyAcc - 1)).toBeLessThan(0.1);
       // Exactly there without the tyre's damping.
-      expect((quarterGains({ ...lin, ct: 0 }, ac.invariant.hz, g).bodyAcc * amp) / ac.invariant.bodyAcc).toBeCloseTo(1, 9);
+      expect((quarterGains({ ...lin, ct: NewtonSecondsPerMetre(0) }, Hertz(ac.invariant.hz), g).bodyAcc * amp) / ac.invariant.bodyAcc).toBeCloseTo(1, 9);
     }
     expect(Math.abs(ac.invariant.hz - Math.sqrt(rc.tyre.kt / rc.unsprungKg) / (2 * Math.PI))).toBeLessThan(1e-9);
   });

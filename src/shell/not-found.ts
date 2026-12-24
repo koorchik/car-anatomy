@@ -4,7 +4,7 @@
 
 import { t } from '../i18n/t.ts';
 import { itemHtml, tabsHtml } from './menu.ts';
-import { MENU_ORDER, type MenuItem } from './menu-model.ts';
+import type { MenuItem } from './menu-model.ts';
 import type { Route } from './routes.ts';
 
 export class NotFound {
@@ -22,7 +22,7 @@ export class NotFound {
     this.root.hidden = route === null;
     this.root.querySelector('.not-found-retry')?.remove();
     if (!route) return;
-    const own = (MENU_ORDER as readonly string[]).includes(route.section) ? items.find((item) => item.id === route.section) : undefined;
+    const own = items.find((item) => item.id === route.section);
     const coming = own !== undefined && own.href === null;
     const $ = (id: string): HTMLElement => this.root.querySelector<HTMLElement>(`#${id}`)!;
     $('not-found-title').textContent = coming ? t('Цей розділ ще готуємо') : t('Такої сторінки немає');

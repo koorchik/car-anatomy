@@ -1,8 +1,9 @@
 import type { GearboxArticle } from '../../drivetrain/catalogue.ts';
 import type { GearboxTextEn } from './apply-gearbox.ts';
+import type { GearboxId } from '../../data/ids.ts';
 
 /** English for the sequential page, by record id. */
-export const GEARBOX_SEQUENTIAL_EN: Record<string, GearboxTextEn> = {
+export const GEARBOX_SEQUENTIAL_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>> = {
   sequential: {
     verifyNote:
       'Four constant-mesh speeds and a chain to the rear wheel are confirmed by the page of Atlas Honda, which still builds the CG125. ' +

@@ -10,8 +10,9 @@
 // semi-implicit Euler (velocities from forces, then positions from the new velocities); RK4 is here as the reference
 // the tests hold it to. Nothing is allocated in a step.
 
+import { G, type Metres, type MetresPerS, type NewtonSecondsPerMetre, type NewtonsPerMetre } from '../shared/units.ts';
 import type { ResolvedCorner } from './setup.ts';
-import { bumpStopForce, coilForce, damperForce, G, tyreNormalForce } from './forces.ts';
+import { bumpStopForce, coilForce, damperForce, tyreNormalForce } from './forces.ts';
 import type { DamperController } from './damper-control.ts';
 
 /** The road as the quarter car reads it: enveloped height and its slope at x (RoadBuffer, or a plain function). */
@@ -130,10 +131,10 @@ export class QuarterSim {
    * Accelerations for state `s` at road position x into d = [v_b, a_b, v_w, a_w]. With `record`, also fills `out`.
    */
   derivs(s: Float64Array, x: number, d: Float64Array, record: boolean): void {
-    const zb = s[0];
-    const vb = s[1];
-    const w = s[2];
-    const vw = s[3];
+    const zb = s[0]!;
+    const vb = s[1]!;
+    const w = s[2]!;
+    const vw = s[3]!;
     const q = w - this.w0 - zb;
     const qd = vw - vb;
     // Table read: linear, extrapolated past the ends.
@@ -142,21 +143,21 @@ export class QuarterSim {
     if (i < 0) i = 0;
     else if (i > this.nMax) i = this.nMax;
     u -= i;
-    const Ls = this.springLen[i] + (this.springLen[i + 1] - this.springLen[i]) * u;
-    const mrS = this.mrS[i] + (this.mrS[i + 1] - this.mrS[i]) * u;
-    const Ld = this.damperLen[i] + (this.damperLen[i + 1] - this.damperLen[i]) * u;
-    const mrD = this.mrD[i] + (this.mrD[i + 1] - this.mrD[i]) * u;
+    const Ls = this.springLen[i]! + (this.springLen[i + 1]! - this.springLen[i]!) * u;
+    const mrS = this.mrS[i]! + (this.mrS[i + 1]! - this.mrS[i]!) * u;
+    const Ld = this.damperLen[i]! + (this.damperLen[i + 1]! - this.damperLen[i]!) * u;
+    const mrD = this.mrD[i]! + (this.mrD[i + 1]! - this.mrD[i]!) * u;
     const c = this.corner;
     const sp = c.spring;
-    const Fs = coilForce(sp.rate, sp.freeM, Ls, sp.rate2, sp.fromM);
+    const Fs = coilForce(sp.rate, sp.freeM, Ls as Metres, sp.rate2, sp.fromM);
     const vd = -mrD * qd;
-    const Fd = damperForce(vd, c.damper);
+    const Fd = damperForce(vd as MetresPerS, c.damper);
     const bs = c.bumpStop;
     const Fstop =
       Ld < bs.contactM
-        ? bumpStopForce(bs.contactM - Ld, bs.rate, bs.lengthM)
+        ? bumpStopForce((bs.contactM - Ld) as Metres, bs.rate, bs.lengthM)
         : Ld > c.topOutM
-          ? -bumpStopForce(Ld - c.topOutM, bs.rate, bs.lengthM)
+          ? -bumpStopForce((Ld - c.topOutM) as Metres, bs.rate, bs.lengthM)
           : 0;
     const ctl = this.control;
     // A controlled damper's support at the wheel (with an active one's actuator, which is not the damper's).
@@ -165,7 +166,7 @@ export class QuarterSim {
     const roadZ = this.road.heightAt(x);
     const defl = this.r - (w - roadZ);
     const deflRate = this.road.slopeAt(x) * this.speed - vw;
-    const Fz = tyreNormalForce(defl, deflRate, this.kt, this.ct);
+    const Fz = tyreNormalForce(defl as Metres, deflRate as MetresPerS, this.kt as NewtonsPerMetre, this.ct as NewtonSecondsPerMetre);
     const ab = S / this.ms - G;
     const aw = (Fz - S) / this.mu - G;
     d[0] = vb;
@@ -204,10 +205,10 @@ export class QuarterSim {
     const d = this.tmp;
     this.advanceControl(h);
     this.derivs(s, this.x, d, true);
-    s[1] += h * d[1];
-    s[3] += h * d[3];
-    s[0] += h * s[1];
-    s[2] += h * s[3];
+    s[1]! += h * d[1]!;
+    s[3]! += h * d[3]!;
+    s[0]! += h * s[1]!;
+    s[2]! += h * s[3]!;
     this.x += h * this.speed;
     this.t += h;
   }
@@ -217,7 +218,7 @@ export class QuarterSim {
     const ctl = this.control;
     if (!ctl) return;
     const ahead = ctl.lookAheadM(this.speed);
-    ctl.advance(h, this.state[1], ahead > 0 ? { now: this.road.heightAt(this.x), ahead: this.road.heightAt(this.x + ahead) } : null);
+    ctl.advance(h, this.state[1]!, ahead > 0 ? { now: this.road.heightAt(this.x), ahead: this.road.heightAt(this.x + ahead) } : null);
   }
 
   /** One classic Runge-Kutta step: the reference for the tests, not for the page. `out` is left at the step's start. */
@@ -228,13 +229,13 @@ export class QuarterSim {
     const v = this.speed;
     this.advanceControl(h);
     this.derivs(s, x, this.k1, true);
-    for (let i = 0; i < STATE; i++) tmp[i] = s[i] + (h / 2) * this.k1[i];
+    for (let i = 0; i < STATE; i++) tmp[i] = s[i]! + (h / 2) * this.k1[i]!;
     this.derivs(tmp, x + (h / 2) * v, this.k2, false);
-    for (let i = 0; i < STATE; i++) tmp[i] = s[i] + (h / 2) * this.k2[i];
+    for (let i = 0; i < STATE; i++) tmp[i] = s[i]! + (h / 2) * this.k2[i]!;
     this.derivs(tmp, x + (h / 2) * v, this.k3, false);
-    for (let i = 0; i < STATE; i++) tmp[i] = s[i] + h * this.k3[i];
+    for (let i = 0; i < STATE; i++) tmp[i] = s[i]! + h * this.k3[i]!;
     this.derivs(tmp, x + h * v, this.k4, false);
-    for (let i = 0; i < STATE; i++) s[i] += (h / 6) * (this.k1[i] + 2 * this.k2[i] + 2 * this.k3[i] + this.k4[i]);
+    for (let i = 0; i < STATE; i++) s[i]! += (h / 6) * (this.k1[i]! + 2 * this.k2[i]! + 2 * this.k3[i]! + this.k4[i]!);
     this.x += h * v;
     this.t += h;
   }

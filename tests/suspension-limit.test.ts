@@ -20,22 +20,23 @@ import { evaluateChassis, LIMIT_SPEEDING_G_PER_S, type ChassisPerformance } from
 import { COMPLIANCE_ILLUSTRATIVE } from '../src/suspension/free-car.ts';
 import { limitBreakdown, LIMIT_TERM_ORDER } from '../src/suspension/limit-breakdown.ts';
 import { runSkidpad, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
+import { isCarId, type BodyCarId } from '../src/data/ids.ts';
+import type { SuspensionCarId } from '../src/data/suspension-links.ts';
+import { G, Metres } from '../src/shared/units.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 
-const G = 9.80665;
-
 /** Every real car of the suspension section, once: the catalogue's and the pages'. */
-const CARS = new Map<string, ChassisDesign>();
+const CARS = new Map<SuspensionCarId, ChassisDesign>();
 for (const e of CHASSIS_CATALOGUE) CARS.set(e.id, e.design);
 for (const page of SUSPENSION_PAGES) for (const c of page.cars) if (!CARS.has(c.link.car)) CARS.set(c.link.car, c.design);
 
 const estimates = new Map<string, ChassisPerformance>();
-const estimate = (id: string): ChassisPerformance => {
+const estimate = (id: SuspensionCarId): ChassisPerformance => {
   let made = estimates.get(id);
   if (!made) estimates.set(id, (made = evaluateChassis(catalogueChassis(CARS.get(id)!))));
   return made;
 };
-const freeCar = (id: string) => rollChassis(rollSpec(CARS.get(id)!, id));
+const freeCar = (id: SuspensionCarId) => rollChassis(rollSpec(CARS.get(id)!, id));
 
 describe('the skidpad limit', () => {
   it.each([...CARS.keys()])('%s holds in the designer what it holds in the scene, to 5 %', (id) => {
@@ -47,7 +48,7 @@ describe('the skidpad limit', () => {
   it('is the same in the car builder', () => {
     let seen = 0;
     for (const id of CARS.keys()) {
-      const build = CHASSIS_CATALOGUE.some((e) => e.id === id) ? evaluateBuild(factoryBuild(id)).chassis : null;
+      const build = isCarId(id) && CHASSIS_CATALOGUE.some((e) => e.id === id) ? evaluateBuild(factoryBuild(id)).chassis : null;
       if (!build) continue;
       seen++;
       expect(Math.abs(build.skidpadAcc / estimate(id).skidpadAcc - 1), id).toBeLessThan(0.02);
@@ -64,11 +65,11 @@ describe('the skidpad limit', () => {
   });
 
   it('comes apart into shares that add up, and the pull against the drag of the turn is the largest', () => {
-    for (const id of ['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'mazda-mx5-nd']) {
+    for (const id of ['bmw-m3-e30', 'civic-type-r-fk8', 'porsche-718-cayman-gt4', 'mazda-mx5-nd'] as const) {
       const chassis = freeCar(id);
-      const b = limitBreakdown(chassis, { radiusM: SKIDPAD_RADIUS_M, tyres: chassisTyres(chassis), compliance: COMPLIANCE_ILLUSTRATIVE, speedingGPerS: LIMIT_SPEEDING_G_PER_S });
+      const b = limitBreakdown(chassis, { radiusM: Metres(SKIDPAD_RADIUS_M), tyres: chassisTyres(chassis), compliance: COMPLIANCE_ILLUSTRATIVE, speedingGPerS: LIMIT_SPEEDING_G_PER_S });
       const { shares } = b;
-      expect(LIMIT_TERM_ORDER.reduce((sum, term) => sum + shares[term], b.peaks), id).toBeCloseTo(b.limit, 9);
+      expect(LIMIT_TERM_ORDER.reduce<number>((sum, term) => sum + shares[term], b.peaks), id).toBeCloseTo(b.limit, 9);
       expect(b.limit / estimate(id).skidpadAcc, id).toBeCloseTo(1, 2);
       // Two tyres at one slip angle, a moment to balance and a pull on the same patches can only cost.
       for (const term of ['slip', 'aligning', 'pull', 'speeding'] as const) expect(shares[term], `${id} ${term}`).toBeLessThan(0);
@@ -78,7 +79,7 @@ describe('the skidpad limit', () => {
 });
 
 describe('the stop from 100 km/h', () => {
-  const stops = [...CARS].filter(([id]) => isDonor(id)).map(([id, d]): [string, TyreId] => [id, d.tyre]);
+  const stops = [...CARS].flatMap(([id, d]): Array<[BodyCarId, TyreId]> => (isDonor(id) ? [[id, d.tyre]] : []));
   const apart = new Map<string, number>();
 
   it.each(stops)('%s on %s tyres stops in the designer as in the brakes section, to 5 %', (id, tyre) => {

@@ -12,7 +12,7 @@
 // turns are typical, not measured: no record gives them.
 
 import * as THREE from 'three';
-import type { CarRecord, Vec3 } from '../../vehicle/car.ts';
+import type { CarPoint, CarRecord, Vec3 } from '../../vehicle/car.ts';
 import { placedPoints, type Box3 } from '../../vehicle/packaging.ts';
 import { fromScene, toScene } from './car-frame.ts';
 import { SimpleModel } from './simple-model.ts';
@@ -73,7 +73,7 @@ export function exhaustRoute(car: CarRecord, start: Vec3, pipeM: number, engine?
   const d = car.dimensions;
   const p = car.packaging;
   if (!d || !p) throw new Error(`${car.id} has no dimensions and packaging yet`);
-  const [end, ...others] = placedPoints(p.exhaustExit) as [Vec3, ...Vec3[]];
+  const [end, ...others] = placedPoints(p.exhaustExit) as [CarPoint, ...CarPoint[]];
   if (start[0] - end[0] < EXHAUST.overTailM) return overTailRoute(car, start, end, others, engine);
   const under = d.groundClearanceM + EXHAUST.aboveClearance;
   const rearAxle = -car.body.wheelbaseM;

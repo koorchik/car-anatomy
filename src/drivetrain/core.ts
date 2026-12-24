@@ -9,6 +9,7 @@
 // springs end on wheel angles the chassis integrates (anchors), its plate differential takes a capacity from the
 // halfshaft torques, and the gearbox and the final drive lose a share of the torque they carry.
 
+import type { FrictionCoefficient, KilogramSquareMetres, Millimetres, NewtonMetres, NewtonMetreSecondsPerRad, NewtonMetresPerRad, Newtons, Radians } from '../shared/units.ts';
 import { DISC_HUB, discInertia, DRY_STRIBECK, ESTIMATED_SYNCHRO, MANUAL_SPIN_LOSS, clampTorque, plateHeatCapacity } from './elements.ts';
 import { type Matrix, nullSpace } from './linalg.ts';
 import type { DamperDef, FrictionDef, SpinLossDef, SynchroDef } from './spec.ts';
@@ -33,7 +34,7 @@ export type CoreElementKind = typeof FRICTION | typeof SYNCHRO | typeof DOG | ty
 export interface DraftMember {
   id: string;
   /** kg·m². */
-  inertia: number;
+  inertia: KilogramSquareMetres;
 }
 
 /** Torsion spring between two members (b null: the case), N·m/rad and N·m·s/rad. */
@@ -46,13 +47,13 @@ export interface DraftSpring {
    * anchorSpeed (a wheel: the WheelBus index). What it passes on is the solver's springApplied.
    */
   anchor?: number;
-  stiffness: number;
-  damping: number;
+  stiffness: NewtonMetresPerRad;
+  damping: NewtonMetreSecondsPerRad;
   /**
    * Backlash in series with the spring, the whole gap 2α, rad (stage K18b): Lagerberg's model, in which the spring
    * passes no torque while the gap is open (solver.ts). Absent or 0: none.
    */
-  lash?: number;
+  lash?: Radians;
 }
 
 /**
@@ -69,7 +70,7 @@ export interface DraftDiff {
   lockDrive: number;
   lockCoast: number;
   /** Breakaway torque with the case held (one wheel turned, the other turns back), N·m. */
-  preloadNm: number;
+  preloadNm: NewtonMetres;
 }
 
 /**
@@ -258,12 +259,12 @@ export function gearboxDraft(box: Gearbox, synchro: SynchroDef = ESTIMATED_SYNCH
 /** What sits between the crank and the gearbox input. */
 export interface LaunchParts {
   /** Crank, flywheel (a DMF's primary) and the clutch cover: everything ahead of the damper spring, kg·m². */
-  engineInertia: number;
+  engineInertia: KilogramSquareMetres;
   damper: DamperDef;
   /** The driver's clutch between the damper's secondary and the input; null bolts the input to the secondary. */
   clutch: FrictionDef | null;
   /** The disc's hub and side plates, which always turn with the input shaft, kg·m² (default DISC_HUB). */
-  discHub?: number;
+  discHub?: KilogramSquareMetres;
 }
 
 /**
@@ -273,9 +274,9 @@ export interface LaunchParts {
  * does the same, and the quasi-static runs take the same disc (shift-break.ts). A box with its own clutches keeps the
  * basket's hub.
  */
-export function engineLaunch(mapInertia: number, damper: DamperDef, clutch: FrictionDef | null): LaunchParts {
+export function engineLaunch(mapInertia: KilogramSquareMetres, damper: DamperDef, clutch: FrictionDef | null): LaunchParts {
   if (!clutch) return { engineInertia: mapInertia, damper, clutch };
-  return { engineInertia: mapInertia - (damper.kind === 'disc' ? damper.inertia : 0), damper, clutch, discHub: discInertia(2 * clutch.rOut, clutch.faces / 2) };
+  return { engineInertia: (mapInertia - (damper.kind === 'disc' ? damper.inertia : 0)) as KilogramSquareMetres, damper, clutch, discHub: discInertia((2 * clutch.rOut) as Millimetres, clutch.faces / 2) };
 }
 
 /** Member ids of the launch draft. */
@@ -334,11 +335,11 @@ export const LOCKUP = 'lockup';
 /** What sits between the crank and an automatic's input (stage K12a). */
 export interface ConverterParts {
   /** Crank and flexplate, kg·m². */
-  engineInertia: number;
+  engineInertia: KilogramSquareMetres;
   /** The spring from the crank to the pump (converterDamper); its inertia is the pump's with the cover. */
   damper: DamperDef;
   /** The turbine wheel, kg·m². */
-  turbineInertia: number;
+  turbineInertia: KilogramSquareMetres;
   kStall: number;
   /** The lock-up clutch between the pump and the turbine. */
   lockup: FrictionDef;
@@ -366,10 +367,10 @@ export const BRAKE = 'brake';
  * at μ 0.40/0.36 whose full clamp holds `capacityNm` [a stub, not a car's brake].
  * @source gearboxes/brake-stub
  */
-export function brakeDraft(member: string, capacityNm: number): CoreDraft {
+export function brakeDraft(member: string, capacityNm: NewtonMetres): CoreDraft {
   const d = emptyDraft();
-  const friction: FrictionDef = { faces: 2, rIn: 100, rOut: 150, muStatic: 0.4, muKinetic: 0.36, stribeck: DRY_STRIBECK, clampN: 0, actuator: 'hydraulic' };
-  friction.clampN = capacityNm / (friction.muStatic * ((friction.rIn + friction.rOut) / 2000) * friction.faces);
+  const friction: FrictionDef = { faces: 2, rIn: 100 as Millimetres, rOut: 150 as Millimetres, muStatic: 0.4 as FrictionCoefficient, muKinetic: 0.36 as FrictionCoefficient, stribeck: DRY_STRIBECK, clampN: 0 as Newtons, actuator: 'hydraulic' };
+  friction.clampN = (capacityNm / (friction.muStatic * ((friction.rIn + friction.rOut) / 2000) * friction.faces)) as Newtons;
   d.elements.push({ id: BRAKE, kind: 'friction', a: member, b: null, friction });
   return d;
 }
@@ -583,7 +584,7 @@ export function gearLossDraft(box: Gearbox, converter = false): CoreDraft {
 }
 
 /** What hangs on the gearbox output before the axle exists (stage K2a). */
-export type OutputStub = { kind: 'brake'; capacityNm: number } | { kind: 'free' };
+export type OutputStub = { kind: 'brake'; capacityNm: NewtonMetres } | { kind: 'free' };
 
 /** The drivetrain of stage K2a: launch parts, the gearbox with its mesh losses and an output stub. */
 export function drivetrainCore(box: Gearbox, launch: LaunchParts, output: OutputStub = { kind: 'free' }): DrivetrainCore {

@@ -7,12 +7,12 @@ import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
+import { CrankRpm, KmPerH, Millimetres, NewtonMetres, type Radians, Rpm, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { CvtLoad, type CvtReadings } from '../vehicle/cvt-load.ts';
 import type { CvtMode } from './control/cvt.ts';
 import { cvtLoadSpec, type CvtDrive } from './cvt-car.ts';
 import { variatorPose } from './variator.ts';
 
-const RPM = 30 / Math.PI;
 /**
  * The cruising driver: eases from this far below the speed, m/s; pedal per second for a m/s short and for a m/s² too many.
  * @source gearboxes/cvt-run
@@ -31,7 +31,7 @@ export interface CvtRig {
   crank: LoadedCrank<CvtReadings>;
   load: CvtLoad;
   /** Step, s: the drivetrain's stable step, at most 1 ms. */
-  dt: number;
+  dt: Seconds;
 }
 
 /** The car in D with the brake on and the engine running at idle. */
@@ -44,55 +44,55 @@ export function cvtRig(cd: CvtDrive, mode: CvtMode = 'sport'): CvtRig {
   const crank = new LoadedCrank<CvtReadings>(cd.map, load);
   sim.attach(crank);
   sim.startImmediately();
-  return { cd, sim, crank, load, dt: Math.min(0.001, spec.maxStepS) };
+  return { cd, sim, crank, load, dt: Seconds(Math.min(0.001, spec.maxStepS)) };
 }
 
 /** One recorded instant of a run. */
 export interface CvtSample {
-  t: number;
+  t: Seconds;
   /** Road speed, km/h. */
-  kmh: number;
+  kmh: KmPerH;
   /** The driver's pedal and the engine's charge, 0…1. */
   pedal: number;
   charge: number;
   /** Engine speed and the control's target, rpm. */
-  rpm: number;
-  targetRpm: number;
+  rpm: CrankRpm;
+  targetRpm: CrankRpm;
   /** Pulley ratio and the box's overall ratio. */
   ratio: number;
   overall: number;
   /** Working radii, mm, and the movable sheaves' travel from the smallest radius, mm. */
-  rp: number;
-  rs: number;
-  primaryShift: number;
-  secondaryShift: number;
+  rp: Millimetres;
+  rs: Millimetres;
+  primaryShift: Millimetres;
+  secondaryShift: Millimetres;
   /** The chain's length at this pose, mm. */
-  length: number;
+  length: Millimetres;
   /** How far the chain has run since the start of the record, mm: the primary's turn times its working radius. */
-  chainTravel: number;
+  chainTravel: Millimetres;
   /** Converter slip, rpm (pump minus turbine), and whether the lock-up clutch holds or slips. */
-  slipRpm: number;
+  slipRpm: Rpm;
   /** Angles of the members the 3D turns, rad: the primary and secondary pulleys, the output shaft. */
-  primaryAngle: number;
-  secondaryAngle: number;
-  outputAngle: number;
+  primaryAngle: Radians;
+  secondaryAngle: Radians;
+  outputAngle: Radians;
   /** The belt's capacity and the torque it carried, N·m. */
-  capacityNm: number;
-  beltNm: number;
+  capacityNm: NewtonMetres;
+  beltNm: NewtonMetres;
 }
 
 export interface CvtRunOptions {
   mode: CvtMode;
   /** Length of the run after the brake is released, s. */
-  seconds: number;
+  seconds: Seconds;
   /** Time on the brake before the start, s. */
-  holdS?: number;
+  holdS?: Seconds;
   /** The pedal after the brake lets go, 0…1: full throttle unless named. */
   pedal?: number;
   /** From this road speed on, km/h, the driver eases the pedal to hold it; Infinity (unless named) keeps the pedal. */
-  cruiseKmh?: number;
+  cruiseKmh?: KmPerH;
   /** One sample every this many seconds. */
-  every?: number;
+  every?: Seconds;
 }
 
 /**
@@ -106,7 +106,7 @@ export class CvtRun {
   readonly o: Required<CvtRunOptions>;
   readonly samples: CvtSample[] = [];
   /** Time to 100 km/h from the start, s; null until reached. */
-  zeroTo100S: number | null = null;
+  zeroTo100S: Seconds | null = null;
   /** The driver's foot in a cruise: 0 until the speed is reached, then the pedal held on average. */
   private foot = 0;
   private cruising = false;
@@ -121,7 +121,7 @@ export class CvtRun {
   private readonly members: { primary: number; secondary: number; output: number };
 
   constructor(cd: CvtDrive, o: CvtRunOptions) {
-    this.o = { holdS: 1, every: 0.02, pedal: 1, cruiseKmh: Number.POSITIVE_INFINITY, ...o };
+    this.o = { holdS: Seconds(1), every: Seconds(0.02), pedal: 1, cruiseKmh: KmPerH(Number.POSITIVE_INFINITY), ...o };
     this.rig = cvtRig(cd, o.mode);
     const core = this.rig.load.spec.drivetrain;
     const at = (id: string) => core.members.indexOf(id);
@@ -133,7 +133,7 @@ export class CvtRun {
   }
 
   /** Steps the run on by up to `seconds` of simulated time. */
-  advance(seconds: number): void {
+  advance(seconds: Seconds): void {
     const r = this.rig;
     const end = Math.min(this.o.holdS + this.o.seconds, this.t + seconds);
     const c = r.load.control;
@@ -146,7 +146,7 @@ export class CvtRun {
       const v = r.load.chassis.v;
       this.accel += (((v - this.lastV) / r.dt - this.accel) * r.dt) / CRUISE_FILTER_S;
       const since = this.t - this.o.holdS;
-      if (started && this.zeroTo100S === null && v >= 100 / 3.6) this.zeroTo100S = since - (r.dt * (v - 100 / 3.6)) / Math.max(v - this.lastV, 1e-9);
+      if (started && this.zeroTo100S === null && v >= 100 / 3.6) this.zeroTo100S = Seconds(since - (r.dt * (v - 100 / 3.6)) / Math.max(v - this.lastV, 1e-9));
       this.lastV = v;
       if (this.t >= this.next - 1e-9) {
         this.samples.push(this.sample(since));
@@ -174,7 +174,7 @@ export class CvtRun {
 
   /** The whole run at once. */
   finish(): this {
-    this.advance(this.o.holdS + this.o.seconds);
+    this.advance(Seconds(this.o.holdS + this.o.seconds));
     return this;
   }
 
@@ -189,12 +189,12 @@ export class CvtRun {
     this.lastPrimary = primaryAngle;
     this.lastRp = pose.rp;
     return {
-      t,
-      kmh: r.load.chassis.v * 3.6,
+      t: Seconds(t),
+      kmh: KmPerH(r.load.chassis.v * 3.6),
       pedal: r.sim.pedal,
       charge: Math.min(1, r.crank.lastCharge),
       rpm: r.sim.rpm,
-      targetRpm: c.targetOmega * RPM,
+      targetRpm: CrankRpm(c.targetOmega * RPM_PER_RAD_S),
       ratio: pose.ratio,
       overall: pose.ratio * sp.reduction,
       rp: pose.rp,
@@ -202,13 +202,13 @@ export class CvtRun {
       primaryShift: pose.primaryShift,
       secondaryShift: pose.secondaryShift,
       length: pose.length,
-      chainTravel: this.travel,
-      slipRpm: (s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) * RPM,
+      chainTravel: Millimetres(this.travel),
+      slipRpm: Rpm((s.memberSpeed(sp.pump) - s.memberSpeed(sp.turbine)) * RPM_PER_RAD_S),
       primaryAngle,
       secondaryAngle: s.memberAngle(this.members.secondary),
       outputAngle: s.memberAngle(this.members.output),
       capacityNm: c.capacityNm,
-      beltNm: s.torque[sp.variator]!,
+      beltNm: NewtonMetres(s.torque[sp.variator]!),
     };
   }
 }

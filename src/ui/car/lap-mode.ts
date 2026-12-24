@@ -38,7 +38,7 @@ import { newReplayState, replayAt, type ReplayState } from '../../suspension/lap
 import { OVERFULL } from '../../suspension/lap-wheels.ts';
 import { reliefBarOf } from '../../systems/oil.ts';
 import { cgPoint, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
-import { BarGauge, Metres } from '../../shared/units.ts';
+import { BarGauge, type CrankRpm, Metres, type Radians, type RpmPerS, Seconds } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance, type LapSample } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
@@ -57,6 +57,8 @@ import { CarLapRunner } from './lap-runner.ts';
 // The tachometer and the start button are styled by the engine pages' file, as on the gearbox pages.
 import '../engines/engines.css';
 import './lap.css';
+import type { CarId } from '../../data/ids.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 registerLoad('lap-trace', LapTraceLoad);
 
@@ -273,7 +275,7 @@ export class CarLapMode {
 
   /** For checks in the browser console. */
   get debug(): {
-    car: string | null; ready: boolean; time: number; playing: boolean; speed: number; sound: boolean; s: number; rpm: number; data: CarLapData | null;
+    car: CarId | null; ready: boolean; time: number; playing: boolean; speed: number; sound: boolean; s: number; rpm: number; data: CarLapData | null;
     engine: { state: string; rpm: number; boost: number } | null;
   } {
     const snap = this.ctx.audio.snapshot;
@@ -282,7 +284,7 @@ export class CarLapMode {
   }
 
   /** Into the mode with this car and its model, or another car while in it; `query` may carry a place to land on (ls=). */
-  enter(car: CarRecord, model: CarAssembly, query: Readonly<Record<string, string>>): void {
+  enter(car: CarRecord, model: CarAssembly, query: QueryText): void {
     const s = lapDistanceOf(query);
     const first = !this.active;
     this.active = true;
@@ -536,7 +538,7 @@ export class CarLapMode {
       d.setLoad(lapTraceSpec(this.soundMap));
     }
     d.setPedal(s.throttle);
-    d.loadCommand({ kind: 'lap-trace', action: 'follow', rpm: s.rpm, rate: s.rate, throttle: s.throttle });
+    d.loadCommand({ kind: 'lap-trace', action: 'follow', rpm: s.rpm as CrankRpm, rate: s.rate as RpmPerS, throttle: s.throttle });
   }
 
   frame(dt: number): void {
@@ -551,7 +553,7 @@ export class CarLapMode {
     const step = this.playing && !frozen ? dt * this.speed : 0;
     if (step > 0) this.time = (this.time + step) % d.trace.lapTime;
     const smp = this.sample;
-    sampleLap(d.trace, this.time, smp);
+    sampleLap(d.trace, Seconds(this.time), smp);
     const rs = replayAt(d.replay, this.time, this.state);
     this.pose(model, d, smp, rs, step);
     this.placeRoad(d, smp);
@@ -581,7 +583,7 @@ export class CarLapMode {
       if (now - this.lastSound < SOUND_EVERY_MS) return;
       this.lastSound = now;
       this.idling = false;
-      lapFollowAt(this.data!.trace, this.time, this.follow);
+      lapFollowAt(this.data!.trace, Seconds(this.time), this.follow);
       this.setSound(this.follow);
     } else if (!this.idling) {
       // Paused, the car stands and the engine idles rather than holding the lap's revs over a still picture.
@@ -669,12 +671,12 @@ export class CarLapMode {
     let pose = this.gears.get(gear);
     if (!pose) {
       const state = box.states.find((s) => s.kind === 'gear' && s.name === String(gear));
-      if (!state) return (this.neutral ??= poseAt(box, box.states.find((s) => s.kind === 'neutral')?.name ?? box.states[0]!.name, 0));
-      const at = poseAt(box, state.name, 0);
+      if (!state) return (this.neutral ??= poseAt(box, box.states.find((s) => s.kind === 'neutral')?.name ?? box.states[0]!.name, 0 as Radians));
+      const at = poseAt(box, state.name, 0 as Radians);
       pose = { ...at, ratio: state.ratio!, angles: at.angles };
       this.gears.set(gear, pose);
     }
-    memberAngles(box, input, input / pose.ratio, pose.angles);
+    memberAngles(box, input as Radians, (input / pose.ratio) as Radians, pose.angles);
     return pose;
   }
 

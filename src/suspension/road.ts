@@ -246,7 +246,7 @@ export class Iso8608Road implements RoadProfile {
   heightAt(x: number): number {
     const { amp, k, phase } = this;
     let y = 0;
-    for (let i = 0; i < amp.length; i++) y += amp[i] * Math.cos(k[i] * x + phase[i]);
+    for (let i = 0; i < amp.length; i++) y += amp[i]! * Math.cos(k[i]! * x + phase[i]!);
     return y;
   }
 
@@ -259,20 +259,20 @@ export class Iso8608Road implements RoadProfile {
     const { amp, k, phase } = this;
     for (let j = 0; j < count; j++) out[j] = 0;
     for (let i = 0; i < amp.length; i += 4) {
-      const c0 = 2 * Math.cos(k[i] * dx);
-      const c1 = 2 * Math.cos(k[i + 1] * dx);
-      const c2 = 2 * Math.cos(k[i + 2] * dx);
-      const c3 = 2 * Math.cos(k[i + 3] * dx);
-      let p0 = amp[i] * Math.cos(k[i] * (x0 - dx) + phase[i]);
-      let p1 = amp[i + 1] * Math.cos(k[i + 1] * (x0 - dx) + phase[i + 1]);
-      let p2 = amp[i + 2] * Math.cos(k[i + 2] * (x0 - dx) + phase[i + 2]);
-      let p3 = amp[i + 3] * Math.cos(k[i + 3] * (x0 - dx) + phase[i + 3]);
-      let y0 = amp[i] * Math.cos(k[i] * x0 + phase[i]);
-      let y1 = amp[i + 1] * Math.cos(k[i + 1] * x0 + phase[i + 1]);
-      let y2 = amp[i + 2] * Math.cos(k[i + 2] * x0 + phase[i + 2]);
-      let y3 = amp[i + 3] * Math.cos(k[i + 3] * x0 + phase[i + 3]);
+      const c0 = 2 * Math.cos(k[i]! * dx);
+      const c1 = 2 * Math.cos(k[i + 1]! * dx);
+      const c2 = 2 * Math.cos(k[i + 2]! * dx);
+      const c3 = 2 * Math.cos(k[i + 3]! * dx);
+      let p0 = amp[i]! * Math.cos(k[i]! * (x0 - dx) + phase[i]!);
+      let p1 = amp[i + 1]! * Math.cos(k[i + 1]! * (x0 - dx) + phase[i + 1]!);
+      let p2 = amp[i + 2]! * Math.cos(k[i + 2]! * (x0 - dx) + phase[i + 2]!);
+      let p3 = amp[i + 3]! * Math.cos(k[i + 3]! * (x0 - dx) + phase[i + 3]!);
+      let y0 = amp[i]! * Math.cos(k[i]! * x0 + phase[i]!);
+      let y1 = amp[i + 1]! * Math.cos(k[i + 1]! * x0 + phase[i + 1]!);
+      let y2 = amp[i + 2]! * Math.cos(k[i + 2]! * x0 + phase[i + 2]!);
+      let y3 = amp[i + 3]! * Math.cos(k[i + 3]! * x0 + phase[i + 3]!);
       for (let j = 0; j < count; j++) {
-        out[j] += y0 + y1 + y2 + y3;
+        out[j]! += y0 + y1 + y2 + y3;
         let t = c0 * y0 - p0;
         p0 = y0;
         y0 = t;
@@ -321,7 +321,7 @@ export function envelopeAtNode(profile: RoadProfile, i: number, radiusM: number,
   for (let k = -a; k <= a; k++) {
     let best = -Infinity;
     for (let j = -m; j <= m; j++) {
-      const v = profile.heightAt((i + k + j) * ROAD_STEP_M) + sq[j + m];
+      const v = profile.heightAt((i + k + j) * ROAD_STEP_M) + sq[j + m]!;
       if (v > best) best = v;
     }
     sum += best;
@@ -372,7 +372,7 @@ export class RoadBuffer {
 
   private slotOf(seg: number): Segment {
     const n = this.slots.length;
-    return this.slots[((seg % n) + n) % n];
+    return this.slots[((seg % n) + n) % n]!;
   }
 
   /** Whether segment `seg` is ready. */
@@ -392,11 +392,11 @@ export class RoadBuffer {
     let head = 0;
     let tail = 0;
     for (let i = 0; i < span; i++) {
-      while (tail > head && raw[deque[tail - 1]] <= raw[i]) tail--;
+      while (tail > head && raw[deque[tail - 1]!]! <= raw[i]!) tail--;
       deque[tail++] = i;
       if (i < 2 * m) continue;
-      if (deque[head] < i - 2 * m) head++;
-      top[i - 2 * m] = raw[deque[head]];
+      if (deque[head]! < i - 2 * m) head++;
+      top[i - 2 * m] = raw[deque[head]!]!;
     }
     // The circle rests where y(x + s) + √(r² − s²) − r is highest. Searching outward from s = 0, the bound top + sq(s)
     // only falls, so the search stops as soon as it cannot beat the best point found: on a flat road at once, on a
@@ -404,13 +404,13 @@ export class RoadBuffer {
     const nd = dil.length;
     for (let i = 0; i < nd; i++) {
       const c = i + m;
-      const highest = top[i];
-      let best = raw[c];
+      const highest = top[i]!;
+      let best = raw[c]!;
       for (let j = 1; j <= m; j++) {
-        const drop = sq[j + m];
+        const drop = sq[j + m]!;
         if (highest + drop <= best) break;
-        const up = raw[c + j] + drop;
-        const down = raw[c - j] + drop;
+        const up = raw[c + j]! + drop;
+        const down = raw[c - j]! + drop;
         if (up > best) best = up;
         if (down > best) best = down;
       }
@@ -419,10 +419,10 @@ export class RoadBuffer {
     const out = slot.data;
     const width = 2 * a + 1;
     let sum = 0;
-    for (let k = 0; k < width; k++) sum += dil[k];
+    for (let k = 0; k < width; k++) sum += dil[k]!;
     out[0] = sum / width;
     for (let i = 1; i <= SEGMENT_NODES; i++) {
-      sum += dil[i + 2 * a] - dil[i - 1];
+      sum += dil[i + 2 * a]! - dil[i - 1]!;
       out[i] = sum / width;
     }
     slot.index = seg;
@@ -455,7 +455,7 @@ export class RoadBuffer {
     const i = node - seg * SEGMENT_NODES;
     const d = slot.data;
     const f = u - node;
-    return d[i] + (d[i + 1] - d[i]) * f;
+    return d[i]! + (d[i + 1]! - d[i]!) * f;
   }
 
   /** Slope of the enveloped road at x (of the 5 mm interval it falls in). */
@@ -466,6 +466,6 @@ export class RoadBuffer {
     const slot = this.slotOf(seg);
     if (slot.index !== seg) this.build(seg);
     const i = node - seg * SEGMENT_NODES;
-    return (slot.data[i + 1] - slot.data[i]) / ROAD_STEP_M;
+    return (slot.data[i + 1]! - slot.data[i]!) / ROAD_STEP_M;
   }
 }

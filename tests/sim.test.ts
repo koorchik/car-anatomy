@@ -3,10 +3,11 @@ import { ENGINES, engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { synthConfig } from '../src/audio/synth.ts';
+import { CrankRpm, Seconds } from '../src/shared/units.ts';
 
 const DT = 1 / 3000;
 
@@ -14,7 +15,7 @@ const simFor = (id: string): EngineSim => new EngineSim(synthConfig(buildEngine(
 
 const run = (sim: EngineSim, seconds: number, onStep?: (t: number) => void): void => {
   for (let t = 0; t < seconds; t += DT) {
-    sim.step(DT);
+    sim.step(Seconds(DT));
     onStep?.(t);
   }
 };
@@ -84,7 +85,7 @@ describe.each(ENGINES.map((e) => [e.id, e] as const))('%s', (id, spec) => {
 });
 
 describe('with a torque table from the designer', () => {
-  const designed = (over: Partial<Design>): EngineSim => {
+  const designed = (over: DesignPatch): EngineSim => {
     const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
     return new EngineSim(synthConfig(buildEngine(designToSpec(d, evaluate(d)))).sim);
   };
@@ -214,7 +215,7 @@ describe('part throttle', () => {
 it('slow motion holds the requested speed regardless of the pedal', () => {
   const sim = simFor('i4');
   sim.startImmediately();
-  sim.lockedRpm = 40;
+  sim.lockedRpm = CrankRpm(40);
   sim.pedal = 1;
   run(sim, 3);
   expect(sim.rpm).toBeCloseTo(40, 0);
@@ -252,7 +253,7 @@ describe('the crank speed ripple follows the firing pulses', () => {
     let turned = 0;
     const steps: number[] = [];
     while (turned < 360 * 60) {
-      sim.step(dt);
+      sim.step(Seconds(dt));
       const moved = (sim.angle - previous + cycle) % cycle;
       previous = sim.angle;
       turned += moved;

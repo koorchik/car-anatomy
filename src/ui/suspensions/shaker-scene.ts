@@ -6,6 +6,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { Kilograms } from '../../shared/units.ts';
 import { QuarterSim } from '../../suspension/quarter.ts';
 import { SteppedSine } from '../../suspension/shaker.ts';
 import {
@@ -170,7 +171,7 @@ export class ShakerScene {
     if (!this.dirty && sameSetup(setup, this.setup) && this.curves) return this.curves.corner;
     let rc: ResolvedCorner;
     try {
-      rc = resolveCorner({ ...this.corner, unsprungKg: this.unsprungKg }, setup);
+      rc = resolveCorner({ ...this.corner, unsprungKg: Kilograms(this.unsprungKg) }, setup);
     } catch {
       return null;
     }

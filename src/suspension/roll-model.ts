@@ -10,10 +10,11 @@
 
 import type { Chassis } from './chassis.ts';
 import { newWheelSample } from './axle-tables.ts';
-import { G, springForce } from './forces.ts';
+import { G, type Metres, type MetresPerS2, type NewtonMetresPerRad } from '../shared/units.ts';
+import { springForce } from './forces.ts';
 
 /** Roll stiffness of each axle at design, N·m/rad, by parts. */
-export interface AxleRollStiffness { springs: number; bar: number; beam: number; total: number }
+export interface AxleRollStiffness { springs: NewtonMetresPerRad; bar: NewtonMetresPerRad; beam: NewtonMetresPerRad; total: NewtonMetresPerRad }
 
 /**
  * Roll stiffness of axle `k` at rest: the roll moment the suspension puts on the body per radian of body roll, with
@@ -23,16 +24,16 @@ export interface AxleRollStiffness { springs: number; bar: number; beam: number;
  */
 export function axleRollStiffness(chassis: Chassis, k: 0 | 1): AxleRollStiffness {
   const ax = chassis.axles[k];
-  const cL = chassis.corners[2 * k];
-  const cR = chassis.corners[2 * k + 1];
+  const cL = chassis.corners[2 * k]!;
+  const cR = chassis.corners[2 * k + 1]!;
   const L = newWheelSample();
   const R = newWheelSample();
   const bar = chassis.bars[k];
   const kb = chassis.beamTorsion[k];
   const moment = (phi: number): AxleRollStiffness => {
     ax.sample(-cL.y * phi, -cR.y * phi, L, R);
-    const fL = springForce(cL.spring, L.springLen);
-    const fR = springForce(cR.spring, R.springLen);
+    const fL = springForce(cL.spring, L.springLen as Metres);
+    const fR = springForce(cR.spring, R.springLen as Metres);
     // The third spring belongs with the springs; in roll its two terms cancel.
     const third = chassis.thirdRates[k] * (-cL.y * phi - cR.y * phi);
     const springL = fL * L.mrSpring + fR * R.mrSpringCross + third;
@@ -46,29 +47,29 @@ export function axleRollStiffness(chassis: Chassis, k: 0 | 1): AxleRollStiffness
     const springs = m(springL, springR);
     const b = m(barL, barR);
     const beam = m(beamL, beamR);
-    return { springs, bar: b, beam, total: springs + b + beam };
+    return { springs: springs as NewtonMetresPerRad, bar: b as NewtonMetresPerRad, beam: beam as NewtonMetresPerRad, total: (springs + b + beam) as NewtonMetresPerRad };
   };
   const h = 1e-4;
   const up = moment(h);
   const down = moment(-h);
   const d = (f: keyof AxleRollStiffness): number => -(up[f] - down[f]) / (2 * h);
-  return { springs: d('springs'), bar: d('bar'), beam: d('beam'), total: d('total') };
+  return { springs: d('springs') as NewtonMetresPerRad, bar: d('bar') as NewtonMetresPerRad, beam: d('beam') as NewtonMetresPerRad, total: d('total') as NewtonMetresPerRad };
 }
 
 /** The linear roll model of a chassis at design (see the header). */
 export interface RollModel {
   /** Roll stiffness of the front and rear axle's suspension, N·m/rad, and of its two tyres, k_t·t²/2. */
   stiffness: [AxleRollStiffness, AxleRollStiffness];
-  tyreStiffness: [number, number];
+  tyreStiffness: [NewtonMetresPerRad, NewtonMetresPerRad];
   /** Roll centre heights of the two axles at design, m. */
-  rollCentre: [number, number];
+  rollCentre: [Metres, Metres];
   /** Where each axle's wheel-centre force line crosses the centre line, m: the height the links take an unsprung
    *  mass's own side force to the body at (its wheel centre's height when the centre moves straight up, the roll
    *  centre's on a swing axle or a solid axle). */
-  wheelCentreLine: [number, number];
+  wheelCentreLine: [Metres, Metres];
   /** Height of the roll axis under the sprung centre of mass, and h′ = h_s − that, m. */
-  rollAxisM: number;
-  hPrimeM: number;
+  rollAxisM: Metres;
+  hPrimeM: Metres;
   /** Textbook roll gradient with the pendulum term, m_s·h′/(ΣK_φ − m_s·g·h′), rad per m/s². */
   textbookGradient: number;
   /** The body's roll over the road and each axle's suspension roll (the body over its wheels) per m/s², rad, with the
@@ -107,60 +108,60 @@ export function rollModel(chassis: Chassis): RollModel {
   for (const k of [0, 1] as const) {
     c.axles[k].sample(0, 0, L, R);
     rc.push(L.rcHeight);
-    hu.push((c.corners[2 * k].restWheelZM + c.corners[2 * k + 1].restWheelZM) / 2);
+    hu.push((c.corners[2 * k]!.restWheelZM + c.corners[2 * k + 1]!.restWheelZM) / 2);
     // The left wheel centre's sideways slope in roll (the other wheel opposite), from where it sits.
-    hwc.push(hu[k] + L.wheelY * (L.tanBetaWC - L.tanBetaWCCross));
-    kt.push(c.corners[2 * k].tyre.kt);
+    hwc.push(hu[k]! + L.wheelY * (L.tanBetaWC - L.tanBetaWCCross));
+    kt.push(c.corners[2 * k]!.tyre.kt);
   }
   const [xf, xr] = c.axleX;
-  const rollAxisM = rc[1] + ((rc[0] - rc[1]) * (s.cgX - xr)) / (xf - xr);
+  const rollAxisM = rc[1]! + ((rc[0]! - rc[1]!) * (s.cgX - xr)) / (xf - xr);
   const hs = s.cgHeightM;
   const hPrimeM = hs - rollAxisM;
   const K = [stiffness[0].total, stiffness[1].total];
-  const total = K[0] + K[1];
+  const total = K[0]! + K[1]!;
   // Two tracks per axle: between the contact points (the arms of the vertical forces, t_C) and between the wheel
   // centres (what a body roll moves the travels by, t_W); they differ by the static camber.
-  const mu = [0, 1].map((k) => 2 * c.corners[2 * k].unsprungKg);
-  const msAxle = [0, 1].map((k) => c.massKg * c.lateralShare[k] - mu[k]);
+  const mu = [0, 1].map((k) => 2 * c.corners[2 * k]!.unsprungKg);
+  const msAxle = [0, 1].map((k) => c.massKg * c.lateralShare[k]! - mu[k]!);
   const tC = [c.tracks[0], c.tracks[1]];
-  const tW = [0, 1].map((k) => c.corners[2 * k].y - c.corners[2 * k + 1].y);
+  const tW = [0, 1].map((k) => c.corners[2 * k]!.y - c.corners[2 * k + 1]!.y);
   // T_k = K_k·φ_s,k/t_W + A_k·a_y and φ_s,k = φ − e_k·T_k, so T_k = c_k·(K_k·φ/t_W + A_k·a_y).
-  const A = [0, 1].map((k) => (c.massKg * c.lateralShare[k] * rc[k]) / tC[k] - (mu[k] * (hwc[k] - hu[k])) / tW[k]);
-  const e = [0, 1].map((k) => 2 / (kt[k] * tW[k]));
-  const ck = [0, 1].map((k) => 1 / (1 + (e[k] * K[k]) / tW[k]));
-  const rho = [0, 1].map((k) => tW[k] / tC[k]);
+  const A = [0, 1].map((k) => (c.massKg * c.lateralShare[k]! * rc[k]!) / tC[k]! - (mu[k]! * (hwc[k]! - hu[k]!)) / tW[k]!);
+  const e = [0, 1].map((k) => 2 / (kt[k]! * tW[k]!));
+  const ck = [0, 1].map((k) => 1 / (1 + (e[k]! * K[k]!) / tW[k]!));
+  const rho = [0, 1].map((k) => tW[k]! / tC[k]!);
   let D = -s.massKg * G * hs;
-  let N = hs * c.massKg - mu[0] * (hs - hu[0]) - mu[1] * (hs - hu[1]);
+  let N = hs * c.massKg - mu[0]! * (hs - hu[0]!) - mu[1]! * (hs - hu[1]!);
   for (const k of [0, 1]) {
-    D += (tC[k] * ck[k] * K[k]) / tW[k] + msAxle[k] * G * rc[k] * rho[k] * (1 - (e[k] * ck[k] * K[k]) / tW[k]);
-    N += -tC[k] * ck[k] * A[k] + msAxle[k] * G * rc[k] * rho[k] * e[k] * ck[k] * A[k];
+    D += (tC[k]! * ck[k]! * K[k]!) / tW[k]! + msAxle[k]! * G * rc[k]! * rho[k]! * (1 - (e[k]! * ck[k]! * K[k]!) / tW[k]!);
+    N += -tC[k]! * ck[k]! * A[k]! + msAxle[k]! * G * rc[k]! * rho[k]! * e[k]! * ck[k]! * A[k]!;
   }
   const gradient = N / D;
-  const suspensionGradient = [0, 1].map((k) => gradient - e[k] * ck[k] * ((K[k] * gradient) / tW[k] + A[k])) as [number, number];
+  const suspensionGradient = [0, 1].map((k) => gradient - e[k]! * ck[k]! * ((K[k]! * gradient) / tW[k]! + A[k]!)) as [number, number];
   const transferPerAy = [0, 1].map((k) => {
-    const elastic = (K[k] * suspensionGradient[k]) / tW[k];
-    const geometric = (msAxle[k] * rc[k]) / tC[k];
-    const unsprung = mu[k] * (rc[k] / tC[k] - (hwc[k] - hu[k]) / tW[k]);
+    const elastic = (K[k]! * suspensionGradient[k]!) / tW[k]!;
+    const geometric = (msAxle[k]! * rc[k]!) / tC[k]!;
+    const unsprung = mu[k]! * (rc[k]! / tC[k]! - (hwc[k]! - hu[k]!) / tW[k]!);
     return { elastic, geometric, unsprung, total: elastic + geometric + unsprung };
   }) as [TransferTerms, TransferTerms];
   return {
     stiffness,
-    tyreStiffness: [(kt[0] * tW[0] ** 2) / 2, (kt[1] * tW[1] ** 2) / 2],
-    rollCentre: [rc[0], rc[1]],
-    wheelCentreLine: [hwc[0], hwc[1]],
-    rollAxisM,
-    hPrimeM,
+    tyreStiffness: [((kt[0]! * tW[0]! ** 2) / 2) as NewtonMetresPerRad, ((kt[1]! * tW[1]! ** 2) / 2) as NewtonMetresPerRad],
+    rollCentre: [rc[0]! as Metres, rc[1]! as Metres],
+    wheelCentreLine: [hwc[0]! as Metres, hwc[1]! as Metres],
+    rollAxisM: rollAxisM as Metres,
+    hPrimeM: hPrimeM as Metres,
     textbookGradient: (s.massKg * hPrimeM) / (total - s.massKg * G * hPrimeM),
     gradient,
     suspensionGradient,
     transferPerAy,
-    frontStiffnessShare: K[0] / total,
+    frontStiffnessShare: K[0]! / total,
   };
 }
 
 /** Lateral load transfer of both axles by Milliken's three terms at `ay` (linear at design, see rollModel).
  *  @source suspension/axle-roll-stiffness */
-export function millikenTransfer(chassis: Chassis, ay: number, model: RollModel = rollModel(chassis)): [TransferTerms, TransferTerms] {
+export function millikenTransfer(chassis: Chassis, ay: MetresPerS2, model: RollModel = rollModel(chassis)): [TransferTerms, TransferTerms] {
   return model.transferPerAy.map((t) => ({
     elastic: t.elastic * ay,
     geometric: t.geometric * ay,

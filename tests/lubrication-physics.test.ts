@@ -17,14 +17,16 @@ import type { WellPlace } from '../src/systems/sump.ts';
 import { simulateLap, type LapTrace } from '../src/vehicle/lap.ts';
 import { idealGearbox } from '../src/vehicle/powertrain.ts';
 import { coeffsFromDrag } from '../src/vehicle/road-load.ts';
-import { BarGauge, CrankRpm, Litres, Metres, MetresPerS2, Millimetres, RadPerS, SceneUnits, Seconds } from '../src/shared/units.ts';
-import { G, TYRES, type VehicleSpec } from '../src/vehicle/vehicle.ts';
+import {
+  BarGauge, CrankRpm, G, Kilograms, Litres, Metres, MetresPerS, MetresPerS2, Millimetres, NewtonMetres, RadPerS, SceneUnits, Seconds, SquareMetres,
+} from '../src/shared/units.ts';
+import { TYRES, type VehicleSpec } from '../src/vehicle/vehicle.ts';
 
 /** A lap that holds one speed and one acceleration throughout, for the steady-state checks. */
 function steadyTrace(rpm: number, ax: number, ay: number, av = 0): LapTrace {
   const track = testTrack();
-  const pt = idealGearbox({ torqueAt: () => 400, idleRpm: 800, redlineRpm: 6600, gears: 6, spread: 4.3, topSpeedMs: 70, tyreRadiusM: 0.33, efficiency: 0.85 });
-  const car: VehicleSpec = { name: 'x', massKg: 1500, roadLoad: coeffsFromDrag(1500, 0.7, 0.015), clA: 0, drive: 'rwd', drivenShare: 0.5, tyreRadiusM: 0.33, mount: { axis: 'longitudinal', front: 'forward', position: 'front' } };
+  const pt = idealGearbox({ torqueAt: () => NewtonMetres(400), idleRpm: CrankRpm(800), redlineRpm: CrankRpm(6600), gears: 6, spread: 4.3, topSpeedMs: MetresPerS(70), tyreRadiusM: Metres(0.33), efficiency: 0.85 });
+  const car: VehicleSpec = { name: 'x', massKg: Kilograms(1500), roadLoad: coeffsFromDrag(Kilograms(1500), SquareMetres(0.7), 0.015), clA: SquareMetres(0), drive: 'rwd', drivenShare: 0.5, tyreRadiusM: Metres(0.33), mount: { axis: 'longitudinal', front: 'forward', position: 'front' } };
   const lap = simulateLap(track, car, TYRES.street, pt);
   for (const [arr, v] of [[lap.axF, ax], [lap.ax, ax], [lap.ayF, ay], [lap.ay, ay], [lap.avF, av], [lap.av, av], [lap.rpm, rpm], [lap.throttle, 1]] as const) arr.fill(v);
   return lap;
@@ -129,7 +131,7 @@ describe('oil in circulation', () => {
   it('keeps every litre: pan, tank, heads, walls, accumulator and what stays in the galleries add up to the oil put in', () => {
     const trace = (() => {
       const car = sumpCarFor('v8-cross/camaro-ss-lt1')!.vehicle;
-      const pt = idealGearbox({ torqueAt: () => 600, idleRpm: 700, redlineRpm: 6600, gears: 6, spread: 4.3, topSpeedMs: 75, tyreRadiusM: 0.33, efficiency: 0.85 });
+      const pt = idealGearbox({ torqueAt: () => NewtonMetres(600), idleRpm: CrankRpm(700), redlineRpm: CrankRpm(6600), gears: 6, spread: 4.3, topSpeedMs: MetresPerS(75), tyreRadiusM: Metres(0.33), efficiency: 0.85 });
       return simulateLap(testTrack(), car, TYRES.slick, pt);
     })();
     for (const kind of ['wet', 'baffled', 'integrated-dry', 'dry'] as const) {
@@ -212,8 +214,8 @@ describe('the bearings', () => {
         if (engine.isRotary) continue;
         const spec = engine.spec;
         const oil = newOilState();
-        oilStep(oilParams(engine, systemsOf(spec)), { rpm: CrankRpm(spec.redlineRpm), tempC: T_OIL_TRACK, supply: 1, scavengeSupply: 1, running: true, live: true }, oil);
-        expect(oil.pressure / pressureNeed(CrankRpm(spec.redlineRpm), mainJournalRadius(Millimetres(spec.bore), Millimetres(spec.stroke))), id).toBeGreaterThan(1);
+        oilStep(oilParams(engine, systemsOf(spec)), { rpm: spec.redlineRpm, tempC: T_OIL_TRACK, supply: 1, scavengeSupply: 1, running: true, live: true }, oil);
+        expect(oil.pressure / pressureNeed(spec.redlineRpm, mainJournalRadius(spec.bore, spec.stroke)), id).toBeGreaterThan(1);
       }
     }
   });
@@ -223,7 +225,7 @@ describe('the bearings', () => {
     let wear = 0;
     for (let t = 0; t < 1; t += DT) {
       film.step(BarGauge(0), BarGauge(2), DT);
-      wear += wearRateAt(starvationLoad(6000, 1, { margin: 0, reserveLeft: film.left })) * DT;
+      wear += wearRateAt(starvationLoad(CrankRpm(6000), 1, { margin: 0, reserveLeft: film.left })) * DT;
     }
     expect(wear).toBeGreaterThan(0);
     expect(wear).toBeLessThan(0.03);

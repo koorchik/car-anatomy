@@ -6,9 +6,9 @@
 
 import type { Chassis } from './chassis.ts';
 import type { Compliance } from './free-car.ts';
-import { G } from './forces.ts';
 import { settle, type SteadyState } from './statics.ts';
 import { steadyLimit, type LimitTerms } from './steady-limit.ts';
+import { G, type Metres, type MetresPerS2, type Newtons } from '../shared/units.ts';
 import type { AxleTyres } from '../vehicle/car-tyre.ts';
 import { camberThrustN, inclinationOf, lateralPeakN } from '../vehicle/tyre.ts';
 
@@ -28,16 +28,16 @@ export const LIMIT_TERM_ORDER: readonly LimitTerm[] = ['slip', 'aligning', 'stee
 
 export interface LimitBreakdown {
   /** The sum of the peaks and the whole limit, m/s². */
-  peaks: number;
-  limit: number;
+  peaks: MetresPerS2;
+  limit: MetresPerS2;
   /** What each term adds, m/s²; with `peaks` they add up to `limit`. */
-  shares: Record<LimitTerm, number>;
+  shares: Record<LimitTerm, MetresPerS2>;
 }
 
 /** The most lateral acceleration at which each tyre at its own peak could still hold its axle's part of the car, m/s². */
-export function peaksLimit(chassis: Chassis, tyres: AxleTyres): number {
+export function peaksLimit(chassis: Chassis, tyres: AxleTyres): MetresPerS2 {
   const { corners, massKg, frontShare } = chassis;
-  const holds = (ay: number): boolean => {
+  const holds = (ay: MetresPerS2): boolean => {
     let s: SteadyState;
     try {
       s = settle(chassis, ay);
@@ -48,7 +48,7 @@ export function peaksLimit(chassis: Chassis, tyres: AxleTyres): number {
       const { set } = tyres[k];
       let peak = 0;
       for (const i of [2 * k, 2 * k + 1]) {
-        const fz = Math.max(0, s.fz[i]!);
+        const fz = Math.max(0, s.fz[i]!) as Newtons;
         const gamma = inclinationOf(corners[i]!.side, s.camberRoad[i]!);
         peak += lateralPeakN(set, fz, gamma) + camberThrustN(set, fz, gamma);
       }
@@ -58,23 +58,23 @@ export function peaksLimit(chassis: Chassis, tyres: AxleTyres): number {
   let lo = 0;
   let hi = 3 * G;
   while (hi - lo > 1e-3) {
-    const ay = (lo + hi) / 2;
+    const ay = ((lo + hi) / 2) as MetresPerS2;
     if (holds(ay)) lo = ay;
     else hi = ay;
   }
-  return lo;
+  return lo as MetresPerS2;
 }
 
 /** @source suspension/steady-limit */
-export function limitBreakdown(chassis: Chassis, options: { radiusM: number; tyres: AxleTyres; compliance: Compliance | null; speedingGPerS: number }): LimitBreakdown {
+export function limitBreakdown(chassis: Chassis, options: { radiusM: Metres; tyres: AxleTyres; compliance: Compliance | null; speedingGPerS: number }): LimitBreakdown {
   const peaks = peaksLimit(chassis, options.tyres);
-  const shares = {} as Record<LimitTerm, number>;
+  const shares = {} as Record<LimitTerm, MetresPerS2>;
   let before = peaks;
   LIMIT_TERM_ORDER.forEach((term, at) => {
     const on = (t: LimitTerm): boolean => LIMIT_TERM_ORDER.indexOf(t) <= at;
     const terms: LimitTerms = { aligning: on('aligning'), steers: on('steers'), pull: on('pull'), along: on('along') };
     const { ay } = steadyLimit(chassis, { ...options, terms, levelled: false, speedingGPerS: on('speeding') ? options.speedingGPerS : 0 });
-    shares[term] = ay - before;
+    shares[term] = (ay - before) as MetresPerS2;
     before = ay;
   });
   return { peaks, limit: before, shares };

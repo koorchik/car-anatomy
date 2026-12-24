@@ -12,6 +12,7 @@ import type { Design, PublishedFigures } from '../designer/design.ts';
 import type { Performance } from '../designer/physics.ts';
 import { DRIVELINE, lapPowertrain, testTrack } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
+import { CrankRpm, type Newtons, type Metres, type MetresPerS, type NewtonMetres } from '../shared/units.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapTrace } from '../vehicle/lap.ts';
@@ -33,14 +34,14 @@ export interface RealGear {
 
 /** A real gearbox as the lap drives it: the gear that pulls hardest at this speed, shifts that take no time.
  * @source vehicle/ideal-gearbox */
-export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: number) => number, idleRpm: number, redlineRpm: number, tyreRadiusM: number): Powertrain {
+export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: CrankRpm) => NewtonMetres, idleRpm: CrankRpm, redlineRpm: CrankRpm, tyreRadiusM: Metres): Powertrain {
   const launchRpm = Math.max(idleRpm * 1.5, LAUNCH_SHARE * redlineRpm);
   return {
     idleRpm,
     redlineRpm,
-    maxDrive(v: number, out: DriveSample): void {
+    maxDrive(v: MetresPerS, out: DriveSample): void {
       let best = -1;
-      let bestRpm = idleRpm;
+      let bestRpm: number = idleRpm;
       let bestGear = 1;
       for (let k = 0; k < gears.length; k++) {
         const g = gears[k]!;
@@ -48,7 +49,7 @@ export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: numb
         if (rpm > redlineRpm) continue;
         const engineRpm = k === 0 ? Math.max(rpm, launchRpm) : rpm;
         if (engineRpm < idleRpm) continue;
-        const force = (torqueAt(engineRpm) * g.overall * g.efficiency) / tyreRadiusM;
+        const force = (torqueAt(engineRpm as CrankRpm) * g.overall * g.efficiency) / tyreRadiusM;
         if (force > best) {
           best = force;
           bestRpm = engineRpm;
@@ -56,13 +57,13 @@ export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: numb
         }
       }
       if (best < 0) {
-        out.forceN = 0;
+        out.forceN = 0 as Newtons;
         out.rpm = redlineRpm;
         out.gear = gears.length;
         return;
       }
-      out.forceN = best;
-      out.rpm = bestRpm;
+      out.forceN = best as Newtons;
+      out.rpm = bestRpm as CrankRpm;
       out.gear = bestGear;
     },
   };
@@ -78,7 +79,7 @@ export function buildLapPowertrain(design: Design, published: PublishedFigures |
   if (box.kind === 'ideal') {
     return idealGearbox({
       torqueAt: torque.at,
-      idleRpm,
+      idleRpm: CrankRpm(idleRpm),
       redlineRpm: design.rpmLimit,
       gears: box.ideal.gears,
       spread: box.ideal.spread,
@@ -87,7 +88,7 @@ export function buildLapPowertrain(design: Design, published: PublishedFigures |
       efficiency: DRIVELINE.efficiency,
     });
   }
-  return ratioPowertrain(box.gears, torque.at, idleRpm, design.rpmLimit, vehicle.tyreRadiusM);
+  return ratioPowertrain(box.gears, torque.at, CrankRpm(idleRpm), design.rpmLimit, vehicle.tyreRadiusM);
 }
 
 /** The canonical lap of the build's car on its tyres. L2 needs the car's record for its weight transfer, and the donor's

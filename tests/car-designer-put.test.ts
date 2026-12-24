@@ -16,6 +16,7 @@ import { decodeGearboxDesign } from '../src/gearbox-designer/codec.ts';
 import { editGearboxDesign } from '../src/gearbox-designer/edit.ts';
 import { designFromRecord, withGearboxType } from '../src/gearbox-designer/presets.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
+import { Kilograms, Millimetres } from '../src/shared/units.ts';
 import { catalogueEntry, CHASSIS_CATALOGUE } from '../src/suspension-designer/catalogue.ts';
 import { decodeChassis } from '../src/suspension-designer/codec.ts';
 import { axleOf } from '../src/suspension-designer/design.ts';
@@ -83,7 +84,7 @@ describe('a unit put back from its designer', () => {
     const gearbox = put(made, { gearbox: editGearboxDesign(units.gearbox.gearbox, { shiftForceN: 300 }) });
     expect(gearbox.p.gearboxKind).toBe('design');
     expect(gearbox.note).toBe('В авто стоїть коробка з конструктора.');
-    const suspension = put(made, { suspension: editChassis(units.suspension.suspension, { barMmF: 27 }) });
+    const suspension = put(made, { suspension: editChassis(units.suspension.suspension, { barMmF: Millimetres(27) }) });
     expect(suspension.p.build.suspension && 'design' in suspension.p.build.suspension).toBe(true);
     expect(suspension.note).toBe('В авто стоїть підвіска з конструктора.');
   });
@@ -91,8 +92,8 @@ describe('a unit put back from its designer', () => {
   it('brings the tyres it was tried on, and the note names what stays with the car', () => {
     const made = factoryBuild('civic-type-r-fk8');
     const units = opened(evaluateBuild(made));
-    const wide = { tyreWidthMmF: 305, tyreWidthMmR: 305, tyreAspectF: 30, tyreAspectR: 30, tyre: 'slick' as const };
-    const slicks = editChassis(units.suspension.suspension, { ...wide, massKg: 1000 });
+    const wide = { tyreWidthMmF: Millimetres(305), tyreWidthMmR: Millimetres(305), tyreAspectF: 30, tyreAspectR: 30, tyre: 'slick' as const };
+    const slicks = editChassis(units.suspension.suspension, { ...wide, massKg: Kilograms(1000) });
     const { p, note } = put(made, { suspension: slicks });
     expect(p.build.tyre).toEqual({ id: 'slick', size: '305/30 R20' });
     expect(p.car.tyre).toMatchObject({ id: 'slick', size: '305/30 R20' });
@@ -106,7 +107,7 @@ describe('a unit put back from its designer', () => {
     // Only the tyres changed: the suspension is the catalogue's, and the note still says whose the tyres are.
     expect(alike.p.build.suspension).toBeNull();
     expect(alike.note).toContain('Шини взято з конструктора: 305/30 R20, сліки.');
-    expect(put(alike.p.build, { suspension: editChassis(units.suspension.suspension, { ...wide, barMmF: 27 }) }).note).toBe('В авто стоїть підвіска з конструктора.');
+    expect(put(alike.p.build, { suspension: editChassis(units.suspension.suspension, { ...wide, barMmF: Millimetres(27) }) }).note).toBe('В авто стоїть підвіска з конструктора.');
     const box = put(made, { gearbox: editGearboxDesign(units.gearbox.gearbox, { tyre: 'semi', massKg: 1000 }) });
     expect(box.p.build.tyre?.id).toBe('semi');
     expect(box.note).toMatch(/Авто лишило своє: маса: .* кг, а не 1\s000 кг/);

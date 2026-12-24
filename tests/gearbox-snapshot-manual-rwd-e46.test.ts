@@ -12,6 +12,7 @@ import { layshaftSpec, type LayshaftDesc } from '../src/drivetrain/layouts/laysh
 import { factorySetup, setupDesc, speedRatios } from '../src/drivetrain/layouts/layshaft-setup.ts';
 import { roadSpeedKmh, shiftDrops } from '../src/drivetrain/table-figures.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { CrankRpm } from '../src/shared/units.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 
 const record = gearboxById('manual-rwd/bmw-m3-e46')!;
@@ -37,7 +38,7 @@ describe('the gearbox variant manual-rwd/bmw-m3-e46', () => {
       gears: box.spec.gears.map((g) => ({ id: g.id, member: g.member, teeth: g.teeth, module: g.module, helix: round(g.helix, 3), z: round(g.z, 2), faceWidth: g.faceWidth })),
       sleeves: box.spec.sleeves,
       states: box.states.map((s) => ({ name: s.name, ratio: s.ratio === null ? null : round(s.ratio), closed: s.closed, meshPower: s.meshLoads?.map((m) => round(m.power, 3)) ?? null })),
-      table: ratios.map((r) => ({ ratio: round(r), per1000: round(roadSpeedKmh(1000, r, finalDrive, radius), 2), atRedline: round(roadSpeedKmh(redline, r, finalDrive, radius), 1) })),
+      table: ratios.map((r) => ({ ratio: round(r), per1000: round(roadSpeedKmh(CrankRpm(1000), r, finalDrive, radius), 2), atRedline: round(roadSpeedKmh(redline, r, finalDrive, radius), 1) })),
       drops: shiftDrops(ratios, redline).map((d) => round(d.after, 1)),
       finalDrive,
       amt: record.amt,

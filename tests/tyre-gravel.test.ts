@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { brakeChassis, chassisCars } from '../src/data/brake-stops.ts';
-import { G, KmPerH, kmhToMps } from '../src/shared/units.ts';
+import { G, KmPerH, kmhToMps, Metres, MetresPerS, Newtons, Radians, Seconds, WheelRadPerS } from '../src/shared/units.ts';
 import { antiLockLonger, brakingDistance } from '../src/suspension/brake-turn.ts';
 import { ROAD_SURFACE_IDS, SURFACE_IDS, SURFACE_MU, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
 import { newTyreForces, newTyreState, stepTyre, tyreAt, type TyreForces } from '../src/vehicle/tyre.ts';
@@ -40,11 +40,11 @@ describe('a stop on gravel', () => {
 });
 
 describe('the plough', () => {
-  const tyre = tyreAt('street', 4000);
+  const tyre = tyreAt('street', Newtons(4000));
   const at = (slip: number, plough?: number, surfaceMu: number = SURFACE_MU.gravel): TyreForces => {
     const state = newTyreState();
     const out = newTyreForces();
-    for (let i = 0; i < 3000; i++) stepTyre(tyre, 'left', state, (20 * (1 + slip)) / 0.33, 0.33, 20, 1, 4000, 0, surfaceMu, 0.001, out, plough);
+    for (let i = 0; i < 3000; i++) stepTyre(tyre, 'left', state, WheelRadPerS((20 * (1 + slip)) / 0.33), Metres(0.33), MetresPerS(20), MetresPerS(1), Newtons(4000), Radians(0), surfaceMu, Seconds(0.001), out, plough);
     return out;
   };
 
@@ -71,9 +71,9 @@ describe('the plough', () => {
   it('hands the wheel step the slope of the force it adds', () => {
     const k = SURFACE_PLOUGH.gravel;
     const force = (omega: number): TyreForces => {
-      const state = { ux: -0.01, uy: 0 };
+      const state = { ux: Metres(-0.01), uy: Metres(0) };
       const out = newTyreForces();
-      stepTyre(tyre, 'left', state, omega, 0.33, 20, 0, 4000, 0, SURFACE_MU.gravel, 0.001, out, k);
+      stepTyre(tyre, 'left', state, WheelRadPerS(omega), Metres(0.33), MetresPerS(20), MetresPerS(0), Newtons(4000), Radians(0), SURFACE_MU.gravel, Seconds(0.001), out, k);
       return out;
     };
     const d = 1e-4;

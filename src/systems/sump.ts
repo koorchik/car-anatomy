@@ -5,7 +5,7 @@
 
 import type { Engine } from '../engine/kinematics.ts';
 import { systemsOf, type SumpKind, type SystemsSpec } from '../engine/systems-spec.ts';
-import { Litres, Millimetres, SCENE_PER_MM, SceneUnits } from '../shared/units.ts';
+import { type Litres, type Millimetres, SCENE_PER_MM, SceneUnits } from '../shared/units.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { fixedOilL } from './oil-capacity.ts';
 import { fourStrokeLitres } from './size.ts';
@@ -133,16 +133,16 @@ function wankelShape(engine: Engine, kind: SumpKind): PanShape {
   const top = -tall - 0.02;
   const depth = R * 0.55;
   const halfW = R * 1.32 * 0.9;
-  const bottom = SceneUnits(top - depth);
+  const bottom = (top - depth) as SceneUnits;
   const rect = { x0: -halfW, x1: halfW, z0: -ends, z1: ends };
-  const yFull = SceneUnits(bottom + depth * 0.45);
+  const yFull = (bottom + depth * 0.45) as SceneUnits;
   return {
     halfW, top, lip: 0.02, bottom, depth, zMin: -ends, zMax: ends, round: R * 0.12, flat: false,
     kind, place: 'middle', yFull, yShelf: bottom, yFloor: bottom, well: rect, box: null,
-    panOilL: Litres(2 * halfW * 2 * ends * (yFull - bottom)),
-    pickup: { x: SceneUnits(0), z: SceneUnits(ends * 0.56), y: SceneUnits(bottom + depth * 0.12 - PICKUP_BELL / 2), radius: SceneUnits(0.2 * R), bell: PICKUP_BELL, tube: SceneUnits(0.03) },
+    panOilL: (2 * halfW * 2 * ends * (yFull - bottom)) as Litres,
+    pickup: { x: 0 as SceneUnits, z: (ends * 0.56) as SceneUnits, y: (bottom + depth * 0.12 - PICKUP_BELL / 2) as SceneUnits, radius: (0.2 * R) as SceneUnits, bell: PICKUP_BELL, tube: 0.03 as SceneUnits },
     scavenge: [],
-    crankHeightMm: Millimetres(Number.NaN),
+    crankHeightMm: Number.NaN as Millimetres,
   };
 }
 
@@ -163,17 +163,17 @@ export function panShape(engine: Engine, systems: SystemsSpec, o: PanOptions = {
   const zMin = zMid - length * 0.48;
   const zMax = zMid + length * 0.48;
   // Counterweight orbit as safeCounterweight draws it, less the clearance; at least a fifth of a bore under the flange.
-  const yFull = SceneUnits(Math.min(-(r + 0.3 * b) - FULL_CLEARANCE, top - 0.2 * b));
+  const yFull = Math.min(-(r + 0.3 * b) - FULL_CLEARANCE, top - 0.2 * b) as SceneUnits;
   const litres = fourStrokeLitres(engine);
   const oilL = o.oilL ?? systems.oilL;
-  const panOilL = Litres(Math.max(0.3, oilL - fixedOilL(litres)));
+  const panOilL = Math.max(0.3, oilL - fixedOilL(litres)) as Litres;
   const place = o.place ?? systems.well?.place ?? 'middle';
   const W = 2 * halfW;
   const L = zMax - zMin;
   const base = { halfW, top, lip: b * 0.08, zMin, zMax, round: b * 0.12, flat, kind, place, panOilL };
 
   if (dry) {
-    const yFloor = SceneUnits(yFull - DRY_FLOOR);
+    const yFloor = (yFull - DRY_FLOOR) as SceneUnits;
     const rect = { x0: -halfW, x1: halfW, z0: zMin, z1: zMax };
     return {
       ...base,
@@ -186,7 +186,7 @@ export function panShape(engine: Engine, systems: SystemsSpec, o: PanOptions = {
       box: null,
       pickup: null,
       scavenge: [0.15, 0.5, 0.85].map((share) => ({ x: 0, z: zMin + share * L })),
-      crankHeightMm: Millimetres(-yFloor / SCENE_PER_MM),
+      crankHeightMm: (-yFloor / SCENE_PER_MM) as Millimetres,
     };
   }
 
@@ -222,8 +222,8 @@ export function panShape(engine: Engine, systems: SystemsSpec, o: PanOptions = {
   if (depthAt(share) < shallow) share = Math.min(share, Math.max(WELL_LEAST_SHARE, (panOilL - area * shelfOil) / (area * (shallow - shelfOil))));
   const well = wellRect(share);
   const hWell = Math.max(0.6 * b, depthAt(share));
-  const yShelf = SceneUnits(yFull - shelfOil);
-  const yFloor = SceneUnits(yFull - hWell);
+  const yShelf = (yFull - shelfOil) as SceneUnits;
+  const yFloor = (yFull - hWell) as SceneUnits;
   const cx = (well.x0 + well.x1) / 2;
   const cz = (well.z0 + well.z1) / 2;
   const track = kind === 'baffled' || kind === 'integrated-dry';
@@ -247,15 +247,15 @@ export function panShape(engine: Engine, systems: SystemsSpec, o: PanOptions = {
     well,
     box,
     pickup: {
-      x: SceneUnits(cx),
-      z: SceneUnits(cz),
-      y: SceneUnits(yFloor + PICKUP_GAP),
-      radius: SceneUnits(Math.min(45, Math.max(25, 0.35 * bore)) * SCENE_PER_MM),
+      x: cx as SceneUnits,
+      z: cz as SceneUnits,
+      y: (yFloor + PICKUP_GAP) as SceneUnits,
+      radius: (Math.min(45, Math.max(25, 0.35 * bore)) * SCENE_PER_MM) as SceneUnits,
       bell: PICKUP_BELL,
-      tube: SceneUnits(Math.min(28, Math.max(16, 0.2 * bore)) * SCENE_PER_MM),
+      tube: (Math.min(28, Math.max(16, 0.2 * bore)) * SCENE_PER_MM) as SceneUnits,
     },
     scavenge: [],
-    crankHeightMm: Millimetres(-yFloor / SCENE_PER_MM),
+    crankHeightMm: (-yFloor / SCENE_PER_MM) as Millimetres,
   };
 }
 
@@ -272,7 +272,7 @@ export const TANK_ASPECT = 2.5;
 
 /** Radius and height of a dry sump's tank, scene units, from the litres it holds. */
 export function tankSize(engine: Engine, oilL: number): { radius: number; height: number; litres: Litres } {
-  const litres = Litres(TANK_ROOM * Math.max(0.5, oilL - fixedOilL(fourStrokeLitres(engine))));
+  const litres = (TANK_ROOM * Math.max(0.5, oilL - fixedOilL(fourStrokeLitres(engine)))) as Litres;
   const radius = Math.cbrt(litres / (TANK_ASPECT * Math.PI));
   return { radius, height: TANK_ASPECT * radius, litres };
 }

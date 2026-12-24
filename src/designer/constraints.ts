@@ -1,8 +1,8 @@
 // Which values a parameter may take, given all the others. These are the limits of geometry:
 // past them the parts would physically occupy the same space. Poor engineering is allowed and diagnosed later.
 
-import { DEG } from '../engine/kinematics.ts';
 import { t } from '../i18n/t.ts';
+import { CrankDegrees, type CrankNm, CrankRpm, MetricHp, Millimetres, type Plain, RAD_PER_DEG, Seconds } from '../shared/units.ts';
 import { crankForPreset } from './crank.ts';
 import { DEFAULT_DESIGN, valveSplit, type Design, type DesignLayout, type PublishedFigures } from './design.ts';
 import { COOLINGS, FUEL_SYSTEMS, IGNITIONS, OIL_COOLERS, OIL_PUMP_DRIVES, SUMP_KINDS } from '../engine/systems-spec.ts';
@@ -26,18 +26,18 @@ export const PISTON_CROWN = 0.42;
 const SKIRT_CLEARANCE = 4;
 
 /** Shortest rod that lets the piston skirt clear a counterweight of minimum size. @source engines/rod-ratio */
-export const minRodLength = (bore: number, stroke: number): number => {
+export const minRodLength = (bore: Millimetres, stroke: Millimetres): Millimetres => {
   const r = stroke / 2;
   const minimumWeight = r + bore * 0.12;
-  return Math.ceil(r + PISTON_SKIRT * bore + minimumWeight + SKIRT_CLEARANCE);
+  return Millimetres(Math.ceil(r + PISTON_SKIRT * bore + minimumWeight + SKIRT_CLEARANCE));
 };
 
 /** Largest counterweight radius that clears the skirt, in mm. Used when drawing the crank. @source engines/rod-ratio */
-export const safeCounterweight = (bore: number, stroke: number, rodLength: number): number => {
+export const safeCounterweight = (bore: Millimetres, stroke: Millimetres, rodLength: Millimetres): Millimetres => {
   const r = stroke / 2;
   const roomy = r + bore * 0.3;
   const available = rodLength - r - PISTON_SKIRT * bore - SKIRT_CLEARANCE;
-  return Math.max(r + bore * 0.08, Math.min(roomy, available));
+  return Millimetres(Math.max(r + bore * 0.08, Math.min(roomy, available)));
 };
 
 /** Crank centre to deck, mm. Mirrors kinematics: rod, throw, crown and head gasket. */
@@ -47,7 +47,7 @@ const deckHeight = (d: Design): number => d.rodLength + d.stroke / 2 + d.stroke 
 const minVeeAngle = (d: Design): number => {
   const headHalf = d.bore * 0.6;
   const ratio = Math.min(0.98, (headHalf * 1.15) / deckHeight(d));
-  return Math.ceil((2 * Math.asin(ratio)) / DEG);
+  return Math.ceil((2 * Math.asin(ratio)) / RAD_PER_DEG);
 };
 
 /** @source engines/head-packing */
@@ -71,7 +71,7 @@ const valveShares = (d: Design): { intake: number; exhaust: number; sum: number 
  * chamber between the epitrochoid and the envelope of its rotor, per e² of rotor width, against the 3√3·R·e it sweeps.
  * @source engines/rotary-geometry
  */
-export const idealRotaryCompression = (rotorR: number, rotorE: number): number => {
+export const idealRotaryCompression = (rotorR: Millimetres, rotorE: Millimetres): number => {
   const k = rotorR / rotorE;
   const lean = Math.asin(Math.min(1, 3 / k));
   const least = Math.PI / 3 + k * (2 * Math.cos(lean) - 1.5 * Math.sqrt(3)) + ((2 * k * k) / 9 + 4) * lean;
@@ -79,7 +79,7 @@ export const idealRotaryCompression = (rotorR: number, rotorE: number): number =
 };
 
 /** The flame needs a recess in the flank to pass the housing's waist: at least a third of the smallest chamber [estimate]. @source engines/rotary-geometry */
-const maxRotaryCompression = (rotorR: number, rotorE: number): number => Math.floor((1 + (idealRotaryCompression(rotorR, rotorE) - 1) * 0.75) * 10) / 10;
+const maxRotaryCompression = (rotorR: number, rotorE: number): number => Math.floor((1 + (idealRotaryCompression(Millimetres(rotorR), Millimetres(rotorE)) - 1) * 0.75) * 10) / 10;
 
 /** @source engines/design-bounds */
 const CYLINDER_CHOICES: Record<DesignLayout, number[]> = {
@@ -263,8 +263,8 @@ const ORDERED_KEYS: NumericKey[] = [
 ];
 
 /** Brings any design, however it arose, to a state that can be built. Pure and idempotent. @source engines/design-bounds */
-export function resolveDesign(input: Design): Design {
-  const d: Design = { ...input };
+export function resolveDesign(input: Plain<Design>): Design {
+  const d = { ...input } as Design;
   // Designs arrive in links, so nothing about them can be taken on trust.
   for (const [key, allowed] of Object.entries(ALLOWED)) {
     const target = d as unknown as Record<string, unknown>;
@@ -301,7 +301,7 @@ export function resolveDesign(input: Design): Design {
   if (d.throws.length !== d.cylinders && d.crankPreset === 'custom') d.crankPreset = 'even';
   d.throws = crankForPreset(d, d.crankPreset).map((t) => {
     const pin = Number.isFinite(t?.pin) ? t.pin : 0;
-    return { pin: ((pin % 360) + 360) % 360, turn: t?.turn ? 1 : 0 };
+    return { pin: CrankDegrees(((pin % 360) + 360) % 360), turn: t?.turn ? 1 : 0 };
   });
   return d;
 }
@@ -313,9 +313,9 @@ function resolveExhaustTables(d: Design): void {
   const rotary = d.layout === 'rotary';
   if (rotary || !finiteList(d.headerLengths, d.cylinders)) d.headerLengths = null;
   if (d.headerLengths) {
-    d.headerLengths = d.headerLengths.map((v) => clamp(v, 100, 1600));
+    d.headerLengths = d.headerLengths.map((v) => clamp(v, 100, 1600)) as Millimetres[];
     // The model tunes to the average pipe.
-    d.headerLength = Math.round(d.headerLengths.reduce((a, b) => a + b, 0) / d.headerLengths.length);
+    d.headerLength = Millimetres(Math.round(d.headerLengths.reduce((a, b) => a + b, 0) / d.headerLengths.length));
   }
   if (rotary || !finiteList(d.collectorOf, d.cylinders) || d.collectorOf.some((g) => !Number.isInteger(g) || g < 0 || g > 3)) d.collectorOf = null;
   // Collector numbers run without gaps, so the pan table lines up with them.
@@ -339,8 +339,8 @@ function resolveIdentity(d: Design): void {
   const f = d.factory;
   if (f && typeof f === 'object') {
     d.factory = {
-      idleRpm: clamp(f.idleRpm, 300, 3000),
-      revTimeS: clamp(f.revTimeS, 0.2, 10),
+      idleRpm: CrankRpm(clamp(f.idleRpm, 300, 3000)),
+      revTimeS: Seconds(clamp(f.revTimeS, 0.2, 10)),
       rough: clamp(f.rough, 0, 1),
       trim: clamp(f.trim, 0.02, 3),
       published: resolvePublished(f.published),
@@ -358,10 +358,10 @@ function resolvePublished(p: unknown): PublishedFigures | null {
   if (!finite(raw.powerHp) || raw.powerHp <= 0) return null;
   const optional = (v: unknown, lo: number, hi: number): number | null => (finite(v) && v > 0 ? clamp(v, lo, hi) : null);
   return {
-    powerHp: clamp(raw.powerHp, 1, 3000),
-    powerRpm: optional(raw.powerRpm, 300, 25000),
-    torqueNm: optional(raw.torqueNm, 1, 6000),
-    torqueRpm: optional(raw.torqueRpm, 300, 25000),
+    powerHp: MetricHp(clamp(raw.powerHp, 1, 3000)),
+    powerRpm: optional(raw.powerRpm, 300, 25000) as CrankRpm | null,
+    torqueNm: optional(raw.torqueNm, 1, 6000) as CrankNm | null,
+    torqueRpm: optional(raw.torqueRpm, 300, 25000) as CrankRpm | null,
   };
 }
 

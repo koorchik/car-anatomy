@@ -46,6 +46,8 @@
 // after a flight across a tenth of the gap (LASH_KNOCK_TRAVEL), and with the wheel's angle carried on by its speed
 // over the step, since an anchor moves only after it.
 
+import type { State } from '../shared/state.ts';
+import type { Joules, NewtonMetres, Radians, RadPerS, Seconds } from '../shared/units.ts';
 import { DOG, type DrivetrainCore, FRICTION, ONEWAY, SYNCHRO, VARIATOR } from './core.ts';
 import { converterTorques, newConverterPoint, type ConverterPoint } from './converter.ts';
 import { BELL_HOUSING_C, DISC_COOLING_S, LOCK_SLIP, SPIN_LOSS_FADE, SYNC_WINDOW, stribeckMu, stribeckSlope } from './elements.ts';
@@ -81,7 +83,7 @@ export interface DrivetrainEvent {
   /** 'knock': a dog clutch closed with a speed difference; the energy went into the impact. */
   kind: 'knock';
   element: number;
-  energyJ: number;
+  energyJ: Joules;
 }
 
 export class DrivetrainSolver {
@@ -119,21 +121,21 @@ export class DrivetrainSolver {
   /** Position in each spring's backlash, θ_b, rad, within ±α (CoreSprings.lash); 0 for a spring without one. */
   readonly backlash: Float64Array;
   /** Energy of the backlash impacts since the reader last took it, J, and their number; the reader sets both to 0. */
-  lashEnergy = 0;
+  lashEnergy = 0 as Joules;
   lashHits = 0;
   /** Energy the spin loss and the torque-proportional losses have taken, J, cumulative. */
-  lossEnergy = 0;
+  lossEnergy = 0 as Joules;
   /** The converter at the start of the last step (core.converter), torques and speed ratio. */
   readonly converter: ConverterPoint = newConverterPoint();
   /** Energy the converter has turned into heat, J, cumulative. */
-  converterEnergy = 0;
+  converterEnergy = 0 as Joules;
   /** A variator's pulley ratio i = ω_a/ω_b and its rate di/dt, 1/s, written by the caller; unused for other elements. */
   readonly ratio: Float64Array;
   readonly ratioRate: Float64Array;
   /** Events of the last steps; the reader empties it. */
   events: DrivetrainEvent[] = [];
   /** Simulated time, s. */
-  time = 0;
+  time = 0 as Seconds;
 
   // Scratch, sized once.
   private readonly A: Float64Array;
@@ -265,31 +267,31 @@ export class DrivetrainSolver {
   }
 
   /** Speed of a member, rad/s. */
-  memberSpeed(i: number): number {
-    return this.dotRow(this.core.P, i, this.phiDot);
+  memberSpeed(i: number): RadPerS {
+    return this.dotRow(this.core.P, i, this.phiDot) as RadPerS;
   }
 
   /** Angle of a member, unwrapped, rad. */
-  memberAngle(i: number): number {
-    return this.dotRow(this.core.P, i, this.phi);
+  memberAngle(i: number): Radians {
+    return this.dotRow(this.core.P, i, this.phi) as Radians;
   }
 
   /** Twist of a spring, rad: member a against member b or the anchor. */
-  springTwist(j: number): number {
+  springTwist(j: number): Radians {
     const slot = this.core.springs.anchor[j]!;
-    return this.dotRow(this.core.springs.rows, j, this.phi) - (slot >= 0 ? this.anchorAngle[slot]! : 0);
+    return (this.dotRow(this.core.springs.rows, j, this.phi) - (slot >= 0 ? this.anchorAngle[slot]! : 0)) as Radians;
   }
 
   /** Twist rate of a spring, rad/s. */
-  springRate(j: number): number {
+  springRate(j: number): RadPerS {
     const slot = this.core.springs.anchor[j]!;
-    return this.dotRow(this.core.springs.rows, j, this.phiDot) - (slot >= 0 ? this.anchorSpeed[slot]! : 0);
+    return (this.dotRow(this.core.springs.rows, j, this.phiDot) - (slot >= 0 ? this.anchorSpeed[slot]! : 0)) as RadPerS;
   }
 
   /** Torque a spring puts on its member b (what it passes on) in the present state, N·m; none while its backlash is open. */
-  springTorque(j: number): number {
+  springTorque(j: number): NewtonMetres {
     const { springs } = this.core;
-    return this.engaged[j]! * (springs.stiffness[j]! * (this.springTwist(j) - this.backlash[j]!) + springs.damping[j]! * this.springRate(j));
+    return (this.engaged[j]! * (springs.stiffness[j]! * (this.springTwist(j) - this.backlash[j]!) + springs.damping[j]! * this.springRate(j))) as NewtonMetres;
   }
 
   /** Whether a spring's backlash is closed this step (always for a spring without one). */
@@ -344,7 +346,7 @@ export class DrivetrainSolver {
         // Closing toward the edge after a flight: the impact, at the twist's rate.
         const travel = b > 0 ? a - this.lashLow[j]! : this.lashHigh[j]! + a;
         if (rate * b > 0 && travel >= LASH_KNOCK_TRAVEL * 2 * a) {
-          this.lashEnergy += (this.lashInertia[j]! * rate * rate) / 2;
+          this.lashEnergy = (this.lashEnergy + (this.lashInertia[j]! * rate * rate) / 2) as Joules;
           this.lashHits++;
         }
         this.lashLow[j] = this.lashHigh[j] = b;
@@ -357,77 +359,46 @@ export class DrivetrainSolver {
   }
 
   /** Kinetic energy of the whole drivetrain, J. */
-  kineticEnergy(): number {
+  kineticEnergy(): Joules {
     const { n, mass } = this.core;
     let e = 0;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) e += this.phiDot[r]! * mass[r * n + c]! * this.phiDot[c]!;
-    return e / 2;
-  }
-
-  /** Numbers in a snapshot (snapshot, restore). */
-  snapshotSize(): number {
-    const { n } = this.core;
-    return 2 * n + 10 * this.core.elements.ids.length + 2 * this.core.members.length + 2 + this.backlash.length;
+    return (e / 2) as Joules;
   }
 
   /**
-   * Flat state for the hand-over between the audio thread and the main-thread copy: angles and speeds, every element's
-   * command, state, slip, torque, direction, heat and temperature, the members' outside torques and speed holds, the
-   * time and the loss counter. The anchors are the caller's; the rest is rebuilt on every step.
+   * For the hand-over between the audio thread and the main-thread copy, a solver of the same core. The anchors are the
+   * caller's; the rest is rebuilt on every step.
    */
-  snapshot(out: Float64Array, offset: number): void {
-    let o = offset;
-    const put = (a: ArrayLike<number>) => {
-      for (let i = 0; i < a.length; i++) out[o++] = a[i]!;
-    };
-    put(this.phi);
-    put(this.phiDot);
-    put(this.command);
-    put(this.state);
-    put(this.slip);
-    put(this.torque);
-    put(this.slipDir);
-    put(this.crossed);
-    put(this.energy);
-    put(this.temperature);
-    put(this.memberTorque);
-    put(this.drive);
-    put(this.ratio);
-    put(this.ratioRate);
-    out[o++] = this.time;
-    out[o++] = this.lossEnergy;
-    put(this.backlash);
-  }
-
-  /** Takes the state of snapshot() back, from a solver of the same core. */
-  restore(from: Float64Array, offset: number): void {
-    let o = offset;
-    const take = (a: { length: number; [i: number]: number }) => {
-      for (let i = 0; i < a.length; i++) a[i] = from[o++]!;
-    };
-    take(this.phi);
-    take(this.phiDot);
-    take(this.command);
-    take(this.state);
-    take(this.slip);
-    take(this.torque);
-    take(this.slipDir);
-    take(this.crossed);
-    take(this.energy);
-    take(this.temperature);
-    take(this.memberTorque);
-    take(this.drive);
-    take(this.ratio);
-    take(this.ratioRate);
+  carry(state: State): void {
+    state.array(this.phi);
+    state.array(this.phiDot);
+    state.array(this.command);
+    state.array(this.state);
+    state.array(this.slip);
+    state.array(this.torque);
+    state.array(this.slipDir);
+    state.array(this.crossed);
+    state.array(this.energy);
+    state.array(this.temperature);
+    state.array(this.memberTorque);
+    state.array(this.drive);
+    state.array(this.ratio);
+    state.array(this.ratioRate);
+    this.time = state.num(this.time);
+    this.lossEnergy = state.num(this.lossEnergy);
+    this.converterEnergy = state.num(this.converterEnergy);
+    // The controls of a car with a converter read these two of the last step before the next works them out anew.
+    this.converter.turbine = state.num(this.converter.turbine);
+    this.converter.tr = state.num(this.converter.tr);
+    state.array(this.backlash);
+    if (!state.reading) return;
     this.updateVariators();
-    this.time = from[o++]!;
-    this.lossEnergy = from[o++]!;
-    take(this.backlash);
     this.lashLow.set(this.backlash);
     this.lashHigh.set(this.backlash);
     // Contact is decided afresh at the next step from where each gap stands.
     this.engaged.fill(1);
-    this.lashEnergy = 0;
+    this.lashEnergy = 0 as Joules;
     this.lashHits = 0;
     this.events = [];
   }
@@ -440,7 +411,7 @@ export class DrivetrainSolver {
   }
 
   /** @source gearboxes/friction-lock */
-  step(h: number): void {
+  step(h: Seconds): void {
     const { core } = this;
     const E = core.elements;
     const ne = E.ids.length;
@@ -461,7 +432,7 @@ export class DrivetrainSolver {
       const dw = this.dotRow(this.elRows, e, this.phiDot);
       const was = this.state[e]!;
       let c: number;
-      switch (E.kind[e]) {
+      switch (E.kind[e]!) {
         case FRICTION:
         case VARIATOR:
           c = cmd <= 0 ? OPEN : was === LOCKED || Math.abs(dw) < LOCK_SLIP || crossed[e] ? LOCKED : SLIP;
@@ -485,7 +456,7 @@ export class DrivetrainSolver {
 
     // The converter at the step's speeds: its torques and slopes for the passes below and the losses' source.
     const cv = core.converter;
-    if (cv.pump >= 0) converterTorques(this.dotRow(core.P, cv.pump, this.phiDot), this.dotRow(core.P, cv.turbine, this.phiDot), cv.kStall, this.converter);
+    if (cv.pump >= 0) converterTorques(this.dotRow(core.P, cv.pump, this.phiDot) as RadPerS, this.dotRow(core.P, cv.turbine, this.phiDot) as RadPerS, cv.kStall, this.converter);
 
     // Torque-proportional losses: the share of the gear the locks select, on the torque the source springs carry now.
     for (let l = 0; l < core.losses.length; l++) {
@@ -553,7 +524,7 @@ export class DrivetrainSolver {
       this.phiDot[k]! += h * this.acc[k]!;
       this.phi[k]! += h * this.phiDot[k]!;
     }
-    this.time += h;
+    this.time = (this.time + h) as Seconds;
     if (this.lashSprings.length) this.afterLash(h);
     if (this.variators.length) {
       for (let v = 0; v < this.variators.length; v++) {
@@ -564,10 +535,10 @@ export class DrivetrainSolver {
     }
     if (cv.pump >= 0) {
       const c = this.converter;
-      this.converterEnergy += h * (c.pump * this.dotRow(core.P, cv.pump, this.phiDot) - c.turbine * this.dotRow(core.P, cv.turbine, this.phiDot));
+      this.converterEnergy = (this.converterEnergy + h * (c.pump * this.dotRow(core.P, cv.pump, this.phiDot) - c.turbine * this.dotRow(core.P, cv.turbine, this.phiDot))) as Joules;
     }
-    if (core.drag.member >= 0) this.lossEnergy -= h * this.dragApplied * this.dotRow(core.P, core.drag.member, this.phiDot);
-    for (let l = 0; l < core.losses.length; l++) this.lossEnergy -= h * this.lossApplied[l]! * this.dotRow(core.P, core.losses[l]!.member, this.phiDot);
+    if (core.drag.member >= 0) this.lossEnergy = (this.lossEnergy - h * this.dragApplied * this.dotRow(core.P, core.drag.member, this.phiDot)) as Joules;
+    for (let l = 0; l < core.losses.length; l++) this.lossEnergy = (this.lossEnergy - h * this.lossApplied[l]! * this.dotRow(core.P, core.losses[l]!.member, this.phiDot)) as Joules;
 
     // 5. Element readouts, slip work, sign changes, heat.
     let row = 0;
@@ -808,7 +779,7 @@ export class DrivetrainSolver {
       if (e >= 0 && this.state[e] !== LOCKED) {
         for (let k = 0; k < n; k++) s -= G[j * n + k]! * this.phiDot[k]!;
         impact[e] = (this.slipInertia[e]! * s * s) / 2;
-        share += impact[e]!;
+        share += impact[e];
       }
       impulse[j] = s;
     }
@@ -826,7 +797,7 @@ export class DrivetrainSolver {
       if (cls[e] !== LOCKED || this.state[e] === LOCKED) continue;
       const part = share > 0 ? (loss * impact[e]!) / share : 0;
       this.heat[e]! += part;
-      if (E.kind[e] === DOG && Math.sqrt((2 * impact[e]!) / this.slipInertia[e]!) > KNOCK_SLIP) this.events.push({ kind: 'knock', element: e, energyJ: part });
+      if (E.kind[e] === DOG && Math.sqrt((2 * impact[e]!) / this.slipInertia[e]!) > KNOCK_SLIP) this.events.push({ kind: 'knock', element: e, energyJ: part as Joules });
     }
   }
 }

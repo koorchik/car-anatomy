@@ -25,7 +25,7 @@ const timed = (laps: readonly AttackLap[]): readonly AttackLap[] => laps.filter(
 
 export function compareRuns(a: SetRun, now: SetRun): Compared {
   const [was, is] = [timed(a.result.laps), timed(now.result.laps)];
-  const laps = was.slice(0, is.length).map((lap, k): ComparedLap => ({ number: lap.number, a: lap.trace.lapTime as Seconds, now: is[k]!.trace.lapTime as Seconds }));
+  const laps = was.slice(0, is.length).map((lap, k): ComparedLap => ({ number: lap.number, a: lap.trace.lapTime, now: is[k]!.trace.lapTime }));
   return {
     differs: ORDER.filter((key) => a.settings[key] !== now.settings[key]),
     laps,

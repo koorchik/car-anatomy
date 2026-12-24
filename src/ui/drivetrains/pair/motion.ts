@@ -52,6 +52,9 @@ import { pairWalk } from './words.ts';
 import '../lanes.css';
 import './pair.css';
 import './motion.css';
+import { isCarId, type CarId } from '../../../data/ids.ts';
+import { oneOf } from '../../../shared/parse.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, Metres, Radians, type Seconds } from '../../../shared/units.ts';
 
 /** From behind and above: both cars look the way they go, and the one that gets ahead goes up the picture. */
 const HOME: readonly [number, number, number] = [0.16, 0.62, 1];
@@ -81,8 +84,6 @@ const CHART_DEG = 8;
 const PULLS_N = 200;
 /** Nearer than this the cars go side by side, m. */
 const LEVEL_M = 0.05;
-const DEG = 180 / Math.PI;
-const KMH = 3.6;
 /** On a phone the overlays give way in this order's reverse: loads and circles are what is compared. */
 const LAYERS: Readonly<Record<'forces' | 'loads', readonly OverlayLayer[]>> = { forces: ['forces', 'circles'], loads: ['loads'] };
 const COLOURS: Record<PairSide, string> = { a: '--pair-a', b: '--pair-b' };
@@ -104,7 +105,8 @@ export class PairMotionPage {
   private places!: PairPlaces;
   private present = false;
   private scene: MotionScene = 'launch';
-  private ids: PairIds = ['', ''];
+  /** The pair shown; null before the first. */
+  private shownIds: PairIds | null = null;
   private setup: MotionSetup = MOTION_START;
   private cars: Record<PairSide, MotionCar> | null = null;
   private model: PairMotionModel | null = null;
@@ -165,8 +167,8 @@ export class PairMotionPage {
     }
     PAIR_SIDES.forEach((side, i) =>
       this.el<HTMLSelectElement>(`dly-car-${side}`).addEventListener('change', (event) => {
-        const ids: [string, string] = [...this.ids];
-        ids[i] = (event.target as HTMLSelectElement).value;
+        const ids: [CarId, CarId] = [...this.ids];
+        ids[i] = oneOf(PAIR_CARS.filter(isCarId), (event.target as HTMLSelectElement).value) ?? ids[i]!;
         ctx.router.push(parseRoute(pairHref(...ids, this.scene)));
       }),
     );
@@ -190,7 +192,7 @@ export class PairMotionPage {
     }
     const arriving = !this.present;
     if (arriving) this.takePlaces();
-    if (arriving || scene !== this.scene || pair[0] !== this.ids[0] || pair[1] !== this.ids[1]) this.open(scene, pair, arriving);
+    if (arriving || scene !== this.scene || pair[0] !== this.shownIds?.[0] || pair[1] !== this.shownIds[1]) this.open(scene, pair, arriving);
     this.showTitle();
     if (!arriving) return;
     this.ctx.time.refresh();
@@ -273,7 +275,7 @@ export class PairMotionPage {
     this.step = null;
     this.kept = null;
     this.scene = scene;
-    this.ids = ids;
+    this.shownIds = ids;
     if (!tyreSwap(ids)) this.setup = { ...this.setup, alike: false };
     for (const el of slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== scene;
     if (another || arriving) {
@@ -403,12 +405,12 @@ export class PairMotionPage {
       const car = cars[side];
       const record = played[side === 'a' ? 0 : 1];
       const pose = car.pose(scene === 'launch' ? 'start' : 'turn', record, ground, model.overlayCar(side));
-      const at: PlanePose = { x: 0, y: 0, yaw: 0 };
+      const at: PlanePose = { x: Metres(0), y: Metres(0), yaw: Radians(0) };
       if (scene === 'launch') return { car, record, pose, place: null, ground: null, trails: null, at };
       const place = new CornerPlace(record, radiusM);
       const { plan } = model.car(side);
       const under = new TurnGround({ radiusM, bare: side === 'b', paint: colours[side], ...(record.steady ? { mark: { angle: -Math.PI / 2, color: POWER } } : {}) });
-      const trails = new WheelTrails([...plan.front.wheels, ...plan.rear.wheels].map(([x, y]) => ({ path: pathOf(record, place, x - car.cg[0], y), widthM: TRAIL_M })), { color: colours[side] });
+      const trails = new WheelTrails([...plan.front.wheels, ...plan.rear.wheels].map(([x, y]) => ({ path: pathOf(record, place, Metres(x - car.cg[0]), Metres(y)), widthM: TRAIL_M })), { color: colours[side] });
       under.on.add(trails.mesh);
       under.group.position.x = model.middle(side);
       // Two grounds in one plane: the second circle is painted over the first one's pad.
@@ -461,8 +463,8 @@ export class PairMotionPage {
       sampleS: played[0].sampleS, radiusM: setup.corner.radiusM, from: Math.round(GAS_S / played[0].sampleS), to: samples - 1,
       cars: PAIR_SIDES.map((side, i) => {
         const { record, place } = this.going![side];
-        const at: PlanePose = { x: 0, y: 0, yaw: 0 };
-        return { name: carName(ids[i]!), colour: colours[side], path: pathOf(record, place!, 0, 0), yaw: Float32Array.from({ length: record.samples }, (_, k) => place!.at({ x: 0, y: 0, yaw: record.data[k * K2_STRIDE + yaw]! }, at).yaw) };
+        const at: PlanePose = { x: Metres(0), y: Metres(0), yaw: Radians(0) };
+        return { name: carName(ids[i]!), colour: colours[side], path: pathOf(record, place!, Metres(0), Metres(0)), yaw: Float32Array.from({ length: record.samples }, (_, k) => place!.at({ x: Metres(0), y: Metres(0), yaw: Radians(record.data[k * K2_STRIDE + yaw]!) }, at).yaw) };
       }) as never,
     });
     this.chart.set({
@@ -471,7 +473,7 @@ export class PairMotionPage {
         const values = new Float64Array(samples).fill(Number.NaN);
         const before = record.data[Math.round(GAS_S / record.sampleS) * K2_STRIDE + angle]!;
         for (let k = 0; record.steady && k < Math.min(samples, record.samples); k++) {
-          const v = (record.data[k * K2_STRIDE + angle]! - before) * DEG;
+          const v = (record.data[k * K2_STRIDE + angle]! - before) * DEG_PER_RAD;
           if (Math.abs(v) > CHART_DEG) break;
           values[k] = v;
         }
@@ -559,7 +561,7 @@ export class PairMotionPage {
     }
     for (const side of PAIR_SIDES) {
       const { pose, at, place, ground, trails, record, car } = going[side];
-      pose.read(this.clock);
+      pose.read(this.clock as Seconds);
       pose.frame(this.frames[side]);
       pose.overlay(model.overlay(side));
       if (!place || !ground) continue;
@@ -653,7 +655,7 @@ export class PairMotionPage {
       const m = pose.moment;
       const all = m.fx[0]! + m.fx[1]! + m.fx[2]! + m.fx[3]!;
       const pulls = clock > 0 && all > PULLS_N;
-      this.put(`dly-speed-${side}`, t('{v} км/год', { v: num(m.v * KMH) }));
+      this.put(`dly-speed-${side}`, t('{v} км/год', { v: num(m.v * KMH_PER_MPS) }));
       this.put(`dly-front-${side}`, pulls ? t('{n} %', { n: pct(Math.min(1, Math.max(0, (m.fx[0]! + m.fx[1]!) / all))) }) : '—');
       const maxNm = couplingOf(ids[i]!);
       this.put(`dly-clutch-${side}`, maxNm === null ? t('немає') : t('{n} %', { n: pct(m.couplingNm / maxNm) }));
@@ -662,7 +664,7 @@ export class PairMotionPage {
       else {
         this.put(`dly-offset-${side}`, t('{m} м', { m: signed(m.offset, 1) }));
         const before = record.data[Math.round(GAS_S / record.sampleS) * K2_STRIDE + carChannel('understeer')]!;
-        this.put(`dly-change-${side}`, circleStart(record) !== 'steady' || clock <= GAS_S ? '—' : t('{n}°', { n: signed((m.understeer - before) * DEG, 1) }));
+        this.put(`dly-change-${side}`, circleStart(record) !== 'steady' || clock <= GAS_S ? '—' : t('{n}°', { n: signed((m.understeer - before) * DEG_PER_RAD, 1) }));
       }
     });
     const [a, b] = [going!.a.pose.moment, going!.b.pose.moment];
@@ -787,6 +789,10 @@ export class PairMotionPage {
   }
 
   // ---- The page's elements and the shell's places ----
+
+  private get ids(): PairIds {
+    return this.shownIds!;
+  }
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     let el = this.found.get(id);

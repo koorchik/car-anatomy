@@ -4,7 +4,7 @@
 import { synthConfig } from '../../audio/synth-config.ts';
 import { decodeDesign, encodeDesign } from '../../designer/codec.ts';
 import { adjustedKeys, resolveDesign } from '../../designer/constraints.ts';
-import { DEFAULT_DESIGN, displacementL, isRotary, type Design } from '../../designer/design.ts';
+import { DEFAULT_DESIGN, displacementL, isRotary, type Design, type DesignPatch } from '../../designer/design.ts';
 import type { FuelId } from '../../designer/fuels.ts';
 import { trimSteps } from '../../designer/loudness.ts';
 import { evaluate, type Performance } from '../../designer/physics.ts';
@@ -18,6 +18,7 @@ import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivit
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import type { CrankRpm } from '../../shared/units.ts';
 import { DesignAddress } from '../widgets/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
@@ -25,7 +26,7 @@ import type { StatusCard } from '../../shell/section.ts';
 import { keptFeatures } from '../engines/routes.ts';
 import { IntoCar } from '../widgets/into-car.ts';
 import { probesFor } from './probes.ts';
-import { DesignerControls, type DesignPatch } from './controls.ts';
+import { DesignerControls } from './controls.ts';
 import { DesignerResults } from './results.ts';
 
 const REBUILD_INTERVAL_MS = 130;
@@ -33,10 +34,10 @@ const SOUND_DELAY_MS = 240;
 const TRIM_DELAY_MS = 700;
 
 /** The designer's address for a design: #/designer/<code>, with no keys of its own; the router keeps the context. */
-export const designerRoute = (design: Design): RouteTarget => ({ section: 'engines', page: 'designer', path: [encodeDesign(design)], query: {} });
+export const designerRoute = (design: Design): RouteTarget<'engines'> => ({ section: 'engines', page: 'designer', path: [encodeDesign(design)], query: {} });
 
 /** The address the designer writes after a change: its design, with the dyno and the layers the page shows kept. */
-export const designerAddress = (design: Design, current: Route): RouteTarget => ({ ...designerRoute(design), query: keptFeatures(current) });
+export const designerAddress = (design: Design, current: Route): RouteTarget<'engines'> => ({ ...designerRoute(design), query: keptFeatures(current) });
 
 export interface DesignerHost {
   /** Rebuild the 3D model and everything drawn from the engine's geometry. */
@@ -269,7 +270,7 @@ export class DesignerPage {
       this.copyButton.textContent = DESIGNER_ACTIONS.linkCopied();
     } catch {
       // Without clipboard access the address bar holds the link, as it would be shared: without the visitor's context.
-      router.replace({ ...target, query: { car: null, ret: null } });
+      router.replaceShared(target);
       this.copyButton.textContent = DESIGNER_ACTIONS.copyFromBar();
     }
     window.setTimeout(() => {
@@ -326,7 +327,7 @@ export class DesignerPage {
   }
 
   private apply(patch: DesignPatch): void {
-    const wanted: Design = { ...this.design, ...patch };
+    const wanted = { ...this.design, ...patch } as Design;
     const key = Object.keys(patch)[0] ?? '';
     // A run of changes to one control counts from where that control started.
     if (this.before?.key !== key) this.before = { key, metrics: snapshot(this.design) };
@@ -449,7 +450,7 @@ export class DesignerPage {
       if (!this.broken) this.host.health(this.condition, null, 0);
       return;
     }
-    const wear = wearNow(this.reliability, rpm, throttle);
+    const wear = wearNow(this.reliability, rpm as CrankRpm, throttle);
     this.condition = Math.max(0, this.condition - wear.rate * dt);
     const overSpeed = rpm > this.reliability.failureRpm;
     if (overSpeed || this.condition <= 0) {

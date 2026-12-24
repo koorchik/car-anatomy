@@ -4,12 +4,12 @@
 
 import type { SequentialControl } from '../../../drivetrain/control/sequential.ts';
 import type { DrivetrainSolver } from '../../../drivetrain/solver.ts';
+import { RPM_PER_RAD_S } from '../../../shared/units.ts';
 import type { DogKnock } from '../../../vehicle/bike-load.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-const RPM = 30 / Math.PI;
 
 export interface DemoMoment {
   control: SequentialControl;
@@ -28,7 +28,7 @@ export function demoCaption(m: DemoMoment): { title: string; text: string } {
   if (m.recentKnock && m.knock) {
     return {
       title: t('Кулачки зайшли на {gear}-й', { gear: m.knock.gear }),
-      text: t('Різниця швидкостей кулачка й шестерні була {rpm} об/хв. Удар забрав ½·J·Δω² = {j} Дж: швидкості стали однакові за мить, і цей стук чути. Чим більша Δω, тим він гучніший.', { rpm: num(m.knock.slip * RPM), j: num(m.knock.energyJ, 2) }),
+      text: t('Різниця швидкостей кулачка й шестерні була {rpm} об/хв. Удар забрав ½·J·Δω² = {j} Дж: швидкості стали однакові за мить, і цей стук чути. Чим більша Δω, тим він гучніший.', { rpm: num(m.knock.slip * RPM_PER_RAD_S), j: num(m.knock.energyJ, 2) }),
     };
   }
   if (c.busy && c.phase === 'cut') {

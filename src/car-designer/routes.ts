@@ -31,13 +31,13 @@ import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
 import { keptBuild, RETURN_KEY, RETURN_TO_CAR, withDiffOf } from './store.ts';
 
 /** The builder's address for a build: its code; the router drops nothing of the visitor's context. */
-export const carDesignerRoute = (b: CarBuild): RouteTarget => ({ section: 'car', page: 'designer', path: [encodeBuild(b)], query: {} });
+export const carDesignerRoute = (b: CarBuild): RouteTarget<'car'> => ({ section: 'car', page: 'designer', path: [encodeBuild(b)], query: {} });
 
 /**
  * The drive of a build: the builder's address with `m=drive`, which the overview page takes (src/ui/car/host.ts); a
  * ready car as made, the overview's own drive of that car (a ready car is the build with only its donor).
  */
-export const driveRoute = (b: CarBuild): RouteTarget =>
+export const driveRoute = (b: CarBuild): RouteTarget<'car'> =>
   isFactory(b) && OVERVIEW_CARS.includes(b.donor)
     ? { section: 'car', page: 'overview', path: [b.donor], query: { m: 'drive' } }
     : { section: 'car', page: 'designer', path: [encodeBuild(b)], query: { m: 'drive' } };
@@ -64,7 +64,10 @@ export type BuildSource = 'link' | 'broken-link' | 'donor' | 'unknown-donor' | '
  */
 export function buildFromRoute(route: Pick<Route, 'path'>): { raw: unknown; source: BuildSource } {
   const [first, second] = route.path;
-  if (first === 'from') return second && donorById(second) ? { raw: factoryBuild(second), source: 'donor' } : { raw: factoryBuild(DEFAULT_DONOR), source: 'unknown-donor' };
+  if (first === 'from') {
+    const donor = donorById(second ?? '')?.id;
+    return donor ? { raw: factoryBuild(donor), source: 'donor' } : { raw: factoryBuild(DEFAULT_DONOR), source: 'unknown-donor' };
+  }
   if (first) {
     const raw = decodeBuildRaw(first);
     if (raw) return { raw, source: 'link' };
@@ -76,10 +79,10 @@ export function buildFromRoute(route: Pick<Route, 'path'>): { raw: unknown; sour
 }
 
 /** The visitor's context on a jump: the donor, and the flag that brings "Put in the car". */
-const jumpQuery = (p: Pick<CarPerformance, 'donor'>): Record<string, string> => ({ car: p.donor.id, [RETURN_KEY]: RETURN_TO_CAR });
+const jumpQuery = (p: Pick<CarPerformance, 'donor'>) => ({ car: p.donor.id, [RETURN_KEY]: RETURN_TO_CAR }) as const;
 
 /** "Change the engine in the designer": the build's engine with its sump and oil; a catalogue engine as it is, by its id. */
-export function engineJump(p: CarPerformance): RouteTarget {
+export function engineJump(p: CarPerformance): RouteTarget<'engines'> {
   const id = p.engine.catalogueId;
   const path = id && !p.build.lubrication ? ['from', ...id.split('/')] : [encodeDesign(p.engine.design)];
   return { section: 'engines', page: 'designer', path, query: jumpQuery(p) };
@@ -93,7 +96,7 @@ export const gearboxEngine = (p: Pick<CarPerformance, 'engine'>): string => p.en
  * dual-clutch donor's engine runs on a stand-in of another kind (evaluate.ts idealDesign), which the car would refuse
  * back: the designer opens the nearest box of the car's own kind.
  */
-export function gearboxJump(p: CarPerformance): RouteTarget {
+export function gearboxJump(p: CarPerformance): RouteTarget<'gearboxes'> {
   const type = donorGearboxType(p.donor);
   const box = p.gearboxDesign.type === type ? p.gearboxDesign : { ...withGearboxType(p.gearboxDesign, type), tyreSize: p.gearboxDesign.tyreSize };
   const design = { ...box, engine: gearboxEngine(p) };
@@ -107,7 +110,7 @@ function openedDrive({ build, gearboxDesign }: Pick<CarPerformance, 'build' | 'g
 }
 
 /** "Change the drive in the designer": the build's drive on its donor; null for a donor the drivetrain designer does not take. */
-export function drivelineJump(p: Pick<CarPerformance, 'build' | 'donor' | 'gearboxDesign'>): RouteTarget | null {
+export function drivelineJump(p: Pick<CarPerformance, 'build' | 'donor' | 'gearboxDesign'>): RouteTarget<'drivetrains'> | null {
   if (!designable(p.donor.id)) return null;
   return { section: 'drivetrains', page: 'designer', path: [encodeDriveline(openedDrive(p))], query: jumpQuery(p) };
 }
@@ -116,12 +119,12 @@ export function drivelineJump(p: Pick<CarPerformance, 'build' | 'donor' | 'gearb
 export const drivelineDrill = (p: Pick<CarPerformance, 'build' | 'gearboxDesign'>): SystemTarget => ({ section: 'drivetrains', page: 'designer', path: [encodeDriveline(openedDrive(p))], query: { car: p.build.donor } });
 
 /** "Change the suspension in the designer": the chassis under this car's mass; null when the donor has none to start from. */
-export function suspensionJump(p: CarPerformance): RouteTarget | null {
+export function suspensionJump(p: CarPerformance): RouteTarget<'suspensions'> | null {
   return p.chassisDesign ? { section: 'suspensions', page: 'designer', path: [encodeChassis(p.chassisDesign)], query: jumpQuery(p) } : null;
 }
 
 /** "Change the brakes in the designer": the build's brakes on its donor, stopped on the build's tyres where these are not the donor's. */
-export const brakesJump = (p: Pick<CarPerformance, 'build' | 'donor' | 'car'>): RouteTarget => ({
+export const brakesJump = (p: Pick<CarPerformance, 'build' | 'donor' | 'car'>): RouteTarget<'brakes'> => ({
   section: 'brakes',
   page: 'designer',
   path: [encodeBrakes(brakesOfBuild(p.build))],

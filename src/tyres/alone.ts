@@ -28,7 +28,7 @@ export function onTread(tyre: Tyre, state: TreadState): Tyre {
   if (peak === 1 && stiffness === 1) return tyre;
   const p = tyre.set;
   const set: MfSet = { ...p };
-  const out: Tyre = { ...tyre, set, mu: tyre.mu * peak };
+  const out: Tyre = { ...tyre, set, mu: (tyre.mu * peak) as FrictionCoefficient };
   stiffenInto(out, tyre, stiffness);
   set.LMUX = p.LMUX * peak;
   set.LMUY = p.LMUY * peak;

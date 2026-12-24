@@ -1,4 +1,5 @@
 import type { Article } from '../../engine/spec.ts';
+import type { EnginePageId } from '../../data/ids.ts';
 
 /** English for one page of the catalogue, by page id. */
 export interface PageTextEn {
@@ -8,7 +9,7 @@ export interface PageTextEn {
   verifyNote?: string;
 }
 
-export const ENGINE_TEXT_EN: Record<string, PageTextEn> = {
+export const ENGINE_TEXT_EN: Readonly<Record<EnginePageId, PageTextEn>> = {
   i1: {
     title: 'Single-cylinder',
     example: 'Royal Enfield Bullet 500',

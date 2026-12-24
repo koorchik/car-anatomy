@@ -26,6 +26,8 @@ import { drawnTeeth, planDriveline, type DrivelineInputs } from '../src/scene/dr
 import { RAMP_M } from '../src/scene/driveline/train.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
 import { insideShare } from './gear-inside.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
+import { Metres, Radians } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -84,11 +86,11 @@ function rolled(model: DrivelineModel, metres: number, spinning?: number): Drive
     const out = frame.angles.axles[a]!;
     for (const s of [0, 1] as const) {
       const k = 2 * a + s;
-      frame.angles.wheels[k] = out.sides[s] = ((spinning === k ? 2 : 1) * metres * 1000) / axle.tyre.radiusMm;
-      frame.angles.roads[k] = metres;
+      frame.angles.wheels[k] = out.sides[s] = Radians(((spinning === k ? 2 : 1) * metres * 1000) / axle.tyre.radiusMm);
+      frame.angles.roads[k] = Metres(metres);
     }
-    out.diffCase = (out.sides[0] + out.sides[1]) / 2;
-    if (axle.drive) out.prop = out.pinion = (out.diffCase * axle.drive.final.teeth[1]) / axle.drive.final.teeth[0];
+    out.diffCase = Radians((out.sides[0] + out.sides[1]) / 2);
+    if (axle.drive) out.prop = out.pinion = Radians((out.diffCase * axle.drive.final.teeth[1]) / axle.drive.final.teeth[0]);
   });
   return frame;
 }
@@ -178,7 +180,7 @@ describe.each(CARS)('%s', (id) => {
 
   it('has a card for every part', () => {
     const cards = { ...DRIVELINE_PARTS, ...BODY_PARTS };
-    for (const mesh of meshesOf(model)) expect(cards[String(mesh.userData.part)], String(mesh.userData.part)).toBeDefined();
+    for (const mesh of meshesOf(model)) expect(partIn(cards, String(mesh.userData.part)), String(mesh.userData.part)).toBeDefined();
   });
 
   it('turns the case with the wheels and shows the axle’s own device', () => {
@@ -336,7 +338,7 @@ describe('a driveline as drawn', () => {
     expect(left.some((m) => points(model, [m]).some((p) => p[2] > model.plan.front.wheels[0][2] + RAMP_M - 0.03))).toBe(true);
     const roads = meshesOf(model).filter((m) => m.visible && ['drv.road', 'drv.ramp'].includes(String(m.userData.part)));
     expect(Math.min(...roads.map((m) => points(model, [m]).reduce((a, p) => Math.max(a, p[2]), -1)))).toBeCloseTo(-0.09, 6);
-    model.update({ ...frame, groundM: [0.05, 0, 0, 0] });
+    model.update({ ...frame, groundM: [Metres(0.05), Metres(0), Metres(0), Metres(0)] });
     expect(model.wheelHeights()).toEqual([0.05, 0, 0, 0]);
     model.update(newDrivelineFrame());
     wheels().forEach((z, k) => expect(z).toBeCloseTo(rest[k]!, 9));
@@ -410,7 +412,7 @@ describe('a chain of propshafts', () => {
     const layout = propshaftLayout(p);
     const chain = shaftChain(p, driveCarById('bmw-m3-e30')!.dynamics!.propshaft!, [-1, 0, 0], [-1, 0, 0]);
     for (const theta of [0, 0.7, 2.9, 5.5]) {
-      const [a, b] = [chainPose(chain, theta), propshaftPose(layout, theta)];
+      const [a, b] = [chainPose(chain, Radians(theta)), propshaftPose(layout, Radians(theta))];
       a.angles.forEach((v, k) => expect(Math.cos(v - b.angles[k]!)).toBeCloseTo(1, 12));
     }
   });
@@ -420,10 +422,10 @@ describe('a chain of propshafts', () => {
     const chain = shaftChain(sti.driveline.propshaft!.points, sti.rear.shaft, [-1, 0, 0], [-1, 0, 0]);
     expect(chain.joints).toHaveLength(3);
     expect(chain.bearing).toEqual(sti.driveline.propshaft!.points[1]);
-    const quarter = (Math.sign(chainPose(chain, 0).angles.at(-1)!) * Math.PI) / 2;
+    const quarter = (Math.sign(chainPose(chain, Radians(0)).angles.at(-1)!) * Math.PI) / 2;
     for (let k = 0; k < 24; k++) {
       const theta = (k * Math.PI) / 12;
-      const out = chainPose(chain, theta).angles.at(-1)!;
+      const out = chainPose(chain, Radians(theta)).angles.at(-1)!;
       // Each joint's yokes stand square to each other, so an odd number of them leaves the last one a quarter turn off;
       // bends of a few degrees move it a fraction of a degree about that, never drifting.
       const off = out - theta - quarter;
@@ -445,7 +447,7 @@ describe('a chain of propshafts', () => {
     });
     for (let k = 0; k < 24; k++) {
       const theta = (k * Math.PI) / 12;
-      const off = chainPose(chain, theta).angles.at(-1)! - theta;
+      const off = chainPose(chain, Radians(theta)).angles.at(-1)! - theta;
       // An even number of joints: the last yoke stands where the first does, bar half a turn.
       expect(Math.abs(Math.sin(off))).toBeLessThan(0.006);
     }
@@ -458,7 +460,7 @@ describe('a chain of propshafts', () => {
 
 it('reads the angles of a one-axle rig: the free wheels roll with their side', () => {
   const rig: RigAngles = { propFront: 8, pinion: 7.9, diffCase: 2.4, sides: [2.5, 2.3], wheels: [2.51, 2.29], roads: [0.7, 0.6] } as RigAngles;
-  const out = oneAxleAngles(rig, 'rear', [0.3, 0.31], newDrivelineAngles());
+  const out = oneAxleAngles(rig, 'rear', [Metres(0.3), Metres(0.31)], newDrivelineAngles());
   expect(out.wheels).toEqual([0.7 / 0.3, 0.6 / 0.3, 2.51, 2.29]);
   expect(out.axles[1]).toEqual({ prop: 8, pinion: 7.9, diffCase: 2.4, sides: [2.5, 2.3] });
   expect(out.roads).toEqual([0.7, 0.6, 0.7, 0.6]);
@@ -478,7 +480,7 @@ describe('front wheels that steer (stage V7d)', () => {
     const pose = newDrivelineFrame();
     model.update(pose);
     const before = wheels(model);
-    model.update({ ...pose, steer: [HEADING, HEADING] });
+    model.update({ ...pose, steer: [Radians(HEADING), Radians(HEADING)] });
     expect(model.wheelHeadings()).toEqual([HEADING, HEADING]);
     const turned = wheels(model);
     turned.forEach(({ at, axis }, k) => {

@@ -12,7 +12,7 @@
 import { DECOUPLED_MISMATCH, GEARED_MISMATCH, PART_TIME_MISMATCH } from '../drivetrain/awd.ts';
 import type { Driveline } from '../drivetrain/driveline-record.ts';
 import { ownLine } from '../gearbox-designer/line-car.ts';
-import { BarGauge } from '../shared/units.ts';
+import { BarGauge, Inches, Millimetres } from '../shared/units.ts';
 import { sameDims, usualPressure } from '../tyres/refit.ts';
 import { DIAMETER_TOLERANCE, sizeAt, WIDTH_CHANGE, widthRange } from '../tyres/widths.ts';
 import type { CarRecord } from '../vehicle/car.ts';
@@ -22,6 +22,7 @@ import { outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
 import { TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
 import type { BuildTyre, CarBuild } from './build.ts';
 import type { ResolveNote } from './resolve.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** @source vehicle/build-tyre-pressure */
 const PRESSURE_CHANGE = 0.6;
@@ -147,12 +148,12 @@ export function resolveTyre(raw: unknown, car: CarRecord, bound: DiameterBound |
   if (!isObject(raw)) return null;
   const id = own(raw, 'id');
   const size = own(raw, 'size');
-  const known = TYRE_IDS.includes(id as TyreId);
+  const known = oneOf(TYRE_IDS, id);
   const fits = typeof size === 'string' && validSize(size);
   // What cannot be read of a tyre is the donor's; what can, stays.
   if (!known || !fits) notes.push({ id: 'tyre' });
   const made = drivenTyreSize(car);
-  const type = known ? (id as TyreId) : car.tyre.id;
+  const type = known ?? car.tyre.id;
   let main = fits && !sameSize(size, made) ? size.trim() : made;
   const asked = own(raw, 'other');
   const usual = otherOf(car, main);
@@ -194,7 +195,7 @@ export function sizesAlike(made: string, fits: (size: string) => boolean): reado
   for (let width: number = widthMm + WIDTH_CHANGE.min; width <= widthMm + WIDTH_CHANGE.max; width += WIDTH_CHANGE.step) {
     for (const rim of [rimIn - 1, rimIn, rimIn + 1]) {
       for (let aspect = 25; aspect <= 80; aspect += 5) {
-        const size = sizeText({ widthMm: width, aspect, rimIn: rim });
+        const size = sizeText({ widthMm: Millimetres(width), aspect, rimIn: Inches(rim) });
         if (validSize(size) && fits(size)) out.push(size);
       }
     }

@@ -8,12 +8,16 @@
 // in the design with its value, so switching back restores it; editChassis (edit.ts) sets the typical values of the
 // layout chosen. No visitor-facing text here: names live in the presets and on the page.
 
+import {
+  Hertz, type Degrees, type Inches, type Kilograms, type MetresPerS, type Millimetres, type NewtonMetresPerRad, type NewtonSecondsPerMetre, type NewtonsPerMm,
+} from '../shared/units.ts';
 import type { DamperKind, KnuckleKind, LayoutId, StrutDamper } from '../suspension/spec.ts';
 import type { SteeringAssist, SteeringGearKind } from '../suspension/steering.ts';
 import type { DamperPreset } from '../suspension/setup.ts';
 import type { SpringType } from '../suspension/spring-types.ts';
 import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import { TYRE_IDS } from '../vehicle/vehicle.ts';
+import type { CarId } from '../data/ids.ts';
 
 /** Layouts the designer builds: every axle whose core exists. A steered front axle has links, or is a live axle steered
  *  by a drag link (P13-core); the rear takes any. The pushrod is a double wishbone whose spring and damper a rocker
@@ -62,7 +66,7 @@ export const BOX_GEARS = ['worm-roller', 'recirculating-ball'] as const satisfie
 export interface AxleParams {
   layout: DesignLayout;
   /** Track at design, mm. */
-  trackMm: number;
+  trackMm: Millimetres;
 
   // MacPherson strut: the knuckle, and the split steering axis of a dual-axis or RevoKnuckle knuckle.
   knuckle: KnuckleKind;
@@ -70,110 +74,110 @@ export interface AxleParams {
    *  reads nothing from it, so it is no control of the panel (no figure would change). From the car's chassis data. */
   strutDamper: StrutDamper;
   /** Kingpin offset at the hub of a split axis, mm (the plain knuckle's is fixed by its hardpoints). */
-  kingpinOffsetMm: number;
+  kingpinOffsetMm: Millimetres;
 
   // Steering axis of a split strut knuckle, a double wishbone or a multilink.
-  kpiDeg: number;
-  casterDeg: number;
+  kpiDeg: Degrees;
+  casterDeg: Degrees;
   /** Scrub radius, mm, positive when the steering axis meets the road inboard of the contact patch. */
-  scrubMm: number;
+  scrubMm: Millimetres;
 
   // Double wishbone and multilink (the multilink is a double wishbone with each arm split in two links).
-  lowerArmMm: number;
-  upperArmMm: number;
+  lowerArmMm: Millimetres;
+  upperArmMm: Millimetres;
   /** Front-view slope of the upper arm, degrees, positive when its inner pivot is lower than the ball joint. */
-  upperAngleDeg: number;
+  upperAngleDeg: Degrees;
   /** Heights above the road of the lower arm's inner pivots and of the two ball joints, mm, as the templates take
    *  them. They stand on the axle's tyres: another tyre size moves them with the hub (tyre-fit.ts). */
-  lowerPivotZMm: number;
-  lowerBallZMm: number;
-  upperBallZMm: number;
+  lowerPivotZMm: Millimetres;
+  lowerBallZMm: Millimetres;
+  upperBallZMm: Millimetres;
   /** Height of the steering arm's (or toe link's) ball above the road, mm: the template's, moved with the hub by the
    *  tyre. No control of the panel: the joint's own shift is tieRodDzMm. */
-  tieRodZMm: number;
+  tieRodZMm: Millimetres;
   /** The front's steering arm points ahead of the axle, the linkage in front of the wheels; behind them, as the template
    *  draws it, when false. Of double wishbones, a multilink and a pushrod; no control of the panel: a document of the
    *  car says it. */
   steerArmAhead: boolean;
   /** Side-view tilt of the arm axes toward the anti effect, degrees. */
-  svAngleDeg: number;
+  svAngleDeg: Degrees;
   /** Height shift of the inner tie-rod (toe-link) joint from where it gives no bump steer, mm. */
-  tieRodDzMm: number;
+  tieRodDzMm: Millimetres;
 
   // A single pivot axis: trailing arm (sweep 0°), semi-trailing arm, swing axle (90°).
-  sweepDeg: number;
+  sweepDeg: Degrees;
   /** Inner pivot ahead of the wheel centre, from the car's centre line, and above the wheel centre, mm. */
-  pivotArmMm: number;
-  pivotYMm: number;
-  pivotDzMm: number;
+  pivotArmMm: Millimetres;
+  pivotYMm: Millimetres;
+  pivotDzMm: Millimetres;
   /** Side-view slope of the pivot axis, degrees. */
-  pivotSvDeg: number;
+  pivotSvDeg: Degrees;
 
   // Twist beam.
   /** Where the beam joins the arms: 0 at the bushes, 1 at the wheels. */
   beamPos: number;
   /** Shear centre above the line from the bush to the wheel centre, mm. */
-  shearDzMm: number;
+  shearDzMm: Millimetres;
   /** The bush: ahead of the wheel centre, inboard of it, above it, mm. */
-  beamArmMm: number;
-  beamBushInMm: number;
-  beamBushDzMm: number;
+  beamArmMm: Millimetres;
+  beamBushInMm: Millimetres;
+  beamBushDzMm: Millimetres;
   /** Torsional stiffness of the beam, N·m/rad. */
-  beamTorsionNmRad: number;
+  beamTorsionNmRad: NewtonMetresPerRad;
 
   // Pushrod (templates/pushrod.ts).
   /** The rocker's spring arm over its rod arm. */
   rockerRatio: number;
   /** How far short of square to the coilover the rocker's spring arm sits at design, degrees: a rising rate. */
-  rockerProgressionDeg: number;
+  rockerProgressionDeg: Degrees;
   /** Rate the third (heave) spring adds at each wheel in heave, N/mm (0: none). */
-  thirdSpringNmm: number;
+  thirdSpringNmm: NewtonsPerMm;
 
   // Solid axle (live axle, de Dion).
   solidLateral: SolidLateralChoice;
   solidLinks: (typeof SOLID_LINKS)[number];
-  lowerLinkMm: number;
-  upperLinkMm: number;
+  lowerLinkMm: Millimetres;
+  upperLinkMm: Millimetres;
   /** Side-view slopes of the lower and upper links, degrees, positive when the link rises toward the front. */
-  linkAngleDeg: number;
-  upperLinkAngleDeg: number;
+  linkAngleDeg: Degrees;
+  upperLinkAngleDeg: Degrees;
   /** Height of the Panhard rod or of the Watt pivot above the road, mm. */
-  lateralZMm: number;
+  lateralZMm: Millimetres;
 
   // Half-shafts of a driven axle with the differential on the body.
   /** Inner joint from the car's centre line and relative to the wheel centre's height, mm. */
-  diffOutputYMm: number;
-  diffOutputDzMm: number;
+  diffOutputYMm: Millimetres;
+  diffOutputDzMm: Millimetres;
 
   // Alignment.
   /** Static camber, degrees, negative when the top leans in; static toe, degrees, positive toe-in. */
-  camberDeg: number;
-  toeDeg: number;
+  camberDeg: Degrees;
+  toeDeg: Degrees;
 
   // Spring, damper, anti-roll bar.
   /** Rate along the spring, N/mm; null: the typical rate, the one that gives the body TYPICAL_RIDE_HZ over this axle. */
-  springNmm: number | null;
+  springNmm: NewtonsPerMm | null;
   /** Steel coil, air spring or hydropneumatic strut (levelled); a leaf-sprung axle ignores it. */
   springKind: SpringType;
   damper: DamperChoice;
   /** Own damper, N·s/m along the damper below the knee (with `damper: 'custom'`). */
-  damperCompression: number;
-  damperRebound: number;
+  damperCompression: NewtonSecondsPerMetre;
+  damperRebound: NewtonSecondsPerMetre;
   /** Own damper's knee, m/s, and its slope past the knee as a share of the slope below (below 1: digressive). */
-  damperKneeMs: number;
+  damperKneeMs: MetresPerS;
   damperHighRatio: number;
   /** Anti-roll bar: outer diameter (0: none), wall thickness of a tube (0: solid), lever arm, mm. */
-  barMm: number;
-  barWallMm: number;
-  barArmMm: number;
+  barMm: Millimetres;
+  barWallMm: Millimetres;
+  barArmMm: Millimetres;
 
   // Wheels and brakes.
   /** Unsprung mass of one corner (half the axle on a beam), kg. */
-  unsprungKg: number;
+  unsprungKg: Kilograms;
   /** Tyre size: section width, mm; sidewall as a percentage of it; rim diameter, inches. */
-  tyreWidthMm: number;
+  tyreWidthMm: Millimetres;
   tyreAspect: number;
-  rimIn: number;
+  rimIn: Inches;
   /** Brakes on the differential, not in the wheel. */
   brakeInboard: boolean;
 
@@ -190,22 +194,22 @@ export interface AxleParams {
   ackermann: number | null;
   /** Steer of the wheel that turns more at full lock, degrees; null: the car's own, from its published turning circle,
    *  or the typical one of a car without it (to-spec.ts). */
-  lockDeg: number | null;
+  lockDeg: Degrees | null;
   /** Front-view angle of a steered solid axle's drag link to the road, degrees, positive with the pitman end higher
    *  (0: level, parallel to the Panhard rod). */
-  dragLinkDeg: number;
+  dragLinkDeg: Degrees;
 }
 
 type Suffixed<S extends string> = { [K in keyof AxleParams as `${K & string}${S}`]: AxleParams[K] };
 
 export interface CarParams {
   /** The shared car the design started from (src/data/cars.ts), or null. It keeps that car's road load (to-spec.ts). */
-  car: string | null;
+  car: CarId | null;
   /** Mass on the road, driver included, kg; share of it on the front axle; centre of mass above the road, mm. */
-  massKg: number;
+  massKg: Kilograms;
   frontShare: number;
-  cgHeightMm: number;
-  wheelbaseMm: number;
+  cgHeightMm: Millimetres;
+  wheelbaseMm: Millimetres;
   drive: Drive;
   /** Brake balance: share of the brake force on the front axle. */
   brakeFront: number;
@@ -225,7 +229,7 @@ export type DesignKey = keyof ChassisDesign;
 
 /** The body ride frequency a typical spring gives, Hz, with the tyre in series: front lower than rear for a flat ride.
  *  The typical cars' figures (templates/typical-chassis.ts tests), estimates. @source suspension/typical-ride-hz */
-export const TYPICAL_RIDE_HZ: Record<AxleEnd, number> = { F: 1.3, R: 1.45 };
+export const TYPICAL_RIDE_HZ: Record<AxleEnd, Hertz> = { F: Hertz(1.3), R: Hertz(1.45) };
 
 export const AXLE_KEYS = [
   'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
@@ -262,7 +266,7 @@ export function axleOf(d: ChassisDesign, end: AxleEnd): Readonly<AxleParams> {
   const out = {} as Record<AxleKey, unknown>;
   const src = d as unknown as Record<string, unknown>;
   const keys = SUFFIXED[end];
-  for (let i = 0; i < AXLE_KEYS.length; i++) out[AXLE_KEYS[i]] = src[keys[i]];
+  for (let i = 0; i < AXLE_KEYS.length; i++) out[AXLE_KEYS[i]!] = src[keys[i]!];
   const axle = Object.freeze(out) as unknown as Readonly<AxleParams>;
   if (!seen) {
     seen = {};

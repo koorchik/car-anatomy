@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
@@ -11,7 +11,7 @@ import { JET_OPEN_BAR, JET_SPAN_BAR, SCAVENGE_RATIO, newOilState, oilParams, oil
 import { Celsius, CrankRpm } from '../src/shared/units.ts';
 import { viscosity, viscosityRatio } from '../src/systems/viscosity.ts';
 
-const design = (over: Partial<Design>): Engine => {
+const design = (over: DesignPatch): Engine => {
   const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
   return buildEngine(designToSpec(d, evaluate(d)));
 };

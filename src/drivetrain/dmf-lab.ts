@@ -15,13 +15,13 @@ import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import { conditionsOf, tableSteps } from '../engine/pressure-table.ts';
 import { rippleTable } from '../engine/torque-ripple.ts';
 import { runAll } from '../shared/steps.ts';
+import { CrankRpm, Degrees, Hertz, RadPerS, Rpm, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import type { VehicleReadings } from '../vehicle/vehicle-load.ts';
 import { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { vehicleLoadSpec } from './car-load.ts';
 import { carDriveOf, type CarDrive, type CarDriveRecords } from './car-model.ts';
 import type { DamperDef } from './spec.ts';
 
-const RPM = 30 / Math.PI;
 
 /** A map's own with the ripple: its table takes the cylinder model some tenths of a second. */
 const RIPPLED = new WeakMap<EngineTorqueMap, EngineTorqueMap>();
@@ -49,48 +49,48 @@ export const hasRipple = (map: EngineTorqueMap): boolean => map.ripple !== undef
  * The damper's mode with the clutch up in neutral, √(k(1/J₁ + 1/J₂))/2π, Hz: the engine against the mass behind the
  * spring with the disc's hub, the input shaft, the countershaft and every loose gear (tests/drivetrain-dynamics.test.ts).
  */
-export function damperModeHz(cd: CarDrive, damper: DamperDef): number {
+export function damperModeHz(cd: CarDrive, damper: DamperDef): Hertz {
   const core = cd.core;
   const input = core.coords.indexOf(cd.box.spec.input);
   const j2 = damper.inertia + core.mass[input * core.n + input]!;
-  return Math.sqrt(damper.stiffness * (1 / cd.map.inertia + 1 / j2)) / (2 * Math.PI);
+  return Hertz(Math.sqrt(damper.stiffness * (1 / cd.map.inertia + 1 / j2)) / (2 * Math.PI));
 }
 
 /** Firing pulses per second of a four-stroke at this speed. */
-export const firingHz = (rpm: number, cylinders: number): number => (rpm / 60) * (cylinders / 2);
+export const firingHz = (rpm: CrankRpm, cylinders: number): Hertz => Hertz((rpm / 60) * (cylinders / 2));
 
 export interface IdleTrace {
   damper: DamperDef;
   /** Sample times from the start of the window, s, one per step. */
-  t: number[];
+  t: Seconds[];
   /** Crank and input shaft speed, rpm, at each sample. */
-  crankRpm: number[];
-  inputRpm: number[];
+  crankRpm: CrankRpm[];
+  inputRpm: Rpm[];
   /** Mean crank speed over the window, rpm. */
-  meanRpm: number;
+  meanRpm: CrankRpm;
   /** Half the swing of the speed about its mean over the cycle around each moment, rpm. */
-  crankSwingRpm: number;
-  inputSwingRpm: number;
+  crankSwingRpm: CrankRpm;
+  inputSwingRpm: Rpm;
   /** Half the swing of the angle about a steady turn, degrees: the irregularity LuK quotes. */
-  crankDeg: number;
-  inputDeg: number;
+  crankDeg: Degrees;
+  inputDeg: Degrees;
   /** The damper's mode with the clutch up in neutral, √(k(1/J₁ + 1/J₂))/2π, Hz, and the firing frequency, Hz. */
-  modeHz: number;
-  firingHz: number;
+  modeHz: Hertz;
+  firingHz: Hertz;
   /** The loose gears' strikes in their backlash over the window, per second, and their mean speed, rad/s (gear-rattle.ts). */
   rattlePerS: number;
-  rattleSpeed: number;
+  rattleSpeed: RadPerS;
   /** The fastest strike, rad/s. */
-  rattlePeak: number;
+  rattlePeak: RadPerS;
 }
 
 export interface IdleOptions {
   /** Time for the idle governor and the damper to settle, s. */
-  settleS?: number;
+  settleS?: Seconds;
   /** Engine cycles in the window. */
   cycles?: number;
   /** Step, s: at most the drivetrain's stable step. */
-  dt?: number;
+  dt?: Seconds;
 }
 
 /**
@@ -115,7 +115,7 @@ const halfSwing = (values: number[]): number => (Math.max(...values) - Math.min(
 /** Half the swing of the angle that a speed's ripple (rpm, sampled every `dt`) gives about a steady turn, degrees. */
 function angleSwing(ripple: number[], dt: number): number {
   let at = 0;
-  const angles = ripple.map((v) => (at += ((v / RPM) * dt * 180) / Math.PI));
+  const angles = ripple.map((v) => (at += ((v / RPM_PER_RAD_S) * dt * 180) / Math.PI));
   return halfSwing(angles);
 }
 
@@ -142,15 +142,15 @@ export function* idleSteps(records: CarDriveRecords, spec: EngineSpec, damper: D
   const input = loadSpec.control.input;
   let taken = 0;
   for (let time = 0; time < (o.settleS ?? 4); time += dt) {
-    sim.step(dt);
+    sim.step(Seconds(dt));
     if (++taken % PAUSE_AFTER === 0) yield;
   }
 
   const rattle = load.rattle;
   if (rattle) {
     rattle.impacts = 0;
-    rattle.impactSpeed = 0;
-    rattle.peak = 0;
+    rattle.impactSpeed = RadPerS(0);
+    rattle.peak = RadPerS(0);
   }
   const perCycle = Math.round(720 / (6 * map.idleRpm) / dt);
   const shown = (o.cycles ?? 4) * perCycle;
@@ -159,10 +159,10 @@ export function* idleSteps(records: CarDriveRecords, spec: EngineSpec, damper: D
   const crank: number[] = [];
   const shaft: number[] = [];
   for (let i = 0; i < steps; i++) {
-    sim.step(dt);
+    sim.step(Seconds(dt));
     t.push((i - Math.floor(perCycle / 2)) * dt);
     crank.push(sim.rpm);
-    shaft.push(solver.memberSpeed(input) * RPM);
+    shaft.push(solver.memberSpeed(input) * RPM_PER_RAD_S);
     if (++taken % PAUSE_AFTER === 0) yield;
   }
   const crankRipple = withinCycle(crank, perCycle);
@@ -170,19 +170,19 @@ export function* idleSteps(records: CarDriveRecords, spec: EngineSpec, damper: D
   const window = (values: number[]): number[] => values.slice(Math.floor(perCycle / 2), Math.floor(perCycle / 2) + crankRipple.length);
   return {
     damper,
-    t: window(t),
-    crankRpm: window(crank),
-    inputRpm: window(shaft),
-    meanRpm: crank.reduce((s, v) => s + v, 0) / crank.length,
-    crankSwingRpm: halfSwing(crankRipple),
-    inputSwingRpm: halfSwing(inputRipple),
-    crankDeg: angleSwing(crankRipple, dt),
-    inputDeg: angleSwing(inputRipple, dt),
+    t: window(t) as Seconds[],
+    crankRpm: window(crank) as CrankRpm[],
+    inputRpm: window(shaft) as Rpm[],
+    meanRpm: CrankRpm(crank.reduce((s, v) => s + v, 0) / crank.length),
+    crankSwingRpm: CrankRpm(halfSwing(crankRipple)),
+    inputSwingRpm: Rpm(halfSwing(inputRipple)),
+    crankDeg: Degrees(angleSwing(crankRipple, dt)),
+    inputDeg: Degrees(angleSwing(inputRipple, dt)),
     modeHz: damperModeHz(cd, damper),
     firingHz: firingHz(map.idleRpm, spec.firingOrder.length),
     rattlePerS: rattle ? rattle.impacts / (steps * dt) : 0,
-    rattleSpeed: rattle && rattle.impacts > 0 ? rattle.impactSpeed / rattle.impacts : 0,
-    rattlePeak: rattle?.peak ?? 0,
+    rattleSpeed: RadPerS(rattle && rattle.impacts > 0 ? rattle.impactSpeed / rattle.impacts : 0),
+    rattlePeak: rattle?.peak ?? RadPerS(0),
   };
 }
 

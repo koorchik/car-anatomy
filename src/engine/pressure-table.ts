@@ -18,7 +18,7 @@ import { knockOf } from '../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../combustion/mbt.ts';
 import { PETROL } from '../combustion/reference.ts';
 import { dieselLasts, dieselStart } from '../systems/diesel-start.ts';
-import { PA_PER_BAR, type BarAbsolute, type CrankDegrees, type CrankRpm, type Degrees, type KelvinAbsolute, type Kilograms, type Metres, type Pascals } from '../shared/units.ts';
+import { type BarAbsolute, CrankDegrees, type CrankRpm, type Degrees, type KelvinAbsolute, type Kilograms, type Metres, PA_PER_BAR, type Pascals } from '../shared/units.ts';
 import { runAll } from '../shared/steps.ts';
 import { cylinderOf } from './cylinder-of.ts';
 import type { Engine } from './kinematics.ts';
@@ -35,7 +35,7 @@ export interface PressureConditions {
   lambda?: number;
   fuel?: Petrol | Diesel;
   /** Pressure in front of a turbo engine's turbine over the manifold's, by speed, from the performance model (EngineTorqueMap); alike without it. */
-  turbine?: { rpm: number[]; ratio: number[] };
+  turbine?: { rpm: CrankRpm[]; ratio: number[] };
 }
 
 /** What an engine's torque map says of its manifold and its turbine. */
@@ -52,9 +52,9 @@ export interface PressureTable {
   charge: number[];
   air: number[];
   /** Pa, a row for speed i and charge j at i · charge.length + j. */
-  fired: number[][];
+  fired: Pascals[][];
   /** The same without fire, for speed i and air j. Every charge's air is among them (airOf). */
-  unfired: number[][];
+  unfired: Pascals[][];
 }
 
 /** @source combustion/pressure-conditions */
@@ -81,7 +81,7 @@ const FIRST_SPARK = -16 as CrankDegrees;
  * The latest an engine burns half of its charge, degrees after TDC: neither Honda's L15B7 nor Sandia's engine does it later at
  * their knock limit. Past it a computer takes boost off or adds fuel, which this grid does not know. @source combustion/pressure-grid
  */
-export const LATEST_HALF = 30;
+export const LATEST_HALF = CrankDegrees(30);
 /** How far the half goes with a degree of a late spark, about; and where it is counted when the flame dies before it [estimate]. @source combustion/pressure-grid */
 const HALF_PER_SPARK = 1.4;
 const BURN_ENDS = 60;
@@ -126,7 +126,7 @@ class Bench {
     if (!vvt || vvt.phaser === 'none' || speed < spec.idleRpm * IDLE_PARK) return this.own;
     // The lowest charge is an idling engine's, which carries no load.
     const load = Math.max(0, (charge - LOW) / (this.top - LOW));
-    const shift = (part: number, full: number[]): number => shiftAtLoad(part, interpolate(vvt.wotRpm, full, speed), load);
+    const shift = (part: CrankDegrees, full: CrankDegrees[]): CrankDegrees => shiftAtLoad(part, CrankDegrees(interpolate(vvt.wotRpm, full, speed)), load);
     const state = { ...restingState(), intakeShift: shift(vvt.partIntake, vvt.wotIntake), exhaustShift: shift(vvt.partExhaust, vvt.wotExhaust), highCam: true };
     return cylinderOf(this.engine, liveTiming(timing, vvt, state));
   }
@@ -185,14 +185,14 @@ class Bench {
 }
 
 /** The cylinder's pressures at these speeds and charges, cycle by cycle; null for a rotary, which has no such cylinder. @source combustion/pressure-grid */
-export function* pressureSteps(engine: Engine, rpm: readonly number[], charge: readonly number[], o: PressureConditions = {}): Generator<void, PressureTable | null, void> {
+export function* pressureSteps(engine: Engine, rpm: readonly CrankRpm[], charge: readonly number[], o: PressureConditions = {}): Generator<void, PressureTable | null, void> {
   if (engine.isRotary || engine.cycle !== 720) return null;
   const diesel = engine.spec.fuel === 'diesel';
   const bench = new Bench(engine, o);
   const air = [...new Set(charge.map((c) => airOf(c, diesel)))];
   const samples = samplesFor(STEP);
   const row = (r: CycleRecord): number[] => Array.from({ length: samples }, (_, i) => r.pressure[i]!);
-  const speeds = rpm as readonly CrankRpm[];
+  const speeds = rpm;
   const fired: number[][] = [];
   const unfired: number[][] = [];
   for (const n of speeds) {
@@ -207,11 +207,11 @@ export function* pressureSteps(engine: Engine, rpm: readonly number[], charge: r
       yield;
     }
   }
-  return { step: STEP, rpm: [...speeds], charge: [...charge], air, fired, unfired };
+  return { step: STEP, rpm: [...speeds], charge: [...charge], air, fired: fired as Pascals[][], unfired: unfired as Pascals[][] };
 }
 
 /** pressureSteps run to its end. */
-export const pressuresAt = (engine: Engine, rpm: readonly number[], charge: readonly number[], o: PressureConditions = {}): PressureTable | null => runAll(pressureSteps(engine, rpm, charge, o));
+export const pressuresAt = (engine: Engine, rpm: readonly CrankRpm[], charge: readonly number[], o: PressureConditions = {}): PressureTable | null => runAll(pressureSteps(engine, rpm, charge, o));
 
 /** Four speeds from idle to the red line, evenly by their ratio, and three charges from idle's to the highest. @source combustion/pressure-grid */
 export function tableSteps(engine: Engine, o: PressureConditions = {}): Generator<void, PressureTable | null, void> {
@@ -220,7 +220,7 @@ export function tableSteps(engine: Engine, o: PressureConditions = {}): Generato
   const rpm = [0, 1, 2, 3].map((i) => first * (redlineRpm / first) ** (i / 3));
   const top = Math.max(1, o.top ?? 1);
   // The exhaust's pressure rises with the charge only over the atmosphere's, so a charged engine's grid has a point there.
-  return pressureSteps(engine, rpm, [LOW, top > 1.2 ? 1 : (LOW + top) / 2, top], o);
+  return pressureSteps(engine, rpm as CrankRpm[], [LOW, top > 1.2 ? 1 : (LOW + top) / 2, top], o);
 }
 
 /** tableSteps run to its end. */

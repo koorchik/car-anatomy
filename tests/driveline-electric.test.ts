@@ -1,6 +1,7 @@
 // A motor on each axle and nothing between them (stage V1d; drivetrains plan, «Тести» 11; research drivetrains.md §6.8).
 // The car here is a demo of round figures, not a car of the site. Every expected value follows from the physics: the
 // loads on the axles, the first-order lag, the motors' maps and Newton's law on the whole car.
+import { defineDriveline } from '../src/drivetrain/define-record.ts';
 import { describe, expect, it } from 'vitest';
 import {
   dynamicFrontShare, MOTOR_LAG_S, MotorControl, motorLimitNm, REGEN_G, SLIP_FLOOR_MS, SLIP_TARGET, SPLIT_MODES, splitModes, type SplitMode,
@@ -11,35 +12,37 @@ import { electricBodyOf, electricDriveOf, electricVehicle, FRONT_MOTOR, REAR_MOT
 import { FINAL_DRIVE_EFFICIENCY } from '../src/drivetrain/final-drive.ts';
 import { stableStep } from '../src/drivetrain/modes.ts';
 import { carById } from '../src/data/cars.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
+import { G, Kilograms, Kilowatts, Metres, MetresPerS, MetresPerS2, Millimetres, NewtonMetres, Newtons, Radians, RadPerS, Rpm, Seconds, SquareMetres } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { coeffsFromDrag, roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import { longitudinalOf, tyreAt } from '../src/vehicle/tyre.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const H = 1 / 3000;
 const MASS = 1875;
 const RADIUS = 0.33;
 const RATIO = 9;
-const FRONT_DEF: MotorAxleDef = { maxNm: 220, maxKw: 130, maxRpm: 16000 };
-const REAR_DEF: MotorAxleDef = { maxNm: 330, maxKw: 190, maxRpm: 16000 };
+const FRONT_DEF: MotorAxleDef = { maxNm: NewtonMetres(220), maxKw: Kilowatts(130), maxRpm: Rpm(16000) };
+const REAR_DEF: MotorAxleDef = { maxNm: NewtonMetres(330), maxKw: Kilowatts(190), maxRpm: Rpm(16000) };
 
 const BODY: ElectricBody = {
   id: 'demo',
-  chassis: { roadLoad: coeffsFromDrag(MASS, 0.56, 0.01), frontShare: 0.48, cgHeightM: 0.48, wheelbaseM: 2.8, radiusFront: RADIUS, radiusRear: RADIUS },
-  tyre: tyreAt('street', (MASS * G) / 4),
+  chassis: { roadLoad: coeffsFromDrag(Kilograms(MASS), SquareMetres(0.56), 0.01), frontShare: 0.48, cgHeightM: Metres(0.48), wheelbaseM: Metres(2.8), radiusFront: Metres(RADIUS), radiusRear: Metres(RADIUS) },
+  tyre: tyreAt('street', Newtons((MASS * G) / 4)),
 };
 const AXLE: DrivenAxle = {
   finalDrive: { ratio: RATIO, teeth: null, kind: 'helical' },
   device: { kind: 'open' },
   shaft: null,
-  halfshaft: { diameterMm: 28, lengthM: 0.55 },
+  halfshaft: { diameterMm: Millimetres(28), lengthM: Metres(0.55) },
   hubRatio: null,
 };
-const DEMO: Driveline = {
-  car: 'demo',
+const DEMO = defineDriveline({
+  car: 'demo' as BodyCarId,
   power: { motors: { front: FRONT_DEF, rear: REAR_DEF } },
   driven: 'both',
   transfer: null,
@@ -52,7 +55,7 @@ const DEMO: Driveline = {
   driveline: { diffOutputs: {}, propshaft: null },
   sources: [],
   unverified: [],
-};
+});
 const demo = (change: Partial<Driveline> = {}): ElectricDrive => electricDriveOf(BODY, { ...DEMO, ...change });
 
 interface Rig {
@@ -74,14 +77,14 @@ function rig(o: { ed?: ElectricDrive; mode?: SplitMode; pedal?: number; regen?: 
   control.regen = o.regen ?? 0;
   if (o.mu) chassis.surfaceMu.set(o.mu);
   if (o.v) {
-    chassis.v = o.v;
+    chassis.v = MetresPerS(o.v);
     veh.bus.omega.fill(o.v / RADIUS);
     ed.core.coords.forEach((id, k) => (veh.solver.phiDot[k] = (o.v! / RADIUS) * (id.endsWith('motor') ? RATIO : 1)));
   }
   return {
     ed, veh, chassis, control,
     step(h = H) {
-      control.step(veh.solver, veh.bus, chassis, h);
+      control.step(veh.solver, veh.bus, chassis, Seconds(h));
       veh.step(h);
     },
   };
@@ -170,7 +173,7 @@ describe('the core of a car with two motors', () => {
     expect(control.front!.nm).toBeCloseTo(FRONT_DEF.maxNm, 6);
     expect(control.rear!.nm).toBeCloseTo(REAR_DEF.maxNm, 6);
     const eta = FINAL_DRIVE_EFFICIENCY.helical ** 2;
-    const push = (eta * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(ed.body.chassis.roadLoad, chassis.v, 0);
+    const push = (eta * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(ed.body.chassis.roadLoad, chassis.v, Radians(0));
     // The wheels slip a steady share, so each axle's inertia turns 1 + κ times as fast as the road; 1 % covers it.
     const mass = MASS + (ed.control.front!.inertia + ed.control.rear!.inertia) / RADIUS ** 2;
     expect(Math.abs(chassis.ax / (push / mass) - 1)).toBeLessThan(0.01);
@@ -178,13 +181,13 @@ describe('the core of a car with two motors', () => {
 });
 
 describe("the 'load' split", () => {
-  const share = (ax: number, grade = 0) => dynamicFrontShare(demo().control.layout, ax, grade);
+  const share = (ax: number, grade = 0) => dynamicFrontShare(demo().control.layout, MetresPerS2(ax), grade);
 
   it('is the front axle\'s share of the load, on the flat and on a grade, driving and braking', () => {
     const r = rig();
     for (const [ax, grade] of [[0, 0], [4, 0], [-3, 0], [1, 0.2], [0, -0.15]] as const) {
-      r.chassis.gradeRad = grade;
-      const { front, rear } = r.chassis.axleLoads(ax);
+      r.chassis.gradeRad = Radians(grade);
+      const { front, rear } = r.chassis.axleLoads(MetresPerS2(ax));
       expect(share(ax, grade)).toBeCloseTo(front / (front + rear), 12);
     }
     expect(share(4)).toBeLessThan(0.48);
@@ -198,12 +201,12 @@ describe("the 'load' split", () => {
       c.regen = regen;
       // Rolling without slip at 10 m/s: far under the motors' corner speeds and under both limits.
       for (const a of [c.front!, c.rear!]) {
-        a.omega = (10 / RADIUS) * RATIO;
-        a.sides.fill(10 / RADIUS);
-        a.wheels.fill(10 / RADIUS);
+        a.omega = RadPerS((10 / RADIUS) * RATIO);
+        a.sides.fill(RadPerS(10 / RADIUS));
+        a.wheels.fill(RadPerS(10 / RADIUS));
       }
       const hold = (ax: number, seconds: number) => {
-        for (let i = 0; i < Math.round(seconds / h); i++) c.advance({ v: 10, ax }, h);
+        for (let i = 0; i < Math.round(seconds / h); i++) c.advance({ v: MetresPerS(10), ax: MetresPerS2(ax) }, Seconds(h));
       };
       hold(0, 0.3);
       expect(c.share).toBeCloseTo(share(0), 9);
@@ -314,13 +317,13 @@ describe("the motors' maps", () => {
   it('peak torque up to the corner speed, constant power past it, nothing past the highest speed', () => {
     const limits = demo().control.rear!.limits;
     const corner = limits.maxW / limits.maxNm;
-    expect(motorLimitNm(limits, 0, 1)).toBe(limits.maxNm);
-    expect(motorLimitNm(limits, 0.99 * corner, 1)).toBe(limits.maxNm);
-    for (const w of [1.1 * corner, 1.5 * corner, 0.97 * limits.maxOmega]) expect(motorLimitNm(limits, w, 1) * w).toBeCloseTo(limits.maxW, 6);
+    expect(motorLimitNm(limits, RadPerS(0), 1)).toBe(limits.maxNm);
+    expect(motorLimitNm(limits, RadPerS(0.99 * corner), 1)).toBe(limits.maxNm);
+    for (const w of [1.1 * corner, 1.5 * corner, 0.97 * limits.maxOmega]) expect(motorLimitNm(limits, RadPerS(w), 1) * w).toBeCloseTo(limits.maxW, 6);
     expect(motorLimitNm(limits, limits.maxOmega, 1)).toBe(0);
-    expect(motorLimitNm(limits, 1.01 * limits.maxOmega, 1)).toBe(0);
+    expect(motorLimitNm(limits, RadPerS(1.01 * limits.maxOmega), 1)).toBe(0);
     // It still slows a rotor that something else turns past it.
-    expect(motorLimitNm(limits, 1.01 * limits.maxOmega, -1)).toBeGreaterThan(0);
+    expect(motorLimitNm(limits, RadPerS(1.01 * limits.maxOmega), -1)).toBeGreaterThan(0);
   });
 
   const dry = [1, 1, 1, 1];
@@ -348,7 +351,7 @@ describe("the motors' maps", () => {
   });
 
   it('a motor geared short stops pulling at its highest speed', () => {
-    const slow = (m: MotorAxleDef): MotorAxleDef => ({ ...m, maxRpm: 6000 });
+    const slow = (m: MotorAxleDef): MotorAxleDef => ({ ...m, maxRpm: Rpm(6000) });
     const r = rig({ ed: demo({ power: { motors: { front: slow(FRONT_DEF), rear: slow(REAR_DEF) } } }), pedal: 1 });
     let top = 0;
     run(r, 9, () => (top = Math.max(top, r.control.rear!.omega)));
@@ -374,7 +377,7 @@ describe('the slip limit', () => {
     let worst = 0;
     run(r, 6, (t) => {
       if (t <= 3) return;
-      used += (fx.reduce((s, f) => s + f, 0) / fz.reduce((s, f) => s + SURFACE_MU.snow * tyre.peakMu(f) * f, 0)) * (H / 3);
+      used += (fx.reduce((s, f) => s + f, 0) / fz.reduce((s, f) => s + SURFACE_MU.snow * tyre.peakMu(Newtons(f)) * f, 0)) * (H / 3);
       worst = Math.max(worst, overLimit(r, 'front'), overLimit(r, 'rear'));
     });
     // Past its peak an open differential's two wheels take turns at the limit, so the loop hunts a little round it.
@@ -388,7 +391,7 @@ describe('the slip limit', () => {
     run(r, 1);
     // Both peak torques on the whole turning mass for the second, less the lag and the wheels' first turn on standing tyres.
     const { front, rear } = r.ed.control;
-    const push = (FINAL_DRIVE_EFFICIENCY.helical ** 2 * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(BODY.chassis.roadLoad, 0, 0);
+    const push = (FINAL_DRIVE_EFFICIENCY.helical ** 2 * RATIO * (FRONT_DEF.maxNm + REAR_DEF.maxNm)) / RADIUS - roadLoadN(BODY.chassis.roadLoad, MetresPerS(0), Radians(0));
     const ideal = push / (MASS + (front!.inertia + rear!.inertia) / RADIUS ** 2);
     expect(r.chassis.v).toBeGreaterThan(0.95 * ideal);
     expect(r.chassis.v).toBeLessThan(ideal);
@@ -409,12 +412,12 @@ describe('the slip limit', () => {
     const wheelV = [Math.hypot(5.2, 2.8), Math.hypot(6.8, 2.8), 5.2, 6.8].map((d) => (5 * d) / 6);
     const step = (road?: number[]) => {
       for (const [a, left] of [[c.front!, FL], [c.rear!, RL]] as const) {
-        a.sides[0] = wheelV[left]! / RADIUS;
-        a.sides[1] = wheelV[left + 1]! / RADIUS;
+        a.sides[0] = RadPerS(wheelV[left]! / RADIUS);
+        a.sides[1] = RadPerS(wheelV[left + 1]! / RADIUS);
         a.wheels.splice(0, 2, ...a.sides);
-        a.omega = (RATIO * (a.sides[0] + a.sides[1])) / 2;
+        a.omega = RadPerS((RATIO * (a.sides[0] + a.sides[1])) / 2);
       }
-      c.advance({ v: 5, ax: 0, ...(road ? { wheelV: road } : {}) }, H);
+      c.advance({ v: MetresPerS(5), ax: MetresPerS2(0), ...(road ? { wheelV: road } : {}) }, Seconds(H));
       return [c.front!.limiting, c.rear!.limiting];
     };
     expect(step(wheelV)).toEqual([false, false]);
@@ -467,17 +470,10 @@ describe('the state', () => {
   ])('%s: a snapshot goes on bit for bit in another copy', (_, o) => {
     const a = rig(o);
     run(a, 0.7);
-    const size = a.veh.snapshotSize() + a.control.snapshotSize();
-    const take = (r: Rig) => {
-      const out = new Float64Array(size);
-      r.veh.snapshot(out, 0);
-      r.control.snapshot(out, r.veh.snapshotSize());
-      return out;
-    };
-    const state = take(a);
+    const take = (r: Rig) => Float64Array.of(...stateOf(r.veh), ...stateOf(r.control));
     const b = rig();
-    b.veh.restore(state, 0);
-    b.control.restore(state, b.veh.snapshotSize());
+    setState(b.veh, stateOf(a.veh));
+    setState(b.control, stateOf(a.control));
     run(a, 0.5);
     run(b, 0.5);
     expect(Buffer.from(take(b).buffer).equals(Buffer.from(take(a).buffer))).toBe(true);
@@ -492,16 +488,16 @@ describe('the description', () => {
     run(r, 0.5);
     expect(r.chassis.v).toBeGreaterThan(0.5);
     const refuse = (change: Partial<Driveline>) => () => demo(change);
-    expect(refuse({ car: 'another' })).toThrow(/body/);
+    expect(refuse({ car: 'another' as BodyCarId })).toThrow(/body/);
     expect(refuse({ power: { gearbox: 'manual-rwd' } })).toThrow(/motors/);
     expect(refuse({ power: { motors: { front: null, rear: REAR_DEF } } })).toThrow(/front/);
     expect(refuse({ driven: 'rear' })).toThrow(/front/);
-    expect(refuse({ power: { motors: { front: { ...FRONT_DEF, maxKw: 0 }, rear: REAR_DEF } } })).toThrow(/positive/);
+    expect(refuse({ power: { motors: { front: { ...FRONT_DEF, maxKw: Kilowatts(0) }, rear: REAR_DEF } } })).toThrow(/positive/);
     expect(refuse({ link: { kind: 'dog', primary: 'front', engaged: true, freewheelHubs: false } })).toThrow(/link/);
     expect(refuse({ transfer: { high: 1, low: 2 } })).toThrow(/transfer/);
-    expect(refuse({ rear: { ...AXLE, device: { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 } } })).toThrow(/superposition/);
+    expect(refuse({ rear: { ...AXLE, device: { kind: 'superposition', ratio: 0.1, maxDeltaNm: NewtonMetres(1800) } } })).toThrow(/superposition/);
     expect(refuse({ rear: { ...AXLE, hubRatio: 1.3 } })).toThrow(/hub/);
-    expect(refuse({ rear: { ...AXLE, shaft: { tubeOuterMm: 60, tubeWallMm: 2, couplingNmPerRad: null, ujoints: 2, centreBearing: false, lengthM: 1 } } })).toThrow(/shaft/);
+    expect(refuse({ rear: { ...AXLE, shaft: { tubeOuterMm: Millimetres(60), tubeWallMm: Millimetres(2), couplingNmPerRad: null, ujoints: 2, centreBearing: false, lengthM: Metres(1) } } })).toThrow(/shaft/);
   });
 });
 

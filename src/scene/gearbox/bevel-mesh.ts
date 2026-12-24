@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { gearGeometry, halfToothAngle, singleTooth } from '../../drivetrain/gear-geometry.ts';
+import { type Degrees, type Millimetres, RAD_PER_DEG } from '../../shared/units.ts';
 import { MM } from '../geometry.ts';
 import { DETAIL, type MeshQuality } from './gear-mesh.ts';
 import { acquireGeometry } from './geometry-cache.ts';
@@ -35,7 +36,6 @@ export interface BevelMeshSpec {
  */
 export const BEVEL_CLEARANCE = 0.06;
 
-const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
 /** Where the outline turns by more than this, the vertex is split for a crisp edge (as gear-mesh.ts). */
 const CREASE = (32 * Math.PI) / 180;
@@ -49,7 +49,7 @@ export const acquireBevelGeometry = (spec: BevelMeshSpec, quality: MeshQuality =
 
 /** Outer pitch radius, cone distance and the heel's tip radius as drawn, mm. */
 export function bevelSize(spec: BevelMeshSpec): { r: number; cone: number; tip: number; heelZ: number; toeScale: number } {
-  const delta = spec.cone * DEG;
+  const delta = spec.cone * RAD_PER_DEG;
   const r = (spec.module * spec.teeth) / 2;
   const cone = r / Math.sin(delta);
   const addendum = spec.module * (1 + spec.shift);
@@ -58,13 +58,13 @@ export function bevelSize(spec: BevelMeshSpec): { r: number; cone: number; tip: 
 
 /** Builds one straight bevel gear (not cached: use acquireBevelGeometry). */
 export function buildBevelGeometry(spec: BevelMeshSpec, quality: MeshQuality = 'high'): THREE.BufferGeometry {
-  const delta = spec.cone * DEG;
+  const delta = spec.cone * RAD_PER_DEG;
   const cos = Math.cos(delta);
   const sin = Math.sin(delta);
   const { r, cone, toeScale } = bevelSize(spec);
   // The equivalent spur gear on the back cone.
   const zv = spec.teeth / cos;
-  const virtual = gearGeometry({ teeth: zv, module: spec.module, helix: 0, pressureAngle: spec.pressureAngle, shift: spec.shift, faceWidth: spec.faceWidth }, BEVEL_CLEARANCE * spec.module);
+  const virtual = gearGeometry({ teeth: zv, module: spec.module as Millimetres, helix: 0 as Degrees, pressureAngle: spec.pressureAngle as Degrees, shift: spec.shift, faceWidth: spec.faceWidth as Millimetres }, BEVEL_CLEARANCE * spec.module);
   const rv = virtual.r;
   const tooth = singleTooth(virtual, DETAIL[quality].steps);
   // One tooth's points (radius, angle, axial offset) on the heel, without the repeated last point.
@@ -179,11 +179,11 @@ export function buildBevelGeometry(spec: BevelMeshSpec, quality: MeshQuality = '
  * gear-geometry.ts for spur gears); the point is in the tooth if that ray crosses the face between toe and heel.
  */
 export function bevelPenetration(spec: BevelMeshSpec, x: number, y: number, z: number, thinning = BEVEL_CLEARANCE * spec.module): number {
-  const delta = spec.cone * DEG;
+  const delta = spec.cone * RAD_PER_DEG;
   const cos = Math.cos(delta);
   const sin = Math.sin(delta);
   const { cone, toeScale } = bevelSize(spec);
-  const virtual = gearGeometry({ teeth: spec.teeth / cos, module: spec.module, helix: 0, pressureAngle: spec.pressureAngle, shift: spec.shift, faceWidth: spec.faceWidth }, thinning);
+  const virtual = gearGeometry({ teeth: spec.teeth / cos, module: spec.module as Millimetres, helix: 0 as Degrees, pressureAngle: spec.pressureAngle as Degrees, shift: spec.shift, faceWidth: spec.faceWidth as Millimetres }, thinning);
   const radial = Math.hypot(x, y);
   // The back cone: apex on the axis at zB, its points at radial = (z − zB)·cot δ.
   const zB = -cone * cos - virtual.r * sin;
@@ -199,5 +199,5 @@ export function bevelPenetration(spec: BevelMeshSpec, x: number, y: number, z: n
   const local = ((theta % pitch) + pitch) % pitch;
   const fromCentre = Math.min(local, pitch - local) * cos;
   if (Rv <= virtual.rf) return (virtual.rf - Rv) / t + 1;
-  return ((halfToothAngle(virtual, Rv) - fromCentre) * Rv) / t;
+  return ((halfToothAngle(virtual, Rv as Millimetres) - fromCentre) * Rv) / t;
 }

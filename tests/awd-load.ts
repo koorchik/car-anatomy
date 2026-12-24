@@ -7,7 +7,9 @@ import { drivelineOfAwdCar, twoAxleDrive, type TwoAxleDrive } from '../src/drive
 import { catalogueChassis, catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { chassisCore } from '../src/suspension/chassis-core.ts';
+import type { Metres } from '../src/shared/units.ts';
 import type { VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 export const STI = 'subaru-wrx-sti-va';
 export const YARIS = 'toyota-gr-yaris';
@@ -16,7 +18,7 @@ export const LC100 = 'toyota-land-cruiser-100';
 export const DCCD_NM = 500;
 
 /** The car's drive built through its Driveline. */
-export function awdDrive(carId: string, o: AwdDriveOptions = {}): TwoAxleDrive {
+export function awdDrive(carId: BodyCarId, o: AwdDriveOptions = {}): TwoAxleDrive {
   const { car, awd, gearbox, map } = buildAwdDrive(carId);
   return twoAxleDrive({ car, driveline: drivelineOfAwdCar(awd), gearbox, map }, o);
 }
@@ -25,5 +27,5 @@ export function awdDrive(carId: string, o: AwdDriveOptions = {}): TwoAxleDrive {
 export function onWholeChassis(d: TwoAxleDrive): VehicleLoadSpec {
   const base = catalogueChassis(catalogueEntry(d.car.id)!);
   const chassis = buildChassis({ ...base, longitudinal: { ...base.longitudinal, finalDrive: d.awd.rear.finalDrive.ratio } });
-  return { ...vehicleLoadSpec(d), chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: d.tyre, radius: Array.from(d.radius) } } };
+  return { ...vehicleLoadSpec(d), chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: d.tyre, radius: Array.from(d.radius) as Metres[] } } };
 }

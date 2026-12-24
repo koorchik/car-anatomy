@@ -16,10 +16,10 @@
 
 import { MANUAL_SPIN_LOSS } from '../drivetrain/elements.ts';
 import { pairShifts, type DogRingDesc, type SequentialDesc } from '../drivetrain/layouts/sequential.ts';
+import { Degrees, Millimetres, RAD_PER_DEG } from '../shared/units.ts';
 import type { GearboxDesign } from './design.ts';
 import type { PickedPair } from './teeth.ts';
 
-const DEG = Math.PI / 180;
 /** The narrowest dog, degrees of the ring [estimate]: the free angle takes what the dogs leave of the pitch. @source gearboxes/dog-shape */
 export const MIN_DOG_DEG = 8;
 export const DOG_COUNT = { min: 3, max: 8 };
@@ -51,23 +51,23 @@ export const dogDrum = (n: number): string[] => ['1', 'N', ...Array.from({ lengt
 export function dogDesc(d: GearboxDesign, speeds: PickedPair[], ringWidth: number, meshEfficiency: number): SequentialDesc {
   return {
     id: 'designer',
-    centreMm: d.centreMm,
-    module: d.module,
-    pressureAngle: d.pressureAngle,
-    speeds: speeds.map((p) => ({ teeth: [p.teeth[0], p.teeth[1]], faceWidth: p.faceWidth })),
+    centreMm: Millimetres(d.centreMm),
+    module: Millimetres(d.module),
+    pressureAngle: Degrees(d.pressureAngle),
+    speeds: speeds.map((p) => ({ teeth: [p.teeth[0], p.teeth[1]], faceWidth: Millimetres(p.faceWidth) })),
     rings: dogRings(speeds.length),
-    ringWidth,
-    dogs: { teeth: d.dogs, backlashDeg: d.dogBacklashDeg, backCutDeg: BACK_CUT_DEG },
+    ringWidth: Millimetres(ringWidth),
+    dogs: { teeth: d.dogs, backlashDeg: Degrees(d.dogBacklashDeg), backCutDeg: Degrees(BACK_CUT_DEG) },
     drum: dogDrum(speeds.length),
     // A car has no primary drive: the crank turns the clutch directly (the 3D leaves it out).
-    primary: { teeth: [30, 30], module: d.module, faceWidth: ringWidth },
+    primary: { teeth: [30, 30], module: Millimetres(d.module), faceWidth: Millimetres(ringWidth) },
     spinLoss: MANUAL_SPIN_LOSS,
     meshEfficiency,
   };
 }
 
 /** The profile shifts layouts/sequential.ts gives a pair at this centre distance and module. */
-export const dogShifts = (d: Pick<GearboxDesign, 'centreMm' | 'module' | 'pressureAngle'>, teeth: [number, number]): [number, number] => pairShifts(d, teeth);
+export const dogShifts = (d: Pick<GearboxDesign, 'centreMm' | 'module' | 'pressureAngle'>, teeth: [number, number]): [number, number] => pairShifts({ centreMm: Millimetres(d.centreMm), module: Millimetres(d.module), pressureAngle: Degrees(d.pressureAngle) }, teeth);
 
 export interface DogFigures {
   dogs: number;
@@ -87,7 +87,7 @@ export function dogFigures(d: Pick<GearboxDesign, 'dogs' | 'dogBacklashDeg'>, pe
     dogs: d.dogs,
     backlashDeg: d.dogBacklashDeg,
     torquePerDogNm: gearNm / d.dogs,
-    lashJ: gearNm * d.dogBacklashDeg * DEG,
+    lashJ: gearNm * d.dogBacklashDeg * RAD_PER_DEG,
     shiftS: DOG_SHIFT_S,
   };
 }

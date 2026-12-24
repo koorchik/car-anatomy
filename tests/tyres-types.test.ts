@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { EU_LABEL, MARKED_TYRE } from '../src/data/tyre-marks.ts';
 import { TYRE_TESTS } from '../src/data/tyre-tests.ts';
 import { TYRE_PAGES } from '../src/data/tyres.ts';
+import { Metres, Millimetres } from '../src/shared/units.ts';
 import { evenSided } from '../src/tyres/alone.ts';
 import { ROLLING_RESISTANCE, TYRE_TYPES } from '../src/tyres/types.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
@@ -123,7 +124,7 @@ describe('«Is there any point to camber and toe»', () => {
       const said = numbersIn(html);
       const { set } = evenSided(tyreAt(id, ALIGNMENT_LOAD));
       const { slipPerCamber, gainPct, lossPct } = camberNumbers(set, ALIGNMENT_LOAD, 2);
-      const drags = [1, 5, 10].map((mm) => toeNumbers(set, ALIGNMENT_LOAD, mm, 0.653).dragN);
+      const drags = [1, 5, 10].map((mm) => toeNumbers(set, ALIGNMENT_LOAD, Millimetres(mm), Metres(0.653)).dragN);
       for (const n of [slipPerCamber, gainPct, -lossPct, ...drags]) expect(said.some((v) => Math.abs(v - n) < 0.051), `${id} ${n}`).toBe(true);
       // The signs it leans on: a lean into the force helps, one away from it costs, and the drag goes with the square of the toe.
       expect(gainPct, id).toBeGreaterThan(0);

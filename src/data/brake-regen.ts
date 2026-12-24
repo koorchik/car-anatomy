@@ -4,7 +4,9 @@
 
 import type { BlendScheme, TractionBattery } from '../brakes/blend.ts';
 import { statedOf, type Stated } from '../shared/stated.ts';
+import { AmpereHours, Volts } from '../shared/units.ts';
 import { STATED } from './stated/brake-blend.ts';
+import type { BodyCarId } from './ids.ts';
 
 export interface RegenRecord extends Stated {
   battery: TractionBattery;
@@ -13,9 +15,9 @@ export interface RegenRecord extends Stated {
 }
 
 /** The cars with motors and a brake record, by the shared id. */
-export const REGEN: Readonly<Record<string, RegenRecord>> = {
+export const REGEN: Readonly<Partial<Record<BodyCarId, RegenRecord>>> = {
   'tesla-model-3-lr-awd': {
-    battery: { nominalV: 350, capacityAh: 230 },
+    battery: { nominalV: Volts(350), capacityAh: AmpereHours(230) },
     scheme: 'accelerator',
     ...statedOf(STATED, 'tesla-model-3-lr-awd'),
   },

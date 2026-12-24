@@ -13,6 +13,7 @@ import { DMF_IDLE_DAMPER } from '../src/drivetrain/elements.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { PAGE_LASH, type CarDemo, type CarVariant, type DemoControls, type DemoView } from '../src/ui/gearboxes/car-demos.ts';
 import { dmfDemo } from '../src/ui/gearboxes/dmf-demo.ts';
 import { shuntDemo } from '../src/ui/gearboxes/shunt-demo.ts';
@@ -52,7 +53,7 @@ function pageCar() {
     counts: () => ({ knocks, strikes }),
     run(seconds: number) {
       for (let t = 0; t < seconds; t += DT) {
-        sim.step(DT);
+        sim.step(Seconds(DT));
         const s = load.vehicle.solver;
         knocks += s.lashHits;
         s.lashHits = 0;

@@ -2,6 +2,8 @@
   "no-unused-private-class-members": 1,
   "typescript/no-base-to-string": 3,
   "typescript/no-redundant-type-constituents": 4,
+  "typescript/no-unnecessary-condition": 313,
+  "typescript/no-unnecessary-type-assertion": 311,
   "typescript/no-unsafe-argument": 10,
   "typescript/no-unsafe-assignment": 47,
   "typescript/no-unsafe-member-access": 49,

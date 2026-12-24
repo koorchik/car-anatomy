@@ -21,16 +21,17 @@ import { newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-rec
 import { driveYawNm } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
 import { onGround, TurnGround, WheelTrails } from '../src/scene/driveline/turn-ground.ts';
+import { DEG_PER_RAD, KmPerH, Metres, Radians, Seconds } from '../src/shared/units.ts';
 import { answerText, cornerRace, cornerSteps, deviceText, gripText, yawOf, type CornerCompare, type CornerRace } from '../src/ui/drivetrains/layout/corner-race.ts';
 import { k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const E30 = 'bmw-m3-e30';
 const CIVIC = 'civic-type-r-fk8';
 const STI = 'subaru-wrx-sti-va';
-const DEG = 180 / Math.PI;
 /** A few whole-car runs on a busy machine. */
 const RUNS = { timeout: 120_000 };
 
@@ -40,20 +41,20 @@ const recordOf = (r: K2Request): K2Record => {
   if (!kept.has(key)) kept.set(key, k2RunOf(r).finish());
   return kept.get(key)!;
 };
-const raceIn = (id: string, compare: CornerCompare = 'drives', pedal = 1, change: (stock: DrivelineSetup) => Partial<DrivelineSetup> = () => ({})): CornerRace => {
+const raceIn = (id: BodyCarId, compare: CornerCompare = 'drives', pedal = 1, change: (stock: DrivelineSetup) => Partial<DrivelineSetup> = () => ({})): CornerRace => {
   const records = drivelineRecords(id);
   const cg = cgHeightOf(records.car).m;
-  const stock = records.driveline.driven === 'both' ? fourStockOf(records, cg, centreLevelsOf(id)) : stockOf(records, cg);
+  const stock = records.driveline.driven === 'both' ? fourStockOf(records, Metres(cg), centreLevelsOf(id)) : stockOf(records, Metres(cg));
   return cornerRace(records, { ...stock, ...change(stock) }, stock, { ...CORNER_STOCK, pedal }, compare);
 };
 const runsOf = (race: CornerRace): K2Record[] => race.lanes.map((l) => recordOf(l.request));
 
 describe('the gas in a turn', () => {
   it('runs one body wide with front drive, turns it in with rear drive, and leaves 41:59 between them', RUNS, () => {
-    for (const id of [GT4, CIVIC, STI]) {
+    for (const id of [GT4, CIVIC, STI] as const) {
       const race = raceIn(id);
       const runs = Object.fromEntries(runsOf(race).map((r, k) => [race.lanes[k]!.drive, r]));
-      const change = Object.fromEntries(Object.entries(runs).map(([drive, r]) => [drive, understeerChange(r) * DEG]));
+      const change = Object.fromEntries(Object.entries(runs).map(([drive, r]) => [drive, understeerChange(r) * DEG_PER_RAD]));
       // The Cayman stands on semi-slicks, which the same gas moves less.
       expect(change.fwd!, id).toBeGreaterThan(id === GT4 ? 0.8 : 1);
       // The Cayman's rear tyres, with most of the car on them, hold the first second of full gas, and let go after it.
@@ -70,7 +71,7 @@ describe('the gas in a turn', () => {
     const race = raceIn(GT4);
     const [rwd, fwd, split] = runsOf(race) as [K2Record, K2Record, K2Record];
     const { set } = tyreFor(race.records.car);
-    const taken = (r: K2Record): [number, number] => [gripTaken(r, GAS_S + ANSWER_S, set, 0), gripTaken(r, GAS_S + ANSWER_S, set, 1)];
+    const taken = (r: K2Record): [number, number] => [gripTaken(r, Seconds(GAS_S + ANSWER_S), set, 0), gripTaken(r, Seconds(GAS_S + ANSWER_S), set, 1)];
     expect(taken(rwd)[1]).toBeGreaterThan(0.15);
     expect(taken(rwd)[0]).toBeLessThan(0.02);
     expect(taken(fwd)[0]).toBeGreaterThan(0.15);
@@ -92,7 +93,7 @@ describe('the gas in a turn', () => {
   });
 
   it('takes M_z as the difference of the thrust by half the track, to the left into this turn', () => {
-    expect(driveYawNm([0, 0, 100, 300], [1.5, 1.6])).toBeCloseTo((200 * 1.6) / 2, 9);
+    expect(driveYawNm([0, 0, 100, 300], [Metres(1.5), Metres(1.6)])).toBeCloseTo((200 * 1.6) / 2, 9);
   });
 });
 
@@ -142,7 +143,7 @@ describe('the lanes', () => {
   });
 
   it('are open on every page the section has open whose car has a chassis to drive and gears between its axles', () => {
-    const geared = (car: string): boolean => {
+    const geared = (car: BodyCarId): boolean => {
       const link = drivelineById(car)?.link;
       return link?.kind !== 'coupling' && link?.kind !== 'dog';
     };
@@ -153,7 +154,7 @@ describe('the lanes', () => {
 
 describe('the steps', () => {
   it('say what the runs say', RUNS, () => {
-    for (const id of [GT4, STI]) {
+    for (const id of [GT4, STI] as const) {
       const steps = cornerSteps(drivelineRecords(id));
       expect(steps.map((s) => s.id)).toEqual(id === GT4 ? ['fwd', 'rwd', 'awd', 'grip', 'device', 'light'] : ['fwd', 'rwd', 'awd', 'grip']);
       for (const step of steps) {
@@ -166,9 +167,9 @@ describe('the steps', () => {
         if (step.id === 'rwd') expect(text).toContain(id === GT4 ? 'вже стоїть боком' : 'закручує');
         if (step.id === 'fwd' || step.id === 'rwd') {
           const run = runs[race.lanes.findIndex((l) => l.drive === step.id)]!;
-          expect(text, step.id).toContain(`${num(Math.abs(understeerChange(run)) * DEG, 1)}°`);
+          expect(text, step.id).toContain(`${num(Math.abs(understeerChange(run)) * DEG_PER_RAD, 1)}°`);
         }
-        if (step.id === 'grip') expect(text).toContain(`${pct(gripTaken(runs[0]!, GAS_S + ANSWER_S, tyreFor(race.records.car).set, 1))} %`);
+        if (step.id === 'grip') expect(text).toContain(`${pct(gripTaken(runs[0]!, Seconds(GAS_S + ANSWER_S), tyreFor(race.records.car).set, 1))} %`);
         if (step.id === 'device') expect(text).toContain('у поворот');
         if (step.id === 'light') expect(text).toContain('з повороту');
       }
@@ -204,7 +205,7 @@ describe('the steps', () => {
 
 describe('what the visitor sets', () => {
   it('stays in its ranges and does not move when set again', () => {
-    for (const change of [{ radiusM: 3 }, { radiusM: 500 }, { radiusM: 17.4 }, { speedKmh: 300 }, { speedKmh: 0 }, { pedal: 2 }, { pedal: 0.33 }, { radiusM: Number.NaN }]) {
+    for (const change of [{ radiusM: Metres(3) }, { radiusM: Metres(500) }, { radiusM: Metres(17.4) }, { speedKmh: KmPerH(300) }, { speedKmh: KmPerH(0) }, { pedal: 2 }, { pedal: 0.33 }, { radiusM: Metres(Number.NaN) }]) {
       const set = editCorner(CORNER_STOCK, change);
       for (const key of ['radiusM', 'pedal', 'speedKmh'] as const) {
         expect(set[key], key).toBeGreaterThanOrEqual(CORNER_RANGES[key].min);
@@ -218,23 +219,23 @@ describe('what the visitor sets', () => {
   });
 
   it('keeps the lateral acceleration on another radius', () => {
-    const wide = editCorner(CORNER_STOCK, { radiusM: 90 });
+    const wide = editCorner(CORNER_STOCK, { radiusM: Metres(90) });
     expect(lateralG(wide)).toBeCloseTo(lateralG(CORNER_STOCK), 1);
-    expect(topSpeedKmh(4)).toBeGreaterThan(CORNER_RANGES.speedKmh.min);
+    expect(topSpeedKmh(Metres(4))).toBeGreaterThan(CORNER_RANGES.speedKmh.min);
   });
 
   it('goes steadily round the widest circle in every car at half a g, which its tyres hold on 40 m', RUNS, () => {
-    const wide = editCorner(CORNER_STOCK, { radiusM: CORNER_RANGES.radiusM.max });
+    const wide = editCorner(CORNER_STOCK, { radiusM: Metres(CORNER_RANGES.radiusM.max) });
     for (const page of DRIVE_SCENES.find((s) => s.id === 'corner')!.shown) {
       const { request } = raceIn(layoutPage(page)!.car).lanes[0]!;
       expect(recordOf(request).steady, page).toBe(true);
-      expect(recordOf({ ...request, run: { ...cornerRun(wide), step: null, maxS: 0.1 } }).steady, page).toBe(true);
+      expect(recordOf({ ...request, run: { ...cornerRun(wide), step: null, maxS: Seconds(0.1) } }).steady, page).toBe(true);
     }
   });
 
   it('has a run on the smallest and the widest circle', RUNS, () => {
     for (const radiusM of [CORNER_RANGES.radiusM.min, CORNER_RANGES.radiusM.max]) {
-      const r = recordOf({ ...raceIn(GT4).lanes[0]!.request, run: cornerRun(editCorner(CORNER_STOCK, { radiusM })) });
+      const r = recordOf({ ...raceIn(GT4).lanes[0]!.request, run: cornerRun(editCorner(CORNER_STOCK, { radiusM: Metres(radiusM) })) });
       expect(r.steady, `${radiusM} m`).toBe(true);
     }
   });
@@ -244,15 +245,15 @@ describe('the picture', () => {
   it('has the gas come at one place for every car, heading along the circle', RUNS, () => {
     const race = raceIn(GT4);
     const m = newK2Moment();
-    const out: PlanePose = { x: 0, y: 0, yaw: 0 };
+    const out: PlanePose = { x: Metres(0), y: Metres(0), yaw: Radians(0) };
     for (const r of runsOf(race)) {
       const place = new CornerPlace(r, race.corner.radiusM);
       place.at(sampleK2(r, GAS_S, m), out);
       expect(Math.abs(out.x)).toBeLessThan(1e-6);
       expect(Math.abs(out.y)).toBeLessThan(1);
-      expect(Math.abs(out.yaw) * DEG).toBeLessThan(8);
+      expect(Math.abs(out.yaw) * DEG_PER_RAD).toBeLessThan(8);
       // Its trail goes through the same points.
-      const path = pathOf(r, place, 0, 0);
+      const path = pathOf(r, place, Metres(0), Metres(0));
       const i = Math.round(GAS_S / r.sampleS);
       expect(path[2 * i]).toBeCloseTo(out.x, 3);
       expect(path[2 * i + 1]).toBeCloseTo(out.y, 3);

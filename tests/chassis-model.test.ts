@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { CHASSIS_CARS, chassisCarById } from '../src/data/chassis.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
-import { bodyOf, cgBehindFrontAxleM, cgToCarFrame, drivingMassKg, tyreRadiiM, type CarRecord } from '../src/vehicle/car.ts';
+import { Metres } from '../src/shared/units.ts';
+import { bodyOf, carPoint, cgBehindFrontAxleM, cgToCarFrame, drivingMassKg, tyreRadiiM, type CarRecord } from '../src/vehicle/car.ts';
 import { wheelCentre } from '../src/vehicle/packaging.ts';
 import { middleDiameterM, turningCircleM } from '../src/suspension/turning-circle.ts';
 import { carChassis, sweepPoints, type CarChassis } from '../src/suspension/car-chassis.ts';
@@ -16,6 +17,8 @@ import { Axle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { CornerSolver } from '../src/suspension/solve.ts';
 import type { LayoutId, Vec3 } from '../src/suspension/spec.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
+import type { CarId } from '../src/data/ids.ts';
+import { keysOf } from '../src/shared/keys.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -23,13 +26,13 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const { ChassisModel, chassisFrame } = await import('../src/scene/suspension/chassis-model.ts');
 const { bodyShape } = await import('../src/scene/car/body-shell.ts');
 
-const IDS = Object.keys(CHASSIS_CARS);
-const chassisOf = (id: string): CarChassis => carChassis(CARS[id]!, CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+const IDS = keysOf(CHASSIS_CARS);
+const chassisOf = (id: CarId): CarChassis => carChassis(CARS[id], CHASSIS_CARS[id]!, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
 const built = new Map(IDS.map((id) => [id, chassisOf(id)]));
 const models = new Map(IDS.map((id) => [id, new ChassisModel(built.get(id)!)]));
 
 /** A scene point of the chassis (CG frame) in the record's front-axle frame. */
-const toCar = (car: CarRecord, v: THREE.Vector3): Vec3 => cgToCarFrame(car)([v.z / 10, v.x / 10, v.y / 10]);
+const toCar = (car: CarRecord, v: THREE.Vector3): Vec3 => cgToCarFrame(car)([Metres(v.z / 10), Metres(v.x / 10), Metres(v.y / 10)]);
 
 /** Every vertex of the meshes under `root` that are on show and pass `keep`, in the front-axle frame, as drawn. */
 function drawnPoints(car: CarRecord, root: THREE.Object3D, keep: (mesh: THREE.Mesh) => boolean, visit: (p: Vec3, part: string) => void): void {
@@ -72,7 +75,7 @@ describe('chassis records', () => {
   });
 
   it.each(IDS)('%s: the car record names the layouts its chassis builds', (id) => {
-    const car = CARS[id]!;
+    const car = CARS[id];
     const c = CHASSIS_CARS[id]!;
     expect(c.car).toBe(id);
     expect(car.suspension).toEqual({ front: c.front.layout, rear: c.rear.layout });
@@ -83,7 +86,7 @@ describe('chassis records', () => {
   it('gives the Civic a dual-axis strut and the 911 a plain one, both with a five-link rear', () => {
     expect(CHASSIS_CARS['civic-type-r-fk8']!.front).toEqual({ layout: 'macpherson', knuckle: 'dual-axis' });
     expect(CHASSIS_CARS['porsche-911-carrera-t-992']!.front).toEqual({ layout: 'macpherson', knuckle: 'plain' });
-    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992']) expect(built.get(id)!.rear.corner.axle.linkage.rods).toHaveLength(5);
+    for (const id of ['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const) expect(built.get(id)!.rear.corner.axle.linkage.rods).toHaveLength(5);
   });
 
   it('gives the 718 Cayman GT4 struts at all four corners, the rear ones held by a toe link and driven', () => {
@@ -102,7 +105,7 @@ describe('chassis records', () => {
 });
 
 describe.each(IDS)('%s', (id) => {
-  const car = CARS[id]!;
+  const car = CARS[id];
   const chassis = built.get(id)!;
   const model = models.get(id)!;
   const anchors = model.anchors();
@@ -160,7 +163,7 @@ describe.each(IDS)('%s', (id) => {
     // Each shaft reaches its wheel within the joints' limits at design.
     const axle = new Axle(chassis[driven].corner.axle);
     const s = newCornerSample();
-    axle.measureAt(0, s);
+    axle.measureAt(Metres(0), s);
     expect(s.cvInner).toBeLessThan((chassis[driven].corner.axle.halfshaft!.innerMaxDeg * Math.PI) / 180);
   });
 
@@ -169,7 +172,7 @@ describe.each(IDS)('%s', (id) => {
     const outer = lock.outerRad;
     // Both wheels together turn the car in the maker's circle.
     const published = middleDiameterM(CHASSIS_CARS[id]!.turning, chassis.front.wheel.tyreWidthM);
-    expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, car.body.trackFrontM / 2)).toBeCloseTo(published, 2);
+    expect(turningCircleM(lock.innerRad, outer, car.body.wheelbaseM, Metres(car.body.trackFrontM / 2))).toBeCloseTo(published, 2);
     // Within the 25–35° of road cars, and the left wheel in by that much at the lock's rack.
     expect((outer * 180) / Math.PI).toBeGreaterThan(25);
     expect((outer * 180) / Math.PI).toBeLessThan(35);
@@ -177,7 +180,7 @@ describe.each(IDS)('%s', (id) => {
     const pose = CornerSolver.identity();
     expect(a.solver.solve(pose, 0, -lock.rackM, 40).ok).toBe(true);
     const s = newCornerSample();
-    a.measure(pose, 0, -lock.rackM, s);
+    a.measure(pose, Metres(0), Metres(-lock.rackM), s);
     expect(s.toe).toBeCloseTo(outer, 6);
     expect(lock.rackM).toBeGreaterThan(0.02);
     expect(lock.rackM).toBeLessThan(0.1);
@@ -302,7 +305,7 @@ describe.each(IDS)('%s', (id) => {
   });
 
   it('places the shell where carFrameToCg puts the front axle', () => {
-    const origin = chassis.toCg([0, 0, 0]);
+    const origin = chassis.toCg(carPoint(Metres(0), Metres(0), Metres(0)));
     const p = model.shell!.group.position;
     expect([p.z / 10, p.x / 10, p.y / 10]).toEqual([origin[0], origin[1], origin[2]]);
   });
@@ -394,10 +397,10 @@ describe.each(IDS)('%s', (id) => {
 
 describe('the body’s shape', () => {
   it('needs the record’s dimensions and packaging', () => {
-    const e30 = CARS['bmw-m3-e30']!;
+    const e30 = CARS['bmw-m3-e30'];
     const bare: CarRecord = { ...e30, dimensions: undefined, packaging: undefined };
     expect(() => bodyShape(bare, [])).toThrow(/dimensions/);
     // And the arches it is shaped round, which the chassis gives.
-    expect(() => bodyShape(CARS['civic-type-r-fk8']!, [])).toThrow(/arches/);
+    expect(() => bodyShape(CARS['civic-type-r-fk8'], [])).toThrow(/arches/);
   });
 });

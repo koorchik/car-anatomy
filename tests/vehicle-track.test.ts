@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Degrees, Metres } from '../src/shared/units.ts';
 import { buildTrack, TEST_CIRCUIT, type TrackDef } from '../src/vehicle/track.ts';
 
 describe('test circuit', () => {
@@ -48,7 +49,7 @@ describe('test circuit', () => {
   });
 
   it('refuses a lap that does not turn 360°', () => {
-    const bad: TrackDef = { id: 'bad', name: 'bad', pieces: [{ kind: 'straight', length: 100, closer: 'a' }, { kind: 'arc', radius: 10, angle: 90 }, { kind: 'straight', length: 100, closer: 'b' }] };
+    const bad: TrackDef = { id: 'bad', name: 'bad', pieces: [{ kind: 'straight', length: Metres(100), closer: 'a' }, { kind: 'arc', radius: Metres(10), angle: Degrees(90) }, { kind: 'straight', length: Metres(100), closer: 'b' }] };
     expect(() => buildTrack(bad)).toThrow();
   });
 });

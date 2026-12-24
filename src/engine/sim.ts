@@ -1,6 +1,7 @@
 // Crankshaft speed as a small dynamic system. Runs on the audio thread when sound is on,
 // and on the main thread otherwise, so the code must stay free of DOM and Web Audio.
 
+import type { CrankDegrees, CrankRpm, Seconds } from '../shared/units.ts';
 import type { AnyLoadReadings } from './load.ts';
 import type { SuperchargerKind } from './systems-spec.ts';
 import type { CrankSnapshot, LoadedCrank } from './loaded-crank.ts';
@@ -11,18 +12,18 @@ export type EngineState = 'off' | 'cranking' | 'running' | 'stopping';
 export interface SimParams {
   cylinders: number;
   /** Crank degrees per chamber cycle. */
-  cycle: number;
+  cycle: CrankDegrees;
   /** Firing pulses per crank turn. */
   firesPerRev: number;
-  idleRpm: number;
-  redlineRpm: number;
-  revTimeS: number;
+  idleRpm: CrankRpm;
+  redlineRpm: CrankRpm;
+  revTimeS: Seconds;
   rough: number;
   turbo: boolean;
   /** Net torque over normalised speed from 0 to 1.2, peak = 1. A built-in curve is used without it. */
   torqueTable?: number[];
   /** Time for the turbo to come up to speed. */
-  boostLagS?: number;
+  boostLagS?: Seconds;
   /** Pressure ratio the compressor gives at full load. */
   boostRatio?: number;
   /** The compressor is turned by the crank, not by a turbine. */
@@ -40,8 +41,8 @@ export interface SimParams {
  */
 export interface EngineSnapshot {
   state: EngineState;
-  angle: number;
-  rpm: number;
+  angle: CrankDegrees;
+  rpm: CrankRpm;
   throttle: number;
   load: number;
   charge: number;
@@ -49,7 +50,7 @@ export interface EngineSnapshot {
   boost: number;
   inertiaShare: number;
   idleIntegral: number;
-  stateTime: number;
+  stateTime: Seconds;
   limiter: boolean;
   catchFlare: number;
   valves: ValveSnapshot | null;
@@ -75,8 +76,8 @@ export class EngineSim {
   params: SimParams;
   state: EngineState = 'off';
   /** Crank angle in degrees, wrapped to the cycle length. */
-  angle = 0;
-  rpm = 0;
+  angle = 0 as CrankDegrees;
+  rpm = 0 as CrankRpm;
   /** Pedal position 0..1 as asked for by the driver. */
   pedal = 0;
   /** Smoothed butterfly position, including what the idle controller adds. */
@@ -90,7 +91,7 @@ export class EngineSim {
   /** Turbo shaft speed 0..1. */
   boost = 0;
   /** Hold the crank at this speed, ignoring the pedal. Used for slow motion. */
-  lockedRpm: number | null = null;
+  lockedRpm: CrankRpm | null = null;
   /** The turbo keeps its steady speed at a held crank speed, for measurements. Otherwise it falls silent there. */
   lockedBoost = false;
   /** A load on the crank, such as a dyno. While it sets its own torque it moves the crank in newton-metres. */
@@ -117,9 +118,9 @@ export class EngineSim {
 
   configure(params: SimParams): void {
     this.params = params;
-    this.angle = this.angle % params.cycle;
+    this.angle = (this.angle % params.cycle) as CrankDegrees;
     this.idleIntegral = 0;
-    if (this.state === 'running') this.rpm = clamp(this.rpm, params.idleRpm * 0.8, params.redlineRpm);
+    if (this.state === 'running') this.rpm = clamp(this.rpm, params.idleRpm * 0.8, params.redlineRpm) as CrankRpm;
     this.limiter = false;
     this.valves.configure(params.valves, params.idleRpm, params.cylinders);
   }
@@ -141,7 +142,7 @@ export class EngineSim {
   startImmediately(): void {
     this.state = 'running';
     this.stateTime = 0;
-    this.rpm = Math.max(this.rpm, this.params.idleRpm);
+    this.rpm = Math.max(this.rpm, this.params.idleRpm) as CrankRpm;
   }
 
   /**
@@ -168,7 +169,7 @@ export class EngineSim {
       boost: this.boost,
       inertiaShare: this.inertiaShare,
       idleIntegral: this.idleIntegral,
-      stateTime: this.stateTime,
+      stateTime: this.stateTime as Seconds,
       limiter: this.limiter,
       catchFlare: this.catchFlare,
       valves: this.valves.snapshot(),
@@ -185,7 +186,7 @@ export class EngineSim {
     // A copy whose numbers have gone wrong is not handed on: this one goes on as it is.
     if (!Number.isFinite(s.rpm) || !Number.isFinite(s.angle)) return;
     this.state = s.state;
-    this.angle = s.angle % this.params.cycle;
+    this.angle = (s.angle % this.params.cycle) as CrankDegrees;
     this.rpm = s.rpm;
     this.throttle = s.throttle;
     this.load = s.load;
@@ -206,7 +207,7 @@ export class EngineSim {
   halt(): void {
     this.state = 'off';
     this.stateTime = 0;
-    this.rpm = 0;
+    this.rpm = 0 as CrankRpm;
     this.throttle = 0;
     this.load = 0;
     this.charge = 0;
@@ -262,7 +263,7 @@ export class EngineSim {
     return clamp(this.holdOpening(n) + Math.min(PEDAL_GAIN * (target - n), this.throttle), 0, 1);
   }
 
-  step(dt: number): void {
+  step(dt: Seconds): void {
     const p = this.params;
     this.stateTime += dt;
     // Pedal response is quick but not instantaneous, like a real butterfly and manifold.
@@ -272,7 +273,7 @@ export class EngineSim {
     this.throttle += (pedal - this.throttle) * Math.min(1, pedalRate * dt);
 
     if (this.lockedRpm !== null) {
-      this.rpm += (this.lockedRpm - this.rpm) * Math.min(1, 6 * dt);
+      this.rpm = (this.rpm + (this.lockedRpm - this.rpm) * Math.min(1, 6 * dt)) as CrankRpm;
       this.load = this.state === 'off' ? 0 : Math.max(0.15, this.throttle);
       this.fuelCut = this.state === 'off';
       if (this.lockedBoost && p.turbo) this.boost = this.steadyBoost;
@@ -290,13 +291,13 @@ export class EngineSim {
 
     switch (coupled ? 'coupled' : this.state) {
       case 'off':
-        this.rpm = Math.max(0, this.rpm - 600 * dt);
+        this.rpm = Math.max(0, this.rpm - 600 * dt) as CrankRpm;
         this.load = 0;
         this.fuelCut = true;
         break;
       case 'cranking': {
         const target = 240;
-        this.rpm += (target - this.rpm) * Math.min(1, 7 * dt);
+        this.rpm = (this.rpm + (target - this.rpm) * Math.min(1, 7 * dt)) as CrankRpm;
         this.load = 0.04;
         this.fuelCut = true;
         // Catches after a moment; a large or diesel engine would take longer, the exact value is cosmetic.
@@ -313,9 +314,9 @@ export class EngineSim {
         accel = -this.drag(n) - this.pumping;
         this.fuelCut = true;
         this.load = 0;
-        this.rpm = Math.max(0, this.rpm + accel * dt);
+        this.rpm = Math.max(0, this.rpm + accel * dt) as CrankRpm;
         if (this.rpm < 40) {
-          this.rpm = 0;
+          this.rpm = 0 as CrankRpm;
           this.state = 'off';
         }
         break;
@@ -338,7 +339,7 @@ export class EngineSim {
         // A measured torque table is already net of friction, so wide open it adds no drag of its own.
         const dragShare = p.torqueTable && !this.fuelCut ? 1 - requested : 1;
         accel = thrust - this.drag(n) * dragShare - (this.fuelCut ? this.pumping : 0);
-        this.rpm = Math.max(0, this.rpm + accel * dt);
+        this.rpm = Math.max(0, this.rpm + accel * dt) as CrankRpm;
         const targetLoad = this.fuelCut ? 0 : clamp(requested + Math.max(0, thrust / this.accelWot) * 0.25, 0, 1);
         this.load += (targetLoad - this.load) * Math.min(1, 14 * dt);
         break;
@@ -375,14 +376,14 @@ export class EngineSim {
   private advance(dt: number): void {
     const p = this.params;
     // Here rather than at the end of step(), so locked-speed playback runs the valve gear too.
-    this.valves.step(dt, this);
+    this.valves.step(dt as Seconds, this);
     const firing = this.valves.state.active;
     // Crank speed ripples with the firing pulses, more so with fewer cylinders and at low speed.
     const speedShare = clamp(1.4 - this.rpm / (p.idleRpm * 4), 0.05, 1);
     const baseRipple = this.state === 'cranking' ? 0.32 : 0.16;
     const ripple = this.physicalRipple ? 0 : (baseRipple / Math.sqrt(p.cylinders * firing)) * speedShare * (0.5 + 0.5 * p.rough);
     const inst = this.rpm * (1 + ripple * Math.sin(this.angle * (Math.PI / 180) * p.firesPerRev * firing));
-    this.angle = (this.angle + inst * 6 * dt) % p.cycle;
+    this.angle = ((this.angle + inst * 6 * dt) % p.cycle) as CrankDegrees;
   }
 
   /** Instantaneous crank speed in degrees per second, for extrapolating between updates. */

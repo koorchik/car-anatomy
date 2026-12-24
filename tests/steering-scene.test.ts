@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SUSPENSION_PAGES, suspensionPage, pageCar } from '../src/data/suspensions.ts';
 import { SteeringModel } from '../src/scene/suspension/steering-model.ts';
 import { solidWheel } from '../src/scene/suspension/solid-rig-model.ts';
+import { Degrees, Metres, Millimetres, RAD_PER_DEG, Radians } from '../src/shared/units.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { carTurn } from '../src/suspension/turning-circle.ts';
 import type { SolidAxleLinkage } from '../src/suspension/spec.ts';
@@ -25,7 +26,6 @@ import { scenesOf, sceneOn } from '../src/ui/suspensions/scenes.ts';
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const DEG = Math.PI / 180;
 const rigOf = (d = DEFAULT_CHASSIS): SteeringRig => new SteeringRig(chassisToSpec(d));
 const page = (id: string) => suspensionPage(id)!;
 
@@ -55,12 +55,12 @@ describe('the turning circles follow the wheels', () => {
       const rig = rigOf(d);
       const s = rig.at(rig.thetaLock);
       const c = turnCentres(s.left, s.right, rig.spec.body.wheelbaseM, rig.halfTrackM);
-      const turn = carTurn(s.left, s.right, rig.spec.body.wheelbaseM, rig.halfTrackM)!;
+      const turn = carTurn(s.left, s.right, rig.spec.body.wheelbaseM, Metres(rig.halfTrackM))!;
       expect(2 * turn.rightR).toBeCloseTo(rig.perf.turningCircleM, 5);
       expect(turn.y).toBeGreaterThan(Math.min(c.left.y, c.right.y));
       expect(turn.y).toBeLessThan(Math.max(c.left.y, c.right.y));
       // The right turn is the same one in the mirror.
-      const right = carTurn(-s.right, -s.left, rig.spec.body.wheelbaseM, rig.halfTrackM)!;
+      const right = carTurn(Radians(-s.right), Radians(-s.left), rig.spec.body.wheelbaseM, Metres(rig.halfTrackM))!;
       expect(right.y).toBeCloseTo(-turn.y, 9);
       expect(right.leftR).toBeCloseTo(turn.rightR, 9);
       // The inner wheel turns more and its circle is smaller; with less than full Ackermann its centre is nearer.
@@ -82,7 +82,7 @@ describe('the turning circles follow the wheels', () => {
 describe('a split-μ stop pulls the steering by the sign of the scrub radius', () => {
   const wishbones = editChassis(DEFAULT_CHASSIS, { layoutF: 'double-wishbone' });
   it('pulls right (with the yaw) on positive scrub, left (against it) on negative, not at all on none', () => {
-    const pull = (mm: number): number => splitMuPull(rigOf(editChassis(wishbones, { scrubMmF: mm })).perf.splitMuKingpinNm);
+    const pull = (mm: number): number => splitMuPull(rigOf(editChassis(wishbones, { scrubMmF: Millimetres(mm) })).perf.splitMuKingpinNm);
     expect(pull(30)).toBe(1);
     expect(pull(-20)).toBe(-1);
     expect(pull(0)).toBe(0);
@@ -93,7 +93,7 @@ describe('a split-μ stop pulls the steering by the sign of the scrub radius', (
       const rig = rigOf(d);
       const lever = rig.kin.scrub;
       expect(splitMuPull(splitMuWith(rig.spec, lever).kingpinNm)).toBe(splitMuPull(rig.perf.splitMuKingpinNm));
-      expect(splitMuPull(splitMuWith(rig.spec, -lever).kingpinNm)).toBe(-splitMuPull(rig.perf.splitMuKingpinNm));
+      expect(splitMuPull(splitMuWith(rig.spec, Metres(-lever)).kingpinNm)).toBe(-splitMuPull(rig.perf.splitMuKingpinNm));
     }
   });
 });
@@ -136,12 +136,12 @@ describe('the Wrangler YJ\'s steered axle', () => {
   });
 
   it('steers the wheels in heave by the arcs\' difference, not when the drag link is parallel to the track bar', () => {
-    const steerAt = (deg: number): number[] => rigOf(editChassis(yj.design, { dragLinkDegF: deg })).heaveCurve()!.steer;
+    const steerAt = (deg: number): number[] => rigOf(editChassis(yj.design, { dragLinkDegF: Degrees(deg) })).heaveCurve()!.steer;
     const parallel = steerAt(0);
     const tilted = steerAt(12);
     const most = (xs: number[]): number => Math.max(...xs.map(Math.abs));
-    expect(most(parallel)).toBeLessThan(0.1 * DEG);
-    expect(most(tilted)).toBeGreaterThan(3 * DEG);
+    expect(most(parallel)).toBeLessThan(0.1 * RAD_PER_DEG);
+    expect(most(tilted)).toBeGreaterThan(3 * RAD_PER_DEG);
     expect(Math.sign(steerAt(-12).at(-1)!)).toBe(-Math.sign(tilted.at(-1)!));
   });
 
@@ -160,7 +160,7 @@ describe('the Wrangler YJ\'s steered axle', () => {
   });
 
   it('draws in the mechanism view the arcs each rod\'s end runs on, and the ends stay on them in heave', () => {
-    const design = editChassis(yj.design, { dragLinkDegF: 12 });
+    const design = editChassis(yj.design, { dragLinkDegF: Degrees(12) });
     const rig = rigOf(design);
     const model = new SteeringModel({ rig, corner: null, wheel: solidWheel(axleOf(design, 'F')), assist: 'none', gear: 'recirculating-ball' });
     const internal = model as unknown as { dragArc: THREE.Mesh; trackArc: THREE.Mesh; dragLink: THREE.Mesh };
@@ -181,7 +181,7 @@ describe('the Wrangler YJ\'s steered axle', () => {
       // Within 3 mm: the tube's radius and its facets, and the drag link's ball joints let its end leave the plane.
       expect(off(internal.dragArc, end.x, end.y)).toBeLessThan(0.3);
       rig.beam!.axle.solver.point(rig.beamAt(1, heave)!.state, lateral.axle, p);
-      expect(off(internal.trackArc, p[1] * 10, p[2] * 10)).toBeLessThan(0.3);
+      expect(off(internal.trackArc, p[1]! * 10, p[2]! * 10)).toBeLessThan(0.3);
     }
     for (const view of ['solid', 'xray', 'mechanism'] as const) {
       model.setView(view);
@@ -329,10 +329,10 @@ describe('the Corvair\'s box and relay linkage', () => {
     let hi = rig.thetaLock;
     for (let i = 0; i < 40; i++) {
       const mid = (lo + hi) / 2;
-      if (rig.at(mid).left < 20 * DEG) lo = mid;
+      if (rig.at(mid).left < 20 * RAD_PER_DEG) lo = mid;
       else hi = mid;
     }
-    expect(Math.abs(rig.at(lo).right / DEG - 18.03)).toBeLessThan(0.1);
+    expect(Math.abs(rig.at(lo).right / RAD_PER_DEG - 18.03)).toBeLessThan(0.1);
     // 39.5 ft to the right and 39.0 to the left from curb to curb; the model's circle is of the middle of the tyre.
     expect(Math.abs(rig.perf.turningCircleM + design.tyreWidthMmF / 1000 - 39.25 * 0.3048)).toBeLessThan(0.1);
     // 4.60 turns between the wheel stops: an outcome of typical arms, so only near.
@@ -385,7 +385,7 @@ describe('the Corvair\'s box and relay linkage', () => {
       m.update({ theta: k * rig.thetaLock, heaveM: 0 });
       m.group.updateMatrixWorld(true);
       const points = moving.flatMap((mesh) => {
-        const pos = (mesh.geometry as THREE.BufferGeometry).getAttribute('position') as THREE.BufferAttribute;
+        const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
         const out: THREE.Vector3[] = [];
         for (let i = 0; i < pos.count; i += 3) out.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld));
         return out;
@@ -397,9 +397,9 @@ describe('the Corvair\'s box and relay linkage', () => {
           box.setFromObject(o).expandByScalar(0.03);
           const near = points.filter((v) => box.containsPoint(v));
           if (!near.length) continue;
-          const geometry = o.geometry as THREE.BufferGeometry;
+          const geometry = o.geometry;
           const pos = geometry.getAttribute('position') as THREE.BufferAttribute;
-          const index = geometry.index as THREE.BufferAttribute | null;
+          const index = geometry.index;
           const n = index ? index.count : pos.count;
           for (let t = 0; t < n; t += 3) {
             for (const [v, c] of [tri.a, tri.b, tri.c].entries()) c.fromBufferAttribute(pos, index ? index.getX(t + v) : t + v).applyMatrix4(o.matrixWorld);

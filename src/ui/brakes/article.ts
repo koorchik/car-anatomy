@@ -17,6 +17,7 @@ import { factoryModelHtml, siteFigureRows } from '../widgets/factory-model.ts';
 import { carPages } from './article-links.ts';
 import { brakeRows, estimatesOf } from './record-facts.ts';
 import { esc, num, pct } from './words.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 const list = (items: ReadonlyArray<() => string>): string => items.map((item) => `<li>${item()}</li>`).join('');
 
@@ -45,7 +46,7 @@ function facts(record: BrakeRecord, car: CarBody): string {
 const KINDS = [STATED_CARS, STATED_BLENDS];
 
 /** The makers' and lawmakers' own documents the page stands on, and the press, catalogues and encyclopaedias (docs/sources.md). */
-export function brakeSources(page: BrakePageId, car: string): { primary: Source[]; secondary: Source[] } {
+export function brakeSources(page: BrakePageId, car: BodyCarId): { primary: Source[]; secondary: Source[] } {
   const all = [...KINDS.map((kind) => statedOf(kind, car)), statedOf(STATED_ARTICLES, page)];
   const primary = [...new Set(all.flatMap((s) => s.sources))];
   return { primary, secondary: [...new Set(all.flatMap((s) => s.secondary))].filter((s) => !primary.includes(s)) };

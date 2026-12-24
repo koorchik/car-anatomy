@@ -31,10 +31,11 @@
 // corner gives the toe-in, but out of line with the knuckle's arc: three times the toe curve's bend. Porsche publishes
 // no hardpoints for its rear axle, so this is typical geometry, as the front is for any car but JTEKT's.
 
+import { Degrees, G, Hertz, Kilograms, Metres, MetresPerS, NewtonSecondsPerMetre, NewtonsPerMetre } from '../../shared/units.ts';
 import type { AxleSpec, CornerSpec, KnuckleKind, SplitKnuckle, StrutDamper, Vec3 } from '../spec.ts';
 import { add, cross, dist, dot, scale, sub, unit } from '../vec.ts';
 import { TYRE_VERTICAL, TYRE_FILES } from '../../vehicle/tyre-data.ts';
-import { dampingFromZeta, G } from '../forces.ts';
+import { dampingFromZeta } from '../forces.ts';
 import { CornerSolver } from '../solve.ts';
 
 type Mm = readonly [number, number, number];
@@ -57,7 +58,7 @@ export const JTEKT_TABLE1 = {
 } as const;
 
 /** The paper's right-front point (mm) as an ISO 8855 left-corner point (m), the wheel centre `h` above the road. */
-export const fromJtekt = (p: Mm, h: number): Vec3 => [p[1] / 1000, p[0] / 1000, p[2] / 1000 + h];
+export const fromJtekt = (p: Mm, h: Metres): Vec3 => [p[1] / 1000, p[0] / 1000, p[2] / 1000 + h];
 
 /** A point or direction as it is on a steered strut, or mirrored fore and aft (x = 0 is the wheel centre's) for a rear
  *  one. */
@@ -65,12 +66,12 @@ const aft = (p: Vec3, steered: boolean): Vec3 => (steered ? p : [-p[0], p[1], p[
 
 export interface MacphersonIntent {
   /** Wheel centre height above the road at design ride height, m: the loaded radius of the tyre. */
-  wheelCentreZM: number;
+  wheelCentreZM: Metres;
   /** The knuckle: 'plain' as measured (the default), or a split steering axis. */
   knuckle?: KnuckleKind;
   /** Split axis only: kingpin offset at the hub (m, inboard) and KPI (degrees); defaults per variant. */
-  kingpinOffsetM?: number;
-  kpiDeg?: number;
+  kingpinOffsetM?: Metres;
+  kpiDeg?: Degrees;
   /** False for a rear strut: the tie rod is a toe link fixed to the body, behind the axle (plain knuckle only). Default
    *  true. */
   steered?: boolean;
@@ -82,21 +83,21 @@ export interface MacphersonIntent {
  * Kingpin offset at the hub of the plain JTEKT knuckle, m: where its steering axis (lower ball joint to strut top)
  * passes at wheel-centre height, inboard of the wheel centre. 68.6 mm, inside Ford's 50–75 mm for a plain strut.
  */
-export function jtektKingpinOffsetM(): number {
+export function jtektKingpinOffsetM(): Metres {
   const J = JTEKT_TABLE1;
   const t = (J.wheelCentre[2] - J.kingpinLower[2]) / (J.strutUpper[2] - J.kingpinLower[2]);
   const x = J.kingpinLower[0] + t * (J.strutUpper[0] - J.kingpinLower[0]);
-  return (J.wheelCentre[0] - x) / 1000;
+  return Metres((J.wheelCentre[0] - x) / 1000);
 }
 
 /** Defaults of the split axes: kingpin offset at the hub, KPI, and how far the axis's bearings sit below and above the
  *  wheel centre (inside the rim), m. @source suspension/split-knuckle */
-export const SPLIT_KNUCKLE_DEFAULTS: Record<Exclude<KnuckleKind, 'plain'>, { kingpinOffsetM: number; kpiDeg: number; belowM: number; aboveM: number }> = {
+export const SPLIT_KNUCKLE_DEFAULTS: Record<Exclude<KnuckleKind, 'plain'>, { kingpinOffsetM: Metres; kpiDeg: Degrees; belowM: Metres; aboveM: Metres }> = {
   // Ford: 20–30 mm (primary, the slides); KPI and bearing heights typical.
-  revoknuckle: { kingpinOffsetM: 0.025, kpiDeg: 8, belowM: 0.09, aboveM: 0.12 },
+  revoknuckle: { kingpinOffsetM: Metres(0.025), kpiDeg: Degrees(8), belowM: Metres(0.09), aboveM: Metres(0.12) },
   // Half the plain strut's offset: not published by Honda for the car, unverified (within its patent's 30–40 mm).
   // KPI and bearing heights typical.
-  'dual-axis': { kingpinOffsetM: jtektKingpinOffsetM() / 2, kpiDeg: 8, belowM: 0.09, aboveM: 0.12 },
+  'dual-axis': { kingpinOffsetM: Metres(jtektKingpinOffsetM() / 2), kpiDeg: Degrees(8), belowM: Metres(0.09), aboveM: Metres(0.12) },
 };
 
 /** Wheel travel from design to the bump stop, m: the plan's figure for the bump scene, typical.
@@ -132,7 +133,7 @@ export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
   const diffOutput: Vec3 = [outer[0], 0.25, outer[2]];
   const spec: AxleSpec = {
     layout: 'macpherson',
-    track: J.trackMm / 1000,
+    track: Metres(J.trackMm / 1000),
     linkage: {
       kind: 'links',
       wishbones: [{ id: 'lower-arm', front: frontBush, rear: rearBush, ball, part: 'susp.lower-arm' }],
@@ -154,31 +155,31 @@ export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
     spinAxis: [0, 1, 0],
     spring: {
       kind: 'coil',
-      rate: 25000,
+      rate: NewtonsPerMetre(25000),
       progressive: null,
       body: top,
       wheel: 'strut',
       // Upper seat under the top mount bearing, lower seat on the strut tube: typical, for the drawing and the perch.
-      strutSeats: { upperM: 0.03, lowerM: 0.15 },
+      strutSeats: { upperM: Metres(0.03), lowerM: Metres(0.15) },
     },
     damper: {
       kind: 'passive',
       body: top,
       wheel: 'strut',
-      compression: 0,
-      rebound: 0,
+      compression: NewtonSecondsPerMetre(0),
+      rebound: NewtonSecondsPerMetre(0),
       // Knee at 0.1 m/s: between the body-control and the bump bands of rod speed (NT Tyres guide), an estimate.
-      kneeMs: 0.1,
+      kneeMs: MetresPerS(0.1),
       highRatio: 0.5,
-      strokeM: 0.2,
+      strokeM: Metres(0.2),
     },
     bumpStop: {
       // Set below: the strut's shortening over the first BUMP_STOP_TRAVEL_M of wheel travel.
-      gapM: 0,
-      lengthM: 0.06,
+      gapM: Metres(0),
+      lengthM: Metres(0.06),
       // Ten times the 25 N/mm spring in stiffness after 20 mm of squeeze: k·(1 + 3·(20/24)²) = 250 N/mm. Illustrative,
       // as the plan has it (Chalmers: bump stops sized for 3.5–4 g).
-      rate: 81000,
+      rate: NewtonsPerMetre(81000),
     },
     driven: true,
     diff: 'body',
@@ -188,14 +189,14 @@ export function macphersonJtekt(intent: MacphersonIntent): AxleSpec {
       inner: 'tripod',
       outer: 'fixed-ball',
       // GKN, by a search excerpt of the «Spidan» brochure: tripod GI up to 23° and 50 mm of plunge, fixed AC 47°.
-      innerMaxDeg: 23,
-      outerMaxDeg: 47,
-      plungeM: [-0.025, 0.025],
-      diameterM: 0.024,
+      innerMaxDeg: Degrees(23),
+      outerMaxDeg: Degrees(47),
+      plungeM: [Metres(-0.025), Metres(0.025)],
+      diameterM: Metres(0.024),
     },
-    travel: { bumpM: 0.14, droopM: 0.1 },
+    travel: { bumpM: Metres(0.14), droopM: Metres(0.1) },
   };
-  spec.bumpStop.gapM = dist(top, lower) - strutLengthAt(spec, BUMP_STOP_TRAVEL_M);
+  spec.bumpStop.gapM = Metres(dist(top, lower) - strutLengthAt(spec, Metres(BUMP_STOP_TRAVEL_M)));
   return spec;
 }
 
@@ -222,7 +223,7 @@ function splitAxis(
   const dir = unit([-Math.tan(caster), -Math.tan(kpi), 1]);
   const hub: Vec3 = [plainAt(h)[0], wc[1] - offset, h];
   const at = (z: number): Vec3 => add(hub, scale(dir, (z - h) / dir[2]));
-  const strutAxis = unit(sub(top, fromJtekt(JTEKT_TABLE1.strutBottom, h)));
+  const strutAxis = unit(sub(top, fromJtekt(JTEKT_TABLE1.strutBottom, Metres(h))));
   return {
     knuckle: {
       kind,
@@ -237,7 +238,7 @@ function splitAxis(
 
 /** Length of the strut (top mount to the strut's lower point) at `travel`, by a direct solve.
  *  @source suspension/jtekt-corner */
-export function strutLengthAt(spec: AxleSpec, travel: number): number {
+export function strutLengthAt(spec: AxleSpec, travel: Metres): Metres {
   const strut = spec.linkage.strut!;
   const solver = new CornerSolver(spec);
   const pose = CornerSolver.identity();
@@ -246,7 +247,7 @@ export function strutLengthAt(spec: AxleSpec, travel: number): number {
   const p = [0, 0, 0];
   solver.carrierPoint(pose, strut.lower, p);
   const shift = strut.topShift ?? [0, 0, 0];
-  return dist(add(strut.top, shift), [p[0], p[1], p[2]]);
+  return Metres(dist(add(strut.top, shift), [p[0]!, p[1]!, p[2]!]));
 }
 
 /** The point on line (p, d) nearest to line (q, e). */
@@ -272,16 +273,16 @@ export function jtektCorner(): CornerSpec {
   const unsprungKg = 40;
   const tyre = TYRE_FILES[TYRE_VERTICAL.street];
   const loadedRadius = tyre.freeRadiusM - ((sprungKg + unsprungKg) * G) / tyre.ktNm;
-  const axle = macphersonJtekt({ wheelCentreZM: loadedRadius });
+  const axle = macphersonJtekt({ wheelCentreZM: Metres(loadedRadius) });
   // The «comfort» preset at the corner's ride frequency. The wheel rate counts the preload through the rising motion
   // ratio (F·dmr/dq), as resolveCorner does.
   const h = 0.001;
-  const [up, mid, down] = [strutLengthAt(axle, h), strutLengthAt(axle, 0), strutLengthAt(axle, -h)];
+  const [up, mid, down] = [strutLengthAt(axle, Metres(h)), strutLengthAt(axle, Metres(0)), strutLengthAt(axle, Metres(-h))];
   const mr = (down - up) / (2 * h);
   const dmr = -(up - 2 * mid + down) / (h * h);
   const wheelRate = axle.spring.rate * mr * mr + ((sprungKg * G) / mr) * dmr;
   const rideRate = (wheelRate * tyre.ktNm) / (wheelRate + tyre.ktNm);
-  const c = dampingFromZeta(0.25, Math.sqrt(rideRate / sprungKg) / (2 * Math.PI), sprungKg, mr);
+  const c = dampingFromZeta(0.25, Hertz(Math.sqrt(rideRate / sprungKg) / (2 * Math.PI)), Kilograms(sprungKg), mr);
   axle.damper = { ...axle.damper, compression: c.compression, rebound: c.rebound, highRatio: c.highRatio };
-  return { axle, sprungKg, unsprungKg, tyre: 'street', tyreRadiusM: null };
+  return { axle, sprungKg: Kilograms(sprungKg), unsprungKg: Kilograms(unsprungKg), tyre: 'street', tyreRadiusM: null };
 }

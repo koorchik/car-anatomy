@@ -3,8 +3,9 @@
 // with mr = −dL/dq the element's shortening per metre of bump travel (kinematics.ts). Formulas and their status are in
 // docs/suspension-model.md.
 
-/** @source suspension/physical-constants */
-export const G = 9.81;
+import type {
+  CubicMetres, Hertz, Kilograms, Metres, MetresPerS, NewtonMetresPerRad, Newtons, NewtonSecondsPerMetre, NewtonsPerMetre, Pascals, SquareMetres,
+} from '../shared/units.ts';
 
 /**
  * Coil spring of free length `freeM` at length `lenM`. A progressive coil changes rate from `rate` to `rate2` after
@@ -12,10 +13,10 @@ export const G = 9.81;
  * free length carries nothing.
  * @source suspension/coil-spring
  */
-export function coilForce(rate: number, freeM: number, lenM: number, rate2 = rate, fromM = Infinity): number {
+export function coilForce(rate: NewtonsPerMetre, freeM: Metres, lenM: Metres, rate2 = rate, fromM = Infinity): Newtons {
   const c = freeM - lenM;
-  if (c <= 0) return 0;
-  return rate * c + (rate2 - rate) * ramp(c - fromM, 0.005);
+  if (c <= 0) return 0 as Newtons;
+  return (rate * c + (rate2 - rate) * ramp(c - fromM, 0.005)) as Newtons;
 }
 
 /** ∫ of a smoothstep of width w centred on 0: 0 below −w/2, x above +w/2, a parabola between. */
@@ -27,17 +28,17 @@ function ramp(x: number, w: number): number {
 }
 
 /** Compression of a coil that gives force `f` (inverse of coilForce), m. @source suspension/coil-spring */
-export function coilCompression(f: number, rate: number, rate2 = rate, fromM = Infinity): number {
-  if (f <= 0) return 0;
-  if (rate2 === rate || !Number.isFinite(fromM)) return f / rate;
+export function coilCompression(f: Newtons, rate: NewtonsPerMetre, rate2 = rate, fromM = Infinity): Metres {
+  if (f <= 0) return 0 as Metres;
+  if (rate2 === rate || !Number.isFinite(fromM)) return (f / rate) as Metres;
   let lo = 0;
   let hi = f / Math.min(rate, rate2) + 1;
   for (let i = 0; i < 80; i++) {
     const mid = (lo + hi) / 2;
-    if (coilForce(rate, mid, 0, rate2, fromM) < f) lo = mid;
+    if (coilForce(rate, mid as Metres, 0 as Metres, rate2, fromM) < f) lo = mid;
     else hi = mid;
   }
-  return (lo + hi) / 2;
+  return ((lo + hi) / 2) as Metres;
 }
 
 /**
@@ -45,25 +46,25 @@ export function coilCompression(f: number, rate: number, rate2 = rate, fromM = I
  * fourfold at x₀ and keeps growing, so the stop catches the wheel instead of letting it hit metal. Illustrative law.
  * @source suspension/bump-stop
  */
-export function bumpStopForce(x: number, rate: number, lengthM: number): number {
-  if (x <= 0) return 0;
+export function bumpStopForce(x: Metres, rate: NewtonsPerMetre, lengthM: Metres): Newtons {
+  if (x <= 0) return 0 as Newtons;
   const r = x / (0.4 * lengthM);
-  return rate * x * (1 + r * r);
+  return (rate * x * (1 + r * r)) as Newtons;
 }
 
 /** Damper coefficients along the damper: below the knee `compression`/`rebound` N·s/m, above it `highRatio` of that. */
-export interface DamperCoeffs { compression: number; rebound: number; kneeMs: number; highRatio: number }
+export interface DamperCoeffs { compression: NewtonSecondsPerMetre; rebound: NewtonSecondsPerMetre; kneeMs: MetresPerS; highRatio: number }
 
 /**
  * Damper force for the speed `v` = dL/dt of its length (rebound when v > 0). Opposes the motion, so it is positive
  * (pushes apart) in compression. Piecewise linear: c·v below the knee, then c·v_k + c·r·(v − v_k).
  * @source suspension/damper-law
  */
-export function damperForce(v: number, d: DamperCoeffs): number {
+export function damperForce(v: MetresPerS, d: DamperCoeffs): Newtons {
   const c = v > 0 ? d.rebound : d.compression;
   const s = Math.abs(v);
   const f = s <= d.kneeMs ? c * s : c * d.kneeMs + c * d.highRatio * (s - d.kneeMs);
-  return v > 0 ? -f : f;
+  return (v > 0 ? -f : f) as Newtons;
 }
 
 /**
@@ -74,21 +75,21 @@ export function damperForce(v: number, d: DamperCoeffs): number {
  */
 export function dampingFromZeta(
   zeta: number,
-  bodyHz: number,
-  sprungKg: number,
+  bodyHz: Hertz,
+  sprungKg: Kilograms,
   mr: number,
-): { compression: number; rebound: number; highRatio: number } {
+): { compression: NewtonSecondsPerMetre; rebound: NewtonSecondsPerMetre; highRatio: number } {
   const wheel = 4 * Math.PI * zeta * bodyHz * sprungKg;
   const along = wheel / (mr * mr);
-  return { compression: (2 / 3) * along, rebound: (3 / 2) * along, highRatio: 0.5 };
+  return { compression: ((2 / 3) * along) as NewtonSecondsPerMetre, rebound: ((3 / 2) * along) as NewtonSecondsPerMetre, highRatio: 0.5 };
 }
 
 /** Vertical tyre force for a deflection δ (positive when pressed) and its rate. Never pulls: off the road it is 0.
  *  @source suspension/quarter-car */
-export function tyreNormalForce(deflM: number, deflRate: number, kt: number, ct: number): number {
-  if (deflM <= 0) return 0;
+export function tyreNormalForce(deflM: Metres, deflRate: MetresPerS, kt: NewtonsPerMetre, ct: NewtonSecondsPerMetre): Newtons {
+  if (deflM <= 0) return 0 as Newtons;
   const f = kt * deflM + ct * deflRate;
-  return f > 0 ? f : 0;
+  return (f > 0 ? f : 0) as Newtons;
 }
 
 /** Shear modulus of spring steel, Pa (suspensions plan; the textbook value of steel).
@@ -100,9 +101,9 @@ export const STEEL_SHEAR_MODULUS_PA = 79e9;
  * Talk»), d_i = d − 2·wall for a tube.
  * @source suspension/bar-torsion
  */
-export function swayBarTorsionRate(diameterM: number, wallM: number | null, spanM: number): number {
+export function swayBarTorsionRate(diameterM: Metres, wallM: Metres | null, spanM: Metres): NewtonMetresPerRad {
   const di = wallM === null ? 0 : Math.max(0, diameterM - 2 * wallM);
-  return (STEEL_SHEAR_MODULUS_PA * Math.PI * (diameterM ** 4 - di ** 4)) / (32 * spanM);
+  return ((STEEL_SHEAR_MODULUS_PA * Math.PI * (diameterM ** 4 - di ** 4)) / (32 * spanM)) as NewtonMetresPerRad;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -135,11 +136,11 @@ export type GasKind = keyof typeof GAS_STATIC_GAUGE_PA;
 export interface GasSpring {
   kind: GasKind;
   /** Effective piston area, m². */
-  areaM2: number;
+  areaM2: SquareMetres;
   /** Gas volume and absolute pressure at `designLenM`, m³ and Pa. */
-  volumeM3: number;
-  pressurePa: number;
-  designLenM: number;
+  volumeM3: CubicMetres;
+  pressurePa: Pascals;
+  designLenM: Metres;
   n: number;
 }
 
@@ -148,12 +149,12 @@ export interface GasSpring {
  * the piston from the kind's static pressure, then the volume from k = n·p·A²/V.
  * @source suspension/gas-spring
  */
-export function gasSpringFor(kind: GasKind, staticN: number, rateNm: number, lenM: number): GasSpring {
+export function gasSpringFor(kind: GasKind, staticN: Newtons, rateNm: NewtonsPerMetre, lenM: Metres): GasSpring {
   const gauge = GAS_STATIC_GAUGE_PA[kind];
   const areaM2 = Math.max(staticN, 1) / gauge;
   const pressurePa = gauge + P_ATM_PA;
   const n = GAS_POLYTROPIC_N;
-  return { kind, areaM2, volumeM3: (n * pressurePa * areaM2 * areaM2) / rateNm, pressurePa, designLenM: lenM, n };
+  return { kind, areaM2: areaM2 as SquareMetres, volumeM3: ((n * pressurePa * areaM2 * areaM2) / rateNm) as CubicMetres, pressurePa: pressurePa as Pascals, designLenM: lenM, n };
 }
 
 /** Smallest share of its design volume the gas may be squeezed to: past it the law is held linear (a stop takes over
@@ -161,7 +162,7 @@ export function gasSpringFor(kind: GasKind, staticN: number, rateNm: number, len
 const GAS_MIN_SHARE = 0.1;
 
 /** Force along a gas spring at length `lenM`, N (pushes apart; never pulls). @source suspension/gas-spring */
-export function gasSpringForce(g: GasSpring, lenM: number): number {
+export function gasSpringForce(g: GasSpring, lenM: Metres): Newtons {
   const v = g.volumeM3 - g.areaM2 * (g.designLenM - lenM);
   const vMin = GAS_MIN_SHARE * g.volumeM3;
   let p: number;
@@ -171,16 +172,16 @@ export function gasSpringForce(g: GasSpring, lenM: number): number {
     p = pMin * (1 + (g.n * (vMin - v)) / vMin);
   }
   const f = (p - P_ATM_PA) * g.areaM2;
-  return f > 0 ? f : 0;
+  return (f > 0 ? f : 0) as Newtons;
 }
 
 /** Rate along a gas spring at length `lenM`, N/m: n·p·A²/V (central difference past the volume floor).
  *  @source suspension/gas-spring */
-export function gasSpringRate(g: GasSpring, lenM: number): number {
+export function gasSpringRate(g: GasSpring, lenM: Metres): NewtonsPerMetre {
   const v = g.volumeM3 - g.areaM2 * (g.designLenM - lenM);
-  if (v >= GAS_MIN_SHARE * g.volumeM3) return (g.n * g.pressurePa * (g.volumeM3 / v) ** g.n * g.areaM2 * g.areaM2) / v;
+  if (v >= GAS_MIN_SHARE * g.volumeM3) return ((g.n * g.pressurePa * (g.volumeM3 / v) ** g.n * g.areaM2 * g.areaM2) / v) as NewtonsPerMetre;
   const h = 1e-5;
-  return (gasSpringForce(g, lenM - h) - gasSpringForce(g, lenM + h)) / (2 * h);
+  return ((gasSpringForce(g, (lenM - h) as Metres) - gasSpringForce(g, (lenM + h) as Metres)) / (2 * h)) as NewtonsPerMetre;
 }
 
 /**
@@ -189,22 +190,22 @@ export function gasSpringRate(g: GasSpring, lenM: number): number {
  * p·V^n stays). Unlevelled, the spring would instead sink until its force met the load (gasSpringForce).
  * @source suspension/gas-spring
  */
-export function levelGasSpring(g: GasSpring, staticN: number): GasSpring {
+export function levelGasSpring(g: GasSpring, staticN: Newtons): GasSpring {
   const pressurePa = Math.max(staticN, 0) / g.areaM2 + P_ATM_PA;
   const volumeM3 = g.kind === 'air' ? g.volumeM3 : g.volumeM3 * (g.pressurePa / pressurePa) ** (1 / g.n);
-  return { ...g, pressurePa, volumeM3 };
+  return { ...g, pressurePa: pressurePa as Pascals, volumeM3: volumeM3 as CubicMetres };
 }
 
 /** The force law of a chassis or corner spring: a coil (possibly progressive) or, when `gas` is set, a gas spring. */
 export interface SpringLaw {
-  rate: number;
-  rate2: number;
-  fromM: number;
-  freeM: number;
+  rate: NewtonsPerMetre;
+  rate2: NewtonsPerMetre;
+  fromM: Metres;
+  freeM: Metres;
   gas?: GasSpring | null;
 }
 
 /** Force along any spring at length `lenM`, N. */
-export function springForce(s: SpringLaw, lenM: number): number {
+export function springForce(s: SpringLaw, lenM: Metres): Newtons {
   return s.gas ? gasSpringForce(s.gas, lenM) : coilForce(s.rate, s.freeM, lenM, s.rate2, s.fromM);
 }

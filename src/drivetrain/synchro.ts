@@ -24,6 +24,8 @@
 //
 // Pure maths and plain numbers: no DOM, no text. The car part steps on the audio thread and allocates nothing.
 
+import type { State } from '../shared/state.ts';
+import { FrictionCoefficient, Hertz, Joules, Kilograms, type KilogramSquareMetres, type NewtonMetres, type Newtons, type RadPerS, Seconds } from '../shared/units.ts';
 import type { MeshWhine } from './gear-whine.ts';
 import { ESTIMATED_SYNCHRO, SYNC_WINDOW } from './elements.ts';
 import type { SpinLossDef, SynchroDef } from './spec.ts';
@@ -41,9 +43,9 @@ export type SynchroPhase = (typeof SYNCHRO_PHASES)[number];
  */
 export const SLEEVE_AT = { struts: 0.2, chamfers: 0.32, passed: 0.5, dogs: 0.62 } as const;
 /** The struts turn the ring half a pitch in this time, s [estimate, gearbox plan]. @source gearboxes/synchro-phases */
-export const PRESYNC_S = 0.01;
+export const PRESYNC_S = Seconds(0.01);
 /** Sleeve and fork, kg [estimate, gearbox plan]: what the force accelerates once the ring lets the sleeve go. @source gearboxes/synchro-phases */
-export const SLEEVE_MASS_KG = 0.4;
+export const SLEEVE_MASS_KG = Kilograms(0.4);
 /** Share of the sleeve force the struts press the ring on the cone with during presync [estimate]. @source gearboxes/synchro-phases */
 export const STRUT_SHARE = 0.1;
 /**
@@ -67,21 +69,21 @@ export const COLD_OIL_DRAG = 3;
  * 100° roof, as the plan's demonstration has it; with 0.10 the 100° roof would still hold, by 4 %.
  * @source gearboxes/synchro-example
  */
-export const LAB_SYNCHRO: SynchroDef = { ...ESTIMATED_SYNCHRO, muCone: 0.09 };
+export const LAB_SYNCHRO: SynchroDef = { ...ESTIMATED_SYNCHRO, muCone: FrictionCoefficient(0.09) };
 
 /** One engagement for the lab, in input-shaft terms (synchro-math.ts SyncCase without its derived torques). */
 export interface SynchroLabCase {
   def: SynchroDef;
   /** Sleeve force, N. */
-  forceN: number;
+  forceN: Newtons;
   /** Inertia that changes speed with the input while the clutch is open, kg·m². */
-  inputInertia: number;
+  inputInertia: KilogramSquareMetres;
   /** Input over loose-gear speed of the gear engaged. */
   ratio: number;
   /** Hub (output shaft) speed, rad/s: the car holds it. */
-  outputOmega: number;
+  outputOmega: RadPerS;
   /** Input speed when the sleeve leaves neutral, rad/s. */
-  inputOmega: number;
+  inputOmega: RadPerS;
   /** Spin loss at the input, a + b·ω N·m. */
   spinLoss: SpinLossDef;
   /** Multiplies the spin loss: 1 warm, COLD_OIL_DRAG cold. */
@@ -91,7 +93,7 @@ export interface SynchroLabCase {
 /** A lab run, sampled every `dt`: what the 3D, the bars and the sound read. */
 export interface SynchroLabRun {
   case: SynchroLabCase;
-  dt: number;
+  dt: Seconds;
   /** Frames. */
   length: number;
   /** Sleeve position, share of travel. */
@@ -109,17 +111,17 @@ export interface SynchroLabRun {
   /** Crunch pitch, Hz, 0 while the sleeve does not skip. */
   crunchHz: Float32Array;
   /** Time each phase began, s; NaN for a phase the run did not have. */
-  starts: Record<SynchroPhase, number>;
+  starts: Record<SynchroPhase, Seconds>;
   /** Cone and index torque at full force, N·m: the bars of the inequality. */
-  coneFullNm: number;
-  indexNm: number;
+  coneFullNm: NewtonMetres;
+  indexNm: NewtonMetres;
   blocks: boolean;
   /** Loose-gear slip when the chamfers met the ring, rad/s. */
-  slipAtBlock: number;
+  slipAtBlock: RadPerS;
   /** Energy of the second bump at the dog ring, J: ½·J_gear·Δω² of the residual slip. */
-  clunkJ: number;
+  clunkJ: Joules;
   /** The engagement's end, s (engaged). */
-  doneS: number;
+  doneS: Seconds;
 }
 
 /** Frames per second of simulated time the lab records: a 10 ms presync gets 200 of them. @source gearboxes/numerics */
@@ -132,10 +134,10 @@ const TAIL_S = 0.02;
 const MAX_S = 3;
 
 /** The input side's inertia with the clutch open and the output held, kg·m² (as the designer's evaluate.ts). */
-export function inputSideInertia(box: Gearbox, discHub: number): number {
+export function inputSideInertia(box: Gearbox, discHub: KilogramSquareMetres): KilogramSquareMetres {
   const col = box.basis.indexOf(box.spec.input);
   let j = discHub;
-  box.P.forEach((row, i) => (j += box.inertia[i]! * row[col]! ** 2));
+  box.P.forEach((row, i) => (j = (j + box.inertia[i]! * row[col]! ** 2) as KilogramSquareMetres));
   return j;
 }
 
@@ -164,7 +166,7 @@ export function runSynchroLab(c: SynchroLabCase): SynchroLabRun {
     x: new Float32Array(cap), ring: new Float32Array(cap), phase: new Uint8Array(cap), slip: new Float32Array(cap),
     input: new Float32Array(cap), coneNm: new Float32Array(cap), crunchHz: new Float32Array(cap),
   };
-  const starts = Object.fromEntries(SYNCHRO_PHASES.map((p) => [p, Number.NaN])) as Record<SynchroPhase, number>;
+  const starts = Object.fromEntries(SYNCHRO_PHASES.map((p) => [p, Number.NaN])) as Record<SynchroPhase, Seconds>;
 
   let phase = 'neutral' as SynchroPhase;
   let t = 0;
@@ -183,7 +185,7 @@ export function runSynchroLab(c: SynchroLabCase): SynchroLabRun {
   const enter = (p: SynchroPhase): void => {
     phase = p;
     since = 0;
-    if (Number.isNaN(starts[p])) starts[p] = t;
+    if (Number.isNaN(starts[p])) starts[p] = t as Seconds;
   };
   enter('neutral');
   const slipOf = (): number => w / ratio - c.outputOmega;
@@ -204,7 +206,7 @@ export function runSynchroLab(c: SynchroLabCase): SynchroLabRun {
     cols.slip[frame] = slipOf();
     cols.input[frame] = w;
     cols.coneNm[frame] = cone;
-    cols.crunchHz[frame] = phase === 'crunch' && x >= SLEEVE_AT.dogs ? crunchHz(def, slipOf()) : 0;
+    cols.crunchHz[frame] = phase === 'crunch' && x >= SLEEVE_AT.dogs ? crunchHz(def, slipOf() as RadPerS) : 0;
     frame++;
   };
   record();
@@ -266,7 +268,7 @@ export function runSynchroLab(c: SynchroLabCase): SynchroLabRun {
             indexed = true;
             const jGear = J * ratio * ratio;
             clunkJ = 0.5 * jGear * slip * slip;
-            w = target;
+            w = target as RadPerS;
           }
           if (run(1)) {
             enter('engaged');
@@ -274,16 +276,16 @@ export function runSynchroLab(c: SynchroLabCase): SynchroLabRun {
           }
           break;
         case 'engaged':
-          w = target;
+          w = target as RadPerS;
           break;
       }
       const slipNow = slipOf();
       const drag = c.dragScale * (c.spinLoss.a * Math.sign(w) + c.spinLoss.b * w);
       if (phase !== 'engage' && phase !== 'engaged') {
         const pull = slipNow === 0 ? 0 : -Math.sign(slipNow) * cone;
-        w += (h * (pull / ratio - drag)) / J;
+        w = (w + (h * (pull / ratio - drag)) / J) as RadPerS;
         // A cone cannot drive the gear past the hub within a step: it holds it there.
-        if (pull !== 0 && Math.sign(slipOf()) !== Math.sign(slipNow)) w = target;
+        if (pull !== 0 && Math.sign(slipOf()) !== Math.sign(slipNow)) w = target as RadPerS;
       }
       t += h;
       since += h;
@@ -294,7 +296,7 @@ export function runSynchroLab(c: SynchroLabCase): SynchroLabRun {
   const length = frame;
   return {
     case: c,
-    dt: 1 / LAB_RATE,
+    dt: (1 / LAB_RATE) as Seconds,
     length,
     x: cols.x.subarray(0, length),
     ring: cols.ring.subarray(0, length),
@@ -307,14 +309,14 @@ export function runSynchroLab(c: SynchroLabCase): SynchroLabRun {
     coneFullNm: coneFull,
     indexNm: indexFull,
     blocks: holds,
-    slipAtBlock,
-    clunkJ,
-    doneS,
+    slipAtBlock: slipAtBlock as RadPerS,
+    clunkJ: clunkJ as Joules,
+    doneS: doneS as Seconds,
   };
 }
 
 /** The frame of a run at time `t`, s, clamped to the run. */
-export const labFrame = (run: SynchroLabRun, t: number): number => Math.max(0, Math.min(run.length - 1, Math.round(t / run.dt)));
+export const labFrame = (run: SynchroLabRun, t: Seconds): number => Math.max(0, Math.min(run.length - 1, Math.round(t / run.dt)));
 
 // ---- The driver's lever in the car ----
 
@@ -324,12 +326,12 @@ export const labFrame = (run: SynchroLabRun, t: number): number => Math.max(0, M
  * analytic shift time assumes.
  * @source gearboxes/driver-synchro
  */
-export const NOTICE_S = 0.25;
+export const NOTICE_S = Seconds(0.25);
 /**
  * A lever that does not go in is then pushed harder: from the nominal force to twice it in this time, s [estimate].
  * @source gearboxes/driver-synchro
  */
-export const PUSH_HARDER_S = 0.3;
+export const PUSH_HARDER_S = Seconds(0.3);
 /**
  * The sleeve is forced through the ring at this many times the nominal force [estimate, scaled from Chalmers' truck
  * model: nominal 1000 N, clash at 3000–4000 N, research §4.3].
@@ -340,27 +342,25 @@ export const FORCE_THROUGH = 3.5;
  * A driver who hears the crunch takes the lever back to neutral after this long, s [estimate; research §18.3: 50–100 ms crunches].
  * @source gearboxes/driver-synchro
  */
-export const GIVE_UP_S = 0.25;
+export const GIVE_UP_S = Seconds(0.25);
 
 /** What the gears sound like on this step (gear-voice.ts reads it). */
 export interface GearSound {
   /** Crunch pitch, Hz; 0 none. */
-  crunchHz: number;
+  crunchHz: Hertz;
   /** Energy of a knock since the voice last took it, J; the voice sets it back to 0. */
-  clunkJ: number;
+  clunkJ: Joules;
   /** The meshes' whine on this step (gear-whine.ts, stage K5); absent: none. */
   whine?: MeshWhine;
   /**
    * The loose gears' rattle since the voice last took it: the sum of their impact speeds, rad/s (gear-rattle.ts,
    * stage 18b); the voice sets it back to 0.
    */
-  rattle?: number;
+  rattle?: RadPerS;
   /** Energy of the driveline's backlash knocks since the voice last took it, J (solver.ts); the voice sets it back to 0. */
-  lashJ?: number;
+  lashJ?: Joules;
 }
 
-/** @source gearboxes/numerics */
-export const DRIVER_SYNCHRO_SIZE = 5;
 const DRIVER_PHASES = ['free', 'blocking', 'crunch'] as const;
 
 /**
@@ -371,72 +371,64 @@ const DRIVER_PHASES = ['free', 'blocking', 'crunch'] as const;
 export class DriverSynchro {
   phase: (typeof DRIVER_PHASES)[number] = 'free';
   /** Seconds the lever has been blocked, and has crunched. */
-  blockedS = 0;
-  crunchS = 0;
+  blockedS = 0 as Seconds;
+  crunchS = 0 as Seconds;
   /** Crunches since the car was put on the crank. */
   crunches = 0;
   /** Slip at the cone on the last step, rad/s. */
-  lastSlip = 0;
-  readonly sound: GearSound = { crunchHz: 0, clunkJ: 0 };
+  lastSlip = 0 as RadPerS;
+  readonly sound: GearSound = { crunchHz: Hertz(0), clunkJ: Joules(0) };
 
   /** The sleeve force for this step while the sleeve is pushed in and the gear does not hold yet. */
-  step(def: SynchroDef, nominalN: number, slip: number, dt: number): number {
+  step(def: SynchroDef, nominalN: Newtons, slip: RadPerS, dt: Seconds): Newtons {
     this.lastSlip = slip;
     if (this.phase === 'free') {
       this.phase = 'blocking';
-      this.blockedS = 0;
+      this.blockedS = 0 as Seconds;
     }
     const force = nominalN * Math.min(FORCE_THROUGH, 1 + Math.max(0, this.blockedS - NOTICE_S) / PUSH_HARDER_S);
     if (this.phase === 'blocking') {
-      this.blockedS += dt;
+      this.blockedS = (this.blockedS + dt) as Seconds;
       // Too sharp a roof lets the sleeve through at once; a sound ring only to a force that breaks it.
       if ((!blocks(def) && Math.abs(slip) > SYNC_WINDOW) || force >= FORCE_THROUGH * nominalN) {
         this.phase = 'crunch';
-        this.crunchS = 0;
+        this.crunchS = 0 as Seconds;
         this.crunches++;
       } else {
-        this.sound.crunchHz = 0;
-        return force;
+        this.sound.crunchHz = 0 as Hertz;
+        return force as Newtons;
       }
     }
-    this.crunchS += dt;
+    this.crunchS = (this.crunchS + dt) as Seconds;
     if (this.crunchS > GIVE_UP_S) {
       this.release();
-      return -1;
+      return -1 as Newtons;
     }
     this.sound.crunchHz = crunchHz(def, slip);
-    return CRUNCH_SHARE * force;
+    return (CRUNCH_SHARE * force) as Newtons;
   }
 
   /** The gear holds: the sleeve went in with the last slip, a knock of ½·J·Δω² (slipInertia of the element). */
-  locked(slipInertia: number): void {
+  locked(slipInertia: KilogramSquareMetres): void {
     if (this.phase === 'free') return;
-    this.sound.clunkJ += 0.5 * slipInertia * this.lastSlip * this.lastSlip;
+    this.sound.clunkJ = (this.sound.clunkJ + 0.5 * slipInertia * this.lastSlip * this.lastSlip) as Joules;
     this.release();
   }
 
   release(): void {
     this.phase = 'free';
-    this.blockedS = 0;
-    this.crunchS = 0;
-    this.lastSlip = 0;
-    this.sound.crunchHz = 0;
+    this.blockedS = 0 as Seconds;
+    this.crunchS = 0 as Seconds;
+    this.lastSlip = 0 as RadPerS;
+    this.sound.crunchHz = 0 as Hertz;
   }
 
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = DRIVER_PHASES.indexOf(this.phase);
-    out[o + 1] = this.blockedS;
-    out[o + 2] = this.crunchS;
-    out[o + 3] = this.crunches;
-    out[o + 4] = this.lastSlip;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.phase = DRIVER_PHASES[from[o]!] ?? 'free';
-    this.blockedS = from[o + 1]!;
-    this.crunchS = from[o + 2]!;
-    this.crunches = from[o + 3]!;
-    this.lastSlip = from[o + 4]!;
-    this.sound.crunchHz = 0;
+  carry(state: State): void {
+    this.phase = state.pick(DRIVER_PHASES, this.phase);
+    this.blockedS = state.num(this.blockedS);
+    this.crunchS = state.num(this.crunchS);
+    this.crunches = state.num(this.crunches);
+    this.lastSlip = state.num(this.lastSlip);
+    if (state.reading) this.sound.crunchHz = 0 as Hertz;
   }
 }

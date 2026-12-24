@@ -5,6 +5,7 @@
 // shunt softer than rigid wheels would: at town speeds v/σ is near the shunt's own frequency. The first-order
 // system's eigenvalues give each mode's damped frequency and damping ratio. Main thread only.
 
+import { Hertz, KilogramSquareMetres, type MetresPerS, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import { mfEval, newMfForces, sigmaKappa } from '../vehicle/tyre.ts';
@@ -19,12 +20,12 @@ export const BODY = 'body';
 
 export interface VehicleMode {
   /** Damped frequency, Hz, and damping ratio. */
-  hz: number;
+  hz: Hertz;
   zeta: number;
 }
 
 /** Oscillating modes of the car rolling at v, m/s, in gear g with the clutch closed, lowest first. @source gearboxes/driveline-modes */
-export function vehicleModes(cd: CarDrive, g: CarGear, v: number): VehicleMode[] {
+export function vehicleModes(cd: CarDrive, g: CarGear, v: MetresPerS): VehicleMode[] {
   const [l, r] = cd.driven;
   const rd = cd.radius[l]!;
   const undriven = [FL, FR, RL, RR].filter((i) => i !== l && i !== r);
@@ -33,7 +34,7 @@ export function vehicleModes(cd: CarDrive, g: CarGear, v: number): VehicleMode[]
   const wheelOf = (slot: number | undefined) => (slot === l ? WHEEL_LEFT : slot === r ? WHEEL_RIGHT : null);
   const draft: CoreDraft = {
     ...base,
-    members: [...base.members, { id: WHEEL_LEFT, inertia: cd.wheelInertia[l]! }, { id: WHEEL_RIGHT, inertia: cd.wheelInertia[r]! }, { id: BODY, inertia: body }],
+    members: [...base.members, { id: WHEEL_LEFT, inertia: KilogramSquareMetres(cd.wheelInertia[l]!) }, { id: WHEEL_RIGHT, inertia: KilogramSquareMetres(cd.wheelInertia[r]!) }, { id: BODY, inertia: KilogramSquareMetres(body) }],
     springs: base.springs.map((s) => (s.anchor === undefined ? s : { id: s.id, a: s.a, b: wheelOf(s.anchor), stiffness: s.stiffness, damping: s.damping })),
   };
   const core = buildCore(draft);
@@ -74,8 +75,8 @@ export function vehicleModes(cd: CarDrive, g: CarGear, v: number): VehicleMode[]
   // The tyres about rolling with no slip at the static load of a driven wheel.
   const fz = (drivingMassKg(cd.car) * 9.81 * (cd.car.drive === 'fwd' ? cd.car.body.frontShare : 1 - cd.car.body.frontShare)) / 2;
   const mf = newMfForces();
-  mfEval(cd.tyre.set, 0, 0, 0, fz, 1, mf);
-  const sigma = sigmaKappa(cd.tyre.set, fz);
+  mfEval(cd.tyre.set, 0 as SlipRatio, 0 as Radians, 0 as Radians, fz as Newtons, 1, mf);
+  const sigma = sigmaKappa(cd.tyre.set, fz as Newtons);
   const kt = mf.kx / sigma;
   const relax = v / sigma;
   const wheels = [row(WHEEL_LEFT), row(WHEEL_RIGHT)];
@@ -108,7 +109,7 @@ export function vehicleModes(cd: CarDrive, g: CarGear, v: number): VehicleMode[]
   });
   return eigenvalues(A)
     .filter((e) => e.im > 1e-6)
-    .map((e) => ({ hz: e.im / (2 * Math.PI), zeta: -e.re / Math.hypot(e.re, e.im) }))
+    .map((e) => ({ hz: Hertz(e.im / (2 * Math.PI)), zeta: -e.re / Math.hypot(e.re, e.im) }))
     .sort((x, y) => x.hz - y.hz);
 }
 

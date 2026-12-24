@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { newOverlayFrame, type OverlayCar, type OverlayFrame } from '../../drive-layout/overlay-frame.ts';
+import type { Metres } from '../../shared/units.ts';
 import type { CarRecord, Vec3 } from '../../vehicle/car.ts';
 import { inert } from '../arrows.ts';
 import { drawCalls } from '../car/detail.ts';
@@ -50,7 +51,7 @@ class Side {
     this.model = new DrivelineModel(inputs, { quality });
     const car = overlayCar(this.model);
     const { plan } = this.model;
-    this.drawn = { ...car, axlesXM: [plan.front.wheels[0][0], plan.rear.wheels[0][0]] };
+    this.drawn = { ...car, axlesXM: [plan.front.wheels[0][0] as Metres, plan.rear.wheels[0][0] as Metres] };
     this.overlays = new DrivelineOverlays(this.drawn).seat('gearbox', plan.midX);
     this.overlay = newOverlayFrame(this.drawn);
     this.model.group.add(this.overlays.group);

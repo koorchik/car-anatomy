@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BarGauge, DEG_PER_RAD, Degrees, Metres, NewtonMetresPerRad, NewtonsPerMm, RAD_PER_DEG, Radians } from '../src/shared/units.ts';
 import { fromJtekt, jtektCorner, jtektKingpinOffsetM, JTEKT_TABLE1, macphersonJtekt, SPLIT_KNUCKLE_DEFAULTS } from '../src/suspension/templates/macpherson.ts';
 import { doubleWishbone, wishboneDefaults } from '../src/suspension/templates/double-wishbone.ts';
 import { multilink, multilinkDefaults } from '../src/suspension/templates/multilink.ts';
@@ -41,35 +42,33 @@ import {
 } from '../src/suspension/steering.ts';
 import { turningCircleM } from '../src/suspension/turning-circle.ts';
 
-const DEG = Math.PI / 180;
-
 // The research's regression (docs/suspension-research/kinematics_geometry.md, «Real MacPherson computed by me»): wheel
 // centre 300 mm above the road, which the paper does not give; zero camber and toe at straight-line travel, which it
 // does. KPI, caster, tie-rod length and the camber curve do not depend on the radius; scrub and trail do.
-const spec = macphersonJtekt({ wheelCentreZM: 0.3 });
+const spec = macphersonJtekt({ wheelCentreZM: Metres(0.3) });
 const axle = buildAxle(spec);
 const at = (travel: number) => {
   const s = newCornerSample();
-  axle.measureAt(travel, s);
+  axle.measureAt(Metres(travel), s);
   return s;
 };
 
 describe('JTEKT MacPherson corner (Iwatsuki 2023, Table 1)', () => {
   it('reproduces the published tie-rod length, arm length and track', () => {
-    const rod = spec.linkage.rods[0];
+    const rod = spec.linkage.rods[0]!;
     expect(dist(rod.body, rod.knuckle) * 1000).toBeCloseTo(414.38, 1);
     expect(Math.abs(dist(rod.body, rod.knuckle) * 1000 - JTEKT_TABLE1.tieRodMm)).toBeLessThan(0.01);
     // L_S is the distance from the ball joint to the arm's revolute pair P_SA.
-    const arm = spec.linkage.wishbones[0];
+    const arm = spec.linkage.wishbones[0]!;
     expect(Math.abs(dist(arm.front, arm.ball) * 1000 - JTEKT_TABLE1.armMm)).toBeLessThan(0.01);
     expect(spec.wheelCentre[1] * 2 * 1000).toBeCloseTo(JTEKT_TABLE1.trackMm, 6);
-    expect(fromJtekt(JTEKT_TABLE1.wheelCentre, 0.3)).toEqual([0, 0.73, 0.3]);
+    expect(fromJtekt(JTEKT_TABLE1.wheelCentre, Metres(0.3))).toEqual([0, 0.73, 0.3]);
   });
 
   it('gives the steering axis of the paper: KPI 12.18°, caster 7.58°, at straight-line travel', () => {
     const s = at(0);
-    expect(Math.abs(s.kpi / DEG - 12.18)).toBeLessThan(0.02);
-    expect(Math.abs(s.caster / DEG - 7.58)).toBeLessThan(0.02);
+    expect(Math.abs(s.kpi / RAD_PER_DEG - 12.18)).toBeLessThan(0.02);
+    expect(Math.abs(s.caster / RAD_PER_DEG - 7.58)).toBeLessThan(0.02);
     expect(Math.abs(s.camber)).toBeLessThan(1e-12);
     expect(Math.abs(s.toe)).toBeLessThan(1e-12);
     // Regression against the research with the same 300 mm radius.
@@ -78,14 +77,14 @@ describe('JTEKT MacPherson corner (Iwatsuki 2023, Table 1)', () => {
   });
 
   it('gains negative camber in bump and turns it back between +40 and +80 mm (regression: −0.48° at +40 mm)', () => {
-    expect(Math.abs(at(0.04).camber / DEG + 0.48)).toBeLessThan(0.05);
+    expect(Math.abs(at(0.04).camber / RAD_PER_DEG + 0.48)).toBeLessThan(0.05);
     const gain = (z: number): number => (at(z + 0.001).camber - at(z - 0.001).camber) / 0.002;
     expect(gain(0)).toBeLessThan(0);
     expect(gain(0.04)).toBeLessThan(0);
     expect(gain(0.08)).toBeGreaterThan(0);
-    expect(gain(0) / DEG).toBeCloseTo(-17.14, 1);
+    expect(gain(0) / RAD_PER_DEG).toBeCloseTo(-17.14, 1);
     // Toe-out in bump (bump steer about −9.2°/m) and the wheel moving forward (+0.05).
-    expect((at(0.001).toe - at(-0.001).toe) / 0.002 / DEG).toBeCloseTo(-9.25, 1);
+    expect((at(0.001).toe - at(-0.001).toe) / 0.002 / RAD_PER_DEG).toBeCloseTo(-9.25, 1);
     expect(at(0).tanThetaWC).toBeCloseTo(0.0499, 3);
   });
 
@@ -106,9 +105,9 @@ describe('the macpherson page corner', () => {
     const shaft = corner.axle.halfshaft!;
     const s = newCornerSample();
     for (let z = -corner.axle.travel.droopM; z <= corner.axle.travel.bumpM + 1e-9; z += 0.002) {
-      page.sample('left', z, 0, s);
-      expect(s.cvInner / DEG).toBeLessThanOrEqual(shaft.innerMaxDeg);
-      expect(s.cvOuter / DEG).toBeLessThanOrEqual(shaft.outerMaxDeg);
+      page.sample('left', Metres(z), Metres(0), s);
+      expect(s.cvInner / RAD_PER_DEG).toBeLessThanOrEqual(shaft.innerMaxDeg);
+      expect(s.cvOuter / RAD_PER_DEG).toBeLessThanOrEqual(shaft.outerMaxDeg);
       expect(s.plunge).toBeGreaterThanOrEqual(shaft.plungeM[0]);
       expect(s.plunge).toBeLessThanOrEqual(shaft.plungeM[1]);
     }
@@ -116,7 +115,7 @@ describe('the macpherson page corner', () => {
 
   it('touches the bump stop 80 mm into bump', () => {
     const contact = dist(corner.axle.linkage.strut!.top, corner.axle.linkage.strut!.lower) - corner.axle.bumpStop.gapM;
-    expect(page.value('damperLen', 0.08)).toBeCloseTo(contact, 9);
+    expect(page.value('damperLen', Metres(0.08))).toBeCloseTo(contact, 9);
   });
 
   it('sits on the street tyre at its loaded radius', () => {
@@ -142,102 +141,100 @@ describe('corner setup', () => {
   });
 
   it('sets static camber and toe to within 0.01°, at any ride height', () => {
-    const cases: Array<{ camberDeg: number; toeDeg: number; rideHeightM?: number; springNmm?: number }> = [
-      { camberDeg: -1.5, toeDeg: 0.1 },
-      { camberDeg: -3, toeDeg: -0.3, rideHeightM: -0.04 },
-      { camberDeg: 0.5, toeDeg: 0.4, rideHeightM: 0.03 },
-      { camberDeg: -0.8, toeDeg: 0, rideHeightM: 0.04, springNmm: 60 },
+    const cases: Array<{ camberDeg: Degrees; toeDeg: Degrees; rideHeightM?: Metres; springNmm?: NewtonsPerMm }> = [
+      { camberDeg: Degrees(-1.5), toeDeg: Degrees(0.1) },
+      { camberDeg: Degrees(-3), toeDeg: Degrees(-0.3), rideHeightM: Metres(-0.04) },
+      { camberDeg: Degrees(0.5), toeDeg: Degrees(0.4), rideHeightM: Metres(0.03) },
+      { camberDeg: Degrees(-0.8), toeDeg: Degrees(0), rideHeightM: Metres(0.04), springNmm: NewtonsPerMm(60) },
     ];
     for (const c of cases) {
       const r = resolveCorner(corner, { ...factory, ...c });
       expect(r.camberSet && r.toeSet).toBe(true);
-      expect(Math.abs(r.atRest.camber / DEG - c.camberDeg)).toBeLessThan(0.01);
-      expect(Math.abs(r.atRest.toe / DEG - c.toeDeg)).toBeLessThan(0.01);
+      expect(Math.abs(r.atRest.camber / RAD_PER_DEG - c.camberDeg)).toBeLessThan(0.01);
+      expect(Math.abs(r.atRest.toe / RAD_PER_DEG - c.toeDeg)).toBeLessThan(0.01);
       // The exact solve agrees with the table at rest.
       const s = newCornerSample();
       r.axle.measureAt(r.staticTravelM, s);
-      expect(Math.abs(s.camber / DEG - c.camberDeg)).toBeLessThan(1e-6);
-      expect(Math.abs(s.toe / DEG - c.toeDeg)).toBeLessThan(1e-6);
+      expect(Math.abs(s.camber / RAD_PER_DEG - c.camberDeg)).toBeLessThan(1e-6);
+      expect(Math.abs(s.toe / RAD_PER_DEG - c.toeDeg)).toBeLessThan(1e-6);
     }
     // Negative camber comes from moving the top mount inboard, toe-in from a shorter tie rod (arm ahead of the axle).
-    const neg = resolveCorner(corner, { ...factory, camberDeg: -2 });
+    const neg = resolveCorner(corner, { ...factory, camberDeg: Degrees(-2) });
     expect(neg.topShiftM).toBeLessThan(0);
-    const toeIn = resolveCorner(corner, { ...factory, toeDeg: 0.3 });
+    const toeIn = resolveCorner(corner, { ...factory, toeDeg: Degrees(0.3) });
     expect(toeIn.tieRodChangeM).not.toBe(0);
   });
 
   it('changes camber without dragging the toe, and toe without moving the top mount', () => {
-    const D = 180 / Math.PI;
     for (const rh of [0, -0.04]) {
       // Camber alone: the toe stays what the factory hardware gives at this height (0° at design, −0.35° lowered).
-      const camber = resolveCorner(corner, { ...factory, rideHeightM: rh, camberDeg: -1.5 });
+      const camber = resolveCorner(corner, { ...factory, rideHeightM: Metres(rh), camberDeg: Degrees(-1.5) });
       expect(camber.camberSet && camber.toeSet).toBe(true);
-      expect(camber.atRest.camber * D).toBeCloseTo(-1.5, 6);
-      expect(camber.atRest.toe).toBeCloseTo(page.value('toe', -rh), 9);
+      expect(camber.atRest.camber * DEG_PER_RAD).toBeCloseTo(-1.5, 6);
+      expect(camber.atRest.toe).toBeCloseTo(page.value('toe', Metres(-rh)), 9);
       // Toe alone: the top mount stays as drawn. Turning the wheel by δ about an axis with caster ν changes its camber
       // by about −δ·sin ν (toe-in on the left wheel steers it to the right, where it is the outer wheel).
-      const toe = resolveCorner(corner, { ...factory, rideHeightM: rh, toeDeg: 0.2 });
+      const toe = resolveCorner(corner, { ...factory, rideHeightM: Metres(rh), toeDeg: Degrees(0.2) });
       expect(toe.camberSet).toBe(false);
       expect(toe.topShiftM).toBe(0);
-      expect(toe.atRest.toe * D).toBeCloseTo(0.2, 6);
-      const steer = toe.atRest.toe - page.value('toe', -rh);
-      const expected = -steer * Math.sin(page.value('caster', -rh));
-      expect(Math.abs((toe.atRest.camber - page.value('camber', -rh)) / expected - 1)).toBeLessThan(0.05);
+      expect(toe.atRest.toe * DEG_PER_RAD).toBeCloseTo(0.2, 6);
+      const steer = toe.atRest.toe - page.value('toe', Metres(-rh));
+      const expected = -steer * Math.sin(page.value('caster', Metres(-rh)));
+      expect(Math.abs((toe.atRest.camber - page.value('camber', Metres(-rh))) / expected - 1)).toBeLessThan(0.05);
     }
     // Without the re-set the camber plate would drag the toe by well over a degree: that is why it is re-set.
     const plates = new CornerSolver(corner.axle);
     const shifted = CornerSolver.identity();
-    plates.setTopShift(corner.axle.linkage.strut!.top, [0, resolveCorner(corner, { ...factory, camberDeg: -1.5 }).topShiftM, 0]);
+    plates.setTopShift(corner.axle.linkage.strut!.top, [0, resolveCorner(corner, { ...factory, camberDeg: Degrees(-1.5) }).topShiftM, 0]);
     expect(plates.solve(shifted, 0, 0, 40).ok).toBe(true);
     const spin = [0, 0, 0];
     plates.direction(shifted, corner.axle.spinAxis, spin);
-    expect(Math.abs(Math.atan2(spin[0], spin[1]) * D)).toBeGreaterThan(1);
+    expect(Math.abs(Math.atan2(spin[0]!, spin[1]!) * DEG_PER_RAD)).toBeGreaterThan(1);
   });
 
   it('leaves an adjuster the layout lacks alone: no steered rod, no toe change', () => {
     const fixed = jtektCorner();
     fixed.axle.linkage.rods = fixed.axle.linkage.rods.map((r) => ({ ...r, steer: false }));
-    const r = resolveCorner(fixed, { ...factorySetup(fixed), camberDeg: -2, toeDeg: 0.3 });
+    const r = resolveCorner(fixed, { ...factorySetup(fixed), camberDeg: Degrees(-2), toeDeg: Degrees(0.3) });
     expect(r.toeSet).toBe(false);
     expect(r.tieRodChangeM).toBe(0);
-    expect(Math.abs(r.atRest.camber / DEG + 2)).toBeLessThan(1e-6);
+    expect(Math.abs(r.atRest.camber / RAD_PER_DEG + 2)).toBeLessThan(1e-6);
   });
 
   it('reaches every corner of the panel ranges', () => {
     for (const camberDeg of SETUP_RANGES.camberDeg) {
       for (const toeDeg of SETUP_RANGES.toeDeg) {
         for (const rideHeightM of SETUP_RANGES.rideHeightM) {
-          const r = resolveCorner(corner, { ...factory, camberDeg, toeDeg, rideHeightM });
-          expect(Math.abs(r.atRest.camber / DEG - camberDeg)).toBeLessThan(0.01);
-          expect(Math.abs(r.atRest.toe / DEG - toeDeg)).toBeLessThan(0.01);
+          const r = resolveCorner(corner, { ...factory, camberDeg: Degrees(camberDeg), toeDeg: Degrees(toeDeg), rideHeightM: Metres(rideHeightM) });
+          expect(Math.abs(r.atRest.camber / RAD_PER_DEG - camberDeg)).toBeLessThan(0.01);
+          expect(Math.abs(r.atRest.toe / RAD_PER_DEG - toeDeg)).toBeLessThan(0.01);
         }
       }
     }
   });
 
   it('moves the static point along the kinematic curves with ride height', () => {
-    const D = 180 / Math.PI;
     const fields = ['camber', 'toe', 'mrSpring', 'tanBeta', 'kpi', 'caster', 'scrub', 'damperLen'] as const;
     for (const rh of [-0.04, -0.02, 0.02, 0.04]) {
       // The factory alignment leaves the hardware alone: the corner at rest is the factory one at travel −rh.
-      const r = resolveCorner(corner, { ...factory, rideHeightM: rh });
+      const r = resolveCorner(corner, { ...factory, rideHeightM: Metres(rh) });
       expect(r.staticTravelM).toBe(-rh);
       expect(r.camberSet || r.toeSet).toBe(false);
       expect(r.topShiftM).toBe(0);
       expect(r.tieRodChangeM).toBe(0);
-      for (const f of fields) expect(r.atRest[f], f).toBeCloseTo(page.value(f, -rh), 9);
+      for (const f of fields) expect(r.atRest[f], f).toBeCloseTo(page.value(f, Metres(-rh)), 9);
       // Asking for the angles the curve already has there needs no adjustment either.
-      const same = resolveCorner(corner, { ...factory, rideHeightM: rh, camberDeg: page.value('camber', -rh) * D, toeDeg: page.value('toe', -rh) * D });
+      const same = resolveCorner(corner, { ...factory, rideHeightM: Metres(rh), camberDeg: Degrees(page.value('camber', Metres(-rh)) * DEG_PER_RAD), toeDeg: Degrees(page.value('toe', Metres(-rh)) * DEG_PER_RAD) });
       expect(Math.abs(same.topShiftM)).toBeLessThan(1e-6);
-      for (const f of fields) expect(same.atRest[f], f).toBeCloseTo(page.value(f, -rh), 6);
+      for (const f of fields) expect(same.atRest[f], f).toBeCloseTo(page.value(f, Metres(-rh)), 6);
       // The body stands rh higher; the tyre is as pressed as before.
       expect(r.bodyStaticM).toBeCloseTo(rh, 9);
       expect(r.tyre.staticDeflM).toBeCloseTo(resolveCorner(corner, factory).tyre.staticDeflM, 12);
     }
     // Lowered 40 mm on factory hardware, the JTEKT strut sits at the −0.48° of the curve at +40 mm.
-    expect(resolveCorner(corner, { ...factory, rideHeightM: -0.04 }).atRest.camber * D).toBeCloseTo(-0.48, 2);
+    expect(resolveCorner(corner, { ...factory, rideHeightM: Metres(-0.04) }).atRest.camber * DEG_PER_RAD).toBeCloseTo(-0.48, 2);
     // Lowering a strut drops its roll centre (y_C·dy_C/dz) and eats into the travel left to the bump stop.
-    const low = resolveCorner(corner, { ...factory, rideHeightM: -0.04 });
+    const low = resolveCorner(corner, { ...factory, rideHeightM: Metres(-0.04) });
     const base = resolveCorner(corner, factory);
     const rc = (r: typeof base): number => r.atRest.contactY * r.atRest.tanBeta;
     expect(rc(low)).toBeLessThan(rc(base) - 0.05);
@@ -250,19 +247,19 @@ describe('corner setup', () => {
 
   it('keeps the damper stops where the hardware has them, whatever the alignment and height', () => {
     const base = resolveCorner(corner, factory);
-    expect(base.topOutM).toBeCloseTo(page.value('damperLen', -corner.axle.travel.droopM), 9);
-    for (const s of [{ camberDeg: -3, toeDeg: 0.5 }, { camberDeg: 1, rideHeightM: 0.04 }, { rideHeightM: -0.04, springNmm: 80 }]) {
+    expect(base.topOutM).toBeCloseTo(page.value('damperLen', Metres(-corner.axle.travel.droopM)), 9);
+    for (const s of [{ camberDeg: Degrees(-3), toeDeg: Degrees(0.5) }, { camberDeg: Degrees(1), rideHeightM: Metres(0.04) }, { rideHeightM: Metres(-0.04), springNmm: NewtonsPerMm(80) }]) {
       const r = resolveCorner(corner, { ...factory, ...s });
       expect(r.bumpStop.contactM).toBe(base.bumpStop.contactM);
       expect(r.topOutM).toBe(base.topOutM);
       // The travel left to the stop is where the table reaches the contact length.
-      expect(r.axle.value('damperLen', r.staticTravelM + r.bumpStop.travelM)).toBeCloseTo(r.bumpStop.contactM, 9);
+      expect(r.axle.value('damperLen', Metres(r.staticTravelM + r.bumpStop.travelM))).toBeCloseTo(r.bumpStop.contactM, 9);
     }
   });
 
   it('holds the car with any spring: the static support equals the sprung weight', () => {
     for (const springNmm of [12, 25, 60, 100]) {
-      const r = resolveCorner(corner, { ...factory, springNmm });
+      const r = resolveCorner(corner, { ...factory, springNmm: NewtonsPerMm(springNmm) });
       expect(r.spring.staticN * r.atRest.mrSpring).toBeCloseTo(corner.sprungKg * 9.81, 6);
       expect(r.wheelRate).toBeGreaterThan(springNmm * 1000 * r.atRest.mrSpring ** 2);
     }
@@ -280,7 +277,7 @@ describe('corner setup', () => {
   });
 
   it('survives hostile input from a link', () => {
-    const r = resolveCorner(corner, { springNmm: NaN, damper: -3, rideHeightM: 9, camberDeg: -40, toeDeg: Infinity, pressureBar: -1 });
+    const r = resolveCorner(corner, { springNmm: NewtonsPerMm(NaN), damper: -3, rideHeightM: Metres(9), camberDeg: Degrees(-40), toeDeg: Degrees(Infinity), pressureBar: BarGauge(-1) });
     expect(r.setup.springNmm).toBe(25);
     expect(r.setup.rideHeightM).toBe(0.04);
     expect(r.setup.camberDeg).toBe(-3);
@@ -302,19 +299,19 @@ describe('tyre pressure', () => {
   it('stiffens the tyre linearly: +10 % pressure gives +8 % k_t', () => {
     const p0 = tyre.nominalBar;
     expect(verticalStiffness(tyre, p0)).toBe(tyre.ktNm);
-    expect(verticalStiffness(tyre, p0 * 1.1) / tyre.ktNm).toBeCloseTo(1 + 0.1 * PRESSURE_KT_SLOPE, 12);
+    expect(verticalStiffness(tyre, BarGauge(p0 * 1.1)) / tyre.ktNm).toBeCloseTo(1 + 0.1 * PRESSURE_KT_SLOPE, 12);
     // Linear: equal pressure steps give equal stiffness steps.
     const ps = [1.4, 1.9, 2.4, 2.9, 3.4];
-    const ks = ps.map((p) => verticalStiffness(tyre, p));
-    for (let i = 1; i < ks.length - 1; i++) expect(ks[i + 1] - 2 * ks[i] + ks[i - 1]).toBeCloseTo(0, 6);
-    expect(ks[1] - ks[0]).toBeGreaterThan(0);
+    const ks = ps.map((p) => verticalStiffness(tyre, BarGauge(p)));
+    for (let i = 1; i < ks.length - 1; i++) expect(ks[i + 1]! - 2 * ks[i]! + ks[i - 1]!).toBeCloseTo(0, 6);
+    expect(ks[1]! - ks[0]!).toBeGreaterThan(0);
   });
 
   it('makes the corner sit higher on a shorter patch when pumped up', () => {
     const corner = jtektCorner();
     const factory = factorySetup(corner);
-    const soft = resolveCorner(corner, { ...factory, pressureBar: 1.8 });
-    const hard = resolveCorner(corner, { ...factory, pressureBar: 2.8 });
+    const soft = resolveCorner(corner, { ...factory, pressureBar: BarGauge(1.8) });
+    const hard = resolveCorner(corner, { ...factory, pressureBar: BarGauge(2.8) });
     expect(hard.tyre.kt).toBeGreaterThan(soft.tyre.kt);
     expect(hard.tyre.staticDeflM).toBeLessThan(soft.tyre.staticDeflM);
     expect(hard.tyre.patchM).toBeLessThan(soft.tyre.patchM);
@@ -346,13 +343,13 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     const axle = buildAxle(spec);
     const s = newCornerSample();
     for (const z of nodes(axle)) {
-      axle.sample('left', z, 0, s);
+      axle.sample('left', Metres(z), Metres(0), s);
       expect(Math.abs(s.camber)).toBeLessThan(1e-12);
       expect(Math.abs(s.toe)).toBeLessThan(1e-12);
       expect(Math.abs(rollCentre(s))).toBeLessThan(0.001);
     }
     // The wheel swings on an arc about the bushes ahead of it: the spring seat at 3/4 of the arm moves 3/4 as far.
-    axle.measureAt(0, s);
+    axle.measureAt(Metres(0), s);
     expect(s.mrSpring).toBeCloseTo(0.75, 9);
     expect(Number.isNaN(s.kpi)).toBe(true);
   });
@@ -363,11 +360,11 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     expect(spec.layout).toBe('semi-trailing');
     const axle = buildAxle(spec);
     const solver = axle.solver as PivotSolver;
-    const sinA = Math.sin(intent.sweepDeg * DEG);
+    const sinA = Math.sin(intent.sweepDeg * RAD_PER_DEG);
     const s = newCornerSample();
     for (let mm = -20; mm <= 20; mm += 2) {
       if (mm === 0) continue;
-      const pose = axle.measureAt(mm / 1000, s);
+      const pose = axle.measureAt(Metres(mm / 1000), s);
       const theta = solver.angleOf(pose);
       // Bump turns the arm up (θ > 0) and leans the wheel's top in.
       expect(Math.sign(theta)).toBe(Math.sign(mm));
@@ -375,19 +372,19 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     }
     for (const z of nodes(axle)) {
       if (Math.abs(z) < 1e-9) continue;
-      axle.sample('left', z, 0, s);
+      axle.sample('left', Metres(z), Metres(0), s);
       expect(s.toe).toBeGreaterThan(0);
     }
     // At design: camber gain −sin α / d, d the plan-view lever of the arm; roll centre by the instant centre to 1 mm
     // and inside the research's 90–120 mm for a rear axle.
-    axle.measureAt(0, s);
+    axle.measureAt(Metres(0), s);
     const e = pivotAxisDirection(intent.sweepDeg, intent.svAngleDeg);
     const r: Vec3 = [spec.wheelCentre[0] - intent.armM, spec.wheelCentre[1] - intent.pivotYM, 0];
     const lever = e[0] * r[1] - e[1] * r[0];
     const h = 1e-5;
     const camberAt = (z: number): number => {
       const c = newCornerSample();
-      axle.measureAt(z, c);
+      axle.measureAt(Metres(z), c);
       return c.camber;
     };
     const gain = (camberAt(h) - camberAt(-h)) / (2 * h);
@@ -403,7 +400,7 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     expect(spec.layout).toBe('swing-axle');
     const axle = buildAxle(spec);
     const s = newCornerSample();
-    axle.measureAt(0, s);
+    axle.measureAt(Metres(0), s);
     const yC = spec.wheelCentre[1];
     expect(Math.abs(rollCentre(s) - (intent.pivotZM * yC) / (yC - intent.pivotYM))).toBeLessThan(0.001);
     // Off design the wheel leans and the patch no longer rises with the centre, but it still moves square to the
@@ -414,9 +411,9 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       const up = newCornerSample();
       const down = newCornerSample();
       const h = 1e-5;
-      axle.measureAt(z + h, up);
-      axle.measureAt(z - h, down);
-      axle.measureAt(z, s);
+      axle.measureAt(Metres(z + h), up);
+      axle.measureAt(Metres(z - h), down);
+      axle.measureAt(Metres(z), s);
       const riseZ = (up.contactZ - down.contactZ) / (2 * h);
       expect(Math.abs(riseZ - 1)).toBeGreaterThan(0.01);
       expect(Math.abs(s.tanBeta * (s.contactY - ic.y) + riseZ * (s.contactZ - ic.z))).toBeLessThan(1e-7);
@@ -427,8 +424,8 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     const lift = (a: Axle<PivotLinkage>, rollTravel: number): number => {
       const outer = newCornerSample();
       const inner = newCornerSample();
-      a.sample('right', rollTravel, 0, outer);
-      a.sample('left', -rollTravel, 0, inner);
+      a.sample('right', Metres(rollTravel), Metres(0), outer);
+      a.sample('left', Metres(-rollTravel), Metres(0), inner);
       const fo = 3000;
       const fi = 2000;
       // tanβ of the right corner is mirrored in the sample; in its own side's terms it is −outer.tanBeta.
@@ -447,13 +444,13 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
 
   it('the roll centre rises from zero to the pivot height as the axis turns from 0° to 90°', () => {
     // A central pivot, so that at 90° the axis runs along the centre line, as on a swing axle with one joint.
-    const base: PivotIntent = { ...PIVOT_TYPICAL['semi-trailing'], pivotYM: 0, driven: false };
+    const base: PivotIntent = { ...PIVOT_TYPICAL['semi-trailing'], pivotYM: Metres(0), driven: false };
     const s = newCornerSample();
     let last = -Infinity;
     for (let deg = 0; deg <= 90; deg++) {
-      const spec = pivotAxle({ ...base, sweepDeg: deg });
-      expect(spec.layout).toBe(pivotLayout(deg));
-      buildAxle(spec).measureAt(0, s);
+      const spec = pivotAxle({ ...base, sweepDeg: Degrees(deg) });
+      expect(spec.layout).toBe(pivotLayout(Degrees(deg)));
+      buildAxle(spec).measureAt(Metres(0), s);
       const rc = rollCentre(s);
       expect(Math.abs(rc - rollCentreByAxis(spec.linkage, s))).toBeLessThan(0.001);
       if (deg > 0) expect(rc).toBeGreaterThan(last);
@@ -463,7 +460,7 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       if (deg === 0) expect(Math.abs(rc)).toBeLessThan(0.001);
     }
     expect(Math.abs(last - base.pivotZM)).toBeLessThan(0.001);
-    expect([pivotLayout(0), pivotLayout(15), pivotLayout(89.9), pivotLayout(90)]).toEqual([
+    expect([pivotLayout(Degrees(0)), pivotLayout(Degrees(15)), pivotLayout(Degrees(89.9)), pivotLayout(Degrees(90))]).toEqual([
       'trailing-arm',
       'semi-trailing',
       'semi-trailing',
@@ -478,14 +475,14 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     const axle = buildAxle(swing);
     const s = newCornerSample();
     for (const z of nodes(axle)) {
-      const pose = axle.measureAt(z, s);
+      const pose = axle.measureAt(Metres(z), s);
       expect(Math.abs(s.plunge)).toBeLessThan(1e-12);
       expect(s.cvOuter).toBeLessThan(1e-6);
       // The shaft's angle at its joint is the wheel's camber.
       expect(Math.abs(s.cvInner - Math.abs(s.camber))).toBeLessThan(1e-7);
       const hub = [0, 0, 0];
       axle.knucklePoint(pose, shaft.outerJoint, hub);
-      expect(Math.abs(dist(shaft.diffOutput, [hub[0], hub[1], hub[2]]) - dist(shaft.diffOutput, shaft.outerJoint))).toBeLessThan(1e-12);
+      expect(Math.abs(dist(shaft.diffOutput, [hub[0]!, hub[1]!, hub[2]!]) - dist(shaft.diffOutput, shaft.outerJoint))).toBeLessThan(1e-12);
     }
 
     const semi = pivotAxle(PIVOT_TYPICAL['semi-trailing']);
@@ -494,19 +491,19 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     const len0 = dist(two.diffOutput, two.outerJoint);
     let most = 0;
     for (const z of nodes(semiAxle)) {
-      const pose = semiAxle.measureAt(z, s);
+      const pose = semiAxle.measureAt(Metres(z), s);
       // The plunge and the joint angles are those of the two joint centres.
       const o = [0, 0, 0];
       semiAxle.knucklePoint(pose, two.outerJoint, o);
-      const d: Vec3 = [o[0] - two.diffOutput[0], o[1] - two.diffOutput[1], o[2] - two.diffOutput[2]];
+      const d: Vec3 = [o[0]! - two.diffOutput[0], o[1]! - two.diffOutput[1], o[2]! - two.diffOutput[2]];
       const len = Math.hypot(d[0], d[1], d[2]);
       expect(s.plunge).toBeCloseTo(len0 - len, 12);
       expect(s.cvInner).toBeCloseTo(Math.acos(d[1] / len), 9);
       const spin = [0, 0, 0];
       semiAxle.solver.direction(pose, semi.spinAxis, spin);
-      expect(s.cvOuter).toBeCloseTo(Math.acos((d[0] * spin[0] + d[1] * spin[1] + d[2] * spin[2]) / len), 9);
-      expect(s.cvInner / DEG).toBeLessThanOrEqual(two.innerMaxDeg);
-      expect(s.cvOuter / DEG).toBeLessThanOrEqual(two.outerMaxDeg);
+      expect(s.cvOuter).toBeCloseTo(Math.acos((d[0] * spin[0]! + d[1] * spin[1]! + d[2] * spin[2]!) / len), 9);
+      expect(s.cvInner / RAD_PER_DEG).toBeLessThanOrEqual(two.innerMaxDeg);
+      expect(s.cvOuter / RAD_PER_DEG).toBeLessThanOrEqual(two.outerMaxDeg);
       expect(s.plunge).toBeGreaterThanOrEqual(two.plungeM[0]);
       expect(s.plunge).toBeLessThanOrEqual(two.plungeM[1]);
       most = Math.max(most, Math.abs(s.plunge));
@@ -519,7 +516,7 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       PIVOT_TYPICAL['trailing-arm'],
       PIVOT_TYPICAL['semi-trailing'],
       PIVOT_TYPICAL['swing-axle'],
-      { ...PIVOT_TYPICAL['semi-trailing'], sweepDeg: 22, svAngleDeg: 6, pivotZM: 0.26 },
+      { ...PIVOT_TYPICAL['semi-trailing'], sweepDeg: Degrees(22), svAngleDeg: Degrees(6), pivotZM: Metres(0.26) },
     ];
     const far: Vec3 = [0.2, 0.5, 0.6];
     for (const intent of intents) {
@@ -533,18 +530,18 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       for (const z of nodes(axle)) {
         expect(newton.solve(pose, z, 0, 20).ok).toBe(true);
         const table = new Float64Array(POSE_SIZE);
-        const res = axle.solvePose(z, 0, null, table);
+        const res = axle.solvePose(Metres(z), Metres(0), null, table);
         expect(res.ok && res.iterations === 0).toBe(true);
         for (const k of [spec.wheelCentre, far]) {
           const a = [0, 0, 0];
           const b = [0, 0, 0];
           exact.point(table, k, a);
           newton.point(pose, k, b);
-          expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(1e-9);
+          expect(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)).toBeLessThan(1e-9);
         }
         exact.derivatives(table, z, 0, dExact, null);
         newton.derivatives(pose, z, 0, dNewton, null);
-        for (let i = 0; i < 6; i++) expect(Math.abs(dExact[i] - dNewton[i])).toBeLessThan(1e-9);
+        for (let i = 0; i < 6; i++) expect(Math.abs(dExact[i]! - dNewton[i]!)).toBeLessThan(1e-9);
       }
       // And with central differences of the closed form itself.
       const up = CornerSolver.identity();
@@ -555,16 +552,16 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       exact.solve(down, 0.03 - h, 0);
       exact.solve(mid, 0.03, 0);
       exact.derivatives(mid, 0.03, 0, dExact, null);
-      for (let k = 0; k < 3; k++) expect(Math.abs((up[k] - down[k]) / (2 * h) - dExact[k])).toBeLessThan(1e-6);
+      for (let k = 0; k < 3; k++) expect(Math.abs((up[k]! - down[k]!) / (2 * h) - dExact[k]!)).toBeLessThan(1e-6);
     }
   });
 
   it('refuses an axis swept the wrong way round or beyond the car', () => {
     // Swept back at the outer end the axis puts the roll centre below the road: the research's mistake to catch.
-    expect(() => pivotAxle({ ...PIVOT_TYPICAL['semi-trailing'], sweepDeg: -15 })).toThrow();
-    expect(() => pivotAxle({ ...PIVOT_TYPICAL['semi-trailing'], sweepDeg: 95 })).toThrow();
-    expect(() => pivotAxle({ ...PIVOT_TYPICAL['semi-trailing'], sweepDeg: NaN })).toThrow();
-    expect(() => pivotAxle({ ...PIVOT_TYPICAL['trailing-arm'], armM: 0 })).toThrow();
+    expect(() => pivotAxle({ ...PIVOT_TYPICAL['semi-trailing'], sweepDeg: Degrees(-15) })).toThrow();
+    expect(() => pivotAxle({ ...PIVOT_TYPICAL['semi-trailing'], sweepDeg: Degrees(95) })).toThrow();
+    expect(() => pivotAxle({ ...PIVOT_TYPICAL['semi-trailing'], sweepDeg: Degrees(NaN) })).toThrow();
+    expect(() => pivotAxle({ ...PIVOT_TYPICAL['trailing-arm'], armM: Metres(0) })).toThrow();
   });
 
   it('refuses an arm that cannot reach the end stops, and every arm it takes builds', () => {
@@ -572,13 +569,13 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     // at that length the arm would stand vertical. Shorter ones were taken and then failed inside the table.
     const bump = PIVOT_TRAVEL.bumpM;
     for (const arm of [0.05, 0.11, bump - 1e-6, bump]) {
-      expect(() => pivotAxle({ ...PIVOT_TYPICAL['trailing-arm'], armM: arm })).toThrow(/too short/);
+      expect(() => pivotAxle({ ...PIVOT_TYPICAL['trailing-arm'], armM: Metres(arm) })).toThrow(/too short/);
     }
     for (const arm of [bump + 0.001, 0.15, 0.4, -0.4]) {
-      expect(() => buildAxle(pivotAxle({ ...PIVOT_TYPICAL['trailing-arm'], armM: arm }))).not.toThrow();
+      expect(() => buildAxle(pivotAxle({ ...PIVOT_TYPICAL['trailing-arm'], armM: Metres(arm) }))).not.toThrow();
     }
     // An arm hanging steeply from a high pivot reaches bump but would pass the vertical in droop.
-    expect(() => pivotAxle({ ...PIVOT_TYPICAL['trailing-arm'], armM: 0.03, pivotZM: 0.7 })).toThrow(/too short or too steep/);
+    expect(() => pivotAxle({ ...PIVOT_TYPICAL['trailing-arm'], armM: Metres(0.03), pivotZM: Metres(0.7) })).toThrow(/too short or too steep/);
   });
 
   it('refuses intents whose numbers are not numbers or put the joints in impossible places', () => {
@@ -587,13 +584,13 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
     for (const key of ['armM', 'pivotYM', 'pivotZM', 'bushSpanM', 'trackM', 'wheelCentreZM', 'diffOutputYM'] as const) {
       expect(() => pivotAxle({ ...semi, [key]: NaN })).toThrow(/not a number/);
     }
-    expect(() => pivotAxle({ ...semi, bushSpanM: 0 })).toThrow(/second bush/);
+    expect(() => pivotAxle({ ...semi, bushSpanM: Metres(0) })).toThrow(/second bush/);
     // The differential output beyond the outer joint, or across the centre line.
-    expect(() => pivotAxle({ ...semi, diffOutputYM: 0.65 })).toThrow(/differential output/);
-    expect(() => pivotAxle({ ...semi, diffOutputYM: -0.1 })).toThrow(/differential output/);
+    expect(() => pivotAxle({ ...semi, diffOutputYM: Metres(0.65) })).toThrow(/differential output/);
+    expect(() => pivotAxle({ ...semi, diffOutputYM: Metres(-0.1) })).toThrow(/differential output/);
     // A swing axle whose joint is beyond the wheel would turn its shaft inward; one at the wheel has no arm at all.
-    expect(() => pivotAxle({ ...swing, pivotYM: 1.4 })).toThrow(/not inboard/);
-    expect(() => pivotAxle({ ...swing, pivotYM: 0.7 })).toThrow(/too short/);
+    expect(() => pivotAxle({ ...swing, pivotYM: Metres(1.4) })).toThrow(/not inboard/);
+    expect(() => pivotAxle({ ...swing, pivotYM: Metres(0.7) })).toThrow(/too short/);
   });
 
   it('keeps the swing axle’s cross joint inside its limit and touches every bump stop 80 mm into bump', () => {
@@ -603,13 +600,13 @@ describe('single pivot axis: trailing arm, semi-trailing arm, swing axle', () =>
       const d = spec.damper;
       if (d.wheel === 'strut') throw new Error('a pivot corner has no strut');
       const contact = dist(d.body, d.wheel) - spec.bumpStop.gapM;
-      expect(axle.value('damperLen', PIVOT_BUMP_STOP_TRAVEL_M)).toBeCloseTo(contact, 9);
+      expect(axle.value('damperLen', Metres(PIVOT_BUMP_STOP_TRAVEL_M))).toBeCloseTo(contact, 9);
       const shaft = spec.halfshaft;
       if (!shaft) continue;
       const s = newCornerSample();
       for (const z of nodes(axle)) {
-        axle.sample('left', z, 0, s);
-        expect(s.cvInner / DEG).toBeLessThanOrEqual(shaft.innerMaxDeg);
+        axle.sample('left', Metres(z), Metres(0), s);
+        expect(s.cvInner / RAD_PER_DEG).toBeLessThanOrEqual(shaft.innerMaxDeg);
       }
     }
   });
@@ -628,14 +625,14 @@ const front = { dw: doubleWishbone(wishboneDefaults('front')), ml: multilink(mul
 const rear = { dw: doubleWishbone(wishboneDefaults('rear')), ml: multilink(multilinkDefaults('rear')) };
 const sampleAt = (a: ReturnType<typeof buildAxle>, travel: number): ReturnType<typeof newCornerSample> => {
   const s = newCornerSample();
-  a.measureAt(travel, s);
+  a.measureAt(Metres(travel), s);
   return s;
 };
 const travelsOf = (a: ReturnType<typeof buildAxle>): number[] => Array.from({ length: a.table.n }, (_, i) => a.table.travel0 + i * a.table.step);
 
 describe('derived quantities of the table', () => {
   it('take camber gain, bump steer and the roll centre from the Jacobian; they match differences of the curves', () => {
-    for (const spec of [macphersonJtekt({ wheelCentreZM: 0.3 }), front.dw, rear.ml, macphersonJtekt({ wheelCentreZM: 0.3, knuckle: 'revoknuckle' })]) {
+    for (const spec of [macphersonJtekt({ wheelCentreZM: Metres(0.3) }), front.dw, rear.ml, macphersonJtekt({ wheelCentreZM: Metres(0.3), knuckle: 'revoknuckle' })]) {
       const a = buildAxle(spec);
       const h = 1e-5;
       for (const z of [-0.06, 0, 0.05]) {
@@ -658,7 +655,7 @@ describe('derived quantities of the table', () => {
     // semi-trailing arm, whose wheel centre swings level with the pivot, it says 0 where the knuckle's point says −0.6.
     const semi = pivotAxle(PIVOT_TYPICAL['semi-trailing']);
     const specs: AxleSpec<AnyCornerLinkage>[] = [
-      macphersonJtekt({ wheelCentreZM: 0.3 }), front.dw, rear.ml, macphersonJtekt({ wheelCentreZM: 0.3, knuckle: 'revoknuckle' }), semi,
+      macphersonJtekt({ wheelCentreZM: Metres(0.3) }), front.dw, rear.ml, macphersonJtekt({ wheelCentreZM: Metres(0.3), knuckle: 'revoknuckle' }), semi,
     ];
     for (const spec of specs) {
       const a = buildAxle(spec);
@@ -667,9 +664,9 @@ describe('derived quantities of the table', () => {
       const pose = new Float64Array(POSE_SIZE);
       const p = new Float64Array(3);
       const xAt = (z: number): number => {
-        a.solvePose(z, 0, null, pose);
+        a.solvePose(Metres(z), Metres(0), null, pose);
         a.solver.point(pose, patch, p);
-        return p[0];
+        return p[0]!;
       };
       const h = 1e-5;
       expect(Math.abs((xAt(h) - xAt(-h)) / (2 * h) - c.tanThetaKP)).toBeLessThan(1e-6);
@@ -683,8 +680,8 @@ describe('derived quantities of the table', () => {
 
   it('JTEKT: camber gain −17.1°/m, bump steer −9.2°/m, roll centre 126 mm, kingpin offset 68.6 mm at design', () => {
     const s = sampleAt(axle, 0);
-    expect(s.camberGain / DEG).toBeCloseTo(-17.14, 1);
-    expect(s.bumpSteer / DEG).toBeCloseTo(-9.25, 1);
+    expect(s.camberGain / RAD_PER_DEG).toBeCloseTo(-17.14, 1);
+    expect(s.bumpSteer / RAD_PER_DEG).toBeCloseTo(-9.25, 1);
     expect(s.rcHeight * 1000).toBeCloseTo(126.1, 0);
     // Ford's RevoKnuckle slides put a plain Focus or Mondeo knuckle at 50–75 mm.
     expect(s.kingpinOffset * 1000).toBeCloseTo(68.6, 1);
@@ -695,7 +692,7 @@ describe('derived quantities of the table', () => {
   });
 
   it('reverses the JTEKT camber gain within the travel, between +40 and +80 mm (acceptance)', () => {
-    const gain = (z: number): number => axle.value('camberGain', z);
+    const gain = (z: number): number => axle.value('camberGain', Metres(z));
     expect(gain(0)).toBeLessThan(0);
     expect(gain(0.04)).toBeLessThan(0);
     expect(gain(0.08)).toBeGreaterThan(0);
@@ -727,24 +724,24 @@ describe('derived quantities of the table', () => {
 describe('double wishbone', () => {
   it('with equal and parallel arms keeps the camber within ±0.001° over ±80 mm', () => {
     const base = wishboneDefaults('front');
-    const a = buildAxle(doubleWishbone({ ...base, lowerPivotZM: base.lowerBallZM, upperAngleDeg: 0, upperArmM: base.lowerArmM }));
-    for (let z = -0.08; z <= 0.08 + 1e-9; z += 0.004) expect(Math.abs(sampleAt(a, z).camber / DEG)).toBeLessThan(0.001);
+    const a = buildAxle(doubleWishbone({ ...base, lowerPivotZM: base.lowerBallZM, upperAngleDeg: Degrees(0), upperArmM: base.lowerArmM }));
+    for (let z = -0.08; z <= 0.08 + 1e-9; z += 0.004) expect(Math.abs(sampleAt(a, z).camber / RAD_PER_DEG)).toBeLessThan(0.001);
   });
 
   it('gains camber as 1/FVSA (0.1 %) and has its roll centre where the instant-centre drawing puts it (0.5 mm)', () => {
     // Arm axes level in the side view: the arms' planes meet in a line along x, so the knuckle turns about it alone.
     for (const which of ['front', 'rear'] as const) {
-      const it0 = { ...wishboneDefaults(which), svAngleDeg: 0 };
+      const it0 = { ...wishboneDefaults(which), svAngleDeg: Degrees(0) };
       const s = doubleWishbone(it0);
       const c = sampleAt(buildAxle(s), 0);
       const [lo, up] = s.linkage.wishbones;
-      const plane = (w: (typeof lo)): [Vec3, number] => {
+      const plane = (w: NonNullable<typeof lo>): [Vec3, number] => {
         const n = cross(sub(w.rear, w.front), sub(w.ball, w.front));
         return [n, dot(n, w.front)];
       };
       // Line of the two arm planes cut by the plane x = W_x.
-      const [nL, dL] = plane(lo);
-      const [nU, dU] = plane(up);
+      const [nL, dL] = plane(lo!);
+      const [nU, dU] = plane(up!);
       const x = s.wheelCentre[0];
       const r1 = dL - nL[0] * x;
       const r2 = dU - nU[0] * x;
@@ -763,9 +760,9 @@ describe('double wishbone', () => {
   it('gains negative camber over the whole bump travel, while the JTEKT strut turns it back within the travel', () => {
     for (const s of [front.dw, rear.dw]) {
       const a = buildAxle(s);
-      for (const z of travelsOf(a).filter((t) => t >= 0)) expect(a.value('camberGain', z), `${z}`).toBeLessThan(0);
+      for (const z of travelsOf(a).filter((t) => t >= 0)) expect(a.value('camberGain', Metres(z)), `${z}`).toBeLessThan(0);
     }
-    const gains = travelsOf(axle).filter((t) => t >= 0).map((z) => axle.value('camberGain', z));
+    const gains = travelsOf(axle).filter((t) => t >= 0).map((z) => axle.value('camberGain', Metres(z)));
     expect(Math.min(...gains)).toBeLessThan(0);
     expect(Math.max(...gains)).toBeGreaterThan(0);
   });
@@ -774,11 +771,11 @@ describe('double wishbone', () => {
     // Body roll at 0.8 g with a sports car's roll gradient of 3°/g (a weak secondary figure,
     // docs/suspension-research/metrics_scenarios.md); the inequality holds from 2 to 6°/g.
     for (const gradient of [2, 3, 6]) {
-      const phi = gradient * 0.8 * DEG;
+      const phi = gradient * 0.8 * RAD_PER_DEG;
       // Share of the body roll the outer wheel shows as camber to the road, with its static point at q0.
       const rcf = (a: ReturnType<typeof buildAxle>, half: number, q0: number): number => {
         const dz = half * Math.sin(phi);
-        return 1 + (a.value('camber', q0 + dz) - a.value('camber', q0)) / phi;
+        return 1 + (a.value('camber', Metres(q0 + dz)) - a.value('camber', Metres(q0))) / phi;
       };
       const dw = buildAxle(front.dw);
       const strut = rcf(axle, spec.track / 2, 0.04) - rcf(axle, spec.track / 2, 0);
@@ -791,11 +788,11 @@ describe('double wishbone', () => {
   it('shifting the inner tie-rod joint by 10 mm tilts the toe curve visibly', () => {
     const base = wishboneDefaults('front');
     const flat = buildAxle(doubleWishbone(base));
-    const raised = buildAxle(doubleWishbone({ ...base, tieRodDzM: 0.01 }));
-    expect(Math.abs(flat.value('bumpSteer', 0))).toBeLessThan(1e-9);
+    const raised = buildAxle(doubleWishbone({ ...base, tieRodDzM: Metres(0.01) }));
+    expect(Math.abs(flat.value('bumpSteer', Metres(0)))).toBeLessThan(1e-9);
     // Several degrees per metre: RACE Software saw 11.1°/m for 10 mm at the outer joint of a strut.
-    expect(Math.abs(raised.value('bumpSteer', 0) / DEG)).toBeGreaterThan(3);
-    expect(Math.abs(raised.value('toe', 0.08) - raised.value('toe', -0.08)) / DEG).toBeGreaterThan(0.3);
+    expect(Math.abs(raised.value('bumpSteer', Metres(0)) / RAD_PER_DEG)).toBeGreaterThan(3);
+    expect(Math.abs(raised.value('toe', Metres(0.08)) - raised.value('toe', Metres(-0.08))) / RAD_PER_DEG).toBeGreaterThan(0.3);
   });
 });
 
@@ -828,14 +825,14 @@ describe('default templates land in the research ranges', () => {
   it('steering axis: KPI 8–11° and kingpin offset 45–60 mm on arms; 10–15° and 60–80 mm on the JTEKT strut', () => {
     for (const s of [front.dw, front.ml]) {
       const { c } = ranges(s);
-      expect(c.kpi / DEG).toBeGreaterThanOrEqual(8);
-      expect(c.kpi / DEG).toBeLessThanOrEqual(11);
+      expect(c.kpi / RAD_PER_DEG).toBeGreaterThanOrEqual(8);
+      expect(c.kpi / RAD_PER_DEG).toBeLessThanOrEqual(11);
       expect(c.kingpinOffset).toBeGreaterThanOrEqual(0.045);
       expect(c.kingpinOffset).toBeLessThanOrEqual(0.06);
     }
     const c = sampleAt(axle, 0);
-    expect(c.kpi / DEG).toBeGreaterThanOrEqual(10);
-    expect(c.kpi / DEG).toBeLessThanOrEqual(15);
+    expect(c.kpi / RAD_PER_DEG).toBeGreaterThanOrEqual(10);
+    expect(c.kpi / RAD_PER_DEG).toBeLessThanOrEqual(15);
     expect(c.kingpinOffset).toBeGreaterThanOrEqual(0.06);
     expect(c.kingpinOffset).toBeLessThanOrEqual(0.08);
   });
@@ -843,15 +840,15 @@ describe('default templates land in the research ranges', () => {
   it('camber gain and RCF: double wishbone 15–25°/m and 0.67–0.80, five-link 15–20°/m and 0.70–0.85', () => {
     for (const s of [front.dw, rear.dw]) {
       const { c, rcf } = ranges(s);
-      expect(-c.camberGain / DEG).toBeGreaterThanOrEqual(15);
-      expect(-c.camberGain / DEG).toBeLessThanOrEqual(25);
+      expect(-c.camberGain / RAD_PER_DEG).toBeGreaterThanOrEqual(15);
+      expect(-c.camberGain / RAD_PER_DEG).toBeLessThanOrEqual(25);
       expect(rcf).toBeGreaterThanOrEqual(0.67);
       expect(rcf).toBeLessThanOrEqual(0.8);
     }
     for (const s of [front.ml, rear.ml]) {
       const { c, rcf } = ranges(s);
-      expect(-c.camberGain / DEG).toBeGreaterThanOrEqual(15);
-      expect(-c.camberGain / DEG).toBeLessThanOrEqual(20);
+      expect(-c.camberGain / RAD_PER_DEG).toBeGreaterThanOrEqual(15);
+      expect(-c.camberGain / RAD_PER_DEG).toBeLessThanOrEqual(20);
       expect(rcf).toBeGreaterThanOrEqual(0.7);
       expect(rcf).toBeLessThanOrEqual(0.85);
     }
@@ -867,23 +864,23 @@ describe('five-link', () => {
       for (let i = 0; i < a.table.n; i++) {
         const J = a.solver.constraintJacobian(a.table.pose.subarray(POSE_SIZE * i, POSE_SIZE * (i + 1)), 0);
         const { s: sv } = svd(J, 5, 6);
-        expect(sv[4] / sv[0]).toBeGreaterThan(0.02);
+        expect(sv[4]! / sv[0]!).toBeGreaterThan(0.02);
       }
       // No jumps: camber and toe change smoothly from node to node.
       for (const f of ['camber', 'toe', 'camberGain'] as const) {
         const v = a.table.fields[f];
-        for (let i = 1; i < a.table.n - 1; i++) expect(Math.abs(v[i + 1] - 2 * v[i] + v[i - 1]), `${f} at ${i}`).toBeLessThan(f === 'camberGain' ? 0.02 : 1e-4);
+        for (let i = 1; i < a.table.n - 1; i++) expect(Math.abs(v[i + 1]! - 2 * v[i]! + v[i - 1]!), `${f} at ${i}`).toBeLessThan(f === 'camberGain' ? 0.02 : 1e-4);
       }
       // The toe link set for a flat toe curve keeps the toe within ±0.1° over the travel.
-      for (let i = 0; i < a.table.n; i++) expect(Math.abs(a.table.fields.toe[i] / DEG)).toBeLessThan(0.1);
+      for (let i = 0; i < a.table.n; i++) expect(Math.abs(a.table.fields.toe[i]! / RAD_PER_DEG)).toBeLessThan(0.1);
     }
   });
 
   it('carries its steering axis on virtual pivots: at design those are its parent wishbone ball joints', () => {
     const intent = multilinkDefaults('front');
     const c = sampleAt(buildAxle(front.ml), 0);
-    expect(c.kpi / DEG).toBeCloseTo(intent.kpiDeg, 9);
-    expect(c.caster / DEG).toBeCloseTo(intent.casterDeg, 9);
+    expect(c.kpi / RAD_PER_DEG).toBeCloseTo(intent.kpiDeg, 9);
+    expect(c.caster / RAD_PER_DEG).toBeCloseTo(intent.casterDeg, 9);
     expect(c.scrub).toBeCloseTo(intent.scrubM, 9);
     // The pivots move with the links: in bump the axis is no longer the parent's.
     const parent = buildAxle(front.dw);
@@ -893,43 +890,43 @@ describe('five-link', () => {
 
 describe('MacPherson knuckle variants', () => {
   const variants = (['plain', 'dual-axis', 'revoknuckle'] as const).map((knuckle) => {
-    const s = macphersonJtekt({ wheelCentreZM: 0.3, knuckle });
+    const s = macphersonJtekt({ wheelCentreZM: Metres(0.3), knuckle });
     return { knuckle, s, a: buildAxle(s) };
   });
 
   it('bring the steering axis toward the wheel: RevoKnuckle 20–30 mm (Ford), dual-axis about half the plain strut', () => {
-    const offset = Object.fromEntries(variants.map((v) => [v.knuckle, v.a.value('kingpinOffset', 0)]));
+    const offset = Object.fromEntries(variants.map((v) => [v.knuckle, v.a.value('kingpinOffset', Metres(0))]));
     expect(offset.plain).toBeGreaterThanOrEqual(0.05);
     expect(offset.plain).toBeLessThanOrEqual(0.075);
     expect(offset.revoknuckle).toBeGreaterThanOrEqual(0.02);
     expect(offset.revoknuckle).toBeLessThanOrEqual(0.03);
-    expect(offset['dual-axis']).toBeCloseTo(offset.plain / 2, 9);
+    expect(offset['dual-axis']).toBeCloseTo(offset.plain! / 2, 9);
     for (const v of variants.slice(1)) {
       const c = sampleAt(v.a, 0);
-      expect(c.kpi / DEG).toBeCloseTo(SPLIT_KNUCKLE_DEFAULTS[v.knuckle as 'revoknuckle'].kpiDeg, 9);
+      expect(c.kpi / RAD_PER_DEG).toBeCloseTo(SPLIT_KNUCKLE_DEFAULTS[v.knuckle as 'revoknuckle'].kpiDeg, 9);
       // Scrub follows from offset and KPI: at the road the axis is r·tan(KPI) further out than at the hub.
       expect(c.scrub).toBeCloseTo(c.kingpinOffset - (c.wheelZ - c.contactZ) * Math.tan(c.kpi), 3);
       // The axis lives in the carrier with the wheel: its offset hardly moves over the travel (the plain one does).
       const range = (a: ReturnType<typeof buildAxle>): number => {
-        const o = travelsOf(a).map((z) => a.value('kingpinOffset', z));
+        const o = travelsOf(a).map((z) => a.value('kingpinOffset', Metres(z)));
         return Math.max(...o) - Math.min(...o);
       };
       expect(range(v.a)).toBeLessThan(0.001);
-      expect(range(variants[0].a)).toBeGreaterThan(0.004);
+      expect(range(variants[0]!.a)).toBeGreaterThan(0.004);
     }
   });
 
   it('keep the strut, so the camber curve (and its reversal) is the plain strut’s', () => {
     for (const v of variants.slice(1)) {
-      for (const z of travelsOf(v.a)) expect(Math.abs(v.a.value('camber', z) - variants[0].a.value('camber', z)) / DEG).toBeLessThan(0.05);
-      expect(v.a.value('camberGain', 0.08)).toBeGreaterThan(0);
-      expect(v.a.value('mrDamper', 0)).toBeCloseTo(variants[0].a.value('mrDamper', 0), 2);
+      for (const z of travelsOf(v.a)) expect(Math.abs(v.a.value('camber', Metres(z)) - variants[0]!.a.value('camber', Metres(z))) / RAD_PER_DEG).toBeLessThan(0.05);
+      expect(v.a.value('camberGain', Metres(0.08))).toBeGreaterThan(0);
+      expect(v.a.value('mrDamper', Metres(0))).toBeCloseTo(variants[0]!.a.value('mrDamper', Metres(0)), 2);
     }
   });
 
   it('turn the wheel knuckle in the carrier as the tie rod steers it in bump', () => {
     for (const v of variants.slice(1)) {
-      const turn = (z: number): number => v.a.table.pose[POSE_SIZE * Math.round((z - v.a.table.travel0) / v.a.table.step) + 7];
+      const turn = (z: number): number => v.a.table.pose[POSE_SIZE * Math.round((z - v.a.table.travel0) / v.a.table.step) + 7]!;
       expect(turn(0)).toBeCloseTo(0, 12);
       expect(Math.abs(turn(0.08))).toBeGreaterThan(0.002);
     }
@@ -943,8 +940,8 @@ describe('CV joints of the driven templates', () => {
       rear.ml,
       doubleWishbone({ ...wishboneDefaults('front'), driven: true }),
       multilink({ ...multilinkDefaults('front'), driven: true }),
-      macphersonJtekt({ wheelCentreZM: 0.3, knuckle: 'dual-axis' }),
-      macphersonJtekt({ wheelCentreZM: 0.3, knuckle: 'revoknuckle' }),
+      macphersonJtekt({ wheelCentreZM: Metres(0.3), knuckle: 'dual-axis' }),
+      macphersonJtekt({ wheelCentreZM: Metres(0.3), knuckle: 'revoknuckle' }),
     ];
     const s = newCornerSample();
     const pose = new Float64Array(POSE_SIZE);
@@ -955,13 +952,13 @@ describe('CV joints of the driven templates', () => {
       for (const z of travelsOf(a).filter((_, i) => i % 5 === 0)) {
         // Up to 25° of road-wheel steer either way (rack found from the steer rate at design).
         const perRack = Math.abs(buildAxleLite(spec).steerPerRack);
-        const racks = steered ? [-1, -0.5, 0, 0.5, 1].map((k) => (k * 25 * DEG) / perRack) : [0];
+        const racks = steered ? [-1, -0.5, 0, 0.5, 1].map((k) => (k * 25 * RAD_PER_DEG) / perRack) : [0];
         for (const rack of racks) {
-          a.solvePose(z, 0, null, pose);
+          a.solvePose(Metres(z), Metres(0), null, pose);
           expect(a.solver.solve(pose, z, rack, 40).ok).toBe(true);
-          a.measure(pose, z, rack, s);
-          expect(s.cvInner / DEG, `${spec.layout} inner at ${z}, rack ${rack}`).toBeLessThanOrEqual(shaft.innerMaxDeg);
-          expect(s.cvOuter / DEG, `${spec.layout} outer at ${z}, rack ${rack}`).toBeLessThanOrEqual(shaft.outerMaxDeg);
+          a.measure(pose, Metres(z), Metres(rack), s);
+          expect(s.cvInner / RAD_PER_DEG, `${spec.layout} inner at ${z}, rack ${rack}`).toBeLessThanOrEqual(shaft.innerMaxDeg);
+          expect(s.cvOuter / RAD_PER_DEG, `${spec.layout} outer at ${z}, rack ${rack}`).toBeLessThanOrEqual(shaft.outerMaxDeg);
           expect(s.plunge).toBeGreaterThanOrEqual(shaft.plungeM[0]);
           expect(s.plunge).toBeLessThanOrEqual(shaft.plungeM[1]);
         }
@@ -971,7 +968,7 @@ describe('CV joints of the driven templates', () => {
 });
 
 describe('buildAxleLite', () => {
-  const all = [spec, front.dw, front.ml, rear.dw, rear.ml, macphersonJtekt({ wheelCentreZM: 0.3, knuckle: 'revoknuckle' })];
+  const all = [spec, front.dw, front.ml, rear.dw, rear.ml, macphersonJtekt({ wheelCentreZM: Metres(0.3), knuckle: 'revoknuckle' })];
 
   it('gives the table’s numbers at design exactly, from about ten solves and no grid', () => {
     for (const s of all) {
@@ -1001,14 +998,14 @@ describe('buildAxleLite', () => {
   // square to the velocity (central difference of exact solves) of the knuckle point that sits under the contact patch.
   const forceLine = (a: ReturnType<typeof buildAxle>, q: number): { y: number; z: number; slope: number } => {
     const pose = new Float64Array(POSE_SIZE);
-    a.solvePose(q, 0, null, pose);
+    a.solvePose(Metres(q), Metres(0), null, pose);
     const c = newCornerSample();
-    a.measure(pose, q, 0, c);
+    a.measure(pose, Metres(q), Metres(0), c);
     // The knuckle point at design that the pose carries to the contact point: c0 + R⁻¹·(C − c0 − t).
     const c0 = a.solver.c0;
     const back = [0, 0, 0];
-    rotateInto([-pose[3], -pose[4], -pose[5], pose[6]], 0, c.contactX - c0[0] - pose[0], c.contactY - c0[1] - pose[1], c.contactZ - c0[2] - pose[2], back, 0);
-    const k: Vec3 = [c0[0] + back[0], c0[1] + back[1], c0[2] + back[2]];
+    rotateInto([-pose[3]!, -pose[4]!, -pose[5]!, pose[6]!], 0, c.contactX - c0[0] - pose[0]!, c.contactY - c0[1] - pose[1]!, c.contactZ - c0[2] - pose[2]!, back, 0);
+    const k: Vec3 = [c0[0] + back[0]!, c0[1] + back[1]!, c0[2] + back[2]!];
     const h = 1e-5;
     const [up, down] = [new Float64Array(POSE_SIZE), new Float64Array(POSE_SIZE)];
     const [pu, pd] = [[0, 0, 0], [0, 0, 0]];
@@ -1018,7 +1015,7 @@ describe('buildAxleLite', () => {
     a.solver.solve(down, q - h, 0, 30);
     a.solver.point(up, k, pu);
     a.solver.point(down, k, pd);
-    return { y: c.contactY, z: c.contactZ, slope: (pu[1] - pd[1]) / (pu[2] - pd[2]) };
+    return { y: c.contactY, z: c.contactZ, slope: (pu[1]! - pd[1]!) / (pu[2]! - pd[2]!) };
   };
 
   it('finds the roll centre of a 3° roll where the force lines cross, measured from the rolled road', () => {
@@ -1029,7 +1026,7 @@ describe('buildAxleLite', () => {
     const arm = (id: string, ball: Vec3, spread: number) => ({ id, front: [spread, 0, pivotZ] as Vec3, rear: [-spread, 0, pivotZ] as Vec3, ball, part: 'susp.lower-arm' });
     const swing: AxleSpec = {
       ...front.dw,
-      track: 1.5,
+      track: Metres(1.5),
       wheelCentre: [0, 0.75, 0.3],
       linkage: {
         kind: 'links',
@@ -1040,19 +1037,19 @@ describe('buildAxleLite', () => {
     const lite = buildAxleLite(swing);
     expect(lite.design.rcHeight).toBeCloseTo(pivotZ, 12);
     const a = buildAxle(swing);
-    const dz = 0.75 * Math.sin(3 * DEG);
+    const dz = 0.75 * Math.sin(3 * RAD_PER_DEG);
     const [o, i] = [sampleAt(a, dz), sampleAt(a, -dz)];
     const road = [o.contactY + i.contactY, o.contactZ - i.contactZ];
-    const len = Math.hypot(road[0], road[1]);
+    const len = Math.hypot(road[0]!, road[1]!);
     const my = 0 - (o.contactY - i.contactY) / 2;
     const mz = pivotZ - (o.contactZ + i.contactZ) / 2;
-    expect(lite.rolled.heightM).toBeCloseTo((road[0] * mz - road[1] * my) / len, 9);
-    expect(lite.rolled.lateralM).toBeCloseTo((road[0] * my + road[1] * mz) / len, 9);
+    expect(lite.rolled.heightM).toBeCloseTo((road[0]! * mz - road[1]! * my) / len, 9);
+    expect(lite.rolled.lateralM).toBeCloseTo((road[0]! * my + road[1]! * mz) / len, 9);
 
     for (const s of all) {
       const a = buildAxle(s);
       const lite = buildAxleLite(s);
-      const dz = (s.track / 2) * Math.sin(3 * DEG);
+      const dz = (s.track / 2) * Math.sin(3 * RAD_PER_DEG);
       // The same crossing from force lines drawn by finite differences, in the body frame, where the outer contact
       // point sits about dz higher and the inner one (the mirrored right corner) as much lower.
       const out = forceLine(a, dz);
@@ -1099,7 +1096,7 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
     buildTwistBeam(twistBeamAxle({ ...TWIST_BEAM_TYPICAL, ...intent }));
   const at = (a: TwistBeamAxle, zL: number, zR: number, side: 'left' | 'right' = 'left'): BeamSample => {
     const s = newBeamSample();
-    a.measureAt(zL, zR, side, s);
+    a.measureAt(Metres(zL), Metres(zR), side, s);
     return s;
   };
   /** Road-relative roll camber factor at design: 1 − (t/2)·|dγ/dq| in roll (this wheel up, the other down). */
@@ -1119,7 +1116,7 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
   it('reproduces the research analogy: roll centre 34, 130, 219, 274 and 300 mm as the beam moves to the wheels', () => {
     // The analogy's layout: bushes 0.5 m ahead of the wheels, half track 0.75 m, everything 0.3 m high. The research
     // does not give the bushes' spacing; 0.1 m inboard of the wheels reproduces every row of its table.
-    const research: Partial<TwistBeamIntent> = { armM: 0.5, pivotYM: 0.65, trackM: 1.5, pivotZM: 0.3, wheelCentreZM: 0.3 };
+    const research: Partial<TwistBeamIntent> = { armM: Metres(0.5), pivotYM: Metres(0.65), trackM: Metres(1.5), pivotZM: Metres(0.3), wheelCentreZM: Metres(0.3) };
     const table: Array<[number, number]> = [
       [0.1, 0.034],
       [0.4, 0.13],
@@ -1154,18 +1151,18 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
       lastRcf = f;
     }
     const ends = [beam({ beamPos: 0 }), beam({ beamPos: 1 })];
-    expect(Math.abs(at(ends[0], 0, 0).rcHeight)).toBeLessThan(1e-12);
-    expect(Math.abs(rcf(ends[0]) - 1)).toBeLessThan(1e-12);
+    expect(Math.abs(at(ends[0]!, 0, 0).rcHeight)).toBeLessThan(1e-12);
+    expect(Math.abs(rcf(ends[0]!) - 1)).toBeLessThan(1e-12);
     // At the wheels the beam rolls like a solid axle: about the shear centre, keeping its wheels' camber to the road.
     expect(Math.abs(last - TWIST_BEAM_TYPICAL.wheelCentreZM)).toBeLessThan(1e-9);
-    expect(Math.abs(rcf(ends[1]))).toBeLessThan(1e-9);
-    const raised = beam({ beamPos: 1, shearCentreDzM: 0.05 });
+    expect(Math.abs(rcf(ends[1]!))).toBeLessThan(1e-9);
+    const raised = beam({ beamPos: 1, shearCentreDzM: Metres(0.05) });
     expect(Math.abs(at(raised, 0, 0).rcHeight - raised.spec.linkage.shearCentre[2])).toBeLessThan(1e-9);
     expect(raised.spec.linkage.shearCentre[2]).toBeCloseTo(0.35, 12);
     // At the bushes an offset shear centre no longer gives the trailing arm's zero: the line from B to S then lies in
     // the bushes' transverse plane, never meets the wheel's, and its front-view slope dz/pivotYM sets the roll centre.
     for (const dz of [-0.03, 0.03]) {
-      const offset = beam({ beamPos: 0, shearCentreDzM: dz });
+      const offset = beam({ beamPos: 0, shearCentreDzM: Metres(dz) });
       const rc = (TWIST_BEAM_TYPICAL.trackM / 2) * (dz / TWIST_BEAM_TYPICAL.pivotYM);
       expect(Math.abs(at(offset, 0, 0).rcHeight - rc)).toBeLessThan(1e-9);
     }
@@ -1179,7 +1176,7 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
     );
     const c = newCornerSample();
     for (const zL of [-0.1, -0.04, 0, 0.05, 0.12]) {
-      trailing.measureAt(zL, c);
+      trailing.measureAt(Metres(zL), c);
       for (const zR of [-0.1, 0, 0.08, 0.12]) {
         const s = at(a, zL, zR);
         expect(Math.abs(s.wheelX - c.wheelX) + Math.abs(s.wheelY - c.wheelY) + Math.abs(s.wheelZ - c.wheelZ)).toBeLessThan(1e-12);
@@ -1198,9 +1195,9 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
     expect(TWIST_BEAM_TYPICAL.pivotZM).toBe(TWIST_BEAM_TYPICAL.wheelCentreZM);
     for (let z = -0.1; z <= 0.12 + 1e-9; z += 0.01) {
       const state = TwistBeamSolver.rest();
-      a.solve(state, z, z);
-      expect(Math.abs(state[0] - Math.asin(z / TWIST_BEAM_TYPICAL.armM))).toBeLessThan(1e-12);
-      expect(Math.abs(state[1])).toBeLessThan(1e-12);
+      a.solve(state, Metres(z), Metres(z));
+      expect(Math.abs(state[0]! - Math.asin(z / TWIST_BEAM_TYPICAL.armM))).toBeLessThan(1e-12);
+      expect(Math.abs(state[1]!)).toBeLessThan(1e-12);
       const s = newBeamSample();
       a.measure(state, 'left', s);
       expect(Math.abs(s.camber) + Math.abs(s.toe) + Math.abs(s.beamTwist)).toBeLessThan(1e-12);
@@ -1212,11 +1209,11 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
     }
     // Golf Mk3's torsion-beam alignment (−1°30′ camber, +10′ toe per wheel; real_car_data.md, recheck pending): the stub
     // is fixed to the arm, so in heave the spin axis turns about y by exactly the arm's angle. That is the only change.
-    const golf = beam({ camberDeg: -1.5, toeDeg: 10 / 60 });
+    const golf = beam({ camberDeg: Degrees(-1.5), toeDeg: Degrees(10 / 60) });
     const s0 = golf.spec.spinAxis;
     for (const z of [-0.1, -0.03, 0, 0.06, 0.12]) {
       const state = TwistBeamSolver.rest();
-      golf.solve(state, z, z);
+      golf.solve(state, Metres(z), Metres(z));
       const h = Math.asin(z / TWIST_BEAM_TYPICAL.armM);
       const sx = s0[0] * Math.cos(h) + s0[2] * Math.sin(h);
       const sz = -s0[0] * Math.sin(h) + s0[2] * Math.cos(h);
@@ -1235,7 +1232,7 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
     for (const beamPos of [0, 0.2, 0.35, 0.6, 0.8, 1]) {
       const a = beam({ beamPos });
       const state = TwistBeamSolver.rest();
-      a.solve(state, 0.04, 0);
+      a.solve(state, Metres(0.04), Metres(0));
       const left = newBeamSample();
       const right = newBeamSample();
       a.measure(state, 'left', left);
@@ -1269,7 +1266,7 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
     // Patent application US 2010/0301579: the shear centre's height drives the roll steer of a twist beam, and raising it
     // moves the axle toward roll understeer: here the rear wheel going up in roll (the outer one) toes in.
     const rollSteer = (shearCentreDzM: number): number => {
-      const s = at(beam({ shearCentreDzM }), 0, 0);
+      const s = at(beam({ shearCentreDzM: Metres(shearCentreDzM) }), 0, 0);
       return s.bumpSteer - s.bumpSteerCross;
     };
     expect(Math.abs(rollSteer(0))).toBeLessThan(1e-12);
@@ -1283,7 +1280,7 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
   });
 
   it('keeps the arms rigid and joined at the shear centre, mirrors left and right, and its slopes match differences', () => {
-    const a = beam({ shearCentreDzM: 0.02, camberDeg: -1, toeDeg: 0.2 });
+    const a = beam({ shearCentreDzM: Metres(0.02), camberDeg: Degrees(-1), toeDeg: Degrees(0.2) });
     const solver = a.solver;
     const link = a.spec.linkage;
     const states: Array<[number, number]> = [
@@ -1297,18 +1294,18 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
     const q = [0, 0, 0];
     for (const [zL, zR] of states) {
       const state = TwistBeamSolver.rest();
-      a.solve(state, zL, zR);
+      a.solve(state, Metres(zL), Metres(zR));
       // Each arm turns about its bush: distances from the bush stay; the arms' copies of the shear centre coincide.
       solver.pose(state, 'left', pose);
       for (const k of [a.spec.wheelCentre, a.spec.spring.wheel as Vec3, link.shearCentre]) {
         solver.point(pose, k, p);
-        expect(Math.abs(dist(link.bush, [p[0], p[1], p[2]]) - dist(link.bush, k))).toBeLessThan(1e-12);
+        expect(Math.abs(dist(link.bush, [p[0]!, p[1]!, p[2]!]) - dist(link.bush, k))).toBeLessThan(1e-12);
       }
       solver.point(pose, link.shearCentre, p);
       // The right arm, as the left corner sees it, mirrored back.
       solver.pose(state, 'right', pose);
       solver.point(pose, mirrorY(link.shearCentre), q);
-      expect(Math.hypot(p[0] - q[0], p[1] + q[1], p[2] - q[2])).toBeLessThan(1e-12);
+      expect(Math.hypot(p[0]! - q[0]!, p[1]! + q[1]!, p[2]! - q[2]!)).toBeLessThan(1e-12);
 
       // Swapping the travels mirrors the axle.
       const l = at(a, zL, zR, 'left');
@@ -1396,25 +1393,25 @@ describe('twist beam: heave about the bushes, roll about the shear centre', () =
       'torsionNmPerRad',
     ] as const;
     for (const key of keys) expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, [key]: NaN })).toThrow(/not a number/);
-    for (const armM of [0, -0.4]) expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, armM })).toThrow(/ahead/);
-    expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, pivotYM: 0 })).toThrow(/centre line/);
-    expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, torsionNmPerRad: -1 })).toThrow();
-    expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, camberDeg: 15 })).toThrow();
+    for (const armM of [0, -0.4]) expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, armM: Metres(armM) })).toThrow(/ahead/);
+    expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, pivotYM: Metres(0) })).toThrow(/centre line/);
+    expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, torsionNmPerRad: NewtonMetresPerRad(-1) })).toThrow();
+    expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, camberDeg: Degrees(15) })).toThrow();
     // A level arm reaches 120 mm of bump only if longer; shorter ones fail in the template, not in a sweep.
-    for (const armM of [0.05, 0.11]) expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, armM })).toThrow(/too short/);
-    expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, armM: 0.15 })).not.toThrow();
-    expect(() => beam().measureAt(0.5, 0, 'left', newBeamSample())).toThrow(/does not solve/);
+    for (const armM of [0.05, 0.11]) expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, armM: Metres(armM) })).toThrow(/too short/);
+    expect(() => twistBeamAxle({ ...TWIST_BEAM_TYPICAL, armM: Metres(0.15) })).not.toThrow();
+    expect(() => beam().measureAt(Metres(0.5), Metres(0), 'left', newBeamSample())).toThrow(/does not solve/);
   });
 });
 
 describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', () => {
   const sample = (axle: SolidAxle, zL: number, zR: number, side: 'left' | 'right' = 'left'): SolidSample => {
     const out = newSolidSample();
-    axle.measureAt(zL, zR, side, out);
+    axle.measureAt(Metres(zL), Metres(zR), side, out);
     return out;
   };
   /** Level trailing links: no roll steer, so the axle rolls about its lateral locator alone. */
-  const level = (intent: SolidAxleIntent) => new SolidAxle(solidAxle({ ...intent, linkAngleDeg: 0, upperAngleDeg: 0 }));
+  const level = (intent: SolidAxleIntent) => new SolidAxle(solidAxle({ ...intent, linkAngleDeg: Degrees(0), upperAngleDeg: Degrees(0) }));
 
   it('Panhard rod: the axle shifts sideways by about z²/(2L) in heave, within 5 % on ±50 mm', () => {
     const axle = new SolidAxle(solidAxle(SOLID_TYPICAL.panhard));
@@ -1439,9 +1436,9 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
     const pivot = [0, 0, 0];
     for (let z = -0.05; z <= 0.05 + 1e-9; z += 0.01) {
       const s = axle.rest();
-      axle.solve(s, z, z);
+      axle.solve(s, Metres(z), Metres(z));
       axle.solver.point(s, lat.spec.pivotOnAxle, pivot);
-      expect(Math.abs(pivot[1] - lat.spec.pivotOnAxle[1]), `${(z * 1000).toFixed(0)} mm`).toBeLessThan(1e-3);
+      expect(Math.abs(pivot[1]! - lat.spec.pivotOnAxle[1]), `${(z * 1000).toFixed(0)} mm`).toBeLessThan(1e-3);
     }
     // Ten times straighter than the Panhard rod over the same travel.
     const panhard = Math.abs(sample(new SolidAxle(solidAxle(SOLID_TYPICAL.panhard)), 0.05, 0.05).axleShiftY);
@@ -1456,11 +1453,11 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
       expect(sample(axle, 0, 0, 'right').rcHeight).toBeCloseTo(axle.rollCentre(), 9);
     }
     // Raising the rod raises the roll centre by as much.
-    expect(level({ ...SOLID_TYPICAL.panhard, lateralZM: 0.5 }).rollCentre() - level(SOLID_TYPICAL.panhard).rollCentre()).toBeCloseTo(0.1, 3);
+    expect(level({ ...SOLID_TYPICAL.panhard, lateralZM: Metres(0.5) }).rollCentre() - level(SOLID_TYPICAL.panhard).rollCentre()).toBeCloseTo(0.1, 3);
     // With sloped links the axle also steers in roll, and a rod behind the axle then sits a little off its height.
     const sloped = new SolidAxle(solidAxle(SOLID_TYPICAL.panhard));
     const rollSteer = sample(sloped, 0.02, -0.02);
-    expect(rollSteer.axleSteer / rollSteer.axleRoll).toBeCloseTo(Math.tan(SOLID_TYPICAL.panhard.linkAngleDeg * DEG), 2);
+    expect(rollSteer.axleSteer / rollSteer.axleRoll).toBeCloseTo(Math.tan(SOLID_TYPICAL.panhard.linkAngleDeg * RAD_PER_DEG), 2);
   });
 
   it('keeps camber to the road whatever the body roll: the roll camber factor is 0 (Chalmers §2.3.4)', () => {
@@ -1471,7 +1468,7 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
       expect(1 - (axle.spec.track / 2) * Math.abs(design.camberGain - design.camberGainCross), intent.lateral).toBeCloseTo(0, 9);
       for (const phi of [1, 3, 5]) {
         // Body rolled left side up by φ: the left wheel droops, the right one is pressed, the axle stays on the road.
-        const z = half * Math.sin(phi * DEG);
+        const z = half * Math.sin(phi * RAD_PER_DEG);
         const l = sample(axle, -z, z, 'left');
         const r = sample(axle, -z, z, 'right');
         // The road under both wheels holds the car's x axis and the line through both wheel centres (both wheels are
@@ -1482,8 +1479,8 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
         expect(-Math.asin(dot(spin(l, 1), n) / len), `${intent.lateral} ${phi}°`).toBeCloseTo(design.camber, 12);
         expect(-Math.asin(dot(spin(r, -1), n) / len), `${intent.lateral} ${phi}°`).toBeCloseTo(design.camber, 12);
         // To the body, the wheels lean with the axle (up to the second-order effect of its roll steer).
-        expect(l.camber).toBeCloseTo(phi * DEG, 4);
-        expect(l.axleRoll).toBeCloseTo(-phi * DEG, 4);
+        expect(l.camber).toBeCloseTo(phi * RAD_PER_DEG, 4);
+        expect(l.axleRoll).toBeCloseTo(-phi * RAD_PER_DEG, 4);
       }
       // One wheel alone tilts both: the axle turns about the other wheel, 1/t per metre.
       expect(Math.abs(design.camberGain)).toBeCloseTo(1 / axle.spec.track, 9);
@@ -1517,16 +1514,16 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
       expect(Math.abs(h.axleShiftY)).toBeLessThan(1e-9);
     }
     // A leaf sloping down to the front steers the other way.
-    const down = new SolidAxle(solidAxle({ ...intent, leaf: { ...intent.leaf, archM: 0, slopeDeg: -5 } }));
+    const down = new SolidAxle(solidAxle({ ...intent, leaf: { ...intent.leaf, archM: Metres(0), slopeDeg: Degrees(-5) } }));
     const d = sample(down, 0.02, -0.02);
     expect(Math.sign(d.axleSteer)).toBe(-Math.sign(s.axleSteer));
   });
 
   it('lays each trailing link at its side-view slope and length, also one angled in plan', () => {
-    const intent: SolidAxleIntent = { ...SOLID_TYPICAL.triangulated, linkAngleDeg: 6, upperAngleDeg: -9 };
+    const intent: SolidAxleIntent = { ...SOLID_TYPICAL.triangulated, linkAngleDeg: Degrees(6), upperAngleDeg: Degrees(-9) };
     for (const r of solidAxle(intent).linkage.rods) {
       const upper = r.id.startsWith('upper');
-      const slope = Math.atan2(r.body[2] - r.knuckle[2], r.body[0] - r.knuckle[0]) / DEG;
+      const slope = Math.atan2(r.body[2] - r.knuckle[2], r.body[0] - r.knuckle[0]) / RAD_PER_DEG;
       expect(slope, r.id).toBeCloseTo(upper ? intent.upperAngleDeg : intent.linkAngleDeg, 9);
       expect(dist(r.body, r.knuckle), r.id).toBeCloseTo(upper ? intent.upperLinkM : intent.lowerLinkM, 12);
     }
@@ -1544,8 +1541,8 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
     };
     const cases: Array<[string, SolidAxleIntent, string]> = [
       ['triangulated', SOLID_TYPICAL.triangulated, 'upper-left'],
-      ['three links, level upper', { ...SOLID_TYPICAL.panhard, links: 'three', upperAngleDeg: 0 }, 'upper'],
-      ['three links, upper at 12°', { ...SOLID_TYPICAL.watt, links: 'three', upperAngleDeg: 12 }, 'upper'],
+      ['three links, level upper', { ...SOLID_TYPICAL.panhard, links: 'three', upperAngleDeg: Degrees(0) }, 'upper'],
+      ['three links, upper at 12°', { ...SOLID_TYPICAL.watt, links: 'three', upperAngleDeg: Degrees(12) }, 'upper'],
     ];
     for (const [name, intent, upperId] of cases) {
       const axle = new SolidAxle(solidAxle(intent));
@@ -1564,7 +1561,7 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
     }
     // Parallel links: the instant centre is at infinity along them, and the axle translates square to them.
     const parallel = sample(new SolidAxle(solidAxle(SOLID_TYPICAL.panhard)), 0, 0);
-    const slope = -Math.tan(SOLID_TYPICAL.panhard.linkAngleDeg * DEG);
+    const slope = -Math.tan(SOLID_TYPICAL.panhard.linkAngleDeg * RAD_PER_DEG);
     expect(parallel.tanThetaCP + parallel.tanThetaCPCross).toBeCloseTo(slope, 9);
     expect(parallel.tanThetaWC + parallel.tanThetaWCCross).toBeCloseTo(slope, 9);
   });
@@ -1576,20 +1573,19 @@ describe('solid axles: Panhard rod, Watt’s linkage, leaf springs, de Dion', ()
       expect(design - sample(axle, SOLID_BUMP_STOP_TRAVEL_M, SOLID_BUMP_STOP_TRAVEL_M).damperLen).toBeCloseTo(axle.spec.bumpStop.gapM, 12);
     }
     const base = SOLID_TYPICAL.panhard;
-    expect(() => solidAxle({ ...base, trackM: Number.NaN })).toThrow(/trackM/);
-    expect(() => solidAxle({ ...base, lowerLinkM: 0.05 })).toThrow(/0\.1 m/);
-    expect(() => solidAxle({ ...base, linkAngleDeg: 40 })).toThrow(/30°/);
-    expect(() => solidAxle({ ...base, lateralZM: 2 })).toThrow(/lateral locator/);
+    expect(() => solidAxle({ ...base, trackM: Metres(Number.NaN) })).toThrow(/trackM/);
+    expect(() => solidAxle({ ...base, lowerLinkM: Metres(0.05) })).toThrow(/0\.1 m/);
+    expect(() => solidAxle({ ...base, linkAngleDeg: Degrees(40) })).toThrow(/30°/);
+    expect(() => solidAxle({ ...base, lateralZM: Metres(2) })).toThrow(/lateral locator/);
     expect(() => solidAxle({ ...SOLID_TYPICAL.leaf, leaf: { ...SOLID_TYPICAL.leaf.leaf, frontShare: 0.95 } })).toThrow(/seat/);
-    expect(() => solidAxle({ ...SOLID_TYPICAL.deDion, diffOutputYM: 0.7 })).toThrow(/differential output/);
+    expect(() => solidAxle({ ...SOLID_TYPICAL.deDion, diffOutputYM: Metres(0.7) })).toThrow(/differential output/);
     // A travel that is not a number is refused, not measured as the design pose.
     const axle = new SolidAxle(solidAxle(base));
-    expect(() => axle.measureAt(Number.NaN, 0.05, 'left', newSolidSample())).toThrow(/numbers/);
+    expect(() => axle.measureAt(Metres(Number.NaN), Metres(0.05), 'left', newSolidSample())).toThrow(/numbers/);
   });
 });
 
 describe('steering an independent axle (P13-core)', () => {
-  const D = Math.PI / 180;
   const L = 2.65;
   const corners: Array<[string, AxleSpec]> = [
     ['JTEKT strut', jtektCorner().axle],
@@ -1599,19 +1595,19 @@ describe('steering an independent axle (P13-core)', () => {
   it('full Ackermann: both wheels square to their paths about one centre on the rear axle\'s line', () => {
     const t = 1.45;
     for (const outerDeg of [5, 15, 30]) {
-      const outer = outerDeg * D;
-      const inner = ackermannInner(outer, L, t);
+      const outer = outerDeg * RAD_PER_DEG;
+      const inner = ackermannInner(Radians(outer), Metres(L), Metres(t));
       // The two wheels' axes cross the rear axle's line at the same point.
       const centreFromOuter = L / Math.tan(outer) - t / 2;
       const centreFromInner = L / Math.tan(inner) + t / 2;
       expect(centreFromOuter).toBeCloseTo(centreFromInner, 9);
-      expect(ackermannShare(inner, outer, L, t)).toBeCloseTo(1, 9);
-      expect(ackermannShare(outer, outer, L, t)).toBeCloseTo(0, 9);
+      expect(ackermannShare(inner, Radians(outer), Metres(L), Metres(t))).toBeCloseTo(1, 9);
+      expect(ackermannShare(Radians(outer), Radians(outer), Metres(L), Metres(t))).toBeCloseTo(0, 9);
       // The turning circles follow from the angles: each front wheel runs at L / sin δ from the centre, so the outer
       // circle is wider than the inner by about the axis track.
       const outerR = L / Math.sin(outer);
       const innerR = L / Math.sin(inner);
-      expect(turningCircleM(inner, outer, L, t / 2)).toBeCloseTo(2 * outerR, 6);
+      expect(turningCircleM(inner, Radians(outer), Metres(L), Metres(t / 2))).toBeCloseTo(2 * outerR, 6);
       expect(Math.hypot(L, centreFromOuter + t / 2)).toBeCloseTo(outerR, 9);
       expect(Math.hypot(L, centreFromInner - t / 2)).toBeCloseTo(innerR, 9);
       expect(outerR).toBeGreaterThan(innerR);
@@ -1621,29 +1617,29 @@ describe('steering an independent axle (P13-core)', () => {
   for (const [name, spec] of corners) {
     it(`${name}: the steering arms' share sets the Ackermann the linkage gives, measured at the lock`, () => {
       const measured = [0, 0.5, 1].map((share) => {
-        const turned = withAckermann(spec, share, L);
-        expect(ackermannArmShare(turned, L)).toBeCloseTo(share, 9);
+        const turned = withAckermann(spec, share, Metres(L));
+        expect(ackermannArmShare(turned, Metres(L))).toBeCloseTo(share, 9);
         const steering = new CornerSteering(turned);
-        const lock = steering.lock(38 * D);
-        expect(Math.max(lock.left, lock.right) / D).toBeCloseTo(38, 3);
-        return ackermannShare(lock.left, lock.right, L, steering.axisTrackM);
+        const lock = steering.lock(Radians(38 * RAD_PER_DEG));
+        expect(Math.max(lock.left, lock.right) / RAD_PER_DEG).toBeCloseTo(38, 3);
+        return ackermannShare(lock.left, lock.right, Metres(L), steering.axisTrackM);
       });
       // Arms parallel to the car: about parallel steer. Toward the Jeantaud lines: more Ackermann, though the rule is
       // first order and the rack's offset from the arms' line takes some of it.
-      expect(Math.abs(measured[0])).toBeLessThan(0.1);
-      expect(measured[1]).toBeGreaterThan(measured[0] + 0.15);
-      expect(measured[2]).toBeGreaterThan(measured[1] + 0.15);
+      expect(Math.abs(measured[0]!)).toBeLessThan(0.1);
+      expect(measured[1]).toBeGreaterThan(measured[0]! + 0.15);
+      expect(measured[2]).toBeGreaterThan(measured[1]! + 0.15);
     });
 
     it(`${name}: caster tips the outer wheel into negative camber and the inner one out; the inclination lifts the nose`, () => {
       const steering = new CornerSteering(spec);
       const straight = steering.at(0);
       expect(straight.left).toBeCloseTo(0, 12);
-      const lock = steering.lock(30 * D);
+      const lock = steering.lock(Radians(30 * RAD_PER_DEG));
       const d = steering.design;
       // In a left turn the right wheel is the outer one.
-      expect(lock.camberRight).toBeLessThan(d.camber - 1 * D);
-      expect(lock.camberLeft).toBeGreaterThan(d.camber + 1 * D);
+      expect(lock.camberRight).toBeLessThan(d.camber - 1 * RAD_PER_DEG);
+      expect(lock.camberLeft).toBeGreaterThan(d.camber + 1 * RAD_PER_DEG);
       // First order about straight ahead, the camber change of a wheel steered by δ is −δ·sin ν on the outer wheel
       // (the caster), plus (1 − cos δ)·sin σ on both (the inclination, second order).
       const small = steering.at(0.004);

@@ -6,7 +6,7 @@ import { DEFAULT_BATTERY_C, DEFAULT_SOC, type BlendMode, type BlendScheme, type 
 import { BlendRun } from '../brakes/runs/blend.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
 import type { HeatOptions } from '../brakes/thermal.ts';
-import { Kg, Ms, Pa, type Celsius, type Kmh, type S } from '../brakes/units.ts';
+import { Ms, Pa, type Celsius, type Kmh, type S } from '../brakes/units.ts';
 import { roadShare } from '../brakes/grip.ts';
 import { Hydraulics } from '../brakes/hydraulics.ts';
 import { FL, RL } from '../vehicle/wheel-bus.ts';
@@ -17,6 +17,8 @@ import { brakeChassis } from './brake-stops.ts';
 import { carBodyById } from './car-bodies.ts';
 import { electricDriveById } from './k2-electric.ts';
 import { REGEN } from './brake-regen.ts';
+import type { BodyCarId } from './ids.ts';
+import type { Metres } from '../shared/units.ts';
 
 /** How stiff the spring under a by-wire pedal is, N/m [estimate], and the most the pump makes [estimate]. @source brakes/blend-defaults */
 const SIMULATOR_N_PER_M = 5000;
@@ -24,7 +26,7 @@ const SIMULATOR_N_PER_M = 5000;
 const PUMP_PA = Pa(180e5);
 
 export interface BlendRequest {
-  car: string;
+  car: BodyCarId;
   fromKmh: Kmh;
   /** The brake force asked for over the car's weight: the deceleration in g without the air and the rolling. */
   askG: number;
@@ -63,12 +65,12 @@ export function blendRunOf(r: BlendRequest): BlendRun {
   const scheme = r.scheme ?? regen.scheme;
   const { front, rear, layout } = drive.control;
   // The motors turn with this chassis's wheels and hold this chassis's mass.
-  const on = (w: number): number => chassis.corners[w]!.restWheelZM;
+  const on = (w: number): Metres => chassis.corners[w]!.restWheelZM;
   return new BlendRun({
     chassis,
     brakes: scheme === 'by-wire' ? byWire(spec) : spec,
     car: {
-      massKg: Kg(chassis.massKg),
+      massKg: chassis.massKg,
       motors: {
         ...drive.control,
         front: front && { ...front, radius: on(FL) },

@@ -43,6 +43,7 @@ import { HOW_CAR, HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type Ho
 import { TurnDials, type DialRoom } from './turn-dials.ts';
 import { DOOR_SECTIONS, doorLabel, doorsHtml, overviewDoor, standsWords, wholeHtml, type DoorSection } from './whole.ts';
 import './how.css';
+import { isCarId, type CarId } from '../../data/ids.ts';
 
 const BODY_CLASS = 'section-how';
 /** The shell's class for a closed right panel, which its layout keeps on <body> whatever the section. */
@@ -316,7 +317,7 @@ export class HowPage {
   }
 
   /** The car on the last step: the route's own until the 3D has come. */
-  private get carShown(): string {
+  private get carShown(): CarId {
     return this.scene?.shown.car.id ?? HOW_CAR;
   }
 
@@ -325,7 +326,7 @@ export class HowPage {
     this.swap = null;
     const group = extra.querySelector<HTMLElement>('[data-act="car"]')!;
     onSegment(group, (id) => {
-      if (!this.scene) return;
+      if (!this.scene || !isCarId(id)) return;
       setSegment(group, id);
       this.swap = 'waiting';
       this.sayWhole();

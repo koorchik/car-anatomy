@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const PLANETARY_PARTS: Record<string, PartInfo> = {
+export const PLANETARY_PARTS = {
   'gbx-pl-sun': {
     name: t('Сонячна шестерня'),
     text: t('Шестерня в центрі планетарного ряду. Сателіти котяться по ній зовні. У 8HP сонячні шестерні рядів 1 і 2 — одна деталь, а сонячна ряду 3 з’єднана з коронною ряду 2.'),
@@ -61,4 +61,4 @@ export const PLANETARY_PARTS: Record<string, PartInfo> = {
     name: t('Картер коробки'),
     text: t('Нерухомий корпус коробки. Гальма тримають частини рядів саме на ньому.'),
   },
-};
+} satisfies Record<string, PartInfo>;

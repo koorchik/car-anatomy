@@ -14,12 +14,13 @@ import { carDrum, carDrumLayout, drumFitsRim } from '../brakes/car-drum.ts';
 import { discCorner } from '../brakes/layout.ts';
 import type { PartInfo } from '../parts-info.ts';
 import type { OwnBrake } from '../suspension/corner-model.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 type Axle = 'front' | 'rear';
 
 /** The brakes to draw and to word: a car's record, or a design, which stands on no document and has no options. */
 export type DrawnBrakes = Pick<BrakeRecord, 'spec' | 'options' | 'unverified'>;
-export const recordBrakes = (carId: string): DrawnBrakes | null => brakesOf(carId) ?? null;
+export const recordBrakes = (carId: BodyCarId): DrawnBrakes | null => brakesOf(carId) ?? null;
 
 const num = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 1 });
 const mm = (metres: number): string => num(metres * 1000);

@@ -9,11 +9,13 @@
 // All laps are flying ones, as every lap of simulateLap: the first begins at speed on cold tyres. What the model leaves
 // out: the way out of the pits, wind, temperature across the tread, the driver, who here always finds the limit.
 
-import type { Celsius, Joules, MetresPerS, Millimetres, Newtons, Seconds, SquareMetres, Watts } from '../shared/units.ts';
+import { setState, stateOf } from '../shared/state.ts';
+import {
+  G, type Celsius, type Joules, type MetresPerS, type MetresPerS2, type Millimetres, type Newtons, type SquareMetres, type Watts,
+} from '../shared/units.ts';
 import { lapSlipPower } from '../suspension/lap-slip.ts';
 import { newWheelGrip } from '../suspension/lap-wheels.ts';
 import { gripModel, wheelLoads, type GripChassis } from '../suspension/lap.ts';
-import { G } from '../vehicle/constants.ts';
 import { sampleDt, simulateLap, type LapTrace } from '../vehicle/lap.ts';
 import type { Powertrain } from '../vehicle/powertrain.ts';
 import type { Track } from '../vehicle/track.ts';
@@ -101,7 +103,7 @@ export class AttackRun {
   private heat: TyreHeat;
   private readonly tread: Float64Array;
   /** The state the lap in work began in. */
-  private readonly nodes: Float64Array;
+  private nodes: Float64Array;
   private readonly treadBefore: Float64Array;
   /** The chassis on the friction the lap in work was given, sample by sample. */
   private readonly chassis: GripChassis;
@@ -117,7 +119,7 @@ export class AttackRun {
     this.total = this.warming + spec.laps;
     this.heat = new TyreHeat([front, front, rear, rear], air, road);
     this.tread = Float64Array.from(this.heat.tyres, (tyre) => tyre.tread ?? tyre.rubber.tread);
-    this.nodes = new Float64Array(this.heat.snapshotSize());
+    this.nodes = stateOf(this.heat);
     this.treadBefore = new Float64Array(WHEELS);
     this.chassis = { ...car.chassis, tyres: [ownFriction(car.chassis.tyres[0]), ownFriction(car.chassis.tyres[1])] };
     this.shares = { front: evenShares(car.track.n, this.shareOf(FL)).front, rear: evenShares(car.track.n, this.shareOf(RL)).rear };
@@ -138,7 +140,7 @@ export class AttackRun {
     const { car } = this.spec;
     const warming = this.laps.length < this.warming;
     const trace = lapOnShares(car, warming ? scaled(this.shares, WARM_SHARE) : this.shares);
-    this.heat.restore(this.nodes, 0);
+    setState(this.heat, this.nodes);
     this.tread.set(this.treadBefore);
     const last = ++this.pass === PASSES;
     const each = (): Float32Array => new Float32Array(last ? WHEELS * car.track.n : 0);
@@ -166,7 +168,7 @@ export class AttackRun {
     const shares = evenShares(n, 1);
     for (let i = 0; i < n; i++) {
       const v = trace.v[i]! as MetresPerS;
-      wheelLoads(own, v, trace.ax[i]!, trace.ay[i]!, G + trace.av[i]!, loads);
+      wheelLoads(own, v, trace.ax[i]! as MetresPerS2, trace.ay[i]! as MetresPerS2, (G + trace.av[i]!) as MetresPerS2, loads);
       for (let w = 0; w < WHEELS; w++) {
         held[w] = this.shareOf(w);
         if (!record) continue;
@@ -185,7 +187,7 @@ export class AttackRun {
         Object.assign(chassis.tyres[axle].set, { LMUX: LMUX * share, LMUY: LMUY * share });
       }
       lapSlipPower(chassis, trace, i, power, wheels);
-      const dt = sampleDt(trace, i) as Seconds;
+      const dt = sampleDt(trace, i);
       for (let w = 0; w < WHEELS; w++) {
         if (record) record.slide[WHEELS * i + w] = slidingShare(wheels.usage[w]!);
         heat.step(dt, w, power[w]! as Watts, loads[w]! as Newtons, v, v, 'dry');
@@ -205,7 +207,7 @@ export class AttackRun {
   private ofAxle(axle: 0 | 1): number {
     const { set } = this.spec.car.chassis.tyres[axle];
     const [left, right] = [2 * axle, 2 * axle + 1] as const;
-    const [a, b] = [lateralPeakN(set, this.loads[left]!), lateralPeakN(set, this.loads[right]!)];
+    const [a, b] = [lateralPeakN(set, this.loads[left]! as Newtons), lateralPeakN(set, this.loads[right]! as Newtons)];
     // Written from the left wheel, so that two equal wheels give their own share to the bit.
     return this.held[left]! + (a + b > 0 ? ((this.held[right]! - this.held[left]!) * b) / (a + b) : 0);
   }
@@ -216,11 +218,11 @@ export class AttackRun {
     const tyres = heat.tyres.map((tyre, w) => ({ ...tyre, pressure: coldPressure(tyre.pressure, heat.gas[w]! as Celsius, air) }));
     this.keep();
     this.heat = new TyreHeat(tyres, air, road);
-    this.heat.restore(this.nodes, 0);
+    setState(this.heat, this.nodes);
   }
 
   private keep(): void {
-    this.heat.snapshot(this.nodes, 0);
+    this.nodes = stateOf(this.heat);
     this.treadBefore.set(this.tread);
   }
 }

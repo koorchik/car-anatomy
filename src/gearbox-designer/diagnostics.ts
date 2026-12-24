@@ -5,6 +5,7 @@
 import { helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { Degrees, Millimetres } from '../shared/units.ts';
 import { CLUTCH_MARGIN } from './clutch.ts';
 import type { GearboxDesign } from './design.ts';
 import type { GearboxPerformance } from './evaluate.ts';
@@ -169,7 +170,7 @@ export function diagnoseGearbox(d: GearboxDesign, perf: GearboxPerformance, rel:
   const pairs = [teeth.main, ...teeth.speeds].filter((p) => p !== null);
   const shifted = pairs.filter((p) => {
     const small = p.teeth[0] <= p.teeth[1] ? 0 : 1;
-    const helix = helixForCentre(d.centreMm, p.module, p.teeth[0], p.teeth[1], d.pressureAngle, p.shift[0] + p.shift[1]);
+    const helix = helixForCentre(Millimetres(d.centreMm), Millimetres(p.module), p.teeth[0], p.teeth[1], Degrees(d.pressureAngle), p.shift[0] + p.shift[1]);
     return p.shift[small] > 0 && undercutLimit(p.teeth[small], Number.isFinite(helix) ? helix : 0, d.pressureAngle) > 0;
   });
   if (shifted.length) {

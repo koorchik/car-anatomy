@@ -4,6 +4,7 @@ import type { Aspiration, EngineSpec, Family, Fuel } from '../engine/spec.ts';
 import type { BreathingCurve } from '../engine/systems-spec.ts';
 import { ATM_BAR } from '../engine/torque-map.ts';
 import { ruleSchedule, type VariableValves } from '../engine/valve-control.ts';
+import { CrankDegrees, CrankRpm, Metres, MetricHp, Millimetres, Seconds } from '../shared/units.ts';
 import { firingFromCrank, layoutDef } from './crank.ts';
 import { safeCounterweight } from './constraints.ts';
 import { effectiveOpen, effectivePops, effectiveRasp, exhaustGroups, isRotary, isTurbo, type Design } from './design.ts';
@@ -68,7 +69,7 @@ export function factoryInputs(d: Design): SpecInputs {
     revTimeS: f.revTimeS,
     roughness: f.rough,
     torqueTable: [],
-    boostLagS: 0,
+    boostLagS: Seconds(0),
     catches: true,
   };
 }
@@ -79,7 +80,7 @@ export function factoryInputs(d: Design): SpecInputs {
  */
 function cheapHighGain(d: Design, rpms: number[]): number[] {
   const model = new Model(d);
-  const fill = (rpm: number, high: boolean): number => model.at(rpm, { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high }) }).fillRatio;
+  const fill = (rpm: number, high: boolean): number => model.at(CrankRpm(rpm), { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high }) }).fillRatio;
   return rpms.map((rpm) => fill(rpm, true) / Math.max(fill(rpm, false), 1e-6));
 }
 
@@ -99,11 +100,11 @@ export function variableValves(d: Design, perf: SpecInputs): VariableValves | un
     phaser: d.camPhaser,
     intakeRange: ranges.intake,
     exhaustRange: ranges.exhaust,
-    wotRpm: schedule.wotRpm.map(Math.round),
-    wotIntake: schedule.wotIntake.map(round),
-    wotExhaust: schedule.wotExhaust.map(round),
-    partIntake: round(schedule.partIntake),
-    partExhaust: round(schedule.partExhaust),
+    wotRpm: schedule.wotRpm.map(Math.round) as CrankRpm[],
+    wotIntake: schedule.wotIntake.map(round) as CrankDegrees[],
+    wotExhaust: schedule.wotExhaust.map(round) as CrankDegrees[],
+    partIntake: CrankDegrees(round(schedule.partIntake)),
+    partExhaust: CrankDegrees(round(schedule.partExhaust)),
     switching:
       d.camSwitch === 'none'
         ? null
@@ -155,7 +156,7 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
     fuel,
     aspiration: aspiration(d),
     bore: rotary ? d.rotorR : d.bore,
-    stroke: rotary ? d.rotorE * 2 : d.stroke,
+    stroke: Millimetres(rotary ? d.rotorE * 2 : d.stroke),
     rodRatio: rotary ? 1 : d.rodLength / d.stroke,
     compression: d.compression,
     layout: layoutDef(d),
@@ -169,14 +170,14 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
     rough: perf.roughness,
     pops: effectivePops(d),
     turboWhine: isTurbo(d) ? d.turboWhine : 0,
-    turboHp: isTurbo(d) ? d.turboSizeHp : 0,
+    turboHp: isTurbo(d) ? d.turboSizeHp : MetricHp(0),
     // A diesel has no throttle to close against the boost.
     blowoff: isTurbo(d) && fuel !== 'diesel' ? BLOWOFF_LEVEL[d.blowoff] : 0,
     exhaust: {
       groups,
       pans: d.pans ?? (groups.length > 1 ? groups.map((_, i) => (groups.length === 1 ? 0 : -0.55 + (1.1 * i) / (groups.length - 1))) : undefined),
-      headerM: !d.headerLengths && d.headerSpread <= 0 ? d.headerLength / 1000 : primaryLengths(d),
-      pipeM: d.pipeLength / 1000,
+      headerM: !d.headerLengths && d.headerSpread <= 0 ? Metres(d.headerLength / 1000) : primaryLengths(d),
+      pipeM: Metres(d.pipeLength / 1000),
       open: effectiveOpen(d),
       rasp: effectiveRasp(d),
     },
@@ -195,7 +196,7 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
       boostLagS: factory ? undefined : perf.boostLagS,
       catches: factory ? undefined : perf.catches,
       trim: factory?.trim,
-      intakeM: d.runnerLength / 1000,
+      intakeM: Metres(d.runnerLength / 1000),
       supercharger: d.charger === 'roots' || d.charger === 'centrifugal' ? d.charger : false,
       ...(d.charger === 'none' ? {} : { boostRatio: 1 + d.boostBar / ATM_BAR }),
       flywheelKg: d.flywheelKg,

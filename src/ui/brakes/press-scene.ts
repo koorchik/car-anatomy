@@ -10,7 +10,7 @@ import { noFaults } from '../../brakes/hydraulics.ts';
 import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type HardestStop, type PedalCar } from '../../brakes/press.ts';
 import type { BrakeRecord } from '../../brakes/record.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
-import { M, N, S } from '../../brakes/units.ts';
+import { N, S } from '../../brakes/units.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
 import { brakesOf } from '../../data/brake-records.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
@@ -35,6 +35,7 @@ import { cardReachPx, SCENE_ATTR, type SceneDemo, type SceneHost } from './scene
 import { factorySetup, setupFromQuery } from './setup.ts';
 import { inG, num, surfaceName } from './words.ts';
 import './press.css';
+import type { QueryText } from '../../shell/routes.ts';
 
 /** How fast the foot comes down and off, N/s [illustration: a panic stop is at its full force in 0.2–0.5 s]. */
 const PRESS_N_S = 900;
@@ -203,12 +204,12 @@ export class PressScene implements SceneBody {
     onSegment(host.el('brk-p-closer'), (v) => this.goTo(v as Place));
   }
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     this.record = brakesOf(host.car.id)!;
     const radii = tyreRadiiM(host.car);
     this.factory = factoryPress(host.car.id);
-    this.car = { ...brakeCarOf(host.car), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: 1 };
+    this.car = { ...brakeCarOf(host.car), radii: { front: radii.front, rear: radii.rear }, mu: 1 };
     this.rebuild.forget();
     this.model = null;
     this.place = 'all';
@@ -223,7 +224,7 @@ export class PressScene implements SceneBody {
     this.latch(true);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     const { balance } = this.host.page;
     if (balance) {
       // The tyres are the page's: another scene may have set them. The road is not: the standard stops on a dry one, and

@@ -16,19 +16,14 @@ import {
 import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
 import { settle } from '../src/suspension/statics.ts';
 import { typicalChassis, type TypicalCar } from '../src/suspension/templates/typical-chassis.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { CANONICAL_LAP_LEVEL, newLapSample, sampleLap, simulateLap, timeAtDistance, type LapTrace } from '../src/vehicle/lap.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { buildTrack, TEST_CIRCUIT, type TrackDef } from '../src/vehicle/track.ts';
 import { lateralPeakN } from '../src/vehicle/tyre.ts';
-import { Metres } from '../src/shared/units.ts';
+import { G, Hertz, Kilograms, Metres, MetresPerS, MetresPerS2, Millimetres, Newtons, Radians } from '../src/shared/units.ts';
 import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
-const recordOf = (c: SumpCar) => {
-  const r = CARS[c.car!];
-  if (!r) throw new Error(`${c.engineId} has no car record`);
-  return r;
-};
+const recordOf = (c: SumpCar) => CARS[c.car!];
 const designOf = (c: SumpCar) => designFromSpec(engineById(c.engineId)!);
 const publishedOf = (c: SumpCar) => engineFacts(c.engineId) ?? null;
 
@@ -55,8 +50,8 @@ const maxOf = (a: ArrayLike<number>): number => {
 
 /** A rear-drive sedan on double wishbones, as in the chassis tests (every number typical). */
 const SEDAN: TypicalCar = {
-  id: 'sedan', massKg: 1500, frontShare: 0.55, cgHeightM: 0.55, wheelbaseM: 2.7, trackM: [1.52, 1.54],
-  front: 'double-wishbone', rear: 'double-wishbone', drive: 'rwd', barsMm: [22, 14], unsprungKg: [45, 45], rideHz: [1.3, 1.45],
+  id: 'sedan', massKg: Kilograms(1500), frontShare: 0.55, cgHeightM: Metres(0.55), wheelbaseM: Metres(2.7), trackM: [Metres(1.52), Metres(1.54)],
+  front: 'double-wishbone', rear: 'double-wishbone', drive: 'rwd', barsMm: [Millimetres(22), Millimetres(14)], unsprungKg: [Kilograms(45), Kilograms(45)], rideHz: [Hertz(1.3), Hertz(1.45)],
 };
 
 describe('the point lap', () => {
@@ -140,7 +135,7 @@ describe('the lap with weight transfer', () => {
     const { l2, gc } = pair(SUMP_CARS[0]!, 'street');
     const fz = [0, 0, 0, 0];
     for (let i = 0; i < l2.t.length; i++) {
-      wheelLoads(gc, l2.v[i]!, l2.ax[i]!, l2.ay[i]!, G + l2.av[i]!, fz);
+      wheelLoads(gc, MetresPerS(l2.v[i]!), MetresPerS2(l2.ax[i]!), MetresPerS2(l2.ay[i]!), MetresPerS2(G + l2.av[i]!), fz);
       const sum = fz[0]! + fz[1]! + fz[2]! + fz[3]!;
       expect(Math.abs(sum / (gc.massKg * (G + l2.av[i]!)) - 1)).toBeLessThan(0.01);
     }
@@ -155,7 +150,7 @@ describe('the lap with weight transfer', () => {
     let most = 0;
     for (let i = Math.max(0, start - 150); i < start; i++) {
       if (!(l2.brake[i]! > 0.5)) continue;
-      wheelLoads(gc, l2.v[i]!, l2.ax[i]!, l2.ay[i]!, G + l2.av[i]!, fz);
+      wheelLoads(gc, MetresPerS(l2.v[i]!), MetresPerS2(l2.ax[i]!), MetresPerS2(l2.ay[i]!), MetresPerS2(G + l2.av[i]!), fz);
       most = Math.max(most, (fz[0]! + fz[1]!) / (gc.massKg * G * gc.frontShare));
     }
     expect(most).toBeGreaterThan(1.15);
@@ -163,7 +158,7 @@ describe('the lap with weight transfer', () => {
 
   it('keeps the tyres on the road over a crest, as the point lap does', () => {
     // The test circuit's crest, sharpened to R_v 100 m: the car leaves the road above √(g·R) ≈ 31 m/s.
-    const radius = 100;
+    const radius = Metres(100);
     const def: TrackDef = {
       ...TEST_CIRCUIT,
       id: 'sharp-crest',
@@ -186,7 +181,7 @@ describe('the lap with weight transfer', () => {
     const pt = lapPowertrain(designOf(c), publishedOf(c), c.vehicle);
     const street = gripChassisFor(recordOf(c), TYRES.street);
     expect(() => transferLap(testTrack(), c.vehicle, TYRES.slick, pt, street)).toThrow(/street/);
-    expect(() => transferLap(testTrack(), c.vehicle, TYRES.street, pt, { ...street, massKg: street.massKg + 100 })).toThrow(/kg/);
+    expect(() => transferLap(testTrack(), c.vehicle, TYRES.street, pt, { ...street, massKg: Kilograms(street.massKg + 100) })).toThrow(/kg/);
   });
 
   it('is computed in a fraction of a second', () => {
@@ -208,11 +203,11 @@ describe('friction circles and axle limits', () => {
         const mu = gc.tyres[0].mu;
         expect(mu, `${c.car} ${tyre}`).toBeGreaterThanOrEqual(TYRES[tyre].mu);
         const fz = [0, 0, 0, 0];
-        wheelLoads(gc, 0, 0, 0, G, fz);
+        wheelLoads(gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(0), G, fz);
         // A wheel at the mean static load is the tyre's fit exactly.
-        expect(lateralPeakN(gc.tyres[0].set, (gc.massKg * G) / 4) / ((gc.massKg * G) / 4)).toBeCloseTo(mu, 9);
-        for (const f of fz) expect(Math.abs(lateralPeakN(gc.tyres[0].set, f) / f / mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
-        const rest = axleGripLimit(gc, 0, 0, 0);
+        expect(lateralPeakN(gc.tyres[0].set, Newtons((gc.massKg * G) / 4)) / ((gc.massKg * G) / 4)).toBeCloseTo(mu, 9);
+        for (const f of fz) expect(Math.abs(lateralPeakN(gc.tyres[0].set, Newtons(f)) / f / mu - 1), `${c.car} ${tyre}`).toBeLessThan(tyre === 'slick' ? 0.09 : 0.05);
+        const rest = axleGripLimit(gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(0));
         const ratio = (rest.lateralN[0] + rest.lateralN[1]) / (mu * gc.massKg * G);
         expect(ratio, `${c.car} ${tyre}`).toBeLessThanOrEqual(1 + 1e-12);
         expect(ratio, `${c.car} ${tyre}`).toBeGreaterThan(tyre === 'street' ? 0.989 : 0.979);
@@ -223,14 +218,14 @@ describe('friction circles and axle limits', () => {
   it('shrink with lateral acceleration: weight transfer costs the axle grip', () => {
     for (const c of SUMP_CARS) {
       const gc = gripChassisFor(recordOf(c));
-      const rest = axleGripLimit(gc, 0, 0, 0);
-      const turning = axleGripLimit(gc, 0, 0, 0.8 * G);
+      const rest = axleGripLimit(gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(0));
+      const turning = axleGripLimit(gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(0.8 * G));
       for (const k of [0, 1] as const) expect(turning.lateralN[k]).toBeLessThan(rest.lateralN[k]);
       const model = gripModel(gc);
-      const lim = { ayMax: 0, brakeMax: 0, driveMax: 0 };
-      model.limit(0, 0, 0, G, lim);
+      const lim = { ayMax: MetresPerS2(0), brakeMax: MetresPerS2(0), driveMax: MetresPerS2(0) };
+      model.limit(MetresPerS(0), MetresPerS2(0), MetresPerS2(0), G, lim);
       const atRest = lim.ayMax;
-      model.limit(0, 0, 0.9 * G, G, lim);
+      model.limit(MetresPerS(0), MetresPerS2(0), MetresPerS2(0.9 * G), G, lim);
       expect(lim.ayMax).toBeLessThan(atRest);
     }
   });
@@ -239,7 +234,7 @@ describe('friction circles and axle limits', () => {
     const chassis = buildChassis(typicalChassis(SEDAN));
     const gc = gripChassisOf(chassis);
     expect(gc.transferFrom).toBe('roll-model');
-    const rest = axleGripLimit(gc, 0, 0, 0);
+    const rest = axleGripLimit(gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(0));
     expect((rest.lateralN[0] + rest.lateralN[1]) / (gc.tyres[0].mu * gc.massKg * G)).toBeGreaterThan(0.99);
     expect(steadyLimits(gc).skidpad / (TYRES.street.mu * G)).toBeCloseTo(1, 6);
   });
@@ -252,9 +247,9 @@ describe('friction circles and axle limits', () => {
     expect(moment / (gc.massKg * gc.cgHeightM)).toBeGreaterThan(1);
     expect(moment / (gc.massKg * gc.cgHeightM)).toBeLessThan(1.1);
     const ay = 0.3 * G;
-    const steady = settle(chassis, ay);
+    const steady = settle(chassis, MetresPerS2(ay));
     const fz = [0, 0, 0, 0];
-    wheelLoads(gc, 0, 0, ay, G, fz);
+    wheelLoads(gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(ay), G, fz);
     for (let i = 0; i < 4; i++) expect(Math.abs(fz[i]! - steady.fz[i]!) / steady.fz[i]!).toBeLessThan(0.03);
   });
 
@@ -271,14 +266,14 @@ describe('friction circles and axle limits', () => {
   it('share braking between the axles and driving on the driven ones', () => {
     const c = SUMP_CARS[0]!; // Camaro: rear drive
     const gc = gripChassisFor(recordOf(c));
-    const braking = axleUsage(gc, 30, -8, 0);
+    const braking = axleUsage(gc, MetresPerS(30), MetresPerS2(-8), MetresPerS2(0));
     expect(braking.fx[0]).toBeLessThan(0);
     expect(braking.fx[1]).toBeLessThan(0);
     expect(braking.usage[0]).toBeCloseTo(braking.usage[1], 6);
-    const driving = axleUsage(gc, 30, 3, 0);
+    const driving = axleUsage(gc, MetresPerS(30), MetresPerS2(3), MetresPerS2(0));
     expect(driving.fx[0]).toBe(0);
     expect(driving.fx[1]).toBeGreaterThan(0);
-    expect(driving.fx[1] / (gc.massKg * 3 + roadLoadN(gc.roadLoad, 30, 0))).toBeCloseTo(1, 9);
+    expect(driving.fx[1] / (gc.massKg * 3 + roadLoadN(gc.roadLoad, MetresPerS(30), Radians(0)))).toBeCloseTo(1, 9);
   });
 });
 
@@ -289,7 +284,7 @@ describe('wheel loads and axle usage at the limits', () => {
       const fz = [0, 0, 0, 0];
       // Static rollover sits at a_y = g·t/(2h); just below it one axle has lifted its inner wheel.
       const ay = 0.97 * G * Math.min(gc.tracks[0], gc.tracks[1]) / (2 * gc.cgHeightM);
-      wheelLoads(gc, 0, 0, ay, G, fz);
+      wheelLoads(gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(ay), G, fz);
       expect(Math.min(fz[0]!, fz[2]!), c.car).toBe(0);
       const moment = ((fz[1]! - fz[0]!) / 2) * gc.tracks[0] + ((fz[3]! - fz[2]!) / 2) * gc.tracks[1];
       expect(moment / (gc.massKg * gc.cgHeightM * ay), c.car).toBeCloseTo(1, 9);
@@ -300,23 +295,23 @@ describe('wheel loads and axle usage at the limits', () => {
   it('report each axle by its own ellipse, and their forces add up to what the lap asks', () => {
     const c = SUMP_CARS.find((s) => recordOf(s).drive === 'rwd')!;
     const gc = gripChassisFor(recordOf(c));
-    const lim = { ayMax: 0, brakeMax: 0, driveMax: 0 };
+    const lim = { ayMax: MetresPerS2(0), brakeMax: MetresPerS2(0), driveMax: MetresPerS2(0) };
     for (const [v, ax, ayShare] of [[20, 0.5, 0.9], [25, -2, 0.7], [30, 1.5, 0.5], [15, -6, 0.3], [35, 0.2, 0.95]] as const) {
-      gripModel(gc).limit(v, ax, 0, G, lim);
+      gripModel(gc).limit(MetresPerS(v), MetresPerS2(ax), MetresPerS2(0), G, lim);
       const ay = ayShare * lim.ayMax;
-      const u = axleUsage(gc, v, ax, ay, G);
-      const g = axleGripLimit(gc, v, ax, ay, G);
+      const u = axleUsage(gc, MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), G);
+      const g = axleGripLimit(gc, MetresPerS(v), MetresPerS2(ax), MetresPerS2(ay), G);
       for (const k of [0, 1] as const) {
         const own = Math.hypot(u.fx[k] / g.longitudinalN[k], u.fy[k] / g.lateralN[k]);
         expect(u.usage[k], `${v} ${ax} ${ayShare} axle ${k}`).toBeCloseTo(own, 6);
       }
-      const force = gc.massKg * ax + roadLoadN(gc.roadLoad, v, 0);
+      const force = gc.massKg * ax + roadLoadN(gc.roadLoad, MetresPerS(v), Radians(0));
       expect(u.fx[0] + u.fx[1]).toBeCloseTo(force, 3);
     }
     // Light throttle in a fast corner: the front only corners, the rear corners and pushes against the drag.
-    gripModel(gc).limit(30, 0, 0, G, lim);
-    const u = axleUsage(gc, 30, 0, 0.9 * lim.ayMax, G);
-    const g = axleGripLimit(gc, 30, 0, 0.9 * lim.ayMax, G);
+    gripModel(gc).limit(MetresPerS(30), MetresPerS2(0), MetresPerS2(0), G, lim);
+    const u = axleUsage(gc, MetresPerS(30), MetresPerS2(0), MetresPerS2(0.9 * lim.ayMax), G);
+    const g = axleGripLimit(gc, MetresPerS(30), MetresPerS2(0), MetresPerS2(0.9 * lim.ayMax), G);
     expect(u.fx[0]).toBe(0);
     expect(u.usage[1]).toBeGreaterThan(u.fy[1] / g.lateralN[1]);
     expect(u.worst).toBe(Math.max(u.usage[0], u.usage[1]));

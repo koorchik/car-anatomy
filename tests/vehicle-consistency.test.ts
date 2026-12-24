@@ -34,6 +34,7 @@ import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { awdPowertrain, drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
+import { CrankRadPerS, MetresPerS, NewtonMetres, Radians } from '../src/shared/units.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap } from '../src/vehicle/lap.ts';
 import { TRACK_TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
 import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
@@ -58,6 +59,7 @@ import { DONOR_IDS, donorOf } from '../src/drive-layout/designer/donors.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { gripChassisFor } from '../src/suspension/lap.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 describe('the car builder against the sections', () => {
   it.each(DONORS.map((c) => c.id))('%s as made: the gearbox section\'s 0–100 and v_max, the oil page\'s lap', (id) => {
@@ -98,7 +100,7 @@ describe('the car builder against the sections', () => {
     expect(Math.abs(p.zeroTo100S! / run.zeroTo100S! - 1)).toBeLessThan(0.03);
   });
 
-  it.each(['civic-type-r-fk8', 'bmw-m3-e30', 'subaru-wrx-sti-va'])('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
+  it.each(['civic-type-r-fk8', 'bmw-m3-e30', 'subaru-wrx-sti-va'] as const)('%s on its own gearbox with another final drive: the lap turns the engine on the new ratios', (id) => {
     const base = evaluateBuild(factoryBuild(id));
     const own = base.gearboxDesign.finalDrive;
     // The panel rounds to 0.01: the donor's own figure typed in is still the donor's box.
@@ -130,7 +132,7 @@ describe('the car builder against the sections', () => {
     expect(rollingRadiusM(parseTyreSize(p.gearboxDesign.tyreSize))).toBeCloseTo(p.vehicle.tyreRadiusM, 12);
     for (const kmh of [50, 100, 200]) {
       const ms = kmh / 3.6;
-      expect(roadLoadN(v.roadLoad, ms, 0)).toBeCloseTo(roadLoadN(p.vehicle.roadLoad, ms, 0), 6);
+      expect(roadLoadN(v.roadLoad, MetresPerS(ms), Radians(0))).toBeCloseTo(roadLoadN(p.vehicle.roadLoad, MetresPerS(ms), Radians(0)), 6);
     }
     if (p.chassisDesign) {
       const spec = catalogueChassis(p.chassisDesign);
@@ -139,14 +141,14 @@ describe('the car builder against the sections', () => {
       expect(spec.tyre).toBe(p.car.tyre.id);
       for (const kmh of [50, 100, 200]) {
         const ms = kmh / 3.6;
-        expect(roadLoadN(spec.longitudinal.roadLoad, ms, 0)).toBeCloseTo(roadLoadN(p.vehicle.roadLoad, ms, 0), 6);
+        expect(roadLoadN(spec.longitudinal.roadLoad, MetresPerS(ms), Radians(0))).toBeCloseTo(roadLoadN(p.vehicle.roadLoad, MetresPerS(ms), Radians(0)), 6);
       }
     }
   });
 });
 
 describe('the oil page and the gearbox page', () => {
-  const page = (id: string) => {
+  const page = (id: BodyCarId) => {
     const c = SUMP_CARS.find((x) => x.car === id)!;
     const design = designFromSpec(engineById(c.engineId)!);
     const published = engineFacts(c.engineId) ?? null;
@@ -166,13 +168,13 @@ describe('the oil page and the gearbox page', () => {
     const { c, design, published } = page(id);
     const cd = lapCarDrive(id)!;
     const pt = lapPowertrain(design, published, c.vehicle);
-    const real = drivetrainPowertrain(cd, { torqueAt: () => 0, idleRpm: pt.idleRpm, redlineRpm: pt.redlineRpm, tyreRadiusM: c.vehicle.tyreRadiusM });
+    const real = drivetrainPowertrain(cd, { torqueAt: () => NewtonMetres(0), idleRpm: pt.idleRpm, redlineRpm: pt.redlineRpm, tyreRadiusM: c.vehicle.tyreRadiusM });
     const trace = lapFor(design, published, c.vehicle, 'street');
     const used = new Set<number>();
     for (let i = 0; i < trace.v.length; i++) {
       const g = trace.gear[i]!;
       used.add(g);
-      const rpm = real.gearRpm(g - 1, trace.v[i]!);
+      const rpm = real.gearRpm(g - 1, MetresPerS(trace.v[i]!));
       expect(trace.rpm[i]!).toBeCloseTo(g === 1 ? Math.max(rpm, real.launchRpm) : rpm, 0);
     }
     // The circuit's slow corners and its straights: most of the gears.
@@ -223,15 +225,15 @@ describe('the WRX STI on its own six-speed', () => {
 
   it('turns the engine at the speed of its real gears, on the lap too', () => {
     const pt = lapPowertrain(design, published, c.vehicle);
-    const real = awdPowertrain(lapAwdDrive(ID)!, { torqueAt: () => 0, idleRpm: pt.idleRpm, redlineRpm: pt.redlineRpm, tyreRadiusM: c.vehicle.tyreRadiusM });
+    const real = awdPowertrain(lapAwdDrive(ID)!, { torqueAt: () => NewtonMetres(0), idleRpm: pt.idleRpm, redlineRpm: pt.redlineRpm, tyreRadiusM: c.vehicle.tyreRadiusM });
     RATIOS.forEach((ratio, k) => {
       const rpm = ((100 / 3.6 / c.vehicle.tyreRadiusM) * ratio * FINAL * 30) / Math.PI;
-      expect(Math.abs(real.gearRpm(k, 100 / 3.6) / rpm - 1), `gear ${k + 1}`).toBeLessThan(0.015);
+      expect(Math.abs(real.gearRpm(k, MetresPerS(100 / 3.6)) / rpm - 1), `gear ${k + 1}`).toBeLessThan(0.015);
     });
     const trace = lapFor(design, published, c.vehicle, 'street');
     for (let i = 0; i < trace.v.length; i++) {
       const g = trace.gear[i]!;
-      const rpm = real.gearRpm(g - 1, trace.v[i]!);
+      const rpm = real.gearRpm(g - 1, MetresPerS(trace.v[i]!));
       expect(trace.rpm[i]!).toBeCloseTo(g === 1 ? Math.max(rpm, real.launchRpm) : rpm, 0);
     }
   });
@@ -262,7 +264,7 @@ describe('one engine on the lap, the dyno and the gearbox pages', () => {
     let peak = 0;
     for (const p of points) {
       peak = Math.max(peak, curve.at(p.rpm));
-      expect(curve.at(p.rpm), `${p.rpm} rpm`).toBeCloseTo(fullLoadTorque(map, (p.rpm * Math.PI) / 30), 3);
+      expect(curve.at(p.rpm), `${p.rpm} rpm`).toBeCloseTo(fullLoadTorque(map, CrankRadPerS((p.rpm * Math.PI) / 30)), 3);
     }
     expect(Math.abs(peak / facts.torqueNm! - 1)).toBeLessThan(0.03);
     expect(Math.abs(curve.peakPowerW / 735.5 / facts.powerHp - 1)).toBeLessThan(0.03);
@@ -319,7 +321,7 @@ describe('the canonical lap (L2) across the pages', () => {
 
 describe('the height of the centre of mass', () => {
   /** What each section works with for this car, m; a section that does not have the car says nothing. */
-  function heights(id: string): Record<string, number> {
+  function heights(id: BodyCarId): Record<string, number> {
     const body = carBodyById(id)!;
     const car = CAR_LIST.find((c) => c.id === id);
     const out: Record<string, number> = {
@@ -335,7 +337,7 @@ describe('the height of the centre of mass', () => {
     const run = k2ChassisDesign(id);
     if (run) out['the drivetrains\' runs'] = run.cgHeightMm / 1000;
     for (const page of SUSPENSION_PAGES) for (const c of page.cars) if (c.design.car === id) out[`the suspension page ${page.id}`] = c.design.cgHeightMm / 1000;
-    if (car && DONORS.includes(car)) out['the car builder'] = evaluateBuild(factoryBuild(id)).cgHeightM;
+    if (car && DONORS.includes(car)) out['the car builder'] = evaluateBuild(factoryBuild(car.id)).cgHeightM;
     const box = car?.gearbox ? gearboxById(car.gearbox) : undefined;
     if (box && car && lapCarDrive(id)) out['the gearbox designer'] = designVehicle(designFromRecord(box)).cgHeightM;
     return out;

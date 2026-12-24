@@ -23,6 +23,8 @@
 // thread inside VehicleLoad.
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
+import type { State } from '../../shared/state.ts';
+import { type CrankNm, type CrankRadPerS, type CrankRpm, type NewtonMetres, type Newtons, RAD_S_PER_RPM, type Seconds } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -30,13 +32,13 @@ import type { ManualControl } from './manual.ts';
 
 /** Seconds each step of a shift takes (the module header). */
 export interface AmtTiming {
-  torqueDownS: number;
-  clutchOpenS: number;
-  neutralS: number;
-  syncS: number;
-  engageS: number;
-  clutchCloseS: number;
-  torqueUpS: number;
+  torqueDownS: Seconds;
+  clutchOpenS: Seconds;
+  neutralS: Seconds;
+  syncS: Seconds;
+  engageS: Seconds;
+  clutchCloseS: Seconds;
+  torqueUpS: Seconds;
 }
 
 /** An automated manual on a gearbox record: the actuator's name, as the maker writes it, and its times. */
@@ -44,15 +46,15 @@ export interface AmtDesc {
   name: string;
   timing: AmtTiming;
   /** The most the actuator pushes a sleeve with, N. */
-  maxSleeveN: number;
+  maxSleeveN: Newtons;
 }
 
 /** What the audio thread gets (car-load.ts): the record's AmtDesc and the engine's peak torque and limit. */
 export interface AmtSpec extends AmtDesc {
   /** The engine's peak torque, N·m: the ceiling torque-up ramps back to. */
-  peakNm: number;
+  peakNm: NewtonMetres;
   /** The engine's rev limit, rpm: the actuator refuses a downshift that would take the engine past it. */
-  limitRpm: number;
+  limitRpm: CrankRpm;
 }
 
 export const AMT_PHASES = ['idle', 'torque-down', 'clutch-open', 'neutral', 'sync', 'engage', 'clutch-close', 'torque-up'] as const;
@@ -70,10 +72,10 @@ export const AMT_STEPS: ReadonlyArray<{ phase: Exclude<AmtPhase, 'idle'>; time: 
 ];
 
 /** The whole shift, s: the sum of the seven steps. */
-export const shiftTimeS = (t: AmtTiming): number => AMT_STEPS.reduce((s, step) => s + t[step.time], 0);
+export const shiftTimeS = (t: AmtTiming): Seconds => AMT_STEPS.reduce((s, step) => s + t[step.time], 0) as Seconds;
 
 /** The traction gap, s: the steps with the clutch fully open, from the old gear out to the new one in. */
-export const tractionGapS = (t: AmtTiming): number => t.neutralS + t.syncS + t.engageS;
+export const tractionGapS = (t: AmtTiming): Seconds => (t.neutralS + t.syncS + t.engageS) as Seconds;
 
 /** The clutch-close step waits at most this long past its time for the clutch to lock, s [estimate]. @source gearboxes/robot-shift */
 const LOCK_WAIT_S = 0.6;
@@ -90,9 +92,6 @@ const BLIP_BAND = 0.03;
 /** @source gearboxes/robot-shift */
 const BLIP_LEAD_S = 0.03;
 
-/** @source gearboxes/numerics */
-const SIZE = 9;
-const RAD = Math.PI / 30;
 
 /** @source gearboxes/robot-shift */
 export class AmtControl {
@@ -103,7 +102,7 @@ export class AmtControl {
   wantOn = false;
   phase: AmtPhase = 'idle';
   /** Seconds into the present step. */
-  time = 0;
+  time = 0 as Seconds;
   /** The gears of the shift running, indices into the manual spec's gears. */
   from = -1;
   to = -1;
@@ -131,7 +130,7 @@ export class AmtControl {
   }
 
   /** Sets the solver's clutch and sleeve commands and the brakes for the coming step, through `m` when no shift runs. */
-  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number): void {
+  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: Seconds): void {
     if (!this.on) {
       this.phase = 'idle';
       m.step(s, bus, input, dt);
@@ -174,12 +173,12 @@ export class AmtControl {
     const now = m.spec.gears[m.sleeve]!.ratio;
     const next = m.spec.gears[m.target]!.ratio;
     if (Math.sign(now) !== Math.sign(next) || Math.abs(next) <= Math.abs(now)) return;
-    if (Math.abs(s.memberSpeed(out) * next) > this.spec.limitRpm * RAD) m.target = m.sleeve;
+    if (Math.abs(s.memberSpeed(out) * next) > this.spec.limitRpm * RAD_S_PER_RPM) m.target = m.sleeve;
   }
 
   private enter(phase: AmtPhase): void {
     this.phase = phase;
-    this.time = 0;
+    this.time = 0 as Seconds;
   }
 
   /** The step after the present one, entered once its time is up (AMT_PHASES lists the steps in order after idle). */
@@ -198,7 +197,7 @@ export class AmtControl {
     const T = this.spec.timing;
     const oldGear = sp.gears[this.from]!;
     const newGear = sp.gears[this.to]!;
-    this.time += dt;
+    this.time = (this.time + dt) as Seconds;
     switch (this.phase) {
       case 'torque-down':
         m.phase = 'engaged';
@@ -286,7 +285,7 @@ export class AmtControl {
    * Works out engineRequest() for the step after this one, from the state this step left; VehicleLoad calls it after
    * a restore too, since the request is derived and not in the snapshot.
    */
-  plan(m: ManualControl, s: DrivetrainSolver, omega: number, dt: number): void {
+  plan(m: ManualControl, s: DrivetrainSolver, omega: CrankRadPerS, dt: Seconds): void {
     const r = this.request;
     r.throttle = undefined;
     r.cutFuel = undefined;
@@ -296,13 +295,13 @@ export class AmtControl {
     const up = Math.abs(m.spec.gears[this.to]!.ratio) < Math.abs(m.spec.gears[this.from]!.ratio);
     switch (this.phase) {
       case 'torque-down':
-        r.maxNm = this.startNm * Math.max(0, 1 - (this.time + dt) / Math.max(T.torqueDownS, 1e-9));
+        r.maxNm = (this.startNm * Math.max(0, 1 - (this.time + dt) / Math.max(T.torqueDownS, 1e-9))) as CrankNm;
         break;
       case 'clutch-open':
-        r.maxNm = 0;
+        r.maxNm = 0 as CrankNm;
         break;
       case 'torque-up':
-        r.maxNm = this.spec.peakNm * Math.min(1, (this.time + dt) / Math.max(T.torqueUpS, 1e-9));
+        r.maxNm = (this.spec.peakNm * Math.min(1, (this.time + dt) / Math.max(T.torqueUpS, 1e-9))) as CrankNm;
         break;
       default: {
         if (up) {
@@ -311,7 +310,7 @@ export class AmtControl {
         }
         const out = m.spec.output;
         if (out === undefined || this.phase === 'clutch-close') {
-          r.maxNm = 0;
+          r.maxNm = 0 as CrankNm;
           break;
         }
         const want = s.memberSpeed(out) * m.spec.gears[this.to]!.ratio;
@@ -321,32 +320,15 @@ export class AmtControl {
     }
   }
 
-  /** Numbers in a snapshot. */
-  snapshotSize(): number {
-    return SIZE;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.on ? 1 : 0;
-    out[o + 1] = AMT_PHASES.indexOf(this.phase);
-    out[o + 2] = this.time;
-    out[o + 3] = this.from;
-    out[o + 4] = this.to;
-    out[o + 5] = this.startNm;
-    out[o + 6] = this.clamp;
-    out[o + 7] = this.lastOmega;
-    out[o + 8] = this.wantOn ? 1 : 0;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.on = from[o]! !== 0;
-    this.phase = AMT_PHASES[from[o + 1]!] ?? 'idle';
-    this.time = from[o + 2]!;
-    this.from = from[o + 3]!;
-    this.to = from[o + 4]!;
-    this.startNm = from[o + 5]!;
-    this.clamp = from[o + 6]!;
-    this.lastOmega = from[o + 7]!;
-    this.wantOn = from[o + 8]! !== 0;
+  carry(state: State): void {
+    this.on = state.flag(this.on);
+    this.phase = state.pick(AMT_PHASES, this.phase);
+    this.time = state.num(this.time);
+    this.from = state.num(this.from);
+    this.to = state.num(this.to);
+    this.startNm = state.num(this.startNm);
+    this.clamp = state.num(this.clamp);
+    this.lastOmega = state.num(this.lastOmega);
+    this.wantOn = state.flag(this.wantOn);
   }
 }

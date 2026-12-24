@@ -21,6 +21,7 @@
 // slip. Scripts, tests and the main thread: it derives (topology.ts).
 
 import { brakeTorque, holdCharge, leakCharge, mapValue, peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { type CrankNm, CrankRadPerS, CrankRpm, type NewtonMetres, type RadPerS, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { automaticCore, withPlanetaryFriction, WHEELS, type AutomaticLoad } from './automatic.ts';
 import { converterDamper, couplingPoint, lockupClutch, stallSpeed, TURBINE_INERTIA } from './converter.ts';
 import { LockupControl } from './control/lockup.ts';
@@ -29,7 +30,6 @@ import { DrivetrainSolver } from './solver.ts';
 import type { GearboxSpec } from './spec.ts';
 import { buildGearbox, stateByName } from './topology.ts';
 
-const RPM = 30 / Math.PI;
 
 /**
  * Gain of the idle governor in drive, charge per relative speed error [estimate]: stronger than the stub's, since the
@@ -41,9 +41,9 @@ const RPM = 30 / Math.PI;
 const IDLE_GAIN = 30;
 
 /** The lab's step, s (gearbox plan: labs run offline at 0.25 ms). @source gearboxes/converter-protocol */
-export const LAB_STEP_S = 0.00025;
+export const LAB_STEP_S = Seconds(0.00025);
 /** A frame of the run every this many seconds. @source gearboxes/converter-protocol */
-export const LAB_FRAME_S = 0.005;
+export const LAB_FRAME_S = Seconds(0.005);
 
 /** The protocol [estimates]. @source gearboxes/converter-protocol */
 export const LAB = {
@@ -69,19 +69,19 @@ export type LabPhase = 'idle' | 'stall' | 'settle' | 'pull' | 'cruise' | 'lockup
 
 /** One run of the lab: equal-time frames, LAB_FRAME_S apart, in flat arrays. */
 export interface ConverterLabRun {
-  frameS: number;
+  frameS: Seconds;
   frames: number;
   /** Where each phase starts, s. */
-  phases: Record<LabPhase, number>;
+  phases: Record<LabPhase, Seconds>;
   /** Run length, s. */
-  durationS: number;
+  durationS: Seconds;
   kStall: number;
   /** The stall speed the curves give, rpm: the root of T(n) = (n/K)². */
-  stallRpm: number;
+  stallRpm: CrankRpm;
   /** The speed ratio where TR reaches 1. */
   coupling: number;
   /** Full-load torque against speed, for the stall chart: rpm and N·m. */
-  curve: { rpm: number[]; nm: number[] };
+  curve: { rpm: CrankRpm[]; nm: CrankNm[] };
   engineRpm: Float32Array;
   turbineRpm: Float32Array;
   speedKmh: Float32Array;
@@ -105,23 +105,23 @@ export interface ConverterLabRun {
  * the boost the turbo holds at that speed (wotNm at a floored pedal), fuel cut above the rev limit, the idle
  * governor below idle (as engine-stub.ts).
  */
-export function labEngineTorque(map: EngineTorqueMap, omega: number, pedal: number): number {
-  const rpm = omega * RPM;
-  if (rpm > map.limitRpm) return brakeTorque(map, rpm, 0);
-  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, rpm));
-  const leak = leakCharge(map, rpm);
+export function labEngineTorque(map: EngineTorqueMap, omega: CrankRadPerS, pedal: number): CrankNm {
+  const rpm = omega * RPM_PER_RAD_S;
+  if (rpm > map.limitRpm) return brakeTorque(map, rpm as CrankRpm, 0);
+  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, rpm as CrankRpm));
+  const leak = leakCharge(map, rpm as CrankRpm);
   let charge = leak + (top - leak) * Math.min(1, Math.max(0, pedal));
-  if (rpm < map.idleRpm) charge = Math.max(charge, Math.min(1, holdCharge(map, rpm) * (1 + (IDLE_GAIN * (map.idleRpm - rpm)) / map.idleRpm)));
-  return brakeTorque(map, rpm, charge);
+  if (rpm < map.idleRpm) charge = Math.max(charge, Math.min(1, holdCharge(map, rpm as CrankRpm) * (1 + (IDLE_GAIN * (map.idleRpm - rpm)) / map.idleRpm)));
+  return brakeTorque(map, rpm as CrankRpm, charge);
 }
 
 /** The full-load torque at `rpm`: what the stall test meets. */
-export const fullLoad = (map: EngineTorqueMap, rpm: number): number => labEngineTorque(map, rpm / RPM, 1);
+export const fullLoad = (map: EngineTorqueMap, rpm: CrankRpm): CrankNm => labEngineTorque(map, CrankRadPerS(rpm / RPM_PER_RAD_S), 1);
 
 export interface LabInput {
   /** The automatic's spec (gearboxSpec of its record), with its converter in `launch`. */
   spec: GearboxSpec;
-  ratedInputNm: number;
+  ratedInputNm: NewtonMetres;
   map: EngineTorqueMap;
   load: AutomaticLoad;
 }
@@ -149,28 +149,28 @@ export function runConverterLab(input: LabInput): ConverterLabRun {
   const brake = elementIndex(core, BRAKE);
   for (const id of stateByName(box, '1').closed) s.command[elementIndex(core, id)] = 1;
   // Start at idle: the crank, the pump and the spring at idle speed, the turbine and the car standing.
-  const idle = map.idleRpm / RPM;
+  const idle = map.idleRpm / RPM_PER_RAD_S;
   core.coords.forEach((id, k) => {
     if (id === CRANK || id === PUMP) s.phiDot[k] = idle;
   });
 
-  const phases: Record<LabPhase, number> = { idle: 0, stall: LAB.idleS, settle: 0, pull: 0, cruise: 0, lockup: 0 };
-  phases.settle = phases.stall + LAB.stallS;
-  phases.pull = phases.settle + LAB.settleS;
-  phases.cruise = phases.pull + LAB.pullS;
-  phases.lockup = phases.cruise + LAB.cruiseS;
+  const phases: Record<LabPhase, Seconds> = { idle: Seconds(0), stall: Seconds(LAB.idleS), settle: Seconds(0), pull: Seconds(0), cruise: Seconds(0), lockup: Seconds(0) };
+  phases.settle = Seconds(phases.stall + LAB.stallS);
+  phases.pull = Seconds(phases.settle + LAB.settleS);
+  phases.cruise = Seconds(phases.pull + LAB.pullS);
+  phases.lockup = Seconds(phases.cruise + LAB.cruiseS);
   const durationS = phases.lockup + LAB.lockS;
   const frames = Math.floor(durationS / LAB_FRAME_S) + 1;
   const f32 = () => new Float32Array(frames);
   const run: ConverterLabRun = {
-    frameS: LAB_FRAME_S, frames, phases, durationS, kStall: launch.kStall,
-    stallRpm: stallSpeed((rpm) => fullLoad(map, rpm), launch.kStall, map.idleRpm, map.limitRpm) ?? Number.NaN,
+    frameS: LAB_FRAME_S, frames, phases, durationS: Seconds(durationS), kStall: launch.kStall,
+    stallRpm: CrankRpm(stallSpeed((rpm) => fullLoad(map, rpm), launch.kStall, map.idleRpm, map.limitRpm) ?? Number.NaN),
     coupling: couplingPoint(),
     curve: { rpm: [], nm: [] },
     engineRpm: f32(), turbineRpm: f32(), speedKmh: f32(), sr: f32(), tr: f32(), engineNm: f32(), pumpNm: f32(), turbineNm: f32(),
     lockupNm: f32(), slipRpm: f32(), pedal: f32(), brake: f32(), statorFree: new Uint8Array(frames),
   };
-  for (let rpm = map.idleRpm; rpm <= Math.min(map.limitRpm, 4500); rpm += 50) {
+  for (let rpm = map.idleRpm; rpm <= Math.min(map.limitRpm, 4500); rpm = CrankRpm(rpm + 50)) {
     run.curve.rpm.push(rpm);
     run.curve.nm.push(fullLoad(map, rpm));
   }
@@ -187,14 +187,14 @@ export function runConverterLab(input: LabInput): ConverterLabRun {
     // The rig takes the car's speed as it is when the cruise starts and holds it.
     if (t >= phases.cruise && Number.isNaN(s.drive[wheels]!)) s.drive[wheels] = s.memberSpeed(wheels);
     const wc = s.memberSpeed(crank);
-    const engineNm = labEngineTorque(map, wc, pedal);
+    const engineNm = labEngineTorque(map, CrankRadPerS(wc), pedal);
     s.memberTorque[crank] = engineNm;
-    const slip = s.memberSpeed(pump) - s.memberSpeed(turbine);
+    const slip = (s.memberSpeed(pump) - s.memberSpeed(turbine)) as RadPerS;
     s.command[lockup] = control.step(LAB_STEP_S, t >= phases.lockup, slip);
     if (i % every === 0 && frame < frames) {
       const c = s.converter;
-      run.engineRpm[frame] = wc * RPM;
-      run.turbineRpm[frame] = s.memberSpeed(turbine) * RPM;
+      run.engineRpm[frame] = wc * RPM_PER_RAD_S;
+      run.turbineRpm[frame] = s.memberSpeed(turbine) * RPM_PER_RAD_S;
       run.speedKmh[frame] = s.memberSpeed(wheels) * load.radiusM * 3.6;
       run.sr[frame] = Math.max(0, c.sr);
       run.tr[frame] = c.tr;
@@ -202,7 +202,7 @@ export function runConverterLab(input: LabInput): ConverterLabRun {
       run.pumpNm[frame] = c.pump;
       run.turbineNm[frame] = c.turbine;
       run.lockupNm[frame] = Math.abs(s.torque[lockup]!);
-      run.slipRpm[frame] = slip * RPM;
+      run.slipRpm[frame] = slip * RPM_PER_RAD_S;
       run.pedal[frame] = pedal;
       run.brake[frame] = brakeShare;
       // Past the coupling point the stator would have to push the flow forward: its one-way clutch lets it go.

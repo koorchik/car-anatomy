@@ -4,7 +4,9 @@
 // docs/research/drivetrains.md §4.1).
 
 import { fullLockRadiusM } from '../drive-layout/tight-turn.ts';
+import { Metres } from '../shared/units.ts';
 import { carById } from './cars.ts';
+import type { BodyCarId } from './ids.ts';
 
 export interface TightTurnCase {
   readonly radiusM: number;
@@ -14,7 +16,7 @@ export interface TightTurnCase {
 }
 
 /** Radius of the turning circle kerb to kerb, by the outer front wheel, m. */
-const KERB_RADIUS_M: Readonly<Record<string, number>> = {
+const KERB_RADIUS_M: Readonly<Partial<Record<BodyCarId, number>>> = {
   // The plant's owner's manual (1989, p. 5): 5 m by the middle of the outer front wheel's track, no more than 5.5 by the bumper.
   'luaz-969m': 5,
   // Ford of Europe's technical specifications of the car, its record's source: 11.8 m kerb to kerb.
@@ -24,19 +26,19 @@ const KERB_RADIUS_M: Readonly<Record<string, number>> = {
 };
 
 /** The tightest circle the car can go round, by the middle of its rear axle, m; null where the maker's figure is not on the site. */
-export function tightestRadiusM(carId: string): number | null {
+export function tightestRadiusM(carId: BodyCarId): number | null {
   const kerb = KERB_RADIUS_M[carId];
   if (kerb === undefined) return null;
   const { wheelbaseM, trackFrontM } = carById(carId)!.body;
-  return fullLockRadiusM(kerb, wheelbaseM, trackFrontM);
+  return fullLockRadiusM(Metres(kerb), wheelbaseM, trackFrontM);
 }
 
-const CASES: Readonly<Record<string, () => TightTurnCase>> = {
+const CASES: Readonly<Partial<Record<BodyCarId, () => TightTurnCase>>> = {
   'luaz-969m': () => ({ radiusM: tightestRadiusM('luaz-969m')!, fullLock: true, speedKmh: 6 }),
   'toyota-land-cruiser-100': () => ({ radiusM: 6, fullLock: false, speedKmh: 8 }),
 };
 
-export function tightTurnOf(carId: string): TightTurnCase {
+export function tightTurnOf(carId: BodyCarId): TightTurnCase {
   const make = CASES[carId];
   if (!make) throw new Error(`${carId} has no tight turn`);
   return make();

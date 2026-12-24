@@ -16,6 +16,7 @@ import type { WheelGround } from '../drivetrain/diff-rig.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { mapValue } from '../engine/torque-map.ts';
+import { CrankRpm, type FrictionCoefficient, type Metres, type MetricHp, Seconds } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type RoadSurfaceId } from '../vehicle/surface.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
@@ -44,12 +45,12 @@ export function centreRange(centre: SplitCentre, split: number): readonly [numbe
 }
 
 /** The car of the bound: its record with the visitor's masses, on a road that may differ under its axles. */
-export function splitCar(car: CarRecord, powerHp: number, mass: Pick<DrivelineSetup, 'frontShare' | 'cgHeightM'>, road: SplitRoad): LaunchCar {
+export function splitCar(car: CarRecord, powerHp: MetricHp, mass: Pick<DrivelineSetup, 'frontShare' | 'cgHeightM'>, road: SplitRoad): LaunchCar {
   const [front, rear] = SPLIT_ROADS[road];
   const own = launchCarOf(car, powerHp, { surface: front, massKg: drivingMassKg(car), frontShare: mass.frontShare, cgHeightM: mass.cgHeightM, splitFront: 0.5 });
   if (front === rear) return own;
   const share = SURFACE_MU[rear] / SURFACE_MU[front];
-  return { ...own, peakMuRear: (fz) => own.peakMu(fz) * share };
+  return { ...own, peakMuRear: (fz) => (own.peakMu(fz) * share) as FrictionCoefficient };
 }
 
 /** Front shares the curve is computed at: hundredths, from rear drive to front drive. @source drivetrains/numerics */
@@ -77,9 +78,9 @@ export function splitCurve(car: LaunchCar): SplitCurve {
 export const curveG = (curve: SplitCurve, s: number): number => limitG(curve.car, tractionLimit(curve.car, s));
 
 /** The engine's held speed, rpm: twice the pages', so that on a dry road the tyres come to their limit before the car has caught up with the engine. @source drivetrains/split-scene */
-export const SPLIT_RPM = 4000;
+export const SPLIT_RPM = CrankRpm(4000);
 /** The longest run, s. @source drivetrains/split-scene */
-export const RUN_S = 3;
+export const RUN_S = Seconds(3);
 /** What the clutch lets in over what the tyres hold with the centre that stands there, as far as the engine has it. @source drivetrains/split-scene */
 const OVER = 1.05;
 /** @source drivetrains/numerics */
@@ -123,7 +124,7 @@ export class SplitRun {
   private g = 0;
   private top: SplitResult | null = null;
 
-  constructor(records: DrivelineRecords, stock: { cgHeightM: number; levels: CentreLevels | null; powerHp: number }) {
+  constructor(records: DrivelineRecords, stock: { cgHeightM: Metres; levels: CentreLevels | null; powerHp: MetricHp }) {
     this.car = records.car;
     this.powerHp = stock.powerHp;
     this.flow = new TwoAxleFlow(records, stock);
@@ -157,7 +158,7 @@ export class SplitRun {
     const { flow } = this;
     this.centreNow = centre;
     this.roadNow = road;
-    this.curveNow = splitCurve(splitCar(this.car, this.powerHp, setup, road));
+    this.curveNow = splitCurve(splitCar(this.car, this.powerHp as MetricHp, setup, road));
     const [front, rear] = SPLIT_ROADS[road] as readonly [WheelGround, WheelGround];
     const { four } = setup;
     const top = four!.car.levels?.levels ?? 0;
@@ -209,11 +210,11 @@ export class SplitRun {
   }
 
   /** Seconds since the start. */
-  get time(): number {
-    return this.t;
+  get time(): Seconds {
+    return this.t as Seconds;
   }
 
-  advance(seconds: number): void {
+  advance(seconds: Seconds): void {
     if (!this.isGoing) return;
     this.carryS += seconds;
     while (this.carryS >= SLICE_S - 1e-9 && !this.ended) {
@@ -224,7 +225,7 @@ export class SplitRun {
 
   private slice(): void {
     const { flow } = this;
-    flow.advance(SLICE_S);
+    flow.advance(SLICE_S as Seconds);
     this.t += SLICE_S;
     const r = flow.readings(this.now) as FourFlowReadings;
     const k = 1 - Math.exp(-SLICE_S / LAG_S);

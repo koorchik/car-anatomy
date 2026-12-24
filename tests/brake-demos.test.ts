@@ -559,5 +559,5 @@ function heatPage(id: BrakePageId): HeatPage {
 function pedalCar(id: BrakePageId): PedalCar {
   const car = carOf(id);
   const radii = tyreRadiiM(car);
-  return { ...brakeCarOf(car), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: tyreGrip(car, brakePage(id)!.balance!.tyre, 'dry').mu };
+  return { ...brakeCarOf(car), radii: { front: radii.front, rear: radii.rear }, mu: tyreGrip(car, brakePage(id)!.balance!.tyre, 'dry').mu };
 }

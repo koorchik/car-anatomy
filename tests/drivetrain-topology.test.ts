@@ -18,6 +18,8 @@ import { ZF8HP_GEARS } from '../src/data/gearboxes/zf-8hp.ts';
 import {
   DIFF, ENGINE_CARRIER, MG1, MG1_ROTOR, MG2, MG2_ROTOR, mg1StillOutput, powerSplitSpec, REDUCTION_CARRIER, RING, splitKinematics, type PowerSplitDesc,
 } from '../src/drivetrain/layouts/power-split.ts';
+import type { BodyCarId, CarId } from '../src/data/ids.ts';
+import { Degrees, Millimetres, RadPerS } from '../src/shared/units.ts';
 
 const e30Record = gearboxById('manual-rwd')!;
 const e30 = buildGearbox(gearboxSpec(e30Record));
@@ -27,7 +29,7 @@ const civic = buildGearbox(gearboxSpec(civicRecord));
 const p992Record = gearboxById('manual-transaxle/porsche-911-carrera-t-992')!;
 const p992 = buildGearbox(gearboxSpec(p992Record));
 /** The gearbox a car's own Driveline names (src/data/drivelines.ts). */
-const drivelineGearbox = (id: string): string | undefined => {
+const drivelineGearbox = (id: BodyCarId): string | undefined => {
   const power = drivelineById(id)?.power;
   return power && 'gearbox' in power ? power.gearbox : undefined;
 };
@@ -47,7 +49,7 @@ describe('catalogue', () => {
     // A power-split car has no clutch and so no DriveCar: its hybrid record names the box instead (stage K15b); a
     // four-wheel-drive car's AWD record does (stage K16a), or its Driveline where an AWD record cannot describe it (V4b, V4d).
     for (const record of ALL_GEARBOXES.filter((g) => g.car !== null)) {
-      expect(DRIVE_CARS[record.car!]?.gearbox ?? hybridCarById(record.car!)?.gearbox ?? awdCarById(record.car!)?.gearbox ?? drivelineGearbox(record.car!), record.id).toBe(record.id);
+      expect(DRIVE_CARS[record.car! as CarId]?.gearbox ?? hybridCarById(record.car!)?.gearbox ?? awdCarById(record.car!)?.gearbox ?? drivelineGearbox(record.car!), record.id).toBe(record.id);
     }
   });
 
@@ -62,7 +64,7 @@ describe('inertia', () => {
   it('a gear turns as the steel ring from its bore to its reference circle: ½·m·(r² + r_b²)', () => {
     const spec = gearboxSpec(e30Record);
     const g = spec.gears[0]!;
-    const withFace = (faceWidth: number): GearboxSpec => ({ ...spec, gears: [{ ...g, bore: 20, faceWidth }, ...spec.gears.slice(1)] });
+    const withFace = (faceWidth: number): GearboxSpec => ({ ...spec, gears: [{ ...g, bore: Millimetres(20), faceWidth: Millimetres(faceWidth) }, ...spec.gears.slice(1)] });
     const [narrow, wide] = [buildGearbox(withFace(g.faceWidth)), buildGearbox(withFace(2 * g.faceWidth))];
     const at = narrow.members.indexOf(g.member);
     const r = (g.module * g.teeth) / Math.cos((g.helix * Math.PI) / 180) / 2000;
@@ -321,20 +323,20 @@ describe('transaxle descriptions that cannot be built are refused', () => {
   const desc = civicRecord.layout.desc as TransaxleDesc;
   it('a reverse idler too short to reach both gears', () => {
     // 17 teeth at 2 mm: 34 mm to the idler from either shaft, 68 mm in all for shafts 80 mm apart.
-    expect(() => transaxleSpec({ ...desc, reverse: { ...desc.reverse, teeth: [17, 17, 17], module: 2 } })).toThrow(/idler/);
+    expect(() => transaxleSpec({ ...desc, reverse: { ...desc.reverse, teeth: [17, 17, 17], module: Millimetres(2) } })).toThrow(/idler/);
   });
 
   it('a crown wheel and pinion with a face wider than a third of their cone distance', () => {
     const d992 = p992Record.layout.desc as TransaxleDesc;
     if (d992.final.kind !== 'bevel') throw new Error('the 911 has a crown wheel and pinion');
     // 9/32 at 6.5 mm: cone distance hypot(29.25, 104) = 108.0 mm, so 36 mm is past a third.
-    expect(() => transaxleSpec({ ...d992, final: { ...d992.final, faceWidth: 37 } })).toThrow(/third/);
-    expect(() => transaxleSpec({ ...d992, final: { ...d992.final, faceWidth: 36 } })).not.toThrow();
+    expect(() => transaxleSpec({ ...d992, final: { ...d992.final, faceWidth: Millimetres(37) } })).toThrow(/third/);
+    expect(() => transaxleSpec({ ...d992, final: { ...d992.final, faceWidth: Millimetres(36) } })).not.toThrow();
   });
 
   it('a bevel gear on parallel axes', () => {
     const spec = gearboxSpec(civicRecord);
-    const broken: GearboxSpec = { ...spec, gears: spec.gears.map((g) => (g.id === 'final-ring' ? { ...g, cone: 70 } : g)) };
+    const broken: GearboxSpec = { ...spec, gears: spec.gears.map((g) => (g.id === 'final-ring' ? { ...g, cone: Degrees(70) } : g)) };
     expect(() => buildGearbox(broken)).toThrow(/bevel/);
   });
 });
@@ -351,14 +353,14 @@ describe('shared gear', () => {
       expect(Math.abs(idler.shift)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(other.shift)).toBeLessThanOrEqual(0.5);
       const shiftSum = idler.shift + other.shift;
-      expect(centreDistance(idler.module, idler.teeth, other.teeth, Math.abs(idler.helix), idler.pressureAngle, shiftSum)).toBeCloseTo(mesh.axisDistance, 9);
-      expect(shiftSumForCentre(mesh.axisDistance, idler.module, idler.teeth, other.teeth, Math.abs(idler.helix), idler.pressureAngle)).toBeCloseTo(shiftSum, 9);
+      expect(centreDistance(idler.module, idler.teeth, other.teeth, Degrees(Math.abs(idler.helix)), idler.pressureAngle, shiftSum)).toBeCloseTo(mesh.axisDistance, 9);
+      expect(shiftSumForCentre(mesh.axisDistance, idler.module, idler.teeth, other.teeth, Degrees(Math.abs(idler.helix)), idler.pressureAngle)).toBeCloseTo(shiftSum, 9);
     }
   });
 
   it('data whose axes do not fit the teeth is refused', () => {
     const base = gearboxSpec(e30Record);
-    const spec: GearboxSpec = { ...base, axes: base.axes.map((a) => (a.id === 'idler' ? { ...a, x: a.x + 0.5 } : a)) };
+    const spec: GearboxSpec = { ...base, axes: base.axes.map((a) => (a.id === 'idler' ? { ...a, x: Millimetres(a.x + 0.5) } : a)) };
     expect(() => buildGearbox(spec)).toThrow(/axes are/);
   });
 });
@@ -416,7 +418,7 @@ describe('ZF 8HP: four planetary sets, five elements', () => {
     const record = gearboxById(id)!;
     return { record, box: buildGearbox(gearboxSpec(record)), desc: record.layout.desc as PlanetaryDesc };
   };
-  const all = ['automatic', 'zf-8hp45', 'zf-8hp70', 'zf-8hp50'].map(zf);
+  const all = (['automatic', 'zf-8hp45', 'zf-8hp70', 'zf-8hp50'] as const).map(zf);
   const hp51 = all[0]!.box;
   const elements = ['A', 'B', 'C', 'D', 'E'];
   const combos = (k: number, from = 0): string[][] =>
@@ -537,7 +539,7 @@ describe('ZF 8HP: four planetary sets, five elements', () => {
     const set = all[0]!.desc.sets[0]!;
     const box = buildGearbox(planetarySpec({
       ...all[0]!.desc, sets: [set], couplings: [], input: 'S1', output: 'R1',
-      elements: [{ id: 'X', kind: 'brake', a: 'C1', b: null, pack: { z: 0, rIn: 1, rOut: 2, plates: 1 } }],
+      elements: [{ id: 'X', kind: 'brake', a: 'C1', b: null, pack: { z: Millimetres(0), rIn: Millimetres(1), rOut: Millimetres(2), plates: 1 } }],
       gears: [{ name: 'R', closed: ['X'] }],
     }));
     expect(stateByName(box, 'R').ratio!).toBeCloseTo(-set.ring / set.sun, 12);
@@ -568,7 +570,7 @@ describe('Toyota P410: the Prius power-split box', () => {
     // Toyota's differential ratio, 3.267, is the same figure cut after three places.
     expect(Math.abs(k.ring - record.published.finalDrive!)).toBeLessThan(0.001);
     // MG1 stands where the ring turns (30 + 78)/78 times the engine: research §12's example of 2000 and 3000 rpm.
-    expect(mg1StillOutput(k, 1) * k.ring).toBeCloseTo(108 / 78, 12);
+    expect(mg1StillOutput(k, RadPerS(1)) * k.ring).toBeCloseTo(108 / 78, 12);
     expect(speed(MG1_ROTOR, 2000, 3000 / k.ring)).toBeCloseTo((108 * 2000 - 78 * 3000) / 30, 9);
     expect((108 * 2000 - 78 * 3000) / 30).toBe(-600);
   });

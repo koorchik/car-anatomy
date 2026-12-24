@@ -12,10 +12,13 @@
 //   - a damper preset or ζ becomes coefficients by the OptimumG baseline at the corner's ride frequency;
 //   - pressure changes only the tyre's vertical stiffness.
 
+import {
+  BarGauge, Degrees, G, Hertz, Metres, Newtons, NewtonSecondsPerMetre, NewtonsPerMetre, NewtonsPerMm, RAD_PER_DEG, type Kilograms,
+} from '../shared/units.ts';
 import type { AxleSpec, CornerLinkage, CornerSpec, DamperSpec, Vec3 } from './spec.ts';
 import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
-import { coilCompression, coilForce, bumpStopForce, dampingFromZeta, G } from './forces.ts';
+import { coilCompression, coilForce, bumpStopForce, dampingFromZeta } from './forces.ts';
 import { patchLengthM } from '../vehicle/patch-length.ts';
 import { tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
 import { sizedVertical } from '../vehicle/tyre-rating.ts';
@@ -28,23 +31,23 @@ export const DAMPER_PRESETS: Record<DamperPreset, number> = { worn: 0.08, comfor
 
 export interface CornerSetup {
   /** Spring rate along the spring, N/mm. */
-  springNmm: number;
+  springNmm: NewtonsPerMm;
   /** The corner's own damper, a preset, or a damping ratio ζ at the wheel. */
   damper: 'factory' | DamperPreset | number;
   /** Body height over the corner relative to design, m, positive up. */
-  rideHeightM: number;
+  rideHeightM: Metres;
   /**
    * Static camber at rest relative to the body, degrees, negative when the top leans in, set with the strut top mount;
    * or 'factory': the top mount stays where the drawing has it, so the camber at rest is the curve's at the static point.
    */
-  camberDeg: 'factory' | number;
+  camberDeg: 'factory' | Degrees;
   /**
    * Static toe of this wheel at rest, degrees, positive toe-in, set with the tie rod; or 'factory': the toe the drawn
    * hardware gives at this ride height (the rod as drawn, re-set only when a camber change would drag the toe along).
    */
-  toeDeg: 'factory' | number;
+  toeDeg: 'factory' | Degrees;
   /** Cold gauge tyre pressure, bar. */
-  pressureBar: number;
+  pressureBar: BarGauge;
 }
 
 /** Limits of the panel controls (choices of the page, not facts about cars). @source suspension/corner-setup */
@@ -66,17 +69,17 @@ const clamp = (v: number, [lo, hi]: readonly [number, number], fallback: number)
  * the fixed top would quietly run such a car on a softer spring than its own.
  * @source suspension/corner-setup
  */
-export function springRangeNmm(factoryNmm: number): readonly [number, number] {
+export function springRangeNmm(factoryNmm: NewtonsPerMm): readonly [NewtonsPerMm, NewtonsPerMm] {
   const [lo, hi] = SETUP_RANGES.springNmm;
-  return Number.isFinite(factoryNmm) && factoryNmm * 1.5 > hi ? [lo, Math.ceil((factoryNmm * 1.5) / 10) * 10] : [lo, hi];
+  return Number.isFinite(factoryNmm) && factoryNmm * 1.5 > hi ? [NewtonsPerMm(lo), NewtonsPerMm(Math.ceil((factoryNmm * 1.5) / 10) * 10)] : [NewtonsPerMm(lo), NewtonsPerMm(hi)];
 }
 
 /** The corner as it left the factory: its spring and damper, design height, the alignment as drawn, nominal pressure. */
 export function factorySetup(corner: CornerSpec): CornerSetup {
   return {
-    springNmm: corner.axle.spring.rate / 1000,
+    springNmm: NewtonsPerMm(corner.axle.spring.rate / 1000),
     damper: 'factory',
-    rideHeightM: 0,
+    rideHeightM: Metres(0),
     camberDeg: 'factory',
     toeDeg: 'factory',
     pressureBar: tyreVertical(corner.tyre).nominalBar,
@@ -84,8 +87,8 @@ export function factorySetup(corner: CornerSpec): CornerSetup {
 }
 
 /** An alignment angle from a link: a finite number inside the range, or the factory alignment. */
-const angle = (v: unknown, range: readonly [number, number]): 'factory' | number =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(range[1], Math.max(range[0], v)) : 'factory';
+const angle = (v: unknown, range: readonly [number, number]): 'factory' | Degrees =>
+  typeof v === 'number' && Number.isFinite(v) ? Degrees(Math.min(range[1], Math.max(range[0], v))) : 'factory';
 
 /** A setup with every field finite and inside SETUP_RANGES, the spring inside springRangeNmm (a link from elsewhere may carry anything).
  *  @source suspension/corner-setup */
@@ -98,12 +101,12 @@ export function clampSetup(setup: CornerSetup, factory: CornerSetup): CornerSetu
         ? clamp(d, SETUP_RANGES.zeta, 0.25)
         : factory.damper;
   return {
-    springNmm: clamp(setup.springNmm, springRangeNmm(factory.springNmm), factory.springNmm),
+    springNmm: NewtonsPerMm(clamp(setup.springNmm, springRangeNmm(factory.springNmm), factory.springNmm)),
     damper,
-    rideHeightM: clamp(setup.rideHeightM, SETUP_RANGES.rideHeightM, 0),
+    rideHeightM: Metres(clamp(setup.rideHeightM, SETUP_RANGES.rideHeightM, 0)),
     camberDeg: angle(setup.camberDeg, SETUP_RANGES.camberDeg),
     toeDeg: angle(setup.toeDeg, SETUP_RANGES.toeDeg),
-    pressureBar: clamp(setup.pressureBar, SETUP_RANGES.pressureBar, factory.pressureBar),
+    pressureBar: BarGauge(clamp(setup.pressureBar, SETUP_RANGES.pressureBar, factory.pressureBar)),
   };
 }
 
@@ -113,70 +116,68 @@ export interface ResolvedCorner {
   /** Tables of the corner with the alignment of the setup. Its spec carries the top shift and the tie-rod length. */
   axle: Axle;
   /** Lateral shift of the strut top mount, m (negative inboard, which gives negative camber). */
-  topShiftM: number;
+  topShiftM: Metres;
   /** Tie-rod length that gives the toe, m, and its change from the drawing. */
-  tieRodM: number;
-  tieRodChangeM: number;
+  tieRodM: Metres;
+  tieRodChangeM: Metres;
   /** Whether the strut top mount was moved for a camber asked for, and the tie rod for a toe (asked for, or held while
    *  the camber changes). A layout without the adjuster (no strut, no tie rod or toe link) keeps its hardware as drawn. */
   camberSet: boolean;
   toeSet: boolean;
   /** Travel at rest, m: −rideHeight. */
-  staticTravelM: number;
+  staticTravelM: Metres;
   /** The table at rest. */
   atRest: CornerSample;
-  sprungKg: number;
-  unsprungKg: number;
+  sprungKg: Kilograms;
+  unsprungKg: Kilograms;
   spring: {
-    rate: number;
-    rate2: number;
-    fromM: number;
+    rate: NewtonsPerMetre;
+    rate2: NewtonsPerMetre;
+    fromM: Metres;
     /** Free length that holds the car at the chosen height, perch included, m. */
-    freeM: number;
+    freeM: Metres;
     /** How far the lower seat moved up from where it holds the car at design height, m. */
-    perchM: number;
+    perchM: Metres;
     /** Force along the spring at rest, N. */
-    staticN: number;
+    staticN: Newtons;
   };
   damper: DamperSpec;
   /** Damping ratio at the wheel this damper gives (the preset's, or the factory one's by the same baseline). */
   zeta: number;
   bumpStop: {
     /** Damper length where the stop touches, m (fixed on the damper rod, so lowering eats into it). */
-    contactM: number;
+    contactM: Metres;
     /** Wheel travel from rest to where the stop touches, on the table the quarter car reads, m. */
-    travelM: number;
-    lengthM: number;
-    rate: number;
+    travelM: Metres;
+    lengthM: Metres;
+    rate: NewtonsPerMetre;
   };
   /** Damper length where it tops out (full droop of the corner as drawn), m. A stop of the bump-stop law catches the
    *  wheel there. Like the bump stop it is hardware: lowering and camber plates do not move it. */
-  topOutM: number;
+  topOutM: Metres;
   tyre: {
-    kt: number;
-    ct: number;
-    freeRadiusM: number;
+    kt: NewtonsPerMetre;
+    ct: NewtonSecondsPerMetre;
+    freeRadiusM: Metres;
     /** Section width and rim radius of the corner's own tyre size, or the tyre file's when it names none: for drawing, m. */
-    widthM: number;
-    rimRadiusM: number;
+    widthM: Metres;
+    rimRadiusM: Metres;
     /** Deflection and contact patch length at rest, m. */
-    staticDeflM: number;
-    patchM: number;
+    staticDeflM: Metres;
+    patchM: Metres;
   };
   /** Wheel centre height above the road at rest, and the body's height relative to design, m. */
-  wheelCentreZM: number;
-  bodyStaticM: number;
+  wheelCentreZM: Metres;
+  bodyStaticM: Metres;
   /** Stiffness at the wheel at rest (spring through the varying motion ratio, preload term included), N/m. */
-  wheelRate: number;
+  wheelRate: NewtonsPerMetre;
   /** In series with the tyre, N/m. */
-  rideRate: number;
-  bodyHz: number;
-  hopHz: number;
+  rideRate: NewtonsPerMetre;
+  bodyHz: Hertz;
+  hopHz: Hertz;
   /** Damping at the wheel below the knee, compression and rebound, N·s/m. */
-  wheelDamping: { compression: number; rebound: number };
+  wheelDamping: { compression: NewtonSecondsPerMetre; rebound: NewtonSecondsPerMetre };
 }
-
-const DEG = Math.PI / 180;
 
 /** Damper lengths at bump-stop contact and at top-out of each corner as drawn, kept per spec: they are hardware, so no
  *  setup changes them, and finding them takes the drawn corner's whole table (wherever the damper sits). */
@@ -187,9 +188,9 @@ function damperStops(spec: AxleSpec): { contactM: number; topOutM: number } {
   if (!stops) {
     const drawn = new Axle(spec);
     const s = newCornerSample();
-    drawn.measureAt(0, s);
+    drawn.measureAt(Metres(0), s);
     const contactM = s.damperLen - spec.bumpStop.gapM;
-    drawn.measureAt(-spec.travel.droopM, s);
+    drawn.measureAt(Metres(-spec.travel.droopM), s);
     stops = { contactM, topOutM: s.damperLen };
     drawnStops.set(spec, stops);
   }
@@ -199,13 +200,13 @@ function damperStops(spec: AxleSpec): { contactM: number; topOutM: number } {
 /** Travel in [from, to] where the damper is `len` long (it shortens in bump), by bisection on the table; the nearer
  *  end when it never gets there. */
 function travelAtDamperLength(axle: Axle, len: number, from: number, to: number): number {
-  if (axle.value('damperLen', from) <= len) return from;
-  if (axle.value('damperLen', to) >= len) return to;
+  if (axle.value('damperLen', Metres(from)) <= len) return from;
+  if (axle.value('damperLen', Metres(to)) >= len) return to;
   let lo = from;
   let hi = to;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    if (axle.value('damperLen', mid) > len) lo = mid;
+    if (axle.value('damperLen', Metres(mid)) > len) lo = mid;
     else hi = mid;
   }
   return (lo + hi) / 2;
@@ -241,13 +242,13 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
     const res = solver.solve(pose, q0, 0, 40);
     if (!res.ok) throw new Error(`The corner does not assemble with this setup: ${res.worst}`);
     solver.direction(pose, spec.spinAxis, spin);
-    return [-Math.atan2(spin[2], Math.hypot(spin[0], spin[1])), Math.atan2(spin[0], spin[1])];
+    return [-Math.atan2(spin[2]!, Math.hypot(spin[0]!, spin[1]!)), Math.atan2(spin[0]!, spin[1]!)];
   };
   // The factory alignment at this ride height: the angles the hardware as drawn gives at rest.
   const [camber0, toe0] = camberSet || toeSet ? angles(0, tieRodDesign) : [0, 0];
   const want: [number, number] = [
-    setup.camberDeg === 'factory' ? camber0 : setup.camberDeg * DEG,
-    setup.toeDeg === 'factory' ? toe0 : setup.toeDeg * DEG,
+    setup.camberDeg === 'factory' ? camber0 : setup.camberDeg * RAD_PER_DEG,
+    setup.toeDeg === 'factory' ? toe0 : setup.toeDeg * RAD_PER_DEG,
   ];
   let err = 0;
   for (let it = 0; it <= 12 && (camberSet || toeSet); it++) {
@@ -269,20 +270,20 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
     shiftY -= (d * ec - b * et) / det;
     tie -= (a * et - cc * ec) / det;
   }
-  if (err > 1e-8) throw new Error(`The corner cannot reach this camber and toe: off by ${(err / DEG).toFixed(4)}°`);
+  if (err > 1e-8) throw new Error(`The corner cannot reach this camber and toe: off by ${(err / RAD_PER_DEG).toFixed(4)}°`);
   const topShift: Vec3 = [0, shiftY, 0];
   const tieIndex = tieRow - 2 * spec.linkage.wishbones.length;
   const linkage: CornerLinkage = {
     ...spec.linkage,
-    rods: spec.linkage.rods.map((r, i) => (toeSet && i === tieIndex ? { ...r, lengthM: tie } : r)),
+    rods: spec.linkage.rods.map((r, i) => (toeSet && i === tieIndex ? { ...r, lengthM: Metres(tie) } : r)),
   };
   if (strut) linkage.strut = { ...strut, topShift };
   const axle = new Axle({ ...spec, linkage });
 
   const atRest = newCornerSample();
-  axle.sample('left', q0, 0, atRest);
+  axle.sample('left', Metres(q0), Metres(0), atRest);
   const design = newCornerSample();
-  axle.sample('left', 0, 0, design);
+  axle.sample('left', Metres(0), Metres(0), design);
 
   // Tyre at rest.
   const tyreData = sizedVertical(corner.tyre, corner.tyreSize);
@@ -295,7 +296,7 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
   const bodyStaticM = wheelCentreZM - spec.wheelCentre[2] - q0;
 
   // Stops on the damper.
-  const bumpAtRest = bumpStopForce(contactM - atRest.damperLen, spec.bumpStop.rate, spec.bumpStop.lengthM);
+  const bumpAtRest = bumpStopForce(Metres(contactM - atRest.damperLen), spec.bumpStop.rate, spec.bumpStop.lengthM);
   const bumpEnd = axle.table.travel0 + (axle.table.n - 1) * axle.table.step;
   const travelToStop = travelAtDamperLength(axle, contactM, q0, bumpEnd) - q0;
 
@@ -305,14 +306,14 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
   const rate2 = prog ? rate * (prog.rate / spec.spring.rate) : rate;
   const fromM = prog ? prog.fromM : Infinity;
   const staticN = Math.max(0, (ms * G - bumpAtRest * atRest.mrDamper) / atRest.mrSpring);
-  const freeM = atRest.springLen + coilCompression(staticN, rate, rate2, fromM);
+  const freeM = atRest.springLen + coilCompression(Newtons(staticN), NewtonsPerMetre(rate), NewtonsPerMetre(rate2), fromM);
   const designN = (ms * G) / design.mrSpring;
-  const perchM = freeM - (design.springLen + coilCompression(designN, rate, rate2, fromM));
+  const perchM = freeM - (design.springLen + coilCompression(Newtons(designN), NewtonsPerMetre(rate), NewtonsPerMetre(rate2), fromM));
 
   // Stiffness at the wheel by a central difference of the support force (spring only, at rest).
   const eps = 0.0005;
   const support = (q: number): number =>
-    coilForce(rate, freeM, axle.value('springLen', q), rate2, fromM) * axle.value('mrSpring', q);
+    coilForce(NewtonsPerMetre(rate), Metres(freeM), axle.value('springLen', Metres(q)), NewtonsPerMetre(rate2), fromM) * axle.value('mrSpring', Metres(q));
   const wheelRate = (support(q0 + eps) - support(q0 - eps)) / (2 * eps);
   const rideRate = (wheelRate * kt) / (wheelRate + kt);
   const bodyHz = Math.sqrt(rideRate / ms) / (2 * Math.PI);
@@ -329,42 +330,42 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
     zeta = slope / (4 * Math.PI * bodyHz * ms);
   } else {
     zeta = typeof setup.damper === 'number' ? setup.damper : DAMPER_PRESETS[setup.damper];
-    damper = { ...spec.damper, ...dampingFromZeta(zeta, bodyHz, ms, mrD) };
+    damper = { ...spec.damper, ...dampingFromZeta(zeta, Hertz(bodyHz), ms, mrD) };
   }
 
   return {
     corner,
     setup,
     axle,
-    topShiftM: shiftY,
-    tieRodM: tie,
-    tieRodChangeM: tie - tieRodDesign,
+    topShiftM: Metres(shiftY),
+    tieRodM: Metres(tie),
+    tieRodChangeM: Metres(tie - tieRodDesign),
     camberSet,
     toeSet,
-    staticTravelM: q0,
+    staticTravelM: Metres(q0),
     atRest,
     sprungKg: ms,
     unsprungKg: mu,
-    spring: { rate, rate2, fromM, freeM, perchM, staticN },
+    spring: { rate: NewtonsPerMetre(rate), rate2: NewtonsPerMetre(rate2), fromM: Metres(fromM), freeM: Metres(freeM), perchM: Metres(perchM), staticN: Newtons(staticN) },
     damper,
     zeta,
-    bumpStop: { contactM, travelM: travelToStop, lengthM: spec.bumpStop.lengthM, rate: spec.bumpStop.rate },
-    topOutM,
+    bumpStop: { contactM: Metres(contactM), travelM: Metres(travelToStop), lengthM: spec.bumpStop.lengthM, rate: spec.bumpStop.rate },
+    topOutM: Metres(topOutM),
     tyre: {
       kt,
       ct: tyreData.ctNsm,
       freeRadiusM,
-      widthM: corner.tyreSize ? corner.tyreSize.widthMm / 1000 : tyreData.widthM,
-      rimRadiusM: corner.tyreSize ? (corner.tyreSize.rimIn * 0.0254) / 2 : tyreData.rimRadiusM,
-      staticDeflM,
-      patchM: patchLengthM(freeRadiusM, staticDeflM),
+      widthM: Metres(corner.tyreSize ? corner.tyreSize.widthMm / 1000 : tyreData.widthM),
+      rimRadiusM: Metres(corner.tyreSize ? (corner.tyreSize.rimIn * 0.0254) / 2 : tyreData.rimRadiusM),
+      staticDeflM: Metres(staticDeflM),
+      patchM: Metres(patchLengthM(freeRadiusM, staticDeflM)),
     },
-    wheelCentreZM,
-    bodyStaticM,
-    wheelRate,
-    rideRate,
-    bodyHz,
-    hopHz,
-    wheelDamping: { compression: damper.compression * mrD * mrD, rebound: damper.rebound * mrD * mrD },
+    wheelCentreZM: Metres(wheelCentreZM),
+    bodyStaticM: Metres(bodyStaticM),
+    wheelRate: NewtonsPerMetre(wheelRate),
+    rideRate: NewtonsPerMetre(rideRate),
+    bodyHz: Hertz(bodyHz),
+    hopHz: Hertz(hopHz),
+    wheelDamping: { compression: NewtonSecondsPerMetre(damper.compression * mrD * mrD), rebound: NewtonSecondsPerMetre(damper.rebound * mrD * mrD) },
   };
 }

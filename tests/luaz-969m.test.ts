@@ -16,6 +16,7 @@ import { DIFF_LOCK, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.
 import { finalRatio, speedRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import type { DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { buildGearbox, stateByName } from '../src/drivetrain/topology.ts';
+import { MetresPerS, Seconds } from '../src/shared/units.ts';
 import { drivenTyreRadiusM } from '../src/vehicle/car.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -118,7 +119,7 @@ describe('the driveline', () => {
   });
 
   it('reaches its top speed in fourth just under the engine\'s peak', () => {
-    const best = awdBestWheelForce(ad, 85 / 3.6)!;
+    const best = awdBestWheelForce(ad, MetresPerS(85 / 3.6))!;
     expect(best.gear.name).toBe('4');
     const rpm = ((85 / 3.6 / ad.radius[FL]!) * overallRatio(ad, '4') * 30) / Math.PI;
     expect(rpm).toBeGreaterThan(3700);
@@ -126,7 +127,7 @@ describe('the driveline', () => {
   });
 
   it('runs through its four gears on the front axle alone', () => {
-    const run = awdDynamicRun(ad, { maxS: 40 });
+    const run = awdDynamicRun(ad, { maxS: Seconds(40) });
     expect(run.zeroTo100S).toBeNull();
     expect(run.gear).toBe('4');
     expect(run.endKmh).toBeGreaterThan(75);

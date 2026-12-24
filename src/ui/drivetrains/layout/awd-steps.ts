@@ -26,12 +26,13 @@ import { G } from '../../../vehicle/constants.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { RL } from '../../../vehicle/wheel-bus.ts';
 import { splitLabel } from '../words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { MetresPerS, type NewtonMetres, RPM_PER_RAD_S } from '../../../shared/units.ts';
 
 /** A live reading: a value that rounds to zero shows as 0, not as "-0,00" from a car settling back and forth. */
 const num = (v: number, digits = 0): string =>
   (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const pct = (grade: number): string => num(100 * grade, 1);
-const RPM = 30 / Math.PI;
 
 export const STI = 'subaru-wrx-sti-va';
 export const LAND_CRUISER = 'toyota-land-cruiser-100';
@@ -58,7 +59,7 @@ export const LEVEL_SPUN_MS = 1;
 export const FRONT_SPIN_MS = 0.1;
 
 export interface AwdDemoScene {
-  car: string;
+  car: BodyCarId;
   mode: CentreMode;
   openAxles?: boolean;
   grounds: [AwdGround, AwdGround, AwdGround, AwdGround];
@@ -229,7 +230,7 @@ export function awdDemo(f: AwdDemoFacts): AwdDemoStep[] {
         return t('Авто {state}: {kmh} км/год. Передні колеса буксують на {rpm} об/хв, задні тягнуть лише {rear} Н.', {
           state: motion(rig),
           kmh: num(Math.abs(rig.v * 3.6), 2),
-          rpm: num(Math.abs(rig.omega[0] * RPM)),
+          rpm: num(Math.abs(rig.omega[0] * RPM_PER_RAD_S)),
           rear: num(rear(rig)),
         });
       },
@@ -546,7 +547,7 @@ export function grYarisFacts(gr: AwdDrive, tyre: Shoe = 'weather'): GrYarisFacts
 
 /** How the captions name a car whose rear axle hangs on a coupling, and whose axles they mean. */
 interface CouplingCar {
-  readonly car: string;
+  readonly car: BodyCarId;
   readonly name: string;
   readonly maker: string;
   readonly whose: () => string;
@@ -607,7 +608,7 @@ export interface LuazFacts {
 export function luazFacts(ad: AwdDrive): LuazFacts {
   const [first, creeper] = [ad.gears[0]!, ad.crawler!];
   const overall = [first, creeper].map((g) => overallRatio(ad, g.name)) as [number, number];
-  const forceN = [first, creeper].map((g, i) => awdWheelForceN(ad, g, (AWD_RIG_RPM / RPM / overall[i]!) * primaryRadius(ad))!) as [number, number];
+  const forceN = [first, creeper].map((g, i): number => awdWheelForceN(ad, g, MetresPerS((AWD_RIG_RPM / RPM_PER_RAD_S / overall[i]!) * primaryRadius(ad)))!) as [number, number];
   const { roadLoad } = longitudinalSpec(ad.car);
   const hubRatio = ad.rear.hubRatio!;
   return {
@@ -680,10 +681,10 @@ export function luazSteps(f: LuazFacts): AwdDemoStep[] {
 }
 
 /** Builds a car's drive as made, by its id. */
-type Build = (car: string) => AwdDrive;
+type Build = (car: BodyCarId) => AwdDrive;
 
 /** The steps of a page's scene on the car it shows, its own unless a variant is named, 'On ice' on tyres of a type or shod for the weather; empty for a page or a scene that has none. */
-export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build, tyre: Shoe = 'weather', car?: string): AwdDemoStep[] {
+export function stepsOf(page: DriveLayoutId, scene: SceneId, build: Build, tyre: Shoe = 'weather', car?: BodyCarId): AwdDemoStep[] {
   if (car === Q5_8R && scene === 'ice') return q5Steps(selfLockingFacts(build(Q5_8R), tyre));
   if (car === Q5_FY && scene === 'ice') return grYarisSteps(grYarisFacts(build(Q5_FY), tyre), Q5_FY);
   const demo = (): AwdDemoStep[] => awdDemo(awdDemoFacts(build(STI), build(LAND_CRUISER), scene === 'ice' ? tyre : 'weather'));
@@ -703,7 +704,7 @@ export function applyAwdScene(rig: AwdRig, scene: AwdDemoScene, tyre: Shoe = 'we
   rig.setGrade(scene.grade);
   rig.setGear(scene.gear ?? null);
   rig.setRearLock(scene.rearLock ?? false);
-  rig.setInput(scene.engineTorque ? mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM) : null);
+  rig.setInput((scene.engineTorque ? mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM) : null) as NewtonMetres | null);
   rig.restart();
   if (rig.hasLowRange) rig.setRange(scene.range ?? 'high');
   rig.setBrakeControl(scene.edl ? EDL : null);

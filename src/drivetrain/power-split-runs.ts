@@ -6,6 +6,7 @@ import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
+import { type CrankRpm, KmPerH, type MetresPerS, type Rpm, Seconds } from '../shared/units.ts';
 import { HybridLoad, type HybridReadings } from '../vehicle/hybrid-load.ts';
 import { LINE_SHARE } from './control/ths.ts';
 import { hybridLoadSpec, type PowerSplitDrive } from './power-split-car.ts';
@@ -16,7 +17,7 @@ export interface HybridRig {
   crank: LoadedCrank<HybridReadings>;
   load: HybridLoad;
   /** Step, s: the drivetrain's stable step, at most 1 ms. */
-  dt: number;
+  dt: Seconds;
 }
 
 /** The car switched on and standing, the engine stopped: nothing cranks it, the control decides when it runs. */
@@ -28,11 +29,11 @@ export function hybridRig(pd: PowerSplitDrive, o: { soc?: number; cap?: boolean 
   const sim = new EngineSim(synthConfig(buildEngine(pd.engine)).sim);
   const crank = new LoadedCrank<HybridReadings>(pd.map, load);
   sim.attach(crank);
-  return { pd, sim, crank, load, dt: Math.min(0.001, spec.maxStepS) };
+  return { pd, sim, crank, load, dt: Seconds(Math.min(0.001, spec.maxStepS)) };
 }
 
 /** Steps the rig for `seconds`; `each` sees it after every step and may stop it by returning true. */
-export function runRig(r: HybridRig, seconds: number, each?: (r: HybridRig) => boolean | void): void {
+export function runRig(r: HybridRig, seconds: Seconds, each?: (r: HybridRig) => boolean | void): void {
   const steps = Math.round(seconds / r.dt);
   for (let i = 0; i < steps; i++) {
     r.sim.step(r.dt);
@@ -42,20 +43,20 @@ export function runRig(r: HybridRig, seconds: number, each?: (r: HybridRig) => b
 
 export interface HybridRunResult {
   /** Time to 100 km/h, s; null if not reached. */
-  zeroTo100S: number | null;
+  zeroTo100S: Seconds | null;
   /** When the engine first ran, s; null if it never did. */
-  engineRunsS: number | null;
+  engineRunsS: Seconds | null;
   /** Road speed at the end, km/h, and how much it still rose over the last 10 s. */
-  endKmh: number;
-  driftKmh: number;
+  endKmh: KmPerH;
+  driftKmh: KmPerH;
   /** Speed every second, km/h. */
-  kmh: number[];
+  kmh: KmPerH[];
 }
 
 /** Floors the pedal from rest for `seconds` and records the run. `cap: false` lifts the limited top speed. @source gearboxes/runs-from-rest */
-export function hybridRun(pd: PowerSplitDrive, o: { cap?: boolean; seconds?: number; observe?: (r: HybridRig) => void } = {}): HybridRunResult {
+export function hybridRun(pd: PowerSplitDrive, o: { cap?: boolean; seconds?: Seconds; observe?: (r: HybridRig) => void } = {}): HybridRunResult {
   const r = hybridRig(pd, { cap: o.cap ?? true });
-  const seconds = o.seconds ?? 20;
+  const seconds = o.seconds ?? Seconds(20);
   r.load.control.pedal = 1;
   let t = 0;
   let zeroTo100S: number | null = null;
@@ -74,7 +75,7 @@ export function hybridRun(pd: PowerSplitDrive, o: { cap?: boolean; seconds?: num
     v0 = v;
   });
   const end = r.load.chassis.v;
-  return { zeroTo100S, engineRunsS, endKmh: end * 3.6, driftKmh: (end - before) * 3.6, kmh };
+  return { zeroTo100S, engineRunsS, endKmh: KmPerH(end * 3.6), driftKmh: KmPerH((end - before) * 3.6), kmh: kmh as KmPerH[] };
 }
 
 /**
@@ -83,7 +84,7 @@ export function hybridRun(pd: PowerSplitDrive, o: { cap?: boolean; seconds?: num
  * not get there in `seconds`.
  * @source gearboxes/runs-from-rest
  */
-export function mg1Crossing(pd: PowerSplitDrive, rpm: number, seconds = 90): { speed: number; ringRpm: number } | null {
+export function mg1Crossing(pd: PowerSplitDrive, rpm: CrankRpm, seconds = 90): { speed: MetresPerS; ringRpm: Rpm } | null {
   const r = hybridRig(pd, { cap: false });
   const c = r.load.control;
   c.holdOmega = (rpm * Math.PI) / 30;
@@ -94,7 +95,7 @@ export function mg1Crossing(pd: PowerSplitDrive, rpm: number, seconds = 90): { s
   let last = Number.NaN;
   let lastV = 0;
   let lastRing = 0;
-  runRig(r, seconds, () => {
+  runRig(r, Seconds(seconds), () => {
     const s = r.load.vehicle.solver;
     const w1 = s.memberSpeed(c.spec.mg1);
     const ring = (s.memberSpeed(out) * pd.kin.ring * 30) / Math.PI;
@@ -115,4 +116,4 @@ export function mg1Crossing(pd: PowerSplitDrive, rpm: number, seconds = 90): { s
 }
 
 /** The road speed, m/s, where MG1 changes direction with the engine held at `rpm` (mg1Crossing), or null. */
-export const mg1CrossingOnRoad = (pd: PowerSplitDrive, rpm: number): number | null => mg1Crossing(pd, rpm)?.speed ?? null;
+export const mg1CrossingOnRoad = (pd: PowerSplitDrive, rpm: CrankRpm): MetresPerS | null => mg1Crossing(pd, rpm)?.speed ?? null;

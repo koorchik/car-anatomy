@@ -5,7 +5,7 @@
 // designer) has no record to transfer weight with and laps as a point mass (L1); the page says which.
 
 import { lapAwdDrive, lapCarDrive } from '../data/car-drive.ts';
-import { CARS } from '../data/cars.ts';
+import { carById } from '../data/cars.ts';
 import type { Design, PublishedFigures } from '../designer/design.ts';
 import { awdSteadyTopSpeed } from '../drivetrain/awd-figures.ts';
 import { awdPowertrain, drivetrainPowertrain } from '../drivetrain/powertrain.ts';
@@ -14,7 +14,7 @@ import type { CarDrive } from '../drivetrain/car-model.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
-import { Litres } from '../shared/units.ts';
+import type { CrankRpm, Litres, MetresPerS, Newtons } from '../shared/units.ts';
 import type { WellPlace } from '../systems/sump.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -43,7 +43,7 @@ const laps = new Map<string, LapTrace>();
  */
 export function lapPowertrain(design: Design, published: PublishedFigures | null, car: VehicleSpec, perf: Pick<Performance, 'points'> = evaluate({ ...design, factory: null })): Powertrain {
   const torque = lapTorqueCurve(perf.points, published);
-  const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800);
+  const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800) as CrankRpm;
   const drive = car.carId ? lapCarDrive(car.carId) : null;
   const own = { torqueAt: torque.at, idleRpm, redlineRpm: design.rpmLimit, tyreRadiusM: car.tyreRadiusM };
   if (drive) return drivetrainPowertrain(drive, own);
@@ -51,7 +51,7 @@ export function lapPowertrain(design: Design, published: PublishedFigures | null
   if (four) return awdPowertrain(four, own);
   return idealGearbox({
     torqueAt: torque.at,
-    idleRpm,
+    idleRpm: idleRpm,
     redlineRpm: design.rpmLimit,
     gears: DRIVELINE.gears,
     spread: DRIVELINE.spread,
@@ -65,7 +65,7 @@ export function lapPowertrain(design: Design, published: PublishedFigures | null
  * The level of the lap this car gets: the canonical one for a car with a record, the point lap (L1) for the generic car
  * (an engine outside the page's cars), which has no centre of mass, wheelbase or tracks to transfer weight with.
  */
-export const lapLevelOf = (car: VehicleSpec): LapLevel => (car.carId && CARS[car.carId] ? CANONICAL_LAP_LEVEL : 'L1');
+export const lapLevelOf = (car: VehicleSpec): LapLevel => (car.carId && carById(car.carId) ? CANONICAL_LAP_LEVEL : 'L1');
 
 /** @source lubrication/numerics */
 function cachedLap(level: LapLevel, design: Design, published: PublishedFigures | null, car: VehicleSpec, tyre: TyreId): LapTrace {
@@ -74,7 +74,7 @@ function cachedLap(level: LapLevel, design: Design, published: PublishedFigures 
   const hit = laps.get(key);
   if (hit) return hit;
   const pt = lapPowertrain(design, published, car);
-  const record = level === 'L2' && car.carId ? CARS[car.carId] : undefined;
+  const record = level === 'L2' && car.carId ? carById(car.carId) : undefined;
   const lap = record ? transferLap(testTrack(), car, TYRES[tyre], pt, gripChassisFor(record, TYRES[tyre])) : simulateLap(testTrack(), car, TYRES[tyre], pt);
   if (laps.size > 24) laps.clear();
   laps.set(key, lap);
@@ -110,10 +110,10 @@ export interface LapGearbox {
 
 /** Top speed of this powertrain in this car on the level: where its best drive meets the road load, m/s. @source lubrication/top-speed */
 export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear: number } {
-  const out: DriveSample = { forceN: 0, rpm: 0, gear: 1 };
+  const out: DriveSample = { forceN: 0 as Newtons, rpm: 0 as CrankRpm, gear: 1 };
   const surplus = (v: number): number => {
-    pt.maxDrive(v, out);
-    return out.forceN - dragForce(car, v);
+    pt.maxDrive(v as MetresPerS, out);
+    return out.forceN - dragForce(car, v as MetresPerS);
   };
   let lo = 5;
   let hi = 150;
@@ -122,7 +122,7 @@ export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear
     if (surplus(mid) > 0) lo = mid;
     else hi = mid;
   }
-  pt.maxDrive(lo, out);
+  pt.maxDrive(lo as MetresPerS, out);
   return { v: lo, gear: out.gear };
 }
 
@@ -190,7 +190,7 @@ export const systemsWith = (systems: SystemsSpec, choice: OilChoice, car: Vehicl
 });
 
 export function setupFor(engine: Engine, systems: SystemsSpec, car: VehicleSpec, choice: OilChoice): LubeSetup {
-  return lubeSetup(engine, systemsWith(systems, choice, car), car.mount, { oilDeltaL: Litres(choice.oilDeltaL), accumulator: choice.accumulator, place: choice.place });
+  return lubeSetup(engine, systemsWith(systems, choice, car), car.mount, { oilDeltaL: choice.oilDeltaL as Litres, accumulator: choice.accumulator, place: choice.place });
 }
 
 export function oilRun(engine: Engine, systems: SystemsSpec, car: VehicleSpec, trace: LapTrace, choice: OilChoice): LubeRun {

@@ -4,13 +4,12 @@
 // liners, valves, cams and the crank's sweep; tests/systems-routes.test.ts checks every catalogue engine.
 
 import * as THREE from 'three';
-import { DEG, type Engine } from '../../engine/kinematics.ts';
+import { type Engine } from '../../engine/kinematics.ts';
 import type { SystemsSpec } from '../../engine/systems-spec.ts';
+import { RAD_PER_DEG, SCENE_PER_MM } from '../../shared/units.ts';
 import type { SumpLayout } from './sump-layout.ts';
 import type { PistonAnchors } from './anchors.ts';
 import { addRoute, bankPoint, emptyPlan, insideWithMargin, toBank, type LayerPlan } from './route.ts';
-
-const MM = 0.01;
 
 /** Main gallery, drilling and line sizes, in bores. */
 export const OIL_SIZES = { gallery: 0.035, drilling: 0.022, suction: 0.05, line: 0.025, drain: 0.04 };
@@ -42,10 +41,10 @@ export function galleryPoint(a: PistonAnchors): THREE.Vector2 {
     const hi = Math.max(a.banks[0]!.alpha, a.banks[1]!.alpha);
     const floor = a.section
       .filter((p) => p.length() < a.deck * 0.95)
-      .map((p) => ({ p, angle: Math.atan2(p.x, p.y) / DEG }))
+      .map((p) => ({ p, angle: Math.atan2(p.x, p.y) / RAD_PER_DEG }))
       .filter(({ angle }) => angle > lo + 1 && angle < hi - 1)
       .sort((x, y) => x.p.length() - y.p.length())[0]?.p;
-    const mid = ((lo + hi) / 2) * DEG;
+    const mid = ((lo + hi) / 2) * RAD_PER_DEG;
     dir = floor ? floor.clone().normalize() : new THREE.Vector2(Math.sin(mid), Math.cos(mid));
     radius = Math.min(0.9 * rc, (floor?.length() ?? rc) - 0.06 * b);
   } else {
@@ -56,7 +55,7 @@ export function galleryPoint(a: PistonAnchors): THREE.Vector2 {
   const fits = (r: number, d: THREE.Vector2): boolean => r >= sweep && insideWithMargin(d.x * r, d.y * r, margin, a.section);
   // Nearest radius along this direction that fits; if none, turn the direction a little at a time.
   for (let turn = 0; turn <= 24; turn++) {
-    const angle = (turn % 2 ? 1 : -1) * Math.ceil(turn / 2) * 4 * DEG;
+    const angle = (turn % 2 ? 1 : -1) * Math.ceil(turn / 2) * 4 * RAD_PER_DEG;
     const d = dir.clone().rotateAround(new THREE.Vector2(), angle);
     for (let step = 0; step < 200; step++) {
       for (const r of [radius - step * 0.01 * b, radius + step * 0.01 * b]) if (fits(r, d)) return d.multiplyScalar(r);
@@ -68,12 +67,12 @@ export function galleryPoint(a: PistonAnchors): THREE.Vector2 {
 /** Main bearing positions along Z: before the first throw, between each pair and after the last. */
 export function mainBearingZ(engine: Engine, a: PistonAnchors): number[] {
   const b = a.bore;
-  const web = engine.rodWidth * MM * 0.58;
+  const web = engine.rodWidth * SCENE_PER_MM * 0.58;
   const throws = [...engine.throws].sort((p, q) => q.z - p.z);
-  const zs = [throws[0]!.z * MM + (throws[0]!.length * MM) / 2 + web + 0.08 * b];
-  for (let i = 1; i < throws.length; i++) zs.push(((throws[i - 1]!.z + throws[i]!.z) / 2) * MM);
+  const zs = [throws[0]!.z * SCENE_PER_MM + (throws[0]!.length * SCENE_PER_MM) / 2 + web + 0.08 * b];
+  for (let i = 1; i < throws.length; i++) zs.push(((throws[i - 1]!.z + throws[i]!.z) / 2) * SCENE_PER_MM);
   const last = throws[throws.length - 1]!;
-  zs.push(last.z * MM - (last.length * MM) / 2 - web - 0.08 * b);
+  zs.push(last.z * SCENE_PER_MM - (last.length * SCENE_PER_MM) / 2 - web - 0.08 * b);
   return zs;
 }
 
@@ -186,11 +185,11 @@ export function oilPlan(engine: Engine, systems: SystemsSpec, a: PistonAnchors, 
   const sortedThrows = [...engine.throws].sort((p, q) => q.z - p.z);
   sortedThrows.forEach((t, i) => {
     const zMain = mains[i]!;
-    const angle = t.angle * DEG;
+    const angle = t.angle * RAD_PER_DEG;
     addRoute(plan, {
       part: 'crank-drilling',
       channel: 'crank',
-      points: [v(0, 0, zMain), v(a.crankR * Math.sin(angle), a.crankR * Math.cos(angle), t.z * MM)],
+      points: [v(0, 0, zMain), v(a.crankR * Math.sin(angle), a.crankR * Math.cos(angle), t.z * SCENE_PER_MM)],
       radius: dr * 0.9,
       space: 'crank',
       overlay: true,

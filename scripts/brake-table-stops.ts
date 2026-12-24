@@ -10,9 +10,10 @@ import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
 import { SURFACE_IDS, SURFACE_PLOUGH } from '../src/vehicle/surface.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 import { WHEELS } from '../src/vehicle/wheel-bus.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 /** The tyre the road tests of each car were nearest to. */
-const CARS: ReadonlyArray<readonly [string, TyreId]> = [
+const CARS: ReadonlyArray<readonly [BodyCarId, TyreId]> = [
   ['porsche-718-cayman-gt4', 'semi'],
   ['bmw-m3-e30', 'street'],
   ['tesla-model-3-lr-awd', 'street'],

@@ -27,13 +27,15 @@ import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import { drivelineKey } from '../src/scene/driveline/plan-key.ts';
 import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan.ts';
 import { PACKS, STAGE_ROWS, stageLead, stagePlan, vectoringClutches } from '../src/scene/driveline/vectoring-plan.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
+import { Degrees, Millimetres, NewtonMetres, Radians, Seconds } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const TWIN: TwinClutchDef = { kind: 'twin-clutch', overspeed: 0.018, maxNm: 1500, lagS: 0.06 };
-const SPORT: SuperpositionDef = { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 };
+const TWIN: TwinClutchDef = { kind: 'twin-clutch', overspeed: 0.018, maxNm: NewtonMetres(1500), lagS: Seconds(0.06) };
+const SPORT: SuperpositionDef = { kind: 'superposition', ratio: 0.1, maxDeltaNm: NewtonMetres(1800) };
 const YARIS = 'toyota-gr-yaris';
 const STI = 'subaru-wrx-sti-va';
 const CRUISER = 'toyota-land-cruiser-100';
@@ -78,8 +80,8 @@ const sideOf = (model: DrivelineModel, mesh: THREE.Mesh): -1 | 1 => {
 function posed(diffCase: number, left: number, right: number): DrivelineFrame {
   const frame = newDrivelineFrame();
   const rear = frame.angles.axles[1]!;
-  rear.diffCase = diffCase;
-  rear.sides = [left, right];
+  rear.diffCase = Radians(diffCase);
+  rear.sides = [Radians(left), Radians(right)];
   return frame;
 }
 
@@ -126,7 +128,7 @@ describe.each(CASES)('%s on %s', (unit, id) => {
 
   it('has a card for every part, and shows its own unit', () => {
     const cards = { ...DRIVELINE_PARTS, ...BODY_PARTS };
-    for (const mesh of meshesOf(model)) expect(cards[String(mesh.userData.part)], String(mesh.userData.part)).toBeDefined();
+    for (const mesh of meshesOf(model)) expect(partIn(cards, String(mesh.userData.part)), String(mesh.userData.part)).toBeDefined();
     expect(model.axleDevices()[1]).toBe(DEVICES[unit].kind);
     expect(meshesOf(model, 'side-clutch')).toHaveLength(4);
     const parts = unit === 'twin' ? ['overdrive-crown', 'overdrive-pinion', 'twin-drum', 'twin-unit', 'clutch-piston'] : ['stage-sun', 'stage-ring', 'stage-drum', 'sport-diff', 'clutch-piston'];
@@ -251,7 +253,7 @@ describe('a twin-clutch axle', () => {
     expect(shaft[1]).toBeGreaterThan(rear[0]);
     const high = meshesOf(model, 'range-high')[0]!;
     const frame = newDrivelineFrame();
-    frame.angles.rangeHigh = 0.4;
+    frame.angles.rangeHigh = Radians(0.4);
     model.update(newDrivelineFrame());
     const before = high.getWorldQuaternion(new THREE.Quaternion());
     model.update(frame);
@@ -296,7 +298,7 @@ describe('a superposition stage', () => {
 
   /** Vertices of a gear's teeth that stand deeper than `tolerance` mm in the other's, each gear read off its drawn mesh. */
   function fouled(probe: THREE.Mesh, other: THREE.Mesh, teeth: number, internal: boolean, tolerance = 0.02): number {
-    const gear = gearGeometry({ teeth, module: stage.module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: STAGE_ROWS.face, ...(internal ? { internal: true } : {}) }, 0.03 * stage.module);
+    const gear = gearGeometry({ teeth, module: Millimetres(stage.module), helix: Degrees(0), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(STAGE_ROWS.face), ...(internal ? { internal: true } : {}) }, 0.03 * stage.module);
     model.group.updateMatrixWorld(true);
     const into = other.matrixWorld.clone().invert().multiply(probe.matrixWorld);
     const p = probe.geometry.getAttribute('position');
@@ -305,7 +307,7 @@ describe('a superposition stage', () => {
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(into).multiplyScalar(100);
       // The ring's own rim lies outside every tooth it could foul.
-      if (Math.abs(v.z) < STAGE_ROWS.face && penetration(gear, { x: 0, y: 0 }, 0, v.x, v.y) > tolerance) count++;
+      if (Math.abs(v.z) < STAGE_ROWS.face && penetration(gear, { x: 0, y: 0 }, Radians(0), Millimetres(v.x), Millimetres(v.y)) > tolerance) count++;
     }
     return count;
   }
@@ -349,8 +351,8 @@ describe('the key a page rebuilds the model by', () => {
   });
 
   it('stands while only a clutch’s capacity, its lag or the car’s mass changes', () => {
-    expect(key(YARIS, { ...TWIN, maxNm: 900, lagS: 0.2 })).toBe(key(YARIS, TWIN));
-    expect(key(YARIS, { ...SPORT, maxDeltaNm: 900 })).toBe(key(YARIS, SPORT));
+    expect(key(YARIS, { ...TWIN, maxNm: NewtonMetres(900), lagS: Seconds(0.2) })).toBe(key(YARIS, TWIN));
+    expect(key(YARIS, { ...SPORT, maxDeltaNm: NewtonMetres(900) })).toBe(key(YARIS, SPORT));
     const own = inputs(YARIS, TWIN);
     const heavier = { ...own, car: { ...own.car, body: { ...own.car.body, massKg: 2000 } } };
     expect(drivelineKey(heavier)).toBe(drivelineKey(own));

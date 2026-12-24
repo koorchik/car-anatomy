@@ -17,10 +17,9 @@
 
 import { centreDistance, helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { DCT_SHAFT_R, type DctClutchDesc, type DctFinalDesc, type DctSleeveDesc, type DctSpeed } from '../drivetrain/layouts/dct.ts';
+import { Degrees, Millimetres, Newtons, RAD_PER_DEG } from '../shared/units.ts';
 import type { GearboxDesign } from './design.ts';
 import { unshiftedMinTeeth, type PickedPair } from './teeth.ts';
-
-const DEG = Math.PI / 180;
 
 /**
  * Directions of the two output shafts, degrees clockwise from +Y seen from the front (the PDK record's) [estimate].
@@ -47,7 +46,7 @@ const TRANSFER_MODULE = { min: 2.5, max: 4 };
 
 /** The output shafts' axes, mm. */
 export function dctOutputAxes(centreMm: number): Array<{ x: number; y: number }> {
-  return DCT_OUTPUT_DEG.map((deg) => ({ x: centreMm * Math.sin(deg * DEG), y: centreMm * Math.cos(deg * DEG) }));
+  return DCT_OUTPUT_DEG.map((deg) => ({ x: centreMm * Math.sin(deg * RAD_PER_DEG), y: centreMm * Math.cos(deg * RAD_PER_DEG) }));
 }
 
 /** Sleeves and the order along the shafts for n forward speeds (6–8). @source gearboxes/designer-layout */
@@ -81,10 +80,10 @@ export function dctSleeves(n: number): { sleeves: DctSleeveDesc[]; stack: Array<
 export function dctClutches(d: Pick<GearboxDesign, 'clutchMm' | 'clampN'>): { odd: DctClutchDesc; even: DctClutchDesc } {
   const r1 = d.clutchMm / 2;
   const r2 = 0.76 * r1;
-  return { odd: { rIn: 0.77 * r1, rOut: r1, faces: 8, clampN: d.clampN }, even: { rIn: 0.74 * r2, rOut: r2, faces: 10, clampN: d.clampN } };
+  return { odd: { rIn: Millimetres(0.77 * r1), rOut: Millimetres(r1), faces: 8, clampN: Newtons(d.clampN) }, even: { rIn: Millimetres(0.74 * r2), rOut: Millimetres(r2), faces: 10, clampN: Newtons(d.clampN) } };
 }
 
-const tip = (teeth: number, module: number, helix: number, shift: number): number => (module * teeth) / (2 * Math.cos(helix * DEG)) + module * (1 + shift);
+const tip = (teeth: number, module: number, helix: number, shift: number): number => (module * teeth) / (2 * Math.cos(helix * RAD_PER_DEG)) + module * (1 + shift);
 
 /** Where an axis lies at distance d1 from p and d2 from q, on `side` of the line from p to q (layouts/dct.ts). */
 function axisFromTwo(p: { x: number; y: number }, d1: number, q: { x: number; y: number }, d2: number, side: 1 | -1): { x: number; y: number } | null {
@@ -125,7 +124,7 @@ export function pickDctReverse(d: Pick<GearboxDesign, 'reverseRatio' | 'centreMm
   const alpha = d.pressureAngle;
   const [z1, zL] = first.teeth;
   const m1 = first.module;
-  const beta = helixForCentre(a, m1, z1, zL, alpha, first.shift[0] + first.shift[1]);
+  const beta = helixForCentre(Millimetres(a), Millimetres(m1), z1, zL, Degrees(alpha), first.shift[0] + first.shift[1]);
   const m = d.lowModule;
   const [out0, out1] = dctOutputAxes(a);
   const loose1Tip = tip(zL, m1, beta, first.shift[1]);
@@ -136,7 +135,7 @@ export function pickDctReverse(d: Pick<GearboxDesign, 'reverseRatio' | 'centreMm
   if (Number.isFinite(beta)) {
     for (let zA = minA; zA <= 80; zA++) {
       const tipA = tip(zA, m1, beta, 0);
-      const dA = centreDistance(m1, z1, zA, beta, alpha, first.shift[0]);
+      const dA = centreDistance(Millimetres(m1), z1, zA, beta, Degrees(alpha), first.shift[0]);
       for (let zB = minSpur; zB <= 60; zB++) {
         const want = (d.reverseRatio * z1 * zB) / zA;
         for (const zR of [Math.floor(want), Math.ceil(want)]) {
@@ -148,7 +147,7 @@ export function pickDctReverse(d: Pick<GearboxDesign, 'reverseRatio' | 'centreMm
           const tipR = tip(zR, m, 0, 0);
           // The loose reverse gear clears the input shaft and the other output shaft.
           if (tipR + SHAFT_CLEAR > a || tipR + SHAFT_CLEAR > between) continue;
-          const dB = centreDistance(m, zB, zR, 0, alpha);
+          const dB = centreDistance(Millimetres(m), zB, zR, Degrees(0), Degrees(alpha));
           const rev = axisFromTwo({ x: 0, y: 0 }, dA, out1!, dB, REVERSE_SIDE);
           if (!rev) continue;
           const toOut0 = Math.hypot(rev.x - out0!.x, rev.y - out0!.y);
@@ -175,8 +174,8 @@ export { REVERSE_OUTPUT, REVERSE_SIDE };
 /** The constant pair of a rear-drive final drive: equal gears whose centre distance is about the outputs' own. @source gearboxes/designer-layout */
 export function dctTransfer(d: Pick<GearboxDesign, 'centreMm' | 'mainModule' | 'helix'>, faceWidth: number): NonNullable<Extract<DctFinalDesc, { kind: 'bevel' }>['transfer']> {
   const module = Math.min(TRANSFER_MODULE.max, Math.max(TRANSFER_MODULE.min, d.mainModule));
-  const teeth = Math.max(17, Math.round((d.centreMm * Math.cos(d.helix * DEG)) / module));
-  return { teeth: [teeth, teeth], module, helix: d.helix, faceWidth, side: 1 };
+  const teeth = Math.max(17, Math.round((d.centreMm * Math.cos(d.helix * RAD_PER_DEG)) / module));
+  return { teeth: [teeth, teeth], module: Millimetres(module), helix: Degrees(d.helix), faceWidth: Millimetres(faceWidth), side: 1 };
 }
 
 /**
@@ -187,7 +186,7 @@ export function dctHelicalFits(centreMm: number, module: number, pinion: number,
   const [out0, out1] = dctOutputAxes(centreMm);
   const pinionTip = tip(pinion, module, helix, 0);
   if (2 * pinionTip + TIP_CLEAR > Math.hypot(out1!.x - out0!.x, out1!.y - out0!.y) || pinionTip + SHAFT_CLEAR > centreMm) return false;
-  const df = centreDistance(module, pinion, ring, helix, pressureAngle);
+  const df = centreDistance(Millimetres(module), pinion, ring, Degrees(helix), Degrees(pressureAngle));
   const axis = axisFromTwo(out0!, df, out1!, df, 1);
   if (!axis) return false;
   return Math.hypot(axis.x, axis.y) >= tip(ring, module, helix, 0) + SHAFT_CLEAR;

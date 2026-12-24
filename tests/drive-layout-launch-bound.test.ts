@@ -17,8 +17,9 @@ import {
   type LaunchCar,
 } from '../src/drive-layout/launch-bound.ts';
 import { clampSetup, launchCarOf, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { FrictionCoefficient, G, Kilograms, Metres, MetresPerS, MetricHp, Newtons, Seconds, Watts } from '../src/shared/units.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 // docs/research/drivetrains.md §3.2: thrust over weight for front drive, rear drive, 50:50, 41:59 and s_f*.
 const TABLE: Record<string, { dry: number[]; snow: number[] }> = {
@@ -30,8 +31,8 @@ const TABLE: Record<string, { dry: number[]; snow: number[] }> = {
   'toyota-land-cruiser-100': { dry: [0.48, 0.53, 0.83, 0.95, 0.38], snow: [0.16, 0.14, 0.29, 0.24, 0.51] },
 };
 
-const carOf = (id: string, change: Partial<LaunchSetup> = {}): LaunchCar => launchCarOf(carById(id)!, layoutOfCar(id)!.powerHp, { ...factorySetup(carById(id)!), ...change });
-const own = (id: string) => (carById(id)!.drive === 'awd' ? 'split' : (carById(id)!.drive as 'fwd' | 'rwd'));
+const carOf = (id: BodyCarId, change: Partial<LaunchSetup> = {}): LaunchCar => launchCarOf(carById(id)!, MetricHp(layoutOfCar(id)!.powerHp), { ...factorySetup(carById(id)!), ...change });
+const own = (id: BodyCarId) => (carById(id)!.drive === 'awd' ? 'split' : (carById(id)!.drive as 'fwd' | 'rwd'));
 
 describe('the textbook bound', () => {
   it('gives the research table at one friction for every tyre', () => {
@@ -39,22 +40,22 @@ describe('the textbook bound', () => {
     for (const [id, row] of Object.entries(TABLE)) {
       const body = carById(id)!.body;
       // The research took one height, 0.52 m, for every car without a measurement of its own (drivetrains.md §3.2).
-      const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: body.cgKnown!.method === 'measured' ? body.cgHeightM : 0.52 };
+      const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: body.cgKnown!.method === 'measured' ? body.cgHeightM : Metres(0.52) };
       for (const [mu, want] of [
         [1, row.dry],
         [0.3, row.snow],
       ] as const) {
-        const got = [...[1, 0, 0.5, 0.41].map((s) => textbookLimitG(car, mu, s)), textbookIdealShare(car, mu)];
+        const got = [...[1, 0, 0.5, 0.41].map((s) => textbookLimitG(car, FrictionCoefficient(mu), s)), textbookIdealShare(car, FrictionCoefficient(mu))];
         got.forEach((g, i) => expect(Math.abs(g - want[i]!), `${id} μ=${mu} column ${i}: ${g}`).toBeLessThanOrEqual(0.01));
       }
     }
   });
 
   it('caps every drive at the friction coefficient, which only the ideal split reaches', () => {
-    const car = { frontShare: 0.5, wheelbaseM: 2.6, cgHeightM: 0.52 };
-    expect(textbookLimitG(car, 0.8, null)).toBeCloseTo(0.8, 12);
-    expect(textbookLimitG(car, 0.8, textbookIdealShare(car, 0.8))).toBeCloseTo(0.8, 12);
-    for (const s of [0, 0.2, 0.5, 0.8, 1]) expect(textbookLimitG(car, 0.8, s)).toBeLessThanOrEqual(0.8 + 1e-12);
+    const car = { frontShare: 0.5, wheelbaseM: Metres(2.6), cgHeightM: Metres(0.52) };
+    expect(textbookLimitG(car, FrictionCoefficient(0.8), null)).toBeCloseTo(0.8, 12);
+    expect(textbookLimitG(car, FrictionCoefficient(0.8), textbookIdealShare(car, FrictionCoefficient(0.8)))).toBeCloseTo(0.8, 12);
+    for (const s of [0, 0.2, 0.5, 0.8, 1]) expect(textbookLimitG(car, FrictionCoefficient(0.8), s)).toBeLessThanOrEqual(0.8 + 1e-12);
   });
 });
 
@@ -64,7 +65,7 @@ describe('the bound on the tyres of the model', () => {
       for (const surface of ROAD_SURFACE_IDS)
         for (const h of [0.4, 0.55, 0.9])
           for (const s of [null, 0, 0.1, 0.41, 0.5, 0.9, 1]) {
-            const limit = tractionLimit(carOf(id, { surface, cgHeightM: h }), s);
+            const limit = tractionLimit(carOf(id, { surface, cgHeightM: Metres(h) }), s);
             expect(limit.iterations, `${id} ${surface} h=${h} s=${s}`).toBeLessThan(20);
             expect(limit.thrustN).toBeGreaterThan(0);
           }
@@ -73,19 +74,19 @@ describe('the bound on the tyres of the model', () => {
   it('equals the closed form for a tyre whose friction does not fall with load', () => {
     for (const { car: id } of DRIVE_LAYOUTS) {
       const base = carOf(id);
-      const car: LaunchCar = { ...base, peakMu: () => 0.7 };
-      for (const s of [null, 0, 0.41, 0.5, 1]) expect(limitG(car, tractionLimit(car, s))).toBeCloseTo(textbookLimitG(car, 0.7, s), 9);
-      expect(idealFrontShare(car)).toBeCloseTo(textbookIdealShare(car, 0.7), 9);
+      const car: LaunchCar = { ...base, peakMu: () => FrictionCoefficient(0.7) };
+      for (const s of [null, 0, 0.41, 0.5, 1]) expect(limitG(car, tractionLimit(car, s))).toBeCloseTo(textbookLimitG(car, FrictionCoefficient(0.7), s), 9);
+      expect(idealFrontShare(car)).toBeCloseTo(textbookIdealShare(car, FrictionCoefficient(0.7)), 9);
     }
   });
 
   it('holds both axles exactly on their friction at the limit of the axle that stops it', () => {
     const car = carOf('porsche-718-cayman-gt4');
     const rear = tractionLimit(car, 0);
-    expect(rear.thrustN).toBeCloseTo(car.peakMu(rear.loadRN / 2) * rear.loadRN, 3);
+    expect(rear.thrustN).toBeCloseTo(car.peakMu(Newtons(rear.loadRN / 2)) * rear.loadRN, 3);
     expect(rear.loadFN + rear.loadRN).toBeCloseTo(car.massKg * G, 6);
     const ideal = tractionLimit(car, null);
-    expect(ideal.thrustN).toBeCloseTo(car.peakMu(ideal.loadFN / 2) * ideal.loadFN + car.peakMu(ideal.loadRN / 2) * ideal.loadRN, 3);
+    expect(ideal.thrustN).toBeCloseTo(car.peakMu(Newtons(ideal.loadFN / 2)) * ideal.loadFN + car.peakMu(Newtons(ideal.loadRN / 2)) * ideal.loadRN, 3);
   });
 
   it('gives the ideal drive the most, and a fixed split as much only at s_f*', () => {
@@ -106,7 +107,7 @@ describe('the bound on the tyres of the model', () => {
   });
 
   it('ends the lead of the all-wheel drive at v*_own, past v*_awd', () => {
-    for (const id of ['porsche-718-cayman-gt4', 'civic-type-r-fk8', 'porsche-911-carrera-t-992']) {
+    for (const id of ['porsche-718-cayman-gt4', 'civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const) {
       const car = carOf(id);
       const vOwn = powerCrossover(car, laneLimit(car, own(id), 0.5).thrustN);
       const vAwd = powerCrossover(car, laneLimit(car, 'ideal', 0.5).thrustN);
@@ -135,7 +136,7 @@ describe('the launch', () => {
   const car = carOf(id);
 
   it('covers a constant acceleration exactly', () => {
-    const plain: LaunchCar = { ...car, peakMu: () => 0.5, resistanceN: () => 0, wheelPowerW: 1e9 };
+    const plain: LaunchCar = { ...car, peakMu: () => FrictionCoefficient(0.5), resistanceN: () => Newtons(0), wheelPowerW: Watts(1e9) };
     const run = launch(plain, 'ideal', 0.5);
     const a = 0.5 * G;
     expect(run.toSpeedS!).toBeCloseTo(100 / 3.6 / a, 3);
@@ -153,11 +154,11 @@ describe('the launch', () => {
     for (const { car: each } of DRIVE_LAYOUTS)
       for (const surface of ROAD_SURFACE_IDS)
         for (const massKg of [800, 1600, 3000]) {
-          const c = carOf(each, { surface, massKg });
+          const c = carOf(each, { surface, massKg: Kilograms(massKg) });
           const v = 100 / 3.6;
           for (const lane of LAUNCH_LANES) {
             const run = launch(c, lane, 0.5);
-            const spare = Math.min(run.limit.thrustN, c.wheelPowerW / v) - c.resistanceN(v);
+            const spare = Math.min(run.limit.thrustN, c.wheelPowerW / v) - c.resistanceN(MetresPerS(v));
             expect(run.toSpeedS === null, `${each} ${surface} ${massKg} ${lane}`).toBe(spare <= 0);
             if (run.toSpeedS === null) never++;
           }
@@ -167,13 +168,13 @@ describe('the launch', () => {
 
   it('moves the load back by T·h/L and keeps the weight whole', () => {
     const run = launch(car, 'rwd', 0.5);
-    const at = launchAt(car, run, 0.5, 0.5, newLaunchMoment());
+    const at = launchAt(car, run, 0.5, Seconds(0.5), newLaunchMoment());
     expect(at.onLimit).toBe(true);
     expect(at.driveF).toBe(0);
     expect(at.driveR).toBeCloseTo(at.capR, 3);
     expect(at.loadF + at.loadR).toBeCloseTo(car.massKg * G, 6);
     expect(at.loadF).toBeCloseTo(car.frontShare * car.massKg * G - (at.driveR * car.cgHeightM) / car.wheelbaseM, 6);
-    const rest = launchAt(car, run, 0.5, -1, newLaunchMoment());
+    const rest = launchAt(car, run, 0.5, Seconds(-1), newLaunchMoment());
     expect(rest.v).toBe(0);
     expect(rest.loadF).toBeCloseTo(car.frontShare * car.massKg * G, 6);
   });
@@ -183,7 +184,7 @@ describe('the launch', () => {
     for (const lane of LAUNCH_LANES) {
       const run = launch(car, lane, 0.41);
       for (let s = 0; s < run.x.length * run.dt; s += 0.1) {
-        launchAt(car, run, 0.41, s, at);
+        launchAt(car, run, 0.41, Seconds(s), at);
         expect(at.driveF).toBeLessThanOrEqual(at.capF * (1 + 1e-6) + 1e-6);
         expect(at.driveR).toBeLessThanOrEqual(at.capR * (1 + 1e-6) + 1e-6);
       }
@@ -207,7 +208,7 @@ describe("the section's cars", () => {
   it('take a setup from an address only within its ranges', () => {
     const factory = factorySetup(carById('porsche-718-cayman-gt4')!);
     expect(clampSetup(factory, factory)).toEqual(factory);
-    const odd = clampSetup({ surface: 'mud' as never, massKg: Number.NaN, frontShare: 9, cgHeightM: -1, splitFront: 2 }, factory);
+    const odd = clampSetup({ surface: 'mud' as never, massKg: Kilograms(Number.NaN), frontShare: 9, cgHeightM: Metres(-1), splitFront: 2 }, factory);
     expect(odd).toEqual({ surface: 'dry', massKg: factory.massKg, frontShare: 0.7, cgHeightM: 0.35, splitFront: 1 });
   });
 });

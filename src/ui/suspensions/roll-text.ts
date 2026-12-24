@@ -6,10 +6,8 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { LOAD_SHARE } from '../../scene/palette.ts';
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 import { axleTransfer, type RollState } from '../../suspension/roll.ts';
-
-const G = 9.81;
-const DEG = 180 / Math.PI;
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 const signed = (v: number, digits: number): string => {
@@ -46,7 +44,7 @@ export function rollRows(s: RollState, f: RollFacts): RollRow[] {
   const share = f0 + f1 > 1 ? f0 / (f0 + f1) : Number.NaN;
   const rows: RollRow[] = [
     { id: 'ay', label: t('Бокове прискорення'), value: t('{value} g', { value: fmt(s.ay / G, 2) }) },
-    { id: 'roll', label: t('Крен кузова'), value: t('{deg}° ({grad}°/g)', { deg: fmt(Math.abs(s.roll) * DEG, 1), grad: fmt(f.gradient * G * DEG, 1) }) },
+    { id: 'roll', label: t('Крен кузова'), value: t('{deg}° ({grad}°/g)', { deg: fmt(Math.abs(s.roll) * DEG_PER_RAD, 1), grad: fmt(f.gradient * G * DEG_PER_RAD, 1) }) },
     { id: 'share', label: t('Перенесення спереду'), value: Number.isFinite(share) ? `${pct(share)} %` : '—' },
   ];
   f.axles.forEach((k, n) => {
@@ -56,7 +54,7 @@ export function rollRows(s: RollState, f: RollFacts): RollRow[] {
   });
   rows.push({ id: 'jack', label: t('Підйом кузова'), value: t('{value} мм', { value: signed(f.jackM * 1000, 1) }) });
   const k = f.axles[0]!;
-  rows.push({ id: 'camber', label: t('Розвал зовнішнього до дороги'), value: `${signed(s.camberRoad[2 * k + 1]! * DEG, 2)}°` });
+  rows.push({ id: 'camber', label: t('Розвал зовнішнього до дороги'), value: `${signed(s.camberRoad[2 * k + 1]! * DEG_PER_RAD, 2)}°` });
   for (const a of f.axles) {
     const inner = s.fz[2 * a]!;
     const outer = s.fz[2 * a + 1]!;
@@ -82,17 +80,17 @@ export interface UndersteerFacts {
 
 /** The model's line on the understeer and where it comes from (step 3). */
 export function understeerCaption(u: UndersteerFacts): string {
-  const now = fmt(u.now * DEG, 1);
-  const head = !u.changed || Math.abs(u.now - u.factory) * DEG < 0.05
+  const now = fmt(u.now * DEG_PER_RAD, 1);
+  const head = !u.changed || Math.abs(u.now - u.factory) * DEG_PER_RAD < 0.05
     ? t('Недостатня поворотність від самих шин і ваги {us}°/g: передня вісь бере {share} % перенесення ваги.', { us: now, share: pct(u.share) })
     : t('Недостатня поворотність від самих шин і ваги {us}°/g замість {us0}°/g із заводськими стабілізаторами: передня вісь бере {share} % перенесення замість {share0} %.', {
         us: now,
-        us0: fmt(u.factory * DEG, 1),
+        us0: fmt(u.factory * DEG_PER_RAD, 1),
         share: pct(u.share),
         share0: pct(u.factoryShare),
       });
   const why = t('Шина з більшим навантаженням тримає менше на кожен кілоньютон, тож вісь, яка бере більшу частку, потребує більшого кута відведення.');
-  const turn = u.changed && Math.abs(u.now - u.factory) * DEG >= 0.05
+  const turn = u.changed && Math.abs(u.now - u.factory) * DEG_PER_RAD >= 0.05
     ? u.now > u.factory
       ? ' ' + t('Авто охочіше йде прямо, ніж повертає.')
       : ' ' + t('Авто повертає охочіше, а задня вісь ближча до заносу.')
@@ -140,7 +138,7 @@ export function chryslerHtml(model: { heightMm: number; gradient: number }[]): s
       // Chrysler gives one range for all three heights.
       const measured = i === 0 ? `<td rowspan="${model.length}">${fmt(4.43, 2)}–${fmt(4.46, 2)}</td>` : '';
       const change = i === 0 ? '' : ` (${signed(((m.gradient - base) / base) * 100, 0)} %)`;
-      return `<tr><td>${fmt(m.heightMm, 0)}</td>${measured}<td>${fmt(m.gradient * G * DEG, 2)}${change}</td></tr>`;
+      return `<tr><td>${fmt(m.heightMm, 0)}</td>${measured}<td>${fmt(m.gradient * G * DEG_PER_RAD, 2)}${change}</td></tr>`;
     })
     .join('');
   return `<section class="susp-roll-article">

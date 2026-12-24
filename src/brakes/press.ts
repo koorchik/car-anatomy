@@ -10,7 +10,7 @@
 //
 // No DOM, no t(). solve allocates nothing: the frame calls it.
 
-import { G } from '../vehicle/constants.ts';
+import { G } from '../shared/units.ts';
 import { FL, FR, RL, RR, WHEELS } from '../vehicle/wheel-bus.ts';
 import { frontLoadShare, type AxleEnd, type BrakeCar } from './balance.ts';
 import { Hydraulics, newHydraulicState, noFaults, type HydraulicFaults, type HydraulicState } from './hydraulics.ts';

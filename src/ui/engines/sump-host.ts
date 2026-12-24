@@ -13,6 +13,7 @@ import { registerLoad } from '../../engine/load-registry.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { SystemLayer } from '../../scene/systems/layer.ts';
 import { t } from '../../i18n/t.ts';
+import { CrankRpm, RpmPerS } from '../../shared/units.ts';
 import { phoneLayout } from '../../shell/phone.ts';
 import type { StatusCard, TitleState } from '../../shell/section.ts';
 import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
@@ -111,7 +112,7 @@ export class SumpMode {
           drive.setLoad(lapTraceSpec(lap.map));
         }
         drive.setPedal(lap.throttle);
-        drive.loadCommand({ kind: 'lap-trace', action: 'follow', rpm: lap.rpm, rate: lap.rate, throttle: lap.throttle });
+        drive.loadCommand({ kind: 'lap-trace', action: 'follow', rpm: CrankRpm(lap.rpm), rate: RpmPerS(lap.rate), throttle: lap.throttle });
       },
       oilSupply(share) {
         s.features.systems.sim.oilSupply = share;
@@ -234,7 +235,7 @@ export class SumpMode {
       this.page?.leave();
       this.soundWanted = false;
       this.dropLapLoad();
-      s.drive.lock(time.mode === 'slow' ? s.slowRpm : null);
+      s.drive.lock((time.mode === 'slow' ? s.slowRpm : null) as CrankRpm | null);
       // The next engine is built with these; the explode slider comes back with its value (regions).
       view.set(this.viewBefore);
       this.regions(false);

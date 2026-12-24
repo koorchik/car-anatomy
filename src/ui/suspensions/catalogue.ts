@@ -2,8 +2,8 @@
 // SUSPENSION_PAGES, each with its own corner and the real cars that use it, and the cards of the table 'All suspensions'.
 // Comes with the section's chunk (registry.ts).
 
-import { CARS } from '../../data/cars.ts';
-import { CHASSIS_CARS } from '../../data/chassis.ts';
+import { carById } from '../../data/cars.ts';
+import { chassisCarById } from '../../data/chassis.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { SuspensionPageId } from '../../data/suspension-links.ts';
 import { t } from '../../i18n/t.ts';
@@ -54,7 +54,7 @@ function designStartOf(route: Route): string {
   const { page, car } = choiceOf(route.path);
   if (car) return car.link.car;
   const from = route.query.car ?? '';
-  const ends = Object.hasOwn(CARS, from) && Object.hasOwn(CHASSIS_CARS, from) ? CARS[from]!.suspension : null;
+  const ends = chassisCarById(from) ? carById(from)!.suspension : null;
   return ends?.front === page.id || ends?.rear === page.id ? from : page.id;
 }
 

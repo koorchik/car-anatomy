@@ -11,6 +11,8 @@
 // come with their stages and join this list. One tyre on a glass road is the tyres' own scene (#/tyres/<type>?s=patch).
 
 import { t } from '../../i18n/t.ts';
+import { oneOf } from '../../shared/parse.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 export type SceneId = 'bump' | 'road' | 'shaker' | 'travel' | 'roll' | 'pitch' | 'lap' | 'handling' | 'springs' | 'active' | 'axle' | 'steering';
 export const SCENES: readonly SceneId[] = ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'handling', 'springs', 'active', 'axle', 'steering'];
@@ -56,4 +58,4 @@ export const sceneLabel = (id: SceneId): string =>
 export const isRideScene = (id: SceneId): id is 'road' | 'shaker' => id === 'road' || id === 'shaker';
 
 /** The scene a route's `s=` names, or the default for anything else. */
-export const sceneOf = (query: Record<string, string>): SceneId => (SCENES.includes(query.s as SceneId) ? (query.s as SceneId) : DEFAULT_SCENE);
+export const sceneOf = (query: QueryText): SceneId => (oneOf(SCENES, query.s) ?? DEFAULT_SCENE);

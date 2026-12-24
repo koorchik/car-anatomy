@@ -7,6 +7,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { Metres, Radians } from '../../shared/units.ts';
 import { turnCentres } from '../../suspension/steering-rig.ts';
 import { carTurn } from '../../suspension/turning-circle.ts';
 
@@ -81,7 +82,7 @@ export class PlanView {
     const L = s.wheelbaseM;
     const ht = s.halfTrackM;
     const centres = turnCentres(s.left, s.right, L, ht);
-    const turn = carTurn(s.left, s.right, L, ht);
+    const turn = carTurn(Radians(s.left), Radians(s.right), Metres(L), Metres(ht));
     // The scale shows the car and, as the wheels turn, the turn centres (up to 7 m to the side): the same reach either
     // side, so the car stays in the middle and the scale changes smoothly through straight ahead.
     const nearest = Math.min(Math.abs(centres.left.y), Math.abs(centres.right.y), 7);

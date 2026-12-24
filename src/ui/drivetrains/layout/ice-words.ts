@@ -6,8 +6,8 @@ import { EDL_THRESHOLD } from '../../../drivetrain/control/brakes.ts';
 import { LATE_THRESHOLD, type IceFacts, type IceReadings, type IceStepId } from '../../../drive-layout/ice-rig.ts';
 import { t } from '../../../i18n/t.ts';
 import { num } from '../words.ts';
+import { KMH_PER_MPS } from '../../../shared/units.ts';
 
-const KMH = 3.6;
 /** Below this a brake torque or a difference of speeds is the tail of a control that let go. */
 const HOLDS_NM = 5;
 const ALIKE_RAD = 0.5;
@@ -43,8 +43,8 @@ export function iceCaptions(f: IceFacts): readonly IceCaption[] {
       text: t('Той самий підйом, але поріг {late} рад/с замість {th}. Після розгойдування колесо на льоду лишається саме на стільки попереду середнього, а авто їде {vLate} км/год замість {v}. Диск швидший, тож на кожен метр іде більше тепла.', {
         late: num(LATE_THRESHOLD),
         th: num(EDL_THRESHOLD),
-        vLate: num(KMH * f.settles(LATE_THRESHOLD), 1),
-        v: num(KMH * f.settles(EDL_THRESHOLD), 1),
+        vLate: num(KMH_PER_MPS * f.settles(LATE_THRESHOLD), 1),
+        v: num(KMH_PER_MPS * f.settles(EDL_THRESHOLD), 1),
       }),
     },
   ];
@@ -64,7 +64,7 @@ export function iceResult(step: IceStepId, r: IceReadings): string {
     const way = t('Шлях угору: з EDL {x} м, без EDL {px} м', { x: num(r.x, 1), px: num(r.plainX, 1) });
     return per === null ? way : `${way}. ${t('Гальмо: {per} кДж на метр', { per })}`;
   }
-  return per === null ? t('{v} км/год', { v: num(KMH * r.v, 1) }) : t('{v} км/год, {per} кДж на метр шляху', { v: num(KMH * r.v, 1), per });
+  return per === null ? t('{v} км/год', { v: num(KMH_PER_MPS * r.v, 1) }) : t('{v} км/год, {per} кДж на метр шляху', { v: num(KMH_PER_MPS * r.v, 1), per });
 }
 
 /** What the car does now, in a line under the button; `slides` names the driven wheels that spin. */

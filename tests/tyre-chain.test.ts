@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { carBodyById } from '../src/data/car-bodies.ts';
-import { BarGauge, Celsius, KmPerH, kmhToMps, Metres, Millimetres, mpsToKmh } from '../src/shared/units.ts';
+import { BarGauge, Celsius, Inches, kmhToMps, KmPerH, Metres, Millimetres, mpsToKmh } from '../src/shared/units.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
 import { chainOf, moved, type Chain, type ChainRun, type OnlyWhere } from '../src/tyres/chain.ts';
 import { surfaceShare } from '../src/tyres/grip.ts';
@@ -195,8 +195,8 @@ describe('the sizes a wheel may take', () => {
   it('end where the rim, the makers or the diameter end them, and say which', () => {
     expect(widthRange(FACTORY[0])).toEqual({ min: -40, max: 40, why: { min: 'rim', max: 'rim' } });
     expect(sizeAt(FACTORY[0], Millimetres(20))).toMatchObject({ widthMm: 265, aspect: 30, rimIn: 20 });
-    expect(widthRange({ widthMm: 345, aspect: 25, rimIn: 21 })).toMatchObject({ max: 20, why: { max: 'widest' } });
-    expect(widthRange({ widthMm: 145, aspect: 70, rimIn: 13 })).toMatchObject({ min: -20, why: { min: 'narrowest' } });
+    expect(widthRange({ widthMm: Millimetres(345), aspect: 25, rimIn: Inches(21) })).toMatchObject({ max: 20, why: { max: 'widest' } });
+    expect(widthRange({ widthMm: Millimetres(145), aspect: 70, rimIn: Inches(13) })).toMatchObject({ min: -20, why: { min: 'narrowest' } });
     // The tall cross-ply tyre of the LuAZ: a narrower one of its diameter is not made.
     expect(widthRange(factoryOf('luaz-969m')[0])).toMatchObject({ min: 0, why: { min: 'diameter' } });
   });

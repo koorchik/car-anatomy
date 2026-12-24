@@ -7,7 +7,7 @@
 import type { Bare } from './units.ts';
 
 /** The member of the list the value names, or null. */
-export const oneOf = <T extends string>(list: readonly T[], raw: unknown): T | null => list.find((v) => v === raw) ?? null;
+export const oneOf = <T extends string | number>(list: readonly T[], raw: unknown): T | null => list.find((v) => v === raw) ?? null;
 
 /** The finite number the text is, or null: an empty text is none, though Number('') is 0. */
 export function finiteNumber(text: string | null | undefined): number | null {

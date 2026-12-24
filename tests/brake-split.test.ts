@@ -17,23 +17,23 @@ import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopPartsOf, stopRunOf } from '../src/data/brake-stops.ts';
 import { chassisCarById } from '../src/data/chassis.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
+import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { BRAKING_OVER_CORNERING } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
 const TESLA = 'tesla-model-3-lr-awd';
-const DEG = Math.PI / 180;
-const BAR = PA_PER_BAR;
 const NONE = S(0);
 /** Sooner than any person. The E30 on its own thin bars (19 and 14.5 mm, the FIA form) needs such hands without the delay
  *  here, where the ice is 20 times as slippery as the dry side. On the strips anti-locks are tested on it does not (below). */
 const READY: HandsParams = { ...DEFAULT_HANDS, delayS: S(0.15) };
-const FAST: HandsParams = { rate: RadS(50 * DEG), delayS: S(0) };
+const FAST: HandsParams = { rate: RadS(50 * RAD_PER_DEG), delayS: S(0) };
 
 const made = new Map<string, StopRecord>();
 /** From 100 km/h with ice under the left wheels, worked out once. */
@@ -41,12 +41,12 @@ function split(sides: Partial<SplitChoice>, hands?: HandsParams, car = E30): Sto
   const key = JSON.stringify([sides, hands, car]);
   let record = made.get(key);
   if (!record) {
-    const run = stopRunOf({ car, tyre: car === GT4 ? 'semi' : 'street', fromKmh: Kmh(100), surface: ['ice', 'dry', 'ice', 'dry'], sides, hands });
+    const run = stopRunOf({ car: car as BodyCarId, tyre: car === GT4 ? 'semi' : 'street', fromKmh: Kmh(100), surface: ['ice', 'dry', 'ice', 'dry'], sides, hands });
     made.set(key, (record = run.finish()));
   }
   return record;
 }
-const yawOf = (r: StopRecord): number => r.result.maxYaw / DEG;
+const yawOf = (r: StopRecord): number => r.result.maxYaw / RAD_PER_DEG;
 
 function* moments(r: StopRecord) {
   const m = newStopMoment();
@@ -93,7 +93,7 @@ describe('the moment of a split road', () => {
 });
 
 describe('the hands decide', () => {
-  for (const yawDelayS of [NONE, DELAY_DEFAULT, DELAY_SLOWEST]) {
+  for (const yawDelayS of [NONE, DELAY_DEFAULT, DELAY_SLOWEST] as const) {
     for (const selectLow of [false, true]) {
       it(`steering held straight, delay ${yawDelayS} s, select-low ${selectLow}: the car turns more than 45°`, () => {
         expect(yawOf(split({ yawDelayS, selectLow }))).toBeGreaterThan(45);
@@ -113,7 +113,7 @@ describe('the hands decide', () => {
     expect(yawOf(split({ selectLow: true, yawDelayS: DELAY_DEFAULT }, later))).toBeLessThan(15);
   });
 
-  for (const car of [GT4, TESLA]) {
+  for (const car of [GT4, TESLA] as const) {
     it(`${car}: the same, with what a road car usually has`, () => {
       expect(yawOf(split(USUAL_SPLIT_CONTROL, undefined, car))).toBeGreaterThan(45);
       expect(yawOf(split(USUAL_SPLIT_CONTROL, DEFAULT_HANDS, car))).toBeLessThan(15);
@@ -157,7 +157,7 @@ describe('the hands decide', () => {
 // The ice of the site is far slipperier against its dry road than any strip a car has been tested on. These two are
 // documented, and there a driver who takes the wheel late holds every car, the E30 without the delay too.
 describe('on the strips anti-locks are tested on', () => {
-  for (const car of [E30, GT4, TESLA]) {
+  for (const car of [E30, GT4, TESLA] as const) {
     for (const [name, { kmh, high, low }] of Object.entries(TEST_STRIPS)) {
       it(`${name}: ${car} is held by hands 0.7 s late, with no delay of the pressure`, () => {
         const tyre = car === GT4 ? 'semi' : 'street';
@@ -174,7 +174,7 @@ describe('on the strips anti-locks are tested on', () => {
         const steering = chassisCarById(car)?.steering;
         if (name !== 'un' || !steering || !('ratioCentre' in steering)) return;
         let wheel = 0;
-        for (const m of moments(r)) wheel = Math.max(wheel, (Math.abs(m.steer) / DEG) * steering.ratioCentre);
+        for (const m of moments(r)) wheel = Math.max(wheel, (Math.abs(m.steer) / RAD_PER_DEG) * steering.ratioCentre);
         expect(wheel).toBeLessThan(120);
       });
     }
@@ -196,7 +196,7 @@ describe('the yaw build-up delay', () => {
       // Past the first dump, whose way down the valves need.
       if (t > 0.3 && m.u > 3) {
         checked++;
-        expect(m.pressure[FR]! - m.pressure[FL]!).toBeLessThan(DELAY_START + (DELAY_STEP * t) / DELAY_SLOWEST + 6 * BAR);
+        expect(m.pressure[FR]! - m.pressure[FL]!).toBeLessThan(DELAY_START + (DELAY_STEP * t) / DELAY_SLOWEST + 6 * PA_PER_BAR);
       }
       t += r.sampleS;
     }
@@ -211,8 +211,8 @@ describe('the side the ice is on', () => {
     expect(right.result.brakingM).toBeCloseTo(left.result.brakingM, 1);
     expect(yawOf(right)).toBeCloseTo(yawOf(left), 1);
     // Toward the road that holds, both times.
-    expect(sampleStop(left, 0.4, newStopMoment()).yaw).toBeLessThan(-1 * DEG);
-    expect(sampleStop(right, 0.4, newStopMoment()).yaw).toBeGreaterThan(1 * DEG);
+    expect(sampleStop(left, 0.4, newStopMoment()).yaw).toBeLessThan(-1 * RAD_PER_DEG);
+    expect(sampleStop(right, 0.4, newStopMoment()).yaw).toBeGreaterThan(1 * RAD_PER_DEG);
   });
 });
 
@@ -222,10 +222,10 @@ describe('select-low', () => {
     const low = split({ selectLow: true }, READY);
     let apart = 0;
     for (const m of moments(low)) if (m.u > 3 && m.valve[RL] !== 0) apart = Math.max(apart, Math.abs(m.pressure[RL]! - m.pressure[RR]!));
-    expect(apart).toBeLessThan(1 * BAR);
+    expect(apart).toBeLessThan(1 * PA_PER_BAR);
     let good = 0;
     for (const m of moments(own)) if (m.u > 20) good = Math.max(good, m.pressure[RR]! - m.pressure[RL]!);
-    expect(good).toBeGreaterThan(15 * BAR);
+    expect(good).toBeGreaterThan(15 * PA_PER_BAR);
     expect(yawOf(low)).toBeLessThan(yawOf(own) / 3);
   });
 });
@@ -264,28 +264,28 @@ describe('the frame', () => {
   const step = (c: BrakeController, set: (d: BrakeDemand) => void, dt = S(1e-3)): number[] => {
     const demand = newBrakeDemand();
     set(demand);
-    c.step({ driver: new Float64Array(WHEELS).fill(100 * BAR) } as unknown as BrakeSense, demand, dt);
-    return [...demand.cap].map((p) => p / BAR);
+    c.step({ driver: new Float64Array(WHEELS).fill(100 * PA_PER_BAR) } as unknown as BrakeSense, demand, dt);
+    return [...demand.cap].map((p) => p / PA_PER_BAR);
   };
 
   it('only lowers caps, from 20 bar apart at 50 bar a second, and starts anew once no wheel is held', () => {
     const c = new YawDelayControl();
-    const hold = (d: BrakeDemand): void => askAtMost(d, FL, Pa(5 * BAR));
+    const hold = (d: BrakeDemand): void => askAtMost(d, FL, Pa(5 * PA_PER_BAR));
     expect(step(c, () => {})).toEqual([Infinity, Infinity, Infinity, Infinity]);
     expect(step(c, hold)[FL]).toBe(5);
     for (let k = 0; k < 999; k++) step(c, hold);
     expect(step(c, hold)[FR]).toBeCloseTo(75, 6);
     step(c, () => {});
     expect(step(c, hold)[FR]).toBeCloseTo(25, 6);
-    expect(step(new SelectLowControl(), (d) => askAtMost(d, RR, Pa(7 * BAR)))).toEqual([Infinity, Infinity, 7, 7]);
+    expect(step(new SelectLowControl(), (d) => askAtMost(d, RR, Pa(7 * PA_PER_BAR)))).toEqual([Infinity, Infinity, 7, 7]);
   });
 
   it('leaves a wheel what another controller asks of it, over the foot and under it', () => {
     // The foot gives 100 bar: 150 is stability control pressing beyond it, 60 the same under a full pedal.
     for (const bar of [60, 150]) {
       const press = (w: number) => (d: BrakeDemand): void => {
-        askAtMost(d, w ^ 1, Pa(5 * BAR));
-        askAtLeast(d, w, Pa(bar * BAR));
+        askAtMost(d, w ^ 1, Pa(5 * PA_PER_BAR));
+        askAtLeast(d, w, Pa(bar * PA_PER_BAR));
       };
       expect(step(new YawDelayControl(), press(FR))[FR]).toBeCloseTo(bar, 9);
       expect(step(new YawDelayControl(), press(FL))[FL]).toBeCloseTo(bar, 9);
@@ -308,7 +308,7 @@ describe('the frame', () => {
     const brakes = new ColdBrakes(spec);
     const sensors = newSensorReadings();
     const hands = new CounterSteer(car, FAST);
-    const foot = new Array<number>(WHEELS).fill(100 * BAR);
+    const foot = new Array<number>(WHEELS).fill(100 * PA_PER_BAR);
     const dt = S(STOP_STEP_S);
     car.sim.surfaceMu.set([roadShare('street', 'ice'), 1, roadShare('street', 'ice'), 1]);
     car.place(0, 0, 0, 25, 0);
@@ -322,9 +322,7 @@ describe('the frame', () => {
       car.step(dt);
     };
     for (let k = 0; k < 1500; k++) go(false);
-    const state = new Float64Array(a.snapshotSize());
-    a.snapshot(state, 0);
-    b.restore(state, 0);
+    setState(b, stateOf(a));
     for (let k = 0; k < 900; k++) go(true);
   });
 });

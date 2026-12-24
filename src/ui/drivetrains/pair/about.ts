@@ -12,13 +12,14 @@ import { t } from '../../../i18n/t.ts';
 import type { PairFigures } from '../../../scene/driveline/pair-model.ts';
 import { allSources, type Source } from '../../../shared/stated.ts';
 import { pageShown } from '../../../shell/registry.ts';
-import { formatRoute } from '../../../shell/routes.ts';
+import { addressOf } from '../../../shell/routes.ts';
 import type { CarBody } from '../../../vehicle/car.ts';
 import { numberedSources } from '../../source-links.ts';
 import { estimateSentence } from '../../drive-modes/words.ts';
 import { layoutHref, layoutOpen } from '../pages.ts';
 import { esc, num, splitLabel, weightPct } from '../words.ts';
 import { shortName } from './words.ts';
+import type { BodyCarId } from '../../../data/ids.ts';
 
 export interface PairedCar {
   readonly car: CarBody;
@@ -95,7 +96,7 @@ const estimates = (one: PairedCar): string => {
 };
 
 /** What the makers say their modes do, by the car; a figure of theirs is here only as a check of the model. */
-const PUBLISHED: Readonly<Record<string, () => string>> = {
+const PUBLISHED: Readonly<Partial<Record<BodyCarId, () => string>>> = {
   'porsche-macan-95b': () =>
     t('Porsche пише, що Sport і Sport Plus перемикають швидше й на вищих обертах і піднімають оберти холостого ходу, а Launch Control є лише в Sport Plus. Розгін 0–100: 6,4 с, із Sport Plus 6,2 с. Ці два числа перевіряють модель, а не задають її: у ній різниця між режимами більша, десь 0,4 с.'),
   'audi-q5-fy': () => t('Audi пише, що в dynamic момент іде на задню вісь раніше й більший. Що коробка тоді переходить у спортивну програму, Audi пише про споріднену коробку A4.'),
@@ -124,7 +125,7 @@ export function linksOf({ car }: PairedCar): Link[] {
   const name = shortName(car.name);
   return [
     ...(page && layoutOpen(page.id) ? [{ href: layoutHref(page.id, car.id), text: t('{car}: {layout}', { car: name, layout: layoutLabel(page.id).toLowerCase() }) }] : []),
-    ...(pageShown('car', car.id) ? [{ href: formatRoute({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('{car}: усе авто', { car: name }) }] : []),
+    ...(pageShown('car', car.id) ? [{ href: addressOf({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('{car}: усе авто', { car: name }) }] : []),
   ];
 }
 
@@ -156,4 +157,4 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
     ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(sources) })}</p>` : ''}`;
 }
 
-export const pairedCar = (id: string, figures: PairFigures): PairedCar => ({ car: carBodyById(id)!, driveline: drivelineById(id)!, figures });
+export const pairedCar = (id: BodyCarId, figures: PairFigures): PairedCar => ({ car: carBodyById(id)!, driveline: drivelineById(id)!, figures });

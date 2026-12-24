@@ -8,13 +8,13 @@ import type { CarDrive, CarGear } from '../../drivetrain/car-model.ts';
 import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
 import { forceFromInput } from '../../drivetrain/runs.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
+import { CrankRadPerS, MetresPerS, NewtonMetres, Radians, RadPerS, RPM_PER_RAD_S } from '../../shared/units.ts';
 import { roadLoadCoeffs, roadLoadN } from '../../vehicle/road-load.ts';
 import type { Run } from '../dyno/runs.ts';
 
 /** Where the dyno keeps its runs in the shell's RunStore (DYNO_RUNS of src/ui/dyno/dyno-panel.ts, not imported: the dyno's code stays out of this chunk). */
 export const DYNO_RUNS_KEY = 'engines.dyno-runs';
 
-const RPM = 30 / Math.PI;
 /** Points along each gear's curve. */
 const POINTS = 48;
 
@@ -71,18 +71,18 @@ export function runTorque(run: Run | null | undefined, map: EngineTorqueMap): To
 }
 
 /** The torque map's own full-load torque. */
-export const mapTorque = (map: EngineTorqueMap): TorqueSource => (rpm) => fullLoadTorque(map, rpm / RPM);
+export const mapTorque = (map: EngineTorqueMap): TorqueSource => (rpm) => fullLoadTorque(map, CrankRadPerS(rpm / RPM_PER_RAD_S));
 
 const drivenRadius = (cd: CarDrive): number => cd.radius[cd.driven[0]]!;
 /** Road speed, m/s, at an engine speed, rpm, in a gear, the tyres rolling without slip. */
-export const speedAt = (cd: CarDrive, g: CarGear, rpm: number): number => (rpm / RPM / (g.ratio * cd.axle.ratio)) * drivenRadius(cd);
+export const speedAt = (cd: CarDrive, g: CarGear, rpm: number): number => (rpm / RPM_PER_RAD_S / (g.ratio * cd.axle.ratio)) * drivenRadius(cd);
 /** Engine speed, rpm, at a road speed, m/s, in a gear. */
-export const rpmAt = (cd: CarDrive, g: CarGear, v: number): number => (v / drivenRadius(cd)) * g.ratio * cd.axle.ratio * RPM;
+export const rpmAt = (cd: CarDrive, g: CarGear, v: number): number => (v / drivenRadius(cd)) * g.ratio * cd.axle.ratio * RPM_PER_RAD_S;
 
 /** Steady force at the driven tyres at full load in a gear at engine speed rpm, N; null where the source has none. */
 export function gearForce(cd: CarDrive, g: CarGear, rpm: number, torque: TorqueSource): number | null {
   const nm = torque(rpm);
-  return nm === null ? null : forceFromInput(cd, g, nm, rpm / RPM);
+  return nm === null ? null : forceFromInput(cd, g, NewtonMetres(nm), RadPerS(rpm / RPM_PER_RAD_S));
 }
 
 /** Every forward gear's curve from idle to the rev limit, and the road's resistance at `gradeRad`. */
@@ -112,7 +112,7 @@ export function traction(cd: CarDrive, gradeRad: number, run: Run | null | undef
   for (let i = 0; i <= POINTS; i++) {
     const kmh = (maxKmh * i) / POINTS;
     road.kmh.push(kmh);
-    road.force.push(roadLoadN(rl, kmh / 3.6, gradeRad));
+    road.force.push(roadLoadN(rl, MetresPerS(kmh / 3.6), Radians(gradeRad)));
   }
   maxForce = Math.max(maxForce, ...road.force.filter((f) => f <= maxForce * 1.2));
   return { gears, road, source: fromRun ? 'dyno' : 'map', maxKmh, maxForce };

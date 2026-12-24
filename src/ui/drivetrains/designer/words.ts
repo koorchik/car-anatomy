@@ -2,6 +2,7 @@
 // numbers read, the figures, the findings and the runs. The model (src/drive-layout/designer/) has ids and numbers only.
 // Each list is typed by the model's own ids, so a new field, option, figure or finding does not compile without its words.
 
+import type { BodyCarId } from '../../../data/ids.ts';
 import { donorOf } from '../../../drive-layout/designer/donors.ts';
 import type { ControlGroup } from '../../../drive-layout/designer/controls.ts';
 import type { AxleDeviceId, CentreDeviceId, CouplingMode, DesignKey, DriveClass, DrivelineDesign, NumberKey } from '../../../drive-layout/designer/design.ts';
@@ -9,7 +10,7 @@ import { hangsOnCoupling, hasCentreGears, twinClutchAxle } from '../../../drive-
 import type { Finding, FindingCode, Severity } from '../../../drive-layout/designer/diagnostics.ts';
 import type { DriveMetricId } from '../../../drive-layout/designer/sensitivity.ts';
 import { engineAxisOf, forcedAxle, type EngineAxis } from '../../../drive-layout/designer/engine-axis.ts';
-import type { DrivelinePreset } from '../../../drive-layout/designer/presets.ts';
+import type { AskedPresetId, DrivelinePreset } from '../../../drive-layout/designer/presets.ts';
 import type { DesignRunKind, RunProblem } from '../../../drive-layout/designer/runnable.ts';
 import type { AxleName, CouplingPlace } from '../../../drivetrain/awd-car.ts';
 import type { DrivenAxles } from '../../../drivetrain/driveline-record.ts';
@@ -224,7 +225,9 @@ export function driveText(d: DrivelineDesign): string {
   return hangsOnCoupling(d) && d.couplingMode === 'viscous' ? t('повний привід, в’язкісна муфта') : t('повний привід, муфта другої осі');
 }
 
-const PRESETS: Record<string, Word> = {
+/** Every drive no maker built has its words; a car as made may do with its name. */
+type PresetWords = Record<AskedPresetId, Word> & Partial<Record<BodyCarId, Word>>;
+const PRESETS: PresetWords = {
   'gt4-fwd': () => t('718 Cayman GT4 з переднім приводом'),
   'civic-awd-30-70': () => t('Civic Type R з повним приводом 30:70'),
   'luaz-full-time': () => t('ЛуАЗ із міжосьовим диференціалом'),
@@ -233,7 +236,7 @@ const PRESETS: Record<string, Word> = {
   'audi-q5-fy': () => t('Як в Audi Q5 ultra'),
   'porsche-macan-95b': () => t('Як у Porsche Macan'),
 };
-const PRESET_NOTES: Record<string, Word> = {
+const PRESET_NOTES: PresetWords = {
   'gt4-fwd': () => t('Двигун у базі, а тягнуть передні колеса: під час розгону вага тікає саме з них.'),
   'civic-awd-30-70': () => t('Передньопривідне авто дістало задній міст і вільний міжосьовий, який більше дає назад.'),
   'luaz-full-time': () => t('Замість кулачків — вільний міжосьовий із замком: можна їхати з чотирма ведучими й асфальтом.'),

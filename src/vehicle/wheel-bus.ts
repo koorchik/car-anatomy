@@ -3,6 +3,8 @@
 // (the lift, longitudinal.ts on the gearbox pages, ChassisSim on the whole car). No DOM and no text: the audio worklet
 // steps it.
 
+import type { NewtonMetres } from '../shared/units.ts';
+
 export const FL = 0;
 export const FR = 1;
 /** @source vehicle/numerics */
@@ -24,7 +26,7 @@ export interface WheelBus {
   /** The drivetrain, or a stub drive on suspension pages: halfshaft spring torque on each hub, N·m; 0 when undriven. */
   driveNm: Float64Array;
   /** The drivetrain: propshaft torque of a longitudinal engine, reacting on the body about the car's x axis, N·m. */
-  propNm: number;
+  propNm: NewtonMetres;
   /** The controls: brake torque capacity on each wheel, N·m. */
   brakeNm: Float64Array;
   /**
@@ -46,6 +48,6 @@ export function newWheelBus(): WheelBus {
   const a = () => new Float64Array(WHEELS);
   return {
     fz: a(), vx: a(), vy: a(), camber: a(), rEff: a(), surfaceMu: Float64Array.of(1, 1, 1, 1),
-    driveNm: a(), propNm: 0, brakeNm: a(), dragNm: a(), omega: a(), angle: a(), fx: a(), fy: a(), mz: a(), dFxdOmega: a(),
+    driveNm: a(), propNm: 0 as NewtonMetres, brakeNm: a(), dragNm: a(), omega: a(), angle: a(), fx: a(), fy: a(), mz: a(), dFxdOmega: a(),
   };
 }

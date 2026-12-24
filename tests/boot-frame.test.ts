@@ -9,6 +9,7 @@ import { bootFrameHtml, framePlace, frameName, type FirstText } from '../src/she
 import { LoadCount, SMALL_CHUNK_KB } from '../src/shell/boot-progress.ts';
 import { SECTIONS } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
+import { Metres } from '../src/shared/units.ts';
 import { dashHeight } from '../src/ui/widgets/dash-size.ts';
 import { FIRST_PAGES } from '../scripts/chunk-sizes.ts';
 import { chain, filesUnder, importsOf, reachable, referencesOf, ROOT } from './import-graph.ts';
@@ -225,7 +226,7 @@ describe('the text that comes before the 3D', () => {
     const { stockOf } = await import('../src/drive-layout/flow-rig.ts');
     const records = layoutRecords('porsche-718-cayman-gt4');
     const article = await LAYOUT_ROWS.mr.article();
-    const whole = layoutArticleHtml({ article, records, stock: stockOf(records as Parameters<typeof stockOf>[0], 0.5), links: [], compareHref: null });
+    const whole = layoutArticleHtml({ article, records, stock: stockOf(records as Parameters<typeof stockOf>[0], Metres(0.5)), links: [], compareHref: null });
     expect(whole.startsWith(articleOpening(article, records.car))).toBe(true);
   }, 60_000);
 });

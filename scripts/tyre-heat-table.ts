@@ -3,11 +3,11 @@
 // node scripts/tyre-heat-table.ts [car] [air, °C] [road, °C] [laps]   What the figures mean: docs/tyre-model.md.
 
 import { engineById, engineFacts } from '../src/data/engines.ts';
-import { CARS } from '../src/data/cars.ts';
+import { carById } from '../src/data/cars.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { BarGauge, Celsius, type MetresPerS, type Newtons, type Seconds, type Watts } from '../src/shared/units.ts';
+import { Celsius, type MetresPerS, type Newtons, type Watts } from '../src/shared/units.ts';
 import { lapSlipPower } from '../src/suspension/lap-slip.ts';
 import { newWheelGrip } from '../src/suspension/lap-wheels.ts';
 import { gripChassisFor } from '../src/suspension/lap.ts';
@@ -23,7 +23,7 @@ import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const [carId = 'porsche-718-cayman-gt4', air = '20', road = '30', laps = '10'] = process.argv.slice(2);
 const scene = SUMP_CARS.find((c) => c.vehicle.carId === carId);
-const car = CARS[carId];
+const car = carById(carId);
 if (!scene || !car) throw new Error(`${carId}: not a car of the oil page`);
 const design = designFromSpec(engineById(scene.engineId)!);
 
@@ -32,7 +32,7 @@ console.log(`${car.name}, air ${air} °C, road ${road} °C, ${laps} canonical la
 for (const type of TYPES) {
   const gc = gripChassisFor(car, TYRES[type]);
   const trace = lapFor(design, engineFacts(scene.engineId) ?? null, scene.vehicle, type);
-  const bar = BarGauge(tyreVertical(type).nominalBar);
+  const bar = tyreVertical(type).nominalBar;
   const tyre = (size: string): HeatedTyre => heatedTyre(type, parseTyreSize(size), bar);
   const [front, rear] = [tyre(car.tyre.size), tyre(car.tyre.sizeRear ?? car.tyre.size)];
   const heat = new TyreHeat([front, front, rear, rear], Celsius(+air), Celsius(+road));
@@ -44,7 +44,7 @@ for (const type of TYPES) {
     for (let i = 0; i < trace.t.length; i++) {
       lapSlipPower(gc, trace, i, power, grip);
       const v = trace.v[i]! as MetresPerS;
-      for (let w = 0; w < WHEELS; w++) heat.step(sampleDt(trace, i) as Seconds, w, power[w]! as Watts, grip.fz[w]! as Newtons, v, v, 'dry');
+      for (let w = 0; w < WHEELS; w++) heat.step(sampleDt(trace, i), w, power[w]! as Watts, grip.fz[w]! as Newtons, v, v, 'dry');
     }
     if (![1, 3, +laps].includes(lap)) continue;
     const at = (w: number): string => `${heat.surface[w]!.toFixed(0)}/${heat.bulk[w]!.toFixed(0)}/${heat.gas[w]!.toFixed(0)} ${heat.pressure(w).toFixed(2)} ${surfaceShare(type, 'dry', heat.gripTemperature(w, 'dry')).toFixed(3)}`;

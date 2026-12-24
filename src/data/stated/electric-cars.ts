@@ -1,8 +1,9 @@
 // Written by «node scripts/sources.ts write» from sources/: do not edit (docs/sources.md).
 
 import type { Stated } from '../../shared/stated.ts';
+import type { BodyCarId } from '../ids.ts';
 
-export const STATED: Readonly<Record<string, Stated>> = {
+export const STATED: Readonly<Partial<Record<BodyCarId, Stated>>> = {
   'tesla-model-3-lr-awd': {
     sources: [
       'https://www.tesla.cn/ownersmanual/2017_2023_model3/en_cn/GUID-56562137-FC31-4110-A13C-9A9FC6657BF0.html',

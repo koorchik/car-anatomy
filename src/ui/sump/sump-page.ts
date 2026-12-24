@@ -5,7 +5,7 @@
 // canonical one (L2); an address opens it at ls= (metres from the start, from another page) or lt= (seconds into this
 // page's own lap), and the sound follows it with the engine under load (src/vehicle/lap-trace-load.ts), boost and all.
 
-import { engineById, engineFacts } from '../../data/engines.ts';
+import { engineById, engineFacts, isCatalogueEngineId } from '../../data/engines.ts';
 import { oilMark } from '../../data/stated-systems.ts';
 import { DEFAULT_SUMP_CAR, genericCar, SUMP_CARS, sumpCarFor, type SumpCar } from '../../data/sump-cars.ts';
 import { sectorName, TYRE_NAMES } from '../../data/vehicle-names.ts';
@@ -32,12 +32,12 @@ import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { EngineModel } from '../../scene/model-types.ts';
 import { router } from '../../shell/router.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import type { Route } from '../../shell/routes.ts';
 import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-scene.ts';
 import { RELIEF_BAR, reliefBarOf } from '../../systems/oil.ts';
 import { oneOf } from '../../shared/parse.ts';
-import { BarGauge } from '../../shared/units.ts';
+import type { BarGauge, Seconds } from '../../shared/units.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
 import { layoutPathOf } from '../../vehicle/car-systems.ts';
@@ -392,7 +392,7 @@ export class SumpPage {
     if (car) return { source: { kind: 'car', car }, params };
     // A catalogue engine outside the selection rides in the generic car.
     const spec = engineById(path);
-    if (spec && spec.layout.kind !== 'wankel') {
+    if (spec && isCatalogueEngineId(path) && spec.layout.kind !== 'wankel') {
       const facts = engineFacts(path);
       return { source: { kind: 'car', car: { engineId: path, vehicle: genericCar(spec.example, facts?.powerHp ?? 300), well: 'middle', note: '', sources: [], secondary: [], unverified: ['massKg'] } }, params };
     }
@@ -595,8 +595,8 @@ export class SumpPage {
     // A car with both axles driven stands with its gearbox on its page of the drivetrains.
     const layout = lapAwdDrive(this.car.carId!) ? layoutPathOf(this.car.carId!) : null;
     const href = layout
-      ? formatRoute({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
-      : formatRoute({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
+      ? addressOf({ section: 'drivetrains', page: 'catalogue', path: layout, query: {} })
+      : addressOf({ section: 'gearboxes', page: 'catalogue', path: [page!, ...path], query: dual ? {} : { m: 'drive' } });
     const car = this.car;
     const vmax = t('Максимальна швидкість {kmh} км/год ({gear}-а передача).', { kmh: fmt(box.vmaxKmh, 0), gear: box.vmaxGear });
     // The model's figures beside the maker's, with why they differ (widgets/factory-model.ts).
@@ -837,7 +837,7 @@ export class SumpPage {
     const run = this.run;
     if (!this.active || !trace) return { rpm: 0, throttle: 0, running: false };
     if (this.playing && run && !this.broken) this.time = (this.time + dt * this.speed) % trace.lapTime;
-    sampleLap(trace, this.time, this.sample);
+    sampleLap(trace, this.time as Seconds, this.sample);
     const smp = this.sample;
     const i = run ? Math.min(run.count - 1, Math.floor(this.time / run.dt)) : 0;
     if (run && this.scene) {
@@ -864,7 +864,7 @@ export class SumpPage {
     }
     this.tacho.update(smp.rpm, false);
     const relief = this.engine ? reliefBarOf(this.engine.spec) : RELIEF_BAR;
-    if (run) this.gauge.draw(BarGauge(run.pressure[i]!), BarGauge(run.need[i]!), relief, buildersRule(smp.rpm));
+    if (run) this.gauge.draw(run.pressure[i]! as BarGauge, run.need[i]! as BarGauge, relief, buildersRule(smp.rpm));
     this.gg.draw(smp.axF, smp.ayF, this.tyre, this.playing);
     this.map.draw(smp.index);
     if (run) this.strip.draw(run, trace, this.time);
@@ -874,7 +874,7 @@ export class SumpPage {
         if (now - this.lastSound > 50) {
           this.lastSound = now;
           this.idling = false;
-          lapFollowAt(trace, this.time, this.follow);
+          lapFollowAt(trace, this.time as Seconds, this.follow);
           this.host.sound({ rpm: this.follow.rpm, rate: this.follow.rate, throttle: this.follow.throttle, map: this.torqueMap() });
         }
       } else if (!this.idling) {

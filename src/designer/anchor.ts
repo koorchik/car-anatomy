@@ -7,11 +7,10 @@
 // peaks was tried first and could not meet both on engines whose model torque peak sits close to the power peak.
 
 import { mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { CrankNm, CrankRpm, HP_PER_KW, Kilowatts, MetricHp } from '../shared/units.ts';
 import type { PublishedFigures } from './design.ts';
 import type { RpmPoint } from './physics.ts';
 
-/** @source engines/units */
-const HP_PER_KW = 1.35962;
 /** @source engines/units */
 const RPM_PER_KW_NM = 9549.296585513721;
 /** @source engines/anchor */
@@ -23,29 +22,29 @@ export interface Anchor {
   /** Factor on the whole curve. */
   scale: number;
   /** Ceiling from the published torque, N·m, or null when no torque is published. */
-  torqueCapNm: number | null;
+  torqueCapNm: CrankNm | null;
   /** Ceiling from the published power, kW. */
-  powerCapKw: number | null;
+  powerCapKw: Kilowatts | null;
   /** The factor hit its limit, so the curve only partly reaches the published figures. */
   clamped: boolean;
   /** The model's own peaks. */
-  modelHp: number;
-  modelNm: number;
+  modelHp: MetricHp;
+  modelNm: CrankNm;
 }
 
 /** The model as it is. */
 export function noAnchor(points: RpmPoint[]): Anchor {
   const modelNm = Math.max(...points.map((p) => p.torqueNm));
   const modelKw = Math.max(...points.map((p) => p.powerKw));
-  return { scale: 1, torqueCapNm: null, powerCapKw: null, clamped: false, modelHp: modelKw * HP_PER_KW, modelNm };
+  return { scale: 1, torqueCapNm: null, powerCapKw: null, clamped: false, modelHp: MetricHp(modelKw * HP_PER_KW), modelNm: CrankNm(modelNm) };
 }
 
 /** Torque of the anchored curve where the model gives `modelNm`. */
-export function anchoredTorque(a: Anchor, rpm: number, modelNm: number): number {
+export function anchoredTorque(a: Anchor, rpm: CrankRpm, modelNm: CrankNm): CrankNm {
   let v = a.scale * modelNm;
   if (a.torqueCapNm !== null) v = Math.min(v, a.torqueCapNm);
   if (a.powerCapKw !== null && rpm > 0) v = Math.min(v, (a.powerCapKw * RPM_PER_KW_NM) / rpm);
-  return v;
+  return CrankNm(v);
 }
 
 /** @source engines/anchor */
@@ -56,7 +55,7 @@ export function anchorFor(points: RpmPoint[], published: PublishedFigures | null
   const wantNm = published.torqueNm !== null && published.torqueNm > 0 ? published.torqueNm : null;
   const kPower = wantKw / (plain.modelHp / HP_PER_KW);
   let scale = wantNm === null ? kPower : Math.max(wantNm / plain.modelNm, kPower);
-  let a: Anchor = { ...plain, scale, torqueCapNm: wantNm, powerCapKw: wantKw };
+  let a: Anchor = { ...plain, scale, torqueCapNm: wantNm, powerCapKw: Kilowatts(wantKw) };
   // The ceilings can cut a peak short when one figure would need the other's speed. Raise the factor until both
   // published figures are reached somewhere on the curve.
   for (let pass = 0; pass < 40; pass++) {
@@ -78,7 +77,7 @@ export function anchorFor(points: RpmPoint[], published: PublishedFigures | null
 
 /** A published peak the curve does not reach at the speed the maker names for it. */
 export interface Shortfall {
-  rpm: number;
+  rpm: CrankRpm;
   want: number;
   got: number;
 }
@@ -95,8 +94,8 @@ export function shortfalls(map: EngineTorqueMap): { torque: Shortfall | null; po
   if (!p) return { torque: null, power: null };
   const short = (rpm: number | null, want: number | null, of: (nm: number, rpm: number) => number): Shortfall | null => {
     if (rpm === null || want === null) return null;
-    const got = of(mapValue(map, map.wotNm, rpm), rpm);
-    return got < want * SHORT_SHARE ? { rpm, want, got } : null;
+    const got = of(mapValue(map, map.wotNm, CrankRpm(rpm)), rpm);
+    return got < want * SHORT_SHARE ? { rpm: CrankRpm(rpm), want, got } : null;
   };
   return {
     torque: short(p.torqueRpm, p.torqueNm, (nm) => nm),

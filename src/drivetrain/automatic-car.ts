@@ -32,14 +32,16 @@ import { stableStep } from './modes.ts';
 import type { DifferentialDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 import type { Source } from '../shared/stated.ts';
+import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
+import { CrankRpm, type Kilograms, KilogramSquareMetres, Metres, type MetresPerS, NewtonMetres, Seconds, type WheelNm } from '../shared/units.ts';
 
 
 /** What the drivetrain needs to know about a car with an automatic, on top of its shared record. */
 export interface AutomaticCar {
   /** Shared car id. */
-  car: string;
+  car: BodyCarId;
   /** Gearbox record of the automatic. */
-  gearbox: string;
+  gearbox: GearboxRecordId;
   finalDrive: FinalDriveDesc;
   differential: DifferentialDef;
   driveline: DrivelineGeometry;
@@ -103,10 +105,10 @@ export function automaticDriveOf(records: AutomaticRecords): AutomaticDrive {
     if (points.length < 2) throw new Error(`${car.id}: a propshaft needs its points`);
     const length = pathLength(points);
     const p = dyn.propshaft;
-    const tube = tubeTorsion(p.tubeOuterMm, p.tubeWallMm, length);
+    const tube = tubeTorsion(p.tubeOuterMm, p.tubeWallMm, Metres(length));
     propshaft = {
       stiffness: p.couplingNmPerRad === null ? tube : seriesStiffness(tube, p.couplingNmPerRad),
-      inertia: tubeInertia(p.tubeOuterMm, p.tubeWallMm, length) + 2 * PROPSHAFT_FITTINGS,
+      inertia: KilogramSquareMetres(tubeInertia(p.tubeOuterMm, p.tubeWallMm, Metres(length)) + 2 * PROPSHAFT_FITTINGS),
     };
   }
   const driven: [number, number] = [RL, RR];
@@ -148,7 +150,7 @@ export function automaticDriveOf(records: AutomaticRecords): AutomaticDrive {
  * slipping element and the output turn the other way as the input slows has a negative `cross`: in an upshift's inertia
  * phase its output then gives less than i_new times the torque that reaches the box. The converter's turbine is not in it.
  */
-export function slipInertia(box: Gearbox, locked: string[]): { input: number; cross: number } {
+export function slipInertia(box: Gearbox, locked: string[]): { input: KilogramSquareMetres; cross: KilogramSquareMetres } {
   const core = buildCore(gearboxDraft(box));
   const { n, P } = core;
   const row = (i: number): number[] => Array.from(P.subarray(i * n, (i + 1) * n));
@@ -167,11 +169,11 @@ export function slipInertia(box: Gearbox, locked: string[]): { input: number; cr
     for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) e += v[x]![i]! * core.mass[x * n + y]! * v[y]![j]!;
     return e;
   };
-  return { input: m(0, 0), cross: m(1, 0) };
+  return { input: KilogramSquareMetres(m(0, 0)), cross: KilogramSquareMetres(m(1, 0)) };
 }
 
 /** Inertia at the gearbox input with the output held and these elements locked, kg·m² (slipInertia's `input`). */
-export function heldInputInertia(box: Gearbox, locked: string[]): number {
+export function heldInputInertia(box: Gearbox, locked: string[]): KilogramSquareMetres {
   return slipInertia(box, locked).input;
 }
 
@@ -182,13 +184,13 @@ export interface ControlParts {
   gears: AutomaticDrive['gears'];
   reverse: AutomaticDrive['reverse'];
   finalDrive: number;
-  radiusM: number;
+  radiusM: Metres;
   shiftMap: ShiftMap;
-  brakeNm: number[];
+  brakeNm: WheelNm[];
   driven: [number, number];
-  vmaxCap: number | null;
+  vmaxCap: MetresPerS | null;
   /** The car's mass with its driver, kg. */
-  massKg: number;
+  massKg: Kilograms;
   /** Its road load on the level. */
   roadLoad: RoadLoadCoeffs;
 }
@@ -209,7 +211,7 @@ export function automaticSpec(ad: AutomaticDrive, core: DrivetrainCore): Automat
   return controlSpec(
     {
       box: ad.box, map: ad.map, gears: ad.gears, reverse: ad.reverse, finalDrive: ad.axle.ratio, radiusM: drivenTyreRadiusM(ad.car), shiftMap: ad.shiftMap,
-      brakeNm: brakeTorques(ad), driven: ad.driven, vmaxCap: ad.car.published.vmaxLimited ? ad.car.published.vmaxKmh / 3.6 : null, massKg: drivingMassKg(ad.car), roadLoad: roadLoadCoeffs(ad.car),
+      brakeNm: brakeTorques(ad), driven: ad.driven, vmaxCap: (ad.car.published.vmaxLimited ? ad.car.published.vmaxKmh / 3.6 : null) as MetresPerS | null, massKg: drivingMassKg(ad.car), roadLoad: roadLoadCoeffs(ad.car),
     },
     core,
   );
@@ -255,10 +257,10 @@ export function controlSpec(ad: ControlParts, core: DrivetrainCore): AutomaticSp
     roadLoad: ad.roadLoad,
     idleRpm: map.idleRpm,
     limitRpm: map.limitRpm,
-    peakNm: Math.max(...Array.from({ length: 61 }, (_, i) => fullLoadNm(map, map.idleRpm + ((map.limitRpm - map.idleRpm) * i) / 60))),
-    pairInertia,
-    pairCross,
-    pumpInertia: PUMP_INERTIA + map.inertia,
+    peakNm: NewtonMetres(Math.max(...Array.from({ length: 61 }, (_, i) => fullLoadNm(map, CrankRpm(map.idleRpm + ((map.limitRpm - map.idleRpm) * i) / 60))))),
+    pairInertia: pairInertia as KilogramSquareMetres[],
+    pairCross: pairCross as KilogramSquareMetres[],
+    pumpInertia: KilogramSquareMetres(PUMP_INERTIA + map.inertia),
     brakeNm: ad.brakeNm,
     driven: ad.driven,
     vmaxCap: ad.vmaxCap,
@@ -273,10 +275,10 @@ export function automaticLoadSpec(ad: AutomaticDrive): AutomaticLoadSpec {
     drivetrain: core,
     chassis: { kind: 'longitudinal', core: longitudinalSpec(ad.car) },
     tyres: [ad.tyre, ad.tyre, ad.tyre, ad.tyre],
-    wheelInertia: Array.from(ad.wheelInertia),
+    wheelInertia: Array.from(ad.wheelInertia) as KilogramSquareMetres[],
     propshaft: core.springs.ids.indexOf(PROPSHAFT),
     control: automaticSpec(ad, core),
-    maxStepS: Math.min(0.001, stableStep(core)),
+    maxStepS: Seconds(Math.min(0.001, stableStep(core))),
   };
 }
 

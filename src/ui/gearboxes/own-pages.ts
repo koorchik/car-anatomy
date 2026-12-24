@@ -4,6 +4,7 @@
 // mounts the pages (pages.ts) are read from here. Light: the loader carries it, so a page's chunk and dictionaries come
 // only through `load`. The four-wheel drives had a page here once; their pages are the drivetrains' (stage V7a).
 
+import type { GearboxPageId } from '../../data/ids.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import type { FirstText } from '../../shell/boot-frame.ts';
@@ -13,9 +14,12 @@ import type { Section, SectionId } from '../../shell/section.ts';
 /** A page's own Section, as the gearbox section's host mounts it; `drive` is what window.__engine reaches. */
 export type OwnPageSection = Section & { readonly drive?: unknown };
 
+/** The pages with a section of their own: gearboxes of the catalogue, and the differentials, which are no gearbox. */
+export type OwnPageId = Exclude<GearboxPageId, 'manual-rwd' | 'manual-transaxle'> | 'differential';
+
 export interface OwnPage {
   /** The id in the address, `#/<section>/<id>`. */
-  readonly id: string;
+  readonly id: OwnPageId;
   /** The section whose catalogue walks the page and whose host shows it. */
   readonly section: SectionId;
   /** The page's name: its h1, its item in the catalogue, its card in the table. */

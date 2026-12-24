@@ -4,6 +4,7 @@
 import { engineFacts } from '../data/engines.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import { CrankNm, Seconds } from '../shared/units.ts';
 import { anchorFor, anchoredTorque, noAnchor } from './anchor.ts';
 import { isTurbo, type Design, type PublishedFigures } from './design.ts';
 import { FUELS } from './fuels.ts';
@@ -64,7 +65,7 @@ export function torqueMapFor(design: Design, perf: Performance = evaluate(design
   return {
     rpm,
     wotNm: wotModel.map((v, i) => anchoredTorque(anchor, rpm[i]!, v)),
-    baseNm: baseModel.map((v, i) => anchoredTorque(anchor, rpm[i]!, v)),
+    baseNm: baseModel.map((v, i) => anchoredTorque(anchor, rpm[i]!, CrankNm(v))),
     interceptNm: [...perf.motoring.interceptNm],
     atmosphereNm: perf.motoring.atmosphereNm,
     pressureRatio,
@@ -76,7 +77,7 @@ export function torqueMapFor(design: Design, perf: Performance = evaluate(design
     inertia: perf.inertia,
     boostKind: turbo ? 'turbo' : design.charger === 'none' ? 'none' : 'mechanical',
     diesel: FUELS[design.fuel].diesel,
-    spoolS: K_SPOOL * perf.boostLagS,
+    spoolS: Seconds(K_SPOOL * perf.boostLagS),
     spoolRpm,
     anchor: {
       scale: anchor.scale,

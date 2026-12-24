@@ -14,6 +14,7 @@ import { lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import type { HeatSetup } from '../brakes/heat-setup.ts';
+import type { CarId } from '../../data/ids.ts';
 
 /** The lap shown hot, counted from 1: the scene 'Heat' opens on as many. */
 export const HOT_LAP = 8;
@@ -21,7 +22,7 @@ export const HOT_LAP = 8;
 const EVERY_M = 5;
 
 /** The run of a car's laps, or null for a car whose brakes the site has no record of. */
-export const lapDiscsRequest = (car: string, tyre: TyreId): HeatRequest | null =>
+export const lapDiscsRequest = (car: CarId, tyre: TyreId): HeatRequest | null =>
   car in BRAKE_PAGE_OF_CAR ? { car, tyre, run: { kind: 'laps', laps: HOT_LAP, pace: 1 }, heat: { stand: S(0) } } : null;
 
 /** The mean temperature of a front and of a rear disc's ring along one lap, °C. */
@@ -83,7 +84,7 @@ export function discAt(curve: Float32Array, { everyM }: Pick<LapDiscs, 'everyM'>
 }
 
 /** The scene 'Heat' of the car's brakes at the same metre of the same hot lap on the same tyres; null for a car without a record. */
-export function heatLapTarget(car: string, s: Metres, tyre: TyreId): RouteTarget | null {
+export function heatLapTarget(car: CarId, s: Metres, tyre: TyreId): RouteTarget<'brakes'> | null {
   const page = BRAKE_PAGE_OF_CAR[car];
   if (!page) return null;
   const laps: Partial<HeatSetup> = { run: 'laps', laps: HOT_LAP, pace: 1 };

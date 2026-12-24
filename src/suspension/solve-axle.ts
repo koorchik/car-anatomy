@@ -235,10 +235,10 @@ export class SolidAxleSolver {
 
   /** Rotation matrix of the state into this.R. */
   private matrix(s: ArrayLike<number>): void {
-    const x = s[3];
-    const y = s[4];
-    const z = s[5];
-    const w = s[6];
+    const x = s[3]!;
+    const y = s[4]!;
+    const z = s[5]!;
+    const w = s[6]!;
     const R = this.R;
     R[0] = 1 - 2 * (y * y + z * z);
     R[1] = 2 * (x * y - z * w);
@@ -258,34 +258,34 @@ export class SolidAxleSolver {
     const ax = a[0] - this.c0[0];
     const ay = a[1] - this.c0[1];
     const az = a[2] - this.c0[2];
-    out[o] = this.c0[0] + s[0] + R[0] * ax + R[1] * ay + R[2] * az;
-    out[o + 1] = this.c0[1] + s[1] + R[3] * ax + R[4] * ay + R[5] * az;
-    out[o + 2] = this.c0[2] + s[2] + R[6] * ax + R[7] * ay + R[8] * az;
+    out[o] = this.c0[0] + s[0]! + R[0]! * ax + R[1]! * ay + R[2]! * az;
+    out[o + 1] = this.c0[1] + s[1]! + R[3]! * ax + R[4]! * ay + R[5]! * az;
+    out[o + 2] = this.c0[2] + s[2]! + R[6]! * ax + R[7]! * ay + R[8]! * az;
   }
 
   /** World direction of axle vector `v` for state `s`. */
   direction(s: ArrayLike<number>, v: Vec3, out: Float64Array | number[], o = 0): void {
     this.matrix(s);
     const R = this.R;
-    out[o] = R[0] * v[0] + R[1] * v[1] + R[2] * v[2];
-    out[o + 1] = R[3] * v[0] + R[4] * v[1] + R[5] * v[2];
-    out[o + 2] = R[6] * v[0] + R[7] * v[1] + R[8] * v[2];
+    out[o] = R[0]! * v[0] + R[1]! * v[1] + R[2]! * v[2];
+    out[o + 1] = R[3]! * v[0] + R[4]! * v[1] + R[5]! * v[2];
+    out[o + 2] = R[6]! * v[0] + R[7]! * v[1] + R[8]! * v[2];
   }
 
   /** Travels of both wheel centres in state `s` (height above design, m), into out[0], out[1]. */
   travels(s: ArrayLike<number>, out: Float64Array | number[]): void {
     const p = this.p;
     this.point(s, this.wheelL, p);
-    out[0] = p[2] - this.wheelL[2];
+    out[0] = p[2]! - this.wheelL[2];
     this.point(s, this.wheelR, p);
-    out[1] = p[2] - this.wheelR[2];
+    out[1] = p[2]! - this.wheelR[2];
   }
 
   /** World position of a Watt rocker end (`upper` or not) for state `s`. */
   rockerEnd(s: ArrayLike<number>, upper: boolean, out: Float64Array | number[]): void {
     const row = this.list.find((r) => r.kind === WATT && r.h > 0 === upper);
     if (!row) throw new Error('This axle has no Watt rocker');
-    const psi = s[EXTRA];
+    const psi = s[EXTRA]!;
     const a = row.a;
     this.point(s, [a[0] + this.c0[0], a[1] - row.h * Math.sin(psi) + this.c0[1], a[2] + row.h * Math.cos(psi) + this.c0[2]], out);
   }
@@ -294,7 +294,7 @@ export class SolidAxleSolver {
   shackleEnd(s: ArrayLike<number>, side: Side, out: Float64Array | number[]): void {
     const row = this.list.find((r) => r.kind === ROD && r.extra === EXTRA + (side === 'left' ? 0 : 1));
     if (!row) throw new Error('This axle has no leaf springs');
-    const sigma = s[row.extra];
+    const sigma = s[row.extra]!;
     out[0] = row.b[0] + row.h * Math.sin(sigma);
     out[1] = row.b[1];
     out[2] = row.b[2] - row.h * Math.cos(sigma);
@@ -310,19 +310,19 @@ export class SolidAxleSolver {
     const n = this.n;
     const r = this.r;
     const G = this.G;
-    const Cx = this.c0[0] + s[0];
-    const Cy = this.c0[1] + s[1];
-    const Cz = this.c0[2] + s[2];
+    const Cx = this.c0[0] + s[0]!;
+    const Cy = this.c0[1] + s[1]!;
+    const Cz = this.c0[2] + s[2]!;
     // The axle's x and y axes in the world.
-    const xx = R[0];
-    const xy = R[3];
-    const xz = R[6];
-    const yx = R[1];
-    const yy = R[4];
-    const yz = R[7];
+    const xx = R[0]!;
+    const xy = R[3]!;
+    const xz = R[6]!;
+    const yx = R[1]!;
+    const yy = R[4]!;
+    const yz = R[7]!;
     let cost = 0;
     for (let i = 0; i < this.m; i++) {
-      const row = this.list[i];
+      const row = this.list[i]!;
       const o = n * i;
       for (let c = 0; c < n; c++) G[o + c] = 0;
       let ax = row.a[0];
@@ -333,7 +333,7 @@ export class SolidAxleSolver {
       let day = 0;
       let daz = 0;
       if (row.kind === WATT) {
-        const psi = s[row.extra];
+        const psi = s[row.extra]!;
         const c = Math.cos(psi);
         const sn = Math.sin(psi);
         ay -= row.h * sn;
@@ -342,9 +342,9 @@ export class SolidAxleSolver {
         daz = -row.h * sn;
       }
       // p = C + R·a, and p − C
-      const qx = R[0] * ax + R[1] * ay + R[2] * az;
-      const qy = R[3] * ax + R[4] * ay + R[5] * az;
-      const qz = R[6] * ax + R[7] * ay + R[8] * az;
+      const qx = R[0]! * ax + R[1]! * ay + R[2]! * az;
+      const qy = R[3]! * ax + R[4]! * ay + R[5]! * az;
+      const qz = R[6]! * ax + R[7]! * ay + R[8]! * az;
       const px = Cx + qx;
       const py = Cy + qy;
       const pz = Cz + qz;
@@ -356,7 +356,7 @@ export class SolidAxleSolver {
       let dQz = 0;
       const shackle = row.kind !== WATT && row.extra >= 0;
       if (shackle) {
-        const sigma = s[row.extra];
+        const sigma = s[row.extra]!;
         Qx += row.h * Math.sin(sigma);
         Qz -= row.h * Math.cos(sigma);
         dQx = row.h * Math.cos(sigma);
@@ -382,9 +382,9 @@ export class SolidAxleSolver {
         G[o + 5] = w * (qx * uy - qy * ux);
         if (row.kind === WATT) {
           // dp/dψ = R·(0, −h·cos ψ, −h·sin ψ)
-          const ex = R[0] * dax + R[1] * day + R[2] * daz;
-          const ey = R[3] * dax + R[4] * day + R[5] * daz;
-          const ez = R[6] * dax + R[7] * day + R[8] * daz;
+          const ex = R[0]! * dax + R[1]! * day + R[2]! * daz;
+          const ey = R[3]! * dax + R[4]! * day + R[5]! * daz;
+          const ez = R[6]! * dax + R[7]! * day + R[8]! * daz;
           G[o + row.extra - 1] = w * (ux * ex + uy * ey + uz * ez);
         } else if (shackle) G[o + row.extra - 1] = -w * (ux * dQx + uz * dQz);
       } else if (row.kind === SQUARE) {
@@ -419,7 +419,7 @@ export class SolidAxleSolver {
         if (shackle) G[o + row.extra - 1] = -w * (klx * dQx + klz * dQz);
       }
       r[i] = w * res;
-      cost += r[i] * r[i];
+      cost += r[i]! * r[i]!;
     }
     // Drivers: W_z − (c_z + z) for each wheel; ∂/∂δt = ẑ, ∂/∂δθ = (W − C) × ẑ.
     const A = this.A;
@@ -429,9 +429,9 @@ export class SolidAxleSolver {
       const ax = c[0] - this.c0[0];
       const ay = c[1] - this.c0[1];
       const az = c[2] - this.c0[2];
-      const wx = R[0] * ax + R[1] * ay + R[2] * az;
-      const wy = R[3] * ax + R[4] * ay + R[5] * az;
-      const wz = R[6] * ax + R[7] * ay + R[8] * az;
+      const wx = R[0]! * ax + R[1]! * ay + R[2]! * az;
+      const wy = R[3]! * ax + R[4]! * ay + R[5]! * az;
+      const wz = R[6]! * ax + R[7]! * ay + R[8]! * az;
       this.h[k] = Cz + wz - c[2] - (k === 0 ? zL : zR);
       A[n * k + 2] = 1;
       A[n * k + 3] = wy;
@@ -451,19 +451,19 @@ export class SolidAxleSolver {
     for (let i = 0; i < this.m; i++) {
       const o = n * i;
       for (let a = 0; a < n; a++) {
-        const ga = G[o + a];
+        const ga = G[o + a]!;
         if (ga === 0) continue;
-        for (let b = a; b < n; b++) H[n * a + b] += ga * G[o + b];
+        for (let b = a; b < n; b++) H[n * a + b]! += ga * G[o + b]!;
       }
     }
-    for (let a = 0; a < n; a++) for (let b = 0; b < a; b++) H[n * a + b] = H[n * b + a];
+    for (let a = 0; a < n; a++) for (let b = 0; b < a; b++) H[n * a + b] = H[n * b + a]!;
     K.fill(0);
     for (let a = 0; a < n; a++) {
-      for (let b = 0; b < n; b++) K[N * a + b] = H[n * a + b];
-      K[N * a + a] += mu * Math.max(H[n * a + a], 1e-9);
+      for (let b = 0; b < n; b++) K[N * a + b] = H[n * a + b]!;
+      K[N * a + a]! += mu * Math.max(H[n * a + a]!, 1e-9);
       for (let k = 0; k < 2; k++) {
-        K[N * a + n + k] = this.A[n * k + a];
-        K[N * (n + k) + a] = this.A[n * k + a];
+        K[N * a + n + k] = this.A[n * k + a]!;
+        K[N * (n + k) + a] = this.A[n * k + a]!;
       }
     }
   }
@@ -474,22 +474,22 @@ export class SolidAxleSolver {
     const x = this.x;
     x.fill(0);
     for (let i = 0; i < this.m; i++) {
-      const ri = this.r[i];
+      const ri = this.r[i]!;
       if (ri === 0) continue;
-      for (let c = 0; c < n; c++) x[c] -= this.G[n * i + c] * ri;
+      for (let c = 0; c < n; c++) x[c]! -= this.G[n * i + c]! * ri;
     }
-    x[n] = -this.h[0];
-    x[n + 1] = -this.h[1];
+    x[n] = -this.h[0]!;
+    x[n + 1] = -this.h[1]!;
   }
 
   /** Moves state `s` by the step (δt, δθ, δe) in this.x, scaled down by `scaleBy`. */
   private apply(s: Float64Array, scaleBy: number): void {
     const x = this.x;
-    s[0] += x[0] / scaleBy;
-    s[1] += x[1] / scaleBy;
-    s[2] += x[2] / scaleBy;
-    rotateQuatBy(s, 3, x[3] / scaleBy, x[4] / scaleBy, x[5] / scaleBy);
-    for (let e = 6; e < this.n; e++) s[EXTRA + e - 6] += x[e] / scaleBy;
+    s[0]! += x[0]! / scaleBy;
+    s[1]! += x[1]! / scaleBy;
+    s[2]! += x[2]! / scaleBy;
+    rotateQuatBy(s, 3, x[3]! / scaleBy, x[4]! / scaleBy, x[5]! / scaleBy);
+    for (let e = 6; e < this.n; e++) s[EXTRA + e - 6]! += x[e]! / scaleBy;
   }
 
   /** Largest stretch of a rod at the last assembled state into this.worstStretch, its row into this.worstAt. */
@@ -497,9 +497,9 @@ export class SolidAxleSolver {
     let worst = 0;
     let at = -1;
     for (let i = 0; i < this.m; i++) {
-      const row = this.list[i];
+      const row = this.list[i]!;
       if (!row.binds) continue;
-      const v = Math.abs(this.r[i] / row.w);
+      const v = Math.abs(this.r[i]! / row.w);
       if (v > worst || at < 0) {
         worst = v;
         at = i;
@@ -521,9 +521,9 @@ export class SolidAxleSolver {
     let iterations = 0;
     let ok = false;
     for (;;) {
-      const hmax = Math.max(Math.abs(this.h[0]), Math.abs(this.h[1]));
+      const hmax = Math.max(Math.abs(this.h[0]!), Math.abs(this.h[1]!));
       let rmax = 0;
-      for (let i = 0; i < this.m; i++) rmax = Math.max(rmax, Math.abs(this.r[i]));
+      for (let i = 0; i < this.m; i++) rmax = Math.max(rmax, Math.abs(this.r[i]!));
       if (hmax < SOLVE_TOLERANCE_M && rmax < 1e-13) {
         ok = true;
         break;
@@ -535,12 +535,12 @@ export class SolidAxleSolver {
       iterations++;
       const singular = solveLinear(this.K, this.x, n + 2) === 0;
       let big = 0;
-      for (let c = 0; c < n; c++) big = Math.max(big, Math.abs(this.x[c]));
+      for (let c = 0; c < n; c++) big = Math.max(big, Math.abs(this.x[c]!));
       if (!singular && hmax < SOLVE_TOLERANCE_M && big < STEP_TOLERANCE) {
         ok = true;
         break;
       }
-      if (!singular) nu = Math.max(nu, NU_MIN_M, 2 * Math.max(Math.abs(this.x[n]), Math.abs(this.x[n + 1])));
+      if (!singular) nu = Math.max(nu, NU_MIN_M, 2 * Math.max(Math.abs(this.x[n]!), Math.abs(this.x[n + 1]!)));
       if (singular || mu > 0) {
         if (singular && mu === 0) mu = 1e-6;
         this.kkt(mu);
@@ -550,15 +550,15 @@ export class SolidAxleSolver {
           continue;
         }
         big = 0;
-        for (let c = 0; c < n; c++) big = Math.max(big, Math.abs(this.x[c]));
+        for (let c = 0; c < n; c++) big = Math.max(big, Math.abs(this.x[c]!));
       }
-      const merit = cost + nu * (Math.abs(this.h[0]) + Math.abs(this.h[1]));
+      const merit = cost + nu * (Math.abs(this.h[0]!) + Math.abs(this.h[1]!));
       // Never move more than 20 mm or 0.2 rad at once.
       const scaleBy = Math.max(
-        Math.hypot(this.x[0], this.x[1], this.x[2]) / 0.02,
-        Math.hypot(this.x[3], this.x[4], this.x[5]) / 0.2,
-        n > 6 ? Math.abs(this.x[6]) / 0.2 : 0,
-        n > 7 ? Math.abs(this.x[7]) / 0.2 : 0,
+        Math.hypot(this.x[0]!, this.x[1]!, this.x[2]!) / 0.02,
+        Math.hypot(this.x[3]!, this.x[4]!, this.x[5]!) / 0.2,
+        n > 6 ? Math.abs(this.x[6]!) / 0.2 : 0,
+        n > 7 ? Math.abs(this.x[7]!) / 0.2 : 0,
         1,
       );
       const trial = this.trial;
@@ -566,7 +566,7 @@ export class SolidAxleSolver {
       this.apply(trial, scaleBy);
       const next = this.assemble(trial, zL, zR);
       // A step near the rounding of the merit is taken whatever the merit says: it is the last few digits.
-      if (next + nu * (Math.abs(this.h[0]) + Math.abs(this.h[1])) <= merit * (1 + 1e-12) || big < 1e3 * STEP_TOLERANCE) {
+      if (next + nu * (Math.abs(this.h[0]!) + Math.abs(this.h[1]!)) <= merit * (1 + 1e-12) || big < 1e3 * STEP_TOLERANCE) {
         s.set(trial);
         cost = next;
         mu = mu < 1e-9 ? 0 : mu / 10;
@@ -577,8 +577,8 @@ export class SolidAxleSolver {
     }
     this.assemble(s, zL, zR);
     this.worstRod();
-    const residual = Math.max(Math.abs(this.h[0]), Math.abs(this.h[1]));
-    return { ok, iterations, residual, bind: this.worstStretch, worst: this.worstAt >= 0 ? this.rows[this.worstAt] : '' };
+    const residual = Math.max(Math.abs(this.h[0]!), Math.abs(this.h[1]!));
+    return { ok, iterations, residual, bind: this.worstStretch, worst: this.worstAt >= 0 ? this.rows[this.worstAt]! : '' };
   }
 
   /**
@@ -594,8 +594,8 @@ export class SolidAxleSolver {
     this.stepRhs();
     solveLinear(this.K, this.x, N);
     const lambda = this.lambda;
-    lambda[0] = this.x[n];
-    lambda[1] = this.x[n + 1];
+    lambda[0] = this.x[n]!;
+    lambda[1] = this.x[n + 1]!;
     // ∇²L by central differences of ∇L along each unknown, into H (symmetrised).
     const H = this.H;
     const trial = this.trial;
@@ -606,11 +606,11 @@ export class SolidAxleSolver {
       trial.set(s);
       this.nudge(trial, k, -HESSIAN_STEP);
       this.lagrangianGradient(trial, this.gMinus);
-      for (let c = 0; c < n; c++) H[n * c + k] = (this.gPlus[c] - this.gMinus[c]) / (2 * HESSIAN_STEP);
+      for (let c = 0; c < n; c++) H[n * c + k] = (this.gPlus[c]! - this.gMinus[c]!) / (2 * HESSIAN_STEP);
     }
     for (let a = 0; a < n; a++) {
       for (let b = a + 1; b < n; b++) {
-        const v = (H[n * a + b] + H[n * b + a]) / 2;
+        const v = (H[n * a + b]! + H[n * b + a]!) / 2;
         H[n * a + b] = v;
         H[n * b + a] = v;
       }
@@ -623,43 +623,43 @@ export class SolidAxleSolver {
       const K = this.K;
       K.fill(0);
       for (let a = 0; a < n; a++) {
-        for (let b = 0; b < n; b++) K[N * a + b] = H[n * a + b];
+        for (let b = 0; b < n; b++) K[N * a + b] = H[n * a + b]!;
         for (let j = 0; j < 2; j++) {
-          K[N * a + n + j] = this.A[n * j + a];
-          K[N * (n + j) + a] = this.A[n * j + a];
+          K[N * a + n + j] = this.A[n * j + a]!;
+          K[N * (n + j) + a] = this.A[n * j + a]!;
         }
       }
       this.x.fill(0);
       this.x[n + k] = 1;
       sign = solveLinear(K, this.x, N);
-      for (let c = 0; c < n; c++) out[c] = this.x[c];
+      for (let c = 0; c < n; c++) out[c] = this.x[c]!;
     }
     return sign;
   }
 
   /** Moves state `s` by `step` along unknown `k` (δt, δθ, δe). */
   private nudge(s: Float64Array, k: number, step: number): void {
-    if (k < 3) s[k] += step;
+    if (k < 3) s[k]! += step;
     else if (k < 6) rotateQuatBy(s, 3, k === 3 ? step : 0, k === 4 ? step : 0, k === 5 ? step : 0);
-    else s[EXTRA + k - 6] += step;
+    else s[EXTRA + k - 6]! += step;
   }
 
   /** ∇L = Jᵀ·W²·r + Aᵀ·λ at state `s`, with this.lambda, into `out`. */
   private lagrangianGradient(s: Float64Array, out: Float64Array): void {
     const n = this.n;
     this.assemble(s, 0, 0);
-    for (let c = 0; c < n; c++) out[c] = this.lambda[0] * this.A[c] + this.lambda[1] * this.A[n + c];
+    for (let c = 0; c < n; c++) out[c] = this.lambda[0]! * this.A[c]! + this.lambda[1]! * this.A[n + c]!;
     for (let i = 0; i < this.m; i++) {
-      const ri = this.r[i];
+      const ri = this.r[i]!;
       if (ri === 0) continue;
-      for (let c = 0; c < n; c++) out[c] += this.G[n * i + c] * ri;
+      for (let c = 0; c < n; c++) out[c]! += this.G[n * i + c]! * ri;
     }
   }
 
   /** Every row's residual at a solved state into `out` (m for rods, Watt rods and squares; rad for wind-up). */
   residuals(s: Float64Array, out: Float64Array): void {
     this.assemble(s, 0, 0);
-    for (let i = 0; i < this.m; i++) out[i] = this.r[i] / this.list[i].w;
+    for (let i = 0; i < this.m; i++) out[i] = this.r[i]! / this.list[i]!.w;
   }
 
   /** Largest stretch of a rod at state `s`, m: the binding. */
@@ -671,7 +671,7 @@ export class SolidAxleSolver {
 
   /** Whether row `i` is a rod, whose stretch is binding (a leaf's rows give as the leaf works). */
   binds(i: number): boolean {
-    return this.list[i].binds;
+    return this.list[i]!.binds;
   }
 
   /**
@@ -683,10 +683,10 @@ export class SolidAxleSolver {
     const n = this.n;
     this.assemble(s, 0, 0);
     const keep: number[] = [];
-    for (let i = 0; i < this.m; i++) if (this.list[i].rigid && !without.includes(this.rows[i])) keep.push(i);
+    for (let i = 0; i < this.m; i++) if (this.list[i]!.rigid && !without.includes(this.rows[i]!)) keep.push(i);
     const a = new Float64Array(keep.length * n);
     keep.forEach((i, k) => {
-      for (let c = 0; c < n; c++) a[n * k + c] = this.G[n * i + c] / this.list[i].w;
+      for (let c = 0; c < n; c++) a[n * k + c] = this.G[n * i + c]! / this.list[i]!.w;
     });
     return nullSpace(a, keep.length, n);
   }
@@ -700,13 +700,13 @@ export class SolidAxleSolver {
     const p = this.p;
     this.point(s, side === 'left' ? this.wheelL : this.wheelR, p);
     const m = side === 'left' ? 1 : -1;
-    out[0] = p[0] - this.wheelL[0];
-    out[1] = m * p[1] - this.wheelL[1];
-    out[2] = p[2] - this.wheelL[2];
-    out[3] = m * s[3];
-    out[4] = s[4];
-    out[5] = m * s[5];
-    out[6] = s[6];
+    out[0] = p[0]! - this.wheelL[0];
+    out[1] = m * p[1]! - this.wheelL[1];
+    out[2] = p[2]! - this.wheelL[2];
+    out[3] = m * s[3]!;
+    out[4] = s[4]!;
+    out[5] = m * s[5]!;
+    out[6] = s[6]!;
     if (out.length > 7) out[7] = 0;
   }
 }

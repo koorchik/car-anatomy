@@ -7,11 +7,12 @@
 // The trace is the quarter car's own step output (QuarterSim.out, semi-implicit Euler at 1 ms), so its peaks are
 // the ones the tests hold against RK4. Pure: no DOM, no text.
 
-import { G } from './forces.ts';
+import { G, type Kilograms } from '../shared/units.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
 import { EventRoad, RoadBuffer, type RoadEvent } from './road.ts';
 import { resolveCorner, type CornerSetup, type ResolvedCorner } from './setup.ts';
 import type { CornerSpec } from './spec.ts';
+import { oneOf } from '../shared/parse.ts';
 
 /** The obstacles of the scene (suspensions plan, the bump scene, steps 1, 6 and 8). Sizes are the plan's choices. */
 export type ObstacleId = 'bump' | 'hump' | 'pothole' | 'kerb' | 'kerb-hard';
@@ -63,15 +64,15 @@ export const BUMP_PUNCH: BumpScene = { obstacle: 'kerb-hard', speedKmh: 40, whee
 export function clampScene(s: Partial<BumpScene>): BumpScene {
   const speed = Number(s.speedKmh);
   return {
-    obstacle: OBSTACLE_IDS.includes(s.obstacle as ObstacleId) ? (s.obstacle as ObstacleId) : BUMP_DEFAULT.obstacle,
+    obstacle: oneOf(OBSTACLE_IDS, s.obstacle) ?? BUMP_DEFAULT.obstacle,
     speedKmh: Number.isFinite(speed) ? Math.min(BUMP_SPEED_KMH[1], Math.max(BUMP_SPEED_KMH[0], speed)) : BUMP_DEFAULT.speedKmh,
-    wheel: WHEEL_IDS.includes(s.wheel as WheelId) ? (s.wheel as WheelId) : BUMP_DEFAULT.wheel,
+    wheel: oneOf(WHEEL_IDS, s.wheel) ?? BUMP_DEFAULT.wheel,
   };
 }
 
 /** The corner on the chosen wheels, resolved with the setup. */
 export function resolveBumpCorner(corner: CornerSpec, setup: CornerSetup, wheel: WheelId): ResolvedCorner {
-  return resolveCorner({ ...corner, unsprungKg: corner.unsprungKg + WHEEL_UNSPRUNG_KG[wheel] }, setup);
+  return resolveCorner({ ...corner, unsprungKg: (corner.unsprungKg + WHEEL_UNSPRUNG_KG[wheel]) as Kilograms }, setup);
 }
 
 /** The road event of an obstacle that starts `atM` along the road. */

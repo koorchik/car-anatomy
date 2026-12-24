@@ -20,6 +20,7 @@
 // RattleSpec is built once on the main thread (car-load.ts); GearRattle runs on the audio thread from the solver's
 // speeds after each step, and in the labs. No DOM, no text.
 
+import { type KilogramSquareMetres, Millimetres, NewtonMetres, Radians, type RadPerS, type Seconds } from '../shared/units.ts';
 import { LOCKED, type DrivetrainSolver } from './solver.ts';
 import { elementIndex, memberIndex, type DrivetrainCore } from './core.ts';
 import type { Gearbox } from './topology.ts';
@@ -29,14 +30,14 @@ import type { Gearbox } from './topology.ts';
  * is a few hundredths to a tenth or two of a millimetre].
  * @source sound/rattle-parameters
  */
-export const RATTLE_BACKLASH_MM = 0.1;
+export const RATTLE_BACKLASH_MM = Millimetres(0.1);
 /**
  * Drag that holds a loose gear against its driving flank, N·m [estimate: the needle bearing and the oil the gear
  * splashes through, a share of the box's spin loss of about 0.5 N·m at the input (elements.ts, MANUAL_SPIN_LOSS).
  * Janitz (research §15.4): 1.1–1.7 N·m of drag at the input is enough to change the rattle noticeably].
  * @source sound/rattle-parameters
  */
-export const RATTLE_DRAG_NM = 0.04;
+export const RATTLE_DRAG_NM = NewtonMetres(0.04);
 /** Coefficient of restitution of a tooth striking a tooth through the oil film [estimate]. @source sound/rattle-parameters */
 export const RATTLE_RESTITUTION = 0.6;
 /** Substeps of the gear's flight per solver step: a crossing of the backlash takes a few milliseconds. @source sound/numerics */
@@ -57,9 +58,9 @@ export interface RattleSpec {
   shaft: number[];
   element: number[];
   /** Polar inertia of the gear, kg·m². */
-  inertia: number[];
+  inertia: KilogramSquareMetres[];
   /** Half the backlash as an angle of the gear, rad. */
-  gap: number[];
+  gap: Radians[];
 }
 
 /**
@@ -84,7 +85,7 @@ export function rattleSpec(box: Gearbox, core: DrivetrainCore): RattleSpec {
       spec.shaft.push(memberIndex(core, shaft));
       spec.element.push(elementIndex(core, e.id));
       spec.inertia.push(inertia.get(loose)!);
-      spec.gap.push(RATTLE_BACKLASH_MM / cos / radius / 2);
+      spec.gap.push(Radians(RATTLE_BACKLASH_MM / cos / radius / 2));
       spec.count++;
     }
   }
@@ -101,11 +102,11 @@ export class GearRattle {
   /** The speed of each gear's shaft on the last step, rad/s. */
   private readonly lastShaft: Float64Array;
   /** The impacts since the reader last took them: Σ|ẋ|, rad/s, and their number; the reader sets both to 0. */
-  impactSpeed = 0;
+  impactSpeed = 0 as RadPerS;
   impacts = 0;
   /** All impacts since the start, and the fastest, rad/s, for the labs. */
-  total = 0;
-  peak = 0;
+  total = 0 as RadPerS;
+  peak = 0 as RadPerS;
 
   constructor(spec: RattleSpec) {
     this.spec = spec;
@@ -116,7 +117,7 @@ export class GearRattle {
   }
 
   /** Moves every loose gear through the step of `dt` the solver has just taken. @source sound/rattle-motion */
-  update(s: DrivetrainSolver, dt: number): void {
+  update(s: DrivetrainSolver, dt: Seconds): void {
     if (!(dt > 0)) return;
     const sp = this.spec;
     const h = dt / SUBSTEPS;
@@ -165,8 +166,8 @@ export class GearRattle {
           x = wall;
           const speed = Math.abs(v);
           if (speed > STICK_SPEED) {
-            if (speed > this.peak) this.peak = speed;
-            this.impactSpeed += speed;
+            if (speed > this.peak) this.peak = speed as RadPerS;
+            this.impactSpeed = (this.impactSpeed + speed) as RadPerS;
             this.impacts++;
             this.total++;
           }

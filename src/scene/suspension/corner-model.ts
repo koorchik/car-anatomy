@@ -16,10 +16,10 @@
 // stage how this corner's knuckle, joints and spring read.
 
 import * as THREE from 'three';
+import { G, type Metres } from '../../shared/units.ts';
 import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { DAMAGE, HIGHLIGHT } from '../palette.ts';
 import { merge } from '../geometry.ts';
-import { G } from '../../suspension/forces.ts';
 import { rotateQuatBy } from '../../suspension/vec.ts';
 import { KnuckleStatics } from '../../suspension/knuckle-statics.ts';
 import { newCornerSample, type Axle } from '../../suspension/kinematics.ts';
@@ -45,6 +45,7 @@ import { COLUMN_DZ, RoadStrip, type RoadView } from './road-strip.ts';
 import { CornerSchematic, type SchematicPoints } from './schematic.ts';
 import { ROAD_SAMPLES, roadPressUniforms, type RoadPressUniforms } from './tyre-press.ts';
 import { caliperGeometry, discGeometry, wheelGeometry } from './wheel-geometry.ts';
+import type { AxleSpace, PartKey } from '../part-keys.ts';
 
 export { DRAWING, springWireM } from './drawing.ts';
 
@@ -139,7 +140,7 @@ export interface CornerModelOptions {
    * A space put into every part key: 'front' turns susp.spring into susp.front.spring. Two axles of one chassis have
    * different cards for the same part (a strut's spring, a link's), and the keys must tell them apart.
    */
-  partSpace?: string;
+  partSpace?: AxleSpace;
   /** The car's own brake, from its record (src/scene/brakes/car-corner.ts, car-drum.ts), in place of the typical one. */
   brake?: OwnBrake;
   /** 'low' where the corner is one of a whole car's: the tyre and the spring are turned finer than a car shows, and share its triangles. */
@@ -171,7 +172,7 @@ const TYRE_DETAIL = { high: { round: 120, across: 44 }, low: { round: 84, across
 const COIL_DETAIL: Record<'high' | 'low', CoilDetail> = { high: [], low: [20, 6] };
 
 /** A part key in a space: susp.spring → susp.front.spring. */
-export const spacedKey = (key: string, space: string | undefined): string => (space && key.startsWith('susp.') ? `susp.${space}.${key.slice(5)}` : key);
+export const spacedKey = (key: PartKey, space: AxleSpace | undefined): PartKey => (space && key.startsWith('susp.') ? `susp.${space}.${key.slice(5)}` : key);
 
 /** A mesh that swaps material with the view. */
 interface Shell {
@@ -270,7 +271,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
   private readonly bodyShell: THREE.Mesh | null;
   private readonly subframe: THREE.Mesh | null;
   /** The part keys' space (CornerModelOptions.partSpace). */
-  private readonly space: string | undefined;
+  private readonly space: AxleSpace | undefined;
   /** Links of a single pivot arm that only hold it to its axis (never drawn), and the arm itself, rigid with the hub. */
   private readonly hiddenLinks: ReadonlySet<string>;
   private readonly rigidArm: string | null;
@@ -367,7 +368,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
       return { kind: 'knuckle', at: toScene(wheel), iso: wheel };
     };
     const damperWheel = spec.damper.wheel;
-    const shortest = this.axle.value('damperLen', this.axle.table.travel0 + (this.axle.table.n - 1) * this.axle.table.step) * 10;
+    const shortest = this.axle.value('damperLen', (this.axle.table.travel0 + (this.axle.table.n - 1) * this.axle.table.step) as Metres) * 10;
     const coilOnUnit = strut ? spec.spring.wheel === 'strut' : isCoilover(spec);
     if (strut) {
       this.top0 = toScene(strut.top);
@@ -488,7 +489,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
         end({ at: lug(1), kind: 'lug' }),
         end({ at: lug(-1), kind: 'lug' }),
       ];
-      const knuckleMesh = tag(new THREE.Mesh(knuckleGeometry({ hub, ends: wheelEnds, rootShare: 0.5 }), m.knuckle), split.knucklePart);
+      const knuckleMesh = tag(new THREE.Mesh(knuckleGeometry({ hub, ends: wheelEnds, rootShare: 0.5 }), m.knuckle), split.knucklePart as PartKey);
       this.knuckle.add(knuckleMesh);
       this.carrier = new THREE.Group();
       this.body.add(this.carrier);
@@ -509,7 +510,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
         ...armTo(root, below),
         ...this.linkSet.arms.flatMap((a) => armTo(root, { ...end({ at: a.ball0, kind: 'ball' }), via: [behind] })),
       ];
-      const carrierMesh = tag(new THREE.Mesh(merge(carrierParts), m.carrier), split.carrierPart);
+      const carrierMesh = tag(new THREE.Mesh(merge(carrierParts), m.carrier), split.carrierPart as PartKey);
       this.carrier.add(carrierMesh, ...unit.onKnuckle);
       axisTop = Math.max(pivots.above.y, upper.y);
     } else {
@@ -675,17 +676,17 @@ export class CornerModel implements SceneModel<CornerFrame> {
 
   /** Puts the part space into every key the corner tagged, and gives back its cards under the spaced keys. */
   private spaceKeys(parts: Record<string, PartInfo>): Record<string, PartInfo> {
-    const key = (k: string): string => spacedKey(k, this.space);
+    const key = (k: PartKey): PartKey => spacedKey(k, this.space);
     this.group.traverse((o) => {
       const d = o.userData;
-      if (typeof d.part === 'string') d.part = key(d.part);
-      for (const name of ['partOf', 'instanceParts']) if (Array.isArray(d[name])) d[name] = (d[name] as string[]).map(key);
+      if (typeof d.part === 'string') d.part = key(d.part as PartKey);
+      for (const name of ['partOf', 'instanceParts']) if (Array.isArray(d[name])) d[name] = (d[name] as PartKey[]).map(key);
     });
-    return Object.fromEntries(Object.entries(parts).map(([k, info]) => [key(k), info]));
+    return Object.fromEntries(Object.entries(parts).map(([k, info]) => [key(k as PartKey), info]));
   }
 
   /** The key of one of the corner's own parts, in its space. */
-  private key(part: string): string {
+  private key(part: PartKey): PartKey {
     return spacedKey(part, this.space);
   }
 
@@ -932,8 +933,8 @@ export class CornerModel implements SceneModel<CornerFrame> {
 
     // Knuckle pose: exact, warm from the last frame (the table's pose the first time or after a failure).
     const warm = this.pose[6] === 0 && this.pose[3] === 0 ? null : this.pose;
-    const res = axle.solvePose(f.travel, f.rack, warm, this.pose);
-    if (!res.ok) axle.solvePose(f.travel, f.rack, null, this.pose);
+    const res = axle.solvePose(f.travel as Metres, f.rack as Metres, warm, this.pose);
+    if (!res.ok) axle.solvePose(f.travel as Metres, f.rack as Metres, null, this.pose);
     this.body.position.set(0, f.bodyZ * 10, 0);
     // ISO quaternion (x, y, z) → scene (y, z, x), as points are. A wobble moves the knuckle off the solved pose along
     // the motions the links left free (setWobble); the solver keeps warm-starting from the pose it solved.
@@ -1073,7 +1074,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
 
   /** The steering axis from the solver's pose, drawn from above the knuckle to the road, and the rest by reference. */
   private updateSchematic(f: CornerFrame): void {
-    const shown = this.axle.steeringAxis(this.pose, f.rack, this.axisPoint, this.axisDir);
+    const shown = this.axle.steeringAxis(this.pose, f.rack as Metres, this.axisPoint, this.axisDir);
     const p = this.schematicPoints.steer;
     p.shown = shown;
     if (shown) {
@@ -1130,7 +1131,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
     arrows.set('weight', this.wheelCentre, v.set(0, -weight, 0));
     // A single pivot arm's jacking: the tyre in a turn at JACKING_SHARE of its load sideways, and the lift it gives.
     if (this.rigidArm !== null) {
-      this.axle.measure(this.pose, f.travel, f.rack, this.jackSample);
+      this.axle.measure(this.pose, f.travel as Metres, f.rack as Metres, this.jackSample);
       arrows.setJacking(this.contact, JACKING_SHARE * Math.max(0, f.tyreN), this.jackSample.tanBeta);
     }
 

@@ -9,12 +9,12 @@
 // The overhangs and the side profile are measured off that drawing; the three tailpipes in the middle of the diffuser
 // are Honda Europe's; where the engine, bay, tank, radiator and intercooler sit is estimated (docs/vehicle-model.md).
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'civic-type-r-fk8',
   name: 'Honda Civic Type R (FK8)',
   years: '2017-2021',
@@ -50,4 +50,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 272, vmaxLimited: false, vmaxGear: null, zeroTo100S: 5.7 },
   ...statedOf(STATED, 'civic-type-r-fk8'),
-};
+});

@@ -16,11 +16,13 @@ import { planDriveline, type DrivelineInputs } from '../../src/scene/driveline/p
 import { stageLead, vectoringClutches } from '../../src/scene/driveline/vectoring-plan.ts';
 import { inputsOf } from '../driveline-samples.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
+import { Metres, NewtonMetres, Radians, Seconds } from '../../src/shared/units.ts';
 
 /** The Focus RS's overspeed [secondary] and Audi's 10 % and 1800 N·m [primary]; the twin clutch's capacity is an estimate. */
 const UNITS: Record<string, VectoringUnit> = {
-  twin: { kind: 'twin-clutch', overspeed: 0.018, maxNm: 1500, lagS: 0.06 },
-  sport: { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 },
+  twin: { kind: 'twin-clutch', overspeed: 0.018, maxNm: NewtonMetres(1500), lagS: Seconds(0.06) },
+  sport: { kind: 'superposition', ratio: 0.1, maxDeltaNm: NewtonMetres(1800) },
 };
 
 /** The records of a car with another device on its rear axle; two clutches take one shaft from the front axle. */
@@ -78,16 +80,16 @@ export default defineModel({
     };
     const move = (metres: number, v: Values): void => {
       const r = rates(v);
-      r.wheel.forEach((w, k) => (wheels[k]! += w * metres));
-      r.road.forEach((d, k) => (roads[k]! += d * metres));
-      [front, rear].forEach((axle, a) => r.wheel.slice(2 * a, 2 * a + 2).forEach((w, s) => (axle.sides[s]! += w * metres)));
-      front.diffCase = (front.sides[0] + front.sides[1]) / 2;
-      rear.diffCase += r.rearCase * metres;
-      front.prop = front.pinion += r.shaft * metres;
-      rear.prop = rear.pinion += r.shaft * metres;
+      r.wheel.forEach((w, k) => (wheels[k] = Radians(wheels[k]! + w * metres)));
+      r.road.forEach((d, k) => (roads[k] = Metres(roads[k]! + d * metres)));
+      [front, rear].forEach((axle, a) => r.wheel.slice(2 * a, 2 * a + 2).forEach((w, s) => (axle.sides[s] = Radians(axle.sides[s]! + w * metres))));
+      front.diffCase = Radians((front.sides[0] + front.sides[1]) / 2);
+      rear.diffCase = Radians(rear.diffCase + r.rearCase * metres);
+      front.prop = front.pinion = Radians(front.pinion + r.shaft * metres);
+      rear.prop = rear.pinion = Radians(rear.pinion + r.shaft * metres);
       frame.angles.centreCase = frame.angles.rangeHigh = front.pinion;
-      frame.angles.rangeLow = -front.pinion * 0.7;
-      frame.angles.engine = front.pinion * 2;
+      frame.angles.rangeLow = Radians(-front.pinion * 0.7);
+      frame.angles.engine = Radians(front.pinion * 2);
     };
     const paint = (v: Values): void => {
       const shares = [Number(v.left) / 100, Number(v.right) / 100];
@@ -129,7 +131,7 @@ export default defineModel({
       },
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => DRIVELINE_PARTS[key] ?? BODY_PARTS[key],
+      part: (key) => partIn(DRIVELINE_PARTS, key) ?? partIn(BODY_PARTS, key),
       dispose: () => {
         overlays.dispose();
         model.dispose();

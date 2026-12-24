@@ -5,7 +5,7 @@ import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { TYRE_PARTS } from '../suspension/tyre-parts.ts';
 
-export const PATCH_PARTS: Record<string, PartInfo> = {
+export const PATCH_PARTS = {
   ...TYRE_PARTS,
   'susp.tyre': {
     name: t('Боковина й дно канавок'),
@@ -15,4 +15,4 @@ export const PATCH_PARTS: Record<string, PartInfo> = {
     name: t('Колесо'),
     text: t('Диск, на якому сидить шина. Його діаметр тут як в авто, а ширину взято частиною ширини шини, це оцінка для малюнка.'),
   },
-};
+} satisfies Record<string, PartInfo>;

@@ -8,6 +8,7 @@ import type { CvtMode } from '../../../drivetrain/control/cvt.ts';
 import type { CvtSample } from '../../../drivetrain/cvt-runs.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { KmPerH } from '../../../shared/units.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
@@ -18,7 +19,7 @@ export type CvtPhase = 'hold' | 'launch' | 'pull' | 'ease' | 'top' | 'steps';
  * the power, which eco gives at the same revs as sport, so the eco run would only repeat the sport one.
  */
 export const ECO_PEDAL = 0.5;
-export const ECO_CRUISE_KMH = 90;
+export const ECO_CRUISE_KMH = KmPerH(90);
 /** The demonstration's modes, one a step. */
 export const DEMO_MODES: readonly CvtMode[] = ['sport', 'eco'];
 

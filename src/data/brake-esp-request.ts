@@ -10,6 +10,7 @@ import type { Kmh, Rad } from '../brakes/units.ts';
 import type { SurfaceId } from '../vehicle/surface.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { electricCarById } from './electric-cars.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** The road of a floored start: one surface under all wheels, the same under the left ones with dry asphalt under the right, or a bend. */
 export const GAS_PLACES = ['start', 'side', 'bend'] as const;
@@ -20,7 +21,7 @@ export const shodFor = (surface: SurfaceId, own: TyreId): TyreId => (surface ===
 
 interface OnCar {
   /** Shared car id, of a car with a brake record. */
-  car: string;
+  car: BodyCarId;
   spec: BrakeSpec;
   surface: SurfaceId;
   tyre: TyreId;
@@ -37,4 +38,4 @@ export type EspSceneRequest = OnCar &
 export type EspAnswer = EspRecord | EspLimits;
 
 /** Whether the car starts with motors: it has only a straight start, and its brakes stay out of it. */
-export const startsOnMotors = (car: string): boolean => electricCarById(car) !== undefined;
+export const startsOnMotors = (car: BodyCarId): boolean => electricCarById(car) !== undefined;

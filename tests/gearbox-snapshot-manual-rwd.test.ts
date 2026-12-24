@@ -12,6 +12,7 @@ import { layshaftSpec, type LayshaftDesc, type PairDesc } from '../src/drivetrai
 import { factorySetup, setFinalDrive, setSpeeds, setTeeth, setupDesc, speedRatios, teethForRatio, type LayshaftSetup } from '../src/drivetrain/layouts/layshaft-setup.ts';
 import { roadSpeedKmh, shiftDrops } from '../src/drivetrain/table-figures.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { CrankRpm } from '../src/shared/units.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 
 const record = gearboxById('manual-rwd')!;
@@ -31,7 +32,7 @@ function shown(setup: LayshaftSetup) {
     gears: box.spec.gears.map((g) => ({ id: g.id, member: g.member, teeth: g.teeth, module: g.module, helix: round(g.helix, 3), z: round(g.z, 2), faceWidth: g.faceWidth })),
     sleeves: box.spec.sleeves,
     states: box.states.map((s) => ({ name: s.name, ratio: s.ratio === null ? null : round(s.ratio), closed: s.closed, meshPower: s.meshLoads?.map((m) => round(m.power, 3)) ?? null })),
-    table: ratios.map((r) => ({ ratio: round(r), per1000: round(roadSpeedKmh(1000, r, setup.finalDrive, radius), 2), atRedline: round(roadSpeedKmh(redline, r, setup.finalDrive, radius), 1) })),
+    table: ratios.map((r) => ({ ratio: round(r), per1000: round(roadSpeedKmh(CrankRpm(1000), r, setup.finalDrive, radius), 2), atRedline: round(roadSpeedKmh(redline, r, setup.finalDrive, radius), 1) })),
     drops: shiftDrops(ratios, redline).map((d) => round(d.after, 1)),
     finalDrive: setup.finalDrive,
   };

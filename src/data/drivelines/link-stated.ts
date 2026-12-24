@@ -4,15 +4,16 @@
 
 import { statedOf, type Stated } from '../../shared/stated.ts';
 import { STATED } from '../stated/drivelines.ts';
+import type { BodyCarId } from '../ids.ts';
 
-export const LINK_UNVERIFIED: Readonly<Record<string, readonly string[]>> = {
+export const LINK_UNVERIFIED: Readonly<Partial<Record<BodyCarId, readonly string[]>>> = {
   'porsche-911-carrera-4-992': ['link.coupling.maxNm', 'link.coupling.lagS', 'link.coupling.control', 'link.overspeed'],
   'audi-q5-fy': ['link.coupling.lagS', 'link.coupling.decouple'],
   'ford-focus-rs-mk3': ['link.centre.frontShare'],
   'porsche-macan-95b': ['link.coupling.maxNm', 'link.coupling.lagS', 'link.coupling.control', 'link.coupling.letGo', 'link.overspeed'],
 };
 
-export function statedDriveline(car: string): Stated {
+export function statedDriveline(car: BodyCarId): Stated {
   const stated = statedOf(STATED, car);
   return { ...stated, unverified: [...new Set([...(LINK_UNVERIFIED[car] ?? []), ...stated.unverified])] };
 }

@@ -6,13 +6,13 @@
 // With a GripModel (LapOptions.grip, level L2) the same passes take their limits from it instead of the flat ellipse,
 // each at the wheel loads of the state it allows (src/suspension/lap.ts, docs/vehicle-model.md).
 
-import { CrankRpm, Metres, MetresPerS, MetresPerS2, Radians, Seconds } from '../shared/units.ts';
+import { CrankRpm, G, Metres, MetresPerS, MetresPerS2, Newtons, Radians, Seconds } from '../shared/units.ts';
 import type { Powertrain, DriveSample } from './powertrain.ts';
 import type { Track } from './track.ts';
-import { AIR_DENSITY, dragForce, G, type TyreSpec, type VehicleSpec } from './vehicle.ts';
+import { AIR_DENSITY, dragForce, type TyreSpec, type VehicleSpec } from './vehicle.ts';
 
 export interface LapTrace {
-  lapTime: number;
+  lapTime: Seconds;
   track: Track;
   tyre: TyreSpec;
   /** Per track sample (same index as Track): time at the sample, s. */
@@ -73,21 +73,21 @@ export type LapLevel = 'L0' | 'L1' | 'L2' | 'L3';
 export const CANONICAL_LAP_LEVEL: LapLevel = 'L2';
 
 /** Real tyres and suspension build their forces over 0.1-0.3 s; QSS steps at once (estimate). @source vehicle/chassis-lag */
-export const CHASSIS_LAG_S = 0.15;
+export const CHASSIS_LAG_S = Seconds(0.15);
 /** Speed limit where nothing else limits, m/s. @source vehicle/numerics */
 const V_CAP = 150;
 
 /** What the tyres allow at one state of the lap, per kilogram of the car, m/s². Drag is not in it: the lap adds it. */
 export interface GripLimit {
   /** Largest lateral acceleration with no force along the road: where the first axle reaches its peak. */
-  ayMax: number;
+  ayMax: MetresPerS2;
   /** Braking force the tyres can still make on top of the lateral acceleration asked, ≥ 0. */
-  brakeMax: number;
+  brakeMax: MetresPerS2;
   /** Driving force the driven wheels can still make on top of it, ≥ 0. */
-  driveMax: number;
+  driveMax: MetresPerS2;
 }
 
-export const newGripLimit = (): GripLimit => ({ ayMax: 0, brakeMax: 0, driveMax: 0 });
+export const newGripLimit = (): GripLimit => ({ ayMax: MetresPerS2(0), brakeMax: MetresPerS2(0), driveMax: MetresPerS2(0) });
 
 /**
  * A grip limit with weight transfer for the lap (level L2; src/suspension/lap.ts builds it from a chassis). At speed
@@ -105,7 +105,7 @@ export interface GripModel {
    * before `limit` whenever it asks about another sample. A model without it has one grip all round.
    */
   at?(sample: number): void;
-  limit(v: number, ax: number, ay: number, n: number, out: GripLimit): void;
+  limit(v: MetresPerS, ax: MetresPerS2, ay: MetresPerS2, n: MetresPerS2, out: GripLimit): void;
 }
 
 /** A grip model that knows its two axles, so that a wrapper can change their friction before any limit is taken. */
@@ -116,7 +116,7 @@ export interface AxleGripModel extends GripModel {
 
 export interface LapOptions {
   /** Chassis lag of the filtered accelerations, s; CHASSIS_LAG_S by default. */
-  chassisLagS?: number;
+  chassisLagS?: Seconds;
   /** Grip limit with weight transfer (L2). Without it the lap is a point mass with a flat μ, unchanged bit for bit. */
   grip?: GripModel;
 }
@@ -133,7 +133,7 @@ const GRIP_ROOT_STEPS = 22;
 const driveShare = (car: VehicleSpec): number => (car.drive === 'awd' ? 1 : car.drivenShare);
 
 /** First-order lag over a periodic series sampled at uneven times. `dt[i]` is the time from sample i to i+1. */
-export function lagFilter(x: ArrayLike<number>, dt: ArrayLike<number>, tau: number, out: Float32Array): void {
+export function lagFilter(x: ArrayLike<number>, dt: ArrayLike<number>, tau: Seconds, out: Float32Array): void {
   const n = x.length;
   let y = x[0]!;
   // Two laps, so that the lap's end leads smoothly into its start.
@@ -159,11 +159,11 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
   const mu = tyre.mu;
   const aero = (0.5 * AIR_DENSITY * car.clA) / m;
   const share = driveShare(car);
-  const drive: DriveSample = { forceN: 0, rpm: 0, gear: 1 };
+  const drive: DriveSample = { forceN: Newtons(0), rpm: CrankRpm(0), gear: 1 };
   const kappa = track.kappa;
   const kappaV = track.kappaV;
 
-  const normal = (v: number, i: number): number => G + v * v * kappaV[i]! + aero * v * v;
+  const normal = (v: number, i: number): MetresPerS2 => (G + v * v * kappaV[i]! + aero * v * v) as MetresPerS2;
   const grip = o.grip;
   const lim = newGripLimit();
   /** One curvature at both samples, and a grip that is the same all round: the same answers there. */
@@ -178,8 +178,8 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
       }
       grip.at?.(i);
       vLim[i] = gripCornerSpeed(grip, lim, kappa[i]!, (v) => normal(v, i), (v) => {
-        pt.maxDrive(v, drive);
-        return Math.min(dragForce(car, v), Math.max(0, drive.forceN)) / m;
+        pt.maxDrive(v as MetresPerS, drive);
+        return Math.min(dragForce(car, v as MetresPerS), Math.max(0, drive.forceN)) / m;
       });
       continue;
     }
@@ -194,10 +194,10 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
     return grip * Math.sqrt(Math.max(0, 1 - lat * lat));
   };
   const accel = (v: number, i: number): number => {
-    pt.maxDrive(v, drive);
-    return Math.min(drive.forceN / m, share * leftOver(v, i)) - dragForce(car, v) / m;
+    pt.maxDrive(v as MetresPerS, drive);
+    return Math.min(drive.forceN / m, share * leftOver(v, i)) - dragForce(car, v as MetresPerS) / m;
   };
-  const decel = (v: number, i: number): number => leftOver(v, i) + dragForce(car, v) / m;
+  const decel = (v: number, i: number): number => leftOver(v, i) + dragForce(car, v as MetresPerS) / m;
   /**
    * With a grip model: the acceleration at sample i, its wheel loads those of that very acceleration. The root of
    * min(drive, driveMax(a)) − drag − a, which falls as `a` grows (a rear-driven car gains grip with `a` by about h/L,
@@ -205,14 +205,14 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
    * limit a fixed point would swing between a loaded and an unloaded driven axle.
    */
   const gripAccel = (v: number, i: number): number => {
-    pt.maxDrive(v, drive);
+    pt.maxDrive(v as MetresPerS, drive);
     const ay = v * v * kappa[i]!;
     const nv = normal(v, i);
-    const drag = dragForce(car, v) / m;
+    const drag = dragForce(car, v as MetresPerS) / m;
     const force = Math.max(0, drive.forceN / m);
     grip!.at?.(i);
     const excess = (ax: number): number => {
-      grip!.limit(v, ax, ay, nv, lim);
+      grip!.limit(v as MetresPerS, ax as MetresPerS2, ay as MetresPerS2, nv, lim);
       return Math.min(force, lim.driveMax) - drag - ax;
     };
     let hi = force - drag;
@@ -237,12 +237,12 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
     const room = (u: number): number => {
       const decel = (u * u - vNext * vNext) / (2 * ds);
       const ay = u * u * kappa[i]!;
-      grip!.limit(u, -decel, ay, normal(u, i), lim);
+      grip!.limit(u as MetresPerS, -decel as MetresPerS2, ay as MetresPerS2, normal(u, i), lim);
       // Past an axle's peak across, the car cannot be in this state at all, however it brakes.
       if (Math.abs(ay) > lim.ayMax) return -1;
-      const drag = dragForce(car, u) / m;
+      const drag = dragForce(car, u as MetresPerS) / m;
       if (decel >= drag) return 2 * ds * (lim.brakeMax + drag - decel);
-      pt.maxDrive(u, drive);
+      pt.maxDrive(u as MetresPerS, drive);
       return 2 * ds * (Math.min(Math.max(0, drive.forceN / m), lim.driveMax) - (drag - decel));
     };
     if (vCap <= vNext || room(vCap) >= 0) return vCap;
@@ -304,7 +304,7 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
   }
 
   const trace: LapTrace = {
-    lapTime: 0,
+    lapTime: Seconds(0),
     track,
     tyre,
     t: new Float64Array(n),
@@ -334,10 +334,10 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
     trace.ax[i] = ax;
     trace.ay[i] = vi * vi * kappa[i]!;
     trace.av[i] = vi * vi * kappaV[i]!;
-    pt.maxDrive(vi, drive);
+    pt.maxDrive(vi as MetresPerS, drive);
     trace.rpm[i] = Math.max(pt.idleRpm, drive.rpm);
     trace.gear[i] = drive.gear;
-    const needed = m * ax + dragForce(car, vi);
+    const needed = m * ax + dragForce(car, vi as MetresPerS);
     if (needed >= 0) {
       trace.throttle[i] = drive.forceN > 0 ? Math.min(1, needed / drive.forceN) : 0;
       trace.brake[i] = 0;
@@ -346,13 +346,13 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
       let most = m * mu * normal(vi, i);
       if (grip) {
         grip.at?.(i);
-        grip.limit(vi, ax, trace.ay[i]!, normal(vi, i), lim);
+        grip.limit(vi as MetresPerS, ax as MetresPerS2, trace.ay[i]! as MetresPerS2, normal(vi, i), lim);
         most = m * lim.brakeMax;
       }
       trace.brake[i] = Math.min(1, -needed / Math.max(1, most));
     }
   }
-  trace.lapTime = time;
+  trace.lapTime = time as Seconds;
   const tau = o.chassisLagS ?? CHASSIS_LAG_S;
   lagFilter(trace.ax, dt, tau, trace.axF);
   lagFilter(trace.ay, dt, tau, trace.ayF);
@@ -365,14 +365,14 @@ export function simulateLap(track: Track, car: VehicleSpec, tyre: TyreSpec, pt: 
  * ayMax and the driven wheels still able to push against the drag (`holdAt`, per kilogram, what the engine can give of
  * it), both at the loads of that very state. Bisection; `normalAt` gives the normal acceleration at a speed.
  */
-function gripCornerSpeed(grip: GripModel, lim: GripLimit, kappa: number, normalAt: (v: number) => number, holdAt: (v: number) => number): number {
+function gripCornerSpeed(grip: GripModel, lim: GripLimit, kappa: number, normalAt: (v: number) => MetresPerS2, holdAt: (v: number) => number): number {
   const fits = (v: number): boolean => {
     const ay = v * v * kappa;
     const nv = normalAt(v);
     // Over a crest the tyres must stay on the road, as in the point lap's limit (n = 0 there). Without this a speed
     // past the limiter, where the engine gives nothing to hold, would pass on unloaded wheels and the car would fly.
     if (!(nv > 0)) return false;
-    grip.limit(v, 0, ay, nv, lim);
+    grip.limit(v as MetresPerS, 0 as MetresPerS2, ay as MetresPerS2, nv, lim);
     return Math.abs(ay) <= lim.ayMax && lim.driveMax >= holdAt(v);
   };
   if (fits(V_CAP)) return V_CAP;
@@ -403,10 +403,10 @@ export function timeAtDistance(trace: LapTrace, s: Metres): Seconds {
 }
 
 /** Time from sample i to the next. */
-export const sampleDt = (trace: LapTrace, i: number): number => (i + 1 < trace.t.length ? trace.t[i + 1]! : trace.lapTime) - trace.t[i]!;
+export const sampleDt = (trace: LapTrace, i: number): Seconds => ((i + 1 < trace.t.length ? trace.t[i + 1]! : trace.lapTime) - trace.t[i]!) as Seconds;
 
 /** The car at a moment of the lap: time wraps into the lap and values are interpolated linearly. Allocates nothing. */
-export function sampleLap(trace: LapTrace, time: number, out: LapSample): void {
+export function sampleLap(trace: LapTrace, time: Seconds, out: LapSample): void {
   const T = trace.lapTime;
   const tt = ((time % T) + T) % T;
   const t = trace.t;

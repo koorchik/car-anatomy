@@ -8,42 +8,43 @@
 // the higher indices those of Regulation 54. The slow letters B to K and the open-ended marks are in neither, so they
 // come from the ETRTO tables as Wikipedia, «Tire code», has them (read 2026-11-26).
 
+import { type Inches, Kilograms, KmPerH, type Millimetres } from '../shared/units.ts';
 import { outerDiameterM, type TyreSize } from './tyre-size.ts';
 
 /** How the carcass plies run: R radial; D diagonal (cross-ply), also written as a dash; B bias-belted. */
 export type Construction = 'radial' | 'bias' | 'bias-belted';
 
 /** Load per tyre, kg, for load index 50–130 (the passenger-car and light-truck range). @source tyres/service-tables */
-export const LOAD_INDEX_KG: Readonly<Record<number, number>> = {
-  50: 190, 51: 195, 52: 200, 53: 206, 54: 212, 55: 218, 56: 224, 57: 230, 58: 236, 59: 243,
-  60: 250, 61: 257, 62: 265, 63: 272, 64: 280, 65: 290, 66: 300, 67: 307, 68: 315, 69: 325,
-  70: 335, 71: 345, 72: 355, 73: 365, 74: 375, 75: 387, 76: 400, 77: 412, 78: 425, 79: 437,
-  80: 450, 81: 462, 82: 475, 83: 487, 84: 500, 85: 515, 86: 530, 87: 545, 88: 560, 89: 580,
-  90: 600, 91: 615, 92: 630, 93: 650, 94: 670, 95: 690, 96: 710, 97: 730, 98: 750, 99: 775,
-  100: 800, 101: 825, 102: 850, 103: 875, 104: 900, 105: 925, 106: 950, 107: 975, 108: 1000, 109: 1030,
-  110: 1060, 111: 1090, 112: 1120, 113: 1150, 114: 1180, 115: 1215, 116: 1250, 117: 1285, 118: 1320, 119: 1360,
-  120: 1400, 121: 1450, 122: 1500, 123: 1550, 124: 1600, 125: 1650, 126: 1700, 127: 1750, 128: 1800, 129: 1850,
-  130: 1900,
+export const LOAD_INDEX_KG: Readonly<Record<number, Kilograms>> = {
+  50: Kilograms(190), 51: Kilograms(195), 52: Kilograms(200), 53: Kilograms(206), 54: Kilograms(212), 55: Kilograms(218), 56: Kilograms(224), 57: Kilograms(230), 58: Kilograms(236), 59: Kilograms(243),
+  60: Kilograms(250), 61: Kilograms(257), 62: Kilograms(265), 63: Kilograms(272), 64: Kilograms(280), 65: Kilograms(290), 66: Kilograms(300), 67: Kilograms(307), 68: Kilograms(315), 69: Kilograms(325),
+  70: Kilograms(335), 71: Kilograms(345), 72: Kilograms(355), 73: Kilograms(365), 74: Kilograms(375), 75: Kilograms(387), 76: Kilograms(400), 77: Kilograms(412), 78: Kilograms(425), 79: Kilograms(437),
+  80: Kilograms(450), 81: Kilograms(462), 82: Kilograms(475), 83: Kilograms(487), 84: Kilograms(500), 85: Kilograms(515), 86: Kilograms(530), 87: Kilograms(545), 88: Kilograms(560), 89: Kilograms(580),
+  90: Kilograms(600), 91: Kilograms(615), 92: Kilograms(630), 93: Kilograms(650), 94: Kilograms(670), 95: Kilograms(690), 96: Kilograms(710), 97: Kilograms(730), 98: Kilograms(750), 99: Kilograms(775),
+  100: Kilograms(800), 101: Kilograms(825), 102: Kilograms(850), 103: Kilograms(875), 104: Kilograms(900), 105: Kilograms(925), 106: Kilograms(950), 107: Kilograms(975), 108: Kilograms(1000), 109: Kilograms(1030),
+  110: Kilograms(1060), 111: Kilograms(1090), 112: Kilograms(1120), 113: Kilograms(1150), 114: Kilograms(1180), 115: Kilograms(1215), 116: Kilograms(1250), 117: Kilograms(1285), 118: Kilograms(1320), 119: Kilograms(1360),
+  120: Kilograms(1400), 121: Kilograms(1450), 122: Kilograms(1500), 123: Kilograms(1550), 124: Kilograms(1600), 125: Kilograms(1650), 126: Kilograms(1700), 127: Kilograms(1750), 128: Kilograms(1800), 129: Kilograms(1850),
+  130: Kilograms(1900),
 };
 
 /**
  * Highest speed for each speed symbol, km/h; `above` marks the open-ended ones ((W), (Y) and the old Z in «ZR»), whose
  * number is the bound the tyre is rated over, not its limit. @source tyres/service-tables
  */
-export const SPEED_SYMBOL_KMH: Readonly<Record<string, { kmh: number; above?: true }>> = {
+export const SPEED_SYMBOL_KMH: Readonly<Record<string, { kmh: KmPerH; above?: true }>> = {
   // Below L: the slow symbols of space-saver spares, trailers and utility tyres.
-  B: { kmh: 50 }, C: { kmh: 60 }, D: { kmh: 65 }, E: { kmh: 70 }, F: { kmh: 80 }, G: { kmh: 90 }, J: { kmh: 100 }, K: { kmh: 110 },
-  L: { kmh: 120 }, M: { kmh: 130 }, N: { kmh: 140 }, P: { kmh: 150 }, Q: { kmh: 160 }, R: { kmh: 170 },
-  S: { kmh: 180 }, T: { kmh: 190 }, U: { kmh: 200 }, H: { kmh: 210 }, V: { kmh: 240 }, Z: { kmh: 240, above: true },
-  W: { kmh: 270 }, '(W)': { kmh: 270, above: true }, Y: { kmh: 300 }, '(Y)': { kmh: 300, above: true },
+  B: { kmh: KmPerH(50) }, C: { kmh: KmPerH(60) }, D: { kmh: KmPerH(65) }, E: { kmh: KmPerH(70) }, F: { kmh: KmPerH(80) }, G: { kmh: KmPerH(90) }, J: { kmh: KmPerH(100) }, K: { kmh: KmPerH(110) },
+  L: { kmh: KmPerH(120) }, M: { kmh: KmPerH(130) }, N: { kmh: KmPerH(140) }, P: { kmh: KmPerH(150) }, Q: { kmh: KmPerH(160) }, R: { kmh: KmPerH(170) },
+  S: { kmh: KmPerH(180) }, T: { kmh: KmPerH(190) }, U: { kmh: KmPerH(200) }, H: { kmh: KmPerH(210) }, V: { kmh: KmPerH(240) }, Z: { kmh: KmPerH(240), above: true },
+  W: { kmh: KmPerH(270) }, '(W)': { kmh: KmPerH(270), above: true }, Y: { kmh: KmPerH(300) }, '(Y)': { kmh: KmPerH(300), above: true },
 };
 
 /**
  * The letter printed before the R on codes before 1991 (SR, HR, VR, ZR): VR meant over 210 km/h, not 240.
  * @source tyres/service-tables
  */
-export const OLD_SPEED_KMH: Readonly<Record<string, { kmh: number; above?: true }>> = {
-  S: { kmh: 180 }, H: { kmh: 210 }, V: { kmh: 210, above: true }, Z: { kmh: 240, above: true },
+export const OLD_SPEED_KMH: Readonly<Record<string, { kmh: KmPerH; above?: true }>> = {
+  S: { kmh: KmPerH(180) }, H: { kmh: KmPerH(210) }, V: { kmh: KmPerH(210), above: true }, Z: { kmh: KmPerH(240), above: true },
 };
 
 export interface SidewallCode {
@@ -52,17 +53,17 @@ export interface SidewallCode {
   /** True when the code leaves the aspect ratio out and size.aspect is OLD_RADIAL_ASPECT, not a printed number. */
   aspectAssumed: boolean;
   /** Sidewall height, mm: width × aspect / 100. */
-  sidewallMm: number;
+  sidewallMm: Millimetres;
   /** Rim diameter, mm. */
-  rimMm: number;
+  rimMm: Millimetres;
   /** Unloaded outer diameter of the wheel, mm: the rim plus two sidewalls. */
-  outerDiameterMm: number;
+  outerDiameterMm: Millimetres;
   /** Load index and the load it stands for, kg per tyre; null when the code has none or it is off the table. */
   loadIndex: number | null;
-  loadKg: number | null;
+  loadKg: Kilograms | null;
   /** Speed symbol as printed after the load index ('Y', '(Y)'), or the letter before the R on an old code ('Z'). */
   speedSymbol: string | null;
-  speedKmh: number | null;
+  speedKmh: KmPerH | null;
   /** True when speedKmh is a bound the tyre is rated above. */
   speedAbove: boolean;
 }
@@ -106,7 +107,7 @@ export function decodeSidewall(code: string): SidewallCode | null {
   const service = rest ? SERVICE.exec(rest) : null;
   if (rest && !service) return null;
   const oldSpeed = m[3] ?? '';
-  const size: TyreSize = { widthMm, aspect, rimIn, speed: oldSpeed };
+  const size: TyreSize = { widthMm: widthMm as Millimetres, aspect, rimIn: rimIn as Inches, speed: oldSpeed };
   const construction: Construction = m[4] === 'R' ? 'radial' : m[4] === 'B' ? 'bias-belted' : 'bias';
   const loadIndex = service ? Number(service[2]) : null;
   const loadKg = loadIndex !== null ? (LOAD_INDEX_KG[loadIndex] ?? null) : null;
@@ -118,9 +119,9 @@ export function decodeSidewall(code: string): SidewallCode | null {
     size,
     construction,
     aspectAssumed,
-    sidewallMm: (widthMm * aspect) / 100,
-    rimMm: rimIn * 25.4,
-    outerDiameterMm: outerDiameterM(size) * 1000,
+    sidewallMm: ((widthMm * aspect) / 100) as Millimetres,
+    rimMm: (rimIn * 25.4) as Millimetres,
+    outerDiameterMm: (outerDiameterM(size) * 1000) as Millimetres,
     loadIndex,
     loadKg,
     speedSymbol: speed ? speedSymbol : null,

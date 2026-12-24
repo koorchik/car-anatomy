@@ -12,6 +12,7 @@ import { couplingIds } from '../src/drivetrain/awd.ts';
 import { CouplingControl, DECOUPLE_ESTIMATE, type CouplingDef } from '../src/drivetrain/control/coupling.ts';
 import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
 import { DrivetrainSolver } from '../src/drivetrain/solver.ts';
+import { NewtonMetres, Seconds } from '../src/shared/units.ts';
 
 const CAR = 'toyota-gr-yaris';
 
@@ -39,13 +40,13 @@ function linkOf(patch: Partial<DrivelineDesign>) {
 describe('a donor that cuts its rear axle off', () => {
   it('keeps the cut halfshaft, its rule and the coupling\'s place while the axle still allows it', () => {
     expect(linkOf({})).toBe(donorOf(CAR).own.link);
-    expect(linkOf({ couplingLagS: 0.2 })).toMatchObject({ decoupler: 'left', place: 'gearbox', coupling: { decouple: DECOUPLE_ESTIMATE } });
+    expect(linkOf({ couplingLagS: Seconds(0.2) })).toMatchObject({ decoupler: 'left', place: 'gearbox', coupling: { decouple: DECOUPLE_ESTIMATE } });
   });
 
   it('brings the shaft up with all a small coupling holds, never more', () => {
     const { min } = RANGES.couplingNm;
     expect(min).toBeLessThan(DECOUPLE_ESTIMATE.syncNm);
-    expect(linkOf({ couplingNm: min }).coupling.decouple!.syncNm).toBe(min);
+    expect(linkOf({ couplingNm: NewtonMetres(min) }).coupling.decouple!.syncNm).toBe(min);
   });
 
   it.each<[string, Partial<DrivelineDesign>]>([

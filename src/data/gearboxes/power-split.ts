@@ -18,14 +18,15 @@
 // shaft and the differential stand. MG1's torque and speed limits are not published for this generation: its torque is
 // taken as what holds the engine at its peak (30/108 of 142 N·m) with a fifth in hand, its speed as 10 000 rpm.
 
-import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { defineGearbox } from '../../drivetrain/define-record.ts';
+import type { GearboxArticle, GearboxPage } from '../../drivetrain/catalogue.ts';
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { recordText } from '../../i18n/english.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
 
-export const TOYOTA_P410: GearboxRecord = {
+export const TOYOTA_P410 = defineGearbox({
   id: 'power-split',
   name: GEARBOX_PAGE_NAMES['power-split']!,
   car: 'toyota-prius-xw30',
@@ -53,7 +54,7 @@ export const TOYOTA_P410: GearboxRecord = {
     'Модуль, кут нахилу й ширина зубців, зміщення профілю сонячної шестерні (30 + 2·23 = 76, а не 78, тож без зміщення сонячна, сателіти й коронна не стали б на одне водило), точні місця рядів і моторів уздовж осі — наша оцінка; порядок (MG1 між дзвоном картера й рядами, MG2 за ними) і розміри пластин обох моторів дає те саме розбирання ORNL. ' +
     'Керування (коли запускати двигун, на яких обертах його тримати, скільки брати з батареї) Toyota не публікує. Ми написали своє за тим, що каже Toyota: рушання й рух до 70 км/год на електриці, двигун на сильній педалі, обмеження 180 км/год.',
   ...statedOf(STATED, 'power-split'),
-};
+});
 
 // The article (stage K15b). Research §12: the Willis relation 30·ω_MG1 + 78·ω_ring = 108·ω_engine, the 72/28 split of
 // the engine's torque, MG1's reaction, the circulating power when MG1 turns backward, no reverse gear (MG2 turns

@@ -27,14 +27,15 @@ import { newOverlayFrame } from '../src/drive-layout/overlay-frame.ts';
 import { leanBody } from '../src/scene/driveline/car-body.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, STRIP, type GhostPose } from '../src/scene/driveline/launch-lanes.ts';
 import { planDriveline } from '../src/scene/driveline/plan.ts';
+import { G, Kilowatts, Metres, MetricHp, NewtonMetresPerRad, Seconds } from '../src/shared/units.ts';
 import { crossoverText, gapsText, launchRaceOf, launchSteps, motorLimits, stockFigures, variantName, variantsToM, wayDeltaS, type LaunchSurface } from '../src/ui/drivetrains/layout/launch-race.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from '../src/ui/drivetrains/k2-race.ts';
 import { K2Dropped, K2Runner, k2Key } from '../src/ui/drivetrains/k2-runner.ts';
 import { raceOf, shortOf100, type Race } from '../src/ui/drivetrains/race.ts';
 import { num, pct } from '../src/ui/drivetrains/words.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const GT4 = 'porsche-718-cayman-gt4';
 const STI = 'subaru-wrx-sti-va';
@@ -53,9 +54,9 @@ function recordOf(request: K2Request): K2Record {
   }
   return record;
 }
-const raceIn = (id: string, surface: LaunchSurface): Race => launchRaceOf(id, surface, stockFigures(carBodyById(id)!));
+const raceIn = (id: BodyCarId, surface: LaunchSurface): Race => launchRaceOf(id, surface, stockFigures(carBodyById(id)!));
 const runsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race).map(recordOf));
-const sceneRunsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race, variantsToM(race)).map(recordOf));
+const sceneRunsOf = (race: Race) => k2RaceRuns(race, k2RaceRequests(race, Metres(variantsToM(race))).map(recordOf));
 
 /** Every run the tests read, worked out before them: a second each. */
 beforeAll(() => {
@@ -72,8 +73,8 @@ describe('the lanes of the scene', () => {
 
   it('is open on every page the section has open whose car has a chassis to drive and gears between its axles, or motors', () => {
     // A coupling holds no split of its own for the race to keep: the bound would run the car on its front axle alone.
-    const coupled = (id: string): boolean => awdCarById(id)?.centre.device.kind === 'coupling';
-    const drives = (car: string): boolean => (!!k2ChassisDesign(car) && !coupled(car)) || !!electricCarById(car);
+    const coupled = (id: BodyCarId): boolean => awdCarById(id)?.centre.device.kind === 'coupling';
+    const drives = (car: BodyCarId): boolean => (!!k2ChassisDesign(car) && !coupled(car)) || !!electricCarById(car);
     const open = DRIVE_SCENES.find((s) => s.id === 'flow')!.shown.filter((id) => drives(layoutPage(id)!.car));
     expect(open).toContain('centre-lsd');
     expect(DRIVE_SCENES.find((s) => s.id === 'launch')!.shown).toEqual(open);
@@ -95,7 +96,7 @@ describe('the steps on the GT4', () => {
         runs.runs.slice(1).forEach((run) => expect(text, step.id).toContain(`на ${num(Math.abs(run.to100KmhS! - own), 1)} с`));
       }
       if (step.id === 'dry') {
-        const m = runs.runs[0]!.at(1, newLaunchMoment());
+        const m = runs.runs[0]!.at(Seconds(1), newLaunchMoment());
         const front = m.loadF / (m.loadF + m.loadR);
         expect(front).toBeLessThan(race.car.frontShare - 0.05);
         expect(text).toContain(`${pct(front)} % ваги`);
@@ -141,7 +142,7 @@ describe('the steps on the GT4', () => {
     const ownOut = gapsText(race, { ...never(0), deltaS: race.lanes.map(() => null) });
     expect(ownOut).toContain('з повним приводом доходить, а свій');
     expect(ownOut).not.toContain('не доходить');
-    expect(gapsText(race, { ...never(1), deltaS: [0, null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
+    expect(gapsText(race, { ...never(1), deltaS: [Seconds(0), null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
   });
 
   it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 240_000 }, () => {
@@ -187,7 +188,7 @@ describe('a car with a motor on each axle', () => {
     // The model's own time stands near the bound of its two limits: torque off the line, power after.
     expect(runs[0]!.to100KmhS! / race.lanes[0]!.trace.toSpeedS!).toBeCloseTo(1.05, 0);
     // The rear motor alone is the stronger, and the car gains on it all the way, past the speed where the power sets in too.
-    const gap = (s: number): number => runs[0]!.at(s, newLaunchMoment()).v - runs[2]!.at(s, newLaunchMoment()).v;
+    const gap = (s: number): number => runs[0]!.at(Seconds(s), newLaunchMoment()).v - runs[2]!.at(Seconds(s), newLaunchMoment()).v;
     for (let s = 1; s <= 5; s++) expect(gap(s), `${s} s`).toBeGreaterThan(gap(s - 1));
   });
 
@@ -203,7 +204,7 @@ describe('a car with a motor on each axle', () => {
   it('is split off the line by the size of the motors on dry road, and says so', () => {
     const race = raceIn(TESLA, 'dry');
     const m = newK2Moment();
-    sampleK2(recordOf(k2RaceRequests(race, variantsToM(race))[0]!), 1, m);
+    sampleK2(recordOf(k2RaceRequests(race, Metres(variantsToM(race)))[0]!), Seconds(1), m);
     const [front, rear] = [m.driveNm[0]! + m.driveNm[1]!, m.driveNm[2]! + m.driveNm[3]!];
     // Both give all their torque: 219 N·m of 545, more than the front axle carries of the weight then.
     expect(front / (front + rear)).toBeCloseTo(219 / (219 + 326), 2);
@@ -228,21 +229,21 @@ describe('a car with a motor on each axle', () => {
   it('poses both rotors from the record, and only the one a lane has', () => {
     const electric = electricCarById(TESLA)!;
     const race = raceIn(TESLA, 'dry');
-    const [own, front] = k2RaceRequests(race, variantsToM(race)).map(recordOf);
-    const of = (record: K2Record, motorKw: readonly [number, number]) =>
+    const [own, front] = k2RaceRequests(race, Metres(variantsToM(race))).map(recordOf);
+    const of = (record: K2Record, motorKw: readonly [Kilowatts, Kilowatts]) =>
       new LaunchPose(
-        { car: electric, driveline: drivelineById(TESLA)!, tyre: tyreFor(electric).set, surfaceMu: 1, ground: 'dry', shafts: [], clutches: [], stiffness: { half: 1e4, prop: 1e4 }, fullW: race.car.wheelPowerW, motorKw },
+        { car: electric, driveline: drivelineById(TESLA)!, tyre: tyreFor(electric).set, surfaceMu: 1, ground: 'dry', shafts: [], clutches: [], stiffness: { half: NewtonMetresPerRad(1e4), prop: NewtonMetresPerRad(1e4) }, fullW: race.car.wheelPowerW, motorKw },
         record,
       );
     const out = newDrivelineFrame();
-    const both = of(own!, [137, 180]);
-    both.read(2);
+    const both = of(own!, [Kilowatts(137), Kilowatts(180)]);
+    both.read(Seconds(2));
     both.frame(out);
     expect(out.motors![0]).toBeGreaterThan(0.3);
     expect(out.motors![1]).toBeGreaterThan(0.3);
     expect(out.motors![1]).toBeLessThanOrEqual(1);
-    const one = of(front!, [137, 0]);
-    one.read(2);
+    const one = of(front!, [Kilowatts(137), Kilowatts(0)]);
+    one.read(Seconds(2));
     one.frame(out);
     expect(out.motors![1]).toBe(0);
   });
@@ -253,11 +254,11 @@ describe('up to what speed all-wheel drive leads', () => {
     for (const id of Object.keys(LAYOUT_CARS)) {
       // A car with motors has words of its own: less power, not a crossover, sets the other lanes back.
       if (electricCarById(id)) continue;
-      const race = raceIn(id, 'dry');
+      const race = raceIn(id as BodyCarId, 'dry');
       const car = carById(id)!;
       const { frontShare } = car.body;
       const own = race.own;
-      const bound = launchCarOf(car, LAYOUT_CARS[id]!.powerHp, { surface: 'dry', massKg: drivingMassKg(car), frontShare, cgHeightM: cgHeightOf(car).m, splitFront: race.factory.splitFront });
+      const bound = launchCarOf(car, MetricHp(LAYOUT_CARS[id as BodyCarId]!.powerHp), { surface: 'dry', massKg: drivingMassKg(car), frontShare, cgHeightM: Metres(cgHeightOf(car).m), splitFront: race.factory.splitFront });
       const kmh = (lane: typeof own): string => num(3.6 * powerCrossover(bound, laneLimit(bound, lane, race.factory.splitFront).thrustN));
       const text = crossoverText(race);
       expect(text, id).toContain(`від ${kmh(own)} км/год`);
@@ -282,7 +283,7 @@ describe('the race of the comparison page on the whole car', () => {
   });
 
   // The slider goes to both ends, and no differential divides 100:0: the race must play there all the same.
-  it.each([GT4, 'civic-type-r-fk8', STI])('at the ends of the slider %s races a fixed split as the one axle it leaves', (car) => {
+  it.each([GT4, 'civic-type-r-fk8', STI] as const)('at the ends of the slider %s races a fixed split as the one axle it leaves', (car) => {
     for (const [splitFront, axle] of [[0, 'rwd'], [1, 'fwd']] as const) {
       const race = raceOf(car, { splitFront });
       const requests = k2RaceRequests(race);
@@ -307,7 +308,7 @@ describe('the race of the comparison page on the whole car', () => {
       expect(at.x).toBeCloseTo(100, 0);
       expect(at.driveF * (run.lane === 'rwd' ? 1 : 0)).toBe(0);
       // Never more than the tyres hold, but for the first shock of the clutch.
-      const m = run.at(1, newLaunchMoment());
+      const m = run.at(Seconds(1), newLaunchMoment());
       expect(m.driveF + m.driveR).toBeLessThan(1.05 * (m.capF + m.capR));
     });
   });
@@ -315,7 +316,7 @@ describe('the race of the comparison page on the whole car', () => {
   it('evens the acceleration out without losing speed', () => {
     const { curve } = runsOf(raceOf(GT4)).runs[1]!;
     let v = 0;
-    for (let t = 0; t < 3; t += 0.01) v += curveAt(curve!, t) * 0.01;
+    for (let t = 0; t < 3; t += 0.01) v += curveAt(curve!, Seconds(t)) * 0.01;
     const i = Math.round(3 / curve!.stepS);
     expect(v / curve!.v[i]!).toBeCloseTo(1, 1);
   });
@@ -332,20 +333,20 @@ describe('the pose of the page’s car', () => {
   const record = recordOf(k2RaceRequests(race)[0]!);
   const car = carById(GT4)!;
   const pose = new LaunchPose(
-    { car, driveline: drivelineById(GT4)!, tyre: tyreFor(car).set, surfaceMu: 1, ground: 'dry', shafts: ['rear-left', 'rear-right'], clutches: ['clutch', 'device'], stiffness: { half: 1e4, prop: 1e4 }, fullW: race.car.wheelPowerW },
+    { car, driveline: drivelineById(GT4)!, tyre: tyreFor(car).set, surfaceMu: 1, ground: 'dry', shafts: ['rear-left', 'rear-right'], clutches: ['clutch', 'device'], stiffness: { half: NewtonMetresPerRad(1e4), prop: NewtonMetresPerRad(1e4) }, fullW: race.car.wheelPowerW },
     record,
   );
 
   it('turns the crankshaft by its recorded speed and the wheels by their recorded angles', () => {
     const [a, b] = [newDrivelineFrame(), newDrivelineFrame()];
     const m = newK2Moment();
-    pose.read(2);
+    pose.read(Seconds(2));
     pose.frame(a);
-    pose.read(2.01);
+    pose.read(Seconds(2.01));
     pose.frame(b);
-    sampleK2(record, 2.005, m);
+    sampleK2(record, Seconds(2.005), m);
     expect((b.angles.engine! - a.angles.engine!) / 0.01 / ((m.rpm * Math.PI) / 30)).toBeCloseTo(1, 1);
-    sampleK2(record, 2.01, m);
+    sampleK2(record, Seconds(2.01), m);
     expect(b.angles.wheels[2]).toBeCloseTo(m.angle[2]!, 6);
     expect(b.angles.roads[0]).toBeCloseTo(m.x, 6);
     // The pinion before the final drive turns faster than the case behind it.
@@ -355,15 +356,15 @@ describe('the pose of the page’s car', () => {
   });
 
   it('stands level on the line and squats in first gear', () => {
-    pose.read(-0.5);
+    pose.read(Seconds(-0.5));
     expect(pose.body()).toEqual({ heaveM: 0, pitch: 0 });
-    pose.read(1);
+    pose.read(Seconds(1));
     expect(pose.body().pitch).toBeLessThan(-0.005);
   });
 
   it('hands the overlays loads that add up to the car, and forces inside the friction circles or slipping', () => {
     const out = newOverlayFrame({ shafts: ['rear-left', 'rear-right'], clutches: ['clutch', 'device'] } as unknown as Parameters<typeof newOverlayFrame>[0]);
-    pose.read(3);
+    pose.read(Seconds(3));
     pose.overlay(out);
     const sum = [0, 1, 2, 3].reduce((s, k) => s + out.fz[k]!, 0);
     expect(sum / (race.car.massKg * G)).toBeCloseTo(1, 1);

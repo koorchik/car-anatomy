@@ -9,9 +9,9 @@ import { DRAWING } from '../suspension/drawing.ts';
 import type { OwnBrake } from '../suspension/corner-model.ts';
 import { rimRoom } from '../suspension/geometry.ts';
 import { painted } from './car-corner.ts';
-import { axialOf, cylinderGeometry, housingGeometry, liningGeometry, M_TO_SCENE, plateGeometry, shoeGeometry, supportGeometry, type DrumAxial } from './drum-geometry.ts';
+import { axialOf, cylinderGeometry, housingGeometry, liningGeometry, plateGeometry, shoeGeometry, supportGeometry, type DrumAxial } from './drum-geometry.ts';
 import { DrumLayout, drumSetup } from './drum-layout.ts';
-import { RIM_WELL } from './layout.ts';
+import { M_TO_SCENE, RIM_WELL } from './layout.ts';
 
 const LOOK = { drum: '#6f7478', plate: '#4d5257', shoe: '#7d8286', lining: '#4a423b', cylinder: '#9a9da0' } as const;
 

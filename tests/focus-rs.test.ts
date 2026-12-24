@@ -10,6 +10,7 @@ import { gearboxById } from '../src/data/gearboxes.ts';
 import { hasDesignCopy } from '../src/gearbox-designer/copyable.ts';
 import { awdDynamicRun } from '../src/drivetrain/awd-runs.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { tableLayout } from '../src/ui/gearboxes/table-layouts.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 
@@ -63,7 +64,7 @@ describe('the whole model', () => {
   }, 60_000);
 
   it('settles within ±7 % of Ford’s 266 km/h on the US car’s coast-down', () => {
-    const run = awdDynamicRun(fourWheelDrive(ID)!, { maxS: 120, sampleS: 1 });
+    const run = awdDynamicRun(fourWheelDrive(ID)!, { maxS: Seconds(120), sampleS: Seconds(1) });
     expect(Math.abs(run.driftKmh)).toBeLessThan(0.5);
     expect(Math.abs(run.endKmh / car.published.vmaxKmh - 1)).toBeLessThan(0.07);
   }, 180_000);

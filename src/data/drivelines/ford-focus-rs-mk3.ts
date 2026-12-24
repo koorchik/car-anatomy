@@ -21,10 +21,11 @@
 // hub and disc 1.1 kg·m²; and the points. The gearbox's differential and the rear unit are taken on the middle of the car,
 // as in the GR Yaris, so both sides have equal halfshafts.
 
-import { THROUGH_SHAFT, type Driveline } from '../../drivetrain/driveline-record.ts';
+import { defineDriveline } from '../../drivetrain/define-record.ts';
+import { THROUGH_SHAFT } from '../../drivetrain/driveline-record.ts';
 import { statedDriveline } from './link-stated.ts';
 
-export const FORD_FOCUS_RS_MK3: Driveline = {
+export const FORD_FOCUS_RS_MK3 = defineDriveline({
   car: 'ford-focus-rs-mk3',
   power: { gearbox: 'manual-transaxle/ford-focus-rs-mk3' },
   driven: 'both',
@@ -60,4 +61,4 @@ export const FORD_FOCUS_RS_MK3: Driveline = {
     },
   },
   ...statedDriveline('ford-focus-rs-mk3'),
-};
+});

@@ -2,6 +2,7 @@
 // the four figures of the article's chart. kinematics.ts counts the crank and its counterweights alone; the shafts are
 // weights of their own and live in balance-forces.ts, so both are joined here.
 
+import { CrankDegrees } from '../shared/units.ts';
 import { BalanceForces, ALL_LAYERS, massesOf, type ForceSum } from './balance-forces.ts';
 import { balance, vibrationTable, type BalanceReport, type Engine, type VibrationTable } from './kinematics.ts';
 
@@ -13,7 +14,7 @@ export function shakeTable(engine: Engine): VibrationTable {
   const { primary, lever } = forces;
   const sum: ForceSum = { fx: 0, fy: 0, mx: 0, my: 0 };
   for (let i = 0; i < table.fx.length; i++) {
-    forces.at(i).sum(ALL_LAYERS, sum);
+    forces.at(CrankDegrees(i)).sum(ALL_LAYERS, sum);
     // The arrows are forces on the engine, the table holds the accelerations that make them: opposite signs.
     table.fx[i] = -sum.fx / primary;
     table.fy[i] = -sum.fy / primary;

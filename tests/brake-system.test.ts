@@ -15,8 +15,9 @@ import { serveRuns, type RunAnswer } from '../src/brakes/runs/serve.ts';
 import type { BrakeSpec, DiscMaterial } from '../src/brakes/spec.ts';
 import { BrakeSystem, HEAT_STEP, type PressureUnit } from '../src/brakes/system.ts';
 import { DISC_LIMITS, DUCT_FACTOR } from '../src/brakes/thermal.ts';
-import { Celsius, Kg, Kmh, M, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
+import { Celsius, Kmh, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
+import { setState, stateOf, type State } from '../src/shared/state.ts';
 import { RL, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf } from './import-graph.ts';
 
@@ -98,14 +99,8 @@ describe('the brake system', () => {
       for (let w = 0; w < WHEELS; w++) this.out[w] = foot[w]! * (this.share[w]! -= (0.01 + 0.001 * w) * dt * sensors.v);
       return this.out;
     }
-    snapshotSize(): number {
-      return WHEELS;
-    }
-    snapshot(out: Float64Array, offset: number): void {
-      out.set(this.share, offset);
-    }
-    restore(from: Float64Array, offset: number): void {
-      this.share.set(from.subarray(offset, offset + WHEELS));
+    carry(state: State): void {
+      state.array(this.share);
     }
   }
 
@@ -123,33 +118,27 @@ describe('the brake system', () => {
         system.afterStep(torque, omega, v, dt);
       }
     };
-    const size = made().snapshotSize();
-    const all = (system: BrakeSystem<{ v: number }>): Float64Array => {
-      const out = new Float64Array(size + 3);
-      system.snapshot(out, 3);
-      return out;
-    };
     const one = made();
     one.water = 0.035;
     one.faults.boosterFailed = true;
     one.faults.broken = [false, true];
     one.faults.airM3 = [M3(2e-7), M3(1e-7)];
     drive(one, 0, 4001);
-    const taken = all(one);
+    const taken = stateOf(one);
     // Only a whole circuit stands at nothing: the broken one, its pressure and the torque that it would have made.
-    const idle = [...taken.subarray(3)].filter((x) => x === 0).length;
+    const idle = [...taken].filter((x) => x === 0).length;
     expect(one.vapour[0]).toBeGreaterThan(0);
-    expect(taken[3 + 2]).toBeGreaterThan(0);
+    expect(taken[2]).toBeGreaterThan(0);
     expect(idle).toBeLessThanOrEqual(1 + 4 * (WHEELS / 2));
 
     const two = made();
-    two.restore(taken, 3);
-    expect(all(two)).toEqual(taken);
+    setState(two, taken);
+    expect(stateOf(two)).toEqual(taken);
     expect(two.foot).toEqual(one.foot);
     expect(two.vapour).toEqual(one.vapour);
     drive(one, 4001, 8000);
     drive(two, 4001, 8000);
-    expect(all(two)).toEqual(all(one));
+    expect(stateOf(two)).toEqual(stateOf(one));
     expect(two.foot).toEqual(one.foot);
   });
 
@@ -160,7 +149,7 @@ describe('the brake system', () => {
 
 describe('ten stops', () => {
   // (1)
-  it.each([GT4, E30, LUAZ, TESLA])('%s: what the car loses, its brakes, tyres, engine and the air take', (car) => {
+  it.each([GT4, E30, LUAZ, TESLA] as const)('%s: what the car loses, its brakes, tyres, engine and the air take', (car) => {
     const it = heatRunOf({ car, run: { kind: 'stops', stops: 3, gear: car === TESLA ? null : 2 }, heat: { insulated: true } });
     const before = sum(it.system.heat.map((h) => h.stored));
     const { energy, stops } = it.finish().result;
@@ -176,7 +165,7 @@ describe('ten stops', () => {
 
   // (2)
   it('the first is the same on iron and on ceramic: the tyres stop the car', () => {
-    const [iron, ceramic] = [IRON, CERAMIC].map((option) => run({ car: GT4, option, tyre: 'semi', run: { kind: 'stops', stops: 1 } }).result.stops[0]!);
+    const [iron, ceramic] = ([IRON, CERAMIC] as const).map((option) => run({ car: GT4, option, tyre: 'semi', run: { kind: 'stops', stops: 1 } }).result.stops[0]!);
     expect(iron!.missing).toBe(0);
     expect(ceramic!.missing).toBe(0);
     expect(Math.abs(iron!.metres / ceramic!.metres - 1)).toBeLessThan(0.005);
@@ -217,7 +206,7 @@ describe('ten stops', () => {
     const at = sampleHeat(it.finish(), 1.5, newHeatMoment());
     const [front, rear] = [0, RL].map((w) => at.torqueNm[w]! / radius[w === 0 ? 0 : 1]);
     // The tyre gives a loaded axle a little less than its share, and the air lifts a little off the front.
-    const ideal = idealFrontShare({ massKg: Kg(grip.massKg), frontShare: grip.frontShare, cgHeightM: M(grip.cgHeightM), wheelbaseM: M(grip.wheelbaseM) }, at.decel / 9.81);
+    const ideal = idealFrontShare({ massKg: grip.massKg, frontShare: grip.frontShare, cgHeightM: grip.cgHeightM, wheelbaseM: grip.wheelbaseM }, at.decel / 9.81);
     expect(Math.abs(front! / (front! + rear!) - ideal)).toBeLessThan(0.02);
   });
 

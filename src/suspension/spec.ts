@@ -4,7 +4,9 @@
 // Conventions are at the top of kinematics.ts. Core modules hold no visitor-facing text: names live in the UI and in
 // src/data/.
 
-import type { BarGauge } from '../shared/units.ts';
+import type {
+  Along, BarGauge, Degrees, Kilograms, KilogramSquareMetres, Metres, MetresPerS, NewtonMetresPerRad, NewtonSecondsPerMetre, NewtonsPerMetre, NewtonsPerMm, Radians,
+} from '../shared/units.ts';
 import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import type { VehicleBody } from '../vehicle/car.ts';
@@ -13,6 +15,11 @@ import type { SteeredBeamSpec, SteeringAssist, SteeringGear } from './steering.t
 
 /** ISO 8855, metres: x forward, y left, z up. Points of an independent corner are given for the left side. */
 export type Vec3 = readonly [number, number, number];
+
+/** A point in the frame of its own axle: metres, x forward from the middle of the axle, y left, z up from the
+ *  road. A point of the car comes here only through carPointToAxle (car-chassis.ts). Its numbers are plain, as in a typed
+ *  array: the solvers read them by index. */
+export type AxlePoint = Vec3 & Along<'axle'>;
 
 export type LayoutId =
   | 'macpherson' | 'double-wishbone' | 'multilink' | 'pushrod'
@@ -24,10 +31,10 @@ export type LayoutId =
  * for a rack). `lengthM` overrides the length the two points give, as a turnbuckle does: the static toe of the setup
  * is set this way, so the points stay where the drawing has them and the knuckle turns instead.
  */
-export interface Rod { id: string; body: Vec3; knuckle: Vec3; part: string; steer?: boolean; lengthM?: number }
+export interface Rod { id: string; body: AxlePoint; knuckle: AxlePoint; part: string; steer?: boolean; lengthM?: Metres }
 
 /** A wishbone: two body pivots and one ball joint on the knuckle. Two distances, so it turns about the pivot axis. */
-export interface Wishbone { id: string; front: Vec3; rear: Vec3; ball: Vec3; part: string }
+export interface Wishbone { id: string; front: AxlePoint; rear: AxlePoint; ball: AxlePoint; part: string }
 
 /**
  * MacPherson strut: the strut tube is rigid with the knuckle, so the knuckle-fixed axis through `lower` (in the
@@ -35,9 +42,9 @@ export interface Wishbone { id: string; front: Vec3; rear: Vec3; ball: Vec3; par
  * top mount on the body (camber plates) without turning the axis inside the knuckle.
  */
 export interface StrutSpec {
-  top: Vec3;
-  lower: Vec3;
-  topShift?: Vec3;
+  top: AxlePoint;
+  lower: AxlePoint;
+  topShift?: AxlePoint;
   /** How the damper sits in the strut; conventional when absent. Drawing and cards only: the model reads nothing
    *  from it. */
   damper?: StrutDamper;
@@ -63,8 +70,8 @@ export type KnuckleKind = 'plain' | 'dual-axis' | 'revoknuckle';
 export interface SplitKnuckle {
   kind: Exclude<KnuckleKind, 'plain'>;
   /** Two points of the steering axis on the carrier at design, the lower one first. */
-  axisLower: Vec3;
-  axisUpper: Vec3;
+  axisLower: AxlePoint;
+  axisUpper: AxlePoint;
   /**
    * What keeps the carrier from spinning about the strut: its joint to the lower arm (a sleeve bush on the RevoKnuckle)
    * lets it turn about `body` (a body direction, the arm's pivot axis) and tilt about `carrier` (a carrier direction,
@@ -103,7 +110,7 @@ export type CornerLinkage = {
  * Trailing arm, semi-trailing arm and swing axle: the knuckle is rigid to one arm turning about the body axis through
  * `axisA` and `axisB` (the two bushes, or the inner joint and a point along the axis). Solved in closed form.
  */
-export interface PivotLinkage { kind: 'pivot'; axisA: Vec3; axisB: Vec3; armPart: string }
+export interface PivotLinkage { kind: 'pivot'; axisA: AxlePoint; axisB: AxlePoint; armPart: string }
 
 /** Every way an independent corner is located. Code that takes any corner says AxleSpec<AnyCornerLinkage> and narrows
  *  on `kind`; plain AxleSpec is a corner of links, which is what most code handles. */
@@ -117,11 +124,11 @@ export type AnyCornerLinkage = CornerLinkage | PivotLinkage;
  */
 export interface TwistBeamLinkage {
   kind: 'twist-beam';
-  bush: Vec3;
+  bush: AxlePoint;
   /** Shear centre of the beam's section on the car's centre line at design. */
-  shearCentre: Vec3;
+  shearCentre: AxlePoint;
   /** Torque per radian of twist of one arm relative to the other, N·m/rad. */
-  torsionNmPerRad: number;
+  torsionNmPerRad: NewtonMetresPerRad;
   armPart: string;
   beamPart: string;
 }
@@ -131,19 +138,19 @@ export interface TwistBeamLinkage {
  * long and upright at design, and two rods from its ends to the body, the upper one to `upperBody` and the lower one to
  * `lowerBody`, on opposite sides of the car. The pivot then runs nearly straight up and down.
  */
-export interface WattSpec { pivotOnAxle: Vec3; upperBody: Vec3; lowerBody: Vec3; centreLinkM: number }
+export interface WattSpec { pivotOnAxle: AxlePoint; upperBody: AxlePoint; lowerBody: AxlePoint; centreLinkM: Metres }
 
 /**
  * Leaf spring of the left side (the right one is its mirror), as the SAE three-link model draws it (solve-axle.ts):
  * the front eye on the body, the rear eye on a shackle that hangs `shackleM` from a body pivot straight above it at
  * design, and the seat clamped to the axle. `rateNmm` is the vertical rate at the seat, N/mm.
  */
-export interface LeafSpec { frontEye: Vec3; rearEye: Vec3; shackleM: number; axleSeat: Vec3; rateNmm: number }
+export interface LeafSpec { frontEye: AxlePoint; rearEye: AxlePoint; shackleM: Metres; axleSeat: AxlePoint; rateNmm: NewtonsPerMm }
 
 /** How a solid axle is held across the car: a Panhard rod (body end, axle end), Watt's linkage, or the leaf springs
  *  themselves, which hold it every way. Rods angled in plan (a triangulated four-link) need none: 'rods'. */
 export type SolidLateral =
-  | { kind: 'panhard'; body: Vec3; axle: Vec3 }
+  | { kind: 'panhard'; body: AxlePoint; axle: AxlePoint }
   | { kind: 'watt'; spec: WattSpec }
   | { kind: 'leaf'; spec: LeafSpec }
   | { kind: 'rods' };
@@ -158,7 +165,7 @@ export interface SolidAxleLinkage {
   rods: Rod[];
   lateral: SolidLateral;
   /** Stiffness of each rod along its axis, N/m: a redundant set binds instead of failing. */
-  rodStiffness: number;
+  rodStiffness: NewtonsPerMetre;
   axlePart: string;
 }
 
@@ -173,7 +180,7 @@ export type SpringKind = 'coil' | 'torsion' | 'leaf' | 'air' | 'hydro';
  * `rodEnd`, a rocker point, and keeps its length; the element runs from its `body` point to `elementEnd`, another
  * rocker point. Points at design.
  */
-export interface RockerSpec { pivot: Vec3; axis: Vec3; rodEnd: Vec3; elementEnd: Vec3 }
+export interface RockerSpec { pivot: AxlePoint; axis: Vec3; rodEnd: AxlePoint; elementEnd: AxlePoint }
 
 /**
  * The third (heave) spring of a pushrod axle: across the car between a point of the left rocker and its mirror on the
@@ -181,18 +188,18 @@ export interface RockerSpec { pivot: Vec3; axis: Vec3; rodEnd: Vec3; elementEnd:
  * length barely changes, so it adds heave stiffness and almost no roll stiffness. Linear around design both ways (a
  * preloaded unit), N/m along it.
  */
-export interface ThirdSpringSpec { rockerPoint: Vec3; rate: number }
+export interface ThirdSpringSpec { rockerPoint: AxlePoint; rate: NewtonsPerMetre }
 
 export interface SpringSpec {
   kind: SpringKind;
   /** Along the spring, N/m. */
-  rate: number;
+  rate: NewtonsPerMetre;
   /** Second rate and the compression where it starts, for a progressive coil. */
-  progressive: { rate: number; fromM: number } | null;
+  progressive: { rate: NewtonsPerMetre; fromM: Metres } | null;
   /** Upper end, on the body. */
-  body: Vec3;
+  body: AxlePoint;
   /** End on the arm or knuckle, or 'strut' for a coil around the damper (its length then follows the strut). */
-  wheel: Vec3 | 'strut';
+  wheel: AxlePoint | 'strut';
   /** Id of the wishbone or rod that carries the `wheel` end; absent when it sits on the knuckle. A rod carries it on
    *  its own line (its spin about that line is free). */
   on?: string;
@@ -200,46 +207,46 @@ export interface SpringSpec {
   rocker?: RockerSpec;
   /** For a coil on a strut: how far the upper seat sits below the top mount and the lower seat above the strut's lower
    *  point, m. The spring's length is the strut length minus both; only drawings and the perch need it. */
-  strutSeats?: { upperM: number; lowerM: number };
+  strutSeats?: { upperM: Metres; lowerM: Metres };
 }
 
 export type DamperKind = 'passive' | 'adaptive' | 'magneride' | 'active';
 
 export interface DamperSpec {
   kind: DamperKind;
-  body: Vec3;
-  wheel: Vec3 | 'strut';
+  body: AxlePoint;
+  wheel: AxlePoint | 'strut';
   /** Id of the wishbone or rod that carries the `wheel` end, as for the spring. */
   on?: string;
   /** Moved by a rocker, as the spring may be. */
   rocker?: RockerSpec;
   /** N·s/m along the damper, below the knee. */
-  compression: number;
-  rebound: number;
+  compression: NewtonSecondsPerMetre;
+  rebound: NewtonSecondsPerMetre;
   /** Damper speed of the knee, m/s. */
-  kneeMs: number;
+  kneeMs: MetresPerS;
   /** Slope above the knee as a share of the slope below (digressive < 1). */
   highRatio: number;
-  strokeM: number;
+  strokeM: Metres;
 }
 
 /** Elastomer bump stop on the damper rod. `gapM` is measured along the damper from its length at design. */
-export interface BumpStopSpec { gapM: number; lengthM: number; rate: number }
+export interface BumpStopSpec { gapM: Metres; lengthM: Metres; rate: NewtonsPerMetre }
 
 /** A driven independent corner: halfshaft from the differential output on the body to the hub. */
 export interface HalfshaftSpec {
   /** Centre of the inner joint at design, car frame (left side). Agreed with the gearbox data where there is any. */
-  diffOutput: Vec3;
+  diffOutput: AxlePoint;
   /** Centre of the outer joint at design: a knuckle point on the hub axis. */
-  outerJoint: Vec3;
+  outerJoint: AxlePoint;
   inner: 'tripod' | 'ball-plunge' | 'cross';
   outer: 'fixed-ball' | 'none';
   /** Maker limits used for the warnings. */
-  innerMaxDeg: number;
-  outerMaxDeg: number;
+  innerMaxDeg: Degrees;
+  outerMaxDeg: Degrees;
   /** Axial travel of the inner joint, m: [most pulled out, most pushed in] as [negative, positive]. */
-  plungeM: [number, number];
-  diameterM: number;
+  plungeM: [Metres, Metres];
+  diameterM: Metres;
 }
 
 /** One axle of the car: an independent corner, given for the left side; the right one is its mirror. A beam axle
@@ -247,10 +254,10 @@ export interface HalfshaftSpec {
 export interface AxleSpec<L extends AnyCornerLinkage | BeamLinkage = CornerLinkage> {
   layout: LayoutId;
   /** Track at design ride height, m. */
-  track: number;
+  track: Metres;
   linkage: L;
   /** Wheel centre at design ride height (a knuckle point), left corner. */
-  wheelCentre: Vec3;
+  wheelCentre: AxlePoint;
   /** Spin axis of the left wheel at design, unit, pointing outboard (+y with zero camber and toe). */
   spinAxis: Vec3;
   spring: SpringSpec;
@@ -265,20 +272,20 @@ export interface AxleSpec<L extends AnyCornerLinkage | BeamLinkage = CornerLinka
   thirdSpring?: ThirdSpringSpec;
   /** Wheel travel from design ride height to the end stops, m: bump to a fully pressed bump stop, droop to damper
    *  top-out. The kinematic tables cover this range. */
-  travel: { bumpM: number; droopM: number };
+  travel: { bumpM: Metres; droopM: Metres };
 }
 
 /** What a quarter car needs on top of the axle: the masses over this corner and the tyre. */
 export interface CornerSpec {
   axle: AxleSpec;
   /** Sprung mass carried by this corner, kg. */
-  sprungKg: number;
+  sprungKg: Kilograms;
   /** Unsprung mass of the corner: wheel, tyre, brake, hub, knuckle, half the links and spring, kg. */
-  unsprungKg: number;
+  unsprungKg: Kilograms;
   /** Which tyre data the corner rides on (src/vehicle/tyre-data.ts). */
   tyre: TyreChoice;
   /** Free tyre radius when the car's tyre size is known, m; null takes the radius of the tyre file. */
-  tyreRadiusM: number | null;
+  tyreRadiusM: Metres | null;
   /** The size printed on the tyre, when known: it scales the tyre file's stiffness and load (src/vehicle/tyre-rating.ts).
    *  Left out or null, the axle rides on the file's own tyre. */
   tyreSize?: TyreDims | null;
@@ -292,15 +299,15 @@ export interface CornerSpec {
  */
 export interface SwayBarSpec {
   /** Outer diameter, m, and wall thickness of a tube; null for a solid bar. */
-  diameterM: number;
-  wallM: number | null;
+  diameterM: Metres;
+  wallM: Metres | null;
   /** Lever arm from the bar's axis to the drop link, m. */
-  armM: number;
+  armM: Metres;
   /** Length of the twisting section between the two arms, m. */
-  spanM: number;
+  spanM: Metres;
   /** Lower end of the left drop link at design: a point of the knuckle (of the strut carrier on a split knuckle), of the
    *  wishbone or rod named by `on`, of the arm on a twist beam, of the axle on a solid axle. The right one is the mirror. */
-  link: Vec3;
+  link: AxlePoint;
   on?: string;
 }
 
@@ -313,9 +320,9 @@ export interface ChassisAxleSpec {
   swayBar: SwayBarSpec | null;
   /** Unsprung mass of one corner (wheel, tyre, brake, hub, knuckle, half the links, spring and damper); on a beam axle
    *  half the axle, kg. */
-  unsprungKg: number;
+  unsprungKg: Kilograms;
   /** Free tyre radius when the car's tyre size is known, m; null takes the radius of the tyre file. */
-  tyreRadiusM: number | null;
+  tyreRadiusM: Metres | null;
   /** The size printed on the tyre, when known: it scales the tyre file's stiffness and load (src/vehicle/tyre-rating.ts).
    *  Left out or null, the axle rides on the file's own tyre. */
   tyreSize?: TyreDims | null;
@@ -345,7 +352,7 @@ export interface ChassisLongitudinal {
    *  in the contact patches. */
   roadLoad: RoadLoadCoeffs;
   /** Height above the road the drag acts at, m. */
-  aeroHeightM: number;
+  aeroHeightM: Metres;
 }
 
 /**
@@ -355,7 +362,7 @@ export interface ChassisLongitudinal {
  */
 export interface ChassisSpec {
   id: string;
-  body: VehicleBody & { massKg: number };
+  body: VehicleBody & { massKg: Kilograms };
   front: ChassisAxleSpec;
   rear: ChassisAxleSpec;
   /** Which tyre the car rides on (src/vehicle/tyre-data.ts), the same on all four wheels. */
@@ -373,7 +380,7 @@ export interface ChassisSteering {
   gear: SteeringGear;
   assist: SteeringAssist;
   /** Steer at full lock of the wheel that turns more (the inner one on ordinary arms), rad. */
-  lockInnerRad: number;
+  lockInnerRad: Radians;
   /** A steered solid front axle's knuckles, tie rod, drag link and pitman arm; null on an independent axle (its tie rods
    *  are the steered rods of its linkage). */
   beam: SteeredBeamSpec | null;
@@ -384,4 +391,4 @@ export interface ChassisSteering {
  * centres). Heights above the road, x from the whole car's centre of mass (positive forward), inertias about the sprung
  * centre of mass, kg·m².
  */
-export interface SprungBody { massKg: number; cgHeightM: number; cgX: number; ixx: number; iyy: number; izz: number }
+export interface SprungBody { massKg: Kilograms; cgHeightM: Metres; cgX: Metres; ixx: KilogramSquareMetres; iyy: KilogramSquareMetres; izz: KilogramSquareMetres }

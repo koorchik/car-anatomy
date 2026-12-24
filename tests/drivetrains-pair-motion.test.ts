@@ -28,6 +28,8 @@ import { motionCar } from '../src/ui/drivetrains/pair/motion-cars.ts';
 import { canMove, gasOf, MOTION_SCENES, MOTION_START, motionRequests, motionRuns, playedRuns, recordOf, startOf, tyreSwap, type MotionRuns, type PairIds } from '../src/ui/drivetrains/pair/motion-race.ts';
 import { answerLine, beforeLine, clampLine, estimateLines, gasVerdictLine, gasWhyLine, idleLine, motionSteps, otherLines, resultLines, slipLine, startVerdictLine, trailLine, tyresLine, verdictLine } from '../src/ui/drivetrains/pair/motion-words.ts';
 import { pairWalk } from '../src/ui/drivetrains/pair/words.ts';
+import type { CarId } from '../src/data/ids.ts';
+import { Degrees, Metres, Radians, Seconds } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -37,11 +39,11 @@ const RIVALS = DEFAULT_PAIR;
 const [Q5, MACAN] = RIVALS;
 const Q5_2008 = 'audi-q5-8r';
 const STI = 'subaru-wrx-sti-va';
-const Q5S: PairIds = [Q5_2008, Q5];
-const FAR: PairIds = [STI, Q5_2008];
+const Q5S: PairIds = [Q5_2008, Q5] as const;
+const FAR: PairIds = [STI, Q5_2008] as const;
 
 const race = (scene: 'launch' | 'corner', ids: PairIds, stepS?: number): MotionRuns => motionRuns(motionRequests(scene, ids, MOTION_START).map((r) => k2RunOf(r, stepS).finish()));
-const at = (r: K2Record, t: number) => sampleK2(r, t, newK2Moment());
+const at = (r: K2Record, t: number) => sampleK2(r, Seconds(t), newK2Moment());
 /** A number as the captions write it. */
 const said = (n: number, digits: number): string => n.toFixed(digits).replace('.', ',');
 
@@ -76,7 +78,7 @@ describe('the address of a pair on the move', () => {
     expect(canMove([Q5, none])).toBe(false);
     const tabs = (ids: PairIds) => compareModes('pair', { ids, moves: canMove(ids) }).slice(2);
     for (const tab of tabs(RIVALS)) expect(tab.disabled).toBeUndefined();
-    for (const tab of tabs([Q5, none])) expect(tab.disabled).toMatch(/Повної моделі/);
+    for (const tab of tabs([Q5, none as CarId])) expect(tab.disabled).toMatch(/Повної моделі/);
   });
 });
 
@@ -107,9 +109,9 @@ describe('what the two cars are asked', () => {
 
   it('swaps the tyres of the car with two sizes only, and only for ones that fit it', () => {
     expect(tyreSwap(RIVALS)).toEqual({ side: 1, from: Q5 });
-    expect(tyreSwap([MACAN, Q5])).toEqual({ side: 0, from: Q5 });
+    expect(tyreSwap([MACAN, Q5] as const)).toEqual({ side: 0, from: Q5 });
     expect(tyreSwap(Q5S)).toBeNull();
-    expect(tyreSwap(['porsche-718-cayman-gt4', 'luaz-969m'])).toBeNull();
+    expect(tyreSwap(['porsche-718-cayman-gt4', 'luaz-969m'] as const)).toBeNull();
     const on = onTyresOf(recordOf(MACAN), Q5);
     expect(on.tyre).toEqual(recordOf(Q5).tyre);
     expect({ ...on, tyre: 0 }).toEqual({ ...recordOf(MACAN), tyre: 0 });
@@ -204,7 +206,7 @@ describe('the gas in the turn of the Q5 and the Macan', () => {
   it('starts both trails from one point on the circle', () => {
     for (const r of gas.made) {
       const place = new CornerPlace(r, CORNER_STOCK.radiusM);
-      const p = place.at(at(r, GAS_S), { x: 0, y: 0, yaw: 0 });
+      const p = place.at(at(r, GAS_S), { x: Metres(0), y: Metres(0), yaw: Radians(0) });
       expect(Math.hypot(p.x, p.y)).toBeLessThan(0.3);
     }
   });
@@ -276,13 +278,13 @@ describe('what is said of the runs', () => {
 
   it('tells the part of the tyres by its sign: they make a difference, hide it or turn it round', () => {
     // On its own tyres, on alike ones, the other car: degrees of running wide.
-    expect(tyrePart(1, 0.9, 0.95).kind).toBe('none');
-    expect(tyrePart(0.3, -1.2, 0.3).kind).toBe('hidden');
-    expect(tyrePart(1.5, 1.1, 0.5)).toEqual({ kind: 'share', partDeg: expect.closeTo(0.4, 6) as number });
-    expect(tyrePart(-1.5, -1.1, -0.5)).toEqual({ kind: 'share', partDeg: expect.closeTo(0.4, 6) as number });
-    expect(tyrePart(-1.2, -2.2, 1.5)).toEqual({ kind: 'less', partDeg: expect.closeTo(-1, 6) as number });
-    expect(tyrePart(1, 0.45, 0.5).kind).toBe('all');
-    expect(tyrePart(1, 0.1, 0.5).kind).toBe('turned');
+    expect(tyrePart(Degrees(1), Degrees(0.9), Degrees(0.95)).kind).toBe('none');
+    expect(tyrePart(Degrees(0.3), Degrees(-1.2), Degrees(0.3)).kind).toBe('hidden');
+    expect(tyrePart(Degrees(1.5), Degrees(1.1), Degrees(0.5))).toEqual({ kind: 'share', partDeg: expect.closeTo(0.4, 6) as number });
+    expect(tyrePart(Degrees(-1.5), Degrees(-1.1), Degrees(-0.5))).toEqual({ kind: 'share', partDeg: expect.closeTo(0.4, 6) as number });
+    expect(tyrePart(Degrees(-1.2), Degrees(-2.2), Degrees(1.5))).toEqual({ kind: 'less', partDeg: expect.closeTo(-1, 6) as number });
+    expect(tyrePart(Degrees(1), Degrees(0.45), Degrees(0.5)).kind).toBe('all');
+    expect(tyrePart(Degrees(1), Degrees(0.1), Degrees(0.5)).kind).toBe('turned');
   });
 
   it('gives no reason and no way for a car that never went round steadily', () => {
@@ -297,15 +299,15 @@ describe('what is said of the runs', () => {
 
   it('says how short a first slip is, and from when a clamp is counted', () => {
     // A wheel that catches for one sample has not stopped slipping; a fifth of a second of holding ends the slip.
-    const slip = { sampleS: 0.05, front: Float32Array.of(0, 2, 0, 2, 0, 0, 0, 0, 2), rear: new Float32Array(9) };
+    const slip = { sampleS: Seconds(0.05), front: Float32Array.of(0, 2, 0, 2, 0, 0, 0, 0, 2), rear: new Float32Array(9) };
     expect(firstSlipLasts(slip)).toEqual([expect.closeTo(0.15, 6), null]);
     const sti = startOf(STI, farStart.made[0], 'snow');
-    expect(slipLine(STI, { ...sti, lasts: [0.5, 0.5] })).not.toContain('Лише на мить');
+    expect(slipLine(STI, { ...sti, lasts: [Seconds(0.5), Seconds(0.5)] })).not.toContain('Лише на мить');
     const q5 = startOf(Q5, start.made[0], 'snow');
     expect(slipLine(Q5, q5)).toContain(`Лише на мить: за ${said(q5.lasts[0]!, 2)} с`);
-    expect(slipLine(Q5, { ...q5, lasts: [2, 1] })).not.toContain('Лише на мить');
-    expect(clampLine(Q5, 0)).toContain('ще до руху');
-    expect(clampLine(Q5, 0, 'gas')).toContain('ще до газу');
+    expect(slipLine(Q5, { ...q5, lasts: [Seconds(2), Seconds(1)] })).not.toContain('Лише на мить');
+    expect(clampLine(Q5, Seconds(0))).toContain('ще до руху');
+    expect(clampLine(Q5, Seconds(0), 'gas')).toContain('ще до газу');
   });
 
   it('lists what else sets them apart from their papers, and what is our guess', () => {
@@ -356,7 +358,7 @@ describe('the pair on the move in 3D', () => {
         const frames = { a: newDrivelineFrame(), b: newDrivelineFrame() };
         for (const [i, side] of PAIR_SIDES.entries()) {
           const pose = cars[i]!.pose(scene === 'launch' ? 'start' : 'turn', (scene === 'launch' ? start : gas).made[i]!, { mu: 0.3, name: 'snow' }, m.overlayCar(side));
-          pose.read(1.5);
+          pose.read(Seconds(1.5));
           pose.frame(frames[side]);
           pose.overlay(m.overlay(side));
         }
@@ -377,7 +379,7 @@ describe('the pair on the move in 3D', () => {
     const pose = cars[0]!.pose('turn', gas.made[0], { mu: 1, name: 'dry' }, m.overlayCar('a'));
     const turned = (from: number, to: number): { prop: number; wheel: number } => {
       const of = (t: number) => {
-        pose.read(t);
+        pose.read(Seconds(t));
         pose.frame(frame);
         return { prop: frame.angles.axles[1]!.prop, wheel: frame.angles.wheels[2] };
       };
@@ -398,7 +400,7 @@ describe('the pair on the move in 3D', () => {
     // The same frame under another car keeps nothing of this one.
     const sti = motionCar(STI, null);
     const other = sti.pose('turn', farGas.made[0], { mu: 1, name: 'dry' }, m.overlayCar('a'));
-    other.read(2);
+    other.read(Seconds(2));
     other.frame(frame);
     expect([frame.decoupled, frame.coupling]).toEqual([false, 0]);
     m.dispose();

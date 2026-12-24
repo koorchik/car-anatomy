@@ -6,10 +6,11 @@ import { panicStory, SPIN_RAD } from '../src/brakes/runs/panic.ts';
 import { STOP_STRIDE, stopCarAt, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { Kmh, RadS } from '../src/brakes/units.ts';
 import { stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
-const DEG = Math.PI / 180;
 type Panel = NonNullable<StopRequest['panel']>;
-const request = (car: string, frontShare: number, kmh: number, panel: Partial<Panel> = {}, more: Partial<StopRequest> = {}): StopRequest => ({
+const request = (car: BodyCarId, frontShare: number, kmh: number, panel: Partial<Panel> = {}, more: Partial<StopRequest> = {}): StopRequest => ({
   car, fromKmh: Kmh(kmh), yawRate: RadS(0.03), ...more,
   panel: { split: { frontShare, valve: { kind: 'none' } }, decelG: 1.8, foot: 'to-lock', ...panel },
 });
@@ -27,8 +28,8 @@ describe('a stop at the first lock, without electronics', () => {
     const story = panicStory(run(request(E30, 0.669, 160)));
     expect(story.kind).toBe('spin');
     expect(story.rearAtS!).toBeLessThan(story.frontAtS ?? Infinity);
-    expect(story.turned / DEG).toBeGreaterThan(30);
-    expect(story.turned / DEG).toBeLessThan(90);
+    expect(story.turned / RAD_PER_DEG).toBeGreaterThan(30);
+    expect(story.turned / RAD_PER_DEG).toBeLessThan(90);
   });
 
   it('keeps the first axle standing and the car coming round further the faster it goes', () => {
@@ -44,7 +45,7 @@ describe('a stop at the first lock, without electronics', () => {
     });
     expect([...turned].sort((a, b) => a - b)).toEqual(turned);
     // Slow, it stands before it has come round.
-    expect(turned[0]! / DEG).toBeLessThan(5);
+    expect(turned[0]! / RAD_PER_DEG).toBeLessThan(5);
   }, 60_000);
 
   it('comes round further the more of the force is behind', () => {
@@ -57,7 +58,7 @@ describe('a stop at the first lock, without electronics', () => {
     const story = panicStory(run(request(E30, 0.85, 160)));
     expect(story.kind).toBe('front');
     expect(story.rearAtS).toBeNull();
-    expect(story.turned / DEG).toBeLessThan(2);
+    expect(story.turned / RAD_PER_DEG).toBeLessThan(2);
   });
 
   it('goes nearly straight with the pedal at the floor: the front locks at once with the rear', () => {

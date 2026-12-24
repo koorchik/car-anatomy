@@ -3,6 +3,7 @@
 import { CardanBenchModel, type BenchMode } from '../../src/scene/gearbox/cardan-bench-model.ts';
 import { DIFF_AXLE_PARTS } from '../../src/scene/gearbox/axle-parts.ts';
 import { defineModel } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 export default defineModel({
   title: 'Кардан і ШРУС на стенді',
@@ -39,7 +40,7 @@ export default defineModel({
       set: () => draw(),
       setView: (view) => model.setView(view),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => DIFF_AXLE_PARTS[key],
+      part: (key) => partIn(DIFF_AXLE_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

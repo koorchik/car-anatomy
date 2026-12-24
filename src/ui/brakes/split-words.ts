@@ -5,6 +5,7 @@ import { sameDesign } from '../../brake-designer/design.ts';
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { plural, t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, SPLIT_TRACE } from '../../scene/palette.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
 import { roadShare } from '../../brakes/grip.ts';
 import { fateOf, LANE_HALF_M, type SplitEnd, type SplitPlayback } from './split-playback.ts';
@@ -26,7 +27,7 @@ const FELT_N = 300;
 /** Beside a side that brakes this many times harder the other one does nothing worth a number [chosen]. */
 const ALONE = 20;
 /** A car that turns faster than this goes the way it turns, whatever its brakes pull, rad/s. */
-const TURNS_RAD_S = Math.PI / 180;
+const TURNS_RAD_S = RAD_PER_DEG;
 
 const timesOf = (n: number): string => plural(n, { one: t('у {n} раз', { n }), few: t('у {n} рази', { n }), many: t('у {n} разів', { n }) });
 

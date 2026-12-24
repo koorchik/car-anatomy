@@ -7,6 +7,7 @@ import type { Design } from '../../designer/design.ts';
 import { camAt, shiftLimits } from '../../designer/valvetrain.ts';
 import type { ValveEvents } from '../../designer/physics.ts';
 import { t } from '../../i18n/t.ts';
+import { CrankDegrees } from '../../shared/units.ts';
 
 const W = 340;
 const H = 120;
@@ -19,7 +20,7 @@ const x = (deg: number): number => PAD.l + (deg / 720) * (W - PAD.l - PAD.r);
 function curve(open: number, close: number, lift: number, top: number): string {
   const y = (v: number): number => H - PAD.b - (v / top) * (H - PAD.t - PAD.b);
   const out: string[] = [];
-  for (let deg = 0; deg <= 720; deg += STEP) out.push(`${x(deg).toFixed(1)},${y(liftWindow(deg, open, close) * lift).toFixed(1)}`);
+  for (let deg = 0; deg <= 720; deg += STEP) out.push(`${x(deg).toFixed(1)},${y(liftWindow(CrankDegrees(deg), CrankDegrees(open), CrankDegrees(close)) * lift).toFixed(1)}`);
   return out.join(' ');
 }
 
@@ -28,7 +29,7 @@ function envelope(list: Array<{ open: number; close: number; lift: number }>, to
   const y = (v: number): number => H - PAD.b - (v / top) * (H - PAD.t - PAD.b);
   const out: string[] = [`${x(0).toFixed(1)},${y(0).toFixed(1)}`];
   for (let deg = 0; deg <= 720; deg += STEP) {
-    const lift = Math.max(...list.map((c) => liftWindow(deg, c.open, c.close) * c.lift));
+    const lift = Math.max(...list.map((c) => liftWindow(CrankDegrees(deg), CrankDegrees(c.open), CrankDegrees(c.close)) * c.lift));
     out.push(`${x(deg).toFixed(1)},${y(lift).toFixed(1)}`);
   }
   out.push(`${x(720).toFixed(1)},${y(0).toFixed(1)}`);
@@ -64,7 +65,7 @@ export class CamDiagram {
         const share = k / 8;
         const intakeShift = lim.intake[0] + (lim.intake[1] - lim.intake[0]) * share;
         const exhaustShift = lim.exhaust[0] + (lim.exhaust[1] - lim.exhaust[0]) * share;
-        const e = camAt(d, { high: true, intakeShift, exhaustShift }).events;
+        const e = camAt(d, { high: true, intakeShift: CrankDegrees(intakeShift), exhaustShift: CrankDegrees(exhaustShift) }).events;
         out.push(exhaust ? { open: e.exhaustOpen, close: e.exhaustClose, lift: d.lift } : { open: e.intakeOpen, close: e.intakeClose, lift: d.lift });
       }
       return out;

@@ -227,7 +227,7 @@ describe('the diesel\'s demonstration', () => {
         return { text, stretch, record: run.shown!.record, before: run.before?.record };
       });
       const [air, wait, fire, half] = played;
-      const at = (r: typeof air.record, angle: number): number => (Math.floor(angle / r.step) + r.samples) % r.samples;
+      const at = (r: NonNullable<typeof air>['record'], angle: number): number => (Math.floor(angle / r.step) + r.samples) % r.samples;
       const start = air!.record.operating.injection!.start;
       // Hotter than the 800 K or so that fuel needs to light by itself, with no fuel in it yet.
       expect(air!.record.freshTemperature[at(air!.record, start)]!, id).toBeGreaterThan(850);

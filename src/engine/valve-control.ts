@@ -5,6 +5,7 @@
 // Every shift is in crank degrees later than the park position, the one a phaser returns to without oil
 // pressure. Park is what spec.timing describes, so an engine at rest looks and sounds as it always did.
 
+import type { CrankDegrees, CrankRpm, Millimetres, Seconds } from '../shared/units.ts';
 import type { ValveTiming } from './spec.ts';
 
 export type PhaserKind = 'none' | 'intake' | 'dual' | 'coupled';
@@ -14,7 +15,7 @@ export type DeactivationKind = 'valves' | 'fuel';
 
 export interface CamSwitching {
   cams: SwitchedCams;
-  rpm: number;
+  rpm: CrankRpm;
   /** Third lobe and locking pin, or a cam block sliding along the shaft. Only drawn. */
   kind: 'pin' | 'slide';
   /** The low cam's events at park. */
@@ -28,25 +29,25 @@ export interface CamSwitching {
 export interface VariableValves {
   phaser: PhaserKind;
   /** Crank degrees a phaser travels from park. A coupled phaser moves the whole shaft by intakeRange. */
-  intakeRange: number;
-  exhaustRange: number;
+  intakeRange: CrankDegrees;
+  exhaustRange: CrankDegrees;
   /** Full-load schedule: crank degrees later than park, by engine speed. */
-  wotRpm: number[];
-  wotIntake: number[];
-  wotExhaust: number[];
+  wotRpm: CrankRpm[];
+  wotIntake: CrankDegrees[];
+  wotExhaust: CrankDegrees[];
   /** Medium load: internal exhaust gas recirculation instead of throttling. */
-  partIntake: number;
-  partExhaust: number;
+  partIntake: CrankDegrees;
+  partExhaust: CrankDegrees;
   switching: CamSwitching | null;
   /** Intake valves that set the load: an intermediate lever, or MultiAir's oil column. */
-  lift: { kind: LiftKind; maxLift: number } | null;
+  lift: { kind: LiftKind; maxLift: Millimetres } | null;
   /** Cylinder numbers that rest: one set, or two that take turns. The window is the manufacturer's when documented. */
-  deactivation: { kind: DeactivationKind; sets: number[][]; rpmMin: number; rpmMax: number; documented: boolean; loadMax: number } | null;
+  deactivation: { kind: DeactivationKind; sets: number[][]; rpmMin: CrankRpm; rpmMax: CrankRpm; documented: boolean; loadMax: number } | null;
 }
 
 export interface ValveState {
-  intakeShift: number;
-  exhaustShift: number;
+  intakeShift: CrankDegrees;
+  exhaustShift: CrankDegrees;
   highCam: boolean;
   /** Share of full intake lift the lever lets through, 1 with plain cams. */
   liftShare: number;
@@ -68,16 +69,16 @@ const ALL_FIRING: number[] = [];
 export interface ValveSnapshot {
   state: Omit<ValveState, 'off'>;
   resting: boolean;
-  holdTime: number;
-  alternateTime: number;
+  holdTime: Seconds;
+  alternateTime: Seconds;
   setIndex: number;
 }
 
-export const restingState = (): ValveState => ({ intakeShift: 0, exhaustShift: 0, highCam: false, liftShare: 1, lateOpen: false, off: [], active: 1 });
+export const restingState = (): ValveState => ({ intakeShift: 0 as CrankDegrees, exhaustShift: 0 as CrankDegrees, highCam: false, liftShare: 1, lateOpen: false, off: [], active: 1 });
 
 /** What the controller reads from the crank simulation. */
 export interface ValveInputs {
-  rpm: number;
+  rpm: CrankRpm;
   load: number;
   state: string;
   fuelCut: boolean;
@@ -117,9 +118,9 @@ const LIVO_RPM = 3000;
 export const IDLE_PARK = 1.3;
 
 /** A phaser's shift at some load between park, its place at a medium load and that at a full one. @source combustion/valve-thresholds */
-export function shiftAtLoad(part: number, full: number, load: number): number {
+export function shiftAtLoad(part: CrankDegrees, full: CrankDegrees, load: number): CrankDegrees {
   const mid = part * smooth(load, 0.25, 0.4);
-  return mid + (full - mid) * smooth(load, 0.6, 0.85);
+  return (mid + (full - mid) * smooth(load, 0.6, 0.85)) as CrankDegrees;
 }
 
 /** Lift share the computer asks for at this load: small at idle, full at full throttle. @source combustion/valve-thresholds */
@@ -135,7 +136,7 @@ export class ValveControl {
   private alternateTime = 0;
   private setIndex = 0;
 
-  configure(vvt: VariableValves | null | undefined, idleRpm: number, cylinders: number): void {
+  configure(vvt: VariableValves | null | undefined, idleRpm: CrankRpm, cylinders: number): void {
     this.vvt = vvt ?? null;
     this.idleRpm = idleRpm;
     this.cylinders = Math.max(1, cylinders);
@@ -149,7 +150,7 @@ export class ValveControl {
   snapshot(): ValveSnapshot | null {
     if (!this.vvt) return null;
     const { off, ...state } = this.state;
-    return { state, resting: off.length > 0, holdTime: this.holdTime, alternateTime: this.alternateTime, setIndex: this.setIndex };
+    return { state, resting: off.length > 0, holdTime: this.holdTime as Seconds, alternateTime: this.alternateTime as Seconds, setIndex: this.setIndex };
   }
 
   restore(s: ValveSnapshot | null): void {
@@ -170,12 +171,12 @@ export class ValveControl {
     // Idle and light load stay at park: no overlap, no charge pushed back, a steady idle.
     if (rpm < this.idleRpm * IDLE_PARK && load < 0.3) return { intake: 0, exhaust: 0 };
     return {
-      intake: shiftAtLoad(v.partIntake, interpolate(v.wotRpm, v.wotIntake, rpm), load),
-      exhaust: shiftAtLoad(v.partExhaust, interpolate(v.wotRpm, v.wotExhaust, rpm), load),
+      intake: shiftAtLoad(v.partIntake, interpolate(v.wotRpm, v.wotIntake, rpm) as CrankDegrees, load),
+      exhaust: shiftAtLoad(v.partExhaust, interpolate(v.wotRpm, v.wotExhaust, rpm) as CrankDegrees, load),
     };
   }
 
-  step(dt: number, input: ValveInputs): void {
+  step(dt: Seconds, input: ValveInputs): void {
     const v = this.vvt;
     const s = this.state;
     if (!v) return;
@@ -184,8 +185,8 @@ export class ValveControl {
 
     const target = this.target(input);
     const move = PHASER_RATE * dt;
-    s.intakeShift += clamp(target.intake - s.intakeShift, -move, move);
-    s.exhaustShift += clamp(target.exhaust - s.exhaustShift, -move, move);
+    s.intakeShift = (s.intakeShift + clamp(target.intake - s.intakeShift, -move, move)) as CrankDegrees;
+    s.exhaustShift = (s.exhaustShift + clamp(target.exhaust - s.exhaustShift, -move, move)) as CrankDegrees;
 
     if (v.switching) {
       const sw = v.switching.rpm;
@@ -277,19 +278,19 @@ export function liveTiming(timing: ValveTiming, vvt: VariableValves | undefined 
 }
 
 function written(out: LiveTiming | undefined, intakeOpen: number, intakeClose: number, exhaustOpen: number, exhaustClose: number, intakeLift: number, exhaustLift: number): LiveTiming {
-  if (!out) return { timing: { intakeOpen, intakeClose, exhaustOpen, exhaustClose }, intakeLift, exhaustLift };
+  if (!out) return { timing: { intakeOpen: intakeOpen as CrankDegrees, intakeClose: intakeClose as CrankDegrees, exhaustOpen: exhaustOpen as CrankDegrees, exhaustClose: exhaustClose as CrankDegrees }, intakeLift, exhaustLift };
   const t = out.timing;
-  t.intakeOpen = intakeOpen;
-  t.intakeClose = intakeClose;
-  t.exhaustOpen = exhaustOpen;
-  t.exhaustClose = exhaustClose;
+  t.intakeOpen = intakeOpen as CrankDegrees;
+  t.intakeClose = intakeClose as CrankDegrees;
+  t.exhaustOpen = exhaustOpen as CrankDegrees;
+  t.exhaustClose = exhaustClose as CrankDegrees;
   out.intakeLift = intakeLift;
   out.exhaustLift = exhaustLift;
   return out;
 }
 
 /** An object for liveTiming to write into, so a caller that runs every frame allocates nothing. */
-export const liveScratch = (): LiveTiming => ({ timing: { intakeOpen: 0, intakeClose: 0, exhaustOpen: 0, exhaustClose: 0 }, intakeLift: 1, exhaustLift: 1 });
+export const liveScratch = (): LiveTiming => ({ timing: { intakeOpen: 0 as CrankDegrees, intakeClose: 0 as CrankDegrees, exhaustOpen: 0 as CrankDegrees, exhaustClose: 0 as CrankDegrees }, intakeLift: 1, exhaustLift: 1 });
 
 /** Share of the cam event MultiAir keeps the valve open for, from the lift share asked for. @source combustion/valve-thresholds */
 export const multiairClose = (share: number): number => 0.08 + 0.92 * clamp(share, 0, 1);
@@ -300,17 +301,17 @@ export const multiairClose = (share: number): number => 0.08 + 0.92 * clamp(shar
  * low-speed torque at full load and a later one toward the top, where the charge keeps flowing in.
  * @source combustion/phase-strategy, combustion/phase-fractions
  */
-export function ruleSchedule(phaser: PhaserKind, intakeRange: number, exhaustRange: number, redlineRpm: number): Pick<VariableValves, 'wotRpm' | 'wotIntake' | 'wotExhaust' | 'partIntake' | 'partExhaust'> {
+export function ruleSchedule(phaser: PhaserKind, intakeRange: CrankDegrees, exhaustRange: CrankDegrees, redlineRpm: CrankRpm): Pick<VariableValves, 'wotRpm' | 'wotIntake' | 'wotExhaust' | 'partIntake' | 'partExhaust'> {
   const wotRpm = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05].map((n) => Math.round(n * redlineRpm));
-  if (phaser === 'none') return { wotRpm, wotIntake: wotRpm.map(() => 0), wotExhaust: wotRpm.map(() => 0), partIntake: 0, partExhaust: 0 };
+  if (phaser === 'none') return { wotRpm: wotRpm as CrankRpm[], wotIntake: wotRpm.map(() => 0) as CrankDegrees[], wotExhaust: wotRpm.map(() => 0) as CrankDegrees[], partIntake: 0 as CrankDegrees, partExhaust: 0 as CrankDegrees };
   if (phaser === 'coupled') {
     // One shaft: retarding it closes the intake later for the top end, at the cost of the bottom.
     const shift = wotRpm.map((rpm) => intakeRange * clamp((rpm / redlineRpm - 0.45) / 0.45, 0, 1) * 0.6);
-    return { wotRpm, wotIntake: shift, wotExhaust: shift, partIntake: intakeRange * 0.6, partExhaust: intakeRange * 0.6 };
+    return { wotRpm: wotRpm as CrankRpm[], wotIntake: shift as CrankDegrees[], wotExhaust: shift as CrankDegrees[], partIntake: (intakeRange * 0.6) as CrankDegrees, partExhaust: (intakeRange * 0.6) as CrankDegrees };
   }
   const advance = (n: number): number => (n <= 0.45 ? 1 : n >= 0.9 ? 0.2 : 1 - (0.8 * (n - 0.45)) / 0.45);
   const wotIntake = wotRpm.map((rpm) => -intakeRange * advance(rpm / redlineRpm));
   const dual = phaser === 'dual';
   const wotExhaust = wotRpm.map((rpm) => (dual ? exhaustRange * 0.5 * clamp((0.9 - rpm / redlineRpm) / 0.45, 0, 1) : 0));
-  return { wotRpm, wotIntake, wotExhaust, partIntake: -intakeRange * 0.6, partExhaust: dual ? exhaustRange * 0.6 : 0 };
+  return { wotRpm: wotRpm as CrankRpm[], wotIntake: wotIntake as CrankDegrees[], wotExhaust: wotExhaust as CrankDegrees[], partIntake: (-intakeRange * 0.6) as CrankDegrees, partExhaust: (dual ? exhaustRange * 0.6 : 0) as CrankDegrees };
 }

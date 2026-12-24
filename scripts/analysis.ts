@@ -2,6 +2,7 @@ import { engineById } from '../src/data/engines.ts';
 import { synthConfig, turboWhistleHz, type SynthConfig } from '../src/audio/synth.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { render, type Rendered, type Step } from './render-audio.ts';
 
 const FS = 48000;
@@ -48,7 +49,7 @@ export function freePedal(id: string, rpm: number): number {
     const sim = new EngineSim(params);
     sim.start();
     sim.pedal = pedal;
-    for (let t = 0; t < 6; t += 1 / 3000) sim.step(1 / 3000);
+    for (let t = 0; t < 6; t += 1 / 3000) sim.step(Seconds(1 / 3000));
     return sim.rpm;
   };
   let lo = 0;

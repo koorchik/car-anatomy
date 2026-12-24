@@ -18,11 +18,11 @@
 // NHTSA's stability factor of this body is 1.24 for the model years 2018-2025. The weight split is not published: 55 % is an
 // estimate.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'audi-q5-fy',
   name: 'Audi Q5 45 TFSI quattro (FY)',
   years: '2020-2024',
@@ -49,4 +49,4 @@ export const CAR: CarRecord = {
   },
   published: { vmaxKmh: 240, vmaxLimited: true, vmaxGear: null, zeroTo100S: 6.1 },
   ...statedOf(STATED, 'audi-q5-fy'),
-};
+});

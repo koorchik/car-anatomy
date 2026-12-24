@@ -6,6 +6,7 @@
 // Speed in km/h, unsprung mass in kg.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { Hertz, Kilograms, MetresPerS } from '../src/shared/units.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import { factorySetup, resolveCorner, type DamperPreset } from '../src/suspension/setup.ts';
 import { QuarterSim } from '../src/suspension/quarter.ts';
@@ -24,13 +25,13 @@ const speed = num('speed', 90) / 3.6;
 const seed = num('seed', 1);
 const seconds = num('seconds', 60);
 const damperArg = args.damper;
-const corner = { ...jtektCorner(), unsprungKg: num('unsprung', 40) };
+const corner = { ...jtektCorner(), unsprungKg: Kilograms(num('unsprung', 40)) };
 const factory = factorySetup(corner);
 const damper = damperArg === undefined ? factory.damper : Number.isFinite(Number(damperArg)) ? Number(damperArg) : (damperArg as DamperPreset);
 const rc = resolveCorner(corner, { ...factory, damper });
 const dir = '.tmp/suspension-ride';
 mkdirSync(dir, { recursive: true });
-const road = { roadClass, speedMs: speed };
+const road = { roadClass, speedMs: MetresPerS(speed) };
 const fix = (v: number, d = 3): string => v.toFixed(d);
 
 // The corner.
@@ -92,7 +93,7 @@ const g = newQuarterGains();
 const shaker = ['hz,body_acc_sim,body_acc_lin,tyre_sim,tyre_lin,travel_sim,travel_lin,left_post'];
 let worst = 0;
 for (const p of points) {
-  quarterGains(lin, p.hz, g);
+  quarterGains(lin, Hertz(p.hz), g);
   worst = Math.max(worst, Math.abs(p.bodyAcc / g.bodyAcc - 1), Math.abs(p.tyreForce / g.tyreForce - 1), Math.abs(p.travel / g.travel - 1));
   shaker.push([p.hz, p.bodyAcc, g.bodyAcc, p.tyreForce, g.tyreForce, p.travel, g.travel, p.leftPost ? 1 : 0].map((v) => +v.toFixed(5)).join(','));
 }

@@ -21,11 +21,11 @@
 // factor of 1.71 or 1.72; either makes the centre of mass stand at 0.46 m. The side profile is an estimate from the
 // silhouette.
 
-import type { ElectricCar } from '../../vehicle/car.ts';
+import { defineElectricCar } from '../../vehicle/define-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/electric-cars.ts';
 
-export const CAR: ElectricCar = {
+export const CAR = defineElectricCar({
   id: 'tesla-model-3-lr-awd',
   name: 'Tesla Model 3 Long Range AWD',
   years: '2018-2019',
@@ -49,4 +49,4 @@ export const CAR: ElectricCar = {
   },
   published: { vmaxKmh: 233, vmaxLimited: true, vmaxGear: null, zeroTo100S: 4.8 },
   ...statedOf(STATED, 'tesla-model-3-lr-awd'),
-};
+});

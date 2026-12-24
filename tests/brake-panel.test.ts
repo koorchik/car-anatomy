@@ -12,7 +12,7 @@ import { lockPoints } from '../src/brakes/balance.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
 import { newPedalState, PedalChain } from '../src/brakes/press.ts';
 import { noFaults } from '../src/brakes/hydraulics.ts';
-import { Kmh, M, N } from '../src/brakes/units.ts';
+import { Kmh, N } from '../src/brakes/units.ts';
 import { blendRunOf } from '../src/data/brake-blend.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
 import type { EspRecord } from '../src/brakes/runs/esp-record.ts';
@@ -58,7 +58,7 @@ const pageOf = (id: BrakePageId) => {
   const page = brakePage(id)!;
   const body = carBodyById(page.car)!;
   const radii = tyreRadiiM(body);
-  return { id, page, balance: page.balance!, body, car: brakeCarOf(body), radii: { front: M(radii.front), rear: M(radii.rear) } };
+  return { id, page, balance: page.balance!, body, car: brakeCarOf(body), radii: { front: radii.front, rear: radii.rear } };
 };
 type Page = ReturnType<typeof pageOf>;
 
@@ -111,7 +111,7 @@ function moved(d: BrakeDesign, key: DesignKey): BrakeDesign[DesignKey] {
     const { min, max } = paramRange(d, key);
     return d[key] - min > max - d[key] ? min : max;
   }
-  return typeof d[key] === 'boolean' ? !d[key] : choicesOf(d, key).find((v) => v !== d[key])!;
+  return typeof d[key] === 'boolean' ? !d[key] : choicesOf(d, key).find((v) => v !== d[key])! as BrakeDesign[DesignKey];
 }
 
 const SCENES = BRAKE_PAGE_IDS.flatMap((id) => scenesHere(id).map((scene) => [id, scene] as const));

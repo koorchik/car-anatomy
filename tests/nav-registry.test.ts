@@ -13,6 +13,7 @@ import { parseRoute } from '../src/shell/routes.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { SumpPage } from '../src/ui/sump/sump-page.ts';
 import { sumpWalk } from '../src/ui/sump/walk.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const PARTS: Record<string, string>[] = await Promise.all((Object.keys(DICTIONARIES) as DictionaryName[]).map((name) => DICTIONARIES[name].load()));
 const ENGLISH: Record<string, string> = Object.fromEntries([LOADER_EN, ...PARTS].flatMap((part) => Object.entries(part)));
@@ -225,7 +226,7 @@ describe('the oil on track, a tool page of the engines that walks its own list',
       return source.car.engineId;
     };
     const seen: string[] = [];
-    let at = SUMP_CARS[0]!.engineId;
+    let at: string = SUMP_CARS[0]!.engineId;
     for (let i = 0; i < SUMP_CARS.length; i++) {
       seen.push(at);
       const next = opens(sumpWalk(at).next.href);
@@ -302,7 +303,7 @@ describe('the gearboxes in the shared navigation', () => {
     // Every page is declared for one section, and the gearbox catalogue walks no other section's page.
     for (const page of OWN_PAGES) expect(SECTIONS.map((s) => s.id), page.id).toContain(page.section);
     const foreign = OWN_PAGES.filter((p) => p.section !== 'gearboxes').map((p) => p.id);
-    expect(items.filter((i) => foreign.includes(i.id))).toEqual([]);
+    expect(items.filter((i) => foreign.some((id) => id === i.id))).toEqual([]);
   });
 
   it('opens the first page on the section’s own address, and goes round from both ends', () => {
@@ -362,14 +363,14 @@ describe('the cars\' walk in a mode', () => {
   it('keeps the mode and passes over a car without it, so ← → never drop the visitor out of the mode', async () => {
     const { CAR_MODES, carHasMode } = await import('../src/ui/car/modes.ts');
     for (const mode of CAR_MODES) {
-      const ids = cars.items().map((item) => item.id).filter((id) => carHasMode(id, mode));
+      const ids = cars.items().map((item) => item.id as CarId).filter((id) => carHasMode(id, mode));
       // Walking forward from the first car with the mode visits every car with it, once each, and none without.
       const seen: string[] = [];
       let route = parseRoute(`#/car/${ids[0]}${mode === 'overview' ? '' : `?m=${mode}`}`);
       for (let i = 0; i < ids.length; i++) {
         const at = neighbours(cars, route)!;
         seen.push(at.item.id);
-        expect(carHasMode(at.prev.id, mode), `${mode} ← from ${at.item.id}`).toBe(true);
+        expect(carHasMode(at.prev.id as CarId, mode), `${mode} ← from ${at.item.id}`).toBe(true);
         const href = neighbourHref(cars, route, at.next);
         if (mode !== 'overview') expect(href, mode).toContain(`m=${mode}`);
         route = parseRoute(href);

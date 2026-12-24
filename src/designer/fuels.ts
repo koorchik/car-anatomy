@@ -1,5 +1,6 @@
 import { t } from '../i18n/t.ts';
 import { mixedShare, smokeLimit } from '../shared/diesel-mixing.ts';
+import { Celsius, KelvinDifference, KilogramsPerLitre, MegajoulesPerKg } from '../shared/units.ts';
 
 export type FuelId = 'ai92' | 'ai95' | 'ai98' | 'race' | 'e85' | 'methanol' | 'diesel';
 
@@ -8,15 +9,15 @@ export interface FuelData {
   /** Mass of air per mass of fuel for complete combustion. */
   afr: number;
   /** Lower heating value, MJ/kg. */
-  lhv: number;
+  lhv: MegajoulesPerKg;
   /** kg/L */
-  density: number;
+  density: KilogramsPerLitre;
   /** Knock resistance for the ignition-delay correlation. Zero for compression ignition. */
   octane: number;
   /** Cooling of the charge by evaporating fuel, K, net of the air its vapour pushes out: that takes most of methanol's back. */
-  chargeCooling: number;
+  chargeCooling: KelvinDifference;
   /** And how much more it cools the end gas when it is sprayed into the cylinder instead of the port, K at λ 1. */
-  directCooling: number;
+  directCooling: KelvinDifference;
   /** Compression-ignition fuel. */
   diesel: boolean;
 }
@@ -26,25 +27,25 @@ export interface FuelData {
  * the fuel in the cylinder: about a unit of compression, as makers use it. On E85 it was 49 K, with the air heated for it.
  * @source combustion/direct-cooling
  */
-export const PETROL_COOLS = 14;
+export const PETROL_COOLS = KelvinDifference(14);
 /**
  * Methanol was not measured. A kilogram of its charge would take twice the heat of E85's to turn all of it to vapour, but a
  * charge cooled by about as much as E85's is full of its vapour already: it takes E85's number [estimate].
  * @source combustion/direct-cooling
  */
-export const ALCOHOL_COOLS = 49;
+export const ALCOHOL_COOLS = KelvinDifference(49);
 
 // Stoichiometry, heating value and density follow published fuel tables. Methanol's and E85's octane
 // are effective values, because standard octane tests don't describe neat oxygenates well.
 /** @source engines/fuels */
 export const FUELS: Record<FuelId, FuelData> = {
-  ai92: { name: t('Бензин А-92'), afr: 14.6, lhv: 43, density: 0.74, octane: 92, chargeCooling: 6, directCooling: PETROL_COOLS, diesel: false },
-  ai95: { name: t('Бензин А-95'), afr: 14.6, lhv: 43, density: 0.75, octane: 95, chargeCooling: 6, directCooling: PETROL_COOLS, diesel: false },
-  ai98: { name: t('Бензин А-98'), afr: 14.6, lhv: 43, density: 0.75, octane: 98, chargeCooling: 6, directCooling: PETROL_COOLS, diesel: false },
-  race: { name: t('Гоночний бензин'), afr: 14.5, lhv: 43, density: 0.72, octane: 104, chargeCooling: 6, directCooling: PETROL_COOLS, diesel: false },
-  e85: { name: t('Етанол E85'), afr: 9.8, lhv: 29, density: 0.78, octane: 108, chargeCooling: 22, directCooling: ALCOHOL_COOLS, diesel: false },
-  methanol: { name: t('Метанол'), afr: 6.4, lhv: 20, density: 0.79, octane: 112, chargeCooling: 22, directCooling: ALCOHOL_COOLS, diesel: false },
-  diesel: { name: t('Дизель'), afr: 14.5, lhv: 42.7, density: 0.84, octane: 0, chargeCooling: 0, directCooling: 0, diesel: true },
+  ai92: { name: t('Бензин А-92'), afr: 14.6, lhv: MegajoulesPerKg(43), density: KilogramsPerLitre(0.74), octane: 92, chargeCooling: KelvinDifference(6), directCooling: PETROL_COOLS, diesel: false },
+  ai95: { name: t('Бензин А-95'), afr: 14.6, lhv: MegajoulesPerKg(43), density: KilogramsPerLitre(0.75), octane: 95, chargeCooling: KelvinDifference(6), directCooling: PETROL_COOLS, diesel: false },
+  ai98: { name: t('Бензин А-98'), afr: 14.6, lhv: MegajoulesPerKg(43), density: KilogramsPerLitre(0.75), octane: 98, chargeCooling: KelvinDifference(6), directCooling: PETROL_COOLS, diesel: false },
+  race: { name: t('Гоночний бензин'), afr: 14.5, lhv: MegajoulesPerKg(43), density: KilogramsPerLitre(0.72), octane: 104, chargeCooling: KelvinDifference(6), directCooling: PETROL_COOLS, diesel: false },
+  e85: { name: t('Етанол E85'), afr: 9.8, lhv: MegajoulesPerKg(29), density: KilogramsPerLitre(0.78), octane: 108, chargeCooling: KelvinDifference(22), directCooling: ALCOHOL_COOLS, diesel: false },
+  methanol: { name: t('Метанол'), afr: 6.4, lhv: MegajoulesPerKg(20), density: KilogramsPerLitre(0.79), octane: 112, chargeCooling: KelvinDifference(22), directCooling: ALCOHOL_COOLS, diesel: false },
+  diesel: { name: t('Дизель'), afr: 14.5, lhv: MegajoulesPerKg(42.7), density: KilogramsPerLitre(0.84), octane: 0, chargeCooling: KelvinDifference(0), directCooling: KelvinDifference(0), diesel: true },
 };
 
 /**
@@ -81,7 +82,7 @@ export function heatReleaseFactor(lambda: number, diesel: boolean, smoke = smoke
  * 1050 C, diesel ones, in cheaper alloys, for 760 to 850 [estimate]. The warning and the reliability verdict both read it.
  * @source engines/exhaust-limit
  */
-export const exhaustLimitC = (diesel: boolean): number => (diesel ? 850 : 1050);
+export const exhaustLimitC = (diesel: boolean): Celsius => (diesel ? Celsius(850) : Celsius(1050));
 
 /** Energy that leaves in the carbon monoxide and hydrogen of a rich burn, per unit of the fuel's energy in excess of the air. @source combustion/rich-heat */
 const CO_H2_LOSS = 1.39;

@@ -23,7 +23,7 @@ import type { Chassis } from '../../suspension/chassis.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { freeCarOf } from '../../suspension/own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, type SkidpadTrace } from '../../suspension/skidpad.ts';
-import { RAD_PER_DEG } from '../../shared/units.ts';
+import { RAD_PER_DEG, type Metres, type MetresPerS2 } from '../../shared/units.ts';
 import type { M, Ms, Rad, RadS, S } from '../units.ts';
 import { RULE_SPEED, SlowSteerRun, type SteadyCornering } from './slow-steer.ts';
 import { fitUnit, type FittedUnit, type UnitFit } from './unit-on-car.ts';
@@ -177,7 +177,7 @@ export class SineDwellRun {
   }
 
   private record(): void {
-    recordFreeCar(this.trace, this.car, this.car.ay, 0);
+    recordFreeCar(this.trace, this.car, this.car.ay as MetresPerS2, 0 as Metres);
     if (this.done) this.unit?.catchUp();
   }
 

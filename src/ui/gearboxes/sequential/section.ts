@@ -27,6 +27,7 @@ import { t } from '../../../i18n/t.ts';
 import { SEQUENTIAL_PARTS } from '../../../scene/gearbox/sequential-parts.ts';
 import { SequentialModel, type SequentialFrame } from '../../../scene/gearbox/sequential-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { CrankRpm, KmPerH, RPM_PER_RAD_S } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -75,7 +76,6 @@ const VMAX_PEDAL = 0.95;
 const VMAX_STEADY_KMH = 0.2;
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-const RPM = 30 / Math.PI;
 
 export class SequentialSection implements Section {
   readonly id = 'gearboxes' as const;
@@ -433,7 +433,7 @@ export class SequentialSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    drive.lock(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm));
+    drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm)));
     await drive.startWhenReady();
   }
 
@@ -494,7 +494,7 @@ export class SequentialSection implements Section {
         }
       }
       if (load.time >= this.nextSample) {
-        this.samples.push({ t: load.time, kmh: load.speed * 3.6, rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
+        this.samples.push({ t: load.time, kmh: KmPerH(load.speed * 3.6), rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
         this.sampleCount += 1;
         this.nextSample = load.time + SAMPLE_S;
         while (this.samples.length && this.samples[0]!.t < load.time - CHART_S) this.samples.shift();
@@ -531,7 +531,7 @@ export class SequentialSection implements Section {
     if (this.engineOn) {
       const drive = this.drive;
       drive.setPedal(c.cut ? 0 : sim.pedal);
-      drive.lock(Math.max(this.engine.spec.idleRpm, sim.rpm));
+      drive.lock(Math.max(this.engine.spec.idleRpm, sim.rpm) as CrankRpm);
     }
     const kmh = load.speed * 3.6;
     this.lever.set(c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name);
@@ -540,9 +540,9 @@ export class SequentialSection implements Section {
     this.el('gbq-refused').hidden = performance.now() > this.refusedUntil;
     const turn = this.model ? this.model.turnAt(c.drum) : c.drum;
     this.set('gbq-drum', t('{name}, поворот {deg}°', { name: c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name, deg: num(turn * 60) }));
-    this.set('gbq-clutch', s.state[c.spec.clutch] === LOCKED ? t('тримає') : c.clamp <= 0 ? t('вичавлене') : t('ковзає, {rpm} об/хв', { rpm: num(Math.abs(s.slip[c.spec.clutch]!) * RPM * c.spec.primary) }));
+    this.set('gbq-clutch', s.state[c.spec.clutch] === LOCKED ? t('тримає') : c.clamp <= 0 ? t('вичавлене') : t('ковзає, {rpm} об/хв', { rpm: num(Math.abs(s.slip[c.spec.clutch]!) * RPM_PER_RAD_S * c.spec.primary) }));
     const knock = load.knocks[load.knocks.length - 1];
-    this.set('gbq-knock', knock ? t('{gear}-а: Δω {rpm} об/хв, {j} Дж', { gear: knock.gear, rpm: num(knock.slip * RPM), j: num(knock.energyJ, 2) }) : '—');
+    this.set('gbq-knock', knock ? t('{gear}-а: Δω {rpm} об/хв, {j} Дж', { gear: knock.gear, rpm: num(knock.slip * RPM_PER_RAD_S), j: num(knock.energyJ, 2) }) : '—');
     this.set('gbq-shift', this.shiftNote || '—');
     if (this.demo) {
       const cap = demoCaption({ control: c, solver: s, rpm: sim.rpm, kmh, knock, shiftRpm: this.shiftRpm, recentKnock: knock !== undefined && load.time - knock.t < 0.4 });

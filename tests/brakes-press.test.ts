@@ -12,7 +12,7 @@ import { fixedSplitLimit } from '../src/brakes/balance.ts';
 import { Hydraulics, newHydraulicState, noFaults } from '../src/brakes/hydraulics.ts';
 import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type PedalCar } from '../src/brakes/press.ts';
 import type { BrakeSpec } from '../src/brakes/spec.ts';
-import { M, N, S } from '../src/brakes/units.ts';
+import { N, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
 import { brakeCarOf } from '../src/data/brake-cars.ts';
@@ -23,6 +23,7 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import { FOOT_SCALE, NEAR, PressModel, ROAD_SCALE } from '../src/scene/brakes/press-model.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
+import { G } from '../src/shared/units.ts';
 import { chainLabels, type ChainLabel } from '../src/ui/brakes/press-chain.ts';
 import { BREAKS, clampPress, factoryPress, pressFromQuery, pressQuery, writeFaults, type PressSetup } from '../src/ui/brakes/press-setup.ts';
 import { pressEstimates } from '../src/ui/brakes/record-facts.ts';
@@ -30,7 +31,6 @@ import { sceneModule } from '../src/ui/brakes/scenes.ts';
 import { BY_WIRE_OPTION, brakesB, editOnPage, pageOptions, withOption } from '../src/ui/brakes/page-brakes.ts';
 import { factorySetup, setupFromQuery, setupQuery } from '../src/ui/brakes/setup.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 
 interface PageCase {
@@ -44,7 +44,7 @@ const CASES: readonly PageCase[] = BRAKE_PAGE_IDS.map((id) => {
   const body = carBodyById(page.car)!;
   const own = brakesOf(page.car)!.spec;
   const radii = tyreRadiiM(body);
-  return { id, own, car: { ...brakeCarOf(body), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: tyreGrip(body, page.balance!.tyre, 'dry').mu }, factory: factoryPress(page.car) };
+  return { id, own, car: { ...brakeCarOf(body), radii: { front: radii.front, rear: radii.rear }, mu: tyreGrip(body, page.balance!.tyre, 'dry').mu }, factory: factoryPress(page.car) };
 });
 /** A brake of the page's car with one thing changed on its panel. */
 const made = ({ factory }: PageCase, key: keyof BrakeDesign, value: BrakeDesign[keyof BrakeDesign]): BrakeDesign => editOnPage(factory.brakes, key, value);

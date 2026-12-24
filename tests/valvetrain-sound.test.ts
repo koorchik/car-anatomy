@@ -7,6 +7,7 @@ import { Model } from '../src/designer/physics.ts';
 import { camAt } from '../src/designer/valvetrain.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { VariableValves } from '../src/engine/valve-control.ts';
+import { CrankRpm, Hertz } from '../src/shared/units.ts';
 
 const FS = 48000;
 
@@ -15,16 +16,16 @@ const withValves = (cfg: SynthConfig, change: Partial<VariableValves>): SynthCon
 
 /** `openAt`: hold the exhaust opening at the main cam's moment, whatever the cam in use, and leave all else to the cam. */
 function render(cfg: SynthConfig, seconds: number, pedal: number, rpm: number, openAt?: 'main'): { l: Float32Array; r: Float32Array; synth: EngineSynth } {
-  const synth = new EngineSynth(cfg, FS);
+  const synth = new EngineSynth(cfg, Hertz(FS));
   if (openAt) {
     let live: { evoShift: number } | null = null;
     Object.defineProperty(synth, 'live', { get: () => live, set: (v: { evoShift: number } | null) => { live = v && { ...v, evoShift: 0 }; } });
   }
   synth.sim.start();
   synth.sim.pedal = pedal;
-  synth.sim.lockedRpm = rpm;
+  synth.sim.lockedRpm = CrankRpm(rpm);
   synth.sim.state = 'running';
-  synth.sim.rpm = rpm;
+  synth.sim.rpm = CrankRpm(rpm);
   const n = Math.floor(seconds * FS);
   const l = new Float32Array(n);
   const r = new Float32Array(n);
@@ -66,7 +67,7 @@ describe('the sound of the valve gear', () => {
     const sw = k20.sim.valves!.switching!;
     const d = { ...catalogueDesign(CATALOGUE.find((e) => e.id === 'i4')!), factory: null };
     const model = new Model(d);
-    const fill = (rpm: number, h: boolean): number => model.at(rpm, { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: h }) }).fillRatio;
+    const fill = (rpm: number, h: boolean): number => model.at(CrankRpm(rpm), { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, { high: h }) }).fillRatio;
     const evoLow = camAt(d, { high: false }).events.exhaustOpen;
     const evoHigh = camAt(d, { high: true }).events.exhaustOpen;
     const r = d.compression;
@@ -76,8 +77,8 @@ describe('the sound of the valve gear', () => {
 
     // Just past Honda's 6000 rpm switch, where a driver hears it, and higher up.
     for (const rpm of [6200, 6500]) {
-      const low = render(withValves(k20, { switching: { ...sw, rpm: 9000 } }), 1, 1, rpm);
-      const high = render(withValves(k20, { switching: { ...sw, rpm: 5000 } }), 1, 1, rpm);
+      const low = render(withValves(k20, { switching: { ...sw, rpm: CrankRpm(9000) } }), 1, 1, rpm);
+      const high = render(withValves(k20, { switching: { ...sw, rpm: CrankRpm(5000) } }), 1, 1, rpm);
       expect(low.synth.sim.valves.state.highCam).toBe(false);
       expect(high.synth.sim.valves.state.highCam).toBe(true);
 
@@ -101,7 +102,7 @@ describe('the sound of the valve gear', () => {
       const exDb = 20 * Math.log10(exhaust);
       const inDb = 20 * Math.log10(intake);
       const level = (x: { l: Float32Array }): number => rmsDb(x.l, FS / 2, FS);
-      const gains = level(high) - level(render(withValves(k20, { switching: { ...sw, rpm: 9000 } }), 1, 1, rpm, 'main'));
+      const gains = level(high) - level(render(withValves(k20, { switching: { ...sw, rpm: CrankRpm(9000) } }), 1, 1, rpm, 'main'));
       expect(gains, `${rpm}`).toBeGreaterThan(Math.min(exDb, inDb) - 0.4);
       expect(gains, `${rpm}`).toBeLessThan(Math.max(exDb, inDb) + 0.4);
       // The low cam opens later as well: its blowdown runs into the push of the rising piston, which is quieter still.
@@ -162,7 +163,7 @@ describe('the sound of the valve gear', () => {
 
   it('a moved event never fires twice in one cycle', () => {
     const k20 = config('i4');
-    const synth = new EngineSynth(withValves(k20, { switching: { ...k20.sim.valves!.switching!, rpm: 5000 } }), FS);
+    const synth = new EngineSynth(withValves(k20, { switching: { ...k20.sim.valves!.switching!, rpm: CrankRpm(5000) } }), Hertz(FS));
     const fired: Array<{ voice: unknown; t: number }> = [];
     const target = synth as unknown as { triggerExhaust: (v: unknown, ...rest: unknown[]) => void };
     const original = target.triggerExhaust.bind(synth);
@@ -173,8 +174,8 @@ describe('the sound of the valve gear', () => {
     };
     synth.sim.start();
     synth.sim.state = 'running';
-    synth.sim.lockedRpm = 6500;
-    synth.sim.rpm = 6500;
+    synth.sim.lockedRpm = CrankRpm(6500);
+    synth.sim.rpm = CrankRpm(6500);
     const block = new Float32Array(128);
     for (let i = 0; i < FS; i += 128) {
       synth.sim.pedal = i < FS / 2 ? 0.1 : 1;

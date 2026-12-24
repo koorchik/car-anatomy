@@ -6,6 +6,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
+import { CrankRpm } from '../shared/units.ts';
 import { MOST_RETARD } from './burn.ts';
 import { designBalance } from './diagnostics.ts';
 import { isRotary, isTurbo, type Design } from './design.ts';
@@ -32,7 +33,7 @@ export interface LimitItem {
   failure: string;
   part: FailedPart;
   /** Load at a given speed and throttle share, for wear while driving. */
-  at: (rpm: number, throttle: number, oil?: OilCondition) => number;
+  at: (rpm: CrankRpm, throttle: number, oil?: OilCondition) => number;
   /** Wears only on track, from the live oil condition: not part of the verdict and not listed on the designer's panel. */
   trackOnly?: boolean;
 }
@@ -46,9 +47,9 @@ export interface Reliability {
   verdictName: string;
   lifeText: string;
   /** Up to here wear is negligible. */
-  safeRpm: number;
+  safeRpm: CrankRpm;
   /** Above this the rod, the piston or the rotor lets go at once: speedFailure says which. */
-  failureRpm: number;
+  failureRpm: CrankRpm;
 }
 
 /** @source engines/verdicts */
@@ -294,8 +295,8 @@ export function assessReliability(d: Design, perf: Performance): Reliability {
   const speedBound = finished.filter((i) => ['rod-tension', 'piston-speed', 'valve-float', 'rotor'].includes(i.id));
   let safeRpm = d.rpmLimit;
   for (let rpm = 800; rpm <= 25000; rpm += 25) {
-    if (speedBound.some((i) => i.at(rpm, 1) >= SAFE_LOAD)) {
-      safeRpm = rpm;
+    if (speedBound.some((i) => i.at(CrankRpm(rpm), 1) >= SAFE_LOAD)) {
+      safeRpm = CrankRpm(rpm);
       break;
     }
   }
@@ -326,14 +327,14 @@ export interface WearStep {
 export type RestartOutlook = 'idle' | 'throttle' | 'revs' | 'fine';
 
 /** What happens if this engine is simply started again as it is, so that the page doesn't promise a repair that won't last. @source engines/verdicts */
-export function restartOutlook(reliability: Reliability, idleRpm: number, rpmLimit: number): RestartOutlook {
+export function restartOutlook(reliability: Reliability, idleRpm: CrankRpm, rpmLimit: CrankRpm): RestartOutlook {
   if (wearNow(reliability, idleRpm, 0.15).rate > 1 / 30) return 'idle';
-  if (wearNow(reliability, idleRpm * 2.5, 1).rate > 1 / 3) return 'throttle';
+  if (wearNow(reliability, CrankRpm(idleRpm * 2.5), 1).rate > 1 / 3) return 'throttle';
   if (rpmLimit > reliability.failureRpm) return 'revs';
   return 'fine';
 }
 
-export function wearNow(reliability: Reliability, rpm: number, throttle: number, oil?: OilCondition): WearStep {
+export function wearNow(reliability: Reliability, rpm: CrankRpm, throttle: number, oil?: OilCondition): WearStep {
   let rate = 0;
   let worst: LimitItem | null = null;
   let highest = SAFE_LOAD;

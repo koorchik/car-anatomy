@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { suspensionPage } from '../src/data/suspensions.ts';
+import { NewtonsPerMetre } from '../src/shared/units.ts';
 import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 import { axleModes, ownThirdWheelNm } from '../src/suspension/third-spring.ts';
 
@@ -11,8 +12,8 @@ const page = suspensionPage('pushrod')!;
 const corners = [null, ...page.cars].map((car) => [car?.link.car ?? 'page', pageCorner(page, car)] as const);
 
 describe.each(corners)('the third spring of %s', (_name, corner) => {
-  const none = axleModes(corner.axle, 0);
-  const stiff = axleModes(corner.axle, 100_000);
+  const none = axleModes(corner.axle, NewtonsPerMetre(0));
+  const stiff = axleModes(corner.axle, NewtonsPerMetre(100_000));
 
   it('adds nothing when it is not there', () => {
     expect(none.thirdHeaveNm).toBe(0);

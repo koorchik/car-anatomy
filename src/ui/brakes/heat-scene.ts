@@ -16,12 +16,12 @@ import { t } from '../../i18n/t.ts';
 import { HEAT_LEGEND, HEAT_WAYS, type HeatMode } from '../../scene/brakes/heat-legend.ts';
 import { HEAT_EDGE, HEAT_HOME, HeatModel } from '../../scene/brakes/heat-model.ts';
 import { BRAKE_FLUID, HEAT_CURVE, HEAT_PAINT, HEAT_WAY } from '../../scene/palette.ts';
+import { G } from '../../shared/units.ts';
 import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { readableDegreesPerSecond } from '../../shell/time.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { lapDistanceOf } from '../../vehicle/lap-moment.ts';
-import { G } from '../../vehicle/constants.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
@@ -43,6 +43,8 @@ import { Rebuild } from './rebuild.ts';
 import { tyresOf } from './tyre-list.ts';
 import { esc, inG, num } from './words.ts';
 import './heat.css';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 /** Between these a wheel's turning is read by the readable mode's rule, rpm. */
 const WHEEL_RPM = { slow: 60, fast: 1800 } as const;
@@ -236,7 +238,7 @@ export class HeatScene implements SceneBody {
 
   // ---- The scene and its address ----
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     const { car } = host;
     const { page } = host;
@@ -257,21 +259,21 @@ export class HeatScene implements SceneBody {
     const has = heatControls(this.page);
     for (const key of ['gear', 'runoutMm', 'depositMm'] as const) host.el(`brk-h-${key}-ctl`).hidden = !has.has(key);
     const runs = runsOf(this.page);
-    for (const button of host.el('brk-h-run').querySelectorAll('button')) button.hidden = !runs.includes(button.dataset.v as HeatRunKind);
+    for (const button of host.el('brk-h-run').querySelectorAll('button')) button.hidden = oneOf(runs, button.dataset.v) === null;
     this.rebuild.forget();
     this.model = null;
     this.take(heatFromQuery(query, this.page), true);
     this.landOn(query);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.letGo();
     this.take(heatFromQuery(query, this.page), false);
     this.landOn(query);
   }
 
   /** The address may name a place of the circuit (ls=): the last of the fast laps, the hottest, stands there. */
-  private landOn(query: Readonly<Record<string, string>>): void {
+  private landOn(query: QueryText): void {
     const s = lapDistanceOf(query);
     if (s === null || this.setup.run !== 'laps') return;
     const land = (record: HeatRecord): void => this.seekLap(s, record, fastLaps(record).length - 1);
@@ -377,7 +379,7 @@ export class HeatScene implements SceneBody {
     return { at, span: PEDAL_TURNS, height: up, lo: 0, hi: PEDAL_TOP_MM, now: t('на {n} мм угору', { n: num(up(at), 2) }), axis: t('Педаль за два оберти колеса') };
   }
 
-  address(): Record<string, string | null> {
+  address(): QueryTo<'brakes'> {
     return heatQuery(this.setup, this.page, this.host.query.b);
   }
 

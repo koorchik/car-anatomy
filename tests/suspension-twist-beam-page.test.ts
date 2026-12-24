@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { pageCar, suspensionPage } from '../src/data/suspensions.ts';
 import { axleFrame } from '../src/scene/suspension/axle-model.ts';
 import { TwistBeamModel } from '../src/scene/suspension/twist-beam-model.ts';
+import { G, Metres, MetresPerS2 } from '../src/shared/units.ts';
 import { newBeamSample, TwistBeamAxle } from '../src/suspension/beam-kinematics.ts';
 import { buildAxle, newCornerSample } from '../src/suspension/kinematics.ts';
 import { steadyRoll } from '../src/suspension/roll.ts';
@@ -21,7 +22,6 @@ import { beamChartSvg, beamRearSvg } from '../src/ui/suspensions/beam-svg.ts';
 import { sceneOn, scenesOf } from '../src/ui/suspensions/scenes.ts';
 
 const WHEEL = { rimRadiusM: 0.1905, rimWidthM: 0.17, tyreWidthM: 0.205 };
-const G = 9.81;
 
 /** The beam model of the typical template at a place, posed at travels. */
 function posed(beamPos: number, zL: number, zR: number): TwistBeamModel {
@@ -141,8 +141,8 @@ describe('the twist-beam page', () => {
       const b = newBeamSample();
       const c = newCornerSample();
       for (const q of [-0.06, 0.05]) {
-        beam.measureAt(q, q, 'left', b);
-        twin.measureAt(q, c);
+        beam.measureAt(Metres(q), Metres(q), 'left', b);
+        twin.measureAt(Metres(q), c);
         expect(c.wheelX, `${car?.link.car ?? 'page'} at ${q}`).toBeCloseTo(b.wheelX, 6);
         expect(c.camber).toBeCloseTo(b.camber, 9);
       }
@@ -189,7 +189,7 @@ describe('the roll scene with a twist beam', () => {
         { which: 'rear', beam: { spec, barMm, body: false, wheel: WHEEL }, tyre: { freeRadiusM: (a.rimIn * 0.0254) / 2 + (a.tyreWidthMm * a.tyreAspect) / 1e5, widthM: a.tyreWidthMm / 1000 } },
       ],
     });
-    const s = steadyRoll(chassis, 0.6 * G)!;
+    const s = steadyRoll(chassis, MetresPerS2(0.6 * G))!;
     model.update(s);
     const parts = new Set<string>();
     model.group.traverse((o) => {

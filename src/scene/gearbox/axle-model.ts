@@ -27,6 +27,7 @@ import type { Vec3 } from '../../drivetrain/cardan.ts';
 import type { DiffDevice, RigAngles, WheelGround } from '../../drivetrain/diff-rig.ts';
 import type { DriveCar } from '../../drivetrain/drive-car.ts';
 import { propshaftLayout, propshaftPose, REAR_JOINT_AHEAD_M, type PropshaftLayout } from '../../drivetrain/propshaft-pose.ts';
+import { type Radians, SCENE_PER_M } from '../../shared/units.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
@@ -37,6 +38,7 @@ import { CASE_HALF, CASE_R, DiffGears } from './diff-gears.ts';
 import type { MeshQuality } from './gear-mesh.ts';
 import { GearboxSceneBase, lathe } from './scene-base.ts';
 import { crossGeometry, flangeArms, flexDiscBolts, flexDiscGeometry, yokeGeometry } from './shaft-parts.ts';
+import type { PartKey } from '../part-keys.ts';
 
 export { SIDE_TO_SPIDER } from './diff-gears.ts';
 
@@ -58,7 +60,6 @@ export interface AxleModelOptions {
   inCar?: { points: readonly Vec3[]; device: DiffDevice };
 }
 
-const M = 1000 * MM;
 const TAU = Math.PI * 2;
 const PINION_TEETH_DEFAULT = 12;
 const CROWN_TEETH_DEFAULT = 39;
@@ -137,7 +138,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
 
   /** A point of the car's frame in the scene, units. */
   at(p: Vec3): THREE.Vector3 {
-    return new THREE.Vector3(-p[1] * M, p[2] * M, -(p[0] - this.axleX) * M);
+    return new THREE.Vector3(-p[1] * SCENE_PER_M, p[2] * SCENE_PER_M, -(p[0] - this.axleX) * SCENE_PER_M);
   }
 
   /** A direction of the car's frame in the scene, into `out` when given. */
@@ -157,7 +158,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     return g;
   }
 
-  private mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: string): THREE.Mesh {
+  private mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: PartKey): THREE.Mesh {
     const m = tag(new THREE.Mesh(geometry, material), part);
     m.castShadow = true;
     return m;
@@ -295,7 +296,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
   private buildDevices(steel: THREE.Material, gearSteel: THREE.Material, darkSteel: THREE.Material, only: DiffDevice | null): DiffGears {
     const axle = this.caseSpin.parent!;
     for (const spin of this.sideSpins) axle.add(spin);
-    return new DiffGears({
+    return new DiffGears<PartKey>({
       maker: {
         mesh: (geometry, material, part) => this.mesh(geometry, material, part),
         keep: (geometry) => {
@@ -333,7 +334,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
       const shaft = this.mesh(zCylinder(12 * MM, length * MM, 16, 0, 0, (length / 2) * MM), this.halfMaterials[s], 'gbx-axle-halfshaft');
       spin.add(shaft);
       const boot = (z: number, dir: 1 | -1) =>
-        lathe([[44, 0], [46, 12 * dir], [36, 30 * dir], [30, 42 * dir], [22, 56 * dir], [14, 70 * dir]].map(([r, dz]) => [r, z + dz] as [number, number]), 20);
+        lathe(([[44, 0], [46, 12 * dir], [36, 30 * dir], [30, 42 * dir], [22, 56 * dir], [14, 70 * dir]] as Array<[number, number]>).map(([r, dz]) => [r, z + dz] as [number, number]), 20);
       spin.add(this.mesh(merge([boot(0, 1), boot(length, -1)]), rubber, 'gbx-axle-cv'));
       spin.add(this.mesh(merge([zCylinder(48 * MM, 22 * MM, 24, 0, 0, -4 * MM), zCylinder(46 * MM, 26 * MM, 24, 0, 0, (length + 6) * MM)]), this.halfMaterials[s], 'gbx-axle-cv'));
       (spin.userData as { side: number }).side = s;
@@ -424,7 +425,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     this.gears.show(frame.device);
     // The propshaft from the pinion's angle through the joints, the gearbox flange at the gearbox output's.
     this.flangeSpin.rotation.z = wrap(a.propFront);
-    const pose = propshaftPose(this.layout, wrap(a.pinion));
+    const pose = propshaftPose(this.layout, wrap(a.pinion) as Radians);
     for (let k = 0; k < 3; k++) this.shafts[k]!.rotation.z = pose.angles[k]!;
     for (let k = 0; k < 2; k++) {
       const [p, q] = pose.crosses[k]!;

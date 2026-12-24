@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { ACCEPT_COLD, ACCEPT_WARM } from '../../brakes/blend.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import { motorPowerShare, newDrivelineFrame } from '../../drive-layout/driveline-frame.ts';
+import type { Kilowatts, NewtonMetres, Radians, RadPerS } from '../../shared/units.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { Arrows, arrowHeadGeometry, arrowShaftGeometry, inert, outOfFrame, overlayMaterial } from '../arrows.ts';
 import { RoadModel } from '../car/road-model.ts';
@@ -217,13 +218,13 @@ export class RegenModel implements SceneModel<RegenFrame> {
   update(f: RegenFrame): void {
     const { angles } = this.frame;
     this.road.setDistance(f.distanceM, 0);
-    for (let w = 0; w < WHEELS; w++) angles.wheels[w] = f.angle[w]!;
+    for (let w = 0; w < WHEELS; w++) angles.wheels[w] = f.angle[w]! as Radians;
     for (const a of [0, 1] as const) {
       const axle = angles.axles[a]!;
-      axle.sides[0] = f.angle[2 * a]!;
-      axle.sides[1] = f.angle[2 * a + 1]!;
-      axle.diffCase = (axle.sides[0] + axle.sides[1]) / 2;
-      this.motors[a] = motorPowerShare(-f.motorW[a], 1, this.maxKw[a]);
+      axle.sides[0] = f.angle[2 * a]! as Radians;
+      axle.sides[1] = f.angle[2 * a + 1]! as Radians;
+      axle.diffCase = ((axle.sides[0] + axle.sides[1]) / 2) as Radians;
+      this.motors[a] = motorPowerShare((-f.motorW[a]) as NewtonMetres, 1 as RadPerS, this.maxKw[a] as Kilowatts);
       this.heat(a, Math.max(f.surface[2 * a]!, f.surface[2 * a + 1]!));
     }
     this.car.update(this.frame);

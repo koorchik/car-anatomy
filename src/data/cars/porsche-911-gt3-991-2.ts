@@ -2,12 +2,12 @@
 // top speed (198 mph) from Porsche's US brochure for 2018; the tracks from sport auto's test of the car (05/2017); the
 // weight split is the oil page's own figure. The road load is the EPA coast-down of the 2018 GT3 with the manual.
 
-import type { CarRecord } from '../../vehicle/car.ts';
+import { defineCar } from '../../vehicle/define-car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cars.ts';
 
-export const CAR: CarRecord = {
+export const CAR = defineCar({
   id: 'porsche-911-gt3-991-2',
   name: 'Porsche 911 GT3 (991.2)',
   years: '2017-2019',
@@ -24,4 +24,4 @@ export const CAR: CarRecord = {
   aero: null,
   published: { vmaxKmh: 319, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
   ...statedOf(STATED, 'porsche-911-gt3-991-2'),
-};
+});

@@ -17,6 +17,7 @@
 // own frame (origin on the road under the middle of the axle), like a corner's.
 
 import * as THREE from 'three';
+import type { Metres } from '../../shared/units.ts';
 import { markDamaged, tag, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT } from '../palette.ts';
 import { merge } from '../geometry.ts';
@@ -35,6 +36,7 @@ import { SPRING_COLOR } from './materials.ts';
 import { solidAxleParts } from './solid-parts.ts';
 import { SolidBar } from './solid-bar.ts';
 import { caliperGeometry, discGeometry, wheelGeometry } from './wheel-geometry.ts';
+import type { AxleSpace, PartKey } from '../part-keys.ts';
 
 /** A rod's stretch that turns its bushes fully red, m: half a millimetre of rubber squeezed along the rod. */
 export const BIND_FULL_M = 0.0005;
@@ -52,7 +54,7 @@ export interface SolidAxleModelOptions {
    *  height), so it stands on the road without the pressed tyre of a corner. */
   wheel: { rimRadiusM: number; rimWidthM: number; tyreWidthM: number };
   /** A space put into every part key (corner-model.ts' partSpace), or none on a page of its own. */
-  partSpace?: string;
+  partSpace?: AxleSpace;
   /** The brakes sit by the differential on the body (a de Dion's, ChassisSpec.longitudinal.brakeInboard), not in the
    *  wheels: the discs and calipers are drawn at the differential's outputs. Only with half-shafts. */
   brakeInboard?: boolean;
@@ -269,7 +271,7 @@ export class SolidAxleModel implements AxleModel {
   /** Every row's residual at the state shown (the solver's order), m or rad. */
   readonly residuals: Float64Array;
   private readonly m = materials();
-  private readonly key: (k: string) => string;
+  private readonly key: (k: PartKey) => PartKey;
   /** The rigid axle: housing or tube, wheels, brakes, brackets, seats. Posed by the solved state; a steered axle's
    *  knuckles join it (steering-model.ts). */
   readonly axleGroup = new THREE.Group();
@@ -331,7 +333,7 @@ export class SolidAxleModel implements AxleModel {
     const half = W[1];
 
     // ---- The housing or the tube, with its differential (live axle) ----
-    const axlePart = key(link.axlePart);
+    const axlePart = key(link.axlePart as PartKey);
     const tubeR = (deDion ? SIZE.tubeR : SIZE.housingR) * 10;
     const hubIn = half - 0.09;
     const across: THREE.BufferGeometry[] = [];
@@ -447,7 +449,7 @@ export class SolidAxleModel implements AxleModel {
 
     // ---- Rods: trailing links, the Panhard rod, Watt's rods ----
     const centre = toScene([W[0], 0, zW]);
-    const addRod = (row: string, part: string, body: Vec3, axle: RodPart['axle'], axleAt: Vec3): void => {
+    const addRod = (row: string, part: PartKey, body: Vec3, axle: RodPart['axle'], axleAt: Vec3): void => {
       const b = toScene(body);
       const length = b.distanceTo(toScene(axleAt));
       const object = new THREE.Group();
@@ -463,7 +465,7 @@ export class SolidAxleModel implements AxleModel {
       const out = b.clone().add(toScene(axleAt)).multiplyScalar(0.5).sub(centre).setY(0).normalize().multiplyScalar(3);
       this.rods.push({ row, rowIndex: this.axle.solver.rows.indexOf(row), object, bushes, bush, body: b, axle, out });
     };
-    for (const r of link.rods) addRod(r.id, r.part, r.body, r.knuckle, r.knuckle);
+    for (const r of link.rods) addRod(r.id, r.part as PartKey, r.body, r.knuckle, r.knuckle);
     if (link.lateral.kind === 'panhard') addRod('panhard', 'susp.panhard-rod', link.lateral.body, link.lateral.axle, link.lateral.axle);
     if (link.lateral.kind === 'watt') {
       const w = link.lateral.spec;
@@ -551,7 +553,7 @@ export class SolidAxleModel implements AxleModel {
     }
     for (const s of [1, -1]) {
       const lower: Vec3 = s > 0 ? damperLower : mirrorY(damperLower);
-      const top = toScene(s > 0 ? (spec.damper.body as Vec3) : mirrorY(spec.damper.body as Vec3));
+      const top = toScene(s > 0 ? spec.damper.body : mirrorY(spec.damper.body));
       const tube = tag(new THREE.Mesh(new THREE.CylinderGeometry(SIZE.damperR * 10, SIZE.damperR * 10, 1, 16).translate(0, 0.5, 0), m.damper), key('susp.damper'));
       const rod = tag(new THREE.Mesh(new THREE.CylinderGeometry(SIZE.damperRodR * 10, SIZE.damperRodR * 10, 1, 10).translate(0, 0.5, 0), m.chrome), key('susp.damper'));
       tube.castShadow = true;
@@ -625,7 +627,7 @@ export class SolidAxleModel implements AxleModel {
       ...(link.lateral.kind === 'watt' ? [link.lateral.spec.upperBody, link.lateral.spec.lowerBody] : []),
       ...(leaf ? [leaf.frontEye, mirrorY(leaf.frontEye), [leaf.rearEye[0], leaf.rearEye[1], leaf.rearEye[2] + leaf.shackleM] as Vec3, mirrorY([leaf.rearEye[0], leaf.rearEye[1], leaf.rearEye[2] + leaf.shackleM])] : []),
     ];
-    const tops: Vec3[] = [spec.damper.body as Vec3, mirrorY(spec.damper.body as Vec3), ...(leaf ? [] : [spec.spring.body, mirrorY(spec.spring.body)])];
+    const tops: Vec3[] = [spec.damper.body, mirrorY(spec.damper.body), ...(leaf ? [] : [spec.spring.body, mirrorY(spec.spring.body)])];
     const all = [...bodyPoints, ...tops];
     const floorZ = Math.max(...all.map((p) => p[2])) + SIZE.floorGapM;
     const xs = all.map((p) => p[0]);
@@ -660,7 +662,7 @@ export class SolidAxleModel implements AxleModel {
   /** Scene position of an axle point (design, ISO) at the state shown. */
   private axlePoint(a: Vec3, out: THREE.Vector3): THREE.Vector3 {
     this.axle.solver.point(this.state, a, this.p);
-    return out.set(this.p[1] * 10, this.p[2] * 10, this.p[0] * 10);
+    return out.set(this.p[1]! * 10, this.p[2]! * 10, this.p[0]! * 10);
   }
 
   /** Points a link (built along +Y from the origin) from `from` to `to`, its eyes' axes as near the car's length as it
@@ -687,7 +689,7 @@ export class SolidAxleModel implements AxleModel {
     }
     const f = this.frame;
     if (f.travel[0] !== this.shown[0] || f.travel[1] !== this.shown[1]) {
-      this.axle.solve(this.state, f.travel[0], f.travel[1]);
+      this.axle.solve(this.state, f.travel[0] as Metres, f.travel[1] as Metres);
       this.axle.solver.residuals(this.state, this.residuals);
       this.shown[0] = f.travel[0];
       this.shown[1] = f.travel[1];
@@ -707,10 +709,10 @@ export class SolidAxleModel implements AxleModel {
   showState(state: Float64Array): void {
     this.state.set(state);
     this.axle.solver.travels(this.state, this.p);
-    this.frame.travel[0] = this.p[0];
-    this.frame.travel[1] = this.p[1];
-    this.shown[0] = this.p[0];
-    this.shown[1] = this.p[1];
+    this.frame.travel[0] = this.p[0]!;
+    this.frame.travel[1] = this.p[1]!;
+    this.shown[0] = this.p[0]!;
+    this.shown[1] = this.p[1]!;
     this.axle.solver.residuals(this.state, this.residuals);
     this.pose();
   }
@@ -804,7 +806,7 @@ export class SolidAxleModel implements AxleModel {
       this.axlePoint(lf.seat, pts[2]!).add(drop);
       this.axlePoint(lf.B, pts[3]!).add(drop);
       solver.shackleEnd(s, lf.side, this.p);
-      const E = pts[4]!.set(this.p[1] * 10, this.p[2] * 10, this.p[0] * 10);
+      const E = pts[4]!.set(this.p[1]! * 10, this.p[2]! * 10, this.p[0]! * 10);
       for (const band of lf.pack) band.update(lf.curve, this.tp, this.tt, this.v3);
       lf.rearEye.position.copy(E);
       this.d.copy(E).sub(lf.pivot);

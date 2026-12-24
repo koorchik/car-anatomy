@@ -23,6 +23,8 @@ import { EngineSim } from '../src/engine/sim.ts';
 import type { EngineSpec } from '../src/engine/spec.ts';
 import type { EngineTorqueMap } from '../src/engine/torque-map.ts';
 import { lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
+import type { CarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const H = 1 / 3000;
 
@@ -71,7 +73,7 @@ const resting = Object.entries(ENGINE_VARIANTS)
 const civic = buildAnyDrive('civic-type-r-fk8');
 const m3 = buildAnyDrive('bmw-m3-e46');
 /** Cars of the overview's drive, whose load has a driver of its own: the straight's run or the lap. */
-const straight = (id: string): Pick<Case, 'engine' | 'load' | 'map'> => {
+const straight = (id: CarId): Pick<Case, 'engine' | 'load' | 'map'> => {
   const d = driveOf(factoryBuild(id));
   return { engine: d.engine.spec, load: d.spec, map: d.map };
 };
@@ -115,8 +117,8 @@ const CASES: Case[] = [
   { name: 'on the straight\'s run in a car with two clutches', ...straight('porsche-718-cayman-gt4'), seconds: 2, pedal: 0, commands: [launch] },
   { name: 'on the lap with its driver', engine: lapCar.engine.spec, load: lapDriveSpec(lapCar), map: lapCar.map, seconds: 5, pedal: 0 },
   { name: 'in an automatic', engine: supra.car.engine, load: automaticLoadSpec(supra), map: supra.map, seconds: 1.3, pedal: 0.7, first: [command({ kind: 'automatic', action: 'select', selector: 'P' })], commands: [command({ kind: 'automatic', action: 'select', selector: 'D' })] },
-  { name: 'in a car with a CVT', engine: forester.engine, load: cvtLoadSpec(forester), map: forester.map, seconds: 1.3, pedal: 0.7, commands: [command({ kind: 'cvt', action: 'select', selector: 'D' })] },
-  { name: 'in a hybrid', engine: prius.engine, load: hybridLoadSpec(prius), map: prius.map, seconds: 1.3, pedal: 0, commands: [command({ kind: 'hybrid', action: 'select', selector: 'D' }), command({ kind: 'hybrid', action: 'pedal', value: 0.7 })] },
+  { name: 'in a car with a CVT', engine: forester.engine, load: cvtLoadSpec(forester), map: forester.map, seconds: 1.3, pedal: 0.7, commands: [command({ kind: 'cvt', action: 'pedal', value: 0.7 })] },
+  { name: 'in a hybrid', engine: prius.engine, load: hybridLoadSpec(prius), map: prius.map, seconds: 1.3, pedal: 0, commands: [command({ kind: 'hybrid', action: 'pedal', value: 0.7 })] },
 ];
 
 describe('a copy of the engine that takes the state of the other', () => {
@@ -128,7 +130,7 @@ describe('a copy of the engine that takes the state of the other', () => {
       return sim;
     };
     const go = (sim: EngineSim, seconds: number): void => {
-      for (let i = 0, n = Math.round(seconds / H); i < n; i++) sim.step(H);
+      for (let i = 0, n = Math.round(seconds / H); i < n; i++) sim.step(Seconds(H));
     };
     const a = make();
     for (const cmd of c.first ?? []) a.crank!.load.command(cmd);
@@ -159,7 +161,7 @@ describe('a copy of the engine that takes the state of the other', () => {
       const sim = new EngineSim(synthConfig(buildEngine(engineById(id)!)).sim);
       sim.start();
       sim.pedal = pedal;
-      for (let i = 0; i < seconds / H; i++) sim.step(H);
+      for (let i = 0; i < seconds / H; i++) sim.step(Seconds(H));
       return sim;
     };
     expect(after(resting.id, 6, 0.2).valves.state.off.length).toBeGreaterThan(0);

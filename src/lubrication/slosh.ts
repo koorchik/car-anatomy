@@ -2,7 +2,7 @@
 // (Abramson, NASA SP-106): ω₁² = (π g / L) · tanh(π h / L). Its slope along each engine axis follows the quasi-static
 // slope tan φ = -a / (g + a_v) with overshoot exp(-ζπ/√(1-ζ²)) on a step.
 
-import { RadPerS, type Metres, type MetresPerS2, type Seconds } from '../shared/units.ts';
+import type { RadPerS, Metres, MetresPerS2, Seconds } from '../shared/units.ts';
 
 /** First-mode angular frequency of liquid h deep in a tank L long under gravity g. @source lubrication/slosh-frequency */
 export function sloshOmega(L: Metres, h: Metres, g: MetresPerS2): RadPerS {

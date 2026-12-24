@@ -17,39 +17,40 @@ import {
 } from '../src/drive-layout/tight-turn.ts';
 import { axleSpeedRatio } from '../src/drive-layout/windup.ts';
 import { twoAxleDrive } from '../src/drivetrain/driveline.ts';
+import { G, KmPerH, Metres, Newtons, Seconds } from '../src/shared/units.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const LUAZ = 'luaz-969m';
 const LC100 = 'toyota-land-cruiser-100';
 /** Under gas, everything steady. */
 const STEADY_S = 4.5;
 
-const carOf = (id: string) => {
+const carOf = (id: BodyCarId) => {
   const records = drivelineRecords(id);
   const drive = twoAxleDrive(records);
   const weight = drivingMassKg(records.car) * G;
   const { frontShare } = records.car.body;
-  return { records, drive, turn: tightTurnOf(id), car: turnCarOf(drive, ['front', 'rear'], [weight * frontShare, weight * (1 - frontShare)]) };
+  return { records, drive, turn: tightTurnOf(id), car: turnCarOf(drive, ['front', 'rear'], [Newtons(weight * frontShare), Newtons(weight * (1 - frontShare))]) };
 };
 const known = new Map<string, TurnRun>();
-function runOf(id: string, surface: TurnSurface, tied: boolean): TurnRun {
+function runOf(id: BodyCarId, surface: TurnSurface, tied: boolean): TurnRun {
   const key = `${id} ${surface} ${tied}`;
   if (!known.has(key)) {
     const { records, drive, turn } = carOf(id);
     const mu = TURN_MU[surface];
     const request: K2Request = {
       car: id, lane: 'own', figures: { cgHeightM: cgHeightOf(records.car).m }, surfaceMu: [mu, mu, mu, mu], lockCentre: tied, lashScale: TURN_LASH,
-      run: { kind: 'tight-turn', radiusM: turn.radiusM, speedKmh: turn.speedKmh, coastAtS: TURN_COAST_S, maxS: TURN_MAX_S },
+      run: { kind: 'tight-turn', radiusM: Metres(turn.radiusM), speedKmh: KmPerH(turn.speedKmh), coastAtS: TURN_COAST_S, maxS: TURN_MAX_S },
     };
     known.set(key, turnRunOf(k2RunOf(request).finish(), drive, surface, tied));
   }
   return known.get(key)!;
 }
-const at = (run: TurnRun, t: number): K2Moment => sampleK2(run.record, t, newK2Moment());
+const at = (run: TurnRun, t: number): K2Moment => sampleK2(run.record, Seconds(t), newK2Moment());
 const axleN = (m: K2Moment, a: 0 | 1): number => m.fx[2 * a]! + m.fx[2 * a + 1]!;
-const ratioOf = (id: string): number => axleSpeedRatio(carOf(id).records.car.body.wheelbaseM, tightTurnOf(id).radiusM);
+const ratioOf = (id: BodyCarId): number => axleSpeedRatio(carOf(id).records.car.body.wheelbaseM, Metres(tightTurnOf(id).radiusM));
 const overlayOf = (n: number): OverlayFrame => {
   const four = () => new Float64Array(4);
   return { fz: four(), fx: four(), fy: four(), dx: four(), dy: four(), kappa: four(), kappaPeak: four(), steer: four(), shaftNm: new Float64Array(n), shaftJ: new Float64Array(n), clutchW: new Float64Array(0), clutchJ: new Float64Array(0) } as unknown as OverlayFrame;
@@ -60,7 +61,7 @@ describe('the circle each car goes round', () => {
     const { turn, records } = carOf(LUAZ);
     expect(turn.fullLock).toBe(true);
     const { wheelbaseM, trackFrontM } = records.car.body;
-    expect(turn.radiusM).toBe(fullLockRadiusM(5, wheelbaseM, trackFrontM));
+    expect(turn.radiusM).toBe(fullLockRadiusM(Metres(5), wheelbaseM, trackFrontM));
     // Back from the rear axle's middle to the outer front wheel.
     expect(Math.hypot(turn.radiusM + trackFrontM / 2, wheelbaseM)).toBeCloseTo(5, 9);
     expect(ratioOf(LUAZ)).toBeGreaterThan(1.09);
@@ -78,7 +79,7 @@ describe('the circle each car goes round', () => {
   });
 });
 
-describe.each([LUAZ, LC100])('%s round its circle', (id) => {
+describe.each([LUAZ, LC100] as const)('%s round its circle', (id) => {
   it('untied, lets its axle shafts part by the formula’s ratio, with no wind-up', () => {
     const run = runOf(id, 'dry', false);
     expect(run.steady.ratio).toBeCloseTo(ratioOf(id), 1);
@@ -108,7 +109,7 @@ describe.each([LUAZ, LC100])('%s round its circle', (id) => {
       expect(steady.windupNm).toBeGreaterThan(0);
       expect(steady.windupNm).toBeLessThan(1.03 * steady.capNm);
     }
-    const [dry, gravel, snow] = runs.map((r) => r.steady.windupNm) as [number, number, number];
+    const [dry, gravel, snow] = runs.map((r): number => r.steady.windupNm) as [number, number, number];
     expect(gravel).toBeLessThan(0.85 * dry);
     expect(snow).toBeLessThan(0.5 * gravel);
     // The cap itself goes with the grip.
@@ -162,7 +163,7 @@ describe('what the picture shows of the LuAZ’s turn', () => {
     const tied = runOf(LUAZ, 'dry', true);
     const frame = newDrivelineFrame();
     const m = at(tied, STEADY_S);
-    turnFrame(tied, STEADY_S, m, car, frame);
+    turnFrame(tied, Seconds(STEADY_S), m, car, frame);
     expect(frame.locked).toBe(true);
     expect(frame.grounds).toEqual(['dry', 'dry', 'dry', 'dry']);
     for (const a of [0, 1] as const) {
@@ -177,7 +178,7 @@ describe('what the picture shows of the LuAZ’s turn', () => {
     // first second, about a quarter of a radian more (a record sixteen times as fine has the 0.26).
     expect(Math.abs(frame.angles.axles[0]!.prop - frame.angles.axles[1]!.prop)).toBeLessThan(0.26 + 0.26);
     const free = runOf(LUAZ, 'dry', false);
-    turnFrame(free, STEADY_S, at(free, STEADY_S), car, frame);
+    turnFrame(free, Seconds(STEADY_S), at(free, STEADY_S), car, frame);
     expect(frame.locked).toBe(false);
     expect(frame.angles.axles[0]!.prop / frame.angles.axles[1]!.prop).toBeCloseTo(ratioOf(LUAZ), 1);
   });
@@ -186,7 +187,7 @@ describe('what the picture shows of the LuAZ’s turn', () => {
     const run = runOf(LUAZ, 'dry', true);
     const frame = newDrivelineFrame();
     const m = at(run, STEADY_S);
-    turnFrame(run, STEADY_S, m, car, frame);
+    turnFrame(run, Seconds(STEADY_S), m, car, frame);
     expect(frame.steer).toEqual([m.steer, m.steer]);
     // Some 24° at the middle of the axle, atan(L / R).
     expect(Math.abs(m.steer)).toBeGreaterThan(0.9 * Math.atan(1.8 / 4));

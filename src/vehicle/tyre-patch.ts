@@ -13,6 +13,7 @@
 // of 3·μ·F_z/a: the friction limit is ξ·(1 − ξ) (the parabola), the sticking bristles carry φ·ξ, and they meet at
 // ξ = 1 − φ.
 
+import type { Metres, Newtons, NewtonsPerMetre, Radians, SlipRatio } from '../shared/units.ts';
 import { inclinationOf, mfForces, newMfForces } from './tyre.ts';
 import { patchLengthM } from './patch-length.ts';
 import type { MfSet } from './tyre-data.ts';
@@ -20,25 +21,25 @@ import type { MfSet } from './tyre-data.ts';
 export interface PatchInput {
   set: MfSet;
   /** Load, N. */
-  fz: number;
+  fz: Newtons;
   /** Slip angle, rad (positive: the force pushes the wheel to its right). */
-  alpha: number;
+  alpha: Radians;
   /** Longitudinal slip κ (positive drives). */
-  kappa: number;
+  kappa: SlipRatio;
   /** Camber, rad (ISO: negative leans the top towards the car), on a left wheel. */
-  camber: number;
+  camber: Radians;
   /** Free radius of the tyre, m, and its vertical stiffness, N/m: they give the patch length. */
-  freeRadiusM: number;
-  ktNm: number;
+  freeRadiusM: Metres;
+  ktNm: NewtonsPerMetre;
   /** Width of the tread on the road, m. */
-  widthM: number;
+  widthM: Metres;
 }
 
 export interface ContactPatch {
   /** Patch length and width, m, and the deflection of the tyre that makes the length, m. */
-  lengthM: number;
-  widthM: number;
-  deflectionM: number;
+  lengthM: Metres;
+  widthM: Metres;
+  deflectionM: Metres;
   /** Normalised slip φ: 0 rolling free, 1 and above sliding all over. */
   phi: number;
   /** Share of the patch length, from the leading edge, where the tread still sticks. */
@@ -47,8 +48,8 @@ export interface ContactPatch {
   dirX: number;
   dirY: number;
   /** Friction limit μ·F_z in that direction, N, and the brush's force, N. */
-  limitN: number;
-  forceN: number;
+  limitN: Newtons;
+  forceN: Newtons;
 }
 
 /** Sticking share of the patch for a normalised slip φ. */
@@ -71,9 +72,9 @@ export function contactPatch(p: PatchInput): ContactPatch {
   const lengthM = patchLengthM(p.freeRadiusM, deflectionM);
   // The camber thrust at zero slip, MF sign (+y, the wheel's left): this camber's zero-slip side force less the upright
   // wheel's, so the files' ply steer and conicity stay out of the picture as they stay out of the toe numbers.
-  mfForces(p.set, 'left', 0, 0, 0, p.fz, 1, mf);
+  mfForces(p.set, 'left', 0 as SlipRatio, 0 as Radians, 0 as Radians, p.fz, 1, mf);
   const upright = mf.fy;
-  mfForces(p.set, 'left', 0, 0, inclinationOf('left', p.camber), p.fz, 1, mf);
+  mfForces(p.set, 'left', 0 as SlipRatio, 0 as Radians, inclinationOf('left', p.camber), p.fz, 1, mf);
   const thrust = p.camber === 0 ? 0 : mf.fy - upright;
   // Stiffnesses and peaks of this load and camber (the Magic Formula's own), positive.
   const kx = Math.abs(mf.kx);
@@ -93,5 +94,5 @@ export function contactPatch(p: PatchInput): ContactPatch {
   // The friction ellipse with the two peaks as its axes, in the direction of the drag.
   const limitN = pull > 0 && dx > 0 && dy > 0 ? 1 / Math.hypot(dirX / dx, dirY / dy) : dy;
   const phi = limitN > 0 ? pull / (3 * limitN) : 0;
-  return { lengthM, widthM: p.widthM, deflectionM, phi, adhesion: adhesionShare(phi), dirX, dirY, limitN, forceN: limitN * brushShare(phi) };
+  return { lengthM: lengthM as Metres, widthM: p.widthM, deflectionM: deflectionM as Metres, phi, adhesion: adhesionShare(phi), dirX, dirY, limitN: limitN as Newtons, forceN: (limitN * brushShare(phi)) as Newtons };
 }

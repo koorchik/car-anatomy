@@ -8,6 +8,7 @@ import type { LaunchLane } from '../../drive-layout/launch-bound.ts';
 import { roadShareOf, type LaunchSetup } from '../../drive-layout/launch-car.ts';
 import { boundRun, raceRuns, recordRun, type RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { shortOf100, type Race } from './race.ts';
+import { KmPerH, type Metres } from '../../shared/units.ts';
 
 /** The race as the closed form has it: the same differences as race.lanes. */
 export const boundRuns = (race: Race): RaceRuns => {
@@ -44,13 +45,13 @@ const laneAxles = (lane: LaunchLane, splitFront: number): Pick<K2Request, 'lane'
  * split was moved is measured from the split it was made with, so that one more run is the reference. `othersToM` keeps the
  * other lanes driving that far, m: a run ends at the strip's end by itself, with the own car still on its way.
  */
-export function k2RaceRequests(race: Race, othersToM?: number): K2Request[] {
+export function k2RaceRequests(race: Race, othersToM?: Metres): K2Request[] {
   const { setup, factory, own } = race;
   const mu = roadShareOf(race.record, setup);
   const base = { car: race.record.id, figures: k2Figures(setup, factory), surfaceMu: [mu, mu, mu, mu] as K2Request['surfaceMu'] };
   const lanes = [own, ...race.lanes.map((l) => l.lane).filter((l) => l !== own)];
   // A car that never gets to 100 km/h would drive on to the end of the longest run for nothing.
-  const speed = shortOf100(race) ? { toKmh: 0 } : {};
+  const speed = shortOf100(race) ? { toKmh: KmPerH(0) } : {};
   const run = (lane: LaunchLane): Pick<K2Request, 'run'> => {
     const asked = { ...speed, ...(othersToM === undefined || lane === own ? {} : { toM: othersToM }) };
     return Object.keys(asked).length ? { run: asked } : {};

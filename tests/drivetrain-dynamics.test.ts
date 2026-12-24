@@ -30,7 +30,10 @@ import { stubTorque } from '../src/drivetrain/engine-stub.ts';
 import { DIFF_CASE, HELICAL_TBR_ESTIMATE, LSD, lockOfTbr, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { dynamicRun, inputForForce, setRolling } from '../src/drivetrain/runs.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
-import { G } from '../src/vehicle/constants.ts';
+import {
+  CrankNm, CrankRadPerS, CrankRpm, Degrees, FrictionCoefficient, G, KilogramSquareMetres, KmPerH, Metres, MetresPerS, MetresPerS2, Millimetres,
+  NewtonMetres, NewtonMetreSecondsPerRad, Newtons, RAD_PER_DEG, RAD_S_PER_RPM, Radians, RadPerS, RPM_PER_RAD_S, Seconds,
+} from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -63,14 +66,14 @@ const box = buildGearbox(gearboxSpec(gearboxById('manual-rwd')!));
 const s14 = catalogueTorqueMap(engineById(carById('bmw-m3-e30')!.engine)!);
 const ENGINE = s14.inertia;
 const PEAK = Math.max(...s14.wotNm);
-const e30 = (damper: DamperDef = DISC_DAMPER, clutch: FrictionDef = dryClutch(PEAK)): DrivetrainCore =>
-  drivetrainCore(box, { engineInertia: ENGINE, damper, clutch }, { kind: 'brake', capacityNm: 3000 });
+const e30 = (damper: DamperDef = DISC_DAMPER, clutch: FrictionDef = dryClutch(CrankNm(PEAK))): DrivetrainCore =>
+  drivetrainCore(box, { engineInertia: ENGINE, damper, clutch }, { kind: 'brake', capacityNm: NewtonMetres(3000) });
 
 const friction = (capacityNm: number, extra: Partial<FrictionDef> = {}): FrictionDef => ({
-  faces: 1, rIn: 100, rOut: 100, muStatic: 0.3, muKinetic: 0.27, stribeck: 3, clampN: capacityNm / (0.3 * 0.1), actuator: 'diaphragm', ...extra,
+  faces: 1, rIn: Millimetres(100), rOut: Millimetres(100), muStatic: FrictionCoefficient(0.3), muKinetic: FrictionCoefficient(0.27), stribeck: RadPerS(3), clampN: Newtons(capacityNm / (0.3 * 0.1)), actuator: 'diaphragm', ...extra,
 });
 const draft = (members: Array<[string, number]>, elements: CoreDraft['elements']): CoreDraft => ({
-  members: members.map(([id, inertia]) => ({ id, inertia })), links: [], springs: [], elements, prefer: members.map(([id]) => id), drag: null, meshes: [],
+  members: members.map(([id, inertia]) => ({ id, inertia: KilogramSquareMetres(inertia) })), links: [], springs: [], elements, prefer: members.map(([id]) => id), drag: null, meshes: [],
 });
 /** Two bodies a and b and one element between them. */
 const twoBodies = (j1: number, j2: number, element: CoreDraft['elements'][number]) => buildCore(draft([['a', j1], ['b', j2]], [element]));
@@ -84,7 +87,7 @@ describe('1. no chatter', () => {
     s.phiDot.set([100, 100]);
     const expected = -(0.05 * 150 - 0.2 * -40) / 0.25;
     for (let i = 0; i < Math.round(10 / h); i++) {
-      s.step(h);
+      s.step(Seconds(h));
       expect(s.state[0]).toBe(LOCKED);
     }
     expect(Math.abs(s.slip[0]!)).toBeLessThan(1e-9);
@@ -95,14 +98,14 @@ describe('1. no chatter', () => {
     const core = e30();
     const s = new DrivetrainSolver(core);
     const [clutch, sync, brake] = [CLUTCH, 'sync-1', BRAKE].map((id) => elementIndex(core, id));
-    s.command[clutch] = pedalClamp(0);
+    s.command[clutch!] = pedalClamp(0);
     s.command[sync!] = 600;
     s.command[brake!] = 1;
     s.memberTorque[memberIndex(core, CRANK)] = 200;
     // Start in equilibrium: the damper already carries the torque.
     s.phi[core.coords.indexOf(CRANK)] = 200 / DISC_DAMPER.stiffness;
     for (let i = 0; i < Math.round(10 / h); i++) {
-      s.step(h);
+      s.step(Seconds(h));
       expect([s.state[clutch!], s.state[sync!], s.state[brake!]]).toEqual([LOCKED, LOCKED, LOCKED]);
     }
     expect(Math.abs(s.slip[clutch!]!)).toBeLessThan(1e-9);
@@ -123,7 +126,7 @@ describe('1. no chatter', () => {
       const ramp = Math.min(1, (i * h) / 0.5);
       s.memberTorque[crank] = 200 * ramp;
       s.memberTorque[output] = -650 * ramp;
-      s.step(h);
+      s.step(Seconds(h));
       expect(s.state[clutch!]).toBe(LOCKED);
     }
     expect(Math.abs(s.slip[clutch!]!)).toBeLessThan(1e-9);
@@ -139,7 +142,7 @@ describe('2. the lock law', () => {
     s.memberTorque.set([t1, t2]);
     s.command[0] = 1;
     s.phiDot.set([50, 0]);
-    for (let i = 0; i < Math.round(1 / h); i++) s.step(h);
+    for (let i = 0; i < Math.round(1 / h); i++) s.step(Seconds(h));
     expect(s.state[0]).toBe(LOCKED);
     // The torque on a holds it back: what passes to b is its negative.
     const passed = -s.torque[0]!;
@@ -153,8 +156,8 @@ describe('2. the lock law', () => {
     s.command[0] = 1;
     s.phiDot.set([0.3, 0]);
     const h = 0.005; // the slip closes at 6000 rad/s² in 0.05 ms: far inside one step
-    s.step(h);
-    s.step(h);
+    s.step(Seconds(h));
+    s.step(Seconds(h));
     expect(s.state[0]).toBe(LOCKED);
     expect(s.phiDot[0]).toBeCloseTo(0.15, 9);
     expect(s.phiDot[1]).toBeCloseTo(0.15, 9);
@@ -168,7 +171,7 @@ describe('2. the lock law', () => {
       const before = s.kineticEnergy();
       const momentum = j1 * w1 + j2 * w2;
       s.command[0] = 1;
-      s.step(1 / 3000);
+      s.step(Seconds(1 / 3000));
       const lost = before - s.kineticEnergy();
       const expected = (0.5 * j1 * j2 * (w1 - w2) ** 2) / (j1 + j2);
       expect(lost).toBeGreaterThanOrEqual(0);
@@ -188,18 +191,18 @@ describe('2. the lock law', () => {
     const s = new DrivetrainSolver(buildCore(d));
     s.command[0] = 1;
     s.phiDot.set([100, 100, 50]);
-    for (let i = 0; i < 10; i++) s.step(1e-3);
+    for (let i = 0; i < 10; i++) s.step(Seconds(1e-3));
     expect(s.state[0]).toBe(LOCKED);
     s.phiDot[1]! += 1e-3;
     s.command[1] = 1;
-    s.step(1e-3);
+    s.step(Seconds(1e-3));
     expect([s.state[0], s.state[1]]).toEqual([LOCKED, LOCKED]);
     expect(Math.abs(s.slip[0]!)).toBeLessThan(1e-9);
     expect(Math.abs(s.slip[1]!)).toBeLessThan(1e-9);
   });
 
   it('friction data that would give 0/0 or let go below its kinetic torque does not build', () => {
-    for (const bad of [{ stribeck: 0 }, { muStatic: 0.2, muKinetic: 0.27 }, { muKinetic: 0 }]) {
+    for (const bad of [{ stribeck: RadPerS(0) }, { muStatic: FrictionCoefficient(0.2), muKinetic: FrictionCoefficient(0.27) }, { muKinetic: FrictionCoefficient(0) }]) {
       expect(() => twoBodies(0.1, 0.1, { id: 'c', kind: 'friction', a: 'a', b: 'b', friction: friction(100, bad) })).toThrow(/μ_s ≥ μ_k > 0/);
     }
   });
@@ -209,13 +212,13 @@ describe('2. the lock law', () => {
     const s = new DrivetrainSolver(core);
     const [clutch, sync] = [CLUTCH, 'sync-1'].map((id) => elementIndex(core, id));
     s.command[clutch!] = 1;
-    s.step(1 / 3000);
+    s.step(Seconds(1 / 3000));
     // Input at 200 rad/s, output 0.1 rad/s off the first-gear speed: inside the synchroniser's window.
     const w = 200;
     s.phiDot.set([w, w, w, w / stateByName(box, '1').ratio! + 0.1]);
     const before = s.kineticEnergy();
     s.command[sync!] = 600;
-    s.step(1e-9);
+    s.step(Seconds(1e-9));
     expect(s.state[sync!]).toBe(LOCKED);
     expect(s.kineticEnergy()).toBeLessThanOrEqual(before);
     expect(before - s.kineticEnergy()).toBeCloseTo(s.energy[sync!]!, 6);
@@ -228,7 +231,7 @@ function measuredHz(core: DrivetrainCore, s: DrivetrainSolver, h: number, second
   const crossings: number[] = [];
   let prev = s.springTwist(spring);
   for (let i = 0; i < Math.round(seconds / h); i++) {
-    s.step(h);
+    s.step(Seconds(h));
     const x = s.springTwist(spring);
     if (prev < 0 && x >= 0) crossings.push(s.time - h * (x / (x - prev)));
     prev = x;
@@ -237,7 +240,7 @@ function measuredHz(core: DrivetrainCore, s: DrivetrainSolver, h: number, second
 }
 
 describe('5. damper modes', () => {
-  const undamped = (d: DamperDef): DamperDef => ({ ...d, damping: 0 });
+  const undamped = (d: DamperDef): DamperDef => ({ ...d, damping: NewtonMetreSecondsPerRad(0) });
   const dampers: Array<[string, DamperDef]> = [['disc', DISC_DAMPER], ['dual-mass', DMF_DAMPER], ['stiff disc', stiffDisc(ENGINE)]];
   const pair = (k: number, j1: number, j2: number) => Math.sqrt(k * (1 / j1 + 1 / j2)) / (2 * Math.PI);
 
@@ -276,7 +279,7 @@ describe('5. damper modes', () => {
     s.phi[crank] = 0.01;
     let late = 0;
     for (let i = 0; i < 2000; i++) {
-      s.step(0.001);
+      s.step(Seconds(0.001));
       if (i >= 1000) late = Math.max(late, Math.abs(s.springTwist(0)));
     }
     expect(Number.isFinite(late)).toBe(true);
@@ -316,13 +319,13 @@ describe('elements', () => {
     const core = twoBodies(0.1, 0.1, { id: 'o', kind: 'oneway', a: 'a', b: 'b' });
     const s = new DrivetrainSolver(core);
     s.memberTorque.set([0, 10]);
-    for (let i = 0; i < 3000; i++) s.step(1 / 3000);
+    for (let i = 0; i < 3000; i++) s.step(Seconds(1 / 3000));
     expect(s.state[0]).toBe(LOCKED);
     expect(s.phiDot[0]).toBeCloseTo(50, 6);
     expect(s.phiDot[1]).toBeCloseTo(50, 6);
     expect(s.torque[0]).toBeCloseTo(5, 6);
     s.memberTorque.set([0, -10]);
-    for (let i = 0; i < 3000; i++) s.step(1 / 3000);
+    for (let i = 0; i < 3000; i++) s.step(Seconds(1 / 3000));
     expect(s.state[0]).toBe(OPEN);
     expect(s.phiDot[0]).toBeCloseTo(50, 6);
     expect(s.phiDot[1]).toBeCloseTo(-50, 6);
@@ -339,7 +342,7 @@ describe('elements', () => {
       let changes = 0;
       let prev = s.state[0];
       for (let i = 0; i < 6000; i++) {
-        s.step(1 / 3000);
+        s.step(Seconds(1 / 3000));
         if (s.state[0] !== prev) changes++;
         prev = s.state[0];
       }
@@ -365,8 +368,8 @@ describe('elements', () => {
   it('the ideal synchroniser closes in the analytic time J·Δω·i/(T_C + i·T_drag) to 5 %, then holds like a dog', () => {
     // E30, 2→3 with the clutch floored: the input side (hub, shafts, loose gears) is slowed by the third-gear cone
     // while the output, on a car, keeps its speed. Spin loss a constant 1 N·m, as in the formula.
-    const d = mergeDrafts(launchDraft('input', { engineInertia: ENGINE, damper: DISC_DAMPER, clutch: dryClutch(PEAK) }), gearboxDraft(box));
-    d.drag = { member: 'input', loss: { a: 1, b: 0 } };
+    const d = mergeDrafts(launchDraft('input', { engineInertia: ENGINE, damper: DISC_DAMPER, clutch: dryClutch(CrankNm(PEAK)) }), gearboxDraft(box));
+    d.drag = { member: 'input', loss: { a: NewtonMetres(1), b: NewtonMetreSecondsPerRad(0) } };
     const core = buildCore(d);
     const s = new DrivetrainSolver(core);
     const [i2, i3] = ['2', '3'].map((g) => stateByName(box, g).ratio!);
@@ -378,14 +381,14 @@ describe('elements', () => {
     const sync = elementIndex(core, 'sync-3');
     s.command[sync] = 600;
     const h = 1 / 3000;
-    while (s.state[sync] !== LOCKED && s.time < 1) s.step(h);
+    while (s.state[sync] !== LOCKED && s.time < 1) s.step(Seconds(h));
     const expected = syncTime({
-      inputInertia: core.mass[input * core.n + input]!, inputSpeedChange: out * (i2! - i3!), ratio: i3!,
-      coneNm: coneTorque(ESTIMATED_SYNCHRO, 600), dragNm: 1, direction: 'up',
+      inputInertia: KilogramSquareMetres(core.mass[input * core.n + input]!), inputSpeedChange: RadPerS(out * (i2! - i3!)), ratio: i3!,
+      coneNm: coneTorque(ESTIMATED_SYNCHRO, Newtons(600)), dragNm: NewtonMetres(1), direction: 'up',
     });
     expect(Math.abs(s.time / expected - 1)).toBeLessThan(0.05);
     expect(s.memberSpeed(memberIndex(core, 'input'))).toBeCloseTo(out * i3!, 6);
-    s.step(h);
+    s.step(Seconds(h));
     expect(s.state[sync]).toBe(LOCKED);
   });
 
@@ -396,20 +399,20 @@ describe('elements', () => {
     const crank = memberIndex(core, CRANK);
     // Engine held at 2000 rpm, output braked: everything the crank gives goes into the disc.
     s.drive[crank] = 2000 * (Math.PI / 30);
-    s.phiDot.set([s.drive[crank]!, s.drive[crank]!, 0, 0]);
+    s.phiDot.set([s.drive[crank], s.drive[crank], 0, 0]);
     s.command[elementIndex(core, 'sync-1')] = 600;
     s.command[elementIndex(core, BRAKE)] = 1;
     s.command[clutch] = 0.3;
     const t0 = s.temperature[clutch]!;
-    for (let i = 0; i < 3000; i++) s.step(1 / 3000);
-    const heat = plateHeatCapacity(dryClutch(PEAK));
+    for (let i = 0; i < 3000; i++) s.step(Seconds(1 / 3000));
+    const heat = plateHeatCapacity(dryClutch(CrankNm(PEAK)));
     expect(s.state[clutch]).toBe(SLIP);
     // One second against a 60 s time constant: the rise is the work over the heat capacity, less under 1 %.
     const rise = s.temperature[clutch]! - t0;
     expect(rise).toBeGreaterThan(0.98 * (s.energy[clutch]! / heat));
     expect(rise).toBeLessThanOrEqual(s.energy[clutch]! / heat);
     // The work is the slip torque times the slip.
-    expect(s.energy[clutch]!).toBeCloseTo(-s.torque[clutch]! * s.drive[crank]!, -2);
+    expect(s.energy[clutch]!).toBeCloseTo(-s.torque[clutch]! * s.drive[crank], -2);
   });
 });
 
@@ -417,14 +420,13 @@ describe('elements', () => {
 // The car (stage K2b): the BMW M3 E30's drivetrain on the longitudinal chassis, the engine on the stub.
 
 const H = 1 / 3000;
-const RAD = Math.PI / 30;
 const chassisOf = (veh: VehicleStep) => veh.chassis as LongitudinalChassis;
 
 /** The car at rest in first with the engine held at `rpm` and the clutch open. */
 function heldEngine(cd: CarDrive, rpm: number): VehicleStep {
   const veh = carVehicle(cd);
   const s = veh.solver;
-  const w = rpm * RAD;
+  const w = rpm * RAD_S_PER_RPM;
   s.drive[memberIndex(s.core, CRANK)] = w;
   s.core.coords.forEach((id, k) => {
     if (id === CRANK || id === DISC) s.phiDot[k] = w;
@@ -451,7 +453,7 @@ describe('3. launch energy', () => {
   while (s.state[clutch] !== LOCKED && s.time < 10) {
     s.command[clutch] = 60 / (stribeckMu(E.muStatic[clutch]!, E.muKinetic[clutch]!, E.stribeck[clutch]!, s.slip[clutch]!) * E.scale[clutch]!);
     veh.step(H);
-    road += roadLoadN(ch.spec.roadLoad, ch.v, 0) * ch.v * H;
+    road += roadLoadN(ch.spec.roadLoad, ch.v, Radians(0)) * ch.v * H;
     for (let i = 0; i < 4; i++) tyres += veh.bus.fx[i]! * (veh.bus.omega[i]! * veh.bus.rEff[i]! - ch.v) * H;
     for (let j = 0; j < c.springs.ids.length; j++) if (c.springs.ids[j] !== DAMPER) damping += c.springs.damping[j]! * s.springRate(j) ** 2 * H;
     impulse += -s.torque[clutch]! * H;
@@ -464,7 +466,7 @@ describe('3. launch energy', () => {
 
   it('the clutch locks within the run, with the car moving at the speed first gear gives 2000 rpm', () => {
     expect(s.state[clutch]).toBe(LOCKED);
-    expect(ch.v).toBeGreaterThan(0.95 * ((2000 * RAD) / (stateByName(cd.box, '1').ratio! * cd.axle.ratio)) * cd.radius[RL]!);
+    expect(ch.v).toBeGreaterThan(0.95 * ((2000 * RAD_S_PER_RPM) / (stateByName(cd.box, '1').ratio! * cd.axle.ratio)) * cd.radius[RL]!);
   });
 
   it('dissipates in the clutch the energy given to the car plus the work of the resistances while it slipped, to 2 %', () => {
@@ -473,12 +475,12 @@ describe('3. launch energy', () => {
   });
 
   it('balances exactly: what the engine passed through the clutch went into the slip, the car and the resistances', () => {
-    expect(Math.abs((2000 * RAD * impulse) / (s.energy[clutch]! + behind + resist) - 1)).toBeLessThan(0.002);
+    expect(Math.abs((2000 * RAD_S_PER_RPM * impulse) / (s.energy[clutch]! + behind + resist) - 1)).toBeLessThan(0.002);
   });
 
   it('dissipates at least the body\'s kinetic energy at the synchronous speed (research §15.3: 14.8 kJ for the KAIST car)', () => {
     // The car alone at the speed first gear gives 2000 rpm; the turning parts and the resistances only add to it.
-    const vSync = ((2000 * RAD) / (stateByName(cd.box, '1').ratio! * cd.axle.ratio)) * cd.radius[RL]!;
+    const vSync = ((2000 * RAD_S_PER_RPM) / (stateByName(cd.box, '1').ratio! * cd.axle.ratio)) * cd.radius[RL]!;
     expect(s.energy[clutch]!).toBeGreaterThan(0.5 * ch.spec.roadLoad.massKg * vSync ** 2);
   });
 });
@@ -487,13 +489,13 @@ describe('4. shunt', () => {
   /** Frequency of the halfshaft torque's swing after a step from 500 to 1500 N at the wheels, at 3000 rpm. */
   function shuntHz(cd: CarDrive, gear: string): { sim: number; linear: number } {
     const g = cd.gears.find((x) => x.name === gear)!;
-    const w = 3000 * RAD;
+    const w = 3000 * RAD_S_PER_RPM;
     const v = (w / (g.ratio * cd.axle.ratio)) * cd.radius[RL]!;
     const veh = carVehicle(cd);
     const s = veh.solver;
-    setRolling(cd, veh, v, g);
+    setRolling(cd, veh, MetresPerS(v), g);
     const crank = memberIndex(s.core, CRANK);
-    const [before, after] = [500, 1500].map((f) => inputForForce(cd, g, f, w));
+    const [before, after] = [500, 1500].map((f) => inputForForce(cd, g, Newtons(f), RadPerS(w)));
     const torque: number[] = [];
     for (let i = 0; i < 3 / H; i++) {
       s.memberTorque[crank] = i < 1 / H ? before! : after!;
@@ -512,7 +514,7 @@ describe('4. shunt', () => {
       const b = torque[i]! - trend(i);
       if (a < 0 && b >= 0) up.push((i - 1 + a / (a - b)) * H);
     }
-    return { sim: 2 / (up[2]! - up[0]!), linear: vehicleModes(cd, g, v)[0]!.hz };
+    return { sim: 2 / (up[2]! - up[0]!), linear: vehicleModes(cd, g, MetresPerS(v))[0]!.hz };
   }
   const withShaft = buildCarDrive('bmw-m3-e30');
   const bolted = buildCarDrive('bmw-m3-e30', { propshaft: false });
@@ -539,10 +541,10 @@ describe('4. shunt', () => {
 
 describe('6. the step does not matter', () => {
   const cd = buildCarDrive('bmw-m3-e30');
-  const ref = dynamicRun(cd, { dt: 1 / 3000, sampleS: 0.05 });
+  const ref = dynamicRun(cd, { dt: Seconds(1 / 3000), sampleS: Seconds(0.05) });
 
   it.each([['32/48000', 32 / 48000], ['0.001', 0.001]])('a standing start to 100 km/h at h = %s s gives the speed curve of h = 1/3000 s to 1 %', (_name, dt) => {
-    const run = dynamicRun(cd, { dt, sampleS: 0.05 });
+    const run = dynamicRun(cd, { dt: Seconds(dt), sampleS: Seconds(0.05) });
     expect(Math.abs(run.zeroTo100S! / ref.zeroTo100S! - 1)).toBeLessThan(0.01);
     const n = Math.min(ref.speeds.length, run.speeds.length);
     for (let i = 0; i < n && i * ref.sampleS <= ref.zeroTo100S!; i++) {
@@ -556,20 +558,20 @@ describe('8. the synchroniser', () => {
   // The research example (§4.2): 2→3 at 6000 rpm, i₂ 2.05, i₃ 1.30, J_in 0.010 kg·m², 600 N, a spin loss of 1 N·m.
   const OUT = (6000 * Math.PI) / 30 / 2.05;
   const base: SynchroLabCase = {
-    def: LAB_SYNCHRO, forceN: 600, inputInertia: 0.01, ratio: 1.3, outputOmega: OUT, inputOmega: OUT * 2.05, spinLoss: { a: 1, b: 0 }, dragScale: 1,
+    def: LAB_SYNCHRO, forceN: Newtons(600), inputInertia: KilogramSquareMetres(0.01), ratio: 1.3, outputOmega: RadPerS(OUT), inputOmega: RadPerS(OUT * 2.05), spinLoss: { a: NewtonMetres(1), b: NewtonMetreSecondsPerRad(0) }, dragScale: 1,
   };
   /** The same gap and gear, closed from above (upshift) or from below (downshift). */
   const both = (c: Partial<SynchroLabCase> = {}) => {
     const up = runSynchroLab({ ...base, ...c });
     const gap = base.inputOmega - base.outputOmega * base.ratio;
-    const down = runSynchroLab({ ...base, ...c, inputOmega: base.outputOmega * base.ratio - gap });
+    const down = runSynchroLab({ ...base, ...c, inputOmega: RadPerS(base.outputOmega * base.ratio - gap) });
     return { up, down };
   };
   const blockingS = (r: ReturnType<typeof runSynchroLab>) => r.starts.unblock - r.starts.blocking;
   const analytic = (r: ReturnType<typeof runSynchroLab>, direction: 'up' | 'down', c: SynchroLabCase = base) =>
     syncTime({
-      inputInertia: c.inputInertia, inputSpeedChange: Math.abs(r.slipAtBlock) * c.ratio, ratio: c.ratio, coneNm: coneTorque(c.def, c.forceN),
-      dragNm: c.spinLoss.a * c.dragScale, direction,
+      inputInertia: c.inputInertia, inputSpeedChange: RadPerS(Math.abs(r.slipAtBlock) * c.ratio), ratio: c.ratio, coneNm: coneTorque(c.def, c.forceN),
+      dragNm: NewtonMetres(c.spinLoss.a * c.dragScale), direction,
     });
 
   it('goes through every phase in order, the sleeve standing at the ring while the cone works, home at the end', () => {
@@ -600,13 +602,13 @@ describe('8. the synchroniser', () => {
     const cold = both({ dragScale: COLD_OIL_DRAG });
     expect(blockingS(cold.down) / blockingS(cold.up)).toBeGreaterThan(blockingS(warm.down) / blockingS(warm.up));
     // Without a spin loss the two are the same.
-    const none = both({ spinLoss: { a: 0, b: 0 } });
+    const none = both({ spinLoss: { a: NewtonMetres(0), b: NewtonMetreSecondsPerRad(0) } });
     expect(blockingS(none.down) / blockingS(none.up)).toBeCloseTo(1, 2);
   });
 
   it('three times the force synchronises sooner but never lets the sleeve past the ring before the speeds match', () => {
     const r1 = runSynchroLab(base);
-    const r3 = runSynchroLab({ ...base, forceN: 1800 });
+    const r3 = runSynchroLab({ ...base, forceN: Newtons(1800) });
     expect(blocks(base.def)).toBe(true);
     expect(blockingS(r3)).toBeLessThan(blockingS(r1) / 2);
     for (const r of [r1, r3]) {
@@ -622,7 +624,7 @@ describe('8. the synchroniser', () => {
   });
 
   it('a 100° roof breaks the inequality: the sleeve gets through early and crunches at z·|Δω|/2π, the pitch falling', () => {
-    const def = { ...base.def, chamfer: 50 };
+    const def = { ...base.def, chamfer: Degrees(50) };
     expect(blockingMargin(base.def)).toBeGreaterThan(1.3);
     expect(blockingMargin(def)).toBeLessThan(1);
     const r = runSynchroLab({ ...base, def });
@@ -633,7 +635,7 @@ describe('8. the synchroniser', () => {
     for (let i = 0; i < r.length; i++) {
       if (!(r.crunchHz[i]! > 0)) continue;
       heard++;
-      expect(r.crunchHz[i]!).toBeCloseTo(crunchHz(def, r.slip[i]!), 3);
+      expect(r.crunchHz[i]!).toBeCloseTo(crunchHz(def, RadPerS(r.slip[i]!)), 3);
       expect(r.crunchHz[i]!).toBeCloseTo((def.dogTeeth * Math.abs(r.slip[i]!)) / (2 * Math.PI), 3);
       expect(r.crunchHz[i]!).toBeLessThanOrEqual(last + 1e-3);
       last = r.crunchHz[i]!;
@@ -644,8 +646,8 @@ describe('8. the synchroniser', () => {
   });
 
   it('three cones at the same force synchronise about 2.6 times as fast', () => {
-    const one = runSynchroLab({ ...base, spinLoss: { a: 0, b: 0 } });
-    const three = runSynchroLab({ ...base, spinLoss: { a: 0, b: 0 }, def: { ...base.def, cones: 3 } });
+    const one = runSynchroLab({ ...base, spinLoss: { a: NewtonMetres(0), b: NewtonMetreSecondsPerRad(0) } });
+    const three = runSynchroLab({ ...base, spinLoss: { a: NewtonMetres(0), b: NewtonMetreSecondsPerRad(0) }, def: { ...base.def, cones: 3 } });
     const ratio = blockingS(one) / blockingS(three);
     expect(ratio).toBeGreaterThan(2.45);
     expect(ratio).toBeLessThan(2.75);
@@ -661,16 +663,16 @@ describe('8. the synchroniser', () => {
       const story = new DriveStory(cd, load, sim);
       const h = 1 / 3000;
       while (!story.shifts.some((s) => s.to === '3' && s.tLocked !== null) && story.time < 30) {
-        story.drive(h);
-        sim.step(h);
+        story.drive(Seconds(h));
+        sim.step(Seconds(h));
       }
       for (let i = 0; i < 1500; i++) {
-        story.drive(h);
-        sim.step(h);
+        story.drive(Seconds(h));
+        sim.step(Seconds(h));
       }
       load.command({ kind: 'vehicle', action: 'autoClutch', on: false });
       sim.pedal = 0.15;
-      for (let i = 0; i < 3000; i++) sim.step(h);
+      for (let i = 0; i < 3000; i++) sim.step(Seconds(h));
       return { load, sim, h };
     }
     function shift(gear: string, revMatch: boolean, pedal: number) {
@@ -681,7 +683,7 @@ describe('8. the synchroniser', () => {
       let heard = 0;
       let inAt = Number.NaN;
       for (let i = 0; i < 4500; i++) {
-        sim.step(h);
+        sim.step(Seconds(h));
         if (load.control.synchro.sound.crunchHz > 0) heard++;
         if (Number.isNaN(inAt) && load.control.gearIn(load.vehicle.solver) === gear) inAt = i * h;
       }
@@ -691,10 +693,10 @@ describe('8. the synchroniser', () => {
     it('the driver pushes harder only once the lever has stood longer than an ordinary synchronisation', () => {
       // With the clutch open the cone matches the speeds within a reaction time: that shift runs at the nominal force.
       const driver = new DriverSynchro();
-      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBe(600);
-      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBe(600);
-      for (let i = 0; i < 5; i++) driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1);
-      expect(driver.step(ESTIMATED_SYNCHRO, 600, 50, 0.1)).toBeGreaterThan(900);
+      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), RadPerS(50), Seconds(0.1))).toBe(600);
+      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), RadPerS(50), Seconds(0.1))).toBe(600);
+      for (let i = 0; i < 5; i++) driver.step(ESTIMATED_SYNCHRO, Newtons(600), RadPerS(50), Seconds(0.1));
+      expect(driver.step(ESTIMATED_SYNCHRO, Newtons(600), RadPerS(50), Seconds(0.1))).toBeGreaterThan(900);
     });
 
     it('a downshift without a blip crunches, and the driver gives up to neutral', () => {
@@ -732,7 +734,7 @@ describe('9. differentials', () => {
     const veh = heldEngine(cd, 2000);
     const ch = chassisOf(veh);
     ch.surfaceMu[RL] = SURFACE_MU.ice;
-    ch.gradeRad = Math.atan(grade);
+    ch.gradeRad = Radians(Math.atan(grade));
     const clutch = elementIndex(veh.solver.core, CLUTCH);
     while (veh.time < seconds) {
       veh.solver.command[clutch] = Math.min(1, veh.time / 1.5);
@@ -766,7 +768,7 @@ describe('9. differentials', () => {
       const b = veh.bus;
       fIce = b.fx[RL]!;
       // The acceleration the two equal torques can give, against what the car does, step by step.
-      const expected = (2 * b.fx[RL]! - roadLoadN(ch.spec.roadLoad, ch.v, 0)) / meq(open, ch);
+      const expected = (2 * b.fx[RL]! - roadLoadN(ch.spec.roadLoad, ch.v, Radians(0))) / meq(open, ch);
       worst = Math.max(worst, Math.abs(ch.ax / expected - 1));
       samples++;
       // The right wheel rolls with the car; the left one spins at 2ω_case − ω_r.
@@ -778,9 +780,9 @@ describe('9. differentials', () => {
     expect(samples).toBeGreaterThan(1000);
     expect(worst).toBeLessThan(0.05);
     // The ice pulls with sliding friction: at most its peak μ_ice·F_z, and not much less.
-    const fz = chassisOf(carVehicle(open)).axleLoads(0).rear / 2;
-    expect(fIce).toBeLessThanOrEqual(longitudinalPeakN(open.tyre.set, fz, 0, SURFACE_MU.ice) * 1.02);
-    expect(fIce).toBeGreaterThan(0.6 * longitudinalPeakN(open.tyre.set, fz, 0, SURFACE_MU.ice));
+    const fz = chassisOf(carVehicle(open)).axleLoads(MetresPerS2(0)).rear / 2;
+    expect(fIce).toBeLessThanOrEqual(longitudinalPeakN(open.tyre.set, Newtons(fz), 0, SURFACE_MU.ice) * 1.02);
+    expect(fIce).toBeGreaterThan(0.6 * longitudinalPeakN(open.tyre.set, Newtons(fz), 0, SURFACE_MU.ice));
   });
 
   it('open, left wheel on ice: let go on the limit grade plus 2 points, the car never moves up in 10 s; 2 points below it climbs', () => {
@@ -790,8 +792,8 @@ describe('9. differentials', () => {
     const scene = limitGrade(open);
     const limit = scene.grade;
     const ch = chassisOf(carVehicle(open));
-    ch.gradeRad = Math.atan(limit);
-    const fIce = longitudinalPeakN(open.tyre.set, ch.axleLoads(0).rear / 2, 0, SURFACE_MU.ice);
+    ch.gradeRad = Radians(Math.atan(limit));
+    const fIce = longitudinalPeakN(open.tyre.set, Newtons(ch.axleLoads(MetresPerS2(0)).rear / 2), 0, SURFACE_MU.ice);
     expect(scene.driveN).toBeCloseTo(2 * fIce, 6);
     expect(ch.spec.roadLoad.massKg * G * Math.sin(ch.gradeRad)).toBeCloseTo(2 * fIce - ch.spec.roadLoad.a, 6);
     // The brakes hold it while the clutch closes and the ice wheel spins up: that spin-up passes extra torque to the
@@ -815,7 +817,7 @@ describe('9. differentials', () => {
     }
     return veh;
   }
-  const plate = (lockDrive: number, preloadNm: number) => buildCarDrive('bmw-m3-e30', { differential: { kind: 'plate', lockDrive, lockCoast: lockDrive, preloadNm } });
+  const plate = (lockDrive: number, preloadNm: number) => buildCarDrive('bmw-m3-e30', { differential: { kind: 'plate', lockDrive, lockCoast: lockDrive, preloadNm: NewtonMetres(preloadNm) } });
 
   it('a wheel in the air: the open differential gives the wheel on the ground nothing', () => {
     expect(Math.abs(hoisted(open).bus.driveNm[RR]!)).toBeLessThan(1);
@@ -852,13 +854,13 @@ describe('9. differentials', () => {
 
   it('a wheel in the air: helical without preload gives nothing (TBR × 0 = 0), with a preload preload/(1 − k)', () => {
     expect(Math.abs(hoisted(withDiff({ kind: 'helical', tbr: 3 })).bus.driveNm[RR]!)).toBeLessThan(1);
-    const pre = hoisted(withDiff({ kind: 'helical', tbr: 3, preloadNm: 40 }));
+    const pre = hoisted(withDiff({ kind: 'helical', tbr: 3, preloadNm: NewtonMetres(40) }));
     expect(Math.abs(pre.bus.driveNm[RR]! / (40 / (1 - lockOfTbr(3))) - 1)).toBeLessThan(0.02);
   });
 
   it('viscous: the coupling between the side gears holds c·Δω, so the halfshafts differ by 2c·Δω, the wheel in the air spinning', () => {
     const c = 15;
-    const veh = hoisted(withDiff({ kind: 'viscous', nmPerRadS: c }));
+    const veh = hoisted(withDiff({ kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(c) }));
     const b = veh.bus;
     const dw = b.omega[RL]! - b.omega[RR]!;
     expect(dw).toBeGreaterThan(10);
@@ -867,7 +869,7 @@ describe('9. differentials', () => {
     expect(Math.abs(b.driveNm[RL]!)).toBeLessThan(1);
     expect(Math.abs(b.driveNm[RR]! / (2 * c * dw) - 1)).toBeLessThan(0.03);
     // On ice the same: the difference between the two halfshafts is twice the coupling's torque.
-    const ice = iceRun(withDiff({ kind: 'viscous', nmPerRadS: c }), 0, 4).bus;
+    const ice = iceRun(withDiff({ kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(c) }), 0, 4).bus;
     expect(Math.abs((ice.driveNm[RR]! - ice.driveNm[RL]!) / (2 * c * (ice.omega[RL]! - ice.omega[RR]!)) - 1)).toBeLessThan(0.03);
   });
 
@@ -886,9 +888,9 @@ describe('9. differentials', () => {
   it.each([10, 25])('a turn of radius %i m: the wheel centres differ by v·w/R, the open differential\'s wheels follow them and the case stays their mean', (R) => {
     const r = rig();
     r.setDevice('open');
-    r.setTurn(R);
+    r.setTurn(Metres(R));
     r.go(true);
-    r.advance(6);
+    r.advance(Seconds(6));
     const x = r.readings();
     const w = r.cd.car.body.trackRearM;
     expect(x.v).toBeGreaterThan(4);
@@ -916,23 +918,23 @@ describe('9. differentials', () => {
     r.setGround(0, 'ice');
     r.setGrade(open + 0.02);
     r.go(true);
-    r.advance(10);
+    r.advance(Seconds(10));
     expect(r.readings().v).toBeGreaterThan(0.1);
     expect(r.readings().torque[1] / r.readings().torque[0]).toBeCloseTo(HELICAL_TBR_ESTIMATE, 1);
   });
 
   it.each([['plate'], ['helical'], ['locked'], ['plate', 200]] as Array<[DiffDevice, number?]>)('the scene\'s limit grade of the %s device (preload %s N·m) holds on the car: a point above it the car never climbs, a point below it climbs', (device, preload) => {
-    const lim = limitGrade(buildCarDrive('bmw-m3-e30'), deviceDef(device, factory, preload)).grade;
+    const lim = limitGrade(buildCarDrive('bmw-m3-e30'), deviceDef(device, factory, preload as NewtonMetres | undefined)).grade;
     const run = (grade: number) => {
       const r = rig();
-      r.setDevice(device, preload);
+      r.setDevice(device, preload as NewtonMetres | undefined);
       r.setGround(0, 'ice');
       r.setGrade(grade);
       r.go(true);
       // The brakes let go after HILL_HOLD_S; from then on the car's speed is what the device can do.
       let top = Number.NEGATIVE_INFINITY;
       for (let t = 0; t < 13; t += 0.1) {
-        r.advance(0.1);
+        r.advance(Seconds(0.1));
         if (r.readings().time > HILL_HOLD_S) top = Math.max(top, r.readings().v);
       }
       return { top, end: r.readings().v };
@@ -942,7 +944,7 @@ describe('9. differentials', () => {
   }, 60_000);
 
   it('a Haldex-type coupling is not an axle differential, and a bias ratio below 1 does not build', () => {
-    expect(() => withDiff({ kind: 'coupling', maxNm: 1000, lagS: 0.1, control: 'slip' })).toThrow(/centre/);
+    expect(() => withDiff({ kind: 'coupling', maxNm: NewtonMetres(1000), lagS: Seconds(0.1), control: 'slip' })).toThrow(/centre/);
     expect(() => withDiff({ kind: 'helical', tbr: 0.5 })).toThrow(/below 1/);
   });
 
@@ -972,11 +974,11 @@ describe('14. engine braking', () => {
     const decel = (inGear: boolean) => {
       const veh = carVehicle(cd);
       const s = veh.solver;
-      setRolling(cd, veh, 80 / 3.6, third);
+      setRolling(cd, veh, MetresPerS(80 / 3.6), third);
       if (!inGear) s.command[elementIndex(s.core, third.element)] = 0;
       const crank = memberIndex(s.core, CRANK);
       while (veh.time < 1) {
-        s.memberTorque[crank] = stubTorque(cd.map, s.memberSpeed(crank), 0);
+        s.memberTorque[crank] = stubTorque(cd.map, CrankRadPerS(s.memberSpeed(crank)), 0);
         veh.step(H);
       }
       return (80 / 3.6 - chassisOf(veh).v) / veh.time;
@@ -996,12 +998,12 @@ function engineOnCar(): { sim: EngineSim; load: VehicleLoad; cmd: (c: VehicleCom
   const sim = new EngineSim(e30Engine);
   const load = new VehicleLoad(e30Load);
   sim.attach(new LoadedCrank(e30Car.map, load));
-  return { sim, load, cmd: (c) => load.command({ kind: 'vehicle', ...c } as VehicleCommand) };
+  return { sim, load, cmd: (c) => load.command({ kind: 'vehicle', ...c }) };
 }
 const runFor = (sim: EngineSim, seconds: number, each?: (t: number) => void): void => {
   for (let i = 0, n = Math.round(seconds / H); i < n; i++) {
     each?.(i * H);
-    sim.step(H);
+    sim.step(Seconds(H));
   }
 };
 
@@ -1050,11 +1052,11 @@ describe('16. state hand-over', () => {
   const fourth = e30Car.gears.find((g) => g.name === '4')!;
   const rolling = () => {
     const r = engineOnCar();
-    setRolling(e30Car, r.load.vehicle, 80 / 3.6, fourth);
+    setRolling(e30Car, r.load.vehicle, MetresPerS(80 / 3.6), fourth);
     const c = r.load.control;
     c.target = c.sleeve = c.gearIndex('4')!;
     r.sim.startImmediately();
-    r.sim.rpm = ((80 / 3.6 / e30Car.radius[e30Car.driven[0]]!) * e30Car.axle.ratio * fourth.ratio * 30) / Math.PI;
+    r.sim.rpm = CrankRpm(((80 / 3.6 / e30Car.radius[e30Car.driven[0]]!) * e30Car.axle.ratio * fourth.ratio * 30) / Math.PI);
     r.sim.pedal = 0.5;
     runFor(r.sim, 1);
     return r;
@@ -1102,40 +1104,39 @@ describe('16. state hand-over', () => {
 });
 
 describe('17. Cardan joints', () => {
-  const DEG = Math.PI / 180;
   const turn = Array.from({ length: 720 }, (_, i) => (i * 2 * Math.PI) / 720);
 
   it.each([3, 10, 30])('one joint at %i°: the 3D geometry gives ω₂/ω₁ = cos β/(1 − sin²β·cos²θ) to 1e-9, 1 on average over a turn', (deg) => {
-    const beta = deg * DEG;
-    for (const t of turn) expect(Math.abs(singleJoint(t, beta).omega - cardanRatio(t, beta))).toBeLessThan(1e-9);
-    const mean = turn.reduce((s, t) => s + singleJoint(t, beta).omega, 0) / turn.length;
+    const beta = deg * RAD_PER_DEG;
+    for (const t of turn) expect(Math.abs(singleJoint(Radians(t), Radians(beta)).omega - cardanRatio(Radians(t), Radians(beta)))).toBeLessThan(1e-9);
+    const mean = turn.reduce((s, t) => s + singleJoint(Radians(t), Radians(beta)).omega, 0) / turn.length;
     expect(Math.abs(mean - 1)).toBeLessThan(1e-9);
   });
 
   it.each([3, 10, 30])('two joints at %i° with the intermediate yokes in one plane turn the output evenly to 1e-9', (deg) => {
-    for (const t of turn) expect(Math.abs(twoJoints(t, deg * DEG, 0) - 1)).toBeLessThan(1e-9);
+    for (const t of turn) expect(Math.abs(twoJoints(Radians(t), Radians(deg * RAD_PER_DEG), Radians(0)) - 1)).toBeLessThan(1e-9);
   });
 
   // Stage K6b: the kinematics the 3D turns its shafts by (propshaft-pose.ts), which the bench and the axle draw.
   const unwrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
   it.each([3, 10, 30])('the bench as drawn, one joint at %i°: its output shaft turns at cos β/(1 − sin²β·cos²θ), by its speed to 1e-9 and by its angle to 1e-6', (deg) => {
-    const beta = deg * DEG;
+    const beta = deg * RAD_PER_DEG;
     const h = 1e-5;
     for (const t of turn) {
-      expect(Math.abs(benchPose(beta, 1, 0, t).speeds[1]! - cardanRatio(t, beta))).toBeLessThan(1e-9);
-      const d = unwrap(benchPose(beta, 1, 0, t + h).angles[1]! - benchPose(beta, 1, 0, t - h).angles[1]!) / (2 * h);
-      expect(Math.abs(d - cardanRatio(t, beta))).toBeLessThan(1e-6);
+      expect(Math.abs(benchPose(Radians(beta), 1, Radians(0), Radians(t)).speeds[1]! - cardanRatio(Radians(t), Radians(beta)))).toBeLessThan(1e-9);
+      const d = unwrap(benchPose(Radians(beta), 1, Radians(0), Radians(t + h)).angles[1]! - benchPose(Radians(beta), 1, Radians(0), Radians(t - h)).angles[1]!) / (2 * h);
+      expect(Math.abs(d - cardanRatio(Radians(t), Radians(beta)))).toBeLessThan(1e-6);
     }
   });
 
   it('the bench as drawn, two joints at 30° in phase: the output\'s angle keeps the input\'s to 1e-9; at 90° it swings twice one joint\'s', () => {
-    const beta = 30 * DEG;
-    const lead = unwrap(benchPose(beta, 2, 0, 0).angles[2]!);
-    for (const t of turn) expect(Math.abs(unwrap(benchPose(beta, 2, 0, t).angles[2]! - t - lead))).toBeLessThan(1e-9);
+    const beta = 30 * RAD_PER_DEG;
+    const lead = unwrap(benchPose(Radians(beta), 2, Radians(0), Radians(0)).angles[2]!);
+    for (const t of turn) expect(Math.abs(unwrap(benchPose(Radians(beta), 2, Radians(0), Radians(t)).angles[2]! - t - lead))).toBeLessThan(1e-9);
     const range = (f: (t: number) => number) => Math.max(...turn.map(f)) - Math.min(...turn.map(f));
-    const one = range((t) => benchPose(beta, 1, 0, t).speeds[1]!);
+    const one = range((t) => benchPose(Radians(beta), 1, Radians(0), Radians(t)).speeds[1]!);
     expect(one).toBeCloseTo(1 / Math.cos(beta) - Math.cos(beta), 6);
-    expect(range((t) => benchPose(beta, 2, Math.PI / 2, t).speeds[2]!) / one).toBeGreaterThan(1.9);
+    expect(range((t) => benchPose(Radians(beta), 2, Radians(Math.PI / 2), Radians(t)).speeds[2]!) / one).toBeGreaterThan(1.9);
   });
 
   it('the E30 propshaft as drawn: two equal joint angles with the rear tube\'s yokes in one plane, the pinion even to 1e-9, the rear tube swinging 1/cos β − cos β', () => {
@@ -1143,17 +1144,17 @@ describe('17. Cardan joints', () => {
     const [a, b] = layout.angles;
     expect(Math.abs(a - b)).toBeLessThan(1e-9);
     // A few degrees, as a propshaft runs [the points are estimates]: a tenth of a per cent of unevenness or so.
-    expect(a / DEG).toBeGreaterThan(1);
-    expect(a / DEG).toBeLessThan(6);
-    for (const t of turn) expect(Math.abs(propshaftPose(layout, t).speeds[2] - 1)).toBeLessThan(1e-9);
-    const swing = Math.max(...turn.map((t) => propshaftPose(layout, t).speeds[1])) - Math.min(...turn.map((t) => propshaftPose(layout, t).speeds[1]));
+    expect(a / RAD_PER_DEG).toBeGreaterThan(1);
+    expect(a / RAD_PER_DEG).toBeLessThan(6);
+    for (const t of turn) expect(Math.abs(propshaftPose(layout, Radians(t)).speeds[2] - 1)).toBeLessThan(1e-9);
+    const swing = Math.max(...turn.map((t) => propshaftPose(layout, Radians(t)).speeds[1])) - Math.min(...turn.map((t) => propshaftPose(layout, Radians(t)).speeds[1]));
     expect(swing).toBeCloseTo(1 / Math.cos(a) - Math.cos(a), 8);
   });
 
   it('turning the intermediate yokes by 90° doubles the unevenness instead (10°: to 1 %)', () => {
     const range = (f: (t: number) => number) => Math.max(...turn.map(f)) - Math.min(...turn.map(f));
-    const one = range((t) => singleJoint(t, 10 * DEG).omega);
-    expect(Math.abs(range((t) => twoJoints(t, 10 * DEG, Math.PI / 2)) / one - 2)).toBeLessThan(0.02);
+    const one = range((t) => singleJoint(Radians(t), Radians(10 * RAD_PER_DEG)).omega);
+    expect(Math.abs(range((t) => twoJoints(Radians(t), Radians(10 * RAD_PER_DEG), Radians(Math.PI / 2))) / one - 2)).toBeLessThan(0.02);
   });
 });
 
@@ -1161,7 +1162,6 @@ describe('17. Cardan joints', () => {
 describe('11. the Prius power-split hybrid', () => {
   const pd = buildPowerSplitDrive('toyota-prius-xw30');
   const k = pd.kin;
-  const RPM_ = 30 / Math.PI;
 
   it('keeps 30·ω_MG1 + 78·ω_ring = 108·ω_engine on every step of a floored start, and never passes a motor\'s or the battery\'s limits', () => {
     const b = pd.hybrid.battery;
@@ -1169,7 +1169,7 @@ describe('11. the Prius power-split hybrid', () => {
     let steps = 0;
     const over: string[] = [];
     let socLo = 1;
-    hybridRun(pd, { seconds: 45, observe: (r) => {
+    hybridRun(pd, { seconds: Seconds(45), observe: (r) => {
       const s = r.load.vehicle.solver;
       const c = r.load.control;
       const m = (id: string) => s.memberSpeed(s.core.members.indexOf(id));
@@ -1194,7 +1194,7 @@ describe('11. the Prius power-split hybrid', () => {
 
   it('MG1 stands where the analytic ring speed (108/78)·ω_engine says, with the engine held at 1000 and 2000 rpm', () => {
     for (const rpm of [1000, 2000]) {
-      const run = mg1Crossing(pd, rpm);
+      const run = mg1Crossing(pd, CrankRpm(rpm));
       expect(run, `${rpm} rpm`).not.toBeNull();
       expect(Math.abs(run!.ringRpm - (108 / 78) * rpm), `${rpm} rpm`).toBeLessThan(0.5);
     }
@@ -1205,10 +1205,10 @@ describe('11. the Prius power-split hybrid', () => {
   it('splits the engine torque 72/28: MG1 holds 30/108 of what the car takes from the crank, the ring gets the rest', () => {
     const r = hybridRig(pd);
     const c = r.load.control;
-    c.holdOmega = 2500 / RPM_;
+    c.holdOmega = 2500 / RPM_PER_RAD_S;
     c.holdShare = 0.6;
     c.pedal = 0.3;
-    runRig(r, 8);
+    runRig(r, Seconds(8));
     expect(r.sim.state).toBe('running');
     const s = r.load.vehicle.solver;
     const sunIndex = s.core.members.indexOf(MG1_ROTOR);
@@ -1216,7 +1216,7 @@ describe('11. the Prius power-split hybrid', () => {
     r.load.readings();
     let mg1 = 0;
     let n = 0;
-    runRig(r, 1, () => {
+    runRig(r, Seconds(1), () => {
       mg1 += c.mg1Nm;
       n++;
     });
@@ -1231,12 +1231,12 @@ describe('11. the Prius power-split hybrid', () => {
     const r = hybridRig(pd);
     r.load.control.pedal = 0.15;
     const states = new Set<string>();
-    runRig(r, 8, () => void states.add(r.sim.state));
+    runRig(r, Seconds(8), () => void states.add(r.sim.state));
     expect([...states]).toEqual(['off']);
     expect(r.load.chassis.v * 3.6).toBeGreaterThan(15);
     expect(r.sim.rpm).toBe(0);
     r.load.control.pedal = 1;
-    runRig(r, 3, () => void states.add(r.sim.state));
+    runRig(r, Seconds(3), () => void states.add(r.sim.state));
     expect(r.sim.state).toBe('running');
     expect(states.has('cranking')).toBe(false);
   }, 60_000);
@@ -1246,12 +1246,12 @@ describe('11. the Prius power-split hybrid', () => {
       const r = hybridRig(pd);
       const c = r.load.control;
       c.pedal = 1;
-      runRig(r, 30, () => r.load.chassis.v > kmh / 3.6);
+      runRig(r, Seconds(30), () => r.load.chassis.v > kmh / 3.6);
       c.pedal = 0;
       let t = 0;
       let lowest = Number.POSITIVE_INFINITY;
       const at: number[] = [];
-      runRig(r, 3, () => {
+      runRig(r, Seconds(3), () => {
         t += r.dt;
         // While the control still wants the engine, MG1 brings it down to its target and holds it there.
         if (c.engineOn) lowest = Math.min(lowest, r.sim.rpm);
@@ -1273,7 +1273,7 @@ describe('11. the Prius power-split hybrid', () => {
       const v: number[] = [];
       const battery: number[] = [];
       let runs = -1;
-      runRig(r, 12, () => {
+      runRig(r, Seconds(12), () => {
         v.push(r.load.chassis.v);
         battery.push(c.batteryW / 1000);
         if (runs < 0 && r.sim.state === 'running') runs = v.length;
@@ -1305,7 +1305,7 @@ describe('11. the Prius power-split hybrid', () => {
           const r = hybridRig(pd);
           const c = r.load.control;
           c.pedal = 1;
-          runRig(r, 30, () => r.load.chassis.v > kmh / 3.6);
+          runRig(r, Seconds(30), () => r.load.chassis.v > kmh / 3.6);
           c.soc = soc;
           c.pedal = 0;
           c.brake = brake;
@@ -1313,7 +1313,7 @@ describe('11. the Prius power-split hybrid', () => {
           let throttle = 0;
           let t = 0;
           let down = Number.NaN;
-          runRig(r, 2, () => {
+          runRig(r, Seconds(2), () => {
             t += r.dt;
             mg1 = Math.max(mg1, Math.abs(c.mg1Omega));
             throttle = Math.max(throttle, c.request.throttle);
@@ -1335,7 +1335,7 @@ describe('11. the Prius power-split hybrid', () => {
       c.brake = brake;
       let switches = 0;
       let last = -1;
-      runRig(r, 60, () => {
+      runRig(r, Seconds(60), () => {
         if (r.sim.state !== 'running') return;
         const fuel = c.request.throttle > 0 ? 1 : 0;
         if (last >= 0 && fuel !== last) switches++;
@@ -1351,7 +1351,7 @@ describe('11. the Prius power-split hybrid', () => {
     const r = hybridRig(pd);
     const c = r.load.control;
     c.pedal = 0.5;
-    runRig(r, 30, () => r.load.chassis.v > 50 / 3.6);
+    runRig(r, Seconds(30), () => r.load.chassis.v > 50 / 3.6);
     c.pedal = 0;
     c.brake = 0.4;
     let vMin = 0;
@@ -1359,7 +1359,7 @@ describe('11. the Prius power-split hybrid', () => {
     let driven = 0;
     let pushedBack = 0;
     let t = 0;
-    runRig(r, 10, () => {
+    runRig(r, Seconds(10), () => {
       t += r.dt;
       const v = r.load.chassis.v;
       vMin = Math.min(vMin, v);
@@ -1380,7 +1380,7 @@ describe('11. the Prius power-split hybrid', () => {
     expect(Math.abs(r.load.chassis.v * 3.6)).toBeLessThan(0.05);
     // Standing on the brake with nothing asked, the motors hold no torque against it.
     c.brake = 1;
-    runRig(r, 1);
+    runRig(r, Seconds(1));
     expect(Math.abs(c.mg2Nm)).toBe(0);
     expect(r.load.vehicle.bus.brakeNm.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
   }, 60_000);
@@ -1422,7 +1422,7 @@ describe('10. the variator', () => {
 
   it('holds ω_p = i·ω_s while the ratio moves, and slips past its capacity', () => {
     const d = mergeDrafts(
-      { members: [{ id: 'p', inertia: 0.05 }, { id: 's', inertia: 0.3 }, { id: 'a', inertia: 0 }], links: [[['a', 1], ['p', -1]]], springs: [], elements: [], prefer: ['p', 's'], drag: null, meshes: [] },
+      { members: [{ id: 'p', inertia: KilogramSquareMetres(0.05) }, { id: 's', inertia: KilogramSquareMetres(0.3) }, { id: 'a', inertia: KilogramSquareMetres(0) }], links: [[['a', 1], ['p', -1]]], springs: [], elements: [], prefer: ['p', 's'], drag: null, meshes: [] },
       { ...variatorDraft({ variator: { ...v, primary: 'p', secondary: 's' } }, 1), losses: [] },
     );
     const core = buildCore(d);
@@ -1436,22 +1436,22 @@ describe('10. the variator', () => {
     s.phiDot[1] = 100;
     s.memberTorque[pi] = 80;
     for (let k = 0; k < 3000; k++) {
-      s.ratioRate[e] = ratioRate(s.ratio[e]!, 0.5, 2, 0.1, H);
-      s.step(H);
+      s.ratioRate[e] = ratioRate(s.ratio[e], 0.5, 2, Seconds(0.1), Seconds(H));
+      s.step(Seconds(H));
       expect(s.state[e]).toBe(LOCKED);
-      expect(Math.abs(s.memberSpeed(pi) - s.ratio[e]! * s.memberSpeed(si))).toBeLessThan(1e-9 * s.memberSpeed(pi));
+      expect(Math.abs(s.memberSpeed(pi) - s.ratio[e] * s.memberSpeed(si))).toBeLessThan(1e-9 * s.memberSpeed(pi));
     }
     expect(s.ratio[e]).toBeLessThan(0.6);
     // The torque on the secondary is i times the primary's: what the primary pushes in, the secondary passes on.
     s.memberTorque[si] = -1000;
     s.command[e] = 50;
-    for (let k = 0; k < 30; k++) s.step(H);
+    for (let k = 0; k < 30; k++) s.step(Seconds(H));
     expect(s.state[e]).toBe(SLIP);
     expect(Math.abs(s.torque[e]!)).toBeCloseTo(50, 6);
   });
 
   it('at full throttle in "sport" holds the revs within ±150 of the target while the car gathers speed and the sheaves move, the chain\'s length the same', () => {
-    const run = cvtRun(cd, { mode: 'sport', seconds: 30, every: 0.005 });
+    const run = cvtRun(cd, { mode: 'sport', seconds: Seconds(30), every: Seconds(0.005) });
     const sp = run.rig.load.control.spec;
     const top = sp.ratioHigh * sp.reduction;
     const from = run.samples.findIndex((x) => x.t > 0 && Math.abs(x.rpm - x.targetRpm) < 150);
@@ -1477,13 +1477,13 @@ describe('10. the variator', () => {
     // Pedal straight to the engine, the ratio regulating the revs: the driveline's 5 Hz mode must not be fed. The
     // revs climb in the lowest ratio, reach the line's speed and stay there while the car gathers speed.
     for (const pedal of [0.3, 0.5]) {
-      const run = cvtRun(cd, { mode: 'eco', pedal, seconds: 20, every: 0.01 });
+      const run = cvtRun(cd, { mode: 'eco', pedal, seconds: Seconds(20), every: Seconds(0.01) });
       const after = run.samples.filter((x) => x.t > 0);
       const reached = after.findIndex((x) => Math.abs(x.rpm / x.targetRpm - 1) < 0.03);
       expect(reached, `pedal ${pedal}`).toBeGreaterThan(0);
       // Peak to peak in each second from the first arrival on: a swing, not a hunt, and gone after 16 s: at pedal 0.3
       // the arrival itself takes 8 s, and from 12 s on each second leaves under three quarters of the swing.
-      for (let from = after[reached]!.t; from + 1 <= 20; from += 1) {
+      for (let from = after[reached]!.t; from + 1 <= 20; from = Seconds(from + 1)) {
         const w = after.filter((x) => x.t >= from && x.t < from + 1).map((x) => x.rpm);
         const swing = Math.max(...w) - Math.min(...w);
         expect(swing, `pedal ${pedal}, ${from.toFixed(1)} s`).toBeLessThan(from >= 16 ? 30 : 300);
@@ -1497,7 +1497,7 @@ describe('10. the variator', () => {
 
   it('in "eco" runs the engine on the line it aims at: near full load, giving the power the pedal stands for', () => {
     for (const pedal of [0.25, 0.3, 0.5, 0.7]) {
-      const run = cvtRun(cd, { mode: 'eco', pedal, seconds: 30, every: 0.01 });
+      const run = cvtRun(cd, { mode: 'eco', pedal, seconds: Seconds(30), every: Seconds(0.01) });
       const end = run.samples[run.samples.length - 1]!;
       expect(end.rpm / end.targetRpm, `pedal ${pedal}`).toBeCloseTo(1, 2);
       // The last step's torque at its speed: LINE_SHARE of the full load, and the pedal's share of the peak power.
@@ -1517,7 +1517,7 @@ describe('10. the variator', () => {
   }, 120_000);
 
   it('a steady 90 km/h in "eco" brings the chain to the overdrive, the published 0.570, with the engine under 2000 rpm', () => {
-    const run = cvtRun(cd, { mode: 'eco', pedal: 0.5, cruiseKmh: 90, seconds: 30, every: 0.02 });
+    const run = cvtRun(cd, { mode: 'eco', pedal: 0.5, cruiseKmh: KmPerH(90), seconds: Seconds(30), every: Seconds(0.02) });
     const cruise = run.samples.filter((x) => x.t > 18);
     for (const x of cruise) {
       expect(Math.abs(x.kmh - 90), `${x.t.toFixed(1)} s`).toBeLessThan(1.5);
@@ -1528,7 +1528,7 @@ describe('10. the variator', () => {
   }, 60_000);
 
   it('in "7 steps" holds one fixed ratio at a time and the revs drop at every shift up', () => {
-    const run = cvtRun(cd, { mode: 'steps', seconds: 30, every: 0.01 });
+    const run = cvtRun(cd, { mode: 'steps', seconds: Seconds(30), every: Seconds(0.01) });
     const steps = run.rig.load.control.spec.stepRatios;
     expect(steps).toHaveLength(7);
     const on = run.samples.filter((x) => x.t > 0 && steps.some((r) => Math.abs(x.overall / r - 1) < 0.002));

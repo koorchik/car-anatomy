@@ -22,13 +22,14 @@ import { axleSpeedRatio } from '../../../drive-layout/windup.ts';
 import { twoAxleDrive } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { DRIVE_OVERLAY } from '../../../scene/palette.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, KmPerH, Metres, Newtons, RPM_PER_RAD_S, type Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { k2Singles } from '../k2-runner.ts';
 import { num, signed } from '../words.ts';
-import { FIGURES_EVERY, KMH, READABLE, row } from './flow-scene.ts';
+import { FIGURES_EVERY, READABLE, row } from './flow-scene.ts';
 import { centreName } from './awd-panel.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
@@ -42,8 +43,6 @@ const MAX_STEP_S = 1 / 15;
 const THUMB_PX = 6;
 /** Where the camera stands: ahead, a little to the car's right and well above, so that no wheel is under the status card. */
 const HOME_ABOVE: CloseUp['home'] = [0.35, 0.78, -0.9];
-const DEG = 180 / Math.PI;
-const RPM = 30 / Math.PI;
 /** Less wind-up than this is no more than the bearings' and gears' drag, N·m. */
 const NOTHING_NM = 5;
 /** The tyres hold no more: the wind-up came this near to what they allow. */
@@ -182,7 +181,7 @@ export class TurnScene implements LayoutScene {
     this.present = true;
     this.turn = tightTurnOf(car.id);
     const weight = drivingMassKg(car) * G;
-    this.car = turnCarOf(twoAxleDrive(records), stage.props, [weight * car.body.frontShare, weight * (1 - car.body.frontShare)]);
+    this.car = turnCarOf(twoAxleDrive(records), stage.props, [Newtons(weight * car.body.frontShare), Newtons(weight * (1 - car.body.frontShare))]);
     this.surface = 'dry';
     this.tied = true;
     this.run = this.other = null;
@@ -245,15 +244,15 @@ export class TurnScene implements LayoutScene {
       const from = this.at;
       this.at += Math.min(MAX_STEP_S, dt * factor);
       host.voice.motors([], factor);
-      host.voice.knock(knocksBetween(run.record.knocks ?? [], from, this.at));
+      host.voice.knock(knocksBetween(run.record.knocks ?? [], from as Seconds, this.at as Seconds));
       if (this.at >= this.end) {
         this.at = this.end;
         this.playing = false;
         this.redraw();
       }
     }
-    sampleK2(run.record, this.at, moment);
-    turnFrame(run, this.at, moment, this.car, pose);
+    sampleK2(run.record, this.at as Seconds, moment);
+    turnFrame(run, this.at as Seconds, moment, this.car, pose);
     turnOverlay(run, moment, this.car, host.stage.overlay);
     host.stage.draw(pose);
     this.since += dt;
@@ -280,7 +279,7 @@ export class TurnScene implements LayoutScene {
     const mu = TURN_MU[this.surface];
     return {
       car: car.id, lane: 'own', figures: { cgHeightM: cgHeightOf(car).m }, surfaceMu: [mu, mu, mu, mu], lockCentre: tied, lashScale: TURN_LASH,
-      run: { kind: 'tight-turn', radiusM: this.turn.radiusM, speedKmh: this.turn.speedKmh, coastAtS: TURN_COAST_S, maxS: TURN_MAX_S },
+      run: { kind: 'tight-turn', radiusM: Metres(this.turn.radiusM), speedKmh: KmPerH(this.turn.speedKmh), coastAtS: TURN_COAST_S, maxS: TURN_MAX_S },
     };
   }
 
@@ -378,7 +377,7 @@ export class TurnScene implements LayoutScene {
     if (this.failed) return t('Поворот порахувати не вдалося');
     if (!run) return t('Рахуємо поворот…');
     if (this.at <= TURN_COAST_S) return this.at < 1 ? t('Рушає на першій передачі') : t('Тримає {v} км/год по колу', { v: num(this.turn.speedKmh) });
-    if (m.v * KMH < 0.5) return run.tied ? t('Стоїть, а вали лишилися закручені') : t('Зупинилося само');
+    if (m.v * KMH_PER_MPS < 0.5) return run.tied ? t('Стоїть, а вали лишилися закручені') : t('Зупинилося само');
     return run.tied ? t('На нейтралі: осі гальмують одна одну') : t('На нейтралі: котиться');
   }
 
@@ -414,7 +413,7 @@ export class TurnScene implements LayoutScene {
 
   /** How many times faster the front axle has to go, by the closed form. */
   private get ratio(): number {
-    return axleSpeedRatio(this.host.records.car.body.wheelbaseM, this.turn.radiusM);
+    return axleSpeedRatio(this.host.records.car.body.wheelbaseM, Metres(this.turn.radiusM));
   }
 
   private verdict({ tied, steady }: TurnRun): string {
@@ -457,7 +456,7 @@ export class TurnScene implements LayoutScene {
     host.el(`${P}-time`).setAttribute('aria-valuetext', t('{s} с, закручування {nm} Н·м', { s: num(this.at, 1), nm: num(m.windupNm) }));
     const rolls = wayRatio(m) !== 1;
     put(`${P}-shafts`, rolls && m.shaftRearRad > 0 ? num(100 * (m.shaftFrontRad / m.shaftRearRad - 1), 1) : '—');
-    ([m.shaftFrontRad, m.shaftRearRad] as const).forEach((w, a) => put(`${P}-rpm-${a}`, num(w * RPM)));
+    ([m.shaftFrontRad, m.shaftRearRad] as const).forEach((w, a) => put(`${P}-rpm-${a}`, num(w * RPM_PER_RAD_S)));
     ([m.shaftFrontNm, m.shaftRearNm] as const).forEach((nm, a) => put(`${P}-nm-${a}`, num(nm)));
     for (const a of [0, 1] as const) {
       put(`${P}-fx-${a}`, signed(Math.round((m.fx[2 * a]! + m.fx[2 * a + 1]!) / 10) * 10, 0));
@@ -466,7 +465,7 @@ export class TurnScene implements LayoutScene {
     const windup = Math.abs(m.windupNm) < NOTHING_NM ? 0 : Math.abs(m.windupNm);
     put(`${P}-nm`, num(windup));
     put(`${P}-cap`, num(run.capNm[Math.min(run.record.samples - 1, Math.round(this.at / run.record.sampleS))]!));
-    put(`${P}-twist`, num(windup ? Math.abs(windupTwist(m)) * DEG : 0, 1));
+    put(`${P}-twist`, num(windup ? Math.abs(windupTwist(m)) * DEG_PER_RAD : 0, 1));
     put(`${P}-joules`, num(windup ? m.windupJ : 0, 1));
     put(`${P}-crank`, num(run.steady.crankNm));
     put(`${P}-rolled`, run.stoodS === null ? t('понад {n}', { n: num(run.rolledM, 1) }) : num(run.rolledM, 1));

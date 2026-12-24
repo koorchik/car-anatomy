@@ -3,7 +3,7 @@
 // locked and how far the car went, and what the engine's sound follows. Pure, for tests/how-road.test.ts: the page shows
 // these numbers and no others.
 
-import { KmPerH, Metres, MetresPerS, mpsToKmh, Seconds } from '../../shared/units.ts';
+import { type KmPerH, Metres, MetresPerS, mpsToKmh, RpmPerS, Seconds } from '../../shared/units.ts';
 import type { RoadEvent } from '../../suspension/road.ts';
 import type { LapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { newRoadMoment, roadDuration, sampleRoad, type RoadMoment, type RoadRecord, type RoadRun } from '../../vehicle/road-record.ts';
@@ -115,6 +115,6 @@ export function roadFollow(r: RoadRecord, m: RoadMoment, ahead: RoadMoment, out:
   sampleRoad(r, Seconds(m.t + AHEAD), ahead);
   out.rpm = m.rpm;
   out.throttle = m.throttle;
-  out.rate = (ahead.rpm - m.rpm) / AHEAD;
+  out.rate = RpmPerS((ahead.rpm - m.rpm) / AHEAD);
   return out;
 }

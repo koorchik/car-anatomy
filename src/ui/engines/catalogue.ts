@@ -9,6 +9,7 @@ import type { CatalogueCardData, CatalogueItem, SectionCatalogue } from '../../s
 import type { Route } from '../../shell/routes.ts';
 import { layoutGlyph } from '../table.ts';
 import { catalogueEngineId, DEFAULT_ENGINE } from './routes.ts';
+import type { EnginePageId } from '../../data/ids.ts';
 
 const href = (id: string): string => `#/engines/${id}`;
 
@@ -16,7 +17,7 @@ const href = (id: string): string => `#/engines/${id}`;
 const FAMILIES: readonly Family[] = ['inline', 'vee', 'flat', 'narrow', 'rotary'];
 
 /** The layouts whose badge another one has too, or says too little. */
-const SHORT: Readonly<Record<string, () => string>> = {
+const SHORT: Readonly<Partial<Record<EnginePageId, () => string>>> = {
   i4d: () => t('I4 дизель'),
   i6d: () => t('I6 дизель'),
   'v6-60': () => 'V6 60°',
@@ -31,7 +32,7 @@ const ITEMS: readonly CatalogueItem[] = ENGINES.map((spec) => ({
   id: spec.id,
   href: href(spec.id),
   title: () => spec.title,
-  short: SHORT[spec.id] ?? (() => spec.badge),
+  short: SHORT[spec.id as EnginePageId] ?? (() => spec.badge),
   group: () => FAMILY_NAMES[spec.family],
   variants: pageChoices(spec.id).map((choice) => ({ id: choice.id, href: href(choice.id), title: () => choice.name })),
 }));

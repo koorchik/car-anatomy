@@ -24,6 +24,7 @@
 //
 // No DOM, no t(); a step allocates nothing.
 
+import type { Carried, State } from '../shared/state.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { SpeedEstimator } from './speed.ts';
 import { PA_PER_BAR, type M, type Ms, type Ms2, type Nm, type Pa, type Rad, type RadS, type S } from './units.ts';
@@ -107,15 +108,11 @@ export const newBrakeDemand = (): BrakeDemand => ({ raise: new Float64Array(WHEE
 export type ControllerPlace = 'raise' | 'limit' | 'anti-lock' | 'pair';
 const PLACES: readonly ControllerPlace[] = ['raise', 'limit', 'anti-lock', 'pair'];
 
-export interface BrakeController {
+export interface BrakeController extends Carried {
   readonly place: ControllerPlace;
   /** Lifts raise or lowers cap of the wheels it minds, and leaves the others alone. Allocates nothing. */
   step(sense: Readonly<BrakeSense>, demand: BrakeDemand, dt: S): void;
   reset(): void;
-  /** Flat state for the hand-over between threads, as FreeCar has it. */
-  snapshotSize(): number;
-  snapshot(out: Float64Array, offset: number): void;
-  restore(from: Float64Array, offset: number): void;
 }
 
 /** Asks a wheel for at least a pressure. */
@@ -211,23 +208,11 @@ export class Modulator {
     }
   }
 
-  snapshotSize(): number {
-    return 4 * WHEELS;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out.set(this.pressure, offset);
-    out.set(this.command, offset + WHEELS);
-    out.set(this.valve, offset + 2 * WHEELS);
-    out.set(this.source, offset + 3 * WHEELS);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    const part = (k: number): Float64Array => from.subarray(offset + k * WHEELS, offset + (k + 1) * WHEELS);
-    this.pressure.set(part(0));
-    this.command.set(part(1));
-    this.valve.set(part(2));
-    this.source.set(part(3));
+  carry(state: State): void {
+    state.array(this.pressure);
+    state.array(this.command);
+    state.array(this.valve);
+    state.array(this.source);
   }
 }
 
@@ -281,23 +266,9 @@ export class BrakeUnit {
     return modulator.pressure;
   }
 
-  snapshotSize(): number {
-    return this.controllers.reduce((n, c) => n + c.snapshotSize(), this.modulator.snapshotSize() + this.estimator.snapshotSize());
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    let at = offset;
-    for (const part of [this.modulator, this.estimator, ...this.controllers]) {
-      part.snapshot(out, at);
-      at += part.snapshotSize();
-    }
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    let at = offset;
-    for (const part of [this.modulator, this.estimator, ...this.controllers]) {
-      part.restore(from, at);
-      at += part.snapshotSize();
-    }
+  carry(state: State): void {
+    this.modulator.carry(state);
+    this.estimator.carry(state);
+    for (const c of this.controllers) c.carry(state);
   }
 }

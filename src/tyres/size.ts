@@ -19,7 +19,7 @@
 //
 // fitTyre makes a new tyre, so call it once per tyre and not in a step; stiffenInto changes one there is, for a step.
 
-import type { BarGauge } from '../shared/units.ts';
+import type { BarGauge, FrictionCoefficient } from '../shared/units.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import { rhyneStiffnessNm } from '../vehicle/tyre-rating.ts';
 import { saturationAlpha, saturationKappa, type Tyre } from '../vehicle/tyre.ts';
@@ -64,7 +64,7 @@ export function fitTyre(tyre: Tyre, factors: SizeFactors): Tyre {
   if (factors.peakLoad === 1 && factors.corneringStiffness === 1) return tyre;
   const set = resized(tyre.set, factors);
   // A tyre that brakes on a set of its own (car-tyre.ts, onChassis) is the same rubber in the same size.
-  return { ...tyre, set, mu: tyre.mu * (set.PDY1 / tyre.set.PDY1), ...(tyre.braking ? { braking: resized(tyre.braking, factors) } : {}) };
+  return { ...tyre, set, mu: (tyre.mu * (set.PDY1 / tyre.set.PDY1)) as FrictionCoefficient, ...(tyre.braking ? { braking: resized(tyre.braking, factors) } : {}) };
 }
 
 /** A set in another size and pressure (fitTyre). */

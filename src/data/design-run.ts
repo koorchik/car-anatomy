@@ -17,6 +17,7 @@ import { CIRCLE_RUN, k2CarOf, K2Run, LAUNCH_RUN, type CircleRun, type LaunchRun 
 import { drivelineDrive } from '../drivetrain/driveline.ts';
 import { electricBodyOf, electricDriveOf } from '../drivetrain/electric.ts';
 import { buildEngine } from '../engine/kinematics.ts';
+import { Millimetres, type Seconds } from '../shared/units.ts';
 import { catalogueChassis } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { figuresDesign, recordFigures, type CarFigures } from '../suspension-designer/page-cars.ts';
@@ -25,9 +26,10 @@ import { carEngineSpec } from './car-engine.ts';
 import { k2ChassisDesign } from './k2-chassis.ts';
 import { withFigures, type K2Figures, type K2Request } from './k2-car.ts';
 import { electricChassis } from './electric-chassis.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** Layouts of the donors without a chassis, front and rear: the makers' own, but for the LuAZ, whose front trailing arms no layout of a steered axle has. */
-const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
+const STAND_INS: Readonly<Partial<Record<BodyCarId, CarFigures['layouts']>>> = {
   'porsche-911-carrera-4-992': ['macpherson', 'multilink'],
   'luaz-969m': ['double-wishbone', 'trailing-arm'],
 };
@@ -47,12 +49,12 @@ function gearedRun(donor: GearedDonor, d: DrivelineDesign, r: K2Request, stepS?:
   const { driveline, massKg, frontShare, cgHeightM } = designCar(d);
   const car = withFigures(donor.car, { massKg, frontShare, cgHeightM });
   const drive = { ...drivelineDrive({ car, driveline, gearbox: donor.gearbox, map: donor.map }), tyre: donor.tyre };
-  const chassis = buildChassis(catalogueChassis({ ...chassisDesignOf(donor), massKg, frontShare, cgHeightMm: cgHeightM * 1000 }));
+  const chassis = buildChassis(catalogueChassis({ ...chassisDesignOf(donor), massKg, frontShare, cgHeightMm: Millimetres(cgHeightM * 1000) }));
   const engine = synthConfig(buildEngine(carEngineSpec(donor.car.engine)!)).sim;
   const protocol: LaunchRun | CircleRun = r.run?.kind === 'circle' ? { ...CIRCLE_RUN, ...r.run } : { ...LAUNCH_RUN, ...(r.run as Partial<LaunchRun> | undefined) };
   // The clutch beside the centre gears is shut to pull away and open to turn, as the quick figures have it.
   const clutch = protocol.kind === 'launch' && d.centreClutchNm > 0 && hasCentreGears(d) ? { centreClutch: 1 } : {};
-  return new K2Run(k2CarOf(drive, chassis, engine), { ...protocol, ...clutch, surfaceMu: r.surfaceMu }, stepS);
+  return new K2Run(k2CarOf(drive, chassis, engine), { ...protocol, ...clutch, surfaceMu: r.surfaceMu }, stepS as Seconds | undefined);
 }
 
 function electricRun(donor: ElectricDonor, d: DrivelineDesign, r: K2Request, stepS?: number): ElectricK2Run {
@@ -60,7 +62,7 @@ function electricRun(donor: ElectricDonor, d: DrivelineDesign, r: K2Request, ste
   const figures: K2Figures = { massKg, frontShare, cgHeightM };
   const drive = electricDriveOf({ ...electricBodyOf(withFigures(donor.car, figures)), tyre: donor.tyre }, driveline);
   const { toKmh, toM, maxS } = { ...LAUNCH_RUN, ...(r.run as Partial<LaunchRun> | undefined) };
-  return new ElectricK2Run(drive, electricChassis(donor.id, figures), { toKmh, toM, maxS, surfaceMu: r.surfaceMu }, stepS);
+  return new ElectricK2Run(drive, electricChassis(donor.id, figures), { toKmh, toM, maxS, surfaceMu: r.surfaceMu }, stepS as Seconds | undefined);
 }
 
 /** The run of a request that names a design. Throws for a code that is none and for a design that cannot make the run. */

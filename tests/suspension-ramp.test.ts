@@ -2,13 +2,14 @@
 // at an angle, what they do to the four loads, the ramp wheel's force leaning back, and a flat road staying the flat road.
 
 import { describe, expect, it } from 'vitest';
+import { setState, stateOf } from '../src/shared/state.ts';
+import { G, Metres, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, RAD_PER_DEG, Seconds } from '../src/shared/units.ts';
 import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
 import { CreepRun, rampIndex } from '../src/suspension/articulation.ts';
 import { chassisCore } from '../src/suspension/chassis-core.ts';
 import { buildChassis, CORNERS, type Chassis } from '../src/suspension/chassis.ts';
-import { G } from '../src/suspension/forces.ts';
 import type { FreeCar } from '../src/suspension/free-car.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { CREEP_MS } from '../src/suspension/driver.ts';
@@ -17,11 +18,10 @@ import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { RoadChassis, type RoadSpec } from '../src/vehicle/road-chassis.ts';
 import { stepWheels } from '../src/vehicle/wheel.ts';
 
-const DEG = Math.PI / 180;
 /** Without the road load: the rolling resistance would hold a part of the slope beside the tyres. */
 function frictionless(c: Chassis): Chassis {
   const lon = c.spec.longitudinal;
-  return { ...c, spec: { ...c.spec, longitudinal: { ...lon, roadLoad: { ...lon.roadLoad, a: 0, b: 0, c: 0, aeroC: 0 } } } };
+  return { ...c, spec: { ...c.spec, longitudinal: { ...lon, roadLoad: { ...lon.roadLoad, a: Newtons(0), b: NewtonSecondsPerMetre(0), c: NewtonS2PerM2(0), aeroC: NewtonS2PerM2(0) } } } };
 }
 const rwd = frictionless(rollChassis(rollSpec(TYPICAL_RWD, null)));
 const hotHatch = frictionless(rollChassis(rollSpec(ROLL_HOT_HATCH, null)));
@@ -44,7 +44,7 @@ describe('the ramp and the ditch as profiles', () => {
     expect(p.right).toBeNull();
     const road = p.left!;
     expect(road.heightAt(2.9)).toBe(0);
-    expect(road.heightAt(4)).toBeCloseTo(Math.tan(20 * DEG), 12);
+    expect(road.heightAt(4)).toBeCloseTo(Math.tan(20 * RAD_PER_DEG), 12);
     expect(road.heightAt(10)).toBe(0.5);
     expect(pathRoads(rampPaths(3, { side: 'right' })).left).toBeNull();
   });
@@ -69,7 +69,6 @@ describe('a flat road', () => {
     const a = freeCarOf(rwd);
     const b = freeCarOf(rwd, { paths: { left: flat, right: flat } });
     for (const car of [a, b]) car.place(0, 0, 0, 20, 0);
-    const [sa, sb] = [new Float64Array(a.snapshotSize()), new Float64Array(b.snapshotSize())];
     for (let k = 0; k < 4000; k++) {
       for (const car of [a, b]) {
         car.steer = 0.05 * Math.sin(k / 400);
@@ -77,9 +76,7 @@ describe('a flat road', () => {
         car.step(0.001);
       }
     }
-    a.snapshot(sa, 0);
-    b.snapshot(sb, 0);
-    expect(Array.from(sb)).toEqual(Array.from(sa));
+    expect(stateOf(b)).toEqual(stateOf(a));
     expect(Array.from(b.sim.out.fz)).toEqual(Array.from(a.sim.out.fz));
   });
 
@@ -220,7 +217,7 @@ describe('the whole car on a slope', () => {
   it('needs m·g·sin θ along it and presses on its axles as a body on an incline does', () => {
     // The closed forms of a body on an incline θ, which the model's tilted tyre force, raised arms and the contact point ahead of the wheel must add up to:
     // Σ T = m·g·sin θ, N_f = m·g·(b·cos θ − h·sin θ)/L.
-    const theta = 8 * DEG;
+    const theta = 8 * RAD_PER_DEG;
     const slope = rampPaths(2, { angleRad: theta, heightM: 3 }).left;
     const { car } = held(rwd, { left: slope, right: slope }, 8);
     const fz = car.sim.out.fz;
@@ -250,7 +247,7 @@ describe('the diagonal ditch', () => {
 });
 
 describe('RoadChassis over a ramp', () => {
-  const wheel = 0.33;
+  const wheel = Metres(0.33);
   const spec: RoadSpec = {
     chassis: chassisCore(rwd), tyre: chassisTyres(rwd), radius: [wheel, wheel, wheel, wheel], paths: rampPaths(rwd.a + 1),
   };
@@ -258,24 +255,20 @@ describe('RoadChassis over a ramp', () => {
     const bus = road.bus;
     for (let i = 0; i < Math.round(seconds * 1000); i++) {
       road.preStep(bus);
-      road.tyrePass(bus, 0.001);
+      road.tyrePass(bus, Seconds(0.001));
       bus.driveNm[2] = bus.driveNm[3] = road.v < 1 ? 450 : 0;
-      stepWheels(bus, road.car.wheelInertia, 0.001);
-      road.postStep(bus, 0.001);
+      stepWheels(bus, road.car.wheelInertia, Seconds(0.001));
+      road.postStep(bus, Seconds(0.001));
     }
   };
-  const state = (road: RoadChassis): number[] => {
-    const s = new Float64Array(road.snapshotSize());
-    road.snapshot(s, 0);
-    return Array.from(s);
-  };
+  const state = (road: RoadChassis): number[] => Array.from(stateOf(road));
 
   it('takes the ramp as plain data, and a copy restored on it goes on bit for bit', () => {
     const a = new RoadChassis(structuredClone(spec));
     drive(a, 2.2);
     expect(a.car.tanSlope[0]).toBeGreaterThan(0.3);
     const b = new RoadChassis(structuredClone(spec));
-    b.restore(Float64Array.from(state(a)), 0);
+    setState(b, stateOf(a));
     expect(state(b)).toEqual(state(a));
     drive(a, 0.5);
     drive(b, 0.5);

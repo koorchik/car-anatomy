@@ -19,13 +19,13 @@
 // Heat: a brake takes its torque times the wheel's speed, so a locked wheel heats no disc by itself; a tyre takes its
 // force times the speed at which it slides over the road. No DOM.
 
+import { G, type MetresPerS, type Radians } from '../../shared/units.ts';
 import { AntiLock } from '../../suspension/brake-turn.ts';
 import { BRAKE_ASKED_G, BRAKE_RAMP_S } from '../../suspension/braking-peak.ts';
 import { ROLLOVER_RAD } from '../../suspension/chassis-sim.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { freeCarOf } from '../../suspension/own-tyres.ts';
-import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Tyre } from '../../vehicle/tyre.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -201,7 +201,7 @@ export class StopRun {
     if (this.hands) car.steer = this.hands.steer(car, dt as S);
     if (this.steps < this.brakeStep) {
       // The driver still holds the speed: as much drive as the air and the rolling take.
-      car.setDrive(roadLoadN(load, car.u, 0) / car.chassis.massKg);
+      car.setDrive(roadLoadN(load, car.u as MetresPerS, 0 as Radians) / car.chassis.massKg);
       this.unit.step(this.foot.pressure, readSensors(car, this.sensors), dt as S);
       car.step(dt);
       this.steps++;
@@ -220,7 +220,7 @@ export class StopRun {
     const u = car.u;
     car.step(dt);
     this.steps++;
-    this.roadLoadJ += Math.abs(roadLoadN(load, u, 0) * u) * dt;
+    this.roadLoadJ += Math.abs(roadLoadN(load, u as MetresPerS, 0 as Radians) * u) * dt;
     this.account(since + dt);
     this.maxYaw = Math.max(this.maxYaw, Math.abs(car.yaw));
     // The chassis stops itself past this roll only; a short tall car on sticky tyres goes over its nose.

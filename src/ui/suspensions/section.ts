@@ -21,6 +21,7 @@ import { CornerModel, cornerFrame, cornerGeometryKey } from '../../scene/suspens
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
 import { rigFrame, rigTravelRange } from '../../scene/suspension/rig-frame.ts';
 import type { Stage } from '../../scene/stage.ts';
+import { DEG_PER_RAD, Degrees, Metres } from '../../shared/units.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { narrowStage } from '../../shell/phone.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
@@ -68,6 +69,8 @@ import { StripChart } from './strip-chart.ts';
 export { SuspensionsHost } from './host.ts';
 import './suspensions.css';
 import './scene-regions.css';
+import { isBodyCarId } from '../../data/ids.ts';
+import type { QueryTo } from '../../shell/routes.ts';
 
 /** The corner seen from the inboard side and a little from the front: the strut, the arm, the rack and the shaft. */
 const HOME: readonly [number, number, number] = [-0.72, 0.42, 0.8];
@@ -79,7 +82,6 @@ const BEAM_FRAME = { wide: 1, small: 1.45 };
 const BODY_CLASS = 'section-suspensions';
 /** The shell's class for a closed right panel, which its layout keeps on <body> whatever the section. */
 const PANEL_CLOSED = 'panel-closed';
-const DEG = 180 / Math.PI;
 /** The slow-down's factor the page opens at (step 1), one of SLOWDOWN (scene-regions.ts). */
 const OPENING_FACTOR = 0.1;
 /** Simulated seconds the wheel rolls on after a run before the next one starts over. */
@@ -275,7 +277,7 @@ export class SuspensionSection implements Section {
       case 'travel': {
         const { TravelScene: Travel, LOWER_M } = sceneCode(id)!;
         this.travelScene = new Travel($, {
-          lower: (on) => this.setupPanel.edit({ rideHeightM: on ? -LOWER_M : 0 }),
+          lower: (on) => this.setupPanel.edit({ rideHeightM: Metres(on ? -LOWER_M : 0) }),
           tie: (dz) => {
             this.tieDzM = dz;
             this.dirty = true;
@@ -413,7 +415,7 @@ export class SuspensionSection implements Section {
     this.writeSweep();
     const spec = this.pageCorner.axle;
     this.setupPanel.setFactory(factorySetup(this.pageCorner));
-    this.setupPanel.setWheel({ type: this.pageCorner.tyre, size: this.pageCorner.tyreSize, car: choice.car?.link.car ?? null, axle: this.end === 'F' ? 0 : 1 });
+    this.setupPanel.setWheel({ type: this.pageCorner.tyre, size: this.pageCorner.tyreSize, car: isBodyCarId(choice.car?.link.car) ? choice.car.link.car : null, axle: this.end === 'F' ? 0 : 1 });
     this.setupPanel.setAdjusters({ camber: !!spec.linkage.strut, toe: spec.linkage.rods.some((r) => r.steer) });
     this.tieDzM = 0;
     this.rack = 0;
@@ -443,7 +445,7 @@ export class SuspensionSection implements Section {
   private setSweep(deg: number): void {
     if (!this.sweep || deg === this.sweep.deg) return;
     this.sweep.deg = deg;
-    this.pageCorner = morphCorner(this.sweep.design, this.end, deg);
+    this.pageCorner = morphCorner(this.sweep.design, this.end, Degrees(deg));
     this.setupPanel.setFactory(factorySetup(this.pageCorner));
     this.road?.setCorner(this.pageCorner);
     this.shaker?.setCorner(this.pageCorner);
@@ -456,7 +458,7 @@ export class SuspensionSection implements Section {
       this.travelScene?.setSweep(null);
       return;
     }
-    const [row] = rollCentreBySweep(this.sweep.design, this.end, [this.sweep.deg]);
+    const [row] = rollCentreBySweep(this.sweep.design, this.end, [Degrees(this.sweep.deg)]);
     this.travelScene?.setSweep(this.sweep.deg, row!.rcMm, row!.pivotMm);
   }
 
@@ -745,7 +747,7 @@ export class SuspensionSection implements Section {
     if (scene === 'lap' && lap) {
       lap.open(this.choice.car?.link.car ?? null, route.query);
       // The tyres the scene kept from before stay in the address, whatever link brought the visitor here.
-      this.ctx.router.replace({ query: { ...route.query, ...lap.addressKeys() } });
+      this.ctx.router.amend('suspensions', lap.addressKeys());
     }
     this.setScene(scene, fix);
   }
@@ -900,7 +902,7 @@ export class SuspensionSection implements Section {
   }
 
   /** The lap's own keys in its address: the tyres it kept, once it has been opened. */
-  private lapKeys(): Record<string, string | null> {
+  private lapKeys(): QueryTo<'suspensions'> {
     return this.own.lap?.addressKeys() ?? {};
   }
 
@@ -1154,20 +1156,20 @@ export class SuspensionSection implements Section {
     const mm = t('{value} мм', { value: signed(q * 1000, 0) });
     this.$('susp-travel-value').textContent = mm;
     this.$('susp-r-travel').textContent = mm;
-    let camber = axle.value('camber', q);
-    let toe = axle.value('toe', q);
+    let camber = axle.value('camber', Metres(q));
+    let toe = axle.value('toe', Metres(q));
     if (this.rack !== 0 && this.scene === 'travel') {
       // The steering turns the wheel off the table's rack-0 values: the numbers say what the lasers show.
-      axle.tablePose(q, this.rackPose);
+      axle.tablePose(Metres(q), this.rackPose);
       if (axle.solver.solve(this.rackPose, q, this.rack, 30).ok) {
-        axle.measure(this.rackPose, q, this.rack, this.rackSample);
+        axle.measure(this.rackPose, Metres(q), Metres(this.rack), this.rackSample);
         camber = this.rackSample.camber;
         toe = this.rackSample.toe;
       }
     }
-    this.$('susp-r-camber').textContent = `${signed(camber * DEG, 2)}°`;
-    this.$('susp-r-toe').textContent = `${signed(toe * DEG, 2)}°`;
-    this.$('susp-r-spring-len').textContent = t('{value} мм', { value: plain(axle.value('springLen', q) * 1000, 0) });
+    this.$('susp-r-camber').textContent = `${signed(camber * DEG_PER_RAD, 2)}°`;
+    this.$('susp-r-toe').textContent = `${signed(toe * DEG_PER_RAD, 2)}°`;
+    this.$('susp-r-spring-len').textContent = t('{value} мм', { value: plain(axle.value('springLen', Metres(q)) * 1000, 0) });
     this.$('susp-r-spring').textContent = t('{value} кН', { value: plain(this.frameData.springN / 1000, 2) });
   }
 }

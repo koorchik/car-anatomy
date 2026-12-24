@@ -22,8 +22,7 @@ import type { RouteTarget } from '../../shell/router.ts';
 import { gripChassisFor, type GripChassis } from '../../suspension/lap.ts';
 import { newWheelGrip, OVERFULL, wheelGrip, type WheelGrip, type WheelSplit } from '../../suspension/lap-wheels.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
-import { G } from '../../vehicle/constants.ts';
-import { Metres } from '../../shared/units.ts';
+import { G, Metres, MetresPerS, MetresPerS2, Seconds } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../../vehicle/track.ts';
@@ -36,11 +35,14 @@ import { attackTarget } from '../tyres/attack-target.ts';
 import {
   lapArticleHtml, lapLegendHtml, levelLine, momentLine, num, overCaption, sectorOf, timesLine, worstCaption,
 } from './lap-text.ts';
+import type { CarId } from '../../data/ids.ts';
+import type { QueryTo } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 /** The cars of the scene: the oil page's, by record id. */
 const LAP_CARS = SUMP_CARS.map((c) => ({ id: c.car!, name: c.vehicle.name, engineId: c.engineId }));
 export const DEFAULT_LAP_CAR = LAP_CARS[0]!.id;
-export const isLapCar = (id: string): boolean => LAP_CARS.some((c) => c.id === id);
+export const isLapCar = (id: string): id is CarId => LAP_CARS.some((c) => c.id === id);
 
 /** Real seconds between two writes of the numbers. */
 const WRITE_EVERY_S = 0.2;
@@ -112,7 +114,7 @@ export interface LapHost {
   slowDown(factor: number): void;
   /** The address of a target, with the visitor's context; and the scene's own keys written into the current one. */
   href(target: RouteTarget): string;
-  record(query: Record<string, string | null>): void;
+  record(query: QueryTo<'suspensions'>): void;
 }
 
 export class LapScene {
@@ -146,10 +148,13 @@ export class LapScene {
   constructor($: <T extends HTMLElement = HTMLElement>(id: string) => T, host: LapHost) {
     this.$ = $;
     this.host = host;
-    this.gc = gripChassisFor(CARS[this.car]!, TYRES[this.tyre]);
+    this.gc = gripChassisFor(CARS[this.car], TYRES[this.tyre]);
     $('susp-lap-gg').append(this.gg.element);
     $('susp-lap-map').append(this.map.element);
-    $<HTMLSelectElement>('susp-lap-car').addEventListener('change', (e) => this.choose({ car: (e.target as HTMLSelectElement).value }));
+    $<HTMLSelectElement>('susp-lap-car').addEventListener('change', (e) => {
+      const { value } = e.target as HTMLSelectElement;
+      if (isLapCar(value)) this.choose({ car: value });
+    });
     onSegment($('susp-lap-tyre'), (v) => this.choose({ tyre: v as TyreId }));
     $('susp-lap-point').addEventListener('click', () => this.setPoint(!this.point));
     $('susp-lap-go').addEventListener('click', () => this.go());
@@ -174,7 +179,7 @@ export class LapScene {
    * its tyres (t=) and a distance from the start to land on (ls=).
    */
   open(pageCar: string | null, query: Record<string, string>): void {
-    const tyre = (TRACK_TYRE_IDS as readonly string[]).includes(query.t ?? '') ? (query.t as TyreId) : undefined;
+    const tyre = oneOf(TRACK_TYRE_IDS, query.t) ?? undefined;
     const car = pageCar && isLapCar(pageCar) ? pageCar : undefined;
     const s = lapDistanceOf(query);
     if (s !== null) this.pendingS = s;
@@ -197,7 +202,7 @@ export class LapScene {
   }
 
   /** The scene's own keys of the address: the tyres, when not the car's own. */
-  addressKeys(): Record<string, string | null> {
+  addressKeys(): QueryTo<'suspensions'> {
     return { t: this.tyre === lapTyreOf(this.car) ? null : this.tyre };
   }
 
@@ -206,12 +211,12 @@ export class LapScene {
   }
 
   /** For checks in the browser console. */
-  get debug(): { car: string; tyre: TyreId; point: boolean; playing: boolean; tau: number; data: LapSceneData | null; wheels: WheelGrip } {
+  get debug(): { car: CarId; tyre: TyreId; point: boolean; playing: boolean; tau: number; data: LapSceneData | null; wheels: WheelGrip } {
     return { car: this.car, tyre: this.tyre, point: this.point, playing: this.playing, tau: this.tau, data: this.data, wheels: this.wheels };
   }
 
   /** Another car or tyre: the laps are asked for again, the place on the lap kept by its distance. */
-  choose(c: { car?: string; tyre?: TyreId }, record = true): void {
+  choose(c: { car?: CarId; tyre?: TyreId }, record = true): void {
     const car = c.car && isLapCar(c.car) ? c.car : this.car;
     // A car on its own tyres gives way to another on its own; tyres the visitor chose go with him.
     const tyre = c.tyre ?? (this.tyre === lapTyreOf(this.car) ? lapTyreOf(car) : this.tyre);
@@ -224,7 +229,7 @@ export class LapScene {
     this.car = car;
     this.tyre = tyre;
     this.data = null;
-    this.gc = gripChassisFor(CARS[car]!, TYRES[tyre]);
+    this.gc = gripChassisFor(CARS[car], TYRES[tyre]);
     if (record) this.host.record({ s: 'lap', ...this.addressKeys() });
     this.apply();
   }
@@ -288,7 +293,7 @@ export class LapScene {
   private distance(): Metres | null {
     const lap = this.lap();
     if (!lap) return null;
-    sampleLap(lap.trace, this.tau, this.sample);
+    sampleLap(lap.trace, Seconds(this.tau), this.sample);
     return this.sample.s;
   }
 
@@ -304,7 +309,7 @@ export class LapScene {
     if (!this.active) return;
     if (this.modelCar !== this.car || !this.model) {
       const keep = !!this.model;
-      const record = CARS[this.car]!;
+      const record = CARS[this.car];
       const radii = tyreRadiiM(record);
       this.model = new LapModel({
         massKg: this.gc.massKg,
@@ -378,7 +383,7 @@ export class LapScene {
     if (!lap) {
       // Waiting for the laps: the car stands on the start line, its circles at rest.
       const tr = lapTrack();
-      wheelGrip(this.gc, 0, 0, 0, G, 'grip', this.wheels);
+      wheelGrip(this.gc, MetresPerS(0), MetresPerS2(0), MetresPerS2(0), G, 'grip', this.wheels);
       f.index = 0;
       f.x = tr.x[0]!;
       f.y = tr.y[0]!;
@@ -397,8 +402,8 @@ export class LapScene {
       if (this.tau >= trace.lapTime) this.tau -= trace.lapTime;
     }
     const smp = this.sample;
-    sampleLap(trace, this.tau, smp);
-    wheelGrip(this.data!.gc, smp.v, smp.ax, smp.ay, G + smp.av, split, this.wheels);
+    sampleLap(trace, Seconds(this.tau), smp);
+    wheelGrip(this.data!.gc, smp.v, smp.ax, smp.ay, (G + smp.av) as MetresPerS2, split, this.wheels);
     f.index = smp.index;
     f.x = smp.x;
     f.y = smp.y;

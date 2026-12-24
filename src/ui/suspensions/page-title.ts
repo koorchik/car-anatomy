@@ -9,9 +9,10 @@ import type { RouteTarget } from '../../shell/router.ts';
 import type { PageAction, PageMode, TitleState } from '../../shell/title-block.ts';
 import { choicePath, escapeHtml, titleOf, type PageChoice } from './pages.ts';
 import { defaultSceneOf, pageScenesOf, sceneLabel, scenesOf, type SceneId } from './scenes.ts';
+import type { QueryTo } from '../../shell/routes.ts';
 
 /** The target of a scene of a page: the page's own scene has no `s=`; the axle the address asked for stays; `extra` adds the scene's own keys (the lap's tyres). */
-export function sceneTarget(choice: PageChoice, scene: SceneId, extra: Record<string, string | null> = {}): RouteTarget {
+export function sceneTarget(choice: PageChoice, scene: SceneId, extra: QueryTo<'suspensions'> = {}): RouteTarget<'suspensions'> {
   const s = scene === defaultSceneOf(pageScenesOf(choice.page)) ? null : scene;
   return { section: 'suspensions', page: 'catalogue', path: choicePath(choice), query: { s, ...(choice.axle ? { axle: choice.axle } : {}), ...extra } };
 }
@@ -25,7 +26,7 @@ export function sceneModes(
   shown: SceneId,
   steering: boolean,
   href: (target: RouteTarget) => string,
-  extra: (scene: SceneId) => Record<string, string | null> = () => ({}),
+  extra: (scene: SceneId) => QueryTo<'suspensions'> = () => ({}),
 ): PageMode[] {
   return scenesOf(pageScenesOf(choice.page), steering).map((scene) => ({
     key: scene,

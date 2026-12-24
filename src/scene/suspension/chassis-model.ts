@@ -11,6 +11,8 @@
 // on the body's 90 and sorts after every other model's glass.
 
 import * as THREE from 'three';
+import type { Metres } from '../../shared/units.ts';
+import { carPoint } from '../../vehicle/car.ts';
 import type { SceneModel, ViewMode } from '../model-types.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
@@ -81,7 +83,7 @@ export class ChassisModel implements SceneModel<ChassisFrame> {
       };
       this.shell = new BodyShell(car, [arch(chassis.front, 0), arch(chassis.rear, -car.body.wheelbaseM)], { lidCutouts: options.lidCutouts ?? [] });
       // The shell is built in the front-axle frame: its origin goes where carFrameToCg takes the front axle's.
-      const origin = chassis.toCg([0, 0, 0]);
+      const origin = chassis.toCg(carPoint(0 as Metres, 0 as Metres, 0 as Metres));
       this.shell.group.position.set(origin[1] * 10, origin[2] * 10, origin[0] * 10);
       this.shell.setRenderBand(BODY_BAND);
       this.group.add(this.shell.group);

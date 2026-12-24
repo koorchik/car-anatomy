@@ -11,6 +11,7 @@ import type { TyreDims } from '../../vehicle/tyre-rating.ts';
 import { TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 import { COMPARE_CARS, factorySizes, LANES, type CompareState } from './state.ts';
 import { TEMPERATURE, TREAD } from './state-code.ts';
+import type { BodyCarId } from '../../data/ids.ts';
 
 /** What stops a road's temperature from going where the visitor asked: melting snow and ice, and water that freezes. */
 export const ROAD_LIMITS: Readonly<Record<RoadSurfaceId, { min: number; max: number }>> = {
@@ -33,7 +34,7 @@ export const roadOf = ({ surface, temperature, water }: Pick<CompareState, 'surf
 /** Fitting a car's tyres takes milliseconds and depends on neither the road nor the speed: each pair is fitted once. */
 const fitted = new Map<string, GripChassis>();
 
-function chassisOn(carId: string, type: TyreId): GripChassis {
+function chassisOn(carId: BodyCarId, type: TyreId): GripChassis {
   const key = `${carId} ${type}`;
   let gc = fitted.get(key);
   if (!gc) fitted.set(key, (gc = gripChassisFor(carBodyById(carId)!, TYRES[type])));

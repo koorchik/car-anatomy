@@ -9,6 +9,7 @@
 
 import { DEMO_COUPLING } from '../drivetrain/awd-rig.ts';
 import { PTM_LAG_S } from '../drivetrain/ptm.ts';
+import { MetresPerS, Seconds } from '../shared/units.ts';
 import { editDriveline, type DrivelineSetup, type FourGrounds } from './edit-driveline.ts';
 import { ElectricFlow, type ElectricRecords } from './electric-flow.ts';
 import { ELECTRIC_STEP } from './electric-rig.ts';
@@ -21,10 +22,10 @@ export type Actuator = 'motor' | 'plates' | 'coupling';
  * part-time all-wheel-drive system». The electromagnetic coupling: an estimate, that of the coupling the site compares other
  * cars with (DEMO_COUPLING).
  */
-export const RIVAL_LAG_S: Readonly<Record<Exclude<Actuator, 'motor'>, number>> = { plates: PTM_LAG_S, coupling: DEMO_COUPLING.lagS };
+export const RIVAL_LAG_S: Readonly<Record<Exclude<Actuator, 'motor'>, Seconds>> = { plates: PTM_LAG_S, coupling: DEMO_COUPLING.lagS };
 export const ACTUATORS: readonly Actuator[] = ['motor', 'plates', 'coupling'];
 
-export const lagOf = (who: Actuator, setup: DrivelineSetup): number => (who === 'motor' ? setup.electric!.lagS : RIVAL_LAG_S[who]);
+export const lagOf = (who: Actuator, setup: DrivelineSetup): Seconds => (who === 'motor' ? setup.electric!.lagS : RIVAL_LAG_S[who]);
 
 /** The wheel that runs onto ice: rear left or front left. */
 export type IcyWheel = 2 | 0;
@@ -34,14 +35,14 @@ export const PULL = 0.5;
 /** Pulling away before the picture begins, then the time shown before the ice and after it, s. @source drivetrains/electric-scene */
 const RUN_IN_S = 0.8;
 /** @source drivetrains/electric-scene */
-export const ICE_AT_S = 0.2;
+export const ICE_AT_S = Seconds(0.2);
 /** @source drivetrains/electric-scene */
-export const END_S = 1.2;
+export const END_S = Seconds(1.2);
 /** @source drivetrains/numerics */
 const SAMPLE_STEPS = 12;
-export const SAMPLE_S = SAMPLE_STEPS * ELECTRIC_STEP;
+export const SAMPLE_S = Seconds(SAMPLE_STEPS * ELECTRIC_STEP);
 /** Faster than this over the road a wheel counts as spinning, m/s. */
-export const SPIN_MS = 1;
+export const SPIN_MS = MetresPerS(1);
 
 const DRY: FourGrounds = ['dry', 'dry', 'dry', 'dry'];
 const steps = (s: number): number => Math.round(s / ELECTRIC_STEP);
@@ -63,8 +64,8 @@ export class ElectricTimelineRun {
   }
 
   /** The clock of the picture, s; under zero while the car gathers speed. */
-  get t(): number {
-    return this.at * ELECTRIC_STEP;
+  get t(): Seconds {
+    return Seconds(this.at * ELECTRIC_STEP);
   }
 
   get ready(): boolean {
@@ -94,7 +95,7 @@ export class ElectricTimelineRun {
 
   private go(n: number): void {
     if (n <= 0) return;
-    this.flow.advance(n * ELECTRIC_STEP);
+    this.flow.advance(Seconds(n * ELECTRIC_STEP));
     this.at += n;
   }
 
@@ -153,12 +154,12 @@ export class ElectricTimelineRecorder {
 
 export interface ElectricTimelineFacts {
   /** From the ice to where the other axle has taken over, s; null when it did not within the run. */
-  readonly pickS: number | null;
+  readonly pickS: Seconds | null;
   readonly peakSlip: number;
   /** How long the icy wheel spun, s. */
-  readonly spunS: number;
+  readonly spunS: Seconds;
   /** Speed won from the ice to the end, m/s. */
-  readonly gain: number;
+  readonly gain: MetresPerS;
 }
 
 /** The axle has taken over once it has this much of what it gains with the quickest of the cars. @source drivetrains/electric-scene */
@@ -169,10 +170,10 @@ const LITTLE_NM = 100;
 const ICE_SAMPLE = Math.round(ICE_AT_S / SAMPLE_S);
 
 /** The torque at which the other axle counts as having taken over, N·m; null when it never gains anything. */
-export function takeoverNm(records: readonly ElectricTimeline[]): { before: number; level: number } | null {
+export function takeoverNm(records: readonly ElectricTimeline[]): { before: Seconds; level: number } | null {
   const before = records[0]!.pickNm[ICE_SAMPLE]!;
   const most = Math.max(...records.map(({ pickNm }) => pickNm.slice(ICE_SAMPLE).reduce((m, v) => Math.max(m, v), -Infinity)));
-  return most - before < LITTLE_NM ? null : { before, level: before + TAKEN * (most - before) };
+  return most - before < LITTLE_NM ? null : { before: Seconds(before), level: before + TAKEN * (most - before) };
 }
 
 export function electricTimelineFacts(r: ElectricTimeline, level: number | null): ElectricTimelineFacts {
@@ -184,5 +185,5 @@ export function electricTimelineFacts(r: ElectricTimeline, level: number | null)
     peakSlip = Math.max(peakSlip, r.slip[i]!);
     if (r.slip[i]! > SPIN_MS) spun++;
   }
-  return { pickS, peakSlip, spunS: spun * SAMPLE_S, gain: r.v[r.samples - 1]! - r.v[ICE_SAMPLE]! };
+  return { pickS: pickS as Seconds | null, peakSlip, spunS: Seconds(spun * SAMPLE_S), gain: MetresPerS(r.v[r.samples - 1]! - r.v[ICE_SAMPLE]!) };
 }

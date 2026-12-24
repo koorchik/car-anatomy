@@ -25,6 +25,7 @@
 // state ratios are overall; dctSpeedRatio() gives a speed's own ratio (input over its output shaft), the figure makers
 // publish. No DOM, no text: the audio thread gets the flat core, never this file.
 
+import { Degrees, KilogramSquareMetres, Millimetres, type Newtons, RAD_PER_DEG, RadPerS } from '../../shared/units.ts';
 import { WET_PACK } from '../elements.ts';
 import { centreDistance, gearGeometry, helixForCentre, shiftSumForCentre } from '../gear-geometry.ts';
 import type { Gearbox, StateInfo } from '../topology.ts';
@@ -38,8 +39,8 @@ export type DctSpeed = number | 'R';
 export interface DctPairDesc {
   teeth: [number, number];
   /** Normal module, mm. */
-  module: number;
-  faceWidth: number;
+  module: Millimetres;
+  faceWidth: Millimetres;
   /** Index into `outputs` of the shaft carrying the loose gear. */
   output: number;
   /** The input gear is this speed's (same teeth and module): a shared gear. The loose gear's shift is solved. */
@@ -57,8 +58,8 @@ export interface DctReverseDesc {
   teeth: [number, number, number];
   output: number;
   /** Module and face width of the spur pair from the reverse shaft to the reverse gear. */
-  module: number;
-  faceWidth: number;
+  module: Millimetres;
+  faceWidth: Millimetres;
   /** Profile shift of that pair's two gears, against undercut: a spur gear of fewer than 17 teeth needs some. */
   shift?: [number, number];
   /** Side of the line from the input axis to the reverse gear's output axis the reverse shaft sits on: +1 to the right. */
@@ -68,9 +69,9 @@ export interface DctReverseDesc {
 
 /** An output shaft: its direction and distance from the input axis. */
 export interface DctOutputDesc {
-  centreMm: number;
+  centreMm: Millimetres;
   /** Degrees clockwise from +Y seen from the front. */
-  deg: number;
+  deg: Degrees;
 }
 
 /** A sleeve between two loose gears on one output shaft, front to back. */
@@ -83,10 +84,10 @@ export interface DctSleeveDesc {
 
 /** One wet clutch: its plates' radii and faces, and the piston's clamp at full pressure. */
 export interface DctClutchDesc {
-  rIn: number;
-  rOut: number;
+  rIn: Millimetres;
+  rOut: Millimetres;
   faces: number;
-  clampN: number;
+  clampN: Newtons;
 }
 
 export type DctFinalDesc =
@@ -95,18 +96,18 @@ export type DctFinalDesc =
       /** One pinion per output shaft, in the order of `outputs`, all meshing one ring gear. */
       pinions: number[];
       ring: number;
-      module: number;
+      module: Millimetres;
       /** One helix for the ring and every pinion, degrees: the centre distances follow from it. */
-      helix: number;
-      faceWidth: number;
+      helix: Degrees;
+      faceWidth: Millimetres;
       /** Side of the line from output 0 to output 1 the differential sits on: +1 to the right. */
       side: 1 | -1;
     }
   | {
       kind: 'bevel';
       teeth: [number, number];
-      module: number;
-      faceWidth: number;
+      module: Millimetres;
+      faceWidth: Millimetres;
       /** Long and short addendum: the pinion's profile shift, the crown wheel's is its negative. */
       shift: number;
       /** The crown wheel's side of the pinion's axis along X. */
@@ -115,7 +116,7 @@ export type DctFinalDesc =
        * A constant pair from each output shaft to the pinion shaft: the teeth on every output shaft and on the pinion
        * shaft. Absent: the pinion sits on the only output shaft.
        */
-      transfer?: { teeth: [number, number]; module: number; helix: number; faceWidth: number; side: 1 | -1 };
+      transfer?: { teeth: [number, number]; module: Millimetres; helix: Degrees; faceWidth: Millimetres; side: 1 | -1 };
       /**
        * A four-wheel-drive car takes the torque off the output shaft ahead of this pair, for a centre differential or a
        * coupling behind the box: the spec then names the pair (GearboxSpec.finalDrive), so withoutFinalDrive (awd.ts)
@@ -127,14 +128,14 @@ export type DctFinalDesc =
 export interface DctDesc {
   id: string;
   outputs: DctOutputDesc[];
-  pressureAngle: number;
+  pressureAngle: Degrees;
   /** Hand of the input shafts' gears; their mates have the other one. */
   inputHand: 'left' | 'right';
   /** First, second, … in order. Odd speeds sit on the inner input shaft behind K1, even ones on the hollow shaft behind K2. */
   speeds: DctPairDesc[];
   reverse: DctReverseDesc;
   sleeves: DctSleeveDesc[];
-  sleeveWidth: number;
+  sleeveWidth: Millimetres;
   /** Front to back along the shafts: a speed's gear plane (a shared speed sits in the plane of the speed it shares), 'R' for the reverse pair's plane, a sleeve's id. */
   stack: Array<DctSpeed | string>;
   clutches: { odd: DctClutchDesc; even: DctClutchDesc };
@@ -151,9 +152,9 @@ const GAP = 4;
 /** @source gearboxes/layout-spacing */
 const CROWN_CLEAR = 6;
 /** A shaft as the layout keeps gears clear of it, mm [estimate]; the 3D draws them no thicker. @source gearboxes/shaft-stiffness */
-export const DCT_SHAFT_R = 13;
+export const DCT_SHAFT_R = Millimetres(13);
 /** The reverse shaft and the pinion shaft reach this far past their gears, mm [estimate]. @source gearboxes/shaft-stiffness */
-export const SHAFT_STUB = 8;
+export const SHAFT_STUB = Millimetres(8);
 /** Gear tips keep this far from gears they do not mesh with, mm. */
 const TIP_CLEAR = 1;
 
@@ -166,7 +167,6 @@ const carrierInertia = (c: DctClutchDesc): number => ringInertia(2 * c.faces, c.
 /** Wet plates in automatic transmission fluid (WET_PACK) with a Stribeck decay for oil [estimate]. @source gearboxes/stribeck */
 const WET_STRIBECK = 5;
 
-const DEG = Math.PI / 180;
 
 export const K1 = 'K1';
 export const K2 = 'K2';
@@ -213,7 +213,7 @@ export function preselected(desc: DctDesc, speed: DctSpeed, next: DctSpeed): str
 const handSign = (desc: DctDesc): number => (desc.inputHand === 'right' ? 1 : -1);
 
 /** Where an axis lies at distance d1 from p and d2 from q, on `side` of the line from p to q (+1 to the right). */
-function axisFromTwo(p: { x: number; y: number }, d1: number, q: { x: number; y: number }, d2: number, side: 1 | -1, what: string): { x: number; y: number } {
+function axisFromTwo(p: { x: number; y: number }, d1: number, q: { x: number; y: number }, d2: number, side: 1 | -1, what: string): { x: Millimetres; y: Millimetres } {
   const dx = q.x - p.x;
   const dy = q.y - p.y;
   const a = Math.hypot(dx, dy);
@@ -224,13 +224,13 @@ function axisFromTwo(p: { x: number; y: number }, d1: number, q: { x: number; y:
   const uy = dy / a;
   // Right of the direction (ux, uy), clockwise seen from the front: (uy, −ux).
   const h = side * Math.sqrt(h2);
-  return { x: p.x + t * ux + h * uy, y: p.y + t * uy - h * ux };
+  return { x: Millimetres(p.x + t * ux + h * uy), y: Millimetres(p.y + t * uy - h * ux) };
 }
 
 const synchroOf = (cones: 1 | 2 | 3 | undefined): SynchroDef => ({ ...ESTIMATED_SYNCHRO, cones: cones ?? 1 });
 
 const friction = (c: DctClutchDesc): FrictionDef => ({
-  faces: c.faces, rIn: c.rIn, rOut: c.rOut, muStatic: WET_PACK.muStatic, muKinetic: WET_PACK.muKinetic, stribeck: WET_STRIBECK, clampN: c.clampN, actuator: 'hydraulic',
+  faces: c.faces, rIn: c.rIn, rOut: c.rOut, muStatic: WET_PACK.muStatic, muKinetic: WET_PACK.muKinetic, stribeck: RadPerS(WET_STRIBECK), clampN: c.clampN, actuator: 'hydraulic',
 });
 
 /** Expands a dual-clutch description into the core's GearboxSpec. Throws on a description that cannot be built. @source gearboxes/layout-spacing */
@@ -275,12 +275,12 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
   if (!rs || rs.shares !== undefined) fail(`reverse takes the input gear of speed ${desc.reverse.shares}, which has no gear of its own`);
 
   // Axes and members.
-  const outAxis = desc.outputs.map((o) => ({ x: o.centreMm * Math.sin(o.deg * DEG), y: o.centreMm * Math.cos(o.deg * DEG) }));
-  const axes: AxisDef[] = [{ id: 'input', x: 0, y: 0 }, ...outAxis.map((p, k) => ({ id: outputMember(k), x: p.x, y: p.y }))];
+  const outAxis = desc.outputs.map((o) => ({ x: Millimetres(o.centreMm * Math.sin(o.deg * RAD_PER_DEG)), y: Millimetres(o.centreMm * Math.cos(o.deg * RAD_PER_DEG)) }));
+  const axes: AxisDef[] = [{ id: 'input', x: Millimetres(0), y: Millimetres(0) }, ...outAxis.map((p, k) => ({ id: outputMember(k), x: p.x, y: p.y }))];
   const members: MemberDef[] = [
-    { id: BASKET, axis: 'input', inertia: carrierInertia(desc.clutches.odd) + carrierInertia(desc.clutches.even) },
-    { id: ODD, axis: 'input', inertia: carrierInertia(desc.clutches.odd) },
-    { id: EVEN, axis: 'input', inertia: carrierInertia(desc.clutches.even) },
+    { id: BASKET, axis: 'input', inertia: KilogramSquareMetres(carrierInertia(desc.clutches.odd) + carrierInertia(desc.clutches.even)) },
+    { id: ODD, axis: 'input', inertia: KilogramSquareMetres(carrierInertia(desc.clutches.odd)) },
+    { id: EVEN, axis: 'input', inertia: KilogramSquareMetres(carrierInertia(desc.clutches.even)) },
     ...desc.outputs.map((_, k) => ({ id: outputMember(k), axis: outputMember(k) })),
     { id: DIFF, axis: DIFF },
   ];
@@ -315,15 +315,15 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
     f.pinions.forEach((zp, k) => {
       // The pinions have the hand of the output shafts' loose gears: they drive where those are driven, so their
       // axial forces oppose, as on a countershaft.
-      gears.push({ id: pinionId(k), member: outputMember(k), teeth: zp, module: f.module, helix: hand(-f.helix), pressureAngle: alpha, shift: 0, faceWidth: f.faceWidth, z: gz });
+      gears.push({ id: pinionId(k), member: outputMember(k), teeth: zp, module: f.module, helix: Degrees(hand(-f.helix)), pressureAngle: alpha, shift: 0, faceWidth: f.faceWidth, z: Millimetres(gz) });
       meshes.push({ a: pinionId(k), b: RING });
     });
-    gears.push({ id: RING, member: DIFF, teeth: f.ring, module: f.module, helix: hand(f.helix), pressureAngle: alpha, shift: 0, faceWidth: f.faceWidth, z: gz });
+    gears.push({ id: RING, member: DIFF, teeth: f.ring, module: f.module, helix: Degrees(hand(f.helix)), pressureAngle: alpha, shift: 0, faceWidth: f.faceWidth, z: Millimetres(gz) });
   } else {
     const cones = bevelCones(f.teeth[0], f.teeth[1]);
     const { rCrown, cone } = bevelSizes(f.module, f.teeth[0], f.teeth[1]);
     if (f.faceWidth > cone / 3) fail(`a bevel face of ${f.faceWidth} mm is wider than a third of the cone distance ${cone.toFixed(1)} mm`);
-    let pinionAxis: { x: number; y: number };
+    let pinionAxis: { x: Millimetres; y: Millimetres };
     let pinionMember: string;
     const tr = f.transfer;
     if (tr) {
@@ -340,10 +340,10 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
     const gz = place(f.faceWidth * Math.cos(cones.pinion));
     const mean = cone - f.faceWidth / 2;
     const apex = gz - mean * Math.cos(cones.pinion);
-    axes.push({ id: DIFF, x: pinionAxis.x, y: pinionAxis.y, across: apex });
+    axes.push({ id: DIFF, x: pinionAxis.x, y: pinionAxis.y, across: Millimetres(apex) });
     gears.push(
-      { id: pinionId(0), member: pinionMember, teeth: f.teeth[0], module: f.module, helix: 0, pressureAngle: alpha, shift: f.shift, faceWidth: f.faceWidth, z: gz, cone: cones.pinion / DEG },
-      { id: RING, member: DIFF, teeth: f.teeth[1], module: f.module, helix: 0, pressureAngle: alpha, shift: -f.shift, faceWidth: f.faceWidth, z: f.side * mean * Math.sin(cones.pinion), cone: cones.crown / DEG },
+      { id: pinionId(0), member: pinionMember, teeth: f.teeth[0], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: f.shift, faceWidth: f.faceWidth, z: Millimetres(gz), cone: Degrees(cones.pinion / RAD_PER_DEG) },
+      { id: RING, member: DIFF, teeth: f.teeth[1], module: f.module, helix: Degrees(0), pressureAngle: alpha, shift: -f.shift, faceWidth: f.faceWidth, z: Millimetres(f.side * mean * Math.sin(cones.pinion)), cone: Degrees(cones.crown / RAD_PER_DEG) },
     );
     // The core takes a crown wheel and pinion as an external pair (transaxle.ts: the crown on side −1). One on side +1
     // turns the other way; the pinion shaft behind a constant pair turns with the crank, so it needs that side.
@@ -353,10 +353,10 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
       z += GAP;
       const tz = place(tr.faceWidth);
       desc.outputs.forEach((_, k) => {
-        gears.push({ id: constantId(k), member: outputMember(k), teeth: tr.teeth[0], module: tr.module, helix: hand(-tr.helix), pressureAngle: alpha, shift: 0, faceWidth: tr.faceWidth, z: tz });
+        gears.push({ id: constantId(k), member: outputMember(k), teeth: tr.teeth[0], module: tr.module, helix: Degrees(hand(-tr.helix)), pressureAngle: alpha, shift: 0, faceWidth: tr.faceWidth, z: Millimetres(tz) });
         meshes.push({ a: constantId(k), b: TRANSFER });
       });
-      gears.push({ id: TRANSFER, member: PINION_SHAFT, teeth: tr.teeth[1], module: tr.module, helix: hand(tr.helix), pressureAngle: alpha, shift: 0, faceWidth: tr.faceWidth, z: tz });
+      gears.push({ id: TRANSFER, member: PINION_SHAFT, teeth: tr.teeth[1], module: tr.module, helix: Degrees(hand(tr.helix)), pressureAngle: alpha, shift: 0, faceWidth: tr.faceWidth, z: Millimetres(tz) });
     }
   }
 
@@ -381,15 +381,15 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
     let outShift = (p.shift ?? [0, 0])[1];
     if (p.shares !== undefined) {
       const a = desc.outputs[p.output]!.centreMm;
-      outShift = shiftSumForCentre(a, p.module, p.teeth[0], p.teeth[1], beta, alpha) - inShift;
+      outShift = shiftSumForCentre(a, p.module, p.teeth[0], p.teeth[1], Degrees(beta), alpha) - inShift;
       if (!Number.isFinite(outShift) || Math.abs(outShift) > 0.5) fail(`speed ${speed} shares the input gear of speed ${p.shares} but reaches output shaft ${p.output + 1} only with a shift of ${outShift.toFixed(2)}`);
     }
     const side = sideOf(speed);
     if (p.shares === undefined) {
-      gears.push({ id: inputGearId(speed), member: shaftOf(side), teeth: p.teeth[0], module: p.module, helix: hand(beta), pressureAngle: alpha, shift: inShift, faceWidth: p.faceWidth, z: zAt });
+      gears.push({ id: inputGearId(speed), member: shaftOf(side), teeth: p.teeth[0], module: p.module, helix: Degrees(hand(beta)), pressureAngle: alpha, shift: inShift, faceWidth: p.faceWidth, z: Millimetres(zAt) });
     }
     members.push({ id: looseMember(speed), axis: outputMember(p.output) });
-    gears.push({ id: outputGearId(speed), member: looseMember(speed), teeth: p.teeth[1], module: p.module, helix: hand(-beta), pressureAngle: alpha, shift: outShift, faceWidth: p.faceWidth, z: zAt });
+    gears.push({ id: outputGearId(speed), member: looseMember(speed), teeth: p.teeth[1], module: p.module, helix: Degrees(hand(-beta)), pressureAngle: alpha, shift: outShift, faceWidth: p.faceWidth, z: Millimetres(zAt) });
     meshes.push({ a: inputGearId(owner), b: outputGearId(speed) });
     elements.push({ id: elementId(speed), kind: 'synchro', a: looseMember(speed), b: outputMember(p.output), synchro: synchroOf(p.cones), actuator: sleeveOf.get(speed)!.id });
   };
@@ -398,17 +398,17 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
   const r = desc.reverse;
   const shared = desc.speeds[r.shares - 1]!;
   const betaR = helixOf.get(r.shares)!;
-  const dA = centreDistance(shared.module, shared.teeth[0], r.teeth[0], betaR, alpha, (shared.shift ?? [0, 0])[0]);
+  const dA = centreDistance(shared.module, shared.teeth[0], r.teeth[0], Degrees(betaR), alpha, (shared.shift ?? [0, 0])[0]);
   const [xB, xR] = r.shift ?? [0, 0];
-  const dB = centreDistance(r.module, r.teeth[1], r.teeth[2], 0, alpha, xB + xR);
+  const dB = centreDistance(r.module, r.teeth[1], r.teeth[2], Degrees(0), alpha, xB + xR);
   const revAxis = axisFromTwo({ x: 0, y: 0 }, dA, outAxis[r.output]!, dB, r.side, `${desc.id}: the reverse shaft`);
   axes.push({ id: REVERSE_SHAFT, ...revAxis });
   members.push({ id: REVERSE_SHAFT, axis: REVERSE_SHAFT }, { id: looseMember('R'), axis: outputMember(r.output) });
 
   const addReverse = (zAt: number) => {
     gears.push(
-      { id: REVERSE_OUT, member: REVERSE_SHAFT, teeth: r.teeth[1], module: r.module, helix: 0, pressureAngle: alpha, shift: xB, faceWidth: r.faceWidth, z: zAt },
-      { id: outputGearId('R'), member: looseMember('R'), teeth: r.teeth[2], module: r.module, helix: 0, pressureAngle: alpha, shift: xR, faceWidth: r.faceWidth, z: zAt },
+      { id: REVERSE_OUT, member: REVERSE_SHAFT, teeth: r.teeth[1], module: r.module, helix: Degrees(0), pressureAngle: alpha, shift: xB, faceWidth: r.faceWidth, z: Millimetres(zAt) },
+      { id: outputGearId('R'), member: looseMember('R'), teeth: r.teeth[2], module: r.module, helix: Degrees(0), pressureAngle: alpha, shift: xR, faceWidth: r.faceWidth, z: Millimetres(zAt) },
     );
     meshes.push({ a: REVERSE_OUT, b: outputGearId('R') });
     elements.push({ id: elementId('R'), kind: 'synchro', a: looseMember('R'), b: outputMember(r.output), synchro: synchroOf(r.cones), actuator: sleeveOf.get('R')!.id });
@@ -437,7 +437,7 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
         if (q.shares === item) addPair(j + 1, zAt);
       });
       if (item === r.shares) {
-        gears.push({ id: REVERSE_IN, member: REVERSE_SHAFT, teeth: r.teeth[0], module: shared.module, helix: hand(-betaR), pressureAngle: alpha, shift: 0, faceWidth: shared.faceWidth, z: zAt });
+        gears.push({ id: REVERSE_IN, member: REVERSE_SHAFT, teeth: r.teeth[0], module: shared.module, helix: Degrees(hand(-betaR)), pressureAngle: alpha, shift: 0, faceWidth: shared.faceWidth, z: Millimetres(zAt) });
         meshes.push({ a: inputGearId(r.shares), b: REVERSE_IN });
       }
       continue;
@@ -448,7 +448,7 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
     const middle = place(desc.sleeveWidth);
     z += CONE;
     sleeves.push({
-      id: s!.id, z: middle, width: desc.sleeveWidth, gap: CONE, shaft: outputMember(s!.output),
+      id: s!.id, z: Millimetres(middle), width: desc.sleeveWidth, gap: Millimetres(CONE), shaft: outputMember(s!.output),
       front: s!.front === null ? null : elementId(s!.front), back: s!.back === null ? null : elementId(s!.back),
     });
   }
@@ -477,7 +477,7 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
   // Gears of one plane on different axes clear each other unless they mesh, and clear the other shafts.
   const axisById = new Map(axes.map((ax) => [ax.id, ax]));
   const axisOf = (g: GearDef) => axisById.get(axisOfMember(members, g.member))!;
-  const tipOf = (g: GearDef) => gearGeometry({ teeth: g.teeth, module: g.module, helix: Math.abs(g.helix), pressureAngle: g.pressureAngle, shift: g.shift, faceWidth: g.faceWidth }).ra;
+  const tipOf = (g: GearDef) => gearGeometry({ teeth: g.teeth, module: g.module, helix: Degrees(Math.abs(g.helix)), pressureAngle: g.pressureAngle, shift: g.shift, faceWidth: g.faceWidth }).ra;
   const meshSet = new Set(meshes.map((m) => `${m.a}|${m.b}`));
   const cylindrical = gears.filter((g) => g.cone === undefined);
   // The reverse shaft and the pinion shaft stand only as long as their gears; the others run the whole case.
@@ -510,7 +510,7 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
   const evenBack = Math.max(FRONT_WALL, ...gears.filter((g) => g.member === EVEN).map((g) => g.z + g.faceWidth / 2));
   const set = (id: string, inertia: number) => {
     const m = members.find((x) => x.id === id)!;
-    m.inertia = (m.inertia ?? 0) + inertia;
+    m.inertia = KilogramSquareMetres((m.inertia ?? 0) + inertia);
   };
   set(ODD, ringInertia(z + 150, 0, DCT_SHAFT_R - 4));
   set(EVEN, ringInertia(evenBack + 120, DCT_SHAFT_R - 3, DCT_SHAFT_R + 3));
@@ -581,19 +581,19 @@ export function dctReverseRatio(desc: DctDesc): number {
  * A clutch plate with its steel partner along the shaft, mm per friction face [estimate]; the 3D draws the packs so.
  * @source gearboxes/layout-spacing
  */
-export const DCT_FACE_MM = 2.4;
+export const DCT_FACE_MM = Millimetres(2.4);
 /** The case's back wall behind the last gear or sleeve, mm [estimate]. @source gearboxes/layout-spacing */
-export const DCT_WALL = 10;
+export const DCT_WALL = Millimetres(10);
 
 /** Where the parts of a dual-clutch box stand that the car needs (gearbox frame, mm: z behind the front face). */
 export interface DctLayoutFrame {
   /** The clutch packs' front and back faces along the input, z: in front of the case. */
-  packFront: number;
-  packBack: number;
+  packFront: Millimetres;
+  packBack: Millimetres;
   /** The bellhousing's engine face, z: the plane where the engine's block ends, on the input axis. */
-  bellhousing: number;
+  bellhousing: Millimetres;
   /** The case's back face, z. */
-  back: number;
+  back: Millimetres;
   /** The differential's case, as the 3D draws it. */
   diff: Pick<DiffPlace, 'axis' | 'centre' | 'halfLength' | 'radius'>;
   /** Inner joint centres of the default stubs, first on the negative side of the case's axis, then the positive one. */
@@ -629,14 +629,14 @@ export function dctFrame(spec: GearboxSpec): DctLayoutFrame {
     // The crown wheel sits on the side its face does (MeshDef ring z: side · mean cone · sin of the pinion's cone).
     const side = Math.sign(ring.z) || 1;
     const c: GearboxPoint = [axis.x + side * 0.35 * ((ring.module * pinion.teeth) / 2), axis.y, axis.across];
-    diff = { axis: 'x', centre: c, halfLength, radius };
+    diff = { axis: 'x', centre: c, halfLength: Millimetres(halfLength), radius: Millimetres(radius) };
     stubs = [[c[0] - reach, c[1], c[2]], [c[0] + reach, c[1], c[2]]];
   } else {
     const c: GearboxPoint = [axis.x, axis.y, ring.z];
-    diff = { axis: 'z', centre: c, halfLength, radius };
+    diff = { axis: 'z', centre: c, halfLength: Millimetres(halfLength), radius: Millimetres(radius) };
     stubs = [[c[0], c[1], c[2] - reach], [c[0], c[1], c[2] + reach]];
   }
   const crownTip = 2 * radius + ring.module * (1 + ring.shift);
   const underPacks = spec.finalDrive ? diff.centre[2] - crownTip - TRANSAXLE_LAYOUT.margin - TRANSAXLE_LAYOUT.flywheelDepthMm : 0;
-  return { packFront, packBack, bellhousing: Math.min(packFront - 22, underPacks), back, diff, stubs };
+  return { packFront: Millimetres(packFront), packBack: Millimetres(packBack), bellhousing: Millimetres(Math.min(packFront - 22, underPacks)), back: Millimetres(back), diff, stubs };
 }

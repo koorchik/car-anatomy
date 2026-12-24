@@ -6,13 +6,14 @@
 // and t(): the shell's registry loads it.
 
 import { t } from '../i18n/t.ts';
+import type { BodyCarId, CatalogueEngineId } from './ids.ts';
 
 /** The suspension pages, in the order of the catalogue. The shell's registry takes them from here: a link from another
  *  section may lead to these and no others. */
 export const SUSPENSION_PAGE_IDS = ['macpherson', 'double-wishbone', 'multilink', 'trailing-arm', 'semi-trailing', 'swing-axle', 'twist-beam', 'live-axle', 'de-dion', 'pushrod'] as const;
 export type SuspensionPageId = (typeof SUSPENSION_PAGE_IDS)[number];
 
-export interface SuspensionCarLink {
+interface CarLine {
   page: SuspensionPageId;
   /** Shared car id: the address is #/suspensions/<page>/<car>. */
   car: string;
@@ -26,10 +27,10 @@ export interface SuspensionCarLink {
    */
   both?: true;
   /** The car's engine on this site (page/variant), or null when the catalogue does not have it. */
-  engine: string | null;
+  engine: CatalogueEngineId | null;
 }
 
-export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
+const LINES = [
   { page: 'macpherson', car: 'civic-type-r-fk8', name: 'Honda Civic Type R (FK8)', years: '2017–2021', end: 'F', engine: 'i4/civic-type-r-k20c1' },
   { page: 'macpherson', car: 'porsche-718-cayman-gt4', name: 'Porsche 718 Cayman GT4 (982)', years: '2020–2024', end: 'R', both: true, engine: 'b6/porsche-718-gt4-4-0-pdk' },
   { page: 'double-wishbone', car: 'mazda-mx5-nd', name: 'Mazda MX-5 (ND)', years: '2015–', end: 'F', engine: null },
@@ -54,7 +55,14 @@ export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = [
   { page: 'de-dion', car: 'alfa-romeo-75', name: 'Alfa Romeo 75', years: '1985–1992', end: 'R', engine: null },
   { page: 'de-dion', car: 'smart-fortwo-451', name: 'Smart Fortwo (451)', years: '2006–2014', end: 'R', engine: null },
   { page: 'pushrod', car: 'formula-1-2022', name: 'Formula 1', years: '2022–2025', end: 'F', both: true, engine: null },
-];
+] as const satisfies readonly CarLine[];
+
+/** A car of the suspension pages; not every one has a record in cars.ts (isCarId). */
+export type SuspensionCarId = BodyCarId | (typeof LINES)[number]['car'];
+export interface SuspensionCarLink extends CarLine {
+  car: SuspensionCarId;
+}
+export const SUSPENSION_CAR_LINKS: readonly SuspensionCarLink[] = LINES;
 
 /** The link line of a car on a page, or undefined. */
 export const suspensionCarLink = (page: string, car: string): SuspensionCarLink | undefined =>

@@ -2,7 +2,7 @@
 // with nothing left over, and every force and moment on the knuckle balances.
 
 import { describe, expect, it } from 'vitest';
-import { G } from '../src/suspension/forces.ts';
+import { G } from '../src/shared/units.ts';
 import { KnuckleStatics } from '../src/suspension/knuckle-statics.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { jtektCorner, macphersonJtekt } from '../src/suspension/templates/macpherson.ts';
@@ -22,8 +22,8 @@ function atRest(): { statics: KnuckleStatics; applied: Array<{ p: number[]; f: n
   const s = r.atRest;
   const lower = [0, 0, 0];
   axle.knucklePoint(pose, strut.lower, lower);
-  const len = Math.hypot(top[0] - lower[0], top[1] - lower[1], top[2] - lower[2]);
-  const down = [(lower[0] - top[0]) / len, (lower[1] - top[1]) / len, (lower[2] - top[2]) / len];
+  const len = Math.hypot(top[0]! - lower[0]!, top[1]! - lower[1]!, top[2]! - lower[2]!);
+  const down = [(lower[0]! - top[0]!) / len, (lower[1]! - top[1]!) / len, (lower[2]! - top[2]!) / len];
   const strutN = r.spring.staticN;
   const applied = [
     { p: [s.contactX, s.contactY, s.contactZ], f: [0, 0, (r.sprungKg + r.unsprungKg) * G] },
@@ -49,7 +49,7 @@ describe('knuckle statics', () => {
   it('balances every force and moment on the knuckle', () => {
     const { statics, applied, pose } = atRest();
     const solver = statics.solver;
-    const W = [spec.wheelCentre[0] + pose[0], spec.wheelCentre[1] + pose[1], spec.wheelCentre[2] + pose[2]];
+    const W = [spec.wheelCentre[0] + pose[0]!, spec.wheelCentre[1] + pose[1]!, spec.wheelCentre[2] + pose[2]!];
     const forces = [...applied];
     const wb = spec.linkage.wishbones[0]!;
     const ball = [0, 0, 0];
@@ -67,12 +67,12 @@ describe('knuckle statics', () => {
     const sum = [0, 0, 0, 0, 0, 0];
     for (const { p, f } of forces) {
       const a = [p[0]! - W[0]!, p[1]! - W[1]!, p[2]! - W[2]!];
-      sum[0] += f[0]!;
-      sum[1] += f[1]!;
-      sum[2] += f[2]!;
-      sum[3] += a[1]! * f[2]! - a[2]! * f[1]!;
-      sum[4] += a[2]! * f[0]! - a[0]! * f[2]!;
-      sum[5] += a[0]! * f[1]! - a[1]! * f[0]!;
+      sum[0]! += f[0]!;
+      sum[1]! += f[1]!;
+      sum[2]! += f[2]!;
+      sum[3]! += a[1]! * f[2]! - a[2]! * f[1]!;
+      sum[4]! += a[2]! * f[0]! - a[0]! * f[2]!;
+      sum[5]! += a[0]! * f[1]! - a[1]! * f[0]!;
     }
     for (const v of sum) expect(Math.abs(v)).toBeLessThan(1e-6);
   });

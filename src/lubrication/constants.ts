@@ -76,7 +76,7 @@ export const HEAD_TAU_S = Seconds(3);
 /** @source lubrication/oil-in-circulation */
 export const HEAD_TAU_SCAVENGED_S = Seconds(0.5);
 /** Most a head holds before oil overflows down other paths: 0.15 L per litre of its share plus 0.2 L (estimate). @source lubrication/oil-in-circulation */
-export const headCapacityL = (displacement: Litres, heads: number): Litres => Litres((0.15 * displacement) / heads + 0.2);
+export const headCapacityL = (displacement: Litres, heads: number): Litres => ((0.15 * displacement) / heads + 0.2) as Litres;
 
 // What the pump draws (src/lubrication/run.ts).
 /** The pump draws clean oil once the surface stands this far over the screen's bell. @source lubrication/pickup-share */

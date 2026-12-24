@@ -3,8 +3,14 @@
 //
 // Sources and the status of each relation are listed in docs/engine-designer-model.md.
 
-import { DEG, liftWindow } from '../engine/kinematics.ts';
+import { liftWindow } from '../engine/kinematics.ts';
 import { mixingHaste, smokeLimit } from '../shared/diesel-mixing.ts';
+import {
+  type BarAbsolute, type BarDifference, type BarGauge, type Celsius, CrankDegrees, type CrankNm, type CrankRpm, type CubicMetres, type GramsPerKwh,
+  HP_PER_KW, KelvinAbsolute, type KgPerS, type Kilograms, type KilogramSquareMetres, Kilowatts, type Litres, type LitresPerHour, type MegajoulesPerKg,
+  type Megapascals, type Metres, MetresPerS, type MetresPerS2, type MetricHp, type Millimetres, type Milliseconds, type Pascals, RAD_PER_DEG,
+  type Seconds,
+} from '../shared/units.ts';
 import {
   displacementL,
   effectiveOpen,
@@ -38,7 +44,7 @@ import {
 /** @source combustion/outside-air */
 const P_ATM = 101.3e3; // Pa
 /** @source combustion/outside-air */
-export const T_ATM = 298; // K, also the outside air of the systems layers
+export const T_ATM = KelvinAbsolute(298); // K, also the outside air of the systems layers
 /** @source engines/gas-at-room */
 const R_AIR = 287;
 /** @source engines/gas-at-room */
@@ -71,9 +77,9 @@ const warmed = (from: number, heat: number): number => {
 /** Share of the heat left in the gas that is still there in the manifold: the port and dissociation keep the rest. @source engines/wall-heat */
 const EXHAUST_KEPT = 0.95;
 /** Temperature at the exhaust valve of the gas RpmPoint.egtC tells in the manifold, K: the cylinder model's place to look. @source engines/exhaust-at-valve */
-export const valveExhaustK = (egtC: number, intakeK: number): number => {
+export const valveExhaustK = (egtC: Celsius, intakeK: KelvinAbsolute): KelvinAbsolute => {
   const t = egtC + 273;
-  return warmed(intakeK, ((CP_BASE + CP_SLOPE * t) * (t - intakeK)) / EXHAUST_KEPT);
+  return warmed(intakeK, ((CP_BASE + CP_SLOPE * t) * (t - intakeK)) / EXHAUST_KEPT) as KelvinAbsolute;
 };
 /** Hotter gas earlier in the stroke gives the walls more heat, later ignition less, per degree [fitted to the exhaust of the cylinder model: 130 to 190 K hotter at 20° late]. @source engines/wall-heat */
 const SPARK_WALL = 0.012;
@@ -100,8 +106,6 @@ const TURBINE_MOST_FLOW = 2.6;
 const PULSE_GAIN = 0.8;
 /** Exhaust flow at which a turbine sized for one horsepower works at its rated point, kg/s. @source engines/turbine */
 const TURBINE_KGS_PER_HP = 0.0005;
-/** @source engines/units */
-const HP_PER_KW = 1.35962;
 // Residual gas and dilution. Structure after Fox, Cheng and Heywood (SAE 931025), constants mine.
 /** @source engines/residual-gas */
 const BACKFLOW_CD = 0.6; // discharge coefficient of the overlap opening, as of a plain orifice
@@ -119,34 +123,34 @@ const RELIEF_GAP = 1.5;
  * phase never earns that warning. Interpolation between the schedule speeds may add a little.
  * @source engines/retard-bounds
  */
-export const KNOCK_MARGIN = 10;
+export const KNOCK_MARGIN = CrankDegrees(10);
 /** Heat lost by the gas trapped in a resting cylinder each time it is squeezed, bar of mean pressure. @source engines/gas-spring */
 const GAS_SPRING_BAR = 0.1;
 
 export interface ValveEvents {
   /** All in crank degrees after firing TDC, as kinematics uses them. */
-  exhaustOpen: number;
-  exhaustClose: number;
-  intakeOpen: number;
-  intakeClose: number;
+  exhaustOpen: CrankDegrees;
+  exhaustClose: CrankDegrees;
+  intakeOpen: CrankDegrees;
+  intakeClose: CrankDegrees;
   /** Intake closing after bottom dead centre. */
-  ivcAbdc: number;
+  ivcAbdc: CrankDegrees;
   /** Exhaust opening before bottom dead centre. */
-  evoBbdc: number;
-  overlap: number;
+  evoBbdc: CrankDegrees;
+  overlap: CrankDegrees;
 }
 
 /** What the cams do at one moment: events in crank degrees after firing TDC, and lifts in mm. */
 export interface CamState {
   events: ValveEvents;
-  intakeLift: number;
-  exhaustLift: number;
+  intakeLift: Millimetres;
+  exhaustLift: Millimetres;
   /** The intake valve sets the load, so its small opening throttles the flow as a butterfly would. */
   throttling?: boolean;
 }
 
 /** Share of fuel energy that reaches the shaft. BSFC in g/kWh, heating value in MJ/kg; 1 kWh is 3.6 MJ. */
-export const brakeEfficiency = (bsfc: number, lhv: number): number => 3600 / (bsfc * lhv);
+export const brakeEfficiency = (bsfc: GramsPerKwh, lhv: MegajoulesPerKg): number => 3600 / (bsfc * lhv);
 
 /** @source engines/valve-events */
 export function valveEvents(d: Design): ValveEvents {
@@ -158,51 +162,51 @@ export function valveEvents(d: Design): ValveEvents {
   const exhaustOpenBbdc = exhaustCentre + d.exhaustDuration / 2 - 180;
   const exhaustCloseAtdc = d.exhaustDuration / 2 - exhaustCentre;
   return {
-    exhaustOpen: 180 - exhaustOpenBbdc,
-    exhaustClose: 360 + exhaustCloseAtdc,
-    intakeOpen: 360 - intakeOpenBtdc,
-    intakeClose: 540 + intakeCloseAbdc,
-    ivcAbdc: intakeCloseAbdc,
-    evoBbdc: exhaustOpenBbdc,
-    overlap: intakeOpenBtdc + exhaustCloseAtdc,
+    exhaustOpen: (180 - exhaustOpenBbdc) as CrankDegrees,
+    exhaustClose: (360 + exhaustCloseAtdc) as CrankDegrees,
+    intakeOpen: (360 - intakeOpenBtdc) as CrankDegrees,
+    intakeClose: (540 + intakeCloseAbdc) as CrankDegrees,
+    ivcAbdc: intakeCloseAbdc as CrankDegrees,
+    evoBbdc: exhaustOpenBbdc as CrankDegrees,
+    overlap: (intakeOpenBtdc + exhaustCloseAtdc) as CrankDegrees,
   };
 }
 
 export interface RpmPoint {
-  rpm: number;
-  torqueNm: number;
-  powerKw: number;
-  powerHp: number;
-  bmepBar: number;
+  rpm: CrankRpm;
+  torqueNm: CrankNm;
+  powerKw: Kilowatts;
+  powerHp: MetricHp;
+  bmepBar: BarDifference;
   /** Air trapped relative to what fills the displacement at outside air density. */
   fillRatio: number;
   /** Relative to the manifold's own density, the classic volumetric efficiency. */
   volumetricEfficiency: number;
   /** Manifold pressure above atmospheric. */
-  boostBar: number;
+  boostBar: BarGauge;
   /** Air behind the charger and its cooler, K, before the fuel cools it; the outside's without a charger. */
-  chargeAirK: number;
+  chargeAirK: KelvinAbsolute;
   /** Exhaust pressure above atmospheric, seen by the cylinder. */
-  backpressureBar: number;
+  backpressureBar: BarGauge;
   /** The part of it caused by the pipe, catalyst and muffler. */
-  pipeBackBar: number;
+  pipeBackBar: BarDifference;
   /** Air speed in the intake runner, as a Mach number. */
   runnerMach: number;
-  bsfc: number;
-  fuelLh: number;
-  fuelKgs: number;
-  egtC: number;
-  pistonSpeed: number;
-  peakPressureBar: number;
+  bsfc: GramsPerKwh;
+  fuelLh: LitresPerHour;
+  fuelKgs: KgPerS;
+  egtC: Celsius;
+  pistonSpeed: MetresPerS;
+  peakPressureBar: BarAbsolute;
   /** Degrees the ignition computer had to retard. */
-  knockRetard: number;
+  knockRetard: CrankDegrees;
   /** Share of the charge that is exhaust left over from the last cycle. */
   residual: number;
   /** Mean pressure spent pumping the gas in and out, bar. */
-  pumpingBar: number;
+  pumpingBar: BarDifference;
   /** Phasers, crank degrees later than park. */
-  intakeShift: number;
-  exhaustShift: number;
+  intakeShift: CrankDegrees;
+  exhaustShift: CrankDegrees;
   highCam: boolean;
   /** Above 1: still knocking with retard exhausted. */
   knockSeverity: number;
@@ -223,9 +227,9 @@ export interface EnergyBalance {
 /** What turns an engine with no fuel, as the Willans line for part load needs it. */
 export interface Motoring {
   /** Friction with no load, accessories, and pumping out of an empty manifold, N·m, on the points' speeds. */
-  interceptNm: number[];
+  interceptNm: CrankNm[];
   /** Pumping torque that one atmosphere in the manifold gives back, N·m. */
-  atmosphereNm: number;
+  atmosphereNm: CrankNm;
 }
 
 export interface Performance {
@@ -236,43 +240,43 @@ export interface Performance {
   peakPower: RpmPoint;
   peakTorque: RpmPoint;
   bestBsfc: RpmPoint;
-  displacementL: number;
+  displacementL: Litres;
   /** What an ordinary car needs at a steady 100 km/h, CRUISE_KW at the crank. */
   cruise: CruiseState;
-  massKg: number;
+  massKg: Kilograms;
   /** Reciprocating mass of one cylinder, kg. */
-  reciprocatingKg: number;
-  inertia: number;
-  idleRpm: number;
+  reciprocatingKg: Kilograms;
+  inertia: KilogramSquareMetres;
+  idleRpm: CrankRpm;
   /** Highest speed the engine can actually pull to, free-revving. */
-  topRpm: number;
+  topRpm: CrankRpm;
   /** What the crank-speed simulation treats as redline: topRpm, kept above idle. */
-  redlineRpm: number;
-  revTimeS: number;
+  redlineRpm: CrankRpm;
+  revTimeS: Seconds;
   /** Valve spring starts to lose control of the valve. */
-  floatRpm: number;
+  floatRpm: CrankRpm;
   /** The least speed at which speed alone breaks the engine: rod, piston or rotor. */
-  failureRpm: number;
+  failureRpm: CrankRpm;
   /** The rod's own, whatever the piston does before it. */
-  rodFailureRpm: number;
+  rodFailureRpm: CrankRpm;
   /** Peak piston acceleration at the rev limit, m/s2. */
-  pistonAccel: number;
-  rodStressMpa: number;
+  pistonAccel: MetresPerS2;
+  rodStressMpa: Megapascals;
   /** Least piston-to-valve distance through the cycle, mm. Negative means they hit. */
-  valveClearance: number;
-  intakeTuneRpm: number;
-  exhaustTuneRpm: number;
+  valveClearance: Millimetres;
+  intakeTuneRpm: CrankRpm;
+  exhaustTuneRpm: CrankRpm;
   events: ValveEvents;
   /** 0 silky to 1 lumpy. */
   roughness: number;
   /** Normalised net torque per normalised speed, for the crank-speed simulation. */
   torqueTable: number[];
   /** Compression temperature at the end of a cold-start stroke, K. */
-  coldCompressionK: number;
+  coldCompressionK: KelvinAbsolute;
   catches: boolean;
   /** Seconds for a turbo to come up to speed. */
-  boostLagS: number;
-  firingIntervals: number[];
+  boostLagS: Seconds;
+  firingIntervals: CrankDegrees[];
   firingOrder: number[];
   /** Variable valve gear. Null without any. */
   valvetrain: ValvetrainPerformance | null;
@@ -285,42 +289,42 @@ export interface Performance {
  * site's road cars (420 in the Prius, 670 in the Z06), over 0.93 of the driveline.
  * @source engines/cruise
  */
-export const CRUISE_KW = 17;
+export const CRUISE_KW = Kilowatts(17);
 
 export interface CruiseState {
   /** Speed it is held at: 2500 rpm, or as much more as the engine needs to make the power. */
-  rpm: number;
-  fuelLh: number;
-  bsfc: number;
+  rpm: CrankRpm;
+  fuelLh: LitresPerHour;
+  bsfc: GramsPerKwh;
   efficiency: number;
   reachable: boolean;
   /** Phasers, crank degrees later than park. */
-  intakeShift: number;
-  exhaustShift: number;
+  intakeShift: CrankDegrees;
+  exhaustShift: CrankDegrees;
   /** Cylinders firing. */
   activeCylinders: number;
   /** Intake valve lift, mm. */
-  liftMm: number;
-  pumpingBar: number;
+  liftMm: Millimetres;
+  pumpingBar: BarDifference;
   residual: number;
 }
 
 export interface ValvetrainPerformance {
   /** Full-load schedule nodes. */
-  nodeRpm: number[];
-  wotIntake: number[];
-  wotExhaust: number[];
+  nodeRpm: CrankRpm[];
+  wotIntake: CrankDegrees[];
+  wotExhaust: CrankDegrees[];
   /** Torque at the nodes on each cam with its own best phase. Equal arrays without switching. */
-  lowTorque: number[];
-  highTorque: number[];
+  lowTorque: CrankNm[];
+  highTorque: CrankNm[];
   /** Charge trapped on the high cam over the low one at the nodes. */
   highGain: number[];
   /** Lowest speed above which the high cam is never worse. Null when it is never better. */
-  crossoverRpm: number | null;
+  crossoverRpm: CrankRpm | null;
   /** Torque given away between the switch and the crossover, N·m. */
-  switchDeficitNm: number;
+  switchDeficitNm: CrankNm;
   /** Depth of the valve reliefs the phasers need, mm. */
-  reliefMm: number;
+  reliefMm: Millimetres;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -346,14 +350,14 @@ export function chargerEfficiency(machine: ChargerMachine, pressureRatio: number
 }
 
 /** Air temperature after a compressor of this isentropic efficiency, K. The systems layers show the same figure. */
-export const compressorOutletK = (pressureRatio: number, efficiency: number): number => T_ATM * (1 + (pressureRatio ** COMPRESSOR_EXP - 1) / efficiency);
+export const compressorOutletK = (pressureRatio: number, efficiency: number): KelvinAbsolute => (T_ATM * (1 + (pressureRatio ** COMPRESSOR_EXP - 1) / efficiency)) as KelvinAbsolute;
 
 /**
  * Pressure ratio of a belt-driven supercharger at full throttle. The drive ratio is fixed by the pulleys, not by the
  * rev limit: sized for a mean piston speed of 17 m/s. A Roots blower is full early, a centrifugal one goes with speed squared.
  * @source engines/compressor
  */
-export const superchargerRatio = (kind: 'roots' | 'centrifugal', boostBar: number, rpm: number, strokeM: number): number => {
+export const superchargerRatio = (kind: 'roots' | 'centrifugal', boostBar: BarGauge, rpm: CrankRpm, strokeM: Metres): number => {
   const speedShare = (rpm * 2 * strokeM) / 60 / 17;
   return 1 + boostBar * (kind === 'roots' ? clamp(speedShare / 0.28, 0, 1) : clamp(speedShare, 0, 1) ** 2);
 };
@@ -385,19 +389,19 @@ const tuneBump = (n: number, centre: number, width: number): number => {
 };
 
 /** @source engines/pipe-tuning */
-export const intakeTuneRpm = (d: Design): number => {
+export const intakeTuneRpm = (d: Design): CrankRpm => {
   // Runner tuning: the suction wave returns as the valve is about to close. Heuristic, see the model notes.
   const closedDeg = 480;
   const a = 345;
   const effective = (d.runnerLength + d.runnerDia * 0.5) / 1000;
-  return (closedDeg * a) / (96 * effective);
+  return ((closedDeg * a) / (96 * effective)) as CrankRpm;
 };
 
 /** @source engines/pipe-tuning */
-export const exhaustTuneRpm = (d: Design, events: ValveEvents): number => {
+export const exhaustTuneRpm = (d: Design, events: ValveEvents): CrankRpm => {
   // Primary-pipe tuning after A. Graham Bell: L[in] = 850 ED / N - 3, with ED = 180 + EVO BBDC.
   const lengthIn = d.headerLength / 25.4;
-  return (850 * (180 + events.evoBbdc)) / (lengthIn + 3);
+  return ((850 * (180 + events.evoBbdc)) / (lengthIn + 3)) as CrankRpm;
 };
 
 /** Piston with its pin and rings, kg. Scales with the cube of the bore. @source engines/moving-masses */
@@ -407,8 +411,8 @@ const pistonMass = (d: Design): number => 0.55e-6 * d.bore ** 3 * { cast: 1.08, 
 const rodMass = (d: Design): number => 5.35e-7 * d.rodLength * d.bore ** 2 * { steel: 1, titanium: 0.62 }[d.rodMaterial];
 
 /** Peak inertia mass, kg: the piston and the third of the rod that moves with it. */
-export function reciprocatingMass(d: Design): number {
-  return pistonMass(d) + rodMass(d) / 3;
+export function reciprocatingMass(d: Design): Kilograms {
+  return (pistonMass(d) + rodMass(d) / 3) as Kilograms;
 }
 
 /**
@@ -416,14 +420,14 @@ export function reciprocatingMass(d: Design): number {
  * a steel cylinder of the size the 3D model draws. Webs are left out. An estimate, used by the balance arrows.
  * @source engines/moving-masses
  */
-export function rotatingMass(d: Design): number {
+export function rotatingMass(d: Design): Kilograms {
   const bore = d.bore / 1000;
   const pin = 7850 * (Math.PI / 4) * (0.44 * bore) ** 2 * (0.28 * bore);
-  return (rodMass(d) * 2) / 3 + pin;
+  return ((rodMass(d) * 2) / 3 + pin) as Kilograms;
 }
 
 /** One rotor with its bearing, kg, scaled from the 13B's 4.5 kg. @source engines/moving-masses */
-export const rotorMass = (d: Design): number => 4.5 * (d.rotorWidth / 80) * (d.rotorR / 105) ** 2;
+export const rotorMass = (d: Design): Kilograms => (4.5 * (d.rotorWidth / 80) * (d.rotorR / 105) ** 2) as Kilograms;
 
 /** @source engines/piston-inertia */
 const pistonAccelAt = (d: Design, rpm: number): number => {
@@ -447,7 +451,7 @@ const rodStressAt = (d: Design, rpm: number): number => {
 const rodFailStress = (d: Design): number => ({ steel: 235, titanium: 250 })[d.rodMaterial] * (d.pistonMaterial === 'cast' ? 0.735 : 1);
 
 /** Mean piston speed at which rings and oil film give up, m/s. Racing engines stay near 25. @source engines/piston-speed */
-export const PISTON_SPEED_LIMIT = 30;
+export const PISTON_SPEED_LIMIT = MetresPerS(30);
 
 /** @source engines/rod-strength */
 const rodFailureRpm = (d: Design): number => {
@@ -463,7 +467,7 @@ const failureRpm = (d: Design): number => (isRotary(d) ? rodFailureRpm(d) : Math
 const floatRpm = (d: Design): number => {
   if (isRotary(d)) return Infinity;
   const train = { dohc: 0.1, sohc: 0.13, ohv: 0.17 }[d.valvetrain] * (d.intakeValve / 34);
-  const halfSpan = (d.intakeDuration / 4) * DEG;
+  const halfSpan = (d.intakeDuration / 4) * RAD_PER_DEG;
   // Real cams are asymmetric: the deceleration the spring must follow is well under the symmetric peak.
   const shape = (((Math.PI / halfSpan) ** 2 * (d.lift / 1000)) / 2) * 0.4;
   // F = m a, with cam angular speed half of the crank's.
@@ -472,10 +476,10 @@ const floatRpm = (d: Design): number => {
 };
 
 /** How far past the speed at which its fuel still burns in time a diesel is turned: 0 up to it, 1 at twice it. */
-export const dieselHaste = (d: Design, rpm: number): number => (FUELS[d.fuel].diesel ? mixingHaste(rpm, d.bore) : 0);
+export const dieselHaste = (d: Design, rpm: CrankRpm): number => (FUELS[d.fuel].diesel ? mixingHaste(rpm, d.bore) : 0);
 
 /** Lambda under which a diesel smokes at this speed. */
-export const smokeLambda = (d: Design, rpm: number): number => smokeLimit(dieselHaste(d, rpm));
+export const smokeLambda = (d: Design, rpm: CrankRpm): number => smokeLimit(dieselHaste(d, rpm));
 
 /** Share of the work kept when the end of a diesel's burn falls late into the expansion [estimate]. @source engines/diesel-late-burn */
 export const lateBurn = (haste: number): number => 1 - 0.55 * (1 - Math.exp(-1.1 * haste ** 1.4));
@@ -504,29 +508,29 @@ export interface OperatingPoint {
 }
 
 /** Turbine inlet pressure from Stodola's ellipse law: p3^2 - p4^2 grows with flow^2 and with T3. @source engines/turbine */
-export const turbineInletPressure = (p4: number, flow: number, t3: number): number => Math.hypot(p4, P_ATM * 1.96 * flow * Math.sqrt(t3 / 1150));
+export const turbineInletPressure = (p4: Pascals, flow: number, t3: KelvinAbsolute): Pascals => Math.hypot(p4, P_ATM * 1.96 * flow * Math.sqrt(t3 / 1150)) as Pascals;
 
 /** Below this end-of-compression temperature on a cold start, diesel fuel won't light by itself, glow plugs or not. @source engines/diesel-cold-start */
-export const COLD_IGNITION_K = 600;
+export const COLD_IGNITION_K = KelvinAbsolute(600);
 
 /** @source engines/model-run */
 export class Model {
   readonly d: Design;
   readonly fuel: (typeof FUELS)[keyof typeof FUELS];
-  readonly vdM3: number;
+  readonly vdM3: CubicMetres;
   readonly events: ValveEvents;
-  readonly floatAt: number;
-  readonly intakeTune: number;
-  readonly exhaustTune: number;
+  readonly floatAt: CrankRpm;
+  readonly intakeTune: CrankRpm;
+  readonly exhaustTune: CrankRpm;
   readonly baseCam: CamState;
 
   constructor(d: Design) {
     this.d = d;
     this.fuel = FUELS[d.fuel];
     // A rotor chamber fires once per shaft turn, not per two, so in four-stroke terms it counts double.
-    this.vdM3 = ((isRotary(d) ? 2 : 1) * sweptPerChamber(d) * d.cylinders) / 1e9;
+    this.vdM3 = (((isRotary(d) ? 2 : 1) * sweptPerChamber(d) * d.cylinders) / 1e9) as CubicMetres;
     this.events = valveEvents(d);
-    this.floatAt = floatRpm(d);
+    this.floatAt = floatRpm(d) as CrankRpm;
     this.intakeTune = intakeTuneRpm(d);
     this.exhaustTune = exhaustTuneRpm(d, this.events);
     this.baseCam = camAt(d, { high: true });
@@ -644,7 +648,7 @@ export class Model {
     if (isRotary(d)) return 1;
     const r = d.compression;
     const left = (evoBbdc: number): number => {
-      const g = (180 - clamp(evoBbdc, 0, 150)) * DEG;
+      const g = (180 - clamp(evoBbdc, 0, 150)) * RAD_PER_DEG;
       const crank = d.stroke / 2;
       const s = crank * Math.sin(g);
       const x = (crank + d.rodLength - crank * Math.cos(g) - Math.sqrt(d.rodLength ** 2 - s * s)) / d.stroke;
@@ -678,10 +682,10 @@ export class Model {
    * Willans intercept as a mean effective pressure, bar. Pumping is counted out of an empty manifold, since it
    * falls linearly as the charge fills it; friction at the peak pressure of a throttled, or unthrottled diesel, stroke.
    */
-  motoringBar(rpm: number): number {
+  motoringBar(rpm: CrankRpm): BarDifference {
     const sp = (2 * this.strokeM() * rpm) / 60;
     const manifold = this.fuel.diesel ? 1 : 0.3;
-    return this.frictionBar(sp, manifold * this.d.compression ** 1.32) + 0.08 + (P_ATM * 1.03) / 1e5;
+    return (this.frictionBar(sp, manifold * this.d.compression ** 1.32) + 0.08 + (P_ATM * 1.03) / 1e5) as BarDifference;
   }
 
   /** Torque of one bar of mean effective pressure, N·m. */
@@ -698,7 +702,7 @@ export class Model {
     const train = { dohc: 0.06, sohc: 0.04, ohv: 0.02 }[d.valvetrain] + 0.012 * d.valvesPerCyl + 0.07 * Math.max(0, (d.springForce - 400) / 700);
     const smallBore = (86 / d.bore) ** 0.5;
     const shafts = 0.05 * d.balanceShafts + (d.directInjection ? 0.03 : 0);
-    return (0.34 * smallBore + train + shafts + mechanismFrictionBar(d)) + 0.0048 * peakBar + sideLoad * (0.012 * sp + 0.00105 * sp * sp) + sumpFrictionBar(d, sp);
+    return (0.34 * smallBore + train + shafts + mechanismFrictionBar(d)) + 0.0048 * peakBar + sideLoad * (0.012 * sp + 0.00105 * sp * sp) + sumpFrictionBar(d, sp as MetresPerS);
   }
 
   /**
@@ -734,8 +738,8 @@ export class Model {
   }
 
   /** Crank degrees the flame takes at this speed: what the peak and the cost of a late spark go by. */
-  burnDegrees(rpm: number): number {
-    return 0.006 * rpm * this.burnMs((2 * this.strokeM() * rpm) / 60);
+  burnDegrees(rpm: CrankRpm): CrankDegrees {
+    return (0.006 * rpm * this.burnMs((2 * this.strokeM() * rpm) / 60)) as CrankDegrees;
   }
 
   /**
@@ -745,7 +749,7 @@ export class Model {
   private knock(pEc: number, tEc: number, burn: Burn, burnMs: number, from: number): { retard: number; severity: number } {
     const { fuel, d } = this;
     if (fuel.diesel) return { retard: 0, severity: 0 };
-    const at = (retard: number): number => knockIntegral(pEc, tEc, peakRatio(burn, retard - d.ignitionOffset), burnMs, fuel.octane);
+    const at = (retard: number): number => knockIntegral(pEc, tEc as KelvinAbsolute, peakRatio(burn, (retard - d.ignitionOffset) as CrankDegrees), burnMs as Milliseconds, fuel.octane);
     let retard = from;
     let value = at(retard);
     while (value > 1 && retard < MOST_RETARD) value = at(++retard);
@@ -761,7 +765,7 @@ export class Model {
   }
 
   /** Solves the boost loop and returns the full state at one speed. */
-  at(rpm: number, op: OperatingPoint): RpmPoint {
+  at(rpm: CrankRpm, op: OperatingPoint): RpmPoint {
     const d = this.d;
     const fuel = this.fuel;
     const sp = (2 * this.strokeM() * rpm) / 60;
@@ -830,12 +834,12 @@ export class Model {
       const burn: Burn = { diesel: fuel.diesel, rotary: isRotary(d), compression: d.compression, degrees: this.burnDegrees(rpm), heat: (((rho * ve * perCylinder) / stoich) * fuel.lhv * 1e6 * workFactor) / (ec.p * 101325 * clearanceM3) };
       const { retard, severity } = this.knock(ec.p, ec.t, burn, burnMs, state.retard ?? 0);
       const late = retard - d.ignitionOffset;
-      const peakBar = ec.p * 1.01325 * peakRatio(burn, late);
+      const peakBar = ec.p * 1.01325 * peakRatio(burn, late as CrankDegrees);
 
       const heatW = (burntAir / stoich) * fuel.lhv * 1e6 * workFactor;
       const dilution = fuel.diesel ? 1 : 1 + DILUTION_GAIN * Math.max(0, residual - 0.06) - DILUTION_LIMIT_K * Math.max(0, residual - DILUTION_LIMIT) ** 2;
       const bestEfficiency = this.cycleEfficiency(sp, lambda) * Math.max(0.3, dilution) * lateBurn(dieselHaste(d, rpm)) * this.blowdown(sp, cam);
-      const efficiency = bestEfficiency * timingKept(late, burn.degrees);
+      const efficiency = bestEfficiency * timingKept(late as CrankDegrees, burn.degrees);
       const indicated = heatW * efficiency;
       const swept = this.vdM3 * cycles;
       const imepBar = indicated / Math.max(swept, 1e-9) / 1e5;
@@ -848,7 +852,7 @@ export class Model {
       const releasedW = (burntAir / stoich) * fuel.lhv * 1e6 * releasedHeatFactor(lambda, fuel.diesel, smoke);
       const wallUnits = WALL_UNITS[isRotary(d) ? 'rotary' : fuel.diesel ? 'diesel' : 'petrol'] * this.wallLaw(sp);
       const exhaustAt = (late: number): { heatW: number; kelvin: number } => {
-        const spark = timingKept(Math.max(late, 0), burn.degrees);
+        const spark = timingKept(Math.max(late, 0) as CrankDegrees, burn.degrees);
         const units = wallUnits * Math.max(0.5, 1 - SPARK_WALL * late);
         const left = EXHAUST_KEPT * Math.max(0, releasedW * Math.exp(-units) - heatW * bestEfficiency * spark);
         return { heatW: left, kelvin: clamp(warmed(tIm, left / Math.max(exhaustKgs, 1e-9)), 400, 1500) };
@@ -879,7 +883,7 @@ export class Model {
         /** Shaft power of the turbines when this share of their rated flow goes through the wheels and the gate passes the rest. */
         const turbineW = (through: number): number => {
           const eff = 0.7 * clamp(1 - 0.12 * Math.max(0, through - 1) ** 2, 0.25, 1) * clamp(Math.sqrt(through / 0.25), 0.35, 1);
-          const inlet = turbineInletPressure(p4, through, calmT3);
+          const inlet = turbineInletPressure(p4 as Pascals, through, calmT3 as KelvinAbsolute);
           const pulses = 1 + PULSE_GAIN * clamp(2 - inlet / p4, 0, 1);
           return 0.96 * through * rated * count * CP_EXH * calmT3 * eff * pulses * (1 - (p4 / inlet) ** TURBINE_EXP);
         };
@@ -896,11 +900,11 @@ export class Model {
         const wanted = need(nextRatio);
         if (available <= wanted) through = most;
         else for (let i = 0; i < 4; i++) through = clamp(through * (wanted / Math.max(turbineW(through), 1e-6)) ** 0.4, most * 1e-3, most);
-        turbineDriven = turbineInletPressure(p4, through, calmT3);
+        turbineDriven = turbineInletPressure(p4 as Pascals, through, calmT3 as KelvinAbsolute);
         lastRatio = pressureRatio;
         pressureRatio += (nextRatio - pressureRatio) * relax;
       } else if ((charger === 'roots' || charger === 'centrifugal') && !op.noBoost) {
-        pressureRatio = superchargerRatio(charger, d.boostBar, rpm, this.strokeM());
+        pressureRatio = superchargerRatio(charger, d.boostBar, rpm, this.strokeM() as Metres);
         compressorEff = chargerEfficiency(charger, pressureRatio);
         compressorKw = (airKgs * CP_AIR * T_ATM * (pressureRatio ** COMPRESSOR_EXP - 1)) / compressorEff / 0.95 / 1000;
         turbineDriven = p4;
@@ -944,29 +948,29 @@ export class Model {
 
     return {
       rpm,
-      torqueNm,
-      powerKw,
-      powerHp: powerKw * HP_PER_KW,
-      bmepBar,
+      torqueNm: torqueNm as CrankNm,
+      powerKw: powerKw as Kilowatts,
+      powerHp: (powerKw * HP_PER_KW) as MetricHp,
+      bmepBar: bmepBar as BarDifference,
       fillRatio: (airKgs / (this.vdM3 * cycles)) / (P_ATM / (R_AIR * T_ATM)),
       volumetricEfficiency: ve,
-      boostBar: (pIm - P_ATM) / 1e5,
-      chargeAirK: state.airK,
-      backpressureBar: (pExhaust - P_ATM) / 1e5,
-      pipeBackBar: state.pipeBackBar,
+      boostBar: ((pIm - P_ATM) / 1e5) as BarGauge,
+      chargeAirK: state.airK as KelvinAbsolute,
+      backpressureBar: ((pExhaust - P_ATM) / 1e5) as BarGauge,
+      pipeBackBar: state.pipeBackBar as BarDifference,
       runnerMach: state.runnerMach,
-      bsfc,
-      fuelLh: (fuelKgs * 3600) / fuel.density,
-      fuelKgs,
-      egtC: t3 - 273,
-      pistonSpeed: sp,
-      peakPressureBar: peakBar,
-      knockRetard: retard,
+      bsfc: bsfc as GramsPerKwh,
+      fuelLh: ((fuelKgs * 3600) / fuel.density) as LitresPerHour,
+      fuelKgs: fuelKgs as KgPerS,
+      egtC: (t3 - 273) as Celsius,
+      pistonSpeed: sp as MetresPerS,
+      peakPressureBar: peakBar as BarAbsolute,
+      knockRetard: retard as CrankDegrees,
       knockSeverity: severity,
       residual: state.residual,
-      pumpingBar: pmepBar,
-      intakeShift: 0,
-      exhaustShift: 0,
+      pumpingBar: pmepBar as BarDifference,
+      intakeShift: 0 as CrankDegrees,
+      exhaustShift: 0 as CrankDegrees,
       highCam: true,
       machIndex: z,
       energy: { brake: brake / total, friction: friction / total, pumping: pumping / total, coolant: coolant / total, exhaust: exhaustShare / total, unburned: unburned / total },
@@ -975,23 +979,23 @@ export class Model {
 }
 
 /** Smallest piston-to-valve distance through the overlap, mm. @source engines/valve-gap */
-export function valveClearance(d: Design, events: Pick<ValveEvents, 'exhaustOpen' | 'exhaustClose' | 'intakeOpen' | 'intakeClose'>): number {
-  if (isRotary(d)) return Infinity;
+export function valveClearance(d: Design, events: Pick<ValveEvents, 'exhaustOpen' | 'exhaustClose' | 'intakeOpen' | 'intakeClose'>): Millimetres {
+  if (isRotary(d)) return Infinity as Millimetres;
   const r = d.stroke / 2;
   const l = d.rodLength;
   const headroom = (d.stroke / (d.compression - 1)) * 0.65 + 0.8;
   const depth = (phi: number): number => {
-    const g = phi * DEG;
+    const g = phi * RAD_PER_DEG;
     const s = r * Math.sin(g);
     return r + l - (r * Math.cos(g) + Math.sqrt(l * l - s * s));
   };
   let least = Infinity;
   for (let phi = 250; phi <= 470; phi += 1) {
-    const inLift = liftWindow(phi, events.intakeOpen, events.intakeClose) * d.lift;
-    const exLift = liftWindow(phi, events.exhaustOpen, events.exhaustClose) * d.lift;
+    const inLift = liftWindow(phi as CrankDegrees, events.intakeOpen, events.intakeClose) * d.lift;
+    const exLift = liftWindow(phi as CrankDegrees, events.exhaustOpen, events.exhaustClose) * d.lift;
     least = Math.min(least, headroom + depth(phi) - Math.max(inLift, exLift));
   }
-  return least;
+  return least as Millimetres;
 }
 
 /** @source engines/engine-mass */
@@ -1030,8 +1034,8 @@ function firingRoughness(d: Design, intervals: number[]): number {
 
 /** Phases at the schedule nodes, crank degrees later than park, and what they give. */
 interface NodeChoice {
-  intake: number;
-  exhaust: number;
+  intake: CrankDegrees;
+  exhaust: CrankDegrees;
   share: number;
   point: RpmPoint;
 }
@@ -1061,9 +1065,9 @@ function bestChoice(d: Design, score: (choice: CamChoice) => RpmPoint | null, be
   const tryOne = (intake: number, exhaust: number, share: number): void => {
     const key = `${intake}/${exhaust}/${share}`;
     if (tried.has(key)) return;
-    const point = score({ intakeShift: intake, exhaustShift: coupled ? intake : exhaust, high, liftShare: share });
+    const point = score({ intakeShift: intake as CrankDegrees, exhaustShift: (coupled ? intake : exhaust) as CrankDegrees, high, liftShare: share });
     tried.set(key, point);
-    if (point && (!best || better(point, best.point))) best = { intake, exhaust: coupled ? intake : exhaust, share, point };
+    if (point && (!best || better(point, best.point))) best = { intake: intake as CrankDegrees, exhaust: (coupled ? intake : exhaust) as CrankDegrees, share, point };
   };
   tryOne(0, 0, 1);
   // The middle of the travel is where the plain cam would sit, so it is always tried as well.
@@ -1160,10 +1164,10 @@ function compute(d: Design): Performance {
   const interceptNm: number[] = [];
   const variable = hasVariableValves(d) && !isRotary(d);
   const switching = variable && d.camSwitch !== 'none';
-  const wot = (rpm: number, choice: CamChoice): RpmPoint => {
+  const wot = (rpm: CrankRpm, choice: CamChoice): RpmPoint => {
     const p = model.at(rpm, { throttle: 1, lambda: d.lambda, noBoost: false, cam: camAt(d, choice) });
-    p.intakeShift = choice.intakeShift ?? 0;
-    p.exhaustShift = choice.exhaustShift ?? 0;
+    p.intakeShift = choice.intakeShift ?? (0 as CrankDegrees);
+    p.exhaustShift = choice.exhaustShift ?? (0 as CrankDegrees);
     p.highCam = choice.high ?? true;
     return p;
   };
@@ -1178,12 +1182,12 @@ function compute(d: Design): Performance {
   };
 
   let valvetrain: ValvetrainPerformance | null = null;
-  let nodeRpm: number[] = [];
+  let nodeRpm: CrankRpm[] = [];
   let active: NodeChoice[] = [];
   const lim = shiftLimits(d);
-  const middle = { intakeShift: (lim.intake[0] + lim.intake[1]) / 2, exhaustShift: (lim.exhaust[0] + lim.exhaust[1]) / 2 };
+  const middle = { intakeShift: ((lim.intake[0] + lim.intake[1]) / 2) as CrankDegrees, exhaustShift: ((lim.exhaust[0] + lim.exhaust[1]) / 2) as CrankDegrees };
   if (variable) {
-    nodeRpm = NODES.map((n) => n * limit);
+    nodeRpm = NODES.map((n) => (n * limit) as CrankRpm);
     const search = (high: boolean): NodeChoice[] => {
       const warm = { exhaust: 0 };
       return nodeRpm.map((rpm) => {
@@ -1199,7 +1203,7 @@ function compute(d: Design): Performance {
     active = nodeRpm.map((rpm, i) => (switching && rpm < d.switchRpm ? lowCam[i]! : high[i]!));
     const lowTorque = lowCam.map((c) => c.point.torqueNm);
     const highTorque = high.map((c) => c.point.torqueNm);
-    let crossoverRpm: number | null = null;
+    let crossoverRpm: CrankRpm | null = null;
     if (switching) {
       // Two cams within a fifth of a percent of each other are equal: that is the noise of the phase search.
       const diff = nodeRpm.map((_, i) => highTorque[i]! - lowTorque[i]! * 0.998);
@@ -1208,21 +1212,21 @@ function compute(d: Design): Performance {
       if (k === 0) crossoverRpm = nodeRpm[0]!;
       else if (k < diff.length) {
         // Bisect between the two nodes, each cam at its own interpolated best phase.
-        const shiftsOf = (list: NodeChoice[], rpm: number, high: boolean): CamChoice => ({
+        const shiftsOf = (list: NodeChoice[], rpm: CrankRpm, high: boolean): CamChoice => ({
           high,
-          intakeShift: interpolateTable(nodeRpm, list.map((c) => c.intake), rpm),
-          exhaustShift: interpolateTable(nodeRpm, list.map((c) => c.exhaust), rpm),
+          intakeShift: interpolateTable(nodeRpm, list.map((c) => c.intake), rpm) as CrankDegrees,
+          exhaustShift: interpolateTable(nodeRpm, list.map((c) => c.exhaust), rpm) as CrankDegrees,
           liftShare: interpolateTable(nodeRpm, list.map((c) => c.share), rpm),
         });
         let a = nodeRpm[k - 1]!;
         let b = nodeRpm[k]!;
         for (let step = 0; step < 4; step++) {
-          const mid = (a + b) / 2;
+          const mid = ((a + b) / 2) as CrankRpm;
           const gain = wot(mid, shiftsOf(high, mid, true)).torqueNm - 0.998 * wot(mid, shiftsOf(lowCam, mid, false)).torqueNm;
           if (gain >= 0) b = mid;
           else a = mid;
         }
-        crossoverRpm = (a + b) / 2;
+        crossoverRpm = ((a + b) / 2) as CrankRpm;
       }
     }
     // Torque left on the table around the switch: the better curve minus the one in use, at the speeds between.
@@ -1243,20 +1247,20 @@ function compute(d: Design): Performance {
     const worst = Math.min(...phaserCorners(d).map((c) => valveClearance(d, c.events)));
     const reliefMm = clamp(Math.min(reference, RELIEF_GAP) - worst, 0, reliefLimit(d));
     valvetrain = {
-      nodeRpm,
+      nodeRpm: nodeRpm,
       wotIntake: active.map((c) => c.intake),
       wotExhaust: active.map((c) => c.exhaust),
       lowTorque,
       highTorque,
       highGain: nodeRpm.map((_, i) => high[i]!.point.fillRatio / Math.max(lowCam[i]!.point.fillRatio, 1e-6)),
-      crossoverRpm,
-      switchDeficitNm,
-      reliefMm,
+      crossoverRpm: crossoverRpm,
+      switchDeficitNm: switchDeficitNm as CrankNm,
+      reliefMm: reliefMm as Millimetres,
     };
   }
 
   for (let i = 0; i <= steps; i++) {
-    const rpm = low + ((limit - low) * i) / steps;
+    const rpm = (low + ((limit - low) * i) / steps) as CrankRpm;
     if (!variable) {
       points.push(model.at(rpm, op));
       // Every fourth speed is enough for a curve this smooth, and keeps the model quick under a slider.
@@ -1268,8 +1272,8 @@ function compute(d: Design): Performance {
     const shares = active.map((c) => c.share);
     const choice = {
       high,
-      intakeShift: interpolateTable(nodeRpm, active.map((c) => c.intake), rpm),
-      exhaustShift: interpolateTable(nodeRpm, active.map((c) => c.exhaust), rpm),
+      intakeShift: interpolateTable(nodeRpm, active.map((c) => c.intake), rpm) as CrankDegrees,
+      exhaustShift: interpolateTable(nodeRpm, active.map((c) => c.exhaust), rpm) as CrankDegrees,
       liftShare: interpolateTable(nodeRpm, shares, rpm),
     };
     let used: CamChoice = choice;
@@ -1283,8 +1287,8 @@ function compute(d: Design): Performance {
       if (point.knockRetard > allowed) {
         const halfChoice = {
           high,
-          intakeShift: (choice.intakeShift + middle.intakeShift) / 2,
-          exhaustShift: (choice.exhaustShift + middle.exhaustShift) / 2,
+          intakeShift: ((choice.intakeShift + middle.intakeShift) / 2) as CrankDegrees,
+          exhaustShift: ((choice.exhaustShift + middle.exhaustShift) / 2) as CrankDegrees,
           liftShare: (choice.liftShare + 1) / 2,
         };
         const half = wot(rpm, halfChoice);
@@ -1304,7 +1308,7 @@ function compute(d: Design): Performance {
 
   const cruise = cruiseState(d, model, limit);
 
-  const reciprocatingKg = isRotary(d) ? 0 : reciprocatingMass(d);
+  const reciprocatingKg = isRotary(d) ? (0 as Kilograms) : reciprocatingMass(d);
   const inertia = rotatingInertia(d, reciprocatingKg);
   const events = model.baseCam.events;
   const overlapIdle = Math.max(0, parkCam(d).events.overlap - 20) * 7;
@@ -1315,7 +1319,7 @@ function compute(d: Design): Performance {
   let topRpm = limit;
   for (const p of points) {
     if (p.rpm > peakTorque.rpm && p.torqueNm <= Math.max(1, peakTorque.torqueNm * 0.02)) {
-      topRpm = Math.max(p.rpm, idleRpm + 200);
+      topRpm = Math.max(p.rpm, idleRpm + 200) as CrankRpm;
       break;
     }
   }
@@ -1345,39 +1349,39 @@ function compute(d: Design): Performance {
   const noCompressionIgnition = fuel.diesel && coldCompressionK < COLD_IGNITION_K;
   const catches = !noCompressionIgnition && peakTorque.torqueNm > 0;
 
-  const firing = isRotary(d) ? { order: [], intervals: [] as number[] } : firingFromCrank(d, d.throws);
+  const firing = isRotary(d) ? { order: [], intervals: [] as CrankDegrees[] } : firingFromCrank(d, d.throws);
   const count = turboCount(d) || 1;
   lastEvaluateCalls = model.calls;
   return {
     points,
     offBoost,
-    motoring: { interceptNm, atmosphereNm: (P_ATM / 1e5) * model.nmPerBar },
+    motoring: { interceptNm: interceptNm as CrankNm[], atmosphereNm: ((P_ATM / 1e5) * model.nmPerBar) as CrankNm },
     peakPower,
     peakTorque,
     bestBsfc,
     displacementL: displacementL(d),
     cruise,
-    massKg: estimateMass(d) + mechanismMassKg(d),
+    massKg: (estimateMass(d) + mechanismMassKg(d)) as Kilograms,
     reciprocatingKg,
-    inertia,
-    idleRpm,
+    inertia: inertia as KilogramSquareMetres,
+    idleRpm: idleRpm as CrankRpm,
     topRpm,
-    redlineRpm,
-    revTimeS,
-    floatRpm: floatRpm(d),
-    failureRpm: failure,
-    rodFailureRpm: rodFailureRpm(d),
-    pistonAccel: isRotary(d) ? 0 : pistonAccelAt(d, limit),
-    rodStressMpa: stress,
-    valveClearance: valvetrain ? Math.min(...phaserCorners(d).map((c) => valveClearance(d, c.events))) + valvetrain.reliefMm : valveClearance(d, events),
+    redlineRpm: redlineRpm as CrankRpm,
+    revTimeS: revTimeS as Seconds,
+    floatRpm: floatRpm(d) as CrankRpm,
+    failureRpm: failure as CrankRpm,
+    rodFailureRpm: rodFailureRpm(d) as CrankRpm,
+    pistonAccel: (isRotary(d) ? 0 : pistonAccelAt(d, limit)) as MetresPerS2,
+    rodStressMpa: stress as Megapascals,
+    valveClearance: (valvetrain ? Math.min(...phaserCorners(d).map((c) => valveClearance(d, c.events))) + valvetrain.reliefMm : valveClearance(d, events)) as Millimetres,
     intakeTuneRpm: model.intakeTune,
     exhaustTuneRpm: model.exhaustTune,
     events,
     roughness: d.factory?.rough ?? (firing.intervals.length ? firingRoughness(d, firing.intervals) : 0.6),
     torqueTable,
-    coldCompressionK,
+    coldCompressionK: coldCompressionK as KelvinAbsolute,
     catches,
-    boostLagS: isTurbo(d) ? clamp(0.35 + (d.turboSizeHp / 500) * (count === 1 ? 1.2 : 0.8), 0.3, 3.5) : 0.05,
+    boostLagS: (isTurbo(d) ? clamp(0.35 + (d.turboSizeHp / 500) * (count === 1 ? 1.2 : 0.8), 0.3, 3.5) : 0.05) as Seconds,
     firingIntervals: firing.intervals,
     firingOrder: firing.order,
     valvetrain,
@@ -1401,7 +1405,7 @@ function cruiseSpeed(model: Model, limit: number): number {
   let best = rpm;
   let most = -Infinity;
   for (;;) {
-    const { powerKw } = model.at(rpm, op);
+    const { powerKw } = model.at(rpm as CrankRpm, op);
     if (powerKw >= 1.15 * CRUISE_KW) return rpm;
     // A strangled engine is past its peak long before the top, and the top gear of its car would not take it there.
     if (powerKw > most) [best, most] = [rpm, powerKw];
@@ -1428,9 +1432,9 @@ function cruiseState(d: Design, model: Model, limit: number): CruiseState {
   const pointAt = (choice: CamChoice, active: number) => (x: number): RpmPoint => {
     const cam = variable ? camAt(d, liftControlled ? { ...choice, high, liftShare: x } : { ...choice, high }) : undefined;
     const op = fuel.diesel ? { throttle: 1, lambda: x, noBoost, cam, active } : { throttle: liftControlled ? 0.95 : x, lambda: 1, noBoost, cam, active };
-    const p = model.at(cruiseRpm, op);
-    p.intakeShift = choice.intakeShift ?? 0;
-    p.exhaustShift = choice.exhaustShift ?? 0;
+    const p = model.at(cruiseRpm as CrankRpm, op);
+    p.intakeShift = choice.intakeShift ?? (0 as CrankDegrees);
+    p.exhaustShift = choice.exhaustShift ?? (0 as CrankDegrees);
     p.highCam = high;
     return p;
   };
@@ -1489,13 +1493,13 @@ function cruiseState(d: Design, model: Model, limit: number): CruiseState {
   const p = best.point;
   const cam = variable ? camAt(d, liftControlled ? { ...best.choice, high, liftShare: best.x } : { ...best.choice, high }) : model.baseCam;
   return {
-    rpm: cruiseRpm,
+    rpm: cruiseRpm as CrankRpm,
     fuelLh: p.fuelLh,
     bsfc: p.bsfc,
     efficiency: Number.isFinite(p.bsfc) ? brakeEfficiency(p.bsfc, fuel.lhv) : 0,
     reachable,
-    intakeShift: best.choice.intakeShift ?? 0,
-    exhaustShift: best.choice.exhaustShift ?? 0,
+    intakeShift: best.choice.intakeShift ?? (0 as CrankDegrees),
+    exhaustShift: best.choice.exhaustShift ?? (0 as CrankDegrees),
     activeCylinders: Math.round(d.cylinders * best.active),
     liftMm: cam.intakeLift,
     pumpingBar: p.pumpingBar,

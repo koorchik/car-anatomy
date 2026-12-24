@@ -2,7 +2,7 @@
 // start every lap beside the visitor's car, so a gap is what this lap has given and the total what all of them have.
 // Read from finished laps of the core. Pure, and ghostAhead allocates nothing.
 
-import type { Metres, Seconds } from '../../shared/units.ts';
+import { Seconds, type Metres } from '../../shared/units.ts';
 import { bestLap, type AttackLap } from '../../tyres/attack.ts';
 import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
@@ -27,7 +27,7 @@ export function ghostAhead(ghost: readonly AttackLap[], lap: number, time: Secon
     return (place.s - s) as Metres;
   }
   // Over the line first: it goes on into its next lap, or into this one again after the last.
-  sampleLap((ghost[lap + 1] ?? own).trace, time - lapTime, place);
+  sampleLap((ghost[lap + 1] ?? own).trace, Seconds(time - lapTime), place);
   return (track.length + place.s - s) as Metres;
 }
 

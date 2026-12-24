@@ -16,6 +16,7 @@ import { t } from '../../i18n/t.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { SUSPENSION_REGISTERED } from '../../scene/suspension/parts.ts';
 import { SpecChassisModel } from '../../scene/suspension/spec-chassis-model.ts';
+import { Metres } from '../../shared/units.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
@@ -55,7 +56,7 @@ const BODY_CLASS = 'section-suspensions susp-designer';
 const PANEL_CLOSED = 'panel-closed';
 
 /** The designer's address for a design. */
-export const chassisDesignerRoute = (design: ChassisDesign): RouteTarget => ({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
+export const chassisDesignerRoute = (design: ChassisDesign): RouteTarget<'suspensions'> => ({ section: 'suspensions', page: 'designer', path: [encodeChassis(design)], query: {} });
 
 /** The design an address names: #/suspensions/designer/from/<preset, car or type> (starts.ts) or #/suspensions/designer/<code>; null for none. */
 export function designFromPath(path: readonly string[]): ChassisDesign | null {
@@ -436,7 +437,7 @@ export class SuspensionDesignerPage {
     const d = this.ev.design;
     const wheel = (end: AxleEnd) => {
       const a = axleOf(d, end);
-      return { rimRadiusM: rimRadiusM(a), rimWidthM: drawnRimWidthM(a.tyreWidthMm / 1000), tyreWidthM: a.tyreWidthMm / 1000 };
+      return { rimRadiusM: rimRadiusM(a), rimWidthM: drawnRimWidthM(Metres(a.tyreWidthMm / 1000)), tyreWidthM: a.tyreWidthMm / 1000 };
     };
     let model: SpecChassisModel;
     try {
@@ -488,7 +489,7 @@ export class SuspensionDesignerPage {
       button.textContent = t('Посилання скопійовано');
     } catch {
       // Without clipboard access the address bar holds the link, as it would be shared: without the visitor's context.
-      this.ctx.router.replace({ ...target, query: { car: null, ret: null } });
+      this.ctx.router.replaceShared(target);
       button.textContent = t('Скопіюй з адресного рядка');
     }
     window.setTimeout(() => (button.textContent = label), 2200);

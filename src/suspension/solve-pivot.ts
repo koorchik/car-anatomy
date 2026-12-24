@@ -88,7 +88,7 @@ export class PivotSolver extends CornerSolver {
   /** Turn of the knuckle about the axis in `pose` (its rotation projected on the axis), rad. */
   angleOf(pose: Float64Array): number {
     const e = this.dir;
-    return 2 * Math.atan2(pose[3] * e[0] + pose[4] * e[1] + pose[5] * e[2], pose[6]);
+    return 2 * Math.atan2(pose[3]! * e[0] + pose[4]! * e[1] + pose[5]! * e[2], pose[6]!);
   }
 
   /** Writes the pose of turn `phi` into `pose`. */
@@ -96,7 +96,7 @@ export class PivotSolver extends CornerSolver {
     const c = Math.cos(phi);
     const s = Math.sin(phi);
     for (let k = 0; k < 3; k++) {
-      pose[k] = this.ax[k] + this.along[k] + c * this.across[k] + s * this.turn[k] - this.c0[k];
+      pose[k] = this.ax[k]! + this.along[k]! + c * this.across[k]! + s * this.turn[k]! - this.c0[k]!;
     }
     const h = Math.sin(phi / 2);
     pose[3] = this.dir[0] * h;
@@ -135,7 +135,7 @@ export class PivotSolver extends CornerSolver {
     p2 += TWO_PI * Math.round((warm - p2) / TWO_PI);
     const phi = Math.abs(p1 - warm) <= Math.abs(p2 - warm) ? p1 : p2;
     this.setAngle(pose, phi);
-    const residual = Math.abs(pose[2] - travel);
+    const residual = Math.abs(pose[2]! - travel);
     const rise = this.rise(phi);
     return { ok: residual < SOLVE_TOLERANCE_M, iterations: 0, residual, detSign: Math.sign(rise), worst: 'pivot' };
   }
@@ -153,9 +153,9 @@ export class PivotSolver extends CornerSolver {
     if (dTravel) {
       const e = this.dir;
       const w = 1 / rise;
-      const rx = this.c0[0] + pose[0] - this.ax[0];
-      const ry = this.c0[1] + pose[1] - this.ax[1];
-      const rz = this.c0[2] + pose[2] - this.ax[2];
+      const rx = this.c0[0] + pose[0]! - this.ax[0];
+      const ry = this.c0[1] + pose[1]! - this.ax[1];
+      const rz = this.c0[2] + pose[2]! - this.ax[2];
       dTravel[0] = (e[1] * rz - e[2] * ry) * w;
       dTravel[1] = (e[2] * rx - e[0] * rz) * w;
       dTravel[2] = (e[0] * ry - e[1] * rx) * w;

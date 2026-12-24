@@ -9,7 +9,7 @@ import { liftLoadSpec, liftSpec, overallRatio } from '../src/drivetrain/lift-loa
 import { buildEngine, cyclePhase } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { RPM_PER_RAD_S, type CrankDegrees, type Rpm, type Seconds } from '../src/shared/units.ts';
+import { CrankDegrees, type Rpm, RPM_PER_RAD_S, Seconds } from '../src/shared/units.ts';
 import { SoundLevel } from '../src/shell/sound-level.ts';
 import { crankTurn } from '../src/ui/car/lift-drive.ts';
 import { howTurns } from '../src/ui/how/figures.ts';
@@ -48,7 +48,7 @@ function lifted(driver = new LiveDriver()) {
     for (let t = 0; t < seconds; t += FRAME) {
       each?.(t);
       driver.frame(FRAME, { state: sim.state, gear: load.frame().gear, wheels: load.frame().wheelOmega });
-      for (let i = 0; i < steps; i++) sim.step(FRAME / steps);
+      for (let i = 0; i < steps; i++) sim.step(Seconds(FRAME / steps));
     }
   };
   const wheel = (i: number): number => load.frame().wheelOmega[i]! * RPM_PER_RAD_S;
@@ -82,11 +82,11 @@ describe('the drop', () => {
     const cycle = (hurry: boolean): number => {
       const crank = new HandCrank();
       let theta = 0;
-      while (cyclePhase(engine, cylinder, theta) < 0.3 || cyclePhase(engine, cylinder, theta) > 0.31) theta++;
+      while (cyclePhase(engine, cylinder, CrankDegrees(theta)) < 0.3 || cyclePhase(engine, cylinder, CrankDegrees(theta)) > 0.31) theta++;
       if (hurry) crank.hurry();
       let t = 0;
-      for (; cyclePhase(engine, cylinder, theta) < 0.945; t += FRAME) theta += crank.advance('fuel', cyclePhase(engine, cylinder, theta), FRAME);
-      expect(cyclePhase(engine, cylinder, theta)).toBeLessThan(0.958);
+      for (; cyclePhase(engine, cylinder, CrankDegrees(theta)) < 0.945; t += FRAME) theta += crank.advance('fuel', cyclePhase(engine, cylinder, CrankDegrees(theta)), FRAME);
+      expect(cyclePhase(engine, cylinder, CrankDegrees(theta))).toBeLessThan(0.958);
       return t;
     };
     expect(cycle(true)).toBeLessThan(1);
@@ -352,7 +352,7 @@ describe('the picture of the crank slowed down', () => {
         const from = real % cycle;
         // The audio thread's reports ease the angle by some degrees either way.
         real += step + 15 * Math.sin(i);
-        turned += crankTurn(from as CrankDegrees, (real % cycle) as CrankDegrees, rpm as Rpm, FRAME as Seconds, cycle as CrankDegrees);
+        turned += crankTurn(from as CrankDegrees, (real % cycle) as CrankDegrees, rpm as Rpm, FRAME as Seconds, cycle);
       }
       expect(turned, `${rpm}`).toBeCloseTo(real, 4);
     }

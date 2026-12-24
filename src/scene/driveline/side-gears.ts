@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { meshPhase } from '../../drivetrain/gear-geometry.ts';
+import type { Degrees, Millimetres, Radians } from '../../shared/units.ts';
 import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
 import { extrude, hullShape, merge, MM } from '../geometry.ts';
 import { band } from './centre-bodies.ts';
@@ -30,7 +31,7 @@ export class SideGears {
   constructor(kit: TrainKit, on: THREE.Object3D, { pairs }: Extract<ForwardPlan, { kind: 'side' }>, glowing: THREE.Material) {
     pairs.forEach((pair, end) => {
       const { teeth: [side, own], module } = pair;
-      const cut = { module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: FACE };
+      const cut = { module: module as Millimetres, helix: 0 as Degrees, pressureAngle: 20 as Degrees, shift: 0, faceWidth: FACE as Millimetres };
       const [tube, mate] = [kit.at(pair.tube), kit.at(pair.mate)];
       // Clockwise from up seen from behind the car (+Z), as the gears' own angles go.
       const phi = Math.atan2(mate.x - tube.x, mate.y - tube.y);
@@ -44,7 +45,7 @@ export class SideGears {
         this.gears.push({ spin, turns });
       };
       gear(tube, side, BORE.shaft, glowing, 0, -1);
-      gear(mate, own, end === 0 ? BORE.unit : BORE.shaft, kit.gearSteel, meshPhase(0, side, own, phi), side / own);
+      gear(mate, own, end === 0 ? BORE.unit : BORE.shaft, kit.gearSteel, meshPhase(0 as Radians, side, own, phi as Radians), side / own);
       this.buildCase(kit, on, pair, tube, mate);
     });
   }

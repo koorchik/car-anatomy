@@ -14,6 +14,7 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { oilRun, lapFor } from '../src/lubrication/scenario.ts';
+import { M_PER_IN } from '../src/shared/units.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { pageCorner } from '../src/suspension-designer/page-cars.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
@@ -39,7 +40,6 @@ const ID = 'porsche-718-cayman-gt4';
 const ENGINE = 'b6/porsche-718-gt4-4-0-pdk';
 const PDK = 'dct/porsche-718-cayman-gt4';
 const car = carById(ID)!;
-const IN = 0.0254;
 
 describe('the 718 Cayman GT4 record', () => {
   it('drives the catalogue GT4 engine, mid-mounted, timing end forward, to the rear wheels', () => {
@@ -56,11 +56,11 @@ describe('the 718 Cayman GT4 record', () => {
     expect(car.body).toMatchObject({ wheelbaseM: 2.484, trackFrontM: 1.538, trackRearM: 1.534 });
     expect(car.dimensions).toMatchObject({ lengthM: 4.456, widthM: 1.801, heightM: 1.269 });
     // The American sheet of the manual car prints the same body in tenths of an inch.
-    expect(car.body.wheelbaseM).toBeCloseTo(97.8 * IN, 3);
+    expect(car.body.wheelbaseM).toBeCloseTo(97.8 * M_PER_IN, 3);
     // The US sheet gives inches to a tenth, the European one the millimetres the record holds: they agree to 0.1 in.
     const { trackFrontM, trackRearM } = car.body;
     const { lengthM, heightM } = car.dimensions!;
-    for (const [m, inches] of [[trackFrontM, 60.6], [trackRearM, 60.4], [lengthM, 175.5], [heightM, 50]] as const) expect(Math.abs(m / IN - inches), `${inches} in`).toBeLessThan(0.1);
+    for (const [m, inches] of [[trackFrontM, 60.6], [trackRearM, 60.4], [lengthM, 175.5], [heightM, 50]] as const) expect(Math.abs(m / M_PER_IN - inches), `${inches} in`).toBeLessThan(0.1);
     expect(car.tyre).toMatchObject({ size: '245/35 ZR20', sizeRear: '295/30 ZR20' });
     expect(tyreRadiiM(car).rear).toBeGreaterThan(tyreRadiiM(car).front);
     expect(car.aero).toEqual({ cd: 0.34, areaM2: 2 });

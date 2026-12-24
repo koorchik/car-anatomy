@@ -15,6 +15,7 @@
 // traces (kerb to kerb) is our reading of the US sheet, as for the 911. The hardpoints are not published: both corners
 // are typical geometry (src/suspension/car-chassis.ts).
 
+import { Metres } from '../../shared/units.ts';
 import type { ChassisCar } from '../../suspension/car-chassis.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/chassis.ts';
@@ -26,7 +27,7 @@ export const PORSCHE_718_CAYMAN_GT4: ChassisCar = {
   car: 'porsche-718-cayman-gt4',
   front: { layout: 'macpherson', knuckle: 'plain' },
   rear: { layout: 'macpherson', knuckle: 'plain', damper: 'inverted' },
-  turning: { kind: 'kerb-diameter', m: TURNING_CIRCLE_M },
+  turning: { kind: 'kerb-diameter', m: Metres(TURNING_CIRCLE_M) },
   steering: { ratioCentre: 17.06, ratioLock: 13.15 },
   antiRollBars: { front: true, rear: true },
   ...statedOf(STATED, 'porsche-718-cayman-gt4'),

@@ -244,7 +244,7 @@ describe('the wheel in 3D', () => {
         model.update(frameOf(set({ water: Millimetres(water) }), kmh, 12.3));
         model.group.traverse((o) => {
           const { geometry } = o as THREE.Mesh;
-          if (geometry) for (const name of ['position', 'color', 'normal']) for (const v of geometry.getAttribute(name)?.array ?? []) if (!Number.isFinite(v)) throw new Error(`${name} at ${water} mm, ${kmh} km/h`);
+          if (geometry) for (const name of ['position', 'color', 'normal']) for (const v of geometry.attributes[name]?.array ?? []) if (!Number.isFinite(v)) throw new Error(`${name} at ${water} mm, ${kmh} km/h`);
           if (o instanceof THREE.InstancedMesh) for (const v of o.instanceMatrix.array) if (!Number.isFinite(v)) throw new Error(`an instance at ${water} mm, ${kmh} km/h`);
         });
       }

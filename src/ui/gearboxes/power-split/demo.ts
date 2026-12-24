@@ -9,6 +9,7 @@ import type { SplitKinematics } from '../../../drivetrain/layouts/power-split.ts
 import { mg1StillKmh } from '../../../drivetrain/power-split-view.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { CrankRpm, KMH_PER_MPS, Metres } from '../../../shared/units.ts';
 
 /** What a step's driver sees each frame. */
 export interface SplitView {
@@ -54,7 +55,6 @@ export interface SplitDemoFacts {
 export const HOLD_RPM = 1500;
 /** The pedal of the electric pull-away: 15 % of the system's 100 kW, under the 20 kW at which the engine joins. */
 export const EV_PEDAL = 0.15;
-const KMH = 3.6;
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const dir = (rpm: number): string => (rpm > 30 ? t('вперед') : rpm < -30 ? t('назад') : t('майже стоїть'));
@@ -103,10 +103,10 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
         ev.time = time + dt;
         // The first moment's jolt of MG2 nudges the free carrier by a few rpm; after it the engine stands.
         if (time > 1) ev.maxEngine = Math.max(ev.maxEngine, v.engineRpm);
-        ev.kmh = v.speed * KMH;
+        ev.kmh = v.speed * KMH_PER_MPS;
         ev.mg1 = v.mg1Rpm;
         ev.mg2 = v.mg2Rpm;
-        return v.speed * KMH >= 20 || time > 14;
+        return v.speed * KMH_PER_MPS >= 20 || time > 14;
       },
       // The foot comes off: the car coasts on MG2's recovery instead of gathering speed under the result.
       (_v, c) => {
@@ -136,7 +136,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
       ...standStill(),
       (v, c) => {
         c.pedal(EV_PEDAL);
-        return v.speed * KMH >= 20;
+        return v.speed * KMH_PER_MPS >= 20;
       },
       (v, c, time, dt) => {
         c.hold(null);
@@ -178,13 +178,13 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
         c.hold(null);
         c.brake(0);
         c.pedal(0.5);
-        return v.speed * KMH >= target - 2;
+        return v.speed * KMH_PER_MPS >= target - 2;
       },
       (v, c, time, dt) => {
         // The driver's foot keeps the speed: a little more pedal when slower, a little less when faster.
-        c.pedal(Math.max(0, Math.min(0.5, 0.1 + 0.06 * (target / KMH - v.speed))));
+        c.pedal(Math.max(0, Math.min(0.5, 0.1 + 0.06 * (target / KMH_PER_MPS - v.speed))));
         cruise.held = time + dt;
-        cruise.kmh = v.speed * KMH;
+        cruise.kmh = v.speed * KMH_PER_MPS;
         cruise.engine = v.engineRpm;
         cruise.ring = v.ringRpm;
         cruise.mg1 = v.mg1Rpm;
@@ -204,7 +204,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
   };
 
   // 4. MG1 changes direction where the teeth say: the engine held, the car gathering speed.
-  const calcKmh = mg1StillKmh(f.kin, HOLD_RPM, f.radiusM);
+  const calcKmh = mg1StillKmh(f.kin, CrankRpm(HOLD_RPM), Metres(f.radiusM));
   const ringStill = (-f.kin.mg1[0] / f.kin.mg1[1]) * f.kin.ring * HOLD_RPM;
   // Where MG1 crossed zero, and the engine's speed there: the teeth's answer is taken at that speed, so what is left
   // between the two is the tyres' slip alone, not the hold's small error.
@@ -223,7 +223,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
         c.pedal(0.6);
         // Only once the engine runs at the held speed does MG1's sign say anything about the set.
         const settled = v.running && Math.abs(v.engineRpm - HOLD_RPM) < 0.02 * HOLD_RPM;
-        const kmh = v.speed * KMH;
+        const kmh = v.speed * KMH_PER_MPS;
         if (settled && cross.last > 0 && v.mg1Rpm <= 0) {
           const share = cross.last / (cross.last - v.mg1Rpm);
           cross.kmh = cross.lastKmh + share * (kmh - cross.lastKmh);
@@ -247,7 +247,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
         ? ''
         : t('MG1 зупинився й пішов назад на {kmh} км/год; за зубцями — {calc} км/год. Різниця — ковзання шин, які тягнуть.', {
             kmh: num(cross.kmh, 1),
-            calc: num(mg1StillKmh(f.kin, cross.engine, f.radiusM), 1),
+            calc: num(mg1StillKmh(f.kin, CrankRpm(cross.engine), Metres(f.radiusM)), 1),
           }),
   };
 
@@ -261,7 +261,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
       (v, c, time, dt) => {
         c.pedal(1);
         floor.time = time + dt;
-        floor.kmh = v.speed * KMH;
+        floor.kmh = v.speed * KMH_PER_MPS;
         floor.engine = v.engineRpm;
         if (Number.isNaN(floor.at40) && floor.kmh >= 40) {
           floor.at40 = time;

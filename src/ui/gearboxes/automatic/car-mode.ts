@@ -14,6 +14,7 @@ import type { StateInfo } from '../../../drivetrain/topology.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import type { PlanetaryFrame } from '../../../scene/gearbox/planetary-model.ts';
+import { RPM_PER_RAD_S } from '../../../shared/units.ts';
 import { AutomaticLoad, type AutomaticLoadSpec } from '../../../vehicle/automatic-load.ts';
 import { footPedalKeys } from '../../widgets/foot-pedal.ts';
 import type { PageLookup } from '../page-scope.ts';
@@ -23,7 +24,6 @@ registerLoad('automatic', AutomaticLoad);
 
 const num = (v: number): string => v.toLocaleString(numberLocale, { maximumFractionDigits: 0 });
 const TAU = Math.PI * 2;
-const RPM = 30 / Math.PI;
 /** The brake key eases the pedal toward this far, and how fast it presses and lets go, 1/s (as the manual car's). */
 const KEY_BRAKE = 0.6;
 const KEY_RATE_ON = 5;
@@ -205,7 +205,7 @@ export class AutomaticCarMode {
       this.el('gba-car-speed').textContent = t('{kmh} км/год', { kmh });
     }
     if (gear !== s.gear) this.el('gba-gear-now').textContent = s.gear = gear;
-    const slipRpm = Math.abs(v.clutchSlip) * RPM;
+    const slipRpm = Math.abs(v.clutchSlip) * RPM_PER_RAD_S;
     const lockup = v.clutch <= 0.01 ? t('розімкнена') : t('замкнена, ковзає {rpm} об/хв', { rpm: num(slipRpm) });
     if (lockup !== s.lockup) this.el('gba-car-lockup').textContent = s.lockup = lockup;
     const phase = PHASE_TEXT[auto.phase]?.() ?? '';
@@ -250,7 +250,7 @@ export class AutomaticCarMode {
     // [illustration, as in the converter lab].
     const slip = Math.max(0, engineRpm - turbineRpm);
     const sr = engineRpm > 1 ? Math.max(0, turbineRpm) / engineRpm : 0;
-    if (sr > 0.87) c.stator = wrap(c.stator + (turbineRpm / RPM) * ((sr - 0.87) / 0.13) * dt);
+    if (sr > 0.87) c.stator = wrap(c.stator + (turbineRpm / RPM_PER_RAD_S) * ((sr - 0.87) / 0.13) * dt);
     c.strength = Math.min(1, slip / 1200);
     c.flow = wrap(c.flow + TAU * (0.25 + 1.2 * c.strength) * dt * (c.strength > 0.02 ? 1 : 0));
     if (key !== this.shown.elements) {

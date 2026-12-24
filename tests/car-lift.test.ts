@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { DriveSnapshot } from '../src/audio/drive.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
 import { liftLoadSpec, overallRatio } from '../src/drivetrain/lift-load.ts';
+import { MetresPerS } from '../src/shared/units.ts';
 import { liftReadings } from '../src/ui/car/lift-readings.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { LiftChassis } from '../src/vehicle/lift.ts';
@@ -20,7 +21,7 @@ function snap(o: { state?: DriveSnapshot['state']; rpm?: number; wl?: number; wr
   frame.selected = o.selected ?? frame.gear;
   frame.brake = o.brake ?? 0;
   frame.clutch = o.clutch ?? 1;
-  frame.speed = (((o.wl ?? 0) + (o.wr ?? 0)) / 2) * cd.radius[cd.driven[0]]!;
+  frame.speed = MetresPerS((((o.wl ?? 0) + (o.wr ?? 0)) / 2) * cd.radius[cd.driven[0]]!);
   return { angle: 0, rpm: o.rpm ?? 0, state: o.state ?? 'running', load: 0, throttle: 0, fuelCut: false, boost: 0, vehicle: frame } as unknown as DriveSnapshot;
 }
 

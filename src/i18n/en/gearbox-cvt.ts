@@ -1,8 +1,9 @@
 import type { GearboxArticle } from '../../drivetrain/catalogue.ts';
 import type { GearboxTextEn } from './apply-gearbox.ts';
+import type { GearboxId } from '../../data/ids.ts';
 
 /** English for the CVT page, by record id. */
-export const GEARBOX_CVT_EN: Record<string, GearboxTextEn> = {
+export const GEARBOX_CVT_EN: Readonly<Partial<Record<GearboxId, GearboxTextEn>>> = {
   cvt: {
     verifyNote:
       'The ratio range 3.581–0.570, the reverse 3.667 and the final drive 3.70 come from Subaru of America\'s specifications of the 2014 Forester 2.5i with the CVT; the EPA list agrees through its 26.9 rpm per mph at the top ratio. ' +

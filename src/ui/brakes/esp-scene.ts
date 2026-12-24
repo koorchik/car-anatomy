@@ -18,10 +18,10 @@ import { t } from '../../i18n/t.ts';
 import { EspModel, type EspPose } from '../../scene/brakes/esp-model.ts';
 import type { PathPoint } from '../../scene/brakes/path-trace.ts';
 import { DRIVE_OVERLAY, ESP_COLOUR } from '../../scene/palette.ts';
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 import type { PanelSizes, StatusCard } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
-import { G } from '../../vehicle/constants.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { tyreFor, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
@@ -38,6 +38,7 @@ import { tyresOf } from './tyre-list.ts';
 import { num, pct, surfaceName, tyreNote } from './words.ts';
 import './split.css';
 import './esp.css';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 /** 'Readable': the wheel that is braked can be seen before the next one is. */
 export const READABLE = 0.4;
@@ -54,7 +55,6 @@ const ROOM = {
 } as const;
 /** How far round the bend is drawn, rad. */
 const BEND_RAD = 3.4;
-const DEG = 180 / Math.PI;
 
 const buttons = <T extends string>(ids: readonly T[], name: (v: T) => string): string => ids.map((v) => `<button type="button" data-v="${v}" aria-pressed="false">${name(v)}</button>`).join('');
 const choice = <T extends string>(id: string, label: string, ids: readonly T[], name: (v: T) => string): string => `<div class="brk-ctl" id="brk-esp-${id}-ctl">
@@ -184,7 +184,7 @@ export class EspScene implements SceneBody {
 
   // ---- The scene and its address ----
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     const { host } = this;
     const { car } = host;
     this.factory = espFactory(host.page.id, car.id, host.page.balance?.tyre ?? car.tyre.id);
@@ -199,7 +199,7 @@ export class EspScene implements SceneBody {
     this.take(espFromQuery(query, this.factory), true);
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.then = null;
     this.take(espFromQuery(query, this.factory), false);
   }
@@ -278,7 +278,7 @@ export class EspScene implements SceneBody {
     this.host.record(this.address());
   }
 
-  address(): Record<string, string | null> {
+  address(): QueryTo<'brakes'> {
     return espQuery(this.setup, this.factory, this.host.query.b);
   }
 
@@ -438,8 +438,8 @@ export class EspScene implements SceneBody {
     // The other car goes by the same clock and, once this one's run is over, on to the end of its own.
     this.onS = clock.state === 'done' ? (this.calm.matches ? Infinity : this.onS + dt * pace) : 0;
     const otherS = at + this.onS;
-    pose.wanted = beside.wanted / DEG;
-    pose.turns = beside.turns / DEG;
+    pose.wanted = beside.wanted / DEG_PER_RAD;
+    pose.turns = beside.turns / DEG_PER_RAD;
     pose.wheel = beside.wheel;
     pose.bar = beside.bar;
     model.updateEsp({ t: at, x: m.x, y: m.y, yaw: m.yaw, pitch: going ? (-m.ax / G) * PITCH_PER_G : 0, angle: m.angle, steer: m.steer }, pose, otherS);

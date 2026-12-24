@@ -1,6 +1,8 @@
 // How fast a part wears at a load, without the words of the limits (reliability.ts). The oil on track counts the
 // bearings' wear with these alone, so its page does not load the designer's diagnoses and their text.
 
+import type { CrankRpm } from '../shared/units.ts';
+
 /** The oil reaching the bearings at this moment, from the oil-on-track model (src/lubrication). */
 export interface OilCondition {
   /** Gallery pressure over what the bearings need at this speed. */
@@ -21,7 +23,7 @@ export const SECONDS_AT_LIMIT = 30;
  * (calibrated so that a one-second dip is survived, as track logs show; docs/lubrication-model.md).
  * @source engines/wear
  */
-export function starvationLoad(rpm: number, throttle: number, oil: OilCondition): number {
+export function starvationLoad(rpm: CrankRpm, throttle: number, oil: OilCondition): number {
   if (oil.reserveLeft) return 0;
   const deficit = Math.min(1, Math.max(0, 1 - oil.margin));
   return SAFE_LOAD + 0.08 * deficit * (rpm / 6000) * (0.6 + 0.4 * Math.min(1, Math.max(0, throttle)));

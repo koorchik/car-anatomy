@@ -16,10 +16,12 @@
 // 0.8 kg·m². The side gears stand 0.12 m off the centre line and, above the wheel centres by the hub gears' centre
 // distance, 0.37 m over the road: the lowest point of the car, 280 mm up, is then under the case.
 
-import type { Driveline, DrivenAxle } from '../../drivetrain/driveline-record.ts';
+import { defineDriveline } from '../../drivetrain/define-record.ts';
+import type { DrivenAxle } from '../../drivetrain/driveline-record.ts';
+import type { Plain } from '../../shared/units.ts';
 import { statedDriveline } from './link-stated.ts';
 
-const axle = (shaft: DrivenAxle['shaft'], lock: boolean): DrivenAxle => ({
+const axle = (shaft: Plain<DrivenAxle['shaft']>, lock: boolean): Plain<DrivenAxle> => ({
   finalDrive: { ratio: 4.125, teeth: null, kind: 'spiral-bevel' },
   device: lock ? { kind: 'open', lock: true } : { kind: 'open' },
   shaft,
@@ -27,7 +29,7 @@ const axle = (shaft: DrivenAxle['shaft'], lock: boolean): DrivenAxle => ({
   hubRatio: 1.294,
 });
 
-export const LUAZ_969M: Driveline = {
+export const LUAZ_969M = defineDriveline({
   car: 'luaz-969m',
   power: { gearbox: 'manual-transaxle/luaz-969m' },
   driven: 'both',
@@ -51,4 +53,4 @@ export const LUAZ_969M: Driveline = {
     },
   },
   ...statedDriveline('luaz-969m'),
-};
+});

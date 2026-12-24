@@ -11,12 +11,14 @@ import { ElectricK2Run, type ElectricLaunch } from '../drive-layout/k2-electric.
 import type { K2Record } from '../drive-layout/k2-record.ts';
 import { LAUNCH_RUN } from '../drive-layout/k2-runs.ts';
 import { electricBodyOf, electricDriveOf, type ElectricDrive } from '../drivetrain/electric.ts';
+import type { Seconds } from '../shared/units.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import { designRunOf } from './design-run.ts';
 import { drivelineById } from './drivelines.ts';
 import { carWith, electricChassis } from './electric-chassis.ts';
 import { electricCarById } from './electric-cars.ts';
 import { hasK2Car, k2RunOf, type K2Figures, type K2Request } from './k2-car.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** A K2 run being worked out, whatever turns the wheels. */
 export interface K2Runnable {
@@ -26,7 +28,7 @@ export interface K2Runnable {
 }
 
 /** An electric car ready to drive on its own driveline, or on the motor of one axle ('fwd', 'rwd'). The tyre stays fitted to the car as made, as k2Build keeps it. */
-export function electricDriveById(id: string, figures?: K2Figures, lane: K2Request['lane'] = 'own'): ElectricDrive {
+export function electricDriveById(id: BodyCarId, figures?: K2Figures, lane: K2Request['lane'] = 'own'): ElectricDrive {
   const car = electricCarById(id);
   const driveline = drivelineById(id);
   if (!car || !driveline) throw new Error(`${id}: no electric car with a driveline`);
@@ -42,7 +44,7 @@ export function electricRunOf(r: K2Request, stepS?: number): ElectricK2Run {
   // A field left undefined is one left out, as k2RunOf has it.
   const { toKmh, toM, maxS } = { ...LAUNCH_RUN, ...Object.fromEntries(Object.entries(run).filter(([, v]) => v !== undefined)) };
   const protocol: ElectricLaunch = { toKmh, toM, maxS, surfaceMu: r.surfaceMu };
-  return new ElectricK2Run(electricDriveById(r.car, r.figures, r.lane), electricChassis(r.car, r.figures), protocol, stepS);
+  return new ElectricK2Run(electricDriveById(r.car, r.figures, r.lane), electricChassis(r.car, r.figures), protocol, stepS as Seconds | undefined);
 }
 
 /** Whether a car can run at K2, with a gearbox or with motors. */

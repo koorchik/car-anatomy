@@ -22,6 +22,9 @@
 // No DOM, nothing allocated per step. Snapshot and restore with the lap driver, so the audio thread's lap and the
 // main-thread copy's are one.
 
+import type { State } from '../shared/state.ts';
+import { Metres, MetresPerS, Seconds } from '../shared/units.ts';
+
 /** The sets of the breakdown, in this order everywhere. */
 export const SPLIT_KINDS = ['shift', 'offLimit', 'chassis'] as const;
 export type SplitKind = (typeof SPLIT_KINDS)[number];
@@ -33,7 +36,7 @@ const CHASSIS = 2;
 /** The share of the friction ellipse from which a tyre is at the limit (the plan's 0.95). @source vehicle/lap-split */
 export const AT_LIMIT = 0.95;
 /** After a shift the car still pulls less for this long, s (the plan's 0.1 s). @source vehicle/lap-split */
-export const SHIFT_TAIL_S = 0.1;
+export const SHIFT_TAIL_S = Seconds(0.1);
 
 /** @source vehicle/lap-split */
 export class LapSplit {
@@ -46,8 +49,8 @@ export class LapSplit {
   /** The same of the last lap that ended, NaN until one has. */
   readonly last = new Float64Array(3).fill(Number.NaN);
   /** The live time and L2's time over the same metres, s: on the lap under way and on the last one. */
-  liveNow = 0;
-  l2Now = 0;
+  liveNow = 0 as Seconds;
+  l2Now = 0 as Seconds;
   liveLast = Number.NaN;
   l2Last = Number.NaN;
   /** The last lap began at the line on the move, not from a standstill: only such a lap compares with L2. */
@@ -59,47 +62,47 @@ export class LapSplit {
   private sAt = Number.NaN;
   private tAt = Number.NaN;
 
-  constructor(v: Float32Array, ds: number, length: number) {
+  constructor(v: Float32Array, ds: Metres, length: Metres) {
     this.v = v;
     this.ds = ds;
     this.length = length;
   }
 
   /** L2's speed at distance s, m/s, interpolated along the track. */
-  l2Speed(s: number): number {
+  l2Speed(s: Metres): MetresPerS {
     const v = this.v;
     const n = v.length;
     const L = this.length;
     const u = (((s % L) + L) % L) / this.ds;
     const i = Math.floor(u) % n;
     const j = (i + 1) % n;
-    return v[i]! + (u - Math.floor(u)) * (v[j]! - v[i]!);
+    return MetresPerS(v[i]! + (u - Math.floor(u)) * (v[j]! - v[i]!));
   }
 
   /** The step that just ended, at `time`: in a shift (the clutch not engaged), and the most used tyre's share. */
-  classify(time: number, shifting: boolean, usage: number): void {
+  classify(time: Seconds, shifting: boolean, usage: number): void {
     if (shifting) this.shiftUntil = time + SHIFT_TAIL_S;
     this.kind = time <= this.shiftUntil ? SHIFT : usage < AT_LIMIT ? OFF_LIMIT : CHASSIS;
   }
 
   /** The lap's clock starts at `time`, with the car at `s`: pieces count from here. */
-  start(time: number, s: number): void {
+  start(time: Seconds, s: Metres): void {
     this.tAt = time;
     this.sAt = s;
   }
 
   /** The car is at `s` at `time`: the piece since the last call goes to the set classify gave. */
-  add(time: number, s: number): void {
+  add(time: Seconds, s: Metres): void {
     if (Number.isNaN(this.tAt)) return;
     const L = this.length;
     let ds = s - this.sAt;
     if (ds < -L / 2) ds += L;
     else if (ds > L / 2) ds -= L;
     const dt = time - this.tAt;
-    const l2 = ds / Math.max(0.5, this.l2Speed(this.sAt + ds / 2));
+    const l2 = ds / Math.max(0.5, this.l2Speed(Metres(this.sAt + ds / 2)));
     this.now[this.kind] = this.now[this.kind]! + dt - l2;
-    this.liveNow += dt;
-    this.l2Now += l2;
+    this.liveNow = Seconds(this.liveNow + dt);
+    this.l2Now = Seconds(this.l2Now + l2);
     this.tAt = time;
     this.sAt = s;
   }
@@ -111,37 +114,21 @@ export class LapSplit {
     this.l2Last = this.l2Now;
     this.lastFlying = flying;
     this.now.fill(0);
-    this.liveNow = 0;
-    this.l2Now = 0;
+    this.liveNow = Seconds(0);
+    this.l2Now = Seconds(0);
   }
 
-  static readonly SNAPSHOT = 15;
-
-  snapshot(out: Float64Array, o: number): void {
-    out.set(this.now, o);
-    out.set(this.last, o + 3);
-    out[o + 6] = this.liveNow;
-    out[o + 7] = this.l2Now;
-    out[o + 8] = this.liveLast;
-    out[o + 9] = this.l2Last;
-    out[o + 10] = this.lastFlying ? 1 : 0;
-    out[o + 11] = this.kind;
-    out[o + 12] = this.shiftUntil;
-    out[o + 13] = this.sAt;
-    out[o + 14] = this.tAt;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.now.set(from.subarray(o, o + 3));
-    this.last.set(from.subarray(o + 3, o + 6));
-    this.liveNow = from[o + 6]!;
-    this.l2Now = from[o + 7]!;
-    this.liveLast = from[o + 8]!;
-    this.l2Last = from[o + 9]!;
-    this.lastFlying = from[o + 10] === 1;
-    this.kind = from[o + 11] === SHIFT ? SHIFT : from[o + 11] === CHASSIS ? CHASSIS : OFF_LIMIT;
-    this.shiftUntil = from[o + 12]!;
-    this.sAt = from[o + 13]!;
-    this.tAt = from[o + 14]!;
+  carry(state: State): void {
+    state.array(this.now);
+    state.array(this.last);
+    this.liveNow = state.num(this.liveNow);
+    this.l2Now = state.num(this.l2Now);
+    this.liveLast = state.num(this.liveLast);
+    this.l2Last = state.num(this.l2Last);
+    this.lastFlying = state.flag(this.lastFlying);
+    this.kind = state.num(this.kind);
+    this.shiftUntil = state.num(this.shiftUntil);
+    this.sAt = state.num(this.sAt);
+    this.tAt = state.num(this.tAt);
   }
 }

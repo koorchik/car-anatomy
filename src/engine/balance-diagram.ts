@@ -13,6 +13,7 @@
 //               an inline engine's orders.
 // Either way the tip of the net force runs along the view's locus over a turn, and the word says what that path is.
 
+import type { CrankDegrees, Degrees } from '../shared/units.ts';
 import { netAt, phasorAt, type BalancePhasors, type Locus, type PhasorElement, type PhasorView, type Quantity, type Vec2 } from './balance-phasors.ts';
 
 /** What the net force (or couple) does over a turn, one word of the card each. */
@@ -78,7 +79,7 @@ export interface DiagramPlan {
   /** One chain (inline pistons, or a view whose vectors all turn with the crank) or two, with the crank first. */
   chains: DiagramChain[];
   /** The cylinders' axis in projection mode, degrees clockwise from +Y, 0 to 180; null in halves mode. */
-  axis: number | null;
+  axis: Degrees | null;
   locus: Locus;
   word: LocusWord;
   /**
@@ -144,7 +145,7 @@ export function planDiagram(view: PhasorView, quantity: Quantity, inline: boolea
   let reach = 0;
   const frame = emptyFrame();
   for (let i = 0; i < REACH_STEPS; i++) {
-    diagramAt(plan, (360 * i) / REACH_STEPS, frame, false);
+    diagramAt(plan, ((360 * i) / REACH_STEPS) as CrankDegrees, frame, false);
     for (const chain of frame.chains) for (const p of chain) reach = Math.max(reach, size(p.x, p.y));
     reach = Math.max(reach, size(frame.net.x, frame.net.y));
   }
@@ -179,7 +180,7 @@ const step: Vec2 = { x: 0, y: 0 };
  * The diagram at crank angle theta, degrees. Pass the frame the last call returned as out and its points are reused,
  * as the card redraws every frame. trail false skips the trail.
  */
-export function diagramAt(plan: DiagramPlan, theta: number, out: DiagramFrame = emptyFrame(), trail = true): DiagramFrame {
+export function diagramAt(plan: DiagramPlan, theta: CrankDegrees, out: DiagramFrame = emptyFrame(), trail = true): DiagramFrame {
   const { view, quantity } = plan;
   const double = plan.mode === 'projection' ? 2 : 1;
   if (out.chains.length > plan.chains.length) out.chains.length = plan.chains.length;
@@ -212,7 +213,7 @@ export function diagramAt(plan: DiagramPlan, theta: number, out: DiagramFrame = 
   }
   if (trail) {
     const points = fit(out.trail, TRAIL + 1);
-    for (let i = 0; i < TRAIL; i++) netAt(view, theta - 360 + (360 * i) / TRAIL, quantity, 'net', points[i]);
+    for (let i = 0; i < TRAIL; i++) netAt(view, (theta - 360 + (360 * i) / TRAIL) as CrankDegrees, quantity, 'net', points[i]);
     points[TRAIL]!.x = out.net.x;
     points[TRAIL]!.y = out.net.y;
   } else {

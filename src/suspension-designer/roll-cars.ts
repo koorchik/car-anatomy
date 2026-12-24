@@ -8,6 +8,7 @@
 // 0.55 m, the JTEKT strut in front with a 20 mm bar, the typical twist beam at the rear with no bar of its own beside the
 // beam's torsion (stage P6a draws it); every number an estimate.
 
+import { KGF_N, KilogramSquareMetres, Millimetres } from '../shared/units.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { buildChassis } from '../suspension/chassis.ts';
 import { ChassisAxle } from '../suspension/chassis-axle.ts';
@@ -19,6 +20,7 @@ import { carParams } from './defaults.ts';
 import { typicalAxleWith } from './tyre-fit.ts';
 import { axleOf, designOf, isSolid, withAxle, type AxleEnd, type ChassisDesign } from './design.ts';
 import { designCorner, TYPICAL_RWD, type PageCar, type SuspensionPage } from './page-cars.ts';
+import type { SuspensionCarId } from '../data/suspension-links.ts';
 
 /** A bar as the scene offers it: none, the car's own, a thick one (THICK_BAR_MM or more), or a diameter in mm. */
 export type BarChoice = 'none' | 'factory' | 'thick' | number;
@@ -126,23 +128,23 @@ export function withBars(design: ChassisDesign, front: BarChoice, rear: BarChoic
   const f = barMmOf(design, 'F', front);
   const r = barMmOf(design, 'R', rear);
   if (f === axleOf(design, 'F').barMm && r === axleOf(design, 'R').barMm) return design;
-  return withAxle(withAxle(design, 'F', { barMm: f }), 'R', { barMm: r });
+  return withAxle(withAxle(design, 'F', { barMm: Millimetres(f) }), 'R', { barMm: Millimetres(r) });
 }
 
 /** NHTSA rows of the scene's cars that NHTSA measured (body-estimate.ts): the 190 of 1987 is the W201. */
-const NHTSA_ROW: Record<string, string> = { 'mercedes-190-w201': '1987 Mercedes 190 (V158)' };
+const NHTSA_ROW: Partial<Record<SuspensionCarId, string>> = { 'mercedes-190-w201': '1987 Mercedes 190 (V158)' };
 
 /** Where the whole car's inertias come from in the scene. */
 export type InertiaSource = 'nhtsa' | 'maker' | 'estimate';
 
 /** The chassis spec of a design for the scene: the catalogue's, with NHTSA's inertias where NHTSA measured the car
  *  (scaled to the design's mass, as to-spec.ts scales a record's). @source suspension/typical-chassis */
-export function rollSpec(design: ChassisDesign, carId: string | null): ChassisSpec {
+export function rollSpec(design: ChassisDesign, carId: SuspensionCarId | null): ChassisSpec {
   const spec = catalogueChassis(design);
   const row = carId ? NHTSA_CARS.find((r) => r.car === NHTSA_ROW[carId]) : undefined;
   if (!row) return spec;
-  const k = design.massKg / (row.weightN / 9.80665);
-  return { ...spec, body: { ...spec.body, inertia: { ixx: row.ixx * k, iyy: row.iyy * k, izz: row.izz * k, source: 'nhtsa' } } };
+  const k = design.massKg / (row.weightN / KGF_N);
+  return { ...spec, body: { ...spec.body, inertia: { ixx: KilogramSquareMetres(row.ixx * k), iyy: KilogramSquareMetres(row.iyy * k), izz: KilogramSquareMetres(row.izz * k), source: 'nhtsa' } } };
 }
 
 export const inertiaSource = (spec: ChassisSpec): InertiaSource => spec.body.inertia?.source ?? 'estimate';

@@ -14,7 +14,7 @@ import { twistEnergyJ } from '../src/drive-layout/overlay-frame.ts';
 import { FRONT, REAR } from '../src/drivetrain/awd.ts';
 import { dynamicFrontShare, SPLIT_MODES } from '../src/drivetrain/control/motors.ts';
 import { MOTOR_EFFICIENCY } from '../src/drivetrain/battery.ts';
-import { G } from '../src/vehicle/constants.ts';
+import { G, Kilowatts, Metres, NewtonMetres, Seconds } from '../src/shared/units.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
@@ -23,12 +23,12 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 
 const CAR = layoutPage('electric')!.car;
 const RECORDS = electricRecords(CAR);
-const flowOf = (): ElectricFlow => new ElectricFlow(RECORDS, { cgHeightM: cgHeightOf(RECORDS.car).m });
+const flowOf = (): ElectricFlow => new ElectricFlow(RECORDS, { cgHeightM: Metres(cgHeightOf(RECORDS.car).m) });
 const going = (change: DrivelineChange = {}, seconds = 0): ElectricFlow => {
   const rig = flowOf();
   rig.apply(editDriveline(rig.setup, change, rig.stock));
   rig.go(true);
-  if (seconds > 0) rig.advance(seconds);
+  if (seconds > 0) rig.advance(Seconds(seconds));
   return rig;
 };
 const total = (a: ArrayLike<number>): number => Array.from(a).reduce((s, v) => s + v, 0);
@@ -55,7 +55,7 @@ describe('the load law in the scene', () => {
   it('follows the load no faster than the motors’ lag', () => {
     // The torque a step after the pedal goes down is what a first-order lag gives of its target.
     const force = ({ front, rear }: ReturnType<typeof going>['rig']['control']): number => front!.nm * front!.gain + rear!.nm * rear!.gain;
-    const share = (lagS: number, afterS: number): number => force(going({ electric: { lagS } }, afterS).rig.control) / force(going({ electric: { lagS } }, 0.8).rig.control);
+    const share = (lagS: number, afterS: number): number => force(going({ electric: { lagS: Seconds(lagS) } }, afterS).rig.control) / force(going({ electric: { lagS: Seconds(lagS) } }, 0.8).rig.control);
     expect(share(0.01, 0.01)).toBeCloseTo(1 - Math.exp(-1), 2);
     expect(share(0.1, 0.01)).toBeLessThan(0.15);
     expect(share(0.01, 0.05)).toBeGreaterThan(0.97);
@@ -87,7 +87,7 @@ describe('the pedal up', () => {
     // Next to nothing while the wound-up shafts of the start swing back.
     expect(rig.returnedJ).toBeLessThan(100);
     rig.go(false);
-    rig.advance(1.5);
+    rig.advance(Seconds(1.5));
     const r = rig.readings();
     expect(r.recovers).toBe(true);
     expect(r.front.nm).toBeLessThan(0);
@@ -101,7 +101,7 @@ describe('the pedal up', () => {
     expect(total(rig.flow.batteryW)).toBeLessThan(-30e3);
     // Less comes back than the wheels bring, by the losses on the way.
     expect(-total(rig.flow.batteryW)).toBeLessThan(-total(rig.flow.wheelW));
-    rig.advance(12);
+    rig.advance(Seconds(12));
     expect(rig.readings().v).toBeCloseTo(0, 2);
     expect(rig.usedJ / before).toBeCloseTo(1, 2);
     expect(rig.returnedJ).toBeGreaterThan(0.5 * before);
@@ -112,7 +112,7 @@ describe('the pedal up', () => {
     const slowing = (regenG: number): number => {
       const rig = going({ electric: { regenG } }, 4);
       rig.go(false);
-      rig.advance(1);
+      rig.advance(Seconds(1));
       return -rig.readings().ax / G;
     };
     expect(slowing(0.1)).toBeLessThan(slowing(0.2) - 0.08);
@@ -125,8 +125,8 @@ describe('the pedal up', () => {
     slider.apply(editDriveline(slider.setup, { input: 0 }, slider.stock));
     button.go(false);
     for (const seconds of [0.5, 4, 14]) {
-      slider.advance(seconds);
-      button.advance(seconds);
+      slider.advance(Seconds(seconds));
+      button.advance(Seconds(seconds));
       const [a, b] = [slider.readings(), button.readings()];
       expect(a.v).toBe(b.v);
       expect(a.front.nm).toBe(b.front.nm);
@@ -144,7 +144,7 @@ describe('the pedal up', () => {
       rig.apply(editDriveline(rig.setup, { input: 1 }, rig.stock));
       let least = 0;
       for (let n = 0; n < 100; n++) {
-        rig.advance(0.01);
+        rig.advance(Seconds(0.01));
         least = Math.min(least, rig.readings().v);
       }
       expect(least, `${grade}`).toBeGreaterThan(-0.05);
@@ -155,16 +155,16 @@ describe('the pedal up', () => {
   it('starts anew on a hill as it started first', { timeout: 60_000 }, () => {
     const [first, again] = [going({ input: 1, grade: 0.3 }), going({ input: 1, grade: 0.3 }, 3)];
     again.restart();
-    first.advance(1);
-    again.advance(1);
+    first.advance(Seconds(1));
+    again.advance(Seconds(1));
     expect(again.readings().v).toBeCloseTo(first.readings().v, 2);
   });
 
   it('brakes with no more power than the battery takes: weaker the faster the car, as asked when it is slow', { timeout: 60_000 }, () => {
     const regenKw = 75;
-    const rig = going({ input: 1, electric: { regenKw } }, 6);
+    const rig = going({ input: 1, electric: { regenKw: Kilowatts(regenKw) } }, 6);
     rig.go(false);
-    rig.advance(0.5);
+    rig.advance(Seconds(0.5));
     const { massKg } = rig.rig.control.spec.layout;
     const askN = rig.setup.electric!.regenG * massKg * G;
     // What the rotors may take is over the losses of the motors, and the power is the force times the speed.
@@ -184,7 +184,7 @@ describe('the pedal up', () => {
         expect(forceN / askN).toBeCloseTo(1, 1);
         slow++;
       }
-      rig.advance(0.2);
+      rig.advance(Seconds(0.2));
     }
     expect(slow).toBeGreaterThan(5);
   });
@@ -196,7 +196,7 @@ describe('the pedal up', () => {
     rig.go(false);
     let most = 0;
     for (let n = 0; n < 40; n++) {
-      rig.advance(0.05);
+      rig.advance(Seconds(0.05));
       most = Math.max(most, -total(rig.flow.batteryW) / 1000);
     }
     expect(most).toBeGreaterThan(100);
@@ -206,12 +206,12 @@ describe('the pedal up', () => {
   it('holds a standing car, on a hill too, and lets it go when the motors pull more than the hill', () => {
     const rig = flowOf();
     rig.apply(editDriveline(rig.setup, { grade: 0.3, input: 1 }, rig.stock));
-    rig.advance(2);
+    rig.advance(Seconds(2));
     expect(Math.abs(rig.readings().v)).toBeLessThan(0.05);
     let least = 0;
     rig.go(true);
     for (let n = 0; n < 100; n++) {
-      rig.advance(0.01);
+      rig.advance(Seconds(0.01));
       least = Math.min(least, rig.readings().v);
     }
     expect(least).toBeGreaterThan(-0.05);
@@ -247,13 +247,13 @@ describe('the drive of the scene', () => {
       if (stop) rig.go(false);
       const { veh } = rig.rig;
       const half = [rig.drive.front!.halfshaftStiffness, rig.drive.rear!.halfshaftStiffness];
-      const held = (): number => veh.solver.kineticEnergy() + [0, 1, 2, 3].reduce((s, i) => s + twistEnergyJ(veh.bus.driveNm[i]!, half[i >> 1]!), 0);
+      const held = (): number => veh.solver.kineticEnergy() + [0, 1, 2, 3].reduce((s, i) => s + twistEnergyJ(NewtonMetres(veh.bus.driveNm[i]!), half[i >> 1]!), 0);
       const [heldBefore, spinBefore, lossBefore] = [held(), wheelEnergy(veh.bus, veh.wheelInertia), veh.solver.lossEnergy];
       const [used, returned] = [rig.usedJ, rig.returnedJ];
       const window = 0.1;
       const sum = { battery: 0, motorLoss: 0, motor: 0, gear: 0, hubs: 0, push: 0, tyre: 0, brake: 0, stored: 0, spin: 0 };
       for (let n = 0; n < 8; n++) {
-        rig.advance(window);
+        rig.advance(Seconds(window));
         const f = rig.flow;
         sum.battery += total(f.batteryW) * window;
         sum.motorLoss += total(f.motorLossW) * window;
@@ -281,7 +281,7 @@ describe('the drive of the scene', () => {
 
   it('is the same however it is cut', () => {
     const [a, b] = [going({ grounds: FRONT_ON_ICE }), going({ grounds: FRONT_ON_ICE })];
-    a.advance(0.5);
+    a.advance(Seconds(0.5));
     for (let n = 0; n < 1500; n++) b.advance(ELECTRIC_STEP);
     expect(b.readings()).toEqual(a.readings());
   });
@@ -315,7 +315,7 @@ describe('the setup of a car with motors', () => {
       const r = rig.readings();
       const out = [r.v, rig.flow.motorW[0]!, rig.flow.motorW[1]!];
       rig.go(false);
-      rig.advance(0.4);
+      rig.advance(Seconds(0.4));
       return [...out, rig.readings().ax, rig.flow.batteryW[0]!];
     };
     const base = drive({});
@@ -325,13 +325,13 @@ describe('the setup of a car with motors', () => {
     for (const [key, v] of Object.entries(others)) expect(moved(drive({ [key]: v })), key).toBe(true);
     // The battery's power shows at speed only.
     const slowing = (regenKw: number): number => {
-      const rig = going({ input: 1, electric: { regenKw } }, 6);
+      const rig = going({ input: 1, electric: { regenKw: Kilowatts(regenKw) } }, 6);
       rig.go(false);
-      rig.advance(0.5);
+      rig.advance(Seconds(0.5));
       return -rig.readings().ax;
     };
     expect(slowing(60)).toBeLessThan(0.8 * slowing(stock.electric!.regenKw));
-    expect(moved(drive({}, { cgHeightM: 0.8 }))).toBe(true);
+    expect(moved(drive({}, { cgHeightM: Metres(0.8) }))).toBe(true);
     expect(moved(drive({}, { frontShare: 0.35 }))).toBe(true);
   });
 });

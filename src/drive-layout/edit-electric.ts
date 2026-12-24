@@ -9,19 +9,20 @@
 
 import { MOTOR_LAG_S, REGEN_G, SPLIT_MODES, type SplitMode } from '../drivetrain/control/motors.ts';
 import type { ElectricAxles } from '../drivetrain/driveline-record.ts';
+import { Kilowatts, NewtonMetres, type Seconds } from '../shared/units.ts';
 
 export interface ElectricSetup {
   /** Which axle gets how much: by the load it carries now, half each, or one motor alone. */
   readonly mode: SplitMode;
   /** The most torque of the front and of the rear motor, N·m at the rotor. */
-  readonly frontNm: number;
-  readonly rearNm: number;
+  readonly frontNm: NewtonMetres;
+  readonly rearNm: NewtonMetres;
   /** First-order lag of a motor's torque, s. */
-  readonly lagS: number;
+  readonly lagS: Seconds;
   /** Deceleration the motors give with the pedal up, in g. */
   readonly regenG: number;
   /** The most electric power that goes back into the battery then, kW: the faster the car, the sooner it is what limits the braking. */
-  readonly regenKw: number;
+  readonly regenKw: Kilowatts;
 }
 
 export type ElectricNumber = Exclude<keyof ElectricSetup, 'mode'>;
@@ -41,14 +42,14 @@ export const ELECTRIC_RANGES: Readonly<Record<ElectricNumber, { min: number; max
  * publishes no figure, and secondary ones for the Model 3, 60 to 77 kW, are far lower.
  * @source drivetrains/battery-power
  */
-export const REGEN_KW = 200;
+export const REGEN_KW = Kilowatts(200);
 const NUMBERS = Object.keys(ELECTRIC_RANGES) as ElectricNumber[];
 
 /** The car as made: the load law, the motors' own torques, the lag and the recovery of the control. */
 export const electricStock = (motors: ElectricAxles): ElectricSetup => ({
   mode: 'load',
-  frontNm: motors.front?.maxNm ?? 0,
-  rearNm: motors.rear?.maxNm ?? 0,
+  frontNm: motors.front?.maxNm ?? NewtonMetres(0),
+  rearNm: motors.rear?.maxNm ?? NewtonMetres(0),
   lagS: MOTOR_LAG_S,
   regenG: REGEN_G,
   regenKw: REGEN_KW,
@@ -57,10 +58,12 @@ export const electricStock = (motors: ElectricAxles): ElectricSetup => ({
 /** The block with a change made, inside the ranges; a number that is no number keeps what was there. */
 export function editElectric(setup: ElectricSetup, change: Partial<ElectricSetup>): ElectricSetup {
   const next: { -readonly [K in keyof ElectricSetup]: ElectricSetup[K] } = { ...setup, ...change };
+  // The same record with its figures as plain numbers, for the loop over them.
+  const figures: Record<(typeof NUMBERS)[number], number> = next;
   if (!SPLIT_MODES.includes(next.mode)) next.mode = setup.mode;
   for (const key of NUMBERS) {
     const { min, max } = ELECTRIC_RANGES[key];
-    next[key] = Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : setup[key];
+    figures[key] = Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : setup[key];
   }
   return next;
 }

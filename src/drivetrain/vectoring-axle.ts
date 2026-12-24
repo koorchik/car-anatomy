@@ -20,6 +20,7 @@
 //
 // No DOM, no gearbox derivation: records, the worklet and the control import it.
 
+import { FrictionCoefficient, KilogramSquareMetres, Millimetres, type NewtonMetres, Newtons, type Seconds } from '../shared/units.ts';
 import { elementIndex, type CoreDraft } from './core.ts';
 import { DRY_STRIBECK } from './elements.ts';
 import type { DrivetrainSolver } from './solver.ts';
@@ -34,8 +35,8 @@ export interface TwinClutchDef {
   kind: 'twin-clutch';
   overspeed: number;
   /** Capacity of each clutch at the halfshaft, N·m, and the lag of its control, s. */
-  maxNm: number;
-  lagS: number;
+  maxNm: NewtonMetres;
+  lagS: Seconds;
   /** The most of the drive torque the control sends to this axle; absent: TWIN_CLUTCH_MAX_SHARE (control/vectoring.ts). */
   maxShare?: number;
 }
@@ -48,9 +49,9 @@ export interface SuperpositionDef {
   kind: 'superposition';
   ratio: number;
   /** The largest difference between the two halfshafts' torques, N·m. */
-  maxDeltaNm: number;
+  maxDeltaNm: NewtonMetres;
   /** Lag of its control, s; absent: SUPERPOSITION_LAG_S (control/vectoring.ts). */
-  lagS?: number;
+  lagS?: Seconds;
 }
 
 export type VectoringUnit = TwinClutchDef | SuperpositionDef;
@@ -62,17 +63,17 @@ export const STAGE_LEFT = 'stage-left';
 export const STAGE_RIGHT = 'stage-right';
 
 /** One superposition stage with the clutch half that turns with it, kg·m² [estimate, of the order of a side gear's]. @source drivetrains/awd-inertias */
-export const STAGE_INERTIA = 0.004;
+export const STAGE_INERTIA = KilogramSquareMetres(0.004);
 
 /**
  * The clutches in torque units: a command is a capacity in N·m. Static and kinetic friction are alike, unlike the
  * plate differential's: these are controlled wet clutches, and what the control or ΔT limit names is what they hold,
  * slipping or not.
  */
-export const VECTOR_CLUTCH: FrictionDef = { faces: 1, rIn: 1000, rOut: 1000, muStatic: 1, muKinetic: 1, stribeck: DRY_STRIBECK, clampN: 1, actuator: 'hydraulic' };
+export const VECTOR_CLUTCH: FrictionDef = { faces: 1, rIn: Millimetres(1000), rOut: Millimetres(1000), muStatic: FrictionCoefficient(1), muKinetic: FrictionCoefficient(1), stribeck: DRY_STRIBECK, clampN: Newtons(1), actuator: 'hydraulic' };
 
 /** The largest capacity each clutch of a unit takes, N·m. */
-export const sideClutchMaxNm = (unit: VectoringUnit): number => (unit.kind === 'twin-clutch' ? unit.maxNm : unit.maxDeltaNm);
+export const sideClutchMaxNm = (unit: VectoringUnit): NewtonMetres => (unit.kind === 'twin-clutch' ? unit.maxNm : unit.maxDeltaNm);
 
 /** How much faster than the wheels' own mean speed a unit's clutches are driven, as a share. */
 export const vectoringOverspeed = (unit: VectoringUnit): number => (unit.kind === 'twin-clutch' ? unit.overspeed : unit.ratio);
@@ -115,7 +116,7 @@ export function addVectoring(d: CoreDraft, unit: VectoringUnit, ids: { prefix: s
 }
 
 /** Sets the two clutches' capacities, N·m, each kept between 0 and the unit's own; `prefix` names the axle (awd.ts). */
-export function setSideClutches(solver: DrivetrainSolver, unit: VectoringUnit, leftNm: number, rightNm: number, prefix = ''): void {
+export function setSideClutches(solver: DrivetrainSolver, unit: VectoringUnit, leftNm: NewtonMetres, rightNm: NewtonMetres, prefix = ''): void {
   const max = sideClutchMaxNm(unit);
   solver.command[elementIndex(solver.core, prefix + SIDE_CLUTCH_LEFT)] = Math.min(max, Math.max(0, leftNm));
   solver.command[elementIndex(solver.core, prefix + SIDE_CLUTCH_RIGHT)] = Math.min(max, Math.max(0, rightNm));

@@ -23,7 +23,7 @@ import type { Engine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
-import { CrankRpm, Joules, Metres, MetresPerS, MetresPerS2, RAD_S_PER_RPM, RadPerS, Radians, Seconds } from '../shared/units.ts';
+import { CrankRpm, Joules, Metres, MetresPerS, MetresPerS2, RAD_S_PER_RPM, Radians, RadPerS, Seconds } from '../shared/units.ts';
 import type { PathEvents } from '../suspension/road.ts';
 import { newBodyPose, type RoadChassis } from './road-chassis.ts';
 import { roadLoadN } from './road-load.ts';
@@ -96,7 +96,7 @@ export interface RoadRecord {
   /** The front and the rear axle ahead of the centre of mass, m: under them the road events come at distance + axleX. */
   axleX: readonly [Metres, Metres];
   /** Each wheel's rolling radius, m. */
-  radius: readonly number[];
+  radius: readonly Metres[];
   /** When and where a car that was moving stopped, from the start of the run; null: it did not. */
   stop: { t: Seconds; distance: Metres } | null;
   /** The car went over, and the record ends there. */
@@ -267,7 +267,7 @@ export class RoadRecorder {
     this.sim.attach(new LoadedCrank<VehicleReadings>(car.map, this.load));
     this.sim.startImmediately();
     const [fl, fr, rl, rr] = run.surfaceMu;
-    this.load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [fl, fr, rl, rr] });
+    this.load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [fl, fr, rl, rr] });
     if (run.startMs > 0) setRolling(this.load, run.startMs, RadPerS(this.sim.rpm * RAD_S_PER_RPM));
     this.stride = PHI + this.load.vehicle.solver.phi.length;
     this.data = new Float64Array((Math.round(run.maxS / ROAD_SAMPLE_S) + 1) * this.stride);
@@ -300,7 +300,7 @@ export class RoadRecorder {
       stride: this.stride,
       data: this.data.slice(0, this.samples * this.stride),
       gears: this.load.control.spec.gears.map((g) => g.name),
-      axleX: [Metres(chassis.axleX[0]), Metres(chassis.axleX[1])],
+      axleX: [chassis.axleX[0], chassis.axleX[1]],
       radius: [...this.chassis.spec.radius],
       stop: this.stop,
       overturned: this.overturned,
@@ -339,7 +339,7 @@ export class RoadRecorder {
   private energy(h: number, from: number): void {
     const { car, bus } = this.chassis;
     const inertia = this.load.vehicle.wheelInertia;
-    this.roadLoadJ += roadLoadN(car.chassis.spec.longitudinal.roadLoad, from, 0) * Math.abs(from) * h;
+    this.roadLoadJ += roadLoadN(car.chassis.spec.longitudinal.roadLoad, MetresPerS(from), Radians(0)) * Math.abs(from) * h;
     for (let i = 0; i < WHEELS; i++) {
       const r = bus.rEff[i]!;
       const was = this.before[i]!;
@@ -396,7 +396,7 @@ export class RoadRecorder {
     this.samples++;
     const v = Math.abs(chassis.v);
     if (v > 2 * STILL_MS) this.moved = true;
-    if (this.moved && !this.stop && v < STILL_MS) this.stop = { t, distance: Metres(p.x) };
+    if (this.moved && !this.stop && v < STILL_MS) this.stop = { t, distance: p.x };
     this.overturned = chassis.car.sim.rolledOver;
     const after = this.run.afterStopS;
     this.done = this.overturned || this.samples * this.stride >= data.length || (after !== undefined && this.stop !== null && t >= this.stop.t + after);

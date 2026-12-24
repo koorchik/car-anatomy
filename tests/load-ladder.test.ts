@@ -11,6 +11,7 @@ import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
+import { Hertz, Joules, RadPerS, Seconds } from '../src/shared/units.ts';
 
 const FS = 48000;
 const BLOCK = 128;
@@ -31,16 +32,16 @@ describe('the load ladder', () => {
   it.each([
     ['bmw-m3-e30', 32],
     ['civic-type-r-fk8', 16],
-  ])('takes the steps 1, 2, 3 in order under a synthetic load, the real synth with the %s on the crank', (id, coarse) => {
+  ] as const)('takes the steps 1, 2, 3 in order under a synthetic load, the real synth with the %s on the crank', (id, coarse) => {
     // The worklet's loop on a fake clock: process() takes the block's time a model of the thread's work gives, from what
     // the synth does now: the engine's voice, the car's step (half as often at 32 samples) and the gears' voice (light at
     // the second rung). Together 1.7 blocks: no phone keeps up, so the ladder climbs to the top.
     const d = driveOf(factoryBuild(id));
-    const synth = new EngineSynth(synthConfig(d.engine), FS);
+    const synth = new EngineSynth(synthConfig(d.engine), Hertz(FS));
     synth.sim.attach(new LoadedCrank(d.map, createLoad(structuredClone(d.spec))));
     synth.sim.startImmediately();
     let now = 0;
-    const meter = new ProcessMeter({ method: 'performance', now: () => now }, FS);
+    const meter = new ProcessMeter({ method: 'performance', now: () => now }, Hertz(FS));
     const ladder = new LoadLadder();
     const cost = (): number => 0.3 + (1.0 * 16) / synth.stepSamples + 0.4 * (synth.lightGears ? 0.4 : 1);
     const left = new Float32Array(BLOCK);
@@ -54,7 +55,7 @@ describe('the load ladder', () => {
         seen = meter.windows;
         if (ladder.push(meter.share)) came.push({ rung: ladder.rung, window: seen, step: 0, light: false });
       }
-      applyRung(synth, ladder.rung, synth.sim.crank!.load.maxStepS!(), FS);
+      applyRung(synth, ladder.rung, synth.sim.crank!.load.maxStepS!(), Hertz(FS));
       synth.process(left, right);
       const last = came[came.length - 1];
       if (last && last.step === 0) {
@@ -95,22 +96,22 @@ describe('the load ladder', () => {
 
   it('keeps the fine step for a load that is not stable at 32 samples, and the full voice below the second rung', () => {
     const synth = { stepSamples: 16, lightGears: false };
-    applyRung(synth, 1, 1 / FS * 20, FS);
+    applyRung(synth, 1, Seconds(1 / FS * 20), Hertz(FS));
     expect(synth).toEqual({ stepSamples: 16, lightGears: false });
-    applyRung(synth, 2, 0.001, FS);
+    applyRung(synth, 2, Seconds(0.001), Hertz(FS));
     expect(synth).toEqual({ stepSamples: 32, lightGears: true });
-    applyRung(synth, 0, 0.001, FS);
+    applyRung(synth, 0, Seconds(0.001), Hertz(FS));
     expect(synth).toEqual({ stepSamples: 16, lightGears: false });
   });
 
   it('halves the step for a load that is not stable at 16 samples, on every rung', () => {
     const synth = { stepSamples: 16, lightGears: false };
     for (const rung of [0, 1, 2, 3] as const) {
-      applyRung(synth, rung, 0.00015, FS);
+      applyRung(synth, rung, Seconds(0.00015), Hertz(FS));
       expect(synth.stepSamples).toBe(8);
     }
     // The step returns with the next load.
-    applyRung(synth, 0, 0.0004, FS);
+    applyRung(synth, 0, Seconds(0.0004), Hertz(FS));
     expect(synth.stepSamples).toBe(16);
   });
 });
@@ -129,12 +130,12 @@ describe('the light gear voice (the second rung)', () => {
     return Math.sqrt(s1 * s1 + s2 * s2 - 2 * Math.cos(w) * s1 * s2) / (x.length / 2);
   };
   const whine = (light: boolean): Float64Array => {
-    const v = new GearVoice(FS);
+    const v = new GearVoice(Hertz(FS));
     v.light = light;
     const tone = { count: 1, hz: Float64Array.of(700), shaftHz: Float64Array.of(0), level: Float64Array.of(0.1), coast: 0 };
     const out = new Float64Array(FS / 2);
     for (let i = 0; i < out.length; i++) {
-      if (i % 16 === 0) v.set({ crunchHz: 0, clunkJ: 0, whine: tone });
+      if (i % 16 === 0) v.set({ crunchHz: Hertz(0), clunkJ: Joules(0), whine: tone });
       out[i] = v.whine();
     }
     return out.subarray(FS / 4);
@@ -151,9 +152,9 @@ describe('the light gear voice (the second rung)', () => {
 
   it('leaves the rattle out', () => {
     const energy = (light: boolean): number => {
-      const v = new GearVoice(FS);
+      const v = new GearVoice(Hertz(FS));
       v.light = light;
-      v.set({ crunchHz: 0, clunkJ: 0, rattle: 20 });
+      v.set({ crunchHz: Hertz(0), clunkJ: Joules(0), rattle: RadPerS(20) });
       let e = 0;
       for (let i = 0; i < 2000; i++) e += v.next() ** 2;
       return e;

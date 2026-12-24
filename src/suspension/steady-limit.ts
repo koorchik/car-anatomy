@@ -28,8 +28,8 @@
 import type { Chassis } from './chassis.ts';
 import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
 import type { Compliance } from './free-car.ts';
-import { G } from './forces.ts';
 import { solveLinear } from './vec.ts';
+import { G, RAD_PER_DEG, type Metres, type MetresPerS, type MetresPerS2, type NewtonMetres, type Newtons, type Radians, type SlipRatio } from '../shared/units.ts';
 import { aeroDragN, roadLoadN } from '../vehicle/road-load.ts';
 import type { AxleTyres } from '../vehicle/car-tyre.ts';
 import { inclinationOf, mfForces, newMfForces, type Tyre } from '../vehicle/tyre.ts';
@@ -50,7 +50,7 @@ export interface LimitTerms {
 export const ALL_LIMIT_TERMS: LimitTerms = Object.freeze({ aligning: true, pull: true, steers: true, along: true });
 
 export interface LimitOptions {
-  radiusM: number;
+  radiusM: Metres;
   tyres: AxleTyres;
   compliance: Compliance | null;
   /** How fast a_y still rises at the limit, g/s: the pull that takes comes on top. 0 is a circle at constant speed. */
@@ -62,21 +62,20 @@ export interface LimitOptions {
 
 export interface SteadyLimit {
   /** Lateral acceleration, m/s². */
-  ay: number;
+  ay: MetresPerS2;
   /** The axle whose side force has less left to grow: 0 front, the car runs wide; 1 rear, it spins. */
   axle: 0 | 1;
   /** Slip angles of the two axles, rad, positive for a force into the turn; loads FL, FR, RL, RR, N. */
-  slip: readonly [number, number];
-  fz: readonly number[];
+  slip: readonly [Radians, Radians];
+  fz: readonly Newtons[];
   /** What ended the turn: the side force at its maximum, the inner driven wheel that cannot give its share of the pull,
    *  or a body that no longer comes to rest because its inner wheels have left the road. */
   ends: 'grip' | 'drive' | 'tips';
 }
 
-const DEG = Math.PI / 180;
 /** Where the search over the sum of the axles' slip angles starts, how far it steps and where it gives up, rad.
  *  @source suspension/numerics */
-const SLIP = { from: 8 * DEG, step: 4 * DEG, to: 60 * DEG };
+const SLIP = { from: 8 * RAD_PER_DEG, step: 4 * RAD_PER_DEG, to: 60 * RAD_PER_DEG };
 /** A turn is solved when no equation is off by more than this, m/s², and given up after so many steps.
  *  @source suspension/numerics */
 const TOLERANCE = 1e-3;
@@ -87,7 +86,7 @@ const SERVES = 0.5;
 /** Solves spent on the slip where the pull ends. @source suspension/numerics */
 const CLOSING = 8;
 /** The bracket about it that is close enough, rad. @source suspension/numerics */
-const CLOSE_ENOUGH = 0.02 * DEG;
+const CLOSE_ENOUGH = 0.02 * RAD_PER_DEG;
 /** Turns after which a curve that only fell is not walked on. @source suspension/numerics */
 const FALLING = 3;
 /** a_c the first turn is started from, m/s², and the ones tried after it. @source suspension/numerics */
@@ -115,17 +114,17 @@ function size(r: Float64Array): number {
 
 /** Longitudinal slip where a tyre pulls hardest at load `fz`: the top of the parabola through the grid's best three.
  *  @source suspension/numerics */
-function pullPeakSlip(tyre: Tyre, fz: number): number {
+function pullPeakSlip(tyre: Tyre, fz: Newtons): SlipRatio {
   let before = 0;
   let best = 0;
   let k = SLIP_GRID;
   for (; k <= 0.4; k += SLIP_GRID) {
-    mfForces(tyre.set, 'left', k, 0, 0, fz, 1, o);
+    mfForces(tyre.set, 'left', k as SlipRatio, 0 as Radians, 0 as Radians, fz, 1, o);
     if (o.fx <= best) break;
     before = best;
     best = o.fx;
   }
-  return k - SLIP_GRID * (1 + (o.fx - before) / (2 * (o.fx - 2 * best + before)));
+  return (k - SLIP_GRID * (1 + (o.fx - before) / (2 * (o.fx - 2 * best + before)))) as SlipRatio;
 }
 
 /** A car on its circle: the state the search walks along the slip angles. @source suspension/steady-limit */
@@ -134,7 +133,7 @@ class Circle {
   readonly x = Float64Array.of(0, 0, START_ACC[0]!);
   /** What the weakest driven wheel can pull over what is asked of it: under 1 the turn cannot be held. */
   gives = 9;
-  ay = 0;
+  ay = 0 as MetresPerS2;
   /** The driven wheel `gives` is about, and the ones that spin: the pull and side force of a wheel that slides. */
   private weakest = 0;
   private readonly spins = [false, false, false, false];
@@ -142,7 +141,7 @@ class Circle {
   private readonly chassis: Chassis;
   private readonly options: LimitOptions;
   private readonly terms: LimitTerms;
-  private readonly pullPeak: readonly [number, number];
+  private readonly pullPeak: readonly [SlipRatio, SlipRatio];
   private readonly driveShare: readonly [number, number];
   /** Propshaft torque per newton of drive, m, of a differential on a live axle. */
   private readonly propArm: readonly [number, number];
@@ -200,8 +199,8 @@ class Circle {
     const ay = u * yaw;
     const ax = -v * yaw;
     const rl = chassis.spec.longitudinal.roadLoad;
-    const drag = terms.pull ? aeroDragN(rl, u) : 0;
-    const rolling = terms.pull ? (roadLoadN(rl, u, 0) - drag) / (m * G) : 0;
+    const drag = terms.pull ? aeroDragN(rl, u as MetresPerS) : 0;
+    const rolling = terms.pull ? (roadLoadN(rl, u as MetresPerS, 0 as Radians) - drag) / (m * G) : 0;
     // The ramp of a_y asks the more of the engine the slower the car goes; a turn far below any limit is only a way there.
     const speeding = terms.pull ? (options.speedingGPerS * G * options.radiusM) / (2 * Math.max(V, Math.sqrt(START_ACC[0]! * options.radiusM))) : 0;
     const cm = terms.steers ? options.compliance : null;
@@ -212,7 +211,7 @@ class Circle {
     for (let i = 0; i < 4; i++) {
       const k = i < 2 ? 0 : 1;
       const w = c[i]!;
-      const fz = Math.max(0, out.fz[i]!);
+      const fz = Math.max(0, out.fz[i]!) as Newtons;
       const asked = terms.pull ? (x[1]! * m * this.driveShare[k]) / 2 : 0;
       const toe = terms.steers ? (options.levelled ? this.restToe[i]! : out.toe[i]!) : 0;
       const base = (k === 0 ? steer : 0) + (w.side === 'left' ? -toe : toe);
@@ -223,12 +222,12 @@ class Circle {
       let turn = base;
       if (fz > 0) {
         const gamma = inclinationOf(w.side, this.camber(i));
-        const steerPerN = cm ? (k === 0 ? -1 : 1) * cm.steerPerN[k]! : 0;
+        const steerPerN = cm ? (k === 0 ? -1 : 1) * cm.steerPerN[k] : 0;
         const cap = cm ? cm.limitG * w.staticN : 0;
         const peak = this.pullPeak[k];
         // The wheel's own slip and compliance steer, both warm from the last evaluation.
         let lo = 0;
-        let hi = peak;
+        let hi: number = peak;
         let k0 = 0;
         let fx0 = 0;
         const spins = this.spins[i];
@@ -236,7 +235,7 @@ class Circle {
         for (let n = 0; n < 20; n++) {
           turn = base + comp[i]!;
           this.alpha[i] = travel - turn;
-          mfForces(options.tyres[k].set, w.side, spins ? SPINNING : want > 0 ? kappa[i]! : 0, travel - turn, gamma, fz, 1, o);
+          mfForces(options.tyres[k].set, w.side, (spins ? SPINNING : want > 0 ? kappa[i]! : 0) as SlipRatio, (travel - turn) as Radians, gamma, fz, 1, o);
           fy = o.fy;
           mz = o.mz;
           let moved = 0;
@@ -263,7 +262,7 @@ class Circle {
           if (moved < 1e-7) break;
         }
         if (want > 0 && weigh) {
-          if (kappa[i]! < peak) mfForces(options.tyres[k].set, w.side, peak, this.alpha[i]!, gamma, fz, 1, o);
+          if (kappa[i]! < peak) mfForces(options.tyres[k].set, w.side, peak, this.alpha[i]! as Radians, gamma, fz, 1, o);
           if (o.fx / want < gives) {
             gives = o.fx / want;
             this.weakest = i;
@@ -288,11 +287,11 @@ class Circle {
       sumY += Y;
       moment += w.x * Y - w.y * X + (terms.aligning ? mz : 0);
     }
-    out.dragN = terms.along ? -drag : 0;
+    out.dragN = (terms.along ? -drag : 0) as Newtons;
     out.axlePropNm[0] = this.propArm[0] * (out.driveN[0]! + out.driveN[1]!);
     out.axlePropNm[1] = this.propArm[1] * (out.driveN[2]! + out.driveN[3]!);
-    out.propNm = out.axlePropNm[0]! + out.axlePropNm[1]!;
-    sim.ay = this.ay = ay;
+    out.propNm = (out.axlePropNm[0] + out.axlePropNm[1]) as NewtonMetres;
+    sim.ay = this.ay = ay as MetresPerS2;
     sim.ax = terms.along ? ax + speeding : 0;
     sim.v = V;
     if (weigh) this.gives = gives;
@@ -302,12 +301,12 @@ class Circle {
   }
 
   /** Camber of wheel i to the road; under a level body its own at rest and the tyres' roll. */
-  private camber(i: number): number {
-    if (!this.options.levelled) return this.sim.out.camberRoad[i]!;
+  private camber(i: number): Radians {
+    if (!this.options.levelled) return this.sim.out.camberRoad[i]! as Radians;
     const k = i < 2 ? 0 : 2;
     const c = this.chassis.corners;
-    const roll = (this.sim.pos[3 + k]! - this.sim.pos[4 + k]!) / (c[k]!.y - c[k + 1]!.y);
-    return this.restCamber[i]! + (i === k ? -roll : roll);
+    const roll = (this.sim.pos[3 + k]! - this.sim.pos[4 + k]!) / (c[k].y - c[k + 1]!.y);
+    return (this.restCamber[i]! + (i === k ? -roll : roll)) as Radians;
   }
 
   /** The ten equations where the car stands, into `r`: the plane's, and the body's under the patch forces that gives.
@@ -400,12 +399,12 @@ class Circle {
       const at = (more: number): number =>
         [2 * k, 2 * k + 1].reduce((sum, i) => {
           const w = this.chassis.corners[i]!;
-          const fz = this.sim.out.fz[i]!;
+          const fz = this.sim.out.fz[i]! as Newtons;
           if (!(fz > 0)) return sum;
-          mfForces(this.options.tyres[k as 0 | 1].set, w.side, this.kappa[i]!, this.alpha[i]! - more, inclinationOf(w.side, this.camber(i)), fz, 1, o);
+          mfForces(this.options.tyres[k as 0 | 1].set, w.side, this.kappa[i]! as SlipRatio, (this.alpha[i]! - more) as Radians, inclinationOf(w.side, this.camber(i)), fz, 1, o);
           return sum + o.fy;
         }, 0);
-      return at(0.5 * DEG) / at(0);
+      return at(0.5 * RAD_PER_DEG) / at(0);
     });
     return left[0]! <= left[1]! ? 0 : 1;
   }
@@ -442,7 +441,7 @@ class Circle {
 /** One solved turn. */
 interface Point {
   s: number;
-  ay: number;
+  ay: MetresPerS2;
   gives: number;
   at: Float64Array;
 }
@@ -450,7 +449,7 @@ interface Point {
 /** The most lateral acceleration `chassis` holds on a circle (see the header). @source suspension/steady-limit */
 export function steadyLimit(chassis: Chassis, options: LimitOptions): SteadyLimit {
   const car = new Circle(chassis, options);
-  let { best, ends } = climb(car, { s: 0, ay: 0, gives: 9, at: car.save() });
+  let { best, ends } = climb(car, { s: 0, ay: 0 as MetresPerS2, gives: 9, at: car.save() });
   // The inner driven wheel cannot give its share: it spins up, and the other one carries the car on if it can.
   for (let end = best, why = ends; why === 'drive' && car.spinUp(end); ) {
     const on = climb(car, end);
@@ -461,7 +460,7 @@ export function steadyLimit(chassis: Chassis, options: LimitOptions): SteadyLimi
   car.restore(best.at);
   car.solve(best.s);
   const d = car.x[0]!;
-  return { ay: best.ay, axle: car.limitingAxle(), slip: [best.s / 2 + d, best.s / 2 - d], fz: Array.from(car.sim.out.fz, (f) => Math.max(0, f)), ends };
+  return { ay: best.ay, axle: car.limitingAxle(), slip: [(best.s / 2 + d) as Radians, (best.s / 2 - d) as Radians], fz: Array.from(car.sim.out.fz, (f) => Math.max(0, f) as Newtons), ends };
 }
 
 /** The slip angles of the first turn, rad, and the rounds given to each: a hard one that takes more is mostly none, and a

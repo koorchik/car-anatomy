@@ -63,12 +63,13 @@ import type { LaneCar } from '../drive-layout/k2-lanes.ts';
 import { DRIVELINE, oilRunner } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
 import type { LubeSummary } from '../lubrication/run.ts';
+import { CrankRpm, G, Kilograms, KMH_PER_MPS, Litres, Metres, MetresPerS, Newtons, NewtonSecondsPerMetre, Radians, RPM_PER_RAD_S } from '../shared/units.ts';
 import { catalogueChassis, catalogueEntry } from '../suspension-designer/catalogue.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import { evaluateChassis, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
 import type { ChassisSpec } from '../suspension/spec.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec, type CarRecord, type Vec3 } from '../vehicle/car.ts';
-import { AIR_DENSITY, G } from '../vehicle/constants.ts';
+import { AIR_DENSITY } from '../vehicle/constants.ts';
 import { CANONICAL_LAP_LEVEL, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
 import { engineToCar } from '../vehicle/packaging.ts';
 import { topSpeed } from '../vehicle/powertrain.ts';
@@ -83,9 +84,8 @@ import { buildLap, buildLapPowertrain, type LapBox } from './lap.ts';
 import { gearboxCopy } from './own.ts';
 import { donorGearboxType, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
 import { tyreRecord, tyresOf } from './tyres.ts';
+import type { EngineId } from '../data/ids.ts';
 
-const KMH = 3.6;
-const RPM = 30 / Math.PI;
 /** Steps of the 80–120 km/h integration. @source vehicle/elasticity */
 const ELASTIC_STEPS = 40;
 
@@ -127,7 +127,7 @@ const gearboxMassKg = (d: GearboxDesign): number => remember(masses, JSON.string
 /** The engine of a build with everything the models read of it. */
 export interface BuildEngineParts {
   /** The catalogue id, or null for a design of the engine designer. */
-  catalogueId: string | null;
+  catalogueId: EngineId | null;
   name: string;
   /** With the build's sump and oil. */
   design: Design;
@@ -142,7 +142,7 @@ export interface BuildEngineParts {
 function engineDesign(build: CarBuild): Design {
   const own = 'catalogue' in build.engine ? designFromSpec(engineById(build.engine.catalogue)!) : build.engine.design;
   const lube = build.lubrication;
-  return lube ? { ...own, sump: lube.sump, oilL: lube.oilL } : own;
+  return lube ? { ...own, sump: lube.sump, oilL: Litres(lube.oilL) } : own;
 }
 
 export function engineParts(build: CarBuild, design: Design, perf: Performance): BuildEngineParts {
@@ -150,7 +150,7 @@ export function engineParts(build: CarBuild, design: Design, perf: Performance):
   if ('catalogue' in build.engine) {
     const id = build.engine.catalogue;
     const base = engineById(id)!;
-    const spec = lube ? { ...base, systems: { ...systemsOf(base), sump: lube.sump, oilL: lube.oilL } } : base;
+    const spec = lube ? { ...base, systems: { ...systemsOf(base), sump: lube.sump, oilL: Litres(lube.oilL) } } : base;
     return { catalogueId: id, name: base.example, design, spec, engine: buildEngine(spec), systems: systemsOf(spec), published: engineFacts(id) ?? null };
   }
   const spec = designToSpec(design, design.factory ? factoryInputs(design) : perf);
@@ -278,7 +278,7 @@ function peakPowerStretch(perf: GearboxPerformance, rl: RoadLoadCoeffs): number 
   let best = -1;
   let at = -1;
   top.forEach((f, i) => {
-    const p = f === null ? -1 : f * (tr.kmh[i]! / KMH);
+    const p = f === null ? -1 : f * (tr.kmh[i]! / KMH_PER_MPS);
     if (p > best) {
       best = p;
       at = i;
@@ -286,16 +286,16 @@ function peakPowerStretch(perf: GearboxPerformance, rl: RoadLoadCoeffs): number 
   });
   if (best <= 0) return null;
   // The peak between its samples: a parabola through the three round it.
-  let v = tr.kmh[at]! / KMH;
+  let v = tr.kmh[at]! / KMH_PER_MPS;
   const prev = top[at - 1];
   const next = top[at + 1];
   if (prev !== null && prev !== undefined && next !== null && next !== undefined) {
-    const p0 = prev * (tr.kmh[at - 1]! / KMH);
-    const p2 = next * (tr.kmh[at + 1]! / KMH);
+    const p0 = prev * (tr.kmh[at - 1]! / KMH_PER_MPS);
+    const p2 = next * (tr.kmh[at + 1]! / KMH_PER_MPS);
     const curve = p0 - 2 * best + p2;
     if (curve < 0) {
       const shift = Math.max(-1, Math.min(1, (0.5 * (p0 - p2)) / curve));
-      v += (shift * (tr.kmh[at + 1]! - tr.kmh[at]!)) / KMH;
+      v += (shift * (tr.kmh[at + 1]! - tr.kmh[at]!)) / KMH_PER_MPS;
       best -= 0.25 * (p0 - p2) * shift;
     }
   }
@@ -304,7 +304,7 @@ function peakPowerStretch(perf: GearboxPerformance, rl: RoadLoadCoeffs): number 
   let hi = 200;
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
-    if (roadLoadN(rl, mid, 0) * mid < best) lo = mid;
+    if (roadLoadN(rl, MetresPerS(mid), Radians(0)) * mid < best) lo = mid;
     else hi = mid;
   }
   return lo / v;
@@ -319,7 +319,7 @@ export function buildRoadLoad(donor: CarRecord, car: CarRecord): RoadLoadCoeffs 
   const own = roadLoadCoeffs(donor);
   const m = drivingMassKg(car);
   const k = m / drivingMassKg(donor);
-  return k === 1 ? own : { ...own, a: own.a * k, b: own.b * k, massKg: m };
+  return k === 1 ? own : { ...own, a: Newtons(own.a * k), b: NewtonSecondsPerMetre(own.b * k), massKg: m };
 }
 
 /**
@@ -327,7 +327,7 @@ export function buildRoadLoad(donor: CarRecord, car: CarRecord): RoadLoadCoeffs 
  * is how the box is laid out, the donor's way, whatever axles the build puts it on; the differential of a car with a
  * driveline of its own sits in the axle, so another car's box does not bring one.
  */
-function rebaseGearbox(g: GearboxDesign, donor: CarRecord, car: CarRecord, rl: RoadLoadCoeffs, build: CarBuild, engineId: string, tyre: { id: TyreId; size: string }, line: DesignLine | null): GearboxDesign {
+function rebaseGearbox(g: GearboxDesign, donor: CarRecord, car: CarRecord, rl: RoadLoadCoeffs, build: CarBuild, engineId: EngineId, tyre: { id: TyreId; size: string }, line: DesignLine | null): GearboxDesign {
   const m = drivingMassKg(car);
   const patch: Partial<GearboxDesign> = {
     car: car.id,
@@ -375,9 +375,9 @@ function elasticity(perf: GearboxPerformance, v: DesignVehicle, gear: number, ma
     return null;
   };
   let t = 0;
-  const dv = (120 - 80) / KMH / ELASTIC_STEPS;
+  const dv = (120 - 80) / KMH_PER_MPS / ELASTIC_STEPS;
   for (let i = 0; i < ELASTIC_STEPS; i++) {
-    const gain = at(80 + (i + 0.5) * dv * KMH);
+    const gain = at(80 + (i + 0.5) * dv * KMH_PER_MPS);
     if (gain === null || gain <= 0) return null;
     t += dv / gain;
   }
@@ -437,7 +437,7 @@ function cruiseFuel(design: Design, rpm: number, kw: number, kmh: number): numbe
   const model = new Model({ ...design, factory: null });
   const diesel = FUELS[design.fuel].diesel;
   const solve = (noBoost: boolean): RpmPoint | null => {
-    const at = (x: number): RpmPoint => model.at(rpm, diesel ? { throttle: 1, lambda: x, noBoost } : { throttle: x, lambda: 1, noBoost });
+    const at = (x: number): RpmPoint => model.at(CrankRpm(rpm), diesel ? { throttle: 1, lambda: x, noBoost } : { throttle: x, lambda: 1, noBoost });
     // Power rises with throttle and falls with a leaner diesel mixture.
     let lo = diesel ? 9 : 0.04;
     let hi = diesel ? 1.2 : 1;
@@ -594,8 +594,8 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     return {
       ...base,
       engine: engineId,
-      massKg: donor.massKg + engineDelta + gearboxDelta + addedKg,
-      body: moved ? { ...donor.body, frontShare: 1 + x1 / donor.body.wheelbaseM, cgHeightM: z1 } : donor.body,
+      massKg: Kilograms(donor.massKg + engineDelta + gearboxDelta + addedKg),
+      body: moved ? { ...donor.body, frontShare: 1 + x1 / donor.body.wheelbaseM, cgHeightM: Metres(z1) } : donor.body,
       tyre: tyreRecord(base, build.tyre),
     };
   };
@@ -612,7 +612,7 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
       const vehicle = { ...vehicleSpec(now), roadLoad: buildRoadLoad(donor, now) };
       // A first guess as the lap's stand-in box has it: top gear at the limiter where full power meets the road load.
       const vtop = topSpeed(vehicle, lapTorque.peakPowerW, DRIVELINE.efficiency);
-      return idealDesign(donor, type, ideal, ((parts.design.rpmLimit / RPM) * vehicle.tyreRadiusM) / vtop);
+      return idealDesign(donor, type, ideal, ((parts.design.rpmLimit / RPM_PER_RAD_S) * vehicle.tyreRadiusM) / vtop);
     };
     car = place(0);
     gearboxDesign = guess(car);
@@ -716,10 +716,10 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   // Cruise fuel in top gear.
   const top = gearbox.gears[gearbox.gears.length - 1]!;
   const cruise = (kmh: number): number | null => {
-    const v = kmh / KMH;
+    const v = kmh / KMH_PER_MPS;
     const rpm = (kmh / top.kmhPer1000) * 1000;
     if (rpm < perf.idleRpm || rpm > parts.design.rpmLimit) return null;
-    const kw = (roadLoadN(vehicle.roadLoad, v, 0) * v) / top.efficiency / 1000;
+    const kw = (roadLoadN(vehicle.roadLoad, MetresPerS(v), Radians(0)) * v) / top.efficiency / 1000;
     return cruiseFuel(parts.design, rpm, kw, kmh);
   };
   const fuel90 = cruise(90);
@@ -840,7 +840,7 @@ export function* oilAndWearSteps(p: CarPerformance): Generator<void, OilAndWear,
   let wear = 0;
   for (let i = 0; i < lap.t.length; i++) {
     const dt = (i + 1 < lap.t.length ? lap.t[i + 1]! : lap.lapTime) - lap.t[i]!;
-    wear += wearNow(engine.reliability, lap.rpm[i]!, lap.throttle[i]!).rate * dt;
+    wear += wearNow(engine.reliability, CrankRpm(lap.rpm[i]!), lap.throttle[i]!).rate * dt;
   }
   return { oil, minImmersionMm, minTankL, wearPerLap: wear };
 }

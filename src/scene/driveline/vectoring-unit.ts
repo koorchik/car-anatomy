@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { internalMeshPhase } from '../../drivetrain/gear-geometry.ts';
+import type { Degrees, Millimetres, Radians } from '../../shared/units.ts';
 import { ringX } from '../gearbox/diff-gears.ts';
 import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
 import { acquireRingGeometry } from '../gearbox/ring-mesh.ts';
@@ -78,7 +79,7 @@ export class SuperpositionStages {
     this.stage = stage;
     this.drums = [new THREE.Group(), new THREE.Group()];
     const { caseSun, caseRing, drumRing, drumSun, module } = stage;
-    const common = { module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: STAGE_ROWS.face };
+    const common = { module: module as Millimetres, helix: 0 as Degrees, pressureAngle: 20 as Degrees, shift: 0, faceWidth: STAGE_ROWS.face as Millimetres };
     const sun = (teeth: number, boreRadius: number): THREE.BufferGeometry => kit.keep(acquireGearGeometry({ ...common, teeth, boreRadius }, kit.quality));
     const row = (teeth: number): THREE.BufferGeometry => kit.keep(acquireRingGeometry({ ...common, teeth, outerRadius: STAGE_RIM_R }, kit.quality));
     const ringSteel = kit.metal('#7d8a96', 0.95, 0.35);
@@ -102,14 +103,14 @@ export class SuperpositionStages {
       ringFrame.add(ring);
       const [rowA, rowB] = [kit.mesh(row(caseRing), ringSteel, 'stage-ring'), kit.mesh(row(drumRing), ringSteel, 'stage-ring')];
       rowA.position.z = at(STAGE_ROWS.case);
-      rowA.rotation.z = -internalMeshPhase(0, caseSun, caseRing, 0, false);
+      rowA.rotation.z = -internalMeshPhase(0 as Radians, caseSun, caseRing, 0 as Radians, false);
       rowB.position.z = at(STAGE_ROWS.drum);
       ring.add(rowA, rowB, this.web(kit, ringSteel, sign));
       const drum = this.drums[s];
       on.add(drum);
       const second = kit.mesh(sun(drumSun, OVER_SHAFT), kit.gearSteel, 'stage-drum');
       second.position.z = at(STAGE_ROWS.drum);
-      second.rotation.z = -internalMeshPhase(0, drumRing, drumSun, Math.PI, true);
+      second.rotation.z = -internalMeshPhase(0 as Radians, drumRing, drumSun, Math.PI as Radians, true);
       frame(drum).add(second);
       const pack = PACKS.superposition;
       const back = STAGE_ROWS.drum + STAGE_ROWS.face / 2;

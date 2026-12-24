@@ -36,6 +36,7 @@
 //
 // No DOM and no allocation per call: ChassisSim calls it in every evaluation.
 
+import { NewtonMetres, Newtons, type MetresPerS, type MetresPerS2, type Radians } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
 import { chassisTyres } from './chassis-tyres.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
@@ -74,14 +75,14 @@ export interface TyreShare {
   /** The wheel is at the most it can make (along the road, or across). */
   atLimit: Uint8Array;
   /** Drag on the body along x at the aero height, N: negative while the car moves forward. */
-  dragN: number;
+  dragN: Newtons;
   /** Propshaft torque each axle's differential takes on that axle (live axles only), N·m, and their sum, which rolls
    *  the body. */
   axlePropNm: Float64Array;
-  propNm: number;
+  propNm: NewtonMetres;
   /** What the tyres could not make, N: along the road (all of it in the sum m·a_x) and across (over both axles). */
-  shortfallXN: number;
-  shortfallYN: number;
+  shortfallXN: Newtons;
+  shortfallYN: Newtons;
   impossible: boolean;
 }
 
@@ -89,7 +90,7 @@ const f4 = (): Float64Array => new Float64Array(4);
 
 export const newTyreShare = (): TyreShare => ({
   fx: f4(), fy: f4(), brakeN: f4(), driveN: f4(), rollingN: f4(), limitXN: f4(), limitYN: f4(),
-  atLimit: new Uint8Array(4), dragN: 0, axlePropNm: new Float64Array(2), propNm: 0, shortfallXN: 0, shortfallYN: 0,
+  atLimit: new Uint8Array(4), dragN: Newtons(0), axlePropNm: new Float64Array(2), propNm: NewtonMetres(0), shortfallXN: Newtons(0), shortfallYN: Newtons(0),
   impossible: false,
 });
 
@@ -126,7 +127,7 @@ export class WheelForces {
    * backwards) on surfaces `mu` (share of dry friction per wheel). Without `limit` every wheel on the road makes what it
    * is asked. Allocates nothing.
    */
-  share(fz: Float64Array, ax: number, ay: number, v: number, mu: Float64Array, limit: boolean, o: TyreShare): void {
+  share(fz: Float64Array, ax: MetresPerS2, ay: MetresPerS2, v: MetresPerS, mu: Float64Array, limit: boolean, o: TyreShare): void {
     const c = this.chassis;
     const lon = c.spec.longitudinal;
     const rl = lon.roadLoad;
@@ -134,10 +135,10 @@ export class WheelForces {
     const { cap, demand } = this;
     let load = 0;
     for (let i = 0; i < 4; i++) {
-      load += fz[i];
+      load += fz[i]!;
       const tyre = this.tyres[i < 2 ? 0 : 1];
-      o.limitXN[i] = longitudinalPeakN(tyre, fz[i], 0, mu[i]);
-      o.limitYN[i] = lateralPeakN(tyre, fz[i], 0, mu[i]);
+      o.limitXN[i] = longitudinalPeakN(tyre, fz[i]! as Newtons, 0, mu[i]);
+      o.limitYN[i] = lateralPeakN(tyre, fz[i]! as Newtons, 0, mu[i]);
       o.atLimit[i] = 0;
     }
     // Across: the axle's share, by load.
@@ -145,26 +146,26 @@ export class WheelForces {
     for (let k = 0; k < 2; k++) {
       const iL = 2 * k;
       const iR = iL + 1;
-      const fyAxle = m * ay * c.lateralShare[k];
-      const axleLoad = fz[iL] + fz[iR];
-      o.fy[iL] = axleLoad > 0 ? (fyAxle * fz[iL]) / axleLoad : 0;
-      o.fy[iR] = axleLoad > 0 ? (fyAxle * fz[iR]) / axleLoad : 0;
+      const fyAxle = m * ay * c.lateralShare[k]!;
+      const axleLoad = fz[iL]! + fz[iR]!;
+      o.fy[iL] = axleLoad > 0 ? (fyAxle * fz[iL]!) / axleLoad : 0;
+      o.fy[iR] = axleLoad > 0 ? (fyAxle * fz[iR]!) / axleLoad : 0;
       if (limit) {
-        if (Math.abs(o.fy[iL]) > o.limitYN[iL]) o.atLimit[iL] = 1;
-        if (Math.abs(o.fy[iR]) > o.limitYN[iR]) o.atLimit[iR] = 1;
-        shortY += Math.max(0, Math.abs(fyAxle) - o.limitYN[iL] - o.limitYN[iR]);
+        if (Math.abs(o.fy[iL]) > o.limitYN[iL]!) o.atLimit[iL] = 1;
+        if (Math.abs(o.fy[iR]) > o.limitYN[iR]!) o.atLimit[iR] = 1;
+        shortY += Math.max(0, Math.abs(fyAxle) - o.limitYN[iL]! - o.limitYN[iR]!);
       }
     }
     // Along: drag on the body, rolling resistance in the patches by load, the brakes or the drive for the rest.
     const dir = v > 0 ? 1 : v < 0 ? -1 : 0;
     const drag = -dir * aeroDragN(rl, v);
-    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, v, 0) - aeroDragN(rl, v));
+    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, v, 0 as Radians) - aeroDragN(rl, v));
     let sumRolling = 0;
     for (let i = 0; i < 4; i++) {
-      o.rollingN[i] = load > 0 ? (rolling * fz[i]) / load : 0;
-      sumRolling += o.rollingN[i];
+      o.rollingN[i] = load > 0 ? (rolling * fz[i]!) / load : 0;
+      sumRolling += o.rollingN[i]!;
     }
-    o.dragN = drag;
+    o.dragN = drag as Newtons;
     const need = m * ax - drag - sumRolling;
     // The brakes only against the motion; standing, a car brakes (from the forward motion the scene starts from).
     const braking = dir < 0 ? need > 0 : need < 0;
@@ -173,20 +174,20 @@ export class WheelForces {
     // A car without a driven axle has nothing to drive with.
     let shortX = !braking && !this.driven[0] && !this.driven[1] ? total : 0;
     for (let k = 0; k < 2; k++) {
-      const share = braking ? (k === 0 ? lon.brakeFront : 1 - lon.brakeFront) : this.driveShare[k];
+      const share = braking ? (k === 0 ? lon.brakeFront : 1 - lon.brakeFront) : this.driveShare[k]!;
       const able = braking || this.driven[k];
       for (let i = 2 * k; i < 2 * k + 2; i++) {
         demand[i] = (total * share) / 2;
-        if (!able || !(fz[i] > 0)) {
+        if (!able || !(fz[i]! > 0)) {
           cap[i] = 0;
         } else if (!limit) {
           cap[i] = Infinity;
         } else {
           // Room along the road beside the side force, less the rolling resistance that already pushes the same way.
-          const dy = o.limitYN[i];
-          const r = dy > 0 ? o.fy[i] / dy : 1;
-          const room = r * r < 1 ? o.limitXN[i] * Math.sqrt(1 - r * r) : 0;
-          cap[i] = Math.max(0, room - sign * o.rollingN[i]);
+          const dy = o.limitYN[i]!;
+          const r = dy > 0 ? o.fy[i]! / dy : 1;
+          const room = r * r < 1 ? o.limitXN[i]! * Math.sqrt(1 - r * r) : 0;
+          cap[i] = Math.max(0, room - sign * o.rollingN[i]!);
         }
       }
     }
@@ -195,43 +196,43 @@ export class WheelForces {
       const left = this.left;
       for (let k = 0; k < 2; k++) left[k] = this.toPartner(2 * k, 2 * k + 1) + this.toPartner(2 * k + 1, 2 * k);
       for (let k = 0; k < 2; k++) {
-        if (left[k] <= 0) continue;
+        if (left[k]! <= 0) continue;
         const j = 2 * (1 - k);
-        const spareL = Math.max(0, cap[j] - demand[j]);
-        const spareR = Math.max(0, cap[j + 1] - demand[j + 1]);
-        const take = Math.min(left[k], spareL + spareR);
+        const spareL = Math.max(0, cap[j]! - demand[j]!);
+        const spareR = Math.max(0, cap[j + 1]! - demand[j + 1]!);
+        const take = Math.min(left[k]!, spareL + spareR);
         // Half to each, what one cannot take to the other.
         const toL = Math.min(spareL, Math.max(take / 2, take - spareR));
-        demand[j] += toL;
-        demand[j + 1] += take - toL;
-        shortX += left[k] - take;
+        demand[j]! += toL;
+        demand[j + 1]! += take - toL;
+        shortX += left[k]! - take;
       }
-      if (limit) for (let i = 0; i < 4; i++) if (cap[i] > 0 && demand[i] >= cap[i] * (1 - 1e-12)) o.atLimit[i] = 1;
+      if (limit) for (let i = 0; i < 4; i++) if (cap[i]! > 0 && demand[i]! >= cap[i]! * (1 - 1e-12)) o.atLimit[i] = 1;
     }
     o.axlePropNm[0] = 0;
     o.axlePropNm[1] = 0;
     for (let i = 0; i < 4; i++) {
-      const f = sign * demand[i];
+      const f = sign * demand[i]!;
       o.brakeN[i] = braking ? f : 0;
       o.driveN[i] = braking ? 0 : f;
-      o.fx[i] = f + o.rollingN[i];
+      o.fx[i] = f + o.rollingN[i]!;
       const k = i < 2 ? 0 : 1;
-      if (!braking && this.diffOnAxle[k]) o.axlePropNm[k] += (f * c.corners[i].tyre.freeRadiusM) / lon.finalDrive;
+      if (!braking && this.diffOnAxle[k]) o.axlePropNm[k]! += (f * c.corners[i]!.tyre.freeRadiusM) / lon.finalDrive;
     }
-    o.propNm = o.axlePropNm[0] + o.axlePropNm[1];
-    o.shortfallXN = shortX;
-    o.shortfallYN = shortY;
+    o.propNm = (o.axlePropNm[0] + o.axlePropNm[1]) as NewtonMetres;
+    o.shortfallXN = shortX as Newtons;
+    o.shortfallYN = shortY as Newtons;
     o.impossible = shortX > 0 || shortY > 0;
   }
 
   /** Moves what wheel i is asked past its room to wheel j, as far as j has room; returns what j could not take. */
   private toPartner(i: number, j: number): number {
     const { cap, demand } = this;
-    if (demand[i] <= cap[i]) return 0;
-    const excess = demand[i] - cap[i];
-    demand[i] = cap[i];
-    const take = Math.min(excess, Math.max(0, cap[j] - demand[j]));
-    demand[j] += take;
+    if (demand[i]! <= cap[i]!) return 0;
+    const excess = demand[i]! - cap[i]!;
+    demand[i] = cap[i]!;
+    const take = Math.min(excess, Math.max(0, cap[j]! - demand[j]!));
+    demand[j]! += take;
     return excess - take;
   }
 }

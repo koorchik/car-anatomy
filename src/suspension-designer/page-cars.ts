@@ -7,13 +7,14 @@
 // stays typical, as catalogue.ts has it: the hardpoints (the templates' typical geometry on the car's track and tyres),
 // the springs (the typical ride frequency), the dampers («comfort»), the bars (BAR_TYPICAL_MM) and the unsprung masses.
 
+import { Degrees, Kilograms, Millimetres, type Plain } from '../shared/units.ts';
 import type { AxleSpec, ChassisSpec, CornerSpec, KnuckleKind, SolidAxleLinkage } from '../suspension/spec.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../suspension/templates/macpherson.ts';
 import { asLinksCorner } from '../suspension/pivot-links.ts';
 import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
-import { CARS } from '../data/cars.ts';
+import { carById } from '../data/cars.ts';
 import { BAR_TYPICAL_MM } from '../suspension/car-chassis.ts';
 import { catalogueChassis } from './catalogue.ts';
 import { heaveTwin } from './beam-page.ts';
@@ -22,9 +23,10 @@ import { carParams, DEFAULT_CAR, typicalAxle } from './defaults.ts';
 import { typicalCamberDeg } from '../suspension/templates/static-camber.ts';
 import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import { onTyre } from './tyre-fit.ts';
-import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
+import type { SuspensionCarId, SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
 import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
 import type { Stated } from '../shared/stated.ts';
+import { isCarId } from '../data/ids.ts';
 
 /** A car whose first year is before this one wears the site's tyre of the 1980s ('classic'), a later one a modern
  *  summer tyre: 'street', the sports one, or 'touring' where the car is an ordinary one [our rule].
@@ -34,7 +36,7 @@ export const CLASSIC_UNTIL = 1995;
 /** A real car as the suspension pages know it: what its maker or a measurement gives, and what is typical. */
 export interface CarFigures {
   /** The shared car id (src/data/cars.ts when the car has a record there). */
-  car: string;
+  car: SuspensionCarId;
   /** Mass on the road with a driver, kg; share of it on the front axle; centre of mass above the road, mm. One
    *  nobody measured is its class's (CG_CLASS_M) or NHTSA's stability factor's (ssfHeightM), as sources/ says. */
   massKg: number;
@@ -58,7 +60,7 @@ export interface CarFigures {
   /** Which axles carry an anti-roll bar (the typical size when the maker gives none); both when left out. */
   bars?: readonly [boolean, boolean];
   /** What the maker gives of an axle beyond the layout, front and rear: a solid axle's locator, a bar's own size. */
-  axles?: readonly [Partial<AxleParams>, Partial<AxleParams>];
+  axles?: readonly [Partial<Plain<AxleParams>>, Partial<Plain<AxleParams>>];
 }
 
 /** One axle of the figures: the layout's typical geometry on the car's track and tyres. */
@@ -67,16 +69,16 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
   const size = parseTyreSize(f.tyres[i]);
   let a: AxleParams = {
     ...onTyre(typicalAxle(f.layouts[i], end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }),
-    trackMm: f.trackMm[i],
-    barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end === 'F' ? 'front' : 'rear'] : 0,
-    camberDeg: f.camberDeg?.[i] ?? typicalCamberDeg(f.layouts[i], end),
+    trackMm: Millimetres(f.trackMm[i]),
+    barMm: Millimetres((f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end === 'F' ? 'front' : 'rear'] : 0),
+    camberDeg: Degrees(f.camberDeg?.[i] ?? typicalCamberDeg(f.layouts[i], end)),
   };
   const knuckle = end === 'F' ? (f.knuckle ?? 'plain') : 'plain';
   if (a.layout === 'macpherson' && knuckle !== 'plain') {
     const split = SPLIT_KNUCKLE_DEFAULTS[knuckle];
-    a = { ...a, knuckle, kingpinOffsetMm: Math.round(split.kingpinOffsetM * 1e6) / 1e3, kpiDeg: split.kpiDeg };
+    a = { ...a, knuckle, kingpinOffsetMm: Millimetres(Math.round(split.kingpinOffsetM * 1e6) / 1e3), kpiDeg: split.kpiDeg };
   }
-  return { ...a, ...f.axles?.[i] };
+  return { ...a, ...(f.axles?.[i] as Partial<AxleParams> | undefined) };
 }
 
 /** The design of a car's figures. Its `car` names the shared record when there is one (it keeps that car's road load,
@@ -84,7 +86,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
 export function figuresDesign(f: CarFigures): ChassisDesign {
   // Resolved here, so the design the page holds is the one the designer opens (a small wheel moves the ball joints).
   return resolveChassis(designOf(
-    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.finalDrive ? { finalDrive: f.finalDrive } : {}), ...(f.tyre ? { tyre: f.tyre } : {}) }),
+    carParams({ car: isCarId(f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.finalDrive ? { finalDrive: f.finalDrive } : {}), ...(f.tyre ? { tyre: f.tyre } : {}) }),
     figureAxle(f, 'F'),
     figureAxle(f, 'R'),
   ));
@@ -165,7 +167,7 @@ export function pageCar({ design, ...car }: Omit<PageCar, 'design'> & { design: 
 }
 
 /** Where a page car's engine sits: its record's mount, else what its page says; null when neither says. */
-export const enginePosition = (car: Pick<PageCar, 'link' | 'engineAt'>): EngineMount['position'] | null => CARS[car.link.car]?.mount.position ?? car.engineAt ?? null;
+export const enginePosition = (car: Pick<PageCar, 'link' | 'engineAt'>): EngineMount['position'] | null => carById(car.link.car)?.mount.position ?? car.engineAt ?? null;
 
 /** A suspension page: its own corner (typical geometry, or the JTEKT's measured one) and its real cars. */
 export interface SuspensionPage {
@@ -210,7 +212,7 @@ export function independentTwin(design: ChassisDesign, end: AxleEnd): ChassisDes
   const a = axleOf(design, end);
   if (!isSolid(a.layout)) return design;
   const layout: DesignLayout = end === 'R' ? 'multilink' : 'double-wishbone';
-  const keep = { trackMm: a.trackMm, barMm: a.barMm, barWallMm: a.barWallMm, unsprungKg: 40 };
+  const keep = { trackMm: a.trackMm, barMm: a.barMm, barWallMm: a.barWallMm, unsprungKg: Kilograms(40) };
   return resolveChassis(withAxle(design, end, { ...onTyre(typicalAxle(layout, end), a), ...keep }));
 }
 

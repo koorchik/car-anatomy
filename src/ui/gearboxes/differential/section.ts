@@ -26,6 +26,7 @@ import { DIFF_AXLE_PARTS } from '../../../scene/gearbox/axle-parts.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../../../scene/gearbox/axle-model.ts';
 import { CardanBenchModel, type BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
+import { Metres, type NewtonMetres, RAD_PER_DEG, Radians, RPM_PER_RAD_S, type Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -43,6 +44,7 @@ import '../../engines/engines.css';
 import '../gearboxes.css';
 import './differential.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
+import { sectionQuery } from '../../../shell/routes.ts';
 
 const CAR_ID = DIFFERENTIAL_PAGE_CAR;
 const BOTH_PANELS = 1200;
@@ -57,8 +59,6 @@ const READABLE = 0.5;
 const MAX_STEP_S = 1 / 20;
 /** Figures and the chart are written at most this often, s. */
 const FIGURES_EVERY = 0.1;
-const RPM = 30 / Math.PI;
-const DEG = Math.PI / 180;
 
 type Scene = 'axle' | 'bench';
 type DemoId = 'diff' | 'cardan';
@@ -81,7 +81,7 @@ export class DifferentialSection implements Section {
   private scene: Scene = 'axle';
   private away = false;
   private explode = 0;
-  private readonly angles: RigAngles = { propFront: 0, pinion: 0, diffCase: 0, sides: [0, 0], wheels: [0, 0], roads: [0, 0] };
+  private readonly angles: RigAngles = { propFront: Radians(0), pinion: Radians(0), diffCase: Radians(0), sides: [Radians(0), Radians(0)], wheels: [Radians(0), Radians(0)], roads: [Metres(0), Metres(0)] };
   private readings: RigReadings | null = null;
   private readonly glow: [number, number] = [0, 0];
   /** The axle's frame, filled in place each frame. */
@@ -92,7 +92,7 @@ export class DifferentialSection implements Section {
     glow: this.glow,
   };
   private benchMode: BenchMode = 'single';
-  private beta = 30 * DEG;
+  private beta = 30 * RAD_PER_DEG;
   private benchRpm = 20;
   private theta = 0;
   private sinceFigures = Number.POSITIVE_INFINITY;
@@ -115,7 +115,7 @@ export class DifferentialSection implements Section {
   constructor() {
     this.demoControls = {
       setDevice: (device, preloadNm) => {
-        this.rig.setDevice(device, preloadNm);
+        this.rig.setDevice(device, preloadNm as NewtonMetres | undefined);
         this.rig.restart();
         this.rig.go(true);
         this.syncControls();
@@ -160,8 +160,9 @@ export class DifferentialSection implements Section {
       this.away = false;
       this.present();
     }
-    const demo = route.query.demo === 'diff' || route.query.demo === 'cardan' ? (route.query.demo as DemoId) : null;
-    const scene: Scene = route.query.v === 'cardan' ? 'bench' : 'axle';
+    const query = sectionQuery('gearboxes', route.query);
+    const demo = query.demo === 'diff' || query.demo === 'cardan' ? query.demo : null;
+    const scene: Scene = query.v === 'cardan' ? 'bench' : 'axle';
     // The shell's card opens and closes the demonstration the address names (demo-card.ts); an address without it
     // closes it here first, so that the scene it names comes now.
     if (!demo) this.closeDemo(false);
@@ -258,8 +259,8 @@ export class DifferentialSection implements Section {
       m: num(o.massKg),
     });
     this.el('gbf-e30-prop').textContent = t('Кути шарнірів {a}° і {b}° (за точками сцени, оцінка), вилки задньої труби в одній площині: задня труба крутиться нерівномірно на ±{swing} %, фланець моста — рівно.', {
-      a: num(this.layoutProp.angles[0] / DEG, 1),
-      b: num(this.layoutProp.angles[1] / DEG, 1),
+      a: num(this.layoutProp.angles[0] / RAD_PER_DEG, 1),
+      b: num(this.layoutProp.angles[1] / RAD_PER_DEG, 1),
       swing: num((100 * this.facts.propSwing) / 2, 2),
     });
     this.syncControls();
@@ -345,7 +346,7 @@ export class DifferentialSection implements Section {
     choice('gbf-device', (v) => this.rig.setDevice(v as DiffDevice));
     choice('gbf-left', (v) => this.rig.setGround(0, v as WheelGround));
     choice('gbf-right', (v) => this.rig.setGround(1, v as WheelGround));
-    choice('gbf-turn', (v) => this.rig.setTurn(v === 'turn' ? DEMO_TURN_M : null));
+    choice('gbf-turn', (v) => this.rig.setTurn((v === 'turn' ? DEMO_TURN_M : null) as Metres | null));
     choice('gbf-joints', (v) => {
       this.benchMode = v as BenchMode;
       this.refitBench();
@@ -356,7 +357,7 @@ export class DifferentialSection implements Section {
       this.syncControls();
     });
     this.el<HTMLInputElement>('gbf-beta').addEventListener('input', (event) => {
-      this.beta = Number((event.target as HTMLInputElement).value) * DEG;
+      this.beta = Number((event.target as HTMLInputElement).value) * RAD_PER_DEG;
       this.syncControls();
     });
     this.el<HTMLInputElement>('gbf-bench-rpm').addEventListener('input', (event) => {
@@ -402,7 +403,7 @@ export class DifferentialSection implements Section {
     this.action.setLabel(rig.isGoing ? t('Стоп') : t('Їхати'), rig.isGoing);
     this.el('gbf-go').setAttribute('aria-pressed', String(rig.isGoing));
     const beta = this.el<HTMLInputElement>('gbf-beta');
-    const deg = Math.round(this.beta / DEG);
+    const deg = Math.round(this.beta / RAD_PER_DEG);
     if (Number(beta.value) !== deg) beta.value = String(deg);
     this.el('gbf-beta-value').textContent = String(deg);
     const rpm = this.el<HTMLInputElement>('gbf-bench-rpm');
@@ -429,7 +430,7 @@ export class DifferentialSection implements Section {
   private startDemo(id: DemoId): void {
     this.demo = { id, steps: this.demoSteps(id), at: 0 };
     // The address names the bench while the cardan's demonstration plays on it.
-    this.ctx.router.replace({ query: { ...this.ctx.router.current.query, v: id === 'cardan' ? 'cardan' : null } });
+    this.ctx.router.amend('gearboxes', { v: id === 'cardan' ? 'cardan' : null });
     // The figures are half of the demonstration and the axle the other half.
     if (!phoneLayout()) {
       const { panels } = this.ctx;
@@ -450,7 +451,7 @@ export class DifferentialSection implements Section {
     this.result = null;
     if (!this.away) {
       // Closed, a demonstration leaves the scene it showed, and the address says which (the tabs' links compare with it).
-      if (write) this.ctx.router.replace({ query: { ...this.ctx.router.current.query, v: this.scene === 'bench' ? 'cardan' : null } });
+      if (write) this.ctx.router.amend('gearboxes', { v: this.scene === 'bench' ? 'cardan' : null });
       this.ctx.panels.relayout();
     }
     // The wheel-in-the-air step's example preload belongs to the demonstration: the visitor's plate pack is the car's own.
@@ -497,7 +498,7 @@ export class DifferentialSection implements Section {
     const frozen = time.frozen;
     const step = frozen ? 0 : Math.min(MAX_STEP_S, dt * (time.mode === 'readable' ? READABLE : 1));
     if (this.scene === 'axle') {
-      if (step > 0) this.rig.advance(step);
+      if (step > 0) this.rig.advance(step as Seconds);
       this.readings = this.rig.readings(this.readings ?? undefined);
       this.drawAxle();
     } else {
@@ -547,7 +548,7 @@ export class DifferentialSection implements Section {
   private axleFigures(): void {
     const r = this.readings;
     if (!r) return;
-    const rpm = (w: number): string => t('{rpm} об/хв', { rpm: num(Math.abs(w * RPM)) }) + (w * RPM < -2 ? ` ${t('назад')}` : '');
+    const rpm = (w: number): string => t('{rpm} об/хв', { rpm: num(Math.abs(w * RPM_PER_RAD_S)) }) + (w * RPM_PER_RAD_S < -2 ? ` ${t('назад')}` : '');
     // Each figure on its own unbroken span, so a narrow panel wraps between them, not inside one.
     const nw = (part: string): string => `<span class="gbd-nw">${part}</span>`;
     const wheel = (i: 0 | 1): string =>
@@ -557,7 +558,7 @@ export class DifferentialSection implements Section {
     this.put('gbf-fig-car', `${nw(t('{kmh} км/год', { kmh: num(r.v * 3.6, 1) }))} · ${nw(t('{a} м/с²', { a: num(r.ax, 2) }))}`, true);
     this.put('gbf-fig-case', rpm(r.caseOmega));
     // A spider gear on its pin turns one way or the other: no forward or backward to it.
-    this.put('gbf-fig-spider', t('{rpm} об/хв', { rpm: num(Math.abs(((r.sideOmega[0] - r.sideOmega[1]) / 2) * SIDE_TO_SPIDER * RPM)) }));
+    this.put('gbf-fig-spider', t('{rpm} об/хв', { rpm: num(Math.abs(((r.sideOmega[0] - r.sideOmega[1]) / 2) * SIDE_TO_SPIDER * RPM_PER_RAD_S)) }));
     this.put('gbf-fig-left', wheel(0), true);
     this.put('gbf-fig-right', wheel(1), true);
     const dev = this.rig.device;
@@ -587,7 +588,7 @@ export class DifferentialSection implements Section {
     const lo = Math.cos(this.beta);
     const note =
       this.benchMode === 'single'
-        ? t('Один шарнір на {deg}°: вихід від {lo} до {hi} швидкості входу, двічі за оберт.', { deg: num(this.beta / DEG), lo: num(lo, 3), hi: num(1 / lo, 3) })
+        ? t('Один шарнір на {deg}°: вихід від {lo} до {hi} швидкості входу, двічі за оберт.', { deg: num(this.beta / RAD_PER_DEG), lo: num(lo, 3), hi: num(1 / lo, 3) })
         : this.benchMode === 'double'
           ? t('Два шарніри у фазі: вихід рівний (суцільна лінія), проміжний вал смикається (пунктир).')
           : this.benchMode === 'double-90'

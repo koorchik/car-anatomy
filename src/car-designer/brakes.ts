@@ -22,10 +22,10 @@ import { brakesOf } from '../data/brake-records.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import type { GearFigures } from '../gearbox-designer/evaluate.ts';
 import type { DesignVehicle } from '../gearbox-designer/vehicle.ts';
+import { G, Kilograms, type Millimetres } from '../shared/units.ts';
 import { axleOf as cornerOf, isDriven, withAxle, type ChassisDesign } from '../suspension-designer/design.ts';
 import { gripChassisFor, steadyLimits } from '../suspension/lap.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
-import { G } from '../vehicle/constants.ts';
 import { TYRES, type VehicleSpec } from '../vehicle/vehicle.ts';
 import type { CarBuild } from './build.ts';
 
@@ -36,14 +36,14 @@ export const brakesOfBuild = (b: Pick<CarBuild, 'donor' | 'brakes'>): BrakeDesig
 export const knownSpec = (b: Pick<CarBuild, 'donor' | 'brakes'>): BrakeSpec | null => (b.brakes ? brakesToSpec(b.brakes.design) : (brakesOf(b.donor)?.spec ?? null));
 
 /** The disc or the drum of an axle across, mm. */
-const acrossMm = (d: BrakeDesign, end: AxleEnd): number => (d[`brake${end}`] === 'disc' ? d[`outerMm${end}`] : 2 * d[`drumMm${end}`]);
+const acrossMm = (d: BrakeDesign, end: AxleEnd): Millimetres => (d[`brake${end}`] === 'disc' ? d[`outerMm${end}`] : 2 * d[`drumMm${end}`]) as Millimetres;
 
 /** An axle whose brakes were made smaller for the rims of another car. */
 export interface RefittedAxle {
   readonly end: AxleEnd;
   readonly kind: BrakeDesign['brakeF'];
-  readonly wasMm: number;
-  readonly nowMm: number;
+  readonly wasMm: Millimetres;
+  readonly nowMm: Millimetres;
 }
 
 /**
@@ -74,7 +74,7 @@ export function carryingBrakes(d: ChassisDesign, b: Pick<CarBuild, 'donor' | 'br
   let out = d;
   for (const [end, kg] of [['F', frontKg], ['R', rearKg]] as const) {
     const { brakeInboard, unsprungKg } = cornerOf(d, end);
-    if (kg !== 0 && !(brakeInboard && isDriven(d.drive, end))) out = withAxle(out, end, { unsprungKg: unsprungKg + kg / 2 });
+    if (kg !== 0 && !(brakeInboard && isDriven(d.drive, end))) out = withAxle(out, end, { unsprungKg: Kilograms(unsprungKg + kg / 2) });
   }
   return out;
 }
@@ -114,8 +114,8 @@ export function brakeDonor(p: StoppedCar): BrakeDonor {
     shares: shares(p),
   });
   const grip = { ...gripChassisFor(car, TYRES[tyre], donor), roadLoad: vehicle.roadLoad, tyres: brakeTyresOf(car, tyre) };
-  const heat: HeatCar = { grip, radius: [M(front), M(rear)], overrun, pull: (v) => overrun.pull(v) };
-  return { heat, body: brakeCarOf(car), radii: { front: M(front), rear: M(rear) }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
+  const heat: HeatCar = { grip, radius: [front, rear], overrun, pull: (v) => overrun.pull(v) };
+  return { heat, body: brakeCarOf(car), radii: { front: front, rear: rear }, tyreG: steadyLimits(grip).braking / G, from: stopsFrom(donor.id, heat), roadMu: 1 };
 }
 
 /** The figures of brakes on a car, in portions of a few milliseconds. */

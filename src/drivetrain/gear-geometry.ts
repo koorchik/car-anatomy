@@ -9,7 +9,8 @@
 // Angles around a gear follow kinematics.ts: clockwise from +Y, seen from the front. A gear angle θ is where the
 // centre of tooth 0 points, and a member turning positive increases it.
 
-const DEG = Math.PI / 180;
+import { Degrees, Millimetres, RAD_PER_DEG, Radians } from '../shared/units.ts';
+
 const TAU = Math.PI * 2;
 
 /** Addendum and dedendum of the basic rack, in modules (ISO 53 profile A). @source gearboxes/basic-rack */
@@ -28,11 +29,11 @@ export const ROOT_FILLET = 0.38;
 export const UNDERCUT_TOLERANCE = 0.01;
 
 /** inv α = tan α − α. @source gearboxes/involute-pair */
-export const involute = (alpha: number): number => Math.tan(alpha) - alpha;
+export const involute = (alpha: Radians): number => Math.tan(alpha) - alpha;
 
 /** The angle whose involute is `value` (Newton from a cube-root start; converges in a few steps). @source gearboxes/involute-pair */
-export function inverseInvolute(value: number): number {
-  if (value <= 0) return 0;
+export function inverseInvolute(value: number): Radians {
+  if (value <= 0) return Radians(0);
   let a = Math.cbrt(3 * value);
   for (let i = 0; i < 50; i++) {
     const t = Math.tan(a);
@@ -40,13 +41,13 @@ export function inverseInvolute(value: number): number {
     a -= step;
     if (Math.abs(step) < 1e-15) break;
   }
-  return a;
+  return Radians(a);
 }
 
 /** Transverse module and pressure angle of a helical gear. @source gearboxes/involute-pair */
-export function transverse(module: number, helixDeg: number, pressureAngleDeg: number): { mt: number; alphaT: number } {
-  const beta = helixDeg * DEG;
-  return { mt: module / Math.cos(beta), alphaT: Math.atan(Math.tan(pressureAngleDeg * DEG) / Math.cos(beta)) };
+export function transverse(module: Millimetres, helixDeg: Degrees, pressureAngleDeg: Degrees): { mt: Millimetres; alphaT: Radians } {
+  const beta = helixDeg * RAD_PER_DEG;
+  return { mt: Millimetres(module / Math.cos(beta)), alphaT: Radians(Math.atan(Math.tan(pressureAngleDeg * RAD_PER_DEG) / Math.cos(beta))) };
 }
 
 /**
@@ -55,15 +56,15 @@ export function transverse(module: number, helixDeg: number, pressureAngleDeg: n
  * @source gearboxes/involute-pair
  */
 export function centreDistance(
-  module: number, teeth1: number, teeth2: number, helixDeg: number, pressureAngleDeg: number, shiftSum = 0, internal = false,
-): number {
+  module: Millimetres, teeth1: number, teeth2: number, helixDeg: Degrees, pressureAngleDeg: Degrees, shiftSum = 0, internal = false,
+): Millimetres {
   const { mt, alphaT } = transverse(module, helixDeg, pressureAngleDeg);
   const zSum = internal ? teeth2 - teeth1 : teeth1 + teeth2;
   const reference = (mt * zSum) / 2;
-  if (shiftSum === 0) return reference;
+  if (shiftSum === 0) return Millimetres(reference);
   if (internal) throw new Error('profile shift of internal pairs comes with the planetary stage');
-  const alphaWt = inverseInvolute(involute(alphaT) + (2 * Math.tan(pressureAngleDeg * DEG) * shiftSum) / zSum);
-  return (reference * Math.cos(alphaT)) / Math.cos(alphaWt);
+  const alphaWt = inverseInvolute(involute(alphaT) + (2 * Math.tan(pressureAngleDeg * RAD_PER_DEG) * shiftSum) / zSum);
+  return Millimetres((reference * Math.cos(alphaT)) / Math.cos(alphaWt));
 }
 
 /**
@@ -72,33 +73,33 @@ export function centreDistance(
  * Returns NaN when no angle up to 60° fits (the teeth are too many for the centre distance, or too few).
  * @source gearboxes/involute-pair
  */
-export function helixForCentre(a: number, module: number, teeth1: number, teeth2: number, pressureAngleDeg: number, shiftSum = 0): number {
+export function helixForCentre(a: Millimetres, module: Millimetres, teeth1: number, teeth2: number, pressureAngleDeg: Degrees, shiftSum = 0): Degrees {
   if (shiftSum === 0) {
     const c = (module * (teeth1 + teeth2)) / (2 * a);
-    return c > 1 || c < Math.cos(60 * DEG) ? NaN : Math.acos(c) / DEG;
+    return c > 1 || c < Math.cos(60 * RAD_PER_DEG) ? Degrees(NaN) : Degrees(Math.acos(c) / RAD_PER_DEG);
   }
-  const at = (deg: number) => centreDistance(module, teeth1, teeth2, deg, pressureAngleDeg, shiftSum);
+  const at = (deg: number) => centreDistance(module, teeth1, teeth2, Degrees(deg), pressureAngleDeg, shiftSum);
   let lo = 0;
   let hi = 60;
   // A spur pair whose shift sum was solved for this centre (shiftSumForCentre) spans it at 0° to a rounding hair, on
   // either side: it is spur, not NaN or a helix of a millionth of a degree.
-  if (Math.abs(at(lo) - a) <= 1e-9 * a) return 0;
-  if (at(lo) > a || at(hi) < a) return NaN;
+  if (Math.abs(at(lo) - a) <= 1e-9 * a) return Degrees(0);
+  if (at(lo) > a || at(hi) < a) return Degrees(NaN);
   for (let i = 0; i < 200 && hi - lo > 1e-13; i++) {
     const mid = (lo + hi) / 2;
     if (at(mid) < a) lo = mid;
     else hi = mid;
   }
-  return (lo + hi) / 2;
+  return Degrees((lo + hi) / 2);
 }
 
 /** The profile shift sum that makes a pair run at the working centre distance `a`. @source gearboxes/involute-pair */
-export function shiftSumForCentre(a: number, module: number, teeth1: number, teeth2: number, helixDeg: number, pressureAngleDeg: number): number {
+export function shiftSumForCentre(a: Millimetres, module: Millimetres, teeth1: number, teeth2: number, helixDeg: Degrees, pressureAngleDeg: Degrees): number {
   const { mt, alphaT } = transverse(module, helixDeg, pressureAngleDeg);
   const zSum = teeth1 + teeth2;
   const reference = (mt * zSum) / 2;
   const alphaWt = Math.acos((reference * Math.cos(alphaT)) / a);
-  return ((involute(alphaWt) - involute(alphaT)) * zSum) / (2 * Math.tan(pressureAngleDeg * DEG));
+  return ((involute(Radians(alphaWt)) - involute(alphaT)) * zSum) / (2 * Math.tan(pressureAngleDeg * RAD_PER_DEG));
 }
 
 /**
@@ -106,9 +107,9 @@ export function shiftSumForCentre(a: number, module: number, teeth1: number, tee
  * x < x_min = 1 − z·sin²α_t/(2 cos β). For a spur gear at 20° that is z < 2/sin²20° ≈ 17.1. `depth` is in modules.
  * @source gearboxes/undercut
  */
-export function undercut(teeth: number, shift: number, helixDeg: number, pressureAngleDeg: number): { minShift: number; depth: number; undercut: boolean } {
-  const { alphaT } = transverse(1, helixDeg, pressureAngleDeg);
-  const minShift = ADDENDUM - (teeth * Math.sin(alphaT) ** 2) / (2 * Math.cos(helixDeg * DEG));
+export function undercut(teeth: number, shift: number, helixDeg: Degrees, pressureAngleDeg: Degrees): { minShift: number; depth: number; undercut: boolean } {
+  const { alphaT } = transverse(Millimetres(1), helixDeg, pressureAngleDeg);
+  const minShift = ADDENDUM - (teeth * Math.sin(alphaT) ** 2) / (2 * Math.cos(helixDeg * RAD_PER_DEG));
   const depth = Math.max(0, minShift - shift);
   return { minShift, depth, undercut: depth > UNDERCUT_TOLERANCE };
 }
@@ -122,33 +123,33 @@ export interface GearGeometry {
    */
   internal?: boolean;
   /** Normal module, mm. */
-  module: number;
+  module: Millimetres;
   /** Helix angle, rad (signed: positive is a right hand). */
-  beta: number;
-  alphaN: number;
-  alphaT: number;
+  beta: Radians;
+  alphaN: Radians;
+  alphaT: Radians;
   /** Transverse module, mm. */
-  mt: number;
+  mt: Millimetres;
   shift: number;
   /** Reference, base, tip and root radii, mm. */
-  r: number;
-  rb: number;
-  ra: number;
-  rf: number;
+  r: Millimetres;
+  rb: Millimetres;
+  ra: Millimetres;
+  rf: Millimetres;
   /** Half the tooth angle on the reference circle, rad, after the backlash allowance. */
-  halfAngle: number;
+  halfAngle: Radians;
   /** Half the tooth angle on the tip circle, rad; zero or less means a pointed tooth. */
-  tipHalfAngle: number;
-  faceWidth: number;
+  tipHalfAngle: Radians;
+  faceWidth: Millimetres;
 }
 
 export interface GearShape {
   teeth: number;
-  module: number;
-  helix: number;
-  pressureAngle: number;
+  module: Millimetres;
+  helix: Degrees;
+  pressureAngle: Degrees;
   shift: number;
-  faceWidth: number;
+  faceWidth: Millimetres;
   /** A ring gear with internal teeth (GearDef.internal). */
   internal?: boolean;
 }
@@ -161,19 +162,19 @@ export interface GearShape {
  */
 export function gearGeometry(gear: GearShape, thinning = 0, tipShortening = 0): GearGeometry {
   if (gear.internal) return ringGeometry(gear, thinning);
-  const beta = gear.helix * DEG;
-  const alphaN = gear.pressureAngle * DEG;
-  const { mt, alphaT } = transverse(gear.module, Math.abs(gear.helix), gear.pressureAngle);
+  const beta = gear.helix * RAD_PER_DEG;
+  const alphaN = gear.pressureAngle * RAD_PER_DEG;
+  const { mt, alphaT } = transverse(gear.module, Degrees(Math.abs(gear.helix)), gear.pressureAngle);
   const r = (mt * gear.teeth) / 2;
   const rb = r * Math.cos(alphaT);
   const ra = r + gear.module * (ADDENDUM + gear.shift - tipShortening);
   const rf = r - gear.module * (DEDENDUM - gear.shift);
   const halfAngle = (Math.PI / 2 + 2 * gear.shift * Math.tan(alphaN)) / gear.teeth - thinning / (2 * r);
   const geometry: GearGeometry = {
-    teeth: gear.teeth, module: gear.module, beta, alphaN, alphaT, mt, shift: gear.shift,
-    r, rb, ra, rf, halfAngle, tipHalfAngle: 0, faceWidth: gear.faceWidth,
+    teeth: gear.teeth, module: gear.module, beta: Radians(beta), alphaN: Radians(alphaN), alphaT, mt, shift: gear.shift,
+    r: Millimetres(r), rb: Millimetres(rb), ra: Millimetres(ra), rf: Millimetres(rf), halfAngle: Radians(halfAngle), tipHalfAngle: Radians(0), faceWidth: gear.faceWidth,
   };
-  geometry.tipHalfAngle = halfToothAngle(geometry, ra);
+  geometry.tipHalfAngle = halfToothAngle(geometry, Millimetres(ra));
   return geometry;
 }
 
@@ -181,11 +182,11 @@ export function gearGeometry(gear: GearShape, thinning = 0, tipShortening = 0): 
  * Half the tooth angle at radius ρ: ψ(ρ) = ψ_ref + inv α_t − inv α_ρ with cos α_ρ = r_b/ρ. Below the base circle
  * the flank is taken as radial, which is what the root fillet leaves of it.
  */
-export function halfToothAngle(gear: GearGeometry, rho: number): number {
+export function halfToothAngle(gear: GearGeometry, rho: Millimetres): Radians {
   const alphaRho = rho > gear.rb ? Math.acos(gear.rb / rho) : 0;
   // A ring's tooth space is an external tooth of the same base circle, so its tooth runs the other way.
-  if (gear.internal) return gear.halfAngle - involute(gear.alphaT) + involute(alphaRho);
-  return gear.halfAngle + involute(gear.alphaT) - involute(alphaRho);
+  if (gear.internal) return Radians(gear.halfAngle - involute(gear.alphaT) + involute(Radians(alphaRho)));
+  return Radians(gear.halfAngle + involute(gear.alphaT) - involute(Radians(alphaRho)));
 }
 
 /**
@@ -196,16 +197,16 @@ export function halfToothAngle(gear: GearGeometry, rho: number): number {
  */
 function ringGeometry(gear: GearShape, thinning: number): GearGeometry {
   if (gear.shift !== 0) throw new Error(`ring gear ${gear.teeth}: profile shift of internal teeth is not modelled`);
-  const { mt, alphaT } = transverse(gear.module, Math.abs(gear.helix), gear.pressureAngle);
+  const { mt, alphaT } = transverse(gear.module, Degrees(Math.abs(gear.helix)), gear.pressureAngle);
   const r = (mt * gear.teeth) / 2;
   const rb = r * Math.cos(alphaT);
   const ra = r - gear.module * RING_ADDENDUM;
   if (ra <= rb) throw new Error(`ring gear ${gear.teeth}: its tips reach inside the base circle, too few teeth for the module`);
   const geometry: GearGeometry = {
-    teeth: gear.teeth, internal: true, module: gear.module, beta: gear.helix * DEG, alphaN: gear.pressureAngle * DEG, alphaT, mt, shift: 0,
-    r, rb, ra, rf: r + gear.module * DEDENDUM, halfAngle: Math.PI / 2 / gear.teeth - thinning / (2 * r), tipHalfAngle: 0, faceWidth: gear.faceWidth,
+    teeth: gear.teeth, internal: true, module: gear.module, beta: Radians(gear.helix * RAD_PER_DEG), alphaN: Radians(gear.pressureAngle * RAD_PER_DEG), alphaT, mt, shift: 0,
+    r: Millimetres(r), rb: Millimetres(rb), ra: Millimetres(ra), rf: Millimetres(r + gear.module * DEDENDUM), halfAngle: Radians(Math.PI / 2 / gear.teeth - thinning / (2 * r)), tipHalfAngle: Radians(0), faceWidth: gear.faceWidth,
   };
-  geometry.tipHalfAngle = halfToothAngle(geometry, ra);
+  geometry.tipHalfAngle = halfToothAngle(geometry, Millimetres(ra));
   return geometry;
 }
 
@@ -214,10 +215,10 @@ export interface PairGeometry {
   a: GearGeometry;
   b: GearGeometry;
   /** Reference centre distance m_t(z_a + z_b)/2 and the working one, mm. */
-  reference: number;
-  centre: number;
+  reference: Millimetres;
+  centre: Millimetres;
   /** Working transverse pressure angle, rad. */
-  alphaWt: number;
+  alphaWt: Radians;
   /** Transverse and overlap contact ratios. */
   epsAlpha: number;
   epsBeta: number;
@@ -240,8 +241,8 @@ export function pairGeometry(a: GearShape, b: GearShape, thinning = 0): PairGeom
   }
   const helix = Math.abs(a.helix);
   const shiftSum = a.shift + b.shift;
-  const centre = centreDistance(a.module, a.teeth, b.teeth, helix, a.pressureAngle, shiftSum);
-  const { mt, alphaT } = transverse(a.module, helix, a.pressureAngle);
+  const centre = centreDistance(a.module, a.teeth, b.teeth, Degrees(helix), a.pressureAngle, shiftSum);
+  const { mt, alphaT } = transverse(a.module, Degrees(helix), a.pressureAngle);
   const reference = (mt * (a.teeth + b.teeth)) / 2;
   const alphaWt = Math.acos((reference * Math.cos(alphaT)) / centre);
   const tipShortening = Math.max(0, shiftSum - (centre - reference) / a.module);
@@ -249,8 +250,8 @@ export function pairGeometry(a: GearShape, b: GearShape, thinning = 0): PairGeom
   const gb = gearGeometry(b, thinning, tipShortening);
   const pbt = Math.PI * mt * Math.cos(alphaT);
   const epsAlpha = (Math.sqrt(ga.ra ** 2 - ga.rb ** 2) + Math.sqrt(gb.ra ** 2 - gb.rb ** 2) - centre * Math.sin(alphaWt)) / pbt;
-  const epsBeta = (Math.min(a.faceWidth, b.faceWidth) * Math.sin(helix * DEG)) / (Math.PI * a.module);
-  return { a: ga, b: gb, reference, centre, alphaWt, epsAlpha, epsBeta, tipShortening };
+  const epsBeta = (Math.min(a.faceWidth, b.faceWidth) * Math.sin(helix * RAD_PER_DEG)) / (Math.PI * a.module);
+  return { a: ga, b: gb, reference: Millimetres(reference), centre, alphaWt: Radians(alphaWt), epsAlpha, epsBeta, tipShortening };
 }
 
 /**
@@ -267,13 +268,13 @@ function internalPairGeometry(a: GearShape, b: GearShape, thinning: number): Pai
   const pinion = a.internal ? b : a;
   if (ring.teeth - pinion.teeth < 10) throw new Error(`internal pair ${pinion.teeth}/${ring.teeth}: too few teeth between them, the tips would foul`);
   const helix = Math.abs(a.helix);
-  const centre = centreDistance(a.module, pinion.teeth, ring.teeth, helix, a.pressureAngle, 0, true);
-  const { mt, alphaT } = transverse(a.module, helix, a.pressureAngle);
+  const centre = centreDistance(a.module, pinion.teeth, ring.teeth, Degrees(helix), a.pressureAngle, 0, true);
+  const { mt, alphaT } = transverse(a.module, Degrees(helix), a.pressureAngle);
   const gp = gearGeometry(pinion, thinning);
   const gr = gearGeometry(ring, thinning);
   const pbt = Math.PI * mt * Math.cos(alphaT);
   const epsAlpha = (Math.sqrt(gp.ra ** 2 - gp.rb ** 2) - Math.sqrt(gr.ra ** 2 - gr.rb ** 2) + centre * Math.sin(alphaT)) / pbt;
-  const epsBeta = (Math.min(a.faceWidth, b.faceWidth) * Math.sin(helix * DEG)) / (Math.PI * a.module);
+  const epsBeta = (Math.min(a.faceWidth, b.faceWidth) * Math.sin(helix * RAD_PER_DEG)) / (Math.PI * a.module);
   return { a: a.internal ? gr : gp, b: a.internal ? gp : gr, reference: centre, centre, alphaWt: alphaT, epsAlpha, epsBeta, tipShortening: 0 };
 }
 
@@ -282,8 +283,8 @@ function internalPairGeometry(a: GearShape, b: GearShape, thinning: number): Pai
  * direction φ from A's, θ_B = φ + π + π/z_B − (z_A/z_B)(θ_A − φ). Checked numerically on 19/43, 20/20, 17/31, 29/38.
  * @source gearboxes/tooth-phase
  */
-export function meshPhase(thetaA: number, teethA: number, teethB: number, phi: number): number {
-  return wrap(phi + Math.PI + Math.PI / teethB - (teethA / teethB) * (thetaA - phi));
+export function meshPhase(thetaA: Radians, teethA: number, teethB: number, phi: Radians): Radians {
+  return wrap(Radians(phi + Math.PI + Math.PI / teethB - (teethA / teethB) * (thetaA - phi)));
 }
 
 /**
@@ -293,21 +294,21 @@ export function meshPhase(thetaA: number, teethA: number, teethB: number, phi: n
  * the two turn the same way, the ring by z_p/z_r of the pinion's turn. `phi` is the direction from A's centre to B's.
  * @source gearboxes/tooth-phase
  */
-export function internalMeshPhase(thetaA: number, teethA: number, teethB: number, phi: number, aIsRing: boolean): number {
+export function internalMeshPhase(thetaA: Radians, teethA: number, teethB: number, phi: Radians, aIsRing: boolean): Radians {
   if (!aIsRing) {
     // A is the pinion, B the ring: φ points from the pinion to the ring centre.
     const psi = phi + Math.PI;
-    return wrap(psi + Math.PI / teethB + (teethA / teethB) * (thetaA - psi));
+    return wrap(Radians(psi + Math.PI / teethB + (teethA / teethB) * (thetaA - psi)));
   }
   // A is the ring, B the pinion: φ points from the ring centre to the pinion, which is ψ itself.
-  return wrap(phi + (teethA / teethB) * (thetaA - phi - Math.PI / teethA));
+  return wrap(Radians(phi + (teethA / teethB) * (thetaA - phi - Math.PI / teethA)));
 }
 
 /** Direction from one axis to another in the gear angle convention (clockwise from +Y, seen from the front). */
-export const direction = (from: { x: number; y: number }, to: { x: number; y: number }): number => Math.atan2(to.x - from.x, to.y - from.y);
+export const direction = (from: { x: number; y: number }, to: { x: number; y: number }): Radians => Radians(Math.atan2(to.x - from.x, to.y - from.y));
 
 /** Angle in [0, 2π). */
-export const wrap = (angle: number): number => ((angle % TAU) + TAU) % TAU;
+export const wrap = (angle: Radians): Radians => (((angle % TAU) + TAU) % TAU) as Radians;
 
 /**
  * Outline of the whole gear in its own frame, as x, y pairs in mm: tooth k is centred at 2πk/z clockwise from +Y.
@@ -337,7 +338,7 @@ export function toothOutline(gear: GearGeometry, steps = 10): Float32Array {
 export function singleTooth(gear: GearGeometry, steps: number): number[] {
   const halfPitch = Math.PI / gear.teeth;
   const start = Math.max(gear.rb, gear.rf);
-  const flankRoot = halfToothAngle(gear, start);
+  const flankRoot = halfToothAngle(gear, Millimetres(start));
   const tip = Math.max(gear.tipHalfAngle, 0);
   // Fillet: an arc tangent to the root circle and to the radial line through the flank's start. It stays inside the
   // gap and inside the root clearance, below the deepest point the mate's tip reaches, as the generated fillet does.
@@ -366,7 +367,7 @@ export function singleTooth(gear: GearGeometry, steps: number): number[] {
   if (start > contact) left.push(start, -flankRoot);
   for (let i = 1; i <= steps; i++) {
     const r = from + ((gear.ra - from) * i) / steps;
-    left.push(r, -Math.max(halfToothAngle(gear, r), 0));
+    left.push(r, -Math.max(halfToothAngle(gear, Millimetres(r)), 0));
   }
   const points = [...left];
   for (let i = 1; i < 4; i++) points.push(gear.ra, -tip + (2 * tip * i) / 4);
@@ -386,7 +387,7 @@ export function ringTooth(gear: GearGeometry, steps: number): number[] {
   const left: number[] = [gear.rf, -halfPitch];
   for (let i = 0; i <= steps; i++) {
     const r = gear.rf - ((gear.rf - gear.ra) * i) / steps;
-    left.push(r, -Math.min(halfToothAngle(gear, r), i === 0 ? rootHalf : halfPitch));
+    left.push(r, -Math.min(halfToothAngle(gear, Millimetres(r)), i === 0 ? rootHalf : halfPitch));
   }
   const points = [...left];
   for (let i = 1; i < 4; i++) points.push(gear.ra, -tip + (2 * tip * i) / 4);
@@ -400,22 +401,22 @@ export function ringTooth(gear: GearGeometry, steps: number): number[] {
  * makes it conservative there.
  * @source gearboxes/tooth-interference
  */
-export function penetration(gear: GearGeometry, centre: { x: number; y: number }, theta: number, px: number, py: number): number {
+export function penetration(gear: GearGeometry, centre: { x: number; y: number }, theta: Radians, px: Millimetres, py: Millimetres): Millimetres {
   const dx = px - centre.x;
   const dy = py - centre.y;
   const rho = Math.hypot(dx, dy);
   if (gear.internal) {
     // A ring: open inside its tip circle, solid outside its root circle.
-    if (rho <= gear.ra) return rho - gear.ra;
-    if (rho >= gear.rf) return rho - gear.rf + 1;
+    if (rho <= gear.ra) return Millimetres(rho - gear.ra);
+    if (rho >= gear.rf) return Millimetres(rho - gear.rf + 1);
   } else {
-    if (rho >= gear.ra) return gear.ra - rho;
-    if (rho <= gear.rf) return gear.rf - rho + 1;
+    if (rho >= gear.ra) return Millimetres(gear.ra - rho);
+    if (rho <= gear.rf) return Millimetres(gear.rf - rho + 1);
   }
   const pitch = TAU / gear.teeth;
-  const local = wrap(Math.atan2(dx, dy) - theta);
+  const local = wrap(Radians(Math.atan2(dx, dy) - theta));
   const fromCentre = Math.abs(local - Math.round(local / pitch) * pitch);
-  return (halfToothAngle(gear, rho) - fromCentre) * rho;
+  return Millimetres((halfToothAngle(gear, Millimetres(rho)) - fromCentre) * rho);
 }
 
 /**
@@ -424,8 +425,8 @@ export function penetration(gear: GearGeometry, centre: { x: number; y: number }
  * @source gearboxes/tooth-interference
  */
 export function interference(
-  a: GearGeometry, centreA: { x: number; y: number }, thetaA: number,
-  b: GearGeometry, centreB: { x: number; y: number }, thetaB: number,
+  a: GearGeometry, centreA: { x: number; y: number }, thetaA: Radians,
+  b: GearGeometry, centreB: { x: number; y: number }, thetaB: Radians,
   tolerance = 1e-4, steps = 24,
 ): number {
   let count = 0;
@@ -437,7 +438,7 @@ export function interference(
       // Rotate clockwise by th: in this convention a point at angle α moves to α + th.
       const x = outline[i]! * cos + outline[i + 1]! * sin;
       const y = -outline[i]! * sin + outline[i + 1]! * cos;
-      if (penetration(other, oc, oth, c.x + x, c.y + y) > tolerance) count++;
+      if (penetration(other, oc, Radians(oth), Millimetres(c.x + x), Millimetres(c.y + y)) > tolerance) count++;
     }
   };
   check(a, centreA, thetaA, b, centreB, thetaB);

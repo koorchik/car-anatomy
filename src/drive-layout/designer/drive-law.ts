@@ -9,14 +9,16 @@ import { COUPLING_FULL_SLIP, taperShare } from '../../drivetrain/control/couplin
 import { TWIN_CLUTCH_MAX_SHARE } from '../../drivetrain/control/vectoring.ts';
 import { awdCarOf, type Driveline, type DrivenAxle } from '../../drivetrain/driveline-record.ts';
 import { FINAL_DRIVE_EFFICIENCY, HELICAL_TBR_ESTIMATE, lockOfTbr } from '../../drivetrain/final-drive.ts';
+import { SLIP_SPEED } from '../../drivetrain/launch-protocol.ts';
 import type { TwinClutchDef } from '../../drivetrain/vectoring-axle.ts';
+import { type Metres, type MetresPerS, Newtons, type Seconds } from '../../shared/units.ts';
 import { ONE_AXLE, type LinkLaw } from './link-law.ts';
 
 export interface LinkAxle {
   /** Turns of the axle's shaft per turn of its wheels, with the overspeed of an axle behind a coupling, and the loss. */
   ratio: number;
   efficiency: number;
-  radiusM: number;
+  radiusM: Metres;
   /** Two clutches in place of the differential. */
   twin: TwinClutchDef | null;
 }
@@ -29,7 +31,7 @@ export interface LinkParts {
 }
 
 /** The link of a driveline with a gearbox and both axles driven. */
-export function linkPartsOf(d: Driveline, radii: Record<AxleName, number>): LinkParts {
+export function linkPartsOf(d: Driveline, radii: Record<AxleName, Metres>): LinkParts {
   const { centre } = awdCarOf(d);
   const axle = (name: AxleName): LinkAxle => {
     const { finalDrive, hubRatio, device }: DrivenAxle = d[name]!;
@@ -46,9 +48,9 @@ export function linkPartsOf(d: Driveline, radii: Record<AxleName, number>): Link
 /** What the driver and the car's control have closed, and how the car moves. */
 export interface LinkState {
   /** Seconds since the clutches of the link were asked to close: a coupling's lag runs from there. */
-  t: number;
+  t: Seconds;
   /** Road speed, m/s, and the slip the better-driven tyres run at, which is what a slip-driven link feels. */
-  v: number;
+  v: MetresPerS;
   slip: number;
   /** The driver has closed every lock the link has: the centre's dog, a part-time drive's. */
   locked: boolean;
@@ -56,13 +58,10 @@ export interface LinkState {
   clutched: boolean;
 }
 
-/** Below this road speed the tyres' slip is that of this speed, m/s (runs.ts). @source drivetrains/designer-launch */
-const SLIP_SPEED = 3;
-
 /** Force at an axle's tyres from 1 N·m on its shaft, N. */
 export const gain = (d: LinkParts, axle: AxleName): number => (d[axle].ratio * d[axle].efficiency) / d[axle].radiusM;
 
-const any: LinkLaw = { lo: 0, hi: 1, extraN: 0, capFrontN: Number.POSITIVE_INFINITY, capRearN: Number.POSITIVE_INFINITY };
+const any: LinkLaw = { lo: 0, hi: 1, extraN: Newtons(0), capFrontN: Newtons(Number.POSITIVE_INFINITY), capRearN: Newtons(Number.POSITIVE_INFINITY) };
 
 /** What the link allows at this moment. */
 export function linkLawOf(d: LinkParts, at: LinkState): LinkLaw {
@@ -76,7 +75,7 @@ export function linkLawOf(d: LinkParts, at: LinkState): LinkLaw {
     if (!unit) continue;
     const share = unit.maxShare ?? TWIN_CLUTCH_MAX_SHARE;
     const cap = (2 * unit.maxNm * (1 - Math.exp(-at.t / unit.lagS))) / d[axle].radiusM;
-    return axle === 'rear' ? { ...any, lo: 1 - share, capRearN: cap } : { ...any, hi: share, capFrontN: cap };
+    return axle === 'rear' ? { ...any, lo: 1 - share, capRearN: Newtons(cap) } : { ...any, hi: share, capFrontN: Newtons(cap) };
   }
   if (at.locked && centre.lock) return any;
   // How fast the slipping axle's shaft runs ahead of the other one, rad/s.
@@ -85,12 +84,12 @@ export function linkLawOf(d: LinkParts, at: LinkState): LinkLaw {
     const second = primary === 'front' ? 'rear' : 'front';
     const asked = device.control === 'predictive' ? 1 : Math.min(1, shaftSlip(primary!) / COUPLING_FULL_SLIP);
     const nm = device.maxNm * asked * (1 - Math.exp(-at.t / device.lagS)) * (device.taper ? taperShare(device.taper, at.v) : 1);
-    return second === 'rear' ? { ...any, capRearN: nm * gain(d, 'rear') } : { ...any, capFrontN: nm * gain(d, 'front') };
+    return second === 'rear' ? { ...any, capRearN: Newtons(nm * gain(d, 'rear')) } : { ...any, capFrontN: Newtons(nm * gain(d, 'front')) };
   }
   const s = centre.frontShare;
   const g = s * gain(d, 'front') + (1 - s) * gain(d, 'rear');
   const extra = at.clutched ? (centre.clutchNm ?? 0) : 0;
-  const gears = (toFront: number, toRear: number, nm: number): LinkLaw => ({ ...any, lo: Math.max(0, s - toRear), hi: Math.min(1, s + toFront), extraN: (nm + extra) * g });
+  const gears = (toFront: number, toRear: number, nm: number): LinkLaw => ({ ...any, lo: Math.max(0, s - toRear), hi: Math.min(1, s + toFront), extraN: Newtons((nm + extra) * g) });
   switch (device.kind) {
     case 'locked':
       return any;

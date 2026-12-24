@@ -12,6 +12,7 @@ import { PARTS } from '../../scene/parts-info.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import { PistonEngineModel } from '../../scene/piston-engine.ts';
 import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
+import { CrankRpm } from '../../shared/units.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import { phoneLayout } from '../../shell/phone.ts';
@@ -272,7 +273,7 @@ export class EnginesSection implements Section {
     this.applyView(view.mode);
     this.syncSlowTool();
     // The oil page's lap holds the crank itself.
-    if (!this.sump.on && !this.cylinder.on) this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+    if (!this.sump.on && !this.cylinder.on) this.drive.lock((time.mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     this.features.catchUp();
   }
 
@@ -517,12 +518,12 @@ export class EnginesSection implements Section {
     time.onChange((mode) => {
       if (this.away) return;
       this.syncSlowTool();
-      if (!this.cylinder.on) this.drive.lock(mode === 'slow' ? this.slowRpm : null);
+      if (!this.cylinder.on) this.drive.lock((mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     });
     $<HTMLInputElement>('slow-rpm').addEventListener('input', (event) => {
       this.slowRpm = Number((event.target as HTMLInputElement).value);
       $('slow-value').textContent = String(this.slowRpm);
-      if (time.mode === 'slow') this.drive.lock(this.slowRpm);
+      if (time.mode === 'slow') this.drive.lock(CrankRpm(this.slowRpm));
     });
     this.ctx.tools.explode(this.onExplode);
     $<HTMLInputElement>('shake').addEventListener('change', (event) => {

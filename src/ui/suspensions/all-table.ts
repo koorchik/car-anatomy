@@ -6,6 +6,7 @@
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
+import { DEG_PER_RAD, Metres } from '../../shared/units.ts';
 import { carName, solidSpec, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { beamSpec } from '../../suspension-designer/beam-page.ts';
 import { axleOf } from '../../suspension-designer/design.ts';
@@ -20,7 +21,6 @@ import { frontViewSvg } from './front-view.ts';
 import { choiceHref, endLabel, pageName } from './pages.ts';
 import type { CatalogueCardData, CatalogueTableData } from '../../shell/catalogue.ts';
 
-const DEG = 180 / Math.PI;
 /** Height of every glyph's box, px (suspensions.css gives .susp-glyph the same), so the names under them line up. */
 const GLYPH_H = 130;
 // A typographic minus, as the rest of the page writes it.
@@ -40,9 +40,9 @@ function beamCard(page: SuspensionPage): { glyph: string; camberDeg: number; rcM
   const L = newBeamSample();
   const R = newBeamSample();
   // Both wheels 25 mm up: the camber gained in heave.
-  axle.measureAt(0.025, 0.025, 'left', L);
-  const camberDeg = L.camber * DEG;
-  const rest = axle.measureAt(0, 0, 'left', L);
+  axle.measureAt(Metres(0.025), Metres(0.025), 'left', L);
+  const camberDeg = L.camber * DEG_PER_RAD;
+  const rest = axle.measureAt(Metres(0), Metres(0), 'left', L);
   axle.measure(rest, 'right', R);
   const a = axleOf(design, end);
   const wheel = (s: typeof L) => ({ y: s.wheelY, z: s.wheelZ, camber: s.camber, cy: s.contactY, cz: s.contactZ });
@@ -69,7 +69,7 @@ function solidCard(page: SuspensionPage): { glyph: string; camberDeg: number; rc
     { spec, rcHeightM: rc, radiusM: spec.wheelCentre[2], tyreWidthM: a.tyreWidthMm / 1000 },
     { width: 150, height: GLYPH_H, className: 'susp-glyph', label: t('Вид ззаду: {name}', { name: pageName(page.id) }) },
   );
-  return { glyph, camberDeg: out.left.camber * DEG, rcM: rc, unsprungKg: a.unsprungKg };
+  return { glyph, camberDeg: out.left.camber * DEG_PER_RAD, rcM: rc, unsprungKg: a.unsprungKg };
 }
 
 /** A page's card: glyph, numbers, cars. Its corner is built here, so the table costs its pages only when opened. */
@@ -86,15 +86,15 @@ function cardOf(page: SuspensionPage): CatalogueCardData {
   const axle = new Axle(corner.axle);
   const pose = new Float64Array(POSE_SIZE);
   const s = newCornerSample();
-  axle.tablePose(0, pose);
-  axle.measure(pose, 0, 0, s);
+  axle.tablePose(Metres(0), pose);
+  axle.measure(pose, Metres(0), Metres(0), s);
   const tyre = tyreVertical(corner.tyre);
   const radius = corner.tyreRadiusM ?? tyre.freeRadiusM;
   const glyph = frontViewSvg(
     { axle, pose, sample: s, rack: 0, radiusM: radius, tyreWidthM: corner.tyreSize ? corner.tyreSize.widthMm / 1000 : tyre.widthM },
     { width: 150, height: GLYPH_H, className: 'susp-glyph', label: t('Вид спереду: {name}', { name: pageName(page.id) }) },
   );
-  return cardData(page, glyph, s.camberGain * 0.025 * DEG, s.rcHeight, corner.unsprungKg);
+  return cardData(page, glyph, s.camberGain * 0.025 * DEG_PER_RAD, s.rcHeight, corner.unsprungKg);
 }
 
 function cardData(page: SuspensionPage, glyph: string, camberDeg: number, rcM: number, unsprungKg: number): CatalogueCardData {

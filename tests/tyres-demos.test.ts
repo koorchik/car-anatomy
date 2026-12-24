@@ -3,7 +3,7 @@
 // claims: who holds the bend, what grew and what did not, which run is the fastest.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KmPerH, kmhToMps, mpsToKmh } from '../src/shared/units.ts';
+import { kmhToMps, KmPerH, mpsToKmh, Newtons, Radians, SlipRatio } from '../src/shared/units.ts';
 import { AttackRun } from '../src/tyres/attack.ts';
 import { treadMarks, treadState } from '../src/tyres/warmth.ts';
 import { tyrePoint } from '../src/vehicle/tyre-curves.ts';
@@ -125,10 +125,10 @@ describe('a type’s page', () => {
       expect(gain, type).toBeGreaterThan(0.01);
       expect(gain, type).toBeLessThan(0.08);
       // The dash beside the words shows a larger share of the wide patch sliding: what is shorter is the way it slides.
-      const slides = ({ contact, print }: typeof wide): number => (1 - contact!.adhesion) * print!.length;
+      const slides = ({ contact, print }: NonNullable<typeof wide>): number => (1 - contact.adhesion) * print.length;
       expect(slides(wide!), type).toBeLessThan(slides(factory!));
       // «The sharper answer to the steering is easier to feel».
-      const [stiffer, usual] = [again!, factory!].map(({ tyre }) => Math.abs(tyrePoint(tyre.set, 4000, 0.01, 0, 0).fy));
+      const [stiffer, usual] = [again!, factory!].map(({ tyre }) => Math.abs(tyrePoint(tyre.set, Newtons(4000), Radians(0.01), SlipRatio(0), Radians(0)).fy));
       expect(stiffer! / usual! - 1, type).toBeGreaterThan(2 * gain);
       expect(stepsOf('wider-not-bigger', type)[4]!.text.includes('спливе раніше'), type).toBe(floatsSooner(type));
     }
@@ -168,7 +168,7 @@ function runsOf(state: AttackState): Runs {
       const request = { ...settings, front: coldBar(tyre, settings.front), rear: coldBar(tyre, settings.rear) };
       const core = new AttackRun(specOf(request));
       while (!core.done) core.advance(50);
-      driven.set(key, (run = { settings, result: { request, laps: [...core.laps], canonical: null, facts: null, done: true, failed: false } as Runs[number]['result'] }));
+      driven.set(key, (run = { settings, result: { request, laps: [...core.laps], canonical: null, facts: null, done: true, failed: false } }));
     }
     return run;
   });

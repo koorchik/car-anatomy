@@ -9,6 +9,7 @@ import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
 import { sizeAbsorber } from '../src/engine/dyno-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import type { LoadSpec } from '../src/engine/load.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { chain, filesUnder, reachable, ROOT } from './import-graph.ts';
 
 /** Which kind each module puts on the crank. A new one is listed here, and registers its kind itself. */
@@ -123,15 +124,15 @@ describe('a kind nobody has registered', () => {
     drive.setTorqueMap(map);
     expect(() => drive.setLoad(spec)).toThrow(/kind 'dyno'.*registerLoad/);
     expect(drive.takeReadings()).toEqual([]);
-    drive.tick(0.01);
+    drive.tick(Seconds(0.01));
     expect(drive.takeReadings()).toEqual([]);
 
     registerLoad('dyno', DynoLoad);
     drive.setLoad(spec);
-    drive.tick(0.01);
+    drive.tick(Seconds(0.01));
     expect(drive.takeReadings()).toHaveLength(1);
     expect(() => drive.setLoad({ kind: 'cvt' } as LoadSpec)).toThrow(/kind 'cvt'/);
-    drive.tick(0.01);
+    drive.tick(Seconds(0.01));
     expect(drive.takeReadings()).toHaveLength(1);
   });
 });

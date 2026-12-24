@@ -56,13 +56,13 @@ export function antiGeometry(chassis: Chassis): AntiGeometry {
   const driveShare = [driven[0] ? front : 0, driven[1] ? 1 - front : 0];
   const brakeShare = [lon.brakeFront, 1 - lon.brakeFront];
   const onKnuckle = brakesOnKnuckle(c);
-  const brakeSlope = [0, 1].map((k) => (onKnuckle[k] ? kp[k] : wc[k]));
-  const driveSlope = [c.spec.front.axle, c.spec.rear.axle].map((a, k) => (a.diff === 'axle' ? kp[k] : wc[k]));
+  const brakeSlope = [0, 1].map((k) => (onKnuckle[k] ? kp[k]! : wc[k]!));
+  const driveSlope = [c.spec.front.axle, c.spec.rear.axle].map((a, k) => (a.diff === 'axle' ? kp[k]! : wc[k]!));
   const scale = (100 * c.wheelbaseM) / c.cgHeightM;
-  const unsprung = (k: number): number => (2 * c.corners[2 * k].unsprungKg * wc[k]) / c.massKg;
+  const unsprung = (k: number): number => (2 * c.corners[2 * k]!.unsprungKg * wc[k]!) / c.massKg;
   const sign = [1, -1];
-  const model = (share: number[], slope: number[]): AxlePair => [0, 1].map((k) => scale * sign[k] * (share[k] * slope[k] - unsprung(k))) as AxlePair;
-  const textbook = (share: number[], slope: number[]): AxlePair => [0, 1].map((k) => scale * sign[k] * share[k] * slope[k]) as AxlePair;
+  const model = (share: number[], slope: number[]): AxlePair => [0, 1].map((k) => scale * sign[k]! * (share[k]! * slope[k]! - unsprung(k))) as AxlePair;
+  const textbook = (share: number[], slope: number[]): AxlePair => [0, 1].map((k) => scale * sign[k]! * share[k]! * slope[k]!) as AxlePair;
   return {
     braking: model(brakeShare, brakeSlope),
     drive: model(driveShare, driveSlope),

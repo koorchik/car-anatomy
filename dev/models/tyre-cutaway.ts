@@ -3,13 +3,14 @@
 
 import { TyreModel, type Carcass } from '../../src/scene/suspension/tyre-model.ts';
 import { TYRE_PARTS } from '../../src/scene/suspension/tyre-parts.ts';
+import { Metres, Newtons, RAD_PER_DEG, Radians, SlipRatio } from '../../src/shared/units.ts';
 import { tyreAt } from '../../src/vehicle/tyre.ts';
 import { tyreVertical, verticalStiffness } from '../../src/vehicle/tyre-data.ts';
 import { contactPatch } from '../../src/vehicle/tyre-patch.ts';
 import { decodeSidewall } from '../../src/vehicle/tyre-sidewall.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
-const DEG = Math.PI / 180;
 const CODES = ['245/40 R18 97Y', '185/80 R14', '205/55 R16 91V', '315/30 R21 105Y'];
 
 export default defineModel({
@@ -25,20 +26,20 @@ export default defineModel({
   create(values) {
     const code = decodeSidewall(values.code as string)!;
     const model = new TyreModel({ size: code.size, carcass: values.carcass as Carcass });
-    const tyre = tyreAt('street', 4000);
+    const tyre = tyreAt('street', Newtons(4000));
     const vertical = tyreVertical('street');
     const draw = (v: Values): void => {
       const patch = contactPatch({
         set: tyre.set,
-        fz: (v.load as number) * 1000,
-        alpha: (v.alpha as number) * DEG,
-        kappa: 0,
-        camber: (v.camber as number) * DEG,
-        freeRadiusM: code.outerDiameterMm / 2000,
+        fz: Newtons((v.load as number) * 1000),
+        alpha: Radians((v.alpha as number) * RAD_PER_DEG),
+        kappa: SlipRatio(0),
+        camber: Radians((v.camber as number) * RAD_PER_DEG),
+        freeRadiusM: Metres(code.outerDiameterMm / 2000),
         ktNm: verticalStiffness(vertical, vertical.nominalBar),
-        widthM: (code.size.widthMm / 1000) * 0.8,
+        widthM: Metres((code.size.widthMm / 1000) * 0.8),
       });
-      model.update({ alpha: (v.alpha as number) * DEG, camber: (v.camber as number) * DEG, patch });
+      model.update({ alpha: (v.alpha as number) * RAD_PER_DEG, camber: (v.camber as number) * RAD_PER_DEG, patch });
     };
     draw(values);
     return {
@@ -48,7 +49,7 @@ export default defineModel({
       set: (_key, next) => draw(next),
       setView: (view) => model.setView(view),
       setExplode: (amount) => model.setExplode(amount),
-      part: (key) => TYRE_PARTS[key],
+      part: (key) => partIn(TYRE_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import type { CentreBody } from '../../drive-layout/driveline-frame.ts';
 import { internalMeshPhase, meshPhase } from '../../drivetrain/gear-geometry.ts';
+import { type Degrees, Millimetres, type Radians } from '../../shared/units.ts';
 import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
 import { acquireRingGeometry } from '../gearbox/ring-mesh.ts';
 import { lathe } from '../gearbox/scene-base.ts';
@@ -132,7 +133,7 @@ function crownGearCentre(kit: TrainKit, beside: boolean): CentreUnitBody {
   // The pinions reach over both crown gears, their pins in the case; the input's hollow shaft round the front one's.
   const from = (module * CROWN.front) / 2 - face / 2 - 2;
   const to = (module * CROWN.rear) / 2 + face / 2 + 2;
-  const teeth = kit.keep(acquireGearGeometry({ teeth: zp, module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: to - from, boreRadius: 5 }, kit.quality));
+  const teeth = kit.keep(acquireGearGeometry({ teeth: zp, module: module as Millimetres, helix: 0 as Degrees, pressureAngle: 20 as Degrees, shift: 0, faceWidth: (to - from) as Millimetres, boreRadius: 5 }, kit.quality));
   const pins: THREE.BufferGeometry[] = [beside ? zCylinder(INPUT_R * MM, -IN * MM, 20, 0, 0, (IN / 2) * MM) : band(22, 28, IN, -60)];
   const pinions: THREE.Group[] = [];
   for (let k = 0; k < CROWN.pinions; k++) {
@@ -169,14 +170,14 @@ function crownGearCentre(kit: TrainKit, beside: boolean): CentreUnitBody {
 
 // ---- Planetary ----
 
-const PLANETARY = { module: 1.6, sun: 44, ring: 66, planet: 11, planets: 5, face: 36, ringFace: 14 } as const;
+const PLANETARY = { module: Millimetres(1.6), sun: 44, ring: 66, planet: 11, planets: 5, face: Millimetres(36), ringFace: 14 } as const;
 
 function selfLockingCentre(kit: TrainKit, beside: boolean): CentreUnitBody {
   const group = new THREE.Group();
   const { module, sun: zs, ring: zr, planet: zp, planets: n, face, ringFace } = PLANETARY;
   const [caseSpin, frontSpin, rearSpin] = [spinIn(group), spinIn(group), spinIn(group)];
   kit.drum(caseSpin, lathe([[30, -62], [44, -62], [74, -54], [74, 54], [44, 62], [21, 62]], 40), 'centre');
-  const cut = { module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: face };
+  const cut = { module, helix: 0 as Degrees, pressureAngle: 20 as Degrees, shift: 0, faceWidth: face };
   const at = (module * (zs + zp)) / 2;
   frontSpin.add(kit.mesh(kit.keep(acquireGearGeometry({ ...cut, teeth: zs, boreRadius: beside ? SLEEVE.bore : 12 }, kit.quality)), kit.gearSteel, 'centre-sun'));
   const forward = beside ? band(SLEEVE.bore, SLEEVE.r, SLEEVE.from, 0) : zCylinder(13 * MM, (18 - FRONT_FROM) * MM, 20, 0, 0, ((18 + FRONT_FROM) / 2) * MM);
@@ -184,11 +185,11 @@ function selfLockingCentre(kit: TrainKit, beside: boolean): CentreUnitBody {
   // Planet 0 stands straight up from the sun; the ring meshes with it, and since both gears' teeth together divide by the
   // planets, with all of them.
   const planet = kit.keep(acquireGearGeometry({ ...cut, teeth: zp, boreRadius: 0 }, kit.quality));
-  const phase0 = meshPhase(0, zs, zp, 0);
-  const ringMesh = kit.mesh(kit.keep(acquireRingGeometry({ ...cut, faceWidth: ringFace, teeth: zr, outerRadius: 61 }, kit.quality)), kit.gearSteel, 'centre-ring');
+  const phase0 = meshPhase(0 as Radians, zs, zp, 0 as Radians);
+  const ringMesh = kit.mesh(kit.keep(acquireRingGeometry({ ...cut, faceWidth: ringFace as Millimetres, teeth: zr, outerRadius: 61 }, kit.quality)), kit.gearSteel, 'centre-ring');
   // The ring covers only the planets' rear ends, so that they and the sun show from the side.
   ringMesh.position.z = ((face - ringFace) / 2) * MM;
-  ringMesh.rotation.z = -internalMeshPhase(phase0, zp, zr, Math.PI, false);
+  ringMesh.rotation.z = -internalMeshPhase(phase0, zp, zr, Math.PI as Radians, false);
   rearSpin.add(ringMesh, kit.mesh(merge([band(18, 61, 21, 27), band(56, 61, 17, 22), band(18, 26, 26, 66)]), kit.gearSteel, 'centre-ring'));
   const planets: Array<{ spin: THREE.Group; phase: number }> = [];
   // Beside the box: its shaft goes through the sun to a disc behind the planets, inside the ring gear's rim.
@@ -202,7 +203,7 @@ function selfLockingCentre(kit: TrainKit, beside: boolean): CentreUnitBody {
     spin.position.set(x, y, 0);
     spin.add(kit.mesh(planet, kit.gearSteel, 'centre-planets'));
     caseSpin.add(spin);
-    planets.push({ spin, phase: meshPhase(0, zs, zp, phi) });
+    planets.push({ spin, phase: meshPhase(0 as Radians, zs, zp, phi as Radians) });
     frame.push(beside ? zCylinder(3.5 * MM, 42 * MM, 10, x, y, -2 * MM) : zCylinder(3.5 * MM, 40 * MM, 10, x, y, -3 * MM));
   }
   caseSpin.add(kit.mesh(merge(frame), kit.steel, 'centre'));

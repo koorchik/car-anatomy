@@ -7,6 +7,7 @@
 //   Copyright (c) 2016, Project Chrono Development Team. All rights reserved. The licence text and both files sit in
 //   tests/fixtures/chrono-tyres/, where tests/suspension-tyre.test.ts reads them to check every number below.
 
+import { BarGauge, FrictionCoefficient, Metres, NewtonSecondsPerMetre, NewtonsPerMetre } from '../shared/units.ts';
 import type { TyreId } from './vehicle.ts';
 
 /** The tyre choices of the site: every type there is. */
@@ -17,17 +18,17 @@ export type TyreFileId = 'sedan-pac02' | 'mf-185-80r14';
 export interface TyreVertical {
   file: TyreFileId;
   /** Free radius, m (UNLOADED_RADIUS). */
-  freeRadiusM: number;
+  freeRadiusM: Metres;
   /** Nominal section width, m (WIDTH). */
-  widthM: number;
+  widthM: Metres;
   /** Rim radius, m (RIM_RADIUS). */
-  rimRadiusM: number;
+  rimRadiusM: Metres;
   /** Vertical stiffness at the nominal pressure, N/m (VERTICAL_STIFFNESS). */
-  ktNm: number;
+  ktNm: NewtonsPerMetre;
   /** Vertical damping, N·s/m. An estimate for every file, see TYRE_DAMPING_NSM. */
-  ctNsm: number;
+  ctNsm: NewtonSecondsPerMetre;
   /** Nominal cold gauge pressure, bar, and where it comes from. */
-  nominalBar: number;
+  nominalBar: BarGauge;
   nominalBarSource: 'file' | 'estimate';
 }
 
@@ -36,32 +37,32 @@ export interface TyreVertical {
  * 2000 in Sedan_Pac02Tire. 2000 would smear the invariant point of the quarter car, 50 moves it by a few per cent, so
  * every set takes 50 (estimate; docs/research/suspensions.md, 13.1). @source tyres/vertical-damping
  */
-export const TYRE_DAMPING_NSM = 50;
+export const TYRE_DAMPING_NSM = NewtonSecondsPerMetre(50);
 
 /** @source tyres/mf-sets */
 export const TYRE_FILES: Record<TyreFileId, TyreVertical> = {
   'sedan-pac02': {
     file: 'sedan-pac02',
-    freeRadiusM: 0.344,
-    widthM: 0.245,
-    rimRadiusM: 0.2286,
-    ktNm: 280835.2941,
+    freeRadiusM: Metres(0.344),
+    widthM: Metres(0.245),
+    rimRadiusM: Metres(0.2286),
+    ktNm: NewtonsPerMetre(280835.2941),
     ctNsm: TYRE_DAMPING_NSM,
     // The file gives no pressure. 2.3 bar is NOMPRES of the Continental 225/50 R18 file, a tyre of nearly the same
     // radius (0.341 m): order of magnitude only.
-    nominalBar: 2.3,
+    nominalBar: BarGauge(2.3),
     nominalBarSource: 'estimate',
   },
   'mf-185-80r14': {
     file: 'mf-185-80r14',
     // As in the file. The size itself gives 0.326 m (rim 0.1778 + 0.185 · 0.8); cars with a known size pass their own.
-    freeRadiusM: 0.376,
-    widthM: 0.185,
-    rimRadiusM: 0.1778,
-    ktNm: 175000,
+    freeRadiusM: Metres(0.376),
+    widthM: Metres(0.185),
+    rimRadiusM: Metres(0.1778),
+    ktNm: NewtonsPerMetre(175000),
     ctNsm: TYRE_DAMPING_NSM,
     // "Infl. pressure (Pa) 190000" in the file's header.
-    nominalBar: 1.9,
+    nominalBar: BarGauge(1.9),
     nominalBarSource: 'file',
   },
 };
@@ -94,8 +95,8 @@ export const PRESSURE_KT_SLOPE = 0.8;
 
 /** Vertical stiffness at a cold gauge pressure, N/m. What pressure does to the cornering stiffness, to the length of the
  *  patch and in water is in src/tyres/ (size.ts, water.ts). */
-export function verticalStiffness(tyre: TyreVertical, pressureBar: number): number {
-  return tyre.ktNm * (1 + PRESSURE_KT_SLOPE * (pressureBar - tyre.nominalBar) / tyre.nominalBar);
+export function verticalStiffness(tyre: TyreVertical, pressureBar: BarGauge): NewtonsPerMetre {
+  return (tyre.ktNm * (1 + PRESSURE_KT_SLOPE * (pressureBar - tyre.nominalBar) / tyre.nominalBar)) as NewtonsPerMetre;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -207,14 +208,17 @@ const sharing = <T>(of: (share: number) => T): Record<SharedType, T> =>
 export const BRUSH_SLIP_STIFFNESS: Record<TyreId, number> = { classic: 20, street: 22, semi: 26, slick: 30, ...sharing((share) => 22 * share) };
 
 /** Sport summer tyres: what makes the laps of a road tyre and a semi-slick stand apart as they do in a test of one car. @source tyres/type-spacing */
-const STREET_MU = 1.14;
+const STREET_MU = FrictionCoefficient(1.14);
 
 /**
  * What a whole car holds on each choice, the lap's one μ along and across (TYRES in vehicle.ts says where the numbers
  * come from); its tyres' peaks are that times PEAK_OVER_MU. Here as plain data so that the tyre step, which the audio
  * worklet runs, loads no names. @source tyres/type-spacing
  */
-export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: STREET_MU, semi: 1.25, slick: 1.35, ...sharing((share) => STREET_MU * share) };
+export const TYRE_MU: Record<TyreId, FrictionCoefficient> = {
+  classic: FrictionCoefficient(0.8), street: STREET_MU, semi: FrictionCoefficient(1.25), slick: FrictionCoefficient(1.35),
+  ...sharing((share) => (STREET_MU * share) as FrictionCoefficient),
+};
 
 /**
  * What a whole car holds braking over what it holds on a skidpad. A measured road tyre has more of a peak along the road

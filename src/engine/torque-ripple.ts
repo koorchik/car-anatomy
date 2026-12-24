@@ -21,13 +21,12 @@
 // Angles follow kinematics.ts: a cylinder's own position φ = θ − fire is 0 at its firing TDC; the table is over θ.
 // This file runs in the audio thread: of pressure-table.ts it may import only types.
 
+import { type BarAbsolute, type CrankDegrees, type CrankNm, type CrankRadPerS, type Kilograms, PA_PER_BAR } from '../shared/units.ts';
 import { mod, type Engine } from './kinematics.ts';
 import type { PressureTable } from './pressure-table.ts';
 
 /** Atmospheric pressure, bar, as the torque map takes it. @source combustion/standard-atmosphere */
 const ATM_BAR = 1.013;
-/** Pascals in a bar. @source combustion/numerics */
-const PA = 1e5;
 
 /** Exhaust back pressure of an engine without a turbine, over atmospheric pressure [estimate: 5 % over]. @source combustion/ripple-pressures */
 export const BACK_PRESSURE = 1.05;
@@ -38,11 +37,11 @@ export const BACK_PRESSURE = 1.05;
  */
 export interface RippleTable {
   /** Crank degrees per cycle, the engine's (720 for a four-stroke). */
-  cycle: number;
+  cycle: CrankDegrees;
   /** Table step, degrees. */
-  step: number;
+  step: CrankDegrees;
   /** The grid: crank speeds, rad/s, the charges of `burn` and the air of `unfired`, both over a full atmosphere's. Ascending. */
-  omega: number[];
+  omega: CrankRadPerS[];
   charge: number[];
   air: number[];
   /** Gas torque of the unfired cylinders, for speed i and air j at i · air.length + j. */
@@ -59,9 +58,9 @@ export interface RippleLoad {
   charge: number;
   air: number;
   /** Mean torque the fire gives, N·m: none with the fuel off. */
-  burnNm: number;
+  burnNm: CrankNm;
   /** Crank speed, rad/s. */
-  omega: number;
+  omega: CrankRadPerS;
 }
 
 /** Piston travel from TDC x(φ) and its first two derivatives by the crank angle, m and m/rad. */
@@ -90,7 +89,7 @@ function integrate(values: Float64Array, step: number): number[] {
  * out). `reciprocatingKg` is one piston with its pin, rings and the rod's small-end share (massesOf in balance-forces.ts).
  * @source combustion/ripple-cycle
  */
-export function rippleTable(engine: Engine, reciprocatingKg: number, pressures: PressureTable | null): RippleTable | null {
+export function rippleTable(engine: Engine, reciprocatingKg: Kilograms, pressures: PressureTable | null): RippleTable | null {
   if (!pressures) return null;
   const { step } = pressures;
   const steps = Math.round(engine.cycle / step);
@@ -119,10 +118,10 @@ export function rippleTable(engine: Engine, reciprocatingKg: number, pressures: 
   return {
     cycle: engine.cycle,
     step,
-    omega: pressures.rpm.map((n) => (n * Math.PI) / 30),
+    omega: pressures.rpm.map((n) => (n * Math.PI) / 30) as CrankRadPerS[],
     charge: [...charge],
     air: [...air],
-    unfired: unfired.map((p) => integrate(crank((j) => (p[j]! - ATM_BAR * PA) * area), step)),
+    unfired: unfired.map((p) => integrate(crank((j) => (p[j]! - ATM_BAR * PA_PER_BAR) * area), step)),
     burn,
     inertia: integrate(crank((j) => -reciprocatingKg * travel[j]!.ddx), step),
   };
@@ -193,11 +192,11 @@ function between(r: RippleTable, rows: number[][], columns: number[], x: number,
  * parts and the inertia, each less its own mean, so that over a cycle it averages to zero and the map's torque stays
  * the mean.
  */
-export function rippleTorque(r: RippleTable, from: number, to: number, load: RippleLoad): number {
+export function rippleTorque(r: RippleTable, from: CrankDegrees, to: CrankDegrees, load: RippleLoad): CrankNm {
   const { omega } = load;
   const gas = between(r, r.unfired, r.air, load.air, omega, from, to);
   const fire = load.burnNm > 0 ? load.burnNm * between(r, r.burn, r.charge, load.charge, omega, from, to) : 0;
-  return gas + fire + omega * omega * overMean(r, r.inertia, from, to);
+  return (gas + fire + omega * omega * overMean(r, r.inertia, from, to)) as CrankNm;
 }
 
 /**
@@ -205,10 +204,10 @@ export function rippleTorque(r: RippleTable, from: number, to: number, load: Rip
  * that gives it, with `motoringNm` the torque that turns the engine unfired at this charge. For the tests and the charts;
  * LoadedCrank asks rippleTorque step by step instead.
  */
-export function cycleTorque(r: RippleTable, meanNm: number, motoringNm: number, charge: number, air: number, omega: number, samples = r.cycle): number[] {
-  const load: RippleLoad = { charge, air, burnNm: Math.max(0, meanNm + motoringNm), omega };
+export function cycleTorque(r: RippleTable, meanNm: CrankNm, motoringNm: CrankNm, charge: number, air: number, omega: CrankRadPerS, samples: number = r.cycle): CrankNm[] {
+  const load: RippleLoad = { charge, air, burnNm: Math.max(0, meanNm + motoringNm) as CrankNm, omega };
   const span = r.cycle / samples;
-  return Array.from({ length: samples }, (_, i) => meanNm + rippleTorque(r, i * span, (i + 1) * span, load));
+  return Array.from({ length: samples }, (_, i) => meanNm + rippleTorque(r, (i * span) as CrankDegrees, ((i + 1) * span) as CrankDegrees, load)) as CrankNm[];
 }
 
 /**
@@ -216,4 +215,4 @@ export function cycleTorque(r: RippleTable, meanNm: number, motoringNm: number, 
  * the intake's, from the performance model; without one the two are taken alike [estimate].
  * @source combustion/ripple-pressures
  */
-export const exhaustBarFor = (intakeBar: number, turbo: boolean, ratio = 1): number => Math.max(BACK_PRESSURE * ATM_BAR, turbo ? ratio * intakeBar : 0);
+export const exhaustBarFor = (intakeBar: BarAbsolute, turbo: boolean, ratio = 1): BarAbsolute => Math.max(BACK_PRESSURE * ATM_BAR, turbo ? ratio * intakeBar : 0) as BarAbsolute;

@@ -11,7 +11,7 @@ import { drillTarget, type CarLink, type CarSystem, type PageShown } from '../ve
 import type { CarPages } from './menu-model.ts';
 import { pageHasCar } from './page-cars.ts';
 import type { SectionEntry } from './registry.ts';
-import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
+import { addressOf, formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
 
 /**
  * The cars an address can name and the overview does not show, copied from their records (src/data/cars/<id>.ts):
@@ -65,7 +65,7 @@ const SYSTEM_OF_PAGE: Readonly<Record<string, CarSystem>> = {
 export function carPageHref(car: CarLink, section: SectionId, key: string, sections: readonly SectionEntry[]): string | null {
   if (section === 'engines' && car.engine.startsWith('design:')) return null;
   // The cylinder is no system of the overview, so drillTarget does not know its page: it is the car's engine again.
-  if (section === 'engines' && key === 'cylinder') return formatRoute({ section, page: 'cylinder', path: car.engine.split('/'), query: { car: car.id } });
+  if (section === 'engines' && key === 'cylinder') return addressOf({ section, page: 'cylinder', path: car.engine.split('/'), query: { car: car.id } });
   const system = SYSTEM_OF_PAGE[`${section}/${key}`];
   if (!system) return null;
   const shown: PageShown = (id, page, of) => {
@@ -73,7 +73,7 @@ export function carPageHref(car: CarLink, section: SectionId, key: string, secti
     return !!entry?.pages?.length && (entry.openPages === undefined || entry.openPages.includes(page)) && (of === undefined || pageHasCar(id, page, of));
   };
   const target = drillTarget(car, system, shown);
-  return target?.section === section ? formatRoute({ ...target, section }) : null;
+  return target?.section === section ? addressOf(target) : null;
 }
 
 /** An address of another section with the car in `car=`; the car's own section says its car itself. */

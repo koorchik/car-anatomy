@@ -7,7 +7,7 @@
 
 import { encodeDesign } from '../../designer/codec.ts';
 import { t } from '../../i18n/t.ts';
-import type { Route } from '../../shell/routes.ts';
+import { sectionQuery, type Route } from '../../shell/routes.ts';
 import { DesignerPage, designerAddress } from '../designer/designer-page.ts';
 import { designerFigures, designerTitle } from './designer-title.ts';
 import { $ } from './dom.ts';
@@ -103,7 +103,7 @@ export class DesignerHost {
   /** On the dyno, or on the way there while its code loads. */
   private get onDyno(): boolean {
     const dyno = this.section.features.dyno;
-    return dyno ? dyno.isActive : this.section.ctx.router.current.query.m === 'dyno';
+    return dyno ? dyno.isActive : sectionQuery('engines', this.section.ctx.router.current.query).m === 'dyno';
   }
 
   /**
@@ -141,7 +141,7 @@ export class DesignerHost {
       page.enter(design);
       this.unread.opened(route.path, design !== null);
     }
-    if (wasShown && route.query.m !== 'dyno') this.section.features.dropDyno();
+    if (wasShown && sectionQuery('engines', route.query).m !== 'dyno') this.section.features.dropDyno();
     this.syncHeading();
   }
 

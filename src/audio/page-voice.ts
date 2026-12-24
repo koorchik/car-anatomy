@@ -23,6 +23,7 @@ import { TyreVoice, TYRES_AT } from './tyre-voice.ts';
 import type { MeshWhine } from '../drivetrain/gear-whine.ts';
 import type { MotorTones } from '../drivetrain/motor-sound.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
+import type { Hertz, Joules, Seconds } from '../shared/units.ts';
 import { newTyreSlip, type TyreSlip } from '../vehicle/tyre-slip.ts';
 
 /** What the page's car sounds like on a frame. Plain data. */
@@ -32,11 +33,11 @@ export interface PageSoundFrame {
   /** At most MOTORS of them. */
   motors: readonly MotorTones[];
   /** Energy of the backlash's impacts since the last frame, J. */
-  lashJ: number;
+  lashJ: Joules;
   /** Car's seconds per second on the page: 1 is real time. */
   pace: number;
   /** Time on the page since the last frame, s. */
-  dt: number;
+  dt: Seconds;
 }
 
 /** @source sound/numerics */
@@ -108,7 +109,7 @@ export class PageVoice {
   private mixMotors = 1;
   private mixLash = 1;
 
-  constructor(fs: number) {
+  constructor(fs: Hertz) {
     this.fs = fs;
     this.tyres = new TyreVoice(fs);
     this.gears = new GearVoice(fs);
@@ -178,7 +179,7 @@ export class PageVoice {
   }
 
   private knock(joules: number): void {
-    const sound: GearSound = { crunchHz: 0, clunkJ: 0, lashJ: joules, whine: this.whine };
+    const sound: GearSound = { crunchHz: 0 as Hertz, clunkJ: 0 as Joules, lashJ: joules as Joules, whine: this.whine };
     this.gears.set(sound);
   }
 
@@ -276,16 +277,16 @@ export class PageVoice {
 
 /** A blow of the backlash in a run worked out ahead: when, in the run's own time, s, and its energy, J. */
 export interface Knock {
-  t: number;
-  joules: number;
+  t: Seconds;
+  joules: Joules;
 }
 
 /**
  * Energy of the knocks a replay passed between two frames, (from, to], J, for PageSoundFrame.lashJ. A replay that
  * jumped back or stood still passed none.
  */
-export function knocksBetween(knocks: readonly Knock[], from: number, to: number): number {
+export function knocksBetween(knocks: readonly Knock[], from: Seconds, to: Seconds): Joules {
   let sum = 0;
   for (const k of knocks) if (k.t > from && k.t <= to) sum += k.joules;
-  return sum;
+  return sum as Joules;
 }

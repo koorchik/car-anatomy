@@ -6,6 +6,7 @@ import { benchPose } from '../../../drivetrain/propshaft-pose.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import type { BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
+import { Radians } from '../../../shared/units.ts';
 
 const W = 300;
 const H = 170;
@@ -18,7 +19,7 @@ const num = (v: number, digits: number): string => v.toLocaleString(numberLocale
 export function benchSpeeds(mode: BenchMode, beta: number, theta: number): { output: number; middle: number | null } {
   if (mode === 'cv') return { output: 1, middle: null };
   const joints = mode === 'single' ? 1 : 2;
-  const pose = benchPose(beta, joints, mode === 'double-90' ? Math.PI / 2 : 0, theta);
+  const pose = benchPose(Radians(beta), joints, Radians(mode === 'double-90' ? Math.PI / 2 : 0), Radians(theta));
   return { output: pose.speeds[joints]!, middle: joints === 2 ? pose.speeds[1]! : null };
 }
 

@@ -4,27 +4,27 @@ import { lagFilter, sampleDt, sampleLap, newLapSample, simulateLap } from '../sr
 import { idealGearbox, topSpeed } from '../src/vehicle/powertrain.ts';
 import { carToEngine, surfaceSlope } from '../src/vehicle/mount.ts';
 import { coeffsFromDrag } from '../src/vehicle/road-load.ts';
-import { MetresPerS2 } from '../src/shared/units.ts';
-import { AIR_DENSITY, dragForce, G, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
+import { CrankRpm, Degrees, G, Kilograms, Metres, MetresPerS, MetresPerS2, NewtonMetres, Seconds, SquareMetres, Watts } from '../src/shared/units.ts';
+import { AIR_DENSITY, dragForce, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
 
 const CAR: VehicleSpec = {
   name: 'test',
-  massKg: 1600,
-  roadLoad: coeffsFromDrag(1600, 0.7, 0.015),
-  clA: 0,
+  massKg: Kilograms(1600),
+  roadLoad: coeffsFromDrag(Kilograms(1600), SquareMetres(0.7), 0.015),
+  clA: SquareMetres(0),
   drive: 'rwd',
   drivenShare: 0.55,
-  tyreRadiusM: 0.33,
+  tyreRadiusM: Metres(0.33),
   mount: { axis: 'longitudinal', front: 'forward', position: 'front' },
 };
-const TORQUE = (rpm: number): number => 520 * (1 - ((rpm - 4500) / 6000) ** 2);
+const TORQUE = (rpm: number): NewtonMetres => NewtonMetres(520 * (1 - ((rpm - 4500) / 6000) ** 2));
 const PEAK_W = (() => {
   let best = 0;
   for (let rpm = 1000; rpm <= 6500; rpm += 10) best = Math.max(best, (TORQUE(rpm) * rpm * 2 * Math.PI) / 60);
   return best;
 })();
-const vTop = topSpeed(CAR, PEAK_W, 0.85);
-const PT = idealGearbox({ torqueAt: TORQUE, idleRpm: 800, redlineRpm: 6500, gears: 6, spread: 4.3, topSpeedMs: vTop, tyreRadiusM: 0.33, efficiency: 0.85 });
+const vTop = topSpeed(CAR, Watts(PEAK_W), 0.85);
+const PT = idealGearbox({ torqueAt: TORQUE, idleRpm: CrankRpm(800), redlineRpm: CrankRpm(6500), gears: 6, spread: 4.3, topSpeedMs: vTop, tyreRadiusM: Metres(0.33), efficiency: 0.85 });
 const circuit = buildTrack(TEST_CIRCUIT);
 
 /** A closed circle of radius R, built by hand: a skidpad. */
@@ -33,8 +33,8 @@ function skidpad(R: number): Track {
   const ds = (2 * Math.PI * R) / n;
   const track: Track = {
     def: { id: 'skidpad', name: 'skidpad', pieces: [] },
-    length: 2 * Math.PI * R,
-    ds,
+    length: Metres(2 * Math.PI * R),
+    ds: Metres(ds),
     n,
     x: new Float32Array(n),
     y: new Float32Array(n),
@@ -43,7 +43,7 @@ function skidpad(R: number): Track {
     kappaV: new Float32Array(n),
     sector: new Int16Array(n).fill(-1),
     sectors: [],
-    closers: { a: 0, b: 0 },
+    closers: { a: Metres(0), b: Metres(0) },
   };
   for (let i = 0; i < n; i++) {
     const a = (i * ds) / R;
@@ -77,7 +77,7 @@ describe('lap simulation', () => {
         const k = lap.ax[i]! >= 0 ? i : j;
         const v = lap.v[k]!;
         const gn = G + v * v * circuit.kappaV[k]!;
-        const tyreX = lap.ax[i]! + dragForce(CAR, v) / CAR.massKg;
+        const tyreX = lap.ax[i]! + dragForce(CAR, MetresPerS(v)) / CAR.massKg;
         const lat = v * v * Math.abs(circuit.kappa[k]!);
         const use = (tyreX / (tyre.mu * gn)) ** 2 + (lat / (tyre.mu * gn)) ** 2;
         expect(use).toBeLessThanOrEqual(1 + 1e-6);
@@ -98,7 +98,7 @@ describe('lap simulation', () => {
       }
       expect(Math.abs(lat / (tyre.mu * G) - 1)).toBeLessThan(0.01);
       expect(brake).toBeGreaterThanOrEqual(tyre.mu * G * 0.999);
-      expect(brake).toBeLessThanOrEqual(tyre.mu * G + dragForce(CAR, vMax) / CAR.massKg + 1e-6);
+      expect(brake).toBeLessThanOrEqual(tyre.mu * G + dragForce(CAR, MetresPerS(vMax)) / CAR.massKg + 1e-6);
     }
   });
 
@@ -122,7 +122,7 @@ describe('lap simulation', () => {
     }
     expect(end).toBeGreaterThan(start);
     const distance = (end - start) * circuit.ds;
-    const best = (v1 * v1 - v2 * v2) / (2 * (tyre.mu * G + dragForce(CAR, v1) / CAR.massKg));
+    const best = (v1 * v1 - v2 * v2) / (2 * (tyre.mu * G + dragForce(CAR, MetresPerS(v1)) / CAR.massKg));
     expect(distance).toBeGreaterThanOrEqual(best - circuit.ds);
   });
 
@@ -131,12 +131,12 @@ describe('lap simulation', () => {
       id: 'long',
       name: 'long',
       pieces: [
-        { kind: 'straight', length: 30000, closer: 'a' },
-        { kind: 'arc', radius: 2500, angle: 120 },
-        { kind: 'straight', length: 30000, closer: 'b' },
-        { kind: 'arc', radius: 2500, angle: 120 },
-        { kind: 'straight', length: 30000 },
-        { kind: 'arc', radius: 2500, angle: 120 },
+        { kind: 'straight', length: Metres(30000), closer: 'a' },
+        { kind: 'arc', radius: Metres(2500), angle: Degrees(120) },
+        { kind: 'straight', length: Metres(30000), closer: 'b' },
+        { kind: 'arc', radius: Metres(2500), angle: Degrees(120) },
+        { kind: 'straight', length: Metres(30000) },
+        { kind: 'arc', radius: Metres(2500), angle: Degrees(120) },
       ],
     };
     const lap = simulateLap(buildTrack(long, 5), CAR, TYRES.street, PT);
@@ -174,7 +174,7 @@ describe('lap simulation', () => {
     for (let i = 100; i < 300; i++) x[i] = 1;
     const dt = new Float64Array(n).fill(0.01);
     const out = new Float32Array(n);
-    lagFilter(x, dt, 0.15, out);
+    lagFilter(x, dt, Seconds(0.15), out);
     const reached = [...out].findIndex((v, i) => i >= 100 && v >= 1 - Math.exp(-1));
     expect(Math.abs(reached - 100 - 15)).toBeLessThanOrEqual(1);
   });
@@ -182,10 +182,10 @@ describe('lap simulation', () => {
   it('samples the lap in time, wrapping past its end', () => {
     const lap = simulateLap(circuit, CAR, TYRES.street, PT);
     const s = newLapSample();
-    sampleLap(lap, lap.t[500]! + 0.5 * sampleDt(lap, 500), s);
+    sampleLap(lap, Seconds(lap.t[500]! + 0.5 * sampleDt(lap, 500)), s);
     expect(s.index).toBe(500);
     expect(s.v).toBeGreaterThan(Math.min(lap.v[500]!, lap.v[501]!) - 1e-6);
-    sampleLap(lap, lap.lapTime + lap.t[10]! + 0.5 * sampleDt(lap, 10), s);
+    sampleLap(lap, Seconds(lap.lapTime + lap.t[10]! + 0.5 * sampleDt(lap, 10)), s);
     expect(s.index).toBe(10);
   });
 
@@ -214,12 +214,12 @@ describe('car to engine', () => {
 
   it('raises the oil toward the car front under braking, whichever way the engine faces', () => {
     const o = { x: 0, y: 0, z: 0 };
-    surfaceSlope(mounts[0]!, MetresPerS2(-G), MetresPerS2(0), MetresPerS2(0), MetresPerS2(G), o);
+    surfaceSlope(mounts[0]!, MetresPerS2(-G), MetresPerS2(0), MetresPerS2(0), G, o);
     expect(o.z).toBeCloseTo(1, 6); // engine front is the car front: 45° up toward +Z
-    surfaceSlope(mounts[1]!, MetresPerS2(-G), MetresPerS2(0), MetresPerS2(0), MetresPerS2(G), o);
+    surfaceSlope(mounts[1]!, MetresPerS2(-G), MetresPerS2(0), MetresPerS2(0), G, o);
     expect(o.z).toBeCloseTo(-1, 6);
     // A left turn throws the oil to the right of the car: engine -X on a forward engine.
-    surfaceSlope(mounts[0]!, MetresPerS2(0), MetresPerS2(1.3 * G), MetresPerS2(0), MetresPerS2(G), o);
+    surfaceSlope(mounts[0]!, MetresPerS2(0), MetresPerS2(1.3 * G), MetresPerS2(0), G, o);
     expect(Math.atan(-o.x) / (Math.PI / 180)).toBeCloseTo(52.43, 1);
   });
 });

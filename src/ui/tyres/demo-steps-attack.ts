@@ -26,7 +26,7 @@ const MANY = 10;
 /** Enough for a slick in the heat, and not yet too many for it. */
 const SOME = 5;
 
-const timeOf = (lap: AttackLap): Seconds => lap.trace.lapTime as Seconds;
+const timeOf = (lap: AttackLap): Seconds => lap.trace.lapTime;
 const lastOf = ({ result }: SetRun): AttackLap => result.laps.at(-1)!;
 /** The number of its fastest lap, and how much slower the last one is. */
 export function fadeOf(run: SetRun): { best: number; loses: number } {

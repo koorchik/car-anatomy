@@ -11,6 +11,7 @@
 // on a real car's chassis (car-chassis.ts). Static camber and toe are built into the knuckle (the spin axis turns), the
 // way a twist beam's stub axle has them; the camber plates and tie-rod lengths of setup.ts belong to the setup panels.
 
+import { Degrees, Metres, type Millimetres, mmToM, NewtonsPerMetre } from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec } from '../suspension/spec.ts';
 import { Axle, newCornerSample } from '../suspension/kinematics.ts';
 import { TwistBeamAxle, newBeamSample } from '../suspension/beam-kinematics.ts';
@@ -46,20 +47,20 @@ export interface AxleGeometry {
 }
 
 /** Free radius of a tyre size, m. */
-export const freeRadiusM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): number =>
-  outerDiameterM({ widthMm: a.tyreWidthMm, aspect: a.tyreAspect, rimIn: a.rimIn, speed: '' }) / 2;
+export const freeRadiusM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): Metres =>
+  Metres(outerDiameterM({ widthMm: a.tyreWidthMm, aspect: a.tyreAspect, rimIn: a.rimIn, speed: '' }) / 2);
 
 /** The size an axle's tyres have, as the tyre's physics takes it (src/vehicle/tyre-rating.ts). */
 export const tyreSizeOf = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): TyreDims => ({ widthMm: a.tyreWidthMm, aspect: a.tyreAspect, rimIn: a.rimIn });
 
 /** Vertical stiffness of an axle's tyres, N/m: the design's kind of tyre in the axle's size. */
-export const axleStiffnessNm = (d: ChassisDesign, end: AxleEnd): number => sizedVertical(d.tyre, tyreSizeOf(axleOf(d, end))).ktNm;
+export const axleStiffnessNm = (d: ChassisDesign, end: AxleEnd): NewtonsPerMetre => sizedVertical(d.tyre, tyreSizeOf(axleOf(d, end))).ktNm;
 
 /** Wheel centre height at design, m: the rolling radius (tyre-size.ts). */
-export const wheelCentreZM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): number => ROLLING_SHARE * freeRadiusM(a);
+export const wheelCentreZM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): Metres => Metres(ROLLING_SHARE * freeRadiusM(a));
 
 /** Rim radius, m. @source suspension/heights-on-tyre */
-export const rimRadiusM = (a: Pick<AxleParams, 'rimIn'>): number => (a.rimIn * 0.0254) / 2;
+export const rimRadiusM = (a: Pick<AxleParams, 'rimIn'>): Metres => Metres((a.rimIn * 0.0254) / 2);
 
 /** The inner joint of the half-shaft moved to the design's place (its x stays the template's). */
 function withDiffOutput<L extends AnyAxleLinkage>(spec: AxleSpec<L>, a: AxleParams, zW: number): AxleSpec<L> {
@@ -69,25 +70,25 @@ function withDiffOutput<L extends AnyAxleLinkage>(spec: AxleSpec<L>, a: AxlePara
 }
 
 /** The axle's hardpoints from the design, with the front's steering arms turned to the design's Ackermann share. */
-function draw(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): AxleSpec<AnyAxleLinkage> {
+function draw(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: Millimetres): AxleSpec<AnyAxleLinkage> {
   const spec = drawLayout(a, end, drive);
   // A steered solid axle's arms are in its steering linkage (to-spec.ts), not in its spec.
   if (end !== 'F' || a.ackermann === null || spec.linkage.kind !== 'links') return spec;
-  return withAckermann(spec as AxleSpec, a.ackermann, wheelbaseMm / 1000);
+  return withAckermann(spec as AxleSpec, a.ackermann, mmToM(wheelbaseMm));
 }
 
 /** The axle's hardpoints from the design, before the proof that it travels. Throws where a template does. */
 function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxleLinkage> {
   const zW = wheelCentreZM(a);
-  const trackM = hubTrackM(a.trackMm / 1000, zW, a.camberDeg, a.toeDeg);
+  const trackM = hubTrackM(mmToM(a.trackMm), zW, a.camberDeg, a.toeDeg);
   const driven = isDriven(drive, end);
   const which = end === 'F' ? 'front' : 'rear';
   switch (a.layout) {
     case 'macpherson': {
       // A rear strut is unsteered: its tie rod is a toe link, its knuckle plain (the template's).
       const rear = end === 'R';
-      const jtekt = macphersonJtekt({ wheelCentreZM: zW, knuckle: rear ? 'plain' : a.knuckle, kingpinOffsetM: a.kingpinOffsetMm / 1000, kpiDeg: a.kpiDeg, steered: !rear, damper: a.strutDamper });
-      const spec = widenCorner(jtekt, trackM / 2 - jtekt.wheelCentre[1]);
+      const jtekt = macphersonJtekt({ wheelCentreZM: zW, knuckle: rear ? 'plain' : a.knuckle, kingpinOffsetM: mmToM(a.kingpinOffsetMm), kpiDeg: a.kpiDeg, steered: !rear, damper: a.strutDamper });
+      const spec = widenCorner(jtekt, Metres(trackM / 2 - jtekt.wheelCentre[1]));
       return driven ? withDiffOutput(spec, a, zW) : { ...spec, driven: false, diff: 'none', halfshaft: null };
     }
     case 'double-wishbone':
@@ -100,29 +101,29 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
         ...base,
         trackM,
         wheelCentreZM: zW,
-        lowerArmM: a.lowerArmMm / 1000,
-        upperArmM: a.upperArmMm / 1000,
+        lowerArmM: mmToM(a.lowerArmMm),
+        upperArmM: mmToM(a.upperArmMm),
         upperAngleDeg: a.upperAngleDeg,
-        lowerBallZM: a.lowerBallZMm / 1000,
-        upperBallZM: a.upperBallZMm / 1000,
-        lowerPivotZM: a.lowerPivotZMm / 1000,
+        lowerBallZM: mmToM(a.lowerBallZMm),
+        upperBallZM: mmToM(a.upperBallZMm),
+        lowerPivotZM: mmToM(a.lowerPivotZMm),
         svAngleDeg: a.svAngleDeg,
         kpiDeg: a.kpiDeg,
         casterDeg: a.casterDeg,
-        scrubM: a.scrubMm / 1000,
+        scrubM: mmToM(a.scrubMm),
         ...(a.steerArmAhead ? LINKAGE_AHEAD : {}),
-        tieRodZM: a.tieRodZMm / 1000,
-        tieRodDzM: a.tieRodDzMm / 1000,
+        tieRodZM: mmToM(a.tieRodZMm),
+        tieRodDzM: mmToM(a.tieRodDzMm),
         steered: end === 'F',
         driven,
-        diffOutputYM: a.diffOutputYMm / 1000,
+        diffOutputYM: mmToM(a.diffOutputYMm),
       };
       // A pushrod is the double wishbone with a rocker; its third spring's rate is set later (to-spec.ts).
       const spec =
         a.layout === 'multilink'
           ? multilink(it)
           : a.layout === 'pushrod'
-            ? pushrod({ ...pushrodDefaults(which), ...it, rockerRatio: a.rockerRatio, progressionDeg: a.rockerProgressionDeg, thirdWheelRateNm: 0 })
+            ? pushrod({ ...pushrodDefaults(which), ...it, rockerRatio: a.rockerRatio, progressionDeg: a.rockerProgressionDeg, thirdWheelRateNm: NewtonsPerMetre(0) })
             : doubleWishbone(it);
       return withDiffOutput(spec, a, zW);
     }
@@ -132,14 +133,14 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
       const spec = pivotAxle({
         sweepDeg: a.sweepDeg,
         svAngleDeg: a.pivotSvDeg,
-        armM: a.pivotArmMm / 1000,
-        pivotYM: a.pivotYMm / 1000,
-        pivotZM: zW + a.pivotDzMm / 1000,
-        bushSpanM: PIVOT_BUSH_SPAN_M,
+        armM: mmToM(a.pivotArmMm),
+        pivotYM: mmToM(a.pivotYMm),
+        pivotZM: Metres(zW + a.pivotDzMm / 1000),
+        bushSpanM: Metres(PIVOT_BUSH_SPAN_M),
         trackM,
         wheelCentreZM: zW,
         driven,
-        diffOutputYM: a.diffOutputYMm / 1000,
+        diffOutputYM: mmToM(a.diffOutputYMm),
       });
       // The swing axle's joint is on its axis; the others take the design's.
       if (a.layout === 'swing-axle') {
@@ -153,14 +154,14 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
       if (driven) throw new Error('A twist beam carries no half-shafts');
       return twistBeamAxle({
         beamPos: a.beamPos,
-        shearCentreDzM: a.shearDzMm / 1000,
-        armM: a.beamArmMm / 1000,
-        pivotYM: trackM / 2 - a.beamBushInMm / 1000,
-        pivotZM: zW + a.beamBushDzMm / 1000,
+        shearCentreDzM: mmToM(a.shearDzMm),
+        armM: mmToM(a.beamArmMm),
+        pivotYM: Metres(trackM / 2 - a.beamBushInMm / 1000),
+        pivotZM: Metres(zW + a.beamBushDzMm / 1000),
         trackM,
         wheelCentreZM: zW,
-        camberDeg: 0,
-        toeDeg: 0,
+        camberDeg: Degrees(0),
+        toeDeg: Degrees(0),
         torsionNmPerRad: a.beamTorsionNmRad,
       });
     }
@@ -174,14 +175,14 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
         links: a.solidLinks,
         trackM,
         wheelCentreZM: zW,
-        lowerLinkM: a.lowerLinkMm / 1000,
-        upperLinkM: a.upperLinkMm / 1000,
+        lowerLinkM: mmToM(a.lowerLinkMm),
+        upperLinkM: mmToM(a.upperLinkMm),
         linkAngleDeg: a.linkAngleDeg,
         upperAngleDeg: a.upperLinkAngleDeg,
-        lateralZM: a.lateralZMm / 1000,
-        leaf: { ...leaf, yM: Math.min(leaf.yM, trackM / 2 - LEAF_INSIDE_M) },
+        lateralZM: mmToM(a.lateralZMm),
+        leaf: { ...leaf, yM: Metres(Math.min(leaf.yM, trackM / 2 - LEAF_INSIDE_M)) },
         driven,
-        diffOutputYM: a.diffOutputYMm / 1000,
+        diffOutputYM: mmToM(a.diffOutputYMm),
         front: end === 'F',
       });
       return withDiffOutput(spec, a, zW);
@@ -196,7 +197,7 @@ function prove(spec: AxleSpec<AnyAxleLinkage>): { mrSpring: number; mrDamper: nu
     // The template has walked its grid already; the axle's own constructor checks the design.
     const axle = new TwistBeamAxle(spec as AxleSpec<typeof link>);
     const s = newBeamSample();
-    axle.measureAt(0, 0, 'left', s);
+    axle.measureAt(Metres(0), Metres(0), 'left', s);
     return { mrSpring: s.mrSpring + s.mrSpringCross, mrDamper: s.mrDamper + s.mrDamperCross };
   }
   if (link.kind === 'solid') {
@@ -204,23 +205,23 @@ function prove(spec: AxleSpec<AnyAxleLinkage>): { mrSpring: number; mrDamper: nu
     const s = newSolidSample();
     const { bumpM, droopM } = spec.travel;
     for (const [zL, zR] of [[bumpM, bumpM], [-droopM, -droopM], [bumpM, -droopM], [-droopM, bumpM]] as const) {
-      axle.measureAt(zL, zR, 'left', s);
+      axle.measureAt(zL as Metres, zR as Metres, 'left', s);
     }
-    axle.measureAt(0, 0, 'left', s);
+    axle.measureAt(Metres(0), Metres(0), 'left', s);
     return { mrSpring: s.mrSpring + s.mrSpringCross, mrDamper: s.mrDamper + s.mrDamperCross };
   }
   // A corner: the table over the whole travel (throws where the linkage cannot follow).
   const axle = new Axle(spec as AxleSpec<typeof link>);
   const s = newCornerSample();
-  axle.measureAt(0, s);
+  axle.measureAt(Metres(0), s);
   return { mrSpring: s.mrSpring, mrDamper: s.mrDamper };
 }
 
 /** The axle of one end of a design: drawn, aligned and proven. Throws when it cannot assemble or travel.
  *  @source suspension/chassis-of-a-car */
-export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): AxleGeometry {
+export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: Millimetres): AxleGeometry {
   const drawn = draw(a, end, drive, wheelbaseMm);
-  const spec = { ...drawn, track: a.trackMm / 1000, spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
+  const spec = { ...drawn, track: mmToM(a.trackMm), spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
   const mr = prove(spec);
   if (!(mr.mrSpring > 0.05 && mr.mrDamper > 0.05)) throw new Error('The spring or the damper barely moves with the wheel');
   return { spec, ...mr };
@@ -239,7 +240,7 @@ const GEOMETRY_KEYS = [
 
 /** What decides an axle's points: its geometry parameters, its end, whether it is driven, and the wheelbase when the
  *  front's steering arms are turned for it. */
-export function geometryKey(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): string {
+export function geometryKey(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: Millimetres): string {
   const arms = end === 'F' && a.ackermann !== null ? wheelbaseMm : null;
   return JSON.stringify([end, isDriven(drive, end), arms, ...GEOMETRY_KEYS.map((k) => a[k])]);
 }
@@ -247,15 +248,15 @@ export function geometryKey(a: AxleParams, end: AxleEnd, drive: Drive, wheelbase
 /** The axle of one end of a design drawn, aligned and solved at design only: what buildAxleGeometry gives for an axle
  *  that travels its range, without walking it. Throws when it does not assemble at design.
  *  @source suspension/chassis-of-a-car */
-export function designAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): AxleGeometry {
+export function designAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: Millimetres): AxleGeometry {
   const drawn = draw(a, end, drive, wheelbaseMm);
-  const spec = { ...drawn, track: a.trackMm / 1000, spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
+  const spec = { ...drawn, track: mmToM(a.trackMm), spinAxis: aligned(drawn.spinAxis, a.camberDeg, a.toeDeg) };
   const link = spec.linkage;
   let mr: { mrSpring: number; mrDamper: number };
   if (link.kind === 'twist-beam' || link.kind === 'solid') {
     const s = link.kind === 'twist-beam' ? newBeamSample() : newSolidSample();
-    if (link.kind === 'twist-beam') new TwistBeamAxle(spec as AxleSpec<typeof link>).measureAt(0, 0, 'left', s as ReturnType<typeof newBeamSample>);
-    else new SolidAxle(spec as AxleSpec<typeof link>).measureAt(0, 0, 'left', s as ReturnType<typeof newSolidSample>);
+    if (link.kind === 'twist-beam') new TwistBeamAxle(spec as AxleSpec<typeof link>).measureAt(Metres(0), Metres(0), 'left', s as ReturnType<typeof newBeamSample>);
+    else new SolidAxle(spec as AxleSpec<typeof link>).measureAt(Metres(0), Metres(0), 'left', s as ReturnType<typeof newSolidSample>);
     mr = { mrSpring: s.mrSpring + s.mrSpringCross, mrDamper: s.mrDamper + s.mrDamperCross };
   } else {
     const d = buildAxleLite(spec as AxleSpec).design;
@@ -309,7 +310,7 @@ function remembered(store: Map<string, AxleGeometry | Error>, key: string, make:
 }
 
 /** buildAxleGeometry, remembered for the last few geometries; an axle that cannot be built is remembered as its error. */
-export function axleGeometryOf(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: number): AxleGeometry | Error {
+export function axleGeometryOf(a: AxleParams, end: AxleEnd, drive: Drive, wheelbaseMm: Millimetres): AxleGeometry | Error {
   const key = geometryKey(a, end, drive, wheelbaseMm);
   if (!proving) return cache.get(key) ?? remembered(designOnly, key, () => designAxleGeometry(a, end, drive, wheelbaseMm));
   return remembered(cache, key, () => buildAxleGeometry(a, end, drive, wheelbaseMm));

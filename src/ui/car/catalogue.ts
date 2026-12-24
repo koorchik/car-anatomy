@@ -13,6 +13,7 @@ import { pageIndex } from '../../vehicle/links.ts';
 import { allCarsTable } from './all-cars.ts';
 import { CAR_MODES, carHasMode } from './modes.ts';
 import { OVERVIEW_CARS, overviewCarId } from './overview-cars.ts';
+import { isCarId } from '../../data/ids.ts';
 
 /** A car on the neighbours' buttons: without its maker and its generation, 'Civic Type R'. */
 const shortName = (name: string): string => name.replace(/\s*\(.*\)$/, '').replace(/^\S+\s+/, '');
@@ -44,7 +45,7 @@ export const CAR_CATALOGUE: SectionCatalogue = {
   // ← → in a mode pass over a car without it, as the drive's own list of cars once did.
   walks: (item, route) => {
     const mode = CAR_MODES.find((m) => m !== 'overview' && m === route.query.m);
-    return !mode || carHasMode(item, mode);
+    return !mode || (isCarId(item) && carHasMode(item, mode));
   },
   // The car builder starts from the car shown as made, when the builder takes it as a donor.
   designerHref: (route) => {

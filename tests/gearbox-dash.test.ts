@@ -28,19 +28,21 @@ import { DYNO_RUNS } from '../src/ui/dyno/dyno-panel.ts';
 import { wheelSlip } from '../src/ui/gearboxes/wheel-road.ts';
 import type { Run } from '../src/ui/dyno/runs.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
+import { Metres, MetresPerS, NewtonMetres, RadPerS, Seconds } from '../src/shared/units.ts';
 
 const CAR = 'bmw-m3-e30';
 const DT = 1 / 3000;
 
 function rig(car: string = CAR) {
-  const cd = buildCarDrive(car);
+  const cd = buildCarDrive(car as BodyCarId);
   const load = new VehicleLoad(vehicleLoadSpec(cd));
   const sim = new EngineSim(synthConfig(buildEngine(engineById(carById(car)!.engine)!)).sim);
   sim.attach(new LoadedCrank(cd.map, load));
   const command = (c: Record<string, unknown>) => load.command({ kind: 'vehicle', ...c } as Parameters<VehicleLoad['command']>[0]);
   const run = (seconds: number, each?: () => void) => {
     for (let t = 0; t < seconds; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       each?.();
     }
   };
@@ -91,7 +93,7 @@ describe('the full dash in the car', () => {
     let base = 0;
     let checked = 0;
     let n = 0;
-    runStory(story, DT, 90, () => {
+    runStory(story, Seconds(DT), 90, () => {
       if (n++ % 100) return;
       const f = load.frame();
       const core = load.vehicle.solver.energy[clutch]!;
@@ -241,7 +243,7 @@ describe('the full dash in the car', () => {
     expect(kj(up.result)).toBeGreaterThan(1.2 * kj(level.result));
   }, 120_000);
 
-  it.each(['civic-type-r-fk8', 'porsche-911-carrera-t-992'])('demonstration 2 on %s (a transaxle, stage K6a): stalls when dropped, and pulls up its hill with gas', (car) => {
+  it.each(['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const)('demonstration 2 on %s (a transaxle, stage K6a): stalls when dropped, and pulls up its hill with gas', (car) => {
     const stall = runDemoStep(() => pullAwayDemo(), 1, 40, car);
     expect(stall.r.sim.state).toBe('off');
     // The Civic's clutch is sized for 400 N·m: on the same pedal it takes hold faster than the E30's, so the foot waits
@@ -342,7 +344,7 @@ describe('the full dash in the car', () => {
     const curve = tr.gears[1]!;
     const i = 20;
     const omegaIn = (curve.kmh[i]! / 3.6 / cd.radius[cd.driven[0]]!) * g2.ratio * cd.axle.ratio;
-    expect(curve.force[i]!).toBeCloseTo(forceFromInput(cd, g2, mapTorque(cd.map)((omegaIn * 30) / Math.PI)!, omegaIn), 6);
+    expect(curve.force[i]!).toBeCloseTo(forceFromInput(cd, g2, NewtonMetres(mapTorque(cd.map)((omegaIn * 30) / Math.PI)!), RadPerS(omegaIn)), 6);
     // The road on a 15 % grade needs more than on the level at every speed.
     const hill = traction(cd, gradeRad(15), null);
     hill.road.force.forEach((f, k) => expect(f).toBeGreaterThan(tr.road.force[k]!));
@@ -421,7 +423,7 @@ describe('the full dash in the car', () => {
     // software renderer): 100 km/h comes after 27.78 / 5 = 5.56 s of the car's time.
     for (let k = 0; k <= 800; k++) {
       const time = k * 0.01;
-      meter.step({ ...f, time, speed: 5 * time, distance: 2.5 * time * time, clutchSlip: 0 }, 0.25);
+      meter.step({ ...f, time: Seconds(time), speed: MetresPerS(5 * time), distance: Metres(2.5 * time * time), clutchSlip: RadPerS(0) }, 0.25);
     }
     expect(meter.figures.to100!).toBeCloseTo(100 / 3.6 / 5, 1);
     expect(meter.figures.to400).toBeNull();
@@ -431,7 +433,7 @@ describe('the full dash in the car', () => {
     const { load } = rig();
     const strip = new DriveStrip();
     const f = load.frame();
-    for (let k = 0; k < 20 * 60; k++) strip.step({ ...f, time: k / 60, speed: k }, 1000, 1 / 60);
+    for (let k = 0; k < 20 * 60; k++) strip.step({ ...f, time: Seconds(k / 60), speed: MetresPerS(k) }, 1000, 1 / 60);
     expect(strip.count).toBe(STRIP_SECONDS * STRIP_RATE);
     // The newest is last, the oldest ten seconds back.
     expect(strip.at('kmh', strip.count - 1)).toBeCloseTo((20 * 60 - 1) * 3.6, 0);
@@ -440,7 +442,7 @@ describe('the full dash in the car', () => {
     // samples a second of the car's time, so the strip spans ten seconds, and the samples between two frames lie on
     // the line between them.
     const slow = new DriveStrip();
-    for (let k = 0; k <= 12 * 4; k++) slow.step({ ...f, time: k / 4, speed: k / 4 / 3.6 }, 1000, 0.1);
+    for (let k = 0; k <= 12 * 4; k++) slow.step({ ...f, time: Seconds(k / 4), speed: MetresPerS(k / 4 / 3.6) }, 1000, 0.1);
     expect(slow.count).toBe(STRIP_SECONDS * STRIP_RATE);
     // The newest sample is the last one due by the newest frame (12 s), at most a sample's period before it.
     const newest = slow.at('kmh', slow.count - 1);

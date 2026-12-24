@@ -10,8 +10,9 @@ import { DISC_DAMPER, DISC_HUB, DISC_REFERENCE_MM, discInertia, DMF_DAMPER, DRY_
 import { CASE_INERTIA, FINAL_DRIVE_EFFICIENCY, PINION_INERTIA, PROPSHAFT_FITTINGS, SIDE_INERTIA, tubeInertia } from '../drivetrain/final-drive.ts';
 import type { DamperDef, DifferentialDef, FrictionDef, SpinLossDef } from '../drivetrain/spec.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import { FrictionCoefficient, G, Kilograms, KilogramSquareMetres, Metres, Millimetres, NewtonMetres, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre } from '../shared/units.ts';
 import { cgHeightM, type CarRecord } from '../vehicle/car.ts';
-import { AIR_DENSITY, G } from '../vehicle/constants.ts';
+import { AIR_DENSITY } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
 import { refit } from '../tyres/refit.ts';
@@ -34,7 +35,7 @@ export const WHEEL_INERTIA_ESTIMATE = 0.9;
  */
 const PROPSHAFT_ESTIMATE = { outerMm: 70, wallMm: 1.6, wheelbaseShare: 0.5 };
 /** Ceramic (cerametallic) dry facing [estimate: above the organic's 0.25–0.37, research §6 gives no figure]. @source gearboxes/dry-friction */
-const DRY_CERAMIC = { muStatic: 0.4, muKinetic: 0.36 } as const;
+const DRY_CERAMIC = { muStatic: FrictionCoefficient(0.4), muKinetic: FrictionCoefficient(0.36) } as const;
 /** Friction faces of a wet multi-plate clutch [estimate: four plates]. @source gearboxes/wet-clutch */
 const WET_FACES = 8;
 /**
@@ -95,7 +96,7 @@ export function designClutches(d: GearboxDesign): FrictionDef[] {
   const wet = d.clutch === 'wet';
   const mu = wet ? WET_PACK : d.facing === 'ceramic' ? DRY_CERAMIC : DRY_ORGANIC;
   const faces = wet ? WET_FACES : d.clutch === 'twin-dry' ? 4 : 2;
-  return [{ faces, rIn: d.clutchMm / 3, rOut: d.clutchMm / 2, ...mu, stribeck: DRY_STRIBECK, clampN: d.clampN, actuator: wet ? 'hydraulic' : 'diaphragm' }];
+  return [{ faces, rIn: Millimetres(d.clutchMm / 3), rOut: Millimetres(d.clutchMm / 2), ...mu, stribeck: DRY_STRIBECK, clampN: Newtons(d.clampN), actuator: wet ? 'hydraulic' : 'diaphragm' }];
 }
 
 /** The most two driven axles pull through what joins them, N, from what the tyres of each hold: `t` seconds after its clutch was asked to close, at `v` m/s. */
@@ -109,7 +110,7 @@ const SETTLED = { t: 60, v: 0 };
  * is bound by that.
  */
 export function axleGripN(v: Pick<DesignVehicle, 'tyre' | 'drive' | 'both'>, frontN: number, rearN: number, at = SETTLED): number {
-  const pair = (load: number, tyre = v.tyre): number => 2 * longitudinalPeakN(tyre.set, load / 2);
+  const pair = (load: number, tyre = v.tyre): number => 2 * longitudinalPeakN(tyre.set, Newtons(load / 2));
   if (!v.both) return pair(v.drive === 'rwd' ? rearN : frontN);
   const front = pair(frontN, v.both.tyres?.[0]);
   const rear = pair(rearN, v.both.tyres?.[1]);
@@ -126,7 +127,7 @@ export function axleGripN(v: Pick<DesignVehicle, 'tyre' | 'drive' | 'both'>, fro
 export function clutchInputInertia(d: Pick<GearboxDesign, 'type' | 'clutch' | 'clutchMm'>): number {
   if (d.type === 'dct') return DISC_HUB;
   if (d.clutch === 'wet') return (DISC_HUB + (WET_FACES / 2) * WET_PLATE_INERTIA) * (d.clutchMm / DISC_REFERENCE_MM) ** 4;
-  return discInertia(d.clutchMm, d.clutch === 'twin-dry' ? 2 : 1);
+  return discInertia(Millimetres(d.clutchMm), d.clutch === 'twin-dry' ? 2 : 1);
 }
 
 /**
@@ -136,7 +137,7 @@ export function clutchInputInertia(d: Pick<GearboxDesign, 'type' | 'clutch' | 'c
  * (elements.ts). A dual-clutch box has its clutches in its case.
  */
 export const designLaunch = (d: Pick<GearboxDesign, 'type'>, v: Pick<DesignVehicle, 'map' | 'damper' | 'clutch' | 'discInertia' | 'flywheelInertia'>) =>
-  d.type === 'dct' ? { damper: v.damper } : { damper: v.damper, clutch: v.clutch, engineInertia: v.map.inertia + v.flywheelInertia - v.damper.inertia, discHub: v.discInertia };
+  d.type === 'dct' ? { damper: v.damper } : { damper: v.damper, clutch: v.clutch, engineInertia: KilogramSquareMetres(v.map.inertia + v.flywheelInertia - v.damper.inertia), discHub: KilogramSquareMetres(v.discInertia) };
 
 /** Kinetic capacity of the clutch, N·m: what it passes while it slips at the launch. */
 export const clutchKineticNm = (f: FrictionDef): number => f.muKinetic * f.clampN * meanRadius(f) * f.faces;
@@ -151,9 +152,9 @@ export const clampToHold = (d: GearboxDesign, nm: number): number => (d.clampN *
 export function designDifferential(d: GearboxDesign): DifferentialDef {
   switch (d.diff) {
     case 'plate':
-      return { kind: 'plate', lockDrive: d.lockDrive, lockCoast: d.lockCoast, preloadNm: d.preloadNm };
+      return { kind: 'plate', lockDrive: d.lockDrive, lockCoast: d.lockCoast, preloadNm: NewtonMetres(d.preloadNm) };
     case 'helical':
-      return { kind: 'helical', tbr: d.tbr, preloadNm: d.preloadNm };
+      return { kind: 'helical', tbr: d.tbr, preloadNm: NewtonMetres(d.preloadNm) };
     case 'open':
     case 'locked':
       return { kind: d.diff };
@@ -191,12 +192,12 @@ export interface DesignEngine {
  * The base car's tyre in the design's type, as tyreFor() fits it, in the size the car was made with. The weight of the
  * design is not in the fit, so a heavier car presses the same tyre harder and gets less of it per newton.
  */
-export const factoryTyre = (d: Pick<GearboxDesign, 'car' | 'tyre'>): Tyre => driveTyreAt(d.tyre, staticWheelLoadN(CARS[d.car]!));
+export const factoryTyre = (d: Pick<GearboxDesign, 'car' | 'tyre'>): Tyre => driveTyreAt(d.tyre, staticWheelLoadN(CARS[d.car]));
 
 /** The driven tyre of a design: the base car's in the size the design puts on (src/tyres/refit.ts). A copy of the base
  *  car rides on tyreFor()'s own tyre. */
 export function designTyre(d: GearboxDesign): Tyre {
-  const base = CARS[d.car]!;
+  const base = CARS[d.car];
   const made = d.drive === 'fwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
   return refit(factoryTyre(d), { size: parseTyreSize(d.tyreSize), made: parseTyreSize(made) });
 }
@@ -210,14 +211,14 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
   if (v) return v;
   const base = CARS[d.car];
   const source = engineOf ? null : engineSource(d.engine);
-  if (!base || (!engineOf && !source)) throw new Error(`designer: no car ${d.car} or engine ${d.engine}`);
+  if (!engineOf && !source) throw new Error(`designer: no engine ${d.engine}`);
   const spec = source ? source.spec : null;
   const map = engineOf ? engineOf.map : source!.map;
   const own = roadLoadCoeffs(base);
   const m = d.massKg;
   const c = 0.5 * AIR_DENSITY * d.cdA;
   // The rolling part from C_rr; the speed-linear part per kg as the base car has it; drag from C_dA.
-  const roadLoad: RoadLoadCoeffs = { a: d.crr * m * G, b: (own.b / own.massKg) * m, c, aeroC: (c * own.aeroC) / own.c, massKg: m };
+  const roadLoad: RoadLoadCoeffs = { a: Newtons(d.crr * m * G), b: NewtonSecondsPerMetre((own.b / own.massKg) * m), c: NewtonS2PerM2(c), aeroC: NewtonS2PerM2((c * own.aeroC) / own.c), massKg: Kilograms(m) };
   const drive = driveCarById(d.car);
   const other = d.drive === 'rwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
   let propshaft = 0;
@@ -226,10 +227,10 @@ export function designVehicle(d: GearboxDesign, engineOf?: DesignEngine): Design
     const points = drive?.driveline.propshaft?.points;
     if (prop && points && points.length > 1) {
       const length = points.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1], p[2] - points[i]![2]), 0);
-      propshaft = tubeInertia(prop.tubeOuterMm, prop.tubeWallMm, length) + 2 * PROPSHAFT_FITTINGS;
+      propshaft = tubeInertia(prop.tubeOuterMm, prop.tubeWallMm, Metres(length)) + 2 * PROPSHAFT_FITTINGS;
     } else {
       const e = PROPSHAFT_ESTIMATE;
-      propshaft = tubeInertia(e.outerMm, e.wallMm, e.wheelbaseShare * base.body.wheelbaseM) + 2 * PROPSHAFT_FITTINGS;
+      propshaft = tubeInertia(Millimetres(e.outerMm), Millimetres(e.wallMm), Metres(e.wheelbaseShare * base.body.wheelbaseM)) + 2 * PROPSHAFT_FITTINGS;
     }
   }
   // A layshaft or dog box drives a separate rear axle; a transaxle's or a dual-clutch box's final drive is in the case.

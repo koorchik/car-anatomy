@@ -106,7 +106,7 @@ export function shapePoints(root: THREE.Object3D, centre: THREE.Vector3): THREE.
   const matrix = new THREE.Matrix4();
   const visit = (o: THREE.Object3D, hidden: boolean): void => {
     if ((o !== root && !own.length && o.userData.noFit) || (!hidden && !o.visible)) return;
-    const { geometry } = o as THREE.Mesh;
+    const { geometry } = o as Partial<THREE.Mesh>;
     if (geometry?.getAttribute('position')) {
       if (o instanceof THREE.InstancedMesh) {
         if (o.count > EACH) {

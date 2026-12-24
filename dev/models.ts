@@ -6,6 +6,7 @@
 // it out: only index.html is an entry.
 
 import '../src/shell/fonts.css';
+import { RAD_PER_DEG } from '../src/shared/units.ts';
 import './models.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -14,6 +15,7 @@ import { Studio } from './studio.ts';
 import { DICTIONARIES, RECORD_TEXTS, withDictionaries, type DictionaryName, type RecordTextName } from '../src/i18n/dictionaries.ts';
 import { CAMERA_FAR, farPlane } from '../src/scene/camera-moves.ts';
 import type { ViewMode } from '../src/scene/model-types.ts';
+import { oneOf } from '../src/shared/parse.ts';
 
 // The cast and crinkle bump maps of the engine materials are noise. Seeded, they come out the same on every load,
 // and so does a shot.
@@ -35,7 +37,6 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getEl
 const params = new URLSearchParams(location.search);
 const flag = (key: string): boolean => params.get(key) === '1';
 
-const DEG = Math.PI / 180;
 /** How much of the free area the model's bounding sphere fills, as Stage.fitScale. */
 const FIT = 0.8;
 const HOME: [number, number, number] = [0.82, 0.42, 0.92];
@@ -232,7 +233,7 @@ function fitBox(root: THREE.Object3D): THREE.Box3 {
 let fitted = { center: new THREE.Vector3(), radius: 1, distance: 5 };
 
 function fitDistance(radius: number): number {
-  const vFov = camera.fov * DEG;
+  const vFov = camera.fov * RAD_PER_DEG;
   const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
   return Math.max(radius / Math.sin(vFov / 2), radius / Math.sin(hFov / 2)) * FIT;
 }
@@ -330,7 +331,7 @@ let shownScale = 0;
 /** The site's ruler: the length of a round number of centimetres at the depth of the target. */
 function updateScaleBar(): void {
   const distance = camera.position.distanceTo(controls.target);
-  const perCm = height / (2 * distance * Math.tan((camera.fov * DEG) / 2)) / 10;
+  const perCm = height / (2 * distance * Math.tan((camera.fov * RAD_PER_DEG) / 2)) / 10;
   if (Math.abs(perCm - shownScale) < 0.02) return;
   shownScale = perCm;
   const cm = SCALE_STEPS_CM.filter((v) => v * perCm <= 150).pop() ?? SCALE_STEPS_CM[0]!;
@@ -684,7 +685,7 @@ async function load(id: string): Promise<void> {
     document.title = `${def.title} · Стенд моделей`;
     $('title').textContent = def.title;
     const own = def.controls ?? [];
-    const clash = own.filter((c, i) => (RESERVED_KEYS as readonly string[]).includes(c.key) || own.findIndex((o) => o.key === c.key) !== i);
+    const clash = own.filter((c, i) => oneOf(RESERVED_KEYS, c.key) !== null || own.findIndex((o) => o.key === c.key) !== i);
     if (clash.length > 0) throw new Error(`ключі контролів зайняті: ${clash.map((c) => c.key).join(', ')}`);
     const values: Values = {};
     for (const c of own) values[c.key] = parseValue(c, params.get(c.key));

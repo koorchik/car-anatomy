@@ -11,6 +11,7 @@
 // The kinematics needs none of the layout. The positions along the axis, the module, the face widths and where each
 // element's plate pack sits are estimates for the 3D (the 8HP's are not published), marked as such in the data.
 
+import { Degrees, KilogramSquareMetres, Millimetres, RadPerS } from '../../shared/units.ts';
 import { gearGeometry } from '../gear-geometry.ts';
 import type { AxisDef, ElementDef, GearboxSpec, GearDef, GearState, MemberDef, MeshDef, PackPlace } from '../spec.ts';
 
@@ -20,11 +21,11 @@ export interface PlanetarySetDesc {
   /** How many planets: the assembly condition (z_s + z_r)/n whole picks among a few (assemblableCounts). */
   planets: number;
   /** Normal module, mm. */
-  module: number;
+  module: Millimetres;
   /** Face width, mm. */
-  faceWidth: number;
+  faceWidth: Millimetres;
   /** Middle of the set along the axis, mm behind the gearbox front face. */
-  z: number;
+  z: Millimetres;
 }
 
 export interface PlanetaryElementDesc {
@@ -40,7 +41,7 @@ export interface PlanetaryElementDesc {
 export interface PlanetaryDesc {
   id: string;
   /** Normal pressure angle of every set, degrees. */
-  pressureAngle: number;
+  pressureAngle: Degrees;
   /** Set 1 first: the input side. */
   sets: PlanetarySetDesc[];
   /** Permanent joins, by member name: ['S1', 'S2'], ['C1', 'R4']… */
@@ -52,7 +53,7 @@ export interface PlanetaryDesc {
   gears: Array<{ name: string; closed: string[] }>;
   meshEfficiency: number;
   /** Outer radius of the case, mm (3D). */
-  caseRadius: number;
+  caseRadius: Millimetres;
   /** The torque converter in front (stage K12a): its size, K_stall in rpm/√(N·m), for the car's engine. */
   converter?: { kStall: number };
 }
@@ -98,16 +99,16 @@ export const MAX_PLANETS = 5;
  * limit `most`, that leaves at least POST_GAP_MODULES between neighbouring tips. Null when none fits.
  * @source gearboxes/planetary-assembly
  */
-export function chosenPlanetCount(sun: number, ring: number, module: number, pressureAngle = 20, most = MAX_PLANETS): number | null {
+export function chosenPlanetCount(sun: number, ring: number, module: Millimetres, pressureAngle = 20, most = MAX_PLANETS): number | null {
   const zp = planetTeeth(sun, ring);
   const radius = (module * (sun + zp)) / 2;
-  const tip = gearGeometry({ teeth: zp, module, helix: 0, pressureAngle, shift: 0, faceWidth: 1 }).ra;
+  const tip = gearGeometry({ teeth: zp, module, helix: Degrees(0), pressureAngle: Degrees(pressureAngle), shift: 0, faceWidth: Millimetres(1) }).ra;
   const fits = assemblableCounts(sun, ring).filter((n) => n >= 3 && n <= most && 2 * radius * Math.sin(Math.PI / n) - 2 * tip >= POST_GAP_MODULES * module);
   return fits.length ? Math.max(...fits) : null;
 }
 
 /** The speeds of a simple set: z_s·ω_s + z_r·ω_r = (z_s + z_r)·ω_c (research §10.1). @source gearboxes/willis */
-export const carrierSpeed = (sun: number, ring: number, omegaSun: number, omegaRing: number): number => (sun * omegaSun + ring * omegaRing) / (sun + ring);
+export const carrierSpeed = (sun: number, ring: number, omegaSun: RadPerS, omegaRing: RadPerS): RadPerS => RadPerS((sun * omegaSun + ring * omegaRing) / (sun + ring));
 
 /**
  * Inertia of the parts that are not teeth [estimate]: each carrier two steel plates of 4 mm out to the planet circle
@@ -121,7 +122,7 @@ const ringInertia = (w: number, r1: number, r2: number): number => (STEEL * Math
 
 /** Expands a planetary description into the core's GearboxSpec. Throws on a description that cannot be built. @source gearboxes/rotor-inertia */
 export function planetarySpec(desc: PlanetaryDesc): GearboxSpec {
-  const axes: AxisDef[] = [{ id: 'main', x: 0, y: 0 }];
+  const axes: AxisDef[] = [{ id: 'main', x: Millimetres(0), y: Millimetres(0) }];
   const members: MemberDef[] = [];
   const gears: GearDef[] = [];
   const meshes: MeshDef[] = [];
@@ -130,19 +131,19 @@ export function planetarySpec(desc: PlanetaryDesc): GearboxSpec {
     const k = i + 1;
     const zp = planetTeeth(set.sun, set.ring);
     const radius = (set.module * (set.sun + zp)) / 2;
-    const tooth = { module: set.module, helix: 0, pressureAngle: desc.pressureAngle, shift: 0, faceWidth: set.faceWidth, z: set.z };
-    axes.push({ id: `planet-${k}`, x: 0, y: radius });
+    const tooth = { module: set.module, helix: Degrees(0), pressureAngle: desc.pressureAngle, shift: 0, faceWidth: set.faceWidth, z: set.z };
+    axes.push({ id: `planet-${k}`, x: Millimetres(0), y: Millimetres(radius) });
     const planetCircle = radius + set.module * 2;
     members.push(
       { id: sunId(k), axis: 'main' },
-      { id: carrierId(k), axis: 'main', inertia: 2 * ringInertia(4, 0, planetCircle) },
-      { id: ringId(k), axis: 'main', inertia: ringInertia(set.faceWidth, (set.module * set.ring) / 2 + 4 * set.module, (set.module * set.ring) / 2 + 4 * set.module + 3) },
+      { id: carrierId(k), axis: 'main', inertia: KilogramSquareMetres(2 * ringInertia(4, 0, planetCircle)) },
+      { id: ringId(k), axis: 'main', inertia: KilogramSquareMetres(ringInertia(set.faceWidth, (set.module * set.ring) / 2 + 4 * set.module, (set.module * set.ring) / 2 + 4 * set.module + 3)) },
       { id: planetId(k), axis: `planet-${k}`, carrier: carrierId(k), count: set.planets },
     );
     gears.push(
       { id: gearOf(sunId(k)), member: sunId(k), teeth: set.sun, ...tooth },
       // A planet turns on needle rollers round its pin: the bore is the needles' outer race (an estimate).
-      { id: gearOf(planetId(k)), member: planetId(k), teeth: zp, ...tooth, bore: 0.45 * set.module * zp },
+      { id: gearOf(planetId(k)), member: planetId(k), teeth: zp, ...tooth, bore: Millimetres(0.45 * set.module * zp) },
       { id: gearOf(ringId(k)), member: ringId(k), teeth: set.ring, ...tooth, internal: true },
     );
     meshes.push(
@@ -170,7 +171,7 @@ export function planetarySpec(desc: PlanetaryDesc): GearboxSpec {
   for (const g of desc.gears) for (const id of g.closed) if (!ids.has(id)) throw new Error(`${desc.id}: gear ${g.name} closes unknown element ${id}`);
   const add = (id: string, value: number) => {
     const m = members.find((x) => x.id === id)!;
-    m.inertia = (m.inertia ?? 0) + value;
+    m.inertia = KilogramSquareMetres((m.inertia ?? 0) + value);
   };
   add(desc.input, ringInertia(length + 60, 0, 11));
   add(desc.output, ringInertia(length, 0, 15));

@@ -20,6 +20,7 @@ import { electricVehicle, type ElectricDrive } from '../drivetrain/electric.ts';
 import { DIFF_CASE, PINION, PROP_FRONT, SIDE_LEFT, SIDE_RIGHT } from '../drivetrain/final-drive.ts';
 import { mapValue } from '../engine/torque-map.ts';
 import { sideClutchMaxNm } from '../drivetrain/vectoring-axle.ts';
+import { type Kilowatts, type Metres, MetresPerS, type NewtonMetres, type Newtons, RAD_S_PER_RPM, type Radians, type Rpm, type Seconds, type Watts } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { LongitudinalChassis } from '../vehicle/longitudinal.ts';
@@ -56,18 +57,18 @@ export const PAIR_RANGES = { throttle: { min: 0.05, max: 1, step: 0.05 }, grade:
 
 export interface PairReadings {
   /** Speed over the road, m/s. */
-  v: number;
+  v: MetresPerS;
   /** What each axle's shafts bring to its hubs, as a force at the tyres, N. */
-  frontN: number;
-  rearN: number;
+  frontN: Newtons;
+  rearN: Newtons;
   /** The front axle's part of what pulls; NaN while nothing does. */
   frontShare: number;
   /** Speed of the shaft along the car, to the axle away from the engine, rpm of its own; null where no such shaft is. */
-  propRpm: number | null;
+  propRpm: Rpm | null;
   /** The axle that shaft goes to. */
   propFar: AxleName;
   /** Lost between the gearbox's input (a motor's rotor) and the hubs, W, and as a share of the power that came in; NaN without any. */
-  lossW: number;
+  lossW: Watts;
   lossShare: number;
 }
 
@@ -83,14 +84,14 @@ export interface PairCar {
   setMode(mode: DriveModeDef | null): void;
   go(on: boolean): void;
   restart(): void;
-  advance(seconds: number): void;
+  advance(seconds: Seconds): void;
   readings(out?: PairReadings): PairReadings;
   /** Angles, grounds, the devices' state and the glow of the shafts for DrivelineModel. */
   frame(out: DrivelineFrame): void;
 }
 
 /** The driver of a car with motors is off the pedal at this speed, m/s, and comes off it over EASE_MS before: the car settles near the speed of the others in first. @source drivetrains/pair-scene */
-export const CRUISE_MS = 5;
+export const CRUISE_MS = MetresPerS(5);
 /** @source drivetrains/pair-scene */
 const EASE_MS = 2.5;
 /** Of the weight, the pull at which an axle's shafts glow fully: a hill of 10 % climbed by one axle [illustration]. @source drivetrains/pair-scene */
@@ -105,7 +106,6 @@ const STAND_S = 0.3;
 const HOLD_NM = 4000;
 /** @source drivetrains/rig-drivers */
 const HILL_HOLD_S = 3;
-const RAD = Math.PI / 30;
 
 const share = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -140,14 +140,14 @@ function readHubs(veh: VehicleStep, v: number, meter: Pick<Meter, 'lossW' | 'inW
   const { driveNm, rEff } = veh.bus;
   const res = out ?? ({} as PairReadings);
   const at = (i: number): number => driveNm[i]! / rEff[i]!;
-  res.v = v;
-  res.frontN = at(0) + at(1);
-  res.rearN = at(2) + at(3);
+  res.v = v as MetresPerS;
+  res.frontN = (at(0) + at(1)) as Newtons;
+  res.rearN = (at(2) + at(3)) as Newtons;
   const [f, r] = [Math.max(0, res.frontN), Math.max(0, res.rearN)];
   res.frontShare = f + r > LITTLE_N ? f / (f + r) : Number.NaN;
-  res.propRpm = propRpm;
+  res.propRpm = propRpm as Rpm | null;
   res.propFar = propFar;
-  res.lossW = meter.lossW;
+  res.lossW = meter.lossW as Watts;
   res.lossShare = meter.inW > 50 ? share(meter.lossW / meter.inW) : Number.NaN;
   return res;
 }
@@ -210,7 +210,7 @@ export class BothAxlesCar implements PairCar {
     const { rig } = this;
     GROUNDS[road].forEach((g, k) => rig.setGround(k, g));
     rig.setGrade(grade);
-    rig.setInput(pedalThrottle(this.pedalPower, throttle) * mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM));
+    rig.setInput((pedalThrottle(this.pedalPower, throttle) * mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM)) as NewtonMetres);
   }
 
   go(on: boolean): void {
@@ -237,7 +237,7 @@ export class BothAxlesCar implements PairCar {
     for (let n = rule ? Math.ceil((rule.holdS + STAND_S) / AWD_RIG_STEP) : 1; n > 0; n--) this.step();
   }
 
-  advance(seconds: number): void {
+  advance(seconds: Seconds): void {
     this.carryS += seconds;
     const n = Math.floor(this.carryS / AWD_RIG_STEP + 1e-6);
     this.carryS = Math.max(0, this.carryS - n * AWD_RIG_STEP);
@@ -278,7 +278,7 @@ export class BothAxlesCar implements PairCar {
   /** Speed of the shaft to the far axle, rpm. */
   private get propRpm(): number {
     this.take();
-    return Math.abs(this.rig.veh.solver.memberSpeed(this.prop)) / RAD;
+    return Math.abs(this.rig.veh.solver.memberSpeed(this.prop)) / RAD_S_PER_RPM;
   }
 
   readings(out?: PairReadings): PairReadings {
@@ -307,7 +307,7 @@ export class OneAxleCar implements PairCar {
   private readonly pinion: number;
   private readonly power = { lossW: 0, inW: 0 };
 
-  constructor(records: DrivelineRecords, cgHeightM: number) {
+  constructor(records: DrivelineRecords, cgHeightM: Metres) {
     this.flow = new OneAxleFlow(records, { cgHeightM });
     this.flow.rig.easesIn = true;
     this.id = records.car.id;
@@ -337,7 +337,7 @@ export class OneAxleCar implements PairCar {
     this.flow.restart();
   }
 
-  advance(seconds: number): void {
+  advance(seconds: Seconds): void {
     this.flow.advance(seconds);
   }
 
@@ -346,7 +346,7 @@ export class OneAxleCar implements PairCar {
     const { flow, rig } = this.flow;
     power.lossW = flow.gearboxW + flow.finalDriveW + flow.deviceW;
     power.inW = flow.engineW - flow.clutchW;
-    return readHubs(rig.veh, rig.chassis.v, power, pinion < 0 ? null : Math.abs(rig.veh.solver.memberSpeed(pinion)) / RAD, 'rear', out);
+    return readHubs(rig.veh, rig.chassis.v, power, pinion < 0 ? null : Math.abs(rig.veh.solver.memberSpeed(pinion)) / RAD_S_PER_RPM, 'rear', out);
   }
 
   frame(out: DrivelineFrame): void {
@@ -393,7 +393,7 @@ export class MotorsCar implements PairCar {
   apply(drive: PairDrive): void {
     this.pedal = drive;
     const { chassis } = this;
-    chassis.gradeRad = Math.atan(drive.grade);
+    chassis.gradeRad = Math.atan(drive.grade) as Radians;
     GROUNDS[drive.road].forEach((g, k) => (chassis.surfaceMu[k] = SURFACE_MU[g]));
   }
 
@@ -423,7 +423,7 @@ export class MotorsCar implements PairCar {
     if (going) this.go(true);
   }
 
-  advance(seconds: number): void {
+  advance(seconds: Seconds): void {
     this.carryS += seconds;
     const n = Math.floor(this.carryS / AWD_RIG_STEP + 1e-6);
     this.carryS = Math.max(0, this.carryS - n * AWD_RIG_STEP);
@@ -465,7 +465,7 @@ export class MotorsCar implements PairCar {
     motors.fill(0);
     for (const ix of this.axles) {
       const motor = (ix.a === 0 ? this.control.front : this.control.rear)!;
-      motors[ix.a] = motorPowerShare(motor.nm, motor.omega, motor.spec.limits.maxW / 1000);
+      motors[ix.a] = motorPowerShare(motor.nm, motor.omega, (motor.spec.limits.maxW / 1000) as Kilowatts);
       const axle = angles.axles[ix.a]!;
       axle.prop = solver.memberAngle(motor.spec.motor);
       axle.pinion = solver.memberAngle(ix.pinion);
@@ -474,8 +474,8 @@ export class MotorsCar implements PairCar {
       axle.sides[1] = solver.memberAngle(ix.right);
     }
     for (let k = 0; k < WHEELS; k++) {
-      angles.wheels[k] = bus.angle[k]!;
-      angles.roads[k] = this.roads[k]!;
+      angles.wheels[k] = bus.angle[k]! as Radians;
+      angles.roads[k] = this.roads[k]! as Metres;
     }
     out.grounds = GROUNDS[this.pedal.road];
     glow(this.veh, this.chassis.spec.roadLoad.massKg, out);

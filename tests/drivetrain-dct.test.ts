@@ -9,14 +9,14 @@ import { SLEEVE_OUT_S } from '../src/drivetrain/control/dct.ts';
 import { DCT_LAB_CASES, dctControlSpec, dctLabCore, runDctLab, type DctCaseId, type DctLabInput } from '../src/drivetrain/lab/dct-shift.ts';
 import { MANUAL_SPIN_LOSS } from '../src/drivetrain/elements.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { RAD_S_PER_RPM } from '../src/shared/units.ts';
 
-const RAD = Math.PI / 30;
 const caseOf = (id: DctCaseId) => DCT_LAB_CASES.find((c) => c.id === id)!;
 const input = dctLabInput('dct');
 const lab = Object.fromEntries(DCT_LAB_CASES.map((c) => [c.id, runDctLab(input, c)])) as Record<DctCaseId, ReturnType<typeof runDctLab>>;
 /** The lab with the output all but held: the car 200 times heavier on halfshafts ten times stiffer. */
 const held: DctLabInput = { ...input, carScale: 200, shaftScale: 10 };
-const spinNm = (rpm: number) => MANUAL_SPIN_LOSS.a + MANUAL_SPIN_LOSS.b * rpm * RAD;
+const spinNm = (rpm: number) => MANUAL_SPIN_LOSS.a + MANUAL_SPIN_LOSS.b * rpm * RAD_S_PER_RPM;
 const frameAt = (run: { frameS: number }, t: number) => Math.round(t / run.frameS);
 
 describe('12. the dual-clutch box (drivetrain-dynamics, in the shift-quality lab)', () => {
@@ -38,7 +38,7 @@ describe('12. the dual-clutch box (drivetrain-dynamics, in the shift-quality lab
     const [i0, i1] = run.inertiaPhase!;
     for (const f of [0.3, 0.5, 0.7]) {
       const k = frameAt(run, i0 + f * (i1 - i0));
-      const wdot = ((run.engineRpm[k + 2]! - run.engineRpm[k - 2]!) * RAD) / (4 * run.frameS);
+      const wdot = ((run.engineRpm[k + 2]! - run.engineRpm[k - 2]!) * RAD_S_PER_RPM) / (4 * run.frameS);
       expect(wdot).toBeLessThan(0);
       // No gear holds while the clutch slips, so the mesh losses are out (core.ts, gearLossDraft).
       const want = run.ratioTo * (run.engineNm[k]! - spinNm(run.engineRpm[k]!) + je * Math.abs(wdot));

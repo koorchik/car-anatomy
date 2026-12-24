@@ -19,12 +19,11 @@
 
 import { BELL_HOUSING_C, DISC_COOLING_S, staticCapacity } from '../drivetrain/elements.ts';
 import { mapValue, peakTorque } from '../engine/torque-map.ts';
-import { G } from '../vehicle/constants.ts';
+import { CrankRpm, G, MetresPerS, Radians, RPM_PER_RAD_S } from '../shared/units.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 import type { GearboxDesign } from './design.ts';
 import { axleGripN, clutchKineticNm, designClutches, type DesignVehicle } from './vehicle.ts';
 
-const RPM = 30 / Math.PI;
 /** Engine speed of the standard launch, rpm (gearbox plan). @source gearboxes/launch-heat */
 export const LAUNCH_RPM = 2000;
 /** A clutch's usual margin over the engine's peak torque (research §6: 1.2–1.5); below it the plan's diagnosis warns. @source gearboxes/dry-clutch */
@@ -75,12 +74,12 @@ export function clutchFigures(
   const peak = peakTorque(map).nm;
   // A dual-clutch box carries the full torque on either clutch: the weaker one counts.
   const staticNm = Math.min(...designClutches(d).map(staticCapacity));
-  const omegaE = LAUNCH_RPM / RPM;
+  const omegaE = LAUNCH_RPM / RPM_PER_RAD_S;
   const eff = first.efficiency * v.axleEfficiency;
   const grip = axleGripN(v, v.massKg * G * v.frontShare, v.massKg * G * (1 - v.frontShare));
-  const torque = Math.min(mapValue(map, map.wotNm, Math.min(LAUNCH_RPM, map.limitRpm)), clutchKineticNm(f), (grip * v.radius) / (first.overall * eff));
+  const torque = Math.min(mapValue(map, map.wotNm, CrankRpm(Math.min(LAUNCH_RPM, map.limitRpm))), clutchKineticNm(f), (grip * v.radius) / (first.overall * eff));
   const vLock = (omegaE * v.radius) / first.overall;
-  const accel = ((torque * first.overall * eff) / v.radius - roadLoadN(v.roadLoad, vLock / 2, 0)) / first.mDown;
+  const accel = ((torque * first.overall * eff) / v.radius - roadLoadN(v.roadLoad, MetresPerS(vLock / 2), Radians(0))) / first.mDown;
   const launchS = accel > 0 ? vLock / accel : Infinity;
   const launchJ = (torque * omegaE * launchS) / 2;
   let plateRiseK: number | null = null;

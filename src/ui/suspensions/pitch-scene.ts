@@ -11,6 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { G, MetresPerS2, Milliseconds } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
@@ -20,7 +21,6 @@ import { antiGeometry, type AntiGeometry } from '../../suspension/anti.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import type { ChassisSim } from '../../suspension/chassis-sim.ts';
 import { PrescribedSim } from '../../suspension/prescribed-sim.ts';
-import { G } from '../../suspension/forces.ts';
 import {
   copyPitchState, easePitchState, newPitchState, PitchSweep, pitchLimits, rearSplitN, steadyPitch, textbookTransfer,
   withAntiDive, type PitchState,
@@ -37,6 +37,7 @@ import { antiCaption, inboardCaption, pct, pedalLabel, pitchLegendHtml, pitchRow
 import { inertiaNote } from './inertia-note.ts';
 import { sceneAxles, sceneShell } from './scene-axles.ts';
 import { PAGE_COLORS } from './page-colors.ts';
+import type { SuspensionCarId } from '../../data/suspension-links.ts';
 
 /** The start's two cars (steps 6 and 7). */
 const MUSTANG_ID = 'ford-mustang-gt-s197';
@@ -142,7 +143,7 @@ export interface PitchHost {
 interface Built {
   key: string;
   design: ChassisDesign;
-  carId: string | null;
+  carId: SuspensionCarId | null;
   /** The car's own chassis, and the one shown (with the anti-dive chosen). */
   own: Chassis;
   chassis: Chassis;
@@ -293,7 +294,7 @@ export class PitchScene {
   }
 
   /** The design and record id of the car picked, before the rear brakes move. */
-  private base(): { design: ChassisDesign; carId: string | null; name: string; ownBars: boolean; propshaft: boolean } {
+  private base(): { design: ChassisDesign; carId: SuspensionCarId | null; name: string; ownBars: boolean; propshaft: boolean } {
     const choice = this.choice ?? { page: SUSPENSION_PAGES[0]!, car: null };
     if (this.car === 'mustang') {
       const m = mustang();
@@ -312,7 +313,7 @@ export class PitchScene {
   }
 
   /** Builds (or finds) a car with its anti-dive and everything the scene reads from it. */
-  private build(design: ChassisDesign, carId: string | null, anti: AntiChoice, propshaft: boolean): Built {
+  private build(design: ChassisDesign, carId: SuspensionCarId | null, anti: AntiChoice, propshaft: boolean): Built {
     const key = JSON.stringify([carId, design, anti, propshaft]);
     const hit = this.cache.get(key);
     if (hit) return hit;
@@ -384,7 +385,7 @@ export class PitchScene {
   }
 
   /** What car this is, in one line. */
-  private carLine(base: { carId: string | null; name: string; design: ChassisDesign; ownBars: boolean; propshaft: boolean }, b: Built): string {
+  private carLine(base: { carId: SuspensionCarId | null; name: string; design: ChassisDesign; ownBars: boolean; propshaft: boolean }, b: Built): string {
     const who = this.car === 'camaro'
       ? t('Chevrolet Camaro SS (2016–2024): маса, розподіл ваги, база, колії й шини з даних авто; спереду стійки, ззаду незалежна п’ятиважільна підвіска на типовій геометрії, пружини й стабілізатори типові.')
       : base.carId
@@ -405,7 +406,7 @@ export class PitchScene {
   }
 
   /** Step 4's caption: the rear anti-lift with the brakes in the wheels and by the differential. */
-  private inboardLine(design: ChassisDesign, carId: string | null, propshaft: boolean): string {
+  private inboardLine(design: ChassisDesign, carId: SuspensionCarId | null, propshaft: boolean): string {
     const out = this.build(withRearBrakes(design, false), carId, this.anti, propshaft);
     const inb = this.build(withRearBrakes(design, true), carId, this.anti, propshaft);
     return inboardCaption({ live: liveRear(design), inboard: !!this.inboard, outboardPct: out.anti.braking[1], inboardPct: inb.anti.braking[1] });
@@ -416,9 +417,9 @@ export class PitchScene {
     if (this.startText !== null) return this.startText;
     const m = mustang();
     if (!m) return (this.startText = '');
-    const split = (design: ChassisDesign, carId: string | null): number => {
+    const split = (design: ChassisDesign, carId: SuspensionCarId | null): number => {
       const b = this.build(design, carId, 'car', true);
-      const s = steadyPitch(b.chassis, START_G * G, b.sim);
+      const s = steadyPitch(b.chassis, MetresPerS2(START_G * G), b.sim);
       return s ? rearSplitN(s) : Number.NaN;
     };
     const liveN = split(m.design, m.link.car);
@@ -451,7 +452,7 @@ export class PitchScene {
     const until = performance.now() + SWEEP_BUDGET_MS;
     for (const s of b.sweeps) {
       if (s.sweep.done) continue;
-      s.sweep.advance(Math.max(0.5, until - performance.now()));
+      s.sweep.advance(Milliseconds(Math.max(0.5, until - performance.now())));
       if (performance.now() >= until) break;
     }
     this.chart.set(this.series());
@@ -466,8 +467,8 @@ export class PitchScene {
     if (this.targetDirty) {
       this.targetDirty = false;
       const ax = this.axOf(b);
-      if (!steadyPitch(b.chassis, ax, b.sim, this.target, b.propshaft)) copyPitchState(this.shown, this.target);
-      if (!steadyPitch(b.none, ax, b.noneSim, this.none, b.propshaft)) copyPitchState(this.target, this.none);
+      if (!steadyPitch(b.chassis, MetresPerS2(ax), b.sim, this.target, b.propshaft)) copyPitchState(this.shown, this.target);
+      if (!steadyPitch(b.none, MetresPerS2(ax), b.noneSim, this.none, b.propshaft)) copyPitchState(this.target, this.none);
       this.writeAge = Infinity;
       this.settled = false;
     }

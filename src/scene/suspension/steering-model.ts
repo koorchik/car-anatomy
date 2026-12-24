@@ -15,6 +15,7 @@
 // axle's own frame, origin on the road under the middle of the axle, like a corner's.
 
 import * as THREE from 'three';
+import type { Radians } from '../../shared/units.ts';
 import { disposeTree, tag, type SceneModel, type ViewMode } from '../model-types.ts';
 import { merge as mergeAll } from '../geometry.ts';
 import { glassMaterial } from '../materials.ts';
@@ -33,6 +34,7 @@ import { relayGear } from './relay-linkage.ts';
 import { STEERING_PARTS } from './steering-parts.ts';
 import { STEER_ARC } from '../palette.ts';
 import { RIG_HEAVE_M } from '../../suspension/steering-rig.ts';
+import type { PartKey } from '../part-keys.ts';
 
 export interface SteeringFrame {
   /** Steering-wheel angle, rad, positive to the left. */
@@ -353,7 +355,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
   }
 
   /** A motor-coloured part with its card. */
-  private motor(geo: THREE.BufferGeometry, key: string): THREE.Mesh {
+  private motor(geo: THREE.BufferGeometry, key: PartKey): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geo, this.m.motor), key);
     mesh.castShadow = true;
     this.own.add(mesh);
@@ -362,7 +364,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
   }
 
   /** A dark housing with its card, hidden in the mechanism view. */
-  private housing(geo: THREE.BufferGeometry, key: string): THREE.Mesh {
+  private housing(geo: THREE.BufferGeometry, key: PartKey): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geo, this.m.dark), key);
     mesh.castShadow = true;
     this.own.add(mesh);
@@ -371,7 +373,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
     return mesh;
   }
 
-  private hoses(points: THREE.Vector3[][], key: string): void {
+  private hoses(points: THREE.Vector3[][], key: PartKey): void {
     const mesh = tag(new THREE.Mesh(mergeAll(points.map((p) => hose(p, DRAW.hoseR))), this.m.hose), key);
     this.own.add(mesh);
     // Gone with the pump, the valve and the cylinder they join, or they would hang in the air.
@@ -466,7 +468,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
   /** Scene position of an axle point (design, ISO) at the axle's state. */
   private axlePoint(state: Float64Array, p: Vec3, out: THREE.Vector3): THREE.Vector3 {
     this.solid!.axle.solver.point(state, p, this.p);
-    return out.set(this.p[1] * 10, this.p[2] * 10, this.p[0] * 10);
+    return out.set(this.p[1]! * 10, this.p[2]! * 10, this.p[0]! * 10);
   }
 
   update(frame: SteeringFrame): void {
@@ -506,14 +508,14 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
     this.pointRod(this.tieRod!, armL, armR);
     // The drag link from the pitman ball on the body to the right knuckle's arm, placed by the axle's state.
     const phi = b.sign * rig.input(theta);
-    const ball = S(b.pitmanBall(phi));
+    const ball = S(b.pitmanBall(phi as Radians));
     const knuckleEnd = this.axlePoint(at.state, rotateAbout(b.beam.dragKnuckle, axes[1].point, axes[1].dir, at.turn[1]), new THREE.Vector3());
     this.pointRod(this.dragLink!, ball, knuckleEnd);
     // The drag link's arc through its knuckle end at rest (the axle in heave keeps it on the arc).
     const rest = f.heaveM === 0 ? at : rig.beamAt(theta, 0);
     if (rest) {
       this.axlePoint(rest.state, rotateAbout(b.beam.dragKnuckle, axes[1].point, axes[1].dir, rest.turn[1]), this.v1);
-      writeArc(this.dragArc!, b.pitmanBall(phi), [this.v1.z / 10, this.v1.x / 10, this.v1.y / 10]);
+      writeArc(this.dragArc!, b.pitmanBall(phi as Radians), [this.v1.z / 10, this.v1.x / 10, this.v1.y / 10]);
     }
     this.pointRod(this.pitman!, S(b.beam.pitmanShaft), ball);
   }

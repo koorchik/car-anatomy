@@ -4,22 +4,24 @@
 // carry sector ids, and pages show them through SECTOR_NAMES (src/data/vehicle-names.ts). The whole-car section
 // reuses it.
 
+import { Degrees, Metres, RAD_PER_DEG } from '../shared/units.ts';
+
 export type TrackPiece =
   | {
       kind: 'straight';
-      length: number;
+      length: Metres;
       /** Sector id; consecutive pieces with the same id make one sector. */
       name?: string;
       /** One of the two straights whose length is solved so the lap closes. */
       closer?: 'a' | 'b';
       /** A crest on this straight: vertical radius, metres, centred `at` metres in, over `length` metres. */
-      crest?: { at: number; length: number; radius: number };
+      crest?: { at: Metres; length: Metres; radius: Metres };
     }
   | {
       kind: 'arc';
-      radius: number;
+      radius: Metres;
       /** Degrees, positive to the left. */
-      angle: number;
+      angle: Degrees;
       /** Sector id, as on a straight. */
       name?: string;
     };
@@ -34,16 +36,16 @@ export interface TrackDef {
 export interface Sector {
   /** The pieces' sector id. Pages show it through SECTOR_NAMES (src/data/vehicle-names.ts). */
   id: string;
-  s0: number;
-  s1: number;
+  s0: Metres;
+  s1: Metres;
 }
 
 export interface Track {
   def: TrackDef;
   /** Lap length, metres. */
-  length: number;
+  length: Metres;
   /** Sample spacing, metres: the length divided evenly. */
-  ds: number;
+  ds: Metres;
   /** Samples per lap. Sample i sits at s = i·ds; sample n would be sample 0 again. */
   n: number;
   x: Float32Array;
@@ -57,15 +59,13 @@ export interface Track {
   sector: Int16Array;
   sectors: Sector[];
   /** Solved lengths of the closers, metres. */
-  closers: { a: number; b: number };
+  closers: { a: Metres; b: Metres };
 }
-
-const DEG = Math.PI / 180;
 
 /** End point and heading of a piece started at heading h, from the origin. */
 function pieceDelta(p: TrackPiece, h: number, length: number): { dx: number; dy: number; dh: number } {
   if (p.kind === 'straight') return { dx: length * Math.cos(h), dy: length * Math.sin(h), dh: 0 };
-  const a = p.angle * DEG;
+  const a = p.angle * RAD_PER_DEG;
   const R = p.radius;
   // Chord of the arc, turned half the angle.
   const chord = 2 * R * Math.sin(Math.abs(a) / 2);
@@ -74,7 +74,7 @@ function pieceDelta(p: TrackPiece, h: number, length: number): { dx: number; dy:
 }
 
 /** Lengths of the two closers that bring the lap back to its start. */
-function solveClosers(def: TrackDef): { a: number; b: number } {
+function solveClosers(def: TrackDef): Track['closers'] {
   const ia = def.pieces.findIndex((p) => p.kind === 'straight' && p.closer === 'a');
   const ib = def.pieces.findIndex((p) => p.kind === 'straight' && p.closer === 'b');
   if (ia < 0 || ib < 0) throw new Error(`Track ${def.id} needs two closers`);
@@ -97,14 +97,14 @@ function solveClosers(def: TrackDef): { a: number; b: number } {
   if (Math.abs(det) < 1e-6) throw new Error(`Closers of ${def.id} are parallel`);
   const a = (-fx * Math.sin(hb) + fy * Math.cos(hb)) / det;
   const b = (-Math.cos(ha) * fy + Math.sin(ha) * fx) / det;
-  return { a, b };
+  return { a: Metres(a), b: Metres(b) };
 }
 
 export function buildTrack(def: TrackDef, ds = 1): Track {
   const turn = def.pieces.reduce((sum, p) => sum + (p.kind === 'arc' ? p.angle : 0), 0);
   if (Math.abs(turn - 360) > 1e-9) throw new Error(`Track ${def.id} turns ${turn}°, not 360°`);
   const closers = solveClosers(def);
-  const lengths = def.pieces.map((p) => (p.kind === 'arc' ? (p.radius * Math.abs(p.angle) * DEG) : p.closer === 'a' ? closers.a : p.closer === 'b' ? closers.b : p.length));
+  const lengths = def.pieces.map((p) => (p.kind === 'arc' ? (p.radius * Math.abs(p.angle) * RAD_PER_DEG) : p.closer === 'a' ? closers.a : p.closer === 'b' ? closers.b : p.length));
   const total = lengths.reduce((a, b) => a + b, 0);
   const n = Math.round(total / ds);
   const step = total / n;
@@ -130,8 +130,8 @@ export function buildTrack(def: TrackDef, ds = 1): Track {
     if (p.name) {
       // Pieces of one named corner (a chicane, a slalom) make one sector.
       const last = sectors[sectors.length - 1];
-      if (last && last.id === p.name && Math.abs(last.s1 - ss) < 1e-9) last.s1 = ss + lengths[i]!;
-      else sectors.push({ id: p.name, s0: ss, s1: ss + lengths[i]! });
+      if (last && last.id === p.name && Math.abs(last.s1 - ss) < 1e-9) last.s1 = Metres(ss + lengths[i]!);
+      else sectors.push({ id: p.name, s0: Metres(ss), s1: Metres(ss + lengths[i]!) });
     }
     ss += lengths[i]!;
   });
@@ -162,7 +162,7 @@ export function buildTrack(def: TrackDef, ds = 1): Track {
     }
     if (p.name) sector[i] = sectors.findIndex((sec) => sec.id === p.name && s >= sec.s0 - 1e-9 && s < sec.s1 + 1e-9);
   }
-  return { def, length: total, ds: step, n, x, y, heading, kappa, kappaV, sector, sectors, closers };
+  return { def, length: Metres(total), ds: Metres(step), n, x, y, heading, kappa, kappaV, sector, sectors, closers };
 }
 
 /** Sector ids of the test circuit, in lap order. */
@@ -180,24 +180,24 @@ export const TEST_CIRCUIT: TrackDef = {
   id: 'test',
   name: 'test',
   pieces: [
-    { kind: 'straight', length: 560, name: 'start-finish', closer: 'a' },
-    { kind: 'arc', radius: 20, angle: 180, name: 'hairpin' },
-    { kind: 'straight', length: 300 },
-    { kind: 'arc', radius: 50, angle: -45, name: 'chicane' },
-    { kind: 'straight', length: 25, name: 'chicane' },
-    { kind: 'arc', radius: 50, angle: 45, name: 'chicane' },
-    { kind: 'straight', length: 110 },
-    { kind: 'arc', radius: 25, angle: 12, name: 'slalom' },
-    { kind: 'arc', radius: 25, angle: -24, name: 'slalom' },
-    { kind: 'arc', radius: 25, angle: 24, name: 'slalom' },
-    { kind: 'arc', radius: 25, angle: -24, name: 'slalom' },
-    { kind: 'arc', radius: 25, angle: 24, name: 'slalom' },
-    { kind: 'arc', radius: 25, angle: -12, name: 'slalom' },
-    { kind: 'straight', length: 60 },
-    { kind: 'arc', radius: 120, angle: 90, name: 'fast-sweeper' },
-    { kind: 'straight', length: 250, name: 'back-straight', closer: 'b', crest: { at: 125, length: 60, radius: 700 } },
-    { kind: 'arc', radius: 60, angle: 180, name: 'carousel' },
-    { kind: 'straight', length: 200 },
-    { kind: 'arc', radius: 80, angle: -90, name: 'right-hander' },
+    { kind: 'straight', length: Metres(560), name: 'start-finish', closer: 'a' },
+    { kind: 'arc', radius: Metres(20), angle: Degrees(180), name: 'hairpin' },
+    { kind: 'straight', length: Metres(300) },
+    { kind: 'arc', radius: Metres(50), angle: Degrees(-45), name: 'chicane' },
+    { kind: 'straight', length: Metres(25), name: 'chicane' },
+    { kind: 'arc', radius: Metres(50), angle: Degrees(45), name: 'chicane' },
+    { kind: 'straight', length: Metres(110) },
+    { kind: 'arc', radius: Metres(25), angle: Degrees(12), name: 'slalom' },
+    { kind: 'arc', radius: Metres(25), angle: Degrees(-24), name: 'slalom' },
+    { kind: 'arc', radius: Metres(25), angle: Degrees(24), name: 'slalom' },
+    { kind: 'arc', radius: Metres(25), angle: Degrees(-24), name: 'slalom' },
+    { kind: 'arc', radius: Metres(25), angle: Degrees(24), name: 'slalom' },
+    { kind: 'arc', radius: Metres(25), angle: Degrees(-12), name: 'slalom' },
+    { kind: 'straight', length: Metres(60) },
+    { kind: 'arc', radius: Metres(120), angle: Degrees(90), name: 'fast-sweeper' },
+    { kind: 'straight', length: Metres(250), name: 'back-straight', closer: 'b', crest: { at: Metres(125), length: Metres(60), radius: Metres(700) } },
+    { kind: 'arc', radius: Metres(60), angle: Degrees(180), name: 'carousel' },
+    { kind: 'straight', length: Metres(200) },
+    { kind: 'arc', radius: Metres(80), angle: Degrees(-90), name: 'right-hander' },
   ],
 };

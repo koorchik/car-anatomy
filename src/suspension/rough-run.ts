@@ -8,14 +8,15 @@
 // computes it ahead in portions (advance), like the shaker's points; portions give the numbers of one go.
 // Pure: no DOM, no text.
 
+import { G, MetresPerS, type Kilograms, type Newtons, type NewtonSecondsPerMetre } from '../shared/units.ts';
 import { comfortBands, RideMeter, type ComfortBand, type RideResult } from './comfort.ts';
 import { lineariseQuarter, roughRoadEstimate, type QuarterLinear, type RoughRoadEstimate } from './evaluate.ts';
-import { G } from './forces.ts';
 import { QUARTER_STEP_S, QuarterSim } from './quarter.ts';
 import { Iso8608Road, RoadBuffer, type RoadClass } from './road.ts';
 import { resolveCorner, type CornerSetup, type ResolvedCorner } from './setup.ts';
 import type { CornerSpec } from './spec.ts';
 import { tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { oneOf } from '../shared/parse.ts';
 
 export const ROAD_CLASSES: readonly RoadClass[] = ['A', 'B', 'C', 'D'];
 /** Unsprung masses of step 4, kg (the plan's choice; the page corner's own is 40). @source suspension/obstacles */
@@ -46,7 +47,7 @@ export function clampRough(s: Partial<RoughScene>): RoughScene {
   const speed = Number(s.speedKmh);
   const mass = Number(s.unsprungKg);
   return {
-    roadClass: ROAD_CLASSES.includes(s.roadClass as RoadClass) ? (s.roadClass as RoadClass) : ROUGH_DEFAULT.roadClass,
+    roadClass: oneOf(ROAD_CLASSES, s.roadClass) ?? ROUGH_DEFAULT.roadClass,
     speedKmh: Number.isFinite(speed) ? Math.min(ROUGH_SPEED_KMH[1], Math.max(ROUGH_SPEED_KMH[0], speed)) : ROUGH_DEFAULT.speedKmh,
     unsprungKg: ROUGH_UNSPRUNG_KG.includes(mass) ? mass : ROUGH_DEFAULT.unsprungKg,
   };
@@ -54,14 +55,14 @@ export function clampRough(s: Partial<RoughScene>): RoughScene {
 
 /** The corner on the scene's wheel, resolved with the setup. */
 export function resolveRoughCorner(corner: CornerSpec, setup: CornerSetup, scene: RoughScene): ResolvedCorner {
-  return resolveCorner({ ...corner, unsprungKg: scene.unsprungKg }, setup);
+  return resolveCorner({ ...corner, unsprungKg: scene.unsprungKg as Kilograms }, setup);
 }
 
 /** The road of a scene: the left wheel track of the class and the seed. */
 export const roughProfile = (scene: RoughScene): Iso8608Road => new Iso8608Road({ roadClass: scene.roadClass, seed: ROUGH_SEED });
 
 /** The tyre that judges grip, fitted to the corner's static load. */
-export const roughTyre = (rc: ResolvedCorner): Tyre => tyreAt(rc.corner.tyre, (rc.sprungKg + rc.unsprungKg) * G);
+export const roughTyre = (rc: ResolvedCorner): Tyre => tyreAt(rc.corner.tyre, ((rc.sprungKg + rc.unsprungKg) * G) as Newtons);
 
 /** The ride triangle of one run, with the words ISO 2631-1 gives its comfort. */
 export interface RoughResult extends RideResult {
@@ -196,24 +197,24 @@ export interface RoughSweep {
  */
 export function withZeta(lin: QuarterLinear, rcZeta: number, zeta: number): QuarterLinear {
   const s = zeta / rcZeta;
-  return { ...lin, c: lin.c * s, damper: { ...lin.damper, compression: lin.damper.compression * s, rebound: lin.damper.rebound * s } };
+  return { ...lin, c: (lin.c * s) as NewtonSecondsPerMetre, damper: { ...lin.damper, compression: (lin.damper.compression * s) as NewtonSecondsPerMetre, rebound: (lin.damper.rebound * s) as NewtonSecondsPerMetre } };
 }
 
 /** Minimum of samples y over x by the parabola through the lowest grid point and its neighbours. */
 function argMin(x: readonly number[], y: Float64Array): number {
   let k = 0;
-  for (let i = 1; i < y.length; i++) if (y[i] < y[k]) k = i;
-  if (k === 0 || k === y.length - 1) return x[k];
-  const [a, b, c] = [y[k - 1], y[k], y[k + 1]];
+  for (let i = 1; i < y.length; i++) if (y[i]! < y[k]!) k = i;
+  if (k === 0 || k === y.length - 1) return x[k]!;
+  const [a, b, c] = [y[k - 1]!, y[k]!, y[k + 1]!];
   const den = a - 2 * b + c;
-  const h = x[k + 1] - x[k];
-  return den > 0 ? x[k] + (h * (a - c)) / (2 * den) : x[k];
+  const h = x[k + 1]! - x[k]!;
+  return den > 0 ? x[k]! + (h * (a - c)) / (2 * den) : x[k]!;
 }
 
 export function roughSweep(rc: ResolvedCorner, raw: RoughScene): RoughSweep {
   const scene = clampRough(raw);
   const lin = lineariseQuarter(rc);
-  const road = { roadClass: scene.roadClass, speedMs: scene.speedKmh / 3.6 };
+  const road = { roadClass: scene.roadClass, speedMs: MetresPerS(scene.speedKmh / 3.6) };
   const opts = { patchM: rc.tyre.patchM, tyre: roughTyre(rc) };
   const n = SWEEP_ZETAS.length;
   const comfortAw = new Float64Array(n);

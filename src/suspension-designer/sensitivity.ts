@@ -5,7 +5,7 @@
 // every control takes a fraction of a second (tests: under 150 ms).
 
 import { t } from '../i18n/t.ts';
-import { G } from '../suspension/forces.ts';
+import { DEG_PER_RAD, G } from '../shared/units.ts';
 import { evaluateChassis, type ChassisPerformance } from '../suspension/evaluate-chassis.ts';
 import { evaluateSteering, type SteeringPerformance } from '../suspension/evaluate-steering.ts';
 import {
@@ -18,8 +18,6 @@ import { controlsFor, axleControl, type ChassisControl } from './controls.ts';
 import { editChassis } from './edit.ts';
 import { autoShown, springRateNm, chassisToSpec } from './to-spec.ts';
 import { withDesignOnlyGeometry } from './geometry.ts';
-
-const DEG = 180 / Math.PI;
 
 /** The steering's figures (P13-core). NaN ones (a drag link's bump steer on an independent axle) stay silent.
  *  @source suspension/evaluate-chassis */
@@ -34,12 +32,12 @@ export function steeringMetrics(s: SteeringPerformance): Metric[] {
     pct('turningCircle', t('Діаметр розвороту'), s.turningCircleM),
     val('ackermann', t('Частка Аккермана на упорі'), s.ackermann * 100, '%', 0, 20),
     val('noseLift', t('Підйом носа на упорі'), s.noseLiftM * 1000, t('мм'), 1, 2),
-    val('lockCamber', t('Розвал зовнішнього колеса на упорі'), s.outerCamberLock * DEG, '°', 1, 1),
+    val('lockCamber', t('Розвал зовнішнього колеса на упорі'), s.outerCamberLock * DEG_PER_RAD, '°', 1, 1),
     val('steerTorque', t('Зусилля на кермі на 0,3 g'), s.torqueNm, nm, 1, 1),
     val('parkingTorque', t('Зусилля на кермі на місці'), s.parkingTorqueNm, nm, 1, 2),
     val('splitMuTorque', t('Тягне кермо на гальмах на різному покритті'), s.splitMuTorqueNm, nm, 1, 1),
     val('spindleTug', t('Момент від тяги на плечі осі колеса'), s.spindleNm, nm, 0, 20),
-    val('axleSteer', t('Підрулювання моста на 50 мм ходу'), s.axleSteer * DEG, '°', 2, 0.5),
+    val('axleSteer', t('Підрулювання моста на 50 мм ходу'), s.axleSteer * DEG_PER_RAD, '°', 2, 0.5),
   ];
 }
 
@@ -61,30 +59,30 @@ export function chassisMetrics(perf: ChassisPerformance, steering: SteeringPerfo
     val('roughGrip', t('Зчеплення на поганій дорозі'), perf.roughGrip * 100, share, 1, 5),
     pct('roll', t('Крен'), perf.rollPerG),
     val('frontTransfer', t('Частка перенесення спереду'), perf.frontTransferShare * 100, share, 0, 10),
-    val('understeer', t('Недостатня поворотність'), perf.understeerPerG * DEG, t('°/g'), 2, 1),
+    val('understeer', t('Недостатня поворотність'), perf.understeerPerG * DEG_PER_RAD, t('°/g'), 2, 1),
     pct('skidpad', t('Межа на скідпеді'), perf.skidpadAcc / G),
     pct('braking', t('Гальмівний шлях 100–0 з ABS'), perf.brakingM),
     pct('lockup', t('Межа гальмування без ABS'), perf.lockAcc / G),
     pct('pitch', t('Тангаж на гальмах'), perf.pitchPerG),
     pct('rollover', t('Поріг перекидання'), perf.rolloverAcc / G),
-    val('outerCamberF', t('Розвал зовнішнього колеса на 0,8 g спереду'), f.outerCamberRoad * DEG, deg, 1, 1),
-    val('outerCamberR', t('Розвал зовнішнього колеса на 0,8 g ззаду'), r.outerCamberRoad * DEG, deg, 1, 1),
+    val('outerCamberF', t('Розвал зовнішнього колеса на 0,8 g спереду'), f.outerCamberRoad * DEG_PER_RAD, deg, 1, 1),
+    val('outerCamberR', t('Розвал зовнішнього колеса на 0,8 g ззаду'), r.outerCamberRoad * DEG_PER_RAD, deg, 1, 1),
     val('rollCentreF', t('Центр крену спереду'), f.rollCentreM * 1000, mm, 0, 50),
     val('rollCentreR', t('Центр крену ззаду'), r.rollCentreM * 1000, mm, 0, 50),
     val('rolledRollCentreF', t('Центр крену спереду на крені 3°'), f.rolledRollCentreM * 1000, mm, 0, 50),
     val('rolledRollCentreR', t('Центр крену ззаду на крені 3°'), r.rolledRollCentreM * 1000, mm, 0, 50),
-    val('bumpSteerF', t('Підрулювання на ходу спереду'), f.bumpSteer * DEG, t('°/м'), 1, 10),
-    val('bumpSteerR', t('Підрулювання на ходу ззаду'), r.bumpSteer * DEG, t('°/м'), 1, 10),
-    val('camberGainF', t('Набір розвалу спереду'), f.camberGain * DEG, t('°/м'), 1, 10),
-    val('camberGainR', t('Набір розвалу ззаду'), r.camberGain * DEG, t('°/м'), 1, 10),
+    val('bumpSteerF', t('Підрулювання на ходу спереду'), f.bumpSteer * DEG_PER_RAD, t('°/м'), 1, 10),
+    val('bumpSteerR', t('Підрулювання на ходу ззаду'), r.bumpSteer * DEG_PER_RAD, t('°/м'), 1, 10),
+    val('camberGainF', t('Набір розвалу спереду'), f.camberGain * DEG_PER_RAD, t('°/м'), 1, 10),
+    val('camberGainR', t('Набір розвалу ззаду'), r.camberGain * DEG_PER_RAD, t('°/м'), 1, 10),
     val('scrub', t('Плече обкатки'), f.scrubM * 1000, mm, 0, 20),
     val('trail', t('Винос'), f.trailM * 1000, mm, 0, 20),
-    val('kpi', t('Нахил осі повороту'), f.kpi * DEG, deg, 1, 5),
+    val('kpi', t('Нахил осі повороту'), f.kpi * DEG_PER_RAD, deg, 1, 5),
     // A rear corner on ball joints has the same axis, though nothing steers it: its caster, inclination and scrub are
     // controls of their own (NaN, and so silent, on every other rear axle).
     val('scrubR', t('Плече обкатки ззаду'), r.scrubM * 1000, mm, 0, 20),
     val('trailR', t('Винос ззаду'), r.trailM * 1000, mm, 0, 20),
-    val('kpiR', t('Нахил осі повороту ззаду'), r.kpi * DEG, deg, 1, 5),
+    val('kpiR', t('Нахил осі повороту ззаду'), r.kpi * DEG_PER_RAD, deg, 1, 5),
     val('antiDive', t('Анти-клювання'), perf.anti.braking[0], share, 0, 20),
     val('antiLift', t('Анти-підйом ззаду на гальмах'), perf.anti.braking[1], share, 0, 20),
     val('antiLiftDrive', t('Анти-підйом спереду під газом'), perf.anti.drive[0], share, 0, 20),
@@ -197,7 +195,7 @@ function pass(d: ChassisDesign): ControlEffects[] {
   for (const control of controlsFor(d)) {
     const attempt = controlTries(d, control)[0];
     if (!attempt) continue;
-    const after = chassisSnapshot(MODEL.edit(d, { [control.key]: attempt.value } as Partial<ChassisDesign>));
+    const after = chassisSnapshot(MODEL.edit(d, { [control.key]: attempt.value }));
     out.push({ key: control.key, value: attempt.value, label: attempt.label, effects: compareMetrics(before, after) });
   }
   return out;

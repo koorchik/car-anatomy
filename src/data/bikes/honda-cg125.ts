@@ -9,16 +9,18 @@
 // the rider, the drag area of an upright rider, the rolling resistance, the wheels' inertia, the cush rubbers, the
 // brake, the size of the clutch plates and the primary drive's damping.
 
-import { wetClutch, type BikeRecord } from '../../drivetrain/bike.ts';
+import { defineBike } from '../../drivetrain/define-record.ts';
+import { wetClutch } from '../../drivetrain/bike.ts';
 import { statedOf } from '../../shared/stated.ts';
+import { KGF_N, Millimetres, NewtonMetres } from '../../shared/units.ts';
 import { STATED } from '../stated/bikes.ts';
 
 /** What the clutch holds: 7.6 kgf·m, Hartford's «torque rating», N·m. Twice the engine's peak through the primary drive. */
-const CLUTCH_HOLD_NM = 7.6 * 9.80665;
+const CLUTCH_HOLD_NM = 7.6 * KGF_N;
 /** Five friction plates, four plain ones between them, the centre and the pressure plate: ten faces. */
 const CLUTCH_FACES = 10;
 
-export const HONDA_CG125: BikeRecord = {
+export const HONDA_CG125 = defineBike({
   id: 'honda-cg125',
   name: 'Honda CG125',
   years: '1976–2008',
@@ -34,9 +36,9 @@ export const HONDA_CG125: BikeRecord = {
   wheelInertia: { front: 0.25, rear: 0.35 },
   cushNmPerRad: 2500,
   brakeNm: 450,
-  clutch: wetClutch(CLUTCH_HOLD_NM, CLUTCH_FACES, 40, 55),
+  clutch: wetClutch(NewtonMetres(CLUTCH_HOLD_NM), CLUTCH_FACES, Millimetres(40), Millimetres(55)),
   primaryNmPerRad: 600,
   basketInertia: 0.003,
   published: { vmaxKmh: 105, powerHp: 10.5 },
   ...statedOf(STATED, 'honda-cg125'),
-};
+});

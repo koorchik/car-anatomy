@@ -7,6 +7,7 @@ import type { CarDrive } from '../../../drivetrain/car-model.ts';
 import { cardanRatio, unevenness } from '../../../drivetrain/cardan.ts';
 import { HELICAL_TBR_ESTIMATE } from '../../../drivetrain/final-drive.ts';
 import { benchPose, propshaftPose, type PropshaftLayout } from '../../../drivetrain/propshaft-pose.ts';
+import { type Metres, type NewtonMetres, RAD_PER_DEG, Radians, RPM_PER_RAD_S } from '../../../shared/units.ts';
 import { longitudinalSpec } from '../../../vehicle/longitudinal.ts';
 import { CLUTCH_CLOSE_S, DIFF_DEVICES, deviceDef, HILL_HOLD_S, limitGrade, type DiffDevice, type DiffRig, type LimitGrade, type RigReadings, type WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
@@ -14,8 +15,6 @@ import { t } from '../../../i18n/t.ts';
 import type { BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-const RPM = 30 / Math.PI;
-const DEG = Math.PI / 180;
 
 /** The turn of demonstration 6, m (gearbox plan). */
 export const DEMO_TURN_M = 10;
@@ -36,11 +35,11 @@ export type DemoScene =
 
 /** Puts a step's axle scene on the rig and lets the car go from rest. */
 export function applyAxleScene(rig: DiffRig, scene: Extract<DemoScene, { kind: 'axle' }>): void {
-  rig.setDevice(scene.device, scene.preloadNm);
+  rig.setDevice(scene.device, scene.preloadNm as NewtonMetres | undefined);
   rig.setGround(0, scene.grounds[0]);
   rig.setGround(1, scene.grounds[1]);
   rig.setGrade(scene.grade);
-  rig.setTurn(scene.turn);
+  rig.setTurn(scene.turn as Metres | null);
   rig.restart();
   rig.go(true);
 }
@@ -97,7 +96,7 @@ export function demoFacts(cd: CarDrive, layout: PropshaftLayout): DiffDemoFacts 
 }
 
 const pct = (grade: number): string => num(100 * grade, 1);
-const sideRpm = (r: RigReadings, i: 0 | 1): number => r.omega[i] * RPM;
+const sideRpm = (r: RigReadings, i: 0 | 1): number => r.omega[i] * RPM_PER_RAD_S;
 
 /** Demonstration 6: the differential in a turn, one wheel on ice, on the limit grade, the helical device, a wheel in the air, the locked axle in a turn. */
 export function differentialDemo(f: DiffDemoFacts): DemoStep[] {
@@ -115,7 +114,7 @@ export function differentialDemo(f: DiffDemoFacts): DemoStep[] {
         return t('Ліве {l} об/хв, праве {r} об/хв, корпус {c} об/хв — їхнє середнє. Центри коліс ідуть на {dv} м/с різно: v·w/R = {v} · {w} / {R}.', {
           l: num(sideRpm(rig, 0)),
           r: num(sideRpm(rig, 1)),
-          c: num(rig.caseOmega * RPM),
+          c: num(rig.caseOmega * RPM_PER_RAD_S),
           dv: num(dv, 2),
           v: num(rig.v, 2),
           w: num(f.trackM, 3),
@@ -138,7 +137,7 @@ export function differentialDemo(f: DiffDemoFacts): DemoStep[] {
           m: num(f.meqKg),
           calc: num(formula, 2),
           l: num(sideRpm(rig, 0)),
-          c: num(rig.caseOmega * RPM),
+          c: num(rig.caseOmega * RPM_PER_RAD_S),
           r: num(sideRpm(rig, 1)),
         });
       },
@@ -254,13 +253,13 @@ function airStep(f: DiffDemoFacts): DemoStep {
 
 /** Demonstration 17: one joint, two in phase, two at 90°, a CV joint, the real E30 propshaft. */
 export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
-  const beta = 30 * DEG;
+  const beta = 30 * RAD_PER_DEG;
   const swing = { beta: Number.NaN, one: 0, two: 0 };
   const range = (b: number): string => t('від {lo} до {hi}', { lo: num(Math.cos(b), 3), hi: num(1 / Math.cos(b), 3) });
   const ratioNow = (view: DemoView): string => {
     const b = view.bench;
     if (!b) return '';
-    return t('Зараз ω₂/ω₁ = {r}; за оберт {range}.', { r: num(cardanRatio(b.theta, b.beta), 3), range: range(b.beta) });
+    return t('Зараз ω₂/ω₁ = {r}; за оберт {range}.', { r: num(cardanRatio(Radians(b.theta), Radians(b.beta)), 3), range: range(b.beta) });
   };
   return [
     {
@@ -288,8 +287,8 @@ export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
         // Both from the joints' kinematics the bench is drawn by, once per bend.
         if (swing.beta !== b.beta) {
           swing.beta = b.beta;
-          swing.one = unevenness((th) => benchPose(b.beta, 1, 0, th).speeds[1]!, 360);
-          swing.two = unevenness((th) => benchPose(b.beta, 2, Math.PI / 2, th).speeds[2]!, 360);
+          swing.one = unevenness((th) => benchPose(Radians(b.beta), 1, Radians(0), th).speeds[1]!, 360);
+          swing.two = unevenness((th) => benchPose(Radians(b.beta), 2, Radians(Math.PI / 2), th).speeds[2]!, 360);
         }
         return t('Розмах одного шарніра {one}, двох під 90° — {two}.', { one: num(swing.one, 3), two: num(swing.two, 3) });
       },
@@ -304,8 +303,8 @@ export function cardanDemo(f: DiffDemoFacts): DemoStep[] {
     {
       title: t('Справжній кардан M3 E30'),
       text: t('Еластична муфта на коробці, проміжна опора, два карданні шарніри: за кресленнями з цієї сцени (розташування — оцінка) кути {a}° і {b}°, вилки в одній площині. Задня труба крутиться нерівномірно на ±{swing} %, а фланець моста — рівно.', {
-        a: num(f.propAngles[0] / DEG, 1),
-        b: num(f.propAngles[1] / DEG, 1),
+        a: num(f.propAngles[0] / RAD_PER_DEG, 1),
+        b: num(f.propAngles[1] / RAD_PER_DEG, 1),
         swing: num((100 * f.propSwing) / 2, 2),
       }),
       scene: { kind: 'axle', device: 'plate', grounds: ['dry', 'dry'], grade: 0, turn: null },

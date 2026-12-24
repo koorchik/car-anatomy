@@ -4,7 +4,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const GEARBOX_PARTS: Record<string, PartInfo> = {
+export const GEARBOX_PARTS = {
   'gbx-input': {
     name: t('Первинний вал'),
     text: t('Виходить із картера зчеплення й крутиться разом із диском зчеплення. Його шестерня постійно зачеплена з проміжним валом, а на прямій передачі муфта з’єднує його з вторинним валом напряму.'),
@@ -125,4 +125,4 @@ export const GEARBOX_PARTS: Record<string, PartInfo> = {
     name: t('Внутрішній ШРУС'),
     text: t('Шарнір рівних кутових швидкостей на внутрішньому кінці піввісі. Дає піввісі змінювати кут і довжину, коли колесо ходить угору й униз, і передає обертання рівно, без ривків.'),
   },
-};
+} satisfies Record<string, PartInfo>;

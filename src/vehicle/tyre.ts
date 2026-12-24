@@ -19,37 +19,40 @@
 // book: μy changes with camber as (1 − PDY3·γ²), so the Sedan file's negative PDY3 raises it (Chrono writes
 // 1 + PDY3·γ²), and the combined trail uses sign(α_t) (Chrono writes sign(κ)). Chrono's clamp of B·x at ±π/2 is not used: it bends the curve past the peak.
 
+import {
+  type FrictionCoefficient, G, type Metres, MetresPerS, type NewtonMetres, type Newtons, type NewtonSecondsPerMetre, type NewtonsPerRad, type Radians,
+  Seconds, type SlipRatio, type WheelRadPerS,
+} from '../shared/units.ts';
 import { drivingMassKg, type CarBody } from './car.ts';
-import { G } from './constants.ts';
 import { MF_185_80R14, PEAK_OVER_MU, TYRE_MU, TYRE_SETS, type MfSet } from './tyre-data.ts';
 import type { TyreId } from './vehicle.ts';
 
 export type TyreSide = 'left' | 'right';
 
 /** Inclination γ of a car wheel from its camber (ISO 8855: positive when the top leans away from the car). */
-export const inclinationOf = (side: TyreSide, camber: number): number => (side === 'left' ? -camber : camber);
+export const inclinationOf = (side: TyreSide, camber: Radians): Radians => (side === 'left' ? -camber : camber) as Radians;
 
 /** What one evaluation of the Magic Formula gives. Forces in N, moment in N·m. */
 export interface MfForces {
-  fx: number;
-  fy: number;
-  mz: number;
+  fx: Newtons;
+  fy: Newtons;
+  mz: NewtonMetres;
   /** Pure-slip forces at the same slips, and their peaks D at this load, camber and surface. */
-  fx0: number;
-  fy0: number;
-  dx: number;
-  dy: number;
+  fx0: Newtons;
+  fy0: Newtons;
+  dx: Newtons;
+  dy: Newtons;
   /** Slip stiffness along, N per unit κ, and across, N/rad (negative: the force opposes α). */
-  kx: number;
-  ky: number;
+  kx: Newtons;
+  ky: NewtonsPerRad;
   /** ∂Fx/∂κ of the pure longitudinal curve times the combined weight G_xα: the slope for a linear-implicit step. */
-  dFxdKappa: number;
+  dFxdKappa: Newtons;
   /** Lateral curvature E_y as the equations give it, and after the clamp to 1. */
   eyRaw: number;
   ey: number;
 }
 
-export const newMfForces = (): MfForces => ({ fx: 0, fy: 0, mz: 0, fx0: 0, fy0: 0, dx: 0, dy: 0, kx: 0, ky: 0, dFxdKappa: 0, eyRaw: 0, ey: 0 });
+export const newMfForces = (): MfForces => ({ fx: 0 as Newtons, fy: 0 as Newtons, mz: 0 as NewtonMetres, fx0: 0 as Newtons, fy0: 0 as Newtons, dx: 0 as Newtons, dy: 0 as Newtons, kx: 0 as Newtons, ky: 0 as NewtonsPerRad, dFxdKappa: 0 as Newtons, eyRaw: 0, ey: 0 });
 
 /** Below this share of the dry friction the surface counts as none: the formula needs D > 0. @source tyres/numerics */
 export const MU_MIN = 1e-3;
@@ -75,9 +78,10 @@ const weight = (b: number, c: number, e: number, x: number): number => {
  * rolling tyre, fading to 0 at standstill (lowSpeedShare), where a tyre with no deflection makes no force. Writes `o`.
  * @source tyres/magic-formula
  */
-export function mfEval(p: MfSet, kappa: number, alpha: number, gamma: number, fz: number, muScale: number, o: MfForces, rolling = 1): void {
+export function mfEval(p: MfSet, kappa: SlipRatio, alpha: Radians, gamma: Radians, fz: Newtons, muScale: number, o: MfForces, rolling = 1): void {
   if (!(fz > 0)) {
-    o.fx = o.fy = o.mz = o.fx0 = o.fy0 = o.dx = o.dy = o.kx = o.ky = o.dFxdKappa = o.eyRaw = o.ey = 0;
+    // Nothing is nothing in every unit.
+    o.fx = o.fy = o.mz = o.fx0 = o.fy0 = o.dx = o.dy = o.kx = o.ky = o.dFxdKappa = o.eyRaw = o.ey = 0 as never;
     return;
   }
   const mu = Math.max(MU_MIN, muScale);
@@ -156,30 +160,30 @@ export function mfEval(p: MfSet, kappa: number, alpha: number, gamma: number, fz
   const mzr = dr * Math.cos(Math.atan(br * arEq)) * cosA * rolling;
   const arm = (p.SSZ1 + (p.SSZ2 * fy) / fz0 + (p.SSZ3 + p.SSZ4 * dfz) * gamma) * r0;
 
-  o.fx = fx;
-  o.fy = fy;
-  o.mz = -trail * (fy - svyk) + mzr + arm * fx;
-  o.fx0 = fx0;
-  o.fy0 = fy0;
-  o.dx = dx;
-  o.dy = dy;
-  o.kx = kxk;
-  o.ky = ky;
-  o.dFxdKappa = gxa * dFx0;
+  o.fx = fx as Newtons;
+  o.fy = fy as Newtons;
+  o.mz = (-trail * (fy - svyk) + mzr + arm * fx) as NewtonMetres;
+  o.fx0 = fx0 as Newtons;
+  o.fy0 = fy0 as Newtons;
+  o.dx = dx as Newtons;
+  o.dy = dy as Newtons;
+  o.kx = kxk as Newtons;
+  o.ky = ky as NewtonsPerRad;
+  o.dFxdKappa = (gxa * dFx0) as Newtons;
   o.eyRaw = eyRaw;
   o.ey = ey;
 }
 
 /** The tyre on either side of the car (see the mirror rule at the top of the file). */
-export function mfForces(p: MfSet, side: TyreSide, kappa: number, alpha: number, gamma: number, fz: number, muScale: number, o: MfForces, rolling = 1): void {
+export function mfForces(p: MfSet, side: TyreSide, kappa: SlipRatio, alpha: Radians, gamma: Radians, fz: Newtons, muScale: number, o: MfForces, rolling = 1): void {
   if (side === 'left') {
     mfEval(p, kappa, alpha, gamma, fz, muScale, o, rolling);
     return;
   }
-  mfEval(p, kappa, -alpha, -gamma, fz, muScale, o, rolling);
-  o.fy = -o.fy;
-  o.fy0 = -o.fy0;
-  o.mz = -o.mz;
+  mfEval(p, kappa, -alpha as Radians, -gamma as Radians, fz, muScale, o, rolling);
+  o.fy = -o.fy as Newtons;
+  o.fy0 = -o.fy0 as Newtons;
+  o.mz = -o.mz as NewtonMetres;
 }
 
 /**
@@ -188,12 +192,13 @@ export function mfForces(p: MfSet, side: TyreSide, kappa: number, alpha: number,
  * friction of an overloaded small tyre to nothing, and a wheel would hold less the harder it is pressed. So the friction
  * and the slip stiffness of such a tyre stop changing and its force goes on growing with the load [our choice].
  */
-export const loadChange = (p: MfSet, fz: number): number => (Math.min(fz, p.FZMAX) - p.LFZO * p.FNOMIN) / (p.LFZO * p.FNOMIN);
+export const loadChange = (p: MfSet, fz: Newtons): number => (Math.min(fz, p.FZMAX) - p.LFZO * p.FNOMIN) / (p.LFZO * p.FNOMIN);
 
-/** Peak side force D_y, N: the grip available across at this load (friction circles, the lap). */
-export function lateralPeakN(p: MfSet, fz: number, gamma = 0, muScale = 1): number {
-  if (!(fz > 0)) return 0;
-  return (p.PDY1 + p.PDY2 * loadChange(p, fz)) * (1 - p.PDY3 * gamma * gamma) * p.LMUY * Math.max(MU_MIN, muScale) * fz;
+/** Peak side force D_y, N: the grip available across at this load (friction circles, the lap). An upright wheel is a plain 0,
+ *  which is nothing in every unit; any other inclination γ is in radians. */
+export function lateralPeakN(p: MfSet, fz: Newtons, gamma: Radians | 0 = 0, muScale = 1): Newtons {
+  if (!(fz > 0)) return 0 as Newtons;
+  return ((p.PDY1 + p.PDY2 * loadChange(p, fz)) * (1 - p.PDY3 * gamma * gamma) * p.LMUY * Math.max(MU_MIN, muScale) * fz) as Newtons;
 }
 
 /**
@@ -202,30 +207,30 @@ export function lateralPeakN(p: MfSet, fz: number, gamma = 0, muScale = 1): numb
  * inclinationOf, on either side of the car (the mirror turns both signs). D_y alone is even in γ and cannot tell a tyre
  * that leans into the turn from one that leans out of it.
  */
-export function camberThrustN(p: MfSet, fz: number, gamma: number, muScale = 1): number {
-  if (!(fz > 0)) return 0;
-  return fz * (p.PVY3 + p.PVY4 * loadChange(p, fz)) * gamma * p.LMUY * Math.max(MU_MIN, muScale);
+export function camberThrustN(p: MfSet, fz: Newtons, gamma: Radians, muScale = 1): Newtons {
+  if (!(fz > 0)) return 0 as Newtons;
+  return (fz * (p.PVY3 + p.PVY4 * loadChange(p, fz)) * gamma * p.LMUY * Math.max(MU_MIN, muScale)) as Newtons;
 }
 
 /** Peak force along the road D_x, N. */
-export function longitudinalPeakN(p: MfSet, fz: number, gamma = 0, muScale = 1): number {
-  if (!(fz > 0)) return 0;
-  return (p.PDX1 + p.PDX2 * loadChange(p, fz)) * (1 - p.PDX3 * gamma * gamma) * p.LMUX * Math.max(MU_MIN, muScale) * fz;
+export function longitudinalPeakN(p: MfSet, fz: Newtons, gamma: Radians | 0 = 0, muScale = 1): Newtons {
+  if (!(fz > 0)) return 0 as Newtons;
+  return ((p.PDX1 + p.PDX2 * loadChange(p, fz)) * (1 - p.PDX3 * gamma * gamma) * p.LMUX * Math.max(MU_MIN, muScale) * fz) as Newtons;
 }
 
 /** Shortest relaxation length, m: keeps κ' = u/σ finite as the load goes to zero. @source tyres/numerics */
 const SIGMA_MIN_M = 0.01;
 
 /** Longitudinal relaxation length σ_κ, m (PAC2002: PTX1-3). */
-export function sigmaKappa(p: MfSet, fz: number): number {
+export function sigmaKappa(p: MfSet, fz: Newtons): Metres {
   const dfz = loadChange(p, fz);
-  return Math.max(SIGMA_MIN_M, (fz * (p.PTX1 + p.PTX2 * dfz) * Math.exp(-p.PTX3 * dfz) * p.UNLOADED_RADIUS) / (p.LFZO * p.FNOMIN));
+  return Math.max(SIGMA_MIN_M, (fz * (p.PTX1 + p.PTX2 * dfz) * Math.exp(-p.PTX3 * dfz) * p.UNLOADED_RADIUS) / (p.LFZO * p.FNOMIN)) as Metres;
 }
 
 /** Lateral relaxation length σ_α, m (PAC2002: PTY1, PTY2). */
-export function sigmaAlpha(p: MfSet, fz: number, gamma = 0): number {
+export function sigmaAlpha(p: MfSet, fz: Newtons, gamma: Radians | 0 = 0): Metres {
   const fz0 = p.LFZO * p.FNOMIN;
-  return Math.max(SIGMA_MIN_M, p.PTY1 * Math.sin(2 * Math.atan(fz / (p.PTY2 * fz0))) * (1 - p.PKY3 * Math.abs(gamma)) * p.UNLOADED_RADIUS * p.LFZO);
+  return Math.max(SIGMA_MIN_M, p.PTY1 * Math.sin(2 * Math.atan(fz / (p.PTY2 * fz0))) * (1 - p.PKY3 * Math.abs(gamma)) * p.UNLOADED_RADIUS * p.LFZO) as Metres;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -236,8 +241,8 @@ export interface Tyre {
   id: TyreId;
   set: MfSet;
   /** The load the set is centred on, N, and the peak friction it has there on a dry road at zero camber. */
-  wheelLoadN: number;
-  mu: number;
+  wheelLoadN: Newtons;
+  mu: FrictionCoefficient;
   /** The set the tyre brakes on, where it is not the one it drives on (car-tyre.ts, onChassis): the two differ in the peak along only. */
   braking?: MfSet;
 }
@@ -247,8 +252,8 @@ export const brakingSet = (t: Tyre): MfSet => t.braking ?? t.set;
 
 /** Slip angle (as tan) and longitudinal slip at which a set saturates, D/K at its nominal load and zero camber: the scale
  *  of the combined-slip weights, for whoever changes a set's peaks or stiffness (src/tyres/size.ts). */
-export const saturationAlpha = (p: MfSet): number => (p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)));
-export const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
+export const saturationAlpha = (p: MfSet): Radians => ((p.PDY1 * p.LMUY) / Math.abs(p.PKY1 * Math.sin(2 * Math.atan(1 / p.PKY2)))) as Radians;
+export const saturationKappa = (p: MfSet): SlipRatio => ((p.PDX1 * p.LMUX) / p.PKX1) as SlipRatio;
 
 /**
  * Tyre `id` fitted to a wheel load: LFZO·FNOMIN becomes the load, the end of the range moves with it, and LMUY and LMUX
@@ -266,7 +271,7 @@ export const saturationKappa = (p: MfSet): number => (p.PDX1 * p.LMUX) / p.PKX1;
  * `muAlong` gives the peak along the road a value of its own (the lap's tyre, src/suspension/lap.ts); `mu` is then the
  * peak across.
  */
-export function tyreAt(id: TyreId, wheelLoadN: number, mu: number = TYRE_MU[id], muAlong: number = mu): Tyre {
+export function tyreAt(id: TyreId, wheelLoadN: Newtons, mu: FrictionCoefficient = TYRE_MU[id], muAlong: FrictionCoefficient = mu): Tyre {
   if (!(wheelLoadN > 0)) throw new Error(`Wheel load must be positive: ${wheelLoadN}`);
   const base = TYRE_SETS[id];
   const fitted: MfSet = { ...base, LFZO: wheelLoadN / base.FNOMIN, FZMAX: (base.FZMAX * wheelLoadN) / (base.LFZO * base.FNOMIN), LMUX: muAlong / base.PDX1, LMUY: mu / base.PDY1 };
@@ -279,14 +284,14 @@ export function tyreAt(id: TyreId, wheelLoadN: number, mu: number = TYRE_MU[id],
 }
 
 /** Mean static load on one wheel of a car, N: the mass every derived model carries (drivingMassKg), over four wheels. */
-export const staticWheelLoadN = (car: CarBody): number => (drivingMassKg(car) * G) / 4;
+export const staticWheelLoadN = (car: CarBody): Newtons => ((drivingMassKg(car) * G) / 4) as Newtons;
 
 /**
  * A drivetrain's tyre at a wheel load: across the road its peak is the lap's μ, along it the peak the whole-chassis
  * models give it (PEAK_OVER_MU), so a car pulls away and stops on one tyre on every page. A measured tyre holds more
  * along the road than across it (BRAKING_OVER_CORNERING).
  */
-export const driveTyreAt = (id: TyreId, wheelLoadN: number): Tyre => tyreAt(id, wheelLoadN, TYRE_MU[id], TYRE_MU[id] * PEAK_OVER_MU[id].along);
+export const driveTyreAt = (id: TyreId, wheelLoadN: Newtons): Tyre => tyreAt(id, wheelLoadN, TYRE_MU[id], (TYRE_MU[id] * PEAK_OVER_MU[id].along) as FrictionCoefficient);
 
 /** The car's tyre as its drivetrain has it, or another choice on the same car. */
 export const tyreFor = (car: CarBody, id: TyreId = car.tyre.id): Tyre => driveTyreAt(id, staticWheelLoadN(car));
@@ -299,43 +304,43 @@ export const tyreFor = (car: CarBody, id: TyreId = car.tyre.id): Tyre => driveTy
 // slides the deflection cannot grow past what friction holds.
 
 export interface TyreState {
-  ux: number;
-  uy: number;
+  ux: Metres;
+  uy: Metres;
 }
 
-export const newTyreState = (): TyreState => ({ ux: 0, uy: 0 });
+export const newTyreState = (): TyreState => ({ ux: 0 as Metres, uy: 0 as Metres });
 
 /** What a tyre step gives a wheel and a chassis. */
 export interface TyreForces {
-  fx: number;
-  fy: number;
-  mz: number;
+  fx: Newtons;
+  fy: Newtons;
+  mz: NewtonMetres;
   /** Slopes of fx for a linear-implicit wheel and body step, N·s/rad and N·s/m. */
   dFxdOmega: number;
-  dFxdV: number;
+  dFxdV: NewtonSecondsPerMetre;
   /** The transient slips the forces were evaluated at. */
-  kappa: number;
-  alpha: number;
+  kappa: SlipRatio;
+  alpha: Radians;
   /** Peaks along and across at this load, camber and surface, N. */
-  dx: number;
-  dy: number;
+  dx: Newtons;
+  dy: Newtons;
 }
 
-export const newTyreForces = (): TyreForces => ({ fx: 0, fy: 0, mz: 0, dFxdOmega: 0, dFxdV: 0, kappa: 0, alpha: 0, dx: 0, dy: 0 });
+export const newTyreForces = (): TyreForces => ({ fx: 0 as Newtons, fy: 0 as Newtons, mz: 0 as NewtonMetres, dFxdOmega: 0, dFxdV: 0 as NewtonSecondsPerMetre, kappa: 0 as SlipRatio, alpha: 0 as Radians, dx: 0 as Newtons, dy: 0 as Newtons });
 
 /** Below this speed the deflection damper fades in, m/s (suspensions plan). @source tyres/low-speed */
-export const LOW_SPEED_MS = 3;
+export const LOW_SPEED_MS = MetresPerS(3);
 /**
  * The damper as a share of the carcass stiffness, s: c = K/σ · 0.05. Chrono's bristle model at low speed uses
  * 100 kN/m and 5000 N·s/m, the same ratio. It damps the wheel on its tyre (about 17 Hz) well and the car on its tyres
  * (about 3 Hz) at ζ ≈ 0.3 (our estimate). @source tyres/low-speed
  */
-export const LOW_SPEED_DAMPING_S = 0.05;
+export const LOW_SPEED_DAMPING_S = Seconds(0.05);
 /** VXLOW of both files, m/s: below it the zero-slip shifts fade out, and it bounds the slip of a tyre sliding at standstill. */
 const VXLOW_MS = 1;
 
 /** Share of the zero-slip shifts at wheel speed |vx|: MF's low-speed weight 1 − ½(1 + cos(π·|vx|/VXLOW)). */
-export const lowSpeedShare = (vx: number): number => {
+export const lowSpeedShare = (vx: MetresPerS): number => {
   const a = Math.abs(vx);
   return a >= VXLOW_MS ? 1 : 0.5 * (1 - Math.cos((Math.PI * a) / VXLOW_MS));
 };
@@ -354,11 +359,11 @@ const scratch = newMfForces();
  * `plough` is for a loose road (SURFACE_PLOUGH, surface.ts): the wedge of stones before a sliding wheel holds it with
  * plough·F_z times the share of the patch that slides, over the friction and past its peak.
  */
-export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, radiusM: number, vx: number, vy: number, fz: number, gamma: number, surfaceMu: number, dt: number, o: TyreForces, plough = 0): void {
+export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: WheelRadPerS, radiusM: Metres, vx: MetresPerS, vy: MetresPerS, fz: Newtons, gamma: Radians, surfaceMu: number, dt: Seconds, o: TyreForces, plough = 0): void {
   let p = t.set;
   if (!(fz > 0)) {
-    s.ux = s.uy = 0;
-    o.fx = o.fy = o.mz = o.dFxdOmega = o.dFxdV = o.kappa = o.alpha = o.dx = o.dy = 0;
+    s.ux = s.uy = 0 as Metres;
+    o.fx = o.fy = o.mz = o.dFxdOmega = o.dFxdV = o.kappa = o.alpha = o.dx = o.dy = 0 as never;
     return;
   }
   const sx = sigmaKappa(p, fz);
@@ -402,7 +407,7 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
 
   const kappa = ux / sx;
   const alpha = Math.atan(uy / sy);
-  mfForces(p, side, kappa, alpha, gamma, fz, mu, scratch, lowSpeedShare(vx));
+  mfForces(p, side, kappa as SlipRatio, alpha as Radians, gamma, fz, mu, scratch, lowSpeedShare(vx));
 
   // The carcass spring at standstill, inside the friction ellipse. Across it pushes against u_y on either side.
   let sxF = (kxk * ux) / sx;
@@ -432,24 +437,24 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
   // ∂fx/∂u_x, then through the implicit update to ω and to vx.
   const dFdu = cappedX || clampedX ? 0 : ((1 - w) * scratch.dFxdKappa + (ellipse > 1 ? 0 : w * kxk)) / sx + cx / dt;
   o.dFxdOmega = (dFdu * dt * radiusM) / ax;
-  o.dFxdV = (dFdu * (-dt - (ux * dt * sgn(vx)) / sx)) / ax;
-  s.ux = ux;
-  s.uy = uy;
-  o.fx = fx;
-  o.fy = fy;
+  o.dFxdV = ((dFdu * (-dt - (ux * dt * sgn(vx)) / sx)) / ax) as NewtonSecondsPerMetre;
+  s.ux = ux as Metres;
+  s.uy = uy as Metres;
+  o.fx = fx as Newtons;
+  o.fy = fy as Newtons;
   o.mz = scratch.mz;
-  o.kappa = kappa;
-  o.alpha = alpha;
+  o.kappa = kappa as SlipRatio;
+  o.alpha = alpha as Radians;
   o.dx = dxPeak;
   o.dy = dyPeak;
   if (plough === 0) return;
   // The slip share is |κ|, a locked wheel's 1; a wheel spinning past it digs no deeper.
   const slides = Math.abs(kappa) < 1;
-  o.fx = fx + plough * fz * (slides ? kappa : sgn(kappa));
+  o.fx = (fx + plough * fz * (slides ? kappa : sgn(kappa))) as Newtons;
   if (slides && !cappedX) {
     const dPdu = (plough * fz) / sx;
     o.dFxdOmega += (dPdu * dt * radiusM) / ax;
-    o.dFxdV += (dPdu * (-dt - (ux * dt * sgn(vx)) / sx)) / ax;
+    o.dFxdV = (o.dFxdV + (dPdu * (-dt - (ux * dt * sgn(vx)) / sx)) / ax) as NewtonSecondsPerMetre;
   }
 }
 
@@ -458,21 +463,21 @@ export function stepTyre(t: Tyre, side: TyreSide, s: TyreState, omega: number, r
 
 /** Longitudinal carcass deflection, m: the state that keeps the force finite at standstill. */
 export interface TyreLongState {
-  u: number;
+  u: Metres;
 }
 
 export interface TyreLongForce {
-  fx: number;
+  fx: Newtons;
   dFxdOmega: number;
-  dFxdV: number;
+  dFxdV: NewtonSecondsPerMetre;
 }
 
 /** What a wheel needs from a tyre along the road. */
 export interface LongitudinalTyre {
   /** Advances the deflection over dt and writes the force along the road with its slopes for a linear-implicit step. */
-  step(s: TyreLongState, wheelOmega: number, radiusM: number, vx: number, fz: number, surfaceMu: number, dt: number, out: TyreLongForce): void;
+  step(s: TyreLongState, wheelOmega: WheelRadPerS, radiusM: Metres, vx: MetresPerS, fz: Newtons, surfaceMu: number, dt: Seconds, out: TyreLongForce): void;
   /** Peak friction coefficient at this load on a dry road, for limits and diagnoses. */
-  peakMu(fz: number): number;
+  peakMu(fz: Newtons): FrictionCoefficient;
 }
 
 /** The same tyre seen along the road: the full step at zero slip angle and camber, so there is one tyre, not two. */
@@ -482,14 +487,14 @@ export function longitudinalOf(tyre: Tyre): LongitudinalTyre {
   return {
     step(s, wheelOmega, radiusM, vx, fz, surfaceMu, dt, out) {
       state.ux = s.u;
-      state.uy = 0;
-      stepTyre(tyre, 'left', state, wheelOmega, radiusM, vx, 0, fz, 0, surfaceMu, dt, forces);
+      state.uy = 0 as Metres;
+      stepTyre(tyre, 'left', state, wheelOmega, radiusM, vx, 0 as MetresPerS, fz, 0 as Radians, surfaceMu, dt, forces);
       s.u = state.ux;
       out.fx = forces.fx;
       out.dFxdOmega = forces.dFxdOmega;
       out.dFxdV = forces.dFxdV;
     },
-    peakMu: (fz) => (fz > 0 ? longitudinalPeakN(tyre.set, fz) / fz : 0),
+    peakMu: (fz) => (fz > 0 ? longitudinalPeakN(tyre.set, fz) / fz : 0) as FrictionCoefficient,
   };
 }
 
@@ -499,16 +504,16 @@ export function longitudinalOf(tyre: Tyre): LongitudinalTyre {
 // BRUSH_SLIP_STIFFNESS in tyre-data.ts.
 
 /** Force of a brush tyre of slip stiffness `c`, N per unit slip, and friction limit μ·F_z, N, at slip `s`. @source tyres/brush */
-export function brushForce(c: number, muFz: number, s: number): number {
-  if (!(muFz > 0)) return 0;
+export function brushForce(c: Newtons, muFz: Newtons, s: SlipRatio): Newtons {
+  if (!(muFz > 0)) return 0 as Newtons;
   const cs = c * s;
   const a = Math.abs(cs);
-  if (a >= 3 * muFz) return muFz * sgn(s);
-  return cs - (cs * a) / (3 * muFz) + (cs * cs * cs) / (27 * muFz * muFz);
+  if (a >= 3 * muFz) return (muFz * sgn(s)) as Newtons;
+  return (cs - (cs * a) / (3 * muFz) + (cs * cs * cs) / (27 * muFz * muFz)) as Newtons;
 }
 
 /** Share of the patch length still in adhesion (front part), 0..1: 1 − C·|s|/(3·μ·F_z). @source tyres/brush */
-export function brushAdhesionShare(c: number, muFz: number, s: number): number {
+export function brushAdhesionShare(c: Newtons, muFz: Newtons, s: SlipRatio): number {
   if (!(muFz > 0)) return 0;
   return Math.max(0, 1 - (c * Math.abs(s)) / (3 * muFz));
 }

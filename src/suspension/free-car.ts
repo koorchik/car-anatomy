@@ -53,9 +53,12 @@
 // No DOM, no allocation in a step (a road segment is computed into its slot when a wheel reaches it): the same code may
 // run in the worklet.
 
+import type { State } from '../shared/state.ts';
+import {
+  G, RAD_PER_DEG, type Metres, type MetresPerS, type NewtonMetres, type Newtons, type Radians, type Seconds, type WheelRadPerS,
+} from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
-import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
-import { G } from './forces.ts';
+import { ChassisSim } from './chassis-sim.ts';
 import { RoadBuffer, type WheelPaths } from './road.ts';
 import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
@@ -78,11 +81,9 @@ export interface Compliance {
   limitG: number;
 }
 
-const DEG = Math.PI / 180;
-
 /** The illustrative compliance of the header: 0.55°/kN in front, none at the rear, up to 0.4 g.
  *  @source suspension/compliance */
-export const COMPLIANCE_ILLUSTRATIVE: Compliance = Object.freeze({ steerPerN: [(0.55 * DEG) / 1000, 0] as const, limitG: 0.4 });
+export const COMPLIANCE_ILLUSTRATIVE: Compliance = Object.freeze({ steerPerN: [(0.55 * RAD_PER_DEG) / 1000, 0] as const, limitG: 0.4 });
 
 /** The linear limit's tyres: cornering stiffness of one tyre on each axle, N/rad, and the longitudinal slip stiffness,
  *  N per unit slip. */
@@ -260,8 +261,8 @@ export class FreeCar implements ChassisPort {
     this.yawAcc = 0;
     const c = this.chassis.corners;
     for (let i = 0; i < WHEELS; i++) {
-      this.states[i]!.ux = 0;
-      this.states[i]!.uy = 0;
+      this.states[i]!.ux = 0 as Metres;
+      this.states[i]!.uy = 0 as Metres;
       this.bus.omega[i] = (u - r * c[i]!.y) / this.rEff[i]!;
       this.bus.angle[i] = 0;
       this.bus.fx[i] = this.bus.fy[i] = this.bus.mz[i] = 0;
@@ -288,7 +289,7 @@ export class FreeCar implements ChassisPort {
       const k = this.chassis.corners[i]!.axle;
       const r = this.rEff[i]!;
       if (a >= 0) {
-        this.bus.driveNm[i] = this.drivenWheels > 0 ? (m * a * r * this.driveShare[k]!) / 2 : 0;
+        this.bus.driveNm[i] = this.drivenWheels > 0 ? (m * a * r * this.driveShare[k]) / 2 : 0;
         this.bus.brakeNm[i] = 0;
       } else {
         this.bus.driveNm[i] = 0;
@@ -310,7 +311,7 @@ export class FreeCar implements ChassisPort {
     if (cm) {
       const cap = cm.limitG * this.staticN[i]!;
       const fy = Math.max(-cap, Math.min(cap, this.bus.fy[i]!));
-      comp = (k === 0 ? -1 : 1) * cm.steerPerN[k]! * fy;
+      comp = (k === 0 ? -1 : 1) * cm.steerPerN[k] * fy;
     }
     this.complianceSteer[i] = comp;
     return driver + (c.side === 'left' ? -toe : toe) + comp;
@@ -357,14 +358,14 @@ export class FreeCar implements ChassisPort {
         const r = bus.rEff[i]!;
         bus.fx[i] = (on * lin.longitudinal * (bus.omega[i]! * r - bus.vx[i]!)) / vref;
         bus.dFxdOmega[i] = (on * lin.longitudinal * r) / vref;
-        bus.fy[i] = -on * lin.cornering[c[i]!.axle]! * (bus.vy[i]! / vref);
+        bus.fy[i] = -on * lin.cornering[c[i]!.axle] * (bus.vy[i]! / vref);
         bus.mz[i] = 0;
         this.alpha[i] = Math.atan2(bus.vy[i]!, vref);
         continue;
       }
       const side = c[i]!.side;
       const f = this.force;
-      stepTyre(this.heat ? this.heat.tyre(i) : this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f, this.plough[i]!);
+      stepTyre(this.heat ? this.heat.tyre(i) : this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]! as WheelRadPerS, bus.rEff[i]! as Metres, bus.vx[i]! as MetresPerS, bus.vy[i]! as MetresPerS, bus.fz[i]! as Newtons, inclinationOf(side, bus.camber[i]! as Radians), bus.surfaceMu[i]!, dt as Seconds, f, this.plough[i]);
       bus.fx[i] = f.fx;
       bus.fy[i] = f.fy;
       bus.mz[i] = f.mz;
@@ -385,7 +386,7 @@ export class FreeCar implements ChassisPort {
     const dir = u > 0 ? 1 : u < 0 ? -1 : 0;
     // Rolling resistance in the patches, shared by load along each wheel's heading; the drag on the body (as
     // wheel-forces.ts shares the road load).
-    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, u, 0) - aeroDragN(rl, u));
+    const rolling = dir === 0 ? 0 : -dir * (roadLoadN(rl, u as MetresPerS, 0 as Radians) - aeroDragN(rl, u as MetresPerS));
     let load = 0;
     for (let i = 0; i < WHEELS; i++) load += bus.fz[i]!;
     let sumX = 0;
@@ -426,9 +427,9 @@ export class FreeCar implements ChassisPort {
       sumY += FY;
       moment += k.x * FY - k.y * FX + (this.linear || !this.terms.aligning ? 0 : bus.mz[i]!);
     }
-    const drag = -dir * aeroDragN(rl, u);
-    o.dragN = drag;
-    o.propNm = o.axlePropNm[0]! + o.axlePropNm[1]!;
+    const drag = -dir * aeroDragN(rl, u as MetresPerS);
+    o.dragN = drag as Newtons;
+    o.propNm = (o.axlePropNm[0] + o.axlePropNm[1]) as NewtonMetres;
     this.ax = (sumX + drag) / m;
     this.ay = sumY / m;
     this.yawAcc = moment / ch.inertia.izz;
@@ -457,7 +458,7 @@ export class FreeCar implements ChassisPort {
     const bus = this.bus;
     this.preStep(bus);
     this.tyrePass(bus, dt);
-    stepWheels(bus, this.wheelInertia, dt);
+    stepWheels(bus, this.wheelInertia, dt as Seconds);
     this.postStep(bus, dt);
   }
 
@@ -467,37 +468,25 @@ export class FreeCar implements ChassisPort {
   }
 
   /** Planar state, the body's positions and velocities, the wheels' spin, the tyres' deflections and their heat. */
-  snapshotSize(): number {
-    return 7 + 2 * CHASSIS_DOF + 4 * WHEELS + (this.heat?.snapshotSize() ?? 0);
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    const s = [this.x, this.y, this.yaw, this.u, this.v, this.r, this.t];
-    for (let k = 0; k < 7; k++) out[offset + k] = s[k]!;
-    out.set(this.sim.pos, offset + 7);
-    out.set(this.sim.vel, offset + 7 + CHASSIS_DOF);
-    const w = offset + 7 + 2 * CHASSIS_DOF;
-    for (let i = 0; i < WHEELS; i++) {
-      out[w + i] = this.bus.omega[i]!;
-      out[w + WHEELS + i] = this.bus.angle[i]!;
-      out[w + 2 * WHEELS + i] = this.states[i]!.ux;
-      out[w + 3 * WHEELS + i] = this.states[i]!.uy;
+  carry(state: State): void {
+    this.x = state.num(this.x);
+    this.y = state.num(this.y);
+    this.yaw = state.num(this.yaw);
+    this.u = state.num(this.u);
+    this.v = state.num(this.v);
+    this.r = state.num(this.r);
+    this.t = state.num(this.t);
+    state.array(this.sim.pos);
+    state.array(this.sim.vel);
+    this.sim.rolledOver = state.flag(this.sim.rolledOver);
+    state.array(this.bus.omega);
+    state.array(this.bus.angle);
+    for (const tyre of this.states) {
+      tyre.ux = state.num(tyre.ux);
+      tyre.uy = state.num(tyre.uy);
     }
-    this.heat?.snapshot(out, w + 4 * WHEELS);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    [this.x, this.y, this.yaw, this.u, this.v, this.r, this.t] = Array.from(from.subarray(offset, offset + 7));
-    this.sim.pos.set(from.subarray(offset + 7, offset + 7 + CHASSIS_DOF));
-    this.sim.vel.set(from.subarray(offset + 7 + CHASSIS_DOF, offset + 7 + 2 * CHASSIS_DOF));
-    const w = offset + 7 + 2 * CHASSIS_DOF;
-    for (let i = 0; i < WHEELS; i++) {
-      this.bus.omega[i] = from[w + i]!;
-      this.bus.angle[i] = from[w + WHEELS + i]!;
-      this.states[i]!.ux = from[w + 2 * WHEELS + i]!;
-      this.states[i]!.uy = from[w + 3 * WHEELS + i]!;
-    }
-    this.heat?.restore(from, w + 4 * WHEELS);
+    this.heat?.carry(state);
+    if (!state.reading) return;
     this.readGround();
     this.sim.observe();
   }
@@ -521,8 +510,8 @@ export function bicycleModel(chassis: Chassis, tyres: LinearTyres, u: number): B
   const m = chassis.massKg;
   const iz = chassis.inertia.izz;
   const { a, b, wheelbaseM: L } = chassis;
-  const cf = 2 * tyres.cornering[0]!;
-  const cr = 2 * tyres.cornering[1]!;
+  const cf = 2 * tyres.cornering[0];
+  const cr = 2 * tyres.cornering[1];
   const wf = (m * G * b) / L;
   const wr = (m * G * a) / L;
   const gradient = wf / cf - wr / cr;

@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { VAPOUR_MAX } from '../../brakes/fluid.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import { arrowHeadGeometry, Arrows, arrowShaftGeometry, inert, outOfFrame, overlayMaterial } from '../arrows.ts';
 import { BRAKE_GAS, FLUID, HEAT_WAY, OVERLAY_WHITE } from '../palette.ts';
 import type { CornerLayout } from './layout.ts';
@@ -54,7 +55,6 @@ export interface FlowPlaces {
 
 /** A point at a radius and an angle of the brakes' frame: 0 forwards, a quarter turn up. */
 const round = (x: number, r: number, a: number): [number, number, number] => [x, r * Math.sin(a), r * Math.cos(a)];
-const DEG = Math.PI / 180;
 
 /** The places of a disc brake. The calliper stands behind, so what leaves the disc does it in front of it and above. */
 export function discPlaces(l: CornerLayout, vented: boolean, floating: boolean): FlowPlaces {
@@ -62,14 +62,14 @@ export function discPlaces(l: CornerLayout, vented: boolean, floating: boolean):
   const middle = (ringIn + ringOut) / 2;
   const mean = (outerR + innerR) / 2;
   const mouths: Mouth[] = [];
-  if (vented) for (const a of [62, 20, -24]) mouths.push({ way: 'vanes', at: round(middle, outerR + 0.06, a * DEG), to: round(0, 0.75, a * DEG) });
-  for (const a of [44, -4]) mouths.push({ way: 'air', at: round(ringOut + 0.05, mean, a * DEG), to: [0.75, 0, 0] });
+  if (vented) for (const a of [62, 20, -24]) mouths.push({ way: 'vanes', at: round(middle, outerR + 0.06, a * RAD_PER_DEG), to: round(0, 0.75, a * RAD_PER_DEG) });
+  for (const a of [44, -4]) mouths.push({ way: 'air', at: round(ringOut + 0.05, mean, a * RAD_PER_DEG), to: [0.75, 0, 0] });
   for (const a of [18, -40]) {
-    const [, y, z] = round(0, 0.5, a * DEG);
-    mouths.push({ way: 'light', at: round(ringOut + 0.05, mean, a * DEG), to: [0.5, y, z] });
+    const [, y, z] = round(0, 0.5, a * RAD_PER_DEG);
+    mouths.push({ way: 'light', at: round(ringOut + 0.05, mean, a * RAD_PER_DEG), to: [0.5, y, z] });
   }
   // Down the hat in the open quarter, where the cut shows it.
-  mouths.push({ way: 'hub', at: round(l.hubFace + 0.02, l.hatOuterR, 118 * DEG), to: round(0, -(l.hatOuterR - 0.32), 118 * DEG) });
+  mouths.push({ way: 'hub', at: round(l.hubFace + 0.02, l.hatOuterR, 118 * RAD_PER_DEG), to: round(0, -(l.hatOuterR - 0.32), 118 * RAD_PER_DEG) });
   // From the pad through its piston, and on into the fluid behind that. Outwards on a fixed calliper, where the camera is.
   const s = sidePlanes(l, floating ? -1 : 1);
   const [, py, pz] = round(0, l.pistonAt, l.cutAt);
@@ -90,10 +90,10 @@ export function drumPlaces(model: DrumBrakeModel): FlowPlaces {
   const half = bodyHalf * 10;
   const bore = ((model.layout.setup.cylinderM ?? 0.018) * 10) / 2;
   const mouths: Mouth[] = [];
-  for (const a of [58, 20, -20]) mouths.push({ way: 'air', at: round(0, wall, a * DEG), to: round(0, 0.75, a * DEG) });
-  for (const a of [40, 0]) mouths.push({ way: 'light', at: round(0, wall, a * DEG), to: round(0, 0.75, a * DEG) });
-  mouths.push({ way: 'hub', at: round(0.42 * k, shoes.radiusM * 10, 150 * DEG), to: round(0, -(shoes.radiusM * 10 - 0.42 * k), 150 * DEG) });
-  mouths.push({ way: 'pads', at: round(0.2, shoes.radiusM * 10, 12 * DEG), to: round(0, -0.55 * k, 12 * DEG) });
+  for (const a of [58, 20, -20]) mouths.push({ way: 'air', at: round(0, wall, a * RAD_PER_DEG), to: round(0, 0.75, a * RAD_PER_DEG) });
+  for (const a of [40, 0]) mouths.push({ way: 'light', at: round(0, wall, a * RAD_PER_DEG), to: round(0, 0.75, a * RAD_PER_DEG) });
+  mouths.push({ way: 'hub', at: round(0.42 * k, shoes.radiusM * 10, 150 * RAD_PER_DEG), to: round(0, -(shoes.radiusM * 10 - 0.42 * k), 150 * RAD_PER_DEG) });
+  mouths.push({ way: 'pads', at: round(0.2, shoes.radiusM * 10, 12 * RAD_PER_DEG), to: round(0, -0.55 * k, 12 * RAD_PER_DEG) });
   mouths.push({ way: 'fluid', at: [0.35, y - 0.6 * k, half * 0.4], to: [0, 0.6 * k - bore, 0] });
   return { mouths, channel: null, pots: [{ at: [0, y, 0], half: [bore * 0.7, bore * 0.7, half * 0.8] }] };
 }

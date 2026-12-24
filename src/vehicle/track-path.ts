@@ -5,6 +5,7 @@
 // path has forgotten it (a restored copy, a new drive).
 // No DOM, nothing allocated per step.
 
+import { Metres, Radians } from '../shared/units.ts';
 import type { Path, PathPoint } from '../suspension/driver.ts';
 import type { Track } from './track.ts';
 
@@ -13,8 +14,8 @@ export interface TrackPathSpec {
   x: Float32Array;
   y: Float32Array;
   /** Lap length, m, and the samples' spacing, m. */
-  length: number;
-  ds: number;
+  length: Metres;
+  ds: Metres;
 }
 
 /** The path of a built track: its samples, shared rather than copied. */
@@ -26,7 +27,7 @@ export const trackPathSpec = (track: Track): TrackPathSpec => ({ x: track.x, y: 
  * once its side is past 6 m from the line].
  * @source vehicle/track-width
  */
-export const LAP_TRACK_WIDTH_M = 12;
+export const LAP_TRACK_WIDTH_M = Metres(12);
 
 /** Samples searched behind and ahead of the last one found. @source vehicle/numerics */
 const BEHIND = 30;
@@ -101,7 +102,7 @@ export class TrackPath implements Path {
     this.hint = -1;
   }
 
-  locate(x: number, y: number, out: PathPoint): PathPoint {
+  locate(x: Metres, y: Metres, out: PathPoint): PathPoint {
     // Far off the line but nearest inside the window, the car is still beside the stretch it was on: it stays there
     // rather than jumping to another stretch that passes closer, and the step does not go round the whole loop (on
     // the audio thread, each step for as long as the car is off).
@@ -111,7 +112,7 @@ export class TrackPath implements Path {
     return out;
   }
 
-  point(s: number, out: Float64Array): Float64Array {
+  point(s: Metres, out: Float64Array): Float64Array {
     const { x: X, y: Y, ds, length } = this.spec;
     const u = (((s % length) + length) % length) / ds;
     const i = Math.min(this.n - 1, Math.floor(u));
@@ -123,10 +124,10 @@ export class TrackPath implements Path {
   }
 
   /** The line's heading at distance s, rad (counter-clockwise from +x). */
-  heading(s: number): number {
+  heading(s: Metres): Radians {
     const { x: X, y: Y, ds, length } = this.spec;
     const i = Math.min(this.n - 1, Math.floor((((s % length) + length) % length) / ds));
     const j = this.wrap(i + 1);
-    return Math.atan2(Y[j]! - Y[i]!, X[j]! - X[i]!);
+    return Radians(Math.atan2(Y[j]! - Y[i]!, X[j]! - X[i]!));
   }
 }

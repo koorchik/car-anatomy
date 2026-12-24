@@ -18,6 +18,7 @@
 // checks it. The linear estimates take the ideal (unclipped) skyhook, its reaction on the wheel as in time, which a
 // semi-active damper only approaches: for MagneRide they are a bound from above.
 
+import type { Hertz, NewtonSecondsPerMetre } from '../shared/units.ts';
 import type { DamperKind } from './spec.ts';
 import type { QuarterLinear } from './evaluate.ts';
 import type { ResolvedCorner } from './setup.ts';
@@ -51,16 +52,16 @@ export function controlledLinear(lin: QuarterLinear, kind: DamperKind, scale = 1
     case 'passive':
       return lin;
     case 'adaptive':
-      return scale === 1 ? lin : { ...lin, c: lin.c * scale, damper: scaleDamper(lin.damper, scale) };
+      return scale === 1 ? lin : { ...lin, c: (lin.c * scale) as NewtonSecondsPerMetre, damper: scaleDamper(lin.damper, scale) };
     case 'magneride':
-      return { ...lin, c: lin.c * SEMI_ACTIVE_FLOOR, damper: scaleDamper(lin.damper, SEMI_ACTIVE_FLOOR), skyNsm: lin.c };
+      return { ...lin, c: (lin.c * SEMI_ACTIVE_FLOOR) as NewtonSecondsPerMetre, damper: scaleDamper(lin.damper, SEMI_ACTIVE_FLOOR), skyNsm: lin.c };
     case 'active':
-      return { ...lin, skyNsm: lin.c, skyHz: ACTIVE_BANDWIDTH_HZ };
+      return { ...lin, skyNsm: lin.c, skyHz: ACTIVE_BANDWIDTH_HZ as Hertz };
   }
 }
 
 function scaleDamper(d: QuarterLinear['damper'], k: number): QuarterLinear['damper'] {
-  return { ...d, compression: d.compression * k, rebound: d.rebound * k };
+  return { ...d, compression: (d.compression * k) as NewtonSecondsPerMetre, rebound: (d.rebound * k) as NewtonSecondsPerMetre };
 }
 
 /** What the controller needs of the corner: its passive damping at the wheel (small sine) and its wheel rate. */

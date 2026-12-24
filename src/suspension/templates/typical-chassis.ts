@@ -7,11 +7,12 @@
 // the generic car's of src/vehicle/constants.ts, the final drive and the drag's height estimates. Every number is an
 // estimate (docs/suspension-model.md).
 
+import { G, Hertz, Kilograms, Metres, mmToM, NewtonsPerMetre, type Millimetres } from '../../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisLongitudinal, ChassisSpec, SwayBarSpec, Vec3 } from '../spec.ts';
 import { Axle, newCornerSample } from '../kinematics.ts';
 import { TwistBeamAxle, newBeamSample } from '../beam-kinematics.ts';
 import { SolidAxle, newSolidSample } from '../solid-kinematics.ts';
-import { dampingFromZeta, G } from '../forces.ts';
+import { dampingFromZeta } from '../forces.ts';
 import { macphersonJtekt } from './macpherson.ts';
 import { doubleWishbone, wishboneDefaults } from './double-wishbone.ts';
 import { multilink, multilinkDefaults } from './multilink.ts';
@@ -22,7 +23,6 @@ import { add, scale, sub, unit } from '../vec.ts';
 import { tyreVertical, type TyreChoice } from '../../vehicle/tyre-data.ts';
 import { estimateInertia } from '../../vehicle/body-estimate.ts';
 import { brakeFrontShare } from '../../vehicle/brake-share.ts';
-import type { VehicleBody } from '../../vehicle/car.ts';
 import { coeffsFromDrag } from '../../vehicle/road-load.ts';
 import { GENERIC_CAR } from '../../vehicle/constants.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from '../wheel-forces.ts';
@@ -46,18 +46,18 @@ export const TYPICAL_FINAL_DRIVE = 3.5;
 
 export interface ChassisIntent {
   id: string;
-  massKg: number;
+  massKg: Kilograms;
   frontShare: number;
-  cgHeightM: number;
-  wheelbaseM: number;
+  cgHeightM: Metres;
+  wheelbaseM: Metres;
   front: AxleSpec<AnyAxleLinkage>;
   rear: AxleSpec<AnyAxleLinkage>;
   frontBar: SwayBarSpec | null;
   rearBar: SwayBarSpec | null;
   /** Unsprung mass of one corner, front and rear, kg. */
-  unsprungKg: readonly [number, number];
+  unsprungKg: readonly [Kilograms, Kilograms];
   /** Body ride frequency over each axle, Hz, with the tyre in series. */
-  rideHz: readonly [number, number];
+  rideHz: readonly [Hertz, Hertz];
   zeta: number;
   tyre: TyreChoice;
   geometry: 'measured' | 'typical';
@@ -67,14 +67,14 @@ export interface ChassisIntent {
 
 /** A typical car's brakes, drive and road load: outboard brakes shared as the axles' loads ask (brake-share.ts), the drive split evenly when both
  *  axles are driven, the generic car's drag and rolling resistance, the drag at the estimated height. */
-export function typicalLongitudinal(massKg: number, body: Pick<VehicleBody, 'frontShare' | 'cgHeightM' | 'wheelbaseM'>): ChassisLongitudinal {
+export function typicalLongitudinal(massKg: Kilograms, body: { frontShare: number; cgHeightM: Metres; wheelbaseM: Metres }): ChassisLongitudinal {
   return {
     brakeFront: brakeFrontShare(body.frontShare, body.cgHeightM, body.wheelbaseM),
     brakeInboard: [false, false],
     driveFront: 0.5,
     finalDrive: TYPICAL_FINAL_DRIVE,
     roadLoad: coeffsFromDrag(massKg, GENERIC_CAR.cdA, GENERIC_CAR.crr),
-    aeroHeightM: AERO_HEIGHT_ESTIMATE_M,
+    aeroHeightM: Metres(AERO_HEIGHT_ESTIMATE_M),
   };
 }
 
@@ -83,16 +83,16 @@ function heaveRatios(spec: AxleSpec<AnyAxleLinkage>): { spring: number; damper: 
   const link = spec.linkage;
   if (link.kind === 'twist-beam') {
     const s = newBeamSample();
-    new TwistBeamAxle(spec as AxleSpec<typeof link>).measureAt(0, 0, 'left', s);
+    new TwistBeamAxle(spec as AxleSpec<typeof link>).measureAt(Metres(0), Metres(0), 'left', s);
     return { spring: s.mrSpring + s.mrSpringCross, damper: s.mrDamper + s.mrDamperCross };
   }
   if (link.kind === 'solid') {
     const s = newSolidSample();
-    new SolidAxle(spec as AxleSpec<typeof link>).measureAt(0, 0, 'left', s);
+    new SolidAxle(spec as AxleSpec<typeof link>).measureAt(Metres(0), Metres(0), 'left', s);
     return { spring: s.mrSpring + s.mrSpringCross, damper: s.mrDamper + s.mrDamperCross };
   }
   const s = newCornerSample();
-  new Axle(spec as AxleSpec<typeof link>, { table: false }).measureAt(0, s);
+  new Axle(spec as AxleSpec<typeof link>, { table: false }).measureAt(Metres(0), s);
   return { spring: s.mrSpring, damper: s.mrDamper };
 }
 
@@ -101,10 +101,10 @@ function tuned(spec: AxleSpec<AnyAxleLinkage>, sprungKg: number, kt: number, rid
   const mr = heaveRatios(spec);
   const ride = sprungKg * (2 * Math.PI * rideHz) ** 2;
   const wheel = (ride * kt) / (kt - ride);
-  const c = dampingFromZeta(zeta, rideHz, sprungKg, mr.damper);
+  const c = dampingFromZeta(zeta, Hertz(rideHz), Kilograms(sprungKg), mr.damper);
   return {
     ...spec,
-    spring: { ...spec.spring, rate: wheel / (mr.spring * mr.spring) },
+    spring: { ...spec.spring, rate: NewtonsPerMetre(wheel / (mr.spring * mr.spring)) },
     damper: { ...spec.damper, compression: c.compression, rebound: c.rebound, highRatio: c.highRatio },
   };
 }
@@ -124,7 +124,7 @@ export function chassisOf(it: ChassisIntent): ChassisSpec {
       wheelbaseM: it.wheelbaseM,
       trackFrontM: trackF,
       trackRearM: trackR,
-      inertia: estimateInertia(it.massKg, it.wheelbaseM, (trackF + trackR) / 2),
+      inertia: estimateInertia(it.massKg, it.wheelbaseM, Metres((trackF + trackR) / 2)),
       seat: null,
     },
     front: {
@@ -169,18 +169,18 @@ export function barLinkOf(spec: AxleSpec<AnyAxleLinkage>): { link: Vec3; on?: st
 }
 
 /** A solid bar of `diameterMm` on the typical arms, its twisting section 0.5 m inside the axle's track. */
-export function typicalBar(spec: AxleSpec<AnyAxleLinkage>, diameterMm: number): SwayBarSpec {
-  return { diameterM: diameterMm / 1000, wallM: null, armM: BAR_ARM_M, spanM: spec.track - BAR_INSIDE_TRACK_M, ...barLinkOf(spec) };
+export function typicalBar(spec: AxleSpec<AnyAxleLinkage>, diameterMm: Millimetres): SwayBarSpec {
+  return { diameterM: mmToM(diameterMm), wallM: null, armM: Metres(BAR_ARM_M), spanM: Metres(spec.track - BAR_INSIDE_TRACK_M), ...barLinkOf(spec) };
 }
 
 /** Wheel centre height at rest on the tyre for a corner carrying `cornerKg` (sprung and unsprung), m. */
-export function restWheelCentreZM(tyre: TyreChoice, cornerKg: number): number {
+export function restWheelCentreZM(tyre: TyreChoice, cornerKg: Kilograms): Metres {
   const t = tyreVertical(tyre);
-  return t.freeRadiusM - (cornerKg * G) / t.ktNm;
+  return Metres(t.freeRadiusM - (cornerKg * G) / t.ktNm);
 }
 
 /** A typical front axle on the given track, its wheel centre at the loaded radius. */
-export function typicalFront(layout: TypicalFront, trackM: number, wheelCentreZM: number, driven: boolean): AxleSpec<AnyAxleLinkage> {
+export function typicalFront(layout: TypicalFront, trackM: Metres, wheelCentreZM: Metres, driven: boolean): AxleSpec<AnyAxleLinkage> {
   if (layout === 'macpherson') {
     // The JTEKT corner is a driven one; on a rear-drive car its half-shaft goes.
     const strut = macphersonJtekt({ wheelCentreZM });
@@ -190,7 +190,7 @@ export function typicalFront(layout: TypicalFront, trackM: number, wheelCentreZM
 }
 
 /** A typical rear axle on the given track, its wheel centre at the loaded radius. */
-export function typicalRear(layout: TypicalRear, trackM: number, wheelCentreZM: number, driven: boolean): AxleSpec<AnyAxleLinkage> {
+export function typicalRear(layout: TypicalRear, trackM: Metres, wheelCentreZM: Metres, driven: boolean): AxleSpec<AnyAxleLinkage> {
   switch (layout) {
     case 'double-wishbone':
       return doubleWishbone({ ...wishboneDefaults('rear'), trackM, wheelCentreZM, driven });
@@ -209,24 +209,24 @@ export function typicalRear(layout: TypicalRear, trackM: number, wheelCentreZM: 
 /** What a typical car is: masses and sizes from the research's examples, the bars by diameter (null: none). */
 export interface TypicalCar {
   id: string;
-  massKg: number;
+  massKg: Kilograms;
   frontShare: number;
-  cgHeightM: number;
-  wheelbaseM: number;
-  trackM: readonly [number, number];
+  cgHeightM: Metres;
+  wheelbaseM: Metres;
+  trackM: readonly [Metres, Metres];
   front: TypicalFront;
   rear: TypicalRear;
   drive: 'fwd' | 'rwd';
-  barsMm: readonly [number | null, number | null];
-  unsprungKg: readonly [number, number];
-  rideHz: readonly [number, number];
+  barsMm: readonly [Millimetres | null, Millimetres | null];
+  unsprungKg: readonly [Kilograms, Kilograms];
+  rideHz: readonly [Hertz, Hertz];
   longitudinal?: Partial<ChassisLongitudinal>;
 }
 
 export function typicalChassis(car: TypicalCar): ChassisSpec {
   const tyre: TyreChoice = 'street';
-  const zf = restWheelCentreZM(tyre, (car.massKg * car.frontShare) / 2);
-  const zr = restWheelCentreZM(tyre, (car.massKg * (1 - car.frontShare)) / 2);
+  const zf = restWheelCentreZM(tyre, Kilograms((car.massKg * car.frontShare) / 2));
+  const zr = restWheelCentreZM(tyre, Kilograms((car.massKg * (1 - car.frontShare)) / 2));
   const front = typicalFront(car.front, car.trackM[0], zf, car.drive === 'fwd');
   const rear = typicalRear(car.rear, car.trackM[1], zr, car.drive === 'rwd');
   return chassisOf({

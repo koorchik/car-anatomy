@@ -7,7 +7,7 @@ import { OPEN_TYRE_PAGES } from '../src/data/tyres.ts';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
 import { BarDifference, Celsius, Degrees, G, KmPerH, Metres, Millimetres, mpsToKmh, Newtons, Seconds } from '../src/shared/units.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
-import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
+import { addressOf, formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
 import { surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
@@ -28,6 +28,7 @@ import { clampNote } from '../src/ui/tyres/setup-panel.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, PRESSURE, WATER, type TyreSettings } from '../src/ui/tyres/state-code.ts';
 import { floatTests, waterCurves } from '../src/ui/tyres/water-chart.ts';
 import { allowed, COMPARE_CARS, DEFAULT_STATE, DEFAULT_TYPES, DIFFERS, factorySizes, queryOf, SPEED, stateOf, TELLING_KMH, TEMPERATURE, typesOf, withType, type CompareState } from '../src/ui/tyres/state.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const at = (change: Partial<CompareState> = {}): Comparison => compare(allowed({ ...DEFAULT_STATE, ...change }));
 const lost = (c: Comparison): string[] => c.lanes.filter((lane) => lane.outcome === 'leaves').map((lane) => lane.type);
@@ -45,11 +46,10 @@ describe('the address', () => {
   });
 
   it('carries every control there and back, and a plain page carries nothing', () => {
-    expect(Object.values(queryOf(DEFAULT_STATE)).filter((v) => v !== undefined)).toEqual([]);
+    expect(Object.values(parseRoute(addressOf({ section: 'tyres', page: 'compare', path: [], query: queryOf(DEFAULT_STATE) })).query)).toEqual([]);
     expect(stateOf({})).toEqual(DEFAULT_STATE);
     const state: CompareState = { ...DEFAULT_STATE, car: 'tesla-model-3-lr-awd', types: ['slick', 'nordic', 'classic', 'offroad', 'street'], surface: 'snow', temperature: Celsius(-12), speed: KmPerH(38) };
-    const query = Object.fromEntries(Object.entries(queryOf(state)).filter((e): e is [string, string] => e[1] !== undefined));
-    const back = parseRoute(formatRoute({ section: 'tyres', page: 'compare', path: [], query }));
+    const back = parseRoute(addressOf({ section: 'tyres', page: 'compare', path: [], query: queryOf(state) }));
     expect(stateOf(back.section === 'not-found' ? {} : back.query)).toEqual(state);
   });
 
@@ -68,7 +68,7 @@ describe('the address', () => {
     expect(stateOf({ car: 'none' }).car).toBe(DEFAULT_STATE.car);
     // The page's first car needs its key beside another car's `car=`; the car come from needs none.
     for (const car of ['civic-type-r-fk8', DEFAULT_STATE.car, 'bmw-m3-e30']) {
-      const { c } = queryOf(allowed({ ...DEFAULT_STATE, car }), civic);
+      const { c } = queryOf(allowed({ ...DEFAULT_STATE, car: car as BodyCarId }), civic);
       expect(c, car).toBe(car === civic.car ? undefined : car);
       expect(stateOf({ ...civic, ...(c === undefined ? {} : { c }) }).car, car).toBe(car);
     }
@@ -247,7 +247,7 @@ describe('five of one type', () => {
   });
 
   it('come in at the speed the best of them just holds, so that the difference is seen', () => {
-    for (const differ of ['width', 'pressure', 'tread'] as const) for (const water of [0, 4, 8]) for (const car of ['porsche-718-cayman-gt4', 'luaz-969m']) {
+    for (const differ of ['width', 'pressure', 'tread'] as const) for (const water of [0, 4, 8]) for (const car of ['porsche-718-cayman-gt4', 'luaz-969m'] as const) {
       const c = at({ differ, car, water: Millimetres(water) });
       expect(mpsToKmh(c.speed), `${differ} ${water}`).toBeCloseTo(c.telling, 9);
       expect(best(c).outcome, `${differ} ${water}`).toBe('holds');
@@ -546,7 +546,7 @@ describe('the chart', () => {
         expect(point.low).toBeLessThanOrEqual(point.high);
         const { url, title } = TYRE_SOURCES[point.test.source];
         expect(url, title).toBeTruthy();
-        expect(pointCardHtml(point)).toContain(`href="${url!}"`);
+        expect(pointCardHtml(point)).toContain(`href="${url}"`);
       }
     }
     expect(points).toBeGreaterThan(20);

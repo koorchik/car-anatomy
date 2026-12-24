@@ -4,6 +4,7 @@
 // beam.ts). The travel scene's slider of where the beam joins the arms moves only the shear centre (beamAt), as the
 // template does, so it builds no chassis per step.
 
+import { Degrees, Metres, Millimetres } from '../shared/units.ts';
 import type { AxleSpec, TwistBeamLinkage } from '../suspension/spec.ts';
 import { TwistBeamAxle } from '../suspension/beam-kinematics.ts';
 import { shearCentreOf, type TwistBeamIntent } from '../suspension/templates/twist-beam.ts';
@@ -15,11 +16,11 @@ import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from './design.ts'
 
 /** The twist beam at one end of a design, as the catalogue builds it, and the diameter of the bar inside, mm (0: none). Throws when
  *  that axle is not a twist beam. */
-export function beamSpec(design: ChassisDesign, end: AxleEnd): { axle: AxleSpec<TwistBeamLinkage>; barMm: number } {
+export function beamSpec(design: ChassisDesign, end: AxleEnd): { axle: AxleSpec<TwistBeamLinkage>; barMm: Millimetres } {
   const spec = catalogueChassis(design);
   const axle = end === 'F' ? spec.front : spec.rear;
   if (axle.axle.linkage.kind !== 'twist-beam') throw new Error(`The ${end} axle of ${design.car ?? 'the design'} is not a twist beam`);
-  return { axle: axle.axle as AxleSpec<TwistBeamLinkage>, barMm: (axle.swayBar?.diameterM ?? 0) * 1000 };
+  return { axle: axle.axle as AxleSpec<TwistBeamLinkage>, barMm: Millimetres((axle.swayBar?.diameterM ?? 0) * 1000) };
 }
 
 /**
@@ -40,7 +41,7 @@ export function heaveTwin(design: ChassisDesign, end: AxleEnd): ChassisDesign {
       camberDeg: a.camberDeg,
       toeDeg: a.toeDeg,
       pivotArmMm: a.beamArmMm,
-      pivotYMm: a.trackMm / 2 - a.beamBushInMm,
+      pivotYMm: Millimetres(a.trackMm / 2 - a.beamBushInMm),
       pivotDzMm: a.beamBushDzMm,
     }),
   );
@@ -54,17 +55,17 @@ export function beamIntent(spec: AxleSpec<TwistBeamLinkage>): TwistBeamIntent {
   const beamPos = 1 - shearCentre[0] / armM;
   const intent: TwistBeamIntent = {
     beamPos,
-    shearCentreDzM: 0,
-    armM,
-    pivotYM: bush[1],
-    pivotZM: bush[2],
+    shearCentreDzM: Metres(0),
+    armM: Metres(armM),
+    pivotYM: Metres(bush[1]),
+    pivotZM: Metres(bush[2]),
     trackM: spec.track,
-    wheelCentreZM: W[2],
-    camberDeg: 0,
-    toeDeg: 0,
+    wheelCentreZM: Metres(W[2]),
+    camberDeg: Degrees(0),
+    toeDeg: Degrees(0),
     torsionNmPerRad: spec.linkage.torsionNmPerRad,
   };
-  intent.shearCentreDzM = shearCentre[2] - shearCentreOf(intent)[2];
+  intent.shearCentreDzM = Metres(shearCentre[2] - shearCentreOf(intent)[2]);
   return intent;
 }
 

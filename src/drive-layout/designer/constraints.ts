@@ -17,6 +17,8 @@ import {
   type AxleDeviceId, type DesignKey, type DriveClass, type DrivelineDesign, type FlagKey, type NumberKey,
 } from './design.ts';
 import { donorOf, type Donor } from './donors.ts';
+import { oneOf } from '../../shared/parse.ts';
+import { Kilowatts, NewtonMetres, NewtonMetreSecondsPerRad, Seconds } from '../../shared/units.ts';
 
 export interface Range {
   min: number;
@@ -141,11 +143,11 @@ function designOf(own: Driveline, donor: Donor): DrivelineDesign {
     centreLock: gears && centre.lock,
     lockPlus: centre?.lockToFront ?? f.lockPlus,
     lockMinus: centre?.lockToRear ?? f.lockMinus,
-    centrePreload: f.centrePreload,
-    centreViscous: centre?.device.kind === 'viscous' ? centre.device.nmPerRadS : f.centreViscous,
-    centreClutchNm: centre?.clutchNm ?? f.centreClutchNm,
-    couplingNm: coupling?.maxNm ?? f.couplingNm,
-    couplingLagS: coupling?.lagS ?? f.couplingLagS,
+    centrePreload: NewtonMetres(f.centrePreload),
+    centreViscous: centre?.device.kind === 'viscous' ? centre.device.nmPerRadS : NewtonMetreSecondsPerRad(f.centreViscous),
+    centreClutchNm: centre?.clutchNm ?? NewtonMetres(f.centreClutchNm),
+    couplingNm: coupling?.maxNm ?? NewtonMetres(f.couplingNm),
+    couplingLagS: coupling?.lagS ?? Seconds(f.couplingLagS),
     couplingMode: coupling?.control ?? f.couplingMode,
     overspeed: link?.kind === 'coupling' ? link.overspeed : twin?.kind === 'twin-clutch' ? twin.overspeed : f.overspeed,
     couplingPlace: (link?.kind === 'coupling' && link.place) || f.couplingPlace,
@@ -153,16 +155,16 @@ function designOf(own: Driveline, donor: Donor): DrivelineDesign {
     deviceF: front.id, deviceR: rear.id,
     lockDriveF: front.lockDrive, lockDriveR: rear.lockDrive,
     lockCoastF: front.lockCoast, lockCoastR: rear.lockCoast,
-    preloadF: front.preload, preloadR: rear.preload,
+    preloadF: NewtonMetres(front.preload), preloadR: NewtonMetres(rear.preload),
     tbrF: front.tbr, tbrR: rear.tbr,
-    clutchNmF: front.clutchNm, clutchNmR: rear.clutchNm,
+    clutchNmF: NewtonMetres(front.clutchNm), clutchNmR: NewtonMetres(rear.clutchNm),
     stageF: front.stage, stageR: rear.stage,
     edl: own.brake?.edl ?? false,
     brakeVectoring: own.brake?.vectoring ?? false,
     low: own.transfer ? own.transfer.low / own.transfer.high : 1,
     hub: own.front?.hubRatio ?? own.rear?.hubRatio ?? 1,
-    motorNmF: motors?.front?.maxNm ?? f.motorNm, motorNmR: motors?.rear?.maxNm ?? f.motorNm,
-    motorKwF: motors?.front?.maxKw ?? f.motorKw, motorKwR: motors?.rear?.maxKw ?? f.motorKw,
+    motorNmF: motors?.front?.maxNm ?? NewtonMetres(f.motorNm), motorNmR: motors?.rear?.maxNm ?? NewtonMetres(f.motorNm),
+    motorKwF: motors?.front?.maxKw ?? Kilowatts(f.motorKw), motorKwR: motors?.rear?.maxKw ?? Kilowatts(f.motorKw),
     cgHeightM: donor.cgHeightM,
   };
 }
@@ -300,7 +302,7 @@ export function resolveDriveline(raw: Partial<Record<DesignKey, unknown>>): Driv
       if (key === 'hub') d.hub = 1;
       continue;
     }
-    if (options) (d as Record<DesignKey, unknown>)[key] = typeof value === 'string' && options.includes(value) ? value : options.includes(factory[key] as string) ? factory[key] : options[0];
+    if (options) (d as Record<DesignKey, unknown>)[key] = oneOf(options, value) ?? oneOf(options, factory[key]) ?? options[0];
     else if (isFlag(key)) (d as Record<DesignKey, unknown>)[key] = typeof value === 'boolean' ? value : factory[key];
     else {
       const { min, max } = rangeOf(d, key as NumberKey);

@@ -21,6 +21,7 @@ import { bendingStress, contactStress, ENDURANCE_LOAD, startsAt } from '../src/g
 import { toothFormFactor } from '../src/gearbox-designer/tooth-form.ts';
 import { faceFor } from '../src/gearbox-designer/to-spec.ts';
 import { clampToHold, clutchInputInertia, designVehicle } from '../src/gearbox-designer/vehicle.ts';
+import { Degrees, Millimetres, RAD_PER_DEG } from '../src/shared/units.ts';
 
 const own = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
 const copies = catalogueGearboxPresets();
@@ -35,7 +36,6 @@ const find = (d: GearboxDesign, id: string) => {
   const e = evaluateGearbox(d);
   return diagnoseGearbox(d, e, assessGearbox(e)).find((x) => x.id === id);
 };
-const DEG = Math.PI / 180;
 
 describe('the torque that reaches the teeth', () => {
   it.each(copies.map((c) => [c.id, c.design] as const))('%s: in no gear more than the engine gives, nor much more than the driven tyres hold', (_id, d) => {
@@ -142,13 +142,13 @@ describe('face widths', () => {
 describe('the tooth form of ISO 6336', () => {
   it('Y_Fa·Y_Sa of the plain 20° tooth is that of the textbook tables: about 4.35 at 20 teeth, 4.0 at 50', () => {
     // Y_Fa 2.80 · Y_Sa 1.55 and 2.32–2.33 · 1.70, the DIN 3990 / ISO 6336 charts for h_fP 1.25, ρ_fP 0.38.
-    expect(Math.abs(toothFormFactor(20, 20 * DEG, 0) / (2.8 * 1.55) - 1)).toBeLessThan(0.02);
-    expect(Math.abs(toothFormFactor(50, 20 * DEG, 0) / (2.33 * 1.7) - 1)).toBeLessThan(0.02);
+    expect(Math.abs(toothFormFactor(20, 20 * RAD_PER_DEG, 0) / (2.8 * 1.55) - 1)).toBeLessThan(0.02);
+    expect(Math.abs(toothFormFactor(50, 20 * RAD_PER_DEG, 0) / (2.33 * 1.7) - 1)).toBeLessThan(0.02);
   });
 
   it('a larger pressure angle strengthens the root, as the control says', () => {
     const stress = (pressureAngle: number): number => {
-      const shape = (teeth: number, helix: number): GearShape => ({ teeth, module: 2, helix, pressureAngle, shift: 0, faceWidth: 20 });
+      const shape = (teeth: number, helix: number): GearShape => ({ teeth, module: Millimetres(2), helix: Degrees(helix), pressureAngle: Degrees(pressureAngle), shift: 0, faceWidth: Millimetres(20) });
       return bendingStress(pairGeometry(shape(23, 25), shape(41, -25)), 5000);
     };
     expect(stress(17.5)).toBeGreaterThan(1.04 * stress(20));
@@ -158,32 +158,32 @@ describe('the tooth form of ISO 6336', () => {
   });
 
   it('a positive profile shift strengthens a small pinion, a negative one weakens it', () => {
-    expect(toothFormFactor(12, 20 * DEG, 0.4)).toBeLessThan(0.9 * toothFormFactor(12, 20 * DEG, 0));
-    expect(toothFormFactor(12, 20 * DEG, -0.2)).toBeGreaterThan(1.05 * toothFormFactor(12, 20 * DEG, 0));
-    expect(gearGeometry({ teeth: 12, module: 2, helix: 0, pressureAngle: 20, shift: 0.4, faceWidth: 20 }).shift).toBe(0.4);
+    expect(toothFormFactor(12, 20 * RAD_PER_DEG, 0.4)).toBeLessThan(0.9 * toothFormFactor(12, 20 * RAD_PER_DEG, 0));
+    expect(toothFormFactor(12, 20 * RAD_PER_DEG, -0.2)).toBeGreaterThan(1.05 * toothFormFactor(12, 20 * RAD_PER_DEG, 0));
+    expect(gearGeometry({ teeth: 12, module: Millimetres(2), helix: Degrees(0), pressureAngle: Degrees(20), shift: 0.4, faceWidth: Millimetres(20) }).shift).toBe(0.4);
   });
 
   it('the helix lowers the flank stress by its contact lines, not by Z_β: ISO 6336-2 Cor. 1:2008 has Z_β = 1/√cos β, above 1', () => {
     const pair = (helix: number) => {
-      const shape = (teeth: number, h: number): GearShape => ({ teeth, module: 2, helix: h, pressureAngle: 20, shift: 0, faceWidth: 20 });
+      const shape = (teeth: number, h: number): GearShape => ({ teeth, module: Millimetres(2), helix: Degrees(h), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(20) });
       return pairGeometry(shape(23, helix), shape(41, -helix));
     };
     // The rest of the formula worked out here, so that what is left over is Z_β.
     const zBeta = (helix: number): number => {
       const g = pair(helix);
-      const betaB = Math.atan(Math.tan(helix * DEG) * Math.cos(g.a.alphaT));
+      const betaB = Math.atan(Math.tan(helix * RAD_PER_DEG) * Math.cos(g.a.alphaT));
       const zH = Math.sqrt((2 * Math.cos(betaB)) / (Math.cos(g.a.alphaT) ** 2 * Math.tan(g.alphaWt)));
       const zEps = g.epsBeta >= 1 ? Math.sqrt(1 / g.epsAlpha) : Math.sqrt(((4 - g.epsAlpha) / 3) * (1 - g.epsBeta) + g.epsBeta / g.epsAlpha);
       const u = 41 / 23;
       return contactStress(g, 5000) / (189.8 * zH * zEps * Math.sqrt((5000 / (2 * g.a.r * 20)) * ((u + 1) / u)));
     };
     expect(zBeta(0)).toBeCloseTo(1, 9);
-    expect(zBeta(30)).toBeCloseTo(1 / Math.sqrt(Math.cos(30 * DEG)), 9);
+    expect(zBeta(30)).toBeCloseTo(1 / Math.sqrt(Math.cos(30 * RAD_PER_DEG)), 9);
   });
 
   it('Y_β counts the overlap up to 1 and the helix up to 30° (ISO 6336-3): a wider face adds no more than its width', () => {
     const at = (faceWidth: number) => {
-      const shape = (teeth: number, helix: number): GearShape => ({ teeth, module: 2, helix, pressureAngle: 20, shift: 0, faceWidth });
+      const shape = (teeth: number, helix: number): GearShape => ({ teeth, module: Millimetres(2), helix: Degrees(helix), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(faceWidth) });
       return bendingStress(pairGeometry(shape(23, 30), shape(41, -30)), 5000) * faceWidth;
     };
     expect(at(40)).toBeCloseTo(at(16), 6);
@@ -289,7 +289,7 @@ describe('the clutch in every gear', () => {
 
 describe('the synchronisers', () => {
   it('turn the whole clutch disc, whose inertia goes with the fourth power of its diameter and the number of discs', () => {
-    expect(discInertia(2 * 228)).toBeCloseTo(16 * discInertia(228), 12);
+    expect(discInertia(Millimetres(2 * 228))).toBeCloseTo(16 * discInertia(Millimetres(228)), 12);
     const at = (patch: Partial<GearboxDesign>) => evaluateGearbox(editGearboxDesign(own, patch));
     const small = at({ clutchMm: 200 });
     const big = at({ clutchMm: 260 });
@@ -301,7 +301,7 @@ describe('the synchronisers', () => {
       expect(twin.synchro.shifts[k]!.timeS).toBeGreaterThan(base.synchro.shifts[k]!.timeS);
     }
     expect(base.inputInertia).toBeGreaterThan(clutchInputInertia(own));
-    expect(clutchInputInertia(own)).toBeCloseTo(discInertia(own.clutchMm), 12);
+    expect(clutchInputInertia(own)).toBeCloseTo(discInertia(Millimetres(own.clutchMm)), 12);
   });
 
   it('a downshift that takes seconds is named; the catalogue\'s boxes are not told they cannot keep up', () => {
@@ -322,8 +322,8 @@ describe('the synchronisers', () => {
 
   it('a ring sticks when the cone\'s angle is smaller than the friction angle, not larger', () => {
     const friction = (Math.atan(LAB_SYNCHRO.muCone) * 180) / Math.PI;
-    expect(selfLocking({ ...LAB_SYNCHRO, coneHalfAngle: friction - 0.5 })).toBe(true);
-    expect(selfLocking({ ...LAB_SYNCHRO, coneHalfAngle: friction + 0.5 })).toBe(false);
+    expect(selfLocking({ ...LAB_SYNCHRO, coneHalfAngle: Degrees(friction - 0.5) })).toBe(true);
+    expect(selfLocking({ ...LAB_SYNCHRO, coneHalfAngle: Degrees(friction + 0.5) })).toBe(false);
   });
 });
 

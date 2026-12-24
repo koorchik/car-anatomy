@@ -6,9 +6,9 @@ import { driveCarById } from '../../src/data/drive-cars.ts';
 import type { DiffDevice, RigAngles, WheelGround } from '../../src/drivetrain/diff-rig.ts';
 import { DIFF_AXLE_PARTS } from '../../src/scene/gearbox/axle-parts.ts';
 import { AxleModel } from '../../src/scene/gearbox/axle-model.ts';
+import { Metres, RAD_S_PER_RPM, Radians } from '../../src/shared/units.ts';
 import { defineModel } from '../model-api.ts';
-
-const RAD = Math.PI / 30;
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 export default defineModel({
   title: 'Задній міст BMW M3 E30 з карданом',
@@ -57,7 +57,7 @@ export default defineModel({
     const car = carById('bmw-m3-e30')!;
     const drive = driveCarById('bmw-m3-e30')!;
     const model = new AxleModel(car, drive, { quality: values.quality === 'low' ? 'low' : 'high' });
-    const angles: RigAngles = { propFront: 0, pinion: 0, diffCase: 0, sides: [0, 0], wheels: [0, 0], roads: [0, 0] };
+    const angles: RigAngles = { propFront: Radians(0), pinion: Radians(0), diffCase: Radians(0), sides: [Radians(0), Radians(0)], wheels: [Radians(0), Radians(0)], roads: [Metres(0), Metres(0)] };
     const r = 0.304;
     const draw = () =>
       model.update({ angles, device: values.device as DiffDevice, grounds: [values.left as WheelGround, 'dry'], glow: [0.2, 0.6] });
@@ -67,17 +67,17 @@ export default defineModel({
       groundY: 0,
       home: [0.9, 0.55, -0.7],
       frame(_time, dt) {
-        const w = (values.wheels as number) * RAD;
+        const w = (values.wheels as number) * RAD_S_PER_RPM;
         const d = (w * (values.split as number)) / 100;
-        angles.diffCase += dt * w;
-        angles.pinion += dt * w * model.ratio;
+        angles.diffCase = Radians(angles.diffCase + dt * w);
+        angles.pinion = Radians(angles.pinion + dt * w * model.ratio);
         angles.propFront = angles.pinion;
-        angles.sides[0] += dt * (w + d);
-        angles.sides[1] += dt * (w - d);
+        angles.sides[0] = Radians(angles.sides[0] + dt * (w + d));
+        angles.sides[1] = Radians(angles.sides[1] + dt * (w - d));
         angles.wheels[0] = angles.sides[0];
         angles.wheels[1] = angles.sides[1];
-        angles.roads[0] += dt * (w + d) * r;
-        angles.roads[1] += dt * (w - d) * r;
+        angles.roads[0] = Metres(angles.roads[0] + dt * (w + d) * r);
+        angles.roads[1] = Metres(angles.roads[1] + dt * (w - d) * r);
         draw();
       },
       set: () => draw(),
@@ -85,7 +85,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => DIFF_AXLE_PARTS[key],
+      part: (key) => partIn(DIFF_AXLE_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

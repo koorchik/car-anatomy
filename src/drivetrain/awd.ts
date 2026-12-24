@@ -28,6 +28,7 @@
 // Main thread, scripts and tests: it derives the gearbox (topology.ts); the worklet would get the flat core.
 
 import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import { FrictionCoefficient, KilogramSquareMetres, type Metres, type NewtonMetres, type NewtonMetreSecondsPerRad, type NewtonMetresPerRad, type Newtons } from '../shared/units.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { longitudinalOf, tyreFor, type Tyre } from '../vehicle/tyre.ts';
@@ -40,7 +41,7 @@ import { gearboxSpec, type GearboxRecord } from './catalogue.ts';
 import { CLUTCH, buildCore, elementIndex, engineLaunch, gearboxDraft, gearLossDraft, launchDraft, mergeDrafts, type CoreDraft, type DrivetrainCore, type LaunchParts } from './core.ts';
 import { DISC_DAMPER, dryClutch, MANUAL_SPIN_LOSS } from './elements.ts';
 import {
-  axleDraft, axleRatio, DECOUPLED_DRAG, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lashOf, lockOfTbr, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
+  axleDraft, axleRatio, DECOUPLED_DRAG, DIFF_LOCK, FINAL_DRIVE_EFFICIENCY, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, HELICAL_TBR_ESTIMATE, HUB_LOCK_LEFT, HUB_LOCK_RIGHT, hubParts, lashOf, lockOfTbr, PLATE_ARM_M, PLATE_UNIT, PROPSHAFT, PROPSHAFT_FITTINGS,
   seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts,
 } from './final-drive.ts';
 import type { DrivetrainSolver } from './solver.ts';
@@ -87,11 +88,11 @@ export const CENTRE_BIAS_REAR_WAY = 'centre-bias-rear-way';
  * the transfer case, kg·m² [estimates of the order of the axle's own, final-drive.ts].
  * @source drivetrains/awd-inertias
  */
-export const CENTRE_CASE_INERTIA = 0.01;
+export const CENTRE_CASE_INERTIA = KilogramSquareMetres(0.01);
 /** @source drivetrains/awd-inertias */
-export const CENTRE_OUTPUT_INERTIA = 0.003;
+export const CENTRE_OUTPUT_INERTIA = KilogramSquareMetres(0.003);
 /** @source drivetrains/awd-inertias */
-export const RANGE_GEAR_INERTIA = 0.005;
+export const RANGE_GEAR_INERTIA = KilogramSquareMetres(0.005);
 /** What turns between a one-way bias's plates and its one-way clutch, kg·m² [a modelling mass: small beside an output, big enough to divide by]. @source drivetrains/awd-inertias */
 const BIAS_INERTIA = 0.0005;
 /**
@@ -115,7 +116,7 @@ export const DECOUPLED_MISMATCH = 0.004;
  * a flat friction curve, so what is left is the hair the lock needs [estimate].
  * @source drivetrains/slipping-plates
  */
-const SLIPPING_PLATES = { ...PLATE_UNIT, muStatic: 1.005 };
+const SLIPPING_PLATES = { ...PLATE_UNIT, muStatic: FrictionCoefficient(1.005) };
 
 export type Range = 'high' | 'low';
 
@@ -240,10 +241,10 @@ function axleParts(axle: AwdAxle, name: AxleName, centre: CentreDef, other: Diff
     ...(axle.vectoring && !other ? { vectoring: axle.vectoring } : {}),
     propshaft: {
       stiffness: s.couplingNmPerRad === null ? tube : seriesStiffness(tube, s.couplingNmPerRad),
-      inertia: tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS,
+      inertia: (tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS) as KilogramSquareMetres,
     },
     halfshaftStiffness: shaftTorsion(axle.halfshaft.diameterMm, axle.halfshaft.lengthM),
-    wheelInertia,
+    wheelInertia: wheelInertia as KilogramSquareMetres,
     slots,
   };
 }
@@ -255,12 +256,12 @@ function axleParts(axle: AwdAxle, name: AxleName, centre: CentreDef, other: Diff
  * forward, the second only the rear one, so the way the torque goes picks the element. On coast the case torque is
  * negative and pushing the front output forward makes its share smaller, so each element takes the other's value there.
  */
-function biasDraft(toFront: number, toRear: number, preloadNm: number): CoreDraft {
+function biasDraft(toFront: number, toRear: number, preloadNm: NewtonMetres): CoreDraft {
   const plates = (id: string, a: string, b: string) => ({ id, kind: 'friction', a, b, friction: PLATE_UNIT }) as const;
   // The law holds (preload + S·|T_case|)/2 (DraftDiff), so S is twice the share.
   const law = (element: string, drive: number, coast: number) => ({ element, left: FRONT_SHAFT, right: REAR_SHAFT, lockDrive: 2 * drive, lockCoast: 2 * coast, preloadNm });
   return {
-    members: [{ id: CENTRE_BIAS_FRONT, inertia: BIAS_INERTIA }, { id: CENTRE_BIAS_REAR, inertia: BIAS_INERTIA }],
+    members: [{ id: CENTRE_BIAS_FRONT, inertia: BIAS_INERTIA as KilogramSquareMetres }, { id: CENTRE_BIAS_REAR, inertia: BIAS_INERTIA as KilogramSquareMetres }],
     links: [], springs: [], prefer: [], drag: null, meshes: [], losses: [],
     elements: [
       plates(CENTRE_BIAS_FRONT, CENTRE_BIAS_FRONT, CENTRE_REAR),
@@ -329,12 +330,12 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
   }
   const sensing = (lockDrive: number, lockCoast: number, preloadNm: number) => {
     d.elements.push({ id: CENTRE_LSD, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: PLATE_UNIT });
-    d.diffs!.push({ element: CENTRE_LSD, left: FRONT_SHAFT, right: REAR_SHAFT, lockDrive, lockCoast, preloadNm });
+    d.diffs!.push({ element: CENTRE_LSD, left: FRONT_SHAFT, right: REAR_SHAFT, lockDrive, lockCoast, preloadNm: preloadNm as NewtonMetres });
   };
   // Alike both ways, the two values are the one law below and need one element.
   if (bias && bias.toFront === bias.toRear) sensing(2 * bias.toFront, 2 * bias.toFront, bias.preloadNm);
   else if (bias) {
-    const b = biasDraft(bias.toFront, bias.toRear, bias.preloadNm);
+    const b = biasDraft(bias.toFront, bias.toRear, bias.preloadNm as NewtonMetres);
     d.members.push(...b.members);
     d.elements.push(...b.elements);
     d.diffs!.push(...b.diffs!);
@@ -358,7 +359,7 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
       break;
     case 'viscous':
       if (!(device.nmPerRadS > 0)) throw new Error('awd: a viscous centre coupling needs a positive coefficient');
-      d.springs.push({ id: CENTRE_VISCOUS, a: CENTRE_FRONT, b: CENTRE_REAR, stiffness: 0, damping: device.nmPerRadS });
+      d.springs.push({ id: CENTRE_VISCOUS, a: CENTRE_FRONT, b: CENTRE_REAR, stiffness: 0 as NewtonMetresPerRad, damping: device.nmPerRadS });
       if (device.hump) d.elements.push({ id: CENTRE_HUMP, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: SLIPPING_PLATES });
       break;
   }
@@ -366,7 +367,7 @@ export function centreDraft(output: string, dir: number, centre: CentreDef, tran
   if (centre.clutchNm !== undefined) {
     if (!(centre.clutchNm > 0)) throw new Error('awd: a centre clutch needs a positive capacity');
     // Command 0–1 like the gearbox clutch's: at 1 it slips at clutchNm (setCentreClutch).
-    d.elements.push({ id: CENTRE_CLUTCH, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: { ...PLATE_UNIT, clampN: centre.clutchNm } });
+    d.elements.push({ id: CENTRE_CLUTCH, kind: 'friction', a: CENTRE_FRONT, b: CENTRE_REAR, friction: { ...PLATE_UNIT, clampN: (centre.clutchNm / PLATE_ARM_M) as Newtons } });
   }
   return d;
 }
@@ -504,7 +505,7 @@ export function couplingLead(ad: AwdDrive): number | null {
  * Radius of the wheels that overallRatio turns, m: the directly driven axle's; behind centre gears the rear's. On a car
  * with other tyres at the front the two axles turn at different speeds on a straight road.
  */
-export const primaryRadius = (ad: AwdDrive): number => ad.radius[primaryAxle(ad.centre) === 'front' ? FL : RL]!;
+export const primaryRadius = (ad: AwdDrive): Metres => ad.radius[primaryAxle(ad.centre) === 'front' ? FL : RL]! as Metres;
 
 /**
  * Front share of the torque that centre gears hold with nothing across them to move it: an axle that lets go leaves the
@@ -516,7 +517,7 @@ export const freeCentreShare = (centre: CentreDef): number | null =>
   centre.device.kind === 'open' && primaryAxle(centre) === null ? centre.frontShare : null;
 
 /** The hump of the car's viscous centre coupling, for its control (control/viscous-hump.ts); null without one. */
-export const humpOf = (centre: CentreDef): { nmPerRadS: number; hump: ViscousHumpDef } | null =>
+export const humpOf = (centre: CentreDef): { nmPerRadS: NewtonMetreSecondsPerRad; hump: ViscousHumpDef } | null =>
   centre.device.kind === 'viscous' && centre.device.hump ? { nmPerRadS: centre.device.nmPerRadS, hump: centre.device.hump } : null;
 
 /**

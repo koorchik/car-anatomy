@@ -35,6 +35,7 @@ import { typeHeading } from './type-heading.ts';
 import { esc } from './words.ts';
 import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
 import { TYPE_SCENES, typeSceneModule } from './type-scenes.ts';
+import { sectionQuery } from '../../shell/routes.ts';
 
 const BODY_CLASS = 'section-tyre';
 const PANEL_CLOSED = 'panel-closed';
@@ -53,6 +54,10 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
   ctx!: SectionContext;
   phone = false;
   private type!: TyreId;
+  /** A page has been entered: an article that comes sooner waits for it. */
+  private get chosen(): boolean {
+    return (this.type as TyreId | undefined) !== undefined;
+  }
   private state!: CompareState;
   /** Those whose code is here. */
   private readonly scenes = new Map<TyreSceneId, TypeScene>(TYPE_SCENES.flatMap((scene) => (scene.make ? [[scene.id, scene.make()] as const] : [])));
@@ -94,12 +99,12 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const { slots } = ctx;
     slots.panel.add(`<div class="panel-scroll" id="typ-setup" data-panel-tab="settings" tabindex="0"></div>
   <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div><p id="typ-links"></p><section id="typ-alignment"></section><p class="ty-note">${modelOpening()}</p><section id="typ-marks"></section></div>`);
-    if (!this.article) void this.fetchArticle().then(() => this.type && this.writeArticle());
+    if (!this.article) void this.fetchArticle().then(() => this.chosen && this.writeArticle());
     withDictionaries(['tyres-types'], () => import('./type-about.ts')).then(
       (articles) => {
         this.articles = articles;
         this.marks = new articles.MarksArticle(this.el('typ-marks'));
-        if (this.type) this.writeMore();
+        if (this.chosen) this.writeMore();
         if (this.wantsMarks) this.showMarks();
       },
       (error: unknown) => console.error(error),
@@ -171,7 +176,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const type = typeOfRoute(route);
     if (!type) {
       // What is no type at all opens the comparison; the address keeps the car and the settings.
-      this.ctx.router.swap({ section: 'tyres', page: 'compare', path: [], query: route.query });
+      this.ctx.router.swap({ section: 'tyres', page: 'compare', path: [], query: sectionQuery('tyres', route.query) });
       return;
     }
     this.entered = true;
@@ -383,8 +388,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const own = this.scene!.queryOf?.(this.state, query) ?? queryOf(this.state, query);
     const { c, y } = own;
     // A scene that knows one road leaves the road of the address to the others.
-    const g = this.scene!.ownRoad ? own.g : query.g;
-    this.ctx.router.replace({ query: Object.fromEntries(Object.entries({ ...query, c, g, y }).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
+    const g = this.scene!.ownRoad ? own.g : sectionQuery('tyres', query).g;
+    this.ctx.router.amend('tyres', { c, g, y });
     this.showTitle();
   }
 
@@ -436,7 +441,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const stop = stopHref(state);
     // Snow or ice of the scene goes along, and the water of a wet road. From a dry one the comparison opens on its own: there the types differ least.
     const told = state.surface === 'dry' ? { c } : state.surface === 'wet' ? { c, y } : { c, g };
-    const compare = compareHref(type, Object.fromEntries(Object.entries(told).filter((entry): entry is [string, string] => entry[1] !== undefined)));
+    const compare = compareHref(type, told);
     const html = [`<a href="${esc(compare)}">${t('Поруч з іншими типами в одному повороті')}</a>`, ...(stop ? [`<a href="${esc(stop)}">${t('Як вона гальмує')}</a>`] : [])].join(' · ');
     if (this.written.get('typ-links') === html) return;
     this.written.set('typ-links', html);

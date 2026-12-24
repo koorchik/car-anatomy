@@ -18,6 +18,7 @@
 
 import * as THREE from 'three';
 import { SLIP_NEAR, SLIP_PAST, slipShare, type OverlayCar, type OverlayFrame } from '../../drive-layout/overlay-frame.ts';
+import type { SlipRatio } from '../../shared/units.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import { Arrows, arrowHeadGeometry, arrowShaftGeometry, CoupleArcs, inert, ON_TOP, outOfFrame, overlayMaterial } from '../arrows.ts';
 import { toScene } from '../car/car-frame.ts';
@@ -398,7 +399,7 @@ export class DrivelineOverlays {
       this.turn.setFromUnitVectors(UP, this.axis);
       this.patch(i, f.groundM[i]!).y += r;
       // A tyre off the ground slides on nothing.
-      if (slip && f.fz[i]! > 0) slipColor(slipShare(f.kappa[i]!, f.kappaPeak[i]!), f.locked[i]! !== 0, scratchColor).multiplyScalar(SLIP_GAIN);
+      if (slip && f.fz[i]! > 0) slipColor(slipShare(f.kappa[i]! as SlipRatio, f.kappaPeak[i]! as SlipRatio), f.locked[i]! !== 0, scratchColor).multiplyScalar(SLIP_GAIN);
       else scratchColor.setScalar(0);
       this.light(i, this.matrix.compose(this.at, this.turn, this.size.set(r * TYRE_SHELL, car.tyreWidthsM[axle]! * 10 * TYRE_SHELL, r * TYRE_SHELL)));
       heatColor(heat ? f.brakeW[i]! / car.brakeFullW : 0, scratchColor);

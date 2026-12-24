@@ -7,10 +7,10 @@ import { ENGINES, engineById, engineFacts, pageChoices } from '../src/data/engin
 import { displacementL } from '../src/designer/design.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { sizeAbsorber } from '../src/engine/dyno-load.ts';
-import { HP_PER_KW, peakPower, peakTorque, spoolTime } from '../src/engine/torque-map.ts';
+import { peakPower, peakTorque, spoolTime } from '../src/engine/torque-map.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
+import { HP_PER_KW, RAD_S_PER_RPM } from '../src/shared/units.ts';
 
-const RAD = Math.PI / 30;
 const pad = (v: string | number, n: number): string => String(v).padStart(n);
 console.log(`${'engine'.padEnd(36)} ${pad('hp pub', 7)} ${pad('hp', 6)} ${pad('Nm pub', 7)} ${pad('Nm', 6)} ${pad('k', 5)} ${pad('J_e', 6)} ${pad('J_e/l', 6)} ${pad('abs Nm', 7)} ${pad('abs kW', 7)} ${pad('J_abs', 6)} ${pad('n_s', 6)} ${pad('tau_s', 6)} ${pad('300/s', 6)}`);
 const rows: Array<{ id: string; k: number; short: number }> = [];
@@ -23,7 +23,7 @@ for (const page of ENGINES) {
     const torque = peakTorque(map);
     const hp = peakPower(map).kw * HP_PER_KW;
     // A sweep at 300 rpm/s reads low by J·ε at the torque peak.
-    const short = (map.inertia * 300 * RAD) / torque.nm;
+    const short = (map.inertia * 300 * RAD_S_PER_RPM) / torque.nm;
     const perLitre = map.inertia / displacementL(designFromSpec(spec));
     rows.push({ id: choice.id, k: map.anchor.scale, short });
     console.log(

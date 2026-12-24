@@ -8,11 +8,14 @@ import { CHASSIS_CARS } from '../data/chassis.ts';
 import { carSteering } from '../suspension/car-chassis.ts';
 import { rateAt } from '../suspension/steering.ts';
 import type { AxleParams } from './design.ts';
+import type { CarId } from '../data/ids.ts';
+import { isCarId } from '../data/ids.ts';
 
 /** Steer at full lock of the wheel that turns more, rad, for a car whose turning circle is published; null for others. */
-export function publishedLockRad(id: string | null): number | null {
-  if (id === null || !Object.hasOwn(CHASSIS_CARS, id) || !Object.hasOwn(CARS, id)) return null;
-  const { lock } = carSteering(CARS[id]!, CHASSIS_CARS[id]!);
+export function publishedLockRad(id: CarId | null): number | null {
+  const chassis = id === null ? undefined : CHASSIS_CARS[id];
+  if (id === null || !chassis) return null;
+  const { lock } = carSteering(CARS[id], chassis);
   return Math.max(lock.innerRad, lock.outerRad);
 }
 
@@ -22,17 +25,17 @@ export function publishedLockRad(id: string | null): number | null {
  * car whose steering is all typical.
  */
 export function publishedSteering(id: string | null): 'ratio' | 'turns' | 'circle' | null {
-  if (id === null || publishedLockRad(id) === null) return null;
+  if (!isCarId(id) || publishedLockRad(id) === null) return null;
   const given = CHASSIS_CARS[id]!.steering;
   return !given ? 'circle' : 'turns' in given ? 'turns' : 'ratio';
 }
 
 /** The rack of a car whose sheet gives the ratio or the turns, as the design's fields; empty for others. */
-export function publishedRack(id: string): Partial<Pick<AxleParams, 'rackMmPerRev' | 'variableRatio'>> {
+export function publishedRack(id: CarId): Partial<Pick<AxleParams, 'rackMmPerRev' | 'variableRatio'>> {
   const chassis = CHASSIS_CARS[id];
   const given = chassis?.steering;
   if (!given) return {};
-  const { steering, lock } = carSteering(CARS[id]!, chassis);
+  const { steering, lock } = carSteering(CARS[id], chassis);
   const travel = Math.abs(lock.rackM);
   const mm = (m: number): number => Math.round(m * 1e5) / 100;
   // The mean gear that takes the rack to the lock in half the turns.

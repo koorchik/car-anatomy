@@ -21,6 +21,7 @@ import { engineById } from '../src/data/engines.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
+import { Degrees, Hertz, KilogramSquareMetres, MetresPerS, NewtonMetres, NewtonMetreSecondsPerRad, Newtons, Radians, RadPerS, Seconds, Watts } from '../src/shared/units.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import { TYRE_GAIN, TyreVoice, tyreLevel } from '../src/audio/tyre-voice.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
@@ -41,7 +42,7 @@ describe('7. the sound is sound', () => {
   const drives = new Map<number, DriveRender>();
   const drive = (step: number): DriveRender => {
     let d = drives.get(step);
-    if (!d) drives.set(step, (d = renderDrive('bmw-m3-e30', { downshift: true, idleS: 1.5, topS: 2, endIdleS: 1 }, step)));
+    if (!d) drives.set(step, (d = renderDrive('bmw-m3-e30', { downshift: true, idleS: Seconds(1.5), topS: Seconds(2), endIdleS: Seconds(1) }, step)));
     return d;
   };
 
@@ -88,8 +89,8 @@ describe('6. the crunch', () => {
   // from the start of the shift until the knocks have brought the speeds together.
   const OUT = (6000 * Math.PI) / 30 / 2.05;
   const run = runSynchroLab({
-    def: { ...LAB_SYNCHRO, chamfer: 50 }, forceN: 600, inputInertia: 0.01, ratio: 1.3, outputOmega: OUT, inputOmega: OUT * 2.05,
-    spinLoss: { a: 1, b: 0 }, dragScale: 1,
+    def: { ...LAB_SYNCHRO, chamfer: Degrees(50) }, forceN: Newtons(600), inputInertia: KilogramSquareMetres(0.01), ratio: 1.3, outputOmega: RadPerS(OUT), inputOmega: RadPerS(OUT * 2.05),
+    spinLoss: { a: NewtonMetres(1), b: NewtonMetreSecondsPerRad(0) }, dragScale: 1,
   });
   const fs = 48000;
   // The lab samples at 20 kHz; the voice takes a state every 16 samples of 48 kHz, as in the worklet.
@@ -97,8 +98,8 @@ describe('6. the crunch', () => {
   const steps = Math.floor((run.length * run.dt * fs) / every);
   const frameAt = (i: number) => Math.min(run.length - 1, Math.round((i * every) / fs / run.dt));
   const audio = renderGearSound((i, into) => {
-    into.crunchHz = run.crunchHz[frameAt(i)]!;
-  }, steps, every, fs);
+    into.crunchHz = Hertz(run.crunchHz[frameAt(i)]!);
+  }, steps, every, Hertz(fs));
 
   /** The period of the strongest repetition in a window, Hz: the lag of the autocorrelation's highest peak. */
   function pitch(from: number, length: number, lo: number, hi: number): number {
@@ -228,7 +229,7 @@ describe('2. straight teeth against helical ones', () => {
     expect(straight - helical).toBeGreaterThanOrEqual(8);
     // The demonstration's own figure from the shift matrix agrees with the rendered sound to 1.5 dB.
     const box = buildCarDrive(E30).box;
-    expect(Math.abs(-helixGainDb(box, '2', 230) - (straight - helical))).toBeLessThan(1.5);
+    expect(Math.abs(-helixGainDb(box, '2', NewtonMetres(230)) - (straight - helical))).toBeLessThan(1.5);
   }, 60_000);
 });
 
@@ -324,7 +325,7 @@ describe('the whine leaves with the car', () => {
   it('taken off the crank while revving, the gears fall silent instead of holding their last tone', () => {
     const car = carById(E30)!;
     const cd = buildCarDrive(E30);
-    const synth = new EngineSynth(synthConfig(buildEngine(engineById(car.engine)!)), FS);
+    const synth = new EngineSynth(synthConfig(buildEngine(engineById(car.engine)!)), Hertz(FS));
     synth.engineLevel = 0;
     synth.sim.attach(new LoadedCrank(cd.map, new VehicleLoad(vehicleLoadSpec(cd))));
     synth.sim.start();
@@ -354,7 +355,7 @@ describe('the whine leaves with the car', () => {
 describe("the tyres' voice (stage V10a)", () => {
   /** The voice alone on wheels sliding steadily with these powers, W, and speeds, m/s, once it has settled. */
   const steady = (powerW: number[], speed: number[], seconds = 2): { l: Float32Array; r: Float32Array } => {
-    const voice = new TyreVoice(FS);
+    const voice = new TyreVoice(Hertz(FS));
     const slip = newTyreSlip();
     slip.powerW.set(powerW);
     slip.speed.set(speed);
@@ -380,7 +381,7 @@ describe("the tyres' voice (stage V10a)", () => {
         const { l, r } = steady([P, 0, 0, 0], [speed, 0, 0, 0]);
         const level = Math.hypot(rms(l), rms(r));
         expect(level, `${P} W at ${speed} m/s`).toBeGreaterThan(before * 1.05);
-        expect(Math.abs(db(level / (TYRE_GAIN * tyreLevel(P)))), `${P} W at ${speed} m/s`).toBeLessThan(1);
+        expect(Math.abs(db(level / (TYRE_GAIN * tyreLevel(Watts(P))))), `${P} W at ${speed} m/s`).toBeLessThan(1);
         before = level;
       }
     }
@@ -391,7 +392,7 @@ describe("the tyres' voice (stage V10a)", () => {
     expect(peak(l)).toBe(0);
     expect(peak(r)).toBe(0);
     for (const after of [newTyreSlip(), null]) {
-      const voice = new TyreVoice(FS);
+      const voice = new TyreVoice(Hertz(FS));
       const slip = newTyreSlip();
       slip.powerW.fill(20_000);
       slip.speed.fill(8);
@@ -446,7 +447,7 @@ describe("the tyres' voice (stage V10a)", () => {
       for (let t = 0; t < settle; t += dt) car.step(dt);
       const before = energy();
       for (let t = 0; t < seconds; t += dt) {
-        load += roadLoadN(chassis.spec.longitudinal.roadLoad, car.u, 0) * car.u * dt;
+        load += roadLoadN(chassis.spec.longitudinal.roadLoad, MetresPerS(car.u), Radians(0)) * car.u * dt;
         car.step(dt);
         const P = tyreSlip(car.bus, slip).powerW;
         left += (P[0]! + P[2]!) * dt;
@@ -472,7 +473,7 @@ describe("the tyres' voice (stage V10a)", () => {
     const config = synthConfig(buildEngine(engineById(carById(E30)!.engine)!));
     const powerW: number[] = [];
     const [withTyres, without] = [1, 0].map((level) => {
-      const synth = new EngineSynth(config, FS);
+      const synth = new EngineSynth(config, Hertz(FS));
       synth.engineLevel = 0;
       synth.whineLevel = 0;
       synth.tyreLevel = level;
@@ -516,7 +517,7 @@ describe("the tyres' voice (stage V10a)", () => {
 
 /** The scripted drive through every gear to the brakes, heard as asked by the exhaust, with `stop` seeing every block. */
 function renderDriveHeard(stop: (story: DriveStory) => boolean, part: 'gears' | 'engine'): DriveRender {
-  return renderDrive(E30, { topS: 3, endIdleS: 0 }, 16, {
+  return renderDrive(E30, { topS: Seconds(3), endIdleS: Seconds(0) }, 16, {
     prepare: (synth) => (part === 'gears' ? (synth.engineLevel = 0) : (synth.whineLevel = 0)),
     stop: (story) => stop(story) || story.phase === 'brake',
   });

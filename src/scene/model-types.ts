@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EngineAnchors, SystemsLook } from './systems/anchors.ts';
 import type { ValveState } from '../engine/valve-control.ts';
 import { DAMAGE, GAS_COLORS } from './palette.ts';
+import type { PartKey } from './part-keys.ts';
 import type { PartDictionary } from './parts-registry.ts';
 
 export type ViewMode = 'solid' | 'xray' | 'mechanism';
@@ -80,7 +81,7 @@ export interface EngineModel extends SceneModel<FrameState> {
 }
 
 /** Marks an object with the part it belongs to, for click-to-explain. */
-export const tag = <T extends THREE.Object3D>(obj: T, part: string): T => {
+export const tag = <T extends THREE.Object3D>(obj: T, part: PartKey): T => {
   obj.userData.part = part;
   return obj;
 };

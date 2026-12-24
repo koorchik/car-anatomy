@@ -10,7 +10,8 @@ import { engineById, engineFacts } from '../src/data/engines.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { BarGauge, Celsius, Joules, Metres, MetresPerS, Millimetres, Newtons, Seconds, SquareMetres, Watts } from '../src/shared/units.ts';
+import { stateOf } from '../src/shared/state.ts';
+import { BarGauge, Celsius, Joules, Metres, MetresPerS, Millimetres, Newtons, Seconds, SlipRatio, SquareMetres, Watts } from '../src/shared/units.ts';
 import { chassisFromCore } from '../src/suspension/chassis-core.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
 import { lapSlipPower } from '../src/suspension/lap-slip.ts';
@@ -43,7 +44,7 @@ const lap = (() => {
   const id = 'porsche-718-cayman-gt4';
   const scene = SUMP_CARS.find((c) => c.vehicle.carId === id)!;
   const trace = lapFor(designFromSpec(engineById(scene.engineId)!), engineFacts(scene.engineId) ?? null, scene.vehicle, 'semi');
-  const gc = gripChassisFor(CARS[id]!, TYRES.semi);
+  const gc = gripChassisFor(CARS[id], TYRES.semi);
   const grip = newWheelGrip();
   return Array.from(trace.t, (_, i) => {
     const power = lapSlipPower(gc, trace, i, new Float64Array(WHEELS), grip);
@@ -160,7 +161,7 @@ describe('the slip where only the force is known', () => {
   it('is the brush form turned round', () => {
     for (const id of ['street', 'semi', 'slick'] as const) for (const usage of [0.1, 0.5, 0.9, 0.999]) {
       const mu = TYRES[id].mu;
-      expect(brushForce(BRUSH_SLIP_STIFFNESS[id] * 4000, mu * 4000, slipAtUsage(id, mu, usage)) / (mu * 4000)).toBeCloseTo(usage, 9);
+      expect(brushForce(Newtons(BRUSH_SLIP_STIFFNESS[id] * 4000), Newtons(mu * 4000), SlipRatio(slipAtUsage(id, mu, usage))) / (mu * 4000)).toBeCloseTo(usage, 9);
     }
     expect(slipPower('street', Newtons(0), 0, Newtons(4000), MetresPerS(30))).toBe(0);
     expect(slipPower('street', Newtons(4000), 1, Newtons(4000), MetresPerS(30))).toBeCloseTo((4000 * 30 * 3) / 22, 6);
@@ -234,13 +235,7 @@ describe('a car with it', () => {
       car.place(0, 0, 0, 25, 0);
       run(car, 3);
     }
-    expect(off.snapshotSize()).toBe(without.snapshotSize());
-    const values = (car: FreeCar): Float64Array => {
-      const out = new Float64Array(car.snapshotSize());
-      car.snapshot(out, 0);
-      return out;
-    };
-    expect(values(off)).toEqual(values(without));
+    expect(stateOf(off)).toEqual(stateOf(without));
     expect([...without.bus.surfaceMu]).toEqual([1, 1, 1, 1]);
   });
 

@@ -1,6 +1,7 @@
 // The rules of a coupling that lets its axle go (control/coupling.ts) for cars whose makers publish none. They stand apart
 // from the control so that a car's record, which the pages without a solver load, does not bring the core with it.
 
+import { NewtonMetres, Seconds } from '../shared/units.ts';
 import type { DecoupleRule, LetGoRule } from './spec.ts';
 
 /**
@@ -10,6 +11,6 @@ import type { DecoupleRule, LetGoRule } from './spec.ts';
  * What keeps the axle in on a slippery road, for any rule, is the control's own (LET_GO_SHARE in control/coupling.ts).
  * @source drivetrains/decouple-thresholds
  */
-export const DECOUPLE_ESTIMATE: Readonly<DecoupleRule> = { throttle: 0.25, slip: 0.03, holdS: 1, syncNm: 100 };
+export const DECOUPLE_ESTIMATE: Readonly<DecoupleRule> = { throttle: 0.25, slip: 0.03, holdS: Seconds(1), syncNm: NewtonMetres(100) };
 /** The same estimates for an axle on whole halfshafts, so that two such cars differ by their axles and not by a guess about their controls. */
 export const LET_GO_ESTIMATE: Readonly<LetGoRule> = { throttle: DECOUPLE_ESTIMATE.throttle, slip: DECOUPLE_ESTIMATE.slip, holdS: DECOUPLE_ESTIMATE.holdS };

@@ -1,13 +1,15 @@
 import type { EngineFacts, EngineVariant, PageVariants } from '../designer/catalogue.ts';
-import type { Design } from '../designer/design.ts';
+import type { DesignPatch } from '../designer/design.ts';
 import { allSources, statedOf } from '../shared/stated.ts';
+import type { Plain } from '../shared/units.ts';
 import { STATED } from './stated/engines.ts';
+import type { EnginePageId } from './ids.ts';
 
 /** An engine as written here: where its figures come from is told by the register of sources. */
-type WrittenFacts = Omit<EngineFacts, 'sources' | 'unverified'>;
+type WrittenFacts = Omit<Plain<EngineFacts>, 'sources' | 'unverified'>;
 interface WrittenPage {
   base: WrittenFacts;
-  variants: ReadonlyArray<Omit<EngineVariant, 'sources' | 'unverified'>>;
+  variants: ReadonlyArray<Omit<Plain<EngineVariant>, 'sources' | 'unverified'>>;
 }
 
 // The 718 Cayman GT4's engine: the same with the manual gearbox and with the PDK, which Porsche rates 10 N·m higher.
@@ -17,7 +19,7 @@ const GT4_FACTORY = {
   rough: 0.27,
 } as const;
 
-const GT4_DESIGN: Partial<Design> = {
+const GT4_DESIGN: DesignPatch = {
   camPhaser: 'dual',
   intakePhaseRange: 50,
   exhaustPhaseRange: 30,
@@ -52,7 +54,7 @@ const GT4_DESIGN: Partial<Design> = {
 // Real engines per layout, as configuration of the designer: only what differs from the page's own engine.
 // Bore, stroke, compression, redline, power and torque come from the documents that sources/facts/engines/ names.
 // Exhaust voice, cams, valves and runners are estimates that follow from those figures and the published character.
-const WRITTEN: Record<string, WrittenPage> = {
+const WRITTEN: Partial<Record<EnginePageId, WrittenPage>> = {
   i1: {
     base: {
       name: 'Royal Enfield Bullet 500',
@@ -5762,9 +5764,9 @@ const WRITTEN: Record<string, WrittenPage> = {
   },
 };
 
-const withStated = <T extends WrittenFacts>(facts: T, id: string): T & Pick<EngineFacts, 'sources' | 'unverified'> => {
+const withStated = <T extends WrittenFacts>(facts: T, id: string): T & EngineFacts => {
   const stated = statedOf(STATED, id);
-  return { ...facts, sources: allSources(stated), unverified: stated.unverified };
+  return { ...facts, sources: allSources(stated), unverified: stated.unverified } as T & EngineFacts;
 };
 
 /** The engines with their sources and their unverified fields, which the register of sources gives (docs/sources.md). */

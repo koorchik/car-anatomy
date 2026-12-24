@@ -7,6 +7,7 @@ import type { SceneModel, ViewMode } from '../../scene/model-types.ts';
 import type { PitchView } from '../../scene/suspension/pitch-model.ts';
 import type { RollView } from '../../scene/suspension/roll-model.ts';
 import type { RouteTarget } from '../../shell/router.ts';
+import type { QueryTo } from '../../shell/routes.ts';
 import type { ChassisDesign } from '../../suspension-designer/design.ts';
 import type { HandlingScene } from './handling-scene.ts';
 import type { LapScene } from './lap-scene.ts';
@@ -125,7 +126,7 @@ export interface OwnSceneHost {
   slowDown(factor: number): void;
   href(target: RouteTarget): string;
   /** Writes the lap's own keys into the address. */
-  record(query: Record<string, string | null>): void;
+  record(query: QueryTo<'suspensions'>): void;
   openDesigner(design: ChassisDesign): void;
 }
 

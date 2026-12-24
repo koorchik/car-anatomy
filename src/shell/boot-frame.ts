@@ -13,7 +13,7 @@ import { onePanel } from './phone.ts';
 import { stageShort, stageTight } from './stage-words.ts';
 import { backLabel, backToCar, crumbTabs, menuItems, onCar, sectionLabel, tabLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
-import type { Route } from './routes.ts';
+import { sectionQuery, type Route } from './routes.ts';
 
 /** What a section tells of a route without its 3D: a chunk of its own with no styles (SectionEntry.text). Plain text but `sub` and `html`. */
 export interface FirstText {
@@ -61,16 +61,17 @@ function desktopPlace({ section, page, path, query }: Route): FramePlace {
   const right = 380;
   if (section === 'car') {
     if (page === 'how') return { right: 0, left: 0, dash: 0 };
-    if (designer && query.m !== 'drive') return { right, left: 320, dash: 0 };
+    const { m } = sectionQuery('car', query);
+    if (designer && m !== 'drive') return { right, left: 320, dash: 0 };
     // The drive opens with the panel closed.
-    if (query.m === 'drive') return { right: 0, left: 0, dash: 168 };
-    return { right, left: 0, dash: query.m === 'lap' ? 212 : query.m === 'lift' ? 168 : 0 };
+    if (m === 'drive') return { right: 0, left: 0, dash: 168 };
+    return { right, left: 0, dash: m === 'lap' ? 212 : m === 'lift' ? 168 : 0 };
   }
-  if (section === 'engines') return { right, left: designer ? 320 : 0, dash: page === 'cylinder' || query.m === 'dyno' ? 300 : 212 };
+  if (section === 'engines') return { right, left: designer ? 320 : 0, dash: page === 'cylinder' || sectionQuery('engines', query).m === 'dyno' ? 300 : 212 };
   if (section === 'suspensions') {
     if (designer) return { right, left: 320, dash: 0 };
     // The bump, which a page opens on, has the low dash; an axle that is one piece has no such scene.
-    const bump = (query.s ?? 'bump') === 'bump' && !['twist-beam', 'live-axle', 'de-dion'].includes(path[0] ?? '');
+    const bump = (sectionQuery('suspensions', query).s ?? 'bump') === 'bump' && !['twist-beam', 'live-axle', 'de-dion'].includes(path[0] ?? '');
     return { right, left: 0, dash: bump ? 168 : 212 };
   }
   if ((section === 'drivetrains' && (page === 'compare' || page === 'pair')) || (section === 'brakes' && page === 'stop')) return { right, left: 320, dash: 168 };

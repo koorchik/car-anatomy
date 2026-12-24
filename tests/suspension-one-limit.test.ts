@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
+import { Degrees, Gravities, Millimetres, RAD_PER_DEG } from '../src/shared/units.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import type { ChassisDesign } from '../src/suspension-designer/design.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
@@ -26,7 +27,6 @@ import { PEAK_OVER_MU, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 
 const G = 9.80665;
-const DEG = Math.PI / 180;
 
 /** Every real car of the suspension section, once: the catalogue's and the pages'. */
 const CARS_SHOWN = new Map<string, ChassisDesign>();
@@ -44,7 +44,7 @@ describe('one truth about understeer', () => {
       if (d.car === null && name.endsWith('chevrolet-corvair')) {
         // Chevrolet asked for softer front tyres to keep it from oversteering, and the model fills all four alike: near
         // neutral, with a critical speed no such car reached.
-        expect(Math.abs(perf.understeerPerG) / DEG, name).toBeLessThan(0.5);
+        expect(Math.abs(perf.understeerPerG) / RAD_PER_DEG, name).toBeLessThan(0.5);
         expect(perf.criticalSpeedMs * 3.6, name).toBeGreaterThan(200);
       } else {
         expect(perf.understeerPerG, name).toBeGreaterThan(0);
@@ -69,10 +69,10 @@ describe('one truth about understeer', () => {
       const run = new UndersteerBreakdown(free(d)).finish();
       const t = quick.understeerTerms;
       expect(Object.values(t).reduce((s, v) => s + v, 0), id).toBeCloseTo(quick.understeerPerG, 10);
-      expect(Math.abs(t.aligning - run.shares.aligning) / DEG, id).toBeLessThan(0.1);
+      expect(Math.abs(t.aligning - run.shares.aligning) / RAD_PER_DEG, id).toBeLessThan(0.1);
       expect(Math.abs(t.compliance / run.shares.compliance - 1), id).toBeLessThan(0.1);
       // The rest is the skidpad's own speeding up (steady-turn.ts): the free car reads a little more, never less.
-      const gap = (run.total - quick.understeerPerG) / DEG;
+      const gap = (run.total - quick.understeerPerG) / RAD_PER_DEG;
       expect(gap, id).toBeGreaterThan(0);
       expect(gap, id).toBeLessThan(0.5);
     }
@@ -84,7 +84,7 @@ describe('one truth about understeer', () => {
         const chassis = free({ ...d, tyre });
         const whole = runSkidpad(chassis).result.gradient;
         // The same car stopped just past the linear range has no loss of the circle to read.
-        const stopped = runSkidpad(chassis, { untilG: 0.45 }).result.gradient;
+        const stopped = runSkidpad(chassis, { untilG: Gravities(0.45) }).result.gradient;
         expect(whole / stopped, `${d.car} ${tyre}`).toBeCloseTo(1, 2);
       }
     }
@@ -115,7 +115,7 @@ describe('one meaning of the tyre’s μ', () => {
   it('the bars still move the limit: no refit hides a car that puts all its transfer on one axle', () => {
     for (const id of ['catalogue subaru-wrx-sti-va', 'catalogue porsche-718-cayman-gt4', 'double-wishbone mazda-mx5-nd']) {
       const d = CARS_SHOWN.get(id)!;
-      const nose = { ...d, barMmF: 40, barMmR: 0 };
+      const nose = { ...d, barMmF: Millimetres(40), barMmR: Millimetres(0) };
       expect(estimate(nose).frontTransferShare, id).toBeGreaterThan(estimate(d).frontTransferShare + 0.05);
       expect(estimate(nose).skidpadAcc, id).toBeLessThan(0.98 * estimate(d).skidpadAcc);
     }
@@ -124,7 +124,7 @@ describe('one meaning of the tyre’s μ', () => {
   it('a stiff rear bar raises the limit of a front-driven car, in the estimate as in the free car', () => {
     // It keeps load on the inner front wheel, which is the one that runs out of pull: why such cars lift a rear wheel.
     const d = CARS_SHOWN.get('catalogue civic-type-r-fk8')!;
-    const [none, stiff] = [0, 40].map((barMmR) => ({ ...d, barMmF: 0, barMmR }));
+    const [none, stiff] = [0, 40].map((barMmR) => ({ ...d, barMmF: Millimetres(0), barMmR: Millimetres(barMmR) }));
     const gain = [
       estimate(stiff!).skidpadAcc / estimate(none!).skidpadAcc,
       runSkidpad(free(stiff!)).result.limitAy / runSkidpad(free(none!)).result.limitAy,
@@ -137,7 +137,7 @@ describe('one meaning of the tyre’s μ', () => {
 describe('the lean of the tyres at the limit', () => {
   // A tyre that leans into the turn pushes that way (camber thrust), one that leans out of it pushes the other way, so
   // more negative static camber raises the limit of a car on an ordinary road tyre and positive camber lowers it.
-  const at = (camber: number) => editChassis(DEFAULT_CHASSIS, { camberDegF: camber, camberDegR: camber });
+  const at = (camber: number) => editChassis(DEFAULT_CHASSIS, { camberDegF: Degrees(camber), camberDegR: Degrees(camber) });
 
   it('every degree of negative camber adds to the limit, by as much in the estimate as in the free car', () => {
     const cambers = [-3, -2, -1, 0, 1];

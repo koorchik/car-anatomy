@@ -14,14 +14,17 @@ import * as THREE from 'three';
 import type { DrivelineFrame, DrivelineGround } from '../../drive-layout/driveline-frame.ts';
 import type { Range } from '../../drivetrain/awd.ts';
 import type { CentreMode } from '../../drivetrain/awd-rig.ts';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import type { MeshQuality } from '../gearbox/gear-mesh.ts';
 import { GearboxSceneBase, lathe } from '../gearbox/scene-base.ts';
 import { extrude, gearShape, merge, MM, zCylinder } from '../geometry.ts';
 import { castAluminiumMaterial } from '../materials.ts';
 import { tag, type SceneModel } from '../model-types.ts';
+import type { PartKey, TrainPart } from '../part-keys.ts';
 
-export const M = 1000 * MM;
+/** Metres, written as MM is: 1.5 * M. */
+export const M = SCENE_PER_M;
 export const TAU = Math.PI * 2;
 /** A road strip under each wheel: width and length, mm, and the spacing of its marks. */
 const ROAD_W = 320;
@@ -69,7 +72,7 @@ export interface CentreUnit {
   /** The coupling hangs on the front axle, at the end of a shaft that comes straight out of the gearbox behind it. */
   toFront?: boolean;
   /** A slimmer housing under a part key of its own, round a unit without centre gears. */
-  slim?: string;
+  slim?: TrainPart;
 }
 
 /** What the units of a driveline are built with: the owner's materials and its ways of making parts (DrivelineTrain). */
@@ -79,14 +82,14 @@ export interface TrainKit {
   darkSteel: THREE.MeshStandardMaterial;
   gearSteel: THREE.MeshStandardMaterial;
   rubber: THREE.MeshStandardMaterial;
-  key(part: string): string;
+  key(part: TrainPart): PartKey;
   at(p: Vec3): THREE.Vector3;
   metal(color: string, metalness: number, roughness: number): THREE.MeshStandardMaterial;
-  mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: string): THREE.Mesh;
+  mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: TrainPart): THREE.Mesh;
   /** Of the cache: given back when the model is disposed. */
   keep(geometry: THREE.BufferGeometry): THREE.BufferGeometry;
-  shell(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string, lift: number): THREE.Mesh;
-  drum(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string): THREE.Mesh;
+  shell(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: TrainPart, lift: number): THREE.Mesh;
+  drum(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: TrainPart): THREE.Mesh;
   /** Hidden in the mechanism view: it does not turn. */
   still(object: THREE.Object3D): void;
   /** Lights a material by the share of the most torque it carries or holds, 0–1. */
@@ -162,8 +165,8 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   }
 
   /** The key of a part of this model: its dictionary's prefix and the part's own name. */
-  protected key(part: string): string {
-    return this.prefix + part;
+  protected key(part: TrainPart): PartKey {
+    return `${this.prefix}${part}` as PartKey;
   }
 
   /** This model's materials and ways of making parts, for the units it is built of. */
@@ -195,14 +198,14 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
     return new THREE.Vector3(-p[1] * M, p[2] * M, -(p[0] - this.midX) * M);
   }
 
-  protected mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: string): THREE.Mesh {
+  protected mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: TrainPart): THREE.Mesh {
     const m = tag(new THREE.Mesh(geometry, material), this.key(part));
     m.castShadow = true;
     return m;
   }
 
   /** A housing: solid from outside, glass in the X-ray, gone in the mechanism; pulled up by `lift` mm when taken apart. */
-  protected shell(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string, lift: number): THREE.Mesh {
+  protected shell(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: TrainPart, lift: number): THREE.Mesh {
     const m = this.mesh(geometry, this.housing, part);
     on.add(m);
     this.shells.push({ mesh: m, solid: this.housing, glass: this.glass('#9fb7c8', ...this.caseGlass) });
@@ -211,7 +214,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
   }
 
   /** A turning case: a solid of its own, glass in the X-ray. */
-  protected drum(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: string): THREE.Mesh {
+  protected drum(on: THREE.Object3D, geometry: THREE.BufferGeometry, part: TrainPart): THREE.Mesh {
     const solid = this.metal('#8f8a80', 0.85, 0.45);
     const m = this.mesh(geometry, solid, part);
     on.add(m);
@@ -522,7 +525,7 @@ export abstract class DrivelineTrain extends GearboxSceneBase implements SceneMo
       this.grounds[k] = ground;
       const surface = this.roadMaterials[ground] ? ground : 'dry';
       road.slab.material = this.roadMaterials[surface]!;
-      road.slab.userData.part = this.key(surface === 'dry' ? 'road' : surface);
+      road.slab.userData.part = this.key(surface === 'dry' || surface === 'air' ? 'road' : surface);
       const ramp = ground === 'ramp' && road.ramp !== null;
       road.slab.visible = road.marks.visible = !ramp;
       if (road.ramp) road.ramp.visible = ramp;

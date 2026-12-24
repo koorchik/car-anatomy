@@ -17,6 +17,7 @@ import { readPatch, standingLoad } from '../src/ui/tyres/patch-reading.ts';
 import { patchStateOf } from '../src/ui/tyres/patch-state.ts';
 import { readRubber, rubberStateOf } from '../src/ui/tyres/rubber-reading.ts';
 import { COMPARE_CARS, DEFAULT_STATE, type CompareState } from '../src/ui/tyres/state.ts';
+import type { CarId } from '../src/data/ids.ts';
 import { readWater, waterStateOf } from '../src/ui/tyres/water-reading.ts';
 import { TRACK_TYRE_IDS } from '../src/vehicle/vehicle.ts';
 
@@ -70,7 +71,7 @@ it('laps without heat in the oil page’s time, to the bit', () => {
     for (const tyre of TRACK_TYRE_IDS) {
       const { wideFront: _front, wideRear: _rear, ...set } = settingsOf(DEFAULT_ATTACK);
       const bar = coldBar(tyre, BarDifference(0));
-      const time = canonicalTime({ ...set, car: vehicle.carId!, tyre, wideFront: Millimetres(0), wideRear: Millimetres(0), front: bar, rear: bar });
+      const time = canonicalTime({ ...set, car: vehicle.carId as CarId, tyre, wideFront: Millimetres(0), wideRear: Millimetres(0), front: bar, rear: bar });
       expect(time, `${engineId} ${tyre}`).toBe(lapFor(designFromSpec(engineById(engineId)!), engineFacts(engineId) ?? null, vehicle, tyre).lapTime);
     }
   }

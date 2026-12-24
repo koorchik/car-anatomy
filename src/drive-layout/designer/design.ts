@@ -9,6 +9,8 @@
 
 import type { AxleName, CouplingPlace } from '../../drivetrain/awd-car.ts';
 import type { DrivenAxles } from '../../drivetrain/driveline-record.ts';
+import type { BodyCarId } from '../../data/ids.ts';
+import type { Kilowatts, Metres, NewtonMetres, NewtonMetreSecondsPerRad, Seconds } from '../../shared/units.ts';
 
 /**
  * How the two axles are joined: by a dog the driver closes, by centre gears, by a clutch that hangs the second axle on
@@ -36,7 +38,7 @@ export const AXLE_DEVICE_IDS: readonly AxleDeviceId[] = ['open', 'plate', 'helic
 
 export interface DrivelineDesign {
   /** Shared id of a car of the section. */
-  donor: string;
+  donor: BodyCarId;
   driven: DrivenAxles;
   cls: DriveClass;
   /** The axle driven directly ahead of a coupling or a dog. */
@@ -52,15 +54,15 @@ export interface DrivelineDesign {
   /** What a self-locking centre can add to the front axle's share and take from it (k⁺ and k⁻), and its preload, N·m. */
   lockPlus: number;
   lockMinus: number;
-  centrePreload: number;
+  centrePreload: NewtonMetres;
   /** Viscous coupling, on the centre gears or in their place, N·m per rad/s. */
-  centreViscous: number;
+  centreViscous: NewtonMetreSecondsPerRad;
   /** An electronically set clutch across the centre gears, its capacity, N·m; 0: none. */
-  centreClutchNm: number;
+  centreClutchNm: NewtonMetres;
 
   /** The clutch pack of a hung-on axle: capacity, N·m, lag, s, and what closes it. */
-  couplingNm: number;
-  couplingLagS: number;
+  couplingNm: NewtonMetres;
+  couplingLagS: Seconds;
   couplingMode: CouplingMode;
   /** How much faster the second axle is geared to turn: behind the coupling, or at the input of its two clutches. */
   overspeed: number;
@@ -77,14 +79,14 @@ export interface DrivelineDesign {
   lockCoastF: number;
   lockCoastR: number;
   /** Preload of a plate, helical or Torsen device, N·m. */
-  preloadF: number;
-  preloadR: number;
+  preloadF: NewtonMetres;
+  preloadR: NewtonMetres;
   /** Torque bias ratio of a helical or Torsen device. */
   tbrF: number;
   tbrR: number;
   /** Capacity of each clutch of a twin-clutch axle, or the largest difference a superposition unit makes, N·m. */
-  clutchNmF: number;
-  clutchNmR: number;
+  clutchNmF: NewtonMetres;
+  clutchNmR: NewtonMetres;
   /** How much faster than the case a superposition stage turns. */
   stageF: number;
   stageR: number;
@@ -98,12 +100,12 @@ export interface DrivelineDesign {
   hub: number;
 
   /** The electric donor's motors by their peak figures. */
-  motorNmF: number;
-  motorNmR: number;
-  motorKwF: number;
-  motorKwR: number;
+  motorNmF: NewtonMetres;
+  motorNmR: NewtonMetres;
+  motorKwF: Kilowatts;
+  motorKwR: Kilowatts;
 
-  cgHeightM: number;
+  cgHeightM: Metres;
 }
 
 export type DesignKey = keyof DrivelineDesign;

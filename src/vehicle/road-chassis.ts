@@ -18,6 +18,8 @@
 // Built from plain data (RoadSpec: the chassis as chassisCore gives it, the tyre and the drivetrain's rolling radii),
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
 
+import type { State } from '../shared/state.ts';
+import type { FrictionCoefficient, Metres, MetresPerS, MetresPerS2, Newtons, NewtonSecondsPerMetre, Radians, Seconds } from '../shared/units.ts';
 import type { Chassis, ChassisCorner } from '../suspension/chassis.ts';
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
@@ -36,13 +38,13 @@ export interface RoadSpec {
   /** The tyre on every wheel, as the drivetrain's (CarDrive.tyre), or one on each axle (car-tyre.ts, onChassis). */
   tyre: Tyre | AxleTyres;
   /** Each wheel's rolling radius, m, FL, FR, RL, RR: the drivetrain's, so the gears give the gearbox pages' speeds. */
-  radius: number[];
+  radius: Metres[];
   /** The circuit's centre line the driver follows (stage C6b); absent: the straight along x. */
   track?: TrackPathSpec;
   /** A circle the middle of the rear axle is driven round, turning left, m: the car stands on it at the plane's origin,
    *  heading along x, its wheels already turned to it. `driver`: the hands that hold it, the scenes' by default. Not with
    *  a track or with road events. */
-  circle?: { radiusM: number; driver?: DriverParams };
+  circle?: { radiusM: Metres; driver?: DriverParams };
   /** What stands under the left and the right wheels along the straight; absent: a flat road. Not with a track, whose
    *  distance is not the plane's x. */
   paths?: PathEvents;
@@ -56,27 +58,27 @@ export interface RoadSpec {
 function withDampers(chassis: Chassis, share: number): Chassis {
   if (!(share >= 0)) throw new Error(`vehicle: the dampers' share of their force must not be negative: ${share}`);
   const [fl, fr, rl, rr] = chassis.corners;
-  const weaker = (c: ChassisCorner): ChassisCorner => ({ ...c, damper: { ...c.damper, compression: c.damper.compression * share, rebound: c.damper.rebound * share } });
+  const weaker = (c: ChassisCorner): ChassisCorner => ({ ...c, damper: { ...c.damper, compression: (c.damper.compression * share) as NewtonSecondsPerMetre, rebound: (c.damper.rebound * share) as NewtonSecondsPerMetre } });
   return { ...chassis, corners: [weaker(fl), weaker(fr), weaker(rl), weaker(rr)] };
 }
 
 /** Where the body is, for the 3D: the car on the plane and the sprung body over its wheels. */
 export interface BodyPose {
   /** Centre of mass on the road, m (x along the straight, y to the left), and the heading, rad. */
-  x: number;
-  y: number;
-  yaw: number;
+  x: Metres;
+  y: Metres;
+  yaw: Radians;
   /** Heave of the sprung centre of mass from design, m, roll (left side up positive) and pitch (nose down positive), rad. */
-  heave: number;
-  roll: number;
-  pitch: number;
+  heave: Metres;
+  roll: Radians;
+  pitch: Radians;
   /** The front wheels' road-wheel steer, rad, positive to the left. */
-  steer: number;
+  steer: Radians;
   /** Each wheel's travel from design, bump positive, m, FL, FR, RL, RR. */
   travel: Float64Array;
   /** The car's accelerations, m/s², forward and to the left (the live oil reads them, stage C6b). */
-  ax: number;
-  ay: number;
+  ax: MetresPerS2;
+  ay: MetresPerS2;
 }
 
 /**
@@ -88,7 +90,7 @@ export interface BodyPose {
  */
 export const LAP_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, previewS: 0.7, yawIntegral: 0.2, pathIntegral: 0, steerLeak: 1 });
 
-export const newBodyPose = (): BodyPose => ({ x: 0, y: 0, yaw: 0, heave: 0, roll: 0, pitch: 0, steer: 0, travel: new Float64Array(WHEELS), ax: 0, ay: 0 });
+export const newBodyPose = (): BodyPose => ({ x: 0 as Metres, y: 0 as Metres, yaw: 0 as Radians, heave: 0 as Metres, roll: 0 as Radians, pitch: 0 as Radians, steer: 0 as Radians, travel: new Float64Array(WHEELS), ax: 0 as MetresPerS2, ay: 0 as MetresPerS2 });
 
 /** @source vehicle/step-order */
 export class RoadChassis implements ChassisPort {
@@ -98,8 +100,6 @@ export class RoadChassis implements ChassisPort {
   /** The circuit, on the lap; null on the straight. */
   readonly track: TrackPath | null;
   private readonly path: Path;
-  /** Kept for the 'road' command; the free car's road is flat. */
-  gradeRad = 0;
 
   constructor(spec: RoadSpec) {
     this.spec = spec;
@@ -118,7 +118,7 @@ export class RoadChassis implements ChassisPort {
     }
     if (this.track) {
       // On the start line, along the line, with the rear axle on it, as the driver steers the rear axle along the path.
-      const yaw = this.track.heading(0);
+      const yaw = this.track.heading(0 as Metres);
       const at = this.track.point(chassis.b, new Float64Array(2));
       this.car.place(at[0]!, at[1]!, yaw, 0, 0);
     }
@@ -130,16 +130,16 @@ export class RoadChassis implements ChassisPort {
   }
 
   /** Speed along the car, m/s, distance along the straight, m, and the acceleration along the car, m/s². */
-  get v(): number {
-    return this.car.u;
+  get v(): MetresPerS {
+    return this.car.u as MetresPerS;
   }
 
-  get x(): number {
-    return this.car.x;
+  get x(): Metres {
+    return this.car.x as Metres;
   }
 
-  get ax(): number {
-    return this.car.ax;
+  get ax(): MetresPerS2 {
+    return this.car.ax as MetresPerS2;
   }
 
   /** Each wheel's surface as a share of dry friction. */
@@ -148,20 +148,20 @@ export class RoadChassis implements ChassisPort {
   }
 
   /** Peak friction of a wheel's tyre under the brake at this load on a dry road: what the drivers in the load brake to. */
-  brakingMu(wheel: number, fz: number): number {
-    return fz > 0 ? longitudinalPeakN(brakingSet(this.car.tyres[wheel < 2 ? 0 : 1]), fz) / fz : 0;
+  brakingMu(wheel: number, fz: Newtons): FrictionCoefficient {
+    return fz > 0 ? (longitudinalPeakN(brakingSet(this.car.tyres[wheel < 2 ? 0 : 1]), fz) / fz) as FrictionCoefficient : 0 as FrictionCoefficient;
   }
 
   preStep(bus: WheelBus): void {
     this.car.preStep(bus);
   }
 
-  tyrePass(bus: WheelBus, dt: number): void {
+  tyrePass(bus: WheelBus, dt: Seconds): void {
     this.car.tyrePass(bus, dt);
   }
 
   /** The body moves; then the driver steers for the next step from where the car now is. */
-  postStep(bus: WheelBus, dt: number): void {
+  postStep(bus: WheelBus, dt: Seconds): void {
     const car = this.car;
     car.postStep(bus, dt);
     car.steer = this.driver.update(this.path, car.x, car.y, car.yaw, car.u, car.r, dt);
@@ -171,15 +171,15 @@ export class RoadChassis implements ChassisPort {
   pose(out: BodyPose): BodyPose {
     const car = this.car;
     const p = car.sim.pos;
-    out.x = car.x;
-    out.y = car.y;
-    out.yaw = car.yaw;
-    out.heave = p[0]!;
-    out.roll = p[1]!;
-    out.pitch = p[2]!;
-    out.steer = car.steer;
-    out.ax = car.ax;
-    out.ay = car.ay;
+    out.x = car.x as Metres;
+    out.y = car.y as Metres;
+    out.yaw = car.yaw as Radians;
+    out.heave = p[0]! as Metres;
+    out.roll = p[1]! as Radians;
+    out.pitch = p[2]! as Radians;
+    out.steer = car.steer as Radians;
+    out.ax = car.ax as MetresPerS2;
+    out.ay = car.ay as MetresPerS2;
     const o = car.sim.out;
     for (let i = 0; i < WHEELS; i++) out.travel[i] = o.travel[i]!;
     return out;
@@ -192,56 +192,29 @@ export class RoadChassis implements ChassisPort {
    * that of the state before the last step (the coupling is one step late, free-car.ts), so the loads, toe and camber
    * the tyres read travel too: observe() on the restored state would give the newer ones.
    */
-  snapshotSize(): number {
-    return this.car.snapshotSize() + PathFollower.SNAPSHOT + 1 + 5 * WHEELS + 5;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    let o = offset;
-    this.car.snapshot(out, o);
-    o += this.car.snapshotSize();
-    this.driver.snapshot(out, o);
-    o += PathFollower.SNAPSHOT;
-    out[o++] = this.car.steer;
-    for (let i = 0; i < WHEELS; i++) out[o++] = this.car.sim.surfaceMu[i]!;
-    for (let i = 0; i < WHEELS; i++) out[o++] = this.car.bus.fy[i]!;
-    out[o++] = this.car.ax;
-    out[o++] = this.car.ay;
-    out[o++] = this.car.yawAcc;
-    const e = this.car.sim.out;
-    for (let i = 0; i < WHEELS; i++) {
-      out[o++] = e.fz[i]!;
-      out[o++] = e.toe[i]!;
-      out[o++] = e.camberRoad[i]!;
+  carry(state: State): void {
+    const { car } = this;
+    const { sim } = car;
+    car.carry(state);
+    this.driver.carry(state);
+    car.steer = state.num(car.steer);
+    state.array(sim.surfaceMu);
+    state.array(car.bus.fy);
+    car.ax = state.num(car.ax);
+    car.ay = state.num(car.ay);
+    car.yawAcc = state.num(car.yawAcc);
+    if (state.reading) {
+      this.track?.forget();
+      sim.ax = car.ax;
+      sim.ay = car.ay;
+      sim.v = car.u;
+      sim.observe();
     }
-    out[o++] = e.pitch;
-    out[o++] = e.roll;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    let o = offset;
-    this.car.restore(from, o);
-    this.track?.forget();
-    o += this.car.snapshotSize();
-    this.driver.restore(from, o);
-    o += PathFollower.SNAPSHOT;
-    this.car.steer = from[o++]!;
-    for (let i = 0; i < WHEELS; i++) this.car.sim.surfaceMu[i] = from[o++]!;
-    for (let i = 0; i < WHEELS; i++) this.car.bus.fy[i] = from[o++]!;
-    const car = this.car;
-    car.ax = from[o++]!;
-    car.ay = from[o++]!;
-    car.yawAcc = from[o++]!;
-    car.sim.ax = car.ax;
-    car.sim.ay = car.ay;
-    car.sim.v = car.u;
-    const e = car.sim.observe();
-    for (let i = 0; i < WHEELS; i++) {
-      e.fz[i] = from[o++]!;
-      e.toe[i] = from[o++]!;
-      e.camberRoad[i] = from[o++]!;
-    }
-    e.pitch = from[o++]!;
-    e.roll = from[o++]!;
+    const e = sim.out;
+    state.array(e.fz);
+    state.array(e.toe);
+    state.array(e.camberRoad);
+    e.pitch = state.num(e.pitch);
+    e.roll = state.num(e.roll);
   }
 }

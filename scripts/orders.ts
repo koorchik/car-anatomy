@@ -12,13 +12,14 @@
 
 import { engineOrdersMeasured, type OrderMode } from './analysis.ts';
 import { gearOrderLines } from './gear-sound.ts';
+import { askedCar } from './asked-car.ts';
 
 const args = process.argv.slice(2);
 if (args.includes('--gears')) {
   const [car = 'bmw-m3-e30', gearArg, rpmArg] = args.filter((a) => !a.startsWith('--'));
   const gear = gearArg ? Number(gearArg) : 2;
   const rpm = rpmArg ? Number(rpmArg) : 5000;
-  const rows = gearOrderLines(car, gear, rpm, args.includes('--spur'));
+  const rows = gearOrderLines(askedCar(car), gear, rpm, args.includes('--spur'));
   console.log(`order      Hz   rel  line   (${car}, gear ${gear}, ${rpm} rpm, full throttle)`);
   console.log(rows.map((r) => `${r.order.toFixed(2).padStart(6)} ${r.hz.toFixed(0).padStart(6)} ${r.db.toFixed(0).padStart(4)}  ${r.label}`).join('\n'));
   process.exit(0);

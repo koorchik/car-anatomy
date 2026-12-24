@@ -8,6 +8,7 @@ import type { M, Nm, Rad } from '../../brakes/units.ts';
 import type { OverlayFrame, PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import { ROAD } from '../../scene/car/road-model.ts';
 import type { PathPoint } from '../../scene/brakes/path-trace.ts';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { MfSet } from '../../vehicle/tyre-data.ts';
 import { overlayWheels, wayOf } from './run-rows.ts';
 
@@ -17,7 +18,6 @@ export const LANE_HALF_M = ROAD.laneM / 2;
 const CREEPS_MS = 0.3;
 /** The card speaks of the braking over this long round the moment, s: the anti-lock lets a wheel go for a tenth of one. */
 const STEADY_S = 0.5;
-const DEG = Math.PI / 180;
 
 /** How a stop ended. */
 export interface SplitEnd {
@@ -75,10 +75,10 @@ export class SplitPlayback {
       brakingM: result.brakingM,
       brakingS: result.brakingS,
       aside: data[(samples - 1) * STOP_STRIDE + cy]!,
-      yaw: result.yaw / DEG,
-      maxYaw: result.maxYaw / DEG,
+      yaw: result.yaw / RAD_PER_DEG,
+      maxYaw: result.maxYaw / RAD_PER_DEG,
       outM,
-      wheelDeg: (steer / DEG) * steeringRatio,
+      wheelDeg: (steer / RAD_PER_DEG) * steeringRatio,
     };
   }
 

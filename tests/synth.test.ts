@@ -8,13 +8,14 @@ import { AllPass, Biquad, Pipe, softUnclip } from '../src/audio/dsp.ts';
 import { CLIP_LIMIT_DBA, clipDbA, HEADROOM_POINTS, headroomGain, loudnessFilter, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { randomDesign, withLayout } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { sizeAbsorber, sweepEndRpm, sweepStartRpm } from '../src/engine/dyno-load.ts';
 import { ATM_BAR, holdCharge, manifoldBar, mapValue, turboShaft } from '../src/engine/torque-map.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
+import { CrankRpm, Hertz, Metres, MetresPerS, MetricHp, Seconds } from '../src/shared/units.ts';
 
 const energy = (rows: OrderRow[], test: (order: number) => boolean): number =>
   rows.filter((r) => test(r.order)).reduce((sum, r) => sum + r.amp * r.amp, 0);
@@ -89,7 +90,7 @@ describe('what makes the famous sounds differ', () => {
     // This is about the firing intervals alone, so every pipe has the same length here. The real pipes differ with
     // the cylinder's place in the bank and give a flat-plane bank some off-beat orders too (runnerOffsets).
     const equalPipes = (c: SynthConfig): SynthConfig => {
-      const mean = c.cylinders.reduce((sum, x) => sum + x.headerM, 0) / c.cylinders.length;
+      const mean = Metres(c.cylinders.reduce((sum, x) => sum + x.headerM, 0) / c.cylinders.length);
       return { ...c, cylinders: c.cylinders.map((x) => ({ ...x, headerM: mean })) };
     };
     const offEven = (id: string): number => 1 - shareOn(measureOrders(id, 2400, 'locked', 0.8, 'l', 12, equalPipes).rows, 2);
@@ -151,7 +152,7 @@ describe('pipe lengths follow the cylinders along the crank', () => {
   });
 
   it('a silencer chamber spreads a click in time and keeps its energy', () => {
-    const section = new AllPass(0.002, 0.5, 48000);
+    const section = new AllPass(Seconds(0.002), 0.5, Hertz(48000));
     let energy = 0;
     let first = 0;
     for (let i = 0; i < 48000; i++) {
@@ -182,13 +183,13 @@ describe('designed engines sound sane', () => {
       expect(Number.isFinite(trim)).toBe(true);
       expect(trim).toBeGreaterThan(0);
       const engine = buildEngine(spec);
-      const synth = new EngineSynth(synthConfig(engine, trim), 48000);
+      const synth = new EngineSynth(synthConfig(engine, trim), Hertz(48000));
       const rpm = spec.redlineRpm * 0.8;
       synth.sim.state = 'running';
-      synth.sim.rpm = rpm;
+      synth.sim.rpm = CrankRpm(rpm);
       synth.sim.load = 1;
       synth.sim.pedal = 1;
-      synth.sim.lockedRpm = rpm;
+      synth.sim.lockedRpm = CrankRpm(rpm);
       const l = new Float32Array(48000);
       const r = new Float32Array(48000);
       synth.process(l, r);
@@ -204,13 +205,13 @@ describe('designed engines sound sane', () => {
 describe('a turbine softens the exhaust pulses', () => {
   const FS = 48000;
   const rendered = (config: SynthConfig): { l: Float32Array; r: Float32Array } => {
-    const synth = new EngineSynth(config, FS);
+    const synth = new EngineSynth(config, Hertz(FS));
     synth.limitPeaks = false; // the pipes, before the output stage: the limiter turns both channels down together
     synth.sim.start();
     synth.sim.state = 'running';
     synth.sim.pedal = 1;
-    synth.sim.lockedRpm = 4000;
-    synth.sim.rpm = 4000;
+    synth.sim.lockedRpm = CrankRpm(4000);
+    synth.sim.rpm = CrankRpm(4000);
     synth.sim.load = 1;
     const l = new Float32Array(FS * 2);
     const r = new Float32Array(FS * 2);
@@ -332,7 +333,7 @@ describe('switching layout in the designer changes the sound', () => {
   const orderLevels = (d: Design): number[] => {
     const spec = designToSpec(d, evaluate(d));
     const rpm = 2400;
-    const synth = new EngineSynth(synthConfig(buildEngine(spec), 0.4), 48000);
+    const synth = new EngineSynth(synthConfig(buildEngine(spec), 0.4), Hertz(48000));
     Object.assign(synth.sim, { state: 'running', rpm, load: 0.8, pedal: 0.8, lockedRpm: rpm });
     const total = 96000;
     const l = new Float32Array(total);
@@ -405,7 +406,7 @@ describe('idle hums, it does not tick', () => {
 
   const swing = (x: Float32Array, lo: number, hi: number): number => {
     const filters = [new Biquad(), new Biquad(), new Biquad(), new Biquad()];
-    filters.forEach((f, i) => (i < 2 ? f.highpass(lo, 0.7, FS) : f.lowpass(hi, 0.7, FS)));
+    filters.forEach((f, i) => (i < 2 ? f.highpass(Hertz(lo), 0.7, Hertz(FS)) : f.lowpass(Hertz(hi), 0.7, Hertz(FS))));
     const step = FS * 0.002;
     const levels: number[] = [];
     let sum = 0;
@@ -424,7 +425,7 @@ describe('idle hums, it does not tick', () => {
 
   /** A start and the idle after it, heard from one place. Sound from the moment the engine catches. */
   const startAndIdle = (spec: (typeof ENGINES)[number], place: 'exhaust' | 'bay'): Float32Array => {
-    const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
+    const synth = new EngineSynth(synthConfig(buildEngine(spec)), Hertz(FS));
     synth.setListen(place);
     const l = new Float32Array(BLOCK);
     const r = new Float32Array(BLOCK);
@@ -469,13 +470,13 @@ describe('idle hums, it does not tick', () => {
   it('at idle the firings run into one another instead of ticking one by one', () => {
     const beats = engines.map((spec) => {
       const cfg = synthConfig(buildEngine(spec));
-      const synth = new EngineSynth(cfg, FS);
+      const synth = new EngineSynth(cfg, Hertz(FS));
       synth.sim.startImmediately();
       synth.sim.lockedRpm = synth.sim.rpm = spec.idleRpm;
       const x = new Float32Array(FS * 5);
       synth.process(x, new Float32Array(x.length));
       const filters = [new Biquad(), new Biquad(), new Biquad(), new Biquad()];
-      filters.forEach((f, i) => (i < 2 ? f.highpass(300, 0.7, FS) : f.lowpass(1500, 0.7, FS)));
+      filters.forEach((f, i) => (i < 2 ? f.highpass(Hertz(300), 0.7, Hertz(FS)) : f.lowpass(Hertz(1500), 0.7, Hertz(FS))));
       const step = FS * 0.002;
       const turn = 2 * Math.PI * (spec.idleRpm / 60) * cfg.sim.firesPerRev * 0.002;
       let [re, im, mean, sum] = [0, 0, 0, 0];
@@ -506,11 +507,11 @@ describe('under the hood the engine still answers the throttle', () => {
   // too much of it would hide the throttle and make every engine alike: at least 3 dB(A) on each, 5 on the median one.
   const FS = 48000;
   const level = (spec: (typeof ENGINES)[number], pedal: number): number => {
-    const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
+    const synth = new EngineSynth(synthConfig(buildEngine(spec)), Hertz(FS));
     synth.setListen('bay');
     synth.sim.state = 'running';
-    synth.sim.rpm = 2500;
-    synth.sim.lockedRpm = 2500;
+    synth.sim.rpm = CrankRpm(2500);
+    synth.sim.lockedRpm = CrankRpm(2500);
     synth.sim.pedal = pedal;
     const x = new Float32Array(FS * 2);
     const other = new Float32Array(128);
@@ -545,7 +546,7 @@ describe('what the engine does reaches the sound', () => {
     const fs = o.fs ?? FS;
     const cfg = synthConfig(buildEngine(spec));
     o.config?.(cfg);
-    const synth = new EngineSynth(cfg, fs);
+    const synth = new EngineSynth(cfg, Hertz(fs));
     synth.stepSamples = o.step ?? 16;
     if (o.place) synth.setListen(o.place);
     synth.limitPeaks = o.limit ?? true;
@@ -594,7 +595,7 @@ describe('what the engine does reaches the sound', () => {
     const spec = engineById(id)!;
     const share = (rasp: number): number => {
       const x = held(spec, spec.redlineRpm * 0.9, { config: (c) => void (c.rasp = rasp) });
-      const top = [new Biquad().highpass(1500, 0.54, FS), new Biquad().highpass(1500, 1.31, FS)];
+      const top = [new Biquad().highpass(Hertz(1500), 0.54, Hertz(FS)), new Biquad().highpass(Hertz(1500), 1.31, Hertz(FS))];
       return rmsDb(x.map((v) => top[1]!.process(top[0]!.process(v))), 4800) - rmsDb(x, 4800);
     };
     expect(share(1) - share(0)).toBeGreaterThan(2);
@@ -602,7 +603,7 @@ describe('what the engine does reaches the sound', () => {
 
   it('in the designer an open pipe is louder than a road silencer, and rasp costs no loudness', () => {
     const base = resolveDesign({ ...DEFAULT_DESIGN, throws: [] });
-    const heard = (change: Partial<Design>): number => {
+    const heard = (change: DesignPatch): number => {
       const design = resolveDesign({ ...base, ...change });
       const spec = designToSpec(design, evaluate(design));
       const trim = measureTrim(spec);
@@ -621,7 +622,7 @@ describe('what the engine does reaches the sound', () => {
 
   it('an intake runner sounds at a quarter wave', () => {
     // Shut at the valve and open to the plenum: c/4L, 270 Hz for 0.32 m, where half a wave would be 540 Hz.
-    const pipe = new Pipe(0.32, 345, -0.55, 3200, FS);
+    const pipe = new Pipe(Metres(0.32), MetresPerS(345), -0.55, Hertz(3200), Hertz(FS));
     const response = Float32Array.from({ length: FS / 2 }, (_, i) => pipe.process(i === 0 ? 1 : 0));
     const at = (hz: number): number => goertzel(response, hz);
     expect(at(270)).toBeGreaterThan(2 * at(540));
@@ -633,11 +634,11 @@ describe('what the engine does reaches the sound', () => {
 
   it('a turbo whistles where recordings put it, and a small one higher', () => {
     for (const hp of [60, 100, 200, 300, 500, 1000]) {
-      expect(turboWhistleHz(hp, 1)).toBeGreaterThan(1200);
-      expect(turboWhistleHz(hp, 1)).toBeLessThanOrEqual(4500);
+      expect(turboWhistleHz(MetricHp(hp), 1)).toBeGreaterThan(1200);
+      expect(turboWhistleHz(MetricHp(hp), 1)).toBeLessThanOrEqual(4500);
     }
-    expect(turboWhistleHz(120, 1)).toBeGreaterThan(turboWhistleHz(300, 1));
-    expect(turboWhistleHz(200, 0.5)).toBeLessThan(turboWhistleHz(200, 1));
+    expect(turboWhistleHz(MetricHp(120), 1)).toBeGreaterThan(turboWhistleHz(MetricHp(300), 1));
+    expect(turboWhistleHz(MetricHp(200), 0.5)).toBeLessThan(turboWhistleHz(MetricHp(200), 1));
   });
 
   it('a Roots blower and a centrifugal one sing their own orders', () => {
@@ -656,7 +657,7 @@ describe('what the engine does reaches the sound', () => {
     [32, 48000],
     [16, 96000],
   ])('lifting off half throttle opens the blow-off at a step of %i samples and %i Hz', (step, fs) => {
-    const synth = new EngineSynth({ ...synthConfig(buildEngine(engineById('i3')!)), blowoff: 1 }, fs);
+    const synth = new EngineSynth({ ...synthConfig(buildEngine(engineById('i3')!)), blowoff: 1 }, Hertz(fs));
     synth.stepSamples = step;
     Object.assign(synth.sim, { state: 'running', rpm: 5000, load: 0.5, pedal: 0.35, throttle: 0.35, boost: 0.6 });
     const l = new Float32Array(128);
@@ -678,7 +679,7 @@ describe('what the engine does reaches the sound', () => {
       expect(Math.abs(at(96000) - at(48000)), place).toBeLessThan(0.7);
     }
     const popped = (fs: number): number => {
-      const synth = new EngineSynth(synthConfig(buildEngine(spec)), fs);
+      const synth = new EngineSynth(synthConfig(buildEngine(spec)), Hertz(fs));
       synth.bang();
       synth.process(new Float32Array(0.02 * fs), new Float32Array(0.02 * fs));
       return (synth as unknown as { popEnv: number }).popEnv;
@@ -688,7 +689,7 @@ describe('what the engine does reaches the sound', () => {
 
   it('a trim measured while the engine fades in reaches the engine that comes, and none jumps', () => {
     const cfg = synthConfig(buildEngine(engineById('i4')!), 0.4);
-    const synth = new EngineSynth(cfg, FS);
+    const synth = new EngineSynth(cfg, Hertz(FS));
     synth.setConfig({ ...cfg });
     synth.setTrim(0.2);
     synth.process(new Float32Array(FS / 10), new Float32Array(FS / 10));
@@ -705,7 +706,7 @@ describe('what the engine does reaches the sound', () => {
 
 describe('starting', () => {
   it('is silent while the engine turns over, and audible once it catches', () => {
-    const synth = new EngineSynth(synthConfig(buildEngine(engineById('i4')!)), 48000);
+    const synth = new EngineSynth(synthConfig(buildEngine(engineById('i4')!)), Hertz(48000));
     synth.sim.start();
     const block = (seconds: number): number => {
       const l = new Float32Array(Math.floor(seconds * 48000));
@@ -721,7 +722,7 @@ describe('starting', () => {
   it('an engine that will not catch keeps its pumping sound, so the failed start is heard', () => {
     const spec = engineById('i4')!;
     const config = synthConfig(buildEngine(spec));
-    const synth = new EngineSynth({ ...config, sim: { ...config.sim, catches: false } }, 48000);
+    const synth = new EngineSynth({ ...config, sim: { ...config.sim, catches: false } }, Hertz(48000));
     synth.sim.start();
     const l = new Float32Array(48000);
     const r = new Float32Array(48000);
@@ -736,7 +737,7 @@ describe('on the dyno', () => {
     // engine held at 4000 rpm needs only the charge that covers friction and pumping; on the dyno at full load the
     // manifold is at atmospheric pressure. At least 2.5 times the pressure is 8 dB; the synth must give 6 or more.
     const map = catalogueTorqueMap(engineById('i4')!);
-    const freeManifold = manifoldBar(map, 4000, holdCharge(map, 4000), 1) + ATM_BAR;
+    const freeManifold = manifoldBar(map, CrankRpm(4000), holdCharge(map, CrankRpm(4000)), 1) + ATM_BAR;
     expect(freeManifold).toBeLessThan(0.4);
     const free = measureOrders('i4', 4000, 'free', 0, 'l', 6);
     const dyno = measureOrders('i4', 4000, 'dyno', 1, 'l', 6);
@@ -766,7 +767,7 @@ describe('on the dyno', () => {
       return { db: 20 * Math.log10(top / around[Math.floor(around.length / 2)]!), boost };
     };
     const on = prominence(spec.turboWhine);
-    expect(on.boost).toBeGreaterThan(0.9 * turboShaft(map, mapValue(map, map.pressureRatio, rpm)));
+    expect(on.boost).toBeGreaterThan(0.9 * turboShaft(map, mapValue(map, map.pressureRatio, CrankRpm(rpm))));
     expect(on.db).toBeGreaterThan(10);
     // Without the whine the window holds only noise, and the loudest of its 41 bins over the median of the bins
     // around is about 7 dB for Rayleigh-distributed magnitudes (√(2 ln 41) / √(2 ln 2)). It stays under 12 dB with

@@ -47,6 +47,9 @@ import './layout.css';
 import './awd.css';
 import './split.css';
 import './electric.css';
+import type { BodyCarId } from '../../../data/ids.ts';
+import { oneOf } from '../../../shared/parse.ts';
+import { Metres } from '../../../shared/units.ts';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
@@ -144,8 +147,8 @@ export class LayoutPages implements PanelHost {
     if (arriving) this.takePlaces();
     if (another || arriving) this.buildModel();
     const scenes = this.scenesHere();
-    const asked = route.query.s as SceneId | undefined;
-    this.showScene(asked !== undefined && scenes.includes(asked) && sceneOff(asked, car) === null ? asked : scenes[0]!, another || arriving);
+    const asked = oneOf(scenes, route.query.s);
+    this.showScene(asked !== null && sceneOff(asked, car) === null ? asked : scenes[0]!, another || arriving);
     this.writeTyre();
     this.showTitle();
     // An old address of this page (routes.ts, movedAwd) becomes the one it has now, in the same history entry.
@@ -251,9 +254,7 @@ export class LayoutPages implements PanelHost {
 
   /** The tyres into the address: a plain one has the car on its own. */
   private writeTyre(): void {
-    const { t: _t, ...query } = this.ctx.router.current.query;
-    const { tyre } = this.setup;
-    this.ctx.router.replace({ query: tyre ? { ...query, t: tyre } : query });
+    this.ctx.router.amend('drivetrains', { t: this.setup.tyre ?? null });
   }
 
   get current(): LayoutScene | undefined {
@@ -287,7 +288,7 @@ export class LayoutPages implements PanelHost {
 
   // ---- The car ----
 
-  private setCar(id: OpenLayoutId, car: string): void {
+  private setCar(id: OpenLayoutId, car: BodyCarId): void {
     // Two cars of one layout are there to be set against each other: the road, the grade and the torque at the input stay.
     const kept = this.page?.id === id ? { grounds: this.setup.grounds, grade: this.setup.grade, input: this.setup.input, ...(this.setup.tyre ? { tyre: this.setup.tyre } : {}) } : null;
     this.joints = null;
@@ -295,14 +296,14 @@ export class LayoutPages implements PanelHost {
     const made = (this.made = layoutRecords(car));
     const road = kept ?? (hasMotors(made) ? {} : OPENING);
     const cg = cgHeightOf(made.car).m;
-    this.stock = hasMotors(made) ? electricStockOf(made, cg) : made.driveline.driven === 'both' ? fourStockOf(made, cg, centreLevelsOf(made.car.id)) : stockOf(made, cg);
+    this.stock = hasMotors(made) ? electricStockOf(made, Metres(cg)) : made.driveline.driven === 'both' ? fourStockOf(made, Metres(cg), centreLevelsOf(made.car.id)) : stockOf(made, Metres(cg));
     this.setup = editDriveline(this.stock, road, this.stock);
     this.writePanel();
     this.el('dlp-about').textContent = '';
     this.loadArticle(id, car);
   }
 
-  private loadArticle(id: OpenLayoutId, car: string): void {
+  private loadArticle(id: OpenLayoutId, car: BodyCarId): void {
     const about = this.el('dlp-about');
     const { made } = this;
     const code = LAYOUT_ROWS[id].article();

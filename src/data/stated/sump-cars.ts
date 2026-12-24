@@ -1,8 +1,9 @@
 // Written by «node scripts/sources.ts write» from sources/: do not edit (docs/sources.md).
 
 import type { Stated } from '../../shared/stated.ts';
+import type { BodyCarId } from '../ids.ts';
 
-export const STATED: Readonly<Record<string, Stated>> = {
+export const STATED: Readonly<Partial<Record<BodyCarId, Stated>>> = {
   'chevrolet-camaro-ss-gen6': {
     sources: [
       'https://gm-techlink.com/wp-content/uploads/2024/11/TechLink-engine-oil-capacities-2024_B.pdf',

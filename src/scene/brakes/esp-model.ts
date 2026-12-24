@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BrakeSpec } from '../../brakes/spec.ts';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import type { MooseTrack } from '../../suspension/moose.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
@@ -19,8 +20,6 @@ import type { RunPose } from './balance-model.ts';
 import { PathTrace, type PathPoint } from './path-trace.ts';
 import { SplitModel } from './split-model.ts';
 
-/** Scene units of a metre. */
-const M = 10;
 /** The arrows of the turn: where the car will look after so long, s; their length and thickness, and how high they lie. */
 export const TURN_AHEAD_S = 1;
 const TURN_M = 2.6;
@@ -55,7 +54,7 @@ function lightGeometry(): THREE.BufferGeometry {
   const { alongM: a, acrossM: c, rimM } = LIGHT;
   const plate = (x0: number, x1: number, z0: number, z1: number, alpha: number): THREE.BufferGeometry => {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    g.scale((x1 - x0) * M, 1, (z1 - z0) * M).translate(((x0 + x1) / 2) * M, 0, ((z0 + z1) / 2) * M);
+    g.scale((x1 - x0) * SCENE_PER_M, 1, (z1 - z0) * SCENE_PER_M).translate(((x0 + x1) / 2) * SCENE_PER_M, 0, ((z0 + z1) / 2) * SCENE_PER_M);
     g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 4 }, () => [1, 1, 1, alpha]).flat(), 4));
     return g;
   };
@@ -75,8 +74,8 @@ function trackMesh(track: MooseTrack): THREE.Mesh<THREE.BufferGeometry, THREE.Me
     parts.push(g);
   };
   for (const { x0, x1, yLo, yHi } of track.lanes)
-    for (const y of [yLo, yHi]) painted(new THREE.PlaneGeometry(EDGE_M * M, (x1 - x0) * M).rotateX(-Math.PI / 2).translate(-y * M, 0, (-(x0 + x1) / 2) * M), ESP_COLOUR.guide, 0.7);
-  for (const { x, y } of track.cones) painted(new THREE.ConeGeometry(CONE.radiusM * M, CONE.heightM * M, 14).translate(-y * M, (CONE.heightM / 2) * M, -x * M), ESP_COLOUR.cone, 1);
+    for (const y of [yLo, yHi]) painted(new THREE.PlaneGeometry(EDGE_M * SCENE_PER_M, (x1 - x0) * SCENE_PER_M).rotateX(-Math.PI / 2).translate(-y * SCENE_PER_M, 0, (-(x0 + x1) / 2) * SCENE_PER_M), ESP_COLOUR.guide, 0.7);
+  for (const { x, y } of track.cones) painted(new THREE.ConeGeometry(CONE.radiusM * SCENE_PER_M, CONE.heightM * SCENE_PER_M, 14).translate(-y * SCENE_PER_M, (CONE.heightM / 2) * SCENE_PER_M, -x * SCENE_PER_M), ESP_COLOUR.cone, 1);
   const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide }));
   mesh.position.y = TRACK_Y;
   mesh.renderOrder = -1;
@@ -104,12 +103,12 @@ export class EspModel extends SplitModel {
     this.light.visible = false;
     // The overlays' frame: the front axle at the origin, forward Z, the left X.
     const cg = -car.body.wheelbaseM / 2 + this.cgAheadM;
-    this.noseZ = (cg + this.outline.noseM) * M;
+    this.noseZ = (cg + this.outline.noseM) * SCENE_PER_M;
     for (const o of [this.turn.shafts, this.turn.heads, this.light]) {
       o.userData.noFit = true;
       this.overlays.group.add(o);
     }
-    this.lightAt = this.wheelsFromCg.map(({ ahead, left }) => new THREE.Vector3(left * M, LIGHT.height, (cg + ahead) * M));
+    this.lightAt = this.wheelsFromCg.map(({ ahead, left }) => new THREE.Vector3(left * SCENE_PER_M, LIGHT.height, (cg + ahead) * SCENE_PER_M));
     this.showTurn(0, 0);
   }
 
@@ -131,8 +130,8 @@ export class EspModel extends SplitModel {
   updateEsp(pose: RunPose, esp: EspPose, otherS = pose.t): void {
     // What the tyres' side forces do is the chart's to tell: the arc here is the brake's alone.
     this.updateSplit(pose, 0, otherS);
-    const base = -this.cgAheadM * M;
-    this.track?.position.set(pose.y * M, TRACK_Y, base + pose.x * M);
+    const base = -this.cgAheadM * SCENE_PER_M;
+    this.track?.position.set(pose.y * SCENE_PER_M, TRACK_Y, base + pose.x * SCENE_PER_M);
     this.guide?.show(Infinity, pose.x, pose.y, base);
     this.showTurn(esp.wanted, esp.turns);
     this.light.visible = esp.wheel >= 0;
@@ -145,7 +144,7 @@ export class EspModel extends SplitModel {
   private showTurn(wanted: number, turns: number): void {
     [wanted, turns].forEach((rate, i) => {
       const angle = turnAngle(rate);
-      this.turn.set(i, 0, TURN_HEIGHT + 0.1 * i, this.noseZ, Math.sin(angle) * TURN_M * M, 0, Math.cos(angle) * TURN_M * M);
+      this.turn.set(i, 0, TURN_HEIGHT + 0.1 * i, this.noseZ, Math.sin(angle) * TURN_M * SCENE_PER_M, 0, Math.cos(angle) * TURN_M * SCENE_PER_M);
     });
     this.turn.commit();
   }

@@ -20,8 +20,10 @@ import type { GearboxFrame } from '../src/scene/gearbox/gearbox-model.ts';
 import { GEARBOX_PARTS } from '../src/scene/gearbox/parts.ts';
 import { TransaxleModel } from '../src/scene/gearbox/transaxle-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
+import { Radians, SCENE_PER_MM } from '../src/shared/units.ts';
 import { blockBackZMm, gearboxToCar, transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { crankFrontZMm, engineToCar } from '../src/vehicle/packaging.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -36,7 +38,6 @@ const BOXES = [
 /** The boxes of the overview's cars, which have an engine bay and inner joints to stand in. */
 const PLACED = BOXES.filter(({ car }) => DRIVE_CARS[car]);
 const boxOf = (id: string): Gearbox => buildGearbox(gearboxSpec(gearboxById(id)!));
-const MM = 0.01;
 
 /** The section of a drawn cylindrical gear at world z: its outline in world x, y, between the two layers around z. */
 function slice(mesh: THREE.Mesh, worldZ: number): THREE.Vector2[] {
@@ -100,8 +101,8 @@ function overlaps(model: TransaxleModel, gearA: string, gearB: string): number {
 function turnGear(box: Gearbox, id: string, turn: number) {
   const row = box.P[box.members.indexOf(box.spec.gears.find((g) => g.id === id)!.member)]!;
   const byInput = row[box.basis.indexOf(box.spec.input)]!;
-  if (Math.abs(byInput) > 1e-12) return poseAt(box, 'N', turn / byInput);
-  return poseAt(box, 'N', 0, turn / row[box.basis.indexOf(box.spec.output)]!);
+  if (Math.abs(byInput) > 1e-12) return poseAt(box, 'N', Radians(turn / byInput));
+  return poseAt(box, 'N', Radians(0), turn / row[box.basis.indexOf(box.spec.output)]!);
 }
 
 const bevelShape = (box: Gearbox, id: string): BevelMeshSpec => {
@@ -122,7 +123,7 @@ function bevelOverlaps(model: TransaxleModel, box: Gearbox): number {
     const pos = ma.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(toB);
-      if (bevelPenetration(shape, v.x / MM, v.y / MM, v.z / MM, 0) > 1e-3) count++;
+      if (bevelPenetration(shape, v.x / SCENE_PER_MM, v.y / SCENE_PER_MM, v.z / SCENE_PER_MM, 0) > 1e-3) count++;
     }
   }
   return count;
@@ -148,7 +149,7 @@ describe.each(BOXES)('$id', ({ id, car: carId }) => {
 
   it('lights the speed pair and the final drive in each gear, the idler too in reverse, nothing in neutral', () => {
     const lit = (state: string) => {
-      model.update(poseAt(box, state, 0.3));
+      model.update(poseAt(box, state, Radians(0.3)));
       return box.spec.gears.filter((g) => (model.gearMesh(g.id)!.material as THREE.MeshStandardMaterial).emissive.r > 0.1).map((g) => g.id).sort();
     };
     for (const s of box.states.filter((x) => x.kind === 'gear' && x.name !== 'R')) {
@@ -160,7 +161,7 @@ describe.each(BOXES)('$id', ({ id, car: carId }) => {
   });
 
   it('turns every cylindrical gear by its phase plus its member’s angle', () => {
-    const pose = poseAt(box, '2', 1.234);
+    const pose = poseAt(box, '2', Radians(1.234));
     model.update(pose);
     for (const g of box.spec.gears.filter((x) => x.cone === undefined)) {
       const mesh = model.gearMesh(g.id)!;
@@ -189,13 +190,13 @@ describe.each(BOXES)('$id', ({ id, car: carId }) => {
       expect(o.userData.part, o.type).toBeDefined();
       keys.add(o.userData.part as string);
     });
-    for (const key of keys) expect(GEARBOX_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(GEARBOX_PARTS, key), key).toBeDefined();
     for (const key of ['gbx-final-drive', 'gbx-diff-case', 'gbx-halfshaft', 'gbx-cv-joint', 'gbx-bellhousing', 'gbx-case']) expect(keys.has(key), key).toBe(true);
   });
 
   it('turns the wheels forward in the forward gears and back in reverse', () => {
     // The differential's spin axis in the car: d(angle) > 0 turns its group by −angle about its own Z.
-    const car = CARS[carId]!;
+    const car = CARS[carId];
     const spin = model.memberFrame('diff')!;
     spin.updateMatrixWorld(true);
     const axis = new THREE.Vector3(0, 0, -1).transformDirection(model.mounted.matrixWorld.clone().invert().multiply(spin.matrixWorld));
@@ -268,7 +269,7 @@ function solids(model: TransaxleModel, box: Gearbox) {
       const points: Array<[number, number]> = [];
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(toFrame);
-        points.push([-v.z / MM, Math.hypot(v.x, v.y) / MM]);
+        points.push([-v.z / SCENE_PER_MM, Math.hypot(v.x, v.y) / SCENE_PER_MM]);
       }
       points.sort((p, q) => p[0] - q[0]);
       const merged = part === 'gbx-ta-synchro-hub' || part === 'gbx-blocker-ring';
@@ -294,7 +295,7 @@ function clashesOf(box: Gearbox): Record<string, string[]> {
     const model = new TransaxleModel(box, { quality: 'low' });
     const meshing = new Set(box.meshes.map((m) => [m.a, m.b].sort().join('|')));
     for (const state of box.states) {
-      model.update(poseAt(box, state.name, 0));
+      model.update(poseAt(box, state.name, Radians(0)));
       const parts = solids(model, box);
       const clashes: string[] = [];
       for (let i = 0; i < parts.length; i++) {
@@ -373,11 +374,11 @@ describe('in the car', () => {
   const gearboxPoint = (model: TransaxleModel, key: string): GearboxPoint => {
     model.mounted.updateMatrix();
     const p = model.anchors()[key]!.applyMatrix4(model.mounted.matrix.clone().invert());
-    return [p.x / MM, p.y / MM, -p.z / MM];
+    return [p.x / SCENE_PER_MM, p.y / SCENE_PER_MM, -p.z / SCENE_PER_MM];
   };
 
   it.each(PLACED)('$id: the stub ends sit on the car’s inner joints, DriveCar.diffOutputs and its mirror', ({ id, car: carId }) => {
-    const car = CARS[carId]!;
+    const car = CARS[carId];
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
     const axle = car.drive === 'fwd' ? 'front' : 'rear';
@@ -398,7 +399,7 @@ describe('in the car', () => {
   it.each(PLACED)('$id: stays in the engine bay (a rear engine\'s box only across the car and in height)', ({ id, car: carId }) => {
     // A transverse box ends in the bay, short of the left wheel's inner side as it steers; the 911's reaches forward
     // past its bay under the rear seats, so only its width and height are held.
-    const car = CARS[carId]!;
+    const car = CARS[carId];
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
     const model = new TransaxleModel(box, { quality: 'low' });
@@ -417,7 +418,7 @@ describe('in the car', () => {
       const pos = mesh.geometry.getAttribute('position');
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(m);
-        const p = toCar([v.x / MM, v.y / MM, -v.z / MM]);
+        const p = toCar([v.x / SCENE_PER_MM, v.y / SCENE_PER_MM, -v.z / SCENE_PER_MM]);
         for (const k of axes) {
           if (p[k]! < bay.min[k]! || p[k]! > bay.max[k]!) outside.push(`${o.userData.part as string} ${'xyz'[k]} ${p[k]!.toFixed(3)}`);
         }
@@ -428,7 +429,7 @@ describe('in the car', () => {
   });
 
   it.each(PLACED)('$id: the bellhousing meets the back of the engine block on the crank axis', ({ id, car: carId }) => {
-    const car = CARS[carId]!;
+    const car = CARS[carId];
     const engine = buildEngine(engineById(car.engine)!);
     const box = boxOf(id);
     const model = new TransaxleModel(box, { quality: 'low' });

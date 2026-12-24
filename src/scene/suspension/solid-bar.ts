@@ -13,6 +13,7 @@ import { tag } from '../model-types.ts';
 import type { Vec3 } from '../../suspension/spec.ts';
 import { roundedPath } from './bar-path.ts';
 import { boss, rodBetween, slab, toScene } from './geometry.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** The place, m, from the wheels' centre line: the arms' ends and links, the torsion section's height, the links. */
 const PLACE = {
@@ -60,7 +61,7 @@ export class SolidBar {
     body: THREE.Object3D,
     tubeAt: (p: Vec3) => THREE.Vector3,
     looks: { bar: THREE.Material; link: THREE.Material; bracket: THREE.Material },
-    keys: { bar: string; link: string; axle: string },
+    keys: { bar: PartKey; link: PartKey; axle: PartKey },
   ) {
     this.axle = axle;
     this.arm = bar.armM * 10;

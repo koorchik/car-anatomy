@@ -3,7 +3,7 @@
 // the same to the traction, to the chassis and to the lap (docs/tyre-model.md). An axle on its own size and pressure
 // keeps the very tyre it had.
 
-import { BarGauge } from '../shared/units.ts';
+import type { BarGauge } from '../shared/units.ts';
 import { tyreVertical } from '../vehicle/tyre-data.ts';
 import type { TyreDims } from '../vehicle/tyre-rating.ts';
 import type { Tyre } from '../vehicle/tyre.ts';
@@ -19,7 +19,7 @@ export interface Refit {
 }
 
 /** The usual cold pressure of a type: no record of a car tells its own [estimate]. */
-export const usualPressure = (type: TyreId): BarGauge => BarGauge(tyreVertical(type).nominalBar);
+export const usualPressure = (type: TyreId): BarGauge => tyreVertical(type).nominalBar;
 
 export const sameDims = (a: TyreDims, b: TyreDims): boolean => a.widthMm === b.widthMm && a.aspect === b.aspect && a.rimIn === b.rimIn;
 

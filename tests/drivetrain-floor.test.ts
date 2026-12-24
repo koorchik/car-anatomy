@@ -6,6 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { factoryDesign } from '../src/drive-layout/designer/constraints.ts';
 import { evaluateDriveline } from '../src/drive-layout/designer/evaluate.ts';
 import type { Stage } from '../src/scene/stage.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 const element = () => ({ width: 0, height: 0, dataset: {}, getContext: () => context, remove: () => {}, replaceChildren: () => {}, append: () => {} });
@@ -41,7 +42,7 @@ it.each([
   }],
   ['the designer', (stage: Stage) => {
     const shown = new DesignStage(labels, false);
-    shown.show(stage, evaluateDriveline(factoryDesign(CAR), { siteTo100S: 6 }), true);
+    shown.show(stage, evaluateDriveline(factoryDesign(CAR), { siteTo100S: Seconds(6) }), true);
     return shown;
   }],
 ] as const)('%s gives the floor back', (_, open) => {

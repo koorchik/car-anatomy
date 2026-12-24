@@ -13,15 +13,16 @@
 // whose 16-tooth gear is shifted by 0.1 against undercut and engages with dogs, face widths, hands and the sleeves'
 // order along the shaft.
 
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { recordText } from '../../i18n/english.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { GETRAG_420G_M3_E46 } from './manual-rwd-e46.ts';
-import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import type { GearboxArticle, GearboxPage } from '../../drivetrain/catalogue.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
 
-const GETRAG_265_M3: GearboxRecord = {
+const GETRAG_265_M3 = defineGearbox({
   id: 'manual-rwd',
   name: GEARBOX_PAGE_NAMES['manual-rwd']!,
   car: 'bmw-m3-e30',
@@ -58,7 +59,7 @@ const GETRAG_265_M3: GearboxRecord = {
     'Модулі 2,25 і 2,5 мм — наша оцінка; кути нахилу 25–31° випливають із них і з міжосьової. Проміжної шестерні заднього ходу форма не називає, у нас вона має 19 зубців. ' +
     'Ширини вінців, напрям нахилу зубців і порядок муфт уздовж вала — теж оцінка.',
   ...statedOf(STATED, 'manual-rwd'),
-};
+});
 
 // The article (stage K1b). The layout: research §3.1; Getrag 265 in the BMW E12, E28, E24 and E23 and its dogleg
 // pattern: auto motor und sport (the record's sources); the TR-6060 in the Corvette C6: Tremec (tr6060-mz6.ts);

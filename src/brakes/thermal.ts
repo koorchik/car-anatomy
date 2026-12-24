@@ -20,6 +20,7 @@
 //
 // No DOM, no t(). step() allocates nothing: the worklet calls it.
 
+import type { State } from '../shared/state.ts';
 import { clampArea } from './friction.ts';
 import type { DiscFace, DiscMaterial, WheelBrake } from './spec.ts';
 import { Celsius, J, KELVIN_AT_0C, Kg, M, M2, RadS, S, W } from './units.ts';
@@ -331,7 +332,7 @@ export class HeatedBrake {
 
   constructor(brake: WheelBrake, options: HeatOptions = {}) {
     this.body = heatBody(brake);
-    this.air = options.air ?? Celsius(20);
+    this.air = options.air ?? (20 as Celsius);
     this.airflow = brake.kind === 'drum' ? 1 : (options.airflow ?? 1);
     this.insulated = options.insulated ?? false;
     this.vaneArea = options.blockedVanes ? 0 : this.body.vanes;
@@ -503,13 +504,14 @@ export class HeatedBrake {
   }
 
   /** Everything the next step depends on, for the other thread's copy. */
-  snapshot(): number[] {
-    return [...this.ring, this.hatC, this.hubC, this.padC, this.calliperC, this.fluidC, this.intoDisc, this.peak];
-  }
-
-  restore(from: readonly number[]): void {
-    const n = this.ring.length;
-    for (let i = 0; i < n; i++) this.ring[i] = from[i]!;
-    [this.hatC, this.hubC, this.padC, this.calliperC, this.fluidC, this.intoDisc, this.peak] = from.slice(n) as [number, number, number, number, number, number, number];
+  carry(state: State): void {
+    state.array(this.ring);
+    this.hatC = state.num(this.hatC);
+    this.hubC = state.num(this.hubC);
+    this.padC = state.num(this.padC);
+    this.calliperC = state.num(this.calliperC);
+    this.fluidC = state.num(this.fluidC);
+    this.intoDisc = state.num(this.intoDisc);
+    this.peak = state.num(this.peak);
   }
 }

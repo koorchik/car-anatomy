@@ -7,23 +7,23 @@ import { findMbt } from '../src/combustion/mbt.ts';
 import { FULL_THROTTLE, SANDIA, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
 import { knockIntegral, MOST_RETARD, peakRatio, timingKept, type Burn } from '../src/designer/burn.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { heatReleaseFactor } from '../src/designer/fuels.ts';
 import { Model, smokeLambda, type RpmPoint } from '../src/designer/physics.ts';
 import { PARAM_GROUPS, type NumberParam } from '../src/ui/designer/params.ts';
-import { CrankRpm, Pascals } from '../src/shared/units.ts';
+import { CrankDegrees, CrankRpm, KelvinAbsolute, Milliseconds, Pascals } from '../src/shared/units.ts';
 
 /** A plain square half litre with four valves, port injection and no gear on its cams. */
-const base = (over: Partial<Design> = {}): Design => resolveDesign({
+const base = (over: DesignPatch = {}): Design => resolveDesign({
   ...DEFAULT_DESIGN, throws: [], factory: null, bore: 86, stroke: 86, rodLength: 145, compression: 10, fuel: 'ai95', lambda: 1, directInjection: false,
   camPhaser: 'none', intakeDuration: 235, exhaustDuration: 235, ...over,
 });
-const at = (over: Partial<Design>, rpm: number): RpmPoint => {
+const at = (over: DesignPatch, rpm: number): RpmPoint => {
   const d = base(over);
-  return new Model(d).at(rpm, { throttle: 1, lambda: d.lambda, noBoost: false });
+  return new Model(d).at(CrankRpm(rpm), { throttle: 1, lambda: d.lambda, noBoost: false });
 };
-const retard = (over: Partial<Design>, rpm = 1500): number => at(over, rpm).knockRetard;
-const plain: Burn = { diesel: false, rotary: false, compression: 10, heat: 11, degrees: 50 };
+const retard = (over: DesignPatch, rpm = 1500): number => at(over, rpm).knockRetard;
+const plain: Burn = { diesel: false, rotary: false, compression: 10, heat: 11, degrees: CrankDegrees(50) };
 
 describe('the pressure of the burn', () => {
   it('is the cylinder model’s within 15 %, over compression and boost', () => {
@@ -38,7 +38,7 @@ describe('the pressure of the burn', () => {
         const clearance = Math.min(...record.volume);
         const heat = (record.sums.fuel * operating.fuel.heat) / (squeezed * clearance);
         const degrees = record.sums.ca90! - record.sums.ca10! + 15;
-        const ratio = peakRatio({ ...plain, compression, heat, degrees }, 0) / (record.sums.peakPressure / squeezed);
+        const ratio = peakRatio({ ...plain, compression, heat, degrees: CrankDegrees(degrees) }, CrankDegrees(0)) / (record.sums.peakPressure / squeezed);
         expect(ratio, `${compression}:1, ${boost}`).toBeGreaterThan(0.85);
         expect(ratio, `${compression}:1, ${boost}`).toBeLessThan(1.15);
       }
@@ -48,10 +48,10 @@ describe('the pressure of the burn', () => {
   it('rises less over a higher compression, and grows with an early spark', () => {
     // The same heat in less volume, but the piston leaves it sooner: the old law gave one ratio at any compression.
     const heat = (r: number): Burn => ({ ...plain, compression: r, heat: (43e6 / 14.6 / (287 * 300 * r ** 0.33)) * ((r - 1) / r) });
-    expect(peakRatio(heat(14), 0)).toBeLessThan(peakRatio(heat(8), 0) * 0.85);
-    expect(peakRatio(plain, -10)).toBeGreaterThan(peakRatio(plain, 0) * 1.1);
-    expect(peakRatio(plain, 20)).toBeLessThan(peakRatio(plain, 0) * 0.75);
-    expect(peakRatio(plain, 200)).toBe(1);
+    expect(peakRatio(heat(14), CrankDegrees(0))).toBeLessThan(peakRatio(heat(8), CrankDegrees(0)) * 0.85);
+    expect(peakRatio(plain, CrankDegrees(-10))).toBeGreaterThan(peakRatio(plain, CrankDegrees(0)) * 1.1);
+    expect(peakRatio(plain, CrankDegrees(20))).toBeLessThan(peakRatio(plain, CrankDegrees(0)) * 0.75);
+    expect(peakRatio(plain, CrankDegrees(200))).toBe(1);
   });
 
   it('is 55 to 75 bar in an ordinary engine and 90 to 130 under a bar of boost', () => {
@@ -110,7 +110,7 @@ describe('knock', () => {
   });
 
   it('needs the pressure and the time of the delay it is made of', () => {
-    const i = (p: number, t: number, ms: number): number => knockIntegral(p, t, 3, ms, 95);
+    const i = (p: number, t: number, ms: number): number => knockIntegral(p, KelvinAbsolute(t), 3, Milliseconds(ms), 95);
     expect(i(40, 700, 6)).toBeCloseTo(i(20, 700, 6) * 2 ** 1.7, 6);
     expect(i(20, 700, 12)).toBeCloseTo(i(20, 700, 6) * 2, 6);
     expect(i(20, 730, 6)).toBeGreaterThan(i(20, 700, 6) * 1.1);
@@ -119,12 +119,12 @@ describe('knock', () => {
 
 describe('a spark off its best timing', () => {
   it('costs what MIT measured: 1 % at 6° late and 5 to 10 % at 17°, and less early', () => {
-    expect(1 - timingKept(6, 45)).toBeGreaterThan(0.005);
-    expect(1 - timingKept(6, 45)).toBeLessThan(0.02);
-    expect(1 - timingKept(17, 45)).toBeGreaterThan(0.05);
-    expect(1 - timingKept(17, 45)).toBeLessThan(0.11);
-    expect(1 - timingKept(-10, 45)).toBeGreaterThan(0.01);
-    expect(1 - timingKept(-10, 45)).toBeLessThan(0.03);
+    expect(1 - timingKept(CrankDegrees(6), CrankDegrees(45))).toBeGreaterThan(0.005);
+    expect(1 - timingKept(CrankDegrees(6), CrankDegrees(45))).toBeLessThan(0.02);
+    expect(1 - timingKept(CrankDegrees(17), CrankDegrees(45))).toBeGreaterThan(0.05);
+    expect(1 - timingKept(CrankDegrees(17), CrankDegrees(45))).toBeLessThan(0.11);
+    expect(1 - timingKept(CrankDegrees(-10), CrankDegrees(45))).toBeGreaterThan(0.01);
+    expect(1 - timingKept(CrankDegrees(-10), CrankDegrees(45))).toBeLessThan(0.03);
   });
 
   it('heats the exhaust by what the piston did not take, whoever set it late', () => {
@@ -140,7 +140,7 @@ describe('a spark off its best timing', () => {
 describe('a diesel short of air', () => {
   it('burns all its fuel down to the smoke limit and loses a few percent of it under', () => {
     const d = base({ fuel: 'diesel', compression: 17, lambda: 1.4 });
-    const limit = smokeLambda(d, 2500);
+    const limit = smokeLambda(d, CrankRpm(2500));
     // Work per unit of fuel: flat in lean mixture, and 1.4 % of the heat is in the carbon monoxide at λ 1.17 (Heywood, figure 4-22).
     const share = (lambda: number): number => heatReleaseFactor(lambda, true, limit) / heatReleaseFactor(lambda, true, 0.1);
     expect(share(limit + 0.05)).toBe(1);

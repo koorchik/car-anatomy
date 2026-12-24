@@ -7,6 +7,7 @@
 // their angle or the plunge is past the maker's limit (HalfshaftSpec).
 
 import * as THREE from 'three';
+import { RAD_PER_DEG } from '../../shared/units.ts';
 import { tag } from '../model-types.ts';
 import type { HalfshaftSpec } from '../../suspension/spec.ts';
 import { Bellows, boss, lathe, rodBetween, toScene } from './geometry.ts';
@@ -17,7 +18,6 @@ import type { CornerMaterials } from './materials.ts';
 
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
-const DEG = Math.PI / 180;
 
 /** Sizes of the joints, scene units (1 = 100 mm). Typical of a compact car's shaft, drawing only. */
 const TULIP_R = 0.48;
@@ -221,8 +221,8 @@ export class HalfshaftView {
     s.plunge = (this.length - span) / 10;
     s.innerAngle = Math.acos(Math.min(1, this.dir.dot(X)));
     s.outerAngle = Math.acos(Math.min(1, this.dir.dot(hubAxis)));
-    s.innerOver = s.innerAngle > spec.innerMaxDeg * DEG || s.plunge < spec.plungeM[0] || s.plunge > spec.plungeM[1];
-    s.outerOver = s.outerAngle > spec.outerMaxDeg * DEG;
+    s.innerOver = s.innerAngle > spec.innerMaxDeg * RAD_PER_DEG || s.plunge < spec.plungeM[0] || s.plunge > spec.plungeM[1];
+    s.outerOver = s.outerAngle > spec.outerMaxDeg * RAD_PER_DEG;
     if (s.innerOver !== this.innerRed && !this.held.inner) {
       this.innerRed = s.innerOver;
       paint(this.innerMaterial, s.innerOver);

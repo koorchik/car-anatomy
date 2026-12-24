@@ -16,8 +16,8 @@
 // road wheels to the right with positive scrub (where the car already goes) and to the left with negative scrub, against
 // the yaw: the steering wheel pulls toward that side.
 
+import { G, Metres, NewtonMetres, Newtons, Radians } from '../shared/units.ts';
 import type { ChassisSpec } from './spec.ts';
-import { G } from './forces.ts';
 import { evaluateSteering, ICE_MU, kinematicsOf, type Kinematics, type SteeringPerformance } from './evaluate-steering.ts';
 import { ackermannInner, GEAR_EFFICIENCY, gearOutput, linkTravel, SteeredBeam, type CornerSteering, type SteerSample } from './steering.ts';
 import { driverTorque, manualTorque, splitMuSteer, tyreAligning } from './steering-forces.ts';
@@ -57,8 +57,8 @@ export const splitMuPull = (kingpinNm: number): -1 | 0 | 1 => (Math.abs(kingpinN
 
 /** The split-μ stop of a chassis with the brake force on the lever `leverM` (the scrub radius, or the kingpin offset at
  *  the hub with inboard brakes): the moment about the steering axes, N·m, and the force difference of the fronts, N. */
-export function splitMuWith(spec: ChassisSpec, leverM: number): { kingpinNm: number; forceDifferenceN: number } {
-  const fz = (spec.body.massKg * G * spec.body.frontShare) / 2;
+export function splitMuWith(spec: ChassisSpec, leverM: Metres): { kingpinNm: NewtonMetres; forceDifferenceN: Newtons } {
+  const fz = Newtons((spec.body.massKg * G * spec.body.frontShare) / 2);
   return splitMuSteer({ fz, muLow: ICE_MU, muHigh: TYRE_MU[spec.tyre], leverM });
 }
 
@@ -113,7 +113,7 @@ export class SteeringRig {
    *  rack's or the centre link's travel toward a left turn (m) otherwise. */
   input(theta: number): number {
     const gear = this.spec.steering!.gear;
-    return this.beam ? gearOutput(gear, theta) : linkTravel(gear, theta);
+    return this.beam ? gearOutput(gear, Radians(theta)) : linkTravel(gear, Radians(theta));
   }
 
   /** The rack travel of the left corner of an independent axle in its own frame (along +y), m: what the corner's 3D
@@ -125,7 +125,7 @@ export class SteeringRig {
   /** Both wheels at steering-wheel angle `theta` (held within the locks), the axle at rest. */
   at(theta: number): SteerSample {
     const th = this.clamp(theta);
-    return this.beam ? this.beam.at(this.input(th)) : this.corner!.at(this.input(th));
+    return this.beam ? this.beam.at(Radians(this.input(th))) : this.corner!.at(this.input(th));
   }
 
   /** A steered solid axle at heave `heaveM` (both wheels up) with the steering wheel at `theta`: the axle's state for
@@ -136,11 +136,11 @@ export class SteeringRig {
     if (!b) return null;
     const state = this.rest!.slice();
     try {
-      if (heaveM !== 0) b.axle.solve(state, heaveM, heaveM);
+      if (heaveM !== 0) b.axle.solve(state, Metres(heaveM), Metres(heaveM));
     } catch {
       return null;
     }
-    const right = b.knuckleTurn(state, this.input(this.clamp(theta)));
+    const right = b.knuckleTurn(state, Radians(this.input(this.clamp(theta))));
     if (!Number.isFinite(right)) return null;
     const left = b.leftTurn(right);
     return { state, turn: [left, right], steer: [b.wheel(0, left).steer, b.wheel(1, right).steer] };
@@ -168,9 +168,9 @@ export class SteeringRig {
     const spec = this.spec;
     const st = spec.steering!;
     const m = spec.body.massKg;
-    const fz = (m * G * spec.body.frontShare) / 2;
+    const fz = Newtons((m * G * spec.body.frontShare) / 2);
     const [tyre] = chassisTyres({ spec, massKg: m });
-    const fy = (m * ayG * G * spec.body.frontShare) / 2;
+    const fy = Newtons((m * ayG * G * spec.body.frontShare) / 2);
     const k = this.kin;
     const uz = 1 / Math.sqrt(1 + Math.tan(k.caster) ** 2 + Math.tan(k.kpi) ** 2);
     let mz = 0;
@@ -181,7 +181,7 @@ export class SteeringRig {
     }
     const mechanicalNm = 2 * fy * k.trail * uz;
     const pneumaticNm = -2 * mz * uz;
-    const manualNm = manualTorque(mechanicalNm + pneumaticNm, this.perf.ratioCentre, GEAR_EFFICIENCY[st.gear.kind]);
+    const manualNm = manualTorque(NewtonMetres(mechanicalNm + pneumaticNm), this.perf.ratioCentre, GEAR_EFFICIENCY[st.gear.kind]);
     return { ayG, mechanicalNm, pneumaticNm, manualNm, assistedNm: driverTorque(st.assist, manualNm) };
   }
 
@@ -205,7 +205,7 @@ export class SteeringRig {
     for (let i = 0; i < n; i++) {
       const h = -RIG_HEAVE_M + (2 * RIG_HEAVE_M * i) / (n - 1);
       try {
-        const s = this.beam.heaveSteer(h);
+        const s = this.beam.heaveSteer(Metres(h));
         if (!Number.isFinite(s)) continue;
         heave.push(h);
         steer.push(s);

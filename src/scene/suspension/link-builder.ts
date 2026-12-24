@@ -12,6 +12,7 @@ import { merge } from '../geometry.ts';
 import type { CornerLinkage, Rod, Wishbone } from '../../suspension/spec.ts';
 import { boss, capsule, latheAlong, rodBetween, toScene } from './geometry.ts';
 import type { CornerMaterials } from './materials.ts';
+import type { PartKey } from '../part-keys.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -84,7 +85,7 @@ export class ArmView {
           new THREE.SphereGeometry(AXLE_JOINT_R, 20, 14).translate(this.front.x, this.front.y, this.front.z),
         ]
       : [capsule(this.front, this.ball0, radius, radius * 0.9), capsule(this.rear, this.ball0, radius, radius * 0.9), webGeometry(this.front, this.rear, this.ball0, radius * 0.625)];
-    this.arm = tag(new THREE.Mesh(merge(legs), m.arm), w.part);
+    this.arm = tag(new THREE.Mesh(merge(legs), m.arm), w.part as PartKey);
     const s = radius / 0.16;
     const rearBush = boss(this.rear, this.axis, 0.34 * s, 0.7 * s, 20);
     this.bushes = tag(new THREE.Mesh(axleTube ? rearBush : merge([boss(this.front, this.axis, 0.32 * s, 0.62 * s, 20), rearBush]), m.rubber), 'susp.bush');
@@ -158,7 +159,7 @@ export class RodView {
     this.bodyEnd.copy(this.body0);
     this.knuckleEnd.copy(this.knuckle0);
     this.len = length;
-    this.mesh = tag(new THREE.Mesh(this.geometry(length), this.tie ? m.steel : m.arm), rod.part);
+    this.mesh = tag(new THREE.Mesh(this.geometry(length), this.tie ? m.steel : m.arm), rod.part as PartKey);
     this.object.add(this.mesh);
     this.link = { name: rod.id, object: this.object, bodyEnd: new THREE.Vector3(), knuckleEnd: new THREE.Vector3(0, length, 0) };
   }

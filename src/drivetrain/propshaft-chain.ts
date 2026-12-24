@@ -14,6 +14,7 @@
 //
 // No DOM: the 3D and the tests share it.
 
+import type { Radians } from '../shared/units.ts';
 import { across, axisAngle, jointChain, rotate, unitBetween, yokeAngle, type Vec3 } from './cardan.ts';
 import type { PropshaftDef } from './drive-car.ts';
 import { JOINT_BEHIND_BEARING_M, propshaftLayout, REAR_JOINT_AHEAD_M } from './propshaft-pose.ts';
@@ -27,7 +28,7 @@ export interface ShaftChain {
   /** Unit axis of each shaft in the direction the chain runs: joints.length + 1 of them, the last the pinion's. */
   axes: Vec3[];
   /** Bend of each joint, rad. */
-  angles: number[];
+  angles: Radians[];
   /** Each shaft's zero angle: a direction across its axis, as near to straight up as the axis allows. */
   refs: Vec3[];
   /** Middle of the centre bearing, the first of two in a three-piece shaft; null without one. */
@@ -73,12 +74,12 @@ export function shaftChain(points: readonly Vec3[], def: Pick<PropshaftDef, 'ujo
 
 /** What the 3D sets each frame: each shaft's angle about its axis from its ref, rad, and each joint's cross by its two arms. */
 export interface ChainPose {
-  angles: number[];
+  angles: Radians[];
   crosses: Array<[Vec3, Vec3]>;
 }
 
 /** The chain with its first shaft at angle `theta` from its ref. */
-export function chainPose(chain: ShaftChain, theta: number): ChainPose {
+export function chainPose(chain: ShaftChain, theta: Radians): ChainPose {
   const { axes, refs } = chain;
   const shafts = jointChain(axes, [], rotate(refs[0]!, axes[0]!, theta));
   return {

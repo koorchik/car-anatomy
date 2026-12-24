@@ -11,6 +11,9 @@ import { REGEN } from '../../data/brake-regen.ts';
 import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
 import { brakesOn, pageBase } from './page-brakes.ts';
 import { readChanges, writeChanges } from './changes.ts';
+import type { BodyCarId } from '../../data/ids.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
+import { oneOf } from '../../shared/parse.ts';
 
 export interface RegenSetup {
   readonly brakes: BrakeDesign;
@@ -39,7 +42,7 @@ export const REGEN_RANGES: Readonly<Record<RegenNumber, { min: number; max: numb
 const worn = (brakes: BrakeDesign): Pick<RegenSetup, 'brakes' | 'scheme'> => ({ brakes, scheme: brakes.booster === 'by-wire' ? 'by-wire' : REGEN[brakes.car]!.scheme });
 
 /** The scene's calm stop on the car's own pedal, with a battery that takes all of it. */
-export const factoryRegen = (car: string): RegenSetup => ({
+export const factoryRegen = (car: BodyCarId): RegenSetup => ({
   askG: 0.2, fromKmh: 100, soc: DEFAULT_SOC, batteryC: DEFAULT_BATTERY_C, mode: 'blend', surface: 'dry', ...worn(pageBase(car)),
 });
 
@@ -52,7 +55,7 @@ export function clampRegen(asked: Readonly<Record<string, unknown>>, factory: Re
     const { min, max } = REGEN_RANGES[key];
     return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : factory[key];
   };
-  const one = <T extends string>(list: readonly T[], value: unknown, or: T): T => (list.includes(value as T) ? (value as T) : or);
+  const one = <T extends string>(list: readonly T[], value: unknown, or: T): T => (oneOf(list, value) ?? or);
   return {
     askG: number('askG'),
     fromKmh: number('fromKmh'),
@@ -64,11 +67,11 @@ export function clampRegen(asked: Readonly<Record<string, unknown>>, factory: Re
   };
 }
 
-export const regenFromQuery = (query: Readonly<Record<string, string>>, factory: RegenSetup): RegenSetup =>
+export const regenFromQuery = (query: QueryText, factory: RegenSetup): RegenSetup =>
   clampRegen({ ...readChanges(query.b), surface: query.g }, factory);
 
 /** The keys of the address for a setup: what is as made is left out, and the other scenes' fields of `b` stay. */
-export const regenQuery = (setup: RegenSetup, factory: RegenSetup, before: string | undefined): Record<'b' | 'g', string | null> => ({
+export const regenQuery = (setup: RegenSetup, factory: RegenSetup, before: string | undefined): Pick<QueryTo<'brakes'>, 'b' | 'g'> => ({
   b: writeChanges(before, setup, factory, CODED),
   g: setup.surface === factory.surface ? null : setup.surface,
 });

@@ -12,6 +12,8 @@ import { sequentialSpec, type SequentialDesc } from './layouts/sequential.ts';
 import { transaxleSpec, type TransaxleDesc } from './layouts/transaxle.ts';
 import type { GearboxSpec } from './spec.ts';
 import type { Source } from '../shared/stated.ts';
+import type { BodyCarId, GearboxPageId, GearboxRecordId } from '../data/ids.ts';
+import type { Millimetres, NewtonMetres } from '../shared/units.ts';
 
 /** Grows with each layout: dct, sequential, planetary… */
 export type GearboxLayout =
@@ -32,9 +34,9 @@ export interface PublishedGearbox {
   /** A creeper gear below first, outside the forward ratios. */
   crawler?: number;
   /** Torque the maker rates the input for, N·m. */
-  ratedTorqueNm: number | null;
+  ratedTorqueNm: NewtonMetres | null;
   /** Countershaft to mainshaft (or input to output shaft), mm. */
-  centreMm: number | null;
+  centreMm: Millimetres | null;
   /** A transaxle's final drive, inside the case. */
   finalDrive?: number;
   /**
@@ -46,12 +48,12 @@ export interface PublishedGearbox {
 }
 
 export interface GearboxRecord {
-  /** 'manual-rwd' for a page's base, 'manual-rwd/<variant>' for a variant, a plain id for a record without a page. */
-  id: string;
+  /** 'manual-rwd' for a page's base, 'manual-rwd/<variant>' for a variant, a plain id for a record without a page; 'designer' for a box of the gearbox designer. */
+  id: GearboxRecordId;
   /** The maker's name, the same in every language. */
   name: string;
   /** Shared car id ('bmw-m3-e30'), or null when the gearbox is in no car of the site. */
-  car: string | null;
+  car: BodyCarId | null;
   layout: GearboxLayout;
   published: PublishedGearbox;
   /** What could not be checked against a primary source, shown in the article (source language; English per page). */
@@ -80,7 +82,7 @@ export interface GearboxArticle {
 
 /** A gearbox page: its base gearbox and the variants of the same type. */
 export interface GearboxPage {
-  id: string;
+  id: GearboxPageId;
   base: GearboxRecord;
   variants: GearboxRecord[];
   /** Comes with the stage that shows the page. */

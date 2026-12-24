@@ -6,6 +6,7 @@
 import { newDrivelineFrame, type DrivelineFrame } from '../../drive-layout/driveline-frame.ts';
 import type { CentreMode } from '../../drivetrain/awd-rig.ts';
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import type { Radians } from '../../shared/units.ts';
 import { tyreRadiiM, type CarRecord, type Vec3 } from '../../vehicle/car.ts';
 import { LightTrain, type FarLine } from '../driveline/light-train.ts';
 import type { MeshQuality } from '../gearbox/gear-mesh.ts';
@@ -52,16 +53,16 @@ export class DesignedLineModel extends LightTrain implements SceneModel<Drivelin
     const other = forward ? rear : front;
     const nearShare = forward ? 1 - line.share : line.share;
     const a = shown.angles.axles[forward ? 0 : 1]!;
-    a.sides[0] = own[0]!;
-    a.sides[1] = own[1]!;
-    a.diffCase = (own[0]! + own[1]!) / 2;
-    a.pinion = a.diffCase * farRatio;
+    a.sides[0] = own[0]! as Radians;
+    a.sides[1] = own[1]! as Radians;
+    a.diffCase = ((own[0]! + own[1]!) / 2) as Radians;
+    a.pinion = (a.diffCase * farRatio) as Radians;
     const near = ((other[0]! + other[1]!) / 2) * this.nearTurn;
     const drum = a.pinion + nearShare * (near - a.diffCase) * farRatio;
-    shown.angles.centreCase = drum;
+    shown.angles.centreCase = drum as Radians;
     const shaft = line.centre === 'coupling' ? drum : a.pinion;
     // The shaft's own axis points at its axle: a front one's turns the other way about it than its pinion's does.
-    a.prop = forward ? -shaft : shaft;
+    a.prop = (forward ? -shaft : shaft) as Radians;
     this.update(shown);
   }
 }

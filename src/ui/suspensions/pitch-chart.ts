@@ -5,9 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-
-const G = 9.81;
-const DEG = 180 / Math.PI;
+import { DEG_PER_RAD, G } from '../../shared/units.ts';
 
 export interface PitchSeries {
   label: string;
@@ -69,7 +67,7 @@ export class PitchChart {
     let hi = 0;
     for (const s of series) {
       for (const a of s.ax) (xLo = Math.min(xLo, a / G)), (xHi = Math.max(xHi, a / G));
-      for (const p of s.pitch) (lo = Math.min(lo, p * DEG)), (hi = Math.max(hi, p * DEG));
+      for (const p of s.pitch) (lo = Math.min(lo, p * DEG_PER_RAD)), (hi = Math.max(hi, p * DEG_PER_RAD));
     }
     lo = Math.floor(lo * 2) / 2;
     hi = Math.ceil(hi * 2) / 2;
@@ -80,7 +78,7 @@ export class PitchChart {
     const pw = this.width - pad.l - pad.r;
     const ph = this.height - pad.t - pad.b;
     const X = (a: number): number => left + ((a / G - xLo) / (xHi - xLo || 1)) * pw;
-    const Y = (p: number): number => top + ((hi - p * DEG) / (hi - lo)) * ph;
+    const Y = (p: number): number => top + ((hi - p * DEG_PER_RAD) / (hi - lo)) * ph;
     ctx.font = '11px "Fira Sans", sans-serif';
     ctx.fillStyle = 'rgba(236, 230, 214, 0.85)';
     ctx.textBaseline = 'top';

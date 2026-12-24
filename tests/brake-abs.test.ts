@@ -15,27 +15,28 @@ import { Hydraulics, newHydraulicState } from '../src/brakes/hydraulics.ts';
 import { readSensors, unitCarOf } from '../src/brakes/runs/free-car-unit.ts';
 import { brakeShare, newStopMoment, sampleStop, stopCarAt, stopDuration, STOP_STRIDE, stopWheelAt, type StopRecord } from '../src/brakes/runs/stop-record.ts';
 import { idealStopM, StopRun, STOP_STEP_S, type StopSetup } from '../src/brakes/runs/stop.ts';
-import { Kg, Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
+import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
+import { G, Newtons, RAD_PER_DEG, Radians, SlipRatio } from '../src/shared/units.ts';
 import { TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
 import type { StopWorkerAnswer, StopWorkerRequest } from '../src/data/brake-stops-worker.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { peakSlip } from '../src/suspension/braking-peak.ts';
-import { G } from '../src/vehicle/constants.ts';
 import { ROAD_SURFACE_IDS, SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN, mfEval, newMfForces } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf, ROOT } from './import-graph.ts';
+import type { BodyCarId } from '../src/data/ids.ts';
 
 const E30 = 'bmw-m3-e30';
 const GT4 = 'porsche-718-cayman-gt4';
 const TESLA = 'tesla-model-3-lr-awd';
-const DEG = Math.PI / 180;
 
 const made = new Map<string, StopRecord>();
 /** A stop, worked out once. */
@@ -61,14 +62,14 @@ function e30Locks(front: number): { front: number; rear: number } {
   const chassis = brakeChassis(E30, 'street');
   const { corners } = chassis;
   const weight = chassis.massKg * G;
-  const car: BrakeCar = { massKg: Kg(chassis.massKg), frontShare: (2 * corners[FL]!.staticN) / weight, cgHeightM: M(chassis.cgHeightM), wheelbaseM: M(chassis.wheelbaseM) };
+  const car: BrakeCar = { massKg: chassis.massKg, frontShare: (2 * corners[FL]!.staticN) / weight, cgHeightM: chassis.cgHeightM, wheelbaseM: chassis.wheelbaseM };
   const limitOf = (axle: 'front' | 'rear'): number => {
     const { set } = chassisTyres(chassis)[axle === 'front' ? 0 : 1];
     let z = 1;
     // The friction follows the load and the load the deceleration; a few rounds settle it.
     for (let k = 0; k < 20; k++) {
       const load = axleLoads(car, z)[axle] / 2;
-      z = (axle === 'front' ? frontLimitG : rearLimitG)(car, front, longitudinalPeakN(set, load) / load);
+      z = (axle === 'front' ? frontLimitG : rearLimitG)(car, front, longitudinalPeakN(set, Newtons(load)) / load);
     }
     return z;
   };
@@ -143,7 +144,7 @@ describe('the anti-lock', () => {
     const fz = corners[FL]!.staticN;
     const o = newMfForces();
     const at = (surface: SurfaceId, slip: number): number => {
-      mfEval(tyre.set, -slip, 0, 0, fz, roadShare('street', surface), o);
+      mfEval(tyre.set, SlipRatio(-slip), Radians(0), Radians(0), fz, roadShare('street', surface), o);
       return -o.fx;
     };
     const dry = peakSlip(tyre, fz);
@@ -220,7 +221,7 @@ describe('the anti-lock', () => {
   // that lets go before the tyre has taken up its slip, or believes a wheel that springs forward, all but coasts there.
   // On a wet road at 30 km/h the two ways of the Tesla are one, to a centimetre.
   const EVEN = 1.002;
-  for (const car of [E30, GT4, TESLA]) {
+  for (const car of [E30, GT4, TESLA] as const) {
     for (const surface of ROAD_SURFACE_IDS) {
       it(`${car}, ${surface}: from 30 and 50 km/h too it needs no longer way than locked wheels`, () => {
         const tyre = car === GT4 ? 'semi' : 'street';
@@ -236,7 +237,7 @@ describe('the anti-lock', () => {
   // hard road are the one exception (docs/brake-model.md): the whole stop is two or three cycles, and a slick that slides
   // at that speed holds nearly all it can, so there is nothing for the first dump to win back.
   it('needs no longer way from 30 km/h on any tyre but slicks, and on those a little longer at the most', () => {
-    for (const car of [E30, GT4, TESLA]) for (const tyre of ['nordic', 'street', 'semi', 'classic', 'slick'] as const) for (const surface of ROAD_SURFACE_IDS) {
+    for (const car of [E30, GT4, TESLA] as const) for (const tyre of ['nordic', 'street', 'semi', 'classic', 'slick'] as const) for (const surface of ROAD_SURFACE_IDS) {
       const [abs, locked] = [true, false].map((electronics) => stop({ car, tyre, surface, fromKmh: 30, electronics }).result.brakingM);
       expect(abs! / locked!, `${car}, ${tyre}, ${surface}`).toBeLessThan(tyre === 'slick' && (surface === 'dry' || surface === 'wet') ? 1.08 : EVEN);
     }
@@ -245,7 +246,7 @@ describe('the anti-lock', () => {
   // A summer tyre holds a twentieth of its load on ice and a slick a fiftieth: its peak is at a slip of a percent or less and
   // a few bar lock the wheel. A unit that slid past that peak, emptied the brake at every dump or took a locked wheel for
   // a rolling one found a third of the gain, and on slicks none at all. Slicks still leave it less than road tyres do.
-  for (const car of [E30, GT4, TESLA]) {
+  for (const car of [E30, GT4, TESLA] as const) {
     it(`${car}: on ice it finds more than half of what there is to win on summer tyres, and a quarter on slicks`, () => {
       const own = car === GT4 ? 'semi' : 'street';
       for (const [tyre, fromKmh, least] of [[own, 100, 0.5], [own, 30, 0.5], ['slick', 50, 0.25]] as const) {
@@ -258,7 +259,7 @@ describe('the anti-lock', () => {
 
   // The suspension designer, which the chassis comes from, knows four types and takes the rest for the street tyre.
   it('stops every type of tyre by its own friction, the electric car too', () => {
-    for (const car of [E30, TESLA]) {
+    for (const car of [E30, TESLA] as const) {
       for (const tyre of TYRE_IDS) expect(brakeChassis(car, tyre).spec.tyre, `${car}, ${tyre}`).toBe(tyre);
       const types = (['winter', 'touring', 'street', 'track200', 'semi'] as const).map((tyre) => stop({ car, tyre, fromKmh: 100 }).result.brakingM);
       for (let i = 1; i < types.length; i++) expect(types[i]!, car).toBeLessThan(types[i - 1]!);
@@ -269,7 +270,7 @@ describe('the anti-lock', () => {
 
   // The wedge of stones before a sliding wheel (SURFACE_PLOUGH): an anti-lock that keeps the wheels turning goes without it.
   it('on gravel alone it needs the longer way', () => {
-    for (const car of [E30, GT4, TESLA]) for (const fromKmh of [50, 80]) {
+    for (const car of [E30, GT4, TESLA] as const) for (const fromKmh of [50, 80]) {
       const locked = stop({ car, surface: 'gravel', fromKmh, electronics: false }).result.brakingM;
       expect(stop({ car, surface: 'gravel', fromKmh }).result.brakingM, `${car} from ${fromKmh}`).toBeGreaterThan(locked);
     }
@@ -325,7 +326,7 @@ describe('the anti-lock', () => {
   it('finds the speed again after a spin, and does not let the car roll away backwards', () => {
     for (const [car, tyre] of [[E30, 'street'], [GT4, 'semi'], [TESLA, 'street']] as const) {
       const split = (electronics: boolean): StopRecord => stop({ car, tyre, surface: ['ice', 'dry', 'ice', 'dry'], fromKmh: 100, electronics });
-      expect(split(true).result.maxYaw / DEG, car).toBeGreaterThan(90);
+      expect(split(true).result.maxYaw / RAD_PER_DEG, car).toBeGreaterThan(90);
       expect(split(true).result.brakingM, car).toBeLessThan(split(false).result.brakingM);
     }
   });
@@ -336,7 +337,7 @@ describe('the anti-lock', () => {
 });
 
 describe('stops against road tests', () => {
-  const published = (car: string, from = 0): number => brakesOf(car)!.measured[from]!.metres;
+  const published = (car: BodyCarId, from = 0): number => brakesOf(car)!.measured[from]!.metres;
 
   it('GT4 100–0 within 10 % of 34.4 m', () => {
     expect(published(GT4)).toBe(34.4);
@@ -414,7 +415,7 @@ describe('a car that goes over its nose', () => {
         expect(brakingM).toBeGreaterThan(0);
         expect(brakingM).toBeLessThan((fromKmh / 3.6) ** 2 / (2 * lifts() * G) + (fromKmh / 3.6) * 0.2);
         expect(run.data.every(Number.isFinite)).toBe(true);
-        for (const m of moments(run)) expect(Math.abs(m.pitch) / DEG).toBeLessThan(20.5);
+        for (const m of moments(run)) expect(Math.abs(m.pitch) / RAD_PER_DEG).toBeLessThan(20.5);
         const last = sampleStop(run, stopDuration(run), newStopMoment());
         expect(last.fz[RL]! + last.fz[RR]!).toBe(0);
       }
@@ -461,9 +462,9 @@ describe('locked wheels', () => {
   it('a locked rear axle turns the car round, a locked front one does not', () => {
     expect(tooMuch).toBeGreaterThan(enough);
     const rear = swing(REAR_FIRST);
-    expect(rear.result.maxYaw / DEG).toBeGreaterThan(60);
+    expect(rear.result.maxYaw / RAD_PER_DEG).toBeGreaterThan(60);
     const front = swing(FRONT_FIRST);
-    expect(front.result.maxYaw / DEG).toBeLessThan(5);
+    expect(front.result.maxYaw / RAD_PER_DEG).toBeLessThan(5);
     // Each locks the axle it says first, and the other still rolls; the swing itself locks the front wheels later.
     const rearLocked = asBothLock(rear, RL, RR);
     expect(Math.min(rearLocked[FL]!, rearLocked[FR]!)).toBeGreaterThan(-0.3);
@@ -472,7 +473,7 @@ describe('locked wheels', () => {
   });
 
   it('with its electronics the same car, disturbed the same, goes straight', () => {
-    expect(stop({ car: E30, tyre: 'street', fromKmh: 160, yawRate: RadS(0.03) }).result.maxYaw / DEG).toBeLessThan(5);
+    expect(stop({ car: E30, tyre: 'street', fromKmh: 160, yawRate: RadS(0.03) }).result.maxYaw / RAD_PER_DEG).toBeLessThan(5);
   });
 });
 
@@ -523,7 +524,7 @@ describe('the electronic split of the axles', () => {
         for (const m of moments(r)) if (m.u > 5) front = Math.min(front, m.slip[FL]!);
         if (foot === 500) expect(front).toBeLessThan(-0.95);
         expect(worstRear(r), `${surface}, ${foot} N`).toBeGreaterThan(-0.8);
-        expect(r.result.maxYaw / DEG).toBeLessThan(1);
+        expect(r.result.maxYaw / RAD_PER_DEG).toBeLessThan(1);
       }
     }
   });
@@ -606,11 +607,7 @@ describe('the frame', () => {
       askAtLeast(demand, this.wheel, Pa(150 * PA_PER_BAR));
     }
     reset(): void {}
-    snapshotSize(): number {
-      return 0;
-    }
-    snapshot(): void {}
-    restore(): void {}
+    carry(): void {}
   }
 
   /** The GT4 rolling at 90 km/h with one front wheel braked by a controller for a second. */
@@ -635,11 +632,11 @@ describe('the frame', () => {
   }
 
   it('a controller can brake one wheel without a pedal: it alone, the car turns to its side, and the anti-lock caps last', () => {
-    for (const wheel of [FL, FR]) {
+    for (const wheel of [FL, FR] as const) {
       const { car, torque, worst } = pulled(wheel, true);
       torque.forEach((t, w) => (w === wheel ? expect(t).toBeGreaterThan(500) : expect(t).toBe(0)));
       expect(Math.sign(car.yaw)).toBe(wheel === FL ? 1 : -1);
-      expect(Math.abs(car.yaw) / DEG).toBeGreaterThan(1);
+      expect(Math.abs(car.yaw) / RAD_PER_DEG).toBeGreaterThan(1);
       expect(worst).toBeLessThan(0.6);
       expect(pulled(wheel, false).worst).toBeGreaterThan(0.95);
     }
@@ -705,13 +702,10 @@ describe('the frame', () => {
     a.car.place(0, 0, 0, 25, 0.02);
     a.unit.reset(readSensors(a.car, a.sensors));
     go(a, 1700);
-    const state = new Float64Array(a.unit.snapshotSize());
-    a.unit.snapshot(state, 0);
+    const state = stateOf(a.unit);
     const b = make();
-    b.unit.restore(state, 0);
-    const again = new Float64Array(state.length);
-    b.unit.snapshot(again, 0);
-    expect([...again]).toEqual([...state]);
+    setState(b.unit, state);
+    expect(stateOf(b.unit)).toEqual(state);
     // The same senses to both: the car itself is the first one's.
     for (let k = 0; k < 900; k++) {
       const sensed = readSensors(a.car, a.sensors);
@@ -743,7 +737,7 @@ describe('the worker', () => {
       const send = (data: StopWorkerRequest): void => scope.onmessage!({ data });
       send({ id: 1, request });
       send({ id: 2, request });
-      send({ id: 3, request: { ...request, car: 'no-such-car' } });
+      send({ id: 3, request: { ...request, car: 'no-such-car' as BodyCarId } });
       send({ id: 4, request });
       send({ drop: 2 });
       await finished;

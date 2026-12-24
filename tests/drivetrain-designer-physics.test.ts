@@ -14,11 +14,11 @@ import { editDesign } from '../src/drive-layout/designer/edit.ts';
 import { evaluateDriveline } from '../src/drive-layout/designer/evaluate.ts';
 import { gearedPower } from '../src/drive-layout/designer/power.ts';
 import { newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-record.ts';
+import { G, Metres, NewtonMetres, NewtonMetreSecondsPerRad, Newtons, Seconds } from '../src/shared/units.ts';
 import { SURFACE_MU, type SurfaceId } from '../src/vehicle/surface.ts';
 
 const [CIVIC, M3, GT4, T911] = ['civic-type-r-fk8', 'bmw-m3-e30', 'porsche-718-cayman-gt4', 'porsche-911-carrera-t-992'];
 const [STI, LC100, YARIS, C4] = ['subaru-wrx-sti-va', 'toyota-land-cruiser-100', 'toyota-gr-yaris', 'porsche-911-carrera-4-992'];
-const G = 9.81;
 
 const design = (donor: string, patch: Partial<DrivelineDesign> = {}): DrivelineDesign => editDesign(factoryDesign(donor), patch);
 const four = (donor: string, patch: Partial<DrivelineDesign> = {}): DrivelineDesign => design(donor, { driven: 'both', cls: 'permanent', centreLock: false, ...patch });
@@ -54,9 +54,9 @@ describe('the time to 100', () => {
 
   it('counts the clutch beside the centre gears, and the run shuts it too', () => {
     for (const centreClutchNm of [300, 1500]) {
-      const d = four(T911, { centreSplit: 0.6, centreClutchNm });
+      const d = four(T911, { centreSplit: 0.6, centreClutchNm: NewtonMetres(centreClutchNm) });
       const p = evaluateDriveline(d);
-      const open = evaluateDriveline(four(T911, { centreSplit: 0.6, centreClutchNm: 0 }));
+      const open = evaluateDriveline(four(T911, { centreSplit: 0.6, centreClutchNm: NewtonMetres(0) }));
       expect(p.dry.toHundredS!, `${centreClutchNm}`).toBeLessThan(open.dry.toHundredS! - 0.5);
       expect(share(p.dry.toHundredS!, launch(d, 'dry')!), `${centreClutchNm} dry`).toBeLessThan(0.05);
       expect(share(p.snow.toHundredS!, launch(d, 'snow')!), `${centreClutchNm} snow`).toBeLessThan(0.05);
@@ -71,13 +71,13 @@ describe('the climb with a wheel on ice', () => {
     // Open differentials all round, the brake on the spinning wheel and gears that hand half to each axle: every side of
     // the icy axle carries the ice's force and the brake's, the other axle as much again (the rig's own case).
     for (const cgHeightM of HEIGHTS) {
-      const d = four(STI, { deviceF: 'open', deviceR: 'open', centreSplit: 0.5, edl: true, cgHeightM });
+      const d = four(STI, { deviceF: 'open', deviceR: 'open', centreSplit: 0.5, edl: true, cgHeightM: Metres(cgHeightM) });
       const { car, ice } = evaluateDriveline(d);
       const { massKg, frontShare } = car;
       const theta = Math.atan(ice.grade);
       const rear = (Math.cos(theta) * (1 - frontShare) + (Math.sin(theta) * d.cgHeightM) / car.body.body.wheelbaseM) * massKg * G;
       const [load, still] = ice.axle === 'rear' ? [rear, 1 - frontShare] : [massKg * G * Math.cos(theta) - rear, frontShare];
-      const wheelN = car.table.peakN(load / 2);
+      const wheelN = car.table.peakN(Newtons(load / 2));
       const brakeN = Math.min((0.7 * massKg * G * still) / 2, wheelN * (1 - SURFACE_MU.ice));
       const has = 4 * SURFACE_MU.ice * wheelN + 3 * brakeN;
       expect(share(massKg * G * Math.sin(theta) + car.roadLoad.a, has), `${cgHeightM}`).toBeLessThan(0.02);
@@ -88,11 +88,11 @@ describe('the climb with a wheel on ice', () => {
     const at = (d: DrivelineDesign): number => evaluateDriveline(d).ice.grade;
     for (const cgHeightM of HEIGHTS) {
       for (const d of [
-        four(T911, { centreSplit: 0.345, cgHeightM }),
-        four(C4, { centreDevice: 'self-locking', cgHeightM }),
-        four(STI, { deviceF: 'open', deviceR: 'open', cgHeightM }),
-        design(M3, { deviceR: 'open', cgHeightM }),
-        design(LC100, { cgHeightM }),
+        four(T911, { centreSplit: 0.345, cgHeightM: Metres(cgHeightM) }),
+        four(C4, { centreDevice: 'self-locking', cgHeightM: Metres(cgHeightM) }),
+        four(STI, { deviceF: 'open', deviceR: 'open', cgHeightM: Metres(cgHeightM) }),
+        design(M3, { deviceR: 'open', cgHeightM: Metres(cgHeightM) }),
+        design(LC100, { cgHeightM: Metres(cgHeightM) }),
       ]) {
         expect(at(editDesign(d, { edl: true })), `${d.donor} ${cgHeightM}`).toBeGreaterThan(at(editDesign(d, { edl: false })) - 1e-4);
       }
@@ -100,7 +100,7 @@ describe('the climb with a wheel on ice', () => {
   });
 
   it('multiplies a preload by the hub gears, for the device stands before them', () => {
-    const grade = (hub: number, preloadR: number): number => evaluateDriveline(design(M3, { deviceR: 'plate', lockDriveR: 0, lockCoastR: 0, preloadR, hub })).ice.grade;
+    const grade = (hub: number, preloadR: number): number => evaluateDriveline(design(M3, { deviceR: 'plate', lockDriveR: 0, lockCoastR: 0, preloadR: NewtonMetres(preloadR), hub })).ice.grade;
     const adds = (hub: number): number => Math.sin(Math.atan(grade(hub, 200))) - Math.sin(Math.atan(grade(hub, 0)));
     expect(adds(2) / adds(1)).toBeGreaterThan(1.9);
     expect(adds(2) / adds(1)).toBeLessThan(2.1);
@@ -112,7 +112,7 @@ describe('the wind-up at 6 m', () => {
     const m = newK2Moment();
     let sum = 0;
     for (let i = 0; i < 100; i++) {
-      sampleK2(run, 9 + i / 50, m);
+      sampleK2(run, Seconds(9 + i / 50), m);
       sum += Math.abs(m.windupNm) / 100;
     }
     return sum;
@@ -123,13 +123,13 @@ describe('the wind-up at 6 m', () => {
     const viscous = { centre: { device: { kind: 'viscous', nmPerRadS: 100 }, lock: false } } as const;
     const cases = [
       [design(YARIS), {}],
-      [design(YARIS, { couplingNm: 300 }), { devices: coupling }],
-      [four(STI, { centreDevice: 'viscous', centreViscous: 100, centreSplit: 0.41 }), { devices: viscous }],
+      [design(YARIS, { couplingNm: NewtonMetres(300) }), { devices: coupling }],
+      [four(STI, { centreDevice: 'viscous', centreViscous: NewtonMetreSecondsPerRad(100), centreSplit: 0.41 }), { devices: viscous }],
     ] as const;
     for (const [d, more] of cases) {
       const { windup, car } = evaluateDriveline(d);
       const { massKg, frontShare, cgHeightM } = car;
-      const run = k2RunOf({ car: d.donor, lane: 'own', surfaceMu: wheels('dry'), figures: { massKg, frontShare, cgHeightM }, run: { kind: 'tight-turn', maxS: 11 }, ...more } as K2Request).finish();
+      const run = k2RunOf({ car: d.donor, lane: 'own', surfaceMu: wheels('dry'), figures: { massKg, frontShare, cgHeightM }, run: { kind: 'tight-turn', maxS: Seconds(11) }, ...more } as K2Request).finish();
       expect(windup.by).toBe('clutch');
       expect(share(windup.shaftNm, mean(run)), `${d.donor} ${JSON.stringify(more)}`).toBeLessThan(0.08);
     }
@@ -138,7 +138,7 @@ describe('the wind-up at 6 m', () => {
   it('grows with the link and never beyond the shut one', () => {
     let last = 0;
     for (const centreClutchNm of [50, 100, 200, 400, 800, 1500]) {
-      const nm = evaluateDriveline(four(STI, { centreClutchNm })).windup.shaftNm;
+      const nm = evaluateDriveline(four(STI, { centreClutchNm: NewtonMetres(centreClutchNm) })).windup.shaftNm;
       expect(nm).toBeGreaterThanOrEqual(last - 1);
       last = nm;
     }
@@ -178,8 +178,8 @@ describe('a split far from the ideal one', () => {
     expect(gears?.severity).toBe('warning');
     // Dearer than a warning asks (a fifth of the launch); how much, hangs on the 911's torque low down.
     expect(gears!.values!.cost).toBeGreaterThan(0.28);
-    expect(found(four(T911, { centreSplit: 0.6, centreClutchNm: 1500 }))).toBeUndefined();
-    expect(found(four(T911, { centreSplit: 0.6, centreDevice: 'viscous', centreViscous: 100 }))).toBeUndefined();
+    expect(found(four(T911, { centreSplit: 0.6, centreClutchNm: NewtonMetres(1500) }))).toBeUndefined();
+    expect(found(four(T911, { centreSplit: 0.6, centreDevice: 'viscous', centreViscous: NewtonMetreSecondsPerRad(100) }))).toBeUndefined();
     expect(found(four(T911, { centreSplit: 0.6, centreDevice: 'self-locking', lockPlus: 0.4, lockMinus: 0.4 }))).toBeUndefined();
     expect(found(four(M3, { centreSplit: 0.5 }))).toBeUndefined();
   });

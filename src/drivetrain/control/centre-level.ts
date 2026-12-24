@@ -3,12 +3,14 @@
 // torque than that has to cross between the axles, and the top one is the centre lock, as the steps on ice of the
 // layout pages take the DCCD's top level. Plain numbers: no DOM and no text.
 
+import type { NewtonMetres } from '../../shared/units.ts';
+
 /** A centre lock set in levels: the maker's name of it, how many levels over the open one, and the clutch's capacity. */
 export interface CentreLevels {
   name: string;
   levels: number;
   /** Kinetic capacity at full command, N·m. */
-  clutchNm: number;
+  clutchNm: NewtonMetres;
 }
 
 /** What a level asks of the car: the clutch's share of its capacity (centreClutch) and the lock (centreLock). */
@@ -27,4 +29,4 @@ export function centreCommand(c: CentreLevels, level: number): CentreCommand {
 }
 
 /** The torque the clutch passes between the axles before it slips at a level under the top one, N·m. */
-export const levelNm = (c: CentreLevels, level: number): number => centreCommand(c, level).clutch * c.clutchNm;
+export const levelNm = (c: CentreLevels, level: number): NewtonMetres => (centreCommand(c, level).clutch * c.clutchNm) as NewtonMetres;

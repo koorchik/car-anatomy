@@ -6,13 +6,12 @@
 
 import * as THREE from 'three';
 import type { DiscBrake } from '../../brakes/spec.ts';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import { merge } from '../geometry.ts';
 import { annulus, boss, lathe, rodBetween, slab } from '../suspension/geometry.ts';
 import type { DrumLayout, Pt, Which } from './drum-layout.ts';
 
-/** Metres to scene units. */
-export const M_TO_SCENE = 10;
-const S = M_TO_SCENE;
+const S = SCENE_PER_M;
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 

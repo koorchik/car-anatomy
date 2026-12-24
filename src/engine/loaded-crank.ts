@@ -9,6 +9,7 @@
 // mean (torque-ripple.ts): the crank then speeds up and slows down within the cycle by itself, and EngineSim leaves out
 // the made-up ripple it otherwise gives the angle.
 
+import { type BarGauge, type CrankDegrees, CrankNm, CrankRadPerS, type CrankRpm, RAD_S_PER_RPM, type Seconds } from '../shared/units.ts';
 import type { AnyLoadReadings, CrankLoad, EngineRequest, LoadSnapshot } from './load.ts';
 import type { EngineSim } from './sim.ts';
 import {
@@ -33,13 +34,13 @@ export interface CrankReadings<R extends AnyLoadReadings = LoadReadings> {
   /** True while the load set its own torque; false while the engine ran free with the load's inertia added. */
   coupled: boolean;
   /** Engine brake torque, N·m. Only meaningful while coupled. */
-  engineNm: number;
+  engineNm: CrankNm;
   /** Manifold pressure over atmospheric, bar. */
-  manifoldBar: number;
+  manifoldBar: BarGauge;
   /** Share of the steady boost the turbo gives. */
   spool: number;
   /** The turbo's time constant at the current speed, s. */
-  spoolS: number;
+  spoolS: Seconds;
   load: R;
 }
 
@@ -49,17 +50,16 @@ export interface CrankSnapshot {
   idleCharge: number;
   idleIntegral: number;
   limiter: boolean;
-  stallTime: number;
-  stoodTime: number;
+  stallTime: Seconds;
+  stoodTime: Seconds;
   engaged: boolean;
   caught: boolean;
-  engineNm: number;
+  engineNm: CrankNm;
   charge: number;
   /** Null for a load that hands nothing over. */
   load: LoadSnapshot | null;
 }
 
-const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Idle governor: closed-loop bandwidth, rad/s, and damping. @source engines/idle-governor */
@@ -100,7 +100,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
   private engineNm = 0;
   private request: EngineRequest | null = null;
   private charge = 0;
-  private readonly rippleLoad: RippleLoad = { charge: 1, air: 1, burnNm: 0, omega: 0 };
+  private readonly rippleLoad: RippleLoad = { charge: 1, air: 1, burnNm: CrankNm(0), omega: CrankRadPerS(0) };
   private sum = { samples: 0, coupled: 0, engineNm: 0, manifold: 0, spool: 0, spoolS: 0 };
 
   constructor(map: EngineTorqueMap, load: CrankLoad<R>) {
@@ -118,11 +118,11 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
       idleCharge: this.idleCharge,
       idleIntegral: this.idleIntegral,
       limiter: this.limiter,
-      stallTime: this.stallTime,
-      stoodTime: this.stoodTime,
+      stallTime: this.stallTime as Seconds,
+      stoodTime: this.stoodTime as Seconds,
       engaged: this.engaged,
       caught: this.caught,
-      engineNm: this.engineNm,
+      engineNm: this.engineNm as CrankNm,
       charge: this.charge,
       load: this.load.snapshot?.() ?? null,
     };
@@ -150,7 +150,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
   }
 
   /** Moves the crank when the load is active and says so. Otherwise sets the inertia share for the free path. */
-  step(sim: EngineSim, dt: number): boolean {
+  step(sim: EngineSim, dt: Seconds): boolean {
     const map = this.map;
     const load = this.load;
     const omega = (sim.rpm * Math.PI) / 30;
@@ -171,7 +171,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     if (!active) {
       sim.inertiaShare = map.inertia / (map.inertia + load.inertia());
       this.engaged = false;
-      load.step({ omega, pedal: sim.pedal, engineNm: 0, engineInertia: map.inertia, state: sim.state }, dt);
+      load.step({ omega: omega as CrankRadPerS, pedal: sim.pedal, engineNm: 0 as CrankNm, engineInertia: map.inertia, state: sim.state }, dt);
       // The free path has no charge of its own: its load is close enough for a readout.
       const pressure = pressureForShaft(map, sim.boost);
       this.accumulate(false, 0, this.manifold(sim, Math.max(sim.load, leakCharge(map, sim.rpm)), pressure), pressure, sim.rpm);
@@ -195,7 +195,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
 
     // Idle governor, with gains set by this engine's inertia and how much torque a unit of charge makes at idle.
     const inertia = map.inertia + load.inertia();
-    const idleOmega = idleRpm * RAD;
+    const idleOmega = idleRpm * RAD_S_PER_RPM;
     const slope = Math.max(mapValue(map, map.baseNm, idleRpm) + mapValue(map, map.interceptNm, idleRpm), 1);
     const kp = (2 * IDLE_ZETA * IDLE_W * inertia) / slope;
     const ki = (IDLE_W * IDLE_W * inertia) / slope;
@@ -236,9 +236,9 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     const ripple = table ? this.rippleNm(table, sim, omega, dt, fuelOn ? engineNm : null, charge) : 0;
     sim.physicalRipple = table !== null;
 
-    const torque = load.step({ omega, pedal: sim.pedal, engineNm: this.engineNm, engineInertia: map.inertia, state: sim.state }, dt);
+    const torque = load.step({ omega: omega as CrankRadPerS, pedal: sim.pedal, engineNm: this.engineNm as CrankNm, engineInertia: map.inertia, state: sim.state }, dt);
     const next = omega + (dt * (engineNm + ripple - torque.torqueNm)) / (inertia + dt * Math.max(0, torque.dTorque));
-    sim.rpm = Math.max(0, next) / RAD;
+    sim.rpm = (Math.max(0, next) / RAD_S_PER_RPM) as CrankRpm;
     this.engineNm = engineNm;
 
     // A load that drags the engine far below idle stalls it, and one that holds the crank still does so sooner: the
@@ -251,7 +251,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
       sim.stop();
     }
     if (sim.state === 'stopping' && sim.rpm < 40 && engineNm - torque.torqueNm <= 0) {
-      sim.rpm = 0;
+      sim.rpm = 0 as CrankRpm;
       sim.state = 'off';
     }
 
@@ -274,9 +274,9 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     const r = this.rippleLoad;
     r.charge = Math.max(charge, 0.05);
     r.air = map.diesel ? chargeLimit(map, sim.rpm, this.pressure) : r.charge;
-    r.burnNm = engineNm === null ? 0 : Math.max(0, engineNm + motoringTorque(map, sim.rpm, charge));
-    r.omega = omega;
-    return rippleTorque(table, sim.angle, sim.angle + (omega * dt * 180) / Math.PI, r);
+    r.burnNm = (engineNm === null ? 0 : Math.max(0, engineNm + motoringTorque(map, sim.rpm, charge))) as CrankNm;
+    r.omega = omega as CrankRadPerS;
+    return rippleTorque(table, sim.angle, (sim.angle + (omega * dt * 180) / Math.PI) as CrankDegrees, r);
   }
 
   /** Takes over from the free path without a jolt: the charge that held the engine, the boost it had. */
@@ -290,7 +290,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     this.stallTime = 0;
     this.limiter = false;
     this.engineNm = 0;
-    this.load.engage({ omega: sim.rpm * RAD, engineNm: 0, throttle });
+    this.load.engage({ omega: (sim.rpm * RAD_S_PER_RPM) as CrankRadPerS, engineNm: 0 as CrankNm, throttle });
     this.engaged = true;
   }
 
@@ -301,13 +301,13 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
 
   private accumulate(coupled: boolean, engineNm: number, manifold: number, pressure: number, rpm: number): void {
     const s = this.sum;
-    const steady = this.map.boostKind === 'none' ? 1 : mapValue(this.map, this.map.pressureRatio, rpm);
+    const steady = this.map.boostKind === 'none' ? 1 : mapValue(this.map, this.map.pressureRatio, rpm as CrankRpm);
     s.samples += 1;
     s.coupled += coupled ? 1 : 0;
     s.engineNm += engineNm;
     s.manifold += manifold;
     s.spool += steady > 1.001 ? clamp((pressure - 1) / (steady - 1), 0, 1) : 1;
-    s.spoolS += this.map.boostKind === 'turbo' ? spoolTime(this.map, rpm, true) : 0;
+    s.spoolS += this.map.boostKind === 'turbo' ? spoolTime(this.map, rpm as CrankRpm, true) : 0;
   }
 
   /** The charge applied on the last coupled step, relative to a full atmospheric one. */
@@ -321,10 +321,10 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     const reading: CrankReadings<R> = {
       samples: s.samples,
       coupled: s.coupled * 2 > s.samples,
-      engineNm: s.engineNm / Math.max(1, s.coupled),
-      manifoldBar: s.manifold / n,
+      engineNm: (s.engineNm / Math.max(1, s.coupled)) as CrankNm,
+      manifoldBar: (s.manifold / n) as BarGauge,
       spool: s.spool / n,
-      spoolS: s.spoolS / n,
+      spoolS: (s.spoolS / n) as Seconds,
       load: this.load.readings(),
     };
     this.sum = { samples: 0, coupled: 0, engineNm: 0, manifold: 0, spool: 0, spoolS: 0 };

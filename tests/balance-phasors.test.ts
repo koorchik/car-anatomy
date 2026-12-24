@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { BalanceForces, harmonic, massesOf, type Complex, type ForceSum } from '../src/engine/balance-forces.ts';
@@ -22,6 +22,7 @@ import {
   type ViewOptions,
 } from '../src/engine/balance-phasors.ts';
 import { buildEngine, pistonAcceleration, vibrationTable, type Engine } from '../src/engine/kinematics.ts';
+import { CrankDegrees } from '../src/shared/units.ts';
 
 const forces = (id: string, shafts?: 0 | 1 | 2): BalanceForces => {
   const e = buildEngine(engineById(id)!);
@@ -29,7 +30,7 @@ const forces = (id: string, shafts?: 0 | 1 | 2): BalanceForces => {
   return new BalanceForces(e, shafts === undefined ? masses : { ...masses, shafts });
 };
 const phasors = (id: string, shafts?: 0 | 1 | 2): BalancePhasors => new BalancePhasors(forces(id, shafts));
-const designed = (over: Partial<Design>): BalancePhasors => {
+const designed = (over: DesignPatch): BalancePhasors => {
   const d = resolveDesign({ ...DEFAULT_DESIGN, ...over });
   const spec = designToSpec(d, evaluate(d));
   return new BalancePhasors(new BalanceForces(buildEngine(spec), massesOf(spec)));
@@ -55,11 +56,11 @@ const axisGap = (a: number, b: number): number => {
  * A2 = lambda + lambda^3 / 4 + 15 lambda^5 / 128 + ..., lambda = r / l, so a slip in the kinematics cannot hide in it.
  */
 const secondHarmonic = (e: Engine): number => {
-  const c = { ...e.cylinders[0]!, pin: e.cylinders[0]!.alpha };
+  const c = { ...e.cylinders[0]!, pin: CrankDegrees(Number(e.cylinders[0]!.alpha)) };
   let sum = 0;
   for (let i = 0; i < 3600; i++) {
     const g = i / 10;
-    sum += pistonAcceleration(e, c, g) * Math.cos((2 * g * Math.PI) / 180);
+    sum += pistonAcceleration(e, c, CrankDegrees(g)) * Math.cos((2 * g * Math.PI) / 180);
   }
   const a2 = -sum / 1800 / e.r;
   const lambda = e.r / e.l;
@@ -173,12 +174,12 @@ describe('each element is a share of its arrow', () => {
     const tol = bf.primary * 1e-9;
     const first = ph.views.filter((v) => v !== 'order2').map((v) => ph.view(v, ALL));
     for (const theta of [0, 37, 128.5, 300]) {
-      bf.at(theta);
+      bf.at(CrankDegrees(theta));
       // The first order is a pure harmonic, so every element is exactly what its arrow shows, times its share.
       for (const view of first) {
         for (const el of view.elements) {
           const a = bf.arrows[el.arrow]!;
-          const v = vectorAt(el, 1, theta);
+          const v = vectorAt(el, 1, CrankDegrees(theta));
           expect(Math.abs(v.x - a.fx * el.share), `${view.view} ${el.kind} x`).toBeLessThan(tol);
           expect(Math.abs(v.y - a.fy * el.share), `${view.view} ${el.kind} y`).toBeLessThan(tol);
           expect(el.z).toBe(a.z);
@@ -188,7 +189,7 @@ describe('each element is a share of its arrow', () => {
       const want = bf.sum({ order1: true, order2: false, balancing: true });
       const got: ForceSum = { fx: 0, fy: 0, mx: 0, my: 0 };
       for (const view of first) {
-        const s = sumAt(view, theta);
+        const s = sumAt(view, CrankDegrees(theta));
         got.fx += s.fx;
         got.fy += s.fy;
         got.mx += s.mx;
@@ -417,17 +418,17 @@ describe('polygons', () => {
             for (const q of ['force', 'couple'] as const) {
               const tol = q === 'force' ? bf.primary * 1e-12 : bf.primary * bf.lever * 1e-12;
               for (const side of SIDES) {
-                const points = polygon(v, theta, side, q);
+                const points = polygon(v, CrankDegrees(theta), side, q);
                 expect(points).toHaveLength(v.elements.length + 1);
                 expect(points[0]).toEqual({ x: 0, y: 0 });
                 const end = points[points.length - 1]!;
-                const sum = netAt(v, theta, q, side);
+                const sum = netAt(v, CrankDegrees(theta), q, side);
                 expect(Math.hypot(end.x - sum.x, end.y - sum.y), `${id} ${view} ${q} ${side} ${theta}`).toBeLessThan(tol);
               }
               // Whole forces are the two turning halves together.
-              const whole = netAt(v, theta, q);
-              const plus = netAt(v, theta, q, 'plus');
-              const minus = netAt(v, theta, q, 'minus');
+              const whole = netAt(v, CrankDegrees(theta), q);
+              const plus = netAt(v, CrankDegrees(theta), q, 'plus');
+              const minus = netAt(v, CrankDegrees(theta), q, 'minus');
               expect(Math.hypot(whole.x - plus.x - minus.x, whole.y - plus.y - minus.y)).toBeLessThan(tol);
             }
           }
@@ -444,12 +445,12 @@ describe('polygons', () => {
     for (const theta of [0, 41, 233]) {
       for (const v of views) {
         // Views of different sizes one after another: the array grows and shrinks to fit.
-        expect(polygon(v, theta, 'minus', 'couple', points)).toBe(points);
-        expect(points).toEqual(polygon(v, theta, 'minus', 'couple'));
-        expect(netAt(v, theta, 'force', 'plus', tip)).toBe(tip);
-        expect(tip).toEqual(netAt(v, theta, 'force', 'plus'));
-        expect(vectorAt(v.elements[0]!, v.order, theta, 'net', tip)).toBe(tip);
-        expect(tip).toEqual(vectorAt(v.elements[0]!, v.order, theta));
+        expect(polygon(v, CrankDegrees(theta), 'minus', 'couple', points)).toBe(points);
+        expect(points).toEqual(polygon(v, CrankDegrees(theta), 'minus', 'couple'));
+        expect(netAt(v, CrankDegrees(theta), 'force', 'plus', tip)).toBe(tip);
+        expect(tip).toEqual(netAt(v, CrankDegrees(theta), 'force', 'plus'));
+        expect(vectorAt(v.elements[0]!, v.order, CrankDegrees(theta), 'net', tip)).toBe(tip);
+        expect(tip).toEqual(vectorAt(v.elements[0]!, v.order, CrankDegrees(theta)));
       }
     }
   });
@@ -457,14 +458,14 @@ describe('polygons', () => {
   it('give the sum BalanceForces.sum would: pitch and yaw from the z-weighted forces', () => {
     const v = phasors('v8-cross').view('order1', BARE);
     for (const theta of [0, 45, 200]) {
-      const s = sumAt(v, theta);
-      const c = netAt(v, theta, 'couple');
+      const s = sumAt(v, CrankDegrees(theta));
+      const c = netAt(v, CrankDegrees(theta), 'couple');
       expect(s.mx).toBeCloseTo(-c.y, 12);
       expect(s.my).toBeCloseTo(c.x, 12);
       let mx = 0;
       let my = 0;
       for (const el of v.elements) {
-        const f = vectorAt(el, 1, theta);
+        const f = vectorAt(el, 1, CrankDegrees(theta));
         mx -= (el.z / 1000) * f.y;
         my += (el.z / 1000) * f.x;
       }
@@ -569,7 +570,7 @@ describe('switches', () => {
 
   it('leave the shared forces at the angle they were at', () => {
     const bf = forces('v6-60');
-    bf.at(123);
+    bf.at(CrankDegrees(123));
     const before = bf.arrows.map((a) => ({ ...a }));
     const ph = new BalancePhasors(bf);
     expect(bf.angle).toBe(123);

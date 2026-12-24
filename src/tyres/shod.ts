@@ -12,7 +12,7 @@
 // Pressure moves no peak. A worn tread holds a little more on a dry road (wear.ts); of snow the site has only an unread
 // measurement of it and of ice none, so there the depth changes nothing here.
 
-import { G, Metres, Millimetres, type BarGauge, type Celsius, type FrictionCoefficient, type MetresPerS, type MetresPerS2, type Newtons } from '../shared/units.ts';
+import { type BarGauge, type Celsius, type FrictionCoefficient, G, type Metres, type MetresPerS, type MetresPerS2, Millimetres, type Newtons } from '../shared/units.ts';
 import { onSurface, steadyLimits, type GripChassis } from '../suspension/lap.ts';
 import type { RoadSurfaceId } from '../vehicle/surface.ts';
 import { lateralPeakN, type Tyre } from '../vehicle/tyre.ts';
@@ -58,7 +58,7 @@ export interface ShodCar {
 }
 
 /** The pressure the site has for a type, for no record of a car tells its own [estimate]. */
-export const nominalPressure = (type: TyreId): BarGauge => tyreVertical(type).nominalBar as BarGauge;
+export const nominalPressure = (type: TyreId): BarGauge => tyreVertical(type).nominalBar;
 
 export const pressureOf = ({ pressure, rearPressure }: TyreSet, axle: Axle): BarGauge => (axle === 1 ? (rearPressure ?? pressure) : pressure);
 
@@ -78,7 +78,7 @@ export function shoe(car: ShodCar): GripChassis {
 const standing = ({ surface, water }: TyreRoad): Millimetres => (surface === 'wet' ? water : Millimetres(0));
 
 const wetTyre = ({ set }: ShodCar, axle: Axle): WetTyre => ({
-  width: Millimetres(set.sizes[axle].widthMm), pressure: pressureOf(set, axle), tread: set.tread, grooves: TYRE_TYPES[set.type].grooves.value,
+  width: set.sizes[axle].widthMm, pressure: pressureOf(set, axle), tread: set.tread, grooves: TYRE_TYPES[set.type].grooves.value,
 });
 
 /** The speed each axle floats up at on this much water; infinite where none stands. */

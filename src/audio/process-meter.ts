@@ -12,11 +12,13 @@
 //
 // No DOM, no Web Audio: the tests drive it with a fake clock.
 
+import { type Hertz, Seconds } from '../shared/units.ts';
+
 /** How the share was measured; 'lateness' is the main thread's check alone, for a scope without any clock. */
 export type LoadMethod = 'performance' | 'date-average' | 'lateness';
 
 /** Seconds of audio a share is averaged over. */
-export const WINDOW_S = 1;
+export const WINDOW_S = Seconds(1);
 
 export interface MeterClock {
   method: LoadMethod;
@@ -46,7 +48,7 @@ export class ProcessMeter {
   /** The highest share of a window so far. */
   peak = 0;
 
-  constructor(clock: MeterClock, sampleRate: number) {
+  constructor(clock: MeterClock, sampleRate: Hertz) {
     this.method = clock.method;
     this.clock = clock.now;
     this.sampleRate = sampleRate;

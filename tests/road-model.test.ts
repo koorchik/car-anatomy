@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { RoadModel, ROAD_PERIOD_M } from '../src/scene/car/road-model.ts';
 import { ROAD_COLOURS, ROAD_LAYER, ROAD_UNIT, roadFitsPhone } from '../src/scene/car/road-look.ts';
 import { bendsOf, centreAt, KERB, TrackModel, type CentrePoint } from '../src/scene/car/track-model.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { newLapSample, sampleLap, type LapTrace } from '../src/vehicle/lap.ts';
 import { LAP_TRACK_WIDTH_M } from '../src/vehicle/track-path.ts';
 import { buildTrack, TEST_CIRCUIT } from '../src/vehicle/track.ts';
@@ -139,7 +140,7 @@ describe('the circuit under the car', () => {
     const smp = newLapSample();
     const p: CentrePoint = { x: 0, y: 0, heading: 0 };
     for (const time of [0, 3.3, 17.77, 31.2, trace.lapTime - 0.01]) {
-      sampleLap(trace, time, smp);
+      sampleLap(trace, Seconds(time), smp);
       model.setPose(smp.x, smp.y, smp.heading, 0.3, -11);
       model.group.updateMatrixWorld(true);
       centreAt(track, smp.s, p);

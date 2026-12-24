@@ -8,9 +8,10 @@ import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
 import { ChassisModel, chassisFrame } from '../src/scene/suspension/chassis-model.ts';
 import type { ModelDef } from './model-api.ts';
+import type { CarId } from '../src/data/ids.ts';
 
-export function chassisViewer(carId: string, title: string): ModelDef {
-  const car = CARS[carId]!;
+export function chassisViewer(carId: CarId, title: string): ModelDef {
+  const car = CARS[carId];
   const chassis = carChassis(car, CHASSIS_CARS[carId]!, DRIVE_CARS[carId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
   return {
     title,

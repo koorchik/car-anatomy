@@ -1,11 +1,11 @@
 // The bump scene's run (src/suspension/bump.ts): what the «Перешкода» page plays back and the numbers it prints.
 
 import { describe, expect, it } from 'vitest';
+import { BarGauge, G, Metres, NewtonsPerMm } from '../src/shared/units.ts';
 import {
   BUMP_DEFAULT, BUMP_PUNCH, clampScene, newBumpSample, OBSTACLE_IDS, resolveBumpCorner, runBump, sampleTrace, traceSeconds,
   WHEEL_UNSPRUNG_KG, type BumpScene,
 } from '../src/suspension/bump.ts';
-import { G } from '../src/suspension/forces.ts';
 import { QuarterSim } from '../src/suspension/quarter.ts';
 import { RoadBuffer, EventRoad } from '../src/suspension/road.ts';
 import { factorySetup, type CornerSetup } from '../src/suspension/setup.ts';
@@ -33,7 +33,7 @@ describe('bump run', () => {
   });
 
   it('starts at rest: the spring carries the static load through the motion ratio and the damper nothing', () => {
-    for (const setup of [{}, { rideHeightM: -0.04, springNmm: 15 }, { rideHeightM: 0.03, damper: 'track' as const, pressureBar: 1.6 }]) {
+    for (const setup of [{}, { rideHeightM: Metres(-0.04), springNmm: NewtonsPerMm(15) }, { rideHeightM: Metres(0.03), damper: 'track' as const, pressureBar: BarGauge(1.6) }]) {
       const rc = resolved(setup);
       const run = runBump(rc, BUMP_DEFAULT);
       const s = sampleTrace(run.trace, 0, newBumpSample());
@@ -84,9 +84,9 @@ describe('bump run', () => {
 
   it('changes its numbers with the setup and the wheel', () => {
     const base = runBump(resolved(), BUMP_DEFAULT).stats;
-    expect(runBump(resolved({ springNmm: 60 }), BUMP_DEFAULT).stats.bodyPeakG).not.toBeCloseTo(base.bodyPeakG, 2);
-    expect(runBump(resolved({ pressureBar: 3.2 }), BUMP_DEFAULT).stats.tyreMax).not.toBeCloseTo(base.tyreMax, 2);
-    expect(runBump(resolved({ rideHeightM: -0.04 }), BUMP_DEFAULT).stats.toStopM).toBeLessThan(base.toStopM - 0.03);
+    expect(runBump(resolved({ springNmm: NewtonsPerMm(60) }), BUMP_DEFAULT).stats.bodyPeakG).not.toBeCloseTo(base.bodyPeakG, 2);
+    expect(runBump(resolved({ pressureBar: BarGauge(3.2) }), BUMP_DEFAULT).stats.tyreMax).not.toBeCloseTo(base.tyreMax, 2);
+    expect(runBump(resolved({ rideHeightM: Metres(-0.04) }), BUMP_DEFAULT).stats.toStopM).toBeLessThan(base.toStopM - 0.03);
     // Lighter wheels keep the tyre on the road longer; the body hardly notices (step 7).
     const steel = runBump(resolved({}, 'steel'), BUMP_DEFAULT).stats;
     const forged = runBump(resolved({}, 'forged'), BUMP_DEFAULT).stats;

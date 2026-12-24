@@ -8,6 +8,7 @@ import { Biquad, Delay, Noise, OnePoleHP, OnePoleLP, softClip, softUnclip } from
 import { cylinderVolume, EngineSynth, PORT_M, synthConfig } from '../src/audio/synth.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { CrankDegrees, CrankRpm, Hertz } from '../src/shared/units.ts';
 
 const FS = 48000;
 const db = (x: number): number => 20 * Math.log10(x);
@@ -27,11 +28,11 @@ const answerOf = (filter: { process(x: number): number }): Float64Array => Float
 
 describe('the filters', () => {
   it('a biquad has the gain of its recipe at its own frequency: Q, 0 dB and the boost asked for', () => {
-    expect(db(gainAt(answerOf(new Biquad().lowpass(1000, 2, FS)), 1000))).toBeCloseTo(db(2), 2);
-    expect(db(gainAt(answerOf(new Biquad().highpass(1000, 2, FS)), 1000))).toBeCloseTo(db(2), 2);
-    expect(db(gainAt(answerOf(new Biquad().bandpass(1000, 5, FS)), 1000))).toBeCloseTo(0, 2);
-    expect(db(gainAt(answerOf(new Biquad().peaking(1000, 2, 9, FS)), 1000))).toBeCloseTo(9, 2);
-    expect(gainAt(answerOf(new Biquad().lowpass(1000, 0.7, FS)), 0)).toBeCloseTo(1, 4);
+    expect(db(gainAt(answerOf(new Biquad().lowpass(Hertz(1000), 2, Hertz(FS))), 1000))).toBeCloseTo(db(2), 2);
+    expect(db(gainAt(answerOf(new Biquad().highpass(Hertz(1000), 2, Hertz(FS))), 1000))).toBeCloseTo(db(2), 2);
+    expect(db(gainAt(answerOf(new Biquad().bandpass(Hertz(1000), 5, Hertz(FS))), 1000))).toBeCloseTo(0, 2);
+    expect(db(gainAt(answerOf(new Biquad().peaking(Hertz(1000), 2, 9, Hertz(FS))), 1000))).toBeCloseTo(9, 2);
+    expect(gainAt(answerOf(new Biquad().lowpass(Hertz(1000), 0.7, Hertz(FS))), 0)).toBeCloseTo(1, 4);
   });
 
   it('a one-pole filter is 3 dB down at its corner', () => {
@@ -70,12 +71,12 @@ describe('the filters', () => {
 
 const lowpass = (hz: number): OnePoleLP => {
   const filter = new OnePoleLP();
-  filter.setCutoff(hz, FS);
+  filter.setCutoff(Hertz(hz), Hertz(FS));
   return filter;
 };
 const highpass = (hz: number): OnePoleHP => {
   const filter = new OnePoleHP();
-  filter.setCutoff(hz, FS);
+  filter.setCutoff(Hertz(hz), Hertz(FS));
   return filter;
 };
 
@@ -88,7 +89,7 @@ describe('A-weighting', () => {
     expect(curve(100)).toBeCloseTo(-19.1, 0);
     // The designer measures at half the rate of the rest (loudness.ts).
     for (const fs of [FS, FS / 2]) {
-      const answer = aWeighted(click(fs), fs);
+      const answer = aWeighted(click(fs), Hertz(fs));
       for (const hz of [31.5, 100, 500, 1000, 2000, 5000]) expect(Math.abs(db(gainAt(answer, hz, fs)) - curve(hz)), `${hz} Hz at ${fs}`).toBeLessThan(0.5);
     }
   });
@@ -102,9 +103,9 @@ interface Voices {
 
 describe('the engine’s pipes and pulses', () => {
   const held = (rpm: number): Voices => {
-    const synth = new EngineSynth(synthConfig(buildEngine(engineById('i4')!)), FS);
+    const synth = new EngineSynth(synthConfig(buildEngine(engineById('i4')!)), Hertz(FS));
     synth.sim.startImmediately();
-    synth.sim.lockedRpm = rpm;
+    synth.sim.lockedRpm = CrankRpm(rpm);
     const block = new Float32Array(FS / 2);
     synth.process(block, new Float32Array(block.length));
     return synth as unknown as Voices;
@@ -126,9 +127,9 @@ describe('the engine’s pipes and pulses', () => {
   });
 
   it('the volume over the piston is one chamber at TDC and the compression ratio at BDC', () => {
-    expect(cylinderVolume(10, 1.6, 0)).toBeCloseTo(1, 9);
-    expect(cylinderVolume(10, 1.6, 180)).toBeCloseTo(10, 9);
+    expect(cylinderVolume(10, 1.6, CrankDegrees(0))).toBeCloseTo(1, 9);
+    expect(cylinderVolume(10, 1.6, CrankDegrees(180))).toBeCloseTo(10, 9);
     // The rod's slant: a shorter one carries the piston further by mid-stroke.
-    expect(cylinderVolume(10, 1.4, 90)).toBeGreaterThan(cylinderVolume(10, 2, 90));
+    expect(cylinderVolume(10, 1.4, CrankDegrees(90))).toBeGreaterThan(cylinderVolume(10, 2, CrankDegrees(90)));
   });
 });

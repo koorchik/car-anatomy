@@ -9,6 +9,7 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { carDemoIds, pullAwayDemo, shiftingDemo, type CarDemo, type CarDemoId, type DemoControls, type DemoView } from '../src/ui/gearboxes/car-demos.ts';
 import { DriveMeter } from '../src/ui/gearboxes/drive-meter.ts';
 import { DEFAULT_DRIVE_SETTINGS, gradeRad } from '../src/ui/gearboxes/drive-panel.ts';
@@ -47,7 +48,7 @@ function play(demo: CarDemo, at: number, maxS = 40): { done: boolean; result: st
   const frame = 1 / 30;
   let done = false;
   for (let t = 0; t < maxS && !done; t += frame) {
-    for (let i = 0; i < 100; i++) sim.step(DT);
+    for (let i = 0; i < 100; i++) sim.step(Seconds(DT));
     const f = load.frame();
     meter.step(f, frame);
     const view: DemoView = {

@@ -30,6 +30,9 @@ import { planDriveline, type DrivelineInputs } from '../src/scene/driveline/plan
 import { torquePath, type TorqueStep } from '../src/scene/driveline/torque-path.ts';
 import { records, ultra, coupling, SELF_LOCKING } from './longitudinal-car.ts';
 import { insideShare } from './mesh-inside.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
+import { carPoint, type CarPoint } from '../src/vehicle/car.ts';
+import { Metres, NewtonMetreSecondsPerRad, Radians, Seconds } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -69,14 +72,14 @@ function rolled(model: DrivelineModel, metres: number, apart = false): Driveline
   const frame = newDrivelineFrame();
   frame.decoupled = apart;
   [model.plan.front, model.plan.rear].forEach((axle, a) => {
-    const angle = (metres * 1000) / axle.tyre.radiusMm;
+    const angle = Radians((metres * 1000) / axle.tyre.radiusMm);
     frame.angles.wheels[2 * a] = frame.angles.wheels[2 * a + 1] = angle;
     const out = frame.angles.axles[a]!;
     out.sides = [angle, angle];
     const { cut, final } = axle.drive!;
-    if (cut && apart) out.sides[cut === 'left' ? 0 : 1] = -angle;
-    out.diffCase = (out.sides[0] + out.sides[1]) / 2;
-    out.prop = out.pinion = (out.diffCase * final.teeth[1]) / final.teeth[0];
+    if (cut && apart) out.sides[cut === 'left' ? 0 : 1] = Radians(-angle);
+    out.diffCase = Radians((out.sides[0] + out.sides[1]) / 2);
+    out.prop = out.pinion = Radians((out.diffCase * final.teeth[1]) / final.teeth[0]);
   });
   frame.angles.centreCase = frame.angles.axles[1]!.prop;
   return frame;
@@ -171,7 +174,7 @@ describe.each(PROBES)('%s', (id) => {
       expect(meshesOf(model, 'side-gears')).toHaveLength(0);
       return;
     }
-    const [from, to] = (driveline.frontShaft as { points: Array<[number, number, number]> }).points;
+    const [from, to] = (driveline.frontShaft as { points: CarPoint[] }).points;
     expect(Math.abs(shaft.min[0] - from![0])).toBeLessThan(0.02);
     expect(Math.abs(shaft.max[0] - to![0])).toBeLessThan(0.02);
     expect(Math.min(from![1], to![1]) - 0.03).toBeLessThan(shaft.min[1]);
@@ -237,7 +240,7 @@ describe.each(PROBES)('%s', (id) => {
     whole.update(newDrivelineFrame());
     const cards = { ...DRIVELINE_PARTS, ...BODY_PARTS };
     whole.group.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) expect(cards[String(o.userData.part)], String(o.userData.part)).toBeDefined();
+      if ((o as THREE.Mesh).isMesh) expect(partIn(cards, String(o.userData.part)), String(o.userData.part)).toBeDefined();
     });
     expect(drawCalls(whole.group)).toBeLessThan(170);
     expect(whole.simplifiedBody).toBe(false);
@@ -309,7 +312,7 @@ describe('the coupling behind the gearbox', () => {
     // Only the axle that hangs stands: what turns is what the gearbox drives.
     const frame = rolled(model, 0.05);
     const still = frame.angles.axles[hung === 'front' ? 0 : 1]!;
-    [still.prop, still.pinion, still.diffCase, still.sides] = [0, 0, 0, [0, 0]];
+    [still.prop, still.pinion, still.diffCase, still.sides] = [Radians(0), Radians(0), Radians(0), [Radians(0), Radians(0)]];
     const turned = pose(frame).map((q, k) => q.angleTo(before[k]!) > 0.1);
     expect(turned).toContain(true);
     expect(turned).toContain(false);
@@ -320,11 +323,11 @@ describe('the coupling behind the gearbox', () => {
     const yaris = sampleInputs('toyota-gr-yaris');
     const link = { ...yaris.driveline.link, place: 'gearbox' } as InterAxleLink;
     expect(() => planDriveline({ ...yaris, driveline: { ...yaris.driveline, link } })).toThrow(/not drawn yet/);
-    const bent = { points: [[-0.51, 0.112, 0.335], [-0.3, 0.12, 0.33], [-0.12, 0.1, 0.33]] as [number, number, number][] };
+    const bent = { points: [carPoint(Metres(-0.51), Metres(0.112), Metres(0.335)), carPoint(Metres(-0.3), Metres(0.12), Metres(0.33)), carPoint(Metres(-0.12), Metres(0.1), Metres(0.33))] };
     expect(() => planDriveline({ ...rest, driveline: { ...driveline, driveline: { ...driveline.driveline, frontShaft: bent } } })).toThrow(/two points/);
-    const near = { points: [[-0.51, 0.03, 0.335], [-0.12, 0.03, 0.335]] as [number, number, number][] };
+    const near = { points: [carPoint(Metres(-0.51), Metres(0.03), Metres(0.335)), carPoint(Metres(-0.12), Metres(0.03), Metres(0.335))] };
     expect(() => planDriveline({ ...rest, driveline: { ...driveline, driveline: { ...driveline.driveline, frontShaft: near } } })).toThrow(/too near/);
-    const turned = { points: [[-0.118, 0.12, 0.347], [-0.51, 0.124, 0.335]] as [number, number, number][] };
+    const turned = { points: [carPoint(Metres(-0.118), Metres(0.12), Metres(0.347)), carPoint(Metres(-0.51), Metres(0.124), Metres(0.335))] };
     expect(() => planDriveline({ ...rest, driveline: { ...driveline, driveline: { ...driveline.driveline, frontShaft: turned } } })).toThrow(/forward to the pinion/);
   });
 
@@ -395,13 +398,13 @@ describe('the frame of the rig', () => {
 
   it('says when the dog is out and leaves the propshaft standing', () => {
     const rig = rigOf(ultra());
-    rig.advance(3);
+    rig.advance(Seconds(3));
     const frame = rig.frame(newDrivelineFrame());
     expect(frame.decoupled).toBe(true);
     expect(frame.coupling).toBe(0);
     expect(frame.mode).toBe('coupling');
     rig.go(true);
-    rig.advance(3);
+    rig.advance(Seconds(3));
     rig.frame(frame);
     expect(frame.decoupled).toBe(false);
     expect(frame.coupling).toBeGreaterThan(0.05);
@@ -417,24 +420,24 @@ describe('the frame of the rig', () => {
     rig.setMode('open');
     rig.setGround(0, 'air');
     rig.go(true);
-    rig.advance(3);
+    rig.advance(Seconds(3));
     const { angles } = rig.frame(newDrivelineFrame());
     expect(angles.axles[1]!.prop).toBeCloseTo(rig.angles().centreFront, 9);
     expect(Math.abs(angles.axles[1]!.prop - rig.angles().axles[1]!.prop)).toBeGreaterThan(1);
     // Behind the gearbox the pack is ahead of the shaft, which turns with its own axle.
     const behind = rigOf({ ...coupling('front'), place: 'gearbox' } as InterAxleLink);
     behind.go(true);
-    behind.advance(2);
+    behind.advance(Seconds(2));
     expect(behind.frame(newDrivelineFrame()).angles.axles[1]!.prop).toBeCloseTo(behind.angles().axles[1]!.prop, 9);
   });
 
   it.each(['front', 'rear'] as const)('does the same with a viscous unit behind which the axle other than the %s one hangs', (primary) => {
     const hung = primary === 'front' ? 1 : 0;
-    const rig = rigOf({ kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: 10 }, frontShare: primary === 'front' ? 1 : 0, lock: false } });
+    const rig = rigOf({ kind: 'centre', centre: { device: { kind: 'viscous', nmPerRadS: NewtonMetreSecondsPerRad(10) }, frontShare: primary === 'front' ? 1 : 0, lock: false } });
     // The driven axle in the air runs ahead of the one that hangs.
     for (const side of [0, 1]) rig.setGround(2 * (1 - hung) + side, 'air');
     rig.go(true);
-    rig.advance(2);
+    rig.advance(Seconds(2));
     const { angles } = rig.frame(newDrivelineFrame());
     const own = rig.angles();
     expect(angles.axles[hung]!.prop).toBeCloseTo(primary === 'front' ? own.centreFront : own.centreRear, 9);

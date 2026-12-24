@@ -6,8 +6,11 @@ import { t } from '../../i18n/t.ts';
 import type { AxleSpec, SolidAxleLinkage } from '../../suspension/spec.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { AXLE_PARTS, SUSPENSION_PARTS } from './parts.ts';
+import { partIn } from '../parts-registry.ts';
+import type { PartKey } from '../part-keys.ts';
+import { oneOf } from '../../shared/parse.ts';
 
-const OWN: Record<string, PartInfo> = {
+export const SOLID_AXLE_PARTS = {
   'susp.axle-housing': {
     name: t('Картер моста'),
     text: t('Сталева труба від колеса до колеса з диференціалом посередині. Обидва колеса сидять на ній жорстко, тож удар під одним нахиляє й друге, а вся вага картера з диференціалом і головною передачею ходить разом із колесами як непідресорена маса. Піввісі обертаються всередині картера.'),
@@ -76,12 +79,12 @@ const OWN: Record<string, PartInfo> = {
     name: t('Кузов'),
     text: t('Підлога над мостом і кронштейни, до яких кріпляться тяги, пружини й амортизатори.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 const SHARED = ['susp.tyre', 'susp.wheel', 'susp.brake-disc', 'susp.cv-inner', 'susp.cv-outer'] as const;
 
 /** Cards of the parts a solid axle draws, under the keys it tags them with (`key` adds the axle's space). */
-export function solidAxleParts(spec: AxleSpec<SolidAxleLinkage>, key: (k: string) => string = (k) => k, brakeInboard = false, bar = false): Record<string, PartInfo> {
+export function solidAxleParts(spec: AxleSpec<SolidAxleLinkage>, key: (k: PartKey) => PartKey = (k) => k, brakeInboard = false, bar = false): Record<string, PartInfo> {
   const link = spec.linkage;
   const have = new Set<string>([link.axlePart, 'susp.bush', 'susp.damper', 'susp.hub', 'susp.body', 'susp.tyre', 'susp.wheel']);
   if (brakeInboard && spec.halfshaft) have.add('susp.inboard-brake');
@@ -95,8 +98,8 @@ export function solidAxleParts(spec: AxleSpec<SolidAxleLinkage>, key: (k: string
   if (spec.halfshaft) have.add('susp.differential').add('susp.halfshaft').add('susp.cv-inner').add('susp.cv-outer');
   const out: Record<string, PartInfo> = {};
   for (const k of have) {
-    const info = OWN[k] ?? AXLE_PARTS[k] ?? (SHARED.includes(k as (typeof SHARED)[number]) ? SUSPENSION_PARTS[k] : undefined);
-    if (info) out[key(k)] = info;
+    const info = partIn(SOLID_AXLE_PARTS, k) ?? partIn(AXLE_PARTS, k) ?? (oneOf(SHARED, k) ? partIn(SUSPENSION_PARTS, k) : undefined);
+    if (info) out[key(k as PartKey)] = info;
   }
   return out;
 }

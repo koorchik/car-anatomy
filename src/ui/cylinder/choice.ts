@@ -12,7 +12,7 @@ import { evaluate } from '../../designer/physics.ts';
 import { designFromSpec } from '../../designer/from-spec.ts';
 import { designToSpec } from '../../designer/to-spec.ts';
 import type { RouteTarget } from '../../shell/router.ts';
-import { formatRoute, type Route } from '../../shell/routes.ts';
+import { addressOf, type Route } from '../../shell/routes.ts';
 import type { WalkLink } from '../../shell/title-block.ts';
 import { catalogueEngine, DEFAULT_CYLINDER, ofCatalogue, type CatalogueEngine } from './catalogue-engine.ts';
 import type { KindId } from './kind.ts';
@@ -47,13 +47,13 @@ export function cylinderChoice(route: Pick<Route, 'path'>): CylinderChoice {
   return withDesign(catalogueEngine(route.path));
 }
 
-export const routeOf = (id: string, query: Record<string, string> = {}): RouteTarget => ({ section: 'engines', page: 'cylinder', path: id.split('/'), query });
-const hrefOf = (id: string): string => formatRoute({ section: 'engines', page: 'cylinder', path: id.split('/'), query: {} });
+export const routeOf = (id: string, query: Record<string, string> = {}): RouteTarget<'engines'> => ({ section: 'engines', page: 'cylinder', path: id.split('/'), query });
+const hrefOf = (id: string): string => addressOf({ section: 'engines', page: 'cylinder', path: id.split('/'), query: {} });
 
 /** The neighbours of an engine on the page's list. */
 export function cylinderWalk(id: string): { prev: WalkLink; next: WalkLink } {
   const n = CYLINDER_ENGINES.length;
-  const at = CYLINDER_ENGINES.indexOf(id);
+  const at = CYLINDER_ENGINES.findIndex((one) => one === id);
   const link = (i: number): WalkLink => {
     const to = CYLINDER_ENGINES[(i + n) % n]!;
     return { href: hrefOf(to), title: engineFacts(to)?.name ?? to };

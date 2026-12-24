@@ -5,6 +5,7 @@
 
 import type { PanelSizes, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { SCENE_ATTR, type BrakeScene, type SceneHost } from './scene.ts';
+import type { QueryText, QueryTo } from '../../shell/routes.ts';
 
 /** What the page needs to know of a scene that has not come yet. Its words are in the pages' own dictionary. */
 export type SceneFacts = Pick<BrakeScene, 'id' | 'opens' | 'overlays' | 'spaceLabel'> & { time(): TimeCapabilities };
@@ -20,7 +21,7 @@ export class LazyScene implements BrakeScene {
   private mounted = false;
   private loading = false;
   /** The address the scene is shown with, null while another is. */
-  private query: Readonly<Record<string, string>> | null = null;
+  private query: QueryText | null = null;
 
   private readonly facts: SceneFacts;
   private readonly load: () => Promise<SceneBody>;
@@ -65,18 +66,18 @@ export class LazyScene implements BrakeScene {
     this.host = host;
   }
 
-  enter(query: Readonly<Record<string, string>>): void {
+  enter(query: QueryText): void {
     this.query = query;
     if (this.body) this.start(this.body, query);
     else this.fetch();
   }
 
-  open(query: Readonly<Record<string, string>>): void {
+  open(query: QueryText): void {
     this.query = query;
     if (this.mounted) this.body!.open(query);
   }
 
-  address(): Record<string, string | null> {
+  address(): QueryTo<'brakes'> {
     return this.mounted ? this.body!.address() : {};
   }
 
@@ -119,7 +120,7 @@ export class LazyScene implements BrakeScene {
       .finally(() => (this.loading = false));
   };
 
-  private start(body: SceneBody, query: Readonly<Record<string, string>>): void {
+  private start(body: SceneBody, query: QueryText): void {
     const first = !this.mounted;
     if (first) this.place(body);
     body.enter(query);

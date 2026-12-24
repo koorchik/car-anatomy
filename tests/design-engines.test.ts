@@ -14,18 +14,19 @@ import { LOUDNESS_TARGET_DB, measureTrim } from '../src/designer/loudness.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { BalanceForces, massesOf } from '../src/engine/balance-forces.ts';
 import { blockCamMm, buildEngine } from '../src/engine/kinematics.ts';
-import { HP_PER_KW, mapValue, peakTorque } from '../src/engine/torque-map.ts';
+import { mapValue, peakTorque } from '../src/engine/torque-map.ts';
 import { DESIGN_ENGINE, engineSource } from '../src/gearbox-designer/engine-source.ts';
+import { CrankDegrees, CrankRpm, HP_PER_KW } from '../src/shared/units.ts';
 import { reachable } from './import-graph.ts';
 
 const codeOf = (id: string): string => id.slice(DESIGN_ENGINE_PREFIX.length);
 
 /** The readable design with its crank: even firing in the order written, each pin where its cylinder's axis asks. */
 function designOf({ design, firing }: (typeof DESIGN_ENGINES)[number]): Design {
-  const d: Design = { ...DEFAULT_DESIGN, ...design, throws: firing.map(() => ({ pin: 0, turn: 0 })) };
+  const d = { ...DEFAULT_DESIGN, ...design, throws: firing.map(() => ({ pin: 0, turn: 0 })) } as Design;
   firing.forEach((n, i) => {
     const fire = (i * 720) / firing.length;
-    d.throws[n - 1] = { pin: (((axisAngle(d, n) - fire) % 360) + 360) % 360, turn: fire >= 360 ? 1 : 0 };
+    d.throws[n - 1] = { pin: CrankDegrees((((axisAngle(d, n) - fire) % 360) + 360) % 360), turn: fire >= 360 ? 1 : 0 };
   });
   return resolveDesign(d);
 }
@@ -57,7 +58,7 @@ describe.each(DESIGN_ENGINES.map((e) => [e.facts.engineCode, e] as const))('%s',
 
 describe('MeMZ-969A against the plant\'s figures', () => {
   const { map } = engineSource(MEMZ_969A.id)!;
-  const nm = (rpm: number) => mapValue(map, map.wotNm, rpm);
+  const nm = (rpm: number) => mapValue(map, map.wotNm, CrankRpm(rpm));
   const hp = (rpm: number) => ((nm(rpm) * rpm * Math.PI) / 30000) * HP_PER_KW;
 
   it('is a 90° V4 of 76 × 66 mm, 1198 cm³', () => {

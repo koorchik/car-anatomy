@@ -24,19 +24,23 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import { brakeTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import type { State } from '../../shared/state.ts';
+import {
+  type CrankRadPerS, type CrankRpm, G, type Kilograms, type KilogramSquareMetres, type Metres, type MetresPerS, type NewtonMetres, type RadPerS,
+  RPM_PER_RAD_S, type Seconds, Watts, type WheelNm,
+} from '../../shared/units.ts';
 import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { batteryEnergyJ, chargeLimitW, dischargeLimitW, electricPower, mechanicalPower, type BatteryDef } from '../battery.ts';
 import type { SplitKinematics } from '../layouts/power-split.ts';
 import type { DrivetrainSolver } from '../solver.ts';
 
-const RPM = 30 / Math.PI;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** A motor's limits, SI: N·m, W, rad/s. */
 export interface MotorLimits {
-  maxNm: number;
-  maxW: number;
-  maxOmega: number;
+  maxNm: NewtonMetres;
+  maxW: Watts;
+  maxOmega: RadPerS;
 }
 
 export interface ThsSpec {
@@ -52,32 +56,32 @@ export interface ThsSpec {
   /** The engine's torque map: full load and the throttle that gives a torque. */
   map: EngineTorqueMap;
   /** Inertia the engine's speed sees with the output held: crank, damper, carrier and MG1 through the set, kg·m². */
-  engineInertia: number;
+  engineInertia: KilogramSquareMetres;
   /** Engine speeds, rad/s: where MG1 lets it light (near idle), the lowest it runs at, the highest. */
-  startOmega: number;
-  minOmega: number;
-  maxOmega: number;
+  startOmega: CrankRadPerS;
+  minOmega: CrankRadPerS;
+  maxOmega: CrankRadPerS;
   /** The engine's operating line: power, W, against the speed it runs at for it, rad/s, rising. */
-  lineW: number[];
-  lineOmega: number[];
+  lineW: Watts[];
+  lineOmega: CrankRadPerS[];
   /** The system's power, W, and the most torque it gives at the output, N·m (MG2 and the engine's share). */
-  systemW: number;
-  maxOutputNm: number;
+  systemW: Watts;
+  maxOutputNm: NewtonMetres;
   /** Below this road speed it may drive on MG2 alone, m/s. */
-  evMaxSpeed: number;
+  evMaxSpeed: MetresPerS;
   /** The limited top speed, m/s; null for none. */
-  vmaxCap: number | null;
+  vmaxCap: MetresPerS | null;
   /** Driven tyres' rolling radius, m, and the car's mass with the driver, kg. */
-  radius: number;
-  massKg: number;
+  radius: Metres;
+  massKg: Kilograms;
   /** Brake torque each wheel holds with the pedal floored, N·m (FL, FR, RL, RR). */
-  brakeNm: number[];
+  brakeNm: WheelNm[];
 }
 
 /** The engine runs along a line at this share of its full-load torque [estimate]. @source gearboxes/hybrid-control */
 export const LINE_SHARE = 0.85;
 /** The driver's power request above which the engine joins [estimate: "under hard acceleration"], W. @source gearboxes/hybrid-control */
-export const ENGINE_ON_W = 20000;
+export const ENGINE_ON_W = Watts(20000);
 /** Below this request, for ENGINE_OFF_S, the engine stops again (where the car allows it), W and s. @source gearboxes/hybrid-control */
 const ENGINE_OFF_W = 8000;
 const ENGINE_OFF_S = 1;
@@ -130,8 +134,6 @@ const REGEN_FADE_SPEED = 2;
  * @source gearboxes/hybrid-coasting
  */
 const COAST_G = 0.02;
-/** @source gearboxes/numerics */
-const G = 9.81;
 
 export type ThsMode = 'ev' | 'starting' | 'hybrid' | 'stopping' | 'standby';
 
@@ -158,13 +160,13 @@ export class ThsControl {
   holdShare = 0.4;
   readonly request: ThsEngineRequest = { ignition: false, throttle: 0 };
   /** What the last step set: torques, N·m, speeds, rad/s, battery power, W (positive out of it), the asked output torque, N·m. */
-  mg1Nm = 0;
-  mg2Nm = 0;
-  mg1Omega = 0;
-  mg2Omega = 0;
-  batteryW = 0;
-  outputNm = 0;
-  engineTargetOmega = 0;
+  mg1Nm = 0 as NewtonMetres;
+  mg2Nm = 0 as NewtonMetres;
+  mg1Omega = 0 as RadPerS;
+  mg2Omega = 0 as RadPerS;
+  batteryW = 0 as Watts;
+  outputNm = 0 as NewtonMetres;
+  engineTargetOmega = 0 as CrankRadPerS;
   mode: ThsMode = 'standby';
   /** The battery fell to SOC_LOW and the engine is bringing it back to SOC_ENOUGH. */
   private charging = false;
@@ -186,17 +188,17 @@ export class ThsControl {
   }
 
   /** The speed on the operating line for this engine power, rad/s. */
-  lineOmegaFor(powerW: number): number {
+  lineOmegaFor(powerW: Watts): CrankRadPerS {
     const { lineW, lineOmega } = this.spec;
     if (powerW <= lineW[0]!) return lineOmega[0]!;
     for (let i = 1; i < lineW.length; i++) {
-      if (powerW <= lineW[i]!) return lineOmega[i - 1]! + ((lineOmega[i]! - lineOmega[i - 1]!) * (powerW - lineW[i - 1]!)) / (lineW[i]! - lineW[i - 1]!);
+      if (powerW <= lineW[i]!) return (lineOmega[i - 1]! + ((lineOmega[i]! - lineOmega[i - 1]!) * (powerW - lineW[i - 1]!)) / (lineW[i]! - lineW[i - 1]!)) as CrankRadPerS;
     }
     return lineOmega[lineOmega.length - 1]!;
   }
 
   /** Sets both motors' member torques, the wheels' brakes and the engine request for the coming step. */
-  step(s: DrivetrainSolver, bus: WheelBus, input: CrankInput, roadSpeed: number, dt: number): void {
+  step(s: DrivetrainSolver, bus: WheelBus, input: CrankInput, roadSpeed: MetresPerS, dt: Seconds): void {
     const sp = this.spec;
     const k = sp.kin;
     const wo = s.memberSpeed(sp.output);
@@ -253,16 +255,16 @@ export class ThsControl {
     if (this.engineOn) {
       const charge = clamp(CHARGE_W_PER_SOC * (SOC_TARGET - this.soc), -0.5 * ENGINE_MIN_W, 1000 * sp.battery.maxChargeKw);
       const power = clamp(wheelW + charge, ENGINE_MIN_W, Number.POSITIVE_INFINITY);
-      target = hold ? this.holdOmega : this.lineOmegaFor(power);
+      target = hold ? this.holdOmega : this.lineOmegaFor(power as Watts);
       target = clamp(Math.max(target, floor, sp.minOmega), sp.minOmega, Math.min(sp.maxOmega, ceiling));
       if (!running) target = Math.max(sp.startOmega, Math.min(target, sp.startOmega * 1.2));
-      const full = brakeTorque(sp.map, we * RPM, 1);
+      const full = brakeTorque(sp.map, (we * RPM_PER_RAD_S) as CrankRpm, 1);
       // Slowing the car, the engine turns without fuel, unless it charges a low battery.
       const dry = demand <= 0 && !this.charging;
       engineNm = hold ? this.holdShare * full : dry ? 0 : Math.min(full, power / Math.max(we, sp.minOmega));
       fuel = hold || !dry;
     }
-    this.engineTargetOmega = target;
+    this.engineTargetOmega = target as CrankRadPerS;
     this.mode = this.engineOn ? (running ? 'hybrid' : 'starting') : we > REST_OMEGA ? 'stopping' : wo > 0.1 ? 'ev' : 'standby';
     this.request.ignition = this.engineOn;
     this.request.throttle = running && this.engineOn && fuel ? this.throttleFor(engineNm, we) : 0;
@@ -283,7 +285,7 @@ export class ThsControl {
       this.integral = 0;
     }
     const asked1 = t1;
-    t1 = limitMotor(t1, w1, sp.mg1Limits);
+    t1 = limitMotor(t1 as NewtonMetres, w1, sp.mg1Limits);
     // Anti-windup: while MG1 sits on a limit, the integral does not push further into it. Otherwise it winds up
     // while MG1 pulls the engine down at full torque and then drives it on through the target, down to a stall.
     if (t1 !== asked1) this.integral = integralBefore;
@@ -291,9 +293,9 @@ export class ThsControl {
     // 5. MG2 makes up the asked output torque, within its limits and the battery's.
     const out = dischargeLimitW(sp.battery, this.soc);
     const into = chargeLimitW(sp.battery, this.soc);
-    let t2 = limitMotor((demand - k.mg1[1] * t1) / k.mg2, w2, sp.mg2Limits);
-    let p1 = electricPower(t1 * w1);
-    let pb = p1 + electricPower(t2 * w2);
+    let t2 = limitMotor(((demand - k.mg1[1] * t1) / k.mg2) as NewtonMetres, w2, sp.mg2Limits);
+    let p1 = electricPower((t1 * w1) as Watts);
+    let pb = p1 + electricPower((t2 * w2) as Watts);
     // More charge than the battery takes, with MG1 generating beyond the engine's reaction (the speed loop pulling
     // the engine down, as when the pedal lifts at high revs): the engine comes down more slowly instead. Otherwise
     // MG2 would have to drive the wheels with what the battery refuses, and the car would surge on a lifted pedal.
@@ -304,11 +306,11 @@ export class ThsControl {
       // The battery's power is monotonic in t1 between MG1's torque and the bare reaction (MG2 following to keep the
       // asked output), so a bisection finds the torque at the charge limit; the bare reaction is the most it eases.
       let bad = t1;
-      let good = limitMotor(reaction, w1, sp.mg1Limits);
+      let good = limitMotor(reaction as NewtonMetres, w1, sp.mg1Limits);
       if (this.batteryFor(good, demand, w1, w2, braking) >= -into) {
         for (let i = 0; i < 24; i++) {
           const mid = 0.5 * (bad + good);
-          if (this.batteryFor(mid, demand, w1, w2, braking) >= -into) good = mid;
+          if (this.batteryFor(mid, demand, w1, w2, braking) >= -into) good = mid as NewtonMetres;
           else bad = mid;
         }
       }
@@ -316,23 +318,23 @@ export class ThsControl {
       // the friction brakes (a full battery and wheels about to lock).
       const near = braking ? clamp((w1 / sp.mg1Limits.maxOmega - SPILL_FROM) / (SPILL_FULL - SPILL_FROM), 0, 1) : 0;
       t1 = good + near * (t1 - good);
-      t2 = limitMotor((demand - k.mg1[1] * t1) / k.mg2, w2, sp.mg2Limits);
-      p1 = electricPower(t1 * w1);
-      pb = p1 + electricPower(t2 * w2);
+      t2 = limitMotor(((demand - k.mg1[1] * t1) / k.mg2) as NewtonMetres, w2, sp.mg2Limits);
+      p1 = electricPower((t1 * w1) as Watts);
+      pb = p1 + electricPower((t2 * w2) as Watts);
       this.integral = integralBefore;
     }
     if ((pb > out || pb < -into) && Math.abs(w2) > 1e-3) {
-      t2 = limitMotor(mechanicalPower(clamp(pb, -into, out) - p1) / w2, w2, sp.mg2Limits);
-      pb = p1 + electricPower(t2 * w2);
+      t2 = limitMotor((mechanicalPower((clamp(pb, -into, out) - p1) as Watts) / w2) as NewtonMetres, w2, sp.mg2Limits);
+      pb = p1 + electricPower((t2 * w2) as Watts);
     }
     s.memberTorque[sp.mg1] = t1;
     s.memberTorque[sp.mg2] = t2;
-    this.mg1Nm = t1;
+    this.mg1Nm = t1 as NewtonMetres;
     this.mg2Nm = t2;
-    this.batteryW = pb;
+    this.batteryW = pb as Watts;
     this.soc = clamp(this.soc - (pb * dt) / this.energy, 0, 1);
     const delivered = k.mg1[1] * t1 + k.mg2 * t2;
-    this.outputNm = delivered;
+    this.outputNm = delivered as NewtonMetres;
 
     // 6. Friction brakes for what the motors did not recover.
     // MG1 pulling the engine down pushes the car on through the ring: they hold that too.
@@ -343,57 +345,38 @@ export class ThsControl {
   /** The battery's power with MG1 at t1 and MG2 making up the asked output torque, W; `braking` leaves out what MG2 recovers. */
   private batteryFor(t1: number, demand: number, w1: number, w2: number, braking: boolean): number {
     const k = this.spec.kin;
-    const t2 = limitMotor((demand - k.mg1[1] * t1) / k.mg2, w2, this.spec.mg2Limits);
-    const p2 = electricPower(t2 * w2);
-    return electricPower(t1 * w1) + (braking ? Math.max(0, p2) : p2);
+    const t2 = limitMotor(((demand - k.mg1[1] * t1) / k.mg2) as NewtonMetres, w2 as RadPerS, this.spec.mg2Limits);
+    const p2 = electricPower((t2 * w2) as Watts);
+    return electricPower((t1 * w1) as Watts) + (braking ? Math.max(0, p2) : p2);
   }
 
   /** Throttle that gives this engine torque at this speed: the map's charge, linear between shut and full. */
   private throttleFor(nm: number, omega: number): number {
-    const rpm = omega * RPM;
-    const shut = brakeTorque(this.spec.map, rpm, 0);
-    const full = brakeTorque(this.spec.map, rpm, 1);
+    const rpm = omega * RPM_PER_RAD_S;
+    const shut = brakeTorque(this.spec.map, rpm as CrankRpm, 0);
+    const full = brakeTorque(this.spec.map, rpm as CrankRpm, 1);
     return clamp((nm - shut) / Math.max(full - shut, 1e-6), 0, 1);
   }
 
-  /** Numbers in a snapshot. */
-  snapshotSize(): number {
-    return 11;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.pedal;
-    out[o + 1] = this.brake;
-    out[o + 2] = this.soc;
-    out[o + 3] = this.engineOn ? 1 : 0;
-    out[o + 4] = this.capOn ? 1 : 0;
-    out[o + 5] = this.holdOmega;
-    out[o + 6] = this.holdShare;
-    out[o + 7] = this.integral;
-    out[o + 8] = this.offTime;
-    out[o + 9] = this.request.throttle;
-    out[o + 10] = this.charging ? 1 : 0;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.pedal = from[o]!;
-    this.brake = from[o + 1]!;
-    this.soc = from[o + 2]!;
-    this.engineOn = from[o + 3]! === 1;
-    this.capOn = from[o + 4]! === 1;
-    this.holdOmega = from[o + 5]!;
-    this.holdShare = from[o + 6]!;
-    this.integral = from[o + 7]!;
-    this.offTime = from[o + 8]!;
-    this.request.throttle = from[o + 9]!;
-    this.charging = from[o + 10]! === 1;
-    this.request.ignition = this.engineOn;
+  carry(state: State): void {
+    this.pedal = state.num(this.pedal);
+    this.brake = state.num(this.brake);
+    this.soc = state.num(this.soc);
+    this.engineOn = state.flag(this.engineOn);
+    this.capOn = state.flag(this.capOn);
+    this.holdOmega = state.num(this.holdOmega);
+    this.holdShare = state.num(this.holdShare);
+    this.integral = state.num(this.integral);
+    this.offTime = state.num(this.offTime);
+    this.request.throttle = state.num(this.request.throttle);
+    this.charging = state.flag(this.charging);
+    if (state.reading) this.request.ignition = this.engineOn;
   }
 }
 
 /** A motor torque within its torque and its power at this speed. */
-export function limitMotor(nm: number, omega: number, m: MotorLimits): number {
+export function limitMotor(nm: NewtonMetres, omega: RadPerS, m: MotorLimits): NewtonMetres {
   const byPower = m.maxW / Math.max(Math.abs(omega), 1e-6);
   const lim = Math.min(m.maxNm, byPower);
-  return clamp(nm, -lim, lim);
+  return clamp(nm, -lim, lim) as NewtonMetres;
 }

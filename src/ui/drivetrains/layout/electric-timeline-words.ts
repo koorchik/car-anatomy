@@ -5,8 +5,8 @@ import { ICE_AT_S, END_S, lagOf, type Actuator, type ElectricTimelineFacts, type
 import type { DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { num } from '../words.ts';
+import { KMH_PER_MPS } from '../../../shared/units.ts';
 
-const KMH = 3.6;
 
 const NAMES: Readonly<Record<Actuator, () => string>> = {
   motor: () => t('Мотор'),
@@ -23,15 +23,15 @@ export function factTexts(f: ElectricTimelineFacts): { pick: string; slip: strin
   const whole = END_S - ICE_AT_S;
   return {
     pick: f.pickS === null ? '—' : ms(f.pickS),
-    slip: num(KMH * f.peakSlip),
+    slip: num(KMH_PER_MPS * f.peakSlip),
     spun: f.spunS > whole - 0.02 ? t('досі') : ms(f.spunS),
-    gain: `+${num(KMH * f.gain, 1)}`,
+    gain: `+${num(KMH_PER_MPS * f.gain, 1)}`,
   };
 }
 
 /** What happened, in one or two sentences. `took`: the other axle had something to take over. */
 export function timelineResult(wheel: IcyWheel, facts: Readonly<Record<Actuator, ElectricTimelineFacts>>, took: boolean): string {
-  const slip = (who: Actuator): string => num(KMH * facts[who].peakSlip);
+  const slip = (who: Actuator): string => num(KMH_PER_MPS * facts[who].peakSlip);
   if (facts.motor.peakSlip < 0.3) return t('Це колесо отримує менше, ніж тримає навіть лід, тож під ним нічого не змінюється. Дайте його осі більше: поділом «За навантаженням» або моментом її мотора.');
   const spins = t('Обід на льоду обганяє дорогу щонайбільше на {a} км/год із мотором, на {b} з дисками PTM і на {c} з муфтою.', { a: slip('motor'), b: slip('plates'), c: slip('coupling') });
   if (!took) return `${spins} ${t('Друга вісь не бере нічого: так вирішує вибрана програма, а не запізнення.')}`;

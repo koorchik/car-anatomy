@@ -8,7 +8,7 @@ import { carDesignerRoute, driveRoute } from '../../car-designer/routes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { RouteTarget } from '../../shell/router.ts';
-import { formatRoute } from '../../shell/routes.ts';
+import { addressOf } from '../../shell/routes.ts';
 import type { PageMode, TitleState } from '../../shell/title-block.ts';
 import { unitsOf, type TitlePerformance } from '../car-designer/title.ts';
 import { escapeHtml } from './article.ts';
@@ -26,7 +26,7 @@ export function buildTitle(p: TitlePerformance & Pick<CarPerformance, 'build'>, 
     // The span keeps the line on a phone, where the shell hides the others (car.css): it says which engine drives.
     sub: `<span class="car-build-sub">${escapeHtml(`${buildUnits(p)} · ${t('{value} кг із водієм', { value: Math.round(p.massKg).toLocaleString(numberLocale) })}`)}</span>`,
     modes: modes.map((mode) => {
-      if (mode.key === 'drive') return { ...mode, href: formatRoute({ section: drive.section, page: drive.page, path: drive.path, query: { m: 'drive' } }) };
+      if (mode.key === 'drive') return { ...mode, href: addressOf({ section: drive.section, page: drive.page, path: drive.path, query: { m: 'drive' } }) };
       return mode.disabled === undefined ? { ...mode, label: t('{mode}: заводське авто', { mode: mode.label }) } : mode;
     }),
     actions: [{ key: 'to-builder', label: t('← До конструктора авто'), run: () => open(carDesignerRoute(p.build)) }],

@@ -3,6 +3,7 @@
 // differential (demonstration 14, steps 1–2; research §13). The table script and the tests read them from here, so
 // the number the table prints is the one the dynamics is held to.
 
+import { CrankRadPerS, MetresPerS, MetresPerS2, type NewtonMetres, Newtons, Radians, RadPerS, RPM_PER_RAD_S } from '../shared/units.ts';
 import { LongitudinalChassis, longitudinalSpec } from '../vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../vehicle/surface.ts';
 import { longitudinalPeakN } from '../vehicle/tyre.ts';
@@ -13,7 +14,6 @@ import { overallRatio, primaryRadius, type AwdDrive, type Range } from './awd.ts
 import type { CarGear } from './car-model.ts';
 import { fullLoadTorque } from './engine-stub.ts';
 
-const RPM = 30 / Math.PI;
 
 /**
  * Steady force at all four tyres at full load in gear `g` and range at road speed v, N; null past the rev limit. The
@@ -22,23 +22,23 @@ const RPM = 30 / Math.PI;
  * case's gears lose nothing in the model. Tyre slip is left out: a few per cent of speed at most.
  * @source drivetrains/awd-figures
  */
-export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: number, range: Range = 'high'): number | null {
+export function awdWheelForceN(ad: AwdDrive, g: CarGear, v: MetresPerS, range: Range = 'high'): Newtons | null {
   const omegaIn = (v / primaryRadius(ad)) * overallRatio(ad, g.name, range);
-  if (omegaIn * RPM > ad.map.limitRpm) return null;
-  return awdForceFromInput(ad, g, fullLoadTorque(ad.map, omegaIn), omegaIn, range);
+  if (omegaIn * RPM_PER_RAD_S > ad.map.limitRpm) return null;
+  return awdForceFromInput(ad, g, fullLoadTorque(ad.map, CrankRadPerS(omegaIn)), RadPerS(omegaIn), range);
 }
 
 /** The same force from torque T at the gearbox input, N: runs.ts forceFromInput on four wheels. @source drivetrains/awd-figures */
-export function awdForceFromInput(ad: AwdDrive, g: CarGear, torque: number, omegaIn: number, range: Range = 'high'): number {
+export function awdForceFromInput(ad: AwdDrive, g: CarGear, torque: NewtonMetres, omegaIn: RadPerS, range: Range = 'high'): Newtons {
   const spin = ad.spinLoss.a * Math.sign(omegaIn) + ad.spinLoss.b * omegaIn;
   const s = ad.centre.frontShare;
   const axles = s * ad.front.efficiency + (1 - s) * ad.rear.efficiency;
-  return (overallRatio(ad, g.name, range) * axles * (g.efficiency * torque - spin)) / primaryRadius(ad);
+  return Newtons((overallRatio(ad, g.name, range) * axles * (g.efficiency * torque - spin)) / primaryRadius(ad));
 }
 
 /** The best force any forward gear gives at v in this range, with the gear; null when every gear is past its limit. */
-export function awdBestWheelForce(ad: AwdDrive, v: number, range: Range = 'high'): { force: number; gear: CarGear } | null {
-  let best: { force: number; gear: CarGear } | null = null;
+export function awdBestWheelForce(ad: AwdDrive, v: MetresPerS, range: Range = 'high'): { force: Newtons; gear: CarGear } | null {
+  let best: { force: Newtons; gear: CarGear } | null = null;
   for (const g of ad.gears) {
     const f = awdWheelForceN(ad, g, v, range);
     if (f !== null && (!best || f > best.force)) best = { force: f, gear: g };
@@ -47,8 +47,8 @@ export function awdBestWheelForce(ad: AwdDrive, v: number, range: Range = 'high'
 }
 
 /** Steady top speed with this road load, m/s, and the gear it is reached in: runs.ts's steadyTopSpeed on four wheels. @source drivetrains/awd-figures */
-export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(ad.car)): { v: number; gear: string } {
-  const surplus = (v: number) => (awdBestWheelForce(ad, v)?.force ?? 0) - roadLoadN(rl, v, 0);
+export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoeffs(ad.car)): { v: MetresPerS; gear: string } {
+  const surplus = (v: number) => (awdBestWheelForce(ad, MetresPerS(v))?.force ?? 0) - roadLoadN(rl, v as MetresPerS, 0 as Radians);
   let lo = 5;
   let hi = 150;
   for (let i = 0; i < 80; i++) {
@@ -56,7 +56,7 @@ export function awdSteadyTopSpeed(ad: AwdDrive, rl: RoadLoadCoeffs = roadLoadCoe
     if (surplus(mid) > 0) lo = mid;
     else hi = mid;
   }
-  return { v: lo, gear: awdBestWheelForce(ad, lo)?.gear.name ?? '' };
+  return { v: MetresPerS(lo), gear: awdBestWheelForce(ad, MetresPerS(lo))?.gear.name ?? '' };
 }
 
 /**
@@ -74,11 +74,11 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
   const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
   const m = ch.spec.roadLoad.massKg;
   const surplus = (grade: number): number => {
-    ch.gradeRad = Math.atan(grade);
-    const { front, rear } = ch.axleLoads(0);
-    const fFront = frontShare === 0 ? 0 : 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, mu);
+    ch.gradeRad = Radians(Math.atan(grade));
+    const { front, rear } = ch.axleLoads(MetresPerS2(0));
+    const fFront = frontShare === 0 ? 0 : 2 * longitudinalPeakN(ad.tyre.set, (front / 2) as Newtons, 0, mu);
     const share = frontShare === 0 ? Number.POSITIVE_INFINITY : (fFront * (1 - frontShare)) / frontShare;
-    const fRear = Math.min(share, 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, muDry));
+    const fRear = Math.min(share, 2 * longitudinalPeakN(ad.tyre.set, (rear / 2) as Newtons, 0, muDry));
     return fFront + fRear - ch.spec.roadLoad.a - m * G * Math.sin(ch.gradeRad);
   };
   if (surplus(0) <= 0) return 0;
@@ -96,11 +96,11 @@ export function iceFrontLimitGrade(ad: AwdDrive, frontShare = ad.centre.frontSha
  * The most the four tyres hold together, N, each at its peak at its own load, standing on a grade (rise over run) with
  * the front axle on a surface of share `muFront` and the rear one on one of share `muRear` (dry). What the gears give beyond it only spins wheels.
  */
-export function tyreHoldN(ad: AwdDrive, grade = 0, muFront = 1, muRear = 1): number {
+export function tyreHoldN(ad: AwdDrive, grade = 0, muFront = 1, muRear = 1): Newtons {
   const ch = new LongitudinalChassis(longitudinalSpec(ad.car));
-  ch.gradeRad = Math.atan(grade);
-  const { front, rear } = ch.axleLoads(0);
-  return 2 * longitudinalPeakN(ad.tyre.set, front / 2, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, rear / 2, 0, muRear);
+  ch.gradeRad = Radians(Math.atan(grade));
+  const { front, rear } = ch.axleLoads(MetresPerS2(0));
+  return Newtons(2 * longitudinalPeakN(ad.tyre.set, (front / 2) as Newtons, 0, muFront) + 2 * longitudinalPeakN(ad.tyre.set, (rear / 2) as Newtons, 0, muRear));
 }
 
 /** Wheel slots of each axle, for the tests and the tables. */

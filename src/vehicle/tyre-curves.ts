@@ -4,36 +4,36 @@
 // left tyre with the slip angle positive, so the side force points to the wheel's right; the plots show it positive.
 // No DOM and no text.
 
+import { type Degrees, type Metres, type Millimetres, type NewtonMetres, type Newtons, RAD_PER_DEG, type Radians, type SlipRatio } from '../shared/units.ts';
 import { inclinationOf, mfForces, newMfForces } from './tyre.ts';
 import type { MfSet } from './tyre-data.ts';
 
-const DEG = Math.PI / 180;
 const o = newMfForces();
 
 /** One point of a tyre: forces in N (side force positive to the wheel's right), aligning moment in N·m. */
 export interface TyrePoint {
-  fx: number;
-  fy: number;
-  mz: number;
+  fx: Newtons;
+  fy: Newtons;
+  mz: NewtonMetres;
 }
 
 /** The left tyre at slip angle α, slip κ and camber (ISO), all in rad, under load `fz`. */
-export function tyrePoint(set: MfSet, fz: number, alpha: number, kappa: number, camber: number): TyrePoint {
+export function tyrePoint(set: MfSet, fz: Newtons, alpha: Radians, kappa: SlipRatio, camber: Radians): TyrePoint {
   mfForces(set, 'left', kappa, alpha, inclinationOf('left', camber), fz, 1, o);
-  return { fx: o.fx, fy: -o.fy, mz: o.mz };
+  return { fx: o.fx, fy: (-o.fy) as Newtons, mz: o.mz };
 }
 
 /** Side force over slip angles `alphasDeg`, N (positive), with the slip along held at `kappa`. */
-export const lateralCurve = (set: MfSet, fz: number, camber: number, alphasDeg: readonly number[], kappa = 0): number[] =>
-  alphasDeg.map((a) => tyrePoint(set, fz, a * DEG, kappa, camber).fy);
+export const lateralCurve = (set: MfSet, fz: Newtons, camber: Radians, alphasDeg: readonly Degrees[], kappa = 0): number[] =>
+  alphasDeg.map((a) => tyrePoint(set, fz, (a * RAD_PER_DEG) as Radians, kappa as SlipRatio, camber).fy);
 
 /** Force along over slips `kappas`, N, with the slip angle held at `alpha` rad. */
-export const longitudinalCurve = (set: MfSet, fz: number, camber: number, kappas: readonly number[], alpha = 0): number[] =>
-  kappas.map((k) => tyrePoint(set, fz, alpha, k, camber).fx);
+export const longitudinalCurve = (set: MfSet, fz: Newtons, camber: Radians, kappas: readonly SlipRatio[], alpha = 0): number[] =>
+  kappas.map((k) => tyrePoint(set, fz, alpha as Radians, k, camber).fx);
 
 /** Aligning moment over slip angles `alphasDeg`, N·m, with the slip along held at `kappa`. */
-export const aligningCurve = (set: MfSet, fz: number, camber: number, alphasDeg: readonly number[], kappa = 0): number[] =>
-  alphasDeg.map((a) => tyrePoint(set, fz, a * DEG, kappa, camber).mz);
+export const aligningCurve = (set: MfSet, fz: Newtons, camber: Radians, alphasDeg: readonly Degrees[], kappa = 0): number[] =>
+  alphasDeg.map((a) => tyrePoint(set, fz, (a * RAD_PER_DEG) as Radians, kappa as SlipRatio, camber).mz);
 
 /** Evenly spaced values from a to b, `n` of them. */
 export const span = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
@@ -52,15 +52,15 @@ export function peakOf(xs: readonly number[], ys: readonly number[]): { x: numbe
 const SEARCH_DEG = span(0, 30, 601);
 
 /** Peak side force and its slip angle, deg, at slip along `kappa`. */
-export function lateralPeak(set: MfSet, fz: number, camber = 0, kappa = 0): { alphaDeg: number; fy: number } {
-  const p = peakOf(SEARCH_DEG, lateralCurve(set, fz, camber, SEARCH_DEG, kappa));
-  return { alphaDeg: p.x, fy: p.y };
+export function lateralPeak(set: MfSet, fz: Newtons, camber = 0, kappa = 0): { alphaDeg: Degrees; fy: Newtons } {
+  const p = peakOf(SEARCH_DEG, lateralCurve(set, fz, camber as Radians, SEARCH_DEG as Degrees[], kappa));
+  return { alphaDeg: p.x as Degrees, fy: p.y as Newtons };
 }
 
 /** Peak aligning moment and its slip angle, deg, at slip along `kappa`. */
-export function aligningPeak(set: MfSet, fz: number, camber = 0, kappa = 0): { alphaDeg: number; mz: number } {
-  const p = peakOf(SEARCH_DEG, aligningCurve(set, fz, camber, SEARCH_DEG, kappa));
-  return { alphaDeg: p.x, mz: p.y };
+export function aligningPeak(set: MfSet, fz: Newtons, camber = 0, kappa = 0): { alphaDeg: Degrees; mz: NewtonMetres } {
+  const p = peakOf(SEARCH_DEG, aligningCurve(set, fz, camber as Radians, SEARCH_DEG as Degrees[], kappa));
+  return { alphaDeg: p.x as Degrees, mz: p.y as NewtonMetres };
 }
 
 /**
@@ -76,7 +76,7 @@ const ENVELOPE_FINE = 5;
  * that direction. Slip directions run round the circle with α and κ scaled to their own saturation (`alphaSat` rad,
  * `kappaSat`), so every direction reaches its peak. Points as [fx, fy], N. @source tyres/numerics
  */
-export function frictionEnvelope(set: MfSet, fz: number, camber: number, directions = 48, alphaSat = 0.3, kappaSat = 0.3): Array<[number, number]> {
+export function frictionEnvelope(set: MfSet, fz: Newtons, camber: Radians, directions = 48, alphaSat = 0.3, kappaSat = 0.3): Array<[number, number]> {
   const out: Array<[number, number]> = [];
   for (let i = 0; i < directions; i++) {
     const th = (i / directions) * 2 * Math.PI;
@@ -84,7 +84,7 @@ export function frictionEnvelope(set: MfSet, fz: number, camber: number, directi
     let bestMag = -1;
     let bestS = 0;
     const tryAt = (s: number): void => {
-      const p = tyrePoint(set, fz, Math.sin(th) * alphaSat * s, Math.cos(th) * kappaSat * s, camber);
+      const p = tyrePoint(set, fz, (Math.sin(th) * alphaSat * s) as Radians, (Math.cos(th) * kappaSat * s) as SlipRatio, camber);
       const mag = Math.hypot(p.fx, p.fy);
       if (mag > bestMag) {
         bestMag = mag;
@@ -119,25 +119,25 @@ export interface CamberNumbers {
  * What camber does to this tyre under load `fz`: the camber thrust in slip angle, and the peak with ±`camberDeg`.
  * @source tyres/numerics
  */
-export function camberNumbers(set: MfSet, fz: number, camberDeg = 2): CamberNumbers {
+export function camberNumbers(set: MfSet, fz: Newtons, camberDeg = 2): CamberNumbers {
   const h = 1e-4;
-  const camberStiffness = (tyrePoint(set, fz, 0, 0, -h).fy - tyrePoint(set, fz, 0, 0, h).fy) / (2 * h);
-  const corneringStiffness = (tyrePoint(set, fz, h, 0, 0).fy - tyrePoint(set, fz, -h, 0, 0).fy) / (2 * h);
+  const camberStiffness = (tyrePoint(set, fz, 0 as Radians, 0 as SlipRatio, (-h) as Radians).fy - tyrePoint(set, fz, 0 as Radians, 0 as SlipRatio, h as Radians).fy) / (2 * h);
+  const corneringStiffness = (tyrePoint(set, fz, h as Radians, 0 as SlipRatio, 0 as Radians).fy - tyrePoint(set, fz, (-h) as Radians, 0 as SlipRatio, 0 as Radians).fy) / (2 * h);
   const flat = lateralPeak(set, fz, 0).fy;
   return {
     slipPerCamber: camberStiffness / corneringStiffness,
-    gainPct: (lateralPeak(set, fz, -camberDeg * DEG).fy / flat - 1) * 100,
-    lossPct: (lateralPeak(set, fz, camberDeg * DEG).fy / flat - 1) * 100,
+    gainPct: (lateralPeak(set, fz, -camberDeg * RAD_PER_DEG).fy / flat - 1) * 100,
+    lossPct: (lateralPeak(set, fz, camberDeg * RAD_PER_DEG).fy / flat - 1) * 100,
   };
 }
 
 export interface ToeNumbers {
   /** Slip angle of each wheel, deg, for the axle's total toe spread evenly over its two wheels. */
-  perWheelDeg: number;
+  perWheelDeg: Degrees;
   /** How far sideways the wheel would be carried per kilometre if the tread did not flex, mm: an upper bound. */
   scrubMmPerKm: number;
   /** Drag of one wheel from that slip angle, N: the side force's component along the travel. */
-  dragN: number;
+  dragN: Newtons;
 }
 
 /**
@@ -145,10 +145,10 @@ export interface ToeNumbers {
  * atan(totalMm/2 / D) on each wheel. The drag grows with the square of the angle (C_α·α²), so doubling the toe makes
  * four times the drag (docs/suspension-research/alignment_evidence.md, toe).
  */
-export function toeNumbers(set: MfSet, fz: number, totalMm: number, diameterM: number): ToeNumbers {
+export function toeNumbers(set: MfSet, fz: Newtons, totalMm: Millimetres, diameterM: Metres): ToeNumbers {
   const alpha = Math.atan(totalMm / 2 / 1000 / diameterM);
   // The mean of the axle's two wheels: the right one is the left's mirror, so the files' zero-slip side force (ply
   // steer, conicity) cancels and only the force the toe itself makes is left.
-  const fy = (tyrePoint(set, fz, alpha, 0, 0).fy - tyrePoint(set, fz, -alpha, 0, 0).fy) / 2;
-  return { perWheelDeg: alpha / DEG, scrubMmPerKm: Math.tan(alpha) * 1e6, dragN: fy * Math.sin(alpha) };
+  const fy = (tyrePoint(set, fz, alpha as Radians, 0 as SlipRatio, 0 as Radians).fy - tyrePoint(set, fz, (-alpha) as Radians, 0 as SlipRatio, 0 as Radians).fy) / 2;
+  return { perWheelDeg: (alpha / RAD_PER_DEG) as Degrees, scrubMmPerKm: Math.tan(alpha) * 1e6, dragN: (fy * Math.sin(alpha)) as Newtons };
 }

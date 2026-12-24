@@ -1,20 +1,7 @@
 // The car lap's worker: works out a car's lap replay off the page's thread (lap-job.ts), so opening the lap never stalls
-// a frame. One request at a time; the answer carries the request's id.
+// a frame.
 
-import { carLapData } from './lap-job.ts';
+import { serveJobs } from '../../shared/worker-serve.ts';
+import { carLapData, type CarLapRequest } from './lap-job.ts';
 
-interface Request {
-  id: number;
-  car: string;
-}
-
-const scope = self as unknown as { onmessage: ((e: MessageEvent<Request>) => void) | null; postMessage(message: unknown): void };
-
-scope.onmessage = (e) => {
-  const { id, car } = e.data;
-  try {
-    scope.postMessage({ id, data: carLapData(car) });
-  } catch (error) {
-    scope.postMessage({ id, error: String(error) });
-  }
-};
+serveJobs(({ car }: CarLapRequest) => carLapData(car));

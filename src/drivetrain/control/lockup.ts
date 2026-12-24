@@ -3,10 +3,12 @@
 // NVH measure (research §9). So the controller does not lock: it holds the slip near SLIP_TARGET_RPM with the clamp,
 // a proportional and an integral term on the slip error, after a fill ramp [estimates of the gains and the target].
 
-const RPM = 30 / Math.PI;
+import type { State } from '../../shared/state.ts';
+import { type RadPerS, Rpm, RPM_PER_RAD_S, type Seconds } from '../../shared/units.ts';
+
 
 /** Slip the controller holds, rpm [estimate inside the gearbox plan's 30–60]. @source gearboxes/lockup-clutch */
-export const SLIP_TARGET_RPM = 40;
+export const SLIP_TARGET_RPM = Rpm(40);
 /** Clamp share per rad/s of slip error, and its integral per rad/s·s [estimates, stable on the 8HP lab]. @source gearboxes/lockup-clutch */
 const KP = 0.004;
 /** @source gearboxes/lockup-clutch */
@@ -22,7 +24,7 @@ export class LockupControl {
   private filled = 0;
 
   /** The clamp share for this step: 0 while not asked; `slip` is pump minus turbine speed, rad/s. */
-  step(h: number, on: boolean, slip: number): number {
+  step(h: Seconds, on: boolean, slip: RadPerS): number {
     if (!on) {
       this.integral = 0;
       this.filled = 0;
@@ -34,26 +36,15 @@ export class LockupControl {
       this.command = 0;
       return 0;
     }
-    const error = slip - SLIP_TARGET_RPM / RPM;
+    const error = slip - SLIP_TARGET_RPM / RPM_PER_RAD_S;
     this.integral = Math.min(1, Math.max(0, this.integral + h * KI * error));
     this.command = Math.min(1, Math.max(0, this.integral + KP * error));
     return this.command;
   }
 
-  /** Numbers in a snapshot (the automatic's control carries them between threads). */
-  snapshotSize(): number {
-    return 3;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.command;
-    out[o + 1] = this.integral;
-    out[o + 2] = this.filled;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.command = from[o]!;
-    this.integral = from[o + 1]!;
-    this.filled = from[o + 2]!;
+  carry(state: State): void {
+    this.command = state.num(this.command);
+    this.integral = state.num(this.integral);
+    this.filled = state.num(this.filled);
   }
 }

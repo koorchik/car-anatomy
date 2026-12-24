@@ -12,6 +12,7 @@
 //
 // No DOM, no text: the audio thread gets the flat core, never this file.
 
+import { Degrees, KilogramSquareMetres, Millimetres, NewtonMetres, NewtonMetreSecondsPerRad, RAD_PER_DEG, RadPerS } from '../../shared/units.ts';
 import { pairGeometry, shiftSumForCentre, transverse } from '../gear-geometry.ts';
 import type { AxisDef, GearboxSpec, GearDef, MemberDef, MeshDef, MotorDef } from '../spec.ts';
 import type { Gearbox } from '../topology.ts';
@@ -33,21 +34,21 @@ export interface SplitSetDesc {
   ring: number;
   planets: number;
   /** Normal module, mm, and helix angle, degrees (the sun's hand; planet and ring take the other). */
-  module: number;
-  helix: number;
-  faceWidth: number;
+  module: Millimetres;
+  helix: Degrees;
+  faceWidth: Millimetres;
   /** Middle of the set along the axis, mm behind the front face. */
-  z: number;
+  z: Millimetres;
 }
 
 /** A pair of parallel-axis helical gears: the first on the driving side. */
 export interface SplitPairDesc {
   teeth: [number, number];
-  module: number;
+  module: Millimetres;
   /** Helix of the first gear, degrees; the second has the other hand. */
-  helix: number;
-  faceWidth: number;
-  z: number;
+  helix: Degrees;
+  faceWidth: Millimetres;
+  z: Millimetres;
 }
 
 /** A motor as the data gives it, on a member this layout names. */
@@ -55,7 +56,7 @@ export type SplitMotorDesc = Omit<MotorDef, 'member'>;
 
 export interface PowerSplitDesc {
   id: string;
-  pressureAngle: number;
+  pressureAngle: Degrees;
   /** Engine on the carrier, MG1 on the sun, the ring to the wheels. */
   split: SplitSetDesc;
   /** MG2 on the sun, the carrier bolted to the case, its ring part of the split set's ring member. */
@@ -65,19 +66,18 @@ export interface PowerSplitDesc {
   /** Final drive: pinion on the counter shaft, ring gear on the differential case. */
   final: SplitPairDesc;
   /** Directions of the counter shaft from the main axis and of the differential from the counter shaft, degrees clockwise from +Y seen from the front. */
-  counterDirection: number;
-  diffDirection: number;
-  mg1: SplitMotorDesc & { rotorInertia: number };
-  mg2: SplitMotorDesc & { rotorInertia: number };
+  counterDirection: Degrees;
+  diffDirection: Degrees;
+  mg1: SplitMotorDesc & { rotorInertia: KilogramSquareMetres };
+  mg2: SplitMotorDesc & { rotorInertia: KilogramSquareMetres };
   meshEfficiency: number;
 }
 
-const DEG = Math.PI / 180;
 
 /** Expands the description into the core's GearboxSpec. Throws on a description that cannot be built. @source gearboxes/power-split */
 export function powerSplitSpec(desc: PowerSplitDesc): GearboxSpec {
   const alpha = desc.pressureAngle;
-  const axes: AxisDef[] = [{ id: 'main', x: 0, y: 0 }];
+  const axes: AxisDef[] = [{ id: 'main', x: Millimetres(0), y: Millimetres(0) }];
   const members: MemberDef[] = [];
   const gears: GearDef[] = [];
   const meshes: MeshDef[] = [];
@@ -85,16 +85,16 @@ export function powerSplitSpec(desc: PowerSplitDesc): GearboxSpec {
     const radius = (transverse(s.module, s.helix, alpha).mt * (s.ring - s.planet)) / 2;
     // The planet and the ring stay unshifted (internal shift is not modelled); the sun takes all the shift the
     // centre distance asks, which is none when z_s + 2·z_p = z_r.
-    const shift = s.sun + 2 * s.planet === s.ring ? 0 : shiftSumForCentre(radius, s.module, s.sun, s.planet, s.helix, alpha);
+    const shift = s.sun + 2 * s.planet === s.ring ? 0 : shiftSumForCentre(Millimetres(radius), s.module, s.sun, s.planet, s.helix, alpha);
     const planet = `P${k}`;
-    axes.push({ id: `planet-${k}`, x: 0, y: radius });
+    axes.push({ id: `planet-${k}`, x: Millimetres(0), y: Millimetres(radius) });
     members.push({ id: sun, axis: 'main' }, { id: carrier, axis: 'main' }, { id: planet, axis: `planet-${k}`, carrier, count: s.planets });
     const tooth = { module: s.module, pressureAngle: alpha, faceWidth: s.faceWidth, z: s.z };
     const hand = s.helix === 0 ? 0 : -s.helix;
     gears.push(
       { id: `sun-${k}`, member: sun, teeth: s.sun, helix: s.helix, shift, ...tooth },
-      { id: `planet-${k}`, member: planet, teeth: s.planet, helix: hand, shift: 0, ...tooth, bore: 0.45 * s.module * s.planet },
-      { id: `ring-${k}`, member: RING, teeth: s.ring, helix: hand, shift: 0, ...tooth, internal: true },
+      { id: `planet-${k}`, member: planet, teeth: s.planet, helix: Degrees(hand), shift: 0, ...tooth, bore: Millimetres(0.45 * s.module * s.planet) },
+      { id: `ring-${k}`, member: RING, teeth: s.ring, helix: Degrees(hand), shift: 0, ...tooth, internal: true },
     );
     meshes.push({ a: `sun-${k}`, b: `planet-${k}`, carrier }, { a: `planet-${k}`, b: `ring-${k}`, carrier });
   };
@@ -104,22 +104,22 @@ export function powerSplitSpec(desc: PowerSplitDesc): GearboxSpec {
   const pair = (p: SplitPairDesc, a: { id: string; member: string }, b: { id: string; member: string }): number => {
     const tooth = { module: p.module, pressureAngle: alpha, faceWidth: p.faceWidth, z: p.z, shift: 0 };
     const ga: GearDef = { id: a.id, member: a.member, teeth: p.teeth[0], helix: p.helix, ...tooth };
-    const gb: GearDef = { id: b.id, member: b.member, teeth: p.teeth[1], helix: p.helix === 0 ? 0 : -p.helix, ...tooth };
+    const gb: GearDef = { id: b.id, member: b.member, teeth: p.teeth[1], helix: Degrees(p.helix === 0 ? 0 : -p.helix), ...tooth };
     gears.push(ga, gb);
     meshes.push({ a: a.id, b: b.id });
     return pairGeometry(ga, gb).centre;
   };
   const counterCentre = pair(desc.counter, { id: 'counter-drive', member: RING }, { id: 'counter-driven', member: COUNTER });
-  const cx = counterCentre * Math.sin(desc.counterDirection * DEG);
-  const cy = counterCentre * Math.cos(desc.counterDirection * DEG);
-  axes.push({ id: 'counter', x: cx, y: cy });
+  const cx = counterCentre * Math.sin(desc.counterDirection * RAD_PER_DEG);
+  const cy = counterCentre * Math.cos(desc.counterDirection * RAD_PER_DEG);
+  axes.push({ id: 'counter', x: Millimetres(cx), y: Millimetres(cy) });
   members.push({ id: COUNTER, axis: 'counter' });
   const finalCentre = pair(desc.final, { id: 'final-pinion', member: COUNTER }, { id: 'final-ring', member: DIFF });
-  axes.push({ id: 'diff', x: cx + finalCentre * Math.sin(desc.diffDirection * DEG), y: cy + finalCentre * Math.cos(desc.diffDirection * DEG) });
+  axes.push({ id: 'diff', x: Millimetres(cx + finalCentre * Math.sin(desc.diffDirection * RAD_PER_DEG)), y: Millimetres(cy + finalCentre * Math.cos(desc.diffDirection * RAD_PER_DEG)) });
   members.push({ id: DIFF, axis: 'diff' });
   const rotor = (id: string, inertia: number) => {
     const m = members.find((x) => x.id === id)!;
-    m.inertia = (m.inertia ?? 0) + inertia;
+    m.inertia = KilogramSquareMetres((m.inertia ?? 0) + inertia);
   };
   rotor(MG1_ROTOR, desc.mg1.rotorInertia);
   rotor(MG2_ROTOR, desc.mg2.rotorInertia);
@@ -140,7 +140,7 @@ export function powerSplitSpec(desc: PowerSplitDesc): GearboxSpec {
     output: DIFF,
     motors: [motor(MG1, MG1_ROTOR, desc.mg1), motor(MG2, MG2_ROTOR, desc.mg2)],
     // The ring side's drag rolls in the coast-down of an EPA car; the engine's own friction is in its torque map.
-    spinLoss: { a: 0, b: 0 },
+    spinLoss: { a: NewtonMetres(0), b: NewtonMetreSecondsPerRad(0) },
     meshEfficiency: desc.meshEfficiency,
     finalDrive: { pinion: 'final-pinion', ring: 'final-ring', shaft: COUNTER, kind: 'helical' },
   };
@@ -176,4 +176,4 @@ export function splitKinematics(box: Gearbox): SplitKinematics {
  * The output speed at which MG1 stands with the engine at ω_engine: past it MG1 turns backward and has to drive
  * (the circulating power of research §12). From 30·ω_MG1 + 78·ω_ring = 108·ω_engine: ω_ring = (z_s + z_r)/z_r·ω_engine.
  */
-export const mg1StillOutput = (k: SplitKinematics, omegaEngine: number): number => (-k.mg1[0] / k.mg1[1]) * omegaEngine;
+export const mg1StillOutput = (k: SplitKinematics, omegaEngine: RadPerS): RadPerS => RadPerS((-k.mg1[0] / k.mg1[1]) * omegaEngine);

@@ -18,8 +18,9 @@ import type { BarGauge } from '../shared/units.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
+import type { CarId, EngineId } from '../data/ids.ts';
 
-export type BuildEngine = { catalogue: string } | { design: Design };
+export type BuildEngine = { catalogue: EngineId } | { design: Design };
 export type BuildGearbox = { catalogue: string } | { design: GearboxDesign } | { ideal: IdealGearbox };
 
 /** The donor on other driven axles than its own: one axle, or both behind free centre gears that give the front axle
@@ -50,7 +51,7 @@ export interface BuildTyre {
 
 export interface CarBuild {
   /** CarRecord id: body, dimensions, aero, packaging, tyres and, unless replaced, suspension and gearbox. */
-  donor: string;
+  donor: CarId;
   engine: BuildEngine;
   /** Null: the donor's. */
   gearbox: BuildGearbox | null;
@@ -87,10 +88,10 @@ export const DONORS: readonly CarRecord[] = CAR_LIST.filter((c) => c.dimensions 
 export const donorById = (id: string): CarRecord | undefined => DONORS.find((c) => c.id === id);
 
 /** The default donor: the Civic, as the plan's entry opens it. */
-export const DEFAULT_DONOR = 'civic-type-r-fk8';
+export const DEFAULT_DONOR: CarId = 'civic-type-r-fk8';
 
 /** The car as it left the factory: its own engine and nothing replaced. */
-export const factoryBuild = (donor: string): CarBuild => {
+export const factoryBuild = (donor: CarId): CarBuild => {
   const car = donorById(donor) ?? donorById(DEFAULT_DONOR)!;
   return { donor: car.id, engine: { catalogue: car.engine }, gearbox: null, finalDrive: null, differential: null, suspension: null, tyre: null, lubrication: null, driveline: null, brakes: null };
 };

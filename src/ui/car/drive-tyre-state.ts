@@ -9,6 +9,7 @@ import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
 import { BarGauge, type Celsius } from '../../shared/units.ts';
 import { TYRE_IDS } from '../../vehicle/vehicle.ts';
 import { AIR, onStep, TEMPERATURE } from '../tyres/state-code.ts';
+import type { QueryText } from '../../shell/routes.ts';
 
 export interface DriveTyreState extends OtherTyres {
   /** The tyres warm, and the rest of the weather matters. */
@@ -19,7 +20,7 @@ export interface DriveTyreState extends OtherTyres {
 
 export const AS_MADE: DriveTyreState = { on: false, ...DRIVE_WEATHER };
 
-type Query = Readonly<Record<string, string | undefined>>;
+type Query = QueryText;
 
 /** Any gauge pressure a tyre may have; the build then takes it to what its type allows (resolveBuild). */
 const ANY_BAR = { min: 0, max: 5, step: PRESSURE_STEP } as const;

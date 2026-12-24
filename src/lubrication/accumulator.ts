@@ -3,7 +3,7 @@
 // pressure drops below its own, and refills through a restrictor, slower, so that refilling never robs the bearings.
 
 import { ACCUMULATOR_DEAD_L, ACCUMULATOR_IN, ACCUMULATOR_L, ACCUMULATOR_OUT, ACCUMULATOR_PRECHARGE_BAR, ATM_BAR } from './constants.ts';
-import { BarGauge, Litres, LitresPerS, type Seconds } from '../shared/units.ts';
+import { type BarGauge, Litres, type LitresPerS, type Seconds } from '../shared/units.ts';
 
 /** @source lubrication/accumulator-air */
 export class Accumulator {
@@ -20,8 +20,8 @@ export class Accumulator {
 
   /** Oil it holds when charged to a pressure. */
   oilAt(gauge: BarGauge): Litres {
-    if (gauge <= ACCUMULATOR_PRECHARGE_BAR) return Litres(0);
-    return Litres(Math.min(this.total - ACCUMULATOR_DEAD_L, this.total * (1 - this.preAbs / (gauge + ATM_BAR))));
+    if (gauge <= ACCUMULATOR_PRECHARGE_BAR) return 0 as Litres;
+    return Math.min(this.total - ACCUMULATOR_DEAD_L, this.total * (1 - this.preAbs / (gauge + ATM_BAR))) as Litres;
   }
 
   /** Flow into the gallery: positive when it gives oil, negative while it refills. */

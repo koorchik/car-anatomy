@@ -13,6 +13,7 @@ import { buildCarDrive } from '../src/data/car-drive.ts';
 import { carVehicle } from '../src/drivetrain/car-model.ts';
 import { CENTRE_CLUTCH } from '../src/drivetrain/awd.ts';
 import type { CrankInput } from '../src/engine/load.ts';
+import { CrankNm, CrankRadPerS, KilogramSquareMetres, NewtonMetres, Radians, Seconds } from '../src/shared/units.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { awdDrive, DCCD_NM, onWholeChassis, STI } from './awd-load.ts';
 
@@ -30,7 +31,7 @@ const cpuMicros = (): number => {
 describe('15. budget', () => {
   it('BMW M3 E30 without a car, clutch slipping on the falling Stribeck slope: under 10 µs per step', () => {
     const box = buildGearbox(gearboxSpec(gearboxById('manual-rwd')!));
-    const core = drivetrainCore(box, { engineInertia: 0.093, damper: DISC_DAMPER, clutch: dryClutch(240) }, { kind: 'brake', capacityNm: 3000 });
+    const core = drivetrainCore(box, { engineInertia: KilogramSquareMetres(0.093), damper: DISC_DAMPER, clutch: dryClutch(CrankNm(240)) }, { kind: 'brake', capacityNm: NewtonMetres(3000) });
     const s = new DrivetrainSolver(core);
     const clutch = elementIndex(core, CLUTCH);
     // The engine held at 2000 rpm, first engaged, the output held one Stribeck decay below the engine's speed: the
@@ -44,12 +45,12 @@ describe('15. budget', () => {
     s.command[elementIndex(core, 'sync-1')] = 600;
     s.command[clutch] = 0.4;
     const h = 1 / 3000;
-    for (let i = 0; i < 3000; i++) s.step(h);
+    for (let i = 0; i < 3000; i++) s.step(Seconds(h));
     let slipping = 0;
     let maxSlip = 0;
     const t0 = cpuMicros();
     for (let i = 0; i < 30000; i++) {
-      s.step(h);
+      s.step(Seconds(h));
       if (s.state[clutch] === SLIP) slipping++;
       maxSlip = Math.max(maxSlip, Math.abs(s.slip[clutch]!));
     }
@@ -106,7 +107,7 @@ describe('15. budget of the automatic (stage K12a)', () => {
     const box = buildGearbox(withPlanetaryFriction(input.spec, input.ratedInputNm));
     const core = automaticCore(
       box,
-      { engineInertia: input.map.inertia, damper: converterDamper(input.map.inertia), turbineInertia: TURBINE_INERTIA, kStall: 100, lockup: lockupClutch(500) },
+      { engineInertia: input.map.inertia, damper: converterDamper(input.map.inertia), turbineInertia: TURBINE_INERTIA, kStall: 100, lockup: lockupClutch(CrankNm(500)) },
       input.load,
     );
     const s = new DrivetrainSolver(core);
@@ -123,12 +124,12 @@ describe('15. budget of the automatic (stage K12a)', () => {
     s.command[lockup] = 0.05;
     s.command[elementIndex(core, 'brake')] = 1;
     const h = 1 / 3000;
-    for (let i = 0; i < 3000; i++) s.step(h);
+    for (let i = 0; i < 3000; i++) s.step(Seconds(h));
     let slipping = 0;
     let converting = 0;
     const t0 = cpuMicros();
     for (let i = 0; i < 30000; i++) {
-      s.step(h);
+      s.step(Seconds(h));
       if (s.state[c] === SLIP && s.state[lockup] === SLIP) slipping++;
       if (s.converter.sr < 0.9) converting++;
     }
@@ -146,25 +147,25 @@ describe('budget of four-wheel drive on the whole chassis (stage V2a)', () => {
     // slips between the axles on every step, so the solver factorises each time, and the controls, the axles' locks, the
     // four combined tyres and the free car run too. Measured on the build machine, busy with
     // other work: 14–15 µs in plain Node, 17–18 µs under vitest.
-    const d = awdDrive(STI, { centre: { clutchNm: DCCD_NM } });
+    const d = awdDrive(STI, { centre: { clutchNm: NewtonMetres(DCCD_NM) } });
     const load = new VehicleLoad(onWholeChassis(d));
     const s = load.vehicle.solver;
     const centre = elementIndex(s.core, CENTRE_CLUTCH);
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.05, 0.05, 1, 1] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.05, 0.05, 1, 1] });
     load.command({ kind: 'vehicle', action: 'centreClutch', level: 0.3 });
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     load.command({ kind: 'vehicle', action: 'autoClutch', on: false });
     load.command({ kind: 'vehicle', action: 'clutch', pedal: 1 });
     for (const wheel of [2, 3]) load.command({ kind: 'vehicle', action: 'wheelBrake', wheel, value: 1 });
-    const input: CrankInput = { omega: 4500 * (Math.PI / 30), pedal: 0.5, engineNm: 150, engineInertia: d.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(4500 * (Math.PI / 30)), pedal: 0.5, engineNm: CrankNm(150), engineInertia: d.map.inertia, state: 'running' };
     const h = 1 / 3000;
-    for (let i = 0; i < 1500; i++) load.step(input, h);
+    for (let i = 0; i < 1500; i++) load.step(input, Seconds(h));
     load.command({ kind: 'vehicle', action: 'clutch', pedal: 0.5 });
-    for (let i = 0; i < 3000; i++) load.step(input, h);
+    for (let i = 0; i < 3000; i++) load.step(input, Seconds(h));
     let slipping = 0;
     const t0 = cpuMicros();
     for (let i = 0; i < 30000; i++) {
-      load.step(input, h);
+      load.step(input, Seconds(h));
       if (s.state[centre] === SLIP) slipping++;
     }
     const us = (cpuMicros() - t0) / 30000;

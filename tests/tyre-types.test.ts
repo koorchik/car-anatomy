@@ -215,7 +215,7 @@ describe('what the pages say of a figure', () => {
         for (const [path, figure] of figures as Array<[string, Partial<Figure<unknown>>]>) {
           const state = origins.get(path);
           // The dry friction is TYRE_MU over again, and its own row says what that one stands on.
-          if (!figure?.status || state === undefined || path === 'dry.mu') continue;
+          if (!figure.status || state === undefined || path === 'dry.mu') continue;
           seen++;
           if ((figure.status === 'estimate') !== (state === 'estimate')) said.push(`${id}.${path}: ${figure.status}, ${state}`);
         }

@@ -14,13 +14,14 @@
 // be cut off. No DOM: the grain is a DataTexture, so the tests build the road in Node.
 
 import * as THREE from 'three';
+import { SCENE_PER_M } from '../../shared/units.ts';
 import type { ViewMode } from '../model-types.ts';
 import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ROAD_FILM } from '../palette.ts';
 import { drawCalls } from './detail.ts';
 
 /** Scene units per metre (1 unit = 100 mm). */
-export const ROAD_UNIT = 10;
+export const ROAD_UNIT = SCENE_PER_M;
 /** Height of the road's surface, scene units: under the stage's shadow floor (-0.02). */
 export const ROAD_Y = -0.04;
 /** The side of a square of the mown grass, m, and the period of the asphalt's grain and patches, m [illustration]. */

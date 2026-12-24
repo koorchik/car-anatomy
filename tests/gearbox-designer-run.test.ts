@@ -11,6 +11,7 @@ import { evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
 import { catalogueGearboxPresets, designFromRecord } from '../src/gearbox-designer/presets.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
+import { CrankRadPerS } from '../src/shared/units.ts';
 
 const own = resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN);
 const copies = catalogueGearboxPresets();
@@ -61,7 +62,7 @@ describe('«Проїхати»: the whole core against the panel', () => {
       const nm = engineFacts(id)!.torqueNm!;
       const map = engineSource(id)!.map;
       let peak = 0;
-      for (let rpm = 1000; rpm < map.limitRpm; rpm += 50) peak = Math.max(peak, fullLoadTorque(map, (rpm * Math.PI) / 30));
+      for (let rpm = 1000; rpm < map.limitRpm; rpm += 50) peak = Math.max(peak, fullLoadTorque(map, CrankRadPerS((rpm * Math.PI) / 30)));
       expect(Math.abs(peak / nm - 1)).toBeLessThan(0.03);
     }
   });

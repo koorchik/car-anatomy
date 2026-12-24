@@ -19,6 +19,7 @@ import { pageDesign } from '../src/suspension-designer/from-setup.ts';
 import { THICK_BAR_MM } from '../src/suspension-designer/roll-cars.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
 import { sceneAxles } from '../src/ui/suspensions/scene-axles.ts';
+import type { CarId } from '../src/data/ids.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -128,7 +129,7 @@ describe('the anti-roll bar in 3D', () => {
   it('has the diameter of the chassis record on the overview’s cars, the same as in the design', () => {
     const seen = new Set<number>();
     for (const [id, chassis] of Object.entries(CHASSIS_CARS)) {
-      const spec = carChassis(CARS[id]!, chassis, DRIVE_CARS[id]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
+      const spec = carChassis(CARS[id as CarId], chassis, DRIVE_CARS[id as CarId]?.driveline.diffOutputs ?? {}, { typicalJoints: true });
       const model = new ChassisModel(spec);
       for (const which of ['front', 'rear'] as const) {
         const mm = drawnMm(model.group, `susp.${which}.anti-roll-bar`);

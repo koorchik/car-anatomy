@@ -17,6 +17,7 @@ import { drivelineById } from './drivelines.ts';
 import { engineById } from './engines.ts';
 import { gearboxById } from './gearboxes.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import type { BodyCarId } from './ids.ts';
 
 /** The torque map of a CarRecord's engine: the catalogue's, or a design's own; undefined for an id nobody knows. */
 export function carEngineMap(id: string): EngineTorqueMap | undefined {
@@ -29,7 +30,7 @@ export function carEngineMap(id: string): EngineTorqueMap | undefined {
 }
 
 /** The records of a car with a driveline and a gearbox; throws for a car that has none or has motors on its axles. */
-export function drivelineRecords(carId: string): DrivelineRecords {
+export function drivelineRecords(carId: BodyCarId): DrivelineRecords {
   const car = carById(carId);
   const driveline = drivelineById(carId);
   if (!car || !driveline) throw new Error(`no driveline of ${carId}`);
@@ -41,13 +42,13 @@ export function drivelineRecords(carId: string): DrivelineRecords {
 }
 
 /** A car with both axles driven, ready to drive. */
-export const buildTwoAxleDrive = (carId: string, o: AwdDriveOptions = {}): TwoAxleDrive => twoAxleDrive(drivelineRecords(carId), o);
+export const buildTwoAxleDrive = (carId: BodyCarId, o: AwdDriveOptions = {}): TwoAxleDrive => twoAxleDrive(drivelineRecords(carId), o);
 
 /** Any car with a gearbox and a driveline ready to drive, on one axle or on both. */
-export const buildDrivelineDrive = (carId: string): OneAxleDrive | TwoAxleDrive => drivelineDrive(drivelineRecords(carId));
+export const buildDrivelineDrive = (carId: BodyCarId): OneAxleDrive | TwoAxleDrive => drivelineDrive(drivelineRecords(carId));
 
 /** A car whose engine turns both axles ready to drive, from its AwdCar or its own Driveline; null for every other car. */
-export function fourWheelDrive(carId: string): AwdDrive | null {
+export function fourWheelDrive(carId: BodyCarId): AwdDrive | null {
   if (awdCarById(carId)) return buildAwdDrive(carId);
   const d = drivelineById(carId);
   return d?.driven === 'both' && 'gearbox' in d.power ? buildTwoAxleDrive(carId) : null;
