@@ -134,9 +134,12 @@ export class FuelModel {
     const peak = newAirState();
     airStep(airParams(engine, systems), { rpm: engine.spec.redlineRpm, load: 1, boost: 1, fuelCut: false }, peak);
     this.maxPerCycle = this.perCycle(peak.fuelGs, engine.spec.redlineRpm);
-    // A direct-injection pump has a lobe per cylinder it feeds, two or four on the cam (VW), so one stroke per injection.
-    const perPump = engine.banks.length === 2 && engine.spec.valvetrain !== 'ohv' ? chambers / 2 : chambers;
-    this.lobes = perPump <= 4 ? perPump : perPump / 2;
+    // A direct-injection pump has a lobe per cylinder it feeds, two or four on the cam (VW), so one stroke per injection;
+    // past four cylinders half as many. A cam has whole lobes: Audi's five has three for its one pump, each bank of its
+    // V10 two.
+    const ownPumps = engine.banks.length === 2 && engine.spec.valvetrain !== 'ohv';
+    const perPump = ownPumps ? chambers / 2 : chambers;
+    this.lobes = perPump <= 4 ? perPump : ownPumps ? Math.floor(perPump / 2) : Math.ceil(perPump / 2);
   }
 
   /** Grams per chamber per cycle at this fuel flow. */
