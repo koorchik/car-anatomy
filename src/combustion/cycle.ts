@@ -23,6 +23,7 @@ import { burntMakeup, newTiedHeat, tiedHeat, type BurntMakeup } from './dissocia
 import { evaporatedIn } from './evaporation.ts';
 import { flameHolding, newFlame, raySolidAngle } from './flame.ts';
 import { AIR, burntGas, enthalpy, freshMixture, gamma, heatCapacity, internalEnergy, PETROL_VAPOUR_R, type Gas } from './gas.ts';
+import { DIVIDED_WALLS } from './divided.ts';
 import { COMBUSTION_SPEED, MOTORED_EXPONENT, SWIRL_CLOSED, SWIRL_OPEN, wallTemperature, woschni } from './heat-loss.ts';
 import { JET_FRONT, JET_STIR, jetDelay } from './prechamber.ts';
 import { liftShare, openArea, orificeFlow } from './valve-flow.ts';
@@ -304,7 +305,7 @@ function driveStep(
   const swirl = SWIRL_CLOSED * s.speed + (mb > 0 ? COMBUSTION_SPEED * shape.reference * Math.max(0, p - motored) : 0);
   const liner = (Math.PI * s.cylinder.bore * v) / chamber.area;
   const wall = wallTemperature(chamber.crown, liner);
-  const q = -woschni(s.cylinder.bore, p, mean, swirl as MetresPerS) * (chamber.crown + liner) * (mean - wall) * dt;
+  const q = -(s.operating.divided ? DIVIDED_WALLS : 1) * woschni(s.cylinder.bore, p, mean, swirl as MetresPerS) * (chamber.crown + liner) * (mean - wall) * dt;
   // One sphere touches by its surface; a diesel's fire is many pockets along the jets, and touches by its volume.
   const wet = mb > 0 ? Math.min(1, burntVolume / v) ** (s.spray ? 1 : 2 / 3) : 0;
   const hotB = wet * Math.max(0, tb - wall);
@@ -680,7 +681,7 @@ function setUp(cylinder: Cylinder, operating: Operating, record: CycleRecord): S
   if (injection) {
     record.diesel ??= newDieselRecord(n);
     if (!('cetane' in fuel)) throw new Error('An injection needs a fuel with a cetane number');
-    if (fire) spray = new Spray(injection, fuel.cetane, pistonSpeed, perDegree, (shut * step) as CrankDegrees);
+    if (fire) spray = new Spray(injection, fuel.cetane, pistonSpeed, perDegree, (shut * step) as CrankDegrees, operating.divided);
   } else {
     record.diesel = null;
   }
