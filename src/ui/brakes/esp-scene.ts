@@ -7,6 +7,7 @@
 
 import { Box3, Vector3 } from 'three';
 import type { EspLimits, EspRecord } from '../../brakes/runs/esp-record.ts';
+import { sameDesign } from '../../brake-designer/design.ts';
 import { modelKey } from '../../brake-designer/model-key.ts';
 import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import { startsOnMotors, type GasPlace } from '../../data/brake-esp-request.ts';
@@ -25,9 +26,9 @@ import { tyreFor, type Tyre } from '../../vehicle/tyre.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
 import { EspCharts, espChartHtml } from './esp-chart.ts';
-import { EspPlayback, stills, tellingMoment } from './esp-playback.ts';
+import { EspPlayback, RULE_AT, stills, tellingMoment } from './esp-playback.ts';
 import { EspRunner } from './esp-runner.ts';
-import { clampEsp, editEsp, ESP_EVENTS, ESP_RANGES, espFactory, espFromQuery, espQuery, espRequest, limitsRequest, onRoadOf, otherUnit, placesOf, sameRun, type EspEvent, type EspNumber, type EspSetup } from './esp-setup.ts';
+import { BEND_KMH, BEND_M, clampEsp, editEsp, ESP_EVENTS, ESP_RANGES, espFactory, espFromQuery, espQuery, espRequest, limitsRequest, onRoadOf, otherUnit, placesOf, sameRun, type EspEvent, type EspNumber, type EspSetup } from './esp-setup.ts';
 import { espCard, espCompare, espDiffers, espNotesHtml, eventName, placeName, wheelName } from './esp-words.ts';
 import type { SceneBody } from './lazy-scene.ts';
 import { cardReachPx, type SceneDemo, type SceneHost } from './scene.ts';
@@ -50,8 +51,7 @@ const ROOM = {
   car: { wide: new Box3(new Vector3(-38, 0, -42), new Vector3(14, 10, 40)), tall: new Box3(new Vector3(-23, 0, -40), new Vector3(23, 10, 32)) },
   moose: { wide: new Box3(new Vector3(-38, 0, -50), new Vector3(14, 10, 32)), tall: new Box3(new Vector3(-23, 0, -52), new Vector3(23, 10, 20)) },
 } as const;
-/** The bend the gas is floored in, m of its radius (TRACTION_BEND), and how far round it is drawn, rad. */
-const BEND_M = 40;
+/** How far round the bend is drawn, rad. */
 const BEND_RAD = 3.4;
 const DEG = 180 / Math.PI;
 
@@ -108,6 +108,8 @@ export class EspScene implements SceneBody {
   private other: Lap | null = null;
   private model: EspModel | null = null;
   private modelKey = '';
+  /** What the road is drawn of: its geometry is built anew for another. */
+  private sides = '';
   private roomKey = '';
   private tyre!: Tyre;
   private peak!: PeakSlip;
@@ -254,9 +256,10 @@ export class EspScene implements SceneBody {
     keep: () => {
       const back = this.clock.keep();
       return () => {
-        // The address has been taken already: its run is here, or comes and is then put to the moment.
+        // The address has been taken already: its run is here, or comes and is then put to the moment. While it has yet
+        // to be asked for, the run here is still the demonstration's.
         this.then = back;
-        if (this.now) this.follow();
+        if (this.now && !this.asking) this.follow();
       };
     },
   };
@@ -311,10 +314,11 @@ export class EspScene implements SceneBody {
     this.peak = new PeakSlip(this.tyre.set);
     const [left, right] = sidesOf(setup);
     this.shares = [left, right, left, right].map((id) => SURFACE_MU[id]);
-    this.model!.setSides(left, right);
+    if (`${left}:${right}` !== this.sides) this.model!.setSides(left, right);
+    this.sides = `${left}:${right}`;
     if (before?.espEvent !== setup.espEvent && !anew) this.lookFromAbove();
     window.clearTimeout(this.asking);
-    if (before && (before.brakes !== setup.brakes || NUMBERS.some((key) => before[key] !== setup[key]))) this.asking = window.setTimeout(() => this.ask(), ASK_AFTER_MS);
+    if (before && (!sameDesign(before.brakes, setup.brakes) || NUMBERS.some((key) => before[key] !== setup[key]))) this.asking = window.setTimeout(() => this.ask(), ASK_AFTER_MS);
     else this.ask();
     this.writePanel();
   }
@@ -328,6 +332,7 @@ export class EspScene implements SceneBody {
     this.modelKey = key;
     this.roomKey = '';
     this.model = new EspModel(host.car, brakesToSpec(setup.brakes), sidesOf(setup), { phone: host.phone });
+    this.sides = sidesOf(setup).join(':');
     host.show(this.model, { home: [0.42, 0.9, -0.04], keepCamera: !first, fitScale: host.phone ? 0.98 : 0.8 });
     if (first) this.lookFromAbove(0);
   }
@@ -390,15 +395,17 @@ export class EspScene implements SceneBody {
       const play = lap?.play;
       const r = play?.record.result;
       if (r?.event === 'dwell') {
-        put('first', `${num(100 * r.first)} %`);
-        put('second', `${num(100 * r.second)} %`);
+        // A run that ended before the rule looks has nothing to show there.
+        const left = (share: number, i: 0 | 1): string => (play!.duration < RULE_AT[i].t ? '—' : `${num(100 * share)} %`);
+        put('first', left(r.first, 0));
+        put('second', left(r.second, 1));
         put('aside', num(r.aside, 1));
       } else if (r?.event === 'gas') {
         put('way', num(play!.wayM));
         put('speed', num(3.6 * r.speed));
         put('spin', num(Math.max(...play!.spins(this.radii))));
       } else if (!r) for (const [id, , events] of ROWS) if (id !== 'most' && events.includes(setup.espEvent)) put(id, '');
-      put('slip', r ? `${num(r.slip * DEG)}°` : '');
+      put('slip', play ? `${num(play.slipDeg)}°` : '');
       put('bar', play ? num(Math.max(...play.pressures())) : '');
     }
     host.put('brk-esp-compare', !now || !other ? t('Рахуємо…') : sameRun(setup, this.twin) ? '' : espCompare(now.play, other.play, setup));
@@ -508,7 +515,7 @@ function eventNote({ espEvent, gasPlace }: EspSetup, motors: boolean): string {
   if (espEvent === 'dwell') return t('без водія: кермо різко ліворуч, різко праворуч, пів секунди там і назад');
   if (espEvent === 'moose') return t('наш водій об’їжджає перешкоду між конусами й повертається у свою смугу');
   if (motors) return t('педаль одразу в підлогу; колеса тримає система моторів, а гальма стоять осторонь');
-  return gasPlace === 'bend' ? t('дуга радіусом 40 м на 40 км/год, тоді педаль у підлогу') : t('перша передача, педаль одразу в підлогу');
+  return gasPlace === 'bend' ? t('дуга радіусом {r} м на {v} км/год, тоді педаль у підлогу', { r: num(BEND_M), v: num(BEND_KMH) }) : t('перша передача, педаль одразу в підлогу');
 }
 
 const sidesOf = ({ espEvent, gasPlace, surface }: EspSetup): [left: SurfaceId, right: SurfaceId] => [surface, espEvent === 'gas' && gasPlace === 'side' ? 'dry' : surface];

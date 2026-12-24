@@ -15,6 +15,8 @@ import { overlayWheels, wayOf } from './run-rows.ts';
 const DEG = 180 / Math.PI;
 /** Slower than this nothing turns the car any more, m/s. */
 const CREEPS_MS = 0.3;
+/** Slower than this the angle of a car's way says nothing, m/s, as the tape has it. */
+const GOES_MS = 1;
 /** Less pressure than this brakes nothing worth a light, bar. */
 export const LIT_BAR = 2;
 /** A car whose nose points further than this from its way is lost [chosen]. */
@@ -39,10 +41,12 @@ export interface EspMoment {
 
 export type EspFate = 'kept' | 'off' | 'lost';
 
+/** The body leaned past what the model carries on from (ChassisSim.rolledOver), and the record ends there. */
+export const tipped = (r: EspResult): boolean => (r.event === 'dwell' && r.rolledOver) || (r.event === 'moose' && r.end === 'rollover');
+
 /** How a run went: as asked, past what the event allows, or with the car gone round. */
 export function fateOf(r: EspResult): EspFate {
-  const lost = ('rolledOver' in r && r.rolledOver) || r.slip * DEG > LOST_DEG;
-  if (lost) return 'lost';
+  if (tipped(r) || (r.event === 'moose' && r.end === 'spin') || r.slip * DEG > LOST_DEG) return 'lost';
   if (r.event === 'dwell') return settles(r) ? 'kept' : 'off';
   if (r.event === 'moose') return r.end === 'pass' ? 'kept' : 'off';
   return 'kept';
@@ -55,23 +59,38 @@ export class EspPlayback {
   /** What turns the car now, N·m, to the left positive: the forces along the wheels, and those across them. */
   readonly moments: YawMoments = { along: 0 as Nm, aside: 0 as Nm };
   readonly fate: EspFate;
+  /** The way the centre of mass went over the road, m: along its path, whatever that turned like. */
+  readonly wayM: number;
+  /** The furthest the nose pointed from the way the car went, °: past 90 for one that goes backwards, where the runs' own figure stops. */
+  readonly slipDeg: number;
   private readonly places: WheelPlaces;
 
   constructor(record: EspRecord, places: WheelPlaces) {
     this.record = record;
     this.places = places;
     this.fate = fateOf(record.result);
+    const { data, samples } = record;
+    const [x, y, u, v] = [stopCarAt('x'), stopCarAt('y'), stopCarAt('u'), stopCarAt('v')];
+    let [way, slip] = [0, record.result.slip as number];
+    for (let i = 0; i < samples; i++) {
+      const row = i * STOP_STRIDE;
+      if (i > 0) way += Math.hypot(data[row + x]! - data[row - STOP_STRIDE + x]!, data[row + y]! - data[row - STOP_STRIDE + y]!);
+      if (Math.hypot(data[row + u]!, data[row + v]!) > GOES_MS) slip = Math.max(slip, Math.abs(Math.atan2(data[row + v]!, data[row + u]!)));
+    }
+    this.wayM = way;
+    this.slipDeg = slip * DEG;
   }
 
   get duration(): number {
     return stopDuration(this.record);
   }
 
-  /** The way the centre of mass went, m. */
-  get wayM(): number {
+  /** How far outside the circle the car started on it ended, m; negative inside. The record starts at the origin, its nose along x. */
+  outsideM(radiusM: number): number {
     const { data, samples } = this.record;
-    const at = (samples - 1) * STOP_STRIDE;
-    return Math.hypot(data[at + stopCarAt('x')]! - data[stopCarAt('x')]!, data[at + stopCarAt('y')]! - data[stopCarAt('y')]!);
+    const [x, y] = [stopCarAt('x'), stopCarAt('y')];
+    const row = (samples - 1) * STOP_STRIDE;
+    return Math.hypot(data[row + x]!, Math.abs(data[row + y]!) - radiusM) - radiusM;
   }
 
   at(t: number): StopMoment {
@@ -87,9 +106,10 @@ export class EspPlayback {
     now.turns = m.yawRate * DEG;
     now.engineNm = mid(ENGINE);
     now.held = record.extra[a + HELD] === 1;
-    // The wheel the unit is about, or, once it has let go, the one whose pressure is still on its way down.
+    // The wheel the unit is about; before its pressure has risen, and once the unit has let go, the one whose pressure is
+    // still on its way down.
     let wheel = record.extra[a + WHEEL]!;
-    if (wheel < 0) wheel = m.pressure.reduce((most, p, w) => (p > m.pressure[most]! ? w : most), 0);
+    if (wheel < 0 || m.pressure[wheel]! < LIT_BAR * PA_PER_BAR) wheel = m.pressure.reduce((most, p, w) => (p > m.pressure[most]! ? w : most), 0);
     now.bar = m.pressure[wheel]! / PA_PER_BAR;
     now.wheel = now.bar >= LIT_BAR ? wheel : -1;
     return m;

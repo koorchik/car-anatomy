@@ -21,8 +21,8 @@ import { EspModel, turnAngle } from '../src/scene/brakes/esp-model.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
 import { ruleLimits, TIME, timePlan, roundStep, moosePlan } from '../src/ui/brakes/esp-chart.ts';
-import { EspPlayback, LIT_BAR, RULE_AT, stills, tellingMoment } from '../src/ui/brakes/esp-playback.ts';
-import { clampEsp, editEsp, ESP_EVENTS, ESP_RANGES, espFactory, espFromQuery, espQuery, espRequest, eventRoad, limitsRequest, onRoadOf, otherUnit, placesOf, sameRun, type EspSetup } from '../src/ui/brakes/esp-setup.ts';
+import { EspPlayback, fateOf, LIT_BAR, RULE_AT, stills, tellingMoment } from '../src/ui/brakes/esp-playback.ts';
+import { BEND_KMH, BEND_M, clampEsp, editEsp, ESP_EVENTS, ESP_RANGES, espFactory, espFromQuery, espQuery, espRequest, eventRoad, limitsRequest, onRoadOf, otherUnit, placesOf, sameRun, type EspSetup } from '../src/ui/brakes/esp-setup.ts';
 import { espCard, espCompare, espDiffers, espNotesHtml } from '../src/ui/brakes/esp-words.ts';
 import { aQuery, brakesB, brakesOn, pageBase, rememberedB } from '../src/ui/brakes/page-brakes.ts';
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
@@ -100,6 +100,23 @@ describe('the scene «ESP and traction»', () => {
       }
       expect(lit).toBeGreaterThan(5);
     }
+  });
+
+  it('lights a braked wheel whenever one has pressure, while the unit goes over from one to another too', () => {
+    // The wheel the unit has just turned to has none yet, and the one before is still held by some tens of bar.
+    let over = 0;
+    for (const page of PAGES) {
+      const play = playOf(page, factoryOf(page));
+      const { record } = play;
+      for (let i = 0; i < record.samples; i++) {
+        const bar = [0, 1, 2, 3].map((w) => cell(record, i, stopWheelAt('pressure', w)) / 1e5);
+        play.at(i * record.sampleS);
+        expect(play.now.wheel >= 0, `${page} ${i}`).toBe(Math.max(...bar) >= LIT_BAR);
+        const unit = beside(record, i, 'wheel');
+        if (unit >= 0 && play.now.wheel >= 0 && unit !== play.now.wheel) over++;
+      }
+    }
+    expect(over).toBeGreaterThan(0);
   });
 
   it('brakes with no foot on the pedal', () => {
@@ -234,7 +251,7 @@ describe('the runs behind it', () => {
   });
 
   it('floor the gas in the bend the scene draws', () => {
-    expect(TRACTION_BEND).toMatchObject({ radiusM: 40, speedKmh: 40 });
+    expect(TRACTION_BEND).toMatchObject({ radiusM: BEND_M, speedKmh: BEND_KMH });
     // Until the gas goes down the car keeps to the circle.
     const record = recordOf('fixed', { espEvent: 'gas', gasPlace: 'bend' });
     const i = Math.round(0.45 / record.sampleS);
@@ -361,6 +378,71 @@ describe('what the page says', () => {
       expect(html).toMatch(/Зчеплення ESP не додає/);
       expect(/Рекуперацію .* вимкнено/.test(html)).toBe(page === 'blended');
     }
+  });
+});
+
+describe('what became of the car', () => {
+  const gas = (gasPlace: EspSetup['gasPlace'], surface: EspSetup['surface']): EspSetup => setupOf('fixed', { espEvent: 'gas', gasPlace, surface });
+  const end = (play: EspPlayback, setup: EspSetup) => espCard(play, play.duration, setup, 0);
+
+  it('counts the way along the road, round a bend as well', () => {
+    const play = playOf('fixed', gas('bend', 'wet'));
+    const { record } = play;
+    let way = 0;
+    for (let i = 0; i < record.samples; i++) way += Math.hypot(cell(record, i, stopCarAt('u')), cell(record, i, stopCarAt('v'))) * record.sampleS;
+    expect(Math.abs(play.wayM / way - 1)).toBeLessThan(0.02);
+    const last = record.samples - 1;
+    expect(play.wayM).toBeGreaterThan(1.05 * Math.hypot(cell(record, last, stopCarAt('x')), cell(record, last, stopCarAt('y'))));
+  });
+
+  it('says that a car which sped up with its steering held has run wide, though it did not spin', () => {
+    const dry = playOf('fixed', gas('bend', 'dry'));
+    expect(dry.fate).toBe('kept');
+    // The circle that this speed asks for with the grip a street car has is wider than the one it began on.
+    expect(dry.outsideM(BEND_M)).toBeGreaterThan(5);
+    expect(end(dry, gas('bend', 'dry')).title).toBe('Авто винесло назовні');
+    const wet = playOf('fixed', gas('bend', 'wet'));
+    expect(wet.outsideM(BEND_M)).toBeLessThan(2);
+    expect(end(wet, gas('bend', 'wet')).title).toBe('Авто лишилося в повороті');
+  });
+
+  it('does not say that a car was too fast for a road it never got up to speed on', () => {
+    const [ice, snow] = [playOf('fixed', gas('bend', 'ice')), playOf('fixed', gas('bend', 'snow'))];
+    expect(ice.record.result).toMatchObject({ steady: false });
+    expect(snow.record.result).toMatchObject({ steady: true });
+    expect(3.6 * cell(ice.record, 0, stopCarAt('u'))).toBeLessThan(BEND_KMH / 2);
+    expect(end(ice, gas('bend', 'ice')).text).toMatch(/не набрало в повороті й 40 км\/год/);
+    expect(end(snow, gas('bend', 'snow')).text).toMatch(/зчеплення не додає/);
+  });
+
+  it('does not call two starts alike while one car goes a tenth further with its wheels held', () => {
+    const setup = gas('start', 'ice');
+    const [own, bare] = [playOf('fixed', setup), playOf('fixed', otherUnit(setup))];
+    expect(own.wayM).toBeGreaterThan(1.05 * bare.wayM);
+    expect(espCompare(own, bare, setup)).toMatch(/на 1 м більше/);
+    expect(espCompare(own, own, setup)).toMatch(/однаково/);
+  });
+
+  it('follows the nose past a right angle when the car goes backwards', () => {
+    const setup = otherUnit(gas('side', 'wet'));
+    const play = playOf('fixed', setup);
+    expect(play.slipDeg).toBeGreaterThan(120);
+    expect(play.slipDeg).toBeLessThanOrEqual(180);
+    // Under a right angle it is the run's own.
+    const bare = playOf('fixed', otherUnit(factoryOf('fixed')));
+    expect(bare.slipDeg).toBeCloseTo((180 / Math.PI) * bare.record.result.slip, 1);
+  });
+
+  it('says when the car went over, and shows no figure of a moment the run did not reach', () => {
+    const setup = otherUnit(setupOf('fixed', { surface: 'dry', dwellKmh: 120, steerDeg: 16 }));
+    const play = playOf('fixed', setup);
+    expect(play.record.result).toMatchObject({ rolledOver: true });
+    expect(play.duration).toBeLessThan(RULE_AT[1].t);
+    expect(end(play, setup)).toMatchObject({ tone: 'bad', title: 'Авто перекинулося' });
+    expect(ruleLimits(play).map((l) => l.t)).toEqual([RULE_AT[0].t]);
+    const { track } = recordOf('fixed', { espEvent: 'moose' }).result as Extract<EspRecord['result'], { event: 'moose' }>;
+    for (const [over, fate] of [['rollover', 'lost'], ['spin', 'lost'], ['cone', 'off'], ['pass', 'kept']] as const)
+      expect(fateOf({ event: 'moose', end: over, failX: 20 as never, track, slip: 0.1 as never })).toBe(fate);
   });
 });
 

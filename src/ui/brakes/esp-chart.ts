@@ -70,7 +70,9 @@ export function ruleLimits(play: EspPlayback): Array<{ t: number; limit: number;
   if (r.event !== 'dwell') return [];
   // The second peak is to the right.
   const peak = -r.peak * (180 / Math.PI);
-  return RULE_AT.map(({ t: at, share }, i) => {
+  return RULE_AT.flatMap(({ t: at, share }, i) => {
+    // A run that ended before was never looked at then.
+    if (at > play.duration) return [];
     const left = i === 0 ? r.first : r.second;
     return { t: at, share, limit: share * peak, turns: left * peak, within: Math.abs(left) <= share };
   });

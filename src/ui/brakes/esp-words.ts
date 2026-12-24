@@ -10,11 +10,10 @@ import type { BrakePageId } from '../../data/brake-links.ts';
 import { t } from '../../i18n/t.ts';
 import { DRIVE_OVERLAY, ESP_COLOUR, SPLIT_TRACE } from '../../scene/palette.ts';
 import type { StatusCardContent } from '../../shell/section.ts';
-import { OFF_DEG_S, type EspPlayback } from './esp-playback.ts';
-import type { EspEvent, EspSetup } from './esp-setup.ts';
+import { OFF_DEG_S, tipped, type EspPlayback } from './esp-playback.ts';
+import { BEND_KMH, BEND_M, type EspEvent, type EspSetup } from './esp-setup.ts';
 import { num } from './words.ts';
 
-const DEG = 180 / Math.PI;
 /** A wheel this much faster than the road plainly spins, km/h. */
 const SPINS_KMH = 5;
 
@@ -48,22 +47,34 @@ export function espCard(play: EspPlayback, at: number, setup: EspSetup, spinKmh:
   return card('info', t('Авто слухається керма'), Math.abs(wanted) < 1 ? '' : t('Воно повертає майже так, як просить кермо.'));
 }
 
-const spun = (slip: number): string => t('Ніс відвернувся від напрямку руху на {n}°.', { n: num(slip * DEG) });
+const spun = ({ slipDeg }: EspPlayback): string => t('Ніс відвернувся від напрямку руху на {n}°.', { n: num(slipDeg) });
+/** Further than this outside its circle a car has left the lane of the bend, m. */
+const WIDE_M = 2;
+/** Two ways alike, as a share of the longer. */
+const SAME_WAY = 0.03;
+
+/** Why traction control did not keep the car in the bend. */
+const whyLost = (steady: boolean): string =>
+  steady ? t('Протибуксувальна зчеплення не додає, а на поворот і газ разом його тут не вистачило.') : t('На цій дорозі воно не набрало в повороті й {v} км/год: його знесло з дуги ще до газу.', { v: num(BEND_KMH) });
 
 function endCard(play: EspPlayback, setup: EspSetup): StatusCardContent {
   const { result: r } = play.record;
   const { fate } = play;
+  if (tipped(r)) return card('bad', t('Авто перекинулося'), spun(play), t('Кузов нахилився більш як на 20°, а далі модель авто не веде.'));
   if (r.event === 'gas') {
+    const bend = setup.gasPlace === 'bend';
     const went = t('За {s} с воно проїхало {m} м і набрало {v} км/год.', { s: num(play.duration, 1), m: num(play.wayM), v: num(3.6 * r.speed) });
-    if (fate === 'lost') return card('bad', t('Авто закрутило'), spun(r.slip), setup.gasPlace === 'bend' && setup.brakes.esp ? t('Для цієї дороги воно вже їхало зашвидко, а протибуксувальна зчеплення не додає.') : '');
-    return card('info', setup.gasPlace === 'bend' ? t('Авто лишилося в повороті') : t('Авто рушило'), went);
+    if (fate === 'lost') return card('bad', t('Авто закрутило'), spun(play), bend && (setup.brakes.esp || !r.steady) ? whyLost(r.steady) : '');
+    const wide = bend ? play.outsideM(BEND_M) : 0;
+    if (wide > WIDE_M) return card('warn', t('Авто винесло назовні'), t('Його не закрутило, але воно розігналося до {v} км/год, а кермо стояло на місці. Тож воно вже за {m} м від своєї дуги.', { v: num(3.6 * r.speed), m: num(wide) }));
+    return card('info', bend ? t('Авто лишилося в повороті') : t('Авто рушило'), went);
   }
   if (r.event === 'moose') {
-    if (fate === 'kept') return card('info', t('Авто пройшло між конусами'), t('Найбільший кут ковзання {n}°.', { n: num(r.slip * DEG) }));
+    if (fate === 'kept') return card('info', t('Авто пройшло між конусами'), t('Найбільший кут ковзання {n}°.', { n: num(play.slipDeg) }));
     const where = Number.isFinite(r.failX) ? t('Це сталося за {n} м від входу.', { n: num(Math.max(0, r.failX)) }) : '';
-    return fate === 'lost' ? card('bad', t('Авто закрутило'), spun(r.slip), where) : card('bad', t('Авто збило конус'), where);
+    return fate === 'lost' ? card('bad', t('Авто закрутило'), spun(play), where) : card('bad', t('Авто збило конус'), where);
   }
-  if (fate === 'lost') return card('bad', t('Авто закрутило'), spun(r.slip));
+  if (fate === 'lost') return card('bad', t('Авто закрутило'), spun(play));
   const left = t('Через секунду після керма лишилося {n} % повороту, а правило дозволяє {limit} %.', { n: num(100 * Math.abs(r.first)), limit: num(100 * DWELL_LIMITS.first) });
   return fate === 'kept' ? card('info', t('Авто перестало повертати разом із кермом'), left) : card('bad', t('Авто повертає далі, хоч кермо вже прямо'), left);
 }
@@ -72,10 +83,14 @@ function endCard(play: EspPlayback, setup: EspSetup): StatusCardContent {
 export function espCompare(now: EspPlayback, other: EspPlayback, setup: EspSetup): string {
   const [a, b] = [now.fate === 'kept', other.fate === 'kept'];
   if (setup.espEvent === 'gas') {
-    if (a !== b) return a ? t('Авто зараз лишилося на своїй дорозі, а A закрутило.') : t('A лишилося на своїй дорозі, а авто зараз закрутило.');
-    if (!a) return t('Обидва авто закрутило: для цієї дороги вони вже їхали зашвидко.');
+    if (a !== b) return a ? t('A закрутило, а авто зараз ні.') : t('Авто зараз закрутило, а A ні.');
+    if (!a) {
+      const r = now.record.result;
+      if (setup.gasPlace !== 'bend') return t('Обидва авто закрутило.');
+      return r.event === 'gas' && !r.steady ? t('Обидва авто закрутило: на такій дорозі вони не набрали в повороті й {v} км/год.', { v: num(BEND_KMH) }) : t('Обидва авто закрутило: на поворот і газ разом зчеплення тут не вистачило.');
+    }
     const by = now.wayM - other.wayM;
-    if (Math.abs(by) < 1) return t('Обидва авто проїхали майже однаково: колесам тут не треба допомоги.');
+    if (Math.abs(by) < SAME_WAY * Math.max(now.wayM, other.wayM)) return t('Обидва авто проїхали майже однаково.');
     return by > 0 ? t('За той самий час авто зараз проїхало на {n} м більше, ніж A.', { n: num(by) }) : t('За той самий час авто зараз проїхало на {n} м менше, ніж A.', { n: num(-by) });
   }
   if (setup.espEvent === 'moose') {
@@ -83,7 +98,7 @@ export function espCompare(now: EspPlayback, other: EspPlayback, setup: EspSetup
     return a ? t('Авто зараз проходить між конусами, а A ні.') : t('A проходить між конусами, а авто зараз ні.');
   }
   if (a === b) return a ? t('Обидва авто лишилися керованими. Спробуйте більший поворот керма або слизькішу дорогу.') : t('Не втрималося жодне авто.');
-  return a ? t('Авто зараз лишилося керованим, а A крутить далі.') : t('A лишилося керованим, а авто зараз крутить далі.');
+  return a ? t('Авто зараз лишилося керованим, а A ні.') : t('A лишилося керованим, а авто зараз ні.');
 }
 
 /** How the car of A differs from the panel now. */

@@ -44,6 +44,10 @@ export const ESP_RANGES: Readonly<Record<EspNumber, { min: number; max: number; 
 /** On the wet road the scene opens on, a moose this page's car passes with the unit and does not without (tests/brakes-esp-scene.test.ts). */
 const MOOSE_KMH: Readonly<Partial<Record<BrakePageId, number>>> = { fixed: 54, blended: 44 };
 
+/** The bend the gas is floored in, m of its radius, and the speed the car comes to it at, km/h (TRACTION_BEND, src/data/brake-traction.ts). */
+export const BEND_M = 40;
+export const BEND_KMH = 40;
+
 /** A car with motors has a straight start alone (brake-esp-scene.ts). */
 export const placesOf = (car: string): readonly GasPlace[] => (startsOnMotors(car) ? ['start'] : GAS_PLACES);
 
