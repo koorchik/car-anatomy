@@ -16,9 +16,10 @@
 // Ride: each axle as a linear quarter car about rest (evaluate.ts): the heave rate of its wheel from the springs
 // through their motion ratios (a beam's cross terms included), the damper through its heave motion ratio, the tyre
 // fitted to the corner's static load. Handling: the linear roll model gives the wheel loads and each axle's roll; the
-// Magic Formula tyre of the car turns them into slip angles. Braking: an ideal ABS holds both axles at their peaks, with
-// the road load of the car on top; the brake balance says which axle gets there first. Each figure says what it leaves
-// out where it is defined.
+// Magic Formula tyre of the car turns them into slip angles; the limit is the free car's skidpad solved as a steady turn
+// (steady-limit.ts). Braking: the foot comes down over the ramp of every stop on the site, and an ABS holds of both
+// axles' peaks what the brakes section's does, with the road load of the car on top; the brake balance says which axle
+// gets there first. Each figure says what it leaves out where it is defined.
 
 import type { AnyAxleLinkage, AxleSpec, ChassisSpec, DamperKind, SolidAxleLinkage, SwayBarSpec, TwistBeamLinkage } from './spec.ts';
 import { buildChassis, type Chassis } from './chassis.ts';
@@ -30,6 +31,10 @@ import { SolidAxle, newSolidSample } from './solid-kinematics.ts';
 import { rollModel, type RollModel } from './statics.ts';
 import { COMPLIANCE_ILLUSTRATIVE } from './free-car.ts';
 import { ALL_TURN_TERMS, linearSlope, understeerAngle, type TurnCar, type TurnTerms } from './steady-turn.ts';
+import { peaksLimit } from './limit-breakdown.ts';
+import { steadyLimit, type SteadyLimit } from './steady-limit.ts';
+import { SKIDPAD_RADIUS_M, SKIDPAD_RAMP_G_PER_S } from './skidpad.ts';
+import { ANTI_LOCK_HOLDS, BRAKE_ASKED_G, BRAKE_RAMP_S } from './braking-peak.ts';
 import { antiGeometry, type AntiGeometry } from './anti.ts';
 import { chassisTyres } from './chassis-tyres.ts';
 import { G, gasSpringRate, levelGasSpring, springForce } from './forces.ts';
@@ -39,7 +44,7 @@ import {
   type QuarterLinear, type QuarterMode, type RoughRoadEstimate,
 } from './evaluate.ts';
 import { comfortBands, type ComfortBand } from './comfort.ts';
-import { camberThrustN, inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { inclinationOf, longitudinalPeakN, mfForces, newMfForces, tyreAt, type Tyre } from '../vehicle/tyre.ts';
 import { patchLengthM } from '../vehicle/patch-length.ts';
 import { roadLoadN } from '../vehicle/road-load.ts';
 
@@ -52,6 +57,14 @@ export const LITE_WINDOW_M = 0.005;
 const TURN_LEVEL_G = 0.6;
 /** Where the camber of the outer wheel to the road is read (plan: 0.8 g). @source suspension/evaluate-chassis */
 const OUTER_CAMBER_AT = 0.8 * G;
+/** Grid step of the corner tables the skidpad limit is solved on, m: a tenth of the full grid's solves, and a cubic
+ *  between nodes this far apart keeps the limit within 0.2 % of the full grid's. @source suspension/numerics */
+const LIMIT_STEP_M = 0.02;
+/** How fast the speed still rises at the skidpad limit, as g of lateral acceleration per second: half the skidpad's own
+ *  ramp. An estimate: the pull of the whole ramp ends the turn of a car whose inner driven wheel gives out first up to
+ *  6 % below the free car, which is carried on by the second that wheel takes to spin up, and no ramp at all ends every
+ *  car's 1–7 % above it. @source suspension/limit-speeding */
+export const LIMIT_SPEEDING_G_PER_S = SKIDPAD_RAMP_G_PER_S / 2;
 /** Highest lateral or braking acceleration the searches look up to, m/s². */
 const MAX_ACC = 3 * G;
 /** Largest inclination the tyre is asked about, rad: past it a linear roll model on a very soft car would hand the
@@ -153,18 +166,19 @@ export interface ChassisPerformance {
   understeerPerG: number;
   readonly understeerTerms: UndersteerTerms;
   criticalSpeedMs: number;
-  /** Steady skidpad limit, m/s², and the axle that saturates first (0 front, 1 rear). The tyres' peaks at the turn's
-   *  loads, as the lap has it, less what their lean to the road costs, which the lap leaves out. Nothing pulls the car
-   *  against its tyres' drag, which costs the free car some 15 %. */
+  /** Skidpad limit, m/s²: the free car's, solved as a steady turn (steady-limit.ts); the axle that has less left (0
+   *  front, 1 rear) and what ended the turn. */
   skidpadAcc: number;
   limitAxle: 0 | 1;
+  limitEnds: SteadyLimit['ends'];
   /** Lateral acceleration at which the car would tip, m/s²: half the mean track over the centre of mass height, less
    *  the body's sideways shift in roll. */
   rolloverAcc: number;
   /** Lateral acceleration at which an inner wheel would leave the road by the linear transfer, m/s². */
   liftOffAcc: number;
-  /** Braking from 100 km/h with an ideal ABS, both axles at their peaks: distance, m, the tyres' share of the
-   *  deceleration, m/s², and whether the rear wheels would leave the road first. */
+  /** Braking from 100 km/h with ABS, from the pedal's first touch: distance, m, what the tyres hold of the car once the
+   *  brakes are on, m/s², and whether the rear wheels would leave the road first. Every car is given an ABS here, one
+   *  that never had it too, and its brakes and their heat are no part of a chassis: the brakes section stops it on its own. */
   brakingM: number;
   brakingAcc: number;
   rearLift: boolean;
@@ -239,6 +253,8 @@ function kinematicKey(axle: AxleSpec<AnyAxleLinkage>, bar: SwayBarSpec | null): 
 const SOLVES_KEPT = 24;
 
 const liteAxles = new Map<string, ChassisAxle>();
+const limitAxles = new Map<string, ChassisAxle>();
+const limits = new Map<string, SteadyLimit>();
 const probes = new Map<string, AxleProbe>();
 const quarters = new Map<string, QuarterRide>();
 
@@ -526,6 +542,29 @@ function chassisFor(spec: ChassisSpec, keys: readonly string[], full: boolean): 
   });
 }
 
+/** What decides the skidpad limit: not the dampers, which a steady turn does not move, nor the split of the brakes. */
+const limitKey = (spec: ChassisSpec, keys: readonly string[]): string =>
+  JSON.stringify([keys, [spec.front, spec.rear].map(({ axle: { spring } }) => spring), spec.body, spec.tyre, { ...spec.longitudinal, brakeFront: 0 }]);
+
+/** The chassis the skidpad limit is solved on: corners with their whole travel on a coarse grid, since a wheel at the
+ *  limit is centimetres from rest; beams, whose tables run straight that far, as `chassisFor` has them. */
+function limitChassis(spec: ChassisSpec, keys: readonly string[]): Chassis {
+  return buildChassis(spec, {
+    axle: (axle, bar) =>
+      remember(limitAxles, keys[axle === spec.front.axle ? 0 : 1], () => {
+        const kind = axle.linkage.kind;
+        if (kind !== 'twist-beam' && kind !== 'solid') {
+          try {
+            return new ChassisAxle(axle, bar, { stepM: LIMIT_STEP_M });
+          } catch {
+            // A corner that cannot reach its stops: its tables about rest, as everywhere else in the estimate.
+          }
+        }
+        return remember(liteAxles, keys[axle === spec.front.axle ? 0 : 1], () => new ChassisAxle(axle, bar, { windowM: LITE_WINDOW_M }));
+      }),
+  });
+}
+
 /** A parabola through (0, f0), (A, f1), (2A, f2), at a. */
 const parabola = (f0: number, f1: number, f2: number, A: number, a: number): number =>
   f0 + (a * (-3 * f0 + 4 * f1 - f2)) / (2 * A) + (a * a * (f0 - 2 * f1 + f2)) / (2 * A * A);
@@ -621,34 +660,12 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const L = c.wheelbaseM;
   const criticalSpeedMs = understeerPerG < 0 ? Math.sqrt((-L * G) / understeerPerG) : Infinity;
 
-  // Skidpad: the highest lateral acceleration both axles can hold at their loads and cambers: D_y with the camber thrust,
-  // which takes from a tyre that leans out of the turn and gives to one that leans in.
-  const holds = (a: number): -1 | 0 | 1 => {
-    for (const k of [0, 1] as const) {
-      const [fzL, fzR] = loads(k, a, true);
-      const [gL, gR] = inclinations(k, a, true);
-      const { set } = tyres[k];
-      const peak = lateralPeakN(set, fzL, gL) + camberThrustN(set, fzL, gL) + lateralPeakN(set, fzR, gR) + camberThrustN(set, fzR, gR);
-      if (m * a * share[k] > peak) return k;
-    }
-    return -1;
-  };
-  let lo = 0;
-  let hi = MAX_ACC;
-  let limitAxle: 0 | 1 = 0;
-  if (holds(hi) === -1) lo = hi;
-  else {
-    for (let i = 0; i < 40; i++) {
-      const mid = (lo + hi) / 2;
-      const k = holds(mid);
-      if (k === -1) lo = mid;
-      else {
-        hi = mid;
-        limitAxle = k;
-      }
-    }
-  }
-  const skidpadAcc = lo;
+  // Skidpad: the steady turn of the free car (steady-limit.ts) on the tables that reach as far as its travels do.
+  const solveLimit = (chassis: Chassis): SteadyLimit =>
+    steadyLimit(chassis, { radiusM: SKIDPAD_RADIUS_M, tyres, compliance: COMPLIANCE_ILLUSTRATIVE, speedingGPerS: LIMIT_SPEEDING_G_PER_S, levelled });
+  const solved = full ? solveLimit(c) : remember(limits, limitKey(spec, keys), () => solveLimit(limitChassis(spec, keys)));
+  // A few random designs in a thousand are so odd that no turn is found from rest: its tyres' peaks then, a little high.
+  const limit = solved.ay > 0 ? solved : { ...solved, ay: peaksLimit(c, tyres), ends: 'grip' as const };
 
   // Rollover: m·a·h = m·g·(t/2 − e), with the sprung centre of mass moved sideways by h′·φ in roll.
   const tMean = (c.tracks[0] + c.tracks[1]) / 2;
@@ -656,9 +673,9 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const rolloverAcc = (G * tMean) / 2 / (c.cgHeightM + G * shift);
   const liftOffAcc = Math.min(...[0, 1].map((k) => (roll.transferPerAy[k].total > 0 ? staticN[k] / roll.transferPerAy[k].total : Infinity)));
 
-  // Braking with an ideal ABS: each axle's valves hold its wheels at their peak while the pedal pressure keeps rising for
-  // the other, so both axles end at their peaks whatever the brake balance β. β only decides which axle reaches its
-  // peak first (and where a car without ABS would lock it).
+  // Braking with ABS: each axle's valves hold its wheels near their peak while the pedal pressure keeps rising for the
+  // other, so both axles end there whatever the brake balance β. β only decides which axle reaches its peak first (and
+  // where a car without ABS would lock it).
   const h = c.cgHeightM;
   const beta = spec.longitudinal.brakeFront;
   const axleLoad = (a: number): [number, number] => [m * G * c.frontShare + (m * a * h) / L, m * G * (1 - c.frontShare) - (m * a * h) / L];
@@ -676,7 +693,7 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
     }
     return [lo, hi];
   };
-  const [brakingAcc, brakingStop] = search((a) => {
+  const [peakAcc, brakingStop] = search((a) => {
     if (axleLoad(a)[1] < 0) return false;
     const [pf, pr] = peaks(a);
     return m * a <= pf + pr;
@@ -690,15 +707,21 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
   const [pfLock] = peaks(lockStop);
   const firstLock: 0 | 1 = beta * m * lockStop > pfLock ? 0 : 1;
   const rl = spec.longitudinal.roadLoad;
-  // s = ∫ v dv / (a + R(v)/m), Simpson on 40 intervals.
+  // From the pedal's first touch the brakes ask for more evenly, until the ABS has all it holds of the tyres. The car has
+  // hardly slowed by then, so this costs metres that the way at the held deceleration leaves out.
+  const brakingAcc = ANTI_LOCK_HOLDS * peakAcc;
+  const jerk = (BRAKE_ASKED_G * G) / BRAKE_RAMP_S;
+  const rampS = brakingAcc / jerk;
+  const heldMs = BRAKING_FROM_MS - (jerk * rampS * rampS) / 2;
+  // The rest: s = ∫ v dv / (a + R(v)/m), Simpson on 40 intervals.
   const steps = 40;
   let brakingM = 0;
   for (let i = 0; i <= steps; i++) {
-    const v = (BRAKING_FROM_MS * i) / steps;
+    const v = (heldMs * i) / steps;
     const w = i === 0 || i === steps ? 1 : i % 2 === 1 ? 4 : 2;
     brakingM += (w * v) / (brakingAcc + roadLoadN(rl, v, 0) / m);
   }
-  brakingM *= BRAKING_FROM_MS / steps / 3;
+  brakingM = (brakingM * heldMs) / steps / 3 + BRAKING_FROM_MS * rampS - (jerk * rampS ** 3) / 6;
 
   // Ride of each axle and the pitch in braking.
   const lins = [axleLinear(c, 0), axleLinear(c, 1)];
@@ -801,8 +824,9 @@ export function evaluateChassis(spec: ChassisSpec, options: EvaluateChassisOptio
       return (parts ??= understeerTerms());
     },
     criticalSpeedMs,
-    skidpadAcc,
-    limitAxle,
+    skidpadAcc: limit.ay,
+    limitAxle: limit.axle,
+    limitEnds: limit.ends,
     rolloverAcc,
     liftOffAcc,
     brakingM,

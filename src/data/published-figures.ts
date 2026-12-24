@@ -16,8 +16,8 @@ export type ReasonId =
   | 'careful-start' | 'careful-start-shifts'
   // The stop: what the tyres hold, or a test that gives the mean of stops one after another.
   | 'tyre-grip' | 'repeated-stops'
-  // The same stop in the two models that do not run the brakes' own (stopIn): the live drive and the car builder.
-  | 'careful-stop' | 'ideal-stop'
+  // The same stop in the live drive (stopInDrive).
+  | 'careful-stop'
   // The top speed: where the road load comes from (roadLoadRule), or the maker's limiter.
   | 'load-epa' | 'load-fitted' | 'load-brochure' | 'speed-limiter'
   /** They agree: nothing to explain. */
@@ -75,15 +75,14 @@ function publishedStops(car: CarBody): PublishedFigure[] {
 }
 
 /**
- * The site stops a car in three models, and they give three ways: the brakes' own (site-figures.ts), the live drive, whose
- * driver keeps to 0.95 of the grip the tyres launch with (vehicle/launch-driver.ts), and the car builder's estimate with
- * every tyre at its peak from the first instant (suspension/evaluate-chassis.ts). The reason names the one shown, so a
- * visitor who meets two of them knows why they differ.
+ * The site stops a car in three models. Two agree within some per cent and share their reasons: the brakes' own run
+ * (site-figures.ts) and the car builder's estimate (suspension/evaluate-chassis.ts). The third is the live drive, whose
+ * driver keeps to 0.95 of the grip the tyres launch with (vehicle/launch-driver.ts): its reason names that driver.
  */
-export const stopIn = (model: 'drive' | 'builder', p: PublishedFigure): PublishedFigure => ({ ...p, reason: model === 'drive' ? 'careful-stop' : 'ideal-stop' });
+export const stopInDrive = (p: PublishedFigure): PublishedFigure => ({ ...p, reason: 'careful-stop' });
 
 /** Said even where the two figures agree: it is what makes them agree, or what the figure is. */
-const ALWAYS: ReadonlySet<ReasonId> = new Set(['load-fitted', 'ideal-stop']);
+const ALWAYS: ReadonlySet<ReasonId> = new Set(['load-fitted']);
 
 /** The reason to show beside a model's figure: none needed where it lies in the published range or next to it. */
 export function reasonOf(p: PublishedFigure, model: number): ReasonId {

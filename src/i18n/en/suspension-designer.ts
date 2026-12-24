@@ -48,8 +48,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'спереду': 'at the front',
   'ззаду': 'at the rear',
   'Перекинеться раніше, ніж зісковзне': 'Rolls over before it slides',
-  'Шини тримають до {grip} g, а авто перекидається вже на {roll} g: центр мас надто високо для такої колії.':
-    'The tires hold up to {grip} g, but the car tips over at {roll} g: the center of mass is too high for this track width.',
+  'Авто перекидається вже на {roll} g, хоча шини тримали б і далі: центр мас надто високо для такої колії.':
+    'The car rolls over at {roll} g already, though the tires would hold on: the center of mass is too high for this track width.',
   'Опусти центр мас або розшир колію.': 'Lower the center of mass or widen the track.',
   'Авто нестійке на швидкості': 'Unstable at speed',
   'Задня вісь ковзає раніше за передню: надмірна поворотність {us}°/g. Понад {v} км/год авто саме йде в занос від найменшого збурення.':
@@ -153,7 +153,7 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'Частка перенесення спереду': 'Front share of the load transfer',
   'Недостатня поворотність': 'Understeer',
   'Межа на скідпеді': 'Skidpad limit',
-  'Гальмівний шлях 100–0, ідеальна ABS': 'Braking distance 100–0, ideal ABS',
+  'Гальмівний шлях 100–0 з ABS': 'Braking distance 100–0 with ABS',
   'Межа гальмування без ABS': 'Braking limit without ABS',
   'Тангаж на гальмах': 'Pitch under braking',
   'Поріг перекидання': 'Rollover threshold',
@@ -526,8 +526,8 @@ export const SUSPENSION_DESIGNER_EN: Record<string, string> = {
   'ліве заднє': 'rear left',
   'праве заднє': 'rear right',
   'кН': 'kN',
-  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межу на скідпеді пораховано без опору шин у повороті, тож у сцені «Поворот на швидкості» те саме авто тримає здебільшого на 10–20 % менше. Гальмівний шлях — для ідеального ABS, розвалу коліс він не враховує. Обидві цифри — для порівняння дизайнів: з тестами журналів вони розходяться до 25 %, а напівсліки гальмують тут помітно коротше за справжні.':
-    'Understeer is an estimate: the suspension and steering compliance is illustrative and the same for all cars, and the tire compound is the same on both axles. The skidpad limit leaves out the drag of the tires in the turn, so in the “Cornering at speed” scene the same car mostly holds 10–20% less. The stopping distance is for an ideal ABS and leaves out the camber of the wheels. Both figures are for comparing designs: they differ from magazine tests by up to 25%, while semi-slicks stop noticeably shorter here than real ones do.',
+  'Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межа на скідпеді — та сама, що в сцені «Поворот на швидкості»: коло 300 футів, шини тягнуть авто проти власного опору. Гальмівний шлях рахується від першого дотику до педалі, а ABS тримає 96 % того, що мають шини. З тестами журналів обидві цифри розходяться здебільшого до 10 %: там шини свої, а тут одна типова на весь клас.':
+    'Understeer is an estimate: the suspension and steering compliance is illustrative and the same for all cars, and the tire compound is the same on both axles. The skidpad limit is the one of the “Cornering at speed” scene: a 300 ft circle, with the tires pulling the car against their own drag. The stopping distance counts from the first touch of the pedal, and the ABS holds 96% of what the tires have. Both figures mostly differ from magazine tests by up to 10%: the tests ran on tires of their own, and here one typical tire stands for the whole class.',
   'Шини й розподіл ваги': 'Tires and weight split',
   'Перенесення ваги': 'Weight transfer',
   'Розвал на крені': 'Camber in roll',
