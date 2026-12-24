@@ -156,8 +156,8 @@ function vectoringSpecs(cd: CarDrive | AwdDrive): VectoringAxleSpec[] {
 }
 
 /**
- * The car standing in neutral with the clutch up, as plain data for createLoad on either thread. It takes the drive of
- * any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has. Behind
+ * The car standing in neutral with the clutch up, as plain data that either thread builds a VehicleLoad from. It takes
+ * the drive of any driveline (drivelineDrive), with one driven axle or both, and gives it the brakes' control its record has. Behind
  * both the propshaft whose torque reacts on the body is the rear axle's, and the car starts in the high range with its
  * centre open, a part-time one as its record says. An axle with a clutch for each wheel brings its control (control/vectoring.ts).
  */
