@@ -3,7 +3,7 @@
 // give the controllers the same senses, and nothing a real unit would not have.
 
 import { G } from '../../vehicle/constants.ts';
-import { peakSlip } from '../../suspension/brake-turn.ts';
+import { peakSlip } from '../../suspension/braking-peak.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { longitudinalPeakN, sigmaKappa } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';

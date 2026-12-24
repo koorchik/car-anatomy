@@ -651,8 +651,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'swing-axle/chevrolet-corvair': {
     sources: [
-      'https://web.archive.org/web/2023id_/https://www.corvair.org/chapters/corvanatics/files/documents/manuals/shop61/1-Gen_info-61.pdf',
       'https://web.archive.org/web/2023id_/https://www.corvair.org/chapters/corvanatics/files/documents/manuals/shop61/12-specs-61.pdf',
+      'https://web.archive.org/web/2023id_/https://www.corvair.org/chapters/corvanatics/files/documents/manuals/shop61/1-Gen_info-61.pdf',
       'https://web.archive.org/web/2023id_/https://rosap.ntl.bts.gov/view/dot/92396/dot_92396_DS1.pdf',
     ],
     secondary: [
@@ -695,8 +695,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
   'swing-axle/vw-beetle': {
     sources: [
       'https://www.thesamba.com/vw/archives/manuals/63bugowners/63bugowners.pdf',
-      'https://historicdb.fia.com/sites/default/files/car_attachment/1601065801/homologation_form_number_5189_group_1.pdf',
       'https://historicdb.fia.com/sites/default/files/car_attachment/1601083801/homologation_form_number_1269_group_t.pdf',
+      'https://historicdb.fia.com/sites/default/files/car_attachment/1601065801/homologation_form_number_5189_group_1.pdf',
       'https://www.lfs.net/attachment/44487',
     ],
     secondary: [

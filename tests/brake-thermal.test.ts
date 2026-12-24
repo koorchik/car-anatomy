@@ -10,7 +10,7 @@ import { DISC_LIMITS, DUCT_FACTOR, forcedConvection, heatBody, HeatedBrake, type
 import { Celsius, Kg, M, M3, Ms, N, Pa, RadS, S, W } from '../src/brakes/units.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
-import { BRAKE_RAMP_S } from '../src/suspension/brake-turn.ts';
+import { BRAKE_RAMP_S } from '../src/suspension/braking-peak.ts';
 import { FL } from '../src/vehicle/wheel-bus.ts';
 import { importsOf } from './import-graph.ts';
 
