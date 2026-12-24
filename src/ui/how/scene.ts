@@ -60,10 +60,10 @@ const SLOW_SHARE = 0.015;
 const raised = (step: HowStep): boolean => isLive(step.id) || !step.system;
 
 /** The Drive's side of the lift with the engine's torque map, which needs its own dictionary: fetched after the car. */
-const loadDrive = () => withDictionaries(['presets'], () => import('../car/lift-drive.ts'));
+const loadDrive = () => withDictionaries(['presets', 'engine-records', 'gearbox-records'], () => import('../car/lift-drive.ts'));
 
 /** The computed fire of the first two steps: the cylinder's page has its words, and the air of the engine is the designer's. */
-const loadFire = () => withDictionaries(['engines', 'presets', 'cylinder'], () => import('./fire.ts'));
+const loadFire = () => withDictionaries(['engines', 'presets', 'cylinder', 'engine-records'], () => import('./fire.ts'));
 
 /** The first two steps look into one cylinder. */
 const looksInside = (id: HowStepId): boolean => id === 'fuel' || id === 'piston';

@@ -16,8 +16,7 @@
 // gives back 3.581 and 0.570.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
-import { GEARBOX_CVT_ARTICLE_EN, GEARBOX_CVT_EN } from '../../i18n/en/gearbox-cvt.ts';
-import { locale } from '../../i18n/locale.ts';
+import { recordText } from '../../i18n/english.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { forwardClutch } from '../../drivetrain/layouts/cvt.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
@@ -100,4 +99,4 @@ export const CVT_PAGE_CAR = 'subaru-forester-sj';
 
 export const CVT: GearboxPage = { id: 'cvt', base: TR580_FORESTER, variants: [], article: ARTICLE };
 
-if (locale === 'en') applyGearboxEnglish(CVT, GEARBOX_CVT_EN, GEARBOX_CVT_ARTICLE_EN);
+applyGearboxEnglish(CVT, recordText('gearbox-records'));

@@ -371,7 +371,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   private fetchSound(): Promise<void> {
-    this.soundComing ??= withDictionaries(['engines', 'presets', 'systems'], () => import('./attack-sound.ts')).then(
+    this.soundComing ??= withDictionaries(['engines', 'presets', 'systems', 'engine-records'], () => import('./attack-sound.ts')).then(
       ({ AttackSound: Made }) => void (this.sound = new Made(this.ctx.audio, ATTACK_CAR.engine)),
       (error: unknown) => {
         // The network may bring it the next time.

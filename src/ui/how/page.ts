@@ -58,9 +58,9 @@ const SWIPE_PX = 50;
 /** The 3D and what the panel says about the numbers, each after its English: the cards of the car's parts come with it. */
 const loadScene = () =>
   Promise.all([
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./scene.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./about.ts')),
-    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension'], () => import('./figures.ts')),
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./scene.ts')),
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./about.ts')),
+    withDictionaries(['how', 'car', 'engines', 'gearbox-parts', 'suspension', 'engine-records', 'gearbox-records'], () => import('./figures.ts')),
   ]);
 
 /** The steps whose part a closed engine or gearbox hides. */
@@ -69,7 +69,7 @@ const INSIDE: ReadonlySet<HowStepId> = new Set(['fuel', 'piston', 'crank', 'clut
 /** Steps 7 to 9 on the road: the car builder's evaluation comes with it, and so do its words. */
 const loadRoad = () =>
   withDictionaries(
-    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
+    ['car', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains', 'engine-records', 'gearbox-records'],
     () => import('./road.ts'),
   );
 

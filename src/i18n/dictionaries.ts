@@ -4,7 +4,7 @@
 // tests/i18n.test.ts reads this list and checks, for every file the site loads, that the dictionaries registered
 // before it can run hold all of its text.
 
-import { registerDictionary, type Dictionary } from './english.ts';
+import { registerDictionary, registerRecordText, type Dictionary, type RecordTexts } from './english.ts';
 import { locale } from './locale.ts';
 
 export interface DictionaryModule {
@@ -135,17 +135,41 @@ export const DICTIONARIES = {
   'tyres-attack': { module: 'src/i18n/en/tyres-attack.ts', load: () => import('./en/tyres-attack.ts').then((m) => m.TYRES_ATTACK_EN) },
 } satisfies Record<string, DictionaryModule>;
 
+/**
+ * The English of the engine and gearbox records (src/data/engines.ts, src/data/gearboxes/), which keep their Ukrainian
+ * as plain data: whole articles by a record's id, not t()'s pairs. A chunk that imports the records names their text
+ * beside its dictionaries, and the data module swaps it in as it loads (recordText), before anything reads a record.
+ */
+export const RECORD_TEXTS: { [K in keyof RecordTexts]: { module: string; load(): Promise<RecordTexts[K]> } } = {
+  'engine-records': { module: 'src/i18n/en/engine-records.ts', load: () => import('./en/engine-records.ts').then((m) => m.ENGINE_RECORDS_EN) },
+  'gearbox-records': { module: 'src/i18n/en/gearbox-records.ts', load: () => import('./en/gearbox-records.ts').then((m) => m.GEARBOX_RECORDS_EN) },
+};
+
 export type DictionaryName = keyof typeof DICTIONARIES;
+export type RecordTextName = keyof RecordTexts;
+
+const isRecordText = (name: DictionaryName | RecordTextName): name is RecordTextName => name in RECORD_TEXTS;
+
+async function fetchRecordText<K extends RecordTextName>(name: K): Promise<() => void> {
+  const text = await RECORD_TEXTS[name].load();
+  return () => registerRecordText(name, text);
+}
 
 /**
  * Loads a chunk after its dictionaries. Name every dictionary the chunk's code needs, those of the section around it
  * included: the loader may start the chunk alongside its section. `load` must be `() => import('…')` written out, so
  * that the test of the dictionaries can follow it.
  */
-export async function withDictionaries<T>(names: readonly DictionaryName[], load: () => Promise<T>): Promise<T> {
+export async function withDictionaries<T>(names: readonly (DictionaryName | RecordTextName)[], load: () => Promise<T>): Promise<T> {
   if (locale === 'en') {
-    const dicts = await Promise.all(names.map((name) => DICTIONARIES[name].load()));
-    names.forEach((name, i) => registerDictionary(name, dicts[i]!));
+    const register = await Promise.all(
+      names.map(async (name) => {
+        if (isRecordText(name)) return fetchRecordText(name);
+        const dict = await DICTIONARIES[name].load();
+        return () => registerDictionary(name, dict);
+      }),
+    );
+    for (const add of register) add();
   }
   return load();
 }

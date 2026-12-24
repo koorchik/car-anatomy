@@ -100,7 +100,7 @@ const loadEngineView = (): Promise<typeof import('./engine-view.ts')> => withDic
  * panel "Set up" carries its box there. The loader starts it alongside the section for a designer address.
  */
 export const loadDesigner = (): Promise<typeof import('../gearbox-designer/page.ts')> =>
-  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'presets'], () => import('../gearbox-designer/page.ts'));
+  withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'presets', 'engine-records', 'gearbox-records'], () => import('../gearbox-designer/page.ts'));
 type DesignerModule = Awaited<ReturnType<typeof loadDesigner>>;
 
 /** The synchroniser's lab (stage K4, demonstration 4), fetched the first time it is opened. */
@@ -117,7 +117,7 @@ const loadTeethFigures = (): Promise<typeof import('./teeth-figures.ts')> => wit
 const LAB_BOTH_PANELS = 1280;
 
 /** The car mode, fetched with the catalogue's torque maps the first time a visitor gets in. */
-const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engines', 'gearboxes', 'presets'], () => import('./car-mode.ts'));
+const loadCarMode = (): Promise<typeof import('./car-mode.ts')> => withDictionaries(['engines', 'gearboxes', 'presets', 'engine-records'], () => import('./car-mode.ts'));
 
 export type { GearboxMode };
 

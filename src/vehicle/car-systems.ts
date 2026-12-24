@@ -18,6 +18,9 @@
 
 import type { CarRecord } from './car.ts';
 
+/** What of a car's record says where its systems lead: enough for the menu, which has no records (overview-cars.ts). */
+export type CarLink = Pick<CarRecord, 'id' | 'engine' | 'gearbox' | 'suspension' | 'drive'>;
+
 /**
  * The car whose rear axle and propshaft the differential page shows (stage K6b): the page builds its axle from this
  * car's records, and the car's article and its layout's page link there.
@@ -140,16 +143,16 @@ const FRONT_SCENE: Record<'steering' | 'wheels', FrontScene> = { steering: 'stee
 const SCENE_SYSTEM: Record<FrontScene, CarSystem> = { steering: 'steering', tyre: 'wheels' };
 
 /** The driven axle's end; the front for an all-wheel-drive car, whose front axle the overview steers too. */
-const drivenEnd = (car: CarRecord): 'front' | 'rear' => (car.drive === 'rwd' ? 'rear' : 'front');
+const drivenEnd = (car: Pick<CarRecord, 'drive'>): 'front' | 'rear' => (car.drive === 'rwd' ? 'rear' : 'front');
 
 /** Whether one page of the suspensions has both of the car's axles, so that `axle=` in its address tells them apart. */
-const bothAxlesOn = (car: CarRecord, page: string | undefined): boolean => !!car.suspension && car.suspension.front === page && car.suspension.rear === page;
+const bothAxlesOn = (car: Pick<CarRecord, 'suspension'>, page: string | undefined): boolean => !!car.suspension && car.suspension.front === page && car.suspension.rear === page;
 
 /**
  * Where a system of this car leads: its section's page with the car in `car=`, or null when the system has no section
  * (the body), no page stands on this car (the brakes of a car without a record) or its page cannot be opened yet.
  */
-export function drillTarget(car: CarRecord, system: CarSystem, shown: PageShown): SystemTarget | null {
+export function drillTarget(car: CarLink, system: CarSystem, shown: PageShown): SystemTarget | null {
   const query = { car: car.id };
   const engine = car.engine.split('/');
   const suspension = (end: 'front' | 'rear', scene?: FrontScene): SystemTarget | null => {
@@ -220,7 +223,7 @@ const LAYER_SYSTEM: Record<string, CarSystem> = { oil: 'oil', coolant: 'cooling'
  * page's steering and tyre scenes, the final drive for the drivetrains, the brakes for their section, and otherwise the front or rear suspension by which end of the car the page's layout
  * is. Null for a page about none of them.
  */
-export function focusForRoute(route: RouteLike, car: CarRecord | undefined): CarSystem | null {
+export function focusForRoute(route: RouteLike, car: Pick<CarRecord, 'id' | 'suspension'> | undefined): CarSystem | null {
   switch (route.section) {
     case 'engines': {
       if (route.page === 'sump') return 'oil';

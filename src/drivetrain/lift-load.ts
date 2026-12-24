@@ -16,7 +16,7 @@ export function liftSpec(cd: CarDrive | AwdDrive): LiftSpec {
   return 'awd' in cd ? { ...radii, driven: [RL, RR], frontShare: cd.centre.frontShare } : { ...radii, driven: [cd.driven[0], cd.driven[1]] };
 }
 
-/** The car hanging on the lift, in neutral with the clutch up, as plain data for createLoad on either thread. */
+/** The car hanging on the lift, in neutral with the clutch up, as plain data that either thread builds a VehicleLoad from. */
 export function liftLoadSpec(cd: CarDrive | AwdDrive): VehicleLoadSpec {
   return { ...vehicleLoadSpec(cd), chassis: { kind: 'lift', core: liftSpec(cd) } };
 }

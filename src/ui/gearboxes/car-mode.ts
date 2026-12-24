@@ -46,6 +46,10 @@ import { DYNO_RUNS_KEY, shiftHint } from './traction.ts';
 import type { TableDesc } from './table-layouts.ts';
 import { WheelRoad, wheelSlip } from './wheel-road.ts';
 import type { PageLookup } from './page-scope.ts';
+import { registerLoad } from '../../engine/load-registry.ts';
+import { VehicleLoad } from '../../vehicle/vehicle-load.ts';
+
+registerLoad('vehicle', VehicleLoad);
 
 /** The brake key eases the pedal toward this far, of floored [estimate: a firm stop that does not lock dry tyres]. */
 const KEY_BRAKE = 0.6;

@@ -22,6 +22,7 @@ import { sectorName } from '../../data/vehicle-names.ts';
 import { catalogueTorqueMap } from '../../designer/torque-map.ts';
 import { poseAt, memberAngles } from '../../drivetrain/table-drive.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
+import { registerLoad } from '../../engine/load-registry.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { buildersRule } from '../../lubrication/bearings.ts';
@@ -40,7 +41,7 @@ import { cgPoint, tyreRadiiM, type CarRecord } from '../../vehicle/car.ts';
 import { BarGauge, type Metres } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance, type LapSample } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
-import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
+import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { GgMeter, PressureGauge, TrackMap } from '../sump/gauges.ts';
 import { suspensionLapTarget } from '../sump/lap-links.ts';
@@ -53,6 +54,8 @@ import { CarLapRunner } from './lap-runner.ts';
 // The tachometer and the start button are styled by the engine pages' file, as on the gearbox pages.
 import '../engines/engines.css';
 import './lap.css';
+
+registerLoad('lap-trace', LapTraceLoad);
 
 /** Real seconds between two writes of the words and the links. */
 const WRITE_EVERY_S = 0.2;

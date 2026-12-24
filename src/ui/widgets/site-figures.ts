@@ -24,7 +24,7 @@ class SiteFigures {
   }
 
   private here(request: SiteFigureRequest): Promise<number | null> {
-    return withDictionaries(['engines', 'presets', 'systems', 'lubrication', 'drivetrains'], () => import('./site-figures-job.ts')).then((m) => m.siteFigure(request));
+    return withDictionaries(['engines', 'presets', 'systems', 'lubrication', 'drivetrains', 'engine-records', 'gearbox-records'], () => import('./site-figures-job.ts')).then((m) => m.siteFigure(request));
   }
 }
 

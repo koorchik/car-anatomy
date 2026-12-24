@@ -213,7 +213,7 @@ describe('home', () => {
   });
 
   it('waits for no chosen car: the menu that keeps one takes its pages from the shell', () => {
-    // src/shell/car-pages.ts reads every record; through the menu it once came with the loader (stage X10). The home page's
+    // src/shell/car-pages.ts once read every record and came with the loader through the menu (stage X10). The home page's
     // own cards of the ready cars read the records too, in its chunk, not in the loader.
     const reached = (start: string): Set<string> => {
       const seen = new Set([start]);

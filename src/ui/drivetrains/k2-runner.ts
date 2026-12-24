@@ -131,7 +131,7 @@ export class K2Runner {
 
   /** The run on this thread, a portion at a time. */
   private async here(request: K2Request): Promise<K2Record> {
-    const { anyK2RunOf } = await withDictionaries(['engines', 'presets', 'systems'], () => import('../../data/k2-electric.ts'));
+    const { anyK2RunOf } = await withDictionaries(['engines', 'presets', 'systems', 'engine-records', 'gearbox-records'], () => import('../../data/k2-electric.ts'));
     const run = anyK2RunOf(request);
     do await pause();
     while (!run.advance());

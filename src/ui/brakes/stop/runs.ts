@@ -167,6 +167,6 @@ export class StopRuns {
 
 /** What the modules of a run name in words, none of which the page shows. */
 async function runHere({ request, hot }: WantedStop): Promise<Run> {
-  if (hot) return (await withDictionaries(['engines', 'presets', 'systems'], () => import('../../../data/brake-hot-stops.ts'))).hotStopRunOf(request);
-  return (await withDictionaries(['engines', 'presets', 'systems'], () => import('../../../data/brake-stops.ts'))).stopRunOf(request);
+  if (hot) return (await withDictionaries(['engines', 'presets', 'systems', 'engine-records', 'gearbox-records'], () => import('../../../data/brake-hot-stops.ts'))).hotStopRunOf(request);
+  return (await withDictionaries(['engines', 'presets', 'systems', 'engine-records', 'gearbox-records'], () => import('../../../data/brake-stops.ts'))).stopRunOf(request);
 }

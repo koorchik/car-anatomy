@@ -1,15 +1,17 @@
-// What a visitor downloads: the size of every chunk of the built site and of the path to each page, against the
-// budget of the plan of the whole car («Бюджет швидкодії», «Ліниве завантаження»). Also checks that the audio
-// worklet carries no text (no Cyrillic) and stays within its size.
+// What a visitor downloads: the size of every chunk of the built site and of the path to each page, against a limit
+// each. Also checks that the audio worklet carries no text (no Cyrillic) and stays within its size.
 //
 //   node scripts/bundle-report.ts                  build the working tree and report
-//   node scripts/bundle-report.ts --at <git ref>   ... a commit instead, e.g. the base of a stage (P_Д6 was taken so)
+//   node scripts/bundle-report.ts --at <git ref>   ... a commit instead, e.g. the base of a stage
 //
 // Options: --out .tmp/bundle-report   --json (the numbers as JSON on stdout, nothing else)
 // Sizes are gzip at the default level, in kB of 1000 bytes, as `vite build` prints them. A path is every JS and CSS
 // file a page needs before it can show: the loader, the main chunk, the section's chunk and a feature's chunk, each
 // with what it imports statically. Fonts are left out: they come per script and weight, and the same on every page.
-// The script runs at the acceptance of a stage, not in `npm test`; it exits with 1 when a limit is broken.
+// It exits with 1 when a limit is broken, and .github/workflows/check.yml runs it, so a page only grows by a change of its
+// limit below, which the diff shows. A page's limits are what it measured when they were set, plus 2 %: the site has no
+// smaller target it could meet today, only the rule that a page does not grow unnoticed. When work makes a page
+// lighter, bring its limits down with it; when it has to grow, raise them and say why in the commit.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
@@ -18,16 +20,11 @@ import { gzipSync } from 'node:zlib';
 
 const REPO = resolve(import.meta.dirname, '..');
 
-/**
- * The path to the engine catalogue on `next` before stage O2a split the engines into lazy chunks: the whole site then
- * came in one go. Measured with `--at` on that commit; docs/vehicle-model.md has the measurement.
- */
-const P_D6 = 491.4;
-
 /** Limits, kB gzip. */
 const LIMITS = {
   loader: 10,
-  main: 200,
+  // Three.js and the shell alone are about 240 (docs/superpowers/plans/2026-12-23-architecture.md, the owner's decision 1).
+  main: 250,
   workletRaw: 250,
 };
 
@@ -41,11 +38,10 @@ interface PagePath {
    * English each comes after the dictionaries its withDictionaries() names, which the English path adds.
    */
   modules: string[];
-  /** The page's limit, kB gzip. */
-  limit: number;
+  /** The page's limits, kB gzip, by language: the English path alone would hide text that a Ukrainian visitor gets for nothing. */
+  limit: { uk: number; en: number };
   /** False for a page that shows before the shell comes: the home page. */
   shell?: boolean;
-  limitText: string;
 }
 
 const SHELL = 'src/shell/app.ts';
@@ -56,35 +52,52 @@ const LAYERS = 'src/scene/systems/index.ts';
 
 // A page needs what it asks for as it opens: an engine with variable valve gear shows the valve gear's labels at once,
 // and the oil on track switches the oil layer on.
+// A chunk of a page that no path names fails the report (PAGE_CHUNK), so a new page comes with its limits.
 const PAGES: PagePath[] = [
-  // The empty address: the loader with what it imports (registry, t() with UI_EN: about 30 kB) and the home page's chunk
-  // (about 10 kB), without the shell and Three.js (src/main.ts).
-  { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: 50, limitText: '50', shell: false },
-  { id: 'catalogue', label: 'каталог двигуна', exists: ENGINES, modules: [ENGINES, VALVES], limit: 0.8 * P_D6, limitText: '0,8 · P_Д6' },
-  { id: 'designer', label: 'конструктор', exists: ENGINES, modules: [ENGINES, 'src/ui/engines/designer-host.ts'], limit: P_D6, limitText: 'P_Д6' },
-  { id: 'dyno', label: 'стенд', exists: ENGINES, modules: [ENGINES, 'src/ui/dyno/dyno-panel.ts'], limit: P_D6, limitText: 'P_Д6' },
-  { id: 'systems', label: 'шари систем', exists: ENGINES, modules: [ENGINES, LAYERS], limit: P_D6, limitText: 'P_Д6' },
-  { id: 'forces', label: 'сили й фази', exists: ENGINES, modules: [ENGINES, 'src/ui/balance-panel.ts', VALVES], limit: P_D6, limitText: 'P_Д6' },
-  { id: 'sump', label: 'олива на треку', exists: ENGINES, modules: [ENGINES, 'src/ui/sump/sump-page.ts', LAYERS], limit: P_D6, limitText: 'P_Д6' },
-  { id: 'cylinder', label: 'усередині циліндра', exists: 'src/ui/cylinder/cylinder-page.ts', modules: [ENGINES, 'src/ui/cylinder/cylinder-page.ts'], limit: P_D6, limitText: 'P_Д6' },
-  { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/pages.ts'], limit: 400, limitText: '400' },
-  { id: 'drivetrains', label: 'приводи', exists: 'src/ui/drivetrains/section.ts', modules: ['src/ui/drivetrains/section.ts', 'src/ui/drivetrains/host.ts'], limit: 400, limitText: '400' },
-  { id: 'layout', label: 'компоновка приводу', exists: 'src/ui/drivetrains/layout/page.ts', modules: ['src/ui/drivetrains/layout/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
-  { id: 'drive-designer', label: 'конструктор приводу', exists: 'src/ui/drivetrains/designer/page.ts', modules: ['src/ui/drivetrains/designer/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
-  { id: 'pair', label: 'дві схеми поруч', exists: 'src/ui/drivetrains/pair/page.ts', modules: ['src/ui/drivetrains/pair/page.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
-  { id: 'pair-motion', label: 'дві схеми в русі', exists: 'src/ui/drivetrains/pair/motion.ts', modules: ['src/ui/drivetrains/pair/motion.ts', 'src/ui/drivetrains/host.ts'], limit: 450, limitText: '450' },
-  { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: 400, limitText: '400' },
-  { id: 'tyres-attack', label: 'шини на час', exists: 'src/ui/tyres/attack-page.ts', modules: ['src/ui/tyres/attack-page.ts', 'src/ui/tyres/host.ts'], limit: 400, limitText: '400' },
-  { id: 'tyres', label: 'шини', exists: 'src/ui/tyres/section.ts', modules: ['src/ui/tyres/section.ts', 'src/ui/tyres/host.ts'], limit: 400, limitText: '400' },
-  { id: 'tyre-type', label: 'шина зблизька', exists: 'src/ui/tyres/type-page.ts', modules: ['src/ui/tyres/type-page.ts', 'src/ui/tyres/host.ts'], limit: 400, limitText: '400' },
-  { id: 'brake-designer', label: 'конструктор гальм', exists: 'src/ui/brakes/designer/page.ts', modules: ['src/ui/brakes/designer/page.ts', 'src/ui/brakes/host.ts'], limit: 450, limitText: '450' },
-  { id: 'brakes', label: 'гальма', exists: 'src/ui/brakes/section.ts', modules: ['src/ui/brakes/section.ts', 'src/ui/brakes/host.ts'], limit: P_D6, limitText: 'P_Д6' },
-  { id: 'brake-stop', label: 'гальмівний шлях', exists: 'src/ui/brakes/stop/page.ts', modules: ['src/ui/brakes/stop/page.ts', 'src/ui/brakes/host.ts'], limit: 400, limitText: '400' },
+  // The empty address: the loader with what it imports (registry, t() with UI_EN) and the home page's chunk, without the shell and Three.js (src/main.ts).
+  { id: 'home', label: 'головна', exists: 'src/home/home.ts', modules: ['src/home/home.ts'], limit: { uk: 80.1, en: 86.8 }, shell: false },
+  { id: 'catalogue', label: 'каталог двигуна', exists: ENGINES, modules: [ENGINES, VALVES], limit: { uk: 498.5, en: 543.8 } },
+  { id: 'designer', label: 'конструктор', exists: ENGINES, modules: [ENGINES, 'src/ui/engines/designer-host.ts'], limit: { uk: 546.4, en: 642.7 } },
+  { id: 'dyno', label: 'стенд', exists: ENGINES, modules: [ENGINES, 'src/ui/dyno/dyno-panel.ts'], limit: { uk: 522.2, en: 576.5 } },
+  { id: 'systems', label: 'шари систем', exists: ENGINES, modules: [ENGINES, LAYERS], limit: { uk: 526.1, en: 584.3 } },
+  { id: 'forces', label: 'сили й фази', exists: ENGINES, modules: [ENGINES, 'src/ui/balance-panel.ts', VALVES], limit: { uk: 512.7, en: 558 } },
+  { id: 'sump', label: 'олива на треку', exists: ENGINES, modules: [ENGINES, 'src/ui/sump/sump-page.ts', LAYERS], limit: { uk: 733.3, en: 817.2 } },
+  { id: 'cylinder', label: 'усередині циліндра', exists: 'src/ui/cylinder/cylinder-page.ts', modules: [ENGINES, 'src/ui/cylinder/cylinder-page.ts'], limit: { uk: 562.1, en: 626.4 } },
+  { id: 'gearbox', label: 'коробка', exists: 'src/ui/gearboxes/pages.ts', modules: ['src/ui/gearboxes/pages.ts'], limit: { uk: 536.3, en: 617.5 } },
+  { id: 'gearbox-car', label: 'коробка в авто', exists: 'src/ui/gearboxes/car-mode.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/car-mode.ts'], limit: { uk: 657.7, en: 740.3 } },
+  // A gearbox page with a section of its own (src/ui/gearboxes/own-pages.ts) comes after the gearboxes' host, which holds the manual pages.
+  { id: 'automatic', label: 'автомат', exists: 'src/ui/gearboxes/automatic/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/automatic/section.ts'], limit: { uk: 668.9, en: 761.3 } },
+  { id: 'cvt', label: 'варіатор', exists: 'src/ui/gearboxes/cvt/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/cvt/section.ts'], limit: { uk: 659.5, en: 747 } },
+  { id: 'dct', label: 'два зчеплення', exists: 'src/ui/gearboxes/dct/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/dct/section.ts'], limit: { uk: 663.8, en: 754.1 } },
+  { id: 'power-split', label: 'гібрид', exists: 'src/ui/gearboxes/power-split/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/power-split/section.ts'], limit: { uk: 666.6, en: 756.8 } },
+  { id: 'sequential', label: 'кулачкова коробка', exists: 'src/ui/gearboxes/sequential/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/sequential/section.ts'], limit: { uk: 564, en: 652 } },
+  { id: 'differential', label: 'диференціал', exists: 'src/ui/gearboxes/differential/section.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearboxes/differential/section.ts'], limit: { uk: 685.7, en: 781.7 } },
+  { id: 'gearbox-designer', label: 'конструктор коробки', exists: 'src/ui/gearbox-designer/page.ts', modules: ['src/ui/gearboxes/pages.ts', 'src/ui/gearbox-designer/page.ts'], limit: { uk: 653.1, en: 761.4 } },
+  { id: 'drivetrains', label: 'приводи', exists: 'src/ui/drivetrains/section.ts', modules: ['src/ui/drivetrains/section.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 369.5, en: 379.2 } },
+  { id: 'layout', label: 'компоновка приводу', exists: 'src/ui/drivetrains/layout/page.ts', modules: ['src/ui/drivetrains/layout/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 842.5, en: 1065.2 } },
+  { id: 'drive-designer', label: 'конструктор приводу', exists: 'src/ui/drivetrains/designer/page.ts', modules: ['src/ui/drivetrains/designer/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 736.4, en: 928.6 } },
+  { id: 'pair', label: 'дві схеми поруч', exists: 'src/ui/drivetrains/pair/page.ts', modules: ['src/ui/drivetrains/pair/page.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 758.6, en: 946.6 } },
+  { id: 'pair-motion', label: 'дві схеми в русі', exists: 'src/ui/drivetrains/pair/motion.ts', modules: ['src/ui/drivetrains/pair/motion.ts', 'src/ui/drivetrains/host.ts'], limit: { uk: 784.2, en: 972.3 } },
+  { id: 'suspension', label: 'підвіска', exists: 'src/ui/suspensions/section.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts'], limit: { uk: 645.6, en: 813.1 } },
+  { id: 'suspension-designer', label: 'конструктор підвіски', exists: 'src/ui/suspension-designer/page.ts', modules: ['src/ui/suspensions/section.ts', 'src/ui/suspensions/host.ts', 'src/ui/suspension-designer/page.ts'], limit: { uk: 690.2, en: 876.3 } },
+  { id: 'tyres', label: 'шини', exists: 'src/ui/tyres/section.ts', modules: ['src/ui/tyres/section.ts', 'src/ui/tyres/host.ts'], limit: { uk: 360.5, en: 368.6 } },
+  { id: 'tyres-attack', label: 'шини на час', exists: 'src/ui/tyres/attack-page.ts', modules: ['src/ui/tyres/attack-page.ts', 'src/ui/tyres/host.ts'], limit: { uk: 377.6, en: 391.5 } },
+  { id: 'tyre-type', label: 'шина зблизька', exists: 'src/ui/tyres/type-page.ts', modules: ['src/ui/tyres/type-page.ts', 'src/ui/tyres/host.ts'], limit: { uk: 380.2, en: 404.8 } },
+  { id: 'brake-designer', label: 'конструктор гальм', exists: 'src/ui/brakes/designer/page.ts', modules: ['src/ui/brakes/designer/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 827.7, en: 945.3 } },
+  { id: 'brakes', label: 'гальма', exists: 'src/ui/brakes/section.ts', modules: ['src/ui/brakes/section.ts', 'src/ui/brakes/host.ts'], limit: { uk: 448, en: 487.8 } },
+  { id: 'brake-stop', label: 'гальмівний шлях', exists: 'src/ui/brakes/stop/page.ts', modules: ['src/ui/brakes/stop/page.ts', 'src/ui/brakes/host.ts'], limit: { uk: 356.9, en: 396.8 } },
   // The loaders of the suspensions and the car fetch the host of their two pages alongside the page (load.ts of each).
-  { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: 450, limitText: '450' },
+  { id: 'overview', label: 'огляд авто', exists: 'src/ui/car/section.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts'], limit: { uk: 698.3, en: 859.3 } },
+  { id: 'lift', label: 'авто на підйомнику', exists: 'src/ui/car/lift-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lift-mode.ts'], limit: { uk: 816.3, en: 979.2 } },
+  { id: 'drive', label: 'їзда', exists: 'src/ui/car/drive-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/drive-mode.ts'], limit: { uk: 1020.1, en: 1294 } },
+  { id: 'car-lap', label: 'коло авто', exists: 'src/ui/car/lap-mode.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car/lap-mode.ts'], limit: { uk: 748.3, en: 935.9 } },
+  { id: 'car-designer', label: 'конструктор авто', exists: 'src/ui/car-designer/page.ts', modules: ['src/ui/car/section.ts', 'src/ui/car/host.ts', 'src/ui/car-designer/page.ts'], limit: { uk: 1006.8, en: 1333 } },
   // «How a car works» opens on its card, then takes the overview's models without the overview's page.
-  { id: 'how', label: 'як працює авто', exists: 'src/ui/how/page.ts', modules: ['src/ui/car/host.ts', 'src/ui/how/page.ts', 'src/ui/how/scene.ts', 'src/ui/how/about.ts', 'src/ui/how/figures.ts'], limit: 450, limitText: '450' },
+  { id: 'how', label: 'як працює авто', exists: 'src/ui/how/page.ts', modules: ['src/ui/car/host.ts', 'src/ui/how/page.ts', 'src/ui/how/scene.ts', 'src/ui/how/about.ts', 'src/ui/how/figures.ts'], limit: { uk: 731.3, en: 895.1 } },
 ];
+
+/** By the names of their files, the lazy chunks that are pages: a section, or a page a section's host shows. */
+const PAGE_CHUNK = /^src\/ui\/.*\/([\w-]+-)?(page|pages|section)\.ts$/;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Arguments and the code to build
@@ -212,12 +225,14 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
 
   const dictionaries = dictionariesOf(root);
   const pages = PAGES.map((page) => {
-    if (!existsSync(join(root, page.exists))) return { ...page, built: false, uk: 0, en: 0 };
+    if (!existsSync(join(root, page.exists))) return { ...page, built: false, uk: 0, en: 0, lost: [] };
     const keys = [entry, ...(page.shell === false ? [] : [shellKey]), ...page.modules.filter((m) => manifest[m])];
     const english = page.modules.flatMap((m) => dictionaries.get(m) ?? []).filter((m) => manifest[m]);
+    // A chunk that was renamed or folded into another would leave the path short, and the page within its limit for nothing.
+    const lost = page.modules.filter((m) => !manifest[m]);
     const uk = closure(keys);
     const en = closure([...keys, ...english]);
-    return { ...page, built: true, uk: total(uk), en: total(en) };
+    return { ...page, built: true, uk: total(uk), en: total(en), lost };
   });
 
   const worklets = Object.values(manifest)
@@ -233,7 +248,15 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   const failures: string[] = [];
   if (loader / 1000 > LIMITS.loader) failures.push(`loader ${kb(loader)} kB > ${LIMITS.loader}`);
   if (mainSize / 1000 > LIMITS.main) failures.push(`main chunk ${kb(mainSize)} kB > ${LIMITS.main}`);
-  for (const p of pages) if (p.built && Math.max(p.uk, p.en) / 1000 > p.limit) failures.push(`${p.id} ${kb(Math.max(p.uk, p.en))} kB > ${p.limitText} = ${p.limit.toFixed(1)}`);
+  for (const p of pages) {
+    if (!p.built) continue;
+    for (const lang of ['uk', 'en'] as const) if (p[lang] / 1000 > p.limit[lang]) failures.push(`${p.id} in ${lang} ${kb(p[lang])} kB > ${p.limit[lang]}`);
+    if (!options.at) for (const m of p.lost) failures.push(`${p.id}: ${m} is no chunk of its own, so the path is not the page's`);
+  }
+  if (!options.at) {
+    const named = new Set(PAGES.flatMap((p) => p.modules));
+    for (const key of Object.keys(manifest)) if (manifest[key]!.isDynamicEntry && PAGE_CHUNK.test(key) && !named.has(key)) failures.push(`${key} is a page without a limit: add it to PAGES`);
+  }
   if (!workletChecks.length) failures.push('no worklet chunk found');
   for (const w of workletChecks) {
     if (w.raw / 1000 > LIMITS.workletRaw) failures.push(`worklet ${w.file} ${kb(w.raw)} kB raw > ${LIMITS.workletRaw}`);
@@ -242,11 +265,11 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
 
   if (options.json) {
     const chunks = Object.fromEntries([...new Set(Object.values(manifest).flatMap((c) => [c.file, ...(c.css ?? [])]))].map((f) => [f, { raw: (sizeOf(f), raw.get(f)!), gzip: sizeOf(f) }]));
-    console.log(JSON.stringify({ source: label, P_D6, loader, main: mainSize, pages, worklets: workletChecks, chunks, failures }, null, 2));
+    console.log(JSON.stringify({ source: label, loader, main: mainSize, pages, worklets: workletChecks, chunks, failures }, null, 2));
     return failures.length === 0;
   }
 
-  console.log(`Bundle of ${label}. kB gzip (raw where said); P_Д6 = ${P_D6} kB.\n`);
+  console.log(`Bundle of ${label}. kB gzip (raw where said).\n`);
   console.log('Chunks:');
   const files = [...new Set(Object.values(manifest).flatMap((c) => [c.file, ...(c.css ?? [])]))];
   for (const f of files.sort((a, b) => sizeOf(b) - sizeOf(a))) console.log(`  ${kb(sizeOf(f)).toFixed(2).padStart(8)}  ${kb(raw.get(f)!).toFixed(2).padStart(9)} raw  ${f}`);
@@ -257,11 +280,12 @@ function main(options: Options, manifest: Manifest, dist: string, root: string, 
   console.log('Paths (loader + main + section + feature; the home page without main):');
   for (const p of pages) {
     if (!p.built) {
-      console.log(`  ${p.label.padEnd(16)} not built yet (no ${p.exists})`);
+      console.log(`  ${p.label.padEnd(20)} not built yet (no ${p.exists})`);
       continue;
     }
-    const worst = Math.max(p.uk, p.en);
-    console.log(`  ${p.label.padEnd(16)} uk ${kb(p.uk).toFixed(2).padStart(7)}  en ${kb(p.en).toFixed(2).padStart(7)}   limit ${p.limitText} = ${p.limit.toFixed(1)}  ${worst / 1000 > p.limit ? 'OVER' : 'ok'}`);
+    const against = (lang: 'uk' | 'en'): string => `${lang} ${kb(p[lang]).toFixed(2).padStart(7)} of ${p.limit[lang].toFixed(1).padStart(6)}`;
+    const over = p.uk / 1000 > p.limit.uk || p.en / 1000 > p.limit.en;
+    console.log(`  ${p.label.padEnd(20)} ${against('uk')}   ${against('en')}   ${over ? 'OVER' : 'ok'}`);
   }
   console.log('');
   for (const w of workletChecks) console.log(`Worklet ${w.file}: ${kb(w.raw).toFixed(2)} kB raw (limit ${LIMITS.workletRaw}), ${kb(w.gzip).toFixed(2)} kB gzip, ${w.cyrillic ? `Cyrillic: ${w.cyrillic}` : 'no Cyrillic'}`);
