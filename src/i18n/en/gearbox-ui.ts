@@ -17,6 +17,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Автомобіль': 'Car',
   ', {hp} к.с.': ', {hp} hp',
   'Шини': 'Tires',
+  'Порівняти шини': 'Compare tires',
   '{size}, радіус кочення {mm} мм': '{size}, rolling radius {mm} mm',
   'Передачі {speeds} у справжній коробці йдуть через другу головну передачу, {second}. Число кожної з них вище зведено до першої, {first}: загальне число з колесами те саме.':
     'In the real transmission, gears {speeds} run through a second final drive, {second}. Each of their ratios above is referred to the first one, {first}: the overall ratio to the wheels is the same.',
@@ -180,6 +181,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   // Demonstrations 2 and 3, in the car.
   'Демонстрації': 'Demonstrations',
   'Ще раз': 'Again',
+  'Не вдалося завантажити': 'Could not load',
+  'Натисни «Ще раз», щоб спробувати знову.': 'Press "Again" to try once more.',
   'Рушаємо': 'Pulling away',
   'Зчеплення відпускаємо повільно': 'Letting the clutch up slowly',
   'Автозчеплення вимкнено: педаль тепер у водія. Трохи газу, близько 2000 об/хв, і педаль повільно, за дві з половиною секунди, проходить місце, де диск починає тримати. Диск ковзає, оберти просідають, авто повзе, а лічильник енергії зчеплення в панелі «Показники» росте.':
@@ -379,6 +382,7 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'З двома зчепленнями': 'Dual-clutch',
   '{type}, також робот': '{type}, also as an automated manual',
   'Диференціал і кардан': 'Differential and driveshaft',
+  'Після коробки': 'After the transmission',
   'Задній міст': 'Rear axle',
   'Тип': 'Type',
   'Діапазон чисел': 'Ratio spread',

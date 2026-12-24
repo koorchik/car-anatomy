@@ -52,7 +52,15 @@ export class TrackWidget {
     clearTimeout(this.timer);
     const generation = ++this.generation;
     this.rows.textContent = t('Рахую коло…');
-    this.timer = window.setTimeout(() => void this.compute(d, generation), DELAY_MS);
+    this.timer = window.setTimeout(() => {
+      this.compute(d, generation).catch((error: unknown) => {
+        console.error(error);
+        if (generation !== this.generation) return;
+        // The next change asks for it again, even one that the oil does not feel.
+        this.lastKey = '';
+        this.rows.textContent = t('Не вдалося завантажити цю частину сторінки');
+      });
+    }, DELAY_MS);
   }
 
   private async compute(d: Design, generation: number): Promise<void> {

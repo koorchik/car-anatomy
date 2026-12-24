@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import type { CrankDegrees, CrankRpm, Hertz, Pascals } from '../src/shared/units.ts';
+import type { BarGauge, CrankDegrees, CrankRpm, Hertz, Millimetres, Pascals } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: {}, setAttribute: () => {}, getContext: () => context }) });
@@ -71,10 +71,85 @@ describe('the controls of the cylinder', () => {
 
   it('keeps a setup from anywhere inside its sliders, and a kept one as it is', () => {
     const { engine, factory } = ready(S14);
-    const wild = clampSetup({ rpm: 99999 as CrankRpm, compression: 40, lambda: -3, fuel: 'diesel' as never, spark: -400 as CrankDegrees }, engine);
-    expect(wild).toEqual({ rpm: Math.floor(engine.spec.redlineRpm / 100) * 100, compression: 16, lambda: 0.7, fuel: 'ai95', spark: SPARK_FROM });
+    const wild = clampSetup(
+      {
+        rpm: 99999 as CrankRpm, compression: 40, lambda: -3, fuel: 'diesel' as never, spark: -400 as CrankDegrees, throttle: 0, boost: 9 as BarGauge,
+        exhaustOpens: 0 as CrankDegrees, exhaustCloses: 720 as CrankDegrees, intakeOpens: 700 as CrankDegrees, intakeCloses: 0 as CrankDegrees, exhaustLift: 0 as Millimetres, intakeLift: 90 as Millimetres,
+      },
+      engine,
+    );
+    expect(wild).toEqual({
+      rpm: Math.floor(engine.spec.redlineRpm / 100) * 100, compression: 16, lambda: 0.7, fuel: 'ai95', spark: SPARK_FROM, throttle: 0.1, boost: 2,
+      exhaustOpens: 70, exhaustCloses: 400, intakeOpens: 400, intakeCloses: 450, exhaustLift: 1, intakeLift: 25,
+    });
     expect(clampSetup(wild, engine)).toEqual(wild);
     expect(clampSetup(factory, engine)).toEqual(factory);
+  });
+
+  it('gives finite figures with every new control at either end, and with all of them there at once', () => {
+    const run = ready(S14);
+    const ends = CONTROLS.filter((c) => !['spark', 'fuel', 'rpm', 'lambda', 'compression'].includes(c.key)).map((c) => ({ c, ...c.range(run) }));
+    const check = (what: string) => {
+      for (const [key, value] of Object.entries(figuresOf(run))) expect(Number.isFinite(value), `${what} ${key}`).toBe(true);
+      for (const p of run.shown!.record.pressure) expect(p > 0 && p < 1000e5, `${what} pressure`).toBe(true);
+      expect(run.shown!.record.sums.residual, what).toBeLessThanOrEqual(1);
+      for (const loop of [true, false]) for (const { text } of [...resultLine(run, false, loop), ...resultLine(run, true, loop)]) expect(text, what).not.toMatch(/NaN|undefined|null|∞|\{/);
+    };
+    for (const { c, from, to } of ends) {
+      for (const value of [from, to]) {
+        finish(run.change(c.with(run.factory, value), true));
+        check(`${c.key} ${value}`);
+      }
+    }
+    for (const side of ['from', 'to'] as const) {
+      finish(run.change(ends.reduce((setup, e) => e.c.with(setup, e[side]), run.factory), true));
+      check(side);
+    }
+  }, 120_000);
+
+  it('meets the air of the power model as the page opens, and lets the cylinder breathe from there', () => {
+    const run = ready(S14);
+    const { inlet, own } = { inlet: run.inletAt(run.factory)!, own: run.factoryAir! };
+    set(run, { throttle: 0.5 });
+    expect(run.inletAt(run.setup)! / inlet).toBeCloseTo(0.5, 6);
+    expect(run.shown!.record.sums.air / own).toBeLessThan(0.5);
+    // The visitor's boost comes with a turbine that holds the exhaust as high.
+    set(run, { boost: 0.8 as BarGauge });
+    expect(run.shown!.record.sums.air / own).toBeCloseTo((1.013 + 0.8) / 1.013, 1);
+    expect(run.shown!.record.operating.exhaustPressure).toBeGreaterThan(1.7e5);
+    // A turbo engine without its boost is its own engine with less in front of the valves.
+    const turbo = ready('i4/civic-type-r-k20c1');
+    const pressed = turbo.boostAt(turbo.factory);
+    expect(pressed).toBeGreaterThan(1);
+    set(turbo, { boost: 0 as BarGauge });
+    expect(turbo.shown!.record.sums.air / turbo.factoryAir!).toBeLessThan(1.15 * (1.013 / (1.013 + pressed)));
+  }, 60_000);
+
+  it('warns of a valve that would meet the piston, and never of the factory\'s own timing', () => {
+    for (const id of [S14, ...CYLINDER_WALK.map((w) => w.id)]) {
+      const run = new CylinderRun(buildEngine(engineById(id)!));
+      expect(run.valveHit(run.factory), id).toBe(0);
+    }
+    const run = new CylinderRun(buildEngine(engineById(S14)!));
+    const early = { ...run.factory, intakeOpens: 290 as CrankDegrees };
+    expect(run.valveHit(early)).toBe(0);
+    expect(run.valveHit({ ...early, compression: 14, intakeLift: (run.factory.intakeLift * 1.3) as Millimetres })).toBeGreaterThan(1);
+    // Each side by its own lift: a low exhaust valve that hangs on clears the piston however high the intake goes later.
+    const hangs = { ...run.factory, compression: 16, exhaustCloses: 400 as CrankDegrees, exhaustLift: 5 as Millimetres, intakeOpens: 390 as CrankDegrees };
+    expect(run.valveHit({ ...hangs, exhaustLift: 25 as Millimetres })).toBeGreaterThan(1);
+    expect(run.valveHit({ ...hangs, intakeLift: 25 as Millimetres })).toBe(0);
+  });
+
+  it('is back at the engine\'s own setup when an added boost is taken away', () => {
+    const run = ready(S14);
+    finish(run.change({ ...run.factory, boost: 0.5 as BarGauge }, true));
+    expect(run.isFactory).toBe(false);
+    finish(run.change({ ...run.setup, boost: 0 as BarGauge }, true));
+    expect(run.isFactory).toBe(true);
+    // A turbo engine without its boost is another engine.
+    const turbo = ready('i4/civic-type-r-k20c1');
+    finish(turbo.change({ ...turbo.factory, boost: 0 as BarGauge }, true));
+    expect(turbo.isFactory).toBe(false);
   });
 
   it('finds the spark again after every change, and says so where none is quiet', () => {
@@ -126,7 +201,7 @@ describe('the controls of the cylinder', () => {
 
 describe('the demonstrations of the cylinder', () => {
   it('have two to four steps each, under the plan\'s addresses', () => {
-    expect(CYLINDER_DEMOS.map((d) => d.id)).toEqual(['cycle', 'spark', 'knock', 'compression', 'mixture']);
+    expect(CYLINDER_DEMOS.map((d) => d.id)).toEqual(['cycle', 'spark', 'knock', 'compression', 'throttle', 'mixture', 'valves', 'boost']);
     for (const { steps } of CYLINDER_DEMOS) expect(steps.length).toBeGreaterThanOrEqual(2);
     for (const { steps } of CYLINDER_DEMOS) expect(steps.length).toBeLessThanOrEqual(4);
   });
@@ -140,6 +215,7 @@ describe('the demonstrations of the cylinder', () => {
         CYLINDER_DEMOS.map((demo) => [
           demo.id,
           demo.steps.map((step) => {
+            if (step.finds) finish(step.finds(run));
             const against = step.against?.(run);
             finish(run.compare({ ...run.factory, ...step.setup(run) }, against ? { ...run.factory, ...against } : null));
             const text = step.found(run, run.shown!, run.before);
@@ -148,6 +224,7 @@ describe('the demonstrations of the cylinder', () => {
           }),
         ]),
       );
+      const flame = (step: (typeof played)[string][number] | undefined) => step!.sums.ca90! - step!.now.record.operating.spark;
       const [early, right, late] = played.spark!;
       expect(early!.sums.netWork, `${id} early`).toBeLessThan(0.99 * right!.sums.netWork);
       expect(early!.sums.peakPressure, `${id} early`).toBeGreaterThan(right!.sums.peakPressure);
@@ -179,8 +256,43 @@ describe('the demonstrations of the cylinder', () => {
       expect(quiet!.now.knock !== null, `${id} quiet`).toBe(quiet!.sparks.hopeless);
       expect(quiet!.sums.netWork, `${id} quiet`).toBeLessThan(most!.sums.netWork);
 
+      // One small two-valve engine of the hardest chokes at these revs: its sentences say so in place of the claim.
+      const chokes = id === 'b2/tatra-11';
+      const pumps = (step: (typeof played)[string][number]) => step.sums.pumpingPressure / step.sums.grossPressure;
+      const [wide, slit, shut] = played.throttle!;
+      expect(wide!.text.includes('клапани цього двигуна'), `${id} open`).toBe(chokes);
+      if (!chokes) expect(pumps(wide!), `${id} open`).toBeLessThan(0.05);
+      expect(pumps(slit!) - pumps(wide!), `${id} slit`).toBeGreaterThan(0.08);
+      expect(slit!.sums.efficiency, `${id} slit`).toBeLessThan(wide!.sums.efficiency);
+      expect(Math.abs(shut!.sums.air / slit!.sums.air - 1), `${id} same air`).toBeLessThan(0.025);
+      expect(pumps(shut!), `${id} early closing`).toBeLessThan((chokes ? 0.8 : 0.65) * pumps(slit!));
+      expect(shut!.sums.efficiency, `${id} early closing`).toBeGreaterThan(1.05 * slit!.sums.efficiency);
+
+      const [soon, just, tardy, both] = played.valves!;
+      expect(soon!.text.includes('Клапани цього двигуна малі'), `${id} exhaust early`).toBe(chokes);
+      expect(just!.text.includes('Клапани цього двигуна малі'), `${id} exhaust in the middle`).toBe(chokes);
+      if (!chokes) expect(soon!.sums.netWork, `${id} exhaust early`).toBeLessThan(0.98 * just!.sums.netWork);
+      // Good valves let the gas out fast even so late: a V8 held back by knock loses under a hundredth, but loses.
+      expect(tardy!.sums.netWork, `${id} exhaust late`).toBeLessThan(0.995 * just!.sums.netWork);
+      expect(both!.sums.residual, `${id} overlap`).toBeGreaterThan(both!.old!.residual + 0.01);
+      expect(flame(both), `${id} overlap`).toBeGreaterThan(both!.old!.ca90! - both!.was!.record.operating.spark);
+
+      const [plain, pressed, waits] = played.boost!;
+      expect(plain!.now.setup.boost, `${id} no boost`).toBe(0);
+      expect(pressed!.sums.air, `${id} boost`).toBeGreaterThan(1.4 * plain!.sums.air);
+      expect(pressed!.sums.netWork, `${id} boost`).toBeGreaterThan(1.4 * plain!.sums.netWork);
+      expect(pressed!.sums.peakPressure, `${id} boost`).toBeGreaterThan(plain!.sums.peakPressure);
+      // 'The mixture ignites by itself sooner': the limit moves later, or comes to be. One engine of 5.5:1 never knocks.
+      if (pressed!.sparks.limit !== null) expect(pressed!.sparks.limit, `${id} boost`).toBeGreaterThan(plain!.sparks.limit ?? -90);
+      else expect(waits!.text, `${id} boost`).toContain('не стукає й так');
+      expect(waits!.text.includes('Стукає навіть з іскрою'), `${id} waits`).toBe(waits!.now.knock !== null);
+      if (pressed!.sparks.limit !== null) {
+        expect(waits!.now.record.operating.spark, `${id} waits`).toBeGreaterThan(pressed!.now.record.operating.spark);
+        expect(waits!.sums.netWork, `${id} waits`).toBeLessThan(pressed!.sums.netWork);
+        expect(waits!.sums.exhaustTemperature, `${id} waits`).toBeGreaterThan(pressed!.sums.exhaustTemperature);
+      }
+
       const [even, rich, lean] = played.mixture!;
-      const flame = (step: typeof even) => step!.sums.ca90! - step!.now.record.operating.spark;
       for (const step of [rich, lean]) expect(step!.sums.exhaustTemperature, `${id} mixture`).toBeLessThan(even!.sums.exhaustTemperature);
       expect(rich!.sums.efficiency, `${id} rich`).toBeLessThan(even!.sums.efficiency);
       expect(lean!.sums.efficiency, `${id} lean`).toBeGreaterThan(even!.sums.efficiency);

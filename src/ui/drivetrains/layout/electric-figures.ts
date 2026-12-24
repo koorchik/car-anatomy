@@ -8,7 +8,7 @@ import type { SplitMode } from '../../../drivetrain/control/motors.ts';
 import type { OverlayFrame } from '../../../drive-layout/overlay-frame.ts';
 import { t } from '../../../i18n/t.ts';
 import { num, pct, signed } from '../words.ts';
-import { loadRow, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
+import { loadRow, WHEEL_NAMES, WHEEL_SHORT, wheelLegend } from './flow-scene.ts';
 import type { SceneHost } from './scene.ts';
 
 /** The two shares a visitor compares: which part of the load and which part of the thrust the front axle has. */
@@ -44,7 +44,8 @@ export const electricFiguresHtml = (p: string): string => `<h3>${t('Частка
           .map(([key, label]) => `<tr><th scope="row">${label}</th>${[0, 1, 2, 3].map((k) => `<td id="${p}-${key}-${k}"></td>`).join('')}</tr>`)
           .join('')}
       </tbody>
-    </table>`;
+    </table>
+    ${wheelLegend()}`;
 
 /** Why the thrust is shared as it is now. */
 export function shareText(r: ElectricReadings, mode: SplitMode): string {

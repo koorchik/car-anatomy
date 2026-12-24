@@ -21,6 +21,7 @@ import type { Stage } from '../../../scene/stage.ts';
 import { drivingMassKg } from '../../../vehicle/car.ts';
 import { G } from '../../../vehicle/constants.ts';
 import { longitudinalPeakN } from '../../../vehicle/tyre.ts';
+import { narrowStage } from '../../../shell/phone.ts';
 import { clutchesOf, shaftsOf } from '../layout/stage.ts';
 import { num } from '../words.ts';
 
@@ -132,7 +133,7 @@ export class DesignStage {
     const { camera, controls } = stage;
     const was = !home && this.model ? { at: camera.position.clone(), to: controls.target.clone(), min: controls.minDistance, max: controls.maxDistance } : null;
     this.model = model;
-    stage.setModel(model, { home: HOME, fitScale: this.phone ? FIT_PHONE : FIT, keepCamera: was !== null });
+    stage.setModel(model, { home: HOME, fitScale: narrowStage() ? FIT_PHONE : FIT, keepCamera: was !== null });
     stage.setGround({ y: GROUND_Y });
     if (was) {
       camera.position.copy(was.at);

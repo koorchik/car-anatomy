@@ -7,14 +7,19 @@ import { ENGINES } from '../src/data/engines.ts';
 import { catalogueSummary } from '../src/home/home-cards.ts';
 import { allLabel } from '../src/shell/catalogue-table.ts';
 import { HOW_STEP_IDS, HOW_STEP_TITLES, howReturn, stepOfReturn } from '../src/shell/how-steps.ts';
-import { backLabel, backToCar } from '../src/shell/menu-model.ts';
+import { backForms, backLabel, backToCar } from '../src/shell/menu-model.ts';
 import { ShellNav, type NavElements } from '../src/shell/nav.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { Router, type RouterWindow } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, QUERY_KEYS } from '../src/shell/routes.ts';
 import { howCardHtml } from '../src/ui/how/page.ts';
 import { addAll, addressOpen, allHref, allSection, fromStep, othersHtml, shownOthers } from '../src/ui/how/others.ts';
-import { HOW_STEPS, howHref } from '../src/ui/how/steps.ts';
+import { onward } from '../src/ui/how/onward.ts';
+import { HOW_CAR, HOW_STEPS, howHref } from '../src/ui/how/steps.ts';
+import { WHOLE_CARS } from '../src/ui/how/whole.ts';
+import { carById } from '../src/data/cars.ts';
+import { carMode } from '../src/ui/car/modes.ts';
+import { menuItems } from '../src/shell/menu-model.ts';
 
 /** A browser with a history: a link or push() adds an entry, back() leaves it. */
 function browser(hash: string) {
@@ -118,6 +123,32 @@ describe('the way back', () => {
     expect(backToCar(parseRoute('#/?ret=how-fuel'))).toBeNull();
   });
 
+  it('ends in the menu, whose links keep the car and the builder', () => {
+    const inMenu = (hash: string) => {
+      const { router } = browser(hash);
+      const items = menuItems(SECTIONS, router.current, (h) => router.link(h, 'menu'));
+      // Followed as they are written: the shell adds nothing the menu left out.
+      const links = items.flatMap((item) => [item.href!, ...item.tabs.map((tab) => tab.href)]);
+      for (const link of links) expect(router.link(link, 'menu'), `${hash}: ${link}`).toBe(link);
+      return { router, links };
+    };
+    for (const here of ['#/engines/i4?ret=how-gears', '#/car/bmw-m3-e30?m=drive&ret=how-whole']) {
+      const { router, links } = inMenu(here);
+      for (const link of links) expect(link, here).not.toContain('ret=');
+      router.follow('#/gearboxes/manual-rwd', 'menu');
+      expect(backToCar(router.current)).toBeNull();
+    }
+    const both = inMenu('#/gearboxes/manual-rwd?car=bmw-m3-e30&ret=how-gears').links.filter((link) => parseRoute(link).section !== 'car');
+    for (const link of both) expect(parseRoute(link).query).toEqual({ car: 'bmw-m3-e30' });
+    const builder = inMenu('#/designer?car=civic-type-r-fk8&ret=car').links.filter((link) => parseRoute(link).section !== 'car');
+    for (const link of builder) expect(parseRoute(link).query).toMatchObject({ car: 'civic-type-r-fk8', ret: 'car' });
+  });
+
+  it('says less where the tabs need its room, and still which step', () => {
+    expect(backForms(parseRoute('#/car/bmw-m3-e30?ret=how-whole'))).toEqual(['← Крок 10: Одне авто з багатьох', '← Крок 10', '← 10']);
+    expect(backForms(parseRoute('#/engines/i4?car=bmw-m3-e30&ret=car'))).toEqual(['← До конструктора авто', '← Авто', '←']);
+  });
+
   it('is in the table of query keys for every section', () => {
     const key = QUERY_KEYS.find((k) => k.key === 'ret')!;
     for (const { id } of SECTIONS) {
@@ -210,13 +241,56 @@ describe('«Other ways» on the cards', () => {
       expect(before).not.toContain('how-all');
       const html = howCardHtml(at, label);
       expect(html).toContain(`data-table>${label}</a>`);
-      expect(hrefs(html).at(-1)).toBe(allHref(allSection(step), step.id));
-      expect(hrefs(html).at(-1)).toBe(fromStep(entry.pages![0]!.href, step.id));
+      const row = hrefs(html.slice(0, html.indexOf('demo-card-foot')));
+      expect(row.at(-1)).toBe(allHref(allSection(step), step.id));
+      expect(row.at(-1)).toBe(fromStep(entry.pages![0]!.href, step.id));
       for (const href of hrefs(html)) expect(parseRoute(href).query.ret).toBe(howReturn(step.id));
       // The row stands between what the step brings to try and the buttons.
       expect(html.indexOf('how-others')).toBeGreaterThan(html.indexOf('demo-card-extra'));
       expect(html.indexOf('how-others')).toBeLessThan(html.indexOf('demo-card-foot'));
     }
+  });
+});
+
+describe('the ways on from the last step', () => {
+  it('are the car to drive, the builder and the engine to start, the first the main one, each with the way back', () => {
+    expect(onward().map((o) => o.label)).toEqual(['Проїхатися цим авто', 'Зібрати своє авто', 'Завести двигун']);
+    const [drive, build, engine] = onward().map((o) => parseRoute(o.href));
+    expect(drive).toMatchObject({ section: 'car', path: [HOW_CAR] });
+    expect(carMode(drive!)).toBe('drive');
+    expect(build).toMatchObject({ section: 'car', page: 'designer' });
+    expect(engine!.path.join('/')).toBe(carById(HOW_CAR)!.engine);
+    for (const { href } of onward()) {
+      expect(addressOpen(href), href).toBe(true);
+      expect(backToCar(parseRoute(href)), href).toBe(howHref('whole'));
+    }
+    // Each car the last step can put on the stage has all three, of its own.
+    for (const { id } of WHOLE_CARS) {
+      for (const { href } of onward(id)) expect(addressOpen(href), href).toBe(true);
+      expect(howCardHtml(9, undefined, id)).toContain(`#/car/${id}?m=drive`);
+    }
+    const foot = (at: number): string => howCardHtml(at).split('demo-card-foot')[1]!;
+    expect(foot(9)).toMatch(/btn primary" href="[^"]*m=drive/);
+    expect(foot(9).match(/ primary"/g)).toHaveLength(1);
+    for (let at = 0; at < 9; at++) expect(foot(at)).not.toContain('<a');
+  });
+});
+
+describe('the words a section gives the shell', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The brakes left their «About the brakes» over the engine's panel: the navigation goes to the coming section before
+  // the one shown leaves, which then took the new name for its own and brought it back with it.
+  it('name the panel of their own section only, whichever the address has gone on to', async () => {
+    vi.stubGlobal('document', { activeElement: null });
+    const el = (): unknown => ({ hidden: false, innerHTML: '', textContent: '', addEventListener: () => undefined, querySelector: el, ownerDocument: { addEventListener: () => undefined } });
+    const nav = new ShellNav({ topButton: el(), title: el(), tableHead: el(), table: { show: () => undefined } } as unknown as NavElements, browser('#/how/gears').router);
+    const [engines, gearboxes] = ['engines', 'gearboxes'].map((id) => SECTIONS.find((s) => s.id === id)!) as [(typeof SECTIONS)[number], (typeof SECTIONS)[number]];
+    nav.update(engines, parseRoute('#/engines/i4'));
+    await vi.waitFor(() => expect(nav.wordsOf('engines')).not.toBeNull());
+    nav.update(gearboxes, parseRoute('#/gearboxes/manual-rwd'));
+    await vi.waitFor(() => expect(nav.wordsOf('gearboxes')).not.toBeNull());
+    expect(nav.wordsOf('engines')).toBeNull();
   });
 });
 

@@ -14,6 +14,7 @@ import { PistonEngineModel } from '../../scene/piston-engine.ts';
 import { RotaryEngineModel } from '../../scene/rotary-engine.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
+import { phoneLayout } from '../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { beforeStartWords, readableDegreesPerSecond } from '../../shell/time.ts';
 import { IDLE_LOAD, shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
@@ -227,10 +228,12 @@ export class EnginesSection implements Section {
     this.away = true;
     // The pages' timers stop, and the next section gets the one Drive with the engine off, the throttle closed and the
     // crank free: a latched pedal or slow motion left on it would rev or hold the engine there.
-    this.features.dyno?.setActive(false);
+    this.features.dropDyno();
     if (this.onDesigner) this.designer?.page.leave();
     if (this.sump.on) this.sump.page?.leave();
     if (this.cylinder.on) this.cylinder.leave();
+    // The tool pages hold the camera still; the next section finds the slow turn as the engines did.
+    if (this.sump.on || this.cylinder.on) this.ctx.stage.setOrbit(true);
     this.dash.pedal.reset();
     this.drive.lock(null);
     this.drive.stop();
@@ -260,6 +263,7 @@ export class EnginesSection implements Section {
       this.placeModel(this.model, false);
       if (this.sump.on) this.sump.lookAtOil();
     }
+    if (this.sump.on || this.cylinder.on) this.ctx.stage.setOrbit(false);
     // The shell laid the page out while this section's content was still hidden: the charts measured nothing.
     this.ctx.panels.relayout();
     this.useKeys();
@@ -267,6 +271,7 @@ export class EnginesSection implements Section {
     this.syncSlowTool();
     // The oil page's lap holds the crank itself.
     if (!this.sump.on && !this.cylinder.on) this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+    this.features.catchUp();
   }
 
   /**
@@ -318,7 +323,7 @@ export class EnginesSection implements Section {
     const sb = $('spectrum-body');
     this.dash.spectrum.resize(sb.clientWidth, sb.clientHeight);
     if (this.sump.on) this.sump.page?.resize();
-    if (this.cylinder.on) this.cylinder.laidOut(window.innerWidth <= 860);
+    if (this.cylinder.on) this.cylinder.laidOut(phoneLayout());
   }
 
   time(): TimeCapabilities {
@@ -358,7 +363,7 @@ export class EnginesSection implements Section {
     this.dash.firing.setInactive([]);
     // Only an engine with variable valve gear has labels to show; they take this engine when they arrive.
     if (valves) valves.setEngine(spec);
-    else if (spec.vvt) void features.loadValves();
+    else if (spec.vvt) features.catchUp();
     $('badge').textContent = spec.badge;
     $('badge').style.setProperty('--badge-fit', String(spec.badge.length > 2 ? 0.46 : 0.62));
     slots.partCard.hidden = true;
@@ -438,13 +443,16 @@ export class EnginesSection implements Section {
     const { stage, panels, slots, router } = this.ctx;
     // The page shown stays until the designer's code is here.
     if (this.page() === 'designer' && !this.designerHost()) {
-      DESIGNER.load().then(
+      const code = DESIGNER.load();
+      this.ctx.loading.page(code);
+      code.then(
         () => {
           if (this.away || this.page() !== 'designer') return;
           this.applyRoute();
           this.publishTitle();
         },
-        (error: unknown) => console.error(error),
+        // The shell has said so, and asks for it again (ctx.loading).
+        () => undefined,
       );
       return;
     }
@@ -469,7 +477,7 @@ export class EnginesSection implements Section {
       slots.table.open(false);
     }
     const wantsDesigner = this.page() === 'designer';
-    const small = window.innerWidth <= 860;
+    const small = phoneLayout();
     if (wantsDesigner !== this.onDesigner) {
       const on = wantsDesigner;
       this.onDesigner = on;
@@ -524,8 +532,8 @@ export class EnginesSection implements Section {
     // The article can switch the force arrows on; a phone then needs the sheet out of the way.
     $('article').addEventListener('click', (event) => {
       if (!(event.target as HTMLElement).closest('[data-show-forces]')) return;
-      void this.features.loadForces().then((balance) => balance.show(true));
-      if (window.innerWidth <= 860) this.setPanel(false);
+      this.features.showForces();
+      if (phoneLayout()) this.setPanel(false);
     });
   }
 

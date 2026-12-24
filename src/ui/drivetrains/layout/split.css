@@ -132,7 +132,7 @@
   margin: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dls-set {
     flex-basis: 350px;
   }

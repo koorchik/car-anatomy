@@ -497,7 +497,7 @@ body.section-brake-designer {
   white-space: nowrap;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .bkd-chart-col {
     flex: 0 0 320px;
   }

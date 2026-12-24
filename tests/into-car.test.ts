@@ -22,12 +22,14 @@ import { resolveGearboxDesign } from '../src/gearbox-designer/constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN } from '../src/gearbox-designer/design.ts';
 import { withGearboxType } from '../src/gearbox-designer/presets.ts';
 import type { StatusCard, StatusCardContent } from '../src/shell/section.ts';
+import { Router } from '../src/shell/router.ts';
 import { statusCardHtml } from '../src/shell/status-cards.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { encodeChassis } from '../src/suspension-designer/codec.ts';
 import { DEFAULT_CHASSIS } from '../src/suspension-designer/defaults.ts';
 import { optionsHtml } from '../src/ui/car-designer/panel.ts';
 import { putCard, putText } from '../src/ui/car-designer/put-note.ts';
+import { DesignAddress, type GestureWindow } from '../src/ui/widgets/design-address.ts';
 import { IntoCar } from '../src/ui/widgets/into-car.ts';
 
 const CIVIC = 'civic-type-r-fk8';
@@ -128,18 +130,23 @@ describe('a part opened from the car builder', () => {
     expect(ownDesign('engine')).toBe('b');
   });
 
-  it('does not write its address over the one the visitor went to while that section loads', () => {
+  it('is kept as its address is written, and that address never lands over the one the visitor went to', () => {
     const { into, state } = page('engine', 'a');
+    const clock = { addEventListener: () => undefined, setTimeout: () => 1, clearTimeout: () => undefined } as unknown as GestureWindow;
+    const address = new DesignAddress(new Router(() => win), { target: () => ({ section: 'engines', page: 'designer', path: [state.code], query: {} }), keep: () => into.keep() }, clock);
     into.enter(NATURAL);
-    const own = { section: 'engines', page: 'designer', path: ['b'], query: {} } as const;
     state.code = 'b';
     win.location.hash = '#/car/designer';
-    into.write({ ...own, path: ['b'] });
+    address.schedule();
+    address.commit();
     expect(win.location.hash).toBe('#/car/designer');
     expect(ownDesign('engine')).toBe('b');
+    state.code = 'c';
     win.location.hash = '#/designer/a';
-    into.write({ ...own, path: ['b'] });
-    expect(win.location.hash).toBe('#/designer/b');
+    address.schedule();
+    address.commit();
+    expect(win.location.hash).toBe('#/designer/c');
+    expect(ownDesign('engine')).toBe('c');
   });
 
   it('that no car of the builder takes cannot be put in, and the question says so', () => {

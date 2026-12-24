@@ -14,7 +14,7 @@ import { resultLine } from './figures.ts';
 import type { CylinderKind, KindId } from './kind.ts';
 import { CylinderRun } from './run.ts';
 import type { CylinderSetup } from './setup.ts';
-import { fmt } from './words.ts';
+import { bar, fmt } from './words.ts';
 
 const petrol: CylinderKind<CylinderSetup, CylinderRun> = {
   id: 'petrol',
@@ -24,7 +24,13 @@ const petrol: CylinderKind<CylinderSetup, CylinderRun> = {
   run: (engine) => new CylinderRun(engine),
   result: resultLine,
   aside: () => null,
-  point: ({ fuel, lambda, rpm }) => t('{fuel}, λ {n}; повний газ, {rpm} об/хв', { fuel: FUELS[fuel].name, n: fmt(lambda, 2), rpm: fmt(rpm) }),
+  point: ({ boosted, setup: { fuel, lambda, rpm, throttle, boost } }) => {
+    const revs = fmt(rpm);
+    const pressed = boost === null || (boost === 0 && !boosted) ? null : boost > 0 ? t('наддув {p}', { p: bar(boost * 1e5, Math.round(boost * 100) % 10 === 0 ? 1 : 2) }) : t('без наддуву');
+    // A boost of the visitor's says enough of an open throttle, and the line stays one.
+    const at = throttle < 1 ? t('прикритий дросель, {rpm} об/хв', { rpm: revs }) : pressed ? t('{rpm} об/хв', { rpm: revs }) : t('повний газ, {rpm} об/хв', { rpm: revs });
+    return `${FUELS[fuel].name}, ${t('λ {n}', { n: fmt(lambda, 2) })}; ${pressed ? `${pressed}, ` : ''}${at}`;
+  },
 };
 
 const diesel: CylinderKind<DieselSetup, DieselRun> = {
@@ -35,7 +41,7 @@ const diesel: CylinderKind<DieselSetup, DieselRun> = {
   run: (engine) => new DieselRun(engine),
   result: dieselLine,
   aside: (run) => (run.prechamber ? t('У справжньому двигуні паливо горить у передкамері збоку від циліндра. Модель упорскує його просто в циліндр.') : null),
-  point: ({ lambda, rpm }) => t('дизельне паливо, λ {n}; {rpm} об/хв', { n: fmt(lambda, 2), rpm: fmt(rpm) }),
+  point: ({ setup: { lambda, rpm } }) => t('дизельне паливо, λ {n}; {rpm} об/хв', { n: fmt(lambda, 2), rpm: fmt(rpm) }),
 };
 
 /** The page asks a kind only for what it got from the same kind, so it may forget which setup and run they are of. */

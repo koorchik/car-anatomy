@@ -51,7 +51,7 @@
   background: var(--ignition);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dlv-lanes {
     flex: 0 0 224px;
   }
