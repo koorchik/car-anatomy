@@ -1066,7 +1066,8 @@ export class DriveMode {
     this.carDash.speed(v.speed * 3.6, v.gear !== v.selected ? `${v.gear}→${v.selected}` : waits ? t('{gear}, чекає {next}', { gear: v.gear, next: v.dct!.waiting }) : v.gear, timed ? `0–100\n${s.to100}` : '');
     const stopBefore = s.stop;
     set('drive-stop', 'stop', stopS === null || stopM === null ? '—' : t('{s} с, {m} м', { s: num(stopS, 2), m: num(stopM, 1) }));
-    if (s.stop !== stopBefore) this.drawFactory(stopM);
+    // A stop on another road is no match for the published one, and it must not stand there once the road is dry again.
+    if (s.stop !== stopBefore) this.drawFactory(this.surface === 'dry' ? stopM : null);
     this.carDash.gear(v.selected);
     const phase = v.launch ?? 'off';
     const run = this.runWait || phase !== 'off' ? 'on' : 'off';
