@@ -13,3 +13,4 @@
 {"field":"design.bore","found":85,"unit":"mm","doc":"catalogues/porsche-917-4-5-v12-520-hp-1969","quote":"Cylinder Bore 85 mm 3.35 in.","verdict":"weak","was":85,"read":"2026-12-23"}
 {"field":"design.stroke","found":66,"unit":"mm","doc":"catalogues/porsche-917-4-5-v12-520-hp-1969","quote":"Piston Stroke 66 mm 2.6 in.","verdict":"weak","was":66,"read":"2026-12-23"}
 {"field":"powerRpm","found":8000,"unit":"rpm","doc":"catalogues/porsche-917-4-5-v12-520-hp-1969","quote":"520 Hp @ 8000 rpm.","verdict":"weak","was":8000,"read":"2026-12-23"}
+{"field":"torqueNm","basis":"derived","from":["powerHp","powerRpm"],"by":"powerHp * 0.73549875 * 9549 / powerRpm","note":"The homologation form prints 46 mkg, rounded: 446 to 456 N·m; its 520 PS at 8000 rpm need the upper edge."}

@@ -8,3 +8,4 @@
 {"field":"design.compression","found":10,"unit":":1","doc":"subaru/specifications-2013-subaru-forester-2-5-x-touring-shmey7s","quote":"Compression Ratio | 10.0 | :1","verdict":"weak","was":10,"read":"2026-12-23"}
 {"field":"torqueNm","found":235,"unit":"N·m","doc":"subaru/specifications-2013-subaru-forester-2-5-x-touring-shmey7s","quote":"Peak Torque | 235N·mat | 4,100 | rpm","verdict":"weak","was":235,"read":"2026-12-23"}
 {"field":"torqueRpm","found":4100,"unit":"rpm","doc":"subaru/specifications-2013-subaru-forester-2-5-x-touring-shmey7s","quote":"Peak Torque | 235N·mat | 4,100 | rpm","verdict":"weak","was":4100,"read":"2026-12-23"}
+{"field":"design.intakePhaseRange","found":55,"unit":"deg crank","doc":"subaru/subaru-forester-sj-2015-factory-service-manual","quote":"ATDC 16°","verdict":"confirms","was":55,"read":"2026-12-24","note":"The table's own 16 + 39 degrees; for the exhaust it prints no range."}
