@@ -292,6 +292,11 @@ export class CarSection implements Section {
     if (this.model && this.model.highlight !== system) this.model.highlightSystem(system);
   }
 
+  /** The tint of the system in focus: tyres painted by their temperature say more than it, and it would cover them. */
+  private focusTint(): CarSystem | null {
+    return this.focused === 'wheels' && this.drive?.tyres.painted ? null : this.focused;
+  }
+
   /** Tints a system of the car, as the pointer does; null clears. */
   select(system: CarSystem | null): void {
     this.tint(system);
@@ -388,6 +393,9 @@ export class CarSection implements Section {
       let fell = !choice;
       choice ??= fallBack();
       const drive = (this.drive ??= new m.DriveMode(this.ctx));
+      drive.onTyres = () => {
+        if (this.focused) this.tint(this.focusTint());
+      };
       // The tyres the address asks for; what it says nothing of stays as the visitor has it.
       drive.tyres.read(this.ctx.router.current.query);
       let built: DriveBuild;
@@ -649,8 +657,7 @@ export class CarSection implements Section {
     this.focused = system;
     this.touched = null;
     model.focusSystem(system);
-    // Tyres painted by their temperature say more than the system's tint, which would cover them.
-    model.highlightSystem(system === 'wheels' && this.drive?.tyres.painted ? null : system);
+    model.highlightSystem(this.focusTint());
     model.setCards(this.hoverCards, system);
     this.ctx.slots.partCard.hidden = true;
     this.drawFocus();

@@ -222,6 +222,7 @@ const cardHtml = (): string => `<div class="drive-card" id="drive-caption">
     <p class="drive-text" id="drive-no-road" hidden>${t('Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.')}</p>
     <p class="drive-split" id="drive-lap-split" hidden></p>
     <div class="drive-factory" id="drive-factory" hidden></div>
+    <p class="drive-note drive-factory-warm" id="drive-factory-warm" hidden>${t('Нагрів шин увімкнено: ваші 0–100 і зупинка — на тих шинах, які зараз під авто, а заводські цифри порівнюйте з вимкненим нагрівом.')}</p>
     <p class="drive-note" id="drive-note"></p>
   </div>`;
 
@@ -252,6 +253,8 @@ export class DriveMode {
   private readonly brakes: DriveBrakes;
   /** The tyres' settings, column and colours (tyres plan, stage T5a). */
   readonly tyres: DriveTyres;
+  /** The car's tyres are painted by their temperature now, or no longer (DriveTyres.painted): the section tints a system in focus by it. */
+  onTyres: () => void = () => undefined;
   /** Other tyres are being put on: what waits for them; null: none. */
   private tyreWait: object | null = null;
   /** The drive modes' column, on a car whose gearbox has them (stage W10). */
@@ -526,12 +529,16 @@ export class DriveMode {
 
   private drawTyres(): void {
     this.$('drive-tyres-open').textContent = this.tyres.buttonText;
+    // The reasons beside the published figures (drawFactory) are those of tyres of one friction.
+    this.$('drive-factory-warm').hidden = !this.tyres.painted;
+    this.onTyres();
   }
 
   /** Off the road: the car stands on the overview's floor again, the engine quiet. */
   leave(): void {
     if (!this.model) return;
     this.unload();
+    this.onTyres();
     this.ctx.keys.use(['car']);
     this.show(false);
   }

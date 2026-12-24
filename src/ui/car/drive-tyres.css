@@ -96,7 +96,8 @@ body.section-car .dash > .tyre-col {
     flex-basis: 150px;
   }
 
-  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .tyre-col:not([hidden])) > .car-dash-pedals {
+  /* Named twice, to go before the brakes' own rule in mode-dash.css, which comes later and is as particular. */
+  body.section-car .dash:has(> .mode-col:not([hidden])):has(> .brake-col.tyre-col:not([hidden])) > .car-dash-pedals {
     flex-basis: 170px;
   }
 

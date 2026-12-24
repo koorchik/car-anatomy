@@ -21,6 +21,7 @@ import { usualPressure } from '../../tyres/refit.ts';
 import { treadMarks, treadState, type TreadState } from '../../tyres/warmth.ts';
 import type { VehicleFrame } from '../../vehicle/vehicle-frame.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
+import { attackHref } from '../tyres/pages.ts';
 import { AIR, TEMPERATURE } from '../tyres/state-code.ts';
 import { optionsHtml } from '../widgets/options.ts';
 import { AS_MADE, queryOfTyres, tyresOfQuery, type DriveTyreState } from './drive-tyre-state.ts';
@@ -71,6 +72,7 @@ const panelHtml = (): string => `<div class="panel-scroll car-panel drive-tyres-
     ${slider('front', t('Холодний тиск спереду'), { min: 0, max: 5, step: PRESSURE_STEP })}
     ${slider('rear', t('Холодний тиск ззаду'), { min: 0, max: 5, step: PRESSURE_STEP })}
     <p class="note">${t('Вікно температур, нагрів, знос і звичайний тиск — оцінки для типу шин, а не виміри якоїсь моделі.')} <a id="drive-tyre-compare" href="#/tyres">${t('Порівняти з іншими шинами')}</a></p>
+    <p class="note">${t('Водій-автомат не веде авто самою межею шин, тож тут вони гріються менше, ніж на колах, де авто йде межею весь час.')} <a id="drive-tyre-attack" href="#/tyres" hidden>${t('На час')}</a></p>
     <button type="button" class="btn" id="drive-tyre-reset">${t('Скинути')}</button>
   </div>`;
 
@@ -83,7 +85,7 @@ const fromHtml = (html: string): HTMLElement => {
 /** The driver of the lap on tyres that hold less than usual, for the lap's caption; nothing while they hold it all. */
 export function tyresText(holds: number): string {
   const pct = 5 * Math.round(20 * holds);
-  return pct >= 100 ? '' : t('Шини зараз тримають близько {pct} % звичайного зчеплення, і водій бере від них у поворотах і на гальмах на стільки ж менше.', { pct: num(pct) });
+  return pct >= 100 ? '' : t('Шини зараз тримають близько {pct} % звичайного зчеплення, тож водій повільніший у поворотах і гальмує раніше.', { pct: num(pct) });
 }
 
 export class DriveTyres {
@@ -236,6 +238,10 @@ export class DriveTyres {
       ? t('З такими це авто й приїхало. Інший тип або тиск — інший розрахунок, тож авто стане на старт.')
       : t('Авто приїхало на інших: {name}. Цифри на панелі пораховано вже для цих шин.', { name: TYRE_NAMES[this.ownType] });
     this.$<HTMLAnchorElement>('drive-tyre-compare').href = this.ctx.router.href({ section: 'tyres', page: 'compare', path: [], query: { t: id, car: this.build!.donor } });
+    const attack = attackHref(id, this.build!.donor);
+    const link = this.$<HTMLAnchorElement>('drive-tyre-attack');
+    link.hidden = !attack;
+    if (attack) link.href = attack;
     const range = pressureRange(id);
     (['front', 'rear'] as const).forEach((key, axle) => {
       const input = this.$<HTMLInputElement>(`drive-tyre-${key}`);

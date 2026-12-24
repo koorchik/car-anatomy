@@ -692,6 +692,10 @@ export const CAR_EN: Record<string, string> = {
   'Вікно температур, нагрів, знос і звичайний тиск — оцінки для типу шин, а не виміри якоїсь моделі.':
     'The temperature window, the heating, the wear and the usual pressure are estimates for the type of tire, not measurements of any one model.',
   'Порівняти з іншими шинами': 'Compare with other tires',
-  'Шини зараз тримають близько {pct} % звичайного зчеплення, і водій бере від них у поворотах і на гальмах на стільки ж менше.':
-    'Right now the tires hold about {pct}% of their usual grip, and the driver takes that much less from them in corners and under braking.',
+  'Шини зараз тримають близько {pct} % звичайного зчеплення, тож водій повільніший у поворотах і гальмує раніше.':
+    'Right now the tires hold about {pct}% of their usual grip, so the driver is slower in corners and brakes earlier.',
+  'Водій-автомат не веде авто самою межею шин, тож тут вони гріються менше, ніж на колах, де авто йде межею весь час.':
+    'The automatic driver does not hold the car at the very limit of the tires, so they heat up less here than on the laps where the car is at the limit all the time.',
+  'Нагрів шин увімкнено: ваші 0–100 і зупинка — на тих шинах, які зараз під авто, а заводські цифри порівнюйте з вимкненим нагрівом.':
+    'Tire heating is on: your 0–100 and your stop are on the tires the car has right now, so compare the factory figures with the heating off.',
 };
