@@ -68,7 +68,7 @@ export const BRAKES_PRESS_EN: Record<string, string> = {
     'Gas can be squeezed: the pedal goes farther, and the piston may reach the end of its bore. Vapor from overheated fluid does the same.',
 
   // The left panel
-  'Що лишилося від 1 g': 'What is left of 1 g',
+  'Скільки просить нога': 'What the foot asks for',
   'Чи досить 500 Н': 'Whether 500 N is enough',
   'Нога, щоб просити 1 g': 'Foot to ask for 1 g',
   'Хід педалі': 'Pedal travel',

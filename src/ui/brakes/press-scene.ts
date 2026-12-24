@@ -134,7 +134,7 @@ export class PressScene implements SceneBody {
 
   figures(): string {
     return `${comparePlace('brk-ab-press')}
-    ${figure('left', t('Що лишилося від 1 g'))}
+    ${figure('left', t('Скільки просить нога'))}
     ${figure('test', t('Чи досить 500 Н'))}
     ${figure('need', t('Нога, щоб просити 1 g'))}
     ${figure('travel', t('Хід педалі'))}
