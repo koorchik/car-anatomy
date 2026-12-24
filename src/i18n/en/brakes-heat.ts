@@ -7,7 +7,7 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Ухил': 'Grade',
   'Кола': 'Laps',
   'Скільки кіл': 'How many laps',
-  'Темп водія': 'The driver’s pace',
+  'Темп водія': 'Driver’s pace',
   'Яке гальмо показати': 'Brake shown',
   'Суцільний': 'Solid',
   'Колодки': 'Pads',
@@ -17,30 +17,30 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'Колір тепла': 'Heat colors',
   'Як бачить око': 'As the eye sees it',
   'Псевдокольори': 'False colors',
-  'Розріз: видно тепло всередині': 'Section: shows the heat inside',
+  'Розріз: видно тепло всередині': 'Cutaway: shows the heat inside',
   'Термофарба на диску': 'Temperature paint on the rotor',
-  'Так перевіряють диски механіки на треку: мазок міняє колір на своїй температурі й назад не вертається.':
+  'Так перевіряють диски механіки на треку: кожен мазок змінює колір за своєї температури, і назад колір уже не вертається.':
     'This is how track mechanics check rotors: each dab changes color at its own temperature and never changes back.',
-  'Десять стопів': 'Ten stops',
+  'Десять гальмувань': 'Ten stops',
   'Стати й чекати': 'Park and wait',
   'Заїзд': 'Run',
   '{n} км/год': '{n} km/h',
-  'яку частку зчеплення шин бере водій; 100 % — межа': 'the share of the tires’ grip the driver uses; 100% is the limit',
-  'авто тримають самі гальма': 'the brakes alone hold the car',
-  'двигун бере частину роботи на себе': 'the engine takes part of the work',
+  'яку частку зчеплення шин бере водій; 100 % — межа': 'how much of the tires’ grip the driver uses; 100% is the limit',
+  'авто стримують лише гальма': 'only the brakes hold the car back',
+  'двигун бере частину роботи на себе': 'the engine does part of the work',
   'барабан': 'drum',
   'диск': 'rotor',
-  'Рахуємо заїзд…': 'Working out the run…',
+  'Рахуємо заїзд…': 'Calculating the run…',
   'Час іде ×{n}': 'Time runs at ×{n}',
   'Авто щойно зупинилося': 'The car has just stopped',
   '{n} Н': '{n} N',
   '{n} кВт': '{n} kW',
   '{n} Вт': '{n} W',
-  'Поки що обидва однакові: змініть щось у «Налаштувати».': 'Both are still the same: change something under Setup.',
-  'Так світиться чавун: до 450 °C лише темніє, з 500 стає темно-червоним.':
-    'This is how iron glows: up to 450 °C it only darkens, and from 500 it turns dark red.',
-  'Це не світіння, а шкала: холодне тут синє, і так видно й 150 °C.':
-    'This is a scale and not a glow: cold is blue, so that even 150 °C shows.',
+  'Поки що обидва однакові: зміни щось у «Налаштувати».': 'Both are still the same: change something under “Setup”.',
+  'Так світиться чавун: до 450 °C він лише темніє, а з 500 стає темно-червоним.':
+    'This is how cast iron glows: up to 450 °C it only darkens, and from 500 it turns dark red.',
+  'Це не світіння, а шкала: холодне тут синє, тож видно навіть 150 °C.':
+    'This is a scale, not a glow: cold is blue, so even 150 °C shows.',
   'Немає': 'None',
   'Переднє': 'Front',
   'Заднє': 'Rear',
@@ -52,21 +52,21 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'маточина': 'hub',
   'колодки': 'pads',
   '{m} хв {s} с': '{m} min {s} s',
-  'Стоп {n} з {all}': 'Stop {n} of {all}',
-  'Гальмує внизу': 'Braking at the foot',
+  'Гальмування {n} з {all}': 'Stop {n} of {all}',
+  'Гальмує внизу': 'Braking at the bottom',
   'Коло {n} з {all}': 'Lap {n} of {all}',
   'Спуск, {time}': 'Descent, {time}',
   'Стоїть {time}': 'Parked {time}',
-  'Барабан, найбільше': 'Drum, hottest',
-  'Диск, найбільше': 'Rotor, hottest',
-  'Гальмівна рідина, найбільше': 'Brake fluid, hottest',
-  'Рідина кипить на': 'The fluid boils at',
-  'Перший стоп, {n}–0 км/год': 'First stop, {n}–0 km/h',
-  'Десятий стоп': 'Tenth stop',
-  'Сила на педалі в десятому': 'Pedal force in the tenth',
-  'Енергію взяли гальма': 'Energy taken by the brakes',
-  'Енергію взяв двигун': 'Energy taken by the engine',
-  'Енергію взяли повітря й кочення': 'Energy taken by air and rolling',
+  'Барабан, максимум': 'Drum, maximum',
+  'Диск, максимум': 'Rotor, maximum',
+  'Гальмівна рідина, максимум': 'Brake fluid, maximum',
+  'Рідина кипить за': 'The fluid boils at',
+  'Перше гальмування, {n}–0 км/год': 'First stop, {n}–0 km/h',
+  'Десяте гальмування': 'Tenth stop',
+  'Сила на педалі на десятий раз': 'Pedal force at the tenth stop',
+  'Енергії забрали гальма': 'Energy taken by the brakes',
+  'Енергії забрав двигун': 'Energy taken by the engine',
+  'Енергії забрали опір повітря й кочення': 'Energy taken by air drag and rolling',
   'Перше коло': 'First lap',
   'Сила на педалі на останньому колі': 'Pedal force on the last lap',
   'Останнє коло довше за перше на': 'The last lap takes longer than the first by',
@@ -78,94 +78,94 @@ export const BRAKES_HEAT_EN: Record<string, string> = {
   'диск, °C': 'rotor, °C',
   'час': 'time',
   'педаль, Н': 'pedal, N',
-  'Щоб побачити, чи коштує нагрів часу, треба хоча б два кола.': 'It takes at least two laps to see whether the heat costs time.',
-  'Час не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини й темп водія, а не гальма.':
-    'The laps do not get slower. On the last one the foot presses with {n} N at most out of {max}, so there is force to spare, and the tires and the driver’s pace set the lap time, not the brakes.',
-  'Час ще не виріс, але на останньому колі нога вже тисне на всі {max} Н: далі водій гальмуватиме раніше.':
-    'The laps are not slower yet, but on the last one the foot already presses with all {max} N: from here on the driver has to brake earlier.',
-  'Сліки й темп 100 %': 'Slicks and 100 % pace',
+  'Щоб побачити, чи забирає нагрів час, треба хоча б два кола.': 'It takes at least two laps to see whether the heat costs any time.',
+  'Час кола не росте. На останньому колі нога тисне щонайбільше {n} Н із {max}, тож сили ще є, і час кола визначають шини й темп водія, а не гальма.':
+    'The laps are not getting slower. On the last one the foot presses with at most {n} N out of {max}, so there is force to spare, and the lap time is set by the tires and the driver’s pace, not by the brakes.',
+  'Час кола ще не виріс, але на останньому колі нога вже тисне на всі {max} Н: далі водій гальмуватиме раніше.':
+    'The laps are not slower yet, but on the last one the foot already presses with all {max} N: from here on the driver will have to brake earlier.',
+  'Сліки й темп 100 %': 'Slicks and 100% pace',
   '+{s} с': '+{s} s',
-  'Де губляться ці {s} с': 'Where these {s} s are lost',
-  'Гарячим колодкам бракує тертя, а нога сильніше не може. Тому водій гальмує раніше й до повороту їде повільніше. Секунди записано на поворот, до якого він гальмує.':
-    'The hot pads lack friction, and the foot cannot press harder. So the driver brakes earlier and is slower on the way to the corner. The seconds are put down to the corner he brakes for.',
+  'Де губляться ці {s} с': 'Where the {s} s are lost',
+  'Гарячим колодкам бракує тертя, а сильніше натиснути нога не може. Тому водій гальмує раніше й до повороту їде повільніше. Втрачені секунди записано на поворот, перед яким він гальмує.':
+    'The hot pads lack friction, and the foot cannot press any harder. So the driver brakes earlier and is slower on the way to the corner. The lost seconds are counted toward the corner the driver is braking for.',
   'Рідина кипить: педаль провалюється': 'The fluid is boiling: the pedal sinks',
-  '{where} рідина нагрілася до {t} °C, а кипить на {b} °C. Нога стискає пару, а не притискає колодки: від 150 Н педаль іде на {now} мм замість {sound}.':
-    '{where}, the fluid has reached {t} °C, and it boils at {b} °C. The foot squeezes vapor instead of pressing the pads: 150 N moves the pedal {now} mm instead of {sound}.',
-  'Вона вже стоїть на підлозі.': 'It is already on the floor.',
-  'Колодки перегрілися: педаль тверда, а авто гальмує слабше': 'The pads are overheated: the pedal is hard, but the car brakes less',
-  'Колодки перегрілися: педаль тверда, тиснути треба сильніше': 'The pads are overheated: the pedal is hard and takes a harder push',
-  'На {t} °C вони мають тертя {mu} замість {cold}. Рідина ціла, тож хід педалі звичайний.':
-    'At {t} °C their friction is {mu} instead of {cold}. The fluid is sound, so the pedal travels as usual.',
+  '{where} рідина нагрілася до {t} °C, а кипить за {b} °C. Нога стискає пару, а не притискає колодки: від 150 Н педаль іде на {now} мм замість {sound}.':
+    '{where}: the fluid has reached {t} °C, and it boils at {b} °C. The foot compresses vapor instead of pressing the pads: 150 N moves the pedal {now} mm instead of {sound}.',
+  'Вона вже вперлася в підлогу.': 'It is already on the floor.',
+  'Колодки перегрілися: педаль тверда, а авто гальмує слабше': 'The pads have overheated: the pedal is hard, but the car brakes less',
+  'Колодки перегрілися: педаль тверда, і тиснути треба сильніше': 'The pads have overheated: the pedal is hard, and you have to press harder',
+  'За {t} °C їхній коефіцієнт тертя {mu} замість {cold}. Рідина не закипіла, тож хід педалі звичайний.':
+    'At {t} °C their friction coefficient is {mu} instead of {cold}. The fluid has not boiled, so the pedal travels as usual.',
   'Нога вже тисне 500 Н, і більше сили немає. Щоб вписатися в поворот, гальмувати треба раніше.':
-    'The foot already presses with 500 N and has no more. To make the corner, the braking has to begin earlier.',
-  'Щоб сповільнюватися так само, треба тиснути сильніше.': 'To slow down as before, the foot has to press harder.',
-  'Нога вже тисне 500 Н, і гальмам бракує ще {g}.': 'The foot already presses with 500 N, and the brakes are still {g} short.',
+    'The foot already presses with 500 N and has no more to give. To make the corner, the driver has to brake earlier.',
+  'Щоб сповільнюватися так само, треба тиснути сильніше.': 'To slow down as before, you have to press harder.',
+  'Нога вже тисне 500 Н, а до потрібного сповільнення бракує ще {g}.': 'The foot already presses with 500 N, and the deceleration is still {g} short.',
   'Диск холоне, а рідина ще гріється': 'The rotor is cooling, but the fluid is still heating up',
   'Барабан холоне, а рідина ще гріється': 'The drum is cooling, but the fluid is still heating up',
-  'Вітру немає, і жар іде через колодки в {where}.': 'There is no wind, and the heat goes through the pads into the {where}.',
-  'Зараз рідина має {t} °C, а за {m} після зупинки матиме {peak} °C.': 'The fluid is at {t} °C now, and {m} after the stop it will be at {peak} °C.',
-  'Зараз рідина має {t} °C, найгарячішою буде за {m} після зупинки: {peak} °C.': 'The fluid is at {t} °C now and will be hottest {m} after the stop: {peak} °C.',
-  'Тому після швидкої їзди краще проїхати трохи повільно, а не ставати одразу.':
-    'That is why after fast driving it is better to go slowly for a while than to park at once.',
+  'Повітря гальма вже не обдуває, і тепло йде через колодки в {where}.': 'No air flows past the brakes anymore, and the heat goes through the pads into the {where}.',
+  'Зараз рідина має {t} °C, а через {m} після зупинки матиме {peak} °C.': 'The fluid is at {t} °C now, and {m} after the stop it will be at {peak} °C.',
+  'Зараз рідина має {t} °C, а найгарячішою буде через {m} після зупинки: {peak} °C.': 'The fluid is at {t} °C now, and it will be hottest {m} after the stop: {peak} °C.',
+  'Тому після швидкої їзди краще ще трохи проїхати повільно, а не зупинятися одразу.':
+    'That is why after fast driving it is better to go slowly for a while than to park right away.',
   'колісний циліндр': 'wheel cylinder',
-  'супорт': 'caliper',
+  'скобу': 'caliper',
   '{n} хвилину': '{n} minute',
   '{n} хвилини': '{n} minutes',
   '{n} хвилин': '{n} minutes',
   'Що відомо про GT4 на треку': 'What is known about the GT4 on track',
-  'Температур його дисків на треку ніхто не опублікував. Тут їх рахує модель, підібрана на вимірах Volvo, тож це приблизні числа, а не покази датчика. Опубліковано лише правило AP Racing: чавунні диски на гонці тримають у межах 400–600 °C. Для кераміки такого вікна ми не знайшли.':
-    'Nobody has published the temperatures of its rotors on track. Here a model fitted to Volvo’s measurements works them out, so they are approximate and not a sensor’s readings. The only published guide is AP Racing’s rule: in a race, iron rotors are kept between 400 and 600 °C. We found no such window for ceramic ones.',
-  'Скільки повітря дістають диски справжнього GT4, теж не опубліковано. Тому на колах за кривою диска лежить смуга: вгорі без повітроводів, унизу з трековими.':
-    'How much air the rotors of the real GT4 get is not published either. That is why on the laps a band lies behind the rotor’s curve: no ducts at the top, track ducts at the bottom.',
-  'з трековими повітроводами й без': 'with track ducts and without',
+  'Температур його дисків на треку ніхто не опублікував. Тут їх рахує модель, підібрана за вимірами Volvo, тож це приблизні числа, а не покази датчика. Опубліковано лише правило AP Racing: під час гонки чавунні диски тримають у межах 400–600 °C. Для кераміки таких меж ми не знайшли.':
+    'Nobody has published the temperatures of its rotors on track. Here they are calculated by a model fitted to Volvo’s measurements, so they are approximate, not a sensor’s readings. The only published guide is AP Racing’s rule: in a race, cast-iron rotors are kept between 400 and 600 °C. We found no such range for ceramic ones.',
+  'Скільки повітря отримують диски справжнього GT4, теж не опубліковано. Тому на колах за кривою диска лежить смуга: її верхній край — без повітроводів, нижній — із трековими.':
+    'Nor has anyone published how much air the rotors of the real GT4 get. That is why on the laps there is a band behind the rotor’s curve: its top edge is without ducts, its bottom edge with track ducts.',
+  'з трековими повітроводами й без': 'with and without track ducts',
   '{from}–{to} °C': '{from}–{to} °C',
-  'коло їдуть зі швидкостями авто без вантажу, тож гальма мають більше роботи': 'the lap is driven at the speeds of the car without a load, so the brakes have more work',
-  'Чи холодніша кераміка': 'Does ceramic run cooler',
-  'Керамічний диск удвічі легший, тож за один стоп гріється сильніше за чавунний. На спокійних колах він трохи холодніший, бо більший і віддає більше тепла, а на межі різниця зникає.':
-    'A ceramic rotor weighs half as much, so a single stop heats it more than an iron one. On calmer laps it runs slightly cooler, because it is larger and gives off more heat, but at the limit the difference disappears.',
-  'На сторінці «Гальмівний шлях» те саме авто зупиняється майже так само: і там водій не тисне щосили, бо задні колеса відірвалися б від дороги.':
-    'On the page “Stopping distance” the same car stops in almost the same distance: there too the driver does not press as hard as they can, or the rear wheels would leave the road.',
-  'Модель тут простіша: авто — одна маса, а шини всю зупинку на межі, без циклів ABS. Тому шлях відрізняється від сторінки «Гальмівний шлях» на кілька відсотків.':
-    'The model here is simpler: the car is a single mass, and its tires are at their limit for the whole stop, without the cycles of ABS. So the distance differs by a few per cent from the one on the page “Stopping distance”.',
+  'швидкості на колі взято для авто без вантажу, тож гальма мають більше роботи': 'the lap is driven at the speeds of the unloaded car, so the brakes have more work',
+  'Чи холодніша кераміка?': 'Does ceramic run cooler?',
+  'Керамічний диск удвічі легший, тож за одне гальмування нагрівається сильніше за чавунний. На спокійних колах він трохи холодніший, бо більший і віддає більше тепла, а в їзді на межі різниця зникає.':
+    'A ceramic rotor weighs half as much, so a single stop heats it more than a cast-iron one. On calmer laps it runs slightly cooler, because it is larger and gives off more heat, but at the limit the difference disappears.',
+  'На сторінці «Гальмівний шлях» те саме авто зупиняється майже так само: і там водій не тисне щосили, бо інакше задні колеса відірвалися б від дороги.':
+    'On the page “Stopping distance” the same car stops in almost the same distance: there too the driver does not press with full force, because the rear wheels would leave the road.',
+  'Модель тут простіша: авто — одна маса, а шини весь час працюють на межі, без циклів ABS. Тому гальмівний шлях на кілька відсотків інший, ніж на сторінці «Гальмівний шлях».':
+    'The model here is simpler: the car is a single mass, and its tires work at their limit the whole time, without ABS cycles. So the distance differs by a few percent from the one on the page “Stopping distance”.',
   'Чому шлях довший, ніж у журналі': 'Why the distance is longer than in the magazine',
-  'auto motor und sport зупинив M3 зі 100 км/год за 39,5 м, але на нових дорожніх шинах. Модель стоїть на класичних, які тримають слабше. Виберіть «Дорожні» в «Налаштувати», і перший стоп стане значно коротшим.':
-    'auto motor und sport stopped the M3 from 100 km/h in 39.5 m, but on new street tires. The model stands on classic ones, which hold less. Choose “Street” in “Setup”, and the first stop becomes much shorter.',
+  'Журнал auto motor und sport зупинив M3 зі 100 км/год за 39,5 м, але на нових дорожніх шинах. Модель їде на класичних, які тримають слабше. Вибери «Дорожні» в «Налаштувати», і перше гальмування стане значно коротшим.':
+    'auto motor und sport stopped the M3 from 100 km/h in 39.5 m, but on new street tires. The model runs on classic ones, which grip less. Choose “Street” in “Setup”, and the first stop becomes much shorter.',
   'Чому тепло барабана йде в маточину': 'Why a drum’s heat goes into the hub',
-  'Тертя йде всередині барабана, а вітер обдуває його лише зовні. Каналів, як у вентильованого диска, немає, тож більше тепла забирають маточина й колодки, ніж повітря.':
-    'The rubbing happens inside the drum, but the wind reaches only its outside. It has no vanes like a vented rotor, so the hub and the shoes take more heat than the air does.',
-  'Чому шлях міняється від стопу до стопу': 'Why the distance changes from stop to stop',
-  'Передні барабани гріються сильніше, їхні накладки втрачають тертя, і дедалі більше гальмує зад. ABS тут немає, тож водій тисне лише доти, доки одна з осей не готова заблокуватися. Без вантажу це задня, і десятий стоп виходить довшим.':
-    'The front drums heat up more, their linings lose friction, and the rear does more and more of the braking. There is no ABS here, so the driver presses only until one of the axles is about to lock. Without a load it is the rear one, and the tenth stop comes out longer.',
+  'Тертя відбувається всередині барабана, а повітря обдуває його лише зовні. Каналів, як у вентильованого диска, немає, тож маточина й колодки забирають більше тепла, ніж повітря.':
+    'The friction happens inside the drum, but the air flows only over its outside. It has no vanes like a vented rotor, so the hub and the shoes take more heat than the air does.',
+  'Чому гальмівний шлях щоразу інший': 'Why the distance changes from stop to stop',
+  'Передні барабани гріються сильніше, їхні накладки втрачають тертя, і дедалі більше роботи дістається задній осі. ABS тут немає, тож водій тисне лише до межі, за якою одна з осей заблокується. Без вантажу це задня, і на десятий раз гальмівний шлях виходить довшим.':
+    'The front drums heat up more, their linings lose friction, and the rear axle does more and more of the braking. There is no ABS here, so the driver presses only until one of the axles is about to lock. Without a load it is the rear one, and the tenth stop comes out longer.',
   'Мотори тут не допомагають': 'The motors do not help here',
-  'Заїзди рахують лише колодки. У справжньої Tesla частину енергії забирають мотори, найбільше на спуску, і диски лишаються холоднішими.':
-    'The runs count the pads alone. In a real Tesla the motors take part of the energy, most of all on a descent, and the rotors stay cooler.',
-  'Чому перший стоп однаковий': 'Why the first stop is the same',
-  'Доки гальма холодні, шлях визначають шини, а не диски: сили вистачає всім. Диск, колодка й рідина показують себе, коли стопів багато.':
-    'While the brakes are cold, the tires set the distance and not the rotors: any of them has enough force. The rotor, the pad and the fluid show what they are worth when there are many stops.',
-  'Що тут оцінка': 'What is estimated here',
-  'Повітроводи: +25 і +50 % до обдуву, число вибрали ми. Криві тертя дорожньої колодки й накладки, об’єм пари та шлях тепла до рідини теж оцінені: шлях підібрано на одному досліді Volvo. Стара рідина має 3,7 % води, як у стандарті FMVSS 116. Стрілки тим товщі, чим більше ватів, а швидкість повітря в каналах ілюстративна.':
-    'The ducts: 25 and 50% more airflow, figures of our own choice. The friction curves of the street pad and of the drum lining, the volume of vapor and the heat path to the fluid are estimates too: the path was fitted to a single Volvo experiment. Old fluid has 3.7% water in it, as in the FMVSS 116 standard. The arrows are thicker the more watts they carry, and the speed of the air in the vanes is illustrative.',
-  'Температура диска й гальмівної рідини за часом, під нею сила на педалі й сповільнення':
+  'У цих заїздах гальмують лише колодки. У справжній Tesla частину енергії забирають мотори, найбільше на спуску, і диски лишаються холоднішими.':
+    'In these runs only the pads brake. In a real Tesla the motors take part of the energy, most of all on a descent, and the rotors stay cooler.',
+  'Чому перше гальмування однакове': 'Why the first stop is the same',
+  'Доки гальма холодні, гальмівний шлях визначають шини, а не диски: сили вистачає з будь-якими. Різницю між дисками, колодками й рідиною видно тоді, коли гальмувань багато.':
+    'While the brakes are cold, the tires set the distance, not the rotors: there is enough force with any of them. The rotors, the pads and the fluid show their differences only after many stops.',
+  'Що тут — оцінка': 'What is an estimate here',
+  'Повітроводи додають 25 або 50 % обдуву, ці числа вибрали ми. Криві тертя дорожньої колодки й накладки, об’єм пари та шлях тепла до рідини — теж оцінки: шлях підібрано за одним дослідом Volvo. У старій рідині 3,7 % води, як у стандарті FMVSS 116. Що більше ватів, то товща стрілка, а швидкість повітря в каналах показано умовно.':
+    'The ducts add 25 or 50% more airflow; we chose these figures ourselves. The friction curves of the street pad and of the drum lining, the volume of vapor and the heat path to the fluid are estimates too: the path was fitted to a single Volvo experiment. Old fluid has 3.7% water in it, as in the FMVSS 116 standard. The more watts an arrow carries, the thicker it is, and the speed of the air in the vanes is only illustrative.',
+  'Як із часом змінюється температура диска й гальмівної рідини, а нижче — сила на педалі й сповільнення':
     'Temperature of the rotor and the brake fluid over time, with the pedal force and the deceleration below',
   'Повільне коло перед зупинкою': 'A slow lap before parking',
   'Так': 'Yes',
   'Ні': 'No',
   'Повільне коло': 'Slow lap',
-  'Биття диска': 'Rotor run-out',
+  'Биття диска': 'Rotor runout',
   'Слід колодки на диску': 'Pad deposit on the rotor',
-  'на скільки край диска ходить за оберт; Tesla допускає 0,05 мм': 'how far the edge of the rotor moves in a turn; Tesla allows 0.05 mm',
+  'наскільки край диска відхиляється за оберт; Tesla допускає 0,05 мм': 'how far the edge of the rotor wobbles per turn; Tesla allows 0.05 mm',
   'наскільки диск там товщий; Tesla допускає 0,01 мм': 'how much thicker the rotor is there; Tesla allows 0.01 mm',
   'Скоба їздить за диском на': 'The caliper follows the rotor by',
   'Поршні їздять за диском на': 'The pistons follow the rotor by',
-  'Педаль здригається на': 'The pedal twitches by',
+  'Педаль здригається на': 'The pedal jolts by',
   'А якщо тримати її нерухомо, тиск стрибає на': 'If it is held still, the pressure jumps by',
   '{n} мм': '{n} mm',
   '{n} бар': '{n} bar',
   'на {n} мм угору': '{n} mm up',
-  'Педаль за два оберти колеса': 'The pedal over two turns of the wheel',
+  'Педаль за два оберти колеса': 'Pedal over two turns of the wheel',
   'стоїть 15 хв': 'parked 15 min',
   'кипить': 'boils',
   'рідина кипить, {n} °C': 'the fluid boils, {n} °C',
-  'чавун на треку: 400–600 °C': 'iron on track: 400–600 °C',
-  'Коло згори: товста лінія там, де гріються передні гальма': 'The lap from above: the line is thick where the front brakes heat up',
+  'чавун на треку: 400–600 °C': 'cast iron on track: 400–600 °C',
+  'Коло згори: лінія товща там, де гріються передні гальма': 'The lap from above: the line is thicker where the front brakes heat up',
 };

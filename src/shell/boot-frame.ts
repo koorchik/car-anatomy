@@ -108,7 +108,7 @@ function barHtml(route: Route, sections: readonly SectionEntry[], link: Link): s
 function crumbsHtml(route: Route, sections: readonly SectionEntry[], link: Link): string {
   const back = backToCar(route);
   const on = back === null ? onCar(route) : null;
-  const way = back !== null ? { href: back, label: backLabel(route) } : on ? { href: on.href, label: t('На авто: {car}', { car: on.name }) } : null;
+  const way = back !== null ? { href: back, label: backLabel(route) } : on ? { href: on.href, label: t('В авто: {car}', { car: on.name }) } : null;
   const tabs = crumbTabs(menuItems(sections, route, link).find((item) => item.current)?.tabs ?? []);
   const row = tabs.length > 1 ? tabs.map((tab) => `<a href="${esc(tab.href)}"${here(tab.current)}>${esc(tab.label)}</a>`).join('') : '';
   return `<div class="title-nav">${way ? `<a class="back-to-car" href="${esc(way.href)}">${esc(way.label)}</a>` : ''}<nav class="subtabs">${row}</nav></div>`;

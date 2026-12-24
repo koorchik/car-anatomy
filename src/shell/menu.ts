@@ -86,7 +86,7 @@ export class ShellMenu {
     el.tabs.hidden = el.tabs.innerHTML === '';
     // The same place says 'Back to the car' to a visitor who came from one, and 'On the car' on a page of a car's part.
     el.back.hidden = back === null && on === null;
-    this.back = on ? [t('На авто: {car} · ціле авто', { car: on.name }), t('На авто: {car}', { car: on.name })] : backForms(route);
+    this.back = on ? [t('В авто: {car} · ціле авто', { car: on.name }), t('В авто: {car}', { car: on.name })] : backForms(route);
     if (back !== null) el.back.href = back;
     else if (on) el.back.href = on.href;
     el.sheetBody.innerHTML = [
@@ -95,7 +95,7 @@ export class ShellMenu {
       back !== null
         ? `<a class="sheet-back" href="${esc(back)}">${esc(backLabel(route))}</a>`
         : on
-          ? `<a class="sheet-back" href="${esc(on.href)}">${esc(t('На авто: {car} · ціле авто', { car: on.name }))}</a>`
+          ? `<a class="sheet-back" href="${esc(on.href)}">${esc(t('В авто: {car} · ціле авто', { car: on.name }))}</a>`
           : '',
       ...items.map((item) => `<div class="sheet-section${item.current ? ' current' : ''}">${itemHtml(item)}${item.tabs.length > 1 ? `<div class="sheet-tabs">${tabsHtml(item)}</div>` : ''}</div>`),
     ].join('');

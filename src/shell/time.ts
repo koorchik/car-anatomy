@@ -36,7 +36,7 @@ export interface TimeButtonState {
 }
 
 /** What a page without motion in time says instead of its speeds. */
-export const STILL_REASON = (): string => t('Тут модель стоїть');
+export const STILL_REASON = (): string => t('Тут модель нерухома');
 
 /**
  * What `mode` does on a page: the slow mode turns the engine itself at a crawl, the visual one slows only the picture,

@@ -143,36 +143,36 @@ export class VectorScene implements LayoutScene {
   dash(): string {
     return `${actionColumnHtml({ id: `${P}-action`, label: t('Поїхали'), primaryId: `${P}-go`, more: [{ id: `${P}-pause`, label: t('Пауза'), pressed: false }, { id: `${P}-top`, label: t('Згори'), pressed: false }] })}
     <section class="dash-col ${P}-lanes">
-      <h4>${t('Дуга рискання, Н·м')}</h4>
-      <div role="group" aria-label="${t('Чиї сили показує авто')}">${SLOTS.map((k) => `<button type="button" class="${P}-lane" id="${P}-lane-${k}" data-k="${k}" aria-pressed="false"><i class="dl-chip" id="${P}-lane-${k}-chip" aria-hidden="true"></i><span id="${P}-lane-${k}-name"></span><b id="${P}-lane-${k}-nm"></b></button>`).join('')}</div>
+      <h4>${t('Момент рискання, Н·м')}</h4>
+      <div role="group" aria-label="${t('Сили якого пристрою показано на авто')}">${SLOTS.map((k) => `<button type="button" class="${P}-lane" id="${P}-lane-${k}" data-k="${k}" aria-pressed="false"><i class="dl-chip" id="${P}-lane-${k}-chip" aria-hidden="true"></i><span id="${P}-lane-${k}-name"></span><b id="${P}-lane-${k}-nm"></b></button>`).join('')}</div>
       <p class="dl-note" id="${P}-now"></p>
     </section>
     <section class="dash-col dl-chart-col ${P}-chart-col" id="${P}-radius-col">
-      <h4>${t('Дуга за радіусом')} <small>${t('лінії — за формулою без ковзання шин, крапки — повна модель')}</small></h4>
-      <canvas id="${P}-radii" class="dlp-launch-chart" role="img" aria-label="${t('Момент рискання кожного пристрою за радіусом повороту; крапки — з повної моделі')}"></canvas>
+      <h4>${t('Рискання залежно від радіуса')} <small>${t('лінії — за формулою без ковзання шин, крапки — повна модель')}</small></h4>
+      <canvas id="${P}-radii" class="dlp-launch-chart" role="img" aria-label="${t('Момент рискання кожного пристрою залежно від радіуса повороту; крапки — з повної моделі')}"></canvas>
     </section>
     <section class="dash-col dl-chart-col ${P}-chart-col">
-      <h4>${t('Дуга за часом, Н·м')}</h4>
-      <canvas id="${P}-chart" class="dlp-launch-chart" role="img" aria-label="${t('Момент рискання від тяги й гальм кожного пристрою за часом')}"></canvas>
+      <h4>${t('Рискання в часі, Н·м')}</h4>
+      <canvas id="${P}-chart" class="dlp-launch-chart" role="img" aria-label="${t('Момент рискання від тяги й гальм кожного пристрою в часі')}"></canvas>
     </section>`;
   }
 
   figures(): string {
     return `<h3>${t('Хто як повертає')}</h3>
     <table class="dl-table dlp-launch-table">
-      <thead><tr><th scope="col">${t('Пристрій')}</th><th scope="col">${t('Дуга, Н·м')}</th><th scope="col">${t('Кут, °')}</th></tr></thead>
+      <thead><tr><th scope="col">${t('Пристрій')}</th><th scope="col">${t('Рискання, Н·м')}</th><th scope="col">${t('Кут, °')}</th></tr></thead>
       <tbody>${SLOTS.map((k) => `<tr id="${P}-row-${k}"><th scope="row"><i class="dl-chip" id="${P}-row-${k}-chip" aria-hidden="true"></i><span id="${P}-row-${k}-name"></span></th><td id="${P}-row-${k}-nm"></td><td id="${P}-row-${k}-deg"></td></tr>`).join('')}</tbody>
     </table>
-    <p class="dl-note">${t('Дуга: плюс повертає авто в поворот, мінус випрямляє. Кут недостатньої поворотності: на стільки більше доводиться повертати кермо, ніж вимагає саме коло. Обидва — середні після газу.')}</p>
+    <p class="dl-note">${t('Момент рискання: плюс повертає авто в поворот, мінус випрямляє. Кут недостатньої поворотності: на стільки більше доводиться повертати кермо, ніж вимагає саме коло. Обидві цифри — середні за час після газу.')}</p>
     <p class="dl-note" id="${P}-note"></p>
     <h3>${t('Чим за це заплачено')}</h3>
     <div class="dlp-loads">${SLOTS.map((k) => bar(`cost-${k}`, `<span id="${P}-cost-${k}-name"></span>`)).join('')}</div>
-    <p class="dl-note">${t('Тепло гальм і муфт після газу, на тому самому шляху для всіх, і швидкість наприкінці.')}</p>
+    <p class="dl-note">${t('Тепло гальм і муфт після газу на однаковому для всіх шляху, а також швидкість наприкінці.')}</p>
     <h3>${t('Задні колеса зараз')}</h3>
     <div class="dlp-loads">${bar('wheel-inner', t('Внутрішнє, ліве'))}${bar('wheel-outer', t('Зовнішнє, праве'))}</div>
-    <dl class="dl-speeds"><div><dt>${t('Дуга зараз')}</dt><dd id="${P}-yaw"></dd></div></dl>
-    <p class="dl-note">${t('На авто показано лише тягу й гальмування коліс: бічні сили в кілька разів більші й закрили б їх.')}</p>
-    <h3>${t('Що модель не знає')}</h3>
+    <dl class="dl-speeds"><div><dt>${t('Момент рискання зараз')}</dt><dd id="${P}-yaw"></dd></div></dl>
+    <p class="dl-note">${t('На авто показано лише тягу й гальмування коліс: бічні сили в кілька разів більші й закрили б їх собою.')}</p>
+    <h3>${t('Чого модель не знає')}</h3>
     <p class="dl-note" id="${P}-unknown"></p>`;
   }
 
@@ -182,12 +182,12 @@ export class VectorScene implements LayoutScene {
     <div class="dl-ctl" id="${P}-hold-row">
       <span class="dl-ctl-head">${t('Коли колесо переганяє корпус')}</span>
       <div class="segmented dl-surface" id="${P}-hold" role="group" aria-label="${t('Коли колесо переганяє корпус')}"><button type="button" data-v="open" aria-pressed="true">${t('Відпустити')}</button><button type="button" data-v="hold" aria-pressed="false">${t('Тримати')}</button></div>
-      <p class="dl-note">${t('Справжнє керування муфту відпускає. Стиснута, вона гальмувала б колесо, яке мала б штовхати.')}</p>
+      <p class="dl-note">${t('Справжня електроніка муфту відпускає. Стиснута, вона гальмувала б колесо, яке має штовхати.')}</p>
     </div>`;
   }
 
   ownDevices(): string {
-    return t('Що стоїть між задніми колесами, ця сцена порівнює сама, на тому самому авто: пристрій вибирайте на панелі приладів.');
+    return t('Пристрої між задніми колесами ця сцена порівнює сама, на тому самому авто: вибирай пристрій на панелі приладів.');
   }
 
   mount(host: SceneHost): void {
@@ -341,7 +341,7 @@ export class VectorScene implements LayoutScene {
           () => {
             if (asked !== this.asked) return;
             this.asked++;
-            this.host.ctx.status.card(P).set({ title: t('Поворот не порахувався'), text: t('Змініть радіус, тягу або авто, і розрахунок почнеться знову.'), tone: 'warn' });
+            this.host.ctx.status.card(P).set({ title: t('Поворот порахувати не вдалося'), text: t('Зміни радіус, тягу або авто, і розрахунок почнеться знову.'), tone: 'warn' });
           },
         );
     }, delayMs);
@@ -545,7 +545,7 @@ export class VectorScene implements LayoutScene {
     const figures = runs && figuresOf(race, runs);
     const texts: Record<VectorNumber, [string, string]> = {
       radiusM: [t('{r} м', { r: radiusText(vector.radiusM) }), [t('{v} км/год: на кожному радіусі бічне прискорення те саме, {g} g', { v: num(vectorSpeedKmh(vector.radiusM)), g: num(VECTOR_LATERAL_G, 1) }), lockText(race)].filter(Boolean).join('. ')],
-      pullG: [t('{n} g', { n: num(vector.pullG, 2) }), t('з такою силою колеса штовхають авто, у частках його ваги')],
+      pullG: [t('{n} g', { n: num(vector.pullG, 2) }), t('сила, з якою колеса штовхають авто, у частках його ваги')],
     };
     for (const key of NUMBERS) {
       const input = host.el<HTMLInputElement>(`${P}-${key}`);
@@ -590,15 +590,15 @@ export class VectorScene implements LayoutScene {
       host.put(`${P}-cost-${k}-note`, !f ? '' : lane.id === 'open' || Math.abs(lost) < 0.05 ? t('{v} км/год', { v: num(f.speedMs * KMH_PER_MPS, 1) }) : lost > 0 ? t('{v} км/год, на {d} повільніше', { v: num(f.speedMs * KMH_PER_MPS, 1), d: num(lost, 1) }) : t('{v} км/год, на {d} швидше', { v: num(f.speedMs * KMH_PER_MPS, 1), d: num(-lost, 1) }));
     }
     const uneven = runs?.some((r) => circleStart(r) === 'uneven');
-    host.put(`${P}-note`, [vectorTurnText(race), lockText(race), limitsText(race), ...(uneven ? [t('На такому тісному колі не кожне авто встигло піти зовсім рівно, тож числа тут гойдаються.')] : [])].filter(Boolean).join(' '));
+    host.put(`${P}-note`, [vectorTurnText(race), lockText(race), limitsText(race), ...(uneven ? [t('На такому тісному колі не кожне авто встигло поїхати зовсім рівно, тож числа тут коливаються.')] : [])].filter(Boolean).join(' '));
     host.put(
       `${P}-unknown`,
       [
         clutches
-          ? t('Порівняння пристроїв — модель: усі їдуть на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо. Крапки ступеня й гальма на графіку вищі за лінії, бо керування додає дуги, коли авто повертає слабше, ніж просить кермо, а формула без ковзання шин цього не бачить.')
-          : t('Закон гальма ілюстративний: Porsche пише лише, що воно вибірково пригальмовує внутрішнє заднє колесо.'),
-        t('Кермо після газу стоїть, електронної стабілізації немає, майданчик рівний і сухий.'),
-        ...(LAYOUT_CARS[host.records.car.id]!.standInChassis ? [t('Своєї підвіски цього авто на сайті ще немає, тут типова.')] : []),
+          ? t('Порівняння пристроїв — модель: усі вони стоять на шасі того самого авто, без різниці в масі. Закони керування ілюстративні, бо виробники своїх не публікують. Гальма, які справжнє авто додає до муфт, показано окремо. Крапки ступеня й гальма на графіку вищі за лінії, бо електроніка збільшує момент рискання, коли авто повертає слабше, ніж вимагає кермо, а формула без ковзання шин цього не враховує.')
+          : t('Закон роботи гальма ілюстративний: Porsche пише лише, що система вибірково пригальмовує внутрішнє заднє колесо.'),
+        t('Після газу кермо нерухоме, електронної стабілізації немає, майданчик рівний і сухий.'),
+        ...(LAYOUT_CARS[host.records.car.id]!.standInChassis ? [t('Підвіски саме цього авто на сайті ще немає, тут стоїть типова.')] : []),
       ].join(' '),
     );
     this.writeRadii();

@@ -163,7 +163,7 @@ export class GearboxDesignerPage {
   private random(): void {
     const bodies = this.ensurePresets().real.map((p) => p.design);
     this.setDesign(randomGearboxDesign(bodies));
-    this.presetNote.textContent = t('Випадкова коробка: усе в межах конструктора, але про розумність ніхто не дбав.');
+    this.presetNote.textContent = t('Випадкова коробка: усе в межах конструктора, але чи є в ній сенс, ніхто не перевіряв.');
     this.presetNoted = this.design;
   }
 
@@ -340,10 +340,10 @@ export class GearboxDesignerPage {
       // A dual-clutch copy keeps the published ratios, but not every tooth (dctDesignFromRecord).
       this.factoryNote.textContent =
         this.design.type === 'dct'
-          ? t('Коробка з каталогу без змін, з її опублікованими числами. Обидва вторинні вали конструктор ставить на одній міжосьовій, тож частину зубців підібрав сам. Перша інженерна зміна вмикає розрахунок за моделлю.')
+          ? t('Коробка з каталогу без змін, з її опублікованими числами. Обидва вторинні вали конструктор ставить на однаковій міжосьовій відстані, тож частину зубців підібрав сам. Після першої зміни в конструкції цифри рахує вже модель.')
           : this.design.factory && !recordById(this.design.factory.gearbox)?.unverified.includes('teeth')
-            ? t('Коробка з каталогу без змін: числа передач і зубці опубліковані, а модулі й ширини — наша реконструкція. Перша інженерна зміна вмикає розрахунок за моделлю.')
-            : t('Коробка з каталогу без змін: числа передач опубліковані, а зубці, модулі й ширини — реконструкція під ці числа. Перша інженерна зміна вмикає розрахунок за моделлю.');
+            ? t('Коробка з каталогу без змін: числа передач і зубці опубліковані, а модулі й ширини — наша реконструкція. Щойно ти зміниш конструкцію, цифри рахуватиме модель.')
+            : t('Коробка з каталогу без змін: числа передач опубліковані, а зубці, модулі й ширини — реконструкція під ці числа. Після першої зміни в конструкції цифри рахує вже модель.');
       this.presetNote.hidden = this.presetNoted !== this.design;
       if (document.activeElement !== this.nameInput) this.nameInput.value = this.design.name;
       this.controls.sync(this.design, this.perf);

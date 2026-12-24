@@ -40,10 +40,10 @@ export function centreName(mode: CentreMode, s: FourWheelSetup): string {
 
 /** `lock`: how far the car's own centre moves the front axle's share each way, on a car whose gears lock by themselves. */
 function centreNote(s: FourWheelSetup, lock: Pick<CentreDef, 'lockToFront' | 'lockToRear'> | null): string {
-  if (s.car.twinClutch) return t('Вал до заднього моста завжди крутиться разом із передньою віссю. Скільки візьмуть задні колеса, вирішують їхні дві муфти.');
+  if (s.car.twinClutch) return t('Вал до заднього моста завжди крутиться разом із передньою віссю. Скільки моменту отримають задні колеса, вирішують їхні дві муфти.');
   if (s.car.partTime) {
     return s.centre === 'locked'
-      ? t('Зубчаста муфта з’єднує обидва мости в один вал, диференціала між ними немає. На сухому асфальті так не їздять: у повороті вали закручуються.')
+      ? t('Зубчаста муфта з’єднує обидва мости в один вал, диференціала між ними немає. На сухому асфальті так не їздять: на повороті вали закручуються.')
       : t('Задній міст від’єднано, його колеса просто котяться.');
   }
   const hung = hangingAxle(s);
@@ -52,18 +52,18 @@ function centreNote(s: FourWheelSetup, lock: Pick<CentreDef, 'lockToFront' | 'lo
   switch (s.centre) {
     case 'self-locking': {
       const [least, most] = ownShareRange({ ...lock, frontShare: s.split });
-      return t('Шестерні ділять момент у сталій пропорції, а тертя між ними віддає більше тій осі, що тримає. Передня отримує від {least} до {most} % моменту.', { least: pct(least), most: pct(most) });
+      return t('Шестерні ділять момент у сталій пропорції, а тертя між ними віддає більше тій осі, що тримає дорогу. Передня отримує від {least} до {most} % моменту.', { least: pct(least), most: pct(most) });
     }
     case 'viscous':
-      return t('Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці валів, а після довгого ковзання рідина гріється, і вони майже замикаються. Момент у моделі росте рівномірно з різницею. Справжня рідина зі швидкістю рідшає, тож мала різниця дає більшу частку моменту, ніж тут. Числа — оцінки.', { c: num(DEMO_VISCOUS.nmPerRadS) });
+      return t('Керувати нею нічим: диски в силіконовій рідині передають {c} Н·м на кожен рад/с різниці швидкостей валів, а після довгого ковзання рідина гріється, і вони майже замикаються. У моделі момент росте рівномірно з різницею швидкостей. Справжня рідина, коли її перемішувати швидше, рідшає, тож за малої різниці передає більшу частку моменту, ніж тут. Числа — оцінки.', { c: num(DEMO_VISCOUS.nmPerRadS) });
     case 'open':
       return s.car.levels ? t('Шестерні ділять момент у сталій пропорції, а муфта поруч із ними стримує різницю швидкостей осей.') : t('Шестерні ділять момент у сталій пропорції: вісь на льоду лишає без тяги й другу.');
     case 'locked':
-      return t('Обидва вали крутяться як один: тягне та вісь, що тримає.');
+      return t('Обидва вали крутяться як один: тягне та вісь, що тримає дорогу.');
     case 'torsen':
-      return t('Вісь, що тримає, отримує до {n} разів більший момент. На цьому авто такого немає.', { n: num(TORSEN_TBR) });
+      return t('Вісь, що тримає дорогу, отримує до {n} разів більший момент. У цьому авто такого немає.', { n: num(TORSEN_TBR) });
     case 'coupling':
-      return t('Передня вісь тягне завжди, задня через муфту. На цьому авто такої немає.');
+      return t('Передня вісь тягне завжди, задня — через муфту. У цьому авто такої немає.');
   }
 }
 
@@ -125,7 +125,7 @@ export const fourPanelHtml = (): string => `<div id="dla-panel" hidden>
     </div>
     <div class="dl-ctl" id="dla-brakes-row">
       <label class="check"><input type="checkbox" id="dla-brakes" />${t('Гальма допомагають повертати')}</label>
-      <p class="dl-note">${t('У повороті вони підгальмовують внутрішнє колесо. На прямій нічого не роблять. Закон ілюстративний.')}</p>
+      <p class="dl-note">${t('На повороті вони підгальмовують внутрішнє колесо, а на прямій нічого не роблять. Закон роботи гальм ілюстративний.')}</p>
     </div>
   </div>
   <p class="dl-note" id="dla-by-step" hidden></p>`;
@@ -184,7 +184,7 @@ export class FourPanel {
             : t('муфта тримає до {nm} Н·м (оцінка)', { nm: num(levels ? levelNm(levels, four.level) : 0) }),
       ],
       couplingNm: [t('{nm} Н·м', { nm: num(four.couplingNm) }), four.car.couplingGiven ? t('Типове значення — з документів виробника') : t('Виробник цієї цифри не публікує: типове значення — оцінка')],
-      lagS: [t('{s} с', { s: lagText(four.lagS) }), t('за цей час муфта проходить 63 % шляху. Типове значення — оцінка')],
+      lagS: [t('{s} с', { s: lagText(four.lagS) }), t('за цей час муфта набирає 63 % потрібного моменту. Типове значення — оцінка')],
       overspeed: [
         t('{n} %', { n: num(100 * four.overspeed, 1) }),
         four.overspeed === 0
@@ -196,7 +196,7 @@ export class FourPanel {
       lead: [
         t('{n} %', { n: num(100 * four.lead, 1) }),
         four.lead === 0
-          ? t('корпус іде рівно з передньою віссю: у звичайному повороті зовнішнє колесо його переганяє, і муфта не може його штовхати')
+          ? t('корпус крутиться нарівні з передньою віссю: на звичайному повороті зовнішнє колесо його переганяє, і муфта не може штовхати колесо')
           : t('на стільки корпус муфт крутиться швидше за передню вісь. У цього авто {own} %', { own: num(100 * own.lead, 1) }),
       ],
     };
@@ -219,7 +219,7 @@ export class FourPanel {
     host.el('dla-range-row').hidden = !four.car.lowRange;
     for (const button of host.el('dla-range').querySelectorAll<HTMLElement>('button[data-v]')) button.setAttribute('aria-pressed', String(button.dataset.v === four.range));
     const { transfer } = host.records.driveline;
-    if (transfer) host.put('dla-range-note', t('Знижена передача {low}: шестерні дають колесам у стільки ж разів більшу силу, доки її тримають шини, а швидкість менша. Авто рушає знову з місця.', { low: num(transfer.low, 3) }));
+    if (transfer) host.put('dla-range-note', t('Знижена передача {low}: шестерні дають колесам у стільки ж разів більшу силу, доки її тримають шини, а швидкість менша. Авто знову рушає з місця.', { low: num(transfer.low, 3) }));
     host.el<HTMLSelectElement>('dla-front-device').value = four.frontDevice;
     host.el<HTMLSelectElement>('dla-rear-device').value = four.rearDevice;
     host.el<HTMLInputElement>('dla-edl').checked = four.edl;
@@ -235,6 +235,6 @@ export class FourPanel {
     const { crawler } = host.records.gearbox.published;
     host.el('dla-creeper-row').hidden = !four.car.creeper;
     host.el<HTMLInputElement>('dla-creeper').checked = four.creeper;
-    if (four.car.creeper && crawler) host.put('dla-creeper-note', t('Число {creeper} замість {first} на першій: сила більша, швидкість менша. Вмикається лише разом із заднім мостом, і авто рушає знову з місця.', { creeper: num(crawler, 1), first: num(host.records.gearbox.published.ratios[0]!, 1) }));
+    if (four.car.creeper && crawler) host.put('dla-creeper-note', t('Передатне число {creeper} замість {first} на першій передачі: сила більша, швидкість менша. Вмикається лише разом із заднім мостом, і авто рушає знову з місця.', { creeper: num(crawler, 1), first: num(host.records.gearbox.published.ratios[0]!, 1) }));
   }
 }

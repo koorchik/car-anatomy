@@ -54,12 +54,12 @@ export function pitchRows(s: PitchState, f: PitchFacts): RollRow[] {
     },
   ];
   if (!driving) {
-    rows.push({ id: 'anti-dive', label: t('Анти-клювання'), value: percentText(pct(f.braking[0])) });
-    rows.push({ id: 'anti-lift', label: t('Анти-підйом ззаду на гальмах'), value: percentText(pct(f.braking[1])) });
+    rows.push({ id: 'anti-dive', label: t('Антиклювання'), value: percentText(pct(f.braking[0])) });
+    rows.push({ id: 'anti-lift', label: t('Антипідйом ззаду на гальмах'), value: percentText(pct(f.braking[1])) });
   }
   if (driving || !braking) {
-    if (f.driven[1]) rows.push({ id: 'anti-squat', label: t('Анти-присідання'), value: percentText(pct(f.drive[1])) });
-    if (f.driven[0]) rows.push({ id: 'anti-lift-front', label: t('Анти-підйом спереду під газом'), value: percentText(pct(f.drive[0])) });
+    if (f.driven[1]) rows.push({ id: 'anti-squat', label: t('Антиприсідання'), value: percentText(pct(f.drive[1])) });
+    if (f.driven[0]) rows.push({ id: 'anti-lift-front', label: t('Антипідйом спереду під газом'), value: percentText(pct(f.drive[0])) });
   }
   rows.push({
     id: 'axles',
@@ -80,7 +80,7 @@ export function pitchRows(s: PitchState, f: PitchFacts): RollRow[] {
 
 /** Step 3: what the anti-dive did, from the same car with none, at the same braking. */
 export function antiCaption(a: { pct: number; pitch: number; pitchNone: number; transferN: number; transferNoneN: number }): string {
-  return t('Анти-клювання {pct} %: тангаж {p}°, без анти було б {p0}°. Перенесення ваги те саме, {tr} кН проти {tr0} кН: його задають маса, висота центра мас і база, а важелі лише вирішують, яку частину понесуть вони, а не пружини.', {
+  return t('Антиклювання {pct} %: тангаж {p}°, без нього було б {p0}°. Перенесення ваги те саме, {tr} кН проти {tr0} кН: його задають маса, висота центра мас і база, а важелі лише вирішують, яку частину понесуть вони, а не пружини.', {
     pct: pct(a.pct),
     p: fmt(a.pitch * DEG_PER_RAD, 2),
     p0: fmt(a.pitchNone * DEG_PER_RAD, 2),
@@ -92,14 +92,14 @@ export function antiCaption(a: { pct: number; pitch: number; pitchNone: number; 
 /** Step 4: where the rear brakes' force reacts, with the anti-lift each way. */
 export function inboardCaption(a: { live: boolean; inboard: boolean; outboardPct: number; inboardPct: number }): string {
   if (a.live) {
-    return t('На нерозрізному мосту гальма біля диференціала крутяться разом із мостом, тож їхня сила, як і в колесах, іде від плями контакту: анти-підйом той самий, {pct} %.', { pct: pct(a.outboardPct) });
+    return t('На нерозрізному мосту гальма біля диференціала крутяться разом із мостом, тож їхня сила, як і в колесах, іде від плями контакту: антипідйом той самий, {pct} %.', { pct: pct(a.outboardPct) });
   }
   if (Math.round(a.inboardPct) === Math.round(a.outboardPct)) {
-    return t('Гальма біля диференціала віддають момент кузову через піввісі, і їхня сила йде від центра колеса, а гальма в колесах — від плями контакту. Тут це майже нічого не змінює, анти-підйом ззаду {pct} % в обох випадках: важелі цієї осі в підйомі майже не повертають маточину, тож обидві лінії в боковому виді майже паралельні.', { pct: pct(a.inboard ? a.inboardPct : a.outboardPct) });
+    return t('Гальма біля диференціала віддають момент кузову через піввісі, і їхня сила йде від центра колеса, а гальма в колесах — від плями контакту. Тут це майже нічого не змінює, антипідйом ззаду {pct} % в обох випадках: важелі цієї осі в підйомі майже не повертають маточину, тож обидві лінії на вигляді збоку майже паралельні.', { pct: pct(a.inboard ? a.inboardPct : a.outboardPct) });
   }
   return a.inboard
-    ? t('Гальма біля диференціала віддають момент кузову через піввісі, тож їхня сила йде від центра колеса: анти-підйом ззаду {now} % замість {other} % з гальмами в колесах.', { now: pct(a.inboardPct), other: pct(a.outboardPct) })
-    : t('Гальма в колесах тримаються кулаком, тож їхня сила йде від плями контакту: анти-підйом ззаду {now} %. Біля диференціала було б {other} %.', { now: pct(a.outboardPct), other: pct(a.inboardPct) });
+    ? t('Гальма біля диференціала віддають момент кузову через піввісі, тож їхня сила йде від центра колеса: антипідйом ззаду {now} % замість {other} % з гальмами в колесах.', { now: pct(a.inboardPct), other: pct(a.outboardPct) })
+    : t('Гальма в колесах тримає кулак, тож їхня сила йде від плями контакту: антипідйом ззаду {now} %. Біля диференціала було б {other} %.', { now: pct(a.outboardPct), other: pct(a.inboardPct) });
 }
 
 /** Steps 6 and 7: what the propshaft's torque does to the rear wheels of the car shown, under drive. `noShaft`: a
@@ -114,7 +114,7 @@ export function shaftCaption(s: PitchState, noShaft = false): string {
   if (s.shaftNm <= 1) return '';
   const split = rearSplitN(s);
   if (s.shaftOnAxle) {
-    return t('Двигун крутить кардан за годинниковою стрілкою, якщо дивитися спереду. Його реакція ({nm} Н·м) кренить кузов в один бік, а шестерня головної передачі крутить балку моста в інший: праве заднє колесо легше за ліве на {n} Н. На мосту момент іде в балку.', {
+    return t('Двигун крутить кардан за годинниковою стрілкою, якщо дивитися спереду. Його реакція ({nm} Н·м) кренить кузов в один бік, а шестерня головної передачі крутить балку моста в інший: праве заднє колесо навантажене на {n} Н менше за ліве. На мосту момент іде в балку.', {
       nm: fmt(s.shaftNm, 0),
       n: fmt(split, 0),
     });
@@ -127,7 +127,7 @@ export function shaftCaption(s: PitchState, noShaft = false): string {
 
 /** The start's comparison (steps 6 and 7) at one acceleration: how much lighter the right rear is on each car. */
 export function startLine(a: { g: number; live: string; liveN: number; independent: string; independentN: number }): string {
-  return t('На старті з {g} g у {live} праве заднє колесо легше за ліве на {n} Н, у {ind} — на {m} Н.', {
+  return t('На старті з {g} g у {live} праве заднє колесо навантажене на {n} Н менше за ліве, у {ind} — на {m} Н.', {
     g: fmt(a.g, 1),
     live: a.live,
     n: fmt(a.liveN, 0),
@@ -139,12 +139,12 @@ export function startLine(a: { g: number; live: string; liveN: number; independe
 /** The legend of the bars and of the side view's lines. */
 export const pitchLegendHtml = (): string => `<ul class="susp-load-legend">
     <li><i style="--c: ${LOAD_SHARE.static}"></i>${t('навантаження в статиці')}</li>
-    <li><i style="--c: ${LOAD_SHARE.geometric}"></i>${t('через важелі, миттєво (анти-геометрія)')}</li>
-    <li><i style="--c: ${LOAD_SHARE.elastic}"></i>${t('пружини, потребує тангажу')}</li>
+    <li><i style="--c: ${LOAD_SHARE.geometric}"></i>${t('через важелі, миттєво (антигеометрія)')}</li>
+    <li><i style="--c: ${LOAD_SHARE.elastic}"></i>${t('через пружини, лише коли є тангаж кузова')}</li>
     <li><i style="--c: ${LOAD_SHARE.unsprung}"></i>${t('непідресорені маси')}</li>
-    <li><i style="--c: ${PITCH_COLORS.active}"></i>${t('лінія, вздовж якої зараз іде сила осі, і миттєвий центр у виді збоку')}</li>
+    <li><i style="--c: ${PITCH_COLORS.active}"></i>${t('лінія, вздовж якої зараз іде сила осі, і миттєвий центр на вигляді збоку')}</li>
     <li><i style="--c: ${PITCH_COLORS.passive}"></i>${t('друга лінія тієї самої осі')}</li>
-    <li><i style="--c: ${PITCH_COLORS.full}"></i>${t('пунктир: куди мала б іти лінія для 100 % анти')}</li>
+    <li><i style="--c: ${PITCH_COLORS.full}"></i>${t('пунктир: куди мала б іти лінія для 100 % антигеометрії')}</li>
     <li><i style="--c: ${PITCH_COLORS.moment}"></i>${t('момент карданного вала: реакція на кузові й на балці моста')}</li>
   </ul>
   <p class="susp-note">${t('Стовпчик над колесом — навантаження шини: 1 кН = 40 мм. Лінії стоять збоку від лівих коліс. Сила від плями контакту йде вздовж першої лінії, коли її момент тримає кулак або балка моста (гальма в колесах, диференціал на мосту), а від центра колеса, коли момент іде в кузов (гальма біля диференціала, диференціал на кузові).')}</p>`;

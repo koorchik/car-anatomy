@@ -36,7 +36,7 @@ const row = (id: string, label: string): string => `<dt>${label}</dt><dd id="${i
 
 export const activePanelHtml = (): string => `<section class="susp-bump-controls susp-only-active">
       <h3>${t('Активна підвіска')}</h3>
-      <p class="susp-caption">${t('Кут їде дорогою з довгими хвилями, горбом і ямою двічі: з пасивним амортизатором і з вибраним. Що вміє амортизатор, яким керує комп’ютер, і чого не вміє жоден?')}</p>
+      <p class="susp-caption">${t('Колесо з підвіскою двічі їде дорогою з довгими хвилями, горбом і ямою: з пасивним амортизатором і з вибраним. Що вміє амортизатор, яким керує комп’ютер, і чого не вміє жоден?')}</p>
       <div class="susp-ctl">
         <span class="susp-ctl-head"><span>${t('Амортизатор')}</span></span>
         <div class="segmented susp-active-mode" role="group" aria-label="${t('Амортизатор')}" id="susp-active-mode">
@@ -44,8 +44,8 @@ export const activePanelHtml = (): string => `<section class="susp-bump-controls
         </div>
       </div>
       <div class="susp-ctl" id="susp-active-setting-box">
-        <span class="susp-ctl-head"><span>${t('Режим адаптивного')}</span></span>
-        <div class="segmented" role="group" aria-label="${t('Режим адаптивного')}" id="susp-active-setting">
+        <span class="susp-ctl-head"><span>${t('Режим адаптивного амортизатора')}</span></span>
+        <div class="segmented" role="group" aria-label="${t('Режим адаптивного амортизатора')}" id="susp-active-setting">
           ${ADAPTIVE_SCALES.map((_, i) => `<button type="button" data-v="${i}" aria-pressed="false">${settingLabel(i)}</button>`).join('')}
         </div>
       </div>
@@ -61,7 +61,7 @@ export const activePanelHtml = (): string => `<section class="susp-bump-controls
       </dl>
       <p class="susp-note">${t('Комфорт — прискорення кузова, зважене за ISO 2631-1, як у сцені «Погана дорога». У дужках — зміна проти пасивного амортизатора на тій самій дорозі.')}</p>
       <p class="susp-caption" id="susp-active-caption"></p>
-      <p class="susp-note">${t('Пасивна, адаптивна й MagneRide тільки гасять рух, енергії вони не додають. ABC штовхає кузов гідроциліндром на рухах до 5 Гц, а камера читає дорогу на 15 м уперед. Закони керування виробників не опубліковано, тому тут класичний скайхук (Karnopp, 1974): сила проти швидкості кузова в просторі. Межі адаптивного й MagneRide — ілюстративні. Нахилу в поворот ця сцена з одним кутом не показує.')}</p>
+      <p class="susp-note">${t('Пасивна, адаптивна й MagneRide тільки гасять рух, енергії вони не додають. ABC штовхає кузов гідроциліндром під час рухів із частотою до 5 Гц, а камера читає дорогу на 15 м уперед. Виробники не публікують законів керування, тому тут класичний скайхук (Karnopp, 1974): сила, спрямована проти швидкості кузова в просторі. Межі адаптивної підвіски й MagneRide ілюстративні. Нахилу в поворот ця сцена з одним колесом не показує.')}</p>
     </section>`;
 
 export const activeDashHtml = (): string => `<footer class="susp-dash susp-pair-dash" id="susp-active-dash" hidden>
@@ -268,7 +268,7 @@ export class ActiveScene {
     const hop = fmt(c.invariant.hz, 1);
     switch (this.scene.mode) {
       case 'passive':
-        return t('Одна характеристика на все: м’якша краще ізолює дрібне, твердіша тримає кузов на хвилях. Графік праворуч показує ціну: резонанс кузова близько {body} Гц.', { body: fmt(c.body.hz, 1) });
+        return t('Одна характеристика на все: м’якша краще ізолює дрібні нерівності, твердіша тримає кузов на хвилях. Графік праворуч показує ціну: резонанс кузова близько {body} Гц.', { body: fmt(c.body.hz, 1) });
       case 'adaptive': {
         const setting = this.scene.adaptive;
         if (ADAPTIVE_SCALES[setting] === 1) return t('«Як є» — заводська характеристика, тож цифри ті самі, що з пасивним. Адаптивний перемикає характеристику під дорогу, але між перемиканнями працює як звичайний пасивний.');
@@ -294,7 +294,7 @@ export class ActiveScene {
       case 'active':
         return t('Гідроциліндр штовхає кузов проти його руху, тому кузов спокійніший, ніж з будь-яким амортизатором. Але на {hop} Гц, частоті підскоку колеса, і він нічого не вдіє: це незмінна точка, і зсунути її можуть лише маса колеса й жорсткість шини.', { hop });
       case 'preview':
-        return t('Камера бачить хвилю раніше, ніж до неї доїде колесо, і циліндр встигає підняти чи опустити колесо заздалегідь: кузов майже пливе над дорогою. Плата — енергія: пік {peak} Вт на одному куті.', { peak: fmt(m.actuatorPeakW, 0) });
+        return t('Камера бачить хвилю раніше, ніж до неї доїде колесо, і циліндр встигає підняти чи опустити колесо заздалегідь: кузов майже пливе над дорогою. Плата — енергія: пік {peak} Вт на одному колесі.', { peak: fmt(m.actuatorPeakW, 0) });
     }
   }
 }

@@ -81,7 +81,7 @@ export function engineKeys(actions: EngineKeyActions): { engines: KeyBinding[]; 
     return true;
   };
   const cylinder: KeyBinding[] = [
-    { codes: ['Space'], label: t('Крутити або пауза'), hint: t('пауза'), down: cycle },
+    { codes: ['Space'], label: t('Крутити або зупинити'), hint: t('пауза'), down: cycle },
     { codes: ['Comma', 'Period'], label: t('На градус назад або вперед'), down: cycle },
     { codes: ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'ArrowUp', 'KeyS', 'KeyM'], label: null, down: cycle },
   ];

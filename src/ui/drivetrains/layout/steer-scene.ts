@@ -131,7 +131,7 @@ export class SteerScene implements LayoutScene {
   figures(): string {
     const sides = [
       ['nm', t('Момент піввісі, Н·м')],
-      ['twist', t('Закручена на, °')],
+      ['twist', t('Кут закручування, °')],
       ['bend', t('Нахил у шарнірі, °')],
       ['joint', t('Повертає шарнір, Н·м')],
       ['pull', t('Повертає тяга, Н·м')],
@@ -153,7 +153,7 @@ export class SteerScene implements LayoutScene {
     <p class="dl-note">${t('Плюс повертає колесо ліворуч, мінус праворуч. Однакові моменти двох боків гасять одне одного на рейці.')}</p>
     <h3>${t('Диференціал')}</h3>
     <dl class="dl-speeds dlp-power">
-      ${row('dlp-steer-wind', t('піввісі закручуються врізнобіч, об/хв'))}
+      ${row('dlp-steer-wind', t('різниця швидкостей закручування піввісей, об/хв'))}
       ${row('dlp-steer-bias', t('більший момент проти меншого'))}
       ${row('dlp-steer-rise', t('момент росте найдужче'))}
     </dl>
@@ -163,10 +163,10 @@ export class SteerScene implements LayoutScene {
       ${swatch(RACK_FORCE.right, t('штовхає праве колесо'))}
       ${swatch(RACK_FORCE.sum, t('лишається водієві: сума двох'))}
       ${swatch(RACK_FORCE.linkage, t('рейка, тяги й осі повороту коліс'))}
-    </ul><p class="dl-note">${t('1 кН = 400 мм, удесятеро більше за сили шин')}</p></div>
-    <h3>${t('Що модель не знає')}</h3>
-    <p class="dl-note">${t('Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Запис кінчається перед тим, як замкнеться зчеплення: далі привід коротко хитається, і цього тут не показано.')}</p>
-    <p class="dl-note">${t('Рівняння взято зі статті інженерів Honda 2019 року. Момент шарніра в ній пропорційний синусу кута, а ідеальний шарнір рівних швидкостей дає вдвічі менше, тож частка шарнірів тут радше завищена. Розміри піввісей, проміжний вал і відношення моментів самоблока — оцінки. На скількох обертах за хвилину самоблок береться на повну ({n}), прочитано з графіка тієї статті, а він про інше авто.', { n: num(FULL_BIAS_RAD_S * RPM_PER_RAD_S, 1) })}</p>`;
+    </ul><p class="dl-note">${t('1 кН = 400 мм, масштаб удесятеро більший, ніж у сил шин')}</p></div>
+    <h3>${t('Чого модель не знає')}</h3>
+    <p class="dl-note">${t('Руки тримають кермо нерухомо, підсилювач не допомагає. Старт записано з однаковими піввісями, тож стрілки тяги біля шин у лівого й правого колеса рівні: інший поділ моменту рахуємо поверх запису. Запис закінчується перед тим, як замкнеться зчеплення: після цього трансмісія на мить здригається, і цього тут не показано.')}</p>
+    <p class="dl-note">${t('Рівняння взято зі статті інженерів Honda 2019 року. Момент шарніра в ній пропорційний синусу кута, а ідеальний шарнір рівних кутових швидкостей дає вдвічі менше, тож частка шарнірів тут радше завищена. Розміри піввісей, проміжний вал і відношення моментів самоблока — оцінки. Різницю обертів, за якої самоблок спрацьовує на повну ({n} об/хв), взято з графіка тієї статті, а він про інше авто.', { n: num(FULL_BIAS_RAD_S * RPM_PER_RAD_S, 1) })}</p>`;
   }
 
   panel(): string {
@@ -488,7 +488,7 @@ export class SteerScene implements LayoutScene {
 
   private state(): string {
     if (this.failed) return t('Старт порахувати не вдалося');
-    if (!this.run || this.waiting) return t('Рахуємо старт…');
+    if (!this.run || this.waiting) return t('Рахую старт…');
     if (this.playing) return t('Зчеплення ковзає');
     return this.atPeak ? t('Пауза на піку') : this.at >= this.end ? t('Момент сталий') : t('Старт зупинено');
   }
@@ -505,7 +505,7 @@ export class SteerScene implements LayoutScene {
     // N·m a degree, as a workshop would turn it.
     const perDeg = (k: number): string => num(k / DEG_PER_RAD);
     const texts: Record<SteerNumber, [string, string]> = {
-      leftLengthMm: [t('{n} мм', { n: num(setup.leftLengthMm) }), t('права {n} мм. Коротша стоїть під більшим кутом до колеса й туго закручується', { n: num(spanM[1] * 1000) })],
+      leftLengthMm: [t('{n} мм', { n: num(setup.leftLengthMm) }), t('права {n} мм. Коротша стоїть під більшим кутом до колеса, і закрутити її важче', { n: num(spanM[1] * 1000) })],
       leftDiameterMm: [
         t('{n} мм', { n: num(setup.leftDiameterMm, 1) }),
         t('жорсткість {left} Н·м на градус, правого боку {right}. Однакова буде за {even} мм', { left: perDeg(stiffness[0]), right: perDeg(stiffness[1]), even: num(evenDiameterMm(axle, setup), 1) }),
@@ -561,12 +561,12 @@ export class SteerScene implements LayoutScene {
     const joint = Math.abs(run.jointN[run.peak]!);
     const leftStiffer = run.shafts.stiffness[0] > run.shafts.stiffness[1];
     const stiff = leftStiffer ? t('ліва') : t('права');
-    if (this.host.setup.device === 'locked') return t('Заблокований диференціал не дає бокам крутитися врізнобіч, тож момент ділиться за жорсткістю піввісей: більше бере жорсткіша, {side}, і не лише поки момент росте.', { side: stiff });
+    if (this.host.setup.device === 'locked') return t('Заблокований диференціал не дає бокам крутитися з різною швидкістю, тож момент ділиться за жорсткістю піввісей: більше бере жорсткіша, {side}, і не лише поки момент росте.', { side: stiff });
     // The peak may come as the torque eases off after its rise, when the split is the other way round.
-    if (pull >= joint && run.totalNm[run.peak]! * run.slope[run.peak]! < 0) return t('Момент дійшов верху й трохи спадає: м’якша піввісь, {side}, розкручується швидше, і через самоблок на мить бере більше моменту. Поки момент ріс, більше брала жорсткіша, і тяга повертала колеса в інший бік.', { side: leftStiffer ? t('права') : t('ліва') });
+    if (pull >= joint && run.totalNm[run.peak]! * run.slope[run.peak]! < 0) return t('Момент досяг піку й трохи спадає: м’якша піввісь, {side}, розкручується швидше, і через самоблок на мить бере більше моменту. Поки момент ріс, більше брала жорсткіша, і тяга повертала колеса в інший бік.', { side: leftStiffer ? t('права') : t('ліва') });
     return pull >= joint
-      ? t('Поки момент росте, м’якша піввісь закручується швидше, і через самоблок більше моменту бере жорсткіша, {side}. Рівні піввісі зменшують цю різницю тяги, а коротше плече на осі колеса зменшує її важіль.', { side: stiff })
-      : t('Найдужче колеса тут повертають шарніри, бо піввісі стоять під різними кутами. Рівні піввісі це прибирають.');
+      ? t('Поки момент росте, м’якша піввісь закручується швидше, і через самоблок більше моменту бере жорсткіша, {side}. Однакові піввісі зменшують цю різницю тяги, а коротше плече на осі колеса зменшує її важіль.', { side: stiff })
+      : t('Найдужче колеса тут повертають шарніри, бо піввісі стоять під різними кутами. Однакові піввісі це прибирають.');
   }
 
   private writeMoment(): void {
@@ -596,6 +596,6 @@ export class SteerScene implements LayoutScene {
     }
     put('dlp-steer-wind', t('{n} із {full}', { n: num(Math.abs(m.windRadS) * RPM_PER_RAD_S, 1), full: num(FULL_BIAS_RAD_S * RPM_PER_RAD_S, 1) }));
     put('dlp-steer-bias', t('у {n} раза', { n: num(m.bias, 2) }));
-    put('dlp-steer-rise', t('на {s} с', { s: num(run.riseAt * run.sampleS, 2) }));
+    put('dlp-steer-rise', t('через {s} с', { s: num(run.riseAt * run.sampleS, 2) }));
   }
 }

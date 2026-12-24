@@ -94,7 +94,7 @@ export class RegenScene implements SceneBody {
     return `${slider('askG', t('Наскільки сильно гальмувати'))}
     ${slider('soc', t('Заряд батареї'))}
     ${slider('batteryC', t('Температура батареї'))}
-    ${segments<BlendMode>('brk-rg-mode', t('Хто гальмує'), BLEND_MODES, modeName)}
+    ${segments<BlendMode>('brk-rg-mode', t('Чим гальмуємо'), BLEND_MODES, modeName)}
     ${slider('fromKmh', t('Початкова швидкість'))}
     ${segments<SurfaceId>('brk-rg-surface', t('Дорога'), SURFACE_IDS, surfaceName)}`;
   }
@@ -281,7 +281,7 @@ export class RegenScene implements SceneBody {
       ];
     };
     const [a, now] = [figures(this.runs.get(request)), figures(this.runs.get(this.request()))];
-    showCompared(place, [t('Передні диски'), t('Задні диски'), t('Гальмівний шлях'), t('Найбільше зусилля на педалі'), t('Сума просідає на')].map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
+    showCompared(place, [t('Передні диски'), t('Задні диски'), t('Гальмівний шлях'), t('Найбільше зусилля на педалі'), t('Сповільнення просідає на')].map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
   }
 
   private request(): ReturnType<typeof regenRequest> {
@@ -299,7 +299,7 @@ export class RegenScene implements SceneBody {
     this.writeCompared();
     if (this.runs.failed(this.request()) || this.runs.get(this.request())) host.el('brk-rg-figures').classList.remove('stale');
     if (this.runs.failed(this.request())) {
-      host.el('brk-rg-figures').innerHTML = `<p>${t('Не вдалося порахувати це гальмування. Змініть щось і спробуйте ще раз.')}</p>`;
+      host.el('brk-rg-figures').innerHTML = `<p>${t('Не вдалося порахувати це гальмування. Зміни щось і спробуй ще раз.')}</p>`;
       // The stop before it is not this setup's: nothing is left to play, and the button tries again.
       this.lost = true;
       this.record = this.at = this.handover = null;
@@ -384,7 +384,7 @@ export class RegenScene implements SceneBody {
     put('brk-rg-batteryC-note', setup.batteryC < ACCEPT_WARM ? t('холодна приймає менше, ніж тепла') : t('досить тепла, щоб приймати все'));
     put('brk-rg-fromKmh-value', t('{n} км/год', { n: num(setup.fromKmh) }));
     put('brk-rg-fromKmh-note', '');
-    put('brk-rg-mode-note', { motor: t('педаль гальма не чіпають узагалі'), blend: t('мотори, скільки можуть, решту колодки'), friction: t('так, ніби моторів немає') }[setup.mode]);
+    put('brk-rg-mode-note', { motor: t('педалі гальма взагалі не торкаються'), blend: t('мотори — скільки можуть, решту — колодки'), friction: t('так, ніби моторів немає') }[setup.mode]);
     put('brk-rg-pedal', schemeNote(setup.scheme));
     put('brk-rg-surface-note', '');
     setSegment(host.el('brk-rg-mode'), setup.mode);
@@ -424,7 +424,7 @@ export class RegenScene implements SceneBody {
         title: t('Мотори відпускають, колодки підхоплюють'),
         text: this.handover!.slipping
           ? t('Але дорога слизька: колодки ось-ось заблокують колеса.')
-          : setup.scheme === 'by-wire' ? t('Сума обох майже не змінюється, тож пасажири цього не помічають.') : t('Сума на мить просідає, доки водій не натисне сильніше.'),
+          : setup.scheme === 'by-wire' ? t('Сповільнення майже не змінюється, тож пасажири цього не помічають.') : t('Сповільнення на мить просідає, доки водій не натисне сильніше.'),
       });
     else if (short) {
       const why = batteryShort(REGEN[this.host.car.id]!.battery, setup);
@@ -434,8 +434,8 @@ export class RegenScene implements SceneBody {
         title: { full: () => t('Батарея повна'), 'nearly-full': () => t('Батарея майже повна'), cold: () => t('Батарея холодна') }[why](),
         text:
           moment.acceptW <= 0
-            ? alone ? t('Вона не бере нічого, тож мотори не гальмують, і авто просто котиться.') : t('Вона не бере нічого, тож усю роботу роблять колодки, і вся енергія стає теплом.')
-            : alone ? t('Вона не бере стільки енергії, тож мотори гальмують слабше, ніж просять.') : t('Вона не бере стільки енергії, тож решту роботи роблять колодки, і ця енергія стає теплом.'),
+            ? alone ? t('Вона не приймає нічого, тож мотори не гальмують, і авто просто котиться.') : t('Вона не приймає нічого, тож усю роботу роблять колодки, і вся енергія стає теплом.')
+            : alone ? t('Вона не приймає стільки енергії, тож мотори гальмують слабше, ніж треба.') : t('Вона не приймає стільки енергії, тож решту роботи роблять колодки, і ця енергія стає теплом.'),
       });
     } else if (locked) card.set({ tone: 'warn', title: t('Працює ABS'), text: t('Шини на межі, тож мотори відпустили колеса, і далі гальмують лише колодки.') });
   }

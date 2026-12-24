@@ -314,16 +314,16 @@ export class StopPage {
       })
       .join('');
     const says = saysOf(results, this.colds, c.speedKmh);
-    this.el('brs-says').innerHTML = (says.length ? says : [this.settled ? t('не вийшло порахувати') : t('Рахую зупинки…')]).map((line) => `<li>${line}</li>`).join('');
+    this.el('brs-says').innerHTML = (says.length ? says : [this.settled ? t('порахувати не вдалося') : t('Рахую всі гальмування…')]).map((line) => `<li>${line}</li>`).join('');
     lanes.forEach((_, i) => (this.nowCell(i, 'name').textContent = laneTag(lanes, i)));
     this.el('brs-canvas').setAttribute(
       'aria-label',
       t('Чотири смуги згори: авто їдуть зі швидкістю {v} км/год, водії бачать перешкоду, реагують і гальмують. {lanes}', {
         v: num(c.speedKmh),
-        lanes: results.map((r) => `${carName(r.lane.car)}, ${laneNote(r.lane)}: ${r.stop ? t('{m} м', { m: num(totalM(r)!) }) : r.tipped ? t('перекидається вперед') : r.failed ? t('не вийшло порахувати') : t('рахую…')}`).join('; '),
+        lanes: results.map((r) => `${carName(r.lane.car)}, ${laneNote(r.lane)}: ${r.stop ? t('{m} м', { m: num(totalM(r)!) }) : r.tipped ? t('перекидається вперед') : r.failed ? t('порахувати не вдалося') : t('рахую…')}`).join('; '),
       }),
     );
-    this.el('brs-chart').setAttribute('aria-label', t('Шлях до зупинки залежно від швидкості: реакція додає пряму, гальмування росте як квадрат швидкості'));
+    this.el('brs-chart').setAttribute('aria-label', t('Шлях до зупинки залежно від швидкості: частина на реакцію росте рівномірно, а на гальмування — як квадрат швидкості'));
   }
 
   private nowCell(lane: number, cell: string): HTMLElement {
@@ -373,7 +373,7 @@ export class StopPage {
       put('v', lost ? '—' : num(3.6 * m.v));
       put('x', t('{m} м', { m: num(m.x, 1) }));
     });
-    const scale = this.view.enlarged >= 1.5 ? t('авто намальовано в {n} раза більшими за масштаб дороги', { n: num(this.view.enlarged, 1) }) : '';
+    const scale = this.view.enlarged >= 1.5 ? t('авто намальовано в {n} раза більшими, ніж за масштабом дороги', { n: num(this.view.enlarged, 1) }) : '';
     const scaleEl = this.el('brs-scale');
     if (scaleEl.textContent !== scale) scaleEl.textContent = scale;
     this.ctx.time.clock(this.clock);
@@ -425,10 +425,10 @@ export class StopPage {
       this.el(`${id}-value`).textContent = text;
     };
     this.el<HTMLSelectElement>('brs-preset').value = presetOf(c)?.id ?? '';
-    this.el('brs-alike').textContent = allAlike(lanes) ? t('Тепер усі чотири смуги однакові. Виберіть інше порівняння або змініть якусь смугу нижче.') : '';
+    this.el('brs-alike').textContent = allAlike(lanes) ? t('Тепер усі чотири смуги однакові. Вибери інше порівняння або зміни якусь смугу нижче.') : '';
     put('brs-speed', c.speedKmh, t('{v} км/год', { v: num(c.speedKmh) }));
     const slow = tooFast(lanes.map((l) => l.car), c.speedKmh);
-    this.el('brs-speed-note').textContent = slow.length ? t('Швидше, ніж їде {cars}: для нього це лише розрахунок.', { cars: slow.map(carName).join(', ') }) : '';
+    this.el('brs-speed-note').textContent = slow.length ? t('Швидше, ніж їде {cars}: тут це лише розрахунок.', { cars: slow.map(carName).join(', ') }) : '';
     put('brs-reaction', c.reactionS, secondsText(c.reactionS));
     setSegment(this.el('brs-marks'), String(REACTION_MARKS.find((m) => m.s === c.reactionS)?.s ?? ''));
     // A choice for all four is shown where all four have it: a lane with its own leaves the group without one.
@@ -439,11 +439,11 @@ export class StopPage {
     const abs = fitted.length && fitted.every((l) => l.abs === fitted[0]!.abs) ? fitted[0]!.abs : null;
     setSegment(this.el('brs-abs'), abs === null ? '' : abs ? 'on' : 'off');
     const bare = [...new Set(lanes.filter((l) => !hasAbs(l.car)).map((l) => carName(l.car)))];
-    this.el('brs-abs-note').textContent = bare.length ? t('{cars} ABS не має: його колеса блокуються завжди, коли вистачає гальм.', { cars: bare.join(', ') }) : '';
+    this.el('brs-abs-note').textContent = bare.length ? t('{cars} ABS не має: його колеса блокуються завжди, коли гальмам вистачає сили.', { cars: bare.join(', ') }) : '';
     const hot = same((l) => l.hot);
     setSegment(this.el('brs-hot'), hot === null ? '' : hot ? 'hot' : 'cold');
     this.el('brs-tyre-note').textContent = lanes.some((lane) => lane.surface !== 'dry') ? roadByTyre() : '';
-    this.el('brs-hot-note').textContent = lanes.some((l) => l.hot) ? t('Десять зупинок поспіль на сухому, між ними розгін: диски не встигають охолонути.') : '';
+    this.el('brs-hot-note').textContent = lanes.some((l) => l.hot) ? t('Десять гальмувань поспіль на сухій дорозі, між ними розгін: диски не встигають охолонути.') : '';
     lanes.forEach((_, i) => this.writeLane(i));
   }
 
@@ -467,7 +467,7 @@ export class StopPage {
     fill('surface', surfaceName(c.surface).toLowerCase(), SURFACE_IDS.map((s) => [s, surfaceName(s)]), choice.surface);
     this.el(`${id}-abs-row`).hidden = !hasAbs(lane.car);
     fill('abs', (c.abs ? t('Працює') : t('Вимкнено')).toLowerCase(), onOff(t('Працює'), t('Вимкнено')), flag(choice.abs));
-    fill('hot', (c.hot ? t('Після 10 зупинок') : t('Холодні')).toLowerCase(), onOff(t('Після 10 зупинок'), t('Холодні')), flag(choice.hot));
+    fill('hot', (c.hot ? t('Після 10 гальмувань') : t('Холодні')).toLowerCase(), onOff(t('Після 10 гальмувань'), t('Холодні')), flag(choice.hot));
     const options = optionsOf(lane.car);
     this.el(`${id}-option-row`).hidden = !options.length;
     fill('option', null, [['', t('як у цього авто на сайті')], ...options.map((o) => [o, optionName(o)] as const)], choice.option);

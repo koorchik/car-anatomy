@@ -252,7 +252,7 @@ describe('the words about a car’s brakes', () => {
     expect(card.note).toContain('380 × 34 мм');
     const [disc, calliper] = texts('porsche-718-cayman-gt4', 'front');
     expect(disc).toContain('410 × 36 мм.');
-    expect(disc).toContain('72 ребра (оцінка)');
+    expect(disc).toContain('72 лопатки (оцінка)');
     expect(disc).toContain('опція: стандартні диски чавунні, 380 × 34 мм');
     expect(calliper).toContain('6 поршнів');
   });

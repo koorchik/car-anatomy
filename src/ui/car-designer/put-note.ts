@@ -25,8 +25,8 @@ const OUTCOMES: Record<PutOutcome, (car: string) => string> = {
   driveline: () => t('В авто стоїть привід із конструктора.'),
   brakes: () => t('В авто стоять гальма з конструктора.'),
   'driveline-car': () => t('Цей привід зроблено для іншого авто, тож збірка почалася з нього.'),
-  'gearbox-car': (car) => t('Ця коробка не стане в авто попередньої збірки, тож почалася нова: {car}.', { car }),
-  'gearbox-refused': (car) => t('Коробка не стала: {car} такої не приймає. Збірка лишилася, як була.', { car }),
+  'gearbox-car': (car) => t('Ця коробка не підходить авто з попередньої збірки, тож почалася нова: {car}.', { car }),
+  'gearbox-refused': (car) => t('Коробка не підійшла: в {car} такий тип не встановити. Збірка лишилася, як була.', { car }),
 };
 
 /** What came, and the build it went into, or its donor as made where there was none (comparedWith). */
@@ -83,7 +83,7 @@ export function putText({ outcome, unit }: PutIn, p: PutPerformance, before: Car
     said.push(t('Гальма зроблено для {car}, тож їх підігнано під ободи цього авто.', { car: carBodyById(unit.brakes.car)?.name ?? unit.brakes.car }));
   }
   const items = leftOut(p, unit).map((item) => leftOutText(item, p));
-  if (items.length) said.push(t('Авто лишило своє: {items}.', { items: items.join('; ') }));
+  if (items.length) said.push(t('В авто лишилося своє: {items}.', { items: items.join('; ') }));
   return said.join(' ');
 }
 
@@ -102,7 +102,7 @@ export function putCard(put: PutIn, p: CarPerformance, { build: before, was }: {
   const refused = put.outcome === 'gearbox-refused' || !!refusal(p, put.unit);
   return {
     title: putTitle(put, p),
-    lines: refused ? [] : [back ? t('Проти попередньої збірки:') : t('Проти заводського авто:'), ...putLines(p, was)],
+    lines: refused ? [] : [back ? t('Порівняно з попередньою збіркою:') : t('Порівняно із заводським авто:'), ...putLines(p, was)],
     text: putText(put, p, before),
     tone: refused ? 'warn' : 'info',
     actions: [...(back && !refused ? [{ key: 'previous', label: t('Повернути попередню збірку'), run: back }] : []), { key: 'close', label: t('Закрити'), run: close }],

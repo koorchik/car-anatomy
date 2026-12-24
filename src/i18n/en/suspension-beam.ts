@@ -9,11 +9,11 @@ export const SUSPENSION_BEAM_EN: Record<string, string> = {
   'Обидва колеса': 'Both wheels',
   'Де балка з’єднує важелі': 'Where the beam joins the arms',
   'Модель балки — аналогія з двома осями: у спільному ході обидва важелі хитаються навколо лінії через сайлентблоки, а на крені кожен повертається навколо лінії від свого сайлентблока до центра згину балки. Сама балка тут не гнеться, а закручування між важелями намальовано рівномірним.':
-    'The beam’s model is an analogy of two axes: when the wheels move together both arms swing about the line through the bushings, and in roll each one turns about the line from its bushing to the beam’s shear center. The beam itself does not bend here, and the twist between the arms is drawn even along it.',
-  'Центр крену від місця балки': 'Roll center by the beam’s place',
+    'The beam model is a two-axis analogy: when the wheels move together both arms swing about the line through the bushings, and in roll each one turns about the line from its bushing to the beam’s shear center. The beam itself does not bend here, and the twist between the arms is drawn as uniform along it.',
+  'Центр крену залежно від місця балки': 'Roll center against beam position',
   'Вид ззаду': 'Rear view',
   'Центр крену в спокої {rc} мм. 0 — балка біля сайлентблоків, і вісь працює як два поздовжні важелі з центром крену на дорозі; 1 — біля коліс, як нерозрізний міст із центром крену на висоті балки.':
-    'Roll center at rest {rc} mm. 0: the beam at the bushings, and the axle works as two trailing arms with the roll center on the road; 1: at the wheels, like a live axle with the roll center at the beam’s height.',
+    'Roll center at rest {rc} mm. 0: the beam at the bushings, and the axle works as two trailing arms with the roll center at road level; 1: at the wheels, like a live axle with the roll center at the beam’s height.',
   'Закручування балки': 'Beam twist',
   'Момент у балці': 'Torque in the beam',
   'Хід коліс: ліве / праве': 'Wheel travel: left / right',

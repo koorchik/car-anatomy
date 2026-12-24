@@ -32,14 +32,14 @@ export const thirdSpringHtml = (): string => `<section class="susp-bump-controls
       <h3>${t('Третя пружина')}</h3>
       <p>${t('Вона стоїть поперек авто між коромислами лівого й правого колеса. Посунь повзунок: жорсткість на підйом росте, а на крен майже не змінюється.')}</p>
       <label class="susp-ctl" for="susp-third-rate">
-        <span class="susp-ctl-head"><span>${t('Додає кожному колесу на підйомі')}</span><output id="susp-third-value" for="susp-third-rate"></output></span>
+        <span class="susp-ctl-head"><span>${t('Додає жорсткості кожному колесу')}</span><output id="susp-third-value" for="susp-third-rate"></output></span>
         <input type="range" id="susp-third-rate" min="0" max="${THIRD_SPRING_MAX_NMM}" step="${THIRD_SPRING_STEP_NMM}" value="0" />
       </label>
       <div class="susp-third-bars">
         ${barHtml('heave', t('На підйом'))}
         ${barHtml('roll', t('На крен'))}
       </div>
-      <p class="susp-note">${t('Бліда позначка — без третьої пружини. Жорсткість на підйом — на кожне колесо, коли обидва йдуть угору на 10 мм; на крен — від пружин, коли одне колесо йде вгору, а друге вниз (без стабілізатора). Сцени з одним колесом третьої пружини не бачать: вона працює, лише коли рухаються обидва.')}</p>
+      <p class="susp-note">${t('Бліда позначка — без третьої пружини. Жорсткість на підйом показано для кожного колеса, коли обидва йдуть угору на 10 мм, а на крен — лише від пружин, без стабілізатора, коли одне колесо йде вгору, а друге вниз. У сценах з одним колесом третя пружина не діє: вона працює, лише коли рухаються обидва.')}</p>
     </section>`;
 
 export class ThirdSpringPanel {

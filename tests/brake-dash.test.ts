@@ -53,6 +53,6 @@ describe('the card of the brakes that fade', () => {
     expect(pads).toContain('Педаль тверда');
     expect(fadeText('fluid', 0, 1)).toContain('педаль провалюється');
     expect(pads).not.toContain('раніше');
-    expect(fadeText('pads', 0.3, 0.8)).toContain('80 % від плану й гальмує раніше');
+    expect(fadeText('pads', 0.3, 0.8)).toContain('80 % запланованого й гальмує раніше');
   });
 });

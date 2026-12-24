@@ -34,10 +34,10 @@ export function headlineRows(perf: ChassisPerformance, steering: SteeringPerform
   const [f, r] = perf.axles;
   const hz = (v: number): string => t('{value} Гц', { value: fmt(v, 2) });
   const pair = (a: string, b: string): string => `${a} / ${b}`;
-  const critical = Number.isFinite(perf.criticalSpeedMs) ? t(', критична {value} км/год', { value: fmt(perf.criticalSpeedMs * 3.6, 0) }) : '';
+  const critical = Number.isFinite(perf.criticalSpeedMs) ? t(', критична швидкість {value} км/год', { value: fmt(perf.criticalSpeedMs * 3.6, 0) }) : '';
   const rows: Array<[string, string, string]> = [
-    ['ride', t('Частота кузова F / R'), pair(hz(f.rideHz), hz(r.rideHz))],
-    ['zeta', t('Демпфування кузова F / R'), pair(fmt(f.body.zeta, 2), fmt(r.body.zeta, 2))],
+    ['ride', t('Частота кузова спереду / ззаду'), pair(hz(f.rideHz), hz(r.rideHz))],
+    ['zeta', t('Демпфування кузова спереду / ззаду'), pair(fmt(f.body.zeta, 2), fmt(r.body.zeta, 2))],
     ['comfort', t('Прискорення кузова на дорозі'), t('{value} м/с²', { value: fmt(perf.comfortAw, 2) })],
     ['grip', t('Зчеплення на поганій дорозі'), percentText(fmt(perf.roughGrip * 100, 1))],
     ['roll', t('Крен'), t('{value}°/g', { value: fmt(perf.rollPerG * DEG_PER_RAD, 1) })],
@@ -71,12 +71,12 @@ export class DesignerResults {
   private readonly note = document.createElement('p');
   private readonly diagnoses = document.createElement('div');
   private readonly charts = document.createElement('div');
-  private readonly camber = new LineChart(t('Розвал від ходу колеса, спереду й ззаду'));
-  private readonly toe = new LineChart(t('Сходження від ходу колеса, спереду й ззаду'));
-  private readonly rc = new LineChart(t('Висота центра крену від крену кузова'));
+  private readonly camber = new LineChart(t('Розвал залежно від ходу колеса, спереду й ззаду'));
+  private readonly toe = new LineChart(t('Сходження залежно від ходу колеса, спереду й ззаду'));
+  private readonly rc = new LineChart(t('Висота центра крену залежно від крену кузова'));
   private readonly frf = new LineChart(t('Амплітудно-частотна характеристика кузова й шини'));
-  private readonly steer = new LineChart(t('Кут керма від бокового прискорення на колі 40 м'));
-  private readonly loads = new LineChart(t('Навантаження коліс від бокового прискорення'));
+  private readonly steer = new LineChart(t('Кут керма залежно від бічного прискорення на колі 40 м'));
+  private readonly loads = new LineChart(t('Навантаження коліс залежно від бічного прискорення'));
   private readonly understeer = new BarChart(t('Розклад недостатньої поворотності'));
   private frfMode: 'body' | 'tyre' = 'body';
   private last: { curves: DesignCurves; ghost: DesignCurves | null } | null = null;
@@ -115,11 +115,11 @@ export class DesignerResults {
       frfSwitch.append(b);
     }
     this.charts.append(
-      this.card(t('Розвал від ходу'), t('Хід обох коліс разом від повного відбою до відбійника. Плюс — колесо вгору.'), this.camber).root,
-      this.card(t('Сходження від ходу'), t('Сходження змінюється на ході — це підрулювання на нерівностях.'), this.toe).root,
-      this.card(t('Міграція центра крену'), t('Висота центра крену над дорогою, коли кузов крениться в повороті. Розрив лінії: лінії сил коліс стали майже паралельні, і центр крену пішов далі ніж на метр.'), this.rc).root,
-      this.card(t('Амплітудно-частотна характеристика'), t('Як кузов і шина відповідають на хвилясту дорогу, на метр її висоти. Вертикальні пунктири у кузова — незмінні точки осей: на цій частоті амортизатор нічого не змінює.'), this.frf, frfSwitch).root,
-      this.card(t('Кут керма від бокового прискорення'), t('Коло радіусом 40 м: що крутіше лінія йде вгору від нейтральної, то більша недостатня поворотність.'), this.steer).root,
+      this.card(t('Розвал залежно від ходу'), t('Хід обох коліс разом від повного відбою до відбійника. Плюс — колесо вгору.'), this.camber).root,
+      this.card(t('Сходження залежно від ходу'), t('Сходження змінюється на ході — це підрулювання на нерівностях.'), this.toe).root,
+      this.card(t('Зміщення центра крену'), t('Висота центра крену над дорогою, коли кузов крениться на повороті. Розрив лінії означає, що лінії сил коліс стали майже паралельними, а центр крену відійшов далі ніж на метр.'), this.rc).root,
+      this.card(t('Амплітудно-частотна характеристика'), t('Як кузов і шина реагують на хвилясту дорогу в перерахунку на метр висоти хвилі. Вертикальні пунктири на графіку кузова — частоти, на яких амортизатор нічого не змінює.'), this.frf, frfSwitch).root,
+      this.card(t('Кут керма залежно від бічного прискорення'), t('Коло радіусом 40 м: що крутіше лінія йде вгору від нейтральної, то більша недостатня поворотність.'), this.steer).root,
       this.card(t('Навантаження коліс'), t('Ліве колесо внутрішнє: лівий поворот. Колесо, що дійшло до нуля, відірвалося від дороги.'), this.loads).root,
       this.card(t('Розклад недостатньої поворотності'), t('З чого складається градієнт недостатньої поворотності: плюс — до недостатньої, мінус — до надмірної.'), this.understeer).root,
     );
@@ -194,8 +194,8 @@ export class DesignerResults {
     const label: Record<DesignCurves['understeer'][number]['id'], string> = {
       tyres: t('Шини й розподіл ваги'),
       transfer: t('Перенесення ваги'),
-      aligning: t('Стабілізуючий момент шин'),
-      compliance: t('Податливість (ілюстративно)'),
+      aligning: t('Стабілізувальний момент шин'),
+      compliance: t('Податливість (умовна)'),
       camber: t('Розвал на крені'),
       rollSteer: t('Підрулювання на крені'),
     };

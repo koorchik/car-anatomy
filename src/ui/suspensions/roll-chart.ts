@@ -127,7 +127,7 @@ export class RollChart {
     for (const s of series) for (const c of s.camber) (lo = Math.min(lo, c * DEG_PER_RAD)), (hi = Math.max(hi, c * DEG_PER_RAD));
     [lo, hi] = niceRange(lo, hi, 2);
     const xMax = 1;
-    const { left, top, pw, ph } = this.frame(ctx, t('Розвал зовнішнього колеса до дороги, °'), lo, hi, t('бокове прискорення, g'), 1);
+    const { left, top, pw, ph } = this.frame(ctx, t('Розвал зовнішнього колеса відносно дороги, °'), lo, hi, t('бічне прискорення, g'), 1);
     const X = (a: number): number => left + (Math.min(a / G, xMax) / xMax) * pw;
     const Y = (v: number): number => top + ((hi - v * DEG_PER_RAD) / (hi - lo)) * ph;
     ctx.save();

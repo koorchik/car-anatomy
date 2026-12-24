@@ -118,7 +118,7 @@ export class LapMap extends Canvas {
   private layerDirty = true;
 
   constructor() {
-    super(t('Мапа кола з автомобілем'));
+    super(t('Мапа кола з авто'));
   }
 
   setLap(trace: LapTrace | null, marks: Uint8Array | null): void {

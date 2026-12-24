@@ -14,14 +14,14 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'інший привід': 'another drivetrain',
   'Про привід': 'About the drive',
   'Тип {n} з {of}': 'Type {n} of {of}',
-  'Тип {n} з {of} · усього авто {all}': 'Type {n} of {of} · {all} cars in all',
+  'Тип {n} з {of} · усього авто {all}': 'Type {n} of {of} · {all} cars in total',
   'Двигун у базі': 'Mid-engine',
   'Двигун ззаду': 'Rear-engine',
   'Підключний': 'Part-time',
   'Постійний': 'Full-time',
   'Самоблок': 'Self-locking',
-  'Муфта ззаду': 'Rear clutch',
-  'Муфта спереду': 'Front clutch',
+  'Муфта ззаду': 'Rear coupling',
+  'Муфта спереду': 'Front coupling',
   'Векторизація': 'Vectoring',
   'Електричний': 'Electric',
   'Один ведучий міст': 'One driven axle',
@@ -31,22 +31,22 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'клас J1952: on-demand, друга вісь за потреби': 'J1952 class: on-demand, the second axle when needed',
   'Порівняти: хто рушить першим': 'Compare: who pulls away first',
   'Його привід у 3D': 'Its drivetrain in 3D',
-  'Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.':
+  'Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, коли авто рушає з власним приводом.':
     'Where the engine sits and which wheels it turns, on real cars. The limit is what the tires hold on a dry road while the car pulls away on its own drive.',
-  'Вага спереду': 'Weight in front',
+  'Вага спереду': 'Front weight',
   '{n} %': '{n}%',
   'Привід': 'Driven wheels',
   'Межа': 'Limit',
   '{g} g': '{g} g',
-  'Висота центра мас у більшості цих авто — оцінка, а не дані виробника. У кількох оцінено й частку ваги спереду.': 'The center of mass height of most of these cars is an estimate, not the maker’s figure. For a few of them the front weight share is estimated too.',
+  'Висота центра мас у більшості цих авто — оцінка, а не дані виробника. У кількох оцінено й частку ваги спереду.': 'The center-of-mass height of most of these cars is an estimate, not the maker’s figure. For a few of them the front weight share is estimated too.',
   // The race and its legend (race-view.ts, markup.ts)
   'Ціле авто': 'Whole car',
   'Хто рушить першим': 'Who pulls away first',
   'Передній, задній чи повний: хто рушить першим': 'Front, rear or all-wheel drive: who pulls away first',
   'Відкрити тип': 'Open the type',
   'Сконструюй свій привід': 'Design your own drivetrain',
-  'Обери ведучі осі, муфти й самоблоки справжньому авто, а тоді подивись, як воно рушає на сухому, на снігу й на льоду.':
-    'Pick the driven axles, clutches and limited-slip differentials of a real car, then watch it pull away on a dry road, on snow and on ice.',
+  'Вибери ведучі осі, муфти й самоблоки для справжнього авто, а тоді подивися, як воно рушає на сухому, на снігу й на льоду.':
+    'Pick the driven axles, couplings and limited-slip differentials for a real car, then watch it pull away on a dry road, on snow and on ice.',
   'Старт': 'Start',
   'Пауза': 'Pause',
   'Старт або пауза': 'Start or pause',
@@ -54,13 +54,13 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'тяга осі': 'thrust of the axle',
   'скільки тримають її шини': 'what its tires can hold',
   'межа': 'at the limit',
-  'вага на осі, рисочка: у спокої': 'load on the axle, the mark: at rest',
+  'вага на осі; риска — у спокої': 'load on the axle, the mark: at rest',
   'стрілка завдовжки з базу: {n} кН': 'an arrow as long as the wheelbase: {n} kN',
   'перший': 'first',
   '{d} с': '{d} s',
   '{m} м': '{m} m',
   '−{m} м': '−{m} m',
-  'Перший на 100 м: {lane}': 'First over 100 m: {lane}',
+  'Перший на 100 м: {lane}': 'First to 100 m: {lane}',
   'Чотири доріжки згори: те саме авто з різним приводом рушає з місця. {lanes}': 'Four lanes from above: the same car with different drives pulls away. {lanes}',
   'Передній': 'Front',
   'Задній': 'Rear',
@@ -69,17 +69,17 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Повний із муфтою': 'All-wheel, coupling',
   '0–100 за {s}, як у розділі коробок': '0–100 in {s}, as in the transmissions section',
   'Яке авто': 'Car',
-  '0–100 за {s}, повний заїзд із коробкою': '0–100 in {s}, a full run with the gearbox',
+  '0–100 за {s}, повний заїзд із коробкою': '0–100 in {s}, a full run with the transmission',
   '{run} ({when})': '{run} ({when})',
-  'модель коробок': 'gearbox model',
-  'модель, як із заводу': 'the model, as made',
+  'модель коробок': 'transmission model',
+  'модель, заводська збірка': 'the model, factory build',
   'на сухому': 'on a dry road',
-  '0–100: {d} проти свого приводу на цій дорозі, модель без перемикань': '0–100: {d} against its own drive on this road, a model without shifts',
+  '0–100: {d} проти власного приводу на цій дорозі, модель без перемикань': '0–100: {d} against its own drive on this road, a model without shifts',
   'модель': 'model',
   'не дійде': 'never',
   'дійде': 'gets there',
   'до 100 не дійде: опір більший за тягу': 'never gets to 100: the resistance outgrows the thrust',
-  'до 100 дійде, а свій привід на цій дорозі ні': 'gets to 100, which its own drive never does on this road',
+  'до 100 дійде, а власний привід на цій дорозі — ні': 'gets to 100, which its own drive never does on this road',
   'На цій дорозі власний привід до 100 не дійде: опір більший за тягу.': 'On this road its own drive never gets to 100: the resistance outgrows the thrust.',
   'рахую…': 'working it out…',
   // The panel's Setup
@@ -92,19 +92,19 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Вага на передній осі': 'Weight on the front axle',
   'Поділ повного приводу': 'All-wheel drive split',
   'Маса з водієм': 'Mass with driver',
-  'Як із заводу': 'As from the factory',
-  '{layout}. {hp} к.с., у кожній доріжці ті самі.': '{layout}. {hp} hp, the same in every lane.',
+  'Як із заводу': 'Factory settings',
+  '{layout}. {hp} к. с., на кожній доріжці ті самі.': '{layout}. {hp} hp, the same in every lane.',
   '{h} м': '{h} m',
   '{n} кг': '{n} kg',
-  'у цього авто {h} м': 'this car has {h} m',
-  'у цього авто {n} %': 'this car has {n}%',
-  'у цього авто {n} кг': 'this car has {n} kg',
-  'виміряна NHTSA на {car}': 'measured by NHTSA on a {car}',
+  'у цього авто {h} м': 'this car: {h} m',
+  'у цього авто {n} %': 'this car: {n}%',
+  'у цього авто {n} кг': 'this car: {n} kg',
+  'за виміром NHTSA на {car}': 'measured by NHTSA on a {car}',
   'виміряна': 'measured',
   'розрахунок із коефіцієнта стійкості NHTSA {n} для {car}': 'worked out from NHTSA’s static stability factor of {n} for the {car}',
   'оцінка за класом авто: виробник її не публікує': 'an estimate for the class of car: the maker does not publish it',
   'у спокої': 'at rest',
-  'у спокої; виміряно NHTSA на {car}': 'at rest; measured by NHTSA on a {car}',
+  'у спокої; за виміром NHTSA на {car}': 'at rest; measured by NHTSA on a {car}',
   'у спокої; цифра не від виробника': 'at rest; not the maker’s figure',
   'у спокої; зважив журнал {name}': 'at rest; weighed by the magazine {name}',
   'Риска: найкращий поділ для цих умов, {split}.': 'The mark: the best split for these conditions, {split}.',
@@ -112,103 +112,103 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   'Заводський міжосьовий ділить {split}.': 'The factory center differential splits {split}.',
   // The left panel
   '0–100': '0–100',
-  'впирається: {what}': 'held back by {what}',
+  'на межі: {what}': 'held back by {what}',
   'передні шини': 'the front tires',
   'задні шини': 'the rear tires',
   'усі чотири разом': 'all four together',
   'передок відривається': 'the nose lifting',
   'Власний привід авто виділено, його час той самий, що в розділі коробок.': 'The car’s own drive is in bold; its time is the one in the transmissions section.',
-  'Власний привід авто виділено, його час дає повний заїзд моделі з коробкою й перемиканнями.': 'The car’s own drive is in bold; its time is the model’s full run with the gearbox and its shifts.',
-  'Це час моделі з заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.':
-    'That is the model as made on a dry road; the differences are worked out for the conditions chosen.',
+  'Власний привід авто виділено, його час дає повний заїзд моделі з коробкою й перемиканнями.': 'The car’s own drive is in bold; its time is the model’s full run with the transmission and its shifts.',
+  'Це час моделі із заводськими налаштуваннями на сухому, а різниці пораховано для вибраних умов.':
+    'This is the time of the factory-spec model on a dry road; the differences are worked out for the conditions you chose.',
   'Виробник називає {s} с.': 'The maker quotes {s} s.',
   'Водій моделі обережніший за заводський тест: рушає на помірних обертах і тримає шини на {n} % їхньої межі.':
-    'The model’s driver is more careful than the maker’s test: he pulls away at moderate revs and keeps the tires at {n}% of their limit.',
-  'Електронної системи старту, як у заводському тесті, в нього немає.': 'He has no launch control, as the maker’s test had.',
-  'На кожне перемикання він на {s} с відпускає газ.': 'For every shift he lifts off the gas for {s} s.',
+    'The model’s driver is more careful than the maker’s test: it pulls away at moderate revs and keeps the tires at {n}% of their limit.',
+  'Електронної системи старту, як у заводському тесті, в нього немає.': 'It has no launch control, unlike in the maker’s test.',
+  'На кожне перемикання він на {s} с відпускає газ.': 'For every shift it lifts off the gas for {s} s.',
   'А зчеплення шин 1980-х у моделі — оцінка: μ {mu}.': 'And the grip of the 1980s tires in the model is an estimate: μ {mu}.',
-  'За вибраних умов авто з власним приводом перекидається назад і до 100 не доїжджає.': 'In the conditions chosen the car with its own drive tips over backwards and never gets to 100.',
-  'За вибраних умов авто з власним приводом на розгоні розвертає, і до 100 воно не доїжджає.': 'In the conditions chosen the car with its own drive spins round on its launch and never gets to 100.',
-  'За вибраних умов власний привід за час заїзду до 100 не дійшов.': 'In the conditions chosen the car’s own drive did not reach 100 within the run.',
+  'За вибраних умов авто з власним приводом перекидається назад і до 100 не розганяється.': 'Under the chosen conditions the car with its own drivetrain tips over backward and never gets to 100.',
+  'За вибраних умов авто з власним приводом під час розгону розвертає, і до 100 воно не розганяється.': 'Under the chosen conditions the car with its own drivetrain spins out during the launch and never gets to 100.',
+  'За вибраних умов авто з власним приводом за час заїзду до 100 не розігналося.': 'Under the chosen conditions the car with its own drivetrain did not reach 100 within the run.',
   'З таким поділом 0–100 власного приводу змінюється на {d} с.': 'With this split the 0–100 of its own drive changes by {d} s.',
-  'Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — межа замкненої формули для заблокованого міжосьового.':
+  'Решта — модель: те саме авто з іншим приводом, межа зчеплення без перемикань. «Повний ідеальний» — розрахована за формулою межа для заблокованого міжосьового диференціала.':
     'The rest is a model: the same car with another drive, the grip limit without shifts. “All-wheel ideal” is the closed-form limit of a locked center.',
   'Найкращий поділ': 'Best split',
   'вперед : назад': 'front : rear',
   '{split} майже збігається з ним: втрати зчеплення немає.': '{split} all but matches it: no grip is lost.',
   'Повний {split} втрачає {n} % зчеплення: одна вісь уже на межі, а друга ще має запас.': 'All-wheel {split} loses {n}% of the grip: one axle is at its limit while the other still has some left.',
   'Доки веде повний': 'How long all-wheel drive leads',
-  'Рахує замкнена формула: шини рівно на піку, коробка ідеальна, потужність завжди найбільша. У заїзді двигун крутиться крізь передачі, тож там прискорення зрівнюються на інших швидкостях.':
-    'A closed-form formula works these out: the tires exactly at their peak, an ideal transmission, always the most power. In the run the engine revs through its gears, so there the accelerations meet at other speeds.',
+  'Це рахує проста формула: шини рівно на піку зчеплення, коробка ідеальна, потужність завжди найбільша. У заїзді двигун розкручується на кожній передачі заново, тож там прискорення зрівнюються на інших швидкостях.':
+    'A simple formula works these out: the tires exactly at their peak grip, an ideal transmission, always full power. In the run the engine has to rev up in every gear, so there the accelerations even out at other speeds.',
   'повний виходить на межу потужності': 'all-wheel drive becomes power-limited',
-  'свій привід виходить на неї, і перевага зникає': 'its own drive does too, and the lead ends',
+  'власний привід виходить на неї, і перевага зникає': 'its own drive does too, and the lead ends',
   'не буває': 'never',
   '{v} км/год': '{v} km/h',
-  'На такій дорозі потужності вистачає, щоб зривати шини до найвищої швидкості авто, тож перевага повного не зникає.':
-    'On such a road there is enough power to spin the tires up to the car’s top speed, so the lead of all-wheel drive never ends.',
+  'На такій дорозі потужності вистачає, щоб шини буксували аж до найвищої швидкості авто, тож перевага повного не зникає.':
+    'On such a road there is enough power to spin the wheels all the way to the car’s top speed, so the lead of all-wheel drive never ends.',
   'Це авто вже повнопривідне, тож обидві швидкості близькі.': 'This car already has all-wheel drive, so the two speeds are close.',
   'Це авто вже повнопривідне, але його поділ тут далекий від найкращого, тож ідеальний веде довше.':
     'This car already has all-wheel drive, but its split is far from the best one here, so the ideal one leads for longer.',
-  'Далі повний і свій привід обмежує потужність, і вони прискорюються однаково. Доріжка, чиї шини тримають ще менше, наздоганяє їхнє прискорення пізніше.':
-    'Past it power limits both all-wheel drive and the car’s own drive, and they accelerate alike. A lane whose tires hold even less catches up with their acceleration later.',
+  'Далі й повний, і власний привід обмежені потужністю, тож прискорення однакове. Доріжка, чиї шини тримають ще менше, виходить на таке прискорення пізніше.':
+    'Beyond that, power limits both all-wheel drive and the car’s own drive, and they accelerate alike. A lane whose tires hold even less reaches the same acceleration later.',
   // The dash's chart and the speeds
   'g': 'g',
   'Прискорення на межі шин і потужності': 'Acceleration at the limit of tires and power',
-  'Прискорення чотирьох приводів залежно від швидкості: рівна ділянка тримається на шинах, спадна на потужності':
-    'Acceleration of the four drives against speed: the flat part is held by the tires, the falling part by power',
+  'Прискорення чотирьох приводів залежно від швидкості: рівну ділянку обмежують шини, спадну — потужність':
+    'Acceleration of the four drives against speed: the flat part is limited by the tires, the falling part by power',
   'Тут їде все авто, а не один двигун: сповільнює його «Уповільнення»': 'Here the whole car moves, not an engine alone: “Slow motion” slows it down',
   'Тут немає валів, які треба сповільнювати окремо: для розгону є «Уповільнення»': 'There are no shafts here to slow down on their own: use “Slow motion” for the launch',
   // The article
-  'Двигун той самий, шини ті самі, різниця лише в тому, які колеса штовхають. На старті цього досить, щоб одне авто поїхало вдвічі сильніше за інше.':
+  'Двигун той самий, шини ті самі, різниця лише в тому, які колеса штовхають. На старті цього досить, щоб одне авто рушило з місця вдвічі різкіше за інше.':
     'The same engine and the same tires; only the wheels that push differ. At the start that is enough for one car to pull away twice as hard as another.',
-  'Чому це так': 'Why it is so',
+  'Чому це так': 'Why this is so',
   'Шина тягне тим сильніше, чим дужче її притиснуто до дороги. Коли авто прискорюється, вага переходить на задню вісь: на m·a·h/L, де h — висота центра мас, а L — база. Передні колеса втрачають притиск саме тоді, коли він потрібен передньому приводу, а задні його отримують.':
     'A tire pulls harder the harder it is pressed onto the road. As the car accelerates, load moves to the rear axle: m·a·h/L of it, where h is the height of the center of mass and L the wheelbase. The front wheels lose load just when front-wheel drive needs it, and the rear wheels gain it.',
   'Повний привід штовхає обома осями. Але незмінний поділ моменту вичерпує одну вісь раніше за другу, і тоді зайве зчеплення другої пропадає. Ідеальний поділ s<sub>f</sub>* — той, за якого обидві осі доходять до межі разом. Він залежить від дороги: на сухому вага переходить сильно й ідеал зсувається назад, на снігу майже не переходить.':
-    'All-wheel drive pushes with both axles. But a fixed torque split uses up one axle before the other, and the grip the other still has is wasted. The ideal split s<sub>f</sub>* is the one at which both axles reach their limit together. It depends on the road: on a dry one much load moves and the ideal shifts to the rear, on snow hardly any does.',
+    'All-wheel drive pushes with both axles. But a fixed torque split uses up one axle before the other, and the grip the other still has is wasted. The ideal split s<sub>f</sub>* is the one at which both axles reach their limit together. It depends on the road: on a dry road a lot of load moves and the ideal shifts to the rear, while on snow hardly any does.',
   'Перевага повного тримається, доки авто впирається в шини. Щойно межею й для іншого приводу стає потужність, він тягне так само. Тому в потужного авто повний привід веде довше, а на мокрому й на снігу — довше, ніж на сухому.':
     'All-wheel drive leads for as long as the tires hold the car back. Once power is the limit for the other drive too, it pulls just as hard. So all-wheel drive leads for longer in a powerful car, and for longer on a wet or snowy road than on a dry one.',
-  'Формули з підручника': 'The textbook’s formulas',
+  'Формули з підручника': 'Textbook formulas',
   'Скільки g дає кожен привід, якщо вважати, що μ у всіх шин однаковий. Виділено власний привід авто.': 'How many g each drive gives if every tire has the same μ. The car’s own drive is highlighted.',
   'Сухо, μ = 1': 'Dry, μ = 1',
   'Сніг, μ = 0,3': 'Snow, μ = 0.3',
   'перед': 'front',
   'зад': 'rear',
-  'Підручникові числа: μ поверхні однаковий для всіх шин. Доріжки на сцені рахують на шинах моделі, у яких μ падає з навантаженням. Тому їхні межі інші. Висота центра мас там і тут та сама, своя в кожного авто.':
+  'Підручникові числа: μ поверхні однаковий для всіх шин. Доріжки на сцені пораховано на шинах моделі, у яких μ падає з навантаженням. Тому їхні межі інші. Висота центра мас там і тут та сама, своя в кожного авто.':
     'Textbook figures: the surface’s μ is the same for every tire. The lanes run on the model’s tires, whose μ falls with load. So their limits differ. The height of the center of mass is the same in both, each car’s own.',
   'Чого тут немає': 'What is left out',
   'Ваги зайвої осі й валів та втрат у них: у всіх доріжках авто важить однаково, тож справжній повний розганявся б трохи повільніше.':
-    'The weight of the extra axle and shafts and what they lose: the car weighs the same in every lane, so a real all-wheel drive would be a little slower.',
+    'The weight of the extra axle and shafts and the losses in them: the car weighs the same in every lane, so a real all-wheel-drive one would accelerate slightly slower.',
   'Живого водія: педалями керує програма. Вона в кожній доріжці рушає однаково обережно й тримає шини на {n} % їхньої межі.':
     'A live driver: a program works the pedals. In every lane it pulls away with the same care and keeps the tires at {n}% of their limit.',
-  'Електроніки: немає ні протибуксовної системи, ні електронної системи старту.': 'Electronics: there is neither traction control nor launch control.',
-  'Самоблокувальних міжосьових і муфт справжніх авто. У доріжки «Повний» міжосьовий вільний і поділ незмінний, а в «Повного ідеального» міжосьовий заблоковано: на прямій поділ тоді сам іде за навантаженням.':
-    'The limited-slip center differentials and couplings of real cars. The “All-wheel” lane has an open center and a fixed split; “All-wheel ideal” has its center locked, and on a straight the split then follows the load by itself.',
+  'Електроніки: немає ні протибуксувальної системи, ні електронної системи старту.': 'Electronics: there is neither traction control nor launch control.',
+  'Самоблокувальних міжосьових диференціалів і муфт справжніх авто. У доріжки «Повний» міжосьовий вільний і поділ незмінний, а в «Повного ідеального» міжосьовий заблоковано: на прямій поділ тоді сам іде за навантаженням.':
+    'The self-locking center differentials and couplings of real cars. The “All-wheel” lane has an open center differential and a fixed split; “All-wheel ideal” has it locked, and on a straight the split then follows the load by itself.',
   'Своєї підвіски кожного авто: де її на сайті ще немає, стоїть типова, і про це сказано під доріжками.':
-    'Each car’s own suspension: where the site does not have it yet a typical one stands in, and the line under the lanes says so.',
-  'Стовпчик «Межа», швидкості під «Доки веде повний» і тонкі лінії графіка дає не заїзд, а замкнена формула. У ній коробка ідеальна, колеса стоять рівно на піку тертя, а до них доходить {n} % потужності в кожному приводі (оцінка). За нею доріжки їдуть, доки повна модель рахує заїзд.':
-    'The “Limit” column, the speeds under “How long all-wheel drive leads” and the thin lines of the chart come not from the run but from a closed-form formula. In it the transmission is ideal, the wheels sit exactly at the peak of their friction and {n}% of the power reaches them in every drive (an estimate). The lanes run on it until the full model has worked out the run.',
+    'Each car’s own suspension: where the site does not have it yet, a typical one is used, and the line under the lanes says so.',
+  'Стовпчик «Межа», швидкості під «Доки веде повний» і тонкі лінії графіка дає не заїзд, а проста формула. У ній коробка ідеальна, колеса завжди рівно на піку зчеплення, а доходить до них {n} % потужності за будь-якого привода (оцінка). Доки повна модель рахує заїзд, доріжки їдуть за цією формулою.':
+    'The “Limit” column, the speeds under “How long all-wheel drive leads” and the thin lines of the chart come not from the run but from a simple formula. In it the transmission is ideal, the wheels are always exactly at their peak grip, and {n}% of the power reaches them with any drivetrain (an estimate). Until the full model has calculated the run, the lanes follow this formula.',
   'Ширших задніх шин: на обох осях стоїть та сама шина моделі, підібрана під середнє навантаження колеса. У Porsche 718 GT4 і 911 задні ширші, тож справжня задня вісь тримає трохи краще.':
     'Wider rear tires: both axles carry the same model tire, fitted to the mean wheel load. The Porsche 718 GT4 and 911 have wider ones at the rear, so their real rear axle holds a little better.',
   'Повний': 'All-wheel',
   'Повна модель не порахувалася: їде спрощена, без коробки й перемикань.': 'The full model could not be worked out: the simple one runs, with no transmission or shifts.',
-  'Рахую заїзд повної моделі: {n} з {of}. Спрощена не знає, як шини ковзають на слизькому, тож різниць поки немає.': 'Working out the full model’s run: {n} of {of}. The simple one does not know how tyres slide on a slippery road, so there are no differences yet.',
+  'Рахую заїзд повної моделі: {n} з {of}. Проста формула не знає, як шини ковзають на слизькому, тож різниць поки немає.': 'Calculating the full model’s run: {n} of {of}. The simple formula does not know how tires slide on a slippery road, so there are no differences yet.',
   'Рахую заїзд повної моделі: {n} з {of}. Поки що цифри спрощеної, без перемикань.': 'Working out the full model’s run: {n} of {of}. Until then the figures are the simple model’s, without shifts.',
-  'Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: сповільнений запис мав би чужий тон.':
+  'Їде повна модель: коробка, зчеплення, підвіска, ковзання шин. Без звуку: у сповільненому записі тон був би неправильним.':
     'The full model runs: transmission, clutch, suspension, tire slip. No sound: a slowed recording would have the wrong pitch.',
-  'Своєї підвіски цього авто на сайті ще немає, тут типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
-  'З таким центром мас одне з авто перекидається назад: далі його заїзду немає.': 'With the center of mass here one of the cars tips over backwards: its run ends there.',
+  'Підвіски саме цього авто на сайті ще немає, тут стоїть типова.': 'The site does not have this car’s own suspension yet, so a typical one stands in.',
+  'З таким центром мас одне з авто перекидається назад: далі його заїзду немає.': 'With a center of mass like this, one of the cars tips over backward: its run ends there.',
   'перекинулось назад': 'tipped over backwards',
-  'Прискорення в заїзді, тонкі лінії й риски — межа': 'Acceleration in the run, thin lines and marks are the limit',
-  'Прискорення чотирьох приводів у заїзді залежно від швидкості, з провалами на перемиканнях. Тонкі лінії — межа шин і потужності за замкненою формулою, риски — швидкості, на яких її дає вже потужність.':
-    'Acceleration of the four drives in the run against speed, with dips at the shifts. Thin lines are the limit of tires and power by the closed-form formula, the marks the speeds from which power sets it.',
-  'Одне з авто на розгоні розвертає: далі його заїзду немає.': 'One of the cars spins round on its launch: its run ends there.',
-  'розвернуло на розгоні': 'spun round on its launch',
-  'розвернуло': 'spun round',
-  'до 100 дійшло, а свій привід за час заїзду ні': 'reached 100, its own drive did not within the run',
+  'Прискорення в заїзді; тонкі лінії й риски — межа': 'Acceleration in the run; the thin lines and marks are the limit',
+  'Прискорення чотирьох приводів у заїзді залежно від швидкості, з провалами на перемиканнях. Тонкі лінії — межа шин і потужності за простою формулою, риски — швидкості, від яких прискорення обмежує вже потужність.':
+    'Acceleration of the four drivetrains in the run against speed, with dips at the shifts. The thin lines are the limit of tires and power by the simple formula; the marks are the speeds above which power is what limits acceleration.',
+  'Одне з авто під час розгону розвертає: далі його заїзду немає.': 'One of the cars spins out during the launch: its run ends there.',
+  'розвернуло під час розгону': 'spun out during the launch',
+  'розвернуло': 'spun around',
+  'до 100 дійшло, а власний привід за час заїзду — ні': 'reached 100, which its own drive did not do within the run',
   'до 100 за час заїзду не дійшло': 'did not reach 100 within the run',
-  '0–100: {d} проти свого приводу, модель: те саме авто з іншим приводом': '0–100: {d} against its own drive, a model: the same car with another drive',
-  'Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» дає замкнена формула.':
+  '0–100: {d} проти власного приводу, модель: те саме авто з іншим приводом': '0–100: {d} against its own drive, a model: the same car with another drive',
+  'Решта — модель: те саме авто з іншим приводом, без ваги зайвої осі й валів. «Повний ідеальний» — повний із заблокованим міжосьовим: на прямій поділ сам іде за навантаженням. Стовпчик «Межа» пораховано за формулою.':
     'The rest are a model: the same car with another drive, without the weight of the extra axle and shafts. “All-wheel ideal” is all-wheel drive with a locked center: on a straight the split follows the load by itself. The “Limit” column comes from the closed-form formula.',
   'перекид': 'tips over',
   'не дійшло': 'not reached',
@@ -217,14 +217,14 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   // Why a scene is inactive on one of its cars (src/data/drive-layouts.ts)
   'Слизький старт': 'Slippery start',
   'Газ у повороті': 'Gas in a turn',
-  'Повної моделі одного з цих авто ще немає, тож заїзду для пари не порахувати': 'One of these cars has no full model yet, so the pair cannot be run',
+  'Повної моделі одного з цих авто ще немає, тож порахувати заїзд для цієї пари не можна': 'One of these cars has no full model yet, so a run cannot be calculated for this pair',
 
   // The choice of tyres and what it does beside the drive (section.ts, four-or-winter-text.ts)
   'Шини': 'Tires',
   'Порівняти шини': 'Compare tires',
   'шини: {name}': 'tires: {name}',
   '{drive}: {tyres}': '{drive}: {tyres}',
-  'Привід чи шини': 'Drive or tires',
+  'Привід чи шини': 'Drivetrain or tires',
   'Рушає': 'Pulls away',
   'У повороті': 'In a bend',
   'На снігу': 'On snow',
@@ -238,8 +238,8 @@ export const DRIVETRAINS_EN: Record<string, string> = {
     'On snow, four driven wheels on touring tires still pull away better than two on winter tires: {b} g against {a}.',
   'На льоду чотири ведучі колеса на літніх шинах ще рушають краще за два на зимових: {b} g проти {a}.':
     'On ice, four driven wheels on touring tires still pull away better than two on winter tires: {b} g against {a}.',
-  'У повороті авто на зимових тримає в {k} раза більше, на гальмах теж: кермо й гальма не питають, скільки коліс ведучі.':
-    'In a bend the car on winter tires holds {k} times as much, and under braking too: the steering and the brakes do not ask how many wheels are driven.',
-  'Це те саме авто як із заводу; тертя типів шин оцінено за тестами.': 'This is the same car as made; the friction of the tire types is estimated from tests.',
-  'Гальмівний шлях на них': 'Stopping distance on them',
+  'На повороті авто на зимових шинах тримає в {k} раза більше, під час гальмування теж: для керма й гальм байдуже, скільки коліс ведучі.':
+    'In a turn the car on winter tires holds {k} times as much, and under braking too: the steering and the brakes do not care how many wheels are driven.',
+  'Це те саме авто, як із заводу; тертя для кожного типу шин оцінено за тестами.': 'This is the same car in factory form; the friction of each tire type is estimated from tests.',
+  'Гальмівний шлях на цих шинах': 'Stopping distance on these tires',
 };

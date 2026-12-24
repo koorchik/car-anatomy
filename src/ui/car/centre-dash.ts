@@ -31,10 +31,10 @@ interface Car {
 
 /** The state under the level, in words. Pure, so the test reads every state of it. */
 export function centreState(levels: CentreLevels, level: number, held: boolean, frontShare: number): string {
-  if (level === 0) return t('Відкритий: момент ділять шестерні, {front}:{rear}', { front: num(100 * frontShare), rear: num(100 * (1 - frontShare)) });
+  if (level === 0) return t('Вільний: момент ділять шестерні, {front}:{rear}', { front: num(100 * frontShare), rear: num(100 * (1 - frontShare)) });
   if (level === levels.levels) return t('Заблоковано: осі крутяться разом');
   if (held) return t('Муфта тримає: осі крутяться разом');
-  return t('Муфта ковзає й переносить {nm} Н·м (оцінка)', { nm: num(levelNm(levels, level)) });
+  return t('Муфта ковзає й передає {nm} Н·м (оцінка)', { nm: num(levelNm(levels, level)) });
 }
 
 const barHtml = (): string => `<div class="centre-names"><span>${t('перед')} <b data-centre="front"></b></span><span><b data-centre="rear"></b> ${t('зад')}</span></div>
@@ -106,7 +106,7 @@ export class CentreDash {
       const { frontShare } = this.car.cd.centre;
       const mark = this.part('mark');
       mark.style.left = `${100 * frontShare}%`;
-      mark.title = t('Поділ шестерень: {front}:{rear}', { front: num(100 * frontShare), rear: num(100 * (1 - frontShare)) });
+      mark.title = t('Розподіл моменту шестернями: {front}:{rear}', { front: num(100 * frontShare), rear: num(100 * (1 - frontShare)) });
     }
     this.drawLevel();
   }

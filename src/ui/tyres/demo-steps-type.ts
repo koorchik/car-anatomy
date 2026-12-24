@@ -46,13 +46,13 @@ function widerNotBigger(type: TyreId): TypeStep[] {
   const gain = { a: num(wide.reading.friction, 2), b: num(factory.reading.friction, 2) };
   const wider = mm(wide.reading.size.widthMm - factory.reading.size.widthMm);
   return [
-    step(factory, t('Заводська шина, {width}', { width: factory.width }), t('Під вагою {load} кН пляма має {size}, це {area} см². Наскільки більшою вона стане, якщо взяти шину на {wider} ширшу?', { ...factory.words, load: num(factory.reading.load / 1000), wider })),
-    step(wide, t('Ширша шина, {width}', { width: wide.width }), t('Анітрохи: тепер пляма {size}, а площа ті самі {area} см². У скільки разів вона стала ширшою, у стільки ж і коротшою.', wide.words)),
-    step(narrow, t('Вузька шина, {width}', { width: narrow.width }), t('І вузька стоїть на тих самих {area} см²: {size}. Авто тримає повітря в шині, тож у моделі площу задають лише вага й тиск.', narrow.words)),
-    step(soft, t('Менше повітря'), t('Заводська шина з тиском {bar} замість {was}, і пляма виросла до {area} см². Навіщо ж тоді ширина?', { ...soft.words, bar: bar(soft.reading.pressure), was: bar(factory.reading.pressure) })),
-    step(wide, t('Навіщо ширша'), floatsSooner(type)
-      ? t('Тертя вбік {a} проти {b} у заводської: у коротшій плямі шлях ковзання гуми коротший, і вона менше гріється (оцінка). Виграш невеликий, а у воді така шина спливе раніше.', gain)
-      : t('Тертя вбік {a} проти {b} у заводської: у коротшій плямі шлях ковзання гуми коротший, і вона менше гріється (оцінка). Виграш невеликий, помітніше гострішає відгук на кермо.', gain)),
+    step(factory, t('Заводська шина, {width}', { width: factory.width }), t('Під навантаженням {load} кН пляма має {size}, це {area} см². Наскільки більшою вона стане, якщо взяти шину на {wider} ширшу?', { ...factory.words, load: num(factory.reading.load / 1000), wider })),
+    step(wide, t('Ширша шина, {width}', { width: wide.width }), t('Анітрохи не більшою: тепер пляма {size}, а площа та сама, {area} см². У скільки разів вона стала ширшою, у стільки ж і коротшою.', wide.words)),
+    step(narrow, t('Вузька шина, {width}', { width: narrow.width }), t('І вузька стоїть на тих самих {area} см²: {size}. Авто тримається на повітрі в шині, тож у моделі площу задають лише вага й тиск.', narrow.words)),
+    step(soft, t('Менше повітря'), t('Це заводська шина з тиском {bar} замість {was}, і пляма виросла до {area} см². Навіщо ж тоді ширина?', { ...soft.words, bar: bar(soft.reading.pressure), was: bar(factory.reading.pressure) })),
+    step(wide, t('Навіщо потрібна ширина'), floatsSooner(type)
+      ? t('Тертя вбік {a} проти {b} у заводської: у коротшій плямі гума ковзає менший шлях і менше гріється (оцінка). Виграш невеликий, а у воді така шина спливе раніше.', gain)
+      : t('Тертя вбік {a} проти {b} у заводської: у коротшій плямі гума ковзає менший шлях і менше гріється (оцінка). Виграш невеликий, помітніше гострішає відгук на кермо.', gain)),
   ];
 }
 
@@ -74,9 +74,9 @@ function aquaplaning(type: TyreId): TypeStep[] {
   });
   return [
     step(newSlow, t('Нова шина котиться по калюжі {water}, і на дорозі ще {dry} плями (оцінка). Подвоїмо швидкість: скільки лишиться?', { water: mm(newSlow.reading.water), dry: dry(newSlow.reading) })),
-    step(newFast, t('Лише {dry}, бо вода тисне з квадратом швидкості: спливе ця шина на {floats} (оцінка). А якщо протектор стертий до законної межі?', { dry: dry(newFast.reading), floats: speedText(newFast.reading.floats) })),
+    step(newFast, t('Лише {dry}, бо тиск води росте з квадратом швидкості: ця шина спливе на {floats} (оцінка). А якщо протектор стертий до законної межі?', { dry: dry(newFast.reading), floats: speedText(newFast.reading.floats) })),
     step(wornFast, t('Сухої плями немає: стерта шина спливла ще на {floats} (оцінка). Кермо повернуто, а авто їде прямо.', { floats: speedText(wornFast.reading.floats) })),
-    step(wornSlow, t('Рятує менша швидкість: на дорозі знову {dry} плями (оцінка). Проте нова шина на цій швидкості тримала {was}.', { dry: dry(wornSlow.reading), was: dry(newSlow.reading) })),
+    step(wornSlow, t('Рятує менша швидкість: на дорозі знову {dry} плями (оцінка). Проте в нової шини на цій швидкості було {was}.', { dry: dry(wornSlow.reading), was: dry(newSlow.reading) })),
   ];
 }
 

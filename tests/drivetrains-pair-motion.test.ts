@@ -215,20 +215,20 @@ describe('the gas in the turn of the Q5 and the Macan', () => {
 describe('what is said of the runs', () => {
   it('gives the figures of the records', () => {
     const [a, b] = RIVALS.map((id, i) => startOf(id, start.made[i]!, 'snow'));
-    expect(slipLine(Q5, a!)).toContain(`передня вісь, на ${said(a!.slips[0]!, 2)} с`);
-    expect(slipLine(MACAN, b!)).toContain(`задня вісь, на ${said(b!.slips[1]!, 2)} с`);
+    expect(slipLine(Q5, a!)).toContain(`передня вісь, через ${said(a!.slips[0]!, 2)} с`);
+    expect(slipLine(MACAN, b!)).toContain(`задня вісь, через ${said(b!.slips[1]!, 2)} с`);
     // Which axle is the direct one is said before the other axle is named.
-    expect(slipLine(Q5, a!)).toMatch(/передня вісь[^.]*\. Саме її коробка крутить напряму\..*Задня на/);
+    expect(slipLine(Q5, a!)).toMatch(/передня вісь[^.]*\. Саме її коробка крутить безпосередньо\..*Задня — через/);
     const g = gasOf(RIVALS, gas.made);
     for (const [i, id] of RIVALS.entries()) expect(answerLine(id, gas.made[i]!, g[i]!)).toContain(`назовні на ${said(g[i]!.changeDeg, 1)}°`);
   });
 
   it('says there is no clear difference and names the threshold', () => {
     const line = startVerdictLine(RIVALS, start.made);
-    expect(line).toContain(`Менше за ${said(EVEN_S, 1)} с ми різницею не вважаємо`);
+    expect(line).toContain(`Різницю, меншу за ${said(EVEN_S, 1)} с, ми не враховуємо`);
     const turn = gasVerdictLine(RIVALS, gas.made);
     expect(turn).toContain(`Різниця між ними ${said(gasVerdict(gasOf(RIVALS, gas.made)).gapDeg, 2)}°`);
-    expect(turn).toContain(`Менше за ${said(EVEN_DEG, 1)}° ми різницею не вважаємо`);
+    expect(turn).toContain(`Різницю, меншу за ${said(EVEN_DEG, 1)}°, ми не враховуємо`);
   });
 
   it('names the car ahead where there is one, whichever side it stands on', () => {
@@ -250,7 +250,7 @@ describe('what is said of the runs', () => {
     expect(sti!.use[0]).toBeLessThan(0.65);
     for (const use of q5!.use) expect(use).toBeGreaterThan(0.9);
     const line = idleLine(STI, sti!)!;
-    expect(line).toContain(`передня бере лише ${Math.round(sti!.use[0] * 100)} % свого`);
+    expect(line).toContain(`передня використовує лише ${Math.round(sti!.use[0] * 100)} % свого`);
     expect(line).toContain('Блокування між осями Subaru WRX STI у заїзді вимкнено');
     expect(estimateLines(FAR).join('\n')).toContain('Блокування між осями');
     expect(idleLine(Q5_2008, q5!)).toBeNull();
@@ -292,7 +292,7 @@ describe('what is said of the runs', () => {
     expect(gasWhyLine(RIVALS, off)).toBe('');
     expect(trailLine(RIVALS, off)).toBe('');
     const lines = resultLines('corner', RIVALS, MOTION_START, { made: off, swapped: gas.swapped });
-    expect(lines[0]).toContain('Порівнювати нема чого');
+    expect(lines[0]).toContain('Порівнювати немає чого');
     expect(lines).toHaveLength(3);
     for (const s of motionSteps('corner', RIVALS)) expect(s.words(RIVALS, MOTION_START, { made: off, swapped: gas.swapped }).text, s.id).toMatch(/\S/);
   });
@@ -304,7 +304,7 @@ describe('what is said of the runs', () => {
     const sti = startOf(STI, farStart.made[0], 'snow');
     expect(slipLine(STI, { ...sti, lasts: [Seconds(0.5), Seconds(0.5)] })).not.toContain('Лише на мить');
     const q5 = startOf(Q5, start.made[0], 'snow');
-    expect(slipLine(Q5, q5)).toContain(`Лише на мить: за ${said(q5.lasts[0]!, 2)} с`);
+    expect(slipLine(Q5, q5)).toContain(`Лише на мить: через ${said(q5.lasts[0]!, 2)} с`);
     expect(slipLine(Q5, { ...q5, lasts: [Seconds(2), Seconds(1)] })).not.toContain('Лише на мить');
     expect(clampLine(Q5, Seconds(0))).toContain('ще до руху');
     expect(clampLine(Q5, Seconds(0), 'gas')).toContain('ще до газу');

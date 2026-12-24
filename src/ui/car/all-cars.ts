@@ -28,7 +28,7 @@ function engineLinks(car: CarRecord, pages: PageIndex): Link[] {
   const facts = engineFacts(car.engine);
   // A catalogue page without a variant (the WRX STI's b4) has no engine code: its example names the engine.
   const name = facts?.engineCode ?? engineById(car.engine)?.example ?? car.engine;
-  const title = facts?.powerHp ? `${name}, ${t('{hp} к.с.', { hp: num(facts.powerHp) })}` : name;
+  const title = facts?.powerHp ? `${name}, ${t('{hp} к. с.', { hp: num(facts.powerHp) })}` : name;
   // An engine without a page of the catalogue opens in the engine designer, whose model it is; the oil page has no such car.
   const own = designEngineById(car.engine);
   const links: Link[] = [{ href: own || pages.has('engines', car.engine) ? engineHref(car.engine) : null, title, sub: own ? t('Двигун, модель конструктора') : t('Двигун') }];
@@ -88,12 +88,12 @@ export function allCarsTable(pages: PageIndex): CatalogueTableData {
     };
   });
   return {
-    intro: t('Цілком: {whole}, вузлами: {parts}. Цілком відкривається авто, кожна система якого вже має свою модель; решта веде до своїх вузлів у розділах.', {
+    intro: t('Цілком можна відкрити {whole} авто, ще для {parts} є окремі вузли. Цілком відкривається авто, для кожної системи якого вже є модель; картки решти ведуть до їхніх вузлів у розділах.', {
       whole: num(OVERVIEW_CARS.length),
       parts: num(CAR_LIST.length - OVERVIEW_CARS.length),
     }),
     banner: { href: '#/car/designer', title: t('Збери своє авто'), text: t('Візьми готове авто за основу, зміни двигун, коробку чи підвіску й поїдь.') },
     cards,
-    note: t('Маса за даними виробника; що саме вона включає, кожен пише по-своєму.'),
+    note: t('Маса за даними виробника; що саме до неї входить, кожен визначає по-своєму.'),
   };
 }

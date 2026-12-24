@@ -144,7 +144,7 @@ export class BalanceScene implements BrakeScene {
     <div class="brk-ctl">
       <label class="brk-ctl-head" for="brk-flat-kmh"><span>${t('Швидкість на початку')}</span><output id="brk-flat-kmh-value" for="brk-flat-kmh"></output></label>
       <input type="range" id="brk-flat-kmh" min="${KMH_MIN}" step="${KMH_STEP}" />
-      <p class="brk-note">${t('що швидше, то далі встигає розвернутися авто із заблокованими задніми')}</p>
+      <p class="brk-note">${t('що вища швидкість, то дужче встигає розвернутися авто із заблокованими задніми колесами')}</p>
     </div>
     ${segments('brk-flat-foot', t('Нога тисне'), FEET, (v) => (v === 'to-lock' ? t('До першого блокування') : t('До підлоги')))}`;
   }
@@ -173,7 +173,7 @@ export class BalanceScene implements BrakeScene {
           <tr><th scope="row">${t('Вага, %')}</th><td id="brk-w-front"></td><td id="brk-w-rear"></td></tr>
           <tr><th scope="row">${t('Сила гальм, %')}</th><td id="brk-f-front"></td><td id="brk-f-rear"></td></tr>
           <tr><th scope="row">${t('Ідеально, %')}</th><td id="brk-i-front"></td><td id="brk-i-rear"></td></tr>
-          <tr class="brk-use"><th scope="row">${t('Зчеплення зайнято')}</th><td><meter id="brk-u-front" min="0" max="1"></meter><span id="brk-ut-front"></span></td><td><meter id="brk-u-rear" min="0" max="1"></meter><span id="brk-ut-rear"></span></td></tr>
+          <tr class="brk-use"><th scope="row">${t('Використано зчеплення')}</th><td><meter id="brk-u-front" min="0" max="1"></meter><span id="brk-ut-front"></span></td><td><meter id="brk-u-rear" min="0" max="1"></meter><span id="brk-ut-rear"></span></td></tr>
         </tbody>
       </table>
     </section>`;
@@ -398,7 +398,7 @@ export class BalanceScene implements BrakeScene {
     kmh.max = String(flatMax(setup.surface, vmaxKmh));
     kmh.value = String(now);
     host.put('brk-flat-kmh-value', t('{n} км/год', { n: num(now) }));
-    host.put('brk-flat-foot-note', flatSetup.flatFoot === 'to-lock' ? t('щойно стала перша вісь, нога трохи відпускає педаль: видно, що робить саме ця вісь') : t('блокуються всі чотири колеса, як у переляканого водія авто без ABS'));
+    host.put('brk-flat-foot-note', flatSetup.flatFoot === 'to-lock' ? t('щойно заблокується перша вісь, нога трохи відпускає педаль: так видно, до чого призводить саме вона') : t('блокуються всі чотири колеса, як у переляканого водія авто без ABS'));
     setSegment(host.el('brk-flat-foot'), flatSetup.flatFoot);
   }
 
@@ -548,7 +548,7 @@ export class BalanceScene implements BrakeScene {
     put(
       'brk-surface-note',
       slideMu > mu
-        ? t('шина тримає {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин каміння й тримає {locked}', { n: num(mu, 2), locked: num(slideMu, 2) })
+        ? t('зчеплення шини тут — {n} від ваги, що на неї тисне, а заблокована нагортає перед собою клин із камінців і тримає {locked}', { n: num(mu, 2), locked: num(slideMu, 2) })
         : t('шина тримає {n} від ваги, що на неї тисне', { n: num(mu, 2) }),
     );
     put('brk-tyre-note', tyreNote(setup.tyre, [setup.surface]));
@@ -593,24 +593,24 @@ export class BalanceScene implements BrakeScene {
         : first === 'front'
           ? t('Авто їде прямо, але не слухається керма. Задні шини ще мали запас, який лишився невикористаним.')
           : this.brakes.abs
-            ? t('Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. У цьому авто до цього не доходить: ABS відпускає задні гальма. Від авто без ABS американський стандарт FMVSS 135 вимагає, щоб на сповільненнях від 0,15 до 0,8 g задні не блокувалися раніше за передні.')
-            : t('Заблоковане заднє колесо не тримає вбік, і найменший поштовх розвертає авто. Тому американський стандарт FMVSS 135 вимагає від сучасних авто без ABS, щоб на сповільненнях від 0,15 до 0,8 g задні не блокувалися раніше за передні.'),
+            ? t('Заблоковане заднє колесо не опирається бічній силі, і найменший поштовх розвертає авто. У цьому авто до такого не доходить: ABS відпускає задні гальма. Від авто без ABS американський стандарт FMVSS 135 вимагає, щоб за сповільнень від 0,15 до 0,8 g задні колеса не блокувалися раніше за передні.')
+            : t('Заблоковане заднє колесо не опирається бічній силі, і найменший поштовх розвертає авто. Тому американський стандарт FMVSS 135 вимагає від сучасних авто без ABS, щоб за сповільнень від 0,15 до 0,8 g задні колеса не блокувалися раніше за передні.'),
     );
   }
 
   /** What the ideal point `g` means for the brakes as they are set, or why there is none. */
   private crossingNote(g: number | null): string {
     const { valve, frontShare } = this.split;
-    if (valve.kind === 'ebd') return t('EBD тримає задню вісь трохи нижче від ідеальної кривої, тож задні шини завжди зайнято менше за передні.');
+    if (valve.kind === 'ebd') return t('EBD тримає задню вісь трохи нижче від ідеальної кривої, тож задні шини завжди працюють менше за передні.');
     // Under the front's share of the weight at rest the rear is busier from the lightest touch.
     const rearFirst = criticalDecelG(this.car, frontShare) <= 0;
     if (g === null)
       return rearFirst
-        ? t('Спереду сили менше, ніж ваги навіть у спокої: задні шини зайнято більше за будь-якого гальмування.')
-        : t('Ззаду завжди менше сили, ніж могли б узяти задні шини: передні зайнято більше за будь-якого гальмування.');
-    if (rearFirst) return t('Тут обидві осі віддають однакову частку зчеплення. Гальмуєте слабше — більше зайнято задні шини, сильніше — передні.');
-    if (valve.kind === 'limiter' && g <= valve.kneeG) return t('Регулятор спрацьовує запізно: одразу за цією точкою задні шини вже зайнято більше за передні.');
-    return t('Лише тут обидві осі віддають однакову частку зчеплення. Гальмуєте слабше — більше зайнято передні шини, сильніше — задні.');
+        ? t('Частка сили спереду менша за частку ваги навіть у спокої: за будь-якого гальмування задні шини працюють більше.')
+        : t('Ззаду завжди менше сили, ніж могли б узяти задні шини: за будь-якого гальмування передні працюють більше.');
+    if (rearFirst) return t('Тут обидві осі використовують однакову частку свого зчеплення. Гальмуєш слабше — більше працюють задні шини, сильніше — передні.');
+    if (valve.kind === 'limiter' && g <= valve.kneeG) return t('Регулятор спрацьовує запізно: одразу за цією точкою задні шини вже працюють більше за передні.');
+    return t('Лише тут обидві осі використовують однакову частку свого зчеплення. Гальмуєш слабше — більше працюють передні шини, сильніше — задні.');
   }
 
   private writeNow(): void {
@@ -638,7 +638,7 @@ export class BalanceScene implements BrakeScene {
       put(`brk-ut-${end}`, locked ? t('блок') : t('{n} %', { n: num(100 * use) }));
     }
     if (this.flat.on) return;
-    this.action.setStatus(!braking ? host.phone || touchScreen() ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
+    this.action.setStatus(!braking ? host.phone || touchScreen() ? t('Натисни кнопку або тримай педаль') : t('Тримай пробіл або педаль') : state.rearLocked || state.frontLocked ? t('Колеса заблоковано') : t('Усі колеса котяться'));
     this.writeCard();
   }
 
@@ -654,7 +654,7 @@ export class BalanceScene implements BrakeScene {
       frontLocked && rearLocked
         ? [t('Заблоковано всі чотири'), t('Авто ковзає й не слухається керма.')]
         : rearLocked
-          ? [t('Першими заблокувалися задні'), t('Вони вже не тримають авто вбік, тож воно готове розвернутися.')]
+          ? [t('Першими заблокувалися задні'), t('Вони вже не втримують авто від заносу, тож воно готове розвернутися.')]
           : [t('Першими заблокувалися передні'), t('Авто їде прямо, але не повертає.')];
     this.card.set({ tone: rearLocked ? 'bad' : 'warn', title, text: `${text} ${next}` });
   }

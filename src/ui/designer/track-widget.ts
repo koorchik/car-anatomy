@@ -21,7 +21,7 @@ const BANDS: Record<string, string> = {
   hundreds: t('сотні кіл'),
   tens: t('десятки кіл'),
   few: t('кілька кіл'),
-  lap: t('не доїде коло'),
+  lap: t('менш ніж коло'),
 };
 
 export class TrackWidget {

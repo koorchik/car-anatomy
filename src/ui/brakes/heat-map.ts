@@ -53,7 +53,7 @@ export class HeatMap {
   constructor(box: HTMLElement, onSeek: (lapS: number) => void) {
     this.canvas = box.querySelector('canvas')!;
     this.c = this.canvas.getContext('2d')!;
-    this.canvas.setAttribute('aria-label', t('Коло згори: товста лінія там, де гріються передні гальма'));
+    this.canvas.setAttribute('aria-label', t('Коло згори: лінія товща там, де гріються передні гальма'));
     this.canvas.addEventListener('click', (e) => {
       const { track } = this;
       if (!track) return;

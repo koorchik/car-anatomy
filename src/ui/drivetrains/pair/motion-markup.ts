@@ -36,17 +36,17 @@ export const dashHtml = (): string => `${actionColumnHtml({ id: 'dly-action', la
       <p class="dl-note" id="dly-now"></p>
     </section>
     <section class="dash-col dl-chart-col dly-strip" ${only('launch')}>
-      <h4>${t('Котра вісь зривається й коли')}</h4>
-      <canvas id="dly-strip" class="dly-canvas" role="img" aria-label="${t('Ковзання кожної осі обох авто за часом: зелене — колесо котиться, жовте — на межі, червоне — зірвалося. Ромб — муфта тримає половину місткості')}"></canvas>
+      <h4>${t('Яка вісь зривається й коли')}</h4>
+      <canvas id="dly-strip" class="dly-canvas" role="img" aria-label="${t('Ковзання кожної осі обох авто в часі: зелене — колесо котиться, жовте — на межі, червоне — зірвалося. Ромб — муфта тримає половину свого найбільшого моменту')}"></canvas>
       <ul class="dly-strip-key"><li><i data-slip="below" aria-hidden="true"></i>${t('котиться')}</li><li><i data-slip="near" aria-hidden="true"></i>${t('на межі')}</li><li><i data-slip="past" aria-hidden="true"></i>${t('зірвалося')}</li><li><i data-slip="half" aria-hidden="true"></i>${t('муфта тримає половину')}</li></ul>
     </section>
     <section class="dash-col dl-chart-col dly-map" ${only('corner')}>
       <h4>${t('Сліди з однієї точки, згори')}</h4>
-      <canvas id="dly-map" class="dly-canvas" role="img" aria-label="${t('Шлях обох авто від моменту газу проти кола, яким вони їхали')}"></canvas>
+      <canvas id="dly-map" class="dly-canvas" role="img" aria-label="${t('Шлях обох авто після газу й коло, яким вони їхали')}"></canvas>
     </section>
     <section class="dash-col dl-chart-col dly-chart" ${only('corner')}>
       <h4>${t('Виносить (+) чи закручує (−), °')}</h4>
-      <canvas id="dly-chart" class="dly-canvas" role="img" aria-label="${t('На скільки градусів кожне авто повертає слабше або сильніше, ніж перед газом, за часом')}"></canvas>
+      <canvas id="dly-chart" class="dly-canvas" role="img" aria-label="${t('На скільки градусів кожне авто повертає слабше або сильніше, ніж перед газом, залежно від часу')}"></canvas>
     </section>`;
 
 const carSelect = (side: 'a' | 'b', label: string): string => `<div class="dl-ctl">
@@ -58,7 +58,7 @@ export const CORNER_NUMBERS = Object.keys(CORNER_RANGES) as CornerNumber[];
 const LABELS: Record<CornerNumber, () => string> = {
   radiusM: () => t('Радіус кола'),
   speedKmh: () => t('Швидкість перед газом'),
-  pedal: () => t('Крок газу'),
+  pedal: () => t('Натискання педалі газу'),
 };
 const slider = (key: CornerNumber): string => {
   const { min, max, step } = CORNER_RANGES[key];
@@ -84,12 +84,12 @@ export const panelHtml = (): string => `<div class="panel-scroll" id="dly-setup"
 
 const ROWS: ReadonlyArray<readonly [key: string, label: () => string, scene: MotionScene | null]> = [
   ['speed', () => t('Швидкість'), null],
-  ['way', () => t('Пройшло'), 'launch'],
-  ['offset', () => t('Від кола, плюс назовні'), 'corner'],
-  ['change', () => t('Зміна повороту від газу'), 'corner'],
+  ['way', () => t('Проїхано'), 'launch'],
+  ['offset', () => t('Зсув від кола, плюс — назовні'), 'corner'],
+  ['change', () => t('Як газ змінює поворот'), 'corner'],
   ['front', () => t('Тяга передньої осі'), null],
-  ['clutch', () => t('Муфта між осями стиснута'), null],
-  ['loads', () => t('Вага на осях, перед і зад'), null],
+  ['clutch', () => t('Стиснення муфти між осями'), null],
+  ['loads', () => t('Вага на осях, спереду й ззаду'), null],
 ];
 
 export const resultsHtml = (gain: OverlayGain): string => `<div class="panel-scroll dlx-results" id="dly-results" tabindex="0">

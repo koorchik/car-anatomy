@@ -90,7 +90,7 @@ describe('the torque that reaches the teeth', () => {
     const load = Math.max(...e.strength.map((g) => Math.max(g.bending, g.contact)));
     expect(load).toBeGreaterThan(1.2);
     expect(load).toBeLessThan(1.5);
-    expect(find(narrow, 'teeth-guess')!.text).toContain(`${Math.round(load * 100)}%`);
+    expect(find(narrow, 'teeth-guess')!.text).toContain(`${Math.round(load * 100)} %`);
   });
 
   it('far past the limit a record\'s teeth count again: at 1.6 times their load the box is told so', () => {

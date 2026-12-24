@@ -46,7 +46,7 @@ export const OVERLAY_LEGEND: readonly LegendGroup[] = [
     name: t('Поздовжнє ковзання шин'),
     scale: null,
     items: [
-      { shape: 'glow', color: COLOR.slipBelow, text: t('менше за пікове: колесо майже котиться') },
+      { shape: 'glow', color: COLOR.slipBelow, text: t('менше за пікове: колесо котиться майже без ковзання') },
       { shape: 'glow', color: COLOR.slipNear, text: t('біля піку: на прямій більшої тяги чи гальмування шина не дасть') },
       { shape: 'glow', color: COLOR.slipPast, text: t('за піком: колесо буксує або ось-ось заблокується') },
       { shape: 'glow', color: COLOR.slipLocked, text: t('гальмо заблокувало колесо') },

@@ -33,10 +33,10 @@ export function withRearDevice(own: DrivelineInputs, device: AxleDevice): Drivel
 }
 
 export default defineModel({
-  title: 'Муфта на кожне заднє колесо: дві муфти або накладальні ступені',
+  title: 'Муфта на кожне заднє колесо: дві муфти або прискорювальні ступені',
   defaults: { view: 'xray' },
   controls: [
-    { key: 'unit', label: 'Вузол', kind: 'choice', value: 'twin', rebuild: true, buttons: true, options: [{ value: 'twin', label: 'Дві муфти' }, { value: 'sport', label: 'Накладальні ступені' }] },
+    { key: 'unit', label: 'Вузол', kind: 'choice', value: 'twin', rebuild: true, buttons: true, options: [{ value: 'twin', label: 'Дві муфти' }, { value: 'sport', label: 'Прискорювальні ступені' }] },
     { key: 'car', label: 'Авто', kind: 'choice', value: 'toyota-gr-yaris', rebuild: true, options: [{ value: 'toyota-gr-yaris', label: 'Toyota GR Yaris' }, { value: 'subaru-wrx-sti-va', label: 'Subaru WRX STI' }, { value: 'toyota-land-cruiser-100', label: 'Toyota Land Cruiser 100' }] },
     { key: 'body', label: 'Кузов', kind: 'toggle', value: true, rebuild: true },
     { key: 'low', label: 'Низька якість', kind: 'toggle', value: false, rebuild: true },

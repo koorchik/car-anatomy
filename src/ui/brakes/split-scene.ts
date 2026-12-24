@@ -120,7 +120,7 @@ export class SplitScene implements SceneBody {
     const row = (id: string, label: string): string => `<tr><th scope="row">${label}</th><td id="brk-sp-${id}-other"></td><td id="brk-sp-${id}-now"></td></tr>`;
     return `<h3>${t('Два заїзди')}</h3>
     <table class="brk-sp-table"><thead><tr><td></td><th scope="col">A</th><th scope="col">${t('Зараз')}</th></tr></thead><tbody>
-      ${row('m', t('Шлях, м'))}${row('s', t('Час, с'))}${row('aside', t('Убік від лінії, м'))}${row('yaw', t('Найбільший поворот'))}${row('deg', t('Кермо, найбільше'))}
+      ${row('m', t('Шлях, м'))}${row('s', t('Час, с'))}${row('aside', t('Убік від лінії, м'))}${row('yaw', t('Найбільший поворот'))}${row('deg', t('Найбільший кут керма'))}
     </tbody></table>
     <p class="brk-note" id="brk-sp-a-is"></p>
     <p id="brk-sp-compare"></p>
@@ -135,8 +135,8 @@ export class SplitScene implements SceneBody {
       <p class="brk-z"><b id="brk-sp-v"></b><span>${t('км/год')}</span></p>
       <table class="brk-sp-table"><tbody>
         <tr><th scope="row">${t('Повернуло на')}</th><td id="brk-sp-yaw"></td></tr>
-        <tr><th scope="row"><i class="brk-sp-dot" style="--c:${DRIVE_OVERLAY.yaw}" aria-hidden="true"></i>${t('Гальма крутять, кН·м')}</th><td id="brk-sp-along"></td></tr>
-        <tr><th scope="row"><i class="brk-sp-dot" style="--c:${DRIVE_OVERLAY.across}" aria-hidden="true"></i>${t('Бічні сили крутять, кН·м')}</th><td id="brk-sp-asidenm"></td></tr>
+        <tr><th scope="row"><i class="brk-sp-dot" style="--c:${DRIVE_OVERLAY.yaw}" aria-hidden="true"></i>${t('Момент від гальм, кН·м')}</th><td id="brk-sp-along"></td></tr>
+        <tr><th scope="row"><i class="brk-sp-dot" style="--c:${DRIVE_OVERLAY.across}" aria-hidden="true"></i>${t('Момент від бічних сил, кН·м')}</th><td id="brk-sp-asidenm"></td></tr>
         <tr><th scope="row">${t('Ліві | праві гальмують, кН')}</th><td id="brk-sp-sides"></td></tr>
       </tbody></table>
     </section>`;
@@ -354,7 +354,7 @@ export class SplitScene implements SceneBody {
 
     const { put } = host;
     put('brk-sp-wheel-deg', wheelText(deg));
-    put('brk-sp-wheel-says', !setup.steers ? t('Водій відпустив кермо') : Math.abs(deg) < 1 ? t('Руки на кермі') : t('Руки повертають назустріч'));
+    put('brk-sp-wheel-says', !setup.steers ? t('Водій відпустив кермо') : Math.abs(deg) < 1 ? t('Руки на кермі') : t('Руки повертають у протилежний бік'));
     put('brk-sp-v', num(3.6 * Math.hypot(m.u, m.v)));
     put('brk-sp-yaw', turnText((m.yaw * 180) / Math.PI, '°', 0));
     put('brk-sp-along', turnText(moments.along / 1000, '', 1));
@@ -371,7 +371,7 @@ export class SplitScene implements SceneBody {
     const { state } = clock;
     const playing = state === 'playing';
     action.setLabel(playing ? t('Пауза') : state === 'held' ? (this.calm.matches ? t('Далі') : t('Продовжити')) : state === 'done' ? t('Ще раз') : t('Загальмувати'), playing);
-    action.setStatus(!now ? t('Рахуємо…') : state === 'ready' ? (host.phone ? t('Натисніть кнопку') : t('Натисніть пробіл')) : state === 'done' ? t('Авто стоїть') : playing ? t('Гальмує') : t('Показ зупинено'));
+    action.setStatus(!now ? t('Рахуємо…') : state === 'ready' ? (host.phone ? t('Натисни кнопку') : t('Натисни пробіл')) : state === 'done' ? t('Авто стоїть') : playing ? t('Гальмує') : t('Показ зупинено'));
   }
 
   private writePanel(): void {
@@ -388,15 +388,15 @@ export class SplitScene implements SceneBody {
     put('brk-sp-handRate-value', t('{n}°/с на кермі', { n: num(wheelRate(setup.handRate, this.steeringRatio)) }));
     put('brk-sp-handDelay-value', t('{n} с', { n: num(setup.handDelay, 1) }));
     put('brk-sp-splitKmh-value', t('{n} км/год', { n: num(setup.splitKmh) }));
-    put('brk-sp-steers-note', setup.steers ? t('водій повертає кермо назустріч і втримує авто') : t('кермо стоїть прямо, хоч куди крутить авто'));
+    put('brk-sp-steers-note', setup.steers ? t('водій повертає кермо в протилежний бік і втримує авто') : t('кермо стоїть прямо, хоч куди розвертає авто'));
     put('brk-sp-handRate-note', t('передні колеса повертаються на {n}° за секунду', { n: num(setup.handRate) }));
     put('brk-sp-handDelay-note', t('від миті, коли авто почало повертатися'));
-    const holds = (id: SurfaceId): string => t('на такій дорозі ці шини тримають {n} % від сухого', { n: pct(roadShare(setup.tyre, id)) });
+    const holds = (id: SurfaceId): string => t('на такій дорозі зчеплення цих шин — {n} % від зчеплення на сухій', { n: pct(roadShare(setup.tyre, id)) });
     put('brk-sp-onLeft-note', holds(setup.onLeft));
-    put('brk-sp-onRight-note', betterSide(setup) === 0 ? t('те саме, що ліворуч: крутити нема чому') : holds(setup.onRight));
+    put('brk-sp-onRight-note', betterSide(setup) === 0 ? t('те саме, що ліворуч: ніщо не розвертає авто') : holds(setup.onRight));
     put('brk-sp-splitKmh-note', '');
     put('brk-sp-tyre-note', tyreNote(setup.tyre, [setup.onLeft, setup.onRight]));
-    put('brk-sp-a-is', kept ? t('A — авто, з яким порівнюєте: {what}', { what: differsText(kept, setup, this.steeringRatio) }) : setup.steers ? t('Поки ви не порівнюєте з іншим авто, A — той самий заїзд, але водій відпустив кермо') : t('Поки ви не порівнюєте з іншим авто, A — той самий заїзд, але водій тримає кермо'));
+    put('brk-sp-a-is', kept ? t('A — авто, з яким порівнюєш: {what}', { what: differsText(kept, setup, this.steeringRatio) }) : setup.steers ? t('Поки не порівнюєш з іншим авто, A — той самий заїзд, але водій відпустив кермо') : t('Поки не порівнюєш з іншим авто, A — той самий заїзд, але водій тримає кермо'));
   }
 }
 

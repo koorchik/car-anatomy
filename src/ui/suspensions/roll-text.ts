@@ -44,7 +44,7 @@ export function rollRows(s: RollState, f: RollFacts): RollRow[] {
   const f1 = axleTransfer(s, 1);
   const share = f0 + f1 > 1 ? f0 / (f0 + f1) : Number.NaN;
   const rows: RollRow[] = [
-    { id: 'ay', label: t('Бокове прискорення'), value: t('{value} g', { value: fmt(s.ay / G, 2) }) },
+    { id: 'ay', label: t('Бічне прискорення'), value: t('{value} g', { value: fmt(s.ay / G, 2) }) },
     { id: 'roll', label: t('Крен кузова'), value: t('{deg}° ({grad}°/g)', { deg: fmt(Math.abs(s.roll) * DEG_PER_RAD, 1), grad: fmt(f.gradient * G * DEG_PER_RAD, 1) }) },
     { id: 'share', label: t('Перенесення спереду'), value: Number.isFinite(share) ? percentText(pct(share)) : '—' },
   ];
@@ -55,7 +55,7 @@ export function rollRows(s: RollState, f: RollFacts): RollRow[] {
   });
   rows.push({ id: 'jack', label: t('Підйом кузова'), value: t('{value} мм', { value: signed(f.jackM * 1000, 1) }) });
   const k = f.axles[0]!;
-  rows.push({ id: 'camber', label: t('Розвал зовнішнього до дороги'), value: `${signed(s.camberRoad[2 * k + 1]! * DEG_PER_RAD, 2)}°` });
+  rows.push({ id: 'camber', label: t('Розвал зовнішнього колеса відносно дороги'), value: `${signed(s.camberRoad[2 * k + 1]! * DEG_PER_RAD, 2)}°` });
   for (const a of f.axles) {
     const inner = s.fz[2 * a]!;
     const outer = s.fz[2 * a + 1]!;
@@ -96,7 +96,7 @@ export function understeerCaption(u: UndersteerFacts): string {
       ? ' ' + t('Авто охочіше йде прямо, ніж повертає.')
       : ' ' + t('Авто повертає охочіше, а задня вісь ближча до заносу.')
     : '';
-  const over = u.now < 0 ? ' ' + t('Від’ємне число означає, що самі шини потребують більшого кута ззаду, ніж спереду; у серійного авто це здебільшого перекриває податливість.') : '';
+  const over = u.now < 0 ? ' ' + t('Від’ємне число означає, що самі шини потребують більшого кута ззаду, ніж спереду; у серійного авто податливість підвіски й керма здебільшого це перекриває.') : '';
   // The model's tyres are one compound on both axles and it has no compliance, which gives a road car most of its understeer
   // (docs/research/suspensions.md, GM do Brasil): only the change is the model's to tell.
   const model = ' ' + t('Склад гуми в моделі на обох осях однаковий, а податливості підвіски та керма, яка в серійного авто дає більшу частину недостатньої поворотності, тут немає. Тож важить, як змінюється число, а не саме число; повну оцінку показує конструктор підвіски.');
@@ -113,12 +113,12 @@ export function wheelsCaption(s: RollState, staticN: readonly number[], frontDri
   const lines: string[] = [];
   if (front && rear) lines.push(t('Обидва внутрішні колеса в повітрі: авто стає на два колеса.'));
   else if (rear) {
-    lines.push(t('Внутрішнє заднє колесо в повітрі: задня вісь бере {share} % перенесення, а в статиці воно мало лише {kn} кН.', { share: pct(f1 / total), kn: fmt(staticN[2]! / 1000, 1) }));
+    lines.push(t('Внутрішнє заднє колесо в повітрі: задня вісь бере {share} % перенесення, а в статиці на це колесо припадало лише {kn} кН.', { share: pct(f1 / total), kn: fmt(staticN[2]! / 1000, 1) }));
   } else if (front) {
-    lines.push(t('Внутрішнє переднє колесо в повітрі: передня вісь бере {share} % перенесення, а в статиці воно мало {kn} кН.', { share: pct(f0 / total), kn: fmt(staticN[0]! / 1000, 1) }));
+    lines.push(t('Внутрішнє переднє колесо в повітрі: передня вісь бере {share} % перенесення, а в статиці на це колесо припадало {kn} кН.', { share: pct(f0 / total), kn: fmt(staticN[0]! / 1000, 1) }));
     if (frontDriven) lines.push(t('На передньопривідному авто воно першим почало б буксувати під газом.'));
   }
-  if (s.impossible) lines.push(t('Шини такої бічної сили вже не дають: справжнє авто ковзало б раніше. Сцена задає прискорення сама, щоб показати, куди йде вага.'));
+  if (s.impossible) lines.push(t('Шини такої бічної сили вже не дають: справжнє авто почало б ковзати раніше. Сцена задає прискорення сама, щоб показати, куди йде вага.'));
   return lines.join(' ');
 }
 
@@ -129,7 +129,7 @@ export const loadLegendHtml = (): string => `<ul class="susp-load-legend">
     <li><i style="--c: ${LOAD_SHARE.elastic}"></i>${t('пружини й стабілізатор, потребує крену')}</li>
     <li><i style="--c: ${LOAD_SHARE.unsprung}"></i>${t('непідресорені маси')}</li>
   </ul>
-  <p class="susp-note">${t('Стовпчик над колесом — навантаження шини: 1 кН = 40 мм. Що додалося, стоїть кольором зверху, а що забрано, лишається блідим контуром до рівня статики (риска).')}</p>`;
+  <p class="susp-note">${t('Стовпчик над колесом — навантаження шини: 1 кН = 40 мм. Те, що додалося, показано кольором зверху, а те, що забрано, — блідим контуром до рівня статики (риска).')}</p>`;
 
 /** The article's block on what the roll centre's height means: Chrysler's measurement and the rigid model (step 6). */
 export function chryslerHtml(model: { heightMm: number; gradient: number }[]): string {
@@ -144,8 +144,8 @@ export function chryslerHtml(model: { heightMm: number; gradient: number }[]): s
     .join('');
   return `<section class="susp-roll-article">
       <h3>${t('Що насправді означає висота центра крену')}</h3>
-      <p>${t('Центр крену — це побудова: лінії від плям контакту через миттєві центри. Жорстка модель зі сталими пружинами каже, що чим вище центр крену, тим менше плече бічної сили до осі крену і тим менший крен.')}</p>
-      <p>${t('Chrysler перевірив це на справжньому авто: передній центр крену ставили на 0, 65 і 132 мм, не змінюючи пружин і стабілізаторів. Усталений крен не змінився, недостатня поворотність майже теж (2,7–2,9°/g). Змінилася швидкість крену в різкому маневрі, 8,2–9,6°/с, і водії це помітили.')}</p>
+      <p>${t('Центр крену — це побудова: лінії від плям контакту через миттєві центри. Жорстка модель з тими самими пружинами каже, що що вище центр крену, то менше плече бічної сили до осі крену і то менший крен.')}</p>
+      <p>${t('Chrysler перевірив це на справжньому авто: передній центр крену ставили на 0, 65 і 132 мм, не змінюючи пружин і стабілізаторів. Усталений крен не змінився, недостатня поворотність теж майже не змінилася (2,7–2,9°/g). Натомість змінилася швидкість крену в різкому маневрі, 8,2–9,6°/с, і водії це помітили.')}</p>
       <table class="susp-roll-table">
         <thead><tr><th>${t('Передній центр крену, мм')}</th><th>${t('Chrysler, вимір, °/g')}</th><th>${t('Жорстка модель цього авто, °/g')}</th></tr></thead>
         <tbody>${rows}</tbody>

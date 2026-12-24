@@ -164,7 +164,7 @@ export class SetupPanel {
     this.$('susp-tyre-close').setAttribute('href', href);
     this.$('susp-tyre-close-note').textContent = [
       instead ? t('Найближчий розмір там: {size}.', { size: `${Math.round(instead.widthMm)}/${instead.aspect} R${instead.rimIn}` }) : '',
-      pressedTo === null ? '' : t('Тиск там буде {n} бар: далі повзунок не йде.', { n: fmt(pressedTo, 1) }),
+      pressedTo === null ? '' : t('Тиск там буде {n} бар: це край повзунка.', { n: fmt(pressedTo, 1) }),
     ].filter(Boolean).join(' ');
   }
 }

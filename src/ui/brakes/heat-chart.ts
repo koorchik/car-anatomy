@@ -92,7 +92,7 @@ export class HeatChart {
   constructor(box: HTMLElement, onSeek: (t: number) => void) {
     this.canvas = box.querySelector('canvas')!;
     this.c = this.canvas.getContext('2d')!;
-    this.canvas.setAttribute('aria-label', t('Температура диска й гальмівної рідини за часом, під нею сила на педалі й сповільнення'));
+    this.canvas.setAttribute('aria-label', t('Як із часом змінюється температура диска й гальмівної рідини, а нижче — сила на педалі й сповільнення'));
     const seek = (e: PointerEvent): void => {
       if (this.axis && this.w > LEFT) onSeek(this.axis.t(Math.min(1, Math.max(0, (e.clientX - this.canvas.getBoundingClientRect().left - LEFT) / (this.w - LEFT)))));
     };

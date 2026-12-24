@@ -255,7 +255,7 @@ export class RoadScene {
     rideBars(r).forEach((bar, i) => this.writeBar(bar, scale, ghost?.[i] ?? null));
     this.$('susp-road-alarm').textContent = airAlarm(r);
     const run = this.shownRun!;
-    this.$('susp-road-what').textContent = t('Заміряно {seconds} с дороги класу {road} на {speed} км/год, ζ {zeta}, колесо {kg} кг. Довший стовпчик — гірше.', {
+    this.$('susp-road-what').textContent = t('Заміряно {seconds} с дороги класу {road} на {speed} км/год, ζ {zeta}, колесо {kg} кг. Що довший стовпчик, то гірше.', {
       seconds: fmt(r.seconds, 0),
       road: run.scene.roadClass,
       speed: fmt(run.scene.speedKmh, 0),

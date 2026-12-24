@@ -168,7 +168,7 @@ describe('what the scenes say', async () => {
     expect(bars.map((b) => b.id)).toEqual(['comfort', 'grip', 'travel']);
     expect(bars[0]!.note).toMatch(/неприємно/);
     expect(bars[1]!.alarm).toBe(true);
-    expect(airAlarm(r)).toMatch(/^Колесо втрачає дорогу \d/);
+    expect(airAlarm(r)).toMatch(/^Колесо не торкається дороги \d/);
     // The scale comes from the sweep, which does not depend on the damper chosen.
     const firm = at('track', scene);
     const [soft, hard] = [rideScale(roughSweep(rc, scene), null), rideScale(roughSweep(firm, scene), null)];

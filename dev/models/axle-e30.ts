@@ -24,7 +24,7 @@ export default defineModel({
       value: 'plate',
       options: [
         { value: 'open', label: 'Вільний' },
-        { value: 'plate', label: 'Пакетний' },
+        { value: 'plate', label: 'Дисковий' },
         { value: 'helical', label: 'Гвинтовий' },
         { value: 'locked', label: 'Заблокований' },
       ],

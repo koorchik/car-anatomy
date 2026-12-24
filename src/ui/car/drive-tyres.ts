@@ -72,8 +72,8 @@ const panelHtml = (): string => `<div class="panel-scroll car-panel drive-tyres-
     </div>
     ${slider('front', t('Холодний тиск спереду'), { min: 0, max: 5, step: PRESSURE_STEP })}
     ${slider('rear', t('Холодний тиск ззаду'), { min: 0, max: 5, step: PRESSURE_STEP })}
-    <p class="note">${t('Вікно температур, нагрів, знос і звичайний тиск — оцінки для типу шин, а не виміри якоїсь моделі.')} <a id="drive-tyre-compare" href="#/tyres">${t('Порівняти з іншими шинами')}</a></p>
-    <p class="note">${t('Водій-автомат не веде авто самою межею шин, тож тут вони гріються менше, ніж на колах, де авто йде межею весь час.')} <a id="drive-tyre-attack" href="#/tyres" hidden>${t('На час')}</a></p>
+    <p class="note">${t('Вікно температур, нагрів, знос і звичайний тиск оцінено для типу шин, а не виміряно на якійсь моделі.')} <a id="drive-tyre-compare" href="#/tyres">${t('Порівняти з іншими шинами')}</a></p>
+    <p class="note">${t('Водій-автомат не їде на самій межі шин, тож тут вони гріються менше, ніж на колах, де авто весь час на межі.')} <a id="drive-tyre-attack" href="#/tyres" hidden>${t('На час')}</a></p>
     <button type="button" class="btn" id="drive-tyre-reset">${t('Скинути')}</button>
   </div>`;
 
@@ -86,7 +86,7 @@ const fromHtml = (html: string): HTMLElement => {
 /** The driver of the lap on tyres that hold less than usual, for the lap's caption; nothing while they hold it all. */
 export function tyresText(holds: number): string {
   const pct = 5 * Math.round(20 * holds);
-  return pct >= 100 ? '' : t('Шини зараз тримають близько {pct} % звичайного зчеплення, тож водій повільніший у поворотах і гальмує раніше.', { pct: num(pct) });
+  return pct >= 100 ? '' : t('Шини зараз дають близько {pct} % звичайного зчеплення, тож водій повільніше проходить повороти й гальмує раніше.', { pct: num(pct) });
 }
 
 export class DriveTyres {
@@ -225,19 +225,19 @@ export class DriveTyres {
     this.$<HTMLInputElement>('drive-tyre-warm').checked = on;
     this.$('drive-tyre-warm-note').textContent = on
       ? t('Ковзання гріє гуму, а від її температури залежать зчеплення, тиск і знос. Колеса пофарбовано за температурою протектора.')
-      : t('Зараз шина тримає однаково, холодна вона чи гаряча: так сайт рахує всі цифри авто. Увімкніть, і авто дістане холодні нові шини.');
+      : t('Зараз шина тримає однаково, холодна вона чи гаряча: так сайт рахує всі цифри авто. Увімкни, і авто дістане холодні нові шини.');
     for (const [key, value] of [['air', air], ['road', road]] as const) {
       const input = this.$<HTMLInputElement>(`drive-tyre-${key}`);
       input.value = String(value);
       input.disabled = !on;
       this.write(key, degrees(value));
     }
-    this.$('drive-tyre-air-note').textContent = on ? t('В іншому повітрі авто знову на холодних нових шинах, а холодний тиск виставлено в ньому.') : t('Діє, коли шини гріються.');
-    this.$('drive-tyre-road-note').textContent = on ? t('Дорогу можна міняти на ходу: шини лишаються такими теплими, як були.') : t('Діє, коли шини гріються.');
+    this.$('drive-tyre-air-note').textContent = on ? t('За іншої температури повітря авто знову стає на холодні нові шини, а їхній холодний тиск виставлено саме за неї.') : t('Діє, коли ввімкнено «Шини гріються».');
+    this.$('drive-tyre-road-note').textContent = on ? t('Температуру дороги можна міняти на ходу: шини лишаються такими теплими, як були.') : t('Діє, коли ввімкнено «Шини гріються».');
     this.$<HTMLSelectElement>('drive-tyre-type').value = id;
     this.$('drive-tyre-type-note').textContent = id === this.ownType
-      ? t('З такими це авто й приїхало. Інший тип або тиск — інший розрахунок, тож авто стане на старт.')
-      : t('Авто приїхало на інших: {name}. Цифри на панелі пораховано вже для цих шин.', { name: TYRE_NAMES[this.ownType] });
+      ? t('На таких шинах авто сюди й приїхало. Зміни тип або тиск, і все рахуватиметься заново, а авто повернеться на старт.')
+      : t('Авто приїхало сюди на інших шинах: {name}. Цифри на панелі пораховано вже для нових.', { name: TYRE_NAMES[this.ownType] });
     this.$<HTMLAnchorElement>('drive-tyre-compare').href = this.ctx.router.href({ section: 'tyres', page: 'compare', path: [], query: { t: id, car: this.build!.donor } });
     const attack = attackHref(id, this.build!.donor);
     const link = this.$<HTMLAnchorElement>('drive-tyre-attack');

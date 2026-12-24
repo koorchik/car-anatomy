@@ -341,8 +341,8 @@ export class PowerSplitSection implements Section {
   private showMode(): void {
     const car = this.mode === 'drive';
     this.el('gbp-mode-note').textContent = car
-      ? t('керування саме вирішує, коли MG1 запустить двигун і на яких обертах його тримати')
-      : t('швидкість авто задає повзунок, двигун крутить водило, MG1 крутиться так, як велить ряд');
+      ? t('система керування сама вирішує, коли MG1 запустить двигун і на яких обертах його тримати')
+      : t('швидкість авто задає повзунок, двигун крутить водило, MG1 крутиться так, як велить планетарний ряд');
     this.el('gbp-speed-tool').hidden = car;
     this.el('gbp-kmh-row').hidden = !car;
     this.el('gbp-brake').hidden = !car;
@@ -668,11 +668,11 @@ export class PowerSplitSection implements Section {
       const mode = !this.ready ? '' : r ? this.modeName(r.mode) : '';
       this.put('gbp-mode', mode);
       note = !this.ready
-        ? t('Увімкніть систему: двигун не запуститься, доки керування його не попросить. Далі тисніть газ{gas} і гальмо{brake}.', dashKeys())
+        ? t('Увімкни систему: двигун не запуститься, доки керування його не попросить. Далі тисни на газ{gas} і гальмо{brake}.', dashKeys())
         : r?.mode === 'starting'
           ? t('MG1 розкручує двигун: стартера немає')
           : r?.mode === 'ev' || r?.mode === 'standby'
-            ? t('Двигун стоїть: тягне лише MG2. Сильніша педаль або понад {kmh} км/год — і MG1 запустить двигун.', { kmh: num(this.pd.hybrid.control.evMaxKmh) })
+            ? t('Двигун стоїть: тягне лише MG2. Натисни педаль сильніше або перевищ {kmh} км/год — і MG1 запустить двигун.', { kmh: num(this.pd.hybrid.control.evMaxKmh) })
             : mg1 < -20
               ? t('MG1 крутиться назад і бере струм: авто їде швидше, ніж дозволяють оберти двигуна')
               : r && r.batteryKw > 0.5
@@ -684,19 +684,19 @@ export class PowerSplitSection implements Section {
       const mg1Max = this.desc.mg1.maxRpm;
       note =
         Math.abs(mg1) > mg1Max
-          ? t('MG1 — {rpm} об/хв, понад його межу {max} об/хв. В авто керування такого не допустить: воно тримає оберти двигуна так, щоб MG1 лишався в межах.', { rpm: num(Math.abs(mg1)), max: num(mg1Max) })
+          ? t('MG1 — {rpm} об/хв, це більше за його межу, {max} об/хв. В авто керування такого не допустить: воно тримає оберти двигуна так, щоб MG1 лишався в межах.', { rpm: num(Math.abs(mg1)), max: num(mg1Max) })
           : engineRpm < 1
-          ? t('Двигун стоїть: MG1 крутиться назад, а коронна — з колесами')
+          ? t('Двигун стоїть: MG1 крутиться назад, а коронна шестерня — разом із колесами')
           : mg1 < -20
-            ? t('MG1 крутиться назад: авто швидше за {kmh} км/год, на яких MG1 стоїть при цих обертах', { kmh: num(still) })
-            : t('MG1 крутиться вперед; він стане на {kmh} км/год при цих обертах', { kmh: num(still) });
+            ? t('MG1 крутиться назад: за цих обертів двигуна він стояв би на {kmh} км/год, а авто їде швидше', { kmh: num(still) })
+            : t('MG1 крутиться вперед; за цих обертів двигуна він зупиниться на {kmh} км/год', { kmh: num(still) });
       state = t('На столі: двигун {engine}, авто {kmh} км/год', { engine: engineRpm < 1 ? t('стоїть') : rpm(engineRpm), kmh: num(this.tableKmh) });
     }
     this.put('gbp-note', note);
     this.put('gbp-state', state);
     const still =
       engineRpm >= 1 && (running || this.mode === 'table')
-        ? t('З двигуном на {rpm} об/хв MG1 стоїть на {kmh} км/год: коронна тоді крутиться в 108/78 раза швидше за двигун.', { rpm: num(engineRpm), kmh: num(mg1StillKmh(kin, engineRpm as CrankRpm, this.radius as Metres)) })
+        ? t('Коли двигун крутиться на {rpm} об/хв, MG1 стоїть на швидкості {kmh} км/год: коронна тоді крутиться в 108/78 раза швидше за двигун.', { rpm: num(engineRpm), kmh: num(mg1StillKmh(kin, engineRpm as CrankRpm, this.radius as Metres)) })
         : t('Двигун стоїть, тож MG1 крутиться назад у 78/30 = 2,6 раза швидше за коронну.');
     this.put('gbp-still', still);
   }

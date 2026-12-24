@@ -34,7 +34,7 @@ export function ladderSvg(ratios: readonly number[], redlineRpm: number): string
       labels.push(`<text class="chart-label ladder-after" x="${(x(v) + 3).toFixed(1)}" y="${(y(after) + 11).toFixed(1)}">${num(after)}</text>`);
     }
   });
-  return `<svg viewBox="0 0 ${W} ${H}" class="ladder-chart" role="img" aria-label="${t('Драбина передач: оберти двигуна за швидкістю, з перемиканням на межі обертів')}">
+  return `<svg viewBox="0 0 ${W} ${H}" class="ladder-chart" role="img" aria-label="${t('Драбина передач: оберти двигуна залежно від швидкості, з перемиканням на межі обертів')}">
     <line class="axis" x1="${PAD.l}" x2="${W - PAD.r}" y1="${y(0)}" y2="${y(0)}" />
     <line class="grid-dash" x1="${PAD.l}" x2="${W - PAD.r}" y1="${y(redlineRpm)}" y2="${y(redlineRpm)}" />
     <text class="chart-label" x="${PAD.l - 4}" y="${y(redlineRpm) + 4}" text-anchor="end">${num(redlineRpm)}</text>

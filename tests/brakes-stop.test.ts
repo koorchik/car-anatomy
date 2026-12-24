@@ -264,7 +264,7 @@ describe('what others measured', () => {
     // What the source does not say, the page does not claim.
     const tesla = lane('tesla-model-3-lr-awd');
     expect(publishedHtml(tesla, Kmh(100))).toMatch(/^Замір гальмування: 34,1 м/);
-    expect(publishedHtml(tesla, Kmh(90))).toMatch(/46,3 м, 97–0 км\/год на сухому, шини не названо/);
+    expect(publishedHtml(tesla, Kmh(90))).toMatch(/46,3 м, 97–0 км\/год на сухому, шини не вказано/);
     expect(measuredFor({ ...lane('bmw-m3-e30'), tyre: 'street' }, Kmh(100)).map((m) => m.metres)).toEqual([39.5]);
   });
 
@@ -284,7 +284,7 @@ describe('what the page says', () => {
     const said = text(DEFAULT_COMPARISON);
     expect(said).toMatch(/Доки водій реагує, авто проїжджає 35 м/);
     expect(said).toMatch(/Там, де Porsche 718 Cayman GT4 вже стоїть, ЛуАЗ-969М ще їде \d+ км\/год/);
-    expect(said).toMatch(/З удвічі меншої швидкості, 50 км\/год/);
+    expect(said).toMatch(/На вдвічі меншій швидкості, 50 км\/год/);
     expect(said).not.toMatch(/На слизькому/);
   });
 
@@ -310,7 +310,7 @@ describe('what the page says', () => {
   });
 
   it('that a road other than a dry one asks for the type of tyre, under the choice of tyres', () => {
-    expect(tyreNote('winter', ['snow'])).toMatch(/зимові тримають на снігу вдвічі більше за літні/);
+    expect(tyreNote('winter', ['snow'])).toMatch(/зимові тримають на снігу вдвічі краще за літні/);
     expect(tyreNote('winter', ['dry'])).not.toMatch(/на снігу/);
   });
 
@@ -330,7 +330,7 @@ describe('what the page says', () => {
     expect(effect.kind).toBe('spare');
     expect(effect.pedalN).toBeLessThan(500);
     expect(effect.bulk[0]).toBeGreaterThan(200);
-    expect(text(c)).toMatch(/BMW M3 \(E30\): передні гальма вже мають \d+ °C, а шлях майже той самий\. Педаль ще мала запас сили/);
+    expect(text(c)).toMatch(/BMW M3 \(E30\): передні гальма вже нагрілися до \d+ °C, а шлях майже той самий\. Нога ще має запас сили/);
   });
 
   it('why the heat changed the way or did not, as the run has it: with the ABS off, on drums, on tyres that ask all of the foot', () => {
@@ -347,20 +347,20 @@ describe('what the page says', () => {
     }
     // On slicks the tenth stop took all 500 N: no force was left over.
     const slicks = line({ ...M3, tyre: 'slick' }, 150);
-    expect(slicks).toMatch(/тепер межа — вони самі.*шлях довший на/);
+    expect(slicks).toMatch(/тепер шлях обмежують вони.*шлях довший на/);
     for (const kmh of [30, 60]) expect(line({ ...M3, tyre: 'slick' }, kmh)).not.toMatch(/запас сили|на 0,[0-4] м/);
   });
 
   it('that the air works at a high speed on a dry road without calling the road slippery', () => {
     const said = text(clampComparison({ ...DEFAULT_COMPARISON, speedKmh: SPEED.max }));
-    expect(said).toMatch(/З такої швидкості багато роботи робить повітря: ЛуАЗ-969М/);
+    expect(said).toMatch(/На такій швидкості багато роботи робить повітря: ЛуАЗ-969М/);
     expect(said).not.toMatch(/На слизькому/);
   });
 
   it('why the driver of a short tall car does not press with all he has, unless the heat asks for it', () => {
     const c = comparisonFromQuery({ t: 'semi' });
     for (const r of resultsOf(c)) expect(totalM(r)).toBeGreaterThan(r.reactionM);
-    const line = /У ЛуАЗ-969М коротка база й високий центр мас.*вже на 1,0 g/;
+    const line = /У ЛуАЗ-969М коротка база й високий центр мас.*вже за 1,0 g/;
     expect(text(c)).toMatch(line);
     expect(text(editShared(DEFAULT_COMPARISON, { surface: 'wet' }))).not.toMatch(line);
     expect(text(editShared(c, { hot: true }))).not.toMatch(line);

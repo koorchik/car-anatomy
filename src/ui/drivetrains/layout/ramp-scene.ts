@@ -112,11 +112,11 @@ export class RampScene implements LayoutScene {
       ${row('dlr-lean', t('кузов нахилився вбік'))}
     </dl>
     <h3>${t('Хід підвіски: RTI')}</h3>
-    <p class="dl-note"><b class="dlr-rti" id="dlr-rti"></b> ${t('Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі 20°, доки якесь колесо не відірветься. Білі риски на рампі — кожна сотня. Число дає модель підвіски.')} <span id="dlr-stand-in"></span></p>
+    <p class="dl-note"><b class="dlr-rti" id="dlr-rti"></b> ${t('Стільки тисячних колісної бази переднє колесо проїжджає вгору по рампі з нахилом 20°, доки якесь колесо не відірветься. Білі риски на рампі позначають кожну сотню. Число дає модель підвіски.')} <span id="dlr-stand-in"></span></p>
     ${fourFiguresHtml('dlr')}
-    <h3>${t('Що модель не знає')}</h3>
-    <p class="dl-note">${t('Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.')}</p>
-    <p class="dl-note">${t('Кузов у моделі нахиляється на малі кути, тож на найвищій точці рампи навантаження коліс неточні на кілька відсотків.')} <a href="${DIFFERENTIAL}">${t('Одне колесо в повітрі на одній осі')}</a></p>`;
+    <h3>${t('Чого модель не знає')}</h3>
+    <p class="dl-note">${t('Водій відпускає зчеплення, щойно колесо зірвалося, і тримає двигун трохи вище холостих обертів. Коли авто починає сповзати, передні гальма втримують його, доки привід не потягне сам. Диференціали осей в усіх кроках вільні: порівнюємо те, що стоїть між осями.')}</p>
+    <p class="dl-note">${t('Модель розраховано на малі кути нахилу кузова, тож у найвищій точці рампи навантаження на колеса неточні на кілька відсотків.')} <a href="${DIFFERENTIAL}">${t('Одне колесо в повітрі на одній осі')}</a></p>`;
   }
 
   mount(host: SceneHost): void {
@@ -148,7 +148,7 @@ export class RampScene implements LayoutScene {
     host.el('dlr-steps').innerHTML = RAMP_STEPS.map((s, i) => `<button type="button" class="chip" data-step="${s}" aria-pressed="false">${i + 1}. ${rampCaption(s, this.words).title}</button>`).join('');
     const { rti, standInChassis } = LAYOUT_CARS[records.car.id]!;
     host.put('dlr-rti', rti === undefined ? '' : num(rti));
-    host.put('dlr-stand-in', standInChassis ? t('Своєї підвіски цього авто на сайті ще немає, тут типова.') : '');
+    host.put('dlr-stand-in', standInChassis ? t('Підвіски саме цього авто на сайті ще немає, тут стоїть типова.') : '');
     this.show('open');
     this.ask();
   }
@@ -257,7 +257,7 @@ export class RampScene implements LayoutScene {
   /** Says that the step's run is being worked out, or that it could not be. */
   private cardFor(): void {
     const card = this.host.ctx.status.card('dlr');
-    if (this.failed && !this.run) card.set({ title: t('Заїзд не порахувався'), text: t('Відкрийте сцену ще раз, і розрахунок почнеться знову.'), tone: 'warn' });
+    if (this.failed && !this.run) card.set({ title: t('Заїзд порахувати не вдалося'), text: t('Відкрий сцену ще раз, і розрахунок почнеться знову.'), tone: 'warn' });
     card.show(this.present && !this.run);
   }
 
@@ -377,7 +377,7 @@ export class RampScene implements LayoutScene {
     host.put('dlr-result', rampResult(m, run.push(this.push), this.rims[RL]!, RAMP_FOOT_M, run.rest.fz[RL]!, this.rims[FR]!));
     const open = this.poses.get('open');
     host.put('dlr-outcome', this.over ? rampOutcome(run.stands, step, open ? run.endX - open.endX : null, m.brakeNm[RL]!) : '');
-    this.action.setStatus(m.brakeNm[RL]! > 0 ? t('Ручне: {nm} Н·м на колесо', { nm: num(m.brakeNm[RL]!) }) : m.brakeNm[0]! > 0 ? t('Передні гальма не дають сповзти') : '');
+    this.action.setStatus(m.brakeNm[RL]! > 0 ? t('Ручне гальмо: {nm} Н·м на колесо', { nm: num(m.brakeNm[RL]!) }) : m.brakeNm[0]! > 0 ? t('Передні гальма не дають сповзти') : '');
   }
 
   private writeFigures(run: RampPose, mode: CentreMode): void {

@@ -289,7 +289,7 @@ describe('home', () => {
     expect(words()).toContain('Наведи на систему');
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(hover: none)' }));
     try {
-      expect(words()).toContain('Торкнись системи');
+      expect(words()).toContain('Торкнися системи');
       expect(words()).not.toContain('Наведи');
     } finally {
       vi.unstubAllGlobals();

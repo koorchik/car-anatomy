@@ -23,7 +23,7 @@ const TAIL_STEPS = 12;
 const LOAD_STEP = 0.03;
 const POINTS = 40;
 
-export const slipChartHtml = (): string => `<section class="dash-col brk-a-chart-col"><svg class="brk-chart brk-a-chart" id="brk-a-slip" viewBox="0 0 ${S.w} ${S.h}" role="img" aria-label="${esc(t('Скільки тримає шина залежно від ковзання колеса'))}">
+export const slipChartHtml = (): string => `<section class="dash-col brk-a-chart-col"><svg class="brk-chart brk-a-chart" id="brk-a-slip" viewBox="0 0 ${S.w} ${S.h}" role="img" aria-label="${esc(t('Як міцно тримає шина залежно від ковзання колеса'))}">
       <g id="brk-a-slip-frame"></g><path class="brk-a-curve" id="brk-a-slip-curve"/>
       <path class="brk-a-peak" id="brk-a-slip-peak"/><text class="brk-c-num" id="brk-a-slip-peak-text" y="${S.top + 8}"></text>
       <path class="brk-a-tail" id="brk-a-slip-tail"/><circle class="brk-c-asked" id="brk-a-slip-now" r="7"/>
@@ -85,7 +85,7 @@ export class SlipChart {
     const past = at > 0.6;
     text.setAttribute('x', r1(this.x(at) + (past ? -5 : 5)));
     text.setAttribute('text-anchor', past ? 'end' : 'start');
-    text.textContent = t('найбільше на {n} %', { n: num(100 * at) });
+    text.textContent = t('найбільше за {n} %', { n: num(100 * at) });
   }
 
   private x(slip: number): number {

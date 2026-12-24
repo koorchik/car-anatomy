@@ -356,9 +356,9 @@ describe('the ghosts and the run set aside', () => {
     expect(firstLapText(firstLaps([cold[0]!]), [cold[0]!])).toBe('');
     // A first lap that is the fastest loses nothing, and no figure of nothing is written.
     const [dearest, next] = first;
-    expect(text).toContain('ця втрата');
+    expect(text).toContain('втрачає');
     const free = firstLapText([dearest!, { ...next!, loses: Seconds(0) }], cold);
-    expect(free).toContain('не коштує нічого');
+    expect(free).toContain('не втрачає нічого');
     expect(free).not.toContain('0,0 с');
   });
 
@@ -368,9 +368,9 @@ describe('the ghosts and the run set aside', () => {
       const settings = settingsOf(state({ car, tyre, laps: 8 }));
       return overheatText(overheatsFirst(runAttack(specOf(requestOf(settings))).laps, tyre), carOf(settings));
     };
-    expect(says('civic-type-r-fk8', 'street')).toContain('передня вісь: вона і повертає, і везе');
-    expect(says(ATTACK_CAR.id, 'street')).toContain('задня вісь: вона і тримає');
-    expect(says('subaru-wrx-sti-va', 'street')).toContain('хоч двигун крутить обидві');
+    expect(says('civic-type-r-fk8', 'street')).toContain('передня вісь: її колеса і повертають');
+    expect(says(ATTACK_CAR.id, 'street')).toContain('задня вісь: її колеса і тримають');
+    expect(says('subaru-wrx-sti-va', 'street')).toContain('хоча двигун крутить обидві');
     expect(says(ATTACK_CAR.id, 'semi')).toBe('');
   });
 

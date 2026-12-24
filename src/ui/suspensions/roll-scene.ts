@@ -75,7 +75,7 @@ const barControlHtml = (end: 'F' | 'R'): string => `<div class="susp-ctl">
 
 /** The scene's tools under the stage: the lateral acceleration, the view, the construction. */
 export const rollToolsHtml = (): string => `<label class="tool susp-ay-tool susp-only-roll" for="susp-ay">
-      <span class="tool-label">${t('Бокове прискорення')}: <output id="susp-ay-value" for="susp-ay"></output></span>
+      <span class="tool-label">${t('Бічне прискорення')}: <output id="susp-ay-value" for="susp-ay"></output></span>
       <input type="range" id="susp-ay" min="0" max="100" step="1" value="${Math.round(OPENING_G * 100)}" />
     </label>
     <div class="tool susp-only-roll">
@@ -92,7 +92,7 @@ export const rollDashHtml = (): string => `<footer class="susp-dash susp-roll-da
       <p class="susp-dash-what" id="susp-roll-what" hidden></p>
       <section class="susp-dash-chart">
         <div class="susp-strip-legend" id="susp-roll-legend"></div>
-        <canvas id="susp-roll-chart" role="img" aria-label="${t('Розвал зовнішнього колеса до дороги залежно від бокового прискорення, або перенесення ваги в часі під час різкого повороту')}"></canvas>
+        <canvas id="susp-roll-chart" role="img" aria-label="${t('Розвал зовнішнього колеса відносно дороги залежно від бічного прискорення або зміна перенесення ваги під час різкого повороту')}"></canvas>
       </section>
       <section class="susp-dash-numbers">
         <dl class="susp-numbers" id="susp-roll-numbers"></dl>
@@ -402,14 +402,14 @@ export class RollScene {
         ? t('{car}: маса, розподіл ваги, колії й стабілізатори з даних авто, пружини типові.', { car: carName(choice.car) })
         : t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: carName(choice.car) })
       : choice.page.solid
-        ? t('Типове задньопривідне авто (оцінка): 1400 кг, стійки спереду й цей міст ззаду на типовій геометрії сторінки.')
+        ? t('Типове задньопривідне авто (оцінка): 1400 кг, спереду стійки, ззаду цей міст, типова геометрія сторінки.')
         : choice.page.beam
         ? t('Типове компактне передньопривідне авто (оцінка): 1400 кг, 60 % ваги спереду, стійки спереду й ця балка ззаду, зі стабілізатором у балці.')
         : choice.page.base.design
         ? t('Типове авто сторінки «{page}» (оцінка): маса, центр мас і геометрія типові.', { page: pageName(choice.page.id) })
         : choice.page.id === 'macpherson'
-        ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на 0,55 м, спереду ця стійка JTEKT, ззаду типова скручувана балка без окремого стабілізатора.')
-        : t('Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багаторичажна ззаду.');
+        ? t('Типовий хот-хетч (оцінка): 1250 кг, 62 % ваги спереду, центр мас на висоті 0,55 м, спереду ця стійка JTEKT, ззаду типова скручувана балка без окремого стабілізатора.')
+        : t('Типове задньопривідне авто (оцінка): 1400 кг, 52 % ваги спереду, подвійні важелі спереду й багатоважільна ззаду.');
     return `${who} ${inertiaNote(b.source)}`;
   }
 

@@ -71,7 +71,7 @@ export const panelHtml = (): string => `<div class="panel-scroll" id="dlx-setup"
 const ROWS = [
   ['front', () => t('Тяга передньої осі')],
   ['prop', () => t('Вал уздовж авто')],
-  ['losses', () => t('Втрати дорогою')],
+  ['losses', () => t('Втрати в приводі')],
   ['speed', () => t('Швидкість')],
 ] as const;
 
@@ -81,7 +81,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll dlx-results" 
       <thead><tr><th scope="col" id="dlx-name-a"></th><th scope="col" id="dlx-name-b"></th></tr></thead>
       <tbody>${ROWS.map(([key, label]) => `<tr><th scope="row" colspan="2">${label()}</th></tr><tr class="dlx-values"><td id="dlx-${key}-a"></td><td id="dlx-${key}-b"></td></tr>`).join('')}</tbody>
     </table>
-    <p class="dl-note">${t('Частка тяги, яку піввісі приносять до передніх коліс. Втрати — між входом коробки й колесами.')}</p>
+    <p class="dl-note">${t('Частка тяги, яка через піввісі доходить до передніх коліс. Втрати — між входом коробки й колесами.')}</p>
     <h3>${t('Що намальовано')}</h3>
     <ul class="dlx-key">
       ${swatch(DRIVE_OVERLAY.sum, t('лінія через обидві передні осі'))}

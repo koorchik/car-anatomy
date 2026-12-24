@@ -14,7 +14,7 @@ type Figures = Pick<CarPerformance, 'donor' | 'engine' | 'gearboxKind' | 'massKg
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 const ROWS: ReadonlyArray<readonly [string, () => string, (p: Figures) => string]> = [
-  ['power', () => t('Потужність'), (p) => t('{hp} к.с.', { hp: num(p.engine.peakKw * HP_PER_KW) })],
+  ['power', () => t('Потужність'), (p) => t('{hp} к. с.', { hp: num(p.engine.peakKw * HP_PER_KW) })],
   ['torque', () => t('Момент'), (p) => t('{value} Н·м', { value: num(p.engine.peakNm) })],
   ['mass', () => t('Маса з водієм'), (p) => t('{value} кг', { value: num(p.massKg) })],
   ['to100', () => t('0–100 км/год'), (p) => (p.zeroTo100S === null ? '—' : t('{value} с', { value: num(p.zeroTo100S, 1) }))],
@@ -30,5 +30,5 @@ export function buildArticleHtml(p: Figures, factory: Figures | null): string {
       <thead><tr><td></td><th scope="col">${t('Моя збірка')}</th><th scope="col">${t('Заводське')}</th></tr></thead>
       <tbody>${ROWS.map(([id, label, value]) => `<tr data-figure="${id}"><th scope="row">${label()}</th><td>${value(p)}</td><td>${factory ? value(factory) : '…'}</td></tr>`).join('')}</tbody>
     </table>
-    <p class="note">${t('Обидва стовпчики рахує модель сайту, тож їх можна порівнювати. Нижче стаття про заводське авто з цифрами виробника.')}</p>`;
+    <p class="note">${t('Цифри в обох стовпчиках рахує модель сайту, тож їх можна порівнювати. Нижче — стаття про заводське авто з цифрами виробника.')}</p>`;
 }

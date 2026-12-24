@@ -33,4 +33,4 @@ export const percent = (share: number): string => t('{n} %', { n: fmt(share * 10
 export const bar = (pascals: number, digits = 0): string => t('{n} бар', { n: fmt(pascals / 1e5, digits) });
 
 /** Said wherever the pre-chamber is chosen: what of it is a picture, and what its shorter burn rests on. */
-export const jetsCaption = (): string => t('Це ілюстрація: струменів модель не рахує, а наскільки коротше горить, узято з одного виміряного двигуна (MAHLE).');
+export const jetsCaption = (): string => t('Це ілюстрація: струменів модель не рахує, а те, наскільки коротше горить заряд, узято з вимірів одного двигуна (MAHLE).');

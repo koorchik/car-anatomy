@@ -103,16 +103,16 @@ export class TurnScene implements LayoutScene {
     const axles = [
       ['rpm', t('Вал до осі, об/хв')],
       ['nm', t('Момент у валу, Н·м')],
-      ['fx', t('Сила шин уздовж, Н')],
+      ['fx', t('Поздовжня сила шин, Н')],
       ['slip', t('Ковзання, %')],
     ] as const;
     return `<h3>${t('Довший шлях')}</h3>
     <dl class="dl-speeds dlp-power">
       ${row(`${P}-radius`, t('радіус задньої осі, м'))}
-      ${row(`${P}-formula`, t('передня вісь має йти швидше на, %'))}
-      ${row(`${P}-shafts`, t('її вал швидший на, %'))}
+      ${row(`${P}-formula`, t('наскільки швидше має йти передня вісь, %'))}
+      ${row(`${P}-shafts`, t('наскільки швидше крутиться її вал, %'))}
     </dl>
-    <p class="dl-note">${t('Перше число з формули √(1 + (L/R)²), де L — база, а R — радіус задньої осі. Друге рахує модель.')}</p>
+    <p class="dl-note">${t('Перший відсоток — з формули √(1 + (L/R)²), де L — база, а R — радіус задньої осі. Другий рахує модель.')}</p>
     <h3>${t('Осі одна проти одної')}</h3>
     <table class="dl-table dlp-wheel-table">
       <thead><tr><th scope="col"></th><th scope="col">${t('Передня')}</th><th scope="col">${t('Задня')}</th></tr></thead>
@@ -122,9 +122,9 @@ export class TurnScene implements LayoutScene {
     <h3>${t('Закручування')}</h3>
     <dl class="dl-speeds dlp-power">
       ${row(`${P}-nm`, t('момент, Н·м'))}
-      ${row(`${P}-cap`, t('найбільше, що пустять шини, Н·м'))}
-      ${row(`${P}-twist`, t('вали закручено на, °'))}
-      ${row(`${P}-joules`, t('у них сидить, Дж'))}
+      ${row(`${P}-cap`, t('найбільше, що дозволять шини, Н·м'))}
+      ${row(`${P}-twist`, t('кут закручування валів, °'))}
+      ${row(`${P}-joules`, t('накопичена в них енергія, Дж'))}
     </dl>
     <h3>${t('Чого це коштує')}</h3>
     <dl class="dl-speeds dlp-power">
@@ -132,7 +132,7 @@ export class TurnScene implements LayoutScene {
       ${row(`${P}-rolled`, t('на нейтралі прокотиться, м'))}
     </dl>
     <p class="dl-note" id="${P}-cost"></p>
-    <h3>${t('Що модель не знає')}</h3>
+    <h3>${t('Чого модель не знає')}</h3>
     <p class="dl-note" id="${P}-unknown"></p>`;
   }
 
@@ -368,14 +368,14 @@ export class TurnScene implements LayoutScene {
       ],
     });
     const { steady } = run;
-    this.host.el(`${P}-windup`).setAttribute('aria-label', t('Закручування валів під газом {nm} Н·м, шини пустять не більше {cap} Н·м', { nm: num(Math.abs(steady.windupNm)), cap: num(steady.capNm) }));
+    this.host.el(`${P}-windup`).setAttribute('aria-label', t('Закручування валів під газом {nm} Н·м, шини дозволять не більше {cap} Н·м', { nm: num(Math.abs(steady.windupNm)), cap: num(steady.capNm) }));
     this.host.el(`${P}-speed`).setAttribute('aria-label', this.costText());
   }
 
   private state(): string {
     const { run, moment: m } = this;
     if (this.failed) return t('Поворот порахувати не вдалося');
-    if (!run) return t('Рахуємо поворот…');
+    if (!run) return t('Рахую поворот…');
     if (this.at <= TURN_COAST_S) return this.at < 1 ? t('Рушає на першій передачі') : t('Тримає {v} км/год по колу', { v: num(this.turn.speedKmh) });
     if (m.v * KMH_PER_MPS < 0.5) return run.tied ? t('Стоїть, а вали лишилися закручені') : t('Зупинилося само');
     return run.tied ? t('На нейтралі: осі гальмують одна одну') : t('На нейтралі: котиться');
@@ -395,13 +395,13 @@ export class TurnScene implements LayoutScene {
     for (const button of host.el(`${P}-surface`).querySelectorAll<HTMLElement>('button[data-v]')) button.setAttribute('aria-pressed', String(button.dataset.v === surface));
     host.put(
       `${P}-road-note`,
-      surface === 'dry' ? t('Шини тримають найдужче.') : t('Зчеплення {n} % від сухого асфальту{estimate}.', { n: num(100 * TURN_MU[surface]), estimate: surface === 'gravel' ? t(', оцінка') : '' }),
+      surface === 'dry' ? t('Шини тримають найдужче.') : t('Зчеплення — {n} % від того, що на сухому асфальті{estimate}.', { n: num(100 * TURN_MU[surface]), estimate: surface === 'gravel' ? t(' (оцінка)') : '' }),
     );
     host.put(`${P}-radius`, num(turn.radiusM, 1));
     host.put(`${P}-formula`, num(100 * (this.ratio - 1), 1));
     host.put(
       `${P}-unknown`,
-      `${turn.fullLock ? t('Кермо вивернуто до упору: радіус пораховано з 5 м по зовнішньому передньому колесу. Обидва передні колеса моделі повертають на один кут, а не кожне на свій.') : t('Обидва передні колеса моделі повертають на один кут, а не кожне на свій.')} ${t('Шини для всіх авто сайту одні, лише підігнані під навантаження, розміри валів — оцінка. Сипке під колесом не зсувається: гравій і сніг тут лише тримають слабше.')}${this.partTime ? ` ${t('Підвіску ЛуАЗ модель бере найближчу з тих, що має: на поздовжніх важелях спереду й ззаду.')}` : ''}`,
+      `${turn.fullLock ? t('Кермо вивернуто до упору: радіус пораховано з 5 м по зовнішньому передньому колесу. Обидва передні колеса моделі повертаються на однаковий кут, а не кожне на свій.') : t('Обидва передні колеса моделі повертаються на однаковий кут, а не кожне на свій.')} ${t('Шини для всіх авто сайту одні й ті самі, лише підігнані під навантаження, а розміри валів — оцінка. Сипке покриття під колесом не зсувається: гравій і сніг тут лише тримають слабше.')}${this.partTime ? ` ${t('Для ЛуАЗ модель бере найближчу підвіску з тих, що має: на поздовжніх важелях спереду й ззаду.')}` : ''}`,
     );
     const card = host.ctx.status.card(P);
     card.show(run !== null);
@@ -435,7 +435,7 @@ export class TurnScene implements LayoutScene {
     if (Math.abs(windupNm) >= AT_CAP * capNm) {
       return `${start} ${run.surface === 'dry' ? t('Більше {cap} Н·м не буде: далі шини легшої осі вже ковзають.', { cap }) : t('Тут шини ковзають уже за {cap} Н·м, і зайве зникає під колесами.', { cap })}`;
     }
-    return `${start} ${t('Шини слабшої за зчепленням осі пустять не більше {cap} Н·м.', { cap })}`;
+    return `${start} ${t('Шини осі зі слабшим зчепленням дозволять не більше {cap} Н·м.', { cap })}`;
   }
 
   /** What the tie costs the driver, against the same car on the same road with the axles the other way. */
@@ -444,7 +444,7 @@ export class TurnScene implements LayoutScene {
     if (!run || !other) return '';
     const [tied, free] = run.tied ? [run, other] : [other, run];
     const rolled = (r: TurnRun): string => (r.stoodS === null ? t('понад {m} м', { m: num(r.rolledM, 1) }) : t('{m} м', { m: num(r.rolledM, 1) }));
-    return t('Із зв’язаними осями двигун дає {tied} Н·м, нарізно {free} Н·м. На нейтралі перше авто прокотиться {a}, друге {b}.', { tied: num(tied.steady.crankNm), free: num(free.steady.crankNm), a: rolled(tied), b: rolled(free) });
+    return t('Зі зв’язаними осями двигун дає {tied} Н·м, а коли осі крутяться нарізно — {free} Н·м. На нейтралі авто прокотиться {a} і {b} відповідно.', { tied: num(tied.steady.crankNm), free: num(free.steady.crankNm), a: rolled(tied), b: rolled(free) });
   }
 
   private writeMoment(): void {

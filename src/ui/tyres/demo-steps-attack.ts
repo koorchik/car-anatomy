@@ -49,9 +49,9 @@ function coldSlick(): AttackStep[] {
   const three = { tyre: 'slick' as TyreId, ghosts: ['semi', 'winter'] as readonly TyreId[] };
   const cold = { ...three, air: COLD, road: COLD };
   return [
-    step(t('Спека, п’яте коло'), t('Рахую п’ять кіл на сліку, напівсліку й зимовій…'), { ...three, ...HOT, laps: SOME, lap: SOME - 1 }, (runs) => {
+    step(t('Спека, п’яте коло'), t('Рахую п’ять кіл на сліках, напівсліках і зимових…'), { ...three, ...HOT, laps: SOME, lap: SOME - 1 }, (runs) => {
       const [slick, semi, winter] = runs.map((run) => clockText(timeOf(lastOf(run)), 1));
-      return t('Гума гаряча, і слік везе коло за {slick}, напівслік за {semi}, зимова за {winter}. А хто виграє одне-єдине коло на холодних шинах, коли надворі {at}?', { slick: slick!, semi: semi!, winter: winter!, at: degrees(COLD) });
+      return t('Гума гаряча, і коло на сліках займає {slick}, на напівсліках {semi}, на зимових {winter}. А які шини виграють одне-єдине коло холодними, коли надворі {at}?', { slick: slick!, semi: semi!, winter: winter!, at: degrees(COLD) });
     }),
     step(t('Одне коло, {at}', { at: degrees(COLD) }), t('Рахую одне холодне коло…'), { ...cold, laps: 1, lap: 0 }, (runs) => {
       const [slick] = runs;
@@ -62,8 +62,8 @@ function coldSlick(): AttackStep[] {
         at: degrees(hottestWheel(lastOf(slick!)).tread), from: degrees(treadMarks('slick').from),
       };
       return fastest === slick
-        ? t('У моделі знову слік: {slick}, а {next} {behind}, хоча його гума має лише {at} і працює від {from}. Справжній холодний слік модель, мабуть, перехвалює: а що буде за десять кіл?', words)
-        : t('Перші {first}, {best}, а слік привіз {slick}: його гума нагрілася лише до {at}, а працює від {from}. Чи наздожене він за десять кіл?', words);
+        ? t('У моделі знову попереду сліки: {slick}, а {next} — {behind}, хоча гума сліків має лише {at}, а працює від {from}. Справжні холодні сліки модель, мабуть, перехвалює, та що буде за десять кіл?', words)
+        : t('Перші {first}: {best}, а сліки проїхали за {slick}, бо їхня гума нагрілася лише до {at}, а працює від {from}. Чи наздоженуть вони за десять кіл?', words);
     }),
     step(t('Десять кіл, {at}', { at: degrees(COLD) }), t('Рахую десять кіл від холодного старту…'), { ...cold, laps: MANY, lap: MANY - 1 }, (runs) => {
       const [slick, ...others] = runs;
@@ -71,10 +71,10 @@ function coldSlick(): AttackStep[] {
       const mine = timeOf(lastOf(slick!));
       const next = others.reduce((a, b) => (timeOf(lastOf(b)) < timeOf(lastOf(a)) ? b : a));
       const words = { from: num(from ?? 0), next: inSentence(next.settings.tyre), gap: tenths(Math.abs(timeOf(lastOf(next)) - mine)), at: degrees(hottestWheel(lastOf(slick!)).tread) };
-      if (from === null) return t('Ні: і на десятому колі {next} швидші на {gap} с. Гума сліка має вже {at}, але цього йому замало.', words);
+      if (from === null) return t('Ні: і на десятому колі {next} швидші на {gap} с. Гума сліків має вже {at}, але цього замало.', words);
       return from === 1
-        ? t('Слік попереду від першого кола, а на десятому {next} повільніші вже на {gap} с. Гума нагрілася до {at}, тож тепер вона працює як слід.', words)
-        : t('Так: від кола {from} слік найшвидший, а на десятому {next} повільніші на {gap} с. Його гума нагрілася до {at}: слікові треба кілька кіл, перш ніж їхати на час.', words);
+        ? t('Сліки попереду від першого кола, а на десятому {next} повільніші вже на {gap} с. Гума нагрілася до {at}, тож тепер вона працює як слід.', words)
+        : t('Так: із {from}-го кола сліки найшвидші, а на десятому {next} повільніші на {gap} с. Їхня гума нагрілася до {at}: слікам треба кілька кіл, перш ніж їхати на час.', words);
     }),
   ];
 }
@@ -91,10 +91,10 @@ function overheat(): AttackStep[] {
       return t('Перше коло {first}, друге {second}, і гума далі гріється. Чи буде десяте ще швидшим?', { first: clockText(timeOf(first!)), second: clockText(timeOf(second!)) });
     }),
     step(t('Десяте коло'), t('Рахую десять кіл…'), { ...street, laps: MANY, lap: MANY - 1 }, ([run]) =>
-      t('Ні: найшвидшим було коло {best}, а десяте на {loses} с повільніше, бо гума має вже {at}, а працює до {to} (оцінка). А якщо дорога гаряча, {road}?', { ...facts(run!), road: degrees(HOT.road) })),
+      t('Ні: найшвидшим було коло {best}, а десяте на {loses} с повільніше, бо гума вже нагрілася до {at}, а працює до {to} (оцінка). А якщо дорога гаряча, {road}?', { ...facts(run!), road: degrees(HOT.road) })),
     step(t('Те саме в спеку'), t('Рахую десять кіл у спеку…'), { ...street, ...HOT, laps: MANY, lap: MANY - 1 }, ([run]) =>
-      t('Найшвидше тепер коло {best}, а десяте повільніше вже на {loses} с: гума має {at}. Чи витримає таку спеку напівслік?', facts(run!))),
-    step(t('Напівслік у ту саму спеку'), t('Рахую ті самі кола на напівсліку…'), { tyre: 'semi', ghosts: ['street'], ...HOT, laps: MANY, lap: MANY - 1 }, ([semi, road]) => {
+      t('Тепер найшвидше коло {best}, а десяте повільніше вже на {loses} с: гума нагрілася до {at}. Чи витримає таку спеку напівслік?', facts(run!))),
+    step(t('Напівслік у ту саму спеку'), t('Рахую ті самі кола на напівсліках…'), { tyre: 'semi', ghosts: ['street'], ...HOT, laps: MANY, lap: MANY - 1 }, ([semi, road]) => {
       const words = { ...facts(semi!), gap: tenths(timeOf(lastOf(road!)) - timeOf(lastOf(semi!))) };
       return Number(fadeOf(semi!).loses.toFixed(1)) === 0
         ? t('Так: десяте коло майже таке саме швидке, як найшвидше, бо гума має {at}, а працює до {to} (оцінка). Дорожні на цьому колі повільніші на {gap} с.', words)

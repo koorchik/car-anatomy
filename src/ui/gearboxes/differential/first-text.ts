@@ -28,7 +28,7 @@ export function differentialWords(): { title: string; sub: string; html: string 
   const limits = Object.fromEntries(DIFF_DEVICES.map((d) => [d, limitGradeOf(rig, deviceDef(d, differential))])) as Record<DiffDevice, LimitGrade>;
   return {
     title: t('Диференціал і кардан'),
-    sub: t('задній міст {car}: головна передача {ratio}, пакетний самоблок', { car: car.name, ratio: finalDrive.ratio.toLocaleString(numberLocale, { maximumFractionDigits: 2, minimumFractionDigits: 2 }) }),
+    sub: t('задній міст {car}: головна передача {ratio}, дисковий самоблок', { car: car.name, ratio: finalDrive.ratio.toLocaleString(numberLocale, { maximumFractionDigits: 2, minimumFractionDigits: 2 }) }),
     html: differentialArticleHtml({
       car: { name: car.name, years: car.years.replace('-', '–') },
       finalDrive: { ratio: finalDrive.ratio, teeth: finalDrive.teeth },

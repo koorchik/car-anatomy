@@ -85,7 +85,7 @@ export function moosePlan(ways: ReadonlyArray<readonly PathPoint[]>, track: Moos
 }
 
 export const espChartHtml = (): string => `<section class="dash-col brk-sp-plan-col brk-e-chart-col">
-    <svg class="brk-chart brk-e-chart" id="brk-e-time" viewBox="0 0 ${TIME.w} ${TIME.h}" role="img" aria-label="${esc(t('Поворот авто й тиск у часі, поруч із другим заїздом'))}">
+    <svg class="brk-chart brk-e-chart" id="brk-e-time" viewBox="0 0 ${TIME.w} ${TIME.h}" role="img" aria-label="${esc(t('Як змінюються поворот авто й тиск, порівняно з другим заїздом'))}">
       <g id="brk-e-time-frame"></g>
       <path class="brk-e-other" id="brk-e-time-other"/><path class="brk-e-asked" id="brk-e-time-asked" style="stroke:${ESP_COLOUR.asked}"/><path class="brk-e-now" id="brk-e-time-now"/>
       <path class="brk-e-other" id="brk-e-time-low-other"/><path class="brk-e-low" id="brk-e-time-low"/>
@@ -148,7 +148,7 @@ export class EspCharts {
     this.el('time-frame').innerHTML = `${lines.map((v) => row(s.up(v), num(v))).join('')}${[0, lowStep].map((v) => row(s.low(v), num(v))).join('')}
       <path class="brk-c-axis" d="M${TIME.left} ${r1(s.up(0))}H${right}"/>
       ${Array.from({ length: Math.floor(end) + 1 }, (_, i) => `<text class="brk-c-num" x="${r1(s.x(i))}" y="${TIME.h - 4}" text-anchor="middle">${i ? esc(t('{n} с', { n: num(i) })) : '0'}</text>`).join('')}
-      <text class="brk-c-name" x="${TIME.left + 2}" y="${TIME.top - 5}">${esc(gas ? t('колесо швидше за дорогу, км/год') : t('поворот авто, °/с'))}</text>
+      <text class="brk-c-name" x="${TIME.left + 2}" y="${TIME.top - 5}">${esc(gas ? t('колесо швидше за авто, км/год') : t('швидкість повороту авто, °/с'))}</text>
       <text class="brk-c-name" x="${TIME.left + 2}" y="${TIME.lowTop - 3}">${esc(motors ? t('мотори, Н·м') : t('тиск у гальмі, бар'))}</text>`;
     this.el('time-rule').innerHTML = ruleLimits(now).map(({ t: at, limit, turns, share, within }) => {
       const x = s.x(at);

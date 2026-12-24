@@ -114,8 +114,8 @@ export class DrivetrainDesignerPage {
         const p = presetById(id);
         if (p) this.setDesign(p.design(), presetNote(p));
       },
-      random: () => this.setDesign(randomDesign(), t('Випадковий привід: усе в межах конструктора, але про розумність ніхто не дбав.')),
-      reset: () => this.setDesign(factoryDesign(this.design.donor), t('Привід знову такий, як його зробив виробник.')),
+      random: () => this.setDesign(randomDesign(), t('Випадковий привід: усе в межах конструктора, але чи має він сенс, ніхто не перевіряв.')),
+      reset: () => this.setDesign(factoryDesign(this.design.donor), t('Привід знову такий, яким його зробив виробник.')),
       link: () => driveDesignerRoute(this.design),
       pin: () => this.pin(),
       preview: (key, value) => this.preview(key, value),
@@ -364,7 +364,7 @@ export class DrivetrainDesignerPage {
     this.ctx.slots.partCard.hidden = true;
     const { added, plainBody } = this.stage;
     const parts = added.map((part) => ADDED[part]()).join(', ');
-    const text = [parts ? t('Домальовано, у цього авто їх немає: {parts}. Місця й розміри приблизні.', { parts }) : '', plainBody ? t('Кузов спрощений: розмірів цього авто в нас немає.') : ''].filter(Boolean).join(' ');
+    const text = [parts ? t('Домальовано деталі, яких у цього авто немає: {parts}. Місця й розміри приблизні.', { parts }) : '', plainBody ? t('Кузов спрощений: розмірів цього авто в нас немає.') : ''].filter(Boolean).join(' ');
     if (text) this.note3d?.set({ text, tone: 'info' });
     this.note3d?.show(text !== '');
   }

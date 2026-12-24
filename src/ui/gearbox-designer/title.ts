@@ -28,7 +28,7 @@ export const gearboxDesignTitle = (d: GearboxDesign): string => d.name || t('С�
 export function gearboxDesignSummary(d: GearboxDesign): string {
   const car = CARS[d.car].name;
   const engine = engineSource(d.engine)?.name ?? d.engine;
-  return t('{gears} передач, {type} · {car} · двигун {engine}', { gears: d.gears, type: TYPE_WORDS[d.type](), car, engine });
+  return t('Передач: {gears} · {type} · {car} · двигун {engine}', { gears: d.gears, type: TYPE_WORDS[d.type](), car, engine });
 }
 
 const VERDICT_TONE: Record<GearboxReliability['verdict'], TitleFigure['tone']> = { solid: 'ok', rated: 'ok', short: 'warn', doomed: 'bad' };

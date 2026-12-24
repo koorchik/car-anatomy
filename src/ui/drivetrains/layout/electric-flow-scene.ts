@@ -65,7 +65,7 @@ export class ElectricFlowScene implements LayoutScene {
     <section class="dash-col dlp-sliders">
       <div>${slider('input', t('Педаль'), P)}</div>
       <div>${slider('grade', t('Ухил'), P)}</div>
-      <p class="dl-note">${t('Мотори чути у швидкості «Реально».')}</p>
+      <p class="dl-note">${t('Мотори чути в режимі «Реально».')}</p>
     </section>
     <section class="dash-col dle-mode-col">
       <h4>${t('Програма моторів')}</h4>
@@ -94,7 +94,7 @@ export class ElectricFlowScene implements LayoutScene {
       ${row(`${P}-used`, t('віддала батарея'))}
       ${row(`${P}-returned`, t('повернулося в неї'))}
     </dl>
-    <p class="dl-note">${t('Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає потужність до межі з панелі «Налаштувати». Обидва числа — оцінки. У справжнього авто межа, мабуть, нижча, тож на великій швидкості рекуперація в нього слабша.')}</p>`;
+    <p class="dl-note">${t('Мотор з інвертором у моделі має сталий ККД 90 %, а батарея приймає потужність до межі з панелі «Налаштувати». Обидва числа — оцінки. У справжньому авто межа, мабуть, нижча, тож на великій швидкості рекуперація слабша.')}</p>`;
   }
 
   mount(host: SceneHost): void {
@@ -165,7 +165,7 @@ export class ElectricFlowScene implements LayoutScene {
     return {
       modes: ['readable', 'real', 'slowdown'],
       slowdown: [0.1, 0.05, 0.02],
-      unavailable: { slow: t('Двигуна з обертами тут немає: авто сповільнює «Уповільнення»') },
+      unavailable: { slow: t('Тут немає двигуна, оберти якого можна притримати: авто сповільнює «Уповільнення»') },
     };
   }
 
@@ -232,7 +232,7 @@ export class ElectricFlowScene implements LayoutScene {
   private card(on: boolean): void {
     const card = this.host.ctx.status.card('dle-first');
     card.show(on);
-    if (on) card.set({ title: t('Ще до старту'), text: t('Між осями немає жодного вала: поділ сили робить програма двох моторів. Рушайте, потім поставте передню вісь на лід, а на швидкості відпустіть педаль.') });
+    if (on) card.set({ title: t('Ще до старту'), text: t('Між осями немає жодного вала: тягу ділить програма, що керує двома моторами. Рушай, потім постав передню вісь на лід, а на швидкості відпусти педаль.') });
   }
 
   private writeFigures(): void {

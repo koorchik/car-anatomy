@@ -49,8 +49,8 @@ describe('a designer in the shell', () => {
   it('says the engine’s power, torque and verdict, and a dead one’s zeros', () => {
     const point = (powerHp: number, torqueNm: number) => ({ powerHp, torqueNm }) as never;
     const doomed = { verdict: 'doomed', verdictName: 'Приречений' } as const;
-    expect(designerFigures({ peakPower: point(169.6, 0), peakTorque: point(0, 190.7) }, { verdict: 'solid', verdictName: 'Надійний' }).map((f) => f.value)).toEqual(['170 к.с.', '191 Н·м', 'Надійний']);
-    expect(designerFigures({ peakPower: point(-3, 0), peakTorque: point(0, -8) }, doomed)).toEqual([{ value: '0 к.с.' }, { value: '0 Н·м' }, { value: 'Приречений', tone: 'bad', opens: '.reliability' }]);
+    expect(designerFigures({ peakPower: point(169.6, 0), peakTorque: point(0, 190.7) }, { verdict: 'solid', verdictName: 'Надійний' }).map((f) => f.value)).toEqual(['170 к. с.', '191 Н·м', 'Надійний']);
+    expect(designerFigures({ peakPower: point(-3, 0), peakTorque: point(0, -8) }, doomed)).toEqual([{ value: '0 к. с.' }, { value: '0 Н·м' }, { value: 'Приречений', tone: 'bad', opens: '.reliability' }]);
     expect(figuresHtml([{ label: '<b>', value: 'a & b', tone: 'warn' }])).toBe('<span class="title-figure" data-tone="warn"><small>&lt;b&gt;</small> a &amp; b</span>');
   });
 });

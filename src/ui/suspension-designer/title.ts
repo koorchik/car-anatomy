@@ -26,8 +26,8 @@ export function headlineFigures(perf: ChassisPerformance, character: ChassisChar
   return [
     { label: t('Характер'), value: character.label },
     { label: t('Скідпед'), value: t('{value} g', { value: fmt(perf.skidpadAcc / G, 2) }) },
-    { label: t('Недостатня'), value: t('{value}°/g', { value: fmt(perf.understeerPerG * DEG_PER_RAD, 2) }) },
-    { label: t('Частота F / R'), value: `${fmt(perf.axles[0].rideHz, 2)} / ${fmt(perf.axles[1].rideHz, 2)} ${t('Гц')}` },
+    { label: t('Недостатня поворотність'), value: t('{value}°/g', { value: fmt(perf.understeerPerG * DEG_PER_RAD, 2) }) },
+    { label: t('Частота спереду / ззаду'), value: `${fmt(perf.axles[0].rideHz, 2)} / ${fmt(perf.axles[1].rideHz, 2)} ${t('Гц')}` },
     diagnosesFigure(diagnoses, '#sd-diagnoses'),
   ];
 }

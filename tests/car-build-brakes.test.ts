@@ -279,7 +279,7 @@ describe('the way to the brake designer and back', () => {
     const card = putCard({ outcome: 'brakes', unit }, p, { build: before, was: evaluateBuild(before) }, { back: () => undefined, close: () => undefined });
     expect(card.title).toBe('В авто стоять гальма з конструктора.');
     expect(card.text).toContain('718 Cayman GT4');
-    expect(card.lines!.some((line) => line.includes('гальма після десяти стопів'))).toBe(true);
+    expect(card.lines!.some((line) => line.includes('гальма після десяти гальмувань'))).toBe(true);
     // The same car, made heavier by an engine since: the designer had counted with the car as made.
     const own = { brakes: editBrakes(factoryBrakes(E30), { boreMmR: 30 }) };
     const heavy = evaluateBuild(resolveBuild({ ...before, engine: { catalogue: 'v12' }, brakes: { design: own.brakes } }));

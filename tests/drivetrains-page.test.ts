@@ -169,7 +169,7 @@ describe('what the page says of its runs', () => {
     expect(ownShortText(run({ spun: true }), 0)).toContain('розвертає');
     expect(brokenOff(run({ overturned: true })).join()).toContain('перекидається');
     expect(brokenOff(run({}))).toEqual([]);
-    expect(ownShortText(run({}), 0)).toContain('не дійшов');
+    expect(ownShortText(run({}), 0)).toContain('не розігналося');
     expect(ownShortText(run({ to100KmhS: Seconds(5) }), 0)).toBe('');
   });
 
@@ -177,10 +177,10 @@ describe('what the page says of its runs', () => {
     const missing = articleHtml().split('Чого тут немає')[1]!;
     const [list, note] = missing.split('</ul>');
     // What the run does model (RoadChassis, the box's shifts, the tyres past their peak) is no longer on the list.
-    for (const word of ['коробка ідеальна', 'пружин', 'піку тертя']) expect(list).not.toContain(word);
-    expect(note).toContain('замкнена формула');
+    for (const word of ['коробка ідеальна', 'пружин', 'піку зчеплення']) expect(list).not.toContain(word);
+    expect(note).toContain('проста формула');
     expect(note).toContain('коробка ідеальна');
-    expect(closedFormNote()).toContain('замкнена формула');
+    expect(closedFormNote()).toContain('проста формула');
   });
 });
 

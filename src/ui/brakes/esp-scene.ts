@@ -77,9 +77,9 @@ const NUMBER_OF: Readonly<Record<EspNumber, EspEvent>> = { dwellKmh: 'dwell', st
 const NUMBERS = Object.keys(NUMBER_OF) as EspNumber[];
 /** The rows of 'Two runs', and in which events each stands. */
 const ROWS: ReadonlyArray<readonly [id: string, label: () => string, events: readonly EspEvent[]]> = [
-  ['first', () => t('Повороту через 1 с після керма'), ['dwell']],
-  ['second', () => t('Повороту через 1,75 с'), ['dwell']],
-  ['aside', () => t('Убік за 1,07 с, м'), ['dwell']],
+  ['first', () => t('Залишок повороту через 1 с'), ['dwell']],
+  ['second', () => t('Залишок повороту через 1,75 с'), ['dwell']],
+  ['aside', () => t('Зсув убік за 1,07 с, м'), ['dwell']],
   ['way', () => t('Проїхало, м'), ['gas']],
   ['speed', () => t('Набрало, км/год'), ['gas']],
   ['spin', () => t('Пробуксування, км/год'), ['gas']],
@@ -160,7 +160,7 @@ export class EspScene implements SceneBody {
       <table class="brk-sp-table"><tbody>
         <tr id="brk-esp-asks-row"><th scope="row">${dot(ESP_COLOUR.asked)}${t('Просить кермо, °/с')}</th><td id="brk-esp-asks"></td></tr>
         <tr id="brk-esp-turns-row"><th scope="row">${dot(ESP_COLOUR.turns)}${t('Повертає авто, °/с')}</th><td id="brk-esp-turns"></td></tr>
-        <tr id="brk-esp-lead-row"><th scope="row">${t('Колесо швидше за дорогу, км/год')}</th><td id="brk-esp-lead"></td></tr>
+        <tr id="brk-esp-lead-row"><th scope="row">${t('Колесо швидше за авто, км/год')}</th><td id="brk-esp-lead"></td></tr>
         <tr id="brk-esp-engine-row"><th scope="row" id="brk-esp-engine-name"></th><td id="brk-esp-engine"></td></tr>
         <tr><th scope="row">${dot(ESP_COLOUR.wheel)}<span id="brk-esp-wheel"></span></th><td id="brk-esp-press"></td></tr>
         <tr id="brk-esp-along-row"><th scope="row">${dot(DRIVE_OVERLAY.yaw)}<span id="brk-esp-along-name"></span></th><td id="brk-esp-along"></td></tr>
@@ -469,7 +469,7 @@ export class EspScene implements SceneBody {
     const { state } = clock;
     const playing = state === 'playing';
     action.setLabel(playing ? t('Пауза') : state === 'held' ? (this.calm.matches ? t('Далі') : t('Продовжити')) : state === 'done' ? t('Ще раз') : t('Поїхали'), playing);
-    action.setStatus(!now ? t('Рахуємо…') : state === 'ready' ? (host.phone ? t('Натисніть кнопку') : t('Натисніть пробіл')) : state === 'done' ? t('Кінець заїзду') : playing ? t('Їде') : t('Показ зупинено'));
+    action.setStatus(!now ? t('Рахуємо…') : state === 'ready' ? (host.phone ? t('Натисни кнопку') : t('Натисни пробіл')) : state === 'done' ? t('Кінець заїзду') : playing ? t('Їде') : t('Показ зупинено'));
   }
 
   private writePanel(): void {
@@ -493,31 +493,31 @@ export class EspScene implements SceneBody {
     show('lead-row', gas);
     show('engine-row', gas && !bend);
     show('along-row', !gas || setup.gasPlace === 'side');
-    put('brk-esp-along-name', gas ? t('Тяга крутить, кН·м') : t('Гальмо крутить, кН·м'));
+    put('brk-esp-along-name', gas ? t('Момент від тяги, кН·м') : t('Момент від гальма, кН·м'));
     put('brk-esp-engine-name', motors ? t('Дають мотори, Н·м') : t('Дає двигун, Н·м'));
     setSegment(host.el('brk-esp-espEvent'), espEvent);
     setSegment(host.el('brk-esp-espLate'), setup.espLate ? 'late' : 'timely');
     for (const key of ['gasPlace', 'surface', 'tyre'] as const) setSegment(host.el(`brk-esp-${key}`), setup[key]);
     put('brk-esp-espEvent-note', eventNote(setup, motors));
-    put('brk-esp-espLate-note', setup.espLate ? t('вона чекає 0,3 с, перш ніж загальмувати колесо') : t('колесо гальмує, щойно авто повертає не так, як просить кермо'));
+    put('brk-esp-espLate-note', setup.espLate ? t('вона чекає 0,3 с, перш ніж загальмувати колесо') : t('вона гальмує колесо, щойно авто повертає не так, як просить кермо'));
     put('brk-esp-dwellKmh-value', t('{n} км/год', { n: num(setup.dwellKmh) }));
     put('brk-esp-mooseKmh-value', t('{n} км/год', { n: num(setup.mooseKmh) }));
-    put('brk-esp-steerDeg-value', t('{n}° передніх коліс', { n: num(setup.steerDeg) }));
+    put('brk-esp-steerDeg-value', t('передні колеса на {n}°', { n: num(setup.steerDeg) }));
     put('brk-esp-mooseKmh-note', t('водій знімає ногу з газу й лише повертає кермо'));
-    const holds = surface === 'dry' ? '' : t('на такій дорозі ці шини тримають {n} % від сухого', { n: pct(roadShare(setup.tyre, surface)) });
+    const holds = surface === 'dry' ? '' : t('на такій дорозі зчеплення цих шин — {n} % від зчеплення на сухій', { n: pct(roadShare(setup.tyre, surface)) });
     put('brk-esp-surface-note', [gas && setup.gasPlace === 'side' && t('під лівими колесами, а праві на сухому'), holds].filter(Boolean).join('; '));
     put('brk-esp-tyre-note', tyreNote(setup.tyre, ['dry']));
     put('brk-esp-a-is', sameRun(setup, twin)
-      ? t('A — авто, з яким порівнюєте. Зараз воно таке саме')
-      : t('A — авто, з яким порівнюєте: {what}', { what: kept ? espDiffers(twin, setup) : espDiffers(twin, { ...setup, brakes: { ...setup.brakes, abs: twin.brakes.abs } }) }));
+      ? t('A — авто, з яким порівнюєш. Зараз воно таке саме')
+      : t('A — авто, з яким порівнюєш: {what}', { what: kept ? espDiffers(twin, setup) : espDiffers(twin, { ...setup, brakes: { ...setup.brakes, abs: twin.brakes.abs } }) }));
   }
 }
 
 function eventNote({ espEvent, gasPlace }: EspSetup, motors: boolean): string {
-  if (espEvent === 'dwell') return t('без водія: кермо різко ліворуч, різко праворуч, пів секунди там і назад');
+  if (espEvent === 'dwell') return t('без водія: кермо різко ліворуч, різко праворуч, пів секунди пауза й назад');
   if (espEvent === 'moose') return t('наш водій об’їжджає перешкоду між конусами й повертається у свою смугу');
-  if (motors) return t('педаль одразу в підлогу; колеса тримає система моторів, а гальма стоять осторонь');
-  return gasPlace === 'bend' ? t('дуга радіусом {r} м на {v} км/год, тоді педаль у підлогу', { r: num(BEND_M), v: num(BEND_KMH) }) : t('перша передача, педаль одразу в підлогу');
+  if (motors) return t('педаль одразу в підлогу; пробуксовку стримують самі мотори, а гальма не втручаються');
+  return gasPlace === 'bend' ? t('дуга радіусом {r} м на {v} км/год, а потім педаль у підлогу', { r: num(BEND_M), v: num(BEND_KMH) }) : t('перша передача, педаль одразу в підлогу');
 }
 
 const sidesOf = ({ espEvent, gasPlace, surface }: EspSetup): [left: SurfaceId, right: SurfaceId] => [surface, espEvent === 'gas' && gasPlace === 'side' ? 'dry' : surface];

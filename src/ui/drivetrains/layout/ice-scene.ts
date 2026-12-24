@@ -92,7 +92,7 @@ export class IceScene implements LayoutScene {
       <label class="dlp-wheel"><span id="dlp-ice-ground-name"></span><select id="dlp-ice-ground">${GROUNDS.map((g) => `<option value="${g}">${groundName(g)}</option>`).join('')}</select></label>
     </section>
     <section class="dash-col dlp-ice-torque">
-      <h4>${t('Момент на півосях, Н·м')}<span id="dlp-ice-speed"></span></h4>
+      <h4>${t('Момент на піввісях, Н·м')}<span id="dlp-ice-speed"></span></h4>
       ${torqueRow('ice')}
       ${torqueRow('dry')}
     </section>
@@ -121,7 +121,7 @@ export class IceScene implements LayoutScene {
       <div><dt>${t('гальмо тримає, Н·м')}</dt><dd id="dlp-ice-brake"></dd></div>
       <div><dt>${t('гальмо гріється, кВт')}</dt><dd id="dlp-ice-kw"></dd></div>
     </dl>
-    <p class="dl-note">${t('Скільки з моменту сухого колеса дало гальмо, видно з самої півосі на льоду: її момент складається з опору льоду й опору гальма, а диференціал передає обидва однаково.')}</p>`;
+    <p class="dl-note">${t('Скільки з моменту сухого колеса дало гальмо, видно з самої піввісі на льоду: її момент складається з опору льоду й опору гальма, а диференціал передає обидва однаково.')}</p>`;
   }
 
   panel(): string {
@@ -132,7 +132,7 @@ export class IceScene implements LayoutScene {
     </div>
     <div class="dl-ctl">
       ${range('edlThreshold', t('Поріг спрацювання'))}
-      <p class="dl-note">${t('На скільки колесо має обігнати середнє своєї осі, щоб гальмо втрутилося. Менший поріг ловить раніше, більший лишає колесу крутитися.')}</p>
+      <p class="dl-note">${t('На скільки колесо має обігнати середнє своєї осі, щоб гальмо втрутилося. Менший поріг ловить раніше, більший дає колесу покрутитися.')}</p>
     </div>
     ${tyreControlHtml('dlp-ice')}`;
   }
@@ -178,7 +178,7 @@ export class IceScene implements LayoutScene {
     host.put('dlp-ice-dry-name', WHEEL_NAMES[dry]!());
     host.put('dlp-ice-ground-name', t('Під {wheel}', { wheel: WHEEL_SHORT[ice]!() }));
     host.el('dlp-ice-ground').setAttribute('aria-label', `${t('Дорога під колесами')}: ${WHEEL_NAMES[ice]!().toLowerCase()}`);
-    host.put('dlp-ice-edl-note', t('Принцип описала VW: колесо, що буксує, пригальмовують, і тягу через диференціал отримує друге. Закон керування й усі його числа тут наші оцінки, а чи має таку функцію саме {car}, ми не звіряли.', { car: records.car.name }));
+    host.put('dlp-ice-edl-note', t('Принцип описала VW: колесо, що буксує, пригальмовують, і тягу через диференціал отримує друге. Закон керування й усі його числа тут — наші оцінки, а чи має таку функцію саме {car}, ми не звіряли.', { car: records.car.name }));
     this.recall();
     // An address with the demonstration opens it at once, and it takes the recap away: so the recap comes first.
     this.offer();

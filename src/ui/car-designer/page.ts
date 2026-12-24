@@ -68,7 +68,7 @@ const BODY_CLASS = 'section-car car-designer';
 const DRIVE_PROBLEM = {
   donor: () => t('Поїхати можна лише на авто, яке є в огляді: для цього донора ще немає 3D-моделі.'),
   chassis: () => t('Поїхати не можна: для шасі цього донора ще немає моделі підвіски.'),
-  gearbox: () => t('Поїхати не можна: водій прямої ще не вміє перемикати таку коробку.'),
+  gearbox: () => t('Поїхати не можна: водій у моделі ще не вміє перемикати передачі в такій коробці.'),
 } as const;
 
 const PANEL_CLOSED = 'panel-closed';
@@ -249,7 +249,7 @@ export class CarDesignerPage {
       this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !this.small),
     );
     attribute(canvas, 'aria-label', t('Тривимірна модель твоєї збірки. Перетягуй, щоб обертати, коліщатком наближай.'));
-    attribute(root.querySelector('.scale-bar'), 'title', t('Довжина цього відрізка в натурі'));
+    attribute(root.querySelector('.scale-bar'), 'title', t('Справжня довжина цього відрізка'));
     const body = document.body;
     const own = [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ');
     this.borrowed.push(this.borrow(() => body.className, (v) => (body.className = v), own));
@@ -578,12 +578,12 @@ export class CarDesignerPage {
     if (!note || !p || !this.shown) return;
     const gap = assemblyGap(p);
     let text = '';
-    if (gap === 'donor') text = t('У 3D цього авто поки немає: його шасі ще не описано. Цифри рахуються.');
-    else if (gap === 'rotary') text = t('Роторний двигун в авто 3D поки не малює. Цифри рахуються.');
-    else if (this.builtKey === assemblyKey(p) && !this.model) text = t('Цю збірку 3D не змогло скласти. Цифри рахуються.');
+    if (gap === 'donor') text = t('У 3D цього авто поки немає: його шасі ще не описано. Цифри все одно рахуються.');
+    else if (gap === 'rotary') text = t('Авто з роторним двигуном у 3D поки не показано. Цифри все одно рахуються.');
+    else if (this.builtKey === assemblyKey(p) && !this.model) text = t('Скласти цю збірку в 3D не вдалося. Цифри все одно рахуються.');
     else {
       const kept: string[] = [];
-      if (p.build.suspension) kept.push(t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.'));
+      if (p.build.suspension) kept.push(t('Замість підвіски з конструктора чи з іншого авто 3D поки показує підвіску донора.'));
       if (!drawsBuildDrive(p)) kept.push(t('Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.'));
       text = kept.join(' ');
     }

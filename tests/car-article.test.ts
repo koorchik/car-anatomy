@@ -133,7 +133,7 @@ describe('the final drive card of a plate differential', () => {
   it('shows of the others only what their records could verify', () => {
     const e30 = final('bmw-m3-e30');
     expect(e30.rows.map(([k]) => k)).not.toContain('Блокування під час гальмування двигуном');
-    expect(e30.note).toContain('Блокування на гальмуванні двигуном');
+    expect(e30.note).toContain('Блокування під час гальмування двигуном');
     const carrera = final('porsche-911-carrera-t-992');
     expect(carrera.rows.map(([k]) => k).filter((k) => k.startsWith('Блокування'))).toEqual([]);
     expect(carrera.note).toContain('Коефіцієнт блокування');
@@ -158,7 +158,7 @@ describe('the M3 E30 behind its propshaft (stage C8a)', () => {
     expect(rows['Головна передача']).toBe('3,25');
     expect(rows['Зубці головної передачі']).toBe('39 : 12');
     expect(rows['Блокування під тягою']).toBe('25 %');
-    expect(cards.gearbox.text).toContain('карданом');
+    expect(cards.gearbox.text).toContain('кардан');
   });
 
   it('says its split, centre of mass and inertias are a 325i’s, in the body card and the article', () => {
@@ -193,8 +193,8 @@ describe('the final drive’s card of a plate limited-slip', () => {
 
   it('leaves the overrun locking out where the record could not verify it: the M3 E30', () => {
     const { rows, note } = card('bmw-m3-e30');
-    expect(rows.map(([k]) => k)).not.toContain('Блокування під гальмуванням двигуном');
-    expect(note).toContain('на гальмуванні двигуном');
+    expect(rows.map(([k]) => k)).not.toContain('Блокування під час гальмування двигуном');
+    expect(note).toContain('під час гальмування двигуном');
   });
 });
 

@@ -32,7 +32,7 @@ export function factTexts(f: ElectricTimelineFacts): { pick: string; slip: strin
 /** What happened, in one or two sentences. `took`: the other axle had something to take over. */
 export function timelineResult(wheel: IcyWheel, facts: Readonly<Record<Actuator, ElectricTimelineFacts>>, took: boolean): string {
   const slip = (who: Actuator): string => num(KMH_PER_MPS * facts[who].peakSlip);
-  if (facts.motor.peakSlip < 0.3) return t('Це колесо отримує менше, ніж тримає навіть лід, тож під ним нічого не змінюється. Дайте його осі більше: поділом «За навантаженням» або моментом її мотора.');
+  if (facts.motor.peakSlip < 0.3) return t('Це колесо отримує менше, ніж тримає навіть лід, тож під ним нічого не змінюється. Дай його осі більше: поділом «За навантаженням» або моментом її мотора.');
   const spins = t('Обід на льоду обганяє дорогу щонайбільше на {a} км/год із мотором, на {b} з дисками PTM і на {c} з муфтою.', { a: slip('motor'), b: slip('plates'), c: slip('coupling') });
   if (!took) return `${spins} ${t('Друга вісь не бере нічого: так вирішує вибрана програма, а не запізнення.')}`;
   const v = { a: factTexts(facts.motor).pick, b: factTexts(facts.plates).pick, c: factTexts(facts.coupling).pick };

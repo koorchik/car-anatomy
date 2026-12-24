@@ -21,7 +21,7 @@ export class Spectrum {
     this.element = document.createElement('canvas');
     this.element.className = 'spectrum-canvas';
     this.element.setAttribute('role', 'img');
-    this.element.setAttribute('aria-label', t('Спектр звуку двигуна наживо. Відмітка показує частоту спалахів.'));
+    this.element.setAttribute('aria-label', t('Спектр звуку двигуна наживо. Позначка показує частоту спалахів.'));
     this.ctx = this.element.getContext('2d')!;
   }
 
@@ -65,7 +65,7 @@ export class Spectrum {
       ctx.fillStyle = '#a9b7b3';
       ctx.textAlign = 'center';
       ctx.font = '13px "Fira Sans", sans-serif';
-      ctx.fillText(t('Спектр зʼявиться після запуску'), this.width / 2, plotH / 2 + 4);
+      ctx.fillText(t('Спектр з’явиться після запуску'), this.width / 2, plotH / 2 + 4);
       return;
     }
 

@@ -70,9 +70,9 @@ export function fadeOf(b: LiveBrakesFrame, fade: number, was: boolean): FadeCaus
 export function fadeText(cause: FadeCause, fade: number, counted: number): string {
   const what =
     cause === 'fluid'
-      ? t('Гальмівна рідина біля коліс закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.')
-      : t('Колодки перегрілися й тримають {pct} % того, що холодні за того самого тиску. Педаль тверда, але тиснути на неї треба сильніше.', { pct: num(FADE_STEP * Math.round((100 * (1 - fade)) / FADE_STEP)) });
-  return counted < EARLIER ? `${what} ${t('Водієві вже бракує сповільнення: він розраховує на {pct} % від плану й гальмує раніше.', { pct: num(100 * counted) })}` : what;
+      ? t('Гальмівна рідина біля коліс закипіла: пара стискається й не передає тиску, і педаль провалюється.')
+      : t('Колодки перегрілися й дають {pct} % тертя холодних за того самого тиску. Педаль тверда, але тиснути на неї треба сильніше.', { pct: num(FADE_STEP * Math.round((100 * (1 - fade)) / FADE_STEP)) });
+  return counted < EARLIER ? `${what} ${t('Водієві вже бракує сповільнення: він розраховує на {pct} % запланованого й гальмує раніше.', { pct: num(100 * counted) })}` : what;
 }
 
 /** The temperatures now, in a line of the disc's own card. */
@@ -89,7 +89,7 @@ export function heatScene(car: CarId, design: BrakeDesign | null): RouteTarget<'
 const columnHtml = (): string => `<div class="brake-head"><h3>${t('Гальма')}</h3><span data-brake="foot"></span></div>
     <div class="brake-wheels" role="img" data-brake="wheels">${WHEELS_SHOWN.map(([, key, name]) => `<span class="brake-wheel" title="${name()}"><i data-brake="${key}-hue"></i><b data-brake="${key}"></b></span>`).join('')}</div>
     <p class="brake-line" data-brake="fluid"></p>
-    <div class="brake-switches"><button class="btn brake-cold" type="button" aria-pressed="false" title="${t('Диски й колодки лишаються такими, як на старті, скільки б ви не гальмували: порівняйте з гарячими')}">${t('Холодні назавжди')}</button></div>`;
+    <div class="brake-switches"><button class="btn brake-cold" type="button" aria-pressed="false" title="${t('Диски й колодки лишаються такими, як на старті, скільки не гальмуй: порівняй із гарячими')}">${t('Завжди холодні')}</button></div>`;
 
 export class DriveBrakes {
   /** The column, for the mode's dash; hidden on a car whose brakes nobody has written down. */
@@ -138,7 +138,7 @@ export class DriveBrakes {
     this.card.set({ title: t('Гальма слабшають'), tone: 'warn' });
     this.cardBody = document.createElement('div');
     this.cardBody.className = 'brake-fade shared-ui';
-    this.cardBody.innerHTML = `<p class="drive-text" aria-live="polite"></p><a class="btn link" href="#/brakes">${t('Розібрати нагрів на сцені')}</a>`;
+    this.cardBody.innerHTML = `<p class="drive-text" aria-live="polite"></p><a class="btn link" href="#/brakes">${t('Роздивитися нагрів у його сцені')}</a>`;
     this.card.el.append(this.cardBody);
   }
 

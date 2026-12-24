@@ -34,10 +34,10 @@ export const surfaceName = (id: SurfaceId): string =>
 export const axleName = (end: AxleEnd): string => (end === 'front' ? t('передня вісь') : t('задня вісь'));
 
 /** Under a choice of tyres on a road that is not dry (roadShare). */
-export const roadByTyre = (): string => t('Мокра дорога, сніг і лід забирають у кожного типу шин своє: зимові тримають на снігу вдвічі більше за літні. Числа взято з тестів, а де їх немає, це оцінка. На гравії всі типи тримають однаково.');
+export const roadByTyre = (): string => t('Мокра дорога, сніг і лід забирають у кожного типу шин різну частку зчеплення: зимові тримають на снігу вдвічі краще за літні. Числа взято з тестів, а де їх немає, це наша оцінка. На гравії всі типи тримають однаково.');
 
 /** Under the choice of tyres: what they hold on a dry road, and that every other one asks for their type. */
 export function tyreNote(tyre: TyreId, surfaces: readonly SurfaceId[]): string {
-  const dry = t('на сухому μ {n}: стільки, за оцінкою сайту, такі шини тримають на гальмуванні', { n: num(TYRE_MU[tyre] * BRAKING_OVER_CORNERING[tyre], 2) });
+  const dry = t('на сухому μ {n}: стільки, за нашою оцінкою, такі шини тримають під час гальмування', { n: num(TYRE_MU[tyre] * BRAKING_OVER_CORNERING[tyre], 2) });
   return surfaces.some((s) => s !== 'dry') ? `${dry}. ${roadByTyre()}` : dry;
 }

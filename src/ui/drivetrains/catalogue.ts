@@ -91,7 +91,7 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
   },
   keep: ['g', 's', 't'],
   table: async () => ({
-    intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, поки авто рушає своїм приводом.'),
+    intro: t('Де стоїть двигун і які колеса він крутить, на справжніх авто. Межа — скільки тримають шини на сухій дорозі, коли авто рушає з власним приводом.'),
     more: [
       { href: addressOf({ section: 'drivetrains', page: 'compare', path: [], query: {} }), title: t('Порівняти: хто рушить першим') },
       // The axle's gears and the shafts to them are a page of the gearboxes, and a visitor looks for them here.
@@ -100,7 +100,7 @@ export const drivetrainCatalogue = (pages: readonly DriveLayoutPage[]): SectionC
     banner: {
       href: '#/drivetrains/designer',
       title: t('Сконструюй свій привід'),
-      text: t('Обери ведучі осі, муфти й самоблоки справжньому авто, а тоді подивись, як воно рушає на сухому, на снігу й на льоду.'),
+      text: t('Вибери ведучі осі, муфти й самоблоки для справжнього авто, а тоді подивися, як воно рушає на сухому, на снігу й на льоду.'),
     },
     cards: shownOf(pages).map((page) => {
       const race = raceOf(page.car);

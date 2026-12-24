@@ -41,13 +41,13 @@ function standardDisc(record: DrawnBrakes, at: Axle, d: DiscBrake): DiscBrake | 
 
 function discText(record: DrawnBrakes, at: Axle, d: DiscBrake): string {
   const standard = standardDisc(record, at, d);
-  const ribs = plural(d.vanes, { one: t('{n} ребро'), few: t('{n} ребра'), many: t('{n} ребер') }).replace('{n}', num(d.vanes));
+  const ribs = plural(d.vanes, { one: t('{n} лопатка'), few: t('{n} лопатки'), many: t('{n} лопаток') }).replace('{n}', num(d.vanes));
   return [
     t('Діаметр і товщина: {size}.', { size: discSize(record, at, d) }),
     d.vanes > 0
-      ? t('Диск вентильований: між двома стінками {ribs}, і колесо проганяє між ними повітря.', { ribs: estimate(ribs, isUnverified(record, `${at}.vanes`)) })
+      ? t('Диск вентильований: між двома щоками {ribs}, і колесо, обертаючись, проганяє між ними повітря.', { ribs: estimate(ribs, isUnverified(record, `${at}.vanes`)) })
       : t('Диск суцільний, без каналів усередині.'),
-    d.material === 'carbon-ceramic' ? t('Він із вуглекераміки, з отворами, на алюмінієвій маточині.') : '',
+    d.material === 'carbon-ceramic' ? t('Він із карбон-кераміки, з отворами, на алюмінієвій маточині.') : '',
     standard ? t('Кераміка на цьому авто — опція: стандартні диски чавунні, {size}.', { size: size(standard) }) : '',
     at === 'rear' && record.spec.parking.kind === 'drum-in-disc' && !isUnverified(record, 'parking.kind') ? t('У маточині диска схований барабан стоянкового гальма.') : '',
     t('Обертається разом із колесом: колодки стискають його, і тертя перетворює рух на тепло.'),
@@ -56,9 +56,9 @@ function discText(record: DrawnBrakes, at: Axle, d: DiscBrake): string {
 
 function calliperText(record: DrawnBrakes, at: Axle, d: DiscBrake): string {
   const n = pistons(pistonCount(d));
-  if (d.calliper.kind === 'fixed') return t('Нерухома скоба, {pistons}: порівну з обох боків диска. Вони тиснуть на обидві колодки одразу, а сама скоба прикручена до кулака й нікуди не їде.', { pistons: n });
+  if (d.calliper.kind === 'fixed') return t('Нерухома скоба, {pistons}: порівну з обох боків диска. Вони тиснуть на обидві колодки одразу, а сама скоба прикручена до кулака й не рухається.', { pistons: n });
   const bore = isUnverified(record, `${at}.calliper.pistonsM`) ? n : `${n} ${t('{d} мм', { d: mm(d.calliper.pistonsM[0]!) })}`;
-  return t('Плаваюча скоба, {pistons} з внутрішнього боку. Він притискає свою колодку, а корпус скоби їде напрямними назустріч і притягує до диска другу.', { pistons: bore });
+  return t('Плаваюча скоба, {pistons} з внутрішнього боку. Звідти притискається перша колодка, а корпус скоби зсувається напрямними назустріч і притягує до диска другу.', { pistons: bore });
 }
 
 const SHOES: Readonly<Record<DrumBrake['layout'], () => string>> = {
@@ -82,7 +82,7 @@ const drumPartsOf = (record: DrawnBrakes, at: Axle, d: DrumBrake): OwnBrake['par
   calliper: {
     name: t('Щит із колодками'),
     text: [
-      t('Нерухомий щит закриває барабан із боку авто. На ньому стоять колодки, їхня опора й робочий циліндр, {d} мм.', { d: mm(d.cylinderM) }),
+      t('Нерухомий щит закриває барабан із боку авто. На ньому закріплено колодки, їхню опору й робочий циліндр, {d} мм.', { d: mm(d.cylinderM) }),
       t('Схема колодок: {shoes}.', { shoes: SHOES[d.layout]() }),
       at === 'rear' && record.spec.parking.kind === 'cable-drum' ? t('Трос ручного гальма розводить ті самі колодки.') : '',
     ].filter(Boolean).join(' '),
@@ -91,7 +91,7 @@ const drumPartsOf = (record: DrawnBrakes, at: Axle, d: DrumBrake): OwnBrake['par
 
 const partsOf = (record: DrawnBrakes, at: Axle, d: DiscBrake): OwnBrake['parts'] => ({
   disc: { name: t('Гальмівний диск'), text: discText(record, at, d) } satisfies PartInfo,
-  calliper: { name: t('Супорт, або гальмівна скоба'), text: calliperText(record, at, d) } satisfies PartInfo,
+  calliper: { name: t('Гальмівна скоба, або супорт'), text: calliperText(record, at, d) } satisfies PartInfo,
 });
 
 /**

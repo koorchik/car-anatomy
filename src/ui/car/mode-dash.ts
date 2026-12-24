@@ -20,9 +20,9 @@ const rpm = (v: number): string => FORMAT.format(hundreds(v));
 
 /** Where the box shifts at the pedal of this moment, in words. NaN for a shift there is not. Pure, for the tests. */
 export function shiftWords(up: number, down: number): string {
-  if (!Number.isNaN(up) && !Number.isNaN(down)) return t('При такому газі: вище на {rpm}, нижче на {down} об/хв', { rpm: rpm(up), down: rpm(down) });
-  if (!Number.isNaN(up)) return t('При такому газі: вище на {rpm} об/хв', { rpm: rpm(up) });
-  return Number.isNaN(down) ? t('Риска на тахометрі покаже, де перемкне сама коробка') : t('При такому газі вищої передачі немає');
+  if (!Number.isNaN(up) && !Number.isNaN(down)) return t('На цьому газі: вища передача на {rpm}, нижча на {down} об/хв', { rpm: rpm(up), down: rpm(down) });
+  if (!Number.isNaN(up)) return t('На цьому газі: вища передача на {rpm} об/хв', { rpm: rpm(up) });
+  return Number.isNaN(down) ? t('Риска на тахометрі покаже, на яких обертах коробка перемкне сама') : t('На цьому газі вищої передачі немає');
 }
 
 export class ModeDash {

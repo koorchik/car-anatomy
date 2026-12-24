@@ -67,13 +67,13 @@ describe('the build beside the factory car in the panel', () => {
   it('gives both cars every figure, by the same models', () => {
     const rows = cells(buildArticleHtml(perf, factory));
     expect(rows).toHaveLength(6);
-    expect(rows[0]).toEqual(['51 к.с.', '200 к.с.']);
+    expect(rows[0]).toEqual(['51 к. с.', '200 к. с.']);
     for (const [mine, made] of rows) expect(mine).not.toBe(made);
   });
 
   it('waits for the factory car’s figures without holding back the build’s', () => {
     const rows = cells(buildArticleHtml(perf, null));
-    expect(rows[0]).toEqual(['51 к.с.', '…']);
+    expect(rows[0]).toEqual(['51 к. с.', '…']);
     expect(rows.every(([, made]) => made === '…')).toBe(true);
   });
 });

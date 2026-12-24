@@ -43,10 +43,10 @@ const WHEELS: ReadonlyArray<{ id: string; wheel: IcyWheel; label: () => string }
 ];
 
 const FACTS = [
-  ['pick', () => t('Підхопила, через')],
+  ['pick', () => t('Підхопила через')],
   ['slip', () => t('Найбільше ковзання, км/год')],
-  ['spun', () => t('Крутилося зайве')],
-  ['gain', () => t('Авто розігналося на, км/год')],
+  ['spun', () => t('Буксувало')],
+  ['gain', () => t('Приріст швидкості авто, км/год')],
 ] as const;
 
 const chipOf = (event: Event): string | null => (event.target as HTMLElement).closest<HTMLElement>('button[data-v]')?.dataset.v ?? null;
@@ -79,7 +79,7 @@ export class ElectricTimelineScene implements LayoutScene {
     return `${actionColumnHtml({ id: `${P}-action`, label: t('Старт'), primaryId: `${P}-go`, more: [{ id: `${P}-restart`, label: t('Спочатку') }], ...voiceColumn() })}
     <section class="dash-col dlm-told" tabindex="0">
       <div class="dlp-presets" id="${P}-wheels" role="group" aria-label="${t('Яке колесо їде на лід')}">${WHEELS.map((w) => `<button type="button" class="chip" data-v="${w.id}" aria-pressed="false">${w.label()}</button>`).join('')}</div>
-      <div class="dlp-presets dlm-who" id="${P}-who" role="group" aria-label="${t('Що несе момент в авто на сцені')}">${ACTUATORS.map((who) => `<button type="button" class="chip" data-v="${who}" aria-pressed="false"><i style="background:${ACTUATOR_CHART[who]}" aria-hidden="true"></i><span id="${P}-who-${who}"></span></button>`).join('')}</div>
+      <div class="dlp-presets dlm-who" id="${P}-who" role="group" aria-label="${t('Що передає момент в авто на сцені')}">${ACTUATORS.map((who) => `<button type="button" class="chip" data-v="${who}" aria-pressed="false"><i style="background:${ACTUATOR_CHART[who]}" aria-hidden="true"></i><span id="${P}-who-${who}"></span></button>`).join('')}</div>
       <p class="dla-result" id="${P}-result" role="status"></p>
     </section>
     <section class="dash-col dlm-chart">
@@ -87,7 +87,7 @@ export class ElectricTimelineScene implements LayoutScene {
       <canvas id="${P}-pick" role="img"></canvas>
     </section>
     <section class="dash-col dlm-chart">
-      <h4>${t('Обід на льоду швидший за дорогу на, км/год')}</h4>
+      <h4>${t('Наскільки обід на льоду швидший за дорогу, км/год')}</h4>
       <canvas id="${P}-slip" role="img"></canvas>
     </section>`;
   }
@@ -167,7 +167,7 @@ export class ElectricTimelineScene implements LayoutScene {
     return {
       modes: ['readable', 'real', 'slowdown'],
       slowdown: [0.1, 0.05, 0.02],
-      unavailable: { slow: t('Двигуна з обертами тут немає: авто сповільнює «Уповільнення»') },
+      unavailable: { slow: t('Тут немає двигуна, оберти якого можна притримати: авто сповільнює «Уповільнення»') },
     };
   }
 
@@ -264,7 +264,7 @@ export class ElectricTimelineScene implements LayoutScene {
     host.put(`${P}-pick-name`, wheel === 2 ? t('Момент на передніх колесах, Н·м') : t('Момент на задніх колесах, Н·м'));
     host.put(
       `${P}-note`,
-      `${t('«Підхопила» — друга вісь набрала 80 % того, що їй дає найшвидше з трьох авто. Педаль натиснуто на {n} %.', { n: pct(PULL) })} ${t('В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, {b} у дисків PTM (Porsche обіцяє для 911 Turbo 997 відповідь за 100 мс, і ми рахуємо це за 90 % моменту), {c} в електромагнітної муфти (оцінка). Це час, за який момент проходить 63 % шляху. Повільнішу ланку програма й веде повільніше, інакше момент розгойдався б. Решти того, чим муфта відрізняється від мотора, тут немає.', { a: ms(host.setup.electric!.lagS), b: ms(RIVAL_LAG_S.plates), c: ms(RIVAL_LAG_S.coupling) })} ${t('Різниця у швидкості невелика: головний виграш мотора в іншому, бо колесо, що крутиться набагато швидше за дорогу, майже не тримає авто збоку.')}`,
+      `${t('«Підхопила» — друга вісь набрала 80 % того, що їй дає найшвидше з трьох авто. Педаль натиснуто на {n} %.', { n: pct(PULL) })} ${t('В усіх трьох авто ті самі мотори й програма, різне лише запізнення моменту: {a} у мотора, {b} у дисків PTM (Porsche обіцяє для 911 Turbo 997 відповідь за 100 мс, і ми вважаємо, що за цей час набирається 90 % моменту), {c} в електромагнітної муфти (оцінка). Це час, за який момент проходить 63 % шляху. Повільнішу ланку програма й веде повільніше, інакше момент розгойдався б. Інших відмінностей муфти від мотора модель не враховує.', { a: ms(host.setup.electric!.lagS), b: ms(RIVAL_LAG_S.plates), c: ms(RIVAL_LAG_S.coupling) })} ${t('Різниця у швидкості невелика: головний виграш мотора в іншому, бо колесо, що крутиться набагато швидше за дорогу, майже не тримає авто збоку.')}`,
     );
     for (const id of [`${P}-pick`, `${P}-slip`]) host.el(id).setAttribute('aria-label', result);
   }

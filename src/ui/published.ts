@@ -10,5 +10,5 @@ const num = (v: number): string => v.toLocaleString(numberLocale, { maximumFract
 export function publishedText(p: PublishedFiguresLike): string {
   const figure = (value: number | null, unit: string, rpm: number | null): string =>
     value === null ? '' : rpm === null ? `${num(value)} ${unit}` : t('{value} {unit} при {rpm} об/хв', { value: num(value), unit, rpm: num(rpm) });
-  return [figure(p.powerHp, t('к.с.'), p.powerRpm), figure(p.torqueNm, t('Н·м'), p.torqueRpm)].filter(Boolean).join(', ');
+  return [figure(p.powerHp, t('к. с.'), p.powerRpm), figure(p.torqueNm, t('Н·м'), p.torqueRpm)].filter(Boolean).join(', ');
 }

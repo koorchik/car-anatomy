@@ -200,7 +200,7 @@ describe('the laps against the clock', () => {
     // On its first lap the rubber of a cold slick has not come near its working temperature, whoever wins.
     expect(hottestWheel(last(one!.runs[0]!)).tread).toBeLessThan(treadMarks('slick').from - 20);
     expect(semi!).toBeLessThan(winter!);
-    expect(one!.text.startsWith('У моделі знову слік')).toBe(slick! < semi!);
+    expect(one!.text.startsWith('У моделі знову попереду сліки')).toBe(slick! < semi!);
     expect(one!.text.startsWith('Перші напівсліки')).toBe(slick! > semi!);
 
     const from = aheadFrom(ten!.runs);
@@ -209,7 +209,7 @@ describe('the laps against the clock', () => {
     const gap = last(ten!.runs[1]!).trace.lapTime - last(ten!.runs[0]!).trace.lapTime;
     expect(gap).toBeGreaterThan(semi! - slick!);
     if (from === 1) expect(treadState('slick', hottestWheel(last(ten!.runs[0]!)).tread)).toBe('working');
-    expect(ten!.text).toContain(from === 1 ? 'від першого кола' : `від кола ${from}`);
+    expect(ten!.text).toContain(from === 1 ? 'від першого кола' : `із ${from}-го кола`);
     expect(hottestWheel(last(ten!.runs[0]!)).tread).toBeGreaterThan(hottestWheel(last(one!.runs[0]!)).tread + 20);
   }, RUNS_MS);
 

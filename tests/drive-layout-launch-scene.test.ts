@@ -140,7 +140,7 @@ describe('the steps on the GT4', () => {
     const never = (lane: number) => ({ ...runs, runs: runs.runs.map((r, i) => (i === lane ? { ...r, to100KmhS: null } : r)) });
     // The own drive never got there: no lane has a difference, but the others did arrive.
     const ownOut = gapsText(race, { ...never(0), deltaS: race.lanes.map(() => null) });
-    expect(ownOut).toContain('з повним приводом доходить, а свій');
+    expect(ownOut).toContain('з повним приводом доходить, а з власним приводом');
     expect(ownOut).not.toContain('не доходить');
     expect(gapsText(race, { ...never(1), deltaS: [Seconds(0), null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
   });
@@ -161,7 +161,7 @@ describe('the steps on the GT4', () => {
       if (surface === 'dry') expect(Math.abs(engaged)).toBeLessThan(0.5);
       else expect(engaged).toBeLessThan(-2);
       const { text } = launchSteps(LUAZ).find((s) => s.id === surface)!.words(race, runs);
-      expect(text).toContain('Перші 100 м проти свого приводу');
+      expect(text).toContain('Перші 100 м проти власного приводу');
       expect(text).toContain(`з повним приводом на ${num(-engaged, -engaged < 0.05 ? 2 : 1)} с швидше`);
       expect(text).not.toMatch(/сотні|NaN|undefined|\{/);
     }

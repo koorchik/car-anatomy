@@ -8,7 +8,7 @@ import type { KeyBinding } from '../../shell/section.ts';
 export const BRAKE_KEY_CONTEXTS = ['brakes'] as const;
 export const BRAKE_DESIGNER_KEY_CONTEXTS = ['brakes/designer'] as const;
 
-export function brakeKeys(actions: { press(on: boolean): void }, label = t('Гальмувати, доки тримаєте')): KeyBinding[] {
+export function brakeKeys(actions: { press(on: boolean): void }, label = t('Гальмувати, доки тримаєш')): KeyBinding[] {
   return [
     {
       codes: ['Space'],

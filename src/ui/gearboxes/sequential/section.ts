@@ -344,7 +344,7 @@ export class SequentialSection implements Section {
     this.refusedUntil = performance.now() + REFUSED_S * 1000;
     const el = this.el('gbq-refused');
     el.textContent = t('понад межу: {rpm} об/хв', { rpm: num(Math.round(rpm / 100) * 100) });
-    el.title = t('На {gear}-й двигун крутився б {rpm} об/хв, а його межа {limit}. Справжній барабан пустив би, але двигун такого не витримав би.', {
+    el.title = t('На {gear}-й двигун мав би {rpm} об/хв, а його межа — {limit}. Справжній барабан таке перемикання пропустив би, але двигун його не витримав би.', {
       gear,
       rpm: num(Math.round(rpm / 100) * 100),
       limit: num(this.bd.map.limitRpm),
@@ -542,7 +542,7 @@ export class SequentialSection implements Section {
     this.set('gbq-drum', t('{name}, поворот {deg}°', { name: c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name, deg: num(turn * 60) }));
     this.set('gbq-clutch', s.state[c.spec.clutch] === LOCKED ? t('тримає') : c.clamp <= 0 ? t('вичавлене') : t('ковзає, {rpm} об/хв', { rpm: num(Math.abs(s.slip[c.spec.clutch]!) * RPM_PER_RAD_S * c.spec.primary) }));
     const knock = load.knocks[load.knocks.length - 1];
-    this.set('gbq-knock', knock ? t('{gear}-а: Δω {rpm} об/хв, {j} Дж', { gear: knock.gear, rpm: num(knock.slip * RPM_PER_RAD_S), j: num(knock.energyJ, 2) }) : '—');
+    this.set('gbq-knock', knock ? t('Передача {gear}: Δω {rpm} об/хв, {j} Дж', { gear: knock.gear, rpm: num(knock.slip * RPM_PER_RAD_S), j: num(knock.energyJ, 2) }) : '—');
     this.set('gbq-shift', this.shiftNote || '—');
     if (this.demo) {
       const cap = demoCaption({ control: c, solver: s, rpm: sim.rpm, kmh, knock, shiftRpm: this.shiftRpm, recentKnock: knock !== undefined && load.time - knock.t < 0.4 });

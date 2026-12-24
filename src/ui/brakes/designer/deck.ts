@@ -271,7 +271,7 @@ export abstract class ReplayDeck<K extends DesignRunKind> implements Deck {
     host.el<HTMLButtonElement>(`${p}-go`).disabled = problem !== null || this.waiting;
     host.el<HTMLButtonElement>(`${p}-restart`).disabled = !this.record;
     host.el<HTMLInputElement>(`${p}-time`).disabled = !this.record;
-    if (!problem && !this.record) host.put(`${p}-idle`, t('Натисніть «{go}», і тут з’явиться графік.', { go: this.go() }));
+    if (!problem && !this.record) host.put(`${p}-idle`, t('Натисни «{go}», і тут з’явиться графік.', { go: this.go() }));
     if (!this.record) {
       this.writeNow(null);
       host.put(`${p}-clock`, '');
@@ -282,7 +282,7 @@ export abstract class ReplayDeck<K extends DesignRunKind> implements Deck {
   private writeAction(): void {
     const { action, record } = this;
     action.setLabel(this.waiting ? t('Рахую…') : this.playing ? t('Пауза') : this.go(), this.playing);
-    action.setStatus(this.waiting ? t('Рахую прогін.') : this.failed ? t('Прогін не вдався. Спробуйте ще раз.') : record && this.at >= this.end ? this.outcome(record, this.made) : '');
+    action.setStatus(this.waiting ? t('Рахую прогін.') : this.failed ? t('Прогін не вдався. Спробуй ще раз.') : record && this.at >= this.end ? this.outcome(record, this.made) : '');
   }
 
   /** The slider's thumb runs along the chart's own axis. */

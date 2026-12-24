@@ -85,11 +85,11 @@ interface LabStep {
 const phaseName = (p: SynchroPhase): string =>
   ({
     neutral: t('нейтраль'),
-    presync: t('переддотик'),
+    presync: t('передсинхронізація'),
     blocking: t('синхронізація'),
     unblock: t('розблокування'),
     flight: t('переліт'),
-    engage: t('включення'),
+    engage: t('увімкнення'),
     engaged: t('увімкнено'),
     crunch: t('хрускіт'),
   })[p];
@@ -195,7 +195,7 @@ export class SynchroLab {
       },
       {
         title: t('Конус вирівнює оберти'),
-        text: t('Конус ковзає, і тертя гальмує шестерню разом із первинним валом, зчепленням і проміжним валом: стрілка Δω коротшає. Стовпчики в картці — нерівність блокування. Момент конуса тримає кільце, момент фасок намагається його повернути. Обидва ростуть із силою однаково, тож поки перший більший, муфта стоїть.'),
+        text: t('Конус ковзає, і тертя гальмує шестерню разом із первинним валом, зчепленням і проміжним валом: стрілка Δω коротшає. Стовпчики в картці показують нерівність блокування. Момент конуса тримає кільце, момент фасок намагається його повернути. Обидва однаково зростають разом із силою, тож поки перший більший, муфта стоїть.'),
         from: (r) => at(r.starts.blocking, 0),
         // It holds on the moment the speeds have matched: the sleeve is home a couple of milliseconds later, which is
         // the next step's to show.
@@ -218,7 +218,7 @@ export class SynchroLab {
       },
       {
         title: t('Сильніше, гостріше, холодніше'),
-        text: t('Спробуйте самі. Сильніший поштовх лише прискорює синхронізацію: сила є в обох моментах нерівності й скорочується, тож раніше кільце не пустить. Гостріший дах фасок (100°) порушує нерівність: кільце відходить одразу, муфта проскакує по вінцю й хрустить, і тон падає разом із Δω. Униз синхронізація довша, ніж угору: опір оливи допомагає гальмувати вал і заважає його розганяти, а холодна олива посилює різницю.'),
+        text: t('Спробуй самі. Сильніший поштовх лише прискорює синхронізацію: сила є в обох моментах нерівності й скорочується, тож раніше кільце не пустить. Гостріший дах фасок (100°) порушує нерівність: кільце відходить одразу, муфта проскакує по вінцю й хрустить, і тон падає разом із Δω. Униз синхронізація довша, ніж угору: опір оливи допомагає гальмувати вал і заважає його розганяти, а холодна олива посилює різницю.'),
         from: () => 0,
         to: (r) => end(r),
         factor: 0.1,
@@ -492,7 +492,7 @@ function labHtml(): string {
       <button class="btn" id="gbx-lab-play" type="button">${t('Пауза')}</button>
       <input type="range" id="gbx-lab-time" min="0" max="1000" step="1" value="0" aria-label="${t('Час перемикання')}" />
     </div>
-    <p class="gbx-lab-quiet small" id="gbx-lab-quiet">${t('У сповільненні звуку немає: справжні шестерні так повільно не звучать.')}</p>
+    <p class="gbx-lab-quiet small" id="gbx-lab-quiet">${t('В уповільненому русі звуку немає: справжні шестерні так повільно не звучать.')}</p>
     <dl class="gbx-lab-figures">
       <div><dt>${t('Фаза')}</dt><dd id="gbx-lab-phase"></dd></div>
       <div><dt>${t('Δω на конусі')}</dt><dd id="gbx-lab-slip"></dd></div>
@@ -506,7 +506,7 @@ function labHtml(): string {
     <p class="gbx-lab-margin small" id="gbx-lab-margin"></p>
     <p class="small" id="gbx-lab-sync"></p>
     <p class="gbx-lab-crunch" id="gbx-lab-crunch" aria-live="polite"></p>
-    <p class="gbx-lab-bad small" id="gbx-lab-stick" hidden>${t('Кут конуса менший за кут тертя: кільце прилипне до конуса й після перемикання.')}</p>
+    <p class="gbx-lab-bad small" id="gbx-lab-stick" hidden>${t('Кут конуса менший за кут тертя: кільце не відлипне від конуса й після перемикання.')}</p>
     <details class="gbx-lab-settings" id="gbx-lab-settings">
       <summary>${t('Параметри')}</summary>
       <div class="segmented gbx-lab-dir" id="gbx-lab-dir" role="group" aria-label="${t('Напрям перемикання')}">
@@ -520,7 +520,7 @@ function labHtml(): string {
       <label class="gbx-lab-range"><span>${t('Кут конуса')} <b id="gbx-lab-cone-v"></b></span>
         <input type="range" id="gbx-lab-cone" min="4" max="10" step="0.5" value="${d.cone}" /></label>
       <label class="check"><input type="checkbox" id="gbx-lab-cold" /> ${t('Холодна олива')}</label>
-      <p class="small">${t('2→3 на {rpm} об/хв цієї коробки, униз — на тій самій швидкості авто. Кільце: один латунний конус 35 × 8 мм, тертя 0,09.', { rpm: num(LAB_RPM) })}</p>
+      <p class="small">${t('У цій коробці 2→3 вмикають на {rpm} об/хв, а вниз перемикають на тій самій швидкості авто. Кільце: один латунний конус 35 × 8 мм, тертя 0,09.', { rpm: num(LAB_RPM) })}</p>
     </details>`;
 }
 

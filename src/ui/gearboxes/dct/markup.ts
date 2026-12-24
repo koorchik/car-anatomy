@@ -25,7 +25,7 @@ export const statusHtml = (): string => `${shiftLabHtml()}`;
 export const panelHtml = (): string => `<div class="panel-scroll gbx-article" id="gbd-article" data-panel-tab="about" tabindex="0"></div>`;
 
 // 'Performance': which shift plays, its chart and its figures.
-export const resultsHtml = (): string => `<p class="gbx-mode-note">${t('перемикання пораховано моделлю наперед, сторінка його програє')}</p>
+export const resultsHtml = (): string => `<p class="gbx-mode-note">${t('модель порахувала перемикання наперед, сторінка його відтворює')}</p>
   <div class="panel-scroll gbd-results" id="gbd-results" tabindex="0">
     <div class="gbc-modes gbd-scenes" role="group" aria-label="${t('Що показати')}" id="gbd-scenes">
       ${SCENES.map((s) => `<button type="button" data-scene="${s}" aria-pressed="false">${sceneLabel(s)}</button>`).join('')}

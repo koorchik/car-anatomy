@@ -17,7 +17,7 @@ const STROBES = 14;
 const r1 = (v: number): string => String(Math.round(v * 10) / 10);
 const line = (way: readonly PathPoint[], s: PlanScale): string => way.map(([x, y], i) => `${i ? 'L' : 'M'}${r1(s.x(x))} ${r1(s.y(y))}`).join('');
 
-export const splitChartHtml = (): string => `<section class="dash-col brk-sp-plan-col"><svg class="brk-chart brk-sp-plan" id="brk-sp-plan" viewBox="0 0 ${PLAN.w} ${PLAN.h}" role="img" aria-label="${esc(t('Шлях авто згори проти прямої, поруч із другим заїздом'))}">
+export const splitChartHtml = (): string => `<section class="dash-col brk-sp-plan-col"><svg class="brk-chart brk-sp-plan" id="brk-sp-plan" viewBox="0 0 ${PLAN.w} ${PLAN.h}" role="img" aria-label="${esc(t('Шлях авто згори порівняно з прямою, поруч із другим заїздом'))}">
       <g id="brk-sp-plan-road"></g>
       <g class="brk-sp-other"><path class="brk-sp-way" id="brk-sp-plan-other"/><g id="brk-sp-plan-other-was"></g><path class="brk-sp-car" id="brk-sp-plan-other-car"/><text class="brk-c-name" id="brk-sp-plan-other-a">A</text></g>
       <g class="brk-sp-now"><path class="brk-sp-way ahead" id="brk-sp-plan-ahead"/><path class="brk-sp-way" id="brk-sp-plan-now" pathLength="1"/><g id="brk-sp-plan-now-was"></g><path class="brk-sp-car" id="brk-sp-plan-now-car"/></g>
@@ -98,4 +98,4 @@ export function strobes(way: readonly PathPoint[]): PathPoint[] {
   return out;
 }
 
-const sideText = (tyre: TyreId, id: SurfaceId): string => t('{road}: тримає {n} %', { road: surfaceName(id), n: num(100 * roadShare(tyre, id)) });
+const sideText = (tyre: TyreId, id: SurfaceId): string => t('{road}: зчеплення {n} %', { road: surfaceName(id), n: num(100 * roadShare(tyre, id)) });

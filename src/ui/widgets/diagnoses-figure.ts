@@ -20,5 +20,5 @@ export function diagnosesFigure(diagnoses: ReadonlyArray<{ severity: Severity }>
     const count = diagnoses.filter((d) => d.severity === severity).length;
     if (count) return { label: `${label()}:`, value: String(count), tone, opens };
   }
-  return { label: `${t('Діагнози')}:`, value: t('чисто'), tone: 'ok', opens };
+  return { label: `${t('Діагнози')}:`, value: t('немає'), tone: 'ok', opens };
 }

@@ -20,7 +20,7 @@ const SHORT: Readonly<Partial<Record<BrakePageId, () => string>>> = {
   fixed: () => t('Нерухома'),
   floating: () => t('Плаваюча'),
   drum: () => t('Барабанні'),
-  blended: () => t('За проводом'),
+  blended: () => t('По дроту'),
 };
 
 const ITEMS: readonly CatalogueItem[] = BRAKE_PAGES.filter((p) => brakesOpen(p.id)).map((p) => ({ id: p.id, href: brakesHref(p.id), title: p.title, short: SHORT[p.id], group: () => '', variants: [] }));
@@ -65,11 +65,11 @@ export const BRAKE_CATALOGUE: SectionCatalogue = {
   types: ({ n, of }) => t('Тип {n} з {of}', { n, of }),
   keep: ['s', 'g', 't'],
   table: async () => ({
-    intro: t('Чим гальмо притискає колодки, кожне на справжньому авто. Числа — розрахунок моделі, а не дані виробників.'),
+    intro: t('Як гальма притискають колодки: кожен вид показано на справжньому авто. Числа — розрахунок моделі, а не дані виробників.'),
     banner: {
       href: '#/brakes/designer',
       title: t('Сконструюй свої гальма'),
-      text: t('Обери диски, поршні й головний циліндр справжньому авто, а тоді зупини його й порівняй із заводськими.'),
+      text: t('Вибери диски, поршні й головний циліндр для справжнього авто, а тоді зупини його й порівняй із заводськими гальмами.'),
     },
     cards: BRAKE_PAGES.map((page) => {
       const car = carBodyById(page.car)!;

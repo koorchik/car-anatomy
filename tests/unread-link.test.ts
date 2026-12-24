@@ -23,7 +23,7 @@ describe('a link a designer cannot follow', () => {
   it('says that a code is cut short', () => {
     const { link, card } = page();
     link.opened(['eyJicm9rZW4'], false);
-    expect(card).toMatchObject({ on: true, content: { title: 'Посилання не читається' } });
+    expect(card).toMatchObject({ on: true, content: { title: 'Не вдалося прочитати посилання' } });
   });
 
   it('says nothing of the designer’s own page and of a link it reads, and takes the last word back', () => {

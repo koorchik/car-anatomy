@@ -131,7 +131,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
   const start = { caught: -1, engine: 0, mg1: 0, time: 0 };
   const startStep: SplitDemoStep = {
     title: t('Пуск двигуна мотором MG1'),
-    text: t('Авто котиться на електриці, і педаль натискаємо сильніше: водій просить більше, ніж має давати сам MG2, і керування запускає двигун. Стартера немає. MG1 упирається в коронну, яку тримає авто, крутить водило й розганяє колінвал до холостих обертів, і лише тоді подається паливо.'),
+    text: t('Авто їде на електриці, і педаль натискаємо сильніше: водій просить більше, ніж має давати сам MG2, і керування запускає двигун. Стартера немає. MG1 упирається в коронну, яку тримає авто, крутить водило й розганяє колінвал до холостих обертів, і лише тоді подається паливо.'),
     frame: scripted([
       ...standStill(),
       (v, c) => {
@@ -156,7 +156,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
     ]),
     result: () =>
       start.caught >= 0
-        ? t('Двигун завівся через {s} с після натискання, без стартера. Тепер він на {engine} об/хв, а MG1 тримає його реакцію й крутиться {dir} на {mg1} об/хв.', {
+        ? t('Двигун завівся через {s} с після натискання, без стартера. Тепер він крутиться на {engine} об/хв, а MG1 тримає його реакцію: {mg1} об/хв, {dir}.', {
             s: num(start.caught, 1),
             engine: num(start.engine),
             dir: dir(start.mg1),
@@ -171,7 +171,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
   const target = 90;
   const cruise = { kmh: 0, engine: 0, ring: 0, mg1: 0, held: 0 };
   const cruiseStep: SplitDemoStep = {
-    title: t('Круїз'),
+    title: t('Рівномірна їзда'),
     text: t('Вище {kmh} км/год двигун працює завжди. Щоб їхати рівно, треба небагато потужності, тож двигун крутиться повільно, а коронна швидко: пряма номограми лягає майже горизонтально, і MG1 стоїть біля нуля або крутиться назад.', { kmh: num(f.evMaxKmh) }),
     frame: scripted([
       (v, c) => {
@@ -211,7 +211,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
   const cross = { kmh: Number.NaN, engine: HOLD_RPM, last: Number.NaN, lastKmh: 0, lastEngine: HOLD_RPM, mg1: 0 };
   const crossStep: SplitDemoStep = {
     title: t('MG1 змінює напрям'),
-    text: t('Тепер двигун тримаємо на {hold} об/хв і рушаємо з місця. Пряма номограми повертається навколо точки двигуна: що швидше коронна, то нижче MG1. Коли коронна крутиться в (30 + 78)/78 раза швидше за двигун, тобто на {ring} об/хв, MG1 стоїть: це {kmh} км/год. Далі він крутиться назад і вже не дає струм, а бере його.', {
+    text: t('Тепер двигун тримаємо на {hold} об/хв і рушаємо з місця. Пряма номограми повертається навколо точки двигуна: що швидше коронна, то нижче MG1. Коли коронна крутиться в (30 + 78)/78 раза швидше за двигун, тобто на {ring} об/хв, MG1 стоїть: це {kmh} км/год. Далі він крутиться назад і вже не дає струму, а бере його.', {
       hold: num(HOLD_RPM),
       ring: num(ringStill),
       kmh: num(calcKmh, 1),
@@ -245,7 +245,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
     result: () =>
       Number.isNaN(cross.kmh)
         ? ''
-        : t('MG1 зупинився й пішов назад на {kmh} км/год; за зубцями — {calc} км/год. Різниця — ковзання шин, які тягнуть.', {
+        : t('На {kmh} км/год MG1 зупинився й почав крутитися назад; за розрахунком із зубців це мало статися на {calc} км/год. Різниця — ковзання шин ведучих коліс.', {
             kmh: num(cross.kmh, 1),
             calc: num(mg1StillKmh(f.kin, CrankRpm(cross.engine), Metres(f.radiusM)), 1),
           }),

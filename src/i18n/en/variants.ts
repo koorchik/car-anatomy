@@ -92,7 +92,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'b2/panhard-tigre': {
     name: 'Panhard PL 17 Tigre 848 cc',
-    note: 'A short-stroke two-cylinder with roller bearings on the crankshaft and torsion-bar valve springs. In 1962 Motor Sport wrote that it barely pulls below 3000 rpm, so it was kept at 4000-6000 rpm. That is the same rpm as the 2CV, but with almost twice the power.',
+    note: 'A short-stroke two-cylinder with roller bearings on the crankshaft and torsion-bar valve springs. In 1962 Motor Sport wrote that it barely pulls below 3000 rpm, so it was kept at 4000–6000 rpm. That is the same rpm as the 2CV, but with almost twice the power.',
     cars: ['Panhard PL 17 Tigre'],
     years: '1959-1965',
   },
@@ -123,7 +123,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v2/ktm-1290-super-duke-r': {
     name: 'KTM 1290 Super Duke R LC8',
-    note: "The 75° bank angle sits between the Ducati and the Harley, with firing intervals of 285° and 435°. The stroke is longer than the Ducati's, so peak torque arrives earlier and the sound is heavier at mid rpm. The real compression ratio is 13.5:1, but the knock model does not accept it, so here it is lowered to 13.25:1.",
+    note: 'The 75° bank angle sits between the Ducati and the Harley, with firing intervals of 285° and 435°. The stroke is longer than the Ducati’s, so peak torque arrives earlier and the sound is heavier at mid rpm. The real compression ratio is 13.5:1, but the knock model does not accept it, so here it is lowered to 13.25:1.',
     cars: ['KTM 1290 Super Duke R'],
     years: '2020-2023',
   },
@@ -187,7 +187,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   'i4/prius-2zr-fxe': {
     name: 'Toyota Prius 1.8 (XW30)',
     note:
-      'The same block as the Corolla 1.8, built for a hybrid: a 13 : 1 compression ratio and a late-closing intake, so the piston pushes part of the charge back out and the engine compresses less than it expands. This is the Atkinson cycle: 99 hp at 5200 rpm versus 133 for the 2ZR-FE, but a higher efficiency. ' +
+      'The same block as the Corolla 1.8, built for a hybrid: a 13:1 compression ratio and a late-closing intake, so the piston pushes part of the charge back out and the engine compresses less than it expands. This is the Atkinson cycle: 99 hp at 5200 rpm versus 133 for the 2ZR-FE, but a higher efficiency. ' +
       'There is no starter, and the water pump is electric, with no belt. The generator starts and stops the engine and also sets its speed, so the revs are not tied to road speed. At 5200 rpm that is about 173 firing events per second. ' +
       'The model underestimates how much charge the late closing pushes back at high revs, and without being tied to Toyota’s figures it gives about 115 hp.',
     cars: ['Toyota Prius XW30'],
@@ -220,19 +220,19 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i4/audi-20-tfsi-155': {
     name: 'Audi Q5 2.0 TFSI (2008)',
-    note: 'It stands lengthwise in the car: 1984 cc with a long 92.8 mm stroke. The turbocharger holds 350 N·m flat from 1500 to 4200 rpm. The exhaust valves have two cam profiles: at low engine speeds the low one keeps one cylinder’s exhaust from disturbing its neighbor, so the turbine spools up earlier. Two balance shafts cancel the second-order forces, while this page shows the engine without them. The figures come from Audi’s 2008 press release as posted on a third-party site. It gives no speed for peak power: 4300 rpm (a plateau up to 6000) comes from this car’s own manual.',
+    note: 'It is mounted lengthwise in the car: 1984 cc with a long 92.8 mm stroke. The turbocharger holds 350 N·m flat from 1500 to 4200 rpm. The exhaust valves have two cam profiles: at low engine speeds the lower one keeps one cylinder’s exhaust from disturbing its neighbor, so the turbine spools up earlier. Two balance shafts cancel the second-order forces, while this page shows the engine without them. The figures come from Audi’s 2008 press release as posted on a third-party site. It gives no speed for peak power: 4300 rpm (a plateau up to 6000) comes from this car’s own manual.',
     cars: ['Audi Q5 (8R)'],
     years: '2008-2012',
   },
   'i4/audi-20-tfsi-195': {
     name: 'Audi Q5 45 TFSI',
-    note: 'The bore, stroke and compression ratio are those of the 2008 Q5, but there is 54 hp more: 265 hp from 5250 to 6500 rpm and 370 N·m from 1600 to 4500 rpm. Both camshafts, intake and exhaust, have variable timing. The engine stands lengthwise in the car. The Porsche Macan has the same dimensions and power, only its torque is higher. Audi’s data sheet also lists a 12 V mild hybrid system, which the model leaves out.',
+    note: 'The bore, stroke and compression ratio are those of the 2008 Q5, but there is 54 hp more: 265 hp from 5250 to 6500 rpm and 370 N·m from 1600 to 4500 rpm. Both camshafts, intake and exhaust, have variable timing. The engine is mounted lengthwise in the car. The Porsche Macan has the same dimensions and power, only its torque is higher. Audi’s data sheet also lists a 12 V mild hybrid system, which the model leaves out.',
     cars: ['Audi Q5 45 TFSI (FY)'],
     years: '2020-2024',
   },
   'i4/porsche-macan-20': {
     name: 'Porsche Macan 2.0',
-    note: 'The dimensions, compression ratio and 265 hp are the same as in the Q5 45 TFSI, but there is 30 N·m more torque: 400 N·m from 1800 to 4500 rpm. The turbocharger is larger than in the previous Macan. Power holds from 5000 to 6500 rpm, with a 6800 rpm limit. VarioCam varies the timing of both camshafts, and the lift of the exhaust valves as well. The engine stands lengthwise in the car. The sports exhaust is only an option, so this one has the ordinary road exhaust.',
+    note: 'The dimensions, compression ratio and 265 hp are the same as in the Q5 45 TFSI, but there is 30 N·m more torque: 400 N·m from 1800 to 4500 rpm. The turbocharger is larger than in the previous Macan. Power holds from 5000 to 6500 rpm, with a 6800 rpm limit. VarioCam varies the timing of both camshafts, and the lift of the exhaust valves as well. The engine is mounted lengthwise in the car. The sports exhaust is only an option, so this one has the ordinary road exhaust.',
     cars: ['Porsche Macan (95B)'],
     years: '2021-2024',
   },
@@ -412,7 +412,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'i6d/toyota-1hd-fte': {
     name: 'Toyota Land Cruiser 100 (1HD-FTE)',
-    note: 'Midway between the Cummins and passenger-car diesels: 4.2 L and four valves per cylinder driven from one camshaft through bridges. The 4200 rpm rev limit and 170 firing events per second at peak power give a low tone, but not a clattering one. The 1-4-2-6-3-5 firing order mirrors the 1-5-3-6-2-4 usual for straight-sixes, and the crankpins are mirrored the same way.',
+    note: 'Midway between the Cummins and passenger-car diesels: 4.2 L and four valves per cylinder driven from one camshaft through bridges. The 4200 rpm rev limit and 170 firing events per second at peak power give a low tone, but without the clatter. The 1-4-2-6-3-5 firing order mirrors the 1-5-3-6-2-4 usual for straight-sixes, and the crankpins are mirrored the same way.',
     cars: ['Toyota Land Cruiser 100', 'Toyota Land Cruiser 70'],
     years: '1998-2007',
   },
@@ -431,7 +431,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v6-60/camry-2gr-fe': {
     name: 'Toyota Camry V6 2GR-FE',
-    note: 'Nearly the same displacement and even firing events as the base engine, but it is built for 87-octane gasoline and a quiet sedan cabin. The firing rhythm is the same, and the exhaust muffling removes most of the sharpness.',
+    note: 'Nearly the same displacement and even firing events as the base engine, but it is built for American 87-octane gasoline and a quiet sedan cabin. The firing rhythm is the same, and the exhaust muffling removes most of the sharpness.',
     cars: ['Toyota Camry XV40', 'Toyota Camry XV50'],
     years: '2006-2017',
   },
@@ -457,7 +457,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v6-90/buick-special-198': {
     name: 'Buick Special 198 Fireball',
-    note: "The smallest engine on this page and the first V6 in an American production car. The firing intervals are the same 90° and 150° as the base engine, so the uneven rhythm remains, and the smaller displacement weakens each individual beat. Power is quoted gross, the standard of the time, so a direct comparison with the base engine's net figure overstates the difference.",
+    note: 'The smallest engine on this page and the first V6 in an American production car. The firing intervals are the same 90° and 150° as the base engine, so the uneven rhythm remains, and the smaller displacement weakens each individual beat. Power is quoted gross, the standard of the time, so a direct comparison with the base engine’s net figure overstates the difference.',
     cars: ['Buick Special', 'Buick Skylark'],
     years: '1962-1963',
   },
@@ -469,7 +469,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'v6-90/maserati-merak-c114': {
     name: 'Maserati Merak C114',
-    note: 'The only engine on this page with two overhead camshafts per bank and a short 75 mm stroke: 3 L, with power at 6000 rpm instead of 4000-4600 in the American V6s. The 90° bank angle is inherited from the Maserati V8, so the uneven rhythm is the same, only the beats come faster at higher rpm.',
+    note: 'The only engine on this page with two overhead camshafts per bank and a short 75 mm stroke: 3 L, with power at 6000 rpm instead of 4000–4600 in the American V6s. The 90° bank angle is inherited from the Maserati V8, so the uneven rhythm is the same, only the beats come faster at higher rpm.',
     cars: ['Maserati Merak'],
     years: '1972-1983',
   },
@@ -506,7 +506,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'vr6/porsche-cayenne-3-2': {
     name: 'Porsche Cayenne 3.2 VR6',
-    note: "Nearly the same engine as the VW, but with Porsche's own intake manifold and tuning for a heavy SUV, with a power peak at 6000 rpm. In the cabin it sounds quieter than the Golf R32 because the muffling is tuned for comfort.",
+    note: 'Nearly the same engine as the VW, but with Porsche’s own intake manifold and tuning for a heavy SUV, with a power peak at 6000 rpm. In the cabin it sounds quieter than the Golf R32 because the muffling is tuned for comfort.',
     cars: ['Porsche Cayenne (955)'],
     years: '2004-2007',
   },
@@ -736,7 +736,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'f12/ferrari-512bb': {
     name: 'Ferrari BB 512 4.9 F102B',
-    note: "The same bore, stroke, and 180° layout with shared crankpins as the Testarossa, but two valves per cylinder and carburetors. It makes less power: Ferrari's own site gives 360 hp at 6800 rpm, while the owner's manual, according to secondary sources, gives 340. The even 60° between firing events gives the same continuous tone.",
+    note: 'The same bore, stroke, and 180° layout with shared crankpins as the Testarossa, but two valves per cylinder and carburetors. It makes less power: Ferrari’s own site gives 360 hp at 6800 rpm, while the owner’s manual, according to secondary sources, gives 340. The even 60° between firing events gives the same continuous tone.',
     cars: ['Ferrari 512 BB'],
     years: '1976-1981',
   },
@@ -780,7 +780,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'w12/a8-phaeton-6-0-450': {
     name: 'Audi A8 D3 / VW Phaeton 6.0 W12 450 hp',
-    note: 'A naturally aspirated 6.0 L retuned to 450 hp. The figures are for the Audi. The Phaeton BRN makes the same power with 560 N·m at 2750-5000 rpm, so the sound is the same in character and quiet.',
+    note: 'A naturally aspirated 6.0 L retuned to 450 hp. The figures are for the Audi. The Phaeton BRN makes the same power with 560 N·m at 2750–5000 rpm, so the sound is the same in character and quiet.',
     cars: ['Audi A8 W12 (D3)', 'Volkswagen Phaeton W12 (BRN, from 2005)'],
     years: '2003-2010',
   },
@@ -811,7 +811,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'w16/chiron': {
     name: 'Bugatti Chiron / Divo 8.0 W16',
-    note: 'Larger turbochargers than the Veyron and 32 injectors give 1500 hp, with 1600 N·m at 2000-6000 rpm. The larger turbochargers take more exhaust energy, so you hear even less of the beat.',
+    note: 'Larger turbochargers than the Veyron and 32 injectors give 1500 hp, with 1600 N·m at 2000–6000 rpm. The larger turbochargers take more exhaust energy, so you hear even less of the beat.',
     cars: ['Bugatti Chiron', 'Bugatti Chiron Sport', 'Bugatti Chiron Pur Sport', 'Bugatti Divo'],
     years: '2016-2022',
   },
@@ -861,7 +861,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'r4/mazda-767-13j': {
     name: 'Mazda 767 13J-M four-rotor',
-    note: "Mazda's first four-rotor race engine, with the same 654 cc per rotor. The peak is lower than the R26B, 550 hp at 8500 rpm, so the tone is similar but lacks the R26B's top end.",
+    note: 'Mazda’s first four-rotor race engine, with the same 654 cc per rotor. The peak is lower than the R26B, 550 hp at 8500 rpm, so the tone is similar but lacks the R26B’s top end.',
     cars: ['Mazda 767'],
     years: '1988',
   },

@@ -27,7 +27,7 @@ export function partUi(stage: Stage, { canvas, tip, card, callout }: PartElement
 
   {
     const touch = window.matchMedia('(hover: none)').matches;
-    callout.textContent = touch ? t('Торкнись будь-якої деталі, щоб дізнатися, що це') : t('Наведи на деталь, щоб побачити назву, клацни, щоб дізнатись більше');
+    callout.textContent = touch ? t('Торкнись будь-якої деталі, щоб дізнатися, що це') : t('Наведи на деталь, щоб побачити назву, клацни, щоб дізнатися більше');
     let learned = false;
     try {
       learned = localStorage.getItem(PARTS_LEARNED_KEY) === '1';
@@ -70,7 +70,7 @@ export function partUi(stage: Stage, { canvas, tip, card, callout }: PartElement
         tip.hidden = true;
         return;
       }
-      tip.innerHTML = `<strong>${picked.info.name}</strong><span>${t('клацни, щоб дізнатись більше')}</span>`;
+      tip.innerHTML = `<strong>${picked.info.name}</strong><span>${t('клацни, щоб дізнатися більше')}</span>`;
       tip.hidden = false;
       const width = tip.offsetWidth;
       tip.style.left = `${Math.min(event.clientX + 14, window.innerWidth - width - 8)}px`;

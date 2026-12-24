@@ -35,7 +35,7 @@ const differentialHref = (): string => addressOf({ section: 'gearboxes', page: '
 
 const electricLinks = (): PageLink[] => [
   ...(pageShown('gearboxes', 'power-split') ? [{ id: 'motors', href: addressOf({ section: 'gearboxes', page: 'catalogue', path: ['power-split'], query: {} }), text: t('Два електромотори поруч із двигуном: коробка гібрида') } as const] : []),
-  ...(pageShown('gearboxes', 'differential') ? [{ id: 'differential', href: differentialHref(), text: t('Як працює диференціал і самоблок') } as const] : []),
+  ...(pageShown('gearboxes', 'differential') ? [{ id: 'differential', href: differentialHref(), text: t('Як працюють диференціал і самоблок') } as const] : []),
 ];
 
 function gearedLinks({ car, gearbox }: DrivelineRecords): PageLink[] {
@@ -48,7 +48,7 @@ function gearedLinks({ car, gearbox }: DrivelineRecords): PageLink[] {
   if (pageShown('gearboxes', box[0]!)) links.push({ id: 'gearbox', href: addressOf({ section: 'gearboxes', page: 'catalogue', path: box, query: {} }), text: t('Коробка: {name}', { name: gearbox.name }) });
   if (pageShown('gearboxes', 'differential')) {
     const own = car.id === DIFFERENTIAL_PAGE_CAR;
-    links.push({ id: 'differential', href: differentialHref(), text: own ? t('Цей самий міст і кардан: як працює диференціал') : t('Як працює диференціал і самоблок'), ...(own ? { also: PROPSHAFT } : {}) });
+    links.push({ id: 'differential', href: differentialHref(), text: own ? t('Цей самий міст і кардан: як працює диференціал') : t('Як працюють диференціал і самоблок'), ...(own ? { also: PROPSHAFT } : {}) });
   }
   if (car.packaging && pageShown('car', car.id)) links.push({ id: 'overview', href: addressOf({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('Усе авто: {name}', { name: car.name }) });
   return links;

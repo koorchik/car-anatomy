@@ -68,7 +68,7 @@ export const HOW_STEPS: readonly HowStep[] = [
     motion: 'turning',
     others: [
       { label: () => t('дизель, де іскри немає'), href: '#/engines/i4d' },
-      { label: () => t('полум\'я зблизька'), href: '#/cylinder' },
+      { label: () => t('полум’я зблизька'), href: '#/cylinder' },
     ],
   },
   {
@@ -172,7 +172,7 @@ export const HOW_STEPS: readonly HowStep[] = [
     from: [0.3, 0.26, 1],
     motion: 'rest',
     others: [
-      { label: () => t('п\'ять важелів на колесо'), href: '#/suspensions/multilink' },
+      { label: () => t('п’ять важелів на колесо'), href: '#/suspensions/multilink' },
       { label: () => t('колеса на одній балці'), href: '#/suspensions/twist-beam' },
       { label: () => t('склади свою'), href: '#/suspensions/designer' },
     ],
@@ -180,7 +180,7 @@ export const HOW_STEPS: readonly HowStep[] = [
   {
     id: 'brakes',
     title: HOW_STEP_TITLES.brakes,
-    text: () => t('Педаль притискає колодки до диска, що крутиться разом із колесом, і рух стає теплом. Зупинка зі 100 км/год могла б закип\'ятити півтора літра води. А тримає авто зрештою шина: на снігу зупинка втричі довша.'),
+    text: () => t('Педаль притискає колодки до диска, що крутиться разом із колесом, і рух стає теплом. Зупинка зі 100 км/год могла б закип’ятити півтора літра води. А тримає авто зрештою шина: на снігу зупинка втричі довша.'),
     try: () => t('натискай сильніше, доки колесо не перестане крутитися.'),
     live: true,
     system: 'brakes',

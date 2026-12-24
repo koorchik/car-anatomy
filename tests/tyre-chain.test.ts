@@ -54,8 +54,8 @@ describe('the chain of a change', () => {
 
   const controls: Record<string, { from?: Partial<TyreSet>; set?: Partial<TyreSet>; road?: Partial<TyreRoad> }> = {
     type: { set: { type: 'winter' } },
-    'front width': { set: { sizes: wider(20, 0) } },
-    'rear width': { set: { sizes: wider(0, -20) } },
+    'width, front': { set: { sizes: wider(20, 0) } },
+    'width, rear': { set: { sizes: wider(0, -20) } },
     // 315/30 to 315/25 on the driven axle.
     profile: { from: { sizes: wider(0, 20) }, set: { sizes: [FACTORY[0], sizeAt(FACTORY[1], Millimetres(20), -1)] } },
     pressure: { set: { pressure: BarGauge(2) } },

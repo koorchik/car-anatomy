@@ -95,7 +95,7 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
             ${WHEEL_IDS.map((w) => `<button type="button" data-v="${w}" aria-pressed="false">${wheelLabel(w)}</button>`).join('')}
           </div>
         </div>
-        <button type="button" class="btn" id="susp-punch">${t('Пробити: бордюр 120 мм на 40 км/год')}</button>
+        <button type="button" class="btn" id="susp-punch">${t('Пробити підвіску: бордюр 120 мм, 40 км/год')}</button>
         <p class="susp-caption" id="susp-caption"></p>
       </section>
       <section class="susp-only-travel">
@@ -108,7 +108,7 @@ export const panelHtml = (): string => `<div class="panel-scroll susp-panel" id=
           ${row('susp-r-spring-len', t('Довжина пружини'))}
           ${row('susp-r-spring', t('Зусилля пружини'))}
         </dl>
-        <p class="susp-note">${t('Хід рахується від проєктної висоти кузова, плюс — колесо вгору. Розвал від’ємний, коли верх колеса нахилений до кузова; сходження додатне, коли перед колеса повернутий до середини авто.')}</p>
+        <p class="susp-note">${t('Хід відлічуємо від проєктної висоти кузова, плюс — колесо вгору. Розвал від’ємний, коли верх колеса нахилений до кузова; сходження додатне, коли передній край колеса повернутий до середини авто.')}</p>
         ${place('travel', 'settings')}
       </section>
       ${place('beam', 'settings')}

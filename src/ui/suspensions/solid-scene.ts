@@ -121,7 +121,7 @@ export const solidDashHtml = (): string => `<footer class="susp-dash susp-solid-
       <span class="susp-solid-bind-short" id="susp-solid-bind-short" hidden></span>
       <section class="susp-dash-chart">
         <div class="susp-strip-legend" id="susp-solid-legend"></div>
-        <canvas id="susp-solid-chart" role="img" aria-label="${t('Розвал зовнішнього колеса до дороги залежно від крену кузова: на мосту й на незалежній підвісці того самого авто')}"></canvas>
+        <canvas id="susp-solid-chart" role="img" aria-label="${t('Розвал зовнішнього колеса відносно дороги залежно від крену кузова: на мосту й на незалежній підвісці того самого авто')}"></canvas>
       </section>
       <section class="susp-dash-numbers">
         <dl class="susp-numbers" id="susp-solid-numbers"></dl>
@@ -366,7 +366,7 @@ export class SolidScene {
       this.chart.set(series);
       this.$('susp-solid-legend').innerHTML =
         `<span style="--c: ${PAGE_COLORS[own]}">${choice.car ? choice.car.link.name : t('Цей міст')}</span>` +
-        `<span class="faint" style="--c: rgba(236, 230, 214, 0.75)">${t('те саме авто на багаторичажній підвісці')}</span>`;
+        `<span class="faint" style="--c: rgba(236, 230, 214, 0.75)">${t('те саме авто на багатоважільній підвісці')}</span>`;
     }
     let out: SolidRigOut;
     try {
@@ -426,7 +426,7 @@ export class SolidScene {
       `${signed(a.upperLinkAngleDeg, 1)}°` + (now !== 'panhard3' ? ` · ${parallel ? t('паралельні нижнім') : t('нижні {value}°', { value: signed(a.linkAngleDeg, 1) })}` : '');
     const changed = now !== own || Math.abs(a.upperLinkAngleDeg - axleOf(base, end).upperLinkAngleDeg) > 1e-6;
     const reset = $<HTMLButtonElement>('susp-solid-reset');
-    reset.textContent = choice.car ? t('Як у цього авто') : t('Як у типового мосту');
+    reset.textContent = choice.car ? t('Як у цього авто') : t('Як у типового моста');
     reset.disabled = !changed;
     const what = choice.page.id === 'de-dion' ? t('Труба де Діона') : t('Нерозрізний міст');
     $('susp-solid-car').textContent = [what, locatorLabel(own), choice.car ? choice.car.link.name : t('типова геометрія')].join(' · ');
@@ -434,8 +434,8 @@ export class SolidScene {
     const indep = cornerCamberRoad(this.indep!.axle, this.input.rollRad, this.input.heaveM, this.input.bumpM);
     const L = out.left;
     const rows: Array<{ id: string; label: string; value: string; alarm?: boolean }> = [
-      { id: 'camber', label: t('Розвал до дороги, ліве / праве'), value: `${deg(out.camberRoad[0])} / ${deg(out.camberRoad[1])}` },
-      { id: 'indep', label: t('На багаторичажній, ліве / праве'), value: `${deg(indep[0])} / ${deg(indep[1])}` },
+      { id: 'camber', label: t('Розвал відносно дороги, ліве / праве'), value: `${deg(out.camberRoad[0])} / ${deg(out.camberRoad[1])}` },
+      { id: 'indep', label: t('На багатоважільній, ліве / праве'), value: `${deg(indep[0])} / ${deg(indep[1])}` },
       {
         id: 'bind',
         label: t('Закушування'),
@@ -459,24 +459,24 @@ export class SolidScene {
     const full = Math.min(100, Math.round((out.bindM / BIND_FULL_M) * 100));
     let caption: string;
     if (binding) {
-      caption = t('Тяг більше, ніж свобод у моста: щоб стати так, міст мусить розтягнути чи стиснути «{rod}» на {value} мм. Цю різницю беруть на себе сайлентблоки, і на моделі вони червоніють: зараз на {share} %.', {
+      caption = t('Тяг більше, ніж ступенів свободи в моста: щоб стати так, міст мусить розтягнути чи стиснути «{rod}» на {value} мм. Цю різницю беруть на себе сайлентблоки, і на моделі вони червоніють: зараз на {share} %.', {
         rod: rodName(out.worst),
         value: fmt(out.bindM * 1000, 2),
         share: fmt(full, 0),
       });
     } else if (redundant(now) && parallel) {
-      caption = t('Чотири тяги, паралельні в боковому виді, і поперечний механізм: п’ять зв’язків на чотири свободи, які треба забрати. У чистому крені обидві сторони провертають міст однаково, тож майже нічого не закушує. Додай підйом обох коліс або нахили верхні тяги, і сайлентблоки почервоніють.');
+      caption = t('Чотири тяги, паралельні на вигляді збоку, і поперечний механізм: п’ять зв’язків на чотири ступені свободи, які треба забрати. У чистому крені обидві сторони провертають міст однаково, тож майже нічого не закушує. Додай підйом обох коліс або нахили верхні тяги, і сайлентблоки почервоніють.');
     } else if (redundant(now)) {
       caption = t('Верхні тяги не паралельні нижнім: у крені кожна сторона просить міст провернутися на свій кут. Поки крену немає, закушування теж немає.');
     } else if (now === 'leaf') {
       caption = t('Ресори тримають міст і вздовж, і впоперек, тож тяг немає. На ході ресора прогинається, а міст на ній трохи провертається й зсувається.');
     } else {
-      caption = t('Зв’язків рівно стільки, скільки свобод треба забрати: мосту лишаються підйом і крен, і він рухається, нічого не розтягуючи.');
+      caption = t('Зв’язків рівно стільки, скільки ступенів свободи треба забрати: мосту лишаються підйом і крен, і він рухається, нічого не розтягуючи.');
     }
     $('susp-solid-caption').textContent = caption;
     const tilt = Math.abs(out.camberRoad[0]) > 0.05 * RAD_PER_DEG;
     $('susp-solid-what').textContent = tilt
-      ? t('Горб нахиляє міст з обома колесами.')
+      ? t('Горб нахиляє міст разом з обома колесами.')
       : t('Крен не нахиляє коліс: вони стоять на мосту.');
     // The phone keeps the numbers in the panel: the binding stays in sight next to its button.
     $('susp-solid-bind-short').textContent = binding ? `${t('Закушування')}: ${t('{value} мм', { value: fmt(out.bindM * 1000, 2) })}` : '';

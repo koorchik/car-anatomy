@@ -39,22 +39,22 @@ export function driveSentence(one: PairedCar): string {
   switch (link?.kind) {
     case 'coupling': {
       const front = link.primary === 'front';
-      const text = front ? t('{car} завжди веде передню вісь, а задню підключає муфта.', { car }) : t('{car} завжди веде задню вісь, а передню підключає муфта.', { car });
+      const text = front ? t('{car}: передня вісь ведуча завжди, а задню підключає муфта.', { car }) : t('{car}: задня вісь ведуча завжди, а передню підключає муфта.', { car });
       // Geared ahead and never let go, the clutch drags its axle along even when little pull is needed.
       if (link.overspeed > 0 && !link.coupling.letGo && !link.coupling.decouple) {
-        return `${text} ${t('Вісь за муфтою в моделі крутиться трохи швидше, а муфту притискає вже малий газ, тож, коли тяги треба мало, більшу її частину бере саме ця вісь. На скільки вона швидша, виробник не публікує, це оцінка.')}`;
+        return `${text} ${t('Вісь за муфтою в моделі крутиться трохи швидше, а муфту стискає вже малий газ, тож, коли тяги треба мало, більшу її частину дає саме ця вісь. На скільки вона швидша, виробник не публікує: це оцінка.')}`;
       }
       return link.decoupler ? `${text} ${t('Коли друга вісь не потрібна, муфта розмикається, а кулачкова муфта роз’єднує ще й піввісь, тож кардан стоїть.')}` : text;
     }
     case 'dog':
-      return link.primary === 'front' ? t('{car} завжди веде передню вісь, а задню водій підключає важелем.', { car }) : t('{car} завжди веде задню вісь, а передню водій підключає важелем.', { car });
+      return link.primary === 'front' ? t('{car}: передня вісь ведуча завжди, а задню водій підключає важелем.', { car }) : t('{car}: задня вісь ведуча завжди, а передню водій підключає важелем.', { car });
     case 'centre': {
       const { device, frontShare } = link.centre;
-      if (device.kind === 'locked') return t('{car}: обидві осі сидять на одному валу, а скільки тягне задня, вирішують муфти її коліс.', { car });
+      if (device.kind === 'locked') return t('{car}: обидві осі з’єднано одним валом, а скільки тягне задня, вирішують муфти її коліс.', { car });
       const split = splitLabel(frontShare);
       return device.kind === 'torsen'
-        ? t('{car} завжди веде обидві осі: самоблокувальний міжосьовий диференціал ділить момент {split}, а під різним зчепленням зсуває його до осі, яка тримає. Поки всі колеса тримають, він майже замкнений, і тяга лягає ближче до ваги на осях.', { car, split })
-        : t('{car} завжди веде обидві осі: міжосьовий диференціал ділить момент {split}.', { car, split });
+        ? t('{car}: обидві осі ведучі завжди. Самоблокувальний міжосьовий диференціал ділить момент {split}, а коли зчеплення різне, передає більше тій осі, що тримає дорогу. Поки всі колеса тримають, він майже замкнений, і поділ тяги ближчий до розподілу ваги на осях.', { car, split })
+        : t('{car}: обидві осі ведучі завжди, міжосьовий диференціал ділить момент {split}.', { car, split });
     }
     case 'none':
     case undefined:
@@ -82,10 +82,10 @@ export function estimatesOf({ car, driveline: d, figures }: PairedCar): string[]
   const unsure = (prefix: string): boolean => d.unverified.some((path) => path.startsWith(prefix));
   return [
     // The engine's own size is the model's, and no maker says where it stands over the axle.
-    ...(figures.engineAheadM === null ? [] : [t('виступ двигуна')]),
+    ...(figures.engineAheadM === null ? [] : [t('виступ двигуна вперед')]),
     ...(car.unverified.includes('body.frontShare') && !LAYOUT_CARS[car.id]?.weighedBy ? [t('частка ваги')] : []),
     ...(unsure('front.halfshaft') || unsure('rear.halfshaft') || unsure('driveline.diffOutputs') ? [t('довжина піввісей і місце диференціала')] : []),
-    ...(d.link?.kind === 'coupling' && unsure('link.coupling.maxNm') ? [t('місткість муфти')] : []),
+    ...(d.link?.kind === 'coupling' && unsure('link.coupling.maxNm') ? [t('найбільший момент муфти')] : []),
     ...(unsure('link.coupling.decouple') || unsure('link.coupling.letGo') ? [t('коли муфта розмикається')] : []),
   ];
 }
@@ -98,8 +98,8 @@ const estimates = (one: PairedCar): string => {
 /** What the makers say their modes do, by the car; a figure of theirs is here only as a check of the model. */
 const PUBLISHED: Readonly<Partial<Record<BodyCarId, () => string>>> = {
   'porsche-macan-95b': () =>
-    t('Porsche пише, що Sport і Sport Plus перемикають швидше й на вищих обертах і піднімають оберти холостого ходу, а Launch Control є лише в Sport Plus. Розгін 0–100: 6,4 с, із Sport Plus 6,2 с. Ці два числа перевіряють модель, а не задають її: у ній різниця між режимами більша, десь 0,4 с.'),
-  'audi-q5-fy': () => t('Audi пише, що в dynamic момент іде на задню вісь раніше й більший. Що коробка тоді переходить у спортивну програму, Audi пише про споріднену коробку A4.'),
+    t('Porsche пише, що в Sport і Sport Plus коробка перемикає швидше й на вищих обертах, а оберти холостого ходу вищі, і що Launch Control є лише в Sport Plus. Розгін 0–100: 6,4 с, із Sport Plus — 6,2 с. За цими двома числами модель перевірено, а не налаштовано: у ній різниця між режимами більша, близько 0,4 с.'),
+  'audi-q5-fy': () => t('Audi пише, що в режимі dynamic задня вісь отримує момент раніше й більший. Про те, що коробка тоді переходить у спортивну програму, Audi пише для спорідненої коробки A4.'),
 };
 
 /** The modes of the pair's cars: what is published, and what is ours. '' for a pair without any. */
@@ -111,7 +111,7 @@ export function modesText(cars: readonly PairedCar[]): string {
     return [`<p><b>${nameOf(one)}: ${names}.</b> ${PUBLISHED[one.car.id]?.() ?? ''} ${estimateSentence(set)}</p>`];
   });
   if (!parts.length) return '';
-  return `${parts.join('')}<p>${t('Повністю натиснута педаль дає той самий момент двигуна в кожному режимі. У сцені авто стоять на першій передачі, тож там видно лише педаль і муфту, а перемикання показують два заїзди внизу: оранжева риска на тахометрі стоїть там, де коробка перемкне вгору.')}</p>`;
+  return `${parts.join('')}<p>${t('Повністю натиснута педаль дає той самий момент двигуна в кожному режимі. У сцені авто стоять на першій передачі, тож там видно лише роботу педалі й муфти, а перемикання показують два заїзди внизу: оранжева риска на тахометрі стоїть там, де коробка перемкне вгору.')}</p>`;
 }
 
 interface Link {
@@ -139,7 +139,7 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
   const modes = modesText([a, b]);
   const drives = asked
     ? t(
-        'Обидва двигуни стоять уздовж авто в тому самому місці, перед передньою віссю. Різниця в тому, яка вісь їде завжди. Audi Q5 із системою quattro ultra завжди веде передню, а задню підключає муфта на виході коробки. Porsche Macan завжди веде задню, а передню підключає муфта. Q5 2008 року був іще іншим: його самоблокувальний міжосьовий диференціал ділив момент 40:60, більше назад.',
+        'Обидва двигуни стоять уздовж авто в тому самому місці, перед передньою віссю. Різниця в тому, яка вісь ведуча завжди. В Audi Q5 із системою quattro ultra це передня, а задню підключає муфта на виході коробки. У Porsche Macan це задня, а муфта підключає передню. Q5 2008 року був іще інакшим: його самоблокувальний міжосьовий диференціал ділив момент 40:60, більше назад.',
       )
     : `${driveSentence(a)} ${driveSentence(b)}`;
   const note = [estimates(a), estimates(b)].filter(Boolean).join(' ');
@@ -149,10 +149,10 @@ export function aboutHtml(a: PairedCar, b: PairedCar): string {
     <h3>${t('Де стоїть двигун')}</h3>
     <p>${engineSentence(a)} ${engineSentence(b)} ${halfshaftSentence(a)} ${halfshaftSentence(b)}</p>
     <h3>${t('Скільки ваги на осях')}</h3>
-    <p>${t('На передній осі в спокої {x} % ваги {a} і {y} % ваги {b}: це смужки під осями. Скільки тяги шини тримають, залежить від ваги над ними, а котра вісь її отримує, вирішує привід.', { x: weightPct(a.figures.frontShare), y: weightPct(b.figures.frontShare), a: nameOf(a), b: nameOf(b) })}</p>
+    <p>${t('На передній осі в спокої {x} % ваги {a} і {y} % ваги {b}: це смужки під осями. Яку тягу витримають шини, залежить від ваги над ними, а яка вісь її отримує, вирішує привід.', { x: weightPct(a.figures.frontShare), y: weightPct(b.figures.frontShare), a: nameOf(a), b: nameOf(b) })}</p>
     ${modes ? `<details class="dlx-about-modes" open><summary>${t('Режими')}</summary>${modes}</details>` : ''}
     ${note ? `<p class="dl-note">${note}</p>` : ''}
-    <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}${lets ? ` ${t('На льоду під ведучою віссю муфта вмикає другу вісь після першого ковзання й тримає її, доки ведуча не впорається сама. Пороги цього керування — наша оцінка: виробники їх не публікують.')}` : ''}</p>
+    <p class="note small">${t('Двигуни обох авто тримають 2000 об/хв на першій передачі, тож тяга дорівнює опору й ухилу. Електромобіль тримає схожу швидкість.')}${lets ? ` ${t('На льоду під ведучою віссю муфта підключає другу вісь після першого ковзання й тримає її, доки ведучій не вистачить власного зчеплення. Пороги цього керування — наша оцінка: виробники їх не публікують.')}` : ''}</p>
     ${links.length ? `<h3>${t('Сторінки цих авто')}</h3><ul class="dlx-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}</ul>` : ''}
     ${sources.length ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(sources) })}</p>` : ''}`;
 }

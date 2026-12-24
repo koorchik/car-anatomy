@@ -18,11 +18,11 @@ export const optionName = (id: string): string => (id === 'iron' ? t('Чавун
 
 export const presetTitle = (id: PresetId | null): string =>
   id === null
-    ? t('Ваше порівняння')
+    ? t('Твоє порівняння')
     : {
         cars: () => t('Чотири авто'),
         tyres: () => t('Те саме авто на різних шинах'),
-        abs: () => t('З ABS і без нього'),
+        abs: () => t('З ABS і без неї'),
         heat: () => t('Холодні й гарячі гальма'),
         roads: () => t('Те саме авто на різних дорогах'),
       }[id]();
@@ -42,7 +42,7 @@ function tagsOf(lane: Lane, tags: readonly Tag[]): string[] {
     tyre: () => tyreName(lane.tyre),
     surface: () => surfaceName(lane.surface),
     abs: () => (lane.abs ? 'ABS' : hasAbs(lane.car) ? t('ABS вимкнено') : t('без ABS')),
-    hot: () => (lane.hot ? t('після 10 зупинок') : t('холодні')),
+    hot: () => (lane.hot ? t('після 10 гальмувань') : t('холодні')),
     option: () => (lane.option === null ? null : optionName(lane.option)),
   };
   return tags.map((tag) => words[tag]()).filter((w): w is string => w !== null);

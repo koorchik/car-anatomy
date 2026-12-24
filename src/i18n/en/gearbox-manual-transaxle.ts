@@ -9,7 +9,7 @@ export const GEARBOX_MANUAL_TRANSAXLE_EN: Readonly<Partial<Record<GearboxId, Gea
       'The gear ratios 3.625 / 2.115 / 1.529 / 1.125 / 0.911 / 0.734, the 3.757 reverse and the 4.111 final drive come from the Honda Europe specifications of the 2017 Civic Type R. ' +
       'The tooth counts, modules, helix angles and center distances are our reconstruction. Honda Europe cuts its figures off after the third place rather than rounding them: for the same car Honda in the US gives sixth as 0.735 and reverse as 3.758. Our 36/49 = 0.73469 and 3.7579 give both forms. ' +
       'The 18/74 final drive is suggested by the Civic Type R FL5 with its 3.842 = 73/19 final drive: the tooth sum is the same (92), so in the same case both pairs run on one center distance. ' +
-      'No pair through a single reverse idler that fits between shafts 80 mm apart gives 3.757, so we took a compound idler (19 → 34 and 20 → 42). By the form Australia’s motorsport federation filled in for this car, reverse has no synchronizer, so in the model dogs engage it. ' +
+      'No pair through a single reverse idler that fits between shafts 80 mm apart gives 3.757, so we took a compound idler (19 → 34 and 20 → 42). According to the form Australia’s motorsport federation filled in for this car, reverse has no synchronizer, so in the model dogs engage it. ' +
       'The 80 mm center distance, the shaft positions, the face widths, the helix hand, the order of the sleeves (1–2 on the output shaft, 3–4 and 5–6 on the input shaft) and the place of the differential are estimates.',
   },
   'manual-transaxle/porsche-911-carrera-t-992': {
@@ -26,7 +26,7 @@ export const GEARBOX_MANUAL_TRANSAXLE_EN: Readonly<Partial<Record<GearboxId, Gea
       'The gear ratios 3.8 / 2.118 / 1.409 / 0.964, the 4.156 reverse, the 7.2 creeper gear and the 4.125 final drive come from the factory manuals of the LuAZ-969M: the repair manual (1983) and the owner’s manual (1989). ' +
       'The tooth counts, modules, helix angles and center distance are our reconstruction, which gives these ratios. ' +
       'In the real transmission the creeper has several meshes in a case of its own at the back; we did not find their tooth counts, so the model has one 10/72 pair with the same ratio. ' +
-      'By the manual all four speeds have synchronizers, while reverse and the creeper are engaged without them, at a standstill, and the creeper only together with the rear axle. ' +
+      'According to the manual all four speeds have synchronizers, while reverse and the creeper are engaged without them, at a standstill, and the creeper only together with the rear axle. ' +
       'The real car’s final drive has spiral teeth; we drew it as a straight bevel pair. ' +
       'The 1.294 hub reducers multiply the torque once more: they sit at the wheel hubs, so the transmission’s ratios leave them out, but the speeds in the table count them in. ' +
       'The order of the sleeves, the face widths and the place of the differential are estimates.',
@@ -44,7 +44,7 @@ export const GEARBOX_MANUAL_TRANSAXLE_EN: Readonly<Partial<Record<GearboxId, Gea
 export const GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN: GearboxArticle = {
   lead:
     'A two-shaft manual transmission sits where the engine and the driven wheels are close together: beside the transverse engine of a front-wheel-drive car, or by the driven axle of a rear-engine car. ' +
-    'It has only two shafts, the input shaft and the output shaft, and the final drive and the differential lie in the same case, so the halfshafts to the wheels leave the transmission itself.',
+    'It has only two shafts, the input shaft and the output shaft, and the final drive and the differential lie in the same case, so the halfshafts run to the wheels straight from the transmission.',
   how:
     'Each speed is one pair of gears: one on the input shaft, the other on the output shaft, and the gear ratio is the ratio of their tooth counts. ' +
     'As in a transmission with a countershaft, every pair is always in mesh, and one gear of each pair turns freely on its shaft until a synchronizer sleeve locks it to the shaft. ' +
@@ -52,8 +52,8 @@ export const GEARBOX_MANUAL_TRANSAXLE_ARTICLE_EN: GearboxArticle = {
     'A gear on the engine end of the output shaft always turns the final drive gear on the differential case. In a transverse transmission this is a helical pair; when the shafts run along the car, as in the Porsche 911, it is a bevel pair, because the halfshafts run across. ' +
     'So in any gear two pairs light up: the speed pair and the final drive. There is no direct drive here. Reverse runs through an idler that turns the direction around.',
   sound:
-    'The speed gears are helical, so the pairs are quieter than straight-cut ones. Mostly the loaded meshes whine, and here two pairs are always loaded: there is no quiet direct drive as in a transmission with a countershaft. ' +
-    'The gears\' whine plays in the car, in the demonstration "The sound of the teeth".',
+    'The speed gears are helical, so the pairs are quieter than straight-cut ones. It is mostly the loaded meshes that whine, and here two pairs are always loaded: there is no quiet direct drive as in a transmission with a ' +
+    'countershaft. You can hear the gears whine in the “In the car” mode, in the demonstration “The sound of the teeth”.',
   pros: [
     'Each speed runs through one mesh, not two like an indirect speed in a transmission with a countershaft',
     'The transmission, the final drive and the differential share one case: no driveshaft and no separate axle',

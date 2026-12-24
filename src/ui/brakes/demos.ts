@@ -18,7 +18,7 @@ export interface BrakeDemo {
 
 export const BRAKE_DEMOS: readonly BrakeDemo[] = [
   { id: 'gt3-brakes', page: 'fixed', scene: 'balance', title: () => t('Гальма GT3 на іншому авто') },
-  { id: 'lost-circuit', page: 'drum', scene: 'press', title: () => t('Зник один контур') },
+  { id: 'lost-circuit', page: 'drum', scene: 'press', title: () => t('Відмовив один контур') },
   { id: 'abs-cycle', page: 'floating', scene: 'abs', title: () => t('Чому педаль дрижить') },
   { id: 'boiling', page: 'fixed', scene: 'heat', title: () => t('Рідина закипає після фінішу') },
   { id: 'warped-disc', page: 'floating', scene: 'heat', title: () => t('«Поведений» диск') },

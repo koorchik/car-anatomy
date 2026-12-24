@@ -113,7 +113,7 @@ function carCell(chain: Chain, car = chain.car): Cell {
 const ONLY_WORDS: Readonly<Record<OnlyWhere, () => string>> = {
   inWater: () => t('На мокрій дорозі без калюж протектор у моделі нічого не міняє.'),
   afloat: () => t('Шини вже спливли, тож тримати нічим.'),
-  noLaw: () => t('Тут модель такого зв’язку не знає.'),
+  noLaw: () => t('Тут модель такого зв’язку не враховує.'),
   little: () => t('Тут ця зміна майже нічого не дає.'),
 };
 
@@ -176,7 +176,7 @@ export class ChainStrip {
     this.draw(chain && {
       line: whose ? `${whose}: ${chainText(chain)}` : chainText(chain),
       cells: cellsOf(chain),
-      note: [whose && t('Ланцюг про {type}.', { type: whose.charAt(0).toLowerCase() + whose.slice(1) }), chainNote(chain)].filter(Boolean).join(' '),
+      note: [whose && t('Тут ланцюжок про {type}.', { type: whose.charAt(0).toLowerCase() + whose.slice(1) }), chainNote(chain)].filter(Boolean).join(' '),
     });
   }
 

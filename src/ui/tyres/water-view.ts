@@ -173,7 +173,7 @@ export class WaterView {
     g.moveTo(now, top - 4);
     g.lineTo(now, bottom);
     g.stroke();
-    tag(water === null ? (named ? t('зараз без води, а лінії для мокрої дороги') : t('зараз без води')) : water > 0 ? t('зараз {at}', { at: mm(water, water % 1 ? 1 : 0) }) : t('зараз тонка плівка'), now, 0);
+    tag(water === null ? (named ? t('зараз без води, а лінії — для мокрої дороги') : t('зараз без води')) : water > 0 ? t('зараз {at}', { at: mm(water, water % 1 ? 1 : 0) }) : t('зараз тонка плівка'), now, 0);
     if (water !== null) {
       g.beginPath();
       g.arc(now, level, 4.5, 0, 2 * Math.PI);

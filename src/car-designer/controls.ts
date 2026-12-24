@@ -163,7 +163,7 @@ function sizeOptions(made: string, now: string, fits: (size: string) => boolean 
   }
   for (const { tyre } of CAR_LIST) for (const size of [tyre.size, tyre.sizeRear]) if (size && validSize(size) && fits(size)) add(size);
   return [
-    ...near.map(({ size, change }): ChoiceOption => [size, change ? t('{size}, {n} мм', { size, n: (change > 0 ? '+' : '−') + Math.abs(change) }) : t('{size}, заводський', { size }), { group: t('Навколо заводського') }]),
+    ...near.map(({ size, change }): ChoiceOption => [size, change ? t('{size}, {n} мм', { size, n: (change > 0 ? '+' : '−') + Math.abs(change) }) : t('{size}, заводський', { size }), { group: t('Близькі до заводського') }]),
     ...sizes.sort().map((size): ChoiceOption => [size, size, { group: t('Інші розміри') }]),
   ];
 }
@@ -213,7 +213,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
   const list: BuildControl[] = [
     {
       kind: 'choice', id: 'donor', group: 'car', label: t('Донор'),
-      note: t('Донорів {n} з {all}: лише для них є кузов, відсік і привід.', { n: DONORS.length, all: CAR_LIST.length }),
+      note: t('Донорами можуть бути {n} з {all} авто: лише для них є кузов, моторний відсік і привід.', { n: DONORS.length, all: CAR_LIST.length }),
       options: () => DONORS.map((c) => [c.id, c.name]),
       get: (x) => x.donor,
       set: (x, v) => editBuild(x, { donor: donorById(v)?.id ?? x.donor }),
@@ -235,7 +235,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
         const fits = my.gearbox?.type === donorGearboxType(car);
         const own = boxName(my.gearbox ?? { name: '' });
         return [
-          ...mineOption(!!my.gearbox, fits ? own : t('{name} (не стане в це авто)', { name: own }), !fits),
+          ...mineOption(!!my.gearbox, fits ? own : t('{name} (не підходить цьому авто)', { name: own }), !fits),
           ['donor', t('Заводська коробка цього авто')],
           ...gearboxChoices(car).filter((id) => id !== car.gearbox).map((id): ChoiceOption => [id, gearboxName(id)]),
           ['ideal', t('Ідеальна коробка')],
@@ -246,13 +246,13 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
       set: (x, v) => (v === 'design' ? x : v === MINE && my.gearbox ? take(x, { gearbox: my.gearbox }) : editBuild(x, { gearbox: v === 'donor' ? null : v === 'ideal' ? { ideal: { ...IDEAL_DEFAULT } } : { catalogue: v } })),
     },
     {
-      kind: 'number', id: 'idealGears', group: 'gearbox', label: t('Число передач'), step: 1, applies: isIdeal,
+      kind: 'number', id: 'idealGears', group: 'gearbox', label: t('Кількість передач'), step: 1, applies: isIdeal,
       range: () => ({ ...IDEAL_GEARS }),
       get: (x) => ideal(x).gears,
       set: (x, v) => editBuild(x, { gearbox: { ideal: { ...ideal(x), gears: v } } }),
     },
     {
-      kind: 'number', id: 'idealSpread', group: 'gearbox', label: t('Розкид передач'), step: 0.1, applies: isIdeal,
+      kind: 'number', id: 'idealSpread', group: 'gearbox', label: t('Діапазон передач'), step: 0.1, applies: isIdeal,
       range: () => ({ ...IDEAL_SPREAD }),
       get: (x) => ideal(x).spread,
       set: (x, v) => editBuild(x, { gearbox: { ideal: { ...ideal(x), spread: v } } }),
@@ -306,7 +306,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
     },
     {
       kind: 'choice', id: 'brakes', group: 'brakes', label: t('Гальма'),
-      ...(b.brakes || brakesOf(b.donor) ? {} : { note: t('Заводських гальм цього авто на сайті немає, тож замість них стоять типові для його коліс: це оцінка.') }),
+      ...(b.brakes || brakesOf(b.donor) ? {} : { note: t('Даних про заводські гальма цього авто на сайті немає, тож замість них стоять типові для його коліс: це оцінка.') }),
       options: (x) => [
         ...mineOption(!!my.brakes, my.brakes && my.brakes.car !== x.donor ? t('Гальма з конструктора, зроблені для {car}', { car: brakeDonorName(my.brakes.car) }) : t('Гальма з конструктора')),
         ['donor', brakesOf(x.donor) ? t('Заводські гальма цього авто') : t('Типові гальма для цього авто')],
@@ -339,7 +339,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
     },
     ...([0, 1] as const).map((axle): NumberControl => ({
       kind: 'number', id: axle === 0 ? 'pressureFront' : 'pressureRear', group: 'tyres', label: axle === 0 ? t('Тиск спереду, бар') : t('Тиск ззаду, бар'), step: PRESSURE_STEP,
-      ...(axle === 1 ? { note: t('Звичайний тиск типу й межі повзунків — оцінка.') } : {}),
+      ...(axle === 1 ? { note: t('Звичайний тиск для типу шин і межі повзунків — оцінка.') } : {}),
       range: (x) => pressureRange(tyres(x).id),
       get: (x) => tyres(x).bar[axle],
       set: (x, v) => {
@@ -371,7 +371,7 @@ export function buildControls(b: CarBuild, my: MyUnits = {}): BuildControl[] {
 
 const DIFF_NAMES: Record<DiffChoice, string> = {
   open: t('Вільний'),
-  plate: t('Пакетний самоблок'),
+  plate: t('Дисковий самоблок'),
   helical: t('Гвинтовий самоблок'),
   locked: t('Заблокований'),
 };

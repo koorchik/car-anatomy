@@ -15,19 +15,19 @@ export const SLOWDOWN: readonly number[] = [0.02, 0.05, 0.1, 0.25, 0.5];
 const TIMED: ReadonlySet<SceneId> = new Set(['bump', 'road', 'shaker', 'roll', 'pitch', 'lap', 'handling', 'active']);
 
 /** Why a timed scene has neither the slow nor the readable mode: those hold a shaft's revs, and a suspension has none. */
-const noRevs = (): string => t('Тут немає валу, обертів якого можна притримати: рух сповільнює «Уповільнення»');
+const noRevs = (): string => t('Тут немає вала, оберти якого можна було б притримати: рух сповільнює «Уповільнення»');
 
 /** Why a scene that stands where its controls put it has no motion in time to slow down. */
 function standsReason(scene: SceneId, beam: boolean): string {
   switch (scene) {
     case 'travel':
-      return beam ? t('Балку тримає на ході повзунок «Хід колеса»: у часі тут нічого не відбувається') : t('Колесо тримає на ході повзунок «Хід колеса»: у часі тут нічого не відбувається');
+      return beam ? t('Положення балки задає повзунок «Хід колеса»: з часом тут нічого не змінюється') : t('Положення колеса задає повзунок «Хід колеса»: з часом тут нічого не змінюється');
     case 'springs':
-      return t('Вантаж на кут кладуть налаштування: у часі тут нічого не відбувається');
+      return t('Вантаж на колесо задають налаштування: з часом тут нічого не змінюється');
     case 'axle':
-      return t('Міст ставлять у положення повзунки: у часі тут нічого не відбувається');
+      return t('Положення моста задають повзунки: з часом тут нічого не змінюється');
     case 'steering':
-      return t('Колеса повертає повзунок «Кермо»: у часі тут нічого не відбувається');
+      return t('Колеса повертає повзунок «Кермо»: з часом тут нічого не змінюється');
     default:
       return noRevs();
   }

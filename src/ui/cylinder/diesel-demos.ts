@@ -24,24 +24,24 @@ const waited = (c: DieselCycle): string => delayText(c.record) ?? t('весь ц
 
 export const DIESEL_DEMO: PageDemo<DieselSetup, DieselRun> = {
   id: 'diesel',
-  title: t('Дизель займається сам'),
+  title: t('Дизель: вогонь без свічки'),
   controls: ['start', 'lambda', 'pilot'],
   steps: [
     {
-      title: t('Саме повітря розжарюється'),
-      text: t('Дизель вдихає лише повітря, без палива. Стискає він його значно дужче за бензиновий двигун, тож повітря стає гарячішим, ніж треба, щоб паливо зайнялося само.'),
+      title: t('Повітря розжарюється'),
+      text: t('Дизель вдихає лише повітря, без палива. Стискає він його значно сильніше, ніж бензиновий двигун, тож повітря стає гарячішим, ніж треба, щоб паливо зайнялося само.'),
       setup: plain,
       along: (run) => ({ from: -180, to: startsAt(run) - 0.5, loop: false, pace: 0.5 }),
       draws: true,
       closeUp: false,
       found: (run, c) => {
         const i = sampleOf(c, startsAt(run));
-        return t('Перед уприском у циліндрі {p} і {t}.', { p: bar(c.record.pressure[i]!), t: celsius(c.record.freshTemperature[i]!) });
+        return t('Перед упорскуванням у циліндрі {p} і {t}.', { p: bar(c.record.pressure[i]!), t: celsius(c.record.freshTemperature[i]!) });
       },
     },
     {
       title: t('Паливо чекає'),
-      text: t('Форсунка впорскує паливо струменями, але воно ще не горить. Краплі мають випаруватися, а пара змішатися з гарячим повітрям і нагрітися.'),
+      text: t('Форсунка впорскує паливо струменями, але воно ще не горить. Краплі мають випаруватися, а пара — змішатися з гарячим повітрям і нагрітися.'),
       setup: plain,
       along: (run) => ({ from: startsAt(run) - 3, to: lightsAt(run) + 1, loop: true, pace: 0.03 }),
       closeUp: true,
@@ -51,7 +51,7 @@ export const DIESEL_DEMO: PageDemo<DieselSetup, DieselRun> = {
         if (diesel?.ignition == null) return t('Паливо не спалахнуло.');
         // The last sample before the fire, so that none of it has burnt yet.
         const i = (Math.floor(signedAngle(diesel.ignition) / c.record.step) + c.record.samples) % c.record.samples;
-        return t('Уприск {start}, чекання {wait}. До займання випарувалося {n} впорснутого.', {
+        return t('Упорскування {start}, затримка {wait}. До займання випарувалося {n} впорснутого палива.', {
           start: angleText(startOf(run, c.setup)),
           wait: waited(c),
           n: percent(diesel.vaporised[i]! / Math.max(1e-12, diesel.injected[i]!)),
@@ -59,8 +59,8 @@ export const DIESEL_DEMO: PageDemo<DieselSetup, DieselRun> = {
       },
     },
     {
-      title: t('Займається саме'),
-      text: t('Свічки тут немає. Те, що встигло випаруватися, спалахує все разом, тиск підскакує, і дизель гуркоче. Решта горить на струменях: так швидко, як знаходить повітря.'),
+      title: t('Займається само'),
+      text: t('Свічки тут немає. Те, що встигло випаруватися, спалахує все разом, тиск підскакує, і дизель гуркоче. Решта горить уздовж струменів: так швидко, як знаходить повітря.'),
       setup: plain,
       along: (run) => ({ from: startsAt(run) - 2, to: 70, loop: true, pace: 0.12 }),
       closeUp: true,
@@ -83,7 +83,7 @@ export const DIESEL_DEMO: PageDemo<DieselSetup, DieselRun> = {
           f: percent(b!.record.sums.efficiency),
           w: workChange(a, b!),
           t: exhaustChange(a, b!),
-        }) + (a.record.sums.efficiency < b!.record.sums.efficiency ? ` ${t('Сам вогонь віддає не менше, але прокачати те саме повітря коштує стільки ж роботи, а палива вдвічі менше.')}` : ''),
+        }) + (a.record.sums.efficiency < b!.record.sums.efficiency ? ` ${t('Паливо горить не гірше, але прокачати те саме повітря коштує стільки ж роботи, а палива вдвічі менше.')}` : ''),
     },
   ],
 };

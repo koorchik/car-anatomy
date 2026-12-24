@@ -54,7 +54,7 @@ export function shareText(r: ElectricReadings, mode: SplitMode): string {
   if (mode !== 'load') return limited ? t('Поділ заданий, і те, чого не тримає одна вісь, друга не бере.') : t('Поділ заданий і не зважає на навантаження.');
   if (limited) return t('Вісь, що ковзає, отримує рівно стільки, скільки тримає, а решту бере друга.');
   if (r.front.full || r.rear.full) return t('Один мотор уже дає все, що може, решту бере другий.');
-  return t('Сила йде за навантаженням: обидві осі ближчають до межі шин разом.');
+  return t('Сила йде за навантаженням: обидві осі наближаються до межі шин одночасно.');
 }
 
 export function writeElectricFigures(host: SceneHost, p: string, r: ElectricReadings, mode: SplitMode, slip: ArrayLike<number>, overlay: OverlayFrame, grounds: readonly DrivelineGround[]): void {

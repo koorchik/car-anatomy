@@ -75,7 +75,7 @@ export function cornerRace(records: DrivelineRecords, setup: DrivelineSetup, sto
     car: car.id, surfaceMu: [share, share, share, share] as K2Request['surfaceMu'], run: cornerRun(corner),
     figures: { cgHeightM: setup.cgHeightM, ...(setup.frontShare === stock.frontShare ? {} : { frontShare: setup.frontShare }) },
   };
-  const called = (name: string): string => t('{drive}, свій', { drive: name });
+  const called = (name: string): string => t('{drive}, власний', { drive: name });
   if (setup.four) {
     const build = buildOf(setup.four, twoAxleDrive(records), stock.four!);
     const { centre, frontDifferential: front, rearDifferential: rear, rearUnit } = build.options;
@@ -129,16 +129,16 @@ export function answerText(record: K2Record): string {
   const change = understeerChange(record);
   const n = num(Math.abs(change) * DEG_PER_RAD, 1);
   const said = {
-    wide: () => t('За секунду авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.', { n }),
-    in: () => t('За секунду авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.', { n }),
-    even: () => t('За секунду поворот майже не змінився: різниця {n}°.', { n }),
+    wide: () => t('Через секунду авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.', { n }),
+    in: () => t('Через секунду авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.', { n }),
+    even: () => t('Через секунду поворот майже не змінився: різниця {n}°.', { n }),
   }[answerOf(change)]();
   const goneS = k2Duration(record) - GAS_S;
   const s = num(goneS, 1);
   if (record.spun) return `${said} ${t('Через {s} с після газу воно вже стоїть боком.', { s })}`;
   const last = understeerChange(record, Seconds(goneS));
   if (Math.abs(last) * DEG_PER_RAD < TURNED_DEG || Math.sign(last) === Math.sign(change)) return said;
-  return `${said} ${last < 0 ? t('Але далі зад не тримає: через {s} с після газу його вже закручує.', { s }) : t('Але далі перед не тримає: через {s} с після газу його вже виносить.', { s })}`;
+  return `${said} ${last < 0 ? t('Але далі зад не тримає: через {s} с після газу авто вже закручує.', { s }) : t('Але далі перед не тримає: через {s} с після газу авто вже виносить.', { s })}`;
 }
 
 /** 'The gas to the floor', or how much of it. */
@@ -160,13 +160,13 @@ export function gripText(race: CornerRace, record: K2Record): string {
   const answer = answerOf(understeerChange(record));
   const said =
     driveline.driven === 'both'
-      ? t('Тяга ділиться на дві осі: за секунду після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.', { front, rear })
+      ? t('Тяга ділиться на дві осі: за секунду після газу вона забрала {front} % бічного зчеплення передньої та {rear} % задньої.', { front, rear })
       : driveline.driven === 'front'
-        ? t('За секунду після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.', { front, rear })
-        : t('За секунду після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.', { front, rear });
+        ? t('За секунду після газу тяга забрала {front} % бічного зчеплення передньої осі, а задньої — {rear} %.', { front, rear })
+        : t('За секунду після газу тяга забрала {rear} % бічного зчеплення задньої осі, а передньої — {front} %.', { front, rear });
   // The rule of thumb, where the run bears it out: on a tight circle at a crawl a front drive may pull its nose in.
   const so = driveline.driven === 'front' && answer === 'wide' ? ` ${t('Перед тримає гірше, і авто виносить.')}` : driveline.driven === 'rear' && answer === 'in' ? ` ${t('Зад тримає гірше, і авто закручує.')}` : '';
-  return `${rule} ${said}${so} ${t('Дивіться на кола тертя: стрілка тяги росте, і вбік місця лишається менше.')}`;
+  return `${rule} ${said}${so} ${t('Дивись на кола тертя: стрілка тяги росте, і вбік місця лишається менше.')}`;
 }
 
 /** The yaw moment of the drive with its way: 'into the turn' or 'out of it'. */
@@ -186,7 +186,7 @@ export function deviceText(race: CornerRace, runs: readonly K2Record[]): string 
   if (unsteady) return unsteady;
   const [a, b] = [yawOf(race, runs[0]!), yawOf(race, runs[1]!)];
   const [mine, other] = race.lanes;
-  const said = t('Різна тяга коліс повертає авто (дуга рискання). Середня за секунду: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
+  const said = t('Різна тяга коліс повертає авто: це момент рискання. Середній за секунду: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
   if (race.device !== 'plate' && race.device !== 'helical') return said;
   const why = a > Math.max(0, b)
     ? innerSpins(runs[0]!, Seconds(GAS_S + ANSWER_S), tyreFor(race.records.car).set, race.records.driveline.driven === 'front' ? 0 : 1, race.share)
@@ -215,7 +215,7 @@ const working = (): string => t('Рахую поворот повної моде
 const driveStep = (id: 'fwd' | 'rwd' | 'awd', own: LaunchLane): CornerStep => {
   const lane = id === 'awd' ? 'split' : id;
   const mine = lane === own;
-  const title = (): string => (id === 'fwd' ? t('Передній привід на газу') : id === 'rwd' ? t('Задній привід на газу') : t('Повний привід на газу'));
+  const title = (): string => (id === 'fwd' ? t('Передній привід під газом') : id === 'rwd' ? t('Задній привід під газом') : t('Повний привід під газом'));
   return {
     id, compare: 'drives', pedal: 1, only: mine ? 'own' : lane,
     words: (race, runs) => {
@@ -235,12 +235,12 @@ export function cornerSteps(records: DrivelineRecords): readonly CornerStep[] {
     driveStep('fwd', own),
     driveStep('rwd', own),
     driveStep('awd', own),
-    { id: 'grip', compare: 'drives', pedal: 1, only: 'own', words: (race, runs) => ({ title: t('Що тяга забирає вбік'), text: runs ? gripText(race, runs[0]!) : working() }) },
+    { id: 'grip', compare: 'drives', pedal: 1, only: 'own', words: (race, runs) => ({ title: t('Скільки бічного зчеплення забирає тяга'), text: runs ? gripText(race, runs[0]!) : working() }) },
   ];
   if (driven === 'both') return steps;
   return [
     ...steps,
     { id: 'device', compare: 'device', pedal: 1, only: null, words: (race, runs) => ({ title: t('Самоблок на виході з повороту'), text: runs ? deviceText(race, runs) : working() }) },
-    { id: 'light', compare: 'device', pedal: LIGHT_PEDAL, only: null, words: (race, runs) => ({ title: t('Той самий вихід на малому газу'), text: runs ? `${t('Газ лише на {n} %.', { n: pct(race.corner.pedal) })} ${deviceText(race, runs)}` : working() }) },
+    { id: 'light', compare: 'device', pedal: LIGHT_PEDAL, only: null, words: (race, runs) => ({ title: t('Той самий вихід на малому газі'), text: runs ? `${t('Газ лише на {n} %.', { n: pct(race.corner.pedal) })} ${deviceText(race, runs)}` : working() }) },
   ];
 }

@@ -301,7 +301,7 @@ export function mountTeethFigures(root: HTMLElement): void {
       holder.prepend(counterFigure(spur, helical));
       const caption = holder.querySelector<HTMLElement>('[data-teeth-counter]');
       if (caption) {
-        caption.textContent = t('Пар у контакті за три кроки зубців. Угорі прямозуба пара 19/30: у середньому ε_α = {a}. Унизу та сама пара з нахилом 25° на всій ширині вінця: ε_γ = {g}.', {
+        caption.textContent = t('Кількість пар у контакті протягом трьох кроків зубців. Угорі прямозуба пара 19/30: у середньому ε_α = {a}. Унизу та сама пара з нахилом 25° на всій ширині вінця: ε_γ = {g}.', {
           a: num(spur.epsAlpha, 2),
           g: num(helical.epsGamma, 2),
         });

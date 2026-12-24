@@ -77,7 +77,7 @@ describe('the «?» of the car builder', () => {
       return exampleOf({ ...engine, before: set(from), after: set(to) }, 'X');
     };
     expect(of('crankDrop', 0, 7)).toBe('Наприклад, з двигуном «X» двигун сидів би на 7 мм нижче за донорський.');
-    expect(of('crankDrop', 64, 0)).toBe('Наприклад, з двигуном «X» двигун сидів би на висоті донорського.');
+    expect(of('crankDrop', 64, 0)).toBe('Наприклад, з двигуном «X» двигун сидів би на тій самій висоті, що й у донора.');
     expect(of('fit', 0, 45)).toBe('Наприклад, з двигуном «X» двигун виходив би за відсік на 45 мм.');
     expect(of('fit', 45, 0)).toBe('Наприклад, з двигуном «X» двигун вмістився б у відсік.');
     expect(of('spin', 52, 0)).toBe('Наприклад, з двигуном «X» колеса не буксували б.');
@@ -94,7 +94,7 @@ describe('what the diagnoses found, under a designer’s name', () => {
   const list = (...severities: Array<'fatal' | 'warning' | 'note'>) => severities.map((severity) => ({ severity }));
 
   it('says «чисто» of an empty list alone, and counts the worst kind there is', () => {
-    expect(diagnosesFigure([], '#x')).toEqual({ label: 'Діагнози:', value: 'чисто', tone: 'ok', opens: '#x' });
+    expect(diagnosesFigure([], '#x')).toEqual({ label: 'Діагнози:', value: 'немає', tone: 'ok', opens: '#x' });
     expect(diagnosesFigure(list('note', 'note'), '#x')).toEqual({ label: 'Примітки:', value: '2', tone: undefined, opens: '#x' });
     expect(diagnosesFigure(list('note', 'warning'), '#x')).toMatchObject({ label: 'Увага:', value: '1', tone: 'warn' });
     expect(diagnosesFigure(list('note', 'fatal', 'warning', 'fatal'), '#x')).toMatchObject({ label: 'Небезпечно:', value: '2', tone: 'bad' });

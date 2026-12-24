@@ -21,7 +21,7 @@ export const raceHtml = (): string => `<div class="dl-race" id="dl-race">
       <span><i class="dl-key dl-key-arrow" aria-hidden="true"></i>${t('тяга осі')}</span>
       <span><i class="dl-key dl-key-cap" aria-hidden="true"></i>${t('скільки тримають її шини')}</span>
       <span><i class="dl-key dl-key-limit" aria-hidden="true"></i>${t('межа')}</span>
-      <span><i class="dl-key dl-key-bar" aria-hidden="true"></i>${t('вага на осі, рисочка: у спокої')}</span>
+      <span><i class="dl-key dl-key-bar" aria-hidden="true"></i>${t('вага на осі; риска — у спокої')}</span>
       <span class="dl-legend-scale" id="dl-scale"></span>
     </p>
   </div>`;
@@ -80,7 +80,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll dl-results" i
     <p class="dl-note">${closedFormNote()}</p>
     <dl class="dl-speeds">
       <div><dt>${t('повний виходить на межу потужності')}</dt><dd id="dl-v-awd"></dd></div>
-      <div><dt>${t('свій привід виходить на неї, і перевага зникає')}</dt><dd id="dl-v-own"></dd></div>
+      <div><dt>${t('власний привід виходить на неї, і перевага зникає')}</dt><dd id="dl-v-own"></dd></div>
     </dl>
     <p class="dl-note" id="dl-v-note"></p>
   </div>`;

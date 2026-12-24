@@ -676,7 +676,7 @@ describe('the findings', () => {
     expect(deadAtGas === null || deadAtGas.to < 40).toBe(true);
     const text = FINDINGS['vectoring-radius'].text(diagnoseDriveline(p).find((f) => f.code === 'vectoring-radius')!);
     expect(text).toMatch(/Без газу/);
-    expect(text).toMatch(/Під повним газом/);
+    expect(text).toMatch(/На повному газі/);
   });
 
   it('name a split far from the share the tyres would like', () => {

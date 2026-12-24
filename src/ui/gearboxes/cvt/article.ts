@@ -31,15 +31,15 @@ export function cvtArticleHtml(f: CvtFacts): string {
   const a = f.page.article;
   const p = record.published;
   const v = f.desc.variator;
-  const power = f.engine.powerHp === null ? '' : t(', {hp} к.с.', { hp: num(f.engine.powerHp) });
+  const power = f.engine.powerHp === null ? '' : t(', {hp} к. с.', { hp: num(f.engine.powerHp) });
   const rows: Array<[string, string]> = [
     [t('Коробка'), escapeHtml(record.name)],
     [t('Діапазон варіатора'), `${num(f.low, 3)} – ${num(f.high, 3)}`],
     [t('Задній хід'), num(p.reverse ?? 0, 3)],
     [t('Головна передача'), num(f.car.finalDrive, 2)],
-    [t('Шківи: радіуси ланцюга'), t('{min}–{max} мм, міжосьова {c} мм', { min: num(v.rMin, 1), max: num(v.rMax, 1), c: num(v.centre) })],
+    [t('Шківи: радіуси ланцюга'), t('{min}–{max} мм, міжосьова відстань {c} мм', { min: num(v.rMin, 1), max: num(v.rMax, 1), c: num(v.centre) })],
     [t('Довжина ланцюга'), t('{mm} мм', { mm: num(f.lengthMm, 1) })],
-    [t('Понижувальна пара'), `${f.desc.reduction.teeth[1]}/${f.desc.reduction.teeth[0]}`],
+    [t('Знижувальна пара'), `${f.desc.reduction.teeth[1]}/${f.desc.reduction.teeth[0]}`],
   ];
   if (p.ratedTorqueNm !== null) rows.push([t('Розрахунковий момент'), t('{nm} Н·м', { nm: num(p.ratedTorqueNm) })]);
   rows.push([t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}, ${t('маса {kg} кг', { kg: num(f.car.massKg) })}, ${escapeHtml(f.car.tyre)}`]);
@@ -69,6 +69,6 @@ export function cvtArticleHtml(f: CvtFacts): string {
     <p class="note" id="gbc-zero">${zero}</p>
     ${verify}
     ${sources}
-    <p class="note">${t('Сторінка показує заїзд, який модель порахувала наперед: справжній двигун на гідротрансформаторі, варіатор, повний привід, шини й опір руху з рядка EPA. Виберіть режим праворуч, а час сповільнюйте кнопками внизу.')}</p>
+    <p class="note">${t('Сторінка показує заїзд, який модель порахувала наперед: справжній двигун на гідротрансформаторі, варіатор, повний привід, шини й опір руху за даними EPA. Вибери режим праворуч, а час сповільнюй кнопками внизу.')}</p>
     ${general}`;
 }

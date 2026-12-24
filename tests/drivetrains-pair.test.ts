@@ -375,7 +375,7 @@ describe('about the pair', () => {
     const model = pairModel(Q5, MACAN);
     const [a, b] = [pairedCar(Q5, model.figures('a')), pairedCar(MACAN, model.figures('b'))];
     const html = aboutHtml(a, b);
-    for (const words of ['вздовж авто в тому самому місці', 'завжди веде передню', 'завжди веде задню', '40:60', 'Оцінки, а не дані виробника', 'Джерела']) expect(html.replaceAll('уздовж', 'вздовж')).toContain(words);
+    for (const words of ['вздовж авто в тому самому місці', 'quattro ultra це передня', 'Porsche Macan це задня', '40:60', 'Оцінки, а не дані виробника', 'Джерела']) expect(html.replaceAll('уздовж', 'вздовж')).toContain(words);
     expect(html.match(/<h3>/g)!.length).toBeLessThanOrEqual(4);
     expect(html).toContain(labelText('halfshaft-left', model.figures('a')));
     for (const link of [...linksOf(a), ...linksOf(b)]) expect(SECTIONS.some((s) => s.id === parseRoute(link.href).section)).toBe(true);
@@ -385,14 +385,14 @@ describe('about the pair', () => {
   it('says the same of the Q5 and the Macan whichever stands on the left', () => {
     const model = pairModel(MACAN, Q5);
     const html = aboutHtml(pairedCar(MACAN, model.figures('a')), pairedCar(Q5, model.figures('b')));
-    for (const words of ['завжди веде передню', 'завжди веде задню', '40:60', 'class="dlx-lead"']) expect(html).toContain(words);
+    for (const words of ['quattro ultra це передня', 'Porsche Macan це задня', '40:60', 'class="dlx-lead"']) expect(html).toContain(words);
     model.dispose();
   });
 
   it('owns up to the engine’s reach being a model’s, and to why the 911’s front axle pulls so much', () => {
     const model = pairModel(Q5, 'porsche-911-carrera-4-992');
     const [q5, porsche] = [pairedCar(Q5, model.figures('a')), pairedCar('porsche-911-carrera-4-992', model.figures('b'))];
-    expect(estimatesOf(q5)).toContain('виступ двигуна');
+    expect(estimatesOf(q5)).toContain('виступ двигуна вперед');
     expect(driveSentence(porsche)).toContain('це оцінка');
     expect(driveSentence(q5)).not.toContain('це оцінка');
     model.dispose();

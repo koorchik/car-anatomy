@@ -69,8 +69,8 @@ export class BalanceDeck implements Deck {
     return `${actionColumnHtml({ id: 'bkd-foot-action', label: t('Гальмувати'), primaryId: 'bkd-foot-go' })}
     <section class="dash-col pedal-col brk-pedal-col" id="bkd-foot-pedal">${pedalHtml({ aria: t('Педаль гальма'), name: t('Гальма') })}</section>
     <section class="dash-col bkd-chart-col bkd-balance-chart">
-      <h4><span>${t('Зайнято зчеплення осі, %, від сповільнення, якого просить нога')}</span></h4>
-      <canvas id="bkd-foot-chart" role="img" aria-label="${t('Яку частку зчеплення займає кожна вісь за різного сповільнення')}"></canvas>
+      <h4><span>${t('Використане зчеплення осі, %, залежно від сповільнення')}</span></h4>
+      <canvas id="bkd-foot-chart" role="img" aria-label="${t('Яку частку зчеплення використовує кожна вісь за різного сповільнення')}"></canvas>
       <p class="bkd-note" id="bkd-foot-note"></p>
     </section>
     <section class="dash-col bkd-now"><h4>${t('Зараз')}</h4><dl class="bkd-rows">
@@ -119,7 +119,7 @@ export class BalanceDeck implements Deck {
         { name: t('межа шин'), colour: ink('--bone-dim'), values: new Float64Array(POINTS).fill(100), width: 1, dashed: true },
       ],
       endName: t('g'),
-      mark: critical !== null && critical > 0 && critical < most ? { t: critical, text: t('далі задні зайнято більше') } : null,
+      mark: critical !== null && critical > 0 && critical < most ? { t: critical, text: t('далі задні ближчі до межі') } : null,
     });
     host.put('bkd-foot-note', this.lockText());
     host.stage.car?.setSurface(surface);
@@ -130,9 +130,9 @@ export class BalanceDeck implements Deck {
 
   private lockText(): string {
     const { lock } = this;
-    if (!lock) return t('Навіть нога в 500 Н не блокує на цій дорозі жодної осі.');
+    if (!lock) return t('Навіть сила 500 Н на педалі не блокує на цій дорозі жодної осі.');
     const at = { n: num(lock.footN), g: inG(lock.z) };
-    return lock.axle === 0 ? t('Без ABS першими блокуються передні: нога {n} Н, {g}.', at) : t('Без ABS першими блокуються задні: нога {n} Н, {g}.', at);
+    return lock.axle === 0 ? t('Без ABS першими блокуються передні: {n} Н на педалі, {g}.', at) : t('Без ABS першими блокуються задні: {n} Н на педалі, {g}.', at);
   }
 
   enter(): void {
@@ -227,20 +227,20 @@ export class BalanceDeck implements Deck {
     host.put('bkd-foot-w', t('{n} %', { n: num((100 * state.load[0]) / Math.max(1, state.load[0] + state.load[1])) }));
     for (const a of [0, 1] as const) host.put(a === 0 ? 'bkd-foot-front' : 'bkd-foot-rear', state.locked[a] ? t('блок') : t('{n} %', { n: num((100 * state.force[a]) / Math.max(1, state.peak[a])) }));
     const [front, rear] = state.locked;
-    this.action.setStatus(footN < 1 ? (host.phone ? t('Натисніть кнопку або тримайте педаль') : t('Тримайте пробіл або педаль')) : front || rear ? t('Колеса заблоковано') : t('Усі колеса котяться'));
+    this.action.setStatus(footN < 1 ? (host.phone ? t('Натисни кнопку або тримай педаль') : t('Тримай пробіл або педаль')) : front || rear ? t('Колеса заблоковано') : t('Усі колеса котяться'));
     this.card.show(front || rear);
     if (!front && !rear) return;
     const [title, text] =
       front && rear
         ? [t('Заблоковано всі чотири'), t('Авто ковзає й не слухається керма.')]
         : rear
-          ? [t('Першими заблокувалися задні'), t('Вони вже не тримають авто вбік, тож воно готове розвернутися.')]
+          ? [t('Першими заблокувалися задні'), t('Вони вже не втримують авто від заносу, тож воно готове розвернутися.')]
           : [t('Першими заблокувалися передні'), t('Авто їде прямо, але не повертає.')];
-    const next = host.shown().design.abs ? t('З ABS до цього не дійде: вона відпустить гальма. Тут її вимкнено.') : t('ABS у цих гальмах немає, тож колеса стоятимуть, доки водій не послабить педаль.');
+    const next = host.shown().design.abs ? t('З ABS такого не буде: вона сама послабить гальма. Тут її вимкнено.') : t('ABS у цих гальмах немає, тож колеса стоятимуть, доки водій не послабить тиск на педаль.');
     this.card.set({ tone: rear ? 'bad' : 'warn', title, text: `${text} ${next}` });
   }
 
   time(): TimeCapabilities {
-    return { modes: ['readable', 'real'], unavailable: { slow: t('Тут їде все авто, а не один двигун'), slowdown: t('Тут немає прогону, який можна сповільнити: ногою керуєте ви') } };
+    return { modes: ['readable', 'real'], unavailable: { slow: t('Тут їде все авто, а не один двигун'), slowdown: t('Тут немає прогону, який можна сповільнити: на педаль тиснеш ти') } };
   }
 }

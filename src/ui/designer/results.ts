@@ -26,8 +26,8 @@ const METRICS: Record<MetricId, { name: string; unit: string; digits: number; of
   backpressure: { name: t('Протитиск'), unit: t('бар'), digits: 2, of: (p) => p.backpressureBar },
   egt: { name: t('Температура газів'), unit: '°C', digits: 0, of: (p) => p.egtC },
   // Later than park is positive, so an intake that opens earlier reads below zero.
-  intakePhase: { name: t('Фаза впуску від вихідної'), unit: '°', digits: 0, of: (p) => p.intakeShift },
-  exhaustPhase: { name: t('Фаза випуску від вихідної'), unit: '°', digits: 0, of: (p) => p.exhaustShift },
+  intakePhase: { name: t('Зсув фази впуску від вихідної'), unit: '°', digits: 0, of: (p) => p.intakeShift },
+  exhaustPhase: { name: t('Зсув фази випуску від вихідної'), unit: '°', digits: 0, of: (p) => p.exhaustShift },
 };
 
 const ENERGY: Array<{ key: keyof RpmPoint['energy']; name: string; color: string }> = [
@@ -35,7 +35,7 @@ const ENERGY: Array<{ key: keyof RpmPoint['energy']; name: string; color: string
   { key: 'exhaust', name: t('У вихлоп'), color: '#ea6a15' },
   { key: 'coolant', name: t('В охолодження'), color: '#1e9274' },
   { key: 'friction', name: t('Тертя'), color: '#45a4d0' },
-  { key: 'pumping', name: t('Прокачування'), color: '#a96ca2' },
+  { key: 'pumping', name: t('Насосні втрати'), color: '#a96ca2' },
   { key: 'unburned', name: t('Незгоріле'), color: '#7a8a8f' },
 ];
 
@@ -67,9 +67,9 @@ export class DesignerResults {
   private readonly stats = document.createElement('dl');
   private readonly energy = document.createElement('div');
   private readonly shake = document.createElement('div');
-  private readonly power = new RpmChart(t('Потужність за обертами'));
-  private readonly torque = new RpmChart(t('Момент за обертами'));
-  private readonly extra = new RpmChart(t('Додатковий показник за обертами'));
+  private readonly power = new RpmChart(t('Потужність залежно від обертів'));
+  private readonly torque = new RpmChart(t('Момент залежно від обертів'));
+  private readonly extra = new RpmChart(t('Додатковий показник залежно від обертів'));
   private readonly compareButton = document.createElement('button');
   private readonly legend = document.createElement('div');
   private readonly metricSelect = document.createElement('select');
@@ -134,7 +134,7 @@ export class DesignerResults {
 
     const axisNote = document.createElement('p');
     axisNote.className = 'note axis-note';
-    axisNote.textContent = t('По горизонталі тисячі обертів за хвилину, повний газ. Помаранчева лінія показує оберти зараз.');
+    axisNote.textContent = t('По горизонталі — тисячі обертів за хвилину, повний газ. Помаранчева лінія показує оберти зараз.');
 
     this.heroCauses.className = 'cause-panel';
     this.verdict.className = 'reliability';
@@ -175,7 +175,7 @@ export class DesignerResults {
   private modelNote(): HTMLElement {
     const p = document.createElement('p');
     p.className = 'note small';
-    p.textContent = t('Це модель для розуміння, а не розрахунок для виробництва. На реальних двигунах каталогу вона помиляється приблизно на 10–30%, а напрям впливу кожного параметра надійніший за абсолютні цифри.');
+    p.textContent = t('Це модель для розуміння, а не розрахунок для виробництва. На реальних двигунах каталогу вона помиляється приблизно на 10–30 %, а напрям впливу кожного параметра надійніший за абсолютні цифри.');
     return p;
   }
 
@@ -201,12 +201,12 @@ export class DesignerResults {
   }
 
   private causesHtml(): string {
-    if (!this.causeList) return `<p class="note">${t('Рахую, що на це впливає…')}</p>`;
+    if (!this.causeList) return `<p class="note">${t('З’ясовую, що на це впливає…')}</p>`;
     if (!this.causeList.length) return `<p class="note">${t('На цьому двигуні майже нічого на це не впливає.')}</p>`;
     const rows = this.causeList
       .map((c) => `<button type="button" class="cause" data-jump="${String(c.key)}"><span>${escapeHtml(c.name)}: ${escapeHtml(c.label)}</span><b>${escapeHtml(c.effect.text)}</b></button>`)
       .join('');
-    return `<p class="note">${t('Що найбільше змінює цей показник, якщо рухати контрол на десяту частину його діапазону:')}</p>${rows}`;
+    return `<p class="note">${t('Що найбільше змінює цей показник, якщо зсунути регулятор на десяту частину його діапазону:')}</p>${rows}`;
   }
 
   private toggleBaseline(): void {
@@ -259,7 +259,7 @@ export class DesignerResults {
     const published = design.factory?.published;
     this.factoryFigures.hidden = !published;
     if (published) {
-      this.factoryFigures.textContent = `${t('Заводські дані: {figures}', { figures: publishedText(published) })}. ${t('Цифри вище рахує модель, тому кожна зміна дає фізичну різницю.')}`;
+      this.factoryFigures.textContent = `${t('Заводські дані: {figures}', { figures: publishedText(published) })}. ${t('Цифри вище рахує модель, тому кожна зміна впливає на них за законами фізики.')}`;
     }
     const heroOpen = this.openMetric === 'power' || this.openMetric === 'torque' || this.openMetric === 'cruise';
     this.heroCauses.hidden = !heroOpen;
@@ -272,11 +272,11 @@ export class DesignerResults {
     }
     const peakPower = seriesOf(perf, (p) => p.powerHp);
     const ghost = (of: (p: RpmPoint) => number): ChartSeries | null => (baseline ? seriesOf(baseline, of) : null);
-    this.power.setData(peakPower, ghost((p) => p.powerHp), t('к.с.'), 0, true);
+    this.power.setData(peakPower, ghost((p) => p.powerHp), t('к. с.'), 0, true);
     this.torque.setData(seriesOf(perf, (p) => p.torqueNm), ghost((p) => p.torqueNm), t('Н·м'), 0, true);
     const metric = METRICS[this.metric];
     this.extra.setData(seriesOf(perf, metric.of), ghost(metric.of), metric.unit, metric.digits, false);
-    document.getElementById('chart-unit-power')!.textContent = t('к.с.');
+    document.getElementById('chart-unit-power')!.textContent = t('к. с.');
     document.getElementById('chart-unit-torque')!.textContent = t('Н·м');
     document.getElementById('chart-unit-extra')!.textContent = metric.unit;
 
@@ -297,9 +297,9 @@ export class DesignerResults {
       `<button type="button" class="hero-figure${this.openMetric === metric ? ' open' : ''}" data-metric="${metric}" aria-expanded="${this.openMetric === metric}"><b>${value}</b><span class="hero-unit">${unit}</span><span class="hero-sub">${sub}</span>${extra}</button>`;
     const usable = perf.peakPower.powerHp > 0;
     return (
-      fig('power', usable ? num(perf.peakPower.powerHp) : '0', t('к.с.'), usable ? t('при {rpm} об/хв', { rpm: rpmText(perf.peakPower.rpm) }) : t('не їде'), delta(perf.peakPower.powerHp, baseline?.peakPower.powerHp, t('к.с.'))) +
-      fig('torque', usable ? num(perf.peakTorque.torqueNm) : '0', t('Н·м'), usable ? t('при {rpm} об/хв', { rpm: rpmText(perf.peakTorque.rpm) }) : '', delta(perf.peakTorque.torqueNm, baseline?.peakTorque.torqueNm, t('Н·м'))) +
-      fig('cruise', perf.cruise.reachable ? num(perf.cruise.fuelLh, 1) : '—', t('л/100 км'), perf.cruise.reachable ? t('на 100 км/год, оцінка') : t('не витягує круїз'), baseline?.cruise.reachable && perf.cruise.reachable ? deltaFuel(perf.cruise.fuelLh, baseline.cruise.fuelLh) : '')
+      fig('power', usable ? num(perf.peakPower.powerHp) : '0', t('к. с.'), usable ? t('на {rpm} об/хв', { rpm: rpmText(perf.peakPower.rpm) }) : t('не їде'), delta(perf.peakPower.powerHp, baseline?.peakPower.powerHp, t('к. с.'))) +
+      fig('torque', usable ? num(perf.peakTorque.torqueNm) : '0', t('Н·м'), usable ? t('на {rpm} об/хв', { rpm: rpmText(perf.peakTorque.rpm) }) : '', delta(perf.peakTorque.torqueNm, baseline?.peakTorque.torqueNm, t('Н·м'))) +
+      fig('cruise', perf.cruise.reachable ? num(perf.cruise.fuelLh, 1) : '—', t('л/100 км'), perf.cruise.reachable ? t('на 100 км/год, оцінка') : t('не тримає 100 км/год'), baseline?.cruise.reachable && perf.cruise.reachable ? deltaFuel(perf.cruise.fuelLh, baseline.cruise.fuelLh) : '')
     );
   }
 
@@ -353,7 +353,7 @@ export class DesignerResults {
   }
 
   private shakeHtml(design: Design, perf: Performance): string {
-    if (isRotary(design)) return `<p class="note">${t('Ротор обертається і зрівноважується противагами, тому вільних сил майже немає.')}</p>`;
+    if (isRotary(design)) return `<p class="note">${t('Ротор обертається і зрівноважується противагами, тому незрівноважених сил майже немає.')}</p>`;
     const b = designBalance(design, perf);
     const rows: Array<[string, number]> = [
       [t('Сила, 1-й порядок'), b.force1],
@@ -374,16 +374,16 @@ export class DesignerResults {
     const litres = perf.displacementL;
     return [
       row(t('Робочий об’єм'), t('{value} л', { value: num(litres, 2) })),
-      row(t('Питома потужність'), t('{value} к.с./л', { value: num(peak.powerHp / Math.max(litres, 0.01)) })),
+      row(t('Питома потужність'), t('{value} к. с./л', { value: num(peak.powerHp / Math.max(litres, 0.01)) })),
       row(t('Середній ефективний тиск'), t('{value} бар', { value: num(perf.peakTorque.bmepBar, 1) })),
       row(t('Найкраща питома витрата'), perf.bestBsfc.bsfc < 2000 ? t('{value} г/кВт·год', { value: num(perf.bestBsfc.bsfc) }) : t('немає')),
       row(t('Найвищий ККД'), perf.bestBsfc.bsfc < 2000 ? percentText(num(brakeEfficiency(perf.bestBsfc.bsfc, fuel.lhv) * 100)) : t('немає')),
       row(t('Витрата на піку потужності'), t('{value} л/год', { value: num(peak.fuelLh, 1) })),
       row(t('Маса, оцінка'), t('{value} кг', { value: num(perf.massKg) })),
-      row(t('Потужність на кілограм'), t('{value} к.с./кг', { value: num(peak.powerHp / perf.massKg, 2) })),
+      row(t('Потужність на кілограм'), t('{value} к. с./кг', { value: num(peak.powerHp / perf.massKg, 2) })),
       row(t('Холостий хід'), t('{rpm} об/хв', { rpm: num(perf.idleRpm) })),
       row(t('Набір обертів без навантаження'), t('{value} с', { value: num(perf.revTimeS, 1) })),
-      row(t('Запас до руйнування'), Number.isFinite(perf.failureRpm) ? t('{rpm} об/хв', { rpm: rpmText(perf.failureRpm) }) : t('немає')),
+      row(t('Оберти руйнування'), Number.isFinite(perf.failureRpm) ? t('{rpm} об/хв', { rpm: rpmText(perf.failureRpm) }) : t('немає')),
     ].join('');
   }
 }

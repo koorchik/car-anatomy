@@ -426,7 +426,7 @@ export class GearboxSection implements Section {
   time(): TimeCapabilities {
     if (this.lab) return { modes: ['slowdown', 'real'], slowdown: this.labSlowdown };
     if (this.mode === 'drive') {
-      const reason = t('В авто час іде справжній');
+      const reason = t('В авто час іде в реальному темпі');
       return { modes: ['slow', 'readable', 'real'], unavailable: { slow: reason, readable: reason } };
     }
     return { modes: ['slow', 'readable', 'real'], ...(this.demoMode ? { words: beforeStartWords() } : {}) };
@@ -1533,7 +1533,7 @@ export class GearboxSection implements Section {
     const output = speed(own);
     const gear = own === null ? (this.table.selected === 'N' ? t('нейтраль') : '…') : t('число {ratio}', { ratio: num(Math.abs(own), 3) });
     // With no gear in, the layout's words say that the gears turn: not under an engine that has been stopped.
-    const note = whole === 0 && !this.demoMode && own === null ? t('Двигун стоїть, тож вали теж') : layout.note(this.box, state);
+    const note = whole === 0 && !this.demoMode && own === null ? t('Двигун стоїть, тож вали теж стоять') : layout.note(this.box, state);
     const s = this.shown;
     if (input !== s.input) this.el('gbx-input-rpm').textContent = s.input = input;
     if (output !== s.output) this.el('gbx-output-rpm').textContent = s.output = output;

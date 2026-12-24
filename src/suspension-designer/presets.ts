@@ -48,7 +48,7 @@ export const CATALOGUE_PRESETS: readonly ChassisPreset[] = CHASSIS_CATALOGUE.map
   id: entry.id,
   // A make and model reads the same in both languages.
   name: CARS[entry.id].name,
-  note: t('Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований, передатне число й підсилювач керма та діаметри стабілізаторів теж, де їх називає документ, а решта керма типова.'),
+  note: t('Справжнє авто каталогу: компоновка, маси й розміри від виробника, а точки кріплення, пружини й амортизатори типові. Діаметр розвороту опублікований; передатне число й підсилювач керма та діаметри стабілізаторів теж справжні, якщо їх указано в документах, а решта даних керма типова.'),
   kind: 'catalogue',
   design: once(() => entry.design),
 }));
@@ -63,7 +63,7 @@ export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
   {
     id: 'comfort-sedan',
     name: t('Комфортний седан'),
-    note: t('Задній привід, подвійні важелі спереду й багаторичажна ззаду, м\'які амортизатори.'),
+    note: t('Задній привід, подвійні важелі спереду й багатоважільна ззаду, м’які амортизатори.'),
     kind: 'typical',
     design: once(() =>
       build(
@@ -93,7 +93,7 @@ export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
   {
     id: 'roadster',
     name: t('Родстер'),
-    note: t('Легкий задньопривідний на подвійних важелях, центр мас низько, вага порівну.'),
+    note: t('Легкий, задньопривідний, на подвійних важелях, з низьким центром мас і вагою порівну між осями.'),
     kind: 'typical',
     design: once(() =>
       build(
@@ -108,7 +108,7 @@ export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
   {
     id: 'track',
     name: t('Трековий'),
-    note: t('Жорсткі пружини й стабілізатори, напівсліки, великий від\'ємний розвал.'),
+    note: t('Жорсткі пружини й стабілізатори, напівсліки, великий від’ємний розвал.'),
     kind: 'typical',
     design: once(() =>
       build(
@@ -137,7 +137,7 @@ export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
   },
   {
     id: 'air-limousine',
-    name: t('Лімузин на пневмі'),
+    name: t('Лімузин на пневмопідвісці'),
     note: t('Важкий седан на пневмоподушках з вирівнюванням і адаптивних амортизаторах: з вантажем не просідає.'),
     kind: 'typical',
     design: once(() =>
@@ -153,7 +153,7 @@ export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
   {
     id: 'pushrod-racer',
     name: t('Гоночний на коромислах'),
-    note: t('Штовхачі й коромисла на обох осях, треті пружини тримають кузов на підйомі, сліки.'),
+    note: t('Штовхачі й коромисла на обох осях, сліки, а треті пружини тримають кузов, коли обидва колеса осі йдуть угору разом.'),
     kind: 'typical',
     design: once(() =>
       build(
@@ -171,7 +171,7 @@ export const TYPICAL_PRESETS: readonly ChassisPreset[] = [
 export const ODD_PRESETS: readonly ChassisPreset[] = [
   {
     id: 'too-soft',
-    name: t('Надто м\'яка'),
+    name: t('Надто м’яка'),
     note: t('Пружини на межі й зношені амортизатори: кузов розгойдується й пробиває відбійники.'),
     kind: 'odd',
     design: once(() => build({}, 'macpherson', 'multilink', { springNmm: 1, damper: 'worn', barMm: 0 }, { springNmm: 1, damper: 'worn', barMm: 0 })),
@@ -186,14 +186,14 @@ export const ODD_PRESETS: readonly ChassisPreset[] = [
   {
     id: 'high-roll-centre',
     name: t('Високий центр крену'),
-    note: t('Внутрішні опори важелів підняті: центр крену вище 300 мм, кузов підкидає в повороті.'),
+    note: t('Внутрішні опори важелів підняті: центр крену вище 300 мм, кузов підкидає на повороті.'),
     kind: 'odd',
     design: once(() => build({}, 'double-wishbone', 'multilink', { upperAngleDeg: 10, lowerPivotZMm: 230 })),
   },
   {
     id: 'corvair-swing-axle',
     name: t('Хитний міст Corvair'),
-    note: t('Двигун ззаду, хитний міст: на відбої колесо йде в позитивний розвал. Числа типові, не самого Corvair.'),
+    note: t('Двигун ззаду, хитний міст: на відбої колесо йде в додатний розвал. Числа типові, не самого Corvair.'),
     kind: 'odd',
     design: once(() =>
       build(

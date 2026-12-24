@@ -18,7 +18,7 @@ export const LOADER_EN: Record<string, string> = {
   'Конструктор двигуна': 'Engine designer',
   'Олива на треку': 'Oil on track',
   'Усередині циліндра': 'Inside the cylinder',
-  'Конструктор коробки': 'Transmission designer',
+  'Конструктор коробки': 'Gearbox designer',
   'В авто': 'In the car',
   'Порівняти': 'Compare',
   'Конструктор приводу': 'Drivetrain designer',
@@ -36,7 +36,7 @@ export const LOADER_EN: Record<string, string> = {
   'Зібрати авто': 'Build a car',
   'Міжосьовий диференціал': 'Center differential',
   'Дві схеми поруч': 'Two layouts side by side',
-  'Дві схеми в русі': 'Two layouts on the move',
+  'Дві схеми в русі': 'Two layouts in motion',
   'Гідромеханічний автомат': 'Torque-converter automatic',
   'Гідромеханічний автомат в авто': 'Torque-converter automatic in the car',
   'Варіатор': 'CVT',
@@ -67,7 +67,7 @@ export const LOADER_EN: Record<string, string> = {
   // src/shell/boot-frame.ts
   'Анатомія авто': 'Car Anatomy',
   'Розділи': 'Sections',
-  'На авто: {car}': 'In the car: {car}',
+  'В авто: {car}': 'In the car: {car}',
   'Інтерактивна база знань': 'An interactive knowledge base',
   'Як влаштований автомобіль': 'How a car works',
   'Каталог двигунів, коробок передач, приводів, підвісок, шин, гальм і цілих авто в 3D: покрути, запусти, послухай, поміряй. Переходь від типу до типу й порівнюй, а в конструкторах збери власне авто.':

@@ -93,7 +93,7 @@ export class PedalPair {
     this.key = key;
     this.put(this.element, 'title', t('Та сама педаль, {n} %: {car}', { n: Math.round(100 * PEDAL_RUN.pedal), car: name }));
     this.put(this.element, 'says', modeSentence(set));
-    this.wait(t('Рахуємо два заїзди…'));
+    this.wait(t('Рахую два заїзди…'));
     const link = ownDriveline(car)?.link;
     const primary = link?.kind === 'coupling' ? link.primary : null;
     this.second = primary && (primary === 'front' ? 'shaftRearNm' : 'shaftFrontNm');
@@ -106,7 +106,7 @@ export class PedalPair {
       this.put(side.root, 'shaft-name', primary === 'front' ? t('зад') : t('перед'));
       const row = side.root.querySelector<HTMLElement>('[data-row="shaft"]')!;
       row.hidden = !this.second;
-      row.title = primary === 'front' ? t('Момент у валу до задньої осі') : t('Момент у валу до передньої осі');
+      row.title = primary === 'front' ? t('Момент на валу до задньої осі') : t('Момент на валу до передньої осі');
     });
     // A mode picked while the runs of another still wait drops them.
     k2Runs.race(modes.map((mode) => pedalRequest(car, mode))).then(
@@ -117,7 +117,7 @@ export class PedalPair {
         if (this.key !== key) return;
         // Failed, or dropped for a race of another page that shares the runner: the next time the pair is shown asks again.
         this.key = '';
-        this.wait(t('Заїзди не вдалося порахувати'));
+        this.wait(t('Порахувати заїзди не вдалося'));
       },
     );
   }

@@ -109,7 +109,7 @@ export function paramRange(d: Design, key: NumericKey): Range {
   switch (key) {
     case 'veeAngle': {
       const min = Math.max(40, minVeeAngle(d));
-      return { min, max: 170, minWhy: min > 40 ? t('Ближче головки блока зачеплять одна одну. Менший діаметр або довший шатун дозволять звузити розвал.') : undefined };
+      return { min, max: 170, minWhy: min > 40 ? t('За меншого розвалу головки блока впруться одна в одну. Менший діаметр або довший шатун дозволять звузити розвал.') : undefined };
     }
     case 'narrowAngle':
       return fixed(8, 30);
@@ -123,7 +123,7 @@ export function paramRange(d: Design, key: NumericKey): Range {
       return fixed(20, 280);
     case 'rodLength': {
       const min = minRodLength(d.bore, d.stroke);
-      return { min, max: Math.max(min + 20, Math.round(d.stroke * 3.6)), minWhy: t('Коротший шатун упре спідницю поршня в противагу колінвала.') };
+      return { min, max: Math.max(min + 20, Math.round(d.stroke * 3.6)), minWhy: t('З коротшим шатуном спідниця поршня впреться в противагу колінвала.') };
     }
     case 'compression':
       if (d.layout === 'rotary') return { min: 4, max: maxRotaryCompression(d.rotorR, d.rotorE), maxWhy: t('Ротор не може підійти до корпусу ближче: найменший об’єм камери задають радіус ротора й ексцентриситет, а ще потрібна виїмка для полум’я.') };
@@ -142,7 +142,7 @@ export function paramRange(d: Design, key: NumericKey): Range {
     }
     case 'lift': {
       const max = Math.max(4, Math.round(d.intakeValve * 0.55 * 2) / 2);
-      return { min: 3, max, maxWhy: t('Понад половину діаметра клапана вигравати вже нічого, а кулачок стає нереальним.') };
+      return { min: 3, max, maxWhy: t('Підйом, більший за половину діаметра клапана, вже нічого не дає, а профіль кулачка стає нереальним.') };
     }
     case 'intakeDuration':
     case 'exhaustDuration':
@@ -201,8 +201,8 @@ export function paramRange(d: Design, key: NumericKey): Range {
       return {
         min: Math.max(1, Math.round(derived * 5) / 10),
         max: Math.round(derived * 30) / 10,
-        minWhy: t('З меншою кількістю оливи забірник не буде під нею навіть на стоянці.'),
-        maxWhy: t('Більше оливи вже не вміститься в розумний піддон чи бак.'),
+        minWhy: t('Якщо оливи менше, забірник не буде в неї занурений навіть на стоянці.'),
+        maxWhy: t('Більше оливи вже не вміститься в піддон чи бак розумного розміру.'),
       };
     }
     case 'intakePhaseRange':

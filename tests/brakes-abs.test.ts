@@ -316,7 +316,7 @@ describe('the event «Flat out»', () => {
     const [none, still] = [{ kind: 'none', frontAtS: null, rearAtS: null, turned: 0 } as const, record];
     const said = (floored: boolean): string => JSON.stringify(flatCard(still, none, 1e3, { above: true, faster: true, floored }));
     expect(said(true)).toContain('тримають більше');
-    expect(said(false)).toContain('раніше, ніж нога знайшла межу');
+    expect(said(false)).toContain('раніше, ніж нога дотиснула до межі');
   }, 60_000);
 
   it('gives no distance to a car that went over: the LuAZ on semi-slicks with the pedal at the floor', () => {
@@ -335,7 +335,7 @@ describe('the event «Flat out»', () => {
     expect(story.kind).toBe('spin');
     expect(story.frontAtS!).toBeLessThanOrEqual(story.rearAtS!);
     const card = JSON.stringify(flatCard(r, story, 1e3, { above: true, faster: false, floored: true }));
-    expect(card).toContain('поволі повертається');
+    expect(card).toContain('поволі розвертається');
     expect(card).not.toContain('прямо');
     // The wheels stand to the end, and so do the marks behind them.
     const trails = new SkidTrails(r, [{ ahead: 1.3, left: 0.7, width: 0.2 }]);

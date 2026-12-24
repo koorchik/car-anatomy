@@ -58,7 +58,7 @@ describe('the tool row', () => {
   it('presses no speed on a page without motion in time, whose one line stands for them (shell-time.test.ts)', () => {
     const buttons = [...row({ modes: [] }).matchAll(/<button type="button" data-v="(slow|readable|real|slowdown)"([^>]*)>/g)];
     expect(buttons.every((b) => b[2]!.includes(`title="${STILL_REASON()}"`) && b[2]!.includes('aria-pressed="false"'))).toBe(true);
-    expect(STILL_REASON()).toBe('Тут модель стоїть');
+    expect(STILL_REASON()).toBe('Тут модель нерухома');
   });
 
   it('names the first view after the section', () => {

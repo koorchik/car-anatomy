@@ -30,7 +30,7 @@ const CARS = [
   { value: 'part-time', label: 'Проба: кулачок до задньої осі, колісні редуктори' },
   { value: 'part-time-transfer', label: 'Проба: роздавальна з кулачком, обгінні маточини' },
   { value: 'front-coupling', label: 'Проба: двигун позаду, муфта до передньої осі' },
-  { value: 'front-viscous', label: 'Проба: двигун позаду, в\'язкісна муфта' },
+  { value: 'front-viscous', label: 'Проба: двигун позаду, в’язкісна муфта' },
   { value: 'q5-self-locking', label: 'Проба: самоблок за коробкою, вал збоку' },
   { value: 'q5-ultra', label: 'Проба: муфта за коробкою, вал крізь неї, кулачок піввісі' },
   { value: 'macan-like', label: 'Проба: муфта за коробкою до передньої осі' },
@@ -42,7 +42,7 @@ const electricInputs = (id: string): ElectricInputs | null => {
   const car = electricCarById(id);
   return id === 'electric-demo' ? ELECTRIC_DEMO : car ? { car, driveline: drivelineById(id)! } : null;
 };
-const BODY_LABELS: Record<CentreBody, string> = { dog: 'кулачок', viscous: 'в\'язкісна', 'crown-gear': 'коронний', 'self-locking': 'планетарний самоблок' };
+const BODY_LABELS: Record<CentreBody, string> = { dog: 'кулачок', viscous: 'в’язкісна', 'crown-gear': 'коронний', 'self-locking': 'планетарний самоблок' };
 const GROUND_LABELS: Record<DrivelineGround, string> = { dry: 'сухо', wet: 'мокро', gravel: 'гравій', snow: 'сніг', ice: 'лід', air: 'повітря', ramp: 'рампа' };
 const WHEELS = ['fl', 'fr', 'rl', 'rr'] as const;
 const WHEEL_LABELS = { fl: 'Переднє ліве', fr: 'Переднє праве', rl: 'Заднє ліве', rr: 'Заднє праве' };

@@ -47,7 +47,7 @@ function driveRows({ driveline, gearbox }: DrivelineRecords, stock: DrivelineSet
     ...(axle?.finalDrive ? ([[t('Головна передача'), num(axle.finalDrive.ratio, 2)]] as Array<[string, string]>) : []),
     [
       t('Між ведучими колесами'),
-      stock.device === 'plate' ? t('{device}: {drive} % під тягою, {coast} % під гальмуванням двигуном', { device: deviceName('plate').toLowerCase(), drive: pct(stock.lockDrive), coast: pct(stock.lockCoast) }) : deviceName(stock.device).toLowerCase(),
+      stock.device === 'plate' ? t('{device}: {drive} % під тягою, {coast} % під час гальмування двигуном', { device: deviceName('plate').toLowerCase(), drive: pct(stock.lockDrive), coast: pct(stock.lockCoast) }) : deviceName(stock.device).toLowerCase(),
     ],
   ];
 }
@@ -55,7 +55,7 @@ function driveRows({ driveline, gearbox }: DrivelineRecords, stock: DrivelineSet
 /** A motor's kind and what its maker gives for it. */
 const motorText = ({ machine, maxNm, maxKw }: MotorAxleDef): string => {
   const figures = { nm: num(maxNm), kw: num(maxKw) };
-  return machine === 'induction' ? t('асинхронний, {nm} Н·м, {kw} кВт', figures) : t('синхронний на магнітах, {nm} Н·м, {kw} кВт', figures);
+  return machine === 'induction' ? t('асинхронний, {nm} Н·м, {kw} кВт', figures) : t('синхронний на постійних магнітах, {nm} Н·м, {kw} кВт', figures);
 };
 
 function motorRows({ driveline }: ElectricRecords): Array<[string, string]> {
@@ -72,7 +72,7 @@ function motorRows({ driveline }: ElectricRecords): Array<[string, string]> {
 function facts(records: LayoutRecords, stock: DrivelineSetup): string {
   const { car } = records;
   const rows: Array<[string, string]> = [
-    [hasMotors(records) ? t('Потужність моторів разом') : t('Потужність'), t('{n} к.с.', { n: num(LAYOUT_CARS[car.id]!.powerHp) })],
+    [hasMotors(records) ? t('Сумарна потужність моторів') : t('Потужність'), t('{n} к. с.', { n: num(LAYOUT_CARS[car.id]!.powerHp) })],
     [t('Маса з водієм'), t('{n} кг', { n: num(drivingMassKg(car)) })],
     [t('Вага спереду й ззаду'), `${weightPct(car.body.frontShare)}:${weightPct(1 - car.body.frontShare)} (${frontShareNote(car, 0, 0)})`],
     [t('Висота центра мас'), `${t('{h} м', { h: num(cgHeightOf(car).m, 2) })} (${cgHeightNote(car, 0, 0)})`],
@@ -113,7 +113,7 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
     ${facts(records, stock)}
     <p class="verify">${(variant ?? article).verify()}</p>
     ${besideRows(car)}
-    <h3>${t('Подивитися частинами')}</h3>
+    <h3>${t('Роздивитися по частинах')}</h3>
     <ul class="dlp-links">${links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.text)}</a></li>`).join('')}${compareHref ? `<li><a href="${esc(compareHref)}">${t('Хто рушить першим: те саме авто з іншим приводом')}</a></li>` : ''}</ul>`;
   const general = `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>
     <p class="note">${t('Нижче її показано на іншому авто: {link}.', { link: `<a href="${esc(layoutHref(page.id))}">${esc(carBodyById(page.car)!.name)}</a>` })}</p>`;
@@ -131,6 +131,6 @@ export function layoutArticleHtml({ article, records, stock, links, compareHref 
       .map((id) => `<li><a href="${esc(layoutItemHref(id))}">${layoutLabel(id)}</a></li>`)
       .join('')}</ul>
     <h3>${t('Що тут рахується')}</h3>
-    <p>${hasMotors(records) ? t('Програма моторів, їхні межі за моментом і потужністю, запізнення моменту, втрати в моторах і шестернях, закручування піввісей, шини з їхньою межею, перехід ваги. Авто розганяється до 100 км/год і тримає їх. Кузов їде прямо, без підвіски. Мотори й шестерні редукторів чути, коли час іде по-справжньому.') : t('Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.')}</p>
+    <p>${hasMotors(records) ? t('Програма моторів, їхні межі за моментом і потужністю, запізнення моменту, втрати в моторах і шестернях, закручування піввісей, шини з їхньою межею, перенесення ваги. Авто розганяється до 100 км/год і тримає їх. Кузов їде прямо, без підвіски. Мотори й шестерні редукторів чути, коли час іде з реальною швидкістю.') : t('Двигун тримає 2000 об/хв на першій передачі, а зчеплення пропускає стільки моменту, скільки дозволяє повзунок. Далі все рахує модель трансмісії: тертя зчеплення й самоблока, втрати шестерень, закручування піввісей, шини з їхньою межею, перехід ваги. Кузов їде прямо, без підвіски. Двигун на сталих обертах мовчить, а шини, що ковзають, чути.')}</p>
     <p class="note small">${t('Джерела: {links}', { links: numberedSources(sources) })}</p>`;
 }

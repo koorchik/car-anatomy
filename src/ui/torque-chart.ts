@@ -57,7 +57,7 @@ function torqueHtml(engine: Engine): string {
   const note = engine.isRotary
     ? t('Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Повний газ, спрощена модель тиску в камері. Що рівніша лінія, то легший маховик потрібен двигуну.', words)
     : t('Момент на валу за цикл, відносно середнього: пік {peak}, мінімум {min}. Повний газ на обертах найбільшого моменту, тиск із моделі циліндра, без інерції поршнів. Що рівніша лінія, то легший маховик потрібен двигуну.', words);
-  return `<svg viewBox="0 0 ${w} ${h}" class="torque-chart" role="img" aria-label="${t('Обертальний момент за цикл. Найбільше значення {max} середнього, найменше {min}.', { max: words.peak, min: words.min })}">
+  return `<svg viewBox="0 0 ${w} ${h}" class="torque-chart" role="img" aria-label="${t('Обертальний момент за цикл. Найбільше значення становить {max} середнього, найменше — {min}.', { max: words.peak, min: words.min })}">
     <line x1="${pad.l}" x2="${w - pad.r}" y1="${zero}" y2="${zero}" class="axis" />
     <line x1="${pad.l}" x2="${w - pad.r}" y1="${mean}" y2="${mean}" class="grid-dash" />
     <polyline points="${points.join(' ')}" class="torque-line" />

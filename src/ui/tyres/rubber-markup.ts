@@ -21,7 +21,7 @@ export const rubberSetupHtml = (): string => `<div class="ty-ctl">
       <button type="button" class="btn" id="typ-rubber-usual">${t('Як у звичайній їзді')}</button>
     </div>
     <div id="typ-rubber-cold">${settingHtml('temperature')}
-      <p class="ty-note">${t('Сніг і лід одразу охолоджують протектор, тому гума тут така, як дорога.')}</p>
+      <p class="ty-note">${t('Сніг і лід одразу охолоджують протектор, тому гума тут має температуру дороги.')}</p>
     </div>`;
 
 export const RUBBER_ROWS = ['tread', 'friction', 'best', 'left', 'beside'] as const;
@@ -41,14 +41,14 @@ export const rubberDashHtml = (): string => `${actionColumnHtml({ id: 'typ-rubbe
       <p class="ty-heat"><i aria-hidden="true" id="typ-rubber-swatch"></i><span id="typ-rubber-at"></span></p>
     </section>
     <section class="dash-col ty-chart-col typ-rubber-chart-col">
-      <h4><b>${t('Тертя від температури')}</b> <span id="typ-rubber-chart-note"></span></h4>
-      <div class="ty-chart-box"><canvas id="typ-rubber-chart" role="img" aria-label="${t('Тертя цього типу від температури, точка — зараз')}"></canvas></div>
+      <h4><b>${t('Тертя залежно від температури')}</b> <span id="typ-rubber-chart-note"></span></h4>
+      <div class="ty-chart-box"><canvas id="typ-rubber-chart" role="img" aria-label="${t('Тертя цього типу залежно від температури, точка — зараз')}"></canvas></div>
     </section>`;
 
 /** What the block does now: the status card's title and its line, in the state's own words. */
 export const SAYS: Readonly<Record<RubberSays, () => { title: string; text: string }>> = {
   peaks: () => ({ title: t('Гума холодна й тверда'), text: t('Блок лежить лише на верхівках камінців.') }),
-  flows: () => ({ title: t('Гума у своєму вікні'), text: t('Вона обтікає камінці й повертається із запізненням: праворуч від кожного лишається западина.') }),
+  flows: () => ({ title: t('Гума в робочому вікні'), text: t('Вона обтікає камінці й повертається із запізненням: праворуч від кожного лишається западина.') }),
   smears: () => ({ title: t('Гума перегріта'), text: t('Вона розмазується по камінцях темною плівкою, і тертя падає.') }),
   packs: () => ({ title: t('Сніг у ламелях'), text: t('Надрізи тримають сніг, а він чіпляється за сніг на дорозі.') }),
   wedges: () => ({ title: t('Сніг між блоками'), text: t('Надрізів мало, зате проміжки між блоками широкі: сніг набивається в них і тримає.') }),
@@ -59,7 +59,7 @@ export const SAYS: Readonly<Record<RubberSays, () => { title: string; text: stri
 };
 
 /** Said with every state: what of the picture is true. */
-export const SCALE_NOTE = (): string => t('Збільшено у сто разів: напрям і форма з механізму, масштаб мальований.');
+export const SCALE_NOTE = (): string => t('Збільшено в сто разів. Напрям і форма відповідають механізму, а масштаб умовний.');
 
 const source = ({ title, url }: { title: string; url: string }): string => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)}</a>`;
 const from = (...of: ReadonlyArray<{ title: string; url: string }>): string => `<p class="ty-note">${t('Джерело: {source}', { source: of.map(source).join('; ') })}</p>`;
@@ -81,12 +81,12 @@ export const rubberAboutHtml = (): string => `<h3>${t('Чому гума три�
     <p>${t('Блістеринг — навпаки, від перегріву. Гума перегрівається в глибині, здувається пухирями, а вони вириваються й лишають ямки.')}</p>
     ${from(RUBBER_SOURCES.graining, RUBBER_SOURCES.blistering)}
     <h3>${t('Сніг і лід')}</h3>
-    <p>${t('На снігу працює сам сніг: ламелі набирають його, і він зчіплюється зі снігом на дорозі. На льоду біля нуля гума пливе на плівці води. Шип її проколює, тому там він тримає в півтора-два рази краще. На −14 °C лід сухий і твердий, і шип уже майже нічого не додає.')}</p>
+    <p>${t('На снігу працює сам сніг: ламелі набирають його, і він зчіплюється зі снігом на дорозі. На льоду біля нуля гума пливе на плівці води. Шип її проколює, тому там шипована шина тримає в півтора-два рази краще. На −14 °C лід сухий і твердий, і шип уже майже нічого не додає.')}</p>
     ${from(RUBBER_SOURCES.ice, RUBBER_SOURCES.michelin)}
-    <h3>${t('Чого картинка не знає')}</h3>
+    <h3>${t('Чого картинка не показує')}</h3>
     <ul>
-      <li>${t('Наскільки глибоко сідає блок і як довго гума повертається — намальовано, а не пораховано. Правильний лише напрям: що відбувається, коли шина тепліша або холодніша за своє вікно.')}</li>
+      <li>${t('Наскільки глибоко сідає блок і як довго гума повертає собі форму — намальовано, а не пораховано. Правильний лише напрям: що відбувається, коли шина тепліша або холодніша за своє вікно.')}</li>
       <li>${t('Вікно температур на сухому — оцінка для кожного типу. Криву для конкретної гуми ми знайшли лише в гоночного сліка, а для дорожніх шин ні.')}</li>
-      <li>${t('На снігу тертя з температурою не змінюється: скільки додає чи забирає градус, ніхто не опублікував.')}</li>
+      <li>${t('На снігу тертя тут не залежить від температури: скільки додає чи забирає градус, ніхто не опублікував.')}</li>
       <li>${t('Плівку води намальовано набагато товстішою за справжню.')}</li>
     </ul>`;

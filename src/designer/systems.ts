@@ -121,12 +121,12 @@ export function resolveSystems(d: Design): void {
 
 export const FUEL_SYSTEM_NAMES: Record<FuelSystem, string> = {
   carburettor: t('карбюратор'),
-  mechanical: t('механічне безперервне упорскування'),
-  'mechanical-timed': t('механічне упорскування з дозувальним насосом'),
-  port: t('упорскування у впускні канали'),
-  direct: t('безпосереднє упорскування'),
-  dual: t('упорскування в канали й у циліндри'),
-  'mechanical-direct': t('механічне упорскування в циліндри'),
+  mechanical: t('механічне безперервне впорскування'),
+  'mechanical-timed': t('механічне впорскування з дозувальним насосом'),
+  port: t('впорскування у впускні канали'),
+  direct: t('безпосереднє впорскування'),
+  dual: t('впорскування в канали й у циліндри'),
+  'mechanical-direct': t('механічне впорскування в циліндри'),
   'diesel-idi': t('дизель із форкамерою'),
   'diesel-pump': t('дизель із насосом високого тиску'),
   'unit-injector': t('насос-форсунки'),
@@ -136,12 +136,12 @@ export const FUEL_SYSTEM_NAMES: Record<FuelSystem, string> = {
 export const COOLING_NAMES: Record<Cooling, string> = {
   liquid: t('рідинне'),
   fan: t('повітряне, вентилятором'),
-  ram: t('повітряне, набігаючим потоком'),
+  ram: t('повітряне, зустрічним потоком'),
 };
 
 export const OIL_COOLER_NAMES: Record<OilCooler, string> = {
   none: t('немає'),
-  coolant: t('теплообмінник у рідину'),
+  coolant: t('теплообмінник з охолоджувальною рідиною'),
   air: t('радіатор у потоці повітря'),
 };
 
@@ -153,6 +153,6 @@ export const IGNITION_NAMES: Record<Ignition, string> = {
 
 export const OIL_PUMP_NAMES: Record<OilPumpDrive, string> = {
   crank: t('на носку колінвала'),
-  chain: t('у піддоні, ланцюгом'),
-  shaft: t('у піддоні, валиком'),
+  chain: t('у піддоні, привід ланцюгом'),
+  shaft: t('у піддоні, привід валиком'),
 };

@@ -37,7 +37,7 @@ export function matrixSteps(box: Gearbox): MatrixStep[] {
   steps.push({
     closed: gear('2').closed,
     title: t('Друга: один елемент'),
-    text: t('{off} відпускає, {on} замикає, решта лишаються. Так влаштоване кожне послідовне перемикання 8HP: момент переходить з однієї муфти на другу без розриву. Число {ratio}.', { off: join(one.off), on: join(one.on), ratio: ratio('2') }),
+    text: t('{off} розмикається, {on} замикається, решта лишаються. Так влаштоване кожне послідовне перемикання 8HP: момент переходить з однієї муфти на другу без розриву. Число {ratio}.', { off: join(one.off), on: join(one.on), ratio: ratio('2') }),
   });
   steps.push({
     closed: gear('6').closed,
@@ -53,7 +53,7 @@ export function matrixSteps(box: Gearbox): MatrixStep[] {
   steps.push({
     closed: gear('2').closed,
     title: t('З восьмої на другу'),
-    text: t('Навіть цей стрибок на шість передач вниз міняє лише один елемент: {off} відпускає, {on} замикає. Тому автомат може скинути кілька передач одним перемиканням, коли водій тисне газ до підлоги.', { off: join(skip.off), on: join(skip.on) }),
+    text: t('Навіть цей стрибок на шість передач вниз міняє лише один елемент: {off} розмикається, {on} замикається. Тому автомат може скинути кілька передач одним перемиканням, коли водій тисне газ до підлоги.', { off: join(skip.off), on: join(skip.on) }),
   });
   steps.push({
     closed: gear('R').closed,

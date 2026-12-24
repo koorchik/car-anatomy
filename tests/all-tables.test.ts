@@ -190,14 +190,14 @@ describe('the table of all the cars', async () => {
     expect(new Set(parts.map((card) => card.group))).toEqual(new Set(['Є окремі вузли']));
     for (const card of whole) expect(card.glyph, `${card.id}: its outline in CAR_BODY_SHAPE`).toContain('<svg class="art art-car"');
     for (const card of parts) expect(card.glyph, card.id).toBeUndefined();
-    expect(data.intro).toContain(`Цілком: ${whole.length}, вузлами: ${parts.length}.`);
+    expect(data.intro).toContain(`Цілком можна відкрити ${whole.length} авто, ще для ${parts.length} є окремі вузли.`);
     expect([...catalogueBodyHtml(data, null).matchAll(/<h3 class="cat-group">([^<]*)</g)].map((m) => m[1])).toEqual(['Відкриваються цілком', 'Є окремі вузли']);
   });
 
   it('leads from the LuAZ-969M to its engine in the engine designer, said to be the model, to its gearbox and to its drivetrain', () => {
     const luaz = CAR_LIST.find((c) => c.id === 'luaz-969m')!;
     expect(cardOf(luaz.id).links).toEqual([
-      { href: engineHref(luaz.engine), title: 'МеМЗ-969А, 40 к.с.', sub: 'Двигун, модель конструктора' },
+      { href: engineHref(luaz.engine), title: 'МеМЗ-969А, 40 к. с.', sub: 'Двигун, модель конструктора' },
       { href: '#/gearboxes/manual-transaxle/luaz-969m', title: 'LuAZ 4MT', sub: 'Коробка' },
       { href: '#/drivetrains/part-time', title: 'Повний привід', sub: 'Привід' },
     ]);

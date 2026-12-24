@@ -87,18 +87,18 @@ const weekText = (week: number): string => t('{n}-й тиждень', { n: week 
 const ENTRIES: Readonly<Record<Mark, { title(): string; body(): string }>> = {
   size: { title: () => t('Розмір'), body: () => '<p id="typ-mark-size"></p>' },
   service: {
-    title: () => t('Навантаження і швидкість'),
+    title: () => t('Навантаження й швидкість'),
     body: () => `<p id="typ-mark-service"></p>
-      <p>${t('XL означає посилену шину: вона везе більше за звичайну того самого розміру, і це вже враховано в індексі.')}</p>
+      <p>${t('XL означає посилену шину: вона витримує більше навантаження, ніж звичайна того самого розміру, і це вже враховано в індексі.')}</p>
       <p class="ty-note">${t('Таблиці індексів — ETRTO, у переказі Вікіпедії: {link}', { link: source('indices') })}</p>`,
   },
   ms: {
     title: () => t('M+S: болото і сніг'),
-    body: () => `<p>${t('Mud and snow. Каже лише, що протектор крупний. Випробування на снігу за цим знаком немає, тож про зиму він не каже нічого.')}</p>
+    body: () => `<p>${t('Mud and snow. Каже лише, що рисунок протектора крупний. Випробування на снігу за цим знаком немає, тож про зиму він не каже нічого.')}</p>
       <p>${t('У Німеччині з 1 жовтня 2024 року самого M+S для снігу й льоду вже не досить: потрібна сніжинка.')}</p>${sources('winter', 'germany')}`,
   },
   snow: {
-    title: () => t('Сніжинка в горах (3PMSF)'),
+    title: () => t('Сніжинка на тлі гори (3PMSF)'),
     body: () => `<p>${t('Шина пройшла випробування на снігу проти еталонної. Саме за цим знаком упізнають зимову й справжню всесезонну. Про лід він не каже нічого: для нього в етикетки ЄС є окремий знак.')}</p>${sources('winter', 'label')}`,
   },
   maker: {
@@ -148,7 +148,7 @@ const labelHtml = (): string => `<h3>${t('Етикетка ЄС')}</h3>
     <p class="ty-note" id="typ-label-type"></p>
     <ul>
       <li>${t('Шум: A, якщо шина принаймні на 3 дБ тихіша за дозволене, B, якщо в межах дозволеного, C, якщо гучніша. Поруч стоять самі децибели.')}</li>
-      <li>${t('Сніжинка в горах: шина пройшла випробування на снігу. Окремий знак із льодом: пройшла й на льоду.')}</li>
+      <li>${t('Сніжинка на тлі гори: шина пройшла випробування на снігу. Окремий знак із льодом: пройшла й на льоду.')}</li>
       <li>${t('Чого на етикетці немає: сухої дороги, поворотів, спливання й того, на скільки кілометрів шини вистачить.')}</li>
     </ul>${sources('label')}`;
 
@@ -199,7 +199,7 @@ export class MarksArticle {
   /** The visitor's code, beside the example's other marks; one that is no size leaves the last good one on the drawing and says so. */
   private read(code: string): void {
     const read = decodeSidewall(code);
-    this.find('#typ-code-note').textContent = read ? (code.trim().toUpperCase() === MARKED_TYRE.code ? '' : t('Решта позначок на малюнку — з прикладу.')) : isInchSize(code) ? t('Це розмір у дюймах, а тут розбираємо метричний.') : t('Не схоже на розмір шини. Приклад: {code}', { code: MARKED_TYRE.code });
+    this.find('#typ-code-note').textContent = read ? (code.trim().toUpperCase() === MARKED_TYRE.code ? '' : t('Решта позначок на малюнку — з прикладу.')) : isInchSize(code) ? t('Це розмір у дюймах, а ми розбираємо лише метричний.') : t('Не схоже на розмір шини. Приклад: {code}', { code: MARKED_TYRE.code });
     if (read) this.draw(code.trim().toUpperCase(), read);
   }
 

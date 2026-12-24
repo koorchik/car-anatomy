@@ -193,10 +193,10 @@ describe('the scene of the vector', () => {
 
   it('says the radii in every case the lead may give', () => {
     expect(limitsText(raceIn(FOCUS))).toMatch(/від 4,9 до 37 м/);
-    expect(limitsText(raceIn(FOCUS, {}, 0.08))).toContain('на кожному радіусі');
+    expect(limitsText(raceIn(FOCUS, {}, 0.08))).toContain('на будь-якому радіусі');
     expect(limitsText(raceIn(FOCUS, {}, 0))).toContain('без випередження');
     expect(limitsText(raceIn(GT4))).toBe('');
-    for (const lead of [0, 0.018, 0.08]) expect(limitsText(raceIn(FOCUS, {}, lead))).toContain('без ковзання шин');
+    for (const lead of [0, 0.018, 0.08]) expect(limitsText(raceIn(FOCUS, {}, lead))).toContain('не враховувати ковзання шин');
   });
 
   it('plays its tight step on a circle the car can turn, and says where the slider goes past it', () => {

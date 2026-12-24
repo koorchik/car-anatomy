@@ -181,8 +181,8 @@ describe('the dash', () => {
   });
 
   it('says whether the axles turn as one', () => {
-    expect(centreState(levels, 0, false, 0.41)).toBe('Відкритий: момент ділять шестерні, 41:59');
-    expect(centreState(levels, 3, false, 0.41)).toBe('Муфта ковзає й переносить 250 Н·м (оцінка)');
+    expect(centreState(levels, 0, false, 0.41)).toBe('Вільний: момент ділять шестерні, 41:59');
+    expect(centreState(levels, 3, false, 0.41)).toBe('Муфта ковзає й передає 250 Н·м (оцінка)');
     expect(centreState(levels, 3, true, 0.41)).toBe('Муфта тримає: осі крутяться разом');
     expect(centreState(levels, 6, true, 0.41)).toBe('Заблоковано: осі крутяться разом');
   });

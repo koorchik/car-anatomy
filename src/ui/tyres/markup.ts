@@ -18,8 +18,8 @@ export const bendHtml = (): string => `<div class="ty-bend" id="ty-bend">
       <canvas id="ty-canvas" role="img"></canvas>
       <p class="ty-legend">
         <span><i class="ty-key ty-key-circle" aria-hidden="true"></i>${t('скільки тримає колесо')}</span>
-        <span><i class="ty-key ty-key-arrow" aria-hidden="true"></i>${t('скільки просить поворот')}</span>
-        <span><i class="ty-key ty-key-over" aria-hidden="true"></i>${t('просить більше, ніж є')}</span>
+        <span><i class="ty-key ty-key-arrow" aria-hidden="true"></i>${t('скільки треба на повороті')}</span>
+        <span><i class="ty-key ty-key-over" aria-hidden="true"></i>${t('треба більше, ніж є')}</span>
         <span id="ty-scale"></span>
       </p>
       <aside class="ty-point" id="ty-point" hidden><div id="ty-point-body"></div><button type="button" class="btn ty-point-close" id="ty-point-close" aria-label="${t('Закрити')}">×</button></aside>
@@ -77,7 +77,7 @@ export const resultsHtml = (): string => `<div class="panel-scroll ty-results" i
     ${table('ty-patch', [t('Шини'), t('Довжина × ширина, мм'), t('Суха частка')], ['patch', 'dry'])}
     <p class="ty-note" id="ty-patch-note"></p>
     <h3>${t('Переднє зовнішнє колесо')}</h3>
-    ${table('ty-wheel', [t('Шини'), t('Просить'), t('Може')], ['asked', 'holds'])}
+    ${table('ty-wheel', [t('Шини'), t('Треба'), t('Може')], ['asked', 'holds'])}
     <p class="ty-note" id="ty-wheel-note"></p>
   </div>`;
 
@@ -101,6 +101,6 @@ export const dashHtml = (): string => `${actionColumnHtml({ id: 'ty-action', lab
       <div class="ty-chart-box"><canvas id="ty-chart" role="img"></canvas></div>
     </section>
     <section class="dash-col ty-chart-col" id="ty-by-water" hidden>
-      <h4><b>${t('Швидкість від глибини води, км/год')}</b> <span><span class="ty-solid">${t('суцільна лінія — межа повороту,')} </span>${t('пунктир — шина спливає')}</span></h4>
+      <h4><b>${t('Швидкість залежно від глибини води, км/год')}</b> <span><span class="ty-solid">${t('суцільна лінія — межа повороту,')} </span>${t('пунктир — шина спливає')}</span></h4>
       <div class="ty-chart-box"><canvas id="ty-water" role="img"></canvas></div>
     </section>`;

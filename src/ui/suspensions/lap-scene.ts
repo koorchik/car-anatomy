@@ -434,7 +434,7 @@ export class LapScene {
     const rows: Array<{ id: string; label: string; value: string; alarm?: boolean }> = [
       { id: 'time', label: t('Час'), value: t('{now} з {lap} с', { now: num(this.tau, 1), lap: num(trace.lapTime, 1) }) },
       { id: 'speed', label: t('Швидкість'), value: t('{value} км/год', { value: num(smp.v * 3.6, 0) }) },
-      { id: 'ay', label: t('Бокове'), value: t('{value} g', { value: num(Math.abs(smp.ay) / G, 2) }) },
+      { id: 'ay', label: t('Бічне'), value: t('{value} g', { value: num(Math.abs(smp.ay) / G, 2) }) },
       { id: 'ax', label: t('Поздовжнє'), value: t('{value} g', { value: num(smp.ax / G, 2) }) },
       { id: 'front', label: t('Передні колеса, кН'), value: loads(0, 1) },
       { id: 'rear', label: t('Задні колеса, кН'), value: loads(2, 3) },
