@@ -172,7 +172,7 @@ export const ENGINE_TEXT_EN: Record<string, PageTextEn> = {
       cons: ['Rough idle', 'Strong vibration', 'Wide bank angle for six cylinders'],
       cars: ['Buick Special (1962)', 'Jeep CJ-5 Dauntless', 'Maserati Merak (uneven firing)'],
     },
-    verifyNote: 'The 8:1 compression ratio and the 4800 rpm rev limit for the pre-1977 231 could not be verified.',
+    verifyNote: 'The 4800 rpm rev limit for the pre-1977 231 could not be verified.',
   },
   vr6: {
     title: 'VR6',

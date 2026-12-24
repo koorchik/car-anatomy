@@ -10,14 +10,15 @@ import type { CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import type { CarPerformance, OilAndWear } from '../../car-designer/evaluate.ts';
 import { carMetrics, type CarMetric, type MetricLevel } from '../../car-designer/metrics.ts';
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
-import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { modelOpening } from '../../shell/model-note.ts';
 import type { RiskBand } from '../../lubrication/run.ts';
 import { tractionSvg } from '../gearbox-designer/charts.ts';
 import { stopIn } from '../../data/published-figures.ts';
+import { attackHref } from '../tyres/pages.ts';
 import { factoryModelHtml, publishedOf, type FigureRow } from '../widgets/factory-model.ts';
 import { lapSpeedSvg } from './charts.ts';
+import { fmt, valueText } from './figure-text.ts';
 
 /** A build kept for comparison: its figures stay pale beside the build shown. */
 export interface PinnedBuild {
@@ -31,7 +32,11 @@ export interface ResultsHandlers {
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 
-const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** The way to the page a diagnosis speaks of; nothing while the site has no such page. */
+function linkHtml({ link }: CarDiagnostic): string {
+  const href = link && attackHref(link.type, link.car);
+  return href ? `<p><a class="btn link" href="${escapeHtml(href)}">${t('Кола на час на цих шинах')}</a></p>` : '';
+}
 
 const LEVELS: Record<MetricLevel, () => string> = {
   estimate: () => t('оцінка'),
@@ -39,6 +44,7 @@ const LEVELS: Record<MetricLevel, () => string> = {
   lap: () => t('коло'),
   chassis: () => t('оцінка шасі'),
   geometry: () => t('геометрія'),
+  brakes: () => t('модель гальм'),
 };
 
 const LEVEL_HELP: Record<MetricLevel, () => string> = {
@@ -47,6 +53,7 @@ const LEVEL_HELP: Record<MetricLevel, () => string> = {
   lap: () => t('Канонічне коло сайту: без часу перемикань і без притискної сили. Перенесення ваги між осями взято з даних авто, тож інша підвіска часу кола не змінює.'),
   chassis: () => t('Швидка оцінка шасі: ідеальний ABS, однаковий склад гуми на обох осях, податливість підвіски й керма ілюстративна, однакова для всіх авто. Шину взято таку, щоб типове авто тримало стільки ж, як на колі. Але коло не враховує, що колеса в повороті нахиляються, тож тут межа відрізняється від нього на кілька відсотків, а на сліках — до чверті. Живе авто в режимі «Їзда» гальмує довше: там шини вздовж дороги тримають менше. Напівсліки гальмують тут помітно коротше за справжні.'),
   geometry: () => t('Габарит двигуна проти моторного відсіку донора.'),
+  brakes: () => t('Модель конструктора гальм на суху дорогу: педаль холодних гальм і десять стопів поспіль зі 100 км/год (якщо авто не набирає стільки вчасно, то з меншої швидкості). Гальмівний шлях у таблиці рахує модель шасі на межі шин. Якщо гальма до неї не дотягують, справжній шлях довший, і про це каже діагноз.'),
 };
 
 const SEVERITY: Record<CarDiagnostic['severity'], () => string> = {
@@ -63,33 +70,6 @@ const BAND_TEXT: Record<RiskBand, () => string> = {
   lap: () => t('не доїде коло'),
 };
 
-/** A figure as the page writes it, with its unit; a dash where the model has nothing to say. */
-function valueText(m: CarMetric): string {
-  if (!Number.isFinite(m.value)) return '—';
-  if (m.format === 'percent') return pctText(m);
-  const unit = m.unit ? (/^[°%]/.test(m.unit) ? m.unit : ` ${m.unit}`) : '';
-  return `${fmt(m.value, m.digits ?? 0)}${unit}`;
-}
-
-/** The figures carMetrics marks 'percent' are compared in percent, but each is shown in its own unit. */
-function pctText(m: CarMetric): string {
-  switch (m.id) {
-    case 'braking':
-      return t('{value} м', { value: fmt(m.value, 1) });
-    case 'skidpad':
-      return t('{value} g', { value: fmt(m.value, 2) });
-    case 'rideF':
-    case 'rideR':
-      return t('{value} Гц', { value: fmt(m.value, 2) });
-    case 'comfort':
-      return t('{value} м/с²', { value: fmt(m.value, 2) });
-    case 'gearboxLoad':
-      return `${fmt(m.value * 100, 0)}%`;
-    default:
-      return fmt(m.value, 2);
-  }
-}
-
 /** The change from A, signed, in the figure's own unit; empty when there is none to speak of. */
 function deltaText(now: CarMetric, was: CarMetric): string {
   if (!Number.isFinite(now.value) || !Number.isFinite(was.value)) return '';
@@ -101,8 +81,8 @@ function deltaText(now: CarMetric, was: CarMetric): string {
 }
 
 /** Figures where less is better, for the colour of a change. */
-const LESS_IS_BETTER = new Set(['mass', 'zeroTo100', 'zeroTo400', 'eightyTo120', 'lap', 'fuel90', 'fuel120', 'gearboxLoad', 'spin', 'fit', 'braking', 'comfort']);
-const MORE_IS_BETTER = new Set(['vmax', 'clutch', 'skidpad']);
+const LESS_IS_BETTER = new Set(['mass', 'zeroTo100', 'zeroTo400', 'eightyTo120', 'lap', 'fuel90', 'fuel120', 'gearboxLoad', 'spin', 'fit', 'braking', 'comfort', 'discFront', 'discRear']);
+const MORE_IS_BETTER = new Set(['vmax', 'clutch', 'skidpad', 'rearFirst']);
 
 function deltaClass(now: CarMetric, was: CarMetric): string {
   const d = now.value - was.value;
@@ -179,12 +159,14 @@ export class BuildResults {
     const limits = document.createElement('section');
     limits.className = 'cd-limits';
     limits.innerHTML = `<h3>${t('Чесні межі')}</h3><p>${escapeHtml(modelOpening())}</p><ul>${[
-      t('Кузов, гальма й аеродинаміка донора не підлаштовуються під новий двигун.'),
+      t('Кузов і аеродинаміка донора не підлаштовуються під новий двигун.'),
       t('Маси дають моделі конструкторів, а не ваги.'),
       t('Висоту центра мас, якої ніхто не міряв, узято за класом авто.'),
       t('Охолодження й впуск на нову потужність не перевіряються.'),
       t('Кермо не перераховується під нову масу.'),
+      t('Гальма змінюють педаль, нагрів і масу авто, а гальмівний шлях у таблиці — це межа шин: слабкі гальма до неї не дотягнуть, і про це каже діагноз. Із мас у гальмах враховано лише диски й барабани.'),
       t('Розгін квазістатичний: обережний водій тримає шини на 98 % зчеплення й перемикає по 0,25 с, без контролю старту, тож він буває повільніший за заводський. Коло без часу перемикань і без притискної сили.'),
+      t('Тиск шин тут міняє лише їхню жорсткість: відгук на кермо й те, як авто сидить на них. Розгону, гальмування й кола він не міняє. Звичайний тиск типу — оцінка.'),
       t('Зчеплення на колі взято з випробувань цілих авто, тож заводський розмір шин у ньому вже є. Інший розмір модель рахує як різницю з заводським, і величина цієї різниці — оцінка.'),
       // Else said only in the level's tooltip, which a finger never sees.
       LEVEL_HELP.chassis(),
@@ -257,7 +239,7 @@ export class BuildResults {
       ? diagnoses
           .map(
             (d) =>
-              `<div class="cd-diag cd-d-${d.severity}" data-diag="${escapeHtml(d.id)}"><h4><span class="cd-sev">${escapeHtml(SEVERITY[d.severity]())}</span> ${escapeHtml(d.title)}</h4><p>${escapeHtml(d.text)}</p>${d.fix ? `<p class="cd-fix">${escapeHtml(d.fix)}</p>` : ''}</div>`,
+              `<div class="cd-diag cd-d-${d.severity}" data-diag="${escapeHtml(d.id)}"><h4><span class="cd-sev">${escapeHtml(SEVERITY[d.severity]())}</span> ${escapeHtml(d.title)}</h4><p>${escapeHtml(d.text)}</p>${d.fix ? `<p class="cd-fix">${escapeHtml(d.fix)}</p>` : ''}${linkHtml(d)}</div>`,
           )
           .join('')
       : `<p class="cd-clean">${t('Діагнозів немає: збірка виглядає здоровою.')}</p>`;

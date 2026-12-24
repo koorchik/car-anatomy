@@ -114,7 +114,9 @@ describe('the entries of the physics', () => {
       if (m.basis === 'calibrated' && !(m.data && m.script)) out.push('fitted on what, and by which script?');
       if (m.script && !existsSync(m.script.split(' ')[0]!)) out.push(`no ${m.script}`);
       if (m.place) {
-        const [, file, heading] = /^([^#]*)(?:#(.*))?$/.exec(m.place) as unknown as [string, string, string | undefined];
+        // A heading may name an address, which has a # of its own.
+        const at = m.place.indexOf('#');
+        const [file, heading] = at < 0 ? [m.place, undefined] : [m.place.slice(0, at), m.place.slice(at + 1)];
         const there = existsSync(file) && readFileSync(file, 'utf8').split('\n').some((line) => /^#+ /.test(line) && line.replace(/^#+ /, '') === heading);
         if (!there) out.push(`no ${m.place}`);
       }

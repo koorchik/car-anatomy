@@ -99,15 +99,15 @@ const BIAS_INERTIA = 0.0005;
  * 35:31 × 33:8 in front and 42:9 behind, are 0.21 % apart) and through a part-time dog, whose drive is wound up by it.
  * @source drivetrains/axle-mismatch
  */
-const GEARED_MISMATCH = 2.5e-3;
+export const GEARED_MISMATCH = 2.5e-3;
 /** @source drivetrains/axle-mismatch */
-const PART_TIME_MISMATCH = 0.02;
+export const PART_TIME_MISMATCH = 0.02;
 /**
  * The same of an axle that its coupling cuts off. The dog's halves differ by twice the mismatch of the wheels' speed, so
  * this keeps them within the dog's window (DECOUPLER_IN_SLIP) up to some 280 km/h on a 0.32 m tyre.
  * @source drivetrains/axle-mismatch
  */
-const DECOUPLED_MISMATCH = 0.004;
+export const DECOUPLED_MISMATCH = 0.004;
 /**
  * The plates of a coupling that an overspeed keeps slipping for good, and of a viscous one in its hump, in the same
  * torque units as PLATE_UNIT. A tenth of static excess, harmless on plates that lock or spin, would make these stick
@@ -477,8 +477,9 @@ export function setDecoupler(solver: DrivetrainSolver, ad: Pick<AwdDrive, 'centr
 
 /** What the control of the car's coupling works on (control/coupling.ts), as ids of the core. */
 export function couplingIds({ centre, front, rear }: Pick<AwdDrive, 'centre' | 'front' | 'rear'>): CouplingIds {
-  const ids: CouplingIds = { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR };
-  const [prefix, hung] = primaryAxle(centre) === 'front' ? [REAR, rear] : [FRONT, front];
+  const byFront = primaryAxle(centre) === 'front';
+  const [prefix, hung] = byFront ? [REAR, rear] : [FRONT, front];
+  const ids: CouplingIds = { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR, shafts: byFront ? { driven: FRONT_SHAFT, hung: REAR_SHAFT, primary: 'front' } : { driven: REAR_SHAFT, hung: FRONT_SHAFT, primary: 'rear' } };
   if (!hung.decoupler) return ids;
   return { ...ids, decoupler: { dog: prefix + (hung.decoupler === 'left' ? HUB_LOCK_LEFT : HUB_LOCK_RIGHT), drag: prefix + DECOUPLED_DRAG, hung: prefix === REAR ? 'rear' : 'front', ratio: hung.ratio } };
 }

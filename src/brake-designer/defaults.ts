@@ -31,15 +31,17 @@ export const donorIds = (): readonly string[] => [...CAR_LIST, ...ELECTRIC_CARS]
 export const hasMotors = (car: string): boolean => electricCarById(car) !== undefined;
 
 /** The rim of each axle across, mm: its seat, by the size of the tyre. */
-export function rimMm(car: string, end: AxleEnd): number {
-  const { tyre } = carBodyById(car)!;
-  return parseTyreSize(end === 'F' ? tyre.size : (tyre.sizeRear ?? tyre.size)).rimIn * 25.4;
-}
+export const rimMm = (car: string, end: AxleEnd): number => rimOfTyre(carBodyById(car)!.tyre, end);
+export const rimOfTyre = (tyre: { readonly size: string; readonly sizeRear?: string | null }, end: AxleEnd): number =>
+  parseTyreSize(end === 'F' ? tyre.size : (tyre.sizeRear ?? tyre.size)).rimIn * 25.4;
 
 /** Between the disc's edge and the rim's seat, mm: the calliper's bridge with the air round it and the rim's barrel [estimate: as tight as the GT4 has it]. */
 export const BRIDGE_MM = 49;
 /** The same of a drum's inside: its wall and the air [estimate]. */
 export const DRUM_SHELL_MM = 17;
+/** The largest disc across, and the largest drum's radius, that a rim has room for, mm. */
+export const discRoomMm = (rim: number): number => rim - 2 * BRIDGE_MM;
+export const drumRoomMm = (rim: number): number => rim / 2 - DRUM_SHELL_MM;
 
 /** The proportions of a pair of shoes in a drum of a radius: pivots at five sixths of it, the cylinder as far on the other side. */
 const shoesIn = (drumMm: number): Omit<ShoeParams, 'widthMm' | 'shoes'> => ({ drumMm, arcFromDeg: 20, arcToDeg: 140, pivotMm: Math.round(0.826 * drumMm), armMm: 2 * Math.round(0.826 * drumMm), lining: 'lining' });

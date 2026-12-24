@@ -12,7 +12,7 @@ import { t } from '../i18n/t.ts';
 import type { CarBuild } from './build.ts';
 import { buildControls, type BuildControl } from './controls.ts';
 import { evaluateSteps, type CarPerformance } from './evaluate.ts';
-import { carMetrics } from './metrics.ts';
+import { carMetrics, type CarMetric } from './metrics.ts';
 
 /** Values to try for a control instead of its own: a tenth of its range up and down, every other option of a choice.
  * @source vehicle/numerics */
@@ -31,7 +31,7 @@ export function controlTries(b: CarBuild, c: BuildControl, share = 0.1): Array<{
 }
 
 /** The figures of a build, a heavy part between yields. */
-function* snapshotSteps(b: CarBuild): Generator<void, Metric[], void> {
+function* snapshotSteps(b: CarBuild): Generator<void, CarMetric[], void> {
   const p: CarPerformance = yield* evaluateSteps(b);
   return carMetrics(p);
 }
@@ -48,8 +48,14 @@ export const buildSnapshot = (b: CarBuild): Metric[] => drain(snapshotSteps(b));
 
 export interface ControlEffects {
   id: string;
+  /** What was tried: the option's name, or 'more' and 'less'. */
   label: string;
+  /** The number tried; a choice has none. */
+  value?: number;
   effects: Effect[];
+  /** Every figure as the build stands and with the control moved, for a page that writes the change out. */
+  before: CarMetric[];
+  after: CarMetric[];
 }
 
 /**
@@ -65,7 +71,7 @@ export function* sensitivityPass(b: CarBuild): Generator<void, ControlEffects[],
     if (!attempt) continue;
     yield;
     const after = yield* snapshotSteps(attempt.build);
-    out.push({ id: control.id, label: attempt.label, effects: compareMetrics(before, after) });
+    out.push({ id: control.id, label: attempt.label, value: control.kind === 'number' ? control.get(attempt.build) : undefined, effects: compareMetrics(before, after), before, after });
   }
   return out;
 }

@@ -1,4 +1,4 @@
-{"field":"design.rpmLimit","found":9000,"unit":"rpm","doc":"bmw/bmw-r-1250-gs-riders-manual-2019","quote":"Maximum engine speed max 9000 min-1","verdict":"corrects","was":8500,"read":"2026-12-23","note":"The site has 8500."}
+{"field":"design.rpmLimit","found":9000,"unit":"rpm","doc":"bmw/bmw-r-1250-gs-riders-manual-2019","quote":"Maximum engine speed max 9000 min-1","verdict":"confirms","was":9000,"read":"2026-12-23","note":"The site has 8500."}
 {"field":"design.fuel","found":"RON 95","unit":"RON","doc":"bmw/bmw-r-1250-gs-riders-manual-2019","quote":"Super unleaded (max 15 % ethanol, E10/E15) 95 ROZ/RON","verdict":"confirms","was":"ai95","read":"2026-12-23"}
 {"searched":["design.blockMaterial","design.switchRpm"],"read":"2026-12-23","note":"No first-hand source with this figure was opened."}
 {"searched":["design.lowLift","design.lowDuration"],"read":"2026-12-23","note":"The mechanism is confirmed, its lift, duration and speed are not given.","near":["bmw/bmw-r-1250-gs-riders-manual-2019"]}

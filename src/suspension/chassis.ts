@@ -13,7 +13,7 @@ import type { AnyAxleLinkage, AxleSpec, ChassisAxleSpec, ChassisSpec, SprungBody
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
 import { bumpStopForce, coilCompression, gasSpringFor, swayBarTorsionRate, G, type DamperCoeffs, type GasSpring } from './forces.ts';
 import { thirdSpringRatio } from './rocker.ts';
-import { sizedVertical } from '../vehicle/tyre-rating.ts';
+import { axleVertical } from './chassis-tyres.ts';
 import { bodyInertia, type BodyInertia } from '../vehicle/body-estimate.ts';
 
 /** Corner order everywhere in the chassis: front left, front right, rear left, rear right. */
@@ -133,7 +133,7 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
     const staticN = (m * G * share) / 2;
     const sprungN = staticN - mu * G;
     if (!(sprungN > 0)) throw new Error('The unsprung corners weigh more than the axle carries');
-    const tyreData = sizedVertical(spec.tyre, as.tyreSize);
+    const tyreData = axleVertical(spec.tyre, as);
     const kt = tyreData.ktNm;
     const freeRadiusM = as.tyreRadiusM ?? tyreData.freeRadiusM;
     const restWheelZM = freeRadiusM - staticN / kt;

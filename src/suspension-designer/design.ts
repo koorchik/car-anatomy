@@ -13,6 +13,7 @@ import type { SteeringAssist, SteeringGearKind } from '../suspension/steering.ts
 import type { DamperPreset } from '../suspension/setup.ts';
 import type { SpringType } from '../suspension/spring-types.ts';
 import type { TyreChoice } from '../vehicle/tyre-data.ts';
+import { TYRE_IDS } from '../vehicle/vehicle.ts';
 
 /** Layouts the designer builds: every axle whose core exists. A steered front axle has links, or is a live axle steered
  *  by a drag link (P13-core); the rear takes any. The pushrod is a double wishbone whose spring and damper a rocker
@@ -44,7 +45,7 @@ export const SOLID_LINKS = ['four', 'three'] as const;
 export type DamperChoice = DamperPreset | 'custom';
 export const DAMPER_CHOICES = ['worn', 'comfort', 'sport', 'track', 'custom'] as const satisfies readonly DamperChoice[];
 
-export const TYRES = ['street', 'semi', 'slick', 'classic'] as const satisfies readonly TyreChoice[];
+export const TYRES: readonly TyreChoice[] = TYRE_IDS;
 
 /** Springs the designer offers: a steel coil, an air spring or a hydropneumatic strut, both levelled (spring-types.ts).
  *  A leaf-sprung axle keeps its leaves. */

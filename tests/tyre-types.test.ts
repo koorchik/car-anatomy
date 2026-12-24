@@ -11,7 +11,7 @@ import { surfaceGrip, surfaceShare, treadTemperature } from '../src/tyres/grip.t
 import { TYRE_TYPES, type Figure } from '../src/tyres/types.ts';
 import { SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
 import { BRUSH_SLIP_STIFFNESS, STREET_SHARE, TYRE_MU, TYRE_SETS } from '../src/vehicle/tyre-data.ts';
-import { DESIGNER_TYRE_IDS, TRACK_TYRE_IDS, TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, TYRE_GROUPS, TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 import { filesUnder, reachable, referencesOf } from './import-graph.ts';
 
 const IDS = Object.keys(TYRE_TYPES) as TyreId[];
@@ -136,7 +136,9 @@ describe('the table of types', () => {
   it('covers every id, in the lists that offer them and in the names', () => {
     expect([...IDS].sort()).toEqual(Object.keys(TYRES).sort());
     expect([...TYRE_IDS, 'rain'].sort()).toEqual([...IDS].sort());
-    for (const id of [...TRACK_TYRE_IDS, ...DESIGNER_TYRE_IDS]) expect(TYRE_IDS).toContain(id);
+    for (const id of TRACK_TYRE_IDS) expect(TYRE_IDS).toContain(id);
+    // The designers list every type, each in one group.
+    expect(Object.values(TYRE_GROUPS).flat().sort()).toEqual([...TYRE_IDS].sort());
     expect(TRACK_TYRE_IDS).toEqual(['street', 'semi', 'slick']);
     expect(new Set(IDS.map((id) => TYRE_NAMES[id])).size).toBe(IDS.length);
   });

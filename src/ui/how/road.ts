@@ -27,7 +27,7 @@ import { FL, RL } from '../../vehicle/wheel-bus.ts';
 import * as THREE from 'three';
 import { partsOf } from './places.ts';
 import { RoadRuns } from './road-queue.ts';
-import { carKmh, drivenKmh, lockedAt, runOf, startDistance, stopOf, stopShown, timeAt, type StopRecord } from './road-readings.ts';
+import { carKmh, drivenKmh, lockedAt, runOf, startDistance, stopOf, stopShown, swingOf, timeAt, type StopRecord } from './road-readings.ts';
 import { RoadSound } from './road-sound.ts';
 import { newRoadReading, runKey, runsFor, type RoadChoice, type RoadReading, type RoadStepId, type RoadSurface, type RunKey } from './road-steps.ts';
 import { HOW_CAR, type HowStepId } from './steps.ts';
@@ -264,6 +264,8 @@ export class HowRoad {
     const previous = this.reading.stop ?? this.reading.previous;
     this.setUp(key, record);
     this.reading = { ...newRoadReading(this.step!), state: 'playing', previous };
+    // At an eighth of its speed the body's slow swinging does not show beside the car: the card draws all of it at once.
+    if (this.step === 'spring') this.reading.swing = swingOf(record, this.play!.from, (m) => Metres(this.roadPose.rise(record, m, FL) / ROAD_UNIT));
   }
 
   /** A run ready to play, at the moment its playing starts. */
@@ -344,6 +346,7 @@ export class HowRoad {
     r.state = play.done ? 'done' : 'playing';
     r.car = carKmh(m);
     r.wheel = drivenKmh(record, m);
+    r.played = (play.t - play.from) / (roadDuration(record) - play.from);
     if (stop) {
       r.locked = lockedAt(record, m);
       r.braked = m.brake > 0 ? Metres(Math.min(m.distance - stop.from, stop.metres ?? Infinity)) : null;

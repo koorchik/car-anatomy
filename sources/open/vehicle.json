@@ -1,4 +1,6 @@
 {
  "figures": {},
- "code": {}
+ "code": {
+  "src/car-designer/resolve.ts": 1
+ }
 }

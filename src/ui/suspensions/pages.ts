@@ -8,16 +8,25 @@ import { carName, type PageCar, type SuspensionPage } from '../../suspension-des
 import type { SuspensionPageId } from '../../data/suspension-links.ts';
 import { sourceLinks } from '../source-links.ts';
 import { unverifiedWords } from './unverified.ts';
+import { asAxle, onAxle, type Axle } from './axle.ts';
 
 export interface PageChoice {
   page: SuspensionPage;
+  /** The car on the axle shown: `car.link.end` is that axle, whichever the page opens with. */
   car: PageCar | null;
+  /** The axle the address asked for (`axle=`), when the page has both of the car's; its scenes keep it. */
+  axle?: Axle;
 }
 
-/** The page and car a route's path names; the macpherson page for anything else, its own corner for an unknown car. */
-export function choiceOf(path: readonly string[]): PageChoice {
+/**
+ * The page and car a route's path names, on the axle its query asks for; the macpherson page for anything else, its own
+ * corner for an unknown car.
+ */
+export function choiceOf(path: readonly string[], query: Readonly<Record<string, string>> = {}): PageChoice {
   const page = suspensionPage(path[0] ?? '') ?? SUSPENSION_PAGES[0]!;
-  return { page, car: path[1] ? (pageCar(page, path[1]) ?? null) : null };
+  const car = path[1] ? (pageCar(page, path[1]) ?? null) : null;
+  const axle = asAxle(query.axle);
+  return car?.link.both && axle ? { page, car: onAxle(car, axle), axle } : { page, car };
 }
 
 /** The address of a page or one of its cars. */

@@ -221,6 +221,23 @@ describe('the hump', () => {
       return high - low;
     };
     expect(swing(road.runs.get('spring:off')!)).toBeGreaterThan(10 * swing(road.runs.get('spring:on')!));
+    // The card draws the same swinging over the whole run, on one scale for both: calm by its end, or still going.
+    const drawnEnd = (dampers: boolean): number => {
+      start('spring', { dampers });
+      const { body, wheel } = road.reading.swing!;
+      expect([body[0], wheel[0]]).toEqual([0, 0]);
+      // The hump lifted the wheel by about its own height.
+      expect(Math.max(...wheel)).toBeGreaterThan(0.6 * HUMP_HEIGHT);
+      const end = body.slice(-body.length / 3);
+      return Math.max(...end) - Math.min(...end);
+    };
+    expect(drawnEnd(true)).toBeLessThan(0.002);
+    expect(drawnEnd(false)).toBeGreaterThan(0.02);
+    expect(road.reading.played).toBe(0);
+    playTo();
+    expect(road.reading.played).toBeGreaterThan(0.99);
+    start('brakes');
+    expect(road.reading.swing).toBeNull();
     const rods = (): boolean[] => {
       const found: boolean[] = [];
       scene.model.group.traverse((o) => {

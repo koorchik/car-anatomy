@@ -16,6 +16,9 @@ import { barLinkOf, typicalLongitudinal } from '../suspension/templates/typical-
 import { dampingFromZeta } from '../suspension/forces.ts';
 import { DAMPER_PRESETS } from '../suspension/setup.ts';
 import { estimateInertia } from '../vehicle/body-estimate.ts';
+import { sameDims } from '../tyres/refit.ts';
+import type { TyreDims } from '../vehicle/tyre-rating.ts';
+import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
 import { CARS } from '../data/cars.ts';
@@ -143,7 +146,17 @@ function axleSpec(d: ChassisDesign, end: AxleEnd): ChassisAxleSpec {
           ...barLinkOf(base),
         }
       : null;
-  return { axle, swayBar, unsprungKg: a.unsprungKg, tyreRadiusM: freeRadiusM(a), tyreSize: tyreSizeOf(a) };
+  return { axle, swayBar, unsprungKg: a.unsprungKg, tyreRadiusM: freeRadiusM(a), tyreSize: tyreSizeOf(a), ...tyreMadeOf(d.car, end, tyreSizeOf(a)) };
+}
+
+/** The size the maker of the design's car put on this axle, where the design stands on another; a design that started
+ *  from no car has none to be told against, and its own size is what it was made with. */
+function tyreMadeOf(car: string | null, end: AxleEnd, size: TyreDims): { tyreMade?: TyreDims } {
+  if (car === null || !Object.hasOwn(CARS, car)) return {};
+  const { tyre } = CARS[car]!;
+  const { widthMm, aspect, rimIn } = parseTyreSize(end === 'F' ? tyre.size : (tyre.sizeRear ?? tyre.size));
+  const made: TyreDims = { widthMm, aspect, rimIn };
+  return sameDims(size, made) ? {} : { tyreMade: made };
 }
 
 /** Brakes, drive and road load of a design. */

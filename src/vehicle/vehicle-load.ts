@@ -506,6 +506,7 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
       case 'road':
         // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.
         this.chassis.gradeRad = cmd.gradeRad;
+        if (cmd.surfaceMu.some((mu, i) => mu !== this.chassis.surfaceMu[i])) this.driveline?.coupling?.forgetRoad();
         this.chassis.surfaceMu.set(cmd.surfaceMu);
         break;
     }

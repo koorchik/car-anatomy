@@ -6,12 +6,12 @@
 // box either (a dog box has none here), the build stays as it was and the note says why.
 
 import { axleOf, type AxleEnd, type ChassisDesign } from '../suspension-designer/design.ts';
-import { cgHeightM } from '../vehicle/car.ts';
+import { cgHeightM, drivingMassKg } from '../vehicle/car.ts';
 import { AIR_DENSITY } from '../vehicle/constants.ts';
 import { parseTyreSize, type TyreSize } from '../vehicle/tyre-size.ts';
 import { DEFAULT_DONOR, donorById, factoryBuild, type CarBuild } from './build.ts';
 import type { CarPerformance } from './evaluate.ts';
-import { donorGearboxType, drivenTyreSize, resolveBuild } from './resolve.ts';
+import { donorGearboxType, drivenTyreSize, resolveBuild, withDesignTyres, withTyresKept } from './resolve.ts';
 import { gearboxEngine } from './routes.ts';
 import { withUnit, type CarUnit, type CarUnitKind } from './store.ts';
 
@@ -23,8 +23,14 @@ export interface PutPlan {
   outcome: PutOutcome;
 }
 
-/** The build to open after a part came: the kept one with it (`raw`), or what a box that does not fit it makes of it. */
-export function planPut(kind: CarUnitKind, raw: unknown, before: unknown): PutPlan {
+/** The build to open after a part came: the kept one with it (`raw`), or what a box that does not fit it makes of it.
+ *  `changed`: it was not the part the build had already, so `before` is the build it went into. */
+export function planPut(kind: CarUnitKind, raw: unknown, before: unknown, changed = true): PutPlan {
+  // Another drive, or a suspension worked out on one, leaves each tyre on its own axle.
+  if (kind === 'driveline') return { raw: before && changed ? withTyresKept(resolveBuild(before), raw as CarBuild) : raw, outcome: kind };
+  if (kind === 'suspension') return { raw: withDesignTyres(raw as CarBuild), outcome: kind };
+  // Brakes made for a car the builder has not got go on the default donor where there was no build.
+  if (kind === 'brakes' && !before && !donorById((raw as CarBuild).donor)) return { raw: { ...(raw as CarBuild), donor: DEFAULT_DONOR }, outcome: kind };
   if (kind !== 'gearbox') return { raw, outcome: kind };
   const build = raw as Partial<CarBuild>;
   const box = build.gearbox && 'design' in build.gearbox ? build.gearbox.design : null;
@@ -66,6 +72,11 @@ const onSize = (d: ChassisDesign, end: AxleEnd, size: string): boolean => {
 export function leftOut(p: PutPerformance, unit: CarUnit): LeftOut[] {
   if ('engine' in unit || 'driveline' in unit) return [];
   const { car } = p;
+  if ('brakes' in unit) {
+    // Brakes know nothing of their car but its mass and tyres, and those made for another one are fitted anew.
+    const massKg = unit.brakes.car === p.donor.id ? drivingMassKg(p.donor) : p.massKg;
+    return Math.abs(massKg / p.massKg - 1) > MASS_SHARE ? [{ id: 'mass', car: p.massKg, part: massKg }] : [];
+  }
   const out: LeftOut[] = [];
   const part = 'gearbox' in unit ? unit.gearbox : unit.suspension;
   if ('suspension' in unit && unit.suspension.drive !== car.drive) out.push({ id: 'drive', car: car.drive, part: unit.suspension.drive });

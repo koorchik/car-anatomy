@@ -20,6 +20,7 @@ import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { pickChain, tellingLane, type Control } from './chain-pick.ts';
+import { compareWalk } from './catalogue.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { BEND, compare, type Comparison } from './compare.ts';
 import { BendView, outlineOf } from './compare-view.ts';
@@ -176,6 +177,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     this.present = false;
     this.playing = false;
     this.choose(null);
+    // The shell keeps a section's cards together: the section's other page would stand under this one's.
+    this.chain.show(null);
     this.ctx.time.clock(null);
     this.ctx.keys.use([]);
     for (const giveBack of this.borrowed.reverse()) giveBack();
@@ -284,7 +287,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private writeAddress(): void {
     clearTimeout(this.addressTimer);
     if (!this.present) return;
-    const query = { ...this.ctx.router.current.query, ...queryOf(this.state) };
+    const now = this.ctx.router.current.query;
+    const query = { ...now, ...queryOf(this.state, now) };
     this.ctx.router.replace({ query: Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
     this.showTitle();
   }
@@ -453,9 +457,16 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
         `${esc(surfaceName(state.surface).toLowerCase())}, ${state.water > 0 ? `${t('вода {n}', { n: mm(state.water, state.water % 1 ? 1 : 0) })}, ` : ''}${degrees(comparison.road)}`,
         speedText(comparison.speed),
       ].join(' · '),
+      walk: compareWalk(state.types[0]!, this.kept()),
       actions: this.figuresShown ? [{ key: 'ty-figures', label: leftLabel(), run: () => this.toggleFigures() }] : [],
     });
     document.title = t('{title}. Анатомія авто', { title: t('П’ять шин, один поворот') });
+  }
+
+  /** What the neighbours keep of the comparison: its car, its road and its settings, but not the other lanes. */
+  private kept(): Record<string, string> {
+    const { t: _types, ...query } = queryOf(this.state);
+    return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */

@@ -184,7 +184,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.moto-data.net/bmw/r-1250gs-2021',
     ],
     unverified: [
-      'redline',
       'lowCam',
       'years',
       'blockMaterial',
@@ -549,6 +548,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'i4/audi-20-tfsi-155': {
     sources: [
+      'https://manualesaudi.com/AudiQ5/AudiQ52008/en_GB/onboard/o_m00560.htm',
       'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_922903_2.0L_4V_TFSI_Engine.pdf',
       'https://www.vaglinks.com/Docs/SSP/VWUSA.COM_SSP_436_2.0L_TFSI.pdf',
     ],
@@ -558,7 +558,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'redline',
       'phaseRange',
-      'lowCam',
       'idle',
       'years',
       'boostBar',
@@ -665,7 +664,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     unverified: [
       'redline',
-      'compression',
     ],
   },
   'i4d/peugeot-16-hdi': {
@@ -691,10 +689,10 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://archive.org/details/subaru_2019-wrx',
     ],
     secondary: [
+      'https://pictures.dealer.com/subarucarnettc/8bb279440a0e0ca22537e820541b552c.pdf',
       'https://en.wikipedia.org/wiki/Subaru_EJ_engine',
     ],
     unverified: [
-      'phaseRange',
       'boostBar',
     ],
   },
@@ -709,13 +707,13 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'redline',
       'fuel',
-      'compression',
       'valvetrain',
     ],
   },
   'b4/subaru-ej253': {
     sources: [
       'https://archive.org/details/subaru_2009-outback',
+      'https://archive.org/details/subaru-legacy-outback-2005-factory-service-manual-usdm-bp-bl-g2350be1-v42nbsped_compress',
     ],
     secondary: [
       'https://legacypic.uk/car/specs.php?id=10256',
@@ -724,7 +722,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'redline',
       'lowCam',
-      'idle',
       'ignition',
       'powerHp',
       'powerRpm',
@@ -735,6 +732,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'b4/subaru-fb25': {
     sources: [
+      'https://archive.org/details/2014-2018-Subaru-Forester-SJ-Service-Manual',
       'https://archive.org/details/subaru_2018-outback',
     ],
     secondary: [
@@ -742,7 +740,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     unverified: [
       'redline',
-      'idle',
       'years',
       'powerHp',
       'fuel',
@@ -826,10 +823,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     unverified: [
       'redline',
-      'phaseRange',
-      'lowCam',
       'boostBar',
-      'switchRpm',
     ],
   },
   'i5/audi-quattro-wr': {
@@ -856,9 +850,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://www.auto-data.net/en/volvo-850-combi-lw-2.3-t5-225hp-9199',
     ],
     unverified: [
-      'redline',
       'years',
-      'powerRpm',
     ],
   },
   'i5/ford-focus-rs-mk2': {
@@ -885,7 +877,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     ],
     unverified: [
       'redline',
-      'compression',
       'boostBar',
     ],
   },
@@ -1185,7 +1176,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://en.wikipedia.org/wiki/Maserati_Merak',
     ],
     unverified: [
-      'redline',
       'firingOrder',
       'firingIntervals',
       'fuel',
@@ -1786,7 +1776,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'firingOrder',
       'firingIntervals',
       'sump',
-      'compression',
     ],
   },
   'v12/aventador-lp700-4-l539': {
@@ -1818,18 +1807,15 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'v12/mercedes-s600-m275': {
     sources: [
+      'https://mercedes-benz-publicarchive.com/marsClassic/en/instance/ko/S-600-long-wheelbase-2005---2009.xhtml?oid=191730165',
       'https://archive.org/details/mercedes_2008-sclass',
     ],
     secondary: [
-      'https://motor-car.net/mercedes-engines/item/13778-mercedes-m137-v12-engine',
       'https://www.encycarpedia.com/us/mercedes/12-s-600-lwb-sedan',
+      'https://motor-car.net/mercedes-engines/item/13778-mercedes-m137-v12-engine',
       'https://en.wikipedia.org/wiki/Mercedes-Benz_M275_engine',
     ],
-    unverified: [
-      'redline',
-      'sparkPlugs',
-      'torqueRpm',
-    ],
+    unverified: [],
   },
   'f12': {
     sources: [],
@@ -1853,7 +1839,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
     unverified: [
       'firingOrder',
       'engineCode',
-      'powerHp',
       'fuel',
     ],
   },
@@ -1896,9 +1881,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://en.wikipedia.org/wiki/Porsche_flat-twelve_engine',
     ],
     unverified: [
-      'redline',
       'firingOrder',
-      'torqueNm',
       'fuel',
     ],
   },
@@ -2091,6 +2074,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   'r2/rx8-renesis': {
     sources: [
       'https://archive.org/details/mazda_2005-rx8',
+      'https://www.mazdausa.com/siteassets/global-resources/vehicle-resources/owner-manuals/2005/rx-8/2005-rx-8-owners-manual.pdf',
     ],
     secondary: [
       'https://www.ultimatespecs.com/car-specs/Mazda/137871/Mazda-RX-8-250.html',

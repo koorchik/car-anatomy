@@ -109,7 +109,7 @@ describe('home', () => {
     const brands = [...skeletonHtml().matchAll(/<a class="brand" href="([^"]*)"/g)].map((m) => m[1]);
     expect(brands).toEqual(['#/', '#/']);
     expect(parseRoute(brands[0]!)).toMatchObject({ section: 'home', path: [] });
-    expect(readFileSync(join(import.meta.dirname, '..', 'src', 'shell', 'menu.ts'), 'utf8')).toContain('<a class="sheet-home" href="#/">');
+    expect(readFileSync(join(import.meta.dirname, '..', 'src', 'shell', 'menu.ts'), 'utf8')).toContain('<a class="sheet-home" href="#/"');
   });
 
   it('builds a card for every section of the menu from the registry, with its catalogue\'s count', () => {
@@ -128,16 +128,27 @@ describe('home', () => {
       const summary = SUMMARIES[entry.id]!;
       expect(summary.all).toBe(allLabel(catalogue.words, catalogue.count()));
       expect(summary.all).toMatch(/^Усі .+: \d+$/);
-      expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title());
-      const markup = sectionCardHtml(card, summary, card === cards[0]);
-      expect(markup).toContain(`>${summary.all}<`);
-      expect(markup).toContain(`Відкрити: ${summary.first!.replace(/&/g, '&amp;')}`);
+      // A comparison is not one of the items it compares: its link says so instead of naming one.
+      const compares = entry.pages![0]!.key === 'compare';
+      if (compares) expect(summary.first, entry.id).toBeNull();
+      else expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title() ?? null);
+      const markup = sectionCardHtml(card, summary);
+      // The count is the way to that table: the shell opens it over the section's first page.
+      expect(markup).toContain(`<a href="${card.href}" data-table>${summary.all}<`);
+      // A section that opens on a comparison or a tool names that by its tab.
+      expect(markup).toContain(summary.first === null ? `>${tabLabel(`${entry.id}/${entry.pages![0]!.key}`)}<` : `Відкрити: ${summary.first.replace(/&/g, '&amp;')}`);
       expect(html).toContain(markup.trim().split('\n')[0]!);
       // Its designer and its other pages, under their tabs' names.
       for (const page of entry.pages!.slice(1)) expect(markup, `${entry.id}/${page.key}`).toContain(`href="${page.href}">${tabLabel(`${entry.id}/${page.key}`)}<`);
     }
-    // The whole car's card is the wide one, as the menu has it first.
-    expect(html).toMatch(/<article class="home-card section-card wide" data-section="car">/);
+    // The whole car first, as the menu has it.
+    expect(/<article class="home-card section-card" data-section="([^"]*)">/.exec(html)![1]).toBe('car');
+  });
+
+  it('leads with what fits the first screen: the lead, the ready cars, the sections; then building, questions, the models', () => {
+    // The order was chosen by how far each kind of visitor scrolls (docs/superpowers/plans/2026-12-05-ux-unify.md).
+    const html = homeHtml();
+    expect([...html.matchAll(/<section class="home-(?:hero|block)[^"]*"(?: aria-labelledby="([^"]*)")?/g)].map((m) => m[1] ?? 'hero')).toEqual(['hero', 'home-cars', 'home-sections', 'home-designers', 'home-questions', 'home-models']);
   });
 
   it('follows the registry: a section without an entry or a page says «готуємо», as the menu does', () => {
@@ -160,6 +171,8 @@ describe('home', () => {
     const sectionLinks = sectionCards().flatMap((card) => [card.first?.href, ...card.links.map((l) => l.href)]);
     for (const entry of SECTIONS) for (const page of entry.pages ?? []) {
       expect(sectionLinks, `${entry.id}/${page.key}`).toContain(page.href);
+      // The page a section opens on has the section's own card: a second one would say the same.
+      if (page === entry.pages![0]) continue;
       if (entry.kind(parseRoute(page.href)) !== 'catalogue') expect(keys, `${entry.id}/${page.key}`).toContain(`${entry.id}/${page.key}`);
     }
     for (const card of pages) {
@@ -197,6 +210,19 @@ describe('home', () => {
       const from = reachable(start);
       expect([...from.keys()].filter(usesThree).map((file) => chain(from, file)), start).toEqual([]);
     }
+  });
+
+  it('waits for no chosen car: the menu that keeps one takes its pages from the shell', () => {
+    // src/shell/car-pages.ts reads every record; through the menu it once came with the loader (stage X10). The home page's
+    // own cards of the ready cars read the records too, in its chunk, not in the loader.
+    const reached = (start: string): Set<string> => {
+      const seen = new Set([start]);
+      for (const file of seen) for (const edge of importsOf(file)) if (!edge.dynamic) seen.add(edge.to);
+      return seen;
+    };
+    const loader = reached('src/main.ts');
+    expect(['src/data/cars.ts', 'src/shell/car-pages.ts'].filter((file) => loader.has(file))).toEqual([]);
+    expect(reached('src/home/home.ts').has('src/shell/car-pages.ts')).toBe(false);
   });
 
   it('opens a page with every link it has: no link leads home again, nowhere or to a page not shown', () => {
@@ -271,6 +297,9 @@ describe('home', () => {
   it('starts from demonstrations that exist', () => {
     for (const demo of demos()) expect(parseRoute(demo.href).section, demo.href).not.toBe('not-found');
     expect(demos().length).toBeGreaterThanOrEqual(3);
+    // They stand under the questions, each as a link of its own.
+    const block = /aria-labelledby="home-questions">([\s\S]*?)<\/section>/.exec(homeHtml())![1]!;
+    for (const demo of demos()) expect(block, demo.href).toContain(`<a class="home-try" href="${demo.href.replace(/&/g, '&amp;')}">${demo.title}</a>`);
   });
 
   it('leads a beginner to the route «How a car works» first, then to the whole car and to building one', () => {
@@ -282,7 +311,8 @@ describe('home', () => {
     ]);
     // The engines keep their label on the drawing beside it, and their card.
     expect(homeHtml()).toContain(`<a class="hero-tag tag-engine"`);
-    expect(demos()[0]!.href).toBe('#/how');
+    // The demonstrations to try do not offer the route again.
+    expect(demos().map((demo) => demo.href)).not.toContain('#/how');
     expect(toolCards().map((card) => `${card.section}/${card.page}`)).toContain('car/how');
   });
 

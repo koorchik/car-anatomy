@@ -24,6 +24,7 @@ const OTHER_PAGES: Record<string, string[]> = {
   engines: ['#/designer', '#/designer/from/v8-cross', '#/sump', '#/sump/b6/porsche-718-gt4-4-0', '#/cylinder', '#/cylinder/i4/bmw-m3-e30-s14'],
   gearboxes: ['#/gearboxes/designer'],
   suspensions: ['#/suspensions/designer'],
+  tyres: ['#/tyres', '#/tyres?t=winter', '#/tyres/attack'],
   brakes: ['#/brakes/stop', '#/brakes/designer', '#/brakes/designer/from/gt4-drums'],
   car: ['#/car/designer', '#/how', '#/how/gears'],
 };
@@ -165,7 +166,7 @@ describe('the shared navigation on old addresses', () => {
         expect(n!.next!.href, hash).toMatch(/\?s=roll$/);
         expect(n!.prev!.href, hash).toMatch(/\?s=roll$/);
         expect(n!.all.text).toMatch(/^Усі підвіски: \d/);
-        expect(n!.designer?.href).toBe('#/suspensions/designer');
+        expect(n!.designer?.href).toBe(`#/suspensions/designer/from/${car.link.car}`);
         const current = variants!.list.filter((v) => v.current);
         expect(current.map((v) => parseRoute(v.href).path), hash).toEqual([[page.id, car.link.car]]);
         // Another car opens on the same scene.

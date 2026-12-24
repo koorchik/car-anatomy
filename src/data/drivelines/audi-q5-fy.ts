@@ -10,10 +10,10 @@
 //
 // The clutch is rated for 800 N·m: Audi's service programme of 2018 lists the four-wheel drive coupling 0CJ, transmission code
 // VTK080, "coupling with 800 Nm coupling torque" (p. 22). It sits at the gearbox's output, where first gear brings about
-// 1180 N·m at full load and second 810, so from second gear on the rear axle may take practically all of it. When it lets go Audi does not say.
-// The lag of 0.05 s leaves room in
-// the 0.2 s Audi gives that car for the whole way back in, the shaft's run-up included; the pedal and slip at which the axle
-// is wanted are DECOUPLE_ESTIMATE's.
+// 1180 N·m at full load and second 810, so from second gear on the rear axle may take practically all of it.
+// Audi says only that there is "generally sufficient time" for letting go (audi-technology-portal.de, 2/2016); the thresholds are ours.
+// The lag of 0.05 s leaves room in the 0.2 s Audi gives that car for the whole way back in, the shaft's run-up included; the
+// pedal and slip at which the axle is wanted are DECOUPLE_ESTIMATE's.
 //
 // The final drive, 5.302, is the data sheet's one figure. It is written for the front axle, and the rear one's is our
 // reading of it: the dog goes in only if the shaft can be brought to the wheels' speed (checkAxles). Estimated: the joints

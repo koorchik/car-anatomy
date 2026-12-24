@@ -110,6 +110,40 @@
   color: color-mix(in srgb, var(--bad) 70%, var(--bone));
 }
 
+/* A figure that opens its reasons in 'Performance' (figure-link.ts): the line of figures stays a line, so it is a link
+ * by its underline; a finger gets its room from the ::after of every button (base.css). */
+button.title-figure {
+  position: relative;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+button.title-figure:hover {
+  text-decoration-style: solid;
+}
+
+/* The block the figure opened, marked for a moment. */
+.figure-shown {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  animation: figure-shown 1.6s ease-out;
+}
+
+@keyframes figure-shown {
+  0%,
+  60% {
+    outline-color: var(--ignition);
+  }
+}
+
 .item-nav,
 .variant-chips,
 .mode-tabs,
@@ -359,11 +393,113 @@
 }
 
 /* The table «Усі …» (catalogue-table.ts): one grid of cards for every section. */
-.cat-more {
+.table-tools:not([hidden]) {
+  display: contents;
+}
+
+.table-search {
+  grid-area: search;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.table-search input {
+  width: 100%;
+  max-width: 320px;
+  height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  background: var(--petrol);
+  color: var(--bone);
+  /* A phone zooms the page to a field with smaller letters. */
+  font: 400 16px var(--body);
+}
+
+.table-search input::placeholder {
+  color: var(--bone-dim);
+  opacity: 1;
+}
+
+.table-search output {
+  flex: none;
+  font-size: 14px;
+  color: var(--bone-dim);
+}
+
+.table-search output:empty {
+  display: none;
+}
+
+.table-groups {
+  grid-area: groups;
+  display: flex;
+  gap: 6px;
+  margin-top: var(--s-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.table-groups:empty {
+  display: none;
+}
+
+/* A phone held upright has no room for the field beside the title. */
+@media (max-width: 600px) {
+  .table-head:has(> .table-tools:not([hidden])) {
+    grid-template: 'title close' auto 'search search' auto 'groups groups' auto / minmax(0, 1fr) auto;
+    row-gap: var(--s-2);
+  }
+
+  .table-search {
+    flex-direction: row;
+  }
+
+  .table-search input {
+    max-width: none;
+    height: 40px;
+  }
+
+  .table-groups {
+    margin-top: 0;
+  }
+}
+
+.table-groups .chip {
+  flex: none;
+}
+
+.table-groups .chip span {
+  color: var(--bone-dim);
+}
+
+.cat-intro {
+  margin-bottom: var(--s-4);
+  color: var(--bone-dim);
+}
+
+.cat-intro p {
+  margin: 0;
+  max-width: 80ch;
+}
+
+.cat-nothing {
+  padding: var(--s-5) 0;
+}
+
+.cat-nothing p {
+  margin: 0 0 var(--s-3);
+}
+
+.cat-intro .cat-more {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-1) var(--s-4);
   margin-top: var(--s-2);
+  max-width: none;
 }
 
 .cat-more a {

@@ -80,7 +80,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       torqueRpm: 7500,
       voiceEvidence: 'estimate',
       factory: {
-        idleRpm: 1560,
+        idleRpm: 1200,
         revTimeS: 8,
         rough: 0.64,
       },
@@ -172,7 +172,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       torqueRpm: 5250,
       voiceEvidence: 'default',
       factory: {
-        idleRpm: 1590,
+        idleRpm: 1700,
         revTimeS: 8,
         rough: 0.64,
       },
@@ -181,6 +181,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         bore: 75,
         stroke: 63,
         rodLength: 116.5,
+        compression: 11,
         blockMaterial: 'aluminium',
         valvetrain: 'sohc',
         valvesPerCyl: 4,
@@ -317,7 +318,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       id: 'bmw-i3-rex',
       name: 'BMW i3 REx (генератор)',
       cars: ['BMW i3 Range Extender'],
-      years: '2017-2021',
+      years: '2016-2021',
       engineCode: 'W20K06U0',
       note: "Єдиний нерівний інтервал на сторінці, 270° і 450°, бо шатунні шийки зміщені на 90°, тому ритм кульгає, а не йде рівно. Двигун лише крутить генератор, тож оберти не пов'язані зі швидкістю авто. Двигун походить зі скутера BMW C 600 Sport.",
       powerHp: 38,
@@ -514,7 +515,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         muffler: 'sport',
         mufflerOpen: 0.6,
         rasp: 0.34,
-        rpmLimit: 8500,
+        rpmLimit: 9000,
       },
     }, {
       id: 'tatra-11',
@@ -661,8 +662,12 @@ const WRITTEN: Record<string, WrittenPage> = {
       design: {
         bore: 78,
         stroke: 73,
+        blockMaterial: 'iron',
         rodLength: 138.5,
         compression: 7.5,
+        // [estimate] The homologation form gives 38 and 34 mm and an intake lift of 7.5 mm. One small carburettor chokes
+        // the real engine, which the model does not have: with those valves it makes 38 hp instead of 30, so smaller
+        // ones with a lift of their own stand in for the choke.
         intakeValve: 30.5,
         exhaustValve: 26,
         lift: 7.75,
@@ -803,6 +808,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       },
     }, {
       id: 'hd-pan-america-revolution-max',
+      systems: { sump: 'integrated-dry', oilL: 4.5 },
       name: 'Harley-Davidson Pan America Revolution Max 1250',
       cars: ['Harley-Davidson Pan America 1250'],
       years: '2021-',
@@ -813,6 +819,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       torqueNm: 128,
       torqueRpm: 6750,
       voiceEvidence: 'default',
+      sumpNote: 'Картер цього двигуна Harley-Davidson називає напівсухим. У моделі це інтегрований сухий картер.',
       factory: {
         idleRpm: 1280,
         revTimeS: 4.36,
@@ -1428,19 +1435,20 @@ const WRITTEN: Record<string, WrittenPage> = {
       },
     }, {
       // The figures are Audi's 2008 release, read on a third-party site. It gives 60° of intake phasing and the
-      // two-stage lift on the exhaust valves, but no speed for the power peak. Audi's training programme SSP 436 lists
-      // the 155 kW, 350 N·m longitudinal engine as CDNC with 4300–6000 rpm; that it is the Q5's own is read from the
-      // figures matching, so the code, the speed and the cam below stay unverified.
+      // two-stage lift on the exhaust valves. The Q5's own manual of 2008 adds the plateaus, 155 kW at 4300–6000 rpm
+      // and 350 N·m at 1500–4200, and the oil. Audi's training programme SSP 436 has one longitudinal 2.0 TFSI of
+      // these figures for Europe (EU V), the CDNC; its twin CAEB is the American one.
       // SSP 436 also gives the exhaust cam: 10 mm and 215° against 6.35 mm and 180°, changing over near 3100 rpm,
       // a speed it calls an example that depends on the control unit's software. The low profile here keeps that
       // difference of 35°, as `lowDuration` is counted from the intake side.
       // Power and torque are quoted where their plateaus start, on all three of these engines.
       id: 'audi-20-tfsi-155',
+      systems: { oilL: 4.6 },
       name: 'Audi Q5 2.0 TFSI (2008)',
       cars: ['Audi Q5 (8R)'],
       years: '2008-2012',
       engineCode: 'CDNC',
-      note: 'Стоїть уздовж авто: 1984 см³ за довгого ходу 92,8 мм. Турбіна тримає 350 Н·м рівною полицею від 1500 до 4200 об/хв. Випускні клапани мають два профілі кулачка: на малих обертах низький не дає вихлопу одного циліндра заважати сусідньому, тож турбіна розкручується раніше. Два балансирні вали гасять сили другого порядку, а сторінка показує двигун без них. Цифри взято з релізу Audi 2008 року, викладеного на сторонньому сайті. Обертів потужності в ньому немає: 4300 (полиця до 6000) дає навчальна програма Audi для двигуна CDNC.',
+      note: 'Стоїть уздовж авто: 1984 см³ за довгого ходу 92,8 мм. Турбіна тримає 350 Н·м рівною полицею від 1500 до 4200 об/хв. Випускні клапани мають два профілі кулачка: на малих обертах низький не дає вихлопу одного циліндра заважати сусідньому, тож турбіна розкручується раніше. Два балансирні вали гасять сили другого порядку, а сторінка показує двигун без них. Цифри взято з релізу Audi 2008 року, викладеного на сторонньому сайті. Обертів потужності в ньому немає: 4300 (полиця до 6000) дає інструкція до цього авто.',
       powerHp: 211,
       powerRpm: 4300,
       torqueNm: 350,
@@ -1458,6 +1466,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         switchKind: 'slide',
         switchRpm: 3100,
         lowLift: 6.35,
+        // The exhaust keeps the difference of the high cams, 5° less: Audi's 180°.
         lowDuration: 185,
         bore: 82.5,
         stroke: 92.8,
@@ -1722,7 +1731,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         bore: 90.9,
         stroke: 92.4,
         rodLength: 139,
-        compression: 21,
+        compression: 21.5,
         intakeValve: 37,
         exhaustValve: 31.5,
         directInjection: false,
@@ -1823,7 +1832,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         bore: 92,
         stroke: 75,
         rodLength: 124,
-        compression: 10.1,
+        compression: 10,
         valvetrain: 'sohc',
         intakeValve: 29,
         exhaustValve: 24.75,
@@ -1860,7 +1869,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       torqueRpm: 4400,
       voiceEvidence: 'default',
       factory: {
-        idleRpm: 850,
+        idleRpm: 650,
         revTimeS: 1.18,
         rough: 0.29,
       },
@@ -1908,12 +1917,13 @@ const WRITTEN: Record<string, WrittenPage> = {
       torqueRpm: 4100,
       voiceEvidence: 'default',
       factory: {
-        idleRpm: 850,
+        idleRpm: 675,
         revTimeS: 1.2,
         rough: 0.29,
       },
       design: {
         camPhaser: 'dual',
+        intakePhaseRange: 55,
         bore: 94,
         stroke: 90,
         rodLength: 148,
@@ -2043,7 +2053,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       cars: ['Porsche 718 Cayman', 'Porsche 718 Boxster'],
       years: '2016-2025',
       engineCode: 'MA2.2',
-      note: 'Одна турбіна зі звичайним перепускним клапаном стоїть там, де у шестициліндрового були б два циліндри, і дає 1,4 бар. Porsche навмисно робить випуск різної довжини, щоб прибрати грубий тон, а турбіна згладжує імпульси, тому Car and Driver описує звук як хрипкий, не схожий на WRX.',
+      note: 'Одна турбіна зі звичайним перепускним клапаном стоїть там, де у шестициліндрового були б два циліндри, і дає 1,4 бар. Porsche навмисно робить випуск різної довжини, щоб прибрати грубий тон, а турбіна згладжує імпульси, тому Car and Driver описує звук як хрипкий, не схожий на WRX. Справжній двигун ще й перемикає підйом впускних і випускних клапанів (VarioCam Plus). На скільки й на яких обертах, Porsche не пише, тому тут підйом сталий.',
       powerHp: 300,
       powerRpm: 6500,
       torqueNm: 380,
@@ -2084,14 +2094,14 @@ const WRITTEN: Record<string, WrittenPage> = {
         headerLengths: null,
         rpmLimit: 7500,
       },
-      systems: { oilL: 5.7 },
+      systems: { sump: 'integrated-dry', oilL: 5.7 },
     }, {
       id: 'porsche-718-2-5',
       name: 'Porsche 718 Cayman S 2.5 турбо VTG',
       cars: ['Porsche 718 Cayman S', 'Porsche 718 Boxster S'],
       years: '2016-2025',
       engineCode: 'MA2.22',
-      note: "Більший діаметр циліндра (102 мм) і турбіна зі змінною геометрією: тиск нижчий, 1,0 бар, а момент вищий. Випуск такий самий, тому тон близький до 2,0 л, але більший об'єм дає більше енергії імпульсів.",
+      note: "Більший діаметр циліндра (102 мм) і турбіна зі змінною геометрією: тиск нижчий, 1,0 бар, а момент вищий. Випуск такий самий, тому тон близький до 2,0 л, але більший об'єм дає більше енергії імпульсів. Справжній двигун ще й перемикає підйом впускних і випускних клапанів (VarioCam Plus). На скільки й на яких обертах, Porsche не пише, тому тут підйом сталий.",
       powerHp: 350,
       powerRpm: 6500,
       torqueNm: 420,
@@ -2132,7 +2142,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         headerLengths: null,
         rpmLimit: 7500,
       },
-      systems: { oilL: 5.7 },
+      systems: { sump: 'integrated-dry', oilL: 5.7 },
     }],
   },
   i5: {
@@ -2207,7 +2217,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       engineCode: 'B5234T',
       note: "Сімейний автомобіль із поперечною п'ятіркою і широким моментом від 2000 об/хв. Той самий ритм п'ятірки звучить тихіше, ніж в Audi чи Ford: турбіна і звичайна дорожня вихлопна система гасять більшу частину імпульсів.",
       powerHp: 225,
-      powerRpm: 5200,
+      powerRpm: 5280,
       torqueNm: 300,
       torqueRpm: 2000,
       voiceEvidence: 'default',
@@ -2241,7 +2251,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         muffler: 'road',
         mufflerOpen: 0.33,
         rasp: 0.18,
-        rpmLimit: 5700,
+        rpmLimit: 6300,
       },
     }, {
       id: 'ford-focus-rs-mk2',
@@ -2308,7 +2318,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         bore: 90.9,
         stroke: 92.4,
         rodLength: 144,
-        compression: 21,
+        compression: 21.5,
         blockMaterial: 'iron',
         valvetrain: 'sohc',
         valvesPerCyl: 2,
@@ -2763,16 +2773,19 @@ const WRITTEN: Record<string, WrittenPage> = {
       cars: ['Toyota Land Cruiser 100', 'Toyota Land Cruiser 70'],
       years: '1998-2007',
       engineCode: '1HD-FTE',
-      note: 'Посередині між Cummins і легковими дизелями: 4,2 л, чотири клапани на циліндр від одного розподільчого вала через містки. Межа 4200 об/хв і 170 спалахів на секунду на піку дають низький, але не торохкий тон.',
+      note: 'Посередині між Cummins і легковими дизелями: 4,2 л, чотири клапани на циліндр від одного розподільчого вала через містки. Межа 4200 об/хв і 170 спалахів на секунду на піку дають низький, але не торохкий тон. Порядок запалювання 1-4-2-6-3-5 дзеркальний до звичного для рядних шісток 1-5-3-6-2-4: так само дзеркально стоять шийки колінвала.',
       powerHp: 205,
       powerRpm: 3400,
       torqueNm: 430,
-      torqueRpm: 1200,
+      torqueRpm: 1400,
       voiceEvidence: 'default',
       factory: {
         idleRpm: 760,
         revTimeS: 3.63,
         rough: 0.24,
+      },
+      firing: {
+        order: [1, 4, 2, 6, 3, 5],
       },
       design: {
         flywheelKg: 16,
@@ -3031,7 +3044,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       note: "Найменший мотор сторінки і перший V6 в американській серійній машині. Спалахи ті самі, 90° і 150°, що в базовому двигуні, тому нерівний ритм зберігається, а менший об'єм послаблює кожен окремий удар. Потужність подано брутто, за тодішнім стандартом, тож пряме порівняння з базовою цифрою нетто завищує різницю.",
       powerHp: 137,
       powerRpm: 4600,
-      torqueNm: 278,
+      torqueNm: 291,
       torqueRpm: 2400,
       voiceEvidence: 'estimate',
       factory: {
@@ -3125,7 +3138,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       years: '1972-1983',
       engineCode: 'C114/11',
       note: 'Єдиний мотор сторінки з двома верхніми валами на ряд і коротким ходом 75 мм: 3 л, потужність на 6000 об/хв замість 4000-4600 в американських V6. Розвал 90° успадковано від V8 Maserati, тож нерівний ритм той самий, тільки на вищих обертах удари йдуть частіше.',
-      powerHp: 190,
+      powerHp: 194,
       powerRpm: 6000,
       torqueNm: 255,
       torqueRpm: 4000,
@@ -3166,7 +3179,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         pops: 0.12,
         collectorOf: null,
         pans: null,
-        rpmLimit: 6600,
+        rpmLimit: 6500,
       },
     }, {
       id: 'delorean-dmc12-prv',
@@ -3178,7 +3191,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       note: "Єдиний алюмінієвий блок із одним верхнім валом на ряд серед цих двигунів: перше покоління PRV зі спалахами через 90° і 150°, а рознесені шатунні шийки з'явилися лише в наступному. Ритм такий самий нерівний, як у Buick, але короткий хід 73 мм переносить пік потужності на 5500 об/хв.",
       powerHp: 132,
       powerRpm: 5500,
-      torqueNm: 207,
+      torqueNm: 208,
       torqueRpm: 2750,
       voiceEvidence: 'default',
       factory: {
@@ -3749,7 +3762,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       cars: ['Bugatti Type 35'],
       years: '1924-1930',
       engineCode: null,
-      note: "Об'єм лише 1991 см³, тобто 250 см³ на циліндр, один розподільчий вал і три клапани: два впускні, один випускний. Межа 6000 об/хв дає 400 спалахів на секунду проти 280 у Model J, а відкритий гоночний випуск робить тон високим і різким.",
+      note: "Об'єм лише 1991 см³, тобто 250 см³ на циліндр, один розподільчий вал і три клапани: два впускні, один випускний. Межа 6000 об/хв дає 400 спалахів на секунду проти 280 у Model J, а відкритий гоночний випуск робить тон високим і різким. Колінвал незвичний: у кожній четвірці разом ідуть поршні 1 і 3 та 2 і 4, а не 1 і 4 та 2 і 3. Тому двигун, на відміну від інших рядних вісімок, помітно гойдається навколо своєї середини.",
       powerHp: 91,
       powerRpm: null,
       torqueNm: null,
@@ -3759,6 +3772,10 @@ const WRITTEN: Record<string, WrittenPage> = {
         idleRpm: 710,
         revTimeS: 8,
         rough: 0.21,
+      },
+      firing: {
+        // Two flat cranks a quarter turn apart, but each with its throws 1,3 and 2,4 together, not 1,4 and 2,3.
+        order: [1, 5, 2, 6, 3, 7, 4, 8],
       },
       design: {
         flywheelKg: 8,
@@ -4720,7 +4737,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         bore: 94,
         stroke: 78,
         rodLength: 128.5,
-        compression: 13.5,
+        compression: 13.6,
         pistonMaterial: 'forged',
         intakeValve: 39,
         exhaustValve: 35.5,
@@ -4843,16 +4860,19 @@ const WRITTEN: Record<string, WrittenPage> = {
       cars: ['Mercedes-Benz S 600 W221'],
       years: '2005-2013',
       engineCode: 'M275',
-      note: 'Найменш спортивний мотор сторінки: по одному верхньому валу на ряд і три клапани на циліндр, потужність на 5000 об/хв, а 830 Нм уже з 1900 об/хв. Він створений для тиші: рівні спалахи через 60°, турбіни й глушники майже прибирають звук випуску.',
+      note: 'Найменш спортивний мотор сторінки: по одному верхньому валу на ряд і три клапани на циліндр, потужність на 5000 об/хв, а 830 Нм уже з 1800 об/хв. Він створений для тиші: рівні спалахи через 60°, турбіни й глушники майже прибирають звук випуску.',
       powerHp: 517,
       powerRpm: 5000,
       torqueNm: 830,
-      torqueRpm: 1900,
+      torqueRpm: 1800,
       voiceEvidence: 'default',
       factory: {
         idleRpm: 670,
         revTimeS: 0.43,
         rough: 0.18,
+      },
+      firing: {
+        order: [1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9],
       },
       design: {
         bore: 82,
@@ -4871,7 +4891,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         runnerDia: 33,
         charger: 'twinturbo',
         turboSizeHp: 204,
-        fuel: 'ai95',
+        fuel: 'ai98',
         lambda: 0.9,
         headerLength: 485,
         headerDia: 31.5,
@@ -4882,7 +4902,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         rasp: 0.08,
         collectorOf: null,
         pans: null,
-        rpmLimit: 5500,
+        rpmLimit: 5950,
       },
     }],
   },
@@ -4906,9 +4926,9 @@ const WRITTEN: Record<string, WrittenPage> = {
       cars: ['Ferrari 512 BB'],
       years: '1976-1981',
       engineCode: 'F102B',
-      note: 'Той самий діаметр, хід і 180-градусна схема зі спільними шийками, що в Testarossa, але два клапани на циліндр і карбюратори. Пік потужності нижчий, 340 к.с. за інструкцією власника, а рівні 60° між спалахами дають такий самий безперервний тон.',
-      powerHp: 340,
-      powerRpm: 6200,
+      note: 'Той самий діаметр, хід і 180-градусна схема зі спільними шийками, що в Testarossa, але два клапани на циліндр і карбюратори. Потужність менша: Ferrari на своєму сайті дає 360 к.с. при 6800 об/хв, а інструкція власника, за вторинними джерелами, 340. Рівні 60° між спалахами дають такий самий безперервний тон.',
+      powerHp: 360,
+      powerRpm: 6800,
       torqueNm: 451,
       torqueRpm: 4600,
       voiceEvidence: 'default',
@@ -5037,11 +5057,12 @@ const WRITTEN: Record<string, WrittenPage> = {
       cars: ['Porsche 917 (1969)'],
       years: '1969-1971',
       engineCode: 'Type 912',
-      note: 'Німецький 180-градусний V12 зі спільними шийками колінвала, а не справжній опозитний, попри назву flat-twelve. Лише два клапани на циліндр і повітряне охолодження вентилятором, тому до тону V12 додається шум вентилятора.',
+      note: 'Німецький 180-градусний V12 зі спільними шийками колінвала, а не справжній опозитний, попри назву flat-twelve. Лише два клапани на циліндр і повітряне охолодження вентилятором, тому до тону V12 додається шум вентилятора. Картка омологації дає момент 46 кгс·м при 6800 об/хв, округлений до цілого. На 520 к.с. при 8000 об/хв потрібно 456 Н·м, верхній край цього округлення, тож тут стоїть він.',
       powerHp: 520,
       powerRpm: 8000,
-      torqueNm: 475,
-      torqueRpm: null,
+      // [derived] The form prints 46 mkg, rounded (446 to 456 N·m); its 520 PS at 8000 rpm need 456.
+      torqueNm: 456,
+      torqueRpm: 6800,
       voiceEvidence: 'estimate',
       factory: {
         idleRpm: 690,
@@ -5076,7 +5097,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         pops: 0.85,
         collectorOf: null,
         pans: null,
-        rpmLimit: 8800,
+        rpmLimit: 8000,
       },
     }, {
       id: 'alfa-115-12',
@@ -5153,6 +5174,7 @@ const WRITTEN: Record<string, WrittenPage> = {
       torqueNm: 550,
       torqueRpm: 3500,
       voiceEvidence: 'default',
+      sumpNote: 'Сухий картер має W12 в Audi. Той самий двигун у Volkswagen Phaeton має звичайний мокрий.',
       factory: {
         idleRpm: 690,
         revTimeS: 0.97,
@@ -5548,6 +5570,7 @@ const WRITTEN: Record<string, WrittenPage> = {
         blockMaterial: 'aluminium',
         runnerDia: 50,
         charger: 'none',
+        fuel: 'ai95',
         lambda: 0.9,
         pipeDia: 61,
         pipeLength: 1910,

@@ -1,7 +1,7 @@
 // The cars of the scene «Two layouts side by side» (stage W6): one interface over the live rigs of the section, so that the
 // same pedal, the same road and the same hill act on whatever two cars stand there. A car with both axles driven runs on
 // AwdRig, one with a single driven axle on OneAxleFlow, one with motors on the electric drive of the core. The mechanical
-// ones hold their engine at the same speed in first; a car with motors has no speed to hold and keeps to CRUISE_MS, about
+// ones hold their engine at the same speed in first, and the foot on the clutch eases the car into it; a car with motors has no speed to hold and keeps to CRUISE_MS, about
 // where the others end up.
 //
 // What a card or a panel says of a car is read here and nowhere else: the front axle's share of the pull from the
@@ -181,6 +181,7 @@ export class BothAxlesCar implements PairCar {
   constructor(build: () => AwdDrive) {
     this.rig = new AwdRig({ build });
     this.rig.holdToPull = true;
+    this.rig.easesIn = true;
     this.rig.meanDrive = true;
     const { car } = this.rig.ad;
     this.id = car.id;
@@ -308,6 +309,7 @@ export class OneAxleCar implements PairCar {
 
   constructor(records: DrivelineRecords, cgHeightM: number) {
     this.flow = new OneAxleFlow(records, { cgHeightM });
+    this.flow.rig.easesIn = true;
     this.id = records.car.id;
     const { veh } = this.flow.rig;
     this.pinion = veh.propshaft >= 0 ? memberIndex(veh.solver.core, PINION) : -1;

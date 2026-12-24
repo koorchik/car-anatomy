@@ -20,13 +20,13 @@
 // The page is shown by the car section (src/ui/car/host.ts) as one of its pages: it gets the section's context and
 // borrows the shared page (title, panels' names, stage) for as long as it is shown, giving each back.
 
-import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
+import { assemblyGap, assemblyInputs, assemblyKey, drawsBuildBrakes, drawsBuildDrive } from '../../car-designer/assembly-inputs.ts';
 import { DEFAULT_DONOR, DONORS, factoryBuild, isFactory, type CarBuild } from '../../car-designer/build.ts';
 import { diagnoseBuild, type CarDiagnostic } from '../../car-designer/diagnostics.ts';
 import { evaluateSteps, oilAndWearSteps, type CarPerformance, type OilAndWear } from '../../car-designer/evaluate.ts';
-import { carMetrics } from '../../car-designer/metrics.ts';
+import { carMetrics, type CarMetric } from '../../car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../../car-designer/presets.ts';
-import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
+import { buildFromRoute, carDesignerRoute, driveProblem, drivelineJump, brakesJump, engineJump, gearboxJump, suspensionJump, type BuildSource } from '../../car-designer/routes.ts';
 import { runPass, sensitivityPass, type ControlEffects } from '../../car-designer/sensitivity.ts';
 import { comparedWith, planPut } from '../../car-designer/put.ts';
 import { keepBuild, keepPrevious, previousBuild, takePut } from '../../car-designer/store.ts';
@@ -35,14 +35,16 @@ import { CarAssembly, carFrame } from '../../scene/car/assembly.ts';
 import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { Stage } from '../../scene/stage.ts';
-import { compareMetrics, type Metric } from '../../shared/sensitivity-core.ts';
 import { DesignAddress } from '../widgets/design-address.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import { narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { isDriveRoute } from '../car/overview-cars.ts';
+import { changesOf } from './figure-text.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
+import { oneChange } from '../tyres/chain-strip.ts';
+import { tyreChain } from './tyre-chain.ts';
 import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
 import { carDesignerTitle } from './title.ts';
@@ -95,7 +97,7 @@ export class CarDesignerPage {
   private oil: OilAndWear | null = null;
   private pinned: PinnedBuild | null = null;
   /** The figures before the control being moved was first touched, to say what moving it did. */
-  private before: { id: string; metrics: Metric[] } | null = null;
+  private before: { id: string; metrics: CarMetric[]; build: CarBuild } | null = null;
   private job: Job<unknown> | null = null;
   /** The quiet work after a change: oil and wear, then "what this changes". */
   private later: Job<unknown> | null = null;
@@ -211,7 +213,7 @@ export class CarDesignerPage {
       return;
     }
     if (put && source === 'kept') {
-      const plan = planPut(put.kind, raw, previousBuild());
+      const plan = planPut(put.kind, raw, previousBuild(), put.changed);
       if (plan.outcome === 'gearbox-refused') keepPrevious(null);
       this.open(plan.raw, '', { outcome: plan.outcome, unit: put.unit });
     } else this.open(raw, SOURCE_NOTES[source]?.() ?? '');
@@ -325,7 +327,7 @@ export class CarDesignerPage {
 
   /** One change from the panel (the control's set, through editBuild), and what it moved once the figures are in. */
   private edit(controlId: string, next: CarBuild): void {
-    if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf) };
+    if (this.perf && this.before?.id !== controlId) this.before = { id: controlId, metrics: carMetrics(this.perf), build: this.perf.build };
     this.panel.setNote('');
     this.dropPut();
     this.evaluate(next, controlId);
@@ -341,7 +343,7 @@ export class CarDesignerPage {
     window.clearTimeout(this.laterTimer);
     window.clearTimeout(this.hintsTimer);
     this.later = null;
-    this.panel.setHints([]);
+    this.panel.setHints(null);
     this.results.setPending(true);
     const steps = evaluateSteps(raw);
     this.job = {
@@ -370,7 +372,11 @@ export class CarDesignerPage {
       if (job === this.job) {
         this.job = null;
         this.asked = null;
-      } else this.later = null;
+      } else {
+        this.later = null;
+        // No example will come: «?» says what the control is and promises no more.
+        this.panel.setHints([]);
+      }
       this.results.setPending(false);
       return;
     }
@@ -392,11 +398,19 @@ export class CarDesignerPage {
     this.results.setPending(false);
     this.writeNumbers();
     this.panel.sync(p.build, this.jumps(p));
-    if (controlId && this.before) this.panel.showEffects(controlId, compareMetrics(this.before.metrics, carMetrics(p)).slice(0, 6));
+    if (controlId && this.before) this.panel.showEffects(controlId, changesOf(this.before.metrics, carMetrics(p)).slice(0, 6));
+    this.showTyreChain(p);
     this.scheduleRebuild();
     this.address.schedule();
     if (this.put) this.startPut(p, this.put);
     else this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);
+  }
+
+  /** The chain of effects of the last change of the tyres; where something else changed last, of all that was done to the factory's. */
+  private showTyreChain(p: CarPerformance): void {
+    const last = this.before && tyreChain(p, this.before.build);
+    const chain = last ?? tyreChain(p);
+    this.panel.setTyreChain(chain, last ? t('Що дала остання зміна шин') : chain && !oneChange(chain) ? t('Проти заводських шин, усі зміни разом') : t('Проти заводських шин'));
   }
 
   /** The card of the part that came: at once, its figures as soon as the build before it has its own; oil after that. */
@@ -455,7 +469,9 @@ export class CarDesignerPage {
     this.panel.sync(p.build, this.jumps(p));
     this.results.setOil(this.oil);
     this.rebuildNow();
+    // What the page had not come to when it was left.
     if (!this.oil) this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);
+    else if (!this.panel.hinted) this.hintsTimer = window.setTimeout(() => this.startHints(p), HINTS_DELAY_MS);
   }
 
   /** Where the jumps into the unit designers lead from this build. */
@@ -463,7 +479,7 @@ export class CarDesignerPage {
     const router = this.ctx.router;
     const suspension = suspensionJump(p);
     const driveline = drivelineJump(p);
-    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), driveline: driveline ? router.href(driveline) : null, suspension: suspension ? router.href(suspension) : null };
+    return { engine: router.href(engineJump(p)), gearbox: router.href(gearboxJump(p)), driveline: driveline ? router.href(driveline) : null, suspension: suspension ? router.href(suspension) : null, brakes: router.href(brakesJump(p)) };
   }
 
   /** The title's line, the headline and the results. */
@@ -564,6 +580,7 @@ export class CarDesignerPage {
       const kept: string[] = [];
       if (p.build.suspension) kept.push(t('Підвіску з конструктора чи з іншого авто 3D поки показує підвіскою донора.'));
       if (!drawsBuildDrive(p)) kept.push(t('Цифри рахуються за вибраним приводом, а 3D поки показує привід донора.'));
+      if (!drawsBuildBrakes(p)) kept.push(t('Барабани в авто 3D ще не малює: на їхньому місці типові диски.'));
       text = kept.join(' ');
     }
     if (text) note.set({ text, tone: 'info' });
