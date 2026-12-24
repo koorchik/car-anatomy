@@ -7,7 +7,7 @@ import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { OPEN_TYRE_PAGES } from '../src/data/tyres.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
-import { BarDifference, Celsius, Millimetres, type MetresPerS } from '../src/shared/units.ts';
+import { BarDifference, Celsius, Degrees, Millimetres, type MetresPerS } from '../src/shared/units.ts';
 import { PUDDLE } from '../src/tyres/chain.ts';
 import { axleFriction, floatsAt, patchOf } from '../src/tyres/shod.ts';
 import { canonicalTime } from '../src/ui/tyres/attack-job.ts';
@@ -24,13 +24,14 @@ const STANDING = 0 as MetresPerS;
 describe.each(OPEN_TYRE_PAGES)('%s on every page of the section', (type) => {
   it('has the comparison’s friction and print under a wheel of the standing car', () => {
     for (const { id: car } of COMPARE_CARS) {
-      for (const temperature of [-10, 5, 20, 35].map(Celsius)) {
-        const compared: CompareState = { ...DEFAULT_STATE, car, types: [type], surface: 'dry', temperature };
+      for (const [temperature, tread] of [[-10, null], [5, null], [20, null], [35, null], [20, Millimetres(3)]].map(([t, mm]) => [Celsius(t!), mm as Millimetres | null] as const)) {
+        const compared: CompareState = { ...DEFAULT_STATE, car, types: [type], surface: 'dry', temperature, tread };
         const shod = carOn(compared, type);
-        const said = `${car} ${temperature} °C`;
-        expect(readRubber({ ...rubberStateOf(type, {}), car, temperature }).friction, said).toBeCloseTo(axleFriction(shod, roadOf(compared), 0, STANDING), 12);
+        const said = `${car} ${temperature} °C ${tread ?? 'new'}`;
+        // The block of rubber is always a new tyre's.
+        if (tread === null) expect(readRubber({ ...rubberStateOf(type, {}), car, temperature }).friction, said).toBeCloseTo(axleFriction(shod, roadOf(compared), 0, STANDING), 12);
         for (const axle of [0, 1] as const) {
-          const wheel: CompareState = { ...patchStateOf(type, {}), car, temperature, axle };
+          const wheel: CompareState = { ...patchStateOf(type, {}), car, temperature, tread, axle };
           const patch = readPatch(wheel, standingLoad(wheel));
           // The search for the peak goes by steps of 0.05°.
           expect(patch.friction, said).toBeCloseTo(axleFriction(shod, roadOf(compared), axle, STANDING), 4);
@@ -38,6 +39,18 @@ describe.each(OPEN_TYRE_PAGES)('%s on every page of the section', (type) => {
           expect([patch.print.length, patch.print.width], said).toEqual([print.length, print.width]);
         }
       }
+    }
+  });
+
+  it('answers a slip to one side as to the other, and a wheel that rolls freely pushes the car nowhere', () => {
+    const wheel = (slip: number, along: number) => readPatch({ ...patchStateOf(type, {}), slip: Degrees(slip), along });
+    for (const along of [-10, 0, 5]) for (const slip of [0, 2, 8]) {
+      const [one, other] = [wheel(slip, along), wheel(-slip, along)];
+      const said = `${slip}°, ${along} %`;
+      expect(one.across + other.across, said).toBeCloseTo(0, 6);
+      expect(one.moment + other.moment, said).toBeCloseTo(0, 6);
+      expect(one.along - other.along, said).toBeCloseTo(0, 6);
+      if (along === 0) expect(one.along, said).toBeCloseTo(0, 6);
     }
   });
 

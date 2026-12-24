@@ -301,10 +301,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, D
     const { state, scene } = this;
     // The wheel shown has one width; the other axle's keeps its own.
     this.setups.get(scene!.id)!.show(state, [state.axle === 0 ? 'rear' : 'front']);
-    // On a dry road the chain has no word for the tread, and the scene does: a worn one holds a little more there.
     const touched = scene!.ownWords ? null : this.touched;
-    const told = touched && (touched !== 'tread' || state.surface === 'wet');
-    this.chain.show(told && !this.demos.playing ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
+    this.chain.show(touched && !this.demos.playing ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
     this.showAttackLink();
     this.showLinks();
     this.showTitle();
