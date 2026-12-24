@@ -12,9 +12,9 @@ import type { Compared } from './attack-compare.ts';
 import { gaugesHtml } from './attack-gauges.ts';
 import type { SetRun } from './attack-chain.ts';
 import type { GhostGap } from './attack-ghosts.ts';
-import { AIR, ATTACK_CARS, LAPS, MOST_GHOSTS, type AttackState } from './attack-state.ts';
+import { ATTACK_CARS, LAPS, MOST_GHOSTS, type AttackState } from './attack-state.ts';
 import { stripHtml } from './attack-strip-view.ts';
-import { PRESSURE, TEMPERATURE } from './state-code.ts';
+import { AIR, PRESSURE, TEMPERATURE } from './state-code.ts';
 import { clockText, differenceText, gapFigure, gapText, paceText } from './attack-says.ts';
 import { esc, inSentence, num, signed } from './words.ts';
 

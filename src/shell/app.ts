@@ -215,6 +215,12 @@ export class Shell {
         this.nav.redraw();
         this.relayout();
       },
+      tab: (tab) => {
+        if (!this.shown || this.panelTab.get(this.shown.id) === tab) return;
+        this.panelTab.set(this.shown.id, tab);
+        elements.panel.scrollTop = 0;
+        this.applyFrame();
+      },
     };
     elements.panelTabs.addEventListener('click', (event) => {
       const button = (event.target as Element).closest<HTMLElement>('[data-panel-tab-button]');

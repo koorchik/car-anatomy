@@ -23,7 +23,7 @@ import { markDamaged, tag, type SceneModel, type ViewMode } from '../model-types
 import type { PartInfo } from '../parts-info.ts';
 import { ATTACK_PARTS } from './attack-parts.ts';
 import { ghostWheel, tyreGeometry, wheelWithDisc } from './attack-wheel.ts';
-import { treadColour } from './heat-colour.ts';
+import { warmRubber } from './heat-colour.ts';
 import { lapShell, type AttackCar } from './shell-car.ts';
 import { SkidMarks, STEP_M, type Foot } from './skid-marks.ts';
 
@@ -37,8 +37,6 @@ export const GHOST_LANES: readonly Metres[] = [Metres(2.5), Metres(-2.5), Metres
 const ARCH = { travelM: 0.05, steerM: 0.16, fixedM: 0.02 } as const;
 const PAINT = '#8b979d';
 const RUBBER = new THREE.Color('#17181a');
-/** How far the tyre's own colour goes from rubber to the scale's, and how much of the scale it gives off as light. */
-const GLOW = { tint: 0.55, light: 0.5 } as const;
 /** The body's and the ghosts' places in the drawing order, over the road and its marks. */
 const BAND = { body: 10, ghosts: 30 } as const;
 /** More road than this between two frames is a jump of the page, not a drive: no mark across it. */
@@ -252,12 +250,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
   }
 
   private colourTreads(f: AttackFrame): void {
-    for (let k = 0; k < 4; k++) {
-      const { color, emissive } = this.wheels[k]!.material;
-      treadColour(this.tyreType, f.temperature[k]!, emissive);
-      color.lerpColors(RUBBER, emissive, GLOW.tint);
-      emissive.multiplyScalar(GLOW.light);
-    }
+    for (let k = 0; k < 4; k++) warmRubber(this.wheels[k]!.material, RUBBER, this.tyreType, f.temperature[k]!);
   }
 
   /** The marks from the last frame's place to this one, at every whole step of the lap, however long the frame was. */

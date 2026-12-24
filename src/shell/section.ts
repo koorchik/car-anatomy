@@ -138,6 +138,8 @@ export interface PanelControl {
    * data-panel-tab="about" or "settings". Null gives the page its own sizes and names from Section.layout again.
    */
   frame(spec: PanelFrameSpec | null): void;
+  /** Chooses a tab of the framed right panel, as the visitor would: for a page that points at something in it. */
+  tab(tab: PanelTab): void;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

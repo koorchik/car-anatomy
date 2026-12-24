@@ -5,6 +5,7 @@
 
 import type { LiveBrakesFrame } from '../brakes/live.ts';
 import type { DrivelineFrame } from '../drivetrain/control/driveline.ts';
+import type { CarHeatFrame } from '../tyres/car-heat.ts';
 import type { ShiftPhase } from '../drivetrain/control/manual.ts';
 import type { LapDriverPhase } from './lap-driver.ts';
 import type { LaunchPhase } from './launch-driver.ts';
@@ -64,6 +65,8 @@ export interface VehicleFrame {
   driveline?: DrivelineFrame;
   /** The car's own brakes, on a car that has them (src/brakes/live.ts): the discs' temperatures, the fluid, the foot. */
   brakes?: LiveBrakesFrame;
+  /** The tyres' temperatures and pressures, on a car whose tyres can warm (src/tyres/car-heat.ts). */
+  tyres?: CarHeatFrame;
   /**
    * The drive mode (VehicleLoadSpec.modes) by its id, and the engine speeds at which the gearbox leaves its gear at this
    * pedal, rpm: up, and down to the gear below; NaN for a gear it does not leave that way, and while the driver has the lever.
@@ -95,6 +98,8 @@ export interface LapFrame {
   phase: LapDriverPhase;
   /** The share of the plan's braking the driver still counts on; under 1 the brakes gave too little, and it brakes earlier. */
   braking: number;
+  /** The mean share of their friction the driver counts on the tyres for (heat, src/tyres/car-heat.ts); 1 on tyres that do not warm. */
+  tyres: number;
   /** The driver's plan's lap time and the canonical lap's over the pace. */
   plan: number;
   predicted: number;
@@ -208,6 +213,8 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   }
   if (load.driveline) f.driveline = load.driveline.frame(s, f.driveline);
   if (load.brakes) f.brakes = load.brakes.frame(f.brakes);
+  const { heat } = load;
+  if (heat) f.tyres = heat.frame(f.tyres);
   const clock = load.clock;
   if (clock) {
     const st = (f.straight ??= { to100: Number.NaN, stopS: Number.NaN, stopM: Number.NaN });
@@ -217,7 +224,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   }
   const lap = load.lap;
   if (lap) {
-    const l = (f.lap ??= { s: 0, offset: 0, laps: 0, lapTime: Number.NaN, last: Number.NaN, best: Number.NaN, wideLast: Number.NaN, pace: 0, ownGears: true, phase: 'idle', braking: 1, plan: 0, predicted: 0, l2: 0, splitShift: Number.NaN, splitOffLimit: Number.NaN, splitChassis: Number.NaN });
+    const l = (f.lap ??= { s: 0, offset: 0, laps: 0, lapTime: Number.NaN, last: Number.NaN, best: Number.NaN, wideLast: Number.NaN, pace: 0, ownGears: true, phase: 'idle', braking: 1, tyres: 1, plan: 0, predicted: 0, l2: 0, splitShift: Number.NaN, splitOffLimit: Number.NaN, splitChassis: Number.NaN });
     l.s = lap.s;
     l.offset = lap.offset;
     l.laps = lap.laps;
@@ -229,6 +236,7 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     l.ownGears = lap.ownGears;
     l.phase = lap.phase;
     l.braking = lap.counted;
+    l.tyres = lap.tyres;
     l.plan = lap.planLapS;
     l.predicted = lap.predictedLapS;
     l.l2 = lap.spec.lapTimeS;
