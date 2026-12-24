@@ -16,7 +16,7 @@ export async function loadCar(route: Route): Promise<Section> {
   // The same dictionaries as the host's loadBuilderPage: the builder's chunk starts alongside the section's.
   const builder =
     route.page === 'designer'
-      ? withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'car-designer', 'designer', 'presets', 'systems', 'lubrication', 'gearboxes', 'gearbox-designer', 'suspension-designer', 'drivetrains', 'tyres'], () =>
+      ? withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'car-designer', 'designer', 'presets', 'systems', 'lubrication', 'gearboxes', 'gearbox-designer', 'suspension-designer', 'drivetrains', 'brakes', 'brakes-designer', 'tyres'], () =>
           import('../car-designer/page.ts'),
         ).catch(() => null)
       : null;
