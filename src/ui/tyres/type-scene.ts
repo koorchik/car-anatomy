@@ -61,6 +61,8 @@ export interface TypeScene {
   cover?(viewport: Viewport): PanelSizes['cover'];
   /** What Space and the dash's button do. */
   go(): void;
+  /** Ends the event in play, where the scene has one that moves its settings. */
+  rest?(): void;
   readonly goLabel: string;
 }
 

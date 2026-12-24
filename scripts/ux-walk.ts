@@ -27,6 +27,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchChrome, openTab, sleep } from './cdp.ts';
 import { BRAKE_DEMOS, brakeDemoAddress } from '../src/ui/brakes/demos.ts';
+import { TYRE_DEMOS, tyreDemoAddress } from '../src/ui/tyres/demo-list.ts';
 import { PAIR_SCREENS, walkPairs } from './ux-pairs.ts';
 import { swipeParameters, tapSystem } from './ux-touch.ts';
 import { REACH_PROBE, reachLine, type ReachReport } from './ux-reach.ts';
@@ -207,6 +208,8 @@ const SCREENS: Screen[] = [
   ),
   // The brakes' (stage B6b).
   ...BRAKE_DEMOS.map((d): Screen => ({ id: `brk-demo-${d.id}`, hash: brakeDemoAddress(d), kind: 'catalogue', demo: d.id })),
+  // The tyres' (stage T7): a type's page is an item of the catalogue, the other two are tools.
+  ...TYRE_DEMOS.map((d): Screen => ({ id: `tyre-demo-${d.id}`, hash: tyreDemoAddress(d), kind: d.page === 'catalogue' ? 'catalogue' : 'tool', demo: d.id })),
 ];
 
 interface Options {

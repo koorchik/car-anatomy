@@ -125,6 +125,7 @@ export class TyresHost implements Section {
     // what the other page said goes first.
     this.ctx.title.set(null);
     this.ctx.panels.frame(null);
+    this.ctx.demos.offer([]);
     this.mountPage(id, page);
     this.shown = id;
     this.reveal(id);

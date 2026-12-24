@@ -22,6 +22,10 @@ import { dashHeight } from '../widgets/dash-size.ts';
 import { compareHref, typeOfRoute } from './catalogue.ts';
 import { controlChain, type Control } from './chain-pick.ts';
 import { ChainStrip } from './chain-strip.ts';
+import type { TypeAct } from './demo-steps-type.ts';
+import { demosOfPage } from './demo-list.ts';
+import { besideDemo, LEFT_PX } from './demo-room.ts';
+import { TyreDemoPlayer, type DemoStage } from './demo-player.ts';
 import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { stopHref } from './pages.ts';
 import { patchStateOf } from './patch-reading.ts';
@@ -41,7 +45,7 @@ const ADDRESS_MS = 300;
 
 type Model = Parameters<TypeHost['show']>[0];
 
-export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
+export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost, DemoStage<TypeAct> {
   ctx!: SectionContext;
   phone = false;
   private type!: TyreId;
@@ -56,7 +60,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   private chain!: ChainStrip;
   /** The control touched last, which the strip of effects tells of. */
   private touched: Control | null = null;
-  private present = false;
+  present = false;
+  private readonly demos = new TyreDemoPlayer<TypeAct>(this, () =>
+    withDictionaries(['tyres-demos'], () => import('./demo-steps-type.ts')).then(({ stepsOf }) => ({ steps: (id) => stepsOf(id, this.type) })));
   private borrowed: Array<() => void> = [];
   /** The articles come after the page, in a chunk of their own. */
   private articles: typeof import('./type-article.ts') | null = null;
@@ -112,6 +118,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
       this.ctx.router.swap({ section: 'tyres', page: 'compare', path: [], query: route.query });
       return;
     }
+    this.demos.moveOn();
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     clearTimeout(this.addressTimer);
@@ -135,12 +142,15 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
       // host lays the page out only when the page itself arrives.
       this.ctx.panels.relayout();
     }
+    if (arriving || another) this.demos.offer(demosOfPage('catalogue', type));
+    else this.demos.resume(route.query.demo);
   }
 
   leave(): void {
     // Only passed through, on the way to where an unknown address leads: nothing was taken.
     if (!this.present) return;
     clearTimeout(this.addressTimer);
+    this.demos.moveOn();
     this.present = false;
     // Asked for and left before the articles came: they must not open a panel of the page shown by then.
     this.wantsMarks = false;
@@ -158,8 +168,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     const { width, height, small } = viewport;
     const { panels } = this.ctx;
     if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    const cover = this.scene?.cover?.(viewport);
-    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
+    const cover = besideDemo(this.ctx, viewport, this.scene?.cover?.(viewport));
+    return { right: 380, left: LEFT_PX, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
   }
 
   laidOut(): void {
@@ -174,6 +184,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
 
   frame(dt: number): void {
     if (!this.present) return;
+    this.demos.frame();
     const { stage, time: { frozen } } = this.ctx;
     this.scene!.frame(frozen ? 0 : dt);
     if (!frozen) this.homedFor = null;
@@ -186,6 +197,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   // ---- For the scenes
 
   edit(change: Partial<CompareState>, control: Control | null = this.touched): void {
+    this.demos.touched();
     this.touched = control;
     this.state = allowed({ ...this.state, ...change });
     this.scene!.change(this.state);
@@ -213,6 +225,30 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     if (this.written.get(id) === text) return;
     this.written.set(id, text);
     this.el(id).textContent = text;
+  }
+
+  // ---- The demonstrations (demo-player.ts)
+
+  keep(): () => void {
+    this.writeAddress();
+    const { state, scene, touched } = this;
+    return () => {
+      this.touched = touched;
+      this.turn(scene!, state);
+    };
+  }
+
+  perform({ scene, state }: TypeAct): void {
+    this.touched = null;
+    this.turn(this.scenes.get(scene)!, state);
+  }
+
+  /** Another scene or another state of this one, with nothing of its event left in play. The address keeps what it says. */
+  private turn(scene: TypeScene, state: CompareState): void {
+    this.state = state;
+    scene.rest?.();
+    this.showScene(scene, false);
+    this.write();
   }
 
   // ---- The page and its scene
@@ -266,7 +302,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     // On a dry road the chain has no word for the tread, and the scene does: a worn one holds a little more there.
     const touched = scene!.ownWords ? null : this.touched;
     const told = touched && (touched !== 'tread' || state.surface === 'wet');
-    this.chain.show(told ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
+    this.chain.show(told && !this.demos.playing ? controlChain(state, touched, scene!.chainSpeed?.(state) ?? kmhToMps(TELLING_KMH.dry)) : null);
     this.showAttackLink();
     this.showLinks();
     this.showTitle();
