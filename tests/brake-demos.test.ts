@@ -23,7 +23,7 @@ import { carBodyById } from '../src/data/car-bodies.ts';
 import type { DemoEntry } from '../src/shell/section.ts';
 import { demoFromRoute } from '../src/shell/demos.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
-import { absFactory, absRequests, clampAbs } from '../src/ui/brakes/abs-setup.ts';
+import { absFactory, absRequests, absShown, clampAbs } from '../src/ui/brakes/abs-setup.ts';
 import { AbsPlayback, PedalTravel, type AbsStretch } from '../src/ui/brakes/abs-playback.ts';
 import { FULL_PEDAL_G } from '../src/ui/brakes/balance-scene.ts';
 import { BRAKE_DEMOS, brakeDemoAddress, demosOfPage, type BrakeDemoId } from '../src/ui/brakes/demos.ts';
@@ -202,7 +202,7 @@ describe('one cycle of the ABS', () => {
   const spec = specOf('floating');
   const factory = absFactory(brakePage('floating')!.balance!.tyre);
   const WHEEL = 1;
-  const play = new AbsPlayback(stopRunOf(absRequests(BRAKE_PAGE_CAR.floating, { ...factory, ...actOf('abs-cycle', 0, 'abs').setup }).withAbs).finish());
+  const play = new AbsPlayback(absShown(stopRunOf(absRequests(BRAKE_PAGE_CAR.floating, { ...factory, ...actOf('abs-cycle', 0, 'abs').setup }).withAbs).finish()));
   const travel = new PedalTravel(play.record, new PedalStand(spec));
   const parts = (['rise', 'release', 'refill', 'whole'] as const satisfies readonly AbsStretch[]).map((part) => play.stretch(part, WHEEL));
   const bar = (t: number): number => play.at(t).pressure[WHEEL]! / 1e5;

@@ -80,7 +80,10 @@ export class SlipChart {
     const x = r1(this.x(at));
     this.el('peak').setAttribute('d', `M${x} ${S.top}V${S.h - S.bottom}`);
     const text = this.el('peak-text');
-    text.setAttribute('x', r1(this.x(at) + 5));
+    // On gravel the most is at a locked wheel, the chart's right edge: the words stand before the line there.
+    const past = at > 0.6;
+    text.setAttribute('x', r1(this.x(at) + (past ? -5 : 5)));
+    text.setAttribute('text-anchor', past ? 'end' : 'start');
     text.textContent = t('найбільше на {n} %', { n: num(100 * at) });
   }
 

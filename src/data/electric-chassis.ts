@@ -1,7 +1,7 @@
 // The chassis an electric car stands on in a K2 run and on the brakes' pages. It is apart from k2-electric.ts because a
 // drivetrain design on such a car (design-run.ts) needs the chassis too, and k2-electric.ts asks design-run.ts for its run.
 
-import { catalogueChassis } from '../suspension-designer/catalogue.ts';
+import { shodChassis } from '../suspension-designer/catalogue.ts';
 import { figuresDesign, recordFigures, type CarFigures } from '../suspension-designer/page-cars.ts';
 import { buildChassis, type Chassis } from '../suspension/chassis.ts';
 import { drivingMassKg, type ElectricCar } from '../vehicle/car.ts';
@@ -23,7 +23,7 @@ export function electricChassis(id: string, figures?: K2Figures, tyre?: TyreId):
   const record = electricCarById(id);
   if (!record || !Object.hasOwn(LAYOUTS, id)) throw new Error(`${id}: no electric car with a chassis`);
   const car = carWith(record, figures);
-  const spec = catalogueChassis({ ...figuresDesign(recordFigures(car, LAYOUTS[id]!)), tyre: tyre ?? car.tyre.id });
+  const spec = shodChassis(figuresDesign(recordFigures(car, LAYOUTS[id]!)), tyre ?? car.tyre.id);
   // Rolling resistance grows with the mass, drag does not, as designLongitudinal has it (suspension-designer/to-spec.ts).
   const own = roadLoadCoeffs(record);
   const massKg = drivingMassKg(car);

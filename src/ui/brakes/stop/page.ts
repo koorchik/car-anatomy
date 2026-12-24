@@ -17,10 +17,10 @@ import type { TyreId } from '../../../vehicle/vehicle.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
 import { STOP_KEY_CONTEXTS, stopKeys } from './keys.ts';
-import { esc, num, surfaceName } from '../words.ts';
+import { esc, everyTyreAlike, num, surfaceName } from '../words.ts';
 import { stopArticleHtml } from './article.ts';
 import {
-  allAlike, clampComparison, comparisonFromQuery, comparisonQuery, DEFAULT_COMPARISON, editLane, editShared, hasAbs, lanesOf, laneTyres, measuredFor, optionsOf, ownTyre, PRESETS, presetOf, presetWalk, REACTION_MARKS, requestOf, roughBrakingM, stopHref, withPreset,
+  allAlike, clampComparison, comparisonFromQuery, comparisonQuery, DEFAULT_COMPARISON, editLane, editShared, hasAbs, lanesOf, laneTyres, measuredFor, optionsOf, ownTyre, PRESETS, presetOf, presetWalk, REACTION_MARKS, requestOf, roadIgnoresTyre, roughBrakingM, stopHref, withPreset,
   type Comparison, type Lane, type LaneChoice, type Preset,
 } from './comparison.ts';
 import { CurveChart } from './curve-chart.ts';
@@ -440,6 +440,7 @@ export class StopPage {
     this.el('brs-abs-note').textContent = bare.length ? t('{cars} ABS не має: його колеса блокуються завжди, коли вистачає гальм.', { cars: bare.join(', ') }) : '';
     const hot = same((l) => l.hot);
     setSegment(this.el('brs-hot'), hot === null ? '' : hot ? 'hot' : 'cold');
+    this.el('brs-tyre-note').textContent = lanes.some(roadIgnoresTyre) ? everyTyreAlike() : '';
     this.el('brs-hot-note').textContent = lanes.some((l) => l.hot) ? t('Десять зупинок поспіль на сухому, між ними розгін: диски не встигають охолонути.') : '';
     lanes.forEach((_, i) => this.writeLane(i));
   }
