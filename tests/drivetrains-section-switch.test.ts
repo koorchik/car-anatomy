@@ -119,12 +119,11 @@ describe('coming to the comparison', () => {
 });
 
 describe("the dash's height on the body", () => {
-  // dashPx() writes the height itself. Asked for the value to borrow with, it wrote before what stood there was read, so
-  // the page gave its own height back on leaving, and the car's overview after it stood over an empty band.
-  it('is borrowed with a value that writes nothing', () => {
+  // A page that wrote it itself gave its own height back on leaving, and the car's overview after it stood over an empty
+  // band. The shell alone writes it, from what the page's layout() says (src/shell/app.ts).
+  it('is written by no page', () => {
     const files = readdirSync('src/ui', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts'));
-    const borrowing = files.flatMap((f) => readFileSync(`src/ui/${f}`, 'utf8').split('\n').filter((line) => line.includes('this.borrow(') && line.includes("'--dash-h'")).map((line) => ({ f, line })));
-    expect(borrowing.length).toBeGreaterThanOrEqual(5);
-    expect(borrowing.filter(({ line }) => line.includes('dashPx(')).map(({ f }) => f)).toEqual([]);
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((f) => /setProperty\('--dash-h'/.test(readFileSync(`src/ui/${f}`, 'utf8')))).toEqual([]);
   });
 });
