@@ -17,6 +17,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-718-cayman-gt4',
@@ -53,26 +55,5 @@ export const CAR: CarRecord = {
     intercooler: null,
   },
   published: { vmaxKmh: 302, vmaxLimited: false, vmaxGear: null, zeroTo100S: 3.9 },
-  sources: [
-    'https://newsroom.porsche.com/dam/jcr:c3c85a80-ec8c-4621-b26c-bd857871e973/PAG_718_Cayman_GT4_PDK_EN.pdf',
-    'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/porsche/cayman/982c/315124/',
-    'https://newsroom.porsche.com/dam/jcr:a6e80e45-d9d7-4cb8-a43d-16a6da449e0b/2020_718_Cayman_GT4_and_718_Spyder_tech_specs.pdf.PDF',
-    'https://newsroom.porsche.com/pdf/cee4a944-8383-4aad-91ae-292679f36277',
-    'https://newsroom.porsche.com/en/2020/products/porsche-dual-clutch-transmission-718-22146.html',
-    'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
-    'https://www.autobild.de/artikel/porsche-718-cayman-gt4-porsche-911-gt3-vergleich-21256469.html',
-  ],
-  unverified: [
-    'body.frontShare',
-    'body.cgHeightM',
-    'dimensions.frontOverhangM',
-    'dimensions.rearOverhangM',
-    'dimensions.groundClearanceM',
-    'dimensions.profile',
-    'packaging.crankFront',
-    'packaging.bay',
-    'packaging.exhaustExit',
-    'packaging.fuelTank',
-    'packaging.radiator',
-  ],
+  ...statedOf(STATED, 'porsche-718-cayman-gt4'),
 };

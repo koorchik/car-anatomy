@@ -19,6 +19,8 @@
 // estimate.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'audi-q5-fy',
@@ -46,16 +48,5 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.72, 0.98], cowl: [-0.6, 1.16], roofX: [-1.4, -2.95] },
   },
   published: { vmaxKmh: 240, vmaxLimited: true, vmaxGear: null, zeroTo100S: 6.1 },
-  sources: [
-    'https://uploads.audi-mediacenter.com/system/production/car_motorizations/1120/file_de/cea98844230377952a6f24d0db8d613766f88572/TD-Audi-Q5-45-TFSI-quattro-S_tronic-195kW-MHEV_240402.pdf',
-    'https://audi-mediacenter.com/en/publications/dimensions/dimensions-q5-1417/download',
-    'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/audi/q5/fy-facelift/314537/',
-    'https://www.epa.gov/system/files/documents/2022-04/21-tstcar-2022-04-15.xlsx',
-    'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
-  ],
-  unverified: [
-    'body.frontShare',
-    'body.cgHeightM',
-    'dimensions.profile',
-  ],
+  ...statedOf(STATED, 'audi-q5-fy'),
 };

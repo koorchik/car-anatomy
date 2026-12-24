@@ -7,6 +7,7 @@ export interface Eigenvalue {
   im: number;
 }
 
+/** @source gearboxes/numerics */
 export function eigenvalues(input: readonly (readonly number[])[]): Eigenvalue[] {
   const n = input.length;
   // 1-based copy, as the algorithm is written.

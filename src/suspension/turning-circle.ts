@@ -24,6 +24,7 @@ export interface PublishedTurning {
 /**
  * The turn centre's distance to the left of the car's centre line, m, for wheels steered `left` and `right` (rad,
  * positive left, a left turn) at `halfTrackM` either side of it, `wheelbaseM` ahead of the rear axle.
+ * @source suspension/turning-circle
  */
 export function turnCentreY(left: number, right: number, wheelbaseM: number, halfTrackM: number): number {
   if (!(Math.max(left, right) > 1e-6 && Math.min(left, right) > -1e-6)) return Infinity;
@@ -46,7 +47,7 @@ export function turnCentreY(left: number, right: number, wheelbaseM: number, hal
   return (lo + hi) / 2;
 }
 
-/** Diameter of the circle the middle of the outer front tyre runs on, m. */
+/** Diameter of the circle the middle of the outer front tyre runs on, m. @source suspension/turning-circle */
 export function turningCircleM(left: number, right: number, wheelbaseM: number, halfTrackM: number): number {
   return 2 * Math.hypot(wheelbaseM, turnCentreY(left, right, wheelbaseM, halfTrackM) + halfTrackM);
 }
@@ -63,16 +64,17 @@ export function carTurn(left: number, right: number, wheelbaseM: number, halfTra
 }
 
 /** A published turning circle as the diameter the middle of the outer front tyre runs on, m: a kerb-to-kerb circle
- *  reaches half a tyre width further out on each side. */
+ *  reaches half a tyre width further out on each side. @source suspension/turning-circle */
 export const middleDiameterM = (turning: PublishedTurning, tyreWidthM: number): number =>
   turning.kind === 'radius' ? 2 * turning.m : turning.m - tyreWidthM;
 
-/** Largest rack travel looked at, m. */
+/** Largest rack travel looked at, m. @source suspension/numerics */
 const MAX_TRAVEL_M = 0.12;
 
 /**
  * Both wheels of an independent front axle at the rack travel (toward a left turn) that turns the car in `diameterM`:
  * the lock a published circle asks of this linkage. Throws when the linkage cannot turn it so tight.
+ * @source suspension/turning-circle
  */
 export function lockForCircle(steering: CornerSteering, diameterM: number, wheelbaseM: number, halfTrackM: number): SteerSample {
   const circle = (s: SteerSample): number => turningCircleM(s.left, s.right, wheelbaseM, halfTrackM);

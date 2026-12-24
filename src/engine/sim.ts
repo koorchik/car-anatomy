@@ -59,17 +59,18 @@ export interface EngineSnapshot {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-/** Speed asked for by a full pedal, as a share of redline. Past 1, so the end of the travel reaches the limiter. */
+/** Speed asked for by a full pedal, as a share of redline. Past 1, so the end of the travel reaches the limiter. @source engines/free-revs */
 export const PEDAL_TOP_SPEED = 1.1;
-/** Butterfly opening per unit of normalised speed still missing. */
+/** Butterfly opening per unit of normalised speed still missing. @source engines/free-revs */
 const PEDAL_GAIN = 10;
 
-/** Normalised torque curve over normalised rpm. Peak around 65 % of redline, falls off above. */
+/** Normalised torque curve over normalised rpm. Peak around 65 % of redline, falls off above. @source engines/free-revs */
 const torqueAt = (n: number): number => {
   const x = clamp(n, 0, 1.2);
   return 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, x / 1.3)) - 0.15 * x * x;
 };
 
+/** @source engines/free-revs */
 export class EngineSim {
   params: SimParams;
   state: EngineState = 'off';

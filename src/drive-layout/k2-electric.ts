@@ -28,9 +28,9 @@ export interface ElectricLaunch {
   maxS: number;
 }
 
-/** The car stands this long before the start, as the other run's does while its engine settles: it sits down on its springs, s. */
+/** The car stands this long before the start, as the other run's does while its engine settles: it sits down on its springs, s. @source drivetrains/numerics */
 const SETTLE_S = 0.5;
-/** The driver's foot goes down in this time, s [our choice: a brisk stamp]. */
+/** The driver's foot goes down in this time, s [our choice: a brisk stamp]. @source drivetrains/electric-scene */
 export const FOOT_S = 0.2;
 const HUNDRED = 100 / 3.6;
 const STRIP_M = 100;

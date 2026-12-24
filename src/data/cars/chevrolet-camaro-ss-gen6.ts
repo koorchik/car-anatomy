@@ -8,6 +8,8 @@
 // 1.56, on these tracks (cg-height.ts).
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'chevrolet-camaro-ss-gen6',
@@ -25,11 +27,5 @@ export const CAR: CarRecord = {
   roadLoad: { a: 164.1, b: 5.523, c: 0.4064, source: 'EPA test car list MY2016 (16tstcar.csv): CAMARO, 6.2 L, 6MT, axle 3.73, vehicle 621GFE2116' },
   aero: null,
   published: { vmaxKmh: 290, vmaxLimited: false, vmaxGear: null, zeroTo100S: null },
-  sources: [
-    'https://media.gm.com/content/dam/Media/documents/INTL/chevrolet/2018/vehicles/camaro/Camaro-Technical-Data-EN-102018.pdf',
-    'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/chevrolet/camaro/6generation/294021/',
-    'https://static.nhtsa.gov/odi/tsbs/2016/MC-10135252-9999.pdf',
-    'https://www.epa.gov/sites/default/files/2016-07/16tstcar.csv',
-  ],
-  unverified: ['body.cgHeightM', 'published.vmaxLimited'],
+  ...statedOf(STATED, 'chevrolet-camaro-ss-gen6'),
 };

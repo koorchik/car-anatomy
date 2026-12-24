@@ -7,8 +7,8 @@ import type { BarGauge, CrankDegrees, Millimetres } from '../../shared/units.ts'
 import { exhaustChange, loopShare, loopText, workChange } from './figures.ts';
 import type { PageDemo, Stretch } from './kind.ts';
 import type { CylinderCycle, CylinderRun } from './run.ts';
-import { clampSpark, COMPRESSION, type CylinderSetup } from './setup.ts';
-import { angleText, bar, celsius, eventText, fmt, percent } from './words.ts';
+import { clampSpark, COMPRESSION, EVENTS, type CylinderSetup } from './setup.ts';
+import { angleText, bar, celsius, eventText, fmt, jetsCaption, percent } from './words.ts';
 
 export type CylinderDemo = PageDemo<CylinderSetup, CylinderRun>;
 
@@ -107,7 +107,8 @@ const LESS = 3;
  * step: a boosted engine has it already, and one made for 7:1 needs no 12.5.
  */
 const knocking = (run: CylinderRun): Partial<CylinderSetup> => {
-  const own = run.factory.compression;
+  // An old engine that squeezes less than the slider's usual start knocks at nothing near its own.
+  const own = Math.max(COMPRESSION.from, run.factory.compression);
   return { compression: run.boosted ? Math.max(COMPRESSION.from + 1.5, Math.min(own, 9.5)) : Math.max(own, Math.min(12.5, own + LESS)), fuel: 'ai92' };
 };
 /** What a cure did, or that at this compression no spark is late enough. */
@@ -253,9 +254,19 @@ const DEAR = 0.05;
 const CRUISE = 0.45;
 /** A turbo's own engine without its boost too: at so little throttle there is none. */
 const open: Partial<CylinderSetup> = { boost: 0 as BarGauge };
-const closed: Partial<CylinderSetup> = { ...open, throttle: CRUISE };
+/**
+ * The valves of all three steps, so that the slit is what they compare: the phasers at rest, for the overlap a computer gives
+ * a light load takes a part of the slit's price away by itself. Only cams that rest with a gap between the two openings, as
+ * those of a boosted engine, stand where the computer turns them.
+ */
+const steady = (run: CylinderRun): Partial<CylinderSetup> => {
+  const { exhaust, intake } = run.own;
+  return exhaust.closes >= intake.opens ? run.resting : run.gearAt({ rpm: run.factory.rpm, throttle: CRUISE }).valves;
+};
+const wide = (run: CylinderRun): Partial<CylinderSetup> => ({ ...open, ...steady(run) });
+const closed = (run: CylinderRun): Partial<CylinderSetup> => ({ ...wide(run), throttle: CRUISE });
 /** So short an opening has a low cam, as the engines with a variable lift have it. */
-const low = (run: CylinderRun): Partial<CylinderSetup> => ({ ...open, intakeLift: (run.factory.intakeLift / 2) as Millimetres });
+const low = (run: CylinderRun): Partial<CylinderSetup> => ({ ...wide(run), intakeLift: (run.factory.intakeLift / 2) as Millimetres });
 const early = (run: CylinderRun): Partial<CylinderSetup> => ({ ...low(run), intakeCloses: run.earlyClosing ?? run.factory.intakeCloses });
 
 const throttle: CylinderDemo = {
@@ -266,7 +277,7 @@ const throttle: CylinderDemo = {
     {
       title: t('Дросель відкрито'),
       text: t('Це низ великої петлі зблизька: поршень виштовхує старий газ і втягує нове повітря. Що ближче ці дві лінії, то менше це коштує.'),
-      setup: () => open,
+      setup: wide,
       stretch: exchange,
       look: 'loop',
       found: (_, a) => {
@@ -277,8 +288,8 @@ const throttle: CylinderDemo = {
     {
       title: t('Дросель прикрито'),
       text: t('Дросель лишає повітрю щілину, і поршень тягне його, наче крізь соломинку. Зафарбоване — робота, що йде лише на зміну газу.'),
-      setup: () => closed,
-      against: () => open,
+      setup: closed,
+      against: wide,
       stretch: exchange,
       look: 'loop',
       found: (_, a, b) => t('Перед клапанами {p}, у вихлопі {q}: {loop}. ККД {e} замість {f}.', { p: inletOf(a), q: outletOf(a), loop: loopText(a), e: efficiencyOf(a), f: efficiencyOf(b!) }),
@@ -287,10 +298,10 @@ const throttle: CylinderDemo = {
       title: t('Те саме повітря без щілини'),
       text: t('Дросель відкрито, але впускні клапани піднімаються невисоко й зачиняються рано. Повітря стільки ж, а тягнути його легше. Бліда лінія — з дроселем.'),
       finds: function* (run) {
-        run.earlyClosing ??= yield* run.sameAir({ ...run.factory, ...low(run) }, { ...run.factory, ...closed });
+        run.earlyClosing ??= yield* run.sameAir({ ...run.factory, ...low(run) }, { ...run.factory, ...closed(run) });
       },
       setup: early,
-      against: () => closed,
+      against: closed,
       stretch: exchange,
       look: 'loop',
       found: (_, a, b) => t('Впуск закрито {angle}: {loop}, ККД {e} замість {f}, {w}.', { angle: eventText(a.setup.intakeCloses, 'bottom'), loop: loopText(a), e: efficiencyOf(a), f: efficiencyOf(b!), w: workChange(a, b!) }),
@@ -303,10 +314,18 @@ const EXHAUST_OPENS = { early: 80 as CrankDegrees, right: 130 as CrankDegrees, l
 const lets = (when: keyof typeof EXHAUST_OPENS) => (): Partial<CylinderSetup> => ({ exhaustOpens: EXHAUST_OPENS[when] });
 /** Valves too small for the revs let the gas out so slowly that an early exhaust is worth its price. */
 const slowOut = (early: CylinderCycle, right: CylinderCycle): boolean => early.record.sums.netWork >= right.record.sums.netWork;
+/** An engine that knock holds back gets the loss of a late exhaust nearly all back: less old gas, so an earlier spark. */
+const paidBack = (late: CylinderCycle, right: CylinderCycle): boolean =>
+  late.record.sums.netWork > 0.995 * right.record.sums.netWork && late.record.operating.spark < right.record.operating.spark && late.record.sums.residual < right.record.sums.residual;
 const opensAt = (c: CylinderCycle): string => eventText(c.setup.exhaustOpens, 'bottom');
 /** Both valves open together for so long at the last step, degrees. */
 const OVERLAP = 50;
-const overlapped = (run: CylinderRun, by: number): Partial<CylinderSetup> => ({ ...closed, intakeOpens: (run.factory.exhaustCloses - by) as CrankDegrees });
+/** An exhaust that shuts too early for that, as the LT1's, shuts later in both: the intake opens no sooner than its control lets it. */
+const overlapped = (run: CylinderRun, by: number): Partial<CylinderSetup> => {
+  const cruise = { ...run.factory, ...closed(run) };
+  const exhaustCloses = Math.max(cruise.exhaustCloses, EVENTS.intakeOpens.from + OVERLAP) as CrankDegrees;
+  return { ...cruise, exhaustCloses, intakeOpens: (exhaustCloses - by) as CrankDegrees };
+};
 const residualOf = (c: CylinderCycle): string => percent(c.record.sums.residual);
 
 const valves: CylinderDemo = {
@@ -345,7 +364,10 @@ const valves: CylinderDemo = {
       against: lets('right'),
       stretch: release,
       look: 'release',
-      found: (_, a, b) => t('Випуск відкрито {angle} замість {before}: {w}.', { angle: opensAt(a), before: opensAt(b!), w: workChange(a, b!) }),
+      found: (_, a, b) => {
+        const said = t('Випуск відкрито {angle} замість {before}: {w}.', { angle: opensAt(a), before: opensAt(b!), w: workChange(a, b!) });
+        return paidBack(a, b!) ? `${said} ${t('Утрату майже повернула іскра: старого газу лишилося менше, стук відступив, і її дано раніше.')}` : said;
+      },
     },
     {
       title: t('Перекриття'),
@@ -405,10 +427,80 @@ const boost: CylinderDemo = {
   ],
 };
 
+/** The intake stroke from before the valve opens, for the fuel on its way. */
+const filling: Stretch = { from: 285, to: 600, loop: true, pace: 0.7, still: 465 };
+const chargeOf = ({ record }: CylinderCycle): number => record.freshTemperature[Math.floor(record.cylinder.intake.closes / record.step)]!;
+
+const injection: CylinderDemo = {
+  id: 'injection',
+  title: t('Куди впорснути паливо'),
+  controls: ['direct', 'spark'],
+  steps: [
+    {
+      title: t('У канал'),
+      text: t('Паливо потрапляє у впускний канал, а звідти в циліндр, туманом разом із повітрям. Тепло, щоб випаруватися, воно бере здебільшого від гарячого клапана й стінок каналу.'),
+      setup: () => ({ direct: false }),
+      stretch: filling,
+      closeUp: true,
+      found: (_, a) => t('Коли клапан зачиняється, заряд має {t}. Повітря зайшло {n} мг.', { t: celsius(chargeOf(a)), n: fmt(a.record.sums.air * 1e6) }),
+    },
+    {
+      title: t('У циліндр'),
+      text: t('Форсунка бризкає просто в циліндр, і тепер паливо бере тепло від самого повітря. Холодніше повітря щільніше, тож його заходить більше, і петля вища. Бліда лінія — уприск у канал.'),
+      setup: () => ({ direct: true }),
+      against: () => ({ direct: false }),
+      stretch: filling,
+      closeUp: true,
+      byVolume: true,
+      found: (_, a, b) => t('Заряд холодніший на {k} °C, повітря більше на {n} %, {w}.', { k: fmt(chargeOf(b!) - chargeOf(a)), n: fmt(100 * (a.record.sums.air / b!.record.sums.air - 1), 1), w: workChange(a, b!) }),
+    },
+    {
+      title: t('І стук далі'),
+      text: t('Тут А-92 і стиснення, за якого двигун стукає. Холодніший заряд терпить довше, тож іскру можна дати раніше. Тому двигуни з таким уприском стискають заряд сильніше.'),
+      setup: (run) => ({ ...knocking(run), direct: true }),
+      against: (run) => ({ ...knocking(run), direct: false }),
+      stretch: burst,
+      byVolume: true,
+      found: (_, a, b) => t('Без стуку іскра {angle} замість {before}, {w}.', { angle: sparkOf(a), before: sparkOf(b!), w: workChange(a, b!) }),
+    },
+  ],
+};
+
+/** So lean that a plug lights it slowly, and still lights it in every engine of the page. */
+const LEAN = 1.35;
+const startOf = ({ record }: CylinderCycle): string => degreesOf(record.operating.spark, record.sums.ca10 ?? record.cylinder.exhaust.opens);
+const mainOf = ({ record }: CylinderCycle): string => degreesOf(record.sums.ca10 ?? 0, record.sums.ca90 ?? record.cylinder.exhaust.opens);
+
+const prechamber: CylinderDemo = {
+  id: 'prechamber',
+  title: t('Підпалити струменями'),
+  controls: ['prechamber', 'lambda', 'spark'],
+  steps: [
+    {
+      title: t('Свічка й бідна суміш'),
+      text: t('Повітря на третину більше, ніж треба: паливо згоряє ощадніше, але полум’я від однієї іскри росте мляво. Підпалювати доводиться дуже рано. Бліда лінія — λ = 1.'),
+      setup: () => ({ lambda: LEAN, prechamber: false }),
+      against: () => ({ lambda: 1, prechamber: false }),
+      stretch: { ...fire, still: 5 },
+      closeUp: true,
+      found: (_, a, b) => t('Від іскри до десятої частки заряду {a} замість {b}. Іскра {angle}.', { a: startOf(a), b: startOf(b!), angle: sparkOf(a) }),
+    },
+    {
+      title: t('Передкамера'),
+      text: `${t('Іскра б’є в маленькій камері, куди додали трохи палива. З її отворів вилітають розжарені струмені й підпалюють заряд у кількох місцях. Бліда лінія — свічка.')} ${jetsCaption()}`,
+      setup: () => ({ lambda: LEAN, prechamber: true }),
+      against: () => ({ lambda: LEAN, prechamber: false }),
+      stretch: { ...burst, still: 1 },
+      closeUp: true,
+      found: (_, a, b) => t('Горіння коротше: початок {a} замість {b}, решта {c} замість {d}.', { a: startOf(a), b: startOf(b!), c: mainOf(a), d: mainOf(b!) }),
+    },
+  ],
+};
+
 const inletOf = (c: CylinderCycle): string => bar(c.record.operating.intakePressure, 2);
 const outletOf = (c: CylinderCycle): string => bar(c.record.operating.exhaustPressure, 2);
 
-export const CYLINDER_DEMOS: readonly CylinderDemo[] = [cycle, spark, knock, compression, throttle, mixture, valves, boost];
+export const CYLINDER_DEMOS: readonly CylinderDemo[] = [cycle, spark, knock, compression, throttle, mixture, valves, boost, injection, prechamber];
 
 /** The record's value where the spark falls. */
 function sampleAt({ record }: CylinderCycle, of: 'pressure' | 'freshTemperature'): number {

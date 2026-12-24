@@ -9,12 +9,6 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Лише мотори': 'Motors only',
   Змішано: 'Blended',
   'Лише гальма': 'Brakes only',
-  'Як у Tesla': 'Like Tesla',
-  'Як у Prius': 'Like Prius',
-  'мотори гальмують, коли водій відпускає газ, до {g}. Чого бракує, він помічає й додає ногою':
-    'the motors brake when the driver lifts off the accelerator, up to {g}. The driver notices what is missing and adds it with a foot',
-  'одна педаль, а силу ділить електроніка: мотори до {g}, решту додає насос. Авто те саме, змінено лише педаль':
-    'one pedal, and the electronics divide the force: the motors up to {g}, a pump adds the rest. The car is the same, only the pedal is changed',
   'дають усе, що просять': 'giving all that is asked',
   'дають свій найбільший рівень, {g}': 'giving their highest level, {g}',
   'більшого моменту не мають': 'no more torque to give',
@@ -58,8 +52,6 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
   'Колодки підхоплюють рівно стільки, скільки відпускають мотори: сума просідає лише на {n} %. Педаль під ногою не рухається.':
     'The pads take up just as much as the motors let go: the sum dips by only {n}%. The pedal does not move underfoot.',
   'Насос додає тиск, щойно мотори відпускають, а сума просідає на {n} %.': 'The pump adds pressure as soon as the motors let go, and the sum dips by {n}%.',
-  'Тут колодки додає сам водій, коли помітить, що авто гальмує слабше. Він запізнюється, і сума на мить просідає на {n} %. Перемкніть педаль на «Як у Prius» і порівняйте.':
-    'Here the driver adds the pads on noticing that the car brakes less. That comes late, and the sum dips by {n}% for a moment. Switch the pedal to “Like Prius” and compare.',
   'Колодок не ввімкнено, тож підхопити нікому.': 'The pads are off, so nothing takes over.',
   'Наприкінці мотори вже не гальмували, тож передавати нічого.': 'By the end the motors no longer braked, so there is nothing to hand over.',
   'Передача колодкам': 'Hand-over to the pads',
@@ -132,4 +124,9 @@ export const BRAKES_REGEN_EN: Record<string, string> = {
     'It lies in the floor between the axles. The green fill shows its charge, and the balls are the energy of this stop. A nearly full or a cold battery takes less, and a full one takes nothing. Its size and place are drawn approximately.',
   'Приймає те, чого не взяли мотори, і перетворює на тепло. Колір умовний: він показує температуру, а не світіння, бо в цій сцені диски для нього захолодні.':
     'It takes what the motors did not and turns it into heat. The color is a code: it shows the temperature, not a glow, for the rotors are too cold to glow in this scene.',
+  'Мотори гальмують, коли водій відпускає газ, до {g}. Чого бракує, він помічає й додає ногою.': 'The motors brake as the driver lifts off the accelerator, up to {g}. What is missing he notices and adds with his foot.',
+  'Педаль за проводом, як у Prius: одна педаль, а силу ділить електроніка: мотори до {g}, решту додає насос. Авто те саме, змінено лише педаль.': 'A pedal by wire, as in the Prius: one pedal, and the electronics share the force, the motors up to {g} and a pump the rest. The car is the same, only the pedal is changed.',
+  'Тут колодки додає сам водій, коли помітить, що авто гальмує слабше. Він запізнюється, і сума на мить просідає на {n} %. Перемкніть педаль у «Налаштувати» на «За проводом» і порівняйте.': 'Here the driver adds the pads himself once he notices that the car brakes less. He is late, and the sum sags by {n} % for a moment. Switch the pedal to “By wire” under “Setup” and compare.',
+  'Найбільше зусилля на педалі': 'Greatest force on the pedal',
+  'Сума просідає на': 'The sum sags by',
 };

@@ -28,15 +28,17 @@
 //   The hardpoints are typical, as on every page but the JTEKT strut's.
 
 import { t } from '../../i18n/t.ts';
-import { designCorner, figuresDesign, TYPICAL_FWD_TWIST, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, TYPICAL_FWD_TWIST, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { heaveTwin } from '../../suspension-designer/beam-page.ts';
 import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/suspensions.ts';
 
-const GOLF_7: PageCar = {
+const GOLF_7 = pageCar({
   link: suspensionCarLink('twist-beam', 'vw-golf-7-12-tsi')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'vw-golf-7-12-tsi',
     massKg: 1260 + DRIVER_KG,
     frontShare: 0.615,
@@ -54,18 +56,12 @@ const GOLF_7: PageCar = {
     t('За словами VW, такі вставки значно легші за вварений у балку трубчастий стабілізатор, тож окремого стабілізатора ця вісь не має.'),
     t('ADAC випробував Golf 1.2 TSI на 77 кВт і написав, що скручувана балка, яку часто критикують, у тестах не дала помітних недоліків проти потужніших Golf із багаторичажною віссю.'),
   ],
-  sources: [
-    'https://www.volkswagen-newsroom.com/en/the-new-golf-das-auto-international-driving-presentation-2797/the-new-golf-running-gear-suspensions-2847',
-    'https://assets.adac.de/image/upload/Autodatenbank/Autotest/AT4916_VW_Golf_1_2_TSI_BMT_Comfortline/VW_Golf_1_2_TSI_BMT_Comfortline.pdf',
-    'https://en.wikipedia.org/wiki/Volkswagen_Golf_Mk7',
-    'https://volkswagen-newsroom.com/de/der-neue-golf-das-auto-internationale-fahrvorstellung-2797/download',
-  ],
-  unverified: ['frontShare', 'cgHeightMm', 'barMmF'],
-};
+  ...statedOf(STATED, 'twist-beam/vw-golf-7-12-tsi'),
+});
 
-const GOLF_3: PageCar = {
+const GOLF_3 = pageCar({
   link: suspensionCarLink('twist-beam', 'vw-golf-3')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'vw-golf-3',
     // ADAC's EU unladen mass already holds a 75 kg driver.
     massKg: 1075,
@@ -82,17 +78,12 @@ const GOLF_3: PageCar = {
     t('Спереду стійки Макферсон, ззаду скручувана балка на гвинтових пружинах. Повнопривідний Golf Syncro мав натомість косі важелі.'),
     t('Регулювати балку нічим: розвал і сходження задано кутом цапф, приварених до важелів. За таблицею керівництва з ремонту розвал −1°30′ ±10′, сумарне сходження +20′ ±10′ (порядок колонок таблиці ще не звірено). У моделі сайту цапфи стоять рівно, тож цей розвал вона не показує.'),
   ],
-  sources: [
-    'https://de.wikipedia.org/wiki/VW_Golf_III',
-    'https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw/golf/iii/974199/',
-    'https://workshop-manuals.com/volkswagen/golf-mk3/running_gear/wheels_tyres._axle_align/wheel_alignment/specifications_for_wheel_alignment_vehicles_with_front_and_four-wheel_drive/',
-  ],
-  unverified: ['frontShare', 'cgHeightMm', 'trackMmF', 'trackMmR', 'barMmF', 'barMmR'],
-};
+  ...statedOf(STATED, 'twist-beam/vw-golf-3'),
+});
 
-const TAVRIA: PageCar = {
+const TAVRIA = pageCar({
   link: suspensionCarLink('twist-beam', 'zaz-1102')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'zaz-1102',
     massKg: 745 + DRIVER_KG,
     frontShare: 0.6,
@@ -110,9 +101,8 @@ const TAVRIA: PageCar = {
     t('Окремого стабілізатора поперечної стійкості з заводу немає: дослідники Запорізької політехніки випробовували на стенді стабілізатор від іншого авто як доробку.'),
     t('Цифри авто (база 2320 мм, колії 1314 і 1306 мм, 745 кг, шини 155/70 R13) взято з української Вікіпедії, а не із заводської інструкції.'),
   ],
-  sources: ['https://uk.wikipedia.org/wiki/%D0%97%D0%90%D0%97-1102', 'https://eir.zp.edu.ua/bitstreams/fe3baf4d-f834-4ea3-930c-c59a35d85260/download'],
-  unverified: ['massKg', 'frontShare', 'cgHeightMm', 'wheelbaseMm', 'trackMmF', 'trackMmR', 'tyre size'],
-};
+  ...statedOf(STATED, 'twist-beam/zaz-1102'),
+});
 
 export const TWIST_BEAM_PAGE: SuspensionPage = {
   id: 'twist-beam',

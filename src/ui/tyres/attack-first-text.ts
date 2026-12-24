@@ -6,13 +6,13 @@ import type { FirstText } from '../../shell/boot-frame.ts';
 import { modelNoteHtml } from '../../shell/model-note.ts';
 import type { Route } from '../../shell/routes.ts';
 import { articleHtml } from './attack-article.ts';
-import { ATTACK_CAR, stateOf, type AttackState } from './attack-state.ts';
+import { carOf, stateOf, type AttackState } from './attack-state.ts';
 import { degrees, esc, inSentence } from './words.ts';
 
 /** The page's name and the line under it: the car, its tyres and the road. */
 export const attackHeading = (state: AttackState): { title: string; sub: string } => ({
   title: t('На час'),
-  sub: [esc(ATTACK_CAR.name), esc(inSentence(state.tyre)), t('дорога {at}', { at: degrees(state.road) })].join(' · '),
+  sub: [esc(carOf(state).name), esc(inSentence(state.tyre)), t('дорога {at}', { at: degrees(state.road) })].join(' · '),
 });
 
 export const firstText = (route: Route): FirstText => ({

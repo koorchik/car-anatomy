@@ -16,17 +16,21 @@
 
 /** The rungs: 0 none, 1 the coarse step, 2 the light gear voice, 3 the offer to mute. */
 export type LadderRung = 0 | 1 | 2 | 3;
+/** @source sound/load-ladder */
 export const TOP_RUNG: LadderRung = 3;
 
-/** The share above which rung k + 1 comes, for UP_WINDOWS windows in a row (the plan's 50, 80 and 90 %). */
+/** The share above which rung k + 1 comes, for UP_WINDOWS windows in a row (the plan's 50, 80 and 90 %). @source sound/load-ladder */
 export const UP_SHARE: readonly number[] = [0.5, 0.8, 0.9];
+/** @source sound/load-ladder */
 export const UP_WINDOWS = 2;
 /**
  * The share below which rung k + 1 goes, for DOWN_WINDOWS windows in a row. The coarse step at most halves the share,
  * so its return waits for well under half of UP_SHARE[0], or the two would chase each other; the voice and the offer
  * save little, so theirs sit a margin under their own UP_SHARE [estimates].
+ * @source sound/load-ladder
  */
 export const DOWN_SHARE: readonly number[] = [0.2, 0.6, 0.75];
+/** @source sound/load-ladder */
 export const DOWN_WINDOWS = 5;
 
 export class LoadLadder {
@@ -61,6 +65,7 @@ export class LoadLadder {
  * What the audio thread itself gives up at a rung: the synth's step and its gears' voice (the worklet, each block).
  * A load whose longest stable step is under the usual 16 samples gets 8 whatever the rung: a dual-clutch car put on
  * both axles in the car builder has shafts so stiff (0.15 ms) that 16 samples (0.36 ms at 44.1 kHz) make them diverge.
+ * @source sound/load-ladder
  */
 export function applyRung(synth: { stepSamples: number; lightGears: boolean }, rung: LadderRung, maxStepS: number, sampleRate: number): void {
   synth.stepSamples = rung >= 1 && maxStepS >= 32 / sampleRate ? 32 : maxStepS < 16 / sampleRate ? 8 : 16;

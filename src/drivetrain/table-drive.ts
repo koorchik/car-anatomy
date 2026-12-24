@@ -15,13 +15,13 @@
 import type { Gearbox, StateInfo } from './topology.ts';
 import type { SleevePlace } from './spec.ts';
 
-/** Sleeve travel from neutral to a gear, seconds (gearboxes plan, stage 1b). */
+/** Sleeve travel from neutral to a gear, seconds (gearboxes plan, stage 1b). @source gearboxes/table-drive */
 export const SLEEVE_TRAVEL_S = 0.2;
-/** How fast a synchroniser matches the output to the gear while its sleeve closes in, s. */
+/** How fast a synchroniser matches the output to the gear while its sleeve closes in, s. @source gearboxes/table-drive */
 const SYNC_TAU = 0.03;
-/** How fast the free output coasts down in neutral on the table, s. */
+/** How fast the free output coasts down in neutral on the table, s. @source gearboxes/table-drive */
 const COAST_TAU = 1.2;
-/** Share of the sleeve travel where the blocker ring lets go and the dog teeth start to engage. */
+/** Share of the sleeve travel where the blocker ring lets go and the dog teeth start to engage. @source gearboxes/table-drive */
 const BLOCK_POINT = 0.5;
 
 export interface TablePose {

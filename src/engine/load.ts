@@ -67,7 +67,7 @@ export interface Engagement {
  * inertia() is only what is rigidly coupled to the crank at this moment. A load with a slipping element (a clutch,
  * a torque converter) integrates the speed behind it itself and reports zero inertia for it.
  */
-/** Numbers a request takes in a load's snapshot (writeRequest). */
+/** Numbers a request takes in a load's snapshot (writeRequest). @source engines/numerics */
 export const REQUEST_SIZE = 3;
 
 /**

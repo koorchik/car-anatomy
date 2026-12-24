@@ -85,7 +85,7 @@ export interface ParamGroup {
   readouts?: (d: Design, perf: Performance) => Array<[string, string]>;
   applies?: (d: Design) => boolean;
   /** Extra widget rendered under the controls. */
-  widget?: 'crank' | 'pipes' | 'revs' | 'track' | 'cams';
+  widget?: 'crank' | 'pipes' | 'revs' | 'track' | 'cams' | 'cycle';
 }
 
 const notRotary = (d: Design): boolean => !isRotary(d);
@@ -148,6 +148,7 @@ export const PARAM_GROUPS: ParamGroup[] = [
     title: t('Циліндр і поршень'),
     intro: t('Розміри, які визначають об’єм і те, на яких обертах двигуну комфортно.'),
     applies: notRotary,
+    widget: 'cycle',
     params: [
       { kind: 'number', key: 'bore', label: t('Діаметр циліндра'), unit: t('мм'), step: 0.5, digits: 1, help: t('Більший діаметр вміщує більші клапани, тому двигун краще дихає на верхах. Але важчий поршень і повільніше проходження полум’я підвищують ризик детонації.') },
       { kind: 'number', key: 'stroke', label: t('Хід поршня'), unit: t('мм'), step: 0.5, digits: 1, help: t('Довший хід дає більше моменту внизу, але поршень рухається швидше і раніше впирається в межу обертів.') },

@@ -15,7 +15,7 @@ export interface BuildPreset {
 /** Each donor with nothing replaced: its own engine, gearbox, suspension and tyres. */
 export const factoryPresets = (): BuildPreset[] => DONORS.map((car) => ({ id: car.id, name: car.name, build: factoryBuild(car.id) }));
 
-/** The odd builds of the plan. Their figures are the models', not a real car's. */
+/** The odd builds of the plan. Their figures are the models', not a real car's. @source vehicle/odd-builds */
 export function oddPresets(): BuildPreset[] {
   return [
     {

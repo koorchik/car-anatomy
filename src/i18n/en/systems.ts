@@ -27,8 +27,8 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Вертикальний канал піднімає оливу в головку, а там вона йде вздовж головки до шийок розподільчих валів, гідрокомпенсаторів і коромисел. У двигуні зі штангами олива йде від штовхачів угору порожнистими штангами.':
     'A vertical passage takes the oil up to the head, where it runs along to the camshaft journals, the hydraulic lifters and the rockers. In a pushrod engine the oil goes from the lifters up through hollow pushrods.',
   'Форсунка охолодження поршня': 'Piston cooling jet',
-  'Тонке сопло знизу циліндра бризкає оливою на днище поршня. Клапан у форсунці відкривається лише при тиску близько 2 бар, щоб на холостому оливи вистачало підшипникам. Такі форсунки потрібні двигунам із наддувом і дизелям.':
-    'A thin nozzle under the cylinder sprays oil at the underside of the piston crown. Its valve opens only at about 2 bar, so the bearings get enough oil at idle. Boosted engines and diesels need these jets.',
+  'Тонке сопло знизу циліндра бризкає оливою на днище поршня. Клапан у форсунці відкривається лише при тиску близько 1,5 бар, щоб на холостому оливи вистачало підшипникам. Такі форсунки потрібні двигунам із наддувом і дизелям.':
+    'A thin nozzle under the cylinder sprays oil at the underside of the piston crown. Its valve opens only at about 1.5 bar, so the bearings get enough oil at idle. Boosted engines and diesels need these jets.',
   'Мащення турбіни': 'Turbo oil supply',
   'Вал турбіни крутиться до 200 тисяч обертів за хвилину на плівці оливи. Тонка трубка подає оливу згори, а товста зливна йде круто вниз: олива стікає самопливом, і будь-який підйом на зливі заллє турбіну оливою.':
     'The turbo shaft spins at up to 200,000 rpm on a film of oil. A thin line feeds oil from above, and a fat drain falls steeply away: the oil runs out by gravity, and any rise in the drain would flood the turbo with oil.',
@@ -61,8 +61,8 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Порожнини в литві блока й головки навколо циліндрів і камер згоряння. Рідина йде вздовж циліндрів, піднімається крізь отвори прокладки в головку і найбільше тепла забирає біля випускних клапанів.':
     'Passages cast into the block and head around the cylinders and combustion chambers. Coolant runs along the cylinders, rises through holes in the head gasket and picks up most heat around the exhaust valves.',
   'Термостат': 'Thermostat',
-  'Восковий клапан між двигуном і радіатором. Поки рідина холодна, він закритий, і вона ходить малим колом через обвідний шланг, тож двигун прогрівається швидше. Близько 88 °C віск плавиться, тарілка піднімається і відкриває шлях у радіатор.':
-    'A wax valve between the engine and the radiator. While the coolant is cold it stays shut and the coolant goes round the bypass circuit, so the engine warms up sooner. At about 88 °C the wax melts, the valve lifts and opens the way to the radiator.',
+  'Восковий клапан між двигуном і радіатором. Поки рідина холодна, він закритий, і вона ходить малим колом через обвідний шланг, тож двигун прогрівається швидше. Близько 82 °C віск плавиться, тарілка піднімається і відкриває шлях у радіатор.':
+    'A wax valve between the engine and the radiator. While the coolant is cold it stays shut and the coolant goes round the bypass circuit, so the engine warms up sooner. At about 82 °C the wax melts, the valve lifts and opens the way to the radiator.',
   'Обвідний шланг': 'Bypass hose',
   'Мале коло: поки термостат закритий, рідина з головки одразу повертається в насос, минаючи радіатор. Тепло лишається в двигуні, і він швидше доходить до робочої температури.':
     'The bypass circuit: while the thermostat is shut, coolant from the head goes straight back to the pump, past the radiator. The heat stays in the engine and it reaches its working temperature sooner.',
@@ -150,8 +150,8 @@ export const SYSTEMS_EN: Record<string, string> = {
   'Нижня свічка роторного двигуна. Вона спалахує першою і запалює суміш у передній за ходом ротора частині камери.':
     'The lower plug of a rotary engine. It fires first and lights the mixture in the part of the chamber ahead in the rotor’s travel.',
   'Відстаюча свічка': 'Trailing plug',
-  'Верхня свічка роторного двигуна. Вона іскрить на 10–15° пізніше за провідну і допалює суміш у задній частині довгої камери.':
-    'The upper plug of a rotary engine. It fires 10-15° after the leading one and burns the mixture at the rear of the long chamber.',
+  'Верхня свічка роторного двигуна. Вона іскрить трохи пізніше за провідну і допалює суміш у задній частині довгої камери.':
+    'The upper plug of a rotary engine. It fires slightly after the leading one and burns the mixture at the rear of the long chamber.',
   'Електромагнітний клапан, що бризкає паливо в канал перед впускним вікном. Клапанів у роторного двигуна немає: вікно відкриває і закриває сама грань ротора, яка проходить повз нього. Блок керування рахує, скільки мілісекунд тримати форсунку відкритою.':
     'A solenoid valve that sprays fuel into the runner ahead of the intake port. A rotary has no valves: the rotor face sweeping past opens and closes the port itself. The control unit works out how many milliseconds to hold it open.',
   // Air layer

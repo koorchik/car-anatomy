@@ -9,7 +9,7 @@ import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver, POSE_SIZE } from './solve.ts';
 import { rotateQuatBy } from './vec.ts';
 
-/** Travel step of the second-order differences, m. */
+/** Travel step of the second-order differences, m. @source suspension/numerics */
 export const LITE_STEP_M = 0.002;
 /** Body roll at which the roll centre's migration is measured, rad. */
 export const LITE_ROLL_RAD = (3 * Math.PI) / 180;
@@ -82,7 +82,7 @@ export function rolledRollCentre(outer: CornerSample, inner: CornerSample): Roll
   return { heightM: (ry * mz - rz * my) / len, lateralM: (ry * my + rz * mz) / len };
 }
 
-/** Static kinematics of an axle from five exact solves (see the header). */
+/** Static kinematics of an axle from five exact solves (see the header). @source suspension/corner-kinematics */
 export function buildAxleLite(spec: AxleSpec): AxleLite {
   const axle = new Axle(spec, { table: false });
   const solver = axle.solver;

@@ -37,7 +37,7 @@ export interface DriverParams {
 
 /** The driver of the scenes [our choice, not a measured driver]: 1 s of look-ahead and at least 6 m, 30° of road-wheel
  *  steer at 25°/s, the yaw rate caught up in about half a second, the speed held within a few tenths of a metre per
- *  second. */
+ *  second. @source suspension/driver */
 export const DEFAULT_DRIVER: DriverParams = Object.freeze({
   previewS: 1,
   previewMinM: 6,
@@ -49,7 +49,7 @@ export const DEFAULT_DRIVER: DriverParams = Object.freeze({
   speedIntegral: 0.5,
 });
 
-/** The acceleration the speed controller may ask, as a share of g either way. */
+/** The acceleration the speed controller may ask, as a share of g either way. @source suspension/driver */
 export const ACCEL_LIMIT_G = 0.6;
 
 export class SpeedController {
@@ -77,17 +77,20 @@ export class SpeedController {
 }
 
 /** The creeping driver's speed, m/s, how fast it picks it up and slows for its stop, and the deceleration its brakes hold
- *  the car with, m/s² [our choice: a walking pace on which the springs follow the road as if it stood still]. */
+ *  the car with, m/s² [our choice: a walking pace on which the springs follow the road as if it stood still].
+ *  @source suspension/driver */
 export const CREEP_MS = 0.4;
+/** @source suspension/driver */
 const CREEP_CHANGE = 0.3;
+/** @source suspension/driver */
 const CREEP_HOLD = 4;
-/** The slowest it approaches the stop, m/s, so it gets there. */
+/** The slowest it approaches the stop, m/s, so it gets there. @source suspension/driver */
 const CREEP_LAST_MS = 0.05;
-/** Distance from the stop at which the creeping driver puts the brakes on, m. */
+/** Distance from the stop at which the creeping driver puts the brakes on, m. @source suspension/driver */
 const CREEP_STOP_M = 0.005;
 /** The creeping driver's gains [our choice]. The foot of a 20° ramp asks 0.36·F_z of a wheel within a patch length,
  *  under half a second at this pace: the scenes' slower gains stall the car there for ten seconds and let it run off
- *  over the top at 2 m/s. These settle in about a third of a second. */
+ *  over the top at 2 m/s. These settle in about a third of a second. @source suspension/driver */
 const CREEP_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, speedGain: 8, speedIntegral: 25 });
 
 /** Creeps to a place and holds the car there on its brakes (drivetrains plan, stage V2d): onto a ramp, into a ditch.

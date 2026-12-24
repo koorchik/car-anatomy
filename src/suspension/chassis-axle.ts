@@ -38,7 +38,7 @@ function pack(t: Record<Field, Float64Array>, nodes: number): Float64Array {
 }
 
 /** Grid step of a beam axle's (q_L, q_R) table, m. Its slopes vary slowly, and a node costs a least-squares solve on a
- *  solid axle. */
+ *  solid axle. @source suspension/numerics */
 export const BEAM_GRID_STEP_M = 0.005;
 
 /** d/dx of samples `f` on a uniform grid of step h, at index i of n (stride `s` between neighbours). */

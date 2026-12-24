@@ -21,10 +21,11 @@ export interface FuelData {
 
 // Stoichiometry, heating value and density follow published fuel tables. Methanol's and E85's octane
 // are effective values, because standard octane tests don't describe neat oxygenates well.
+/** @source engines/fuels */
 export const FUELS: Record<FuelId, FuelData> = {
-  ai92: { name: t('Бензин А-92'), afr: 14.7, lhv: 43, density: 0.74, octane: 92, chargeCooling: 6, diesel: false },
-  ai95: { name: t('Бензин А-95'), afr: 14.7, lhv: 43, density: 0.75, octane: 95, chargeCooling: 6, diesel: false },
-  ai98: { name: t('Бензин А-98'), afr: 14.7, lhv: 43, density: 0.75, octane: 98, chargeCooling: 6, diesel: false },
+  ai92: { name: t('Бензин А-92'), afr: 14.6, lhv: 43, density: 0.74, octane: 92, chargeCooling: 6, diesel: false },
+  ai95: { name: t('Бензин А-95'), afr: 14.6, lhv: 43, density: 0.75, octane: 95, chargeCooling: 6, diesel: false },
+  ai98: { name: t('Бензин А-98'), afr: 14.6, lhv: 43, density: 0.75, octane: 98, chargeCooling: 6, diesel: false },
   race: { name: t('Гоночний бензин'), afr: 14.5, lhv: 43, density: 0.72, octane: 104, chargeCooling: 6, diesel: false },
   e85: { name: t('Етанол E85'), afr: 9.8, lhv: 29, density: 0.78, octane: 108, chargeCooling: 22, diesel: false },
   methanol: { name: t('Метанол'), afr: 6.4, lhv: 20, density: 0.79, octane: 112, chargeCooling: 22, diesel: false },
@@ -36,6 +37,7 @@ export const FUELS: Record<FuelId, FuelData> = {
  * makes its best power near lambda 0.88: the extra fuel uses up the last of the air, and more moles of gas push. The
  * heat itself falls there, see releasedHeatFactor. A diesel gains nothing there: under its smoke limit the spray no longer
  * finds the air that is left.
+ * @source engines/rich-burn
  */
 export function heatReleaseFactor(lambda: number, diesel: boolean, smoke = smokeLimit(0)): number {
   if (diesel) return 0.98 * mixedShare(lambda, smoke) * airBound(lambda);
@@ -62,10 +64,11 @@ export function heatReleaseFactor(lambda: number, diesel: boolean, smoke = smoke
 /**
  * Exhaust temperature the hot side takes for long, C: valves, ports, manifold, turbine. Petrol turbines are cast for 950 to
  * 1050 C, diesel ones, in cheaper alloys, for 760 to 850 [estimate]. The warning and the reliability verdict both read it.
+ * @source engines/exhaust-limit
  */
 export const exhaustLimitC = (diesel: boolean): number => (diesel ? 850 : 1050);
 
-/** Energy that leaves in the carbon monoxide and hydrogen of a rich burn, per unit of the fuel's energy in excess of the air. */
+/** Energy that leaves in the carbon monoxide and hydrogen of a rich burn, per unit of the fuel's energy in excess of the air. @source combustion/rich-heat */
 const CO_H2_LOSS = 1.39;
 /** What the air lets burn, per unit of stoichiometric fuel energy. */
 const airBound = (lambda: number): number => {

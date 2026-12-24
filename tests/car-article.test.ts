@@ -86,10 +86,12 @@ describe('the article beside the overview', () => {
 
   it.each(OVERVIEW_CARS)('%s: tells the sources apart when several come from one site', (id) => {
     const car = carById(id)!;
-    const line = carArticleHtml(car, NO_PAGES).split('Джерела: ')[1] ?? '';
-    const names = [...line.matchAll(/rel="noopener">([^<]*)<\/a>/g)].map((m) => m[1]);
-    expect(names.length, id).toBe(linksIn(car.sources).length);
-    expect(new Set(names).size, id).toBe(names.length);
+    const [strong, weak] = (carArticleHtml(car, NO_PAGES).split('Джерела: ')[1] ?? '').split('Преса, каталоги й енциклопедії: ');
+    for (const [line, sources] of [[strong ?? '', car.sources], [weak ?? '', car.secondary]] as const) {
+      const names = [...line.matchAll(/rel="noopener">([^<]*)<\/a>/g)].map((m) => m[1]);
+      expect(names.length, id).toBe(linksIn(sources).length);
+      expect(new Set(names).size, id).toBe(names.length);
+    }
   });
 });
 

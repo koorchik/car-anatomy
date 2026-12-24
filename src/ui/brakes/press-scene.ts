@@ -3,11 +3,12 @@
 // the sound brakes need to ask for 1 g, so the chain of forces stands beside the parts at once; whatever is then broken,
 // let air into or given other pistons is judged by that same foot, and by the 500 N the standard lets a driver press.
 
-import type { AxleEnd } from '../../brakes/balance.ts';
+import { modelKey } from '../../brake-designer/model-key.ts';
+import { brakesToSpec } from '../../brake-designer/to-spec.ts';
 import { tyreGrip } from '../../brakes/grip.ts';
 import { noFaults } from '../../brakes/hydraulics.ts';
 import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type HardestStop, type PedalCar } from '../../brakes/press.ts';
-import { isUnverified, type BrakeRecord } from '../../brakes/record.ts';
+import type { BrakeRecord } from '../../brakes/record.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
 import { M, N, S } from '../../brakes/units.ts';
 import { brakeCarOf } from '../../data/brake-cars.ts';
@@ -23,9 +24,12 @@ import { Pedal, pedalHtml } from '../widgets/pedal.ts';
 import { brief, chainLabels, circuitWheels, force, wheelName, type ChainInput } from './press-chain.ts';
 import { PressLabels } from './press-labels.ts';
 import { pressLegendHtml } from './press-legend.ts';
-import { BREAKS, choosesPedal, CIRCUITS, factoryPress, PEDALS, pistonOf, pressFromQuery, pressQuery, pressRanges, pressSpec, writeFaults, type CircuitBreak, type PedalKind, type PressNumber, type PressRanges, type PressSetup } from './press-setup.ts';
+import { AIR_CM3, BREAKS, factoryPress, measureOf, pressFromQuery, pressQuery, writeFaults, type CircuitBreak, type PressSetup } from './press-setup.ts';
+import { comparePlace, showCompared } from './compare.ts';
+import { Rebuild } from './rebuild.ts';
 import { pressEstimates } from './record-facts.ts';
 import type { SceneBody } from './lazy-scene.ts';
+import { lowLayout } from '../../shell/phone.ts';
 import { demoCardRect } from '../widgets/demo-cover.ts';
 import { cardReachPx, SCENE_ATTR, type SceneDemo, type SceneHost } from './scene.ts';
 import { factorySetup, setupFromQuery } from './setup.ts';
@@ -38,8 +42,6 @@ const RELEASE_N_S = 1800;
 /** The step of the foot's slider, N. */
 const FOOT_STEP = 5;
 const WRITE_EVERY_S = 0.06;
-/** A new model for a moving slider waits this long, ms; the figures and labels do not. */
-const REBUILD_AFTER_MS = 180;
 
 /** Height of a wheel's label, on a phone with the strip of the status cards under it, and the least the model keeps of the stage's, px. */
 const LABEL_PX = { desktop: 104, phone: 112 } as const;
@@ -52,13 +54,12 @@ const FIT = { desktop: 0.66, phone: 1 } as const;
 const HOMES: Readonly<Record<'desktop' | 'phone', readonly [number, number, number]>> = { desktop: [-1, 0.32, 0.12], phone: [-1, 0.32, 0.3] };
 /** Shares of the front axle further apart than this are two answers to one question, not rounding. */
 const SHARE_DIFFERS = 0.02;
-const NUMBERS: readonly PressNumber[] = ['airCm3', 'pistonFrontMm', 'pistonRearMm'];
 const PLACES = ['all', 'pedal', 'brake'] as const;
 type Place = (typeof PLACES)[number];
 
 const slider = (key: string, label: string): string => `<div class="brk-ctl">
       <label class="brk-ctl-head" for="brk-p-${key}"><span id="brk-p-${key}-name">${label}</span><output id="brk-p-${key}-value" for="brk-p-${key}"></output></label>
-      <input type="range" id="brk-p-${key}" min="0" max="100" />
+      <input type="range" id="brk-p-${key}" min="${AIR_CM3.min}" max="${AIR_CM3.max}" step="${AIR_CM3.step}" />
       <p class="brk-note" id="brk-p-${key}-note"></p>
     </div>`;
 
@@ -89,19 +90,18 @@ export class PressScene implements SceneBody {
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   private record!: BrakeRecord;
-  private own!: BrakeSpec;
   private car!: PedalCar;
   private factory!: PressSetup;
   private setup!: PressSetup;
-  private ranges!: PressRanges;
   /** The tyres of the page, as its other scenes set them, on the standard's dry road. */
   private onRoad = '';
 
   private spec!: BrakeSpec;
   private chain!: PedalChain;
+  /** The sound brakes the foot is measured on (measureOf). */
+  private measure!: PedalChain;
   private model: PressModel | null = null;
-  private built = '';
-  private rebuildAt: number | null = null;
+  private readonly rebuild = new Rebuild();
   private readonly faults = noFaults();
   private readonly state = newPedalState();
   private readonly judged = newPedalState();
@@ -126,19 +126,16 @@ export class PressScene implements SceneBody {
   private place: Place = 'all';
 
   panel(): string {
-    return `${segments<PedalKind>('pedal-kind', t('Педаль'), PEDALS, (v) => (v === 'wire' ? t('За проводом') : t('Через рідину')))}
+    return `<h3>${t('Що зламалося')}</h3>
     <label class="brk-check"><input type="checkbox" id="brk-p-booster" /><span id="brk-p-booster-name"></span></label>
     <p class="brk-note brk-check-note" id="brk-p-booster-note"></p>
     ${segments<CircuitBreak>('broken', t('Обрив контуру'), BREAKS, () => '')}
-    ${slider('airCm3', t('Повітря в першому контурі'))}
-    ${segments('circuits', t('Як поділено контури'), CIRCUITS, (v) => (v === 'diagonal' ? t('Навхрест') : t('Перед і зад')))}
-    ${slider('pistonFrontMm', t('Поршні спереду'))}
-    ${slider('pistonRearMm', t('Поршні ззаду'))}
-    <button type="button" class="btn" id="brk-p-factory">${t('Як із заводу')}</button>`;
+    ${slider('airCm3', t('Повітря в першому контурі'))}`;
   }
 
   figures(): string {
-    return `${figure('left', t('Що лишилося від 1 g'))}
+    return `${comparePlace('brk-ab-press')}
+    ${figure('left', t('Скільки просить нога'))}
     ${figure('test', t('Чи досить 500 Н'))}
     ${figure('need', t('Нога, щоб просити 1 g'))}
     ${figure('travel', t('Хід педалі'))}
@@ -198,15 +195,10 @@ export class PressScene implements SceneBody {
       this.latch(true);
       this.written = NaN;
     });
-    for (const key of NUMBERS) {
-      const input = host.el<HTMLInputElement>(`brk-p-${key}`);
-      input.addEventListener('input', () => this.edit({ [key]: Number(input.value) }));
-    }
+    const air = host.el<HTMLInputElement>('brk-p-airCm3');
+    air.addEventListener('input', () => this.edit({ airCm3: Number(air.value) }));
     host.el<HTMLInputElement>('brk-p-booster').addEventListener('change', (event) => this.edit({ boosterFailed: (event.target as HTMLInputElement).checked }));
-    onSegment(host.el('brk-p-pedal-kind'), (v) => this.edit({ pedal: v as PedalKind }));
     onSegment(host.el('brk-p-broken'), (v) => this.edit({ broken: v as CircuitBreak }));
-    onSegment(host.el('brk-p-circuits'), (v) => this.edit({ circuits: v as PressSetup['circuits'] }));
-    host.el('brk-p-factory').addEventListener('click', () => this.edit(this.factory));
     window.addEventListener('blur', () => (this.key = false));
     onSegment(host.el('brk-p-closer'), (v) => this.goTo(v as Place));
   }
@@ -214,18 +206,10 @@ export class PressScene implements SceneBody {
   enter(query: Readonly<Record<string, string>>): void {
     const { host } = this;
     this.record = brakesOf(host.car.id)!;
-    this.own = this.record.spec;
     const radii = tyreRadiiM(host.car);
-    this.factory = factoryPress(this.own);
-    this.ranges = pressRanges(this.own);
+    this.factory = factoryPress(host.car.id);
     this.car = { ...brakeCarOf(host.car), radii: { front: M(radii.front), rear: M(radii.rear) }, mu: 1 };
-    for (const key of NUMBERS) {
-      const input = host.el<HTMLInputElement>(`brk-p-${key}`);
-      Object.assign(input, { min: String(this.ranges[key].min), max: String(this.ranges[key].max), step: String(this.ranges[key].step) });
-    }
-    host.el('brk-p-pedal-kind-ctl').hidden = !choosesPedal(this.own);
-    host.el('brk-p-legend-air').hidden = this.own.booster.kind !== 'vacuum' && this.own.booster.kind !== 'line-vacuum';
-    this.built = '';
+    this.rebuild.forget();
     this.model = null;
     this.place = 'all';
     this.cardPx = 0;
@@ -244,13 +228,18 @@ export class PressScene implements SceneBody {
     if (balance) {
       // The tyres are the page's: another scene may have set them. The road is not: the standard stops on a dry one, and
       // ice left by another scene would call sound brakes too weak.
-      const { tyre } = setupFromQuery(query, factorySetup(this.car, balance));
+      const { tyre } = setupFromQuery(query, factorySetup(this.host.car.id, balance));
       this.car = { ...this.car, mu: tyreGrip(this.host.car, tyre, 'dry').mu };
       this.onRoad = t('Шини: {tyre}; {road}, μ {n}.', { tyre: TYRE_NAMES[tyre], road: surfaceName('dry').toLowerCase(), n: num(this.car.mu, 2) });
     }
-    this.setup = pressFromQuery(query, this.factory, this.own);
-    this.apply(true);
+    this.setup = pressFromQuery(query, this.factory);
+    // A slider of the page's panel may be moving: the figures follow it, and the model once it rests.
+    this.apply(this.model === null);
     this.writeEstimates();
+  }
+
+  address(): { b: string | null } {
+    return pressQuery(this.setup, this.factory, this.host.query.b);
   }
 
   leave(): void {
@@ -258,8 +247,7 @@ export class PressScene implements SceneBody {
     this.key = false;
     this.pedal.reset();
     this.card.show(false);
-    if (this.rebuildAt !== null) window.clearTimeout(this.rebuildAt);
-    this.rebuildAt = null;
+    this.rebuild.forget();
     this.model = null;
   }
 
@@ -273,7 +261,7 @@ export class PressScene implements SceneBody {
   readonly demo: SceneDemo = {
     play: (act) => {
       if (act.scene !== 'press') return;
-      this.setup = { ...this.factory, ...act.setup };
+      this.setup = { ...this.factory, brakes: this.host.brakes, ...act.setup };
       this.apply(true);
       this.held = this.fullStop;
       // The foot comes down anew, so that the pedal is seen to go.
@@ -295,8 +283,8 @@ export class PressScene implements SceneBody {
     this.measured = false;
     const { title, tools } = this.host.ctx.slots;
     const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
-    // On a phone the card of a demonstration is a sheet over the tools: the wheels and their labels stand over it.
-    const sheet = small ? demoCardRect() : null;
+    // On an upright phone the card of a demonstration is a sheet over the tools: the wheels and their labels stand over it.
+    const sheet = small && !lowLayout() ? demoCardRect() : null;
     const under = Math.ceil(height - (sheet ?? tools.parent.getBoundingClientRect()).top);
     const label = small ? LABEL_PX.phone : LABEL_PX.desktop;
     // Under a wrapped row of tools the wheels would be out of sight, and their labels with them.
@@ -325,42 +313,31 @@ export class PressScene implements SceneBody {
 
   private edit(change: Partial<PressSetup>): void {
     this.setup = { ...this.setup, ...change };
-    // One field that is a piston: its slider may be moving. The factory's button changes them all.
-    const [field, other] = Object.keys(change);
-    this.apply(other !== undefined || !field!.startsWith('piston'));
-    this.host.record(pressQuery(this.setup, this.factory, this.host.ctx.router.current.query.b));
+    this.apply(true);
+    this.host.record(this.address());
   }
 
   /** Works out what follows from the setup alone. A new shape of the system is built at once or, under a moving slider, in a moment. */
   private apply(atOnce: boolean): void {
     const { setup } = this;
     const stood = this.held === this.fullStop;
-    this.spec = pressSpec(this.own, setup);
+    this.spec = brakesToSpec(setup.brakes);
     this.chain = new PedalChain(this.spec, this.car);
     writeFaults(setup, this.faults);
     // The measure of every fault: the foot of this kind of pedal on the brakes as the car was made.
-    this.fullStop = new PedalChain(pressSpec(this.own, { ...this.factory, pedal: setup.pedal }), this.car).footAsking(1);
+    this.measure = new PedalChain(brakesToSpec(measureOf(setup.brakes)), this.car);
+    this.fullStop = this.measure.footAsking(1);
     if (stood) this.held = this.fullStop;
-    const key = JSON.stringify([setup.pedal, setup.circuits, setup.pistonFrontMm, setup.pistonRearMm]);
-    // Whatever waits was for the setup before this one, even where the slider has come back to what stands.
-    if (this.rebuildAt !== null) window.clearTimeout(this.rebuildAt);
-    this.rebuildAt = null;
-    if (key !== this.built) {
-      this.rebuildAt = null;
-      if (atOnce) this.build(key);
-      else this.rebuildAt = window.setTimeout(() => this.build(key), REBUILD_AFTER_MS);
-    }
+    this.rebuild.want(modelKey(setup.brakes), () => this.build(), atOnce);
     this.written = NaN;
     this.writePanel();
     this.writeFigures();
     this.writeCard();
   }
 
-  private build(key: string): void {
+  private build(): void {
     const { host } = this;
     const first = this.model === null;
-    this.rebuildAt = null;
-    this.built = key;
     this.model = new PressModel(this.spec);
     this.model.update(this.frameOf);
     host.show(this.model, { home: HOMES[host.phone ? 'phone' : 'desktop'], fitScale: FIT[host.phone ? 'phone' : 'desktop'], keepCamera: !first });
@@ -415,7 +392,7 @@ export class PressScene implements SceneBody {
       const tools = slots.tools.parent.getBoundingClientRect().top;
       // A phone has its status cards as a strip over the tools.
       const cards = slots.root.querySelector(this.host.phone ? '#status-strip' : '#status-list')!.getBoundingClientRect();
-      const sheet = this.host.phone ? demoCardRect() : null;
+      const sheet = this.host.phone && !lowLayout() ? demoCardRect() : null;
       this.labels.measure(stage.renderer.domElement, sheet ? sheet.top : this.host.phone && cards.height ? Math.min(tools, cards.top) : tools, this.host.phone || !cards.height ? null : cards);
     }
     this.labels.place(model, stage.camera, model.showsForces);
@@ -428,27 +405,20 @@ export class PressScene implements SceneBody {
   }
 
   private writePanel(): void {
-    const { host, setup, factory, spec, own } = this;
+    const { host, setup, spec } = this;
     const { put } = host;
     const wire = spec.booster.kind === 'by-wire';
-    for (const key of NUMBERS) {
-      const input = host.el<HTMLInputElement>(`brk-p-${key}`);
-      const text = String(setup[key]);
-      if (input.value !== text) input.value = text;
-    }
-    setSegment(host.el('brk-p-pedal-kind'), setup.pedal);
-    put(
-      'brk-p-pedal-kind-note',
-      wire
-        ? t('Як у Toyota Prius: нога тисне пружину, а тиск робить насос. Числа такої педалі виробники не публікують, тож тут оцінки.')
-        : t('Як у самій {car}: нога й електромотор разом тиснуть на поршень головного циліндра.', { car: host.car.name }),
-    );
-    host.el<HTMLInputElement>('brk-p-booster').checked = setup.boosterFailed;
+    const { kind } = spec.booster;
+    host.el('brk-p-legend-air').hidden = kind !== 'vacuum' && kind !== 'line-vacuum';
+    host.el<HTMLInputElement>('brk-p-airCm3').value = String(setup.airCm3);
+    const failed = host.el<HTMLInputElement>('brk-p-booster');
+    failed.checked = setup.boosterFailed;
+    failed.disabled = kind === 'none';
     put('brk-p-booster-name', wire ? t('Насос відмовив') : t('Без підсилювача'));
     put('brk-p-booster-note', this.boosterNote());
 
     const broken = host.el('brk-p-broken');
-    const diagonal = setup.circuits === 'diagonal';
+    const diagonal = spec.circuits === 'diagonal';
     const names: Readonly<Record<CircuitBreak, string>> = { none: t('Немає'), first: diagonal ? t('Перший') : t('Передній'), second: diagonal ? t('Другий') : t('Задній') };
     for (const button of broken.querySelectorAll<HTMLElement>('button')) {
       const text = names[button.dataset.v as CircuitBreak];
@@ -461,20 +431,10 @@ export class PressScene implements SceneBody {
         ? t('Перший контур: {a}. Другий: {b}.', { a: circuitWheels(spec, 0), b: circuitWheels(spec, 1) })
         : t('Рідина витікає, і без тиску лишаються обидва колеса контуру.'),
     );
-    setSegment(host.el('brk-p-circuits'), setup.circuits);
-    put('brk-p-circuits-note', isUnverified(this.record, 'circuits') ? t('як поділено контури в самого авто, ми не звірили') : setup.circuits === own.circuits ? t('як у цього авто') : t('у цього авто інакше, це для порівняння'));
 
     put('brk-p-airCm3-name', diagonal ? t('Повітря в першому контурі') : t('Повітря в передньому контурі'));
     put('brk-p-airCm3-value', t('{n} см³', { n: brief(setup.airCm3) }));
     put('brk-p-airCm3-note', this.airNote());
-    for (const end of ['front', 'rear'] as const) {
-      const key = end === 'front' ? ('pistonFrontMm' as const) : ('pistonRearMm' as const);
-      const value = brief(pistonOf(spec[end]));
-      put(`brk-p-${key}-value`, t('{n} мм', { n: value }));
-      put(`brk-p-${key}-note`, this.pistonNote(end, setup[key] === factory[key], brief(factory[key])));
-    }
-    const same = (Object.keys(factory) as Array<keyof PressSetup>).every((key) => setup[key] === factory[key]);
-    host.el<HTMLButtonElement>('brk-p-factory').disabled = same;
   }
 
   private boosterNote(): string {
@@ -500,32 +460,14 @@ export class PressScene implements SceneBody {
     return t('Газ стискається: педаль іде далі, а поршень може дійти до упору. Так само діє пара від перегрітої рідини.');
   }
 
-  /** Of the pistons at the end of the slider: how they press, or, once they are moved, what the car has. */
-  private pistonNote(end: AxleEnd, own: boolean, size: string): string {
-    const estimated = isUnverified(this.record, `${end}.${this.own[end].kind === 'drum' ? 'cylinderM' : 'calliper.pistonsM'}`);
-    if (!own) return estimated ? t('у моделі цього авто {n} мм (оцінка)', { n: size }) : t('у цього авто {n} мм', { n: size });
-    const words = this.pistonWords(end);
-    return estimated ? t('{value}; діаметр — оцінка', { value: words }) : words;
-  }
-
-  private pistonWords(end: AxleEnd): string {
-    const brake = this.spec[end];
-    if (brake.kind === 'drum') return t('циліндр штовхає обидві колодки');
-    const { kind, pistonsM } = brake.calliper;
-    const n = pistonsM.length;
-    if (kind === 'fixed') return n > 1 ? t('по {n} з кожного боку диска', { n }) : t('по одному з кожного боку диска');
-    return n > 1 ? t('{n} з одного боку, скоба їде по пальцях', { n }) : t('один, скоба їде по пальцях');
-  }
-
   /** What the car's brakes are judged by now: with a part of them lost the standard asks for less. */
   private get required(): number {
     return this.setup.boosterFailed || this.setup.broken !== 'none' ? FMVSS_135.failedG : FMVSS_135.soundG;
   }
 
   private writeFigures(): void {
-    const { host, chain, faults, judged, fullStop, setup, factory } = this;
+    const { host, chain, faults, judged, fullStop } = this;
     const { put } = host;
-    const { car } = this;
     const left = chain.solve(fullStop, faults, judged).askedG;
     const travel = judged.line.pedalTravelM * 1000;
     const same = Math.abs(left - 1) < 0.005;
@@ -566,7 +508,7 @@ export class PressScene implements SceneBody {
             : t('На заводських гальмах було {n}.', { n: force(fullStop) }),
     );
 
-    const was = new PedalChain(pressSpec(this.own, { ...factory, pedal: setup.pedal }), car).solve(fullStop, noFaults(), judged).line.pedalTravelM * 1000;
+    const was = this.measure.solve(fullStop, noFaults(), judged).line.pedalTravelM * 1000;
     put('brk-p-travel', t('{n} мм', { n: num(travel) }));
     put(
       'brk-p-travel-note',
@@ -577,6 +519,28 @@ export class PressScene implements SceneBody {
     put('brk-p-line', `${same ? t('Нога {n} просить 1 g.', { n: force(fullStop) }) : t('Нога {n} просила 1 g, тепер {g}.', { n: force(fullStop), g: inG(left) })} ${enough ? t('500 Н досить: {a} за потрібних {b}.', { a: inG(slows), b: inG(required) }) : t('500 Н замало: {a} за потрібних {b}.', { a: inG(slows), b: inG(required) })}`);
     host.el('brk-p-line').classList.toggle('bad', !enough);
     host.el('brk-p-test').classList.toggle('bad', !enough);
+    this.writeCompared();
+  }
+
+  /** A under the same foot, with the same broken. */
+  private writeCompared(): void {
+    const { host, factory, faults, judged, fullStop } = this;
+    const place = host.el('brk-ab-press');
+    if (!host.a) {
+      showCompared(place, null);
+      return;
+    }
+    const { balance } = host.page;
+    const mu = balance ? tyreGrip(host.car, setupFromQuery(host.a, factorySetup(host.car.id, balance)).tyre, 'dry').mu : this.car.mu;
+    const figures = (chain: PedalChain): readonly string[] => {
+      const { askedG, line } = chain.solve(fullStop, faults, judged);
+      const need = chain.footAsking(1, faults);
+      return [inG(askedG), t('{n} мм', { n: num(1000 * line.pedalTravelM) }), Number.isFinite(need) ? force(need) : t('жодна'), inG(chain.hardest(TEST_PEDAL, faults).g)];
+    };
+    const a = figures(new PedalChain(brakesToSpec(pressFromQuery(host.a, factory).brakes), { ...this.car, mu }));
+    const now = figures(this.chain);
+    const labels = [t('Нога {n} просить', { n: force(fullStop) }), t('Хід педалі від неї'), t('Нога, щоб просити 1 g'), t('За 500 Н авто гальмує')];
+    showCompared(place, labels.map((label, i) => ({ label, a: a[i]!, now: now[i]! })));
   }
 
   /** What ends the hardest stop: the tyres under ABS, the first axle to lock without it, or the brakes. */
@@ -589,7 +553,7 @@ export class PressScene implements SceneBody {
   /** What of the chain has no source, for a figure made of it is no better than it; and where the pistons split the force otherwise than the page's other scene. */
   private writeEstimates(): void {
     const { host, fullStop } = this;
-    const { roadN } = new PedalChain(pressSpec(this.own, { ...this.factory, pedal: this.setup.pedal }), this.car).solve(fullStop, noFaults(), this.judged);
+    const { roadN } = this.measure.solve(fullStop, noFaults(), this.judged);
     const share = (roadN[0]! + roadN[1]!) / roadN.reduce((sum, f) => sum + f, 0);
     const other = host.page.balance?.frontForceShare;
     const words = [t('Без джерела, за оцінкою: {list}. Тому сила ноги, тиск, момент і хід педалі тут приблизні.', { list: pressEstimates(this.record).join(', ') })];

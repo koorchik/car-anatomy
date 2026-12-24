@@ -1,10 +1,12 @@
 // The pages of the types of brake, #/brakes/<type>?s=<scene> (stage B1a): one page for every row of src/data/brakes.ts.
-// It owns what the scenes share: the car, the panels with the article, the title with the scenes as its modes, the view
-// and the shell's places. The scene shown (scenes.ts) brings its model and its controls.
+// It owns what the scenes share: the car and the brakes on it as the panel has them (brakes-panel.ts), the panels with the
+// article, the title with the scenes as its modes, the view and the shell's places. The scene shown (scenes.ts) brings its model and its controls.
 
+import type { BrakeDesign } from '../../brake-designer/design.ts';
 import { BRAKE_PAGES, brakePage, scenesOfPage, type BrakePage, type BrakeSceneId } from '../../data/brakes.ts';
 import type { BrakePageId } from '../../data/brake-links.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
+import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
 import { BODY_PARTS } from '../../scene/car/body-parts.ts';
 import { BRAKE_PARTS } from '../../scene/brakes/parts.ts';
@@ -16,22 +18,23 @@ import { parseRoute, type Route } from '../../shell/routes.ts';
 import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
-import { demoCardCover, demoModelCover } from '../widgets/demo-cover.ts';
 import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
 import { BRAKE_ARTICLES } from './articles.ts';
 import { brakeHeading } from './first-text.ts';
+import type { BrakesPanel } from './brakes-panel.ts';
+import type { DemoAct } from './demo-act.ts';
 import { DemoPlayer, type DemoStage } from './demo-player.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
-import { SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
+import { aQuery, asMadeQuery, brakesB, brakesFromQuery, comparedB, forgottenB, pageBase, rememberedB, type Query } from './page-brakes.ts';
+import { LEFT_PX, SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
 import { showSuspensionLink } from './suspension-link.ts';
 import './brakes.css';
 
 /** A desktop narrower than this has room for one side panel. */
 const BOTH_PANELS = 1200;
-const LEFT_PX = 320;
 const BODY_CLASS = 'section-brakes';
 const PANEL_CLOSED = 'panel-closed';
 /** The page writes its address this long after the last change, so that a slider does not write it at every step. */
@@ -66,6 +69,13 @@ export class BrakePages implements SceneHost, DemoStage {
   private covered = '';
   private homedFor: FreezeOptions | null = null;
   private recording: { timer: number; query: Record<string, string | null> } | null = null;
+  /** Its rows and their words are the designer's, and come after the first scene has asked for its own. */
+  private panel: BrakesPanel | null = null;
+  private panelComing = false;
+  /** The brakes of a demonstration's step, over the visitor's own, which stay in the address. */
+  private worn: BrakeDesign | null = null;
+  /** The visitor's design, read once for an address. */
+  private read: { car: string; b: string | undefined; design: BrakeDesign } | null = null;
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
@@ -73,7 +83,7 @@ export class BrakePages implements SceneHost, DemoStage {
     registerParts(BRAKE_PARTS);
     registerParts(BODY_PARTS);
     const own = (part: 'panel' | 'figures'): string => [...this.scenes].map(([id, s]) => `<div ${SCENE_ATTR}="${id}">${s[part]()}</div>`).join('');
-    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}<p class="brk-note" hidden><a id="brk-suspension" href="#/suspensions"></a></p></div>
+    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0"><div id="brk-brakes"></div>${own('panel')}<p class="brk-note" hidden><a id="brk-suspension" href="#/suspensions"></a></p></div>
   <div class="panel-scroll" id="brk-about" data-panel-tab="about" tabindex="0"></div>`);
     slots.results.add(`<div class="panel-scroll brk-results" id="brk-results" tabindex="0">${own('figures')}</div>`);
     for (const [id, scene] of this.scenes) {
@@ -99,6 +109,7 @@ export class BrakePages implements SceneHost, DemoStage {
       return;
     }
     const had = this.demos.moveOn();
+    this.worn = null;
     const arriving = !this.present;
     const another = this.page?.id !== id;
     if (another) this.setPage(id);
@@ -127,6 +138,7 @@ export class BrakePages implements SceneHost, DemoStage {
     if (!this.present) return;
     this.present = false;
     this.demos.moveOn();
+    this.worn = null;
     this.dropRecord();
     this.scene.leave();
     this.sceneOn = false;
@@ -146,12 +158,8 @@ export class BrakePages implements SceneHost, DemoStage {
 
   private coverOf(viewport: Viewport): PanelSizes['cover'] {
     if (!this.present) return undefined;
-    const own = (this.scene as BrakeScene | undefined)?.cover?.(viewport);
-    const card = viewport.small
-      ? demoModelCover(this.ctx.slots.title.parent.getBoundingClientRect().bottom, viewport.height)
-      : demoCardCover(this.ctx.panels.isOpen('left') ? LEFT_PX : 0, false).cover;
-    // A scene that keeps room of its own over a phone's sheet, for the labels of its wheels, asks for more than the sheet.
-    return own || card ? { ...own, ...card, ...(card && 'bottom' in card ? { bottom: Math.max(card.bottom, own?.bottom ?? 0) } : {}) } : undefined;
+    // The shell adds a demonstration's card; a scene that labels its wheels over a phone's sheet asks for more than the sheet.
+    return (this.scene as BrakeScene | undefined)?.cover?.(viewport);
   }
 
   layout(viewport: Viewport): PanelSizes {
@@ -199,13 +207,89 @@ export class BrakePages implements SceneHost, DemoStage {
     slots.partCard.hidden = true;
   }
 
+  get query(): Query {
+    const { query } = this.ctx.router.current;
+    return this.recording ? merged(query, this.recording.query) : query;
+  }
+
+  get brakes(): BrakeDesign {
+    if (this.worn) return this.worn;
+    const { b } = this.query;
+    if (this.read?.car !== this.page.car || this.read.b !== b) this.read = { car: this.page.car, b, design: brakesFromQuery(this.query, this.page.car) };
+    return this.read.design;
+  }
+
+  get a(): Query | null {
+    // A step of a demonstration tells of its own brakes alone.
+    return this.worn ? null : aQuery(this.query);
+  }
+
   record(query: Record<string, string | null>): void {
+    const { worn } = this;
     this.demos.touched();
+    this.worn = null;
     if (this.recording) window.clearTimeout(this.recording.timer);
     this.recording = {
       query: { ...this.recording?.query, ...query },
       timer: window.setTimeout(() => this.settle(), RECORD_AFTER_MS),
     };
+    if (worn) {
+      // Whoever takes a demonstration over keeps the brakes it showed, and has the A of before beside them again.
+      this.recording.query.b = brakesB(worn, this.query.b);
+      if (this.a) queueMicrotask(() => this.present && this.scene.open(this.query));
+    }
+    this.showBrakes();
+  }
+
+  /** The visitor's hand on the brakes' own part of the panel: the scene takes them, and all else of it stays as it stands. */
+  private change(to: (query: Query) => Record<string, string | null>): void {
+    // A demonstration's settings are not in the address, and the hand on the brakes keeps them.
+    const shown = this.worn ? this.scene.address() : {};
+    if (this.worn) shown.b = brakesB(this.worn, shown.b ?? undefined);
+    this.worn = null;
+    // Where a link has put the time (ls=) is not where a run on other brakes stands.
+    this.record({ ...shown, ls: null, ...to(merged(this.query, shown)) });
+    this.scene.open(this.query);
+  }
+
+  private loadPanel(): void {
+    if (this.panelComing) return;
+    this.panelComing = true;
+    const code = withDictionaries(['brakes-designer'], () => import('./brakes-panel.ts'));
+    this.ctx.loading.part(code, this.panelAgain);
+    code.then(
+      ({ BrakesPanel }) => {
+        this.panel = new BrakesPanel(this.el('brk-brakes'), {
+          edit: (design) => this.change((query) => ({ b: brakesB(design, query.b) })),
+          asMade: () => this.change(asMadeQuery),
+          remember: (on) => this.change((query) => ({ b: on ? rememberedB(query) : forgottenB(query) })),
+          compare: (on) => this.change((query) => ({ b: comparedB(query, on) })),
+          href: (to) => this.ctx.router.href(to),
+        });
+        this.showBrakes();
+      },
+      // The shell has said so, and asks for it again; so does the next change of the page.
+      () => (this.panelComing = false),
+    );
+  }
+
+  private readonly panelAgain = (): void => {
+    if (this.present) this.showBrakes();
+  };
+
+  /** The panel's brakes as they are now. */
+  private showBrakes(): void {
+    const { page, scene } = this;
+    if (!this.panel) return this.loadPanel();
+    this.panel.show({
+      page, scene: scene.id, scenes: scenesHere(page.id), sceneName: (id) => sceneModule(id)!.label(), design: this.brakes, query: this.query, demo: this.worn !== null,
+    });
+  }
+
+  wear(brakes: DemoAct['brakes']): void {
+    const made = pageBase(this.page.car);
+    this.worn = brakes?.(made) ?? made;
+    this.showBrakes();
   }
 
   settle(): void {
@@ -221,6 +305,7 @@ export class BrakePages implements SceneHost, DemoStage {
   turnTo(id: BrakeSceneId, drop: string | null): void {
     const { router } = this.ctx;
     const { demo, ...query } = router.current.query;
+    this.worn = null;
     router.replace({ query: { ...query, ...(demo && demo !== drop ? { demo } : {}), s: id === scenesHere(this.page.id)[0] ? null : id } });
     this.showScene(id, router.current.query, false);
     this.showTitle();
@@ -266,7 +351,8 @@ export class BrakePages implements SceneHost, DemoStage {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
-        fillSiteFigures(about, car);
+        // On the page's tyres, as its scenes and the page of stopping distances have it: one car, one figure.
+        fillSiteFigures(about, car, page.balance?.tyre);
         about.scrollTop = 0;
       },
       // The shell has said so, and asks for it again (ctx.loading).
@@ -280,6 +366,7 @@ export class BrakePages implements SceneHost, DemoStage {
     const before = this.scene as BrakeScene | undefined;
     if (before === next && !anew) {
       next.open(query);
+      this.showBrakes();
       return;
     }
     // Asked of the scene and not of the model: a scene may still be waiting for its models.
@@ -290,6 +377,7 @@ export class BrakePages implements SceneHost, DemoStage {
     this.nameShared();
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
     next.enter(query);
+    this.showBrakes();
     next.frame(0);
     this.ctx.time.refresh();
     if (before && before !== next && before.opens !== next.opens) this.ctx.time.open(next.opens);
@@ -402,3 +490,7 @@ export class BrakePages implements SceneHost, DemoStage {
     return () => set(before);
   }
 }
+
+/** An address with changes on it, null for a key that goes. */
+const merged = (query: Query, change: Readonly<Record<string, string | null>>): Query =>
+  Object.fromEntries(Object.entries({ ...query, ...change }).filter((entry): entry is [string, string] => entry[1] !== null));

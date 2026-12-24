@@ -27,10 +27,11 @@ import { axleUsageAtLoads, gripChassisOf, newAxleUsage, type GripChassis } from 
 import { newLapSample, sampleLap, type LapTrace } from '../vehicle/lap.ts';
 import type { TyreSpec } from '../vehicle/vehicle.ts';
 
-/** Interval of the recorded samples, s. */
+/** Interval of the recorded samples, s. @source suspension/numerics */
 export const REPLAY_EVERY_S = 0.01;
 
-/** Share over an axle's friction ellipse past which a sample of the replay is impossible (see the header). */
+/** Share over an axle's friction ellipse past which a sample of the replay is impossible (see the header).
+ *  @source suspension/lap-transfer */
 export const IMPOSSIBLE_EXCESS = 0.01;
 
 /** A run of impossible samples. */

@@ -400,4 +400,11 @@ export const BRAKES_DESIGNER_EN: Record<string, string> = {
   'барабан {size}': 'drum {size}',
   'чавунний диск {size}': 'iron disc {size}',
   'керамічний диск {size}': 'ceramic disc {size}',
+  'Маточина диска': 'Rotor hat',
+  'Важіль ручника': 'Parking brake lever',
+  'Гальмівна рідина': 'Brake fluid',
+  'Н': 'N',
+  'бар': 'bar',
+  // The unit of the deceleration
+  'g': 'g',
 };

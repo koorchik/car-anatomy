@@ -110,7 +110,7 @@ export const BRAKES_STOP_EN: Record<string, string> = {
     'The {car} has a short wheelbase and a high center of mass (its height here is an estimate). Its rear wheels would leave the road at {g} g already, so the driver does not press with full force, though the tires hold more.',
   'перекидається вперед': 'goes over its nose',
   'З такої швидкості багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху.':
-    'From such a speed the air does much of the work: the {car} gives it and the rolling resistance {p} % of its energy of motion.',
+    'From such a speed the air does much of the work: the {car} gives it and the rolling resistance {p}% of its energy of motion.',
   '{car}: передні гальма мають {front} °C, і тепер межа — вони самі, а не шини. Нога тисне всі {foot} Н, а шлях довший на {more} м.':
     '{car}: the front brakes are at {front} °C, and now they are the limit, not the tires. The leg presses with all its {foot} N, and the distance is {more} m longer.',
   'Доки водій реагує, авто проїжджає {m} м. {car} гальмує потім лише {b} м, менше, ніж забрала реакція.':
@@ -124,9 +124,11 @@ export const BRAKES_STOP_EN: Record<string, string> = {
   'З удвічі меншої швидкості, {v} км/год, гальмувати лишилося б близько {a} м замість {b}: енергія руху росте як квадрат швидкості. Реакція коротшає лише вдвічі.':
     'From half the speed, {v} km/h, there would be about {a} m of braking instead of {b}: the energy of motion grows as the square of the speed. The reaction only halves.',
   'На слизькому шини майже не тримають, тож багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху. Через це найкоротший шлях тут не заслуга гальм.':
-    'On a slippery road the tires hold almost nothing, so the air does much of the work: the {car} gives it and the rolling resistance {p} % of its energy of motion. So the shortest way here is not to the credit of the brakes.',
+    'On a slippery road the tires hold almost nothing, so the air does much of the work: the {car} gives it and the rolling resistance {p}% of its energy of motion. So the shortest way here is not to the credit of the brakes.',
   'На слизькому шини майже не тримають, тож багато роботи робить повітря: {car} віддає йому й опору кочення {p} % енергії руху.':
-    'On a slippery road the tires hold almost nothing, so the air does much of the work: the {car} gives it and the rolling resistance {p} % of its energy of motion.',
+    'On a slippery road the tires hold almost nothing, so the air does much of the work: the {car} gives it and the rolling resistance {p}% of its energy of motion.',
+  'На гравії ABS подовжує шлях: колесо, що котиться, не нагортає перед собою клину з камінців, а заблоковане нагортає, і той клин гальмує. Зате з ABS авто слухається керма.':
+    'On gravel ABS makes the stop longer: a rolling wheel does not plow up a wedge of stones ahead of itself, while a locked one does, and the wedge brakes. But with ABS the car answers its steering.',
   '{car} так швидко не їде: найвища швидкість {v} км/год. Тут пораховано, як воно гальмувало б, якби могло.':
     'The {car} does not go that fast: its top speed is {v} km/h. This is a calculation of how it would brake if it could.',
   'тут ще {v} км/год': 'still {v} km/h here',

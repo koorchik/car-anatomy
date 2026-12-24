@@ -109,6 +109,8 @@ export interface AwdCar {
   wheelInertia: number;
   driveline: DrivelineGeometry;
   sources: readonly Source[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary?: readonly Source[];
   /** Field paths not confirmed against a source. */
-  unverified: string[];
+  unverified: readonly string[];
 }

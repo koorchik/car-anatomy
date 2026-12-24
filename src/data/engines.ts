@@ -1,4 +1,5 @@
-import { catalogueSpec, type CatalogueEntry, type EngineFacts } from '../designer/catalogue.ts';
+import { catalogueDesign, catalogueSpec, type CatalogueEntry, type EngineFacts } from '../designer/catalogue.ts';
+import type { Design } from '../designer/design.ts';
 import { designEngineById } from './design-engines.ts';
 import { ENGINE_VARIANTS } from './engine-variants.ts';
 import { applyEnglish } from '../i18n/en/apply.ts';
@@ -1256,6 +1257,15 @@ export const engineById = (id: string): EngineSpec | undefined => {
   const spec = catalogueSpec(entry, variant);
   variantCache.set(id, spec);
   return spec;
+};
+
+/** The configuration behind a page's engine or its variant, ready to be changed. */
+export const engineDesign = (id: string): Design | undefined => {
+  const [page, variantId] = id.split('/');
+  const entry = CATALOGUE.find((e) => e.id === page);
+  const known = ENGINE_VARIANTS[page!];
+  const variant = variantId ? known?.variants.find((v) => v.id === variantId) : undefined;
+  return entry && (!variantId || variant) ? catalogueDesign(entry, variant, variantId ? variant : known?.base) : undefined;
 };
 
 /** All engines of a page in list order, the page's own first. */

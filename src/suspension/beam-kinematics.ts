@@ -85,6 +85,7 @@ interface Slopes {
   mrDamper: number;
 }
 
+/** @source suspension/twist-beam-solver */
 export class TwistBeamAxle {
   readonly spec: AxleSpec<TwistBeamLinkage>;
   readonly solver: TwistBeamSolver;

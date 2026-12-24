@@ -18,8 +18,8 @@ import { HOW_CAR } from './steps.ts';
 const AIR_G_PER_L = 1.2;
 /** How much of its volume a cylinder of a sporting engine draws in at full throttle near peak torque, an estimate. */
 const FILLING = 0.95;
-/** Air to fuel by mass for petrol: 14.7 burns clean, and full throttle runs a tenth richer (λ 0.9). */
-const AIR_PER_FUEL = 14.7 * 0.9;
+/** Air to fuel by mass for petrol: 14.6 burns clean, and full throttle runs a tenth richer (λ 0.9). */
+const AIR_PER_FUEL = 14.6 * 0.9;
 /** Petrol, g/mL: the middle of EN 228's 0.720-0.775. */
 const PETROL_G_PER_ML = 0.75;
 /**

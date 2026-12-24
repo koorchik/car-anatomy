@@ -10,9 +10,13 @@ import { mapValue, type EngineTorqueMap } from '../engine/torque-map.ts';
 import type { PublishedFigures } from './design.ts';
 import type { RpmPoint } from './physics.ts';
 
+/** @source engines/units */
 const HP_PER_KW = 1.35962;
+/** @source engines/units */
 const RPM_PER_KW_NM = 9549.296585513721;
+/** @source engines/anchor */
 const K_MIN = 0.5;
+/** @source engines/anchor */
 const K_MAX = 1.6;
 
 export interface Anchor {
@@ -44,6 +48,7 @@ export function anchoredTorque(a: Anchor, rpm: number, modelNm: number): number 
   return v;
 }
 
+/** @source engines/anchor */
 export function anchorFor(points: RpmPoint[], published: PublishedFigures | null): Anchor {
   const plain = noAnchor(points);
   if (!published || !(published.powerHp > 0) || !(plain.modelNm > 0) || !(plain.modelHp > 0)) return plain;
@@ -78,7 +83,7 @@ export interface Shortfall {
   got: number;
 }
 
-/** Below this share of a published figure the page says the curve is short there. */
+/** Below this share of a published figure the page says the curve is short there. @source engines/anchor */
 const SHORT_SHARE = 0.93;
 
 /**

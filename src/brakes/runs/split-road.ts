@@ -9,7 +9,7 @@ import type { M, Rad } from '../units.ts';
 import type { WheelPlaces } from './mu-split.ts';
 
 export interface SplitRoad {
-  /** Friction as a share of the dry road's (SURFACE_MU), to the left of the line and to its right. */
+  /** Friction as a share of the dry road's (roadShare), to the left of the line and to its right. */
   left: number;
   right: number;
   /** What a wheel that slides ploughs up on either side (SURFACE_PLOUGH); nothing by default. */

@@ -20,7 +20,7 @@ export interface Figure {
 const WORDS = /^(?:id|name|title|car|page|link|url|note|verifyNote|sumpNote|article|sources|unverified|secondary|example|cars|numbering|coverColor)$/;
 
 /** Whether the pattern of a domain («spec.rearLimiter», «measured[].url») covers a path. */
-const covers = (above: string, path: string): boolean => path === above || path.startsWith(`${above}.`) || path.startsWith(`${above}[`);
+export const covers = (above: string, path: string): boolean => path === above || path.startsWith(`${above}.`) || path.startsWith(`${above}[`);
 const bare = (path: string): string => path.replace(/\[\d+\]/g, '[]');
 
 /** The figures under a value: numbers, words and switches; a list of numbers is one figure, a list of parts is not. */
@@ -93,7 +93,9 @@ export function originOf(record: string, { path, value }: Figure, trust: Readonl
   const strong = found.filter((f) => f.verdict !== 'weak' && trust.get(f.doc)?.trust !== 'weak');
   if (strong.length) return { state: strong.every((f) => f.verdict === 'derived') ? 'derived' : 'source', findings: strong };
   // What is said of the record itself goes before what is said of all of its kind.
-  const own = longest(said) ?? longest(commonOf(record).flatMap((basis) => [basis.field].flat().filter((field) => covers(field, path)).map((field) => ({ path: field, basis }))));
+  const general = longest(commonOf(record).flatMap((basis) => [basis.field].flat().filter((field) => covers(field, path)).map((field) => ({ path: field, basis }))));
+  // That a figure of the kind usually rests on nothing is no word against the weak document this one was found in.
+  const own = longest(said) ?? (general?.basis.basis === 'unverified' && found.length ? undefined : general);
   if (own) return { state: own.basis.basis, findings: [], basis: own.basis };
   return { state: found.length ? 'weak source' : 'open', findings: found };
 }

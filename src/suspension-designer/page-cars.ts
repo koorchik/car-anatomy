@@ -14,7 +14,8 @@ import { drivingMassKg, type CarBody } from '../vehicle/car.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { CARS } from '../data/cars.ts';
-import { BAR_TYPICAL_MM, catalogueChassis } from './catalogue.ts';
+import { BAR_TYPICAL_MM } from '../suspension/car-chassis.ts';
+import { catalogueChassis } from './catalogue.ts';
 import { heaveTwin } from './beam-page.ts';
 import { cornerSprungKg, resolveChassis } from './constraints.ts';
 import { carParams, DEFAULT_CAR, typicalAxle } from './defaults.ts';
@@ -23,10 +24,11 @@ import type { TyreChoice } from '../vehicle/tyre-data.ts';
 import { onTyre } from './tyre-fit.ts';
 import type { SuspensionCarLink, SuspensionPageId } from '../data/suspension-links.ts';
 import { axleOf, designOf, isDriven, isSolid, withAxle, type AxleEnd, type AxleParams, type ChassisDesign, type DesignLayout, type Drive } from './design.ts';
-import type { Source } from '../shared/stated.ts';
+import type { Stated } from '../shared/stated.ts';
 
 /** A car whose first year is before this one wears the site's tyre of the 1980s ('classic'), a later one the modern
- *  'street' tyre: the summer tyre the street set was measured on is of the 2000s [our rule]. */
+ *  'street' tyre: the summer tyre the street set was measured on is of the 2000s [our rule].
+ *  @source suspension/classic-tyre-year */
 export const CLASSIC_UNTIL = 1995;
 
 /** A real car as the suspension pages know it: what its maker or a measurement gives, and what is typical. */
@@ -34,14 +36,15 @@ export interface CarFigures {
   /** The shared car id (src/data/cars.ts when the car has a record there). */
   car: string;
   /** Mass on the road with a driver, kg; share of it on the front axle; centre of mass above the road, mm. One
-   *  nobody measured is its class's (CG_CLASS_M) or NHTSA's stability factor's (ssfHeightM), and the car lists
-   *  'cgHeightMm' in its `unverified`. */
+   *  nobody measured is its class's (CG_CLASS_M) or NHTSA's stability factor's (ssfHeightM), as sources/ says. */
   massKg: number;
   frontShare: number;
   cgHeightMm: number;
   wheelbaseMm: number;
   trackMm: readonly [number, number];
   drive: Drive;
+  /** Final drive ratio where the maker gives it; the typical one when left out. */
+  finalDrive?: number;
   /** Tyre sizes front and rear, '225/45 R17'. */
   tyres: readonly [string, string];
   /** What kind of tyre the car wore: 'classic' for a car designed before CLASSIC_UNTIL, 'street' when left out. The
@@ -65,7 +68,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
   let a: AxleParams = {
     ...onTyre(typicalAxle(f.layouts[i], end), { tyreWidthMm: size.widthMm, tyreAspect: size.aspect, rimIn: size.rimIn }),
     trackMm: f.trackMm[i],
-    barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end] : 0,
+    barMm: (f.bars?.[i] ?? true) ? BAR_TYPICAL_MM[end === 'F' ? 'front' : 'rear'] : 0,
     camberDeg: f.camberDeg?.[i] ?? typicalCamberDeg(f.layouts[i], end),
   };
   const knuckle = end === 'F' ? (f.knuckle ?? 'plain') : 'plain';
@@ -81,7 +84,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
 export function figuresDesign(f: CarFigures): ChassisDesign {
   // Resolved here, so the design the page holds is the one the designer opens (a small wheel moves the ball joints).
   return resolveChassis(designOf(
-    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.tyre ? { tyre: f.tyre } : {}) }),
+    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.finalDrive ? { finalDrive: f.finalDrive } : {}), ...(f.tyre ? { tyre: f.tyre } : {}) }),
     figureAxle(f, 'F'),
     figureAxle(f, 'R'),
   ));
@@ -128,22 +131,37 @@ export function specCorner(design: ChassisDesign, spec: ChassisSpec, end: AxleEn
 /** Whether the design drives the wheels of `end`: they then have halfshafts. */
 export const drivesEnd = (design: ChassisDesign, end: AxleEnd): boolean => isDriven(design.drive, end);
 
-/** A real car on a suspension page. */
-export interface PageCar {
+/** A real car on a suspension page. What it says of its sources comes from the register (src/data/stated/suspensions.ts):
+ *  `unverified` has every figure without a document, as paths ('design.trackMmF', 'kerbMassKg'). */
+export interface PageCar extends Stated {
   /** Its line in src/data/suspension-links.ts: id, name, years, the axle shown, the engine on this site. */
   link: SuspensionCarLink;
   design: ChassisDesign;
   /** What the record says of the car's suspension, for the article: visitor text, one fact a line. */
   facts: string[];
-  sources: readonly Source[];
-  /** Figures not confirmed by a source, as the design's keys ('trackMmF', 'frontShare') or a fact's subject. */
-  unverified: string[];
   /** The design's front axle stands in for one the designer cannot build (the 2CV's leading arms, the Beetle's
    *  trailing arms): the page shows the rear, and the steering scene says its front is not the car's. */
   frontStandIn?: true;
+  /** What a document prints of the whole steering: steering-wheel angle over the road wheels', and turns from lock to
+   *  lock. The steering scene tells them, and a rack that stands in for the car's own gear is set to them. */
+  steering?: { ratio: number; turns: number };
   /** Where the engine sits, for a rear-driven car without a record of its own (src/data/cars.ts); a car with one has
    *  it there (enginePosition). Tells the braking and acceleration scene whether a propshaft runs along the car. */
   engineAt?: EngineMount['position'];
+}
+
+/**
+ * A page's car whose design is worked out when it is first read: resolving one takes milliseconds, the pages list a
+ * score of them, and the section's catalogue, which other pages count and name the cars from, needs none.
+ */
+export function pageCar({ design, ...car }: Omit<PageCar, 'design'> & { design: () => ChassisDesign }): PageCar {
+  let made: ChassisDesign | null = null;
+  return {
+    ...car,
+    get design() {
+      return (made ??= design());
+    },
+  };
 }
 
 /** Where a page car's engine sits: its record's mount, else what its page says; null when neither says. */
@@ -186,6 +204,7 @@ export const carName = (car: PageCar): string => car.link.name;
  * rear, double wishbones in front) on the same track, tyres and bar, with a typical independent corner's unsprung mass
  * (40 kg, not the axle's half): what the solid-axle pages set beside the axle, so the difference is the layout alone. A
  * design whose axle is independent comes back as it is.
+ * @source suspension/typical-corner
  */
 export function independentTwin(design: ChassisDesign, end: AxleEnd): ChassisDesign {
   const a = axleOf(design, end);
@@ -211,7 +230,8 @@ export const brakeInboardAt = (design: ChassisDesign, end: AxleEnd): boolean => 
 export const choiceDesign = (page: SuspensionPage, car: PageCar | null): ChassisDesign | null => car?.design ?? page.base.design?.() ?? null;
 
 /** The typical car of the double wishbone and multilink pages: the default design driven at the rear, with a double
- *  wishbone in front and a multilink at the back, and a little more of its weight at the rear. Estimates throughout. */
+ *  wishbone in front and a multilink at the back, and a little more of its weight at the rear. Estimates throughout.
+ *  @source suspension/typical-chassis */
 export const TYPICAL_RWD: ChassisDesign = Object.freeze(
   designOf(carParams({ drive: 'rwd', frontShare: 0.52 }), typicalAxle('double-wishbone', 'F'), typicalAxle('multilink', 'R')),
 );
@@ -219,13 +239,14 @@ export const TYPICAL_RWD: ChassisDesign = Object.freeze(
 /** The typical car of the trailing-arm page: the default compact front-driven car on trailing arms at the rear. */
 export const TYPICAL_FWD_TRAILING: ChassisDesign = Object.freeze(designOf(DEFAULT_CAR, typicalAxle('macpherson', 'F'), typicalAxle('trailing-arm', 'R')));
 
-/** The typical car of the semi-trailing page: the default design driven at the rear on semi-trailing arms. */
+/** The typical car of the semi-trailing page: the default design driven at the rear on semi-trailing arms.
+ *  @source suspension/typical-chassis */
 export const TYPICAL_RWD_SEMI: ChassisDesign = Object.freeze(
   designOf(carParams({ drive: 'rwd', frontShare: 0.52 }), typicalAxle('macpherson', 'F'), typicalAxle('semi-trailing', 'R')),
 );
 
 /** The typical car of the swing-axle page: a small car with its engine at the back over a driven swing axle, most of
- *  its weight on the rear wheels. Estimates throughout. */
+ *  its weight on the rear wheels. Estimates throughout. @source suspension/typical-chassis */
 export const TYPICAL_REAR_ENGINE: ChassisDesign = Object.freeze(
   designOf(carParams({ massKg: 1000, drive: 'rwd', frontShare: 0.42 }), typicalAxle('macpherson', 'F'), typicalAxle('swing-axle', 'R')),
 );
@@ -235,13 +256,14 @@ export const TYPICAL_REAR_ENGINE: ChassisDesign = Object.freeze(
 export const TYPICAL_FWD_TWIST: ChassisDesign = Object.freeze(designOf(DEFAULT_CAR, typicalAxle('macpherson', 'F'), typicalAxle('twist-beam', 'R')));
 
 /** The typical car of the live-axle page: the default rear-driven car with a live axle on four parallel links and a
- *  Panhard rod (the template's typical intent), a strut in front. Estimates throughout. */
+ *  Panhard rod (the template's typical intent), a strut in front. Estimates throughout.
+ *  @source suspension/typical-chassis */
 export const TYPICAL_LIVE_AXLE: ChassisDesign = Object.freeze(
   resolveChassis(designOf(carParams({ drive: 'rwd', frontShare: 0.53 }), typicalAxle('macpherson', 'F'), typicalAxle('live-axle', 'R'))),
 );
 
 /** The typical car of the de Dion page: the same car with a de Dion tube on Watt's linkage and the differential on the
- *  body. Estimates throughout. */
+ *  body. Estimates throughout. @source suspension/typical-chassis */
 export const TYPICAL_DE_DION: ChassisDesign = Object.freeze(
   resolveChassis(designOf(carParams({ drive: 'rwd', frontShare: 0.52 }), typicalAxle('macpherson', 'F'), typicalAxle('de-dion', 'R'))),
 );

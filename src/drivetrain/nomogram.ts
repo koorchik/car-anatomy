@@ -25,6 +25,7 @@ export interface Lever {
 /**
  * The levers of a box's simple sets, in the order of their carriers: for every member with planets, the gear on the
  * carrier's axis it meshes outside (the sun) and inside (the ring).
+ * @source gearboxes/willis
  */
 export function levers(box: Gearbox): Lever[] {
   const out: Lever[] = [];

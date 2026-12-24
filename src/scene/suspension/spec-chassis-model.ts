@@ -14,6 +14,7 @@ import type { PartInfo } from '../parts-info.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import type { AxleSpec, ChassisAxleSpec, ChassisSpec, CornerSpec, TwistBeamLinkage } from '../../suspension/spec.ts';
 import { axleFrame, IndependentAxleModel, type AxleModel } from './axle-model.ts';
+import { relayGear } from './relay-linkage.ts';
 import { TwistBeamModel } from './twist-beam-model.ts';
 
 /** The wheel of one axle as the 3D draws it, m. */
@@ -98,7 +99,7 @@ export class SpecChassisModel implements SceneModel<null> {
       const axleSpec = spec[which];
       let model: AxleModel | null = null;
       if (axleSpec.axle.linkage.kind === 'twist-beam') {
-        model = new TwistBeamModel({ which, spec: axleSpec.axle as AxleSpec<TwistBeamLinkage>, wheel: input.wheels[which], bar: axleSpec.swayBar !== null, partSpace: which });
+        model = new TwistBeamModel({ which, spec: axleSpec.axle as AxleSpec<TwistBeamLinkage>, wheel: input.wheels[which], barMm: (axleSpec.swayBar?.diameterM ?? 0) * 1000, partSpace: which });
       } else if (drawsAxle(axleSpec.axle)) {
         const corner: CornerSpec = {
           axle: axleSpec.axle as AxleSpec,
@@ -108,16 +109,16 @@ export class SpecChassisModel implements SceneModel<null> {
           tyreRadiusM: axleSpec.tyreRadiusM,
           tyreSize: axleSpec.tyreSize,
         };
-        const attempt = (antiRollBar: boolean): AxleModel | null => {
+        const attempt = (barMm: number): AxleModel | null => {
           try {
             const resolved = resolveCorner(corner, factorySetup(corner));
-            return new IndependentAxleModel({ which, corner: resolved, wheel: input.wheels[which], antiRollBar });
+            return new IndependentAxleModel({ which, corner: resolved, wheel: input.wheels[which], barMm, relay: which === 'front' && spec.steering ? relayGear(spec.steering.gear) : null });
           } catch {
             return null;
           }
         };
         // The axle model seats a bar only on a strut or a rod; on wishbones the axle stands without its bar.
-        model = (axleSpec.swayBar !== null ? attempt(true) : null) ?? attempt(false);
+        model = (axleSpec.swayBar ? attempt(axleSpec.swayBar.diameterM * 1000) : null) ?? attempt(0);
       }
       if (model) {
         model.group.position.set(0, 0, xs[which] * 10);

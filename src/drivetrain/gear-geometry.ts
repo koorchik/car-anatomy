@@ -12,23 +12,25 @@
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
 
-/** Addendum and dedendum of the basic rack, in modules (ISO 53 profile A). */
+/** Addendum and dedendum of the basic rack, in modules (ISO 53 profile A). @source gearboxes/basic-rack */
 export const ADDENDUM = 1;
+/** @source gearboxes/basic-rack */
 export const DEDENDUM = 1.25;
 /**
  * Addendum of a ring gear, in modules: shorter than the rack's, as internal gears are commonly cut, so that the ring's
  * tips stay clear of a small planet's flank below its base circle (involute interference of internal pairs).
+ * @source gearboxes/ring-addendum
  */
 export const RING_ADDENDUM = 0.8;
-/** Root fillet radius of the basic rack, in modules. */
+/** Root fillet radius of the basic rack, in modules. @source gearboxes/basic-rack */
 export const ROOT_FILLET = 0.38;
-/** Undercut shallower than this, in modules, is below grinding tolerance and does not count. */
+/** Undercut shallower than this, in modules, is below grinding tolerance and does not count. @source gearboxes/undercut */
 export const UNDERCUT_TOLERANCE = 0.01;
 
-/** inv α = tan α − α. */
+/** inv α = tan α − α. @source gearboxes/involute-pair */
 export const involute = (alpha: number): number => Math.tan(alpha) - alpha;
 
-/** The angle whose involute is `value` (Newton from a cube-root start; converges in a few steps). */
+/** The angle whose involute is `value` (Newton from a cube-root start; converges in a few steps). @source gearboxes/involute-pair */
 export function inverseInvolute(value: number): number {
   if (value <= 0) return 0;
   let a = Math.cbrt(3 * value);
@@ -41,7 +43,7 @@ export function inverseInvolute(value: number): number {
   return a;
 }
 
-/** Transverse module and pressure angle of a helical gear. */
+/** Transverse module and pressure angle of a helical gear. @source gearboxes/involute-pair */
 export function transverse(module: number, helixDeg: number, pressureAngleDeg: number): { mt: number; alphaT: number } {
   const beta = helixDeg * DEG;
   return { mt: module / Math.cos(beta), alphaT: Math.atan(Math.tan(pressureAngleDeg * DEG) / Math.cos(beta)) };
@@ -50,6 +52,7 @@ export function transverse(module: number, helixDeg: number, pressureAngleDeg: n
 /**
  * Working centre distance of a pair, mm; for an internal pair `teeth2` is the ring. With a profile shift sum the pair
  * runs at the working pressure angle α_wt: inv α_wt = inv α_t + 2 tan α_n·Σx/Σz.
+ * @source gearboxes/involute-pair
  */
 export function centreDistance(
   module: number, teeth1: number, teeth2: number, helixDeg: number, pressureAngleDeg: number, shiftSum = 0, internal = false,
@@ -67,6 +70,7 @@ export function centreDistance(
  * The helix angle at which a pair with this module, these teeth and this shift sum runs at the centre distance `a`,
  * degrees. The working centre distance grows monotonically with the helix, so bisection finds it to rounding.
  * Returns NaN when no angle up to 60° fits (the teeth are too many for the centre distance, or too few).
+ * @source gearboxes/involute-pair
  */
 export function helixForCentre(a: number, module: number, teeth1: number, teeth2: number, pressureAngleDeg: number, shiftSum = 0): number {
   if (shiftSum === 0) {
@@ -88,7 +92,7 @@ export function helixForCentre(a: number, module: number, teeth1: number, teeth2
   return (lo + hi) / 2;
 }
 
-/** The profile shift sum that makes a pair run at the working centre distance `a`. */
+/** The profile shift sum that makes a pair run at the working centre distance `a`. @source gearboxes/involute-pair */
 export function shiftSumForCentre(a: number, module: number, teeth1: number, teeth2: number, helixDeg: number, pressureAngleDeg: number): number {
   const { mt, alphaT } = transverse(module, helixDeg, pressureAngleDeg);
   const zSum = teeth1 + teeth2;
@@ -100,6 +104,7 @@ export function shiftSumForCentre(a: number, module: number, teeth1: number, tee
 /**
  * Undercut by the generating rack: it cuts into the flank root when (h_a − x)·m_n > r·sin²α_t, i.e. when
  * x < x_min = 1 − z·sin²α_t/(2 cos β). For a spur gear at 20° that is z < 2/sin²20° ≈ 17.1. `depth` is in modules.
+ * @source gearboxes/undercut
  */
 export function undercut(teeth: number, shift: number, helixDeg: number, pressureAngleDeg: number): { minShift: number; depth: number; undercut: boolean } {
   const { alphaT } = transverse(1, helixDeg, pressureAngleDeg);
@@ -152,6 +157,7 @@ export interface GearShape {
  * Geometry of one external gear. `thinning` is the transverse tooth thickness taken off on the reference circle for
  * backlash, mm; `tipShortening` (in modules) keeps the tip clearance when a pair's shift sum spreads the centres less
  * than it raises the tips.
+ * @source gearboxes/involute-pair
  */
 export function gearGeometry(gear: GearShape, thinning = 0, tipShortening = 0): GearGeometry {
   if (gear.internal) return ringGeometry(gear, thinning);
@@ -186,6 +192,7 @@ export function halfToothAngle(gear: GearGeometry, rho: number): number {
  * Geometry of a ring gear with internal teeth, without profile shift (no planetary set in the catalogue needs one):
  * the tip circle lies inside the reference circle by RING_ADDENDUM, the root circle outside it by the dedendum, and
  * the tooth on the reference circle is half a pitch less the backlash allowance, like an external gear's.
+ * @source gearboxes/ring-addendum
  */
 function ringGeometry(gear: GearShape, thinning: number): GearGeometry {
   if (gear.shift !== 0) throw new Error(`ring gear ${gear.teeth}: profile shift of internal teeth is not modelled`);
@@ -221,6 +228,7 @@ export interface PairGeometry {
 /**
  * Two meshing external gears. Their modules, pressure angles and helix magnitudes must agree (a helical pair has
  * opposite hands), otherwise they cannot mesh and this throws.
+ * @source gearboxes/involute-pair
  */
 export function pairGeometry(a: GearShape, b: GearShape, thinning = 0): PairGeometry {
   if (Math.abs(a.module - b.module) > 1e-9 || Math.abs(Math.abs(a.helix) - Math.abs(b.helix)) > 1e-9 || a.pressureAngle !== b.pressureAngle) {
@@ -249,6 +257,7 @@ export function pairGeometry(a: GearShape, b: GearShape, thinning = 0): PairGeom
  * A pinion inside a ring gear (a planet in its ring). A helical pair of this kind has one hand on both. The working
  * centre distance is m_t(z_r − z_p)/2 and the transverse contact ratio
  * ε_α = (√(r_a1² − r_b1²) − √(r_a2² − r_b2²) + a·sin α_wt)/p_bt, with 2 the ring.
+ * @source gearboxes/involute-pair
  */
 function internalPairGeometry(a: GearShape, b: GearShape, thinning: number): PairGeometry {
   if (a.internal && b.internal) throw new Error(`ring gears ${a.teeth} and ${b.teeth} cannot mesh with each other`);
@@ -271,6 +280,7 @@ function internalPairGeometry(a: GearShape, b: GearShape, thinning: number): Pai
 /**
  * Starting angle of the driven gear B so that its teeth fall into A's gaps (research §2.2): with B's centre in the
  * direction φ from A's, θ_B = φ + π + π/z_B − (z_A/z_B)(θ_A − φ). Checked numerically on 19/43, 20/20, 17/31, 29/38.
+ * @source gearboxes/tooth-phase
  */
 export function meshPhase(thetaA: number, teethA: number, teethB: number, phi: number): number {
   return wrap(phi + Math.PI + Math.PI / teethB - (teethA / teethB) * (thetaA - phi));
@@ -281,6 +291,7 @@ export function meshPhase(thetaA: number, teethA: number, teethB: number, phi: n
  * The contact lies on the line of centres beyond the pinion, at direction ψ = φ_pr + π from both centres (φ_pr the
  * direction from the pinion's centre to the ring's); the pinion's tooth centre there meets the ring's gap centre, and
  * the two turn the same way, the ring by z_p/z_r of the pinion's turn. `phi` is the direction from A's centre to B's.
+ * @source gearboxes/tooth-phase
  */
 export function internalMeshPhase(thetaA: number, teethA: number, teethB: number, phi: number, aIsRing: boolean): number {
   if (!aIsRing) {
@@ -321,6 +332,7 @@ export function toothOutline(gear: GearGeometry, steps = 10): Float32Array {
 /**
  * One tooth from the middle of the gap before it to the middle of the gap after it, as (ρ, angle) pairs. A bevel gear
  * draws it on its back cone, from the equivalent spur gear (gear-mesh's bevel builder); the teeth need not be whole.
+ * @source gearboxes/basic-rack
  */
 export function singleTooth(gear: GearGeometry, steps: number): number[] {
   const halfPitch = Math.PI / gear.teeth;
@@ -386,6 +398,7 @@ export function ringTooth(gear: GearGeometry, steps: number): number[] {
  * How far a point lies inside gear material, mm along the circle (zero or less: outside). The gear sits at
  * `centre` with tooth 0 at angle `theta`. Used by the interference check; the radial flank below the base circle
  * makes it conservative there.
+ * @source gearboxes/tooth-interference
  */
 export function penetration(gear: GearGeometry, centre: { x: number; y: number }, theta: number, px: number, py: number): number {
   const dx = px - centre.x;
@@ -408,6 +421,7 @@ export function penetration(gear: GearGeometry, centre: { x: number; y: number }
 /**
  * Points of either outline that lie deeper than `tolerance` mm inside the other gear: zero for a correct mesh. Gear
  * A sits at `centreA` with tooth 0 at `thetaA`, B likewise.
+ * @source gearboxes/tooth-interference
  */
 export function interference(
   a: GearGeometry, centreA: { x: number; y: number }, thetaA: number,

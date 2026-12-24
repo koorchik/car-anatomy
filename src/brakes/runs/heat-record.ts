@@ -86,6 +86,8 @@ export interface LapFigures {
   hottest: [Celsius, Celsius];
   pedalN: N;
   missing: Ms2;
+  /** How long the car was on the way to each corner and through it, by the index of the track's sector; 0 for the sectors without a bend. */
+  corners: readonly S[];
   /** The slow lap after the fast ones (LapsProtocol.coolDown). */
   cool?: true;
 }

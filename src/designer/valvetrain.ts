@@ -67,6 +67,7 @@ export function resolveValvetrain(d: Design): void {
 /**
  * A documented window for resting cylinders, in whole tens of rpm inside the rev range. Runs after the rev
  * limit is settled. Anything else, or a window too narrow to use, falls back to the generic estimate.
+ * @source combustion/rest-window
  */
 export function resolveDeactivationWindow(d: Design): void {
   const w = d.deactivateRpm as unknown;
@@ -81,7 +82,7 @@ export function resolveDeactivationWindow(d: Design): void {
   d.deactivateRpm = hi - lo >= 200 ? [lo, hi] : null;
 }
 
-/** Speeds between which cylinders may rest: the manufacturer's, or one estimated from idle and the rev limit. */
+/** Speeds between which cylinders may rest: the manufacturer's, or one estimated from idle and the rev limit. @source combustion/rest-window */
 export function deactivationWindow(d: Design, idleRpm: number, redlineRpm: number): [number, number] {
   // VW rests two cylinders from 1400 to 4000 rpm, Porsche from 1600 to 3000. The estimate is given to 50 rpm, no finer.
   const fifty = (v: number): number => Math.round(v / 50) * 50;
@@ -102,7 +103,7 @@ export function phaserRanges(d: Design): { intake: number; exhaust: number } {
   }
 }
 
-/** Park position, crank degrees later than the middle of the travel. */
+/** Park position, crank degrees later than the middle of the travel. @source combustion/cam-events */
 export function parkOffset(d: Design): { intake: number; exhaust: number } {
   const r = phaserRanges(d);
   if (d.camPhaser === 'coupled') return { intake: -r.intake / 2, exhaust: -r.intake / 2 };
@@ -132,7 +133,7 @@ export interface CamChoice {
   liftShare?: number;
 }
 
-/** Events from the lobe centre lines, as valveEvents in physics.ts computes them. */
+/** Events from the lobe centre lines, as valveEvents in physics.ts computes them. @source combustion/cam-events */
 function eventsFrom(intakeCentre: number, exhaustCentre: number, intakeDuration: number, exhaustDuration: number): ValveEvents {
   const intakeOpenBtdc = intakeDuration / 2 - intakeCentre;
   const intakeCloseAbdc = intakeCentre + intakeDuration / 2 - 180;
@@ -149,7 +150,7 @@ function eventsFrom(intakeCentre: number, exhaustCentre: number, intakeDuration:
   };
 }
 
-/** Recomputes the derived fields after moving the open and close angles. */
+/** Recomputes the derived fields after moving the open and close angles. @source combustion/cam-events */
 export function withEvents(e: Pick<ValveEvents, 'exhaustOpen' | 'exhaustClose' | 'intakeOpen' | 'intakeClose'>): ValveEvents {
   return {
     ...e,
@@ -161,7 +162,7 @@ export function withEvents(e: Pick<ValveEvents, 'exhaustOpen' | 'exhaustClose' |
 
 const camSwitched = (d: Design, side: 'intake' | 'exhaust'): boolean => d.camSwitch === 'both' || d.camSwitch === side;
 
-/** Cam position and profile for one choice of the engine computer. */
+/** Cam position and profile for one choice of the engine computer. @source combustion/cam-events */
 export function camAt(d: Design, choice: CamChoice = {}): CamState {
   const park = parkOffset(d);
   const low = d.camSwitch !== 'none' && !choice.high;
@@ -212,6 +213,7 @@ export function pistonTravel(stroke: number, rod: number, angleDeg: number): num
 /**
  * Compression from the moment the intake closes, after Heywood: the volume above the piston then over the
  * chamber. Closing late after bottom dead centre and closing early before it trap the same volume.
+ * @source combustion/effective-compression
  */
 export function effectiveCompression(d: Design, events: ValveEvents): number {
   const r = d.compression;
@@ -261,6 +263,7 @@ export function firingOrderFromOne(d: Design): number[] {
  * Cylinders that rest: every other one in the firing order, so the rest fire evenly. Taken from the order
  * rather than stored, so a new crank or cylinder count can't leave a stale list. GM's 1-7-6-4, Honda's rear
  * bank, VW's 2 and 3 and Porsche's one bank all come out of this rule.
+ * @source combustion/resting-cylinders
  */
 export function deactivationSets(d: Design): number[][] {
   if (d.deactivation === 'none') return [];
@@ -272,7 +275,7 @@ export function deactivationSets(d: Design): number[][] {
   return [first];
 }
 
-/** Gaps between the firings that remain, crank degrees. */
+/** Gaps between the firings that remain, crank degrees. @source combustion/resting-cylinders */
 export function remainingIntervals(d: Design, off: number[]): number[] {
   const plan = firingFromCrank(d, d.throws);
   const fires: number[] = [];
@@ -284,7 +287,7 @@ export function remainingIntervals(d: Design, off: number[]): number[] {
   return fires.map((f, i) => (i + 1 < fires.length ? fires[i + 1]! - f : 720 - f + fires[0]!));
 }
 
-/** Deepest valve relief a piston crown can carry, mm. */
+/** Deepest valve relief a piston crown can carry, mm. @source combustion/relief-limit */
 export const reliefLimit = (d: Design): number => Math.min(2.5, 0.03 * d.bore);
 
 /** Every corner the phasers can reach, on the main cam: where a valve comes closest to the piston. */
@@ -303,6 +306,7 @@ export function phaserCorners(d: Design): CamState[] {
 /**
  * Extra friction of the mechanisms, bar. Estimates, see docs/engine-designer-model.md. A locking pin and a
  * sliding cam block cost the same here: nothing published tells them apart, and switchKind is only drawn.
+ * @source combustion/mechanism-costs
  */
 export function mechanismFrictionBar(d: Design): number {
   const phasers = d.camPhaser === 'none' ? 0 : d.camPhaser === 'dual' ? 2 : 1;
@@ -311,7 +315,7 @@ export function mechanismFrictionBar(d: Design): number {
   return 0.004 * phasers + switching + lift;
 }
 
-/** Extra mass of the mechanisms, kg. */
+/** Extra mass of the mechanisms, kg. @source combustion/mechanism-costs */
 export function mechanismMassKg(d: Design): number {
   if (isRotary(d)) return 0;
   const banks = ['vee', 'flatvee', 'boxer', 'w'].includes(d.layout) ? 2 : 1;

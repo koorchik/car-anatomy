@@ -22,13 +22,14 @@ import { chassisTyres } from './chassis-tyres.ts';
 import { TYRE_MU } from '../vehicle/tyre-data.ts';
 
 /** Lateral acceleration of the bend whose steering-wheel torque is reported, and longitudinal acceleration of the drive
- *  tug, m/s² (0.3 g, as the understeer gradient's). */
+ *  tug, m/s² (0.3 g, as the understeer gradient's). @source suspension/steering-torque */
 export const STEER_LEVEL_G = 0.3;
-/** Friction of the low side of the split-μ road: ice, an estimate. */
+/** Friction of the low side of the split-μ road: ice, an estimate. @source suspension/steering-torque */
 export const ICE_MU = 0.1;
-/** Heave of a steered solid axle at which its bump steer is reported, m (the plan's diagnosis: 0.5° per 50 mm). */
+/** Heave of a steered solid axle at which its bump steer is reported, m (the plan's diagnosis: 0.5° per 50 mm).
+ *  @source suspension/steering-mechanism */
 export const AXLE_STEER_HEAVE_M = 0.05;
-/** Step of the finite differences at the lock: rack or centre link, m; pitman arm, rad. */
+/** Step of the finite differences at the lock: rack or centre link, m; pitman arm, rad. @source suspension/numerics */
 const LOCK_STEP = 1e-3;
 
 export interface SteeringPerformance {
@@ -84,6 +85,7 @@ export interface Kinematics {
   axleSteer: number;
 }
 
+/** @source suspension/numerics */
 const CACHE_SIZE = 32;
 const cache = new Map<string, Kinematics | Error>();
 

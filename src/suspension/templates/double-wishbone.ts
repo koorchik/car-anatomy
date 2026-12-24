@@ -49,6 +49,10 @@ export interface WishboneIntent {
   scrubM: number;
   /** x of the steering arm (or toe-link) end on the knuckle, m, negative behind the axle. */
   tieRodXM: number;
+  /** The outer tie-rod joint from the steering axis across the car, m, negative inboard. */
+  tieRodYM: number;
+  /** The inner tie-rod joint ahead of the outer one, m: 0 when the rod runs square across the car. */
+  tieRodInnerDxM: number;
   /** Height of that end, m. */
   tieRodZM: number;
   /** Height shift of the inner tie-rod joint from where it gives no bump steer at design, m. */
@@ -64,6 +68,7 @@ export interface WishboneIntent {
 /**
  * Defaults of a road car. Front: steered, undriven (a rear-drive car); rear: driven. Every number is typical geometry
  * tuned to the research ranges, not taken from a car.
+ * @source suspension/wishbone-typical
  */
 export function wishboneDefaults(axle: 'front' | 'rear'): WishboneIntent {
   const front = axle === 'front';
@@ -85,6 +90,8 @@ export function wishboneDefaults(axle: 'front' | 'rear'): WishboneIntent {
     casterDeg: front ? 5.5 : 0,
     scrubM: front ? 0 : 0.02,
     tieRodXM: front ? -0.13 : -0.15,
+    tieRodYM: -0.03,
+    tieRodInnerDxM: 0,
     tieRodZM: front ? 0.29 : 0.22,
     tieRodDzM: 0,
     steered: front,
@@ -94,12 +101,24 @@ export function wishboneDefaults(axle: 'front' | 'rear'): WishboneIntent {
   };
 }
 
-/** Wheel travel from design to the bump stop, m, as on the strut page: typical. */
+/**
+ * The steering linkage in front of the wheels instead of behind them. The same arm length; the outer joint moves out as
+ * far as the brake disc lets it, and the rods run back toward the middle of the car, which gives the inner wheel more
+ * steer than the outer one although the arms cannot point outboard enough. With the idler linkage's typical arms
+ * (to-spec.ts) the two offsets give the one car of the site drawn on it, the Chevrolet Corvair, the figures its shop
+ * manual prints: 23.5:1 over all from a box of 18:1, and the outer wheel at 18.03° when the inner one is at 20°.
+ * @source suspension/idler-typical
+ */
+export const LINKAGE_AHEAD: Pick<WishboneIntent, 'tieRodXM' | 'tieRodYM' | 'tieRodInnerDxM'> = { tieRodXM: 0.13, tieRodYM: -0.005, tieRodInnerDxM: -0.057 };
+
+/** Wheel travel from design to the bump stop, m, as on the strut page: typical. @source suspension/travel-range */
 export const BUMP_STOP_TRAVEL_M = 0.08;
 
 /** Hardpoints shared by the double wishbone and the multilink: the two virtual (or real) ball joints, the arms' body
  *  pivots, the steering axis, the tie rod and the coilover. */
 export interface WishboneFrame {
+  /** The inner tie-rod joint's x. */
+  tieRodInnerX: number;
   wheelCentre: Vec3;
   lower: Wishbone;
   upper: Wishbone;
@@ -109,7 +128,8 @@ export interface WishboneFrame {
   tieRodKnuckle: Vec3;
 }
 
-/** The ball joints, arms and steering axis of the intent (no tie-rod inner point yet). */
+/** The ball joints, arms and steering axis of the intent (no tie-rod inner point yet).
+ *  @source suspension/wishbone-typical */
 export function wishboneFrame(it: WishboneIntent): WishboneFrame {
   const half = it.trackM / 2;
   const r = it.wheelCentreZM;
@@ -139,10 +159,10 @@ export function wishboneFrame(it: WishboneIntent): WishboneFrame {
   const a = it.upperAngleDeg * DEG;
   const lower = arm('lower-arm', 'susp.lower-arm', lowerBall, lowerDy, lowerDz);
   const upper = arm('upper-arm', 'susp.upper-arm', upperBall, it.upperArmM * Math.cos(a), -it.upperArmM * Math.sin(a));
-  // The steering arm: at its height on the axis, `tieRodXM` along x, 30 mm inboard of the axis.
+  // The steering arm: at its height on the axis, `tieRodXM` along x and `tieRodYM` across from the axis.
   const kp = onAxis(it.tieRodZM);
-  const tieRodKnuckle: Vec3 = [kp[0] + it.tieRodXM, kp[1] - 0.03, it.tieRodZM];
-  return { wheelCentre: W, lower, upper, axisGround: ground, axisDir, tieRodKnuckle };
+  const tieRodKnuckle: Vec3 = [kp[0] + it.tieRodXM, kp[1] + it.tieRodYM, it.tieRodZM];
+  return { wheelCentre: W, lower, upper, axisGround: ground, axisDir, tieRodKnuckle, tieRodInnerX: tieRodKnuckle[0] + it.tieRodInnerDxM };
 }
 
 /**
@@ -150,6 +170,7 @@ export function wishboneFrame(it: WishboneIntent): WishboneFrame {
  * slope over ±10 mm of travel is zero). Height sets the first, the rod's length (the joint's y) the second, so a 2×2
  * Newton on (y, z) finds it; it starts from the classic drawing, the front-view line through the arms' inner pivots.
  * `build` makes the axle for a trial inner point (a joint on the body).
+ * @source suspension/wishbone-typical
  */
 export function zeroBumpSteerInner(
   frame: WishboneFrame,
@@ -157,7 +178,7 @@ export function zeroBumpSteerInner(
   upperInner: Vec3,
   build: (inner: Vec3) => AxleSpec,
 ): Vec3 {
-  const x = frame.tieRodKnuckle[0];
+  const x = frame.tieRodInnerX;
   const steerAt = (solver: CornerSolver, spec: AxleSpec, pose: Float64Array, travel: number): number => {
     const res = solver.solve(pose, travel, 0, 40);
     if (!res.ok) return NaN;
@@ -210,7 +231,7 @@ export function zeroBumpSteerInner(
 }
 
 /** The halfshaft of a driven corner: outer joint on the hub axis nearest the steering axis, inner joint level with it
- *  at `diffOutputYM` from the centre line. GKN limits as on the strut page. */
+ *  at `diffOutputYM` from the centre line. GKN limits as on the strut page. @source suspension/wishbone-typical */
 export function halfshaftFor(W: Vec3, axisGround: Vec3, axisDir: Vec3, diffOutputYM: number): HalfshaftSpec {
   // The point of the hub axis (W, ŷ) nearest the steering axis.
   const d: Vec3 = [0, 1, 0];
@@ -244,7 +265,8 @@ export function finishElements(spec: AxleSpec, wheelRateNm: number): AxleSpec {
   };
 }
 
-/** The coilover on the lower arm: 65 % of the way out from its pivot axis, leaning in by 12° and 0.38 m long. */
+/** The coilover on the lower arm: 65 % of the way out from its pivot axis, leaning in by 12° and 0.38 m long.
+ *  @source suspension/wishbone-typical */
 export function coiloverOnArm(arm: Wishbone): { body: Vec3; wheel: Vec3 } {
   const centre = scale(add(arm.front, arm.rear), 0.5);
   const wheel = add(centre, scale(sub(arm.ball, centre), 0.65));
@@ -253,7 +275,7 @@ export function coiloverOnArm(arm: Wishbone): { body: Vec3; wheel: Vec3 } {
   return { body, wheel };
 }
 
-/** A double wishbone corner from its intent. */
+/** A double wishbone corner from its intent. @source suspension/wishbone-typical */
 export function doubleWishbone(it: WishboneIntent): AxleSpec {
   const f = wishboneFrame(it);
   const coil = coiloverOnArm(f.lower);

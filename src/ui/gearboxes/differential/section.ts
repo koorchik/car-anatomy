@@ -38,7 +38,7 @@ import { dashHtml, panelHtml, resultsHtml } from './markup.ts';
 import { ActionColumn } from '../../widgets/action-column.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
 import { figuresAction, ownPageFrame, queryModeHref, ToolsHeight } from '../page-frame.ts';
-import { demoCardCover, demoTitle, resultLine, showResult } from '../demo-card.ts';
+import { demoTitle, resultLine, showResult } from '../demo-card.ts';
 import '../../engines/engines.css';
 import '../gearboxes.css';
 import './differential.css';
@@ -46,8 +46,6 @@ import { pageLookup, type PageLookup } from '../page-scope.ts';
 
 const CAR_ID = DIFFERENTIAL_PAGE_CAR;
 const BOTH_PANELS = 1200;
-/** Below this width a demonstration closes the article, so the card does not cover the axle. */
-const DEMO_WITH_ARTICLE = 1800;
 /** The axle from the front right and above; the bench from the side, its dial toward the camera. */
 const HOME_AXLE: [number, number, number] = [0.85, 0.6, -0.75];
 const HOME_BENCH: [number, number, number] = [0.75, 0.3, 0.75];
@@ -238,9 +236,7 @@ export class DifferentialSection implements Section {
     const narrow = width < 1500;
     const right = narrow ? 360 : 400;
     const left = narrow ? 330 : 370;
-    // On a desktop the model is framed beside the demonstration's card; on a phone the card is a sheet over the dash.
-    const cover = this.demo ? demoCardCover(this.ctx.panels.isOpen('left') ? left : 0, small) : {};
-    return { right, left, dash: dashHeight(212, small), rightLabel: t('Про міст'), ...cover };
+    return { right, left, dash: dashHeight(212, small), rightLabel: t('Про міст') };
   }
 
   time(): TimeCapabilities {
@@ -434,11 +430,10 @@ export class DifferentialSection implements Section {
     this.demo = { id, steps: this.demoSteps(id), at: 0 };
     // The address names the bench while the cardan's demonstration plays on it.
     this.ctx.router.replace({ query: { ...this.ctx.router.current.query, v: id === 'cardan' ? 'cardan' : null } });
-    // The figures are half of the demonstration and the axle the other half: the article gives way where room is short.
+    // The figures are half of the demonstration and the axle the other half.
     if (!phoneLayout()) {
       const { panels } = this.ctx;
       panels.setOpen('left', true);
-      if (window.innerWidth < DEMO_WITH_ARTICLE) panels.setOpen('right', false);
       panels.relayout();
     }
     this.showDemoStep();

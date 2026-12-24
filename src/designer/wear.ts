@@ -9,16 +9,17 @@ export interface OilCondition {
   reserveLeft: boolean;
 }
 
-/** Below this load a part doesn't wear in any way worth showing. */
+/** Below this load a part doesn't wear in any way worth showing. @source engines/wear */
 export const SAFE_LOAD = 0.88;
 
-/** A part at load 1 lasts about this long, seconds. Compressed so wear shows in minutes rather than years. */
+/** A part at load 1 lasts about this long, seconds. Compressed so wear shows in minutes rather than years. @source engines/wear */
 export const SECONDS_AT_LIMIT = 30;
 
 /**
  * Load on a rod bearing whose film has run out: past the safe load by the pressure deficit, more at speed and under
  * load. Full starvation at 6000 rpm and full throttle reaches 0.96, which wears 1.5 % of the bearings' life per second
  * (calibrated so that a one-second dip is survived, as track logs show; docs/lubrication-model.md).
+ * @source engines/wear
  */
 export function starvationLoad(rpm: number, throttle: number, oil: OilCondition): number {
   if (oil.reserveLeft) return 0;

@@ -105,8 +105,14 @@ export const DICTIONARIES = {
   /** A type of tyre close by: its page, the scene of the patch and the short articles (src/ui/tyres/type-page.ts). */
   'tyres-patch': { module: 'src/i18n/en/tyres-patch.ts', load: () => import('./en/tyres-patch.ts').then((m) => m.TYRES_PATCH_EN) },
   /** The comparison's chart of the water (src/ui/tyres/water-panel.ts). */
+  'tyres-water-chart': { module: 'src/i18n/en/tyres-water-chart.ts', load: () => import('./en/tyres-water-chart.ts').then((m) => m.TYRES_WATER_CHART_EN) },
+  /** The scene «Rubber» of a type's page and its parts (src/ui/tyres/rubber-scene.ts). */
+  'tyres-rubber': { module: 'src/i18n/en/tyres-rubber.ts', load: () => import('./en/tyres-rubber.ts').then((m) => m.TYRES_RUBBER_EN) },
+  /** Its scene of the water (src/ui/tyres/water-scene.ts, src/scene/tyres/water-parts.ts). */
   'tyres-water': { module: 'src/i18n/en/tyres-water.ts', load: () => import('./en/tyres-water.ts').then((m) => m.TYRES_WATER_EN) },
-  /** Its article (src/ui/tyres/article.ts), which comes after the page. */
+  /** The articles of the types' pages and «What is written on a tyre» (type-article.ts, marks-article.ts), which come after the page. */
+  'tyres-types': { module: 'src/i18n/en/tyres-types.ts', load: () => import('./en/tyres-types.ts').then((m) => m.TYRES_TYPES_EN) },
+  /** The comparison's article (src/ui/tyres/article.ts), which comes after the page. */
   'tyres-article': { module: 'src/i18n/en/tyres-article.ts', load: () => import('./en/tyres-article.ts').then((m) => m.TYRES_ARTICLE_EN) },
   /** The brakes section: its types of brake, the scenes that work in the frame, their panels, charts and article. */
   brakes: { module: 'src/i18n/en/brakes.ts', load: () => import('./en/brakes.ts').then((m) => m.BRAKES_EN) },
@@ -137,8 +143,6 @@ export const DICTIONARIES = {
   'car-body': { module: 'src/i18n/en/car-body.ts', load: () => import('./en/car-body.ts').then((m) => m.CAR_BODY_EN) },
   'suspension-designer': { module: 'src/i18n/en/suspension-designer.ts', load: () => import('./en/suspension-designer.ts').then((m) => m.SUSPENSION_DESIGNER_EN) },
   'car-designer': { module: 'src/i18n/en/car-designer.ts', load: () => import('./en/car-designer.ts').then((m) => m.CAR_DESIGNER_EN) },
-  /** The tyre scene of the suspension page and the cards of the cut tyre. */
-  'suspension-tyre': { module: 'src/i18n/en/suspension-tyre.ts', load: () => import('./en/suspension-tyre.ts').then((m) => m.SUSPENSION_TYRE_EN) },
   /** The steering scene of the suspension page and the cards of the steering's parts. */
   'suspension-steering': { module: 'src/i18n/en/suspension-steering.ts', load: () => import('./en/suspension-steering.ts').then((m) => m.SUSPENSION_STEERING_EN) },
   /** The legend of the drivetrain section's overlays (src/scene/driveline/overlay-legend.ts), for every chunk that shows them. */

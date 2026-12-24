@@ -6,17 +6,19 @@ import type { Injection } from './cylinder.ts';
 import { KilogramsPerM3, Pascals, type CrankDegrees, type CrankRpm, type KgPerS, type Kilograms, type Metres } from '../shared/units.ts';
 
 export { DIESEL };
+/** @source combustion/injector */
 export const FUEL_DENSITY = KilogramsPerM3(840);
-/** Over the cylinder's, mean of an injection [estimate: pumps of these engines' age give less, common rails more]. */
+/** Over the cylinder's, mean of an injection [estimate: pumps of these engines' age give less, common rails more]. @source combustion/injector */
 export const INJECTION_PRESSURE = Pascals(700e5);
-/** Of the nozzle, and the share of the ideal flow that a hole lets through [estimates]. */
+/** Of the nozzle, and the share of the ideal flow that a hole lets through [estimates]. @source combustion/injector */
 export const HOLES = 6;
+/** @source combustion/injector */
 const HOLE_FLOW = 0.8;
-/** An engine's full fuel takes this long, whatever its size: the F1A's main injection at 2500 rpm and high load (Polito). */
+/** An engine's full fuel takes this long, whatever its size: the F1A's main injection at 2500 rpm and high load (Polito). @source combustion/injector */
 const FULL_DEG = 28;
-/** The fuel leaves so long before TDC that it lights about there: its delay when the engine is warm and loaded [estimate]. */
+/** The fuel leaves so long before TDC that it lights about there: its delay when the engine is warm and loaded [estimate]. @source combustion/injector */
 const LEAD_S = 0.4e-3;
-/** A pilot is this share of the full fuel and starts so long before the main injection [the F1A's: 2 to 14 %, 9 to 17°]. */
+/** A pilot is this share of the full fuel and starts so long before the main injection [the F1A's: 2 to 14 %, 9 to 17°]. @source combustion/injector */
 const PILOT = { ofFull: 0.05, before: 12 } as const;
 
 /** When the main injection starts at these revs unless the visitor says otherwise, whole degrees. */

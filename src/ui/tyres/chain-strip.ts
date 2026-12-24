@@ -171,8 +171,13 @@ export class ChainStrip {
     this.card = card;
   }
 
-  show(chain: Chain | null): void {
-    this.draw(chain && { line: chainText(chain), cells: cellsOf(chain), note: chainNote(chain) });
+  /** `whose` names the tyres the chain is of, where the page shows others beside them. */
+  show(chain: Chain | null, whose = ''): void {
+    this.draw(chain && {
+      line: whose ? `${whose}: ${chainText(chain)}` : chainText(chain),
+      cells: cellsOf(chain),
+      note: [whose && t('Ланцюг про {type}.', { type: whose.charAt(0).toLowerCase() + whose.slice(1) }), chainNote(chain)].filter(Boolean).join(' '),
+    });
   }
 
   /** The same strip with a page's own effects. */

@@ -3,13 +3,15 @@
 // pictures are not drawn.
 
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { parseRoute } from '../src/shell/routes.ts';
 import type { SectionContext } from '../src/shell/section.ts';
+import { LOW } from '../src/ui/tyres/room.ts';
 
 vi.mock('../src/ui/tyres/compare-view.ts', () => ({ BendView: class { resize(): void {} draw(): void {} enlarged = () => 1; }, outlineOf: () => ({}) }));
 vi.mock('../src/ui/tyres/friction-view.ts', () => ({ FrictionView: class { resize(): void {} draw(): void {} } }));
-vi.mock('../src/ui/tyres/water-view.ts', () => ({ WaterView: class { resize(): void {} draw(): void {} } }));
 vi.mock('../src/ui/tyres/chain-strip.ts', () => ({ ChainStrip: class { show(chain: unknown): void { shell.chains.push(chain); } } }));
+vi.mock('../src/ui/tyres/water-panel.ts', () => ({ reason: () => '', WaterPanel: class { resize(): void {} draw(state: { differ: string }): void { shell.waters.push(state.differ); } } }));
 vi.mock('../src/ui/widgets/action-column.ts', () => ({ ActionColumn: class {}, actionColumnHtml: () => '' }));
 
 /** An element that takes whatever the section writes and answers with more of the same. */
@@ -44,7 +46,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 const { CompareTyres } = await import('../src/ui/tyres/section.ts');
 
-const shell = { chains: [] as unknown[], keys: [] as readonly string[], frames: 0, suspended: 0, title: '', sub: '', fitting: 0, clock: null as number | null };
+const shell = { chains: [] as unknown[], waters: [] as string[], asked: [] as Promise<unknown>[], keys: [] as readonly string[], frames: 0, suspended: 0, title: '', sub: '', fitting: 0, clock: null as number | null };
 const open = { left: false, right: false };
 
 function context(): SectionContext {
@@ -59,6 +61,7 @@ function context(): SectionContext {
     view: { onChange: () => undefined, mode: 'xray' },
     status: { card: () => ({ el: element(), set: () => undefined, show: () => undefined }) },
     title: { set: (model: { title: string; sub: string }) => Object.assign(shell, { title: model.title, sub: model.sub }) },
+    loading: { part: (code: Promise<unknown>) => void shell.asked.push(code) },
     router: { current: parseRoute('#/tyres'), replace: () => undefined, push: () => undefined },
   } as unknown as SectionContext;
 }
@@ -101,12 +104,15 @@ describe('coming to the comparison of tyres', () => {
     expect([...inline]).toEqual([]);
   });
 
-  it('gives the bend of a narrow desktop its room: the left panel gives way to the right one', () => {
+  it('asks the style sheet for the same low window as the panels', () => {
+    const css = readFileSync(new URL('../src/ui/tyres/tyres.css', import.meta.url), 'utf8');
+    expect(css).toContain(`(min-width: 1200px) and (min-height: 501px) and (max-height: ${LOW.height}px)`);
+  });
+
+  it.each([[1440, 900, true], [1280, 900, false], [1024, 900, false], [1440, 860, false], [1600, 860, true]])('gives the bend of a narrow or a low desktop its room, %i × %i: the left panel gives way to the right one', (width, height, both) => {
     section.enter(here, null);
-    section.layout({ width: 1200, height: 800, small: false });
-    expect(open).toEqual({ left: true, right: true });
-    section.layout({ width: 1024, height: 768, small: false });
-    expect(open).toEqual({ left: false, right: true });
+    section.layout({ width, height, small: false });
+    expect(open).toEqual({ left: both, right: true });
   });
 
   it('drives the cars through the bend once and stops them there', () => {
@@ -137,6 +143,22 @@ describe('coming to the comparison of tyres', () => {
       expect((shell.chains.at(-1) as { changed: { of: string }[] }).changed[0]!.of).toBe(x);
       section.leave();
     }
+  });
+
+  it('fetches the chart of the water once, when lanes of one type are first set side by side', async () => {
+    Object.assign(shell, { asked: [], waters: [] });
+    section.enter(here, null);
+    section.frame(0);
+    expect(shell.asked).toHaveLength(0);
+    for (const x of ['width', 'tread']) {
+      section.enter(parseRoute(`#/tyres?x=${x}`), here);
+      section.frame(0);
+    }
+    expect(shell.asked).toHaveLength(1);
+    await shell.asked[0];
+    section.frame(0);
+    expect(shell.waters).toEqual(['tread']);
+    section.leave();
   });
 
   it('keeps a chain to tell of when the car changes to one with other widths', () => {

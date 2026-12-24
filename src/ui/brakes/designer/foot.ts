@@ -4,7 +4,7 @@
 
 import { axleLoads, type BrakeCar, type TyreGrip } from '../../../brakes/balance.ts';
 import { tyreGrip } from '../../../brakes/grip.ts';
-import { PEDAL_MAX } from '../../../brakes/runs/quasi.ts';
+import { PEDAL_MAX } from '../../../brakes/pedal.ts';
 import { N } from '../../../brakes/units.ts';
 import type { BrakeDonor } from '../../../brake-designer/donor.ts';
 import type { ColdStatics } from '../../../brake-designer/statics.ts';

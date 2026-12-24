@@ -1,17 +1,22 @@
 // What the page of the laps against the clock says in words: a lap's time, what the run came to, and the cells of the
-// strip of effects. Pure, so that the tests read the same sentences the visitor does.
+// strip of effects, the ghosts' gaps, which axle overheats first and what differs from the run set aside. Pure, so that the tests read the same sentences the visitor does.
 
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
 import type { Celsius, Seconds } from '../../shared/units.ts';
 import type { AttackLap, AttackPace } from '../../tyres/attack.ts';
 import { treadState, type TreadState } from '../../tyres/warmth.ts';
-import type { AttackChain } from './attack-chain.ts';
+import type { CarRecord } from '../../vehicle/car.ts';
+import type { AttackChain, SetRun } from './attack-chain.ts';
+import type { FirstLap } from './attack-ghosts.ts';
 import { hottestWheel } from './attack-moment.ts';
-import { coldBar, type AttackSettings } from './attack-state.ts';
+import type { OverheatFirst } from './attack-overheat.ts';
+import { carOf, coldBar, type AttackSettings, type Setting } from './attack-state.ts';
 import type { LapMark, Strip } from './attack-strip.ts';
 import { CHANGE_ICONS, FRICTION_ICON, type Cell, type EffectStrip } from './chain-strip.ts';
-import { bar, degrees, inSentence, num, signed } from './words.ts';
+import { sizeWith } from './lanes.ts';
+import { factorySizes } from './state.ts';
+import { bar, degrees, inSentence, num, signed, sizeText } from './words.ts';
 
 /** A time on the lap as m:ss,ss. */
 export function clockText(time: Seconds, digits = 2): string {
@@ -61,6 +66,79 @@ export function runText({ laps, best, canonical }: Strip, run: readonly AttackLa
   return says.join(' ');
 }
 
+/** The size on an axle of the settings. */
+const sizeOn = ({ car, wideFront, wideRear }: AttackSettings, axle: 0 | 1): string => sizeText(sizeWith(factorySizes(car)[axle], axle === 0 ? wideFront : wideRear, 0));
+
+/** A setting with its name, for the list of what differs between two runs. */
+const SETTINGS: Readonly<Record<Setting, { name(): string; text(s: AttackSettings): string }>> = {
+  car: { name: () => t('Авто на колі'), text: (s) => carOf(s).name },
+  tyre: { name: () => t('Тип шин'), text: (s) => inSentence(s.tyre) },
+  wideFront: { name: () => t('Шини спереду'), text: (s) => sizeOn(s, 0) },
+  wideRear: { name: () => t('Шини ззаду'), text: (s) => sizeOn(s, 1) },
+  front: { name: () => t('Холодний тиск спереду'), text: (s) => bar(coldBar(s.tyre, s.front)) },
+  rear: { name: () => t('Холодний тиск ззаду'), text: (s) => bar(coldBar(s.tyre, s.rear)) },
+  air: { name: () => t('Температура повітря'), text: (s) => degrees(s.air) },
+  road: { name: () => t('Температура дороги'), text: (s) => degrees(s.road) },
+  laps: { name: () => t('Скільки кіл на час'), text: (s) => num(s.laps) },
+  pace: { name: () => t('Темп'), text: (s) => paceText(s.pace).toLowerCase() },
+};
+/** The setting's name and its two values, A's first. */
+export const differenceText = (key: Setting, a: AttackSettings, now: AttackSettings): string => `${SETTINGS[key].name()}: ${SETTINGS[key].text(a)} → ${SETTINGS[key].text(now)}`;
+
+/** Where a ghost is: how much sooner than the visitor it came to this metre, positive for one ahead. */
+export function gapText(sooner: Seconds): string {
+  const n = num(Math.abs(sooner), 2);
+  if (Number(sooner.toFixed(2)) === 0) return t('поруч');
+  return sooner > 0 ? t('попереду на {n} с', { n }) : t('позаду на {n} с', { n });
+}
+/** The same as a timing board has it: the ghost's time less the visitor's. */
+export const gapFigure = (sooner: Seconds): string => signed(-sooner, 2);
+
+/** Below this a first lap costs nothing worth a sentence, s. */
+const TELLING_S = 0.3;
+
+/**
+ * Whom a cold first lap costs most, of the runs side by side, and whether it costs them the lead: the dearest first, as
+ * firstLaps gives them. Of cold tyres only: a run that warmed them first has nothing to say here.
+ */
+export function firstLapText(first: readonly FirstLap[], runs: readonly SetRun[]): string {
+  const [dearest, next] = first;
+  if (!dearest || !next || dearest.loses < TELLING_S || dearest.loses - next.loses < 0.1 || runs.some((run) => run.settings.pace === 'warm')) return '';
+  const says = [
+    t('Холодне перше коло найдорожче обходиться типу «{type}»: на {a} с повільніше за власне найшвидше.', { type: TYRE_NAMES[dearest.tyre], a: num(dearest.loses, 1) }),
+    // On a hot road a road tyre's first lap may be its fastest.
+    next.loses < 0.05 ? t('Типу «{next}» воно не коштує нічого.', { next: TYRE_NAMES[next.tyre] }) : t('У типу «{next}» ця втрата {b} с.', { next: TYRE_NAMES[next.tyre], b: num(next.loses, 1) }),
+  ];
+  const timed = runs.map(({ settings, result }) => {
+    const times = result.laps.map((lap) => lap.trace.lapTime);
+    return { tyre: settings.tyre, first: times[0]!, best: Math.min(...times) };
+  });
+  const own = timed.find((run) => run.tyre === dearest.tyre)!;
+  const rivals = timed.filter((run) => run !== own);
+  if (rivals.every((run) => own.best < run.best)) {
+    if (rivals.some((run) => own.first > run.first)) says.push(t('Тож перше коло він програє, хоч потім найшвидший.'));
+    else {
+      says.push(t('Але й холодний він тут швидший за решту.'));
+      if (dearest.tyre === 'slick') says.push(t('Справжній холодний слік модель, мабуть, перехвалює.'));
+    }
+  }
+  return says.join(' ');
+}
+
+/** Which axle overheats first and whether the engine drives it. */
+export function overheatText(first: OverheatFirst | null, { drive }: Pick<CarRecord, 'drive'>): string {
+  if (!first) return '';
+  const { axle, lap: n } = first;
+  const own = drive === 'awd' ? null : (drive === 'fwd') === (axle === 'front');
+  if (axle === 'front') {
+    if (own) return t('Першою, на колі {n}, перегрівається передня вісь: вона і повертає, і везе авто.', { n });
+    return own === null ? t('Першою, на колі {n}, перегрівається передня вісь, хоч двигун крутить обидві.', { n }) : t('Першою, на колі {n}, перегрівається передня вісь, хоч везе авто задня.', { n });
+  }
+  if (own) return t('Першою, на колі {n}, перегрівається задня вісь: вона і тримає авто в повороті, і везе його.', { n });
+  return own === null ? t('Першою, на колі {n}, перегрівається задня вісь, хоч двигун крутить обидві.', { n }) : t('Першою, на колі {n}, перегрівається задня вісь, хоч везе авто передня.', { n });
+}
+
+const CAR_ICON = '<path d="M3 17v-4l3-1 3-5h8l3 5 3 1v4z"/><circle cx="8" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>';
 const LAPS_ICON = '<path d="M21 13a8 8 0 1 1-3-6.2"/><path d="M21 3v5h-5"/>';
 const CLOCK_ICON = '<circle cx="13" cy="14" r="9"/><path d="M13 9v5l3 2M10 2.5h6"/>';
 
@@ -69,6 +147,9 @@ const degreesChange = (before: Celsius, after: Celsius): string => t('{n} °C', 
 /** The cell of what was changed. */
 function changeCell({ changed, before, after }: AttackChain): Cell {
   switch (changed) {
+    case 'car': return { icon: CAR_ICON, number: t('інше авто'), words: carOf(after).name };
+    case 'wideFront': return { icon: CHANGE_ICONS.width, number: t('{n} мм', { n: signed(after.wideFront - before.wideFront) }), words: t('спереду, тепер {n}', { n: sizeOn(after, 0) }) };
+    case 'wideRear': return { icon: CHANGE_ICONS.width, number: t('{n} мм', { n: signed(after.wideRear - before.wideRear) }), words: t('ззаду, тепер {n}', { n: sizeOn(after, 1) }) };
     case 'tyre': return { icon: CHANGE_ICONS.type, number: TYRE_NAMES[after.tyre], words: t('були {type}', { type: inSentence(before.tyre) }) };
     case 'front': return { icon: CHANGE_ICONS.pressure, number: t('{n} бар', { n: signed(after.front - before.front, 1) }), words: t('спереду, тепер {n}', { n: bar(coldBar(after.tyre, after.front)) }) };
     case 'rear': return { icon: CHANGE_ICONS.pressure, number: t('{n} бар', { n: signed(after.rear - before.rear, 1) }), words: t('ззаду, тепер {n}', { n: bar(coldBar(after.tyre, after.rear)) }) };

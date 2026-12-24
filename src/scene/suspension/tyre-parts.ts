@@ -1,5 +1,5 @@
-// Cards of the tyre scene's parts: the layers of the cut tyre and the contact patch. The tyre scene registers them
-// with its model (TyreModel.parts); the wheel and the whole tyre keep the corner's cards (parts.ts).
+// Cards of one tyre's parts: the layers of the cut tyre and the contact patch. The model brings them with it
+// (TyreModel.parts, and the tyres' own in src/scene/tyres/patch-parts.ts); the wheel and the whole tyre keep the corner's cards (parts.ts).
 
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';

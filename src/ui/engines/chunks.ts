@@ -35,6 +35,8 @@ export const DYNO = new Chunk(() => withDictionaries(['engines', 'engine-common'
 export const LAYER_CODE = new Chunk(() => withDictionaries(['engine-common', 'systems'], () => import('../../scene/systems/index.ts')));
 /** The force arrows and their card. */
 export const FORCES = new Chunk(() => withDictionaries(['engines', 'engine-forces', 'engine-common', 'engine-records'], () => import('../balance-panel.ts')));
+/** The article's chart of the torque through a cycle, with the cylinder model it comes from. */
+export const TORQUE = new Chunk(() => withDictionaries(['engines', 'engine-common', 'engine-records'], () => import('../torque-chart.ts')));
 /** The labels of what variable valve gear is doing. */
 export const VALVES = new Chunk(() => withDictionaries(['engine-common', 'valve-readout'], () => import('../valve-readout.ts')));
 /** The oil on track (`#/sump`): its page, lap and gauges, with the designer's model for an engine of one's own. */

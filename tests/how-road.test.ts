@@ -11,9 +11,10 @@ import { HUMP_AT, HUMP_HEIGHT, HUMP_LENGTH, stoppingDistance } from '../src/vehi
 import { LIFT } from '../src/vehicle/lift.ts';
 import { FL, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { lockedAt, runOf, startDistance, stopOf, timeAt } from '../src/ui/how/road-readings.ts';
-import { roadControlsHtml, roadFigures } from '../src/ui/how/road-controls.ts';
-import { newRoadChoice, newRoadReading, PEDAL, ROAD_READY_FROM, runKey, runsFor, type RoadStepId } from '../src/ui/how/road-steps.ts';
-import { HOW_CAR, HOW_STEP_IDS, HOW_STEPS } from '../src/ui/how/steps.ts';
+import type { RouteCar } from '../src/ui/how/road-job.ts';
+import { roadControlsHtml, roadFigures, swingPath } from '../src/ui/how/road-controls.ts';
+import { HUMP_FACTOR, newRoadChoice, newRoadReading, PEDAL, ROAD_READY_FROM, runKey, runsFor, type RoadStepId, type RunKey } from '../src/ui/how/road-steps.ts';
+import { HOW_STEP_IDS, HOW_STEPS } from '../src/ui/how/steps.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -25,16 +26,30 @@ const { ShellIdle } = await import('../src/shell/idle.ts');
 const { SoundLevel } = await import('../src/shell/sound-level.ts');
 const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
 const { HowRoad } = await import('../src/ui/how/road.ts');
+const { RoadRuns } = await import('../src/ui/how/road-queue.ts');
+const { routeCarSteps } = await import('../src/ui/how/road-job.ts');
 const { HowLive } = await import('../src/ui/how/live.ts');
 const { HowScene } = await import('../src/ui/how/scene.ts');
 
 const idle = new ShellIdle();
-const time = { mode: 'real', factor: 1, frozen: null, seconds: null as number | null, clock: (s: number | null) => void (time.seconds = s) };
+const time = { mode: 'real', factor: 1, frozen: null, seconds: null as number | null, clock: (s: number | null) => void (time.seconds = s), open: (mode: string, factor = 1) => (Object.assign(time, { mode, factor }), true) };
 const view = { mode: 'xray' as 'xray' | 'solid' | 'mechanism' };
 const world = new THREE.Scene();
-const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, scene: world, shadows: true, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
+/** What the shaders are asked for of: what of the car is lit and drawn at that moment. */
+const compiled: string[] = [];
+const renderer = { domElement: { addEventListener: () => {} }, info: { programs: [] }, compile: (part: THREE.Object3D) => void (part === world && compiled.push(dressed())) };
+const stage = new Proxy({ renderer, scene: world, shadows: true, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
 /** The site's sound, noted instead of heard. */
 const heard: string[] = [];
+/** The car's look, all a shader depends on: the parts drawn, which of them are glass and which lit; not the chalk, the road's own. */
+const dressed = (): string => {
+  const parts: string[] = [];
+  scene.model.group.traverseVisible((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh && drawn(mesh) && mesh.renderOrder < 100) parts.push(`${mesh.userData.part ?? mesh.renderOrder} ${(mesh.material as THREE.Material).transparent}`);
+  });
+  return parts.join('\n');
+};
 const engineDrive = {
   wantsRunning: false,
   setEngine: () => {}, lock: () => {}, setPedal: () => {}, setTorqueMap: () => {}, setLoad: (spec: unknown) => void heard.push(spec ? 'load' : 'no load'),
@@ -47,7 +62,8 @@ const scene = new HowScene({ stage, view, idle, time, audio } as unknown as Cons
 world.add(scene.model.group);
 scene.enter(false);
 const choice = newRoadChoice();
-const road = scene.bringRoad(HowRoad, choice);
+// No worker in Node: the runs are worked out here, in the page's idle time.
+const road = scene.bringRoad(HowRoad, choice, new RoadRuns(idle, routeCarSteps()));
 
 const show = (id: RoadStepId): void => scene.show(HOW_STEPS.find((s) => s.id === id)!, 0);
 /** Works out everything asked for. */
@@ -101,6 +117,28 @@ describe('a press', () => {
     expect(runsFor('fuel', choice)).toEqual([]);
   });
 });
+
+it('makes the shaders of the steps beside the one read, and leaves the car dressed for that one', () => {
+  const look = (id: (typeof HOW_STEP_IDS)[number]): string => {
+    scene.show(HOW_STEPS.find((s) => s.id === id)!, 0);
+    return dressed();
+  };
+  const [gears, tyre, differential] = [look('gears'), look('tyre'), look('differential')];
+  compiled.length = 0;
+  for (let i = 0; i < 60; i++) scene.frame(1 / 30);
+  // The camera has landed by then, and nothing more is asked for however long the step is read.
+  for (let i = 0; i < 60; i++) {
+    idle.run();
+    scene.frame(1 / 30);
+  }
+  expect(compiled).toEqual([tyre, gears]);
+  expect(dressed()).toBe(differential);
+  look('gears');
+  look('differential');
+  for (let i = 0; i < 120; i++) scene.frame(1 / 30);
+  work();
+  expect(compiled).toHaveLength(2);
+}, 60_000);
 
 describe('what the card shows', () => {
   it('is the car’s speed and the wheel’s of the moment shown', () => {
@@ -233,6 +271,14 @@ describe('the hump', () => {
     };
     expect(drawnEnd(true)).toBeLessThan(0.002);
     expect(drawnEnd(false)).toBeGreaterThan(0.02);
+    // The picture has room for all of both ways.
+    const [, top, , height] = /viewBox="([^"]+)"/.exec(roadControlsHtml('spring', choice, false))![1]!.split(' ').map(Number);
+    const { body, wheel } = road.reading.swing!;
+    for (const way of [body, wheel]) {
+      const ys = swingPath(way).slice(1).split('L').map((point) => Number(point.split(' ')[1]));
+      expect(Math.min(...ys)).toBeGreaterThan(top!);
+      expect(Math.max(...ys)).toBeLessThan(top! + height!);
+    }
     expect(road.reading.played).toBe(0);
     playTo();
     expect(road.reading.played).toBeGreaterThan(0.99);
@@ -250,6 +296,40 @@ describe('the hump', () => {
     expect(rods()).toEqual([false, false]);
     show('brakes');
     expect(rods()).toEqual([true, true]);
+  }, 60_000);
+
+  it('is shown slowly and the swinging after it in real time, unless the visitor has a speed of their own', () => {
+    const onHump = Seconds(0.9);
+    const afterIt = Seconds(1.3);
+    time.open('slowdown', HUMP_FACTOR);
+    start('spring', { dampers: false });
+    playTo(onHump);
+    expect(road.playing!.t).toBeLessThan(road.playing!.past!);
+    expect(time.mode).toBe('slowdown');
+    playTo(afterIt);
+    expect(time.mode).toBe('real');
+    // The whole swinging is over in as many seconds as the record has it.
+    const from = road.playing!.t;
+    let seconds = 0;
+    for (; !road.playing!.done; seconds += 1 / 60) scene.frame(1 / 60);
+    expect(seconds).toBeLessThan(1.5 * (roadDuration(road.playing!.record) - from));
+    // Another press shows the hump slowly again; a speed chosen by hand after it stays.
+    road.press();
+    expect([time.mode, time.factor]).toEqual(['slowdown', HUMP_FACTOR]);
+    playTo(afterIt);
+    expect(time.mode).toBe('real');
+    time.open('slowdown', HUMP_FACTOR);
+    playTo(Seconds(1.6));
+    road.press();
+    playTo(afterIt);
+    expect(time.mode).toBe('slowdown');
+    // As one chosen before it does.
+    show('brakes');
+    time.open('slowdown', 1 / 2);
+    start('spring');
+    playTo(afterIt);
+    expect(time.factor).toBe(1 / 2);
+    time.open('real');
   }, 60_000);
 });
 
@@ -374,5 +454,70 @@ describe('the budget', () => {
 });
 
 it('runs on the route’s own car', () => {
-  expect(road.runs.car!.build.donor).toBe(HOW_CAR);
+  expect(road.runs.car!.engine.spec.id).toBe(scene.model.engine.spec.id);
+  expect(road.runs.car!.box.members).toEqual(scene.model.gearboxModel.box.members);
+});
+
+describe('the runs in a worker', () => {
+  /** The worker itself, its messages copied as a browser copies them. */
+  const ask = async (messages: Array<{ run: RunKey | null }>): Promise<Array<{ data?: unknown; error?: string }>> => {
+    const answers: Array<{ data?: unknown; error?: string }> = [];
+    const scope = { onmessage: null as ((e: { data: unknown }) => void) | null, postMessage: (answer: object) => void answers.push(structuredClone(answer)) };
+    vi.stubGlobal('self', scope);
+    await import('../src/ui/how/road-worker.ts');
+    messages.forEach((m, id) => scope.onmessage!({ data: structuredClone({ id, ...m }) }));
+    return answers;
+  };
+
+  it('are the runs worked out here, and its car turns the picture the same', async () => {
+    const [car, run] = await ask([{ run: null }, { run: 'tyre:gentle:dry' }]);
+    expect(car!.error ?? run!.error).toBeUndefined();
+    start('tyre', { gas: 'gentle', surface: 'dry' });
+    expect((run!.data as RoadRecord).data).toEqual(road.runs.get('tyre:gentle:dry')!.data);
+    const { spec, box } = car!.data as RouteCar;
+    expect(spec.drivetrain).toEqual(road.runs.car!.spec.drivetrain);
+    expect(box.members).toEqual(road.runs.car!.box.members);
+  }, 60_000);
+
+  const record = { samples: 1 } as RoadRecord;
+  const settled = () => new Promise((done) => setTimeout(done, 0));
+
+  it('come one after another, the one the visitor waits for next', async () => {
+    const asked: string[] = [];
+    let answer: (r: RoadRecord) => void = () => {};
+    const runs = new RoadRuns(new ShellIdle(), async () => routeCarSteps(), {
+      car: async () => road.runs.car!,
+      record: (key) => (asked.push(key), new Promise((done) => (answer = done))),
+    });
+    runs.want(['tyre:gentle:dry', 'tyre:floored:dry']);
+    await settled();
+    runs.want(['tyre:gentle:dry', 'tyre:floored:dry'], 'tyre:floored:snow');
+    answer(record);
+    await settled();
+    expect(asked).toEqual(['tyre:gentle:dry', 'tyre:floored:snow']);
+    expect(runs.get('tyre:gentle:dry')).toBe(record);
+    // The page left: the run on its way is kept and no other is asked for.
+    runs.want([]);
+    answer(record);
+    await settled();
+    expect(asked).toHaveLength(2);
+    runs.want(['tyre:floored:dry']);
+    await settled();
+    expect(asked.at(-1)).toBe('tyre:floored:dry');
+  });
+
+  it('are worked out on the page where no worker can run', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const own = new ShellIdle();
+    const refuse = () => Promise.reject(new Error('no worker'));
+    const runs = new RoadRuns(own, async () => routeCarSteps(), { car: refuse, record: refuse });
+    runs.want(['tyre:gentle:dry']);
+    await settled();
+    expect(own.pending).toBe(1);
+    const broken = new RoadRuns(own, refuse, { car: refuse, record: refuse });
+    broken.want(['tyre:gentle:dry']);
+    await settled();
+    expect(broken.failed).toBe(true);
+    said.mockRestore();
+  });
 });

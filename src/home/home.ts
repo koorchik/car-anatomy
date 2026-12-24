@@ -120,7 +120,7 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
         <div class="hero-actions">
           <a class="cta primary" href="${esc(menuHref('car', 'how'))}">${t('Як працює авто: 10 кроків')}</a>
           <a class="cta" href="${esc(menuHref('car', 'overview'))}">${t('Відкрити ціле авто')}</a>
-          <a class="cta" href="${esc(menuHref('car', 'designer'))}">${t('Зібрати своє авто')}</a>
+          <a class="cta" href="${esc(menuHref('car', 'designer'))}">${t('Зібрати авто')}</a>
         </div>
       </div>
       <div class="hero-art">

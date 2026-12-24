@@ -28,7 +28,7 @@ import { demoStepAfter, stepCardHtml } from '../../shell/demos.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { SECTIONS } from '../../shell/registry.ts';
 import { CONTEXT_KEYS, type SectionId } from '../../shell/routes.ts';
-import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
+import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, TitleState, ViewRefusals, Viewport } from '../../shell/section.ts';
 import { HowControls, stepExtraHtml } from './controls.ts';
 import { howKeyContext, howKeys } from './how-keys.ts';
 import { drives, HowLive, isLive } from './live.ts';
@@ -39,6 +39,7 @@ import type { HowRoad } from './road.ts';
 import { fullestReading, RoadControls, roadControlsHtml, roadFigures, roadKeys, writeRoadFigures } from './road-controls.ts';
 import { HUMP_FACTOR, isRoadStep, newRoadChoice, newRoadReading, ROAD_READY_FROM, ROAD_STEP_IDS, roadTime } from './road-steps.ts';
 import { HOW_CAR, HOW_STEPS, HOW_STEP_IDS, howHref, howRoute, howStepAt, type HowStep, type HowStepId } from './steps.ts';
+import { TurnDials, type DialRoom } from './turn-dials.ts';
 import { DOOR_SECTIONS, doorLabel, doorsHtml, overviewDoor, standsWords, wholeHtml, type DoorSection } from './whole.ts';
 import './how.css';
 
@@ -52,6 +53,8 @@ const WIDEST_ALL = '0'.repeat(22);
 const WIDEST_COUNT = 888;
 /** The camera has flown to the next step by then (Stage.focus). */
 const LANDED_MS = 900;
+/** The row of tools over the sheet of a phone, with the gap under it, px. */
+const TOOLS_H = 62;
 /** A swipe over the card: this far, and at least twice as far across as along. */
 const SWIPE_PX = 50;
 
@@ -63,15 +66,19 @@ export const loadScene = () =>
     withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common', 'engine-records', 'gearbox-records'], () => import('./figures.ts')),
   ]);
 
-/** The steps whose part a closed engine or gearbox hides. */
-const INSIDE: ReadonlySet<HowStepId> = new Set(['fuel', 'piston', 'crank', 'clutch', 'gears']);
+/** The steps whose part stands inside a closed engine, gearbox or axle: the whole car shows a wall there. */
+const INSIDE: ReadonlySet<HowStepId> = new Set(['fuel', 'piston', 'crank', 'clutch', 'gears', 'differential']);
+/** The steps told on a wheel, which the mechanism draws as a bare circle. */
+const ON_WHEEL: ReadonlySet<HowStepId> = new Set(['differential', 'tyre', 'brakes']);
 
-/** Steps 7 to 9 on the road: the car builder's evaluation comes with it, and so do its words. */
-const loadRoad = () =>
-  withDictionaries(
-    ['car-common', 'engine-common', 'suspension-common', 'presets', 'designer', 'lubrication-common', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains', 'engine-records', 'gearbox-records'],
-    () => import('./road.ts'),
-  );
+/** The views that show nothing of what a step speaks of. */
+export const refusedViews = (id: HowStepId): ViewRefusals => ({
+  ...(INSIDE.has(id) ? { solid: t('Те, про що йдеться на цьому кроці, сховане всередині: ззовні його не видно.') } : {}),
+  ...(ON_WHEEL.has(id) ? { mechanism: t('У цьому вигляді від колеса видно лише обвід, а на цьому кроці важливо бачити його цілим.') } : {}),
+});
+
+/** Steps 7 to 9 on the road; its runs come from a worker (road-runner.ts). */
+const loadRoad = () => withDictionaries(['how', 'car-common', 'engine-common', 'suspension-common'], () => import('./road.ts'));
 
 /** The TitleBlock of a step: the route's name, its car, and the steps on both sides. */
 export function howTitle(at: number): TitleState {
@@ -143,6 +150,10 @@ export class HowPage {
    * only what a page mounts with), so the page takes its own off when it leaves.
    */
   private notice: StatusCard | null = null;
+  /** The engine and a wheel in the picture of the gearbox's step, the room they have, and how long that step has been shown, s. */
+  private dials!: TurnDials;
+  private dialRoom: DialRoom = { left: 0, right: 0, top: 0, bottom: 0 };
+  private onStep = 0;
   /** The visitor has seen the car whole before the first flight. */
   private opened = false;
   private borrowed: Array<() => void> = [];
@@ -170,6 +181,12 @@ export class HowPage {
     card.setAttribute('aria-live', 'polite');
     ctx.slots.status.add(card);
     this.card = card;
+    const dials = document.createElement('div');
+    dials.className = 'how-dials';
+    dials.setAttribute('aria-hidden', 'true');
+    dials.hidden = true;
+    card.before(dials);
+    this.dials = new TurnDials(dials);
     card.addEventListener('click', (event) => {
       const move = (event.target as Element).closest<HTMLButtonElement>('[data-demo-move]')?.dataset.demoMove;
       if (move === 'prev' || move === 'next') this.go(move);
@@ -188,7 +205,7 @@ export class HowPage {
     let down: { id: number; x: number; y: number } | null = null;
     card.addEventListener('pointerdown', (event) => {
       // A slider or another control of the step takes the finger itself.
-      const control = (event.target as Element).closest('input, [role="slider"], .how-gas, .how-others');
+      const control = (event.target as Element).closest('input, [role="slider"], .how-gas, .how-others, .how-doors');
       down = event.pointerType !== 'mouse' && !control ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
     });
     card.addEventListener('pointerup', (event) => {
@@ -229,13 +246,14 @@ export class HowPage {
     const moved = at !== this.at;
     const from = HOW_STEPS[this.at]!.id;
     this.at = at;
+    if (first || moved) this.onStep = 0;
     // The card of a part the visitor clicked speaks of the picture before: here it would lie over the step's own part.
     if (moved) this.ctx.slots.partCard.hidden = true;
-    // A part inside its housing opens to be seen, whatever the step before was looked at in; a press on the step closes it.
-    if (!first && moved && INSIDE.has(HOW_STEPS[at]!.id) && this.ctx.view.mode === 'solid') this.ctx.view.set('xray');
     const { id } = HOW_STEPS[at]!;
     if (isLive(id)) this.live.enter(id);
     if (first) this.show();
+    // A part inside its housing is seen in the X-ray, whatever the step before was looked at in.
+    this.ctx.view.refuse(refusedViews(id));
     this.draw();
     this.ctx.time.refresh();
     if (first || moved) this.startRoadStep();
@@ -516,6 +534,7 @@ export class HowPage {
     this.roadControls = null;
     this.notice?.show(false);
     this.ctx.slots.partCard.hidden = true;
+    this.ctx.view.refuse(null);
     for (const giveBack of this.borrowed.reverse()) giveBack();
     this.borrowed = [];
   }
@@ -524,6 +543,16 @@ export class HowPage {
     this.scene?.frame(dt);
     this.controls.frame(dt);
     this.read();
+    this.turnDials(dt);
+  }
+
+  /** Once the camera has landed: on its way the shafts run across the picture. */
+  private turnDials(dt: number): void {
+    this.onStep += dt;
+    const ends = this.onStep * 1000 > LANDED_MS ? this.scene?.shaftEnds() : null;
+    if (!ends) return this.dials.hide();
+    const { crank, wheel } = this.live.shown;
+    this.dials.frame(dt, { engine: crank, wheel }, ends, this.dialRoom);
   }
 
   layout(viewport: Viewport): PanelSizes {
@@ -538,6 +567,12 @@ export class HowPage {
     const dash = sheet && this.shown ? this.card.offsetHeight : 0;
     const title = this.ctx.slots.title.parent.getBoundingClientRect().bottom;
     const cover = !this.shown ? undefined : sheet ? { top: title } : { left: this.card.getBoundingClientRect().right };
+    this.dialRoom = {
+      left: cover?.left ?? 0,
+      right: viewport.width - (!viewport.small && this.ctx.panels.isOpen('right') ? PANEL_W : 0),
+      top: title,
+      bottom: viewport.height - dash - (sheet ? TOOLS_H : 0),
+    };
     return { right: PANEL_W, left: 0, dash, cover, rightLabel: t('Про маршрут') };
   }
 

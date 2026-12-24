@@ -3,32 +3,46 @@
 // pieces outside the frame, and everything here that takes more than a cycle is a generator that yields between them.
 //
 // The air of the engine as it left the factory is the performance model's at those revs with the throttle open
-// (RpmPoint.fillRatio, its boost included): it knows the waves in the pipes, the cylinder does not. The pressure in front of
-// the valves that brings this air in is found once for some revs; over the manifold's own it holds what the waves do. From
+// (RpmPoint.fillRatio, its boost included): it knows the waves in the pipes, the cylinder does not. That model's valves,
+// turbine and cooler come with its air: the phases and the cam the engine's computer has there, the pressure the turbine
+// holds in front of it, and what the cooler leaves of the charger's heat. The pressure in front of the valves that brings
+// this air in is found once for some revs; over the manifold's own it holds what the waves do. From
 // there on the cylinder breathes by itself: a throttle, a boost or other valves change that pressure or its valves, and the
 // charge is the cylinder's own answer. Another compression or fuel meets the same manifold, as it would in the metal.
 
 import { earlyClosingSearch } from '../../combustion/breathing.ts';
-import { runCycle } from '../../combustion/cycle.ts';
+import { runCycle, type CycleSums } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Operating } from '../../combustion/cylinder.ts';
 import { knockOf } from '../../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../../combustion/mbt.ts';
-import { evaluate, valveClearance } from '../../designer/physics.ts';
+import { COMPRESSOR_EXP, evaluate, T_ATM, valveClearance, type RpmPoint } from '../../designer/physics.ts';
 import { designFromSpec } from '../../designer/from-spec.ts';
 import { isTurbo, type Design } from '../../designer/design.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
+import { systemsOf } from '../../engine/systems-spec.ts';
 import { exhaustBarFor } from '../../engine/torque-ripple.ts';
-import { mmToM, type BarGauge, type CrankDegrees, type CrankRpm, type Joules, type Kilograms, type Millimetres, type Pascals } from '../../shared/units.ts';
+import { liveTiming, restingState, shiftAtLoad } from '../../engine/valve-control.ts';
+import { mmToM, type BarGauge, type CrankDegrees, type CrankRpm, type Joules, type KelvinAbsolute, type Kilograms, type Millimetres, type Pascals } from '../../shared/units.ts';
 import type { PageCycle, PageRun } from './kind.ts';
-import { chargeTemperature, clampSetup, clampSpark, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type PetrolId } from './setup.ts';
+import { chargeTemperature, clampSetup, clampSpark, evaporationOf, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type LiftKey, type PetrolId, type ValveKey } from './setup.ts';
 
 /** The outside's air, absolute bar. */
-const OUTSIDE = 1.013;
+export const OUTSIDE = 1.013;
 /** With less in front of the valves the charge is mostly old gas, and the flame dies. */
 const LEAST_INLET = 0.25e5 as Pascals;
 /** Where the search for the best spark starts, and what is shown until it is over. */
 const FIRST_SPARK = -25 as CrankDegrees;
+
+/**
+ * Less of the fuel's heat than this is a charge that never lit, though a charger's pressure may still push the piston a
+ * little: to be a per cent of that says nothing. A designer's engine may be so.
+ */
+const LEAST_EFFICIENCY = 0.05;
+
+/** The work of a cycle over the one its page opened with; null while there is none, or where that one did not work. */
+export const shareOf = (cycle: PageCycle | null, opened: CycleSums | null): number | null =>
+  cycle && opened && opened.efficiency > LEAST_EFFICIENCY ? cycle.record.sums.netWork / opened.netWork : null;
 
 export type CylinderCycle = PageCycle<CylinderSetup>;
 
@@ -55,18 +69,41 @@ interface Manifold {
   inlet: Pascals;
   /** Of the engine's own charger. */
   boost: BarGauge;
+  /** Its turbine holds in the exhaust. */
+  back: BarGauge;
+  /** Its air behind the cooler. */
+  air: KelvinAbsolute;
+}
+
+const VALVES = ['exhaustOpens', 'exhaustCloses', 'intakeOpens', 'intakeCloses', 'exhaustLift', 'intakeLift'] as const satisfies ReadonlyArray<ValveKey | LiftKey>;
+/** The engine's own valves at some revs and throttle. */
+interface Gear {
+  cylinder: Cylinder;
+  /** The same as the sliders have it. */
+  valves: Pick<CylinderSetup, ValveKey | LiftKey>;
 }
 
 /** Valves that stay off the piston: open for a degree at firing TDC, far from the overlap. */
 const SHUT = { intake: { intakeOpen: 0, intakeClose: 1 }, exhaust: { exhaustOpen: 0, exhaustClose: 1 } } as const;
 
-type Breath = { rpm: number; fillRatio: number; boostBar: number };
+type Breath = Pick<RpmPoint, 'rpm' | 'fillRatio' | 'boostBar' | 'backpressureBar' | 'chargeAirK' | 'intakeShift' | 'exhaustShift'>;
+
+/** The valves of a cylinder in the words of a setup. */
+const valvesOf = ({ intake, exhaust }: Cylinder): Gear['valves'] => ({
+  exhaustOpens: exhaust.opens,
+  exhaustCloses: exhaust.closes,
+  intakeOpens: intake.opens,
+  intakeCloses: intake.closes,
+  exhaustLift: (exhaust.lift * 1e3) as Millimetres,
+  intakeLift: (intake.lift * 1e3) as Millimetres,
+});
 
 export class CylinderRun implements PageRun<CylinderSetup> {
   readonly engine: Engine;
-  /** As the engine left the factory: what the page opens with, once prepared. */
+  /** The cylinder and its valves at rest: the phasers parked, the main cam. */
   readonly own: Cylinder;
-  readonly factory: CylinderSetup;
+  /** As the engine left the factory: what the page opens with. Once prepared, with the valves its computer has at these revs. */
+  factory: CylinderSetup;
   /** What the visitor asks for. */
   setup: CylinderSetup;
   /** The cycle on show, and the one before the visitor's last move. */
@@ -78,6 +115,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   sparksBefore: Sparks | null = null;
   /** The work of a cycle as the page opens: its 100 %, and the spark of the most work there. */
   factoryWork: Joules | null = null;
+  private opened: CycleSums | null = null;
   /** And its air. */
   factoryAir: Kilograms | null = null;
   anchor: CrankDegrees = FIRST_SPARK;
@@ -85,22 +123,23 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   earlyClosing: CrankDegrees | null = null;
   private readonly design: Design;
   private points: ReadonlyArray<Breath> | null = null;
+  /** The same of an engine whose main cam does all the work. */
+  private phases: ReadonlyArray<Breath> | null = null;
   private readonly manifolds = new Map<CrankRpm, Manifold>();
+  private readonly gears = new Map<string, Gear>();
   private from: ChargeState | null = null;
   /** Setups searched lately, for the way back to one of them. */
   private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks; from: ChargeState }> = [];
 
-  constructor(engine: Engine) {
+  constructor(engine: Engine, design: Design = designFromSpec(engine.spec)) {
     this.engine = engine;
     this.own = cylinderOf(engine);
-    this.design = designFromSpec(engine.spec);
+    this.design = design;
     const { fuel, lambda } = this.design;
-    const { intake, exhaust } = this.own;
-    const mm = (metres: number): Millimetres => (metres * 1e3) as Millimetres;
     this.factory = clampSetup(
       {
-        rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: PETROLS.includes(fuel as PetrolId) ? (fuel as PetrolId) : 'ai95', spark: 'best', throttle: 1, boost: null,
-        exhaustOpens: exhaust.opens, exhaustCloses: exhaust.closes, intakeOpens: intake.opens, intakeCloses: intake.closes, exhaustLift: mm(exhaust.lift), intakeLift: mm(intake.lift),
+        rpm: pageRpm(engine), compression: this.own.compression, lambda, fuel: PETROLS.includes(fuel as PetrolId) ? (fuel as PetrolId) : 'ai95', direct: this.design.directInjection, prechamber: false, spark: 'best', throttle: 1, boost: null,
+        ...valvesOf(this.own),
       },
       engine,
     );
@@ -122,6 +161,11 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     return isTurbo(this.design);
   }
 
+  /** Its fuel comes with the air from a carburettor, not out of an injector. */
+  get carburettor(): boolean {
+    return systemsOf(this.engine.spec).fuelSystem === 'carburettor';
+  }
+
   /** The pressure in front of the valves at a setup, or null while the page has not been at those revs. */
   inletAt({ rpm, throttle, boost }: CylinderSetup): Pascals | null {
     const open = this.manifolds.get(rpm);
@@ -136,6 +180,49 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   }
 
   /**
+   * The engine's own valves at some revs and throttle, as its computer has the phasers there; as they rest while the page
+   * has not worked the engine out yet. A second, short cam stays out: the makers count its opening from a millimetre of lift
+   * and the core from the seat, so on this cam the cylinder would never empty.
+   */
+  gearAt({ rpm, throttle }: Pick<CylinderSetup, 'rpm' | 'throttle'>): Gear {
+    const key = `${rpm} ${throttle}`;
+    const known = this.gears.get(key);
+    if (known) return known;
+    const { engine, phases } = this;
+    const { vvt } = engine.spec;
+    const shift = (part: number, full: 'intakeShift' | 'exhaustShift'): number => shiftAtLoad(part, atRevs(phases!, rpm, full), throttle);
+    const state = vvt && phases && { ...restingState(), intakeShift: shift(vvt.partIntake, 'intakeShift'), exhaustShift: shift(vvt.partExhaust, 'exhaustShift'), highCam: true };
+    const cylinder = state ? cylinderOf(engine, liveTiming(engine.timing, vvt, state)) : this.own;
+    const gear: Gear = { cylinder, valves: this.offered(cylinder) };
+    if (phases) this.gears.set(key, gear);
+    return gear;
+  }
+
+  /** The engine's valves with its phasers parked, as the sliders have them. */
+  get resting(): Gear['valves'] {
+    return this.offered(this.own);
+  }
+
+  /** The valves of a cylinder on the steps of the sliders. */
+  private offered(cylinder: Cylinder): Gear['valves'] {
+    const { exhaustOpens, exhaustCloses, intakeOpens, intakeCloses, exhaustLift, intakeLift } = clampSetup({ ...this.factory, ...valvesOf(cylinder) }, this.engine);
+    return { exhaustOpens, exhaustCloses, intakeOpens, intakeCloses, exhaustLift, intakeLift };
+  }
+
+  /** The setup at other revs or another throttle: valves the visitor has not touched go where the engine's computer has them there. */
+  drivenAt(setup: CylinderSetup, at: Partial<Pick<CylinderSetup, 'rpm' | 'throttle'>>): CylinderSetup {
+    return this.moved({ ...setup, ...at }, this.gearAt(setup).valves);
+  }
+
+  /** With the engine's own valves of its revs and throttle in place of those that are still `were`. */
+  private moved(setup: CylinderSetup, were: Gear['valves']): CylinderSetup {
+    const own = this.gearAt(setup).valves;
+    const out = { ...setup };
+    for (const key of VALVES) if (setup[key] === were[key]) Object.assign(out, { [key]: own[key] });
+    return out;
+  }
+
+  /**
    * How far a valve would go into the piston at the overlap, mm, by the designer's own measure; 0 where it clears it. The
    * factory's own reliefs in the crown are not known here, so only what goes past the engine's own events counts.
    */
@@ -147,7 +234,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
       const exhaust = valveClearance({ ...design, compression, lift: s.exhaustLift }, { exhaustOpen: s.exhaustOpens, exhaustClose: s.exhaustCloses, ...SHUT.intake });
       return Math.min(exhaust, valveClearance({ ...design, compression, lift: s.intakeLift }, { ...SHUT.exhaust, intakeOpen: s.intakeOpens, intakeClose: s.intakeCloses }));
     };
-    return Math.max(0, Math.min(0, clear(factory)) - clear(setup));
+    return Math.max(0, Math.min(0, clear(factory), clear({ ...factory, ...this.gearAt(setup).valves })) - clear(setup));
   }
 
   /** As the page opens: nothing to put back. */
@@ -162,8 +249,10 @@ export class CylinderRun implements PageRun<CylinderSetup> {
 
   /** The work before the page has everything: the charge, a first cycle, the sparks. */
   *prepare(): Generator<void, void, void> {
+    yield* this.ready(this.factory);
     yield* this.change(this.factory, false);
-    this.factoryWork = this.shown!.record.sums.netWork;
+    this.opened = this.shown!.record.sums;
+    this.factoryWork = this.opened.netWork;
     this.factoryAir = this.shown!.record.sums.air;
     this.anchor = this.sparks!.most;
   }
@@ -173,7 +262,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
    * its own. `fresh` begins a new move of the visitor's: what was on show until then stays as the cycle before.
    */
   *change(asked: CylinderSetup, fresh: boolean): Generator<void, void, void> {
-    const kept = clampSetup(asked, this.engine);
+    const kept = clampSetup(yield* this.ready(asked), this.engine);
     // An engine without a charger is back to its own where the slider says none.
     const setup = kept.boost === 0 && !this.boosted ? { ...kept, boost: null } : kept;
     this.setup = setup;
@@ -190,6 +279,22 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     if (typeof setup.spark !== 'number') this.put(this.asFound(setup, point, sparks), false);
   }
 
+  /** The performance model's points, once: the factory setup and the one asked for get the valves the engine has at their revs. */
+  private *ready(asked: CylinderSetup): Generator<void, CylinderSetup, void> {
+    if (this.phases) return asked;
+    const { factory } = this;
+    this.points = evaluate(this.design).points;
+    yield;
+    this.phases = this.points;
+    if (this.design.camSwitch !== 'none') {
+      this.phases = evaluate({ ...this.design, camSwitch: 'none' }).points;
+      yield;
+    }
+    this.factory = this.moved(factory, factory);
+    this.setup = this.moved(this.setup, factory);
+    return this.moved(asked, factory);
+  }
+
   /** Two setups side by side, for a demonstration: `setup` on show and `against` as the cycle before. Both come at once. */
   *compare(asked: CylinderSetup, against: CylinderSetup | null): Generator<void, void, void> {
     const before = against ? yield* this.settled(against) : null;
@@ -204,19 +309,18 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** When the intake valves of `wide` have to shut to take no more air than `narrow` does behind its throttle. */
   *sameAir(wide: CylinderSetup, narrow: CylinderSetup): Generator<void, CrankDegrees, void> {
     const { cycle } = yield* this.settled(narrow);
-    const setup = clampSetup(wide, this.engine);
+    const setup = clampSetup(yield* this.ready(wide), this.engine);
     // With the throttled charge's spark: it decides how warm the gas left over is, and so how much air has room.
     const point = { ...(yield* this.point(setup)), spark: cycle.record.operating.spark };
     return yield* earlyClosingSearch(this.cylinder(setup), point, cycle.record.sums.air);
   }
 
-  /** The work on show over the factory's, or null while that is not known. */
   share(cycle: CylinderCycle | null): number | null {
-    return cycle && this.factoryWork ? cycle.record.sums.netWork / this.factoryWork : null;
+    return shareOf(cycle, this.opened);
   }
 
   private *settled(asked: CylinderSetup): Generator<void, { cycle: CylinderCycle; sparks: Sparks }, void> {
-    const setup = clampSetup(asked, this.engine);
+    const setup = clampSetup(yield* this.ready(asked), this.engine);
     const point = yield* this.point(setup);
     const sparks = this.known(setup) ?? (yield* this.search(setup, point, this.spark));
     const cycle = typeof setup.spark === 'number' ? this.cycle(setup, point, setup.spark) : this.asFound(setup, point, sparks);
@@ -241,11 +345,12 @@ export class CylinderRun implements PageRun<CylinderSetup> {
 
   /** The engine's own cylinder with what the visitor changed: the sliders round, so an untouched value stays the engine's. */
   private cylinder(setup: CylinderSetup): Cylinder {
-    const { own, factory } = this;
-    const same = (['exhaustOpens', 'exhaustCloses', 'intakeOpens', 'intakeCloses', 'exhaustLift', 'intakeLift'] as const).every((key) => setup[key] === factory[key]);
+    const { factory } = this;
+    const { cylinder: own, valves } = this.gearAt(setup);
+    const same = VALVES.every((key) => setup[key] === valves[key]);
     if (same && setup.compression === factory.compression) return own;
-    const turn = (key: 'exhaustOpens' | 'exhaustCloses' | 'intakeOpens' | 'intakeCloses', is: CrankDegrees): CrankDegrees => (setup[key] === factory[key] ? is : setup[key]);
-    const lift = (key: 'exhaustLift' | 'intakeLift', is: Cylinder['bore']): Cylinder['bore'] => (setup[key] === factory[key] ? is : mmToM(setup[key]));
+    const turn = (key: 'exhaustOpens' | 'exhaustCloses' | 'intakeOpens' | 'intakeCloses', is: CrankDegrees): CrankDegrees => (setup[key] === valves[key] ? is : setup[key]);
+    const lift = (key: 'exhaustLift' | 'intakeLift', is: Cylinder['bore']): Cylinder['bore'] => (setup[key] === valves[key] ? is : mmToM(setup[key]));
     return {
       ...own,
       compression: setup.compression === factory.compression ? own.compression : setup.compression,
@@ -254,29 +359,37 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     };
   }
 
-  /** The exhaust stands a little over the outside; a turbine holds it at what it presses in, and so does one the visitor adds. */
-  private operating(setup: CylinderSetup, intakePressure: Pascals, boost: BarGauge): Operating {
-    const { rpm, lambda, fuel, throttle } = setup;
+  /**
+   * The exhaust stands a little over the outside. The engine's own turbine holds it where the performance model has it, and
+   * follows the pressure it is asked to give; one the visitor adds holds it at what it presses in.
+   */
+  private operating(setup: CylinderSetup, intakePressure: Pascals, open: Omit<Manifold, 'inlet'>): Operating {
+    const { rpm, lambda, fuel, throttle, direct, prechamber } = setup;
+    const boost = setup.boost ?? open.boost;
+    const pressed = (OUTSIDE + boost) / (OUTSIDE + open.boost);
     const turbine = this.turbocharged || (!this.boosted && boost > 0);
-    const exhaustPressure = (exhaustBarFor(throttle * (OUTSIDE + boost), turbine) * 1e5) as Pascals;
-    return { speed: rpm, intakePressure, intakeTemperature: chargeTemperature(fuel), exhaustPressure, lambda, spark: FIRST_SPARK, fuel: petrolOf(fuel) };
+    const held = this.turbocharged ? (OUTSIDE + open.back) * pressed : OUTSIDE + boost;
+    const exhaustPressure = (exhaustBarFor(throttle * held, turbine) * 1e5) as Pascals;
+    // The heat of a compression goes with its pressure ratio; the cooler takes the same share of it.
+    const heating = (bar: number): number => (1 + bar / OUTSIDE) ** COMPRESSOR_EXP - 1;
+    const air = open.boost > 0 ? T_ATM + ((open.air - T_ATM) * heating(boost)) / heating(open.boost) : T_ATM;
+    return { speed: rpm, intakePressure, intakeTemperature: chargeTemperature(fuel, air), exhaustPressure, lambda, spark: FIRST_SPARK, fuel: petrolOf(fuel), evaporation: direct ? evaporationOf(fuel) : undefined, prechamber };
   }
 
   /** The operating point but for its spark; the first at some revs finds the pressure in front of the valves there. */
   private *point(setup: CylinderSetup): Generator<void, Operating, void> {
     const { engine, factory, manifolds } = this;
-    if (!manifolds.has(setup.rpm)) {
-      if (!this.points) {
-        this.points = evaluate(this.design).points;
-        yield;
-      }
-      const fill = atRevs(this.points, setup.rpm, 'fillRatio');
-      const boost = Math.max(0, atRevs(this.points, setup.rpm, 'boostBar')) as BarGauge;
-      const open = this.operating({ ...factory, rpm: setup.rpm }, (1.05e5 * Math.max(0.5, fill)) as Pascals, boost);
-      const inlet = (yield* chargeSearch(this.own, open, airPerCylinder(engine, fill))).intakePressure;
-      manifolds.set(setup.rpm, { inlet, boost });
+    let open = manifolds.get(setup.rpm);
+    if (!open) {
+      const of = (key: 'fillRatio' | 'boostBar' | 'backpressureBar' | 'chargeAirK'): number => atRevs(this.points!, setup.rpm, key);
+      const fill = of('fillRatio');
+      const own = { boost: Math.max(0, of('boostBar')) as BarGauge, back: of('backpressureBar') as BarGauge, air: of('chargeAirK') as KelvinAbsolute };
+      const trial = this.operating({ ...factory, rpm: setup.rpm }, (1.05e5 * Math.max(0.5, fill)) as Pascals, own);
+      const inlet = (yield* chargeSearch(this.gearAt({ rpm: setup.rpm, throttle: factory.throttle }).cylinder, trial, airPerCylinder(engine, fill))).intakePressure;
+      open = { inlet, ...own };
+      manifolds.set(setup.rpm, open);
     }
-    return this.operating(setup, this.inletAt(setup)!, this.boostAt(setup));
+    return this.operating(setup, this.inletAt(setup)!, open);
   }
 
   private *search(setup: CylinderSetup, point: Operating, near: CrankDegrees): Generator<void, Sparks, void> {

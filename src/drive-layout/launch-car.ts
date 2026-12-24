@@ -13,6 +13,7 @@ import type { LaunchCar, LaunchLane } from './launch-bound.ts';
 /**
  * Share of the engine's power that reaches the wheels: an estimate (research §3.4), the same for all four lanes, so
  * that they differ by their axles alone. A real all-wheel drive loses a little more in its second axle.
+ * @source drivetrains/drive-efficiency
  */
 export const DRIVE_EFFICIENCY = 0.9;
 
@@ -29,6 +30,7 @@ export interface LaunchSetup {
 
 export type LaunchNumber = Exclude<keyof LaunchSetup, 'surface' | 'tyre'>;
 
+/** @source drivetrains/panel-ranges */
 export const LAUNCH_RANGES: Readonly<Record<LaunchNumber, { min: number; max: number; step: number }>> = {
   massKg: { min: 800, max: 3000, step: 10 },
   frontShare: { min: 0.3, max: 0.7, step: 0.005 },

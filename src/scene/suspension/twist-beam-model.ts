@@ -42,8 +42,8 @@ export interface TwistBeamModelOptions {
   /** Wheel: rim radius and width, tyre section width, m. The tyre is drawn at the loaded radius (the wheel centre's
    *  height), so it stands on the road without the pressed tyre of a corner. */
   wheel: { rimRadiusM: number; rimWidthM: number; tyreWidthM: number };
-  /** Whether the beam carries an anti-roll bar inside it (the axle's swayBar). */
-  bar: boolean;
+  /** Outside diameter of the anti-roll bar inside the beam, mm (the axle's swayBar); 0 where it carries none. */
+  barMm: number;
   /** A space put into every part key (corner-model.ts' partSpace), or none on a page of its own. */
   partSpace?: string;
   /** Each arm's roll axis and the roll centre (the travel scene). */
@@ -70,8 +70,8 @@ export const BEAM_SIZE = {
   ticks: 11,
   tickM: 0.014,
   tickOverM: 0.025,
-  /** The bar inside the profile: radius. */
-  barR: 0.012,
+  /** The bar inside the profile: how far under the middle of the section its axis runs. */
+  barDownM: 0.006,
   /** The arm: a tube from the bush to a stub plate this far inboard of the wheel centre. */
   armR: 0.027,
   stubInM: 0.09,
@@ -382,9 +382,10 @@ export class TwistBeamModel implements AxleModel {
     beamMesh.castShadow = true;
     this.shells.push({ mesh: beamMesh, solid: m.beam, glass: m.beamGlass });
     this.beamMeshes.push(beamMesh, tag(new THREE.Mesh(this.stripe.geometry, m.stripe), key(link.beamPart)));
-    if (options.bar) {
+    if (options.barMm > 0) {
+      const r = options.barMm / 2000;
       const ring: Array<[number, number]> = [];
-      for (let i = 0; i < 12; i++) ring.push([BEAM_SIZE.barR * Math.cos((i / 12) * 2 * Math.PI), -0.006 + BEAM_SIZE.barR * Math.sin((i / 12) * 2 * Math.PI)]);
+      for (let i = 0; i < 12; i++) ring.push([r * Math.cos((i / 12) * 2 * Math.PI), -BEAM_SIZE.barDownM + r * Math.sin((i / 12) * 2 * Math.PI)]);
       this.bar = new Sweep([{ outline: ring, y0: -half, y1: half, sections: n }], joint[0], joint[2]);
       const barMesh = tag(new THREE.Mesh(this.bar.geometry, m.bar), key('susp.twist-beam-bar'));
       this.beamMeshes.push(barMesh);
@@ -437,7 +438,7 @@ export class TwistBeamModel implements AxleModel {
       this.construction = { lines, positions, rc, sc, materials: [lineMat, rcMat, scMat] };
     } else this.construction = null;
 
-    this.parts = twistBeamParts(options.bar, key);
+    this.parts = twistBeamParts(options.barMm > 0, key);
     this.group.traverse((o) => {
       if (!this.orders.has(o)) this.orders.set(o, o.renderOrder);
     });

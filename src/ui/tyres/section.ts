@@ -19,7 +19,7 @@ import { drivingMassKg } from '../../vehicle/mass.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
-import { pickChain, tellingLane, type Control } from './chain-pick.ts';
+import { pickChain, tellingLane, typeOfChain, type Control } from './chain-pick.ts';
 import { compareWalk } from './catalogue.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { BEND, compare, type Comparison } from './compare.ts';
@@ -31,7 +31,8 @@ import { TYRE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { fitAhead, laneWidths, usualLane, widthsAlike } from './lanes.ts';
 import { bendHtml, dashHtml, resultsHtml, settingsHtml } from './markup.ts';
 import { stopHref } from './pages.ts';
-import { holdsTo, laneName, limitText, reason, verdict } from './says.ts';
+import { roomForBoth } from './room.ts';
+import { holdsTo, laneName, limitText, typeReason, verdict } from './says.ts';
 import { boundNote, SetupPanel } from './setup-panel.ts';
 import { compareHeading } from './compare-heading.ts';
 import { allowed, DEFAULT_STATE, factorySizes, queryOf, stateOf, withType, type CompareState, type Differ } from './state.ts';
@@ -40,8 +41,6 @@ import { degrees, mm, num, signed, sizeText, speedText, surfaceName } from './wo
 
 const BODY_CLASS = 'section-tyres';
 const PANEL_CLOSED = 'panel-closed';
-/** The least window for both side panels beside the bend, px, as on the drivetrains' pages. */
-const BOTH_PANELS = 1200;
 /** From this height of the window down the chart gives some of its own to the bend, px. */
 const LOW_PX = 820;
 /** The cars stand where they came to a moment before the clock stops, s. */
@@ -69,6 +68,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private chart!: FrictionView;
   /** The chart in place of the friction's where the lanes differ in anything but the type: fetched the first time. */
   private water: WaterPanel | null = null;
+  private waterCode: typeof import('./water-panel.ts') | null = null;
   private waterComing = false;
   private setup!: SetupPanel;
   private chain!: ChainStrip;
@@ -186,9 +186,9 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   layout({ width, height, small }: Viewport): PanelSizes {
-    // Both panels at once leave a narrow desktop's bend no room: the left one gives way.
+    // Both panels at once leave the bend of a narrow or a low desktop no room: the left one gives way.
     const { panels } = this.ctx;
-    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
+    if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     return { right: 380, left: 320, dash: dashHeight(height <= LOW_PX ? 168 : 212, small), rightLabel: t('Про шини') };
   }
 
@@ -396,7 +396,9 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   private writeChain(): void {
-    this.chain.show(pickChain(this.comparison, this.touched, this.lane));
+    const chain = pickChain(this.comparison, this.touched, this.lane);
+    const type = typeOfChain(this.comparison, chain);
+    this.chain.show(chain, type ? TYRE_NAMES[type] : '');
   }
 
   private writeResults(): void {
@@ -433,7 +435,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     const { comparison, state } = this;
     const says = verdict(comparison);
     this.put('ty-verdict', says);
-    this.put('ty-reason', reason(comparison));
+    this.put('ty-reason', state.differ === 'type' ? typeReason(comparison) : (this.waterCode?.reason(comparison) ?? ''));
     this.el('ty-canvas').setAttribute('aria-label', t('П’ять доріжок одного повороту згори: {car}, {road}, {at}, {speed}. {says}', {
       car: carBodyById(state.car)!.name, road: surfaceName(state.surface).toLowerCase(), at: degrees(comparison.road), speed: speedText(comparison.speed), says,
     }));
@@ -457,20 +459,20 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
 
   /** What the neighbours keep of the comparison: its car, its road and its settings, but not the other lanes. */
   private kept(): Record<string, string> {
-    const { t: _types, ...query } = queryOf(this.state);
+    const { t: _types, ...query } = queryOf(this.state, this.ctx.router.current.query);
     return Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
   }
 
-  /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
+  /** A narrow or a low desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (!roomForBoth() || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
     const { panels } = this.ctx;
     const open = !panels.isOpen('left');
     panels.setOpen('left', open);
-    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
+    if (open && !roomForBoth()) panels.setOpen('right', false);
     panels.relayout();
   }
 
@@ -500,12 +502,14 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private readonly fetchWater = (): void => {
     if (this.waterComing) return;
     this.waterComing = true;
-    const code = withDictionaries(['tyres', 'tyres-water', 'tyre-names'], () => import('./water-panel.ts'));
-    this.ctx.loading.part(code, this.fetchWater);
-    code.then(
-      ({ WaterPanel: Made }) => {
-        this.water = new Made(this.el<HTMLCanvasElement>('ty-water'), (water) => this.edit({ water }, 'water'));
+    const coming = withDictionaries(['tyres', 'tyres-water-chart', 'tyre-names'], () => import('./water-panel.ts'));
+    this.ctx.loading.part(coming, this.fetchWater);
+    coming.then(
+      (code) => {
+        this.waterCode = code;
+        this.water = new code.WaterPanel(this.el<HTMLCanvasElement>('ty-water'), (water) => this.edit({ water }, 'water'));
         this.water.resize();
+        this.writeSays();
         this.chartDirty = true;
       },
       // The shell has said so, and asks for it again (ctx.loading).
@@ -532,7 +536,7 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
     keys.use(TYRE_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
     panels.setOpen('right', !small);
-    panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
+    panels.setOpen('left', !small && roomForBoth());
     this.ctx.time.refresh();
     panels.relayout();
   }

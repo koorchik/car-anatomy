@@ -38,7 +38,7 @@ describe('the fonts', () => {
     const letters = 'АаБбВвГгҐґДдЕеЄєЖжЗзИиІіЇїЙйКкЛлМмНнОоПпРрСсТтУуФфХхЦцЧчШшЩщЬьЮюЯя’«»—–№ABCXYZabcxyz0123456789.,:;()%°×·−';
     for (const name of new Set(own.map((f) => `${f.family} ${f.weight}`))) {
       const mine = own.filter((f) => `${f.family} ${f.weight}` === name);
-      expect([...letters].filter((c) => !mine.some((f) => has(f, c.codePointAt(0)!))), name).toEqual([]);
+      expect(Array.from(letters).filter((c) => !mine.some((f) => has(f, c.codePointAt(0)!))), name).toEqual([]);
     }
   });
 

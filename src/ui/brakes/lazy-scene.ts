@@ -76,6 +76,10 @@ export class LazyScene implements BrakeScene {
     if (this.mounted) this.body!.open(query);
   }
 
+  address(): Record<string, string | null> {
+    return this.mounted ? this.body!.address() : {};
+  }
+
   leave(): void {
     this.query = null;
     if (this.mounted) this.body!.leave();
@@ -97,19 +101,23 @@ export class LazyScene implements BrakeScene {
     if (this.mounted) this.body!.laidOut?.();
   }
 
-  private fetch(): void {
+  private readonly fetch = (): void => {
     if (this.loading) return;
     this.loading = true;
-    this.load()
-      .then((body) => {
-        this.body = body;
-        // Whoever has gone to another scene meanwhile keeps that one.
-        if (!this.query) return;
-        this.start(body, this.query);
-      })
-      .catch((error: unknown) => console.error(error))
+    const code = this.load();
+    this.host.ctx.loading.part(code, this.fetch);
+    code
+      .then(
+        (body) => {
+          this.body = body;
+          // Whoever has gone to another scene meanwhile keeps that one.
+          if (this.query) this.start(body, this.query);
+        },
+        // The shell has said so, and asks for it again (ctx.loading).
+        () => undefined,
+      )
       .finally(() => (this.loading = false));
-  }
+  };
 
   private start(body: SceneBody, query: Readonly<Record<string, string>>): void {
     const first = !this.mounted;

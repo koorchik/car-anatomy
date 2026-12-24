@@ -33,7 +33,8 @@ interface AnalogSection {
 
 const TAU = 2 * Math.PI;
 
-/** The sections of a weighting (ISO 2631-1 through Rimell & Mansfield 2007, f6 = 3.35 Hz as explained above). */
+/** The sections of a weighting (ISO 2631-1 through Rimell & Mansfield 2007, f6 = 3.35 Hz as explained above).
+ *  @source suspension/comfort-weighting */
 function sections(kind: Weighting): AnalogSection[] {
   const q12 = Math.SQRT1_2;
   const w1 = TAU * 0.4;
@@ -62,7 +63,7 @@ function sections(kind: Weighting): AnalogSection[] {
 
 const SECTIONS: Record<Weighting, AnalogSection[]> = { Wk: sections('Wk'), Wd: sections('Wd') };
 
-/** Gain of the analogue weighting at `hz` (ISO 2631-1). */
+/** Gain of the analogue weighting at `hz` (ISO 2631-1). @source suspension/comfort-weighting */
 export function weightingGain(kind: Weighting, hz: number): number {
   const w = TAU * hz;
   let gain = 1;
@@ -75,7 +76,8 @@ export function weightingGain(kind: Weighting, hz: number): number {
   return gain;
 }
 
-/** A weighting as a cascade of digital biquads at a fixed sample rate. Allocates nothing per sample. */
+/** A weighting as a cascade of digital biquads at a fixed sample rate. Allocates nothing per sample.
+ *  @source suspension/comfort-weighting */
 export class WeightingFilter {
   readonly kind: Weighting;
   readonly sampleHz: number;
@@ -130,7 +132,8 @@ export class WeightingFilter {
 /** Comfort bands of ISO 2631-1 for the weighted RMS, m/s². They overlap on purpose: the standard gives ranges. */
 export type ComfortBand = 'not' | 'little' | 'fairly' | 'uncomfortable' | 'very' | 'extremely';
 
-/** Lower and upper bound of each band, m/s² (Ribeiro & Cunha 2026, table 3; Prosig puts the last at 2.5). */
+/** Lower and upper bound of each band, m/s² (Ribeiro & Cunha 2026, table 3; Prosig puts the last at 2.5).
+ *  @source suspension/comfort-bands */
 export const COMFORT_BANDS: Record<ComfortBand, readonly [number, number]> = {
   not: [0, 0.315],
   little: [0.315, 0.63],
@@ -215,7 +218,8 @@ export interface LoadStats {
   availableGrip: number;
 }
 
-/** Collects the wheel load sample by sample against the tyre's peak side force on a dry road at zero camber. */
+/** Collects the wheel load sample by sample against the tyre's peak side force on a dry road at zero camber.
+ *  @source suspension/road-grip */
 export class LoadMeter {
   readonly staticN: number;
   readonly tyre: Tyre;
@@ -363,7 +367,8 @@ export class RideMeter {
   }
 }
 
-/** Upper tail of the standard normal distribution, Q(x) = ½·erfc(x/√2) (Numerical Recipes' erfc, error < 1.2e-7). */
+/** Upper tail of the standard normal distribution, Q(x) = ½·erfc(x/√2) (Numerical Recipes' erfc, error < 1.2e-7).
+ *  @source suspension/road-grip */
 export function normalTail(x: number): number {
   const z = Math.abs(x) / Math.SQRT2;
   const t = 1 / (1 + 0.5 * z);
@@ -382,6 +387,7 @@ export function normalTail(x: number): number {
  * the Magic Formula is quadratic in the load, a1·F + a2·F² (μ falls linearly with load), up to the end of the tyre's
  * range F_m, and past it μ stays (loadChange in tyre.ts): (a1 + a2·F_m)·F. Both parts have a closed form through the
  * Gaussian's moments above a load c: E[F; F > c] = F0·Q + σ·φ, E[F²; F > c] = (F0² + σ²)·Q + σ·(F0 + c)·φ.
+ * @source suspension/road-grip
  */
 export function gaussianGrip(staticN: number, sigmaN: number, tyre: Tyre): { airShare: number; availableGrip: number } {
   const f0 = staticN;

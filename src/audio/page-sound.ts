@@ -7,9 +7,10 @@ import type { PageVoiceCommand } from './page-worklet.ts';
 import type { ListenPosition } from './synth.ts';
 import workletUrl from './page-worklet.ts?worker&url';
 
-/** The volume falls this long before the context is suspended, so that leaving a page does not click, s. */
+/** The volume falls this long before the context is suspended, so that leaving a page does not click, s. @source sound/numerics */
 const HUSH_S = 0.06;
 
+/** @source sound/numerics */
 export class PageSound {
   private ctx: AudioContext | null = null;
   private node: AudioWorkletNode | null = null;

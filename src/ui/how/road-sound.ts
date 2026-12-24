@@ -2,14 +2,13 @@
 // load (lap-trace-load.ts), which drives it as the car would, and idles while the car waits; slowed down it is silent,
 // for a sound slowed down would be another engine's. Only for a visitor who has started it, here or on a step before.
 
-import type { DriveBuild } from '../../car-designer/drive.ts';
 import type { Drive } from '../../audio/drive.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import { registerLoad } from '../../engine/load-registry.ts';
 import type { AudioHost } from '../../shell/section.ts';
 import { newLapFollow } from '../../vehicle/lap-trace-follow.ts';
 import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
-import { newRoadMoment, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
+import { newRoadMoment, type RoadCar, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
 import { roadFollow } from './road-readings.ts';
 
 registerLoad('lap-trace', LapTraceLoad);
@@ -49,7 +48,7 @@ export class RoadSound {
   }
 
   /** A frame: the run shown and its moment, or null while the car waits. */
-  frame(car: DriveBuild | null, record: RoadRecord | null, m: RoadMoment | null, realTime: boolean): void {
+  frame(car: Pick<RoadCar, 'map'> | null, record: RoadRecord | null, m: RoadMoment | null, realTime: boolean): void {
     if (!this.on) return;
     if (!this.drive) this.start();
     const drive = this.drive!;

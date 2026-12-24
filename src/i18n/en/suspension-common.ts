@@ -299,4 +299,18 @@ export const SUSPENSION_COMMON_EN: Record<string, string> = {
   // The pitch scene (pitch-scene.ts, pitch-text.ts, pitch-chart.ts).
   'Відпустити': 'Release',
   'відпущено': 'released',
+  'Механізм з кульовою гайкою': 'Recirculating-ball steering gear',
+  'Гвинт на рульовому валу крутиться в гайці, а між ними по канавках біжать кульки й повертаються трубкою назад. Гайка має зубці й повертає сектор вала сошки. Кульки замінюють тертя ковзання тертям кочення, тож механізм легкий і міцний.':
+    'A worm on the steering shaft turns inside a nut, with balls running in the grooves between them and returning through a tube. The nut has teeth and turns the sector of the pitman shaft. The balls replace sliding friction with rolling, so the gear is light to turn and strong.',
+  'Механізм черв’як-ролик': 'Worm-and-roller steering gear',
+  'Глобоїдний черв’як на рульовому валу котить ролик на валу сошки. Простий і дешевий, але тертя в ньому більше, ніж у кульовій гайці.':
+    'An hourglass worm on the steering shaft rolls a roller on the pitman shaft. Simple and cheap, but with more friction than a recirculating ball.',
+  'Сошка': 'Pitman arm',
+  'Важіль на валу рульового механізму. Механізм повертає її, і вона тягне за собою рульову тягу.': 'The arm on the steering gear’s output shaft. The gear swings it, and it pulls the steering link along.',
+  'Середня рульова тяга': 'Relay rod',
+  'Тяга між сошкою і маятниковим важелем. Важелі однакові й паралельні, тож вона ходить упоперек авто, не повертаючись, і веде внутрішні шарніри обох рульових тяг. Разом з важелями трохи зсувається вздовж авто, тому колеса повертаються не так, як від рейки.':
+    'The rod between the pitman arm and the idler arm. The arms are equal and parallel, so it moves across the car without turning and carries the inner joints of both tie rods. With the arms it also shifts a little along the car, so the wheels do not turn quite as a rack would turn them.',
+  'Маятниковий важіль': 'Idler arm',
+  'Такий самий завдовжки, як сошка, але його нічого не крутить: він лише тримає другий кінець середньої тяги й гойдається на втулці. Коли втулка зношена, у кермі з’являється люфт.':
+    'As long as the pitman arm, but nothing drives it: it only holds the other end of the relay rod and swings on a bushing. A worn bushing puts play into the steering.',
 };

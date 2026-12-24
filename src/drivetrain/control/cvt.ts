@@ -42,9 +42,12 @@ import { LINE_SHARE } from './ths.ts';
 
 const RPM = 30 / Math.PI;
 
-/** Fixed ratios of the steps mode. */
+/** Fixed ratios of the steps mode. @source gearboxes/cvt-control */
 export const CVT_STEPS = 7;
-/** Time constant of the ratio's follow, in ln i, s [estimate: it keeps the revs within tens of rpm while the car pulls]. */
+/**
+ * Time constant of the ratio's follow, in ln i, s [estimate: it keeps the revs within tens of rpm while the car pulls].
+ * @source gearboxes/cvt-control
+ */
 export const RATIO_TAU = 0.1;
 /**
  * Ratio rate in ln i per second for each unit of the engine's relative speed error, 1/s [estimate, slower than the
@@ -56,23 +59,34 @@ export const ENGINE_GAIN = 1;
  * The feed-forward comes in, over FEED_IN_S, once the engine is within FEED_BAND of its target, and goes when it falls
  * FEED_LOST short [estimates]. A weight that followed the error itself would be a gain of ten and more on it, and fed
  * the halfshafts' 5 Hz mode whenever the engine arrived at its target with much torque on.
+ * @source gearboxes/cvt-control
  */
 const FEED_BAND = 0.05;
+/** @source gearboxes/cvt-control */
 const FEED_LOST = 0.15;
+/** @source gearboxes/cvt-control */
 const FEED_IN_S = 0.4;
-/** Low-pass of the secondary pulley's speed for the ratio's target, s [estimate, well below the driveline's modes]. */
+/** Low-pass of the secondary pulley's speed for the ratio's target, s [estimate, well below the driveline's modes]. @source gearboxes/cvt-control */
 export const SECONDARY_FILTER_S = 0.5;
-/** Smallest capacity the clamp keeps, N·m [estimate: the belt never runs slack]. */
+/** Smallest capacity the clamp keeps, N·m [estimate: the belt never runs slack]. @source gearboxes/cvt-clamp */
 export const CLAMP_FLOOR_NM = 40;
-/** The lock-up clutch's fill time and the ramp of its clamp to full, s [estimates]. */
+/** The lock-up clutch's fill time and the ramp of its clamp to full, s [estimates]. @source gearboxes/cvt-control */
 export const LOCKUP_FILL_S = 0.1;
+/** @source gearboxes/cvt-control */
 export const LOCKUP_RAMP_S = 0.6;
-/** Over this first part of the pedal's travel eco goes from the shut throttle to the power the pedal stands for [estimate]. */
+/**
+ * Over this first part of the pedal's travel eco goes from the shut throttle to the power the pedal stands for [estimate].
+ * @source gearboxes/cvt-control
+ */
 const ECO_TAKE_UP = 0.1;
 /** Past the operating line's share of the peak power, eco's most load goes up from LINE_SHARE to the full one. */
 const ECO_FULL_FROM = LINE_SHARE;
-/** Steps mode: the engine shifts up at this share of the way from idle to the limiter, from a light to a floored pedal [ours]. */
+/**
+ * Steps mode: the engine shifts up at this share of the way from idle to the limiter, from a light to a floored pedal [ours].
+ * @source gearboxes/cvt-control
+ */
 const STEP_UP_LIGHT = 0.3;
+/** @source gearboxes/cvt-control */
 const STEP_UP_FULL = 0.94;
 
 export type CvtMode = 'eco' | 'sport' | 'steps';
@@ -121,6 +135,7 @@ export interface CvtSpec {
   brakeNm: number[];
 }
 
+/** @source gearboxes/cvt-control */
 export class CvtControl {
   readonly spec: CvtSpec;
   /** The driver's pedal and brake, 0…1, and the mode. */

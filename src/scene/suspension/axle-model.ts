@@ -22,17 +22,20 @@ import { merge } from '../geometry.ts';
 import { glassMaterial } from '../materials.ts';
 import type { PartInfo } from '../parts-info.ts';
 import type { ResolvedCorner } from '../../suspension/setup.ts';
-import type { AxleSpec, Vec3 } from '../../suspension/spec.ts';
+import type { AxleSpec, LayoutId, Vec3 } from '../../suspension/spec.ts';
 import { CornerModel, cornerFrame, spacedKey, type CornerFrame, type CornerModelOptions } from './corner-model.ts';
+import { roundedPath } from './bar-path.ts';
 import { Bellows, boss, latheAlong, rodBetween, slab, toScene } from './geometry.ts';
 import type { RodView } from './link-builder.ts';
-import { AXLE_PARTS } from './parts.ts';
+import { AXLE_PARTS, RELAY_PARTS } from './parts.ts';
+import { RelayLinkage, type RelayGear } from './relay-linkage.ts';
+import { LINK_ARMS_AHEAD } from '../../suspension/steering.ts';
 
 /** What an axle shows this frame. */
 export interface AxleFrame {
   /** Travel of the left and right wheels relative to the body from design, bump positive, m. */
   travel: [number, number];
-  /** Rack displacement along +y (left), m; 0 on an axle that does not steer. */
+  /** Displacement of the rack, or of a box's relay rod, along +y (left), m; 0 on an axle that does not steer. */
   rack: number;
   /** Left and right wheels turned forward since the start, rad. */
   spin: [number, number];
@@ -62,6 +65,8 @@ export interface AxleModel extends SceneModel<AxleFrame> {
   setHighlight(on: boolean): void;
   setGhost(alpha: number): void;
   setRenderBand(base: number): void;
+  /** What the left (0) or the right (1) tyre is drawn with, in either view: its own, so a page can paint one tyre (tyre-tint.ts). */
+  tyreMaterials?(side: 0 | 1): readonly THREE.MeshStandardMaterial[];
   /** Named points in the axle's frame, scene units: 'left.wheelCentre', 'right.diffOutput', 'left.rackEnd', … */
   anchors(): Record<string, THREE.Vector3>;
   dispose(): void;
@@ -73,7 +78,10 @@ export interface IndependentAxleOptions {
   corner: ResolvedCorner;
   /** The car's wheel (CornerModelOptions.wheel). */
   wheel?: CornerModelOptions['wheel'];
-  antiRollBar: boolean;
+  /** The anti-roll bar's outside diameter, mm: the car's own; 0 where the axle has none. */
+  barMm: number;
+  /** A steering box with its relay linkage instead of the rack; left out or null: a rack, on an axle that steers. */
+  relay?: RelayGear | null;
   /** How fine the corners are (CornerModelOptions.quality). */
   quality?: CornerModelOptions['quality'];
   /** A stripe along the bar that shows its twist (the roll scene); left off elsewhere, where the bar is just a part. */
@@ -88,30 +96,56 @@ const iso = (x: number, y: number, z: number): THREE.Vector3 => toScene([x, y, z
 
 /** Sizes of the drawing, m: typical. */
 const BAR = {
-  /** Bar diameter on a front and on a rear axle. */
-  diameter: { front: 0.024, rear: 0.019 },
+  /** The link's rod and its joints, radii. */
+  linkR: 0.008,
+  linkBallR: 0.017,
+  /** The eye at the bar's end over the bar's radius; round a thin bar it still holds the link's joint. */
+  eyeOfBar: 1.6,
+  eyeR: 0.0185,
   /** How far up the strut from its lower point the link's bracket sits, and how far inboard of the strut's axis. */
   strutUpM: 0.12,
   bracketInM: 0.05,
-  /**
-   * The link: hanging from a strut it reaches below the lower arm and the halfshaft, so the bar passes under them and
-   * the subframe; standing on a link it stays short, under a halfshaft. How far inboard its lower end leans.
-   */
-  linkM: { strut: 0.3, rod: 0.1 },
-  linkInM: 0.02,
-  /** Where a link sits on the spring link of a multilink, as a share of its length from the body. */
-  onRod: 0.85,
-  /** Where it sits on a wishbone, as a share of the way from the middle of its bush axis to its ball joint. */
-  onArm: 0.8,
+  /** The bar's radius the strut's link leaves room for under the subframe. */
+  strutRoomR: 0.012,
   /** The stripe along the torsion section that shows its twist: half its width, rad, and its sections. */
   stripeHalf: 0.45,
   stripeSections: 24,
-  /** The torsion section: behind the links' lower ends, and this much inboard of them. */
-  backM: 0.17,
-  inM: 0.12,
   /** Radius of the bends. */
   bendM: 0.05,
 };
+
+/**
+ * Where a bar's link stands on the corner and how the bar runs from it: `on`, the share of the way out along the link
+ * or the wishbone it stands on; the link's other end `upM` over it (below, negative) and `leanM` inboard of it; the
+ * arm runs `aheadM` ahead of that end (behind, negative) and `inM` inboard to the torsion section.
+ */
+interface BarPlace {
+  on: number;
+  upM: number;
+  leanM: number;
+  aheadM: number;
+  inM: number;
+}
+
+/** The place for each kind of axle, chosen so that the bar clears the spring, the damper, the links, the halfshaft and
+ *  the wheel over the travel and the lock (tests/suspension-bar.test.ts). */
+const BAR_PLACES = {
+  /** Hanging from a strut, the link reaches below the lower arm and the halfshaft: the bar passes under the subframe. */
+  strut: { on: 0, upM: -0.3, leanM: 0.02, aheadM: -0.17, inM: 0.12 },
+  /** On the spring link of a multilink: a short link up, outboard of the spring, the arm behind it. */
+  rod: { on: 0.85, upM: 0.12, leanM: -0.02, aheadM: -0.24, inM: 0.02 },
+  /** Under a trailing or a semi-trailing arm, whose bar runs behind the wheel's axle line. */
+  pivot: { on: 0.85, upM: -0.16, leanM: 0.05, aheadM: -0.24, inM: 0.02 },
+  /** On a lower wishbone the spring leaves room only ahead of the arm; behind it a front axle has its rack (barLayout turns it
+   *  round for a linkage ahead). */
+  frontArm: { on: 0.75, upM: 0.18, leanM: -0.02, aheadM: 0.2, inM: 0.2 },
+  rearArm: { on: 0.85, upM: 0.1, leanM: 0.02, aheadM: 0.2, inM: 0.1 },
+  /** On a pushrod axle's lower wishbone, inboard of the narrow wheel's inner side. */
+  pushrod: { on: 0.55, upM: 0.1, leanM: 0.05, aheadM: 0.2, inM: 0.1 },
+} as const satisfies Record<string, BarPlace>;
+
+/** The layouts whose bar stands under a trailing or a swinging arm. */
+const PIVOT_LAYOUTS: ReadonlySet<LayoutId> = new Set(['trailing-arm', 'semi-trailing', 'swing-axle']);
 
 const RACK = {
   housingR: 0.03,
@@ -221,23 +255,7 @@ function mirrored(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   return out;
 }
 
-/** A polyline with its inner corners rounded off by quadratic arcs of `r`. */
-function roundedPath(points: THREE.Vector3[], r: number): THREE.CurvePath<THREE.Vector3> {
-  const path = new THREE.CurvePath<THREE.Vector3>();
-  let from = points[0]!.clone();
-  for (let i = 1; i < points.length - 1; i++) {
-    const p = points[i]!;
-    const a = p.clone().addScaledVector(points[i - 1]!.clone().sub(p).normalize(), Math.min(r, p.distanceTo(points[i - 1]!) / 2));
-    const b = p.clone().addScaledVector(points[i + 1]!.clone().sub(p).normalize(), Math.min(r, p.distanceTo(points[i + 1]!) / 2));
-    path.add(new THREE.LineCurve3(from, a));
-    path.add(new THREE.QuadraticBezierCurve3(a, p.clone(), b));
-    from = b;
-  }
-  path.add(new THREE.LineCurve3(from, points[points.length - 1]!.clone()));
-  return path;
-}
-
-/** An independent axle: two mirrored corners, the subframe, towers, anti-roll bar and rack. */
+/** An independent axle: two mirrored corners, the subframe, towers, anti-roll bar and the rack or the box's linkage. */
 export class IndependentAxleModel implements AxleModel {
   readonly group = new THREE.Group();
   readonly which: 'front' | 'rear';
@@ -268,7 +286,9 @@ export class IndependentAxleModel implements AxleModel {
     inner: number;
     y: number;
     z: number;
-  } | null;
+  } | null = null;
+  /** The box and its linkage where the axle has them instead of a rack. */
+  readonly relay: RelayLinkage | null = null;
   private readonly frames: [CornerFrame, CornerFrame] = [cornerFrame(), cornerFrame()];
   private readonly frame = axleFrame();
   private view: ViewMode = 'solid';
@@ -287,7 +307,8 @@ export class IndependentAxleModel implements AxleModel {
     this.which = options.which;
     const space = options.which;
     const key = (k: string): string => spacedKey(k, space);
-    const cornerOptions: CornerModelOptions = { road: false, bodyPieces: false, rackEnd: false, partSpace: space, quality: options.quality ?? 'high', ...(options.wheel ? { wheel: options.wheel } : {}), ...(options.brake ? { brake: options.brake } : {}) };
+    const relay = options.relay ?? null;
+    const cornerOptions: CornerModelOptions = { linkArcM: relay ? LINK_ARMS_AHEAD * relay.armM : 0, road: false, bodyPieces: false, rackEnd: false, partSpace: space, quality: options.quality ?? 'high', ...(options.wheel ? { wheel: options.wheel } : {}), ...(options.brake ? { brake: options.brake } : {}) };
     this.left = new CornerModel(options.corner, null, cornerOptions);
     this.right = new CornerModel(options.corner, null, cornerOptions);
     for (const c of [this.left, this.right]) c.setOverlays({ forces: false, laser: false });
@@ -321,7 +342,7 @@ export class IndependentAxleModel implements AxleModel {
     }
     const across = [x0 + 0.03, x1 - 0.03].map((x) => slab(iso(x, -yr, zr), iso(x, yr, zr), UP, 0.6, 0.5));
     const steer = link.rods.find((r) => r.steer) ?? null;
-    if (steer) {
+    if (steer && !relay) {
       // A crossmember under the rack and a bracket up to its housing on each side.
       const [rx, , rz] = steer.body;
       const yb = steer.body[1] - RACK.endM - 0.08;
@@ -354,10 +375,16 @@ export class IndependentAxleModel implements AxleModel {
     this.towers.add(towers);
 
     // ---- Anti-roll bar ----
-    if (options.antiRollBar) this.buildBar(this.barLayout(options.corner), options.which, key, options.barStripe ?? false);
+    if (options.barMm > 0) this.buildBar(this.barLayout(options.corner, options.barMm / 2000), options.barMm / 2000, key, options.barStripe ?? false);
 
-    // ---- Rack ----
-    if (steer) {
+    // ---- Rack, or the box and its linkage ----
+    if (steer && relay) {
+      const looks = { steel: m.link, arm: m.joint, housing: m.housing, mount: m.subframe };
+      const joint = toScene(steer.body);
+      this.relay = new RelayLinkage(relay, joint, iso(joint.z > 0 ? x1 - 0.03 : x0 + 0.03, yr, zr), looks, key);
+      this.shells.push({ mesh: this.relay.box, solid: m.housing, glass: m.housingGlass }, { mesh: this.relay.mounts, solid: m.subframe, glass: m.subframeGlass });
+      this.group.add(this.relay.group);
+    } else if (steer) {
       const inner = toScene(steer.body);
       const housingEnd = inner.x - RACK.endM * 10;
       const housingGeo = merge([
@@ -391,19 +418,20 @@ export class IndependentAxleModel implements AxleModel {
       const tie = (c: CornerModel): RodView | null => c.linkSet.rods.find((rod) => rod.tie) ?? null;
       const ties: [RodView | null, RodView | null] = [tie(this.left), tie(this.right)];
       this.rack = { group, housing, bar, boots, bootMeshes, ties, housingEnd, inner: inner.x, y: inner.y, z: inner.z };
-    } else {
-      this.rack = null;
     }
     this.group.add(this.subframe, this.towers, this.barGroup);
 
     // ---- Cards: the corners', then the axle's own (the whole rack over a corner's rack end) ----
     this.parts = { ...this.left.parts, ...Object.fromEntries(Object.entries(AXLE_PARTS).map(([k, info]) => [key(k), info])) };
-    if (!options.antiRollBar) {
+    if (options.barMm <= 0) {
       delete this.parts[key('susp.anti-roll-bar')];
       delete this.parts[key('susp.bar-link')];
     }
     // An axle that does not steer has no rack, and no card for one.
     if (!this.rack) delete this.parts[key('susp.rack')];
+    if (relay && this.relay) {
+      for (const k of [relay.gear === 'worm-roller' ? 'susp.box-worm' : 'susp.box-ball', 'susp.pitman-arm', 'susp.idler-arm', 'susp.relay-rod']) this.parts[key(k)] = RELAY_PARTS[k]!;
+    }
 
     this.group.traverse((o) => {
       if (this.orders.has(o)) return;
@@ -417,49 +445,58 @@ export class IndependentAxleModel implements AxleModel {
   }
 
   /**
-   * Where the bar's link sits on the left corner and where the bar runs: on a strut, a bracket up the strut tube
-   * (the carrier, on a split knuckle), the link hanging down from it; on links, the outer end of the spring link (a
-   * multilink's lower rear link), the link standing up from it. The torsion section runs behind the links' ends.
+   * Where the bar's link sits on the left corner and where the bar runs (BAR_PLACES): on a strut, a bracket up the strut
+   * tube (the carrier, on a split knuckle); on links, the outer end of the spring link (a multilink's lower rear link)
+   * or of the lower wishbone.
    */
-  private barLayout(resolved: ResolvedCorner): BarLayout {
+  private barLayout(resolved: ResolvedCorner, radiusM: number): BarLayout {
     const spec = resolved.axle.spec;
     const link = spec.linkage;
     let top: THREE.Vector3;
     let seat: BarEnd['seat'];
-    let end: THREE.Vector3;
+    let place: BarPlace;
+    let up: number;
     if (link.strut) {
       const lower = toScene(link.strut.lower);
       const dir = toScene(link.strut.top).sub(lower).normalize();
       top = lower.addScaledVector(dir, BAR.strutUpM * 10);
       top.x -= BAR.bracketInM * 10;
       seat = { kind: 'carrier' };
-      end = top.clone().add(new THREE.Vector3(-BAR.linkInM * 10, -BAR.linkM.strut * 10, 0));
+      place = BAR_PLACES.strut;
+      // A thicker bar hangs lower, or it would touch the subframe it passes under.
+      up = place.upM - Math.max(0, radiusM - BAR.strutRoomR);
     } else {
       const onId = spec.spring.on ?? link.rods.find((r) => !r.steer)?.id;
       const rod = link.rods.findIndex((r) => r.id === onId);
       if (rod >= 0) {
+        place = PIVOT_LAYOUTS.has(spec.layout) ? BAR_PLACES.pivot : BAR_PLACES.rod;
         const r = link.rods[rod]!;
-        top = toScene(r.body).lerp(toScene(r.knuckle), BAR.onRod);
-        seat = { kind: 'rod', rod, along: BAR.onRod };
+        top = toScene(r.body).lerp(toScene(r.knuckle), place.on);
+        seat = { kind: 'rod', rod, along: place.on };
       } else {
         // On wishbones: the one the spring sits on, else the lowest, near its ball joint (a point of the arm).
         let arm = link.wishbones.findIndex((w) => w.id === onId);
         if (arm < 0) arm = link.wishbones.reduce((best, w, i) => (best < 0 || w.ball[2] < link.wishbones[best]!.ball[2] ? i : best), -1);
         if (arm < 0) throw new Error('An anti-roll bar on links needs a link or a wishbone to stand on');
+        place = spec.layout === 'pushrod' ? BAR_PLACES.pushrod : this.which === 'front' ? BAR_PLACES.frontArm : BAR_PLACES.rearArm;
         const w = link.wishbones[arm]!;
-        top = toScene(w.front).add(toScene(w.rear)).multiplyScalar(0.5).lerp(toScene(w.ball), BAR.onArm);
-        seat = { kind: 'arm', arm, along: BAR.onArm };
+        top = toScene(w.front).add(toScene(w.rear)).multiplyScalar(0.5).lerp(toScene(w.ball), place.on);
+        seat = { kind: 'arm', arm, along: place.on };
       }
-      end = top.clone().add(new THREE.Vector3(-BAR.linkInM * 10, BAR.linkM.rod * 10, 0));
+      up = place.upM;
     }
-    const bend = new THREE.Vector3(end.x - BAR.inM * 10, end.y, end.z - BAR.backM * 10);
+    const end = top.clone().add(new THREE.Vector3(-place.leanM * 10, up * 10, 0));
+    // Of an arm and its steering linkage the bar takes the free side: a linkage ahead of a front axle sends it behind.
+    const steer = link.rods.find((r) => r.steer);
+    const linkageAhead = place === BAR_PLACES.frontArm && !!steer && steer.knuckle[0] > spec.wheelCentre[0];
+    const bend = new THREE.Vector3(end.x - place.inM * 10, end.y, end.z + (linkageAhead ? -place.aheadM : place.aheadM) * 10);
     const middle = new THREE.Vector3(0, end.y, bend.z);
     return { top, end, bend, middle, seat };
   }
 
-  private buildBar(layout: BarLayout, which: 'front' | 'rear', key: (k: string) => string, stripe: boolean): void {
+  private buildBar(layout: BarLayout, radiusM: number, key: (k: string) => string, stripe: boolean): void {
     const m = this.m;
-    const r = (BAR.diameter[which] / 2) * 10;
+    const r = radiusM * 10;
     // The torsion section across the car, from bend to bend, and on each side the arm from its bend to its end.
     const middle = tag(new THREE.Mesh(rodBetween(new THREE.Vector3(-layout.bend.x, layout.bend.y, layout.bend.z), layout.bend, r, 14), m.bar), key('susp.anti-roll-bar'));
     middle.castShadow = true;
@@ -470,14 +507,14 @@ export class IndependentAxleModel implements AxleModel {
     const armGeo = merge([
       new THREE.TubeGeometry(armPath, 24, r, 12, false),
       // An eye at the end for the link.
-      new THREE.SphereGeometry(r * 1.6, 14, 10).translate(layout.end.x, layout.end.y, layout.end.z),
+      new THREE.SphereGeometry(Math.max(r * BAR.eyeOfBar, BAR.eyeR * 10), 14, 10).translate(layout.end.x, layout.end.y, layout.end.z),
     ]);
     // The arm turns about the torsion axis (scene x through the bend): its geometry is built round the bend.
     armGeo.translate(-layout.bend.x, -layout.bend.y, -layout.bend.z);
     const linkGeo = merge([
-      new THREE.CylinderGeometry(0.08, 0.08, 1, 10).translate(0, 0.5, 0),
-      new THREE.SphereGeometry(0.17, 12, 8),
-      new THREE.SphereGeometry(0.17, 12, 8).translate(0, 1, 0),
+      new THREE.CylinderGeometry(BAR.linkR * 10, BAR.linkR * 10, 1, 10).translate(0, 0.5, 0),
+      new THREE.SphereGeometry(BAR.linkBallR * 10, 12, 8),
+      new THREE.SphereGeometry(BAR.linkBallR * 10, 12, 8).translate(0, 1, 0),
     ]);
     const sides: Array<[CornerModel, THREE.Group]> = [
       [this.left, new THREE.Group()],
@@ -650,6 +687,10 @@ export class IndependentAxleModel implements AxleModel {
         r.boots[i]!.update(from, i === 0 ? X : this.v2.set(-1, 0, 0), to, dir);
       }
     }
+    if (this.relay) {
+      this.relay.update(f.rack);
+      this.relay.group.position.set(0, -e * 1.2, e * 1.5);
+    }
     for (const end of this.ends) this.poseBar(end);
     // The left side's arm is the first end; the right one's turn about x reads the same through its mirror.
     if (this.ends.length === 2) this.poseStripe(this.ends[0]!.arm.rotation.x, this.ends[1]!.arm.rotation.x);
@@ -669,6 +710,7 @@ export class IndependentAxleModel implements AxleModel {
     }
     this.subframe.visible = !mech;
     this.towers.visible = !mech;
+    if (this.relay) this.relay.mounts.visible = !mech;
     if (this.rack) {
       this.rack.housing.visible = !mech;
       for (const b of this.rack.bootMeshes) b.visible = !mech;
@@ -685,7 +727,7 @@ export class IndependentAxleModel implements AxleModel {
   /** The axle's own meshes (not the corners'). */
   private ownMeshes(): THREE.Mesh[] {
     const out: THREE.Mesh[] = [];
-    for (const g of [this.subframe, this.towers, this.barGroup, ...(this.rack ? [this.rack.group] : [])]) {
+    for (const g of [this.subframe, this.towers, this.barGroup, ...(this.rack ? [this.rack.group] : []), ...(this.relay ? [this.relay.group] : [])]) {
       g.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) out.push(o as THREE.Mesh);
       });
@@ -709,6 +751,10 @@ export class IndependentAxleModel implements AxleModel {
         this.failures.push(markDamaged(mat));
       }
     }
+  }
+
+  tyreMaterials(side: 0 | 1): readonly THREE.MeshStandardMaterial[] {
+    return (side === 0 ? this.left : this.right).tyreMaterials();
   }
 
   setHighlight(on: boolean): void {

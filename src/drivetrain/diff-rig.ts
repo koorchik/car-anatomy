@@ -37,19 +37,21 @@ export { biasRatio, limitGrade, type LimitGrade, type RigMass } from './limit-gr
 /** What a wheel stands on; the differential page offers dry, ice and air, the drivetrains' pages all of them. */
 export type WheelGround = RoadSurfaceId | 'air';
 
-/** The scene's step, s: the core tests' 1/3000 s. */
+/** The scene's step, s: the core tests' 1/3000 s. @source drivetrains/numerics */
 export const RIG_STEP = 1 / 3000;
-/** The engine's held speed, rpm, and the time the clutch takes to close, s (the core tests' launch). */
+/** The engine's held speed, rpm, and the time the clutch takes to close, s (the core tests' launch). @source drivetrains/rig-drivers */
 export const RIG_RPM = 2000;
+/** @source drivetrains/rig-drivers */
 export const CLUTCH_CLOSE_S = 1.5;
 /**
  * On a grade the front brakes hold the car while the clutch closes and the spinning wheel comes up to speed, s: that
  * spin-up passes extra torque to the other wheel for a moment, which the steady picture is not about.
+ * @source drivetrains/rig-drivers
  */
 export const HILL_HOLD_S = 3;
-/** Brake torque on each wheel while the car stands, N·m. */
+/** Brake torque on each wheel while the car stands, N·m. @source drivetrains/rig-drivers */
 const HOLD_NM = 3000;
-/** Clamping of the sleeve in first, N; a dual-clutch box's waiting sleeve too. */
+/** Clamping of the sleeve in first, N; a dual-clutch box's waiting sleeve too. @source drivetrains/rig-drivers */
 const SLEEVE_N = 600;
 const RAD = Math.PI / 30;
 

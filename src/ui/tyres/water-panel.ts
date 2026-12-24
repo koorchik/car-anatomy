@@ -1,5 +1,6 @@
 // The chart of the water (water-view.ts) with the curves it draws, which it works out anew only for other tyres: what
-// the comparison fetches the first time it sets anything but the types side by side, and shows no chart of before.
+// the comparison fetches the first time it sets anything but the types side by side, and shows no chart of before. The
+// words that say why those lanes came out so come with it (lane-reason.ts).
 
 import type { Millimetres, MetresPerS } from '../../shared/units.ts';
 import { t } from '../../i18n/t.ts';
@@ -9,6 +10,8 @@ import { laneName, limitText } from './says.ts';
 import type { CompareState } from './state.ts';
 import { floatTests, waterCurves, waterKey, type WaterCurve } from './water-chart.ts';
 import { WaterView } from './water-view.ts';
+
+export { reason } from './lane-reason.ts';
 
 export class WaterPanel {
   private readonly canvas: HTMLCanvasElement;

@@ -5,7 +5,7 @@
 // each button's hint. The slow-down ×k has its factors beside it and a clock of the simulated time, which the page sets.
 
 import { numberLocale } from '../i18n/locale.ts';
-import { t } from '../i18n/t.ts';
+import { plural, t } from '../i18n/t.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { onSegment, setSegment } from './segmented.ts';
 import type { TimeCapabilities, TimeControl, TimeMode } from './section.ts';
@@ -58,16 +58,15 @@ export function modeWords(mode: TimeMode, offered?: TimeCapabilities): string {
 /** The words of a page whose model turns gently for show until its engine is started: no mode of it is the true speed yet. */
 export const beforeStartWords = (): TimeCapabilities['words'] => ({ real: t('Після запуску двигуна швидкість буде справжня') });
 
-/** A factor of the slow-down as the control prints it: ×¼, ×½ or ×0,1. */
+/** A factor of the slow-down in words, for a visitor who does not read 0.125 as an eighth: '8 times slower'. */
 export function factorLabel(factor: number): string {
-  const fractions: Record<number, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
-  return `×${fractions[factor] ?? factor.toLocaleString(numberLocale, { maximumFractionDigits: 3 })}`;
+  const n = Math.round(1 / factor);
+  if (n === 2) return t('удвічі повільніше');
+  return plural(n, { one: t('у {n} раз повільніше', { n }), few: t('у {n} рази повільніше', { n }), many: t('у {n} разів повільніше', { n }) });
 }
 
-/** The clock beside the slow-down: '×0.1 · 0.312 s', in the page's language. */
-export function clockLabel(factor: number, seconds: number): string {
-  return `${factorLabel(factor)} · ${t('{s} с', { s: seconds.toLocaleString(numberLocale, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) })}`;
-}
+/** The clock beside the slow-down, the seconds of the model: '0.312 s', in the page's language. */
+export const clockLabel = (seconds: number): string => t('{s} с', { s: seconds.toLocaleString(numberLocale, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) });
 
 /** The slow-down's factor chooser and clock beside the mode buttons. */
 export interface TimeExtras {
@@ -108,7 +107,7 @@ export function timeButtons(offered: TimeCapabilities, mode: TimeMode): TimeButt
   return TIME_MODES.map((m) => {
     const reason = still ? STILL_REASON() : choosable(offered, m) ? undefined : (offered.unavailable?.[m] ?? lackReason());
     // With one factor the button names it; with more, the list beside it does.
-    const k = m === 'slowdown' && offered.modes.includes(m) && factors.length === 1 ? ` ${factorLabel(factors[0]!)}` : '';
+    const k = m === 'slowdown' && offered.modes.includes(m) && factors.length === 1 ? `: ${factorLabel(factors[0]!)}` : '';
     const label = { slow: t('Повільно'), readable: t('Наочно'), real: t('Реально'), slowdown: t('Уповільнення') }[m] + k;
     return { mode: m, label, pressed: !still && m === mode && reason === undefined, ...(reason === undefined ? {} : { reason }) };
   });
@@ -281,7 +280,7 @@ export class ShellTime implements TimeControl {
     this.seconds = seconds;
     const clock = this.extras.clock;
     if (!clock) return;
-    const text = seconds === null || this.mode !== 'slowdown' ? '' : clockLabel(this.factor, seconds);
+    const text = seconds === null || this.mode !== 'slowdown' ? '' : clockLabel(seconds);
     if (clock.textContent !== text) clock.textContent = text;
     clock.hidden = text === '';
   }

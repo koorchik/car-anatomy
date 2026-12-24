@@ -37,6 +37,31 @@ body.section-how .engine-name::after {
   background: linear-gradient(color-mix(in srgb, var(--petrol-deep) 82%, transparent) 45%, transparent);
 }
 
+/* The camera stands close, and the picture reaches the top right corner: how to turn it stands on a ground of its own at
+ * the bottom, under the scale and level with the tools, and where that row leaves it no room it goes. */
+body.section-how .hint {
+  top: auto;
+  bottom: 14px;
+  padding: var(--s-1) var(--s-3);
+  background: var(--tools-glass);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  line-height: 1.45;
+}
+
+@media (max-width: 1180px), (max-height: 700px) {
+  body.section-how .hint {
+    display: none;
+  }
+}
+
+/* The slow motion's factor and clock make the row of tools longer. */
+@media (max-width: 1420px) {
+  body.section-how:has(#slowdown-factor:not([hidden])) .hint {
+    display: none;
+  }
+}
+
 /* As tall as the tallest step (page.ts), its buttons at its foot: they stay in place from step to step. */
 .how-card {
   display: flex;
@@ -400,10 +425,9 @@ body.section-how .engine-name::after {
 }
 
 .how-turns {
-  flex: 1 1 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-2);
+  grid-template-columns: max-content max-content;
+  gap: var(--s-2) var(--s-3);
 }
 
 .how-turns span {
@@ -416,28 +440,101 @@ body.section-how .engine-name::after {
 
 .how-turns small {
   grid-column: 1 / -1;
-  font-size: inherit;
-}
-
-/* The engine and the wheel as they turn in the picture, where neither is in sight. */
-.how-dial {
-  width: 38px;
-  height: 38px;
-}
-
-.how-dial circle {
-  fill: none;
-  stroke: color-mix(in srgb, var(--petrol-deep) 16%, transparent);
-  stroke-width: 7;
-}
-
-.how-dial circle[data-dial] {
-  stroke: var(--ignition);
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .how-turns b {
   font-size: 40px;
   line-height: 1;
+}
+
+/* The engine and a wheel as they turn, over the ends of the shafts that lead to them (turn-dials.ts). */
+.how-dials {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: var(--z-stage);
+  pointer-events: none;
+  animation: how-dials-in 300ms ease-out;
+}
+
+.how-dials > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+@keyframes how-dials-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.how-dial {
+  margin: 0;
+  color: var(--bone);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  text-shadow: 0 0 4px var(--petrol-deep);
+}
+
+.how-dial svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.how-dial-line {
+  height: 1px;
+  background: var(--bone-dim);
+  opacity: 0.6;
+  transform-origin: 0 50%;
+}
+
+.how-dial-rim {
+  fill: color-mix(in srgb, var(--petrol-deep) 72%, transparent);
+  stroke: var(--bone-dim);
+  stroke-width: 3;
+}
+
+.how-dial-tyre {
+  fill: color-mix(in srgb, var(--petrol-deep) 72%, transparent);
+  stroke: color-mix(in srgb, var(--petrol-deep) 60%, var(--bone));
+  stroke-width: 13;
+}
+
+.how-dial-felly {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 2;
+}
+
+.how-dial-arm,
+.how-dial-spokes {
+  fill: var(--bone-dim);
+}
+
+.how-dial-knob {
+  fill: var(--ignition);
+}
+
+.how-dial-hub {
+  fill: var(--bone);
+}
+
+/* Four arcs of one mark, one over another: it fades toward its tail, as on a photograph. */
+.how-dial-mark {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ignition) 45%, transparent);
+  stroke-width: 11;
+}
+
+/* Beside the sound's button in the narrowest card there is, 336 px inside. */
+.how-turns,
+.how-clutch .how-speeds,
+.how-differential .how-speeds {
+  flex: 1 1 180px;
 }
 
 .how-hold {
@@ -526,20 +623,8 @@ body.section-how .engine-name::after {
     height: 96px;
   }
 
-  .how-dial {
-    width: 28px;
-    height: 28px;
-  }
-
   .how-turns b {
     font-size: 34px;
-  }
-
-  /* Beside the sound's button in the narrowest card there is, 336 px inside. */
-  .how-turns,
-  .how-clutch .how-speeds,
-  .how-differential .how-speeds {
-    flex: 1 1 180px;
   }
 
   .how-control .action-col {
@@ -869,7 +954,7 @@ body.section-how .engine-name::after {
 /* The whole run of the hump, faint, and bright up to the moment shown. A level line before it. */
 .how-swing {
   position: relative;
-  height: 60px;
+  height: 96px;
   border-radius: var(--r-1);
   background: var(--petrol-deep);
   overflow: hidden;
@@ -888,8 +973,19 @@ body.section-how .engine-name::after {
   vector-effect: non-scaling-stroke;
 }
 
+/* What the step speaks of: over the wheel's. */
+.how-swing [data-way='body'] {
+  stroke-width: 3;
+}
+
+.how-swing .how-rest {
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
 .how-swing [data-part='all'] {
-  opacity: 0.4;
+  opacity: 0.45;
 }
 
 .how-swing [data-part='made'] {
@@ -1031,7 +1127,7 @@ body.section-how .engine-name::after {
   }
 
   .how-swing {
-    height: 48px;
+    height: 72px;
   }
 
   .how-road .how-note,
@@ -1062,7 +1158,7 @@ body.section-how .engine-name::after {
   }
 
   .how-swing {
-    height: 36px;
+    height: 50px;
   }
 
   .how-road[data-step='brakes'] .how-note {
@@ -1074,16 +1170,138 @@ body.section-how .engine-name::after {
   }
 }
 
-/* There the words give no room to the line about locked wheels, or the button would go from under the finger. */
-@media (max-width: 860px) and (max-height: 700px) {
-  .how-card:has([data-step='brakes']) .demo-card-text {
-    flex: none;
-    height: 3em;
-  }
-}
-
 /* Under the pointer they stay the colour of what to press, as a primary button does: the card's own hover would grey them. */
 .how-card .btn[data-demo-move='next']:hover:not(:disabled),
 .how-control .action-col .btn.action-primary:hover:not(:disabled, .on) {
   background: color-mix(in srgb, var(--ignition) 85%, white);
+}
+
+/* A small phone, or one with its browser's bars: at least four lines of the step's words, and all under them in sight.
+ * The sheet takes a little more of the screen, and what is on it a little less room each. */
+@media (max-width: 860px) and (min-height: 501px) and (max-height: 700px) {
+  .how-card {
+    max-height: 56vh;
+    padding-top: var(--s-2);
+  }
+
+  .how-card .demo-card-title {
+    margin: 0;
+    font-size: 22px;
+  }
+
+  .how-card .demo-card-text,
+  .how-card:has(.how-road) .demo-card-text {
+    min-height: calc(4 * 1.3em);
+    margin-bottom: var(--s-1);
+    font-size: 14.5px;
+    line-height: 1.3;
+  }
+
+  .how-card .how-try,
+  .how-card:has(.how-road) .how-try {
+    margin-bottom: var(--s-1);
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+
+  .how-lever .btn {
+    min-height: 40px;
+  }
+
+  .how-whole .segmented button {
+    min-height: 36px;
+  }
+
+  .how-card .demo-card-foot.onward {
+    row-gap: var(--s-1);
+  }
+
+  .how-card .demo-card-foot.onward .btn {
+    padding-block: 5px;
+  }
+
+  .how-card .how-act {
+    min-height: 36px;
+  }
+
+  .how-card .how-road .segmented button {
+    min-height: 34px;
+  }
+
+  .how-others {
+    min-height: 32px;
+    margin-bottom: 0;
+  }
+
+  .how-others .chip {
+    padding-block: 4px;
+  }
+
+  .how-keys {
+    row-gap: 0;
+    font-size: 12.5px;
+  }
+
+  /* What locked wheels are said with comes and goes: its room is kept, or the button would go from under the finger. */
+  .how-card:has([data-step='brakes']) .demo-card-text {
+    flex: none;
+    height: calc(4 * 1.3em);
+  }
+
+  .how-card .how-road[data-step='brakes'] {
+    gap: 2px;
+  }
+
+  .how-road[data-step='brakes'] .how-note {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .how-card .how-road[data-step='brakes'] input[type='range'] {
+    height: 22px;
+  }
+
+  .how-road[data-step='brakes'] .how-stop {
+    min-height: 23px;
+  }
+
+  .how-road[data-step='brakes'] .how-metres b {
+    font-size: 22px;
+  }
+
+  .how-card .how-road[data-step='brakes'] .how-act {
+    min-height: 34px;
+  }
+
+  .how-card:has([data-step='brakes']) .how-others {
+    min-height: 28px;
+  }
+
+  .how-card:has([data-step='brakes']) .how-others .chip {
+    padding-block: 2px;
+  }
+
+  /* The engine's dial stands where the scale would. */
+  body:has(.how-dials:not([hidden])) .scale-bar {
+    display: none;
+  }
+}
+
+/* An upright phone: the doors stand in one line that scrolls sideways, as «Other ways» on the steps before, and leave
+ * their room to the words. */
+@media (max-width: 860px) and (min-height: 501px) {
+  .how-doors {
+    display: flex;
+    margin-inline: calc(-1 * var(--s-3));
+    padding-inline: var(--s-3);
+    overflow-x: auto;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+  }
+
+  .how-card .how-doors .btn {
+    flex: none;
+    min-height: 34px;
+    padding-inline: var(--s-3);
+  }
 }

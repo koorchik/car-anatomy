@@ -9,19 +9,20 @@ import { BarGauge, Metres, PA_PER_BAR, Seconds, type CrankRpm, type Millimetres 
 /**
  * Main journal radius. It follows the bore up to square; a shorter stroke then holds it back: a big-bore, high-revving
  * engine keeps its journals small, or their surface speed and the head in its drillings run away.
+ * @source lubrication/journal-size
  */
 export const mainJournalRadius = (bore: Millimetres, stroke: Millimetres): Metres => Metres((MAIN_JOURNAL_SHARE * Math.min(bore, JOURNAL_STROKES * stroke)) / 2000);
 
-/** Gallery pressure the rod bearings need at a crank speed. */
+/** Gallery pressure the rod bearings need at a crank speed. @source lubrication/bearing-need */
 export function pressureNeed(rpm: CrankRpm, journalRadius: Metres): BarGauge {
   const w = (rpm * 2 * Math.PI) / 60;
   return ((0.5 * OIL_DENSITY * w * w * journalRadius * journalRadius) / PA_PER_BAR + FILM_BAR) as BarGauge;
 }
 
-/** The builders' rule of thumb, 10 psi per 1000 rpm: drawn on the gauge for comparison only. */
+/** The builders' rule of thumb, 10 psi per 1000 rpm: drawn on the gauge for comparison only. @source lubrication/builders-rule */
 export const buildersRule = (rpm: CrankRpm): BarGauge => BarGauge((10 * 0.0689476 * rpm) / 1000);
 
-/** The film left in the bearings, seconds of running. */
+/** The film left in the bearings, seconds of running. @source lubrication/film-reserve */
 export class FilmReserve {
   seconds: Seconds = FILM_RESERVE_S;
 

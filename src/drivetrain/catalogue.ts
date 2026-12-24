@@ -57,8 +57,10 @@ export interface GearboxRecord {
   /** What could not be checked against a primary source, shown in the article (source language; English per page). */
   verifyNote?: string;
   sources: readonly Source[];
-  /** Field names not confirmed against a source. */
-  unverified: string[];
+  /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */
+  secondary: readonly Source[];
+  /** Paths of the figures no document gives. */
+  unverified: readonly string[];
   /**
    * The same box also built as an automated manual (SMG II on the M3 E46's Getrag): one record with two controls, the
    * driver's lever and pedal or the actuator (control/amt.ts, stage K17b).

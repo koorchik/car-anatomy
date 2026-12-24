@@ -8,6 +8,8 @@
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
+import { allSources, statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-layouts.ts';
 
 export const VECTORING_ARTICLE: LayoutArticle = {
   lead: () =>
@@ -36,12 +38,5 @@ export const VECTORING_ARTICLE: LayoutArticle = {
     () => t('Porsche 718 Cayman GT4: механічний самоблок, а в повороті гальмо притримує внутрішнє заднє колесо'),
   ],
   seeAlso: ['hang-on', 'centre-lsd', 'mr'],
-  sources: [
-    'https://www.drive.gr/sites/default/files/node-files/attachments/news/2015/03/ford_focus_rs_awd.pdf',
-    'https://prnewswire.com/news-releases/gkn-supplies-innovative-awd-system-to-ford-focus-rs-300158736.html',
-    'https://autorevue.at/autowelt/ford-focus-rs-allradantrieb-technik',
-    'https://acuranews.com/en-US/releases/acura-super-handling-all-wheel-drive',
-    'https://www.audi-technology-portal.de/en/drivetrain/quattro_en/sport-differential',
-    'https://newsroom.porsche.com/dam/jcr:9d3bf006-e826-425e-9e0f-ed340ac1dca4/Press_Kit_2020_718_Spyder_Cayman_GT4.pdf.PDF',
-  ],
+  sources: allSources(statedOf(STATED, 'vectoring')),
 };

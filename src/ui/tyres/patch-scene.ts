@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { t } from '../../i18n/t.ts';
 import { treadColour } from '../../scene/tyres/heat-colour.ts';
 import { PatchModel } from '../../scene/tyres/patch-model.ts';
-import type { Carcass } from '../../scene/suspension/tyre-model.ts';
+import { BIAS_CORD_DEG, type Carcass } from '../../scene/suspension/tyre-model.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import type { TimeCapabilities } from '../../shell/section.ts';
 import { degToRad, G, Newtons, Seconds } from '../../shared/units.ts';
@@ -17,7 +17,7 @@ import { Chart } from '../widgets/line-chart.ts';
 import { pastCurves, PatchCurves, ticks } from './patch-curves.ts';
 import { PrintView } from './patch-draw.ts';
 import { FIGURES, patchAboutHtml, patchDashHtml, patchFiguresHtml, patchSetupHtml, type FigureRow } from './patch-markup.ts';
-import { asMade, factoryPrint, FORCE_CAMBER_MAX, loadCurves, loadCurvesKey, measuredTo, readPatch, SWEPT_LOADS, type LoadCurves, type Reading } from './patch-reading.ts';
+import { asMade, factoryPrint, FORCE_CAMBER_MAX, loadCurves, loadCurvesKey, measuredTo, patchShares, readPatch, SWEPT_LOADS, type LoadCurves, type Reading } from './patch-reading.ts';
 import { DEFAULT_SETTINGS, LOAD, type WheelSettings } from './state-code.ts';
 import type { CompareState } from './state.ts';
 import type { TypeHost, TypeScene } from './type-scene.ts';
@@ -223,6 +223,10 @@ export class PatchScene implements TypeScene {
     const leaning = Math.abs(edges.inner - edges.outer) >= 1;
     host.put('typ-print-text', leaning ? t('краї {inner} і {outer} мм завдовжки', { inner: num(edges.inner), outer: num(edges.outer) }) : t('{size} мм', { size }));
 
+    const { stick, slide } = patchShares(reading);
+    host.put('typ-stick', t('{n} %', { n: num(stick) }));
+    host.put('typ-slide', t('{n} %', { n: num(slide) }));
+
     const made = readPatch(asMade(state), reading.load);
     const cells = (of: Reading): Record<FigureRow, string> => ({
       print: `${num(of.print.length)} × ${num(of.print.width)}`,
@@ -232,7 +236,7 @@ export class PatchScene implements TypeScene {
       across: kilonewtons(of.across),
       along: kilonewtons(of.along),
       moment: num(of.moment),
-      stick: num(100 * of.contact.adhesion),
+      stick: num(patchShares(of).stick),
       sag: num(of.print.sag),
       spring: num(of.spring / 1000),
     });
@@ -272,7 +276,7 @@ export class PatchScene implements TypeScene {
     setSegment(host.el('typ-carcass'), this.carcass);
     host.put('typ-carcass-note', this.carcass === 'radial'
       ? t('Нитки йдуть поперек, а протектор тримає сталевий брекер. Так зроблено майже всі сучасні шини.')
-      : t('Два шари ниток навхрест, брекера немає. Міняється лише розріз, а не сили.'));
+      : t('Два шари ниток навхрест під {n}° до напрямку кочення (оцінка), брекера немає. Міняється лише розріз, а не сили.', { n: BIAS_CORD_DEG }));
     host.el<HTMLSelectElement>('typ-car').value = state.car;
     host.el('typ-action').querySelector('.action-status')!.textContent = this.said();
   }

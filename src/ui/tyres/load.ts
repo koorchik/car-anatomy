@@ -15,7 +15,7 @@ export async function loadTyres(route: Route): Promise<Section> {
 
 /** What the route's page says before its 3D is here (SectionEntry.text). */
 export async function tyreText(route: Route): Promise<FirstText | null> {
-  if (route.page === 'catalogue') return withDictionaries(['tyres', 'tyres-patch', 'tyre-names'], () => import('./type-first-text.ts')).then((m) => m.firstText(route));
+  if (route.page === 'catalogue') return withDictionaries(['tyres', 'tyres-types', 'tyre-names'], () => import('./type-first-text.ts')).then((m) => m.firstText(route));
   if (route.page === 'attack') return withDictionaries(['tyres', 'tyres-attack', 'tyre-names'], () => import('./attack-first-text.ts')).then((m) => m.firstText(route));
   return withDictionaries(['tyres', 'tyres-article', 'tyre-names'], () => import('./first-text.ts')).then((m) => m.firstText(route));
 }

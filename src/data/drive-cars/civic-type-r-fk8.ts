@@ -18,6 +18,8 @@
 // release says the gearbox's rev-matching function aligns the revs on up- and downshifts and can be switched off.
 
 import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/drive-cars.ts';
 
 export const CIVIC_TYPE_R_FK8: DriveCar = {
   car: 'civic-type-r-fk8',
@@ -35,6 +37,5 @@ export const CIVIC_TYPE_R_FK8: DriveCar = {
     halfshaft: { diameterMm: 26, lengthM: 0.35 },
     wheelInertia: 1.2,
   },
-  sources: ['https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1'],
-  unverified: ['differential.tbr', 'differential.preloadNm', 'driveline.diffOutputs', 'dynamics.clutch', 'dynamics.halfshaft', 'dynamics.wheelInertia'],
+  ...statedOf(STATED, 'civic-type-r-fk8'),
 };

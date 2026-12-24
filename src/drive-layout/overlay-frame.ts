@@ -58,7 +58,7 @@ export interface OverlayCar {
   clutches: readonly OverlayClutch[];
 }
 
-/** A hard stop at a front wheel: 1500 kg at 1 g from 100 km/h is 400 kW, some 120 kW on each front disc (illustrative). */
+/** A hard stop at a front wheel: 1500 kg at 1 g from 100 km/h is 400 kW, some 120 kW on each front disc (illustrative). @source drivetrains/overlay-scale */
 export const BRAKE_FULL_W = 120e3;
 
 /** The overlays' car from the shared record, with the shafts and clutches its driveline has. */
@@ -123,8 +123,9 @@ export function newOverlayFrame(car: Pick<OverlayCar, 'shafts' | 'clutches'>): O
 
 export type SlipState = 'below' | 'near' | 'past' | 'locked';
 
-/** Shares of the peak slip between which a tyre counts as near its peak: the curve is flat there, within a few percent. */
+/** Shares of the peak slip between which a tyre counts as near its peak: the curve is flat there, within a few percent. @source drivetrains/overlay-scale */
 export const SLIP_NEAR = 0.8;
+/** @source drivetrains/overlay-scale */
 export const SLIP_PAST = 1.15;
 
 /** Slip as a share of the slip at the peak; 0 where no peak is known (a wheel off the ground). */
@@ -142,7 +143,7 @@ export function slipState(f: OverlayFrame, i: number): SlipState {
 
 // ---- Feeding ----
 
-/** Below this speed a wheel standing still is a car at rest, not a locked wheel, m/s. */
+/** Below this speed a wheel standing still is a car at rest, not a locked wheel, m/s. @source drivetrains/overlay-scale */
 const LOCK_MS = 0.3;
 
 /**
@@ -150,6 +151,7 @@ const LOCK_MS = 0.3;
  * brakes' power. The slip is taken over at least LOW_SPEED_MS, as the tyre model blends there, so a car that just starts
  * to roll does not read as spinning its wheels. Steer, road heights, shafts and clutches are the feeder's. Allocates
  * nothing.
+ * @source drivetrains/overlay-scale
  */
 export function wheelsFromBus(bus: WheelBus, set: MfSet, peak: PeakSlip, out: OverlayFrame): void {
   for (let i = 0; i < WHEELS; i++) {
@@ -171,7 +173,7 @@ export function wheelsFromBus(bus: WheelBus, set: MfSet, peak: PeakSlip, out: Ov
   }
 }
 
-/** Yaw moment of the wheels' forces along the car, M_z = Σ (F_x,right − F_x,left)·t/2, N·m: what a device that sends more torque to one side adds. */
+/** Yaw moment of the wheels' forces along the car, M_z = Σ (F_x,right − F_x,left)·t/2, N·m: what a device that sends more torque to one side adds. @source drivetrains/wheel-yaw */
 export const driveYawNm = (fx: ArrayLike<number>, tracksM: readonly [number, number]): number =>
   ((fx[1]! - fx[0]!) * tracksM[0]) / 2 + ((fx[3]! - fx[2]!) * tracksM[1]) / 2;
 

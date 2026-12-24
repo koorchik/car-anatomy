@@ -17,10 +17,16 @@
 // road's slope. The one from above holds at once: a wheel that nothing brakes and that has settled rolls with the road,
 // and a car that has spun round, whose accelerometer has lost its way, finds its speed again by it.
 //
+// While every wheel is driven, as on a car with four driven wheels, none of them bounds the speed from below, and in a
+// bend the accelerometer alone would lose it: a car that goes round slides nose in over its rear axle, so part of what
+// holds it in the bend points backwards along the body, −v·r, and reads as slowing down. The rear axle that does not slide
+// itself has v = r·b, with b its distance behind the centre of mass, and that much is put back. Where the rear tyres do
+// slide it is too much, and the slowest driven wheel then holds the estimate from above.
+//
 // Each wheel's speed is brought to the centre of mass by the yaw rate and the steer. No DOM; allocates nothing.
 
 import { G } from '../vehicle/constants.ts';
-import { WHEELS } from '../vehicle/wheel-bus.ts';
+import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
 import type { SensorReadings, UnitCar } from './control.ts';
 import type { Ms, S } from './units.ts';
 
@@ -96,7 +102,8 @@ export class SpeedEstimator {
     }
     // Where the two bounds disagree, a wheel that rolls faster than another is the better witness.
     most = Math.max(least, most);
-    const carried = Math.min(most, this.speed + dt * s.ax);
+    const inBend = least === 0 && most < Infinity ? -s.yawRate * s.yawRate * this.car.x[RL]! : 0;
+    const carried = Math.min(most, this.speed + dt * (s.ax + inBend));
     this.speed = Math.max(0, carried + Math.min(dt * SENSOR_ERROR, Math.max(0, least - carried))) as Ms;
     this.underWheels(s);
   }

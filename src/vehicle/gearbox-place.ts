@@ -16,6 +16,7 @@ import type { CarRecord, Vec3 } from './car.ts';
 import { carToEngine } from './mount.ts';
 import { CRANK_END_BORES, crankFrontZMm, engineToCar } from './packaging.ts';
 
+/** @source gearboxes/numerics */
 const MM_M = 0.001;
 
 /** The block's back face on the crank axis, engine-frame Z in mm: where a bellhousing bolts on. */
@@ -27,12 +28,13 @@ const engineZ = (engine: Engine, bellhousing: number, z: number): number => bloc
 /**
  * The bellhousing face and the default stubs of a box with its final drive inside: a transaxle's (transaxleFrame) or a
  * dual-clutch box's (dctFrame), whose 3D draws them at the same places.
+ * @source gearboxes/gearbox-place
  */
 export function boxFrame(spec: GearboxSpec): { bellhousing: number; stubs: [GearboxPoint, GearboxPoint] } {
   return spec.kind === 'dct' ? dctFrame(spec) : transaxleFrame(spec);
 }
 
-/** A gearbox-frame point in the car frame. */
+/** A gearbox-frame point in the car frame. @source gearboxes/gearbox-place */
 export function gearboxToCar(car: CarRecord, engine: Engine, bellhousing: number): (p: GearboxPoint) => Vec3 {
   if (!car.packaging) throw new Error(`${car.id} has no packaging yet`);
   const at = car.packaging.crankFront;
@@ -60,6 +62,7 @@ export function carToGearbox(car: CarRecord, engine: Engine, bellhousing: number
  * The left halfshaft's inner joint of a transaxle (or a dual-clutch box, its final drive inside too) in a car: the end of the differential's stub on the car's left
  * (y > 0), as the gearbox's layout places it. DriveCar.diffOutputs stores it; the right joint mirrors it in y, so the
  * right stub reaches across to there (the Civic's intermediate shaft).
+ * @source gearboxes/gearbox-place
  */
 export function transaxleDiffOutput(car: CarRecord, engine: Engine, spec: GearboxSpec): Vec3 {
   const frame = boxFrame(spec);

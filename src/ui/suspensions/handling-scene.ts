@@ -45,7 +45,7 @@ import { GM_DO_BRASIL_1, GM_DO_BRASIL_1_SHARES, UndersteerBreakdown, UNDERSTEER_
 import { axleRange } from '../../suspension-designer/constraints.ts';
 import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { designCorner } from '../../suspension-designer/page-cars.ts';
-import { handlingBaseDesign, inertiaSource, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
+import { barsStated, handlingBaseDesign, inertiaSource, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
 import type { TyreChoice } from '../../vehicle/tyre-data.ts';
 import { brakeLinkHtml, showBrakeLink } from './brake-link.ts';
 import { HANDLING_COLORS, HandlingChart, type SteerSeries } from './handling-chart.ts';
@@ -55,7 +55,7 @@ import {
 } from './handling-manoeuvres.ts';
 import { ManoeuvreChart } from './manoeuvre-chart.ts';
 import type { PageChoice } from './pages.ts';
-import { barSeat } from './roll-scene.ts';
+import { barSeat, frontRelay } from './roll-scene.ts';
 import { inertiaNote } from './roll-text.ts';
 
 /** Wall time a frame may spend running ahead, ms. */
@@ -625,13 +625,13 @@ export class HandlingScene {
     } catch {
       // No rack on this axle: the wheels are drawn straight.
     }
-    const bar = (end: AxleEnd): boolean => axleOf(design, end).barMm > 0;
+    const bar = (end: AxleEnd, at: ResolvedCorner): number => (barSeat(at) ? axleOf(design, end).barMm : 0);
     return {
       roll: {
         chassis,
         axles: [
-          { which: 'front', corner: front, antiRollBar: bar('F') && barSeat(front) },
-          { which: 'rear', corner: rear, antiRollBar: bar('R') && barSeat(rear) },
+          { which: 'front', corner: front, barMm: bar('F', front), relay: frontRelay(design, carId) },
+          { which: 'rear', corner: rear, barMm: bar('R', rear) },
         ],
         shell,
       },
@@ -695,7 +695,9 @@ export class HandlingScene {
       : '';
     const page = choice?.page;
     const who = shown.car
-      ? t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: shown.car.link.name })
+      ? barsStated(shown.car)
+        ? t('{car}: маса, розподіл ваги, колії й стабілізатори з даних авто, пружини типові.', { car: shown.car.link.name })
+        : t('{car}: маса, розподіл ваги й колії з даних авто, пружини й стабілізатори типові.', { car: shown.car.link.name })
       : page?.base.design
         ? t('Типове авто цієї сторінки з її підвіскою (оцінка): {mass} кг, {share} % ваги спереду, центр мас на {cg} м.', {
             mass: fmt(b.design.massKg, 0),

@@ -5,7 +5,7 @@
 // here on the main thread; what comes out is one upshift of each run on a common clock: the body's acceleration and the
 // engine speed, how long the clutch carried no torque, and when it held again. Main thread, scripts and tests only.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
@@ -18,7 +18,7 @@ import type { AmtPhase } from './control/amt.ts';
 import { DriveStory, defaultStory } from './drive-story.ts';
 import { LOCKED } from './solver.ts';
 
-/** The clutch carries "no torque" below this share of what it carried when the shift began. */
+/** The clutch carries "no torque" below this share of what it carried when the shift began. @source gearboxes/robot-shift */
 export const GAP_SHARE = 0.05;
 
 export interface ShiftRun {
@@ -64,7 +64,7 @@ export interface ShiftLabOptions {
 
 const RPM = 30 / Math.PI;
 
-/** One run: the car from rest to the shift compared and `afterS` past it. */
+/** One run: the car from rest to the shift compared and `afterS` past it. @source gearboxes/robot-shift */
 export function shiftRun(records: CarDriveRecords, engine: EngineSpec, control: 'amt' | 'manual', o: ShiftLabOptions = {}): ShiftRun {
   const cd = carDriveOf(records);
   const spec = vehicleLoadSpec(cd);

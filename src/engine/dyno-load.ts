@@ -61,39 +61,49 @@ export interface DynoReadings {
   gaveUp: boolean;
 }
 
+/** @source engines/dyno-size */
 const RATED_NM = [25, 50, 100, 150, 250, 400, 600, 900, 1200, 1800, 2500, 3500, 5000, 7500];
+/** @source engines/dyno-size */
 const RATED_KW = [10, 20, 40, 75, 120, 190, 300, 470, 700, 1000, 1500, 2000, 3000];
-/** The absorber is sized with this much margin over the engine, as test cells are. */
+/** The absorber is sized with this much margin over the engine, as test cells are. @source engines/dyno-size */
 const MARGIN = 1.3;
-/** Coil current on an eddy-current brake, s. Estimate. */
+/** Coil current on an eddy-current brake, s. Estimate. @source engines/dyno-control */
 const EDDY_TAU = 0.08;
-/** A water brake fills through a valve (Horiba DT: about 1 s to steady) and dumps faster. Estimates. */
+/** A water brake fills through a valve (Horiba DT: about 1 s to steady) and dumps faster. Estimates. @source engines/dyno-control */
 const WATER_TAU_UP = 0.35;
+/** @source engines/dyno-control */
 const WATER_TAU_DOWN = 0.12;
-/** Closed-loop bandwidth of the speed controller, rad/s, and its damping. */
+/** Closed-loop bandwidth of the speed controller, rad/s, and its damping. @source engines/dyno-control */
 const CONTROL_W = 6;
+/** @source engines/dyno-control */
 const CONTROL_ZETA = 0.9;
 /**
  * The cell's throttle actuator, full travel per second. It opens slowly, so a wide-open engine does not run away from
  * the absorber, and shuts in about 0.15 s as a real one does (estimate), fast enough for a blow-off valve to open.
  */
 const ACTUATOR_OPEN = 1;
+/** @source engines/dyno-control */
 const ACTUATOR_CLOSE = 7;
+/** @source engines/dyno-control */
 const SETTLE_S = 2;
 /**
  * Below the speed it is to hold, the automation brings the engine up on part throttle first, as an operator would:
  * an absorber can only brake, and a wide-open engine climbing through it would overshoot.
+ * @source engines/dyno-control
  */
 const REACH_THROTTLE = 0.35;
+/** @source engines/dyno-control */
 const REACH_BAND_RPM = 300;
 const RAMPDOWN_RPM_S = 1000;
+/** @source engines/dyno-control */
 const TRACK_RPM = 150;
 
 const RAD = Math.PI / 30;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+/** @source engines/dyno-size */
 const pick = (series: number[], wanted: number): number => series.find((v) => v >= wanted) ?? Math.ceil(wanted / 500) * 500;
 
-/** The smallest absorber of a typical range that covers the engine with margin. */
+/** The smallest absorber of a typical range that covers the engine with margin. @source engines/dyno-size */
 export function sizeAbsorber(map: EngineTorqueMap, absorber: AbsorberKind): DynoSpec {
   const ratedNm = pick(RATED_NM, MARGIN * peakTorque(map).nm);
   const ratedKw = pick(RATED_KW, MARGIN * peakPower(map).kw);
@@ -115,7 +125,7 @@ export function sizeAbsorber(map: EngineTorqueMap, absorber: AbsorberKind): Dyno
 /** Speed where rated torque meets rated power, rpm. */
 const baseRpm = (spec: DynoSpec): number => (spec.ratedKw * 1000) / spec.ratedNm / RAD;
 
-/** Most torque the absorber can hold at a speed, N·m. */
+/** Most torque the absorber can hold at a speed, N·m. @source engines/dyno-brake */
 export function absorberMax(spec: DynoSpec, rpm: number): number {
   if (rpm > spec.maxRpm || rpm <= 0) return 0;
   const power = (spec.ratedKw * 1000) / (rpm * RAD);
@@ -124,7 +134,7 @@ export function absorberMax(spec: DynoSpec, rpm: number): number {
   return Math.min(spec.ratedNm * (rpm / (0.6 * base)) ** 2, spec.ratedNm, power);
 }
 
-/** Least torque it takes even when unloaded: residual magnetism and windage, or the least water flow. */
+/** Least torque it takes even when unloaded: residual magnetism and windage, or the least water flow. @source engines/dyno-brake */
 export function absorberMin(spec: DynoSpec, rpm: number): number {
   if (rpm <= 0) return 0;
   const most = absorberMax(spec, rpm);
@@ -134,7 +144,7 @@ export function absorberMin(spec: DynoSpec, rpm: number): number {
   return Math.min(value, most);
 }
 
-/** Where a sweep starts: above idle, and where a water brake already holds full load with room to spare. */
+/** Where a sweep starts: above idle, and where a water brake already holds full load with room to spare. @source engines/dyno-sweep */
 export function sweepStartRpm(map: EngineTorqueMap, spec: DynoSpec): number {
   let start = Math.max(spec.idleRpm + 700, 0.25 * spec.limitRpm);
   if (spec.absorber === 'water') {
@@ -146,10 +156,10 @@ export function sweepStartRpm(map: EngineTorqueMap, spec: DynoSpec): number {
   return Math.round(start / 100) * 100;
 }
 
-/** Highest speed a sweep runs to. */
+/** Highest speed a sweep runs to. @source engines/dyno-sweep */
 export const sweepEndRpm = (spec: DynoSpec): number => Math.min(0.98 * spec.limitRpm, spec.maxRpm);
 
-/** Lowest and highest speed the absorber is asked to hold. */
+/** Lowest and highest speed the absorber is asked to hold. @source engines/dyno-sweep */
 export const holdRange = (spec: DynoSpec): { min: number; max: number } => ({ min: spec.idleRpm + 200, max: spec.limitRpm - 150 });
 
 /** A run in progress, for the hand-over between the audio thread and the main-thread copy. */
@@ -174,6 +184,7 @@ export interface DynoSnapshot {
   reachTime: number;
 }
 
+/** @source engines/dyno-control */
 export class DynoLoad implements CrankLoad {
   readonly spec: DynoSpec;
   private phase: DynoPhase = 'off';

@@ -82,6 +82,7 @@ export function fourStockOf(records: DrivelineRecords, cgHeightM: number, levels
   return { ...stockSetup({ def: { kind: 'open' }, cgHeightM, frontShare: car.body.frontShare }), four: fourStock(twoAxleDrive(records), levels, records.driveline.brake) };
 }
 
+/** @source drivetrains/rig-drivers */
 export class TwoAxleFlow implements FlowRig {
   readonly rig: AwdRig;
   readonly stock: DrivelineSetup;

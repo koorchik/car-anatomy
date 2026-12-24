@@ -60,9 +60,9 @@ import { axleGripN, clutchKineticNm, designClutches, designDifferential, designV
 
 const RPM = 30 / Math.PI;
 const KMH = 3.6;
-/** Below this road speed the slip is not in the engine speed: the tyre's low-speed range (runs.ts). */
+/** Below this road speed the slip is not in the engine speed: the tyre's low-speed range (runs.ts). @source gearboxes/standing-start */
 const SLIP_SPEED = 3;
-/** Share of the peak power that counts as the engine's power band [estimate]. */
+/** Share of the peak power that counts as the engine's power band [estimate]. @source gearboxes/power-band */
 export const BAND_SHARE = 0.85;
 
 export interface GearFigures {
@@ -177,7 +177,7 @@ interface GearModel {
 const mf = newMfForces();
 const peaks = new WeakMap<MfSet, Map<number, { kappa: number; fx: number }>>();
 
-/** The peak of the force along the road at this load, by golden section below κ = 0.5, cached per 10 N of load. */
+/** The peak of the force along the road at this load, by golden section below κ = 0.5, cached per 10 N of load. @source gearboxes/quasi-static-run */
 function peakSlip(set: MfSet, fz: number): { kappa: number; fx: number } {
   let cache = peaks.get(set);
   if (!cache) peaks.set(set, (cache = new Map<number, { kappa: number; fx: number }>()));
@@ -202,7 +202,7 @@ function peakSlip(set: MfSet, fz: number): { kappa: number; fx: number } {
   return peak;
 }
 
-/** Steady slip at which one tyre at load fz pulls `force`; the peak slip if it cannot. */
+/** Steady slip at which one tyre at load fz pulls `force`; the peak slip if it cannot. @source gearboxes/quasi-static-run */
 export function steadySlip(set: MfSet, force: number, fz: number): number {
   const peak = peakSlip(set, fz);
   if (force >= peak.fx) return peak.kappa;
@@ -280,6 +280,7 @@ const torqueFor = (m: Pick<Model, 'v'>, g: GearModel, force: number, omegaIn: nu
  * limit in 25 rpm steps to where the next gear would land at idle, then halved down to a hundredth of a revolution per
  * minute: a clutch that slips only around the torque peak lets the next gear pull harder there for a while, through the
  * other, stronger clutch of a dual-clutch box, and that is no reason to shift up at a thousand revolutions.
+ * @source gearboxes/best-upshift
  */
 function upshiftOmega(v: DesignVehicle, from: GearModel, to: GearModel): number {
   const map = v.map;
@@ -340,6 +341,7 @@ export function drivenGripN(v: DesignVehicle, resistN: number): number {
 /**
  * How far above the tyres' own grip a full-throttle start loads the teeth: the wheels that break loose also have to be
  * spun up, and the drive takes the clutch with a jerk [estimate].
+ * @source gearboxes/start-shock
  */
 const GRIP_SHOCK = 1.2;
 
@@ -431,7 +433,7 @@ function limiterSpeed(m: Model, g: GearModel, stiffness: number): number {
   return v;
 }
 
-/** The standing start: times to 100 km/h and over 400 m. */
+/** The standing start: times to 100 km/h and over 400 m. @source gearboxes/quasi-static-run */
 function standingStart(m: Model): { zeroTo100S: number | null; zeroTo400mS: number | null; at400mKmh: number | null } {
   const { v, gears } = m;
   const map = v.map;
@@ -589,6 +591,7 @@ function wheelForce(m: Model, g: GearModel, vel: number, slipStiffness: number):
  * Top speed on the level, its gear and whether the rev limiter sets it (runs.ts steadyTopSpeed, the slip linear in
  * the force at these small forces). Each gear tops out where its full-load force meets the road load, or at the speed
  * where the engine reaches the limit while the tyres pull only the road load, whichever is lower; the best gear wins.
+ * @source gearboxes/top-speed
  */
 function topSpeed(m: Model, stiffness: number): { v: number; gear: number; atLimiter: boolean } {
   let best = { v: 0, gear: m.gears.length, atLimiter: false };
@@ -599,7 +602,7 @@ function topSpeed(m: Model, stiffness: number): { v: number; gear: number; atLim
   return best;
 }
 
-/** The top speed one gear gives. */
+/** The top speed one gear gives. @source gearboxes/top-speed */
 function gearTopSpeed(m: Model, g: GearModel, stiffness: number): { v: number; atLimiter: boolean } {
   const rl = m.v.roadLoad;
   const limit = limiterSpeed(m, g, stiffness);
@@ -622,7 +625,10 @@ function gearTopSpeed(m: Model, g: GearModel, stiffness: number): { v: number; a
   return { v: lo, atLimiter: false };
 }
 
-/** Steepest grade first gear pulls away on: the engine's peak torque through the slipping clutch, or the grip; and which stops it. */
+/**
+ * Steepest grade first gear pulls away on: the engine's peak torque through the slipping clutch, or the grip; and which stops it.
+ * @source gearboxes/start-grade
+ */
 function startGrade(m: Model): { pct: number; limit: StartGradeLimit } {
   const v = m.v;
   const first = m.gears[0]!;
@@ -647,6 +653,7 @@ function startGrade(m: Model): { pct: number; limit: StartGradeLimit } {
   return { pct: 100 * Math.tan(lo), limit: limitAt(lo) };
 }
 
+/** @source gearboxes/power-band */
 function powerBand(m: Model): [number, number] {
   const map = m.v.map;
   const top = peakPower(map);
@@ -658,6 +665,7 @@ function powerBand(m: Model): [number, number] {
   return [lo, hi];
 }
 
+/** @source gearboxes/power-band */
 function traction(m: Model, vTop: number): TractionCurves {
   const map = m.v.map;
   const kmh: number[] = [];
@@ -692,6 +700,7 @@ function iceGrade(d: GearboxDesign, v: DesignVehicle, startPct: number): number 
 /**
  * Everything the designer shows of a resolved design; `engine` drives it with an engine of the engine designer
  * (vehicle.ts), `line` on other axles than its car's own (line.ts).
+ * @source gearboxes/start-shock
  */
 export function evaluateGearbox(d: GearboxDesign, engine?: DesignEngine, line?: DesignLine | null): GearboxPerformance {
   const m = buildModel(d, engine, line);

@@ -11,6 +11,8 @@
 
 import { DISC_DAMPER } from '../../drivetrain/elements.ts';
 import type { HybridCar } from '../../drivetrain/hybrid-car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/hybrid-cars.ts';
 
 export const TOYOTA_PRIUS_XW30: HybridCar = {
   car: 'toyota-prius-xw30',
@@ -21,9 +23,5 @@ export const TOYOTA_PRIUS_XW30: HybridCar = {
   wheelInertia: 0.8,
   battery: { nominalV: 201.6, capacityAh: 6.5, maxDischargeKw: 27, maxChargeKw: 27, socMin: 0.4, socMax: 0.8, socStart: 0.6 },
   control: { systemKw: 100, evMaxKmh: 70, engineMaxRpm: 5200 },
-  sources: [
-    'https://web.archive.org/web/20101226001731/http://pressroom.toyota.com/pr/tms/toyota/document/10_Prius_Product_Info_final.pdf',
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf',
-  ],
-  unverified: ['differential', 'damper', 'halfshaft', 'wheelInertia', 'battery.maxChargeKw', 'battery.socMin', 'battery.socMax', 'battery.socStart', 'control.engineMaxRpm'],
+  ...statedOf(STATED, 'toyota-prius-xw30'),
 };

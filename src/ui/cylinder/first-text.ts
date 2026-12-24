@@ -7,11 +7,11 @@ import { modelNoteHtml } from '../../shell/model-note.ts';
 import type { Route } from '../../shell/routes.ts';
 import { escapeHtml } from '../article.ts';
 import { cylinderArticleHtml } from './article.ts';
-import { cylinderChoice } from './choice.ts';
+import { catalogueEngine } from './catalogue-engine.ts';
 
 export const firstText = (route: Route): FirstText => ({
   title: t('Усередині циліндра'),
   // The sizes and the setup join the name once the cylinder's first cycle is worked out.
-  sub: escapeHtml(cylinderChoice(route).name),
+  sub: escapeHtml(catalogueEngine(route.path).name),
   panel: { heading: t('Про циліндр'), tabs: true, note: modelNoteHtml(), html: cylinderArticleHtml() },
 });

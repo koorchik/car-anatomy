@@ -59,6 +59,8 @@ export interface DctReverseDesc {
   /** Module and face width of the spur pair from the reverse shaft to the reverse gear. */
   module: number;
   faceWidth: number;
+  /** Profile shift of that pair's two gears, against undercut: a spur gear of fewer than 17 teeth needs some. */
+  shift?: [number, number];
   /** Side of the line from the input axis to the reverse gear's output axis the reverse shaft sits on: +1 to the right. */
   side: 1 | -1;
   cones?: 1 | 2 | 3;
@@ -140,25 +142,28 @@ export interface DctDesc {
   meshEfficiency: number;
 }
 
-/** Spacing along the shafts, mm (layout estimates for the 3D, not data), as in transaxle.ts. */
+/** Spacing along the shafts, mm (layout estimates for the 3D, not data), as in transaxle.ts. @source gearboxes/layout-spacing */
 const FRONT_WALL = 12;
+/** @source gearboxes/layout-spacing */
 const CONE = 9;
+/** @source gearboxes/layout-spacing */
 const GAP = 4;
+/** @source gearboxes/layout-spacing */
 const CROWN_CLEAR = 6;
-/** A shaft as the layout keeps gears clear of it, mm [estimate]; the 3D draws them no thicker. */
+/** A shaft as the layout keeps gears clear of it, mm [estimate]; the 3D draws them no thicker. @source gearboxes/shaft-stiffness */
 export const DCT_SHAFT_R = 13;
-/** The reverse shaft and the pinion shaft reach this far past their gears, mm [estimate]. */
+/** The reverse shaft and the pinion shaft reach this far past their gears, mm [estimate]. @source gearboxes/shaft-stiffness */
 export const SHAFT_STUB = 8;
 /** Gear tips keep this far from gears they do not mesh with, mm. */
 const TIP_CLEAR = 1;
 
-/** Shafts and clutch hubs for the dynamics [estimates]: steel shafts, the clutch carriers as rings. */
+/** Shafts and clutch hubs for the dynamics [estimates]: steel shafts, the clutch carriers as rings. @source gearboxes/steel */
 const STEEL = 7850;
 const ringInertia = (w: number, r1: number, r2: number): number => (STEEL * Math.PI * (w / 1000) * ((r2 / 1000) ** 4 - (r1 / 1000) ** 4)) / 2;
 /** A clutch's carrier with half its plates, as a steel ring 2 mm thick per face across the plates [estimate]. */
 const carrierInertia = (c: DctClutchDesc): number => ringInertia(2 * c.faces, c.rIn, c.rOut) / 2;
 
-/** Wet plates in automatic transmission fluid (WET_PACK) with a Stribeck decay for oil [estimate]. */
+/** Wet plates in automatic transmission fluid (WET_PACK) with a Stribeck decay for oil [estimate]. @source gearboxes/stribeck */
 const WET_STRIBECK = 5;
 
 const DEG = Math.PI / 180;
@@ -228,7 +233,7 @@ const friction = (c: DctClutchDesc): FrictionDef => ({
   faces: c.faces, rIn: c.rIn, rOut: c.rOut, muStatic: WET_PACK.muStatic, muKinetic: WET_PACK.muKinetic, stribeck: WET_STRIBECK, clampN: c.clampN, actuator: 'hydraulic',
 });
 
-/** Expands a dual-clutch description into the core's GearboxSpec. Throws on a description that cannot be built. */
+/** Expands a dual-clutch description into the core's GearboxSpec. Throws on a description that cannot be built. @source gearboxes/layout-spacing */
 export function dctSpec(desc: DctDesc): GearboxSpec {
   const alpha = desc.pressureAngle;
   const sign = handSign(desc);
@@ -394,15 +399,16 @@ export function dctSpec(desc: DctDesc): GearboxSpec {
   const shared = desc.speeds[r.shares - 1]!;
   const betaR = helixOf.get(r.shares)!;
   const dA = centreDistance(shared.module, shared.teeth[0], r.teeth[0], betaR, alpha, (shared.shift ?? [0, 0])[0]);
-  const dB = centreDistance(r.module, r.teeth[1], r.teeth[2], 0, alpha);
+  const [xB, xR] = r.shift ?? [0, 0];
+  const dB = centreDistance(r.module, r.teeth[1], r.teeth[2], 0, alpha, xB + xR);
   const revAxis = axisFromTwo({ x: 0, y: 0 }, dA, outAxis[r.output]!, dB, r.side, `${desc.id}: the reverse shaft`);
   axes.push({ id: REVERSE_SHAFT, ...revAxis });
   members.push({ id: REVERSE_SHAFT, axis: REVERSE_SHAFT }, { id: looseMember('R'), axis: outputMember(r.output) });
 
   const addReverse = (zAt: number) => {
     gears.push(
-      { id: REVERSE_OUT, member: REVERSE_SHAFT, teeth: r.teeth[1], module: r.module, helix: 0, pressureAngle: alpha, shift: 0, faceWidth: r.faceWidth, z: zAt },
-      { id: outputGearId('R'), member: looseMember('R'), teeth: r.teeth[2], module: r.module, helix: 0, pressureAngle: alpha, shift: 0, faceWidth: r.faceWidth, z: zAt },
+      { id: REVERSE_OUT, member: REVERSE_SHAFT, teeth: r.teeth[1], module: r.module, helix: 0, pressureAngle: alpha, shift: xB, faceWidth: r.faceWidth, z: zAt },
+      { id: outputGearId('R'), member: looseMember('R'), teeth: r.teeth[2], module: r.module, helix: 0, pressureAngle: alpha, shift: xR, faceWidth: r.faceWidth, z: zAt },
     );
     meshes.push({ a: REVERSE_OUT, b: outputGearId('R') });
     elements.push({ id: elementId('R'), kind: 'synchro', a: looseMember('R'), b: outputMember(r.output), synchro: synchroOf(r.cones), actuator: sleeveOf.get('R')!.id });
@@ -571,9 +577,12 @@ export function dctReverseRatio(desc: DctDesc): number {
   return (r.teeth[0] / shared.teeth[0]) * (r.teeth[2] / r.teeth[1]);
 }
 
-/** A clutch plate with its steel partner along the shaft, mm per friction face [estimate]; the 3D draws the packs so. */
+/**
+ * A clutch plate with its steel partner along the shaft, mm per friction face [estimate]; the 3D draws the packs so.
+ * @source gearboxes/layout-spacing
+ */
 export const DCT_FACE_MM = 2.4;
-/** The case's back wall behind the last gear or sleeve, mm [estimate]. */
+/** The case's back wall behind the last gear or sleeve, mm [estimate]. @source gearboxes/layout-spacing */
 export const DCT_WALL = 10;
 
 /** Where the parts of a dual-clutch box stand that the car needs (gearbox frame, mm: z behind the front face). */
@@ -599,6 +608,7 @@ export interface DctLayoutFrame {
  * reaches TRANSAXLE_LAYOUT.stubMm past the case to its inner joint [layout estimates]. A box whose drive leaves ahead of
  * its bevel pair (outputAhead) stands behind an engine over the front axle: its crown wheel comes in under the packs, and
  * the bellhousing starts far enough ahead of it for the flywheel, as a transaxle's does (transaxleFrame).
+ * @source gearboxes/layout-spacing
  */
 export function dctFrame(spec: GearboxSpec): DctLayoutFrame {
   if (spec.kind !== 'dct') throw new Error(`${spec.id}: not a dual-clutch box`);

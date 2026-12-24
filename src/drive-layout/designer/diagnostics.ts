@@ -44,28 +44,31 @@ export interface Finding {
   values: Readonly<Record<string, number>>;
 }
 
-/** A launch longer by this share because of the split is worth a word, and by this one a warning [our choices]. */
+/** A launch longer by this share because of the split is worth a word, and by this one a warning [our choices]. @source drivetrains/designer-verdicts */
 const SPLIT_NOTE = 0.05;
+/** @source drivetrains/designer-verdicts */
 const SPLIT_WARNING = 0.2;
-/** Capacity short of the demand at the start by this much is worth a word. */
+/** Capacity short of the demand at the start by this much is worth a word. @source drivetrains/designer-verdicts */
 const SHORT = 0.9;
-/** A preload under this leaves a lifted wheel's axle without drive, N·m [our choice: a twentieth of what moves a car]. */
+/** A preload under this leaves a lifted wheel's axle without drive, N·m [our choice: a twentieth of what moves a car]. @source drivetrains/designer-verdicts */
 const PRELOAD_HELPS = 40;
-/** A lead smaller than this is taken up by the tyres' own slip [our choice: a road tyre slips 0.5 % under light drive]. */
+/** A lead smaller than this is taken up by the tyres' own slip [our choice: a road tyre slips 0.5 % under light drive]. @source drivetrains/designer-verdicts */
 const LEAD = 0.004;
-/** Heat clutches between the axles shed for hours, W [our choice: at the leads makers publish they make half of it at the most]. */
+/** Heat clutches between the axles shed for hours, W [our choice: at the leads makers publish they make half of it at the most]. @source drivetrains/designer-verdicts */
 const HEAT_W = 500;
-/** Share of the cruise's power that the tyres may lose to the lead before it is worth a warning [our choice: a car as made loses under 1 %]. */
+/** Share of the cruise's power that the tyres may lose to the lead before it is worth a warning [our choice: a car as made loses under 1 %]. @source drivetrains/designer-verdicts */
 const SCRUB = 0.03;
 /** Clutches that hold less than this share of what tied axles would are not felt in a tight turn [our choice: VW counts parking under a
- *  low contact pressure as "no strain on clutch"]. */
+ *  low contact pressure as "no strain on clutch"]. @source drivetrains/designer-verdicts */
 const CLUTCH_WINDS = 0.25;
 /** Grades a car with one wheel on ice should climb, tan θ: a level road, a garage ramp's lip [our choices]. */
 const ICE_LEVEL = 0;
+/** @source drivetrains/designer-verdicts */
 const ICE_MILD = 0.04;
-/** The start on a hill every car is expected to make, as force over weight [the gearbox designer's 15 %]. */
+/** The start on a hill every car is expected to make, as force over weight [the gearbox designer's 15 %]. @source drivetrains/designer-verdicts */
 const PULL_G = 0.15;
 
+/** @source drivetrains/designer-verdicts */
 export function diagnoseDriveline(p: DrivelinePerformance): Finding[] {
   const { design: d, car } = p;
   const out: Finding[] = [];

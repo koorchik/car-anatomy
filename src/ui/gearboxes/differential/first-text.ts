@@ -10,6 +10,7 @@ import { limitGradeOf, type LimitGrade } from '../../../drivetrain/limit-grade.t
 import { propshaftLayout, propshaftPose } from '../../../drivetrain/propshaft-pose.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { allSources } from '../../../shared/stated.ts';
 import type { FirstText } from '../../../shell/boot-frame.ts';
 import { modelNoteHtml } from '../../../shell/model-note.ts';
 import type { Route } from '../../../shell/routes.ts';
@@ -22,7 +23,7 @@ const DEG = Math.PI / 180;
 
 export function differentialWords(): { title: string; sub: string; html: string } {
   const car = carById(DIFFERENTIAL_PAGE_CAR)!;
-  const { driveline, finalDrive, differential, sources } = driveCarById(DIFFERENTIAL_PAGE_CAR)!;
+  const { driveline, finalDrive, differential, sources, secondary } = driveCarById(DIFFERENTIAL_PAGE_CAR)!;
   const prop = propshaftLayout(driveline.propshaft!.points);
   const rig = { chassis: longitudinalSpec(car), tyre: tyreFor(car), drive: 'rwd' as const };
   const limits = Object.fromEntries(DIFF_DEVICES.map((d) => [d, limitGradeOf(rig, deviceDef(d, differential))])) as Record<DiffDevice, LimitGrade>;
@@ -37,7 +38,7 @@ export function differentialWords(): { title: string; sub: string; html: string 
       limits: { open: 100 * limits.open.grade, plate: 100 * limits.plate.grade, helical: 100 * limits.helical.grade, locked: 100 * limits.locked.grade },
       propAnglesDeg: [prop.angles[0] / DEG, prop.angles[1] / DEG],
       propSwingPct: (100 * unevenness((th) => propshaftPose(prop, th).speeds[1])) / 2,
-      sources,
+      sources: allSources({ sources, secondary: secondary ?? [] }),
     }),
   };
 }

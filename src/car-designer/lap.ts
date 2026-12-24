@@ -20,7 +20,8 @@ import { TYRES, type TyreId, type VehicleSpec } from '../vehicle/vehicle.ts';
 import type { IdealGearbox } from './build.ts';
 import { changedSizes } from './tyres.ts';
 
-/** Engine speed at which a slipping clutch holds the engine while the car moves off, as the stand-in box has it. */
+/** Engine speed at which a slipping clutch holds the engine while the car moves off, as the stand-in box has it.
+ * @source vehicle/ideal-gearbox */
 const LAUNCH_SHARE = 0.55;
 
 export interface RealGear {
@@ -30,7 +31,8 @@ export interface RealGear {
   efficiency: number;
 }
 
-/** A real gearbox as the lap drives it: the gear that pulls hardest at this speed, shifts that take no time. */
+/** A real gearbox as the lap drives it: the gear that pulls hardest at this speed, shifts that take no time.
+ * @source vehicle/ideal-gearbox */
 export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: number) => number, idleRpm: number, redlineRpm: number, tyreRadiusM: number): Powertrain {
   const launchRpm = Math.max(idleRpm * 1.5, LAUNCH_SHARE * redlineRpm);
   return {
@@ -68,7 +70,7 @@ export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: numb
 
 export type LapBox = { kind: 'donor' } | { kind: 'ideal'; ideal: IdealGearbox } | { kind: 'real'; gears: RealGear[] };
 
-/** The powertrain the build laps with (see the header). */
+/** The powertrain the build laps with (see the header). @source vehicle/ideal-gearbox */
 export function buildLapPowertrain(design: Design, published: PublishedFigures | null, vehicle: VehicleSpec, perf: Pick<Performance, 'points'>, box: LapBox): Powertrain {
   if (box.kind === 'donor') return lapPowertrain(design, published, vehicle, perf);
   const torque = lapTorqueCurve(perf.points, published);

@@ -1,6 +1,6 @@
 // Small sample-rate DSP blocks. Allocation happens only in constructors, never per sample.
 
-/** Fractional delay line, linear interpolation. */
+/** Fractional delay line, linear interpolation. @source sound/delay-line */
 export class Delay {
   private readonly buf: Float32Array;
   private readonly mask: number;
@@ -29,6 +29,7 @@ export class Delay {
   }
 }
 
+/** @source sound/one-pole */
 export class OnePoleLP {
   private y = 0;
   private a = 1;
@@ -43,6 +44,7 @@ export class OnePoleLP {
   }
 }
 
+/** @source sound/one-pole */
 export class OnePoleHP {
   private lp = new OnePoleLP();
 
@@ -55,7 +57,7 @@ export class OnePoleHP {
   }
 }
 
-/** RBJ biquad in transposed direct form II. */
+/** RBJ biquad in transposed direct form II. @source sound/biquads */
 export class Biquad {
   private b0 = 1;
   private b1 = 0;
@@ -118,6 +120,7 @@ export class Biquad {
 /**
  * One-dimensional pipe: everything entering comes out after `delay`, and bounces back with reflection `r`. An open end
  * throws the bass back harder than the top: `rLow` is added to the reflection under `lowHz`.
+ * @source sound/pipe
  */
 export class Pipe {
   private readonly line: Delay;
@@ -145,7 +148,7 @@ export class Pipe {
   }
 }
 
-/** Schroeder all-pass: every frequency keeps its level, but the energy of a click spreads over several echoes. */
+/** Schroeder all-pass: every frequency keeps its level, but the energy of a click spreads over several echoes. @source sound/all-pass */
 export class AllPass {
   private readonly buf: Float32Array;
   private readonly g: number;
@@ -165,7 +168,7 @@ export class AllPass {
   }
 }
 
-/** Fast noise source. xorshift32. */
+/** Fast noise source. xorshift32. @source sound/noise-generator */
 export class Noise {
   private s: number;
 
@@ -189,7 +192,7 @@ export class Noise {
   }
 }
 
-/** Asymmetric soft clip. Keeps small signals linear. */
+/** Asymmetric soft clip. Keeps small signals linear. @source sound/soft-clip */
 export const softClip = (x: number): number => {
   const a = Math.abs(x);
   if (a < 0.5) return x;
@@ -197,7 +200,7 @@ export const softClip = (x: number): number => {
   return s * (0.5 + 0.5 * Math.tanh((a - 0.5) / 0.5));
 };
 
-/** What went into softClip to give this, for measuring how much it bent. */
+/** What went into softClip to give this, for measuring how much it bent. @source sound/soft-clip */
 export const softUnclip = (y: number): number => {
   const a = Math.abs(y);
   if (a < 0.5) return y;

@@ -26,7 +26,6 @@ import { phoneLayout } from '../../../shell/phone.ts';
 import { parseRoute, type Route } from '../../../shell/routes.ts';
 import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
-import { demoCardCover, demoSheetCover } from '../../widgets/demo-cover.ts';
 import { shoeName } from '../../widgets/shoe.ts';
 import { compareHref, layoutCompared, layoutShown } from '../catalogue.ts';
 import { drivetrainKeys, LAYOUT_KEY_CONTEXTS } from '../keys.ts';
@@ -175,9 +174,8 @@ export class LayoutPages implements PanelHost {
   layout({ width, small }: Viewport): PanelSizes {
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    const cover = !this.scene?.demo ? {} : small ? demoSheetCover() : demoCardCover(panels.isOpen('left') ? 320 : 0, small);
-    if (this.present) this.stage?.fitBeside(this.ctx.stage, 'cover' in cover);
-    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про привід'), ...cover };
+    if (this.present) this.stage?.fitBeside(this.ctx.stage, !!this.scene?.demo);
+    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про привід') };
   }
 
   laidOut(): void {

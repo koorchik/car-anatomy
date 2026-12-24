@@ -34,7 +34,10 @@ export interface PickedPair extends PairSetting {
   hand: boolean;
 }
 
-/** Least profile shift with which the generating rack does not undercut this gear, signed (gear-geometry.ts undercut()). */
+/**
+ * Least profile shift with which the generating rack does not undercut this gear, signed (gear-geometry.ts undercut()).
+ * @source gearboxes/undercut
+ */
 export const undercutLimit = (teeth: number, helix: number, pressureAngle: number): number => undercut(teeth, 0, helix, pressureAngle).minShift;
 
 const upToThousandth = (v: number): number => Math.ceil(v * 1000 - 1e-6) / 1000;
@@ -42,6 +45,7 @@ const upToThousandth = (v: number): number => Math.ceil(v * 1000 - 1e-6) / 1000;
 /**
  * Undercut-free shift of a small gear, rounded up to a thousandth: the rack's limit at this pressure angle and helix,
  * and none for a gear that needs none. At 20° on a spur gear it is the plan's x = max(0, (17 − z)/17) to within 0.004.
+ * @source gearboxes/undercut
  */
 export const smallGearShift = (teeth: number, helix = 0, pressureAngle = 20): number => Math.max(0, upToThousandth(undercutLimit(teeth, helix, pressureAngle)));
 
@@ -56,6 +60,7 @@ export function unshiftedMinTeeth(pressureAngle: number, helix = 0): number {
  * A pair's two shifts for a shift sum, or null when no split keeps both gears clear of undercut. The smaller gear
  * gets its undercut-free shift and the mate its negative; a positive sum goes half to each gear, a negative one to the
  * larger gear. A mate that would then be undercut takes its own limit, and the smaller gear the rest.
+ * @source gearboxes/undercut
  */
 export function pairShift(teeth: [number, number], sum = 0, helix = 0, pressureAngle = 20): [number, number] | null {
   const small = teeth[0] <= teeth[1] ? 0 : 1;
@@ -91,7 +96,7 @@ export interface CylRequest {
 /** A candidate pair with the shift sum that closes the centre distance and its two shifts. */
 type Candidate = PairPick & { shiftSum: number; shift: [number, number] };
 
-/** Ratios closer than this count as the same (gear-pick.ts). */
+/** Ratios closer than this count as the same (gear-pick.ts). @source gearboxes/numerics */
 const EXACT = 1e-12;
 
 /** Nearest first; the grid step around the target, as gear-pick.ts measures it. */
@@ -182,6 +187,7 @@ export function spurSums(centreMm: number, module: number, pressureAngle: number
 }
 
 const pairCache = new Map<string, PickedPair | null>();
+/** @source gearboxes/numerics */
 const remember = <T>(cache: Map<string, T>, key: string, make: () => T): T => {
   const hit = cache.get(key);
   if (hit !== undefined || cache.has(key)) return hit as T;
@@ -191,7 +197,7 @@ const remember = <T>(cache: Map<string, T>, key: string, make: () => T): T => {
   return v;
 };
 
-/** The pair of a speed or of the constant mesh at the shared centre distance; null when none fits. */
+/** The pair of a speed or of the constant mesh at the shared centre distance; null when none fits. @source gearboxes/tooth-pick */
 export function pickCylPair(req: CylRequest): PickedPair | null {
   const key = `${req.ratio}|${req.centreMm}|${req.module}|${req.helix}|${req.pressureAngle}|${req.faceWidth}`;
   return remember(pairCache, key, () => {
@@ -220,13 +226,13 @@ export const handPair = (p: PairSetting): PickedPair => ({
 
 // ---- Reverse ----
 
-/** The layouts' shafts are steel of 0.4 times the centre distance across (layouts/layshaft.ts): their radius. */
+/** The layouts' shafts are steel of 0.4 times the centre distance across (layouts/layshaft.ts): their radius. @source gearboxes/shaft-stiffness */
 export const shaftRadius = (centreMm: number): number => 0.2 * centreMm;
 /** Tip radius of a spur or helical gear, mm. */
 const tipRadius = (teeth: number, module: number, helix: number, shift: number): number => (module * teeth) / (2 * Math.cos(helix * DEG)) + module * (1 + shift);
-/** Clearance between tips that never mesh, in modules. */
+/** Clearance between tips that never mesh, in modules. @source gearboxes/reverse-layout */
 const TIP_CLEARANCE = 0.5;
-/** The idler sits off the line between the shafts by at least this share of the centre distance [layout rule]. */
+/** The idler sits off the line between the shafts by at least this share of the centre distance [layout rule]. @source gearboxes/reverse-layout */
 const IDLER_OFFSET = 0.4;
 // The idler and a transaxle's reverse gears carry no profile shift (layouts/transaxle.ts has none for reverse), so they
 // start at the fewest teeth an unshifted gear has without undercut at the design's pressure angle.
@@ -274,6 +280,7 @@ const reverseCache = new Map<string, PickedReverse | null>();
  * must clear each other at the centre distance, which caps the ratio a single idler can reach; a transaxle then turns
  * to a compound idler (two gears on one idler shaft), as the Civic and the 911 do.
  * @param ratio the reverse's own ratio (a layshaft's overall reverse over its constant-mesh ratio), magnitude.
+ * @source gearboxes/reverse-layout
  */
 export function pickReverse(kind: 'layshaft' | 'transaxle', ratio: number, centreMm: number, module: number, faceWidth: number, pressureAngle: number): PickedReverse | null {
   const key = `${kind}|${ratio}|${centreMm}|${module}|${faceWidth}|${pressureAngle}`;
@@ -328,6 +335,7 @@ export function compoundClears(teeth: readonly number[], m: number, helix: numbe
 /**
  * A compound idler: input gear zIn drives idler gear zI1; idler gear zI2 on the same shaft drives the output gear
  * zOut; i = (zI1/zIn)·(zOut/zI2). Every gear's tips clear the shaft that passes through its plane by 2 mm.
+ * @source gearboxes/reverse-layout
  */
 function compoundReverse(ratio: number, a: number, m: number, faceWidth: number, pressureAngle: number): PickedReverse | null {
   const min = unshiftedMinTeeth(pressureAngle);
@@ -361,8 +369,9 @@ export interface PickedFinal extends FinalSetting {
   hand: boolean;
 }
 
-/** Pinion teeth the picker tries: a crown wheel's pinion has few (the 911's 9), a helical one more (the Civic's 18). */
+/** Pinion teeth the picker tries: a crown wheel's pinion has few (the 911's 9), a helical one more (the Civic's 18). @source gearboxes/final-pick */
 const PINION_RANGE = { helical: [14, 22], bevel: [9, 13] } as const;
+/** @source gearboxes/final-pick */
 const PINION_PREFERRED = { helical: 18, bevel: 9 } as const;
 
 /**
@@ -397,6 +406,7 @@ export const handFinal = (kind: 'helical' | 'bevel', f: FinalSetting): PickedFin
  * Coarsest module with which a pair of ratio u still leaves room for a pinion of MIN_TEETH at this centre distance:
  * the tooth sum 2a·cos β_lo/m must reach a little more than MIN_TEETH·(1 + max(u, 1/u)). This is the plan's "the largest gear fits
  * between the shafts": past it the big gear crowds the other shaft's pinion below the fewest teeth.
+ * @source gearboxes/module-room
  */
 export function maxModuleFor(u: number, centreMm: number, nominalHelix: number): number {
   const [lo] = helixRange(nominalHelix);
@@ -408,6 +418,7 @@ export function maxModuleFor(u: number, centreMm: number, nominalHelix: number):
 /**
  * Finest module with which the pair's big gear stays within MAX_TEETH − 1 at the smallest tooth sum the helix range
  * allows: finer still, the sum forces a gear past the most teeth the picker gives.
+ * @source gearboxes/module-room
  */
 export function minModuleFor(u: number, centreMm: number, nominalHelix: number): number {
   const [, hi] = helixRange(nominalHelix);

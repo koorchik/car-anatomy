@@ -64,41 +64,49 @@ export interface PanShape extends PanDims {
   crankHeightMm: Millimetres;
 }
 
+/** @source lubrication/pan-size */
 const isFlat = (engine: Engine): boolean => engine.banks.length === 2 && Math.abs(engine.banks[0]!.alpha - engine.banks[1]!.alpha) > 150;
 
-/** Counterweights clear the oil of a full engine by this much (estimate). */
+/** Counterweights clear the oil of a full engine by this much (estimate). @source lubrication/pan-size */
 export const FULL_CLEARANCE = 25 * SCENE_PER_MM;
-/** A full engine has this much oil over its shelves, in bores (estimate). */
+/** A full engine has this much oil over its shelves, in bores (estimate). @source lubrication/pan-size */
 export const SHELF_OIL = 0.15;
-/** Well length (longitudinal) or width (transverse, well to one side) as a share of the pan (estimate). */
+/** Well length (longitudinal) or width (transverse, well to one side) as a share of the pan (estimate). @source lubrication/pan-well */
 export const WELL_SHARE = 0.5;
+/** @source lubrication/pan-well */
 export const SIDE_WELL_SHARE = 0.6;
-/** Longest well, in bores, and deepest before it spreads over the shelves (estimates). */
+/** Longest well, in bores, and deepest before it spreads over the shelves (estimates). @source lubrication/pan-well */
 export const WELL_BORES = 2.6;
+/** @source lubrication/pan-well */
 export const WELL_DEPTH_BORES = 1.3;
 /**
  * Shallowest a well of that size may be, in bores, and the shortest it may then become, as a share of the pan
  * (estimates). A maker who fills a long engine with little oil gathers it in a compact well; spread over half the pan
  * it would run off the pickup at the first hard braking, which no production engine does on road tyres.
+ * @source lubrication/pan-well
  */
 export const WELL_SHALLOW_BORES = 1;
+/** @source lubrication/pan-well */
 export const WELL_LEAST_SHARE = 0.25;
-/** Track pan box round the pickup, as shares of the well, and how far its lid stands over the full level. */
+/** Track pan box round the pickup, as shares of the well, and how far its lid stands over the full level. @source lubrication/track-box */
 export const BOX_SHARE = { x: 0.7, z: 0.6 };
+/** @source lubrication/track-box */
 export const BOX_LID = 15 * SCENE_PER_MM;
-/** Gap between screen and floor: "the target gap is about 3/8 inch" (EngineLabs). */
+/** Gap between screen and floor: "the target gap is about 3/8 inch" (EngineLabs). @source lubrication/pickup-gap */
 export const PICKUP_GAP = 9.5 * SCENE_PER_MM;
+/** @source lubrication/pickup-size */
 export const PICKUP_BELL = SceneUnits(15 * SCENE_PER_MM);
 /**
  * Half width of a boxer's wet pan, in crankcase radii (estimate). Wider pans would sit the engine lower, but the well
  * spans the pan, so a wider one is shallower and gives the oil up sooner in a corner: 1.5 radii takes the EJ257's floor
  * from 213 to 171 mm under the crank and has it starve a litre short on street tyres. A narrow sump in a wide pan, as
  * real boxers have, is beyond the schematic pan.
+ * @source lubrication/pan-size
  */
 export const BOXER_PAN_SPREAD = 1;
-/** Top of a scavenge pickup's bell over the floor of a dry sump's pan. */
+/** Top of a scavenge pickup's bell over the floor of a dry sump's pan. @source lubrication/dry-pan */
 export const SCAVENGE_BELL = SceneUnits(0.06);
-/** A dry sump's pan floor under the full level. */
+/** A dry sump's pan floor under the full level. @source lubrication/dry-pan */
 const DRY_FLOOR = 30 * SCENE_PER_MM;
 
 export interface PanOptions {
@@ -112,6 +120,7 @@ export interface PanOptions {
 
 const DEFAULT_MOUNT: EngineMount = { axis: 'longitudinal', front: 'forward', position: 'front' };
 
+/** @source lubrication/rotary-pan */
 function wankelShape(engine: Engine, kind: SumpKind): PanShape {
   const layout = engine.spec.layout;
   if (layout.kind !== 'wankel') throw new Error('not a rotary');
@@ -137,7 +146,7 @@ function wankelShape(engine: Engine, kind: SumpKind): PanShape {
   };
 }
 
-/** The pan of this engine with this sump and oil. */
+/** The pan of this engine with this sump and oil. @source lubrication/pan-size, lubrication/pan-well, lubrication/pickup-size, lubrication/dry-pan */
 export function panShape(engine: Engine, systems: SystemsSpec, o: PanOptions = {}): PanShape {
   const kind = systems.sump;
   if (engine.spec.layout.kind === 'wankel') return wankelShape(engine, kind);
@@ -256,9 +265,9 @@ export function panDims(engine: Engine): PanDims {
   return { halfW: s.halfW, top: s.top, lip: s.lip, bottom: s.bottom, depth: s.depth, zMin: s.zMin, zMax: s.zMax, round: s.round, flat: s.flat };
 }
 
-/** A dry sump's tank holds the oil not in the engine with this much room for foam (estimate). */
+/** A dry sump's tank holds the oil not in the engine with this much room for foam (estimate). @source lubrication/oil-tank */
 export const TANK_ROOM = 1.3;
-/** Tank height over its radius. */
+/** Tank height over its radius. @source lubrication/oil-tank */
 export const TANK_ASPECT = 2.5;
 
 /** Radius and height of a dry sump's tank, scene units, from the litres it holds. */

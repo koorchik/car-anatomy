@@ -2,6 +2,7 @@
 // A pure module without the DOM, so it is tested in Node. The table follows the address scheme of the whole-car plan
 // (docs/superpowers/plans/2026-11-12-whole-car.md).
 
+import { tyrePage } from '../data/tyres.ts';
 import { LAYOUT_PAGE_OF_CAR } from '../vehicle/car-systems.ts';
 import { HOW_STEP_IDS, howReturn } from './how-steps.ts';
 
@@ -83,7 +84,7 @@ export const HOME: Home = homeFor(globalThis.location?.search ?? '');
 
 /** Words a section's own addresses use, so no id in its paths may be one of them. */
 export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
-  // #/sump/design/<code> is a design, #/sump/<engine> an engine.
+  // #/sump/design/<code> and #/cylinder/design/<code> are a design, #/sump/<engine> an engine.
   engines: ['design'],
   gearboxes: ['designer'],
   // The words of the designer and of the pair of cars, which no layout may take.
@@ -116,7 +117,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
     sections: ['suspensions', 'drivetrains', 'tyres', 'brakes'],
     meaning: 'scene of the page',
     values: {
-      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active', 'axle'],
+      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'handling', 'steering', 'springs', 'active', 'axle'],
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
       tyres: ['patch', 'rubber', 'water'],
       brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp', 'stop'],
@@ -124,7 +125,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   },
   { key: 'axle', sections: ['suspensions'], meaning: "axle a page shows of a car whose both axles are of the page's layout", values: { suspensions: ['front', 'rear'] } },
   { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains', 'tyres', 'brakes'], meaning: 'demonstration of the page' },
-  { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
+  { key: 'ls', sections: ['engines', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'metres from the start of the canonical circuit: the moment shared by links between pages' },
   { key: 'lt', sections: ['engines'], meaning: "seconds into the oil page's own lap, only within that page" },
   { key: 'k', sections: ['engines'], meaning: 'sump of the oil page' },
   { key: 't', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'car', 'brakes'], meaning: 'tyres: one type, or a comma-separated list where cars on several stand side by side' },
@@ -137,7 +138,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or the cars in the lanes of the stopping distance' },
   { key: 'g', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'road under the comparison of drives, under the tyres, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
   { key: 'x', sections: ['tyres'], meaning: 'what differs between the five cars of the comparison of tyres', values: { tyres: ['type', 'width', 'pressure', 'tread'] } },
-  { key: 'y', sections: ['tyres'], meaning: "a tyre page's settings (temperatures, speed, water, widths, profile, pressures, tread, what presses the one wheel of a type's page, laps, pace and the lap shown) as one code" },
+  { key: 'y', sections: ['tyres', 'car'], meaning: "a tyre page's settings (temperatures, speed, water, widths, profile, pressures, tread, what presses the one wheel of a type's page, laps, pace and the lap shown) as one code; on a car's drive whether its tyres warm, the weather and their cold pressures" },
   { key: 'car', sections: ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'], meaning: 'the car the visitor came from: context and the way back' },
   {
     key: 'ret',
@@ -182,6 +183,16 @@ function movedAwd(path: readonly string[], { m: _mode, demo, ...query }: Record<
 }
 
 /**
+ * The suspensions' scene «Tyre» moved to the tyres (stage T3b): `#/suspensions/<page>?s=tyre[&t=<type>]` opens the page of
+ * that type with its patch, the road tyre's without one or with one that has no page. The page's own keys are gone with
+ * the scene, and the visitor's way back stays.
+ */
+function movedTyre({ t: types = '', car, ret }: Record<string, string>): Route {
+  const type = types.split(',').find((id) => tyrePage(id)) ?? 'street';
+  return { section: 'tyres', page: 'catalogue', path: [type], query: { s: 'patch', ...(car === undefined ? {} : { car }), ...(ret === undefined ? {} : { ret }) } };
+}
+
+/**
  * Reads `location.hash`, with or without its `#`. An address nobody knows gives section 'not-found'. `home` is what the
  * empty address opens; tests pass the other one.
  */
@@ -195,6 +206,7 @@ export function parseRoute(hash: string, home: Home = HOME): Route {
   const query = parseQuery(at < 0 ? '' : text.slice(at + 1));
   if (!words.length) return { section: home.section, page: home.page, path: [], query };
   if (words[0] === 'gearboxes' && words[1] === 'awd') return movedAwd(words.slice(1), query);
+  if (words[0] === 'suspensions' && words[1] !== 'designer' && query.s === 'tyre') return movedTyre(query);
   for (const pattern of PATTERNS) {
     if (pattern.bare && words.length > pattern.prefix.length) continue;
     if (pattern.prefix.every((word, i) => words[i] === word)) return { section: pattern.section, page: pattern.page, path: words.slice(pattern.prefix.length), query };

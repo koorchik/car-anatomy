@@ -13,9 +13,10 @@ const everywhere = (surface: SurfaceId): [number, number, number, number] => {
 };
 
 /** The gas of step 7's two buttons, a share of the pedal's way: gentle, just short of what the tyres hold on snow (at
- *  0.33 they spin), and on the floor [our choice]. */
+ *  0.33 they spin), and on the floor [our choice]. @source vehicle/route-protocol */
 export const GENTLE_PEDAL = 0.32;
 export const FLOORED_PEDAL = 1;
+/** @source vehicle/route-protocol */
 export const LAUNCH_S = Seconds(5);
 
 /** Step 7: off the line in first gear with the gas where the visitor puts it; the automatic clutch lets it in. */
@@ -26,17 +27,21 @@ export const launchRun = (pedal: number, surface: SurfaceId): RoadRun => ({
   maxS: LAUNCH_S,
 });
 
-/** Step 8's hump, a smooth one right across the road, and the speed over it [our choice]. */
+/** Step 8's hump, a smooth one right across the road, and the speed over it [our choice]. @source vehicle/route-protocol */
 export const HUMP_HEIGHT = Metres(0.05);
+/** @source vehicle/route-protocol */
 export const HUMP_LENGTH = Metres(0.9);
+/** @source vehicle/route-protocol */
 export const HUMP_SPEED = KmPerH(30);
-/** Where it begins, from where the centre of mass starts: half a second and more ahead of the front wheels. */
+/** Where it begins, from where the centre of mass starts: half a second and more ahead of the front wheels.
+ * @source vehicle/route-protocol */
 export const HUMP_AT = Metres(6);
-/** The front wheels meet the hump within the first second: the rest is the car's swinging. */
+/** The front wheels meet the hump within the first second: the rest is the car's swinging. @source vehicle/route-protocol */
 export const HUMP_S = Seconds(6);
 /**
  * A damper that has lost its oil: near nothing of its force, though not nothing [our choice]. The tyres' own damping
  * stays.
+ * @source vehicle/route-protocol
  */
 export const DEAD_DAMPER_SHARE = 0.02;
 
@@ -53,11 +58,14 @@ export function humpRun(dampers: boolean): RoadRun {
   };
 }
 
-/** Step 9: the driver brakes at this speed; the run begins a little faster, about half a second of rolling before it. */
+/** Step 9: the driver brakes at this speed; the run begins a little faster, about half a second of rolling before it.
+ * @source vehicle/route-protocol */
 export const BRAKE_SPEED = KmPerH(50);
+/** @source vehicle/route-protocol */
 export const BRAKE_START = KmPerH(50.3);
 
-/** Long enough for locked wheels on ice, the longest stop there is: about 19 s. A pedal barely touched may run out of it. */
+/** Long enough for locked wheels on ice, the longest stop there is: about 19 s. A pedal barely touched may run out of it.
+ * @source vehicle/route-protocol */
 export const BRAKE_MAX_S = Seconds(30);
 
 /** From BRAKE_SPEED to a stop, out of gear, with the pedal where the visitor puts it, 0…1, and no ABS. */

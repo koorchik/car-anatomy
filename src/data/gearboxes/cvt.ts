@@ -10,7 +10,8 @@
 //   (secondary).
 //
 // Ours [estimates]: the pulleys' smallest radius, centre distance, sheave angle, the chain's friction and safety
-// factor, the ratio rate, the reduction pair's teeth, the forward clutch, the converter's size and the losses. The
+// factor, the ratio rate, the reduction pair's teeth, the size and the clamp of the forward clutch and the losses. Its three
+// drive plates and the converter's stall ratio of 2.07 are the 2015 Forester's service manual's (CVT(TR580)-3). The
 // reduction pair comes from one assumption: with pulleys that reach the same smallest and largest radii, the variator
 // spans ρ to 1/ρ, and 3.581/0.570 = ρ² gives ρ = 2.5065 and a reduction of √(3.581·0.570) = 1.4287; 40/28 = 1.4286
 // gives back 3.581 and 0.570.
@@ -20,9 +21,11 @@ import { recordText } from '../../i18n/english.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { forwardClutch } from '../../drivetrain/layouts/cvt.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/gearboxes.ts';
 
-/** Peak torque of the FB25 (Subaru: 174 lb-ft) times the converter's stall ratio: what the forward clutch holds, N·m. */
-const FORWARD_HOLD_NM = 235 * 1.81;
+/** Peak torque of the FB25 (Subaru: 174 lb-ft) times the converter's stall ratio (service manual): what the forward clutch holds, N·m. */
+const FORWARD_HOLD_NM = 235 * 2.07;
 
 const TR580_FORESTER: GearboxRecord = {
   id: 'cvt',
@@ -41,7 +44,7 @@ const TR580_FORESTER: GearboxRecord = {
       pulleyZ: 140,
       pulleyInertia: 0.035,
       reduction: { teeth: [28, 40], module: 2.5, helix: 25, faceWidth: 24, z: 240 },
-      forward: forwardClutch(FORWARD_HOLD_NM),
+      forward: forwardClutch(FORWARD_HOLD_NM, 3),
       spinLoss: { a: 3, b: 0.02 },
       meshEfficiency: 0.99,
       variatorEfficiency: 0.93,
@@ -51,16 +54,10 @@ const TR580_FORESTER: GearboxRecord = {
   verifyNote:
     'Діапазон чисел 3,581–0,570, задній хід 3,667 і головну передачу 3,70 дає специфікація Subaru of America для Forester 2014 року з двигуном 2.5 і варіатором; список EPA підтверджує їх через 26,9 об/хв на милю за годину на найвищому числі. ' +
     'Назву TR580, ланцюг замість ременя й розрахунковий момент 250 Н·м ми взяли з англійської Вікіпедії. ' +
-    'Розміри шківів, міжосьову 165 мм, кут щік 11°, тертя ланцюга 0,09 і запас притискання 1,3, швидкість зміни числа, гідротрансформатор, пакет муфти переднього ходу й втрати Subaru не публікує: це наша оцінка. ' +
+    'Розміри шківів, міжосьову 165 мм, кут щік 11°, тертя ланцюга 0,09 і запас притискання 1,3, швидкість зміни числа, розміри й притискання муфти переднього ходу та втрати Subaru не публікує: це наша оцінка. Що дисків у цій муфті три, каже сервісний посібник Forester 2015 року. ' +
     'Понижувальну пару 40/28 ми вивели з одного припущення: якщо обидва шківи мають однакові найменший і найбільший радіуси, варіатор дає від ρ до 1/ρ, і тоді 3,581/0,570 = ρ² дає пару √(3,581·0,570) = 1,4287. ' +
     'Ряд заднього ходу не намальовано: його зубців немає в джерелах.',
-  sources: [
-    'https://media.subaru.com/download.do?id=394',
-    'https://media.subaru.com/pressrelease/716/1/2014-subaru-forester-press-kit',
-    'https://www.epa.gov/sites/default/files/2016-07/14tstcar.csv',
-    'https://en.wikipedia.org/wiki/List_of_Subaru_transmissions',
-  ],
-  unverified: ['name', 'published.ratedTorqueNm', 'variator', 'reduction', 'forward', 'spinLoss', 'variatorEfficiency', 'pulleyInertia'],
+  ...statedOf(STATED, 'cvt'),
 };
 
 // The article (stage K14). Research §11: the push belt and the chain, the clamp F_s ≥ S_f·T·cos λ/(2μ·r_p), the open

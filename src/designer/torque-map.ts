@@ -15,9 +15,11 @@ import { designFromSpec } from './from-spec.ts';
  * engine whose whole motion is slowed fourfold. Calibrated so that a small single turbo reaches 90 % of its boost at
  * 1500 rpm in about 1.5 s and near its full-boost speed in under a second, as Honda R&D measured (Technical Review,
  * October 2009, "Numerical Analysis of Turbocharger Response Delay Mechanism").
+ * @source engines/spool
  */
 export const K_SPOOL = 0.3;
 
+/** @source combustion/standard-atmosphere */
 const ATM_BAR = 1.013;
 
 /** Value of an off-boost point series at a speed, linear between its points. */
@@ -36,6 +38,7 @@ const along = (points: RpmPoint[], of: (p: RpmPoint) => number, rpm: number): nu
 /**
  * @param published Figures to bring the curve to: what the catalogue article quotes. Leave null in the designer,
  *   which shows the model as it is.
+ * @source engines/willans
  */
 export function torqueMapFor(design: Design, perf: Performance = evaluate(design), published: PublishedFigures | null = null): EngineTorqueMap {
   const points = perf.points;

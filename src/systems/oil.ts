@@ -8,31 +8,37 @@ import { BarGauge, LitresPerMin, type Celsius, type CrankRpm } from '../shared/u
 import { fourStrokeLitres, turboCountOf } from './size.ts';
 import { viscosityRatio } from './viscosity.ts';
 
-/** Pump delivery per crank turn and litre: 2.65 cm3 for the EJ253, 4.7 cm3 for the turbocharged EJ205 (Saab 9-2X). */
+/** Pump delivery per crank turn and litre: 2.65 cm3 for the EJ253, 4.7 cm3 for the turbocharged EJ205 (Saab 9-2X). @source lubrication/oil-pump-size */
 export const PUMP_CM3_PER_LITRE = 2.6;
+/** @source lubrication/oil-pump-size */
 export const PUMP_CM3_PER_LITRE_HEAVY = 4.7;
-/** Pressure of a hot engine at the calibration speed: Mazda RX-8, 350 kPa at 3000 rpm and 100 C. */
+/** Pressure of a hot engine at the calibration speed: Mazda RX-8, 350 kPa at 3000 rpm and 100 C. @source lubrication/oil-calibration */
 export const CALIBRATION_BAR = BarGauge(3.5);
-/** Relief valve opening: EJ253 490 kPa, EJ205 588 kPa. */
+/** Relief valve opening: EJ253 490 kPa, EJ205 588 kPa. @source lubrication/relief-valve */
 export const RELIEF_BAR = BarGauge(5.0);
+/** @source lubrication/relief-valve */
 export const RELIEF_BAR_HEAVY = BarGauge(5.9);
 /** Where this engine's relief valve opens: a boosted engine and a diesel have a stronger spring. */
 export const reliefBarOf = (spec: EngineSpec): BarGauge => (spec.aspiration !== 'na' || spec.fuel === 'diesel' ? RELIEF_BAR_HEAVY : RELIEF_BAR);
 
-/** Piston jets start to open here and are fully open this much higher (estimate between VW 1.8T and Chrysler 3.6). */
-export const JET_OPEN_BAR = BarGauge(2.0);
+/** Piston jets start to open here, the lower end of Audi's 1.5-1.8 bar, and are fully open this much higher (estimate). @source lubrication/piston-jets */
+export const JET_OPEN_BAR = BarGauge(1.5);
+/** @source lubrication/piston-jets */
 export const JET_SPAN_BAR = 0.75;
-/** Conductance of fully open jets as a share of the bearings' (estimate). */
+/** Conductance of fully open jets as a share of the bearings' (estimate). @source lubrication/piston-jets */
 export const JET_SHARE = 0.35;
-/** How the bearings' conductance splits (estimate: the source order is mains first). */
+/** How the bearings' conductance splits (estimate: the source order is mains first). @source lubrication/oil-branches */
 export const MAIN_SHARE = 0.6;
+/** @source lubrication/oil-branches */
 export const HEAD_SHARE = 0.35;
+/** @source lubrication/oil-branches */
 export const CHAIN_SHARE = 0.05;
-/** Low-pressure lamp of a running engine. Subaru's switch works at 14.7 kPa. */
+/** Low-pressure lamp of a running engine. Subaru's switch works at 14.7 kPa. @source lubrication/oil-lamp */
 export const WARNING_BAR = BarGauge(0.15);
 /**
  * Scavenge stages of a dry sump displace this many times the pressure stage: they return foamy oil and must keep the
  * pan empty (estimate, to be checked by feature/oil-sump).
+ * @source lubrication/scavenge
  */
 export const SCAVENGE_RATIO = 2.5;
 
@@ -54,6 +60,7 @@ export interface OilParams {
   scavengeLitresPerRev: number;
 }
 
+/** @source lubrication/oil-calibration, lubrication/relief-conductance, lubrication/oil-branches */
 export function oilParams(engine: Engine, s: SystemsSpec): OilParams {
   const spec = engine.spec;
   const vd = fourStrokeLitres(engine);
@@ -124,7 +131,7 @@ const jetOpening = (pressure: number): number => Math.min(1, Math.max(0, (pressu
 /** What the engine takes of the pump's oil: every branch but the relief valve. */
 export const deliveredOil = (o: OilState): LitresPerMin => LitresPerMin(o.mains + o.head + o.chain + o.turbo + o.jets);
 
-/** Writes the oil state for this moment into `out`. Allocates nothing. */
+/** Writes the oil state for this moment into `out`. Allocates nothing. @source lubrication/oil-pressure, lubrication/numerics */
 export function oilStep(p: OilParams, input: OilInput, out: OilState): void {
   const ratio = viscosityRatio(input.tempC);
   const g = p.g100 / ratio;

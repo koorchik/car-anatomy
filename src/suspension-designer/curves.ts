@@ -19,18 +19,20 @@ import type { SteeringPerformance } from '../suspension/evaluate-steering.ts';
 import { G } from '../suspension/forces.ts';
 import type { AnyAxleLinkage, AxleSpec, SolidAxleLinkage, TwistBeamLinkage } from '../suspension/spec.ts';
 
-/** Points of a curve over the travel. */
+/** Points of a curve over the travel. @source suspension/numerics */
 const TRAVEL_POINTS = 25;
-/** Body roll the roll-centre curve goes to, rad, and its points. */
+/** Body roll the roll-centre curve goes to, rad, and its points. @source suspension/chassis-dynamics */
 export const ROLL_MAX_RAD = (5 * Math.PI) / 180;
+/** @source suspension/numerics */
 const ROLL_POINTS = 11;
 /** How far from the road the roll centre graph follows the point, m. Past it the two wheels' force lines are nearly
  *  parallel and their crossing runs off toward infinity (a trailing arm, some multilinks in roll): no car's centre of
  *  mass is that high, and a point metres away would only squash the graph flat, so the graph leaves a gap there. */
 export const ROLL_CENTRE_SHOWN_M = 1;
 /** Radius of the steady turn whose steering-wheel angle the graph shows, m: a constant-radius test (ISO 4138 names
- *  40 m among its radii); a choice of the page. */
+ *  40 m among its radii); a choice of the page. @source suspension/evaluate-chassis */
 export const TURN_RADIUS_M = 40;
+/** @source suspension/numerics */
 const TURN_POINTS = 24;
 
 /** Camber, toe and roll-centre height of the left wheel over the travel of both wheels together (heave). */
@@ -75,7 +77,7 @@ function fromRest<T>(qs: readonly number[], start: () => void, solve: (q: number
   return out;
 }
 
-/** A corner on links or on a pivot: exact solves of the left corner. */
+/** A corner on links or on a pivot: exact solves of the left corner. @source suspension/corner-solver */
 class CornerWalk {
   private readonly axle: Axle;
   private readonly rest = CornerSolver.identity();
@@ -205,7 +207,7 @@ export function rollCentreCurve(spec: AxleSpec<AnyAxleLinkage>, n = ROLL_POINTS)
   return out;
 }
 
-/** Gains of each axle's quarter car (evaluate-chassis.ts frequencyResponse). */
+/** Gains of each axle's quarter car (evaluate-chassis.ts frequencyResponse). @source suspension/linear-quarter */
 export function responseCurves(perf: ChassisPerformance): Array<ReturnType<typeof frequencyResponse>> {
   return perf.axles.map((a) => frequencyResponse(a.linear, 0.5, 25, 90));
 }
@@ -224,6 +226,7 @@ export interface TurnCurves {
   loads: Array<[number, number, number, number]>;
 }
 
+/** @source suspension/evaluate-chassis */
 export function turnCurves(perf: ChassisPerformance, steering: SteeringPerformance | null, n = TURN_POINTS): TurnCurves {
   const L = perf.chassis.wheelbaseM;
   const ratio = steering && Number.isFinite(steering.ratioCentre) && steering.ratioCentre > 0 ? steering.ratioCentre : 1;

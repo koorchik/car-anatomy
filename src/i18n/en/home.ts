@@ -20,7 +20,6 @@ export const HOME_EN: Record<string, string> = {
   // The lead (src/home/home.ts)
   'Як працює авто: 10 кроків': 'How a car works: 10 steps',
   'Відкрити ціле авто': 'Open the whole car',
-  'Зібрати своє авто': 'Build your own car',
   'Двигун': 'Engine',
   'Коробка': 'Transmission',
   'Підвіска': 'Suspension',

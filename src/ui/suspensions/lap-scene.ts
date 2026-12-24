@@ -31,6 +31,7 @@ import { LapGg, LapMap } from './lap-gauges.ts';
 import type { LapSceneData, SceneLap } from './lap-job.ts';
 import { LapRunner } from './lap-runner.ts';
 import { carLapTarget } from '../car/lap-cars.ts';
+import { attackTarget } from '../tyres/attack-target.ts';
 import {
   lapArticleHtml, lapLegendHtml, levelLine, momentLine, num, overCaption, sectorOf, timesLine, worstCaption,
 } from './lap-text.ts';
@@ -91,6 +92,7 @@ export const lapPanelHtml = (): string => `<section class="susp-lap-controls sus
       <ol class="susp-lap-moments" id="susp-lap-moments"></ol>
       <a class="btn" id="susp-lap-oil" href="#/sump">${t('Що в цей момент з оливою')}</a>
       <a class="btn" id="susp-lap-to-car" href="#/car" hidden>${t('Те саме місце на колі авто')}</a>
+      <a class="btn" id="susp-lap-attack" href="#/tyres/attack" hidden>${t('Ті самі шини на час')}</a>
       ${lapLegendHtml()}
     </section>`;
 
@@ -458,6 +460,10 @@ export class LapScene {
     const carLink = this.$<HTMLAnchorElement>('susp-lap-to-car');
     carLink.hidden = !carLap;
     if (carLap) carLink.href = this.host.href(carLap);
+    const attack = attackTarget(this.car, this.tyre, smp.s);
+    const attackLink = this.$<HTMLAnchorElement>('susp-lap-attack');
+    attackLink.hidden = !attack;
+    if (attack) attackLink.href = this.host.href(attack);
   }
 
   resize(): void {

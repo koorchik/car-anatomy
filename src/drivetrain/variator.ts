@@ -18,7 +18,7 @@ import type { VariatorDef } from './spec.ts';
 /** The geometry the length and the radii depend on, mm. */
 export type VariatorGeometry = Pick<VariatorDef, 'rMin' | 'rMax' | 'centre'>;
 
-/** Length of the open belt round two pulleys of working radii rp and rs at centre distance c, mm. */
+/** Length of the open belt round two pulleys of working radii rp and rs at centre distance c, mm. @source gearboxes/belt-length */
 export function beltLength(rp: number, rs: number, c: number): number {
   const g = Math.asin((rs - rp) / c);
   return 2 * c * Math.cos(g) + Math.PI * (rp + rs) + 2 * g * (rs - rp);
@@ -30,6 +30,7 @@ export const variatorLength = (v: VariatorGeometry): number => beltLength(v.rMin
 /**
  * The secondary's working radius for a primary radius rp, with the belt of length `length`, mm. Newton on
  * L(rp, rs) − length: ∂L/∂rs = π + 2γ, always positive, so it converges from the equal-radius guess in a few steps.
+ * @source gearboxes/belt-length
  */
 export function secondaryRadius(rp: number, length: number, c: number): number {
   let rs = (length - 2 * c) / (2 * Math.PI) * 2 - rp;
@@ -67,6 +68,7 @@ export interface VariatorPose {
 /**
  * The radii, the lean of the straight runs and the sheave positions at pulley ratio `ratio` (clamped to the range).
  * The primary radius comes from bisection on rs(rp)/rp, which falls as rp grows.
+ * @source gearboxes/belt-length
  */
 export function variatorPose(v: VariatorDef, ratio: number): VariatorPose {
   const length = variatorLength(v);
@@ -93,12 +95,12 @@ export function variatorPose(v: VariatorDef, ratio: number): VariatorPose {
   };
 }
 
-/** Clamp force on the secondary for input torque `torqueNm` at primary radius rp (mm), N: S_f·T·cos λ/(2μ·r_p). */
+/** Clamp force on the secondary for input torque `torqueNm` at primary radius rp (mm), N: S_f·T·cos λ/(2μ·r_p). @source gearboxes/cvt-clamp */
 export function clampForce(v: Pick<VariatorDef, 'mu' | 'safety' | 'sheaveHalfAngle'>, torqueNm: number, rpMm: number): number {
   return (v.safety * Math.abs(torqueNm) * Math.cos((v.sheaveHalfAngle * Math.PI) / 180)) / (2 * v.mu * (rpMm / 1000));
 }
 
-/** Torque the belt carries at the primary before it slips, N·m: 2μ·F_s·r_p/cos λ. */
+/** Torque the belt carries at the primary before it slips, N·m: 2μ·F_s·r_p/cos λ. @source gearboxes/cvt-clamp */
 export function beltCapacity(v: Pick<VariatorDef, 'mu' | 'sheaveHalfAngle'>, clampN: number, rpMm: number): number {
   return (2 * v.mu * clampN * (rpMm / 1000)) / Math.cos((v.sheaveHalfAngle * Math.PI) / 180);
 }
@@ -107,6 +109,7 @@ export function beltCapacity(v: Pick<VariatorDef, 'mu' | 'sheaveHalfAngle'>, cla
  * Rate of the ratio toward `target` for this step, 1/s: a first-order follow with time constant `tau` in ln i plus the
  * target's own rate `feed` (in ln i per second), never faster than maxRate in ln i per second, and never past the
  * target in one step of length h when it stands still.
+ * @source gearboxes/cvt-control
  */
 export function ratioRate(ratio: number, target: number, maxRate: number, tau: number, h: number, feed = 0): number {
   const err = Math.log(target / ratio);

@@ -73,41 +73,50 @@ export interface LaunchSpec {
   stopKmh?: number;
 }
 
-/** The protocol's times and shares: RUN's (runs.ts), so the drive's 0–100 is the quasi-static one's [estimates]. */
+/** The protocol's times and shares: RUN's (runs.ts), so the drive's 0–100 is the quasi-static one's [estimates].
+ * @source vehicle/launch-protocol */
 const LAUNCH_RAMP_S = 0.3;
+/** @source vehicle/launch-protocol */
 const TORQUE_RAMP_S = 0.15;
+/** @source vehicle/launch-protocol */
 const GRIP = 0.98;
-/** The clutch closes after a shift in this time, s: about the quasi-static pause's own, which closes at once. */
+/** The clutch closes after a shift in this time, s: about the quasi-static pause's own, which closes at once.
+ * @source vehicle/launch-protocol */
 const CLOSE_S = 0.05;
-/** The brakes take each tyre to this share of its peak: short of the peak, where a wheel would lock [estimate]. */
+/** The brakes take each tyre to this share of its peak: short of the peak, where a wheel would lock [estimate].
+ * @source vehicle/launch-protocol */
 export const BRAKE_GRIP = 0.95;
-/** The launch brakes from this speed, km/h, so 100–0 starts from a car already past 100. */
+/** The launch brakes from this speed, km/h, so 100–0 starts from a car already past 100. @source vehicle/launch-protocol */
 export const STOP_KMH = 105;
-/** The engine counts as held by the tyres from this share of what they allow: the torque it reports is a step old. */
+/** The engine counts as held by the tyres from this share of what they allow: the torque it reports is a step old.
+ * @source vehicle/launch-protocol */
 const LIMIT_SHARE = 0.99;
-/** How fast the clutch holds the engine at the launch speed, 1/s (control/manual.ts's pull-away gain) [estimate]. */
+/** How fast the clutch holds the engine at the launch speed, 1/s (control/manual.ts's pull-away gain) [estimate].
+ * @source vehicle/launch-protocol */
 const HOLD_GAIN = 8;
-/** During a shift the throttle brings the engine to the new gear's speed with this gain, per rad/s [estimate]. */
+/** During a shift the throttle brings the engine to the new gear's speed with this gain, per rad/s [estimate].
+ * @source vehicle/launch-protocol */
 const MATCH_GAIN = 0.02;
-/** The clutch comes out once the engine is this close to the launch speed [estimate]. */
+/** The clutch comes out once the engine is this close to the launch speed [estimate]. @source vehicle/launch-protocol */
 const REV_SHARE = 0.97;
-/** Below this the car stands, m/s. */
+/** Below this the car stands, m/s. @source vehicle/launch-protocol */
 const STILL = 0.1;
-/** The car has reached its top speed once it gains less than this, m/s², TOP_S or more into a gear [estimate]. */
+/** The car has reached its top speed once it gains less than this, m/s², TOP_S or more into a gear [estimate].
+ * @source vehicle/launch-protocol */
 const TOP_ACCEL = 0.1;
 const TOP_S = 1;
-/** The driver feels the car's acceleration over this time, s (RUN.feelS). */
+/** The driver feels the car's acceleration over this time, s (RUN.feelS). @source vehicle/launch-protocol */
 const FEEL_S = 0.05;
 /** How hard the foot eases as the slip passes the peak's, per share of that slip. A steeper law, or one that takes the whole
- *  torque away, swings a light wheel between spinning and rolling through the lag of the feel, some ten times a second. */
+ *  torque away, swings a light wheel between spinning and rolling through the lag of the feel, some ten times a second. @source vehicle/launch-protocol */
 const EASE = 0.4;
-/** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). */
+/** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). @source vehicle/launch-protocol */
 const SLIP_SPEED = 3;
 /** The box's own pull-away speed at a floored throttle, rad/s: where a start without the launch control holds the engine. */
 const PULL_AWAY_OMEGA = (LAUNCH_RPM[1] * Math.PI) / 30;
-/** The launch control holds the engine for so long before the clutch closes, s [estimate: a small turbo is up by then]. */
+/** The launch control holds the engine for so long before the clutch closes, s [estimate: a small turbo is up by then]. @source vehicle/launch-protocol */
 const CONTROL_HOLD_S = 1.5;
-/** How fast it brings the engine to the launch speed, 1/s [estimate]. */
+/** How fast it brings the engine to the launch speed, 1/s [estimate]. @source vehicle/launch-protocol */
 const CONTROL_GAIN = 20;
 
 export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake', 'swap'] as const;
@@ -116,6 +125,7 @@ export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
 /** Peak friction of a wheel's tyre under the brake at a load, on a dry road (RoadChassis.brakingMu). */
 export type BrakingMu = (wheel: number, fz: number) => number;
 
+/** @source vehicle/launch-protocol */
 export class LaunchDriver {
   readonly spec: LaunchSpec;
   /** The start of the drive mode (DriveModeDef.launch) and the pace of its swaps (ShiftMode.time), set by VehicleLoad. */

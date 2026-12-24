@@ -283,6 +283,11 @@ export class CarSection implements Section {
     if (this.model && this.model.highlight !== system) this.model.highlightSystem(system);
   }
 
+  /** The tint of the system in focus: tyres painted by their temperature say more than it, and it would cover them. */
+  private focusTint(): CarSystem | null {
+    return this.focused === 'wheels' && this.drive?.tyres.painted ? null : this.focused;
+  }
+
   /** Tints a system of the car, as the pointer does; null clears. */
   select(system: CarSystem | null): void {
     this.tint(system);
@@ -327,7 +332,10 @@ export class CarSection implements Section {
     if (lifted && placed && !lift) this.afterLift();
     this.driveRoad = route.query.road === 'lap' ? 'lap' : 'straight';
     if (drive) this.setDrive(drive);
-    if (drive && this.drive?.on) this.drive.setRoad(this.driveRoad);
+    if (drive && this.drive?.on) {
+      this.drive.setRoad(this.driveRoad);
+      this.drive.tyres.follow(route.query);
+    }
     if (lap) this.openLap(route);
     this.publishTitle();
   }
@@ -376,16 +384,22 @@ export class CarSection implements Section {
       let fell = !choice;
       choice ??= fallBack();
       const drive = (this.drive ??= new m.DriveMode(this.ctx));
+      drive.onTyres = () => {
+        if (this.focused) this.tint(this.focusTint());
+      };
+      // The tyres the address asks for; what it says nothing of stays as the visitor has it.
+      drive.tyres.read(this.ctx.router.current.query);
       let built: DriveBuild;
       try {
-        built = await m.prepareDrive(m.choiceBuild(choice));
+        built = await m.prepareDrive(m.choiceBuild(choice), drive.tyres.state);
       } catch (error) {
         if (choice.kind === 'car') throw error;
         console.warn(error);
         if (ticket !== this.liftTicket || !this.shown) return;
         choice = fallBack();
         fell = true;
-        built = await m.prepareDrive(m.choiceBuild(choice));
+        drive.tyres.read(this.ctx.router.current.query);
+        built = await m.prepareDrive(m.choiceBuild(choice), drive.tyres.state);
       }
       if (ticket !== this.liftTicket || !this.shown) return;
       const { perf } = built;
@@ -636,7 +650,7 @@ export class CarSection implements Section {
     this.focused = system;
     this.touched = null;
     model.focusSystem(system);
-    model.highlightSystem(system);
+    model.highlightSystem(this.focusTint());
     model.setCards(this.hoverCards, system);
     this.ctx.slots.partCard.hidden = true;
     this.drawFocus();
@@ -645,6 +659,7 @@ export class CarSection implements Section {
     if ((system ?? undefined) !== query.focus) this.ctx.router.replace({ query: focusQuery(query, system) });
     // On a wide screen the card lives in the right panel, which a focus opens if the visitor had closed it. The page is
     // laid out before the camera moves: a relayout frames the stage again (Stage.resize), which would stop the move.
+    if (system && changed && !this.small && this.drive?.on) this.ctx.panels.tab('about');
     if (system && !this.small && !this.ctx.panels.isOpen('right')) {
       this.ctx.panels.setOpen('right', true);
       this.article.card(true);
@@ -881,11 +896,11 @@ function whereText(target: SystemTarget): string {
   if (target.section === 'drivetrains' && target.page === 'designer') return t('Конструктор приводу з приводом цієї збірки.');
   if (target.section === 'drivetrains') return t('Сторінка приводу цього авто: від коробки до коліс.');
   if (target.section === 'brakes') return t('Сторінка гальм цього авто.');
+  if (target.section === 'tyres') return t('Сторінка шини цього авто: її пляма контакту під склом.');
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
   if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
-  if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
   // One page with both axles of the car (the Cayman's struts) opens on the one the card is about.
   if (target.query.axle) return target.query.axle === 'front' ? t('Сторінка підвіски цього авто, передня вісь.') : t('Сторінка підвіски цього авто, задня вісь.');
   return t('Сторінка підвіски цього авто.');

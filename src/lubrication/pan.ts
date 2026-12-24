@@ -7,7 +7,9 @@ import type { PanShape, PanRect } from '../systems/sump.ts';
 import { Litres, SceneUnits } from '../shared/units.ts';
 import { CRANKCASE_CEIL } from './constants.ts';
 
+/** @source lubrication/numerics */
 export const GRID_X = 12;
+/** @source lubrication/numerics */
 export const GRID_Z = 24;
 
 /** One region of the pan: a set of columns with their floors and ceilings. */
@@ -78,7 +80,7 @@ export function panGrid(shape: PanShape, nx = GRID_X, nz = GRID_Z): PanGrid {
   return { all: region(all, dx * dz), box: region(box, dx * dz), outside: region(outside, dx * dz), dx: SceneUnits(dx), dz: SceneUnits(dz) };
 }
 
-/** Oil under the plane y = h + sx·x + sz·z in a region. */
+/** Oil under the plane y = h + sx·x + sz·z in a region. @source lubrication/pan-volume */
 export function volumeUnder(r: PanRegion, h: SceneUnits, sx: number, sz: number): Litres {
   let v = 0;
   for (let i = 0; i < r.count; i++) {
@@ -110,6 +112,7 @@ export const newLevelSolve = (): LevelSolve => ({ h: SceneUnits(0), wetArea: 0, 
 /**
  * Level h of a volume under a plane of slope (sx, sz), starting from `guess`. Writes into `out`. A volume of zero or
  * more than the region holds gives the bottom or the top of the bracket.
+ * @source lubrication/pan-volume, lubrication/numerics
  */
 export function solveLevel(r: PanRegion, volume: Litres, sx: number, sz: number, guess: SceneUnits, out: LevelSolve): void {
   let lo = Infinity;
@@ -167,7 +170,7 @@ export interface WettedSize {
   depth: SceneUnits;
 }
 
-/** Extent of the wetted columns along x and z, and their mean depth: what the slosh frequency is worked out from. */
+/** Extent of the wetted columns along x and z, and their mean depth: what the slosh frequency is worked out from. @source lubrication/slosh-lag, lubrication/numerics */
 export function wettedSize(r: PanRegion, h: SceneUnits, sx: number, sz: number, out: WettedSize, dx: SceneUnits, dz: SceneUnits): void {
   let x0 = Infinity;
   let x1 = -Infinity;
