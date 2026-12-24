@@ -233,13 +233,13 @@ describe('the anti-lock', () => {
     }
   }
 
-  // The same on every other tyre the pages offer, from the slowest speed they do, where the gain is the least. Slicks on a
-  // hard road are the one exception (docs/brake-model.md): the whole stop is two or three cycles, and a slick that slides
-  // at that speed holds nearly all it can, so there is nothing for the first dump to win back.
-  it('needs no longer way from 30 km/h on any tyre but slicks, and on those a little longer at the most', () => {
+  // The same on every other tyre the pages offer, from the slowest speed they do, where the gain is the least. On slicks on
+  // a hard road the two ways are as good as one: the whole stop is two or three cycles, and a slick that slides at that
+  // speed holds nearly all it can, so there is little for the first dump to win back.
+  it('needs no longer way from 30 km/h on any tyre, to a centimetre or two on slicks', () => {
     for (const car of [E30, GT4, TESLA] as const) for (const tyre of ['nordic', 'street', 'semi', 'classic', 'slick'] as const) for (const surface of ROAD_SURFACE_IDS) {
       const [abs, locked] = [true, false].map((electronics) => stop({ car, tyre, surface, fromKmh: 30, electronics }).result.brakingM);
-      expect(abs! / locked!, `${car}, ${tyre}, ${surface}`).toBeLessThan(tyre === 'slick' && (surface === 'dry' || surface === 'wet') ? 1.08 : EVEN);
+      expect(abs! / locked!, `${car}, ${tyre}, ${surface}`).toBeLessThan(tyre === 'slick' && (surface === 'dry' || surface === 'wet') ? 1.01 : EVEN);
     }
   }, 60_000);
 

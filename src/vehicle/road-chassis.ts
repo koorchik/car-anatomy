@@ -1,7 +1,7 @@
 // The whole chassis on the road (whole-car plan, three chassis on one port; stage C6a): the suspension's free car
 // (FreeCar, fourteen degrees of freedom: the body on its springs, the car on the plane, the combined tyres) behind the
 // same WheelBus as the longitudinal chassis and the lift, with the drivetrain writing the hub torques. The drive's
-// automatic driver holds the steering on the straight (PathFollower on StraightPath, the suspension's driver); the
+// automatic driver holds the steering on the straight (PathFollower on StraightPath, with STRAIGHT_DRIVER's hands); the
 // visitor has the pedals and the lever. On the lap (stage C6b) the road has the test circuit's centre line instead
 // (RoadSpec.track, track-path.ts): the car starts on its start line, and the driver follows that line.
 //
@@ -39,6 +39,9 @@ export interface RoadSpec {
   tyre: Tyre | AxleTyres;
   /** Each wheel's rolling radius, m, FL, FR, RL, RR: the drivetrain's, so the gears give the gearbox pages' speeds. */
   radius: Metres[];
+  /** The car's understeer gradient, rad per m/s² (ChassisPerformance.understeerPerG / G): the driver on the straight knows
+   *  it and steers for it (PathFollower.understeer). Absent: that driver finds it out as the car goes. */
+  understeer?: number;
   /** The circuit's centre line the driver follows (stage C6b); absent: the straight along x. */
   track?: TrackPathSpec;
   /** A circle the middle of the rear axle is driven round, turning left, m: the car stands on it at the plane's origin,
@@ -90,6 +93,11 @@ export interface BodyPose {
  */
 export const LAP_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, previewS: 0.7, yawIntegral: 0.2, pathIntegral: 0, steerLeak: 1 });
 
+/** The driver's hands on the straight [our choice]: the scenes' driver without its integral of the distance off the line,
+ *  which makes every car weave from 60 km/h on (driver.ts). Pure pursuit brings the car back to the line without it, and
+ *  a straight has no turn to run wide of. @source vehicle/straight-steering */
+export const STRAIGHT_DRIVER: DriverParams = Object.freeze({ ...DEFAULT_DRIVER, pathIntegral: 0 });
+
 export const newBodyPose = (): BodyPose => ({ x: 0 as Metres, y: 0 as Metres, yaw: 0 as Radians, heave: 0 as Metres, roll: 0 as Radians, pitch: 0 as Radians, steer: 0 as Radians, travel: new Float64Array(WHEELS), ax: 0 as MetresPerS2, ay: 0 as MetresPerS2 });
 
 /** @source vehicle/step-order */
@@ -109,7 +117,9 @@ export class RoadChassis implements ChassisPort {
     this.car = new FreeCar(chassis, { tyre: spec.tyre, radius: spec.radius, paths: spec.paths ? pathRoads(spec.paths) : null, heat: spec.heat });
     if (spec.circle && (spec.track || spec.paths)) throw new Error('vehicle: a circle runs on a flat road without a track');
     this.track = spec.track ? new TrackPath(spec.track) : null;
-    this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, this.track ? LAP_DRIVER : (spec.circle?.driver ?? DEFAULT_DRIVER));
+    const straight = !this.track && !spec.circle;
+    const hands = this.track ? LAP_DRIVER : (spec.circle?.driver ?? (spec.circle ? DEFAULT_DRIVER : STRAIGHT_DRIVER));
+    this.driver = new PathFollower(chassis.wheelbaseM, chassis.b, hands, straight ? spec.understeer : 0);
     this.path = this.track ?? (spec.circle ? new CirclePath(0, spec.circle.radiusM, spec.circle.radiusM) : new StraightPath());
     if (spec.circle) {
       this.car.place(chassis.b, 0, 0, 0, 0);
