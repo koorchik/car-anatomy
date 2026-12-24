@@ -157,7 +157,7 @@ export const HOW_STEPS: readonly HowStep[] = [
     motion: 'rest',
     others: [
       { label: () => t('хто рушить першим'), href: '#/drivetrains' },
-      { label: () => t('шина зблизька'), href: '#/suspensions/macpherson?s=tyre' },
+      { label: () => t('шина зблизька'), href: '#/tyres/street?s=patch' },
     ],
   },
   {

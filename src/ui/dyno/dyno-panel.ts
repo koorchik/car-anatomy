@@ -6,7 +6,7 @@ import type { Drive, DriveSnapshot } from '../../audio/drive.ts';
 import type { Design } from '../../designer/design.ts';
 import type { Performance } from '../../designer/physics.ts';
 import { catalogueTorqueMap, torqueMapFor } from '../../designer/torque-map.ts';
-import { absorberMax, freePedalFor, holdRange, sizeAbsorber, sweepEndRpm, sweepStartRpm, type AbsorberKind, type DynoCommand, type DynoSpec } from '../../engine/dyno-load.ts';
+import { absorberMax, DynoLoad, freePedalFor, holdRange, sizeAbsorber, sweepEndRpm, sweepStartRpm, type AbsorberKind, type DynoCommand, type DynoSpec } from '../../engine/dyno-load.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankReadings } from '../../engine/loaded-crank.ts';
 import { PEDAL_TOP_SPEED } from '../../engine/sim.ts';
@@ -14,6 +14,7 @@ import { DynoRig } from '../../scene/dyno-rig.ts';
 import type { EngineModel, ViewMode } from '../../scene/model-types.ts';
 import type * as THREE from 'three';
 import { HP_PER_KW, powerKw, type EngineTorqueMap } from '../../engine/torque-map.ts';
+import { registerLoad } from '../../engine/load-registry.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { plural, t } from '../../i18n/t.ts';
 import type { RunStore } from '../../shell/section.ts';
@@ -26,6 +27,8 @@ import { RunRecorder, StepTest, peaksOf, shownPoint, turboSag, type Run, type Ru
 import { dynoToggle } from './toggle.ts';
 import { SHORT_PHONE_QUERY } from '../../shell/phone.ts';
 import './short-dash.css';
+
+registerLoad('dyno', DynoLoad);
 
 export type DynoMode = 'off' | 'hold' | 'sweep';
 export type EngineSource = { kind: 'catalogue' } | { kind: 'designer'; design: Design; perf: Performance };

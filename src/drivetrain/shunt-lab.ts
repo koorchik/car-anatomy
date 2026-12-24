@@ -5,7 +5,7 @@
 // 2–10 Hz). The same EngineSim, LoadedCrank and VehicleLoad as the car on the page, stepped on the main thread for a
 // few seconds of simulated time. Main thread, scripts and tests only.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';

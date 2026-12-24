@@ -29,7 +29,7 @@ import { cornerSprungKg, resolveChassis, springForRideHz } from '../../suspensio
 import { carParams } from '../../suspension-designer/defaults.ts';
 import { designOf, type AxleEnd, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { axleGeometry, axleStiffnessNm } from '../../suspension-designer/geometry.ts';
-import { designCorner, figuresDesign, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { typicalAxleWith } from '../../suspension-designer/tyre-fit.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 import { statedOf } from '../../shared/stated.ts';
@@ -72,9 +72,9 @@ function f1Design(): ChassisDesign {
   return resolveChassis({ ...figures, springNmmF: spring('F'), springNmmR: spring('R') });
 }
 
-const F1_2022: PageCar = {
+const F1_2022 = pageCar({
   link: suspensionCarLink('pushrod', 'formula-1-2022')!,
-  design: f1Design(),
+  design: f1Design,
   engineAt: 'mid',
   facts: [
     t('Найменша дозволена маса — 798 кг у 2022–2024 роках і 800 кг у 2025-му, разом із пілотом, на шинах для сухої траси й без пального. Модель бере 798 кг.'),
@@ -87,7 +87,7 @@ const F1_2022: PageCar = {
     t('Притискної сили модель не має, тож її межа в повороті й гальмівний шлях цього авто — лише самі шини. Справжнє на швидкості тримає значно більше.'),
   ],
   ...statedOf(STATED, 'pushrod/formula-1-2022'),
-};
+});
 
 export const PUSHROD_PAGE: SuspensionPage = {
   id: 'pushrod',

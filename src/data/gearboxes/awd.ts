@@ -24,8 +24,7 @@
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import type { DctDesc } from '../../drivetrain/layouts/dct.ts';
 import { applyGearboxNotesEnglish } from '../../i18n/en/apply-gearbox.ts';
-import { GEARBOX_AWD_EN } from '../../i18n/en/gearbox-awd.ts';
-import { locale } from '../../i18n/locale.ts';
+import { recordText } from '../../i18n/english.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
 
@@ -289,4 +288,4 @@ export const PORSCHE_MACAN_PDK: GearboxRecord = {
 /** The AWD cars' gearboxes: their cars are on the layout pages of the drivetrains section. */
 export const AWD_GEARBOXES: GearboxRecord[] = [SUBARU_TY856, TOYOTA_H151F, TOYOTA_GR_YARIS_6MT, AUDI_0B5, AUDI_0CJ, PORSCHE_MACAN_PDK];
 
-if (locale === 'en') applyGearboxNotesEnglish(AWD_GEARBOXES, GEARBOX_AWD_EN);
+applyGearboxNotesEnglish(AWD_GEARBOXES, recordText('gearbox-records'));

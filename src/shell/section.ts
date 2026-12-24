@@ -148,12 +148,20 @@ export interface PanelControl {
 // ---------------------------------------------------------------------------------------------------------------
 // View
 
+/** Views a page does not take now, each with the reason a visitor reads. The X-ray is there always: a page goes on in it. */
+export type ViewRefusals = Partial<Record<Exclude<ViewMode, 'xray'>, string>>;
+
 export interface ViewControl {
   /** The view chosen now: the model whole (named by Section.solidLabel), in X-ray, or only its mechanism. */
   readonly mode: ViewMode;
-  /** Chooses a view, as the control or a key would. Listeners hear it even when it was already chosen. */
-  set(mode: ViewMode): void;
-  /** Called after every set(). Gives back the function that removes the listener. */
+  /** Chooses a view, as the control or a key would. Listeners hear it even when it was already chosen. False: the page refuses it. */
+  set(mode: ViewMode): boolean;
+  /**
+   * The views that would show nothing of what the page speaks of now, in place of the last ones; null: none. One shown
+   * already gives way to the X-ray and comes back once it is taken again. Lifted when the page is left.
+   */
+  refuse(views: ViewRefusals | null): void;
+  /** Called after every change of the view and every set(). Gives back the function that removes the listener. */
   onChange(listener: (mode: ViewMode) => void): () => void;
 }
 

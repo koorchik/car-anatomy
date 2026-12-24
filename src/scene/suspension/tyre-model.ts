@@ -1,4 +1,4 @@
-// The tyre scene's wheel (suspensions plan, stage 11): a wheel standing on a glass road, seen from the side and from
+// The wheel of the tyres' scene «Patch» (suspensions plan, stage 11): a wheel standing on a glass road, seen from the side and from
 // below, with the contact patch painted on the road as the brush model has it. In the X-ray the tyre is cut open to
 // show its layers: tread, steel belt, carcass with its cords, bead with the bead wire, sidewall and inner liner; the
 // mechanism view keeps only the cords and wires. A radial carcass runs its cords at 90° to the direction of rolling;

@@ -3,7 +3,7 @@
 // the same rig with a scripted rider (full throttle, a tap up at the shift point), recorded for the tests, the scripts
 // and the page's demonstration. No DOM.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';

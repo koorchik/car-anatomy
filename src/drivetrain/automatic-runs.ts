@@ -2,7 +2,7 @@
 // AutomaticLoad, exactly as on the page. A standing start with the pedal floored in D, top speed with and without the
 // limiter, and a kickdown. Scripts and tests only.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import type { EngineSpec } from '../engine/spec.ts';

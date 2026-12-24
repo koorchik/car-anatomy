@@ -372,7 +372,7 @@ export class CarSection implements Section {
     void (async () => {
       // The drive runs the car builder's models: their text comes with them.
       const code = withDictionaries(
-        ['car', 'drive-modes', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains'],
+        ['car', 'drive-modes', 'engines', 'gearbox-parts', 'suspension', 'presets', 'designer', 'systems', 'lubrication', 'gearbox-designer', 'suspension-designer', 'car-designer', 'drivetrains', 'engine-records', 'gearbox-records'],
         () => import('./drive-mode.ts'),
       );
       this.ctx.loading.part(code);
@@ -457,7 +457,7 @@ export class CarSection implements Section {
       this.ctx.panels.relayout();
     };
     if (this.lap) return go(this.lap);
-    const code = withDictionaries(['lubrication', 'presets', 'systems'], () => import('./lap-mode.ts'));
+    const code = withDictionaries(['lubrication', 'presets', 'systems', 'engine-records', 'gearbox-records'], () => import('./lap-mode.ts'));
     this.ctx.loading.part(code);
     code.then(
       (m) => {
@@ -510,7 +510,7 @@ export class CarSection implements Section {
     };
     if (this.lift) return enter(() => this.lift!);
     // The car's drive takes the engine's torque map from the designer's code, whose presets carry their own English.
-    const code = withDictionaries(['presets'], () => import('./lift-mode.ts'));
+    const code = withDictionaries(['presets', 'engine-records', 'gearbox-records'], () => import('./lift-mode.ts'));
     this.ctx.loading.part(code);
     code.then(
       (m) => enter(() => new m.LiftMode(this.ctx)),
@@ -908,11 +908,11 @@ function whereText(target: SystemTarget): string {
   if (target.section === 'drivetrains' && target.page === 'designer') return t('Конструктор приводу з приводом цієї збірки.');
   if (target.section === 'drivetrains') return t('Сторінка приводу цього авто: від коробки до коліс.');
   if (target.section === 'brakes') return t('Сторінка гальм цього авто.');
+  if (target.section === 'tyres') return t('Сторінка шини цього авто: її пляма контакту під склом.');
   if (target.section === 'gearboxes') return t('Сторінка коробки цього авто.');
   // A suspension page that does not list this car yet shows the layout on its typical axle.
   if (target.path.length < 2) return t('Сторінка цього типу підвіски: самого авто на ній ще немає.');
   if (target.query.s === 'steering') return t('Сцена «Кермо» на сторінці підвіски цього авто.');
-  if (target.query.s === 'tyre') return t('Сцена «Шина» на сторінці підвіски цього авто.');
   // One page with both axles of the car (the Cayman's struts) opens on the one the card is about.
   if (target.query.axle) return target.query.axle === 'front' ? t('Сторінка підвіски цього авто, передня вісь.') : t('Сторінка підвіски цього авто, задня вісь.');
   return t('Сторінка підвіски цього авто.');

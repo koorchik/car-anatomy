@@ -33,7 +33,7 @@ export const stopArticleHtml = (): string => `
     <h3>${t('Де ще на сайті')}</h3>
     <ul class="brk-links">${[
       ...BRAKE_PAGES.filter((p) => brakesOpen(p.id)).map((p) => ({ href: brakesHref(p.id), label: p.title() })),
-      { href: '#/suspensions/macpherson?s=tyre', label: t('Як тримає шина') },
+      { href: '#/tyres/street?s=patch', label: t('Як тримає шина') },
       { href: '#/drivetrains', label: t('Хто рушить першим') },
     ]
       .map((l) => `<li><a href="${esc(l.href)}">${l.label}</a></li>`)

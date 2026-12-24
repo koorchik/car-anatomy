@@ -11,7 +11,7 @@ import { withDictionaries } from '../i18n/dictionaries.ts';
 import { cylinderAt, DEFAULT_ENGINE, engineCatalogueAt, sumpAt } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
-import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
+import { SUSPENSION_PAGE_IDS } from '../data/suspension-links.ts';
 import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
 import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
@@ -22,10 +22,11 @@ import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
 import { carMode, carModeHref, carModeTabHref } from '../ui/car/modes.ts';
 import { DEFAULT_CAR } from '../ui/car/overview-cars.ts';
-import { BRAKE_PAGE_OF_CAR, layoutPathOf } from '../vehicle/car-systems.ts';
 import type { PageKind, SectionCatalogue } from './catalogue.ts';
 import type { Route, SectionId } from './routes.ts';
 import type { Section } from './section.ts';
+
+export { pageHasCar } from './page-cars.ts';
 
 /** A page a visitor reaches from the menu: a tab under the section's item. */
 export interface MenuPage {
@@ -76,7 +77,7 @@ export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'engines',
     load: loadEngines,
-    catalogue: () => withDictionaries(['engines'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
+    catalogue: () => withDictionaries(['engines', 'engine-records'], () => import('../ui/engines/catalogue.ts')).then((m) => m.ENGINE_CATALOGUE),
     // The oil on track and the cylinder walk lists of their own.
     kind: (route) => (route.page === 'sump' || route.page === 'cylinder' ? 'tool' : designerOr(route)),
     pages: [
@@ -90,7 +91,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     id: 'gearboxes',
     load: loadGearboxes,
     openPages: GEARBOX_PAGES_SHOWN,
-    catalogue: () => withDictionaries(['engines', 'gearboxes', 'gearbox-parts'], () => import('../ui/gearboxes/catalogue.ts')).then((m) => m.GEARBOX_CATALOGUE),
+    catalogue: () => withDictionaries(['engines', 'gearboxes', 'gearbox-parts', 'gearbox-records'], () => import('../ui/gearboxes/catalogue.ts')).then((m) => m.GEARBOX_CATALOGUE),
     kind: designerOr,
     pages: [
       { key: 'catalogue', href: `#/gearboxes/${GEARBOX_PAGES_SHOWN[0]!}` },
@@ -119,7 +120,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     openPages: SUSPENSION_PAGE_IDS,
     catalogue: () =>
       withDictionaries(
-        ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-tyre', 'suspension-steering', 'lubrication'],
+        ['suspension', 'suspension-macpherson', 'suspension-double-wishbone', 'suspension-multilink', 'suspension-trailing-arm', 'suspension-semi-trailing', 'suspension-swing-axle', 'suspension-twist-beam', 'suspension-live-axle', 'suspension-de-dion', 'suspension-pushrod', 'car', 'suspension-steering', 'lubrication'],
         () => import('../ui/suspensions/catalogue.ts'),
       ).then((m) => m.SUSPENSION_CATALOGUE),
     kind: designerOr,
@@ -162,7 +163,7 @@ export const SECTIONS: readonly SectionEntry[] = [
   {
     id: 'car',
     load: loadCar,
-    catalogue: () => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
+    catalogue: () => withDictionaries(['car', 'engines', 'gearbox-parts', 'suspension', 'engine-records'], () => import('../ui/car/catalogue.ts')).then((m) => m.CAR_CATALOGUE),
     // A build's drive (#/car/designer/<code>?m=drive) is the builder's, though the overview's page shows it. «How a car
     // works» (#/how/<step>) walks its own ten steps.
     kind: (route) => (route.page === 'how' ? 'tool' : designerOr(route)),
@@ -187,14 +188,4 @@ export function sectionEntry(route: Route): SectionEntry {
 export function pageShown(section: SectionId, page: string): boolean {
   const entry = SECTIONS.find((s) => s.id === section);
   return entry !== undefined && (entry.openPages === undefined || entry.openPages.includes(page));
-}
-
-/**
- * Whether a page of a section shows this car among its own: a suspension page lists its real cars (suspension-links.ts),
- * the page of a layout the car it stands on (stage V7a) and its variants (stage W7), and so does a brakes' page (stage B7c).
- */
-export function pageHasCar(section: SectionId, page: string, car: string): boolean {
-  if (section === 'drivetrains') return layoutPathOf(car)?.[0] === page;
-  if (section === 'brakes') return BRAKE_PAGE_OF_CAR[car] === page;
-  return section !== 'suspensions' || suspensionCarLink(page, car) !== undefined;
 }

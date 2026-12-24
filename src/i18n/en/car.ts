@@ -303,7 +303,7 @@ export const CAR_EN: Record<string, string> = {
   'Сторінка підвіски цього авто, передня вісь.': 'This car’s suspension page, the front axle.',
   'Сторінка підвіски цього авто, задня вісь.': 'This car’s suspension page, the rear axle.',
   'Сцена «Кермо» на сторінці підвіски цього авто.': 'The “Steering” scene on this car’s suspension page.',
-  'Сцена «Шина» на сторінці підвіски цього авто.': 'The “Tire” scene on this car’s suspension page.',
+  'Сторінка шини цього авто: її пляма контакту під склом.': 'The page of this car’s tire: its contact patch under glass.',
   'Торкнись ще раз, щоб наблизити систему й відкрити її картку.': 'Tap again to zoom in on the system and open its card.',
   'Сторінка цього типу підвіски: самого авто на ній ще немає.': 'The page of this type of suspension: the car itself is not on it yet.',
   'Гальмівна система': 'Brakes',

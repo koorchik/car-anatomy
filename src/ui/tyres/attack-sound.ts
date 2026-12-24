@@ -5,12 +5,15 @@
 import { engineById } from '../../data/engines.ts';
 import { catalogueTorqueMap } from '../../designer/torque-map.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
+import { registerLoad } from '../../engine/load-registry.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { AudioHost } from '../../shell/section.ts';
 import type { Seconds } from '../../shared/units.ts';
 import { lapFollowAt, newLapFollow } from '../../vehicle/lap-trace-follow.ts';
-import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
+import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import type { LapTrace } from '../../vehicle/lap.ts';
+
+registerLoad('lap-trace', LapTraceLoad);
 
 /** Real milliseconds between two commands to the engine. */
 const EVERY_MS = 50;

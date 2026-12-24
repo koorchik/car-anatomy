@@ -5,7 +5,7 @@
 import { BRAKE_RAMP_S } from '../suspension/brake-turn.ts';
 import { ALPINE_RUN } from '../brakes/runs/descent.ts';
 import { DISC_LIMITS } from '../brakes/thermal.ts';
-import { PEDAL_MAX } from '../brakes/runs/quasi.ts';
+import { PEDAL_MAX } from '../brakes/pedal.ts';
 import { G } from '../vehicle/constants.ts';
 import { axleOf, ENDS, type BrakeDesign } from './design.ts';
 import type { BrakePerformance, TrackPerformance } from './evaluate.ts';

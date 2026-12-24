@@ -29,6 +29,6 @@ export class LapRunner {
 
   /** The job on this thread. */
   private here(car: string, tyre: TyreId): Promise<LapSceneData> {
-    return withDictionaries(['engines', 'presets', 'systems', 'lubrication'], () => import('./lap-job.ts')).then((m) => m.lapSceneData(car, tyre));
+    return withDictionaries(['engines', 'presets', 'systems', 'lubrication', 'engine-records', 'gearbox-records'], () => import('./lap-job.ts')).then((m) => m.lapSceneData(car, tyre));
   }
 }

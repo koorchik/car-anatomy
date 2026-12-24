@@ -21,7 +21,7 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.brakes;
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   catalogue: () => withDictionaries(['brakes', 'drivetrains', 'driveline-overlays', 'lubrication', 'brakes-abs'], () => import('./section.ts')).then((m) => new m.BrakePages()),
   stop: () => withDictionaries(['brakes', 'brakes-stop', 'drivetrains', 'lubrication'], () => import('./stop/page.ts')).then((m) => new m.StopPage()),
-  designer: () => withDictionaries(['brakes', 'brakes-designer', 'brakes-corner', 'brake-drum', 'drivetrains', 'driveline-overlays', 'lubrication', 'engines', 'presets'], () => import('./designer/page.ts')).then((m) => new m.BrakeDesignerPage()),
+  designer: () => withDictionaries(['brakes', 'brakes-designer', 'brakes-corner', 'brake-drum', 'drivetrains', 'driveline-overlays', 'lubrication', 'engines', 'presets', 'engine-records', 'gearbox-records'], () => import('./designer/page.ts')).then((m) => new m.BrakeDesignerPage()),
 };
 const FIRST = 'catalogue';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);

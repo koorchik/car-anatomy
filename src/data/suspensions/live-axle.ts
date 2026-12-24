@@ -17,7 +17,7 @@
 //   the placard of the 1987 Wrangler 2.5 NHTSA tested.
 
 import { t } from '../../i18n/t.ts';
-import { designCorner, figuresDesign, independentTwin, TYPICAL_LIVE_AXLE, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, independentTwin, TYPICAL_LIVE_AXLE, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
@@ -30,9 +30,9 @@ const MUSTANG_KG = 1580;
  *  5 mm. */
 const MUSTANG_BAR_WALL_MM = 5;
 
-const MUSTANG: PageCar = {
+const MUSTANG = pageCar({
   link: suspensionCarLink('live-axle', 'ford-mustang-gt-s197')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'ford-mustang-gt-s197',
     massKg: MUSTANG_KG + DRIVER_KG,
     frontShare: 0.54,
@@ -53,14 +53,14 @@ const MUSTANG: PageCar = {
     t('На скідпеді Edmunds виміряв у GT 2011 року 0,92 g бічного прискорення.'),
   ],
   ...statedOf(STATED, 'live-axle/ford-mustang-gt-s197'),
-};
+});
 
 /** NHTSA's 1988 Wrangler with a full tank and no occupants. */
 const WRANGLER_KG = 1318;
 
-const WRANGLER: PageCar = {
+const WRANGLER = pageCar({
   link: suspensionCarLink('live-axle', 'jeep-wrangler-yj')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'jeep-wrangler-yj',
     massKg: WRANGLER_KG + DRIVER_KG,
     frontShare: 0.508,
@@ -81,7 +81,7 @@ const WRANGLER: PageCar = {
     t('Передній міст вмикається вручну, тож дизайн їде лише на задньому. Чи має задній міст власну поперечну тягу, сторінка не звірила, і в дизайні його тримають самі ресори. Керований передній міст із сошкою показує сцена «Кермо».'),
   ],
   ...statedOf(STATED, 'live-axle/jeep-wrangler-yj'),
-};
+});
 
 export const LIVE_AXLE_PAGE: SuspensionPage = {
   id: 'live-axle',

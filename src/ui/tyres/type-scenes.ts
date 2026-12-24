@@ -3,6 +3,7 @@
 import type { TyreSceneId } from '../../data/tyres.ts';
 import { t } from '../../i18n/t.ts';
 import { PatchScene } from './patch-scene.ts';
+import { RubberScene } from './rubber-scene.ts';
 import type { TypeScene } from './type-scene.ts';
 
 export interface TypeSceneModule {
@@ -11,5 +12,8 @@ export interface TypeSceneModule {
   make(): TypeScene;
 }
 
-export const TYPE_SCENES: readonly TypeSceneModule[] = [{ id: 'patch', label: () => t('Пляма'), make: () => new PatchScene() }];
+export const TYPE_SCENES: readonly TypeSceneModule[] = [
+  { id: 'patch', label: () => t('Пляма'), make: () => new PatchScene() },
+  { id: 'rubber', label: () => t('Гума'), make: () => new RubberScene() },
+];
 export const typeSceneModule = (id: TyreSceneId): TypeSceneModule | undefined => TYPE_SCENES.find((scene) => scene.id === id);

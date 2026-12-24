@@ -27,8 +27,7 @@
 // cars and engines of the page are in DCT_CARS.
 
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
-import { GEARBOX_DCT_ARTICLE_EN, GEARBOX_DCT_EN } from '../../i18n/en/gearbox-dct.ts';
-import { locale } from '../../i18n/locale.ts';
+import { recordText } from '../../i18n/english.ts';
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
@@ -232,4 +231,4 @@ const ARTICLE: GearboxArticle = {
 
 export const DCT: GearboxPage = { id: 'dct', base: PDK_992, variants: [DQ250_GOLF_GTD, PDK_718_GT4], article: ARTICLE };
 
-if (locale === 'en') applyGearboxEnglish(DCT, GEARBOX_DCT_EN, GEARBOX_DCT_ARTICLE_EN);
+applyGearboxEnglish(DCT, recordText('gearbox-records'));

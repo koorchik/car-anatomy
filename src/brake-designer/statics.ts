@@ -6,7 +6,7 @@
 import { axleLoads, rearLiftG, transferPerG, type BrakeCar } from '../brakes/balance.ts';
 import { COLD_MU, parkingTorque } from '../brakes/friction.ts';
 import { Hydraulics, newHydraulicState, noFaults, type HydraulicFaults, type HydraulicState } from '../brakes/hydraulics.ts';
-import { PEDAL_MAX } from '../brakes/runs/quasi.ts';
+import { PEDAL_MAX } from '../brakes/pedal.ts';
 import { circuitOf, type BrakeSpec } from '../brakes/spec.ts';
 import { N, Pa, type M } from '../brakes/units.ts';
 import { ColdBrakes } from '../brakes/wheel-brakes.ts';

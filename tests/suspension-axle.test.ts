@@ -84,7 +84,7 @@ describe('«Передня вісь / Задня вісь»', () => {
     const none = (path: string[], scene: (typeof SCENES)[number]) => axleActions(choiceOf(path).car, scene, () => undefined);
     expect(none(['macpherson'], 'bump')).toEqual([]);
     expect(none(['double-wishbone', 'mazda-mx5-nd'], 'bump')).toEqual([]);
-    for (const scene of ['lap', 'steering', 'tyre', 'handling', 'pitch', 'roll'] as const) expect(none(['macpherson', CAYMAN], scene), scene).toEqual([]);
+    for (const scene of ['lap', 'steering', 'handling', 'pitch', 'roll'] as const) expect(none(['macpherson', CAYMAN], scene), scene).toEqual([]);
   });
 
   it('lead every such car to an address that shows the axle named, in a scene its page has', () => {

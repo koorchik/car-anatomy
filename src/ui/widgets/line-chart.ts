@@ -1,5 +1,5 @@
-// Small line charts with axes: a few ticks, curves, the point the sliders pick, and marks. The scenes about one tyre draw
-// theirs with it (src/ui/suspensions/tyre-scene.ts, src/ui/tyres/patch-curves.ts). One class draws them all; each chart
+// Small line charts with axes: a few ticks, curves, the point the sliders pick, and marks. The scene «Patch» of the
+// tyres draws its with it (src/ui/tyres/patch-scene.ts, patch-curves.ts). One class draws them all; each chart
 // takes its canvas's size on the page (resize) and redraws only when told. Numbers on the axes are in the visitor's locale.
 
 import { numberLocale } from '../../i18n/locale.ts';
@@ -45,7 +45,7 @@ const GRID = 'rgba(241, 239, 230, 0.08)';
 const TEXT = 'rgba(241, 239, 230, 0.72)';
 const PAD = { left: 34, right: 8, top: 14, bottom: 20 };
 
-const tick = (v: number): string => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v) : v).toLocaleString(numberLocale, { maximumFractionDigits: 1 });
+const tick = (v: number): string => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v) : v).toLocaleString(numberLocale, { maximumFractionDigits: Math.abs(v) < 0.1 ? 2 : 1 });
 
 export class Chart {
   readonly canvas: HTMLCanvasElement;

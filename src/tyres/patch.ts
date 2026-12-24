@@ -32,7 +32,7 @@ export interface Print {
 export const springOf = (type: TyreId, size: TyreDims, pressure: BarGauge): NewtonsPerMetre => NewtonsPerMetre(verticalStiffness(sizedVertical(type, size), pressure));
 
 /**
- * The factory tyre's length comes from its deflection, as in the suspensions' «Tyre» scene, and another size or pressure
+ * The factory tyre's length comes from its deflection, by the Magic Formula 6.1 (patchLengthM), and another size or pressure
  * changes it by the load the patch has to carry, so the area stays what the weight and the pressure make it.
  */
 export function printOf({ type, size, factory, pressure, load }: LoadedTyre): Print {

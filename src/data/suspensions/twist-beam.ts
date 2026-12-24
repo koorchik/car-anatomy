@@ -28,7 +28,7 @@
 //   The hardpoints are typical, as on every page but the JTEKT strut's.
 
 import { t } from '../../i18n/t.ts';
-import { designCorner, figuresDesign, TYPICAL_FWD_TWIST, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { designCorner, figuresDesign, TYPICAL_FWD_TWIST, pageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { heaveTwin } from '../../suspension-designer/beam-page.ts';
 import { CG_CLASS_M, ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
@@ -36,9 +36,9 @@ import { suspensionCarLink } from '../suspension-links.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/suspensions.ts';
 
-const GOLF_7: PageCar = {
+const GOLF_7 = pageCar({
   link: suspensionCarLink('twist-beam', 'vw-golf-7-12-tsi')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'vw-golf-7-12-tsi',
     massKg: 1260 + DRIVER_KG,
     frontShare: 0.615,
@@ -57,11 +57,11 @@ const GOLF_7: PageCar = {
     t('ADAC випробував Golf 1.2 TSI на 77 кВт і написав, що скручувана балка, яку часто критикують, у тестах не дала помітних недоліків проти потужніших Golf із багаторичажною віссю.'),
   ],
   ...statedOf(STATED, 'twist-beam/vw-golf-7-12-tsi'),
-};
+});
 
-const GOLF_3: PageCar = {
+const GOLF_3 = pageCar({
   link: suspensionCarLink('twist-beam', 'vw-golf-3')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'vw-golf-3',
     // ADAC's EU unladen mass already holds a 75 kg driver.
     massKg: 1075,
@@ -79,11 +79,11 @@ const GOLF_3: PageCar = {
     t('Регулювати балку нічим: розвал і сходження задано кутом цапф, приварених до важелів. За таблицею керівництва з ремонту розвал −1°30′ ±10′, сумарне сходження +20′ ±10′ (порядок колонок таблиці ще не звірено). У моделі сайту цапфи стоять рівно, тож цей розвал вона не показує.'),
   ],
   ...statedOf(STATED, 'twist-beam/vw-golf-3'),
-};
+});
 
-const TAVRIA: PageCar = {
+const TAVRIA = pageCar({
   link: suspensionCarLink('twist-beam', 'zaz-1102')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'zaz-1102',
     massKg: 745 + DRIVER_KG,
     frontShare: 0.6,
@@ -102,7 +102,7 @@ const TAVRIA: PageCar = {
     t('Цифри авто (база 2320 мм, колії 1314 і 1306 мм, 745 кг, шини 155/70 R13) взято з української Вікіпедії, а не із заводської інструкції.'),
   ],
   ...statedOf(STATED, 'twist-beam/zaz-1102'),
-};
+});
 
 export const TWIST_BEAM_PAGE: SuspensionPage = {
   id: 'twist-beam',

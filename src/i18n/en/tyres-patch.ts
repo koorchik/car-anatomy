@@ -1,6 +1,5 @@
 // English of a type of tyre close by (src/ui/tyres/type-page.ts): the page, the scene of the patch (patch-*.ts) and its parts
-// (src/scene/tyres/patch-parts.ts); the articles are tyres-types.ts. The words of the cut tyre and of some of the
-// curves are the suspensions' scene's (suspension-tyre.ts), which the page registers too.
+// (src/scene/tyres/patch-parts.ts, src/scene/suspension/tyre-parts.ts); the articles are tyres-types.ts.
 export const TYRES_PATCH_EN: Record<string, string> = {
   // The page.
   'Пляма': 'Patch',
@@ -20,14 +19,16 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   'Колесо стоїть рівно.': 'The wheel stands upright.',
   'Сили рахуємо для {n}°: далі криві моделі втрачають фізичну форму.': 'The forces are worked out for {n}°: past that the model’s curves lose their physical shape.',
   'Як котиться': 'How it rolls',
+  'Кут відведення': 'Slip angle',
   'Кут між тим, куди дивиться колесо, і тим, куди воно котиться: жовта й біла лінії на дорозі.': 'The angle between where the wheel points and where it rolls: the yellow and the white line on the road.',
   'Ковзання вздовж': 'Slip along the road',
   'Мінус гальмує, плюс розганяє.': 'Minus brakes, plus drives.',
   'Яка гума': 'The rubber',
+  'Показати розріз': 'Show the cutaway',
   'Радіальний': 'Radial',
   'Діагональний': 'Bias-ply',
   'Нитки йдуть поперек, а протектор тримає сталевий брекер. Так зроблено майже всі сучасні шини.': 'The cords run straight across and a steel belt holds the tread. Almost every modern tire is made this way.',
-  'Два шари ниток навхрест, брекера немає. Міняється лише розріз, а не сили.': 'Two plies of cords cross each other and there is no belt. Only the cutaway changes, not the forces.',
+  'Два шари ниток навхрест під {n}° до напрямку кочення (оцінка), брекера немає. Міняється лише розріз, а не сили.': 'Two plies of cords cross each other at {n}° to the direction of rolling (an estimate) and there is no belt. Only the cutaway changes, not the forces.',
   'Чиє колесо': 'Whose wheel',
   'Вісь': 'Axle',
   'Переднє': 'Front',
@@ -84,6 +85,12 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   'вбік, кН': 'sideways, kN',
   'Н·м': 'N·m',
   '{n}°': '{n}°',
+  'Бічна сила від кута відведення на чотирьох навантаженнях': 'Lateral force against slip angle at four loads',
+  'Поздовжня сила від ковзання': 'Longitudinal force against slip ratio',
+  'Еліпс тертя: найбільша сила в кожному напрямку й поточна точка': 'Friction ellipse: the largest force in each direction and the current point',
+  'Стабілізуючий момент від кута відведення': 'Aligning torque against slip angle',
+  'пік моменту': 'torque peak',
+  'пік сили': 'force peak',
   'Момент найбільший на {mz}°, а сила вбік лише на {fy}°. Далі кермо легшає ще до того, як шина зірветься: так водій відчуває межу.': 'The moment is largest at {mz}°, the side force only at {fy}°. In between the steering goes light before the tire lets go: that is how a driver feels the limit.',
   '1° розвалу дає стільки ж сили вбік, скільки {slip}° кута відведення. Нахил на 2° у бік сили, як у зовнішнього колеса в повороті, міняє найбільшу силу на {gain} %, а від сили на {loss} %. Це число нашого набору кривих: опублікованого піку дорожньої шини за розвалом ми не знайшли.': '1° of camber gives as much side force as {slip}° of slip angle. Leaning 2° towards the force, like the outer wheel in a bend, changes the largest force by {gain} %, and leaning away from it by {loss} %. This is a number of our set of curves: we found no published peak of a road tire against camber.',
 
@@ -98,7 +105,7 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   'Намальована пляма — картинка щіткової моделі, а не відбиток справжньої шини. Сили рахує інша модель, Magic Formula, і обидві мають ту саму жорсткість і той самий пік.': 'The patch drawn is a picture of the brush model, not the footprint of a real tire. Another model, the Magic Formula, works out the forces, and both have the same stiffness and the same peak.',
   'Форма плями під нахилом — оцінка зверху: справжній каркас піддається й частину різниці вирівнює.': 'The shape of the patch under a leaning wheel is an upper estimate: a real carcass gives way and evens out part of the difference.',
   'Ширина плями — вісім десятих ширини шини, це оцінка.': 'The patch is eight tenths of the tire’s width, which is an estimate.',
-  'Тиск тут міняє пляму, просідання й гостроту, а межу зчеплення ні: у тесті на стенді дорожня шина з тиском на 20 % вищим тримала майже стільки ж.': 'Pressure changes the patch, the sag and the sharpness here, but not the limit of grip: in a rig test a road tire with 20 % more pressure held almost the same.',
+  'Тиск тут міняє пляму, просідання й гостроту, а межу зчеплення ні: у тесті на стенді дорожня шина з тиском на 20 % вищим тримала майже стільки ж. Жорсткість росте з тиском: +10 % тиску дають +8 % жорсткості, це оцінка.': 'Pressure changes the patch, the sag and the sharpness here, but not the limit of grip: in a rig test a road tire with 20 % more pressure held almost the same. The stiffness grows with the pressure: +10% of pressure gives +8% of stiffness, an estimate.',
   'Колір гуми — температура протектора проти вікна цього типу. Тут вона йде за дорогою, а на треку її гріє саме ковзання.': 'The color of the rubber is the tread’s temperature against this type’s window. Here it follows the road, while on a track the sliding itself heats it.',
   'Стерта шина на сухому тримає трохи більше: нижчі блоки менше гнуться. На мокрому все навпаки.': 'A worn tire holds a little more in the dry: lower blocks bend less. In the wet it is the other way round.',
   'Каркас міняє лише розріз: сил діагональної шини модель не має.': 'The carcass changes only the cutaway: the model has no forces for a bias-ply tire.',
@@ -111,6 +118,26 @@ export const TYRES_PATCH_EN: Record<string, string> = {
   'Шина без блоків протектора. Унизу вона сплющена рівно на стільки, на скільки просідає під цим навантаженням, а пласка вона саме там, де намальовано пляму. Рисунок протектора показує тип шини, а не виріб якоїсь марки.': 'The tire without its tread blocks. At the bottom it is flattened by exactly as much as it sags under this load, and it is flat right where the patch is drawn. The tread pattern shows a type of tire, not a product of some brand.',
   'Колесо': 'Wheel',
   'Диск, на якому сидить шина. Його діаметр тут як в авто, а ширину взято частиною ширини шини, це оцінка для малюнка.': 'The rim the tire sits on. Its diameter is the car’s, and its width is taken as a share of the tire’s width, an estimate for the picture.',
+  'Каркас': 'Carcass',
+  'Товстий шар гуми, яким шина торкається дороги. Канавки відводять воду з плями контакту, а сама гума тут найм’якша й найлипкіша. Саме протектор деформується в плямі: він прилипає до дороги й зсувається, поки тертя його тримає.':
+    'The thick layer of rubber the tire touches the road with. The grooves carry water out of the contact patch, and the rubber here is the softest and stickiest. It is the tread that deforms in the patch: it sticks to the road and shears for as long as friction holds it.',
+  'Сталевий брекер': 'Steel belt',
+  'Два шари сталевого корду під протектором, нитки яких перехрещуються під невеликим кутом до кола шини. Брекер тримає протектор пласким і жорстким, тому пляма менше мнеться й шина менше гріється. У діагональній шині його немає.':
+    'Two layers of steel cord under the tread, their cords crossing at a small angle to the tire’s circumference. The belt keeps the tread flat and stiff, so the patch distorts less and the tire runs cooler. A bias-ply tire has none.',
+  'Шари текстильного корду в гумі від борту до борту: саме вони тримають тиск повітря. У радіальній шині нитки йдуть поперек, під 90° до напрямку кочення, тож боковина гнеться легко, а протектор тримає брекер. У діагональній кілька шарів перехрещуються під кутом, і боковина з протектором працюють разом.':
+    'Layers of textile cord in rubber from bead to bead: they are what holds the air pressure. In a radial tire the cords run across, at 90° to the direction of rolling, so the sidewall flexes easily while the belt holds the tread. In a bias-ply tire several layers cross at an angle, and the sidewall and the tread work together.',
+  'Борт і бортовий дріт': 'Bead and bead wire',
+  'Кільце з багатьох витків сталевого дроту в краю шини, на яке загорнуто каркас. Воно не розтягується, тому тиск притискає борт до полички обода, і шина не зіскакує й не провертається на диску.':
+    'A ring of many turns of steel wire in the edge of the tire, with the carcass wrapped around it. It does not stretch, so the pressure holds the bead against the rim’s seat, and the tire neither comes off nor slips on the wheel.',
+  'Боковина': 'Sidewall',
+  'Гнучка гума збоку, що захищає каркас від ударів і сонця. Вона прогинається під навантаженням, тому висота профілю впливає на м’якість і на те, як швидко шина відповідає на кермо. На боковині відлито її розмір і індекси.':
+    'The flexible rubber on the side that protects the carcass from knocks and sunlight. It bends under load, so the sidewall height affects the ride and how quickly the tire answers the steering. The size and indices are molded on it.',
+  'Герметичний шар': 'Inner liner',
+  'Тонкий шар бутилкаучуку на внутрішній поверхні безкамерної шини. Він майже не пропускає повітря, тож шина тримає тиск без камери.':
+    'A thin layer of butyl rubber on the inside of a tubeless tire. It lets almost no air through, so the tire holds pressure without an inner tube.',
+  'Пляма контакту': 'Contact patch',
+  'Частина протектора, що зараз лежить на дорозі. Зелена зона — там, де протектор прилип і лише пружно зсувається; червона — де він уже ковзає. З ростом кута відведення червона зона росте від задньої кромки, а на піку сили ковзає вся пляма.':
+    'The part of the tread lying on the road right now. The green zone is where the tread sticks and only shears elastically; the red, where it already slides. As the slip angle grows, the red zone grows from the trailing edge, and at the force peak the whole patch slides.',
 
   // The ways on from the page.
   'Що написано на шині': 'What is written on a tire',
