@@ -13,8 +13,13 @@ const LONGEST = 1.15;
 const WIDTH = 0.055;
 /** The dark rim round it, of the bore: the piston it stands on is as light as the arrow when it is lit. */
 const RIM = 0.016;
+/** Shorter than this, of the bore, there is no arrow: its rim alone would lie on the crown as a dark stub. */
+const SHORTEST = 0.02;
 /** The crown over the pin, of the stroke, as piston-engine.ts draws it. */
 const CROWN = 0.42;
+
+/** Height of the piston's crown over the crank's axis at a crank angle, scene units, in the cylinder's own frame. */
+export const crownHeight = (engine: Engine, cylinder: Cylinder, theta: number): number => (pistonPin(engine, cylinder, theta) + engine.spec.stroke * CROWN) * MM;
 
 export class PushArrow {
   private readonly shaft = arrowShaftGeometry();
@@ -45,12 +50,16 @@ export class PushArrow {
 
   /** `share` of the longest arrow, at the crank angle drawn. */
   update(theta: number, share: number): void {
-    const crown = pistonPin(this.engine, this.cylinder, theta) * MM + this.engine.spec.stroke * CROWN * MM;
+    const crown = crownHeight(this.engine, this.cylinder, theta);
     const length = share * LONGEST * this.bore;
     const rim = RIM * this.bore;
-    if (length > 0) this.arrows.set(0, 0, crown + rim, 0, 0, -length - 3 * rim, 0);
-    else this.arrows.hide(0);
-    this.arrows.set(1, 0, crown, 0, 0, -length, 0);
+    if (length < SHORTEST * this.bore) {
+      this.arrows.hide(0);
+      this.arrows.hide(1);
+    } else {
+      this.arrows.set(0, 0, crown + rim, 0, 0, -length - 3 * rim, 0);
+      this.arrows.set(1, 0, crown, 0, 0, -length, 0);
+    }
     this.arrows.commit();
   }
 

@@ -390,18 +390,6 @@ button.chip {
   margin: 0;
 }
 
-.sheet-home {
-  display: block;
-  /* A finger's height to tap, as the sheet's other links have. */
-  padding: 10px 0;
-  margin: -10px 0 0;
-  font-family: var(--display);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--bone-dim);
-  text-decoration: none;
-}
-
 .sheet-back {
   display: inline-block;
   margin: 4px 0 14px;
@@ -534,6 +522,68 @@ button.chip {
   background: var(--petrol);
 }
 
+/* The words of an article, the same in every section: a section's own file would style them only once it has come. */
+.lead {
+  font-size: 19px;
+  line-height: 1.32;
+  margin: 0 0 16px;
+  font-weight: 500;
+}
+
+.figures {
+  margin: 0;
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+
+.figures > div {
+  display: grid;
+  grid-template-columns: 148px 1fr;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.figures dt {
+  color: var(--bone-dim);
+  font-size: 13.5px;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.note {
+  color: var(--bone-dim);
+  font-size: 13.5px;
+  line-height: 1.42;
+}
+
+.note.small {
+  margin-top: 22px;
+  font-size: 12.5px;
+}
+
+.verify {
+  margin-top: 10px;
+  font-size: 13px;
+  border-left: 3px solid var(--ignition);
+  padding-left: 9px;
+  color: var(--bone-dim);
+}
+
+.pros-cons ul,
+.cars {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.pros-cons li,
+.cars li {
+  margin-bottom: 3px;
+}
+
 .models-about-card {
   width: min(100%, 640px);
 }
@@ -582,6 +632,10 @@ button.chip {
 .not-found-card p {
   color: var(--bone-dim);
   margin: 0 0 18px;
+}
+
+.not-found-retry {
+  margin-bottom: var(--s-4);
 }
 
 .not-found-links {
@@ -976,30 +1030,40 @@ input[type='range']::-moz-range-thumb {
   z-index: 20;
   background: #0b242c;
   overflow: auto;
-  padding: 24px 28px 36px;
+  /* None on top: the head would stop that far from the edge, with the cards showing over it. */
+  padding: 0 28px 36px;
 }
 
+/* The title, 'Close' and the tools (table-search.ts) stay in sight over the cards. */
 .table-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 18px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template: 'title search close' auto 'groups groups groups' auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 18px;
   max-width: 1320px;
-  margin: 0 auto 18px;
+  margin: 0 auto 14px;
+  padding: 18px 0 10px;
+  border-bottom: 1px solid var(--rule);
+  background: inherit;
+}
+
+.cat-head-text {
+  grid-area: title;
+}
+
+#table-close {
+  grid-area: close;
 }
 
 .table-head h2 {
   font-family: var(--display);
   font-size: clamp(34px, 4vw, 54px);
-  line-height: 1;
-  margin: 0 0 6px;
-  font-weight: 700;
-}
-
-.table-head p {
+  line-height: 1.05;
   margin: 0;
-  color: var(--bone-dim);
-  max-width: 62ch;
+  font-weight: 700;
 }
 
 .table-scroll {
@@ -1092,7 +1156,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Small screens: panel becomes a sheet, the picture and the controls stay together. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   :root {
     --dash-h: 176px;
     --panel-w: 0px;
@@ -1194,7 +1258,11 @@ input[type='range']::-moz-range-thumb {
   }
 
   .table-overlay {
-    padding: 14px 12px 24px;
+    padding: 0 12px 24px;
+  }
+
+  .table-head {
+    padding-top: 10px;
   }
 
   .btn-count {
@@ -1276,7 +1344,7 @@ input[type='range']::-moz-range-thumb {
   margin-top: 18px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .sections {
     display: none;
   }
@@ -1297,7 +1365,7 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
 
   .topbar {
     min-width: 0;
@@ -1339,7 +1407,7 @@ input[type='range']::-moz-range-thumb {
   border-top: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .scale-bar {
     right: 12px;
     bottom: calc(var(--dash-h) + 12px);
@@ -1392,7 +1460,7 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 4px 14px rgba(0, 15, 20, 0.35);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .parts-callout {
     bottom: calc(var(--dash-h) + var(--tools-h, 80px) + 12px);
     width: max-content;
@@ -1430,7 +1498,7 @@ input[type='range']::-moz-range-thumb {
   cursor: default;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .lang-switch {
     margin-right: 2px;
   }
@@ -1441,7 +1509,7 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
 
   /* Above the view buttons, whose row is full on a phone: under the title block, whose bottom the shell measures. */
   .scale-bar {

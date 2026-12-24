@@ -76,6 +76,7 @@ import { brakesFit, ownBrakes } from './car-brakes.ts';
 import { CAR_TO_SCENE, fromScene, toScene } from './car-frame.ts';
 import { DesignedLineModel, type DesignedLine } from './designed-line.ts';
 import { CarDetail, drawn } from './detail.ts';
+import { dropGhosts, fitsPhone } from './phone-room.ts';
 import { EXHAUST, ExhaustModel, exhaustRoute, mufflerTopZ } from './exhaust.ts';
 import { FuelSystemModel, fuelInlet, fuelLineRoute } from './fuel-line.ts';
 import { HighlightOverlay } from './highlight-overlay.ts';
@@ -282,7 +283,7 @@ const wheelsTakeBrakes = ({ car, chassis }: Pick<CarInputs, 'car' | 'chassis'>):
 /** The chassis with its body shell and the car's own brakes, the lid open where the engine comes through. */
 function chassisModelOf({ car, engine, chassis }: CarInputs): ChassisModel {
   const cut = bayOverflow(car, engine).throughLid;
-  return new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: wheelsTakeBrakes({ car, chassis }) ? ownBrakes(car.id) : {} });
+  return new ChassisModel(chassis, { lidCutouts: cut ? [cut] : [], brakes: wheelsTakeBrakes({ car, chassis }) ? ownBrakes(car.id) : {}, quality: 'low' });
 }
 
 /**
@@ -364,6 +365,9 @@ export class CarAssembly implements SceneModel<CarFrame> {
   private readonly systemParts = new Map<CarSystem, SystemPart[]>();
   /** The models each system has parts in: these stay whole while it is in focus, the others fade. */
   private readonly systemModels = new Map<CarSystem, Set<SceneModel<unknown>>>();
+  /** The car is on a phone, and some ghosts may be hidden for its budget. */
+  private onPhone = false;
+  private ghostsDropped = false;
   /** What each model leaves out in the overview, and which bodies cast shadows. */
   readonly detail = new CarDetail(this.group);
 
@@ -741,11 +745,13 @@ export class CarAssembly implements SceneModel<CarFrame> {
     if (!system) return;
     if (MODEL_TINTED.includes(system)) {
       for (const { system: s, model } of this.models) if (s === system) model.setHighlight?.(true);
+      this.dropGhosts();
       return;
     }
     // A part its model leaves out at this detail is not tinted either: the tint would draw it alone.
     const parts = this.systemParts.get(system)?.filter((p) => p.mesh.layers.isEnabled(0));
     if (parts?.length) this.overlay = new HighlightOverlay(parts, TINT[system] ?? HIGHLIGHT.suspension);
+    this.dropGhosts();
   }
 
   /**
@@ -813,6 +819,34 @@ export class CarAssembly implements SceneModel<CarFrame> {
     // The engine's feed shows with the engine, as the fuel layer would on its page.
     this.fuelTank?.setFlow(system === 'engine' || system === 'fuel');
     this.detail.set(keep ?? new Set());
+    this.dropGhosts();
+  }
+
+  /** On a phone what the system in focus does not need gives way to it (phone-room.ts); a focus or a tint laid on asks again. */
+  setPhone(on: boolean): void {
+    if (on === this.onPhone) return;
+    this.onPhone = on;
+    // Laid on again, as after a change of view: a phone may also leave out small parts, and their tint with them.
+    this.focusSystem(this.focused);
+    this.highlightSystem(this.highlighted);
+  }
+
+  private dropGhosts(): void {
+    const keep = this.focused && this.onPhone ? this.systemModels.get(this.focused) : null;
+    // The heavy ones first, then the car's own bodies, whose few draws only the four-wheel-drive car's gearbox asks for.
+    const inner: Array<SceneModel<unknown> | null> = [this.gearboxModel, this.engineModel, this.axleModel, this.awdModel, this.intercooler, this.radiator, this.exhaust];
+    const groups = (kept: boolean): THREE.Object3D[] => inner.flatMap((m) => (m && !!keep?.has(m) === kept ? [m.group] : []));
+    if (keep) {
+      this.detail.set(keep);
+      for (const group of groups(true)) group.visible = true;
+      dropGhosts(this.group, groups(false));
+      // Short of room still (the halfshafts of a four-wheel-drive car are parts of three models): a model whose small
+      // parts are another system's (the gearbox's synchros) does without them.
+      const parts = new Set(this.systemParts.get(this.focused!)?.map((p) => p.mesh));
+      const full = fitsPhone(this.group) ? keep : new Set([...keep].filter((m) => this.detail.leavesOut(m, parts)));
+      this.detail.set(full);
+    } else if (this.ghostsDropped) for (const group of groups(false)) group.visible = true;
+    this.ghostsDropped = !!keep;
   }
 
   /** The system in focus now. */

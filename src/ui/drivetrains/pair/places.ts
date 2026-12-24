@@ -2,10 +2,9 @@
 // and shadows. What was there before goes back when the page leaves.
 
 import { t } from '../../../i18n/t.ts';
+import { phoneLayout } from '../../../shell/phone.ts';
 import type { SectionContext } from '../../../shell/section.ts';
 
-/** The shell's own width of a phone, px (base.css). */
-export const PHONE = 860;
 /** A desktop narrower than this has room for one side panel: between two, the tools wrap and cover the cars compared here. */
 export const BOTH_PANELS = 1420;
 const BODY_CLASS = 'section-drive-pair';
@@ -33,14 +32,14 @@ export class PairPlaces {
     this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale);
     this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false);
     // No floor shadow on a phone: the shadow pass would draw every big body a second time.
-    this.borrow(() => stage.shadows, (v) => stage.setShadows(v), window.innerWidth > PHONE);
+    this.borrow(() => stage.shadows, (v) => stage.setShadows(v), !phoneLayout());
     if (hint) this.borrow(() => hint.hidden, (v) => (hint.hidden = v), true);
   }
 
   /** The two panels: both on a wide desktop, the figures alone on a narrow one, none on a phone. */
   openPanels(): void {
     const { panels } = this.ctx;
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     panels.frame({ kind: 'catalogue', settings: true, left: true, about: t('Про пару') });
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);

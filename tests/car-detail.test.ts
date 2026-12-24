@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { hasCarLap } from '../src/ui/car/lap-cars.ts';
 import { hasLift, OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
-import type { CarSystem } from '../src/vehicle/car-systems.ts';
+import { CAR_SYSTEMS, type CarSystem } from '../src/vehicle/car-systems.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -16,6 +16,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getCont
 const { CarAssembly, carInputs } = await import('../src/scene/car/assembly.ts');
 const { bigBody, drawCalls, drawn, focusOnly, LEFT_OUT_LAYER } = await import('../src/scene/car/detail.ts');
 const { roadFitsPhone, PHONE_DRAWS } = await import('../src/scene/car/road-look.ts');
+const { drawnTriangles, PHONE_TRIANGLES } = await import('../src/scene/car/phone-room.ts');
 const { LiftRig } = await import('../src/scene/car/lift-model.ts');
 const { RoadModel } = await import('../src/scene/car/road-model.ts');
 const { TrackModel } = await import('../src/scene/car/track-model.ts');
@@ -137,8 +138,48 @@ describe.each(OVERVIEW_CARS)('detail levels of %s', (id) => {
       // The floor and the shadow pass on a desktop; a phone draws no shadow.
       expect(calls + casters + 1, view).toBeLessThanOrEqual(BUDGET.callsWithShadows);
       expect(calls + 1 + RENDERER_SLACK, view).toBeLessThanOrEqual(BUDGET.phoneCalls);
+      expect(drawnTriangles(car.group), view).toBeLessThanOrEqual(PHONE_TRIANGLES);
     }
     car.setView('xray');
+  });
+
+  it('stays within them on a phone with any system in focus and tinted, the lift beside it, and keeps that system whole', () => {
+    car.setPhone(true);
+    for (const view of ['xray', 'solid', 'mechanism'] as const) {
+      car.setView(view);
+      for (const system of CAR_SYSTEMS.filter((s) => car.has(s))) {
+        car.focusSystem(system);
+        car.highlightSystem(system);
+        const what = `${view}, ${system}`;
+        expect(frameCount(car.group).calls + 5 + 1 + RENDERER_SLACK, what).toBeLessThanOrEqual(BUDGET.phoneCalls);
+        expect(drawnTriangles(car.group), what).toBeLessThanOrEqual(PHONE_TRIANGLES);
+        // What the system itself shows only in focus is there: the phone gives up what belongs to the others.
+        for (const mesh of focusOnlyOf(car.group).filter((m) => car.partSystems.get(keyOf(m)!) === system)) expect(mesh.layers.isEnabled(0), `${what}: ${keyOf(mesh)}`).toBe(true);
+        // The body and the wheels still say which car it is.
+        expect(car.chassisModel.group.visible, what).toBe(true);
+      }
+    }
+    // The whole car comes back with the end of the focus, and a desktop drops nothing.
+    car.setView('xray');
+    car.focusSystem(null);
+    car.highlightSystem(null);
+    const inner = [car.engineModel, car.gearboxModel, car.axleModel, car.awdModel].flatMap((m) => (m ? [m.group] : []));
+    expect(inner.every((g) => g.visible)).toBe(true);
+    car.setPhone(false);
+    car.focusSystem('halfshafts');
+    expect(inner.every((g) => g.visible)).toBe(true);
+    // A window widened while a system is in focus shows what a desktop would have shown from the start.
+    const shown = (): number => frameCount(car.group).calls;
+    for (const system of CAR_SYSTEMS.filter((s) => car.has(s))) {
+      car.focusSystem(system);
+      car.highlightSystem(system);
+      const desktop = shown();
+      car.setPhone(true);
+      car.setPhone(false);
+      expect(shown(), system).toBe(desktop);
+    }
+    car.focusSystem(null);
+    car.highlightSystem(null);
   });
 
   it.runIf(hasCarLap(id))('stays within them on the car\'s lap, with the circuit under the car (stage C3b), in every view', () => {

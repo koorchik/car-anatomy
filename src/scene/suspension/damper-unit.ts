@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { tag } from '../model-types.ts';
 import { merge } from '../geometry.ts';
-import { boss, CoilSpring, lathe, latheAlong, placeAlong, ringProfile, rodBetween } from './geometry.ts';
+import { boss, type CoilDetail, CoilSpring, lathe, latheAlong, placeAlong, ringProfile, rodBetween } from './geometry.ts';
 import type { CornerMaterials } from './materials.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -35,6 +35,8 @@ export interface DamperUnitSize {
   springMeanR: number;
   springTurns: number;
   springEndTurns: number;
+  /** How finely its wire is turned. */
+  springDetail?: CoilDetail;
   /** Upper seat below the top mount and lower seat above the lower point, along the axis, scene units. */
   upperSeat: number;
   lowerSeat: number;
@@ -283,7 +285,7 @@ export class DamperUnit {
     this.oil.renderOrder = 1;
 
     if (s.wire !== null) {
-      this.spring = new CoilSpring(s.springMeanR, s.springTurns, s.springEndTurns);
+      this.spring = new CoilSpring(s.springMeanR, s.springTurns, s.springEndTurns, ...(s.springDetail ?? []));
       this.springMesh = tag(new THREE.Mesh(this.spring.geometry, m.spring), 'susp.spring');
       this.springMesh.position.y = -s.upperSeat;
       this.springMesh.frustumCulled = false;
@@ -343,10 +345,10 @@ export class LoneSpring {
   private readonly seat: number;
   private readonly d = new THREE.Vector3();
 
-  constructor(meanR: number, turns: number, endTurns: number, wire: number, m: CornerMaterials) {
+  constructor(meanR: number, turns: number, endTurns: number, wire: number, m: CornerMaterials, detail: CoilDetail = []) {
     this.wire = wire;
     this.seat = 0.04;
-    this.spring = new CoilSpring(meanR, turns, endTurns);
+    this.spring = new CoilSpring(meanR, turns, endTurns, ...detail);
     this.mesh = tag(new THREE.Mesh(this.spring.geometry, m.spring), 'susp.spring');
     this.mesh.position.y = -this.seat;
     this.mesh.frustumCulled = false;

@@ -23,6 +23,7 @@ import { electricBodyOf, electricDriveOf } from '../../../drivetrain/electric.ts
 import { t } from '../../../i18n/t.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, type GhostPose } from '../../../scene/driveline/launch-lanes.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
+import { narrowStage, phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -206,7 +207,7 @@ export class LaunchScene implements LayoutScene {
 
   /** Frames every lane. */
   private look(): void {
-    this.room.frame(this.host.ctx.stage, launchFrame(this.race.lanes.length - 1, window.innerWidth <= 860 ? (this.step ? 'sheet' : 'phone') : this.step ? 'beside' : 'wide'));
+    this.room.frame(this.host.ctx.stage, launchFrame(this.race.lanes.length - 1, narrowStage() ? (this.step ? 'sheet' : 'phone') : this.step ? 'beside' : 'wide'));
   }
 
   leave(): void {
@@ -578,7 +579,7 @@ export class LaunchScene implements LayoutScene {
         this.ask(0);
         // On a phone the card is a sheet as tall as its step's words.
         if (opening) this.reframe();
-        else if (window.innerWidth <= 860) this.host.ctx.panels.relayout();
+        else if (phoneLayout()) this.host.ctx.panels.relayout();
       },
       close: () => {
         this.step = null;
@@ -597,6 +598,6 @@ export class LaunchScene implements LayoutScene {
     if (!this.step || demos.current?.id !== 'launch') return;
     demos.follow(demos.current.step);
     // The step's words came with the runs, and the sheet of a phone grew with them.
-    if (window.innerWidth <= 860) panels.relayout();
+    if (phoneLayout()) panels.relayout();
   }
 }

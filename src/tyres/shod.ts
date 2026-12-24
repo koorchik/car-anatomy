@@ -27,11 +27,13 @@ import { dryShare, shareOfFilm, spinUpSpeed, type WetTyre } from './water.ts';
 export type Axle = 0 | 1;
 export type PerAxle<T> = readonly [T, T];
 
-/** Four tyres of one type: a size to each axle, one cold pressure, one depth of tread. */
+/** Four tyres of one type: a size to each axle, a cold pressure, one depth of tread. */
 export interface TyreSet {
   readonly type: TyreId;
   readonly sizes: PerAxle<TyreDims>;
   readonly pressure: BarGauge;
+  /** The rear axle's, where it has one of its own. */
+  readonly rearPressure?: BarGauge;
   readonly tread: Millimetres;
 }
 
@@ -55,11 +57,13 @@ export interface ShodCar {
 /** The pressure the site has for a type, for no record of a car tells its own [estimate]. */
 export const nominalPressure = (type: TyreId): BarGauge => tyreVertical(type).nominalBar as BarGauge;
 
+export const pressureOf = ({ pressure, rearPressure }: TyreSet, axle: Axle): BarGauge => (axle === 1 ? (rearPressure ?? pressure) : pressure);
+
 export const newTread = (type: TyreId): Millimetres => TYRE_TYPES[type].tread.value;
 
 export const factorsOf = ({ set, factory }: ShodCar, axle: Axle): SizeFactors => {
   const nominal = nominalPressure(set.type);
-  return sizeFactors(set.sizes[axle], factory[axle], set.pressure, nominal);
+  return sizeFactors(set.sizes[axle], factory[axle], pressureOf(set, axle), nominal);
 };
 
 /** The chassis on its set, before any road: on the factory sizes and pressure its very tyres. */
@@ -71,7 +75,7 @@ export function shoe(car: ShodCar): GripChassis {
 const standing = ({ surface, water }: TyreRoad): Millimetres => (surface === 'wet' ? water : Millimetres(0));
 
 const wetTyre = ({ set }: ShodCar, axle: Axle): WetTyre => ({
-  width: Millimetres(set.sizes[axle].widthMm), pressure: set.pressure, tread: set.tread, grooves: TYRE_TYPES[set.type].grooves.value,
+  width: Millimetres(set.sizes[axle].widthMm), pressure: pressureOf(set, axle), tread: set.tread, grooves: TYRE_TYPES[set.type].grooves.value,
 });
 
 /** The speed each axle floats up at on this much water; infinite where none stands. */
@@ -178,7 +182,7 @@ export function patchOf(car: ShodCar, road: TyreRoad, axle: Axle, v: MetresPerS)
   return {
     length: Millimetres(own * factors.patchLength),
     width: Millimetres(PATCH_OF_SECTION * factory[axle].widthMm * factors.patchWidth),
-    sag: Millimetres((1000 * load) / stiffness(set.sizes[axle], set.pressure)),
+    sag: Millimetres((1000 * load) / stiffness(set.sizes[axle], pressureOf(set, axle))),
     dry: dryShare(v, spinUpSpeed(wetTyre(car, axle), standing(road))),
   };
 }

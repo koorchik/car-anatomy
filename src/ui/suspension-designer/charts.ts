@@ -4,6 +4,7 @@
 // its box by a ResizeObserver; text in the visitor's locale.
 
 import { numberLocale } from '../../i18n/locale.ts';
+import { bindChartPointer } from '../widgets/chart-pointer.ts';
 
 export interface LineSeries {
   name: string;
@@ -117,13 +118,8 @@ export class LineChart extends CanvasChart {
     super(label, 'sd-line-chart');
     this.legend.className = 'sd-legend';
     this.legend.hidden = true;
-    this.canvas.addEventListener('pointermove', (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      this.hover = e.clientX - rect.left;
-      this.draw();
-    });
-    this.canvas.addEventListener('pointerleave', () => {
-      this.hover = null;
+    bindChartPointer(this.canvas, (at) => {
+      this.hover = at && at.x;
       this.draw();
     });
   }

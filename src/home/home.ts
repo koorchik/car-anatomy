@@ -1,6 +1,7 @@
-// The home page: the front door of the site. The top bar every screen has, a lead about what the site is, a card for
-// every section of the menu and for its designers and tools, the ready cars, questions the site answers with a model,
-// demonstrations to start from and how the models are made. It is plain HTML and SVG over the page, with no 3D: a first visit to the empty address downloads the loader and this chunk, and the shell with Three.js comes
+// The home page: the front door of the site. The top bar every screen has, a lead about what the site is, the ready
+// cars, a card for every section of the menu and its tools, the designers, questions the site answers with a model and
+// demonstrations to try, and how the models are made: why in this order, docs/superpowers/plans/2026-12-05-ux-unify.md.
+// It is plain HTML and SVG over the page, with no 3D: a first visit to the empty address downloads the loader and this chunk, and the shell with Three.js comes
 // only once a card is opened (src/main.ts). With the shell running, the shell shows and hides it (HomeView in app.ts).
 
 import './home.css';
@@ -36,22 +37,25 @@ function cardHtml(card: HomeCard, wide = false): string {
 /** The link to the item a section opens on: its tab's name until the catalogue names the item. */
 const firstText = (card: SectionCard, summary: CatalogueSummary | undefined): string => (summary?.first ? t('Відкрити: {item}', { item: summary.first }) : card.first!.label);
 
+/** 'All engines: 132', the way to that very table: the shell opens it over the section's first page (data-table). */
+const countHtml = (card: SectionCard, summary: CatalogueSummary): string => `<a href="${esc(card.href!)}" data-table>${esc(summary.all)}</a>`;
+
 /**
  * A section's card: its catalogue's count over its name, what it holds, the item it opens on and its other pages. The
  * name leads where the menu's item does and covers the card; the count and the item's name come with the catalogue
  * (HomePage fills them in), and `summary` gives them at once.
  */
-export function sectionCardHtml(card: SectionCard, summary?: CatalogueSummary, wide = false): string {
+export function sectionCardHtml(card: SectionCard, summary?: CatalogueSummary): string {
   const title = card.href ? `<a class="card-title" href="${esc(card.href)}">${esc(card.title)}</a>` : esc(card.title);
-  const count = card.href ? (summary?.all ?? '') : t('готуємо');
+  const count = card.href ? (summary ? countHtml(card, summary) : '') : esc(t('готуємо'));
   const links = [
     card.first ? `<a class="card-first" href="${esc(card.first.href)}">${esc(firstText(card, summary))}</a>` : '',
     ...card.links.map((link) => `<a href="${esc(link.href)}">${esc(link.label)}</a>`),
   ].join('');
-  return `<article class="home-card section-card${wide ? ' wide' : ''}${card.href ? '' : ' soon'}" data-section="${card.section}">
+  return `<article class="home-card section-card${card.href ? '' : ' soon'}" data-section="${card.section}">
         ${cardArtHtml(card.art)}
         <div class="card-body">
-          <span class="card-where card-count">${esc(count)}</span>
+          <span class="card-where card-count">${count}</span>
           <h3>${title}</h3>
           ${card.text ? `<p>${esc(card.text)}</p>` : ''}
           ${links ? `<p class="card-links">${links}</p>` : ''}
@@ -102,14 +106,8 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
         </div>`,
     )
     .join('');
-  const starts = demos()
-    .map(
-      (demo, i) => `<li><a class="home-demo" href="${esc(demo.href)}">
-          <span class="demo-n">${i + 1}</span>
-          <span class="demo-title">${esc(demo.title)}</span>
-          <span class="demo-text">${esc(demo.text)}</span>
-        </a></li>`,
-    )
+  const tries = demos()
+    .map((demo) => `<li><a class="home-try" href="${esc(demo.href)}">${esc(demo.title)}</a></li>`)
     .join('');
   return `
   ${homeTopBarHtml()}
@@ -118,7 +116,7 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
       <div class="hero-text">
         <p class="hero-kicker">${t('Інтерактивна база знань')}</p>
         <h1 tabindex="-1">${t('Як влаштований автомобіль')}</h1>
-        <p class="hero-lead">${t('Ціле авто в рентгені, а далі його двигун, коробка передач і підвіска окремо: у 3D, у русі й зі звуком. Кожну модель можна покрутити, завести, послухати й поміряти, а в конструкторах зібрати власну.')}</p>
+        <p class="hero-lead">${t('Каталог двигунів, коробок передач, приводів, підвісок, шин, гальм і цілих авто в 3D: покрути, запусти, послухай, поміряй. Переходь від типу до типу й порівнюй, а в конструкторах збери власне авто.')}</p>
         <div class="hero-actions">
           <a class="cta primary" href="${esc(menuHref('car', 'how'))}">${t('Як працює авто: 10 кроків')}</a>
           <a class="cta" href="${esc(menuHref('car', 'overview'))}">${t('Відкрити ціле авто')}</a>
@@ -133,10 +131,18 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
       </div>
     </section>
 
+    <section class="home-block cars-block" aria-labelledby="home-cars">
+      <div class="block-head">
+        <h2 id="home-cars">${t('Готові авто')}</h2>
+        <p class="block-lead">${t('Відкрий авто в рентгені, а звідти будь-який його вузол. Помаранчевим позначено двигун і ведучі колеса.')}</p>
+      </div>
+      <div class="home-cars">${cars}${parts}</div>
+    </section>
+
     <section class="home-block" aria-labelledby="home-sections">
       <h2 id="home-sections">${t('Розділи')}</h2>
       <div class="home-grid sections-grid">${sectionCards()
-        .map((card, i) => sectionCardHtml(card, summaries[card.section], i === 0))
+        .map((card) => sectionCardHtml(card, summaries[card.section]))
         .join('')}${toolCards().map((card) => cardHtml(card)).join('')}</div>
     </section>
 
@@ -148,21 +154,14 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
         .join('')}</div>
     </section>
 
-    <section class="home-block" aria-labelledby="home-cars">
-      <h2 id="home-cars">${t('Готові авто')}</h2>
-      <p class="block-lead">${t('У цих авто кожна система має свою модель і джерела. Відкрий авто в рентгені, а звідти перейди в будь-який його вузол. Помаранчевим позначено двигун і ведучі колеса.')}</p>
-      <div class="home-cars">${cars}${parts}</div>
-    </section>
-
     <section class="home-block" aria-labelledby="home-questions">
       <h2 id="home-questions">${t('Питання')}</h2>
       <p class="block-lead">${t('Обери питання, і відкриється модель, на якій видно відповідь: рух, цифри й коротке пояснення.')}</p>
       <div class="home-questions">${questionGroups().map(questionGroupHtml).join('')}</div>
-    </section>
-
-    <section class="home-block" aria-labelledby="home-start">
-      <h2 id="home-start">${t('Почати звідси')}</h2>
-      <ol class="home-demos">${starts}</ol>
+      <div class="home-tries">
+        <h3>${t('Або одразу спробуй')}</h3>
+        <ul>${tries}</ul>
+      </div>
     </section>
 
     <section class="home-block home-models" aria-labelledby="home-models">
@@ -183,6 +182,8 @@ export class HomePage {
   readonly root: HTMLElement;
   private readonly bar: HomeTopBar;
   private scroll = 0;
+  /** Where the link followed leads, if to a section's table 'All …'. */
+  private table: string | null = null;
 
   constructor(warm: () => void) {
     const root = document.createElement('div');
@@ -199,18 +200,36 @@ export class HomePage {
       if ((event.target as Element | null)?.closest?.('a[href^="#/"]:not([href="#/"])')) warm();
     };
     for (const type of ['pointerover', 'touchstart', 'focusin']) root.addEventListener(type, intent, { passive: true });
+    document.addEventListener('click', (event) => this.goHome(event));
+    root.addEventListener('click', (event) => (this.table = (event.target as Element).closest('a[data-table]')?.getAttribute('href') ?? null));
   }
 
-  /** Shows the page, where the visitor left it, or hides it. */
+  /** A link home, on any page: the page starts from its top. On the page itself the address does not change, so it scrolls. */
+  private goHome(event: MouseEvent): void {
+    if (!(event.target as Element | null)?.closest?.('a[href="#/"]')) return;
+    this.scroll = 0;
+    if (!this.root.hidden) this.root.scrollTop = 0;
+  }
+
+  /** Shows the page or hides it: Back finds it where the visitor left it, a link home (goHome) at its top. */
   show(on: boolean): void {
+    // Shown, or shown again: a link was followed, and Back came before its page did.
+    this.root.classList.remove('leaving');
     if (on === !this.root.hidden) return;
     if (!on) this.scroll = this.root.scrollTop;
     this.root.hidden = !on;
-    this.root.classList.remove('leaving');
     if (!on) return;
     document.documentElement.lang = locale;
     document.title = t('Анатомія авто');
     this.root.scrollTop = this.scroll;
+  }
+
+  /**
+   * Whether the address the visitor left for is to open with its table. The shell sees to it once it runs
+   * (nav.tableOn); before that the loader asks here and marks the entry.
+   */
+  opensTable(hash: string): boolean {
+    return this.table === hash;
   }
 
   /** A link was followed and the page it leads to is loading: the page says so until it is hidden. */
@@ -233,7 +252,7 @@ export class HomePage {
         entry.catalogue().then(
           (catalogue) => {
             const summary = catalogueSummary(entry, catalogue);
-            card.querySelector('.card-count')!.textContent = summary.all;
+            card.querySelector('.card-count')!.innerHTML = countHtml(model, summary);
             const first = card.querySelector('.card-first');
             if (first) first.textContent = firstText(model, summary);
           },

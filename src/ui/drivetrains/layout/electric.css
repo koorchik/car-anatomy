@@ -67,7 +67,7 @@
 }
 
 /* The controls give the strip of power the room for its five figures. */
-@media (min-width: 861px) and (max-width: 1399px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1399px) {
   .dash > .dlp-sliders:has(+ .dle-mode-col) {
     flex-basis: 200px;
   }
@@ -77,7 +77,7 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dlm-told {
     flex: 0 0 384px;
   }

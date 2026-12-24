@@ -66,6 +66,7 @@ export function skeletonHtml(): string {
   <div class="table-overlay" id="table-overlay" hidden role="dialog" aria-modal="true" aria-label="${t('Усі двигуни')}">
     <div class="table-head">
       <div class="cat-head-text" id="table-head-text"></div>
+      <div class="table-tools" id="table-tools" hidden></div>
       <button class="btn" id="table-close" type="button">${t('Закрити')}</button>
     </div>
     <div class="table-scroll" id="table-body"></div>
@@ -122,9 +123,12 @@ export interface SkeletonElements {
   /** The 'All …' button of the top bar, for a section still drawing its own name (nav.ts). */
   openTable: HTMLButtonElement;
   titleBlock: HTMLElement;
+  topBar: HTMLElement;
   /** The TitleBlock's rows after the Crumbs, drawn by the shell (title-block.ts). */
   titleShared: HTMLElement;
   tableHeadText: HTMLElement;
+  /** The table's search and its groups (table-search.ts). */
+  tableTools: HTMLElement;
   hint: HTMLElement;
   sectionLoading: HTMLElement;
   stageLoading: HTMLElement;
@@ -201,7 +205,11 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
       if (on) tableClose.focus();
       // A card followed closes the table too, and focus goes the same way: the button 'All …' stands by the new page's
       // name, while the card is hidden and would leave the keyboard nowhere.
-      else if (opener?.isConnected) opener.focus();
+      else {
+        if (opener?.isConnected) opener.focus();
+        // The page's button may have been drawn anew under the table, and a table that came with its page had none.
+        if (document.activeElement !== opener || opener === document.body) [...root.querySelectorAll<HTMLElement>('.item-all, #open-table')].find((el) => el.offsetParent !== null)?.focus();
+      }
     },
     show(label, html) {
       table.body.innerHTML = html;
@@ -230,8 +238,10 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     canvas: $<HTMLCanvasElement>('#stage'),
     openTable: $<HTMLButtonElement>('#open-table'),
     titleBlock: $('.engine-name'),
+    topBar: $('.topbar'),
     titleShared: $('#title-shared'),
     tableHeadText: $('#table-head-text'),
+    tableTools: $('#table-tools'),
     hint: $('#hint'),
     sectionLoading: $('#section-loading'),
     stageLoading: $('#stage-loading'),

@@ -50,8 +50,13 @@ export const TYRE_IDS: readonly TyreId[] = [
 /** The tyres of a lap: what the oil page, the lap of the suspensions and their tables offer. */
 export const TRACK_TYRE_IDS: readonly TyreId[] = ['street', 'semi', 'slick'];
 
-/** The tyres the designers of the car and of the gearbox offer and take from a link. */
-export const DESIGNER_TYRE_IDS: readonly TyreId[] = ['classic', 'street', 'semi', 'slick'];
+/** The same types by what they are made for, as the designers list them. */
+export const TYRE_GROUPS = {
+  road: ['touring', 'street', 'allseason', 'offroad', 'classic'],
+  winter: ['winter', 'nordic', 'studded'],
+  track: ['track200', 'semi', 'slick'],
+} as const satisfies Readonly<Record<string, readonly TyreId[]>>;
+export type TyreGroup = keyof typeof TYRE_GROUPS;
 
 export interface EngineMount {
   axis: 'longitudinal' | 'transverse';

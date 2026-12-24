@@ -111,7 +111,7 @@
   color: var(--bone-dim);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dly-verdict {
     flex: 0 0 250px;
   }

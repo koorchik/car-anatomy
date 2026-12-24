@@ -4,7 +4,7 @@
 
 /* A page on the shared regions has the whole stage's width for its TitleBlock, so that ItemNav with the designer's
  * link stays one row between the panels; a page not on them keeps the narrower block its own markup was laid out for. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .engine-name:has(> .title-shared:not([hidden])) {
     max-width: min(680px, calc(100vw - var(--panel-w, 0px) - var(--left-w, 0px) - var(--s-6)));
   }
@@ -34,7 +34,7 @@
 /* ItemNav stands at one height on every page of a section, so that a second click on 'Next' in the same place goes on
  * again: the Crumbs take the height of their tallest link, the name stays on one line, a size or more smaller where the
  * stage is too narrow for it (title-block.ts sets data-fit), and so does the line under it on a catalogue page. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .title-nav {
     min-height: 27px;
   }
@@ -110,6 +110,40 @@
   color: color-mix(in srgb, var(--bad) 70%, var(--bone));
 }
 
+/* A figure that opens its reasons in 'Performance' (figure-link.ts): the line of figures stays a line, so it is a link
+ * by its underline; a finger gets its room from the ::after of every button (base.css). */
+button.title-figure {
+  position: relative;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+button.title-figure:hover {
+  text-decoration-style: solid;
+}
+
+/* The block the figure opened, marked for a moment. */
+.figure-shown {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  animation: figure-shown 1.6s ease-out;
+}
+
+@keyframes figure-shown {
+  0%,
+  60% {
+    outline-color: var(--ignition);
+  }
+}
+
 .item-nav,
 .variant-chips,
 .mode-tabs,
@@ -144,7 +178,7 @@
 }
 
 /* 'Change parameters': on a desktop the parameters stand open beside the model. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .item-nav .item-change {
     display: none;
   }
@@ -195,6 +229,10 @@
   padding: var(--s-1) 0;
   list-style: none;
   min-width: 220px;
+  /* A dozen scenes are taller than a small phone: the list scrolls (title-block.ts says where its top is). */
+  max-height: calc(100dvh - var(--mode-menu-top, 50dvh) - var(--s-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--petrol);
   border: 1px solid var(--rule);
   border-radius: var(--r-2);
@@ -268,7 +306,7 @@
 
 /* A section being fetched: its name and two grey lines over the stage, its head in the panel, «Завантажую…». */
 .engine-name.loading > :not(.title-nav):not(.section-loading) {
-  visibility: hidden;
+  display: none;
 }
 
 .section-loading {
@@ -277,6 +315,22 @@
 
 .section-loading p {
   margin: 0 0 var(--s-2);
+}
+
+/* A phone hides the title's other lines: not what became of the page. */
+.engine-name .section-loading p {
+  display: block;
+}
+
+/* A part of the page that did not come: under the title and over the model, so on a backing of its own. */
+.section-loading.of-part {
+  width: fit-content;
+  margin-top: var(--s-2);
+  padding: var(--s-3);
+  border-left: 3px solid var(--bad);
+  border-radius: var(--r-1);
+  background: var(--status-glass);
+  color: var(--bone);
 }
 
 .section-loading .loading-name {
@@ -339,11 +393,113 @@
 }
 
 /* The table «Усі …» (catalogue-table.ts): one grid of cards for every section. */
-.cat-more {
+.table-tools:not([hidden]) {
+  display: contents;
+}
+
+.table-search {
+  grid-area: search;
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.table-search input {
+  width: 100%;
+  max-width: 320px;
+  height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  background: var(--petrol);
+  color: var(--bone);
+  /* A phone zooms the page to a field with smaller letters. */
+  font: 400 16px var(--body);
+}
+
+.table-search input::placeholder {
+  color: var(--bone-dim);
+  opacity: 1;
+}
+
+.table-search output {
+  flex: none;
+  font-size: 14px;
+  color: var(--bone-dim);
+}
+
+.table-search output:empty {
+  display: none;
+}
+
+.table-groups {
+  grid-area: groups;
+  display: flex;
+  gap: 6px;
+  margin-top: var(--s-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.table-groups:empty {
+  display: none;
+}
+
+/* A phone held upright has no room for the field beside the title. */
+@media (max-width: 600px) {
+  .table-head:has(> .table-tools:not([hidden])) {
+    grid-template: 'title close' auto 'search search' auto 'groups groups' auto / minmax(0, 1fr) auto;
+    row-gap: var(--s-2);
+  }
+
+  .table-search {
+    flex-direction: row;
+  }
+
+  .table-search input {
+    max-width: none;
+    height: 40px;
+  }
+
+  .table-groups {
+    margin-top: 0;
+  }
+}
+
+.table-groups .chip {
+  flex: none;
+}
+
+.table-groups .chip span {
+  color: var(--bone-dim);
+}
+
+.cat-intro {
+  margin-bottom: var(--s-4);
+  color: var(--bone-dim);
+}
+
+.cat-intro p {
+  margin: 0;
+  max-width: 80ch;
+}
+
+.cat-nothing {
+  padding: var(--s-5) 0;
+}
+
+.cat-nothing p {
+  margin: 0 0 var(--s-3);
+}
+
+.cat-intro .cat-more {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-1) var(--s-4);
   margin-top: var(--s-2);
+  max-width: none;
 }
 
 .cat-more a {
@@ -520,7 +676,7 @@ a.cat-card-link:hover {
   color: var(--bone-dim);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The block takes the tool row's width, so ItemNav's arrows stand at its edges on every page and in every mode, not
    * only where a wide row (the car's chips) stretches the block; the lap of a car has none. */
   .engine-name:has(> .title-shared:not([hidden])) {
@@ -740,7 +896,7 @@ a.cat-card-link:hover {
   }
 }
 
-@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 860px) and (prefers-reduced-motion: reduce), (max-height: 500px) and (prefers-reduced-motion: reduce) {
   .panel.sheet {
     transition: none;
   }

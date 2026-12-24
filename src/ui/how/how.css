@@ -430,7 +430,7 @@ body.section-how .engine-name::after {
   flex: 0 1 auto;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h). */
   .how-card {
     bottom: 0;
@@ -444,7 +444,7 @@ body.section-how .engine-name::after {
 }
 
 /* A low window of a computer has the phone's sizes in a wider card: the control and what it answers stay in sight. */
-@media (min-width: 861px) and (max-height: 800px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 800px) {
   .how-card {
     width: min(440px, calc(100vw - var(--panel-w) - var(--left-w, 0px) - 36px));
   }
@@ -533,6 +533,17 @@ body.section-how .engine-name::after {
   }
 }
 
+/* A phone held sideways: the card stands beside the car for the height under the page's row, and scrolls. */
+@media (max-height: 500px) and (min-width: 560px) {
+  #app .how-card {
+    top: calc(var(--top-h) + 48px);
+    bottom: 0;
+    /* Over the height of the tallest step, which page.ts sets for the other screens. */
+    min-height: 0 !important;
+    max-height: none;
+  }
+}
+
 /* Next is what a visitor of the route presses. */
 .how-card [data-demo-move='next']:not(:disabled) {
   background: var(--ignition);
@@ -589,7 +600,7 @@ body.section-how .engine-name::after {
 }
 
 /* On a phone the row is one line that scrolls sideways, out to the sheet's edges, and a swipe on it turns no step. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .how-others {
     flex-wrap: nowrap;
     min-height: 36px;
@@ -707,7 +718,7 @@ body.section-how .engine-name::after {
 }
 
 /* The car stands where the first visit's hint would lie. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   body.section-how:has(.how-whole) .parts-callout {
     display: none;
   }
@@ -880,7 +891,7 @@ body.section-how .engine-name::after {
   min-height: 3.9em;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   /* What these steps show happens at the tyre's foot, where the first visit's hint would lie. */
   body.section-how:has(.how-road) .parts-callout {
     display: none;

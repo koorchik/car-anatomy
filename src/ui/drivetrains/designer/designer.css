@@ -52,7 +52,7 @@ body.section-drive-designer {
 }
 
 /* A phone keeps the design's line to one row. */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dld-homeless {
     display: none;
   }
@@ -523,7 +523,7 @@ body.section-drive-designer {
 }
 
 /* A laptop: the tool row on one line leaves the car its height, as on the layouts' pages. */
-@media (min-width: 861px) and (max-width: 1599px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1599px) {
   body.section-drive-designer .view-tools {
     gap: var(--s-2) var(--s-3);
   }
@@ -538,7 +538,7 @@ body.section-drive-designer {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   .dash > .dld-chart-col {
     flex: 0 0 320px;
   }

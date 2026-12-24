@@ -14,7 +14,7 @@ import { resolveChassis } from './constraints.ts';
 import { carParams, typicalAxle } from './defaults.ts';
 import {
   DAMPER_CHOICES, DAMPER_KINDS, designOf, FRONT_LAYOUTS, isDriven, KNUCKLES, REAR_LAYOUTS, SOLID_LATERALS, SPRING_KINDS,
-  STEERING_ASSISTS, STEERING_GEARS, TYRES, type AxleEnd, type AxleParams, type CarParams, type ChassisDesign,
+  STEERING_ASSISTS, STEERING_GEARS, type AxleEnd, type AxleParams, type CarParams, type ChassisDesign,
   type DesignLayout, type Drive,
 } from './design.ts';
 import { CHASSIS_CATALOGUE } from './catalogue.ts';
@@ -34,6 +34,9 @@ const once = (make: () => ChassisDesign): (() => ChassisDesign) => {
   let made: ChassisDesign | null = null;
   return () => (made ??= resolveChassis(make()));
 };
+
+/** What a random design rides on: the four tyres there were when the seeds were dealt, so a seed keeps its design. */
+const ROLLED_TYRES = ['street', 'semi', 'slick', 'classic'] as const;
 
 /** A design from the car, two layouts and patches of each axle over that layout's typical values on the patch's tyre. */
 function build(car: Partial<CarParams>, front: DesignLayout, rear: DesignLayout, f: Partial<AxleParams> = {}, r: Partial<AxleParams> = {}): ChassisDesign {
@@ -301,7 +304,7 @@ export function randomChassis(random: () => number = Math.random): ChassisDesign
       brakeFront: between(0.55, 0.8),
       driveFront: between(0.3, 0.7),
       finalDrive: between(2.5, 4.8),
-      tyre: pick(TYRES),
+      tyre: pick(ROLLED_TYRES),
       dampers: 'passive',
     },
     axle(front, 'F'),

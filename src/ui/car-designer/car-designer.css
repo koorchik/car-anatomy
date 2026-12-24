@@ -87,16 +87,44 @@
   color: var(--bone-dim);
 }
 
-.cd-hint {
-  margin: 0;
-  font-size: 12.5px;
+.cd-help-button {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 12px;
   color: var(--bone-dim);
-  border-left: 2px solid var(--rule);
-  padding-left: 8px;
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  cursor: pointer;
 }
 
+.cd-help-button[aria-expanded='true'] {
+  color: var(--petrol-deep);
+  background: var(--bone);
+}
+
+.cd-help {
+  padding-left: var(--s-2);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+  border-left: 2px solid var(--rule);
+}
+
+.cd-help p {
+  margin: 0 0 var(--s-1);
+}
+
+.cd-help .cd-example {
+  color: var(--bone);
+}
+
+/* Right under its list, and no wider than its words. */
 .cd-jump {
-  display: inline-block;
+  align-self: flex-start;
   margin-top: 2px;
   font-size: 13px;
   text-decoration: none;
@@ -336,7 +364,7 @@
 
 /* The card of a part that came stands with the note about the 3D: wide enough for its buttons side by side, and the
  * column stops above the tool row and scrolls instead of running under it. */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   body.car-designer .status-cards {
     width: min(360px, calc(100vw - var(--panel-w) - var(--left-w) - 36px));
     max-height: max(200px, calc(100dvh - max(var(--hint-bottom, 120px), var(--top-h), var(--status-clear, 0px)) - var(--dash-h) - var(--tools-h, 66px) - 2 * var(--s-3)));

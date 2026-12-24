@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 /** Literal colours and radii outside the tokens, per file, as they stand: lower a count when a file loses some. */
 const ALLOWED: Record<string, { colours: number; radii: number }> = {
-  'src/home/home.css': { colours: 22, radii: 6 },
+  'src/home/home.css': { colours: 19, radii: 5 },
   'src/shell/shell.css': { colours: 24, radii: 18 },
   'src/ui/balance-panel.css': { colours: 3, radii: 5 },
   'src/ui/car-designer/car-designer.css': { colours: 10, radii: 3 },
@@ -79,5 +79,16 @@ describe('visual tokens', () => {
   it('defines the tokens the plan names', () => {
     const base = readFileSync(TOKENS, 'utf8');
     for (const token of ['--warn', '--bad', '--s-1', '--s-6', '--r-1', '--r-2', '--r-pill', '--z-stage', '--z-dialog']) expect(base, token).toContain(`${token}:`);
+  });
+});
+
+describe("an article's words", () => {
+  // Written in the engines' file, they reached the drives' and the brakes' articles only after a visit to an engine.
+  it("are styled by the shell for every section, never by one section's file", () => {
+    const words = ['.lead', '.figures', '.note', '.note.small', '.verify', '.pros-cons ul', '.cars'];
+    const selectors = (file: string): string[] =>
+      [...readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1]!.split(',').map((s) => s.trim()));
+    expect(selectors('src/shell/shell.css')).toEqual(expect.arrayContaining(words));
+    for (const file of files('src').filter((f) => !f.startsWith('src/shell/'))) expect(selectors(file).filter((s) => words.includes(s)), file).toEqual([]);
   });
 });
