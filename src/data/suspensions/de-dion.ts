@@ -16,7 +16,7 @@
 //   centre bearing on the subframe and two bar links that meet in the middle of a crossmember, a layout the designer
 //   does not have. NHTSA's side-impact test of a 2008 car: 43.0 % of the weight in front, 155/60 R15 and 175/55 R15
 //   tyres. The centre of mass is derived from NHTSA's static stability factor of 1.16 (2011 and 2012 cars): h = track /
-//   (2·SSF), 0.58 m to a centimetre (cg-height.ts); in what load NHTSA rates the car was not read, so it stays marked.
+//   (2·SSF), 0.58 m to a centimetre (cg-height.ts); in what load NHTSA rates the car was not read, and the register says so.
 
 import { t } from '../../i18n/t.ts';
 import { designCorner, figuresDesign, independentTwin, TYPICAL_DE_DION, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
