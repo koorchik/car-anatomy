@@ -90,6 +90,9 @@ export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '
 /** A label whose unit, its last word, stays whole when a narrow column wraps it: a line may break after the slash of m/s. */
 export const unitWhole = (label: string): string => label.replace(/\S+$/, (unit) => `<span class="dlp-unit">${unit}</span>`);
 
+/** Plain text whose km/h stays whole at the end of a line: a word joiner after the slash of a unit. */
+export const unitsWhole = (text: string): string => text.replace(/(\p{L}\/)(?=\p{L})/gu, '$1\u2060');
+
 /** The two groups of the section's navigation. */
 export const groupName = (group: DriveLayoutGroup): string => (group === 'one-axle' ? t('Один ведучий міст') : t('Повний привід'));
 

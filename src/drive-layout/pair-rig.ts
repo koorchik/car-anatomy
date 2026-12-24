@@ -12,6 +12,7 @@
 
 import { AWD_RIG_RPM, AWD_RIG_STEP, AwdRig } from '../drivetrain/awd-rig.ts';
 import { CENTRE_FRONT, CENTRE_REAR, FRONT, REAR, type AwdDrive } from '../drivetrain/awd.ts';
+import { pedalThrottle, type DriveModeDef } from '../drivetrain/control/drive-mode.ts';
 import { MotorControl } from '../drivetrain/control/motors.ts';
 import { FRICTION, CRANK, elementIndex, memberIndex } from '../drivetrain/core.ts';
 import type { AxleName, DrivelineRecords } from '../drivetrain/driveline.ts';
@@ -77,6 +78,8 @@ export interface PairCar {
   setLever(on: boolean): void;
   readonly isGoing: boolean;
   apply(drive: PairDrive): void;
+  /** The drive mode (drivetrain/control/drive-mode.ts), null for a car without them: its pedal and its coupling, for the rig stays in first. */
+  setMode(mode: DriveModeDef | null): void;
   go(on: boolean): void;
   restart(): void;
   advance(seconds: number): void;
@@ -160,6 +163,7 @@ export class BothAxlesCar implements PairCar {
   readonly id: string;
   readonly rig: AwdRig;
   private readonly far: AxleName;
+  private pedalPower = 1;
   private readonly meter = new Meter();
   private carryS = 0;
   private solver: object | null = null;
@@ -192,11 +196,16 @@ export class BothAxlesCar implements PairCar {
     return this.rig.isGoing;
   }
 
+  setMode(mode: DriveModeDef | null): void {
+    this.pedalPower = mode?.pedalPower ?? 1;
+    this.rig.setCouplingMode(mode && mode.coupling);
+  }
+
   apply({ throttle, road, grade }: PairDrive): void {
     const { rig } = this;
     GROUNDS[road].forEach((g, k) => rig.setGround(k, g));
     rig.setGrade(grade);
-    rig.setInput(throttle * mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM));
+    rig.setInput(pedalThrottle(this.pedalPower, throttle) * mapValue(rig.ad.map, rig.ad.map.wotNm, AWD_RIG_RPM));
   }
 
   go(on: boolean): void {
@@ -288,6 +297,7 @@ export class OneAxleCar implements PairCar {
   readonly id: string;
   readonly lever = null;
   readonly flow: OneAxleFlow;
+  private pedalPower = 1;
   /** The rear final drive's pinion, on the shaft along the car; −1 without one. */
   private readonly pinion: number;
   private readonly power = { lossW: 0, inW: 0 };
@@ -305,8 +315,12 @@ export class OneAxleCar implements PairCar {
     return this.flow.isGoing;
   }
 
+  setMode(mode: DriveModeDef | null): void {
+    this.pedalPower = mode?.pedalPower ?? 1;
+  }
+
   apply({ throttle, road, grade }: PairDrive): void {
-    this.flow.apply({ ...this.flow.stock, grounds: GROUNDS[road], grade, input: throttle });
+    this.flow.apply({ ...this.flow.stock, grounds: GROUNDS[road], grade, input: pedalThrottle(this.pedalPower, throttle) });
   }
 
   go(on: boolean): void {
@@ -367,6 +381,8 @@ export class MotorsCar implements PairCar {
   get isGoing(): boolean {
     return this.going;
   }
+
+  setMode(): void {}
 
   apply(drive: PairDrive): void {
     this.pedal = drive;

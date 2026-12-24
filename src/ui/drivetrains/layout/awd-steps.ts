@@ -474,7 +474,7 @@ export function landCruiserSteps(f: LandCruiserFacts): AwdDemoStep[] {
   ];
 }
 /** The level step is read while the car still gathers speed: the open centre's tyres spin, the locked one's pull. */
-export const ICE_READ_S = 2.5;
+export const ICE_READ_S = 1.45;
 
 /** What the captions of a car whose centre gears lock by themselves need: its split, the most the lock gives the rear axle, and the limits of its hill with the front axle on ice. */
 export interface SelfLockingFacts {
@@ -558,7 +558,7 @@ export function grYarisSteps(f: GrYarisFacts, id = GR_YARIS): AwdDemoStep[] {
     centreStep(
       t('Муфта передає назад'),
       t('{car} на ухилі {grade} %, обидва передні колеса на льоду. Спершу муфту розімкнено, і авто передньопривідне: лід тримає його лише до ухилу {limit} %. Потім муфта працює: вона стискається від газу, передній вал крутиться швидше за задній, і момент іде назад.', { car: name, grade: pct(grade), limit: pct(f.limit) }) +
-        ` ${rated ? t('Скільки саме, вирішують задні шини, а не муфта: {maker} розрахувала її на {max} Н·м.', { max: num(f.maxNm), maker }) : t('Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).', { max: num(f.maxNm), maker })}`,
+        ` ${rated ? t('{maker} розрахувала її на {max} Н·м, і поки авто рушає, диски ковзають саме на цій межі. Коли вони схоплюються, вал гойдається й на мить показує трохи більше.', { max: num(f.maxNm), maker }) : t('Скільки саме, вирішують задні шини, а не муфта: вона може передати до {max} Н·м (оцінка, {maker} числа не публікує).', { max: num(f.maxNm), maker })}`,
       { car, mode: 'open', grounds: ICE_FRONT, grade },
       ['open', 'coupling'],
       { open: () => t('муфта розімкнена'), coupling: () => t('муфта працює') },

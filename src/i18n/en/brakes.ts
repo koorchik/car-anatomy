@@ -119,8 +119,8 @@ export const BRAKES_EN: Record<string, string> = {
   'Омологаційна форма FISA каже, що регулятор гальмівної сили у M3 є, але не пояснює, що це за пристрій і з якого тиску він діє.':
     'The FISA homologation form says that the M3 has a brake force regulator, but does not explain what the device is or at what pressure it works.',
   'Задні колеса майже нічого не важать': 'The rear wheels carry almost nothing',
-  'Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip} — стільки на гальмуванні, за оцінкою сайту, тримають шини тих років — на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.':
-    'The car is short and tall: a wheelbase of {base} m and a center of mass {height} m up. At {grip}, what tires of those years hold under braking by the site’s estimate, only {n}% of the weight is left on the rear wheels. They can brake almost nothing, and the booster helps only the front ones.',
+  'Авто коротке й високе: база {base} м, а центр мас на висоті {height} м. На {grip} — стільки на гальмуванні, за оцінкою сайту, тримають шини тих років — без вантажу на задніх колесах лишається тільки {n} % ваги. Загальмувати ними майже нічого, і підсилювач допомагає лише переднім.':
+    'The car is short and tall: a wheelbase of {base} m and a center of mass {height} m up. At {grip}, what tires of those years hold under braking by the site’s estimate, only {n}% of the weight is left on the rear wheels of the unloaded car. They can brake almost nothing, and the booster helps only the front ones.',
   'Висота центра мас — оцінка, як і розподіл сили.': 'The height of the center of mass is an estimate, and so is the split of the force.',
   'Мотори тут не гальмують': 'The motors do not brake here',
   'Сцена рахує лише колодки. У справжньої Tesla мотори сповільнюють авто ще до педалі гальма, щойно водій відпускає педаль газу: це показує сцена «Рекуперація».':
@@ -185,11 +185,11 @@ export const BRAKES_EN: Record<string, string> = {
   'оцінка за класом авто: виробник її не публікує': 'an estimate for the class of car: the maker does not publish it',
   'База': 'Wheelbase',
   '{front} спереду, {rear} ззаду': '{front} front, {rear} rear',
-  'Що тут рахується, а чого немає': 'What is worked out here, and what is not',
-  'Модель знає масу авто, де його центр мас і скільки тримають шини, а решту рахує з рівноваги сил: вагу на осях, межу кожної шини, вісь, що зірветься першою. Дорога під авто біжить зі сталою швидкістю, тож ви бачите одну мить гальмування, а не весь шлях.':
-    'The model knows the car’s mass, where its center of mass is and how much the tires hold, and works out the rest from the balance of forces: the load on the axles, the limit of each tire, the axle that locks first. The road runs under the car at a steady speed, so you see one moment of the braking, not the whole stop.',
-  'Зчеплення шини тут стале. Справжня шина під більшою вагою тримає відносно гірше, тому передні насправді здаються трохи раніше, ніж на графіку, а задні пізніше. Немає ще ABS, повороту, ухилу й нагріву гальм, а опір повітря не враховано.':
-    'A tire’s friction is constant here. A real tire under more load holds relatively less, so the front ones really give up a little earlier than on the chart, and the rear ones later. There is no ABS, turn, slope or heating of the brakes yet, and air drag is left out.',
+  'Що рахує сцена «Між осями»': 'What the scene “Between axles” works out',
+  'Модель знає масу авто, де його центр мас і скільки тримають шини, а решту рахує з рівноваги сил: вагу на осях, межу кожної шини, вісь, що зірветься першою. Дорога під авто біжить зі сталою швидкістю, тож тут видно одну мить гальмування. Нагрів гальм має власну сцену, а весь шлях до зупинки — сторінку «Гальмівний шлях».':
+    'The model knows the car’s mass, where its center of mass is and how much the tires hold, and works out the rest from the balance of forces: the load on the axles, the limit of each tire, the axle that locks first. The road runs under the car at a steady speed, so what you see is one moment of the braking. The heating of the brakes has a scene of its own, and the whole way to a halt the page “Stopping distance”.',
+  'Зчеплення шини тут стале. Справжня шина під більшою вагою тримає відносно гірше, тому передні насправді здаються трохи раніше, ніж на графіку, а задні пізніше. ABS, повороту й ухилу в цій сцені немає, а опір повітря не враховано.':
+    'A tire’s friction is constant here. A real tire under more load holds relatively less, so the front ones really give up a little earlier than on the chart, and the rear ones later. This scene has no ABS, no turn and no slope, and air drag is left out.',
   'Джерела: {links}': 'Sources: {links}',
   'Преса, каталоги й енциклопедії: {links}': 'Press, catalogs and encyclopedias: {links}',
   'Де ще на сайті': 'Elsewhere on the site',

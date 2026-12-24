@@ -1,10 +1,14 @@
 // What a car's heat and wear need to know of a type of tyre, taken out of the table once, before the car starts. Plain
 // data: it crosses to the audio thread in place of the table, which would be some 4 kB of the worklet for two types.
-// thermal.ts, car-heat.ts, wear.ts and friction.ts import only the shape; rubberOf is for whoever writes a CarHeatSpec.
+// thermal.ts, car-heat.ts, wear.ts and friction.ts import only the shape; rubberOf and heatedTyre are for whoever writes
+// a CarHeatSpec.
 
-import type { Millimetres } from '../shared/units.ts';
+import { Metres, Millimetres, type BarGauge } from '../shared/units.ts';
+import type { TyreDims } from '../vehicle/tyre-rating.ts';
+import { outerDiameterM } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { iceFriction } from './friction.ts';
+import type { HeatedTyre } from './thermal.ts';
 import { REFERENCE, ROLLING_RESISTANCE, TYRE_TYPES, type TyreType } from './types.ts';
 
 export interface Rubber extends Pick<TyreType, 'dry' | 'wet' | 'snow' | 'ice' | 'gravel'> {
@@ -39,3 +43,8 @@ export function rubberOf(id: TyreId): Rubber {
     tread: tread.value, grooves: grooves.value, rolling: ROLLING_RESISTANCE[rolling.value], wear: WEAR_RATE[id],
   };
 }
+
+/** A new tyre of a type and a size, set to `pressure` cold. */
+export const heatedTyre = (id: TyreId, size: TyreDims, pressure: BarGauge): HeatedTyre => ({
+  rubber: rubberOf(id), width: Millimetres(size.widthMm), radius: Metres(outerDiameterM({ ...size, speed: '' }) / 2), pressure,
+});

@@ -3,7 +3,7 @@
 import { CrankDegrees, CrankRpm, Degrees, JoulesPerKg, KelvinAbsolute, Metres, Pascals } from '../shared/units.ts';
 import type { Cylinder, Diesel, Injection, Operating, Petrol } from './cylinder.ts';
 
-export const PETROL: Petrol = { airPerFuel: 14.6, heat: JoulesPerKg(43e6) };
+export const PETROL: Petrol = { airPerFuel: 14.6, heat: JoulesPerKg(43e6), vapourR: 77 };
 
 /** A square 0.5 L cylinder with four valves, usual for a two-litre four [ours]: MIT's lectures give no dimensions. */
 export const SQUARE_HALF_LITRE: Cylinder = {
@@ -62,6 +62,21 @@ export const AJ133_FIRED: Operating = {
   fuel: PETROL,
   trapped: { pressure: Pascals(1e5), temperature: KelvinAbsolute(309), residual: 0.04 },
 };
+
+/**
+ * Sandia's direct-injection research engine at the knock limit on RON 98 petrol, compression 12, 1400 rpm and air of 30 °C
+ * (SAE 2017-01-0662, figure 4): the inlet pressure, bar, and where half of the charge has burnt, ° after TDC [read off]. The
+ * valves are those of the square half litre.
+ */
+export const SANDIA: readonly { pressure: number; ca50: number }[] = [
+  { pressure: 0.8, ca50: 18 },
+  { pressure: 1, ca50: 26 },
+  { pressure: 1.1, ca50: 29 },
+];
+export const sandiaAt = (bar: number): { cylinder: Cylinder; operating: Operating } => ({
+  cylinder: { ...SQUARE_HALF_LITRE, bore: Metres(0.086), stroke: Metres(0.0951), rod: Metres(0.166), compression: 12 },
+  operating: { ...FULL_THROTTLE, speed: CrankRpm(1400), intakePressure: Pascals(bar * 1e5), intakeTemperature: KelvinAbsolute(303), exhaustPressure: Pascals(1.05e5) },
+});
 
 /** Cetane 51 is the least EN 590 allows; heat and air as fuels.ts of the designer has them. */
 export const DIESEL: Diesel = { airPerFuel: 14.5, heat: JoulesPerKg(42.7e6), cetane: 51 };

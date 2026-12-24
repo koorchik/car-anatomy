@@ -51,6 +51,7 @@ export interface CrankSnapshot {
   idleIntegral: number;
   limiter: boolean;
   stallTime: number;
+  stoodTime: number;
   engaged: boolean;
   caught: boolean;
   engineNm: number;
@@ -71,6 +72,8 @@ const IDLE_MAX = 0.55;
 /** Below this share of idle speed with fuel on, for this long, the engine stalls. */
 const STALL_SHARE = 0.5;
 const STALL_S = 0.3;
+/** A crank held at a stand for this long has stalled whatever the driveline does to it next, s. */
+const STOOD_S = 0.05;
 /**
  * A start runs on the free path, with its catch flare, until the engine is this close to idle: an engine that has only
  * just fired cannot yet hold a load, and the stall rule would stop it before the idle governor lifted the flywheel.
@@ -86,6 +89,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
   private idleIntegral = 0;
   private limiter = false;
   private stallTime = 0;
+  private stoodTime = 0;
   private engaged = false;
   /** The engine has started and come up to idle since the last time the starter turned it. */
   private caught = false;
@@ -111,6 +115,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
       idleIntegral: this.idleIntegral,
       limiter: this.limiter,
       stallTime: this.stallTime,
+      stoodTime: this.stoodTime,
       engaged: this.engaged,
       caught: this.caught,
       engineNm: this.engineNm,
@@ -126,6 +131,7 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     this.idleIntegral = s.idleIntegral;
     this.limiter = s.limiter;
     this.stallTime = s.stallTime;
+    this.stoodTime = s.stoodTime;
     this.engaged = s.engaged && s.load !== null;
     this.caught = s.caught;
     this.engineNm = s.engineNm;
@@ -179,13 +185,14 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
 
     if (rpm >= map.limitRpm) this.limiter = true;
     else if (rpm < map.limitRpm - 180) this.limiter = false;
-    const overrun = sim.throttle < 0.02 && rpm > map.idleRpm * 1.25;
+    const idleRpm = request?.idleRpm ?? map.idleRpm;
+    const overrun = sim.throttle < 0.02 && rpm > idleRpm * 1.25;
     const fuelOn = running && !this.limiter && !overrun && !request?.cutFuel;
 
     // Idle governor, with gains set by this engine's inertia and how much torque a unit of charge makes at idle.
     const inertia = map.inertia + load.inertia();
-    const idleOmega = map.idleRpm * RAD;
-    const slope = Math.max(mapValue(map, map.baseNm, map.idleRpm) + mapValue(map, map.interceptNm, map.idleRpm), 1);
+    const idleOmega = idleRpm * RAD;
+    const slope = Math.max(mapValue(map, map.baseNm, idleRpm) + mapValue(map, map.interceptNm, idleRpm), 1);
     const kp = (2 * IDLE_ZETA * IDLE_W * inertia) / slope;
     const ki = (IDLE_W * IDLE_W * inertia) / slope;
     let idleTarget = 0;
@@ -193,9 +200,9 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
       const error = idleOmega - omega;
       // No wind-up into a saturated output: far above idle the governor asks for nothing, and a car that ran for a
       // minute above idle would otherwise come back with the integral at its floor and sag far below idle.
-      const raw = holdCharge(map, map.idleRpm) + kp * error + this.idleIntegral;
+      const raw = holdCharge(map, idleRpm) + kp * error + this.idleIntegral;
       if (!(raw <= 0 && error < 0) && !(raw >= IDLE_MAX && error > 0)) this.idleIntegral = clamp(this.idleIntegral + ki * error * dt, -0.2, 0.3);
-      idleTarget = clamp(holdCharge(map, map.idleRpm) + kp * error + this.idleIntegral, 0, IDLE_MAX);
+      idleTarget = clamp(holdCharge(map, idleRpm) + kp * error + this.idleIntegral, 0, IDLE_MAX);
     } else {
       this.idleIntegral = 0;
     }
@@ -230,10 +237,13 @@ export class LoadedCrank<R extends AnyLoadReadings = LoadReadings> {
     sim.rpm = Math.max(0, next) / RAD;
     this.engineNm = engineNm;
 
-    // A load that drags the engine far below idle stalls it.
+    // A load that drags the engine far below idle stalls it, and one that holds the crank still does so sooner: the
+    // swing of the driveline may throw it forward again, but nothing fires in an engine that is not turning.
     this.stallTime = running && fuelOn && sim.rpm < STALL_SHARE * map.idleRpm ? this.stallTime + dt : 0;
-    if (this.stallTime > STALL_S) {
+    this.stoodTime = running && fuelOn && sim.rpm === 0 ? this.stoodTime + dt : 0;
+    if (this.stallTime > STALL_S || this.stoodTime > STOOD_S) {
       this.stallTime = 0;
+      this.stoodTime = 0;
       sim.stop();
     }
     if (sim.state === 'stopping' && sim.rpm < 40 && engineNm - torque.torqueNm <= 0) {

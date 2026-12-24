@@ -4,10 +4,13 @@
 import type { CrankDegrees, KgPerS, SquareMetres } from '../shared/units.ts';
 import type { ValveSet } from './cylinder.ts';
 
-/** Discharge coefficient [estimate, a plain orifice's]. */
-export const DISCHARGE = 0.6;
-/** The throat's area over the head's [estimate]: the seat and the stem take the rest. */
-export const SEAT_SHARE = 0.75;
+/** Discharge coefficient of the curtain at a small lift, where the flow follows the seat [estimate; steady-flow benches give 0.65 to 0.75]. */
+export const CURTAIN_FLOW = 0.7;
+/**
+ * What an open valve passes, as a share of its head's area: the seat, the stem and the jet's own contraction together
+ * [estimate; benches give about 0.6 at a lift of a quarter of the diameter and more].
+ */
+export const HEAD_FLOW = 0.6;
 
 /** Share of the full lift at an angle of the cycle: sin² over the opening, as liftWindow in kinematics.ts. */
 export function liftShare(v: ValveSet, angle: CrankDegrees): number {
@@ -20,9 +23,9 @@ export function liftShare(v: ValveSet, angle: CrankDegrees): number {
 
 /** Effective area of all valves of the set at this share of their lift, the discharge coefficient included. */
 export function openArea(v: ValveSet, share: number): SquareMetres {
-  const curtain = Math.PI * v.diameter * v.lift * share;
-  const seat = (SEAT_SHARE * Math.PI * v.diameter * v.diameter) / 4;
-  return (DISCHARGE * v.count * Math.min(curtain, seat)) as SquareMetres;
+  const curtain = CURTAIN_FLOW * Math.PI * v.diameter * v.lift * share;
+  const throat = (HEAD_FLOW * Math.PI * v.diameter * v.diameter) / 4;
+  return (v.count * Math.min(curtain, throat)) as SquareMetres;
 }
 
 /** From the side at pressure p0 (Pa), temperature t0 (K), gas r and γ, to the side at p1 ≤ p0; choked past the critical ratio. */

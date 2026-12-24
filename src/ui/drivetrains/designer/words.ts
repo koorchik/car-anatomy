@@ -15,7 +15,7 @@ import type { AxleName, CouplingPlace } from '../../../drivetrain/awd-car.ts';
 import type { DrivenAxles } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { AddedPart } from '../../../scene/driveline/design-inputs.ts';
-import { num } from '../words.ts';
+import { num, splitLabel } from '../words.ts';
 
 type Word = () => string;
 
@@ -200,10 +200,14 @@ export const NUMBER_LOOKS: Record<NumberKey, NumberLook> = {
   motorKwF: { by: 1, digits: 0, unit: t('кВт') }, motorKwR: { by: 1, digits: 0, unit: t('кВт') },
 };
 
+/** A number beside its unit; the language says whether a per cent stands apart. */
+const inUnit = (n: string, unit: string): string =>
+  unit === '%' ? t('{n} %', { n }) : !unit || unit === '°' || unit === '×' ? `${n}${unit}` : `${n} ${unit}`;
+
 /** A number of a design with its unit. */
 export function valueText(key: NumberKey, value: number): string {
   const look = NUMBER_LOOKS[key];
-  return `${num(value * look.by, look.digits)}${look.unit ? `${look.unit === '×' ? '' : ' '}${look.unit}` : ''}`;
+  return inUnit(num(value * look.by, look.digits), look.unit);
 }
 
 // ---- The design in a line ----
@@ -215,7 +219,7 @@ export function driveText(d: DrivelineDesign): string {
   if (d.driven !== 'both') return d.driven === 'front' ? t('передній привід') : t('задній привід');
   if (d.cls === 'electric') return t('повний привід, мотор на кожній осі');
   if (d.cls === 'part-time') return t('повний привід, другу вісь підключає водій');
-  if (d.cls === 'permanent') return t('повний привід, міжосьовий диференціал {split}', { split: `${num(100 * d.centreSplit)}:${num(100 - 100 * d.centreSplit)}` });
+  if (d.cls === 'permanent') return t('повний привід, міжосьовий диференціал {split}', { split: splitLabel(d.centreSplit) });
   if (twinClutchAxle(d)) return t('повний привід, дві муфти на другій осі');
   return hangsOnCoupling(d) && d.couplingMode === 'viscous' ? t('повний привід, в’язкісна муфта') : t('повний привід, муфта другої осі');
 }
@@ -303,7 +307,7 @@ export const METRIC_NOTES: Partial<Record<DriveMetricId, Word>> = {
 
 export const metricText = (id: DriveMetricId, value: number): string => {
   const { digits, unit } = METRICS[id];
-  return `${num(value, digits)}${unit === '°' || !unit ? unit : ` ${unit}`}`;
+  return inUnit(num(value, digits), unit);
 };
 
 // ---- Findings ----
