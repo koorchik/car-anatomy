@@ -20,7 +20,7 @@ import type { GearboxFrame } from '../src/scene/gearbox/gearbox-model.ts';
 import { GEARBOX_PARTS } from '../src/scene/gearbox/parts.ts';
 import { TransaxleModel } from '../src/scene/gearbox/transaxle-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
-import { Millimetres, SCENE_PER_MM } from '../src/shared/units.ts';
+import { Radians, SCENE_PER_MM } from '../src/shared/units.ts';
 import { blockBackZMm, gearboxToCar, transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { crankFrontZMm, engineToCar } from '../src/vehicle/packaging.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
@@ -101,8 +101,8 @@ function overlaps(model: TransaxleModel, gearA: string, gearB: string): number {
 function turnGear(box: Gearbox, id: string, turn: number) {
   const row = box.P[box.members.indexOf(box.spec.gears.find((g) => g.id === id)!.member)]!;
   const byInput = row[box.basis.indexOf(box.spec.input)]!;
-  if (Math.abs(byInput) > 1e-12) return poseAt(box, 'N', turn / byInput);
-  return poseAt(box, 'N', 0, turn / row[box.basis.indexOf(box.spec.output)]!);
+  if (Math.abs(byInput) > 1e-12) return poseAt(box, 'N', Radians(turn / byInput));
+  return poseAt(box, 'N', Radians(0), turn / row[box.basis.indexOf(box.spec.output)]!);
 }
 
 const bevelShape = (box: Gearbox, id: string): BevelMeshSpec => {
@@ -149,7 +149,7 @@ describe.each(BOXES)('$id', ({ id, car: carId }) => {
 
   it('lights the speed pair and the final drive in each gear, the idler too in reverse, nothing in neutral', () => {
     const lit = (state: string) => {
-      model.update(poseAt(box, state, 0.3));
+      model.update(poseAt(box, state, Radians(0.3)));
       return box.spec.gears.filter((g) => (model.gearMesh(g.id)!.material as THREE.MeshStandardMaterial).emissive.r > 0.1).map((g) => g.id).sort();
     };
     for (const s of box.states.filter((x) => x.kind === 'gear' && x.name !== 'R')) {
@@ -161,7 +161,7 @@ describe.each(BOXES)('$id', ({ id, car: carId }) => {
   });
 
   it('turns every cylindrical gear by its phase plus its member’s angle', () => {
-    const pose = poseAt(box, '2', 1.234);
+    const pose = poseAt(box, '2', Radians(1.234));
     model.update(pose);
     for (const g of box.spec.gears.filter((x) => x.cone === undefined)) {
       const mesh = model.gearMesh(g.id)!;
@@ -295,7 +295,7 @@ function clashesOf(box: Gearbox): Record<string, string[]> {
     const model = new TransaxleModel(box, { quality: 'low' });
     const meshing = new Set(box.meshes.map((m) => [m.a, m.b].sort().join('|')));
     for (const state of box.states) {
-      model.update(poseAt(box, state.name, 0));
+      model.update(poseAt(box, state.name, Radians(0)));
       const parts = solids(model, box);
       const clashes: string[] = [];
       for (let i = 0; i < parts.length; i++) {
@@ -384,7 +384,7 @@ describe('in the car', () => {
     const axle = car.drive === 'fwd' ? 'front' : 'rear';
     const left = DRIVE_CARS[carId]!.driveline.diffOutputs[axle]!;
     const frame = transaxleFrame(box.spec);
-    const toCar = gearboxToCar(car, engine, Millimetres(frame.bellhousing));
+    const toCar = gearboxToCar(car, engine, frame.bellhousing);
     for (const stubs of [transaxleStubs(car, engine, box.spec, left), undefined]) {
       const model = new TransaxleModel(box, { quality: 'low', ...(stubs ? { stubs } : {}) });
       const ends = ['stub0', 'stub1'].map((k) => toCar(gearboxPoint(model, k)));
@@ -404,7 +404,7 @@ describe('in the car', () => {
     const box = boxOf(id);
     const model = new TransaxleModel(box, { quality: 'low' });
     model.setView('solid');
-    const toCar = gearboxToCar(car, engine, Millimetres(transaxleFrame(box.spec).bellhousing));
+    const toCar = gearboxToCar(car, engine, transaxleFrame(box.spec).bellhousing);
     const bay = car.packaging!.bay;
     const axes = car.mount.axis === 'transverse' ? [0, 1, 2] : [1, 2];
     model.group.updateMatrixWorld(true);
@@ -435,7 +435,7 @@ describe('in the car', () => {
     const model = new TransaxleModel(box, { quality: 'low' });
     const bell = gearboxPoint(model, 'bellhousing');
     expect(bell[2]).toBeCloseTo(transaxleFrame(box.spec).bellhousing, 9);
-    const p = gearboxToCar(car, engine, Millimetres(transaxleFrame(box.spec).bellhousing))(bell);
+    const p = gearboxToCar(car, engine, transaxleFrame(box.spec).bellhousing)(bell);
     const crank = car.packaging!.crankFront;
     const expected = engineToCar(car.mount, [0, 0, (blockBackZMm(engine) - crankFrontZMm(engine)) / 1000]);
     for (let k = 0; k < 3; k++) expect(p[k]).toBeCloseTo(crank[k]! + expected[k]!, 9);

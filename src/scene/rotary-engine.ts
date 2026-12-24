@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cyclePhase, mod, strokeAt, type Cylinder, type Engine } from '../engine/kinematics.ts';
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { type CrankDegrees, RAD_PER_DEG } from '../shared/units.ts';
 import { MM, extrude, flywheelGeometry, gearShape, merge, pulleyGeometry, roundedRect, tubeAlong, zCylinder } from './geometry.ts';
 import { createMaterials, glowTexture, hotPipeMaterial, type EngineMaterials, type HotPipeUniforms } from './materials.ts';
 import { GAS, disposeTree, markDamaged, tag, type EngineModel, type FrameState, type ViewMode } from './model-types.ts';
@@ -512,7 +512,7 @@ export class RotaryEngineModel implements EngineModel {
       }
       pos.needsUpdate = true;
 
-      const phase = cyclePhase(e, c.def, theta);
+      const phase = cyclePhase(e, c.def, theta as CrankDegrees);
       const stroke = strokeAt(phase);
       const color = c.material.color;
       let opacity = 0.3;

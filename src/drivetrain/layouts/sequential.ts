@@ -14,6 +14,7 @@
 // The primary drive (crank gear to the clutch basket) turns ahead of the clutch and the chain behind the countershaft,
 // so neither is part of the GearboxSpec: the bike's drivetrain (src/drivetrain/bike.ts) links them in.
 
+import { Degrees, KilogramSquareMetres, Millimetres } from '../../shared/units.ts';
 import { centreDistance, shiftSumForCentre, undercut } from '../gear-geometry.ts';
 import type { AxisDef, ElementDef, GearboxSpec, GearDef, GearState, MemberDef, MeshDef, SleevePlace, SpinLossDef } from '../spec.ts';
 
@@ -21,7 +22,7 @@ export interface SequentialPair {
   /** Mainshaft gear (driving) and countershaft gear (driven). */
   teeth: [number, number];
   /** Face width, mm. */
-  faceWidth: number;
+  faceWidth: Millimetres;
 }
 
 /** A dog ring on the countershaft between two loose gears, front to back. A null side engages nothing. */
@@ -34,22 +35,22 @@ export interface DogRingDesc {
 export interface SequentialDesc {
   id: string;
   /** Countershaft to mainshaft, mm. */
-  centreMm: number;
+  centreMm: Millimetres;
   /** Normal module and pressure angle of every speed pair (spur). */
-  module: number;
-  pressureAngle: number;
+  module: Millimetres;
+  pressureAngle: Degrees;
   /** First, second, … in order. */
   speeds: SequentialPair[];
   /** Front to back along the countershaft. Each speed sits on one side of one ring. */
   rings: DogRingDesc[];
   /** Ring width, mm. */
-  ringWidth: number;
+  ringWidth: Millimetres;
   /** The dogs of every ring: their number, the free angle between dog and window, and the back-cut that holds them. */
-  dogs: { teeth: number; backlashDeg: number; backCutDeg: number };
+  dogs: { teeth: number; backlashDeg: Degrees; backCutDeg: Degrees };
   /** The drum's detents in order, by state name: '1', 'N', '2', … Every speed and N once. */
   drum: string[];
   /** Crank gear and clutch-basket gear of the primary drive, its module and width: for the bike's drivetrain and the 3D. */
-  primary: { teeth: [number, number]; module: number; faceWidth: number };
+  primary: { teeth: [number, number]; module: Millimetres; faceWidth: Millimetres };
   spinLoss: SpinLossDef;
   meshEfficiency: number;
 }
@@ -85,11 +86,11 @@ export const dogId = (speed: number): string => `dog-${speed}`;
 /** Profile shifts that fit a spur pair to the centre distance: the pinion as far as it needs against undercut. */
 export function pairShifts(desc: Pick<SequentialDesc, 'centreMm' | 'module' | 'pressureAngle'>, teeth: [number, number]): [number, number] {
   const [z1, z2] = teeth;
-  const sum = shiftSumForCentre(desc.centreMm, desc.module, z1, z2, 0, desc.pressureAngle);
+  const sum = shiftSumForCentre(desc.centreMm, desc.module, z1, z2, Degrees(0), desc.pressureAngle);
   if (!Number.isFinite(sum)) return [Number.NaN, Number.NaN];
   const small = z1 <= z2 ? 0 : 1;
   const zs = teeth[small];
-  const need = Math.max(0, undercut(zs, 0, 0, desc.pressureAngle).minShift);
+  const need = Math.max(0, undercut(zs, 0, Degrees(0), desc.pressureAngle).minShift);
   const xs = Math.max(need, sum / 2);
   const shifts: [number, number] = [0, 0];
   shifts[small] = xs;
@@ -163,8 +164,8 @@ export function sequentialSpec(desc: SequentialDesc): GearboxSpec {
   for (let s = 1; s <= n; s++) if (!ringOf.has(s)) throw new Error(`${desc.id}: speed ${s} has no dog ring`);
 
   const axes: AxisDef[] = [
-    { id: 'main', x: 0, y: 0 },
-    { id: 'counter', x: 0, y: -a },
+    { id: 'main', x: Millimetres(0), y: Millimetres(0) },
+    { id: 'counter', x: Millimetres(0), y: Millimetres(-a) },
   ];
   const members: MemberDef[] = [
     { id: MAINSHAFT, axis: 'main' },
@@ -184,13 +185,13 @@ export function sequentialSpec(desc: SequentialDesc): GearboxSpec {
   const addSpeed = (speed: number, ring: string) => {
     const pair = desc.speeds[speed - 1]!;
     const shift = pairShifts(desc, pair.teeth);
-    const fits = Math.abs(centreDistance(desc.module, pair.teeth[0], pair.teeth[1], 0, alpha, shift[0] + shift[1]) - a) < 1e-6;
+    const fits = Math.abs(centreDistance(desc.module, pair.teeth[0], pair.teeth[1], Degrees(0), alpha, shift[0] + shift[1]) - a) < 1e-6;
     if (!fits) throw new Error(`${desc.id}: speed ${speed} ${pair.teeth.join('/')} with module ${desc.module} cannot span ${a} mm`);
     const gz = place(pair.faceWidth);
     members.push({ id: looseMemberId(speed), axis: 'counter' });
     gears.push(
-      { id: mainGearId(speed), member: MAINSHAFT, teeth: pair.teeth[0], module: desc.module, helix: 0, pressureAngle: alpha, shift: shift[0], faceWidth: pair.faceWidth, z: gz },
-      { id: counterGearId(speed), member: looseMemberId(speed), teeth: pair.teeth[1], module: desc.module, helix: 0, pressureAngle: alpha, shift: shift[1], faceWidth: pair.faceWidth, z: gz },
+      { id: mainGearId(speed), member: MAINSHAFT, teeth: pair.teeth[0], module: desc.module, helix: Degrees(0), pressureAngle: alpha, shift: shift[0], faceWidth: pair.faceWidth, z: Millimetres(gz) },
+      { id: counterGearId(speed), member: looseMemberId(speed), teeth: pair.teeth[1], module: desc.module, helix: Degrees(0), pressureAngle: alpha, shift: shift[1], faceWidth: pair.faceWidth, z: Millimetres(gz) },
     );
     meshes.push({ a: mainGearId(speed), b: counterGearId(speed) });
     elements.push({ id: dogId(speed), kind: 'dog', a: looseMemberId(speed), b: COUNTERSHAFT, dog: { ...desc.dogs }, actuator: ring });
@@ -201,14 +202,14 @@ export function sequentialSpec(desc: SequentialDesc): GearboxSpec {
     if (r.front !== null) addSpeed(r.front, r.id);
     z += DOG_GAP;
     const middle = place(desc.ringWidth);
-    sleeves.push({ id: r.id, z: middle, width: desc.ringWidth, gap: DOG_GAP, front: r.front === null ? null : dogId(r.front), back: r.back === null ? null : dogId(r.back), shaft: COUNTERSHAFT });
+    sleeves.push({ id: r.id, z: Millimetres(middle), width: desc.ringWidth, gap: Millimetres(DOG_GAP), front: r.front === null ? null : dogId(r.front), back: r.back === null ? null : dogId(r.back), shaft: COUNTERSHAFT });
     z += DOG_GAP;
     if (r.back !== null) addSpeed(r.back, r.id);
   });
 
   const shaftR = (SHAFT_SHARE * a) / 2;
-  members[0]!.inertia = ringInertia(z + CLUTCH_REACH, 0, shaftR);
-  members[1]!.inertia = ringInertia(z, 0, shaftR) + desc.rings.length * ringInertia(desc.ringWidth, shaftR, RING_SHARE * a);
+  members[0]!.inertia = KilogramSquareMetres(ringInertia(z + CLUTCH_REACH, 0, shaftR));
+  members[1]!.inertia = KilogramSquareMetres(ringInertia(z, 0, shaftR) + desc.rings.length * ringInertia(desc.ringWidth, shaftR, RING_SHARE * a));
 
   const states: GearState[] = names.map((name) => ({ name, closed: name === 'N' ? [] : [dogId(Number(name))] }));
   return {
@@ -233,6 +234,6 @@ export function sequentialSpec(desc: SequentialDesc): GearboxSpec {
 export const primaryRatio = (desc: Pick<SequentialDesc, 'primary'>): number => desc.primary.teeth[1] / desc.primary.teeth[0];
 
 /** Length of the gear stack from the front wall to the last gear, mm. */
-export function sequentialStackLength(spec: GearboxSpec): number {
-  return Math.max(...spec.gears.map((g) => g.z + g.faceWidth / 2)) + FRONT_WALL;
+export function sequentialStackLength(spec: GearboxSpec): Millimetres {
+  return Millimetres(Math.max(...spec.gears.map((g) => g.z + g.faceWidth / 2)) + FRONT_WALL);
 }

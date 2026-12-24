@@ -16,18 +16,20 @@
 // spans ρ to 1/ρ, and 3.581/0.570 = ρ² gives ρ = 2.5065 and a reduction of √(3.581·0.570) = 1.4287; 40/28 = 1.4286
 // gives back 3.581 and 0.570.
 
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { recordText } from '../../i18n/english.ts';
-import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import type { GearboxArticle, GearboxPage } from '../../drivetrain/catalogue.ts';
 import { forwardClutch } from '../../drivetrain/layouts/cvt.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
+import { NewtonMetres } from '../../shared/units.ts';
 
 /** Peak torque of the FB25 (Subaru: 174 lb-ft) times the converter's stall ratio (service manual): what the forward clutch holds, N·m. */
-const FORWARD_HOLD_NM = 235 * 2.07;
+const FORWARD_HOLD_NM = NewtonMetres(235 * 2.07);
 
-const TR580_FORESTER: GearboxRecord = {
+const TR580_FORESTER = defineGearbox({
   id: 'cvt',
   name: GEARBOX_PAGE_NAMES['cvt']!,
   // The page's car is the CVT car of src/data/cvt-cars/ (CVT_PAGE_CAR); the record names none, as the Prius's box does,
@@ -58,7 +60,7 @@ const TR580_FORESTER: GearboxRecord = {
     'Понижувальну пару 40/28 ми вивели з одного припущення: якщо обидва шківи мають однакові найменший і найбільший радіуси, варіатор дає від ρ до 1/ρ, і тоді 3,581/0,570 = ρ² дає пару √(3,581·0,570) = 1,4287. ' +
     'Ряд заднього ходу не намальовано: його зубців немає в джерелах.',
   ...statedOf(STATED, 'cvt'),
-};
+});
 
 // The article (stage K14). Research §11: the push belt and the chain, the clamp F_s ≥ S_f·T·cos λ/(2μ·r_p), the open
 // belt's length; LuK's chain (Audi multitronic): range about 6, 1 % of fuel from 6.0 to 6.5, over-clamping hurts.

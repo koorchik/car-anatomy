@@ -28,6 +28,7 @@ import { labelText, pairRow, pairWalk, stageLine, wayLine } from '../src/ui/driv
 import { engineBoxInCar } from '../src/vehicle/packaging.ts';
 import { reachable } from './import-graph.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -69,7 +70,7 @@ const run = (id: BodyCarId, seconds: number, change: Partial<PairDrive> = {}): P
   const car = pairCar(id);
   car.apply({ ...PAIR_START, ...change });
   car.go(true);
-  car.advance(seconds);
+  car.advance(Seconds(seconds));
   return car;
 };
 
@@ -286,7 +287,7 @@ describe('the pair under way', () => {
       expect(full, id).toBeGreaterThan(0.4);
       expect(full, id).toBeLessThan(0.65);
       car.apply(PAIR_START);
-      car.advance(6);
+      car.advance(Seconds(6));
       expect(Math.abs(car.readings().frontShare - own), id).toBeLessThan(0.02);
     }
   });
@@ -310,7 +311,7 @@ describe('the pair under way', () => {
     const car = run(id, 10) as BothAxlesCar;
     const mean = { pull: 0, n: 0 };
     for (let k = 0; k < 60; k++) {
-      car.advance(1 / 60);
+      car.advance(Seconds(1 / 60));
       const r = car.readings();
       mean.pull += r.frontN + r.rearN;
       mean.n++;
@@ -324,7 +325,7 @@ describe('the pair under way', () => {
     const car = run(id, 18);
     let [least, most] = [1, 0];
     for (let k = 0; k < 120; k++) {
-      car.advance(1 / 60);
+      car.advance(Seconds(1 / 60));
       const { frontShare } = car.readings();
       least = Math.min(least, frontShare);
       most = Math.max(most, frontShare);

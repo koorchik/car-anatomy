@@ -3,6 +3,7 @@
 
 import { cyclePhase, strokeAt, type Cylinder, type Engine, type Stroke } from '../engine/kinematics.ts';
 import { t } from '../i18n/t.ts';
+import type { CrankDegrees } from '../shared/units.ts';
 import { bindChartPointer } from './widgets/chart-pointer.ts';
 
 export const STROKE_NAMES: Record<Stroke, string> = {
@@ -131,7 +132,7 @@ export class FiringDiagram {
       }
       for (let px = 0; px < plotW; px++) {
         const theta = (px / plotW) * engine.cycle;
-        const phase = cyclePhase(engine, c, theta);
+        const phase = cyclePhase(engine, c, theta as CrankDegrees);
         const stroke = strokeAt(phase);
         ctx.fillStyle = STROKE_COLORS[stroke];
         // Brightest right after ignition, fading through the power stroke.
@@ -177,7 +178,7 @@ export class FiringDiagram {
     }
     const row = this.rows[Math.min(this.rows.length - 1, Math.floor((py / plotH) * this.rows.length))]!;
     const theta = (px / plotW) * engine.cycle;
-    const phase = cyclePhase(engine, row, theta);
+    const phase = cyclePhase(engine, row, theta as CrankDegrees);
     const name = engine.isRotary ? t('Камера {label}', { label: label(engine, row) }) : t('Циліндр {n}', { n: row.n });
     this.tooltip.textContent = t('{name}, {deg}° вала: {stroke}', { name, deg: Math.round(theta), stroke: STROKE_NAMES[strokeAt(phase)].toLowerCase() });
     this.tooltip.hidden = false;

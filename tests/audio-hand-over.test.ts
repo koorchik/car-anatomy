@@ -14,6 +14,7 @@ import type { LoadCommand } from '../src/engine/load.ts';
 import { lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
 import { frame, standIns, thread } from './audio-thread.ts';
 import type { CarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 let DriveClass: typeof Drive;
 let ShellAudio: typeof import('../src/shell/audio-host.ts').ShellAudio;
@@ -201,9 +202,9 @@ describe('a load that holds the revs', () => {
     const d = new DriveClass(engine);
     holding(d, l);
     const before = { ...d.snapshot() };
-    expect(d.tick(0)).toEqual(before);
+    expect(d.tick(Seconds(0))).toEqual(before);
     // The clock of a page may even go back between two frames.
-    d.tick(-0.01);
+    d.tick(Seconds(-0.01));
     const after = run(d, 1);
     expect(Math.abs(after.rpm - l.rpm)).toBeLessThan(10);
     expect(Number.isFinite(after.angle)).toBe(true);

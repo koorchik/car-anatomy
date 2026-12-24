@@ -12,7 +12,7 @@ import {
 import { halfToothAngle } from '../../drivetrain/gear-geometry.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import { DEG_PER_RAD } from '../../shared/units.ts';
+import { DEG_PER_RAD, Degrees, Millimetres, Radians } from '../../shared/units.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const TAU = Math.PI * 2;
@@ -44,8 +44,8 @@ function undercutPaths(gear: LabGear, thinning: number): { fill: string; mark: s
   const tooth = gear.tooth;
   if (tooth.undercutMm < UNDERCUT_SHOWN * g.module) return { fill: '', mark: '' };
   const steps = 48;
-  const ideal = (rho: number) => Math.min(halfToothAngle(g, Math.max(rho, g.rb)) - thinning / (2 * g.r), Math.PI / g.teeth);
-  const cut = (rho: number) => Math.max(0, profileHalfAngle(g, tooth, rho, thinning));
+  const ideal = (rho: number) => Math.min(halfToothAngle(g, Millimetres(Math.max(rho, g.rb))) - thinning / (2 * g.r), Math.PI / g.teeth);
+  const cut = (rho: number) => Math.max(0, profileHalfAngle(g, tooth, Millimetres(rho), thinning));
   // Cut in by more than a micrometre: the radii of the waist, as runs of consecutive samples.
   const radii: number[] = [];
   for (let i = 0; i <= steps; i++) radii.push(g.rf + ((tooth.formRadius - g.rf) * i) / steps);
@@ -153,7 +153,7 @@ export class MeshFigure {
     const lab = this.lab!;
     this.pinion.setAttribute('transform', `rotate(${(-theta * DEG_PER_RAD).toFixed(4)})`);
     this.wheel.setAttribute('transform', `rotate(${(-wheelTheta * DEG_PER_RAD).toFixed(4)})`);
-    const count = jammed ? { section: 0, face: 0 } : contactCount(lab, theta, this.contacts);
+    const count = jammed ? { section: 0, face: 0 } : contactCount(lab, Radians(theta), this.contacts);
     this.dots.forEach((dot, i) => {
       const s = jammed ? undefined : this.contacts[i];
       if (s === undefined) {
@@ -195,7 +195,7 @@ export class StringFigure {
     // The whole involute faintly, then the part drawn so far.
     const full: number[] = [];
     for (let i = 0; i <= 80; i++) {
-      const p = involuteString(this.rb, (this.reach * i) / 80).point;
+      const p = involuteString(Millimetres(this.rb), Radians((this.reach * i) / 80)).point;
       full.push(p[0], p[1]);
     }
     el('path', { d: pathOf(full).slice(0, -1), class: 'ghost' }, w);
@@ -212,11 +212,11 @@ export class StringFigure {
     const pts: number[] = [];
     const n = Math.max(2, Math.ceil(60 * share));
     for (let i = 0; i <= n; i++) {
-      const p = involuteString(this.rb, (t * i) / n).point;
+      const p = involuteString(Millimetres(this.rb), Radians((t * i) / n)).point;
       pts.push(p[0], p[1]);
     }
     this.trace.setAttribute('d', pathOf(pts).slice(0, -1));
-    const { point, tangent } = involuteString(this.rb, t);
+    const { point, tangent } = involuteString(Millimetres(this.rb), Radians(t));
     this.string.setAttribute('x1', tangent[0].toFixed(2));
     this.string.setAttribute('y1', tangent[1].toFixed(2));
     this.string.setAttribute('x2', point[0].toFixed(2));
@@ -250,7 +250,7 @@ function counterFigure(spur: LabPair, helical: LabPair): SVGSVGElement {
     const steps = 360;
     for (let i = 0; i <= steps; i++) {
       const x = 24 + ((width - 28) * i) / steps;
-      const v = pick(contactCount(lab, (3 * pitch * i) / steps));
+      const v = pick(contactCount(lab, Radians((3 * pitch * i) / steps)));
       d += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y(v).toFixed(1)}`;
     }
     el('path', { d, class: `steps ${cls}` }, svg);
@@ -260,7 +260,7 @@ function counterFigure(spur: LabPair, helical: LabPair): SVGSVGElement {
 }
 
 /** The helical pair of the counter figure: the lab's pair at 25°. */
-const HELICAL: ToothLabSettings = { ...LAB_DEFAULTS, helix: 25 };
+const HELICAL: ToothLabSettings = { ...LAB_DEFAULTS, helix: Degrees(25) };
 
 /**
  * Fills the figure placeholders of the article in `root` and animates them while they are on screen. The animation
@@ -328,7 +328,7 @@ export function mountTeethFigures(root: HTMLElement): void {
     if (mesh && lab) {
       // A tooth every two seconds.
       const theta = (clock / 2) * (TAU / lab.settings.teeth);
-      const c = mesh.set(theta, wheelAngle(lab, theta), false);
+      const c = mesh.set(theta, wheelAngle(lab, theta as Radians), false);
       if (countLabel) {
         countLabel.textContent = t('Лінія зачеплення (синя), її робоча ділянка (помаранчева) і пари в контакті: зараз {n}, у середньому ε_α = {e}.', {
           n: c.section,

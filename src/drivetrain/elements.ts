@@ -5,33 +5,37 @@
 // Defaults are estimates checked against published bands (docs/gearbox-model.md, the dynamics section). A car or a
 // gearbox with its own data overrides them.
 
+import {
+  Celsius, type CrankNm, Degrees, FrictionCoefficient, Hertz, type JoulesPerKelvin, KilogramSquareMetres, type Metres, Millimetres, NewtonMetres,
+  NewtonMetreSecondsPerRad, NewtonMetresPerRad, type Newtons, RadPerS, Seconds,
+} from '../shared/units.ts';
 import type { DamperDef, FrictionDef, SpinLossDef, SynchroDef } from './spec.ts';
 
 /** Dry organic facing: static and kinetic friction [estimate inside 0.25–0.37 from the patent, research §6]. @source gearboxes/dry-friction */
-export const DRY_ORGANIC = { muStatic: 0.3, muKinetic: 0.27 } as const;
+export const DRY_ORGANIC = { muStatic: FrictionCoefficient(0.3), muKinetic: FrictionCoefficient(0.27) } as const;
 /** Wet pack in ATF [estimate, research §6: 0.10–0.15]. @source gearboxes/wet-clutch */
-export const WET_PACK = { muStatic: 0.13, muKinetic: 0.11 } as const;
+export const WET_PACK = { muStatic: FrictionCoefficient(0.13), muKinetic: FrictionCoefficient(0.11) } as const;
 /** Slip speed over which the static excess of a dry facing decays, rad/s [estimate: about 0.3 m/s at the mean radius]. @source gearboxes/stribeck */
-export const DRY_STRIBECK = 3;
+export const DRY_STRIBECK = RadPerS(3);
 /** Clutch capacity over the engine's peak torque [research §6: 1.2–1.5]. @source gearboxes/dry-clutch */
 export const CLUTCH_RESERVE = 1.4;
 
 /** Slip below which a slipping element is offered the lock (Karnopp's zero-velocity band), rad/s. @source gearboxes/friction-lock */
-export const LOCK_SLIP = 0.05;
+export const LOCK_SLIP = RadPerS(0.05);
 /**
  * The ideal synchroniser lets the sleeve through once the slip is inside this window, rad/s (gearbox plan: unblock).
  * @source gearboxes/ideal-synchro
  */
-export const SYNC_WINDOW = 0.5;
+export const SYNC_WINDOW = RadPerS(0.5);
 
 /** Mean friction radius for uniform wear, m: (r_in + r_out)/2, the data in mm. @source gearboxes/friction-capacity */
-export const meanRadius = (f: FrictionDef): number => (f.rIn + f.rOut) / 2000;
+export const meanRadius = (f: FrictionDef): Metres => ((f.rIn + f.rOut) / 2000) as Metres;
 
 /** Torque per unit of friction coefficient at full clamp, F·r_m·z, N·m. @source gearboxes/friction-capacity */
-export const clampTorque = (f: FrictionDef): number => f.clampN * meanRadius(f) * f.faces;
+export const clampTorque = (f: FrictionDef): NewtonMetres => (f.clampN * meanRadius(f) * f.faces) as NewtonMetres;
 
 /** Static capacity at full clamp, N·m: μ_s·F·r_m·z. @source gearboxes/friction-capacity */
-export const staticCapacity = (f: FrictionDef): number => f.muStatic * clampTorque(f);
+export const staticCapacity = (f: FrictionDef): NewtonMetres => (f.muStatic * clampTorque(f)) as NewtonMetres;
 
 /**
  * The Stribeck law in plain numbers, for the solver's flat arrays: μ(Δω) = μ_k + (μ_s − μ_k)·e^{−|Δω|/ω_s},
@@ -46,11 +50,11 @@ export const stribeckSlope = (muStatic: number, muKinetic: number, stribeck: num
   (-(muStatic - muKinetic) / stribeck) * Math.exp(-Math.abs(slip) / stribeck);
 
 /** Friction coefficient of a facing at this slip (stribeckMu). */
-export const frictionMu = (f: Pick<FrictionDef, 'muStatic' | 'muKinetic' | 'stribeck'>, slip: number): number =>
-  stribeckMu(f.muStatic, f.muKinetic, f.stribeck, slip);
+export const frictionMu = (f: Pick<FrictionDef, 'muStatic' | 'muKinetic' | 'stribeck'>, slip: RadPerS): FrictionCoefficient =>
+  stribeckMu(f.muStatic, f.muKinetic, f.stribeck, slip) as FrictionCoefficient;
 
 /** dμ/d|Δω| of a facing at this slip (stribeckSlope). */
-export const frictionSlope = (f: Pick<FrictionDef, 'muStatic' | 'muKinetic' | 'stribeck'>, slip: number): number =>
+export const frictionSlope = (f: Pick<FrictionDef, 'muStatic' | 'muKinetic' | 'stribeck'>, slip: RadPerS): number =>
   stribeckSlope(f.muStatic, f.muKinetic, f.stribeck, slip);
 
 const smoothstep = (a: number, b: number, x: number): number => {
@@ -81,21 +85,21 @@ export const clampPedal = (clamp: number): number => {
  * inner diameter, two faces, the clamp sized for CLUTCH_RESERVE times the engine's peak torque [estimate].
  * @source gearboxes/dry-clutch
  */
-export function dryClutch(engineMaxNm: number, outerMm = 228, innerMm = 152): FrictionDef {
+export function dryClutch(engineMaxNm: CrankNm, outerMm = 228, innerMm = 152): FrictionDef {
   const rOut = outerMm / 2;
   const rIn = innerMm / 2;
   const faces = 2;
   const clampN = (CLUTCH_RESERVE * engineMaxNm) / (DRY_ORGANIC.muStatic * ((rIn + rOut) / 2000) * faces);
-  return { faces, rIn, rOut, ...DRY_ORGANIC, stribeck: DRY_STRIBECK, clampN, actuator: 'diaphragm' };
+  return { faces, rIn: rIn as Millimetres, rOut: rOut as Millimetres, ...DRY_ORGANIC, stribeck: DRY_STRIBECK, clampN: clampN as Newtons, actuator: 'diaphragm' };
 }
 
 /** Viscous damping that gives the damping ratio ζ to two masses on a spring, N·m·s/rad. */
-export const dampingFor = (zeta: number, stiffness: number, j1: number, j2: number): number => 2 * zeta * Math.sqrt((stiffness * j1 * j2) / (j1 + j2));
+export const dampingFor = (zeta: number, stiffness: NewtonMetresPerRad, j1: KilogramSquareMetres, j2: KilogramSquareMetres): NewtonMetreSecondsPerRad => (2 * zeta * Math.sqrt((stiffness * j1 * j2) / (j1 + j2))) as NewtonMetreSecondsPerRad;
 
 /** The two masses the gearbox plan quotes the damper defaults on: the engine of KAIST and a disc ring, kg·m². @source gearboxes/clutch-damper */
 const REFERENCE_ENGINE = 0.2;
 /** @source gearboxes/clutch-damper */
-export const DISC_RING = 0.003;
+export const DISC_RING = KilogramSquareMetres(0.003);
 /** Damping ratio of a disc damper [estimate, gearbox plan]. @source gearboxes/clutch-damper */
 const DISC_ZETA = 0.1;
 
@@ -106,8 +110,8 @@ const DISC_ZETA = 0.1;
  */
 export const DISC_DAMPER: DamperDef = {
   kind: 'disc',
-  stiffness: 1500,
-  damping: dampingFor(DISC_ZETA, 1500, REFERENCE_ENGINE, DISC_RING),
+  stiffness: NewtonMetresPerRad(1500),
+  damping: dampingFor(DISC_ZETA, NewtonMetresPerRad(1500), KilogramSquareMetres(REFERENCE_ENGINE), DISC_RING),
   inertia: DISC_RING,
 };
 
@@ -118,10 +122,10 @@ export const DISC_DAMPER: DamperDef = {
  * limits of the disc order). The ring with the facings is the damper's `inertia`.
  * @source gearboxes/clutch-damper
  */
-export const DISC_HUB = 0.003;
+export const DISC_HUB = KilogramSquareMetres(0.003);
 
 /** The outer diameter DISC_HUB and DISC_RING are estimated at, mm: dryClutch's. @source gearboxes/clutch-damper */
-export const DISC_REFERENCE_MM = 228;
+export const DISC_REFERENCE_MM = Millimetres(228);
 
 /**
  * A whole dry clutch disc, hub and facings, kg·m²: with the clutch open all of it turns with the input shaft, so this
@@ -130,13 +134,13 @@ export const DISC_REFERENCE_MM = 228;
  * the facings on the engine's side of the clutch (docs/gearbox-model.md, the limits of the disc order).
  * @source gearboxes/clutch-damper
  */
-export const discInertia = (outerMm = DISC_REFERENCE_MM, discs = 1): number => (DISC_HUB + DISC_RING) * discs * (outerMm / DISC_REFERENCE_MM) ** 4;
+export const discInertia = (outerMm = DISC_REFERENCE_MM, discs = 1): KilogramSquareMetres => ((DISC_HUB + DISC_RING) * discs * (outerMm / DISC_REFERENCE_MM) ** 4) as KilogramSquareMetres;
 
 /**
  * Dual-mass flywheel of KAIST (research §15.1): arc springs 215 N·m/rad, 10 N·m·s/rad, secondary 0.086 kg·m².
  * @source gearboxes/dual-mass-flywheel
  */
-export const DMF_DAMPER: DamperDef = { kind: 'dmf', stiffness: 215, damping: 10, inertia: 0.086 };
+export const DMF_DAMPER: DamperDef = { kind: 'dmf', stiffness: NewtonMetresPerRad(215), damping: NewtonMetreSecondsPerRad(10), inertia: KilogramSquareMetres(0.086) };
 
 /** Damping ratio of a dual-mass flywheel's arc springs at idle [estimate, see DMF_IDLE_DAMPER]. @source gearboxes/flywheel-at-idle */
 const DMF_IDLE_ZETA = 0.05;
@@ -149,10 +153,10 @@ const DMF_IDLE_ZETA = 0.05;
  * the KAIST engine and the secondary].
  * @source gearboxes/flywheel-at-idle
  */
-export const DMF_IDLE_DAMPER: DamperDef = { ...DMF_DAMPER, damping: dampingFor(DMF_IDLE_ZETA, DMF_DAMPER.stiffness, REFERENCE_ENGINE, DMF_DAMPER.inertia) };
+export const DMF_IDLE_DAMPER: DamperDef = { ...DMF_DAMPER, damping: dampingFor(DMF_IDLE_ZETA, DMF_DAMPER.stiffness, KilogramSquareMetres(REFERENCE_ENGINE), DMF_DAMPER.inertia) };
 
 /** Highest mode a damper may have, Hz: the step budget leaves the worklet a sixfold margin above it (gearbox plan). @source gearboxes/stiff-disc */
-export const STIFF_DISC_HZ = 150;
+export const STIFF_DISC_HZ = Hertz(150);
 
 /**
  * A "solid" racing disc: the stiffest spring that keeps the mode between the engine and the ring at STIFF_DISC_HZ in
@@ -160,18 +164,18 @@ export const STIFF_DISC_HZ = 150;
  * real solid disc is stiffer still; the model stops here so that a 1 ms step stays stable (hω ≈ 0.94).
  * @source gearboxes/stiff-disc
  */
-export function stiffDisc(engineInertia: number, ring = DISC_RING): DamperDef {
+export function stiffDisc(engineInertia: KilogramSquareMetres, ring = DISC_RING): DamperDef {
   const stiffness = (2 * Math.PI * STIFF_DISC_HZ) ** 2 / (1 / engineInertia + 1 / ring);
-  return { kind: 'disc', stiffness, damping: dampingFor(DISC_ZETA, stiffness, engineInertia, ring), inertia: ring };
+  return { kind: 'disc', stiffness: stiffness as NewtonMetresPerRad, damping: dampingFor(DISC_ZETA, stiffness as NewtonMetresPerRad, engineInertia, ring), inertia: ring };
 }
 
 /** Spin loss of a manual gearbox at the input, a + b·ω N·m [order-of-magnitude estimate, research §15.4]. @source gearboxes/spin-loss-manual */
-export const MANUAL_SPIN_LOSS: SpinLossDef = { a: 0.5, b: 0.0015 };
+export const MANUAL_SPIN_LOSS: SpinLossDef = { a: NewtonMetres(0.5), b: NewtonMetreSecondsPerRad(0.0015) };
 /**
  * Speed below which the constant part of the spin loss fades linearly to zero, so it never chatters at rest, rad/s.
  * @source gearboxes/spin-loss-manual
  */
-export const SPIN_LOSS_FADE = 1;
+export const SPIN_LOSS_FADE = RadPerS(1);
 
 /**
  * Synchroniser of the research example (§4.2, §4.3) for a gearbox whose own rings are not in the data: one brass
@@ -181,15 +185,15 @@ export const SPIN_LOSS_FADE = 1;
  */
 export const ESTIMATED_SYNCHRO: SynchroDef = {
   cones: 1,
-  coneHalfAngle: 6.5,
-  coneRadius: 35,
-  coneWidth: 8,
-  muCone: 0.1,
-  chamfer: 60,
-  chamferRadius: 40,
-  muChamfer: 0.06,
+  coneHalfAngle: Degrees(6.5),
+  coneRadius: Millimetres(35),
+  coneWidth: Millimetres(8),
+  muCone: FrictionCoefficient(0.1),
+  chamfer: Degrees(60),
+  chamferRadius: Millimetres(40),
+  muChamfer: FrictionCoefficient(0.06),
   dogTeeth: 36,
-  travel: 8,
+  travel: Millimetres(8),
 };
 
 /**
@@ -197,8 +201,8 @@ export const ESTIMATED_SYNCHRO: SynchroDef = {
  * and the rings follow the shafts, so their radii go with it [estimate].
  * @source gearboxes/synchro-example
  */
-export const estimatedSynchro = (centreMm: number): SynchroDef => ({
-  ...ESTIMATED_SYNCHRO, coneRadius: (ESTIMATED_SYNCHRO.coneRadius * centreMm) / 76, chamferRadius: (ESTIMATED_SYNCHRO.chamferRadius * centreMm) / 76,
+export const estimatedSynchro = (centreMm: Millimetres): SynchroDef => ({
+  ...ESTIMATED_SYNCHRO, coneRadius: ((ESTIMATED_SYNCHRO.coneRadius * centreMm) / 76) as Millimetres, chamferRadius: ((ESTIMATED_SYNCHRO.chamferRadius * centreMm) / 76) as Millimetres,
 });
 
 /** Specific heat of the cast-iron pressure plate, J/(kg·K) (gearbox plan). @source gearboxes/clutch-heat */
@@ -208,12 +212,12 @@ const PLATE_DENSITY = 7200;
 /** Thickness of the pressure plate's friction ring, mm [estimate]. @source gearboxes/clutch-heat */
 const PLATE_THICKNESS = 15;
 /** Time constant of the plate cooling in the bell housing, s [estimate, gearbox plan]. @source gearboxes/clutch-heat */
-export const DISC_COOLING_S = 60;
+export const DISC_COOLING_S = Seconds(60);
 /** Air in the bell housing of a warm car, °C [estimate]. @source gearboxes/clutch-heat */
-export const BELL_HOUSING_C = 40;
+export const BELL_HOUSING_C = Celsius(40);
 
 /** Heat capacity of what the slip heats, J/K: the pressure plate's ring over the facing, its size from the facing. @source gearboxes/clutch-heat */
-export function plateHeatCapacity(f: FrictionDef): number {
+export function plateHeatCapacity(f: FrictionDef): JoulesPerKelvin {
   const area = Math.PI * ((f.rOut / 1000) ** 2 - (f.rIn / 1000) ** 2);
-  return area * (PLATE_THICKNESS / 1000) * PLATE_DENSITY * PLATE_HEAT;
+  return (area * (PLATE_THICKNESS / 1000) * PLATE_DENSITY * PLATE_HEAT) as JoulesPerKelvin;
 }

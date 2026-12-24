@@ -15,7 +15,7 @@ import type { Gearbox } from '../../../drivetrain/topology.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import { POWER_SPLIT_COLORS } from '../../../scene/gearbox/power-split-colors.ts';
-import { RPM_PER_RAD_S } from '../../../shared/units.ts';
+import { CrankRadPerS, RadPerS, RPM_PER_RAD_S } from '../../../shared/units.ts';
 
 const W = 340;
 const H = 300;
@@ -76,7 +76,7 @@ const y = (rpm: number): number => yRaw(clampRpm(rpm));
 export function powerSplitNomogramSvg(f: NomogramInput): string {
   const { box } = f;
   const cols = nomogramColumns(box);
-  const speeds = splitMemberSpeeds(box, f.engineRpm / RPM_PER_RAD_S, f.outputOmega).map((w) => w * RPM_PER_RAD_S);
+  const speeds = splitMemberSpeeds(box, CrankRadPerS(f.engineRpm / RPM_PER_RAD_S), RadPerS(f.outputOmega)).map((w) => w * RPM_PER_RAD_S);
   const at = (member: string): number => speeds[box.members.indexOf(member)]!;
   let svg = `<svg class="nomogram gbp-nomogram-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('Номограма швидкостей')}">`;
   svg += `<defs><clipPath id="gbp-nm-plot"><rect x="${LEFT - 6}" y="${y(RANGE[1])}" width="${W - RIGHT - LEFT + 10}" height="${y(RANGE[0]) - y(RANGE[1])}"/></clipPath></defs>`;

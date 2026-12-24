@@ -14,6 +14,7 @@ import { K2Run, type CircleRun, type K2Car, type PedalRun } from '../drive-layou
 import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { createLoad } from '../engine/loads.ts';
 import { EngineSim } from '../engine/sim.ts';
+import { KmPerH, Metres, Radians, Seconds } from '../shared/units.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
 import type { VehicleLoad } from '../vehicle/vehicle-load.ts';
 import { brakesOf } from './brake-records.ts';
@@ -31,9 +32,9 @@ export interface TractionRequest {
 }
 
 /** The gas floored at once, in first gear, for as long as a slippery road takes to show it [our choice]. @source brakes/traction-runs */
-export const TRACTION_START: PedalRun = Object.freeze({ kind: 'pedal', pedal: 1, inFirst: true, maxS: 6 });
+export const TRACTION_START: PedalRun = Object.freeze({ kind: 'pedal', pedal: 1, inFirst: true, maxS: Seconds(6) });
 /** On a circle of 40 m at the speed a wet road holds with something in hand, then the gas floored with the steering held [our choice]. @source brakes/traction-runs */
-export const TRACTION_BEND: CircleRun = Object.freeze({ kind: 'circle', radiusM: 40, speedKmh: 40, step: Object.freeze({ atS: 0.5, pedal: 1, hands: 'held' as const }), maxS: 4 });
+export const TRACTION_BEND: CircleRun = Object.freeze({ kind: 'circle', radiusM: Metres(40), speedKmh: KmPerH(40), step: Object.freeze({ atS: Seconds(0.5), pedal: 1, hands: 'held' as const }), maxS: Seconds(4) });
 
 /** A car of the drivetrains' on these brakes, ready to run: each axle on tyres of its own size, as the brakes section has the car. */
 export function carOnBrakes(id: BodyCarId, spec: BrakeSpec, traction: boolean): K2Car {
@@ -83,19 +84,19 @@ export function droppedStart(car: K2Car, road: (t: number) => SurfaceId, pedal =
   const sim = new EngineSim(car.engine);
   const load = createLoad(structuredClone(car.load)) as VehicleLoad;
   sim.attach(new LoadedCrank(car.map, load));
-  const lay = (id: SurfaceId): void => load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: underWheels(id) });
+  const lay = (id: SurfaceId): void => load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: underWheels(id) });
   let under = road(0);
   lay(under);
   sim.startImmediately();
   load.command({ kind: 'vehicle', action: 'dctAuto', on: false });
   const step = Math.min(1e-3, load.maxStepS());
-  for (let t = 0; t < 0.5; t += step) sim.step(step);
+  for (let t = 0; t < 0.5; t += step) sim.step(Seconds(step));
   load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
   sim.pedal = pedal;
   let rpm = Infinity;
   for (let t = 0; t < s; t += step) {
     if (road(t) !== under) lay((under = road(t)));
-    sim.step(step);
+    sim.step(Seconds(step));
     if (t > 0.5) rpm = Math.min(rpm, sim.rpm);
   }
   return { x: load.chassis.x, v: load.chassis.v, rpm };

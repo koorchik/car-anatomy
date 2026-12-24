@@ -50,6 +50,7 @@
 // axle needed sooner; `mode` is null on a car without modes. No DOM: the worklet may run it.
 
 import type { State } from '../../shared/state.ts';
+import { type MetresPerS, type NewtonMetres, type Radians, RadPerS, Seconds } from '../../shared/units.ts';
 import { memberIndex, elementIndex } from '../core.ts';
 import { DECOUPLED_DRAG_NM } from '../final-drive.ts';
 import type { CouplingMode } from './drive-mode.ts';
@@ -57,7 +58,7 @@ import type { DrivetrainSolver } from '../solver.ts';
 import type { DecoupleRule, LetGoRule, SpeedTaper } from '../spec.ts';
 
 /** Slip between the front-driven shaft and the rear propshaft at which a slip-driven coupling reaches full capacity, rad/s [estimate]. @source drivetrains/coupling-thresholds */
-export const COUPLING_FULL_SLIP = 5;
+export const COUPLING_FULL_SLIP = RadPerS(5);
 /** What of its capacity a coupling clamped from the throttle holds while the car is parked [estimate: "low contact pressure" in SSP 206]. @source drivetrains/coupling-thresholds */
 export const PARKING_CLAMP = 0.05;
 /** The car is being parked up to the first figure of each pair and not at all from the second [estimates]: road speed, m/s, and
@@ -72,7 +73,7 @@ export const BRAKE_ON = 0.02;
 /** Opened by the brakes, a coupling with less than this share of its capacity left holds nothing: the piston is back [estimate]. @source drivetrains/coupling-thresholds */
 const OPEN_SHARE = 1e-3;
 /** The halfshaft's dog goes in with less slip than this between its halves, rad/s of the wheel [estimate: a small dog's teeth]. @source drivetrains/decouple-thresholds */
-export const DECOUPLER_IN_SLIP = 2;
+export const DECOUPLER_IN_SLIP = RadPerS(2);
 /** A slippery road is let go of once the whole drive is less than this share of what the driven axle has shown to hold [estimate]. @source drivetrains/coupling-memory */
 export const LET_GO_SHARE = 0.8;
 /** The driven shaft counts as spinning its tyres only while it carries more than this share of the whole drive [estimate: below the grip of ice on any hill a car climbs]. @source drivetrains/coupling-memory */
@@ -82,12 +83,12 @@ const CLAMP_MARGIN = 1.2;
 /** The control reads the shafts' torques as means over this long, s: past the driveline's own swinging, some 3 Hz [estimate]. @source drivetrains/coupling-memory */
 const TORQUE_MEAN_S = 0.3;
 /** Lag of the plates as nobody needs the axle any more, s: letting go has time, unlike closing [estimate]. @source drivetrains/coupling-memory */
-export const RELEASE_LAG_S = 0.2;
+export const RELEASE_LAG_S = Seconds(0.2);
 export { DECOUPLE_ESTIMATE, LET_GO_ESTIMATE } from '../decouple-estimates.ts';
 
 export interface CouplingDef {
-  maxNm: number;
-  lagS: number;
+  maxNm: NewtonMetres;
+  lagS: Seconds;
   control: 'slip' | 'predictive';
   /** It lets go while the brake pedal is down. Absent: it does not. */
   openOnBrake?: boolean;
@@ -118,24 +119,24 @@ export type DecouplePhase = (typeof DECOUPLE_PHASES)[number];
 export type AxleHold = 'apart' | 'joined' | null;
 
 /** The share of the clamp a taper leaves at road speed v, m/s. */
-export function taperShare(t: SpeedTaper, v: number): number {
+export function taperShare(t: SpeedTaper, v: MetresPerS): number {
   const x = (Math.abs(v) - t.fromMs) / (t.toMs - t.fromMs);
   return 1 + (t.share - 1) * Math.min(1, Math.max(0, x));
 }
 
 /** How much further than the rear axle the front one has to go with its wheels at this angle, rad, as a share. */
-export const steerLead = (steerRad: number): number => 1 / Math.cos(steerRad) - 1;
+export const steerLead = (steerRad: Radians): number => 1 / Math.cos(steerRad) - 1;
 
 const falling = (x: number, [from, to]: readonly [number, number]): number => Math.min(1, Math.max(0, (to - x) / (to - from)));
 
 /** How far the car is being parked, 0–1: walking pace (m/s), light pedal, wheels turned (steerLead). @source drivetrains/haldex */
-export const parkingShare = (speed: number, throttle: number, lead: number): number =>
+export const parkingShare = (speed: MetresPerS, throttle: number, lead: number): number =>
   falling(Math.abs(speed), PARKING_SPEED) * falling(throttle, PARKING_PEDAL) * Math.min(1, lead / PARKING_LEAD);
 
 /** The slip between the shafts, front less rear, rad/s, without the part the turn itself makes at the rear shaft's speed. */
-export function couplingSlip(slip: number, rear: number, lead: number): number {
+export function couplingSlip(slip: RadPerS, rear: RadPerS, lead: number): RadPerS {
   const turn = lead * rear;
-  return slip * turn <= 0 ? slip : Math.sign(slip) * Math.max(0, Math.abs(slip) - Math.abs(turn));
+  return slip * turn <= 0 ? slip : (Math.sign(slip) * Math.max(0, Math.abs(slip) - Math.abs(turn))) as RadPerS;
 }
 
 /**
@@ -144,23 +145,23 @@ export function couplingSlip(slip: number, rear: number, lead: number): number {
  * the pedal's does.
  * @source drivetrains/haldex
  */
-export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | 'control'>, slip: number, throttle: number, parking = 0, mode: CouplingMode | null = null): number {
+export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | 'control'>, slip: RadPerS | 0, throttle: number, parking = 0, mode: CouplingMode | null = null): NewtonMetres {
   const fromSlip = maxNm * Math.min(1, Math.abs(slip) / COUPLING_FULL_SLIP);
   const eased = (share: number): number => maxNm * (share - parking * Math.max(0, share - PARKING_CLAMP));
   const kept = mode && mode.preloadNm > 0 ? eased(Math.min(1, mode.preloadNm / maxNm)) : 0;
   const ahead = control === 'predictive' ? eased(Math.min(1, Math.max(0, mode ? mode.gain * throttle : throttle))) : 0;
-  return Math.max(fromSlip, ahead, kept);
+  return Math.max(fromSlip, ahead, kept) as NewtonMetres;
 }
 
 /** @source drivetrains/haldex, drivetrains/decoupled-axle */
 export class CouplingControl {
   readonly def: CouplingDef;
   /** The capacity the plates hold now, N·m. */
-  capacity = 0;
+  capacity = 0 as NewtonMetres;
   /** The drive mode's changes, set by whoever steps the control; they travel as the mode does (VehicleLoad). */
   mode: CouplingMode | null = null;
   /** What the control asked for at the last step, N·m: the capacity is on its way there. */
-  aim = 0;
+  aim = 0 as NewtonMetres;
   private readonly element: number;
   private readonly front: number;
   private readonly rear: number;
@@ -224,9 +225,9 @@ export class CouplingControl {
    * the brake pedal, 0–1, which only a coupling with openOnBrake reads, `speed` the road speed, m/s, and `steerRad` the
    * front wheels' angle, 0 for a car that only goes straight.
    */
-  step(solver: DrivetrainSolver, h: number, throttle = 0, brake = 0, speed = 0, steerRad = 0): void {
+  step(solver: DrivetrainSolver, h: Seconds, throttle = 0, brake = 0, speed = 0, steerRad = 0): void {
     let rear = solver.memberSpeed(this.rear);
-    let slip = solver.memberSpeed(this.front) - rear;
+    let slip = (solver.memberSpeed(this.front) - rear) as RadPerS;
     const { taper, openOnBrake, maxNm, lagS } = this.def;
     const open = openOnBrake === true && brake > BRAKE_ON;
     const { cut } = this;
@@ -234,12 +235,12 @@ export class CouplingControl {
     if (cut) {
       // How far the shaft behind the coupling lags its own wheels, at the shaft: with the dog in, nothing.
       behind = (-cut.ratio * (solver.memberSpeed(cut.inner) - solver.memberSpeed(cut.outer))) / 2;
-      slip -= cut.hung * behind;
-      if (cut.hung === 1) rear += behind;
+      slip = (slip - cut.hung * behind) as RadPerS;
+      if (cut.hung === 1) rear = (rear + behind) as RadPerS;
     }
-    const lead = steerLead(steerRad);
+    const lead = steerLead(steerRad as Radians);
     slip = couplingSlip(slip, rear, lead);
-    let target = open ? 0 : couplingTarget(this.def, slip, throttle, parkingShare(speed, throttle, lead), this.mode);
+    let target = open ? 0 : couplingTarget(this.def, slip, throttle, parkingShare(speed as MetresPerS, throttle, lead), this.mode);
     const rule = this.def.decouple ?? this.def.letGo;
     if (rule) {
       const { driven, ahead } = this.shafts!;
@@ -248,7 +249,7 @@ export class CouplingControl {
       this.feelRoad(solver, h, spins, brake > BRAKE_ON);
       if (this.grip >= 0 && !open) target = Math.max(target, Math.min(maxNm, CLAMP_MARGIN * (this.pullNm - this.grip)));
     }
-    if (taper) target *= taperShare(taper, speed);
+    if (taper) target *= taperShare(taper, speed as MetresPerS);
     if (cut) {
       target = this.decouple(solver, h, slip, behind, throttle, open, target);
       this.lastBehind = behind;
@@ -257,11 +258,11 @@ export class CouplingControl {
       this.quietS = wanted ? 0 : this.quietS + h;
       if (this.lettingGo) target = 0;
     }
-    this.aim = target;
+    this.aim = target as NewtonMetres;
     const releasing = !open && (this.phase === 'opening' || this.lettingGo);
-    this.capacity = target + (this.capacity - target) * Math.exp(-h / (releasing ? RELEASE_LAG_S : lagS));
+    this.capacity = (target + (this.capacity - target) * Math.exp(-h / (releasing ? RELEASE_LAG_S : lagS))) as NewtonMetres;
     // The lag alone would leave a trace of clamp for ever, and any command above zero can hold the plates.
-    if ((open || this.phase === 'opening' || this.phase === 'apart' || this.lettingGo) && this.capacity < OPEN_SHARE * maxNm) this.capacity = 0;
+    if ((open || this.phase === 'opening' || this.phase === 'apart' || this.lettingGo) && this.capacity < OPEN_SHARE * maxNm) this.capacity = 0 as NewtonMetres;
     if (this.capacity === 0 && !open) this.grip = -1;
     solver.command[this.element] = this.capacity;
     if (cut) {

@@ -2,6 +2,10 @@
 
 import { t } from '../i18n/t.ts';
 import type { Cooling, FuelSystem, Ignition, OilCooler, OilPumpDrive, SumpKind } from '../engine/systems-spec.ts';
+import {
+  type BarGauge, type CamDegrees, type CrankDegrees, type CrankNm, type CrankRpm, type Degrees, type Kilograms, Litres, type MetricHp,
+  type Millimetres, type Newtons, type Plain, type Seconds,
+} from '../shared/units.ts';
 import type { FuelId } from './fuels.ts';
 
 export type DesignLayout = 'inline' | 'vee' | 'boxer' | 'flatvee' | 'vr' | 'w' | 'rotary';
@@ -24,23 +28,23 @@ export type DeactivateGroup = 'first' | 'second' | 'alternate';
 
 export interface CrankThrow {
   /** Crank pin angle, degrees. */
-  pin: number;
+  pin: CrankDegrees;
   /** Which of the two crank turns of the cycle this cylinder fires in, 0 or 1. */
   turn: 0 | 1;
 }
 
 /** Published figures of a real engine, as its article shows them. */
 export interface PublishedFigures {
-  powerHp: number;
-  powerRpm: number | null;
-  torqueNm: number | null;
-  torqueRpm: number | null;
+  powerHp: MetricHp;
+  powerRpm: CrankRpm | null;
+  torqueNm: CrankNm | null;
+  torqueRpm: CrankRpm | null;
 }
 
 /** Exact figures of a real engine. They hold only until the first engineering change. */
 export interface FactoryCalibration {
-  idleRpm: number;
-  revTimeS: number;
+  idleRpm: CrankRpm;
+  revTimeS: Seconds;
   rough: number;
   trim: number;
   /** What the maker published, shown beside the model's own figures. Null when unknown. */
@@ -58,17 +62,17 @@ export interface Design {
   /** Paint on the cam covers. Null: the layout's usual colour. */
   coverColor: string | null;
   /** V angle between banks, degrees. */
-  veeAngle: number;
+  veeAngle: Degrees;
   /** Narrow angle of a VR or of each W bank, degrees. */
-  narrowAngle: number;
+  narrowAngle: Degrees;
   /** Angle between the banks of a W, degrees. */
-  wAngle: number;
+  wAngle: Degrees;
   /** Lean of an inline engine, degrees. */
-  tilt: number;
+  tilt: Degrees;
 
-  bore: number;
-  stroke: number;
-  rodLength: number;
+  bore: Millimetres;
+  stroke: Millimetres;
+  rodLength: Millimetres;
   compression: number;
   pistonMaterial: PistonMaterial;
   rodMaterial: RodMaterial;
@@ -77,44 +81,44 @@ export interface Design {
   crankPreset: CrankPreset;
   throws: CrankThrow[];
   /** Flywheel mass, kg. */
-  flywheelKg: number;
+  flywheelKg: Kilograms;
   balanceShafts: BalanceShafts;
 
   valvetrain: DesignValvetrain;
   valvesPerCyl: 2 | 3 | 4 | 5;
-  intakeValve: number;
-  exhaustValve: number;
+  intakeValve: Millimetres;
+  exhaustValve: Millimetres;
   /** Valve lift, mm. */
-  lift: number;
+  lift: Millimetres;
   directInjection: boolean;
   /** Intake cam duration, crank degrees. */
-  intakeDuration: number;
-  exhaustDuration: number;
+  intakeDuration: CrankDegrees;
+  exhaustDuration: CrankDegrees;
   /** Angle between intake and exhaust lobe peaks, in cam degrees, as cam makers quote it. */
-  lobeSeparation: number;
+  lobeSeparation: CamDegrees;
   /** Valve spring force at full lift, N. */
-  springForce: number;
+  springForce: Newtons;
 
-  runnerLength: number;
-  runnerDia: number;
+  runnerLength: Millimetres;
+  runnerDia: Millimetres;
 
   charger: ChargerKind;
   /** Target boost above atmospheric, bar. */
-  boostBar: number;
+  boostBar: BarGauge;
   /** Horsepower one turbo is sized for. */
-  turboSizeHp: number;
+  turboSizeHp: MetricHp;
   intercooler: number;
 
   fuel: FuelId;
   lambda: number;
   /** Ignition relative to best timing, crank degrees. Positive is earlier. */
-  ignitionOffset: number;
+  ignitionOffset: CrankDegrees;
 
   // The systems layers' hardware. Null: what the rest of the design implies (src/designer/systems.ts).
   // None of these changes the power model, so a catalogue engine keeps its factory figures.
   fuelSystem: FuelSystem | null;
   /** Highest pressure in the rail of a petrol direct injection, bar, where a source gives it. Null: the usual one (src/systems/fuel.ts). */
-  railMaxBar: number | null;
+  railMaxBar: BarGauge | null;
   cooling: Cooling | null;
   oilCooler: OilCooler | null;
   pistonJets: boolean | null;
@@ -127,15 +131,15 @@ export interface Design {
   /** How the oil returns to the pump. Changes windage, mass and the pan's depth. Null: a wet sump. */
   sump: SumpKind | null;
   /** Oil capacity with the filter, litres. Null: what the size and the sump imply (src/designer/lubrication.ts). */
-  oilL: number | null;
+  oilL: Litres | null;
 
-  headerLength: number;
-  headerDia: number;
+  headerLength: Millimetres;
+  headerDia: Millimetres;
   /** Difference between the longest and shortest primary, 0..1. */
   headerSpread: number;
   collector: CollectorKind;
-  pipeDia: number;
-  pipeLength: number;
+  pipeDia: Millimetres;
+  pipeLength: Millimetres;
   catalyst: boolean;
   muffler: Muffler;
   /** Exact openness, 0 to 1. Null: what the muffler type implies. */
@@ -149,25 +153,25 @@ export interface Design {
   /** Where the boost goes when the throttle closes. A recirculating valve returns it to the intake and is not heard. */
   blowoff: BlowoffKind;
   /** Length of each primary, mm, by cylinder number. Null: nominal length and spread. */
-  headerLengths: number[] | null;
+  headerLengths: Millimetres[] | null;
   /** Which collector each cylinder feeds, by cylinder number. Null: from the collector type. */
   collectorOf: number[] | null;
   /** Stereo position of each collector, -1 to 1. Null: spread evenly. */
   pans: number[] | null;
 
-  rpmLimit: number;
+  rpmLimit: CrankRpm;
 
   /** Cam phasers. The cam fields above describe the middle of their travel. */
   camPhaser: CamPhaser;
   /** Crank degrees the intake phaser moves; for a coupled phaser, the whole shaft. */
-  intakePhaseRange: number;
-  exhaustPhaseRange: number;
+  intakePhaseRange: CrankDegrees;
+  exhaustPhaseRange: CrankDegrees;
   /** Which cams have a second, milder profile. The fields above are the high one. */
   camSwitch: CamSwitch;
-  switchRpm: number;
+  switchRpm: CrankRpm;
   /** Low cam lift, mm, and intake duration, crank degrees. The exhaust low cam keeps the same difference. */
-  lowLift: number;
-  lowDuration: number;
+  lowLift: Millimetres;
+  lowDuration: CrankDegrees;
   /** How the switch is built. Only drawn, the figures don't depend on it. */
   switchKind: SwitchKind;
   /** What sets the intake charge at part load: the throttle, or the intake valve itself. */
@@ -176,19 +180,25 @@ export interface Design {
   /** Which half of the firing order rests. Only heard and drawn. */
   deactivateGroup: DeactivateGroup;
   /** Engine speeds between which cylinders may rest, from the manufacturer. Null: a generic estimate. */
-  deactivateRpm: [number, number] | null;
+  deactivateRpm: [CrankRpm, CrankRpm] | null;
 
   /** Wankel only. */
-  rotorR: number;
-  rotorE: number;
-  rotorWidth: number;
+  rotorR: Millimetres;
+  rotorE: Millimetres;
+  rotorWidth: Millimetres;
   /** Order the rotors fire in. Null: along the shaft. */
   rotorOrder: number[] | null;
   factory: FactoryCalibration | null;
 }
 
+/**
+ * Fields of a design in plain numbers, whose names or comments say the unit: what a preset, a catalogue entry, a control
+ * and a link write. resolveDesign checks them and names the units, so a Design is always a typed one.
+ */
+export type DesignPatch = Partial<Plain<Design>>;
+
 /** @source engines/design-defaults */
-export const DEFAULT_DESIGN: Design = {
+export const DEFAULT_DESIGN = ({
   name: t('Мій двигун'),
   layout: 'inline',
   cylinders: 4,
@@ -275,7 +285,7 @@ export const DEFAULT_DESIGN: Design = {
   rotorWidth: 80,
   rotorOrder: null,
   factory: null,
-};
+} satisfies Plain<Design> as Plain<Design>) as Design;
 
 /** Openness of the exhaust as the sound and the back pressure see it. @source engines/voice-defaults */
 export const effectiveOpen = (d: Design): number =>
@@ -338,4 +348,4 @@ export const sweptPerChamber = (d: Design): number =>
   isRotary(d) ? 3 * Math.sqrt(3) * d.rotorR * d.rotorE * d.rotorWidth : (Math.PI / 4) * d.bore * d.bore * d.stroke;
 
 /** Displacement in litres, as the car world counts it. A rotor counts one chamber per rotor. */
-export const displacementL = (d: Design): number => (sweptPerChamber(d) * d.cylinders) / 1e6;
+export const displacementL = (d: Design): Litres => Litres((sweptPerChamber(d) * d.cylinders) / 1e6);

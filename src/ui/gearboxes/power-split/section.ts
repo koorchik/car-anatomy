@@ -28,7 +28,7 @@ import { t } from '../../../i18n/t.ts';
 import { POWER_SPLIT_PARTS } from '../../../scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../../scene/gearbox/power-split-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { RPM_PER_RAD_S } from '../../../shared/units.ts';
+import { type CrankRadPerS, CrankRpm, Metres, type MetresPerS, type RadPerS, type Rpm, RPM_PER_RAD_S, type Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -130,7 +130,7 @@ export class PowerSplitSection implements Section {
     this.demoControls = {
       pedal: (value) => this.drive.loadCommand({ kind: 'hybrid', action: 'pedal', value }),
       brake: (value) => this.drive.loadCommand({ kind: 'hybrid', action: 'brake', value }),
-      hold: (rpm) => this.drive.loadCommand({ kind: 'hybrid', action: 'hold', rpm, share: 0.85 }),
+      hold: (rpm) => this.drive.loadCommand({ kind: 'hybrid', action: 'hold', rpm: rpm as CrankRpm | null, share: 0.85 }),
       reset: () => this.putCar(),
     };
   }
@@ -292,7 +292,7 @@ export class PowerSplitSection implements Section {
       desc: this.desc,
       ringToDiff: kin.ring,
       mg2Reduction: Math.abs(kin.mg2 / kin.ring),
-      stillKmh: [mg1StillKmh(kin, 1000, this.radius), mg1StillKmh(kin, 2000, this.radius)],
+      stillKmh: [mg1StillKmh(kin, CrankRpm(1000), Metres(this.radius)), mg1StillKmh(kin, CrankRpm(2000), Metres(this.radius))],
       battery: this.pd.hybrid.battery,
       systemKw: this.pd.hybrid.control.systemKw,
       evMaxKmh: this.pd.hybrid.control.evMaxKmh,
@@ -606,12 +606,12 @@ export class PowerSplitSection implements Section {
       }
       this.demoFrame(carDt, engineRpm, running, outputOmega);
     } else {
-      outputOmega = outputOfRoad(this.tableKmh / 3.6, this.radius);
+      outputOmega = outputOfRoad((this.tableKmh / 3.6) as MetresPerS, this.radius as Metres);
     }
     const ringRpm = outputOmega * kin.ring * RPM_PER_RAD_S;
     const spec = this.engine.spec;
-    const scale = time.mode === 'readable' ? readableScale(engineRpm, ringRpm, (rpm) => readableDegreesPerSecond(rpm, spec.idleRpm, spec.redlineRpm)) : 1;
-    this.angles.step(step, (engineRpm / RPM_PER_RAD_S) * scale, outputOmega * scale);
+    const scale = time.mode === 'readable' ? readableScale(engineRpm as CrankRpm, ringRpm as Rpm, (rpm) => readableDegreesPerSecond(rpm, spec.idleRpm, spec.redlineRpm)) : 1;
+    this.angles.step(step as Seconds, ((engineRpm / RPM_PER_RAD_S) * scale) as CrankRadPerS, (outputOmega * scale) as RadPerS);
     if (this.model) {
       this.powerShares(engineRpm, outputOmega, torques);
       this.model.update({ angles: this.angles.angles(), meshPower: this.meshPower });
@@ -697,7 +697,7 @@ export class PowerSplitSection implements Section {
                 : t('MG1 тримає реакцію двигуна й дає струм для MG2 і батареї');
       state = r ? t('{mode}: {kmh} км/год', { mode: this.modeName(r.mode), kmh }) : t('Система вимкнена');
     } else {
-      const still = mg1StillKmh(kin, engineRpm, this.radius);
+      const still = mg1StillKmh(kin, engineRpm as CrankRpm, this.radius as Metres);
       const mg1Max = this.desc.mg1.maxRpm;
       note =
         Math.abs(mg1) > mg1Max
@@ -713,7 +713,7 @@ export class PowerSplitSection implements Section {
     this.put('gbp-state', state);
     const still =
       engineRpm >= 1 && (running || this.mode === 'table')
-        ? t('З двигуном на {rpm} об/хв MG1 стоїть на {kmh} км/год: коронна тоді крутиться в 108/78 раза швидше за двигун.', { rpm: num(engineRpm), kmh: num(mg1StillKmh(kin, engineRpm, this.radius)) })
+        ? t('З двигуном на {rpm} об/хв MG1 стоїть на {kmh} км/год: коронна тоді крутиться в 108/78 раза швидше за двигун.', { rpm: num(engineRpm), kmh: num(mg1StillKmh(kin, engineRpm as CrankRpm, this.radius as Metres)) })
         : t('Двигун стоїть, тож MG1 крутиться назад у 78/30 = 2,6 раза швидше за коронну.');
     this.put('gbp-still', still);
   }

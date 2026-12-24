@@ -76,6 +76,7 @@ import './gearboxes.css';
 import { pageLookup, type PageLookup } from './page-scope.ts';
 import { sectionQuery } from '../../shell/routes.ts';
 import { oneOf } from '../../shared/parse.ts';
+import { CrankRpm, type Seconds } from '../../shared/units.ts';
 
 /** The designer in the shared panels: its parameters on the right, its figures on the left, 'Performance'. */
 const DESIGNER_FRAME: PanelFrameSpec = { kind: 'designer', left: true };
@@ -646,7 +647,7 @@ export class GearboxSection implements Section {
     this.el('gbx-slow-tool').hidden = time.mode !== 'slow';
     // The engine in front of the box is offered in the car only: a page left in the car comes back on the table.
     this.el('gbx-engine-tool').hidden = this.mode !== 'drive';
-    this.drive.lock(time.mode === 'slow' ? this.slowRpm : null);
+    this.drive.lock((time.mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     const small = phoneLayout();
     panels.setOpen('right', !small);
     // The figures stay open beside the page on a wide desktop, and beside the designer's parameters on every desktop
@@ -1032,7 +1033,7 @@ export class GearboxSection implements Section {
       else hi = mid - 1;
     }
     const s = samples[lo]!;
-    this.drive.lock(s.rpm);
+    this.drive.lock(CrankRpm(s.rpm));
     this.drive.setPedal(s.throttle);
     const gear = p.run.gearNames[s.gear - 1] ?? 'N';
     if (gear !== p.gear) {
@@ -1047,7 +1048,7 @@ export class GearboxSection implements Section {
     const p = this.playback;
     if (!p) return;
     this.playback = null;
-    this.drive.lock(this.ctx.time.mode === 'slow' ? this.slowRpm : null);
+    this.drive.lock((this.ctx.time.mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     this.drive.setPedal(0);
     this.table.select('N');
     this.pressGear('N');
@@ -1066,7 +1067,7 @@ export class GearboxSection implements Section {
     time.onChange((mode) => {
       if (this.away) return;
       this.el('gbx-slow-tool').hidden = mode !== 'slow';
-      this.drive.lock(mode === 'slow' ? this.slowRpm : null);
+      this.drive.lock((mode === 'slow' ? this.slowRpm : null) as CrankRpm | null);
     });
     this.el('gbx-gears').addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-gear]');
@@ -1075,7 +1076,7 @@ export class GearboxSection implements Section {
     this.el<HTMLInputElement>('gbx-slow-rpm').addEventListener('input', (event) => {
       this.slowRpm = Number((event.target as HTMLInputElement).value);
       this.el('gbx-slow-value').textContent = String(this.slowRpm);
-      if (time.mode === 'slow') this.drive.lock(this.slowRpm);
+      if (time.mode === 'slow') this.drive.lock(CrankRpm(this.slowRpm));
     });
     this.el<HTMLInputElement>('gbx-with-engine').addEventListener('change', (event) => {
       this.withEngine = (event.target as HTMLInputElement).checked;
@@ -1475,7 +1476,7 @@ export class GearboxSection implements Section {
     // The box turns by itself before the first start only for a visitor who has nothing against it.
     const still = this.demoMode && time.calm && time.mode !== 'slow';
     const carPose = this.car?.on ? this.car.frame(frozen ? 0 : dt, snap, this.ctx.panels.isOpen('left')) : null;
-    if (!this.car?.on) this.table.step(frozen ? 0 : dt, still ? 0 : revs.seen);
+    if (!this.car?.on) this.table.step((frozen ? 0 : dt) as Seconds, (still ? 0 : revs.seen) as CrankRpm);
     else if (snap?.vehicle) this.pressGear(snap.vehicle.selected);
     if (this.model) {
       if (this.rebuildDue && (this.sinceRebuild += dt) >= REBUILD_S) this.buildModel(true);

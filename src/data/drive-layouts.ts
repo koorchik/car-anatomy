@@ -15,6 +15,7 @@ import { drivelineById } from './drivelines.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId } from './ids.ts';
 import { keysOf } from '../shared/keys.ts';
+import { Metres } from '../shared/units.ts';
 
 /** A height of the centre of mass with how it is known. */
 export type CgHeight = { readonly m: number } & CgKnown;
@@ -253,6 +254,6 @@ export const factorySetup = (car: CarBody): LaunchSetup => ({
   surface: 'dry',
   massKg: drivingMassKg(car),
   frontShare: car.body.frontShare,
-  cgHeightM: cgHeightOf(car).m,
+  cgHeightM: Metres(cgHeightOf(car).m),
   splitFront: factorySplitOf(car.id) ?? EVEN_SPLIT,
 });

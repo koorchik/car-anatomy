@@ -3,6 +3,7 @@
 // speed of its greatest torque and the charge that gives it. The pistons' inertia is left out, since it depends on the
 // speed and the chart shows what the gas does.
 
+import { CrankDegrees, CrankNm, CrankRadPerS, CrankRpm, Kilograms } from '../shared/units.ts';
 import { cyclePhase, mod, strokeAt, type Engine } from './kinematics.ts';
 import { DIESEL_LAMBDA, pressuresAt, type PressureConditions } from './pressure-table.ts';
 import { airOf, cycleTorque, rippleTable } from './torque-ripple.ts';
@@ -24,8 +25,8 @@ const TORQUE_SPEED = { petrol: 0.6, diesel: 0.45 };
 
 /** The engine at its greatest torque; what is not known is a usual engine's. */
 export interface FullLoad extends PressureConditions {
-  nm?: number | null;
-  rpm?: number | null;
+  nm?: CrankNm | null;
+  rpm?: CrankRpm | null;
 }
 
 /** What the crank gets at full load, N·m, the friction on top of it, and the speed. @source combustion/full-load-charge */
@@ -53,8 +54,8 @@ export function torqueCurve(engine: Engine, load: FullLoad = {}, samples = 360):
   if (engine.isRotary) return rotaryCurve(engine, samples);
   const { mean, friction, rpm } = fullLoad(engine, load);
   const charge = fullLoadCharge(engine, load);
-  const table = rippleTable(engine, 0, pressuresAt(engine, [rpm], [charge], { ...load, top: charge }))!;
-  return cycleTorque(table, mean, friction, charge, airOf(charge, engine.spec.fuel === 'diesel'), (rpm * Math.PI) / 30, samples).map((v) => v / mean);
+  const table = rippleTable(engine, Kilograms(0), pressuresAt(engine, [CrankRpm(rpm)], [charge], { ...load, top: charge }))!;
+  return cycleTorque(table, CrankNm(mean), CrankNm(friction), charge, airOf(charge, engine.spec.fuel === 'diesel'), CrankRadPerS((rpm * Math.PI) / 30), samples).map((v) => v / mean);
 }
 
 /** A rotor's chamber volume over what it sweeps, at its cycle position. */
@@ -79,7 +80,7 @@ function rotaryCurve(engine: Engine, samples: number): number[] {
   const out = Array.from({ length: samples }, (_, i) => {
     let torque = 0;
     for (const cyl of engine.cylinders) {
-      const phase = cyclePhase(engine, cyl, (i / samples) * engine.cycle);
+      const phase = cyclePhase(engine, cyl, CrankDegrees((i / samples) * engine.cycle));
       torque += chamberPressure(engine, phase) * (chamberVolume(cr, mod(phase + delta, 1)) - chamberVolume(cr, mod(phase - delta, 1)));
     }
     return torque;

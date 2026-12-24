@@ -299,10 +299,10 @@ describe('tyre pressure', () => {
   it('stiffens the tyre linearly: +10 % pressure gives +8 % k_t', () => {
     const p0 = tyre.nominalBar;
     expect(verticalStiffness(tyre, p0)).toBe(tyre.ktNm);
-    expect(verticalStiffness(tyre, p0 * 1.1) / tyre.ktNm).toBeCloseTo(1 + 0.1 * PRESSURE_KT_SLOPE, 12);
+    expect(verticalStiffness(tyre, BarGauge(p0 * 1.1)) / tyre.ktNm).toBeCloseTo(1 + 0.1 * PRESSURE_KT_SLOPE, 12);
     // Linear: equal pressure steps give equal stiffness steps.
     const ps = [1.4, 1.9, 2.4, 2.9, 3.4];
-    const ks = ps.map((p) => verticalStiffness(tyre, p));
+    const ks = ps.map((p) => verticalStiffness(tyre, BarGauge(p)));
     for (let i = 1; i < ks.length - 1; i++) expect(ks[i + 1]! - 2 * ks[i]! + ks[i - 1]!).toBeCloseTo(0, 6);
     expect(ks[1]! - ks[0]!).toBeGreaterThan(0);
   });

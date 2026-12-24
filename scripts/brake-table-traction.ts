@@ -4,7 +4,7 @@ import { brakesOf } from '../src/data/brake-records.ts';
 import { carOnBrakes, droppedStart, TRACTION_BEND, TRACTION_START, tractionRunOf, underWheels, type TractionRequest } from '../src/data/brake-traction.ts';
 import { k2Duration, newK2Moment, sampleK2, type K2Record } from '../src/drive-layout/k2-record.ts';
 import { K2Run } from '../src/drive-layout/k2-runs.ts';
-import { DEG_PER_RAD } from '../src/shared/units.ts';
+import { DEG_PER_RAD, Seconds } from '../src/shared/units.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 
@@ -27,8 +27,8 @@ const end = (r: K2Record): string => {
 function bend(r: K2Record, until: number): string {
   const from = sampleK2(r, TRACTION_BEND.step!.atS, m).yaw;
   let slip = 0;
-  for (let t = 0; t <= k2Duration(r); t += r.sampleS) slip = Math.max(slip, Math.abs(sampleK2(r, t, m).beta));
-  return `${((sampleK2(r, until, m).yaw - from) * DEG_PER_RAD).toFixed(0)}°, body slip ${(slip * DEG_PER_RAD).toFixed(0)}°${r.spun ? ', spins' : ''}`;
+  for (let t = 0; t <= k2Duration(r); t += r.sampleS) slip = Math.max(slip, Math.abs(sampleK2(r, Seconds(t), m).beta));
+  return `${((sampleK2(r, Seconds(until), m).yaw - from) * DEG_PER_RAD).toFixed(0)}°, body slip ${(slip * DEG_PER_RAD).toFixed(0)}°${r.spun ? ', spins' : ''}`;
 }
 
 export function tractionTables(): void {

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/data/cars.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
-import { G, Metres, MetresPerS, Newtons, NewtonSecondsPerMetre, RAD_PER_DEG, Radians, Seconds, SlipRatio, WheelRadPerS } from '../src/shared/units.ts';
+import { G, Metres, MetresPerS, Millimetres, Newtons, NewtonSecondsPerMetre, RAD_PER_DEG, Radians, Seconds, SlipRatio, WheelRadPerS } from '../src/shared/units.ts';
 import { drivingMassKg, type CarRecord } from '../src/vehicle/car.ts';
 import {
   brushAdhesionShare,
@@ -748,7 +748,7 @@ describe('the brush picture of the patch', () => {
   const tyre = tyreAt('street', Newtons(4000));
   const vertical = TYRE_FILES['sedan-pac02'];
   const patchAt = (alphaDeg: number, fz = 4000, kappa = 0, camberDeg = 0) =>
-    contactPatch({ set: tyre.set, fz, alpha: (alphaDeg * Math.PI) / 180, kappa, camber: (camberDeg * Math.PI) / 180, freeRadiusM: 0.3266, ktNm: vertical.ktNm, widthM: 0.196 });
+    contactPatch({ set: tyre.set, fz: Newtons(fz), alpha: Radians((alphaDeg * Math.PI) / 180), kappa: SlipRatio(kappa), camber: Radians((camberDeg * Math.PI) / 180), freeRadiusM: Metres(0.3266), ktNm: vertical.ktNm, widthM: Metres(0.196) });
 
   it('grows the sliding zone from the trailing edge as the slip angle grows', () => {
     let last = 1;
@@ -766,20 +766,20 @@ describe('the brush picture of the patch', () => {
 
   it('is the same tyre as the Magic Formula: same slope at small slip, same peak, full sliding near the MF peak', () => {
     const small = patchAt(0.3);
-    const mf = tyrePoint(tyre.set, 4000, (0.3 * Math.PI) / 180, 0, 0).fy - tyrePoint(tyre.set, 4000, 0, 0, 0).fy;
+    const mf = tyrePoint(tyre.set, Newtons(4000), Radians((0.3 * Math.PI) / 180), SlipRatio(0), Radians(0)).fy - tyrePoint(tyre.set, Newtons(4000), Radians(0), SlipRatio(0), Radians(0)).fy;
     expect(small.forceN / mf).toBeCloseTo(1, 1);
     expect(patchAt(20).forceN).toBeCloseTo(lateralPeakN(tyre.set, Newtons(4000)), 6);
     // The brush slides all over within a degree of the angle where the MF peaks.
     let full = 0;
     for (let a = 0; a < 20 && !full; a += 0.05) if (patchAt(a).adhesion === 0) full = a;
-    expect(Math.abs(full - lateralPeak(tyre.set, 4000).alphaDeg)).toBeLessThan(1);
+    expect(Math.abs(full - lateralPeak(tyre.set, Newtons(4000)).alphaDeg)).toBeLessThan(1);
   });
 
   it('carries the camber thrust the Magic Formula gives a rolling wheel, the way it leans', () => {
     // Negative camber leans a left wheel's top towards the car, to its right, and the thrust pushes it right too.
     for (const camberDeg of [-5, -2, 2, 3.5]) {
       const p = patchAt(0, 4000, 0, camberDeg);
-      const thrust = tyrePoint(tyre.set, 4000, 0, 0, camberDeg * RAD_PER_DEG).fy - tyrePoint(tyre.set, 4000, 0, 0, 0).fy;
+      const thrust = tyrePoint(tyre.set, Newtons(4000), Radians(0), SlipRatio(0), Radians(camberDeg * RAD_PER_DEG)).fy - tyrePoint(tyre.set, Newtons(4000), Radians(0), SlipRatio(0), Radians(0)).fy;
       expect(p.adhesion, `${camberDeg}°`).toBeLessThan(1);
       expect(p.dirY, `${camberDeg}°`).toBe(camberDeg < 0 ? -1 : 1);
       expect(p.forceN / Math.abs(thrust), `${camberDeg}°`).toBeCloseTo(1, 1);
@@ -813,7 +813,7 @@ describe('the numbers of the tyre scene', () => {
   const tyre = tyreAt('street', Newtons(4000));
 
   it('shows load sensitivity on its four loads: twice the load makes less than twice the force', () => {
-    const peaks = [2000, 4000, 6000, 8000].map((fz) => lateralPeak(tyre.set, fz).fy);
+    const peaks = [2000, 4000, 6000, 8000].map((fz) => lateralPeak(tyre.set, Newtons(fz)).fy);
     for (let i = 1; i < peaks.length; i++) expect(peaks[i]!).toBeGreaterThan(peaks[i - 1]!);
     expect(peaks[1]!).toBeLessThan(2 * peaks[0]!);
     expect(peaks[3]!).toBeLessThan(2 * peaks[1]!);
@@ -821,7 +821,7 @@ describe('the numbers of the tyre scene', () => {
   });
 
   it('quotes camber as the plan does: about 0.05° of slip per degree, the peak up with a lean into the force', () => {
-    const c = camberNumbers(tyre.set, 4000, 2);
+    const c = camberNumbers(tyre.set, Newtons(4000), 2);
     expect(c.slipPerCamber).toBeGreaterThan(0.03);
     expect(c.slipPerCamber).toBeLessThan(0.08);
     // Research §13.1: +1.4 % and −0.9 % on the file's own nominal load; ours is fitted to 4 kN.
@@ -832,19 +832,19 @@ describe('the numbers of the tyre scene', () => {
   });
 
   it('peaks the aligning moment before the side force', () => {
-    for (const fz of [2000, 4000, 8000]) expect(aligningPeak(tyre.set, fz).alphaDeg).toBeLessThan(lateralPeak(tyre.set, fz).alphaDeg);
+    for (const fz of [2000, 4000, 8000]) expect(aligningPeak(tyre.set, Newtons(fz)).alphaDeg).toBeLessThan(lateralPeak(tyre.set, Newtons(fz)).alphaDeg);
   });
 
   it('gives toe a drag that grows with the square of the angle', () => {
-    const one = toeNumbers(tyre.set, 4000, 1, 0.653);
-    const two = toeNumbers(tyre.set, 4000, 2, 0.653);
+    const one = toeNumbers(tyre.set, Newtons(4000), Millimetres(1), Metres(0.653));
+    const two = toeNumbers(tyre.set, Newtons(4000), Millimetres(2), Metres(0.653));
     expect(one.perWheelDeg).toBeCloseTo(0.0439, 3);
     expect(one.scrubMmPerKm).toBeCloseTo(766, -1);
     expect(two.dragN / one.dragN).toBeCloseTo(4, 1);
   });
 
   it('draws a friction envelope that reaches both peaks', () => {
-    const env = frictionEnvelope(tyre.set, 4000, 0, 48);
+    const env = frictionEnvelope(tyre.set, Newtons(4000), Radians(0), 48);
     const maxFx = Math.max(...env.map(([fx]) => fx));
     const maxFy = Math.max(...env.map(([, fy]) => fy));
     expect(maxFx / longitudinalPeakN(tyre.set, Newtons(4000))).toBeCloseTo(1, 1);

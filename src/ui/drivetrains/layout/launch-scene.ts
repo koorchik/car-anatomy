@@ -23,6 +23,7 @@ import { electricBodyOf, electricDriveOf } from '../../../drivetrain/electric.ts
 import { t } from '../../../i18n/t.ts';
 import { LAUNCH_HOME, launchFrame, LaunchLanes, type GhostPose } from '../../../scene/driveline/launch-lanes.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
+import { Kilowatts, KMH_PER_MPS, Metres, type Seconds } from '../../../shared/units.ts';
 import { narrowStage, phoneLayout } from '../../../shell/phone.ts';
 import { onSegment, setSegment } from '../../../shell/segmented.ts';
 import type { DemoEntry, TimeCapabilities } from '../../../shell/section.ts';
@@ -56,7 +57,6 @@ const SETTLE_MS = 350;
 const FIGURES_EVERY = 0.1;
 /** The strip of the dash, m. */
 const STRIP_M = 100;
-const KMH = 3.6;
 /** The most lanes a page has: an all-wheel drive's own and the three variants. */
 const SLOTS = [0, 1, 2, 3] as const;
 const SURFACES: readonly LaunchSurface[] = ['dry', 'snow'];
@@ -247,7 +247,7 @@ export class LaunchScene implements LayoutScene {
     const { ctx, setup } = host;
     const asked = ++this.asked;
     const race = (this.race = launchRaceOf(host.car.id, this.surface, setup));
-    const requests = k2RaceRequests(race, variantsToM(race));
+    const requests = k2RaceRequests(race, Metres(variantsToM(race)));
     this.runs = null;
     this.start(false);
     this.write();
@@ -292,7 +292,7 @@ export class LaunchScene implements LayoutScene {
     } as const;
     this.runs = k2RaceRuns(race, records);
     this.moments = race.lanes.map(() => newLaunchMoment());
-    this.own = new LaunchPose({ ...base, driveline, ...('motors' in driveline.power ? { motorKw: [driveline.power.motors.front?.maxKw ?? 0, driveline.power.motors.rear?.maxKw ?? 0] } : {}) }, records[0]!);
+    this.own = new LaunchPose({ ...base, driveline, ...('motors' in driveline.power ? { motorKw: [driveline.power.motors.front?.maxKw ?? Kilowatts(0), driveline.power.motors.rear?.maxKw ?? Kilowatts(0)] } : {}) }, records[0]!);
     // The requests go in the scene's own order of lanes: the own drive, then the variants.
     const others = race.lanes.slice(1);
     this.labels.set(others.map(({ lane }) => lane));
@@ -397,14 +397,14 @@ export class LaunchScene implements LayoutScene {
       lanes.setView(view.mode);
       host.stage.setRoad(lanes.calls);
     }
-    own.read(this.clock);
+    own.read(this.clock as Seconds);
     own.frame(this.pose);
     own.overlay(host.stage.overlay);
     const lean = own.body();
     host.stage.model.setBodyPose(lean.heaveM, lean.pitch, this.cg);
     host.stage.draw(this.pose);
     this.ghosts.forEach((pose, k) => {
-      const m = pose.read(this.clock);
+      const m = pose.read(this.clock as Seconds);
       const out = this.ghostPoses[k]!;
       const { heaveM, pitch } = pose.body();
       out.aheadM = m.x - own.moment.x;
@@ -523,11 +523,11 @@ export class LaunchScene implements LayoutScene {
   /** The figures of the moment shown. */
   private writeMoment(): void {
     const { host, race, runs, own } = this;
-    runs!.runs.forEach((run, i) => run.at(Math.min(this.clock, run.endS), this.moments[i]!));
+    runs!.runs.forEach((run, i) => run.at(Math.min(this.clock, run.endS) as Seconds, this.moments[i]!));
     const ahead = this.moments[0]!.x;
     this.moments.forEach((m, k) => {
       host.el(`dlp-lane-${k}-car`).style.left = `${Math.min(100, (100 * m.x) / STRIP_M).toFixed(2)}%`;
-      host.put(`dlp-lane-${k}-v`, t('{v} км/год', { v: num(KMH * m.v) }));
+      host.put(`dlp-lane-${k}-v`, t('{v} км/год', { v: num(KMH_PER_MPS * m.v) }));
       host.put(`dlp-lane-${k}-gap`, k === 0 || Math.abs(m.x - ahead) < 0.05 ? '' : t('{d} м', { d: signed(m.x - ahead, 1) }));
     });
     this.writeLoads(this.moments[0]!.loadF, this.moments[0]!.loadR);

@@ -13,6 +13,7 @@ import { transaxleSpec, type TransaxleDesc } from './layouts/transaxle.ts';
 import type { GearboxSpec } from './spec.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxPageId, GearboxRecordId } from '../data/ids.ts';
+import type { Millimetres, NewtonMetres } from '../shared/units.ts';
 
 /** Grows with each layout: dct, sequential, planetary… */
 export type GearboxLayout =
@@ -33,9 +34,9 @@ export interface PublishedGearbox {
   /** A creeper gear below first, outside the forward ratios. */
   crawler?: number;
   /** Torque the maker rates the input for, N·m. */
-  ratedTorqueNm: number | null;
+  ratedTorqueNm: NewtonMetres | null;
   /** Countershaft to mainshaft (or input to output shaft), mm. */
-  centreMm: number | null;
+  centreMm: Millimetres | null;
   /** A transaxle's final drive, inside the case. */
   finalDrive?: number;
   /**

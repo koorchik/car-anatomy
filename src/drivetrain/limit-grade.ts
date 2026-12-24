@@ -8,7 +8,7 @@
 //
 // No DOM, no text and no data: the differential page, the gearbox designer and the tests run it.
 
-import type { Newtons } from '../shared/units.ts';
+import { type Kilograms, type Metres, MetresPerS2, Newtons, Radians, type WheelNm } from '../shared/units.ts';
 import type { CarDrive } from './car-model.ts';
 import { HELICAL_TBR_ESTIMATE } from './final-drive.ts';
 import type { DifferentialDef } from './spec.ts';
@@ -46,12 +46,12 @@ const preloadGain = (def: DifferentialDef): number =>
 /** The pieces of the limit grade, so that a caption can show its sum. */
 export interface LimitGrade {
   /** What the ice holds at its wheel's load on the limit grade, N. */
-  iceN: number;
+  iceN: Newtons;
   /** What the device lets both wheels pull together, N. */
-  driveN: number;
+  driveN: Newtons;
   /** Rolling resistance (the road load's constant part), N. */
-  rollN: number;
-  massKg: number;
+  rollN: Newtons;
+  massKg: Kilograms;
   /** tan θ: the grade as a fraction; negative when the car cannot pull even on the level. */
   grade: number;
 }
@@ -66,7 +66,7 @@ export interface LimitGradeCar {
 /** Where the car carries its mass, for a page that lets the visitor move it; absent: the record's. */
 export interface RigMass {
   frontShare?: number;
-  cgHeightM?: number;
+  cgHeightM?: Metres;
 }
 
 /**
@@ -75,7 +75,7 @@ export interface RigMass {
  */
 export interface LimitGradeExtra {
   mass?: RigMass;
-  brakeNm?: number;
+  brakeNm?: WheelNm;
   share?: (surface: SurfaceId) => number;
 }
 
@@ -99,15 +99,15 @@ export function limitGradeOf(car: LimitGradeCar, device: DifferentialDef, brakeN
   // The loads depend on the grade and the grade on the loads: a fixed point, which a few passes settle (each pass
   // changes the next by a few per cent of the last change).
   for (let pass = 0; pass < 12; pass++) {
-    ch.gradeRad = theta;
-    const loads = ch.axleLoads(0);
+    ch.gradeRad = Radians(theta);
+    const loads = ch.axleLoads(MetresPerS2(0));
     const fz = (front ? loads.front : loads.rear) / 2;
     iceN = longitudinalPeakN(car.tyre.set, fz as Newtons, 0, share('ice'));
     const dryN = longitudinalPeakN(car.tyre.set, fz as Newtons, 0, share('dry'));
     driveN = iceN + Math.min(dryN, (iceN + brakeN) * tbr + preloadN);
     theta = Math.asin(Math.max(-1, Math.min(1, (driveN - rollN) / (massKg * G))));
   }
-  return { iceN, driveN, rollN, massKg, grade: Math.tan(theta) };
+  return { iceN: Newtons(iceN), driveN: Newtons(driveN), rollN, massKg, grade: Math.tan(theta) };
 }
 
 /** The same for a car of the core (the open differential when no device is given). */

@@ -12,6 +12,7 @@
 import type { CentreBody } from '../../drive-layout/driveline-frame.ts';
 import type { OverlayClutch } from '../../drive-layout/overlay-frame.ts';
 import { engineEnvelope, flywheelRadiusMm } from '../../engine/envelope.ts';
+import type { Metres, Watts } from '../../shared/units.ts';
 import { planDriveline, type DrivelineInputs, type DrivelinePlan } from './plan.ts';
 
 export function drivelineKey(inputs: DrivelineInputs, centres: readonly CentreBody[] = []): string {
@@ -39,9 +40,9 @@ export function centreClutches(plan: DrivelinePlan, shown: CentreBody | null = p
   const { centre } = plan;
   if (!centre || shown === 'dog') return [];
   const axis: [number, number, number] = [-1, 0, 0];
-  if (centre.coupling) return [{ id: 'centre', at: centre.coupling, axis, radiusM: 0.084, lengthM: 0.1, fullW: CENTRE_FULL_W }];
+  if (centre.coupling) return [{ id: 'centre', at: centre.coupling, axis, radiusM: 0.084 as Metres, lengthM: 0.1 as Metres, fullW: CENTRE_FULL_W as Watts }];
   if (shown === null) return [];
   // The drums as centre-bodies.ts draws them: a viscous unit's behind the centre gears, the others' round their own.
   const [back, radiusM, lengthM] = shown === 'viscous' ? [0.107, 0.064, 0.04] : [0, 0.074, 0.108];
-  return [{ id: 'centre', at: [centre.at[0] - back, centre.at[1], centre.at[2]], axis, radiusM, lengthM, fullW: CENTRE_FULL_W }];
+  return [{ id: 'centre', at: [centre.at[0] - back, centre.at[1], centre.at[2]], axis, radiusM: radiusM as Metres, lengthM: lengthM as Metres, fullW: CENTRE_FULL_W as Watts }];
 }

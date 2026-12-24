@@ -9,12 +9,12 @@
 // takes (taken equal to what it gives), the window of the state of charge and the engine's top speed at the 5200 rpm
 // of its peak power.
 
+import { defineHybridCar } from '../../drivetrain/define-record.ts';
 import { DISC_DAMPER } from '../../drivetrain/elements.ts';
-import type { HybridCar } from '../../drivetrain/hybrid-car.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/hybrid-cars.ts';
 
-export const TOYOTA_PRIUS_XW30: HybridCar = {
+export const TOYOTA_PRIUS_XW30 = defineHybridCar({
   car: 'toyota-prius-xw30',
   gearbox: 'power-split',
   differential: { kind: 'open' },
@@ -24,4 +24,4 @@ export const TOYOTA_PRIUS_XW30: HybridCar = {
   battery: { nominalV: 201.6, capacityAh: 6.5, maxDischargeKw: 27, maxChargeKw: 27, socMin: 0.4, socMax: 0.8, socStart: 0.6 },
   control: { systemKw: 100, evMaxKmh: 70, engineMaxRpm: 5200 },
   ...statedOf(STATED, 'toyota-prius-xw30'),
-};
+});

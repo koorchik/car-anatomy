@@ -5,7 +5,7 @@
 //
 // No DOM, no text. Page, worker and Node.
 
-import { G } from '../../shared/units.ts';
+import { G, type Newtons } from '../../shared/units.ts';
 import { PeakSlip } from '../../vehicle/peak-slip.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
@@ -119,7 +119,7 @@ export class FootToLock implements StopFoot {
   private nearPeak(car: FreeCar, axle: 0 | 1): boolean {
     const { bus } = car;
     const peak = (this.peaks ??= [new PeakSlip(car.tyres[0].set), new PeakSlip(car.tyres[1].set)])[axle];
-    const near = (w: number): boolean => slipOf(car, w) < -NEAR_PEAK * peak.at(bus.fz[w]!, bus.surfaceMu[w]!);
+    const near = (w: number): boolean => slipOf(car, w) < -NEAR_PEAK * peak.at(bus.fz[w]! as Newtons, bus.surfaceMu[w]);
     return near(2 * axle) || near(2 * axle + 1);
   }
 

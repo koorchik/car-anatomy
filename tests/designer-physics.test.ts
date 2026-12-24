@@ -4,13 +4,13 @@ import { ENGINE_VARIANTS } from '../src/data/engine-variants.ts';
 import { CATALOGUE, ENGINES } from '../src/data/engines.ts';
 import { catalogueDesign } from '../src/designer/catalogue.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
 import { FUELS } from '../src/designer/fuels.ts';
 import { CRUISE_KW, PISTON_SPEED_LIMIT, brakeEfficiency, chargerEfficiency, compressorOutletK, coolerEffectiveness, dieselHaste, evaluate, smokeLambda, turbineInletPressure } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { assessReliability } from '../src/designer/reliability.ts';
-import { MetresPerS, Radians } from '../src/shared/units.ts';
+import { GramsPerKwh, KelvinAbsolute, MegajoulesPerKg, MetresPerS, Pascals, Radians } from '../src/shared/units.ts';
 import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
 import { REAL_FIGURES } from './real-engines.ts';
 
@@ -53,7 +53,7 @@ describe('the model lands near real engines with one set of constants', () => {
       expect(best).toBeLessThan(0.5);
       expect(brakeEfficiency(perf.peakPower.bsfc, fuel.lhv)).toBeCloseTo(perf.peakPower.energy.brake, 2);
     }
-    expect(brakeEfficiency(250, 43)).toBeCloseTo(0.335, 2);
+    expect(brakeEfficiency(GramsPerKwh(250), MegajoulesPerKg(43))).toBeCloseTo(0.335, 2);
   });
 
   it('gives a cruise fuel burn in a realistic range', () => {
@@ -68,8 +68,8 @@ describe('the model lands near real engines with one set of constants', () => {
   });
 });
 
-const base = (over: Partial<Design> = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
-const peak = (over: Partial<Design> = {}) => evaluate(base(over)).peakPower;
+const base = (over: DesignPatch = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
+const peak = (over: DesignPatch = {}) => evaluate(base(over)).peakPower;
 const near = <P extends { rpm: number }>(points: P[], rpm: number): P => points.reduce((a, b) => (Math.abs(b.rpm - rpm) < Math.abs(a.rpm - rpm) ? b : a));
 
 describe('each choice pushes the result the way engineering says it should', () => {
@@ -91,7 +91,7 @@ describe('each choice pushes the result the way engineering says it should', () 
   });
 
   it('better fuel removes knock', () => {
-    const over: Partial<Design> = { compression: 12.5, charger: 'turbo', boostBar: 1, turboSizeHp: 300 };
+    const over: DesignPatch = { compression: 12.5, charger: 'turbo', boostBar: 1, turboSizeHp: 300 };
     const worst = (d: Design) => Math.max(...evaluate(d).points.map((p) => p.knockRetard));
     expect(worst(base({ ...over, fuel: 'e85' }))).toBeLessThan(worst(base({ ...over, fuel: 'ai92' })));
   });
@@ -121,7 +121,7 @@ describe('each choice pushes the result the way engineering says it should', () 
   });
 
   it('an intercooler adds power', () => {
-    const over: Partial<Design> = { charger: 'turbo', boostBar: 1, turboSizeHp: 300, compression: 8.5, fuel: 'ai98' };
+    const over: DesignPatch = { charger: 'turbo', boostBar: 1, turboSizeHp: 300, compression: 8.5, fuel: 'ai98' };
     expect(peak({ ...over, intercooler: 0.85 }).powerKw).toBeGreaterThan(peak({ ...over, intercooler: 0 }).powerKw);
   });
 
@@ -180,7 +180,7 @@ describe('each choice pushes the result the way engineering says it should', () 
   });
 });
 
-const has = (over: Partial<Design>, id: string): boolean => {
+const has = (over: DesignPatch, id: string): boolean => {
   const d = base(over);
   return diagnose(d, evaluate(d)).some((x) => x.id === id);
 };
@@ -247,7 +247,7 @@ describe('limits are explained, not hidden', () => {
   });
 
   it('reports a valve hitting the piston with a wild cam on high compression, not with a mild one', () => {
-    const wild: Partial<Design> = { compression: 14, intakeDuration: 330, exhaustDuration: 330, lobeSeparation: 98, lift: 15, intakeValve: 36 };
+    const wild: DesignPatch = { compression: 14, intakeDuration: 330, exhaustDuration: 330, lobeSeparation: 98, lift: 15, intakeValve: 36 };
     expect(has(wild, 'valve-hit')).toBe(true);
     expect(has({}, 'valve-hit')).toBe(false);
   });
@@ -330,11 +330,11 @@ describe('limits are explained, not hidden', () => {
   });
 
   it('names the blower when the pressure is beyond it', () => {
-    const methanol: Partial<Design> = { fuel: 'methanol', lambda: 0.85, compression: 9, intercooler: 0.8 };
+    const methanol: DesignPatch = { fuel: 'methanol', lambda: 0.85, compression: 9, intercooler: 0.8 };
     expect(has({ ...methanol, charger: 'roots', boostBar: 3 }, 'blower-ratio')).toBe(true);
     expect(has({ charger: 'roots', boostBar: 0.6 }, 'blower-ratio')).toBe(false);
     // Three bars from a Roots cost far more than from a wheel, and one wheel at five times the pressure is past its limit.
-    const hp = (over: Partial<Design>) => evaluate(base({ ...methanol, ...over })).peakPower.powerHp;
+    const hp = (over: DesignPatch) => evaluate(base({ ...methanol, ...over })).peakPower.powerHp;
     expect(hp({ charger: 'roots', boostBar: 3 })).toBeLessThan(0.93 * hp({ charger: 'centrifugal', boostBar: 3 }));
     const wheel = base({ ...methanol, charger: 'centrifugal', boostBar: 4 });
     expect(assessReliability(wheel, evaluate(wheel)).items.find((i) => i.id === 'turbo')!.load).toBeGreaterThan(1);
@@ -380,7 +380,7 @@ describe('the model never produces nonsense', () => {
       { layout: 'rotary', cylinders: 4, rotorR: 160, rotorE: 16, rotorWidth: 130, rpmLimit: 22000 },
       { layout: 'rotary', cylinders: 1, rotorR: 60, rotorE: 6, rotorWidth: 30, charger: 'roots', boostBar: 4 },
       { pipeDia: 25, headerDia: 15, muffler: 'road', runnerDia: 14, runnerLength: 900, intakeValve: 12, exhaustValve: 10, lift: 3 },
-    ] as Array<Partial<Design>>) {
+    ] as Array<DesignPatch>) {
       finite(base(over));
     }
   });
@@ -394,10 +394,10 @@ describe('the model never produces nonsense', () => {
 });
 
 describe('defects found by review stay fixed', () => {
-  const turbo: Partial<Design> = { charger: 'turbo', boostBar: 1, compression: 9.5, fuel: 'ai98', directInjection: true, springForce: 1500 };
+  const turbo: DesignPatch = { charger: 'turbo', boostBar: 1, compression: 9.5, fuel: 'ai98', directInjection: true, springForce: 1500 };
 
   it('the boost loop settles: no chatter along the rev range at any turbo size', () => {
-    for (const fuelSet of [{}, { fuel: 'diesel', compression: 18, lambda: 1.5, directInjection: true }] as Array<Partial<Design>>) {
+    for (const fuelSet of [{}, { fuel: 'diesel', compression: 18, lambda: 1.5, directInjection: true }] as Array<DesignPatch>) {
       for (const turboSizeHp of [50, 80, 100, 120, 150, 220, 400]) {
         const { points } = evaluate(base({ ...turbo, ...fuelSet, turboSizeHp, rpmLimit: 6800 }));
         // A hopeless turbine's pressure climbs steeply, and it may bend where the target is lost. It must not zigzag.
@@ -430,7 +430,7 @@ describe('defects found by review stay fixed', () => {
 
   it('a diesel runs out of time to burn: revs past about 5000 bring a car diesel nothing', () => {
     // Production car diesels are rated at 3500-5000 rpm; the audit's 2-litre made 335 hp at 10 000.
-    const diesel: Partial<Design> = { fuel: 'diesel', compression: 17, lambda: 1.3, charger: 'turbo', boostBar: 1.5, turboSizeHp: 300, bore: 86, stroke: 70, pipeDia: 90, springForce: 1500 };
+    const diesel: DesignPatch = { fuel: 'diesel', compression: 17, lambda: 1.3, charger: 'turbo', boostBar: 1.5, turboSizeHp: 300, bore: 86, stroke: 70, pipeDia: 90, springForce: 1500 };
     const slow = evaluate(base({ ...diesel, rpmLimit: 5000 }));
     const fast = evaluate(base({ ...diesel, rpmLimit: 10000 }));
     expect(fast.peakPower.rpm).toBeLessThan(8000);
@@ -485,14 +485,14 @@ describe('defects found by review stay fixed', () => {
   });
 
   it('exhaust gets hotter with speed, because the gas has less time to warm the walls', () => {
-    for (const over of [{}, { cylinders: 1 }, { layout: 'rotary', cylinders: 2 }] as Array<Partial<Design>>) {
+    for (const over of [{}, { cylinders: 1 }, { layout: 'rotary', cylinders: 2 }] as Array<DesignPatch>) {
       const { points, peakPower } = evaluate(base({ ...over, fuel: 'race' }));
       expect(peakPower.egtC).toBeGreaterThan(near(points, 1200).egtC + 80);
     }
   });
 
   it('every unit of fuel energy goes somewhere, and none twice', () => {
-    for (const over of [{}, { ignitionOffset: -10 }, { lambda: 0.75 }, { fuel: 'diesel', compression: 18, lambda: 1.5 }] as Array<Partial<Design>>) {
+    for (const over of [{}, { ignitionOffset: -10 }, { lambda: 0.75 }, { fuel: 'diesel', compression: 18, lambda: 1.5 }] as Array<DesignPatch>) {
       const e = evaluate(base(over)).peakPower.energy;
       for (const share of Object.values(e)) expect(share).toBeGreaterThanOrEqual(0);
       expect(Object.values(e).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
@@ -534,12 +534,12 @@ describe('defects found by review stay fixed', () => {
 
   it('turbine back pressure follows the ellipse law, with temperature', () => {
     const p4 = 101300;
-    const p = (flow: number, t3: number) => turbineInletPressure(p4, flow, t3);
+    const p = (flow: number, t3: number) => turbineInletPressure(Pascals(p4), flow, KelvinAbsolute(t3));
     expect(p(0, 1100)).toBeCloseTo(p4, 3);
     const k = (flow: number, t3: number) => (p(flow, t3) ** 2 - p4 ** 2) / (flow * flow * t3);
     expect(k(1, 1100) / k(2, 900)).toBeCloseTo(1, 6);
     // The term scales with the reference pressure, not with what the pipe adds.
-    const clogged = turbineInletPressure(4 * p4, 1, 1150);
+    const clogged = turbineInletPressure(Pascals(4 * p4), 1, KelvinAbsolute(1150));
     expect(clogged).toBeLessThan(4 * p4 * 1.2);
   });
 
@@ -563,7 +563,7 @@ describe('defects found by review stay fixed', () => {
 
   it('a supercharger does not know where the rev limit is set', () => {
     for (const charger of ['roots', 'centrifugal'] as const) {
-      const common: Partial<Design> = { charger, boostBar: 0.8, compression: 9, fuel: 'ai98', springForce: 1500 };
+      const common: DesignPatch = { charger, boostBar: 0.8, compression: 9, fuel: 'ai98', springForce: 1500 };
       const low = near(evaluate(base({ ...common, rpmLimit: 5000 })).points, 3000) as ReturnType<typeof evaluate>['points'][number];
       const high = near(evaluate(base({ ...common, rpmLimit: 10000 })).points, 3000) as ReturnType<typeof evaluate>['points'][number];
       expect(Math.abs(low.boostBar - high.boostBar)).toBeLessThan(0.03);
@@ -583,7 +583,7 @@ describe('defects found by review stay fixed', () => {
   });
 
   it('blames the pipe, not the turbine, when the pipe is what chokes', () => {
-    const over: Partial<Design> = { ...turbo, pipeDia: 25, turboSizeHp: 1500 };
+    const over: DesignPatch = { ...turbo, pipeDia: 25, turboSizeHp: 1500 };
     expect(has(over, 'turbo-small')).toBe(false);
     expect(has(over, 'exhaust-choke')).toBe(true);
   });
@@ -600,7 +600,7 @@ describe('defects found by review stay fixed', () => {
   });
 
   it('energy shares add up at every speed, even where the engine makes no power', () => {
-    for (const over of [{}, { springForce: 220, rpmLimit: 9000, lift: 12 }, turbo, { fuel: 'diesel', compression: 18, lambda: 1.5 }, { layout: 'rotary', cylinders: 2 }] as Array<Partial<Design>>) {
+    for (const over of [{}, { springForce: 220, rpmLimit: 9000, lift: 12 }, turbo, { fuel: 'diesel', compression: 18, lambda: 1.5 }, { layout: 'rotary', cylinders: 2 }] as Array<DesignPatch>) {
       for (const p of evaluate(base(over)).points) {
         const e = p.energy;
         const sum = e.brake + e.friction + e.pumping + e.coolant + e.exhaust + e.unburned;

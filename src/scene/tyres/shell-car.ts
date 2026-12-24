@@ -3,7 +3,7 @@
 // tyres and the height of the centre of mass: a usual car's height over it, overhangs and glass-house [estimates], and
 // an engine bay that only says where the lid is. `simplified` tells the page that such a body is not the car's own shape.
 
-import { Metres } from '../../shared/units.ts';
+import type { Metres } from '../../shared/units.ts';
 import type { CarBody, CarDimensions, CarPackaging, CarRecord } from '../../vehicle/car.ts';
 import { carPoint, cgHeightM } from '../../vehicle/car.ts';
 import { parseTyreSize } from '../../vehicle/tyre-size.ts';
@@ -32,17 +32,17 @@ function usualDimensions(car: AttackCar): CarDimensions {
   const front = trackFrontM + parseTyreSize(car.tyre.size).widthMm / 1000;
   const rear = trackRearM + parseTyreSize(car.tyre.sizeRear ?? car.tyre.size).widthMm / 1000;
   return {
-    lengthM: Metres(USUAL.frontOverhangM + wheelbaseM + USUAL.rearOverhangM),
-    widthM: Metres(Math.max(front, rear) + USUAL.besideTyresM),
-    heightM: Metres(heightM),
-    frontOverhangM: Metres(USUAL.frontOverhangM),
-    rearOverhangM: Metres(USUAL.rearOverhangM),
-    groundClearanceM: Metres(USUAL.clearanceM),
+    lengthM: (USUAL.frontOverhangM + wheelbaseM + USUAL.rearOverhangM) as Metres,
+    widthM: (Math.max(front, rear) + USUAL.besideTyresM) as Metres,
+    heightM: heightM as Metres,
+    frontOverhangM: USUAL.frontOverhangM as Metres,
+    rearOverhangM: USUAL.rearOverhangM as Metres,
+    groundClearanceM: USUAL.clearanceM as Metres,
     shape: 'coupe',
     profile: {
-      bonnetFront: [Metres(USUAL.frontOverhangM - 0.1), Metres(PROFILE.bonnet * heightM)],
-      cowl: [Metres(-PROFILE.cowlBehindM), Metres(PROFILE.cowl * heightM)],
-      roofX: [Metres(-PROFILE.roofBehindM), Metres(-wheelbaseM + PROFILE.roofAheadOfRearM)],
+      bonnetFront: [(USUAL.frontOverhangM - 0.1) as Metres, (PROFILE.bonnet * heightM) as Metres],
+      cowl: [(-PROFILE.cowlBehindM) as Metres, (PROFILE.cowl * heightM) as Metres],
+      roofX: [(-PROFILE.roofBehindM) as Metres, (-wheelbaseM + PROFILE.roofAheadOfRearM) as Metres],
     },
   };
 }
@@ -52,8 +52,8 @@ function usualBay(d: CarDimensions, wheelbaseM: number, ahead: boolean): CarPack
   const top = 0.5 * d.heightM;
   const halfY = 0.3 * d.widthM;
   return ahead
-    ? { min: carPoint(d.profile.cowl[0] + 0.15, -halfY, d.groundClearanceM), max: carPoint(d.frontOverhangM - 0.2, halfY, top) }
-    : { min: carPoint(-(wheelbaseM + d.rearOverhangM) + 0.2, -halfY, d.groundClearanceM), max: carPoint(-wheelbaseM + 0.45, halfY, top) };
+    ? { min: carPoint((d.profile.cowl[0] + 0.15) as Metres, (-halfY) as Metres, d.groundClearanceM), max: carPoint((d.frontOverhangM - 0.2) as Metres, halfY as Metres, top as Metres) }
+    : { min: carPoint((-(wheelbaseM + d.rearOverhangM) + 0.2) as Metres, (-halfY) as Metres, d.groundClearanceM), max: carPoint((-wheelbaseM + 0.45) as Metres, halfY as Metres, top as Metres) };
 }
 
 export function lapShell(car: AttackCar): LapShell {

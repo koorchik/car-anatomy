@@ -12,7 +12,7 @@
 //
 // No DOM: the tests run it in Node.
 
-import { CrankRpm, G, MetresPerS2, Radians, Seconds, type Along } from '../shared/units.ts';
+import { type CrankRpm, G, type MetresPerS2, type Radians, Seconds, type Along } from '../shared/units.ts';
 import { DT } from './constants.ts';
 import { newOilSample, type LiveOil, type LubeRunner, type OilSample } from './run.ts';
 
@@ -53,9 +53,9 @@ export function bodyFelt(ax: MetresPerS2, ay: MetresPerS2, av: MetresPerS2, roll
 
 /** The angle of the oil's surface across the car under lateral acceleration `ay` with the body rolled by `roll`. */
 export function surfaceAngle(ay: MetresPerS2, roll: Radians): Radians {
-  const none = MetresPerS2(0);
-  const f = bodyFelt(none, ay, none, roll, Radians(0), { ax: none, ay: none, av: none });
-  return Radians(Math.atan2(f.ay, G + f.av));
+  const none = 0 as MetresPerS2;
+  const f = bodyFelt(none, ay, none, roll, 0 as Radians, { ax: none, ay: none, av: none });
+  return Math.atan2(f.ay, G + f.av) as Radians;
 }
 
 /** One moment of the car as the oil reads it: the simulation's time and the oil's inputs then. */
@@ -96,7 +96,7 @@ export class LiveOilFeed {
   reset(p: LiveOilPoint): void {
     this.runner.startLive(p);
     this.copy(p);
-    this.stepped = Seconds(p.time - DT);
+    this.stepped = (p.time - DT) as Seconds;
   }
 
   /** The car at simulation time `p.time`: the oil steps up to it, calling `each` after every step. */

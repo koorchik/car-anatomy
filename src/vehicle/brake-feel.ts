@@ -12,6 +12,7 @@
 // The gains are ours, not a measured driver's. No DOM, nothing allocated per step.
 
 import type { State } from '../shared/state.ts';
+import type { MetresPerS2, Seconds } from '../shared/units.ts';
 
 /** The feeling of a deceleration behind the pedal, s. @source vehicle/brake-feel */
 const FEEL_S = 0.1;
@@ -42,7 +43,7 @@ export class BrakeFeel {
    * A step with the foot on the brake: `cold`, m/s², what this pedal gives with the brakes cold, `decel` what the car
    * does, `trembles` while the tyres' limit and not the pedal sets the force.
    */
-  press(cold: number, decel: number, trembles: boolean, dt: number): void {
+  press(cold: MetresPerS2, decel: MetresPerS2, trembles: boolean, dt: Seconds): void {
     this.feelDecel(decel, dt);
     this.pressed += dt;
     if (this.pressed < SETTLE_S || trembles) return;
@@ -54,7 +55,7 @@ export class BrakeFeel {
    * A step with the foot off it: `whole`, m/s², what the whole pedal gives with the brakes cold, `asked` the most the plan
    * asks of brakes that give it all. True when the driver now counts on something else.
    */
-  release(whole: number, asked: number, decel: number, dt: number): boolean {
+  release(whole: MetresPerS2, asked: MetresPerS2, decel: MetresPerS2, dt: Seconds): boolean {
     this.feelDecel(decel, dt);
     if (this.pressed === 0) return false;
     this.pressed = 0;

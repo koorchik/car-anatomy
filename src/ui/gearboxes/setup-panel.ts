@@ -14,6 +14,7 @@ import type { SetupModel } from '../../drivetrain/layouts/setup-model.ts';
 import { roadSpeedKmh, shiftDrops } from '../../drivetrain/table-figures.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { CrankRpm, Metres } from '../../shared/units.ts';
 import { ladderSvg } from './ladder.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -234,7 +235,7 @@ export class SetupPanel<D = unknown, S = unknown> {
     const table = this.figures.querySelector<HTMLElement>('#gbx-speed-table');
     if (table) {
       const hub = ctx.hubRatio ?? 1;
-      const kmh = (rpm: number, ratio: number): number => roadSpeedKmh(rpm, ratio * hub, finalDrive, ctx.radiusM);
+      const kmh = (rpm: number, ratio: number): number => roadSpeedKmh(CrankRpm(rpm), ratio * hub, finalDrive, Metres(ctx.radiusM));
       const row = (label: string, ratio: number): string =>
         `<tr><th scope="row">${label}</th><td>${num(ratio, 3)}</td><td>${num(kmh(1000, ratio), 1)}</td><td>${num(kmh(ctx.redlineRpm, ratio))}</td></tr>`;
       table.innerHTML = `<table>
@@ -245,7 +246,7 @@ export class SetupPanel<D = unknown, S = unknown> {
     }
     const ladder = this.figures.querySelector<HTMLElement>('#gbx-ladder');
     if (ladder) {
-      const drops = shiftDrops(ratios, ctx.redlineRpm);
+      const drops = shiftDrops(ratios, CrankRpm(ctx.redlineRpm));
       const order = ratios.every((r, i) => i === 0 || r < ratios[i - 1]!);
       ladder.innerHTML = `${ladderSvg(ratios, ctx.redlineRpm)}
         <p class="note small">${drops.map((d) => t('{from}→{to}: {before} → {after} об/хв', { from: d.from, to: d.from + 1, before: num(d.before), after: num(d.after) })).join('; ')}.</p>

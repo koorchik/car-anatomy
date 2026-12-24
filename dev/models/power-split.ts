@@ -8,7 +8,7 @@ import { SplitAngles } from '../../src/drivetrain/power-split-view.ts';
 import { buildGearbox } from '../../src/drivetrain/topology.ts';
 import { POWER_SPLIT_PARTS } from '../../src/scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../src/scene/gearbox/power-split-model.ts';
-import { RAD_S_PER_RPM } from '../../src/shared/units.ts';
+import { CrankRadPerS, RAD_S_PER_RPM, RadPerS, Seconds } from '../../src/shared/units.ts';
 import { defineModel } from '../model-api.ts';
 import { partIn } from '../../src/scene/parts-registry.ts';
 
@@ -43,7 +43,7 @@ export default defineModel({
       group: model.group,
       groundY: 0,
       frame(_time, dt) {
-        angles.step(dt, (values.engine as number) * RAD_S_PER_RPM, ((values.ring as number) * RAD_S_PER_RPM) / kin.ring);
+        angles.step(Seconds(dt), CrankRadPerS((values.engine as number) * RAD_S_PER_RPM), RadPerS(((values.ring as number) * RAD_S_PER_RPM) / kin.ring));
         draw();
       },
       set: () => draw(),

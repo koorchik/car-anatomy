@@ -13,7 +13,7 @@ import { AwdModel, type AwdFrame } from '../../src/scene/gearbox/awd-model.ts';
 import { DrivelineOverlays, OVERLAY_LAYERS } from '../../src/scene/driveline/overlays.ts';
 import { OVERLAY_LEGEND } from '../../src/scene/driveline/overlay-legend.ts';
 import { numberLocale } from '../../src/i18n/locale.ts';
-import { G, Newtons, RAD_PER_DEG, Radians, SlipRatio } from '../../src/shared/units.ts';
+import { G, Metres, NewtonMetres, Newtons, RAD_PER_DEG, Radians, SlipRatio, Watts } from '../../src/shared/units.ts';
 import { cgHeightM, drivingMassKg, tyreRadiiM } from '../../src/vehicle/car.ts';
 import { tubeTorsion } from '../../src/drivetrain/final-drive.ts';
 import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreFor } from '../../src/vehicle/tyre.ts';
@@ -107,8 +107,8 @@ export default defineModel({
     // The AWD model stands its wheels on the halfshafts' line.
     const overlayCar = { ...overlayCarOf(
       car,
-      [{ id: 'prop-rear', points, radiusM: tube.tubeOuterMm / 2000, fullJ: twistEnergyJ(1500, k) }],
-      [{ id: 'centre', at: points[0]!, axis: [1, 0, 0], radiusM: 0.078, lengthM: 0.14, fullW: 20e3 }],
+      [{ id: 'prop-rear', points, radiusM: Metres(tube.tubeOuterMm / 2000), fullJ: twistEnergyJ(NewtonMetres(1500), k) }],
+      [{ id: 'centre', at: points[0]!, axis: [1, 0, 0], radiusM: Metres(0.078), lengthM: Metres(0.14), fullW: Watts(20e3) }],
     ), axlesXM: axles };
     const overlays = new DrivelineOverlays(overlayCar).seat('gearbox', (axles[0] + axles[1]) / 2);
     const label = new TorqueSprite();
@@ -151,7 +151,7 @@ export default defineModel({
           f.fy[i] = mf.fy;
           f.dx[i] = longitudinalPeakN(tyre.set, Newtons(f.fz[i]!), 0, mu);
           f.dy[i] = lateralPeakN(tyre.set, Newtons(f.fz[i]!), 0, mu);
-          f.kappaPeak[i] = peak.at(f.fz[i]!, mu);
+          f.kappaPeak[i] = peak.at(Newtons(f.fz[i]!), mu);
           f.brakeW[i] = pose.brake && !locked ? -mf.fx * 25 * (1 + f.kappa[i]!) : 0;
           sumX += mf.fx;
           sumY += mf.fy;
@@ -161,7 +161,7 @@ export default defineModel({
       }
       f.yawNm = driveYawNm(f.fx, overlayCar.tracksM);
       f.shaftNm[0] = v.prop as number;
-      f.shaftJ[0] = twistEnergyJ(f.shaftNm[0]!, k);
+      f.shaftJ[0] = twistEnergyJ(NewtonMetres(f.shaftNm[0]), k);
       f.clutchW[0] = (v.centre as number) * 1000;
     };
     const apply = (v: Values): void => {
@@ -184,9 +184,10 @@ export default defineModel({
         if (values.pose !== 'rest') {
           for (let i = 0; i < 4; i++) {
             const omega = (V * (1 + frame.kappa[i]!)) / (i < 2 ? radii.front : radii.rear);
-            angles.wheels[i]! += omega * dt;
-            angles.axles[i < 2 ? 0 : 1]!.sides[i % 2]! += omega * dt;
-            angles.roads[i]! += V * dt;
+            angles.wheels[i] = Radians(angles.wheels[i]! + omega * dt);
+            const { sides } = angles.axles[i < 2 ? 0 : 1]!;
+            sides[i % 2] = Radians(sides[i % 2]! + omega * dt);
+            angles.roads[i] = Metres(angles.roads[i]! + V * dt);
           }
         }
         model.update(pose);

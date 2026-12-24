@@ -1,6 +1,7 @@
 // Absolute engine torque for a crank under load: full load from the performance model, part load on the
 // Willans line. It runs on the audio thread too, so it holds plain data and imports nothing from the designer.
 
+import { BarAbsolute, type BarGauge, type CrankNm, type CrankRpm, type KilogramSquareMetres, type Kilowatts, type MetricHp, type Seconds } from '../shared/units.ts';
 import type { RippleTable } from './torque-ripple.ts';
 
 // Until src/drive-layout takes it from units.ts itself (stage A6).
@@ -8,10 +9,10 @@ export { HP_PER_KW } from '../shared/units.ts';
 
 /** The same fields as PublishedFigures in the designer, repeated so the worklet never imports it. */
 export interface PublishedFiguresLike {
-  powerHp: number;
-  powerRpm: number | null;
-  torqueNm: number | null;
-  torqueRpm: number | null;
+  powerHp: MetricHp;
+  powerRpm: CrankRpm | null;
+  torqueNm: CrankNm | null;
+  torqueRpm: CrankRpm | null;
 }
 
 /**
@@ -24,21 +25,21 @@ export interface AnchorInfo {
   clamped: boolean;
   published: PublishedFiguresLike | null;
   /** The model's own peaks before scaling, for the note under the charts. */
-  modelHp: number;
-  modelNm: number;
+  modelHp: MetricHp;
+  modelNm: CrankNm;
 }
 
 export interface EngineTorqueMap {
   /** Engine speeds, ascending: the performance model's points from its lowest speed to the rev limit. */
-  rpm: number[];
+  rpm: CrankRpm[];
   /** Brake torque at full load with the boost the turbo holds at that speed, N·m. */
-  wotNm: number[];
+  wotNm: CrankNm[];
   /** Brake torque at full load with the compressor bypassed. Equal to wotNm without a turbo. */
-  baseNm: number[];
+  baseNm: CrankNm[];
   /** Willans intercept: friction, accessories and pumping out of an empty manifold, positive, N·m. */
-  interceptNm: number[];
+  interceptNm: CrankNm[];
   /** Pumping torque that one atmosphere in the manifold gives back, N·m. */
-  atmosphereNm: number;
+  atmosphereNm: CrankNm;
   /** Manifold pressure at full load over atmospheric pressure. */
   pressureRatio: number[];
   /** The highest of pressureRatio, where the turbo shaft is at full speed. */
@@ -47,23 +48,23 @@ export interface EngineTorqueMap {
   turbineRatio?: number[];
   /** Air mass flow at full load without boost, relative to its value at spoolRpm. */
   flowShare: number[];
-  idleRpm: number;
-  limitRpm: number;
+  idleRpm: CrankRpm;
+  limitRpm: CrankRpm;
   /** Rotating parts and flywheel, kg·m². */
-  inertia: number;
+  inertia: KilogramSquareMetres;
   boostKind: 'none' | 'turbo' | 'mechanical';
   diesel: boolean;
   /** The turbo's time constant at spoolRpm, s. */
-  spoolS: number;
+  spoolS: Seconds;
   /** Speed where full-load boost first reaches 90 % of its highest value. */
-  spoolRpm: number;
+  spoolRpm: CrankRpm;
   anchor: AnchorInfo;
   /** The crank torque over the cycle (torque-ripple.ts), for a load that wants it (CrankLoad.wantsRipple). */
   ripple?: RippleTable;
 }
 
 /** Atmospheric pressure in bar, as the performance model takes it. @source combustion/standard-atmosphere */
-export const ATM_BAR = 1.013;
+export const ATM_BAR = BarAbsolute(1.013);
 /** Turbo coming down when the throttle shuts: the wastegate or the dump valve, s. @source engines/spool */
 const SPOOL_DOWN_S = 0.3;
 /** Compressor exponent (gamma - 1) / gamma for air. @source engines/gas-at-room */
@@ -74,7 +75,7 @@ const LEAK_SHARE = 0.6;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Linear interpolation over the map's speeds, held at both ends. */
-export function mapValue(map: EngineTorqueMap, values: number[], rpm: number): number {
+export function mapValue(map: EngineTorqueMap, values: number[], rpm: CrankRpm): number {
   const xs = map.rpm;
   const last = xs.length - 1;
   if (rpm <= xs[0]!) return values[0]!;
@@ -92,7 +93,7 @@ export function mapValue(map: EngineTorqueMap, values: number[], rpm: number): n
 
 /** The Willans line's offset at this speed. A diesel's manifold is always full, so it pumps almost nothing. */
 const intercept = (map: EngineTorqueMap, rpm: number): number =>
-  mapValue(map, map.interceptNm, rpm) - (map.diesel ? map.atmosphereNm : 0);
+  mapValue(map, map.interceptNm, rpm as CrankRpm) - (map.diesel ? map.atmosphereNm : 0);
 
 /**
  * Brake torque with fuel, N·m. `charge` is the trapped charge relative to a full atmospheric one: below 1 the
@@ -100,7 +101,7 @@ const intercept = (map: EngineTorqueMap, rpm: number): number =>
  * the Willans line; boost adds what the model gives at the boost the turbo holds.
  * @source engines/willans
  */
-export function brakeTorque(map: EngineTorqueMap, rpm: number, charge: number): number {
+export function brakeTorque(map: EngineTorqueMap, rpm: CrankRpm, charge: number): CrankNm {
   const m0 = intercept(map, rpm);
   const base = mapValue(map, map.baseNm, rpm);
   let torque = -m0 + (base + m0) * clamp(charge, 0, 1);
@@ -109,11 +110,11 @@ export function brakeTorque(map: EngineTorqueMap, rpm: number, charge: number): 
     const wot = mapValue(map, map.wotNm, rpm);
     torque += (wot - base) * Math.min(1, (charge - 1) / (ratio - 1));
   }
-  return torque;
+  return torque as CrankNm;
 }
 
 /** The charge that gives this brake torque at this speed (brakeTorque read backwards), none above the engine's own full load. @source engines/willans */
-export function chargeFor(map: EngineTorqueMap, rpm: number, nm: number): number {
+export function chargeFor(map: EngineTorqueMap, rpm: CrankRpm, nm: CrankNm): number {
   const m0 = intercept(map, rpm);
   const base = mapValue(map, map.baseNm, rpm);
   if (nm <= base) return clamp((nm + m0) / Math.max(base + m0, 1e-6), 0, 1);
@@ -123,13 +124,13 @@ export function chargeFor(map: EngineTorqueMap, rpm: number, nm: number): number
 }
 
 /** Torque it takes to turn the engine with no fuel at this charge, positive, N·m. */
-export function motoringTorque(map: EngineTorqueMap, rpm: number, charge: number): number {
+export function motoringTorque(map: EngineTorqueMap, rpm: CrankRpm, charge: number): CrankNm {
   const m0 = intercept(map, rpm);
-  return map.diesel ? m0 : m0 - clamp(charge, 0, 1) * map.atmosphereNm;
+  return map.diesel ? m0 as CrankNm : (m0 - clamp(charge, 0, 1) * map.atmosphereNm) as CrankNm;
 }
 
 /** Charge at which the engine makes no net torque: what holds a free engine at this speed. */
-export function holdCharge(map: EngineTorqueMap, rpm: number): number {
+export function holdCharge(map: EngineTorqueMap, rpm: CrankRpm): number {
   const m0 = intercept(map, rpm);
   const base = mapValue(map, map.baseNm, rpm);
   return clamp(m0 / Math.max(base + m0, 1e-6), 0, 1);
@@ -141,7 +142,7 @@ export function holdCharge(map: EngineTorqueMap, rpm: number): number {
  * the idle governor's own air path makes up the rest. Zero for a diesel, which has no throttle and cuts its fuel.
  * @source engines/throttle-leak
  */
-export function leakCharge(map: EngineTorqueMap, rpm: number): number {
+export function leakCharge(map: EngineTorqueMap, rpm: CrankRpm): number {
   if (map.diesel) return 0;
   return (LEAK_SHARE * holdCharge(map, map.idleRpm) * map.idleRpm) / Math.max(rpm, map.idleRpm * 0.25);
 }
@@ -150,7 +151,7 @@ export function leakCharge(map: EngineTorqueMap, rpm: number): number {
  * Highest charge the boost allows right now. `pressure` is the manifold pressure ratio the turbo gives at this moment;
  * a belt-driven compressor always gives what the speed allows.
  */
-export function chargeLimit(map: EngineTorqueMap, rpm: number, pressure: number): number {
+export function chargeLimit(map: EngineTorqueMap, rpm: CrankRpm, pressure: number): number {
   if (map.boostKind === 'none') return 1;
   if (map.boostKind === 'mechanical') return mapValue(map, map.pressureRatio, rpm);
   return Math.max(1, pressure);
@@ -162,10 +163,10 @@ export function chargeLimit(map: EngineTorqueMap, rpm: number, pressure: number)
  * breathes unboosted, so the time goes as one over that flow.
  * @source engines/spool
  */
-export function spoolTime(map: EngineTorqueMap, rpm: number, rising: boolean): number {
-  if (!rising) return SPOOL_DOWN_S;
+export function spoolTime(map: EngineTorqueMap, rpm: CrankRpm, rising: boolean): Seconds {
+  if (!rising) return SPOOL_DOWN_S as Seconds;
   const flow = mapValue(map, map.flowShare, rpm);
-  return map.spoolS * clamp(1 / Math.max(flow, 1e-3), 0.5, 2.5);
+  return (map.spoolS * clamp(1 / Math.max(flow, 1e-3), 0.5, 2.5)) as Seconds;
 }
 
 /**
@@ -188,12 +189,12 @@ export function pressureForShaft(map: EngineTorqueMap, shaft: number): number {
 }
 
 /** Manifold pressure over atmospheric, bar. A diesel's manifold sits at whatever the compressor gives. */
-export function manifoldBar(map: EngineTorqueMap, rpm: number, charge: number, pressure: number): number {
-  if (map.diesel) return (chargeLimit(map, rpm, pressure) - 1) * ATM_BAR;
-  return (Math.max(0, charge) - 1) * ATM_BAR;
+export function manifoldBar(map: EngineTorqueMap, rpm: CrankRpm, charge: number, pressure: number): BarGauge {
+  if (map.diesel) return ((chargeLimit(map, rpm, pressure) - 1) * ATM_BAR) as BarGauge;
+  return ((Math.max(0, charge) - 1) * ATM_BAR) as BarGauge;
 }
 
-export function peakTorque(map: EngineTorqueMap): { rpm: number; nm: number } {
+export function peakTorque(map: EngineTorqueMap): { rpm: CrankRpm; nm: CrankNm } {
   let best = 0;
   map.wotNm.forEach((v, i) => {
     if (v > map.wotNm[best]!) best = i;
@@ -201,7 +202,7 @@ export function peakTorque(map: EngineTorqueMap): { rpm: number; nm: number } {
   return { rpm: map.rpm[best]!, nm: map.wotNm[best]! };
 }
 
-export function peakPower(map: EngineTorqueMap): { rpm: number; kw: number } {
+export function peakPower(map: EngineTorqueMap): { rpm: CrankRpm; kw: Kilowatts } {
   let best = 0;
   let bestKw = -Infinity;
   map.wotNm.forEach((v, i) => {
@@ -211,15 +212,15 @@ export function peakPower(map: EngineTorqueMap): { rpm: number; kw: number } {
       best = i;
     }
   });
-  return { rpm: map.rpm[best]!, kw: bestKw };
+  return { rpm: map.rpm[best]!, kw: bestKw as Kilowatts };
 }
 
 /** P[kW] = M[N·m] · n[rpm] / 9549, where 9549 = 60 · 1000 / 2π. @source engines/units */
-export const powerKw = (nm: number, rpm: number): number => (nm * rpm) / 9549.296585513721;
+export const powerKw = (nm: CrankNm, rpm: CrankRpm): Kilowatts => ((nm * rpm) / 9549.296585513721) as Kilowatts;
 
 /** The engine's full-load torque at a speed with the boost its turbo holds there (as the converter lab's), N·m. */
-export function fullLoadNm(map: EngineTorqueMap, rpm: number): number {
+export function fullLoadNm(map: EngineTorqueMap, rpm: CrankRpm): CrankNm {
   const r = Math.min(Math.max(rpm, map.idleRpm), map.limitRpm);
-  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, r));
-  return brakeTorque(map, r, top);
+  const top = map.boostKind === 'none' ? 1 : Math.max(1, mapValue(map, map.pressureRatio, r as CrankRpm));
+  return brakeTorque(map, r as CrankRpm, top);
 }

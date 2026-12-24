@@ -16,7 +16,7 @@ import type { BrakeSpec } from '../../brakes/spec.ts';
 import type { PageBalance } from '../../data/brakes.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
-import { G } from '../../shared/units.ts';
+import { G, type Newtons } from '../../shared/units.ts';
 import { PeakSlip } from '../../vehicle/peak-slip.ts';
 import { t } from '../../i18n/t.ts';
 import { BalanceModel } from '../../scene/brakes/balance-model.ts';
@@ -522,7 +522,7 @@ export class BalanceScene implements BrakeScene {
       // The wedge holds along the road alone.
       f.dy[i] = rolling;
       f.locked[i] = locked ? 1 : 0;
-      f.kappaPeak[i] = this.peaks[front ? 0 : 1].at(load, share);
+      f.kappaPeak[i] = this.peaks[front ? 0 : 1].at(load as Newtons, share);
       // Before the peak of the rubber's friction the slip grows with the force and faster and faster [illustration: a
       // brush tyre's shape]; past it, on gravel, the wedge of stones takes the rest, in step with the slip.
       const use = rolling > 0 ? Math.min(1, force / rolling) : 0;

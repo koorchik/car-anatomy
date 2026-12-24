@@ -6,7 +6,7 @@
 import { ThsControl, type ThsSpec } from '../drivetrain/control/ths.ts';
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import { RPM_PER_RAD_S } from '../shared/units.ts';
+import { type CrankRpm, type Kilowatts, type NewtonMetres, type Rpm, RPM_PER_RAD_S, type Seconds, type WheelNm } from '../shared/units.ts';
 import { carCommand, carCrankEnd, GearedLoad, pedalShare, straightCar, type CarCommand, type GearedReadings, type GearedSnapshot, type StraightCarSpec } from './geared-load.ts';
 import type { LongitudinalChassis } from './longitudinal.ts';
 import type { VehicleStep } from './vehicle-step.ts';
@@ -22,20 +22,20 @@ export type HybridCommand =
   /** False lifts the limited top speed. */
   | { kind: 'hybrid'; action: 'cap'; on: boolean }
   /** Holds the engine at this speed, rpm, with this share of its full load; null lets the control choose again. */
-  | { kind: 'hybrid'; action: 'hold'; rpm: number | null; share?: number };
+  | { kind: 'hybrid'; action: 'hold'; rpm: CrankRpm | null; share?: number };
 
 export interface HybridReadings extends GearedReadings<'hybrid'> {
   /** At the end: MG1's and MG2's speed, rpm, and torque, N·m; the battery's power, kW (positive out of it), and charge. */
-  mg1Rpm: number;
-  mg1Nm: number;
-  mg2Rpm: number;
-  mg2Nm: number;
-  batteryKw: number;
+  mg1Rpm: Rpm;
+  mg1Nm: NewtonMetres;
+  mg2Rpm: Rpm;
+  mg2Nm: NewtonMetres;
+  batteryKw: Kilowatts;
   soc: number;
   engineOn: boolean;
   mode: string;
   /** Mean drive torque on the driven hubs together, N·m. */
-  wheelNm: number;
+  wheelNm: WheelNm;
 }
 
 export type HybridSnapshot = GearedSnapshot<'hybrid'>;
@@ -54,7 +54,7 @@ export class HybridLoad extends GearedLoad<HybridLoadSpec, HybridReadings> {
     this.control = new ThsControl(spec.control);
   }
 
-  protected move(input: CrankInput, dt: number): void {
+  protected move(input: CrankInput, dt: Seconds): void {
     this.control.step(this.vehicle.solver, this.vehicle.bus, input, this.chassis.v, dt);
     this.vehicle.step(dt);
   }
@@ -84,11 +84,11 @@ export class HybridLoad extends GearedLoad<HybridLoadSpec, HybridReadings> {
       ...this.mean(),
       speed: this.chassis.v,
       distance: this.chassis.x,
-      mg1Rpm: c.mg1Omega * RPM_PER_RAD_S,
+      mg1Rpm: (c.mg1Omega * RPM_PER_RAD_S) as Rpm,
       mg1Nm: c.mg1Nm,
-      mg2Rpm: c.mg2Omega * RPM_PER_RAD_S,
+      mg2Rpm: (c.mg2Omega * RPM_PER_RAD_S) as Rpm,
       mg2Nm: c.mg2Nm,
-      batteryKw: c.batteryW / 1000,
+      batteryKw: (c.batteryW / 1000) as Kilowatts,
       soc: c.soc,
       engineOn: c.engineOn,
       mode: c.mode,

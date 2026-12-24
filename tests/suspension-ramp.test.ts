@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { setState, stateOf } from '../src/shared/state.ts';
-import { G, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, RAD_PER_DEG, Seconds } from '../src/shared/units.ts';
+import { G, Metres, Newtons, NewtonS2PerM2, NewtonSecondsPerMetre, RAD_PER_DEG, Seconds } from '../src/shared/units.ts';
 import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { ROLL_HOT_HATCH, rollChassis, rollSpec } from '../src/suspension-designer/roll-cars.ts';
@@ -247,7 +247,7 @@ describe('the diagonal ditch', () => {
 });
 
 describe('RoadChassis over a ramp', () => {
-  const wheel = 0.33;
+  const wheel = Metres(0.33);
   const spec: RoadSpec = {
     chassis: chassisCore(rwd), tyre: chassisTyres(rwd), radius: [wheel, wheel, wheel, wheel], paths: rampPaths(rwd.a + 1),
   };
@@ -255,10 +255,10 @@ describe('RoadChassis over a ramp', () => {
     const bus = road.bus;
     for (let i = 0; i < Math.round(seconds * 1000); i++) {
       road.preStep(bus);
-      road.tyrePass(bus, 0.001);
+      road.tyrePass(bus, Seconds(0.001));
       bus.driveNm[2] = bus.driveNm[3] = road.v < 1 ? 450 : 0;
       stepWheels(bus, road.car.wheelInertia, Seconds(0.001));
-      road.postStep(bus, 0.001);
+      road.postStep(bus, Seconds(0.001));
     }
   };
   const state = (road: RoadChassis): number[] => Array.from(stateOf(road));

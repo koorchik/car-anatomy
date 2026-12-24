@@ -112,7 +112,7 @@ export class LiftDrive {
   frame(dt: number, snap: DriveSnapshot, frame: CarFrame, slow: number | null): void {
     const v = snap.vehicle;
     if (!v) return;
-    const pose = this.pose.update(v, dt);
+    const pose = this.pose.update(v, dt as Seconds);
     const { raw, view } = this;
     if (this.fresh || raw.angles.length !== pose.angles.length) {
       this.fresh = false;
@@ -126,7 +126,7 @@ export class LiftDrive {
       }
     }
     const k = slow ?? 1;
-    view.theta = slow === null ? snap.angle : view.theta + k * crankTurn(raw.theta as CrankDegrees, snap.angle as CrankDegrees, snap.rpm as Rpm, dt as Seconds, this.model.engine.cycle as CrankDegrees);
+    view.theta = slow === null ? snap.angle : view.theta + k * crankTurn(raw.theta as CrankDegrees, snap.angle, snap.rpm, dt as Seconds, this.model.engine.cycle);
     raw.theta = snap.angle;
     for (let i = 0; i < 4; i++) {
       const at = v.wheelAngle[i]!;

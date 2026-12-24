@@ -9,6 +9,7 @@ import type { CarDrive } from '../../drivetrain/car-model.ts';
 import { tractionGapS, type AmtPhase } from '../../drivetrain/control/amt.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { Seconds } from '../../shared/units.ts';
 import { gripFoot, scripted, standStill, wait, type CarDemo, type CarDemoStep, type DemoControls, type DemoView, type Phase } from './car-demos.ts';
 import type { TraceChart, TraceLine } from './trace-chart.ts';
 
@@ -45,7 +46,7 @@ export function smgDemo(cd: CarDrive): CarDemo {
   const lab = (): Runs => {
     let runs = RUNS.get(cd);
     if (!runs) {
-      runs = shiftComparison(records, spec, { from: FROM, beforeS: BEFORE_S, afterS: AFTER_S });
+      runs = shiftComparison(records, spec, { from: FROM, beforeS: Seconds(BEFORE_S), afterS: Seconds(AFTER_S) });
       RUNS.set(cd, runs);
     }
     return runs;

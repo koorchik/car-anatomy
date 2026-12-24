@@ -9,7 +9,7 @@ import type { SplitKinematics } from '../../../drivetrain/layouts/power-split.ts
 import { mg1StillKmh } from '../../../drivetrain/power-split-view.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
-import { KMH_PER_MPS } from '../../../shared/units.ts';
+import { CrankRpm, KMH_PER_MPS, Metres } from '../../../shared/units.ts';
 
 /** What a step's driver sees each frame. */
 export interface SplitView {
@@ -204,7 +204,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
   };
 
   // 4. MG1 changes direction where the teeth say: the engine held, the car gathering speed.
-  const calcKmh = mg1StillKmh(f.kin, HOLD_RPM, f.radiusM);
+  const calcKmh = mg1StillKmh(f.kin, CrankRpm(HOLD_RPM), Metres(f.radiusM));
   const ringStill = (-f.kin.mg1[0] / f.kin.mg1[1]) * f.kin.ring * HOLD_RPM;
   // Where MG1 crossed zero, and the engine's speed there: the teeth's answer is taken at that speed, so what is left
   // between the two is the tyres' slip alone, not the hold's small error.
@@ -247,7 +247,7 @@ export function powerSplitDemo(f: SplitDemoFacts): SplitDemoStep[] {
         ? ''
         : t('MG1 зупинився й пішов назад на {kmh} км/год; за зубцями — {calc} км/год. Різниця — ковзання шин, які тягнуть.', {
             kmh: num(cross.kmh, 1),
-            calc: num(mg1StillKmh(f.kin, cross.engine, f.radiusM), 1),
+            calc: num(mg1StillKmh(f.kin, CrankRpm(cross.engine), Metres(f.radiusM)), 1),
           }),
   };
 

@@ -344,8 +344,8 @@ export class RollModel implements SceneModel<RollState> {
     const corner = this.chassis.axles[a.k].corner;
     let ex = rc ? rc.y : s.contactY;
     let ez = rc ? rc.z : s.contactZ;
-    const icY = corner ? (side === 0 ? 1 : -1) * corner.value('icFrontY', Metres(q)) : Number.NaN;
-    const icZ = corner ? corner.value('icFrontZ', Metres(q)) : Number.NaN;
+    const icY = corner ? (side === 0 ? 1 : -1) * corner.value('icFrontY', q as Metres) : Number.NaN;
+    const icZ = corner ? corner.value('icFrontZ', q as Metres) : Number.NaN;
     const icOn = Number.isFinite(icY) && Number.isFinite(icZ) && Math.abs(icY) < IC_FAR_M;
     const dot = a.ic[side]!;
     dot.visible = this.construction && icOn;

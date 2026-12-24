@@ -43,7 +43,7 @@ import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { chassisCore, chassisFromCore } from '../src/suspension/chassis-core.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
-import { BarGauge, Celsius, Metres, Millimetres } from '../src/shared/units.ts';
+import { BarGauge, Celsius, CrankNm, CrankRadPerS, Metres, MetresPerS, Millimetres, NewtonMetres, Radians, Seconds } from '../src/shared/units.ts';
 import type { CarHeatSpec } from '../src/tyres/car-heat.ts';
 import { rubberOf } from '../src/tyres/rubber.ts';
 import { TYRE_TYPES } from '../src/tyres/types.ts';
@@ -93,7 +93,7 @@ describe('the step does not matter', () => {
     const story = new DriveStory(cd, load, sim);
     const speeds: number[] = [];
     let next = 0;
-    runStory(story, dt, 12, () => {
+    runStory(story, Seconds(dt), 12, () => {
       if (story.time >= next * 0.1 - 1e-9) {
         speeds.push(load.chassis.v);
         next++;
@@ -124,18 +124,18 @@ describe('snapshot and restore', () => {
     const { sim, load } = rig();
     const story = new DriveStory(cd, load, sim);
     // Into second gear at full throttle: a clutch that has slipped and heated, sleeves moved, tyres deflected.
-    runStory(story, 1 / 3000, 9.3);
+    runStory(story, Seconds(1 / 3000), 9.3);
     expect(load.control.gearIn(load.vehicle.solver)).toBe('2');
     // A road set by a command: the car's commands are not replayed on the other thread, so it travels in the state.
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0.04, surfaceMu: [1, 1, 1, 0.5] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0.04), surfaceMu: [1, 1, 1, 0.5] });
     const copy = new VehicleLoad(spec);
     copy.restore(structuredClone(load.snapshot()));
-    const input: CrankInput = { omega: 0, pedal: 0.8, engineNm: 150, engineInertia: cd.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(0), pedal: 0.8, engineNm: CrankNm(150), engineInertia: cd.map.inertia, state: 'running' };
     for (let i = 0; i < 3000; i++) {
-      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
       if (i === 1000) for (const l of [load, copy]) l.command({ kind: 'vehicle', action: 'gear', gear: '3' });
-      const a = load.step(input, 1 / 3000);
-      const b = copy.step(input, 1 / 3000);
+      const a = load.step(input, Seconds(1 / 3000));
+      const b = copy.step(input, Seconds(1 / 3000));
       expect(b.torqueNm).toBe(a.torqueNm);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
@@ -145,14 +145,14 @@ describe('snapshot and restore', () => {
     const { load: built, map } = k2Build({ car: 'porsche-macan-95b', lane: 'own' }).car;
     const moded = withModes(built, driveModesOfCar('porsche-macan-95b')!.modes);
     const load = new VehicleLoad(moded);
-    const input: CrankInput = { omega: 150, pedal: 0.4, engineNm: 0, engineInertia: map.inertia, state: 'running' };
-    load.engage({ omega: 150, engineNm: 0, throttle: 0 });
+    const input: CrankInput = { omega: CrankRadPerS(150), pedal: 0.4, engineNm: CrankNm(0), engineInertia: map.inertia, state: 'running' };
+    load.engage({ omega: CrankRadPerS(150), engineNm: CrankNm(0), throttle: 0 });
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     load.command({ kind: 'vehicle', action: 'driveMode', mode: 'sport-plus' });
     for (let i = 0; i < 3000; i++) {
-      input.omega = 150 + i / 30;
-      input.engineNm = 120;
-      load.step(input, 1 / 3000);
+      input.omega = CrankRadPerS(150 + i / 30);
+      input.engineNm = CrankNm(120);
+      load.step(input, Seconds(1 / 3000));
     }
     const copy = new VehicleLoad(moded);
     expect(copy.mode!.id).toBe('normal');
@@ -163,9 +163,9 @@ describe('snapshot and restore', () => {
     expect(copy.engineRequest()!.throttle).toBeGreaterThan(input.pedal);
     for (let i = 0; i < 3000; i++) {
       const omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
-      input.omega = omega;
-      const a = load.step(input, 1 / 3000).torqueNm;
-      const b = copy.step(input, 1 / 3000).torqueNm;
+      input.omega = CrankRadPerS(omega);
+      const a = load.step(input, Seconds(1 / 3000)).torqueNm;
+      const b = copy.step(input, Seconds(1 / 3000)).torqueNm;
       expect(b).toBe(a);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
@@ -174,11 +174,11 @@ describe('snapshot and restore', () => {
   it('a step of no time (a frame of dt = 0) moves nothing and leaves no NaN behind', () => {
     const { sim, load } = rig();
     const story = new DriveStory(cd, load, sim);
-    runStory(story, 1 / 1000, 5);
+    runStory(story, Seconds(1 / 1000), 5);
     const before = load.snapshot().values;
-    sim.step(0);
+    sim.step(Seconds(0));
     expect(load.snapshot().values).toEqual(before);
-    for (let i = 0; i < 100; i++) sim.step(1 / 1000);
+    for (let i = 0; i < 100; i++) sim.step(Seconds(1 / 1000));
     expect(Number.isFinite(sim.rpm)).toBe(true);
     // The speed holds of free members are NaN by design; everything finite before stays finite.
     const after = load.snapshot().values;
@@ -201,7 +201,7 @@ describe('the scripted drive (stage K2c acceptance)', () => {
   let reached = false;
   let ran = false;
   let stalled = false;
-  runStory(story, 1 / 3000, 90, () => {
+  runStory(story, Seconds(1 / 3000), 90, () => {
     ran ||= sim.state === 'running';
     if (ran && sim.state !== 'running') stalled = true;
     // From the moment the engine first reaches the band until the clutch locks.
@@ -261,7 +261,7 @@ describe('on the lift (stage C2)', () => {
     const lcd = civicOf(differential);
     const lspec = liftLoadSpec(lcd);
     const load = new VehicleLoad(lspec);
-    const input: CrankInput = { omega: OMEGA, pedal: 0.3, engineNm: 120, engineInertia: lcd.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(OMEGA), pedal: 0.3, engineNm: CrankNm(120), engineInertia: lcd.map.inertia, state: 'running' };
     load.command({ kind: 'vehicle', action: 'gear', gear: '5' });
     const [left, right] = lcd.driven;
     const s = load.vehicle.solver;
@@ -274,7 +274,7 @@ describe('on the lift (stage C2)', () => {
     const tail = Math.round(1 / H);
     for (let i = 0; i < steps; i++) {
       if (i === Math.round(brakeAt / H)) load.command({ kind: 'vehicle', action: 'wheelBrake', wheel: left, value: 1 });
-      load.step(input, H);
+      load.step(input, Seconds(H));
       if (i >= steps - tail) {
         mean.wl += load.vehicle.bus.omega[left]! / tail;
         mean.wr += load.vehicle.bus.omega[right]! / tail;
@@ -323,10 +323,10 @@ describe('on the lift (stage C2)', () => {
 
   it('with a preload it passes exactly the preload to the braked wheel (TBR 1); with a bias ratio the preload plus S·T_case', () => {
     const P = 40;
-    const plain = lift({ kind: 'helical', tbr: 1, preloadNm: P }, 24, 5).mean;
+    const plain = lift({ kind: 'helical', tbr: 1, preloadNm: NewtonMetres(P) }, 24, 5).mean;
     expect(plain.wl).toBe(0);
     expect(Math.abs(plain.tl - plain.tr - P)).toBeLessThan(0.05);
-    const biased = lift({ kind: 'helical', tbr: 2.5, preloadNm: P }, 24, 5);
+    const biased = lift({ kind: 'helical', tbr: 2.5, preloadNm: NewtonMetres(P) }, 24, 5);
     const m = biased.mean;
     const S = lockOfTbr(2.5);
     expect(m.wl).toBe(0);
@@ -339,13 +339,13 @@ describe('on the lift (stage C2)', () => {
   it('no energy from nothing: in neutral with the engine off, the hanging wheels only slow down, and stop', () => {
     const { load, lcd } = lift({ kind: 'open' }, 6);
     load.command({ kind: 'vehicle', action: 'gear', gear: 'N' });
-    const input: CrankInput = { omega: 0, pedal: 0, engineNm: 0, engineInertia: lcd.map.inertia, state: 'off' };
+    const input: CrankInput = { omega: CrankRadPerS(0), pedal: 0, engineNm: CrankNm(0), engineInertia: lcd.map.inertia, state: 'off' };
     let last = Number.POSITIVE_INFINITY;
     for (let k = 0; k < 400; k++) {
       // A tenth of a second's mean of the wheels' energy: the halfshafts trade a little with them inside it.
       let e = 0;
       for (let i = 0; i < 200; i++) {
-        load.step(input, H);
+        load.step(input, Seconds(H));
         e += wheelEnergy(load.vehicle.bus, load.vehicle.wheelInertia) / 200;
       }
       expect(e).toBeLessThanOrEqual(last + 1e-9);
@@ -359,10 +359,10 @@ describe('on the lift (stage C2)', () => {
     const copy = new VehicleLoad(lspec);
     copy.restore(structuredClone(load.snapshot()));
     expect(copy.wheelBrake[lcd.driven[0]]).toBe(1);
-    const input: CrankInput = { omega: OMEGA, pedal: 0.3, engineNm: 120, engineInertia: lcd.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: CrankRadPerS(OMEGA), pedal: 0.3, engineNm: CrankNm(120), engineInertia: lcd.map.inertia, state: 'running' };
     for (let i = 0; i < 2000; i++) {
-      input.omega = OMEGA + 3 * Math.sin(i / 40);
-      expect(copy.step(input, H).torqueNm).toBe(load.step(input, H).torqueNm);
+      input.omega = CrankRadPerS(OMEGA + 3 * Math.sin(i / 40));
+      expect(copy.step(input, Seconds(H)).torqueNm).toBe(load.step(input, Seconds(H)).torqueNm);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
   });
@@ -383,7 +383,7 @@ describe('on the lift (stage C2)', () => {
     a.sim.pedal = 0.18;
     a.load.command({ kind: 'vehicle', action: 'gear', gear: '3' });
     const run = (sim: EngineSim, seconds: number) => {
-      for (let i = 0, n = Math.round(seconds / H); i < n; i++) sim.step(H);
+      for (let i = 0, n = Math.round(seconds / H); i < n; i++) sim.step(Seconds(H));
     };
     run(a.sim, 3);
     a.load.command({ kind: 'vehicle', action: 'wheelBrake', wheel: lcd.driven[0], value: 1 });
@@ -421,7 +421,7 @@ describe('on the whole chassis (stage C6a)', () => {
   const launch = (d = civicRun, dt = 1 / 3000, seconds = 10) => {
     const { sim, load } = onRoad(d);
     sim.startImmediately();
-    for (let i = 0, n = Math.round(1 / dt); i < n; i++) sim.step(dt);
+    for (let i = 0, n = Math.round(1 / dt); i < n; i++) sim.step(Seconds(dt));
     load.command({ kind: 'vehicle', action: 'launch', on: true });
     const speeds: number[] = [];
     let t = 0;
@@ -434,7 +434,7 @@ describe('on the whole chassis (stage C6a)', () => {
       if (i % every === 0) speeds.push(load.chassis.v);
       if (brakeStep < 0 && load.launch!.phase === 'brake') brakeStep = i;
       if (brakeStep >= 0 && (i - brakeStep) % every === 0) stop.push(load.chassis.v);
-      sim.step(dt);
+      sim.step(Seconds(dt));
       t += dt;
       if (moved < 0 && load.chassis.v > 0.15) moved = t;
       if (to100 < 0 && load.chassis.v >= 100 / 3.6) to100 = t - moved;
@@ -464,7 +464,7 @@ describe('on the whole chassis (stage C6a)', () => {
   it('stands on its wheels at rest: the loads add up to the weight, and the body does not move', () => {
     const { sim, load } = onRoad();
     sim.startImmediately();
-    for (let i = 0; i < 3000; i++) sim.step(1 / 1000);
+    for (let i = 0; i < 3000; i++) sim.step(Seconds(1 / 1000));
     const fz = load.vehicle.bus.fz;
     expect(fz.reduce((s, x) => s + x, 0)).toBeCloseTo(civicRun.perf.massKg * 9.81, -1);
     expect(Math.abs(load.chassis.v)).toBeLessThan(1e-3);
@@ -510,11 +510,11 @@ describe('on the whole chassis (stage C6a)', () => {
     // Whole-car plan, the real-time budget: the drivetrain to 10 µs and the wheels, tyres and ChassisSim to 8 µs a step;
     // in Node with the margin the drivetrain's own test keeps (tests/drivetrain-perf).
     const { load } = launch(civicRun, 1 / 3000, 3);
-    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 300, engineInertia: civicRun.map.inertia, state: 'running' };
-    for (let i = 0; i < 3000; i++) load.step(input, 1 / 3000);
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: CrankNm(300), engineInertia: civicRun.map.inertia, state: 'running' };
+    for (let i = 0; i < 3000; i++) load.step(input, Seconds(1 / 3000));
     const n = 30000;
     const t0 = performance.now();
-    for (let i = 0; i < n; i++) load.step(input, 1 / 3000);
+    for (let i = 0; i < n; i++) load.step(input, Seconds(1 / 3000));
     const us = ((performance.now() - t0) / n) * 1000;
     expect(us).toBeLessThan(40);
   });
@@ -524,11 +524,11 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(load.launch!.phase).not.toBe('off');
     const copy = new VehicleLoad(civicRun.spec);
     copy.restore(structuredClone(load.snapshot()));
-    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: CrankNm(250), engineInertia: civicRun.map.inertia, state: 'running' };
     for (let i = 0; i < 3000; i++) {
-      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
-      const a = load.step(input, 1 / 3000);
-      const b = copy.step(input, 1 / 3000);
+      input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
+      const a = load.step(input, Seconds(1 / 3000));
+      const b = copy.step(input, Seconds(1 / 3000));
       expect(b.torqueNm).toBe(a.torqueNm);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
@@ -538,7 +538,7 @@ describe('on the whole chassis (stage C6a)', () => {
     const heated = (type: TyreId, widthMm: number) => ({ rubber: rubberOf(type), width: Millimetres(widthMm), radius: Metres(0.33), pressure: BarGauge(2.3) });
     const heat: CarHeatSpec = { front: heated('semi', 245), rear: heated('semi', 245), air: Celsius(5), road: Celsius(8), surface: ['dry', 'wet', 'dry', 'dry'], water: Millimetres(1) };
     const story = rig(heat);
-    runStory(new DriveStory(cd, story.load, story.sim), 1 / 3000, 9.3);
+    runStory(new DriveStory(cd, story.load, story.sim), Seconds(1 / 3000), 9.3);
     const straight = { ...civicRun, spec: { ...civicRun.spec, heat } };
     const cases = [
       [story.load, new VehicleLoad(structuredClone({ ...spec, heat }))],
@@ -549,10 +549,10 @@ describe('on the whole chassis (stage C6a)', () => {
       expect(Math.max(...own.heat.surface)).toBeGreaterThan(heat.air + 2);
       expect(Math.min(...own.tread)).toBeLessThan(TYRE_TYPES.semi.tread.value);
       copy.restore(structuredClone(load.snapshot()));
-      const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+      const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: CrankNm(250), engineInertia: civicRun.map.inertia, state: 'running' };
       for (let i = 0; i < 3000; i++) {
-        input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
-        expect(copy.step(input, 1 / 3000).torqueNm).toBe(load.step(input, 1 / 3000).torqueNm);
+        input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
+        expect(copy.step(input, Seconds(1 / 3000)).torqueNm).toBe(load.step(input, Seconds(1 / 3000)).torqueNm);
       }
       expect(copy.snapshot().values).toEqual(load.snapshot().values);
     }
@@ -572,16 +572,16 @@ describe('on the whole chassis (stage C6a)', () => {
     sim.startImmediately();
     load.command({ kind: 'vehicle', action: 'tyreHeat', on: true, air: Celsius(4), road: Celsius(9) });
     load.command({ kind: 'vehicle', action: 'launch', on: true });
-    for (let i = 0; i < 9000; i++) sim.step(1 / 3000);
+    for (let i = 0; i < 9000; i++) sim.step(Seconds(1 / 3000));
     const { tread } = vehicleFrame(load).tyres!;
     expect(Math.max(...tread)).toBeGreaterThan(5);
     const copy = new VehicleLoad(structuredClone(heated.spec));
     copy.restore(structuredClone(load.snapshot()));
     expect(vehicleFrame(copy).tyres).toEqual(vehicleFrame(load).tyres);
-    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: CrankNm(250), engineInertia: civicRun.map.inertia, state: 'running' };
     for (let i = 0; i < 3000; i++) {
-      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
-      expect(copy.step(input, 1 / 3000).torqueNm).toBe(load.step(input, 1 / 3000).torqueNm);
+      input.omega = CrankRadPerS(load.crankSpeed + 0.5 * Math.sin(i / 50));
+      expect(copy.step(input, Seconds(1 / 3000)).torqueNm).toBe(load.step(input, Seconds(1 / 3000)).torqueNm);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
   });
@@ -592,7 +592,7 @@ describe('on the whole chassis (stage C6a)', () => {
     sim.startImmediately();
     weather(true, 20, 20);
     load.command({ kind: 'vehicle', action: 'launch', on: true });
-    for (let i = 0; i < 9000; i++) sim.step(1 / 3000);
+    for (let i = 0; i < 9000; i++) sim.step(Seconds(1 / 3000));
     const warm = Array.from(vehicleFrame(load).tyres!.tread);
     expect(warm[0]).toBeGreaterThan(21);
     weather(true, 20, 40);
@@ -606,12 +606,12 @@ describe('on the whole chassis (stage C6a)', () => {
     const { sim, load } = onRoad(gt4);
     sim.startImmediately();
     load.command({ kind: 'vehicle', action: 'tyreHeat', on: true, air: Celsius(20), road: Celsius(20) });
-    for (let i = 0; i < 3000; i++) sim.step(1 / 3000);
+    for (let i = 0; i < 3000; i++) sim.step(Seconds(1 / 3000));
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
     // The rear wheels stand on a painted line.
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [1, 1, 0.3, 0.3] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [1, 1, 0.3, 0.3] });
     sim.pedal = 1;
-    for (let i = 0; i < 9000; i++) sim.step(1 / 3000);
+    for (let i = 0; i < 9000; i++) sim.step(Seconds(1 / 3000));
     const [fl, fr, rl, rr] = vehicleFrame(load).tyres!.tread as unknown as [number, number, number, number];
     expect(Math.min(rl, rr)).toBeGreaterThan(25);
     expect(Math.max(Math.abs(fl - 20), Math.abs(fr - 20))).toBeLessThan(1);
@@ -627,8 +627,8 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(b.load.chassis.v).toBe(a.load.chassis.v);
     expect(b.load.launch!.phase).toBe(a.load.launch!.phase);
     for (let i = 0; i < 3000; i++) {
-      a.sim.step(1 / 3000);
-      b.sim.step(1 / 3000);
+      a.sim.step(Seconds(1 / 3000));
+      b.sim.step(Seconds(1 / 3000));
     }
     expect(b.load.chassis.v).toBe(a.load.chassis.v);
   });
@@ -652,7 +652,7 @@ describe('on the whole chassis (stage C6a)', () => {
     let t = 0;
     let x = 0;
     const go = (speeds: number[], brake: number): void => {
-      for (const v of speeds) clock.step((t += 0.1), v, (x += 0.1 * v), brake);
+      for (const v of speeds) clock.step((t = Seconds(t + 0.1)), MetresPerS(v), (x = Metres(x + 0.1 * v)), brake);
     };
     const ramp = Array.from({ length: 61 }, (_, i) => i / 2);
     go(ramp, 0);
@@ -673,14 +673,14 @@ describe('on the whole chassis (stage C6a)', () => {
     const b = onRoad();
     b.sim.startImmediately();
     b.load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
-    b.load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.5, 0.6, 0.7, 0.8] });
+    b.load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.5, 0.6, 0.7, 0.8] });
     b.load.command({ kind: 'vehicle', action: 'brake', value: 0.6 });
-    for (let i = 0; i < 6000; i++) b.sim.step(1 / 3000);
+    for (let i = 0; i < 6000; i++) b.sim.step(Seconds(1 / 3000));
     b.load.restore(structuredClone(a.load.snapshot()));
-    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+    const input: CrankInput = { omega: a.load.crankSpeed, pedal: 1, engineNm: CrankNm(250), engineInertia: civicRun.map.inertia, state: 'running' };
     for (let i = 0; i < 3000; i++) {
-      input.omega = a.load.crankSpeed + 0.5 * Math.sin(i / 50);
-      expect(b.load.step(input, 1 / 3000).torqueNm).toBe(a.load.step(input, 1 / 3000).torqueNm);
+      input.omega = CrankRadPerS(a.load.crankSpeed + 0.5 * Math.sin(i / 50));
+      expect(b.load.step(input, Seconds(1 / 3000)).torqueNm).toBe(a.load.step(input, Seconds(1 / 3000)).torqueNm);
     }
     expect(b.load.snapshot().values).toEqual(a.load.snapshot().values);
   });
@@ -707,7 +707,7 @@ describe('on the whole chassis (stage C6a)', () => {
     const { sim, load } = launch(civicRun, 1 / 1000, 3);
     expect(load.launch!.phase).not.toBe('off');
     sim.stop();
-    for (let i = 0; i < 100; i++) sim.step(1 / 1000);
+    for (let i = 0; i < 100; i++) sim.step(Seconds(1 / 1000));
     expect(load.launch!.on).toBe(false);
     expect(load.engineRequest()).toBeNull();
     expect(load.control.autoClutch).toBe(true);

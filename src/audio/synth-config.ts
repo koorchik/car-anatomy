@@ -6,25 +6,26 @@ import { mod, type Engine } from '../engine/kinematics.ts';
 import type { SimParams } from '../engine/sim.ts';
 import type { ValveTiming } from '../engine/spec.ts';
 import type { SuperchargerKind } from '../engine/systems-spec.ts';
+import type { CrankDegrees, CubicCentimetres, Metres, MetricHp } from '../shared/units.ts';
 import { LOUDNESS_TRIM } from './loudness-trim.ts';
 
 export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
 
 export interface SynthCylinder {
-  fire: number;
+  fire: CrankDegrees;
   /** Crank angle at which the exhaust opens. */
-  evo: number;
+  evo: CrankDegrees;
   /** Crank angle at which the intake opens. */
-  ivo: number;
+  ivo: CrankDegrees;
   group: number;
-  headerM: number;
+  headerM: Metres;
 }
 
 export interface SynthConfig {
   sim: SimParams;
   cylinders: SynthCylinder[];
   groupPans: number[];
-  pipeM: number;
+  pipeM: Metres;
   open: number;
   rasp: number;
   trim: number;
@@ -37,15 +38,15 @@ export interface SynthConfig {
   turboWhine: number;
   /** Audible share of the boost dumped when the throttle closes. */
   blowoff: number;
-  displacementCc: number;
+  displacementCc: CubicCentimetres;
   /** Number of turbochargers, 0 for none. */
   turbos: number;
   /** Power one turbocharger is sized for, hp: a small wheel turns faster. */
-  turboHp: number;
+  turboHp: MetricHp;
   /** Mechanical supercharger, a whine locked to the crank. */
   supercharger: SuperchargerKind | null;
   /** Intake runner length, metres. */
-  intakeM: number;
+  intakeM: Metres;
   /** Variable valve gear: what the live events are measured against. The gear itself is in sim.valves. */
   valves?: SynthValves;
 }
@@ -70,8 +71,8 @@ const PAIR_OFF_CENTRE = 0.25;
  * docs/engine-sound-model.md).
  * @source sound/runner-offsets
  */
-export function runnerOffsets(engine: Engine): Map<number, number> {
-  const offsets = new Map<number, number>();
+export function runnerOffsets(engine: Engine): Map<number, Metres> {
+  const offsets = new Map<number, Metres>();
   for (const group of engine.spec.exhaust.groups) {
     const served = engine.cylinders.filter((c) => group.includes(c.n));
     const zs = served.map((c) => c.z);
@@ -80,7 +81,7 @@ export function runnerOffsets(engine: Engine): Map<number, number> {
     const middle = (low + high) / 2 + (pair ? PAIR_OFF_CENTRE * (high - low) : 0);
     const reach = zs.map((z) => Math.abs(z - middle));
     const mean = reach.reduce((a, b) => a + b, 0) / Math.max(1, reach.length);
-    served.forEach((c, i) => offsets.set(c.n, (reach[i]! - mean) / 1000));
+    served.forEach((c, i) => offsets.set(c.n, ((reach[i]! - mean) / 1000) as Metres));
   }
   return offsets;
 }
@@ -127,11 +128,11 @@ export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig 
     },
     cylinders: engine.cylinders.map((c) => ({
       fire: c.fire,
-      evo: mod(c.fire + (isRotary ? ROTOR_PORTS.exhaust * engine.cycle : engine.timing.exhaustOpen), engine.cycle),
-      ivo: mod(c.fire + (isRotary ? ROTOR_PORTS.intake * engine.cycle : engine.timing.intakeOpen), engine.cycle),
+      evo: mod(c.fire + (isRotary ? ROTOR_PORTS.exhaust * engine.cycle : engine.timing.exhaustOpen), engine.cycle) as CrankDegrees,
+      ivo: mod(c.fire + (isRotary ? ROTOR_PORTS.intake * engine.cycle : engine.timing.intakeOpen), engine.cycle) as CrankDegrees,
       group: groupOf.get(c.n) ?? 0,
       // Lengths given pipe by pipe already hold their differences.
-      headerM: typeof header === 'number' ? Math.max(MIN_RUNNER_M, header + (offsets.get(c.n) ?? 0)) : (header[c.n - 1] ?? 0.6),
+      headerM: typeof header === 'number' ? Math.max(MIN_RUNNER_M, header + (offsets.get(c.n) ?? 0)) as Metres : (header[c.n - 1] ?? (0.6 as Metres)),
     })),
     groupPans: pans,
     pipeM: spec.exhaust.pipeM,
@@ -148,7 +149,7 @@ export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig 
     turbos,
     turboHp: spec.turboHp,
     supercharger: tuning?.supercharger || null,
-    intakeM: tuning?.intakeM ?? 0.32,
+    intakeM: tuning?.intakeM ?? (0.32 as Metres),
     valves: spec.vvt && !isRotary ? { timing: engine.timing, compression: spec.compression, rodRatio: spec.rodRatio } : undefined,
   };
 }

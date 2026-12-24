@@ -19,7 +19,7 @@ import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { fullLoadNm } from '../src/engine/torque-map.ts';
 import { stateSize } from '../src/shared/state.ts';
-import { G } from '../src/shared/units.ts';
+import { CrankRpm, G, NewtonMetres, Seconds } from '../src/shared/units.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
@@ -98,15 +98,15 @@ describe('the clutch to the second axle', () => {
       const vehicle = new VehicleLoad(load).vehicle.solver;
       const c = new CouplingControl(vehicle, load.driveline!.coupling!.def, load.driveline!.coupling!.ids);
       c.mode = modesIn(MACAN)[mode]!.coupling;
-      for (let i = 0; i < 3000; i++) c.step(vehicle, 0.001, throttle);
+      for (let i = 0; i < 3000; i++) c.step(vehicle, Seconds(0.001), throttle);
       return c;
     };
     return { nm: (t) => steps(t).capacity, lets: (t) => steps(t).lettingGo };
   };
 
   it('lets go of a car being parked in every mode, its kept clamp too', () => {
-    const def = { maxNm: 1000, control: 'predictive' } as const;
-    const plus = { preloadNm: 200, gain: 1.5, wake: 0.5 };
+    const def = { maxNm: NewtonMetres(1000), control: 'predictive' } as const;
+    const plus = { preloadNm: NewtonMetres(200), gain: 1.5, wake: 0.5 };
     expect(couplingTarget(def, 0, 0, 0, plus)).toBeCloseTo(200, 9);
     expect(couplingTarget(def, 0, 0.2, 0, plus)).toBeCloseTo(300, 9);
     expect(couplingTarget(def, 0, 0.2, 1, plus)).toBeCloseTo(couplingTarget(def, 0, 0.2, 1), 9);
@@ -128,7 +128,7 @@ describe('the Macan with its modes', () => {
   const run = (mode: string | undefined, over: K2Request['run']) => k2RunOf({ car: MACAN, lane: 'own', surfaceMu: DRY, ...(mode ? { mode } : {}), ...(over ? { run: over } : {}) });
   const pedal = new Map<string, K2Record>();
   beforeAll(() => {
-    for (const { id } of modesIn(MACAN)) pedal.set(id, run(id, { kind: 'pedal', maxS: 7 }).finish());
+    for (const { id } of modesIn(MACAN)) pedal.set(id, run(id, { kind: 'pedal', maxS: Seconds(7) }).finish());
   }, 120_000);
 
   it('the floored pedal gives the same engine torque at the same speed in every mode', () => {
@@ -144,13 +144,13 @@ describe('the Macan with its modes', () => {
       sim.pedal = 1;
       // Held at 3000 rpm, as on a dyno, until the turbo has all its boost.
       for (let i = 0; i < 30000; i++) {
-        sim.rpm = 3000;
-        sim.step(1 / 3000);
+        sim.rpm = CrankRpm(3000);
+        sim.step(Seconds(1 / 3000));
       }
       return crank.snapshot().engineNm;
     };
     // The engine's own full load, not only the same in each.
-    for (const { id } of modesIn(MACAN)) expect(torque(id) / fullLoadNm(map, 3000), id).toBeCloseTo(1, 3);
+    for (const { id } of modesIn(MACAN)) expect(torque(id) / fullLoadNm(map, CrankRpm(3000)), id).toBeCloseTo(1, 3);
   });
 
   it('the same pedal holds each gear to higher revs, mode by mode, and is faster for it', () => {
@@ -178,7 +178,7 @@ describe('the Macan with its modes', () => {
       const sim = new EngineSim(engine);
       sim.attach(new LoadedCrank(map, l));
       sim.startImmediately();
-      for (let i = 0; i < 9000; i++) sim.step(1 / 3000);
+      for (let i = 0; i < 9000; i++) sim.step(Seconds(1 / 3000));
       return sim.rpm;
     };
     expect(idle('normal')).toBeGreaterThan(map.idleRpm - 40);
@@ -198,7 +198,7 @@ describe('the Macan with its modes', () => {
 
   it('the Q5 calls its rear axle sooner in its dynamic mode, as Audi says of it', () => {
     const rear = (mode: string) => {
-      const r = k2RunOf({ car: Q5, lane: 'own', surfaceMu: DRY, mode, run: { kind: 'pedal', pedal: 0.2, maxS: 4 } }).finish();
+      const r = k2RunOf({ car: Q5, lane: 'own', surfaceMu: DRY, mode, run: { kind: 'pedal', pedal: 0.2, maxS: Seconds(4) } }).finish();
       let sum = 0;
       for (let i = 0; i < r.samples; i++) sum += at(r, i, 'shaftRearNm');
       return sum / r.samples;
@@ -215,7 +215,7 @@ describe('a car without modes, and one in its own', () => {
     sim.startImmediately();
     sim.pedal = 0.5;
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
-    for (let i = 0; i < 9000; i++) sim.step(1 / 3000);
+    for (let i = 0; i < 9000; i++) sim.step(Seconds(1 / 3000));
     return { load, sim };
   };
 
@@ -252,7 +252,7 @@ describe('a car without modes, and one in its own', () => {
       load.command({ kind: 'vehicle', action: 'driveMode', mode: 'pdk-sport' });
       load.command({ kind: 'vehicle', action: 'brake', value: 0.5 });
       sim.pedal = 0;
-      for (let i = 0; i < 3000; i++) sim.step(1 / 3000);
+      for (let i = 0; i < 3000; i++) sim.step(Seconds(1 / 3000));
       const copy = new VehicleLoad(structuredClone(spec));
       copy.restore(structuredClone(load.snapshot()));
       expect(copy.mode!.id).toBe('pdk-sport');
@@ -270,7 +270,7 @@ describe('a car without modes, and one in its own', () => {
         let top = from;
         for (let i = 0; i < 24000; i++) {
           if (sideways) car.ay = sideways;
-          sim.step(1 / 3000);
+          sim.step(Seconds(1 / 3000));
           top = Math.max(top, load.dct!.tcu.gear);
         }
         if (sideways) car.ay = sideways;
@@ -299,7 +299,7 @@ describe('a car without modes, and one in its own', () => {
         const seen: number[] = [];
         for (let i = 0; i < 24000; i++) {
           if (sideways) car.ay = sideways;
-          sim.step(1 / 3000);
+          sim.step(Seconds(1 / 3000));
           if (load.dct!.tcu.gear !== seen[seen.length - 1]) seen.push(load.dct!.tcu.gear);
         }
         return seen;
@@ -316,7 +316,7 @@ describe('a car without modes, and one in its own', () => {
       const waits = (seconds: number): Set<number> => {
         const seen = new Set<number>();
         for (let i = 0; i < seconds * 3000; i++) {
-          sim.step(1 / 3000);
+          sim.step(Seconds(1 / 3000));
           if (load.dct!.tcu.gear === 5 && load.dct!.tcu.waiting >= 0) seen.add(load.dct!.tcu.waiting);
         }
         return seen;

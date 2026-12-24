@@ -19,6 +19,7 @@ import { LSD, PINION } from '../drivetrain/final-drive.ts';
 import { SLIP } from '../drivetrain/solver.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
 import { mapValue } from '../engine/torque-map.ts';
+import { type Metres, type MetresPerS, type MetresPerS2, type NewtonMetres, type NewtonMetresPerRad, type Newtons, RAD_S_PER_RPM, type Seconds, type Watts } from '../shared/units.ts';
 import { drivingMassKg, tyreRadiiM } from '../vehicle/car.ts';
 import { G } from '../vehicle/constants.ts';
 import { wheelEnergy } from '../vehicle/wheel.ts';
@@ -29,14 +30,14 @@ import { driveYawNm, PeakSlip, twistEnergyJ, wheelsFromBus, type OverlayFrame } 
 
 /** The powers of the last window, W, from the engine to the road. */
 export interface PowerFlow {
-  engineW: number;
+  engineW: Watts;
   /** Friction of the slipping clutch. */
-  clutchW: number;
-  gearboxW: number;
+  clutchW: Watts;
+  gearboxW: Watts;
   /** The final drive where it stands apart from the gearbox; a transaxle's is among the gearbox's own meshes. */
-  finalDriveW: number;
+  finalDriveW: Watts;
   /** Friction between the plates or the gears of the self-locking differential. */
-  deviceW: number;
+  deviceW: Watts;
   /** What each halfshaft brings to its hub, T·ω. */
   wheelW: Float64Array;
   /** What each tyre turns into heat by sliding, F_x·(ω·r − v). */
@@ -44,33 +45,33 @@ export interface PowerFlow {
   /** What each tyre pushes the car with, F_x·v. */
   pushW: Float64Array;
   /** Into the spin and the twist of the driveline, the engine's flywheel apart: it is held. */
-  storedW: number;
+  storedW: Watts;
   /** Into the spin of the wheels themselves, past the hubs. */
-  spinW: number;
+  spinW: Watts;
   /** The propshaft's, T·ω; 0 without one. */
-  propW: number;
+  propW: Watts;
 }
 
 const newFlow = (): PowerFlow => ({
-  engineW: 0, clutchW: 0, gearboxW: 0, finalDriveW: 0, deviceW: 0, wheelW: new Float64Array(WHEELS), tyreW: new Float64Array(WHEELS), pushW: new Float64Array(WHEELS), storedW: 0, spinW: 0, propW: 0,
+  engineW: 0 as Watts, clutchW: 0 as Watts, gearboxW: 0 as Watts, finalDriveW: 0 as Watts, deviceW: 0 as Watts, wheelW: new Float64Array(WHEELS), tyreW: new Float64Array(WHEELS), pushW: new Float64Array(WHEELS), storedW: 0 as Watts, spinW: 0 as Watts, propW: 0 as Watts,
 });
 
 export interface FlowReadings {
-  v: number;
-  ax: number;
+  v: MetresPerS;
+  ax: MetresPerS2;
   /** Axle loads now and at rest on the level, N. */
-  frontN: number;
-  rearN: number;
-  restFrontN: number;
-  restRearN: number;
+  frontN: Newtons;
+  rearN: Newtons;
+  restFrontN: Newtons;
+  restRearN: Newtons;
   /** The clutch slips; the self-locking device slips. */
   clutchSlips: boolean;
   deviceSlips: boolean;
   /** Torque the differential passes to the slower side, N·m. */
-  deviceNm: number;
+  deviceNm: NewtonMetres;
   /** The torque the clutch may let in now, N·m, and the engine's full one at the held speed. */
-  inputNm: number;
-  fullNm: number;
+  inputNm: NewtonMetres;
+  fullNm: NewtonMetres;
   /** The hill hold still keeps the car. */
   held: boolean;
 }
@@ -82,12 +83,12 @@ export interface FlowRig {
   readonly axle: AxleName | 'both';
   readonly flow: Readonly<PowerFlow>;
   /** The engine's power at full torque and the held speed: what a glow of 1 stands for, W. */
-  readonly fullW: number;
+  readonly fullW: Watts;
   apply(setup: DrivelineSetup): void;
   readonly isGoing: boolean;
   go(on: boolean): void;
   restart(): void;
-  advance(seconds: number): void;
+  advance(seconds: Seconds): void;
   readings(out?: FlowReadings): FlowReadings;
   /** Angles, grounds and glows for DrivelineModel. */
   frame(out: DrivelineFrame): void;
@@ -100,7 +101,6 @@ export const FLOW_CLUTCHES = ['clutch', 'device'] as const;
 
 /** The least window the powers are averaged over, s: a frame of slow motion alone is a few steps. */
 const WINDOW_S = 1 / 60;
-const RAD = Math.PI / 30;
 
 /** The device between the driven wheels as the car is made. */
 function factoryDevice({ car, driveline }: DrivelineRecords): DifferentialDef {
@@ -110,15 +110,15 @@ function factoryDevice({ car, driveline }: DrivelineRecords): DifferentialDef {
 }
 
 /** The setup of a car with one driven axle as it is made, on a level dry road. */
-export const stockOf = (records: DrivelineRecords, cgHeightM: number): DrivelineSetup => stockSetup({ def: factoryDevice(records), cgHeightM, frontShare: records.car.body.frontShare });
+export const stockOf = (records: DrivelineRecords, cgHeightM: Metres): DrivelineSetup => stockSetup({ def: factoryDevice(records), cgHeightM, frontShare: records.car.body.frontShare });
 
 export class OneAxleFlow implements FlowRig {
   readonly rig: DiffRig;
   readonly stock: DrivelineSetup;
   readonly axle: AxleName;
   readonly flow = newFlow();
-  readonly fullW: number;
-  readonly fullNm: number;
+  readonly fullW: Watts;
+  readonly fullNm: NewtonMetres;
   private current: DrivelineSetup;
   private readonly sum = newFlow();
   private windowS = 0;
@@ -126,12 +126,12 @@ export class OneAxleFlow implements FlowRig {
   private readonly peak: PeakSlip;
   private readonly diff: RigReadings;
   private readonly angles: RigAngles;
-  private readonly radii: [number, number];
+  private readonly radii: [Metres, Metres];
   private readonly slots: [number, number];
   /** Solver indices, found again whenever the rig builds another drivetrain. */
   private ix!: { solver: object; crank: number; lsd: number; friction: number[]; finalLoss: number; prop: number; pinion: number };
 
-  constructor(records: DrivelineRecords, stock: { cgHeightM: number }) {
+  constructor(records: DrivelineRecords, stock: { cgHeightM: Metres }) {
     const factory = factoryDevice(records);
     this.stock = stockOf(records, stock.cgHeightM);
     this.current = this.stock;
@@ -142,8 +142,8 @@ export class OneAxleFlow implements FlowRig {
     const r = tyreRadiiM(cd.car);
     this.radii = [r.front, r.rear];
     this.peak = new PeakSlip(cd.tyre.set);
-    this.fullNm = mapValue(cd.map, cd.map.wotNm, RIG_RPM);
-    this.fullW = this.fullNm * RIG_RPM * RAD;
+    this.fullNm = mapValue(cd.map, cd.map.wotNm, RIG_RPM) as NewtonMetres;
+    this.fullW = (this.fullNm * RIG_RPM * RAD_S_PER_RPM) as Watts;
     this.rig.holdToPull = true;
     this.diff = this.rig.readings();
     this.angles = this.rig.angles();
@@ -192,9 +192,9 @@ export class OneAxleFlow implements FlowRig {
     rig.setFreeGround(1, s.grounds[free + 1]!);
     // With every wheel in the air nothing is left for the grade to act through: the car hangs still, as on a lift.
     const hangs = this.hangs;
-    if (hangs) rig.chassis.v = 0;
+    if (hangs) rig.chassis.v = 0 as MetresPerS;
     rig.setGrade(hangs ? 0 : s.grade);
-    rig.setInput(s.input * this.fullNm);
+    rig.setInput((s.input * this.fullNm) as NewtonMetres);
   }
 
   go(on: boolean): void {
@@ -233,7 +233,7 @@ export class OneAxleFlow implements FlowRig {
     return this.ix;
   }
 
-  advance(seconds: number): void {
+  advance(seconds: Seconds): void {
     this.carryS += seconds;
     const n = Math.floor(this.carryS / RIG_STEP + 1e-6);
     this.carryS = Math.max(0, this.carryS - n * RIG_STEP);
@@ -241,7 +241,7 @@ export class OneAxleFlow implements FlowRig {
     if (this.windowS < WINDOW_S - RIG_STEP / 2) return;
     const { sum, flow } = this;
     const per = 1 / this.windowS;
-    for (const key of ['engineW', 'clutchW', 'gearboxW', 'finalDriveW', 'deviceW', 'storedW', 'spinW', 'propW'] as const) flow[key] = sum[key] * per;
+    for (const key of ['engineW', 'clutchW', 'gearboxW', 'finalDriveW', 'deviceW', 'storedW', 'spinW', 'propW'] as const) flow[key] = (sum[key] * per) as Watts;
     for (let i = 0; i < WHEELS; i++) {
       flow.wheelW[i] = sum.wheelW[i]! * per;
       flow.tyreW[i] = sum.tyreW[i]! * per;
@@ -277,19 +277,19 @@ export class OneAxleFlow implements FlowRig {
       sum.pushW[i]! += h * bus.fx[i]! * bus.vx[i]!;
       if (this.slots.includes(i)) sum.tyreW[i]! += h * bus.fx[i]! * (bus.omega[i]! * bus.rEff[i]! - bus.vx[i]!);
     }
-    if (ix.prop >= 0) sum.propW += h * bus.propNm * solver.memberSpeed(ix.pinion);
-    sum.spinW += wheelEnergy(bus, rig.veh.wheelInertia) - spin;
-    sum.engineW += engine;
-    sum.clutchW += clutch;
-    sum.gearboxW += gearbox;
-    sum.finalDriveW += final;
-    sum.deviceW += device;
-    sum.storedW += engine - clutch - gearbox - final - device - hubs;
+    if (ix.prop >= 0) sum.propW = (sum.propW + h * bus.propNm * solver.memberSpeed(ix.pinion)) as Watts;
+    sum.spinW = (sum.spinW + (wheelEnergy(bus, rig.veh.wheelInertia) - spin)) as Watts;
+    sum.engineW = (sum.engineW + engine) as Watts;
+    sum.clutchW = (sum.clutchW + clutch) as Watts;
+    sum.gearboxW = (sum.gearboxW + gearbox) as Watts;
+    sum.finalDriveW = (sum.finalDriveW + final) as Watts;
+    sum.deviceW = (sum.deviceW + device) as Watts;
+    sum.storedW = (sum.storedW + (engine - clutch - gearbox - final - device - hubs)) as Watts;
     this.windowS += h;
   }
 
   private reset(f: PowerFlow): void {
-    f.engineW = f.clutchW = f.gearboxW = f.finalDriveW = f.deviceW = f.storedW = f.spinW = f.propW = 0;
+    f.engineW = f.clutchW = f.gearboxW = f.finalDriveW = f.deviceW = f.storedW = f.spinW = f.propW = 0 as Watts;
     f.wheelW.fill(0);
     f.tyreW.fill(0);
     f.pushW.fill(0);
@@ -304,15 +304,15 @@ export class OneAxleFlow implements FlowRig {
     res.v = d.v;
     res.ax = d.ax;
     const loads = rig.chassis.axleLoads();
-    res.frontN = Math.max(0, loads.front);
-    res.rearN = Math.max(0, loads.rear);
-    res.restFrontN = weight * s.frontShare;
-    res.restRearN = weight * (1 - s.frontShare);
+    res.frontN = Math.max(0, loads.front) as Newtons;
+    res.rearN = Math.max(0, loads.rear) as Newtons;
+    res.restFrontN = (weight * s.frontShare) as Newtons;
+    res.restRearN = (weight * (1 - s.frontShare)) as Newtons;
     res.clutchSlips = rig.isGoing && this.indices().friction.some((e) => solver.state[e] === SLIP);
     res.deviceSlips = d.slipping;
     res.deviceNm = d.lsdNm;
     res.fullNm = this.fullNm;
-    res.inputNm = s.input * this.fullNm;
+    res.inputNm = (s.input * this.fullNm) as NewtonMetres;
     res.held = rig.isGoing && bus.brakeNm.some((nm) => nm > 0);
     return res;
   }
@@ -342,12 +342,12 @@ export class OneAxleFlow implements FlowRig {
     const half = rig.cd.axle.halfshaftStiffness;
     this.slots.forEach((slot, i) => {
       out.shaftNm[i] = bus.driveNm[slot]!;
-      out.shaftJ[i] = twistEnergyJ(bus.driveNm[slot]!, half);
+      out.shaftJ[i] = twistEnergyJ(bus.driveNm[slot]! as NewtonMetres, half);
     });
     const prop = this.indices().prop;
     if (prop >= 0 && out.shaftNm.length > 2) {
       out.shaftNm[2] = bus.propNm;
-      out.shaftJ[2] = twistEnergyJ(bus.propNm, solver.core.springs.stiffness[prop]!);
+      out.shaftJ[2] = twistEnergyJ(bus.propNm, solver.core.springs.stiffness[prop]! as NewtonMetresPerRad);
     }
     out.clutchW[0] = flow.clutchW;
     out.clutchW[1] = flow.deviceW;
@@ -362,9 +362,9 @@ export class OneAxleFlow implements FlowRig {
 const shareOf = (w: number, full: number): number => Math.min(1, Math.abs(w) / full);
 
 /** The most torque each kind of shaft carries in first with an open axle, N·m, and how stiff it is, N·m/rad: the scales the overlays light the shafts on. */
-export function shaftScales(cd: OneAxleDrive): { fullNm: { half: number; prop: number }; stiffness: { half: number; prop: number } } {
+export function shaftScales(cd: OneAxleDrive): { fullNm: { half: NewtonMetres; prop: NewtonMetres }; stiffness: { half: NewtonMetresPerRad; prop: NewtonMetresPerRad } } {
   const input = mapValue(cd.map, cd.map.wotNm, RIG_RPM);
   const box = Math.abs(cd.gears[0]!.ratio);
   const prop = cd.axle.propshaft?.stiffness ?? cd.axle.halfshaftStiffness;
-  return { fullNm: { half: (input * box * cd.axle.ratio) / 2, prop: input * box }, stiffness: { half: cd.axle.halfshaftStiffness, prop } };
+  return { fullNm: { half: ((input * box * cd.axle.ratio) / 2) as NewtonMetres, prop: (input * box) as NewtonMetres }, stiffness: { half: cd.axle.halfshaftStiffness, prop } };
 }

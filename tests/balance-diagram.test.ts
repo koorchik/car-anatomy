@@ -4,6 +4,7 @@ import { BalanceForces, massesOf } from '../src/engine/balance-forces.ts';
 import { diagramAt, isInline, planDiagram, wordOf, type DiagramFrame, type LocusWord } from '../src/engine/balance-diagram.ts';
 import { BalancePhasors, netAt, sumAt, type BalanceView, type Locus, type Quantity, type ViewOptions } from '../src/engine/balance-phasors.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { CrankDegrees, Degrees } from '../src/shared/units.ts';
 
 const phasors = (id: string, shafts?: 0 | 1 | 2): BalancePhasors => {
   const e = buildEngine(engineById(id)!);
@@ -40,9 +41,9 @@ describe('diagram points', () => {
             const plan = planOf(ph, view, o, q);
             let frame: DiagramFrame | undefined;
             for (const theta of THETAS) {
-              frame = diagramAt(plan, theta, frame);
+              frame = diagramAt(plan, CrankDegrees(theta), frame);
               const label = `${id} ${view} ${JSON.stringify(o)} ${q} ${theta}`;
-              const sum = sumAt(v, theta);
+              const sum = sumAt(v, CrankDegrees(theta));
               const net = q === 'force' ? { x: sum.fx, y: sum.fy } : { x: sum.my, y: -sum.mx };
               expect(far(frame.net, net), label).toBeLessThan(tol);
               expect(far(frame.trail[frame.trail.length - 1]!, net), label).toBeLessThan(tol);
@@ -53,7 +54,7 @@ describe('diagram points', () => {
                 frame.chains.forEach((points, c) => {
                   expect(far(points[0]!, start), label).toBeLessThan(tol);
                   const end = points[points.length - 1]!;
-                  const half = netAt(v, theta, q, plan.chains[c]!.side);
+                  const half = netAt(v, CrankDegrees(theta), q, plan.chains[c]!.side);
                   expect(far({ x: end.x - start.x, y: end.y - start.y }, half), label).toBeLessThan(tol);
                   start = end;
                 });
@@ -68,7 +69,7 @@ describe('diagram points', () => {
                 expect(frame.chains).toHaveLength(1);
                 const points = frame.chains[0]!;
                 const end = points[points.length - 1]!;
-                const plus = netAt(v, theta, q, 'plus');
+                const plus = netAt(v, CrankDegrees(theta), q, 'plus');
                 expect(far(end, { x: 2 * plus.x, y: 2 * plus.y }), label).toBeLessThan(tol);
                 const a = (plan.axis! * Math.PI) / 180;
                 const along = end.x * Math.sin(a) + end.y * Math.cos(a);
@@ -112,7 +113,7 @@ describe('diagram points', () => {
             const label = `${spec.id} ${view} ${JSON.stringify(o)} ${q}`;
             expect(plan.chains.every((c) => c.closes), label).toBe(plan.word === 'balanced');
             // A chain that closes leaves a gap no bigger than the 5 % that still counts as a circle; one that does not, more.
-            const frame = diagramAt(plan, 37, undefined, false);
+            const frame = diagramAt(plan, CrankDegrees(37), undefined, false);
             plan.chains.forEach((chain, c) => {
               const points = frame.chains[c]!;
               const gap = far(points[0]!, points[points.length - 1]!);
@@ -144,7 +145,7 @@ describe('diagram points', () => {
         for (const o of OPTIONS) {
           for (const q of QUANTITIES) {
             const plan = planOf(ph, view, o, q);
-            const frame = diagramAt(plan, 71, undefined, false);
+            const frame = diagramAt(plan, CrankDegrees(71), undefined, false);
             plan.chains.forEach((chain, c) => {
               const points = frame.chains[c]!;
               const steps = points.slice(1).map((p, i) => ({ x: p.x - points[i]!.x, y: p.y - points[i]!.y }));
@@ -169,7 +170,7 @@ describe('diagram points', () => {
           let most = 0;
           let frame: DiagramFrame | undefined;
           for (let i = 0; i < 720; i++) {
-            frame = diagramAt(plan, i / 2, frame, false);
+            frame = diagramAt(plan, CrankDegrees(i / 2), frame, false);
             for (const p of frame.chains.flat()) most = Math.max(most, Math.hypot(p.x, p.y));
           }
           expect(plan.reach, `${id} ${view} ${q}`).toBeGreaterThanOrEqual(most * 0.98);
@@ -185,8 +186,8 @@ describe('diagram points', () => {
     const frame: DiagramFrame = { chains: [], net: { x: 0, y: 0 }, trail: [] };
     for (const theta of [0, 41, 233]) {
       for (const plan of plans) {
-        expect(diagramAt(plan, theta, frame)).toBe(frame);
-        expect(frame).toEqual(diagramAt(plan, theta));
+        expect(diagramAt(plan, CrankDegrees(theta), frame)).toBe(frame);
+        expect(frame).toEqual(diagramAt(plan, CrankDegrees(theta)));
       }
     }
   });
@@ -224,7 +225,7 @@ describe('the word under the diagram', () => {
           for (const q of QUANTITIES) {
             const plan = planOf(ph, view, o, q);
             // The trail of the last turn, in fine steps: as many points as the locus needs to show its shape.
-            const trail = Array.from({ length: 720 }, (_, i) => netAt(v, i / 2, q));
+            const trail = Array.from({ length: 720 }, (_, i) => netAt(v, CrankDegrees(i / 2), q));
             const seen = shapeOf(trail, unitOf(ph, q));
             const label = `${spec.id} ${view} ${JSON.stringify(o)} ${q}: ${plan.locus.shape} ${plan.locus.axis.toFixed(1)}`;
             // Right at the edges of a category (a line at 15°, a circle at 5 %) the reading off points may round the other way.
@@ -253,7 +254,7 @@ describe('the word under the diagram', () => {
   });
 
   it('names each shape of locus', () => {
-    const l = (shape: Locus['shape'], sense: Locus['sense'], axis: number): Locus => ({ shape, sense, axis, major: 1, minor: 0 });
+    const l = (shape: Locus['shape'], sense: Locus['sense'], axis: number): Locus => ({ shape, sense, axis: Degrees(axis), major: 1, minor: 0 });
     expect(wordOf(l('point', 0, 0))).toBe('balanced');
     expect(wordOf(l('line', 0, 0))).toBe('vertical');
     expect(wordOf(l('line', 0, 172))).toBe('vertical');

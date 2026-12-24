@@ -20,7 +20,7 @@ import { dryClutch } from '../drivetrain/elements.ts';
 import { helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { peakTorque } from '../engine/torque-map.ts';
 import { t } from '../i18n/t.ts';
-import { G } from '../shared/units.ts';
+import { G, Millimetres } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import { AIR_DENSITY } from '../vehicle/constants.ts';
 import { roadLoadCoeffs } from '../vehicle/road-load.ts';
@@ -103,7 +103,7 @@ export function designFromRecord(record: GearboxRecord): GearboxDesign {
   const main = layout.kind === 'layshaft' ? pair(layout.desc.main) : null;
   const mainRatio = main ? main.teeth[1] / main.teeth[0] : 1;
   const ratios = pairs.map((p) => (p ? (p.teeth[1] / p.teeth[0]) * mainRatio : 1));
-  const helices = pairs.flatMap((p) => (p ? [helixForCentre(a, p.module, p.teeth[0], p.teeth[1], alpha, p.shift[0] + p.shift[1])] : []));
+  const helices = pairs.flatMap((p) => (p ? [helixForCentre(a, Millimetres(p.module), p.teeth[0], p.teeth[1], alpha, p.shift[0] + p.shift[1])] : []));
   const modules = pairs.slice(1).flatMap((p) => (p ? [p.module] : []));
   const module = mostCommon(modules);
   const faceAtModule = pairs.find((p, i) => i > 0 && p && p.module === module)!.faceWidth;

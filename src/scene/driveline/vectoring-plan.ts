@@ -16,6 +16,7 @@ import type { AxleDevice, Driveline, DrivenAxle } from '../../drivetrain/driveli
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, vectoringOverspeed, type VectoringUnit } from '../../drivetrain/vectoring-axle.ts';
 import type { OverlayClutch } from '../../drive-layout/overlay-frame.ts';
 import type { AxlePlan } from './plan.ts';
+import type { Metres, Watts } from '../../shared/units.ts';
 
 /** One stage as drawn: both pairs have the same difference of teeth and module, so both suns stand on one line. */
 export interface StagePlan {
@@ -131,11 +132,11 @@ export function vectoringClutches(plan: { front: AxlePlan; rear: AxlePlan }, d: 
     const [x, y, z] = drive.centre;
     return sideClutchIds(d, which).map((id, s) => ({
       id,
-      at: [x, y + ((s === 0 ? 1 : -1) * (pack.from + pack.to)) / 2000, z],
+      at: [x as Metres, (y + ((s === 0 ? 1 : -1) * (pack.from + pack.to)) / 2000) as Metres, z as Metres],
       axis: [0, 1, 0],
-      radiusM: pack.outerR / 1000,
-      lengthM: (pack.to - pack.from) / 1000,
-      fullW: sideClutchMaxNm(unit) * Math.max(0.01, vectoringOverspeed(unit)) * FULL_HEAT_RAD_S,
+      radiusM: (pack.outerR / 1000) as Metres,
+      lengthM: ((pack.to - pack.from) / 1000) as Metres,
+      fullW: (sideClutchMaxNm(unit) * Math.max(0.01, vectoringOverspeed(unit)) * FULL_HEAT_RAD_S) as Watts,
     }));
   });
 }

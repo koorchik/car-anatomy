@@ -11,6 +11,7 @@ import { buildCore, type CoreDraft } from '../src/drivetrain/core.ts';
 import { drumNeutral, drumNext, drumTurns, type SequentialDesc } from '../src/drivetrain/layouts/sequential.ts';
 import { DrivetrainSolver, LOCKED } from '../src/drivetrain/solver.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { KilogramSquareMetres, Seconds } from '../src/shared/units.ts';
 
 const record = SEQUENTIAL.base;
 const desc = record.layout.desc as SequentialDesc;
@@ -81,7 +82,7 @@ describe('the dog going in', () => {
     const j1 = 0.002;
     const j2 = 0.005;
     const draft: CoreDraft = {
-      members: [{ id: 'gear', inertia: j1 }, { id: 'shaft', inertia: j2 }],
+      members: [{ id: 'gear', inertia: KilogramSquareMetres(j1) }, { id: 'shaft', inertia: KilogramSquareMetres(j2) }],
       links: [], springs: [], prefer: ['gear', 'shaft'], drag: null, meshes: [],
       elements: [{ id: 'dog', kind: 'dog', a: 'gear', b: 'shaft' }],
     };
@@ -91,7 +92,7 @@ describe('the dog going in', () => {
       s.phiDot[1] = 100;
       const before = (j1 * s.phiDot[0] ** 2 + j2 * s.phiDot[1] ** 2) / 2;
       s.command[0] = 1;
-      s.step(1e-4);
+      s.step(Seconds(1e-4));
       expect(s.state[0]).toBe(LOCKED);
       const knock = s.events.find((e) => e.kind === 'knock')!;
       const expected = ((j1 * j2) / (j1 + j2)) * dw * dw * 0.5;

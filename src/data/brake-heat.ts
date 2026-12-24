@@ -80,7 +80,7 @@ function overrunFor(car: BodyCarId): Overrun {
     map,
     spin,
     gears: drive.gears.map((g) => ({ name: g.name, ratio: overallRatio(drive, g.name), efficiency: g.efficiency * axle.efficiency })),
-    radius: M(primaryRadius(drive)),
+    radius: primaryRadius(drive),
     shares: [front, 1 - front],
   });
 }

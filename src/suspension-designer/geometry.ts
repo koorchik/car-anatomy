@@ -11,7 +11,7 @@
 // on a real car's chassis (car-chassis.ts). Static camber and toe are built into the knuckle (the spin axis turns), the
 // way a twist beam's stub axle has them; the camber plates and tie-rod lengths of setup.ts belong to the setup panels.
 
-import { Degrees, Metres, Millimetres, mmToM, NewtonsPerMetre } from '../shared/units.ts';
+import { Degrees, Metres, type Millimetres, mmToM, NewtonsPerMetre } from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec } from '../suspension/spec.ts';
 import { Axle, newCornerSample } from '../suspension/kinematics.ts';
 import { TwistBeamAxle, newBeamSample } from '../suspension/beam-kinematics.ts';
@@ -54,7 +54,7 @@ export const freeRadiusM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | '
 export const tyreSizeOf = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): TyreDims => ({ widthMm: a.tyreWidthMm, aspect: a.tyreAspect, rimIn: a.rimIn });
 
 /** Vertical stiffness of an axle's tyres, N/m: the design's kind of tyre in the axle's size. */
-export const axleStiffnessNm = (d: ChassisDesign, end: AxleEnd): NewtonsPerMetre => NewtonsPerMetre(sizedVertical(d.tyre, tyreSizeOf(axleOf(d, end))).ktNm);
+export const axleStiffnessNm = (d: ChassisDesign, end: AxleEnd): NewtonsPerMetre => sizedVertical(d.tyre, tyreSizeOf(axleOf(d, end))).ktNm;
 
 /** Wheel centre height at design, m: the rolling radius (tyre-size.ts). */
 export const wheelCentreZM = (a: Pick<AxleParams, 'tyreWidthMm' | 'tyreAspect' | 'rimIn'>): Metres => Metres(ROLLING_SHARE * freeRadiusM(a));

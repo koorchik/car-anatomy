@@ -14,11 +14,11 @@
 // a rubber coupling and a centre bearing, a 240 mm disc, halfshafts as 26 mm steel between joint centres 0.5 m apart,
 // an 18″ wheel with its tyre, hub and disc 1.1 kg·m².
 
-import type { DriveCar } from '../../drivetrain/drive-car.ts';
+import { defineDriveCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/drive-cars.ts';
 
-export const BMW_M3_E46: DriveCar = {
+export const BMW_M3_E46 = defineDriveCar({
   car: 'bmw-m3-e46',
   gearbox: 'manual-rwd/bmw-m3-e46',
   finalDrive: { ratio: 3.62, teeth: null, kind: 'hypoid' },
@@ -40,4 +40,4 @@ export const BMW_M3_E46: DriveCar = {
     wheelInertia: 1.1,
   },
   ...statedOf(STATED, 'bmw-m3-e46'),
-};
+});

@@ -14,22 +14,24 @@
 // Tyres change the picture: front tyres that pull turn faster than their road, which is so much more overspeed, and the
 // interval shrinks from both ends (withFrontSlip).
 
+import { Metres } from '../shared/units.ts';
+
 export interface TwinClutchGeometry {
   /** How much faster than the front axle the clutches' housing turns, as a share (0.018 is 1.8 %). */
   overspeed: number;
   /** Track of the axle with the clutches, m. */
-  trackM: number;
-  wheelbaseM: number;
+  trackM: Metres;
+  wheelbaseM: Metres;
 }
 
 /** Radii between which the outer clutch brakes its wheel, m; `to` is infinite when the housing has no overspeed. */
 export interface NoDriveInterval {
-  from: number;
-  to: number;
+  from: Metres;
+  to: Metres;
 }
 
 /** f(R), m: positive where the outer clutch drives its wheel, negative where it brakes it. */
-export const twinClutchMargin = (g: TwinClutchGeometry, radiusM: number): number => (1 + g.overspeed) * Math.hypot(radiusM, g.wheelbaseM) - radiusM - g.trackM / 2;
+export const twinClutchMargin = (g: TwinClutchGeometry, radiusM: Metres): Metres => Metres((1 + g.overspeed) * Math.hypot(radiusM, g.wheelbaseM) - radiusM - g.trackM / 2);
 
 /**
  * Both roots of f(R), as the interval of radii at which the outer clutch cannot drive its wheel; null when it always can
@@ -46,14 +48,14 @@ export function twinClutchNoDrive(g: TwinClutchGeometry): NoDriveInterval | null
   if (disc <= 0) return null;
   // The lower root in the form that keeps its digits as a → 0, where the upper one goes to infinity.
   const q = (t + Math.sqrt(disc)) / 2;
-  return { from: c / q, to: a > 0 ? q / a : Number.POSITIVE_INFINITY };
+  return { from: Metres(c / q), to: Metres(a > 0 ? q / a : Number.POSITIVE_INFINITY) };
 }
 
 /** The same axle with the front tyres pulling at a longitudinal slip κ (0.01 is 1 %): their slip is overspeed too. */
 export const withFrontSlip = (g: TwinClutchGeometry, slip: number): TwinClutchGeometry => ({ ...g, overspeed: (1 + g.overspeed) * (1 + slip) - 1 });
 
 /** The tightest radius at which a superposition stage `ratio` faster than the case still drives the outer wheel, m: t/(2q). @source drivetrains/superposition */
-export function superpositionMinRadius(ratio: number, trackM: number): number {
+export function superpositionMinRadius(ratio: number, trackM: Metres): Metres {
   if (!(ratio > 0 && trackM > 0)) throw new Error('vectoring limits: need a faster stage and a track');
-  return trackM / (2 * ratio);
+  return Metres(trackM / (2 * ratio));
 }

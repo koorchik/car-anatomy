@@ -20,8 +20,8 @@
 //
 // A maker is an identity function: no wrapper, nothing on the wire. In a large function V8 runs out of its budget for
 // inlining, though, and each call left there boxes its number, hence the assertion in the hot code (measured on the oil's
-// step: 16 bytes a step more with makers, no more with assertions). scripts and the worklet run this file as it is (type
-// stripping), so it holds no enum. Plan: docs/superpowers/plans/2026-12-23-architecture.md.
+// step: 16 bytes a step more with makers, no more with assertions). The site's build takes the calls out altogether
+// (scripts/erase-units.ts). Node runs this file as it is (type stripping), so it holds no enum. Plan: docs/superpowers/plans/2026-12-23-architecture.md.
 
 declare const unit: unique symbol;
 declare const kind: unique symbol;
@@ -32,14 +32,14 @@ declare const frame: unique symbol;
  * meets; tests/units.test.ts holds each to one type.
  */
 type Unit =
-  | 'm' | 'mm' | 'in' | 'scene' | 'm²' | 'mm²' | 'm³' | 'L' | '1/m'
+  | 'm' | 'mm' | 'in' | 'scene' | 'm²' | 'mm²' | 'm³' | 'cm³' | 'L' | '1/m'
   | 's' | 'ms' | 'Hz'
-  | 'rad' | 'deg' | 'rad/m' | 'rad/s' | 'rpm'
+  | 'rad' | 'deg' | 'rad/m' | 'rad/s' | 'rad/s²' | 'rpm' | 'rpm/s'
   | 'm/s' | 'km/h' | 'm/s²' | 'g₀'
-  | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N·m/rad' | 'N/rad' | 'N/m' | 'N/mm' | 'N·s/m' | 'N·s²/m²'
-  | 'J' | 'W' | 'kW' | 'hp'
-  | 'Pa' | 'kPa' | 'bar' | 'L/s' | 'L/min' | 'kg/s'
-  | '°C' | 'K' | 'J/kg' | 'J/(kg·K)' | 'J/K' | 'W/(m²·K)' | 'W/(m·K)' | 'kg/m³'
+  | 'kg' | 'kg·m²' | 'N' | 'N·m' | 'N·m/rad' | 'N·m·s/rad' | 'N/rad' | 'N/m' | 'N/mm' | 'N·s/m' | 'N·s²/m²'
+  | 'J' | 'W' | 'kW' | 'hp' | 'V' | 'A·h'
+  | 'Pa' | 'kPa' | 'MPa' | 'bar' | 'L/s' | 'L/min' | 'L/h' | 'kg/s'
+  | '°C' | 'K' | 'J/kg' | 'MJ/kg' | 'g/kWh' | 'J/(kg·K)' | 'J/K' | 'W/(m²·K)' | 'W/(m·K)' | 'kg/m³' | 'kg/L'
   | '1';
 /** Every kind a quantity can be of, closed for the same reason. */
 type Kind = 'crank' | 'cam' | 'wheel' | 'gauge' | 'absolute' | 'difference' | 'slip' | 'friction';
@@ -93,6 +93,9 @@ export type SquareMillimetres = Quantity<'mm²'>;
 export const SquareMillimetres = same as Maker<SquareMillimetres>;
 export type CubicMetres = Quantity<'m³'>;
 export const CubicMetres = same as Maker<CubicMetres>;
+/** An engine's size as its maker gives it. */
+export type CubicCentimetres = Quantity<'cm³'>;
+export const CubicCentimetres = same as Maker<CubicCentimetres>;
 export type Litres = Quantity<'L'>;
 export const Litres = same as Maker<Litres>;
 
@@ -128,11 +131,16 @@ export type CrankRadPerS = Of<RadPerS, 'crank'>;
 export const CrankRadPerS = same as KindMaker<RadPerS, 'crank'>;
 export type WheelRadPerS = Of<RadPerS, 'wheel'>;
 export const WheelRadPerS = same as KindMaker<RadPerS, 'wheel'>;
+export type RadPerS2 = Quantity<'rad/s²'>;
+export const RadPerS2 = same as Maker<RadPerS2>;
 export type Rpm = Quantity<'rpm'>;
 export const Rpm = same as Maker<Rpm>;
 /** The crankshaft's speed. */
 export type CrankRpm = Of<Rpm, 'crank'>;
 export const CrankRpm = same as KindMaker<Rpm, 'crank'>;
+/** How fast a speed rises: a dyno's sweep. */
+export type RpmPerS = Quantity<'rpm/s'>;
+export const RpmPerS = same as Maker<RpmPerS>;
 
 // Motion.
 export type MetresPerS = Quantity<'m/s'>;
@@ -155,6 +163,12 @@ export type Newtons = Quantity<'N'>;
 export const Newtons = same as Maker<Newtons>;
 export type NewtonMetres = Quantity<'N·m'>;
 export const NewtonMetres = same as Maker<NewtonMetres>;
+/** Torque at the crankshaft, before the gears: what an engine makes and a clutch carries. */
+export type CrankNm = Of<NewtonMetres, 'crank'>;
+export const CrankNm = same as KindMaker<NewtonMetres, 'crank'>;
+/** Torque at a wheel, past every gear. */
+export type WheelNm = Of<NewtonMetres, 'wheel'>;
+export const WheelNm = same as KindMaker<NewtonMetres, 'wheel'>;
 export type NewtonsPerMetre = Quantity<'N/m'>;
 export const NewtonsPerMetre = same as Maker<NewtonsPerMetre>;
 export type NewtonsPerMm = Quantity<'N/mm'>;
@@ -171,6 +185,9 @@ export const NewtonsPerRad = same as Maker<NewtonsPerRad>;
 /** Stiffness against turning: a bar's twist, a body's roll. */
 export type NewtonMetresPerRad = Quantity<'N·m/rad'>;
 export const NewtonMetresPerRad = same as Maker<NewtonMetresPerRad>;
+/** Damping of a shaft, and how a load's torque grows with the crank's speed. */
+export type NewtonMetreSecondsPerRad = Quantity<'N·m·s/rad'>;
+export const NewtonMetreSecondsPerRad = same as Maker<NewtonMetreSecondsPerRad>;
 /** Energy and heat. A torque is not one, though the units multiply out alike. */
 export type Joules = Quantity<'J'>;
 export const Joules = same as Maker<Joules>;
@@ -181,12 +198,20 @@ export const Kilowatts = same as Maker<Kilowatts>;
 /** Metric horsepower, 75 kgf·m/s. */
 export type MetricHp = Quantity<'hp'>;
 export const MetricHp = same as Maker<MetricHp>;
+/** A battery's voltage and how much charge it holds. */
+export type Volts = Quantity<'V'>;
+export const Volts = same as Maker<Volts>;
+export type AmpereHours = Quantity<'A·h'>;
+export const AmpereHours = same as Maker<AmpereHours>;
 
 // Pressure, flow, temperature.
 export type Pascals = Quantity<'Pa'>;
 export const Pascals = same as Maker<Pascals>;
 export type Kilopascals = Quantity<'kPa'>;
 export const Kilopascals = same as Maker<Kilopascals>;
+/** Stress in a part. */
+export type Megapascals = Quantity<'MPa'>;
+export const Megapascals = same as Maker<Megapascals>;
 /** A pressure of either kind. It has no maker, so whoever writes a pressure down says which it is. */
 export type Bar = Quantity<'bar'>;
 /** Pressure over the atmosphere's, as a gauge on the dash shows it. */
@@ -202,6 +227,9 @@ export type LitresPerS = Quantity<'L/s'>;
 export const LitresPerS = same as Maker<LitresPerS>;
 export type LitresPerMin = Quantity<'L/min'>;
 export const LitresPerMin = same as Maker<LitresPerMin>;
+/** Fuel an engine burns in an hour. */
+export type LitresPerHour = Quantity<'L/h'>;
+export const LitresPerHour = same as Maker<LitresPerHour>;
 export type KgPerS = Quantity<'kg/s'>;
 export const KgPerS = same as Maker<KgPerS>;
 export type Celsius = Quantity<'°C'>;
@@ -217,6 +245,12 @@ export const KelvinDifference = same as KindMaker<Kelvins, 'difference'>;
 /** A fuel's heating value, a gas's enthalpy. */
 export type JoulesPerKg = Quantity<'J/kg'>;
 export const JoulesPerKg = same as Maker<JoulesPerKg>;
+/** The same, as a fuel's data sheet gives it. */
+export type MegajoulesPerKg = Quantity<'MJ/kg'>;
+export const MegajoulesPerKg = same as Maker<MegajoulesPerKg>;
+/** Fuel burnt for a kilowatt-hour at the crank. */
+export type GramsPerKwh = Quantity<'g/kWh'>;
+export const GramsPerKwh = same as Maker<GramsPerKwh>;
 /** Specific heat. */
 export type JoulesPerKgK = Quantity<'J/(kg·K)'>;
 export const JoulesPerKgK = same as Maker<JoulesPerKgK>;
@@ -232,6 +266,10 @@ export const WattsPerMK = same as Maker<WattsPerMK>;
 /** Density. */
 export type KilogramsPerM3 = Quantity<'kg/m³'>;
 export const KilogramsPerM3 = same as Maker<KilogramsPerM3>;
+
+/** A liquid's density, as a fuel's data sheet gives it. */
+export type KilogramsPerLitre = Quantity<'kg/L'>;
+export const KilogramsPerLitre = same as Maker<KilogramsPerLitre>;
 
 // Numbers without a dimension that are easily taken for one another.
 /** Longitudinal slip (ω·r − v)/|v| of tyre.ts as a share, not per cent: positive drives, negative brakes. */

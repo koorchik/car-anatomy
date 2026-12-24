@@ -13,6 +13,7 @@ import { FOUR_RANGES } from '../../../drive-layout/edit-awd.ts';
 import { SETUP_RANGES, type DrivelineSetup } from '../../../drive-layout/edit-driveline.ts';
 import { centreRange, curveG, SPLIT_ROADS, SPLIT_RPM, SplitRun, type SplitCentre, type SplitResult, type SplitRoad } from '../../../drive-layout/split-run.ts';
 import { t } from '../../../i18n/t.ts';
+import { Metres, MetricHp, type Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { layoutHref } from '../pages.ts';
@@ -126,7 +127,7 @@ export class SplitScene implements LayoutScene {
       if (this.run.centre !== 'free') this.run.set(host.setup, 'free', this.run.road);
       host.edit({ four: { split } });
     });
-    host.el<HTMLInputElement>(`${P}-cg`).addEventListener('input', (event) => host.edit({ cgHeightM: Number((event.target as HTMLInputElement).value) }));
+    host.el<HTMLInputElement>(`${P}-cg`).addEventListener('input', (event) => host.edit({ cgHeightM: Metres(Number((event.target as HTMLInputElement).value)) }));
     const canvas = host.el<HTMLCanvasElement>(`${P}-chart`);
     this.chart = new SplitChart(canvas);
     new ResizeObserver(() => {
@@ -138,7 +139,7 @@ export class SplitScene implements LayoutScene {
   enter(): void {
     const { records, setup, stage } = this.host;
     const { car } = records;
-    this.run = new SplitRun(records, { cgHeightM: cgHeightOf(car).m, levels: centreLevelsOf(car.id), powerHp: LAYOUT_CARS[car.id]!.powerHp });
+    this.run = new SplitRun(records, { cgHeightM: Metres(cgHeightOf(car).m), levels: centreLevelsOf(car.id), powerHp: MetricHp(LAYOUT_CARS[car.id]!.powerHp) });
     this.run.flow.props = stage.props;
     this.run.set(setup, 'free', 'dry');
     this.readings = this.run.flow.readings();
@@ -199,7 +200,7 @@ export class SplitScene implements LayoutScene {
     const { time } = host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
     const going = run.isGoing;
-    if (dt > 0) run.advance(Math.min(MAX_STEP_S, dt * factor));
+    if (dt > 0) run.advance(Math.min(MAX_STEP_S, dt * factor) as Seconds);
     if (going) host.voice.rig(run.flow.rig.veh, factor);
     run.frame(this.pose);
     run.flow.overlay(host.stage.overlay);

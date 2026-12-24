@@ -19,7 +19,7 @@ import type { DriveCar } from '../drivetrain/drive-car.ts';
 import { axleDraft, PROPSHAFT_FITTINGS, seriesStiffness, shaftTorsion, tubeInertia, tubeTorsion, type AxleParts } from '../drivetrain/final-drive.ts';
 import { awdDynamicRun } from '../drivetrain/awd-runs.ts';
 import { dynamicRun, type RunOptions, type RunResult } from '../drivetrain/runs.ts';
-import { Kilograms, KMH_PER_MPS, RPM_PER_RAD_S } from '../shared/units.ts';
+import { Kilograms, KilogramSquareMetres, KMH_PER_MPS, Metres, Millimetres, Newtons, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
@@ -74,15 +74,15 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     const points = record?.driveline.propshaft?.points;
     if (prop && points && points.length > 1) {
       const length = points.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1], p[2] - points[i]![2]), 0);
-      const tube = tubeTorsion(prop.tubeOuterMm, prop.tubeWallMm, length);
+      const tube = tubeTorsion(prop.tubeOuterMm, prop.tubeWallMm, Metres(length));
       propshaft = {
         stiffness: prop.couplingNmPerRad === null ? tube : seriesStiffness(tube, prop.couplingNmPerRad),
-        inertia: tubeInertia(prop.tubeOuterMm, prop.tubeWallMm, length) + 2 * PROPSHAFT_FITTINGS,
+        inertia: KilogramSquareMetres(tubeInertia(prop.tubeOuterMm, prop.tubeWallMm, Metres(length)) + 2 * PROPSHAFT_FITTINGS),
       };
     } else {
       const e = PROPSHAFT_ESTIMATE;
       const length = e.wheelbaseShare * v.wheelbaseM;
-      propshaft = { stiffness: tubeTorsion(e.outerMm, e.wallMm, length), inertia: tubeInertia(e.outerMm, e.wallMm, length) + 2 * PROPSHAFT_FITTINGS };
+      propshaft = { stiffness: tubeTorsion(Millimetres(e.outerMm), Millimetres(e.wallMm), Metres(length)), inertia: KilogramSquareMetres(tubeInertia(Millimetres(e.outerMm), Millimetres(e.wallMm), Metres(length)) + 2 * PROPSHAFT_FITTINGS) };
     }
   }
   const half = dyn?.halfshaft ?? HALFSHAFT_ESTIMATE;
@@ -92,8 +92,8 @@ export function designCarDrive(d: GearboxDesign, engineOf?: DesignEngine): CarDr
     efficiency: v.axleEfficiency,
     differential: designDifferential(d),
     propshaft,
-    halfshaftStiffness: shaftTorsion(half.diameterMm, half.lengthM),
-    wheelInertia: v.wheelInertia,
+    halfshaftStiffness: shaftTorsion(Millimetres(half.diameterMm), Metres(half.lengthM)),
+    wheelInertia: KilogramSquareMetres(v.wheelInertia),
     slots: driven,
   };
   // A dual-clutch box's two clutches are elements of the box itself: nothing slips in the launch.
@@ -151,8 +151,8 @@ export function designRun(d: GearboxDesign): DesignRun {
   let next = 0;
   let crank = -1;
   const options: RunOptions = {
-    sampleS: RUN_SAMPLE_S,
-    sleeveN: d.shiftForceN,
+    sampleS: Seconds(RUN_SAMPLE_S),
+    sleeveN: Newtons(d.shiftForceN),
     observe: (veh, phase, gear) => {
       if (veh.time + 1e-9 < next) return;
       next += RUN_SAMPLE_S;

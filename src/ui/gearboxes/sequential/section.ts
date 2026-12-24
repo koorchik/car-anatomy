@@ -29,7 +29,7 @@ import { t } from '../../../i18n/t.ts';
 import { SEQUENTIAL_PARTS } from '../../../scene/gearbox/sequential-parts.ts';
 import { SequentialModel, type SequentialFrame } from '../../../scene/gearbox/sequential-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { RPM_PER_RAD_S } from '../../../shared/units.ts';
+import { CrankRpm, KmPerH, RPM_PER_RAD_S } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -454,7 +454,7 @@ export class SequentialSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    drive.lock(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm));
+    drive.lock(CrankRpm(Math.max(this.engine.spec.idleRpm, this.rig.sim.rpm)));
     await drive.startWhenReady();
   }
 
@@ -515,7 +515,7 @@ export class SequentialSection implements Section {
         }
       }
       if (load.time >= this.nextSample) {
-        this.samples.push({ t: load.time, kmh: load.speed * 3.6, rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
+        this.samples.push({ t: load.time, kmh: KmPerH(load.speed * 3.6), rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
         this.sampleCount += 1;
         this.nextSample = load.time + SAMPLE_S;
         while (this.samples.length && this.samples[0]!.t < load.time - CHART_S) this.samples.shift();
@@ -552,7 +552,7 @@ export class SequentialSection implements Section {
     if (this.engineOn) {
       const drive = this.drive;
       drive.setPedal(c.cut ? 0 : sim.pedal);
-      drive.lock(Math.max(this.engine.spec.idleRpm, sim.rpm));
+      drive.lock(Math.max(this.engine.spec.idleRpm, sim.rpm) as CrankRpm);
     }
     const kmh = load.speed * 3.6;
     this.lever.set(c.busy ? `${c.name}→${c.spec.detents[c.target]!.name}` : c.name);

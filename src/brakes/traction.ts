@@ -51,6 +51,7 @@ import { askAtLeast, type BrakeController, type BrakeDemand, type BrakeSense, ty
 import type { BrakeSpec } from './spec.ts';
 import { PA_PER_BAR, type Ms, type Nm, type Pa, type S } from './units.ts';
 import { ColdBrakes } from './wheel-brakes.ts';
+import type { Metres } from '../shared/units.ts';
 
 /** The driven axles, plain data for either thread (brakeControlSpec of src/drivetrain/control/brakes.ts makes them). */
 export interface TractionSpec {
@@ -155,7 +156,7 @@ export class TractionControl implements BrakeController {
 
   constructor(car: UnitCar, { axles }: TractionSpec, brakes: BrakeSpec) {
     // By the unit's own radii: it takes its wheels' speeds from them.
-    this.axles = axles.map((axle) => ({ ...axle, radiusM: car.radius[axle.wheels[0]]! }));
+    this.axles = axles.map((axle) => ({ ...axle, radiusM: car.radius[axle.wheels[0]]! as Metres }));
     const driven = axles.flatMap((axle) => axle.wheels);
     this.rolling = Array.from({ length: WHEELS }, (_, w) => w).filter((w) => !driven.includes(w));
     this.peak = car.peakSlip;

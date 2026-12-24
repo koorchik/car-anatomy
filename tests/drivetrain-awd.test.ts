@@ -18,7 +18,7 @@ import { lockOfTbr } from '../src/drivetrain/final-drive.ts';
 import { finalRatio, speedRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { LOCKED, SLIP, type DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
-import { MetresPerS, RAD_S_PER_RPM, Radians } from '../src/shared/units.ts';
+import { MetresPerS, NewtonMetres, RAD_S_PER_RPM, Radians, RadPerS, Seconds } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { roadLoadN } from '../src/vehicle/road-load.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -55,7 +55,7 @@ function frontIceRun(
   const veh = heldEngine(ad, rpm);
   const ch = chassisOf(veh);
   ch.surfaceMu[FL] = ch.surfaceMu[FR] = SURFACE_MU.ice;
-  ch.gradeRad = Math.atan(grade);
+  ch.gradeRad = Radians(Math.atan(grade));
   const clutch = elementIndex(veh.solver.core, CLUTCH);
   while (veh.time < seconds) {
     veh.solver.command[clutch] = Math.min(1, veh.time / 1.5);
@@ -127,7 +127,7 @@ describe('18. four-wheel drive', () => {
       // The engine is held, so the case turns steadily: s_f·α_front + s_r·α_rear = 0, and the spinning front wheels
       // slow as the car gathers speed. Their inertia then counts with the factor (s_r/s_f)², the rear ones' with 1.
       const meq = ch.spec.roadLoad.massKg + ((2 * J) / (r * r)) * (1 + k * k);
-      const expected = (front * (1 + k) - roadLoadN(ch.spec.roadLoad, MetresPerS(ch.v), Radians(0))) / meq;
+      const expected = (front * (1 + k) - roadLoadN(ch.spec.roadLoad, ch.v, Radians(0))) / meq;
       worst = Math.max(worst, Math.abs(ch.ax / expected - 1));
       split = Math.max(split, Math.abs(shaftNm(veh.solver, REAR_SHAFT) / shaftNm(veh.solver, FRONT_SHAFT) / k - 1));
       samples++;
@@ -229,7 +229,7 @@ describe('18. four-wheel drive', () => {
   });
 
   it("the DCCD's clutch of 600 N·m set to a third, front axle on ice: it moves exactly 200 N·m from the front output to the rear", () => {
-    const ad = sti({ centre: { clutchNm: 600 } });
+    const ad = sti({ centre: { clutchNm: NewtonMetres(600) } });
     // Beyond 1 the level stays at the clutch's capacity.
     const over = awdVehicle(ad);
     setCentreClutch(over.solver, 5);
@@ -244,31 +244,31 @@ describe('18. four-wheel drive', () => {
   });
 
   it('the coupling\'s control: the capacity comes 63 % of the way to its target in lagS at any step, and grows with the slip to full', () => {
-    const veh = awdVehicle(sti({ centre: { device: { kind: 'coupling', maxNm: 800, lagS: 0.15, control: 'slip' }, frontShare: 1, lock: false } }));
+    const veh = awdVehicle(sti({ centre: { device: { kind: 'coupling', maxNm: NewtonMetres(800), lagS: Seconds(0.15), control: 'slip' }, frontShare: 1, lock: false } }));
     for (const h of [1 / 3000, 1 / 1000, 0.01]) {
-      const c = new CouplingControl(veh.solver, { maxNm: 800, lagS: 0.15, control: 'predictive' }, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
-      for (let t = 0; t < 0.15 - 1e-9; t += h) c.step(veh.solver, h, 1);
+      const c = new CouplingControl(veh.solver, { maxNm: NewtonMetres(800), lagS: Seconds(0.15), control: 'predictive' }, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
+      for (let t = 0; t < 0.15 - 1e-9; t += h) c.step(veh.solver, Seconds(h), 1);
       expect(c.capacity / 800, `h ${h}`).toBeCloseTo(1 - Math.exp(-1), 2);
     }
-    const slip = { maxNm: 800, control: 'slip' } as const;
-    expect(couplingTarget(slip, COUPLING_FULL_SLIP / 2, 1)).toBeCloseTo(400, 9);
-    expect(couplingTarget(slip, -3 * COUPLING_FULL_SLIP, 0)).toBe(800);
+    const slip = { maxNm: NewtonMetres(800), control: 'slip' } as const;
+    expect(couplingTarget(slip, RadPerS(COUPLING_FULL_SLIP / 2), 1)).toBeCloseTo(400, 9);
+    expect(couplingTarget(slip, RadPerS(-3 * COUPLING_FULL_SLIP), 0)).toBe(800);
   });
 
   it('a Haldex-type coupling, front axle on ice, the car held: the front spins first, the rear joins with the lag, carrying what the coupling holds', () => {
     const lagS = 0.15;
-    const ad = sti({ centre: { device: { kind: 'coupling', maxNm: 800, lagS, control: 'slip' }, frontShare: 1, lock: false } });
+    const ad = sti({ centre: { device: { kind: 'coupling', maxNm: NewtonMetres(800), lagS: Seconds(lagS), control: 'slip' }, frontShare: 1, lock: false } });
     let control: CouplingControl | null = null;
     let tSpin = -1;
     let t0 = -1;
     let capAt0 = 0;
     const rearAt: Array<[number, number, number]> = [];
     frontIceRun(ad, 0, 2, (veh) => {
-      control ??= new CouplingControl(veh.solver, { maxNm: 800, lagS, control: 'slip' }, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
+      control ??= new CouplingControl(veh.solver, { maxNm: NewtonMetres(800), lagS: Seconds(lagS), control: 'slip' }, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
       // The clutch closed at once: the held engine keeps the front spinning whatever the coupling takes.
       veh.solver.command[elementIndex(veh.solver.core, CLUTCH)] = 1;
       const before = control.capacity;
-      control.step(veh.solver, H);
+      control.step(veh.solver, Seconds(H));
       const s = veh.solver;
       const slipNow = s.memberSpeed(memberIndex(s.core, CENTRE_FRONT)) - s.memberSpeed(memberIndex(s.core, CENTRE_REAR));
       if (tSpin < 0 && slipNow >= 0.1 * COUPLING_FULL_SLIP) tSpin = veh.time;
@@ -292,12 +292,12 @@ describe('18. four-wheel drive', () => {
   });
 
   it('lets go of a car that is being parked and of no other', () => {
-    const car = { maxNm: 1000, control: 'predictive' } as const;
+    const car = { maxNm: NewtonMetres(1000), control: 'predictive' } as const;
     const asks = (speed: number, throttle: number, steerDeg: number, spin = 0): number => {
-      const lead = steerLead((steerDeg * Math.PI) / 180);
+      const lead = steerLead(Radians((steerDeg * Math.PI) / 180));
       const rear = (4 * speed) / 0.33;
       // The rolling front axle runs ahead by the turn's own lead, a spinning one by `spin` rad/s besides.
-      return couplingTarget(car, couplingSlip(lead * rear + spin, rear, lead), throttle, parkingShare(speed, throttle, lead));
+      return couplingTarget(car, couplingSlip(RadPerS(lead * rear + spin), RadPerS(rear), lead), throttle, parkingShare(MetresPerS(speed), throttle, lead));
     };
     // At 8 km/h with the wheels at 23° and a light pedal: well under what the pedal alone would ask for.
     expect(asks(2.2, 0.2, 23)).toBeLessThan(0.35 * asks(2.2, 0.2, 0));
@@ -310,7 +310,7 @@ describe('18. four-wheel drive', () => {
   });
 
   it('builds only what makes sense', () => {
-    expect(() => sti({ centre: { device: { kind: 'coupling', maxNm: 800, lagS: 0.1, control: 'slip' } } })).toThrow(/frontShare 1/);
+    expect(() => sti({ centre: { device: { kind: 'coupling', maxNm: NewtonMetres(800), lagS: Seconds(0.1), control: 'slip' } } })).toThrow(/frontShare 1/);
     expect(() => sti({ centre: { frontShare: 1 } })).toThrow(/front share/);
     expect(() => sti({ centre: { device: { kind: 'torsen', tbr: 0.5 } } })).toThrow(/below 1/);
     expect(() => sti({ centre: { device: { kind: 'plate' } } })).toThrow(/locking values/);
@@ -321,6 +321,6 @@ describe('18. four-wheel drive', () => {
     const records = { car: CARS['subaru-wrx-sti-va'], awd: awdCarById('subaru-wrx-sti-va')!, gearbox: gearboxById('subaru-ty856')!, map: sti().map };
     const odd = { ...records, awd: { ...records.awd, rear: { ...records.awd.rear, finalDrive: { ...records.awd.rear.finalDrive, ratio: 4.1 } } } };
     expect(() => awdDriveOf(odd)).toThrow(/differ/);
-    expect(() => awdDriveOf(odd, { centre: { device: { kind: 'coupling', maxNm: 800, lagS: 0.1, control: 'slip' }, frontShare: 1, lock: false } })).not.toThrow();
+    expect(() => awdDriveOf(odd, { centre: { device: { kind: 'coupling', maxNm: NewtonMetres(800), lagS: Seconds(0.1), control: 'slip' }, frontShare: 1, lock: false } })).not.toThrow();
   });
 });

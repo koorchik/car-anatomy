@@ -8,6 +8,7 @@ import { LoadedCrank, type CrankReadings } from '../engine/loaded-crank.ts';
 import { createLoad } from '../engine/loads.ts';
 import type { EngineSnapshot } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
+import { type CrankRpm, Hertz, type Seconds } from '../shared/units.ts';
 import { applyRung, LoadLadder, type LadderRung } from './load-ladder.ts';
 import { ProcessMeter, scopeClock, type LoadMethod } from './process-meter.ts';
 
@@ -82,7 +83,7 @@ class EngineProcessor extends AudioWorkletProcessor {
   private seq = 0;
   private taken = 0;
   private readonly clock = scopeClock();
-  private readonly meter = new ProcessMeter(this.clock, sampleRate);
+  private readonly meter = new ProcessMeter(this.clock, Hertz(sampleRate));
   private burden = 0;
   private readonly ladder = new LoadLadder();
   /** The meter's windows the ladder has seen. */
@@ -99,7 +100,7 @@ class EngineProcessor extends AudioWorkletProcessor {
       case 'config':
         if (this.synth) this.synth.setConfig(cmd.config);
         else {
-          this.synth = new EngineSynth(cmd.config, sampleRate);
+          this.synth = new EngineSynth(cmd.config, sampleRate as Hertz);
           this.couple(true);
         }
         if (cmd.running) this.synth.sim.startImmediately();
@@ -118,7 +119,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         break;
       case 'lock':
         if (!this.synth) break;
-        this.synth.sim.lockedRpm = cmd.rpm;
+        this.synth.sim.lockedRpm = cmd.rpm as CrankRpm | null;
         if (cmd.running) this.synth.sim.startImmediately();
         break;
       case 'listen':
@@ -181,7 +182,7 @@ class EngineProcessor extends AudioWorkletProcessor {
       this.windowsSeen = meter.windows;
       ladder.push(meter.share);
     }
-    applyRung(synth, ladder.rung, synth.sim.crank?.load.maxStepS?.() ?? Infinity, sampleRate);
+    applyRung(synth, ladder.rung, (synth.sim.crank?.load.maxStepS?.() ?? Infinity) as Seconds, sampleRate as Hertz);
     synth.process(left, right);
     if (this.burden > 0) {
       const until = this.clock.now() + (this.burden * left.length * 1000) / sampleRate;

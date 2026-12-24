@@ -1,5 +1,7 @@
 // Small sample-rate DSP blocks. Allocation happens only in constructors, never per sample.
 
+import type { Hertz, Metres, MetresPerS, Seconds } from '../shared/units.ts';
+
 /** Fractional delay line, linear interpolation. @source sound/delay-line */
 export class Delay {
   private readonly buf: Float32Array;
@@ -34,7 +36,7 @@ export class OnePoleLP {
   private y = 0;
   private a = 1;
 
-  setCutoff(hz: number, fs: number): void {
+  setCutoff(hz: Hertz, fs: Hertz): void {
     this.a = 1 - Math.exp((-2 * Math.PI * hz) / fs);
   }
 
@@ -48,7 +50,7 @@ export class OnePoleLP {
 export class OnePoleHP {
   private lp = new OnePoleLP();
 
-  setCutoff(hz: number, fs: number): void {
+  setCutoff(hz: Hertz, fs: Hertz): void {
     this.lp.setCutoff(hz, fs);
   }
 
@@ -75,7 +77,7 @@ export class Biquad {
     this.a2 = a2 / a0;
   }
 
-  lowpass(hz: number, q: number, fs: number): this {
+  lowpass(hz: Hertz, q: number, fs: Hertz): this {
     const w = (2 * Math.PI * Math.min(hz, fs * 0.45)) / fs;
     const c = Math.cos(w);
     const alpha = Math.sin(w) / (2 * q);
@@ -83,7 +85,7 @@ export class Biquad {
     return this;
   }
 
-  highpass(hz: number, q: number, fs: number): this {
+  highpass(hz: Hertz, q: number, fs: Hertz): this {
     const w = (2 * Math.PI * Math.min(hz, fs * 0.45)) / fs;
     const c = Math.cos(w);
     const alpha = Math.sin(w) / (2 * q);
@@ -92,7 +94,7 @@ export class Biquad {
   }
 
   /** Band-pass with 0 dB peak gain. */
-  bandpass(hz: number, q: number, fs: number): this {
+  bandpass(hz: Hertz, q: number, fs: Hertz): this {
     const w = (2 * Math.PI * Math.min(hz, fs * 0.45)) / fs;
     const c = Math.cos(w);
     const alpha = Math.sin(w) / (2 * q);
@@ -100,7 +102,7 @@ export class Biquad {
     return this;
   }
 
-  peaking(hz: number, q: number, gainDb: number, fs: number): this {
+  peaking(hz: Hertz, q: number, gainDb: number, fs: Hertz): this {
     const a = Math.pow(10, gainDb / 40);
     const w = (2 * Math.PI * Math.min(hz, fs * 0.45)) / fs;
     const c = Math.cos(w);
@@ -130,13 +132,13 @@ export class Pipe {
   private readonly rLow: number;
   private readonly low = new OnePoleLP();
 
-  constructor(lengthM: number, soundSpeed: number, r: number, dampHz: number, fs: number, rLow = 0, lowHz = 0) {
+  constructor(lengthM: Metres, soundSpeed: MetresPerS, r: number, dampHz: Hertz, fs: Hertz, rLow = 0, lowHz = 0) {
     this.delay = (lengthM / soundSpeed) * fs;
     this.line = new Delay(Math.ceil(this.delay * 2) + 4);
     this.r = r;
     this.rLow = rLow;
     this.damp.setCutoff(dampHz, fs);
-    if (rLow !== 0) this.low.setCutoff(lowHz, fs);
+    if (rLow !== 0) this.low.setCutoff(lowHz as Hertz, fs);
   }
 
   process(x: number): number {
@@ -154,7 +156,7 @@ export class AllPass {
   private readonly g: number;
   private i = 0;
 
-  constructor(delayS: number, g: number, fs: number) {
+  constructor(delayS: Seconds, g: number, fs: Hertz) {
     this.buf = new Float32Array(Math.max(1, Math.round(delayS * fs)));
     this.g = g;
   }

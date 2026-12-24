@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { chainPose, type ShaftChain } from '../../drivetrain/propshaft-chain.ts';
+import type { Radians } from '../../shared/units.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import { lathe } from '../gearbox/scene-base.ts';
 import { crossGeometry, flangeArms, flexDiscBolts, flexDiscGeometry, yokeGeometry } from '../gearbox/shaft-parts.ts';
@@ -136,7 +137,7 @@ export class ShaftUnit {
 
   /** Turns the chain with its first shaft at `theta` about the direction it runs in, rad. */
   turn(theta: number): void {
-    const pose = chainPose(this.chain, wrap(theta));
+    const pose = chainPose(this.chain, wrap(theta) as Radians);
     this.spins.forEach((s, k) => (s.rotation.z = pose.angles[k]!));
     this.crosses.forEach((cross, k) => {
       const [p, q] = pose.crosses[k]!;

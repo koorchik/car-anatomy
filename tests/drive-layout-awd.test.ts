@@ -29,6 +29,7 @@ import { LAYOUT_ROWS } from '../src/ui/drivetrains/pages.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
+import { Metres, NewtonMetres, Seconds } from '../src/shared/units.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -41,14 +42,14 @@ const LEVELS = centreLevelsOf('subaru-wrx-sti-va')!;
 const carOf = (id: Page): string => layoutPage(id)!.car;
 const flowOf = (id: Page): TwoAxleFlow => {
   const records = drivelineRecords(carOf(id) as BodyCarId);
-  return new TwoAxleFlow(records, { cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id) });
+  return new TwoAxleFlow(records, { cgHeightM: Metres(cgHeightOf(records.car).m), levels: centreLevelsOf(records.car.id) });
 };
 /** The rig of the page with a change made, going. */
 const going = (id: Page, change: DrivelineChange, seconds = 0): TwoAxleFlow => {
   const rig = flowOf(id);
   rig.apply(editDriveline(rig.setup, change, rig.stock));
   rig.go(true);
-  if (seconds > 0) rig.advance(seconds);
+  if (seconds > 0) rig.advance(Seconds(seconds));
   return rig;
 };
 const total = (a: ArrayLike<number>): number => Array.from(a).reduce((s, v) => s + v, 0);
@@ -61,7 +62,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     'part-time': { grounds: ['ice', 'dry', 'ice', 'dry'], input: 0.4, four: { centre: 'locked', rearDevice: 'plate' } },
     'full-time': { grounds: ['ice', 'ice', 'ice', 'dry'], input: 0.7, four: { centre: 'torsen' } },
     'centre-lsd': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.3, four: { level: 1, frontDevice: 'plate', rearDevice: 'open' } },
-    'hang-on': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', couplingNm: 50 } },
+    'hang-on': { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', couplingNm: NewtonMetres(50) } },
     'hang-on-rear': { grounds: ['dry', 'air', 'ice', 'dry'], input: 0.7, four: { centre: 'viscous', rearDevice: 'plate' } },
     vectoring: { grounds: ['ice', 'dry', 'air', 'dry'], input: 0.7, four: { frontDevice: 'plate', lead: 0.08 } },
   };
@@ -73,7 +74,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     const { solver, bus } = veh;
     const { ids } = solver.core.elements;
     const axles = [rig.rig.ad.front, rig.rig.ad.rear];
-    const held = (): number => solver.kineticEnergy() + [0, 1, 2, 3].reduce((s, i) => s + twistEnergyJ(bus.driveNm[i]! / (axles[i >> 1]!.hubRatio ?? 1), axles[i >> 1]!.halfshaftStiffness), 0);
+    const held = (): number => solver.kineticEnergy() + [0, 1, 2, 3].reduce((s, i) => s + twistEnergyJ(NewtonMetres(bus.driveNm[i]! / (axles[i >> 1]!.hubRatio ?? 1)), axles[i >> 1]!.halfshaftStiffness), 0);
     let [clutch, device, centre, gears, before] = [0, 0, 0, 0, held()];
     const count = (sign: number): void => {
       ids.forEach((name, e) => {
@@ -90,7 +91,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     const window = 0.1;
     const shown = { engine: 0, clutch: 0, centre: 0, device: 0, gears: 0, hubs: 0, stored: 0, spin: 0, tyres: 0, push: 0, brakes: 0, axles: 0, finals: 0 };
     for (let n = 0; n < 8; n++) {
-      rig.advance(window);
+      rig.advance(Seconds(window));
       const f = rig.flow;
       shown.engine += f.engineW * window;
       shown.clutch += f.clutchW * window;
@@ -141,7 +142,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     const overlay = newOverlayFrame(car);
     const pose = newDrivelineFrame();
     rig.go(true);
-    rig.advance(0.8);
+    rig.advance(Seconds(0.8));
     rig.overlay(overlay);
     rig.frame(pose);
     // The halfshafts first, then the shafts the picture has: a shaft more or less would leave a label without its torque.
@@ -187,7 +188,7 @@ describe('the rig of these pages', () => {
         rig.setGround(0, 'ice');
         rig.setGrade(0.05);
         rig.go(true);
-        rig.advance(4);
+        rig.advance(Seconds(4));
       }
       expect(b.readings(), id).toEqual(a.readings());
     }
@@ -223,7 +224,7 @@ describe('the rig of these pages', () => {
 
   it('lets a faster shaft drive a slower one and never the other way', () => {
     // The GR Yaris on ice in front: the coupling takes torque back; the STI's clutch and the Torsen do the same.
-    for (const [id, four] of [['hang-on', { couplingNm: 300 }], ['centre-lsd', { level: 2 }], ['full-time', { centre: 'torsen' }]] as const) {
+    for (const [id, four] of [['hang-on', { couplingNm: NewtonMetres(300) }], ['centre-lsd', { level: 2 }], ['full-time', { centre: 'torsen' }]] as const) {
       const r = going(id, { grounds: FRONT_ON_ICE, input: 1, four }, 1).readings() as FourFlowReadings;
       expect(r.frontOmega, id).toBeGreaterThan(r.rearOmega + 1);
       expect(r.centreNm, id).toBeGreaterThan(40);
@@ -237,11 +238,11 @@ describe('the rig of these pages', () => {
       const rig = flowOf(id);
       rig.apply(editDriveline(rig.setup, { input: 1, grade: 0.3, ...change }, rig.stock));
       // Standing on the hill first, as on the page: its weight settles into the tyres.
-      rig.advance(0.5);
+      rig.advance(Seconds(0.5));
       rig.go(true);
       let [least, heldS] = [0, 0];
       for (let n = 0; n < 400; n++) {
-        rig.advance(0.01);
+        rig.advance(Seconds(0.01));
         const r = rig.readings();
         least = Math.min(least, r.v);
         if (r.held) heldS += 0.01;
@@ -266,7 +267,7 @@ describe('the rig of these pages', () => {
     const high = rig.readings().v;
     rig.apply(editDriveline(rig.setup, { four: { range: 'low' } }, rig.stock));
     expect(rig.readings().v).toBeLessThan(0.05);
-    rig.advance(5);
+    rig.advance(Seconds(5));
     const { transfer } = rig.rig.ad.awd;
     // Both roll at the engine's 2000 rpm in first by then.
     expect(high / rig.readings().v).toBeCloseTo(transfer!.low / transfer!.high, 1);
@@ -378,7 +379,7 @@ describe('the setup of the four-wheel drives', () => {
 
   it('keeps the lead of the hung axle when another coupling goes in: it is in the final drive, not in the coupling', () => {
     const stock = stockOf('hang-on-rear');
-    const tuned = editDriveline(stock, { four: { overspeed: 0.03, couplingNm: 200 } }, stock);
+    const tuned = editDriveline(stock, { four: { overspeed: 0.03, couplingNm: NewtonMetres(200) } }, stock);
     const viscous = editDriveline(tuned, { four: { centre: 'viscous' } }, stock);
     expect(viscous.four).toMatchObject({ overspeed: 0.03, couplingNm: stock.four!.couplingNm });
     const flow = flowOf('hang-on-rear');
@@ -429,7 +430,7 @@ describe.each(PAGES)('no control is dead on the page %s', (id) => {
   it.each<[string, DrivelineChange, DrivelineChange]>([
     ['input', { grounds: FRONT_ON_ICE }, { input: 0.2 }],
     ['grade', { grounds: FRONT_ON_ICE }, { grade: 0.2 }],
-    ['cgHeightM', { input: 1 }, { cgHeightM: 0.9 }],
+    ['cgHeightM', { input: 1 }, { cgHeightM: Metres(0.9) }],
     ['frontShare', { input: 1 }, { frontShare: 0.7 }],
     ['edl', { grounds: DIAGONAL }, { four: { edl: true } }],
     ...(four.car.partTime
@@ -499,7 +500,7 @@ describe('the articles of the four-wheel drives', () => {
       const rig = going('centre-lsd', { grounds: [ground, ground, ground, ground], input: 1 });
       let least = 1;
       for (let n = 0; n < 24; n++) {
-        rig.advance(0.05);
+        rig.advance(Seconds(0.05));
         const r = rig.readings();
         least = Math.min(least, r.frontN / (r.frontN + r.rearN));
       }

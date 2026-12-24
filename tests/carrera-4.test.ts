@@ -19,7 +19,7 @@ import { SLIP } from '../src/drivetrain/solver.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
 import { siteZeroTo100 } from '../src/data/site-time.ts';
-import { KW_PER_HP, RAD_S_PER_RPM } from '../src/shared/units.ts';
+import { KW_PER_HP, NewtonMetres, RAD_S_PER_RPM, Seconds } from '../src/shared/units.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
 import { linksIn } from './source-links-in.ts';
@@ -106,7 +106,7 @@ describe('the clutch to the front axle', () => {
     const crank = memberIndex(s.core, CRANK);
     const device = drive.centre.device;
     if (device.kind !== 'coupling') throw new Error('a coupling');
-    const control = new CouplingControl(s, capacity === undefined ? device : { ...device, maxNm: capacity }, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
+    const control = new CouplingControl(s, capacity === undefined ? device : { ...device, maxNm: NewtonMetres(capacity) }, { element: COUPLING, front: CENTRE_FRONT, rear: CENTRE_REAR });
     s.drive[crank] = 1500 * RAD_S_PER_RPM;
     s.core.coords.forEach((id, k) => {
       if (id === CRANK || id === DISC) s.phiDot[k] = 1500 * RAD_S_PER_RPM;
@@ -121,7 +121,7 @@ describe('the clutch to the front axle', () => {
         s.drive[crank] = Number.NaN;
         s.memberTorque[crank] = 150;
       }
-      control.step(s, h, throttle);
+      control.step(s, Seconds(h), throttle);
       veh.step(h);
       if (veh.time > 3.5) {
         mean.front += shaft(veh, FRONT_SHAFT);
@@ -151,7 +151,7 @@ describe('the clutch to the front axle', () => {
 
 describe('the run', () => {
   const PUBLISHED = car.published.zeroTo100S!;
-  const run = awdDynamicRun(drive, { sampleS: 0.01 });
+  const run = awdDynamicRun(drive, { sampleS: Seconds(0.01) });
 
   it("is the site's figure for this car", () => {
     expect(siteZeroTo100(ID)).toBeCloseTo(run.zeroTo100S!, 6);
@@ -177,7 +177,7 @@ describe('the run', () => {
   it('gains from the driven front axle: with the clutch open the same car is slower off the line', () => {
     const device = drive.centre.device;
     if (device.kind !== 'coupling') throw new Error('a coupling');
-    const rear = awdDynamicRun({ ...drive, centre: { ...drive.centre, device: { ...device, maxNm: 1 } } });
+    const rear = awdDynamicRun({ ...drive, centre: { ...drive.centre, device: { ...device, maxNm: NewtonMetres(1) } } });
     expect(rear.zeroTo100S! - run.zeroTo100S!).toBeGreaterThan(0.3);
   }, 60_000);
 

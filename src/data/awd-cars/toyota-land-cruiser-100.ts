@@ -15,11 +15,11 @@
 // independent front suspension and 34 mm rear axle shafts of the solid axle; a 16″ wheel with its 275/70 tyre, hub and
 // disc 2.2 kg·m². The rear axle's shafts reach from the differential's side gears 0.15 m off the centre line.
 
-import type { AwdCar } from '../../drivetrain/awd-car.ts';
+import { defineAwdCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/awd-cars.ts';
 
-export const TOYOTA_LAND_CRUISER_100: AwdCar = {
+export const TOYOTA_LAND_CRUISER_100 = defineAwdCar({
   car: 'toyota-land-cruiser-100',
   gearbox: 'toyota-h151f',
   transfer: { high: 1.0, low: 2.488 },
@@ -49,4 +49,4 @@ export const TOYOTA_LAND_CRUISER_100: AwdCar = {
     },
   },
   ...statedOf(STATED, 'toyota-land-cruiser-100'),
-};
+});

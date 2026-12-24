@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { meshPhase } from '../../drivetrain/gear-geometry.ts';
+import type { Degrees, Radians } from '../../shared/units.ts';
 import { CASE_R } from '../gearbox/diff-gears.ts';
 import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
 import { lathe, ring } from '../gearbox/scene-base.ts';
@@ -84,12 +85,12 @@ export class MotorUnit {
     const { teeth: [z1, z2], module, helix, pressureAngle, faceMm, rightMm } = plan.first;
     const common = { module, pressureAngle, shift: 0, faceWidth: faceMm };
     // The two gears of the countershaft are cut to one hand, so that the thrusts of their teeth take from each other.
-    const wheel = kit.mesh(kit.keep(acquireGearGeometry({ ...common, teeth: z2, helix: -helix, boreRadius: 0 }, kit.quality)), kit.gearSteel, 'motor-gears');
+    const wheel = kit.mesh(kit.keep(acquireGearGeometry({ ...common, teeth: z2, helix: (-helix) as Degrees, boreRadius: 0 }, kit.quality)), kit.gearSteel, 'motor-gears');
     wheel.position.z = (rightMm - plan.second.rightMm) * MM;
     counter.add(wheel);
-    const pinion = kit.mesh(kit.keep(acquireGearGeometry({ ...common, teeth: z1, helix, boreRadius: 0 }, kit.quality)), kit.gearSteel, 'motor-gears');
+    const pinion = kit.mesh(kit.keep(acquireGearGeometry({ ...common, teeth: z1, helix: helix, boreRadius: 0 }, kit.quality)), kit.gearSteel, 'motor-gears');
     pinion.position.z = rightMm * MM;
-    pinion.rotation.z = -meshPhase(0, z2, z1, Math.atan2(plan.rotor[0] - plan.counter[0], plan.rotor[1] - plan.counter[1]));
+    pinion.rotation.z = -meshPhase(0 as Radians, z2, z1, Math.atan2(plan.rotor[0] - plan.counter[0], plan.rotor[1] - plan.counter[1]) as Radians);
     this.rotorSpin.add(pinion);
   }
 

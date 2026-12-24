@@ -30,6 +30,7 @@ import { num } from '../src/ui/drivetrains/words.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../src/vehicle/car.ts';
 import { LOW_SPEED_MS, tyreFor } from '../src/vehicle/tyre.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { MetresPerS, NewtonMetresPerRad, Newtons, Seconds, Watts } from '../src/shared/units.ts';
 
 const LC = 'toyota-land-cruiser-100';
 const STI = 'subaru-wrx-sti-va';
@@ -43,7 +44,7 @@ const request = (id: BodyCarId, step: RampStep): K2Request => ({ car: id, lane: 
 const SHAFTS = ['front-left', 'front-right', 'rear-left', 'rear-right', 'front-prop', 'rear-prop'];
 const poseOf = (id: BodyCarId, record: K2Record): RampPose =>
   new RampPose(
-    { car: carById(id)!, driveline: drivelineById(id)!, tyre: tyreFor(carById(id)!).set, surfaceMu: 1, ground: 'dry', shafts: SHAFTS, clutches: FOUR_CLUTCHES, stiffness: { half: 1e4, prop: 1e4 }, fullW: 5e4, frontShare: 0.5 },
+    { car: carById(id)!, driveline: drivelineById(id)!, tyre: tyreFor(carById(id)!).set, surfaceMu: 1, ground: 'dry', shafts: SHAFTS, clutches: FOUR_CLUTCHES, stiffness: { half: NewtonMetresPerRad(1e4), prop: NewtonMetresPerRad(1e4) }, fullW: Watts(5e4), frontShare: 0.5 },
     record,
   );
 const planOf = (id: BodyCarId): CarPlan => {
@@ -90,21 +91,21 @@ describe('the words of the steps', () => {
     const pose = run(STI, 'open');
     const seen: string[] = [];
     for (let t = 0; t <= pose.endS; t += 0.05) {
-      pose.read(t);
+      pose.read(Seconds(t));
       const state = rampState(pose.moment, rim(pose), RAMP_FOOT_M);
       if (state !== seen.at(-1)) seen.push(state);
     }
     expect(seen.slice(0, 3)).toEqual(['level', 'climbs', 'spins']);
     expect(seen.at(-1)).toBe('stands');
     const { moment: m, rest } = pose;
-    const push = pose.push({ slopeN: 0, pullN: 0 });
+    const push = pose.push({ slopeN: Newtons(0), pullN: Newtons(0) });
     const line = rampResult(m, push, rim(pose), RAMP_FOOT_M, rest.fz[RL]!);
     expect(line).toContain(`${num(push.slopeN / 1000, 1)} кН, привід дає ${num(push.pullN / 1000, 1)} кН`);
     expect(line).toContain('авто стоїть');
     // Weaker than the ramp all the time the car stands, and never the swing of the shafts as the wheel lets go.
     expect(push.pullN).toBeLessThan(push.slopeN);
     for (let t = 0; t <= pose.endS; t += 0.05) {
-      pose.read(t);
+      pose.read(Seconds(t));
       expect(pose.push(push).pullN, t.toFixed(2)).toBeLessThan(4000);
     }
   });
@@ -114,7 +115,7 @@ describe('the words of the steps', () => {
       const pose = run(id, 'lock');
       const states = new Set<string>();
       for (let t = 0; t <= pose.endS; t += 1 / 60) {
-        pose.read(t);
+        pose.read(Seconds(t));
         states.add(rampState(pose.moment, rim(pose), RAMP_FOOT_M, rim(pose, FR)));
       }
       expect(states.has('spins'), id).toBe(false);
@@ -123,8 +124,8 @@ describe('the words of the steps', () => {
       expect(states.has('scrabbles'), id).toBe(false);
     }
     const { moment: m } = run(LC, 'lock');
-    expect(rampState({ ...m, v: 0.2 }, 2, RAMP_FOOT_M, 2)).toBe('scrabbles');
-    expect(rampResult({ ...m, v: 0.2 }, { slopeN: 0, pullN: 0 }, 2, RAMP_FOOT_M, 1, 2)).toContain('разом із заднім лівим');
+    expect(rampState({ ...m, v: MetresPerS(0.2) }, 2, RAMP_FOOT_M, 2)).toBe('scrabbles');
+    expect(rampResult({ ...m, v: MetresPerS(0.2) }, { slopeN: Newtons(0), pullN: Newtons(0) }, 2, RAMP_FOOT_M, 1, 2)).toContain('разом із заднім лівим');
   });
 
   it('end with the car standing on the first two and going on the last two', () => {
@@ -138,14 +139,14 @@ describe('the words of the steps', () => {
     expect(outcome('lock')).toContain('Їде далі');
     const pose = run(STI, 'lock');
     pose.read(pose.endS);
-    expect(rampResult(pose.moment, pose.push({ slopeN: 0, pullN: 0 }), rim(pose), RAMP_FOOT_M, 1)).toContain('авто їде далі');
+    expect(rampResult(pose.moment, pose.push({ slopeN: Newtons(0), pullN: Newtons(0) }), rim(pose), RAMP_FOOT_M, 1)).toContain('авто їде далі');
   });
 });
 
 describe('the pose of the car on the ramp', () => {
   it('stands level at the start and leans away from the ramp', () => {
     const pose = run(STI, 'lock');
-    pose.read(0);
+    pose.read(Seconds(0));
     expect(pose.body()).toEqual({ heaveM: 0, roll: 0, pitch: 0 });
     pose.read(pose.endS);
     // The left side and the nose are up.
@@ -160,7 +161,7 @@ describe('the pose of the car on the ramp', () => {
     const omega = pose.moment.omega[RL]!;
     expect(omega).toBeGreaterThan(10);
     pose.frame(a);
-    pose.read(pose.endS + 2);
+    pose.read(Seconds(pose.endS + 2));
     pose.frame(b);
     expect(b.angles.wheels[RL]! - a.angles.wheels[RL]!).toBeCloseTo(2 * omega, 6);
     expect(b.angles.engine).toBeGreaterThan(a.angles.engine!);
@@ -179,7 +180,7 @@ describe('the pose of the car on the ramp', () => {
       const frame = newDrivelineFrame();
       const holder = new THREE.Group();
       for (const t of [0, 0.5 * pose.endS, pose.endS]) {
-        const m = pose.read(t);
+        const m = pose.read(Seconds(t));
         pose.frame(frame);
         const { heaveM, roll, pitch } = pose.body();
         leanBody(holder, at(cg), heaveM, pitch, roll);

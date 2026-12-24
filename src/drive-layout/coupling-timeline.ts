@@ -15,6 +15,7 @@ import type { AwdDrive } from '../drivetrain/awd.ts';
 import type { AxleName, DrivelineRecords } from '../drivetrain/driveline.ts';
 import type { CentreLevels } from '../drivetrain/control/centre-level.ts';
 import { mapValue } from '../engine/torque-map.ts';
+import { type Metres, MetresPerS, NewtonMetres, Seconds } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { WHEELS } from '../vehicle/wheel-bus.ts';
 import { TwoAxleFlow, type FourFlowReadings } from './awd-flow.ts';
@@ -28,10 +29,10 @@ export interface TimelineScript {
   readonly input: number;
   readonly grade: number;
   /** How long the car has been pulling away when the run begins, s. */
-  readonly runInS: number;
+  readonly runInS: Seconds;
   /** When it happens and when the run ends, s from its beginning. */
-  readonly atS: number;
-  readonly endS: number;
+  readonly atS: Seconds;
+  readonly endS: Seconds;
   readonly from: FourGrounds;
   readonly to: FourGrounds;
   /** The brakes go on then, as a deceleration they are set for, in g, and the front axle's share of it. */
@@ -47,15 +48,15 @@ const FRONT_AXLE: FourGrounds = ['ice', 'ice', 'dry', 'dry'];
 /** The steps of a page by the axle its coupling hangs. @source drivetrains/timeline-scenes */
 export const TIMELINE_STEPS: Readonly<Record<AxleName, readonly TimelineScript[]>> = {
   rear: [
-    { step: 'launch', input: 0.6, grade: 0, runInS: 0, atS: 0.6, endS: 1.5, from: DRY, to: FRONT_LEFT },
+    { step: 'launch', input: 0.6, grade: 0, runInS: Seconds(0), atS: Seconds(0.6), endS: Seconds(1.5), from: DRY, to: FRONT_LEFT },
     // Over before the car has caught up with the engine's held speed: from there on the plates have nothing left to slip under.
-    { step: 'modes', input: 1, grade: 0, runInS: 0, atS: 0.8, endS: 1.1, from: DRY, to: FRONT_AXLE },
-    { step: 'brake', input: 0.6, grade: 0, runInS: 1, atS: 0.3, endS: 1.4, from: DRY, to: SNOW, brake: { g: 0.3, front: 0.8 } },
+    { step: 'modes', input: 1, grade: 0, runInS: Seconds(0), atS: Seconds(0.8), endS: Seconds(1.1), from: DRY, to: FRONT_AXLE },
+    { step: 'brake', input: 0.6, grade: 0, runInS: Seconds(1), atS: Seconds(0.3), endS: Seconds(1.4), from: DRY, to: SNOW, brake: { g: 0.3, front: 0.8 } },
   ],
   front: [
-    { step: 'launch', input: 0.4, grade: 0, runInS: 0, atS: 0.6, endS: 1.6, from: DRY, to: REAR_LEFT },
-    { step: 'viscous', input: 0.4, grade: 0.12, runInS: 0, atS: 0.6, endS: 3, from: DRY, to: REAR_LEFT },
-    { step: 'brake', input: 0.4, grade: 0, runInS: 1, atS: 0.3, endS: 1.3, from: DRY, to: SNOW, brake: { g: 0.3, front: 0.8 } },
+    { step: 'launch', input: 0.4, grade: 0, runInS: Seconds(0), atS: Seconds(0.6), endS: Seconds(1.6), from: DRY, to: REAR_LEFT },
+    { step: 'viscous', input: 0.4, grade: 0.12, runInS: Seconds(0), atS: Seconds(0.6), endS: Seconds(3), from: DRY, to: REAR_LEFT },
+    { step: 'brake', input: 0.4, grade: 0, runInS: Seconds(1), atS: Seconds(0.3), endS: Seconds(1.3), from: DRY, to: SNOW, brake: { g: 0.3, front: 0.8 } },
   ],
 };
 
@@ -68,22 +69,22 @@ export const GR_FOUR_MODES = [
 export type GrFourMode = (typeof GR_FOUR_MODES)[number]['id'];
 
 /** The coupling's cap that a mode comes to: its share of first gear's full torque at the engine's held speed, to the nearest 10 N·m. */
-export function modeCapNm(ad: AwdDrive, rear: number): number {
+export function modeCapNm(ad: AwdDrive, rear: number): NewtonMetres {
   const nm = mapValue(ad.map, ad.map.wotNm, AWD_RIG_RPM) * Math.abs(ad.gears[0]!.ratio);
-  return Math.round((rear * nm) / 10) * 10;
+  return NewtonMetres(Math.round((rear * nm) / 10) * 10);
 }
 
 /** The car of a run: its records with what they do not hold, and the visitor's setup of it. */
 export interface TimelineCar {
   readonly records: DrivelineRecords;
-  readonly cgHeightM: number;
+  readonly cgHeightM: Metres;
   readonly levels: CentreLevels | null;
   readonly setup: DrivelineSetup;
 }
 
 /** Steps between two samples of the record, and the time they take, s. @source drivetrains/numerics */
 const SAMPLE_STEPS = 30;
-export const TIMELINE_SAMPLE_S = SAMPLE_STEPS * AWD_RIG_STEP;
+export const TIMELINE_SAMPLE_S = Seconds(SAMPLE_STEPS * AWD_RIG_STEP);
 
 /** A run being played: the meter of the flow scene over the rig, with the script's moment at an exact step. */
 export class TimelineRun {
@@ -105,7 +106,7 @@ export class TimelineRun {
     flow.apply({ ...setup, input: script.input, grade: script.grade, grounds: script.from });
     const { rig } = flow;
     const { brake } = script;
-    const wheelNm = (axle: 0 | 1, share: number): number => (rig.massKg * G * brake!.g * share * rig.ad.radius[2 * axle]!) / 2;
+    const wheelNm = (axle: 0 | 1, share: number): NewtonMetres => NewtonMetres((rig.massKg * G * brake!.g * share * rig.ad.radius[2 * axle]!) / 2);
     this.pedal = brake ? { frontNm: wheelNm(0, brake.front), rearNm: wheelNm(1, 1 - brake.front) } : null;
     flow.go(true);
     this.lead = Math.round(script.runInS / AWD_RIG_STEP);
@@ -127,8 +128,8 @@ export class TimelineRun {
   }
 
   /** Since the run began, s. */
-  get t(): number {
-    return this.n * AWD_RIG_STEP;
+  get t(): Seconds {
+    return Seconds(this.n * AWD_RIG_STEP);
   }
 
   get ended(): boolean {
@@ -170,7 +171,7 @@ export interface TimelineRecord {
   readonly script: TimelineScript;
   readonly hung: AxleName;
   readonly samples: number;
-  readonly sampleS: number;
+  readonly sampleS: Seconds;
   /** The car, and the mean of the rims of its front and its rear wheels, m/s. */
   readonly v: Float64Array;
   readonly frontV: Float64Array;
@@ -248,11 +249,11 @@ export const recordTimeline = (car: TimelineCar, script: TimelineScript, hung: A
 
 /** Where the coupling's lag shows by itself: the control asked for one torque from `from` on, and `lagS` later the plates had come `share` of the way. */
 export interface LagMark {
-  from: number;
-  t: number;
-  nm: number;
+  from: Seconds;
+  t: Seconds;
+  nm: NewtonMetres;
   /** What was asked for, N·m. */
-  aimNm: number;
+  aimNm: NewtonMetres;
   share: number;
 }
 
@@ -262,7 +263,7 @@ const STEADY = 0.01;
 const LEAST_STEP = 0.2;
 
 /** The first time the control asked for more and then for the same through a whole lag; null when it never did. */
-export function lagMark(r: TimelineRecord, lagS: number): LagMark | null {
+export function lagMark(r: TimelineRecord, lagS: Seconds): LagMark | null {
   const lag = lagS / r.sampleS;
   // The lag may end between two samples: `n` is the later one, and what the plates hold is taken on the line between them.
   const n = Math.ceil(lag - 1e-6);
@@ -277,7 +278,7 @@ export function lagMark(r: TimelineRecord, lagS: number): LagMark | null {
     for (let k = 1; k <= n && steady; k++) steady = Math.abs(r.aimNm[i + k]! - aim) <= STEADY * aim;
     if (!steady) continue;
     const nm = r.holdNm[i + n]! + early * (r.holdNm[i + n - 1]! - r.holdNm[i + n]!);
-    return { from: i * r.sampleS, t: (i + lag) * r.sampleS, nm, aimNm: aim, share: (nm - from) / (aim - from) };
+    return { from: Seconds(i * r.sampleS), t: Seconds((i + lag) * r.sampleS), nm: NewtonMetres(nm), aimNm: NewtonMetres(aim), share: (nm - from) / (aim - from) };
   }
   return null;
 }
@@ -285,24 +286,24 @@ export function lagMark(r: TimelineRecord, lagS: number): LagMark | null {
 /** What the captions say of a run. */
 export interface TimelineFacts {
   /** Just before the script's moment, as means: what the plates hold and what the second axle's shaft carries, N·m, and its share of both shafts' torque. */
-  holdNm: number;
-  hungNm: number;
+  holdNm: NewtonMetres;
+  hungNm: NewtonMetres;
   hungShare: number;
   /** The same over the end of the run. */
-  lateHoldNm: number;
-  lateHungNm: number;
+  lateHoldNm: NewtonMetres;
+  lateHungNm: NewtonMetres;
   lateHungShare: number;
   /** The most any wheel of the axle on the poorer road ran ahead of the car, or behind it under the brakes, m/s. */
-  spinV: number;
-  endV: number;
+  spinV: MetresPerS;
+  endV: MetresPerS;
   /** The rims of the front and of the rear wheels over the last LATE_S as a share of the car's speed: 1 rolls, 0 stands locked. */
   endRims: readonly [number, number];
   /** When a viscous coupling's plates touched, s, and the shaft's torque just before and at most after; null when they did not. */
-  hump: { t: number; beforeNm: number; mostNm: number } | null;
+  hump: { t: Seconds; beforeNm: NewtonMetres; mostNm: NewtonMetres } | null;
 }
 
 /** The end of a run its late figures are taken over, s. @source drivetrains/timeline-scenes */
-export const LATE_S = 0.3;
+export const LATE_S = Seconds(0.3);
 /** Just before the moment, s: a mean over it is free of the shafts' swing. @source drivetrains/timeline-scenes */
 const BEFORE_S = 0.1;
 
@@ -334,10 +335,10 @@ export function timelineFacts(r: TimelineRecord): TimelineFacts {
   if (touch > at) {
     let mostNm = 0;
     for (let i = touch; i <= last; i++) mostNm = Math.max(mostNm, r.hungNm[i]!);
-    hump = { t: touch * r.sampleS, beforeNm: mean(r.hungNm, Math.max(at, touch - 11), touch - 1), mostNm };
+    hump = { t: Seconds(touch * r.sampleS), beforeNm: NewtonMetres(mean(r.hungNm, Math.max(at, touch - 11), touch - 1)), mostNm: NewtonMetres(mostNm) };
   }
   return {
-    holdNm: mean(r.holdNm, before, at), hungNm, hungShare: share(hungNm, ownNm), lateHoldNm: mean(r.holdNm, late, last), lateHungNm, lateHungShare: share(lateHungNm, lateOwnNm), spinV, endV: r.v[last]!,
+    holdNm: NewtonMetres(mean(r.holdNm, before, at)), hungNm: NewtonMetres(hungNm), hungShare: share(hungNm, ownNm), lateHoldNm: NewtonMetres(mean(r.holdNm, late, last)), lateHungNm: NewtonMetres(lateHungNm), lateHungShare: share(lateHungNm, lateOwnNm), spinV: MetresPerS(spinV), endV: MetresPerS(r.v[last]!),
     endRims: [mean(r.frontV, late, last) / mean(r.v, late, last), mean(r.rearV, late, last) / mean(r.v, late, last)], hump,
   };
 }

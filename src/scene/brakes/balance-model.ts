@@ -32,6 +32,7 @@ import { ROAD_FILM, SKID_MARK } from '../palette.ts';
 import { calliperPaint, carBrakeShape, discColor } from './car-brake.ts';
 import { balanceParts } from './parts.ts';
 import { SkidTrails } from './skid-trails.ts';
+import type { Newtons } from '../../shared/units.ts';
 
 /** The wheels and the body come this far apart when the car is pulled apart, scene units. */
 const APART = { wheel: 5, disc: 2.2 };
@@ -121,7 +122,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   private readonly size = new THREE.Vector3();
   private readonly still = new THREE.Quaternion();
   /** The axle loads at rest, which the ticks of the load bars stand at. */
-  private readonly restN: [number, number];
+  private readonly restN: [Newtons, Newtons];
   private readonly phone: boolean;
   private trails: SkidTrails | null = null;
   private distance = 0;
@@ -176,7 +177,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
       o.traverse((part) => (part.raycast = () => {}));
     }
 
-    this.restN = [0, 0];
+    this.restN = [0 as Newtons, 0 as Newtons];
     const overlayCar = { ...overlayCarOf(car), restN: this.restN };
     this.overlays = new DrivelineOverlays(overlayCar, forces, arrow).seat('gearbox', plan.midX);
     this.overlays.setLayer('yaw', false);
@@ -251,8 +252,8 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
 
   /** The load over the rear axle, kg, with the axle loads at rest it gives, N; no load takes the crate away. */
   setLoad(kg: number, frontRestN: number, rearRestN: number): void {
-    this.restN[0] = frontRestN;
-    this.restN[1] = rearRestN;
+    this.restN[0] = frontRestN as Newtons;
+    this.restN[1] = rearRestN as Newtons;
     this.cgAhead = this.wheelbaseM * (0.5 - rearRestN / (frontRestN + rearRestN)) * M;
     this.crate.visible = kg > 0;
     // Longer across the car than along it, and low.

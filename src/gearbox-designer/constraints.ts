@@ -23,6 +23,7 @@ import { bevelMaxFace, designBuild, faceFor, handRatios } from './to-spec.ts';
 import { compoundClears, maxModuleFor, minModuleFor, pickCylPair, pickFinal } from './teeth.ts';
 import { isCarId, type CarId } from '../data/ids.ts';
 import { oneOf } from '../shared/parse.ts';
+import { Degrees, Millimetres } from '../shared/units.ts';
 
 export interface Range {
   min: number;
@@ -234,7 +235,7 @@ function cleanPair(v: unknown): PairSetting | null {
 
 /** Whether a pair spans the centre distance with a helix of 0–40°. */
 export const spans = (p: PairSetting, centreMm: number, alpha: number): boolean => {
-  const beta = helixForCentre(centreMm, p.module, p.teeth[0], p.teeth[1], alpha, p.shift[0] + p.shift[1]);
+  const beta = helixForCentre(Millimetres(centreMm), Millimetres(p.module), p.teeth[0], p.teeth[1], Degrees(alpha), p.shift[0] + p.shift[1]);
   return Number.isFinite(beta) && beta >= 0 && beta <= MAX_HELIX;
 };
 

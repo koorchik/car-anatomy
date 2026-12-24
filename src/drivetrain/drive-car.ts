@@ -9,14 +9,8 @@ import type { DifferentialDef } from './spec.ts';
 import type { SuperpositionDef } from './vectoring-axle.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
-import type { Along } from '../shared/units.ts';
-
-/**
- * A point in the car's FRONT-AXLE frame (ISO 8855: x forward, y left, z up, metres; origin on the road under the
- * middle of the front axle), the frame every point of a car record uses. Plain numbers until stage A6 types DriveCar;
- * the record's own CarPoint is in car.ts.
- */
-export type CarPoint = readonly [number, number, number] & Along<'front-axle'>;
+import type { CarPoint } from '../vehicle/car.ts';
+import type { KilogramSquareMetres, Metres, Millimetres, NewtonMetresPerRad, Newtons } from '../shared/units.ts';
 
 /**
  * A transaxle holds its final drive in its own case, and its spec has it (GearboxSpec.finalDrive): the gearbox's output
@@ -56,10 +50,10 @@ export interface DrivelineGeometry {
 /** A propshaft as built: the tube's size and what joins it. Its length is the polyline of `driveline.propshaft.points`. */
 export interface PropshaftDef {
   /** Steel tube: outer diameter and wall, mm. */
-  tubeOuterMm: number;
-  tubeWallMm: number;
+  tubeOuterMm: Millimetres;
+  tubeWallMm: Millimetres;
   /** Rubber flex coupling (giubo) at the gearbox output, N·m/rad; null when a joint bolts on directly. */
-  couplingNmPerRad: number | null;
+  couplingNmPerRad: NewtonMetresPerRad | null;
   /** Universal joints, for the 3D and the Cardan demonstration; the dynamics takes them as constant-velocity on average. */
   ujoints: number;
   centreBearing: boolean;
@@ -70,15 +64,15 @@ export interface DrivelineDynamics {
    * Dry single-plate clutch: facing diameters, mm; clamp null sizes it for CLUTCH_RESERVE times the engine's peak torque.
    * Null for a dual-clutch box, whose two wet clutches are the gearbox record's own (layouts/dct.ts).
    */
-  clutch: { outerMm: number; innerMm: number; clampN: number | null } | null;
+  clutch: { outerMm: Millimetres; innerMm: Millimetres; clampN: Newtons | null } | null;
   /** Null on a car whose final drive sits in the gearbox (transaxle). */
   propshaft: PropshaftDef | null;
   /** One driven halfshaft as a solid steel shaft between its joints, mm and m. */
-  halfshaft: { diameterMm: number; lengthM: number };
+  halfshaft: { diameterMm: Millimetres; lengthM: Metres };
   /** Reduction in each driven wheel's hub, halfshaft over wheel (portal axles); absent: the halfshaft turns the wheel. */
   hubRatio?: number;
   /** One wheel with its tyre, hub and brake disc, kg·m². */
-  wheelInertia: number;
+  wheelInertia: KilogramSquareMetres;
 }
 
 export interface DriveCar {

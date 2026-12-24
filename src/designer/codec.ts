@@ -3,13 +3,14 @@
 import { resolveDesign } from './constraints.ts';
 import { DEFAULT_DESIGN, type Design } from './design.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
+import { CrankDegrees, Newtons } from '../shared/units.ts';
 
 /**
  * What a field left out of a link means. It never changes, or every link and saved design that left the field out would
  * open as another engine: when a default in DEFAULT_DESIGN changes, the value it had stays here.
  * @source engines/design-defaults
  */
-const LINK_BASE: Design = { ...DEFAULT_DESIGN, springForce: 700 };
+const LINK_BASE: Design = { ...DEFAULT_DESIGN, springForce: Newtons(700) };
 
 export function encodeDesign(d: Design): string {
   const diff: Record<string, unknown> = {};
@@ -50,8 +51,8 @@ export function designFromObject(raw: unknown): Design | null {
   }
   if (Array.isArray(input.throws)) {
     out.throws = input.throws.flatMap((t): Design['throws'] => {
-      if (Array.isArray(t) && typeof t[0] === 'number') return [{ pin: t[0], turn: t[1] ? 1 : 0 }];
-      if (typeof t === 'object' && t !== null && typeof (t as { pin?: unknown }).pin === 'number') return [{ pin: (t as { pin: number }).pin, turn: (t as { turn?: unknown }).turn ? 1 : 0 }];
+      if (Array.isArray(t) && typeof t[0] === 'number') return [{ pin: CrankDegrees(t[0]), turn: t[1] ? 1 : 0 }];
+      if (typeof t === 'object' && t !== null && typeof (t as { pin?: unknown }).pin === 'number') return [{ pin: CrankDegrees((t as { pin: number }).pin), turn: (t as { turn?: unknown }).turn ? 1 : 0 }];
       return [];
     });
   }

@@ -25,6 +25,7 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
+import { type CrankRadPerS, type CrankRpm, type KilogramSquareMetres, type Newtons, RAD_S_PER_RPM, type RadPerS, Seconds, type WheelNm } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { pedalClamp, stribeckMu } from '../elements.ts';
@@ -58,10 +59,10 @@ export interface ManualSpec {
   output?: number;
   gears: ManualGear[];
   /** Sleeve force of a firm shift, N. */
-  sleeveN: number;
-  idleRpm: number;
+  sleeveN: Newtons;
+  idleRpm: CrankRpm;
   /** Brake torque each wheel holds with the pedal floored, N·m, FL, FR, RL, RR. */
-  brakeNm: number[];
+  brakeNm: WheelNm[];
   /** The same box with an automated manual's actuator as its second control (amt.ts, stage K17b). */
   amt?: AmtSpec;
   /**
@@ -81,13 +82,13 @@ export const PHASES = ['engaged', 'opening', 'shifting', 'closing', 'launch'] as
 export type ShiftPhase = (typeof PHASES)[number];
 
 /** The auto clutch opens in this time, s [estimate, gearbox plan]. @source gearboxes/auto-clutch */
-export const OPEN_S = 0.15;
+export const OPEN_S = Seconds(0.15);
 /** And closes in this time on the move, s [estimate, gearbox plan]. @source gearboxes/auto-clutch */
-export const CLOSE_S = 0.3;
+export const CLOSE_S = Seconds(0.3);
 /** The sleeve's way out of the dog teeth to neutral, s [estimate: half the table's 0.2 s from neutral to a gear]. @source gearboxes/auto-clutch */
-export const SLEEVE_OUT_S = 0.1;
+export const SLEEVE_OUT_S = Seconds(0.1);
 /** The engine speed a pull-away holds, rpm, from a shut to a floored throttle [estimate, gearbox plan]. @source gearboxes/auto-clutch */
-export const LAUNCH_RPM: readonly [number, number] = [1500, 2000];
+export const LAUNCH_RPM: readonly [CrankRpm, CrankRpm] = [1500 as CrankRpm, 2000 as CrankRpm];
 /** How fast the pull-away brings the engine to that speed, 1/s [estimate]. @source gearboxes/auto-clutch */
 const LAUNCH_GAIN = 8;
 /** In a gear the auto clutch lets go below this share of idle, and takes hold again above the second [estimates]. @source gearboxes/auto-clutch */
@@ -114,7 +115,6 @@ const BLIP_CLAMP = 0.2;
  */
 const CLUTCHLESS_OVERSHOOT = 0.04;
 
-const RAD = Math.PI / 30;
 
 /** @source gearboxes/auto-clutch */
 export class ManualControl {
@@ -124,7 +124,7 @@ export class ManualControl {
   /** The gear whose sleeve is pushed in, −1 none. */
   sleeve = -1;
   /** Seconds left of the sleeve's way out to neutral. */
-  travel = 0;
+  travel = 0 as Seconds;
   autoClutch = true;
   /** The driver's clutch pedal, 0 released … 1 floored; the auto clutch ignores it. */
   pedal = 0;
@@ -136,7 +136,7 @@ export class ManualControl {
   /** Rev matching on: the control blips the throttle for a gear that needs the engine faster. */
   revMatch = false;
   /** Idle over the engine's own, rpm: the drive mode's (drive-mode.ts), set by VehicleLoad. */
-  idleRaiseRpm = 0;
+  idleRaiseRpm = 0 as CrankRpm;
   /** The throttle the rev matching asks for on the coming step, 0 none. */
   blip = 0;
   /** Engine speed on the last step, rad/s, for its acceleration. */
@@ -179,13 +179,13 @@ export class ManualControl {
   }
 
   /** Engine speed the pull-away holds at this throttle, rad/s. */
-  launchOmega(throttle: number): number {
+  launchOmega(throttle: number): CrankRadPerS {
     const t = Math.min(1, Math.max(0, throttle));
-    return (LAUNCH_RPM[0] + (LAUNCH_RPM[1] - LAUNCH_RPM[0]) * t) * RAD;
+    return ((LAUNCH_RPM[0] + (LAUNCH_RPM[1] - LAUNCH_RPM[0]) * t) * RAD_S_PER_RPM) as CrankRadPerS;
   }
 
   /** Sets the solver's clutch and sleeve commands and the wheels' brakes for the coming step. */
-  step(s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: number): void {
+  step(s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: Seconds): void {
     const sp = this.spec;
     const E = s.core.elements;
 
@@ -201,7 +201,7 @@ export class ManualControl {
         s.command[sp.gears[this.sleeve]!.element] = sp.sleeveN;
       }
     }
-    this.travel = Math.max(0, this.travel - dt);
+    this.travel = Math.max(0, this.travel - dt) as Seconds;
     this.pushSleeve(s, dt);
 
     if (!this.autoClutch) {
@@ -219,7 +219,7 @@ export class ManualControl {
       const engine = input.omega;
       const shaft = s.memberSpeed(sp.input);
       const hold = this.launchOmega(input.pedal);
-      const idle = (sp.idleRpm + this.idleRaiseRpm) * RAD;
+      const idle = (sp.idleRpm + this.idleRaiseRpm) * RAD_S_PER_RPM;
       if (this.phase === 'launch') {
         if ((locked && engine > HOLD_SHARE * idle) || (!locked && shaft >= hold)) this.phase = 'closing';
       } else if (locked ? engine < LET_GO_SHARE * idle : shaft < hold && this.phase !== 'closing') {
@@ -270,10 +270,10 @@ export class ManualControl {
     }
     const e = gear.element;
     if (s.state[e] === LOCKED) {
-      sync.locked(s.core.elements.slipInertia[e]!);
+      sync.locked(s.core.elements.slipInertia[e]! as KilogramSquareMetres);
       return;
     }
-    const force = sync.step(gear.synchro, this.spec.sleeveN, s.slip[e]!, dt);
+    const force = sync.step(gear.synchro, this.spec.sleeveN, s.slip[e]! as RadPerS, dt as Seconds);
     if (force >= 0) {
       s.command[e] = force;
       return;
@@ -302,7 +302,7 @@ export class ManualControl {
     const aim = clutchless ? want * (1 + CLUTCHLESS_OVERSHOOT) : want;
     const rising = Math.max(0, (input.omega - this.lastOmega) / dt);
     const gap = aim - input.omega - rising * BLIP_LEAD_S;
-    if (want <= sp.idleRpm * RAD || gap <= BLIP_DEADBAND * want) return 0;
+    if (want <= sp.idleRpm * RAD_S_PER_RPM || gap <= BLIP_DEADBAND * want) return 0;
     return Math.min(1, gap / (BLIP_BAND * want));
   }
 

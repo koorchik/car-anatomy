@@ -12,9 +12,8 @@
 // car's track, the five-link, the double wishbone and the semi-trailing arm are their templates' typical geometry; masses per corner are the template's 40 kg unsprung
 // and the record's weight over the axle (docs/suspension-model.md, the chassis section).
 
-import type { CarPoint } from '../drivetrain/drive-car.ts';
 import { Degrees, Kilograms, Metres, Millimetres, type Radians } from '../shared/units.ts';
-import { bodyOf, carFrameToCg, carPoint, tyreRadiiM, type CarPoint as RecordPoint, type CarRecord, type CgPoint, type VehicleBody } from '../vehicle/car.ts';
+import { bodyOf, carFrameToCg, carPoint, tyreRadiiM, type CarPoint, type CarRecord, type CgPoint, type VehicleBody } from '../vehicle/car.ts';
 import { drawnRimWidthM, outerDiameterM, parseTyreSize } from '../vehicle/tyre-size.ts';
 import { Axle } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
@@ -131,7 +130,7 @@ export interface CarChassis {
   /** The suspension's VehicleBody: bodyOf(car), the same mass and split as every other section. */
   body: VehicleBody & { massKg: Kilograms };
   /** Front-axle frame to CG frame (carFrameToCg). */
-  toCg: (p: RecordPoint) => CgPoint;
+  toCg: (p: CarPoint) => CgPoint;
   front: ChassisAxle;
   rear: ChassisAxle;
 }
@@ -405,7 +404,7 @@ export function carChassis(
     return {
       which,
       layout: spec.layout,
-      xCg: toCg(carPoint(x, 0, 0))[0],
+      xCg: toCg(carPoint(Metres(x), Metres(0), Metres(0)))[0],
       corner,
       wheel,
       barMm: barOf(chassis, which).mm,

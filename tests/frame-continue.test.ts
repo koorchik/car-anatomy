@@ -3,6 +3,7 @@
 // copies that field and no other is here.
 
 import { describe, expect, it } from 'vitest';
+import { Seconds } from '../src/shared/units.ts';
 import { continueFrame } from '../src/vehicle/frame-continue.ts';
 import type { VehicleFrame } from '../src/vehicle/vehicle-frame.ts';
 
@@ -24,9 +25,9 @@ function frame(n: number): Required<VehicleFrame> {
 
 describe('the shown frame of a car', () => {
   it('has every figure of the new report, and none in the place of another', () => {
-    const shown = continueFrame(null, frame(1), 0, 0);
+    const shown = continueFrame(null, frame(1), Seconds(0), Seconds(0));
     const next = frame(2);
-    expect(continueFrame(shown, next, 0, 0)).toBe(shown);
+    expect(continueFrame(shown, next, Seconds(0), Seconds(0))).toBe(shown);
     const { phi: _phi, wheelAngle: _wheels, ...rest } = shown;
     const { phi: _nextPhi, wheelAngle: _nextWheels, ...reported } = next;
     expect(rest).toEqual(reported);
@@ -34,18 +35,18 @@ describe('the shown frame of a car', () => {
 
   it('turns by the reported speeds from where it was, and leaves the report alone', () => {
     const at = frame(1);
-    const shown = continueFrame(null, at, 0, 0);
+    const shown = continueFrame(null, at, Seconds(0), Seconds(0));
     // A steady car seen a frame of 16 ms later: the angle is the reported one moved on by its speed.
-    continueFrame(shown, at, 0.016, 0.016);
+    continueFrame(shown, at, Seconds(0.016), Seconds(0.016));
     expect(shown.phi[0]).toBeCloseTo(1 + 10 * 0.016, 12);
     expect(shown.wheelAngle[1]).toBeCloseTo(2.25 + 20.25 * 0.016, 12);
     expect(at).toEqual(frame(1));
   });
 
   it('starts anew for a car with another drivetrain', () => {
-    const shown = continueFrame(null, frame(1), 0, 0);
+    const shown = continueFrame(null, frame(1), Seconds(0), Seconds(0));
     const other = { ...frame(3), phi: Float64Array.of(5), phiDot: Float64Array.of(2) };
-    const next = continueFrame(shown, other, 0.05, 0.016);
+    const next = continueFrame(shown, other, Seconds(0.05), Seconds(0.016));
     expect(next).not.toBe(shown);
     expect(next.phi).toEqual(Float64Array.of(5 + 2 * 0.05));
   });

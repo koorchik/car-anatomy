@@ -6,6 +6,7 @@ import { Biquad, softClip, softUnclip } from '../audio/dsp.ts';
 import { EngineSynth, synthConfig } from '../audio/synth.ts';
 import { buildEngine } from '../engine/kinematics.ts';
 import type { EngineSpec } from '../engine/spec.ts';
+import { CrankRpm, Hertz } from '../shared/units.ts';
 
 /** @source sound/loudness-measure */
 const FS = 24000;
@@ -17,7 +18,7 @@ const FS = 24000;
  */
 const HEARD_FROM_HZ = 150;
 /** @source sound/loudness-measure */
-export const loudnessFilter = (fs: number): Biquad => new Biquad().highpass(HEARD_FROM_HZ, 0.7, fs);
+export const loudnessFilter = (fs: number): Biquad => new Biquad().highpass(Hertz(HEARD_FROM_HZ), 0.7, Hertz(fs));
 /** Level of the filtered sound every engine is set to: the catalogue's mean when bass still counted, at -13 dB. @source sound/loudness-measure */
 export const LOUDNESS_TARGET_DB = -13.9;
 
@@ -71,7 +72,7 @@ const CLIP_FROM = 0.5;
 
 /** @source sound/loudness-measure */
 const levelDbA = (x: Float32Array, fs: number): number => {
-  const heard = aWeighted(x, fs);
+  const heard = aWeighted(x, Hertz(fs));
   let sum = 0;
   // The filter settles in the first tenth.
   const from = Math.floor(heard.length / 10);
@@ -164,13 +165,13 @@ export function* fitTrim(hear: Hear, fs: number, targetDb = LOUDNESS_TARGET_DB):
 
 /** The engine held at one point, both channels. @source sound/loudness-measure */
 const heardAt = (spec: EngineSpec): Hear => (trim, share, pedal, limited = true) => {
-  const synth = new EngineSynth(synthConfig(buildEngine(spec), trim), FS);
+  const synth = new EngineSynth(synthConfig(buildEngine(spec), trim), Hertz(FS));
   const rpm = spec.redlineRpm * share;
   synth.sim.state = 'running';
-  synth.sim.rpm = rpm;
+  synth.sim.rpm = CrankRpm(rpm);
   synth.sim.load = pedal;
   synth.sim.pedal = pedal;
-  synth.sim.lockedRpm = rpm;
+  synth.sim.lockedRpm = CrankRpm(rpm);
   synth.sim.lockedBoost = true;
   synth.limitPeaks = limited;
   const left = new Float32Array(256);

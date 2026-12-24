@@ -15,7 +15,7 @@ import { stockOf } from '../src/drive-layout/flow-rig.ts';
 import { IceRun, iceFacts, iceSteps, iceUnder, LATE_THRESHOLD } from '../src/drive-layout/ice-rig.ts';
 import { AwdRig } from '../src/drivetrain/awd-rig.ts';
 import { HILL_HOLD_S } from '../src/drivetrain/diff-rig.ts';
-import { G } from '../src/shared/units.ts';
+import { G, Metres, Seconds } from '../src/shared/units.ts';
 import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.ts';
 import { neighbourHref, neighbours } from '../src/shell/catalogue.ts';
 import { parseRoute } from '../src/shell/routes.ts';
@@ -113,7 +113,7 @@ describe('a type of tyre', () => {
 
 function iceOf(id: 'fwd' | 'mr'): IceRun {
   const { car } = layoutPage(id)!;
-  return new IceRun(drivelineRecords(car), { cgHeightM: cgHeightOf(carById(car)!).m });
+  return new IceRun(drivelineRecords(car), { cgHeightM: Metres(cgHeightOf(carById(car)!).m) });
 }
 
 describe('one wheel on ice', () => {
@@ -139,7 +139,7 @@ describe('one wheel on ice', () => {
       run.apply(editDriveline(run.stock, { tyre, grounds: iceUnder(run.slots[0]), input: 1, grade: facts.grade }, run.stock));
       run.restart();
       run.go(true);
-      run.advance(HILL_HOLD_S + 2);
+      run.advance(Seconds(HILL_HOLD_S + 2));
       const r = run.readings();
       expect(r.v, tyre).toBeGreaterThan(0.3);
       expect(r.plainV, tyre).toBeLessThan(-0.05);
@@ -158,7 +158,7 @@ describe('one wheel on ice of the front-driven car on studs, whose two limits st
       run.apply(editDriveline(run.stock, { tyre: 'studded', ...change }, run.stock));
       run.restart();
       run.go(true);
-      run.advance(10);
+      run.advance(Seconds(10));
       return { ...run.readings() };
     });
     const [low, high] = after10s;
@@ -187,18 +187,18 @@ describe('the steps on ice of a car with both axles driven', () => {
       const [level, hill] = stepsOf('centre-lsd', 'ice', build, tyre);
       const rig = new AwdRig({ build: (o) => buildTwoAxleDrive(hill!.scene.car, o) });
       applyAwdScene(rig, hill!.scene, tyre);
-      rig.advance(8);
+      rig.advance(Seconds(8));
       expect(rig.readings().v, tyre).toBeLessThan(0.02);
       rig.setMode('locked');
       rig.restart();
       rig.go(true);
-      rig.advance(5);
+      rig.advance(Seconds(5));
       expect(rig.readings().v, tyre).toBeGreaterThan(1);
       // Step 1 gives its figures before the car is up with the engine.
       applyAwdScene(rig, level!.scene, tyre);
       let said = '';
       for (let i = 0; i < 150; i++) {
-        rig.advance(1 / 30);
+        rig.advance(Seconds(1 / 30));
         said = level!.result({ rig: rig.readings(), car: hill!.scene.car }, {} as never) || said;
       }
       expect(said, tyre).toMatch(/м\/с²/);
@@ -209,7 +209,7 @@ describe('the steps on ice of a car with both axles driven', () => {
 describe('the gas in a turn', () => {
   it('runs every car of the picture on the dry friction of the type', () => {
     const records = drivelineRecords(CIVIC);
-    const stock = stockOf(records, cgHeightOf(records.car).m);
+    const stock = stockOf(records, Metres(cgHeightOf(records.car).m));
     const race = (tyre: (typeof SHOES)[number]) => cornerRace(records, editDriveline(stock, { tyre }, stock), stock, CORNER_STOCK, 'drives');
     for (const { request } of race('weather').lanes) expect(request.surfaceMu).toEqual([1, 1, 1, 1]);
     for (const tyre of SHOD_TYPES) {

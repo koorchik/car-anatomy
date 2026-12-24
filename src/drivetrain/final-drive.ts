@@ -11,6 +11,7 @@
 //
 // Data in, numbers out; the estimates are named where they are defined (docs/gearbox-model.md, the axle section).
 
+import { FrictionCoefficient, KilogramSquareMetres, Metres, Millimetres, NewtonMetres, NewtonMetreSecondsPerRad, NewtonMetresPerRad, Newtons, Pascals, Radians } from '../shared/units.ts';
 import { type CoreDraft, type DraftElement } from './core.ts';
 import { dampingFor, DRY_STRIBECK } from './elements.ts';
 import type { DifferentialDef, FrictionDef } from './spec.ts';
@@ -56,7 +57,7 @@ export const HELICAL_TBR_ESTIMATE = 2.5;
 export const lockOfTbr = (tbr: number): number => (tbr - 1) / (tbr + 1);
 
 /** Shear modulus and density of steel, Pa and kg/m³. @source gearboxes/steel */
-export const STEEL_G = 80e9;
+export const STEEL_G = Pascals(80e9);
 /** @source gearboxes/steel */
 const STEEL_DENSITY = 7850;
 
@@ -66,25 +67,25 @@ export { FINAL_DRIVE_EFFICIENCY } from './mesh-efficiency.ts';
  * Pinion with its flange; crown wheel with the case and a plate pack; side gear with the inner joint and half the shaft, kg·m² [estimates].
  * @source gearboxes/axle-inertias
  */
-export const PINION_INERTIA = 0.002;
+export const PINION_INERTIA = KilogramSquareMetres(0.002);
 /** @source gearboxes/axle-inertias */
-export const CASE_INERTIA = 0.03;
+export const CASE_INERTIA = KilogramSquareMetres(0.03);
 /** @source gearboxes/axle-inertias */
-export const SIDE_INERTIA = 0.004;
+export const SIDE_INERTIA = KilogramSquareMetres(0.004);
 /**
  * What turns with the wheel in a hub ahead of its bearing: the reduction's big gear or the freewheel's body, kg·m² [estimate, of the side gear's order].
  * @source gearboxes/axle-inertias
  */
-export const HUB_INERTIA = 0.004;
+export const HUB_INERTIA = KilogramSquareMetres(0.004);
 /** Yokes, flanges and joints at each end of a propshaft, kg·m² [estimate]. @source gearboxes/axle-inertias */
-export const PROPSHAFT_FITTINGS = 0.002;
+export const PROPSHAFT_FITTINGS = KilogramSquareMetres(0.002);
 /**
  * Drag of a cut-off axle's bearings, seals and oil at its pinion, N·m [estimate: a warm rear axle turned without load takes
  * a few N·m there]. While the axle is joined it is part of the coast-down road load (FINAL_DRIVE_EFFICIENCY), so the
  * coupling's control applies it only with the dog out; what a cut-off axle saves on the road is not taken off that load.
  * @source gearboxes/decoupled-drag
  */
-export const DECOUPLED_DRAG_NM = 2;
+export const DECOUPLED_DRAG_NM = NewtonMetres(2);
 /** Material damping of the shafts as a damping ratio of the two masses each joins [gearbox plan: ζ ≈ 0.05]. @source gearboxes/shaft-damping */
 export const SHAFT_ZETA = 0.05;
 
@@ -94,7 +95,7 @@ export const SHAFT_ZETA = 0.05;
  * share shrinks in the higher gears] and splits it (lashOf).
  * @source gearboxes/driveline-lash
  */
-export const DRIVELINE_LASH_RAD = 0.06;
+export const DRIVELINE_LASH_RAD = Radians(0.06);
 /**
  * Share of that backlash in the propshaft, the rest in the halfshafts [estimate: the crown wheel's and the gearbox's
  * teeth sit ahead of the propshaft's far end, the side gears and the splines behind it].
@@ -107,24 +108,24 @@ export const PROPSHAFT_LASH_SHARE = 0.5;
  * halfshafts take theirs at the wheels, the propshaft its share times the final drive's ratio.
  * @source gearboxes/driveline-lash
  */
-export function lashOf(ratio: number, propshaft: boolean, scale = 1): { halfshaftRad: number; propshaftRad: number } {
+export function lashOf(ratio: number, propshaft: boolean, scale = 1): { halfshaftRad: Radians; propshaftRad: Radians } {
   const share = propshaft ? PROPSHAFT_LASH_SHARE : 0;
-  return { halfshaftRad: scale * DRIVELINE_LASH_RAD * (1 - share), propshaftRad: scale * DRIVELINE_LASH_RAD * share * ratio };
+  return { halfshaftRad: Radians(scale * DRIVELINE_LASH_RAD * (1 - share)), propshaftRad: Radians(scale * DRIVELINE_LASH_RAD * share * ratio) };
 }
 
 /** Torsional stiffness of a solid round shaft, N·m/rad: G·π·d⁴/(32·L). @source gearboxes/shaft-torsion */
-export const shaftTorsion = (diameterMm: number, lengthM: number): number => (STEEL_G * Math.PI * (diameterMm / 1000) ** 4) / (32 * lengthM);
+export const shaftTorsion = (diameterMm: Millimetres, lengthM: Metres): NewtonMetresPerRad => NewtonMetresPerRad((STEEL_G * Math.PI * (diameterMm / 1000) ** 4) / (32 * lengthM));
 
 /** Torsional stiffness of a tube, N·m/rad: G·π·(D⁴ − d⁴)/(32·L). @source gearboxes/shaft-torsion */
-export const tubeTorsion = (outerMm: number, wallMm: number, lengthM: number): number =>
-  (STEEL_G * Math.PI * ((outerMm / 1000) ** 4 - ((outerMm - 2 * wallMm) / 1000) ** 4)) / (32 * lengthM);
+export const tubeTorsion = (outerMm: Millimetres, wallMm: Millimetres, lengthM: Metres): NewtonMetresPerRad =>
+  NewtonMetresPerRad((STEEL_G * Math.PI * ((outerMm / 1000) ** 4 - ((outerMm - 2 * wallMm) / 1000) ** 4)) / (32 * lengthM));
 
 /** Polar inertia of a steel tube, kg·m²: ρ·π·(D⁴ − d⁴)·L/32. @source gearboxes/shaft-torsion */
-export const tubeInertia = (outerMm: number, wallMm: number, lengthM: number): number =>
-  (STEEL_DENSITY * Math.PI * ((outerMm / 1000) ** 4 - ((outerMm - 2 * wallMm) / 1000) ** 4) * lengthM) / 32;
+export const tubeInertia = (outerMm: Millimetres, wallMm: Millimetres, lengthM: Metres): KilogramSquareMetres =>
+  KilogramSquareMetres((STEEL_DENSITY * Math.PI * ((outerMm / 1000) ** 4 - ((outerMm - 2 * wallMm) / 1000) ** 4) * lengthM) / 32);
 
 /** Springs in series: 1/k = Σ 1/k_i. */
-export const seriesStiffness = (...k: number[]): number => 1 / k.reduce((s, v) => s + 1 / v, 0);
+export const seriesStiffness = (...k: NewtonMetresPerRad[]): NewtonMetresPerRad => NewtonMetresPerRad(1 / k.reduce((s, v) => s + 1 / v, 0));
 
 export interface AxleParts {
   /**
@@ -157,24 +158,26 @@ export interface AxleParts {
    * Tube and coupling in series, N·m/rad, and the whole shaft's inertia with its fittings, split between its ends,
    * kg·m²; null bolts the pinion to the gearbox output.
    */
-  propshaft: { stiffness: number; inertia: number } | null;
+  propshaft: { stiffness: NewtonMetresPerRad; inertia: KilogramSquareMetres } | null;
   /** One halfshaft, N·m/rad. */
-  halfshaftStiffness: number;
+  halfshaftStiffness: NewtonMetresPerRad;
   /** One driven wheel with its tyre, kg·m²: the mass the halfshaft's damping is rated on. */
-  wheelInertia: number;
+  wheelInertia: KilogramSquareMetres;
   /** Wheel slots (WheelBus indices) of the left and right halfshafts. */
   slots: [number, number];
   /** Backlash in series with each halfshaft (at the wheel) and the propshaft (its own twist), the whole gap, rad (lashOf); absent: none. */
-  lash?: { halfshaftRad: number; propshaftRad: number };
+  lash?: { halfshaftRad: Radians; propshaftRad: Radians };
 }
 
+/** The arm of PLATE_UNIT's pack: the clamp that gives a capacity is the capacity over it. */
+export const PLATE_ARM_M = Metres(1);
 /**
  * A plate differential's friction element in torque units: μ_k = 1 on one face of 1 m at 1 N, so its command is its
  * kinetic capacity in N·m, which the solver sets from the case torque every step (DraftDiff). Static 10 % above, the
  * hysteresis the solver needs against chatter (gearbox plan); wet plates decay over the dry facing's slip speed.
  * @source gearboxes/limited-slip
  */
-export const PLATE_UNIT: FrictionDef = { faces: 1, rIn: 1000, rOut: 1000, muStatic: 1.1, muKinetic: 1, stribeck: DRY_STRIBECK, clampN: 1, actuator: 'electric' };
+export const PLATE_UNIT: FrictionDef = { faces: 1, rIn: Millimetres(1000), rOut: Millimetres(1000), muStatic: FrictionCoefficient(1.1), muKinetic: FrictionCoefficient(1), stribeck: DRY_STRIBECK, clampN: Newtons(1), actuator: 'electric' };
 
 /** Every id an axle draft makes, in the order axleDraft prefixes them. */
 const AXLE_IDS = [PINION, DIFF_CASE, SIDE_LEFT, SIDE_RIGHT, PROP_FRONT, PROPSHAFT, HALFSHAFT_LEFT, HALFSHAFT_RIGHT, LSD, VISCOUS] as const;
@@ -257,17 +260,17 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   if (parts.inBox && (parts.propshaft || parts.ratio !== hub || parts.efficiency !== 1)) throw new Error('axle: a final drive in the gearbox takes no propshaft, ratio or efficiency of its own');
   // In a transaxle the case is the gearbox's output member, its ring gear on it; the side gears turn about it.
   const caseId = parts.inBox ? output : DIFF_CASE;
-  if (!parts.inBox) d.members.push({ id: PINION, inertia: PINION_INERTIA + sideShare }, { id: DIFF_CASE, inertia: CASE_INERTIA });
+  if (!parts.inBox) d.members.push({ id: PINION, inertia: KilogramSquareMetres(PINION_INERTIA + sideShare) }, { id: DIFF_CASE, inertia: CASE_INERTIA });
   d.members.push({ id: SIDE_LEFT, inertia: SIDE_INERTIA }, { id: SIDE_RIGHT, inertia: SIDE_INERTIA });
   if (parts.inBox) {
     // Nothing between the box and the case.
   } else if (parts.propshaft) {
     // The front half of the shaft turns with the gearbox output; the spring joins it to the pinion.
-    d.members.push({ id: PROP_FRONT, inertia: sideShare });
+    d.members.push({ id: PROP_FRONT, inertia: KilogramSquareMetres(sideShare) });
     d.links.push([[PROP_FRONT, 1], [output, -1]]);
     const k = parts.propshaft.stiffness;
     const pinionSide = PINION_INERTIA + sideShare + CASE_INERTIA / caseRatio ** 2;
-    d.springs.push({ id: PROPSHAFT, a: PROP_FRONT, b: PINION, stiffness: k, damping: dampingFor(SHAFT_ZETA, k, sideShare, pinionSide), ...(parts.lash ? { lash: parts.lash.propshaftRad } : {}) });
+    d.springs.push({ id: PROPSHAFT, a: PROP_FRONT, b: PINION, stiffness: k, damping: dampingFor(SHAFT_ZETA, k, KilogramSquareMetres(sideShare), KilogramSquareMetres(pinionSide)), ...(parts.lash ? { lash: parts.lash.propshaftRad } : {}) });
   } else {
     d.links.push([[PINION, 1], [output, -1]]);
   }
@@ -284,8 +287,8 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
   const [outLeft, outRight] = hubDraft(d, parts, prefix);
   if (parts.decoupler) d.elements.push({ id: prefix + DECOUPLED_DRAG, kind: 'friction', a: PINION, b: null, friction: PLATE_UNIT });
   d.springs.push(
-    { id: HALFSHAFT_LEFT, a: outLeft, b: null, anchor: parts.slots[0], stiffness: k, damping: c, ...lash },
-    { id: HALFSHAFT_RIGHT, a: outRight, b: null, anchor: parts.slots[1], stiffness: k, damping: c, ...lash },
+    { id: HALFSHAFT_LEFT, a: outLeft, b: null, anchor: parts.slots[0], stiffness: NewtonMetresPerRad(k), damping: NewtonMetreSecondsPerRad(c), ...lash },
+    { id: HALFSHAFT_RIGHT, a: outRight, b: null, anchor: parts.slots[1], stiffness: NewtonMetresPerRad(k), damping: NewtonMetreSecondsPerRad(c), ...lash },
   );
   const diff = parts.differential;
   switch (diff.kind) {
@@ -301,7 +304,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
       const element: DraftElement = { id: LSD, kind: 'friction', a: SIDE_LEFT, b: SIDE_RIGHT, friction: PLATE_UNIT };
       d.elements.push(element);
       // An unknown preload is taken as none: the locking value alone (docs/gearbox-model.md).
-      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: diff.lockDrive / hub, lockCoast: diff.lockCoast / hub, preloadNm: diff.preloadNm ?? 0 });
+      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: diff.lockDrive / hub, lockCoast: diff.lockCoast / hub, preloadNm: diff.preloadNm ?? NewtonMetres(0) });
       break;
     }
     case 'torsen':
@@ -312,7 +315,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
       if (!(tbr >= 1)) throw new Error(`axle: a torque bias ratio of ${tbr} is below 1`);
       const lock = lockOfTbr(tbr);
       d.elements.push({ id: LSD, kind: 'friction', a: SIDE_LEFT, b: SIDE_RIGHT, friction: PLATE_UNIT });
-      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: lock / hub, lockCoast: lock / hub, preloadNm: diff.preloadNm ?? 0 });
+      d.diffs!.push({ element: LSD, left: HALFSHAFT_LEFT, right: HALFSHAFT_RIGHT, lockDrive: lock / hub, lockCoast: lock / hub, preloadNm: diff.preloadNm ?? NewtonMetres(0) });
       break;
     }
     case 'viscous':
@@ -320,7 +323,7 @@ export function axleDraft(output: string, parts: AxleParts, prefix = ''): CoreDr
       // solver takes it implicitly with the other dampings.
       if (diff.hump) throw new Error('axle: the hump of a viscous coupling is modelled only between the axles');
       if (!(diff.nmPerRadS > 0)) throw new Error('axle: a viscous differential needs a positive coefficient');
-      d.springs.push({ id: VISCOUS, a: SIDE_LEFT, b: SIDE_RIGHT, stiffness: 0, damping: diff.nmPerRadS });
+      d.springs.push({ id: VISCOUS, a: SIDE_LEFT, b: SIDE_RIGHT, stiffness: NewtonMetresPerRad(0), damping: diff.nmPerRadS });
       break;
     case 'coupling':
       throw new Error('axle: a Haldex-type coupling is a centre device (stage K16a), not an axle differential');

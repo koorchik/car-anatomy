@@ -10,6 +10,7 @@ import { gearboxSpec } from '../drivetrain/catalogue.ts';
 import type { LabInput } from '../drivetrain/converter-lab.ts';
 import { shaftTorsion } from '../drivetrain/final-drive.ts';
 import type { ShiftLabInput } from '../drivetrain/lab/shift-quality.ts';
+import { KilogramSquareMetres, NewtonMetres, NewtonMetresPerRad } from '../shared/units.ts';
 import { drivenTyreRadiusM, drivingMassKg } from '../vehicle/car.ts';
 import { automaticCarById } from './automatic-cars.ts';
 import { carById } from './cars.ts';
@@ -34,16 +35,16 @@ export function automaticLabInput(): LabInput {
   if (!car || !auto || !record || !spec) throw new Error('converter lab: the automatic page needs its car, gearbox and engine');
   const radiusM = drivenTyreRadiusM(car);
   const load: AutomaticLoad = {
-    wheelInertia: drivingMassKg(car) * radiusM * radiusM + 4 * auto.dynamics.wheelInertia,
+    wheelInertia: KilogramSquareMetres(drivingMassKg(car) * radiusM * radiusM + 4 * auto.dynamics.wheelInertia),
     finalDrive: auto.finalDrive.ratio,
-    brakeNm: STALL_BRAKE_NM,
+    brakeNm: NewtonMetres(STALL_BRAKE_NM),
     radiusM,
   };
-  return { spec: gearboxSpec(record), ratedInputNm: record.published.ratedTorqueNm ?? 500, map: catalogueTorqueMap(spec), load };
+  return { spec: gearboxSpec(record), ratedInputNm: record.published.ratedTorqueNm ?? NewtonMetres(500), map: catalogueTorqueMap(spec), load };
 }
 
 /** The shift-quality lab's input: the converter lab's with the Supra's two halfshafts. */
 export function shiftLabInput(): ShiftLabInput {
   const auto = automaticCarById(AUTOMATIC_CAR_ID)!;
-  return { ...automaticLabInput(), halfshaftNmPerRad: 2 * shaftTorsion(auto.dynamics.halfshaft.diameterMm, auto.dynamics.halfshaft.lengthM) };
+  return { ...automaticLabInput(), halfshaftNmPerRad: NewtonMetresPerRad(2 * shaftTorsion(auto.dynamics.halfshaft.diameterMm, auto.dynamics.halfshaft.lengthM)) };
 }

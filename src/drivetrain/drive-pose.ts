@@ -5,6 +5,7 @@
 // they are: pushed in while the synchroniser brings the gear round, home once it holds; a picture, not physics. The
 // power path glows through the gear that holds, as much as the clutch passes.
 
+import type { Seconds } from '../shared/units.ts';
 import type { VehicleFrame } from '../vehicle/vehicle-frame.ts';
 import { memberIndex, type DrivetrainCore } from './core.ts';
 import type { SleevePlace } from './spec.ts';
@@ -47,7 +48,7 @@ export class DrivePose {
   }
 
   /** The pose of `frame`, `dt` s after the last one. The same object every call. A recorded run gives only what it reads. */
-  update(frame: Pick<VehicleFrame, 'phi' | 'lever' | 'gear' | 'clutch' | 'dct'>, dt: number): TablePose {
+  update(frame: Pick<VehicleFrame, 'phi' | 'lever' | 'gear' | 'clutch' | 'dct'>, dt: Seconds): TablePose {
     const { core, rows, pose } = this;
     const n = core.n;
     const P = core.P;

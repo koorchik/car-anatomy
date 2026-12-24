@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { engineById } from '../src/data/engines.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type DesignPatch } from '../src/designer/design.ts';
 import { FUELS } from '../src/designer/fuels.ts';
 import { chargerEfficiency, compressorOutletK, evaluate, superchargerRatio, T_ATM } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
@@ -10,6 +10,7 @@ import { systemsOf } from '../src/engine/systems-spec.ts';
 import { PistonEngineModel } from '../src/scene/piston-engine.ts';
 import { SystemsLayers } from '../src/scene/systems/index.ts';
 import { runnerChannel } from '../src/scene/systems/routes-air.ts';
+import { BarGauge, CrankDegrees, CrankRpm, Metres } from '../src/shared/units.ts';
 import { AMBIENT_C, airParams, airStep, newAirState } from '../src/systems/air.ts';
 import { SystemsSim } from '../src/systems/sim.ts';
 import { fourStrokeLitres, litresPerRev, strokeM } from '../src/systems/size.ts';
@@ -17,7 +18,7 @@ import { fourStrokeLitres, litresPerRev, strokeM } from '../src/systems/size.ts'
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
 
-const design = (over: Partial<Design>): Engine => {
+const design = (over: DesignPatch): Engine => {
   const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
   return buildEngine(designToSpec(d, evaluate(d)));
 };
@@ -85,7 +86,7 @@ describe('air', () => {
   it('gives a supercharger at full throttle the designer’s pressure ratio', () => {
     const roots = design({ charger: 'roots', boostBar: 0.6 });
     for (const rpm of [1000, 2500, 6000]) {
-      expect(flow(roots, rpm, 1).pressureRatio).toBeCloseTo(superchargerRatio('roots', 0.6, rpm, strokeM(roots.spec)), 9);
+      expect(flow(roots, rpm, 1).pressureRatio).toBeCloseTo(superchargerRatio('roots', BarGauge(0.6), CrankRpm(rpm), Metres(strokeM(roots.spec))), 9);
     }
     // At part throttle the bypass valve stands open.
     expect(flow(roots, 3000, 0.2).pressureRatio).toBe(1);
@@ -105,7 +106,7 @@ describe('air', () => {
       const theta = mod(c.fire + phi, 720);
       const state = sim.step({ theta, advance: 1, rpm: 3000, load: 0.6, throttle: 0.5, boost: 0, running: true, cranking: false, fuelCut: false, live: true, dt: 0.016, timeScale: 1 });
       layers.update(state, theta, 0.016);
-      const open = intakeLift(phi, engine.timing) > 0;
+      const open = intakeLift(CrankDegrees(phi), engine.timing) > 0;
       if (open) expect(layer.values.level[channel]!).toBeGreaterThan(0.3);
       else expect(layer.values.level[channel]!).toBeCloseTo(0.12, 6);
     }

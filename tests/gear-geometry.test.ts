@@ -15,6 +15,7 @@ import {
 } from '../src/drivetrain/gear-geometry.ts';
 import { activePath, cutGear, measuredContactRatio } from '../src/drivetrain/tooth-lab.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { Degrees, Millimetres, Radians } from '../src/shared/units.ts';
 
 const boxes = ALL_GEARBOXES.map((record) => buildGearbox(gearboxSpec(record)));
 // Pairs on parallel axes: a crown wheel and its pinion cross the shafts, and the transverse section does not apply.
@@ -39,9 +40,9 @@ describe('phases', () => {
         const turn = (k / 12) * pitch;
         const thetaA = box.phases[mesh.a]! + turn;
         const thetaB = box.phases[mesh.b]! - (a.teeth / b.teeth) * turn;
-        expect(interference(a, ca, thetaA, b, cb, thetaB), `position ${k}`).toBe(0);
+        expect(interference(a, ca, Radians(thetaA), b, cb, Radians(thetaB)), `position ${k}`).toBe(0);
       }
-      const wrong = interference(a, ca, box.phases[mesh.a]!, b, cb, box.phases[mesh.b]! + Math.PI / b.teeth);
+      const wrong = interference(a, ca, box.phases[mesh.a]!, b, cb, Radians(box.phases[mesh.b]! + Math.PI / b.teeth));
       expect(wrong).toBeGreaterThan(20);
     },
   );
@@ -88,8 +89,8 @@ describe('planets', () => {
             const otherGear = planetIsA ? mesh.b : mesh.a;
             const otherMember = planetIsA ? mesh.memberB : mesh.memberA;
             const thetaO = box.phases[otherGear]! + speed(otherMember) * u;
-            expect(interference(gp, centre, thetaP, go, origin, thetaO), `position ${k}, copy ${c}, ${otherGear}`).toBe(0);
-            if (k === 0) wrong += interference(gp, centre, thetaP + Math.PI / gp.teeth, go, origin, thetaO);
+            expect(interference(gp, centre, Radians(thetaP), go, origin, Radians(thetaO)), `position ${k}, copy ${c}, ${otherGear}`).toBe(0);
+            if (k === 0) wrong += interference(gp, centre, Radians(thetaP + Math.PI / gp.teeth), go, origin, Radians(thetaO));
           }
         });
       }
@@ -98,7 +99,7 @@ describe('planets', () => {
   );
 
   it('a ring gear: its outline stays between the tip and root circles, which lie inside and outside the reference circle', () => {
-    const g = gearGeometry({ teeth: 96, module: 1.75, helix: 0, pressureAngle: 20, shift: 0, faceWidth: 20, internal: true });
+    const g = gearGeometry({ teeth: 96, module: Millimetres(1.75), helix: Degrees(0), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(20), internal: true });
     expect(g.ra).toBeLessThan(g.r);
     expect(g.rf).toBeGreaterThan(g.r);
     const outline = toothOutline(g, 8);
@@ -110,7 +111,7 @@ describe('planets', () => {
   });
 
   it('a planet runs on the same centre distance in its ring as on its sun, and every planetary mesh overlaps 1.3–2.2 teeth', () => {
-    const shape = { module: 1.75, helix: 0, pressureAngle: 20, shift: 0, faceWidth: 20 };
+    const shape = { module: Millimetres(1.75), helix: Degrees(0), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(20) };
     const outer = pairGeometry({ ...shape, teeth: 48 }, { ...shape, teeth: 24 });
     const inner = pairGeometry({ ...shape, teeth: 24 }, { ...shape, teeth: 96, internal: true });
     expect(inner.centre).toBeCloseTo(outer.centre, 12);
@@ -125,22 +126,22 @@ describe('planets', () => {
 
 describe('undercut', () => {
   it('a spur gear at 20° without shift is undercut below 17 teeth', () => {
-    for (let z = 8; z <= 16; z++) expect(undercut(z, 0, 0, 20).undercut, `z ${z}`).toBe(true);
-    for (let z = 17; z <= 40; z++) expect(undercut(z, 0, 0, 20).undercut, `z ${z}`).toBe(false);
+    for (let z = 8; z <= 16; z++) expect(undercut(z, 0, Degrees(0), Degrees(20)).undercut, `z ${z}`).toBe(true);
+    for (let z = 17; z <= 40; z++) expect(undercut(z, 0, Degrees(0), Degrees(20)).undercut, `z ${z}`).toBe(false);
   });
 
   it('the shift x = (17 − z)/17 removes it', () => {
-    for (let z = 8; z <= 16; z++) expect(undercut(z, (17 - z) / 17, 0, 20).undercut, `z ${z}`).toBe(false);
+    for (let z = 8; z <= 16; z++) expect(undercut(z, (17 - z) / 17, Degrees(0), Degrees(20)).undercut, `z ${z}`).toBe(false);
   });
 
   it('a helix lowers the limit: the virtual spur gear has more teeth', () => {
-    expect(undercut(14, 0, 0, 20).undercut).toBe(true);
-    expect(undercut(14, 0, 30, 20).undercut).toBe(false);
+    expect(undercut(14, 0, Degrees(0), Degrees(20)).undercut).toBe(true);
+    expect(undercut(14, 0, Degrees(30), Degrees(20)).undercut).toBe(false);
   });
 
   it('no gear of the catalogue is undercut', () => {
     for (const box of boxes) {
-      for (const g of box.spec.gears) expect(undercut(g.teeth, g.shift, Math.abs(g.helix), g.pressureAngle).undercut, `${box.spec.id} ${g.id}`).toBe(false);
+      for (const g of box.spec.gears) expect(undercut(g.teeth, g.shift, Degrees(Math.abs(g.helix)), g.pressureAngle).undercut, `${box.spec.id} ${g.id}`).toBe(false);
     }
   });
 });
@@ -155,18 +156,18 @@ describe('centre distance', () => {
       [70, 2, 17, 44, -0.2],
     ];
     for (const [a, m, z1, z2, x] of cases) {
-      const beta = helixForCentre(a, m, z1, z2, 20, x);
+      const beta = helixForCentre(Millimetres(a), Millimetres(m), z1, z2, Degrees(20), x);
       expect(Number.isFinite(beta)).toBe(true);
-      expect(Math.abs(centreDistance(m, z1, z2, beta, 20, x) - a)).toBeLessThan(1e-9);
+      expect(Math.abs(centreDistance(Millimetres(m), z1, z2, beta, Degrees(20), x) - a)).toBeLessThan(1e-9);
     }
   });
 
   it('a spur pair whose shift sum was solved for the centre distance is spur, on either side of the rounding', () => {
     // The designer closes a spur pair's centre distance with a shift sum (shiftSumForCentre): its helix is exactly 0.
     for (const [a, m, z1, z2] of [[80, 2.25, 30, 41], [76, 2.5, 19, 42], [80, 2.5, 30, 33], [84, 1.75, 40, 55]] as const) {
-      const x = shiftSumForCentre(a, m, z1, z2, 0, 20);
-      expect(helixForCentre(a, m, z1, z2, 20, x)).toBe(0);
-      for (const nudge of [-1e-12, 1e-12]) expect(helixForCentre(a, m, z1, z2, 20, x + nudge)).toBe(0);
+      const x = shiftSumForCentre(Millimetres(a), Millimetres(m), z1, z2, Degrees(0), Degrees(20));
+      expect(helixForCentre(Millimetres(a), Millimetres(m), z1, z2, Degrees(20), x)).toBe(0);
+      for (const nudge of [-1e-12, 1e-12]) expect(helixForCentre(Millimetres(a), Millimetres(m), z1, z2, Degrees(20), x + nudge)).toBe(0);
     }
   });
 
@@ -182,13 +183,13 @@ describe('centre distance', () => {
   });
 
   it('the involute inverts', () => {
-    for (const deg of [5, 14.5, 20, 25, 35]) expect(inverseInvolute(involute((deg * Math.PI) / 180))).toBeCloseTo((deg * Math.PI) / 180, 12);
+    for (const deg of [5, 14.5, 20, 25, 35]) expect(inverseInvolute(involute(Radians((deg * Math.PI) / 180)))).toBeCloseTo((deg * Math.PI) / 180, 12);
   });
 });
 
 describe('outline', () => {
   it('stays between the root and the tip and repeats every tooth', () => {
-    const g = gearGeometry({ teeth: 23, module: 2, helix: 26.5, pressureAngle: 20, shift: 0, faceWidth: 20 });
+    const g = gearGeometry({ teeth: 23, module: Millimetres(2), helix: Degrees(26.5), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(20) });
     const outline = toothOutline(g, 10);
     const perTooth = outline.length / 2 / g.teeth;
     expect(Number.isInteger(perTooth)).toBe(true);
@@ -200,7 +201,7 @@ describe('outline', () => {
   });
 
   it('a standard spur pair has a contact ratio of 1.3–1.8', () => {
-    const shape = { module: 3, helix: 0, pressureAngle: 20, shift: 0, faceWidth: 20 };
+    const shape = { module: Millimetres(3), helix: Degrees(0), pressureAngle: Degrees(20), shift: 0, faceWidth: Millimetres(20) };
     const pair = pairGeometry({ ...shape, teeth: 19 }, { ...shape, teeth: 43 });
     expect(pair.epsAlpha).toBeGreaterThan(1.3);
     expect(pair.epsAlpha).toBeLessThan(1.8);
@@ -211,7 +212,7 @@ describe('outline', () => {
 describe('contact ratio', () => {
   // Test 2 of the plan: ε_α measured on the generated outlines (tooth-lab.ts cuts both gears with the rack; the count
   // of pinion teeth touching the wheel in each position, averaged over a pitch) against research §2.1's formula.
-  const shape = { module: 3, helix: 0, pressureAngle: 20, faceWidth: 20 };
+  const shape = { module: Millimetres(3), helix: Degrees(0), pressureAngle: Degrees(20), faceWidth: Millimetres(20) };
   const cases: Array<[number, number, number, number]> = [];
   for (const [z1, z2] of [[19, 43], [17, 29], [15, 33]] as const) {
     for (const [x1, x2] of [[0, 0], [0.3, -0.3], [0.4, 0]] as const) cases.push([z1, z2, x1, x2]);
@@ -226,17 +227,17 @@ describe('contact ratio', () => {
     // Closer still to the contact the cut teeth allow: from the larger of the mate's tip and this gear's form circle.
     // An unshifted 15-tooth pinion is undercut, its involute begins above the base circle and the formula overstates
     // its overlap by 2%; every other pair here has its whole involute, and the two agree.
-    const ga = cutGear(a, 0, pair.tipShortening);
-    const gb = cutGear(b, 0, pair.tipShortening);
+    const ga = cutGear(a, Millimetres(0), pair.tipShortening);
+    const gb = cutGear(b, Millimetres(0), pair.tipShortening);
     const path = activePath(ga.geometry, ga.tooth.formRadius, gb.geometry, gb.tooth.formRadius, pair.centre, pair.alphaWt);
     const effective = (path.end - path.start) / (Math.PI * pair.a.mt * Math.cos(pair.a.alphaT));
     expect(Math.abs(measured / effective - 1)).toBeLessThan(0.006);
-    if (!undercut(z1, x1, 0, 20).undercut) expect(effective).toBeCloseTo(pair.epsAlpha, 6);
+    if (!undercut(z1, x1, Degrees(0), Degrees(20)).undercut) expect(effective).toBeCloseTo(pair.epsAlpha, 6);
   });
 
   it('the overlap ratio is b·sin β/(π·m_n)', () => {
-    const helical = { module: 2.5, helix: 28, pressureAngle: 20, faceWidth: 22, shift: 0 };
-    const pair = pairGeometry({ ...helical, teeth: 21 }, { ...helical, helix: -28, teeth: 37 });
+    const helical = { module: Millimetres(2.5), helix: Degrees(28), pressureAngle: Degrees(20), faceWidth: Millimetres(22), shift: 0 };
+    const pair = pairGeometry({ ...helical, teeth: 21 }, { ...helical, helix: Degrees(-28), teeth: 37 });
     expect(pair.epsBeta).toBeCloseTo((22 * Math.sin((28 * Math.PI) / 180)) / (Math.PI * 2.5), 12);
   });
 });

@@ -17,7 +17,7 @@
 // own frame (origin on the road under the middle of the axle), like a corner's.
 
 import * as THREE from 'three';
-import { Metres } from '../../shared/units.ts';
+import type { Metres } from '../../shared/units.ts';
 import { markDamaged, tag, type ViewMode } from '../model-types.ts';
 import { HIGHLIGHT } from '../palette.ts';
 import { merge } from '../geometry.ts';
@@ -689,7 +689,7 @@ export class SolidAxleModel implements AxleModel {
     }
     const f = this.frame;
     if (f.travel[0] !== this.shown[0] || f.travel[1] !== this.shown[1]) {
-      this.axle.solve(this.state, Metres(f.travel[0]), Metres(f.travel[1]));
+      this.axle.solve(this.state, f.travel[0] as Metres, f.travel[1] as Metres);
       this.axle.solver.residuals(this.state, this.residuals);
       this.shown[0] = f.travel[0];
       this.shown[1] = f.travel[1];

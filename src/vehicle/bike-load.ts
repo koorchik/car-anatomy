@@ -8,7 +8,7 @@ import { SequentialControl, type SeqPhase, type SequentialSpec } from '../drivet
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
 import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
 import type { State } from '../shared/state.ts';
-import type { MetresPerS, Radians } from '../shared/units.ts';
+import type { Joules, KilogramSquareMetres, Metres, MetresPerS, Radians, RadPerS, Seconds, WheelNm, WheelRadPerS } from '../shared/units.ts';
 import { GearedLoad, type GearedReadings, type GearedSnapshot, type GearedSpec } from './geared-load.ts';
 import { roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 
@@ -20,12 +20,12 @@ export interface BikeLoadSpec extends GearedSpec<'bike'> {
   wheelSlot: number;
   control: SequentialSpec;
   /** The rear wheel: rolling radius, m; its own and the front wheel's inertia as seen at it, kg·m². */
-  radiusM: number;
-  wheelsInertia: number;
+  radiusM: Metres;
+  wheelsInertia: KilogramSquareMetres;
   /** Road load with the bike and rider's mass. */
   roadLoad: RoadLoadCoeffs;
   /** Rear brake with the pedal down, N·m. */
-  brakeNm: number;
+  brakeNm: WheelNm;
 }
 
 export interface BikeReadings extends GearedReadings<'bike'> {
@@ -37,10 +37,10 @@ export type BikeSnapshot = GearedSnapshot<'bike'>;
 
 /** One dog going in: when, which gear, the speed difference it met (rad/s, at the dog) and the impact's energy, J. */
 export interface DogKnock {
-  t: number;
+  t: Seconds;
   gear: string;
-  slip: number;
-  energyJ: number;
+  slip: RadPerS;
+  energyJ: Joules;
 }
 
 /** @source gearboxes/bike-road-load */
@@ -48,10 +48,10 @@ export class BikeLoad extends GearedLoad<BikeLoadSpec, BikeReadings> {
   readonly solver: DrivetrainSolver;
   readonly control: SequentialControl;
   /** The rear wheel's angle, rad, and speed, rad/s; the road speed is ω·r. */
-  wheelAngle = 0;
-  wheelSpeed = 0;
+  wheelAngle = 0 as Radians;
+  wheelSpeed = 0 as WheelRadPerS;
   /** Grade, rad, uphill positive. */
-  gradeRad = 0;
+  gradeRad = 0 as Radians;
   /** Every dog that went in since the bike was put on the crank (the knock events of the solver). */
   readonly knocks: DogKnock[] = [];
   private readonly request: EngineRequest = {};
@@ -70,15 +70,15 @@ export class BikeLoad extends GearedLoad<BikeLoadSpec, BikeReadings> {
     if (d.dog >= 0) solver.command[d.dog] = 1;
   }
 
-  get speed(): number {
-    return this.wheelSpeed * this.spec.radiusM;
+  get speed(): MetresPerS {
+    return (this.wheelSpeed * this.spec.radiusM) as MetresPerS;
   }
 
-  get distance(): number {
-    return this.wheelAngle * this.spec.radiusM;
+  get distance(): Metres {
+    return (this.wheelAngle * this.spec.radiusM) as Metres;
   }
 
-  protected move(input: CrankInput, dt: number): void {
+  protected move(input: CrankInput, dt: Seconds): void {
     const sp = this.spec;
     const s = this.solver;
     this.pedal = input.pedal;
@@ -94,13 +94,13 @@ export class BikeLoad extends GearedLoad<BikeLoadSpec, BikeReadings> {
     const J = sp.wheelsInertia + m * sp.radiusM * sp.radiusM;
     const drive = s.springApplied[sp.cush]!;
     const v = this.speed;
-    const resist = sp.radiusM * roadLoadN(sp.roadLoad, v as MetresPerS, 0 as Radians) + this.control.brake * sp.brakeNm;
+    const resist = sp.radiusM * roadLoadN(sp.roadLoad, v, 0 as Radians) + this.control.brake * sp.brakeNm;
     const grade = sp.radiusM * m * 9.81 * Math.sin(this.gradeRad);
     const trial = this.wheelSpeed + (dt * (drive - grade)) / J;
     const hold = (dt * resist) / J;
     const w = trial > hold ? trial - hold : trial < -hold ? trial + hold : 0;
-    this.wheelSpeed = w;
-    this.wheelAngle += dt * w;
+    this.wheelSpeed = w as WheelRadPerS;
+    this.wheelAngle = (this.wheelAngle + dt * w) as Radians;
   }
 
   private takeKnocks(): void {
@@ -108,7 +108,7 @@ export class BikeLoad extends GearedLoad<BikeLoadSpec, BikeReadings> {
     for (const e of s.events) {
       if (e.kind !== 'knock') continue;
       const d = this.spec.control.detents.find((x) => x.dog === e.element);
-      this.knocks.push({ t: this.time, gear: d?.name ?? '?', slip: Math.abs(this.slipBefore[e.element]!), energyJ: e.energyJ });
+      this.knocks.push({ t: this.time, gear: d?.name ?? '?', slip: Math.abs(this.slipBefore[e.element]!) as RadPerS, energyJ: e.energyJ });
     }
     s.events = [];
   }

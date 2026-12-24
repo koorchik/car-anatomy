@@ -13,6 +13,7 @@
 // The setup holds only what the visitor changed, and the description is derived from the factory one each time
 // (setupDesc), so the factory setup gives the factory box back exactly.
 
+import { Degrees, Millimetres } from '../../shared/units.ts';
 import { gearGeometry, helixForCentre } from '../gear-geometry.ts';
 import { pairCandidates } from '../gear-pick.ts';
 import { bevelSizes, TRANSAXLE_SHAFTS, type TransaxleDesc, type TransaxleFinalDesc, type TransaxlePairDesc, type TransaxleSleeveDesc } from './transaxle.ts';
@@ -24,7 +25,7 @@ export const TRANSAXLE_FINAL_RANGE: readonly [number, number] = [2, 5.5];
 /** A speed's ratio range on its slider: the 911's seventh is 0.62. @source gearboxes/setup-ranges */
 export const TRANSAXLE_RATIO_RANGE: readonly [number, number] = [0.5, 5];
 /** Helix angles a re-toothed speed pair or helical final drive may take, degrees (as layshaft-setup.ts). @source gearboxes/setup-ranges */
-export const TRANSAXLE_HELIX: [number, number] = [15, 35];
+export const TRANSAXLE_HELIX: [Degrees, Degrees] = [Degrees(15), Degrees(35)];
 /** Fewest teeth on a speed gear and on a helical final drive's pinion. @source gearboxes/setup-ranges */
 const MIN_TEETH = 12;
 /** Fewest teeth on a crown wheel's pinion: the 911's has 9, with a long addendum. @source gearboxes/setup-ranges */
@@ -62,7 +63,7 @@ export const transaxleRatios = (desc: TransaxleDesc): number[] => desc.speeds.ma
 export const transaxleFinal = (desc: TransaxleDesc): number => desc.final.teeth[1] / desc.final.teeth[0];
 
 /** The helix that closes the centre distance with these teeth, degrees; NaN when none does. */
-export function transaxleHelix(desc: TransaxleDesc, pair: TransaxlePairDesc, teeth: readonly [number, number]): number {
+export function transaxleHelix(desc: TransaxleDesc, pair: TransaxlePairDesc, teeth: readonly [number, number]): Degrees {
   const shift = pair.shift ?? [0, 0];
   return helixForCentre(desc.centreMm, pair.module, teeth[0], teeth[1], desc.pressureAngle, shift[0] + shift[1]);
 }
@@ -186,10 +187,10 @@ export function withTransaxleSpeedCount(desc: TransaxleDesc, count: number): Tra
     const finest = speeds.reduce((p, q) => (q.module < p.module ? q : p));
     const face = Math.min(...speeds.map((s) => s.faceWidth));
     sleeves = placeSpeed(sleeves, n + 1);
-    const grown: TransaxleDesc = { ...desc, speeds: [...speeds, { teeth: finest.teeth, module: finest.module, faceWidth: face }], sleeves };
+    const grown: TransaxleDesc = { ...desc, speeds: [...speeds, { teeth: finest.teeth, module: finest.module, faceWidth: Millimetres(face) }], sleeves };
     const teeth = transaxleTeethForRatio(grown, n, wanted);
     if (!teeth) throw new Error(`${desc.id}: no pair for speed ${n + 1} at ${desc.centreMm} mm with module ${finest.module}`);
-    speeds = [...speeds, { teeth, module: finest.module, faceWidth: face }];
+    speeds = [...speeds, { teeth, module: finest.module, faceWidth: Millimetres(face) }];
   }
   return { ...desc, speeds, sleeves };
 }

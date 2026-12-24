@@ -13,9 +13,10 @@
 // came with stage K12b (src/data/cars/, src/data/automatic-cars/); the page reads its name, engine and final drive from
 // them (AUTOMATIC_CAR), and the gearbox record names no car until the car links it (`gearbox: null` there).
 
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { recordText } from '../../i18n/english.ts';
-import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import type { GearboxArticle, GearboxPage } from '../../drivetrain/catalogue.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { TOYOTA_GR_SUPRA_A90 as SUPRA_DRIVE } from '../automatic-cars/toyota-gr-supra-a90.ts';
 import { CAR as SUPRA } from '../cars/toyota-gr-supra-a90.ts';
@@ -31,7 +32,7 @@ export const AUTOMATIC_CAR = {
   finalDrive: SUPRA_DRIVE.finalDrive.ratio,
 } as const;
 
-const ZF_8HP51_SUPRA: GearboxRecord = {
+const ZF_8HP51_SUPRA = defineGearbox({
   id: 'automatic',
   name: GEARBOX_PAGE_NAMES['automatic']!,
   car: null,
@@ -47,7 +48,7 @@ const ZF_8HP51_SUPRA: GearboxRecord = {
     'Ми взяли найбільше число до п’яти, за якого між сателітами лишається місце для стійок водила: 4, 5, 4 і 3. Модуль 1,75 мм, ширини вінців, прямі зубці, місця рядів і пакетів уздовж осі — наша оцінка. ' +
     'Оберти на зупинці для 8HP у первинних джерелах ми не знайшли. Гідротрансформатор має форму виміряної кривої GM 6T40 (EPA), а його розмір K = 99 об/хв/√(Н·м) ми підібрали так, щоб двигун B58 ставав близько 2200 об/хв. Діаметр 273 мм і муфта блокування теж оцінка.',
   ...statedOf(STATED, 'automatic'),
-};
+});
 
 // The article (stage K11). Research §10: the lever analogy (Benford and Leising, SAE 810102), the 8HP's matrix, the
 // two open elements and the one-element shifts (ZF, via Wikipedia), the brochure's 87 kg and 7.81 span. The torque

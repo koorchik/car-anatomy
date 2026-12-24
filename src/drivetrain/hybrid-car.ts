@@ -7,15 +7,16 @@ import type { BatteryDef } from './battery.ts';
 import type { DamperDef, DifferentialDef } from './spec.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
+import type { CrankRpm, KilogramSquareMetres, Kilowatts, KmPerH, Metres, Millimetres } from '../shared/units.ts';
 
 /** The control's figures that belong to the car, not to the code (control/ths.ts). */
 export interface ThsFigures {
   /** Power the whole system gives, kW: the maker's system output. */
-  systemKw: number;
+  systemKw: Kilowatts;
   /** Below this road speed the control may drive on MG2 alone, km/h. */
-  evMaxKmh: number;
+  evMaxKmh: KmPerH;
   /** The engine never turns faster than this, rpm. */
-  engineMaxRpm: number;
+  engineMaxRpm: CrankRpm;
 }
 
 export interface HybridCar {
@@ -27,9 +28,9 @@ export interface HybridCar {
   /** Spring and mass between the crank and the box's input (the transaxle damper). */
   damper: DamperDef;
   /** One driven halfshaft as a solid steel shaft between its joints, mm and m. */
-  halfshaft: { diameterMm: number; lengthM: number };
+  halfshaft: { diameterMm: Millimetres; lengthM: Metres };
   /** One wheel with its tyre, hub and brake disc, kg·m². */
-  wheelInertia: number;
+  wheelInertia: KilogramSquareMetres;
   battery: BatteryDef;
   control: ThsFigures;
   sources: readonly Source[];

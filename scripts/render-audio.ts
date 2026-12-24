@@ -16,7 +16,7 @@ import { carById } from '../src/data/cars.ts';
 import { buildAnyDrive } from '../src/data/car-drive.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { DriveStory, driverView, type StoryOptions } from '../src/drivetrain/drive-story.ts';
-import { Seconds } from '../src/shared/units.ts';
+import { CrankRpm, Hertz, RpmPerS, Seconds } from '../src/shared/units.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { LapTraceLoad, lapTraceSpec } from '../src/vehicle/lap-trace-load.ts';
 import { lapFollowAt, newLapFollow } from '../src/vehicle/lap-trace-follow.ts';
@@ -95,7 +95,7 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
   const spec = engineById(id);
   if (!spec) throw new Error(`Unknown engine ${id}`);
   const base = synthConfig(buildEngine(options.park ? { ...spec, vvt: undefined } : spec), trim);
-  const synth = new EngineSynth(options.config ? options.config(base) : base, FS);
+  const synth = new EngineSynth(options.config ? options.config(base) : base, Hertz(FS));
   let crank: LoadedCrank | null = null;
   let load: DynoLoad | null = null;
   let lapLoad: LapTraceLoad | null = null;
@@ -122,12 +122,12 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
   for (const step of steps) {
     const end = Math.min(samples, offset + Math.floor(step.seconds * FS));
     synth.sim.pedal = step.pedal;
-    synth.sim.lockedRpm = step.rpm ?? null;
+    synth.sim.lockedRpm = (step.rpm ?? null) as CrankRpm | null;
     if (step.dyno !== undefined && load) load.command(dynoCommand(step.dyno, spec.idleRpm, spec.redlineRpm));
-    if (lapLoad) lapLoad.command(step.lap ? { kind: 'lap-trace', action: 'follow', rpm: step.lap.rpm, rate: 0, throttle: step.lap.throttle } : { kind: 'lap-trace', action: 'off' });
+    if (lapLoad) lapLoad.command(step.lap ? { kind: 'lap-trace', action: 'follow', rpm: CrankRpm(step.lap.rpm), rate: RpmPerS(0), throttle: step.lap.throttle } : { kind: 'lap-trace', action: 'off' });
     if (step.rpm !== undefined) {
       synth.sim.state = 'running';
-      synth.sim.rpm = step.rpm;
+      synth.sim.rpm = CrankRpm(step.rpm);
       synth.sim.load = step.pedal;
     }
     while (offset < end) {
@@ -142,9 +142,9 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
 
 function dynoCommand(step: DynoStep, idleRpm: number, redlineRpm: number): DynoCommand {
   if (step === 'off') return { kind: 'dyno', action: 'off' };
-  if ('hold' in step) return { kind: 'dyno', action: 'hold', rpm: step.hold, throttle: null, keep: true };
-  if ('free' in step) return { kind: 'dyno', action: 'free', pedal: freePedalFor(step.free, idleRpm, redlineRpm, PEDAL_TOP_SPEED) };
-  return { kind: 'dyno', action: 'sweep', fromRpm: step.sweep.from, toRpm: step.sweep.to, rate: step.sweep.rate, throttle: 1 };
+  if ('hold' in step) return { kind: 'dyno', action: 'hold', rpm: CrankRpm(step.hold), throttle: null, keep: true };
+  if ('free' in step) return { kind: 'dyno', action: 'free', pedal: freePedalFor(CrankRpm(step.free), CrankRpm(idleRpm), CrankRpm(redlineRpm), PEDAL_TOP_SPEED) };
+  return { kind: 'dyno', action: 'sweep', fromRpm: CrankRpm(step.sweep.from), toRpm: CrankRpm(step.sweep.to), rate: RpmPerS(step.sweep.rate), throttle: 1 };
 }
 
 /** Idle, a held full-load point at half the limit, a 300 rpm/s sweep, the ramp down and idle again. */
@@ -191,7 +191,7 @@ export function renderDrive(carId: BodyCarId, story?: Partial<StoryOptions>, ste
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
   const built = buildAnyDrive(carId);
   const cd = driverView(built);
-  const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
+  const synth = new EngineSynth(synthConfig(buildEngine(spec)), Hertz(FS));
   // The worklet's coarser step when the audio thread runs short (process-meter.ts).
   synth.stepSamples = stepSamples;
   const load = new VehicleLoad(vehicleLoadSpec(built));
@@ -209,7 +209,7 @@ export function renderDrive(carId: BodyCarId, story?: Partial<StoryOptions>, ste
   const omega = load.vehicle.bus.omega;
   let offset = 0;
   while (!drive.done && offset + block <= most) {
-    drive.drive(block / FS);
+    drive.drive(Seconds(block / FS));
     synth.process(l.subarray(offset, offset + block), r.subarray(offset, offset + block));
     rpm[offset / block] = synth.sim.rpm;
     speed[offset / block] = load.chassis.v;
@@ -241,7 +241,7 @@ export function renderLap(carId: BodyCarId, tyre: TyreId = lapTyreOf(carId), loc
   const spec = car && engineById(car.engine);
   if (!car || !spec) throw new Error(`Unknown car ${carId} or its engine`);
   const trace = lapFor(designFromSpec(spec), engineFacts(car.engine) ?? null, vehicleSpec(car), tyre);
-  const synth = new EngineSynth(synthConfig(buildEngine(spec)), FS);
+  const synth = new EngineSynth(synthConfig(buildEngine(spec)), Hertz(FS));
   const map = catalogueTorqueMap(spec);
   const load = new LapTraceLoad(lapTraceSpec(map));
   if (!locked) synth.sim.attach(new LoadedCrank(map, load) as unknown as LoadedCrank);
@@ -261,7 +261,7 @@ export function renderLap(carId: BodyCarId, tyre: TyreId = lapTyreOf(carId), loc
   for (let offset = 0; offset < total; offset += block) {
     const t = (offset - idle) / FS;
     if (t >= 0 && t >= next) {
-      lapFollowAt(trace, t, follow);
+      lapFollowAt(trace, Seconds(t), follow);
       if (locked) {
         synth.sim.lockedRpm = follow.rpm;
         synth.sim.pedal = follow.throttle;

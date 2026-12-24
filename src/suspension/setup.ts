@@ -82,7 +82,7 @@ export function factorySetup(corner: CornerSpec): CornerSetup {
     rideHeightM: Metres(0),
     camberDeg: 'factory',
     toeDeg: 'factory',
-    pressureBar: BarGauge(tyreVertical(corner.tyre).nominalBar),
+    pressureBar: tyreVertical(corner.tyre).nominalBar,
   };
 }
 
@@ -352,9 +352,9 @@ export function resolveCorner(corner: CornerSpec, raw: CornerSetup): ResolvedCor
     bumpStop: { contactM: Metres(contactM), travelM: Metres(travelToStop), lengthM: spec.bumpStop.lengthM, rate: spec.bumpStop.rate },
     topOutM: Metres(topOutM),
     tyre: {
-      kt: NewtonsPerMetre(kt),
-      ct: NewtonSecondsPerMetre(tyreData.ctNsm),
-      freeRadiusM: Metres(freeRadiusM),
+      kt,
+      ct: tyreData.ctNsm,
+      freeRadiusM,
       widthM: Metres(corner.tyreSize ? corner.tyreSize.widthMm / 1000 : tyreData.widthM),
       rimRadiusM: Metres(corner.tyreSize ? (corner.tyreSize.rimIn * 0.0254) / 2 : tyreData.rimRadiusM),
       staticDeflM: Metres(staticDeflM),

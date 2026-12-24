@@ -12,7 +12,7 @@ import { drawCalls } from '../src/scene/car/detail.ts';
 import { PHONE_DRAWS } from '../src/scene/car/road-look.ts';
 import { DrivelineOverlays, FORCE_SCALE, heatColor, OVERLAY_CALLS, OVERLAY_LAYERS, overlayRoom, slipColor, YAW_SCALE } from '../src/scene/driveline/overlays.ts';
 import { gainScale, OVERLAY_LEGEND } from '../src/scene/driveline/overlay-legend.ts';
-import { Metres, MetresPerS, Newtons, Radians, Seconds, SlipRatio, WheelRadPerS } from '../src/shared/units.ts';
+import { Joules, Metres, MetresPerS, NewtonMetres, NewtonMetresPerRad, Newtons, Radians, Seconds, SlipRatio, Watts, WheelRadPerS } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import type { Vec3 } from '../src/vehicle/car.ts';
 import { inclinationOf, lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, newTyreState, stepTyre, tyreAt, tyreFor } from '../src/vehicle/tyre.ts';
@@ -24,8 +24,8 @@ const STI = CARS['subaru-wrx-sti-va'];
 const PROP: Vec3[] = [[-0.6, 0, 0.32], [-1.6, 0, 0.3], [-2.45, 0, 0.32]];
 const CAR: OverlayCar = overlayCarOf(
   STI,
-  [{ id: 'prop', points: PROP, radiusM: 0.032, fullJ: 100 }],
-  [{ id: 'centre', at: [-0.6, 0, 0.32], axis: [1, 0, 0], radiusM: 0.08, lengthM: 0.14, fullW: 20e3 }],
+  [{ id: 'prop', points: PROP, radiusM: Metres(0.032), fullJ: Joules(100) }],
+  [{ id: 'centre', at: [-0.6, 0, 0.32], axis: [1, 0, 0], radiusM: Metres(0.08), lengthM: Metres(0.14), fullW: Watts(20e3) }],
 );
 const TYRE = tyreFor(STI);
 
@@ -45,7 +45,7 @@ function busy(): OverlayFrame {
   }
   f.kappa[2] = 0.5;
   f.steer[0] = f.steer[1] = 0.1;
-  f.yawNm = 1200;
+  f.yawNm = NewtonMetres(1200);
   f.shaftNm[0] = 700;
   f.shaftJ[0] = 40;
   f.clutchW[0] = 4e3;
@@ -160,7 +160,7 @@ describe('the load bars and the yaw arc', () => {
     const f = busy();
     const arcs = o.group.children.find((c) => c.type === 'Group')!;
     for (const sign of [1, -1]) {
-      f.yawNm = sign * 1500;
+      f.yawNm = NewtonMetres(sign * 1500);
       o.update(f);
       expect(arcs.visible).toBe(true);
       // The couple's axis, the arcs' own Y: up for a turn to the left.
@@ -175,20 +175,20 @@ describe('the load bars and the yaw arc', () => {
     const arcs = o.group.children.find((c) => c.type === 'Group')!;
     // A heavy car with a wheel in the air and one tyre a little ahead of the other: no turn to speak of.
     for (const nm of [20, 200, -400]) {
-      f.yawNm = nm;
+      f.yawNm = NewtonMetres(nm);
       o.update(f);
       expect(arcs.visible, `${nm} N·m`).toBe(false);
     }
-    f.yawNm = 600;
+    f.yawNm = NewtonMetres(600);
     o.update(f);
     expect(arcs.visible).toBe(true);
     o.dispose();
   });
 
   it('is the moment of unequal drive forces: more on the right wheel turns left', () => {
-    expect(driveYawNm([1000, 2000, 0, 0], [1.5, 1.6])).toBeCloseTo(750, 9);
-    expect(driveYawNm([0, 0, 2000, 1000], [1.5, 1.6])).toBeCloseTo(-800, 9);
-    expect(driveYawNm([900, 900, 300, 300], [1.5, 1.6])).toBe(0);
+    expect(driveYawNm([1000, 2000, 0, 0], [Metres(1.5), Metres(1.6)])).toBeCloseTo(750, 9);
+    expect(driveYawNm([0, 0, 2000, 1000], [Metres(1.5), Metres(1.6)])).toBeCloseTo(-800, 9);
+    expect(driveYawNm([900, 900, 300, 300], [Metres(1.5), Metres(1.6)])).toBe(0);
   });
 });
 
@@ -210,7 +210,7 @@ describe('what is drawn', () => {
     const o = new DrivelineOverlays(CAR);
     const f = busy();
     for (const a of [f.fx, f.fy, f.kappa, f.brakeW, f.shaftJ, f.clutchW]) a.fill(0);
-    f.yawNm = 0;
+    f.yawNm = NewtonMetres(0);
     o.update(f);
     const [glow, circles, bars, shafts, heads, dots] = instanced(o);
     expect([glow, circles, bars, shafts, heads, dots].map((m) => m!.visible)).toEqual([false, true, true, false, false, true]);
@@ -329,15 +329,15 @@ describe('slip', () => {
           mfForces(TYRE.set, 'left', SlipRatio(kappa), Radians(0), Radians(0), Newtons(fz), mu, out, 0);
           if (out.fx > best) [best, at] = [out.fx, kappa];
         }
-        expect(peak.at(fz, mu) / at, `${share} of the load, μ ${mu}`).toBeCloseTo(1, 1);
+        expect(peak.at(Newtons(fz), mu) / at, `${share} of the load, μ ${mu}`).toBeCloseTo(1, 1);
         // The force at the slip it gives is the peak itself, and near it the curve is flat: within 3 % between the bounds.
         for (const [s, tolerance] of [[1, 1e-3], [SLIP_NEAR, 0.03], [SLIP_PAST, 0.03]] as const) {
-          mfForces(TYRE.set, 'left', SlipRatio(s * peak.at(fz, mu)), Radians(0), Radians(0), Newtons(fz), mu, out, 0);
+          mfForces(TYRE.set, 'left', SlipRatio(s * peak.at(Newtons(fz), mu)), Radians(0), Radians(0), Newtons(fz), mu, out, 0);
           expect(1 - out.fx / best).toBeLessThan(tolerance);
         }
       }
     }
-    expect(peak.at(0)).toBe(0);
+    expect(peak.at(Newtons(0))).toBe(0);
   });
 
   it('has a sane peak for every tyre, whatever the wheel carries', () => {
@@ -345,12 +345,12 @@ describe('slip', () => {
     for (const id of Object.keys(TYRE_SETS) as TyreId[]) {
       const peak = new PeakSlip(tyreAt(id, Newtons(4000)).set);
       for (let share = 0.05; share < 8; share *= 1.2) {
-        const at = peak.at(share * 4000);
+        const at = peak.at(Newtons(share * 4000));
         expect(at, `${id} at ${share.toFixed(2)} of the load`).toBeGreaterThan(0.08);
         expect(at, `${id} at ${share.toFixed(2)} of the load`).toBeLessThan(0.3);
       }
       // A surface with no friction leaves the peak the tyre model's floor of μ, not none: a wheel spinning on it is past it.
-      expect(peak.at(4000, 0)).toBeGreaterThan(0);
+      expect(peak.at(Newtons(4000), 0)).toBeGreaterThan(0);
     }
   });
 
@@ -434,7 +434,7 @@ describe('the glows', () => {
     const f = busy();
     const k = 2000;
     const at = (nm: number): number => {
-      f.shaftJ[0] = twistEnergyJ(nm, k);
+      f.shaftJ[0] = twistEnergyJ(NewtonMetres(nm), NewtonMetresPerRad(k));
       o.update(f);
       expect(shell(o, 9).on).toBe(true);
       return shell(o, 8).color.b;

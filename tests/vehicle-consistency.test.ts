@@ -34,7 +34,7 @@ import { lapTorqueCurve } from '../src/designer/lap-torque.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { awdPowertrain, drivetrainPowertrain } from '../src/drivetrain/powertrain.ts';
 import { quasiStaticRun, steadyTopSpeed } from '../src/drivetrain/runs.ts';
-import { CrankRpm, MetresPerS, NewtonMetres, Radians } from '../src/shared/units.ts';
+import { CrankRadPerS, MetresPerS, NewtonMetres, Radians } from '../src/shared/units.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap } from '../src/vehicle/lap.ts';
 import { TRACK_TYRE_IDS, TYRES } from '../src/vehicle/vehicle.ts';
 import { traceWheelUsage } from '../src/suspension/lap-wheels.ts';
@@ -174,7 +174,7 @@ describe('the oil page and the gearbox page', () => {
     for (let i = 0; i < trace.v.length; i++) {
       const g = trace.gear[i]!;
       used.add(g);
-      const rpm = real.gearRpm(g - 1, trace.v[i]!);
+      const rpm = real.gearRpm(g - 1, MetresPerS(trace.v[i]!));
       expect(trace.rpm[i]!).toBeCloseTo(g === 1 ? Math.max(rpm, real.launchRpm) : rpm, 0);
     }
     // The circuit's slow corners and its straights: most of the gears.
@@ -228,12 +228,12 @@ describe('the WRX STI on its own six-speed', () => {
     const real = awdPowertrain(lapAwdDrive(ID)!, { torqueAt: () => NewtonMetres(0), idleRpm: pt.idleRpm, redlineRpm: pt.redlineRpm, tyreRadiusM: c.vehicle.tyreRadiusM });
     RATIOS.forEach((ratio, k) => {
       const rpm = ((100 / 3.6 / c.vehicle.tyreRadiusM) * ratio * FINAL * 30) / Math.PI;
-      expect(Math.abs(real.gearRpm(k, 100 / 3.6) / rpm - 1), `gear ${k + 1}`).toBeLessThan(0.015);
+      expect(Math.abs(real.gearRpm(k, MetresPerS(100 / 3.6)) / rpm - 1), `gear ${k + 1}`).toBeLessThan(0.015);
     });
     const trace = lapFor(design, published, c.vehicle, 'street');
     for (let i = 0; i < trace.v.length; i++) {
       const g = trace.gear[i]!;
-      const rpm = real.gearRpm(g - 1, trace.v[i]!);
+      const rpm = real.gearRpm(g - 1, MetresPerS(trace.v[i]!));
       expect(trace.rpm[i]!).toBeCloseTo(g === 1 ? Math.max(rpm, real.launchRpm) : rpm, 0);
     }
   });
@@ -263,8 +263,8 @@ describe('one engine on the lap, the dyno and the gearbox pages', () => {
     const map = catalogueTorqueMap(spec);
     let peak = 0;
     for (const p of points) {
-      peak = Math.max(peak, curve.at(CrankRpm(p.rpm)));
-      expect(curve.at(CrankRpm(p.rpm)), `${p.rpm} rpm`).toBeCloseTo(fullLoadTorque(map, (p.rpm * Math.PI) / 30), 3);
+      peak = Math.max(peak, curve.at(p.rpm));
+      expect(curve.at(p.rpm), `${p.rpm} rpm`).toBeCloseTo(fullLoadTorque(map, CrankRadPerS((p.rpm * Math.PI) / 30)), 3);
     }
     expect(Math.abs(peak / facts.torqueNm! - 1)).toBeLessThan(0.03);
     expect(Math.abs(curve.peakPowerW / 735.5 / facts.powerHp - 1)).toBeLessThan(0.03);

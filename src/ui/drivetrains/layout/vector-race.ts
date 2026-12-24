@@ -21,6 +21,7 @@ import { superpositionMinRadius, twinClutchNoDrive, type NoDriveInterval, type T
 import { twoAxleDrive, type DrivelineRecords } from '../../../drivetrain/driveline.ts';
 import type { VectoringUnit } from '../../../drivetrain/vectoring-axle.ts';
 import { t } from '../../../i18n/t.ts';
+import { DEG_PER_RAD, KMH_PER_MPS, Metres, NewtonMetres } from '../../../shared/units.ts';
 import type { DemoStep } from '../../../shell/section.ts';
 import { tyreRadiiM } from '../../../vehicle/car.ts';
 import { roadLoadCoeffs } from '../../../vehicle/road-load.ts';
@@ -50,7 +51,7 @@ export interface VectorRace {
 }
 
 /** Audi's sport differential (its technology portal): 10 % faster than the case, 1800 N·m between the wheels at the most. */
-export const AUDI_STAGE: Extract<VectoringUnit, { kind: 'superposition' }> = { kind: 'superposition', ratio: 0.1, maxDeltaNm: 1800 };
+export const AUDI_STAGE: Extract<VectoringUnit, { kind: 'superposition' }> = { kind: 'superposition', ratio: 0.1, maxDeltaNm: NewtonMetres(1800) };
 
 const NO_BRAKES = { edl: false, vectoring: false };
 const BRAKES = { edl: false, vectoring: true };
@@ -83,26 +84,24 @@ export function vectorRace(records: DrivelineRecords, setup: DrivelineSetup, sto
     records, vector, overspeed: lead, dead: twinClutchNoDrive(geometry),
     lanes: [
       {
-        id: 'clutches', name: t('Муфта на кожне колесо'), short: t('Муфти'), color: 'split', formula: (r) => twinClutchYawNm(body, geometry, vector, r),
+        id: 'clutches', name: t('Муфта на кожне колесо'), short: t('Муфти'), color: 'split', formula: (r) => twinClutchYawNm(body, geometry, vector, Metres(r)),
         request: { ...base, ...on({ ...unit, overspeed: lead }), brakes: NO_BRAKES, sideSplit: fordSplit(vector.hold) },
       },
       { id: 'open', name: t('Вільний диференціал'), short: t('Вільний'), color: 'fwd', formula: () => 0, request: { ...base, ...on({ kind: 'open' }, centre), brakes: NO_BRAKES } },
-      { id: 'stage', name: t('Накладальний ступінь'), short: t('Ступінь'), color: 'ideal', formula: (r) => superpositionYawNm(body, AUDI_STAGE, r), request: { ...base, ...on(AUDI_STAGE, centre), brakes: NO_BRAKES } },
+      { id: 'stage', name: t('Накладальний ступінь'), short: t('Ступінь'), color: 'ideal', formula: (r) => superpositionYawNm(body, AUDI_STAGE, Metres(r)), request: { ...base, ...on(AUDI_STAGE, centre), brakes: NO_BRAKES } },
       { ...brakes, request: { ...base, ...on({ kind: 'open' }, centre), brakes: BRAKES } },
     ],
   };
 }
 
-const tracksOf = ({ records: { car } }: VectorRace): [number, number] => [car.body.trackFrontM, car.body.trackRearM];
+const tracksOf = ({ records: { car } }: VectorRace): [Metres, Metres] => [car.body.trackFrontM, car.body.trackRearM];
 
 /** The figures of every lane over the way the shortest of them went; null for one that left the circle before the gas. */
 export function figuresOf(race: VectorRace, runs: readonly K2Record[]): Array<VectorFigures | null> {
   const arc = Math.min(...runs.map(arcOf));
-  return runs.map((r) => (circleStart(r) === 'left' ? null : vectorFigures(r, tracksOf(race), arc)));
+  return runs.map((r) => (circleStart(r) === 'left' ? null : vectorFigures(r, tracksOf(race), Metres(arc))));
 }
 
-const DEG = 180 / Math.PI;
-const KMH = 3.6;
 
 /** Where the housing leads the outer wheel, by the formula, in a sentence. */
 export function limitsText({ overspeed, dead }: VectorRace): string {
@@ -159,29 +158,29 @@ function step(id: VectorStep['id'], lane: VectorLaneId, vector: Partial<VectorSe
   };
 }
 
-const deg = (rad: number): string => num(rad * DEG, 1);
+const deg = (rad: number): string => num(rad * DEG_PER_RAD, 1);
 
 const CLUTCH_STEPS: readonly VectorStep[] = [
-  step('push', 'clutches', { radiusM: WIDE_M, hold: false }, () => t('Муфта штовхає зовнішнє колесо'), (f) =>
+  step('push', 'clutches', { radiusM: Metres(WIDE_M), hold: false }, () => t('Муфта штовхає зовнішнє колесо'), (f) =>
     t('Назад іде {share} % моменту, з них {outer} % на зовнішнє колесо. Дуга рискання: {nm}. Кут недостатньої поворотності {a}° проти {b}° з вільним диференціалом: чим він менший, тим охочіше авто повертає.', { share: pct(FORD_SPLIT.share), outer: pct(FORD_SPLIT.outer), nm: yawText(f('clutches').yawNm), a: deg(f('clutches').understeer), b: deg(f('open').understeer) })),
-  step('let-go', 'clutches', { radiusM: DEAD_M, hold: false }, () => t('Тут штовхати нічим'), (f, race) =>
+  step('let-go', 'clutches', { radiusM: Metres(DEAD_M), hold: false }, () => t('Тут штовхати нічим'), (f, race) =>
     `${limitsText(race)} ${t('Керування відпускає муфти, і дуга гасне: {nm}. Авто їде як передньопривідне.', { nm: yawText(f('clutches').yawNm) })}`),
-  step('held', 'clutches', { radiusM: DEAD_M, hold: true }, () => t('А якщо муфту не відпустити'), (f) =>
+  step('held', 'clutches', { radiusM: Metres(DEAD_M), hold: true }, () => t('А якщо муфту не відпустити'), (f) =>
     t('Стиснута муфта гальмує зовнішнє колесо, бо корпус повільніший за нього. Дуга розвертається: {nm}. Саме тому керування муфту відпускає.', { nm: yawText(f('clutches').yawNm) })),
-  step('tight', 'clutches', { radiusM: TIGHT_M, hold: false }, () => t('На найтіснішому колі муфта знову штовхає'), (f) =>
+  step('tight', 'clutches', { radiusM: Metres(TIGHT_M), hold: false }, () => t('На найтіснішому колі муфта знову штовхає'), (f) =>
     t('Передні колеса тут ідуть значно довшим шляхом, ніж задні, і кардан крутиться швидше. Корпус муфт знову переганяє зовнішнє колесо: {nm}. Тісніше Focus RS уже не повертає.', { nm: yawText(f('clutches').yawNm) })),
-  step('stage', 'stage', { radiusM: DEAD_M, hold: false }, () => t('Накладальний ступінь Audi'), (f, { records }) =>
+  step('stage', 'stage', { radiusM: Metres(DEAD_M), hold: false }, () => t('Накладальний ступінь Audi'), (f, { records }) =>
     t('Він крутиться на 10 % швидше за корпус свого диференціала, тож штовхає зовнішнє колесо на всіх радіусах, більших за {r} м. Тут дуга {nm}, а муфти дають: {clutches}. Це модель на шасі того самого авто.', { r: num(superpositionMinRadius(AUDI_STAGE.ratio, records.car.body.trackRearM), 1), nm: yawText(f('stage').yawNm), clutches: yawText(f('clutches').yawNm) })),
-  step('brakes', 'brakes', { radiusM: WIDE_M, hold: false }, () => t('Те саме гальмом'), (f) =>
-    t('Гальмо тримає внутрішнє колесо, і вільний диференціал віддає більше зовнішньому. Дуга {nm}, але за той самий шлях авто на {v} км/год повільніше, ніж із муфтами, а гальмо взяло {kj} кДж тепла. Закон гальма ілюстративний.', { nm: yawText(f('brakes').yawNm), v: num((f('clutches').speedMs - f('brakes').speedMs) * KMH, 1), kj: num(f('brakes').brakeJ / 1000) })),
+  step('brakes', 'brakes', { radiusM: Metres(WIDE_M), hold: false }, () => t('Те саме гальмом'), (f) =>
+    t('Гальмо тримає внутрішнє колесо, і вільний диференціал віддає більше зовнішньому. Дуга {nm}, але за той самий шлях авто на {v} км/год повільніше, ніж із муфтами, а гальмо взяло {kj} кДж тепла. Закон гальма ілюстративний.', { nm: yawText(f('brakes').yawNm), v: num((f('clutches').speedMs - f('brakes').speedMs) * KMH_PER_MPS, 1), kj: num(f('brakes').brakeJ / 1000) })),
 ];
 
 const PTV_STEPS: readonly VectorStep[] = [
-  step('plates', 'open', { radiusM: WIDE_M }, () => t('Сам самоблок випрямляє авто'), (f) =>
+  step('plates', 'open', { radiusM: Metres(WIDE_M) }, () => t('Сам самоблок випрямляє авто'), (f) =>
     t('Внутрішнє заднє колесо йде коротшим шляхом і крутиться повільніше, тож самоблок віддає більше моменту йому. Дуга рискання: {nm}.', { nm: yawText(f('open').yawNm) })),
-  step('ptv', 'brakes', { radiusM: WIDE_M }, () => t('Гальмо допомагає повернути'), (f) =>
-    t('Porsche Torque Vectoring пригальмовує внутрішнє заднє колесо. Дуга стає {nm}, кут недостатньої поворотності {a}° замість {b}°. За той самий шлях авто на {v} км/год повільніше, а гальмо взяло {kj} кДж тепла. Закон гальма ілюстративний: свого Porsche не публікує.', { nm: yawText(f('brakes').yawNm), a: deg(f('brakes').understeer), b: deg(f('open').understeer), v: num((f('open').speedMs - f('brakes').speedMs) * KMH, 1), kj: num(f('brakes').brakeJ / 1000) })),
-  step('ptv', 'brakes', { radiusM: DEAD_M }, () => t('У тіснішому повороті'), (f) =>
+  step('ptv', 'brakes', { radiusM: Metres(WIDE_M) }, () => t('Гальмо допомагає повернути'), (f) =>
+    t('Porsche Torque Vectoring пригальмовує внутрішнє заднє колесо. Дуга стає {nm}, кут недостатньої поворотності {a}° замість {b}°. За той самий шлях авто на {v} км/год повільніше, а гальмо взяло {kj} кДж тепла. Закон гальма ілюстративний: свого Porsche не публікує.', { nm: yawText(f('brakes').yawNm), a: deg(f('brakes').understeer), b: deg(f('open').understeer), v: num((f('open').speedMs - f('brakes').speedMs) * KMH_PER_MPS, 1), kj: num(f('brakes').brakeJ / 1000) })),
+  step('ptv', 'brakes', { radiusM: Metres(DEAD_M) }, () => t('У тіснішому повороті'), (f) =>
     t('Гальму не потрібне жодне випередження, тож воно працює на кожному радіусі: {nm} проти {open} без нього.', { nm: yawText(f('brakes').yawNm), open: yawText(f('open').yawNm) })),
 ];
 

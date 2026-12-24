@@ -17,6 +17,7 @@ import { ELECTRIC_DEMO } from '../electric-demo.ts';
 import { LUAZ_HUB_RATIO, sampleInputs, withHubs } from '../driveline-samples.ts';
 import { defineModel, type Values } from '../model-api.ts';
 import { partIn } from '../../src/scene/parts-registry.ts';
+import { Metres, Radians } from '../../src/shared/units.ts';
 
 const CARS = [
   { value: 'civic-type-r-fk8', label: 'Honda Civic Type R FK8 (передній)' },
@@ -81,29 +82,29 @@ export default defineModel({
         const slips = !['dry', 'ramp'].includes(String(v[WHEELS[k]!]));
         const r = (k < 2 ? plan.front : plan.rear).tyre.radiusMm / 1000;
         wheels[k]! += ((slips ? Number(v.spin) : 1) * (k < 2 ? 1 + Number(v.frontSpin) / 100 : 1) * metres) / r;
-        angles.wheels[k] = wheels[k]!;
-        angles.roads[k]! += metres;
+        angles.wheels[k] = Radians(wheels[k]!);
+        angles.roads[k] = Metres(angles.roads[k]! + metres);
       }
       [plan.front, plan.rear].forEach((axle, a) => {
         const out = angles.axles[a]!;
         const [p, g] = axle.drive?.hub?.teeth ?? [1, 1];
         // With freewheeling hubs open the whole axle stands.
         if (axle.drive?.freewheel && !v.lock) return;
-        out.sides[0] = (wheels[2 * a]! * g) / p;
-        out.sides[1] = (wheels[2 * a + 1]! * g) / p;
+        out.sides[0] = Radians((wheels[2 * a]! * g) / p);
+        out.sides[1] = Radians((wheels[2 * a + 1]! * g) / p);
         // Its dog out, the case and the shaft to it stand: the side gear of the cut shaft turns back.
-        if (axle.drive?.cut && v.cut) out.sides[axle.drive.cut === 'left' ? 0 : 1] = -out.sides[axle.drive.cut === 'left' ? 1 : 0];
-        out.diffCase = (out.sides[0] + out.sides[1]) / 2;
-        if (axle.drive) out.pinion = out.prop = (out.diffCase * axle.drive.final.teeth[1]) / axle.drive.final.teeth[0];
+        if (axle.drive?.cut && v.cut) out.sides[axle.drive.cut === 'left' ? 0 : 1] = Radians(-out.sides[axle.drive.cut === 'left' ? 1 : 0]);
+        out.diffCase = Radians((out.sides[0] + out.sides[1]) / 2);
+        if (axle.drive) out.pinion = out.prop = Radians((out.diffCase * axle.drive.final.teeth[1]) / axle.drive.final.teeth[0]);
       });
       const [front, rear] = angles.axles as [(typeof angles.axles)[0], (typeof angles.axles)[0]];
       const hung = plan.centre?.atGearbox ? null : plan.centre?.hung;
       if (hung === 'rear') rear.prop = front.pinion;
       if (hung === 'front') front.prop = rear.pinion;
-      angles.centreCase = (front.pinion + rear.pinion) / 2;
+      angles.centreCase = Radians((front.pinion + rear.pinion) / 2);
       angles.rangeHigh = angles.centreCase;
-      angles.rangeLow = -angles.centreCase * 0.7;
-      angles.engine = (plan.front.drive ? front : rear).pinion * 2;
+      angles.rangeLow = Radians(-angles.centreCase * 0.7);
+      angles.engine = Radians((plan.front.drive ? front : rear).pinion * 2);
     };
     const paint = (v: Values): void => {
       frame.grounds = WHEELS.map((w) => String(v[w]) as DrivelineGround);

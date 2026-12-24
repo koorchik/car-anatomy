@@ -18,6 +18,7 @@ import { direction, meshPhase } from '../../drivetrain/gear-geometry.ts';
 import { COUNTERSHAFT, drumPoses, drumTurns, MAINSHAFT, type SequentialDesc } from '../../drivetrain/layouts/sequential.ts';
 import type { GearDef, SleevePlace } from '../../drivetrain/spec.ts';
 import type { Gearbox } from '../../drivetrain/topology.ts';
+import type { Degrees, Millimetres, Radians } from '../../shared/units.ts';
 import { extrude, gearShape, hullShape, merge, MM, zCylinder } from '../geometry.ts';
 import { castAluminiumMaterial } from '../materials.ts';
 import { tag, type SceneModel } from '../model-types.ts';
@@ -208,7 +209,7 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
         const [zc, zb] = desc.primary.teeth;
         const pm = desc.primary.module;
         const primaryCentre = (pm * (zc + zb)) / 2;
-        const gearDef = (teeth: number): GearDef => ({ id: '', member: '', teeth, module: pm, helix: 0, pressureAngle: 20, shift: 0, faceWidth: desc.primary.faceWidth, z: 0 });
+        const gearDef = (teeth: number): GearDef => ({ id: '', member: '', teeth, module: pm, helix: 0 as Degrees, pressureAngle: 20 as Degrees, shift: 0, faceWidth: desc.primary.faceWidth, z: 0 as Millimetres });
         const crankAxis = { x: -primaryCentre * Math.sin(0.5), y: primaryCentre * Math.cos(0.5) };
         const crankFrame = new THREE.Group();
         crankFrame.position.set(crankAxis.x * MM, crankAxis.y * MM, -PRIMARY_Z * MM);
@@ -221,7 +222,7 @@ export class SequentialModel extends GearboxSceneBase implements SceneModel<Sequ
         this.crankSpin.add(tag(new THREE.Mesh(crankGear, this.gearMaterial), 'gbx-seq-primary'));
         this.crankSpin.add(tag(new THREE.Mesh(zCylinder(11 * MM, 60 * MM, segments, 0, 0, 22 * MM), shaftSteel), 'gbx-seq-crank'));
         this.crankPhase = 0;
-        this.basketPhase = meshPhase(0, zc, zb, direction(crankAxis, { x: 0, y: 0 }));
+        this.basketPhase = meshPhase(0 as Radians, zc, zb, direction(crankAxis, { x: 0, y: 0 }));
         const basketFrame = new THREE.Group();
         basketFrame.position.z = -PRIMARY_Z * MM;
         this.basketSpin = new THREE.Group();

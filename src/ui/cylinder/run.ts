@@ -23,7 +23,7 @@ import type { Engine } from '../../engine/kinematics.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
 import { exhaustBarFor } from '../../engine/torque-ripple.ts';
 import { liveTiming, restingState, shiftAtLoad } from '../../engine/valve-control.ts';
-import { mmToM, type BarGauge, type CrankDegrees, type CrankRpm, type Joules, type KelvinAbsolute, type Kilograms, type Millimetres, type Pascals } from '../../shared/units.ts';
+import { BarAbsolute, type BarGauge, CrankDegrees, type CrankRpm, type Joules, type KelvinAbsolute, type Kilograms, type Millimetres, mmToM, type Pascals } from '../../shared/units.ts';
 import type { PageCycle, PageRun } from './kind.ts';
 import { chargeTemperature, clampSetup, clampSpark, evaporationOf, pageRpm, petrolOf, PETROLS, samePoint, SPARK_FROM, SPARK_TO, type CylinderSetup, type LiftKey, type ValveKey } from './setup.ts';
 import { oneOf } from '../../shared/parse.ts';
@@ -85,7 +85,10 @@ interface Gear {
 }
 
 /** Valves that stay off the piston: open for a degree at firing TDC, far from the overlap. */
-const SHUT = { intake: { intakeOpen: 0, intakeClose: 1 }, exhaust: { exhaustOpen: 0, exhaustClose: 1 } } as const;
+const SHUT = {
+  intake: { intakeOpen: CrankDegrees(0), intakeClose: CrankDegrees(1) },
+  exhaust: { exhaustOpen: CrankDegrees(0), exhaustClose: CrankDegrees(1) },
+} as const;
 
 type Breath = Pick<RpmPoint, 'rpm' | 'fillRatio' | 'boostBar' | 'backpressureBar' | 'chargeAirK' | 'intakeShift' | 'exhaustShift'>;
 
@@ -191,7 +194,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     if (known) return known;
     const { engine, phases } = this;
     const { vvt } = engine.spec;
-    const shift = (part: number, full: 'intakeShift' | 'exhaustShift'): number => shiftAtLoad(part, atRevs(phases!, rpm, full), throttle);
+    const shift = (part: CrankDegrees, full: 'intakeShift' | 'exhaustShift'): CrankDegrees => shiftAtLoad(part, CrankDegrees(atRevs(phases!, rpm, full)), throttle);
     const state = vvt && phases && { ...restingState(), intakeShift: shift(vvt.partIntake, 'intakeShift'), exhaustShift: shift(vvt.partExhaust, 'exhaustShift'), highCam: true };
     const cylinder = state ? cylinderOf(engine, liveTiming(engine.timing, vvt, state)) : this.own;
     const gear: Gear = { cylinder, valves: this.offered(cylinder) };
@@ -370,7 +373,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     const pressed = (OUTSIDE + boost) / (OUTSIDE + open.boost);
     const turbine = this.turbocharged || (!this.boosted && boost > 0);
     const held = this.turbocharged ? (OUTSIDE + open.back) * pressed : OUTSIDE + boost;
-    const exhaustPressure = (exhaustBarFor(throttle * held, turbine) * 1e5) as Pascals;
+    const exhaustPressure = (exhaustBarFor(BarAbsolute(throttle * held), turbine) * 1e5) as Pascals;
     // The heat of a compression goes with its pressure ratio; the cooler takes the same share of it.
     const heating = (bar: number): number => (1 + bar / OUTSIDE) ** COMPRESSOR_EXP - 1;
     const air = open.boost > 0 ? T_ATM + ((open.air - T_ATM) * heating(boost)) / heating(open.boost) : T_ATM;

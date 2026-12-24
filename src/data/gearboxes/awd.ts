@@ -21,14 +21,16 @@
 // coarsest module. No reverse pair through an idler gives 4.313 with that main pair: 15/50 gives 4.314. Modules, face
 // widths, hands and the sleeves' order are estimates.
 
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
 import type { DctDesc } from '../../drivetrain/layouts/dct.ts';
 import { applyGearboxNotesEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { recordText } from '../../i18n/english.ts';
 import { statedOf } from '../../shared/stated.ts';
+import type { Plain } from '../../shared/units.ts';
 import { STATED } from '../stated/gearboxes.ts';
 
-export const SUBARU_TY856: GearboxRecord = {
+export const SUBARU_TY856 = defineGearbox({
   id: 'subaru-ty856',
   name: 'Subaru TY856',
   car: 'subaru-wrx-sti-va',
@@ -63,9 +65,9 @@ export const SUBARU_TY856: GearboxRecord = {
   },
   published: { ratios: [3.636, 2.235, 1.521, 1.137, 0.971, 0.756], reverse: 3.545, ratedTorqueNm: null, centreMm: null, finalDrive: 3.9 },
   ...statedOf(STATED, 'subaru-ty856'),
-};
+});
 
-export const TOYOTA_H151F: GearboxRecord = {
+export const TOYOTA_H151F = defineGearbox({
   id: 'toyota-h151f',
   name: 'Toyota H151F',
   car: 'toyota-land-cruiser-100',
@@ -96,7 +98,7 @@ export const TOYOTA_H151F: GearboxRecord = {
   },
   published: { ratios: [4.081, 2.294, 1.49, 1.0, 0.881], reverse: 4.313, ratedTorqueNm: null, centreMm: null },
   ...statedOf(STATED, 'toyota-h151f'),
-};
+});
 
 // Toyota GR Yaris six-speed manual (2020, the 261 PS car), a transverse box with two output shafts, each with its own
 // pinion on the one ring gear: 3.941 for first to fourth, 3.350 for fifth, sixth and reverse. Ratios 3.538 / 2.238 /
@@ -108,7 +110,7 @@ export const TOYOTA_H151F: GearboxRecord = {
 // shafts; third 43/28 = 1.5357 is the nearest pair with a 15–35° helix; the final pair 17/67 = 3.9412; reverse through
 // a compound idler 17 → 29 and 22 → 42.
 
-export const TOYOTA_GR_YARIS_6MT: GearboxRecord = {
+export const TOYOTA_GR_YARIS_6MT = defineGearbox({
   id: 'toyota-gr-yaris-6mt',
   name: 'Toyota GR Yaris 6MT',
   car: 'toyota-gr-yaris',
@@ -149,7 +151,7 @@ export const TOYOTA_GR_YARIS_6MT: GearboxRecord = {
     secondFinalDrive: { ratio: 3.35, speeds: [5, 6, 'R'] },
   },
   ...statedOf(STATED, 'toyota-gr-yaris-6mt'),
-};
+});
 
 // The seven-speed dual-clutch boxes of the longitudinal cars (stage W3): Audi's S tronic 0B5 of the first Q5, its
 // successor in the Q5 45 TFSI and the Macan's PDK. All three stand behind an engine ahead of the front axle and carry the
@@ -193,9 +195,9 @@ const ONE_SHAFT = {
   stack: ['N-4', 4, 6, '6-2', 2, 'R', 'R-1', 1, 3, '3-7', 7, 5, '5-N'],
   clutches: { odd: { rIn: 85, rOut: 110.5, faces: 8, clampN: 7100 }, even: { rIn: 62, rOut: 84, faces: 10, clampN: 7600 } },
   meshEfficiency: 0.99,
-} satisfies Partial<DctDesc>;
+} satisfies Partial<Plain<DctDesc>>;
 
-export const AUDI_0B5: GearboxRecord = {
+export const AUDI_0B5 = defineGearbox({
   id: 'audi-0b5',
   name: 'Audi S tronic (0B5)',
   car: 'audi-q5-8r',
@@ -224,9 +226,9 @@ export const AUDI_0B5: GearboxRecord = {
     'Що непарні передачі сидять на суцільному валу, а парні й задня на порожнистому, порядок шестерень 4, 6, 2, R, 1, 3, 7, 5 і триконусні синхронізатори на 1–3 й задній — з тексту Audi 2008 року, який ми читали в копії. ' +
     'Модулі, кути нахилу, міжосьова 90 мм, один вторинний вал, шестерня заднього вала, що зачіплюється з другою передачею, муфти й диски зчеплень — наша реконструкція.',
   ...statedOf(STATED, 'audi-0b5'),
-};
+});
 
-export const AUDI_0CJ: GearboxRecord = {
+export const AUDI_0CJ = defineGearbox({
   id: 'audi-0cj',
   name: 'Audi S tronic (0CJ)',
   car: 'audi-q5-fy',
@@ -254,9 +256,9 @@ export const AUDI_0CJ: GearboxRecord = {
     'Код коробки 0CJ називає сервісний бюлетень Audi про quattro ultra. ' +
     'Зубців, валів і порядку шестерень Audi не публікує. Усе це наша реконструкція за зразком попередньої коробки 0B5: один вторинний вал, міжосьова 90 мм. П’ять передач і задній хід вона відтворює з точністю до 0,1 %, шосту до 0,2 %, сьому (19/44) до 0,3 %, а головна 53/10 дає 5,300.',
   ...statedOf(STATED, 'audi-0cj'),
-};
+});
 
-export const PORSCHE_MACAN_PDK: GearboxRecord = {
+export const PORSCHE_MACAN_PDK = defineGearbox({
   id: 'porsche-macan-pdk',
   name: 'Porsche Macan PDK',
   car: 'porsche-macan-95b',
@@ -283,7 +285,7 @@ export const PORSCHE_MACAN_PDK: GearboxRecord = {
     'Передаточні числа 3,69 / 2,15 / 1,41 / 1,03 / 0,79 / 0,63 / 0,52, задній хід 2,94 і головна передача задньої осі 4,67 — з технічних даних Porsche для Macan (серпень 2021). ' +
     'Числа передньої головної пари, зубців, валів і порядку шестерень Porsche не публікує. Реконструкція наша: один вторинний вал, міжосьова 90 мм, порядок шестерень, як у коробці Audi 0B5. Вона відтворює кожну передачу до опублікованого знака. Передню пару 61/13 (4,69) ми підібрали так, щоб обидві осі на своїх шинах крутилися майже однаково.',
   ...statedOf(STATED, 'porsche-macan-pdk'),
-};
+});
 
 /** The AWD cars' gearboxes: their cars are on the layout pages of the drivetrains section. */
 export const AWD_GEARBOXES: GearboxRecord[] = [SUBARU_TY856, TOYOTA_H151F, TOYOTA_GR_YARIS_6MT, AUDI_0B5, AUDI_0CJ, PORSCHE_MACAN_PDK];

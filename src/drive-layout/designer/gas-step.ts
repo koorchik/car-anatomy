@@ -16,15 +16,15 @@
 // those of full gas with the time constant BUILD_S, and after GAS_S the understeer angle δ − L·r/u is read as the K2 run reads it.
 // tests/drivetrain-designer.test.ts holds its sign and its size to that run. No DOM, no text.
 
-import { Kilograms, Metres, Newtons, Radians, SlipRatio } from '../../shared/units.ts';
+import { type Kilograms, Metres, type MetresPerS2, MetresPerS, type NewtonMetres, Newtons, NewtonsPerRad, Radians, Seconds, SlipRatio } from '../../shared/units.ts';
 import { estimateInertia } from '../../vehicle/body-estimate.ts';
 import { G } from '../../vehicle/constants.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 
 interface GasAxle {
   /** Load on the axle, and what its wheels push along the road, N. */
-  loadN: number;
-  driveN: number;
+  loadN: Newtons;
+  driveN: Newtons;
 }
 
 const mf = newMfForces();
@@ -39,8 +39,8 @@ const BUILD_S = 0.1;
 
 /** An axle's tyres in the turn: what they hold across with their drive force on them, and how stiff they are, N, N/rad. */
 interface AxleGrip {
-  across: number;
-  stiffness: number;
+  across: Newtons;
+  stiffness: NewtonsPerRad;
 }
 
 /** `transferN`: load moved from the axle's inner wheel to its outer one, N. */
@@ -55,10 +55,10 @@ function gripOf(tyre: Tyre, axle: GasAxle, transferN: number, mu: number): AxleG
     mfEval(tyre.set, SlipRatio(0), Radians(0), Radians(0), Newtons(fz), 1, mf);
     stiffness += Math.abs(mf.ky);
   }
-  return { across: across * Math.max(SPINNING, Math.sqrt(1 - Math.min(1, Math.abs(axle.driveN) / along) ** 2)), stiffness };
+  return { across: Newtons(across * Math.max(SPINNING, Math.sqrt(1 - Math.min(1, Math.abs(axle.driveN) / along) ** 2))), stiffness: NewtonsPerRad(stiffness) };
 }
 
-const mixed = (a: AxleGrip, b: AxleGrip, x: number): AxleGrip => ({ across: a.across + (b.across - a.across) * x, stiffness: a.stiffness + (b.stiffness - a.stiffness) * x });
+const mixed = (a: AxleGrip, b: AxleGrip, x: number): AxleGrip => ({ across: Newtons(a.across + (b.across - a.across) * x), stiffness: NewtonsPerRad(a.stiffness + (b.stiffness - a.stiffness) * x) });
 
 /** tan of the slip angle at which a brush tyre slides all over: 3·D_y/C. */
 const slideTan = (g: AxleGrip): number => (3 * g.across) / g.stiffness;
@@ -71,43 +71,43 @@ function sideForce(g: AxleGrip, alpha: number): number {
 }
 
 export interface GasCar {
-  massKg: number;
+  massKg: Kilograms;
   frontShare: number;
-  cgHeightM: number;
-  wheelbaseM: number;
-  trackFrontM: number;
-  trackRearM: number;
+  cgHeightM: Metres;
+  wheelbaseM: Metres;
+  trackFrontM: Metres;
+  trackRearM: Metres;
   tyre: Tyre;
 }
 
 export interface GasStep {
   /** Change of the understeer angle in GAS_S, rad: positive pushes wide, negative swings the tail. */
-  understeerRad: number;
+  understeerRad: Radians;
   /** The axle that cannot hold its share of the turn under full gas; null when both can. */
   slides: 'front' | 'rear' | null;
 }
 
 /** Seconds after the gas at which the change is read, as at K2. @source drivetrains/designer-circle */
-export const GAS_S = 0.5;
+export const GAS_S = Seconds(0.5);
 /** @source drivetrains/numerics */
 const STEP_S = 0.005;
 
 /** Force of each axle at the tyres, N, and the car's acceleration, m/s². */
 export interface GasDrive {
-  front: number;
-  rear: number;
-  ax: number;
+  front: Newtons;
+  rear: Newtons;
+  ax: MetresPerS2;
 }
 
 /** `held` and `gas`: what the axles push while the speed is held and under full gas; `yawNm`: the vectoring's moment into the turn. @source drivetrains/designer-circle */
-export function gasStep(car: GasCar, mu: number, radiusM: number, speedMs: number, held: GasDrive, gas: GasDrive, yawNm: number): GasStep {
+export function gasStep(car: GasCar, mu: number, radiusM: Metres, speedMs: MetresPerS, held: GasDrive, gas: GasDrive, yawNm: NewtonMetres): GasStep {
   const { massKg: m, cgHeightM: h, wheelbaseM: L, frontShare, tyre } = car;
   const ay = (speedMs * speedMs) / radiusM;
   const [toFront, toRear] = [L * (1 - frontShare), L * frontShare];
   const side = { front: m * ay * frontShare, rear: m * ay * (1 - frontShare) };
   const grips = (drive: GasDrive): [AxleGrip, AxleGrip] => {
     const moved = (m * drive.ax * h) / L;
-    const axle = (loadN: number, share: number, trackM: number, driveN: number): AxleGrip => gripOf(tyre, { loadN, driveN }, (m * ay * h * share) / trackM, mu);
+    const axle = (loadN: number, share: number, trackM: number, driveN: number): AxleGrip => gripOf(tyre, { loadN: Newtons(loadN), driveN: Newtons(driveN) }, (m * ay * h * share) / trackM, mu);
     return [axle(m * G * frontShare - moved, frontShare, car.trackFrontM, drive.front), axle(m * G * (1 - frontShare) + moved, 1 - frontShare, car.trackRearM, drive.rear)];
   };
   const [f0, r0] = grips(held);
@@ -118,7 +118,7 @@ export function gasStep(car: GasCar, mu: number, radiusM: number, speedMs: numbe
   let u = speedMs;
   let r = speedMs / radiusM;
   let vy = toRear * r - u * Math.tan(alphaR);
-  const inertia = estimateInertia(Kilograms(m), Metres(L), Metres((car.trackFrontM + car.trackRearM) / 2)).izz;
+  const inertia = estimateInertia(m, L, Metres((car.trackFrontM + car.trackRearM) / 2)).izz;
   // Small differences between this start and the balance of its own curves would drift: the held state is taken off.
   const across = (f: AxleGrip, b: AxleGrip, driveF: number): [number, number] => [
     sideForce(f, steer - Math.atan((vy + toFront * r) / u)) + driveF * Math.sin(steer), sideForce(b, -Math.atan((vy - toRear * r) / u)),
@@ -132,8 +132,8 @@ export function gasStep(car: GasCar, mu: number, radiusM: number, speedMs: numbe
     const rear = across(f0, mixed(r0, r1, now), 0)[1];
     vy += ((front + rear - restY) / m - u * r) * STEP_S;
     r += ((toFront * front - toRear * rear - restZ + yawNm * now) / inertia) * STEP_S;
-    u += gas.ax * now * STEP_S;
+    u = MetresPerS(u + gas.ax * now * STEP_S);
   }
   const short = { front: (side.front - yawNm / L) / f1.across, rear: (side.rear + yawNm / L) / r1.across };
-  return { understeerRad: (1 / radiusM - r / u) * L, slides: Math.max(short.front, short.rear) < 1 ? null : short.front > short.rear ? 'front' : 'rear' };
+  return { understeerRad: Radians((1 / radiusM - r / u) * L), slides: Math.max(short.front, short.rear) < 1 ? null : short.front > short.rear ? 'front' : 'rear' };
 }

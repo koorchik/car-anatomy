@@ -28,6 +28,7 @@ import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { reachable } from './import-graph.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { FrictionCoefficient, Metres, Seconds } from '../src/shared/units.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
 const shown = (race: Race): string[] => [
@@ -72,7 +73,7 @@ describe('the textbook table', () => {
       const car = carById(id)!;
       const { frontShare, wheelbaseM } = car.body;
       const row = html.slice(html.indexOf(`<th scope="row">${car.name}</th>`)).split('</tr>')[0]!;
-      const cells = [1, 0, 0.5, 0.41].map((s) => num(textbookLimitG({ frontShare, wheelbaseM, cgHeightM: cgHeightOf(car).m }, 1, s), 2));
+      const cells = [1, 0, 0.5, 0.41].map((s) => num(textbookLimitG({ frontShare, wheelbaseM, cgHeightM: Metres(cgHeightOf(car).m) }, FrictionCoefficient(1), s), 2));
       expect([...row.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].slice(0, 4).map((m) => m[1]), id).toEqual(cells);
     }
   });
@@ -168,7 +169,7 @@ describe('what the page says of its runs', () => {
     expect(brokenOff(run({ overturned: true })).join()).toContain('перекидається');
     expect(brokenOff(run({}))).toEqual([]);
     expect(ownShortText(run({}), 0)).toContain('не дійшов');
-    expect(ownShortText(run({ to100KmhS: 5 }), 0)).toBe('');
+    expect(ownShortText(run({ to100KmhS: Seconds(5) }), 0)).toBe('');
   });
 
   it('the full run has a body, shifts and slip, so only the closed form is called one with an ideal gearbox', () => {

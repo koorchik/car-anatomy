@@ -9,6 +9,7 @@ import { t } from '../../../i18n/t.ts';
 import { num, pct, signed } from '../words.ts';
 import { loadRow, WHEEL_NAMES, WHEEL_SHORT, wheelLegend } from './flow-scene.ts';
 import type { SceneHost } from './scene.ts';
+import { RPM_PER_RAD_S } from '../../../shared/units.ts';
 
 export interface FourFigures {
   frontN: number;
@@ -30,7 +31,6 @@ export interface FourFigures {
   hubRatio: number;
 }
 
-const RPM = 30 / Math.PI;
 /** Less than this in both shafts is no share to speak of, N·m: a car that only rolls still turns its gears and bearings. */
 const LEAST_NM = 15;
 /** And less than this in one of them is what a shaft nothing drives drags with, not the axles against each other. */
@@ -69,7 +69,7 @@ export function shaftText(f: Pick<FourFigures, 'frontNm' | 'rearNm' | 'frontOmeg
   const both = Math.abs(f.frontNm) + Math.abs(f.rearNm);
   if (both < LEAST_NM) return t('Вали майже без моменту.');
   if (f.frontNm * f.rearNm < 0 && Math.min(Math.abs(f.frontNm), Math.abs(f.rearNm)) >= DRAG_NM) return t('Осі закручують вали одна проти одної: одна тягне, другу тягнуть.');
-  const apart = Math.abs(f.frontOmega - f.rearOmega) * RPM;
+  const apart = Math.abs(f.frontOmega - f.rearOmega) * RPM_PER_RAD_S;
   const share = t('{f} : {r}', { f: pct(Math.abs(f.frontNm) / both), r: pct(Math.abs(f.rearNm) / both) });
   if (f.sideNm) return t('Поділ {share}. Муфти задніх коліс можуть утримати {left} Н·м ліворуч і {right} Н·м праворуч.', { share, left: num(f.sideNm[0]), right: num(f.sideNm[1]) });
   if (apart > 3) return t('Поділ {share}. Вали розійшлися на {n} об/хв.', { share, n: num(apart) });

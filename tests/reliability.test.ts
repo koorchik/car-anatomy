@@ -3,7 +3,7 @@ import { synthConfig } from '../src/audio/synth.ts';
 import { ENGINES } from '../src/data/engines.ts';
 import { LONG_RETARD, MOST_RETARD } from '../src/designer/burn.ts';
 import { paramRange, resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec, editDesign, ODD_PRESETS } from '../src/designer/presets.ts';
 import { diagnose } from '../src/designer/diagnostics.ts';
@@ -11,15 +11,16 @@ import { assessReliability, restartOutlook, SAFE_LOAD, speedFailure, wearNow } f
 import { causesOf, compareMetrics, previewEffects, snapshot } from '../src/designer/sensitivity.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { CrankDegrees, CrankRpm } from '../src/shared/units.ts';
 import { probesFor } from '../src/ui/designer/probes.ts';
 import { PARAM_GROUPS } from '../src/ui/designer/params.ts';
 
-const base = (over: Partial<Design> = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
-const rel = (over: Partial<Design> = {}) => {
+const base = (over: DesignPatch = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
+const rel = (over: DesignPatch = {}) => {
   const d = base(over);
   return assessReliability(d, evaluate(d));
 };
-const load = (over: Partial<Design>, id: string): number => rel(over).items.find((i) => i.id === id)!.load;
+const load = (over: DesignPatch, id: string): number => rel(over).items.find((i) => i.id === id)!.load;
 
 describe('factory engines read as their reputation', () => {
   it.each(ENGINES.map((e) => [e.id, e] as const))('%s is neither doomed nor throwaway, and does not wear at its own limit', (_id, spec) => {
@@ -46,7 +47,7 @@ describe('factory engines read as their reputation', () => {
     const at = (retard: number, pistonMaterial: Design['pistonMaterial']): number => {
       const d = base({ pistonMaterial });
       const perf = evaluate(d);
-      const points = perf.points.map((p) => ({ ...p, knockRetard: retard, knockSeverity: 0 }));
+      const points = perf.points.map((p) => ({ ...p, knockRetard: CrankDegrees(retard), knockSeverity: 0 }));
       return assessReliability(d, { ...perf, points }).items.find((i) => i.id === 'knock')!.load;
     };
     for (const material of ['cast', 'light', 'forged'] as const) {
@@ -67,16 +68,16 @@ describe('factory engines read as their reputation', () => {
 });
 
 describe('every material and size has a consequence you can see', () => {
-  const boosted: Partial<Design> = { charger: 'turbo', boostBar: 2, turboSizeHp: 300, compression: 10, fuel: 'ai98', intercooler: 0.7 };
+  const boosted: DesignPatch = { charger: 'turbo', boostBar: 2, turboSizeHp: 300, compression: 10, fuel: 'ai98', intercooler: 0.7 };
 
   it('a forged piston takes more pressure and more knock than a cast one', () => {
     expect(load({ ...boosted, pistonMaterial: 'forged' }, 'piston')).toBeLessThan(load({ ...boosted, pistonMaterial: 'cast' }, 'piston'));
-    const knocky: Partial<Design> = { compression: 13, fuel: 'ai92' };
+    const knocky: DesignPatch = { compression: 13, fuel: 'ai92' };
     expect(load({ ...knocky, pistonMaterial: 'forged' }, 'knock')).toBeLessThan(load({ ...knocky, pistonMaterial: 'cast' }, 'knock'));
   });
 
   it('a titanium rod lets the engine rev higher, as does a shorter stroke or lighter piston', () => {
-    const over: Partial<Design> = { rpmLimit: 9000, springForce: 1500 };
+    const over: DesignPatch = { rpmLimit: 9000, springForce: 1500 };
     const steel = load(over, 'rod-tension');
     expect(load({ ...over, rodMaterial: 'titanium' }, 'rod-tension')).toBeLessThan(steel);
     expect(load({ ...over, stroke: 70 }, 'rod-tension')).toBeLessThan(steel);
@@ -126,9 +127,9 @@ describe('wear', () => {
   const race = rel({ rpmLimit: 9500, springForce: 1600, intakeValve: 36, lift: 11 });
 
   it('is nothing in the safe zone and grows past it', () => {
-    expect(wearNow(race, race.safeRpm - 200, 1).rate).toBe(0);
-    const near = wearNow(race, race.failureRpm * 0.96, 1);
-    const closer = wearNow(race, race.failureRpm * 0.995, 1);
+    expect(wearNow(race, CrankRpm(race.safeRpm - 200), 1).rate).toBe(0);
+    const near = wearNow(race, CrankRpm(race.failureRpm * 0.96), 1);
+    const closer = wearNow(race, CrankRpm(race.failureRpm * 0.995), 1);
     expect(near.rate).toBeGreaterThan(0);
     expect(closer.rate).toBeGreaterThan(near.rate);
     expect(closer.worst).not.toBeNull();
@@ -142,7 +143,7 @@ describe('wear', () => {
 
   it('gas-driven damage needs throttle', () => {
     const hard = rel({ charger: 'turbo', boostBar: 3, turboSizeHp: 300, compression: 12, fuel: 'ai95' });
-    expect(wearNow(hard, 4500, 1).rate).toBeGreaterThan(wearNow(hard, 4500, 0.15).rate);
+    expect(wearNow(hard, CrankRpm(4500), 1).rate).toBeGreaterThan(wearNow(hard, CrankRpm(4500), 0.15).rate);
   });
 });
 
@@ -221,7 +222,7 @@ describe('no control is dead', () => {
           if (!others.length) return; // A single available option leaves nothing to move.
           const only = 'only' in param ? param.only : undefined;
           const read = only === 'sound' ? soundOf : only === 'looks' ? lookOf : (x: Design) => figures(x) + soundOf(x);
-          const changed = others.some((value) => read(editDesign({ ...d, factory: null }, { [param.key]: value } as Partial<Design>)) !== read(d));
+          const changed = others.some((value) => read(editDesign({ ...d, factory: null }, { [param.key]: value })) !== read(d));
           expect(changed).toBe(true);
         });
       }
@@ -232,7 +233,7 @@ describe('no control is dead', () => {
 it('a design too bad to run never makes these tools throw', () => {
   const d = base({ fuel: 'diesel', lambda: 1.5, compression: 4, stroke: 280, bore: 30 });
   expect(() => causesOf(d, 'power', probesFor(d))).not.toThrow();
-  expect(() => wearNow(assessReliability(d, evaluate(d)), 500, 1)).not.toThrow();
+  expect(() => wearNow(assessReliability(d, evaluate(d)), CrankRpm(500), 1)).not.toThrow();
 });
 
 describe('what speed breaks first', () => {
@@ -246,7 +247,7 @@ describe('what speed breaks first', () => {
 });
 
 describe('what a restart will do', () => {
-  const outlook = (over: Partial<Design>): string => {
+  const outlook = (over: DesignPatch): string => {
     const d = base(over);
     const perf = evaluate(d);
     return restartOutlook(assessReliability(d, perf), perf.idleRpm, d.rpmLimit);
@@ -271,8 +272,8 @@ describe('what a restart will do', () => {
 
 describe('a rotary is only told about parts it has', () => {
   const PISTON_WORDS = /клапан|поршен|шатун|прокладк|циліндр|головк/i;
-  const rotary: Partial<Design> = { layout: 'rotary', cylinders: 2 };
-  const extremes: Array<Partial<Design>> = [
+  const rotary: DesignPatch = { layout: 'rotary', cylinders: 2 };
+  const extremes: Array<DesignPatch> = [
     {},
     { lambda: 1.5 },
     { lambda: 0.8, ignitionOffset: 8 },

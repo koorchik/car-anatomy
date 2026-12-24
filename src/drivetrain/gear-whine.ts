@@ -22,6 +22,7 @@
 // WhineSpec is built once on the main thread (car-load.ts); GearWhine runs on the audio thread from the solver's
 // speeds and torques. No DOM, no text.
 
+import type { NewtonMetres } from '../shared/units.ts';
 import { LOCKED, type DrivetrainSolver } from './solver.ts';
 import { memberIndex, type DrivetrainCore } from './core.ts';
 import type { Gearbox } from './topology.ts';
@@ -202,7 +203,7 @@ export function holdingGear(s: DrivetrainSolver, sleeve: number, elements: Reado
  * matrix alone. Demonstration 5's figure; the ratio does not depend on the speed.
  * @source sound/whine-law, sound/whine-factor
  */
-export function helixGainDb(box: Gearbox, gear: string, inputNm: number): number {
+export function helixGainDb(box: Gearbox, gear: string, inputNm: NewtonMetres): number {
   const state = box.states.find((s) => s.name === gear);
   if (!state?.speeds || !state.meshLoads) return 0;
   const teeth = new Map(box.spec.gears.map((g) => [g.id, g]));

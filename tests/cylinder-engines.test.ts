@@ -7,7 +7,7 @@ import { CYLINDER_ENGINES } from '../src/data/cylinder-engines.ts';
 import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { encodeDesign } from '../src/designer/codec.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
@@ -32,7 +32,7 @@ const open = (address: string) => {
   finish(run.prepare());
   return { choice, kind, run };
 };
-const designed = (over: Partial<Design>): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], factory: null, ...over });
+const designed = (over: DesignPatch): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], factory: null, ...over });
 
 /** Mean pressure the performance model has the gas press with over the two strokes with the valves shut, bar, at some revs. */
 function pressedByModel(design: Design, rpm: number): number {
@@ -110,7 +110,7 @@ describe('a design of the engine designer on the cylinder page', () => {
   });
 
   it('opens however odd it is, and says its work in joules where it does not work', () => {
-    const odd: Partial<Design>[] = [
+    const odd: DesignPatch[] = [
       { compression: 4 }, { compression: 26 }, { exhaustValve: 10 }, { exhaustDuration: 340 }, { lambda: 0.65 }, { lambda: 1.5 }, { bore: 220, stroke: 20 }, { rpmLimit: 1500 },
       // Squeezed too little to light, once with a turbo whose pressure alone still turns it, and with more fuel than air.
       { fuel: 'diesel', compression: 10.5 }, { fuel: 'diesel', compression: 4, charger: 'turbo', boostBar: 1 }, { fuel: 'diesel', compression: 26, lambda: 0.65 },

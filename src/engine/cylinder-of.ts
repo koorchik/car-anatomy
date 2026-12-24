@@ -5,12 +5,12 @@
 
 import type { ChargeState, Cylinder, Operating, ValveSet } from '../combustion/cylinder.ts';
 import { newRecord, runCycle } from '../combustion/cycle.ts';
-import { mmToM, type CrankDegrees, type Degrees, type Kilograms, type Metres, type Millimetres, type Pascals } from '../shared/units.ts';
+import { type CrankDegrees, type Degrees, type Kilograms, KilogramsPerM3, type Metres, type Millimetres, mmToM, type Pascals } from '../shared/units.ts';
 import type { Engine } from './kinematics.ts';
 import type { LiveTiming } from './valve-control.ts';
 
 /** Outside air as RpmPoint.fillRatio counts it, kg/m³: 101.3 kPa and 298 K. @source combustion/outside-air */
-export const OUTSIDE_AIR = 101300 / (287 * 298);
+export const OUTSIDE_AIR = KilogramsPerM3(101300 / (287 * 298));
 
 /** Slope of a pent roof over four or five valves, and of the shallow chamber two valves leave [estimate]. @source combustion/chamber-guesses */
 const PENT_ROOF = 20 as Degrees;
@@ -24,7 +24,7 @@ export function cylinderOf(engine: Engine, live?: LiveTiming | null): Cylinder {
   const { spec } = engine;
   if (engine.isRotary) throw new Error(`${spec.id} has rotors, and the cylinder model needs a piston`);
   const count = spec.valvesPerCyl;
-  const bore = mmToM(spec.bore as Millimetres);
+  const bore = mmToM(spec.bore);
   const intakes = count === 2 ? 1 : count === 5 ? 3 : 2;
   const sizes = spec.valves;
   const drawn = spec.bore * (count === 2 ? 0.4 : 0.31);
@@ -40,7 +40,7 @@ export function cylinderOf(engine: Engine, live?: LiveTiming | null): Cylinder {
   return {
     bore,
     stroke: mmToM((2 * engine.r) as Millimetres),
-    rod: mmToM(engine.l as Millimetres),
+    rod: mmToM(engine.l),
     compression: spec.compression,
     roof: count === 2 ? SHALLOW_ROOF : PENT_ROOF,
     plugOffset: (count === 2 ? SIDE_PLUG * bore : 0) as Metres,

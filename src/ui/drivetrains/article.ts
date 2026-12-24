@@ -10,6 +10,7 @@ import { DRIVE_EFFICIENCY } from '../../drive-layout/launch-car.ts';
 import { t } from '../../i18n/t.ts';
 import { DRIVER_GRIP } from './maker-time.ts';
 import { num, esc } from './words.ts';
+import { FrictionCoefficient, Metres } from '../../shared/units.ts';
 
 /** The columns of the textbook's table: front drive, rear drive and two fixed splits. */
 const COLUMNS = [1, 0, 0.5, 0.41] as const;
@@ -20,10 +21,10 @@ function table(mu: number): string {
   const rows = DRIVE_LAYOUTS.map(({ car: id }) => {
     const record = carById(id)!;
     const { name, drive, body } = record;
-    const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: cgHeightOf(record).m };
+    const car = { frontShare: body.frontShare, wheelbaseM: body.wheelbaseM, cgHeightM: Metres(cgHeightOf(record).m) };
     const own = COLUMNS.indexOf((drive === 'fwd' ? 1 : drive === 'rwd' ? 0 : factorySplitOf(id)) as (typeof COLUMNS)[number]);
-    const cells = COLUMNS.map((s, i) => `<td${i === own ? ' class="own"' : ''}>${num(textbookLimitG(car, mu, s), 2)}</td>`).join('');
-    return `<tr><th scope="row">${esc(name)}</th>${cells}<td>${num(textbookIdealShare(car, mu), 2)}</td></tr>`;
+    const cells = COLUMNS.map((s, i) => `<td${i === own ? ' class="own"' : ''}>${num(textbookLimitG(car, FrictionCoefficient(mu), s), 2)}</td>`).join('');
+    return `<tr><th scope="row">${esc(name)}</th>${cells}<td>${num(textbookIdealShare(car, FrictionCoefficient(mu)), 2)}</td></tr>`;
   }).join('');
   return `<table class="dl-textbook">
       <caption>${mu === 1 ? t('Сухо, μ = 1') : t('Сніг, μ = 0,3')}</caption>

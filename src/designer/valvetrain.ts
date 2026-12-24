@@ -8,7 +8,7 @@
 
 import { liftWindow } from '../engine/kinematics.ts';
 import type { ValveTiming } from '../engine/spec.ts';
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { BarDifference, CrankDegrees, CrankRpm, Kilograms, Millimetres, RAD_PER_DEG } from '../shared/units.ts';
 import { firingFromCrank } from './crank.ts';
 import { DEFAULT_DESIGN, isRotary, valveSplit, type Design } from './design.ts';
 import { FUELS } from './fuels.ts';
@@ -80,23 +80,23 @@ export function resolveDeactivationWindow(d: Design): void {
   const [a, b] = w as [number, number];
   const lo = Math.max(500, Math.round(Math.min(a, b) / 10) * 10);
   const hi = Math.min(Math.floor(d.rpmLimit / 10) * 10, Math.round(Math.max(a, b) / 10) * 10);
-  d.deactivateRpm = hi - lo >= 200 ? [lo, hi] : null;
+  d.deactivateRpm = hi - lo >= 200 ? [CrankRpm(lo), CrankRpm(hi)] : null;
 }
 
 /** Speeds between which cylinders may rest: the manufacturer's, or one estimated from idle and the rev limit. @source combustion/rest-window */
-export function deactivationWindow(d: Design, idleRpm: number, redlineRpm: number): [number, number] {
+export function deactivationWindow(d: Design, idleRpm: CrankRpm, redlineRpm: CrankRpm): [CrankRpm, CrankRpm] {
   // VW rests two cylinders from 1400 to 4000 rpm, Porsche from 1600 to 3000. The estimate is given to 50 rpm, no finer.
-  const fifty = (v: number): number => Math.round(v / 50) * 50;
+  const fifty = (v: number): CrankRpm => CrankRpm(Math.round(v / 50) * 50);
   return d.deactivateRpm ?? [fifty(Math.max(1000, idleRpm * 1.4)), fifty(Math.min(4000, redlineRpm * 0.55))];
 }
 
 /** Crank degrees each phaser travels. Zero where there is none. */
-export function phaserRanges(d: Design): { intake: number; exhaust: number } {
+export function phaserRanges(d: Design): { intake: CrankDegrees; exhaust: CrankDegrees } {
   switch (d.camPhaser) {
     case 'none':
-      return { intake: 0, exhaust: 0 };
+      return { intake: CrankDegrees(0), exhaust: CrankDegrees(0) };
     case 'intake':
-      return { intake: d.intakePhaseRange, exhaust: 0 };
+      return { intake: d.intakePhaseRange, exhaust: CrankDegrees(0) };
     case 'dual':
       return { intake: d.intakePhaseRange, exhaust: d.exhaustPhaseRange };
     case 'coupled':
@@ -105,29 +105,29 @@ export function phaserRanges(d: Design): { intake: number; exhaust: number } {
 }
 
 /** Park position, crank degrees later than the middle of the travel. @source combustion/cam-events */
-export function parkOffset(d: Design): { intake: number; exhaust: number } {
+export function parkOffset(d: Design): { intake: CrankDegrees; exhaust: CrankDegrees } {
   const r = phaserRanges(d);
-  if (d.camPhaser === 'coupled') return { intake: -r.intake / 2, exhaust: -r.intake / 2 };
-  return { intake: r.intake / 2, exhaust: -r.exhaust / 2 };
+  if (d.camPhaser === 'coupled') return { intake: CrankDegrees(-r.intake / 2), exhaust: CrankDegrees(-r.intake / 2) };
+  return { intake: CrankDegrees(r.intake / 2), exhaust: CrankDegrees(-r.exhaust / 2) };
 }
 
 /** Shifts the phasers can reach, later than park. */
-export function shiftLimits(d: Design): { intake: [number, number]; exhaust: [number, number] } {
+export function shiftLimits(d: Design): { intake: [CrankDegrees, CrankDegrees]; exhaust: [CrankDegrees, CrankDegrees] } {
   const r = phaserRanges(d);
   switch (d.camPhaser) {
     case 'none':
-      return { intake: [0, 0], exhaust: [0, 0] };
+      return { intake: [CrankDegrees(0), CrankDegrees(0)], exhaust: [CrankDegrees(0), CrankDegrees(0)] };
     case 'coupled':
-      return { intake: [0, r.intake], exhaust: [0, r.intake] };
+      return { intake: [CrankDegrees(0), r.intake], exhaust: [CrankDegrees(0), r.intake] };
     default:
-      return { intake: [-r.intake, 0], exhaust: [0, r.exhaust] };
+      return { intake: [CrankDegrees(-r.intake), CrankDegrees(0)], exhaust: [CrankDegrees(0), r.exhaust] };
   }
 }
 
 export interface CamChoice {
   /** Later than park, crank degrees. */
-  intakeShift?: number;
-  exhaustShift?: number;
+  intakeShift?: CrankDegrees;
+  exhaustShift?: CrankDegrees;
   /** The high cam when there are two. */
   high?: boolean;
   /** Share of full intake lift asked of a lever or MultiAir, 0..1. */
@@ -141,13 +141,13 @@ function eventsFrom(intakeCentre: number, exhaustCentre: number, intakeDuration:
   const exhaustOpenBbdc = exhaustCentre + exhaustDuration / 2 - 180;
   const exhaustCloseAtdc = exhaustDuration / 2 - exhaustCentre;
   return {
-    exhaustOpen: 180 - exhaustOpenBbdc,
-    exhaustClose: 360 + exhaustCloseAtdc,
-    intakeOpen: 360 - intakeOpenBtdc,
-    intakeClose: 540 + intakeCloseAbdc,
-    ivcAbdc: intakeCloseAbdc,
-    evoBbdc: exhaustOpenBbdc,
-    overlap: intakeOpenBtdc + exhaustCloseAtdc,
+    exhaustOpen: CrankDegrees(180 - exhaustOpenBbdc),
+    exhaustClose: CrankDegrees(360 + exhaustCloseAtdc),
+    intakeOpen: CrankDegrees(360 - intakeOpenBtdc),
+    intakeClose: CrankDegrees(540 + intakeCloseAbdc),
+    ivcAbdc: CrankDegrees(intakeCloseAbdc),
+    evoBbdc: CrankDegrees(exhaustOpenBbdc),
+    overlap: CrankDegrees(intakeOpenBtdc + exhaustCloseAtdc),
   };
 }
 
@@ -155,9 +155,9 @@ function eventsFrom(intakeCentre: number, exhaustCentre: number, intakeDuration:
 export function withEvents(e: Pick<ValveEvents, 'exhaustOpen' | 'exhaustClose' | 'intakeOpen' | 'intakeClose'>): ValveEvents {
   return {
     ...e,
-    ivcAbdc: e.intakeClose - 540,
-    evoBbdc: 180 - e.exhaustOpen,
-    overlap: 360 - e.intakeOpen + (e.exhaustClose - 360),
+    ivcAbdc: CrankDegrees(e.intakeClose - 540),
+    evoBbdc: CrankDegrees(180 - e.exhaustOpen),
+    overlap: CrankDegrees(360 - e.intakeOpen + (e.exhaustClose - 360)),
   };
 }
 
@@ -184,12 +184,12 @@ export function camAt(d: Design, choice: CamChoice = {}): CamState {
     if (d.liftControl === 'continuous') {
       const centre = (events.intakeOpen + events.intakeClose) / 2;
       const kept = span * (2 / Math.PI) * Math.asin(Math.sqrt(s));
-      events = withEvents({ ...events, intakeOpen: centre - kept / 2, intakeClose: centre + kept / 2 });
-      intakeLift *= s;
+      events = withEvents({ ...events, intakeOpen: CrankDegrees(centre - kept / 2), intakeClose: CrankDegrees(centre + kept / 2) });
+      intakeLift = Millimetres(intakeLift * s);
     } else {
       const share = 0.08 + 0.92 * s;
-      events = withEvents({ ...events, intakeClose: events.intakeOpen + Math.min(span, span * share + 10) });
-      intakeLift *= Math.sin(Math.PI * Math.min(share, 0.5)) ** 2;
+      events = withEvents({ ...events, intakeClose: CrankDegrees(events.intakeOpen + Math.min(span, span * share + 10)) });
+      intakeLift = Millimetres(intakeLift * (Math.sin(Math.PI * Math.min(share, 0.5)) ** 2));
     }
   }
   return { events, intakeLift, exhaustLift, throttling };
@@ -204,11 +204,11 @@ export const parkMainCam = (d: Design): CamState => camAt(d, { high: true });
 export const timingOf = (e: ValveEvents): ValveTiming => ({ exhaustOpen: e.exhaustOpen, exhaustClose: e.exhaustClose, intakeOpen: e.intakeOpen, intakeClose: e.intakeClose });
 
 /** Distance of the piston below top dead centre at a crank angle from it, mm. */
-export function pistonTravel(stroke: number, rod: number, angleDeg: number): number {
+export function pistonTravel(stroke: Millimetres, rod: Millimetres, angleDeg: CrankDegrees): Millimetres {
   const a = stroke / 2;
   const g = angleDeg * RAD_PER_DEG;
   const s = a * Math.sin(g);
-  return a + rod - (a * Math.cos(g) + Math.sqrt(rod * rod - s * s));
+  return Millimetres(a + rod - (a * Math.cos(g) + Math.sqrt(rod * rod - s * s)));
 }
 
 /**
@@ -220,13 +220,13 @@ export function effectiveCompression(d: Design, events: ValveEvents): number {
   const r = d.compression;
   if (isRotary(d)) return r;
   const gamma = 180 - Math.min(180, Math.abs(events.ivcAbdc));
-  return 1 + ((r - 1) * pistonTravel(d.stroke, d.rodLength, gamma)) / d.stroke;
+  return 1 + ((r - 1) * pistonTravel(d.stroke, d.rodLength, CrankDegrees(gamma))) / d.stroke;
 }
 
 /** Share of the swept volume the cylinder has drawn in when the intake closes before bottom dead centre. */
 export function earlyCloseFill(d: Design, events: ValveEvents): number {
   if (isRotary(d) || events.ivcAbdc >= 0) return 1;
-  return pistonTravel(d.stroke, d.rodLength, 180 + events.ivcAbdc) / d.stroke;
+  return pistonTravel(d.stroke, d.rodLength, CrankDegrees(180 + events.ivcAbdc)) / d.stroke;
 }
 
 const overlapCache = new WeakMap<CamState, number>();
@@ -244,8 +244,8 @@ export function overlapArea(d: Design, cam: CamState): number {
     const from = Math.floor(e.intakeOpen);
     const to = Math.ceil(e.exhaustClose);
     for (let phi = from; phi <= to; phi += 1) {
-      const ai = inPer * liftWindow(phi, e.intakeOpen, e.intakeClose);
-      const ae = exPer * liftWindow(phi, e.exhaustOpen, e.exhaustClose);
+      const ai = inPer * liftWindow(CrankDegrees(phi), e.intakeOpen, e.intakeClose);
+      const ae = exPer * liftWindow(CrankDegrees(phi), e.exhaustOpen, e.exhaustClose);
       sum += Math.min(ai, ae);
     }
   }
@@ -277,7 +277,7 @@ export function deactivationSets(d: Design): number[][] {
 }
 
 /** Gaps between the firings that remain, crank degrees. @source combustion/resting-cylinders */
-export function remainingIntervals(d: Design, off: number[]): number[] {
+export function remainingIntervals(d: Design, off: number[]): CrankDegrees[] {
   const plan = firingFromCrank(d, d.throws);
   const fires: number[] = [];
   let angle = 0;
@@ -285,11 +285,11 @@ export function remainingIntervals(d: Design, off: number[]): number[] {
     if (!off.includes(n)) fires.push(angle);
     angle += plan.intervals[i]!;
   });
-  return fires.map((f, i) => (i + 1 < fires.length ? fires[i + 1]! - f : 720 - f + fires[0]!));
+  return fires.map((f, i) => (i + 1 < fires.length ? fires[i + 1]! - f : 720 - f + fires[0]!)) as CrankDegrees[];
 }
 
 /** Deepest valve relief a piston crown can carry, mm. @source combustion/relief-limit */
-export const reliefLimit = (d: Design): number => Math.min(2.5, 0.03 * d.bore);
+export const reliefLimit = (d: Design): Millimetres => Millimetres(Math.min(2.5, 0.03 * d.bore));
 
 /** Every corner the phasers can reach, on the main cam: where a valve comes closest to the piston. */
 export function phaserCorners(d: Design): CamState[] {
@@ -309,20 +309,20 @@ export function phaserCorners(d: Design): CamState[] {
  * sliding cam block cost the same here: nothing published tells them apart, and switchKind is only drawn.
  * @source combustion/mechanism-costs
  */
-export function mechanismFrictionBar(d: Design): number {
+export function mechanismFrictionBar(d: Design): BarDifference {
   const phasers = d.camPhaser === 'none' ? 0 : d.camPhaser === 'dual' ? 2 : 1;
   const switching = d.camSwitch === 'none' ? 0 : 0.008;
   const lift = d.liftControl === 'continuous' ? 0.02 : d.liftControl === 'multiair' ? 0.01 : 0;
-  return 0.004 * phasers + switching + lift;
+  return BarDifference(0.004 * phasers + switching + lift);
 }
 
 /** Extra mass of the mechanisms, kg. @source combustion/mechanism-costs */
-export function mechanismMassKg(d: Design): number {
-  if (isRotary(d)) return 0;
+export function mechanismMassKg(d: Design): Kilograms {
+  if (isRotary(d)) return Kilograms(0);
   const banks = ['vee', 'flatvee', 'boxer', 'w'].includes(d.layout) ? 2 : 1;
   const phasers = (d.camPhaser === 'none' ? 0 : d.camPhaser === 'dual' ? 2 : 1) * (d.valvetrain === 'ohv' ? 1 : banks);
   const switching = d.camSwitch === 'none' ? 0 : 0.3 * d.cylinders;
   const lift = d.liftControl === 'cam' ? 0 : 3 * banks;
   const rest = d.deactivation === 'none' ? 0 : 3;
-  return 0.6 * phasers + switching + lift + rest;
+  return Kilograms(0.6 * phasers + switching + lift + rest);
 }

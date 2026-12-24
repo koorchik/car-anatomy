@@ -15,6 +15,7 @@
 // worklet, imports driveline-record.ts or types alone.
 
 import { peakTorque, type EngineTorqueMap } from '../engine/torque-map.ts';
+import type { KilogramSquareMetres, NewtonMetresPerRad } from '../shared/units.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import { tyreFor } from '../vehicle/tyre.ts';
 import { FL, FR, RL, RR } from '../vehicle/wheel-bus.ts';
@@ -50,8 +51,8 @@ export interface LaunchOptions {
   clutch?: FrictionDef;
   damper?: DamperDef;
   /** LaunchParts.engineInertia and discHub, where the design counts the clutch disc whole (vehicle.ts designLaunch). */
-  engineInertia?: number;
-  discHub?: number;
+  engineInertia?: KilogramSquareMetres;
+  discHub?: KilogramSquareMetres;
 }
 
 /** What drivelineDraft puts together: the parts sized from the records. An axle that is not driven is null. */
@@ -107,7 +108,7 @@ export function drivelineDraft(d: Driveline, p: DrivelineParts): CoreDraft {
  */
 function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | null }, ratio: number, wheelInertia: number, slots: [number, number], inBox = false): AxleParts {
   const s = axle.shaft;
-  const tube = s ? tubeTorsion(s.tubeOuterMm, s.tubeWallMm, s.lengthM) : 0;
+  const tube = s ? tubeTorsion(s.tubeOuterMm, s.tubeWallMm, s.lengthM) : 0 as NewtonMetresPerRad;
   return {
     ratio: inBox ? (axle.hubRatio ?? 1) : ratio,
     ...hubParts(axle),
@@ -117,10 +118,10 @@ function axleParts(axle: Omit<AwdAxle, 'shaft'> & { shaft: AwdAxle['shaft'] | nu
     ...(axle.vectoring ? { vectoring: axle.vectoring } : {}),
     propshaft: s && {
       stiffness: s.couplingNmPerRad === null ? tube : seriesStiffness(tube, s.couplingNmPerRad),
-      inertia: tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS,
+      inertia: (tubeInertia(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + 2 * PROPSHAFT_FITTINGS) as KilogramSquareMetres,
     },
     halfshaftStiffness: shaftTorsion(axle.halfshaft.diameterMm, axle.halfshaft.lengthM),
-    wheelInertia,
+    wheelInertia: wheelInertia as KilogramSquareMetres,
     slots,
   };
 }

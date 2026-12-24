@@ -20,6 +20,7 @@ import { mapValue } from '../../../engine/torque-map.ts';
 import { t } from '../../../i18n/t.ts';
 import { RampRoad, WheelBars } from '../../../scene/driveline/ramp-road.ts';
 import type { ViewMode } from '../../../scene/model-types.ts';
+import { KMH_PER_MPS, type Metres, Newtons, RAD_S_PER_RPM, type Seconds, Watts } from '../../../shared/units.ts';
 import { addressOf } from '../../../shell/routes.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { cgBehindFrontAxleM, type Vec3 } from '../../../vehicle/car.ts';
@@ -29,12 +30,11 @@ import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { K2Dropped, k2Runs } from '../k2-runner.ts';
 import { num } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
-import { FIGURES_EVERY, KMH, row, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
+import { FIGURES_EVERY, row, WHEEL_NAMES, WHEEL_SHORT } from './flow-scene.ts';
 import { GOES_MS, rampCaption, rampOutcome, rampResult, type RampWordsCar } from './ramp-words.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import type { CloseUp } from './stage.ts';
 
-const RAD = Math.PI / 30;
 /** The readable time: the wheel's turns can be followed, and the car still gets up the ramp. */
 const READABLE = 0.3;
 /** From the left and a little ahead: the wheel on the ramp and the one in the air are both on this side. */
@@ -80,7 +80,7 @@ export class RampScene implements LayoutScene {
   private failed = false;
   private since = Number.POSITIVE_INFINITY;
   private readonly rims = new Float64Array(WHEELS);
-  private readonly push: RampPush = { slopeN: 0, pullN: 0 };
+  private readonly push: RampPush = { slopeN: Newtons(0), pullN: Newtons(0) };
   private readonly lifts = new Float64Array(WHEELS);
   private readonly figuresOf: FourFigures = { frontN: 0, rearN: 0, restFrontN: 1, restRearN: 1, frontNm: 0, rearNm: 0, frontOmega: 0, rearOmega: 0, couplingNm: 0, slip: this.rims, hubRatio: 1 };
 
@@ -244,7 +244,7 @@ export class RampScene implements LayoutScene {
           shafts: host.stage.overlays.labels.map((l) => l.id),
           clutches: FOUR_CLUTCHES,
           stiffness: scales.stiffness,
-          fullW: mapValue(drive.map, drive.map.wotNm, AWD_RIG_RPM) * AWD_RIG_RPM * RAD,
+          fullW: Watts(mapValue(drive.map, drive.map.wotNm, AWD_RIG_RPM) * AWD_RIG_RPM * RAD_S_PER_RPM),
           frontShare: centre?.frontShare ?? drive.awd.centre.frontShare,
         },
         record,
@@ -283,7 +283,7 @@ export class RampScene implements LayoutScene {
     if (!run) {
       stage.lean(null);
       this.road!.setDistance(0);
-      pose.groundM = [0, 0, 0, 0];
+      pose.groundM = [0, 0, 0, 0] as Metres[];
       stage.overlay.fz.fill(0);
       stage.draw(pose);
       if (this.since === Number.POSITIVE_INFINITY) this.write();
@@ -300,7 +300,7 @@ export class RampScene implements LayoutScene {
       }
       if (this.over !== was) this.since = Number.POSITIVE_INFINITY;
     }
-    const m = run.read(this.at);
+    const m = run.read(this.at as Seconds);
     run.frame(pose);
     run.overlay(stage.overlay);
     const mode = modeOf(this.step, this.words);
@@ -373,7 +373,7 @@ export class RampScene implements LayoutScene {
     }
     const m = run.moment;
     // A car that stands may rock in place by millimetres, and that is no speed.
-    host.put('dlr-speed', t('{v} км/год', { v: num(Math.abs(m.v) < GOES_MS ? 0 : KMH * m.v, 1) }));
+    host.put('dlr-speed', t('{v} км/год', { v: num(Math.abs(m.v) < GOES_MS ? 0 : KMH_PER_MPS * m.v, 1) }));
     host.put('dlr-result', rampResult(m, run.push(this.push), this.rims[RL]!, RAMP_FOOT_M, run.rest.fz[RL]!, this.rims[FR]!));
     const open = this.poses.get('open');
     host.put('dlr-outcome', this.over ? rampOutcome(run.stands, step, open ? run.endX - open.endX : null, m.brakeNm[RL]!) : '');

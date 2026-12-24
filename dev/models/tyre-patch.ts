@@ -4,7 +4,7 @@
 import { TREAD_PATTERNS } from '../../src/scene/tyres/tread-pattern.ts';
 import { PatchModel, type PatchFrame, type PatchLook } from '../../src/scene/tyres/patch-model.ts';
 import { PATCH_PARTS } from '../../src/scene/tyres/patch-parts.ts';
-import { BarGauge, Celsius, Degrees, degToRad, Inches, Metres, Millimetres, Newtons } from '../../src/shared/units.ts';
+import { BarGauge, Celsius, Degrees, degToRad, Inches, Metres, Millimetres, Newtons, SlipRatio } from '../../src/shared/units.ts';
 import { treadTemperature } from '../../src/tyres/grip.ts';
 import { printEdges, printOf, springOf } from '../../src/tyres/patch.ts';
 import { newTread, nominalPressure } from '../../src/tyres/shod.ts';
@@ -39,12 +39,12 @@ export default defineModel({
       const print = printOf({ type, size, factory: FACTORY, pressure: BarGauge(usual + n('pressure')), load });
       const radius = Metres(outerDiameterM({ ...size, speed: '' }) / 2);
       const { set } = tyreAt(type, Newtons(4000));
-      const { fx, fy } = tyrePoint(set, load, slip, 0, camber);
+      const { fx, fy } = tyrePoint(set, load, slip, SlipRatio(0), camber);
       return {
         look: { type, size, depth: newTread(type), carcass: 'radial' },
         frame: {
-          slip, camber, print, load, edges: printEdges(print, radius, camber), temperature: treadTemperature('dry', Celsius(n('temperature'))), along: Newtons(fx), across: Newtons(fy),
-          contact: contactPatch({ set, fz: load, alpha: slip, kappa: 0, camber, freeRadiusM: radius, ktNm: springOf(type, size, usual), widthM: print.width / 1000 }),
+          slip, camber, print, load, edges: printEdges(print, radius, camber), temperature: treadTemperature('dry', Celsius(n('temperature'))), along: fx, across: fy,
+          contact: contactPatch({ set, fz: load, alpha: slip, kappa: SlipRatio(0), camber, freeRadiusM: radius, ktNm: springOf(type, size, usual), widthM: Metres(print.width / 1000) }),
           ghost: printOf({ type, size: FACTORY, factory: FACTORY, pressure: usual, load }),
         },
       };

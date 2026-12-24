@@ -4,9 +4,7 @@
 // limiter holds it and the figure is checked; else the maker's Cd·A times k_EPA. The numbers outside the records come
 // from road-load-trim.ts, which `node scripts/calibrate-road-load.ts` writes (docs/vehicle-model.md).
 
-import {
-  G, NewtonSecondsPerMetre, type Kilograms, type MetresPerS, type Newtons, type NewtonS2PerM2, type Radians, type SquareMetres,
-} from '../shared/units.ts';
+import { G, type Kilograms, type MetresPerS, type Newtons, type NewtonS2PerM2, type NewtonSecondsPerMetre, type Radians, type SquareMetres } from '../shared/units.ts';
 import type { CarBody } from './car.ts';
 import { AIR_DENSITY } from './constants.ts';
 import { drivingMassKg } from './mass.ts';
@@ -41,7 +39,7 @@ export interface RoadLoadTrim {
   rolling: { aPerKg: number; bPerKg: number };
   /** Frontal area over width × height where the maker gives all three; estimates an area nobody published. @source vehicle/area-share */
   areaShare: number;
-  /** Cars without an EPA row: the rule that set them and the effective C_dA, m² (c = ½ρ·cdA). */
+  /** Cars without an EPA row: the rule that set them and the effective C_dA, m² (c = ½ρ·cdA), in the plain numbers the script writes. */
   cars: Readonly<Record<string, { rule: Exclude<RoadLoadRule, 'epa'>; cdA: number }>>;
 }
 
@@ -49,7 +47,7 @@ export interface RoadLoadTrim {
  * @source vehicle/road-load */
 export function coeffsFromDrag(massKg: Kilograms, cdA: SquareMetres, crr: number): RoadLoadCoeffs {
   const c = 0.5 * AIR_DENSITY * cdA;
-  return { a: (crr * massKg * G) as Newtons, b: NewtonSecondsPerMetre(0), c: c as NewtonS2PerM2, aeroC: c as NewtonS2PerM2, massKg };
+  return { a: (crr * massKg * G) as Newtons, b: 0 as NewtonSecondsPerMetre, c: c as NewtonS2PerM2, aeroC: c as NewtonS2PerM2, massKg };
 }
 
 /**

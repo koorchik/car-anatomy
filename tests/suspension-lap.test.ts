@@ -158,7 +158,7 @@ describe('the lap with weight transfer', () => {
 
   it('keeps the tyres on the road over a crest, as the point lap does', () => {
     // The test circuit's crest, sharpened to R_v 100 m: the car leaves the road above √(g·R) ≈ 31 m/s.
-    const radius = 100;
+    const radius = Metres(100);
     const def: TrackDef = {
       ...TEST_CIRCUIT,
       id: 'sharp-crest',

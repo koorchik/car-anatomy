@@ -7,6 +7,7 @@ import { EVEN, ODD, sideOf } from '../drivetrain/layouts/dct.ts';
 import { blockingMargin, CONE_TEST_LIMITS, coneTorque, perConeArea, selfLocking, syncTime, type SyncCase } from '../drivetrain/synchro-math.ts';
 import type { SynchroDef } from '../drivetrain/spec.ts';
 import type { Gearbox } from '../drivetrain/topology.ts';
+import { KilogramSquareMetres, NewtonMetres, Newtons, RadPerS } from '../shared/units.ts';
 import type { GearboxDesign, SynchroMaterial } from './design.ts';
 import type { DesignVehicle } from './vehicle.ts';
 
@@ -104,11 +105,11 @@ export function shiftCase(
   return {
     def: s.def,
     c: {
-      inputInertia: s.inertia ?? inputInertia,
-      inputSpeedChange: wheel * Math.abs(nFrom - nTo),
+      inputInertia: KilogramSquareMetres(s.inertia ?? inputInertia),
+      inputSpeedChange: RadPerS(wheel * Math.abs(nFrom - nTo)),
       ratio: 1 / s.side,
-      coneNm: coneTorque(s.def, d.shiftForceN),
-      dragNm: spin(v, (omegaIn + after) / 2),
+      coneNm: coneTorque(s.def, Newtons(d.shiftForceN)),
+      dragNm: NewtonMetres(spin(v, (omegaIn + after) / 2)),
       direction: nTo < nFrom ? 'up' : 'down',
     },
   };

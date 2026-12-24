@@ -4,7 +4,7 @@
 import type { Engine } from '../engine/kinematics.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import type { SystemsSpec } from '../engine/systems-spec.ts';
-import { BarGauge, LitresPerMin, type Celsius, type CrankRpm } from '../shared/units.ts';
+import { BarGauge, type LitresPerMin, type Celsius, type CrankRpm } from '../shared/units.ts';
 import { fourStrokeLitres, turboCountOf } from './size.ts';
 import { viscosityRatio } from './viscosity.ts';
 
@@ -111,15 +111,15 @@ export interface OilState {
 }
 
 export const newOilState = (): OilState => ({
-  pressure: BarGauge(0),
-  pumpFlow: LitresPerMin(0),
-  scavenge: LitresPerMin(0),
-  reliefFlow: LitresPerMin(0),
-  mains: LitresPerMin(0),
-  head: LitresPerMin(0),
-  chain: LitresPerMin(0),
-  turbo: LitresPerMin(0),
-  jets: LitresPerMin(0),
+  pressure: 0 as BarGauge,
+  pumpFlow: 0 as LitresPerMin,
+  scavenge: 0 as LitresPerMin,
+  reliefFlow: 0 as LitresPerMin,
+  mains: 0 as LitresPerMin,
+  head: 0 as LitresPerMin,
+  chain: 0 as LitresPerMin,
+  turbo: 0 as LitresPerMin,
+  jets: 0 as LitresPerMin,
   reliefOpen: false,
   jetsOpen: 0,
   warning: false,
@@ -129,7 +129,7 @@ export const newOilState = (): OilState => ({
 const jetOpening = (pressure: number): number => Math.min(1, Math.max(0, (pressure - JET_OPEN_BAR) / JET_SPAN_BAR));
 
 /** What the engine takes of the pump's oil: every branch but the relief valve. */
-export const deliveredOil = (o: OilState): LitresPerMin => LitresPerMin(o.mains + o.head + o.chain + o.turbo + o.jets);
+export const deliveredOil = (o: OilState): LitresPerMin => (o.mains + o.head + o.chain + o.turbo + o.jets) as LitresPerMin;
 
 /** Writes the oil state for this moment into `out`. Allocates nothing. @source lubrication/oil-pressure, lubrication/numerics */
 export function oilStep(p: OilParams, input: OilInput, out: OilState): void {

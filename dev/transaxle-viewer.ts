@@ -18,6 +18,7 @@ import { flywheelRadiusMm } from '../src/vehicle/packaging.ts';
 import type { ModelDef } from './model-api.ts';
 import { partIn } from '../src/scene/parts-registry.ts';
 import { oneOf } from '../src/shared/parse.ts';
+import { type CrankRpm, Seconds } from '../src/shared/units.ts';
 
 export function transaxleViewer(recordId: string, title: string): ModelDef {
   const record = gearboxById(recordId)!;
@@ -69,7 +70,7 @@ export function transaxleViewer(recordId: string, title: string): ModelDef {
         home: [0.35, 0.5, 1],
         groundY: 0,
         frame(_time, dt) {
-          table.step(dt, values.rpm as number);
+          table.step(Seconds(dt), values.rpm as CrankRpm);
           draw();
         },
         set(key, next) {

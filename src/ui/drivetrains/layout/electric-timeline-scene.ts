@@ -22,11 +22,12 @@ import { num, pct } from '../words.ts';
 import { electricFiguresHtml, writeElectricFigures } from './electric-figures.ts';
 import { pressChips } from './electric-panel.ts';
 import { actuatorChip, actuatorName, factTexts, ms, timelineResult } from './electric-timeline-words.ts';
-import { FIGURES_EVERY, KMH, MAX_STEP_S } from './flow-scene.ts';
+import { FIGURES_EVERY, MAX_STEP_S } from './flow-scene.ts';
 import { MotorVoice } from './motor-voice.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { TimeChart } from './time-chart.ts';
 import { voiceColumn } from './voice.ts';
+import { KMH_PER_MPS } from '../../../shared/units.ts';
 
 const P = 'dlm';
 /** The run is a second long: slower than the other scenes, so that ten milliseconds are not over before they are seen. */
@@ -251,7 +252,7 @@ export class ElectricTimelineScene implements LayoutScene {
     const common = { sampleS: SAMPLE_S, samples: records[0]!.samples, endName: t('{s} с', { s: num(END_S, 1) }), mark: { t: ICE_AT_S, text: t('лід') } };
     const lines = (values: (r: ElectricTimeline) => Float64Array) => ACTUATORS.map((who, i) => ({ name: actuatorName(who), colour: ACTUATOR_CHART[who], values: values(records[i]!), width: who === 'motor' ? 2.5 : 2 }));
     this.pickChart.set({ ...common, lines: lines((r) => r.pickNm) });
-    this.slipChart.set({ ...common, lines: lines((r) => r.slip.map((v) => KMH * v)) });
+    this.slipChart.set({ ...common, lines: lines((r) => r.slip.map((v) => KMH_PER_MPS * v)) });
     const taken = takeoverNm(records);
     const facts = Object.fromEntries(ACTUATORS.map((who, i) => [who, electricTimelineFacts(records[i]!, taken?.level ?? null)])) as Record<Actuator, ReturnType<typeof electricTimelineFacts>>;
     for (const who of ACTUATORS) {
@@ -286,7 +287,7 @@ export class ElectricTimelineScene implements LayoutScene {
     for (const who of ACTUATORS) host.put(`${P}-who-${who}`, actuatorChip(who, host.setup));
     this.action.setLabel(this.playing ? t('Пауза') : t('Старт'), this.playing);
     this.action.setStatus(this.state());
-    host.put(`${P}-clock`, t('{s} с, {v} км/год', { s: num(Math.max(0, run.t), 2), v: num(KMH * run.flow.rig.chassis.v, 1) }));
+    host.put(`${P}-clock`, t('{s} с, {v} км/год', { s: num(Math.max(0, run.t), 2), v: num(KMH_PER_MPS * run.flow.rig.chassis.v, 1) }));
   }
 
   private writeFigures(): void {

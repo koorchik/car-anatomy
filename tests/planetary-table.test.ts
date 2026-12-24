@@ -7,6 +7,7 @@ import { gearboxSpec } from '../src/drivetrain/catalogue.ts';
 import { leverBend, levers, leverSpeeds } from '../src/drivetrain/nomogram.ts';
 import { PlanetaryTable, speedsWith } from '../src/drivetrain/planetary-table.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
+import { CrankRpm, Seconds } from '../src/shared/units.ts';
 
 const box = buildGearbox(gearboxSpec(gearboxById('automatic')!));
 const input = box.members.indexOf('C2');
@@ -47,7 +48,7 @@ describe('on the table', () => {
     const table = new PlanetaryTable(box);
     table.select('1');
     expect(table.gear).toBe('1');
-    table.step(0.5, 600);
+    table.step(Seconds(0.5), CrankRpm(600));
     const pose = table.frame();
     expect(pose.angles[input]!).toBeCloseTo((600 * Math.PI) / 30 * 0.5, 9);
     expect(pose.angles[output]!).toBeCloseTo(((600 * Math.PI) / 30) * 0.5 / 5.25, 9);
@@ -57,7 +58,7 @@ describe('on the table', () => {
     const table = new PlanetaryTable(box, ['A', 'B']);
     expect(table.state.kind).toBe('neutral');
     expect(table.gear).toBeNull();
-    table.step(0.2, 600);
+    table.step(Seconds(0.2), CrankRpm(600));
     const pose = table.frame();
     expect(pose.angles[output]!).toBeCloseTo(0, 12);
     expect(pose.angles[input]!).toBeGreaterThan(0);
@@ -67,14 +68,14 @@ describe('on the table', () => {
   it('A+C+E holds the input and lets the output roll; four elements stop everything', () => {
     const table = new PlanetaryTable(box, ['A', 'C', 'E']);
     expect(table.state.kind).toBe('input-locked');
-    table.step(1, 600, 100);
+    table.step(Seconds(1), CrankRpm(600), 100);
     expect(table.frame().angles[input]!).toBeCloseTo(0, 12);
     expect(table.frame().angles[output]!).toBeCloseTo((100 * Math.PI) / 30, 9);
     table.toggle('B');
     expect(table.closed).toEqual(['A', 'B', 'C', 'E']);
     expect(table.state.kind).toBe('locked');
     const before = [...table.frame().angles];
-    table.step(1, 600, 100);
+    table.step(Seconds(1), CrankRpm(600), 100);
     expect(table.frame().angles).toEqual(before);
   });
 

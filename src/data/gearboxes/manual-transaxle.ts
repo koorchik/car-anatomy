@@ -23,14 +23,15 @@
 // the only ones found that say it: Ford's is (3-17-007, reverse 4.60 there), the Civic's is not (3-21-001). Shaft positions, face widths,
 // hands, the sleeves' order and the differential's place are layout estimates.
 
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
 import { recordText } from '../../i18n/english.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
-import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
+import type { GearboxArticle, GearboxPage } from '../../drivetrain/catalogue.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
 
-const CIVIC_FK8: GearboxRecord = {
+const CIVIC_FK8 = defineGearbox({
   id: 'manual-transaxle',
   name: GEARBOX_PAGE_NAMES['manual-transaxle']!,
   car: 'civic-type-r-fk8',
@@ -71,9 +72,9 @@ const CIVIC_FK8: GearboxRecord = {
     'Задній хід 3,757 не дає жодна пара через одну проміжну шестерню, що вміщується між валами за 80 мм, тож ми взяли подвійну проміжну шестерню (19 → 34 і 20 → 42). За карткою, яку австралійська автоспортивна федерація склала на це авто, синхронізатора задній хід не має, тож у моделі його вмикають кулачки. ' +
     'Міжосьова 80 мм, розташування валів, ширини вінців, напрям нахилу зубців, порядок муфт (1–2 на вторинному валу, 3–4 і 5–6 на первинному) і місце диференціала — оцінка.',
   ...statedOf(STATED, 'manual-transaxle'),
-};
+});
 
-const PORSCHE_992_CARRERA_T: GearboxRecord = {
+const PORSCHE_992_CARRERA_T = defineGearbox({
   id: 'manual-transaxle/porsche-911-carrera-t-992',
   name: GEARBOX_PAGE_NAMES['manual-transaxle/porsche-911-carrera-t-992']!,
   car: 'porsche-911-carrera-t-992',
@@ -117,14 +118,14 @@ const PORSCHE_992_CARRERA_T: GearboxRecord = {
     'Задній хід 3,55 через одну проміжну шестерню між валами за 85 мм дає лише дуже дрібний модуль, тож ми взяли подвійну проміжну шестерню (18 → 25 і 18 → 46). ' +
     'Міжосьова 85 мм, порядок муфт, ширини вінців і місце диференціала — оцінка.',
   ...statedOf(STATED, 'manual-transaxle/porsche-911-carrera-t-992'),
-};
+});
 
 // The LuAZ-969M's box (stage V4b): the two-shaft box of the rear-engined Zaporozhets turned round to stand behind an
 // engine ahead of the front axle, with a creeper and the rear drive's dog in a case of their own at the back. The
 // published figures are the plant's (repair manual, 1983, p. 4; owner's manual, 1989, p. 6), the same five as in the
 // ZAZ-968M's manual, and the teeth are picked to give them: 36/17, 31/22 and 27/28 are the fractions behind 2.118,
 // 1.409 and 0.964.
-const LUAZ_969M: GearboxRecord = {
+const LUAZ_969M = defineGearbox({
   id: 'manual-transaxle/luaz-969m',
   name: GEARBOX_PAGE_NAMES['manual-transaxle/luaz-969m']!,
   car: 'luaz-969m',
@@ -166,9 +167,9 @@ const LUAZ_969M: GearboxRecord = {
     'Ще множать момент колісні редуктори 1,294: вони стоять біля маточин, тож у числах коробки їх немає, але швидкості в таблиці їх ураховують. ' +
     'Порядок муфт, ширини вінців і місце диференціала — оцінка.',
   ...statedOf(STATED, 'manual-transaxle/luaz-969m'),
-};
+});
 
-const FORD_FOCUS_RS_MK3: GearboxRecord = {
+const FORD_FOCUS_RS_MK3 = defineGearbox({
   id: 'manual-transaxle/ford-focus-rs-mk3',
   name: GEARBOX_PAGE_NAMES['manual-transaxle/ford-focus-rs-mk3']!,
   car: 'ford-focus-rs-mk3',
@@ -216,7 +217,7 @@ const FORD_FOCUS_RS_MK3: GearboxRecord = {
     'Тут вторинний вал один, а п’ята, шоста й задній хід дістали зубці, що з першою головною передачею дають те саме загальне число. ' +
     'Зубці, модулі, кути нахилу, міжосьова 82 мм, розташування валів, ширини вінців, порядок муфт, подвійна проміжна шестерня заднього ходу (17 → 30 і 19 → 36) і місце диференціала — наша реконструкція.',
   ...statedOf(STATED, 'manual-transaxle/ford-focus-rs-mk3'),
-};
+});
 
 // The article (stage K6a-geom). The layout, one mesh per speed and no direct drive: research §3.1; the helical final
 // drive of a transverse box and the bevel one of a longitudinal box: research §13; loaded meshes whine and an unloaded

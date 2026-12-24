@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate, Model } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
@@ -8,12 +8,13 @@ import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
 import { systemsOf } from '../src/engine/systems-spec.ts';
 import { synthConfig } from '../src/audio/synth.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { CrankRpm, Seconds } from '../src/shared/units.ts';
 import { AMBIENT_C } from '../src/systems/air.ts';
 import { WARNING_BAR } from '../src/systems/oil.ts';
 import { IDLE_LOAD, SystemsSim, type SystemsFrame } from '../src/systems/sim.ts';
 import { THERMOSTAT_FULL_C, THERMOSTAT_OPEN_C, WARMUP_SPEED, airFlowShare, frictionBar, frictionKw, thermalParams, thermostatTarget } from '../src/systems/thermal.ts';
 
-const design = (over: Partial<Design>): Engine => {
+const design = (over: DesignPatch): Engine => {
   const d = resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
   return buildEngine(designToSpec(d, evaluate(d)));
 };
@@ -100,7 +101,7 @@ describe('the idle a page shows without running the engine', () => {
   it('is loaded as EngineSim loads a running one', () => {
     const sim = new EngineSim(synthConfig(plain).sim);
     sim.start();
-    for (let i = 0; i < 48000 * 6; i += 32) sim.step(32 / 48000);
+    for (let i = 0; i < 48000 * 6; i += 32) sim.step(Seconds(32 / 48000));
     expect(sim.state).toBe('running');
     expect(Math.abs(sim.load - IDLE_LOAD)).toBeLessThan(0.03);
   });
@@ -135,7 +136,7 @@ describe('warm-up', () => {
     const engine = buildEngine(designToSpec(d, evaluate(d)));
     const p = thermalParams(engine, systemsOf(engine.spec), 300);
     for (const rpm of [2000, 4000, 6000]) {
-      expect(frictionBar(p, rpm, 0, 1) - frictionBar(p, 1000, 0, 1)).toBeCloseTo(model.motoringBar(rpm) - model.motoringBar(1000), 9);
+      expect(frictionBar(p, rpm, 0, 1) - frictionBar(p, 1000, 0, 1)).toBeCloseTo(model.motoringBar(CrankRpm(rpm)) - model.motoringBar(CrankRpm(1000)), 9);
       // A four-stroke sweeps its volume every other turn, and 1e5 Pa over a cubic metre is 100 kJ.
       expect(frictionKw(p, rpm, 0, 1)).toBeCloseTo((frictionBar(p, rpm, 0, 1) * 100 * (p.litres / 1000) * rpm) / 120, 9);
     }

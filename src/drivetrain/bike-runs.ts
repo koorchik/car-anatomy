@@ -9,7 +9,7 @@ import { LoadedCrank } from '../engine/loaded-crank.ts';
 import { EngineSim } from '../engine/sim.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import { peakPower, type EngineTorqueMap } from '../engine/torque-map.ts';
-import type { Kilograms, SquareMetres } from '../shared/units.ts';
+import { CrankRpm, KilogramSquareMetres, KmPerH, type Metres, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import { coeffsFromDrag } from '../vehicle/road-load.ts';
 import { BikeLoad, type BikeLoadSpec, type BikeReadings, type DogKnock } from '../vehicle/bike-load.ts';
 import { BIKE_CRANK_SLOT, bikeCore, bikeStep, chainRatio, CUSH, drivingMassKg, inchTyreRadiusM, REAR_SLOT, type BikeRecord } from './bike.ts';
@@ -19,7 +19,6 @@ import { dogId, primaryRatio, type SequentialDesc } from './layouts/sequential.t
 import { buildGearbox, type Gearbox } from './topology.ts';
 import type { GearboxSpec } from './spec.ts';
 
-const RPM = 30 / Math.PI;
 
 /** What the bike's rig needs, found by the data lookup (src/data/bike-drive.ts). */
 export interface BikeRecords {
@@ -33,7 +32,7 @@ export interface BikeRecords {
 export interface BikeDrive extends BikeRecords {
   box: Gearbox;
   /** Rear tyre's rolling radius, m. */
-  radiusM: number;
+  radiusM: Metres;
 }
 
 export function bikeDriveOf(records: BikeRecords): BikeDrive {
@@ -71,8 +70,8 @@ export function bikeLoadSpec(bd: BikeDrive): BikeLoadSpec {
     wheelSlot: REAR_SLOT,
     control: sequentialSpec(bd, core),
     radiusM: bd.radiusM,
-    wheelsInertia: bike.wheelInertia.rear + bike.wheelInertia.front * (bd.radiusM / rFront) ** 2,
-    roadLoad: coeffsFromDrag(drivingMassKg(bike) as Kilograms, bike.cdA as SquareMetres, bike.crr),
+    wheelsInertia: KilogramSquareMetres(bike.wheelInertia.rear + bike.wheelInertia.front * (bd.radiusM / rFront) ** 2),
+    roadLoad: coeffsFromDrag(drivingMassKg(bike), bike.cdA, bike.crr),
     brakeNm: bike.brakeNm,
     maxStepS: bikeStep(bd.box, bd.desc, bike, bd.map.inertia),
   };
@@ -83,7 +82,7 @@ export interface BikeRig {
   sim: EngineSim;
   crank: LoadedCrank<BikeReadings>;
   load: BikeLoad;
-  dt: number;
+  dt: Seconds;
 }
 
 /** The bike in neutral with the engine running at idle. */
@@ -99,9 +98,9 @@ export function bikeRig(bd: BikeDrive): BikeRig {
 
 /** One recorded instant. */
 export interface BikeSample {
-  t: number;
-  kmh: number;
-  rpm: number;
+  t: Seconds;
+  kmh: KmPerH;
+  rpm: CrankRpm;
   /** The gear that holds ('N' while none does), the drum's position in detents and whether the ignition is cut. */
   gear: string;
   drum: number;
@@ -110,7 +109,7 @@ export interface BikeSample {
 }
 
 /** The rpm the scripted rider taps up at: just short of the limiter [our choice for the run]. @source gearboxes/bike-run */
-export const shiftRpmFor = (map: EngineTorqueMap): number => Math.min(map.limitRpm - 250, peakPower(map).rpm + 600);
+export const shiftRpmFor = (map: EngineTorqueMap): CrankRpm => CrankRpm(Math.min(map.limitRpm - 250, peakPower(map).rpm + 600));
 
 /** An upshift's record takes the engine speed this long after the tap, s: the spring has passed the impact on by then. @source gearboxes/bike-run */
 const SETTLE_S = 0.15;
@@ -119,9 +118,9 @@ export interface FlatShiftRun {
   samples: BikeSample[];
   knocks: DogKnock[];
   /** Each upshift: when it began, the gears, how long the ignition was cut, s, and the revs before and SETTLE_S after. */
-  shifts: Array<{ t: number; from: string; to: string; cutS: number; rpmBefore: number; rpmAfter: number }>;
+  shifts: Array<{ t: Seconds; from: string; to: string; cutS: Seconds; rpmBefore: CrankRpm; rpmAfter: CrankRpm }>;
   /** From the tap into first, s. */
-  zeroTo60S: number | null;
+  zeroTo60S: Seconds | null;
 }
 
 /**
@@ -148,7 +147,7 @@ export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm
   for (; t < end; t += dt) {
     sim.pedal = c.busy && c.name === 'N' ? 0 : 1;
     if (!c.busy && c.phase === 'ready' && c.name !== 'N' && c.name !== top && sim.rpm >= shiftRpm) {
-      open = { t, from: c.name, to: '', cutS: 0, rpmBefore: sim.rpm, rpmAfter: 0 };
+      open = { t: Seconds(t), from: c.name, to: '', cutS: Seconds(0), rpmBefore: sim.rpm, rpmAfter: CrankRpm(0) };
       cutS = 0;
       c.shift(1, s);
     }
@@ -157,15 +156,15 @@ export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm
     // The record closes once the cut is over and the engine has settled on the new gear.
     if (open && !c.busy && !c.cut && t - open.t >= SETTLE_S) {
       open.to = c.name;
-      open.cutS = cutS;
+      open.cutS = Seconds(cutS);
       open.rpmAfter = sim.rpm;
       out.shifts.push(open);
       open = null;
     }
     const kmh = load.speed * 3.6;
-    if (out.zeroTo60S === null && kmh >= 60) out.zeroTo60S = t - t0;
+    if (out.zeroTo60S === null && kmh >= 60) out.zeroTo60S = Seconds(t - t0);
     if (t >= next - 1e-9) {
-      out.samples.push({ t, kmh, rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
+      out.samples.push({ t: Seconds(t), kmh: KmPerH(kmh), rpm: sim.rpm, gear: c.gearIn(s), drum: c.drum, cut: c.cut, clutch: c.clamp });
       next += every;
     }
   }
@@ -173,5 +172,5 @@ export function flatShiftRun(bd: BikeDrive, seconds = 30, every = 0.01, shiftRpm
 }
 
 /** Road speed at an engine speed in a gear, km/h. */
-export const kmhAt = (bd: BikeDrive, rpm: number, gearRatio: number): number =>
-  ((rpm / RPM) * bd.radiusM * 3.6) / (primaryRatio(bd.desc) * Math.abs(gearRatio) * chainRatio(bd.bike));
+export const kmhAt = (bd: BikeDrive, rpm: CrankRpm, gearRatio: number): KmPerH =>
+  KmPerH(((rpm / RPM_PER_RAD_S) * bd.radiusM * 3.6) / (primaryRatio(bd.desc) * Math.abs(gearRatio) * chainRatio(bd.bike)));

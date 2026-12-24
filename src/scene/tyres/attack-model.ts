@@ -10,7 +10,7 @@
 // the circuit. Wheels in the order FL, FR, RL, RR.
 
 import * as THREE from 'three';
-import { Celsius, G, Metres, MetresPerS2, Radians, type PerMetre } from '../../shared/units.ts';
+import { type Celsius, G, Metres, type MetresPerS2, type PerMetre, Radians } from '../../shared/units.ts';
 import { cgBehindFrontAxleM } from '../../vehicle/car.ts';
 import type { Track } from '../../vehicle/track.ts';
 import { outerDiameterM, parseTyreSize, rollingRadiusM, type TyreSize } from '../../vehicle/tyre-size.ts';
@@ -65,13 +65,13 @@ export interface AttackFrame {
 }
 
 export const newAttackFrame = (ghosts = 0): AttackFrame => ({
-  distance: Metres(0),
-  ax: MetresPerS2(0),
-  ay: MetresPerS2(0),
-  steer: Radians(0),
-  temperature: [Celsius(20), Celsius(20), Celsius(20), Celsius(20)],
+  distance: 0 as Metres,
+  ax: 0 as MetresPerS2,
+  ay: 0 as MetresPerS2,
+  steer: 0 as Radians,
+  temperature: [20 as Celsius, 20 as Celsius, 20 as Celsius, 20 as Celsius],
   slide: [0, 0, 0, 0],
-  ghosts: Array.from({ length: ghosts }, () => ({ ahead: Metres(0), hidden: false })),
+  ghosts: Array.from({ length: ghosts }, () => ({ ahead: 0 as Metres, hidden: false })),
 });
 
 /** The front wheels' angle that takes a car round a bend of curvature `kappa` (left positive), slip left out. */
@@ -151,7 +151,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
     ] as const) {
       const tyre = tyreGeometry(size);
       const disc = wheelWithDisc(size);
-      for (const side of [1, -1] as const) this.wheels.push(this.wheel(size, tyre, disc, Metres(this.cgBehind + x), Metres((side * trackM) / 2)));
+      for (const side of [1, -1] as const) this.wheels.push(this.wheel(size, tyre, disc, (this.cgBehind + x) as Metres, ((side * trackM) / 2) as Metres));
     }
 
     // ---- Road ----
@@ -180,7 +180,7 @@ export class AttackModel implements SceneModel<AttackFrame> {
     if (left < 0) mesh.rotation.y = rim.rotation.y = Math.PI;
     spin.add(mesh, rim);
     steer.add(spin);
-    return { steer, spin, tyre: mesh, material, forward, left, radius, width: Metres(size.widthMm / 1000) };
+    return { steer, spin, tyre: mesh, material, forward, left, radius, width: (size.widthMm / 1000) as Metres };
   }
 
   /** The tyre on the car, for its window. */

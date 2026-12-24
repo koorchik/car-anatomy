@@ -15,6 +15,7 @@ import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { Hertz, Joules, KilogramSquareMetres, Radians, RadPerS, Seconds } from '../src/shared/units.ts';
 import { VehicleLoad, type VehicleCommand } from '../src/vehicle/vehicle-load.ts';
 
 const CAR = 'bmw-m3-e30';
@@ -47,15 +48,15 @@ describe('rattle at idle in neutral with the clutch up (LuK 1994)', () => {
 
   it('turns the strikes into a knock of 1–4 kHz in the voice', () => {
     const fs = 48000;
-    const voice = new GearVoice(fs);
-    const sound: GearSound = { crunchHz: 0, clunkJ: 0, rattle: disc.rattleSpeed };
+    const voice = new GearVoice(Hertz(fs));
+    const sound: GearSound = { crunchHz: Hertz(0), clunkJ: Joules(0), rattle: disc.rattleSpeed };
     voice.set(sound);
     expect(sound.rattle).toBe(0);
     let energy = 0;
     for (let i = 0; i < 2400; i++) energy += voice.next() ** 2;
     expect(energy).toBeGreaterThan(0);
-    const quiet = new GearVoice(fs);
-    quiet.set({ crunchHz: 0, clunkJ: 0, rattle: 0 });
+    const quiet = new GearVoice(Hertz(fs));
+    quiet.set({ crunchHz: Hertz(0), clunkJ: Joules(0), rattle: RadPerS(0) });
     expect(quiet.idle).toBe(true);
   });
 });
@@ -77,10 +78,10 @@ describe('the car on the page, without the firing torque', () => {
     let knocks = 0;
     const run = (seconds: number) => {
       for (let t = 0; t < seconds; t += dt) {
-        sim.step(dt);
+        sim.step(Seconds(dt));
         knocks += s.lashHits;
         s.lashHits = 0;
-        s.lashEnergy = 0;
+        s.lashEnergy = Joules(0);
       }
     };
     command({ action: 'autoClutch', on: true });
@@ -114,7 +115,7 @@ describe('the car on the page, without the firing torque', () => {
 describe('a loose gear at rest on its shaft', () => {
   it('stays put while its mesh only rocks it about zero: its drag holds it, it does not fling it across the gap', () => {
     // One loose gear (member 0) on a shaft (member 1), its synchroniser open; the solver stands in as the two speeds.
-    const spec: RattleSpec = { count: 1, gear: [0], shaft: [1], element: [-1], inertia: [5e-4], gap: [2e-3] };
+    const spec: RattleSpec = { count: 1, gear: [0], shaft: [1], element: [-1], inertia: [KilogramSquareMetres(5e-4)], gap: [Radians(2e-3)] };
     const speeds = [0, 0];
     const solver = { memberSpeed: (m: number) => speeds[m]!, state: new Int8Array(0) } as unknown as DrivetrainSolver;
     const r = new GearRattle(spec);
@@ -123,7 +124,7 @@ describe('a loose gear at rest on its shaft', () => {
       // A car come to rest and rocking gently on its tyres: the gear's mesh turns it to and fro by a few
       // ten-thousandths of a radian, far less than its backlash, with its shaft standing.
       speeds[0] = 1e-2 * Math.sin(2 * Math.PI * 5 * i * dt);
-      r.update(solver, dt);
+      r.update(solver, Seconds(dt));
     }
     expect(r.total).toBe(0);
   });

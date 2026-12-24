@@ -27,7 +27,7 @@ import type { Vec3 } from '../../drivetrain/cardan.ts';
 import type { DiffDevice, RigAngles, WheelGround } from '../../drivetrain/diff-rig.ts';
 import type { DriveCar } from '../../drivetrain/drive-car.ts';
 import { propshaftLayout, propshaftPose, REAR_JOINT_AHEAD_M, type PropshaftLayout } from '../../drivetrain/propshaft-pose.ts';
-import { SCENE_PER_M } from '../../shared/units.ts';
+import { type Radians, SCENE_PER_M } from '../../shared/units.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { tyreRadiiM } from '../../vehicle/car.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
@@ -425,7 +425,7 @@ export class AxleModel extends GearboxSceneBase implements SceneModel<AxleFrame>
     this.gears.show(frame.device);
     // The propshaft from the pinion's angle through the joints, the gearbox flange at the gearbox output's.
     this.flangeSpin.rotation.z = wrap(a.propFront);
-    const pose = propshaftPose(this.layout, wrap(a.pinion));
+    const pose = propshaftPose(this.layout, wrap(a.pinion) as Radians);
     for (let k = 0; k < 3; k++) this.shafts[k]!.rotation.z = pose.angles[k]!;
     for (let k = 0; k < 2; k++) {
       const [p, q] = pose.crosses[k]!;

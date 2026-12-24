@@ -21,7 +21,7 @@ import type { CrankInput } from '../src/engine/load.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
-import { G } from '../src/shared/units.ts';
+import { CrankNm, CrankRadPerS, G, KilogramSquareMetres, Metres, MetresPerS, Radians, Seconds } from '../src/shared/units.ts';
 import { drivingMassKg } from '../src/vehicle/car.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -61,7 +61,7 @@ describe('the EDL on an open axle with one wheel on ice', () => {
     const rig = openAxle(brake);
     rig.setGround(0, 'ice');
     rig.go(true);
-    rig.advance(1.5);
+    rig.advance(Seconds(1.5));
     const { bus } = rig.veh;
     const m = mean(rig, 0.5, () => ({ dry: bus.driveNm[RR]!, ice: bus.fx[RL]! * bus.rEff[RL]!, brake: bus.brakeNm[RL]!, dryBrake: bus.brakeNm[RR]!, ax: rig.chassis.ax }));
     return { ...m, v: rig.chassis.v };
@@ -85,7 +85,7 @@ describe('the EDL on an open axle with one wheel on ice', () => {
     const rig = openAxle(EDL);
     rig.setGround(0, 'ice');
     rig.go(true);
-    rig.advance(5);
+    rig.advance(Seconds(5));
     expect(Array.from(rig.brakes!.torque)).toEqual([0, 0, 0, 0]);
     expect(rig.chassis.v).toBeGreaterThan(4);
   });
@@ -96,7 +96,7 @@ describe('the EDL on an open axle with one wheel on ice', () => {
       for (const rig of [a, b]) {
         rig.setGround(0, ground);
         rig.go(true);
-        rig.advance(2);
+        rig.advance(Seconds(2));
       }
       expect(b.chassis.v).toBe(a.chassis.v);
       expect(Array.from(b.veh.bus.omega)).toEqual(Array.from(a.veh.bus.omega));
@@ -108,11 +108,11 @@ describe('the EDL on an open axle with one wheel on ice', () => {
     rig.setGround(0, 'ice');
     rig.setGrade(0.05);
     rig.go(true);
-    rig.advance(2.5);
+    rig.advance(Seconds(2.5));
     // The wheel spins while the front brakes hold the car, and the control leaves it alone.
     expect(rig.veh.bus.omega[RL]! - rig.veh.bus.omega[RR]!).toBeGreaterThan(20);
     expect(rig.veh.bus.brakeNm[RL]).toBe(0);
-    rig.advance(1.5);
+    rig.advance(Seconds(1.5));
     expect(rig.brakes!.torque[RL]).toBeGreaterThan(300);
     expect(rig.chassis.v).toBeGreaterThan(0.3);
     rig.setDevice('plate');
@@ -136,9 +136,9 @@ describe('the diagonal lift of VW SSP 333', () => {
 
   it('stands without the EDL, its coupling clamped, two wheels spinning', () => {
     const rig = diagonal(null);
-    rig.advance(2.5);
+    rig.advance(Seconds(2.5));
     const x = rig.chassis.x;
-    rig.advance(1);
+    rig.advance(Seconds(1));
     expect(rig.readings().couplingNm).toBeGreaterThan(1200);
     expect(Math.abs(rig.chassis.x - x)).toBeLessThan(0.005);
     expect(Math.abs(rig.chassis.v)).toBeLessThan(0.01);
@@ -147,7 +147,7 @@ describe('the diagonal lift of VW SSP 333', () => {
 
   it('moves with it: each axle hands its brake torque across to the wheel on the ground', () => {
     const rig = diagonal(EDL);
-    rig.advance(1);
+    rig.advance(Seconds(1));
     const { bus } = rig.veh;
     const m = mean(rig, 0.5, () => ({ fr: bus.driveNm[FR]!, rl: bus.driveNm[RL]!, bfl: bus.brakeNm[FL]!, brr: bus.brakeNm[RR]!, others: bus.brakeNm[FR]! + bus.brakeNm[RL]! }));
     expect(Math.abs(m.fr / m.bfl - 1)).toBeLessThan(0.03);
@@ -189,14 +189,14 @@ describe('the heat in the brakes', () => {
     const c = new BrakeControl(spec);
     const bus = rolling(10);
     bus.brakeNm.fill(400);
-    c.step(bus, H, 10, 0, 0.5);
-    c.afterStep(bus, H);
+    c.step(bus, Seconds(H), MetresPerS(10), Radians(0), 0.5);
+    c.afterStep(bus, Seconds(H));
     expect(c.powerW[FL]).toBeCloseTo(400 * bus.omega[FL]!, 9);
     expect(c.heatJ[FL]).toBeCloseTo(400 * bus.omega[FL]! * H, 9);
     bus.omega.fill(0);
     const before = c.heatJ[FL]!;
-    c.step(bus, H, 0, 0, 0.5);
-    c.afterStep(bus, H);
+    c.step(bus, Seconds(H), MetresPerS(0), Radians(0), 0.5);
+    c.afterStep(bus, Seconds(H));
     expect(c.heatJ[FL]).toBe(before);
   });
 });
@@ -219,11 +219,11 @@ describe('the law of the EDL', () => {
     const c = new BrakeControl(spec);
     const bus = rolling(v);
     set(bus);
-    c.afterStep(bus, H);
+    c.afterStep(bus, Seconds(H));
     for (let i = 0; i < 3000; i++) {
       bus.brakeNm.fill(0);
-      c.step(bus, H, v, 0, brake);
-      c.afterStep(bus, H);
+      c.step(bus, Seconds(H), MetresPerS(v), Radians(0), brake);
+      c.afterStep(bus, Seconds(H));
     }
     return Array.from(c.torque);
   };
@@ -264,10 +264,10 @@ describe('the brake vectoring', () => {
     const perTurn = spec.massKg * spec.wheelbaseM * BRAKE_YAW_PER_TURN;
     // 10 m/s round 25 m: 4 m/s² to the left.
     const steer = spec.wheelbaseM / 25;
-    expect(brakeYawNm(spec, 10, steer)).toBeCloseTo(4 * perTurn, 9);
-    expect(brakeYawNm(spec, 10, -steer)).toBeCloseTo(-4 * perTurn, 9);
-    expect(brakeYawNm(spec, 40, steer)).toBeCloseTo(G * perTurn, 9);
-    expect(brakeYawNm(spec, -5, steer)).toBe(0);
+    expect(brakeYawNm(spec, MetresPerS(10), Radians(steer))).toBeCloseTo(4 * perTurn, 9);
+    expect(brakeYawNm(spec, MetresPerS(10), Radians(-steer))).toBeCloseTo(-4 * perTurn, 9);
+    expect(brakeYawNm(spec, MetresPerS(40), Radians(steer))).toBeCloseTo(G * perTurn, 9);
+    expect(brakeYawNm(spec, MetresPerS(-5), Radians(steer))).toBe(0);
   });
 
   it('keeps its own limit whatever the device between the wheels leaves the EDL', () => {
@@ -286,8 +286,8 @@ describe('the brake vectoring', () => {
       const c = new BrakeControl(spec);
       const bus = rolling(20);
       bus.omega[RL]! *= 1 - slip;
-      c.afterStep(bus, H);
-      for (let i = 0; i < 3000; i++) c.step(bus, H, 20, 0.02, 0);
+      c.afterStep(bus, Seconds(H));
+      for (let i = 0; i < 3000; i++) c.step(bus, Seconds(H), MetresPerS(20), Radians(0.02), 0);
       return c.torque[RL]!;
     };
     expect(held(YAW_SLIP / 2)).toBeCloseTo(held(0), 9);
@@ -299,9 +299,9 @@ describe('the brake vectoring', () => {
   it.each([10, -10])('on a kinematic turn of %i m: the inner wheel is braked, and the open differential gives the outer one that torque more', (radius) => {
     const settle = (brake: BrakeControlDef | null) => {
       const rig = openAxle(brake);
-      rig.setTurn(radius);
+      rig.setTurn(Metres(radius));
       rig.go(true);
-      rig.advance(6);
+      rig.advance(Seconds(6));
       const { bus } = rig.veh;
       const [inner, outer] = radius > 0 ? [RL, RR] : [RR, RL];
       const m = mean(rig, 0.5, () => ({
@@ -346,14 +346,14 @@ describe("the brakes' control in the car's load", () => {
     const { car, drive, gearbox, map } = buildCarDrive(M3);
     return oneAxleDrive({ car, driveline: { ...drivelineOfDriveCar(drive), brake }, gearbox, map });
   };
-  const input = (load: VehicleLoad): CrankInput => ({ omega: load.crankSpeed, pedal: 0.6, engineNm: 200, engineInertia: 0.2, state: 'running' });
+  const input = (load: VehicleLoad): CrankInput => ({ omega: load.crankSpeed, pedal: 0.6, engineNm: CrankNm(200), engineInertia: KilogramSquareMetres(0.2), state: 'running' });
   /** The car pulling away in first on a crank held at 2000 rpm, the wheels of one side on ice. */
   function pulling(spec: VehicleLoadSpec, seconds: number): VehicleLoad {
     const load = createLoad(structuredClone(spec)) as VehicleLoad;
-    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.1, 1, 0.1, 1] });
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.1, 1, 0.1, 1] });
     load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
-    const held = { ...input(load), omega: (2000 * Math.PI) / 30 };
-    for (let i = 0; i < seconds / H; i++) load.step(held, H);
+    const held = { ...input(load), omega: CrankRadPerS((2000 * Math.PI) / 30) };
+    for (let i = 0; i < seconds / H; i++) load.step(held, Seconds(H));
     return load;
   }
 
@@ -386,9 +386,9 @@ describe("the brakes' control in the car's load", () => {
       const sim = new EngineSim(synthConfig(d.engine).sim);
       sim.attach(new LoadedCrank(d.map, load));
       sim.startImmediately();
-      load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [0.1, 1, 0.1, 1] });
+      load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [0.1, 1, 0.1, 1] });
       sim.pedal = 0.7;
-      for (let t = 0; t < 3; t += 0.001) sim.step(0.001);
+      for (let t = 0; t < 3; t += 0.001) sim.step(Seconds(0.001));
       return load;
     };
     const [edl, without] = [pullAway(true), pullAway(false)];
@@ -403,7 +403,7 @@ describe("the brakes' control in the car's load", () => {
     const load = pulling(vehicleLoadSpec(m3(EDL)), 1);
     expect(load.vehicle.bus.brakeNm[RL]).toBeGreaterThan(100);
     load.command({ kind: 'vehicle', action: 'brakeControl', edl: false, vectoring: false });
-    for (let i = 0; i < 1500; i++) load.step({ ...input(load), omega: 200 }, H);
+    for (let i = 0; i < 1500; i++) load.step({ ...input(load), omega: CrankRadPerS(200) }, Seconds(H));
     expect(load.vehicle.bus.brakeNm[RL]).toBe(0);
   });
 
@@ -414,7 +414,7 @@ describe("the brakes' control in the car's load", () => {
     const { car } = load.chassis as RoadChassis;
     car.u = 15;
     car.steer = -0.03;
-    load.step(input(load), H);
+    load.step(input(load), Seconds(H));
     expect(load.driveline!.brakes!.yawNm).toBeLessThan(-100);
   });
 
@@ -431,10 +431,10 @@ describe("the brakes' control in the car's load", () => {
     for (const copy of copies) copy.restore(structuredClone(load.snapshot()));
     const now = input(load);
     for (let i = 0; i < 4500; i++) {
-      now.omega = 200 + 5 * Math.sin(i / 50);
+      now.omega = CrankRadPerS(200 + 5 * Math.sin(i / 50));
       if (i === 3000) for (const l of [load, ...copies]) l.command({ kind: 'vehicle', action: 'brake', value: 0.2 });
-      const t = load.step(now, H).torqueNm;
-      for (const copy of copies) if (copy.step(now, H).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
+      const t = load.step(now, Seconds(H)).torqueNm;
+      for (const copy of copies) if (copy.step(now, Seconds(H)).torqueNm !== t) throw new Error(`step ${i}: the copy's torque differs`);
     }
     for (const copy of copies) {
       expect(copy.snapshot().values).toEqual(load.snapshot().values);

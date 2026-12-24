@@ -3,7 +3,7 @@
 // claims: who holds the bend, what grew and what did not, which run is the fastest.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KmPerH, kmhToMps, mpsToKmh } from '../src/shared/units.ts';
+import { kmhToMps, KmPerH, mpsToKmh, Newtons, Radians, SlipRatio } from '../src/shared/units.ts';
 import { AttackRun } from '../src/tyres/attack.ts';
 import { treadMarks, treadState } from '../src/tyres/warmth.ts';
 import { tyrePoint } from '../src/vehicle/tyre-curves.ts';
@@ -127,7 +127,7 @@ describe('a type’s page', () => {
       const slides = ({ contact, print }: NonNullable<typeof wide>): number => (1 - contact.adhesion) * print.length;
       expect(slides(wide!), type).toBeLessThan(slides(factory!));
       // «The sharper answer to the steering is easier to feel».
-      const [stiffer, usual] = [again!, factory!].map(({ tyre }) => Math.abs(tyrePoint(tyre.set, 4000, 0.01, 0, 0).fy));
+      const [stiffer, usual] = [again!, factory!].map(({ tyre }) => Math.abs(tyrePoint(tyre.set, Newtons(4000), Radians(0.01), SlipRatio(0), Radians(0)).fy));
       expect(stiffer! / usual! - 1, type).toBeGreaterThan(2 * gain);
       expect(stepsOf('wider-not-bigger', type)[4]!.text.includes('спливе раніше'), type).toBe(floatsSooner(type));
     }

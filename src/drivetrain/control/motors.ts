@@ -24,6 +24,10 @@
 // The strategy is ours [estimates, docs/drivetrain-layout-model.md]. The battery's limits are left out.
 
 import type { State } from '../../shared/state.ts';
+import {
+  type Kilograms, type KilogramSquareMetres, type Metres, MetresPerS, type MetresPerS2, type NewtonMetres, type Newtons, type Radians, type RadPerS,
+  Seconds, type Watts,
+} from '../../shared/units.ts';
 import { G } from '../../vehicle/constants.ts';
 import { FL, FR, RL, RR, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { electricPower } from '../battery.ts';
@@ -31,11 +35,11 @@ import type { DrivetrainSolver } from '../solver.ts';
 import { limitMotor, type MotorLimits } from './ths.ts';
 
 /** Lag of a motor's torque behind its command, s: Porsche says its ePTM answers slip «within 10 milliseconds» (research §6.8). @source drivetrains/motor-lag */
-export const MOTOR_LAG_S = 0.01;
+export const MOTOR_LAG_S = Seconds(0.01);
 /** Deceleration by the motors at full recovery, in g [estimate: a firm lift-off, well short of the friction brakes]. @source drivetrains/motor-recovery */
 export const REGEN_G = 0.2;
 /** Below this road speed recovery fades to nothing, m/s [estimate, as the hybrid's in ths.ts]: it never pushes a stopping car back. @source drivetrains/motor-recovery */
-export const REGEN_FADE_SPEED = 2;
+export const REGEN_FADE_SPEED = MetresPerS(2);
 /**
  * Slip the control lets an axle run at [ours]. The model's street tyre peaks at 0.13 on a dry road and at 0.04 on snow; at
  * 0.08 it still gives over nine tenths of either peak, and the control does not know which road it is on.
@@ -47,7 +51,7 @@ export const SLIP_TARGET = 0.08;
  * the first metre on a dry road, where the tyre still needs over 0.25 m/s to pull fully].
  * @source drivetrains/motor-slip
  */
-export const SLIP_FLOOR_MS = 0.4;
+export const SLIP_FLOOR_MS = MetresPerS(0.4);
 /** Over this last share of its speed range a motor's drive torque fades to nothing, so the limit is no switch. @source drivetrains/motor-limits */
 const SPEED_FADE = 0.02;
 /**
@@ -70,17 +74,17 @@ export interface MotorAxleSpec {
   /** Motor over wheels. */
   ratio: number;
   /** Rolling radius of its tyres, m. */
-  radius: number;
+  radius: Metres;
   /** Everything that turns with the axle, referred to its wheels, kg·m²: what the slip loop is tuned on. */
-  inertia: number;
+  inertia: KilogramSquareMetres;
 }
 
 /** Where the weight sits: what the load law needs. */
 export interface LoadLayout {
-  massKg: number;
+  massKg: Kilograms;
   frontShare: number;
-  cgHeightM: number;
-  wheelbaseM: number;
+  cgHeightM: Metres;
+  wheelbaseM: Metres;
 }
 
 export interface MotorControlSpec {
@@ -90,7 +94,7 @@ export interface MotorControlSpec {
   rear: MotorAxleSpec | null;
   layout: LoadLayout;
   /** Lag of the torque, s (MOTOR_LAG_S). */
-  lagS: number;
+  lagS: Seconds;
 }
 
 /** What the control reads of the wheels: their spin, FL, FR, RL, RR, rad/s, as the coming step will find it. */
@@ -99,10 +103,10 @@ export type WheelSpin = Pick<WheelBus, 'omega'>;
 /** What the control reads of the car's motion: the chassis's, for the coming step. */
 export interface MotorInput {
   /** Speed over the road, m/s, and the rate it changes at, m/s². */
-  v: number;
-  ax: number;
+  v: MetresPerS;
+  ax: MetresPerS2;
   /** Grade, rad, uphill positive. */
-  gradeRad?: number;
+  gradeRad?: Radians;
   /**
    * The road's speed under each wheel, FL, FR, RL, RR, m/s (WheelBus.vx): on a turning car the outer wheels run ahead
    * of `v` without slipping. Absent: `v` under all four.
@@ -117,14 +121,14 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * is its peak power, constant power from there on, and no torque that would take it past its highest speed.
  * @source drivetrains/motor-limits
  */
-export function motorLimitNm(limits: MotorLimits, omega: number, dir: number): number {
+export function motorLimitNm(limits: MotorLimits, omega: RadPerS, dir: number): NewtonMetres {
   const nm = limitMotor(limits.maxNm, omega, limits);
   if (dir * omega <= 0) return nm;
-  return nm * clamp((limits.maxOmega - Math.abs(omega)) / (SPEED_FADE * limits.maxOmega), 0, 1);
+  return (nm * clamp((limits.maxOmega - Math.abs(omega)) / (SPEED_FADE * limits.maxOmega), 0, 1)) as NewtonMetres;
 }
 
 /** The front axle's share of the load on the axles at this acceleration and grade: the law of the 'load' mode. @source drivetrains/motor-split */
-export function dynamicFrontShare(l: LoadLayout, ax: number, gradeRad = 0): number {
+export function dynamicFrontShare(l: LoadLayout, ax: MetresPerS2, gradeRad = 0): number {
   const cos = Math.cos(gradeRad);
   return clamp(l.frontShare - ((l.cgHeightM / l.wheelbaseM) * (ax + G * Math.sin(gradeRad))) / (G * cos), 0, 1);
 }
@@ -137,12 +141,12 @@ export const splitModes = (spec: Pick<MotorControlSpec, 'front' | 'rear'>): read
 export class MotorAxle {
   readonly spec: MotorAxleSpec;
   /** Torque at the rotor, N·m, and the speed it was set at, rad/s. */
-  nm = 0;
-  omega = 0;
+  nm = 0 as NewtonMetres;
+  omega = 0 as RadPerS;
   /** Speeds of the left and the right halfshaft at the differential, rad/s. */
-  readonly sides: [number, number] = [0, 0];
+  readonly sides: [RadPerS, RadPerS] = [0 as RadPerS, 0 as RadPerS];
   /** Speeds of the left and the right wheel at the hub, rad/s. */
-  readonly wheels: [number, number] = [0, 0];
+  readonly wheels: [RadPerS, RadPerS] = [0 as RadPerS, 0 as RadPerS];
   /** The slip loop holds the axle; its integral, N·m at the wheels. */
   limiting = false;
   integral = 0;
@@ -153,7 +157,7 @@ export class MotorAxle {
   private readonly kp: number;
   private readonly ki: number;
 
-  constructor(spec: MotorAxleSpec, lagS: number) {
+  constructor(spec: MotorAxleSpec, lagS: Seconds) {
     this.spec = spec;
     this.gain = spec.ratio / spec.radius;
     this.kp = spec.inertia / (LOOP_A * lagS);
@@ -165,13 +169,13 @@ export class MotorAxle {
     this.omega = s.memberSpeed(motor);
     this.sides[0] = s.memberSpeed(sides[0]);
     this.sides[1] = s.memberSpeed(sides[1]);
-    this.wheels[0] = wheels.omega[left]!;
-    this.wheels[1] = wheels.omega[left + 1]!;
+    this.wheels[0] = wheels.omega[left]! as RadPerS;
+    this.wheels[1] = wheels.omega[left + 1]! as RadPerS;
   }
 
   /** The most force the motor gives at the tyres in this direction, N. */
-  mapForce(dir: number): number {
-    return motorLimitNm(this.spec.limits, this.omega, dir) * this.gain;
+  mapForce(dir: number): Newtons {
+    return (motorLimitNm(this.spec.limits, this.omega, dir) * this.gain) as Newtons;
   }
 
   /**
@@ -188,18 +192,18 @@ export class MotorAxle {
   }
 
   /** The force the slip loop allows, N, with the road at these speeds under the wheels; no bound while it is not holding. Moves the loop over dt. */
-  slipForce(dir: number, left: number, right: number, dt: number): number {
+  slipForce(dir: number, left: number, right: number, dt: Seconds): Newtons {
     const { ratio, radius, limits } = this.spec;
     const margin = this.margin(this.sides, dir, left, right);
     this.inside = margin > 0;
     if (!this.limiting) {
-      if (this.margin(this.wheels, dir, left, right) >= 0) return Number.POSITIVE_INFINITY;
+      if (this.margin(this.wheels, dir, left, right) >= 0) return Number.POSITIVE_INFINITY as Newtons;
       // It takes hold at the torque the axle has now, so the hand-over is smooth.
       this.limiting = true;
       this.integral = Math.max(0, dir * this.nm) * ratio - this.kp * margin;
     }
     this.integral = clamp(this.integral + this.ki * margin * dt, 0, limits.maxNm * ratio);
-    return Math.max(0, this.integral + this.kp * margin) / radius;
+    return (Math.max(0, this.integral + this.kp * margin) / radius) as Newtons;
   }
 
   /** An axle asked for less than its loop allows, with the slip back inside the limit, is free again. */
@@ -213,11 +217,11 @@ export class MotorAxle {
   }
 
   /** The torque follows its target over dt with the lag, inside what the map gives at this speed. */
-  follow(force: number, keep: number): void {
+  follow(force: Newtons, keep: number): void {
     const target = force / this.gain;
     const nm = target + (this.nm - target) * keep;
     const dir = nm < 0 ? -1 : 1;
-    this.nm = dir * Math.min(Math.abs(nm), motorLimitNm(this.spec.limits, this.omega, dir));
+    this.nm = (dir * Math.min(Math.abs(nm), motorLimitNm(this.spec.limits, this.omega, dir))) as NewtonMetres;
   }
 }
 
@@ -265,18 +269,18 @@ export class MotorControl {
   }
 
   /** Mechanical power at the rotors, W, positive when they drive. */
-  get powerW(): number {
-    return (this.front ? this.front.nm * this.front.omega : 0) + (this.rear ? this.rear.nm * this.rear.omega : 0);
+  get powerW(): Watts {
+    return ((this.front ? this.front.nm * this.front.omega : 0) + (this.rear ? this.rear.nm * this.rear.omega : 0)) as Watts;
   }
 
   /** Electric power the motors draw (positive) or return, W (battery.ts). */
-  get electricW(): number {
+  get electricW(): Watts {
     const { front, rear } = this;
-    return (front ? electricPower(front.nm * front.omega) : 0) + (rear ? electricPower(rear.nm * rear.omega) : 0);
+    return ((front ? electricPower((front.nm * front.omega) as Watts) : 0) + (rear ? electricPower((rear.nm * rear.omega) as Watts) : 0)) as Watts;
   }
 
   /** Reads the motors' speeds, moves the control over dt and writes the motors' torques for the coming step. */
-  step(s: DrivetrainSolver, wheels: WheelSpin, input: MotorInput, dt: number): void {
+  step(s: DrivetrainSolver, wheels: WheelSpin, input: MotorInput, dt: Seconds): void {
     const { front, rear } = this;
     front?.read(s, wheels, FL);
     rear?.read(s, wheels, RL);
@@ -286,7 +290,7 @@ export class MotorControl {
   }
 
   /** The control's own step at the speeds already read (`omega`, `sides` and `wheels` of each axle). */
-  advance(input: MotorInput, dt: number): void {
+  advance(input: MotorInput, dt: Seconds): void {
     const { front, rear } = this;
     const { v, wheelV } = input;
     const share = this.shareOf(input.ax, input.gradeRad ?? 0);
@@ -321,14 +325,14 @@ export class MotorControl {
       k.dt = dt;
       k.keep = Math.exp(-dt / this.spec.lagS);
     }
-    front?.follow(dir * f, k.keep);
-    rear?.follow(dir * r, k.keep);
+    front?.follow((dir * f) as Newtons, k.keep);
+    rear?.follow((dir * r) as Newtons, k.keep);
   }
 
   private shareOf(ax: number, gradeRad: number): number {
     switch (this.modeValue) {
       case 'load':
-        return dynamicFrontShare(this.spec.layout, ax, gradeRad);
+        return dynamicFrontShare(this.spec.layout, ax as MetresPerS2, gradeRad);
       case '50:50':
         return 0.5;
       case 'rear':
@@ -344,7 +348,7 @@ export class MotorControl {
     if (!this.holdsSlip) return Number.POSITIVE_INFINITY;
     // A loop that held the axle the other way (drive before recovery) has nothing to say this way.
     if (!(ask > 0) || dir * axle.nm < 0) axle.release();
-    return ask > 0 ? axle.slipForce(dir, left, right, dt) : Number.POSITIVE_INFINITY;
+    return ask > 0 ? axle.slipForce(dir, left, right, dt as Seconds) : Number.POSITIVE_INFINITY;
   }
 
   private force(axle: MotorAxle | null): number {

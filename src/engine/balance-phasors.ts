@@ -22,7 +22,7 @@
 // Couples are taken about the middle of the crank (z = 0 of kinematics.ts), as BalanceForces.sum does: each force
 // weighted by its z, in m.
 
-import { RAD_PER_DEG } from '../shared/units.ts';
+import { type CrankDegrees, type Degrees, type Millimetres, RAD_PER_DEG } from '../shared/units.ts';
 import { BALANCE_FACTOR, harmonic, type BalanceForces, type Complex, type ForceArrow, type ForceSum } from './balance-forces.ts';
 
 /** @source engines/numerics */
@@ -57,7 +57,7 @@ export interface PhasorElement {
   /** Index into BalanceForces.shafts of a shaft's weight. */
   shaft?: number;
   /** Position along the crank from its middle, mm. */
-  z: number;
+  z: Millimetres;
   /** Amplitude of the harmonic turning with the crank at theta = 0, kg m per unit omega^2. */
   plus: Complex;
   /** Amplitude of the harmonic turning against the crank at theta = 0. */
@@ -72,7 +72,7 @@ export interface Locus {
   /** Which way the tip runs round: 1 with the crank, -1 against it, 0 for a point or a line. */
   sense: 1 | -1 | 0;
   /** Direction of the long axis, degrees clockwise from +Y seen from the front, 0 to 180. 0 for a point or a circle. */
-  axis: number;
+  axis: Degrees;
   /** Half the long axis, |plus| + |minus|: the largest the sum gets. */
   major: number;
   /** Half the short axis, ||plus| - |minus||: the smallest it gets. */
@@ -104,7 +104,7 @@ export interface PhasorView {
    * When the polygon turning against the crank is the mirror image of the one turning with it, the mirror's axis in
    * degrees (0 to 180): pistons alone on an inline engine, whose forces all act along one axis. Otherwise null.
    */
-  mirror: number | null;
+  mirror: Degrees | null;
 }
 
 export interface Vec2 {
@@ -131,7 +131,7 @@ const axisOf = (deg: number): number => {
  * Where a turning pair puts its tip at crank angle theta (degrees), in the front view: x right, y up. Written into out
  * when given, so a picture redrawn every frame makes no garbage, as BalanceForces.sum does.
  */
-export function phasorAt(plus: Complex, minus: Complex, order: number, theta: number, side: PolygonSide = 'net', out: Vec2 = { x: 0, y: 0 }): Vec2 {
+export function phasorAt(plus: Complex, minus: Complex, order: number, theta: CrankDegrees, side: PolygonSide = 'net', out: Vec2 = { x: 0, y: 0 }): Vec2 {
   const a = order * theta * RAD_PER_DEG;
   const c = Math.cos(a);
   const s = Math.sin(a);
@@ -151,7 +151,7 @@ export function phasorAt(plus: Complex, minus: Complex, order: number, theta: nu
 }
 
 /** One element's vector at crank angle theta, written into out when given. */
-export const vectorAt = (element: PhasorElement, order: number, theta: number, side: PolygonSide = 'net', out?: Vec2): Vec2 =>
+export const vectorAt = (element: PhasorElement, order: number, theta: CrankDegrees, side: PolygonSide = 'net', out?: Vec2): Vec2 =>
   phasorAt(element.plus, element.minus, order, theta, side, out);
 
 /** Scratch for the functions below that hand back points of their own, never anything a caller keeps. */
@@ -170,11 +170,11 @@ export function locusOf(plus: Complex, minus: Complex, unit: number): Locus {
   const minor = Math.abs(a - b);
   // The two phasors line up where the sum is longest, half way between their angles.
   const axis = axisOf((Math.atan2(plus.im, plus.re) + Math.atan2(minus.im, minus.re)) / 2 / RAD_PER_DEG);
-  if (major <= unit * NOTHING) return { shape: 'point', sense: 0, axis: 0, major, minor };
-  if (minor <= major * SLIM) return { shape: 'line', sense: 0, axis, major, minor };
+  if (major <= unit * NOTHING) return { shape: 'point', sense: 0, axis: 0 as Degrees, major, minor };
+  if (minor <= major * SLIM) return { shape: 'line', sense: 0, axis: axis as Degrees, major, minor };
   const sense = a > b ? 1 : -1;
-  if (Math.min(a, b) <= Math.max(a, b) * SLIM) return { shape: 'circle', sense, axis: 0, major, minor };
-  return { shape: 'ellipse', sense, axis, major, minor };
+  if (Math.min(a, b) <= Math.max(a, b) * SLIM) return { shape: 'circle', sense, axis: 0 as Degrees, major, minor };
+  return { shape: 'ellipse', sense, axis: axis as Degrees, major, minor };
 }
 
 /**
@@ -182,7 +182,7 @@ export function locusOf(plus: Complex, minus: Complex, unit: number): Locus {
  * head of element k and the last point is the view's sum. A couple polygon weights each vector by its z, in m. Pass the
  * array the last call returned as out and its points are reused.
  */
-export function polygon(view: PhasorView, theta: number, side: PolygonSide = 'net', quantity: Quantity = 'force', out: Vec2[] = []): Vec2[] {
+export function polygon(view: PhasorView, theta: CrankDegrees, side: PolygonSide = 'net', quantity: Quantity = 'force', out: Vec2[] = []): Vec2[] {
   const count = view.elements.length + 1;
   if (out.length > count) out.length = count;
   while (out.length < count) out.push({ x: 0, y: 0 });
@@ -203,13 +203,13 @@ export function polygon(view: PhasorView, theta: number, side: PolygonSide = 'ne
 }
 
 /** The view's net force or couple at crank angle theta, or one turning half of it, written into out when given. */
-export function netAt(view: PhasorView, theta: number, quantity: Quantity = 'force', side: PolygonSide = 'net', out?: Vec2): Vec2 {
+export function netAt(view: PhasorView, theta: CrankDegrees, quantity: Quantity = 'force', side: PolygonSide = 'net', out?: Vec2): Vec2 {
   const sum = view[quantity];
   return phasorAt(sum.plus, sum.minus, view.order, theta, side, out);
 }
 
 /** The view's sum at crank angle theta in the form BalanceForces.sum gives it: forces, then pitch and yaw couples. */
-export function sumAt(view: PhasorView, theta: number, out: ForceSum = { fx: 0, fy: 0, mx: 0, my: 0 }): ForceSum {
+export function sumAt(view: PhasorView, theta: CrankDegrees, out: ForceSum = { fx: 0, fy: 0, mx: 0, my: 0 }): ForceSum {
   const f = netAt(view, theta, 'force', 'net', forceTip);
   const c = netAt(view, theta, 'couple', 'net', coupleTip);
   out.fx = f.x;
@@ -222,7 +222,7 @@ export function sumAt(view: PhasorView, theta: number, out: ForceSum = { fx: 0, 
 
 /** Tip of the net force or couple over one crank turn, steps points from theta = 0. @source engines/numerics */
 export function trace(view: PhasorView, quantity: Quantity = 'force', steps = 72): Vec2[] {
-  return Array.from({ length: steps }, (_, i) => netAt(view, (360 * i) / steps, quantity));
+  return Array.from({ length: steps }, (_, i) => netAt(view, ((360 * i) / steps) as CrankDegrees, quantity));
 }
 
 /** The common mirror axis of each element's two halves, when every element has one: minus = e^(2 i psi) conj(plus). */
@@ -284,7 +284,7 @@ export class BalancePhasors {
     const keep = forces.angle;
     const samples: Complex[][] = forces.arrows.map(() => []);
     for (let i = 0; i < STEPS; i++) {
-      forces.at((360 * i) / STEPS);
+      forces.at(((360 * i) / STEPS) as CrankDegrees);
       forces.arrows.forEach((a, k) => samples[k]!.push({ re: a.fy, im: a.fx }));
     }
     forces.at(keep);
@@ -375,7 +375,7 @@ export class BalancePhasors {
       elements,
       force: { ...force, locus: locusOf(force.plus, force.minus, bf.primary) },
       couple: { ...couple, locus: locusOf(couple.plus, couple.minus, bf.primary * bf.lever) },
-      mirror: mirrorOf(elements),
+      mirror: mirrorOf(elements) as Degrees | null,
     };
   }
 }

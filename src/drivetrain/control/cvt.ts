@@ -35,13 +35,16 @@
 import type { CrankInput } from '../../engine/load.ts';
 import { brakeTorque, type EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { State } from '../../shared/state.ts';
+import {
+  type CrankNm, type CrankRadPerS, type CrankRpm, type Degrees, type FrictionCoefficient, type Metres, type MetresPerS, NewtonMetres, type RadPerS,
+  RPM_PER_RAD_S, Seconds, type Watts, type WheelNm,
+} from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 
 import { ratioRate } from '../variator.ts';
 import { LINE_SHARE } from './ths.ts';
 
-const RPM = 30 / Math.PI;
 
 /** Fixed ratios of the steps mode. @source gearboxes/cvt-control */
 export const CVT_STEPS = 7;
@@ -49,7 +52,7 @@ export const CVT_STEPS = 7;
  * Time constant of the ratio's follow, in ln i, s [estimate: it keeps the revs within tens of rpm while the car pulls].
  * @source gearboxes/cvt-control
  */
-export const RATIO_TAU = 0.1;
+export const RATIO_TAU = Seconds(0.1);
 /**
  * Ratio rate in ln i per second for each unit of the engine's relative speed error, 1/s [estimate, slower than the
  * driveline's modes]. At 4 the ratio fed the halfshafts' mode at part throttle: at 30 % pedal the revs hunted by
@@ -68,13 +71,13 @@ const FEED_LOST = 0.15;
 /** @source gearboxes/cvt-control */
 const FEED_IN_S = 0.4;
 /** Low-pass of the secondary pulley's speed for the ratio's target, s [estimate, well below the driveline's modes]. @source gearboxes/cvt-control */
-export const SECONDARY_FILTER_S = 0.5;
+export const SECONDARY_FILTER_S = Seconds(0.5);
 /** Smallest capacity the clamp keeps, N·m [estimate: the belt never runs slack]. @source gearboxes/cvt-clamp */
-export const CLAMP_FLOOR_NM = 40;
+export const CLAMP_FLOOR_NM = NewtonMetres(40);
 /** The lock-up clutch's fill time and the ramp of its clamp to full, s [estimates]. @source gearboxes/cvt-control */
-export const LOCKUP_FILL_S = 0.1;
+export const LOCKUP_FILL_S = Seconds(0.1);
 /** @source gearboxes/cvt-control */
-export const LOCKUP_RAMP_S = 0.6;
+export const LOCKUP_RAMP_S = Seconds(0.6);
 /**
  * Over this first part of the pedal's travel eco goes from the shut throttle to the power the pedal stands for [estimate].
  * @source gearboxes/cvt-control
@@ -113,27 +116,27 @@ export interface CvtSpec {
   ratioHigh: number;
   /** Fastest change in ln i per second. */
   maxRate: number;
-  capacity: { mu: number; safety: number; sheaveHalfAngle: number };
+  capacity: { mu: FrictionCoefficient; safety: number; sheaveHalfAngle: Degrees };
   /** The steps mode's overall ratios (pulley ratio times reduction), first the lowest gear. */
   stepRatios: number[];
   /** Engine speeds, rad/s. */
-  idleOmega: number;
-  powerOmega: number;
-  limitOmega: number;
+  idleOmega: CrankRadPerS;
+  powerOmega: CrankRadPerS;
+  limitOmega: CrankRadPerS;
   /** The engine's torque map: the throttle that gives a torque. */
   map: EngineTorqueMap;
   /** Full-load torque of the engine, N·m, at evenly spaced speeds from idleOmega to limitOmega. */
-  fullLoadNm: number[];
+  fullLoadNm: CrankNm[];
   /** The eco line: power, W, and engine speed, rad/s, rising together. */
-  lineW: number[];
-  lineOmega: number[];
-  powerW: number;
+  lineW: Watts[];
+  lineOmega: CrankRadPerS[];
+  powerW: Watts;
   /** Road speed from which the converter is locked, m/s. */
-  lockupSpeed: number;
+  lockupSpeed: MetresPerS;
   /** Rolling radius of the driven wheels, m, and the final drive. */
-  radius: number;
+  radius: Metres;
   finalDrive: number;
-  brakeNm: number[];
+  brakeNm: WheelNm[];
 }
 
 /** @source gearboxes/cvt-control */
@@ -146,19 +149,19 @@ export class CvtControl {
   /** The forward clutch is closed (D); false is N. */
   drive = true;
   /** Engine speed the control aims at in the last step, rad/s. */
-  targetOmega = 0;
+  targetOmega = 0 as CrankRadPerS;
   /** The steps mode's step, 0 the lowest. */
   step = 0;
   /** The throttle asked of the engine for the coming step, 0…1; null: the driver's pedal as it is. */
   throttle: number | null = null;
   /** Capacity of the belt in the last step, N·m. */
-  capacityNm = 0;
+  capacityNm = 0 as NewtonMetres;
   /** The secondary's speed through the low-pass, rad/s. */
-  secondaryFiltered = 0;
+  secondaryFiltered = 0 as RadPerS;
   /** How much of the ratio's feed-forward is in, 0…1. */
   feedIn = 0;
   /** Time the lock-up clutch has been asked for, s. */
-  lockupFor = 0;
+  lockupFor = 0 as Seconds;
 
   constructor(spec: CvtSpec) {
     this.spec = spec;
@@ -175,12 +178,12 @@ export class CvtControl {
   }
 
   /** Eco: the line's speed for the power the pedal stands for, rad/s. */
-  ecoOmega(pedal: number): number {
+  ecoOmega(pedal: number): CrankRadPerS {
     const { lineW, lineOmega } = this.spec;
     const p = pedal * this.spec.powerW;
     if (p <= lineW[0]!) return lineOmega[0]!;
     for (let k = 1; k < lineW.length; k++) {
-      if (p <= lineW[k]!) return lineOmega[k - 1]! + ((lineOmega[k]! - lineOmega[k - 1]!) * (p - lineW[k - 1]!)) / (lineW[k]! - lineW[k - 1]!);
+      if (p <= lineW[k]!) return (lineOmega[k - 1]! + ((lineOmega[k]! - lineOmega[k - 1]!) * (p - lineW[k - 1]!)) / (lineW[k]! - lineW[k - 1]!)) as CrankRadPerS;
     }
     return lineOmega[lineOmega.length - 1]!;
   }
@@ -190,11 +193,11 @@ export class CvtControl {
    * power the pedal stands for at any speed, up to LINE_SHARE of the full load (more only for the last of the peak
    * power); over the first tenth of the pedal it fades in from the shut throttle, so a lifted foot still slows the car.
    */
-  ecoThrottle(pedal: number, omega: number): number {
+  ecoThrottle(pedal: number, omega: CrankRadPerS): number {
     const { map, powerW, idleOmega } = this.spec;
-    const rpm = omega * RPM;
-    const shut = brakeTorque(map, rpm, 0);
-    const full = brakeTorque(map, rpm, 1);
+    const rpm = omega * RPM_PER_RAD_S;
+    const shut = brakeTorque(map, rpm as CrankRpm, 0);
+    const full = brakeTorque(map, rpm as CrankRpm, 1);
     const most = LINE_SHARE + (1 - LINE_SHARE) * Math.min(1, Math.max(0, (pedal - ECO_FULL_FROM) / (1 - ECO_FULL_FROM)));
     const nm = Math.min(most * full, (pedal * powerW) / Math.max(omega, idleOmega));
     const take = Math.min(1, pedal / ECO_TAKE_UP);
@@ -202,25 +205,25 @@ export class CvtControl {
   }
 
   /** The engine speed the mode aims at for this pedal, rad/s; the steps mode works from its ratios instead. */
-  target(pedal: number): number {
+  target(pedal: number): CrankRadPerS {
     const s = this.spec;
     const eco = this.ecoOmega(pedal);
     if (this.mode === 'eco') return eco;
-    return Math.max(eco, s.idleOmega + (s.powerOmega - s.idleOmega) * Math.min(1, pedal));
+    return Math.max(eco, s.idleOmega + (s.powerOmega - s.idleOmega) * Math.min(1, pedal)) as CrankRadPerS;
   }
 
   /** Sets the clutches, the clamp, the ratio and its rate and the brakes for the coming step. */
-  run(s: DrivetrainSolver, bus: WheelBus, input: CrankInput, h: number): void {
+  run(s: DrivetrainSolver, bus: WheelBus, input: CrankInput, h: Seconds): void {
     const sp = this.spec;
     const ws = s.memberSpeed(sp.secondary);
     const wt = s.memberSpeed(sp.turbine);
     const wsDot = (Math.abs(ws) - this.secondaryFiltered) / SECONDARY_FILTER_S;
-    this.secondaryFiltered += h * wsDot;
+    this.secondaryFiltered = (this.secondaryFiltered + h * wsDot) as RadPerS;
     const wf = this.secondaryFiltered;
     const v = Math.abs((ws / sp.reduction / sp.finalDrive) * sp.radius);
     s.command[sp.forward] = this.drive ? 1 : 0;
     const lockup = this.drive && v > sp.lockupSpeed;
-    this.lockupFor = lockup ? this.lockupFor + h : 0;
+    this.lockupFor = (lockup ? this.lockupFor + h : 0) as Seconds;
     s.command[sp.lockup] = Math.min(1, Math.max(0, (this.lockupFor - LOCKUP_FILL_S) / LOCKUP_RAMP_S));
 
     // The ratio's rate: toward a target ratio, or, with the engine tied to the primary, on the engine's own speed.
@@ -228,7 +231,7 @@ export class CvtControl {
     let rate: number;
     if (this.mode === 'steps') {
       const target = this.stepTarget(input.omega, v, i * sp.reduction) / sp.reduction;
-      this.targetOmega = target * Math.abs(ws);
+      this.targetOmega = (target * Math.abs(ws)) as CrankRadPerS;
       rate = ratioRate(i, target, sp.maxRate, RATIO_TAU, h);
     } else {
       this.targetOmega = this.target(this.pedal);
@@ -261,18 +264,18 @@ export class CvtControl {
     const locked = s.state[sp.lockup] === LOCKED;
     const engineNm = this.fullLoad(input.omega) * Math.min(1, (this.throttle ?? this.pedal) + 0.2) * (locked ? 1 : Math.max(1, s.converter.tr));
     const carried = Math.max(engineNm, Math.abs(s.torque[sp.variator]!));
-    this.capacityNm = sp.capacity.safety * Math.max(CLAMP_FLOOR_NM, carried);
+    this.capacityNm = (sp.capacity.safety * Math.max(CLAMP_FLOOR_NM, carried)) as NewtonMetres;
     s.command[sp.variator] = this.capacityNm;
 
     for (let k = 0; k < sp.brakeNm.length; k++) bus.brakeNm[k] = this.brake * sp.brakeNm[k]!;
   }
 
   /** Full-load torque at engine speed `omega`, N·m (linear in the table). */
-  fullLoad(omega: number): number {
+  fullLoad(omega: CrankRadPerS): CrankNm {
     const { fullLoadNm: t, idleOmega, limitOmega } = this.spec;
     const x = Math.min(1, Math.max(0, (omega - idleOmega) / (limitOmega - idleOmega))) * (t.length - 1);
     const k = Math.min(t.length - 2, Math.floor(x));
-    return t[k]! + (t[k + 1]! - t[k]!) * (x - k);
+    return (t[k]! + (t[k + 1]! - t[k]!) * (x - k)) as CrankNm;
   }
 
   /** The steps mode: which fixed ratio, from the engine speed and the pedal. */

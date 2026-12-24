@@ -4,6 +4,7 @@
 // docs/research/drivetrains.md §4.1).
 
 import { fullLockRadiusM } from '../drive-layout/tight-turn.ts';
+import { Metres } from '../shared/units.ts';
 import { carById } from './cars.ts';
 import type { BodyCarId } from './ids.ts';
 
@@ -29,7 +30,7 @@ export function tightestRadiusM(carId: BodyCarId): number | null {
   const kerb = KERB_RADIUS_M[carId];
   if (kerb === undefined) return null;
   const { wheelbaseM, trackFrontM } = carById(carId)!.body;
-  return fullLockRadiusM(kerb, wheelbaseM, trackFrontM);
+  return fullLockRadiusM(Metres(kerb), wheelbaseM, trackFrontM);
 }
 
 const CASES: Readonly<Partial<Record<BodyCarId, () => TightTurnCase>>> = {

@@ -96,7 +96,7 @@ export interface RoadRecord {
   /** The front and the rear axle ahead of the centre of mass, m: under them the road events come at distance + axleX. */
   axleX: readonly [Metres, Metres];
   /** Each wheel's rolling radius, m. */
-  radius: readonly number[];
+  radius: readonly Metres[];
   /** When and where a car that was moving stopped, from the start of the run; null: it did not. */
   stop: { t: Seconds; distance: Metres } | null;
   /** The car went over, and the record ends there. */
@@ -267,7 +267,7 @@ export class RoadRecorder {
     this.sim.attach(new LoadedCrank<VehicleReadings>(car.map, this.load));
     this.sim.startImmediately();
     const [fl, fr, rl, rr] = run.surfaceMu;
-    this.load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [fl, fr, rl, rr] });
+    this.load.command({ kind: 'vehicle', action: 'road', gradeRad: Radians(0), surfaceMu: [fl, fr, rl, rr] });
     if (run.startMs > 0) setRolling(this.load, run.startMs, RadPerS(this.sim.rpm * RAD_S_PER_RPM));
     this.stride = PHI + this.load.vehicle.solver.phi.length;
     this.data = new Float64Array((Math.round(run.maxS / ROAD_SAMPLE_S) + 1) * this.stride);
@@ -396,7 +396,7 @@ export class RoadRecorder {
     this.samples++;
     const v = Math.abs(chassis.v);
     if (v > 2 * STILL_MS) this.moved = true;
-    if (this.moved && !this.stop && v < STILL_MS) this.stop = { t, distance: Metres(p.x) };
+    if (this.moved && !this.stop && v < STILL_MS) this.stop = { t, distance: p.x };
     this.overturned = chassis.car.sim.rolledOver;
     const after = this.run.afterStopS;
     this.done = this.overturned || this.samples * this.stride >= data.length || (after !== undefined && this.stop !== null && t >= this.stop.t + after);

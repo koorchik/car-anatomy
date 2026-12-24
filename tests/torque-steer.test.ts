@@ -24,14 +24,15 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { planDriveline } from '../src/scene/driveline/plan.ts';
 import { drivelineKey } from '../src/scene/driveline/plan-key.ts';
 import { RACK_SCALE, SteerOverlay } from '../src/scene/driveline/steer-overlay.ts';
+import { Metres, Millimetres, NewtonMetres, Seconds } from '../src/shared/units.ts';
 import { axisStep } from '../src/ui/drivetrains/layout/time-chart.ts';
 import { tyreFor } from '../src/vehicle/tyre.ts';
 
 const records = drivelineRecords('civic-type-r-fk8');
-const pageStock = stockOf(records, cgHeightOf(records.car).m);
-const HELICAL = steerBias(HELICAL_TBR_ESTIMATE, HELICAL_TBR_ESTIMATE, 0);
-const OPEN = steerBias(1, 1, 0);
-const LOCKED = steerBias(Infinity, Infinity, 0);
+const pageStock = stockOf(records, Metres(cgHeightOf(records.car).m));
+const HELICAL = steerBias(HELICAL_TBR_ESTIMATE, HELICAL_TBR_ESTIMATE, NewtonMetres(0));
+const OPEN = steerBias(1, 1, NewtonMetres(0));
+const LOCKED = steerBias(Infinity, Infinity, NewtonMetres(0));
 
 let axle: SteerAxle;
 let stock: SteerSetup;
@@ -65,9 +66,9 @@ describe('the front axle of the Civic', () => {
 
   it('moves the outer joint with the wheel', () => {
     // A millimetre lower than the wheel's centre: the joint sits inboard on an axis that leans with the static camber.
-    expect(Math.abs(outerHeight(axle, 0) - axle.wheelRadiusM)).toBeLessThan(0.002);
-    for (const q of [-0.06, -0.02, 0.013, 0.045]) expect(outerHeight(axle, q) - outerHeight(axle, 0)).toBeCloseTo(q, 2);
-    expect(outerHeight(axle, 1)).toBe(axle.outerZ.z.at(-1));
+    expect(Math.abs(outerHeight(axle, Metres(0)) - axle.wheelRadiusM)).toBeLessThan(0.002);
+    for (const q of [-0.06, -0.02, 0.013, 0.045]) expect(outerHeight(axle, Metres(q)) - outerHeight(axle, Metres(0))).toBeCloseTo(q, 2);
+    expect(outerHeight(axle, Metres(1))).toBe(axle.outerZ.z.at(-1));
   });
 });
 
@@ -76,17 +77,17 @@ describe('the rack force', () => {
   const even = (setup: SteerSetup): SteerSetup => ({ ...setup, leftDiameterMm: evenDiameterMm(axle, setup) });
 
   it('is nothing with equal halfshafts and no offset, and with equal halfshafts at any offset', () => {
-    const run = at({ ...even(stock), kingpinOffsetMm: 0 });
+    const run = at({ ...even(stock), kingpinOffsetMm: Millimetres(0) });
     expect(Math.max(...run.rackN.map(Math.abs))).toBeLessThan(1);
-    expect(Math.abs(peakOf({ ...even(stock), kingpinOffsetMm: 80 }))).toBeLessThan(1);
+    expect(Math.abs(peakOf({ ...even(stock), kingpinOffsetMm: Millimetres(80) }))).toBeLessThan(1);
     // Neither side is nothing by itself: the two cancel.
-    const m = sampleSteer(at(even(stock)), 0.5, newSteerMoment());
+    const m = sampleSteer(at(even(stock)), Seconds(0.5), newSteerMoment());
     expect(Math.abs(m.pullNm[0])).toBeGreaterThan(100);
   });
 
   it('follows the paper’s equations at one moment', () => {
     const shafts = shaftsOf(axle, { ...stock, intermediate: false });
-    const m = steerAt(axle, shafts, HELICAL, 0.05, 2000, 6000, [-0.02, -0.02], newSteerMoment());
+    const m = steerAt(axle, shafts, HELICAL, Metres(0.05), NewtonMetres(2000), 6000, [-0.02, -0.02], newSteerMoment());
     const [kl, kr] = shafts.stiffness;
     const wind = 3000 * (1 / kl - 1 / kr);
     const tbr = 1 + ((HELICAL_TBR_ESTIMATE - 1) * Math.abs(wind)) / FULL_BIAS_RAD_S;
@@ -102,30 +103,30 @@ describe('the rack force', () => {
   it('has the paper’s signs: the stiffer side takes more while the torque rises, and the wheels turn away from it', () => {
     const shafts = shaftsOf(axle, { ...stock, intermediate: false });
     expect(shafts.stiffness[0]).toBeGreaterThan(shafts.stiffness[1]);
-    const rising = steerAt(axle, shafts, HELICAL, 0.05, 2000, 6000, level, newSteerMoment());
+    const rising = steerAt(axle, shafts, HELICAL, Metres(0.05), NewtonMetres(2000), 6000, level, newSteerMoment());
     expect(rising.nm[0]).toBeGreaterThan(rising.nm[1]);
     // A stiffer left halfshaft pulls to the right, which is negative.
     expect(rising.pullN).toBeLessThan(0);
-    const falling = steerAt(axle, shafts, HELICAL, 0.05, 2000, -6000, level, newSteerMoment());
+    const falling = steerAt(axle, shafts, HELICAL, Metres(0.05), NewtonMetres(2000), -6000, level, newSteerMoment());
     expect(falling.pullN).toBeGreaterThan(0);
     // The mirror image of it on the other side.
-    const other = steerAt(axle, { ...shafts, stiffness: [shafts.stiffness[1], shafts.stiffness[0]] }, HELICAL, 0.05, 2000, 6000, level, newSteerMoment());
+    const other = steerAt(axle, { ...shafts, stiffness: [shafts.stiffness[1], shafts.stiffness[0]] }, HELICAL, Metres(0.05), NewtonMetres(2000), 6000, level, newSteerMoment());
     expect(other.pullN).toBeCloseTo(-rising.pullN, 0);
   });
 
   it('has the joint’s part turn the wheels away from the side with the larger angle, with even torques', () => {
-    const m = steerAt(axle, shaftsOf(axle, { ...stock, intermediate: false }), OPEN, 0.05, 2000, 6000, [-0.03, -0.03], newSteerMoment());
+    const m = steerAt(axle, shaftsOf(axle, { ...stock, intermediate: false }), OPEN, Metres(0.05), NewtonMetres(2000), 6000, [-0.03, -0.03], newSteerMoment());
     expect(m.nm[0]).toBe(m.nm[1]);
     expect(m.bend[0]).toBeGreaterThan(m.bend[1]);
     expect(m.jointN).toBeLessThan(0);
     // A lowered body has the wheel's end higher and turns the other way.
-    const low = steerAt(axle, shaftsOf(axle, { ...stock, intermediate: false }), OPEN, 0.05, 2000, 6000, [0.03, 0.03], newSteerMoment());
+    const low = steerAt(axle, shaftsOf(axle, { ...stock, intermediate: false }), OPEN, Metres(0.05), NewtonMetres(2000), 6000, [0.03, 0.03], newSteerMoment());
     expect(low.jointN).toBeGreaterThan(0);
   });
 
   it('grows with the offset in proportion, as the paper’s Figure 10 has it', () => {
     const pull = (mm: number): number => {
-      const run = at({ ...stock, kingpinOffsetMm: mm });
+      const run = at({ ...stock, kingpinOffsetMm: Millimetres(mm) });
       return run.pullN[run.riseAt]!;
     };
     expect(pull(60) / pull(30)).toBeCloseTo(2, 6);
@@ -135,13 +136,13 @@ describe('the rack force', () => {
 
 describe('the split of the torque', () => {
   it('has an open differential share evenly, and a locked one by the stiffness alone', () => {
-    expect(torqueDifference(2000, 7000, [10000, 5000], OPEN)).toBeCloseTo(0, 12);
-    expect(torqueDifference(2000, 0, [10000, 5000], LOCKED)).toBeCloseTo(2000 / 3, 9);
-    expect(torqueDifference(2000, -7000, [10000, 5000], LOCKED)).toBeCloseTo(2000 / 3, 9);
+    expect(torqueDifference(NewtonMetres(2000), 7000, [10000, 5000], OPEN)).toBeCloseTo(0, 12);
+    expect(torqueDifference(NewtonMetres(2000), 0, [10000, 5000], LOCKED)).toBeCloseTo(2000 / 3, 9);
+    expect(torqueDifference(NewtonMetres(2000), -7000, [10000, 5000], LOCKED)).toBeCloseTo(2000 / 3, 9);
   });
 
   it('never goes past what the locked axle would hold', () => {
-    for (const slope of [-40000, -3000, 3000, 40000]) for (const pre of [0, 200]) expect(Math.abs(torqueDifference(2000, slope, [10000, 9000], steerBias(5, 5, pre)))).toBeLessThanOrEqual(2000 / 19 + 1e-9);
+    for (const slope of [-40000, -3000, 3000, 40000]) for (const pre of [0, 200]) expect(Math.abs(torqueDifference(NewtonMetres(2000), slope, [10000, 9000], steerBias(5, 5, NewtonMetres(pre))))).toBeLessThanOrEqual(2000 / 19 + 1e-9);
   });
 
   it('repeats the paper’s own car at its peak', () => {
@@ -151,7 +152,7 @@ describe('the split of the torque', () => {
     // The paper gives no stiffness; shafts this stiff keep the locked axle's limit, which is ours, out of the way.
     const left = 40000;
     const right = 1 / (1 / left + (2 * wind) / slope);
-    const varying = torqueDifference(total, slope, [left, right], steerBias(2.25, 2.25, 0));
+    const varying = torqueDifference(NewtonMetres(total), slope, [left, right], steerBias(2.25, 2.25, NewtonMetres(0)));
     const constant = (total * (2.25 - 1)) / (2.25 + 1);
     const bias = (total + varying) / (total - varying);
     expect(bias).toBeGreaterThan(1.35);
@@ -161,15 +162,15 @@ describe('the split of the torque', () => {
   });
 
   it('takes the coast side’s bias on overrun', () => {
-    const plate = steerBias(3, 1, 0);
-    expect(torqueDifference(-500, 4000, [10000, 4000], plate)).toBeCloseTo(0, 12);
-    expect(torqueDifference(500, 4000, [10000, 4000], plate)).toBeGreaterThan(20);
+    const plate = steerBias(3, 1, NewtonMetres(0));
+    expect(torqueDifference(NewtonMetres(-500), 4000, [10000, 4000], plate)).toBeCloseTo(0, 12);
+    expect(torqueDifference(NewtonMetres(500), 4000, [10000, 4000], plate)).toBeGreaterThan(20);
   });
 });
 
 describe('the launch', () => {
   it('turns the pull round when the softer halfshaft is the left one, and again as the torque eases off', () => {
-    const run = at({ ...stock, intermediate: false, leftDiameterMm: STEER_RANGES.leftDiameterMm.min });
+    const run = at({ ...stock, intermediate: false, leftDiameterMm: Millimetres(STEER_RANGES.leftDiameterMm.min) });
     expect(run.shafts.stiffness[0]).toBeLessThan(run.shafts.stiffness[1]);
     // Rising, the stiffer right side takes more and turns the wheels to the left.
     expect(run.rightNm[run.riseAt]!).toBeGreaterThan(run.leftNm[run.riseAt]!);
@@ -193,7 +194,7 @@ describe('the launch', () => {
     expect(at(stock).samples).toBeLessThanOrEqual(record.samples);
     // A longer record than the page's: both clutches lock inside it, past the page's 1.5 s.
     const until = (frontShare: number) => {
-      const long = k2RunOf({ car: 'civic-type-r-fk8', lane: 'own', figures: { cgHeightM: pageStock.cgHeightM, frontShare }, surfaceMu: [1, 1, 1, 1], run: { ...STEER_LAUNCH, maxS: 3 } }).finish();
+      const long = k2RunOf({ car: 'civic-type-r-fk8', lane: 'own', figures: { cgHeightM: pageStock.cgHeightM, frontShare }, surfaceMu: [1, 1, 1, 1], run: { ...STEER_LAUNCH, maxS: Seconds(3) } }).finish();
       const run = steerRun(long, axle, { ...stock, intermediate: false }, HELICAL);
       expect(run.samples).toBeLessThan(long.samples);
       return run;
@@ -240,19 +241,19 @@ describe('the launch', () => {
   it('reads between two samples what the equations give there', () => {
     const run = at(stock);
     const m = newSteerMoment();
-    expect(sampleSteer(run, run.peak * run.sampleS, m).rackN).toBeCloseTo(run.rackN[run.peak]!, 6);
-    expect(sampleSteer(run, 99, m).nm[0]).toBeCloseTo(run.leftNm.at(-1)!, 9);
-    expect(sampleSteer(run, -1, m).nm[0]).toBeCloseTo(run.leftNm[0]!, 9);
+    expect(sampleSteer(run, Seconds(run.peak * run.sampleS), m).rackN).toBeCloseTo(run.rackN[run.peak]!, 6);
+    expect(sampleSteer(run, Seconds(99), m).nm[0]).toBeCloseTo(run.leftNm.at(-1)!, 9);
+    expect(sampleSteer(run, Seconds(-1), m).nm[0]).toBeCloseTo(run.leftNm[0]!, 9);
   });
 });
 
 describe('the panel', () => {
   it('starts from the car as made and comes back to it', () => {
     expect(isStockSteer(stock, stock)).toBe(true);
-    const moved = editSteer(stock, { kingpinOffsetMm: 60, intermediate: false }, stock);
+    const moved = editSteer(stock, { kingpinOffsetMm: Millimetres(60), intermediate: false }, stock);
     expect(isStockSteer(moved, stock)).toBe(false);
     // The slider has whole millimetres, the car 34.3.
-    expect(editSteer(moved, { kingpinOffsetMm: 34, intermediate: true }, stock)).toEqual(stock);
+    expect(editSteer(moved, { kingpinOffsetMm: Millimetres(34), intermediate: true }, stock)).toEqual(stock);
   });
 
   it('keeps every figure inside its range and what is no figure as it was', () => {
@@ -309,9 +310,9 @@ describe('the picture', () => {
   it('turns the car with the record and writes the scene’s own torques on the shafts', () => {
     const run = at({ ...stock, intermediate: false });
     const set = tyreFor(records.car).set;
-    const car = { finalRatio: 4, fullNm: 2000, tyre: set, peak: new PeakSlip(set) };
-    const k2 = sampleK2(record, 0.28, newK2Moment());
-    const m = sampleSteer(run, 0.28, newSteerMoment());
+    const car = { finalRatio: 4, fullNm: NewtonMetres(2000), tyre: set, peak: new PeakSlip(set) };
+    const k2 = sampleK2(record, Seconds(0.28), newK2Moment());
+    const m = sampleSteer(run, Seconds(0.28), newSteerMoment());
     const pose = newDrivelineFrame();
     const overlay = newOverlayFrame({ shafts: [{}, {}] as never, clutches: [{}, {}] as never });
     steerFrame(k2, m, car, pose);
@@ -329,7 +330,7 @@ describe('the picture', () => {
   it('draws the sum the way the rack is pushed, on its own scale, and stays out of the framing', () => {
     const overlay = new SteerOverlay(axle);
     const run = at({ ...stock, intermediate: false });
-    const m = sampleSteer(run, run.peak * run.sampleS, newSteerMoment());
+    const m = sampleSteer(run, Seconds(run.peak * run.sampleS), newSteerMoment());
     overlay.update(m);
     const shafts = overlay.group.children[1] as THREE.InstancedMesh;
     const heads = overlay.group.children[2] as THREE.InstancedMesh;

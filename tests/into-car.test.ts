@@ -273,7 +273,7 @@ describe('the builder\'s lists', () => {
   it('have no «Мої» before a designer was used, and tell a part of the same name in the build apart', () => {
     const b = resolveBuild({ ...factoryBuild(CIVIC), engine: { design: engine } });
     for (const id of ['engine', 'gearbox', 'suspension']) expect(control(b, id).options(b).map(([v]) => v)).not.toContain(MINE);
-    keepOwnDesign('engine', encodeDesign(decodeDesign(encodeDesign({ ...engine, bore: engine.bore + 2 }))!));
+    keepOwnDesign('engine', encodeDesign(decodeDesign(encodeDesign({ ...engine, bore: Millimetres(engine.bore + 2) }))!));
     expect(control(b, 'engine').options(b).slice(0, 2).map(([v, name]) => [v, name])).toEqual([[MINE, 'Мій V8'], ['design', 'Мій V8 (зараз у збірці)']]);
   });
 

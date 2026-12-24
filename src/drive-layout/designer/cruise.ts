@@ -9,28 +9,28 @@
 // pedal, from which a coupling is clamped, is the share of the engine's full force that the road load and these losses ask
 // for in the highest gear. tests/drivetrain-designer.test.ts holds it to the whole core. No DOM, no text.
 
-import { Newtons, Radians, SlipRatio } from '../../shared/units.ts';
+import { type MetresPerS, Newtons, Radians, SlipRatio, Watts } from '../../shared/units.ts';
 import { mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 
 export interface CruiseCar {
   /** Speed of the car, m/s, and what holds it back, N. */
-  v: number;
-  roadN: number;
+  v: MetresPerS;
+  roadN: Newtons;
   tyre: Tyre;
   /** Weight on the axle that always drives, and on the one behind the clutch, N. */
-  loadN: readonly [number, number];
+  loadN: readonly [Newtons, Newtons];
   /** How far the second axle runs ahead of the first with the clutch shut, as a share. */
   lead: number;
   /** The engine's full force at the tyres in the highest gear at this speed, N. */
-  fullN: number;
+  fullN: Newtons;
   /** What the clutch holds at the second axle's tyres, N, at a slip (a share of its shaft's speed) and a pedal, 0–1. */
-  holdsN(slip: number, pedal: number): number;
+  holdsN(slip: number, pedal: number): Newtons;
 }
 
 export interface CruiseLoss {
   /** Heat of the discs, W, and what the tyres lose on top of what the same car without a lead loses in them, W. */
-  clutchW: number;
-  tyreW: number;
+  clutchW: Watts;
+  tyreW: Watts;
   /** Both over the power the road load takes. */
   share: number;
   /** The clutch's slip as a share, and the pedal, 0–1. */
@@ -67,8 +67,8 @@ function crossing(f: (x: number) => number, lo: number, hi: number, tolerance: n
 }
 
 interface Balance {
-  clutchW: number;
-  tyreW: number;
+  clutchW: Watts;
+  tyreW: Watts;
   slip: number;
 }
 
@@ -95,20 +95,20 @@ function balance(car: CruiseCar, lead: number, pedal: number): Balance {
     slip = sign * crossing((s) => sign * second(sign * s) - car.holdsN(s, pedal), 0, MOST_SLIP, 0.2);
     second(slip);
   }
-  return { clutchW: Math.abs(f2 * slip) * v, tyreW: ((roadN - f2) * k1 + f2 * k2) * v, slip };
+  return { clutchW: Watts(Math.abs(f2 * slip) * v), tyreW: Watts(((roadN - f2) * k1 + f2 * k2) * v), slip };
 }
 
 /** @source drivetrains/designer-cruise */
 export function cruiseLoss(car: CruiseCar): CruiseLoss {
   const power = car.roadN * car.v;
   const { fullN } = car;
-  let out: CruiseLoss = { clutchW: 0, tyreW: 0, share: 0, slip: 0, pedal: Math.min(1, car.roadN / fullN) };
+  let out: CruiseLoss = { clutchW: Watts(0), tyreW: Watts(0), share: 0, slip: 0, pedal: Math.min(1, car.roadN / fullN) };
   // The losses ask for more of the pedal, and the pedal clamps the discs harder: three passes settle it.
   for (let pass = 0; pass < 3; pass++) {
     const pedal = Math.min(1, (car.roadN * (1 + out.share)) / fullN);
     const own = balance(car, car.lead, pedal);
     const tyreW = Math.max(0, own.tyreW - balance(car, 0, pedal).tyreW);
-    out = { clutchW: own.clutchW, tyreW, share: (own.clutchW + tyreW) / power, slip: own.slip, pedal };
+    out = { clutchW: own.clutchW, tyreW: Watts(tyreW), share: (own.clutchW + tyreW) / power, slip: own.slip, pedal };
   }
   return out;
 }

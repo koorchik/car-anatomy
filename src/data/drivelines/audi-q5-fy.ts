@@ -20,11 +20,11 @@
 // and the propshaft's way, from the coupling's middle 14 cm behind the back wall of the reconstructed gearbox; every
 // shaft's size, the wheel.
 
+import { defineDriveline } from '../../drivetrain/define-record.ts';
 import { DECOUPLE_ESTIMATE } from '../../drivetrain/decouple-estimates.ts';
-import type { Driveline } from '../../drivetrain/driveline-record.ts';
 import { statedDriveline } from './link-stated.ts';
 
-export const AUDI_Q5_FY: Driveline = {
+export const AUDI_Q5_FY = defineDriveline({
   car: 'audi-q5-fy',
   power: { gearbox: 'audi-0cj' },
   driven: 'both',
@@ -62,4 +62,4 @@ export const AUDI_Q5_FY: Driveline = {
     frontShaft: 'inside',
   },
   ...statedDriveline('audi-q5-fy'),
-};
+});

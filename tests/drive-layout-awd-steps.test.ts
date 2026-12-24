@@ -23,6 +23,7 @@ import {
   applyAwdScene, awdDemo, awdDemoFacts, demoGrade, EDL, GR_YARIS, HILL_PHASE_S, ICE_READ_S, LAND_CRUISER, LEVEL_PHASE_S, LUAZ, luazFacts, STI, stepsOf, type AwdDemoControls, type AwdDemoStep,
 } from '../src/ui/drivetrains/layout/awd-steps.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -68,7 +69,7 @@ function run(which: number | AwdDemoStep, seconds: number, each?: (r: AwdReading
   applyAwdScene(rig, step.scene);
   let line = '';
   for (let k = 0; k < Math.round(seconds * fps); k++) {
-    rig.advance(1 / fps);
+    rig.advance(Seconds(1 / fps));
     const r = rig.readings();
     const { brakes } = rig;
     line = step.result({ rig: r, car: step.scene.car, ...(brakes ? { brakes: { torque: brakes.torque, heatJ: brakes.heatJ } } : {}), wheelNm: rig.veh.bus.driveNm }, controls);
@@ -90,7 +91,7 @@ describe('the cars of the page', () => {
     for (const k of [0, 1]) rig.setGround(k, 'ice');
     rig.go(true);
     // While the clutch still closes the car gathers speed; the held engine then sets it, and the drive only holds it.
-    rig.advance(1);
+    rig.advance(Seconds(1));
     const own = rig.readings();
     expect(own.couplingNm).toBeGreaterThan(0.9 * 1300);
     // The front on ice holds little: the rear, through the coupling, carries more than the front.
@@ -98,7 +99,7 @@ describe('the cars of the page', () => {
     rig.setMode('open');
     rig.restart();
     rig.go(true);
-    rig.advance(4);
+    rig.advance(Seconds(4));
     expect(Math.abs(rig.readings().rearShaftNm)).toBeLessThan(1);
     expect(rig.readings().v).toBeGreaterThan(0.2);
   });
@@ -349,7 +350,7 @@ describe('the 3D', () => {
     rig.setGround(0, 'air');
     rig.go(true);
     // While the car still gathers speed: once it has caught up with the held engine, no wheel runs ahead.
-    rig.advance(1);
+    rig.advance(Seconds(1));
     const angles = rig.angles(newAwdAngles());
     const model = new AwdModel(carById(id)!, rig.ad.awd, { quality: 'low' });
     const frame = {

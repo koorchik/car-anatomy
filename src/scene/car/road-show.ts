@@ -7,7 +7,7 @@
 // Everything here is outside the framing and picking. Scene frame: x the car's left, y up, z ahead, 1 unit = 100 mm.
 
 import * as THREE from 'three';
-import { Metres, type Radians, SceneUnits, Seconds } from '../../shared/units.ts';
+import { type Metres, type Radians, type SceneUnits, Seconds } from '../../shared/units.ts';
 import { EventRoad, type PathEvents } from '../../suspension/road.ts';
 import { newRoadMoment, roadDuration, sampleRoad, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
 import { RL, RR } from '../../vehicle/wheel-bus.ts';
@@ -199,7 +199,7 @@ export class LightTrace {
     const index: number[] = [];
     const h = TRACE.half;
     for (let i = 0; i < this.points; i++) {
-      sampleRoad(record, Seconds(from + i * TRACE.stepS), m);
+      sampleRoad(record, (from + i * TRACE.stepS) as Seconds, m);
       const y = height(m);
       const z = (m.distance + ahead) * ROAD_UNIT;
       pos.set([x - h, y - h, z, x + h, y - h, z, x + h, y + h, z, x - h, y + h, z], i * 12);
@@ -236,7 +236,7 @@ export function wheelTraces(record: RoadRecord, from: Seconds, pose: RoadPose, w
   const ahead = record.axleX[wheel < 2 ? 0 : 1];
   const rise = (m: RoadMoment): number => pose.rise(record, m, wheel);
   return [
-    new LightTrace(record, from, at.x, ahead, (m) => SceneUnits(at.hub + rise(m) + m.travel[wheel]! * ROAD_UNIT), LIGHT_TRACE.wheel),
-    new LightTrace(record, from, at.x, ahead, (m) => SceneUnits(at.body + rise(m)), LIGHT_TRACE.body),
+    new LightTrace(record, from, at.x, ahead, (m) => (at.hub + rise(m) + m.travel[wheel]! * ROAD_UNIT) as SceneUnits, LIGHT_TRACE.wheel),
+    new LightTrace(record, from, at.x, ahead, (m) => (at.body + rise(m)) as SceneUnits, LIGHT_TRACE.body),
   ];
 }

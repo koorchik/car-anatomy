@@ -2,6 +2,7 @@
 // of the picture. Which field does what is one table, and the compiler wants every field of VehicleFrame in it: one left
 // out would freeze at its first value as soon as the sound is on. No DOM and no text.
 
+import type { Seconds } from '../shared/units.ts';
 import type { VehicleFrame } from './vehicle-frame.ts';
 
 /** 'keep': the same in every frame of a car. 'continue': angles, rad, that move on by their speeds. Else the reported value. */
@@ -76,7 +77,7 @@ function continueAngles(shown: Float64Array, at: Float64Array, speed: Float64Arr
  * The shown frame `dt` later, from the one reported `age` s ago (or from the local copy, age 0): `shown` moved on in place,
  * which allocates nothing, or a new one for the first frame of a car.
  */
-export function continueFrame(shown: VehicleFrame | null, at: VehicleFrame, age: number, dt: number): VehicleFrame {
+export function continueFrame(shown: VehicleFrame | null, at: VehicleFrame, age: Seconds, dt: Seconds): VehicleFrame {
   if (!shown || shown.phi.length !== at.phi.length) {
     // Another car, or the first frame: from where it is now.
     const ahead = Math.min(age, AHEAD_S);

@@ -305,7 +305,7 @@ describe.each(IDS)('%s', (id) => {
   });
 
   it('places the shell where carFrameToCg puts the front axle', () => {
-    const origin = chassis.toCg(carPoint(0, 0, 0));
+    const origin = chassis.toCg(carPoint(Metres(0), Metres(0), Metres(0)));
     const p = model.shell!.group.position;
     expect([p.z / 10, p.x / 10, p.y / 10]).toEqual([origin[0], origin[1], origin[2]]);
   });

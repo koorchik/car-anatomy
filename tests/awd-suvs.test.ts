@@ -35,6 +35,7 @@ import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
 import { linksIn } from './source-links-in.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const Q5_8R = 'audi-q5-8r';
 const Q5_FY = 'audi-q5-fy';
@@ -189,7 +190,7 @@ function bench(id: BodyCarId, crankNm: number, front: number, rear: number) {
     s.anchorSpeed[FL] = s.anchorSpeed[FR] = front * up;
     s.anchorSpeed[RL] = s.anchorSpeed[RR] = rear * up;
     s.memberTorque[memberIndex(s.core, CRANK)] = crankNm * Math.min(1, Math.max(0, s.time / 0.3 - 1));
-    s.step(H);
+    s.step(Seconds(H));
     for (let k = 0; k < 4; k++) s.anchorAngle[k]! += H * s.anchorSpeed[k]!;
     if (s.time < 5) continue;
     n++;
@@ -224,7 +225,7 @@ function cruise(ad: AwdDrive, pedal: number, crankNm: number | null = null) {
       s.drive[crank] = Number.NaN;
       s.memberTorque[crank] = crankNm;
     }
-    control?.step(s, H, veh.time < 5 ? 0 : pedal, 0, ch.v);
+    control?.step(s, Seconds(H), veh.time < 5 ? 0 : pedal, 0, ch.v);
     veh.step(H);
     if (veh.time < 12) continue;
     n++;
@@ -300,13 +301,13 @@ describe('the coupling that lets go without a dog', () => {
   it('comes back through a snapshot in the middle of its wait', () => {
     const s = new DrivetrainSolver(ad.core);
     const [a, b] = [0, 1].map(() => new CouplingControl(s, device, couplingIds(ad)));
-    for (let k = 0; k < 0.9 / H; k++) a!.step(s, H, 0.1);
+    for (let k = 0; k < 0.9 / H; k++) a!.step(s, Seconds(H), 0.1);
     expect(a!.lettingGo).toBe(false);
     setState(b!, stateOf(a!));
-    for (let k = 0; k < 0.2 / H; k++) for (const c of [a!, b!]) c.step(s, H, 0.1);
+    for (let k = 0; k < 0.2 / H; k++) for (const c of [a!, b!]) c.step(s, Seconds(H), 0.1);
     expect(b!.lettingGo).toBe(true);
     expect(b!.capacity).toBe(a!.capacity);
-    b!.step(s, H, 0.5);
+    b!.step(s, Seconds(H), 0.5);
     expect(b!.lettingGo).toBe(false);
     expect(b!.capacity).toBeGreaterThan(0);
   });
@@ -341,7 +342,7 @@ describe('the runs', () => {
 
   it.each(IDS)('%s settles within ±7 % of the published top speed', (id) => {
     const { vmaxKmh, vmaxLimited } = carById(id)!.published;
-    const run = awdDynamicRun(fourWheelDrive(id)!, { maxS: 120, sampleS: 1, ...(vmaxLimited ? { limitKmh: vmaxKmh } : {}) });
+    const run = awdDynamicRun(fourWheelDrive(id)!, { maxS: Seconds(120), sampleS: Seconds(1), ...(vmaxLimited ? { limitKmh: vmaxKmh } : {}) });
     expect(Math.abs(run.driftKmh)).toBeLessThan(0.5);
     expect(Math.abs(run.endKmh / vmaxKmh - 1)).toBeLessThan(0.07);
     // The swaps keep the torque on: past the launch the car never stops gaining before 100 km/h.
@@ -358,7 +359,7 @@ describe('the runs', () => {
     expect(Math.abs(launch.to100KmhS! / siteZeroTo100(id)! - 1)).toBeLessThan(0.03);
     const circle = k2RunOf({ car: id, lane: 'own', surfaceMu: [1, 1, 1, 1], figures, run: { kind: 'circle' } }).finish();
     expect([circle.steady, circle.spun, circle.overturned]).toEqual([true, false, false]);
-    const m = sampleK2(circle, 0.5, newK2Moment());
+    const m = sampleK2(circle, Seconds(0.5), newK2Moment());
     expect(m.v * 3.6).toBeCloseTo(50, 0);
     // On the steady circle each coupling car drives one axle, the first Q5 both.
     if (id === Q5_FY) expect(Math.abs(m.shaftRearNm)).toBeLessThan(0.5);

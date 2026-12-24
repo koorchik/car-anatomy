@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import type { AxleAngles } from '../../drive-layout/driveline-frame.ts';
 import type { DiffDevice } from '../../drivetrain/diff-rig.ts';
 import { meshPhase } from '../../drivetrain/gear-geometry.ts';
+import type { Degrees, Millimetres, Radians } from '../../shared/units.ts';
 import type { Vec3 } from '../../vehicle/car.ts';
 import { acquireBevelGeometry, bevelSize, type BevelMeshSpec } from '../gearbox/bevel-mesh.ts';
 import { CASE_HALF, CASE_R, DiffGears } from '../gearbox/diff-gears.ts';
@@ -146,7 +147,7 @@ export class AxleUnit {
     if (!plan.inBox) this.buildHousing(axle.which);
     if (plan.solid) this.buildBeam(axle, half);
     else [0, 1].forEach((s) => this.buildHalfshaft(s as 0 | 1, axle.wheels[s as 0 | 1], half[s]!));
-    this.turn({ prop: 0, pinion: 0, diffCase: 0, sides: [0, 0] });
+    this.turn({ prop: 0 as Radians, pinion: 0 as Radians, diffCase: 0 as Radians, sides: [0 as Radians, 0 as Radians] });
   }
 
   // ---- Final drive ----
@@ -197,9 +198,9 @@ export class AxleUnit {
   private buildHelical(final: Extract<DrivePlan['final'], { kind: 'helical' }>): void {
     const { kit } = this;
     const [zp, zr] = final.teeth;
-    const common = { module: final.module, pressureAngle: final.pressureAngle, faceWidth: final.faceMm };
-    const ring = kit.keep(acquireGearGeometry({ ...common, teeth: zr, helix: final.helix, shift: final.shift[1], boreRadius: CASE_R - 4 }, kit.quality));
-    const pinion = kit.keep(acquireGearGeometry({ ...common, teeth: zp, helix: -final.helix, shift: final.shift[0], boreRadius: 0 }, kit.quality));
+    const common = { module: final.module as Millimetres, pressureAngle: final.pressureAngle as Degrees, faceWidth: final.faceMm as Millimetres };
+    const ring = kit.keep(acquireGearGeometry({ ...common, teeth: zr, helix: final.helix as Degrees, shift: final.shift[1], boreRadius: CASE_R - 4 }, kit.quality));
+    const pinion = kit.keep(acquireGearGeometry({ ...common, teeth: zp, helix: (-final.helix) as Degrees, shift: final.shift[0], boreRadius: 0 }, kit.quality));
     // The gears are cut in the engine's frame, their Z toward its front: to the car's right for an engine whose front is
     // there, and forward is then a clockwise turn seen from it.
     const side = final.facesRight ? 1 : -1;
@@ -219,7 +220,7 @@ export class AxleUnit {
     // Clockwise from up, seen from the gears' front: local X is forward for a front to the right.
     const phi = Math.atan2(side * ahead, up);
     const pinionMesh = kit.mesh(pinion, kit.gearSteel, 'pinion');
-    pinionMesh.rotation.z = -meshPhase(0, zr, zp, phi);
+    pinionMesh.rotation.z = -meshPhase(0 as Radians, zr, zp, phi as Radians);
     this.pinionSpin.add(pinionMesh);
     // The output shaft it is cut on, on into the box, away from the engine.
     const [from, to] = final.shaftMm ?? [-310, 20];

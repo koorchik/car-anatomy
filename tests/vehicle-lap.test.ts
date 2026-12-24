@@ -4,7 +4,7 @@ import { lagFilter, sampleDt, sampleLap, newLapSample, simulateLap } from '../sr
 import { idealGearbox, topSpeed } from '../src/vehicle/powertrain.ts';
 import { carToEngine, surfaceSlope } from '../src/vehicle/mount.ts';
 import { coeffsFromDrag } from '../src/vehicle/road-load.ts';
-import { CrankRpm, G, Kilograms, Metres, MetresPerS, MetresPerS2, NewtonMetres, Seconds, SquareMetres, Watts } from '../src/shared/units.ts';
+import { CrankRpm, Degrees, G, Kilograms, Metres, MetresPerS, MetresPerS2, NewtonMetres, Seconds, SquareMetres, Watts } from '../src/shared/units.ts';
 import { AIR_DENSITY, dragForce, TYRES, type EngineMount, type VehicleSpec } from '../src/vehicle/vehicle.ts';
 
 const CAR: VehicleSpec = {
@@ -33,8 +33,8 @@ function skidpad(R: number): Track {
   const ds = (2 * Math.PI * R) / n;
   const track: Track = {
     def: { id: 'skidpad', name: 'skidpad', pieces: [] },
-    length: 2 * Math.PI * R,
-    ds,
+    length: Metres(2 * Math.PI * R),
+    ds: Metres(ds),
     n,
     x: new Float32Array(n),
     y: new Float32Array(n),
@@ -43,7 +43,7 @@ function skidpad(R: number): Track {
     kappaV: new Float32Array(n),
     sector: new Int16Array(n).fill(-1),
     sectors: [],
-    closers: { a: 0, b: 0 },
+    closers: { a: Metres(0), b: Metres(0) },
   };
   for (let i = 0; i < n; i++) {
     const a = (i * ds) / R;
@@ -131,12 +131,12 @@ describe('lap simulation', () => {
       id: 'long',
       name: 'long',
       pieces: [
-        { kind: 'straight', length: 30000, closer: 'a' },
-        { kind: 'arc', radius: 2500, angle: 120 },
-        { kind: 'straight', length: 30000, closer: 'b' },
-        { kind: 'arc', radius: 2500, angle: 120 },
-        { kind: 'straight', length: 30000 },
-        { kind: 'arc', radius: 2500, angle: 120 },
+        { kind: 'straight', length: Metres(30000), closer: 'a' },
+        { kind: 'arc', radius: Metres(2500), angle: Degrees(120) },
+        { kind: 'straight', length: Metres(30000), closer: 'b' },
+        { kind: 'arc', radius: Metres(2500), angle: Degrees(120) },
+        { kind: 'straight', length: Metres(30000) },
+        { kind: 'arc', radius: Metres(2500), angle: Degrees(120) },
       ],
     };
     const lap = simulateLap(buildTrack(long, 5), CAR, TYRES.street, PT);

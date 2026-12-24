@@ -27,7 +27,7 @@ import { DIFF_AXLE_PARTS } from '../../../scene/gearbox/axle-parts.ts';
 import { AxleModel, SIDE_TO_SPIDER } from '../../../scene/gearbox/axle-model.ts';
 import { CardanBenchModel, type BenchMode } from '../../../scene/gearbox/cardan-bench-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
-import { RAD_PER_DEG, RPM_PER_RAD_S } from '../../../shared/units.ts';
+import { Metres, type NewtonMetres, RAD_PER_DEG, Radians, RPM_PER_RAD_S, type Seconds } from '../../../shared/units.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import { phoneLayout } from '../../../shell/phone.ts';
 import type { DemoEntry, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
@@ -83,7 +83,7 @@ export class DifferentialSection implements Section {
   private scene: Scene = 'axle';
   private away = false;
   private explode = 0;
-  private readonly angles: RigAngles = { propFront: 0, pinion: 0, diffCase: 0, sides: [0, 0], wheels: [0, 0], roads: [0, 0] };
+  private readonly angles: RigAngles = { propFront: Radians(0), pinion: Radians(0), diffCase: Radians(0), sides: [Radians(0), Radians(0)], wheels: [Radians(0), Radians(0)], roads: [Metres(0), Metres(0)] };
   private readings: RigReadings | null = null;
   private readonly glow: [number, number] = [0, 0];
   /** The axle's frame, filled in place each frame. */
@@ -117,7 +117,7 @@ export class DifferentialSection implements Section {
   constructor() {
     this.demoControls = {
       setDevice: (device, preloadNm) => {
-        this.rig.setDevice(device, preloadNm);
+        this.rig.setDevice(device, preloadNm as NewtonMetres | undefined);
         this.rig.restart();
         this.rig.go(true);
         this.syncControls();
@@ -358,7 +358,7 @@ export class DifferentialSection implements Section {
     choice('gbf-device', (v) => this.rig.setDevice(v as DiffDevice));
     choice('gbf-left', (v) => this.rig.setGround(0, v as WheelGround));
     choice('gbf-right', (v) => this.rig.setGround(1, v as WheelGround));
-    choice('gbf-turn', (v) => this.rig.setTurn(v === 'turn' ? DEMO_TURN_M : null));
+    choice('gbf-turn', (v) => this.rig.setTurn((v === 'turn' ? DEMO_TURN_M : null) as Metres | null));
     choice('gbf-joints', (v) => {
       this.benchMode = v as BenchMode;
       this.refitBench();
@@ -510,7 +510,7 @@ export class DifferentialSection implements Section {
     const frozen = time.frozen;
     const step = frozen ? 0 : Math.min(MAX_STEP_S, dt * (time.mode === 'readable' ? READABLE : 1));
     if (this.scene === 'axle') {
-      if (step > 0) this.rig.advance(step);
+      if (step > 0) this.rig.advance(step as Seconds);
       this.readings = this.rig.readings(this.readings ?? undefined);
       this.drawAxle();
     } else {

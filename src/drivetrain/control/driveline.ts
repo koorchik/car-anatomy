@@ -29,6 +29,7 @@
 // thread (car-load.ts), since the ids live beside the gearbox derivation; carry() has the whole state.
 
 import type { State } from '../../shared/state.ts';
+import { MetresPerS, MetresPerS2, NewtonMetres, type NewtonMetreSecondsPerRad, type Plain, Radians, RadPerS, type Seconds } from '../../shared/units.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { ViscousHumpDef } from '../spec.ts';
 import type { Range } from '../awd.ts';
@@ -40,15 +41,15 @@ import type { VectoringUnit } from '../vectoring-axle.ts';
 import { ViscousHumpControl } from './viscous-hump.ts';
 
 /** The range changes below this road speed, m/s [estimate: makers ask for a standing car or a walking pace]. @source drivetrains/dog-window */
-export const RANGE_STAND = 0.5;
+export const RANGE_STAND = MetresPerS(0.5);
 /** A dog goes in with less slip than this, rad/s [estimate: no more than the teeth of a chamfered sleeve take]. @source drivetrains/dog-window */
-export const DOG_IN_SLIP = 5;
+export const DOG_IN_SLIP = RadPerS(5);
 
 /** Plain data for either thread: element and spring indices of the load's core, −1 or null for what the car has not. */
 export interface DrivelineControlSpec {
   coupling: { def: CouplingDef; ids: CouplingIds } | null;
   /** The hump of a viscous coupling between the axles. */
-  hump: { def: { nmPerRadS: number; hump: ViscousHumpDef }; ids: { element: string; front: string; rear: string } } | null;
+  hump: { def: { nmPerRadS: NewtonMetreSecondsPerRad; hump: ViscousHumpDef }; ids: { element: string; front: string; rear: string } } | null;
   /** The transfer case's two range dogs. */
   range: { high: number; low: number } | null;
   /** The driver's centre lock, a dog, and the set centre clutch, whose command is its level 0–1. */
@@ -94,12 +95,12 @@ export interface DrivelineFrame {
   /** The set centre clutch's level, 0–1, whether it holds the outputs together, and the coupling's capacity now, N·m. */
   clutchLevel: number;
   clutchHeld: boolean;
-  couplingNm: number;
+  couplingNm: NewtonMetres;
   /** The axle behind the coupling is cut off, on a car that can (AwdAxle.decoupler). */
   apart?: boolean;
   /** Torque in the shaft to each axle, N·m, positive driving the car forward. */
-  frontNm: number;
-  rearNm: number;
+  frontNm: NewtonMetres;
+  rearNm: NewtonMetres;
   /** What the brakes do for the driveline, on a car that has it (brakes.ts). */
   brake?: BrakeControlFrame;
   /** Capacity of each wheel's own clutch now, N·m, FL, FR, RL, RR, on a car that has them (vectoring.ts); 0 on the other axle. */
@@ -120,7 +121,7 @@ export class DrivelineControl {
   private driveNm = 0;
   /** How far the wheels of the axle driven directly spun in the last step, on a car with both axles driven. */
   private spin = 0;
-  private readonly turn: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0, spin: 0, throttle: 0 };
+  private readonly turn: VectoringInput = { v: MetresPerS(0), ax: MetresPerS2(0), ay: MetresPerS2(0), steerRad: Radians(0), driveNm: NewtonMetres(0), spin: 0, throttle: 0 };
   /** What the driver asks for. */
   range: Range = 'high';
   lock = false;
@@ -175,18 +176,18 @@ export class DrivelineControl {
    * past the limit a driver in the load keeps to; `steerRad` is the front wheels' angle, positive to the left, 0 on a
    * chassis that only goes straight, `ax` and `ay` the acceleration of the last step along and to the left, m/s².
    */
-  step(s: DrivetrainSolver, throttle: number, brake: number, v: number, dt: number, bus: WheelBus, steerRad = 0, ax = 0, ay = 0): void {
+  step(s: DrivetrainSolver, throttle: number, brake: number, v: MetresPerS, dt: Seconds, bus: WheelBus, steerRad = 0, ax = 0, ay = 0): void {
     const sp = this.spec;
-    this.brakes?.step(bus, dt, v, steerRad, brake);
+    this.brakes?.step(bus, dt, v, steerRad as Radians, brake);
     this.coupling?.step(s, dt, throttle, brake, v, steerRad);
     this.hump?.step(s, dt);
     if (this.vectoring.length) {
       const { turn } = this;
       turn.v = v;
-      turn.ax = ax;
-      turn.ay = ay;
-      turn.steerRad = steerRad;
-      turn.driveNm = this.driveNm;
+      turn.ax = ax as MetresPerS2;
+      turn.ay = ay as MetresPerS2;
+      turn.steerRad = steerRad as Radians;
+      turn.driveNm = this.driveNm as NewtonMetres;
       turn.spin = this.spin;
       turn.throttle = throttle;
       for (const c of this.vectoring) c.step(s, dt, turn);
@@ -208,7 +209,7 @@ export class DrivelineControl {
   }
 
   /** After the car's step: the heat the brakes took in it, and what the shafts to the axles brought to the wheels. */
-  afterStep(s: DrivetrainSolver, bus: WheelBus, dt: number): void {
+  afterStep(s: DrivetrainSolver, bus: WheelBus, dt: Seconds): void {
     this.brakes?.afterStep(bus, dt);
     const [axle] = this.spec.vectoring ?? [];
     if (!axle) return;
@@ -229,9 +230,9 @@ export class DrivelineControl {
   /** The dash's figures, new or into `into`. */
   frame(s: DrivetrainSolver, into?: DrivelineFrame): DrivelineFrame {
     const sp = this.spec;
-    const f: DrivelineFrame = into ?? {
+    const f = into ?? ({
       range: 'high', rangeIn: 'high', lock: false, lockHeld: false, dog: false, dogHeld: false, clutchLevel: 0, clutchHeld: false, couplingNm: 0, frontNm: 0, rearNm: 0,
-    };
+    } satisfies Plain<DrivelineFrame> as DrivelineFrame);
     f.range = this.range;
     f.rangeIn = this.rangeIn;
     f.lock = this.lock;
@@ -240,10 +241,10 @@ export class DrivelineControl {
     f.dogHeld = sp.dog >= 0 && s.state[sp.dog] === LOCKED;
     f.clutchLevel = this.clutchLevel;
     f.clutchHeld = sp.clutch >= 0 && s.state[sp.clutch] === LOCKED;
-    f.couplingNm = this.coupling?.capacity ?? 0;
+    f.couplingNm = this.coupling?.capacity ?? 0 as NewtonMetres;
     if (this.coupling?.cuts) f.apart = this.coupling.apart;
-    f.frontNm = sp.shafts[0] >= 0 ? s.springApplied[sp.shafts[0]]! : 0;
-    f.rearNm = sp.shafts[1] >= 0 ? s.springApplied[sp.shafts[1]]! : 0;
+    f.frontNm = (sp.shafts[0] >= 0 ? s.springApplied[sp.shafts[0]]! : 0) as NewtonMetres;
+    f.rearNm = (sp.shafts[1] >= 0 ? s.springApplied[sp.shafts[1]]! : 0) as NewtonMetres;
     if (this.brakes) f.brake = this.brakes.frame(f.brake);
     if (this.vectoring.length) {
       f.sideNm ??= new Float64Array(WHEELS);

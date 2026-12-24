@@ -17,6 +17,7 @@ import { ModeGauge } from './gauge.ts';
 import { modeSentence } from './words.ts';
 import './pedal-pair.css';
 import type { BodyCarId } from '../../data/ids.ts';
+import { Seconds } from '../../shared/units.ts';
 
 /** Seconds of the run that are played, and how long its last moment stays, of the visitor's time. The run itself is longer,
  *  so that the mark of the last gear played is known. */
@@ -153,7 +154,7 @@ export class PedalPair {
       const record = (side.record = records[i]!);
       side.marks = upshiftRpm(record);
       for (let at = 0; at < PLAY_S; at += 0.05) {
-        const m = sampleK2(record, at, this.moment);
+        const m = sampleK2(record, Seconds(at), this.moment);
         scales.thrustN = Math.max(scales.thrustN, thrust(m.fx));
         if (this.second) scales.shaftNm = Math.max(scales.shaftNm, m[this.second]);
       }
@@ -168,7 +169,7 @@ export class PedalPair {
     const write = this.since >= FIGURES_EVERY;
     if (write) this.since = 0;
     for (const side of this.sides) {
-      const m = sampleK2(side.record!, at, this.moment);
+      const m = sampleK2(side.record!, at as Seconds, this.moment);
       const gear = m.gear >= 0 ? m.gear : 0;
       side.gauge.update(m.rpm, side.record!.gears[gear] ?? '', side.marks[gear] ?? Number.NaN, num(Math.round(m.rpm / 50) * 50));
       const pull = thrust(m.fx);

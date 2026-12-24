@@ -5,7 +5,7 @@ import { ENGINE_VARIANTS } from '../data/engine-variants.ts';
 import { CATALOGUE, engineById } from '../data/engines.ts';
 import { t } from '../i18n/t.ts';
 import { resolveDesign } from './constraints.ts';
-import { DEFAULT_DESIGN, isRotary, type ChargerKind, type Design, type DesignLayout, type Muffler } from './design.ts';
+import { DEFAULT_DESIGN, isRotary, type ChargerKind, type Design, type DesignLayout, type DesignPatch, type Muffler } from './design.ts';
 import { FUELS, type FuelId } from './fuels.ts';
 import { SYSTEM_KEYS } from './systems.ts';
 import type { CatalogueEngineId } from '../data/ids.ts';
@@ -17,7 +17,7 @@ export { designFromSpec } from './from-spec.ts';
  * with one shared collector and even firing, an inline six and a VR6 send identical pulses down the pipe.
  * @source engines/presets
  */
-const layoutExhaust = (layout: DesignLayout, cylinders: number): Partial<Design> => {
+const layoutExhaust = (layout: DesignLayout, cylinders: number): DesignPatch => {
   switch (layout) {
     case 'inline':
       return { collector: 'single', headerLength: 650, headerSpread: 0 };
@@ -80,10 +80,10 @@ const catalogueNames = new Set([
 export const changedName = (name: string): string => (catalogueNames.has(name) ? t('Мій {name}, змінений', { name }) : name);
 
 /** One edit from the panel, with what that edit implies for the fields that depended on the old value. */
-export function editDesign(d: Design, patch: Partial<Design>): Design {
+export function editDesign(d: Design, patch: DesignPatch): Design {
   const name = patch.name ?? changedName(d.name);
-  if (patch.layout !== undefined && patch.layout !== d.layout) return withLayout({ ...d, ...patch, name }, patch.layout);
-  const next: Design = { ...d, ...patch };
+  if (patch.layout !== undefined && patch.layout !== d.layout) return withLayout({ ...d, ...patch, name } as Design, patch.layout);
+  const next = { ...d, ...patch } as Design;
   if ('cylinders' in patch) {
     if (next.crankPreset === 'custom') next.crankPreset = 'even';
     next.throws = [];
@@ -128,7 +128,7 @@ export interface DesignPreset {
   design: () => Design;
 }
 
-const make = (over: Partial<Design>): (() => Design) => () => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
+const make = (over: DesignPatch): (() => Design) => () => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
 
 /** Machines nobody sensible would build. They exist to show what each choice does. @source engines/presets */
 export const ODD_PRESETS: DesignPreset[] = [

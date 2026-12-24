@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { meshPhase } from '../../drivetrain/gear-geometry.ts';
+import type { Degrees, Millimetres, Radians } from '../../shared/units.ts';
 import { acquireGearGeometry } from '../gearbox/gear-mesh.ts';
 import { lathe } from '../gearbox/scene-base.ts';
 import { extrude, gearShape, hullShape, merge, MM, zCylinder } from '../geometry.ts';
@@ -45,7 +46,7 @@ export class HubReducer {
   constructor(kit: TrainKit, { shaft, carrier, wheelX, out }: HubReducerPlace, { teeth: [zp, zg], module, riseM }: HubPlan, material: THREE.Material, freewheel: boolean) {
     this.ratio = zg / zp;
     const x = (wheelX - out * HUB_GEARS_IN) * MM;
-    const cut = { module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: FACE };
+    const cut = { module: module as Millimetres, helix: 0 as Degrees, pressureAngle: 20 as Degrees, shift: 0, faceWidth: FACE as Millimetres };
     /** Lays a gear cut round Z along X. */
     const across = (geometry: THREE.BufferGeometry, part: TrainPart, angle: number): THREE.Group => {
       const holder = new THREE.Group();
@@ -55,7 +56,7 @@ export class HubReducer {
       holder.add(mesh);
       return holder;
     };
-    const pinion = across(acquireGearGeometry({ ...cut, teeth: zp, boreRadius: 0 }, kit.quality), 'hub-pinion', meshPhase(0, zg, zp, 0));
+    const pinion = across(acquireGearGeometry({ ...cut, teeth: zp, boreRadius: 0 }, kit.quality), 'hub-pinion', meshPhase(0 as Radians, zg, zp, 0 as Radians));
     pinion.position.x = x;
     // From the joint's cup, which ends on the inboard side of the case, through the pinion.
     const stub = kit.mesh(alongX(zCylinder(16 * MM, 74 * MM, 20)), material, 'hub-pinion');

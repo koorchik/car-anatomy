@@ -4,7 +4,7 @@
 
 import type { AxleName, Driveline } from '../drivetrain/driveline-record.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT, sideClutchMaxNm, vectoringOverspeed } from '../drivetrain/vectoring-axle.ts';
-import type { Newtons } from '../shared/units.ts';
+import { type Kilowatts, type Metres, type NewtonMetres, type NewtonMetresPerRad, type Newtons, RAD_S_PER_RPM, type Radians, type RadPerS, type Seconds, type Watts } from '../shared/units.ts';
 import type { CarBody } from '../vehicle/car.ts';
 import { lateralPeakN, longitudinalPeakN } from '../vehicle/tyre.ts';
 import type { MfSet } from '../vehicle/tyre-data.ts';
@@ -13,7 +13,6 @@ import { motorPowerShare, type DrivelineFrame, type DrivelineGround } from './dr
 import { carChannel, K2_STRIDE, newK2Moment, sampleK2, type K2Moment, type K2Record } from './k2-record.ts';
 import { driveYawNm, PeakSlip, twistEnergyJ, type OverlayFrame } from './overlay-frame.ts';
 
-const RAD = Math.PI / 30;
 /** The wheel of each clutch a wheel has for itself, by the core's id: behind an axle's prefix, or without one on a car's one driven axle. */
 const SIDE_IDS: Readonly<Record<string, number>> = { [`front-${SIDE_CLUTCH_LEFT}`]: 0, [`front-${SIDE_CLUTCH_RIGHT}`]: 1, [`rear-${SIDE_CLUTCH_LEFT}`]: 2, [`rear-${SIDE_CLUTCH_RIGHT}`]: 3 };
 const share = (w: number, full: number): number => Math.min(1, Math.abs(w) / full);
@@ -31,11 +30,11 @@ export interface PoseCar {
   /** Ids of the shafts and the clutches the overlays label, in their order (LayoutStage). */
   shafts: readonly string[];
   clutches: readonly string[];
-  stiffness: { half: number; prop: number };
+  stiffness: { half: NewtonMetresPerRad; prop: NewtonMetresPerRad };
   /** The power that lights an axle's shaft fully, W; a halfshaft lights at half of it. */
-  fullW: number;
+  fullW: Watts;
   /** Peak power of the front and the rear motor, kW, on a car with a motor on each axle. */
-  motorKw?: readonly [number, number];
+  motorKw?: readonly [Kilowatts, Kilowatts];
 }
 
 /** @source drivetrains/numerics */
@@ -63,7 +62,7 @@ export class LaunchPose {
     this.record = record;
     this.peaks = [new PeakSlip(car.tyre), new PeakSlip(car.tyreRear ?? car.tyre)];
     this.grounds = [car.ground, car.ground, car.ground, car.ground];
-    this.crank = this.turned(carChannel('rpm'), RAD);
+    this.crank = this.turned(carChannel('rpm'), RAD_S_PER_RPM);
     this.ahead = car.driveline.rear?.device.kind === 'twin-clutch' ? this.turned(carChannel('shaftRearRad'), 1) : null;
     const { link } = car.driveline;
     this.clampNm = link?.kind === 'coupling' ? link.coupling.maxNm : 0;
@@ -71,7 +70,7 @@ export class LaunchPose {
       const axle = link.primary === 'front' ? 1 : 0;
       this.cut = { axle, side: link.decoupler === 'left' ? 0 : 1, pinion: this.turned(carChannel(axle ? 'shaftRearRad' : 'shaftFrontRad'), 1) };
     }
-    const { heave, pitch } = sampleK2(record, 0, this.moment);
+    const { heave, pitch } = sampleK2(record, 0 as Seconds, this.moment);
     this.rest = { heave, pitch };
   }
 
@@ -90,42 +89,42 @@ export class LaunchPose {
   }
 
   /** Reads the record `t` seconds into the run; everything below is of that moment. */
-  read(t: number): K2Moment {
+  read(t: Seconds): K2Moment {
     this.at = Math.min(Math.max(t / this.record.sampleS, 0), this.record.samples - 1);
     return sampleK2(this.record, t, this.moment);
   }
 
   /** The body against its rest on the line: up, m, and nose down, rad. */
-  body(): { heaveM: number; pitch: number } {
-    return { heaveM: this.moment.heave - this.rest.heave, pitch: this.moment.pitch - this.rest.pitch };
+  body(): { heaveM: Metres; pitch: Radians } {
+    return { heaveM: (this.moment.heave - this.rest.heave) as Metres, pitch: (this.moment.pitch - this.rest.pitch) as Radians };
   }
 
   frame(out: DrivelineFrame): void {
     const { moment: m, car } = this;
     const { angles } = out;
-    angles.engine = this.angleAt(this.crank);
+    angles.engine = this.angleAt(this.crank) as Radians;
     let prop = 0;
     let driven = 0;
     for (const a of [0, 1] as const) {
       const axle = a === 0 ? car.driveline.front : car.driveline.rear;
       const at = angles.axles[a]!;
       const hub = axle?.hubRatio ?? 1;
-      for (const s of [0, 1] as const) at.sides[s] = m.angle[2 * a + s]! * hub;
-      at.diffCase = mean(m.angle, a) * hub;
-      at.prop = at.pinion = at.diffCase * (axle?.finalDrive.ratio ?? 1);
+      for (const s of [0, 1] as const) at.sides[s] = (m.angle[2 * a + s]! * hub) as Radians;
+      at.diffCase = (mean(m.angle, a) * hub) as Radians;
+      at.prop = at.pinion = (at.diffCase * (axle?.finalDrive.ratio ?? 1)) as Radians;
       const unit = axle?.device;
       if (a === 1 && this.ahead && unit?.kind === 'twin-clutch') {
         // The housing goes with the shaft, ahead of the wheels: what they slip by shows in the packs.
-        at.prop = at.pinion = this.angleAt(this.ahead);
-        at.diffCase = (at.pinion * (1 + vectoringOverspeed(unit))) / axle!.finalDrive.ratio;
+        at.prop = at.pinion = this.angleAt(this.ahead) as Radians;
+        at.diffCase = ((at.pinion * (1 + vectoringOverspeed(unit))) / axle!.finalDrive.ratio) as Radians;
         const pressed = (out.sideClutches ??= [0, 0, 0, 0]) as number[];
         for (const k of [2, 3] as const) pressed[k] = m.sideNm[k]! / sideClutchMaxNm(unit);
       }
       if (axle && this.cut?.axle === a) {
         // With the dog out the shaft stands while the wheels roll; the differential shares its turning with the whole halfshaft.
-        at.prop = at.pinion = this.angleAt(this.cut.pinion);
-        at.diffCase = at.pinion / axle.finalDrive.ratio;
-        at.sides[this.cut.side] = 2 * at.diffCase - at.sides[1 - this.cut.side]!;
+        at.prop = at.pinion = this.angleAt(this.cut.pinion) as Radians;
+        at.diffCase = (at.pinion / axle.finalDrive.ratio) as Radians;
+        at.sides[this.cut.side] = (2 * at.diffCase - at.sides[1 - this.cut.side]!) as Radians;
         continue;
       }
       if (axle) {
@@ -133,17 +132,17 @@ export class LaunchPose {
         driven++;
       }
     }
-    angles.centreCase = driven ? prop / driven : 0;
+    angles.centreCase = (driven ? prop / driven : 0) as Radians;
     // Written on every car: the frame may have been another's before.
     out.coupling = this.clampNm ? share(m.couplingNm, this.clampNm) : 0;
     out.decoupled = this.cut !== null && m.apart > 0.5;
     // A launch is in the high range: its gear turns with the centre, the low one idles at its own ratio.
     const { transfer } = car.driveline;
     angles.rangeHigh = angles.centreCase;
-    angles.rangeLow = transfer ? (angles.centreCase * transfer.high) / transfer.low : 0;
+    angles.rangeLow = (transfer ? (angles.centreCase * transfer.high) / transfer.low : 0) as Radians;
     const glow = out.glowWheels as number[];
     for (let k = 0; k < WHEELS; k++) {
-      angles.wheels[k] = m.angle[k]!;
+      angles.wheels[k] = m.angle[k]! as Radians;
       angles.roads[k] = m.x;
       glow[k] = share(m.driveNm[k]! * m.omega[k]!, car.fullW / 2);
     }
@@ -154,7 +153,7 @@ export class LaunchPose {
       for (const a of [0, 1] as const) {
         const ratio = (a === 0 ? car.driveline.front : car.driveline.rear)?.finalDrive.ratio ?? 1;
         const nm = (m.driveNm[2 * a]! + m.driveNm[2 * a + 1]!) / ratio;
-        motors[a] = car.motorKw[a] ? motorPowerShare(nm, mean(m.omega, a) * ratio, car.motorKw[a]!) : 0;
+        motors[a] = car.motorKw[a] ? motorPowerShare(nm as NewtonMetres, (mean(m.omega, a) * ratio) as RadPerS, car.motorKw[a]) : 0;
       }
     }
     out.glowFront = share(m.shaftFrontNm * m.shaftFrontRad, car.fullW);
@@ -173,7 +172,7 @@ export class LaunchPose {
       out.dx[k] = longitudinalPeakN(tyre, fz as Newtons, 0, surfaceMu);
       out.dy[k] = lateralPeakN(tyre, fz as Newtons, 0, surfaceMu);
       out.kappa[k] = m.kappa[k]!;
-      out.kappaPeak[k] = this.peaks[k < 2 ? 0 : 1].at(fz, surfaceMu);
+      out.kappaPeak[k] = this.peaks[k < 2 ? 0 : 1].at(fz as Newtons, surfaceMu);
       out.locked[k] = out.steer[k] = out.groundM[k] = 0;
       out.brakeW[k] = m.brakeNm[k]! * Math.abs(m.omega[k]!);
     }
@@ -184,7 +183,7 @@ export class LaunchPose {
       const hub = car.driveline[axle as AxleName]?.hubRatio ?? 1;
       const nm = side ? m.driveNm[(axle === 'front' ? 0 : 2) + (side === 'left' ? 0 : 1)]! / hub : axle === 'front' ? m.shaftFrontNm : m.shaftRearNm;
       out.shaftNm[i] = nm;
-      out.shaftJ[i] = twistEnergyJ(nm, side ? car.stiffness.half : car.stiffness.prop);
+      out.shaftJ[i] = twistEnergyJ(nm as NewtonMetres, side ? car.stiffness.half : car.stiffness.prop);
     });
     car.clutches.forEach((id, i) => (out.clutchW[i] = id === 'clutch' ? Math.abs(m.crankNm * m.clutchSlip) : (SIDE_IDS[id] === undefined ? 0 : m.sideW[SIDE_IDS[id]!]!)));
   }

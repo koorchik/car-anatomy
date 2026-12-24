@@ -25,6 +25,7 @@ import type { CarRecord } from '../vehicle/car.ts';
 import { linkGripOf } from './link-grip.ts';
 import type { CarBuild, DrivelineChoice } from './build.ts';
 import type { BodyCarId } from '../data/ids.ts';
+import { Kilograms } from '../shared/units.ts';
 
 /** A car record's word for the axles a drive turns. */
 export const DRIVE = { front: 'fwd', rear: 'rwd', both: 'awd' } as const;
@@ -98,7 +99,7 @@ export function buildDriveline(donor: CarRecord, choice: DrivelineChoice | null,
 export function drivelineChange(donor: CarRecord, choice: DrivelineChoice | null, car: CarRecord, box?: LaneCar['box']): DrivelineMass {
   const own = drivelineById(donor.id);
   const now = choice && buildDriveline(donor, choice, car, box);
-  if (!own || !now || !('gearbox' in own.power)) return { frontKg: 0, middleKg: 0, rearKg: 0 };
+  if (!own || !now || !('gearbox' in own.power)) return { frontKg: Kilograms(0), middleKg: Kilograms(0), rearKg: Kilograms(0) };
   return layoutChange(own, now, { car, box: box ?? gearboxSpec(gearboxById(own.power.gearbox)!) });
 }
 

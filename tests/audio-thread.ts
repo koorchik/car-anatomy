@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import type { Drive, DriveSnapshot } from '../src/audio/drive.ts';
 import { DynoLoad } from '../src/engine/dyno-load.ts';
 import { registerLoad } from '../src/engine/load-registry.ts';
+import { Seconds } from '../src/shared/units.ts';
 import { LapTraceLoad } from '../src/vehicle/lap-trace-load.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
@@ -77,5 +78,5 @@ export function frame(drive: Drive, dt = 1 / 60): DriveSnapshot {
   if (thread.state === 'running' && thread.processor) {
     for (thread.owed += dt * RATE; thread.owed >= BLOCK; thread.owed -= BLOCK) thread.processor.process([], [out]);
   }
-  return drive.tick(dt);
+  return drive.tick(Seconds(dt));
 }

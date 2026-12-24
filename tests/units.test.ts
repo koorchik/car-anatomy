@@ -1,7 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { finiteNumber, oneOf, quantityIn, quantityInText } from '../src/shared/parse.ts';
+import { resolveDesign } from '../src/designer/constraints.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import type { Engine } from '../src/engine/kinematics.ts';
+import type { CrankInput, CrankLoad } from '../src/engine/load.ts';
+import { fullLoadNm, type EngineTorqueMap } from '../src/engine/torque-map.ts';
+import type { EngineSpec } from '../src/engine/spec.ts';
+import { sampleK2, type K2Moment, type K2Record } from '../src/drive-layout/k2-record.ts';
+import { rollingSpeeds, type CarDrive } from '../src/drivetrain/car-model.ts';
+import type { GearboxRecord } from '../src/drivetrain/catalogue.ts';
+import { stallTorque } from '../src/drivetrain/converter.ts';
+import { defineDriveCar } from '../src/drivetrain/define-record.ts';
+import type { DriveCar } from '../src/drivetrain/drive-car.ts';
+import { transverse } from '../src/drivetrain/gear-geometry.ts';
+import { roadSpeedKmh } from '../src/drivetrain/table-figures.ts';
 import { morphPivot } from '../src/suspension-designer/pivot-morph.ts';
 import type { AxleParams } from '../src/suspension-designer/design.ts';
 import { wheelCentreZM } from '../src/suspension-designer/geometry.ts';
@@ -15,15 +28,19 @@ import { sideForceMoment } from '../src/suspension/steering-forces.ts';
 import { roadLoadCoeffs, roadLoadN } from '../src/vehicle/road-load.ts';
 import { outerDiameterM } from '../src/vehicle/tyre-size.ts';
 import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, newTyreForces, stepTyre, type LongitudinalTyre, type Tyre, type TyreLongState, type TyreState } from '../src/vehicle/tyre.ts';
+import type { VehicleCommand } from '../src/vehicle/vehicle-command.ts';
+import type { VehicleFrame } from '../src/vehicle/vehicle-frame.ts';
+import type { VehicleReadings } from '../src/vehicle/vehicle-load.ts';
 import {
-  absoluteToGauge, BarAbsolute, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius, celsiusToKelvin, CrankDegrees, CrankRadPerS, CrankRpm,
-  crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, FrictionCoefficient, G, gaugeToAbsolute, Gravities, gravitiesToMps2, HP_PER_KW, hpToKw, KelvinAbsolute,
-  KelvinDifference, kelvinToCelsius, KG_PER_LB, KGF_N, Kilograms, Kilopascals, Kilowatts, KMH_PER_MPH, KMH_PER_MPS, kmhToMps, KmPerH, kpaToBar, KW_PER_HP,
-  kwToHp, kwToW, Litres, LitresPerMin, M_PER_FT, M_PER_IN, M_PER_SCENE, Metres, MetresPerS, MetresPerS2, MetricHp, Millimetres, Milliseconds, mm2ToM2, mmToM,
-  mmToScene, MPS_PER_MPH, mps2ToGravities, mpsToKmh, msToS, mToMm, N_PER_LBF, NewtonMetres, Newtons, NewtonsPerMetre, NewtonsPerMm, nPerMmToNPerM,
-  nPerMToNPerMm, PA_PER_ATM, Pascals, paToBar, perMinToPerS, perSToPerMin, RAD_PER_DEG, RAD_S_PER_RPM, Radians, RadPerS, radSToRpm, radToDeg, Rpm,
-  RPM_PER_RAD_S, rpmToRadS, SCENE_PER_M, SCENE_PER_MM, sceneToM, sceneToMm, SceneUnits, Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, WheelRadPerS,
-  wToKw, type Along, type Bar, type Hertz, type Inches, type Joules, type Of, type Plain, type Quantity,
+  absoluteToGauge, type Along, type Bar, BarAbsolute, type BarDifference, BarGauge, barToKpa, barToPa, CamDegrees, camToCrankDeg, Celsius,
+  celsiusToKelvin, CrankDegrees, type CrankNm, CrankRadPerS, CrankRpm, crankToCamDeg, DEG_PER_RAD, Degrees, degToRad, type FrictionCoefficient, G,
+  gaugeToAbsolute, Gravities, gravitiesToMps2, type Hertz, HP_PER_KW, hpToKw, type Inches, type Joules, KelvinAbsolute, type KelvinDifference,
+  kelvinToCelsius, KG_PER_LB, KGF_N, type Kilograms, Kilopascals, Kilowatts, KMH_PER_MPH, KMH_PER_MPS, kmhToMps, KmPerH, kpaToBar, KW_PER_HP, kwToHp,
+  kwToW, Litres, LitresPerMin, M_PER_FT, M_PER_IN, M_PER_SCENE, Metres, MetresPerS, type MetresPerS2, MetricHp, Millimetres, Milliseconds, mm2ToM2,
+  mmToM, mmToScene, mps2ToGravities, MPS_PER_MPH, mpsToKmh, msToS, mToMm, N_PER_LBF, type NewtonMetres, type Newtons, NewtonsPerMetre, NewtonsPerMm,
+  nPerMmToNPerM, nPerMToNPerMm, type Of, PA_PER_ATM, Pascals, paToBar, perMinToPerS, perSToPerMin, type Plain, type Quantity, RAD_PER_DEG,
+  RAD_S_PER_RPM, Radians, RadPerS, radSToRpm, radToDeg, Rpm, RPM_PER_RAD_S, rpmToRadS, SCENE_PER_M, SCENE_PER_MM, sceneToM, sceneToMm, SceneUnits,
+  Seconds, SlipRatio, SquareMillimetres, sToMs, Watts, type WheelNm, type WheelRadPerS, wToKw,
 } from '../src/shared/units.ts';
 
 /**
@@ -208,6 +225,88 @@ export function refusedTyre(
   roadLoadN(roadLoadCoeffs({} as CarRecord), kmh, angle);
   // @ts-expect-error newtons per radian of slip angle for newtons per metre of a spring
   nPerMToNPerMm(newMfForces().ky);
+}
+
+/** What an engine, its valve gear and a load on its crank take, refused as above. Never called. */
+export function refusedEngine(
+  design: Design, plain: DesignPatch, spec: EngineSpec, map: EngineTorqueMap, load: CrankLoad, input: CrankInput,
+  crank: CrankRpm, crankW: CrankRadPerS, wheelW: WheelRadPerS, crankNm: CrankNm, wheelNm: WheelNm, cam: CamDegrees, gauge: BarGauge, bmep: BarDifference, dt: Seconds,
+): void {
+  // Goes: everything in its place, and a design written in plain numbers through the one door.
+  fullLoadNm(map, crank);
+  load.step({ ...input, omega: crankW, engineNm: crankNm }, dt);
+  design = resolveDesign({ ...DEFAULT_DESIGN, ...plain });
+  // @ts-expect-error a design written in plain numbers is none until resolveDesign has checked it
+  design = { ...DEFAULT_DESIGN, ...plain };
+  // @ts-expect-error a catalogue engine's bore in plain numbers, past the same door
+  spec = { ...spec, bore: 84 };
+  // @ts-expect-error radians per second for rpm
+  fullLoadNm(map, crankW);
+  // @ts-expect-error a wheel's speed at the crank
+  input = { ...input, omega: wheelW };
+  // @ts-expect-error a torque past the gears at the crank
+  input = { ...input, engineNm: wheelNm };
+  // @ts-expect-error the angle between the lobes is on the camshaft, the travel of a phaser on the crank
+  design = { ...design, intakePhaseRange: cam };
+  // @ts-expect-error the mean pressure on the pistons for the boost
+  design = { ...design, boostBar: bmep };
+  design = { ...design, boostBar: gauge };
+}
+
+/** What passes between a load and its driver, refused as above. Never called. */
+export function refusedLoads(
+  readings: VehicleReadings, frame: VehicleFrame, send: (c: VehicleCommand) => void,
+  crank: CrankRpm, mps: MetresPerS, kmh: KmPerH, angle: Radians, sweep: Degrees, crankNm: CrankNm, wheelNm: WheelNm, slip: RadPerS,
+): void {
+  // Goes: the figures of a car at the hubs and at the plates, and a slope in radians.
+  readings = { ...readings, wheelNm, clutchSlip: slip };
+  frame = { ...frame, speed: mps, driveNm: wheelNm };
+  send({ kind: 'vehicle', action: 'road', gradeRad: angle, surfaceMu: [1, 1, 1, 1] });
+  // @ts-expect-error the engine's torque for the wheels': the gears lie between them
+  readings = { ...readings, wheelNm: crankNm };
+  // @ts-expect-error engine speed for the clutch's slip, which is in rad/s
+  readings = { ...readings, clutchSlip: crank };
+  // @ts-expect-error the speedometer's km/h for the car's speed
+  frame = { ...frame, speed: kmh };
+  // @ts-expect-error a slope in degrees
+  send({ kind: 'vehicle', action: 'road', gradeRad: sweep, surfaceMu: [1, 1, 1, 1] });
+}
+
+/** What the drivetrain takes, refused as above. Never called. */
+export function refusedDrivetrain(
+  car: DriveCar, box: GearboxRecord, run: K2Record, moment: K2Moment, module: Millimetres, helix: Degrees, alphaT: Radians, m: Metres,
+  crank: CrankRpm, turbine: Rpm, crankW: CrankRadPerS, wheelW: WheelRadPerS, crankNm: CrankNm, wheelNm: WheelNm, held: NewtonMetres, dt: Seconds,
+): void {
+  // Goes: everything in its place, and a record written in plain numbers through its door.
+  transverse(module, helix, helix);
+  stallTorque(crank, 200);
+  roadSpeedKmh(crank, 1.2, 3.2, m);
+  sampleK2(run, dt, moment);
+  car = defineDriveCar({} as Plain<DriveCar>);
+  // @ts-expect-error a car's file gives its record only through defineDriveCar, which checks it
+  car = {} as Plain<DriveCar>;
+  // @ts-expect-error nor does a gearbox's past defineGearbox
+  box = {} as Plain<GearboxRecord>;
+  // @ts-expect-error an angle in radians for the helix
+  transverse(module, alphaT, helix);
+  // @ts-expect-error a module in metres
+  transverse(m, helix, helix);
+  // @ts-expect-error the turbine's speed for the engine's: the converter slips between them
+  stallTorque(turbine, 200);
+  // @ts-expect-error the engine's radians per second for its rpm
+  roadSpeedKmh(crankW, 1.2, 3.2, m);
+  // @ts-expect-error a wheel's radius in millimetres
+  roadSpeedKmh(crank, 1.2, 3.2, module);
+  // @ts-expect-error the crank's speed for the driven wheels'
+  rollingSpeeds({} as CarDrive, [], crankW);
+  rollingSpeeds({} as CarDrive, [], wheelW);
+  // @ts-expect-error the engine's torque at the hub it reaches through the gears
+  wheelNm = crankNm;
+  // @ts-expect-error the torque in the prop shaft for the crank's
+  moment.crankNm = moment.shaftRearNm;
+  // @ts-expect-error a row of the record is plain: whoever reads it names the unit
+  held = run.data[0]!;
+  void [car, box, wheelNm, held];
 }
 
 /** What a suspension takes, refused as above. Never called. */

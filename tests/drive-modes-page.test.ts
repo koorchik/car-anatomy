@@ -14,6 +14,7 @@ import { modePair, pedalRequest } from '../src/ui/drive-modes/pedal-pair.ts';
 import { estimateSentence, modeButtonsHtml, modeEstimates, modeSentence } from '../src/ui/drive-modes/words.ts';
 import { comparedSide } from '../src/ui/drivetrains/pair/modes.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const [Q5, MACAN] = DEFAULT_PAIR;
 const macan = driveModesOfCar(MACAN)!;
@@ -25,7 +26,7 @@ function going(car: BodyCarId, mode: string | null, throttle: number): PairReadi
   rig.setMode(mode === null ? null : driveModesOfCar(car)!.modes.find((m) => m.id === mode)!);
   rig.apply({ ...PAIR_START, throttle });
   rig.go(true);
-  rig.advance(5);
+  rig.advance(Seconds(5));
   return rig.readings();
 }
 
@@ -46,7 +47,7 @@ describe('the rigs of the pair', () => {
     rig.apply(PAIR_START);
     rig.restart();
     rig.go(true);
-    rig.advance(5);
+    rig.advance(Seconds(5));
     expect(rig.readings().frontShare).toBeGreaterThan(0.25);
   });
 });
@@ -58,7 +59,7 @@ describe('the marks of the rev counters', () => {
       data[i * K2_STRIDE + carChannel('gear')] = gear;
       data[i * K2_STRIDE + carChannel('rpm')] = rpm;
     });
-    return { sampleS: 0.1, samples: rows.length, data, gears: ['1', '2', '3'], to100KmhS: null, to100MS: null, overturned: false, spun: false, steady: true };
+    return { sampleS: Seconds(0.1), samples: rows.length, data, gears: ['1', '2', '3'], to100KmhS: null, to100MS: null, overturned: false, spun: false, steady: true };
   };
 
   it('stand where the engine was when the swap began, not where the new gear has pulled it', () => {

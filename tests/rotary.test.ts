@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RotaryEngineModel, flankPoint, housingPoint } from '../src/scene/rotary-engine.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine, cyclePhase, strokeAt } from '../src/engine/kinematics.ts';
+import { CrankDegrees } from '../src/shared/units.ts';
 
 const R = 105;
 const e = 15;
@@ -60,7 +61,7 @@ describe('Wankel geometry', () => {
   it('each chamber goes through its four strokes in order over three shaft turns', () => {
     const eng = buildEngine(engineById('r2')!);
     const c = eng.cylinders[0]!;
-    const strokes = [0, 270, 540, 810].map((d) => strokeAt(cyclePhase(eng, c, c.fire + d + 1)));
+    const strokes = [0, 270, 540, 810].map((d) => strokeAt(cyclePhase(eng, c, CrankDegrees(c.fire + d + 1))));
     expect(strokes).toEqual(['power', 'exhaust', 'intake', 'compression']);
   });
 

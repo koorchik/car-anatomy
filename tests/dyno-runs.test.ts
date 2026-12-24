@@ -7,7 +7,7 @@ import { LoadedCrank, type CrankReadings } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { mapValue, peakTorque } from '../src/engine/torque-map.ts';
 import { catalogueTorqueMap } from '../src/designer/torque-map.ts';
-import { HP_PER_KW } from '../src/shared/units.ts';
+import { BarGauge, CrankNm, CrankRpm, HP_PER_KW, KilogramSquareMetres, RadPerS2, RpmPerS, Seconds } from '../src/shared/units.ts';
 import { RunRecorder, StepTest, peaksOf, shownPoint, turboSag, type RunPoint } from '../src/ui/dyno/runs.ts';
 
 const DT = 1 / 3000;
@@ -19,12 +19,12 @@ function rig(id: string) {
   const load = new DynoLoad(sizeAbsorber(map, 'eddy'));
   const crank = new LoadedCrank(map, load);
   sim.start();
-  for (let i = 0; i < 2 / DT; i++) sim.step(DT);
+  for (let i = 0; i < 2 / DT; i++) sim.step(Seconds(DT));
   sim.attach(crank);
   crank.readings();
   /** Steps the sim for a frame and hands back the reading, as the panel gets it. */
   const frame = (seconds = 1 / 60): CrankReadings => {
-    for (let i = 0; i < Math.round(seconds / DT); i++) sim.step(DT);
+    for (let i = 0; i < Math.round(seconds / DT); i++) sim.step(Seconds(DT));
     return crank.readings();
   };
   return { spec, map, sim, load, crank, frame };
@@ -36,7 +36,7 @@ function sweepRun(id: string, rate: number) {
   const to = sweepEndRpm(r.load.spec);
   const recorder = new RunRecorder();
   recorder.begin('sweep', { engine: id, absorber: 'eddy', rate, throttle: 1 }, r.map, from + Math.max(200, 0.4 * rate));
-  r.load.command({ kind: 'dyno', action: 'sweep', fromRpm: from, toRpm: to, rate, throttle: 1 });
+  r.load.command({ kind: 'dyno', action: 'sweep', fromRpm: from, toRpm: to, rate: RpmPerS(rate), throttle: 1 });
   for (let t = 0; t < 6 + (to - from) / rate; t += 1 / 60) recorder.push(r.frame());
   return { ...r, run: recorder.finish()! };
 }
@@ -62,15 +62,15 @@ describe('the numbers on the sheet', () => {
 
   it('averages readings by the steps each covers', () => {
     const recorder = new RunRecorder();
-    recorder.begin('points', { engine: 'x', absorber: 'eddy', rate: null, throttle: null }, { ...catalogueTorqueMap(engineById('i4')!), inertia: 0.1 });
+    recorder.begin('points', { engine: 'x', absorber: 'eddy', rate: null, throttle: null }, { ...catalogueTorqueMap(engineById('i4')!), inertia: KilogramSquareMetres(0.1) });
     const reading = (samples: number, nm: number): CrankReadings => ({
       samples,
       coupled: true,
-      engineNm: nm,
-      manifoldBar: 0,
+      engineNm: CrankNm(nm),
+      manifoldBar: BarGauge(0),
       spool: 1,
-      spoolS: 0,
-      load: { kind: 'dyno', samples, seconds: samples / 3000, rpm: 3000, alpha: 0, measuredNm: nm, absorberNm: nm, absorberShare: 0.5, setpointRpm: 3000, phase: 'hold', tracking: 'ok', throttle: 1, automatic: false, gaveUp: false },
+      spoolS: Seconds(0),
+      load: { kind: 'dyno', samples, seconds: Seconds(samples / 3000), rpm: CrankRpm(3000), alpha: RadPerS2(0), measuredNm: CrankNm(nm), absorberNm: CrankNm(nm), absorberShare: 0.5, setpointRpm: CrankRpm(3000), phase: 'hold', tracking: 'ok', throttle: 1, automatic: false, gaveUp: false },
     });
     const point = recorder.addPoint([reading(3, 100), reading(1, 200)])!;
     expect(point.nm).toBeCloseTo(125, 9);
@@ -83,11 +83,11 @@ describe('a sweep in bins', () => {
     const reading = (rpm: number, samples: number, nm: number, alpha: number): CrankReadings => ({
       samples,
       coupled: true,
-      engineNm: nm,
-      manifoldBar: -nm / 1000,
+      engineNm: CrankNm(nm),
+      manifoldBar: BarGauge(-nm / 1000),
       spool: 1,
-      spoolS: 0,
-      load: { kind: 'dyno', samples, seconds: samples / 3000, rpm, alpha, measuredNm: nm, absorberNm: nm, absorberShare: 0.5, setpointRpm: rpm, phase: 'ramp', tracking: 'ok', throttle: 1, automatic: true, gaveUp: false },
+      spoolS: Seconds(0),
+      load: { kind: 'dyno', samples, seconds: Seconds(samples / 3000), rpm: CrankRpm(rpm), alpha: RadPerS2(alpha), measuredNm: CrankNm(nm), absorberNm: CrankNm(nm), absorberShare: 0.5, setpointRpm: CrankRpm(rpm), phase: 'ramp', tracking: 'ok', throttle: 1, automatic: true, gaveUp: false },
     });
     // A rising ramp with a jitter that sends some readings back into bins already started.
     const readings: CrankReadings[] = [];
@@ -142,7 +142,7 @@ describe('the step test', () => {
     expect(run.points.length).toBe(test.speeds.length);
     for (const p of run.points) {
       expect(p.settled).toBe(true);
-      expect(Math.abs(p.nm / mapValue(r.map, r.map.wotNm, p.rpm) - 1)).toBeLessThan(0.005);
+      expect(Math.abs(p.nm / mapValue(r.map, r.map.wotNm, CrankRpm(p.rpm)) - 1)).toBeLessThan(0.005);
     }
   });
 

@@ -10,6 +10,7 @@ import { clampSetup, launchCarOf, ownLane, type LaunchSetup } from '../../drive-
 import type { CarBody } from '../../vehicle/car.ts';
 import type { BodyCarId } from '../../data/ids.ts';
 import { oneOf } from '../../shared/parse.ts';
+import { type MetresPerS, MetricHp, Newtons, Seconds } from '../../shared/units.ts';
 import type { QueryText } from '../../shell/routes.ts';
 
 /** The car the page opens on: its rear drive and the ideal split differ the most of the cars with a run of their own. */
@@ -27,7 +28,7 @@ export interface LaneResult {
   limitG: number;
   by: LimitedBy;
   /** 0–100 km/h against the car's own drive as made on the same road, s; null when either never gets there. */
-  deltaS: number | null;
+  deltaS: Seconds | null;
 }
 
 export interface Race {
@@ -59,7 +60,7 @@ export function raceOf(carId: BodyCarId, change: Partial<LaunchSetup> = {}): Rac
   const setup = clampSetup({ ...factory, ...change }, factory);
   const { powerHp } = LAYOUT_CARS[carId]!;
   const motors = electricLanes(record, drivelineById(carId));
-  const car = { ...launchCarOf(record, powerHp, setup), ...(motors ? { lanes: motors } : {}) };
+  const car = { ...launchCarOf(record, MetricHp(powerHp), setup), ...(motors ? { lanes: motors } : {}) };
   // Motors on both axles share the thrust as the load falls: no fixed split.
   const own = motors ? 'ideal' : ownLane(record, roadAxleOf(carId));
   const traces = LAUNCH_LANES.map((lane) => launch(car, lane, setup.splitFront));
@@ -68,14 +69,14 @@ export function raceOf(carId: BodyCarId, change: Partial<LaunchSetup> = {}): Rac
   const reference = own === 'split' && setup.splitFront !== factory.splitFront ? launch(car, own, factory.splitFront) : ownTrace;
   const crossover = (lane: LaunchLane, thrustN: number): number => {
     const drive = laneDrive(car, lane);
-    return 3.6 * powerCrossover({ wheelPowerW: drive.powerW }, Math.min(thrustN, drive.thrustN));
+    return 3.6 * powerCrossover({ wheelPowerW: drive.powerW }, Newtons(Math.min(thrustN, drive.thrustN)));
   };
   const lanes = traces.map((trace): LaneResult => ({
     lane: trace.lane,
     trace,
     limitG: limitG(car, trace.limit),
     by: trace.limit.by,
-    deltaS: trace.toSpeedS === null || reference.toSpeedS === null ? null : trace.toSpeedS - reference.toSpeedS,
+    deltaS: trace.toSpeedS === null || reference.toSpeedS === null ? null : Seconds(trace.toSpeedS - reference.toSpeedS),
   }));
   return {
     record,
@@ -100,5 +101,5 @@ export function accelAt(race: Race, lane: LaneResult, v: number): number {
   const { thrustN, powerW } = laneDrive(race.car, lane.lane);
   const most = Math.min(lane.trace.limit.thrustN, thrustN);
   const thrust = v * most > powerW ? powerW / v : most;
-  return Math.max(0, thrust - race.car.resistanceN(v)) / race.car.massKg;
+  return Math.max(0, thrust - race.car.resistanceN(v as MetresPerS)) / race.car.massKg;
 }

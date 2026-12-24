@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { EngineSynth, synthConfig } from '../src/audio/synth.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { Hertz } from '../src/shared/units.ts';
 
 const RATE = 48000;
 const BLOCK = 128;
@@ -26,7 +27,7 @@ function rms(synth: EngineSynth, seconds: number): number {
 
 /** An engine at full throttle near its redline, as a visitor may leave it. */
 function revving(): EngineSynth {
-  const synth = new EngineSynth(synthConfig(buildEngine(engineById('v8-cross')!)), RATE);
+  const synth = new EngineSynth(synthConfig(buildEngine(engineById('v8-cross')!)), Hertz(RATE));
   synth.sim.startImmediately();
   synth.sim.pedal = 1;
   rms(synth, 1.5);

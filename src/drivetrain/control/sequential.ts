@@ -17,6 +17,7 @@
 
 import type { CrankInput } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
+import { type CrankRadPerS, type CrankRpm, RAD_S_PER_RPM, Seconds } from '../../shared/units.ts';
 import { stribeckMu } from '../elements.ts';
 import { drumNeutral, drumNext } from '../layouts/sequential.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -44,9 +45,9 @@ export interface SequentialSpec {
   detents: SequentialDetent[];
   /** Detent the drum rests at when the bike is put on the crank. */
   start: number;
-  idleRpm: number;
+  idleRpm: CrankRpm;
   /** The engine's limiter, rpm: no tap may put a gear in that would turn the crank faster. */
-  limitRpm: number;
+  limitRpm: CrankRpm;
 }
 
 export const SEQ_PHASES = ['ready', 'opening', 'turning', 'cut', 'blip', 'launch', 'closing'] as const;
@@ -58,15 +59,15 @@ export const SEQ_PHASES = ['ready', 'opening', 'turning', 'cut', 'blip', 'launch
 export type SeqPhase = (typeof SEQ_PHASES)[number];
 
 /** The drum's turn by one detent, s [estimate, gearbox plan: 30 ms]. @source gearboxes/sequential-shift */
-export const DRUM_S = 0.03;
+export const DRUM_S = Seconds(0.03);
 /** The ignition cut of an upshift, s [estimate, gearbox plan: 40–60 ms]. @source gearboxes/sequential-shift */
-export const CUT_S = 0.05;
+export const CUT_S = Seconds(0.05);
 /** The old dog slips out this long into the cut, once the torque has fallen away, s [estimate]. @source gearboxes/sequential-shift */
-export const DOG_OUT_S = 0.012;
+export const DOG_OUT_S = Seconds(0.012);
 /** A downshift's dog waits for the revs to be within this share of the speed the gear needs [estimate]. @source gearboxes/sequential-shift */
 const MATCH = 0.06;
 /** And drops in after this long whatever the revs, s [estimate]. @source gearboxes/sequential-shift */
-export const BLIP_MAX_S = 0.15;
+export const BLIP_MAX_S = Seconds(0.15);
 /** The clutch opens in this time, s, and closes in CLOSE_S on the move [estimates]. @source gearboxes/sequential-shift */
 const OPEN_S = 0.08;
 /** @source gearboxes/sequential-shift */
@@ -75,7 +76,7 @@ const CLOSE_S = 0.2;
  * Engine speed a pull-away holds, rpm, from a shut to a floored throttle [estimate: a small single pulls away revving].
  * @source gearboxes/sequential-shift
  */
-export const LAUNCH_RPM: readonly [number, number] = [3000, 6000];
+export const LAUNCH_RPM: readonly [CrankRpm, CrankRpm] = [3000 as CrankRpm, 6000 as CrankRpm];
 /** @source gearboxes/sequential-shift */
 const LAUNCH_GAIN = 8;
 /** In a gear the clutch lets go below this share of idle and takes hold again above the second [estimates]. @source gearboxes/sequential-shift */
@@ -83,7 +84,6 @@ const LET_GO_SHARE = 1.15;
 /** @source gearboxes/sequential-shift */
 const HOLD_SHARE = 1.3;
 
-const RAD = Math.PI / 30;
 
 /** @source gearboxes/sequential-shift */
 export class SequentialControl {
@@ -93,7 +93,7 @@ export class SequentialControl {
   /** The detent the drum turns to; equal to `detent` at rest. */
   target: number;
   /** Seconds since the shift began. */
-  t = 0;
+  t = 0 as Seconds;
   phase: SeqPhase = 'ready';
   /** Share of the full clamp the clutch has. */
   clamp = 1;
@@ -111,7 +111,7 @@ export class SequentialControl {
   /** Shifts begun since the bike was put on the crank: a counter for the page and the runs. */
   shifts = 0;
   /** The engine speed, rpm, the last refused tap would have forced on the crank; 0 when the last tap went through. */
-  refusedRpm = 0;
+  refusedRpm = 0 as CrankRpm;
 
   constructor(spec: SequentialSpec) {
     this.spec = spec;
@@ -155,8 +155,8 @@ export class SequentialControl {
   }
 
   /** Engine speed, rpm, that a gear forces on the crank at the countershaft's present speed. */
-  rpmIn(detent: number, s: DrivetrainSolver): number {
-    return (Math.abs(s.memberSpeed(this.spec.output)) * this.spec.detents[detent]!.ratio * this.spec.primary) / RAD;
+  rpmIn(detent: number, s: DrivetrainSolver): CrankRpm {
+    return ((Math.abs(s.memberSpeed(this.spec.output)) * this.spec.detents[detent]!.ratio * this.spec.primary) / RAD_S_PER_RPM) as CrankRpm;
   }
 
   private begin(next: number, s: DrivetrainSolver): boolean {
@@ -171,9 +171,9 @@ export class SequentialControl {
         return false;
       }
     }
-    this.refusedRpm = 0;
+    this.refusedRpm = 0 as CrankRpm;
     this.target = next;
-    this.t = 0;
+    this.t = 0 as Seconds;
     this.turned = 0;
     this.out = from.dog < 0;
     this.shifts += 1;
@@ -191,13 +191,13 @@ export class SequentialControl {
   }
 
   /** Engine speed the pull-away holds at this throttle, rad/s. */
-  launchOmega(throttle: number): number {
+  launchOmega(throttle: number): CrankRadPerS {
     const t = Math.min(1, Math.max(0, throttle));
-    return (LAUNCH_RPM[0] + (LAUNCH_RPM[1] - LAUNCH_RPM[0]) * t) * RAD;
+    return ((LAUNCH_RPM[0] + (LAUNCH_RPM[1] - LAUNCH_RPM[0]) * t) * RAD_S_PER_RPM) as CrankRadPerS;
   }
 
   /** Sets the solver's clutch and dog commands for the coming step, and the engine's cut or blip. */
-  step(s: DrivetrainSolver, input: CrankInput, dt: number): void {
+  step(s: DrivetrainSolver, input: CrankInput, dt: Seconds): void {
     const sp = this.spec;
     this.cut = this.cutLeft > 0;
     this.cutLeft = Math.max(0, this.cutLeft - dt);
@@ -211,7 +211,7 @@ export class SequentialControl {
     const sp = this.spec;
     const from = sp.detents[this.detent]!;
     const to = sp.detents[this.target]!;
-    this.t += dt;
+    this.t = (this.t + dt) as Seconds;
     const dropOld = () => {
       if (!this.out && from.dog >= 0) s.command[from.dog] = 0;
       this.out = true;
@@ -266,7 +266,7 @@ export class SequentialControl {
     const engine = input.omega;
     const shaft = Math.abs(s.memberSpeed(sp.input)) * sp.primary;
     const hold = this.launchOmega(input.pedal);
-    const idle = sp.idleRpm * RAD;
+    const idle = sp.idleRpm * RAD_S_PER_RPM;
     if (this.phase === 'launch') {
       if ((locked && engine > HOLD_SHARE * idle) || (!locked && shaft >= Math.min(hold, engine))) this.phase = 'closing';
     } else if (locked && engine < LET_GO_SHARE * idle) {

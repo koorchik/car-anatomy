@@ -5,7 +5,7 @@
 // estimate or our judgement. A lap time there that only an excerpt of a magazine gives stays out of the text.
 
 import { t } from '../../i18n/t.ts';
-import { Metres, Newtons } from '../../shared/units.ts';
+import { Metres, Millimetres, Newtons } from '../../shared/units.ts';
 import { evenSided } from '../../tyres/alone.ts';
 import { ROLLING_RESISTANCE, TYRE_TYPES } from '../../tyres/types.ts';
 import { tyreAt } from '../../vehicle/tyre.ts';
@@ -29,7 +29,7 @@ export function alignmentHtml(id: TyreId): string {
   const { set } = evenSided(tyreAt(id, ALIGNMENT_LOAD));
   const lean = camberNumbers(set, ALIGNMENT_LOAD, 2);
   const peak = lateralPeak(set, ALIGNMENT_LOAD);
-  const toe = TOTAL_TOE_MM.map((mm) => toeNumbers(set, ALIGNMENT_LOAD, mm, TOE_DIAMETER));
+  const toe = TOTAL_TOE_MM.map((mm) => toeNumbers(set, ALIGNMENT_LOAD, Millimetres(mm), TOE_DIAMETER));
   const rolling = ROLLING_RESISTANCE[TYRE_TYPES[id].rolling.value] * ALIGNMENT_LOAD;
   const drag = Object.fromEntries(toe.flatMap(({ dragN }, i) => [[`d${TOTAL_TOE_MM[i]}`, num(dragN, 2 - Math.min(i, 1))], [`s${TOTAL_TOE_MM[i]}`, num((100 * dragN) / rolling, 1)]]));
   return `<details class="ty-curves">

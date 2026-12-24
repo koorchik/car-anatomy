@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { across, rotate, type Vec3 } from '../../drivetrain/cardan.ts';
 import { benchAxes, benchPose } from '../../drivetrain/propshaft-pose.ts';
+import type { Radians } from '../../shared/units.ts';
 import { merge, MM, zCylinder } from '../geometry.ts';
 import { tag, type SceneModel } from '../model-types.ts';
 import { GearboxSceneBase, lathe } from './scene-base.ts';
@@ -93,7 +94,7 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
     this.cv.clear();
     this.balls.clear();
     const joints = mode === 'single' || mode === 'cv' ? 1 : 2;
-    const axes = benchAxes(beta, joints);
+    const axes = benchAxes(beta as Radians, joints);
     this.axes = axes;
     const refs = axes.map((a) => across(a, [1, 0, 0]));
     const starts: Vec3[] = [[0, 0, -INPUT * MM], [0, 0, 0]];
@@ -183,7 +184,7 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
       let sn = 0;
       for (let i = 0; i < 72; i++) {
         const th = (i * Math.PI) / 36;
-        const d = benchPose(beta, joints as 1 | 2, mode === 'double-90' ? Math.PI / 2 : 0, th).angles[joints]! - th;
+        const d = benchPose(beta as Radians, joints, (mode === 'double-90' ? Math.PI / 2 : 0) as Radians, th as Radians).angles[joints]! - th;
         c += Math.cos(d);
         sn += Math.sin(d);
       }
@@ -226,12 +227,12 @@ export class CardanBenchModel extends GearboxSceneBase implements SceneModel<Ben
       return;
     }
     const joints = mode === 'single' ? 1 : 2;
-    const pose = benchPose(beta, joints, mode === 'double-90' ? Math.PI / 2 : 0, theta);
+    const pose = benchPose(beta as Radians, joints, (mode === 'double-90' ? Math.PI / 2 : 0) as Radians, theta as Radians);
     for (let k = 0; k < pose.angles.length; k++) this.shafts[k]!.rotation.z = pose.angles[k]!;
     const axes = this.axes;
     for (let j = 0; j < joints; j++) {
       // A cross's arms: along the yoke in front (shaft j's pins, turned by the phase on the intermediate) and the one behind.
-      const front = j === 1 && mode === 'double-90' ? rotate(pose.pins[1]!, axes[1]!, Math.PI / 2) : pose.pins[j]!;
+      const front = j === 1 && mode === 'double-90' ? rotate(pose.pins[1]!, axes[1]!, (Math.PI / 2) as Radians) : pose.pins[j]!;
       const x = this.vx.set(front[0], front[1], front[2]);
       const behind = pose.pins[j + 1]!;
       const y = this.vy.set(behind[0], behind[1], behind[2]);

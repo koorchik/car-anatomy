@@ -9,6 +9,7 @@ import type { DifferentialDef } from './spec.ts';
 import type { VectoringUnit } from './vectoring-axle.ts';
 import type { Source } from '../shared/stated.ts';
 import type { BodyCarId, GearboxRecordId } from '../data/ids.ts';
+import type { KilogramSquareMetres, Metres, Millimetres, NewtonMetres, Newtons } from '../shared/units.ts';
 
 /**
  * The device between the front and the rear output (stage K16a; research §13, §14).
@@ -29,7 +30,7 @@ export interface CentreDef {
   /** A dog the driver closes to lock the two outputs together. */
   lock: boolean;
   /** A clutch between the outputs the driver or the control sets (setCentreClutch, 0–1), its kinetic capacity at full command, N·m. Absent: none. */
-  clutchNm?: number | undefined;
+  clutchNm?: NewtonMetres | undefined;
   /**
    * A torque-sensing lock that differs with the way it passes torque (Audi's crown-gear and self-locking centres): the
    * share of the case torque it can add to the front axle's (k⁺) and take from it (k⁻), so the front axle's torque
@@ -78,9 +79,9 @@ export interface AwdAxle {
    * Shaft from the centre device to this axle's pinion: a propshaft, or a short shaft inside the gearbox (the STI's
    * front drive pinion shaft). Its length is given here, since a shaft inside the case has no driveline points.
    */
-  shaft: PropshaftDef & { lengthM: number };
+  shaft: PropshaftDef & { lengthM: Metres };
   /** One halfshaft as a solid steel shaft between its joints, mm and m. */
-  halfshaft: { diameterMm: number; lengthM: number };
+  halfshaft: { diameterMm: Millimetres; lengthM: Metres };
   /** Reduction in each wheel hub, halfshaft over wheel (portal axles); absent: the halfshaft turns the wheel. */
   hubRatio?: number;
   /** Dogs in the hubs that let the wheels turn without the halfshafts, on the part-time axle of a car that has them. */
@@ -105,9 +106,9 @@ export interface AwdCar {
    * Dry single-plate clutch: facing diameters, mm; clamp null sizes it for CLUTCH_RESERVE times the engine's peak torque.
    * Null for a dual-clutch box, whose clutches are the gearbox record's own (a lane of the K2 runs, stage V2c1).
    */
-  clutch: { outerMm: number; innerMm: number; clampN: number | null } | null;
+  clutch: { outerMm: Millimetres; innerMm: Millimetres; clampN: Newtons | null } | null;
   /** One wheel with its tyre, hub and brake disc, kg·m². */
-  wheelInertia: number;
+  wheelInertia: KilogramSquareMetres;
   driveline: DrivelineGeometry;
   sources: readonly Source[];
   /** Press, catalogues and encyclopaedias, apart from the makers' own documents. */

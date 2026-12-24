@@ -13,7 +13,7 @@
 // the EPA cars' top speed within ±7 % (drivetrain-vehicle 3). Scripts and tests only.
 
 import { peakTorque } from '../engine/torque-map.ts';
-import type { Newtons } from '../shared/units.ts';
+import { CrankRadPerS, KMH_PER_MPS, KmPerH, MetresPerS, MetresPerS2, NewtonMetres, Newtons, Radians, RPM_PER_RAD_S, Seconds } from '../shared/units.ts';
 import type { LongitudinalChassis } from '../vehicle/longitudinal.ts';
 import { longitudinalOf } from '../vehicle/tyre.ts';
 import type { VehicleStep } from '../vehicle/vehicle-step.ts';
@@ -32,8 +32,6 @@ import { awdRunMasses, drivenWheels } from './launch-spec.ts';
 import { RUN, slipFor, type RunResult } from './runs.ts';
 import { LOCKED } from './solver.ts';
 
-const RPM = 30 / Math.PI;
-const KMH = 3.6;
 /** Below this road speed the driver allows the slip of this speed, m/s (runs.ts). @source drivetrains/awd-launch */
 const SLIP_SPEED = 3;
 /** Above the limit the electronics cut the torque to nothing over this much speed, m/s [estimate]. @source drivetrains/awd-launch */
@@ -44,27 +42,27 @@ export interface AwdRunOptions {
   /** Called before every step, as runs.ts's (RunOptions). */
   observe?: (veh: VehicleStep, phase: string, gear: number) => void;
   /** Sleeve force of the shifts, N (default RUN.sleeveN). */
-  sleeveN?: number;
+  sleeveN?: Newtons;
   /** Run this long, s; without it the run stops once 100 km/h and 400 m are passed. */
-  maxS?: number;
+  maxS?: Seconds;
   /** The electronics' top speed, km/h: the torque is cut above it. */
-  limitKmh?: number;
-  sampleS?: number;
-  dt?: number;
+  limitKmh?: KmPerH;
+  sampleS?: Seconds;
+  dt?: Seconds;
   /** Every wheel's surface as a share of dry friction (SURFACE_MU, vehicle/surface.ts); dry by default. */
   surfaceMu?: number;
 }
 
 export interface AwdRunResult extends RunResult {
   /** Speed at the end, km/h, and what it gained over the last 10 s, km/h. */
-  endKmh: number;
-  driftKmh: number;
+  endKmh: KmPerH;
+  driftKmh: KmPerH;
   /** The forward gear the run ended in. */
   gear: string;
 }
 
 /** Step of the whole AWD core: its stable step, at most 1 ms. */
-export const awdStep = (ad: AwdDrive): number => Math.min(0.001, stableStep(ad.core));
+export const awdStep = (ad: AwdDrive): Seconds => Seconds(Math.min(0.001, stableStep(ad.core)));
 
 /** Mean efficiency of the two final drives on the shares of the case torque their axles get. */
 const axleEfficiency = (ad: AwdDrive): number => {
@@ -92,8 +90,8 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   const ch = veh.chassis as LongitudinalChassis;
   const dt = o.dt ?? awdStep(ad);
   if (o.surfaceMu !== undefined) ch.surfaceMu.fill(o.surfaceMu);
-  const sampleS = o.sampleS ?? 0.1;
-  const result: AwdRunResult = { zeroTo100S: null, zeroTo400mS: null, at400mKmh: null, speeds: [], sampleS, endKmh: 0, driftKmh: 0, gear: '1' };
+  const sampleS = o.sampleS ?? Seconds(0.1);
+  const result: AwdRunResult = { zeroTo100S: null, zeroTo400mS: null, at400mKmh: null, speeds: [], sampleS, endKmh: KmPerH(0), driftKmh: KmPerH(0), gear: '1' };
   const crank = memberIndex(core, CRANK);
   // The clutch first gear drives through: the one clutch, or a dual-clutch box's odd one.
   const clutch = elementIndex(core, ad.gears[0]!.clutch);
@@ -114,11 +112,11 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
   const hump = hot && new ViscousHumpControl(s, hot, { element: CENTRE_HUMP, front: CENTRE_FRONT, rear: CENTRE_REAR });
   const vectoring = ([[ad.front, 'front', FRONT], [ad.rear, 'rear', REAR]] as const).flatMap(([axle, name, prefix]) =>
     axle.vectoring ? [new VectoringControl(s, axle.vectoring, vectoringBodyOf(ad.car, name), prefix)] : []);
-  const asked: VectoringInput = { v: 0, ax: 0, ay: 0, steerRad: 0, driveNm: 0 };
-  const omegaL = Math.min(peakTorque(ad.map).rpm, RUN.launchShare * ad.map.limitRpm) / RPM;
-  const shiftOmega = (ad.map.limitRpm - RUN.shiftMarginRpm) / RPM;
+  const asked: VectoringInput = { v: MetresPerS(0), ax: MetresPerS2(0), ay: MetresPerS2(0), steerRad: Radians(0), driveNm: NewtonMetres(0) };
+  const omegaL = Math.min(peakTorque(ad.map).rpm, RUN.launchShare * ad.map.limitRpm) / RPM_PER_RAD_S;
+  const shiftOmega = (ad.map.limitRpm - RUN.shiftMarginRpm) / RPM_PER_RAD_S;
   const m = ch.spec.roadLoad.massKg;
-  const peakSlip = slipFor(ad, Number.POSITIVE_INFINITY, (m * 9.81) / 4);
+  const peakSlip = slipFor(ad, Newtons(Number.POSITIVE_INFINITY), Newtons((m * 9.81) / 4));
   const spin = (w: number): number => ad.spinLoss.a * Math.sign(w) + ad.spinLoss.b * w;
   /** Input torque for force F at the four tyres in gear g, steady. */
   const inputFor = (g: number, force: number, omegaIn: number): number => {
@@ -159,7 +157,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     const peakOf = (i: number): number => tyre.peakMu(b.fz[i]! as Newtons) * b.fz[i]! * b.surfaceMu[i]!;
     const all = driven.reduce((sum, i) => sum + peakOf(i), 0);
     const grip = RUN.gripTarget * (split === null ? all : Math.min(all, (peakOf(FL) + peakOf(FR)) / split, (peakOf(RL) + peakOf(RR)) / (1 - split)));
-    const limiter = o.limitKmh === undefined ? 1 : Math.max(0, Math.min(1, (o.limitKmh / KMH + LIMITER_BAND - ch.v) / LIMITER_BAND));
+    const limiter = o.limitKmh === undefined ? 1 : Math.max(0, Math.min(1, (o.limitKmh / KMH_PER_MPS + LIMITER_BAND - ch.v) / LIMITER_BAND));
     const gear = ad.gears[g]!;
     const omegaE = s.memberSpeed(crank);
     const omegaIn = wheel * overallRatio(ad, gear.name);
@@ -168,7 +166,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     const spinUp = ((phase === 'launch' ? masses.down : masses.locked)[g]! - masses.body) * Math.max(0, feel);
     if (phase === 'launch') {
       const ramp = Math.min(1, veh.time / RUN.launchRampS);
-      const want = ramp * easing * Math.min(fullLoadTorque(ad.map, omegaL), inputFor(g, grip + spinUp, omegaIn));
+      const want = ramp * easing * Math.min(fullLoadTorque(ad.map, CrankRadPerS(omegaL)), inputFor(g, grip + spinUp, omegaIn));
       const mu = stribeckMu(E.muStatic[clutch]!, E.muKinetic[clutch]!, E.stribeck[clutch]!, s.slip[clutch]!);
       s.command[clutch] = Math.min(1, Math.max(0, want) / (mu * E.scale[clutch]!));
       pedal = 1;
@@ -182,11 +180,11 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
       // Under full load; past the torque phase the oncoming clutch carries the drive through the new gear.
       const k = dct!.phase === 'inertia' || dct!.phase === 'finish' ? g + 1 : g;
       const carried = grip + (masses.locked[k]! - masses.body) * Math.max(0, feel);
-      const full = fullLoadTorque(ad.map, omegaE);
+      const full = fullLoadTorque(ad.map, CrankRadPerS(omegaE));
       const want = easing * limiter * Math.min(full, inputFor(k, carried, wheel * overallRatio(ad, ad.gears[k]!.name)));
       pedal = full > 0 ? want / full : 0;
-      dct!.step(s, s.memberTorque[crank]!, dt);
-      s.memberTorque[crank] = omegaE * RPM > ad.map.limitRpm ? stubTorque(ad.map, omegaE, 1) : Math.min(want, dct!.maxNm);
+      dct!.step(s, NewtonMetres(s.memberTorque[crank]!), dt);
+      s.memberTorque[crank] = omegaE * RPM_PER_RAD_S > ad.map.limitRpm ? stubTorque(ad.map, CrankRadPerS(omegaE), 1) : Math.min(want, dct!.maxNm);
       if (dct!.phase === 'engaged' && dct!.gear === g + 1) {
         g++;
         phase = 'drive';
@@ -194,9 +192,9 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     } else if (phase === 'drive' || phase === 'lift') {
       const rising = Math.max(0, (omegaE - lastOmega) / dt);
       // Between shifts the box keeps the next gear waiting on the free side.
-      if (dct) dct.step(s, s.memberTorque[crank]!, dt);
+      if (dct) dct.step(s, NewtonMetres(s.memberTorque[crank]!), dt);
       if (dct && omegaE + rising * swapLead >= shiftOmega && g < ad.gears.length - 1) {
-        dct.request(s, g + 1, s.memberTorque[crank]!);
+        dct.request(s, g + 1, NewtonMetres(s.memberTorque[crank]!));
         phase = 'swap';
       } else if (phase === 'drive' && omegaE >= shiftOmega && g < ad.gears.length - 1) {
         phase = 'lift';
@@ -213,10 +211,10 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
         s.command[elementIndex(core, ad.gears[g + 1]!.element)] = sleeveN;
       } else {
         const ramp = phase === 'lift' ? Math.max(0, 1 - (veh.time - liftT) / RUN.torqueRampS) : Math.min(1, (veh.time - backT) / RUN.torqueRampS);
-        const full = fullLoadTorque(ad.map, omegaE);
+        const full = fullLoadTorque(ad.map, CrankRadPerS(omegaE));
         const want = ramp * easing * limiter * Math.min(full, inputFor(g, grip + spinUp, omegaIn));
         pedal = full > 0 ? want / full : 0;
-        s.memberTorque[crank] = omegaE * RPM > ad.map.limitRpm ? stubTorque(ad.map, omegaE, 1) : want;
+        s.memberTorque[crank] = omegaE * RPM_PER_RAD_S > ad.map.limitRpm ? stubTorque(ad.map, CrankRadPerS(omegaE), 1) : want;
       }
     }
     if (phase === 'shift' || phase === 'close') {
@@ -242,7 +240,7 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
       asked.ax = ch.ax;
       // What the engine brings to the wheels in this gear: at launch through the clutch, whose torque the disc carries.
       const input = phase === 'launch' ? -s.torque[clutch]! : s.memberTorque[crank]!;
-      asked.driveNm = Math.max(0, input) * overallRatio(ad, ad.gears[g]!.name) * eta;
+      asked.driveNm = NewtonMetres(Math.max(0, input) * overallRatio(ad, ad.gears[g]!.name) * eta);
       for (const c of vectoring) c.step(s, dt, asked);
     }
     const [t0, v0, x0] = [veh.time, ch.v, ch.x];
@@ -250,22 +248,22 @@ export function* awdRunSteps(ad: AwdDrive, o: AwdRunOptions = {}): Generator<voi
     const [t1, v1, x1] = [veh.time, ch.v, ch.x];
     while (nextSample * sampleS <= t1 + 1e-12) {
       const t = nextSample * sampleS;
-      result.speeds.push(t1 > t0 ? v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) : v1);
+      result.speeds.push(MetresPerS(t1 > t0 ? v0 + ((v1 - v0) * (t - t0)) / (t1 - t0) : v1));
       nextSample++;
     }
-    const mark = 100 / KMH;
-    if (result.zeroTo100S === null && v1 >= mark && v1 > v0) result.zeroTo100S = t0 + ((mark - v0) / (v1 - v0)) * (t1 - t0);
+    const mark = 100 / KMH_PER_MPS;
+    if (result.zeroTo100S === null && v1 >= mark && v1 > v0) result.zeroTo100S = Seconds(t0 + ((mark - v0) / (v1 - v0)) * (t1 - t0));
     if (result.zeroTo400mS === null && x1 >= 400 && x1 > x0) {
       const k = (400 - x0) / (x1 - x0);
-      result.zeroTo400mS = t0 + k * (t1 - t0);
-      result.at400mKmh = (v0 + k * (v1 - v0)) * KMH;
+      result.zeroTo400mS = Seconds(t0 + k * (t1 - t0));
+      result.at400mKmh = KmPerH((v0 + k * (v1 - v0)) * KMH_PER_MPS);
     }
     if (before === 0 && veh.time >= maxS - 10) before = v1;
     if (o.maxS === undefined && result.zeroTo100S !== null && result.zeroTo400mS !== null) break;
     if (++steps % RUN_SLICE === 0) yield;
   }
-  result.endKmh = ch.v * KMH;
-  result.driftKmh = (ch.v - before) * KMH;
+  result.endKmh = KmPerH(ch.v * KMH_PER_MPS);
+  result.driftKmh = KmPerH((ch.v - before) * KMH_PER_MPS);
   result.gear = ad.gears[g]!.name;
   return result;
 }

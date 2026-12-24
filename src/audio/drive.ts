@@ -8,6 +8,7 @@ import { buildLoad, requireLoad } from '../engine/load-registry.ts';
 import { EngineSim, type EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { ValveState } from '../engine/valve-control.ts';
+import type { CrankDegrees, CrankRpm, Hertz, Seconds } from '../shared/units.ts';
 import { continueFrame } from '../vehicle/frame-continue.ts';
 import type { LadderRung } from './load-ladder.ts';
 import type { LoadMethod } from './process-meter.ts';
@@ -16,8 +17,8 @@ import type { WorkletCommand, WorkletReport } from './worklet.ts';
 import workletUrl from './worklet.ts?worker&url';
 
 export interface DriveSnapshot {
-  angle: number;
-  rpm: number;
+  angle: CrankDegrees;
+  rpm: CrankRpm;
   state: EngineState;
   load: number;
   throttle: number;
@@ -132,8 +133,8 @@ export class Drive {
     return this.node !== null && this.ctx?.state === 'running';
   }
 
-  get sampleRate(): number {
-    return this.ctx?.sampleRate ?? 48000;
+  get sampleRate(): Hertz {
+    return (this.ctx?.sampleRate ?? 48000) as Hertz;
   }
 
   /**
@@ -343,7 +344,7 @@ export class Drive {
     this.waiting = null;
     // Both copies stand now, and the local one is the newest: a last report from before the halt says the engine still
     // runs, and taken over from there it would run down after all, on the audio thread, on the page that comes back.
-    if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
+    if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle as CrankDegrees;
     this.wasWorklet = false;
     this.awaiting = false;
     this.unreported = [];
@@ -353,7 +354,7 @@ export class Drive {
   }
 
   /** Holds the crank at a fixed speed for slow motion. Null releases it. */
-  lock(rpm: number | null): void {
+  lock(rpm: CrankRpm | null): void {
     this.lockedRpm = rpm;
     this.local.lockedRpm = rpm;
     const running = this.wanted && this.snapshot().state === 'running';
@@ -441,7 +442,7 @@ export class Drive {
   }
 
   /** Advance one frame and report the engine's state. */
-  tick(elapsed: number): DriveSnapshot {
+  tick(elapsed: Seconds): DriveSnapshot {
     // Two frames may carry one timestamp, or a page's clock step back: then nothing moves.
     const dt = Math.max(0, elapsed);
     const audioRunning = this.node !== null && this.ctx?.state === 'running';
@@ -455,7 +456,7 @@ export class Drive {
       // is stable only below its own step.
       const longest = Math.min(0.005, this.local.crank?.load.maxStepS?.() ?? Number.POSITIVE_INFINITY);
       const steps = Math.ceil(dt / longest);
-      for (let i = 0; i < steps; i++) this.local.step(dt / steps);
+      for (let i = 0; i < steps; i++) this.local.step((dt / steps) as Seconds);
       this.shownAngle = this.local.angle;
       if (this.local.crank && steps > 0) this.queueReading(this.local.crank.readings());
       const frame = this.local.crank?.load.frame?.(this.localFrame ?? undefined);
@@ -497,7 +498,7 @@ export class Drive {
 
   /** The shown frame of the load from the one reported `age` s ago (or from the local copy, age 0). */
   private continueFrame(at: LoadFrame | undefined, age: number, dt: number): void {
-    this.shownFrame = at ? continueFrame(this.shownFrame, at, age, dt) : null;
+    this.shownFrame = at ? continueFrame(this.shownFrame, at, age as Seconds, dt as Seconds) : null;
   }
 
   /** The audio clock against the wall clock over windows of a second or more (DriveSnapshot.audioLag). */
@@ -540,7 +541,7 @@ export class Drive {
     if (sameLoad) for (const { command } of this.unreported) this.local.crank?.load.command(command);
     this.unreported = [];
     // The crank goes on from where the picture showed it.
-    if (Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
+    if (Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle as CrankDegrees;
     if (!this.wanted) this.local.stop();
     else if (r.taken < start) this.startLocal();
   }
@@ -550,7 +551,7 @@ export class Drive {
     if (this.usingWorklet() || this.wasWorklet) {
       const r = this.report!;
       return {
-        angle: this.shownAngle,
+        angle: this.shownAngle as CrankDegrees,
         rpm: r.engine.rpm,
         state: r.engine.state,
         load: r.engine.load,

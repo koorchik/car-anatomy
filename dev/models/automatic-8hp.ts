@@ -9,6 +9,7 @@ import { PLANETARY_PARTS } from '../../src/scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel } from '../../src/scene/gearbox/planetary-model.ts';
 import { defineModel } from '../model-api.ts';
 import { partIn } from '../../src/scene/parts-registry.ts';
+import { type CrankRpm, Seconds } from '../../src/shared/units.ts';
 
 const box = buildGearbox(gearboxSpec(gearboxById('automatic')!));
 
@@ -51,7 +52,7 @@ export default defineModel({
       group: model.group,
       groundY: 0,
       frame(_time, dt) {
-        table.step(dt, values.rpm as number, (values.rpm as number) / 4);
+        table.step(Seconds(dt), values.rpm as CrankRpm, (values.rpm as number) / 4);
         draw();
       },
       set(key, next) {

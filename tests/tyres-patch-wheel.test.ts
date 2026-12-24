@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { partIn } from '../src/scene/parts-registry.ts';
-import { Inches, Millimetres, Newtons } from '../src/shared/units.ts';
+import { Degrees, Inches, Metres, Millimetres, Newtons, NewtonsPerMetre, Radians, SlipRatio } from '../src/shared/units.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -28,7 +28,7 @@ const { BarGauge } = await import('../src/shared/units.ts');
 const { nominalPressure } = await import('../src/tyres/shod.ts');
 const { lateralCurve, longitudinalCurve } = await import('../src/vehicle/tyre-curves.ts');
 
-const patch = contactPatch({ set: tyreAt('street', Newtons(4000)).set, fz: 4000, alpha: 0.07, kappa: 0, camber: 0, freeRadiusM: 0.3266, ktNm: 280835, widthM: 0.196 });
+const patch = contactPatch({ set: tyreAt('street', Newtons(4000)).set, fz: Newtons(4000), alpha: Radians(0.07), kappa: SlipRatio(0), camber: Radians(0), freeRadiusM: Metres(0.3266), ktNm: NewtonsPerMetre(280835), widthM: Metres(0.196) });
 
 /** Size of what is visible under `root`, scene units. */
 function visibleBox(root: THREE.Object3D): THREE.Box3 {
@@ -48,7 +48,7 @@ describe('the wheel of the patch', () => {
     for (const text of ['245/40 R18 97Y', '185/80 R14 90T', '315/30 R21 105Y']) {
       const code = decodeSidewall(text)!;
       const model = new TyreModel({ size: code.size, carcass: 'radial' });
-      model.update({ alpha: 0, camber: 0, patch: { ...patch, deflectionM: 0 } });
+      model.update({ alpha: 0, camber: 0, patch: { ...patch, deflectionM: Metres(0) } });
       model.setView('solid');
       const box = visibleBox(model.group);
       const size = box.getSize(new THREE.Vector3());
@@ -76,7 +76,7 @@ describe('the wheel of the patch', () => {
     const a = decodeSidewall('245/40 R18 97Y')!;
     const b = decodeSidewall('185/80 R14 90T')!;
     const model = new TyreModel({ size: a.size, carcass: 'radial' });
-    model.update({ alpha: 0, camber: 0, patch: { ...patch, deflectionM: 0 } });
+    model.update({ alpha: 0, camber: 0, patch: { ...patch, deflectionM: Metres(0) } });
     model.setLook({ size: b.size, carcass: 'bias' });
     model.setView('solid');
     expect(visibleBox(model.group).getSize(new THREE.Vector3()).y * 100).toBeCloseTo(b.outerDiameterMm, 0);
@@ -144,13 +144,13 @@ describe('the numbers of the patch', () => {
   it('draws the slip charts through the readout, so slip along takes side force away and slip angle force along', () => {
     const r = readPatch(set({ slip: 8, along: 10 }));
     const { set: curves } = r.tyre;
-    const [fy] = lateralCurve(curves, 4000, 0, [8], 0.1);
-    const [fx] = longitudinalCurve(curves, 4000, 0, [0.1], 8 * (Math.PI / 180));
+    const [fy] = lateralCurve(curves, Newtons(4000), Radians(0), [Degrees(8)], 0.1);
+    const [fx] = longitudinalCurve(curves, Newtons(4000), Radians(0), [SlipRatio(0.1)], 8 * (Math.PI / 180));
     expect(fy).toBeCloseTo(r.across, 6);
     expect(fx).toBeCloseTo(r.along, 6);
     // The friction ellipse: each slip leaves the other force less than it has alone.
-    expect(fy).toBeLessThan(lateralCurve(curves, 4000, 0, [8])[0]!);
-    expect(fx).toBeLessThan(longitudinalCurve(curves, 4000, 0, [0.1])[0]!);
+    expect(fy).toBeLessThan(lateralCurve(curves, Newtons(4000), Radians(0), [Degrees(8)])[0]!);
+    expect(fx).toBeLessThan(longitudinalCurve(curves, Newtons(4000), Radians(0), [SlipRatio(0.1)])[0]!);
   });
 
   it('slides more of the patch at a larger slip angle', () => {

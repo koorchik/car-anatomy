@@ -14,7 +14,7 @@ import type { CarDrive } from '../drivetrain/car-model.ts';
 import { evaluate, type Performance } from '../designer/physics.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { SumpKind, SystemsSpec } from '../engine/systems-spec.ts';
-import { CrankRpm, Litres, Newtons, type MetresPerS } from '../shared/units.ts';
+import type { CrankRpm, Litres, MetresPerS, Newtons } from '../shared/units.ts';
 import type { WellPlace } from '../systems/sump.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapLevel, type LapTrace } from '../vehicle/lap.ts';
@@ -43,7 +43,7 @@ const laps = new Map<string, LapTrace>();
  */
 export function lapPowertrain(design: Design, published: PublishedFigures | null, car: VehicleSpec, perf: Pick<Performance, 'points'> = evaluate({ ...design, factory: null })): Powertrain {
   const torque = lapTorqueCurve(perf.points, published);
-  const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800);
+  const idleRpm = Math.max(600, design.factory?.idleRpm ?? 800) as CrankRpm;
   const drive = car.carId ? lapCarDrive(car.carId) : null;
   const own = { torqueAt: torque.at, idleRpm, redlineRpm: design.rpmLimit, tyreRadiusM: car.tyreRadiusM };
   if (drive) return drivetrainPowertrain(drive, own);
@@ -51,8 +51,8 @@ export function lapPowertrain(design: Design, published: PublishedFigures | null
   if (four) return awdPowertrain(four, own);
   return idealGearbox({
     torqueAt: torque.at,
-    idleRpm: idleRpm as CrankRpm,
-    redlineRpm: design.rpmLimit as CrankRpm,
+    idleRpm: idleRpm,
+    redlineRpm: design.rpmLimit,
     gears: DRIVELINE.gears,
     spread: DRIVELINE.spread,
     topSpeedMs: topSpeed(car, torque.peakPowerW, DRIVELINE.efficiency),
@@ -110,7 +110,7 @@ export interface LapGearbox {
 
 /** Top speed of this powertrain in this car on the level: where its best drive meets the road load, m/s. @source lubrication/top-speed */
 export function lapTopSpeed(car: VehicleSpec, pt: Powertrain): { v: number; gear: number } {
-  const out: DriveSample = { forceN: Newtons(0), rpm: CrankRpm(0), gear: 1 };
+  const out: DriveSample = { forceN: 0 as Newtons, rpm: 0 as CrankRpm, gear: 1 };
   const surplus = (v: number): number => {
     pt.maxDrive(v as MetresPerS, out);
     return out.forceN - dragForce(car, v as MetresPerS);
@@ -190,7 +190,7 @@ export const systemsWith = (systems: SystemsSpec, choice: OilChoice, car: Vehicl
 });
 
 export function setupFor(engine: Engine, systems: SystemsSpec, car: VehicleSpec, choice: OilChoice): LubeSetup {
-  return lubeSetup(engine, systemsWith(systems, choice, car), car.mount, { oilDeltaL: Litres(choice.oilDeltaL), accumulator: choice.accumulator, place: choice.place });
+  return lubeSetup(engine, systemsWith(systems, choice, car), car.mount, { oilDeltaL: choice.oilDeltaL as Litres, accumulator: choice.accumulator, place: choice.place });
 }
 
 export function oilRun(engine: Engine, systems: SystemsSpec, car: VehicleSpec, trace: LapTrace, choice: OilChoice): LubeRun {

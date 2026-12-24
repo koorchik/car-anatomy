@@ -22,7 +22,7 @@ import { newK2Moment, sampleK2 } from '../src/drive-layout/k2-record.ts';
 import { SLIP_TARGET } from '../src/drivetrain/control/motors.ts';
 import type { MotorAxleDef } from '../src/drivetrain/driveline-record.ts';
 import { electricBodyOf, electricDriveOf, electricVehicle } from '../src/drivetrain/electric.ts';
-import { G, MetresPerS, Radians } from '../src/shared/units.ts';
+import { G, Metres, MetresPerS, MetricHp, Radians, Seconds } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { bodyOf, carFrameToCg, cgPoint, drivingMassKg, tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
@@ -146,7 +146,7 @@ describe('the car as a CarBody', () => {
     const cg = carFrameToCg(car)(cgPoint(car));
     expect([cg[0], cg[1]]).toEqual([0, 0]);
     // The launch bound takes the car as well: nine tenths of 335 kW at the wheels.
-    expect(launchCarOf(car, 455, factorySetup(car)).wheelPowerW).toBeCloseTo(0.9 * 335e3, -3);
+    expect(launchCarOf(car, MetricHp(455), factorySetup(car)).wheelPowerW).toBeCloseTo(0.9 * 335e3, -3);
   });
 
   it('drives on the core of a car with two motors', () => {
@@ -159,7 +159,7 @@ describe('the car as a CarBody', () => {
 
 describe('the K2 launch', () => {
   it('reaches the power of both motors and holds it from there on', () => {
-    const run = electricRunOf(request('dry', { toM: 0 }));
+    const run = electricRunOf(request('dry', { toM: Metres(0) }));
     const corner = Math.max((front.maxKw * 1000) / front.maxNm, (rear.maxKw * 1000) / rear.maxNm);
     let at: number | null = null;
     while (!run.done) {
@@ -176,31 +176,31 @@ describe('the K2 launch', () => {
   });
 
   it('takes the time Tesla published within the plan’s band, and Newton’s law agrees with it', () => {
-    const r = electricRunOf(request('dry', { toM: 0 })).finish();
+    const r = electricRunOf(request('dry', { toM: Metres(0) })).finish();
     const published = car.published.zeroTo100S!;
     expect(r.to100KmhS! / published).toBeGreaterThan(0.85);
     expect(r.to100KmhS! / published).toBeLessThan(1.05);
     // Before the first corner speed both motors give their peak torque and the tyres hold it.
-    const m = sampleK2(r, 2, newK2Moment());
+    const m = sampleK2(r, Seconds(2), newK2Moment());
     expect(m.onLimit).toBe(0);
     const pull = ((front.maxNm + rear.maxNm) * 9) / tyreRadiiM(car).front;
     const fx = m.fx.reduce((a, b) => a + b, 0);
     // The rest goes into the reductions' losses and into spinning up the rotors and the wheels.
     expect(fx / pull).toBeGreaterThan(0.85);
     expect(fx / pull).toBeLessThan(0.97);
-    expect((fx - roadLoadN(roadLoadCoeffs(car), MetresPerS(m.v), Radians(0))) / 1975 / m.ax).toBeCloseTo(1, 1);
+    expect((fx - roadLoadN(roadLoadCoeffs(car), m.v, Radians(0))) / 1975 / m.ax).toBeCloseTo(1, 1);
   });
 
   it('keeps the slip on snow, and the car straight with its left wheels on ice', () => {
-    const snow = electricRunOf(request('snow', { toM: 0 })).finish();
-    const m = sampleK2(snow, 10, newK2Moment());
+    const snow = electricRunOf(request('snow', { toM: Metres(0) })).finish();
+    const m = sampleK2(snow, Seconds(10), newK2Moment());
     expect(m.onLimit).toBe(1);
     // The loop holds the faster wheel of each axle at its limit.
     expect(Math.max(m.kappa[0]!, m.kappa[1]!)).toBeCloseTo(SLIP_TARGET, 2);
     expect(Math.max(m.kappa[2]!, m.kappa[3]!)).toBeCloseTo(SLIP_TARGET, 2);
     const { ice, dry } = SURFACE_MU;
-    const split = electricRunOf({ ...request('dry', { maxS: 2.5 }), surfaceMu: [ice, dry, ice, dry] }).finish();
-    sampleK2(split, 2.5, m);
+    const split = electricRunOf({ ...request('dry', { maxS: Seconds(2.5) }), surfaceMu: [ice, dry, ice, dry] }).finish();
+    sampleK2(split, Seconds(2.5), m);
     expect(Math.abs(m.y)).toBeLessThan(1);
     expect(m.v).toBeGreaterThan(1);
     // An open differential gives the wheel on dry asphalt no more than the one on ice.
@@ -209,21 +209,21 @@ describe('the K2 launch', () => {
   });
 
   it('records the same numbers however it is cut, and nearly the same on a step half as long', () => {
-    const r = request('dry', { maxS: 0.8 });
+    const r = request('dry', { maxS: Seconds(0.8) });
     const whole = electricRunOf(r).finish();
     const cut = electricRunOf(r);
     let n = 0;
     while (!cut.advance([1, 37, 250][n++ % 3])) expect(n).toBeLessThan(1e4);
     expect(cut.record).toEqual(whole);
     const m = newK2Moment();
-    expect(sampleK2(whole, -1, m)).toMatchObject({ x: 0, gear: -1, rpm: 0, shaftFrontNm: 0, shaftRearNm: 0 });
+    expect(sampleK2(whole, Seconds(-1), m)).toMatchObject({ x: 0, gear: -1, rpm: 0, shaftFrontNm: 0, shaftRearNm: 0 });
     expect(Math.abs(m.v)).toBeLessThan(0.01);
     // The stand-in chassis carries the manual's axle loads, with the driver.
     expect((m.fz[0]! + m.fz[1]!) / 9667).toBeCloseTo(1, 2);
     expect((m.fz[2]! + m.fz[3]!) / 9708).toBeCloseTo(1, 2);
     const fine = electricRunOf(r, 1 / 6000).finish();
-    const at = sampleK2(whole, 0.8, m).v;
-    expect(sampleK2(fine, 0.8, m).v / at).toBeCloseTo(1, 2);
+    const at = sampleK2(whole, Seconds(0.8), m).v;
+    expect(sampleK2(fine, Seconds(0.8), m).v / at).toBeCloseTo(1, 2);
   });
 
   it('takes the visitor’s figures, and has no lane of a fixed split', () => {
@@ -233,22 +233,22 @@ describe('the K2 launch', () => {
     // A figure named but left empty stays the car's own, the section's height of the centre of mass too.
     expect(electricChassis(ID, { massKg: undefined, cgHeightM: undefined })).toEqual(electricChassis(ID));
     expect(electricDriveById(ID, { cgHeightM: undefined }).control.layout.cgHeightM).toBe(0.46);
-    const laden = electricRunOf({ ...request('dry', { toM: 0 }), figures: { massKg: 2300 } }).finish();
-    expect(laden.to100KmhS!).toBeGreaterThan(electricRunOf(request('dry', { toM: 0 })).finish().to100KmhS!);
+    const laden = electricRunOf({ ...request('dry', { toM: Metres(0) }), figures: { massKg: 2300 } }).finish();
+    expect(laden.to100KmhS!).toBeGreaterThan(electricRunOf(request('dry', { toM: Metres(0) })).finish().to100KmhS!);
     expect(() => electricRunOf({ ...request(), lane: 'split' })).toThrow(/lane/);
     // Nor the runs in a turn, whose driver holds a clutch, nor a centre to lock.
     expect(() => electricRunOf(request('dry', { kind: 'circle' }))).toThrow(/circle/);
     expect(() => electricRunOf({ ...request(), lockCentre: true })).toThrow(/centre/);
     // A field left undefined is one left out.
-    expect(electricRunOf(request('dry', { toKmh: undefined, maxS: 2 })).protocol).toMatchObject({ toKmh: 100, maxS: 2 });
+    expect(electricRunOf(request('dry', { toKmh: undefined, maxS: Seconds(2) })).protocol).toMatchObject({ toKmh: 100, maxS: 2 });
   });
 
   it('is what the page’s runner gets, as a car with a gearbox gets its own run', () => {
     expect(hasK2Run(ID)).toBe(true);
     expect(hasK2Car(ID)).toBe(false);
     expect(hasK2Run('bmw-m3-e30')).toBe(true);
-    const own: K2Request = { ...request('dry', { maxS: 0.2 }), car: 'bmw-m3-e30' };
+    const own: K2Request = { ...request('dry', { maxS: Seconds(0.2) }), car: 'bmw-m3-e30' };
     expect(anyK2RunOf(own).finish()).toEqual(k2RunOf(own).finish());
-    expect(anyK2RunOf(request('dry', { maxS: 0.2 })).finish().gears).toEqual([]);
+    expect(anyK2RunOf(request('dry', { maxS: Seconds(0.2) })).finish().gears).toEqual([]);
   });
 });

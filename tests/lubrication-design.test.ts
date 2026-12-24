@@ -12,6 +12,7 @@ import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec, editDesign, withLayout } from '../src/designer/presets.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { systemsOf, type SumpKind } from '../src/engine/systems-spec.ts';
+import { MetresPerS } from '../src/shared/units.ts';
 import { panShape } from '../src/systems/sump.ts';
 import { FIELD_NAMES } from '../src/ui/article.ts';
 
@@ -81,7 +82,7 @@ describe('the sump in the designer', () => {
 
   it('leaves a rotary alone: no friction change and no crank height', () => {
     const rotary = resolveDesign({ ...DEFAULT_DESIGN, layout: 'rotary', cylinders: 2, sump: 'dry' });
-    expect(sumpFrictionBar(rotary, 20)).toBe(0);
+    expect(sumpFrictionBar(rotary, MetresPerS(20))).toBe(0);
     expect(Number.isNaN(lubricationFigures(rotary).crankHeightMm)).toBe(true);
   });
 

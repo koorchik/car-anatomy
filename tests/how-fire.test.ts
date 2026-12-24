@@ -8,7 +8,7 @@ import { chamberOf, pistonTravel, RAY_COUNT, wallDistances } from '../src/combus
 import { flameOf, newFlame, raySolidAngle } from '../src/combustion/flame.ts';
 import { knockOf } from '../src/combustion/knock.ts';
 import { cyclePhase } from '../src/engine/kinematics.ts';
-import { G } from '../src/shared/units.ts';
+import { CrankDegrees, G } from '../src/shared/units.ts';
 import { FireCycles, inwards } from '../src/ui/how/fire-cycles.ts';
 import { DROP, HowLive } from '../src/ui/how/live.ts';
 import { HOW_CAR, HOW_STEPS } from '../src/ui/how/steps.ts';
@@ -95,8 +95,8 @@ frame.engine.running = true;
 /** The car at a place of the front cylinder's cycle, degrees from its firing top. */
 function stand(angle: number, drop = 1): number {
   const phase = (((angle / 720) % 1) + 1) % 1;
-  frame.engine.theta += ((phase - cyclePhase(engine, front, frame.engine.theta) + 1) % 1) * 720;
-  const push = fire.update(cyclePhase(engine, front, frame.engine.theta), drop)!;
+  frame.engine.theta += ((phase - cyclePhase(engine, front, CrankDegrees(frame.engine.theta)) + 1) % 1) * 720;
+  const push = fire.update(cyclePhase(engine, front, CrankDegrees(frame.engine.theta)), drop)!;
   model.update(frame);
   model.group.updateMatrixWorld(true);
   return push;

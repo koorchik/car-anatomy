@@ -11,7 +11,7 @@ import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import { Metres, SCENE_PER_MM } from '../src/shared/units.ts';
+import { Metres, Millimetres, SCENE_PER_MM } from '../src/shared/units.ts';
 import { carPoint, cgPoint, type Vec3 } from '../src/vehicle/car.ts';
 import { transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { carToEngine, mountMatrix } from '../src/vehicle/mount.ts';
@@ -45,7 +45,7 @@ const civic = built.get('civic-type-r-fk8')!;
  * stands above the Civic's bay and leaves it nowhere else (packaging.ts), and high enough to come through the bonnet.
  */
 const tallSix = engineById('i6d')!;
-const oversize = new CarAssembly(carInputs('civic-type-r-fk8', buildEngine({ ...tallSix, stroke: tallSix.stroke * 1.3 })));
+const oversize = new CarAssembly(carInputs('civic-type-r-fk8', buildEngine({ ...tallSix, stroke: Millimetres(tallSix.stroke * 1.3) })));
 
 /** The first mesh under `root` with this part key. */
 function partMesh(root: THREE.Object3D, key: string): THREE.Object3D {
@@ -76,7 +76,7 @@ describe('mountMatrix', () => {
   it('turns the engine without mirroring or scaling it, the inverse of carToEngine, and puts its front at crankFront', () => {
     for (const front of MOUNTS) {
       const mount: EngineMount = { axis: front === 'forward' || front === 'rearward' ? 'longitudinal' : 'transverse', front, position: 'front' };
-      const m = new THREE.Matrix4().fromArray(mountMatrix(mount, { crankFront: carPoint(0.3, -0.2, 0.45) }, Metres(0.25)));
+      const m = new THREE.Matrix4().fromArray(mountMatrix(mount, { crankFront: carPoint(Metres(0.3), Metres(-0.2), Metres(0.45)) }, Metres(0.25)));
       expect(m.determinant(), front).toBeCloseTo(1, 12);
       // A car-frame direction into the engine frame and back through the matrix's turn comes back unchanged.
       const turn = new THREE.Matrix3().setFromMatrix4(m);

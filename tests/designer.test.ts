@@ -4,12 +4,13 @@ import { engineById, ENGINES } from '../src/data/engines.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
 import { cylinderChoices, idealRotaryCompression, minRodLength, paramRange, resolveDesign, safeCounterweight, type NumericKey } from '../src/designer/constraints.ts';
 import { axisAngle, balancedOrder, crankForPreset, firingFromCrank } from '../src/designer/crank.ts';
-import { DEFAULT_DESIGN, displacementL, type Design, type DesignLayout } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignLayout, type DesignPatch, displacementL } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { onePipeLength, pipeTables } from '../src/designer/pipes.ts';
 import { designFromSpec, editDesign, ODD_PRESETS, randomDesign, withLayout } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { balance, buildEngine, cyclePhase, mod, pistonPin } from '../src/engine/kinematics.ts';
+import { CrankDegrees, Degrees, Millimetres } from '../src/shared/units.ts';
 import { PARAM_GROUPS } from '../src/ui/designer/params.ts';
 
 const seeded = (seed: number): (() => number) => {
@@ -20,7 +21,7 @@ const seeded = (seed: number): (() => number) => {
   };
 };
 
-const base = (over: Partial<Design> = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
+const base = (over: DesignPatch = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
 const toEngine = (d: Design) => buildEngine(designToSpec(d, evaluate(d)));
 
 const LAYOUTS: DesignLayout[] = ['inline', 'vee', 'boxer', 'flatvee', 'vr', 'w', 'rotary'];
@@ -95,7 +96,7 @@ describe('dependent limits', () => {
   it('a longer stroke pulls the rod along', () => {
     const d = base({ stroke: 90, rodLength: 150 });
     const longer = resolveDesign({ ...d, stroke: 200 });
-    expect(longer.rodLength).toBeGreaterThanOrEqual(minRodLength(longer.bore, 200));
+    expect(longer.rodLength).toBeGreaterThanOrEqual(minRodLength(longer.bore, Millimetres(200)));
     expect(longer.rodLength).toBeGreaterThan(150);
   });
 
@@ -172,7 +173,7 @@ describe('dependent limits', () => {
       least += ((wall * wall - flank * flank) / 2) * ((2 * Math.PI) / 3 / rays);
     }
     const ideal = 1 + (3 * Math.sqrt(3) * k) / least;
-    expect(idealRotaryCompression(k * 15, 15) / ideal).toBeCloseTo(1, 1.5);
+    expect(idealRotaryCompression(Millimetres(k * 15), Millimetres(15)) / ideal).toBeCloseTo(1, 1.5);
     const d = base({ layout: 'rotary', cylinders: 2, rotorR: k * 15, rotorE: 15, compression: 26 });
     expect(d.compression).toBeLessThan(ideal);
     expect(d.compression).toBeGreaterThan(10);
@@ -205,7 +206,7 @@ describe('dependent limits', () => {
 describe('crank table', () => {
   it('derives firing from pins, including simultaneous firings', () => {
     const d = base({ cylinders: 2 });
-    const plan = firingFromCrank(d, [{ pin: 0, turn: 0 }, { pin: 0, turn: 0 }]);
+    const plan = firingFromCrank(d, [{ pin: CrankDegrees(0), turn: 0 }, { pin: CrankDegrees(0), turn: 0 }]);
     expect(plan.intervals).toEqual([0, 720]);
     expect(plan.intervals.reduce((a, b) => a + b, 0)).toBe(720);
   });
@@ -239,7 +240,7 @@ describe('crank table', () => {
   });
 
   it('the optimiser finds firing orders as balanced as the textbook ones', () => {
-    const shake = (over: Partial<Design>) => {
+    const shake = (over: DesignPatch) => {
       const b = balance(toEngine(base(over)));
       return b.force1 + b.force2 + b.couple1 + b.couple2;
     };
@@ -293,10 +294,10 @@ describe('crank table', () => {
     const fresh = async () => {
       vi.resetModules();
       const { resolveDesign: resolve } = await import('../src/designer/constraints.ts');
-      return (over: Partial<Design>): Design => resolve({ ...DEFAULT_DESIGN, throws: [], crankPreset: 'even', layout: 'vee', ...over });
+      return (over: DesignPatch): Design => resolve({ ...DEFAULT_DESIGN, throws: [], crankPreset: 'even', layout: 'vee', ...over });
     };
     for (const cylinders of [6, 10, 12]) {
-      const paths: Array<Array<Partial<Design>>> = [
+      const paths: Array<Array<DesignPatch>> = [
         [{ veeAngle: 88 }, { veeAngle: 90 }, { veeAngle: 92 }],
         [{ veeAngle: 58 }, { veeAngle: 62 }],
         [{ veeAngle: 90 }, { veeAngle: 90, stroke: 98 }],
@@ -348,9 +349,9 @@ describe('crank table', () => {
   it('is deterministic and fast', () => {
     const d = base({ layout: 'w', cylinders: 16 });
     const start = performance.now();
-    const order = balancedOrder({ ...d, wAngle: 91 });
+    const order = balancedOrder({ ...d, wAngle: Degrees(91) });
     expect(performance.now() - start).toBeLessThan(400);
-    expect(balancedOrder({ ...d, wAngle: 91 })).toEqual(order);
+    expect(balancedOrder({ ...d, wAngle: Degrees(91) })).toEqual(order);
   });
 });
 

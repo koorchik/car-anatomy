@@ -20,10 +20,10 @@
 // propshaft, whose first point is the unit's middle, 14 cm behind the back wall of the reconstructed gearbox; every
 // shaft's size; one wheel with its 235/65 R17 tyre of 1.4 kg·m².
 
-import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { defineDriveline } from '../../drivetrain/define-record.ts';
 import { statedDriveline } from './link-stated.ts';
 
-export const AUDI_Q5_8R: Driveline = {
+export const AUDI_Q5_8R = defineDriveline({
   car: 'audi-q5-8r',
   power: { gearbox: 'audi-0b5' },
   driven: 'both',
@@ -64,4 +64,4 @@ export const AUDI_Q5_8R: Driveline = {
     },
   },
   ...statedDriveline('audi-q5-8r'),
-};
+});

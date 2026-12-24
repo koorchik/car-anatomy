@@ -39,7 +39,7 @@ import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim, type SimParams } from '../src/engine/sim.ts';
 import type { EngineTorqueMap } from '../src/engine/torque-map.ts';
 import { keysOf } from '../src/shared/keys.ts';
-import { Celsius } from '../src/shared/units.ts';
+import { Celsius, CrankRpm, Radians, RpmPerS, Seconds } from '../src/shared/units.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
 import { BikeLoad } from '../src/vehicle/bike-load.ts';
@@ -168,17 +168,17 @@ function vehicleActs({ sim, load }: LoadRig, car: VehicleLoad, launch: boolean):
     [0.3, () => { say({ action: 'dctAuto', on: false }); say({ action: 'gear', gear: '1' }); sim.pedal = 0.55; }],
     [1.4, () => say({ action: 'centreClutch', level: 0.6 })],
     // Ice under the left wheels, up a hill on a chassis that takes one: the limited slip, the EDL, the coupling and the traction control all work.
-    [1.8, () => say({ action: 'road', gradeRad: spec.chassis.kind === 'road' ? 0 : 0.02, surfaceMu: [0.1, 1, 0.1, 1] })],
-    [2.6, () => say({ action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] })],
+    [1.8, () => say({ action: 'road', gradeRad: Radians(spec.chassis.kind === 'road' ? 0 : 0.02), surfaceMu: [0.1, 1, 0.1, 1] })],
+    [2.6, () => say({ action: 'road', gradeRad: Radians(0), surfaceMu: [1, 1, 1, 1] })],
     [2.8, () => { say({ action: 'centreLock', locked: true }); say({ action: 'axleDog', engaged: true }); say({ action: 'driveMode', mode: last }); }],
     [3.0, () => { say({ action: 'revMatch', on: true }); say({ action: 'gear', gear: '2' }); sim.pedal = 1; }],
     [4.6, () => { say({ action: 'sideSplit', split: { share: 0.5, outer: 0.7, hold: true } }); say({ action: 'gear', gear: '3' }); }],
     [5.4, () => { say({ action: 'dctAuto', on: true }); say({ action: 'centreLock', locked: false }); }],
     [6.2, () => { sim.pedal = 0; say({ action: 'brake', value: 0.8 }); say({ action: 'wheelBrake', wheel: 2, value: 0.4 }); }],
     [6.9, () => { say({ action: 'gear', gear: '2' }); say({ action: 'brake', value: 0.2 }); }],
-    [7.5, () => { say({ action: 'autoClutch', on: false }); say({ action: 'clutch', pedal: 0.7 }); say({ action: 'brakesCold', on: true }); say({ action: 'esp', on: false }); say({ action: 'teeth', spur: true }); say({ action: 'dctAuto', on: false }); say({ action: 'brakeControl', edl: true, vectoring: false }); say({ action: 'road', gradeRad: spec.chassis.kind === 'road' ? 0 : 0.01, surfaceMu: [0.7, 0.8, 0.6, 0.9] }); }],
+    [7.5, () => { say({ action: 'autoClutch', on: false }); say({ action: 'clutch', pedal: 0.7 }); say({ action: 'brakesCold', on: true }); say({ action: 'esp', on: false }); say({ action: 'teeth', spur: true }); say({ action: 'dctAuto', on: false }); say({ action: 'brakeControl', edl: true, vectoring: false }); say({ action: 'road', gradeRad: Radians(spec.chassis.kind === 'road' ? 0 : 0.01), surfaceMu: [0.7, 0.8, 0.6, 0.9] }); }],
     [9.0, () => { say({ action: 'sideSplit', split: null }); say({ action: 'dctAuto', on: true }); say({ action: 'clutch', pedal: 0 }); say({ action: 'autoClutch', on: true }); say({ action: 'brake', value: 0 }); sim.pedal = 0.8; say({ action: 'wheelBrake', wheel: 2, value: 0 }); }],
-    [10.0, () => { sim.pedal = 0; say({ action: 'brake', value: 1 }); say({ action: 'amt', on: false }); say({ action: 'road', gradeRad: 0, surfaceMu: [1, 1, 1, 1] }); }],
+    [10.0, () => { sim.pedal = 0; say({ action: 'brake', value: 1 }); say({ action: 'amt', on: false }); say({ action: 'road', gradeRad: Radians(0), surfaceMu: [1, 1, 1, 1] }); }],
     [11.0, () => { say({ action: 'gear', gear: 'N' }); say({ action: 'range', range: 'high' }); }],
     [12.0, () => { say({ action: 'brake', value: 0 }); say({ action: 'gear', gear: 'R' }); sim.pedal = 0.3; }],
     [13.0, () => { say({ action: 'brakesCold', on: false }); say({ action: 'esp', on: true }); }],
@@ -200,13 +200,13 @@ function automaticActs({ sim, load }: LoadRig): Act[] {
   return [
     [0.3, () => { load.command({ kind: 'automatic', action: 'select', selector: 'D' }); sim.pedal = 0.5; }],
     [3.0, () => { sim.pedal = 1; load.command({ kind: 'automatic', action: 'cap', on: false }); }],
-    [5.0, () => load.command({ kind: 'automatic', action: 'road', gradeRad: 0.05, surfaceMu: [1, 1, 0.2, 0.2] })],
-    [6.0, () => { load.command({ kind: 'automatic', action: 'traction', on: false }); load.command({ kind: 'automatic', action: 'road', gradeRad: 0.05, surfaceMu: [1, 1, 1, 1] }); }],
+    [5.0, () => load.command({ kind: 'automatic', action: 'road', gradeRad: Radians(0.05), surfaceMu: [1, 1, 0.2, 0.2] })],
+    [6.0, () => { load.command({ kind: 'automatic', action: 'traction', on: false }); load.command({ kind: 'automatic', action: 'road', gradeRad: Radians(0.05), surfaceMu: [1, 1, 1, 1] }); }],
     [7.0, () => load.command({ kind: 'automatic', action: 'tap', direction: 1 })],
     [8.0, () => { sim.pedal = 0; load.command({ kind: 'automatic', action: 'brake', value: 0.6 }); }],
     [10.0, () => load.command({ kind: 'automatic', action: 'tap', direction: -1 })],
     [11.0, () => { load.command({ kind: 'automatic', action: 'brake', value: 1 }); load.command({ kind: 'automatic', action: 'select', selector: 'D' }); }],
-    [13.0, () => { load.command({ kind: 'automatic', action: 'brake', value: 0 }); load.command({ kind: 'automatic', action: 'road', gradeRad: 0.15, surfaceMu: [1, 1, 1, 1] }); }],
+    [13.0, () => { load.command({ kind: 'automatic', action: 'brake', value: 0 }); load.command({ kind: 'automatic', action: 'road', gradeRad: Radians(0.15), surfaceMu: [1, 1, 1, 1] }); }],
   ];
 }
 
@@ -214,7 +214,7 @@ function cvtActs({ sim, load }: LoadRig): Act[] {
   return [
     [0.3, () => { load.command({ kind: 'cvt', action: 'drive', on: true }); sim.pedal = 0.4; }],
     [3.0, () => { load.command({ kind: 'cvt', action: 'mode', mode: 'steps' }); sim.pedal = 0.9; }],
-    [6.0, () => { load.command({ kind: 'cvt', action: 'mode', mode: 'sport' }); load.command({ kind: 'cvt', action: 'road', gradeRad: 0.04, surfaceMu: [1, 0.3, 1, 1] }); }],
+    [6.0, () => { load.command({ kind: 'cvt', action: 'mode', mode: 'sport' }); load.command({ kind: 'cvt', action: 'road', gradeRad: Radians(0.04), surfaceMu: [1, 0.3, 1, 1] }); }],
     [8.0, () => { sim.pedal = 0; load.command({ kind: 'cvt', action: 'brake', value: 0.5 }); }],
     [8.4, () => load.command({ kind: 'cvt', action: 'drive', on: false })],
     [11.0, () => { load.command({ kind: 'cvt', action: 'drive', on: true }); load.command({ kind: 'cvt', action: 'mode', mode: 'eco' }); load.command({ kind: 'cvt', action: 'brake', value: 0 }); sim.pedal = 0.3; }],
@@ -225,8 +225,8 @@ function hybridActs({ load }: LoadRig): Act[] {
   return [
     [0.3, () => load.command({ kind: 'hybrid', action: 'pedal', value: 0.3 })],
     [3.0, () => load.command({ kind: 'hybrid', action: 'pedal', value: 1 })],
-    [6.0, () => load.command({ kind: 'hybrid', action: 'hold', rpm: 2500, share: 0.5 })],
-    [8.0, () => { load.command({ kind: 'hybrid', action: 'cap', on: false }); load.command({ kind: 'hybrid', action: 'brake', value: 0.1 }); load.command({ kind: 'hybrid', action: 'road', gradeRad: 0.05, surfaceMu: [1, 1, 1, 1] }); }],
+    [6.0, () => load.command({ kind: 'hybrid', action: 'hold', rpm: CrankRpm(2500), share: 0.5 })],
+    [8.0, () => { load.command({ kind: 'hybrid', action: 'cap', on: false }); load.command({ kind: 'hybrid', action: 'brake', value: 0.1 }); load.command({ kind: 'hybrid', action: 'road', gradeRad: Radians(0.05), surfaceMu: [1, 1, 1, 1] }); }],
     [9.0, () => { load.command({ kind: 'hybrid', action: 'hold', rpm: null }); load.command({ kind: 'hybrid', action: 'pedal', value: 0 }); load.command({ kind: 'hybrid', action: 'brake', value: 0.4 }); }],
     [13.0, () => { load.command({ kind: 'hybrid', action: 'brake', value: 0 }); load.command({ kind: 'hybrid', action: 'pedal', value: 0.2 }); }],
   ];
@@ -240,7 +240,7 @@ function bikeActs({ sim }: LoadRig, bike: BikeLoad): Act[] {
     [3.0, tap(1)],
     [5.0, tap(1)],
     [7.0, tap(1)],
-    [8.0, () => { sim.pedal = 0.7; bike.control.brake = 0.1; bike.gradeRad = 0.03; }],
+    [8.0, () => { sim.pedal = 0.7; bike.control.brake = 0.1; bike.gradeRad = Radians(0.03); }],
     [10.0, () => { sim.pedal = 0; bike.control.brake = 0.5; }],
     [11.0, tap(-1)],
     [12.0, tap(-1)],
@@ -248,15 +248,15 @@ function bikeActs({ sim }: LoadRig, bike: BikeLoad): Act[] {
 }
 
 const dynoActs = ({ sim, load }: LoadRig): Act[] => [
-  [0.5, () => load.command({ kind: 'dyno', action: 'hold', rpm: 3000, throttle: 0.8, keep: true })],
-  [4.0, () => load.command({ kind: 'dyno', action: 'sweep', fromRpm: 2000, toRpm: 5500, rate: 700, throttle: 1 })],
+  [0.5, () => load.command({ kind: 'dyno', action: 'hold', rpm: CrankRpm(3000), throttle: 0.8, keep: true })],
+  [4.0, () => load.command({ kind: 'dyno', action: 'sweep', fromRpm: CrankRpm(2000), toRpm: CrankRpm(5500), rate: RpmPerS(700), throttle: 1 })],
   [13.0, () => { load.command({ kind: 'dyno', action: 'free', pedal: 0.3 }); sim.pedal = 0.3; }],
 ];
 
 const lapTraceActs = ({ load }: LoadRig): Act[] => [
-  [0.5, () => load.command({ kind: 'lap-trace', action: 'follow', rpm: 3000, rate: 500, throttle: 0.6 })],
-  [2.0, () => load.command({ kind: 'lap-trace', action: 'follow', rpm: 5000, rate: 200, throttle: 1 })],
-  [4.0, () => load.command({ kind: 'lap-trace', action: 'follow', rpm: 3500, rate: -800, throttle: 0 })],
+  [0.5, () => load.command({ kind: 'lap-trace', action: 'follow', rpm: CrankRpm(3000), rate: RpmPerS(500), throttle: 0.6 })],
+  [2.0, () => load.command({ kind: 'lap-trace', action: 'follow', rpm: CrankRpm(5000), rate: RpmPerS(200), throttle: 1 })],
+  [4.0, () => load.command({ kind: 'lap-trace', action: 'follow', rpm: CrankRpm(3500), rate: RpmPerS(-800), throttle: 0 })],
   [8.0, () => load.command({ kind: 'lap-trace', action: 'off' })],
 ];
 
@@ -299,7 +299,7 @@ export class LoadProgram {
   run(seconds: number, each?: () => void): void {
     for (const end = this.steps + Math.round(seconds / this.dt); this.steps < end; this.steps++) {
       for (; this.next < this.acts.length && this.acts[this.next]![0] <= this.time; this.next++) this.acts[this.next]![1]();
-      this.rig.sim.step(this.dt);
+      this.rig.sim.step(Seconds(this.dt));
       each?.();
     }
   }

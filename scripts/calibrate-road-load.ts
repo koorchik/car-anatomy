@@ -220,7 +220,7 @@ export function calibrateRoadLoad(cars: readonly CarRecord[] = CAR_LIST): Calibr
       const rollingN = trim.rolling.aPerKg * m + trim.rolling.bPerKg * m * v;
       // A four-wheel-drive car (stage K16a) drives on its own record, AwdCar or Driveline.
       const awd = drives(car) ? null : fourWheelDrive(car.id);
-      const geared = drives(car) ? bestWheelForce(buildCarDrive(car.id), v) : awd ? awdBestWheelForce(awd, v) : null;
+      const geared = drives(car) ? bestWheelForce(buildCarDrive(car.id), MetresPerS(v)) : awd ? awdBestWheelForce(awd, MetresPerS(v)) : null;
       if ((drives(car) || awd) && !geared) throw new Error(`${car.id}: the gearbox model cannot reach ${car.published.vmaxKmh} km/h below the rev limit`);
       if (geared) {
         cdA = (geared.force - rollingN) / (0.5 * AIR_DENSITY * v * v);

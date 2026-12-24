@@ -21,6 +21,7 @@ import { carDriveOf } from '../src/drivetrain/car-model.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { TransaxleDesc } from '../src/drivetrain/layouts/transaxle.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { Seconds } from '../src/shared/units.ts';
 
 const DT = 1 / 3000;
 const CARS = ['civic-type-r-fk8', 'porsche-911-carrera-t-992'] as const;
@@ -33,7 +34,7 @@ function rig(carId: BodyCarId) {
   const command = (c: Record<string, unknown>) => load.command({ kind: 'vehicle', ...c } as Parameters<VehicleLoad['command']>[0]);
   const run = (seconds: number, each?: () => void) => {
     for (let t = 0; t < seconds; t += DT) {
-      sim.step(DT);
+      sim.step(Seconds(DT));
       each?.();
     }
   };

@@ -11,11 +11,11 @@
 // tube's wall, and a 17″ wheel with its tyre, hub and disc of 1.0 kg·m². The transfer clutch is taken as locked
 // (src/drivetrain/cvt-car.ts).
 
-import type { CvtCar } from '../../drivetrain/cvt-car.ts';
+import { defineCvtCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/cvt-cars.ts';
 
-export const SUBARU_FORESTER_SJ: CvtCar = {
+export const SUBARU_FORESTER_SJ = defineCvtCar({
   car: 'subaru-forester-sj',
   gearbox: 'cvt',
   finalDrive: { ratio: 3.7, teeth: null, kind: 'hypoid' },
@@ -30,4 +30,4 @@ export const SUBARU_FORESTER_SJ: CvtCar = {
   halfshaft: { diameterMm: 22, lengthM: 0.3776 },
   wheelInertia: 1.0,
   ...statedOf(STATED, 'subaru-forester-sj'),
-};
+});

@@ -6,18 +6,19 @@ import { catalogueDesign } from '../src/designer/catalogue.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { EngineSim, type SimParams } from '../src/engine/sim.ts';
 import { interpolate, liftShareFor, liveTiming, PHASER_RATE, restingState, ValveControl, type VariableValves } from '../src/engine/valve-control.ts';
+import { type CrankDegrees, CrankRpm, Seconds } from '../src/shared/units.ts';
 
 const params = (id: string): SimParams => synthConfig(buildEngine(engineById(id)!)).sim;
 
 /** Runs the crank simulation for a while, at a held speed or free. */
 const run = (sim: EngineSim, seconds: number, pedal: number, rpm: number | null = null): void => {
   sim.pedal = pedal;
-  sim.lockedRpm = rpm;
+  sim.lockedRpm = rpm as CrankRpm | null;
   if (rpm !== null) {
     sim.state = 'running';
-    sim.rpm = rpm;
+    sim.rpm = CrankRpm(rpm);
   }
-  for (let t = 0; t < seconds; t += 0.002) sim.step(0.002);
+  for (let t = 0; t < seconds; t += 0.002) sim.step(Seconds(0.002));
 };
 
 const started = (id: string): EngineSim => {
@@ -46,7 +47,7 @@ describe('the engine computer running the valve gear', () => {
     let engagedAt = 0;
     sim.pedal = 1;
     for (let t = 0; t < 6 && !engagedAt; t += 0.002) {
-      sim.step(0.002);
+      sim.step(Seconds(0.002));
       if (sim.valves.state.highCam) engagedAt = sim.rpm;
     }
     expect(engagedAt).toBeGreaterThanOrEqual(sw);
@@ -72,9 +73,9 @@ describe('the engine computer running the valve gear', () => {
     run(sim, 1.5, 1, 2500);
     expect(sim.valves.state.intakeShift).toBeCloseTo(interpolate(v.wotRpm, v.wotIntake, 2500), 0);
     const ctrl = new ValveControl();
-    const vvt: VariableValves = { ...v, wotIntake: v.wotRpm.map(() => -50) };
-    ctrl.configure(vvt, 800, 4);
-    ctrl.step(0.1, { rpm: 3000, load: 1, state: 'running', fuelCut: false });
+    const vvt: VariableValves = { ...v, wotIntake: v.wotRpm.map(() => -50) as CrankDegrees[] };
+    ctrl.configure(vvt, CrankRpm(800), 4);
+    ctrl.step(Seconds(0.1), { rpm: CrankRpm(3000), load: 1, state: 'running', fuelCut: false });
     expect(Math.abs(ctrl.state.intakeShift)).toBeLessThanOrEqual(PHASER_RATE * 0.1 + 1e-9);
     expect(Math.abs(ctrl.state.intakeShift)).toBeLessThanOrEqual(20);
   });
@@ -87,7 +88,7 @@ describe('the engine computer running the valve gear', () => {
     expect(sim.valves.state.off).toEqual([1, 7, 6, 4]);
     expect(sim.valves.state.active).toBe(0.5);
     sim.pedal = 0.8;
-    for (let t = 0; t < 0.05; t += 0.002) sim.step(0.002);
+    for (let t = 0; t < 0.05; t += 0.002) sim.step(Seconds(0.002));
     expect(sim.valves.state.off).toEqual([]);
     // Not at idle speed.
     run(sim, 3, 0.12, 700);

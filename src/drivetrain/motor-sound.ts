@@ -14,6 +14,7 @@
 //   have to be known: the caller gives the pairs, and a page gives the ones its 3D draws (electric-plan.ts), so that
 //   what is heard is what is seen.
 
+import type { Degrees, Hertz, Millimetres, NewtonMetres, RadPerS } from '../shared/units.ts';
 import type { MotorAxleDef } from './driveline-record.ts';
 import { pairGeometry, type GearShape } from './gear-geometry.ts';
 import { ERROR_UM, MESH_STIFFNESS, STIFFNESS_RIPPLE, whineFactor } from './gear-whine.ts';
@@ -34,17 +35,17 @@ export const MOTOR_MESHES = 2;
 /** A pair of the reduction, driving teeth first; PairPlan of the 3D is one. */
 export interface ReductionPair {
   teeth: readonly [number, number];
-  module: number;
+  module: Millimetres;
   /** Helix and normal pressure angle, degrees. */
-  helix: number;
-  pressureAngle: number;
-  faceMm: number;
+  helix: Degrees;
+  pressureAngle: Degrees;
+  faceMm: Millimetres;
 }
 
 /** A motor's sound as numbers, worked out once. */
 export interface MotorSoundSpec {
   polePairs: number;
-  maxNm: number;
+  maxNm: NewtonMetres;
   /** Level without torque, a share of the full one. */
   floor: number;
   /** By mesh: the driving shaft's turns and the teeth that pass in a turn of the rotor. */
@@ -57,24 +58,24 @@ export interface MotorSoundSpec {
 /** What a motor sounds like now; plain numbers, sent to the audio thread. */
 export interface MotorTones {
   /** Electrical frequency, Hz, and the level of the motor's tones. */
-  electricHz: number;
+  electricHz: Hertz;
   electricLevel: number;
   /** By mesh: tooth frequency and the turning of its driving shaft, Hz, and the level. */
-  meshHz: number[];
-  meshShaftHz: number[];
+  meshHz: Hertz[];
+  meshShaftHz: Hertz[];
   meshLevel: number[];
   /** 1 while the motor recovers energy, 0 while it drives. */
   coast: number;
 }
 
-export const newMotorTones = (): MotorTones => ({ electricHz: 0, electricLevel: 0, meshHz: [0, 0], meshShaftHz: [0, 0], meshLevel: [0, 0], coast: 0 });
+export const newMotorTones = (): MotorTones => ({ electricHz: 0 as Hertz, electricLevel: 0, meshHz: [0, 0] as Hertz[], meshShaftHz: [0, 0] as Hertz[], meshLevel: [0, 0], coast: 0 });
 
 const TAU = 2 * Math.PI;
 /** Below this torque the motor neither drives nor recovers and the flank stays, N·m. @source sound/numerics */
 const FLANK_NM = 2;
 
 const shape = (p: ReductionPair, big: 0 | 1): GearShape => ({
-  teeth: p.teeth[big], module: p.module, helix: big ? -p.helix : p.helix, pressureAngle: p.pressureAngle, shift: 0, faceWidth: p.faceMm,
+  teeth: p.teeth[big], module: p.module, helix: (big ? -p.helix : p.helix) as Degrees, pressureAngle: p.pressureAngle, shift: 0, faceWidth: p.faceMm,
 });
 
 /** Loaded error per newton of tangential force, µm/N, and the driving gear's pitch radius, m. @source sound/whine-law */
@@ -98,17 +99,17 @@ export function motorSoundSpec(motor: MotorAxleDef, first: ReductionPair, second
 }
 
 /** The motor's tones at a rotor speed, rad/s, and a torque, N·m, written into `out`. @source sound/motor-orders, sound/motor-level, sound/whine-law */
-export function motorTones(spec: MotorSoundSpec, omega: number, nm: number, out: MotorTones): MotorTones {
+export function motorTones(spec: MotorSoundSpec, omega: RadPerS, nm: NewtonMetres, out: MotorTones): MotorTones {
   const turns = Math.abs(omega) / TAU;
   const torque = Math.abs(nm);
   const hz = spec.polePairs * turns;
-  out.electricHz = hz;
+  out.electricHz = hz as Hertz;
   out.electricLevel = ((MOTOR_LEVEL * hz) / (hz + HALF_HZ)) * (spec.floor + (1 - spec.floor) * Math.min(1, torque / spec.maxNm));
   if (torque > FLANK_NM) out.coast = nm * omega < 0 ? 1 : 0;
   for (let j = 0; j < MOTOR_MESHES; j++) {
     const tooth = spec.orders[j]! * turns;
-    out.meshHz[j] = tooth;
-    out.meshShaftHz[j] = spec.shaft[j]! * turns;
+    out.meshHz[j] = tooth as Hertz;
+    out.meshShaftHz[j] = (spec.shaft[j]! * turns) as Hertz;
     out.meshLevel[j] = REDUCTION_TRIM * TAU * tooth * (ERROR_UM + torque * spec.umPerNm[j]!) * 1e-6;
   }
   return out;

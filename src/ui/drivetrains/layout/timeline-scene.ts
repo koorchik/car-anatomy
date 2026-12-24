@@ -23,11 +23,12 @@ import type { AwdDrive } from '../../../drivetrain/awd.ts';
 import { twoAxleDrive, type AxleName } from '../../../drivetrain/driveline.ts';
 import { t } from '../../../i18n/t.ts';
 import { COUPLING_CHART } from '../../../scene/palette.ts';
+import { KMH_PER_MPS, Metres } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { lagText, num } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
-import { FIGURES_EVERY, KMH, MAX_STEP_S, row } from './flow-scene.ts';
+import { FIGURES_EVERY, MAX_STEP_S, row } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { TimeChart } from './time-chart.ts';
 import { choicesOf, chosen, comparedWith, stepName, stepOff, stepResult, stepText, type TimelineChoice } from './timeline-words.ts';
@@ -242,7 +243,7 @@ export class TimelineScene implements LayoutScene {
 
   private car(setup: DrivelineSetup): TimelineCar {
     const { records } = this.host;
-    return { records, cgHeightM: cgHeightOf(records.car).m, levels: centreLevelsOf(records.car.id), setup };
+    return { records, cgHeightM: Metres(cgHeightOf(records.car).m), levels: centreLevelsOf(records.car.id), setup };
   }
 
   /** The step from its beginning. */
@@ -340,7 +341,7 @@ export class TimelineScene implements LayoutScene {
     this.drawn = key;
     const { script } = this;
     const four = host.setup.four!;
-    const kmh = (a: Float64Array): Float64Array => a.map((v) => KMH * v);
+    const kmh = (a: Float64Array): Float64Array => a.map((v) => KMH_PER_MPS * v);
     const common = { sampleS: own.sampleS, samples: own.samples, endName: t('{s} с', { s: num(script.endS, 1) }) };
     const what = script.brake ? t('гальмо') : t('лід');
     this.speeds.set({
@@ -397,7 +398,7 @@ export class TimelineScene implements LayoutScene {
     for (const button of box.querySelectorAll<HTMLElement>('button[data-v]')) button.setAttribute('aria-pressed', String(Number(button.dataset.v) === at));
     this.action.setLabel(this.playing ? t('Пауза') : t('Старт'), this.playing);
     this.action.setStatus(this.state());
-    host.put(`${P}-clock`, t('{s} с, {v} км/год', { s: num(run.t, 2), v: num(KMH * run.flow.rig.chassis.v, 1) }));
+    host.put(`${P}-clock`, t('{s} с, {v} км/год', { s: num(run.t, 2), v: num(KMH_PER_MPS * run.flow.rig.chassis.v, 1) }));
   }
 
   private writeFigures(): void {

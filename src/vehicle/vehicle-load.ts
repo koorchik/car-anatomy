@@ -24,7 +24,7 @@ import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/c
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
 import type { TractionControl } from '../brakes/traction.ts';
 import type { State } from '../shared/state.ts';
-import type { MetresPerS, NewtonMetres, Newtons, Seconds } from '../shared/units.ts';
+import type { Celsius, CrankRpm, Joules, MetresPerS2, NewtonMetres, RadPerS, Seconds, WheelNm } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
@@ -84,12 +84,12 @@ export interface VehicleReadings extends GearedReadings<'vehicle'> {
   shift: ShiftPhase;
   /** Clutch clamp share, slip, rad/s, and plate temperature, °C, at the end. */
   clutch: number;
-  clutchSlip: number;
-  clutchC: number;
+  clutchSlip: RadPerS;
+  clutchC: Celsius;
   /** Heat the clutch has taken since the car was put on the crank, J, at the end. */
-  clutchJ: number;
+  clutchJ: Joules;
   /** Mean drive torque on the driven hubs together, N·m. */
-  wheelNm: number;
+  wheelNm: WheelNm;
 }
 
 export type VehicleSnapshot = GearedSnapshot<'vehicle'>;
@@ -145,7 +145,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     this.launch = spec.launch ? new LaunchDriver(spec.launch) : null;
     this.clock = spec.launch ? new StraightClock() : null;
     this.drivenTyre = tyres[spec.launch?.driven[0] ?? 0]!;
-    this.brakingMu = road ? (i, fz) => road.brakingMu(i, fz) : (i, fz) => tyres[i]!.peakMu(fz as Newtons);
+    this.brakingMu = road ? (i, fz) => road.brakingMu(i, fz) : (i, fz) => tyres[i]!.peakMu(fz);
     this.control = new ManualControl(spec.control);
     this.whine = spec.whine ? new GearWhine(spec.whine) : null;
     this.amt = spec.control.amt ? new AmtControl(spec.control.amt) : null;
@@ -173,8 +173,8 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
   }
 
   /** How hard the car pulls sideways, m/s²; 0 on a chassis that only goes straight. */
-  get sideways(): number {
-    return this.chassis instanceof RoadChassis ? this.chassis.car.ay : 0;
+  get sideways(): MetresPerS2 {
+    return this.chassis instanceof RoadChassis ? this.chassis.car.ay as MetresPerS2 : 0 as MetresPerS2;
   }
 
   /** A driver in the load works the lever (the straight's run, the lap's driver): the box's own map waits. */
@@ -193,10 +193,10 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     const { mode } = this;
     this.dct?.setMode(mode);
     if (this.driveline?.coupling) this.driveline.coupling.mode = mode && mode.coupling;
-    this.control.idleRaiseRpm = mode?.idleRaiseRpm ?? 0;
+    this.control.idleRaiseRpm = mode?.idleRaiseRpm ?? 0 as CrankRpm;
     if (!this.launch) return;
     this.launch.how = mode?.launch ?? null;
-    this.launch.swapTime = mode?.shift.time ?? 1;
+    this.launch.swapTime = (mode?.shift.time ?? 1) as Seconds;
   }
 
   /** The throttle a travel of the driver's pedal asks for in this mode. */
@@ -209,7 +209,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     return this.spec.ripple === true;
   }
 
-  protected move(input: CrankInput, dt: number): void {
+  protected move(input: CrankInput, dt: Seconds): void {
     const veh = this.vehicle;
     const s = veh.solver;
     // What the last step's torque left for the car once it had turned the engine up.
@@ -231,7 +231,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
       if (this.traction) this.traction.locks = !this.driveline?.brakes?.edl;
       // The straight's run holds the tyres at their limit itself, and its figures are the car's without electronics.
       if (this.brakes.aids) this.brakes.aids.asleep = !!this.launch?.on;
-      this.brakes.step(this.control.brake, bus, dt as Seconds, input.engineNm as NewtonMetres, passedNm as NewtonMetres);
+      this.brakes.step(this.control.brake, bus, dt, input.engineNm, passedNm as NewtonMetres);
     }
     const floored = this.control.spec.brakeNm;
     for (let i = 0; i < WHEELS; i++) {
@@ -248,7 +248,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     }
     veh.step(dt);
     this.driveline?.afterStep(s, bus, dt);
-    this.brakes?.afterStep(bus, this.chassis.v as MetresPerS, dt as Seconds);
+    this.brakes?.afterStep(bus, this.chassis.v, dt);
     this.launch?.afterStep(this.control, bus, this.drivenTyre, this.brakingMu, this.chassis.v, this.chassis.ax, dt);
     this.lap?.afterStep(this.control, bus, this.drivenTyre, this.amt?.active);
     this.clock?.step(this.time, this.chassis.v, this.chassis.x, this.control.brake);
@@ -265,14 +265,14 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     }
     const rattle = this.rattle;
     if (rattle && rattle.impacts > 0) {
-      sound.rattle = (sound.rattle ?? 0) + rattle.impactSpeed;
-      rattle.impactSpeed = 0;
+      sound.rattle = ((sound.rattle ?? 0) + rattle.impactSpeed) as RadPerS;
+      rattle.impactSpeed = 0 as RadPerS;
       rattle.impacts = 0;
     }
     const s = this.vehicle.solver;
     if (s.lashHits > 0) {
-      sound.lashJ = (sound.lashJ ?? 0) + s.lashEnergy;
-      s.lashEnergy = 0;
+      sound.lashJ = ((sound.lashJ ?? 0) + s.lashEnergy) as Joules;
+      s.lashEnergy = 0 as Joules;
       s.lashHits = 0;
     }
     return sound;
@@ -331,9 +331,9 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
       selected: c.target < 0 ? 'N' : c.spec.gears[c.target]!.name,
       shift: c.phase,
       clutch: c.clamp,
-      clutchSlip: s.slip[clutch]!,
-      clutchC: s.temperature[clutch]!,
-      clutchJ: s.energy[clutch]!,
+      clutchSlip: s.slip[clutch]! as RadPerS,
+      clutchC: s.temperature[clutch]! as Celsius,
+      clutchJ: s.energy[clutch]! as Joules,
     };
   }
 

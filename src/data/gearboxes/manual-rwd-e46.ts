@@ -18,12 +18,12 @@
 // p. 4, marks a synchroniser on first to sixth and none on reverse, and no BMW document that says it was found. Face widths, hands, the sleeves' order and the gate
 // are estimates, and so is how the seven steps share the 80 ms (control/amt.ts).
 
-import type { GearboxRecord } from '../../drivetrain/catalogue.ts';
+import { defineGearbox } from '../../drivetrain/define-record.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
 
-export const GETRAG_420G_M3_E46: GearboxRecord = {
+export const GETRAG_420G_M3_E46 = defineGearbox({
   id: 'manual-rwd/bmw-m3-e46',
   name: GEARBOX_PAGE_NAMES['manual-rwd/bmw-m3-e46']!,
   car: 'bmw-m3-e46',
@@ -70,4 +70,4 @@ export const GETRAG_420G_M3_E46: GearboxRecord = {
     'Задній хід 14/39 через проміжну шестерню теж дає 3,746; з нахилом зубців 25° шестерню на 14 зубців не підрізає, тож задній хід узято косозубим. За карткою, яку австралійська автоспортивна федерація склала на це авто, синхронізатори мають перша–шоста, а задній хід — ні, тож у моделі його вмикають кулачки. Ширини вінців, напрям нахилу, порядок муфт і схема куліси — оцінка. ' +
     'Головна передача авто 3,62, як у тій самій картці й у запчастинах для заводського диференціала M3; ST041 друкує 3,64.',
   ...statedOf(STATED, 'manual-rwd/bmw-m3-e46'),
-};
+});

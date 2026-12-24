@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import type { DiffDevice } from '../../drivetrain/diff-rig.ts';
+import type { Degrees, Millimetres } from '../../shared/units.ts';
 import { merge, MM } from '../geometry.ts';
 import { acquireBevelGeometry, bevelSize, type BevelMeshSpec } from './bevel-mesh.ts';
 import { acquireGearGeometry, type MeshQuality } from './gear-mesh.ts';
@@ -149,8 +150,8 @@ export class DiffGears<Part extends string = string> {
   /** The helical device: two helical side gears and pairs of pinions in pockets of the case, parallel to the axle. */
   private buildHelical(): void {
     const { maker, quality, caseSpin, sides, gearSteel, keys } = this.o;
-    const hSide = maker.keep(acquireGearGeometry({ teeth: HELICAL_SIDE_TEETH, module: HELICAL_MODULE, helix: 25, pressureAngle: 20, shift: 0, faceWidth: HELICAL_FACE, boreRadius: 10 }, quality));
-    const hPin = maker.keep(acquireGearGeometry({ teeth: HELICAL_PINION_TEETH, module: HELICAL_MODULE, helix: -25, pressureAngle: 20, shift: 0, faceWidth: HELICAL_FACE * 1.7, boreRadius: 0 }, quality));
+    const hSide = maker.keep(acquireGearGeometry({ teeth: HELICAL_SIDE_TEETH, module: HELICAL_MODULE as Millimetres, helix: 25 as Degrees, pressureAngle: 20 as Degrees, shift: 0, faceWidth: HELICAL_FACE as Millimetres, boreRadius: 10 }, quality));
+    const hPin = maker.keep(acquireGearGeometry({ teeth: HELICAL_PINION_TEETH, module: HELICAL_MODULE as Millimetres, helix: -25 as Degrees, pressureAngle: 20 as Degrees, shift: 0, faceWidth: (HELICAL_FACE * 1.7) as Millimetres, boreRadius: 0 }, quality));
     const rSide = (HELICAL_SIDE_TEETH * HELICAL_MODULE) / 2 / Math.cos((25 * Math.PI) / 180);
     const rPin = (HELICAL_PINION_TEETH * HELICAL_MODULE) / 2 / Math.cos((25 * Math.PI) / 180);
     sides.forEach((spin, s) => {

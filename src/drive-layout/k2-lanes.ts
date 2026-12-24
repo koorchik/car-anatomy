@@ -18,6 +18,7 @@
 import type { AwdAxle } from '../drivetrain/awd-car.ts';
 import type { AxleName, DrivenAxle, Driveline, InterAxleLink } from '../drivetrain/driveline-record.ts';
 import type { GearboxSpec } from '../drivetrain/spec.ts';
+import { Metres, Millimetres } from '../shared/units.ts';
 import { tyreRadiiM, type CarRecord } from '../vehicle/car.ts';
 import type { LaunchLane } from './launch-bound.ts';
 
@@ -34,17 +35,17 @@ export interface LaneCar {
 type Shaft = AwdAxle['shaft'];
 
 /** Shafts of an axle that has none of its own [estimates, the WRX STI's sizes]: inside the case, and under the floor. @source drivetrains/missing-shafts */
-const CASE_SHAFT = { tubeOuterMm: 32, tubeWallMm: 6, couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: 0.35 } as const satisfies Shaft;
+const CASE_SHAFT = { tubeOuterMm: Millimetres(32), tubeWallMm: Millimetres(6), couplingNmPerRad: null, ujoints: 0, centreBearing: false, lengthM: Metres(0.35) } as const satisfies Shaft;
 /** @source drivetrains/missing-shafts */
-const FLOOR_SHAFT = { tubeOuterMm: 63.5, tubeWallMm: 1.6, couplingNmPerRad: null, ujoints: 2, centreBearing: true } as const;
+const FLOOR_SHAFT = { tubeOuterMm: Millimetres(63.5), tubeWallMm: Millimetres(1.6), couplingNmPerRad: null, ujoints: 2, centreBearing: true } as const;
 /**
  * The same behind a dual-clutch box, where they turn at wheel speed and carry the wheels' whole torque: tubes about i²
  * times stiffer (i = 3.6, a final drive), whose inertia grows as much, so they swing as the fast ones do.
  * @source drivetrains/missing-shafts
  */
-const WHEEL_SPEED_CASE_SHAFT = { ...CASE_SHAFT, tubeOuterMm: 60, tubeWallMm: 11 } as const satisfies Shaft;
+const WHEEL_SPEED_CASE_SHAFT = { ...CASE_SHAFT, tubeOuterMm: Millimetres(60), tubeWallMm: Millimetres(11) } as const satisfies Shaft;
 /** @source drivetrains/missing-shafts */
-const WHEEL_SPEED_FLOOR_SHAFT = { ...FLOOR_SHAFT, tubeOuterMm: 120, tubeWallMm: 3 } as const;
+const WHEEL_SPEED_FLOOR_SHAFT = { ...FLOOR_SHAFT, tubeOuterMm: Millimetres(120), tubeWallMm: Millimetres(3) } as const;
 /** Share of the wheelbase the shaft to the far axle spans: from a transaxle at one end, or from a gearbox amidships. @source drivetrains/missing-shafts */
 const FAR_SHARE = 0.7;
 /** @source drivetrains/missing-shafts */
@@ -58,7 +59,7 @@ export const finalDriveInCase = (box: LaneCar['box']): boolean => box.kind === '
 
 /** The shaft under the floor to an axle that had none: from a transaxle at the other end, or from a gearbox amidships. */
 export const floorShaft = ({ car, box }: LaneCar): NonNullable<Shaft> => ({
-  ...(box.kind === 'dct' && !box.finalDrive ? WHEEL_SPEED_FLOOR_SHAFT : FLOOR_SHAFT), lengthM: car.body.wheelbaseM * (finalDriveInCase(box) ? FAR_SHARE : NEAR_SHARE),
+  ...(box.kind === 'dct' && !box.finalDrive ? WHEEL_SPEED_FLOOR_SHAFT : FLOOR_SHAFT), lengthM: Metres(car.body.wheelbaseM * (finalDriveInCase(box) ? FAR_SHARE : NEAR_SHARE)),
 });
 
 const other = (axle: AxleName): AxleName => (axle === 'front' ? 'rear' : 'front');

@@ -17,6 +17,7 @@ import { num, surfaceName } from '../words.ts';
 import { ReplayDeck, row } from './deck.ts';
 import { runNote } from './words.ts';
 import type { BodyCarId } from '../../../data/ids.ts';
+import { Newtons } from '../../../shared/units.ts';
 
 /** A stop of three seconds takes ten in 'Readable'. */
 const READABLE = 0.3;
@@ -103,7 +104,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
     for (let w = 0; w < 4; w++) {
       f.fz[w] = (w < 2 ? at.front : at.rear) / 2;
       f.dx[w] = f.dy[w] = mu * f.fz[w]!;
-      f.kappaPeak[w] = slip.at(f.fz[w]!, roadShare(tyre, surface));
+      f.kappaPeak[w] = slip.at(Newtons(f.fz[w]!), roadShare(tyre, surface));
     }
     car.update({ advanceM: 0, pitch: 0 });
   }
@@ -137,7 +138,7 @@ export class StopDeck extends ReplayDeck<'stop'> {
       f.fy[w] = m.fy[w]!;
       f.dx[w] = f.dy[w] = m.use[w]! > 0.05 ? force / m.use[w]! : mu * m.fz[w]!;
       f.kappa[w] = m.slip[w]!;
-      f.kappaPeak[w] = slip.at(Math.max(1, m.fz[w]!), share);
+      f.kappaPeak[w] = slip.at(Math.max(1, m.fz[w]!) as Newtons, share);
       f.locked[w] = m.slip[w]! < LOCKED && m.u > 0.5 ? 1 : 0;
       f.brakeW[w] = Math.max(0, m.torqueNm[w]! * m.omega[w]!);
     }

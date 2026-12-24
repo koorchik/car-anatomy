@@ -11,6 +11,7 @@ import { ElectricFlow, type ElectricReadings } from '../../../drive-layout/elect
 import { slipState } from '../../../drive-layout/overlay-frame.ts';
 import type { WheelGround } from '../../../drivetrain/diff-rig.ts';
 import { t } from '../../../i18n/t.ts';
+import { KMH_PER_MPS, Metres, type Seconds } from '../../../shared/units.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { num, pct } from '../words.ts';
@@ -18,7 +19,7 @@ import { electricFiguresHtml, writeElectricFigures } from './electric-figures.ts
 import { drivingState } from './electric-flow-words.ts';
 import { chipMode, modeChips, modeNote, pressChips } from './electric-panel.ts';
 import { electricStrip, electricStripLabel, electricStripSvg } from './electric-strip.ts';
-import { FIGURES_EVERY, KMH, MAX_STEP_S, READABLE, row, slider, WHEEL_NAMES, WHEEL_SHORT, wheelSelect } from './flow-scene.ts';
+import { FIGURES_EVERY, MAX_STEP_S, READABLE, row, slider, WHEEL_NAMES, WHEEL_SHORT, wheelSelect } from './flow-scene.ts';
 import { MotorVoice } from './motor-voice.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
 import { kw } from './strip.ts';
@@ -125,7 +126,7 @@ export class ElectricFlowScene implements LayoutScene {
 
   enter(): void {
     const { electric, setup, stage } = this.host;
-    this.rig = new ElectricFlow(electric!, { cgHeightM: cgHeightOf(electric!.car).m });
+    this.rig = new ElectricFlow(electric!, { cgHeightM: Metres(cgHeightOf(electric!.car).m) });
     this.motors = new MotorVoice(electric!.driveline, stage.model.plan);
     this.rig.apply(setup);
     this.readings = this.rig.readings();
@@ -171,7 +172,7 @@ export class ElectricFlowScene implements LayoutScene {
   frame(dt: number): void {
     const { time } = this.host.ctx;
     const factor = time.mode === 'readable' ? READABLE : time.factor;
-    if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor));
+    if (dt > 0) this.rig.advance(Math.min(MAX_STEP_S, dt * factor) as Seconds);
     const { stage, voice } = this.host;
     this.motors.say(voice, this.rig.rig, factor);
     this.rig.frame(this.pose);
@@ -247,7 +248,7 @@ export class ElectricFlowScene implements LayoutScene {
       battery: sum(flow.batteryW), motors: sum(flow.motorLossW), gears: sum(flow.gearW), brakes: sum(flow.brakeW), stored: sum(flow.storedW) + flow.spinW, tyres: sum(flow.tyreW), push: sum(flow.pushW),
     };
     for (const [id] of POWERS) put(`${P}-p-${id}`, kw(watts[id]));
-    put(`${P}-speed`, t('{v} км/год', { v: num(KMH * r.v, 1) }));
+    put(`${P}-speed`, t('{v} км/год', { v: num(KMH_PER_MPS * r.v, 1) }));
     put(`${P}-used`, t('{n} Вт·год', { n: num(rig.usedJ * WH, 1) }));
     put(`${P}-returned`, t('{n} Вт·год', { n: num(rig.returnedJ * WH, 1) }));
     if (this.strip.width > 0) {

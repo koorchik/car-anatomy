@@ -10,6 +10,7 @@
 // axle there does not move the needle either. No DOM: the worklet steps it inside VehicleLoad.
 
 import type { State } from '../shared/state.ts';
+import type { Metres, MetresPerS, MetresPerS2, Radians, Seconds } from '../shared/units.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -28,8 +29,8 @@ export const LIFT = {
 
 export interface LiftSpec {
   /** Rolling radius of the front and the rear tyres, m: the speedometer's figure. */
-  radiusFront: number;
-  radiusRear: number;
+  radiusFront: Metres;
+  radiusRear: Metres;
   /** Wheel slots of the left and right driven wheels; with both axles driven, the rear ones. */
   driven: [number, number];
   /**
@@ -42,12 +43,12 @@ export interface LiftSpec {
 export class LiftChassis implements ChassisPort {
   readonly spec: LiftSpec;
   /** The speed the speedometer shows, m/s: the driven wheels' mean rim speed. The body itself stands still. */
-  v = 0;
+  v = 0 as MetresPerS;
   /** The distance those wheels would have covered on a road, m, and their acceleration on the last step, m/s². */
-  x = 0;
-  ax = 0;
+  x = 0 as Metres;
+  ax = 0 as MetresPerS2;
   /** No road under the wheels: kept for the commands a car takes on any chassis, and ignored. */
-  gradeRad = 0;
+  gradeRad = 0 as Radians;
   readonly surfaceMu = Float64Array.of(1, 1, 1, 1);
 
   constructor(spec: LiftSpec) {
@@ -71,14 +72,14 @@ export class LiftChassis implements ChassisPort {
     }
   }
 
-  postStep(bus: WheelBus, dt: number): void {
+  postStep(bus: WheelBus, dt: Seconds): void {
     const [l, r] = this.spec.driven;
     const pair = 0.5 * (bus.omega[l]! * this.radius(l) + bus.omega[r]! * this.radius(r));
     const share = this.spec.frontShare;
     const v = share === undefined ? pair : (1 - share) * pair + share * 0.5 * this.spec.radiusFront * (bus.omega[FL]! + bus.omega[FR]!);
-    this.ax = (v - this.v) / dt;
-    this.x += dt * v;
-    this.v = v;
+    this.ax = ((v - this.v) / dt) as MetresPerS2;
+    this.x = (this.x + dt * v) as Metres;
+    this.v = v as MetresPerS;
   }
 
   carry(state: State): void {

@@ -6,7 +6,7 @@ import { CATALOGUE, ENGINES, engineById, pageChoices } from '../src/data/engines
 import { catalogueDesign } from '../src/designer/catalogue.ts';
 import { decodeDesign, encodeDesign } from '../src/designer/codec.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type Design, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec, editDesign, randomDesign } from '../src/designer/presets.ts';
 import { SYSTEM_KEYS, fuelSystemsFor, systemsOfDesign } from '../src/designer/systems.ts';
@@ -21,10 +21,10 @@ const seeded = (seed: number): (() => number) => {
   };
 };
 
-const base = (over: Partial<Design> = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
+const base = (over: DesignPatch = {}): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], ...over });
 
 /** Anything a link could carry for the new fields, valid or not. */
-const junk = (random: () => number): Partial<Design> => {
+const junk = (random: () => number): DesignPatch => {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
   const any = [null, 'nonsense', 3, true, false, undefined, {}];
   return {
@@ -38,7 +38,7 @@ const junk = (random: () => number): Partial<Design> => {
     pistonJets: pick(any),
     glowPlugs: pick(any),
     oilFilter: pick(any),
-  } as unknown as Partial<Design>;
+  } as unknown as DesignPatch;
 };
 
 describe('systems fields in a design', () => {

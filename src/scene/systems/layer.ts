@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pistonPin, type Engine } from '../../engine/kinematics.ts';
-import { RAD_PER_DEG, SCENE_PER_MM } from '../../shared/units.ts';
+import { type CrankDegrees, RAD_PER_DEG, SCENE_PER_MM } from '../../shared/units.ts';
 import { glowTexture } from '../materials.ts';
 import { FLUID, SPARK } from '../palette.ts';
 import type { EngineAnchors } from './anchors.ts';
@@ -586,7 +586,7 @@ export class SystemLayer {
     for (let i = 0; i < this.sprayCylinder.length; i++) {
       const cyl = e.cylinders[this.sprayCylinder[i]!]!;
       const frame = this.frames[this.sprayCylinder[i]!]!;
-      const wrist = pistonPin(e, cyl, theta) * SCENE_PER_MM;
+      const wrist = pistonPin(e, cyl, theta as CrankDegrees) * SCENE_PER_MM;
       const from = this.scratchA.set(this.sprayFrom[i * 2]!, this.sprayFrom[i * 2 + 1]!, 0).applyMatrix4(frame.matrix);
       const to = this.scratchB.set(this.sprayTo[i * 2]!, wrist + this.sprayTo[i * 2 + 1]!, 0).applyMatrix4(frame.matrix);
       const dir = to.sub(from);

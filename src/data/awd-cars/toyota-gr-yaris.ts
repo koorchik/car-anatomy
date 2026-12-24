@@ -26,11 +26,11 @@
 // clutch, the short front shaft inside the transaxle, a two-piece 63.5 × 1.6 mm propshaft with a centre bearing,
 // 25 mm halfshafts, an 18″ wheel with its tyre, hub and disc 0.9 kg·m².
 
-import type { AwdCar } from '../../drivetrain/awd-car.ts';
+import { defineAwdCar } from '../../drivetrain/define-record.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/awd-cars.ts';
 
-export const TOYOTA_GR_YARIS: AwdCar = {
+export const TOYOTA_GR_YARIS = defineAwdCar({
   car: 'toyota-gr-yaris',
   gearbox: 'toyota-gr-yaris-6mt',
   transfer: null,
@@ -60,4 +60,4 @@ export const TOYOTA_GR_YARIS: AwdCar = {
     },
   },
   ...statedOf(STATED, 'toyota-gr-yaris'),
-};
+});

@@ -9,9 +9,7 @@
 // about it by the parallel-axis theorem. NHTSA measures the whole car, so this is how the body equations get theirs
 // (suspensions plan, the data types).
 
-import {
-  G, Kilograms, Metres, NewtonMetresPerRad, type KilogramSquareMetres, type Newtons, type NewtonSecondsPerMetre, type NewtonsPerMetre, type Radians,
-} from '../shared/units.ts';
+import { G, type Kilograms, type KilogramSquareMetres, Metres, NewtonMetresPerRad, type Newtons, type NewtonSecondsPerMetre, type NewtonsPerMetre, type Radians } from '../shared/units.ts';
 import type { AnyAxleLinkage, AxleSpec, ChassisAxleSpec, ChassisSpec, SprungBody, SwayBarSpec } from './spec.ts';
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
 import { bumpStopForce, coilCompression, gasSpringFor, swayBarTorsionRate, type DamperCoeffs, type GasSpring } from './forces.ts';
@@ -187,7 +185,7 @@ export function buildChassis(spec: ChassisSpec, options: BuildChassisOptions = {
         damper: damperOf(as),
         bumpStop: { contactM: stops[i]!.contactM as Metres, lengthM: bump.lengthM, rate: bump.rate },
         topOutM: stops[i]!.topOutM as Metres,
-        tyre: { kt: kt as NewtonsPerMetre, ct: tyreData.ctNsm as NewtonSecondsPerMetre, freeRadiusM: freeRadiusM as Metres },
+        tyre: { kt, ct: tyreData.ctNsm, freeRadiusM },
       });
       restSupport.push(sprungN);
     }

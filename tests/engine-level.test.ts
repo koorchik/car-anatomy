@@ -8,19 +8,20 @@ import { EngineSynth, synthConfig } from '../src/audio/synth.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { engineById } from '../src/data/engines.ts';
-import type { Design } from '../src/designer/design.ts';
+import type { DesignPatch } from '../src/designer/design.ts';
 import { hasLevel, levelSteps, levelWhenIdle } from '../src/designer/engine-level.ts';
 import { measureTrim } from '../src/designer/loudness.ts';
 import { ODD_PRESETS, designFromSpec } from '../src/designer/presets.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { buildEngine, type Engine } from '../src/engine/kinematics.ts';
+import { Hertz, Millimetres } from '../src/shared/units.ts';
 
 const RATE = 24000;
 
 /** Loudness of the engine as the page plays it, held at a share of its revs, dB. */
 function heldDb(engine: Engine, share: number, pedal: number): number {
-  const synth = new EngineSynth(synthConfig(engine), RATE);
+  const synth = new EngineSynth(synthConfig(engine), Hertz(RATE));
   const rpm = share * engine.spec.redlineRpm;
   Object.assign(synth.sim, { state: 'running', rpm, load: pedal, pedal, lockedRpm: rpm });
   const left = new Float32Array(256);
@@ -72,7 +73,7 @@ describe('an engine from the designer on another section\'s page', () => {
   });
 
   it('on a page that plays it already it is measured in idle time, once: the same sound again has its level at once', () => {
-    const design = { ...ODD_PRESETS.find((p) => p.id === 'big-single')!.design(), factory: null, bore: 101.5 };
+    const design = { ...ODD_PRESETS.find((p) => p.id === 'big-single')!.design(), factory: null, bore: Millimetres(101.5) };
     const engine = buildEngine(designToSpec(design, evaluate(design)));
     const trims: number[] = [];
     const queue: Array<() => boolean> = [];
@@ -146,7 +147,7 @@ describe('the designer\'s page', () => {
     return { p, played, distress };
   }
   /** What the panel does when the visitor moves a control. */
-  const edit = (p: object, patch: Partial<Design>): void => (p as { apply(patch: Partial<Design>): void }).apply(patch);
+  const edit = (p: object, patch: DesignPatch): void => (p as { apply(patch: DesignPatch): void }).apply(patch);
 
   it('keeps the volume through an edit, and moves it only to the measured one', async () => {
     const { p, played } = await page();

@@ -38,6 +38,7 @@ import { labelText, pairRow, pairWalk, shortName, stageLine, wayLine } from './w
 import './pair.css';
 import type { BodyCarId } from '../../../data/ids.ts';
 import { oneOf } from '../../../shared/parse.ts';
+import type { Seconds } from '../../../shared/units.ts';
 
 /** From ahead and above: both noses side by side, the engines' reach and the shafts in one look. */
 const HOME: readonly [number, number, number] = [0.07, 0.8, -1];
@@ -338,7 +339,7 @@ export class PairPage {
   private advance(seconds: number): void {
     for (const side of PAIR_SIDES) {
       const car = this.cars[side];
-      car.advance(seconds);
+      car.advance(seconds as Seconds);
       if (!car.isGoing || this.held[side]) continue;
       const { v } = car.readings(this.read[side]);
       const stuck = this.stuck(side);

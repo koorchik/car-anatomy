@@ -23,7 +23,7 @@
 // An upshift with the floor pedal stays where the car pulls best, in every mode.
 
 import { NEUTRAL_MODE, type DriveModeDef } from '../drivetrain/control/drive-mode.ts';
-import { G } from '../shared/units.ts';
+import { CrankRpm, G, MetresPerS2, NewtonMetres, Seconds } from '../shared/units.ts';
 import { carById } from './cars.ts';
 import { drivelineById } from './drivelines.ts';
 import { allSources, statedOf, type Source } from '../shared/stated.ts';
@@ -45,17 +45,17 @@ export interface DriveModeSet {
 }
 
 /** @source gearboxes/drive-modes */
-const SPORT = { pedalPower: 0.75, shift: { later: 0.3, hysteresis: 0.13, topGear: null, cornerMs2: 0.3 * G, time: 0.9 }, coupling: { preloadNm: 0, gain: 1.25, wake: 0.6 } };
+const SPORT: Pick<DriveModeDef, 'pedalPower' | 'shift' | 'coupling'> = { pedalPower: 0.75, shift: { later: 0.3, hysteresis: 0.13, topGear: null, cornerMs2: MetresPerS2(0.3 * G), time: Seconds(0.9) }, coupling: { preloadNm: NewtonMetres(0), gain: 1.25, wake: 0.6 } };
 /** @source gearboxes/drive-modes */
-const SPORT_PLUS = { pedalPower: 0.6, shift: { later: 0.6, hysteresis: 0.1, topGear: null, cornerMs2: 0.2 * G, time: 0.8 }, coupling: { preloadNm: 60, gain: 1.5, wake: 0.4 } };
+const SPORT_PLUS: Pick<DriveModeDef, 'pedalPower' | 'shift' | 'coupling'> = { pedalPower: 0.6, shift: { later: 0.6, hysteresis: 0.1, topGear: null, cornerMs2: MetresPerS2(0.2 * G), time: Seconds(0.8) }, coupling: { preloadNm: NewtonMetres(60), gain: 1.5, wake: 0.4 } };
 /** @source gearboxes/drive-modes */
 const IDLE_RPM = 150;
 
 /** @source gearboxes/drive-modes */
 const PORSCHE: readonly DriveMode[] = [
   { ...NEUTRAL_MODE, id: 'normal', name: 'Normal', launch: 'pedal' },
-  { id: 'sport', name: 'Sport', ...SPORT, idleRaiseRpm: IDLE_RPM, launch: 'pedal' },
-  { id: 'sport-plus', name: 'Sport Plus', ...SPORT_PLUS, idleRaiseRpm: IDLE_RPM, launch: 'control' },
+  { id: 'sport', name: 'Sport', ...SPORT, idleRaiseRpm: CrankRpm(IDLE_RPM), launch: 'pedal' },
+  { id: 'sport-plus', name: 'Sport Plus', ...SPORT_PLUS, idleRaiseRpm: CrankRpm(IDLE_RPM), launch: 'control' },
 ];
 
 /** @source gearboxes/drive-modes */

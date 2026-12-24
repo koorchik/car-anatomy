@@ -14,6 +14,7 @@ import { EDL_THRESHOLD } from '../drivetrain/control/brakes.ts';
 import { biasRatio, type WheelGround } from '../drivetrain/diff-rig.ts';
 import { HELICAL_TBR_ESTIMATE } from '../drivetrain/final-drive.ts';
 import type { DifferentialDef } from '../drivetrain/spec.ts';
+import { type Metres, NewtonMetres, type RadPerS } from '../shared/units.ts';
 import { shoeOf, type Shoe } from '../tyres/shoes.ts';
 import { editFour, fourIsStock, type FourWheelSetup } from './edit-awd.ts';
 import { editElectric, electricIsStock, type ElectricSetup } from './edit-electric.ts';
@@ -31,10 +32,10 @@ export interface DrivelineSetup {
   readonly lockDrive: number;
   readonly lockCoast: number;
   /** Torque the device holds before any load, N·m. */
-  readonly preloadNm: number;
+  readonly preloadNm: NewtonMetres;
   /** The helical device's torque bias ratio. */
   readonly tbr: number;
-  readonly cgHeightM: number;
+  readonly cgHeightM: Metres;
   readonly frontShare: number;
   readonly grounds: FourGrounds;
   /** The tyres on every wheel, for the scenes that offer the choice; absent: shod for the weather, as all the others are. */
@@ -45,7 +46,7 @@ export interface DrivelineSetup {
   readonly input: number;
   /** The brakes' traction control (EDL) and how far a wheel runs ahead of its axle's mean before it acts, rad/s: only the ice scene has it. */
   readonly edl: boolean;
-  readonly edlThreshold: number;
+  readonly edlThreshold: RadPerS;
   /** What stands between the axles and in each of them, on a car with both driven; absent on the others. */
   readonly four?: FourWheelSetup;
   /** The motors and the program that shares the torque between them, on a car that has them; absent on the others. */
@@ -88,7 +89,7 @@ const INPUT = 0.5;
 /** A car as made: its own device and masses on a level dry road. */
 export interface StockDriveline {
   readonly def: DifferentialDef;
-  readonly cgHeightM: number;
+  readonly cgHeightM: Metres;
   readonly frontShare: number;
 }
 
@@ -98,7 +99,7 @@ export function stockSetup({ def, cgHeightM, frontShare }: StockDriveline): Driv
     device: def.kind === 'plate' || def.kind === 'locked' || def.kind === 'open' ? def.kind : geared ? 'helical' : 'open',
     lockDrive: def.kind === 'plate' ? (def.lockDrive ?? 0) : PLATE.lockDrive,
     lockCoast: def.kind === 'plate' ? (def.lockCoast ?? 0) : PLATE.lockCoast,
-    preloadNm: def.kind === 'plate' || geared ? (def.preloadNm ?? 0) : 0,
+    preloadNm: def.kind === 'plate' || geared ? (def.preloadNm ?? NewtonMetres(0)) : NewtonMetres(0),
     tbr: geared ? (def.tbr ?? HELICAL_TBR_ESTIMATE) : HELICAL_TBR_ESTIMATE,
     cgHeightM,
     frontShare,
@@ -117,15 +118,17 @@ export function stockSetup({ def, cgHeightM, frontShare }: StockDriveline): Driv
 export function editDriveline(setup: DrivelineSetup, change: DrivelineChange, stock: DrivelineSetup): DrivelineSetup {
   const { four, electric, ...rest } = change;
   const next = { ...setup, ...rest };
+  // The same record with its figures as plain numbers, for the loops over them.
+  const figures: Record<(typeof NUMBERS)[number], number> = next;
   if (setup.four && four) next.four = editFour(setup.four, four, stock.four!);
   if (setup.electric && electric) next.electric = editElectric(setup.electric, electric);
   if (!AXLE_DEVICES.includes(next.device)) next.device = setup.device;
   if (shoeOf(next.tyre) === 'weather') delete (next as { tyre?: Shoe }).tyre;
   if (typeof next.edl !== 'boolean') next.edl = setup.edl;
-  if (next.device !== setup.device) for (const key of new Set(Object.values(DEVICE_NUMBERS).flat())) if (change[key] === undefined) next[key] = stock[key];
+  if (next.device !== setup.device) for (const key of new Set(Object.values(DEVICE_NUMBERS).flat())) if (change[key] === undefined) figures[key] = stock[key];
   for (const key of NUMBERS) {
     const { min, max } = SETUP_RANGES[key];
-    next[key] = Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : setup[key];
+    figures[key] = Number.isFinite(next[key]) ? Math.min(max, Math.max(min, next[key])) : setup[key];
   }
   next.grounds = next.grounds.map((g, k) => (WHEEL_GROUNDS.includes(g) ? g : setup.grounds[k]!)) as unknown as FourGrounds;
   return next;

@@ -13,6 +13,7 @@ import { electricBodyOf, electricDriveOf } from '../../drivetrain/electric.ts';
 import { awdRunMasses } from '../../drivetrain/launch-spec.ts';
 import { launchOmega, RUN, runMasses } from '../../drivetrain/runs.ts';
 import { shiftBreaks } from '../../drivetrain/shift-break.ts';
+import { Kilograms, Metres, type MetresPerS, Newtons, RadPerS, Seconds } from '../../shared/units.ts';
 import { FL } from '../../vehicle/wheel-bus.ts';
 import { drivingMassKg } from '../../vehicle/car.ts';
 import { factoryDesign, resolveDriveline } from './constraints.ts';
@@ -27,7 +28,7 @@ const LAYOUT_KEYS = ['donor', 'driven', 'cls', 'primary', 'dogEngaged', 'centreD
 const KEPT = 64;
 
 /** An engine's power with the mass that turns with it in each gear, over the car's own, kg. */
-type Layout = Omit<GearedPower, 'masses'> & { spinning: { locked: number[]; down: number[]; body: number }; frontLoss: number; rearLoss: number };
+type Layout = Omit<GearedPower, 'masses'> & { spinning: { locked: Kilograms[]; down: Kilograms[]; body: Kilograms }; frontLoss: number; rearLoss: number };
 const layouts = new Map<string, Layout>();
 
 function layoutOf(d: DrivelineDesign, donor: GearedDonor): Layout {
@@ -39,7 +40,7 @@ function layoutOf(d: DrivelineDesign, donor: GearedDonor): Layout {
   const awd = 'awd' in drive ? drive : null;
   const one = 'awd' in drive ? null : drive;
   const masses = awd ? awdRunMasses(awd) : runMasses(one!);
-  const over = (list: readonly number[]): number[] => list.map((kg) => kg - drivingMassKg(donor.car));
+  const over = (list: readonly number[]): Kilograms[] => list.map((kg) => Kilograms(kg - drivingMassKg(donor.car)));
   const first = drive.gears[0]!;
   const layout: Layout = {
     kind: 'engine',
@@ -51,11 +52,11 @@ function layoutOf(d: DrivelineDesign, donor: GearedDonor): Layout {
     outsideEfficiency: 1,
     frontLoss: awd ? awd.front.efficiency : one!.axle.efficiency,
     rearLoss: awd ? awd.rear.efficiency : one!.axle.efficiency,
-    radiusM: awd ? primaryRadius(awd) : drive.radius[one!.driven[0]]!,
+    radiusM: Metres(awd ? primaryRadius(awd) : drive.radius[one!.driven[0]]!),
     byFront: awd ? primaryAxle(awd.centre) === 'front' : one!.driven[0] === FL,
     powerShift: isDualClutch(drive.box),
-    breaks: shiftBreaks(drive, (drive.map.limitRpm - RUN.shiftMarginRpm) * (Math.PI / 30), RUN.shiftS, RUN.sleeveN),
-    spinning: { locked: over(masses.locked), down: over(masses.down), body: masses.body - drivingMassKg(donor.car) },
+    breaks: shiftBreaks(drive, RadPerS((drive.map.limitRpm - RUN.shiftMarginRpm) * (Math.PI / 30)), Seconds(RUN.shiftS), Newtons(RUN.sleeveN)),
+    spinning: { locked: over(masses.locked), down: over(masses.down), body: Kilograms(masses.body - drivingMassKg(donor.car)) },
   };
   if (layouts.size >= KEPT) layouts.delete(layouts.keys().next().value!);
   layouts.set(key, layout);
@@ -63,21 +64,21 @@ function layoutOf(d: DrivelineDesign, donor: GearedDonor): Layout {
 }
 
 /** The engine's power in the design's car of `massKg`; `frontShare` weighs the two final drives' losses, as the runs do. */
-export function gearedPower(d: DrivelineDesign, donor: GearedDonor, massKg: number, frontShare: number): GearedPower {
+export function gearedPower(d: DrivelineDesign, donor: GearedDonor, massKg: Kilograms, frontShare: number): GearedPower {
   const { spinning, frontLoss, rearLoss, ...layout } = layoutOf(d, donor);
   return {
     ...layout,
     outsideEfficiency: frontShare * frontLoss + (1 - frontShare) * rearLoss,
-    masses: { locked: spinning.locked.map((kg) => massKg + kg), down: spinning.down.map((kg) => massKg + kg), body: massKg + spinning.body },
+    masses: { locked: spinning.locked.map((kg) => Kilograms(massKg + kg)), down: spinning.down.map((kg) => Kilograms(massKg + kg)), body: Kilograms(massKg + spinning.body) },
   };
 }
 
 /** The motors' power in the design's car of `massKg`. */
-export function motorPower(d: DrivelineDesign, donor: ElectricDonor, massKg: number): MotorPower {
+export function motorPower(d: DrivelineDesign, donor: ElectricDonor, massKg: Kilograms): MotorPower {
   const drive = electricDriveOf(electricBodyOf(donor.car), designToDriveline(d));
   const { front, rear } = drive.control;
-  const force = (axle: MotorAxleSpec | null, efficiency: number) => (v: number): number =>
-    axle ? (motorLimitNm(axle.limits, (v * axle.ratio) / axle.radius, 1) * axle.ratio * efficiency) / axle.radius : 0;
+  const force = (axle: MotorAxleSpec | null, efficiency: number) => (v: MetresPerS): Newtons =>
+    Newtons(axle ? (motorLimitNm(axle.limits, RadPerS((v * axle.ratio) / axle.radius), 1) * axle.ratio * efficiency) / axle.radius : 0);
   // The wheels of an axle without a motor spin up with the car on its tyres' account.
   const turned = (axle: MotorAxleSpec | null): number => (axle ? axle.inertia / axle.radius ** 2 : 0);
   const idle = ([front, rear] as const).reduce((kg, axle, i) => kg + (axle ? 0 : (2 * drive.wheelInertia[2 * i]!) / drive.radius[2 * i]! ** 2), 0);
@@ -85,11 +86,11 @@ export function motorPower(d: DrivelineDesign, donor: ElectricDonor, massKg: num
     kind: 'motors',
     frontN: force(front, drive.front?.efficiency ?? 1),
     rearN: force(rear, drive.rear?.efficiency ?? 1),
-    spinning: { front: turned(front), rear: turned(rear), body: massKg + idle },
+    spinning: { front: Kilograms(turned(front)), rear: Kilograms(turned(rear)), body: Kilograms(massKg + idle) },
   };
 }
 
-export const powerOf = (d: DrivelineDesign, massKg: number, frontShare: number): GearedPower | MotorPower => {
+export const powerOf = (d: DrivelineDesign, massKg: Kilograms, frontShare: number): GearedPower | MotorPower => {
   const donor = donorOf(d.donor);
   return donor.kind === 'motors' ? motorPower(d, donor, massKg) : gearedPower(d, donor, massKg, frontShare);
 };

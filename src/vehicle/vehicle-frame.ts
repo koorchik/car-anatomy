@@ -7,6 +7,7 @@ import type { LiveBrakesFrame } from '../brakes/live.ts';
 import type { DrivelineFrame } from '../drivetrain/control/driveline.ts';
 import type { CarHeatFrame } from '../tyres/car-heat.ts';
 import type { ShiftPhase } from '../drivetrain/control/manual.ts';
+import type { Celsius, CrankRpm, Hertz, Joules, Metres, MetresPerS, MetresPerS2, RadPerS, Rpm, Seconds, WheelNm } from '../shared/units.ts';
 import type { LapDriverPhase } from './lap-driver.ts';
 import type { LaunchPhase } from './launch-driver.ts';
 import { RoadChassis, newBodyPose, type BodyPose } from './road-chassis.ts';
@@ -16,11 +17,11 @@ import type { VehicleLoad } from './vehicle-load.ts';
 export interface VehicleFrame {
   kind: 'vehicle';
   /** Road speed, m/s, distance, m, and the body's acceleration along the road, m/s². */
-  speed: number;
-  distance: number;
-  accel: number;
+  speed: MetresPerS;
+  distance: Metres;
+  accel: MetresPerS2;
   /** Seconds the car has been on the crank, by the simulation's clock (VehicleLoad.time). */
-  time: number;
+  time: Seconds;
   /** The gear that holds ('N' while none does), the one the lever asks for, and the one whose sleeve is pushed in. */
   gear: string;
   selected: string;
@@ -28,19 +29,19 @@ export interface VehicleFrame {
   shift: ShiftPhase;
   /** Clutch clamp share 0…1 and its slip, rad/s; brake pedal 0…1. */
   clutch: number;
-  clutchSlip: number;
+  clutchSlip: RadPerS;
   brake: number;
   /** Clutch plate temperature, °C, and the heat it has taken since the car was put on the crank, J (stage K3b). */
-  clutchC: number;
-  clutchJ: number;
+  clutchC: Celsius;
+  clutchJ: Joules;
   /** Drive torque on the driven hubs together, N·m, and the throttle the rev matching asks for, 0 none. */
-  driveNm: number;
+  driveNm: WheelNm;
   blip: number;
   /**
    * The synchroniser the lever pushes toward (stage K4): its crunch pitch, Hz, 0 while it does not crunch, and the
    * crunches since the car was put on the crank.
    */
-  crunchHz: number;
+  crunchHz: Hertz;
   crunches: number;
   /** Every wheel, FL, FR, RL, RR: angle, rad, unwrapped, spin, rad/s, and effective rolling radius, m. */
   wheelAngle: Float64Array;
@@ -71,11 +72,11 @@ export interface VehicleFrame {
    * The drive mode (VehicleLoadSpec.modes) by its id, and the engine speeds at which the gearbox leaves its gear at this
    * pedal, rpm: up, and down to the gear below; NaN for a gear it does not leave that way, and while the driver has the lever.
    */
-  mode?: { id: string; upRpm: number; downRpm: number };
+  mode?: { id: string; upRpm: CrankRpm; downRpm: CrankRpm };
   /** The straight's run (launch-driver.ts), on a car that has one: its phase, 'off' while the visitor drives. */
   launch?: LaunchPhase;
   /** The straight's stopwatch (straight-clock.ts): 0–100 km/h, s, and 100–0 km/h, s and m; NaN until done. */
-  straight?: { to100: number; stopS: number; stopM: number };
+  straight?: { to100: Seconds; stopS: Seconds; stopM: Metres };
   /** The lap's driver (lap-driver.ts, stage C6b), on a car on the test circuit. */
   lap?: LapFrame;
 }
@@ -83,15 +84,15 @@ export interface VehicleFrame {
 /** The lap as the dash shows it. Times in s, NaN until known; distances in m. */
 export interface LapFrame {
   /** Distance along the lap, and off the line (positive to the right). */
-  s: number;
-  offset: number;
+  s: Metres;
+  offset: Metres;
   laps: number;
   /** The lap under way so far, the last and the best. */
-  lapTime: number;
-  last: number;
-  best: number;
+  lapTime: Seconds;
+  last: Seconds;
+  best: Seconds;
   /** The farthest off the line on the last lap. */
-  wideLast: number;
+  wideLast: Metres;
   pace: number;
   /** The driver works the lever (false: the visitor took it), and what the driver is doing. */
   ownGears: boolean;
@@ -101,16 +102,16 @@ export interface LapFrame {
   /** The mean share of their friction the driver counts on the tyres for (heat, src/tyres/car-heat.ts); 1 on tyres that do not warm. */
   tyres: number;
   /** The driver's plan's lap time and the canonical lap's over the pace. */
-  plan: number;
-  predicted: number;
+  plan: Seconds;
+  predicted: Seconds;
   /**
    * The last lap against L2 (lap-split.ts, stage C6c), s, NaN unless it was a flying lap: L2's lap time, and the
    * difference put down to the shifts, the driver off the limit, and the chassis and tyre dynamics.
    */
-  l2: number;
-  splitShift: number;
-  splitOffLimit: number;
-  splitChassis: number;
+  l2: Seconds;
+  splitShift: Seconds;
+  splitOffLimit: Seconds;
+  splitChassis: Seconds;
 }
 
 /** What an automatic adds to the frame: the dash's selector and shift, the 3D's turbine and closed elements. */
@@ -123,7 +124,7 @@ export interface AutoFrame {
   from: string;
   target: string;
   kickdown: boolean;
-  turbineRpm: number;
+  turbineRpm: Rpm;
   /** The engine's torque is held back (a shift's cut, the traction control, the limiter). */
   cut: boolean;
   /** Clamp share of each clutch and brake, in AutomaticSpec.elements order. */
@@ -146,10 +147,10 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   f.shift = control.phase;
   f.clutch = control.clamp;
   const clutch = control.activeClutch;
-  f.clutchSlip = s.slip[clutch]!;
+  f.clutchSlip = s.slip[clutch]! as RadPerS;
   f.brake = control.brake;
-  f.clutchC = s.temperature[clutch]!;
-  f.clutchJ = s.energy[clutch]!;
+  f.clutchC = s.temperature[clutch]! as Celsius;
+  f.clutchJ = s.energy[clutch]! as Joules;
   f.blip = load.dct ? Math.max(control.blip, load.dct.blip) : control.blip;
   f.crunchHz = control.synchro.sound.crunchHz;
   f.crunches = control.synchro.crunches;
@@ -167,9 +168,9 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   }
   const { mode } = load;
   if (mode) {
-    const m = (f.mode ??= { id: mode.id, upRpm: Number.NaN, downRpm: Number.NaN });
+    const m = (f.mode ??= { id: mode.id, upRpm: Number.NaN as CrankRpm, downRpm: Number.NaN as CrankRpm });
     m.id = mode.id;
-    m.upRpm = m.downRpm = Number.NaN;
+    m.upRpm = m.downRpm = Number.NaN as CrankRpm;
     if (!load.leverHeld) dct?.shiftRpm(control, load.pedalNow, load.sideways, m);
   }
   if (load.driveline) f.driveline = load.driveline.frame(s, f.driveline);
@@ -178,21 +179,21 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
   if (heat) f.tyres = heat.frame(f.tyres);
   const clock = load.clock;
   if (clock) {
-    const st = (f.straight ??= { to100: Number.NaN, stopS: Number.NaN, stopM: Number.NaN });
-    st.to100 = clock.to100;
-    st.stopS = clock.stopS;
-    st.stopM = clock.stopM;
+    const st = (f.straight ??= { to100: Number.NaN as Seconds, stopS: Number.NaN as Seconds, stopM: Number.NaN as Metres });
+    st.to100 = clock.to100 as Seconds;
+    st.stopS = clock.stopS as Seconds;
+    st.stopM = clock.stopM as Metres;
   }
   const lap = load.lap;
   if (lap) {
-    const l = (f.lap ??= { s: 0, offset: 0, laps: 0, lapTime: Number.NaN, last: Number.NaN, best: Number.NaN, wideLast: Number.NaN, pace: 0, ownGears: true, phase: 'idle', braking: 1, tyres: 1, plan: 0, predicted: 0, l2: 0, splitShift: Number.NaN, splitOffLimit: Number.NaN, splitChassis: Number.NaN });
+    const l = (f.lap ??= { s: 0 as Metres, offset: 0 as Metres, laps: 0, lapTime: Number.NaN as Seconds, last: Number.NaN as Seconds, best: Number.NaN as Seconds, wideLast: Number.NaN as Metres, pace: 0, ownGears: true, phase: 'idle', braking: 1, tyres: 1, plan: 0 as Seconds, predicted: 0 as Seconds, l2: 0 as Seconds, splitShift: Number.NaN as Seconds, splitOffLimit: Number.NaN as Seconds, splitChassis: Number.NaN as Seconds });
     l.s = lap.s;
     l.offset = lap.offset;
     l.laps = lap.laps;
-    l.lapTime = load.time - lap.lapStart;
-    l.last = lap.lastLap;
-    l.best = lap.bestLap;
-    l.wideLast = lap.wideLast;
+    l.lapTime = (load.time - lap.lapStart) as Seconds;
+    l.last = lap.lastLap as Seconds;
+    l.best = lap.bestLap as Seconds;
+    l.wideLast = lap.wideLast as Metres;
     l.pace = lap.pace;
     l.ownGears = lap.ownGears;
     l.phase = lap.phase;
@@ -203,9 +204,9 @@ export function vehicleFrame(load: VehicleLoad, into?: VehicleFrame): VehicleFra
     l.l2 = lap.spec.lapTimeS;
     const split = lap.split;
     const flying = split.lastFlying;
-    l.splitShift = flying ? split.last[0]! : Number.NaN;
-    l.splitOffLimit = flying ? split.last[1]! : Number.NaN;
-    l.splitChassis = flying ? split.last[2]! : Number.NaN;
+    l.splitShift = (flying ? split.last[0]! : Number.NaN) as Seconds;
+    l.splitOffLimit = (flying ? split.last[1]! : Number.NaN) as Seconds;
+    l.splitChassis = (flying ? split.last[2]! : Number.NaN) as Seconds;
   }
   return f;
 }

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINES, engineById, pageChoices } from '../src/data/engines.ts';
 import { resolveDesign } from '../src/designer/constraints.ts';
-import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
+import { DEFAULT_DESIGN, type DesignPatch } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { ALL_LAYERS, BalanceForces, arrowScale, massesOf, type ForceLayers } from '../src/engine/balance-forces.ts';
 import { BalancePhasors, sumAt, type PhasorView, type ViewOptions } from '../src/engine/balance-phasors.ts';
 import { ShownForces, sumOf } from '../src/engine/balance-shown.ts';
 import { buildEngine, pistonAcceleration, vibrationTable, type Engine } from '../src/engine/kinematics.ts';
-import { RAD_PER_DEG } from '../src/shared/units.ts';
+import { CrankDegrees, RAD_PER_DEG } from '../src/shared/units.ts';
 
 const engine = (id: string): Engine => buildEngine(engineById(id)!);
 const forces = (id: string, shafts?: 0 | 1 | 2): BalanceForces => {
@@ -16,7 +16,7 @@ const forces = (id: string, shafts?: 0 | 1 | 2): BalanceForces => {
   const masses = massesOf(e.spec);
   return new BalanceForces(e, shafts === undefined ? masses : { ...masses, shafts });
 };
-const designed = (over: Partial<Design>): BalanceForces => {
+const designed = (over: DesignPatch): BalanceForces => {
   const d = resolveDesign({ ...DEFAULT_DESIGN, ...over });
   const spec = designToSpec(d, evaluate(d));
   return new BalanceForces(buildEngine(spec), massesOf(spec));
@@ -27,11 +27,11 @@ const SECOND_ONLY: ForceLayers = { order1: false, order2: true, balancing: false
 
 /** Second harmonic of one piston's exact acceleration, per unit of crank radius: lambda (1 + lambda^2 / 4 + ...). */
 const secondHarmonic = (e: Engine): number => {
-  const c = { ...e.cylinders[0]!, pin: e.cylinders[0]!.alpha };
+  const c = { ...e.cylinders[0]!, pin: CrankDegrees(Number(e.cylinders[0]!.alpha)) };
   let sum = 0;
   for (let i = 0; i < 3600; i++) {
     const g = i / 10;
-    sum += pistonAcceleration(e, c, g) * Math.cos((2 * g * Math.PI) / 180);
+    sum += pistonAcceleration(e, c, CrankDegrees(g)) * Math.cos((2 * g * Math.PI) / 180);
   }
   return -sum / 1800 / e.r;
 };
@@ -49,7 +49,7 @@ const harmonicSize = (values: number[], order: number): number => {
 
 /** Second-order force along X and along Y over one turn. */
 const secondOrderXY = (bf: BalanceForces): { x: number; y: number } => {
-  const sums = Array.from({ length: 360 }, (_, i) => bf.at(i).sum(SECOND_ONLY));
+  const sums = Array.from({ length: 360 }, (_, i) => bf.at(CrankDegrees(i)).sum(SECOND_ONLY));
   return { x: harmonicSize(sums.map((s) => s.fx), 2), y: harmonicSize(sums.map((s) => s.fy), 2) };
 };
 
@@ -70,7 +70,7 @@ describe('the arrows add up to what the kinematics leave', () => {
     const k = (bf.masses.reciprocatingKg * e.r) / 1000;
     const pitch = (e.spec.bore * 1.18) / 1000;
     for (let i = 0; i < 360; i += 3) {
-      const s = bf.at(i).sum(ALL_LAYERS);
+      const s = bf.at(CrankDegrees(i)).sum(ALL_LAYERS);
       // vibrationTable holds the piston accelerations, the force on the engine has the opposite sign.
       const want = e.isRotary
         ? { fx: 0, fy: 0, mx: 0, my: 0 }
@@ -88,7 +88,7 @@ describe('the arrows add up to what the kinematics leave', () => {
       const bf = forces(id);
       const e = bf.engine;
       for (let i = 0; i < 360; i += 10) {
-        bf.at(i);
+        bf.at(CrankDegrees(i));
         const turning = bf.arrows.filter((a) => a.kind === 'rotating' || a.kind === 'counterweight');
         const fx = turning.reduce((sum, a) => sum + a.fx, 0);
         const fy = turning.reduce((sum, a) => sum + a.fy, 0);
@@ -150,7 +150,7 @@ describe('known results, derived from the physics', () => {
     expect(peak.couple / (perThrow * a)).toBeCloseTo(Math.sqrt(10), 3);
     // Constant size: a couple that turns, which is exactly what counterweights can cancel.
     for (let i = 0; i < 360; i += 15) {
-      const s = bf.at(i).sum(FIRST_ONLY);
+      const s = bf.at(CrankDegrees(i)).sum(FIRST_ONLY);
       expect(Math.hypot(s.mx, s.my) / (perThrow * a)).toBeCloseTo(Math.sqrt(10), 3);
     }
   });
@@ -183,7 +183,7 @@ describe('known results, derived from the physics', () => {
     const bf = forces('i1');
     const half = { order1: true, order2: false, balancing: true };
     for (let i = 0; i < 360; i += 15) {
-      const s = bf.at(i).sum(half);
+      const s = bf.at(CrankDegrees(i)).sum(half);
       expect(Math.hypot(s.fx, s.fy) / bf.primary).toBeCloseTo(0.5, 6);
     }
     expect(bf.residual().force1 / bf.primary).toBeCloseTo(0.5, 6);
@@ -253,7 +253,7 @@ describe('what is left', () => {
     const single = forces('i1');
     const turning = (single.masses.rotatingKg * single.engine.r) / 1000;
     // At TDC the piston and the crankpin pull the same way.
-    expect(single.at(0).sum(noWeights).fy).toBeCloseTo(single.primary + turning, 9);
+    expect(single.at(CrankDegrees(0)).sum(noWeights).fy).toBeCloseTo(single.primary + turning, 9);
   });
 });
 
@@ -286,7 +286,7 @@ describe('balance shafts take out their own order and nothing else', () => {
     const weight = (s: typeof a) => s!.weights.reduce((sum, w) => sum + Math.hypot(w.fx, w.fy), 0);
     expect(weight(a)).toBeCloseTo(weight(b), 9);
     for (let i = 0; i < 360; i += 15) {
-      bf.at(i);
+      bf.at(CrankDegrees(i));
       const fx = [...a!.weights, ...b!.weights].reduce((sum, w) => sum + w.fx, 0);
       expect(Math.abs(fx) / bf.primary).toBeLessThan(1e-9);
     }
@@ -346,10 +346,10 @@ describe('one view at a time: the arrows the 3D layer draws', () => {
       for (const options of OPTIONS) {
         const view = phasors.view(name, options);
         for (let theta = 0; theta < 720; theta += 25) {
-          const arrows = shown.at(view, theta);
+          const arrows = shown.at(view, CrankDegrees(theta));
           expect(arrows).toHaveLength(view.elements.length);
           const got = sumOf(arrows);
-          const want = sumAt(view, theta);
+          const want = sumAt(view, CrankDegrees(theta));
           const at = `${name} ${JSON.stringify(view.options)} at ${theta}°`;
           expect(Math.abs(got.fx - want.fx), `fx, ${at}`).toBeLessThan(tolerance);
           expect(Math.abs(got.fy - want.fy), `fy, ${at}`).toBeLessThan(tolerance);
@@ -381,7 +381,7 @@ describe('one view at a time: the arrows the 3D layer draws', () => {
       for (const name of ['order1', 'order2'] as const) {
         const view = phasors.view(name);
         for (let theta = 0; theta < 360; theta += 20) {
-          shown.at(view, theta).forEach((a, i) => {
+          shown.at(view, CrankDegrees(theta)).forEach((a, i) => {
             const el = view.elements[i]!;
             const c = bf.engine.cylinders.find((x) => x.n === el.cylinder)!;
             const across = a.fx * Math.cos(c.alpha * RAD_PER_DEG) - a.fy * Math.sin(c.alpha * RAD_PER_DEG);
@@ -399,7 +399,7 @@ describe('one view at a time: the arrows the 3D layer draws', () => {
   /** Sum and couple of a view over a turn. */
   const turn = (view: PhasorView): Array<{ force: number; couple: number; fx: number; fy: number; mx: number; my: number }> =>
     Array.from({ length: 36 }, (_, i) => {
-      const s = sumAt(view, i * 10);
+      const s = sumAt(view, CrankDegrees(i * 10));
       return { ...s, force: Math.hypot(s.fx, s.fy), couple: Math.hypot(s.mx, s.my) };
     });
 
@@ -409,14 +409,14 @@ describe('one view at a time: the arrows the 3D layer draws', () => {
     const shown = new ShownForces(phasors);
     const view = phasors.view('order2');
     for (let theta = 5; theta < 180; theta += 20) {
-      const arrows = shown.at(view, theta);
+      const arrows = shown.at(view, CrankDegrees(theta));
       expect(arrows).toHaveLength(4);
       for (const a of arrows) {
         expect(a.kind).toBe('piston');
         expect(a.fx).toBeCloseTo(arrows[0]!.fx, 9);
         expect(a.fy).toBeCloseTo(arrows[0]!.fy, 9);
       }
-      const sum = sumAt(view, theta);
+      const sum = sumAt(view, CrankDegrees(theta));
       expect(Math.abs(sum.fx)).toBeLessThan(bf.primary * 1e-9);
       expect(sum.fy).toBeCloseTo(4 * arrows[0]!.fy, 9);
       expect(Math.hypot(sum.mx, sum.my)).toBeLessThan(bf.primary * bf.lever * 1e-9);

@@ -3,7 +3,7 @@
 
 import { engineBound } from '../brakes/traction.ts';
 import type { EngineRequest } from '../engine/load.ts';
-import { RAD_S_PER_RPM, type NewtonMetres } from '../shared/units.ts';
+import { type CrankNm, type CrankRpm, type NewtonMetres, RAD_S_PER_RPM } from '../shared/units.ts';
 import type { VehicleLoad } from './vehicle-load.ts';
 
 export class EngineAsk {
@@ -32,7 +32,7 @@ export class EngineAsk {
     m.throttle = own?.throttle;
     m.cutFuel = own?.cutFuel;
     m.idleRpm = own?.idleRpm;
-    m.maxNm = Math.min(own?.maxNm ?? most, most);
+    m.maxNm = Math.min(own?.maxNm ?? most, most) as CrankNm;
     return m;
   }
 
@@ -46,7 +46,7 @@ export class EngineAsk {
     m.throttle = own?.throttle ?? load.throttleOf(load.pedalNow);
     m.maxNm = own?.maxNm;
     m.cutFuel = own?.cutFuel;
-    m.idleRpm = load.spec.control.idleRpm + mode.idleRaiseRpm;
+    m.idleRpm = (load.spec.control.idleRpm + mode.idleRaiseRpm) as CrankRpm;
     return m;
   }
 
@@ -60,7 +60,7 @@ export class EngineAsk {
       const m = this.merged;
       const own = run?.throttle ?? load.throttleOf(load.pedalNow);
       m.throttle = box.throttle !== undefined && box.throttle > own ? box.throttle : run?.throttle;
-      m.maxNm = box.maxNm === undefined ? run?.maxNm : run?.maxNm === undefined ? box.maxNm : Math.min(box.maxNm, run.maxNm);
+      m.maxNm = (box.maxNm === undefined ? run?.maxNm : run?.maxNm === undefined ? box.maxNm : Math.min(box.maxNm, run.maxNm)) as CrankNm | undefined;
       m.cutFuel = run?.cutFuel;
       return m;
     }

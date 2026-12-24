@@ -49,6 +49,7 @@ import type { PageLookup } from './page-scope.ts';
 import { registerLoad } from '../../engine/load-registry.ts';
 import { VehicleLoad } from '../../vehicle/vehicle-load.ts';
 import type { BodyCarId } from '../../data/ids.ts';
+import { Radians, type Seconds } from '../../shared/units.ts';
 
 registerLoad('vehicle', VehicleLoad);
 
@@ -283,7 +284,7 @@ export class CarMode {
     const amt = !!this.cd.gearbox.amt && s.amt;
     drive.loadCommand({ kind: 'vehicle', action: 'amt', on: amt });
     this.el('gbx-clutch').hidden = amt;
-    drive.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: gradeRad(s.gradePct), surfaceMu: this.panel.surfaceMu(this.cd.car.tyre.id) });
+    drive.loadCommand({ kind: 'vehicle', action: 'road', gradeRad: Radians(gradeRad(s.gradePct)), surfaceMu: this.panel.surfaceMu(this.cd.car.tyre.id) });
     this.shod(s.tyre);
     drive.loadCommand({ kind: 'vehicle', action: 'teeth', spur: s.spur });
     this.listenBefore ??= drive.listenPosition;
@@ -538,7 +539,7 @@ export class CarMode {
     }
     if (this.panel.settings.autoClutch) this.fillClutch(1 - vehicle.clutch);
     this.inset.draw(vehicle, this.wheel);
-    return this.pose.update(vehicle, dt);
+    return this.pose.update(vehicle, dt as Seconds);
   }
 
   /** The clutch pedal's key eased, and the pedal sent to the car when it moved. */

@@ -37,7 +37,7 @@ import type { Route } from '../../shell/routes.ts';
 import { SumpScene, type SumpSceneFrame } from '../../scene/lubrication/sump-scene.ts';
 import { RELIEF_BAR, reliefBarOf } from '../../systems/oil.ts';
 import { oneOf } from '../../shared/parse.ts';
-import { BarGauge, Seconds } from '../../shared/units.ts';
+import type { BarGauge, Seconds } from '../../shared/units.ts';
 import { WELL_PLACES, type WellPlace } from '../../systems/sump.ts';
 import { newLapSample, sampleLap, type LapSample, type LapTrace } from '../../vehicle/lap.ts';
 import { layoutPathOf } from '../../vehicle/car-systems.ts';
@@ -837,7 +837,7 @@ export class SumpPage {
     const run = this.run;
     if (!this.active || !trace) return { rpm: 0, throttle: 0, running: false };
     if (this.playing && run && !this.broken) this.time = (this.time + dt * this.speed) % trace.lapTime;
-    sampleLap(trace, Seconds(this.time), this.sample);
+    sampleLap(trace, this.time as Seconds, this.sample);
     const smp = this.sample;
     const i = run ? Math.min(run.count - 1, Math.floor(this.time / run.dt)) : 0;
     if (run && this.scene) {
@@ -864,7 +864,7 @@ export class SumpPage {
     }
     this.tacho.update(smp.rpm, false);
     const relief = this.engine ? reliefBarOf(this.engine.spec) : RELIEF_BAR;
-    if (run) this.gauge.draw(BarGauge(run.pressure[i]!), BarGauge(run.need[i]!), relief, buildersRule(smp.rpm));
+    if (run) this.gauge.draw(run.pressure[i]! as BarGauge, run.need[i]! as BarGauge, relief, buildersRule(smp.rpm));
     this.gg.draw(smp.axF, smp.ayF, this.tyre, this.playing);
     this.map.draw(smp.index);
     if (run) this.strip.draw(run, trace, this.time);
@@ -874,7 +874,7 @@ export class SumpPage {
         if (now - this.lastSound > 50) {
           this.lastSound = now;
           this.idling = false;
-          lapFollowAt(trace, this.time, this.follow);
+          lapFollowAt(trace, this.time as Seconds, this.follow);
           this.host.sound({ rpm: this.follow.rpm, rate: this.follow.rate, throttle: this.follow.throttle, map: this.torqueMap() });
         }
       } else if (!this.idling) {

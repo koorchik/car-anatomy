@@ -17,10 +17,12 @@
 // paper in IEEE Transactions on Transportation Electrification takes for its reference, the Model 3's 54-slot, 6-pole
 // permanent-magnet motor (White Rose eprint 237117), two in front is an estimate, the usual number for an induction motor.
 
-import type { DrivenAxle, Driveline } from '../../drivetrain/driveline-record.ts';
+import { defineDriveline } from '../../drivetrain/define-record.ts';
+import type { DrivenAxle } from '../../drivetrain/driveline-record.ts';
+import type { Plain } from '../../shared/units.ts';
 import { statedDriveline } from './link-stated.ts';
 
-const AXLE: DrivenAxle = {
+const AXLE: Plain<DrivenAxle> = {
   finalDrive: { ratio: 9, teeth: null, kind: 'helical' },
   device: { kind: 'open' },
   shaft: null,
@@ -28,7 +30,7 @@ const AXLE: DrivenAxle = {
   hubRatio: null,
 };
 
-export const TESLA_MODEL_3_LR_AWD: Driveline = {
+export const TESLA_MODEL_3_LR_AWD = defineDriveline({
   car: 'tesla-model-3-lr-awd',
   power: {
     motors: {
@@ -46,4 +48,4 @@ export const TESLA_MODEL_3_LR_AWD: Driveline = {
   wheelInertia: 1.3,
   driveline: { diffOutputs: {}, propshaft: null },
   ...statedDriveline('tesla-model-3-lr-awd'),
-};
+});

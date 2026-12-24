@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { ProcessMeter, scopeClock, WINDOW_S } from '../src/audio/process-meter.ts';
+import { Hertz } from '../src/shared/units.ts';
 
 const FS = 48000;
 const BLOCK = 128;
@@ -16,7 +17,7 @@ function fake(method: 'performance' | 'date-average', quantum = 0) {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return (seed / 2147483648) * 0.4;
   };
-  const meter = new ProcessMeter({ method, now: () => (quantum ? Math.floor(now / quantum) * quantum : now) }, FS);
+  const meter = new ProcessMeter({ method, now: () => (quantum ? Math.floor(now / quantum) * quantum : now) }, Hertz(FS));
   const run = (ms: number) => {
     const late = quantum ? jitter() : 0;
     now += late;

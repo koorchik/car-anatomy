@@ -3,6 +3,7 @@
 // V2c1), so there is one protocol. The figures are those of runs.ts and awd-runs.ts: the launch speed, the shift at the
 // rev limit with RUN's pause, the masses the engine spins up besides the car. Main thread: it derives.
 
+import { CrankRadPerS, type CrankRpm, Kilograms, KilogramSquareMetres, Newtons, Seconds } from '../shared/units.ts';
 import { G } from '../vehicle/constants.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
 import type { LaunchSpec } from '../vehicle/launch-driver.ts';
@@ -23,7 +24,7 @@ import { launchOmega, RUN, runMasses, slipFor } from './runs.ts';
  * dogs out leave their axle's shafts standing. An axle a coupling can cut off (AwdAxle.decoupler) is in: the car pulls away
  * and pulls on the throttle, which the coupling's control answers with both axles.
  */
-export function awdRunMasses(ad: AwdDrive): { locked: number[]; down: number[]; body: number } {
+export function awdRunMasses(ad: AwdDrive): { locked: Kilograms[]; down: Kilograms[]; body: Kilograms } {
   const body = drivingMassKg(ad.car);
   // The axle that is always driven first: the mass is counted on its tyres.
   const slots = primaryAxle(ad.centre) === 'front' ? [FL, FR, RL, RR] : [RL, RR, FL, FR];
@@ -34,7 +35,7 @@ export function awdRunMasses(ad: AwdDrive): { locked: number[]; down: number[]; 
   const { partTime } = ad.centre;
   const draft: CoreDraft = {
     ...ad.draft,
-    members: [...ad.draft.members, ...slots.map((i) => ({ id: wheel(i), inertia: ad.wheelInertia[i]! + (i === first ? body * r0 * r0 : 0) }))],
+    members: [...ad.draft.members, ...slots.map((i) => ({ id: wheel(i), inertia: KilogramSquareMetres(ad.wheelInertia[i]! + (i === first ? body * r0 * r0 : 0)) }))],
     links: [...ad.draft.links, ...slots.slice(1).map((i): CoreDraft['links'][number] => [[WHEEL_LEFT, turns(first)], [wheel(i), -turns(i)]])],
     springs: ad.draft.springs.map((s) => (s.anchor === undefined || s.anchor >= WHEELS ? s : { id: s.id, a: s.a, b: wheel(s.anchor), stiffness: s.stiffness, damping: s.damping })),
   };
@@ -53,8 +54,8 @@ export function awdRunMasses(ad: AwdDrive): { locked: number[]; down: number[]; 
 
 /** When each gear is left and how long the clutch stays open for it; the gearbox designer's ShiftFigures are such. */
 export interface LaunchShift {
-  rpmBefore: number;
-  pauseS: number;
+  rpmBefore: CrankRpm;
+  pauseS: Seconds;
 }
 
 /**
@@ -87,14 +88,14 @@ export function launchSpecOf(d: CarDrive | AwdDrive, { control, driveline }: Pic
     gears: d.gears.map((g, k) => ({
       index: control.gears.findIndex((x) => x.name === g.name),
       efficiency: g.efficiency * axleEfficiency,
-      shiftOmega: ((shifts[k]?.rpmBefore ?? d.map.limitRpm - RUN.shiftMarginRpm) * Math.PI) / 30,
-      pauseS: shifts[k]?.pauseS ?? RUN.shiftS,
-      rotatingKg: masses.locked[k]! - masses.body,
-      downKg: masses.down[k]! - masses.body,
+      shiftOmega: CrankRadPerS(((shifts[k]?.rpmBefore ?? d.map.limitRpm - RUN.shiftMarginRpm) * Math.PI) / 30),
+      pauseS: Seconds(shifts[k]?.pauseS ?? RUN.shiftS),
+      rotatingKg: Kilograms(masses.locked[k]! - masses.body),
+      downKg: Kilograms(masses.down[k]! - masses.body),
     })),
     launchOmega: launchOmega(d),
     spinLoss: { a: d.spinLoss.a, b: d.spinLoss.b },
-    peakSlip: slipFor(d, Number.POSITIVE_INFINITY, (m * G * share) / 2),
+    peakSlip: slipFor(d, Newtons(Number.POSITIVE_INFINITY), Newtons((m * G * share) / 2)),
     ...(isDualClutch(d.box) ? { powerShift: true } : {}),
   };
 }

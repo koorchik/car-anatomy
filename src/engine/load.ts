@@ -3,6 +3,7 @@
 
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { State } from '../shared/state.ts';
+import type { CrankNm, CrankRadPerS, CrankRpm, KilogramSquareMetres, NewtonMetreSecondsPerRad, Seconds } from '../shared/units.ts';
 import type { VehicleFrame } from '../vehicle/vehicle-frame.ts';
 import type { AutomaticCommand, AutomaticLoadSpec, AutomaticReadings, AutomaticSnapshot } from '../vehicle/automatic-load.ts';
 import type { CvtCommand, CvtLoadSpec, CvtReadings, CvtSnapshot } from '../vehicle/cvt-load.ts';
@@ -16,21 +17,21 @@ import type { EngineState } from './sim.ts';
 
 export interface CrankInput {
   /** Crank speed, rad/s. */
-  omega: number;
+  omega: CrankRadPerS;
   /** The driver's pedal 0..1, for a load whose own actuator follows it. */
   pedal: number;
   /** Engine brake torque on the previous step, N·m: what a dyno estimates from its load cell and the acceleration. */
-  engineNm: number;
+  engineNm: CrankNm;
   /** Engine's own rotating inertia, kg·m². */
-  engineInertia: number;
+  engineInertia: KilogramSquareMetres;
   state: EngineState;
 }
 
 export interface LoadTorque {
   /** Torque the load takes from the crank, N·m: positive brakes it, negative drives it. */
-  torqueNm: number;
+  torqueNm: CrankNm;
   /** d(torqueNm)/d(omega), for the semi-implicit step. Zero if unknown. */
-  dTorque: number;
+  dTorque: NewtonMetreSecondsPerRad;
 }
 
 /** What a load may ask of the engine. Every field is optional; the dyno uses only the throttle. */
@@ -40,7 +41,7 @@ export interface EngineRequest {
   /** Ignition and fuel off for this step, as for a flat shift. */
   cutFuel?: boolean;
   /** Engine torque no higher than this, N·m, as for a torque reduction during a shift. */
-  maxNm?: number;
+  maxNm?: CrankNm;
   /**
    * The load runs the engine, as a hybrid's control does: true lights it once the load has turned it up to near idle
    * (no starter), false stops it and leaves the load to bring the crank to rest. Absent: the key and the starter
@@ -48,7 +49,7 @@ export interface EngineRequest {
    */
   ignition?: boolean;
   /** The speed the engine idles at, rpm, in place of its own: a drive mode's (drivetrain/control/drive-mode.ts). */
-  idleRpm?: number;
+  idleRpm?: CrankRpm;
 }
 
 /**
@@ -57,14 +58,14 @@ export interface EngineRequest {
  */
 export function carryRequest(state: State, r: EngineRequest): void {
   r.throttle = state.maybe(r.throttle, undefined);
-  r.maxNm = state.maybe(r.maxNm, undefined);
+  r.maxNm = state.maybe(r.maxNm, undefined) as CrankNm | undefined;
   r.cutFuel = state.flag(r.cutFuel ?? false) || undefined;
 }
 
 /** State of the engine when a load takes hold of it, so its controllers can start without a jolt. */
 export interface Engagement {
-  omega: number;
-  engineNm: number;
+  omega: CrankRadPerS;
+  engineNm: CrankNm;
   /** Throttle that gives the engine's present charge. */
   throttle: number;
 }
@@ -80,8 +81,8 @@ export interface Engagement {
  */
 export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   active(): boolean;
-  inertia(): number;
-  step(input: CrankInput, dt: number): LoadTorque;
+  inertia(): KilogramSquareMetres;
+  step(input: CrankInput, dt: Seconds): LoadTorque;
   engineRequest(): EngineRequest | null;
   command(cmd: LoadCommand): void;
   /** The engine starts driving it again: controllers start from where things are. */
@@ -89,7 +90,7 @@ export interface CrankLoad<R extends AnyLoadReadings = AnyLoadReadings> {
   /** Averages since the last call, plain data for postMessage. */
   readings(): R;
   /** Longest step the load is stable at, s: the main-thread copy never steps longer (a car's drivetrain). */
-  maxStepS?(): number;
+  maxStepS?(): Seconds;
   /**
    * The whole state for the hand-over between the audio thread and the main-thread copy, both ways (EngineSnapshot).
    * Every load of LoadSpec has it (SharedLoad), since a mute may come at any moment; only a load of a page's own that
