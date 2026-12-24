@@ -1,4 +1,4 @@
-// The way of a designed part into the car, the same in every part's designer (engine, gearbox, drivetrain, suspension):
+// The way of a designed part into the car, the same in every part's designer (engine, gearbox, drivetrain, suspension, brakes):
 //   - "Put in the car" is the page's primary action, first under the title, wherever the visitor came from: the part
 //     goes into the kept build, or starts one (store.ts), and the car builder opens with it;
 //   - a part opened from the builder (`ret=car`) is kept apart from the visitor's own last design (unit-store.ts);
