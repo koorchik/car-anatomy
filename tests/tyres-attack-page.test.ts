@@ -240,7 +240,6 @@ vi.mock('../src/ui/tyres/attack-sound.ts', () => ({
     stop(): void {
       audio.stopped++;
     }
-    wake(): void {}
   },
 }));
 

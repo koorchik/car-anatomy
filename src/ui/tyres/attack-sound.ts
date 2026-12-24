@@ -31,11 +31,6 @@ export class AttackSound {
     this.map = catalogueTorqueMap(spec);
   }
 
-  /** Lets the browser start the sound; to be called under the visitor's own press. */
-  wake(): void {
-    void this.audio.drive(this.engine).ensureAudio();
-  }
-
   /** The engine at this moment of the lap, or at idle while the car stands; `wanted` is asked again once the audio is up. */
   play(trace: LapTrace, time: Seconds, moving: boolean, now: number, wanted: () => boolean): void {
     if (moving ? now - this.last < EVERY_MS : this.idling) return;

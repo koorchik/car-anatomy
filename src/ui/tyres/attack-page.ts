@@ -364,8 +364,6 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     if (on) {
       this.ctx.audio.resume();
       this.ctx.audio.level.setMuted(false);
-      // Under the press itself where the engine is already here: a browser may let no sound start later.
-      this.sound?.wake();
       void this.fetchSound();
     } else this.sound?.stop();
     if (this.action.muted === on) this.action.setMuted(!on);
