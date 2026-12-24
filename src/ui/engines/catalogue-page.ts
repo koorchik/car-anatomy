@@ -5,6 +5,7 @@ import { engineById, pageChoices } from '../../data/engines.ts';
 import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { ASPIRATION_NAMES } from '../../data/engine-names.ts';
 import { articleHtml } from '../article.ts';
+import { TORQUE } from './chunks.ts';
 import { $ } from './dom.ts';
 import { catalogueEngineId, DEFAULT_ENGINE } from './routes.ts';
 import type { EnginesSection } from './section.ts';
@@ -45,9 +46,18 @@ export class CataloguePage {
     s.setHeading(spec.title, `${spec.example}${asp}`);
     $('article').innerHTML = articleHtml(s.engine);
     $('article').scrollTop = 0;
+    this.drawTorque(next);
     slots.table.open(false);
     s.settings.setDesigner(`#/designer/from/${spec.id}`);
     if (!keepRunning) s.visualTheta = 0;
+  }
+
+  /** The article's torque chart, once its code is here; the article may have changed by then, and its place with it. */
+  private drawTorque(engine: Engine): void {
+    const slot = $('article').querySelector('.torque-slot');
+    if (!slot) return;
+    if (TORQUE.value) TORQUE.value.drawTorque(slot, engine);
+    else void TORQUE.load().then((code) => slot.isConnected && code.drawTorque(slot, engine));
   }
 
   /** Another address in the catalogue. */

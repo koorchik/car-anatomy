@@ -71,6 +71,11 @@
   text-align: right;
 }
 
+/* The chart comes after the article: its place is kept, about as high as the chart with its note. */
+.torque-slot {
+  min-height: 195px;
+}
+
 .torque-chart {
   display: block;
   width: 100%;

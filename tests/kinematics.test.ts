@@ -250,19 +250,36 @@ describe('torque smoothness', () => {
     expect(dip('v12')).toBeGreaterThan(0);
   });
 
-  // Gas pushes on the piston against the crankcase, so with open valves nearly nothing turns the crank.
+  // Gas pushes on the piston against the crankcase, so with open valves nearly nothing turns the crank: the most is the
+  // blowdown just after the bottom, whose last pressure stands against the rising piston.
   it('the intake and exhaust strokes of a single neither drive nor brake the crank at full load', () => {
     const e = engine('i1');
     const c = torqueCurve(e);
     const at = (phi: number) => c[Math.round(mod(e.cylinders[0]!.fire + phi, 720) / 2) % 360]!;
-    for (const phi of [200, 270, 340, 380, 450, 520]) expect(Math.abs(at(phi)), `${phi}° after firing`).toBeLessThan(0.2);
+    for (const phi of [200, 270, 340, 380, 450, 520]) expect(Math.abs(at(phi)), `${phi}° after firing`).toBeLessThan(0.03 * peak('i1'));
+    expect(at(200)).toBeLessThan(0);
   });
 
-  it('a diesel four dips below zero between firings about as the ripple model of the drivetrain has it, not four times deeper', () => {
-    expect(dip('i4d')).toBeLessThan(-1);
-    expect(dip('i4d')).toBeGreaterThan(-2.2);
-    expect(dip('i6d')).toBeGreaterThan(-1.2);
-    expect(peak('i4d')).toBeLessThan(5.5);
+  it('a diesel four dips below zero between firings by what squeezing its charge takes, and no deeper', () => {
+    // A usual blown diesel's 12.6 bar on 1.5 atmospheres of air (cycle-torque.ts), squeezed without a loss to the walls.
+    const squeeze = (id: string): number => {
+      const e = engine(id);
+      const [r, l] = [e.r / 1000, e.l / 1000];
+      const area = (Math.PI / 4) * (e.spec.bore / 1000) ** 2;
+      const travel = (a: number) => r + l - r * Math.cos(a) - Math.sqrt(l * l - (r * Math.sin(a)) ** 2);
+      const clearance = (area * 2 * r) / (e.spec.compression - 1);
+      let least = 0;
+      for (let a = -Math.PI; a < 0; a += 0.01) {
+        const p = 1.52e5 * ((e.spec.compression * clearance) / (clearance + area * travel(a))) ** 1.4;
+        least = Math.min(least, ((p - 1e5) * area * (travel(a + 1e-4) - travel(a - 1e-4))) / 2e-4);
+      }
+      return least / ((12.6 * e.displacementCc) / (40 * Math.PI));
+    };
+    // In a six the next cylinder is already pushing while this one is squeezed; in a four nothing helps.
+    expect(dip('i4d')).toBeLessThan(0.8 * squeeze('i4d'));
+    expect(dip('i4d')).toBeGreaterThan(squeeze('i4d'));
+    expect(dip('i6d')).toBeGreaterThan(squeeze('i6d'));
+    expect(dip('i6d')).toBeGreaterThan(dip('i4d'));
   });
 
   it('mean is normalised to one', () => {

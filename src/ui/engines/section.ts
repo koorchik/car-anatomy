@@ -20,7 +20,7 @@ import { beforeStartWords, readableDegreesPerSecond } from '../../shell/time.ts'
 import { IDLE_LOAD, shownAdvance, type SystemsFrame } from '../../systems/sim.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { CataloguePage } from './catalogue-page.ts';
-import { DESIGNER } from './chunks.ts';
+import { DESIGNER, TORQUE } from './chunks.ts';
 import { CylinderMode } from './cylinder-host.ts';
 import { EngineDash } from './dash.ts';
 import type { DesignerHost } from './designer-host.ts';
@@ -434,7 +434,7 @@ export class EnginesSection implements Section {
 
   /** Every lazy chunk of the section loaded and made, as the pages had them before they were lazy (the snapshots). */
   async loadAll(): Promise<void> {
-    await Promise.all([this.features.loadAll(), DESIGNER.load()]);
+    await Promise.all([this.features.loadAll(), DESIGNER.load(), TORQUE.load()]);
     this.designerHost();
   }
 
