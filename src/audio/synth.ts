@@ -28,11 +28,11 @@ export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
  * anywhere. The cabin's filter takes the engine's highs and the bay's mix has less exhaust, so the whine's share grows
  * there by itself: these gains keep it 20–25 dBA under on the pull in second in every car that whines
  * (tests/drivetrain-sound.test.ts 5), the largest share in the cabin, where the box reaches through the floor and the
- * tunnel. The M3 E46, whose cabin hears the least of its engine, bounds the cabin's from above; the E30 bounds the
- * bay's from below and the Civic keeps the two apart, so both sit within a tenth of a decibel of a bound.
+ * tunnel. The M3 E46, whose cabin hears the least of its engine, bounds the cabin's from above, half a decibel off; the
+ * boosted 911 Carrera T bounds the bay's from below and keeps the two apart.
  * @source sound/gear-mix
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.538, cabin: 0.73 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.548, cabin: 0.755 };
 /**
  * The box's own noises, its crunch, knocks and rattle, outside the car and in its cabin [estimates]. The housing that
  * whines gives them off as well, so from under the hood into the cabin they grow as much as the whine does.
