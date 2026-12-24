@@ -156,10 +156,11 @@ describe('the slippery start of the Q5 and the Macan', () => {
     for (const r of start.made) for (let t = 0; t < 8; t += 0.1) expect(Math.abs(at(r, t).couplingSlip), `${t}`).toBeLessThan(0.05);
   });
 
-  it('is not of the step: a half as fine one gives the same axles and the same way', () => {
-    const coarse = race('launch', RIVALS, 2 * K2_STEP_S);
+  it('is not of the step: one half as long gives the same axles and the same way', () => {
+    // Finer, not coarser: the Macan's stable step is just under K2_STEP_S, so a longer one may swing its shafts by itself.
+    const halved = race('launch', RIVALS, K2_STEP_S / 2);
     for (const [i, id] of RIVALS.entries()) {
-      const [fine, rough] = [start, coarse].map((r) => startOf(id, r.made[i]!, 'snow'));
+      const [fine, rough] = [halved, start].map((r) => startOf(id, r.made[i]!, 'snow'));
       expect(rough!.first).toBe(fine!.first);
       for (const k of [0, 1]) expect(Math.abs(rough!.slips[k]! - fine!.slips[k]!), `${id} ${k}`).toBeLessThan(0.05);
       expect(Math.abs(rough!.wayS! - fine!.wayS!), id).toBeLessThan(0.02);
@@ -192,11 +193,11 @@ describe('the gas in the turn of the Q5 and the Macan', () => {
     expect(beforeLine(STI, gasOf(FAR, farGas.made)[0])).toBeNull();
   });
 
-  it('is not of the step', () => {
-    const coarse = gasOf(RIVALS, race('corner', RIVALS, 2 * K2_STEP_S).made);
+  it('is not of the step: one half as long gives the same answer', () => {
+    const fine = gasOf(RIVALS, race('corner', RIVALS, K2_STEP_S / 2).made);
     for (const [i, r] of gasOf(RIVALS, gas.made).entries()) {
-      expect(Math.abs(coarse[i]!.changeDeg - r.changeDeg)).toBeLessThan(0.05);
-      expect(Math.abs(coarse[i]!.offsetM - r.offsetM)).toBeLessThan(0.1);
+      expect(Math.abs(fine[i]!.changeDeg - r.changeDeg)).toBeLessThan(0.05);
+      expect(Math.abs(fine[i]!.offsetM - r.offsetM)).toBeLessThan(0.1);
     }
   }, 120_000);
 
