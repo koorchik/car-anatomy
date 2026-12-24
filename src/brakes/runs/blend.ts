@@ -13,7 +13,8 @@
 // time is out. The run works in portions, like StopRun, and any split of them gives the same bits. No DOM.
 
 import type { Chassis } from '../../suspension/chassis.ts';
-import { FreeCar } from '../../suspension/free-car.ts';
+import type { FreeCar } from '../../suspension/free-car.ts';
+import { freeCarOf } from '../../suspension/own-tyres.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Tyre } from '../../vehicle/tyre.ts';
@@ -96,7 +97,7 @@ export class BlendRun {
   constructor(setup: BlendSetup) {
     if (setup.brakes.booster.kind === 'line-vacuum') throw new Error('a blend needs both circuits under one pressure');
     this.setup = setup;
-    const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
+    const car = (this.car = freeCarOf(setup.chassis, { tyre: setup.tyre }));
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
     if (setup.plough) car.plough.set(setup.plough);
     const { front, rear } = setup.car.motors;

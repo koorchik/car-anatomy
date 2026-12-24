@@ -9,7 +9,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { newWheelSample, type WheelSample } from './axle-tables.ts';
-import { ChassisSim } from './chassis-sim.ts';
+import type { ChassisSim } from './chassis-sim.ts';
+import { PrescribedSim } from './prescribed-sim.ts';
 import { G } from './forces.ts';
 import { settle, type RollModel, type SteadyState } from './statics.ts';
 
@@ -113,7 +114,7 @@ export class RollSweep {
 
   constructor(chassis: Chassis) {
     this.chassis = chassis;
-    this.sim = new ChassisSim(chassis);
+    this.sim = new PrescribedSim(chassis);
   }
 
   /** Builds more points for up to `budgetMs` of wall time (one at least); returns whether the sweep is complete. */
@@ -205,7 +206,7 @@ export function runSwerve(chassis: Chassis, targetAy: number): SwerveTrace {
     travel: new Float32Array(4 * n), fz: new Float32Array(4 * n), geometric: new Float32Array(4 * n), elastic: new Float32Array(4 * n),
     unsprung: new Float32Array(4 * n), camberRoad: new Float32Array(4 * n),
   };
-  const sim = new ChassisSim(chassis);
+  const sim = new PrescribedSim(chassis);
   // From where the car stands still (settle leaves the simulation there; a lowered chassis is not at its rest pose).
   settle(chassis, 0, sim);
   const rest = chassis.restSupportN;

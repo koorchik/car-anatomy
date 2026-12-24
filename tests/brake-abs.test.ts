@@ -23,7 +23,7 @@ import { brakesOf } from '../src/data/brake-records.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { brakeChassis, stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
-import { FreeCar } from '../src/suspension/free-car.ts';
+import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { peakSlip } from '../src/suspension/braking-peak.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { ROAD_SURFACE_IDS, SURFACE_IDS, type SurfaceId } from '../src/vehicle/surface.ts';
@@ -153,7 +153,7 @@ describe('the anti-lock', () => {
     new Hydraulics(spec).solve(N(500), foot);
     /** The way from a speed to rest, on a road that comes after a second on another one. */
     const way = (before: SurfaceId, after: SurfaceId, fromMs: number): { from: number; metres: number } => {
-      const car = new FreeCar(brakeChassis(id, tyre));
+      const car = freeCarOf(brakeChassis(id, tyre));
       const unitCar = unitCarOf(car);
       const unit = new BrakeUnit(unitCar, electronicsOf(spec, unitCar));
       const sensors = newSensorReadings();
@@ -250,12 +250,12 @@ describe('the anti-lock', () => {
     // A tyre takes its slip's share of the heat. The unit lets a wheel go at RELEASE_OVER_PEAK of the slip at which its
     // tyre holds the most, so on average the wheels slip no more than that, and the discs have the rest.
     for (const [car, record] of [[E30, e30('dry')], [TESLA, stop({ car: TESLA, tyre: 'street', fromKmh: 100 })]] as const) {
-      const { peakSlip } = unitCarOf(new FreeCar(brakeChassis(car, 'street')));
+      const { peakSlip } = unitCarOf(freeCarOf(brakeChassis(car, 'street')));
       expect(brakeShare(record.result), car).toBeGreaterThan(1 - RELEASE_OVER_PEAK * Math.max(...peakSlip));
     }
     // Brakes that stand do no work, so locked ones have at most what the car lost before all four stood, and the wheels' spin.
     for (const [name, of] of CARS) {
-      const car = new FreeCar(name.startsWith('E30') ? brakeChassis(E30, 'street') : brakeChassis(GT4, 'semi'));
+      const car = freeCarOf(name.startsWith('E30') ? brakeChassis(E30, 'street') : brakeChassis(GT4, 'semi'));
       const spin = car.wheelInertia.reduce((sum, i, w) => sum + i / car.chassis.corners[w]!.restWheelZM ** 2, 0) / car.chassis.massKg;
       for (const surface of ROADS) {
         const r = of(surface, false);
@@ -532,7 +532,7 @@ describe('the frame', () => {
     // The plain loop, with no unit between the foot and the brakes at all.
     const { hydraulics, brakes, chassis, fromMs } = setup({});
     const run = new StopRun(setup({ electronics: () => [] }));
-    const car = new FreeCar(chassis);
+    const car = freeCarOf(chassis);
     car.place(0, 0, 0, fromMs, 0);
     const foot = newHydraulicState();
     run.finish();
@@ -586,7 +586,7 @@ describe('the frame', () => {
 
   /** The GT4 rolling at 90 km/h with one front wheel braked by a controller for a second. */
   function pulled(wheel: number, abs: boolean) {
-    const car = new FreeCar(brakeChassis(GT4, 'semi'));
+    const car = freeCarOf(brakeChassis(GT4, 'semi'));
     const brakes = new ColdBrakes(brakesOf(GT4)!.spec);
     const unitCar = unitCarOf(car);
     // The anti-lock comes first in the list; the unit puts it last.
@@ -662,7 +662,7 @@ describe('the frame', () => {
     const brakes = new ColdBrakes(spec);
     const foot = new Array<number>(WHEELS).fill(1e7);
     const make = () => {
-      const car = new FreeCar(chassis);
+      const car = freeCarOf(chassis);
       const unitCar = unitCarOf(car);
       return { car, unit: new BrakeUnit(unitCar, electronicsOf(spec, unitCar)), sensors: newSensorReadings() };
     };
