@@ -54,10 +54,11 @@ const FORBIDDEN: Partial<Record<Layer, readonly Layer[]>> = {
  * What the shell offers to the sections as code. The rest a section gets through its SectionContext, and types are free.
  * demos.ts gives the page «How a car works» the card of a step, so that its steps look like a demonstration's;
  * how-steps.ts holds the steps' ids for it and the addresses, and catalogue-table.ts the label 'All engines: N'.
+ * part-card.ts writes a part's card with its «×», for the overview's first touch on a system as well.
  * key-words.ts names the keys inside a page's own sentences and on its pedals, and leaves them out on a touch screen.
  * phone.ts says which screens are laid out as a phone's: a section that kept a rule of its own would disagree with it.
  */
-const SHELL_INTERFACE = ['catalogue-table', 'demos', 'how-steps', 'key-words', 'model-note', 'panels', 'phone', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
+const SHELL_INTERFACE = ['catalogue-table', 'demos', 'how-steps', 'key-words', 'model-note', 'panels', 'part-card', 'phone', 'registry', 'router', 'routes', 'section-dom', 'segmented', 'time'].map((name) => `src/shell/${name}.ts`);
 /** The home page draws the shell's top row with no shell there, from its parts. */
 const HOME_INTERFACE = [...SHELL_INTERFACE, ...['key-help', 'keys', 'menu', 'menu-model', 'top-bar'].map((name) => `src/shell/${name}.ts`)];
 
@@ -104,6 +105,7 @@ const EXCEPTIONS: Exception[] = [
   { from: 'src/lubrication/scenario.ts', to: 'src/designer/lap-torque.ts', kind: 'value', why: 'The scenario brings that engine to its published figures itself, as the dyno does, instead of being given its curve.' },
   { from: 'src/systems/air.ts', to: 'src/designer/physics.ts', kind: 'value', why: 'Compressor and supercharger formulas live with the engine designer.' },
   { from: 'src/shared/sensitivity-core.ts', to: 'src/i18n/locale.ts', kind: 'value', why: 'It words the changes for four designers, so it writes numbers in the language of the page.' },
+  { from: 'src/shell/car-pages.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'The menu keeps the car the overview shows, before the section loads; a list of ids.' },
   { from: 'src/shell/menu-model.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'The menu needs the first car of the overview before the section loads; a list of ids.' },
   { from: 'src/shell/registry.ts', to: 'src/ui/car/overview-cars.ts', kind: 'value', why: 'The address of the section is its default car, needed before it loads; a list of ids.' },
   { from: 'src/shell/registry.ts', to: 'src/ui/car/modes.ts', kind: 'value', why: 'The modes of the car are pages of the menu, needed before the section loads.' },

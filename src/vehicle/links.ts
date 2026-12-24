@@ -12,7 +12,7 @@ export interface CarLink {
   target: string;
   /** Hash route, as in the address table of the whole-car plan. */
   href: string;
-  /** A suspension's link: the axles it leads to, both when the car's two axles share one address. */
+  /** A suspension's link: the axles it leads to, both when the two share the page of their type. */
   axles?: 'front' | 'rear' | 'both';
 }
 
@@ -37,6 +37,19 @@ export function pageIndex(
 /** Cars whose catalogue engine is exactly this page or page/variant. */
 export const carsWithEngine = (engineId: string, cars: readonly CarRecord[]): CarRecord[] => cars.filter((c) => c.engine === engineId);
 
+/**
+ * The page of one end of the car's suspension; null when its record does not say. A suspension page shows only the real
+ * cars it lists: another car's id would open its typical axle under that car's name, so a car the page does not list yet
+ * gets the page of its type. A page that has both of the car's axles is told which to show (`axle=`).
+ */
+export function suspensionHref(car: CarRecord, end: 'front' | 'rear', pages: PageIndex): string | null {
+  if (!car.suspension) return null;
+  const { front, rear } = car.suspension;
+  const page = car.suspension[end];
+  if (!pages.lists('suspensions', page, car.id)) return `#/suspensions/${page}`;
+  return `#/suspensions/${page}/${car.id}${front === rear ? `?axle=${end}` : ''}`;
+}
+
 /** Where this car appears across the site, in reading order: engine, oil on track, gearbox, suspensions, the car. */
 export function carLinks(car: CarRecord, pages: PageIndex): CarLink[] {
   const links: CarLink[] = [];
@@ -47,14 +60,13 @@ export function carLinks(car: CarRecord, pages: PageIndex): CarLink[] {
   add('sump', car.engine, `#/sump/${car.engine}`);
   if (car.gearbox) add('gearboxes', car.gearbox, `#/gearboxes/${car.gearbox}`);
   if (car.suspension) {
-    // A suspension page shows only the real cars it lists: another car's id would open its typical axle under that
-    // car's name, so a car the page does not list yet gets the page of its type of suspension.
-    const suspension = (page: string): string => `#/suspensions/${page}${pages.lists('suspensions', page, car.id) ? `/${car.id}` : ''}`;
     const { front, rear } = car.suspension;
-    if (front === rear) add('suspensions', front, suspension(front), 'both');
+    const href = (end: 'front' | 'rear'): string => suspensionHref(car, end, pages)!;
+    // One address for the two axles only when it is the type's own page, which has no axle of this car.
+    if (href('front') === href('rear')) add('suspensions', front, href('front'), 'both');
     else {
-      add('suspensions', front, suspension(front), 'front');
-      add('suspensions', rear, suspension(rear), 'rear');
+      add('suspensions', front, href('front'), 'front');
+      add('suspensions', rear, href('rear'), 'rear');
     }
   }
   add('car', car.id, `#/car/${car.id}`);

@@ -6,6 +6,14 @@ import type { PartDictionary } from './parts-registry.ts';
 
 export type ViewMode = 'solid' | 'xray' | 'mechanism';
 
+/** How a part stands out from the rest now, for picking (pickFrom in stage.ts). */
+export interface Standing {
+  /** Lit as the subject of a focus or of a step. */
+  lit: boolean;
+  /** Faded to a ghost while another part is the subject. */
+  faded: boolean;
+}
+
 export interface FrameState {
   /** Crank angle to show, degrees. */
   theta: number;
@@ -47,6 +55,11 @@ export interface SceneModel<F> {
   setHighlight?(on: boolean): void;
   /** 1 = as the view draws it, 0.15 = faint ghost while another system is in focus. */
   setGhost?(alpha: number): void;
+  /**
+   * Which of its parts a focus or a step has lit or faded, for a model that does either: a click takes a lit part before
+   * the glass round it, and a faded one only where nothing else is. Null: neither, as every part is when this is left out.
+   */
+  standing?(object: THREE.Object3D, instance?: number): Standing | null;
   /** Adds `base` to every renderOrder of the model, so nested glass shells of several models sort as bands. */
   setRenderBand?(base: number): void;
   /**

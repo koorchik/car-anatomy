@@ -8,7 +8,7 @@
 // and the keys ← → T walk. The catalogue's data is the section's, so it comes with the section's chunk.
 
 import { withDictionaries } from '../i18n/dictionaries.ts';
-import { DEFAULT_ENGINE } from '../ui/engines/routes.ts';
+import { cylinderAt, DEFAULT_ENGINE, engineCatalogueAt, sumpAt } from '../ui/engines/routes.ts';
 import { loadEngines } from '../ui/engines/load.ts';
 import { GEARBOX_PAGES_SHOWN, loadGearboxes } from '../ui/gearboxes/load.ts';
 import { SUSPENSION_PAGE_IDS, suspensionCarLink } from '../data/suspension-links.ts';
@@ -16,6 +16,7 @@ import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
 import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
 import { loadBrakes } from '../ui/brakes/load.ts';
+import { OPEN_TYRE_PAGES } from '../data/tyres.ts';
 import { loadTyres } from '../ui/tyres/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
@@ -32,8 +33,11 @@ export interface MenuPage {
   readonly key: string;
   /** Where the tab leads, `#/…`. */
   readonly href: string;
-  /** Where the tab leads from a page of its own section, when that depends on the page: the lift of the car shown. */
-  at?(route: Route): string;
+  /**
+   * Where the tab leads from `route`, when the route itself says: the lift of the car shown, the oil page of the engine
+   * shown. Null when it does not; the tab then leads to the chosen car's page (car-pages.ts), else to `href`.
+   */
+  at?(route: Route): string | null;
   /**
    * A mode of the section's first page, not a page of its own: on the page its ModeTabs offer it, so the Crumbs over the
    * name leave it out (crumbTabs); the phone's sheet and the other lists of the site's pages keep it.
@@ -76,10 +80,10 @@ export const SECTIONS: readonly SectionEntry[] = [
     // The oil on track and the cylinder walk lists of their own.
     kind: (route) => (route.page === 'sump' || route.page === 'cylinder' ? 'tool' : designerOr(route)),
     pages: [
-      { key: 'catalogue', href: `#/engines/${DEFAULT_ENGINE}` },
+      { key: 'catalogue', href: `#/engines/${DEFAULT_ENGINE}`, at: engineCatalogueAt },
       { key: 'designer', href: '#/designer' },
-      { key: 'sump', href: '#/sump' },
-      { key: 'cylinder', href: '#/cylinder' },
+      { key: 'sump', href: '#/sump', at: sumpAt },
+      { key: 'cylinder', href: '#/cylinder', at: cylinderAt },
     ],
   },
   {
@@ -124,16 +128,19 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
-  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md). The comparison stands alone so far and its
-  // items are the types it can put in its first lane, so it is the catalogue's page. The types' own pages (T2c) take the
-  // items over and make it a tool; the timed laps (T4b) join the tabs after them.
+  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md): five types side by side as a tool that
+  // walks its own list, a page for each type that has one, and the laps against the clock, a tool that walks the types too.
   {
     id: 'tyres',
     load: loadTyres,
-    openPages: [],
+    openPages: OPEN_TYRE_PAGES,
     catalogue: () => withDictionaries(['tyres'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
-    kind: designerOr,
-    pages: [{ key: 'compare', href: '#/tyres' }],
+    kind: (route) => (route.page === 'catalogue' ? 'catalogue' : 'tool'),
+    pages: [
+      { key: 'compare', href: '#/tyres' },
+      { key: 'catalogue', href: '#/tyres/street' },
+      { key: 'attack', href: '#/tyres/attack' },
+    ],
   },
   // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, the
   // stopping distance as a tool beside them, and the designer.

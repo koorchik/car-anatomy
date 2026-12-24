@@ -36,13 +36,20 @@ export function headlineFigures(perf: ChassisPerformance, character: ChassisChar
 
 export interface DesignerTitleInput {
   design: ChassisDesign;
+  /** The real car the design is of (starts.ts carOfDesign). */
+  car?: { name: string; changed: boolean } | null;
   perf: ChassisPerformance;
   character: ChassisCharacter;
   diagnoses: readonly ChassisDiagnostic[];
   actions: PageAction[];
 }
 
+/** The car before the design's line: its name, and that the visitor has changed it. */
+const carLine = (car: DesignerTitleInput['car']): string =>
+  car ? `<span class="sd-car">${esc(car.changed ? t('{car}, змінено', { car: car.name }) : car.name)}</span>` : '';
+
 /** The page's TitleState: the name, the line with the figures, the actions. */
 export function designerTitle(input: DesignerTitleInput): TitleState {
-  return { title: t('Конструктор підвіски'), sub: esc(summaryOf(input.design)), figures: headlineFigures(input.perf, input.character, input.diagnoses), actions: input.actions };
+  const sub = `${carLine(input.car)}${input.car ? ' · ' : ''}${esc(summaryOf(input.design))}`;
+  return { title: t('Конструктор підвіски'), sub, figures: headlineFigures(input.perf, input.character, input.diagnoses), actions: input.actions };
 }
