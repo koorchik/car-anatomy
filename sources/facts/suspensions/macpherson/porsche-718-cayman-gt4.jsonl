@@ -16,3 +16,4 @@
 {"field":"facts","found":"the layout of both axles and the parts taken from the 911 GT3","doc":"porsche/chassis-and-control-systems","verdict":"confirms","read":"2026-12-23","absent":true}
 {"field":"facts","found":"the 30 mm lower body and the axles of the US car","doc":"porsche/porsche-718-cayman-gt4-and-spyder-my2020-technical-specifications-us-2019","verdict":"confirms","read":"2026-12-23","absent":true}
 {"field":"design.frontShare","found":0.43,"doc":"press/718-cayman-gt4-vs-911-gt3-duell-der-mega-porsche-2022","quote":"57 Prozent des Gewichts auf der Hinterachse","verdict":"confirms","was":0.43,"read":"2026-12-24"}
+{"field":["design.springNmmF","design.springNmmR"],"basis":"estimate","by":"suspension/semi-slick-springs","note":"Porsche publishes no spring rates; solved for a ride frequency of 1.8 and 2.0 Hz."}

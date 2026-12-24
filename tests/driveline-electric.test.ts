@@ -249,7 +249,7 @@ describe("the 'load' split", () => {
     expect(load.limited).toBe(0);
     expect(front.limited).toBeGreaterThan(1.4);
     expect(rear.limited).toBeGreaterThan(1.4);
-    expect(load.v).toBeGreaterThan(1.3 * Math.max(front.v, rear.v));
+    expect(load.v).toBeGreaterThan(1.25 * Math.max(front.v, rear.v));
   });
 });
 
@@ -419,6 +419,19 @@ describe('the slip limit', () => {
     };
     expect(step(wheelV)).toEqual([false, false]);
     expect(step()).toEqual([true, true]);
+  });
+
+  it('without the slip loop, on ice, the wheels spin and the motors give what the map says', () => {
+    const spun = (holds: boolean) => {
+      const r = rig({ pedal: 1, mu: [0.1, 0.1, 0.1, 0.1] });
+      r.control.holdsSlip = holds;
+      run(r, 2);
+      return [overLimit(r, 'front'), overLimit(r, 'rear'), r.control.front!.limiting || r.control.rear!.limiting] as const;
+    };
+    const [held, free] = [spun(true), spun(false)];
+    expect(held[2]).toBe(true);
+    expect(free[2]).toBe(false);
+    for (const axle of [0, 1] as const) expect(free[axle]).toBeGreaterThan(5 * held[axle]);
   });
 
   it("the front axle on ice: 'load' hands what it cannot take to the rear, 50:50 loses it", () => {

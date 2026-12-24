@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { buildChassis, type Chassis } from '../src/suspension/chassis.ts';
-import { ChassisSim, ROLLOVER_RAD } from '../src/suspension/chassis-sim.ts';
+import { type ChassisSim, ROLLOVER_RAD } from '../src/suspension/chassis-sim.ts';
+import { PrescribedSim } from '../src/suspension/prescribed-sim.ts';
 import { newWheelSample, type WheelSample } from '../src/suspension/chassis-axle.ts';
 import { TwistBeamAxle, newBeamSample } from '../src/suspension/beam-kinematics.ts';
 import { SolidAxle, newSolidSample } from '../src/suspension/solid-kinematics.ts';
@@ -77,7 +78,7 @@ const near = (a: number, b: number, rel: number): void => expect(Math.abs(a - b)
 describe('chassis at rest', () => {
   it.each(LAYOUTS.map((c) => [c.id, c] as const))('%s: carries m·g with the front share, stands level and stays there', (_id, car) => {
     const c = chassis(car);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     const o = sim.observe();
     near(sum(o.fz), c.massKg * G, 1e-9);
     near((o.fz[0] + o.fz[1]) / sum(o.fz), car.frontShare, 0.005);
@@ -150,7 +151,7 @@ describe('chassis at rest', () => {
     const v = 30 / 3.6;
     const quarter = new QuarterSim(rc, road, v);
     quarter.reset(0);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     let worst = 0;
     let peak = 0;
     for (let i = 0; i < 2000; i++) {
@@ -281,7 +282,7 @@ describe('steady cornering', () => {
     // by h·φ over the road and the wheels standing on their contact points.
     const c = chassis(car);
     const ay = 0.8 * G;
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     const s = settle(c, ay, sim);
     const L = newWheelSample();
     const R = newWheelSample();
@@ -420,7 +421,7 @@ describe('the step of a side force', () => {
   it.each([HOT_HATCH, SEDAN].map((c) => [c.id, c] as const))('%s: the links’ share is there within 2 ms, the springs’ grows with the roll', (_id, car) => {
     const c = chassis(car);
     const m = millikenTransfer(c, ay);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     sim.ay = ay;
     sim.step();
     sim.step();
@@ -444,7 +445,7 @@ describe('the step of a side force', () => {
     (_id, car) => {
       const c = chassis(car);
       const run = (h: number): ChassisSim => {
-        const sim = new ChassisSim(c);
+        const sim = new PrescribedSim(c);
         sim.ay = ay;
         for (let i = 0, n = Math.round(0.6 / h); i < n; i++) sim.step(h);
         return sim;
@@ -453,7 +454,7 @@ describe('the step of a side force', () => {
       const b = run(1 / 3000).observe();
       near(a.roll, b.roll, 0.01);
       for (let i = 0; i < 4; i++) near(a.fz[i], b.fz[i], 0.01);
-      const sim = new ChassisSim(c);
+      const sim = new PrescribedSim(c);
       sim.ay = ay;
       for (let i = 0; i < 4000; i++) sim.step();
       const s = settle(c, ay);
@@ -466,7 +467,7 @@ describe('the step of a side force', () => {
 describe('past what the car can hold', () => {
   it('the scene’s sharp turn, 1 g in 0.3 s, puts none of the layouts over', () => {
     for (const car of LAYOUTS) {
-      const sim = new ChassisSim(chassis(car));
+      const sim = new PrescribedSim(chassis(car));
       for (let i = 0; i < 2500; i++) {
         sim.ay = G * Math.min(1, sim.t / 0.3);
         sim.step();
@@ -479,7 +480,7 @@ describe('past what the car can hold', () => {
   it('a 1.2 g step tips the hot hatch over: the simulation stops at 20° with a finite state, and reset() stands it up', () => {
     // Its rigid limit t/(2h) is 1.3 g, and the step overshoots: once both inner wheels are up, gravity's moment about
     // the outer patches falls as the body tips while the side force's grows.
-    const sim = new ChassisSim(chassis(HOT_HATCH));
+    const sim = new PrescribedSim(chassis(HOT_HATCH));
     sim.ay = 1.2 * G;
     let both = false;
     for (let i = 0; i < 5000 && !sim.rolledOver; i++) {
@@ -505,7 +506,7 @@ describe('past what the car can hold', () => {
     const { axleX, cgHeightM } = tall;
     const lifts = axleX[0] / cgHeightM;
     for (const [share, over] of [[0.7, false], [1.3, true]] as const) {
-      const sim = new ChassisSim(tall);
+      const sim = new PrescribedSim(tall);
       sim.ax = -share * lifts * G;
       for (let i = 0; i < 5000 && !sim.rolledOver; i++) sim.step();
       expect(sim.rolledOver, `${share}`).toBe(over);
@@ -513,7 +514,7 @@ describe('past what the car can hold', () => {
     }
     // The body stands along the road it is on, so its pitch over the level says nothing on a ramp.
     for (const way of [1, -1]) {
-      const sim = new ChassisSim(chassis(HOT_HATCH));
+      const sim = new PrescribedSim(chassis(HOT_HATCH));
       const rise = (1.2 * ROLLOVER_RAD * (axleX[0] - axleX[1])) / 2;
       for (let i = 0; i < 4000; i++) {
         const now = way * rise * Math.min(1, sim.t / 2);
@@ -546,7 +547,7 @@ describe('camber in roll', () => {
 
   it('on a solid axle the wheels’ camber to the road follows the axle on its tyres, not the body’s roll', () => {
     const c = chassis({ ...SEDAN, rear: 'live-axle', unsprungKg: [45, 60] });
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     const L = newWheelSample();
     const R = newWheelSample();
     c.axles[1].sample(0, 0, L, R);
@@ -659,7 +660,7 @@ describe('braking and accelerating: the forces', () => {
   it.each(LAYOUTS.map((c) => [c.id, c] as const))('%s: the tyres make m·a_x less the drag, by the brake balance or the driven axle', (_id, car) => {
     const c = chassis(car);
     const lon = c.spec.longitudinal;
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     for (const [ax, v] of [[-0.6 * G, 0], [0.3 * G, 0], [-0.4 * G, 40], [0, 30]] as const) {
       sim.ax = ax;
       sim.v = v;
@@ -813,7 +814,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     const v = 210 / 3.6;
     // The same tyre forces twice: braking at 0.5 g standing, and at 210 km/h with the drag's 1.4 kN on top.
     const still = settleAt(c, { ax: -0.5 * G });
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     sim.v = v;
     const drag = sim.observe().dragN;
     near(-drag, 1428, 0.01);
@@ -833,7 +834,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     const c = chassis(SEDAN);
     const ax = -0.8 * G;
     const run = (h: number): ChassisSim => {
-      const sim = new ChassisSim(c);
+      const sim = new PrescribedSim(c);
       sim.ax = ax;
       for (let i = 0, n = Math.round(0.6 / h); i < n; i++) sim.step(h);
       return sim;
@@ -842,7 +843,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     const b = run(1 / 3000).observe();
     near(a.pitch, b.pitch, 0.01);
     for (let i = 0; i < 4; i++) near(a.fz[i], b.fz[i], 0.01);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     sim.ax = ax;
     for (let i = 0; i < 4000; i++) sim.step();
     const s = settleAt(c, { ax });
@@ -856,7 +857,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
 
   it('a wheel on wet ice passes its excess to the other wheel of its axle; the sum stays exact', () => {
     const c = chassis(SEDAN);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     sim.surfaceMu[0] = 0.4;
     const ax = -0.5 * G;
     const s = settleAt(c, { ax }, sim);
@@ -878,7 +879,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
 
   it('a front axle on ice passes the excess to the rear axle, as far as the rear can take it', () => {
     const c = chassis(SEDAN);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     sim.surfaceMu.set([0.3, 0.3, 1, 1]);
     const s = settleAt(c, { ax: -0.5 * G }, sim);
     const o = sim.out;
@@ -892,7 +893,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
 
   it('past every wheel’s limit the sample is impossible: forces at the limits, the shortfall written down (1 N)', () => {
     const c = chassis(SEDAN);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     const s = settleAt(c, { ax: -1.4 * G }, sim);
     const o = sim.out;
     expect(s.impossible).toBe(true);
@@ -911,7 +912,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
 
   it('drive goes only to driven wheels: a front-drive car with a wheel on ice is short, not pushed by its rear', () => {
     const c = chassis(HOT_HATCH);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     sim.surfaceMu.set([0.1, 0.1, 1, 1]);
     sim.ax = 0.3 * G;
     const o = sim.observe();
@@ -928,7 +929,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
 
   it('marks a wheel past its side peak and an axle that cannot make its side force, but keeps the side force', () => {
     const c = chassis(SEDAN);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     sim.surfaceMu.set([0.5, 0.5, 0.5, 0.5]);
     sim.ay = 0.8 * G;
     const o = sim.observe();
@@ -1009,7 +1010,7 @@ describe('a real car’s brakes, drive and road load', () => {
     expect(lon.roadLoad).toEqual(roadLoadCoeffs(car));
     expect(lon.finalDrive).toBe(drive ? drive.finalDrive.ratio : TYPICAL_FINAL_DRIVE);
     const c = chassis({ ...SEDAN, id: `sedan-${car.id}`, longitudinal: lon });
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     sim.v = 40;
     sim.ax = -0.3 * G;
     const o = sim.observe();
@@ -1042,7 +1043,7 @@ describe('the propshaft’s reaction', () => {
     // way with T, so the right rear unloads by (T − K_φr·φ)/t_r = (K_φf − P)/(ΣK_φ − P)·T/t_r: the plan's
     // (K_φf/ΣK_φ)·T/t_r with the pendulum. Linear, so at a gentle 0.05 g; harder, the squat moves the roll centres.
     const c = liveAxleCar(true);
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     const s = settleAt(c, { ax: 0.05 * G }, sim);
     const T = sim.out.propNm;
     near(T, ((sim.out.driveN[2] + sim.out.driveN[3]) * c.corners[2].tyre.freeRadiusM) / c.spec.longitudinal.finalDrive, 1e-12);
@@ -1054,7 +1055,7 @@ describe('the propshaft’s reaction', () => {
     expect(s.fz[1]).toBeGreaterThan(s.fz[0]);
     // On real tyres, harder: the axle itself tips its left side down.
     const soft = liveAxleCar(false);
-    const sim2 = new ChassisSim(soft);
+    const sim2 = new PrescribedSim(soft);
     const t = settleAt(soft, { ax: 0.4 * G }, sim2);
     expect(t.roll).toBeGreaterThan(0.5 * DEG);
     expect(t.fz[3]).toBeLessThan(t.fz[2] - 300);
@@ -1064,7 +1065,7 @@ describe('the propshaft’s reaction', () => {
 
   it.each(['double-wishbone', 'multilink', 'semi-trailing'] as const)('independent rear (%s), differential on the body: nothing from the shaft, full throttle', (rear) => {
     const c = chassis({ ...SEDAN, id: `sedan-${rear}`, rear });
-    const sim = new ChassisSim(c);
+    const sim = new PrescribedSim(c);
     const s = settleAt(c, { ax: 0.5 * G }, sim);
     expect(sim.out.propNm).toBe(0);
     expect(Math.abs(s.fz[3] - s.fz[2])).toBeLessThan(1);

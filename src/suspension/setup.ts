@@ -16,7 +16,8 @@ import type { AxleSpec, CornerLinkage, CornerSpec, DamperSpec, Vec3 } from './sp
 import { Axle, newCornerSample, type CornerSample } from './kinematics.ts';
 import { CornerSolver } from './solve.ts';
 import { coilCompression, coilForce, bumpStopForce, dampingFromZeta, G } from './forces.ts';
-import { patchLengthM, tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
+import { patchLengthM } from '../vehicle/patch-length.ts';
+import { tyreVertical, verticalStiffness } from '../vehicle/tyre-data.ts';
 import { sizedVertical } from '../vehicle/tyre-rating.ts';
 
 export type DamperPreset = 'worn' | 'comfort' | 'sport' | 'track';

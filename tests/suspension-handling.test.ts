@@ -8,13 +8,14 @@ import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
 import { handlingBaseDesign, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf } from '../src/suspension-designer/roll-cars.ts';
 import { evaluateChassis } from '../src/suspension/evaluate-chassis.ts';
 import { CirclePath, PathFollower, SpeedController } from '../src/suspension/driver.ts';
-import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, FreeCar, type LinearTyres } from '../src/suspension/free-car.ts';
+import { bicycleModel, COMPLIANCE_ILLUSTRATIVE, type LinearTyres } from '../src/suspension/free-car.ts';
+import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { G } from '../src/suspension/forces.ts';
 import { runSkidpad, SAMPLE_EVERY_S, SkidpadRun, SKIDPAD_RADIUS_M } from '../src/suspension/skidpad.ts';
 import { settle } from '../src/suspension/statics.ts';
 import { withAxle } from '../src/suspension-designer/design.ts';
 import { BrakeTurnRun } from '../src/suspension/brake-turn.ts';
-import { mooseTrack, MooseSearch, MOOSE_DRIVER, MOOSE_START_KMH } from '../src/suspension/moose.ts';
+import { MooseRun, mooseTrack, MooseSearch, MOOSE_DRIVER, MOOSE_START_KMH } from '../src/suspension/moose.ts';
 import { crossing, runStepSteer, STEP_AY, STEP_SPEED_MS } from '../src/suspension/step-steer.ts';
 import {
   GM_DO_BRASIL_1_SHARES, UndersteerBreakdown, UNDERSTEER_TERMS, type UndersteerBreakdownResult,
@@ -54,7 +55,7 @@ describe('the linear limit', () => {
     // About 1 Hz of yaw at 100 km/h, damped (docs/research/suspensions.md, 5).
     expect(bm.omegaN / (2 * Math.PI)).toBeGreaterThan(0.7);
     expect(bm.omegaN / (2 * Math.PI)).toBeLessThan(2);
-    const car = new FreeCar(rwd, { linear: LINEAR });
+    const car = freeCarOf(rwd, { linear: LINEAR });
     car.place(0, 0, 0, u, 0);
     const speed = new SpeedController();
     // The bicycle model in time: ṙ + B·ṙ… written as its two first-order equations.
@@ -213,7 +214,7 @@ describe('the skidpad', () => {
 
   it('runs fast enough for the main thread', () => {
     // Suspensions plan, the time budget: the free mode with four Magic Formula tyres ≤ 8 µs a step (with margin here).
-    const car = new FreeCar(rwd);
+    const car = freeCarOf(rwd);
     car.place(0, 0, 0, 20, 0.3);
     car.steer = 0.06;
     for (let k = 0; k < 2000; k++) car.step(0.001);
@@ -486,6 +487,22 @@ describe('the moose test, ISO 3888-2 (stage P12b)', () => {
     for (const c of track.cones) for (const l of track.lanes) if (c.x > l.x0 && c.x < l.x1) expect(c.y < l.yLo || c.y > l.yHi).toBe(true);
   });
 
+  it('drives a failed car on when asked to, with the same verdict and the same record up to it', () => {
+    const short = new MooseRun(rwd, 90);
+    const long = new MooseRun(rwd, 90, { onwardS: 1 });
+    const end = short.finish();
+    expect(end).not.toBe('pass');
+    expect(long.finish()).toBe(end);
+    expect(long.failX).toBe(short.failX);
+    expect(long.car.t - short.car.t).toBeGreaterThan(0.9);
+    expect(long.car.t - short.car.t).toBeLessThan(1.1);
+    expect([...long.trace.y.subarray(0, short.trace.n - 1)]).toEqual([...short.trace.y.subarray(0, short.trace.n - 1)]);
+    // A pass ends where it ended.
+    const [a, b] = [new MooseRun(rwd, 40), new MooseRun(rwd, 40, { onwardS: 1 })];
+    expect([a.finish(), b.finish()]).toEqual(['pass', 'pass']);
+    expect(b.trace.n).toBe(a.trace.n);
+  });
+
   it('gives A against B with the same driver bit for bit, and another driver other speeds', () => {
     const a = new MooseSearch(rwd);
     const b = new MooseSearch(rwd);
@@ -578,7 +595,7 @@ describe('toe drag', () => {
     // toe, four times the drag (5 %).
     const drag = (toeDeg: number): number => {
       const chassis = rollChassis(rollSpec(withAxle(TYPICAL_RWD, 'F', { toeDeg }), null));
-      const car = new FreeCar(chassis);
+      const car = freeCarOf(chassis);
       const speed = new SpeedController();
       car.place(0, 0, 0, 25, 0);
       for (let k = 0; k < 3000; k++) {

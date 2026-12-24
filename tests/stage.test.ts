@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { CAMERA_FAR, CameraMove, ease, farPlane, fitDistance, presetDirection, type FrameView } from '../src/scene/camera-moves.ts';
+import { CAMERA_FAR, CameraMove, ease, farPlane, fitDistance, outlineDistance, presetDirection, type FrameView } from '../src/scene/camera-moves.ts';
 import { SlowOrbit } from '../src/scene/slow-orbit.ts';
 import { fitBox, partKeyOf, pickFrom, Stage, systemOf } from '../src/scene/stage.ts';
 import { FAST_SECONDS_TO_RAISE, QUALITY_BEST, QUALITY_LEAST, QualityGovernor, SLOW_FRAMES_TO_DROP } from '../src/scene/stage-quality.ts';
@@ -110,6 +110,29 @@ describe('framing', () => {
     const tall: FrameView = { ...view, width: 4000 };
     const d = fitDistance(1, tall, 1);
     expect(Math.asin(1 / d) * 2).toBeCloseTo((28 * Math.PI) / 180);
+  });
+
+  it('stands back until the farthest part is just inside the sides of a narrow stage', () => {
+    const phone: FrameView = { fovDeg: 28, width: 390, height: 844, insets: { left: 0, right: 0, top: 200, bottom: 180 } };
+    const from = new THREE.Vector3(1, 0, 0);
+    const half = Math.tan((14 * Math.PI) / 180) * (390 / 844);
+    // Two units to the side at the target's depth; nearer the camera the same part needs that much more.
+    const d = outlineDistance([new THREE.Vector3(0, 0, 2), new THREE.Vector3(0, 5, 0)], from, phone, false);
+    expect(2 / d).toBeCloseTo(half, 9);
+    expect(outlineDistance([new THREE.Vector3(1, 0, -2)], from, phone, false)).toBeCloseTo(d + 1, 9);
+    // A panel beside it leaves less.
+    expect(outlineDistance([new THREE.Vector3(0, 0, 2)], from, { ...phone, insets: { ...phone.insets, left: 100 } }, false)).toBeGreaterThan(d);
+  });
+
+  it('comes nearer than the sphere asks on a low stage, where a flat model leaves the height empty', () => {
+    const low: FrameView = { fovDeg: 28, width: 844, height: 390, insets: { left: 0, right: 0, top: 100, bottom: 160 } };
+    // A car's box, 4.4 by 1.3 m, from its side.
+    const corners = [-22, 22].flatMap((z) => [-6.5, 6.5].flatMap((y) => [-9, 9].map((x) => new THREE.Vector3(x, y, z))));
+    const from = new THREE.Vector3(1, 0, 0);
+    const d = outlineDistance(corners, from, low, true);
+    expect(d).toBeLessThan(0.6 * fitDistance(Math.hypot(22, 6.5, 9), low, 0.9));
+    // Its roof is inside the free height then, by the nearer side of the car.
+    expect(6.5 / (d - 9)).toBeLessThanOrEqual((Math.tan((14 * Math.PI) / 180) * 130) / 390 + 1e-9);
   });
 });
 

@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { newStopMoment, sampleStop, stopDuration } from '../src/brakes/runs/stop-record.ts';
+import { type StopRecord, newStopMoment, sampleStop, stopDuration } from '../src/brakes/runs/stop-record.ts';
 import { heatDuration } from '../src/brakes/runs/heat-record.ts';
 import { PEDAL_MAX } from '../src/brakes/runs/quasi.ts';
 import { decodeBrakes, encodeBrakes } from '../src/brake-designer/codec.ts';
@@ -304,7 +304,7 @@ describe('The runs of the brake designer', { timeout: 120_000 }, () => {
 
   it('stop the whole car near the table’s first stop, and come out the same in portions', () => {
     const request = { code: encodeBrakes(drums), run: 'stop' } as const;
-    const record = designRunOf(request).finish() as Parameters<typeof stopDuration>[0];
+    const record = designRunOf(request).finish() as StopRecord;
     expect(record.result.end).toBe('stopped');
     expect(Math.abs(record.result.brakingM / perfOf(drums).first.metres - 1)).toBeLessThan(0.12);
     const m = sampleStop(record, stopDuration(record), newStopMoment());

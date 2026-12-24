@@ -27,7 +27,7 @@ export interface PageBalance {
   readonly frontForceShare: number;
   /** How the share is known, for the page to say: no maker publishes it. */
   readonly how: () => string;
-  /** The tyres the page opens on: the car's own by its record, but for the GT4. The visitor may take the others. */
+  /** The tyres the page opens on: the car's own by its record. The visitor may take the others. */
   readonly tyre: TyreId;
   readonly twin?: SplitTwin;
 }
@@ -43,7 +43,7 @@ export interface BrakePage {
   readonly balance: PageBalance | null;
 }
 
-/** The GT4's brakes are the 991.2 GT3's; the deceleration is what a road tyre of the kind holds. */
+/** The GT4's brakes are the 991.2 GT3's; the deceleration is what a semi-slick of the kind holds. */
 const GT3: SplitTwin = { car: 'porsche-911-gt3-991-2', name: 'GT3 991.2', idealAtG: 1.25 };
 
 /** The bore of an axle's one piston, mm, by the page's record. */
@@ -65,8 +65,8 @@ const BRAKE_PAGE_WORDS: Readonly<Record<BrakePageId, Pick<BrakePage, 'title' | '
       // The research's own choice: ideal for the 991.2 GT3, whose brakes the GT4 took over, at 1.25 g. That is 0.629.
       frontForceShare: idealFrontShare(brakeCarOf(carBodyById(GT3.car)!), GT3.idealAtG),
       how: () => t('наш розрахунок: частка, ідеальна для 911 GT3 991.2 на 1,25 g. Porsche розподілу не публікує'),
-      // The magazines measured the car on Michelin Cup 2, which is the site's semi-slick; the record drives on street tyres.
-      tyre: 'semi',
+      // Semi-slicks, which the magazines measured the car on as well.
+      tyre: carBodyById(BRAKE_PAGE_CAR.fixed)!.tyre.id,
       twin: GT3,
     },
   },

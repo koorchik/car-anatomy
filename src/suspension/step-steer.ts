@@ -16,7 +16,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { SpeedController } from './driver.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
 
 /** ISO 7401's speed, m/s, and steady lateral acceleration, m/s². */
@@ -103,7 +104,7 @@ export class StepSteerRun {
     this.speedMs = options.speedMs ?? STEP_SPEED_MS;
     this.targetAy = options.ay ?? STEP_AY;
     this.options = options.car ?? {};
-    this.car = new FreeCar(chassis, this.options);
+    this.car = freeCarOf(chassis, this.options);
     const steps = Math.round((STEP_LEAD_S + STEP_HOLD_S) / this.dt) + 1;
     this.steerAt = new Float32Array(steps);
     this.yawAt = new Float32Array(steps);
@@ -166,7 +167,7 @@ export class StepSteerRun {
   private trimStep(): void {
     let car = this.trimCar;
     if (!car) {
-      car = this.trimCar = new FreeCar(this.chassis, this.options);
+      car = this.trimCar = freeCarOf(this.chassis, this.options);
       this.drive = this.straightCar(car);
       this.k = 0;
     }

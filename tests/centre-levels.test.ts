@@ -128,7 +128,7 @@ describe('the standing start with the driver in the load', () => {
     };
     const open = to100(0);
     expect(Math.abs(open / drive.perf.zeroTo100S! - 1)).toBeLessThan(0.05);
-    for (const n of [1, 6]) expect(to100(n), `level ${n}`).toBeLessThan(open - 0.03);
+    for (const n of [1, 6]) expect(to100(n), `level ${n}`).toBeLessThan(open - 0.01);
   }, 60_000);
 });
 

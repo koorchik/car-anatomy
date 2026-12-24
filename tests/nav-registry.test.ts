@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { DICTIONARIES, type DictionaryName } from '../src/i18n/dictionaries.ts';
 import { LOADER_EN } from '../src/i18n/en/loader.ts';
-import { neighbourHref, neighbours, SHORT_NAME, type SectionCatalogue } from '../src/shell/catalogue.ts';
-import { itemNavModel } from '../src/shell/nav.ts';
+import { lacksPage, neighbourHref, neighbours, SHORT_NAME, type SectionCatalogue } from '../src/shell/catalogue.ts';
+import { itemNavModel, sceneToSay } from '../src/shell/nav.ts';
 import { SECTIONS, type SectionEntry } from '../src/shell/registry.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
@@ -72,6 +72,16 @@ describe.each(SECTIONS.map((entry) => [entry.id, entry] as const))('the catalogu
     }
     expect(seen).toEqual(items.map((i) => i.id));
     expect(catalogue.locate(route)?.item).toBe(items[0]!.id);
+  });
+
+  it('knows every page it lists, the menu lists and its links lead to, and none of a mistyped address', () => {
+    const lacks = (hash: string): boolean => lacksPage(catalogue, parseRoute(hash));
+    const known = [...items.flatMap((item) => [item.href, ...item.variants.map((v) => v.href)]), ...(entry.pages ?? []).map((page) => page.href), ...(OTHER_PAGES[id] ?? [])];
+    for (const hash of known) expect(lacks(hash), hash).toBe(false);
+    for (const item of items) expect(lacks(`${item.href}?car=no-such-car&s=nothing`), item.href).toBe(false);
+    const own = items[0]!.href.replace(items[0]!.id, 'no-such-page');
+    expect(lacks(own), own).toBe(true);
+    expect(lacks(`${own}?m=dyno`), own).toBe(true);
   });
 
   it('counts at least every item and every variant on «Усі …»', () => {
@@ -365,5 +375,45 @@ describe('the cars\' walk in a mode', () => {
     expect(neighbours(cars, parseRoute('#/car/bmw-m3-e30?m=drive'))!.next.id).toBe('subaru-wrx-sti-va');
     // Without a mode the walk goes through every car, the M3 too.
     expect(neighbours(cars, parseRoute('#/car/porsche-718-cayman-gt4'))!.next.id).toBe('bmw-m3-e30');
+  });
+});
+
+describe('an address that names what a section has not', () => {
+  const lacks = (hash: string): boolean => {
+    const route = parseRoute(hash);
+    return lacksPage(CATALOGUES.get(SECTIONS.find((s) => s.id === route.section)!)!, route);
+  };
+
+  it('is told from a page there is, variants and all', () => {
+    for (const hash of ['#/engines/rotary', '#/engines/v8-cross/nosuch', '#/sump/nosuch', '#/gearboxes/manual-rwd/nosuch', '#/drivetrains/mr/nosuch', '#/car/nosuch', '#/tyres/rain']) expect(lacks(hash), hash).toBe(true);
+  });
+
+  it('leaves alone the pages that answer for themselves', () => {
+    // A car a suspension page does not list, a layout's own car by its name, a design, and the tools that say what they opened.
+    for (const hash of ['#/engines', '#/suspensions/macpherson/nosuch', '#/drivetrains/mr/porsche-718-cayman-gt4?s=flow', '#/sump/design/abc', '#/sump/r2', '#/cylinder/nosuch', '#/designer/from/nosuch', '#/drivetrains/pair/a/b']) {
+      expect(lacks(hash), hash).toBe(false);
+    }
+  });
+});
+
+describe('the scene an address names', () => {
+  const modes = [
+    { key: 'load', label: '', href: '#/drivetrains/rr', current: true },
+    { key: 'ice', label: '', href: '#/drivetrains/rr?s=ice', current: false },
+    { key: 'corner', label: '', href: '#/drivetrains/rr?s=corner', current: false, disabled: 'no' },
+  ];
+  const said = (query: string, of = modes) => sceneToSay(parseRoute(`#/drivetrains/rr${query}`), of);
+
+  it('stays while the page has it, and is the one shown where it has not', () => {
+    expect(said('?s=ice&t=winter')).toBeUndefined();
+    expect(said('')).toBeUndefined();
+    // ← → brought it from a page that has the scene: the first scene is shown, whose address needs no key.
+    expect(said('?s=vector')).toBeNull();
+    expect(said('?s=corner')).toBeNull();
+    expect(said('?s=vector', modes.map((mode) => ({ ...mode, current: mode.key === 'ice' })))).toBe('ice');
+  });
+
+  it('is left alone on a page without scenes', () => {
+    expect(sceneToSay(parseRoute('#/car/designer?s=1'), undefined)).toBeUndefined();
   });
 });

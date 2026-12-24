@@ -49,6 +49,8 @@ const DISPLAY = "'Fira Sans Extra Condensed', 'Fira Sans', system-ui, sans-serif
 /** Below this width the lanes stand up, px, when the picture is tall enough to stand in. */
 const UPRIGHT_BELOW = 560;
 const UPRIGHT_FROM_HEIGHT = 260;
+/** A lying lane lower than this, px, has its words before the road. */
+const TIGHT_LANE_PX = 34;
 
 /** The ends a road may have, m: the same one for neighbouring speeds, so that the picture does not creep with the slider. */
 const ROADS = [20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000] as const;
@@ -185,14 +187,17 @@ export class StopView {
   private drawLying(p: StopPicture, view: ViewMode): void {
     const g = this.g;
     const axisH = 18;
-    const gap = 6;
+    // On a phone held sideways a lane is no higher than its words: they stand before the road, not over it.
+    const tight = (this.height - axisH) / 4 < TIGHT_LANE_PX;
+    const gap = tight ? 3 : 6;
     const laneH = (this.height - axisH - 3 * gap) / 4;
-    const textH = Math.max(14, Math.min(20, laneH * 0.22));
-    const size = textH - 4;
+    const textH = tight ? 0 : Math.max(14, Math.min(20, laneH * 0.22));
+    const size = tight ? 13 : textH - 4;
     const strip = laneH - textH;
+    const nameW = tight ? Math.min(this.width * 0.34, Math.max(...p.words.map((w) => this.widthOf(w.name, size, 600) + 8 + this.widthOf(w.mark, 12)))) + 14 : 0;
     const { scale, longestM } = this.carScale(Math.min(46, strip * 0.52), this.width * 0.17);
     // Room for a whole car behind the line, and for the metres ahead of a car that stands.
-    const start = 12 + scale * longestM;
+    const start = 12 + nameW + scale * longestM;
     const end = this.width - 78;
     this.enlarged = (scale * this.roadM) / (end - start);
     const perM = (end - start) / this.roadM;
@@ -204,12 +209,19 @@ export class StopView {
       this.ticks(start, end, this.width / 110, (u, _label, strong) => this.line(u, y + textH, u, y + laneH, strong ? this.c.dim : this.c.rule));
       g.fillStyle = this.c.lanes[i]!;
       g.fillRect(0, y, 4, laneH);
-      const base = y + textH - (textH > 16 ? 5 : 3);
-      const nameEnd = 12 + this.text(words.name, 12, base, size, this.c.bone, 'left', 600);
-      const noteSize = Math.min(13, size);
-      const fits = nameEnd + 24 + this.widthOf(words.note, noteSize) < this.width;
-      this.text(fits ? words.note : words.mark, nameEnd + 12, base, noteSize, this.c.dim, 'left');
-      const road: Road = { start, end, metres: this.roadM, mid: strip * 0.44, half: Math.min(20, strip * 0.24) };
+      if (tight) {
+        const base = y + laneH / 2 + 4.5;
+        const mark = Math.min(this.widthOf(words.mark, 12), nameW * 0.4);
+        this.fit(words.name, 12, base, size, nameW - 22 - mark, this.c.bone, 600);
+        this.fit(words.mark, 12 + Math.min(this.widthOf(words.name, size, 600), nameW - 22 - mark) + 8, base, 12, mark, this.c.dim);
+      } else {
+        const base = y + textH - (textH > 16 ? 5 : 3);
+        const nameEnd = 12 + this.text(words.name, 12, base, size, this.c.bone, 'left', 600);
+        const noteSize = Math.min(13, size);
+        const fits = nameEnd + 24 + this.widthOf(words.note, noteSize) < this.width;
+        this.text(fits ? words.note : words.mark, nameEnd + 12, base, noteSize, this.c.dim, 'left');
+      }
+      const road: Road = { start, end, metres: this.roadM, mid: strip * (tight ? 0.5 : 0.44), half: Math.min(20, strip * 0.24) };
       g.save();
       g.translate(0, y + textH);
       this.way(p, i, road, true);
@@ -229,8 +241,10 @@ export class StopView {
       p.results.forEach((_, i) => {
         const kmh = 3.6 * this.speedsThere[i]!;
         if (kmh < 3 || this.moments[i]!.x < this.firstM!) return;
-        const y = i * (laneH + gap) + laneH - 4;
-        this.text(t('тут ще {v} км/год', { v: num(kmh) }), u - 6, y, 12, this.c.bone, 'right', 600);
+        const said = t('тут ще {v} км/год', { v: num(kmh) });
+        const y = i * (laneH + gap) + (tight ? laneH / 2 + 4 : laneH - 4);
+        if (tight) this.halo(said, u - 6, y, 12);
+        else this.text(said, u - 6, y, 12, this.c.bone, 'right', 600);
       });
     }
   }
@@ -243,7 +257,7 @@ export class StopView {
 
   private lyingText(r: LaneResult, i: number, nose: number, road: Road, strip: number, markU: number | null): void {
     const m = this.moments[i]!;
-    const size = Math.min(24, strip * 0.4);
+    const size = Math.max(14, Math.min(24, strip * 0.4));
     const y = road.mid + size / 3;
     if (r.failed && !r.tipped) this.text(t('не вийшло порахувати'), nose + 12, y, 13, this.c.bad, 'left');
     else if (m.phase === 'tipped') this.text(t('перекидається вперед'), nose + 12, y, 13, this.c.bad, 'left', 600);

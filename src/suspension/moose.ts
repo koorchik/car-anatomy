@@ -21,7 +21,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams, type Path, type PathPoint } from './driver.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, SAMPLE_EVERY_S, type SkidpadTrace } from './skidpad.ts';
 
 /** ISO 3888-2's sections: their lengths, m (Table 1). @source suspension/moose-track */
@@ -164,6 +165,8 @@ export interface MooseOptions {
   tyreWidthM?: number;
   /** How far past the lanes' ends the swerves reach, as a share of the car's length (MoosePath). */
   swerveShare?: number;
+  /** How long a run that has failed is driven on, s, for a page that shows what became of the car; 0 by default. */
+  onwardS?: number;
 }
 
 /** The body past each wheel's tyre, front and rear, m [estimate: a compact car's overhangs are 0.6–0.9 m from the axle
@@ -198,16 +201,19 @@ export class MooseRun {
   /** Points of the outline in the car's frame: from the rear bumper to the front one, the width wide. */
   private readonly outline: ReadonlyArray<readonly [number, number]>;
   private sinceSample = Infinity;
+  /** What is left of MooseOptions.onwardS. */
+  private onward: number;
 
   constructor(chassis: Chassis, entryKmh: number, options: MooseOptions = {}) {
     this.chassis = chassis;
     this.entryKmh = entryKmh;
     this.dt = options.dt ?? 0.001;
+    this.onward = options.onwardS ?? 0;
     this.track = mooseTrack(carWidthM(chassis, options.tyreWidthM));
     const r = chassis.corners[0]!.restWheelZM;
     this.path = new MoosePath(this.track, chassis.wheelbaseM + 2 * r + 2 * OVERHANG_M, options.swerveShare);
     const driver = options.driver ?? MOOSE_DRIVER;
-    this.car = new FreeCar(chassis, options.car);
+    this.car = freeCarOf(chassis, options.car);
     this.follower = new PathFollower(chassis.wheelbaseM, chassis.b, driver);
     this.speed = new SpeedController(driver);
     const front = chassis.a + r + OVERHANG_M;
@@ -224,7 +230,7 @@ export class MooseRun {
   }
 
   get done(): boolean {
-    return this.end !== 'running';
+    return this.end !== 'running' && this.onward <= 0;
   }
 
   get passed(): boolean {
@@ -258,10 +264,14 @@ export class MooseRun {
     car.steer = this.follower.update(this.path, car.x, car.y, car.yaw, car.u, car.r, dt);
     car.step(dt);
     if (Math.abs(car.ay) > this.peakAy) this.peakAy = Math.abs(car.ay);
-    if (car.sim.rolledOver) this.fail('rollover');
+    if (this.end !== 'running') this.onward = car.sim.rolledOver || car.u <= 0 ? 0 : this.onward - dt;
+    else if (car.sim.rolledOver) this.fail('rollover');
     else if (Math.abs(car.sideSlip) > SPIN_RAD || car.u <= 0) this.fail('spin');
     else if (this.hitsCone()) this.fail('cone');
-    else if (car.x - this.chassis.b > this.track.lengthM + RUN_OUT_M) this.end = 'pass';
+    else if (car.x - this.chassis.b > this.track.lengthM + RUN_OUT_M) {
+      this.end = 'pass';
+      this.onward = 0;
+    }
     this.sinceSample += dt;
     if (this.sinceSample >= SAMPLE_EVERY_S - 1e-9 || this.done) this.record();
   }

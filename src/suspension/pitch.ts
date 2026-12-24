@@ -16,7 +16,8 @@
 
 import type { Chassis } from './chassis.ts';
 import { ChassisAxle, newWheelSample, type WheelSample } from './chassis-axle.ts';
-import { ChassisSim } from './chassis-sim.ts';
+import type { ChassisSim } from './chassis-sim.ts';
+import { PrescribedSim } from './prescribed-sim.ts';
 import { antiGeometry } from './anti.ts';
 import { G } from './forces.ts';
 import { settleAt } from './statics.ts';
@@ -105,7 +106,7 @@ function shaftOf(chassis: Chassis, driveN: ArrayLike<number>, propshaft: boolean
 export function steadyPitch(
   chassis: Chassis,
   ax: number,
-  sim: ChassisSim = new ChassisSim(chassis),
+  sim: ChassisSim = new PrescribedSim(chassis),
   out: PitchState = newPitchState(),
   propshaft = true,
 ): PitchState | null {
@@ -151,7 +152,7 @@ const LIMIT_SEARCH = { brake: 1.6 * G, drive: 1.2 * G };
  * on the first impossible (or unsettled) state; 0.005 g fine.
  * @source suspension/anti-geometry
  */
-export function pitchLimits(chassis: Chassis, sim: ChassisSim = new ChassisSim(chassis)): { brake: number; drive: number } {
+export function pitchLimits(chassis: Chassis, sim: ChassisSim = new PrescribedSim(chassis)): { brake: number; drive: number } {
   const ok = (ax: number): boolean => {
     const s = steadyPitch(chassis, ax, sim);
     return !!s && !s.impossible;
@@ -276,7 +277,7 @@ export class PitchSweep {
 
   constructor(chassis: Chassis, limits: { brake: number; drive: number }) {
     this.chassis = chassis;
-    this.sim = new ChassisSim(chassis);
+    this.sim = new PrescribedSim(chassis);
     const n = PITCH_SWEEP_POINTS;
     this.grid = Array.from({ length: n }, (_, i) => limits.brake + ((limits.drive - limits.brake) * i) / (n - 1));
   }

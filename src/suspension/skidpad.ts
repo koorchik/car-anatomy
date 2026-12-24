@@ -16,7 +16,8 @@
 import type { Chassis } from './chassis.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, SpeedController, type DriverParams } from './driver.ts';
 import { G } from './forces.ts';
-import { FreeCar, type FreeCarOptions } from './free-car.ts';
+import type { FreeCar, FreeCarOptions } from './free-car.ts';
+import { freeCarOf } from './own-tyres.ts';
 import { newRollState, type RollState } from './roll.ts';
 
 /** Car and Driver's skidpad: a circle 300 ft across, m. @source suspension/skidpad */
@@ -169,7 +170,7 @@ export class SkidpadRun {
     this.ramp = (options.rampGPerS ?? SKIDPAD_RAMP_G_PER_S) * G;
     this.untilAy = (options.untilG ?? Infinity) * G;
     const driver = options.driver ?? DEFAULT_DRIVER;
-    this.car = new FreeCar(chassis, options.car);
+    this.car = freeCarOf(chassis, options.car);
     // The circle's centre to the left of the start, the car on it heading along +x.
     this.path = new CirclePath(0, R, R);
     this.follower = new PathFollower(chassis.wheelbaseM, chassis.b, driver);

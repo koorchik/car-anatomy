@@ -47,6 +47,7 @@ const GOLF_7 = pageCar({
     trackMm: [1549, 1520],
     drive: 'fwd',
     tyres: ['205/55 R16', '205/55 R16'],
+    tyre: 'touring',
     layouts: ['macpherson', 'twist-beam'],
     // VW: the insert plates are lighter than a welded-in tubular anti-roll bar, so the light axle has none.
     bars: [true, false],
