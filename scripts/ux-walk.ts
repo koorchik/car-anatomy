@@ -551,7 +551,8 @@ async function main(): Promise<void> {
             verdict.hard.push(...(await swipeParameters(tab)));
           }
           if (screen.demo) verdict.hard.push(...(await walkDemo(tab, size)));
-          if (screen.id === 'car' && width <= 860) verdict.hard.push(...(await tapSystem(tab)));
+          // The card comes up from below on an upright phone alone: held sideways it stands at the left, away from the row of tools.
+          if (screen.id === 'car' && isPhone(size) && !lowLayout(width, height)) verdict.hard.push(...(await tapSystem(tab)));
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
           const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, reach, errors: tab.errors };
           writeFileSync(join(options.out, `${name}.json`), JSON.stringify(entry, null, 2));
