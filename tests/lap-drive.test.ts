@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf, type DriveBuild } from '../src/car-designer/drive.ts';
+import { onTyres, withTyreHeat } from '../src/car-designer/drive-tyres.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
 import type { CrankInput } from '../src/engine/load.ts';
@@ -21,7 +22,8 @@ import { awdCarById } from '../src/data/awd-cars.ts';
 import { DEFAULT_PACE, PACE_RANGE } from '../src/vehicle/lap-driver.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { LAP_TRACK_WIDTH_M, TrackPath } from '../src/vehicle/track-path.ts';
-import { MetresPerS2, Radians } from '../src/shared/units.ts';
+import { Celsius, MetresPerS2, Radians } from '../src/shared/units.ts';
+import { vehicleFrame } from '../src/vehicle/vehicle-frame.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 
 const DT = 1 / 1000;
@@ -265,4 +267,47 @@ describe('the circuit as a path', () => {
     path.locate(at[0]! - side * 30 * Math.sin(h), at[1]! + side * 30 * Math.cos(h), out);
     expect(Math.abs(out.s - s0)).toBeGreaterThan(50);
   });
+});
+
+describe('the lap driver on tyres that warm (tyres plan, stage T5a)', () => {
+  const gt4 = 'porsche-718-cayman-gt4';
+  const on = (type: 'semi' | 'slick', at: number, pace: number) => {
+    const car = onLap(withTyreHeat(driveOf(onTyres(factoryBuild(gt4), { id: type }))), pace);
+    car.load.command({ kind: 'vehicle', action: 'tyreHeat', on: true, air: Celsius(at), road: Celsius(at) });
+    return car;
+  };
+
+  it('warms a semi-slick lap by lap, and the pressure and the friction rise with it', () => {
+    const { sim, load, lap } = on('semi', 20, DEFAULT_PACE);
+    const after: Array<{ tread: number; bar: number; share: number }> = [];
+    for (let t = 0; t < 400 && lap.laps < 3; t += DT) {
+      const laps = lap.laps;
+      sim.step(DT);
+      if (lap.laps === laps) continue;
+      const { tread, pressure, share } = vehicleFrame(load).tyres!;
+      after.push({ tread: Math.min(...tread), bar: Math.min(...pressure), share: Math.min(...share) });
+    }
+    expect(after).toHaveLength(3);
+    expect(after[0]!.tread).toBeGreaterThan(25);
+    for (const key of ['tread', 'bar', 'share'] as const) {
+      expect(after[1]![key]).toBeGreaterThan(after[0]![key]);
+      expect(after[2]![key]).toBeGreaterThan(after[1]![key]);
+    }
+  }, 60_000);
+
+  it('stays on the road on a cold slick at full pace, for the driver counts on what the tyres hold', () => {
+    const { sim, load, lap } = on('slick', 0, 1);
+    const halfWidth = carById(gt4)!.dimensions!.widthM / 2;
+    const { plan: warm } = vehicleFrame(load).lap!;
+    let widest = 0;
+    for (let t = 0; t < 130 && lap.laps < 1; t += DT) {
+      sim.step(DT);
+      widest = Math.max(widest, Math.abs(lap.offset));
+    }
+    expect(lap.laps).toBe(1);
+    expect(widest + halfWidth).toBeLessThan(LAP_TRACK_WIDTH_M / 2);
+    const { tyres, plan } = vehicleFrame(load).lap!;
+    expect(tyres).toBeLessThan(0.8);
+    expect(plan).toBeGreaterThan(warm);
+  }, 60_000);
 });

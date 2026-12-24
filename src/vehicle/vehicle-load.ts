@@ -31,12 +31,12 @@ import { pedalThrottle, type DriveModeSpec } from '../drivetrain/control/drive-m
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { ManualControl, type ManualSpec, type ShiftPhase } from '../drivetrain/control/manual.ts';
 import { LiveBrakes, type LiveBrakesSpec } from '../brakes/live.ts';
-import type { MetresPerS, Seconds } from '../shared/units.ts';
+import type { Celsius, MetresPerS, Seconds } from '../shared/units.ts';
 import { GearRattle, type RattleSpec } from '../drivetrain/gear-rattle.ts';
 import { GearWhine, holdingGear, type WhineSpec } from '../drivetrain/gear-whine.ts';
 import type { GearSound } from '../drivetrain/synchro.ts';
 import type { CrankInput, CrankLoad, EngineRequest, Engagement, LoadCommand, LoadSnapshot, LoadTorque } from '../engine/load.ts';
-import type { CarHeatSpec } from '../tyres/car-heat.ts';
+import type { CarHeat, CarHeatSpec } from '../tyres/car-heat.ts';
 import { LapDriver, type LapDriverSpec } from './lap-driver.ts';
 import { type BrakingMu, LaunchDriver, type LaunchSpec } from './launch-driver.ts';
 import { LiftChassis, type LiftSpec } from './lift.ts';
@@ -128,6 +128,8 @@ export type VehicleCommand =
   | { kind: 'vehicle'; action: 'sideSplit'; split: VectoringSplit | null }
   /** The car's own brakes keep the temperature they started with (on), or heat from there (off). Ignored on a car without them. */
   | { kind: 'vehicle'; action: 'brakesCold'; on: boolean }
+  /** The tyres warm and cool in this weather (on), or keep one friction (off): CarHeat.weather. Ignored on a car without VehicleLoadSpec.heat. */
+  | { kind: 'vehicle'; action: 'tyreHeat'; on: boolean; air: Celsius; road: Celsius }
   /** Grade along the road, rad, uphill positive, and each wheel's surface as a share of dry friction. */
   | { kind: 'vehicle'; action: 'road'; gradeRad: number; surfaceMu: [number, number, number, number] };
 
@@ -242,6 +244,11 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
     // The lap's driver downshifts on the move: the rev matching blips for it.
     if (this.lap) this.control.revMatch = true;
     if (spec.modes?.length) this.takeMode(0);
+  }
+
+  /** The tyres' heat, when the spec has it, whoever runs the tyres. */
+  get heat(): CarHeat | null {
+    return this.chassis instanceof RoadChassis ? this.chassis.car.heat : this.vehicle.heat;
   }
 
   /** The driver's pedal on the last step, 0–1. */
@@ -500,6 +507,9 @@ export class VehicleLoad implements CrankLoad<VehicleReadings> {
         break;
       case 'brakesCold':
         if (this.brakes) this.brakes.coldOnly = cmd.on;
+        break;
+      case 'tyreHeat':
+        this.heat?.weather(cmd.on, cmd.air, cmd.road);
         break;
       case 'road':
         // A car on the lift has no road under it: its chassis keeps the values and nothing reads them.
