@@ -10,6 +10,7 @@ import { actionsHtml } from '../src/shell/title-block.ts';
 import { CAR_DEMO_IDS } from '../src/ui/gearboxes/car-demos.ts';
 import { BRAKE_DEMOS, brakeDemoAddress, demosOfPage } from '../src/ui/brakes/demos.ts';
 import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
+import { demosOfPage as tyreDemosOfPage, TYRE_DEMO_IDS, TYRE_DEMOS, tyreDemoAddress } from '../src/ui/tyres/demo-list.ts';
 
 const DEMO = {
   id: 'synchro',
@@ -136,7 +137,7 @@ describe("the gearbox pages' demonstrations and labs", () => {
 
 describe("the brakes' pages' demonstrations", () => {
   it('lists the five of the plan by page, each with a name, and opens each from its address', () => {
-    expect(BRAKE_DEMOS.map(({ page, id }) => `${page} ${id}`)).toEqual(['fixed gt3-brakes', 'drum lost-circuit', 'floating abs-cycle', 'fixed boiling', 'floating warped-disc']);
+    expect(BRAKE_DEMOS.map(({ page, id }) => `${page} ${id}`)).toEqual(['fixed gt3-brakes', 'drum lost-circuit', 'floating abs-cycle', 'fixed boiling', 'floating warped-disc', 'fixed same-iron']);
     for (const demo of BRAKE_DEMOS) {
       expect(demo.title(), demo.id).toMatch(/\S/);
       const address = brakeDemoAddress(demo);
@@ -146,5 +147,28 @@ describe("the brakes' pages' demonstrations", () => {
       const closed = { ...route, query: Object.fromEntries(Object.entries(demoQuery(route.query, null)).filter((e): e is [string, string] => e[1] !== null)) };
       expect(formatRoute(closed), address).toBe(`#/brakes/${demo.page}`);
     }
+  });
+});
+
+describe("the tyres' pages' demonstrations", () => {
+  it('lists the six of the plan by page, each with a name, and opens each from its address', () => {
+    expect(TYRE_DEMOS.map(({ page, id }) => `${page} ${id}`)).toEqual([
+      'compare seven-degrees', 'compare summer-on-snow', 'catalogue wider-not-bigger', 'catalogue aquaplaning', 'attack cold-slick', 'attack overheat',
+    ]);
+    expect(TYRE_DEMOS.map(({ id }) => id)).toEqual([...TYRE_DEMO_IDS]);
+    for (const demo of TYRE_DEMOS) {
+      expect(demo.title(), demo.id).toMatch(/\S/);
+      const address = tyreDemoAddress(demo);
+      const route = parseRoute(address);
+      expect([route.section, route.page], address).toEqual(['tyres', demo.page]);
+      expect(demoFromRoute(route, tyreDemosOfPage(demo.page, 'touring')), address).toBe(demo.id);
+      const closed = { ...route, query: Object.fromEntries(Object.entries(demoQuery(route.query, null)).filter((e): e is [string, string] => e[1] !== null)) };
+      expect(formatRoute(closed), address).toBe(address.split('?')[0]);
+    }
+  });
+
+  it('leaves the water out where a new tyre is afloat at the speed of the demonstration already', () => {
+    expect(tyreDemosOfPage('catalogue', 'slick').map(({ id }) => id)).toEqual(['wider-not-bigger']);
+    expect(tyreDemosOfPage('catalogue', 'winter').map(({ id }) => id)).toEqual(['wider-not-bigger', 'aquaplaning']);
   });
 });

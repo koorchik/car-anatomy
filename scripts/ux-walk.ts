@@ -29,6 +29,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchChrome, openTab, sleep } from './cdp.ts';
 import { BRAKE_DEMOS, brakeDemoAddress } from '../src/ui/brakes/demos.ts';
+import { TYRE_DEMOS, tyreDemoAddress } from '../src/ui/tyres/demo-list.ts';
 import { PAIR_SCREENS, walkPairs } from './ux-pairs.ts';
 import { swipeParameters, tapSystem } from './ux-touch.ts';
 import { walkDemo } from './ux-demo.ts';
@@ -173,6 +174,7 @@ const SCREENS: Screen[] = [
   { id: 'brk-blended', hash: '#/brakes/blended', kind: 'catalogue' },
   { id: 'brk-abs', hash: '#/brakes/fixed?s=abs', kind: 'catalogue' },
   { id: 'brk-split', hash: '#/brakes/floating?s=mu-split', kind: 'catalogue' },
+  { id: 'brk-esp', hash: '#/brakes/fixed?s=esp', kind: 'catalogue' },
   { id: 'brk-fixed-wet', hash: '#/brakes/fixed?s=balance&g=wet', kind: 'catalogue' },
   { id: 'brk-stop', hash: '#/brakes/stop', kind: 'tool' },
   { id: 'brk-stop-ice', hash: '#/brakes/stop?g=ice', kind: 'tool' },
@@ -211,6 +213,8 @@ const SCREENS: Screen[] = [
   ),
   // The brakes' (stage B6b).
   ...BRAKE_DEMOS.map((d): Screen => ({ id: `brk-demo-${d.id}`, hash: brakeDemoAddress(d), kind: 'catalogue', demo: d.id })),
+  // The tyres' (stage T7): a type's page is an item of the catalogue, the other two are tools.
+  ...TYRE_DEMOS.map((d): Screen => ({ id: `tyre-demo-${d.id}`, hash: tyreDemoAddress(d), kind: d.page === 'catalogue' ? 'catalogue' : 'tool', demo: d.id })),
 ];
 
 interface Options {
@@ -551,8 +555,9 @@ async function main(): Promise<void> {
             else if (!sheet.figures) verdict.hard.push("no figures at the top of the designer's sheet");
             verdict.hard.push(...(await swipeParameters(tab)));
           }
-          if (screen.demo) verdict.hard.push(...(await walkDemo(tab)));
-          if (screen.id === 'car' && width <= 860) verdict.hard.push(...(await tapSystem(tab)));
+          if (screen.demo) verdict.hard.push(...(await walkDemo(tab, size)));
+          // The card comes up from below on an upright phone alone: held sideways it stands at the left, away from the row of tools.
+          if (screen.id === 'car' && isPhone(size) && !lowLayout(width, height)) verdict.hard.push(...(await tapSystem(tab)));
           if (tab.errors.length) verdict.hard.push(`${tab.errors.length} console error(s)`);
           const entry: Result = { screen: screen.id, size: `${width}x${height}`, ...verdict, regions, reach, errors: tab.errors };
           writeFileSync(join(options.out, `${name}.json`), JSON.stringify(entry, null, 2));

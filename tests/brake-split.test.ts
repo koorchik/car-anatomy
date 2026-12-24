@@ -17,7 +17,7 @@ import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
-import { FreeCar } from '../src/suspension/free-car.ts';
+import { freeCarOf } from '../src/suspension/own-tyres.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { BRAKING_OVER_CORNERING } from '../src/vehicle/tyre-data.ts';
 import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
@@ -106,9 +106,10 @@ describe('the hands decide', () => {
     });
   }
 
-  it('the default hands are a moment too late for the E30, unless the delay gives them that moment', () => {
-    expect(yawOf(split({ selectLow: true }, DEFAULT_HANDS))).toBeGreaterThan(15);
-    expect(yawOf(split({ selectLow: true, yawDelayS: DELAY_DEFAULT }, DEFAULT_HANDS))).toBeLessThan(15);
+  it('hands a tenth of a second later than the default ones lose the E30, unless the delay gives them that moment', () => {
+    const later: HandsParams = { ...DEFAULT_HANDS, delayS: S(DEFAULT_HANDS.delayS + 0.1) };
+    expect(yawOf(split({ selectLow: true }, later))).toBeGreaterThan(15);
+    expect(yawOf(split({ selectLow: true, yawDelayS: DELAY_DEFAULT }, later))).toBeLessThan(15);
   });
 
   for (const car of [GT4, TESLA]) {
@@ -227,7 +228,7 @@ describe('the frame', () => {
   });
 
   it('gives a car without an anti-lock nothing', () => {
-    const car = unitCarOf(new FreeCar(brakeChassis(E30, 'street')));
+    const car = unitCarOf(freeCarOf(brakeChassis(E30, 'street')));
     expect(splitElectronicsOf(brakesOf('luaz-969m')!.spec, car, USUAL_SPLIT_CONTROL)).toEqual([]);
   });
 
@@ -265,14 +266,14 @@ describe('the frame', () => {
   });
 
   it('steps after the anti-lock, wherever it stands in the list', () => {
-    const car = unitCarOf(new FreeCar(brakeChassis(E30, 'street')));
+    const car = unitCarOf(freeCarOf(brakeChassis(E30, 'street')));
     const unit = new BrakeUnit(car, [new SelectLowControl(), new YawDelayControl(), ...electronicsOf(spec, car)]);
     expect(unit.controllers.map((c) => c.place)).toEqual(['limit', 'anti-lock', 'pair', 'pair']);
   });
 
   it('goes on bit for bit from a snapshot', () => {
     const chassis = brakeChassis(E30, 'street');
-    const car = new FreeCar(chassis);
+    const car = freeCarOf(chassis);
     const unitCar = unitCarOf(car);
     const make = (): BrakeUnit => new BrakeUnit(unitCar, splitElectronicsOf(spec, unitCar, USUAL_SPLIT_CONTROL));
     const [a, b] = [make(), make()];

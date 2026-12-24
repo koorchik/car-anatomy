@@ -31,7 +31,7 @@ import { RUN } from './runs.ts';
 
 /**
  * Deceleration the brakes give with the pedal floored, in g [estimate: more than the classic and street tyres hold
- * along the road (TYRE_MU · PEAK_OVER_MU: 0.94 and 1.17), so a floored pedal locks their wheels; the model has no ABS].
+ * along the road (TYRE_MU · PEAK_OVER_MU: 0.94 and 1.19), so a floored pedal locks their wheels; the model has no ABS].
  * The semi-slick and the slick hold more, so on them a floored pedal stops short of the limit. No car's own total is in
  * the data.
  * @source gearboxes/floored-brake

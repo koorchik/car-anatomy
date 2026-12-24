@@ -185,7 +185,7 @@ describe('lap simulation', () => {
     sampleLap(lap, lap.t[500]! + 0.5 * sampleDt(lap, 500), s);
     expect(s.index).toBe(500);
     expect(s.v).toBeGreaterThan(Math.min(lap.v[500]!, lap.v[501]!) - 1e-6);
-    sampleLap(lap, lap.lapTime + lap.t[10]!, s);
+    sampleLap(lap, lap.lapTime + lap.t[10]! + 0.5 * sampleDt(lap, 10), s);
     expect(s.index).toBe(10);
   });
 

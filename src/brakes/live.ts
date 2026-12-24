@@ -20,7 +20,7 @@
 import type { FreeCar } from '../suspension/free-car.ts';
 import { RL, WHEELS, type WheelBus } from '../vehicle/wheel-bus.ts';
 import { AntiLockControl, electronicsOf, PHASE } from './abs.ts';
-import { BrakeUnit, newSensorReadings, type SensorReadings } from './control.ts';
+import { BrakeUnit, newSensorReadings, type Modulator, type SensorReadings } from './control.ts';
 import { padMu } from './friction.ts';
 import { Hydraulics, newHydraulicState } from './hydraulics.ts';
 import { readSensors, unitCarOf } from './runs/free-car-unit.ts';
@@ -150,6 +150,16 @@ export class LiveBrakes {
     const at = pedal * PEDAL_POINTS;
     const i = Math.min(PEDAL_POINTS - 1, Math.floor(at));
     return (this.coldForce[i]! + (at - i) * (this.coldForce[i + 1]! - this.coldForce[i]!)) as N;
+  }
+
+  /** Pressure at each wheel, Pa, and what its valves do, by the electronics' unit; null on a car without one. */
+  get modulator(): Modulator | null {
+    return this.unit?.modulator ?? null;
+  }
+
+  /** What the engine gave as the last step began, N·m at the crank. */
+  get engineNm(): Nm {
+    return this.sensors.engineNm;
   }
 
   /** The traction control, on a car that has it. */

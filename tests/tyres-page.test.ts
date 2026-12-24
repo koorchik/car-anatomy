@@ -458,7 +458,7 @@ describe('the weather', () => {
 
 describe('the words', () => {
   it('name who left and who held', () => {
-    expect(verdict(at())).toBe('Найшвидші тут літні звичайні: до 73 км/год. Винесло з дороги: зимові, шиповані. Втрималися: літні звичайні, всесезонні, напівсліки.');
+    expect(verdict(at())).toBe('Найшвидші тут літні звичайні: до 74 км/год. Винесло з дороги: зимові, шиповані. Втрималися: літні звичайні, всесезонні, напівсліки.');
     expect(verdict(at({ temperature: Celsius(0) }))).toMatch(/^Найшвидші тут зимові: до 73/);
     // The fastest are those the tables give the highest number, whatever its hidden tenths: 72.2 and 72.8 are both «72».
     for (const surface of ['dry', 'wet', 'snow', 'ice'] as const)

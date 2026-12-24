@@ -179,7 +179,7 @@
    "halfshaft": null,
    "sprungKg": 216.99,
    "unsprungKg": 40,
-   "tyre": "street",
+   "tyre": "touring",
    "tyreRadiusM": 0.316,
    "curves": {
     "camber": [-1.181, -1.195, -1.2, -1.195, -1.181],

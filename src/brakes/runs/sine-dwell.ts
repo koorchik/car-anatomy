@@ -20,7 +20,8 @@
 // bit for bit. No DOM; a step allocates nothing.
 
 import type { Chassis } from '../../suspension/chassis.ts';
-import { FreeCar } from '../../suspension/free-car.ts';
+import type { FreeCar } from '../../suspension/free-car.ts';
+import { freeCarOf } from '../../suspension/own-tyres.ts';
 import { newSkidpadTrace, recordFreeCar, type SkidpadTrace } from '../../suspension/skidpad.ts';
 import { RAD_PER_DEG } from '../../shared/units.ts';
 import type { M, Ms, Rad, RadS, S } from '../units.ts';
@@ -121,7 +122,7 @@ export class SineDwellRun {
   constructor({ chassis, amplitude, ratio, fit, surfaceMu, plough, fromMs = RULE_SPEED }: SineDwellSetup) {
     this.amplitude = amplitude;
     this.begins = Math.asin(Math.min(1, BEGUN / (ratio * amplitude))) / (2 * Math.PI * SINE_HZ);
-    const car = (this.car = new FreeCar(chassis));
+    const car = (this.car = freeCarOf(chassis));
     if (surfaceMu) car.sim.surfaceMu.set(surfaceMu);
     if (plough) car.plough.set(plough);
     car.place(0, 0, 0, fromMs, 0);

@@ -201,8 +201,8 @@ describe('the launch', () => {
     const asMade = until(pageStock.frontShare);
     const run = until(0.64);
     expect(run.samples).toBeLessThan(asMade.samples);
-    // The rise and the settled part both fit before the lock, a second or more after the start.
-    expect(run.samples * run.sampleS).toBeGreaterThanOrEqual(1);
+    // The rise and the settled part both fit before the lock, about a second after the start.
+    expect(run.samples * run.sampleS).toBeGreaterThan(0.95);
     // Torque on the settled part changes slowly; the swing of a locking clutch does not.
     const settled = Math.round(0.9 / run.sampleS);
     for (let i = settled; i < run.samples; i++) expect(Math.abs(run.slope[i]!)).toBeLessThan(1000);

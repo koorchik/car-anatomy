@@ -60,9 +60,10 @@ describe('a Camaro SS lapping the test circuit', () => {
     expect(run('wet', 'street', -1).summary.wearPerLap).toBeLessThanOrEqual(0.02);
     expect(run('wet', 'semi', 0).summary.wearPerLap).toBeLessThanOrEqual(0.01);
   });
-  it('dips on slicks even with full oil, deeper a litre short, and wears no more than a fifth of the bearings a lap', () => {
-    // Slicks without downforce give 1.4-1.8 g; BMW rates even the S65's wet sump, with its own return pump, to 1.4 g.
-    expect(run('wet', 'slick', 0).summary.belowNeedS).toBeGreaterThan(1);
+  it('is at its end on slicks with full oil, dips a litre short, and wears no more than a fifth of the bearings a lap', () => {
+    // The lap's slicks hold 1.35 g; BMW rates even the S65's wet sump, with its own return pump, to 1.4 g.
+    expect(run('wet', 'slick', 0).summary.belowNeedS).toBeGreaterThan(0);
+    expect(run('wet', 'slick', -1).summary.belowNeedS).toBeGreaterThan(1);
     expect(run('wet', 'slick', -1).summary.belowNeedS).toBeGreaterThan(run('wet', 'slick', 0).summary.belowNeedS);
     expect(run('wet', 'slick', 0).summary.wearPerLap).toBeLessThanOrEqual(0.2);
   });
@@ -184,13 +185,13 @@ describe('the four sumps on the same lap', () => {
 
 describe('every car of the page', () => {
   // Calibration targets from sources (docs/lubrication-model.md): a factory wet pan holds on street tyres (GM sells
-  // wet-sump cars for track days on 1.10 g tyres), and slicks at 1.4-1.8 g go past what even BMW's S65 wet sump with
-  // its own return pump is rated for (1.4 g). Porsche sells the GT4 with its integrated dry sump on Cup 2 tyres and
+  // wet-sump cars for track days on 1.10 g tyres), and the lap's slicks, at 1.35 g, take it to the 1.4 g that only BMW's
+  // S65 with its own return pump is rated for: there it has nothing to spare, and a litre short it lets go. Porsche sells the GT4 with its integrated dry sump on Cup 2 tyres and
   // goes to a separate tank only on the RS models.
-  it('holds with a plain wet pan and full oil on street tyres, and dips with it on slicks', () => {
+  it('holds with a plain wet pan and full oil on street tyres, and dips with it on slicks a litre short', () => {
     for (const c of SUMP_CARS) {
       expect(pageRun(c.engineId, 'wet', 'street', 0).summary.wearPerLap, c.engineId).toBeLessThanOrEqual(0.001);
-      expect(pageRun(c.engineId, 'wet', 'slick', 0).summary.belowNeedS, c.engineId).toBeGreaterThan(1);
+      expect(pageRun(c.engineId, 'wet', 'slick', -1).summary.belowNeedS, c.engineId).toBeGreaterThan(1);
     }
   }, 300_000);
 

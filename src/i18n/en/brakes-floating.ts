@@ -19,4 +19,8 @@ export const BRAKES_FLOATING_EN: Record<string, string> = {
   'ЗАЗ-1102 «Таврія»: плаваючі скоби спереду, барабани ззаду': 'ZAZ-1102 “Tavria”: floating calipers at the front, drums at the rear',
   'Більшість звичайних легкових авто: така скоба дешевша, а сили її вистачає': 'Most ordinary cars: such a caliper is cheaper, and strong enough for them',
   'Нерухома скоба на Porsche 718 Cayman GT4': 'The fixed caliper on the Porsche 718 Cayman GT4',
+  'ESP тут немає': 'No ESP here',
+  'Електроніка гальм у M3 E30 — це лише ABS: вона не дає колесам блокуватися. Коли хвіст заносить у повороті, авто ловить сам водій. Як це робить ESP, показує сцена «ESP і тяга» на Cayman GT4.':
+    'The brakes of the M3 E30 have ABS and no other electronics: it keeps the wheels from locking. When the tail slides in a bend, the driver catches the car himself. The scene “ESP and traction” on the Cayman GT4 shows how ESP does it.',
+  'ESP і тяга на Cayman GT4': 'ESP and traction on the Cayman GT4',
 };

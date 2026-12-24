@@ -7,7 +7,7 @@
 
 import { numberLocale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
-import { neighbourHref, neighbours, type CatalogueItem, type SectionCatalogue } from './catalogue.ts';
+import { lacksPage, neighbourHref, neighbours, type CatalogueItem, type SectionCatalogue } from './catalogue.ts';
 import { allLabel, catalogueBodyHtml, catalogueHeadHtml } from './catalogue-table.ts';
 import { sectionLabel } from './menu-model.ts';
 import type { SectionEntry } from './registry.ts';
@@ -153,6 +153,20 @@ export function itemNavModel(entry: SectionEntry, catalogue: SectionCatalogue, r
   return { nav, variants };
 }
 
+/**
+ * What the address should say of the scene (`?s=`) on a page whose modes are scenes: the scene shown where the one asked
+ * for is not among them (← → keep the key, and the next page may lack the scene; a link may be old), null for the page's
+ * first scene, which needs no key. Undefined leaves the address alone.
+ */
+export function sceneToSay(route: Route, modes: TitleState['modes']): string | null | undefined {
+  const asked = route.query.s;
+  if (asked === undefined || !modes) return undefined;
+  const sceneOf = (href: string): string | null => parseRoute(href).query.s ?? null;
+  if (modes.some((mode) => !mode.disabled && sceneOf(mode.href) === asked)) return undefined;
+  const shown = modes.find((mode) => mode.current);
+  return shown && sceneOf(shown.href);
+}
+
 export interface NavElements {
   /** The 'All …' button of the top bar, for a section still drawing its own name. */
   topButton: HTMLButtonElement;
@@ -203,7 +217,10 @@ export class ShellNav {
         if (!id) return;
         if (state) this.states.set(id, state);
         else this.states.delete(id);
-        // A page that rewrote its address in place (router.replace: a scene the page has not) is drawn from that address.
+        // The address says what is shown, on every page alike. A page that rewrote its address in place is drawn from it.
+        const said = this.router.current;
+        const scene = said.section === id ? sceneToSay(said, state?.modes) : undefined;
+        if (scene !== undefined) this.router.replace({ query: { ...said.query, s: scene } });
         const now = this.router.current;
         if (this.route && now.section === this.route.section && now.page === this.route.page) this.route = now;
         if (state) document.title = t('{title}. Анатомія авто', { title: state.title });
@@ -231,7 +248,7 @@ export class ShellNav {
     this.render();
     entry.catalogue().then(
       (catalogue) => {
-        this.catalogues.set(entry.id, catalogue);
+        this.know(entry, catalogue);
         if (this.entry !== entry) return;
         this.render();
         if (table && this.visit === visit) void this.showTable('page');
@@ -240,9 +257,20 @@ export class ShellNav {
     );
   }
 
-  /** A section's catalogue the loader has already brought, so that its first page is drawn once and whole. */
-  bring(section: SectionId, catalogue: SectionCatalogue): void {
-    this.catalogues.set(section, catalogue);
+  /** A section's catalogue that came before the first address of the section did. */
+  know(entry: SectionEntry, catalogue: SectionCatalogue): void {
+    this.catalogues.set(entry.id, catalogue);
+  }
+
+  /** Whether a section's catalogue is here. */
+  knows(entry: SectionEntry): boolean {
+    return this.catalogues.has(entry.id);
+  }
+
+  /** Whether the address names an item its section has not (lacksPage); false while the section's catalogue is not here. */
+  lacks(entry: SectionEntry, route: Route): boolean {
+    const catalogue = this.catalogues.get(entry.id);
+    return catalogue !== undefined && lacksPage(catalogue, route);
   }
 
   /** Whether the page shown keeps the visitor who takes the way back over its name, to ask first (TitleState.wayBack). */

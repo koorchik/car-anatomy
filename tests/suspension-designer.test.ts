@@ -445,10 +445,9 @@ describe('evaluateChassis', () => {
     // Static toe costs drag only when there is some.
     expect(base.toeDragShare).toBe(0);
     expect(at({ toeDegR: 0.3 }).toeDragShare).toBeGreaterThan(0);
-    // The tyres hold about their μ (street: 1.0) across, and about a tenth more along the road, as cars do in tests
-    // (BRAKING_OVER_CORNERING).
-    expect(base.skidpadAcc / G).toBeGreaterThan(0.7);
-    expect(base.skidpadAcc / G).toBeLessThan(1.05);
+    // The tyres hold about their μ (street: 1.14) along the road, and a little less across, where the body leans them.
+    expect(base.skidpadAcc / G).toBeGreaterThan(0.85);
+    expect(base.skidpadAcc / G).toBeLessThan(1.14);
     expect(base.brakingAcc / G).toBeGreaterThan(1.05);
     expect(base.brakingAcc / G).toBeLessThan(1.2);
     // The parts add up to the gradient.
