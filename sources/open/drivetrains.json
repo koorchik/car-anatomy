@@ -14,7 +14,7 @@
  "code": {
   "src/drive-layout/awd-flow.ts": 1,
   "src/drive-layout/centre-devices.ts": 1,
-  "src/drive-layout/corner.ts": 5,
+  "src/drive-layout/corner.ts": 4,
   "src/drive-layout/coupling-timeline.ts": 8,
   "src/drive-layout/design-replay.ts": 1,
   "src/drive-layout/designer/constraints.ts": 2,

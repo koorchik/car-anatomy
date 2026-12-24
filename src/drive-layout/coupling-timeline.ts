@@ -295,7 +295,7 @@ export interface TimelineFacts {
   /** The most any wheel of the axle on the poorer road ran ahead of the car, or behind it under the brakes, m/s. */
   spinV: number;
   endV: number;
-  /** The rims of the front and of the rear wheels at the end as a share of the car's speed: 1 rolls, 0 stands locked. */
+  /** The rims of the front and of the rear wheels over the last LATE_S as a share of the car's speed: 1 rolls, 0 stands locked. */
   endRims: readonly [number, number];
   /** When a viscous coupling's plates touched, s, and the shaft's torque just before and at most after; null when they did not. */
   hump: { t: number; beforeNm: number; mostNm: number } | null;
@@ -337,6 +337,6 @@ export function timelineFacts(r: TimelineRecord): TimelineFacts {
   }
   return {
     holdNm: mean(r.holdNm, before, at), hungNm, hungShare: share(hungNm, ownNm), lateHoldNm: mean(r.holdNm, late, last), lateHungNm, lateHungShare: share(lateHungNm, lateOwnNm), spinV, endV: r.v[last]!,
-    endRims: [r.frontV[last]! / r.v[last]!, r.rearV[last]! / r.v[last]!], hump,
+    endRims: [mean(r.frontV, late, last) / mean(r.v, late, last), mean(r.rearV, late, last) / mean(r.v, late, last)], hump,
   };
 }

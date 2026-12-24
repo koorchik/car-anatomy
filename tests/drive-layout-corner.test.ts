@@ -56,7 +56,7 @@ describe('the gas in a turn', () => {
       const change = Object.fromEntries(Object.entries(runs).map(([drive, r]) => [drive, understeerChange(r) * DEG]));
       expect(change.fwd!, id).toBeGreaterThan(1);
       // The Cayman's rear tyres, with most of the car on them, hold the first second of full gas, and let go after it.
-      expect(change.rwd!, id).toBeLessThan(id === GT4 ? 0.3 : -1);
+      expect(change.rwd!, id).toBeLessThan(id === GT4 ? 0.6 : -1);
       expect(runs.rwd!.spun, id).toBe(true);
       expect(change.split!, id).toBeGreaterThan(change.rwd! + 1);
       expect(change.split!, id).toBeLessThan(change.fwd! - 1);

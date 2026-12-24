@@ -3,7 +3,6 @@
   "tyres": 1376
  },
  "code": {
-  "src/vehicle/car-tyre.ts": 1,
   "src/vehicle/tyre-curves.ts": 5,
   "src/vehicle/tyre-data.ts": 11,
   "src/vehicle/tyre-rating.ts": 2,
