@@ -11,12 +11,13 @@ import * as THREE from 'three';
 import type { SceneModel, ViewMode } from '../model-types.ts';
 import type { PartInfo } from '../parts-info.ts';
 import type { SolidRigInput } from '../../suspension/solid-rig.ts';
+import { drawnRimWidthM } from '../../vehicle/tyre-size.ts';
 import { SolidAxleModel, type SolidAxleModelOptions } from './solid-axle-model.ts';
 
-/** The wheel a solid axle's model draws, from a design's tyre size: rim radius, rim width (an estimate: 85 % of the
- *  section, at least 0.12 m) and section width, m. */
+/** The wheel a solid axle's model draws, from a design's tyre size: rim radius, rim width (an
+ *  estimate, drawnRimWidthM) and section width, m. */
 export function solidWheel(a: { rimIn: number; tyreWidthMm: number }): SolidAxleModelOptions['wheel'] {
-  return { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: Math.max(0.12, (a.tyreWidthMm / 1000) * 0.85), tyreWidthM: a.tyreWidthMm / 1000 };
+  return { rimRadiusM: (a.rimIn * 0.0254) / 2, rimWidthM: drawnRimWidthM(a.tyreWidthMm / 1000), tyreWidthM: a.tyreWidthMm / 1000 };
 }
 
 /** The road's size beyond the wheels and along the car, m. */

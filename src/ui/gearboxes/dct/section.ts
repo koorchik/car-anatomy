@@ -31,6 +31,7 @@ import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
 import { dctShiftCases, ShiftQualityLab } from '../../gearbox/shift-quality-lab.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
@@ -94,6 +95,8 @@ export class DctSection implements Section {
   private lab: ShiftQualityLab | null = null;
   /** Run time shown, s, and how long the end has been held. */
   private at = 0;
+  /** With reduced motion a run stands at its start until the visitor plays it. */
+  private waiting = false;
   private held = 0;
   private explode = 0;
   private glow = true;
@@ -108,7 +111,7 @@ export class DctSection implements Section {
   private cursorAt = '';
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private readonly shown: Record<string, string> = {};
   private readonly els = new Map<string, HTMLElement>();
   /** The power path of each gear (forward gears, then reverse): each mesh's share of the input power. */
@@ -151,7 +154,7 @@ export class DctSection implements Section {
     slots.dash.add(dashHtml());
     this.tacho = new Tacho();
     this.el('gbd-tacho').append(this.tacho.element);
-    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() });
+    this.ignition = new EngineColumn(this.el('gbd-action'), { primary: () => void this.toggleIgnition() }, 'sound');
     this.ignition.follow(ctx.audio.level);
     // The gas asks for the shift again from the driver's request, a silent engine starting first; S and M as on every
     // page with sound.
@@ -251,7 +254,6 @@ export class DctSection implements Section {
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -260,9 +262,9 @@ export class DctSection implements Section {
     else root.removeProperty('--tools-h');
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про коробку') };
+    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: dashHeight(212, small), rightLabel: t('Про коробку') };
   }
 
   time(): TimeCapabilities {
@@ -306,6 +308,7 @@ export class DctSection implements Section {
     }
     this.showPage();
     this.again();
+    this.waiting = this.ctx.time.calm && !this.demo;
     if (show) this.present();
   }
 
@@ -361,7 +364,6 @@ export class DctSection implements Section {
     const { view, panels, stage, time } = this.ctx;
     // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame());
-    this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Коробка з двома зчепленнями') });
@@ -421,6 +423,7 @@ export class DctSection implements Section {
     const run = this.currentRun();
     this.at = this.span(run)[0];
     this.held = 0;
+    this.waiting = false;
     this.chartKey = '';
   }
 
@@ -484,11 +487,8 @@ export class DctSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
     // Held at the run's revs before it starts, so the engine runs at once instead of cranking under the hold.
-    drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown));
-    drive.start();
+    await drive.startWhenReady(() => drive.lock(Math.max(this.engine.spec.idleRpm, this.rpmShown)));
   }
 
   // ---- Frame ----
@@ -505,8 +505,9 @@ export class DctSection implements Section {
     } else {
       run = this.currentRun();
       const [, x1] = this.span(run);
-      if (this.at < x1) this.at = Math.min(x1, this.at + play);
-      else if (!frozen && (this.held += dt) > HOLD_S) this.again();
+      if (this.waiting) this.at = this.span(run)[0];
+      else if (this.at < x1) this.at = Math.min(x1, this.at + play);
+      else if (!frozen && !time.calm && (this.held += dt) > HOLD_S) this.again();
     }
     this.draw(run, this.at);
     time.clock(Math.max(0, this.at - run.requestS));
@@ -611,15 +612,6 @@ export class DctSection implements Section {
       this.els.set(id, el);
     }
     return el as T;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

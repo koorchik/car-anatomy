@@ -16,7 +16,7 @@ import type { RouteTarget } from '../../../shell/router.ts';
 import { DESIGNER_WORDS, designerActionsRow } from '../../widgets/designer-actions.ts';
 import { esc } from '../words.ts';
 import { effectsHtml } from './figures.ts';
-import { AXIS_NAMES, ENGINE_HELP, ENGINE_NAME, FIELD_HELP, FIELD_NAMES, GROUP_INTROS, GROUP_NAMES, NUMBER_LOOKS, optionName, presetName, TRANSVERSE_NOTE, valueText } from './words.ts';
+import { AXIS_NAMES, ENGINE_HELP, ENGINE_NAME, fieldHelp, fieldName, GROUP_INTROS, GROUP_NAMES, NUMBER_LOOKS, optionName, presetName, TRANSVERSE_NOTE, valueText } from './words.ts';
 
 export interface ControlsHost {
   edit(key: DesignKey, value: DesignValue): void;
@@ -52,6 +52,8 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', htm
 
 interface Row {
   control: DrivelineControl;
+  /** As the row names it: a field another unit reads another way gets a row anew. */
+  name: string;
   root: HTMLElement;
   sync(d: DrivelineDesign): void;
   /** Writes an open «?» anew for the design as it now stands. */
@@ -151,14 +153,17 @@ export class ControlsPanel {
   sync(d: DrivelineDesign, preset: string | null): void {
     this.design = d;
     const controls = controlsOf(d);
-    const signature = `${d.donor}|${controls.map((c) => c.key).join(' ')}`;
+    const signature = `${d.donor}|${controls.map((c) => fieldName(d, c.key)).join('|')}`;
     if (signature !== this.signature) {
       this.signature = signature;
       // The control being moved keeps the focus, for the arrow keys.
       const focused = this.rows.find((r) => r.root.contains(document.activeElement))?.control.key;
       const turning = this.engine.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
       const kept = new Map(this.rows.map((r) => [r.control.key, r]));
-      this.rows = controls.map((c) => kept.get(c.key) ?? this.row(c));
+      this.rows = controls.map((c) => {
+        const row = kept.get(c.key);
+        return row?.name === fieldName(d, c.key) ? row : this.row(c);
+      });
       for (const [id, { node, body }] of this.groups) {
         const mine = this.rows.filter((r) => r.control.group === id);
         const roots = mine.map((r) => r.root);
@@ -169,7 +174,7 @@ export class ControlsPanel {
       }
       this.placeEffects();
       turning?.focus({ preventScroll: true });
-      if (focused) this.rowOf(focused)?.root.querySelector<HTMLElement>('input, select, [aria-pressed="true"]')?.focus({ preventScroll: true });
+      if (focused) this.focusRow(this.rowOf(focused));
     }
     for (const row of this.rows) row.sync(d);
     const axis = engineAxisOf(d);
@@ -215,8 +220,13 @@ export class ControlsPanel {
     if (!row) return;
     this.groups.get(row.control.group)!.node.open = true;
     row.root.scrollIntoView({ block: 'center' });
-    row.root.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true });
+    this.focusRow(row);
     this.flash([key]);
+  }
+
+  /** The control itself, the chosen one of several buttons, and not the «?» that stands before it in the row. */
+  private focusRow(row: Row | undefined): void {
+    row?.root.querySelector<HTMLElement>('input, select, [aria-pressed="true"]')?.focus({ preventScroll: true });
   }
 
   private rowOf(key: DesignKey): Row | undefined {
@@ -236,18 +246,19 @@ export class ControlsPanel {
 
   private row(control: DrivelineControl): Row {
     const { key } = control;
+    const name = fieldName(this.design, key);
     const root = make('div', 'dl-ctl dld-ctl');
     root.dataset.key = key;
     const id = `dld-${key}`;
     if (isFlag(key)) {
-      root.innerHTML = `<div class="dl-ctl-head"><label class="check" for="${id}"><input type="checkbox" id="${id}" /><span>${FIELD_NAMES[key]()}</span></label></div>`;
+      root.innerHTML = `<div class="dl-ctl-head"><label class="check" for="${id}"><input type="checkbox" id="${id}" /><span>${name}</span></label></div>`;
       const box = root.querySelector('input')!;
       box.addEventListener('change', () => this.host.edit(key, box.checked));
-      return { control, root, explain: this.help(root, control), sync: (d) => void (box.checked = d[key]) };
+      return { control, name, root, explain: this.help(root, control), sync: (d) => void (box.checked = d[key]) };
     }
     if (choicesOf(this.design, key)) return this.choice(control, root, id);
     const number = key as NumberKey;
-    root.innerHTML = `<div class="dl-ctl-head"><label for="${id}">${FIELD_NAMES[key]()}</label><output for="${id}"></output></div>
+    root.innerHTML = `<div class="dl-ctl-head"><label for="${id}">${name}</label><output for="${id}"></output></div>
       <span class="dl-track"><input type="range" id="${id}" /></span>`;
     const slider = root.querySelector('input')!;
     const output = root.querySelector('output')!;
@@ -258,6 +269,7 @@ export class ControlsPanel {
     const explain = this.help(root, control);
     return {
       control,
+      name,
       root,
       explain,
       sync: (d) => {
@@ -276,16 +288,18 @@ export class ControlsPanel {
 
   private choice(control: DrivelineControl, root: HTMLElement, id: string): Row {
     const { key } = control;
+    const name = fieldName(this.design, key);
     const side = SIDE_BY_SIDE.has(key);
     root.innerHTML = side
-      ? `<div class="dl-ctl-head"><span id="${id}">${FIELD_NAMES[key]()}</span></div><div class="segmented dld-segmented" role="group" aria-labelledby="${id}"></div>`
-      : `<div class="dl-ctl-head"><label for="${id}">${FIELD_NAMES[key]()}</label></div><select id="${id}" class="dld-select"></select>`;
+      ? `<div class="dl-ctl-head"><span id="${id}">${name}</span></div><div class="segmented dld-segmented" role="group" aria-labelledby="${id}"></div>`
+      : `<div class="dl-ctl-head"><label for="${id}">${name}</label></div><select id="${id}" class="dld-select"></select>`;
     const box = root.lastElementChild as HTMLElement;
     let drawn = '';
     if (!side) box.addEventListener('change', () => this.host.edit(key, (box as HTMLSelectElement).value as DesignValue));
     const explain = this.help(root, control);
     return {
       control,
+      name,
       root,
       explain,
       sync: (d) => {
@@ -304,7 +318,7 @@ export class ControlsPanel {
   /** «?» beside a control: what it is, and what the model says moving it would do. */
   private help(root: HTMLElement, control: DrivelineControl): () => void {
     const { key } = control;
-    return this.explainButton(root, FIELD_NAMES[key](), () => `<p>${FIELD_HELP[key]()}</p>${this.previews(control)}`);
+    return this.explainButton(root, fieldName(this.design, key), () => `<p>${fieldHelp(this.design, key)}</p>${this.previews(control)}`);
   }
 
   private explainButton(root: HTMLElement, name: string, html: () => string): () => void {

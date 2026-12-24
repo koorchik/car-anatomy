@@ -14,6 +14,9 @@
 // is well past the point where a wheel left the ground, or has stood for a while because its drive holds it no further.
 // The handbrake may come once it stands, no harder than it takes.
 //
+// One run is only a foot on the gas (stage W10): from rest at idle, the pedal goes to one place and stays there, and the
+// gearbox's own control shifts by its map. The same pedal in two drive modes is two such runs (K2Ground.mode).
+//
 // The run is worked out ahead and recorded at a fixed sample step (k2-record.ts), in portions: advance() takes a number
 // of steps, and any split of them gives the same numbers, bit for bit. k2-runs-worker.ts runs it off the page's thread;
 // the records are looked up by src/data/k2-car.ts. The lanes it compares are k2-lanes.ts.
@@ -32,7 +35,6 @@ import { EngineSim, type SimParams } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { Chassis } from '../suspension/chassis.ts';
 import { chassisCore } from '../suspension/chassis-core.ts';
-import { ROLLOVER_RAD } from '../suspension/chassis-sim.ts';
 import type { VectoringSplit } from '../drivetrain/control/vectoring.ts';
 import { SIDE_CLUTCH_LEFT, SIDE_CLUTCH_RIGHT } from '../drivetrain/vectoring-axle.ts';
 import type { DriverParams } from '../suspension/driver.ts';
@@ -65,7 +67,7 @@ export interface K2Car {
 
 /** What the run does, besides the car. */
 export type K2Protocol = K2Ground & K2RunSpec;
-export type K2RunSpec = LaunchRun | CircleRun | TightTurnRun | RampRun;
+export type K2RunSpec = LaunchRun | CircleRun | TightTurnRun | RampRun | PedalRun;
 export type K2RunKind = K2Protocol['kind'];
 
 export interface K2Ground {
@@ -78,6 +80,8 @@ export interface K2Ground {
   centreClutch?: number;
   /** The split a twin-clutch axle is asked for in place of its control's own law (control/vectoring.ts); a car without one ignores it. */
   sideSplit?: VectoringSplit;
+  /** The drive mode by its id (VehicleLoadSpec.modes); absent: the car runs as it did before there were modes. */
+  mode?: string;
 }
 
 export interface LaunchRun {
@@ -126,6 +130,14 @@ export interface RampRun {
   maxS: number;
 }
 
+/** From rest with the pedal at one place, in the automatic mode of a dual-clutch box. */
+export interface PedalRun {
+  kind: 'pedal';
+  /** Travel of the pedal, 0…1. */
+  pedal: number;
+  maxS: number;
+}
+
 /** The race's launch: 100 km/h and the 100 m strip, both. A launch on ice needs some 30 s for them. */
 export const LAUNCH_RUN: LaunchRun = Object.freeze({ kind: 'launch', toKmh: 100, toM: 100, maxS: 40 });
 
@@ -138,6 +150,9 @@ export const TIGHT_TURN_RUN: TightTurnRun = Object.freeze({ kind: 'tight-turn', 
 /** The wheel on a ramp: slower than a walk, as a car goes over an obstacle, and long enough past the lifted wheel to see that
  *  it goes on [our choice]. */
 export const RAMP_RUN: RampRun = Object.freeze({ kind: 'ramp', footM: 0.4, heightM: 1, speedKmh: 1, brake: null, pastM: 0.3, standsS: 3, maxS: 25 });
+
+/** Two fifths of the pedal, a brisk start in town, for as long as the box takes through its lower gears [our choice]. */
+export const PEDAL_RUN: PedalRun = Object.freeze({ kind: 'pedal', pedal: 0.4, maxS: 12 });
 
 /** Seconds between samples of the record: a frame of a 60 Hz picture. */
 export const K2_SAMPLE_S = 1 / 60;
@@ -153,7 +168,7 @@ const HUNDRED = 100 / 3.6;
 const STRIP_M = 100;
 /** A circle whose speed the car does not reach in this time starts its record as it is, s. */
 const GATHER_MAX_S = 40;
-/** Sideways to its way by more than this, rad, the car on the circle has spun [our choice: no driver brings it back]. */
+/** Sideways to its way by more than this, rad, the car has spun [our choice: no driver brings it back]. */
 export const SPUN_RAD = Math.PI / 4;
 /** The understeer angle of a car slower than this is read at it, m/s, as skidpad.ts has it. */
 export const UNDERSTEER_MIN_MS = 0.1;
@@ -212,7 +227,7 @@ export class K2Run {
   done = false;
   /** Ended by the car going over backwards. */
   overturned = false;
-  /** Ended by the car turning round on the circle. */
+  /** Ended by the car turning round, on the circle or on the straight of a launch. */
   spun = false;
   /** The circle's speed was held when its record began. */
   steady = true;
@@ -257,8 +272,10 @@ export class K2Run {
     if (protocol.lockCentre && !(tie && (tie.lock >= 0 || tie.dog >= 0))) throw new Error(`k2: the car has no ${CENTRE_LOCK}`);
     this.car = car;
     this.protocol = protocol;
+    if (protocol.kind === 'pedal' && !car.load.control.dct) throw new Error('k2: nobody shifts for a foot on the gas alone, the car needs a box that does');
+    if (protocol.mode && !car.load.modes?.some((m) => m.id === protocol.mode)) throw new Error(`k2: the car has no mode ${protocol.mode}`);
     this.load = new VehicleLoad(
-      protocol.kind === 'launch' ? car.load : protocol.kind === 'ramp' ? beforeRamp(car.load, car.load.chassis.core, protocol) : onCircle(car.load, car.load.chassis.core, protocol),
+      protocol.kind === 'launch' || protocol.kind === 'pedal' ? car.load : protocol.kind === 'ramp' ? beforeRamp(car.load, car.load.chassis.core, protocol) : onCircle(car.load, car.load.chassis.core, protocol),
     );
     this.chassis = this.load.chassis as RoadChassis;
     this.damper = car.load.drivetrain.springs.anchor.indexOf(CRANK_SLOT);
@@ -280,8 +297,9 @@ export class K2Run {
     }
     if (protocol.centreClutch !== undefined) this.command({ kind: 'vehicle', action: 'centreClutch', level: protocol.centreClutch });
     if (protocol.sideSplit) this.command({ kind: 'vehicle', action: 'sideSplit', split: protocol.sideSplit });
+    if (protocol.mode) this.command({ kind: 'vehicle', action: 'driveMode', mode: protocol.mode });
     this.ramp = protocol.kind === 'ramp' ? new RampDriver(this.load, car.map, protocol.speedKmh / 3.6) : null;
-    this.turn = protocol.kind === 'launch' || protocol.kind === 'ramp' ? null : new TurnDriver(this.load, car.map, protocol.speedKmh / 3.6, protocol.kind === 'circle');
+    this.turn = protocol.kind === 'launch' || protocol.kind === 'ramp' || protocol.kind === 'pedal' ? null : new TurnDriver(this.load, car.map, protocol.speedKmh / 3.6, protocol.kind === 'circle');
   }
 
   /** Up to `steps` steps more; true once the run has ended. */
@@ -309,6 +327,7 @@ export class K2Run {
   private step(): void {
     if (this.turn) this.turnStep(this.turn);
     else if (this.ramp) this.rampStep(this.ramp);
+    else if (this.protocol.kind === 'pedal') this.pedalStep(this.protocol);
     else this.launchStep();
   }
 
@@ -339,15 +358,44 @@ export class K2Run {
     if (this.to100MS === null && x >= STRIP_M) this.to100MS = from + (h * (STRIP_M - this.lastX)) / (x - this.lastX);
     this.lastV = v;
     this.lastX = x;
+    if (this.slidOff()) {
+      this.done = this.spun = true;
+      return;
+    }
     if (this.since % this.every !== 0) return;
     this.sample();
     const p = this.protocol as LaunchRun;
     this.done = this.t >= p.maxS || (v * 3.6 >= p.toKmh && x >= p.toM);
   }
 
-  /** Past this the small-angle body no longer holds, as in roll (chassis-sim.ts), and a few steps on it is NaN. */
+  /** A step of the held pedal: first gear once the engine idles, and the foot down with the record's first sample. */
+  private pedalStep(p: PedalRun): void {
+    const h = this.stepS;
+    if (!this.asked && this.steps * h >= IDLE_S) {
+      this.asked = true;
+      this.command({ kind: 'vehicle', action: 'gear', gear: this.car.names[0]! });
+    }
+    this.steps++;
+    this.sim.step(h);
+    if (Number.isNaN(this.t)) {
+      const { control, vehicle } = this.load;
+      if (!this.asked || control.gearIn(vehicle.solver) !== this.car.names[0]) return;
+      this.sim.pedal = p.pedal;
+      this.x0 = this.chassis.x;
+      this.begin(true);
+      return;
+    }
+    if (this.overturns()) return;
+    this.since++;
+    this.t = this.since * h;
+    if (this.since % this.every !== 0) return;
+    this.sample();
+    this.done = this.t >= p.maxS - 1e-9;
+  }
+
+  /** Over on its side or its tail, by the lean from the plane of the road (ChassisSim.rolledOver): a steep ramp is neither. */
   private overturns(): boolean {
-    if (Math.abs(this.chassis.pose(this.body).pitch) <= ROLLOVER_RAD && !this.chassis.car.sim.rolledOver) return false;
+    if (!this.chassis.car.sim.rolledOver) return false;
     this.done = this.overturned = true;
     return true;
   }
@@ -425,7 +473,7 @@ export class K2Run {
     this.sample();
   }
 
-  /** The car on the circle goes sideways past SPUN_RAD. */
+  /** The car goes sideways past SPUN_RAD. */
   private slidOff(): boolean {
     const { car } = this.chassis;
     return Math.abs(car.v) > Math.abs(car.u) * Math.tan(SPUN_RAD) && Math.hypot(car.u, car.v) > 1;
@@ -461,7 +509,7 @@ export class K2Run {
     row[carChannel('beta')] = body.sideSlip;
     row[carChannel('understeer')] = pose.steer - (body.chassis.wheelbaseM * body.r) / Math.max(chassis.v, UNDERSTEER_MIN_MS);
     row[carChannel('offset')] = chassis.driver.offset;
-    row[carChannel('pedal')] = this.turn || this.ramp ? sim.pedal : 0;
+    row[carChannel('pedal')] = this.turn || this.ramp || this.protocol.kind === 'pedal' ? sim.pedal : 0;
     row[carChannel('shaftFrontRad')] = car.pinions[0] < 0 ? 0 : s.memberSpeed(car.pinions[0]);
     row[carChannel('shaftRearRad')] = car.pinions[1] < 0 ? 0 : s.memberSpeed(car.pinions[1]);
     row[carChannel('slopeN')] = this.ramp ? this.ramp.slopeN : 0;

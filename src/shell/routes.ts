@@ -10,7 +10,7 @@ export type SectionId = 'car' | 'engines' | 'gearboxes' | 'drivetrains' | 'suspe
 export interface Route {
   /** 'home' is the site's own front page (src/home/), outside every section; 'not-found' an address nobody knows. */
   section: SectionId | 'home' | 'not-found';
-  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'compare', 'pair', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
+  /** The page of the section: 'catalogue', 'designer', 'sump', 'cylinder', 'stop', 'compare', 'pair', 'overview' or 'how'; 'home' on the home page; empty for an address nobody knows. */
   page: string;
   /** What follows the page's own words, split at the slashes: an engine and its variant, a design's code. */
   path: string[];
@@ -43,6 +43,7 @@ export const PATTERNS: readonly Pattern[] = [
   { section: 'suspensions', page: 'catalogue', prefix: ['suspensions'] },
   // The types' own pages (stage T2c) and the timed laps (T4b) are still to come: until then their addresses are nobody's.
   { section: 'tyres', page: 'compare', prefix: ['tyres'], bare: true },
+  { section: 'brakes', page: 'stop', prefix: ['brakes', 'stop'] },
   { section: 'brakes', page: 'catalogue', prefix: ['brakes'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
   // The beginner's route, a step a word: #/how/gears (src/ui/how/steps.ts).
@@ -87,7 +88,7 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   suspensions: ['designer'],
   // The timed laps, #/tyres/attack; no type of tyre may take the word.
   tyres: ['attack'],
-  // The stopping distance (stage B6a) and the designer (B8c) are still to come; no type of brake may take their words.
+  // The stopping distance has its page; the designer (stage B8c) is still to come. No type of brake may take their words.
   brakes: ['designer', 'stop'],
   car: ['designer'],
 };
@@ -112,7 +113,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
     sections: ['suspensions', 'drivetrains', 'tyres', 'brakes'],
     meaning: 'scene of the page',
     values: {
-      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active'],
+      suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active', 'axle'],
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
       tyres: ['patch', 'rubber', 'water'],
       brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp'],
@@ -127,9 +128,9 @@ export const QUERY_KEYS: readonly QueryKey[] = [
   { key: 'a', sections: ['engines'], meaning: 'oil accumulator of the oil page', values: { engines: ['0', '1'] } },
   { key: 'w', sections: ['engines'], meaning: "where the oil page's sump has its well", values: { engines: ['front', 'middle', 'rear'] } },
   { key: 'focus', sections: ['car'], meaning: 'system in focus on the overview' },
-  { key: 'l', sections: ['engines'], meaning: 'systems layers shown, comma-separated' },
-  { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code' },
-  { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or of the stopping distance' },
+  { key: 'l', sections: ['engines'], meaning: 'systems layers and the arrows of the inertia forces (forces) shown, comma-separated' },
+  { key: 'b', sections: ['brakes'], meaning: 'the brakes of the page as a design code; what the four lanes of the stopping distance share' },
+  { key: 'c', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'car of the comparison of drives or of tyres, or the cars in the lanes of the stopping distance' },
   { key: 'g', sections: ['drivetrains', 'tyres', 'brakes'], meaning: 'road under the comparison of drives, under the tyres, or under the brakes', values: { drivetrains: ['dry', 'wet', 'snow', 'ice'], tyres: ['dry', 'wet', 'snow', 'ice'], brakes: ['dry', 'wet', 'snow', 'ice', 'gravel'] } },
   { key: 'x', sections: ['tyres'], meaning: 'what differs between the five cars of the comparison of tyres', values: { tyres: ['type', 'width', 'pressure', 'tread'] } },
   { key: 'y', sections: ['tyres'], meaning: "a tyre page's settings (temperature, speed, water, widths, profile, pressure, tread) as one code" },

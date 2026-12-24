@@ -38,7 +38,7 @@ export const roadPanelHtml = (): string => `<section class="susp-bump-controls s
           ${ROAD_CLASSES.map((c) => `<button type="button" data-v="${c}" aria-pressed="false">${roadLabel(c)}</button>`).join('')}
         </div>
       </div>
-      <label class="susp-ctl">
+      <label class="susp-ctl" for="susp-road-speed">
         <span class="susp-ctl-head"><span>${t('Швидкість')}</span><output id="susp-road-speed-value" for="susp-road-speed"></output></span>
         <input type="range" id="susp-road-speed" min="${ROUGH_SPEED_KMH[0]}" max="${ROUGH_SPEED_KMH[1]}" step="5" />
       </label>

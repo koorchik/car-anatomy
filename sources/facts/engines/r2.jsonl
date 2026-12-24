@@ -1,0 +1,3 @@
+{"searched":["design.rpmLimit","design.ignition"],"read":"2026-12-23"}
+{"field":"design.compression","found":9,"unit":":1","doc":"catalogues/japanese-fd-models-and-specs","quote":"Compression ratio | 9.0:1","verdict":"weak","was":9,"read":"2026-12-23"}
+{"field":"powerHp","found":255,"unit":"PS","doc":"encyclopedia/en-mazda-wankel-engine","quote":"1992–1995 Mazda RX-7, 255 PS (188 kW)","verdict":"weak","was":255,"read":"2026-12-23"}

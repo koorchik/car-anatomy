@@ -396,7 +396,7 @@
   color: var(--ignition);
 }
 
-/* The whole car: two columns wide, its picture beside its text. */
+/* The whole car, and the car builder over the designers of its parts: wide, the picture beside the text. */
 .home-card.wide {
   grid-column: span 2;
   flex-direction: row;
@@ -426,8 +426,19 @@
   font-size: 15.5px;
 }
 
-.designers-grid .home-card h3 {
+.designers-grid .home-card:not(.wide) h3 {
   font-size: 23px;
+}
+
+.designers-grid .home-card.wide {
+  grid-column: 1 / -1;
+}
+
+/* From the parts to the drive: what the designers under this card are for. */
+.home-card .card-way {
+  color: var(--ignition);
+  font-weight: 600;
+  margin-bottom: 8px;
 }
 
 /* Ready cars */
@@ -497,6 +508,54 @@ a.home-car:hover {
 
 .car-links a:hover {
   border-color: var(--ignition);
+}
+
+/* Questions: a column a section, the plainest in sight and the rest under a button of its own. */
+.home-questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 22px 28px;
+}
+
+.question-group h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.1;
+  margin: 0;
+  padding: 10px 0 6px;
+  border-top: 2px solid var(--ignition);
+}
+
+.question-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.question-group a {
+  display: block;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.question-group a:hover,
+.question-group a:focus-visible {
+  color: var(--ignition);
+}
+
+.question-group summary {
+  width: fit-content;
+  padding: 8px 0;
+  color: var(--bone-dim);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.question-group summary:hover {
+  color: var(--bone);
 }
 
 /* Where to start */
@@ -599,65 +658,19 @@ a.home-car:hover {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * The pictures (home-art.ts) */
-
-.art * {
-  transform-box: view-box;
-  vector-effect: non-scaling-stroke;
-}
-
-.art path,
-.art circle,
-.art rect {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.art .a-line {
-  stroke: rgba(236, 230, 214, 0.55);
-}
-
-.art .a-strong {
-  stroke: rgba(236, 230, 214, 0.92);
-}
-
-.art .a-ghost {
-  stroke: rgba(236, 230, 214, 0.18);
-}
+ * The pictures (home-art.ts); the lines and fills they share with the table of cars are in src/ui/car/car-art.css */
 
 .art .a-grid {
   stroke: rgba(98, 198, 236, 0.09);
   stroke-width: 1;
 }
 
-.art .a-hot {
-  stroke: var(--ignition);
-}
-
-.art .a-cool {
-  stroke: var(--intake);
-}
-
 .art .a-hot-fill {
   fill: var(--ignition);
 }
 
-.art .a-hot-soft {
-  fill: rgba(255, 122, 26, 0.22);
-}
-
-.art .a-fill-dark {
-  fill: #0f2c35;
-}
-
 .art .a-fill-dim {
   fill: rgba(236, 230, 214, 0.08);
-}
-
-.art .a-fill-body {
-  fill: rgba(98, 198, 236, 0.07);
 }
 
 .art .a-oil {
@@ -683,19 +696,6 @@ a.home-car:hover {
   fill: var(--ignition);
   stroke: none;
   opacity: 0;
-}
-
-/* Cars on a box 220 × 84: their strokes stay thin at the cards' small sizes. */
-.art-car path,
-.art-car circle,
-.art-car rect {
-  stroke-width: 1.6;
-}
-
-.art-hero path,
-.art-hero circle,
-.art-hero rect {
-  stroke-width: 2.2;
 }
 
 /* Motion: every moving part has its animation from the start, paused, so it stands at its own phase; hovering or
@@ -781,6 +781,12 @@ a.home-car:hover {
   animation-duration: 3s;
   animation-timing-function: ease-in;
   animation-delay: -2.1s;
+}
+
+/* The cars that stop: fast at first, and standing where they ended until the card is hovered. */
+.art-stop .move-lane {
+  animation-timing-function: ease-out;
+  animation-delay: -2.6s;
 }
 
 @keyframes art-race {
@@ -1116,12 +1122,12 @@ a.home-car:hover {
 
   /* On a phone a card is its picture beside its words, so the list stays short. */
   .sections-grid .home-card:not(.wide),
-  .designers-grid .home-card {
+  .designers-grid .home-card:not(.wide) {
     flex-direction: row;
   }
 
   .sections-grid .home-card:not(.wide) .card-art,
-  .designers-grid .home-card .card-art {
+  .designers-grid .home-card:not(.wide) .card-art {
     flex: 0 0 38%;
     aspect-ratio: auto;
     border-bottom: 0;
@@ -1133,7 +1139,7 @@ a.home-car:hover {
   }
 
   .home-card h3,
-  .designers-grid .home-card h3 {
+  .designers-grid .home-card:not(.wide) h3 {
     font-size: 21px;
   }
 
@@ -1147,6 +1153,12 @@ a.home-car:hover {
 
   .car-line {
     font-size: 12.5px;
+  }
+
+  /* A finger's height. */
+  .question-group a,
+  .question-group summary {
+    padding: 11px 0;
   }
 
   .hero-tag {

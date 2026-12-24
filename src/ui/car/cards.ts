@@ -14,11 +14,14 @@ import { systemsOf } from '../../engine/systems-spec.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarAssembly } from '../../scene/car/assembly.ts';
+import { brakeWords } from '../../scene/car/car-brakes.ts';
 import { SPLIT_KNUCKLE_DEFAULTS } from '../../suspension/templates/macpherson.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
-import type { CarSystem } from '../../vehicle/car-systems.ts';
+import type { PartInfo } from '../../scene/parts-info.ts';
+import { CAR_SYSTEMS, type CarSystem } from '../../vehicle/car-systems.ts';
 import { radiatorFarFromEngine, tankAhead } from '../../vehicle/packaging.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
+import { measuredOnNote } from './measured-on.ts';
 
 export interface SystemCard {
   /** The chip's and the card's name. */
@@ -272,7 +275,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
           t('три диференціали'),
           t('Диференціалів три. Передній стоїть у картері коробки, задній в окремому картері заднього моста, а міжосьовий за коробкою ділить момент між осями: його шестерні дають передній осі {front} %, задній {rear} %. Як і мостові, він дає валам крутитися з різною швидкістю, тож у повороті нічого не закручується. Самоблоки подають більше моменту туди, де зчеплення краще.', { front: pct(front), rear: pct(1 - front) }),
           [
-            [t('Головна передача'), awd.front.finalDrive.ratio === awd.rear.finalDrive.ratio ? t('{ratio} спереду й ззаду', { ratio: ratio(awd.front.finalDrive.ratio) }) : t('{front} спереду, {rear} ззаду', { front: ratio(awd.front.finalDrive.ratio), rear: ratio(awd.rear.finalDrive.ratio) })],
+            [t('Головна передача'), awd.rear.finalDrive.pairs ? t('{front} спереду, {transfer} × {own} ззаду', { front: ratio(awd.front.finalDrive.ratio), transfer: ratio(awd.rear.finalDrive.pairs.transfer), own: ratio(awd.rear.finalDrive.pairs.own) }) : awd.front.finalDrive.ratio === awd.rear.finalDrive.ratio ? t('{ratio} спереду й ззаду', { ratio: ratio(awd.front.finalDrive.ratio) }) : t('{front} спереду, {rear} ззаду', { front: ratio(awd.front.finalDrive.ratio), rear: ratio(awd.rear.finalDrive.ratio) })],
             [t('Розподіл моменту між осями'), t('{front} : {rear}', { front: pct(front), rear: pct(1 - front) })],
             [t('Передній диференціал'), DIFFERENTIAL[awd.front.differential.kind]()],
             [t('Міжосьовий диференціал'), awd.centre.lock ? t('{kind}, з блокуванням', { kind: centreKind }) : centreKind],
@@ -379,12 +382,15 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
       [t('Радіус кочення'), sizeF === sizeR ? t('{mm} мм', { mm: radiusMm(sizeF) }) : t('{front} мм спереду, {rear} мм ззаду', { front: radiusMm(sizeF), rear: radiusMm(sizeR) })],
     ],
   );
+  const own = assembly.brakesFit ? brakeWords(car.id) : null;
   const brakes = card(
     'brakes',
-    t('дискові'),
-    t('Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.'),
-    [],
-    t('Окремого розділу про гальма на сайті поки немає.'),
+    own?.kind ?? t('дискові'),
+    own
+      ? t('Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами цього авто, скоби — за їхнім видом і поршнями, а решта форми типова.')
+      : t('Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.'),
+    own?.rows ?? [],
+    own ? own.option : !assembly.brakesFit ? t('У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.') : t('Даних про гальма цього авто на сайті ще немає. Які бувають гальма, показує розділ «Гальма».'),
   );
 
   // ---- The car's own bodies ----
@@ -461,7 +467,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
             : []),
         ]
       : [],
-    car.body.measuredOn ? t('Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.', { car: car.body.measuredOn }) : null,
+    measuredOnNote(car),
   );
   return {
     engine,
@@ -481,3 +487,7 @@ export function systemCards(car: CarRecord, assembly: CarAssembly): Record<CarSy
     body,
   };
 }
+
+/** What a part of the car answers with while its system is not in focus (CarAssembly.setCards): the system's name, its kind and its words. */
+export const partCards = (cards: Record<CarSystem, SystemCard>): Partial<Record<CarSystem, PartInfo>> =>
+  Object.fromEntries(CAR_SYSTEMS.map((s) => [s, { name: cards[s].kind ? `${cards[s].name}: ${escapeHtml(cards[s].kind!)}` : cards[s].name, text: cards[s].text }]));

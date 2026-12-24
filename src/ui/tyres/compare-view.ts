@@ -236,7 +236,7 @@ export class BendView {
     const halfOf = (text: string): number => (chip + size * 1.7 + g.measureText(text).width) / 2 / r;
     const before = texts.find((text) => halfOf(text) <= rear);
     const words = before ?? texts.find((text) => front + 2 * halfOf(text) <= HALF) ?? texts.at(-1)!;
-    const letters = [...words];
+    const letters = Array.from(words);
     const half = halfOf(words);
     const middle = before === undefined ? Math.min(HALF - half, front + half) : 0;
     // Measured from the start of the text, so that the letters keep their kerning.

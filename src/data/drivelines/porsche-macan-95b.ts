@@ -6,7 +6,7 @@
 // publishes no split, no capacity, no lag, no front final drive and no word of how the torque gets forward.
 //
 // So those are ours. The capacity, 500 N·m, is the most Porsche has said of a clutch to the front axle, the 992 Turbo S's, and the lag
-// of 0.1 s the longest response it gave for the 997 Turbo's; what it has published runs from 400 to 500 N·m and up to 0.1 s
+// is read from the longest response it gave for the 997 Turbo's, 0.1 s (PTM_LAG_S); what it has published runs from 400 to 500 N·m
 // (docs/research/drivetrains.md §6.6). "When required" is read as in the Q5: the clutch holds nothing until the pedal or the slip of
 // the rear axle asks for the front one, at the very thresholds estimated for the Q5, and then closes ahead of the slip. So the two
 // cars of this comparison differ by the axle that is always driven and not by our guess about their controls.
@@ -22,13 +22,14 @@
 
 import { LET_GO_ESTIMATE } from '../../drivetrain/decouple-estimates.ts';
 import type { Driveline } from '../../drivetrain/driveline-record.ts';
+import { PTM_LAG_S } from '../../drivetrain/ptm.ts';
 
 export const PORSCHE_MACAN_95B: Driveline = {
   car: 'porsche-macan-95b',
   power: { gearbox: 'porsche-macan-pdk' },
   driven: 'both',
   transfer: null,
-  link: { kind: 'coupling', primary: 'rear', coupling: { maxNm: 500, lagS: 0.1, control: 'predictive', letGo: LET_GO_ESTIMATE }, overspeed: 0, place: 'gearbox' },
+  link: { kind: 'coupling', primary: 'rear', coupling: { maxNm: 500, lagS: PTM_LAG_S, control: 'predictive', letGo: LET_GO_ESTIMATE }, overspeed: 0, place: 'gearbox' },
   front: {
     finalDrive: { ratio: 4.686, teeth: null, kind: 'spiral-bevel' },
     device: { kind: 'open' },

@@ -27,10 +27,10 @@ import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
+import { PEDAL_MAX } from '../pedal.ts';
 import type { BrakeSystem } from '../system.ts';
 import type { Kg, M, Ms, Ms2, N, RadS, S, W } from '../units.ts';
 import { heldGear, type Overrun } from './overrun.ts';
-import { PEDAL_MAX } from './protocols.ts';
 
 export { PEDAL_MAX };
 
@@ -70,15 +70,16 @@ export interface BrakingAsk {
   gear: number | null;
 }
 
-/** Points of the table of a tyre's slip over the share of its peak it uses. */
+/** Points of the table of a tyre's slip over the share of its peak it uses. @source brakes/numerics */
 const TABLE_POINTS = 64;
-/** Rounds of the loads. */
+/** Rounds of the loads. @source brakes/numerics */
 const MAX_ROUNDS = 40;
-/** The state stands still when a round moves the brake force by less than this share. */
+/** The state stands still when a round moves the brake force by less than this share. @source brakes/numerics */
 const SETTLED = 1e-7;
-/** Halvings of the foot's force: 500 N down to some micronewtons. */
+/** Halvings of the foot's force: 500 N down to some micronewtons. @source brakes/numerics */
 const HALVINGS = 26;
 
+/** @source brakes/quasi-balance */
 export class QuasiBraking {
   readonly car: HeatCar;
   readonly system: BrakeSystem;

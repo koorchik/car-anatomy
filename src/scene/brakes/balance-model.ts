@@ -6,13 +6,16 @@
 //
 // The car stands where the camera frames it and the road runs back under it, as in the drive (road-model.ts).
 //
+// A stop worked out ahead (updateRun, the event 'Flat out') turns the car over the road about its centre of mass; the
+// road keeps its direction, so the camera need not follow anything.
+//
 // Scene of the driveline models (train.ts): x to the car's right, y up, z backward, the origin on the road under the
 // wheelbase's middle.
 
 import * as THREE from 'three';
 import { newOverlayFrame, overlayCarOf, type OverlayFrame } from '../../drive-layout/overlay-frame.ts';
 import type { BrakeSpec } from '../../brakes/spec.ts';
-import type { CarBody, CarRecord } from '../../vehicle/car.ts';
+import { cgBehindFrontAxleM, type CarBody, type CarRecord } from '../../vehicle/car.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import { drawCalls } from '../car/detail.ts';
 import { ROAD, RoadModel } from '../car/road-model.ts';
@@ -28,6 +31,7 @@ import { disposeTree, tag, type SceneModel, type ViewMode } from '../model-types
 import { ROAD_FILM, SKID_MARK } from '../palette.ts';
 import { calliperPaint, carBrakeShape, discColor } from './car-brake.ts';
 import { balanceParts } from './parts.ts';
+import { SkidTrails } from './skid-trails.ts';
 
 /** The wheels and the body come this far apart when the car is pulled apart, scene units. */
 const APART = { wheel: 5, disc: 2.2 };
@@ -40,12 +44,12 @@ const BRAKE_Z = -26;
 /** A skid mark reaches back as far as the road does. */
 const MARK_MAX_M = ROAD.behindM;
 /** Over the road, scene units: the film, then the marks on it. */
-const FILM_Y = -0.03;
-const MARK_Y = -0.025;
+export const FILM_Y = -0.03;
+export const MARK_Y = -0.025;
 /** The boot's crate: packed tools and tiles rather than suitcases, a little lighter than water [illustration]. */
 const LOAD_M3_PER_KG = 1.6e-3;
 
-const FILM_ALPHA: Readonly<Record<Exclude<SurfaceId, 'dry'>, number>> = { wet: 0.5, snow: 0.82, ice: 0.62, gravel: 0.8 };
+export const FILM_ALPHA: Readonly<Record<Exclude<SurfaceId, 'dry'>, number>> = { wet: 0.5, snow: 0.82, ice: 0.62, gravel: 0.8 };
 
 /** Forces are drawn twice the site's size, 1 kN = 80 mm, as the scene's legend says: here they are the whole picture. */
 const FORCES = 2 * FORCE_SCALE;
@@ -55,6 +59,28 @@ export interface BalanceFrame {
   advanceM: number;
   /** The nose goes down, rad. */
   pitch: number;
+}
+
+/** A moment of a stop worked out ahead: the record's own numbers (src/brakes/runs/stop-record.ts). */
+export interface RunPose {
+  t: number;
+  /** Of the centre of mass: along the road and to the left, m; heading, positive to the left, and the nose down, rad. */
+  x: number;
+  y: number;
+  yaw: number;
+  pitch: number;
+  /** How far each wheel has turned, rad. */
+  angle: ArrayLike<number>;
+  /** How far the front wheels are steered to the left, rad; straight without. */
+  steer?: number;
+}
+
+/** What the car stands on in place of the drive's road, moved under it the same way (road-model.ts). */
+export interface ModelGround {
+  readonly group: THREE.Group;
+  setView(mode: ViewMode): void;
+  setDistance(alongM: number, asideM: number): void;
+  dispose(): void;
 }
 
 /** A mark behind a wheel, in metres back from its patch: from `head` (0 while it is being drawn) to `tail`. */
@@ -69,10 +95,17 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   readonly overlays: DrivelineOverlays;
   /** What the overlays draw: the page writes it before update(). */
   readonly overlay: OverlayFrame;
+  /** What turns over the road when the car swings round: everything of the car. It stands about the centre of mass. */
+  private readonly vehicle = new THREE.Group();
+  /** The centre of mass, with what lies in the boot, ahead of the wheelbase's middle, scene units. */
+  private cgAhead: number;
+  private readonly wheelbaseM: number;
   private readonly body: DrivelineBody;
   /** What pitches: the body and the load in it. */
   private readonly sprung = new THREE.Group();
-  private readonly road = new RoadModel();
+  private readonly road: ModelGround;
+  /** The front wheels, which steer. */
+  private readonly steered: THREE.Group[] = [];
   private readonly film: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly crate: THREE.Mesh;
   /** By wheel, FL, FR, RL, RR. */
@@ -90,12 +123,14 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   /** The axle loads at rest, which the ticks of the load bars stand at. */
   private readonly restN: [number, number];
   private readonly phone: boolean;
+  private trails: SkidTrails | null = null;
   private distance = 0;
   private overlaysOn = true;
   private apart = 0;
 
-  constructor(car: CarBody, brakes: BrakeSpec, { phone = false }: { phone?: boolean } = {}) {
+  constructor(car: CarBody, brakes: BrakeSpec, { phone = false, ground, forces = FORCES, arrow }: { phone?: boolean; ground?: ModelGround; forces?: number; arrow?: number } = {}) {
     this.phone = phone;
+    this.road = ground ?? new RoadModel();
     // Without a packaging, as an electric car or one of the drivetrains' records, the bay follows from the car's profile.
     const { packaging, mount } = car as Partial<CarRecord>;
     const shell = packaging && mount ? (car as CarRecord) : { ...shellOf(car, null), mount: mount ?? { position: 'front' as const } };
@@ -108,7 +143,10 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     this.sprung.position.y = PITCH_AXIS_M * M;
     this.body.group.position.y -= PITCH_AXIS_M * M;
     this.sprung.add(this.body.group);
-    this.group.add(this.sprung);
+    this.vehicle.add(this.sprung);
+    this.group.add(this.vehicle);
+    this.wheelbaseM = car.body.wheelbaseM;
+    this.cgAhead = (car.body.wheelbaseM / 2 - cgBehindFrontAxleM(car)) * M;
 
     this.buildWheels(plan, brakes);
 
@@ -140,10 +178,10 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
 
     this.restN = [0, 0];
     const overlayCar = { ...overlayCarOf(car), restN: this.restN };
-    this.overlays = new DrivelineOverlays(overlayCar, FORCES).seat('gearbox', plan.midX);
+    this.overlays = new DrivelineOverlays(overlayCar, forces, arrow).seat('gearbox', plan.midX);
     this.overlays.setLayer('yaw', false);
     this.overlay = newOverlayFrame(overlayCar);
-    this.group.add(this.overlays.group);
+    this.vehicle.add(this.overlays.group);
   }
 
   private buildWheels(plan: CarPlan, brakes: BrakeSpec): void {
@@ -191,7 +229,8 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
         if (isDisc) caliper.rotation.z = (back * -Math.PI) / 2;
         local.add(rimGroup, discGroup, caliper);
         wheel.add(local);
-        this.group.add(wheel);
+        this.vehicle.add(wheel);
+        if (axle.which === 'front') this.steered.push(wheel);
         for (const mesh of rimGroup.children) mesh.castShadow = true;
         this.rims.push(rimGroup);
         this.discs.push(discGroup);
@@ -214,6 +253,7 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
   setLoad(kg: number, frontRestN: number, rearRestN: number): void {
     this.restN[0] = frontRestN;
     this.restN[1] = rearRestN;
+    this.cgAhead = this.wheelbaseM * (0.5 - rearRestN / (frontRestN + rearRestN)) * M;
     this.crate.visible = kg > 0;
     // Longer across the car than along it, and low.
     const edge = Math.cbrt(Math.max(0, kg) * LOAD_M3_PER_KG) * M;
@@ -238,6 +278,48 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     }
     this.markMesh.visible = drawn;
     if (drawn) this.markMesh.instanceMatrix.needsUpdate = true;
+    if (this.overlays.group.visible) this.overlays.update(this.overlay);
+  }
+
+  /** Where the wheels touch the road from the centre of mass, m: ahead of it and to the left, FL, FR, RL, RR, with the mark's width. */
+  get wheelsFromCg(): ReadonlyArray<{ ahead: number; left: number; width: number }> {
+    return this.patches.map(({ x, z, width }) => ({ ahead: (-z - this.cgAhead) / M, left: -x / M, width: width / M }));
+  }
+
+  /** The centre of mass ahead of the wheelbase's middle, m. */
+  get cgAheadM(): number {
+    return this.cgAhead / M;
+  }
+
+  /** A stop worked out ahead in place of the pedal's: its marks lie on the road until it is taken away. */
+  setRun(trails: SkidTrails | null): void {
+    this.trails?.mesh.removeFromParent();
+    this.trails?.dispose();
+    this.trails = trails;
+    this.markMesh.visible = false;
+    for (const mark of this.marks) mark.head = mark.tail = MARK_MAX_M;
+    if (trails) {
+      trails.base = -this.cgAhead;
+      this.group.add(trails.mesh);
+      return;
+    }
+    this.vehicle.position.set(0, 0, 0);
+    this.vehicle.rotation.y = 0;
+    for (const wheel of this.steered) wheel.rotation.y = 0;
+    this.film.position.x = (ROAD.laneM / 2) * M;
+  }
+
+  /** A moment of that stop: the car stands where the camera has it and turns, the road and its marks run under it. */
+  updateRun({ t, x, y, yaw, pitch, angle, steer = 0 }: RunPose): void {
+    this.road.setDistance(x, y);
+    this.film.position.x = (ROAD.laneM / 2 - y) * M;
+    // Ahead of the middle by the centre of mass, back along the turned car: the centre of mass itself stays.
+    this.vehicle.rotation.y = yaw;
+    this.vehicle.position.set(this.cgAhead * Math.sin(yaw), 0, this.cgAhead * (Math.cos(yaw) - 1));
+    this.sprung.rotation.x = -pitch;
+    for (let i = 0; i < 4; i++) this.rims[i]!.rotation.z = this.discs[i]!.rotation.z = -this.outward[i]! * (angle[i]! % TAU);
+    for (const wheel of this.steered) wheel.rotation.y = steer;
+    this.trails?.show(t, x, y);
     if (this.overlays.group.visible) this.overlays.update(this.overlay);
   }
 
@@ -268,9 +350,9 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
 
   /** On a phone the overlays take the draw calls the car and the road leave. */
   private fit(): void {
-    this.group.remove(this.overlays.group);
+    this.vehicle.remove(this.overlays.group);
     const calls = drawCalls(this.group);
-    this.group.add(this.overlays.group);
+    this.vehicle.add(this.overlays.group);
     this.overlays.fit(overlayRoom(calls));
   }
 
@@ -292,12 +374,13 @@ export class BalanceModel implements SceneModel<BalanceFrame> {
     this.body.group.removeFromParent();
     this.body.dispose();
     this.markMesh.dispose();
+    this.trails?.dispose();
     disposeTree(this.group);
   }
 }
 
 /** What lies on the asphalt: a strip as wide as the road, fading out toward both ends in its vertices' alpha. */
-function filmGeometry(): THREE.BufferGeometry {
+export function filmGeometry(): THREE.BufferGeometry {
   const half = (ROAD.laneM - 0.05) * M;
   const rows: Array<[number, number]> = [[-ROAD.behindM, 0], [-ROAD.behindM * 0.4, 1], [ROAD.aheadM * 0.12, 1], [ROAD.aheadM * 0.5, 0]];
   const position: number[] = [];

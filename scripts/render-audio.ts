@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { ENGINES, engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import { EngineSynth, synthConfig, type SynthConfig } from '../src/audio/synth.ts';
+import { EngineSynth, synthConfig, turboWhistleHz, type SynthConfig } from '../src/audio/synth.ts';
 import { DynoLoad, freePedalFor, sizeAbsorber, sweepEndRpm, sweepStartRpm, type AbsorberKind, type DynoCommand } from '../src/engine/dyno-load.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { PEDAL_TOP_SPEED } from '../src/engine/sim.ts';
@@ -72,6 +72,10 @@ export interface RenderOptions {
   config?: (cfg: SynthConfig) => SynthConfig;
   /** Holds the variable valve gear at rest: phasers at park, the main cam, every cylinder firing. */
   park?: boolean;
+  /** Keeps a turbo on its steady boost while the speed is held exactly (EngineSim.lockedBoost). */
+  boost?: boolean;
+  /** False leaves the peak limiter out (EngineSynth.limitPeaks), as calibrate.ts needs it to find an engine's level. */
+  limit?: boolean;
 }
 
 export interface Rendered {
@@ -102,6 +106,8 @@ export function render(id: string, steps: Step[], trim?: number, options: Render
     crank = new LoadedCrank(map, lapLoad) as unknown as LoadedCrank;
     synth.sim.attach(crank);
   }
+  synth.sim.lockedBoost = options.boost ?? false;
+  synth.limitPeaks = options.limit ?? true;
   synth.sim.start();
   const total = steps.reduce((a, s) => a + s.seconds, 0);
   const samples = Math.floor(total * FS);
@@ -317,7 +323,7 @@ if (process.argv[1]?.endsWith('render-audio.ts') && process.argv.includes('--lap
           const from = Math.floor((i + j) / 2);
           for (let k = from; k < j; k++) sum += out.boost[k]!;
           const shaft = sum / (j - from);
-          console.log(`  full throttle ${(2 + i * dt).toFixed(1)}–${(2 + j * dt).toFixed(1)} s of the file, ${out.rpm[i]!.toFixed(0)}–${out.rpm[j - 1]!.toFixed(0)} rpm: turbo shaft ${shaft.toFixed(2)}, whistle about ${(1600 + 8200 * shaft).toFixed(0)} Hz`);
+          console.log(`  full throttle ${(2 + i * dt).toFixed(1)}–${(2 + j * dt).toFixed(1)} s of the file, ${out.rpm[i]!.toFixed(0)}–${out.rpm[j - 1]!.toFixed(0)} rpm: turbo shaft ${shaft.toFixed(2)}, whistle about ${turboWhistleHz(engineById(carById(id)!.engine)!.turboHp, shaft).toFixed(0)} Hz`);
         }
         i = j;
       }

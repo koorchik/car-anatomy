@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { drivelineName } from '../src/car-designer/driveline-words.ts';
 import { encodeDriveline } from '../src/drive-layout/designer/codec.ts';
 import { factoryDesign, isFlag, optionsOf, rangeOf, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
 import { CONTROL_GROUPS, controlsOf, DRIVELINE_CONTROLS, triesOf } from '../src/drive-layout/designer/controls.ts';
@@ -26,7 +27,7 @@ import { findingHtml, splitHtml, tableHtml } from '../src/ui/drivetrains/designe
 import { designFromPath, driveDesignerRoute, pairHref } from '../src/ui/drivetrains/designer/route.ts';
 import { chartValues, circleKmh, outcomeText, runRequest } from '../src/ui/drivetrains/designer/run.ts';
 import { designerTitle } from '../src/ui/drivetrains/designer/title.ts';
-import { FIELD_HELP, FIELD_NAMES, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
+import { driveText, FIELD_HELP, FIELD_NAMES, fieldHelp, fieldName, GROUP_NAMES, METRICS, optionName, presetName, presetNote, PROBLEMS, RUN_NAMES, RUN_NOTES, runNote, turnNote } from '../src/ui/drivetrains/designer/words.ts';
 
 /** A random number of a seed, for the same designs every run. */
 function seeded(seed: number): () => number {
@@ -85,6 +86,23 @@ describe('The words of the drivetrain designer', () => {
     expect(turnNote(turnEngine(yaris, 'longitudinal'), yaris, true)).toContain('знову');
   });
 
+  it('call one field by what the chosen unit does with it: a clutch carries the drive of its wheel, a superposition a difference', () => {
+    const c4 = factoryDesign('porsche-911-carrera-4-992');
+    const twin = editDesign(factoryDesign('ford-focus-rs-mk3'), { deviceR: 'twin-clutch' });
+    const stages = editDesign(c4, { deviceR: 'superposition' });
+    expect(stages.deviceR).toBe('superposition');
+    expect(fieldName(twin, 'clutchNmR')).toBe(FIELD_NAMES.clutchNmR());
+    expect(fieldName(stages, 'clutchNmR')).not.toBe(fieldName(twin, 'clutchNmR'));
+    expect(fieldHelp(stages, 'clutchNmR')).not.toBe(fieldHelp(twin, 'clutchNmR'));
+    expect(fieldName(stages, 'hub')).toBe(FIELD_NAMES.hub());
+  });
+
+  it('say of the centre clutch what the figures and the run do with it', () => {
+    const d = editDesign(factoryDesign('porsche-911-carrera-t-992'), { driven: 'both', cls: 'permanent', centreLock: false, centreClutchNm: 500 });
+    expect(runNote(d, 'launch', 50)).toContain('замкнена');
+    expect(runNote(d, 'circle', 50)).toContain('відкрита');
+  });
+
   it('say every finding of any design, and the split, in whole sentences', () => {
     const seen = new Set<string>();
     for (const d of designs) {
@@ -105,6 +123,18 @@ describe('The words of the drivetrain designer', () => {
     expect(said('luaz-969m')).toContain('постав міжосьовий диференціал');
     expect(said('luaz-full-time')).toContain('Замикай міжосьовий');
     expect(said('luaz-full-time')).not.toContain('постав міжосьовий диференціал');
+  });
+});
+
+describe('The split of a drive in words', () => {
+  it('is two parts of a hundred, at a half of a per cent too, here and in the car builder', () => {
+    for (const centreSplit of [0.325, 0.5, 0.525]) {
+      const design = { ...presetById('civic-awd-30-70')!.design(), centreSplit };
+      for (const words of [driveText(design), drivelineName({ design })]) {
+        const [, front, rear] = /(\d+):(\d+)/.exec(words)!;
+        expect(Number(front) + Number(rear), words).toBe(100);
+      }
+    }
   });
 });
 
@@ -170,22 +200,20 @@ describe('The figures of the drivetrain designer', () => {
 
   it('stand under the page’s name with the verdict', () => {
     for (const d of designs) {
-      const { title, sub } = designerTitle({ perf: perfOf(d), site: 6, worst: null });
-      expect(title).toBe('Свій привід');
-      expect(sub).not.toMatch(/undefined|NaN|\{\w+\}/);
+      const { title, sub, figures } = designerTitle({ perf: perfOf(d), site: 6, worst: null });
+      expect(title).toBe('Конструктор приводу');
+      expect(figures!.length).toBeGreaterThan(1);
+      // A design without a remark is green, as in the other designers; a mere note has no colour.
+      expect(figures!.at(-1)!.tone).toBe('ok');
+      expect(designerTitle({ perf: perfOf(d), site: 6, worst: 'note' }).figures!.at(-1)!.tone).toBeUndefined();
+      expect(`${sub} ${figures!.map((f) => f.value).join(' ')}`).not.toMatch(/undefined|NaN|\{\w+\}/);
     }
   });
 
-  it('offers «Поставити в авто» to a visitor from the car builder, and says why where that has no such car', () => {
+  it('says why nothing puts the drive into a car where the car builder has no such car', () => {
     const perf = perfOf(presetById('civic-awd-30-70')!.design());
-    const actions = (extra: object) => (designerTitle({ perf, site: 6, worst: null, ...extra }).actions ?? []).map(({ key, label, primary }) => ({ key, label, primary }));
-    expect(actions({})).toEqual([]);
-    let put = 0;
-    expect(actions({ putInCar: () => put++ })).toEqual([{ key: 'put-in-car', label: 'Поставити в авто', primary: true }]);
-    designerTitle({ perf, site: 6, worst: null, putInCar: () => put++ }).actions![0]!.run();
-    expect(put).toBe(1);
-    expect(actions({ putInCar: null })).toEqual([]);
-    expect(designerTitle({ perf, site: 6, worst: null, putInCar: null }).sub).toContain('у конструкторі авто поки немає');
+    expect(designerTitle({ perf, site: 6, worst: null }).sub).not.toContain('у конструкторі авто поки немає');
+    expect(designerTitle({ perf, site: 6, worst: null, homeless: true }).sub).toContain('у конструкторі авто поки немає');
   });
 });
 
@@ -245,6 +273,8 @@ describe('A run of the drivetrain designer', () => {
     expect(outcomeText('launch', run(5), run(5), 50)).toContain('нарівні');
     expect(outcomeText('launch', run(null), run(5), 50)).toContain('не дійшло');
     expect(outcomeText('launch', run(5, { overturned: true }), run(5), 50)).toContain('перекинулося');
+    expect(outcomeText('launch', run(null, { spun: true }), run(5), 50)).toContain('розвернуло');
+    expect(outcomeText('launch', run(5), run(null, { spun: true }), 50)).toContain('цей тримає');
     expect(outcomeText('circle', run(null, { steady: false }), null, 30)).toContain('30 км/год');
     expect(outcomeText('circle', run(null, { spun: true }), null, 50)).toContain('розвернуло');
     expect(outcomeText('circle', run(null), run(null, { spun: true }), 50)).toContain('цей тримає');
@@ -265,7 +295,8 @@ describe('English of the drivetrain designer', () => {
       const host = readFileSync('src/ui/drivetrains/host.ts', 'utf8');
       const names = [...host.match(/designer: \(\) =>\s*withDictionaries\(\[([^\]]*)\]/)![1]!.matchAll(/'([\w-]+)'/g)].map((m) => m[1]!) as Parameters<typeof withDictionaries>[0];
       expect(names).toContain('drivetrains-designer');
-      const [words, results, title] = await withDictionaries(names, () => Promise.all([import('../src/ui/drivetrains/designer/words.ts'), import('../src/ui/drivetrains/designer/results.ts'), import('../src/ui/drivetrains/designer/title.ts')]));
+      const [words, results, title] = await withDictionaries(['drivetrains', ...names], () => Promise.all([import('../src/ui/drivetrains/designer/words.ts'), import('../src/ui/drivetrains/designer/results.ts'), import('../src/ui/drivetrains/designer/title.ts')]));
+      expect([words.metricText('ice', 7), words.valueText('centreSplit', 0.52), words.metricText('gas', 1.1)]).toEqual(['7%', '52%', '1.1°']);
       const texts: string[] = [];
       for (const { key } of DRIVELINE_CONTROLS) texts.push(words.FIELD_NAMES[key](), words.FIELD_HELP[key]());
       for (const id of DRIVE_METRICS) texts.push(words.metricText(id, 1.5), words.METRICS[id].name, words.METRIC_NOTES[id]?.() ?? '');

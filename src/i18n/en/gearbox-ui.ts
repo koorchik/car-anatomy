@@ -22,6 +22,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
     'In the real transmission, gears {speeds} run through a second final drive, {second}. Each of their ratios above is referred to the first one, {first}: the overall ratio to the wheels is the same.',
   'Опубліковані числа: {ratios}. Числа вище пораховано із зубців, які ми відновили під них.':
     'Published ratios: {ratios}. The ratios above are computed from the tooth counts we reconstructed to match them.',
+  'Опубліковані числа: {ratios}. Числа вище пораховано із зубців, теж опублікованих.':
+    'Published ratios: {ratios}. The ratios above are computed from the tooth counts, which are published too.',
   'Показати: чому шестерні крутяться завжди': 'Show: why the gears always turn',
   'Як звучить': 'How it sounds',
   'На столі коробка крутиться без авто: двигун крутить первинний вал, вторинний крутиться вільно, а передачі вмикаються одразу, без зчеплення. Так видно саму кінематику: що крутиться і з якою швидкістю.':
@@ -49,8 +51,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   // The page's demonstrations in the TitleBlock's menu (page-frame.ts).
   'Чому шестерні крутяться завжди': 'Why the gears always turn',
   'Синхронізатор у повільному русі': 'The synchronizer in slow motion',
-  'Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.':
-    'Grind: the speeds did not match, and the sleeve forced its way past the synchronizer ring. Press the clutch (C) or match the revs: blip the throttle in neutral before a lower gear, lift off before a higher one.',
+  'Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення{clutch} або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.':
+    'Grind: the speeds did not match, and the sleeve forced its way past the synchronizer ring. Press the clutch{clutch} or match the revs: blip the throttle in neutral before a lower gear, lift off before a higher one.',
   'Шлях потужності': 'Power flow',
   'Назад': 'Back',
   'Далі': 'Next',
@@ -65,6 +67,10 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'нейтраль': 'neutral',
   'число {ratio}': 'ratio {ratio}',
   'Шестерні крутяться, вторинний вал стоїть': 'The gears turn, the output shaft stands still',
+  'показ без двигуна, вали крутяться повільно': 'shown without the engine, the shafts turn slowly',
+  'Двигун стоїть, тож вали теж': 'The engine is stopped, and so are the shafts',
+  'Увімкнути звук двигуна': 'Turn the engine sound on',
+  'Вимкнути звук двигуна': 'Turn the engine sound off',
   'Пряма: момент іде крізь муфту, без зачеплень': 'Direct drive: torque goes through the sleeve, with no mesh',
   'Три зачеплення, вал крутиться назад': 'Three meshes, the shaft turns backward',
   'Два зачеплення: головна пара й пара передачі': 'Two meshes: the constant-mesh pair and the speed pair',
@@ -130,14 +136,14 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   '{c} °C': '{c} °C',
   'Куліса: {pattern}': 'Shift gate: {pattern}',
   'З двигуном': 'With the engine',
-  'Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).': 'To start the engine, press the clutch (C) or select neutral (N).',
-  'Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення (C) або поставте нейтраль і заведіть знову.':
-    'The engine stalled: the clutch locked up without enough revs. Press the clutch (C) or select neutral, and start it again.',
+  'Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.': 'To start the engine, press the clutch{clutch} or select neutral{neutral}.',
+  'Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення{clutch} або поставте нейтраль і заведіть знову.':
+    'The engine stalled: the clutch locked up without enough revs. Press the clutch{clutch} or select neutral, and start it again.',
   'Перемкніть вище: {gear}': 'Shift up: {gear}',
   'Перемкніть нижче: {gear}': 'Shift down: {gear}',
   'Помічники': 'Driver aids',
   'Автозчеплення': 'Auto clutch',
-  'Вимкніть його, щоб рушати самому педаллю зчеплення (C) і газом.': 'Turn it off to pull away yourself with the clutch pedal (C) and the gas.',
+  'Вимкніть його, щоб рушати самому педаллю зчеплення{clutch} і газом.': 'Turn it off to pull away yourself with the clutch pedal{clutch} and the gas.',
   'Підгазовка': 'Rev matching',
   'Перемикаючи вниз, система піднімає оберти до тих, які матиме нижча передача, і зчеплення замикається без ривка.':
     'On a downshift the system raises the revs to what the lower gear will need, and the clutch engages without a jolt.',
@@ -251,8 +257,8 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Більший люфт': 'More backlash',
   'Знову перша, але люфт утричі більший, як у зношеної трансмісії: {worn}° на колесах замість {lash}°. Поки зазор відкритий, момент до коліс не йде і бік двигуна розганяється вільно, тож зазор закривається пізніше й з сильнішим стуком, а вже потім ідуть ривки.':
     'First gear again, but with three times the backlash, as in a worn drivetrain: {worn}° at the wheels instead of {lash}°. While the gap is open no torque reaches the wheels and the engine side speeds up freely, so the gap closes later and with a harder knock, and only then does the shunt follow.',
-  'Стук через {knock} мс замість {knock1} мс, удар {j} Дж замість {j1} Дж. Частота ривків та сама: {hz} Гц.':
-    'The knock comes after {knock} ms instead of {knock1} ms, a {j} J impact instead of {j1} J. The shunt\'s frequency is the same: {hz} Hz.',
+  'Стук через {knock} мс замість {knock1} мс, удар {j} Дж замість {j1} Дж. Частота ривків майже та сама: {hz} Гц.':
+    'The knock comes after {knock} ms instead of {knock1} ms, a {j} J impact instead of {j1} J. The shunt\'s frequency is nearly the same: {hz} Hz.',
   'звичайний люфт': 'usual backlash',
   'утричі більший': 'three times as much',
   // The sound of the gears (stage K5): the drive panel's sound block and demonstration 5.
@@ -350,6 +356,13 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Попередня коробка': 'Previous transmission',
   'Наступна коробка': 'Next transmission',
   'Попередня або наступна коробка': 'Previous or next transmission',
+  'Тип {n} з {of} · усього коробок {all}': 'Type {n} of {of} · {all} transmissions in all',
+  'Механічна': 'Manual',
+  'Двовальна': 'Two-shaft',
+  'Автомат': 'Automatic',
+  'Два зчеплення': 'Dual-clutch',
+  'Гібрид': 'Hybrid',
+  'Кулачкова': 'Dog box',
   'інша коробка': 'another transmission',
   'Гідромеханічний автомат': 'Torque-converter automatic',
   'Коробка з двома зчепленнями': 'Dual-clutch transmission',
@@ -387,4 +400,6 @@ export const GEARBOX_UI_EN: Record<string, string> = {
   'Міжосьові диференціали, муфти й роздавальна коробка': 'Center differentials, couplings and a transfer case',
   'ABS у моделі немає: гальмо до підлоги блокує колеса, навіть якщо справжнє авто має ABS.':
     'The model has no ABS: the brake to the floor locks the wheels even where the real car has ABS.',
+  // A gearbox of the designer's with no name yet
+  'Своя коробка': 'My transmission',
 };

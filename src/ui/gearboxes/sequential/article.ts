@@ -6,6 +6,7 @@ import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
 import type { SequentialDesc } from '../../../drivetrain/layouts/sequential.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { numberedSources } from '../../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -50,7 +51,7 @@ export function sequentialArticleHtml(f: SequentialFacts): string {
   ];
   const published = b.published.vmaxKmh === null ? '' : `<p class="note" id="gbq-vmax">${vmaxNote(b.published.vmaxKmh, f.modelVmaxKmh)}</p>`;
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
-  const sources = `<p class="note small">${t('Джерела: {links}', { links: record.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
+  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(record.sources) })}</p>`;
   const general = a
     ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>
       <p class="lead">${escapeHtml(a.lead)}</p>

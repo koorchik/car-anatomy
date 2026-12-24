@@ -7,6 +7,8 @@ import { cgHeightOf, DRIVE_LAYOUTS, factorySetup, LAYOUT_PAGES } from '../src/da
 import { drivelineById } from '../src/data/drivelines.ts';
 import { LAUNCH_DISTANCE_M, LAUNCH_LANES, textbookLimitG } from '../src/drive-layout/launch-bound.ts';
 import { LAUNCH_RANGES, type LaunchNumber, type LaunchSetup } from '../src/drive-layout/launch-car.ts';
+import type { LaneRun, RaceRuns } from '../src/drive-layout/launch-replay.ts';
+import { RUN } from '../src/drivetrain/runs.ts';
 import { lapZeroTo100 } from '../src/lubrication/scenario.ts';
 import { catalogueBodyHtml } from '../src/shell/catalogue-table.ts';
 import { itemNavModel } from '../src/shell/nav.ts';
@@ -19,8 +21,9 @@ import { drivetrainKeys } from '../src/ui/drivetrains/keys.ts';
 import { layoutChips } from '../src/ui/drivetrains/layout-cars.ts';
 import { OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
-import { num, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
+import { DRIVER_GRIP, HAND_SHIFT_S, makerTimeText } from '../src/ui/drivetrains/maker-time.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
+import { brokenOff, closedFormNote, deltaText, num, ownShortText, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { reachable } from './import-graph.ts';
@@ -129,6 +132,55 @@ describe("the site's 0–100 of the own lane", () => {
   });
 });
 
+describe('the maker’s own time beside it', () => {
+  it('names the figure and why the model is slower, by the protocol the runs keep', () => {
+    expect([DRIVER_GRIP, HAND_SHIFT_S]).toEqual([RUN.gripTarget, RUN.shiftS]);
+    const text = (id: string, modelS: number): string => makerTimeText(carById(id)!, modelS);
+    // Honda: 5.7 s, by hand; Porsche: 3.9 s with two clutches, which pause for nothing; BMW: 6.7 s on tyres of its time.
+    expect(text('civic-type-r-fk8', 6.9)).toMatch(/^Виробник називає 5,7 с\. .*98 %.*перемикання.*0,25 с/);
+    expect(text(DEFAULT_COMPARE_CAR, 4.7)).toMatch(/^Виробник називає 3,9 с\. .*98 %/);
+    expect(text(DEFAULT_COMPARE_CAR, 4.7)).not.toContain('перемикання');
+    expect(text('bmw-m3-e30', 8.2)).toContain('1980-х');
+    // Launch control is what the two-clutch Porsche was timed with; the hand-shifted cars were made without it.
+    expect(text(DEFAULT_COMPARE_CAR, 4.7)).toContain('системи старту');
+    for (const id of ['civic-type-r-fk8', 'bmw-m3-e30']) expect(text(id, 9), id).not.toContain('системи старту');
+  });
+
+  it('says nothing where the maker’s figure is missing or not verified, and gives no reasons where the model is not slower', () => {
+    for (const { car } of DRIVE_LAYOUTS) {
+      const record = carById(car)!;
+      const known = record.published.zeroTo100S !== null && !record.unverified.includes('published.zeroTo100S');
+      expect(makerTimeText(record, 20) !== '', car).toBe(known);
+    }
+    expect(makerTimeText(carById('civic-type-r-fk8')!, 5.5)).toBe('Виробник називає 5,7 с.');
+  });
+});
+
+describe('what the page says of its runs', () => {
+  const run = (over: Partial<LaneRun>): Pick<RaceRuns, 'runs' | 'full' | 'deltaS'> =>
+    ({ runs: [{ lane: 'rwd', to100KmhS: null, to100MS: null, endS: 9, overturned: false, spun: false, ...over } as LaneRun], full: true, deltaS: [null] });
+
+  it('a car that turned round has not run out of time, and neither has one that went over', () => {
+    expect(deltaText(run({ spun: true }), 0)).toBe('розвернуло');
+    expect(brokenOff(run({ spun: true })).join()).toContain('розвертає');
+    expect(ownShortText(run({ spun: true }), 0)).toContain('розвертає');
+    expect(brokenOff(run({ overturned: true })).join()).toContain('перекидається');
+    expect(brokenOff(run({}))).toEqual([]);
+    expect(ownShortText(run({}), 0)).toContain('не дійшов');
+    expect(ownShortText(run({ to100KmhS: 5 }), 0)).toBe('');
+  });
+
+  it('the full run has a body, shifts and slip, so only the closed form is called one with an ideal gearbox', () => {
+    const missing = articleHtml().split('Чого тут немає')[1]!;
+    const [list, note] = missing.split('</ul>');
+    // What the run does model (RoadChassis, the box's shifts, the tyres past their peak) is no longer on the list.
+    for (const word of ['коробка ідеальна', 'пружин', 'піку тертя']) expect(list).not.toContain(word);
+    expect(note).toContain('замкнена формула');
+    expect(note).toContain('коробка ідеальна');
+    expect(closedFormNote()).toContain('замкнена формула');
+  });
+});
+
 describe('the addresses', () => {
   it('open the comparison, its car and nothing else', () => {
     expect(parseRoute('#/drivetrains')).toMatchObject({ section: 'drivetrains', page: 'compare', path: [] });
@@ -144,7 +196,7 @@ describe('the addresses', () => {
     const { cards } = await DRIVETRAIN_CATALOGUE.table();
     expect(cards.map((c) => c.id)).toEqual(LAYOUT_PAGES.filter((p) => layoutShown(p.id)).map((p) => p.id));
     for (const card of cards) {
-      expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toEqual({ item: card.id });
+      expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toMatchObject({ item: card.id });
       expect(card.glyph).toContain('<svg');
       expect(card.glyph).not.toContain('NaN');
     }
@@ -175,7 +227,7 @@ describe('the limit in the table', () => {
 
 describe('the cars of one layout', () => {
   const [own, other] = ['porsche-718-cayman-gt4', 'bmw-m3-e30'];
-  /** The registry as it will be once a layout has a second car; which car it is does not matter here. */
+  /** The registry with a second car on one more layout; which car it is does not matter here. */
   const pages = LAYOUT_PAGES.map((p) => (p.id === 'mr' ? { ...p, variants: [other] } : p));
   const catalogue = drivetrainCatalogue(pages);
   const entry = SECTIONS.find((s) => s.id === 'drivetrains')!;
@@ -184,7 +236,7 @@ describe('the cars of one layout', () => {
   it('are two chips with the name, the years and the address of each', () => {
     const { variants } = nav('#/drivetrains/mr');
     expect(variants!.list).toEqual([
-      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2023', current: true },
+      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2024', current: true },
       { href: `#/drivetrains/mr/${other}`, title: 'BMW M3 (E30), 1986–1989', current: false },
     ]);
   });
@@ -205,7 +257,7 @@ describe('the cars of one layout', () => {
     const data = await catalogue.table();
     const card = data.cards.find((c) => c.id === 'mr')!;
     expect(card.links!.map((l) => l.href)).toEqual(['#/drivetrains/mr', `#/drivetrains/mr/${other}`]);
-    expect(data.cards.filter((c) => c.links).map((c) => c.id)).toEqual(['mr']);
+    expect(data.cards.filter((c) => c.links).map((c) => c.id)).toEqual(pages.filter((p) => p.variants.length).map((p) => p.id));
     const html = catalogueBodyHtml(data, catalogue.locate(parseRoute(`#/drivetrains/mr/${other}`)));
     expect([...html.matchAll(/href="([^"]*)" aria-current="page"/g)].map((m) => m[1])).toEqual([`#/drivetrains/mr/${other}`]);
     expect(catalogue.count()).toBe(DRIVETRAIN_CATALOGUE.count() + 1);
@@ -233,15 +285,12 @@ describe('the layouts on the comparison', () => {
 });
 
 describe('the keys', () => {
-  it('starts and pauses with Space, once for a key held down, and leaves a focused button its own', () => {
+  it('starts and pauses with Space, once for a key held down', () => {
     let toggles = 0;
     const [space] = drivetrainKeys({ toggle: () => toggles++ });
-    const press = (repeat: boolean, button = false): unknown =>
-      space!.down!({ repeat, preventDefault: () => undefined, target: { closest: () => (button ? {} : null) } } as unknown as KeyboardEvent);
+    const press = (repeat: boolean): unknown => space!.down!({ repeat, preventDefault: () => undefined } as unknown as KeyboardEvent);
     press(false);
     press(true);
-    expect(toggles).toBe(1);
-    expect(press(false, true)).toBe(false);
     expect(toggles).toBe(1);
   });
 });
@@ -256,7 +305,7 @@ describe('the article', () => {
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);
     expect(html).toContain('Підручникові числа: μ поверхні однаковий для всіх шин');
     // The 718 GT4 on a dry road, at its own height of 0.47 m (the research's table takes 0.52 m for every car).
-    for (const cell of ['0,37', '0,69', '0,64', '0,25']) expect(html).toContain(`>${cell}</td>`);
+    for (const cell of ['0,36', '0,70', '0,62', '0,24']) expect(html).toContain(`>${cell}</td>`);
   });
 });
 

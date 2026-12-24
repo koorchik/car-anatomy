@@ -27,7 +27,7 @@ import type { CarHeatSpec } from '../tyres/car-heat.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import { TrackPath, type TrackPathSpec } from './track-path.ts';
 import type { AxleTyres } from './car-tyre.ts';
-import type { Tyre } from './tyre.ts';
+import { brakingSet, longitudinalPeakN, type Tyre } from './tyre.ts';
 import { WHEELS, type WheelBus } from './wheel-bus.ts';
 
 export interface RoadSpec {
@@ -145,6 +145,11 @@ export class RoadChassis implements ChassisPort {
     return this.car.sim.surfaceMu;
   }
 
+  /** Peak friction of a wheel's tyre under the brake at this load on a dry road: what the drivers in the load brake to. */
+  brakingMu(wheel: number, fz: number): number {
+    return fz > 0 ? longitudinalPeakN(brakingSet(this.car.tyres[wheel < 2 ? 0 : 1]), fz) / fz : 0;
+  }
+
   preStep(bus: WheelBus): void {
     this.car.preStep(bus);
   }
@@ -186,7 +191,7 @@ export class RoadChassis implements ChassisPort {
    * the tyres read travel too: observe() on the restored state would give the newer ones.
    */
   snapshotSize(): number {
-    return this.car.snapshotSize() + PathFollower.SNAPSHOT + 1 + 5 * WHEELS + 3;
+    return this.car.snapshotSize() + PathFollower.SNAPSHOT + 1 + 5 * WHEELS + 5;
   }
 
   snapshot(out: Float64Array, offset: number): void {
@@ -207,6 +212,8 @@ export class RoadChassis implements ChassisPort {
       out[o++] = e.toe[i]!;
       out[o++] = e.camberRoad[i]!;
     }
+    out[o++] = e.pitch;
+    out[o++] = e.roll;
   }
 
   restore(from: Float64Array, offset: number): void {
@@ -232,5 +239,7 @@ export class RoadChassis implements ChassisPort {
       e.toe[i] = from[o++]!;
       e.camberRoad[i] = from[o++]!;
     }
+    e.pitch = from[o++]!;
+    e.roll = from[o++]!;
   }
 }

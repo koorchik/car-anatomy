@@ -24,4 +24,4 @@ export const ROAD_SURFACE_IDS: readonly RoadSurfaceId[] = ['dry', 'wet', 'snow',
  * car, fitted so that on the catalogue's cars a stop on gravel is 27.2 % longer with an anti-lock than with locked wheels
  * (NHTSA, SAE 1999-01-1287, the mean of its nine cars [secondary: a search excerpt nobody has checked]); tests/tyre-gravel.test.ts holds it there.
  */
-export const SURFACE_PLOUGH: Readonly<Record<SurfaceId, number>> = { dry: 0, wet: 0, snow: 0, ice: 0, gravel: 0.415 };
+export const SURFACE_PLOUGH: Readonly<Record<SurfaceId, number>> = { dry: 0, wet: 0, snow: 0, ice: 0, gravel: 0.405 };

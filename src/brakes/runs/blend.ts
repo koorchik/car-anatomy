@@ -8,7 +8,8 @@
 // car moves; the pads' work heats the discs. The motors' rotors turn with the wheels on stiff shafts, their inertia on
 // them.
 //
-// Motors alone do not stop the car: under the hand-over it rolls on until the air and the rolling have it, or the run's
+// In 'hold' the car's own electric booster makes the pressure of blend.heldN, and the pedal of the record is only the
+// foot's part. Motors alone do not stop the car: under the hand-over it rolls on until the air and the rolling have it, or the run's
 // time is out. The run works in portions, like StopRun, and any split of them gives the same bits. No DOM.
 
 import type { Chassis } from '../../suspension/chassis.ts';
@@ -30,13 +31,13 @@ import { readSensors, unitCarOf } from './free-car-unit.ts';
 import { BLEND_CAR, BLEND_STRIDE, BLEND_WHEEL, type BlendCarChannel, type BlendEnd, type BlendRecord, type BlendWheelChannel } from './blend-record.ts';
 import { PEDAL_MAX, STOP_STEP_S } from './stop.ts';
 
-/** The asked braking grows to its full over this time [estimate: a foot in no hurry]. */
+/** The asked braking grows to its full over this time [estimate: a foot in no hurry]. @source brakes/blend-defaults */
 export const ASK_RAMP_S = 0.5 as S;
-/** Steps between two samples of the record: 10 ms. */
+/** Steps between two samples of the record: 10 ms. @source brakes/numerics */
 const STEPS_PER_SAMPLE = 30;
-/** The car has stopped below this speed, m/s. */
+/** The car has stopped below this speed, m/s. @source brakes/numerics */
 const STOPPED_MS = 0.05;
-/** Slower than this a recorded slip is read at it, m/s. */
+/** Slower than this a recorded slip is read at it, m/s. @source brakes/numerics */
 const SLOWEST_MS = 0.5;
 
 export interface BlendSetup extends BlendOptions {
@@ -57,6 +58,7 @@ export interface BlendSetup extends BlendOptions {
   maxS?: S;
 }
 
+/** @source brakes/regen-share */
 export class BlendRun {
   readonly car: FreeCar;
   readonly system: BrakeSystem<SensorReadings>;
@@ -184,8 +186,8 @@ export class BlendRun {
     bus.driveNm.set(blend.wheelNm);
 
     // The lines take the foot that makes the pressure; by wire it is the pump that makes it, and the driver's foot is on the spring.
-    const line = Math.min(PEDAL_MAX, system.hydraulics.pedalFor(this.pressureFor(blend.frictionN, system.mu))) as N;
-    this.pedal = blend.scheme === 'accelerator' ? line : this.simulated();
+    const line = this.lineFor(blend.frictionN);
+    this.pedal = blend.scheme !== 'accelerator' ? this.simulated() : blend.heldN > 0 ? this.lineFor((blend.frictionN - blend.heldN) as N) : line;
     system.press(line, readSensors(car, this.sensors), dt);
     system.torques(system.pressure, bus.omega, bus.brakeNm);
 
@@ -198,6 +200,12 @@ export class BlendRun {
     if (car.sim.rolledOver) this.ended = 'rollover';
     else if (car.u < STOPPED_MS) this.ended = 'stopped';
     else if (this.steps >= this.lastStep) this.ended = 'time';
+  }
+
+  /** The foot that makes the pads give this force as hot as they are. */
+  private lineFor(force: N): N {
+    const { system } = this;
+    return Math.min(PEDAL_MAX, system.hydraulics.pedalFor(this.pressureFor(force, system.mu))) as N;
   }
 
   private antiLock(): boolean {

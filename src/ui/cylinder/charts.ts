@@ -1,10 +1,12 @@
 // The page's two charts: the pressure against the volume and against the crank's angle. The curves are drawn once for a
 // cycle onto a canvas of their own; a frame only lays that picture down and puts the dot on it, and makes nothing.
 
-import type { CycleRecord } from '../../combustion/cycle.ts';
+import { KNOCK_SHOWN_DEG, ringingPressure } from '../../scene/cylinder/knock-ring.ts';
 import { signedAngle, type CylinderMoment } from '../../scene/cylinder/moment.ts';
-import { GAS_COLORS } from '../../scene/palette.ts';
+import { GAS_COLORS, FLUID } from '../../scene/palette.ts';
 import { t } from '../../i18n/t.ts';
+import type { CycleRecord } from '../../combustion/cycle.ts';
+import type { PageCycle } from './kind.ts';
 import { fmt, STROKES } from './words.ts';
 
 const BONE = '#ece6d6';
@@ -13,15 +15,23 @@ const RULE = 'rgba(236, 230, 214, 0.14)';
 const CURVE = GAS_COLORS.fire;
 const PALE = 'rgba(236, 230, 214, 0.42)';
 const SPARK = '#9fd0ff';
+const FUEL = FLUID.fuel;
+const LIT = GAS_COLORS.flash;
 const FONT = '12px Fira Sans, sans-serif';
 const MARGIN = { left: 34, right: 10, top: 26, bottom: 20 };
+/** Under this height, px, the angle chart keeps no row for the words over it. */
+const LOW = 120;
 
 export type ChartKind = 'volume' | 'angle';
 
 export interface ChartCycle {
-  shown: CycleRecord;
-  before: CycleRecord | null;
+  shown: PageCycle;
+  before: PageCycle | null;
 }
+
+/** What of the cycle the angle chart shows: all of it, or the fire round firing TDC. */
+export const WHOLE = [-360, 360] as const;
+export const NEAR = [-60, 120] as const;
 
 /** Round steps of an axis that ends at `most`: about four of them. */
 export function axisStep(most: number): number {
@@ -33,8 +43,19 @@ export function axisStep(most: number): number {
 
 /** The top of the pressure axis, bar: what both cycles need, in steps, so that it does not creep with the slider. */
 export function pressureTop(cycle: ChartCycle): number {
-  const peak = Math.max(cycle.shown.sums.peakPressure, cycle.before?.sums.peakPressure ?? 0) / 1e5;
+  const peak = Math.max(peakOf(cycle.shown), cycle.before ? peakOf(cycle.before) : 0) / 1e5;
   return Math.max(20, Math.ceil((peak * 1.06) / 20) * 20);
+}
+
+/** The highest the curve goes, with the ring of a knock on it. */
+function peakOf({ record, knock }: PageCycle): number {
+  let most: number = record.sums.peakPressure;
+  if (!knock) return most;
+  for (let d = 0; d < KNOCK_SHOWN_DEG; d += 1) {
+    const i = Math.round((knock.angle + d) / record.step);
+    most = Math.max(most, ringingPressure(record.pressure[((i % record.samples) + record.samples) % record.samples]!, knock, knock.angle + d));
+  }
+  return most;
 }
 
 export class CycleChart {
@@ -50,6 +71,9 @@ export class CycleChart {
   private top = 80;
   /** cm³ at the axis's end. */
   private most = 600;
+  private span: readonly [number, number] = WHOLE;
+  /** The dot draws the curve as it goes, from the start of the intake; otherwise the whole of it is there. */
+  private draws = false;
 
   constructor(kind: ChartKind) {
     this.kind = kind;
@@ -76,10 +100,25 @@ export class CycleChart {
     this.cycle = cycle;
     if (cycle) {
       this.top = pressureTop(cycle);
+      // Less compression is a larger chamber: the axis holds both cycles.
       let most = 0;
-      for (let i = 0; i < cycle.shown.samples; i++) most = Math.max(most, cycle.shown.volume[i]!);
+      for (const { record } of cycle.before ? [cycle.shown, cycle.before] : [cycle.shown]) for (let i = 0; i < record.samples; i++) most = Math.max(most, record.volume[i]!);
       this.most = most * 1e6;
     }
+    this.paint();
+  }
+
+  /** Lets the dot draw the curve, or shows it whole. */
+  reveal(byDot: boolean): void {
+    if (this.draws === byDot) return;
+    this.draws = byDot;
+    this.paint();
+  }
+
+  /** The angle chart's stretch of the cycle. */
+  window(span: readonly [number, number]): void {
+    if (this.span === span) return;
+    this.span = span;
     this.paint();
   }
 
@@ -92,8 +131,18 @@ export class CycleChart {
     c.drawImage(this.back, 0, 0);
     if (!this.cycle) return;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    const x = this.kind === 'volume' ? this.xOfVolume(m.volume) : this.xOfAngle(signedAngle(m.angle));
-    const y = this.yOf(m.pressure);
+    const { shown } = this.cycle;
+    const angle = signedAngle(m.angle);
+    if (this.kind === 'angle' && (angle < this.span[0] || angle > this.span[1])) return;
+    if (this.draws) {
+      c.strokeStyle = CURVE;
+      c.lineWidth = 2;
+      c.lineJoin = 'round';
+      this.trace(c, shown, -360, angle);
+      c.stroke();
+    }
+    const x = this.kind === 'volume' ? this.xOfVolume(m.volume) : this.xOfAngle(angle);
+    const y = this.yOf(ringingPressure(m.pressure, shown.knock, m.angle));
     c.strokeStyle = RULE;
     c.lineWidth = 1;
     c.beginPath();
@@ -109,10 +158,11 @@ export class CycleChart {
     c.stroke();
   }
 
-  /** The angle, −360 to 360, under a point of the angle chart, px from its left edge. */
+  /** The angle, within the chart's stretch, under a point of the angle chart, px from its left edge. */
   angleAt(x: number): number {
     const wide = this.w - MARGIN.left - MARGIN.right;
-    return Math.min(360, Math.max(-360, ((x - MARGIN.left) / wide) * 720 - 360));
+    const [lo, hi] = this.span;
+    return Math.min(hi, Math.max(lo, lo + ((x - MARGIN.left) / wide) * (hi - lo)));
   }
 
   private xOfVolume(v: number): number {
@@ -120,11 +170,16 @@ export class CycleChart {
   }
 
   private xOfAngle(a: number): number {
-    return MARGIN.left + ((a + 360) / 720) * (this.w - MARGIN.left - MARGIN.right);
+    const [lo, hi] = this.span;
+    return MARGIN.left + ((a - lo) / (hi - lo)) * (this.w - MARGIN.left - MARGIN.right);
+  }
+
+  private get above(): number {
+    return this.kind === 'angle' && this.h < LOW ? 8 : MARGIN.top;
   }
 
   private yOf(p: number): number {
-    return this.h - MARGIN.bottom - (p / 1e5 / this.top) * (this.h - MARGIN.top - MARGIN.bottom);
+    return this.h - MARGIN.bottom - (p / 1e5 / this.top) * (this.h - this.above - MARGIN.bottom);
   }
 
   private paint(): void {
@@ -153,7 +208,8 @@ export class CycleChart {
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
     c.fillStyle = DIM;
-    c.fillText(t('бар'), 4, 12);
+    if (this.above === MARGIN.top) c.fillText(t('бар'), 4, 12);
+    else c.fillText(t('бар'), MARGIN.left + 4, this.above + 10);
     c.textAlign = 'center';
     if (kind === 'volume') {
       const every = axisStep(this.most);
@@ -161,68 +217,175 @@ export class CycleChart {
       c.textAlign = 'right';
       c.fillText(t('об’єм, см³'), w - MARGIN.right, 12);
     } else {
-      for (let a = -360; a <= 360; a += 180) {
+      const [lo, hi] = this.span;
+      const whole = this.span === WHOLE;
+      const every = whole ? 180 : 30;
+      const quarter = (w - MARGIN.left - MARGIN.right) / 4;
+      for (let a = lo; a <= hi; a += every) {
         const x = this.xOfAngle(a);
         c.strokeStyle = RULE;
         c.beginPath();
-        c.moveTo(x, MARGIN.top);
+        c.moveTo(x, this.above);
         c.lineTo(x, bottom);
         c.stroke();
-        c.textAlign = a === -360 ? 'left' : a === 360 ? 'right' : 'center';
+        if (whole ? quarter < 50 && Math.abs(a) === 180 : quarter < 80 && a % 60 !== 0) continue;
+        c.textAlign = a === lo ? 'left' : a === hi ? 'right' : 'center';
         c.fillText(a === 0 ? t('ВМТ') : `${fmt(a)}°`, x, h - 6);
       }
       // The strokes over their quarters: intake, compression, power, exhaust from the left.
       c.textAlign = 'center';
-      const quarter = (w - MARGIN.left - MARGIN.right) / 4;
-      if (quarter > 62) [2, 3, 0, 1].forEach((stroke, i) => c.fillText(STROKES[stroke]!.toLocaleLowerCase(), MARGIN.left + quarter * (i + 0.5), 12));
+      if (whole && this.above === MARGIN.top && quarter > 62) [2, 3, 0, 1].forEach((stroke, i) => c.fillText(STROKES[stroke]!.toLocaleLowerCase(), MARGIN.left + quarter * (i + 0.5), 12));
     }
     if (!cycle) return;
+    // A close look at the fire cuts the curves at the chart's edges.
+    c.save();
+    c.beginPath();
+    c.rect(MARGIN.left - 1, 0, w - MARGIN.left - MARGIN.right + 2, h);
+    c.clip();
+    this.curves(c, cycle, bottom);
+    c.restore();
+  }
+
+  private curves(c: CanvasRenderingContext2D, cycle: ChartCycle, bottom: number): void {
+    const { kind } = this;
     if (cycle.before) this.curve(cycle.before, PALE, 1.5);
-    if (kind === 'volume') {
+    if (kind === 'volume' && !this.draws) {
       // The loop's area is the work: lightly filled between the two strokes that make it.
       c.globalAlpha = 0.13;
       c.fillStyle = CURVE;
-      this.trace(cycle.shown, -180, 180);
+      this.trace(c, cycle.shown, -180, 180);
       c.closePath();
       c.fill();
       c.globalAlpha = 1;
     }
-    this.curve(cycle.shown, CURVE, 2);
-    if (kind === 'angle') {
-      const x = this.xOfAngle(cycle.shown.operating.spark);
+    if (!this.draws) this.curve(cycle.shown, CURVE, 2);
+    if (cycle.shown.record.diesel) this.fuel(c, cycle.shown.record, bottom);
+    else if (kind === 'angle') {
+      const { knock, record } = cycle.shown;
+      const words = this.above + (this.above === MARGIN.top ? 22 : 10);
+      if (knock) {
+        // The swing is drawn slower than it is, so its true pitch is written beside it.
+        c.fillStyle = BONE;
+        c.textAlign = 'left';
+        c.fillText(t('дзвін {f} кГц', { f: fmt(knock.frequency / 1e3, 1) }), this.xOfAngle(Math.max(0, signedAngle(knock.angle)) + 48), words);
+      }
+      const x = this.xOfAngle(record.operating.spark);
       c.strokeStyle = SPARK;
       c.lineWidth = 1.5;
       c.setLineDash([4, 3]);
       c.beginPath();
       c.moveTo(x, bottom);
-      c.lineTo(x, MARGIN.top + 14);
+      c.lineTo(x, words - 8);
       c.stroke();
       c.setLineDash([]);
       c.fillStyle = SPARK;
       c.textAlign = 'right';
-      c.fillText(t('іскра'), x - 4, MARGIN.top + 22);
+      c.fillText(t('іскра'), x - 4, words);
     }
   }
 
-  private curve(r: CycleRecord, color: string, width: number): void {
+  /** A diesel's fuel: the stretches of the curve while the injector is open, and a ring where the fuel lights. */
+  private fuel(c: CanvasRenderingContext2D, r: CycleRecord, bottom: number): void {
+    const { injection } = r.operating;
+    const { ignition, mainIgnition } = r.diesel!;
+    if (!injection) return;
+    const { pilot } = injection;
+    const angle = this.kind === 'angle';
+    const words = this.above + (this.above === MARGIN.top ? 0 : 10);
+    for (const shot of pilot ? [pilot, injection] : [injection]) {
+      const end = shot.start + shot.duration;
+      if (angle) {
+        const x = this.xOfAngle(shot.start);
+        c.globalAlpha = 0.16;
+        c.fillStyle = FUEL;
+        c.fillRect(x, words, Math.max(1.5, this.xOfAngle(end) - x), bottom - words);
+        c.globalAlpha = 1;
+      }
+      if (this.draws) continue;
+      c.strokeStyle = FUEL;
+      c.lineWidth = 4;
+      this.trace(c, { record: r, knock: null }, shot.start, Math.max(end, shot.start + r.step));
+      c.stroke();
+    }
+    const start = this.xOfAngle(injection.start);
+    // A phone's low chart has no room beside the lines: its words stand in the corner that the pressure has left.
+    const low = this.above !== MARGIN.top;
+    if (angle && low) {
+      const right = this.w - MARGIN.right - 2;
+      c.textAlign = 'right';
+      c.fillStyle = FUEL;
+      c.fillText(`━ ${t('уприск')}`, right, words + 2);
+      if (ignition !== null && !this.draws) {
+        c.fillStyle = LIT;
+        c.fillText(`● ${t('займання')}`, right, words + 17);
+      }
+    } else if (angle) {
+      c.fillStyle = FUEL;
+      c.textAlign = 'right';
+      c.fillText(t('уприск'), this.xOfAngle((pilot ?? injection).start) - 4, words + 12);
+    }
+    if (ignition === null || this.draws) return;
+    for (const at of mainIgnition === null || mainIgnition === ignition ? [ignition] : [ignition, mainIgnition]) {
+      const [x, y] = this.pointAt(r, at);
+      c.beginPath();
+      c.arc(x, y, 4, 0, Math.PI * 2);
+      c.fillStyle = LIT;
+      c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = CURVE;
+      c.stroke();
+    }
+    c.fillStyle = LIT;
+    if (angle) {
+      const x = this.xOfAngle(ignition);
+      c.strokeStyle = LIT;
+      c.lineWidth = 1.5;
+      c.setLineDash([4, 3]);
+      c.beginPath();
+      c.moveTo(x, bottom);
+      c.lineTo(x, low ? words : words + 18);
+      c.stroke();
+      c.setLineDash([]);
+      if (low) return;
+      c.textAlign = 'right';
+      const word = t('займання');
+      c.fillText(word, Math.max(MARGIN.left + c.measureText(word).width + 2, Math.min(x, start) - 4), words + 28);
+    } else {
+      // Round the top of the loop there is no room for words: they stand over it as a legend.
+      c.textAlign = 'left';
+      const left = MARGIN.left + 30;
+      c.fillText(`● ${t('займання')}`, left, 12);
+      const wide = c.measureText(`● ${t('займання')}`).width;
+      c.fillStyle = FUEL;
+      c.fillText(`━ ${t('уприск')}`, left + wide + 14, 12);
+    }
+  }
+
+  /** On the curve at an angle, px. */
+  private pointAt(r: CycleRecord, angle: number): [x: number, y: number] {
+    const i = ((Math.round(angle / r.step) % r.samples) + r.samples) % r.samples;
+    return [this.kind === 'volume' ? this.xOfVolume(r.volume[i]!) : this.xOfAngle(angle), this.yOf(r.pressure[i]!)];
+  }
+
+  private curve(cycle: PageCycle, color: string, width: number): void {
     const c = this.backCtx;
     c.strokeStyle = color;
     c.lineWidth = width;
     c.lineJoin = 'round';
-    this.trace(r, -360, 360);
+    this.trace(c, cycle, -360, 360);
     c.stroke();
   }
 
-  /** A path over the samples between two angles, −360 to 360. */
-  private trace(r: CycleRecord, from: number, to: number): void {
-    const c = this.backCtx;
+  /** A path over the samples between two angles, −360 to 360, with the ring of a knock on the pressure. */
+  private trace(c: CanvasRenderingContext2D, { record: r, knock }: Pick<PageCycle, 'record' | 'knock'>, from: number, to: number): void {
     const n = r.samples;
+    const first = Math.round(from / r.step);
     c.beginPath();
-    for (let k = Math.round(from / r.step); k <= Math.round(to / r.step); k++) {
+    for (let k = first; k <= Math.round(to / r.step); k++) {
       const i = ((k % n) + n) % n;
       const x = this.kind === 'volume' ? this.xOfVolume(r.volume[i]!) : this.xOfAngle(k * r.step);
-      const y = this.yOf(r.pressure[i]!);
-      if (k * r.step === from) c.moveTo(x, y);
+      const y = this.yOf(ringingPressure(r.pressure[i]!, knock, k * r.step));
+      if (k === first) c.moveTo(x, y);
       else c.lineTo(x, y);
     }
   }

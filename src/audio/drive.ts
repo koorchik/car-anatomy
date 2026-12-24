@@ -106,6 +106,8 @@ export class Drive {
   private pedal = 0;
   /** Set by start, cleared by stop: the audio thread's last report can still say running just after a stop. */
   private wanted = false;
+  /** A start that waits for the sound (startWhenReady); null once it has come, or once stop or halt took it back. */
+  private waiting: Promise<boolean> | null = null;
   audioFailed = false;
   // A load on the crank, mirrored in the local copy and on the audio thread.
   private torqueMap: EngineTorqueMap | null = null;
@@ -239,7 +241,12 @@ export class Drive {
       if (this.torqueMap) this.post({ type: 'torqueMap', map: this.torqueMap });
       if (this.loadSpec) this.post({ type: 'load', spec: this.loadSpec });
       // The hand-over (loadRestore) follows on the first frame with the context running (tick).
+      // Before the visitor's first gesture the browser holds the context back (a demonstration opened by its address asks
+      // for the engine at once): any press then wakes it, whatever it was for.
+      const woken = new AbortController();
+      for (const press of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(press, () => void ctx.resume(), { capture: true, signal: woken.signal });
       await ctx.resume();
+      woken.abort();
       // Silenced while the sound was still on its way: that pause had no thread to suspend yet.
       if (this.paused) void ctx.suspend();
       return true;
@@ -313,8 +320,34 @@ export class Drive {
     if (this.lockedRpm !== null) this.local.startImmediately();
   }
 
+  /**
+   * The visitor's start: the engine starts as soon as the sound is there. The first time that takes the download of the
+   * audio thread's code, and a stop or a halt meanwhile (the visitor pressed the button again, or left the page) takes
+   * the start back, so no engine comes to life on a page that did not ask for it. `before` runs right before the start
+   * and may refuse it with false. True when the engine was started. A call while one waits joins it.
+   */
+  startWhenReady(before?: () => boolean | void): Promise<boolean> {
+    const sound = this.ensureAudio();
+    if (this.waiting) return this.waiting;
+    const start = sound.then(() => {
+      if (this.waiting !== start) return false;
+      this.waiting = null;
+      if (before?.() === false) return false;
+      this.start();
+      return true;
+    });
+    this.waiting = start;
+    return start;
+  }
+
+  /** A start waits for the sound: to the visitor the engine is already starting, and a second press takes it back. */
+  get startPending(): boolean {
+    return this.waiting !== null;
+  }
+
   stop(): void {
     this.wanted = false;
+    this.waiting = null;
     this.local.stop();
     this.post({ type: 'stop' });
   }
@@ -326,6 +359,7 @@ export class Drive {
    */
   halt(): void {
     this.wanted = false;
+    this.waiting = null;
     // Both copies stand now, and the local one is the newest: a last report from before the halt says the engine still
     // runs, and taken over from there it would run down after all, on the audio thread, on the page that comes back.
     if (this.wasWorklet && Number.isFinite(this.shownAngle)) this.local.angle = this.shownAngle;
@@ -519,8 +553,10 @@ export class Drive {
     shown.auto = at.auto;
     shown.dct = at.dct;
     shown.driveline = at.driveline;
+    shown.brakes = at.brakes;
     shown.body = at.body;
     shown.launch = at.launch;
+    shown.mode = at.mode;
     shown.straight = at.straight;
     shown.lap = at.lap;
   }

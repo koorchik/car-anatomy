@@ -20,16 +20,11 @@ export const ZERO_TO_100_SECTION = 0.25;
 
 /**
  * Donors whose 0–100 km/h the shared run protocol (runs.ts: a careful driver at 98 % of the tyres' grip, 0.25 s
- * shifts with the throttle lifted) and the site's tyres put outside ±15 %. docs/gearbox-model.md describes both.
+ * shifts with the throttle lifted) puts outside ±15 %, with the reason. None since the drivetrain's tyre holds as much
+ * along the road as the whole car's brakes find there (tyre.ts, tyreFor): before, four of the site's cars ran 14–24 %
+ * slower than their makers say. docs/gearbox-model.md describes the protocol.
  */
-export const ZERO_TO_100_EXCEPTIONS: Readonly<Record<string, string>> = {
-  'bmw-m3-e30':
-    'The run is 22 % slower than BMW\'s 6.7 s: first and second gear are held by the "classic" tyre, whose μ 0.8 is our estimate for 1980s tyres (μ 0.9 gives 7.6 s, μ 1.0 7.1 s), and second ends at 98 km/h, so the run takes third before 100.',
-  'civic-type-r-fk8':
-    'The run is 21 % slower than Honda\'s 5.7 s: a front-driven car on the careful driver of the shared protocol, with two shifts of 0.25 s before 100 km/h.',
-  'porsche-718-cayman-gt4':
-    'The run is 24 % slower than Porsche\'s 3.9 s with the PDK, though its shifts lose no time: first gear is held by the tyres for two seconds, on the site\'s "street" tyre and its estimated 44 % front share (Porsche\'s time is beyond the grip of that tyre: tests/grip-bound.ts), with the shared protocol\'s launch at 65 % of the limit, where Porsche times its launch control on the car\'s own tyres.',
-};
+export const ZERO_TO_100_EXCEPTIONS: Readonly<Record<string, string>> = {};
 
 export interface PublishedRow {
   figure: 'vmax' | 'zeroTo100';

@@ -26,12 +26,13 @@ import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { dctFrame } from '../src/drivetrain/layouts/dct.ts';
 import { createLoad } from '../src/engine/loads.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { drivingMassKg, tyreRadiiM } from '../src/vehicle/car.ts';
 import type { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { parseTyreSize, rollingRadiusM } from '../src/vehicle/tyre-size.ts';
 import { FL, FR, RL, RR } from '../src/vehicle/wheel-bus.ts';
+import { linksIn } from './source-links-in.ts';
 
 const Q5_8R = 'audi-q5-8r';
 const Q5_FY = 'audi-q5-fy';
@@ -55,9 +56,11 @@ describe('the gearboxes', () => {
     expect(ratios).toHaveLength(7);
     published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! / r! - 1), `gear ${i + 1}`).toBeLessThan(0.004));
     expect(Math.abs(dctReverseRatio(desc) / published.reverse! - 1)).toBeLessThan(0.002);
-    // The makers print two or three decimals: the 0B5 and the Macan's box round to every one of theirs.
-    if (id !== Q5_FY) expect(ratios.map((r) => r.toFixed(2)), id).toEqual(published.ratios.map((r) => r!.toFixed(2)));
-    expect(unverified).toContain('teeth');
+    // Porsche prints two decimals, and its box rounds to every one of theirs. The 0B5 has Audi's own teeth, which must
+    // give the three decimals Audi prints beside them.
+    if (id === MACAN) expect(ratios.map((r) => r.toFixed(2)), id).toEqual(published.ratios.map((r) => r!.toFixed(2)));
+    if (id === Q5_8R) published.ratios.forEach((r, i) => expect(Math.abs(ratios[i]! - r!), `gear ${i + 1}`).toBeLessThan(0.000501));
+    expect(unverified.includes('teeth')).toBe(id !== Q5_8R);
     expect(verifyNote).toMatch(/реконструкц/i);
   });
 
@@ -65,7 +68,15 @@ describe('the gearboxes', () => {
     const spec = gearboxSpec(boxOf(id));
     expect(spec.finalDrive).toMatchObject({ kind: 'bevel', shaft: 'output-1', side: -1 });
     const { front, driveline } = lineOf(id);
-    expect(Math.abs(dctFinalRatio(descOf(id), 0) / front!.finalDrive.ratio - 1)).toBeLessThan(0.002);
+    const off = (ratio: number) => Math.abs(ratio / front!.finalDrive.ratio - 1);
+    if (id === Q5_8R) {
+      // The real one is a spur pair and a bevel pair, 35:31 × 33:8. The one pair drawn for them is the nearest there is
+      // with a pinion of at least 8 teeth and a crown wheel of up to 60.
+      expect(front!.finalDrive.ratio).toBeCloseTo((35 / 31) * (33 / 8), 3);
+      let nearest = Infinity;
+      for (let pinion = 8; pinion <= 60 / 4; pinion++) nearest = Math.min(nearest, off(Math.round(front!.finalDrive.ratio * pinion) / pinion));
+      expect(off(dctFinalRatio(descOf(id), 0))).toBeCloseTo(nearest, 9);
+    } else expect(off(dctFinalRatio(descOf(id), 0))).toBeLessThan(0.002);
     expect(driveline.frontShaft).toBeDefined();
     const first = buildGearbox(spec).states.find((s) => s.name === '1')!;
     expect(first.ratio).toBeGreaterThan(0);
@@ -74,9 +85,9 @@ describe('the gearboxes', () => {
 
 describe('the records', () => {
   it('weigh as the makers do, without a driver', () => {
-    expect(IDS.map((id) => drivingMassKg(carById(id)!))).toEqual([1805, 1835, 1920]);
-    // Only the first Q5's mass is a guess: its two figures do not name an engine.
-    expect(IDS.map((id) => carById(id)!.unverified.includes('massKg'))).toEqual([true, false, false]);
+    expect(IDS.map((id) => drivingMassKg(carById(id)!))).toEqual([1815, 1835, 1920]);
+    // The first Q5's is its owner's manual's 1815 kg, which holds the driver's 75.
+    expect(IDS.map((id) => carById(id)!.unverified.includes('massKg'))).toEqual([false, false, false]);
   });
 
   it('have the engines’ published figures: one size and power for the newer Q5 and the Macan, and different torque', () => {
@@ -91,14 +102,17 @@ describe('the records', () => {
         const value = path.split('.').reduce<unknown>((v, key) => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined), record);
         expect(value, path).not.toBeUndefined();
       }
-      for (const url of record.sources) expect(url).toMatch(/^https:\/\//);
+      for (const url of linksIn(record.sources)) expect(url).toMatch(/^https:\/\//);
     }
   });
 
   it('what no maker publishes stays marked', () => {
-    for (const id of [Q5_FY, MACAN]) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.maxNm', 'link.coupling.lagS', 'driveline.frontShaft']));
-    expect(lineOf(MACAN).unverified).toContain('front.finalDrive');
-    expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad', 'published.zeroTo100S', 'published.vmaxKmh']));
+    for (const id of [Q5_FY, MACAN]) expect(lineOf(id).unverified).toEqual(expect.arrayContaining(['link.coupling.lagS', 'driveline.frontShaft']));
+    expect(lineOf(MACAN).unverified).toEqual(expect.arrayContaining(['front.finalDrive', 'link.coupling.maxNm']));
+    // Audi's service programme gives the Q5's: "VTK080 = Coupling with 800 Nm coupling torque".
+    expect(lineOf(Q5_FY).link).toMatchObject({ coupling: { maxNm: 800 } });
+    expect(lineOf(Q5_FY).unverified).not.toContain('link.coupling.maxNm');
+    expect(carById(Q5_8R)!.unverified).toEqual(expect.arrayContaining(['roadLoad', 'body.frontShare', 'dimensions.profile']));
   });
 
   it('the Macan stands on its 20-inch set, was measured on the 19-inch one, and has both of Porsche’s times', () => {

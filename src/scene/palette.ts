@@ -69,6 +69,15 @@ export const GAS_HEAT: ReadonlyArray<readonly [kelvin: number, color: string]> =
   [2600, '#ffd070'],
 ];
 
+/** The rest of the charge lighting by itself: whiter and colder than the flame, so that the two are told apart. */
+export const KNOCK_FLASH = '#f3f6ff';
+
+/** Heat on its way out of the gas into the walls round it (the cylinder page), from its first glow to its strongest. */
+export const WALL_HEAT = { faint: '#ff5a1e', strong: '#ffc46a' } as const;
+
+/** The soot in a diesel's flame: the yellow light that hides all else in it (the cylinder page). */
+export const SOOT_GLOW = '#ffb648';
+
 /** The force of the gas on the piston (the cylinder page). */
 export const GAS_FORCE = '#ffffff';
 
@@ -268,6 +277,8 @@ export const SHOE_FORCE = {
   push: '#a5e06a',
   dragOn: '#ff7a3a',
   dragOff: '#6fa8ff',
+  /** A disc's drag on its pads, which neither helps nor hinders them. */
+  dragPlain: '#f2efe6',
 } as const;
 
 /**
@@ -291,6 +302,8 @@ export const BRAKE_GAS = { gas: '#f3f8fa', drained: '#8b9195' } as const;
 /** A solenoid of the brakes' valves with its current off and on, and the air the vacuum servo lets in. */
 export const BRAKE_VALVE = { off: '#5d5148', on: '#ffb02e' } as const;
 export const SERVO_AIR = '#9fd8ff';
+/** The driver's foot on the brake pedal, to a scale of its own (src/scene/brakes/press-model.ts). */
+export const FOOT_FORCE = '#ff9d5c';
 
 /**
  * A disc by the heat of its surface as the eye sees it: iron only greys up to about 450 °C, glows dark red from about
@@ -356,11 +369,29 @@ export const HEAT_PAINT = [
 /** What lies on the road of the brakes' scenes over the asphalt, by the surface chosen: the wet's dark sheen, snow, ice, loose stones. */
 export const ROAD_FILM = { wet: '#274a5c', snow: '#eef3f6', ice: '#a9dcf0', gravel: '#9a8f7e' } as const;
 
+/** The ways of two cars over a split road (src/scene/brakes/split-model.ts) and on its plan: this stop's, and the one it is laid beside. */
+export const SPLIT_TRACE = { now: '#ff7a1a', other: '#f4e9c8' } as const;
+
 /** The mark a locked wheel leaves on the road. */
 export const SKID_MARK = '#101315';
+
+/** The lamps at the tail of a car that brakes, on the flat pictures of a stop. */
+export const STOP_LAMP = '#ff3320';
+
+/** The most the tyre could give under the wheel now, behind the force it does give (src/scene/brakes/abs-corner.ts). */
+export const GRIP_LIMIT = '#ece6d6';
 
 /**
  * A tread by its temperature against its type's window (src/scene/tyres/heat-colour.ts): each lighter than the one
  * before, so that the three are told apart in greys and by an eye that mixes red and green.
  */
 export const TYRE_HEAT = { cold: '#2448b8', working: '#178a4e', overheated: '#ff8248' } as const;
+
+/**
+ * Who slows the car in the brakes' scene 'Regeneration', in its column, its chart, its arrows and its balls of energy: the
+ * motors in the green of a motor that gives back, the pads in the red of friction's heat.
+ */
+export const BRAKING_SHARE = { motor: MOTOR_POWER.regen, friction: DRIVE_OVERLAY.heat } as const;
+
+/** The battery in the floor: how full it is, and the frost over a cold one. */
+export const TRACTION_BATTERY = { charge: '#4f9d8c', case: '#b9cbd3', cold: '#8fd6ff' } as const;

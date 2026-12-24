@@ -8,12 +8,17 @@
 // 0–100 km/h with. A build that drives both axles, or another one than its donor's, takes the core of its driveline
 // (designLineDrive), with the control of what sits between the axles in the load. Main thread only: it derives.
 
+import { forceShare } from '../brakes/force-share.ts';
+import { M } from '../brakes/units.ts';
+import { brakesOf } from '../data/brake-records.ts';
 import { buildAwdLineDrive } from '../data/car-drive.ts';
 import { centreLevelOptions } from '../data/centre-levels.ts';
+import { driveModesOfBox } from '../data/drive-modes.ts';
 import { levelSteps } from '../designer/engine-level.ts';
 import { torqueMapFor } from '../designer/torque-map.ts';
-import { vehicleLoadSpec } from '../drivetrain/car-load.ts';
+import { brakeTorques, vehicleLoadSpec } from '../drivetrain/car-load.ts';
 import type { AwdDrive } from '../drivetrain/awd.ts';
+import { withModes } from '../drivetrain/control/drive-mode.ts';
 import type { CarDrive } from '../drivetrain/car-model.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
@@ -28,6 +33,7 @@ import { chassisCore } from '../suspension/chassis-core.ts';
 import { chassisSizes } from '../suspension/chassis-tyres.ts';
 import { onChassis } from '../vehicle/car-tyre.ts';
 import type { VehicleLoadSpec } from '../vehicle/vehicle-load.ts';
+import { FL, RL } from '../vehicle/wheel-bus.ts';
 import { factoryBuild, isFactory, type CarBuild } from './build.ts';
 import { driveProblem } from './routes.ts';
 import { evaluateSteps, type CarPerformance } from './evaluate.ts';
@@ -65,6 +71,13 @@ function driveOfLine(perf: CarPerformance): CarDrive | AwdDrive {
   return designLineDrive(perf.gearboxDesign, { ...line, car: perf.car }, designEngineOf(perf), centre);
 }
 
+/** The gearbox record in a build: the donor's, the one put in, or the one a design is still the copy of. */
+export function boxOf({ build, donor }: Pick<CarPerformance, 'build' | 'donor'>): string | null {
+  const g = build.gearbox;
+  if (!g) return donor.gearbox;
+  return 'catalogue' in g ? g.catalogue : 'design' in g ? (g.design.factory?.gearbox ?? null) : null;
+}
+
 /** The drive of an evaluated build. Throws when the drive cannot take it (driveProblem: the donor, the chassis or the box). */
 export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   const problem = driveProblem(perf);
@@ -80,11 +93,15 @@ export function driveOfPerformance(perf: CarPerformance): DriveBuild {
   // car with both axles driven shifts as in awd-runs.ts, short of the limiter; as made it is that run's own protocol.
   const atMost = cd.map.limitRpm - RUN.shiftMarginRpm;
   const shifts = !('awd' in cd) ? perf.gearbox.shifts : isFactory(perf.build) ? [] : perf.gearbox.shifts.map((s) => ({ ...s, rpmBefore: Math.min(s.rpmBefore, atMost) }));
-  const spec: VehicleLoadSpec = {
+  // A donor whose brakes are on record stops with their split, as in the brakes section: the builder never changes them.
+  const brakes = brakesOf(perf.donor.id);
+  // The modes of the box in the car, whichever car it came from (src/data/drive-modes.ts).
+  const spec: VehicleLoadSpec = withModes({
     ...base0,
+    ...(brakes ? { control: { ...base0.control, brakeNm: brakeTorques(cd, forceShare(brakes.spec, { front: M(cd.radius[FL]!), rear: M(cd.radius[RL]!) })) } } : {}),
     chassis: { kind: 'road', core: { chassis: chassisCore(chassis), tyre: onChassis(cd.tyre, chassisSizes(chassis.spec)), radius: Array.from(cd.radius) } },
     launch: launchSpecOf(cd, base0, shifts),
-  };
+  }, driveModesOfBox(boxOf(perf))?.modes);
   return { build: perf.build, perf, engine: perf.engine.engine, map: cd.map, cd, spec };
 }
 

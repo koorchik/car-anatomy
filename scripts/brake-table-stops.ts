@@ -32,8 +32,9 @@ function knowingSpeed(run: StopRun): StopRun {
 }
 
 const pad = (s: string | number, n: number): string => String(s).padStart(n);
-/** A car that goes over its nose under the ideal anti-lock has no distance. */
-const m = (x: number): string => pad(Number.isFinite(x) ? x.toFixed(1) : '—', 7);
+const m = (x: number | null): string => pad(x === null ? 'over' : x.toFixed(1), 7);
+/** The way of a stop, or that the car went over its nose instead. */
+const way = (r: StopResult): number | null => (r.end === 'rollover' ? null : r.brakingM);
 const pair = (a: ArrayLike<number>, k = 1, digits = 1): string => `${pad((k * a[0]!).toFixed(digits), 5)}/${(k * a[2]!).toFixed(digits)}`;
 
 const row = (r: StopResult): string => `${pair(r.cyclesPerS)}   ${pair(r.meanSlip, 100, 0)}   ${pad((100 * brakeShare(r)).toFixed(0), 5)}`;
@@ -61,12 +62,12 @@ function surfaces(fromKmh: Kmh): void {
       const ideal = idealStopM({ chassis: brakeChassis(car, tyre), fromMs: Ms(fromKmh / 3.6), surfaceMu: mu, plough: new Array<number>(WHEELS).fill(SURFACE_PLOUGH[surface]) });
       const at = `${car.padEnd(24)} ${surface.padEnd(6)}`;
       if (!brakesOf(car)!.spec.abs) {
-        console.log(`${at}       —          —  ${m(ideal)}    ${m(locked.brakingM)}          no ABS   ${pad((100 * brakeShare(locked)).toFixed(0), 9)}`);
+        console.log(`${at}       —          —  ${m(ideal)}    ${m(way(locked))}          no ABS   ${pad((100 * brakeShare(locked)).toFixed(0), 9)}`);
         continue;
       }
       const abs = stopRunOf({ car, tyre, surface, fromKmh }).finish().result;
       const told = knowingSpeed(stopRunOf({ car, tyre, surface, fromKmh })).finish().result;
-      console.log(`${at} ${m(abs.brakingM)}    ${m(told.brakingM)}  ${m(ideal)}    ${m(locked.brakingM)}  ${row(abs)}`);
+      console.log(`${at} ${m(way(abs))}    ${m(way(told))}  ${m(ideal)}    ${m(way(locked))}  ${row(abs)}`);
     }
   }
 }

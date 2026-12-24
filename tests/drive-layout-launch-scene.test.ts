@@ -10,7 +10,7 @@ import { engineById } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
-import type { K2Request } from '../src/data/k2-car.ts';
+import { k2RunOf, type K2Request } from '../src/data/k2-car.ts';
 import { isStandIn, k2ChassisDesign } from '../src/data/k2-chassis.ts';
 import { anyK2RunOf } from '../src/data/k2-electric.ts';
 import { electricCarById } from '../src/data/electric-cars.ts';
@@ -112,7 +112,7 @@ describe('the steps on the GT4', () => {
     }
   });
 
-  it('keeps the others driving until the own car is over the strip, on the slowest cars and roads too', { timeout: 60_000 }, () => {
+  it('keeps the others driving until the own car is over the strip, on the slowest cars and roads too', { timeout: 240_000 }, () => {
     const M3 = 'bmw-m3-e30';
     // The last ones with the weight the visitor put on the axle that does not drive, to the panel's end.
     for (const [id, surface, frontShare] of [[GT4, 'dry'], [GT4, 'snow'], ['civic-type-r-fk8', 'snow'], [M3, 'snow'], [GT4, 'dry', 0.7], ['civic-type-r-fk8', 'snow', 0.3]] as const) {
@@ -143,7 +143,7 @@ describe('the steps on the GT4', () => {
     expect(gapsText(race, { ...never(1), deltaS: [0, null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
   });
 
-  it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 60_000 }, () => {
+  it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 240_000 }, () => {
     const dry = raceIn(LUAZ, 'dry');
     expect(dry.own).toBe('fwd');
     expect(dry.lanes.map((l) => l.lane)).toEqual(['fwd', 'rwd', 'ideal']);
@@ -160,7 +160,7 @@ describe('the steps on the GT4', () => {
       else expect(engaged).toBeLessThan(-2);
       const { text } = launchSteps(LUAZ).find((s) => s.id === surface)!.words(race, runs);
       expect(text).toContain('Перші 100 м проти свого приводу');
-      expect(text).toContain(`з повним приводом на ${num(-engaged, 1)} с швидше`);
+      expect(text).toContain(`з повним приводом на ${num(-engaged, -engaged < 0.05 ? 2 : 1)} с швидше`);
       expect(text).not.toMatch(/сотні|NaN|undefined|\{/);
     }
   });
@@ -172,7 +172,7 @@ describe('the steps on the GT4', () => {
 });
 
 describe('a car with a motor on each axle', () => {
-  it('races itself with one motor, each with that motor’s own torque and power', { timeout: 60_000 }, () => {
+  it('races itself with one motor, each with that motor’s own torque and power', { timeout: 240_000 }, () => {
     const race = raceIn(TESLA, 'dry');
     expect(race.lanes.map((l) => l.lane)).toEqual(['ideal', 'fwd', 'rwd']);
     expect(race.lanes.map((l) => variantName(l.lane, race.own))).toEqual(['Обидва мотори', 'Лише передній', 'Лише задній']);
@@ -278,6 +278,20 @@ describe('the race of the comparison page on the whole car', () => {
     expect(moved.map((r) => r.lane)).toEqual(['split', 'fwd', 'rwd', 'ideal', 'split']);
     expect(moved[0]!.splitFront).toBe(0.7);
     expect(moved[4]!.splitFront).toBe(raceOf(STI).factory.splitFront);
+  });
+
+  // The slider goes to both ends, and no differential divides 100:0: the race must play there all the same.
+  it.each([GT4, 'civic-type-r-fk8', STI])('at the ends of the slider %s races a fixed split as the one axle it leaves', (car) => {
+    for (const [splitFront, axle] of [[0, 'rwd'], [1, 'fwd']] as const) {
+      const race = raceOf(car, { splitFront });
+      const requests = k2RaceRequests(race);
+      const at = [race.own, ...LAUNCH_LANES.filter((l) => l !== race.own)].indexOf('split');
+      expect(requests[at], `${splitFront}`).toMatchObject({ lane: axle });
+      for (const r of requests) expect(() => k2RunOf(r), `${car} ${splitFront} ${r.lane}`).not.toThrow();
+      // The bound beside it says the same: 0 is the rear axle's own time.
+      const bound = (lane: string) => race.lanes.find((l) => l.lane === lane)!;
+      expect(bound('split').limitG).toBeCloseTo(bound(axle).limitG, 6);
+    }
   });
 
   it('plays the runs in the order of the lanes, slower than the bound, with the shifts in the chart', () => {

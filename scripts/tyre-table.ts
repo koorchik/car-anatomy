@@ -37,7 +37,10 @@ const lapDesign = designFromSpec(engineById(LAP_CAR.engineId)!);
 const lapTime = (type: TyreId): number => lapFor(lapDesign, engineFacts(LAP_CAR.engineId) ?? null, LAP_CAR.vehicle, type).lapTime;
 
 /** Each car on its own tyres: what its tyre holds hardly moves which way of stopping wins. */
-const antiLock = (surface: SurfaceId): number => chassisCars().reduce((sum, id, _, all) => sum + antiLockLonger(brakeChassis(id), surface) / all.length, 0);
+const antiLock = (surface: SurfaceId): number => {
+  const longer = chassisCars().flatMap((id) => antiLockLonger(brakeChassis(id), surface) ?? []);
+  return longer.reduce((sum, share) => sum + share, 0) / longer.length;
+};
 
 const span = ([a, b]: readonly [number, number], digits: number): string => (a === b ? a.toFixed(digits) : `${a.toFixed(digits)}–${b.toFixed(digits)}`);
 const changedBy = (by: Change): string => Object.entries(by).map(([what, v]) => (v === true ? what : `${what} ${Array.isArray(v) ? v.join(' → ') : v}`)).join();

@@ -6,6 +6,7 @@ import { previewEffects, type Effect } from '../../designer/sensitivity.ts';
 import { axisAngle, firingFromCrank } from '../../designer/crank.ts';
 import { exhaustGroups, isRotary, type CrankThrow, type Design } from '../../designer/design.ts';
 import type { Performance } from '../../designer/physics.ts';
+import { onePipeLength, pipeTables } from '../../designer/pipes.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { LiveTiming } from '../../engine/valve-control.ts';
@@ -54,7 +55,7 @@ const nothingChanged = (param: Param): string => {
 };
 
 /** A reveal for the explanation of one parameter. */
-const helpLine = (help: string, preview?: () => string): { button: HTMLButtonElement; text: HTMLElement } => {
+const helpLine = (help: string, preview?: () => string): { button: HTMLButtonElement; text: HTMLElement; words: HTMLElement } => {
   const button = el('button', 'help-button', '?');
   button.type = 'button';
   button.setAttribute('aria-expanded', 'false');
@@ -70,7 +71,7 @@ const helpLine = (help: string, preview?: () => string): { button: HTMLButtonEle
     // Worked out for the engine on screen, at the moment it's asked for.
     if (!text.hidden && preview) computed.innerHTML = preview();
   });
-  return { button, text };
+  return { button, text, words };
 };
 
 function numberControl(param: NumberParam, onChange: (patch: DesignPatch) => void, onCommit: () => void): Control {
@@ -80,7 +81,7 @@ function numberControl(param: NumberParam, onChange: (patch: DesignPatch) => voi
   const label = el('label', 'param-label', param.label);
   label.htmlFor = id;
   let latest: Design | null = null;
-  const { button, text } = helpLine(param.help, () => {
+  const { button, text, words } = helpLine(param.help, () => {
     if (!latest) return '';
     const d = latest;
     const value = (d[param.key] as number | null) ?? param.shown?.(d) ?? 0;
@@ -126,6 +127,14 @@ function numberControl(param: NumberParam, onChange: (patch: DesignPatch) => voi
 
   const sync = (d: Design): void => {
     latest = d;
+    if (param.words) {
+      const { label: name, help } = param.words(d) ?? param;
+      if (label.textContent !== name) {
+        label.textContent = name;
+        words.textContent = help;
+        slider.setAttribute('aria-label', name);
+      }
+    }
     const value = (d[param.key] as number | null) ?? param.shown?.(d) ?? 0;
     const range = paramRange(d, param.key);
     if (document.activeElement !== input) {
@@ -294,28 +303,19 @@ class PipesWidget {
     const d = this.latest;
     if (!d) return;
     if (!on) {
-      this.onChange({ headerLengths: null, collectorOf: null, pans: null });
+      this.onChange(onePipeLength(d));
     } else {
-      this.onChange({ headerLengths: this.lengthsOf(d), collectorOf: this.collectorsOf(d) });
+      this.onChange(pipeTables(d));
     }
     this.onCommit();
-  }
-
-  private lengthsOf(d: Design): number[] {
-    return d.headerLengths ?? Array.from({ length: d.cylinders }, () => d.headerLength);
-  }
-
-  private collectorsOf(d: Design): number[] {
-    if (d.collectorOf) return d.collectorOf;
-    const groups = exhaustGroups(d);
-    return Array.from({ length: d.cylinders }, (_, i) => groups.findIndex((g) => g.includes(i + 1)));
   }
 
   private patchRow(index: number, length?: number, group?: number): void {
     const d = this.latest;
     if (!d) return;
-    const headerLengths = this.lengthsOf(d).map((v, i) => (i === index && length !== undefined ? length : v));
-    const collectorOf = this.collectorsOf(d).map((v, i) => (i === index && group !== undefined ? group : v));
+    const now = pipeTables(d);
+    const headerLengths = now.headerLengths.map((v, i) => (i === index && length !== undefined ? length : v));
+    const collectorOf = now.collectorOf.map((v, i) => (i === index && group !== undefined ? group : v));
     this.onChange({ headerLengths, collectorOf, pans: group !== undefined ? null : d.pans });
   }
 
@@ -377,11 +377,11 @@ class PipesWidget {
     this.rows.hidden = !custom;
     if (custom) {
       if (this.rowCount !== d.cylinders) {
-        this.rows.replaceChildren(...this.lengthsOf(d).map((_, i) => this.makeRow(i)));
+        this.rows.replaceChildren(...Array.from({ length: d.cylinders }, (_, i) => this.makeRow(i)));
         this.rowCount = d.cylinders;
       }
-      const collectors = this.collectorsOf(d);
-      this.lengthsOf(d).forEach((mm, i) => {
+      const { headerLengths, collectorOf: collectors } = pipeTables(d);
+      headerLengths.forEach((mm, i) => {
         const row = this.rows.children[i] as HTMLElement;
         const slider = row.querySelector<HTMLInputElement>('input')!;
         if (document.activeElement !== slider) slider.value = String(mm);

@@ -2,7 +2,7 @@
 // and 100–0): a driver in the load who takes the pedals and the lever while it runs, so the audio thread and the
 // main-thread copy drive the same car and a mute mid-launch goes on from the same speed. It follows the protocol the
 // quasi-static model takes for its 0–100 km/h (runs.ts, RUN) with the real engine on the crank:
-//   - rev: first gear in with the clutch open, the engine brought up to the launch speed, as a driver revs it before
+//   - rev: first gear in with the clutch open, then the engine brought up to the launch speed, as a driver revs it before
 //     letting the clutch out; the quasi-static start begins there, with the engine already at that speed;
 //   - launch: the throttle floored and the engine's torque held to what the driven tyres take
 //     (EngineRequest.maxNm), ramped in over RUN's launch ramp; the clutch slips to hold the engine at the launch speed
@@ -12,20 +12,25 @@
 //     torque goes over TORQUE_RAMP_S, the clutch opens, the lever moves, the throttle brings the engine to the new
 //     gear's speed, and after SHIFT_S with the gear in the clutch closes and the torque comes back;
 //   - a dual-clutch box (LaunchSpec.powerShift) shifts without lifting: at the shift speed, less what the engine gains
-//     over the swap's fill and torque phases (SWAP_LEAD_S), the lever asks for the next gear and the foot stays down
+//     over the swap's fill and torque phases (DCT_TUNING), the lever asks for the next gear and the foot stays down
 //     while the box swaps its clutches (control/dct-car.ts), as its quasi-static model shifts with no pause;
-//   - with both axles driven the grip and the slip are those of all four wheels, as awd-runs.ts has them; its box may turn
+//   - with both axles driven the grip is that of all four wheels, as awd-runs.ts has it, and so is the slip while the centre
+//     is tied; behind an open one he goes by the wheel that slips the most (slipShare); its box may turn
 //     its output against the crank (ManualSpec), so the ratios count by their size. Behind centre gears with nothing
 //     across them the foot gives what the weaker axle takes at their split, as awd-runs.ts does;
 //   - brake: past STOP_KMH (or at the top speed of a build short of it) the foot comes off, the lever goes to neutral, and the brakes hold each wheel at BRAKE_GRIP
 //     of what its tyre can take: the ideal limit of an ABS, which the model has instead of one (the plan's honest
 //     limits);
 //   - the car stands: the brake comes off (the straight is flat), and the visitor has the car again, in neutral.
+// A car with drive modes (stage W10) starts as its mode has it (LaunchDriver.how): the foot goes
+// down from idle and the clutch holds the engine at the box's own pull-away speed ('pedal'), or the launch control holds the
+// engine at the launch speed with the throttle open until the turbo has its boost, and then lets the clutch take it
+// ('control'). Without modes the run is the protocol above.
 // The brake, the lever or the clutch from the visitor ends it (VehicleLoad's commands), and so does an engine that
 // stops. No DOM, nothing allocated per step.
 
 import { DCT_TUNING } from '../drivetrain/control/dct.ts';
-import type { ManualControl } from '../drivetrain/control/manual.ts';
+import { LAUNCH_RPM, type ManualControl } from '../drivetrain/control/manual.ts';
 import { clampPedal } from '../drivetrain/elements.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
@@ -75,7 +80,7 @@ const GRIP = 0.98;
 /** The clutch closes after a shift in this time, s: about the quasi-static pause's own, which closes at once. */
 const CLOSE_S = 0.05;
 /** The brakes take each tyre to this share of its peak: short of the peak, where a wheel would lock [estimate]. */
-const BRAKE_GRIP = 0.95;
+export const BRAKE_GRIP = 0.95;
 /** The launch brakes from this speed, km/h, so 100–0 starts from a car already past 100. */
 export const STOP_KMH = 105;
 /** The engine counts as held by the tyres from this share of what they allow: the torque it reports is a step old. */
@@ -93,16 +98,29 @@ const TOP_ACCEL = 0.1;
 const TOP_S = 1;
 /** The driver feels the car's acceleration over this time, s (RUN.feelS). */
 const FEEL_S = 0.05;
+/** How hard the foot eases as the slip passes the peak's, per share of that slip. A steeper law, or one that takes the whole
+ *  torque away, swings a light wheel between spinning and rolling through the lag of the feel, some ten times a second. */
+const EASE = 0.4;
 /** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). */
 const SLIP_SPEED = 3;
-/** A dual-clutch box's swap reaches the end of its torque phase this long after it is asked for, s (DCT_TUNING). */
-const SWAP_LEAD_S = DCT_TUNING.fillS + DCT_TUNING.torqueS;
+/** The box's own pull-away speed at a floored throttle, rad/s: where a start without the launch control holds the engine. */
+const PULL_AWAY_OMEGA = (LAUNCH_RPM[1] * Math.PI) / 30;
+/** The launch control holds the engine for so long before the clutch closes, s [estimate: a small turbo is up by then]. */
+const CONTROL_HOLD_S = 1.5;
+/** How fast it brings the engine to the launch speed, 1/s [estimate]. */
+const CONTROL_GAIN = 20;
 
 export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake', 'swap'] as const;
 export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
 
+/** Peak friction of a wheel's tyre under the brake at a load, on a dry road (RoadChassis.brakingMu). */
+export type BrakingMu = (wheel: number, fz: number) => number;
+
 export class LaunchDriver {
   readonly spec: LaunchSpec;
+  /** The start of the drive mode (DriveModeDef.launch) and the pace of its swaps (ShiftMode.time), set by VehicleLoad. */
+  how: 'pedal' | 'control' | null = null;
+  swapTime = 1;
   phase: LaunchPhase = 'off';
   /** Seconds in this phase. */
   private time = 0;
@@ -111,9 +129,11 @@ export class LaunchDriver {
   private clamp = 0;
   /** Share of the grip-limited torque the foot gives, for the ramps. */
   private ramp = 0;
-  /** The car's acceleration as the driver feels it, m/s², and the driven wheels' slip, m/s. */
+  /** The car's acceleration as the driver feels it, m/s², and each wheel's slip, m/s. */
   private felt = 0;
-  private slipFelt = 0;
+  private readonly slipFelt = new Float64Array(WHEELS);
+  /** The driven wheels' mean slip right now, m/s: with it the gearbox's input runs ahead of the road. */
+  private slip = 0;
   /**
    * What the tyres allow, read off the wheels' bus right after a step (afterStep), when it holds this step's loads:
    * the engine torque the grip takes, N·m, and each wheel's brake torque at its limit, N·m. They travel in the
@@ -142,7 +162,8 @@ export class LaunchDriver {
     this.clamp = 0;
     this.ramp = 0;
     this.felt = 0;
-    this.slipFelt = 0;
+    this.slipFelt.fill(0);
+    this.slip = 0;
     this.grip = 0;
     control.autoClutch = false;
     control.brake = 0;
@@ -173,6 +194,33 @@ export class LaunchDriver {
   }
 
   /**
+   * The slip the foot answers, as a share of the peak's: of the wheel furthest past the peak of its own road (which comes
+   * at a slip as much smaller as the friction, tyre.ts), for behind open gears one wheel past its peak takes the thrust of
+   * all of them, while a mean over four hides it. Tied axles turn alike, and there the mean is the car's.
+   */
+  private slipShare(bus: WheelBus, v: number): number {
+    const { driven } = this.spec;
+    const tied = driven.length > 2 && !this.centreFree;
+    let slips = 0;
+    let roads = 0;
+    let most = 0;
+    for (let k = 0; k < driven.length; k++) {
+      const i = driven[k]!;
+      const slip = this.slipFelt[i]!;
+      const mu = Math.max(bus.surfaceMu[i]!, 0.01);
+      slips += slip;
+      roads += mu;
+      most = Math.max(most, slip / mu);
+    }
+    return (tied ? slips / roads : most) / this.peakSlipMs(v);
+  }
+
+  /** The slip of the tyre's peak on a dry road at a speed, m/s. */
+  private peakSlipMs(v: number): number {
+    return this.spec.peakSlip * Math.max(v, SLIP_SPEED);
+  }
+
+  /**
    * The most engine torque the driven tyres take in the gear now at GRIP of their peak, with what spins the turning
    * parts up, N·m at the crank; eased while the wheels slip past their peak slip, as the dynamic run's driver does.
    */
@@ -180,10 +228,8 @@ export class LaunchDriver {
     const driven = this.spec.driven;
     let front = 0;
     let rear = 0;
-    let surface = 0;
     for (let k = 0; k < driven.length; k++) {
       const i = driven[k]!;
-      surface += bus.surfaceMu[i]! / driven.length;
       const peak = tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]!;
       if (i === FL || i === FR) front += peak;
       else rear += peak;
@@ -196,10 +242,9 @@ export class LaunchDriver {
     let force = GRIP * peak;
     const gear = this.spec.gears[this.gear]!;
     force += (this.phase === 'launch' ? gear.downKg : gear.rotatingKg) * Math.max(0, this.felt);
-    // On a slippery road the tyre peaks at a slip as much smaller as the friction (tyre.ts). The foot eases no faster
-    // there than on a dry one, or the lag of the feel turns it into a swing of the driveline.
-    const dry = this.spec.peakSlip * Math.max(v, SLIP_SPEED);
-    force *= Math.min(1, Math.max(0, 1 - (this.slipFelt - surface * dry) / dry));
+    // By the share of the peak's slip: the force it eases is smaller on a slippery road by the same friction as that slip
+    // is, so the loop is as quick on any road.
+    force /= 1 + EASE * Math.max(0, this.slipShare(bus, v) - 1);
     const l = driven[0]!;
     const r = driven[1]!;
     const radius = (bus.rEff[l]! + bus.rEff[r]!) / 2;
@@ -234,11 +279,25 @@ export class LaunchDriver {
     const centre = sp.freeCentre;
     this.centreFree = !!centre && !(centre.lock >= 0 && s.state[centre.lock] === LOCKED) && !(centre.clutch >= 0 && s.command[centre.clutch]! > 0);
     switch (this.phase) {
-      case 'rev':
+      case 'rev': {
+        // First goes in before the engine is revved: an engine with a low launch speed would pass it while the
+        // synchroniser still slows the clutch's disc, and the clutch would then bite on the overshoot.
+        const inGear = control.gearIn(s) === this.gearName(control, 0);
         this.clamp = 0;
-        req.throttle = input.omega < sp.launchOmega ? 1 : 0;
-        if (input.omega >= REV_SHARE * sp.launchOmega && control.gearIn(s) === this.gearName(control, 0)) this.to('launch');
+        if (this.how === 'pedal') {
+          req.throttle = 0;
+          if (inGear) this.to('launch');
+          break;
+        }
+        req.throttle = inGear && input.omega < sp.launchOmega ? 1 : 0;
+        if (this.how === 'control' && inGear) {
+          req.throttle = 1;
+          req.maxNm = Math.max(0, CONTROL_GAIN * input.engineInertia * (sp.launchOmega - input.omega));
+          if (this.time < CONTROL_HOLD_S) break;
+        }
+        if (inGear && input.omega >= REV_SHARE * sp.launchOmega) this.to('launch');
         break;
+      }
       case 'launch': {
         this.ramp = Math.min(1, this.time / LAUNCH_RAMP_S);
         req.throttle = 1;
@@ -247,7 +306,7 @@ export class LaunchDriver {
         // pull-away does, at the protocol's speed); it waits for the gear to be in.
         const inGear = control.gearIn(s) === this.gearName(control, this.gear);
         if (inGear) {
-          let want = input.engineNm + HOLD_GAIN * input.engineInertia * (input.omega - sp.launchOmega);
+          let want = input.engineNm + HOLD_GAIN * input.engineInertia * (input.omega - (this.how === 'pedal' ? Math.min(PULL_AWAY_OMEGA, sp.launchOmega) : sp.launchOmega));
           // Never more than the tyres take: on snow what brings a revved engine down to the launch speed would spin the
           // wheels. The engine gives that much less instead.
           if (want > grip) {
@@ -257,7 +316,10 @@ export class LaunchDriver {
           const E = s.core.elements;
           this.clamp = Math.min(1, Math.max(0, want / (E.muKinetic[clutch]! * E.scale[clutch]!)));
           // A dual-clutch box's input is the basket ahead of its clutches: it turns with the engine from the start.
-          if (s.state[clutch] === LOCKED || (!sp.powerShift && Math.abs(s.memberSpeed(control.spec.input)) >= input.omega)) {
+          // With the wheels spinning the input catches the engine up long before the car does: the clutch slips on until
+          // they hold again, or it would drop the engine to a crawl with them.
+          const met = s.state[clutch] === LOCKED || (!sp.powerShift && Math.abs(s.memberSpeed(control.spec.input)) >= input.omega);
+          if (met && this.slip <= this.peakSlipMs(v)) {
             this.clamp = 1;
             this.to('drive');
           }
@@ -270,8 +332,9 @@ export class LaunchDriver {
         req.maxNm = this.ramp * grip;
         this.clamp = 1;
         // Past STOP_KMH, or with nothing more to gain short of a shift: a build that never reaches it (a small engine
-        // on a long final drive, held in the gear of its top speed) brakes from that speed instead of running on.
-        if (v * 3.6 >= (sp.stopKmh ?? STOP_KMH) || (this.time > TOP_S && this.felt < TOP_ACCEL)) {
+        // on a long final drive, held in the gear of its top speed) brakes from that speed instead of running on. A car
+        // that gains nothing because its wheels spin is not there yet.
+        if (v * 3.6 >= (sp.stopKmh ?? STOP_KMH) || (this.time > TOP_S && this.felt < TOP_ACCEL && this.slipShare(bus, v) <= 1)) {
           this.to('brake');
           control.target = -1;
           control.autoClutch = true;
@@ -280,7 +343,7 @@ export class LaunchDriver {
           const l = sp.driven[0]!;
           const radius = (bus.rEff[l]! + bus.rEff[sp.driven[1]!]!) / 2 || 0.3;
           const rising = (Math.max(0, this.felt) / radius) * this.overall(control, this.gear);
-          if (input.omega + rising * SWAP_LEAD_S >= gears[this.gear]!.shiftOmega) {
+          if (input.omega + rising * (DCT_TUNING.fillS + DCT_TUNING.torqueS * this.swapTime) >= gears[this.gear]!.shiftOmega) {
             control.target = gears[this.gear + 1]!.index;
             this.to('swap');
           }
@@ -349,16 +412,20 @@ export class LaunchDriver {
   }
 
   /** After the car's step, from the bus it left: what the driver feels, and what the tyres allow on the next step. */
-  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, v: number, ax: number, dt: number): void {
+  afterStep(control: ManualControl, bus: WheelBus, tyre: LongitudinalTyre, brakingMu: BrakingMu, v: number, ax: number, dt: number): void {
     if (this.phase === 'off') return;
     this.felt += (dt / (FEEL_S + dt)) * (ax - this.felt);
     const driven = this.spec.driven;
     let rim = 0;
-    for (let k = 0; k < driven.length; k++) rim += bus.omega[driven[k]!]! * bus.rEff[driven[k]!]!;
-    const slip = rim / driven.length - v;
-    this.slipFelt += (dt / (FEEL_S + dt)) * (slip - this.slipFelt);
+    for (let k = 0; k < driven.length; k++) {
+      const i = driven[k]!;
+      const speed = bus.omega[i]! * bus.rEff[i]!;
+      rim += speed;
+      this.slipFelt[i]! += (dt / (FEEL_S + dt)) * (speed - v - this.slipFelt[i]!);
+    }
+    this.slip = rim / driven.length - v;
     this.grip = this.gripNm(control, bus, tyre, v);
-    for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * tyre.peakMu(bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
+    for (let i = 0; i < WHEELS; i++) this.brakeCap[i] = BRAKE_GRIP * brakingMu(i, bus.fz[i]!) * bus.fz[i]! * bus.surfaceMu[i]! * bus.rEff[i]!;
   }
 
   /** The engine request of the coming step, or null when the run leaves the engine to the driver's pedal. */
@@ -367,7 +434,7 @@ export class LaunchDriver {
     return this.request;
   }
 
-  static readonly SNAPSHOT = 8 + WHEELS + REQUEST_SIZE;
+  static readonly SNAPSHOT = 8 + 2 * WHEELS + REQUEST_SIZE;
 
   snapshot(out: Float64Array, o: number): void {
     out[o] = LAUNCH_PHASES.indexOf(this.phase);
@@ -376,10 +443,11 @@ export class LaunchDriver {
     out[o + 3] = this.clamp;
     out[o + 4] = this.ramp;
     out[o + 5] = this.felt;
-    out[o + 6] = this.slipFelt;
+    out[o + 6] = this.slip;
     out[o + 7] = this.grip;
     out.set(this.brakeCap, o + 8);
-    writeRequest(this.request, out, o + 8 + WHEELS);
+    out.set(this.slipFelt, o + 8 + WHEELS);
+    writeRequest(this.request, out, o + 8 + 2 * WHEELS);
   }
 
   restore(from: Float64Array, o: number): void {
@@ -389,9 +457,10 @@ export class LaunchDriver {
     this.clamp = from[o + 3]!;
     this.ramp = from[o + 4]!;
     this.felt = from[o + 5]!;
-    this.slipFelt = from[o + 6]!;
+    this.slip = from[o + 6]!;
     this.grip = from[o + 7]!;
     this.brakeCap.set(from.subarray(o + 8, o + 8 + WHEELS));
-    readRequest(this.request, from, o + 8 + WHEELS);
+    this.slipFelt.set(from.subarray(o + 8 + WHEELS, o + 8 + 2 * WHEELS));
+    readRequest(this.request, from, o + 8 + 2 * WHEELS);
   }
 }

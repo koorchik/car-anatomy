@@ -30,7 +30,7 @@ function element(): HTMLElement {
 }
 
 const body = element();
-/** The body's own inline properties, kept: what the section leaves there is what the next one is laid out by. */
+/** The body's own inline properties, kept: the section writes none, for what it left there the next one would be laid out by. */
 const inline = new Map<string, string>();
 Object.assign(body.style, {
   setProperty: (name: string, value: string) => void inline.set(name, value),
@@ -92,14 +92,13 @@ describe('coming to the comparison of tyres', () => {
     expect(shell.suspended).toBe(2);
   });
 
-  it('takes the height of its dash away with it, and gives a low window’s bend some of it', () => {
+  it("asks for its dash's height, less of it in a low window, and leaves the writing of it to the shell", () => {
     section.enter(here, engines);
     expect(section.layout({ width: 1440, height: 900, small: false }).dash).toBe(212);
-    expect(inline.get('--dash-h')).toBe('212px');
     expect(section.layout({ width: 1366, height: 768, small: false }).dash).toBe(168);
-    expect(inline.get('--dash-h')).toBe('168px');
+    expect(section.layout({ width: 390, height: 844, small: true }).dash).toBe(176);
     section.leave();
-    expect(inline.has('--dash-h')).toBe(false);
+    expect([...inline]).toEqual([]);
   });
 
   it('gives the bend of a narrow desktop its room: the left panel gives way to the right one', () => {

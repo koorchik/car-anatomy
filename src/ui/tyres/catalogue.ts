@@ -22,7 +22,7 @@ const CARD_ROADS: ReadonlyArray<{ surface: RoadSurfaceId; road: Celsius; label: 
   { surface: 'snow', road: Celsius(-3), label: () => t('Сніг') },
 ];
 
-const ITEMS: readonly CatalogueItem[] = TYRE_IDS.map((id) => ({ id, href: typeHref(id), title: () => TYRE_NAMES[id], variants: [] }));
+const ITEMS: readonly CatalogueItem[] = TYRE_IDS.map((id) => ({ id, href: typeHref(id), title: () => TYRE_NAMES[id], short: () => TYRE_NAMES[id], variants: [] }));
 
 export const TYRE_CATALOGUE: SectionCatalogue = {
   words: {
@@ -38,6 +38,7 @@ export const TYRE_CATALOGUE: SectionCatalogue = {
   items: () => ITEMS,
   locate: (route) => (route.section === 'tyres' && route.page === 'compare' ? { item: typesOf(route.query.t)[0]! } : null),
   count: () => ITEMS.length,
+  types: ({ n, of }) => t('Тип {n} з {of}', { n, of }),
   keep: ['g', 'c', 'x', 'y'],
   table: async () => ({
     intro: t('Типи шин за тертям на трьох дорогах: яку частку ваги авто шина може втримати вбік чи гальмуванням. Типи, а не марки: цифри з відкритих тестів, а де їх немає, оцінка.'),

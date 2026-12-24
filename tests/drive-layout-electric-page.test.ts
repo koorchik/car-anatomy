@@ -17,6 +17,7 @@ vi.stubGlobal('document', { createElement: () => ({ style: {}, getContext: () =>
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 
 const { electricStrip, electricStripSvg } = await import('../src/ui/drivetrains/layout/electric-strip.ts');
+const { drivingState } = await import('../src/ui/drivetrains/layout/electric-flow-words.ts');
 const { shareText } = await import('../src/ui/drivetrains/layout/electric-figures.ts');
 const { MotorVoice } = await import('../src/ui/drivetrains/layout/motor-voice.ts');
 const { sceneModule } = await import('../src/ui/drivetrains/layout/scenes.ts');
@@ -72,6 +73,26 @@ describe('the strip of a car with two motors', () => {
   });
 });
 
+describe('the strip of power on a small laptop', () => {
+  it('keeps each loss inside its own span: a letter takes some 6 px, and the name goes under the figure where one line is too long', () => {
+    const rig = flowOf();
+    rig.go(true);
+    rig.advance(3);
+    for (const width of [320, 412, 480]) {
+      const svg = electricStripSvg(electricStrip(rig.flow), 317e3, { width, height: 150 }, ['1', '2', '3', '4']);
+      const texts = [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+" class="dlp-strip-lost"><tspan class="dlp-strip-loss">([^<]*)<\/tspan>(<tspan x[^>]*>)? ?([^<]*)/g)];
+      expect(texts).toHaveLength(4);
+      const xs = texts.map(([, x]) => Number(x));
+      const span = xs[1]! - xs[0]!;
+      for (const [, , figure, under, name] of texts) {
+        const longest = under ? Math.max(figure!.length, name!.length) : `${figure} ${name}`.length;
+        expect(6 * longest, `${width}: ${figure} ${name}`).toBeLessThanOrEqual(span + 3);
+      }
+      expect(width - 4 * span).toBeGreaterThanOrEqual(50);
+    }
+  });
+});
+
 describe('the words of the page', () => {
   it('says why the thrust is shared as it is', () => {
     const rig = flowOf();
@@ -83,6 +104,52 @@ describe('the words of the page', () => {
     expect(r.front.limiting).toBe(true);
     expect(shareText(r, 'load')).not.toBe(shareText(r, '50:50'));
     expect(shareText(r, 'load')).not.toBe(still);
+  });
+
+  it('says what the car does: that it cannot move, that it only coasts, that the motors brake it', { timeout: 60_000 }, () => {
+    const state = (rig: ElectricFlow): string => drivingState(rig.readings(), rig.setup, { going: rig.isGoing, hangs: rig.hangs, flying: false, slides: [] });
+    const with_ = (change: Parameters<typeof editDriveline>[1], seconds: number, rig = flowOf()): ElectricFlow => {
+      rig.apply(editDriveline(rig.setup, change, rig.stock));
+      rig.go(true);
+      rig.advance(seconds);
+      return rig;
+    };
+    expect(state(with_({ input: 0.5 }, 1))).toBe('Розганяється');
+    expect(state(with_({ input: 1 }, 15))).toBe('Тримає 100 км/год');
+    // A motor at 0 holds back the other in an equal split, and nothing is left where it alone drives.
+    const half = with_({ input: 1, electric: { mode: '50:50', frontNm: 0 } }, 2);
+    expect(half.readings().v).toBeCloseTo(0, 3);
+    expect(state(half)).toContain('ділить порівну');
+    expect(state(with_({ input: 1, electric: { mode: 'rear', rearNm: 0 } }, 2))).toContain('не дають моменту');
+    expect(state(with_({ input: 1, electric: { frontNm: 0, rearNm: 0 } }, 2))).toContain('не дають моменту');
+    expect(state(with_({ input: 1, electric: { mode: 'load', frontNm: 0 } }, 2))).not.toContain('не дають');
+    // Less than the tyres' rolling: the car stands with the pedal down.
+    const weak = with_({ input: 1, electric: { frontNm: 1, rearNm: 1 } }, 2);
+    expect(weak.readings().v).toBeCloseTo(0, 3);
+    expect(state(weak)).toBe('Тяги бракує, щоб рушити з місця');
+    // From speed: the slider and the button say the same, and a car nothing brakes is not told as braking.
+    for (const release of ['slider', 'button'] as const) {
+      const after = (electric: Partial<ElectricSetup>): string => {
+        const rig = with_({ input: 1 }, 4);
+        rig.apply(editDriveline(rig.setup, { electric, ...(release === 'slider' ? { input: 0 } : {}) }, rig.stock));
+        if (release === 'button') rig.go(false);
+        rig.advance(1);
+        return state(rig);
+      };
+      expect(after({}), release).toContain('Мотори гальмують');
+      expect(after({ regenG: 0 }), release).toBe('Котиться: рекуперацію вимкнено');
+      expect(after({ frontNm: 0, rearNm: 0 }), release).toContain('Котиться: моторам лишили');
+    }
+    // The motor that is to brake has both its wheels in the air: nothing slows the car, however much recovery is set.
+    const hanging = with_({ input: 1 }, 4);
+    hanging.apply(editDriveline(hanging.setup, { input: 0, electric: { mode: 'front' }, grounds: ['air', 'air', 'dry', 'dry'] }, hanging.stock));
+    hanging.advance(1);
+    expect(-hanging.readings().ax / 9.81).toBeLessThan(0.03);
+    expect(state(hanging)).toBe('Котиться: колесам моторів нема об що гальмувати');
+    expect(state(with_({ input: 0, grade: -0.1 }, 5))).toContain('стоїть на гальмах');
+    // A little pedal after a lot of it: the car loses speed.
+    const eased = with_({ input: 1 }, 4);
+    expect(state(with_({ input: 0.05, grade: 0.05 }, 1, eased))).toContain('Сповільнюється');
   });
 
   it('marks the reason of the induction motor as no statement of Tesla and names no shaft between the axles', () => {
@@ -135,7 +202,7 @@ describe('the page', () => {
     // The K2 launch takes its motors from the record.
     expect(of('launch')).toEqual([]);
     const { stock } = flowOf();
-    const others: ElectricSetup = { mode: '50:50', frontNm: 100, rearNm: 150, lagS: 0.05, regenG: 0.1 };
+    const others: ElectricSetup = { mode: '50:50', frontNm: 100, rearNm: 150, lagS: 0.05, regenG: 0.1, regenKw: 60 };
     const run = (electric: Partial<ElectricSetup>) => new ElectricTimelineRecorder(records, editDriveline(stock, { electric }, stock), 2, 'motor').work(() => true)!;
     const plain = run({});
     for (const key of Object.keys(others) as Array<keyof ElectricSetup>) {

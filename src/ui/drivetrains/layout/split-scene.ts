@@ -16,7 +16,7 @@ import { t } from '../../../i18n/t.ts';
 import type { TimeCapabilities } from '../../../shell/section.ts';
 import { type ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { layoutHref } from '../pages.ts';
-import { num, pct, splitLabel, weightPct } from '../words.ts';
+import { esc, num, pct, splitLabel, weightPct } from '../words.ts';
 import { fourFiguresHtml, writeFourFigures, type FourFigures } from './awd-figures.ts';
 import { FIGURES_EVERY, MAX_STEP_S, READABLE } from './flow-scene.ts';
 import type { LayoutScene, SceneHost } from './scene.ts';
@@ -26,8 +26,8 @@ import { voiceColumn } from './voice.ts';
 const P = 'dls';
 const CENTRES: readonly SplitCentre[] = ['free', 'locked', ...CENTRE_DEVICES.map((d) => d.id)];
 const isAudi = (c: SplitCentre): c is CentreDeviceId => c !== 'free' && c !== 'locked';
-/** The best split and the car's own read as one when they are this near, the tolerance of the core's tests. */
-const SAME = 0.02;
+/** The best split and the car's own read as one when they are this near: our estimates of the weight and its height are no better. */
+const SAME = 0.03;
 
 const ROADS: Record<SplitRoad, () => string> = {
   dry: () => t('Сухо'),
@@ -78,7 +78,7 @@ export class SplitScene implements LayoutScene {
     <section class="dash-col dls-centres" id="${P}-centres">
       <h4>${t('Між осями')}</h4>
       <div class="dlp-presets" role="group" aria-label="${t('Міжосьовий STI')}">${chip('centre', 'free', NAMES.free())}${chip('centre', 'locked', NAMES.locked())}</div>
-      <p class="dl-note">${t('Пристрій Audi на шасі STI, модель')}</p>
+      <p class="dl-note">${t('Пристрій Audi на шасі STI, модель')}. <a href="${esc(layoutHref('centre-lsd', 'audi-q5-8r'))}">${t('Справжній Audi: Q5 2008 року')}</a></p>
       <div class="dlp-presets" role="group" aria-label="${t('Пристрій Audi на шасі STI, модель')}">${CENTRE_DEVICES.map((d) => chip('centre', d.id, NAMES[d.id]())).join('')}</div>
     </section>
     <section class="dash-col dls-chart-col">
@@ -98,7 +98,7 @@ export class SplitScene implements LayoutScene {
         <span class="dls-bar" aria-hidden="true"><i class="dls-band" id="${P}-band-${c}"></i><i class="dls-best" id="${P}-best-${c}"></i><i class="dls-live" id="${P}-live-${c}" hidden></i></span>
         <small id="${P}-run-${c}"></small></div>`,
     ).join('')}</div>
-    <p class="dl-note">${t('Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.')} ${t('Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини.', { rpm: num(SPLIT_RPM) })}</p>
+    <p class="dl-note">${t('Синє: куди пристрій може зсунути поділ. Оранжева риска: найкращий поділ на цій дорозі. Світла: що вийшло в заїзді.')} ${t('Двигун тут тримає {rpm} об/хв, а зчеплення пропускає трохи більше моменту, ніж утримають шини, якщо двигун стільки має.', { rpm: num(SPLIT_RPM) })}</p>
     <h3>${t('Друга причина: поворот')}</h3>
     <p class="dl-note" id="${P}-corner"></p>
     ${fourFiguresHtml(P)}`;
@@ -256,7 +256,7 @@ export class SplitScene implements LayoutScene {
     this.action.setStatus(this.state());
     const card = host.ctx.status.card(P);
     card.show(true);
-    card.set({ title: run.centre === 'free' ? t('Чому 41:59') : NAMES[run.centre](), text: this.told() });
+    card.set({ title: run.centre === 'free' ? t('Чому 41:59') : NAMES[run.centre](), text: run.engineShort ? `${this.told()} ${t('На першій двигун дає менше, ніж тут тримають шини, тож точка заїзду стоїть нижче за криву.')}` : this.told() });
   }
 
   /** What the car does now, in a line under the button. */
@@ -294,7 +294,7 @@ export class SplitScene implements LayoutScene {
     // The estimates are ours only until the visitor moves them.
     const ours = setup.cgHeightM === stock.cgHeightM && setup.frontShare === stock.frontShare;
     if (road === 'dry' && ours && Math.abs(curve.best - own) <= SAME) {
-      return t('За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум збігається з {own}; посуньте висоту центра мас.', { phi: weightPct(setup.frontShare), h: num(setup.cgHeightM, 2), own: figures.own });
+      return t('За наших оцінок ваги спереду ({phi} %) і висоти центра мас ({h} м) оптимум {best}, поруч із {own}; посуньте висоту центра мас.', { phi: weightPct(setup.frontShare), h: num(setup.cgHeightM, 2), best, own: figures.own });
     }
     if (best === figures.own) return t('Найкращий поділ і тут {best}, як у STI: до {bestG} g.', { best, bestG: num(curve.bestG, 2) });
     return t('Найкращий поділ тепер {best}: до {bestG} g. {own} дає {ownG} g.', { ...figures, bestG: num(curve.bestG, 2) });
@@ -310,8 +310,11 @@ export class SplitScene implements LayoutScene {
     writeFourFigures(host, P, this.figuresOf, run.flow.rig.mode, host.stage.overlay, run.flow.setup.grounds);
     const own = host.stock.four!.split;
     const g = (v: number): string => t('{g} g', { g: num(v, 2) });
-    put(`${P}-best-name`, t('{split}, найкращий', { split: splitLabel(curve.best) }));
+    // Two rows of one split would differ only by what its label rounds away.
+    const same = splitLabel(curve.best) === splitLabel(own);
+    put(`${P}-best-name`, same ? t('{split}, найкращий, як у STI', { split: splitLabel(own) }) : t('{split}, найкращий', { split: splitLabel(curve.best) }));
     put(`${P}-best`, g(curve.bestG));
+    host.el(`${P}-own`).parentElement!.hidden = same;
     put(`${P}-own-name`, t('{split}, шестерні STI', { split: splitLabel(own) }));
     put(`${P}-own`, g(curveG(curve, own)));
     put(`${P}-even-name`, splitLabel(0.5));

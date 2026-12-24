@@ -156,6 +156,7 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
   const weight = m * G;
   const lever = car.cgHeightM / car.wheelbaseM;
   const shift = power.kind === 'engine' ? (power.map.limitRpm - RUN.shiftMarginRpm) / RPM : 0;
+  const limit = power.kind === 'engine' ? power.map.limitRpm / RPM : Number.POSITIVE_INFINITY;
   const topGear = power.kind === 'engine' ? power.gears.length - 1 : 0;
   let phase: 'launch' | 'drive' | 'lift' | 'shift' = 'launch';
   let g = 0;
@@ -215,7 +216,9 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
           }
         }
         const ramp = phase === 'lift' ? Math.max(0, 1 - (t - since) / RUN.torqueRampS) : Math.min(1, (t - back) / RUN.torqueRampS);
-        const engine = gearedForceN(power, gear, ramp * fullLoadTorque(power.map, omegaIn), omegaIn);
+        // Past the last gear there is no shift, and on the limiter the engine gives nothing more.
+        const nm = g === topGear && omegaIn >= limit ? 0 : fullLoadTorque(power.map, omegaIn);
+        const engine = gearedForceN(power, gear, ramp * nm, omegaIn);
         const [byEngine, byGrip] = [(engine - resist) / masses.locked[g]!, (ramp * hold - resist) / masses.body];
         onGrip = phase === 'drive' && byGrip < byEngine;
         a = Math.min(byEngine, byGrip);
@@ -243,8 +246,9 @@ export function quasiLaunch(car: QuasiBody, power: GearedPower | MotorPower, law
     topKmh = Math.max(topKmh, v * 3.6);
     if (t < 5) at5sKmh = v * 3.6;
     if (toHundredS !== null && t >= 5) break;
-    // The hill of its own resistance: the car goes no faster than this.
-    if (t >= 5 && a < SETTLED_MS2 && phase === 'drive' && g === topGear) break;
+    // The hill of its own resistance: the car goes no faster than this. An engine whose torque is only coming back after a
+    // shift says nothing of the kind: the gear has not pulled yet.
+    if (t >= 5 && a < SETTLED_MS2 && phase === 'drive' && g === topGear && t - back >= RUN.torqueRampS) break;
   }
   return { toHundredS, topKmh, at5sKmh, gripShare: gripped / Math.max(1, driven) };
 }

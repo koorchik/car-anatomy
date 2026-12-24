@@ -39,6 +39,8 @@ export interface FourWheelCar {
   readonly partTime: boolean;
   readonly creeper: boolean;
   readonly rearLock: boolean;
+  /** The most the car's own coupling holds is its maker's figure and not our estimate. */
+  readonly couplingGiven: boolean;
 }
 
 export interface FourWheelSetup {
@@ -77,8 +79,8 @@ export const FOUR_RANGES: Readonly<Record<FourNumber, { min: number; max: number
   /** The STI's dial; a car's own levels clamp it further (editFour). */
   level: { min: 0, max: 6, step: 1 },
   couplingNm: { min: 50, max: 1500, step: 10 },
-  lagS: { min: 0.01, max: 0.5, step: 0.01 },
-  overspeed: { min: 0, max: 0.1, step: 0.005 },
+  lagS: { min: 0.01, max: 0.5, step: 0.005 },
+  overspeed: { min: 0, max: 0.1, step: 0.001 },
   lead: { min: 0, max: 0.1, step: 0.001 },
 };
 const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
@@ -87,7 +89,7 @@ const NUMBERS = Object.keys(FOUR_RANGES) as FourNumber[];
 const PART_TIME_MODES: readonly CentreMode[] = ['open', 'locked'];
 
 /** The figures each centre device takes; `level` only on a car that has them. */
-export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS', 'overspeed'], viscous: ['overspeed'] };
+export const CENTRE_NUMBERS: Readonly<Record<CentreMode, readonly FourNumber[]>> = { open: ['split', 'level'], locked: [], torsen: [], coupling: ['couplingNm', 'lagS', 'overspeed'], viscous: ['overspeed'], 'self-locking': ['split'] };
 
 /** The figures the panel shows for this setup: the split and the dial mean nothing to a car without centre gears. */
 export function shownNumbers(s: FourWheelSetup): readonly FourNumber[] {
@@ -114,7 +116,7 @@ export function fourStock(ad: AwdDrive, levels: CentreLevels | null = null, brak
   const unit = ad.awd.rear.vectoring;
   const twin = unit?.kind === 'twin-clutch' ? unit : null;
   return {
-    car: { modes, levels, lowRange: ad.awd.transfer !== null, partTime, creeper: ad.crawler !== undefined, rearLock: rear.kind === 'open' && rear.lock === true, twinClutch: twin !== null },
+    car: { modes, levels, lowRange: ad.awd.transfer !== null, partTime, creeper: ad.crawler !== undefined, rearLock: rear.kind === 'open' && rear.lock === true, twinClutch: twin !== null, couplingGiven: own.device.kind === 'coupling' && !ad.awd.unverified.some((path) => 'centre.device.maxNm'.startsWith(path)) },
     centre: ownCentreMode(ad),
     split: own.frontShare,
     level: 0,
@@ -197,6 +199,9 @@ export function buildOf(s: FourWheelSetup, own: AwdDrive, stock: FourWheelSetup)
   else if (device.kind === 'coupling') {
     centre = { device: s.centre === 'viscous' ? DEMO_VISCOUS : { ...device, ...figures, openOnBrake: s.openOnBrake } };
     if (s.overspeed !== stock.overspeed) centre.overspeed = s.overspeed;
+  } else if (s.centre === 'self-locking') {
+    // The car's own lock stays with its gears, whatever share they are cut for.
+    centre = s.split === stock.split ? {} : { frontShare: s.split };
   } else {
     centre = { ...centreOptions(own, s.centre)! };
     if (s.centre === 'coupling') centre.device = { kind: 'coupling', ...figures };

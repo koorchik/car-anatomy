@@ -8,6 +8,7 @@ import { Hydraulics, newHydraulicState, noFaults } from '../src/brakes/hydraulic
 import type { DiscBrake, PadCompound } from '../src/brakes/spec.ts';
 import { DISC_LIMITS, DUCT_FACTOR, forcedConvection, heatBody, HeatedBrake, type CooledSurface, type HeatOptions } from '../src/brakes/thermal.ts';
 import { Celsius, Kg, M, M3, Ms, N, Pa, RadS, S, W } from '../src/brakes/units.ts';
+import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
 import { BRAKE_RAMP_S } from '../src/suspension/brake-turn.ts';
 import { FL } from '../src/vehicle/wheel-bus.ts';
@@ -293,6 +294,32 @@ describe('the friction of the pads', () => {
     expect(padMu('street', Celsius(200), Ms(8), 'drilled')).toBe(mu('street', 200));
     expect(mu('street', 200, 16)).toBeLessThan(mu('street', 200, 4));
     expect(mu('street', 5000, 500)).toBeGreaterThan(0.1);
+  });
+});
+
+describe('the road pad of a carbon-ceramic disc', () => {
+  // The estimate it stands on: a racing pad for such discs is sold with an even friction from 100 to 700–800 °C, and the
+  // discs by the braking they keep under a long load.
+  it('holds from cold to 700 °C, where the one of an iron disc has faded', () => {
+    const at = (temp: number, material: 'iron' | 'carbon-ceramic'): number => padMu('street', Celsius(temp), Ms(8), 'drilled', material);
+    for (const temp of [100, 300, 500, 700]) expect(Math.abs(at(temp, 'carbon-ceramic') / at(20, 'carbon-ceramic') - 1)).toBeLessThan(0.05);
+    expect(at(700, 'iron')).toBeLessThan(0.7 * at(700, 'carbon-ceramic'));
+    expect(at(20, 'carbon-ceramic')).toBe(at(20, 'iron'));
+    // Past that it falls too, and a racing pad is the same on either disc.
+    expect(at(1000, 'carbon-ceramic')).toBeLessThan(0.8 * at(700, 'carbon-ceramic'));
+    expect(padMu('race', Celsius(600), Ms(8), 'plain', 'carbon-ceramic')).toBe(padMu('race', Celsius(600), Ms(8)));
+  });
+
+  it('keeps the GT4 on its ceramic brakes stopping through fifteen stops from 200 km/h, longer than on its iron ones', () => {
+    const stops = (option: string | null) =>
+      heatRunOf({ car: 'porsche-718-cayman-gt4', option, tyre: 'semi', run: { kind: 'stops', stops: 15, from: Ms(200 / 3.6) } }).finish().result.stops;
+    const [ceramic, iron] = [stops(null), stops('iron')];
+    const faded = (all: typeof iron): number => {
+      const k = all.findIndex((s) => s.metres > 1.01 * all[0]!.metres);
+      return k < 0 ? Infinity : k;
+    };
+    expect(faded(iron)).toBeLessThan(15);
+    expect(faded(ceramic)).toBeGreaterThan(faded(iron));
   });
 });
 

@@ -115,9 +115,6 @@ export const lanesOf = (state: CompareState): readonly ShodCar[] => laneStates(s
 
 /** The lane the others are compared with: the car as it was made, or the first type. */
 export function usualLane(state: CompareState): number {
-  switch (state.differ) {
-    case 'width': return laneWidths(factorySizes(state.car)).indexOf(Millimetres(0));
-    case 'pressure': return LANE_PRESSURES.indexOf(0);
-    default: return 0;
-  }
+  if (state.differ === 'width') return laneWidths(factorySizes(state.car)).indexOf(Millimetres(0));
+  return state.differ === 'pressure' ? LANE_PRESSURES.indexOf(0) : 0;
 }

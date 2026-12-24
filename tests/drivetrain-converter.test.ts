@@ -85,7 +85,8 @@ describe('7. torque converter', () => {
   it('calibration: the 8HP51 on the B58 stalls near the estimated 2200 rpm', () => {
     expect(run.stallRpm).toBeGreaterThan(2150);
     expect(run.stallRpm).toBeLessThan(2250);
-    expect(kForStall((rpm) => fullLoad(input.map, rpm), 2200)).toBeCloseTo(run.kStall, 0);
+    // The torque goes with the square of the speed over K: the 2 % of speed allowed above is 2 % of K and less.
+    expect(Math.abs(kForStall((rpm) => fullLoad(input.map, rpm), 2200) / run.kStall - 1)).toBeLessThan(0.02);
   });
 
   it('on a lift of the throttle from any speed: no NaN, no kink over 5 % of the torque before it, at 1/3000 s and at 1 ms', () => {

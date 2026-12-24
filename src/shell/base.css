@@ -17,9 +17,10 @@
   --top-h: 52px;
   --body: 'Fira Sans', system-ui, sans-serif;
   --display: 'Fira Sans Extra Condensed', 'Fira Sans', system-ui, sans-serif;
-  /* The shared layout's tokens (docs/superpowers/plans/2026-12-05-ux-unify.md, visual tokens): the warning and the
-   * fault of a diagnosis, the spacing steps, the radii and the layers. Section CSS takes these instead of literals
+  /* The shared layout's tokens (docs/superpowers/plans/2026-12-05-ux-unify.md, visual tokens): a clean
+   * diagnosis, its warning and its fault, the spacing steps, the radii and the layers. Section CSS takes these instead of literals
    * (tests/ui-tokens.test.ts). */
+  --ok: #9fd47a;
   --warn: #ffb02e;
   --bad: #ff5a3c;
   --s-1: 4px;
@@ -89,9 +90,19 @@ input {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  /* Not a scroller even for scripts: scrollIntoView and focus in a panel that waits outside the window must not move the page. */
+  overflow: clip;
 }
 
 /* Under the home page (src/home/) the shell's page is left and not drawn: nothing of it needs painting. */
 body[data-section='home'] #app {
   visibility: hidden;
+}
+
+/* A touch screen has no keys to name (src/shell/key-words.ts keeps them out of the sentences); the help of the keys,
+ * which only a key opens there, still shows them. */
+@media (pointer: coarse) {
+  kbd:not(.keys-help kbd) {
+    display: none;
+  }
 }

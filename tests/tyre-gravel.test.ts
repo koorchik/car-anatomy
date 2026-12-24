@@ -10,7 +10,7 @@ import { newTyreForces, newTyreState, stepTyre, tyreAt, type TyreForces } from '
 const CARS = chassisCars();
 
 describe('a stop on gravel', () => {
-  const longer = CARS.map((id) => antiLockLonger(brakeChassis(id), 'gravel'));
+  const longer = CARS.map((id) => antiLockLonger(brakeChassis(id), 'gravel')!);
 
   it('is longer with an anti-lock on every car of the catalogue, by 27 % on average', () => {
     expect(CARS.length).toBeGreaterThanOrEqual(7);
@@ -25,7 +25,7 @@ describe('a stop on gravel', () => {
     for (const id of CARS) {
       const share = antiLockLonger(brakeChassis(id), surface);
       // The short, tall LuAZ goes over its nose there under this ideal anti-lock (docs/brake-model.md): no stop to compare.
-      if (id === 'luaz-969m' && surface === 'dry') expect(share, id).toBeNaN();
+      if (id === 'luaz-969m' && surface === 'dry') expect(share, id).toBeNull();
       else expect(share, id).toBeLessThan(0);
     }
   });

@@ -7,6 +7,7 @@ import type { GearboxPage } from '../../../drivetrain/catalogue.ts';
 import type { PowerSplitDesc } from '../../../drivetrain/layouts/power-split.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
+import { numberedSources } from '../../source-links.ts';
 
 const num = (v: number, digits = 0): string => v.toLocaleString(numberLocale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -49,7 +50,7 @@ export function powerSplitArticleHtml(f: PowerSplitFacts): string {
   const still = `<p class="note">${t('MG1 стоїть, коли коронна крутиться в ({s} + {r})/{r} = {k} раза швидше за двигун: з двигуном на 1000 об/хв це {a} км/год, на 2000 об/хв — {b} км/год. Швидше авто, повільніший двигун — і MG1 крутиться назад.', { s: d.split.sun, r: d.split.ring, k: num((d.split.sun + d.split.ring) / d.split.ring, 3), a: num(f.stillKmh[0]), b: num(f.stillKmh[1]) })}</p>`;
   const published = `<p class="note">${t('Опублікована головна передача {fd}; зубці дають {ours}.', { fd: num(record.published.finalDrive ?? 0, 3), ours: num(f.ringToDiff, 3) })}</p>`;
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';
-  const sources = `<p class="note small">${t('Джерела: {links}', { links: record.sources.map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`;
+  const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(record.sources) })}</p>`;
   const general = a
     ? `<h2 class="layout-general">${t('Про цю компоновку загалом')}</h2>
       <p class="lead">${escapeHtml(a.lead)}</p>

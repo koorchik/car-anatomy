@@ -40,7 +40,7 @@ import { GEARBOX_PARTS } from '../../scene/gearbox/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
-import { readableDegreesPerSecond } from '../../shell/time.ts';
+import { beforeStartWords } from '../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../vehicle/car.ts';
 import { parseTyreSize, rollingRadiusM } from '../../vehicle/tyre-size.ts';
 import { hasDesignCopy } from '../../gearbox-designer/copyable.ts';
@@ -48,6 +48,7 @@ import type { GearboxDesign } from '../../gearbox-designer/design.ts';
 import type { DesignRun } from '../../gearbox-designer/drive-run.ts';
 import type { GearboxDesignerDash } from '../gearbox-designer/dash.ts';
 import type { GearboxDesignerPage } from '../gearbox-designer/page.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
 import { Ignition } from '../widgets/ignition.ts';
 import { Pedal } from '../widgets/pedal.ts';
 import { Tacho } from '../widgets/tacho.ts';
@@ -65,6 +66,7 @@ import { dashHtml, panelHtml, resultsHtml, slowToolHtml, SLOW_RPM_DEFAULT, statu
 import { GEARBOX_FRAME, gearboxSubHtml, modeText, tableDriveModes, type GearboxMode } from './page-frame.ts';
 import { CardBody, demoCardRect, demoTitle, loadingStep, resultLine, showResult } from './demo-card.ts';
 import { SetupPanel } from './setup-panel.ts';
+import { ShowNote, tableRevs } from './table-show.ts';
 import { tableLayout, type AnyTableDesc, type TableDesc, type TableLayout, type TableModel } from './table-layouts.ts';
 import { traceChartHtml } from './trace-chart.ts';
 import '../engines/engines.css';
@@ -161,7 +163,6 @@ export class GearboxSection implements Section {
   private sinceRebuild = 0;
   /** Before the first start the box turns as at idle. */
   private demoMode = true;
-  private starting = false;
   private slowRpm = SLOW_RPM_DEFAULT;
   private explode = 0;
   private glow = true;
@@ -202,7 +203,7 @@ export class GearboxSection implements Section {
   /** The gear the buttons show pressed, so the DOM is touched only on a change. */
   private pressedGear = '';
   /** Skeleton texts and states this section changes while it is shown, to give back on leave. */
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   /** The --tools-h the page had before this section measured its own row, to give back on leave. */
   private toolsHBefore = '';
@@ -211,7 +212,8 @@ export class GearboxSection implements Section {
   /** Last texts of the readouts, so the DOM is touched only when they change. */
   private shown = { input: '', output: '', diff: '', gear: '', note: '' };
   /** What the readouts were last built from: the texts are built only when it changes, not every frame. */
-  private readoutsFor = { rpm: NaN, engaged: '', selected: '', box: null as Gearbox | null };
+  private readoutsFor = { rpm: NaN, engaged: '', selected: '', box: null as Gearbox | null, show: true };
+  private showNote: ShowNote | null = null;
   /** The members' angles on the last frame, for their speeds: the teeth blur by them in real time. */
   private lastAngles: Float64Array | null = null;
   private blurSpeeds: Float64Array | null = null;
@@ -381,7 +383,6 @@ export class GearboxSection implements Section {
     this.model = null;
     this.composite = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -406,7 +407,7 @@ export class GearboxSection implements Section {
       right: narrow ? 360 : 400,
       // In the car the left panel holds the drive panel instead of the settings.
       left: narrow ? 300 : 340,
-      dash: this.ctx.slots.dash.parent.offsetHeight,
+      dash: dashHeight(212, small),
       rightLabel: this.onDesigner ? t('Параметри') : t('Про коробку'),
       ...(card && card.height > 0 ? { cover: { left: Math.round(card.right + 8) } } : {}),
     };
@@ -418,7 +419,7 @@ export class GearboxSection implements Section {
       const reason = t('В авто час іде справжній');
       return { modes: ['slow', 'readable', 'real'], unavailable: { slow: reason, readable: reason } };
     }
-    return { modes: ['slow', 'readable', 'real'] };
+    return { modes: ['slow', 'readable', 'real'], ...(this.demoMode ? { words: beforeStartWords() } : {}) };
   }
 
   // ---- The page ----
@@ -524,7 +525,7 @@ export class GearboxSection implements Section {
   private showTitle(): void {
     if (this.away) return;
     if (this.onDesigner) {
-      // The designer says what it is itself (its title.ts), 'Put in the car' among its actions after the car builder.
+      // The designer says what it is itself (its title.ts), 'Put in the car' its main action.
       this.ctx.demos.offer([]);
       if (this.designer) this.ctx.title.set(this.designer.titleState());
       return;
@@ -605,15 +606,13 @@ export class GearboxSection implements Section {
 
   /** The section on screen: the skeleton's labels for this page, the model on the stage, the panels, time and keys. */
   private present(): void {
-    const { slots, view, time, panels, stage } = this.ctx;
+    const { view, time, panels, stage } = this.ctx;
     const designer = this.onDesigner;
     // A catalogue page stands in the shared frame, whose panels are named alike on every page; the designer too, with
     // its 'Parameters' on the right and 'Performance' on the left (stage U6).
     panels.frame(designer ? DESIGNER_FRAME : GEARBOX_FRAME);
-    this.lend('#panel-toggle-closed', designer ? t('Параметри') : t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
-    slots.panelTitle.textContent = designer ? t('Параметри') : t('Про коробку');
     document.title = t('{title}. Анатомія авто', { title: designer ? (this.designer?.title ?? this.data.layout.title) : this.data.layout.title });
     // Another page of the section shown in place keeps what the section found when it came.
     if (!this.holding) {
@@ -847,7 +846,7 @@ export class GearboxSection implements Section {
       this.present();
     } else if (wanted && module.gearboxDesignerRoute(page.current).path[0] !== route.path[0]) {
       // Another design's link opened over this one.
-      page.setDesign(wanted);
+      page.open(wanted);
     }
   }
 
@@ -859,13 +858,16 @@ export class GearboxSection implements Section {
       heading: (state) => {
         if (!this.away && this.onDesigner) this.ctx.title.set(state);
       },
+      showParams: () => this.ctx.panels.reveal('right'),
       startEngine: () => void this.pressThrottle(),
       play: (run, at) => {
         this.stopPlayback();
         this.demoMode = false;
+        this.ctx.time.refresh();
         this.playback = { run, time: 0, gear: '', at };
       },
       stopPlay: () => this.stopPlayback(),
+      carCard: () => this.ctx.status.card('into-car'),
     });
     this.el('gbx-designer-params').append(page.controlsHost);
     this.el('gbx-designer-results').append(page.results.root);
@@ -1088,7 +1090,6 @@ export class GearboxSection implements Section {
     const button = this.el('gbx-mute');
     button.innerHTML = muted ? SVG_SOUND_OFF : SVG_SOUND_ON;
     button.setAttribute('aria-pressed', String(muted));
-    button.setAttribute('aria-label', muted ? t('Увімкнути звук') : t('Вимкнути звук'));
     const slider = this.el<HTMLInputElement>('gbx-volume');
     if (Number(slider.value) !== volume) slider.value = String(volume);
     this.designerDash?.muted(muted);
@@ -1098,7 +1099,7 @@ export class GearboxSection implements Section {
   private async toggleIgnition(): Promise<void> {
     const drive = this.drive;
     const state = drive.snapshot().state;
-    if (state === 'running' || state === 'cranking') {
+    if (state === 'running' || state === 'cranking' || drive.startPending) {
       this.car?.stopping();
       drive.stop();
       this.ignition.show(false);
@@ -1113,16 +1114,14 @@ export class GearboxSection implements Section {
     // The engine is the box's: starting it closes the lab, which plays a shift of its own.
     if (this.lab) this.ctx.demos.open(null);
     this.demoMode = false;
-    this.starting = true;
+    this.ctx.time.refresh();
     this.ignition.show(true);
-    await drive.ensureAudio();
-    drive.start();
-    this.starting = false;
+    await drive.startWhenReady();
   }
 
   private async pressThrottle(): Promise<void> {
     const state = this.drive.snapshot().state;
-    if (state === 'off' || state === 'stopping') await this.toggleIgnition();
+    if ((state === 'off' || state === 'stopping') && !this.drive.startPending) await this.toggleIgnition();
   }
 
   // ---- Demonstration 1 ----
@@ -1287,10 +1286,7 @@ export class GearboxSection implements Section {
     at = Math.max(0, Math.min(demo.steps.length - 1, at));
     const step = car.startDemo(demo, at, {
       gas: (value) => this.drive.setPedal(value),
-      start: () => {
-        const state = this.drive.snapshot().state;
-        if (state === 'off' || state === 'stopping') void this.toggleIgnition();
-      },
+      start: () => void this.pressThrottle(),
     });
     this.carDemo = { id, at, words: demo.steps.map((s) => ({ title: s.title, text: s.text })), result: '' };
     // The card read a placeholder while the car came: now the demonstration's own steps.
@@ -1387,18 +1383,11 @@ export class GearboxSection implements Section {
     const spec = this.data.engine.spec;
     const running = snap !== null && (snap.state === 'running' || snap.state === 'cranking');
     const engineRpm = snap?.rpm ?? 0;
-    // The revs the figures are for, and the revs the box is shown turning at.
-    const rpm = this.demoMode ? spec.idleRpm : engineRpm;
-    const shownRpm =
-      time.mode === 'slow'
-        ? this.demoMode || running
-          ? this.slowRpm
-          : 0
-        : time.mode === 'readable'
-          ? readableDegreesPerSecond(rpm, spec.idleRpm, spec.redlineRpm) / 6
-          : rpm;
+    const revs = tableRevs(time.mode, { show: this.demoMode, running, rpm: engineRpm, idleRpm: spec.idleRpm, redlineRpm: spec.redlineRpm, slowRpm: this.slowRpm });
+    // The box turns by itself before the first start only for a visitor who has nothing against it.
+    const still = this.demoMode && time.calm && time.mode !== 'slow';
     const carPose = this.car?.on ? this.car.frame(frozen ? 0 : dt, snap, this.ctx.panels.isOpen('left')) : null;
-    if (!this.car?.on) this.table.step(frozen ? 0 : dt, shownRpm);
+    if (!this.car?.on) this.table.step(frozen ? 0 : dt, still ? 0 : revs.seen);
     else if (snap?.vehicle) this.pressGear(snap.vehicle.selected);
     if (this.model) {
       if (this.rebuildDue && (this.sinceRebuild += dt) >= REBUILD_S) this.buildModel(true);
@@ -1422,11 +1411,12 @@ export class GearboxSection implements Section {
       stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
     }
 
-    const figuresRpm = time.mode === 'slow' && (running || this.demoMode) ? this.slowRpm : rpm;
-    this.tacho.update(this.demoMode ? spec.idleRpm : engineRpm, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
-    if (!this.car?.on) this.readouts(figuresRpm);
+    this.showNote ??= new ShowNote(this.el('gbx-show-note'));
+    this.showNote.set(this.demoMode && !this.car?.on);
+    this.tacho.update(revs.tacho, running && snap!.fuelCut && engineRpm > spec.redlineRpm - 200);
+    if (!this.car?.on) this.readouts(revs.figures);
     else this.showCarDemoResult();
-    if (running !== this.ignition.on && !this.demoMode && !this.starting) this.ignition.show(running);
+    if (running !== this.ignition.on && !this.demoMode && !this.drive.startPending) this.ignition.show(running);
   }
 
   /** The engine in front of the box turns by the crank angle, as on its own page in real time. */
@@ -1476,20 +1466,22 @@ export class GearboxSection implements Section {
     const engaged = this.table.engaged;
     const was = this.readoutsFor;
     const whole = Math.round(rpm);
-    if (whole === was.rpm && engaged === was.engaged && this.table.selected === was.selected && this.box === was.box) return;
+    if (whole === was.rpm && engaged === was.engaged && this.table.selected === was.selected && this.box === was.box && was.show === this.demoMode) return;
     was.rpm = whole;
     was.engaged = engaged;
     was.selected = this.table.selected;
     was.box = this.box;
+    was.show = this.demoMode;
     const state = this.box.states.find((s) => s.name === engaged);
     const layout = this.data.layout;
     const { output: own, diff: overall } = layout.shafts(this.box, state);
     const speed = (ratio: number | null): string =>
-      ratio === null ? t('стоїть') : t('{rpm} об/хв', { rpm: num(Math.abs(rpm / ratio)) }) + (ratio < 0 ? ` ${t('назад')}` : '');
+      ratio === null ? t('стоїть') : t('{rpm} об/хв', { rpm: num(Math.abs(rpm / ratio)) }) + (ratio < 0 && whole > 0 ? ` ${t('назад')}` : '');
     const input = t('{rpm} об/хв', { rpm: num(rpm) });
     const output = speed(own);
     const gear = own === null ? (this.table.selected === 'N' ? t('нейтраль') : '…') : t('число {ratio}', { ratio: num(Math.abs(own), 3) });
-    const note = layout.note(this.box, state);
+    // With no gear in, the layout's words say that the gears turn: not under an engine that has been stopped.
+    const note = whole === 0 && !this.demoMode && own === null ? t('Двигун стоїть, тож вали теж') : layout.note(this.box, state);
     const s = this.shown;
     if (input !== s.input) this.el('gbx-input-rpm').textContent = s.input = input;
     if (output !== s.output) this.el('gbx-output-rpm').textContent = s.output = output;
@@ -1505,16 +1497,6 @@ export class GearboxSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  /** Gives a skeleton element another text while this section is shown. */
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

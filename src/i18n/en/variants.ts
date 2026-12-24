@@ -478,6 +478,12 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     cars: ['DeLorean DMC-12'],
     years: '1981-1983',
   },
+  'v6-90/audi-30-tdi-ea897': {
+    name: 'Audi 3.0 TDI (EA897)',
+    note: 'The only diesel on this page, and the only engine here that fires evenly: the two crankpins of each pair are offset by 30°, so with the same 90° bank angle the cylinders fire every 120°. A balance shaft cancels the first-order couple that the counterweights leave. There is one turbocharger: it sits at the rear of the V, and the exhaust manifolds of both banks feed it.',
+    cars: ['Porsche Macan S Diesel', 'Audi Q5 3.0 TDI (190 kW)'],
+    years: '2013-2018',
+  },
 
   vr6: {
     name: 'Volkswagen 3.2 VR6 (Golf R32)',
@@ -532,7 +538,7 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
     name: 'Porsche 718 Cayman GT4 4.0 (PDK)',
     note: 'The same engine as in the manual GT4, so it sounds the same. With the PDK transmission Porsche rates it at 430 N·m at 5500 rpm instead of 420 N·m.',
     cars: ['Porsche 718 Cayman GT4 (PDK)', 'Porsche 718 Spyder (PDK)'],
-    years: '2020-2023',
+    years: '2020-2024',
   },
   'b6/porsche-cayman-981-3-4': {
     name: 'Porsche Cayman S (981) 3.4',

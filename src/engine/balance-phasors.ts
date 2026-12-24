@@ -243,6 +243,16 @@ function mirrorOf(elements: PhasorElement[]): number | null {
   return first === null ? null : axisOf(first / 2 / DEG);
 }
 
+/**
+ * The view that says at once what an engine is left with: the first order if any of it is left, the second if only that
+ * is (an inline-four), and the first again for an engine whose forces all cancel. A rotary has one view.
+ */
+export function openingView(ph: BalancePhasors): BalanceView {
+  const left = ph.forces.left();
+  const second = !left.includes('force1') && !left.includes('couple1') && (left.includes('force2') || left.includes('couple2'));
+  return second && ph.views.includes('order2') ? 'order2' : ph.views[0]!;
+}
+
 interface Amplitudes {
   plus: Complex;
   minus: Complex;

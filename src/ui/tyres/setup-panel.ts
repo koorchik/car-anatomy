@@ -23,8 +23,8 @@ import { bar, degrees, mm, num, signed, sizeText, surfaceName } from './words.ts
 type SliderKey = Exclude<keyof TyreSettings, 'speed'>;
 
 const slider = (key: SliderKey, label: string, { min, max, step }: { min: number; max: number; step: number }): string => `<div class="ty-ctl" data-setup="${key}">
-      <label><span class="ty-ctl-head"><span>${label}</span><output></output></span>
-      <input type="range" min="${min}" max="${max}" step="${step}" /></label>
+      <label for="ty-set-${key}"><span class="ty-ctl-head"><span>${label}</span><output></output></span>
+      <input id="ty-set-${key}" type="range" min="${min}" max="${max}" step="${step}" /></label>
       <p class="ty-note"></p>
     </div>`;
 

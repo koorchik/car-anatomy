@@ -7,6 +7,7 @@
 import type { DrivelineGeometry, FinalDriveDesc, PropshaftDef } from './drive-car.ts';
 import type { DifferentialDef } from './spec.ts';
 import type { VectoringUnit } from './vectoring-axle.ts';
+import type { Source } from '../shared/stated.ts';
 
 /**
  * The device between the front and the rear output (stage K16a; research §13, §14).
@@ -107,7 +108,7 @@ export interface AwdCar {
   /** One wheel with its tyre, hub and brake disc, kg·m². */
   wheelInertia: number;
   driveline: DrivelineGeometry;
-  sources: string[];
+  sources: readonly Source[];
   /** Field paths not confirmed against a source. */
   unverified: string[];
 }

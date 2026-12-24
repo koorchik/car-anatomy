@@ -6,11 +6,15 @@ import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
+import { ownForceShare } from '../src/data/brake-cars.ts';
+import { stopRunOf } from '../src/data/brake-stops.ts';
+import { Kmh } from '../src/brakes/units.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { KmPerH, kmhToMps, MetresPerS, mpsToKmh, Seconds } from '../src/shared/units.ts';
 import { newRoadMoment, ROAD_SAMPLE_S, RoadRecorder, roadDuration, sampleRoad, type RoadMoment, type RoadRecord, type RoadRun } from '../src/vehicle/road-record.ts';
 import { brakeRun, FLOORED_PEDAL, GENTLE_PEDAL, HUMP_AT, HUMP_LENGTH, humpRun, LAUNCH_S, launchRun, stoppingDistance } from '../src/vehicle/route-runs.ts';
+import { PEDAL } from '../src/ui/how/road-steps.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
 import { VehicleLoad } from '../src/vehicle/vehicle-load.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
@@ -165,15 +169,15 @@ describe('step 7, the tyre', () => {
   it('floored on snow spins the driven wheels and gets less far than a gentle foot', () => {
     const spun = at(floored.snow, LAUNCH_S);
     const calm = at(gentle, LAUNCH_S);
-    // The trial of the plan: 13 km/h with the rims at 66, against 16 with a pedal of 0.3.
+    // On the tyre the whole car brakes on: 15 km/h with the rims at 66, against 18 with a pedal of 0.32.
     for (const w of [RL, RR]) {
       expect(rim(floored.snow, spun, w)).toBeGreaterThan(4 * kmh(spun.speed));
       expect(rim(gentle, calm, w)).toBeLessThan(1.05 * kmh(calm.speed));
     }
     expect(calm.speed).toBeGreaterThan(1.15 * spun.speed);
     expect(calm.distance).toBeGreaterThan(spun.distance);
-    expect(kmh(spun.speed)).toBeGreaterThan(11);
-    expect(kmh(spun.speed)).toBeLessThan(15);
+    expect(kmh(spun.speed)).toBeGreaterThan(13);
+    expect(kmh(spun.speed)).toBeLessThan(17);
   });
 
   it('floored on a dry road goes several times faster, by what the tyres hold', () => {
@@ -256,6 +260,36 @@ describe('step 9, the brake', () => {
       expect(Math.abs(m.y)).toBeLessThan(0.05);
     }
   });
+
+  it('is the stop of the brakes section: the same car on the same tyre, its foot down and no ABS, needs as far', () => {
+    for (const [surface, stop] of [['dry', stopDry], ['snow', stopSnow]] as const) {
+      const section = stopRunOf({ car: 'bmw-m3-e30', fromKmh: Kmh(50), surface, electronics: false });
+      while (!section.advance(1000));
+      // The section's foot takes a moment to go down; the route's pedal is there at once.
+      expect(Math.abs(stoppingDistance(stop)! / section.record()!.result.brakingM - 1), surface).toBeLessThan(0.03);
+    }
+    const [fl, , rl] = d.spec.control.brakeNm;
+    expect(fl! / (fl! + rl!)).toBeCloseTo(ownForceShare('bmw-m3-e30'), 9);
+  });
+
+  it('is shortest with a pedal under which the front wheels still turn, and past it every step of the slider costs metres', () => {
+    const steps = Math.round((PEDAL.max - 0.5) / PEDAL.step);
+    const stops = Array.from({ length: steps + 1 }, (_, i) => {
+      const r = record(brakeRun(0.5 + i * PEDAL.step, 'dry'));
+      const m = at(r, r.stop!.t / 2 + 0.3);
+      return { metres: stoppingDistance(r)!, rolls: m.omega[FL]! > 0 };
+    });
+    const best = stops.reduce((a, b) => (b.metres < a.metres ? b : a));
+    expect(best.rolls).toBe(true);
+    const from = stops.indexOf(best);
+    expect(from).toBeLessThan(steps);
+    for (let i = from + 1; i < stops.length; i++) {
+      expect(stops[i]!.rolls).toBe(false);
+      expect(stops[i]!.metres).toBeGreaterThan(stops[i - 1]!.metres);
+    }
+    // A locked wheel holds less than one at its limit: the floor costs a tenth and more.
+    expect(stops.at(-1)!.metres / best.metres).toBeGreaterThan(1.08);
+  }, 30_000);
 
   it('stops on ice too before the record runs out, in about ten times the dry way less what the road load helps', () => {
     const ratio = stoppingDistance(stopIce)! / stoppingDistance(stopDry)!;

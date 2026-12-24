@@ -1,6 +1,7 @@
 // The layout pages of the drivetrains section (stage V5b1): every open page builds its rig and its model, the scene
 // 'Power flow' shows the powers the solver has, and no control of the panel is dead.
 import { describe, expect, it, vi } from 'vitest';
+import { linksIn } from './source-links-in.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf, factorySetup, LAYOUT_CARS, layoutPage, LAYOUT_PAGES, scenesOf, type DriveLayoutId } from '../src/data/drive-layouts.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
@@ -23,7 +24,7 @@ import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
 import type { RoadSurfaceId } from '../src/vehicle/surface.ts';
-import { LAYOUT_PAGE_OF_CAR } from '../src/vehicle/car-systems.ts';
+import { LAYOUT_PAGE_OF_CAR, LAYOUT_PAGE_OF_VARIANT } from '../src/vehicle/car-systems.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
@@ -403,15 +404,15 @@ describe('the articles', () => {
     if (id !== 'mr') expect(words).toContain(`${LAYOUT_CARS[car.id]!.powerHp} к.с.`);
   });
 
-  it('name the Ukrainian cars of their kinds, quoted without the magazine', async () => {
+  it('name the Ukrainian cars of their kinds, quoted by the plants’ manuals', async () => {
     expect(await text('fwd')).toContain('ЗАЗ-1102 «Таврія»');
     const rr = await text('rr');
     expect(rr).toContain('ЗАЗ-968М');
-    expect(rr).toContain('Заводські дані ЗАЗ-968А і 968М, опубліковані 1975 і 1980');
-    expect(rr).toMatch(/40,5 %.*59,5 %/);
+    expect(rr).toContain('За заводським посібником з експлуатації (1984)');
+    expect(rr).toMatch(/38 % і 62 %/);
     for (const id of OPEN_LAYOUTS) {
       const article = await LAYOUT_ROWS[id].article();
-      expect(`${await text(id)} ${article.sources.join(' ')}`, id).not.toMatch(/рул[ьеё]|рулём|zr\.ru|журнал/i);
+      expect(`${await text(id)} ${linksIn(article.sources).join(' ')}`, id).not.toMatch(/рул[ьеё]|рулём|zr\.ru|журнал/i);
     }
   });
 });
@@ -446,6 +447,7 @@ describe('the pages and their addresses', () => {
 
   it('are the ones the shell knows before the section’s data: the page of each car of the site’s own layouts', () => {
     expect(LAYOUT_PAGE_OF_CAR).toEqual(Object.fromEntries(OPEN_LAYOUTS.map((id) => [carOf(id), id])));
+    expect(LAYOUT_PAGE_OF_VARIANT).toEqual(Object.fromEntries(LAYOUT_PAGES.flatMap((p) => p.variants.map((car) => [car, p.id]))));
   });
 
   it('take over the old addresses of the gearboxes’ page of the four-wheel drives', () => {

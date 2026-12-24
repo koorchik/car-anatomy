@@ -97,9 +97,12 @@ export const CAR_EN: Record<string, string> = {
   'Попереднє авто': 'Previous car',
   'Наступне авто': 'Next car',
   'Попереднє або наступне авто': 'Previous or next car',
+  'Ціле авто {n} з {of} · усього авто {all}': 'Whole car {n} of {of} · {all} cars in all',
   'інше авто': 'another car',
-  'Справжні авто сайту. Цілком, з усіма системами разом, поки можна відкрити лише ті, кожна система яких уже має свою модель; решту видно в розділах.': 'The site’s real cars. As a whole car, with all its systems together, you can open only those whose every system already has its own model; the rest appear in the sections.',
-  'огляд цілком': 'whole-car overview',
+  'Цілком: {whole}, вузлами: {parts}. Цілком відкривається авто, кожна система якого вже має свою модель; решта веде до своїх вузлів у розділах.':
+    'Whole cars: {whole}, cars by their parts: {parts}. A car opens whole once every one of its systems has its own model; the rest lead to their parts in the sections.',
+  'Відкриваються цілком': 'Open as whole cars',
+  'Є окремі вузли': 'Separate parts only',
   'Двигун, модель конструктора': 'Engine, the designer’s model',
   'Привід': 'Driven wheels',
   'Коробка': 'Transmission',
@@ -143,7 +146,7 @@ export const CAR_EN: Record<string, string> = {
   'Клацни систему на моделі або кнопку під назвою: камера наблизиться до неї, решта авто поблідне, а картка покаже її числа й поведе в її розділ саме з цим авто.': 'Click a system on the model or a button under the name: the camera moves up to it, the rest of the car fades, and the card shows its figures and leads into its section with this very car.',
   'Це авто в розділах': 'This car in the sections',
   'Як ще буває': 'Other layouts',
-  'Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу), звиси й профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.': 'Manufacturers mostly do not publish the layout points (where the engine, tank, radiator and exhaust exit sit), the overhangs or the body profile: they are estimated from drawings and photos.',
+  'Точки компоновки (де стоять двигун, бак, радіатор, зріз вихлопу) і профіль кузова виробники здебільшого не публікують: їх оцінено за кресленнями й фотографіями.': 'Manufacturers mostly do not publish the layout points (where the engine, tank, radiator and exhaust exit sit) or the body profile: they are estimated from drawings and photos.',
   '{value} (оцінка)': '{value} (estimate)',
   '{value} (не звірено)': '{value} (not verified)',
   'Зчеплення й коробка': 'Clutch and transmission',
@@ -205,7 +208,44 @@ export const CAR_EN: Record<string, string> = {
   '{front} мм спереду, {rear} мм ззаду': '{front} mm front, {rear} mm rear',
   'дискові': 'disc',
   'Супорт колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Розміри дисків і супортів тут типові.': 'The caliper squeezes the disc, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The disc and caliper sizes here are typical.',
-  'Окремого розділу про гальма на сайті поки немає.': 'The site does not have a section on brakes yet.',
+  'Даних про гальма цього авто на сайті ще немає. Які бувають гальма, показує розділ «Гальма».': 'The site has no figures for this car’s brakes yet. The Brakes section shows the kinds there are.',
+  'Гальмівна скоба колодками стискає диск, що крутиться разом із колесом, і тертя перетворює рух авто на тепло. Диски намальовано за розмірами цього авто, скоби — за їхнім видом і поршнями, а решта форми типова.':
+    'The caliper squeezes the rotor, which turns with the wheel, between its pads, and the friction turns the car’s motion into heat. The rotors are drawn to this car’s sizes and the calipers to their kind and pistons; the rest of the shape is typical.',
+  'У колеса такого розміру власні гальма цього авто не вміщаються, тому тут намальовано типові.': 'This car’s own brakes do not fit inside wheels of this size, so typical ones are drawn here.',
+  'дискові, нерухомі скоби': 'disc, fixed calipers',
+  'дискові, плаваючі скоби': 'disc, floating calipers',
+  'Передні диски': 'Front rotors',
+  'Задні диски': 'Rear rotors',
+  'Передня скоба': 'Front caliper',
+  'Задня скоба': 'Rear caliper',
+  'вентильовані': 'vented',
+  'суцільні': 'solid',
+  'нерухома': 'fixed',
+  'плаваюча': 'floating',
+  '{d} × {w} мм': '{d} × {w} mm',
+  '{d} мм': 'of {d} mm',
+  '{n} поршень': '{n} piston',
+  '{n} поршні': '{n} pistons',
+  '{n} поршнів': '{n} pistons',
+  '{n} ребро': '{n} vane',
+  '{n} ребра': '{n} vanes',
+  '{n} ребер': '{n} vanes',
+  'Диски тут керамічні, це опція. Стандартні чавунні: {front} спереду, {rear} ззаду.': 'The rotors here are ceramic, which is an option. The standard iron ones are {front} front, {rear} rear.',
+  'Діаметр і товщина: {size}.': 'Diameter and thickness: {size}.',
+  'Диск вентильований: між двома стінками {ribs}, і колесо проганяє між ними повітря.': 'A vented rotor: there are {ribs} between its two cheeks, and the turning wheel pumps air between them.',
+  'Диск суцільний, без каналів усередині.': 'A solid rotor, with no channels inside.',
+  'Він із вуглекераміки, з отворами, на алюмінієвій маточині.': 'It is carbon-ceramic and drilled, on an aluminum hat.',
+  'Кераміка на цьому авто — опція: стандартні диски чавунні, {size}.': 'Ceramic is an option on this car: the standard rotors are iron, {size}.',
+  'У маточині диска схований барабан стоянкового гальма.': 'The parking brake’s drum hides in the rotor’s hat.',
+  'Обертається разом із колесом: колодки стискають його, і тертя перетворює рух на тепло.': 'It turns with the wheel: the pads squeeze it, and the friction turns motion into heat.',
+  'Супорт, або гальмівна скоба': 'Brake caliper',
+  'Нерухома скоба, {pistons}: порівну з обох боків диска. Вони тиснуть на обидві колодки одразу, а сама скоба прикручена до кулака й нікуди не їде.':
+    'A fixed caliper, {pistons}, as many on each side of the rotor. They press on both pads at once, and the caliper itself is bolted to the knuckle and goes nowhere.',
+  'Плаваюча скоба, {pistons} з внутрішнього боку. Він притискає свою колодку, а корпус скоби їде напрямними назустріч і притягує до диска другу.':
+    'A floating caliper, {pistons} on the inboard side. It pushes its own pad on, and the caliper’s body slides the other way on its pins and pulls the second one onto the rotor.',
+  'Гальма: нерухома скоба': 'Brakes: fixed caliper',
+  'Гальма: плаваюча скоба': 'Brakes: floating caliper',
+  'Сторінка гальм цього авто.': 'This car’s brakes page.',
   'від турбіни до зрізу': 'from the turbo to the exit',
   'від турбін до зрізу': 'from the turbos to the exit',
   'Двигун стоїть над самим зрізом, тож лінія коротка: від двигуна вниз, назад уздовж його боку, через каталізатор у глушник, що лежить поперек авто між двигуном і зрізом. Довжину труб у синтезі звуку підібрано під звук двигуна, а не під це авто, тож вона розходиться з лінією, яку задає компоновка.':
@@ -341,8 +381,8 @@ export const CAR_EN: Record<string, string> = {
   '{gear}, чекає {next}': '{gear}, {next} waiting',
   'Перемикання без розриву тяги: наступна передача вже ввімкнена на другому валу, одне зчеплення стискається, друге відпускає, газ не знято.':
     'A shift with no break in the pull: the next gear is already engaged on the other shaft, one clutch clamps as the other lets go, the throttle stays open.',
-  'Газ (пробіл) і гальмо (B): передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).':
-    'Gas (space) and brake (B): the box picks the gears (D), with the next one waiting on the other shaft. Switch off “Gears: the box” to shift yourself (1–{n}).',
+  'Газ{gas} і гальмо{brake}: передачі вибирає коробка (D), поки на другому валу чекає наступна. Вимкніть «Передачі: коробка», щоб перемикати самому (1–{n}).':
+    'Gas{gas} and brake{brake}: the box picks the gears (D), with the next one waiting on the other shaft. Switch off “Gears: the box” to shift yourself (1–{n}).',
   'Передачі ваші (1–{n}), як пелюстками: коробка тримає передачу до відсічки, сама понижує лише перед зупинкою й відмовляє, якщо двигун вийшов би за межу обертів.':
     'The gears are yours (1–{n}), as with paddles: the box holds a gear up to the limiter, shifts down by itself only before a stop, and refuses a downshift that would take the engine past its limit.',
   'Зчеплення': 'Clutch',
@@ -352,15 +392,15 @@ export const CAR_EN: Record<string, string> = {
   'Ліве колесо': 'Left wheel',
   'Праве колесо': 'Right wheel',
   'Корпус диференціала': 'Differential case',
-  'Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).': 'The car stands on the lift\'s arms with its wheels hanging. Start the engine (S).',
+  'Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун{start}.': 'The car stands on the lift\'s arms with its wheels hanging. Start the engine{start}.',
   'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу ({gears}) і додайте газу: автозчеплення рушить само.':
     'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Select a gear ({gears}) and give it some gas: the auto clutch pulls away by itself.',
-  'Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу (пробіл або педаль), і воно плавно замкнеться.':
-    'Gear {gear} is in, and the auto clutch is open: at idle it does not pull away, so that the engine does not stall. Give it some gas (Space or the pedal), and it closes smoothly.',
-  'Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення (C), і колеса рушать.':
-    'Gear {gear} is in, and the clutch is open, so the engine turns on its own and the wheels stand still. Let the clutch up gently (C), and the wheels start turning.',
-  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення (C), увімкніть передачу ({gears}) і плавно відпустіть.':
-    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Press the clutch (C), select a gear ({gears}) and let the clutch up gently.',
+  'Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу{gas}, і воно плавно замкнеться.':
+    'Gear {gear} is in, and the auto clutch is open: at idle it does not pull away, so that the engine does not stall. Give it some gas{gas}, and it closes smoothly.',
+  'Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення{clutch}, і колеса рушать.':
+    'Gear {gear} is in, and the clutch is open, so the engine turns on its own and the wheels stand still. Let the clutch up gently{clutch}, and the wheels start turning.',
+  'Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення{clutch}, увімкніть передачу ({gears}) і плавно відпустіть.':
+    'Neutral: the crankshaft and the input shaft turn, and the wheels stand still. Press the clutch{clutch}, select a gear ({gears}) and let the clutch up gently.',
   'Нейтраль: двигун від коліс відключено, і вони крутяться самі, поки їх не зупинить тертя в маточинах.':
     'Neutral: the engine is cut off from the wheels, and they spin on by themselves until the friction in the hubs stops them.',
   'Автозчеплення розмикається, синхронізатор вирівнює оберти, і муфта вмикає передачу {gear}.':
@@ -373,11 +413,11 @@ export const CAR_EN: Record<string, string> = {
     'Brake: the wheels stop. The auto clutch opens as they do, so the engine does not stall. Turn the auto clutch off, and without the clutch pedal the engine stalls, as in a real car.',
   'Гальмо: колеса зупиняються, а вичавлене зчеплення відокремлює від них двигун, тож він не глухне.':
     'Brake: the wheels stop, and the pressed clutch keeps the engine apart from them, so it does not stall.',
-  'Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його (C), інакше двигун заглухне, як у житті.':
-    'Brake: the wheels stop, and the clutch is engaged. Press it (C), or the engine stalls, as in a real car.',
-  'Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).':
-    'The engine stalled: the clutch stayed engaged, and the wheels stopped the crankshaft. Press the clutch (C) or select neutral (N) and start again (S).',
-  'Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).': 'To start the engine, press the clutch (C) or select neutral (N).',
+  'Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його{clutch}, інакше двигун заглухне, як у житті.':
+    'Brake: the wheels stop, and the clutch is engaged. Press it{clutch}, or the engine stalls, as in a real car.',
+  'Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення{clutch} або поставте нейтраль{neutral} і заведіть знову{start}.':
+    'The engine stalled: the clutch stayed engaged, and the wheels stopped the crankshaft. Press the clutch{clutch} or select neutral{neutral} and start again{start}.',
+  'Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.': 'To start the engine, press the clutch{clutch} or select neutral{neutral}.',
   'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Вільний диференціал ділить момент навпіл, а праве колесо висить без опору, тож і лівому дістається лише тертя маточини. Так само буксує колесо в повітрі чи на льоду.':
     'The left wheel is braked, so the right one turns twice as fast as the differential case: ω_r = 2ω_c − ω_l. An open differential splits the torque in half, and the right wheel hangs with nothing to push against, so the left one gets only the hub\'s friction too. A wheel in the air or on ice spins the same way.',
   'Ліве колесо пригальмоване, тож праве крутиться вдвічі швидше за корпус диференціала: ω_п = 2ω_к − ω_л. Самоблок множить момент вільного колеса на TBR, а воно висить без опору (TBR × 0 = 0), тож пригальмованому колесу дістається лише попереднє стиснення, {preload} Н·м.':
@@ -463,6 +503,8 @@ export const CAR_EN: Record<string, string> = {
   '{ixx}, {iyy}, {izz} кг·м²': '{ixx}, {iyy}, {izz} kg·m²',
   'Розподіл ваги, висоту центра мас і моменти інерції NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто вони наближені.':
     'NHTSA measured the weight split, the center of mass height and the moments of inertia on another car with the same body, the {car}, so for this car they are approximate.',
+  'Розподіл ваги NHTSA виміряла на іншому авто того самого кузова, {car}, тож для цього авто він наближений.':
+    'NHTSA measured the weight split on another car with the same body, the {car}, so for this car it is approximate.',
   'моменти інерції': 'moments of inertia',
   'Задній міст і кардан': 'Rear axle and driveshaft',
   'розмір шин': 'tire size',
@@ -472,24 +514,26 @@ export const CAR_EN: Record<string, string> = {
     'Gear {gear}: the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The power\'s path glows: the gear pair, the driveshaft, the final drive, the differential, the halfshafts, the wheels.',
   'Передача {gear}: колеса крутяться в середньому в {total} раза повільніше за колінвал, {i} у коробці × {fd} у головній передачі. Міжосьовий диференціал відкритий, тож передня й задня осі можуть крутитися з різною швидкістю. Світиться шлях потужності до чотирьох коліс: пара передачі, міжосьовий диференціал, кардан, дві головні передачі, піввісі.': 'Gear {gear}: on average the wheels turn {total} times slower than the crankshaft, {i} in the gearbox × {fd} in the final drive. The center differential is open, so the front and the rear axle may turn at different speeds. The power\'s way to all four wheels glows: the gear pair, the center differential, the driveshaft, both final drives and the half-shafts.',
   // «The drive» (stage C6a).
-  'Поїхати': 'Drive',
+  'Поїхати': 'Drive this car',
   'Їзда: пряма': 'The drive: the straight',
   'Дорогу видно у вигляді «Ціле авто» або «Механізм»: із рентгеном телефон її не тягне.':
     'The Whole car and Mechanism views show the road: with the X-ray it is too much for a phone.',
   'Моя збірка': 'My build',
   'Цю збірку поки не можна повести, тому їде {car}.': 'This build cannot be driven yet, so the {car} drives instead.',
   'Розгін 0–100–0': 'Launch 0–100–0',
+  'водій проїде сам': 'it drives itself',
+  'Перервати': 'Stop the run',
+  'двигун стоїть': 'engine off',
+  'Системи': 'Systems',
   '{s} с, {m} м': '{s} s, {m} m',
+  'Кермо тримає водій-автомат.': 'An automatic driver holds the steering.',
+  'після заїзду': 'after the run',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver holds the steering. 0–100 by the car builder\'s model: {qs} s.',
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver holds the steering. 0–100 by the model of the gearbox and the drivetrain: {qs} s.',
-  'На дорозі збірка, а ця стаття про авто, з якого її зроблено. Двигун, привід і маса збірки можуть бути інші: їх називає картка «Їзда» над сценою.':
-    'A build is on the road, and this article is about the car it was made from. The build may have another engine, drive and mass: “The drive” card over the scene names them.',
   'Конструктор приводу з приводом цієї збірки.': 'The drivetrain designer with the drive of this build.',
-  'Збірка: {donor} з двигуном {engine}, {mass} кг із водієм.': 'Build: {donor} with the {engine} engine, {mass} kg with the driver.',
   'Роторний двигун в авто 3D поки не малює: на моделі двигун донора.': 'The 3D cannot draw a rotary engine in a car yet: the model shows the donor\'s engine.',
-  'Привід збірки: {name}.': 'Drive of this build: {name}.',
   'На моделі привід донора: іншого приводу 3D поки не малює.': "The model shows the donor's driveline: the 3D cannot draw another one yet.",
-  'Розгін починається з місця: зупиніть авто (B).': 'The launch starts from a standstill: stop the car (B).',
+  'Розгін починається з місця: зупиніть авто{brake}.': 'The launch starts from a standstill: stop the car{brake}.',
   'Старт: газ до підлоги, але двигун дає не більше моменту, ніж беруть шини, а зчеплення пробуксовує й тримає оберти, поки первинний вал їх не наздожене.':
     'Launch: the throttle floored, but the engine gives no more torque than the tires take, and the clutch slips to hold the revs until the input shaft catches up.',
   'Повний газ: момент обмежує зчеплення шин із дорогою, а на нижчих передачах ще й те, що треба розкрутити двигун, вали й колеса.':
@@ -498,12 +542,12 @@ export const CAR_EN: Record<string, string> = {
     'A shift at the rev limit: the throttle off, the clutch open, the synchronizer matches the speeds, and after {pause} s the pull comes back.',
   'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): гальма тримають кожне колесо на межі зчеплення шини, як ідеальна ABS. Справжньої ABS у моделі немає.':
     'Braking from 105 km/h (or from the build\'s top speed, if lower): the brakes hold each wheel at the limit of its tire\'s grip, as an ideal ABS would. The model has no real ABS.',
-  'Авто стоїть на старті прямої. Заведіть двигун (S), увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
-    'The car stands at the start of the straight. Start the engine (S), select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
-  'Газ (пробіл), гальмо (B), зчеплення (C), передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.':
-    'Gas (space), brake (B), clutch (C), gears (1–{n}). 0–100 counts from a standstill, 100–0 with the brake on from 100 km/h to a stop.',
-  'Авто стоїть на прямій. Увімкніть першу (1) і тисніть газ (пробіл), або натисніть «Розгін 0–100–0» (L), і водій проїде сам.':
-    'The car stands on the straight. Select first (1) and press the gas (space), or press “Launch 0–100–0” (L) and the driver will do it.',
+  'Авто стоїть на старті прямої. Натисніть «Розгін 0–100–0»{launch}, і водій проїде сам. Або ведіть самі: заведіть двигун{start}, увімкніть першу (1) і тисніть газ{gas}.':
+    'The car stands at the start of the straight. Press “Launch 0–100–0”{launch}, and the driver does it all. Or drive it yourself: start the engine{start}, select first (1) and press the gas{gas}.',
+  'Газ{gas}, гальмо{brake}, зчеплення{clutch}, передачі (1–{n}). 0–100 рахується з місця, 100–0 — з гальмом від 100 км/год до зупинки.':
+    'Gas{gas}, brake{brake}, clutch{clutch}, gears (1–{n}). 0–100 counts from a standstill, 100–0 with the brake on from 100 km/h to a stop.',
+  'Авто стоїть на прямій. Натисніть «Розгін 0–100–0»{launch}, і водій проїде сам. Або ведіть самі: увімкніть першу (1) і тисніть газ{gas}.':
+    'The car stands on the straight. Press “Launch 0–100–0”{launch}, and the driver does it all. Or drive it yourself: select first (1) and press the gas{gas}.',
   // Stage C8b: the WRX STI's four-wheel drive, its double-wishbone rear and its top-mounted intercooler.
   'максимальна швидкість': 'top speed',
   'чи обмежено максимальну швидкість': 'whether the top speed is limited',
@@ -515,6 +559,7 @@ export const CAR_EN: Record<string, string> = {
   'три диференціали': 'three differentials',
   'Диференціалів три. Передній стоїть у картері коробки, задній в окремому картері заднього моста, а міжосьовий за коробкою ділить момент між осями: його шестерні дають передній осі {front} %, задній {rear} %. Як і мостові, він дає валам крутитися з різною швидкістю, тож у повороті нічого не закручується. Самоблоки подають більше моменту туди, де зчеплення краще.':
     'There are three differentials. The front one sits in the gearbox case, the rear one in a separate rear axle housing, and the center one behind the gearbox splits the torque between the axles: its gears give the front axle {front}% and the rear {rear}%. Like the axle differentials, it lets the shafts turn at different speeds, so nothing winds up in a turn. The limited-slip differentials send more torque to where the grip is better.',
+  '{front} спереду, {transfer} × {own} ззаду': '{front} front, {transfer} × {own} rear',
   '{ratio} спереду й ззаду': '{ratio} front and rear',
   '{front} спереду, {rear} ззаду': '{front} front, {rear} rear',
   'Розподіл моменту між осями': 'Torque split between the axles',
@@ -558,12 +603,12 @@ export const CAR_EN: Record<string, string> = {
   'Коло {n}': 'Lap {n}',
   'Розрахункове коло {l2}, на темпі {pace} % — {pred}; план водія з межею авто в поворотах — {plan}.':
     'The calculated lap {l2}; at a pace of {pace}%, {pred}; the driver\'s plan with the car\'s limit in the corners: {plan}.',
-  'Авто стоїть на старті кола. Заведіть двигун (S), і водій-автомат поїде сам.':
-    'The car stands on the start line. Start the engine (S) and the automatic driver will drive off.',
+  'Авто стоїть на старті кола. Заведіть двигун{start}, і водій-автомат поїде сам.':
+    'The car stands on the start line. Start the engine{start} and the automatic driver will drive off.',
   'Педалі ваші, поки ви їх тримаєте: водій кермує далі й візьме газ і гальмо, щойно ви їх відпустите.':
     'The pedals are yours while you hold them: the driver keeps steering and takes the gas and the brake back once you let go.',
-  'Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ (пробіл) і гальмо (B) ваші, поки тиснете; передача (1–{n}) забирає важіль.':
-    'The automatic driver steers and keeps a pace of the canonical lap, and in the corners no faster than the car holds on the skidpad. The gas (space) and the brake (B) are yours while you press them; a gear (1–{n}) takes the lever.',
+  'Водій-автомат кермує й тримає темп від канонічного кола, а в поворотах — не швидше, ніж авто тримає на скідпеді. Газ{gas} і гальмо{brake} ваші, поки тиснете; передача (1–{n}) забирає важіль.':
+    'The automatic driver steers and keeps a pace of the canonical lap, and in the corners no faster than the car holds on the skidpad. The gas{gas} and the brake{brake} are yours while you press them; a gear (1–{n}) takes the lever.',
   'Олива наживо': 'Oil, live',
   'Олива в піддоні: переріз поперек авто й уздовж': 'Oil in the oil pan: a section across the car and along it',
   'поперек': 'across',
@@ -593,4 +638,28 @@ export const CAR_EN: Record<string, string> = {
     'This drive was put together in the designer. The axle away from the gearbox pulls: its final drive and differential stand on their own, and a propshaft takes the drive to them.',
   'Кардан іде від коробки до дальньої осі, а до кожного ведучого колеса йде піввісь із шарнірами рівних кутових швидкостей.':
     'The propshaft runs from the gearbox to the far axle, and a halfshaft with constant-velocity joints goes to each driven wheel.',
+  // The brakes of the drive, which heat (stage B7a).
+  '{t} °C': '{t} °C',
+  'переднє ліве': 'front left',
+  'переднє праве': 'front right',
+  'заднє ліве': 'rear left',
+  'заднє праве': 'rear right',
+  'Температура гальмівних дисків: {wheels}': 'Temperature of the brake rotors: {wheels}',
+  'Педаль {n} Н': 'Pedal {n} N',
+  'Педаль {n} Н, ABS': 'Pedal {n} N, ABS',
+  'Гальмівна рідина {t} °C': 'Brake fluid {t} °C',
+  'Холодні назавжди': 'Cold forever',
+  'Диски й колодки лишаються такими, як на старті, скільки б ви не гальмували: порівняйте з гарячими':
+    'The rotors and the pads stay as they were at the start, however much you brake: compare with the hot ones',
+  'Гальма слабшають': 'The brakes are fading',
+  'Розібрати нагрів на сцені': 'Take the heat apart in its scene',
+  'Рідина в супорті закипіла: пара стискається замість того, щоб передавати тиск, і педаль провалюється.':
+    'The fluid in the caliper has boiled: vapor compresses instead of passing the pressure on, and the pedal goes to the floor.',
+  'Колодки перегрілися й тримають {pct} % того, що холодні за того самого тиску. Педаль тверда, але тиснути на неї треба сильніше.':
+    'The pads are overheated and hold {pct}% of what cold ones do at the same pressure. The pedal is firm, but it has to be pressed harder.',
+  'Водієві вже бракує сповільнення: він розраховує на {pct} % від плану й гальмує раніше.':
+    'The driver is already short of deceleration: he counts on {pct}% of the plan and brakes earlier.',
+  'Зараз: ліворуч {l} °C, праворуч {r} °C, а на самій поверхні {fl} і {fr} °C.': 'Now: {l} °C on the left, {r} °C on the right, and {fl} and {fr} °C on the rubbed face itself.',
+  'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): нога тисне на всю, а водій тримає кожне колесо трохи нижче межі шини. Рух авто стає теплом: дивіться на диски в показнику «Гальма».':
+    'Braking from 105 km/h (or from the build\'s top speed if that is lower): the foot presses all the way, and the driver holds each wheel a little under the tire\'s limit. The motion of the car turns into heat: watch the rotors in the «Brakes» gauge.',
 };

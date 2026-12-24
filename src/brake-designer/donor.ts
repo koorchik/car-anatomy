@@ -8,14 +8,12 @@
 import type { BrakeCar } from '../brakes/balance.ts';
 import type { HeatCar } from '../brakes/runs/quasi.ts';
 import type { M, Ms } from '../brakes/units.ts';
-import { brakeCarOf } from '../data/brake-cars.ts';
+import { brakeCarOf, brakeTyresOf } from '../data/brake-cars.ts';
 import { heatCarOf, stopsFrom } from '../data/brake-heat.ts';
 import { carBodyById } from '../data/car-bodies.ts';
 import { onSurface, steadyLimits } from '../suspension/lap.ts';
-import { carTyres } from '../vehicle/car-tyre.ts';
 import { G } from '../vehicle/constants.ts';
 import { SURFACE_MU, type SurfaceId } from '../vehicle/surface.ts';
-import { parseTyreSize } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 
 export interface BrakeDonor {
@@ -40,8 +38,7 @@ export function donorOf(car: string, tyre?: TyreId, surface: SurfaceId = 'dry'):
   let made = donors.get(key);
   if (!made) {
     const own = heatCarOf(car, id);
-    const sizes = [parseTyreSize(record.tyre.size), parseTyreSize(record.tyre.sizeRear ?? record.tyre.size)] as const;
-    const heat = { ...own, grip: onSurface({ ...own.grip, tyres: carTyres(id, sizes, (own.grip.massKg * G) / 4) }, SURFACE_MU[surface]) };
+    const heat = { ...own, grip: onSurface({ ...own.grip, tyres: brakeTyresOf(record, id) }, SURFACE_MU[surface]) };
     made = {
       heat,
       body: brakeCarOf(record),

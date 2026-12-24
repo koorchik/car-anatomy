@@ -57,6 +57,15 @@ export function framedSizes(spec: PanelFrameSpec, asked: PanelSizes, words: Pick
 
 const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
+/** Marks the chosen tab: selected, and the one Tab stops at (the arrows go between the tabs). */
+export function choosePanelTab(buttons: Iterable<Pick<HTMLElement, 'dataset' | 'setAttribute' | 'tabIndex'>>, chosen: PanelTab): void {
+  for (const button of buttons) {
+    const on = button.dataset.panelTabButton === chosen;
+    button.setAttribute('aria-selected', String(on));
+    button.tabIndex = on ? 0 : -1;
+  }
+}
+
 /** The tabs' markup, the chosen one selected (a tab takes aria-selected, not aria-pressed). */
 export function panelTabsHtml(tabs: ReadonlyArray<{ tab: PanelTab; label: string }>, chosen: PanelTab): string {
   return tabs.map((x) => `<button type="button" role="tab" data-panel-tab-button="${x.tab}" aria-selected="${x.tab === chosen}">${esc(x.label)}</button>`).join('');

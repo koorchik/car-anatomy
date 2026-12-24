@@ -21,11 +21,9 @@ export const tellingLane = (state: CompareState): number => {
 
 /** What the control starts from: a tyre and a road as they are when nobody has touched them. */
 function untouched(state: CompareState, control: Control): CompareState {
-  switch (control) {
-    case 'type': return { ...state, types: DEFAULT_TYPES };
-    case 'surface': return { ...state, surface: 'dry' };
-    default: return { ...state, [control]: DEFAULT_SETTINGS[control] };
-  }
+  if (control === 'type') return { ...state, types: DEFAULT_TYPES };
+  if (control === 'surface') return { ...state, surface: 'dry' };
+  return { ...state, [control]: DEFAULT_SETTINGS[control] };
 }
 
 const same = (state: CompareState, was: CompareState, control: Control): boolean =>

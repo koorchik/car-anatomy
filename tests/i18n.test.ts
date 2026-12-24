@@ -18,7 +18,8 @@ const walk = (dir: string): string[] =>
 // The catalogue is written in the source language and has its own English files.
 const SOURCE_DATA = ['src/data/engines.ts', 'src/data/engine-variants.ts'];
 // So are the gearbox pages, one data file per page with its English in src/i18n/en/gearbox-<page>.ts.
-const SOURCE_DATA_DIRS = ['src/data/gearboxes/'];
+// What the register of sources writes for the pages has names of documents in it, and those stay in their own language.
+const SOURCE_DATA_DIRS = ['src/data/gearboxes/', 'src/data/stated/'];
 // The words the designers share are code in src/i18n/, not a dictionary: they are checked as the pages are.
 const SHARED_WORDS = ['src/i18n/designer-actions.ts'];
 const files = walk('src').filter((f) => (!f.startsWith('src/i18n/') || SHARED_WORDS.includes(f)) && !SOURCE_DATA.includes(f) && !SOURCE_DATA_DIRS.some((d) => f.startsWith(d)));
@@ -178,8 +179,8 @@ describe('the catalogues and their tables «All …» running in English', () =>
         const catalogue = await entry.catalogue();
         const words = catalogue.words;
         const data = await catalogue.table();
-        const items = catalogue.items().flatMap((item) => [item.title(), item.group?.() ?? '', ...item.variants.map((v) => v.title())]);
-        tables[entry.id] = [catalogueHeadHtml(words, catalogue.count(), data), catalogueBodyHtml(data, null), ...Object.values(words).map((word) => word()), ...items].join(' ');
+        const items = catalogue.items().flatMap((item) => [item.title(), item.short?.() ?? '', item.group?.() ?? '', ...item.variants.map((v) => v.title())]);
+        tables[entry.id] = [catalogue.types({ n: 1, of: 2 }), catalogueHeadHtml(words, catalogue.count(), data), catalogueBodyHtml(data, null), ...Object.values(words).map((word) => word()), ...items].join(' ');
       }
       for (const [name, html] of Object.entries(tables)) {
         const text = html.replace(/href="[^"]*"/g, '');
