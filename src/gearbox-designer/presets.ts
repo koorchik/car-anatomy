@@ -19,6 +19,7 @@ import type { Driveline } from '../drivetrain/driveline-record.ts';
 import { dryClutch } from '../drivetrain/elements.ts';
 import { helixForCentre } from '../drivetrain/gear-geometry.ts';
 import { peakTorque } from '../engine/torque-map.ts';
+import { knowNameAround, knowNames } from '../i18n/site-names.ts';
 import { t } from '../i18n/t.ts';
 import { G, Millimetres } from '../shared/units.ts';
 import { drivingMassKg } from '../vehicle/car.ts';
@@ -75,6 +76,9 @@ const catalogueNames = new Set(
     return car ? [copyName(g, car)] : [];
   }),
 );
+
+knowNames([...catalogueNames, t('Випадкова коробка'), t('Прямозуба гоночна'), t('Десять передач'), t('Два зчеплення, передній привід'), t('Кулачкова гоночна'), t('Один конус на першій')]);
+knowNameAround((t) => t('Моя {name}, змінена'), catalogueNames);
 
 /** A changed gearbox is no longer the car's own, so a name out of the catalogue says so; the visitor's own name stays. */
 export const changedName = (name: string): string => (catalogueNames.has(name) ? t('Моя {name}, змінена', { name }) : name);

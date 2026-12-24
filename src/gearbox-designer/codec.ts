@@ -4,6 +4,7 @@
 
 import { resolveGearboxDesign } from './constraints.ts';
 import { DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
+import { nameInLink, nameOnPage } from '../i18n/site-names.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 
 /**
@@ -18,7 +19,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 export function encodeGearboxDesign(d: GearboxDesign): string {
   const diff: Record<string, unknown> = {};
   const base = LINK_BASE as unknown as Record<string, unknown>;
-  for (const [key, value] of Object.entries(d)) if (!same(value, base[key])) diff[key] = value;
+  for (const [key, value] of Object.entries(d)) if (!same(value, base[key])) diff[key] = key === 'name' ? nameInLink(d.name) : value;
   return toBase64Url(JSON.stringify(diff));
 }
 
@@ -40,6 +41,7 @@ export function decodeGearboxDesign(text: string): GearboxDesign | null {
     if (!Object.hasOwn(base, key)) continue;
     if (LOOSE.has(key) || typeof value === typeof base[key]) out[key] = value;
   }
+  out.name = nameOnPage(out.name as string);
   // A link that changes the number of gears without its lists gets the default lists resized by the resolver.
   return resolveGearboxDesign(out as unknown as GearboxDesign);
 }

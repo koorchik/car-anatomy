@@ -2,6 +2,7 @@
 
 import { resolveDesign } from './constraints.ts';
 import { DEFAULT_DESIGN, type Design } from './design.ts';
+import { nameInLink, nameOnPage } from '../i18n/site-names.ts';
 import { fromBase64Url, toBase64Url } from '../shared/base64url.ts';
 import { CrankDegrees, Newtons } from '../shared/units.ts';
 
@@ -16,7 +17,7 @@ export function encodeDesign(d: Design): string {
   const diff: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(d)) {
     if (key === 'throws') continue;
-    if (value !== (LINK_BASE as unknown as Record<string, unknown>)[key]) diff[key] = value;
+    if (value !== (LINK_BASE as unknown as Record<string, unknown>)[key]) diff[key] = key === 'name' ? nameInLink(d.name) : value;
   }
   // The crank table is only worth storing when it can't be regenerated from its preset.
   if (d.crankPreset === 'custom') diff.throws = d.throws.map((t) => [Math.round(t.pin * 10) / 10, t.turn]);
@@ -56,5 +57,6 @@ export function designFromObject(raw: unknown): Design | null {
       return [];
     });
   }
+  out.name = nameOnPage(out.name);
   return resolveDesign(out);
 }
