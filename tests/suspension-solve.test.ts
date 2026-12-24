@@ -22,7 +22,7 @@ const travels = Array.from({ length: table.n }, (_, i) => table.travel0 + i * ta
 const point = (pose: Float64Array, k: Vec3): Vec3 => {
   const out = [0, 0, 0];
   axle.knucklePoint(pose, k, out);
-  return [out[0], out[1], out[2]];
+  return [out[0]!, out[1]!, out[2]!];
 };
 const poseAt = (i: number): Float64Array => table.pose.slice(POSE_SIZE * i, POSE_SIZE * (i + 1));
 
@@ -56,10 +56,10 @@ describe('MacPherson corner solver', () => {
       const lower = point(pose, strut.lower);
       const toTop = [strut.top[0] - lower[0], strut.top[1] - lower[1], strut.top[2] - lower[2]];
       // The top mount lies on the knuckle-fixed axis: no component across it.
-      const along = toTop[0] * dir[0] + toTop[1] * dir[1] + toTop[2] * dir[2];
-      const across = Math.hypot(toTop[0] - along * dir[0], toTop[1] - along * dir[1], toTop[2] - along * dir[2]);
+      const along = toTop[0]! * dir[0]! + toTop[1]! * dir[1]! + toTop[2]! * dir[2]!;
+      const across = Math.hypot(toTop[0]! - along * dir[0]!, toTop[1]! - along * dir[1]!, toTop[2]! - along * dir[2]!);
       expect(across).toBeLessThan(1e-10);
-      expect(Math.abs(spec.wheelCentre[2] + pose[2] - (spec.wheelCentre[2] + travels[i]))).toBeLessThan(1e-11);
+      expect(Math.abs(spec.wheelCentre[2] + pose[2]! - (spec.wheelCentre[2] + travels[i]!))).toBeLessThan(1e-11);
     }
   });
 
@@ -120,14 +120,14 @@ describe('MacPherson corner solver', () => {
         expect(axle.solver.solve(left, travel, rack, 30).ok).toBe(true);
         axle.measure(left, travel, rack, sample);
         solver.direction(pose, right.spinAxis, s);
-        const camber = -Math.atan2(s[2], Math.hypot(s[0], s[1]));
-        const toe = Math.atan2(s[0], -s[1]);
+        const camber = -Math.atan2(s[2]!, Math.hypot(s[0]!, s[1]!));
+        const toe = Math.atan2(s[0]!, -s[1]!);
         expect(Math.abs(camber - sample.camber)).toBeLessThan(1e-9);
         expect(Math.abs(toe - sample.toe)).toBeLessThan(1e-9);
         mirrorPose(left, mirrored);
-        for (let k = 0; k < 3; k++) expect(Math.abs(mirrored[k] - pose[k])).toBeLessThan(1e-9);
-        const sign = mirrored[3] * pose[3] + mirrored[4] * pose[4] + mirrored[5] * pose[5] + mirrored[6] * pose[6] < 0 ? -1 : 1;
-        for (let k = 3; k < POSE_SIZE; k++) expect(Math.abs(mirrored[k] - sign * pose[k])).toBeLessThan(1e-9);
+        for (let k = 0; k < 3; k++) expect(Math.abs(mirrored[k]! - pose[k]!)).toBeLessThan(1e-9);
+        const sign = mirrored[3]! * pose[3]! + mirrored[4]! * pose[4]! + mirrored[5]! * pose[5]! + mirrored[6]! * pose[6]! < 0 ? -1 : 1;
+        for (let k = 3; k < POSE_SIZE; k++) expect(Math.abs(mirrored[k]! - sign * pose[k]!)).toBeLessThan(1e-9);
       }
     }
     // The table's right side flips only the lateral quantities.
@@ -148,7 +148,7 @@ describe('MacPherson corner solver', () => {
     const down = new Float64Array(POSE_SIZE);
     const dT = new Float64Array(6);
     const dR = new Float64Array(6);
-    const pts: Vec3[] = [spec.wheelCentre, spec.linkage.strut!.lower, spec.linkage.rods[0].knuckle, [0.1, 0.65, 0.5]];
+    const pts: Vec3[] = [spec.wheelCentre, spec.linkage.strut!.lower, spec.linkage.rods[0]!.knuckle, [0.1, 0.65, 0.5]];
     for (const travel of [-0.07, -0.02, 0, 0.04, 0.08]) {
       for (const rack of [0, 0.03]) {
         axle.solvePose(travel, 0, null, pose);
@@ -163,10 +163,10 @@ describe('MacPherson corner solver', () => {
             const a = point(up, k);
             const b = point(down, k);
             const p = point(pose, k);
-            const W = [spec.wheelCentre[0] + pose[0], spec.wheelCentre[1] + pose[1], spec.wheelCentre[2] + pose[2]];
-            const r = [p[0] - W[0], p[1] - W[1], p[2] - W[2]];
-            const v = [d[0] + d[4] * r[2] - d[5] * r[1], d[1] + d[5] * r[0] - d[3] * r[2], d[2] + d[3] * r[1] - d[4] * r[0]];
-            for (let c = 0; c < 3; c++) expect(Math.abs((a[c] - b[c]) / (2 * h) - v[c])).toBeLessThan(1e-6);
+            const W = [spec.wheelCentre[0] + pose[0]!, spec.wheelCentre[1] + pose[1]!, spec.wheelCentre[2] + pose[2]!];
+            const r = [p[0] - W[0]!, p[1] - W[1]!, p[2] - W[2]!];
+            const v = [d[0]! + d[4]! * r[2]! - d[5]! * r[1]!, d[1]! + d[5]! * r[0]! - d[3]! * r[2]!, d[2]! + d[3]! * r[1]! - d[4]! * r[0]!];
+            for (let c = 0; c < 3; c++) expect(Math.abs((a[c]! - b[c]!) / (2 * h) - v[c]!)).toBeLessThan(1e-6);
           }
         }
       }
@@ -198,14 +198,14 @@ describe('MacPherson corner solver', () => {
     const design = dist(shaft.diffOutput, shaft.outerJoint);
     for (let i = 0; i < table.n; i += 7) {
       const pose = poseAt(i);
-      axle.measure(pose, travels[i], 0, s);
+      axle.measure(pose, travels[i]!, 0, s);
       const o = point(pose, shaft.outerJoint);
       const d = [o[0] - shaft.diffOutput[0], o[1] - shaft.diffOutput[1], o[2] - shaft.diffOutput[2]];
-      const len = Math.hypot(d[0], d[1], d[2]);
+      const len = Math.hypot(d[0]!, d[1]!, d[2]!);
       axle.solver.direction(pose, spec.spinAxis, spin);
       expect(s.plunge).toBeCloseTo(design - len, 12);
-      expect(s.cvInner).toBeCloseTo(Math.acos(d[1] / len), 12);
-      expect(s.cvOuter).toBeCloseTo(Math.acos((d[0] * spin[0] + d[1] * spin[1] + d[2] * spin[2]) / len), 12);
+      expect(s.cvInner).toBeCloseTo(Math.acos(d[1]! / len), 12);
+      expect(s.cvOuter).toBeCloseTo(Math.acos((d[0]! * spin[0]! + d[1]! * spin[1]! + d[2]! * spin[2]!) / len), 12);
     }
   });
 });
@@ -259,7 +259,7 @@ describe.each(TEMPLATES)('$name corner solver', ({ spec: s }) => {
     const out = [0, 0, 0];
     if (carrier) a.solver.carrierPoint(pose, p, out);
     else a.solver.point(pose, p, out);
-    return [out[0], out[1], out[2]];
+    return [out[0]!, out[1]!, out[2]!];
   };
 
   it('keeps every link length over the whole travel and steering to 1e-9 m', () => {
@@ -305,14 +305,14 @@ describe.each(TEMPLATES)('$name corner solver', ({ spec: s }) => {
         expect(a.solver.solve(left, travel, rack, 30).ok).toBe(true);
         a.measure(left, travel, rack, sample);
         solver.direction(pose, right.spinAxis, spin);
-        expect(Math.abs(-Math.atan2(spin[2], Math.hypot(spin[0], spin[1])) - sample.camber)).toBeLessThan(1e-9);
-        expect(Math.abs(Math.atan2(spin[0], -spin[1]) - sample.toe)).toBeLessThan(1e-9);
+        expect(Math.abs(-Math.atan2(spin[2]!, Math.hypot(spin[0]!, spin[1]!)) - sample.camber)).toBeLessThan(1e-9);
+        expect(Math.abs(Math.atan2(spin[0]!, -spin[1]!) - sample.toe)).toBeLessThan(1e-9);
         mirrorPose(left, mirrored);
-        for (let k = 0; k < 3; k++) expect(Math.abs(mirrored[k] - pose[k])).toBeLessThan(1e-9);
-        const sign = mirrored[3] * pose[3] + mirrored[4] * pose[4] + mirrored[5] * pose[5] + mirrored[6] * pose[6] < 0 ? -1 : 1;
-        for (let k = 3; k < 7; k++) expect(Math.abs(mirrored[k] - sign * pose[k])).toBeLessThan(1e-9);
+        for (let k = 0; k < 3; k++) expect(Math.abs(mirrored[k]! - pose[k]!)).toBeLessThan(1e-9);
+        const sign = mirrored[3]! * pose[3]! + mirrored[4]! * pose[4]! + mirrored[5]! * pose[5]! + mirrored[6]! * pose[6]! < 0 ? -1 : 1;
+        for (let k = 3; k < 7; k++) expect(Math.abs(mirrored[k]! - sign * pose[k]!)).toBeLessThan(1e-9);
         // A split knuckle's turn flips sign on the mirror.
-        expect(Math.abs(mirrored[7] - pose[7])).toBeLessThan(1e-9);
+        expect(Math.abs(mirrored[7]! - pose[7]!)).toBeLessThan(1e-9);
       }
     }
   });
@@ -342,7 +342,7 @@ describe.each(TEMPLATES)('$name corner solver', ({ spec: s }) => {
             const p = at(up, k, carrier);
             const q = at(down, k, carrier);
             a.solver.pointVelocity(pose, d, k, !carrier, v);
-            for (let c = 0; c < 3; c++) expect(Math.abs((p[c] - q[c]) / (2 * h) - v[c])).toBeLessThan(1e-6);
+            for (let c = 0; c < 3; c++) expect(Math.abs((p[c]! - q[c]!) / (2 * h) - v[c]!)).toBeLessThan(1e-6);
           }
         }
       }
@@ -369,12 +369,12 @@ describe('split knuckle (dual-axis strut, RevoKnuckle)', () => {
           // The strut's axis, fixed in the carrier, passes through the top mount.
           a.solver.carrierDirection(pose, unit(sub(strut.top, strut.lower)), axis);
           a.solver.carrierPoint(pose, strut.lower, lower);
-          const t = sub(strut.top, [lower[0], lower[1], lower[2]]);
-          const along = t[0] * axis[0] + t[1] * axis[1] + t[2] * axis[2];
-          expect(Math.hypot(t[0] - along * axis[0], t[1] - along * axis[1], t[2] - along * axis[2])).toBeLessThan(1e-10);
+          const t = sub(strut.top, [lower[0]!, lower[1]!, lower[2]!]);
+          const along = t[0] * axis[0]! + t[1] * axis[1]! + t[2] * axis[2]!;
+          expect(Math.hypot(t[0] - along * axis[0]!, t[1] - along * axis[1]!, t[2] - along * axis[2]!)).toBeLessThan(1e-10);
           // The hold keeps its two directions square.
           a.solver.carrierDirection(pose, k.hold.carrier, hold);
-          expect(Math.abs(hold[0] * k.hold.body[0] + hold[1] * k.hold.body[1] + hold[2] * k.hold.body[2])).toBeLessThan(1e-10);
+          expect(Math.abs(hold[0]! * k.hold.body[0] + hold[1]! * k.hold.body[1] + hold[2]! * k.hold.body[2])).toBeLessThan(1e-10);
           // Points of the steering axis sit in the same place whether carried by the knuckle or the carrier.
           for (const p of [k.axisLower, k.axisUpper]) {
             const onKnuckle = [0, 0, 0];
@@ -393,7 +393,7 @@ describe('split knuckle (dual-axis strut, RevoKnuckle)', () => {
       a.solvePose(0, 0, null, p0);
       p1.set(p0);
       expect(a.solver.solve(p1, 0, 0.04, 30).ok).toBe(true);
-      expect(Math.abs(p1[7] - p0[7])).toBeGreaterThan(0.1);
+      expect(Math.abs(p1[7]! - p0[7]!)).toBeGreaterThan(0.1);
       // Turning about an axis with caster and offset lifts the wheel centre, so at the same wheel-centre height the
       // carrier sits elsewhere: at the pose it has, unsteered, for some other travel. Find that travel by the height of
       // the strut's lower point, then every carrier point must agree.
@@ -405,7 +405,7 @@ describe('split knuckle (dual-axis strut, RevoKnuckle)', () => {
         a.solvePose(q, 0, null, p2);
         const z = [0, 0, 0];
         a.solver.carrierPoint(p2, lower, z);
-        return z[2] - z1[2];
+        return z[2]! - z1[2]!;
       };
       let lo = -0.02;
       let hi = 0.02;
@@ -416,7 +416,7 @@ describe('split knuckle (dual-axis strut, RevoKnuckle)', () => {
       }
       zAt((lo + hi) / 2);
       expect(Math.abs((lo + hi) / 2)).toBeGreaterThan(1e-4);
-      for (const q of [lower, s.linkage.wishbones[0].ball, s.linkage.strut!.top, k.axisLower, k.axisUpper]) {
+      for (const q of [lower, s.linkage.wishbones[0]!.ball, s.linkage.strut!.top, k.axisLower, k.axisUpper]) {
         const x = [0, 0, 0];
         const y = [0, 0, 0];
         a.solver.carrierPoint(p1, q, x);
@@ -434,7 +434,7 @@ describe('SVD and null space', () => {
   const matrix = (m: number, n: number): Float64Array => Float64Array.from({ length: m * n }, rnd);
   const mul = (a: Float64Array, m: number, k: number, b: Float64Array, n: number): Float64Array => {
     const out = new Float64Array(m * n);
-    for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) for (let l = 0; l < k; l++) out[i * n + j] += a[i * k + l] * b[l * n + j];
+    for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) for (let l = 0; l < k; l++) out[i * n + j]! += a[i * k + l]! * b[l * n + j]!;
     return out;
   };
 
@@ -447,13 +447,13 @@ describe('SVD and null space', () => {
         for (let q = 0; q < n; q++) {
           let g = 0;
           let vv = 0;
-          for (let i = 0; i < m; i++) g += av[i * n + p] * av[i * n + q];
-          for (let i = 0; i < n; i++) vv += v[i * n + p] * v[i * n + q];
-          expect(Math.abs(g - (p === q ? s[p] * s[p] : 0))).toBeLessThan(1e-12);
+          for (let i = 0; i < m; i++) g += av[i * n + p]! * av[i * n + q]!;
+          for (let i = 0; i < n; i++) vv += v[i * n + p]! * v[i * n + q]!;
+          expect(Math.abs(g - (p === q ? s[p]! * s[p]! : 0))).toBeLessThan(1e-12);
           expect(Math.abs(vv - (p === q ? 1 : 0))).toBeLessThan(1e-12);
         }
       }
-      for (let j = 1; j < n; j++) expect(s[j]).toBeLessThanOrEqual(s[j - 1]);
+      for (let j = 1; j < n; j++) expect(s[j]).toBeLessThanOrEqual(s[j - 1]!);
     }
   });
 
@@ -482,17 +482,17 @@ describe('SVD and null space', () => {
       // It is the travel motion, up to scale.
       const v = new Float64Array(6);
       a.solver.derivatives(pose, travel, 0, v, null);
-      const cos = Math.abs(all[0].reduce((sum, x, i) => sum + x * v[i], 0)) / Math.hypot(...v);
+      const cos = Math.abs(all[0]!.reduce((sum, x, i) => sum + x * v[i]!, 0)) / Math.hypot(...v);
       expect(cos).toBeCloseTo(1, 12);
       for (let k = 1; k <= 4; k++) {
         const without = ids.slice(0, k);
         const free = a.solver.freeMotions(pose, 0, without);
         expect(free.length, `without ${without.join(', ')}`).toBe(1 + k);
         const J = a.solver.constraintJacobian(pose, 0);
-        const kept = ids.map((_, i) => i).filter((i) => !without.includes(ids[i]));
+        const kept = ids.map((_, i) => i).filter((i) => !without.includes(ids[i]!));
         expect(rank(Float64Array.from(kept.flatMap((i) => Array.from(J.subarray(6 * i, 6 * i + 6)))), kept.length, 6)).toBe(5 - k);
         // Each free motion keeps every remaining link's length to first order.
-        for (const x of free) for (const i of kept) expect(Math.abs(J.subarray(6 * i, 6 * i + 6).reduce((sum, c, j) => sum + c * x[j], 0))).toBeLessThan(1e-12);
+        for (const x of free) for (const i of kept) expect(Math.abs(J.subarray(6 * i, 6 * i + 6).reduce((sum, c, j) => sum + c * x[j]!, 0))).toBeLessThan(1e-12);
       }
     }
   });
@@ -512,7 +512,7 @@ describe('solid axle solver (weighted least squares)', () => {
   const at = (axle: SolidAxle, s: Float64Array, a: Vec3): Vec3 => {
     const out = [0, 0, 0];
     axle.solver.point(s, a, out);
-    return [out[0], out[1], out[2]];
+    return [out[0]!, out[1]!, out[2]!];
   };
   /** A grid over both travels, the wheels at most 160 mm apart. */
   const grid: Array<[number, number]> = [];
@@ -556,14 +556,14 @@ describe('solid axle solver (weighted least squares)', () => {
           for (const [upper, body] of [[true, w.upperBody], [false, w.lowerBody]] as const) {
             axle.solver.rockerEnd(s, upper, end);
             const design: Vec3 = [w.pivotOnAxle[0], w.pivotOnAxle[1], w.pivotOnAxle[2] + (upper ? 1 : -1) * w.centreLinkM / 2];
-            expect(Math.abs(dist([end[0], end[1], end[2]], body) - dist(design, body))).toBeLessThan(1e-9);
+            expect(Math.abs(dist([end[0]!, end[1]!, end[2]!], body) - dist(design, body))).toBeLessThan(1e-9);
             // The rocker stays a rigid bar on its pivot.
-            expect(Math.abs(dist([end[0], end[1], end[2]], at(axle, s, w.pivotOnAxle)) - w.centreLinkM / 2)).toBeLessThan(1e-12);
+            expect(Math.abs(dist([end[0]!, end[1]!, end[2]!], at(axle, s, w.pivotOnAxle)) - w.centreLinkM / 2)).toBeLessThan(1e-12);
           }
         }
         axle.solver.travels(s, tr);
-        expect(Math.abs(tr[0] - zL)).toBeLessThan(1e-10);
-        expect(Math.abs(tr[1] - zR)).toBeLessThan(1e-10);
+        expect(Math.abs(tr[0]! - zL)).toBeLessThan(1e-10);
+        expect(Math.abs(tr[1]! - zR)).toBeLessThan(1e-10);
       }
     }
   });
@@ -579,7 +579,7 @@ describe('solid axle solver (weighted least squares)', () => {
     // The stretch is the rods' own: every rod's residual is its length change, and the largest is the binding.
     const residuals = new Float64Array(axle.solver.rows.length);
     axle.solver.residuals(s, residuals);
-    const named = axle.solver.rows.map((name, i) => ({ name, r: residuals[i] }));
+    const named = axle.solver.rows.map((name, i) => ({ name, r: residuals[i]! }));
     for (const r of rodsOf(axle)) {
       const row = named.find((x) => x.name === r.name)!;
       expect(row.r).toBeCloseTo(dist(at(axle, s, r.axle), r.body) - r.len, 12);
@@ -609,7 +609,7 @@ describe('solid axle solver (weighted least squares)', () => {
     // Unequal side-view angles want different roll steer from the two pairs: the binding grows in proportion.
     const angled = [1, 2].map((d) => bindAt3(build({ ...SOLID_TYPICAL.panhard, upperAngleDeg: SOLID_TYPICAL.panhard.linkAngleDeg - d })));
     expect(angled[0]).toBeGreaterThan(100 * parallel);
-    expect(angled[1] / angled[0]).toBeCloseTo(2, 1);
+    expect(angled[1]! / angled[0]!).toBeCloseTo(2, 1);
   });
 
   it('converges each 10 mm step within 8 iterations on one branch, for every template', () => {
@@ -622,7 +622,7 @@ describe('solid axle solver (weighted least squares)', () => {
         expect(res.iterations, `${name} at ${zL}/${zR}`).toBeLessThanOrEqual(8);
       }
       // Still the design assembly at the end: the Watt rocker and the shackles hang within a quarter turn.
-      for (const e of [7, 8]) expect(Math.abs(s[e]), name).toBeLessThan(Math.PI / 4);
+      for (const e of [7, 8]) expect(Math.abs(s[e]!), name).toBeLessThan(Math.PI / 4);
     }
   });
 
@@ -634,12 +634,12 @@ describe('solid axle solver (weighted least squares)', () => {
     arched.solve(s, -0.1, 0);
     const tr = [0, 0];
     arched.solver.travels(s, tr);
-    expect(Math.abs(tr[0] + 0.1) + Math.abs(tr[1])).toBeLessThan(1e-10);
+    expect(Math.abs(tr[0]! + 0.1) + Math.abs(tr[1]!)).toBeLessThan(1e-10);
     // The leaf's links keep their length but for the hundredths of a millimetre its soft rows pull them by in roll.
     const residuals = new Float64Array(arched.solver.rows.length);
     arched.solver.residuals(s, residuals);
     arched.solver.rows.forEach((row, i) => {
-      if (/\.(front|rear)$/.test(row)) expect(Math.abs(residuals[i]), row).toBeLessThan(1e-4);
+      if (/\.(front|rear)$/.test(row)) expect(Math.abs(residuals[i]!), row).toBeLessThan(1e-4);
     });
     // A 60 mm shackle on 90 mm of arch: in droop the shackle swings ever faster as it lines up with the leaf, and a
     // little past −88 mm there is no pose at all. The walk stops there, not at a round step.
@@ -650,7 +650,7 @@ describe('solid axle solver (weighted least squares)', () => {
       short.solve(at, z, z);
       const d = new Float64Array(short.solver.n);
       short.solver.derivatives(at, z, z, d, null);
-      return Math.abs(d[6]);
+      return Math.abs(d[6]!);
     };
     expect(rate(-0.088)).toBeGreaterThan(5 * rate(-0.06));
   });
@@ -673,7 +673,7 @@ describe('solid axle solver (weighted least squares)', () => {
     // Walking from the design pose stays on it.
     const s = axle.rest();
     axle.solve(s, 0.01, 0.01);
-    expect(Math.abs(s[7])).toBeLessThan(0.1);
+    expect(Math.abs(s[7]!)).toBeLessThan(0.1);
   });
 
   it('takes derivatives from the implicit function that match central differences to 1e-6, binding or not', () => {
@@ -687,18 +687,18 @@ describe('solid axle solver (weighted least squares)', () => {
           const state = axle.measureAt(zL, zR, side, s);
           // The axle's own point at this contact patch, as a design point: c0 + Rᵀ·(CP − C).
           const c0 = axle.solver.c0;
-          const arm = sub([s.contactX, s.contactY, s.contactZ], [c0[0] + state[0], c0[1] + state[1], c0[2] + state[2]]);
+          const arm = sub([s.contactX, s.contactY, s.contactZ], [c0[0] + state[0]!, c0[1] + state[1]!, c0[2] + state[2]!]);
           const along = (axis: Vec3): number => {
             const e = [0, 0, 0];
             axle.solver.direction(state, axis, e);
-            return e[0] * arm[0] + e[1] * arm[1] + e[2] * arm[2];
+            return e[0]! * arm[0] + e[1]! * arm[1] + e[2]! * arm[2];
           };
           const onAxle: Vec3 = [c0[0] + along([1, 0, 0]), c0[1] + along([0, 1, 0]), c0[2] + along([0, 0, 1])];
           const own: [number, number] = side === 'left' ? [1, 0] : [0, 1];
           const shifted = (k: number, sign: number) => {
             const out = newSolidSample();
             const d = k === 0 ? own : [own[1], own[0]];
-            const moved = axle.measureAt(zL + sign * h * d[0], zR + sign * h * d[1], side, out);
+            const moved = axle.measureAt(zL + sign * h * d[0]!, zR + sign * h * d[1]!, side, out);
             return { ...out, onAxleX: at(axle, moved, onAxle)[0] };
           };
           const [a, b, c, d] = [shifted(0, 1), shifted(0, -1), shifted(1, 1), shifted(1, -1)];
@@ -749,7 +749,7 @@ describe('solid axle solver (weighted least squares)', () => {
       // p = c0 + t + R·(k − c0), as solve.ts lays a corner pose out (its wheel centre is c0).
       const r = [0, 0, 0];
       rotateInto(p, 3, point[0] - c0[0], point[1] - c0[1], point[2] - c0[2], r, 0);
-      return [c0[0] + p[0] + r[0], c0[1] + p[1] + r[1], c0[2] + p[2] + r[2]];
+      return [c0[0] + p[0]! + r[0]!, c0[1] + p[1]! + r[1]!, c0[2] + p[2]! + r[2]!];
     };
     axle.wheelPose(s, 'left', pose);
     expect(dist(viaPose(pose, k, W), at(axle, s, k))).toBeLessThan(1e-12);
@@ -780,7 +780,7 @@ describe('solid axle solver (weighted least squares)', () => {
         expect(out.cvInner).toBeCloseTo(Math.acos(Math.abs(axis[1])), 9);
         const spin = [0, 0, 0];
         axle.solver.direction(s, m(axle.spec.spinAxis), spin);
-        expect(out.cvOuter).toBeCloseTo(Math.acos(Math.abs(axis[0] * spin[0] + axis[1] * spin[1] + axis[2] * spin[2])), 9);
+        expect(out.cvOuter).toBeCloseTo(Math.acos(Math.abs(axis[0] * spin[0]! + axis[1] * spin[1]! + axis[2] * spin[2]!)), 9);
         expect(out.cvInner * D).toBeLessThan(shaft.innerMaxDeg);
         expect(out.cvOuter * D).toBeLessThan(shaft.outerMaxDeg);
         least = Math.min(least, out.plunge);
@@ -830,7 +830,7 @@ describe('steered solid axle: knuckles, tie rod, drag link, pitman arm (P13-core
         const kpR = { p: mirrorY(b.beam.kingpinLower), u: unit(mirrorY(sub(b.beam.kingpinUpper, b.beam.kingpinLower))) };
         b.axle.solver.point(state, rotateAbout(b.beam.dragKnuckle, kpR.p, kpR.u, right), pt);
         const P = b.pitmanBall(b.sign * phi);
-        expect(Math.abs(dist(P, [pt[0], pt[1], pt[2]]) - b.dragLinkM), `drag link at ${zL}/${zR}, φ ${phi}`).toBeLessThan(1e-9);
+        expect(Math.abs(dist(P, [pt[0]!, pt[1]!, pt[2]!]) - b.dragLinkM), `drag link at ${zL}/${zR}, φ ${phi}`).toBeLessThan(1e-9);
         // Tie rod, in the axle.
         const kpL = { p: b.beam.kingpinLower, u: unit(sub(b.beam.kingpinUpper, b.beam.kingpinLower)) };
         const AL = rotateAbout(b.beam.armBall, kpL.p, kpL.u, left);
@@ -879,9 +879,9 @@ describe('steered solid axle: knuckles, tie rod, drag link, pitman arm (P13-core
       const axis = b.axis();
       return ackermannShare(lock.left, lock.right, 2.4, 2 * (panhard.wheelCentre[1] - axis.scrub));
     });
-    expect(Math.abs(shares[0])).toBeLessThan(0.1);
-    expect(shares[1]).toBeGreaterThan(shares[0]);
-    expect(shares[2]).toBeGreaterThan(shares[1]);
+    expect(Math.abs(shares[0]!)).toBeLessThan(0.1);
+    expect(shares[1]).toBeGreaterThan(shares[0]!);
+    expect(shares[2]).toBeGreaterThan(shares[1]!);
   });
 });
 
@@ -926,7 +926,7 @@ describe('a centre link between a pitman arm and an idler arm (P13-core)', () =>
         expect(a.solver.solve(pose, 0, r * Math.sin(phi), 30).ok, `φ ${phi}`).toBe(true);
         a.knucklePoint(pose, rod.knuckle, out);
         const joint = fourBar(rod.body, phi, ahead);
-        expect(Math.abs(dist([out[0], out[1], out[2]], joint) - tieRodM), `φ ${phi}`).toBeLessThan(1e-9);
+        expect(Math.abs(dist([out[0]!, out[1]!, out[2]!], joint) - tieRodM), `φ ${phi}`).toBeLessThan(1e-9);
       }
     }
   });
@@ -943,7 +943,7 @@ describe('a centre link between a pitman arm and an idler arm (P13-core)', () =>
     const at = (p: Float64Array): Vec3 => {
       const out = [0, 0, 0];
       a.knucklePoint(p, k, out);
-      return [out[0], out[1], out[2]];
+      return [out[0]!, out[1]!, out[2]!];
     };
     for (const rack of [0.03, 0.07, -0.05]) {
       expect(a.solver.solve(pose, 0, rack, 30).ok).toBe(true);
@@ -953,12 +953,12 @@ describe('a centre link between a pitman arm and an idler arm (P13-core)', () =>
       a.solver.solve(up, 0, rack + h, 30);
       a.solver.solve(down, 0, rack - h, 30);
       const p = at(pose);
-      const W = [spec.wheelCentre[0] + pose[0], spec.wheelCentre[1] + pose[1], spec.wheelCentre[2] + pose[2]];
-      const q = [p[0] - W[0], p[1] - W[1], p[2] - W[2]];
-      const v = [dR[0] + dR[4] * q[2] - dR[5] * q[1], dR[1] + dR[5] * q[0] - dR[3] * q[2], dR[2] + dR[3] * q[1] - dR[4] * q[0]];
+      const W = [spec.wheelCentre[0] + pose[0]!, spec.wheelCentre[1] + pose[1]!, spec.wheelCentre[2] + pose[2]!];
+      const q = [p[0] - W[0]!, p[1] - W[1]!, p[2] - W[2]!];
+      const v = [dR[0]! + dR[4]! * q[2]! - dR[5]! * q[1]!, dR[1]! + dR[5]! * q[0]! - dR[3]! * q[2]!, dR[2]! + dR[3]! * q[1]! - dR[4]! * q[0]!];
       const u = at(up);
       const d = at(down);
-      for (let c = 0; c < 3; c++) expect(Math.abs((u[c] - d[c]) / (2 * h) - v[c])).toBeLessThan(1e-6);
+      for (let c = 0; c < 3; c++) expect(Math.abs((u[c]! - d[c]!) / (2 * h) - v[c]!)).toBeLessThan(1e-6);
     }
   });
 

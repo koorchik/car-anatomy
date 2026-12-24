@@ -551,7 +551,7 @@ export class SolidAxleModel implements AxleModel {
     }
     for (const s of [1, -1]) {
       const lower: Vec3 = s > 0 ? damperLower : mirrorY(damperLower);
-      const top = toScene(s > 0 ? (spec.damper.body as Vec3) : mirrorY(spec.damper.body as Vec3));
+      const top = toScene(s > 0 ? spec.damper.body : mirrorY(spec.damper.body));
       const tube = tag(new THREE.Mesh(new THREE.CylinderGeometry(SIZE.damperR * 10, SIZE.damperR * 10, 1, 16).translate(0, 0.5, 0), m.damper), key('susp.damper'));
       const rod = tag(new THREE.Mesh(new THREE.CylinderGeometry(SIZE.damperRodR * 10, SIZE.damperRodR * 10, 1, 10).translate(0, 0.5, 0), m.chrome), key('susp.damper'));
       tube.castShadow = true;
@@ -625,7 +625,7 @@ export class SolidAxleModel implements AxleModel {
       ...(link.lateral.kind === 'watt' ? [link.lateral.spec.upperBody, link.lateral.spec.lowerBody] : []),
       ...(leaf ? [leaf.frontEye, mirrorY(leaf.frontEye), [leaf.rearEye[0], leaf.rearEye[1], leaf.rearEye[2] + leaf.shackleM] as Vec3, mirrorY([leaf.rearEye[0], leaf.rearEye[1], leaf.rearEye[2] + leaf.shackleM])] : []),
     ];
-    const tops: Vec3[] = [spec.damper.body as Vec3, mirrorY(spec.damper.body as Vec3), ...(leaf ? [] : [spec.spring.body, mirrorY(spec.spring.body)])];
+    const tops: Vec3[] = [spec.damper.body, mirrorY(spec.damper.body), ...(leaf ? [] : [spec.spring.body, mirrorY(spec.spring.body)])];
     const all = [...bodyPoints, ...tops];
     const floorZ = Math.max(...all.map((p) => p[2])) + SIZE.floorGapM;
     const xs = all.map((p) => p[0]);
@@ -660,7 +660,7 @@ export class SolidAxleModel implements AxleModel {
   /** Scene position of an axle point (design, ISO) at the state shown. */
   private axlePoint(a: Vec3, out: THREE.Vector3): THREE.Vector3 {
     this.axle.solver.point(this.state, a, this.p);
-    return out.set(this.p[1] * 10, this.p[2] * 10, this.p[0] * 10);
+    return out.set(this.p[1]! * 10, this.p[2]! * 10, this.p[0]! * 10);
   }
 
   /** Points a link (built along +Y from the origin) from `from` to `to`, its eyes' axes as near the car's length as it
@@ -707,10 +707,10 @@ export class SolidAxleModel implements AxleModel {
   showState(state: Float64Array): void {
     this.state.set(state);
     this.axle.solver.travels(this.state, this.p);
-    this.frame.travel[0] = this.p[0];
-    this.frame.travel[1] = this.p[1];
-    this.shown[0] = this.p[0];
-    this.shown[1] = this.p[1];
+    this.frame.travel[0] = this.p[0]!;
+    this.frame.travel[1] = this.p[1]!;
+    this.shown[0] = this.p[0]!;
+    this.shown[1] = this.p[1]!;
     this.axle.solver.residuals(this.state, this.residuals);
     this.pose();
   }
@@ -804,7 +804,7 @@ export class SolidAxleModel implements AxleModel {
       this.axlePoint(lf.seat, pts[2]!).add(drop);
       this.axlePoint(lf.B, pts[3]!).add(drop);
       solver.shackleEnd(s, lf.side, this.p);
-      const E = pts[4]!.set(this.p[1] * 10, this.p[2] * 10, this.p[0] * 10);
+      const E = pts[4]!.set(this.p[1]! * 10, this.p[2]! * 10, this.p[0]! * 10);
       for (const band of lf.pack) band.update(lf.curve, this.tp, this.tt, this.v3);
       lf.rearEye.position.copy(E);
       this.d.copy(E).sub(lf.pivot);

@@ -288,7 +288,7 @@ export class FreeCar implements ChassisPort {
       const k = this.chassis.corners[i]!.axle;
       const r = this.rEff[i]!;
       if (a >= 0) {
-        this.bus.driveNm[i] = this.drivenWheels > 0 ? (m * a * r * this.driveShare[k]!) / 2 : 0;
+        this.bus.driveNm[i] = this.drivenWheels > 0 ? (m * a * r * this.driveShare[k]) / 2 : 0;
         this.bus.brakeNm[i] = 0;
       } else {
         this.bus.driveNm[i] = 0;
@@ -310,7 +310,7 @@ export class FreeCar implements ChassisPort {
     if (cm) {
       const cap = cm.limitG * this.staticN[i]!;
       const fy = Math.max(-cap, Math.min(cap, this.bus.fy[i]!));
-      comp = (k === 0 ? -1 : 1) * cm.steerPerN[k]! * fy;
+      comp = (k === 0 ? -1 : 1) * cm.steerPerN[k] * fy;
     }
     this.complianceSteer[i] = comp;
     return driver + (c.side === 'left' ? -toe : toe) + comp;
@@ -357,14 +357,14 @@ export class FreeCar implements ChassisPort {
         const r = bus.rEff[i]!;
         bus.fx[i] = (on * lin.longitudinal * (bus.omega[i]! * r - bus.vx[i]!)) / vref;
         bus.dFxdOmega[i] = (on * lin.longitudinal * r) / vref;
-        bus.fy[i] = -on * lin.cornering[c[i]!.axle]! * (bus.vy[i]! / vref);
+        bus.fy[i] = -on * lin.cornering[c[i]!.axle] * (bus.vy[i]! / vref);
         bus.mz[i] = 0;
         this.alpha[i] = Math.atan2(bus.vy[i]!, vref);
         continue;
       }
       const side = c[i]!.side;
       const f = this.force;
-      stepTyre(this.heat ? this.heat.tyre(i) : this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f, this.plough[i]!);
+      stepTyre(this.heat ? this.heat.tyre(i) : this.tyres[i < 2 ? 0 : 1], side, this.states[i]!, bus.omega[i]!, bus.rEff[i]!, bus.vx[i]!, bus.vy[i]!, bus.fz[i]!, inclinationOf(side, bus.camber[i]!), bus.surfaceMu[i]!, dt, f, this.plough[i]);
       bus.fx[i] = f.fx;
       bus.fy[i] = f.fy;
       bus.mz[i] = f.mz;
@@ -428,7 +428,7 @@ export class FreeCar implements ChassisPort {
     }
     const drag = -dir * aeroDragN(rl, u);
     o.dragN = drag;
-    o.propNm = o.axlePropNm[0]! + o.axlePropNm[1]!;
+    o.propNm = o.axlePropNm[0] + o.axlePropNm[1];
     this.ax = (sumX + drag) / m;
     this.ay = sumY / m;
     this.yawAcc = moment / ch.inertia.izz;
@@ -487,7 +487,7 @@ export class FreeCar implements ChassisPort {
   }
 
   restore(from: Float64Array, offset: number): void {
-    [this.x, this.y, this.yaw, this.u, this.v, this.r, this.t] = Array.from(from.subarray(offset, offset + 7));
+    [this.x, this.y, this.yaw, this.u, this.v, this.r, this.t] = Array.from(from.subarray(offset, offset + 7)) as [number, number, number, number, number, number, number];
     this.sim.pos.set(from.subarray(offset + 7, offset + 7 + CHASSIS_DOF));
     this.sim.vel.set(from.subarray(offset + 7 + CHASSIS_DOF, offset + 7 + 2 * CHASSIS_DOF));
     const w = offset + 7 + 2 * CHASSIS_DOF;
@@ -521,8 +521,8 @@ export function bicycleModel(chassis: Chassis, tyres: LinearTyres, u: number): B
   const m = chassis.massKg;
   const iz = chassis.inertia.izz;
   const { a, b, wheelbaseM: L } = chassis;
-  const cf = 2 * tyres.cornering[0]!;
-  const cr = 2 * tyres.cornering[1]!;
+  const cf = 2 * tyres.cornering[0];
+  const cr = 2 * tyres.cornering[1];
   const wf = (m * G * b) / L;
   const wr = (m * G * a) / L;
   const gradient = wf / cf - wr / cr;

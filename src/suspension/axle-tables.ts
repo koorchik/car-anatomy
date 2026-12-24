@@ -73,38 +73,38 @@ export const newWheelSample = (): WheelSample => ({
  * @source suspension/numerics
  */
 function unpack(b: Float64Array, o: WheelSample): void {
-  o.camber = b[0];
-  o.toe = b[1];
-  o.contactX = b[2];
-  o.contactY = b[3];
-  o.contactZ = b[4];
-  o.wheelX = b[5];
-  o.wheelY = b[6];
-  o.wheelZ = b[7];
-  o.springLen = b[8];
-  o.damperLen = b[9];
-  o.barZ = b[10];
-  o.mrSpring = b[11];
-  o.mrDamper = b[12];
-  o.mrBar = b[13];
-  o.tanBeta = b[14];
-  o.tanBetaWC = b[15];
-  o.tanThetaCP = b[16];
-  o.tanThetaWC = b[17];
-  o.camberGain = b[18];
-  o.mrSpringCross = b[19];
-  o.mrDamperCross = b[20];
-  o.mrBarCross = b[21];
-  o.tanBetaCross = b[22];
-  o.tanBetaWCCross = b[23];
-  o.tanThetaCPCross = b[24];
-  o.tanThetaWCCross = b[25];
-  o.camberGainCross = b[26];
-  o.rcHeight = b[27];
-  o.beamTwist = b[28];
-  o.twistRate = b[29];
-  o.tanThetaKP = b[30];
-  o.tanThetaKPCross = b[31];
+  o.camber = b[0]!;
+  o.toe = b[1]!;
+  o.contactX = b[2]!;
+  o.contactY = b[3]!;
+  o.contactZ = b[4]!;
+  o.wheelX = b[5]!;
+  o.wheelY = b[6]!;
+  o.wheelZ = b[7]!;
+  o.springLen = b[8]!;
+  o.damperLen = b[9]!;
+  o.barZ = b[10]!;
+  o.mrSpring = b[11]!;
+  o.mrDamper = b[12]!;
+  o.mrBar = b[13]!;
+  o.tanBeta = b[14]!;
+  o.tanBetaWC = b[15]!;
+  o.tanThetaCP = b[16]!;
+  o.tanThetaWC = b[17]!;
+  o.camberGain = b[18]!;
+  o.mrSpringCross = b[19]!;
+  o.mrDamperCross = b[20]!;
+  o.mrBarCross = b[21]!;
+  o.tanBetaCross = b[22]!;
+  o.tanBetaWCCross = b[23]!;
+  o.tanThetaCPCross = b[24]!;
+  o.tanThetaWCCross = b[25]!;
+  o.camberGainCross = b[26]!;
+  o.rcHeight = b[27]!;
+  o.beamTwist = b[28]!;
+  o.twistRate = b[29]!;
+  o.tanThetaKP = b[30]!;
+  o.tanThetaKPCross = b[31]!;
 }
 
 /** The right wheel of two mirrored corners: the left corner's lateral numbers with the other sign. */
@@ -189,8 +189,8 @@ export class AxleTables {
       const i0 = i * NF;
       const j0 = j * NF;
       for (let f = 0; f < NF; f++) {
-        bl[f] = a[i0 + f] + (a[i0 + NF + f] - a[i0 + f]) * x;
-        br[f] = a[j0 + f] + (a[j0 + NF + f] - a[j0 + f]) * y;
+        bl[f] = a[i0 + f]! + (a[i0 + NF + f]! - a[i0 + f]!) * x;
+        br[f] = a[j0 + f]! + (a[j0 + NF + f]! - a[j0 + f]!) * y;
       }
       unpack(bl, l);
       unpack(br, r);
@@ -207,8 +207,8 @@ export class AxleTables {
     const w01 = (1 - x) * y;
     const w11 = x * y;
     for (let f = 0; f < NF; f++) {
-      bl[f] = a[k00 + f] * w00 + a[k10 + f] * w10 + a[k01 + f] * w01 + a[k11 + f] * w11;
-      br[f] = b[k00 + f] * w00 + b[k10 + f] * w10 + b[k01 + f] * w01 + b[k11 + f] * w11;
+      bl[f] = a[k00 + f]! * w00 + a[k10 + f]! * w10 + a[k01 + f]! * w01 + a[k11 + f]! * w11;
+      br[f] = b[k00 + f]! * w00 + b[k10 + f]! * w10 + b[k01 + f]! * w01 + b[k11 + f]! * w11;
     }
     unpack(bl, l);
     unpack(br, r);

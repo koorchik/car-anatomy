@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
-import { factorySetup, resolveCorner, type CornerSetup } from '../src/suspension/setup.ts';
+import { factorySetup, resolveCorner, type CornerSetup, type ResolvedCorner } from '../src/suspension/setup.ts';
 import { lineariseQuarter, roughRoadEstimate } from '../src/suspension/evaluate.ts';
 import { SteppedSine } from '../src/suspension/shaker.ts';
 import {
@@ -126,7 +126,7 @@ describe('the stand', () => {
       const check = tyre ? on : off;
       for (const zeta of SHAKER_ZETAS) {
         const [p] = new SteppedSine(standCorner(rc, tyre, zeta), { freqsHz: [check.hz], velocityMs: SHAKER_VELOCITY_MS }).run();
-        const ratio = (p.bodyAcc * postAmplitude(check.hz)) / check.bodyAcc;
+        const ratio = (p!.bodyAcc * postAmplitude(check.hz)) / check.bodyAcc;
         expect(Math.abs(ratio - 1), `ζ ${zeta}, tyre ${tyre}`).toBeLessThan(tyre ? 0.07 : 0.02);
       }
     }
@@ -134,14 +134,14 @@ describe('the stand', () => {
 
   it('moves the invariant point up and, on the chart, down with a lighter wheel', () => {
     const [lightRc, heavyRc] = [30, 50].map((kg) => resolveCorner({ ...corner, unsprungKg: kg }, factory));
-    const light = invariantCheck(lightRc, false);
-    const heavy = invariantCheck(heavyRc, false);
+    const light = invariantCheck(lightRc!, false);
+    const heavy = invariantCheck(heavyRc!, false);
     expect(light.hz).toBeGreaterThan(heavy.hz);
     // At ω = √(k_t/m_u) the body's acceleration is (m_u/m_s)·ω²·Y with Y = v/ω: √(k_t·m_u)/m_s·v, less for a lighter
     // wheel, as the caption says.
-    const expected = (rc: typeof lightRc): number => (Math.sqrt(rc.tyre.kt * rc.unsprungKg) / rc.sprungKg) * SHAKER_VELOCITY_MS;
-    expect(light.bodyAcc / expected(lightRc)).toBeCloseTo(1, 6);
-    expect(heavy.bodyAcc / expected(heavyRc)).toBeCloseTo(1, 6);
+    const expected = (rc: ResolvedCorner): number => (Math.sqrt(rc.tyre.kt * rc.unsprungKg) / rc.sprungKg) * SHAKER_VELOCITY_MS;
+    expect(light.bodyAcc / expected(lightRc!)).toBeCloseTo(1, 6);
+    expect(heavy.bodyAcc / expected(heavyRc!)).toBeCloseTo(1, 6);
     expect(light.bodyAcc).toBeLessThan(heavy.bodyAcc);
   });
 
@@ -165,8 +165,8 @@ describe('what the scenes say', async () => {
     const r = new RoughRun(rc, scene, 6).run();
     const bars = rideBars(r);
     expect(bars.map((b) => b.id)).toEqual(['comfort', 'grip', 'travel']);
-    expect(bars[0].note).toMatch(/неприємно/);
-    expect(bars[1].alarm).toBe(true);
+    expect(bars[0]!.note).toMatch(/неприємно/);
+    expect(bars[1]!.alarm).toBe(true);
     expect(airAlarm(r)).toMatch(/^Колесо втрачає дорогу \d/);
     // The scale comes from the sweep, which does not depend on the damper chosen.
     const firm = at('track', scene);

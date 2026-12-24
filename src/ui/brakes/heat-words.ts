@@ -37,7 +37,7 @@ export function minutes(seconds: number): string {
 
 /** What the car does at a moment. `standing` is the playback's word: at the very halt the record's rows, rounded, may still have the car braking. */
 export function phaseText(m: HeatMoment, run: HeatRunKind, of: number, standsAt: number | null, standing: boolean): string {
-  switch (standing ? 'stand' : PHASES[m.phase]) {
+  switch (standing ? 'stand' : PHASES[m.phase]!) {
     case 'brake':
     case 'accelerate':
       return run === 'descent' ? t('Гальмує внизу') : t('Стоп {n} з {all}', { n: m.count + 1, all: of });

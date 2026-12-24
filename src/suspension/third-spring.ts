@@ -6,7 +6,7 @@
 
 import { buildAxle, newCornerSample } from './kinematics.ts';
 import { Rocker, thirdSpringLength, thirdSpringRatio } from './rocker.ts';
-import type { AxleSpec, Vec3 } from './spec.ts';
+import type { AxleSpec } from './spec.ts';
 import { thirdSpringRate } from './templates/pushrod.ts';
 
 /** Travel of each wheel the rates are measured over, m: 10 mm, both up for heave, one up and one down for roll.
@@ -36,12 +36,12 @@ export function axleModes(spec: AxleSpec, thirdWheelNm: number): AxleModes {
   const s = newCornerSample();
   axle.measureAt(0, s);
   const springWheelNm = spec.spring.rate * s.mrSpring * s.mrSpring;
-  const rocker = new Rocker(r, spec.spring.wheel as Vec3);
+  const rocker = new Rocker(r, spec.spring.wheel);
   const body = spec.spring.body;
   const E = [0, 0, 0];
   const lenAt = (theta: number): number => {
     rocker.elementEndAt(theta, E);
-    return Math.hypot(E[0] - body[0], E[1] - body[1], E[2] - body[2]);
+    return Math.hypot(E[0]! - body[0], E[1]! - body[1], E[2]! - body[2]);
   };
   // The rocker's angle at a travel, from the spring's length there: it shortens as the rocker turns up.
   const angleAt = (q: number): number => {

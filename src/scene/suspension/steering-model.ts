@@ -466,7 +466,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
   /** Scene position of an axle point (design, ISO) at the axle's state. */
   private axlePoint(state: Float64Array, p: Vec3, out: THREE.Vector3): THREE.Vector3 {
     this.solid!.axle.solver.point(state, p, this.p);
-    return out.set(this.p[1] * 10, this.p[2] * 10, this.p[0] * 10);
+    return out.set(this.p[1]! * 10, this.p[2]! * 10, this.p[0]! * 10);
   }
 
   update(frame: SteeringFrame): void {

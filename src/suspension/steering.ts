@@ -164,10 +164,10 @@ export function withAckermann(spec: AxleSpec, share: number, wheelbaseM: number)
   if (!axle.steeringAxis(pose, 0, point, dir)) throw new Error('The corner has no steering axis');
   const rodIndex = spec.linkage.rods.findIndex((r) => r.steer);
   if (rodIndex < 0) throw new Error('The corner has no steered rod');
-  const rod = spec.linkage.rods[rodIndex];
+  const rod = spec.linkage.rods[rodIndex]!;
   const T = rod.knuckle;
-  const k = (T[2] - point[2]) / dir[2];
-  const K: Vec3 = [point[0] + dir[0] * k, point[1] + dir[1] * k, T[2]];
+  const k = (T[2] - point[2]!) / dir[2]!;
+  const K: Vec3 = [point[0]! + dir[0]! * k, point[1]! + dir[1]! * k, T[2]];
   const y = K[1] + ((T[0] - K[0]) * K[1] * share) / wheelbaseM;
   const dy = y - T[1];
   const rods = spec.linkage.rods.slice();
@@ -185,8 +185,8 @@ export function ackermannArmShare(spec: AxleSpec, wheelbaseM: number): number {
   const rod = spec.linkage.rods.find((r) => r.steer);
   if (!rod) return NaN;
   const T = rod.knuckle;
-  const k = (T[2] - point[2]) / dir[2];
-  const K: Vec3 = [point[0] + dir[0] * k, point[1] + dir[1] * k, T[2]];
+  const k = (T[2] - point[2]!) / dir[2]!;
+  const K: Vec3 = [point[0]! + dir[0]! * k, point[1]! + dir[1]! * k, T[2]];
   return ((T[1] - K[1]) * wheelbaseM) / ((T[0] - K[0]) * K[1]);
 }
 
@@ -231,7 +231,7 @@ export class CornerSteering {
   /** Distance between the two steering axes at the road at design, m. */
   readonly axisTrackM: number;
   /** Solved left-corner poses by rack, walked out in RACK_STEP_M steps: index k holds rack k·step·dir. */
-  private readonly walks: { [dir: number]: Float64Array[] } = { 1: [], [-1]: [] };
+  private readonly walks: Record<1 | -1, Float64Array[]> = { 1: [], [-1]: [] };
   private readonly v: Float64Array;
   private readonly sample = newCornerSample();
 
@@ -257,9 +257,9 @@ export class CornerSteering {
     solver.derivatives(pose, 0, 0, null, dr);
     const s = [0, 0, 0];
     solver.direction(pose, spec.spinAxis, s);
-    const dsx = dr[4] * s[2] - dr[5] * s[1];
-    const dsy = dr[5] * s[0] - dr[3] * s[2];
-    const toeRate = (s[1] * dsx - s[0] * dsy) / (s[0] * s[0] + s[1] * s[1]);
+    const dsx = dr[4]! * s[2]! - dr[5]! * s[1]!;
+    const dsy = dr[5]! * s[0]! - dr[3]! * s[2]!;
+    const toeRate = (s[1]! * dsx - s[0]! * dsy) / (s[0]! * s[0]! + s[1]! * s[1]!);
     if (!(Math.abs(toeRate) > 1e-6)) throw new Error('The rack does not steer the wheel');
     this.sign = toeRate < 0 ? 1 : -1;
     this.ratePerM = Math.abs(toeRate);
@@ -278,7 +278,7 @@ export class CornerSteering {
     const need = Math.floor(Math.abs(rack) / step);
     while (walk.length <= need) {
       const k = walk.length;
-      const from = walk[k - 1];
+      const from = walk[k - 1]!;
       const r0 = (k - 1) * step * dir;
       const r1 = k * step * dir;
       const next = new Float64Array(POSE_SIZE);
@@ -292,7 +292,7 @@ export class CornerSteering {
     // From the nearest walked pose below.
     const k = need;
     const pose = new Float64Array(POSE_SIZE);
-    pose.set(walk[k]);
+    pose.set(walk[k]!);
     const r0 = k * step * dir;
     solver.derivatives(pose, 0, r0, null, this.v);
     predict(pose, this.v, rack - r0, solver.split);
@@ -403,11 +403,11 @@ function findLock(at: (x: number) => SteerSample, lockRad: number, step: number,
 
 /** pose ← pose + v·Δ (translation, rotation, and the split knuckle's turn). @source suspension/steering-mechanism */
 function predict(pose: Float64Array, v: Float64Array, delta: number, split: boolean): void {
-  pose[0] += v[0] * delta;
-  pose[1] += v[1] * delta;
-  pose[2] += v[2] * delta;
-  rotateQuatBy(pose, 3, v[3] * delta, v[4] * delta, v[5] * delta);
-  if (split) pose[7] += v[6] * delta;
+  pose[0]! += v[0]! * delta;
+  pose[1]! += v[1]! * delta;
+  pose[2]! += v[2]! * delta;
+  rotateQuatBy(pose, 3, v[3]! * delta, v[4]! * delta, v[5]! * delta);
+  if (split) pose[7]! += v[6]! * delta;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -447,7 +447,7 @@ export class SteeredBeam {
   readonly dragLinkM: number;
   readonly tieRodM: number;
   /** Kingpins: a point and the unit direction (upward) of each, axle frame; [left, right]. */
-  private readonly kingpins: ReadonlyArray<{ point: Vec3; dir: Vec3 }>;
+  private readonly kingpins: readonly [left: { point: Vec3; dir: Vec3 }, right: { point: Vec3; dir: Vec3 }];
   private readonly rest: Float64Array;
   /** +1 when a positive pitman angle turns the car left. */
   readonly sign: number;
@@ -480,7 +480,7 @@ export class SteeredBeam {
   private body(state: Float64Array, p: Vec3): Vec3 {
     const s = this.scratch;
     this.axle.solver.point(state, p, s);
-    return [s[0], s[1], s[2]];
+    return [s[0]!, s[1]!, s[2]!];
   }
 
   /**

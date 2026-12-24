@@ -60,8 +60,8 @@ describe('quarter car at rest', () => {
 describe('free decay', () => {
   /** Roots of a quartic by Durand–Kerner, as [re, im] pairs. */
   function quarticRoots(c: number[]): Array<[number, number]> {
-    const a = c.map((v) => v / c[0]);
-    let z: Array<[number, number]> = [[0.4, 0.9], [-0.7, 0.3], [0.2, -1.1], [-0.3, -0.5]].map(([r, i]) => [r * 50, i * 50]);
+    const a = c.map((v) => v / c[0]!);
+    let z: Array<[number, number]> = ([[0.4, 0.9], [-0.7, 0.3], [0.2, -1.1], [-0.3, -0.5]] as const).map(([r, i]) => [r * 50, i * 50]);
     const mul = (p: [number, number], q: [number, number]): [number, number] => [p[0] * q[0] - p[1] * q[1], p[0] * q[1] + p[1] * q[0]];
     const div = (p: [number, number], q: [number, number]): [number, number] => {
       const d = q[0] * q[0] + q[1] * q[1];
@@ -70,7 +70,7 @@ describe('free decay', () => {
     for (let it = 0; it < 500; it++) {
       z = z.map((zi, i) => {
         let p: [number, number] = [1, 0];
-        for (let k = 1; k <= 4; k++) p = [mul(p, zi)[0] + a[k], mul(p, zi)[1]];
+        for (let k = 1; k <= 4; k++) p = [mul(p, zi)[0] + a[k]!, mul(p, zi)[1]];
         let den: [number, number] = [1, 0];
         z.forEach((zj, j) => {
           if (j !== i) den = mul(den, [zi[0] - zj[0], zi[1] - zj[1]]);
@@ -91,20 +91,20 @@ describe('free decay', () => {
     sim.reset(0);
     const z0 = rc.bodyStaticM;
     // Body 30 mm up, wheel left on the ground: the suspension starts 30 mm into droop.
-    sim.state[0] += 0.03;
+    sim.state[0]! += 0.03;
     const peaks: Array<[number, number]> = [];
     let prev = 0;
     let prev2 = 0;
     for (let i = 0; i < 4000; i++) {
       sim.step();
-      const x = sim.state[0] - z0;
+      const x = sim.state[0]! - z0;
       if (i > 1 && prev > prev2 && prev >= x && prev > 0) peaks.push([(i - 1) * 0.001, prev]);
       prev2 = prev;
       prev = x;
     }
     // The first peak is the release itself; the next two give the period and the decrement.
-    const [t1, x1] = peaks[0];
-    const [t2, x2] = peaks[1];
+    const [t1, x1] = peaks[0]!;
+    const [t2, x2] = peaks[1]!;
     const delta = Math.log(x1 / x2);
     const zetaSim = delta / Math.sqrt(4 * Math.PI ** 2 + delta ** 2);
     const wnSim = (2 * Math.PI) / (t2 - t1) / Math.sqrt(1 - zetaSim ** 2);
@@ -119,9 +119,9 @@ describe('free decay', () => {
     const p1 = [ms, c, k];
     const p2 = [mu, c + ct, k + kt];
     const coeffs = [0, 0, 0, 0, 0];
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) coeffs[i + j] += p1[i] * p2[j];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) coeffs[i + j]! += p1[i]! * p2[j]!;
     const cross = [c * c, 2 * c * k, k * k];
-    for (let i = 0; i < 3; i++) coeffs[i + 2] -= cross[i];
+    for (let i = 0; i < 3; i++) coeffs[i + 2]! -= cross[i]!;
     const roots = quarticRoots(coeffs);
     const body = roots.reduce((best, r) => (Math.hypot(...r) < Math.hypot(...best) ? r : best));
     const wn = Math.hypot(body[0], body[1]);
@@ -280,7 +280,7 @@ describe('the shaker', () => {
         const rc = linearDamper(base, zeta, ct);
         const inv = invariantPoints(lineariseQuarter(rc));
         const [p] = new SteppedSine(rc, { freqsHz: [inv.bodyHz], velocityMs: 0.01 }).run();
-        const ratio = p.bodyAcc / (2 * Math.PI * inv.bodyHz) ** 2 / inv.bodyGain;
+        const ratio = p!.bodyAcc / (2 * Math.PI * inv.bodyHz) ** 2 / inv.bodyGain;
         expect(Math.abs(ratio - 1), `c_t ${ct}, ζ ${zeta}`).toBeLessThan(tolerance);
         return ratio;
       });
@@ -383,8 +383,8 @@ describe('rough road', () => {
 
   it('pays for a heavier wheel in grip far more than in comfort', () => {
     const results = [30, 40, 50, 60].map((unsprungKg) => evaluateQuarter(resolveCorner({ ...corner, unsprungKg }, factory)).smooth);
-    for (let i = 1; i < results.length; i++) expect(results[i].dlc).toBeGreaterThan(results[i - 1].dlc);
-    const change = (f: (e: (typeof results)[number]) => number): number => f(results[3]) / f(results[0]) - 1;
+    for (let i = 1; i < results.length; i++) expect(results[i]!.dlc).toBeGreaterThan(results[i - 1]!.dlc);
+    const change = (f: (e: (typeof results)[number]) => number): number => f(results[3]!) / f(results[0]!) - 1;
     // The plain RMS is the body bounce, which the wheel hardly touches (the research's 'comfort almost the same').
     expect(Math.abs(change((e) => e.bodyAccRms))).toBeLessThan(0.03);
     // Wk also hears the wheel's buzz near 10 Hz, so the weighted comfort does change, but less than the load does

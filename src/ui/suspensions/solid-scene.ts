@@ -175,10 +175,10 @@ export function shaftState(rig: SolidRig, spec: AxleSpec<SolidAxleLinkage>): Sha
   solver.point(rig.state, hs.outerJoint, p);
   solver.point(rig.state, spec.wheelCentre, w);
   const inner: Vec3 = hs.diffOutput;
-  const shaft = [p[0] - inner[0], p[1] - inner[1], p[2] - inner[2]];
+  const shaft = [p[0]! - inner[0], p[1]! - inner[1], p[2]! - inner[2]];
   const len = Math.hypot(shaft[0]!, shaft[1]!, shaft[2]!);
   const len0 = Math.hypot(hs.outerJoint[0] - inner[0], hs.outerJoint[1] - inner[1], hs.outerJoint[2] - inner[2]);
-  const hub = [w[0] - p[0], w[1] - p[1], w[2] - p[2]];
+  const hub = [w[0]! - p[0]!, w[1]! - p[1]!, w[2]! - p[2]!];
   const hubLen = Math.hypot(hub[0]!, hub[1]!, hub[2]!);
   const dot = (shaft[0]! * hub[0]! + shaft[1]! * hub[1]! + shaft[2]! * hub[2]!) / (len * hubLen);
   return {
@@ -331,7 +331,7 @@ export class SolidScene {
       patch[axleKey('solidLinks', end)] = p.solidLinks;
     }
     if (this.upperDeg !== null) patch[axleKey('upperLinkAngleDeg', end)] = this.upperDeg;
-    return Object.keys(patch).length ? editChassis(base, patch as Partial<ChassisDesign>) : base;
+    return Object.keys(patch).length ? editChassis(base, patch) : base;
   }
 
   private apply(): void {

@@ -210,7 +210,7 @@ export class MooseRun {
     this.dt = options.dt ?? 0.001;
     this.onward = options.onwardS ?? 0;
     this.track = mooseTrack(carWidthM(chassis, options.tyreWidthM));
-    const r = chassis.corners[0]!.restWheelZM;
+    const r = chassis.corners[0].restWheelZM;
     this.path = new MoosePath(this.track, chassis.wheelbaseM + 2 * r + 2 * OVERHANG_M, options.swerveShare);
     const driver = options.driver ?? MOOSE_DRIVER;
     this.car = freeCarOf(chassis, options.car);

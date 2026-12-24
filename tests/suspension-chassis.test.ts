@@ -81,7 +81,7 @@ describe('chassis at rest', () => {
     const sim = new PrescribedSim(c);
     const o = sim.observe();
     near(sum(o.fz), c.massKg * G, 1e-9);
-    near((o.fz[0] + o.fz[1]) / sum(o.fz), car.frontShare, 0.005);
+    near((o.fz[0]! + o.fz[1]!) / sum(o.fz), car.frontShare, 0.005);
     for (const a of [o.zAcc, o.rollAcc, o.pitchAcc, ...o.wheelAcc]) expect(Math.abs(a)).toBeLessThan(1e-9);
     for (const q of o.travel) expect(Math.abs(q)).toBeLessThan(1e-12);
     for (let i = 0; i < 2000; i++) sim.step();
@@ -163,7 +163,7 @@ describe('chassis at rest', () => {
       quarter.step();
       sim.step();
       peak = Math.max(peak, Math.abs(quarter.out.tyreN - (massKg / 4) * G));
-      worst = Math.max(worst, Math.abs(sim.out.fz[0] - quarter.out.tyreN), Math.abs(sim.out.zAcc - quarter.out.bodyAcc) * (massKg / 4 - mu));
+      worst = Math.max(worst, Math.abs(sim.out.fz[0]! - quarter.out.tyreN), Math.abs(sim.out.zAcc - quarter.out.bodyAcc) * (massKg / 4 - mu));
       expect(Math.abs(sim.out.roll)).toBeLessThan(1e-12);
     }
     expect(peak).toBeGreaterThan(1000);
@@ -187,11 +187,11 @@ describe('reading an axle at a pair of travels', () => {
     const t = ax.corner!.table;
     const L = newWheelSample();
     const R = newWheelSample();
-    for (const [i, j] of [[3, 30], [17, 4], [t.n - 2, 0]]) {
+    for (const [i, j] of [[3, 30], [17, 4], [t.n - 2, 0]] as const) {
       ax.sample(t.travel0 + i * t.step, t.travel0 + j * t.step, L, R);
       for (const f of MEASURED) {
-        expect(Math.abs(L[f] - t.fields[f][i])).toBeLessThan(1e-12);
-        expect(Math.abs(R[f] - (LATERAL.has(f) ? -1 : 1) * t.fields[f][j])).toBeLessThan(1e-12);
+        expect(Math.abs(L[f] - t.fields[f][i]!)).toBeLessThan(1e-12);
+        expect(Math.abs(R[f] - (LATERAL.has(f) ? -1 : 1) * t.fields[f][j]!)).toBeLessThan(1e-12);
       }
       for (const f of CROSS) expect(L[f]).toBe(0);
     }
@@ -210,7 +210,7 @@ describe('reading an axle at a pair of travels', () => {
       [beam, (qL: number, qR: number, side: 'left' | 'right') => (tb.measureAt(qL, qR, side, bs), bs)],
       [solid, (qL: number, qR: number, side: 'left' | 'right') => (sa.measureAt(qL, qR, side, ss), ss)],
     ] as const) {
-      for (const [i, j] of [[4, 30], [25, 9]]) {
+      for (const [i, j] of [[4, 30], [25, 9]] as const) {
         const qL = ax.travel0 + i * ax.step;
         const qR = ax.travel0 + j * ax.step;
         ax.sample(qL, qR, L, R);
@@ -268,10 +268,10 @@ describe('steady cornering', () => {
     const K = [m.stiffness[0].total, m.stiffness[1].total];
     for (const k of [0, 1] as const) {
       const t = c.tracks[k];
-      const mu = 2 * c.corners[2 * k].unsprungKg;
+      const mu = 2 * c.corners[2 * k]!.unsprungKg;
       const ms = c.massKg * c.lateralShare[k] - mu;
-      const hu = c.corners[2 * k].restWheelZM;
-      const milliken = (K[k] * m.textbookGradient * ay) / t + (ms * m.rollCentre[k] * ay) / t + (mu * hu * ay) / t;
+      const hu = c.corners[2 * k]!.restWheelZM;
+      const milliken = (K[k]! * m.textbookGradient * ay) / t + (ms * m.rollCentre[k] * ay) / t + (mu * hu * ay) / t;
       near(s.transfer[k], milliken, 0.03);
     }
   });
@@ -289,12 +289,12 @@ describe('steady cornering', () => {
     let moment = 0;
     let unsprungWeight = 0;
     for (const k of [0, 1] as const) {
-      c.axles[k].sample(s.travel[2 * k], s.travel[2 * k + 1], L, R);
-      moment += s.fz[2 * k] * L.contactY + s.fz[2 * k + 1] * R.contactY;
-      unsprungWeight += G * c.corners[2 * k].unsprungKg * (L.contactY + R.contactY);
+      c.axles[k].sample(s.travel[2 * k]!, s.travel[2 * k + 1]!, L, R);
+      moment += s.fz[2 * k]! * L.contactY + s.fz[2 * k + 1]! * R.contactY;
+      unsprungWeight += G * c.corners[2 * k]!.unsprungKg * (L.contactY + R.contactY);
     }
     const h = c.sprung.cgHeightM + s.z;
-    const sideMoment = ay * (c.sprung.massKg * h + c.corners.reduce((a, k, i) => a + k.unsprungKg * sim.out.wheelZ[i], 0));
+    const sideMoment = ay * (c.sprung.massKg * h + c.corners.reduce((a, k, i) => a + k.unsprungKg * sim.out.wheelZ[i]!, 0));
     const pendulum = G * c.sprung.massKg * h * s.roll - unsprungWeight;
     near(-moment, sideMoment + pendulum, 0.01);
     // The centre of mass's shift is a few per cent of m·h·a_y on these cars, not nothing.
@@ -314,18 +314,18 @@ describe('steady cornering', () => {
       const L = newWheelSample();
       const R = newWheelSample();
       for (const k of [0, 1] as const) {
-        c.axles[k].sample(s.travel[2 * k], s.travel[2 * k + 1], L, R);
-        moment += s.fz[2 * k] * L.contactY + s.fz[2 * k + 1] * R.contactY;
+        c.axles[k].sample(s.travel[2 * k]!, s.travel[2 * k + 1]!, L, R);
+        moment += s.fz[2 * k]! * L.contactY + s.fz[2 * k + 1]! * R.contactY;
       }
       // Less the sprung weight's moment from the body's roll over the road (its CG over the road moves by h·φ).
       totals.push(-moment - G * c.sprung.massKg * (c.sprung.cgHeightM + s.z) * s.roll);
       shares.push(s.frontTransferShare);
     }
-    for (const t of totals) near(t, totals[0], 0.01);
+    for (const t of totals) near(t, totals[0]!, 0.01);
     // No bars: the front's share falls; a thick front bar raises it; a rear bar alone lowers it.
-    expect(shares[1]).toBeLessThan(shares[0] - 0.05);
-    expect(shares[2]).toBeGreaterThan(shares[0] + 0.05);
-    expect(shares[3]).toBeLessThan(shares[1] - 0.05);
+    expect(shares[1]).toBeLessThan(shares[0]! - 0.05);
+    expect(shares[2]).toBeGreaterThan(shares[0]! + 0.05);
+    expect(shares[3]).toBeLessThan(shares[1]! - 0.05);
   });
 
   it('without bars the body rolls more, the front takes less of the transfer, and the understeer gradient changes', () => {
@@ -360,8 +360,8 @@ describe('steady cornering', () => {
       const v = settle(chassis({ ...HOT_HATCH, barsMm: [front, 26] }), 0.7 * G);
       expect(v.fz[2]).toBeGreaterThan(innerRear);
       expect(v.fz[0]).toBeLessThan(innerFront);
-      innerRear = v.fz[2];
-      innerFront = v.fz[0];
+      innerRear = v.fz[2]!;
+      innerFront = v.fz[0]!;
     }
   });
 
@@ -399,10 +399,10 @@ describe('steady cornering', () => {
     const l = settle(c, 0.6 * G);
     const r = settle(c, -0.6 * G);
     expect(r.roll).toBeCloseTo(-l.roll, 9);
-    for (const [a, b] of [[0, 1], [1, 0], [2, 3], [3, 2]]) {
-      expect(r.fz[a]).toBeCloseTo(l.fz[b], 4);
-      expect(r.travel[a]).toBeCloseTo(l.travel[b], 9);
-      expect(r.camberRoad[a]).toBeCloseTo(l.camberRoad[b], 9);
+    for (const [a, b] of [[0, 1], [1, 0], [2, 3], [3, 2]] as const) {
+      expect(r.fz[a]).toBeCloseTo(l.fz[b]!, 4);
+      expect(r.travel[a]).toBeCloseTo(l.travel[b]!, 9);
+      expect(r.camberRoad[a]).toBeCloseTo(l.camberRoad[b]!, 9);
     }
   });
 });
@@ -413,8 +413,8 @@ describe('the step of a side force', () => {
   const parts = (c: Chassis, sim: ChassisSim): { links: number; elastic: number } => {
     const o = sim.out;
     return {
-      links: (o.linksN[1] - o.linksN[0]) / 2,
-      elastic: (o.elasticN[1] - c.restSupportN[1] - (o.elasticN[0] - c.restSupportN[0])) / 2,
+      links: (o.linksN[1]! - o.linksN[0]!) / 2,
+      elastic: (o.elasticN[1]! - c.restSupportN[1] - (o.elasticN[0]! - c.restSupportN[0])) / 2,
     };
   };
 
@@ -453,13 +453,13 @@ describe('the step of a side force', () => {
       const a = run(1 / 1000).observe();
       const b = run(1 / 3000).observe();
       near(a.roll, b.roll, 0.01);
-      for (let i = 0; i < 4; i++) near(a.fz[i], b.fz[i], 0.01);
+      for (let i = 0; i < 4; i++) near(a.fz[i]!, b.fz[i]!, 0.01);
       const sim = new PrescribedSim(c);
       sim.ay = ay;
       for (let i = 0; i < 4000; i++) sim.step();
       const s = settle(c, ay);
       near(sim.observe().roll, s.roll, 0.005);
-      for (let i = 0; i < 4; i++) near(sim.out.fz[i], s.fz[i], 0.005);
+      for (let i = 0; i < 4; i++) near(sim.out.fz[i]!, s.fz[i]!, 0.005);
     },
   );
 });
@@ -558,10 +558,10 @@ describe('camber in roll', () => {
       // The axle's own tilt over the road (left side up), from its wheel centres' heights: the wheels lean with it, the
       // left one in and the right one out, whatever the body does.
       const o = sim.out;
-      const tilt = (o.wheelZ[2] - o.wheelZ[3]) / (c.corners[2].y - c.corners[3].y);
+      const tilt = (o.wheelZ[2]! - o.wheelZ[3]!) / (c.corners[2].y - c.corners[3].y);
       expect(Math.abs(tilt)).toBeLessThan(0.3 * Math.abs(s.roll));
-      expect(Math.abs(s.camberRoad[2] - (design - tilt))).toBeLessThan(0.01 * DEG);
-      expect(Math.abs(s.camberRoad[3] - (design + tilt))).toBeLessThan(0.01 * DEG);
+      expect(Math.abs(s.camberRoad[2]! - (design - tilt))).toBeLessThan(0.01 * DEG);
+      expect(Math.abs(s.camberRoad[3]! - (design + tilt))).toBeLessThan(0.01 * DEG);
     }
     // An independent rear in the same turn: its outer wheel leans with the body.
     const dw = settle(chassis(SEDAN), 0.8 * G);
@@ -583,7 +583,7 @@ describe('anti-roll bar', () => {
         c.axles[k].sample(0, 0, L, R);
         // Link rise per unit of differential travel (q_L − q_R): own minus cross.
         const mr = L.mrBar - L.mrBarCross;
-        const tW = c.corners[2 * k].y - c.corners[2 * k + 1].y;
+        const tW = c.corners[2 * k]!.y - c.corners[2 * k + 1]!.y;
         near(axleRollStiffness(c, k).bar, bar.rate * (mr / bar.armM) ** 2 * tW ** 2, 0.02);
       }
     }
@@ -648,13 +648,13 @@ const transferLessShift = (c: Chassis, s: SteadyState): number =>
  * lowers it: the hot hatch's 9 mm are 1.6 % of the transfer), and the drag D (N along x, on the body at h_a).
  */
 function textbookTransfer(c: Chassis, s: SteadyState, dragN = 0): number {
-  const h = (c.sprung.massKg * (c.sprung.cgHeightM + s.z) + c.corners.reduce((a, k, i) => a + k.unsprungKg * s.wheelZ[i], 0)) / c.massKg;
+  const h = (c.sprung.massKg * (c.sprung.cgHeightM + s.z) + c.corners.reduce((a, k, i) => a + k.unsprungKg * s.wheelZ[i]!, 0)) / c.massKg;
   return (-c.massKg * s.ax * h + c.spec.longitudinal.aeroHeightM * dragN) / c.wheelbaseM;
 }
 
 /** The body's pitch over its wheel centres (nose down positive), from the travels, rad. */
 const suspensionPitch = (c: Chassis, s: SteadyState): number =>
-  ((s.travel[0] + s.travel[1]) / 2 - (s.travel[2] + s.travel[3]) / 2) / (c.corners[0].x - c.corners[2].x);
+  ((s.travel[0]! + s.travel[1]!) / 2 - (s.travel[2]! + s.travel[3]!) / 2) / (c.corners[0].x - c.corners[2].x);
 
 describe('braking and accelerating: the forces', () => {
   it.each(LAYOUTS.map((c) => [c.id, c] as const))('%s: the tyres make m·a_x less the drag, by the brake balance or the driven axle', (_id, car) => {
@@ -671,11 +671,11 @@ describe('braking and accelerating: the forces', () => {
       if (v) near(-sum(o.rollingN) - o.dragN, roadLoadN(lon.roadLoad, v, 0), 1e-12);
       else expect(sum(o.rollingN) + o.dragN).toBe(0);
       near(-o.dragN, aeroDragN(lon.roadLoad, v), 1e-12);
-      const front = o.brakeN[0] + o.brakeN[1] + o.driveN[0] + o.driveN[1];
+      const front = o.brakeN[0]! + o.brakeN[1]! + o.driveN[0]! + o.driveN[1]!;
       const total = sum(o.brakeN) + sum(o.driveN);
       if (total < 0) {
         near(front / total, lon.brakeFront, 1e-12);
-        for (const i of [0, 2]) near(o.brakeN[i], o.brakeN[i + 1], 1e-12);
+        for (const i of [0, 2]) near(o.brakeN[i]!, o.brakeN[i + 1]!, 1e-12);
       } else {
         near(front / total, car.drive === 'fwd' ? 1 : 0, 1e-12);
         expect(sum(o.brakeN)).toBe(0);
@@ -705,18 +705,18 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
       return { c, s: settleAt(c, { ax }) };
     });
     for (const { c, s } of results) near(transferLessShift(c, s), textbookTransfer(c, s), 0.01);
-    expect(results[1].s.pitch).toBeLessThan(results[0].s.pitch - 0.2 * DEG);
-    expect(results[2].s.pitch).toBeLessThan(results[1].s.pitch - 0.2 * DEG);
+    expect(results[1]!.s.pitch).toBeLessThan(results[0]!.s.pitch - 0.2 * DEG);
+    expect(results[2]!.s.pitch).toBeLessThan(results[1]!.s.pitch - 0.2 * DEG);
     // 100 % in front: the front springs carry nothing of m·a_x·h/L at design (the table's slopes and the virtual work
     // agree), only what the centre of mass's move adds as the rear, without anti-lift, rises 46 mm and lifts and tips
     // the body: the body still pitches.
-    const [none, full] = [results[0].s, results[2].s];
-    const frontElastic = (s: SteadyState): number => s.elasticN[0] + s.elasticN[1];
+    const [none, full] = [results[0]!.s, results[2]!.s];
+    const frontElastic = (s: SteadyState): number => s.elasticN[0]! + s.elasticN[1]!;
     const atDesign = (-1500 * ax * 0.55) / 2.7;
     near(frontElastic(none), none.longitudinalTransfer, 0.01);
     expect(Math.abs(frontElastic(full) - (full.longitudinalTransfer - atDesign))).toBeLessThan(0.005 * atDesign);
     expect(Math.abs(frontElastic(full))).toBeLessThan(0.06 * atDesign);
-    expect(Math.abs(full.travel[0])).toBeLessThan(0.07 * none.travel[0]);
+    expect(Math.abs(full.travel[0]!)).toBeLessThan(0.07 * none.travel[0]!);
     expect(full.travel[2]).toBeLessThan(-0.04);
     expect(full.pitch).toBeGreaterThan(1 * DEG);
   });
@@ -750,14 +750,14 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     const L = newWheelSample();
     const R = newWheelSample();
     const rate = (k: 0 | 1): number => {
-      const corner = c.corners[2 * k];
+      const corner = c.corners[2 * k]!;
       const support = (q: number): number => {
         c.axles[k].sample(q, q, L, R);
         return coilForce(corner.spring.rate, corner.spring.freeM, L.springLen, corner.spring.rate2, corner.spring.fromM) * L.mrSpring;
       };
       return (support(1e-4) - support(-1e-4)) / 2e-4;
     };
-    const compliance = (k: 0 | 1): number => 1 / (2 * rate(k)) + 1 / (2 * c.corners[2 * k].tyre.kt);
+    const compliance = (k: 0 | 1): number => 1 / (2 * rate(k)) + 1 / (2 * c.corners[2 * k]!.tyre.kt);
     for (const ax of [-0.3 * G, 0.3 * G]) {
       const s = settleAt(c, { ax });
       const span = c.corners[0].x - c.corners[2].x;
@@ -780,7 +780,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     near(transferLessShift(outboard, sa), textbookTransfer(outboard, sa), 0.01);
     near(transferLessShift(inboard, sb), textbookTransfer(inboard, sb), 0.01);
     // The rear rises more without the anti-lift.
-    expect(sb.travel[2]).toBeLessThan(sa.travel[2] - 0.01);
+    expect(sb.travel[2]).toBeLessThan(sa.travel[2]! - 0.01);
     expect(sb.pitch).toBeGreaterThan(sa.pitch + 0.3 * DEG);
   });
 
@@ -803,7 +803,7 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     const ax = -0.8 * G;
     const [sa, sb] = [settleAt(outboard, { ax }), settleAt(inboard, { ax })];
     near(sb.pitch, sa.pitch, 1e-9);
-    for (let i = 0; i < 4; i++) near(sb.fz[i], sa.fz[i], 1e-9);
+    for (let i = 0; i < 4; i++) near(sb.fz[i]!, sa.fz[i]!, 1e-9);
   });
 
   it('drag acts on the body at its own height: it pitches the body, but the links carry only what the tyres push', () => {
@@ -819,11 +819,11 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     const drag = sim.observe().dragN;
     near(-drag, 1428, 0.01);
     const fast = settleAt(c, { ax: -0.5 * G + drag / c.massKg, v }, sim);
-    for (let i = 0; i < 4; i++) near(fast.fx[i], still.fx[i], 1e-9);
+    for (let i = 0; i < 4; i++) near(fast.fx[i]!, still.fx[i]!, 1e-9);
     // The links carry the same (but for the 2–3 % their slopes change over the 2.5 mm of travel the drag's pitch puts
     // in); the springs take the drag's moment about the CG, so the body pitches nose up over its wheels, and the transfer
     // follows the drag's own height.
-    for (let i = 0; i < 4; i++) near(fast.antiN[i], still.antiN[i], 0.04);
+    for (let i = 0; i < 4; i++) near(fast.antiN[i]!, still.antiN[i]!, 0.04);
     expect(Math.abs(suspensionPitch(c, still))).toBeLessThan(0.02 * DEG);
     expect(suspensionPitch(c, fast)).toBeLessThan(-0.05 * DEG);
     near(transferLessShift(c, fast), textbookTransfer(c, fast, drag), 0.01);
@@ -842,13 +842,13 @@ describe('braking and accelerating: the load transfer and the pitch', () => {
     const a = run(1 / 1000).observe();
     const b = run(1 / 3000).observe();
     near(a.pitch, b.pitch, 0.01);
-    for (let i = 0; i < 4; i++) near(a.fz[i], b.fz[i], 0.01);
+    for (let i = 0; i < 4; i++) near(a.fz[i]!, b.fz[i]!, 0.01);
     const sim = new PrescribedSim(c);
     sim.ax = ax;
     for (let i = 0; i < 4000; i++) sim.step();
     const s = settleAt(c, { ax });
     near(sim.observe().pitch, s.pitch, 0.005);
-    for (let i = 0; i < 4; i++) near(sim.out.fz[i], s.fz[i], 0.005);
+    for (let i = 0; i < 4; i++) near(sim.out.fz[i]!, s.fz[i]!, 0.005);
   });
 });
 
@@ -865,16 +865,16 @@ describe('braking and accelerating: the wheel’s limit', () => {
     expect(s.impossible).toBe(false);
     near(total(o), c.massKg * ax, 1e-12);
     expect(Array.from(o.atLimit)).toEqual([1, 0, 0, 0]);
-    near(-o.fx[0], o.limitXN[0], 1e-9);
+    near(-o.fx[0]!, o.limitXN[0]!, 1e-9);
     // The front axle still brakes its share: the right wheel took the rest.
-    near(o.fx[0] + o.fx[1], c.spec.longitudinal.brakeFront * c.massKg * ax, 1e-9);
-    expect(o.fx[1]).toBeLessThan(1.05 * o.fx[0]);
+    near(o.fx[0]! + o.fx[1]!, c.spec.longitudinal.brakeFront * c.massKg * ax, 1e-9);
+    expect(o.fx[1]).toBeLessThan(1.05 * o.fx[0]!);
     // Harder, the right wheel reaches its limit too and the rear takes what is left.
     const t = settleAt(c, { ax: -0.85 * G }, sim);
     expect(t.impossible).toBe(false);
     near(total(sim.out), c.massKg * -0.85 * G, 1e-12);
     expect(sim.out.atLimit[0] && sim.out.atLimit[1]).toBe(1);
-    expect((sim.out.fx[2] + sim.out.fx[3]) / total(sim.out)).toBeGreaterThan(1 - c.spec.longitudinal.brakeFront + 0.01);
+    expect((sim.out.fx[2]! + sim.out.fx[3]!) / total(sim.out)).toBeGreaterThan(1 - c.spec.longitudinal.brakeFront + 0.01);
   });
 
   it('a front axle on ice passes the excess to the rear axle, as far as the rear can take it', () => {
@@ -888,7 +888,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
     expect(o.atLimit[0] && o.atLimit[1]).toBe(1);
     expect(o.atLimit[2] || o.atLimit[3]).toBe(0);
     // The rear brakes more than its share of 0.3.
-    expect((o.fx[2] + o.fx[3]) / total(o)).toBeGreaterThan(0.5);
+    expect((o.fx[2]! + o.fx[3]!) / total(o)).toBeGreaterThan(0.5);
   });
 
   it('past every wheel’s limit the sample is impossible: forces at the limits, the shortfall written down (1 N)', () => {
@@ -899,7 +899,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
     expect(s.impossible).toBe(true);
     for (let i = 0; i < 4; i++) {
       expect(o.atLimit[i]).toBe(1);
-      near(-o.fx[i], o.limitXN[i], 1e-9);
+      near(-o.fx[i]!, o.limitXN[i]!, 1e-9);
     }
     expect(Math.abs(c.massKg * 1.4 * G - -total(o) - o.shortfallXN)).toBeLessThan(1);
     expect(o.shortfallXN).toBeGreaterThan(1000);
@@ -919,7 +919,7 @@ describe('braking and accelerating: the wheel’s limit', () => {
     expect(o.impossible).toBe(true);
     expect(o.fx[2]).toBe(0);
     expect(o.fx[3]).toBe(0);
-    near(o.fx[0] + o.fx[1] + o.shortfallXN, c.massKg * 0.3 * G, 1e-9);
+    near(o.fx[0]! + o.fx[1]! + o.shortfallXN, c.massKg * 0.3 * G, 1e-9);
     // Braking the same car on the same ice, the rear helps.
     sim.ax = -0.3 * G;
     const b = sim.observe();
@@ -955,14 +955,14 @@ describe('braking and accelerating: the direction of travel', () => {
     expect(sum(o.rollingN)).toBeGreaterThan(0);
     near(sum(o.rollingN) + o.dragN, roadLoadN(lon.roadLoad, -5, 0), 1e-12);
     expect(Math.abs(sum(o.brakeN))).toBe(0);
-    expect(Math.abs(o.driveN[0]) + Math.abs(o.driveN[1])).toBe(0);
+    expect(Math.abs(o.driveN[0]!) + Math.abs(o.driveN[1]!)).toBe(0);
     expect(o.driveN[2]).toBeLessThan(0);
     near(sum(o.fx), c.massKg * -0.2 * G - o.dragN, 1e-12);
     // Slowing down backwards at 0.5 g: all four brakes by the balance, now pushing forwards.
     f.share(staticLoads(c), 0.5 * G, 0, -5, dry(), true, o);
     expect(Math.abs(sum(o.driveN))).toBe(0);
     for (const b of o.brakeN) expect(b).toBeGreaterThan(0);
-    near((o.brakeN[0] + o.brakeN[1]) / sum(o.brakeN), lon.brakeFront, 1e-12);
+    near((o.brakeN[0]! + o.brakeN[1]!) / sum(o.brakeN), lon.brakeFront, 1e-12);
     near(sum(o.fx), c.massKg * 0.5 * G - o.dragN, 1e-12);
     expect(o.propNm).toBe(0);
   });
@@ -992,12 +992,12 @@ describe('braking and accelerating: the direction of travel', () => {
     const f = new WheelForces(c);
     const o = newTyreShare();
     const fz = staticLoads(c);
-    fz[0] += fz[1];
+    fz[0]! += fz[1]!;
     fz[1] = 0;
     f.share(fz, -0.6 * G, 0, 0, dry(), false, o);
     expect(o.impossible).toBe(false);
     expect(o.fx[1]).toBe(0);
-    near(o.fx[0], c.spec.longitudinal.brakeFront * c.massKg * -0.6 * G, 1e-12);
+    near(o.fx[0]!, c.spec.longitudinal.brakeFront * c.massKg * -0.6 * G, 1e-12);
     near(sum(o.fx), c.massKg * -0.6 * G, 1e-12);
     expect(Array.from(o.atLimit)).toEqual([0, 0, 0, 0]);
   });
@@ -1046,21 +1046,21 @@ describe('the propshaft’s reaction', () => {
     const sim = new PrescribedSim(c);
     const s = settleAt(c, { ax: 0.05 * G }, sim);
     const T = sim.out.propNm;
-    near(T, ((sim.out.driveN[2] + sim.out.driveN[3]) * c.corners[2].tyre.freeRadiusM) / c.spec.longitudinal.finalDrive, 1e-12);
+    near(T, ((sim.out.driveN[2]! + sim.out.driveN[3]!) * c.corners[2].tyre.freeRadiusM) / c.spec.longitudinal.finalDrive, 1e-12);
     expect(T).toBeGreaterThan(0);
     const K = [axleRollStiffness(c, 0).total, axleRollStiffness(c, 1).total];
     const P = c.sprung.massKg * G * rollModel(c).hPrimeM;
-    near(s.roll, T / (K[0] + K[1] - P), 0.03);
-    near((s.fz[2] - s.fz[3]) / 2, ((K[0] - P) / (K[0] + K[1] - P)) * (T / c.tracks[1]), 0.03);
-    expect(s.fz[1]).toBeGreaterThan(s.fz[0]);
+    near(s.roll, T / (K[0]! + K[1]! - P), 0.03);
+    near((s.fz[2]! - s.fz[3]!) / 2, ((K[0]! - P) / (K[0]! + K[1]! - P)) * (T / c.tracks[1]), 0.03);
+    expect(s.fz[1]).toBeGreaterThan(s.fz[0]!);
     // On real tyres, harder: the axle itself tips its left side down.
     const soft = liveAxleCar(false);
     const sim2 = new PrescribedSim(soft);
     const t = settleAt(soft, { ax: 0.4 * G }, sim2);
     expect(t.roll).toBeGreaterThan(0.5 * DEG);
-    expect(t.fz[3]).toBeLessThan(t.fz[2] - 300);
-    expect(t.fz[1]).toBeGreaterThan(t.fz[0] + 300);
-    expect(sim2.out.wheelZ[2]).toBeLessThan(sim2.out.wheelZ[3]);
+    expect(t.fz[3]).toBeLessThan(t.fz[2]! - 300);
+    expect(t.fz[1]).toBeGreaterThan(t.fz[0]! + 300);
+    expect(sim2.out.wheelZ[2]).toBeLessThan(sim2.out.wheelZ[3]!);
   });
 
   it.each(['double-wishbone', 'multilink', 'semi-trailing'] as const)('independent rear (%s), differential on the body: nothing from the shaft, full throttle', (rear) => {
@@ -1068,7 +1068,7 @@ describe('the propshaft’s reaction', () => {
     const sim = new PrescribedSim(c);
     const s = settleAt(c, { ax: 0.5 * G }, sim);
     expect(sim.out.propNm).toBe(0);
-    expect(Math.abs(s.fz[3] - s.fz[2])).toBeLessThan(1);
+    expect(Math.abs(s.fz[3]! - s.fz[2]!)).toBeLessThan(1);
     expect(Math.abs(s.roll)).toBeLessThan(1e-9);
   });
 });
@@ -1146,11 +1146,11 @@ describe('the steering under braking, drive and in a bend (P13-core)', () => {
     const fy = 2000;
     const mz = -40;
     const u = [-Math.tan(caster), -Math.tan(kpi), 1];
-    const len = Math.hypot(u[0], u[1], u[2]);
+    const len = Math.hypot(u[0]!, u[1]!, u[2]!);
     const r = [-n, 0.01, 0];
     // (r × F + M_z·ẑ)·u, aligning positive: a left force behind the axis turns the wheel to the right (−z).
-    const torque = [r[1] * 0 - r[2] * fy, r[2] * 0 - r[0] * 0, r[0] * fy - r[1] * 0 + mz];
-    const about = (torque[0] * u[0] + torque[1] * u[1] + torque[2] * u[2]) / len;
+    const torque = [r[1]! * 0 - r[2]! * fy, r[2]! * 0 - r[0]! * 0, r[0]! * fy - r[1]! * 0 + mz];
+    const about = (torque[0]! * u[0]! + torque[1]! * u[1]! + torque[2]! * u[2]!) / len;
     expect(sideForceMoment(fy, mz, n, caster, kpi)).toBeCloseTo(-about, 9);
   });
 

@@ -52,7 +52,7 @@ export interface QuarterLinear {
 export function lineariseQuarter(rc: ResolvedCorner): QuarterLinear {
   const sim = new QuarterSim(rc, FLAT_ROAD, 0);
   const s = sim.state;
-  const z0 = s[0];
+  const z0 = s[0]!;
   const d = new Float64Array(4);
   const eps = 1e-4;
   // The body down by ε is the wheel up by ε relative to it: travel +ε.
@@ -239,11 +239,11 @@ export function quarterModes(lin: QuarterLinear, c = lin.c): { body: QuarterMode
     return { hz: wn / TAU, zeta: -re / wn };
   });
   for (let i = 0; i + 1 < real.length; i += 2) {
-    const wn = Math.sqrt(real[i] * real[i + 1]);
-    modes.push({ hz: wn / TAU, zeta: -(real[i] + real[i + 1]) / (2 * wn) });
+    const wn = Math.sqrt(real[i]! * real[i + 1]!);
+    modes.push({ hz: wn / TAU, zeta: -(real[i]! + real[i + 1]!) / (2 * wn) });
   }
   modes.sort((a, b) => a.hz - b.hz);
-  return { body: modes[0], hop: modes[modes.length - 1] };
+  return { body: modes[0]!, hop: modes[modes.length - 1]! };
 }
 
 /** Roots of a polynomial given from the highest power, as [re, im] pairs (Durand–Kerner on the monic form).
@@ -251,8 +251,8 @@ export function quarterModes(lin: QuarterLinear, c = lin.c): { body: QuarterMode
 export function polyRoots(coeffs: readonly number[]): Array<[number, number]> {
   const n = coeffs.length - 1;
   // Scale s so the roots sit near the unit circle: the geometric mean of their magnitudes is |c_n/c_0|^(1/n).
-  const scale = Math.abs(coeffs[n] / coeffs[0]) ** (1 / n) || 1;
-  const a = coeffs.map((c, i) => c / coeffs[0] / scale ** i);
+  const scale = Math.abs(coeffs[n]! / coeffs[0]!) ** (1 / n) || 1;
+  const a = coeffs.map((c, i) => c / coeffs[0]! / scale ** i);
   const zr = new Float64Array(n);
   const zi = new Float64Array(n);
   for (let i = 0; i < n; i++) {
@@ -269,16 +269,16 @@ export function polyRoots(coeffs: readonly number[]): Array<[number, number]> {
       let pr = 1;
       let pi = 0;
       for (let j = 1; j <= n; j++) {
-        const r = pr * zr[i] - pi * zi[i] + a[j];
-        pi = pr * zi[i] + pi * zr[i];
+        const r = pr * zr[i]! - pi * zi[i]! + a[j]!;
+        pi = pr * zi[i]! + pi * zr[i]!;
         pr = r;
       }
       let qr = 1;
       let qi = 0;
       for (let j = 0; j < n; j++) {
         if (j === i) continue;
-        const dr = zr[i] - zr[j];
-        const di = zi[i] - zi[j];
+        const dr = zr[i]! - zr[j]!;
+        const di = zi[i]! - zi[j]!;
         const r = qr * dr - qi * di;
         qi = qr * di + qi * dr;
         qr = r;
@@ -286,13 +286,13 @@ export function polyRoots(coeffs: readonly number[]): Array<[number, number]> {
       const den = qr * qr + qi * qi;
       const sr = (pr * qr + pi * qi) / den;
       const si = (pi * qr - pr * qi) / den;
-      zr[i] -= sr;
-      zi[i] -= si;
+      zr[i]! -= sr;
+      zi[i]! -= si;
       moved = Math.max(moved, Math.hypot(sr, si));
     }
     if (moved < 1e-15) break;
   }
-  return Array.from({ length: n }, (_, i) => [zr[i] * scale, zi[i] * scale] as [number, number]);
+  return Array.from({ length: n }, (_, i) => [zr[i]! * scale, zi[i]! * scale] as [number, number]);
 }
 
 /** Points where the damper and the spring change nothing (Hedrick & Butsuen; docs/suspension-research). */
@@ -424,15 +424,15 @@ export function roughRoadEstimate(lin: QuarterLinear, road: RoughRoad, o: RoughR
     let travel = 0;
     let rate = 0;
     for (let i = 0; i <= intervals; i++) {
-      const s = share[i];
-      quarterGainsSquared(lin, freq[i], c, gains);
-      const a2 = gains[0] * s;
-      const t2 = gains[2] * s;
-      aw += a2 * wk2[i];
+      const s = share[i]!;
+      quarterGainsSquared(lin, freq[i]!, c, gains);
+      const a2 = gains[0]! * s;
+      const t2 = gains[2]! * s;
+      aw += a2 * wk2[i]!;
       acc += a2;
-      force += gains[1] * s;
+      force += gains[1]! * s;
       travel += t2;
-      rate += t2 * (TAU * freq[i]) ** 2;
+      rate += t2 * (TAU * freq[i]!) ** 2;
     }
     return { aw: Math.sqrt(aw), acc: Math.sqrt(acc), force: Math.sqrt(force), travel: Math.sqrt(travel), rate: Math.sqrt(rate) };
   };

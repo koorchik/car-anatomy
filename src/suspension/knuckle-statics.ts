@@ -55,9 +55,9 @@ export class KnuckleStatics {
     this.solver.fullJacobian(pose, travel, rack, this.J);
     this.pose = pose;
     const c0 = this.solver.c0;
-    this.wx = c0[0] + pose[0];
-    this.wy = c0[1] + pose[1];
-    this.wz = c0[2] + pose[2];
+    this.wx = c0[0] + pose[0]!;
+    this.wy = c0[1] + pose[1]!;
+    this.wz = c0[2] + pose[2]!;
     this.g.fill(0);
   }
 
@@ -67,12 +67,12 @@ export class KnuckleStatics {
     const ax = px - this.wx;
     const ay = py - this.wy;
     const az = pz - this.wz;
-    g[0] += fx;
-    g[1] += fy;
-    g[2] += fz;
-    g[3] += ay * fz - az * fy;
-    g[4] += az * fx - ax * fz;
-    g[5] += ax * fy - ay * fx;
+    g[0]! += fx;
+    g[1]! += fy;
+    g[2]! += fz;
+    g[3]! += ay * fz - az * fy;
+    g[4]! += az * fx - ax * fz;
+    g[5]! += ax * fy - ay * fx;
   }
 
   /**
@@ -83,29 +83,29 @@ export class KnuckleStatics {
     const p = this.p;
     const pose = this.pose!;
     this.solver.carrierPoint(pose, k, p);
-    this.force(p[0], p[1], p[2], fx, fy, fz);
+    this.force(p[0]!, p[1]!, p[2]!, fx, fy, fz);
     if (this.n < 7) return;
     // dp/dψ: the carrier point's velocity for a unit turn of the knuckle in the carrier.
     this.dq.fill(0);
     this.dq[6] = 1;
     this.solver.pointVelocity(pose, this.dq, k, false, this.v);
-    this.g[6] += fx * this.v[0] + fy * this.v[1] + fz * this.v[2];
+    this.g[6]! += fx * this.v[0]! + fy * this.v[1]! + fz * this.v[2]!;
   }
 
   /** Solves Jᵀ·λ = −g. Returns false when the linkage is singular here. */
   solve(): boolean {
     const { A, J, lambda, n } = this;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) A[i * n + j] = J[j * n + i];
-    for (let i = 0; i < n; i++) lambda[i] = -this.g[i];
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) A[i * n + j] = J[j * n + i]!;
+    for (let i = 0; i < n; i++) lambda[i] = -this.g[i]!;
     return solveLinear(A, lambda, n) !== 0;
   }
 
   /** The force row `i` puts on the knuckle (or the carrier), N, into out[o..o+2]. */
   rowForce(i: number, out: Float64Array | number[], o = 0): void {
-    const l = this.lambda[i];
+    const l = this.lambda[i]!;
     const n = this.n;
-    out[o] = l * this.J[n * i];
-    out[o + 1] = l * this.J[n * i + 1];
-    out[o + 2] = l * this.J[n * i + 2];
+    out[o] = l * this.J[n * i]!;
+    out[o + 1] = l * this.J[n * i + 1]!;
+    out[o + 2] = l * this.J[n * i + 2]!;
   }
 }
