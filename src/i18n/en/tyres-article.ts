@@ -3,8 +3,8 @@ export const TYRES_ARTICLE_EN: Record<string, string> = {
   'Те саме авто на п’яти різних шинах заходить у поворот радіусом {r} м з однаковою швидкістю. Кому вистачає зчеплення, той іде своєю доріжкою. Кому не вистачає, того виносить: авто їде найкрутішою дугою, яку дозволяють шини.':
     'The same car on five different sets of tires enters a bend of {r} m radius at the same speed. Whoever has the grip keeps to its lane. Whoever lacks it runs wide: the car follows the tightest arc its tires allow.',
   'Чому холод міняє переможця': 'Why the cold changes the winner',
-  'Гума літніх шин на холоді твердне, і мокру дорогу вона тоді тримає гірше. Суміш зимових лишається м’якою, а ламелі зганяють воду, тому на холодному мокрому вони попереду. На теплому мокрому все навпаки.':
-    'The rubber of summer tires hardens in the cold and then holds a wet road worse. The compound of winter tires stays soft and their sipes wipe the water away, so on a cold wet road they lead. On a warm wet road it is the other way round.',
+  'Гума літніх шин на холоді твердне, і мокру дорогу вона тоді тримає гірше. Суміш зимових лишається м’якою, а ламелі зганяють воду, тому на холодному мокрому вони попереду. На теплому мокрому все навпаки. Де саме вони міняються місцями, залежить від марки: у прочитаному тесті десь між {low} і {high} °C, а {cross} °C на цій сторінці — оцінка моделі.':
+    'The rubber of summer tires hardens in the cold and then holds a wet road worse. The compound of winter tires stays soft and their sipes wipe the water away, so on a cold wet road they lead. On a warm wet road it is the other way round. Where exactly they change places depends on the brand: in the test that was read, somewhere between {low} and {high} °C, and the {cross} °C of this page is an estimate of the model.',
   'На сухому зимові не виграють ніколи, навіть у мороз: м’які високі блоки з ламелями гнуться, і на дорозі працює менше гуми. Тож зимові потрібні не через саму температуру, а через холодну воду, сніг і лід.':
     'In the dry winter tires never win, not even in frost: their soft, tall, siped blocks bend, and less rubber works on the road. So winter tires are needed not for the temperature itself but for cold water, snow and ice.',
   'Як це пораховано': 'How it is computed',
@@ -31,8 +31,8 @@ export const TYRES_ARTICLE_EN: Record<string, string> = {
     'A wider tire puts no more rubber on the road. The weight of the car and the pressure in the tire set the area of the patch, so the width only changes its shape: wider and shorter.',
   'Виграш на сухому є, але малий: у коротшій плямі гума менше ковзає й гріється, тож тримає трохи більше. У цьому повороті зайві 20 мм ширини дають близько 1 км/год. Помітніше міняється відгук: коротка широка пляма гостріше відповідає на кермо.':
     'There is a gain in the dry, but a small one: in a shorter patch the rubber slides and heats less, so it holds a little more. In this bend an extra 20 mm of width gives about 1 km/h. The response changes more: a short wide patch answers the steering more sharply.',
-  'У воді ширина шкодить, і це виміряно: той самий VW Golf на шинах 195 мм сплив на {narrow} км/год, а на 225 мм уже на {wide}.':
-    'In water width does harm, and that is measured: the same VW Golf floated at {narrow} km/h on 195 mm tires and already at {wide} on 225 mm ones.',
+  'У воді ширина шкодить. У тесті той самий VW Golf на 195/65 R15 сплив на {narrow} км/год, а на 225/40 R18 уже на {wide}. Скільки з цього дала ширина, а скільки нижчий профіль, тест не розділяє, і модель, що знає лише ширину, дає меншу різницю.':
+    'In water width does harm. In a test the same VW Golf floated at {narrow} km/h on 195/65 R15 and already at {wide} on 225/40 R18. How much of that came from the width and how much from the lower profile the test does not tell, and the model, which knows the width alone, gives a smaller difference.',
   'Вода, тиск і протектор': 'Water, pressure and tread',
   'Канавки відводять стільки води, скільки в них вміщується. Решта підіймає шину клином, і суха частина плями меншає з квадратом швидкості. Коли її не лишається, шина спливла: авто їде прямо, як не крути кермо.':
     'The grooves take away as much water as they can hold. The rest lifts the tire as a wedge, and the dry part of the patch shrinks with the square of the speed. When none is left the tire has floated: the car goes straight on however you turn the wheel.',
@@ -44,8 +44,8 @@ export const TYRES_ARTICLE_EN: Record<string, string> = {
   'Ланцюг над поворотом': 'The chain over the bend',
   'Смуга над картинкою показує, що робить одна зміна: пляма, тертя, авто. Відсотки ніхто не писав: модель рахує авто до зміни й після неї. Коли передні й задні шини міняються по-різному, стоїть більша з двох змін. Посунь повзунок у панелі, і ланцюг розкаже про нього.':
     'The strip over the picture shows what one change does: the patch, the friction, the car. Nobody wrote the percentages: the model runs the car before the change and after it. Where the front and the rear tires change by different amounts, the larger change is given. Move a slider in the panel and the chain will tell about it.',
-  'Впливу тиску й зносу на сухе тертя. Тиск на стенді його майже не міняв, а стерта на 60 % літня шина там тримала на сухому приблизно на 10 % більше за нову: цього модель поки не рахує.':
-    'What pressure and wear do to dry friction. On a test rig pressure hardly changed it, while a summer tire with 60% of its tread worn off held about 10% more there in the dry than a new one: the model does not count that yet.',
+  'Впливу тиску й зносу на сухе тертя. Тиск на стенді його майже не міняв, а стерта на 60 % літня шина там тримала на сухому приблизно на 10 % більше за нову: це порівняння такого поки не рахує, а знос показує «Шина зблизька».':
+    'What pressure and wear do to dry friction. On a test rig pressure hardly changed it, while a summer tire with 60% of its tread worn off held about 10% more there in the dry than a new one: this comparison does not count that yet, and “A tire up close” shows the wear.',
   'Сліду передніх коліс: насправді вони розганяють воду перед задніми. Тут задні мають ту саму воду, тож широкі задні шини спливають раніше, ніж насправді.':
     'The track of the front wheels: in reality they clear the water ahead of the rear ones. Here the rear ones meet the same water, so wide rear tires float sooner than they really do.',
   'Глибшої води, ніж уміщує модель: на 10 мм широкі шини, стерті й нові, спливають майже однаково, і це груба оцінка.':

@@ -15,9 +15,9 @@
 {"field":"design.cgHeightMm","basis":"unverified","note":"NHTSA's figure is of a Beetle of 1971; nothing was found for a car before 1967."}
 {"field":"design.barMmR","found":"none","doc":"fia/fia-homologation-5189-volkswagen-1200-group-1-1968","quote":"hinten: nein","verdict":"confirms","was":0,"read":"2026-12-23","note":"Read on the scan, form of the model year 1968."}
 {"field":["design.layoutF","design.knuckleF","design.strutDamperF"],"basis":"estimate","note":"The front stands in for two trailing arms a side, which the designer cannot build."}
-{"field":"design.steeringGearF","found":"a roller box","doc":"volkswagen/volkswagen-beetle-1963-owners-manual","at":"p. 80","quote":"Roller Steering Gear, divided Tie Rod","verdict":"corrects","was":"rack","read":"2026-12-24","note":"Read on the scan."}
-{"field":["design.steeringGearF","design.rackMmPerRevF","design.variableRatioF","design.assistF"],"basis":"unverified","note":"The design steers by the typical rack; the car had a roller box."}
+{"field":"design.steeringGearF","found":"a roller box","doc":"volkswagen/volkswagen-beetle-1963-owners-manual","at":"p. 80","quote":"Roller Steering Gear, divided Tie Rod","verdict":"confirms","was":"worm-roller","read":"2026-12-24","note":"Read on the scan. The site had \"rack\" until 2026-12-24."}
 {"field":["design.springKindF","design.springKindR"],"basis":"estimate","note":"The car has torsion bars on both axles; the design's coil gives the same force at the wheel."}
 {"field":"facts","found":"tyres softer in front, a balance the car shared with the Corvair","doc":"encyclopedia/en-swing-axle","verdict":"weak","read":"2026-12-23","absent":true}
 {"field":"facts","found":"torsion bars and two trailing arms a side in front","doc":"encyclopedia/en-volkswagen-beetle","quote":"the front axle was designed with double longitudinal trailing arms","verdict":"weak","read":"2026-12-23","absent":true}
 {"field":"facts","found":"the height of the centre of mass of a car of 1971","doc":"nhtsa/measured-vehicle-inertial-parameters-nhtsa-data-through-november-1998-sae-1999-01","verdict":"confirms","read":"2026-12-23","absent":true}
+{"field":["design.boxRatioF","design.variableRatioF","design.assistF"],"basis":"unverified","note":"The manual prints the turns from lock to lock, 2.6, and a turning circle of about 11 m, but no ratio."}

@@ -40,6 +40,8 @@ export interface StopRequest {
   car: string;
   /** Another of the record's brakes (BrakeOption.id). */
   option?: string;
+  /** Brakes of a panel in place of the car's: `option` is then not read. */
+  spec?: BrakeSpec;
   fromKmh: Kmh;
   /** The car's own tyres by default. */
   tyre?: TyreId;
@@ -126,7 +128,7 @@ export function stopPartsOf(r: StopRequest): { spec: BrakeSpec; common: Omit<Sto
   if (!record) throw new Error(`${r.car}: no record of its brakes`);
   const option = r.option === undefined ? record : record.options.find((o) => o.id === r.option);
   if (!option) throw new Error(`${r.car}: no brakes '${r.option}'`);
-  const { spec } = option;
+  const spec = r.spec ?? option.spec;
   const chassis = brakeChassis(r.car, r.tyre, r.panel?.loadKg);
   const on = r.surface ?? 'dry';
   const under = typeof on === 'string' ? [on, on, on, on] : on;

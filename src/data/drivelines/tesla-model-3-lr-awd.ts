@@ -1,10 +1,12 @@
 // The drive of the Tesla Model 3 Long Range AWD (stage V4e): a motor on each axle through a fixed 9:1 and
-// nothing but the road between the axles. Power and torque of the motors, their kinds (a permanent-magnet synchronous
-// one at the rear, an induction one in front) and the ratio are the owner's manual's.
+// nothing but the road between the axles. The motors' power is what Tesla told the EPA of exactly this car, the Model 3 Long
+// Range AWD of 2018: 147 kW in front and 188 kW at the rear (certification summary of test group KTSLV00.0L23, pp. 3 and 5).
+// Their torque, their kinds (a permanent-magnet synchronous one at the rear, an induction one in front) and the ratio are
+// the owner's manual's.
 //
-// The manual lists the motors by their codes without saying which pair a variant has: 3D3 in front and 3D5 at the rear
-// is our reading of it. It gives each motor's peak power with the speed it comes at (6380 and 6000 rpm), a little past
-// the corner of a constant-power map (5974 and 5273 rpm, P/T); the model's map is that simple one.
+// The manual lists the motors by their codes without saying which pair a variant has, and none of them has 147 or 188 kW:
+// 3D3 (137 kW, 219 N·m) in front and 3D5 (180 kW, 326 N·m) at the rear are the nearest, so their torque is our reading.
+// With the EPA's power the corner of the constant-power map comes at 6410 and 5507 rpm (P/T).
 //
 // The top speed of a motor is not published. The manual has 261 km/h for the fastest variant on the same 9:1, some 19 000
 // rpm on these tyres, so both get that. Of the differentials the manual says nothing: they
@@ -30,8 +32,8 @@ export const TESLA_MODEL_3_LR_AWD: Driveline = {
   car: 'tesla-model-3-lr-awd',
   power: {
     motors: {
-      front: { maxNm: 219, maxKw: 137, maxRpm: 19000, machine: 'induction', polePairs: 2 },
-      rear: { maxNm: 326, maxKw: 180, maxRpm: 19000, machine: 'permanent-magnet', polePairs: 3 },
+      front: { maxNm: 219, maxKw: 147, maxRpm: 19000, machine: 'induction', polePairs: 2 },
+      rear: { maxNm: 326, maxKw: 188, maxRpm: 19000, machine: 'permanent-magnet', polePairs: 3 },
     },
   },
   driven: 'both',

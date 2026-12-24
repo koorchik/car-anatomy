@@ -17,6 +17,8 @@ import { brakeCarOf } from '../src/data/brake-cars.ts';
 import { heatRunOf } from '../src/data/brake-heat.ts';
 import { BRAKE_PAGE_CAR, BRAKE_PAGE_IDS, type BrakePageId } from '../src/data/brake-links.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
+import { sameDesign, type BrakeDesign } from '../src/brake-designer/design.ts';
+import { brakesToSpec } from '../src/brake-designer/to-spec.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
 import { brakePage, type BrakeSceneId } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
@@ -32,15 +34,21 @@ import * as steps from '../src/ui/brakes/demo-steps.ts';
 import { FLAT_FACTORY, flatRequest } from '../src/ui/brakes/flat-setup.ts';
 import { HeatFailures } from '../src/ui/brakes/heat-failure.ts';
 import { clampHeat, factoryHeat, heatRequest, heatSpec, type HeatPage } from '../src/ui/brakes/heat-setup.ts';
-import { clampPress, factoryPress, pressSpec, writeFaults, type PressSetup } from '../src/ui/brakes/press-setup.ts';
+import { clampPress, factoryPress, writeFaults, type PressSetup } from '../src/ui/brakes/press-setup.ts';
+import { pageBase } from '../src/ui/brakes/page-brakes.ts';
 import type { SceneDemo } from '../src/ui/brakes/scene.ts';
 import { scenesHere } from '../src/ui/brakes/section.ts';
 import { StopClock } from '../src/ui/brakes/stop-clock.ts';
-import { clampSetup, factorySetup, splitOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
+import { clampSetup, factorySetup, pageShare, splitOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
 
 const { DEMO_FACTS, demoSteps } = steps;
 const carOf = (page: BrakePageId) => carBodyById(BRAKE_PAGE_CAR[page])!;
 const specOf = (page: BrakePageId) => brakesOf(BRAKE_PAGE_CAR[page])!.spec;
+/** The brakes a step puts on its page. */
+const wornBy = (page: BrakePageId, { brakes }: { readonly brakes?: (made: BrakeDesign) => BrakeDesign }): { brakes: BrakeDesign } => {
+  const made = pageBase(BRAKE_PAGE_CAR[page]);
+  return { brakes: brakes ? brakes(made) : made };
+};
 /** The act of a step, of the scene the demonstration is listed with. */
 function actOf<S extends BrakeSceneId>(id: BrakeDemoId, step: number, scene: S) {
   const { act } = demoSteps(id)[step]!;
@@ -79,18 +87,21 @@ describe('the table', () => {
       for (const { act } of demoSteps(id)) {
         const car = carOf(page);
         const { balance } = brakePage(page)!;
+        const { brakes } = wornBy(page, act);
+        // A step that wears something changes something, and only what a panel of the page could.
+        expect(sameDesign(brakes, pageBase(car.id))).toBe(act.brakes === undefined);
         if (act.scene === 'balance') {
-          const factory = factorySetup(brakeCarOf(car), balance!);
-          expect(clampSetup({ ...factory, ...act.setup }, factory)).toEqual({ ...factory, ...act.setup });
+          const factory = factorySetup(car.id, balance!);
+          expect(clampSetup({ ...factory, brakes, ...act.setup }, factory)).toEqual({ ...factory, brakes, ...act.setup });
         } else if (act.scene === 'press') {
-          const factory = factoryPress(specOf(page));
-          expect(clampPress({ ...factory, ...act.setup }, factory, specOf(page))).toEqual({ ...factory, ...act.setup });
+          const factory = factoryPress(car.id);
+          expect(clampPress({ ...factory, brakes, ...act.setup }, factory)).toEqual({ ...factory, brakes, ...act.setup });
         } else if (act.scene === 'abs') {
-          const factory = absFactory(balance!.tyre);
+          const factory = absFactory(car.id, balance!.tyre);
           expect(clampAbs({ ...factory, ...act.setup }, factory)).toEqual({ ...factory, ...act.setup });
         } else {
           const heat = heatPage(page);
-          expect(clampHeat({ ...factoryHeat(heat), ...act.setup }, heat)).toEqual({ ...factoryHeat(heat), ...act.setup });
+          expect(clampHeat({ ...factoryHeat(heat), brakes, ...act.setup }, heat)).toEqual({ ...factoryHeat(heat), brakes, ...act.setup });
         }
       }
   });
@@ -101,12 +112,12 @@ describe('the GT3’s brakes on the lighter-tailed car', () => {
   const car = carOf('fixed');
   const balance = brakePage('fixed')!.balance!;
   const made = brakeCarOf(car);
-  const factory = factorySetup(made, balance);
+  const factory = factorySetup(car.id, balance);
   const flatOut = (step: number) => {
     const act = actOf('gt3-brakes', step, 'balance');
     expect(act.does).toBe('flat-out');
-    const setup: BrakeSetup = { ...factory, ...act.setup };
-    const record = stopRunOf(flatRequest(car.id, setup, FLAT_FACTORY, car.published.vmaxKmh, FULL_PEDAL_G)).finish();
+    const setup: BrakeSetup = { ...factory, ...wornBy('fixed', act), ...act.setup };
+    const record = stopRunOf(flatRequest(car.id, balance, setup, FLAT_FACTORY, car.published.vmaxKmh, FULL_PEDAL_G)).finish();
     return { record, story: panicStory(record) };
   };
 
@@ -114,13 +125,13 @@ describe('the GT3’s brakes on the lighter-tailed car', () => {
     const twin = brakeCarOf(carBodyById(balance.twin!.car)!);
     expect(made.frontShare).toBeCloseTo(f.gt4Front, 2);
     expect(twin.frontShare).toBeCloseTo(f.gt3Front, 2);
-    expect(factory.frontShare).toBeCloseTo(f.share, 3);
-    reads(criticalDecelG(made, factory.frontShare), f.idealGt4G, 2);
-    reads(criticalDecelG(twin, factory.frontShare), f.idealGt3G, 2);
+    expect(pageShare(factory.brakes, balance)).toBeCloseTo(f.share, 3);
+    reads(criticalDecelG(made, balance.frontForceShare), f.idealGt4G, 2);
+    reads(criticalDecelG(twin, balance.frontForceShare), f.idealGt3G, 2);
     // Beyond it, and not before, the rear is the one that has less left.
     for (const [car, g] of [[made, f.idealGt4G], [twin, f.idealGt3G]] as const)
       for (const [mu, first] of [[g - 0.05, 'front'], [g + 0.05, 'rear']] as const)
-        expect(lockPoints(car, splitOf(factory), { mu, slideMu: mu }, 2).first, `${car.frontShare} ${mu}`).toBe(first);
+        expect(lockPoints(car, splitOf(factory, balance), { mu, slideMu: mu }, 2).first, `${car.frontShare} ${mu}`).toBe(first);
   });
 
   it('2: as made, the rear locks first and turns the car round', { timeout: 60_000 }, () => {
@@ -141,10 +152,10 @@ describe('the GT3’s brakes on the lighter-tailed car', () => {
   });
 
   it('4: in the wet the same factory split locks the front first', { timeout: 60_000 }, () => {
-    expect(actOf('gt3-brakes', 3, 'balance').setup.frontShare).toBeUndefined();
+    expect(actOf('gt3-brakes', 3, 'balance').brakes).toBeUndefined();
     const { story } = flatOut(3);
     expect(story.frontAtS!).toBeLessThan(story.rearAtS ?? Infinity);
-    const { first, front } = lockPoints(made, splitOf(factory), tyreGrip(car, factory.tyre, 'wet'), FULL_PEDAL_G);
+    const { first, front } = lockPoints(made, splitOf(factory, balance), tyreGrip(car, factory.tyre, 'wet'), FULL_PEDAL_G);
     expect(first).toBe('front');
     expect(front!).toBeCloseTo(f.wetG, 2);
   });
@@ -153,17 +164,17 @@ describe('the GT3’s brakes on the lighter-tailed car', () => {
 describe('a lost circuit', () => {
   const f = DEMO_FACTS.circuit;
   const own = specOf('drum');
-  const factory = factoryPress(own);
+  const factory = factoryPress(BRAKE_PAGE_CAR.drum);
   const car = pedalCar('drum');
-  const footN = new PedalChain(pressSpec(own, factory), car).footAsking(1);
+  const footN = new PedalChain(brakesToSpec(factory.brakes), car).footAsking(1);
   const pressed = (setup: PressSetup) => {
-    const chain = new PedalChain(pressSpec(own, setup), car);
+    const chain = new PedalChain(brakesToSpec(setup.brakes), car);
     const faults = writeFaults(setup, noFaults());
     const state = chain.solve(footN, faults, newPedalState());
     const [askedG, slowsG, mm] = [state.askedG, state.slowsG, 1000 * state.line.pedalTravelM];
     return { askedG, slowsG, mm, most: chain.solve(TEST_PEDAL, faults, state).slowsG };
   };
-  const step = (i: number) => pressed({ ...factory, ...actOf('lost-circuit', i, 'press').setup });
+  const step = (i: number) => pressed({ ...factory, ...wornBy('drum', actOf('lost-circuit', i, 'press')), ...actOf('lost-circuit', i, 'press').setup });
 
   it('1: the sound brakes give 1 g for this foot', () => {
     reads(footN, f.footN);
@@ -184,7 +195,7 @@ describe('a lost circuit', () => {
     reads(front.most, f.frontLost500G, 2);
     expect(front.most).toBeLessThan(FMVSS_135.failedG);
     expect(FMVSS_135.failedG).toBeCloseTo(f.requiredG, 2);
-    expect(factory.circuits).toBe('front-rear');
+    expect(factory.brakes.circuits).toBe('front-rear');
   });
 
   it('4: diagonal circuits always leave a front brake', () => {
@@ -200,9 +211,9 @@ describe('a lost circuit', () => {
 describe('one cycle of the ABS', () => {
   const f = DEMO_FACTS.abs;
   const spec = specOf('floating');
-  const factory = absFactory(brakePage('floating')!.balance!.tyre);
+  const factory = absFactory(BRAKE_PAGE_CAR.floating, brakePage('floating')!.balance!.tyre);
   const WHEEL = 1;
-  const play = new AbsPlayback(absShown(stopRunOf(absRequests(BRAKE_PAGE_CAR.floating, { ...factory, ...actOf('abs-cycle', 0, 'abs').setup }).withAbs).finish()));
+  const play = new AbsPlayback(absShown(stopRunOf(absRequests({ ...factory, ...actOf('abs-cycle', 0, 'abs').setup }).withAbs).finish()));
   const travel = new PedalTravel(play.record, new PedalStand(spec));
   const parts = (['rise', 'release', 'refill', 'whole'] as const satisfies readonly AbsStretch[]).map((part) => play.stretch(part, WHEEL));
   const bar = (t: number): number => play.at(t).pressure[WHEEL]! / 1e5;
@@ -274,13 +285,13 @@ describe('one cycle of the ABS', () => {
 describe('the fluid after the finish', () => {
   const f = DEMO_FACTS.boiling;
   const page = heatPage('fixed');
-  const setupOf = (step: number) => clampHeat({ ...factoryHeat(page), ...actOf('boiling', step, 'heat').setup }, page);
+  const setupOf = (step: number) => clampHeat({ ...factoryHeat(page), ...wornBy('fixed', actOf('boiling', step, 'heat')), ...actOf('boiling', step, 'heat').setup }, page);
   const [old, , fresh] = [0, 1, 2].map((i) => heatRunOf(heatRequest(setupOf(i), page)).finish()) as [HeatRecord, HeatRecord, HeatRecord];
   const m = newHeatMoment();
 
   /** The first moment of a boil, and the deepest the pedal then goes. */
   const boil = (record: HeatRecord, step: number) => {
-    const failures = new HeatFailures(heatSpec(setupOf(step), page));
+    const failures = new HeatFailures(heatSpec(setupOf(step)));
     let first: number | null = null;
     let [sunk, sound] = [0, 0];
     for (let t = 0; t <= heatDuration(record); t += 1) {
@@ -359,7 +370,7 @@ describe('the player', () => {
     const log: string[] = [];
     const first = scenesHere(page)[0]!;
     const demoOf = (id: BrakeSceneId): SceneDemo => ({ play: (act) => log.push(`play ${act.scene}`), keep: () => (log.push(`keep ${id}`), () => log.push(`resume ${id}`)) });
-    const state = { query, scene: (query.s ?? first) as BrakeSceneId, mode: 'real', factor: 1, offered: [] as readonly DemoEntry[], current: null as { id: string; step: number } | null, here: true };
+    const state = { query, scene: (query.s ?? first) as BrakeSceneId, mode: 'real', factor: 1, offered: [] as readonly DemoEntry[], worn: false, current: null as { id: string; step: number } | null, here: true };
     const demos = {
       offer: (list: readonly DemoEntry[]) => (state.offered = list),
       // What the shell does (src/shell/demos.ts): the section first, and then the address.
@@ -390,6 +401,7 @@ describe('the player', () => {
       },
       get present() { return state.here; },
       get scene() { return { id: state.scene, demo: demoOf(state.scene) }; },
+      wear: (brakes: unknown) => (state.worn = brakes !== undefined),
       settle: () => log.push('settle'),
       turnTo: (id: BrakeSceneId, drop: string | null) => {
         const { demo, s: _s, ...rest } = state.query;
@@ -493,7 +505,7 @@ describe('the player', () => {
 
 function heatPage(id: BrakePageId): HeatPage {
   const car = carOf(id);
-  return { car: car.id, record: brakesOf(car.id)!, tyre: brakePage(id)!.balance!.tyre, laps: id === 'fixed', geared: 'engine' in car, vmaxKmh: car.published.vmaxKmh };
+  return { car: car.id, tyre: brakePage(id)!.balance!.tyre, laps: id === 'fixed', geared: 'engine' in car, vmaxKmh: car.published.vmaxKmh };
 }
 
 function pedalCar(id: BrakePageId): PedalCar {

@@ -42,6 +42,8 @@ export interface CarFigures {
   wheelbaseMm: number;
   trackMm: readonly [number, number];
   drive: Drive;
+  /** Final drive ratio where the maker gives it; the typical one when left out. */
+  finalDrive?: number;
   /** Tyre sizes front and rear, '225/45 R17'. */
   tyres: readonly [string, string];
   /** What kind of tyre the car wore: 'classic' for a car designed before CLASSIC_UNTIL, 'street' when left out. The
@@ -81,7 +83,7 @@ function figureAxle(f: CarFigures, end: AxleEnd): AxleParams {
 export function figuresDesign(f: CarFigures): ChassisDesign {
   // Resolved here, so the design the page holds is the one the designer opens (a small wheel moves the ball joints).
   return resolveChassis(designOf(
-    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.tyre ? { tyre: f.tyre } : {}) }),
+    carParams({ car: Object.hasOwn(CARS, f.car) ? f.car : null, massKg: f.massKg, frontShare: f.frontShare, cgHeightMm: f.cgHeightMm, wheelbaseMm: f.wheelbaseMm, drive: f.drive, ...(f.finalDrive ? { finalDrive: f.finalDrive } : {}), ...(f.tyre ? { tyre: f.tyre } : {}) }),
     figureAxle(f, 'F'),
     figureAxle(f, 'R'),
   ));
@@ -142,6 +144,20 @@ export interface PageCar extends Stated {
   /** Where the engine sits, for a rear-driven car without a record of its own (src/data/cars.ts); a car with one has
    *  it there (enginePosition). Tells the braking and acceleration scene whether a propshaft runs along the car. */
   engineAt?: EngineMount['position'];
+}
+
+/**
+ * A page's car whose design is worked out when it is first read: resolving one takes milliseconds, the pages list a
+ * score of them, and the section's catalogue, which other pages count and name the cars from, needs none.
+ */
+export function pageCar({ design, ...car }: Omit<PageCar, 'design'> & { design: () => ChassisDesign }): PageCar {
+  let made: ChassisDesign | null = null;
+  return {
+    ...car,
+    get design() {
+      return (made ??= design());
+    },
+  };
 }
 
 /** Where a page car's engine sits: its record's mount, else what its page says; null when neither says. */

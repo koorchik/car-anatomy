@@ -108,7 +108,7 @@
 | Напівсліки: пітлейн | 82–93 °C; Toyo RR 71–104 °C | [В, 26] |
 | Hoosier R7 (коло), A7 (автослалом) | 82–93 °C; 43–60 °C | [В, 27] |
 | Cup 2 R: не вживати й не тримати нижче | −10 °C | [П, 25] |
-| 718 GT4 на Cup 2 N1, 6 °C, 100–0 | 34,4 м; менше 33 лише з грілками | [В] `docs/vehicle-model.md` |
+| 718 GT4 на Cup 2 N1, 100–0 | 34,4 м на шинах, прогрітих їздою; менше 33 лише з грілками, у повторному тесті при 6 °C | [В] `docs/vehicle-model.md` |
 | 200TW на колі: найкраще часто перше або друге, далі спад | без °C | [В, 28] |
 | Напівслік V70a: 1:23,4 перше, 1:22,9 найкраще | прогрів −0,5 с | [В, 29] |
 | Дорожня UHP на треку | «близько трьох кіл» до спаду | [В, 29] |
@@ -124,6 +124,7 @@
 | 4 мм проти нової, аквапланування | 87 → 63 км/год | [В, 4] |
 | 2/32 дюйма, мокре, 60 миль/год | 205 → 400 футів; 4/32 — 270 | [В, 31] |
 | Ресурс зимових у тесті | 33 400–67 960 км; новий протектор 6,8–9,4 мм | [П, 2] |
+| Найменша дозволена глибина в Україні, легкові | 1,6 мм | [П, 47] |
 
 ### Закон температури на сухому [Р]
 
@@ -176,7 +177,7 @@ TCS, 175/65 R14 T, 80–0 на мокрому [П, 1]:
 | UHP проти трьох напівсліків, BMW M2, 80–0 | 29 проти 38–43 м | [П, 7а] |
 | Cup 2 / Cup 2 R / слік, BMW M2 CS, 100–0 | 47,0 / 55,5 / 89,9 м | [В, 32] |
 | A052 (200TW) там само | 47,2 м | [В, 32] |
-| Позашляхова (найкраща AT) проти всесезонної, 80–0 | +6 м | [В, 33] |
+| Позашляхова (найкраща AT) проти всесезонної, 80–0 | +6 м | [П, 33] |
 
 ### Сухе
 
@@ -330,7 +331,7 @@ TCS, 175/65 R14 T, 80–0 на мокрому [П, 1]:
 30. KIT, модель зносу, <https://publikationen.bibliothek.kit.edu/1000181766/160106917> (витяг)
 31. Tire Rack, глибина протектора, <https://www.tirerack.com/upgrade-garage/how-much-does-tire-tread-depth-affect-wet-braking> (витяг)
 32. AutoBild sportscars 2026, BMW M2 CS, <https://www.tyrereviews.com/Tyre-Tests/2026-AutoBild-Track-Day-Tyre-Test.htm> (витяг)
-33. ADAC 2025, позашляхові, <https://www.tyrereviews.com/Tyre-Tests/2025-ADAC-All-Terrain-Tire-Test.htm> (витяг)
+33. ADAC 2025, позашляхові, <https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/spezielle-reifentests/all-terrain-reifen-test/> (прочитано 2026-12-23; витяг: <https://www.tyrereviews.com/Tyre-Tests/2025-ADAC-All-Terrain-Tire-Test.htm>)
 34. ADAC, <https://presse.adac.de/meldungen/adac-ev/technik/winterreifen-im-sommer-keine-gute-idee.html>
 35. ADAC 2024, літні, <https://www.tyrereviews.com/Tyre-Tests/2024-ADAC-Summer-Tyre-Test.htm> (витяг)
 36. Car and Driver, Corvette E-Ray, у викладі aol.com (витяг)
@@ -344,3 +345,4 @@ TCS, 175/65 R14 T, 80–0 на мокрому [П, 1]:
 44. 49 CFR 575.104, <https://www.law.cornell.edu/cfr/text/49/575.104>
 45. Porsche, шини, <https://www.porsche.com/canada/en/accessoriesandservice/porscheservice/parts/tires/> (витяг)
 46. <https://e-catalog.com/ROSAVA-BC-48-175-70-R13-88T.htm> (витяг)
+47. Правила дорожнього руху України (постанова КМУ № 1306), п. 31.4.5 а, <https://zakon.rada.gov.ua/laws/show/1306-2001-%D0%BF#Text>

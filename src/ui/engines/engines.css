@@ -71,6 +71,11 @@
   text-align: right;
 }
 
+/* The chart comes after the article: its place is kept, about as high as the chart with its note. */
+.torque-slot {
+  min-height: 195px;
+}
+
 .torque-chart {
   display: block;
   width: 100%;
@@ -1882,6 +1887,17 @@
   align-self: flex-start;
   text-decoration: none;
 }
+
+/* The designer's way into the cylinder, under the sizes of it. */
+.cycle-link {
+  margin: 8px 0 4px;
+}
+
+.cycle-link .btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
 /* Dyno: the absorber's panel takes the place of the cycle and spectrum charts. */
 .factory-figures {
   margin: 2px 0 8px !important;
@@ -2430,6 +2446,17 @@
 
 .settings-dyno .btn {
   min-height: 40px;
+}
+
+.engine-settings > .btn.settings-cylinder {
+  display: block;
+  width: fit-content;
+  margin-top: var(--s-5);
+  text-decoration: none;
+}
+
+.engine-settings > .btn.settings-cylinder[hidden] {
+  display: none;
 }
 
 .engine-settings > .btn.link {

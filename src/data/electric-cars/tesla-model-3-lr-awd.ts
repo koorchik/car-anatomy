@@ -13,7 +13,7 @@
 //
 // The manual gives the figures of every motor Tesla put into the Model 3 (`motorCodes` by its own names) and says that
 // which of them a car has depends on when it was made; it does not say which pair makes the Long Range AWD. 3D3 in front and
-// 3D5 at the rear is our reading.
+// 3D5 at the rear is our reading, the nearest in power to the 147 and 188 kW Tesla told the EPA of this car.
 //
 // Published: Tesla's European page of July 2019, 0-100 km/h in 4.8 s and 233 km/h; its German page a month later says
 // 4.6 s. The page does not say what holds the top speed. The motors have the power for more, so it is taken as a

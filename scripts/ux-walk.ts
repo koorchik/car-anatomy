@@ -102,7 +102,7 @@ const SCREENS: Screen[] = [
   { id: 'drv-pair-corner-steps', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=corner&demo=corner', kind: 'catalogue', demo: 'corner' },
   { id: 'drv-pair-q5-launch', hash: '#/drivetrains/pair/audi-q5-8r/audi-q5-fy?s=launch', kind: 'catalogue' },
   { id: 'drv-pair-q5-corner', hash: '#/drivetrains/pair/audi-q5-8r/audi-q5-fy?s=corner', kind: 'catalogue' },
-  { id: 'drv-pair-then-launch', after: '#/drivetrains/pair', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=launch', kind: 'catalogue', own: { h1: 'Дві схеми поруч', article: 'Що ще робить їх різними' } },
+  { id: 'drv-pair-then-launch', after: '#/drivetrains/pair', hash: '#/drivetrains/pair/audi-q5-fy/porsche-macan-95b?s=launch', kind: 'catalogue', own: { h1: 'Дві схеми поруч', article: 'Що вийшло' } },
   // The cars of the plan on the pages of their own layouts.
   { id: 'drv-hang-on-q5', hash: '#/drivetrains/hang-on/audi-q5-fy', kind: 'catalogue', own: { h1: 'Повний привід, муфта до задньої осі', article: 'Audi' } },
   { id: 'drv-hang-on-rear-macan', hash: '#/drivetrains/hang-on-rear/porsche-macan-95b', kind: 'catalogue', own: { h1: 'Повний привід, муфта до передньої осі', article: 'Macan' } },

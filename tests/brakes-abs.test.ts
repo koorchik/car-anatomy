@@ -12,7 +12,7 @@ import { brakeCarOf, brakeTyresOf } from '../src/data/brake-cars.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { wheelSizeOf } from '../src/data/brake-wheels.ts';
-import { brakePage, scenesOfPage } from '../src/data/brakes.ts';
+import { BRAKE_PAGES, brakePage, scenesOfPage, type PageBalance } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { Kmh, M } from '../src/brakes/units.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
@@ -21,11 +21,12 @@ import { BalanceModel } from '../src/scene/brakes/balance-model.ts';
 import { SkidTrails } from '../src/scene/brakes/skid-trails.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { AbsPlayback, joules, slipCurve } from '../src/ui/brakes/abs-playback.ts';
-import { absFactory, absFromQuery, absQuery, absRequests, absShown, clampAbs, kmhMax, type AbsSetup } from '../src/ui/brakes/abs-setup.ts';
-import { compareText } from '../src/ui/brakes/abs-words.ts';
+import { absFactory, absFromQuery, absQuery, absRequests, absShown, absStop, clampAbs, kmhMax, type AbsSetup } from '../src/ui/brakes/abs-setup.ts';
 import { aboveCurve, askedByLock, firstLock, flatCard, FlatOut } from '../src/ui/brakes/flat-out.ts';
 import { FLAT_FACTORY, flatB, flatFromQuery, flatKmh, flatRequest, type FlatSetup } from '../src/ui/brakes/flat-setup.ts';
-import { factorySetup, setupQuery, splitOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
+import { editPage, factorySetup, pageShare, setupQuery, splitOf, withPageShare, type BrakeSetup } from '../src/ui/brakes/setup.ts';
+import { brakesB, editOnPage } from '../src/ui/brakes/page-brakes.ts';
+import { compareText } from '../src/ui/brakes/abs-words.ts';
 import { ownTyre, requestOf, type Lane } from '../src/ui/brakes/stop/comparison.ts';
 import { StopClock } from '../src/ui/brakes/stop-clock.ts';
 import { PeakSlip } from '../src/drive-layout/overlay-frame.ts';
@@ -41,8 +42,8 @@ const run = (r: StopRequest): StopRecord => {
   if (!made.has(key)) made.set(key, absShown(stopRunOf(r).finish()));
   return made.get(key)!;
 };
-const own = absFactory(carBodyById(E30)!.tyre!.id);
-const record = run(absRequests(E30, own).withAbs);
+const own = absFactory(E30, carBodyById(E30)!.tyre!.id);
+const record = run(absRequests(own).withAbs);
 const [tyre] = brakeTyresOf(carBodyById(E30)!, own.tyre);
 const SIZE = { freeRadiusM: 0.31, widthM: 0.205 };
 const cell = (r: StopRecord, i: number, at: number): number => r.data[i * STOP_STRIDE + at]!;
@@ -123,7 +124,7 @@ describe('the wheel in close-up', () => {
 
 describe('the car without ABS', () => {
   it('is the same stop with the electronics off', () => {
-    const { withAbs, without } = absRequests(E30, own);
+    const { withAbs, without } = absRequests(own);
     expect(without).toEqual({ ...withAbs, electronics: false });
     const ghost = run(without);
     // The two are one until a valve moves, but for the speed the electronics go by.
@@ -138,7 +139,7 @@ describe('the car without ABS', () => {
 
   it('puts its heat into the tyres instead of the discs', () => {
     const end = (r: StopRecord): { brakes: number; tyres: number } => joules(new AbsPlayback(r).at(stopDuration(r)));
-    const [abs, ghost] = [end(record), end(run(absRequests(E30, own).without))];
+    const [abs, ghost] = [end(record), end(run(absRequests(own).without))];
     expect(ghost.tyres / (ghost.brakes + ghost.tyres)).toBeGreaterThan(2 * (abs.tyres / (abs.brakes + abs.tyres)));
   });
 });
@@ -158,16 +159,18 @@ describe('the metres of the scene', () => {
     expect(cars).toHaveLength(3);
     for (const car of cars)
       for (const surface of SURFACE_IDS) {
-        const setup = { ...absFactory(ownTyre(car)), surface, absKmh: 60 };
-        const { withAbs, without } = absRequests(car, setup);
+        const setup = { ...absFactory(car, ownTyre(car)), surface, absKmh: 60 };
+        // The scene sends the brakes as made with the request, where the other page leaves them to the record.
+        const [withAbs, without] = Object.values(absRequests(setup)).map(({ spec, ...rest }) => (expect(spec).toBeDefined(), rest));
         const lane: Lane = { car, tyre: setup.tyre, surface, abs: true, hot: false, option: null };
         expect(withAbs, car).toEqual(requestOf(lane, Kmh(60)));
         expect(without, car).toEqual(requestOf({ ...lane, abs: false }, Kmh(60)));
+        if (surface === 'dry') expect(stopRunOf(absRequests(setup).withAbs).finish().result.brakingM, car).toBe(stopRunOf(requestOf(lane, Kmh(60))).finish().result.brakingM);
       }
   });
 
   it('do not change when the car is shown rolling in', () => {
-    const plain = stopRunOf(absRequests(E30, own).withAbs).finish();
+    const plain = stopRunOf(absRequests(own).withAbs).finish();
     expect(record.result.brakingM).toBe(plain.result.brakingM);
     expect(record.result.reactionM).toBeCloseTo(record.brakeAtS * plain.fromMs, 6);
     const extra = record.samples - plain.samples;
@@ -188,9 +191,9 @@ describe('the controls of the scene «ABS»', () => {
   const changes: Array<Partial<AbsSetup>> = [{ absKmh: 130 }, { tyre: 'slick' }, { surface: 'wet' }];
 
   it('each of the stop asks for another one', () => {
-    const { withAbs } = absRequests(E30, own);
+    const { withAbs } = absRequests(own);
     for (const change of changes) {
-      const other = absRequests(E30, { ...own, ...change }).withAbs;
+      const other = absRequests({ ...own, ...change }).withAbs;
       expect(other, JSON.stringify(change)).not.toEqual(withAbs);
       expect(Math.abs(run(other).result.brakingM - record.result.brakingM), JSON.stringify(change)).toBeGreaterThan(1);
     }
@@ -199,13 +202,14 @@ describe('the controls of the scene «ABS»', () => {
   it('the wheel and the switch choose what of the two records is shown', () => {
     const [front, rear] = [1, 3].map((w) => cell(record, 400, stopWheelAt('pressure', w)));
     expect(front).not.toBe(rear);
-    expect(absQuery({ ...own, abs: false }, own).b).not.toBeNull();
+    expect(absStop({ ...own, brakes: editOnPage(own.brakes, 'abs', false) })).toEqual(absRequests(own).without);
+    expect(absStop(own)).toEqual(absRequests(own).withAbs);
     expect(absQuery({ ...own, absWheel: 'rear' }, own).b).not.toBeNull();
   });
 
   it('come back from the address beside the other scenes’ fields', () => {
-    const setup: AbsSetup = { abs: false, absWheel: 'rear', absKmh: 60, tyre: 'slick', surface: 'wet' };
-    const b = setupQuery({ ...balance, bootKg: 100 }, balance).b!;
+    const setup: AbsSetup = { brakes: editOnPage(own.brakes, 'abs', false), absWheel: 'rear', absKmh: 60, tyre: 'slick', surface: 'wet' };
+    const b = setupQuery({ ...balance, bootKg: 100 }, balance, brakesB(setup.brakes, undefined)!).b!;
     const query = absQuery(setup, own, b);
     expect(absFromQuery(query as Record<string, string>, own)).toEqual(setup);
     // Back as it opens, the address holds only what the other scene wrote.
@@ -213,7 +217,7 @@ describe('the controls of the scene «ABS»', () => {
   });
 
   it('take nothing the scene cannot show', () => {
-    expect(clampAbs({ absKmh: 900, surface: 'ice', tyre: 'wood', absWheel: 'fifth', abs: 'yes' }, own)).toEqual({ ...own, surface: 'ice', absKmh: kmhMax('ice') });
+    expect(clampAbs({ absKmh: 900, surface: 'ice', tyre: 'wood', absWheel: 'fifth', brakes: { abs: 'yes' } }, own)).toEqual({ ...own, surface: 'ice', absKmh: kmhMax('ice') });
     expect(clampAbs({ absKmh: Number.NaN, surface: 'mud' }, own)).toEqual(own);
   });
 });
@@ -239,16 +243,20 @@ describe('the clock', () => {
   });
 });
 
-const balance: BrakeSetup = factorySetup(brakeCarOf(carBodyById(E30)!), brakePage('floating')!.balance!);
+const balance: BrakeSetup = factorySetup(E30, brakePage('floating')!.balance!);
 const FULL_G = 1.8;
-const ask = (car: string, setup: BrakeSetup, flat: Partial<FlatSetup> = {}): StopRequest => flatRequest(car, setup, { ...FLAT_FACTORY, ...flat }, carBodyById(car)!.published.vmaxKmh, FULL_G);
+const balanceOf = (car: string): PageBalance => BRAKE_PAGES.find((p) => p.car === car)!.balance!;
+const ask = (car: string, setup: BrakeSetup, flat: Partial<FlatSetup> = {}): StopRequest => flatRequest(car, balanceOf(car), setup, { ...FLAT_FACTORY, ...flat }, carBodyById(car)!.published.vmaxKmh, FULL_G);
+
+/** The page's car with that share of the force at the front. */
+const shared = (share: number): BrakeSetup => ({ ...balance, brakes: withPageShare(balance.brakes, balanceOf(E30), share) });
 
 describe('the event «Flat out»', () => {
   it('has the panel’s split, valve, load, tyres and road, and no electronics', () => {
     const base = ask(E30, balance);
-    expect(base).toMatchObject({ electronics: false, fromKmh: 160, panel: { split: { frontShare: balance.frontShare, valve: { kind: 'none' } }, foot: 'to-lock' } });
+    expect(base).toMatchObject({ electronics: false, fromKmh: 160, panel: { split: { frontShare: pageShare(balance.brakes, balanceOf(E30)), valve: { kind: 'none' } }, foot: 'to-lock' } });
     const changed: StopRequest[] = [
-      ask(E30, { ...balance, frontShare: 0.8 }), ask(E30, { ...balance, valve: 'ebd' }), ask(E30, { ...balance, bootKg: 200 }), ask(E30, { ...balance, tyre: 'slick' }),
+      ask(E30, shared(0.8)), ask(E30, { ...balance, brakes: editPage(balance.brakes, 'limiter', true, balanceOf(E30)) }), ask(E30, { ...balance, ebd: true }), ask(E30, { ...balance, bootKg: 200 }), ask(E30, { ...balance, tyre: 'slick' }),
       ask(E30, { ...balance, surface: 'wet' }), ask(E30, balance, { flatKmh: 100 }), ask(E30, balance, { flatFoot: 'floor' }),
     ];
     for (const other of changed) {
@@ -274,13 +282,13 @@ describe('the event «Flat out»', () => {
       const car = BRAKE_PAGE_CAR[id];
       const page = brakePage(id)!;
       expect(scenesOfPage(id)).toContain('balance');
-      const r = run(ask(car, factorySetup(brakeCarOf(carBodyById(car)!), page.balance!)));
+      const r = run(ask(car, factorySetup(car, page.balance!)));
       const story = panicStory(r);
       expect(story.kind, id).not.toBe('none');
       // The chart's algebra and the free car name the same axle, but for the Tesla's tyres, which hold less of a big load.
       const { front, rear } = { front: story.frontAtS ?? Infinity, rear: story.rearAtS ?? Infinity };
-      const setup = factorySetup(brakeCarOf(carBodyById(car)!), page.balance!);
-      expect(aboveCurve(brakeCarOf(carBodyById(car)!), splitOf(setup), askedByLock(r, story, FULL_G)) === rear < front, id).toBe(id !== 'blended');
+      const setup = factorySetup(car, page.balance!);
+      expect(aboveCurve(brakeCarOf(carBodyById(car)!), splitOf(setup, page.balance!), askedByLock(r, story, FULL_G)) === rear < front, id).toBe(id !== 'blended');
       expect(r.result.end, id).toBe('stopped');
     }
   }, 60_000);
@@ -289,7 +297,7 @@ describe('the event «Flat out»', () => {
     const say = (setup: BrakeSetup, flat: Partial<FlatSetup> = {}): { at: (t: number) => string; above: boolean; record: StopRecord } => {
       const r = run(ask(E30, setup, flat));
       const story = panicStory(r);
-      const above = aboveCurve(brakeCarOf(carBodyById(E30)!), { frontShare: setup.frontShare, valve: { kind: 'none' } }, askedByLock(r, story, FULL_G));
+      const above = aboveCurve(brakeCarOf(carBodyById(E30)!), splitOf(setup, balanceOf(E30)), askedByLock(r, story, FULL_G));
       return { above, record: r, at: (t) => JSON.stringify(flatCard(r, story, t, { above, faster: true, floored: flat.flatFoot === 'floor' })) };
     };
     const rear = say(balance);
@@ -297,7 +305,7 @@ describe('the event «Flat out»', () => {
     expect(rear.at(0)).toContain('Їдемо без ABS');
     expect(rear.at(firstLock(panicStory(rear.record))! + 0.1)).toMatch(/Заблокувалися задні, авто розвертає.*вище/);
     expect(rear.at(1e3)).toMatch(/розвернуло на [5-8]\d°/);
-    const front = say({ ...balance, frontShare: 0.85 });
+    const front = say(shared(0.85));
     expect(front.above).toBe(false);
     expect(front.at(1e3)).toMatch(/Заблокувалися передні.*нижче/);
     expect(say(balance, { flatFoot: 'floor' }).at(1e3)).toContain('Заблоковано всі чотири');
@@ -311,7 +319,7 @@ describe('the event «Flat out»', () => {
 
   it('gives no distance to a car that went over: the LuAZ on semi-slicks with the pedal at the floor', () => {
     const car = 'luaz-969m';
-    const setup = factorySetup(brakeCarOf(carBodyById(car)!), brakePage('drum')!.balance!);
+    const setup = factorySetup(car, brakePage('drum')!.balance!);
     const r = run(ask(car, { ...setup, tyre: 'semi' }, { flatFoot: 'floor' }));
     expect(r.result.end).toBe('rollover');
     const card = JSON.stringify(flatCard(r, panicStory(r), 1e3, { above: true, faster: false, floored: true }));

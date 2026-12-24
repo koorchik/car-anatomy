@@ -58,7 +58,9 @@ export const CYLINDER_EN: Dictionary = {
   '{n} %': '{n}%',
   // The line under the charts
   '{value} (було {before})': '{value} (was {before})',
-  'Робота {n} від заводської.': 'Work {n} of the factory’s.',
+  'Робота {n} від початкової.': 'Work {n} of the first cycle’s.',
+  'Робота {n}.': 'Work {n}.',
+  '{n} Дж': '{n} J',
   'ККД {n}.': 'Efficiency {n}.',
   'Робота {work}, вихлоп {t}.': 'Work {work}, exhaust {t}.',
   'Стук: {n} % заряду.': 'Knock: {n}% of the charge.',
@@ -141,6 +143,7 @@ export const CYLINDER_EN: Dictionary = {
   // Another engine asked for
   'Роторний двигун поршня не має, тож тут циліндр BMW M3.': 'A rotary engine has no piston, so this is the BMW M3’s cylinder.',
   'Такого двигуна в каталозі немає, тож тут циліндр BMW M3.': 'The catalog has no such engine, so this is the BMW M3’s cylinder.',
+  'Посилання на двигун із конструктора не читається, тож тут циліндр BMW M3.': 'The link to an engine from the designer cannot be read, so this is the BMW M3’s cylinder.',
   // Time
   '{count} цикл за секунду не роздивитися.': 'You cannot make out {count} cycle a second.',
   '{count} цикли за секунду не роздивитися.': 'You cannot make out {count} cycles a second.',

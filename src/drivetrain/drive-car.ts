@@ -44,9 +44,10 @@ export interface DrivelineGeometry {
   /**
    * The way from the unit behind the gearbox to a front final drive in the gearbox's own case, on a car that drives both
    * axles: 'inside' the hollow output shaft, or a shaft of its own beside the box, from the unit to the pinion. Only the
-   * drawing reads it. Absent: not stated.
+   * drawing reads it. Absent: not stated. `teeth` are those of the spur pair by which the unit drives a shaft beside the
+   * box, the unit's gear first; absent: one to one, drawn with alike gears.
    */
-  frontShaft?: 'inside' | { points: CarPoint[] };
+  frontShaft?: 'inside' | { points: CarPoint[]; teeth?: [number, number] };
 }
 
 /** A propshaft as built: the tube's size and what joins it. Its length is the polyline of `driveline.propshaft.points`. */

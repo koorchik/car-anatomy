@@ -18,8 +18,12 @@ exports[`real engines of each layout > the model’s warnings on real engines ch
   ],
   "b4/gr86-fa24": [],
   "b4/impreza-ej201": [],
-  "b4/porsche-718-2-0": [],
-  "b4/porsche-718-2-5": [],
+  "b4/porsche-718-2-0": [
+    "warning:knock-limited",
+  ],
+  "b4/porsche-718-2-5": [
+    "warning:knock-limited",
+  ],
   "b4/subaru-ej253": [],
   "b4/subaru-fb25": [],
   "b6": [],

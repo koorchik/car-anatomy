@@ -90,14 +90,31 @@ describe('one height of the centre of mass per car', () => {
 });
 
 describe('figures of the records against their sources', () => {
-  it('weighs the Corvette Z06 with its fluids, as Car and Driver did, and not dry, as GM gives it', () => {
+  it('weighs the Corvette Z06 ready to run, as Chevrolet Europe does, and not dry, as GM’s release gives it', () => {
     const z06 = carById('chevrolet-corvette-z06-c8')!;
-    expect(z06.massKg).toBe(Math.round(3666 * LB));
+    // 1789 kg in running order, a driver of 75 kg in it.
+    expect(z06.massKg).toBe(1789 - 75);
     expect(z06.massKg - 3434 * LB).toBeGreaterThan(80);
     expect(z06.massBasis).toBe('kerb');
-    // The magazine's figure, which reached us only as others quote it.
-    expect(z06.unverified).toContain('massKg');
+    expect(z06.unverified).not.toContain('massKg');
     expect(pageCar('double-wishbone', z06.id).design.massKg).toBe(drivingMassKg(z06));
+  });
+
+  it('gives the bars and the assist of a chassis the sizes and the kind of its documents', () => {
+    const bars = (id: string) => (({ barMmF, barWallMmF, barMmR, barWallMmR, assistF }) => [barMmF, barWallMmF, barMmR, barWallMmR, assistF])(catalogueEntry(id)!.design);
+    expect(bars('civic-type-r-fk8')).toEqual([29, 5, 20.5, 0, 'electric-pinion']);
+    expect(bars('bmw-m3-e30')).toEqual([19, 0, 14.5, 0, 'hydraulic']);
+    expect(bars('subaru-wrx-sti-va')).toEqual([24, 0, 20, 0, 'hydraulic']);
+    const alfa = pageCar('de-dion', 'alfa-romeo-75').design;
+    expect([alfa.barMmF, alfa.barArmMmF, alfa.barMmR, alfa.barArmMmR, alfa.assistF]).toEqual([22, 296, 21, 240, 'none']);
+  });
+
+  it('gives the Formula 1 car a rear tyre as wide as the rules ask', () => {
+    const { tyreWidthMmF, tyreWidthMmR, tyreAspectR, rimInR } = pageCar('pushrod', 'formula-1-2022').design;
+    expect(tyreWidthMmF).toBeGreaterThanOrEqual(345);
+    expect(tyreWidthMmR).toBeGreaterThanOrEqual(440);
+    expect(tyreWidthMmR).toBeLessThanOrEqual(470);
+    expect(rimInR * 25.4 + 2 * tyreWidthMmR * (tyreAspectR / 100)).toBeLessThanOrEqual(725);
   });
 
   it('puts the M3 E30 on the 205/55 R15 of its data sheet, and the gearbox designer’s first car with it', () => {

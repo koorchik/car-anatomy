@@ -10,8 +10,9 @@
 // reverse (the gearbox record's secondFinalDrive), at the rear 2.277. The two belong together through the transfer: since
 // 2.277 serves both front pairs, it must take its drive after them, from the front differential's housing, and speed the
 // propshaft up by about as much, so that the rear pair brings the axle back to the front one's speed. In this record the propshaft leaves at the front
-// pinion's speed, so the rear reduction is the equivalent 3.941 and not the unit's own 2.277: the wheels feel the same, the
-// drawn propshaft turns 3.941/2.277 = 1.73 times too fast. The transfer's own ratio is not published.
+// pinion's speed, so the core takes the rear reduction as the equivalent 3.941: the wheels feel the same, the drawn propshaft turns
+// 3.941/2.277 = 1.73 times too fast. `pairs` splits it for the visitor into Toyota's 2.277 and what is left for the
+// transfer, 1.731 from the front pinion, whose own ratio Toyota does not publish.
 //
 // A coupling passes more than half of the torque rearwards only while its front side runs faster, so the rear axle is
 // geared to run ahead of the front one: by 0.7 %, "about one tooth of a gear", say the car's developers (Car Watch, October
@@ -41,7 +42,7 @@ export const TOYOTA_GR_YARIS: AwdCar = {
     halfshaft: { diameterMm: 25, lengthM: 0.55 },
   },
   rear: {
-    finalDrive: { ratio: 3.941, teeth: null, kind: 'hypoid' },
+    finalDrive: { ratio: 3.941, teeth: null, kind: 'hypoid', pairs: { transfer: 1.731, own: 2.277 } },
     differential: { kind: 'open' },
     shaft: { tubeOuterMm: 63.5, tubeWallMm: 1.6, couplingNmPerRad: null, ujoints: 3, centreBearing: true, lengthM: 1.9 },
     halfshaft: { diameterMm: 25, lengthM: 0.5 },

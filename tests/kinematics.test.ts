@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENGINES, engineById } from '../src/data/engines.ts';
-import { torqueCurve } from '../src/engine/cycle-torque.ts';
+import { fullLoadCharge, torqueCurve } from '../src/engine/cycle-torque.ts';
+import { pressuresAt } from '../src/engine/pressure-table.ts';
 import {
   balance,
   buildEngine,
@@ -250,19 +251,52 @@ describe('torque smoothness', () => {
     expect(dip('v12')).toBeGreaterThan(0);
   });
 
-  // Gas pushes on the piston against the crankcase, so with open valves nearly nothing turns the crank.
+  // Gas pushes on the piston against the crankcase, so with open valves nearly nothing turns the crank: the most is the
+  // blowdown just after the bottom, whose last pressure stands against the rising piston.
   it('the intake and exhaust strokes of a single neither drive nor brake the crank at full load', () => {
     const e = engine('i1');
     const c = torqueCurve(e);
     const at = (phi: number) => c[Math.round(mod(e.cylinders[0]!.fire + phi, 720) / 2) % 360]!;
-    for (const phi of [200, 270, 340, 380, 450, 520]) expect(Math.abs(at(phi)), `${phi}° after firing`).toBeLessThan(0.2);
+    for (const phi of [200, 270, 340, 380, 450, 520]) expect(Math.abs(at(phi)), `${phi}° after firing`).toBeLessThan(0.03 * peak('i1'));
+    expect(at(200)).toBeLessThan(0);
   });
 
-  it('a diesel four dips below zero between firings about as the ripple model of the drivetrain has it, not four times deeper', () => {
-    expect(dip('i4d')).toBeLessThan(-1);
-    expect(dip('i4d')).toBeGreaterThan(-2.2);
-    expect(dip('i6d')).toBeGreaterThan(-1.2);
-    expect(peak('i4d')).toBeLessThan(5.5);
+  it('a diesel four dips below zero between firings by what squeezing its charge takes, and no deeper', () => {
+    // A usual blown diesel's 12.6 bar on 1.5 atmospheres of air (cycle-torque.ts), squeezed without a loss to the walls.
+    const squeeze = (id: string): number => {
+      const e = engine(id);
+      const [r, l] = [e.r / 1000, e.l / 1000];
+      const area = (Math.PI / 4) * (e.spec.bore / 1000) ** 2;
+      const travel = (a: number) => r + l - r * Math.cos(a) - Math.sqrt(l * l - (r * Math.sin(a)) ** 2);
+      const clearance = (area * 2 * r) / (e.spec.compression - 1);
+      let least = 0;
+      for (let a = -Math.PI; a < 0; a += 0.01) {
+        const p = 1.52e5 * ((e.spec.compression * clearance) / (clearance + area * travel(a))) ** 1.4;
+        least = Math.min(least, ((p - 1e5) * area * (travel(a + 1e-4) - travel(a - 1e-4))) / 2e-4);
+      }
+      return least / ((12.6 * e.displacementCc) / (40 * Math.PI));
+    };
+    // In a six the next cylinder is already pushing while this one is squeezed; in a four nothing helps.
+    expect(dip('i4d')).toBeLessThan(0.8 * squeeze('i4d'));
+    expect(dip('i4d')).toBeGreaterThan(squeeze('i4d'));
+    expect(dip('i6d')).toBeGreaterThan(squeeze('i6d'));
+    expect(dip('i6d')).toBeGreaterThan(dip('i4d'));
+  });
+
+  it('gives a diesel the charge whose fire makes its torque and turns its friction, whatever the mixture', () => {
+    // The published torque of three engines as mean pressures, with their λ: the peak pressure goes with the charge.
+    for (const [id, bmep, rpm, lambda] of [['i4d', 20.5, 1900, 1.35], ['i6d', 26, 2000, 1.2], ['i6d', 12.8, 1600, 1.55]] as const) {
+      const e = engine(id);
+      const swept = (e.displacementCc * 1e-6) / e.spec.cylinders;
+      const nm = (bmep * e.displacementCc) / (40 * Math.PI);
+      const charge = fullLoadCharge(e, { nm, rpm, lambda });
+      const { fired, unfired } = pressuresAt(e, [rpm], [charge], { lambda, top: charge })!;
+      const [r, l] = [e.r / 1000, e.l / 1000];
+      const height = (deg: number) => r * Math.cos((deg * Math.PI) / 180) + Math.sqrt(l * l - (r * Math.sin((deg * Math.PI) / 180)) ** 2);
+      const area = (Math.PI / 4) * (e.spec.bore / 1000) ** 2;
+      const work = fired[0]!.reduce((sum, p, i) => sum + ((p - unfired[0]![i]!) * area * (height(i - 1) - height(i + 1))) / 2, 0);
+      expect(Math.abs(work / swept / 1e5 / (bmep + 1.8) - 1), `${id} at λ ${lambda}`).toBeLessThan(0.1);
+    }
   });
 
   it('mean is normalised to one', () => {

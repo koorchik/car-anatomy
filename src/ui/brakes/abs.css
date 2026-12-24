@@ -340,6 +340,11 @@ body.section-brakes:has(.brk-a-strip:not([hidden], [data-brk-away], [data-sectio
     bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + 62px + 2 * var(--s-2));
   }
 
+  /* And the first visit's hint over both (tools.css puts it over the shell's strip alone). */
+  body:has(.brk-a-strip:not([hidden], [data-brk-away], [data-section-away])):has(#status-cards:not([hidden])) .parts-callout {
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 52px) + 62px + var(--status-cards-h, 40px) + 3 * var(--s-2));
+  }
+
   .dash > #brk-a-action {
     flex-basis: 124px;
   }

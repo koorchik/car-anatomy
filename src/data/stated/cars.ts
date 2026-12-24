@@ -75,7 +75,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://en.wikipedia.org/wiki/BMW_M3',
     ],
     unverified: [
-      'body.frontShare',
       'body.cgHeightM',
     ],
   },
@@ -97,6 +96,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   'chevrolet-corvette-z06-c8': {
     sources: [
       'https://news.gm.com/home.detail.html/Pages/news/us/en/2021/oct/1026-corvette-z06.html',
+      'https://www.chevroleteurope.com/content/dam/chevrolet/eu/master/en/index/share-assets/pdf/specs/Chevrolet_Corvette_Z06_Specifications_2025.pdf',
       'https://www.epa.gov/system/files/documents/2024-05/23-testcar-2024-05-17_0.xlsx',
     ],
     secondary: [
@@ -106,8 +106,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'roadLoad.a',
       'roadLoad.b',
       'roadLoad.c',
-      'massKg',
-      'massBasis',
       'body.frontShare',
       'published.vmaxLimited',
       'body.cgHeightM',
@@ -285,7 +283,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://archive.org/details/2014-2018-Subaru-Forester-SJ-Service-Manual',
       'https://web.archive.org/web/20130923063728/http://subaru.ua/model/forester/characteristics',
       'https://s3.amazonaws.com/subarumedia.iconicweb.com/mediasite/specs/2017_Forester_specs-official.pdf',
-      'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v08300/v08313R001.pdf',
       'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
       'https://www.epa.gov/sites/default/files/2016-07/14tstcar.csv',
     ],

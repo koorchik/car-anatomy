@@ -276,12 +276,8 @@ describe('another car on the stage', () => {
     expect(compiled[0]!.for).toBe(compiled[0]!.drawn);
     expect(bmw.group.visible).toBe(true);
     expect(partCard.hidden).toBe(true);
-    // Its parts are spoken of as this car has them: the coolers over the engine, the engine behind the rear axle.
-    const words = (key: string): string => scene.shown.parts[key]!.text;
-    expect(words('car.intercooler')).toContain('над двигуном');
-    expect(words('header')).toContain('за задньою віссю');
-    // What the route itself speaks of keeps its short words on every car (part-words.ts).
-    expect(words('crank')).toBe(HOW_PARTS.crank!.text);
+    // Its parts are spoken of in the route's short words, which hold on every car (part-words.ts).
+    for (const key of ['car.intercooler', 'header', 'crank']) expect(scene.shown.parts[key], key).toBe(HOW_PARTS[key]);
     scene.frame(0.02);
     scene.frame(0.02);
     expect(Math.abs((own.extras as THREE.Group).children.length)).toBe(1);

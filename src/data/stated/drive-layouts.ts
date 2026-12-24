@@ -49,6 +49,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   },
   'full-time': {
     sources: [
+      'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0151.pdf',
       'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0170.pdf',
       'https://lc100e.github.io/pdf/ncf/ncf147e/m_ap_0306.pdf',
       'https://lc100e.github.io/pdf/ncf/ncf147e/m_ch_0171.pdf',
@@ -96,6 +97,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://autoprove.net/wp-content/uploads/2020/09/f60112d785a095b7c465b3f248d705bb-1.pdf',
     ],
     secondary: [
+      'https://car.watch.impress.co.jp/docs/news/2057986.html',
       'https://motor-fan.jp/article/1530650/',
       'https://www.borgwarner.com/docs/default-source/default-document-library/next-generation-awd-actuators.pdf',
     ],

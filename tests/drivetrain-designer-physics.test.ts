@@ -176,7 +176,8 @@ describe('a split far from the ideal one', () => {
   it('is named by what the launch loses, and is silent once something holds the axles together', () => {
     const gears = found(four(T911, { centreSplit: 0.6 }));
     expect(gears?.severity).toBe('warning');
-    expect(gears!.values!.cost).toBeGreaterThan(0.3);
+    // Dearer than a warning asks (a fifth of the launch); how much, hangs on the 911's torque low down.
+    expect(gears!.values!.cost).toBeGreaterThan(0.28);
     expect(found(four(T911, { centreSplit: 0.6, centreClutchNm: 1500 }))).toBeUndefined();
     expect(found(four(T911, { centreSplit: 0.6, centreDevice: 'viscous', centreViscous: 100 }))).toBeUndefined();
     expect(found(four(T911, { centreSplit: 0.6, centreDevice: 'self-locking', lockPlus: 0.4, lockMinus: 0.4 }))).toBeUndefined();

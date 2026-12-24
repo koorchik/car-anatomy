@@ -72,6 +72,15 @@ const crinkleTexture = (): THREE.Texture => {
   return crinkleBump;
 };
 
+/** How opaque a glass is seen from the front, as a uniform that can be changed while it is drawn. */
+const glassFront = new WeakMap<THREE.Material, { value: number }>();
+
+/** Thickens a glass of glassMaterial to `base` seen from the front, or gives back the one it was made with (null). */
+export function thickenGlass(m: THREE.Material, base: number | null): void {
+  const front = glassFront.get(m);
+  if (front) front.value = base ?? (m.userData.glassBase as number);
+}
+
 /** See-through shell: faint from the front, stronger at grazing angles, like a glass model of the engine. */
 export function glassMaterial(color: THREE.ColorRepresentation, base = 0.035, edge = 0.42): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
@@ -82,8 +91,11 @@ export function glassMaterial(color: THREE.ColorRepresentation, base = 0.035, ed
     depthWrite: false,
     envMapIntensity: 1.1,
   });
+  const front = { value: base };
+  glassFront.set(m, front);
+  m.userData.glassBase = base;
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.uGlassBase = { value: base };
+    shader.uniforms.uGlassBase = front;
     shader.uniforms.uGlassEdge = { value: edge };
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uGlassBase;\nuniform float uGlassEdge;')

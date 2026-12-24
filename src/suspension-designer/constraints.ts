@@ -143,8 +143,8 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
     case 'trackMm':
       return fixed(1100, 1900);
     case 'tyreWidthMm':
-      // From the 4.00-18 of a car of the 1920s.
-      return fixed(100, 355);
+      // From the 4.00-18 of a car of the 1920s to a road car's widest; on rockers, the rear tyre of a Formula 1 car.
+      return fixed(100, a.layout === 'pushrod' ? 470 : 355);
     case 'rimIn':
       return fixed(13, 22);
     case 'tyreAspect': {

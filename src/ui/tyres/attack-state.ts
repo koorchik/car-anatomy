@@ -14,10 +14,9 @@ import type { CarRecord } from '../../vehicle/car.ts';
 import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
 import { hasAttack } from './attack-target.ts';
 import { factorySizes } from './state.ts';
-import { onStep, PRESSURE, TEMPERATURE } from './state-code.ts';
+import { AIR, onStep, PRESSURE, TEMPERATURE } from './state-code.ts';
 
 export const LAPS = { min: 1, max: 15, step: 1 } as const;
-export const AIR = { min: Celsius(-10), max: Celsius(45), step: 1 } as const;
 
 const FIRST_CAR = 'porsche-718-cayman-gt4';
 /** The cars that lap here, the 718 Cayman GT4 first, the others by name. */

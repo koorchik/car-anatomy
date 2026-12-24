@@ -190,6 +190,7 @@ export const CAR_EN: Record<string, string> = {
   'звичайна стійка {plain} мм, розщеплені осі {split} мм': 'plain strut {plain} mm, split axis {split} mm',
   'У моделі': 'In the model',
   'є': 'yes',
+  '{mm} мм, трубчастий': '{mm} mm, tubular',
   'У звичайної стійки колесо повертається разом з усією стійкою навколо лінії від верхньої опори до кульової опори, і ця лінія проходить далеко від колеса. Тут поворотний кулак крутиться на власній осі в носії, а стійка лишається нерухомою. Вісь повороту стоїть ближче до середини колеса, тож тяга під газом менше смикає кермо.': 'On a plain strut the wheel steers together with the whole strut, around a line from the top mount to the ball joint, and that line passes far from the wheel. Here the knuckle turns on its own axis in a carrier while the strut stays put. The steering axis sits closer to the middle of the wheel, so the drive under power tugs the steering less.',
   'Підвіска передніх коліс разом із піввісями: геометрія та сама, що на сторінці підвісок.': 'The front suspension together with the halfshafts: the same geometry as on the suspension page.',
   'Плече звичайної стійки взято з патенту Honda US8205900B1, розщеплених осей з того самого патенту (30–40 мм) і з даних Ford про RevoKnuckle (20–30 мм). Свого числа для Civic Type R Honda не публікує.': 'The plain strut’s offset is taken from Honda patent US8205900B1, the split axis’s from the same patent (30–40 mm) and from Ford’s data on RevoKnuckle (20–30 mm). Honda does not publish a figure of its own for the Civic Type R.',
@@ -463,8 +464,8 @@ export const CAR_EN: Record<string, string> = {
   'Кузов, колеса й їхні навантаження дає модель шасі, яка програє прискорення кола.': 'The body, the wheels and their loads come from the chassis model, which plays the lap’s accelerations.',
   'Коло квазістатичне: у кожній точці траси авто на межі зчеплення, яку дає перенесення ваги, і перемикає передачі миттєво. Водій не помиляється й не береже шини.':
     'The lap is quasi-static: at every point of the track the car is at the limit of grip that load transfer gives, and it shifts gears instantly. The driver makes no mistakes and does not save the tires.',
-  'Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини, амортизатори й стабілізатори типові для такого авто, а не заводські.':
-    'The body, its roll and dive and the wheel loads come from the chassis model in prescribed mode: it plays the lap’s accelerations with the tires’ 0.15 s lag, and it neither steers nor slides by itself. The suspension geometry, springs, dampers and anti-roll bars are typical for such a car, not the factory ones.',
+  'Кузов, крен, клювання й навантаження коліс дає модель шасі в заданому режимі: вона програє прискорення кола із запізненням шин 0,15 с, сама не кермує й не ковзає. Геометрія підвіски, пружини й амортизатори типові для такого авто, а не заводські. Діаметри стабілізаторів заводські лише там, де їх називає документ.':
+    'The body, its roll and dive and the wheel loads come from the chassis model in prescribed mode: it plays the lap’s accelerations with the tires’ 0.15 s lag, and it neither steers nor slides by itself. The suspension geometry, springs and dampers are typical for such a car, not the factory ones. The anti-roll bars have factory diameters only where a document gives them.',
   'Шини моделі шасі підібрано так, щоб вона тримала μ кола на скідпеді й на гальмуванні по прямій, як і авто кола.':
     'The chassis model’s tires are fitted so that it holds the lap’s μ on a skidpad and braking in a straight line, as the lap’s car does.',
   'Неможливі миті: {share} % кола, {events} подій, найдовша {long} с, до {peak} % понад еліпс тертя осі. Тоді вісь у моделі шасі потребує більше, ніж може дати. Причин дві. Кузов перехитується після входу в поворот чи різкого гальмування, а квазістатичне коло цього не знає. І коло ділить перенесення ваги між осями за оцінкою із запису авто, а модель шасі за своїми пружинами й стабілізаторами, тож у довгому повороті й на виході з нього вісь може не дотягувати й кілька секунд. Модель таких митей не обрізає.':
@@ -687,4 +688,40 @@ export const CAR_EN: Record<string, string> = {
   'Зараз: ліворуч {l} °C, праворуч {r} °C, а на самій поверхні {fl} і {fr} °C.': 'Now: {l} °C on the left, {r} °C on the right, and {fl} and {fr} °C on the rubbed face itself.',
   'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): нога тисне на всю, а водій тримає кожне колесо трохи нижче межі шини. Рух авто стає теплом: дивіться на диски в показнику «Гальма».':
     'Braking from 105 km/h (or from the build\'s top speed if that is lower): the foot presses all the way, and the driver holds each wheel a little under the tire\'s limit. The motion of the car turns into heat: watch the rotors in the «Brakes» gauge.',
+  // The tyres of the drive, which can warm (tyres plan, stage T5a).
+  'холодна': 'cold',
+  'у вікні': 'in window',
+  'перегріта': 'overheated',
+  '{n} бар': '{n} bar',
+  '{bar}, звичайний': '{bar}, the usual one',
+  'зчеплення {pct} %': 'grip {pct}%',
+  'Робоче вікно {from}–{to} °C': 'Working window {from}–{to} °C',
+  'Шини: {name}': 'Tires: {name}',
+  'Шини: {name}, гріються': 'Tires: {name}, warming up',
+  'Шини гріються': 'The tires heat up',
+  'Ковзання гріє гуму, а від її температури залежать зчеплення, тиск і знос. Колеса пофарбовано за температурою протектора.':
+    'Sliding heats the rubber, and grip, pressure and wear depend on its temperature. The wheels are colored by the temperature of the tread.',
+  'Зараз шина тримає однаково, холодна вона чи гаряча: так сайт рахує всі цифри авто. Увімкніть, і авто дістане холодні нові шини.':
+    'Now a tire holds the same whether it is cold or hot: that is how the site works out every figure of the car. Switch this on and the car gets cold, new tires.',
+  'Температура повітря': 'Air temperature',
+  'Температура дороги': 'Road temperature',
+  'В іншому повітрі авто знову на холодних нових шинах, а холодний тиск виставлено в ньому.':
+    'In other air the car is on cold, new tires again, and their cold pressure is set in that air.',
+  'Дорогу можна міняти на ходу: шини лишаються такими теплими, як були.': 'The road can be changed under way: the tires stay as warm as they were.',
+  'Діє, коли шини гріються.': 'Takes effect while the tires heat up.',
+  'Тип шин': 'Type of tire',
+  'З такими це авто й приїхало. Інший тип або тиск — інший розрахунок, тож авто стане на старт.':
+    'The car came on these. Another type or pressure is another calculation, so the car goes back to the start.',
+  'Авто приїхало на інших: {name}. Цифри на панелі пораховано вже для цих шин.': 'The car came on others: {name}. The figures on the dash are already for these tires.',
+  'Холодний тиск спереду': 'Cold pressure, front',
+  'Холодний тиск ззаду': 'Cold pressure, rear',
+  'Вікно температур, нагрів, знос і звичайний тиск — оцінки для типу шин, а не виміри якоїсь моделі.':
+    'The temperature window, the heating, the wear and the usual pressure are estimates for the type of tire, not measurements of any one model.',
+  'Порівняти з іншими шинами': 'Compare with other tires',
+  'Шини зараз тримають близько {pct} % звичайного зчеплення, тож водій повільніший у поворотах і гальмує раніше.':
+    'Right now the tires hold about {pct}% of their usual grip, so the driver is slower in corners and brakes earlier.',
+  'Водій-автомат не веде авто самою межею шин, тож тут вони гріються менше, ніж на колах, де авто йде межею весь час.':
+    'The automatic driver does not hold the car at the very limit of the tires, so they heat up less here than on the laps where the car is at the limit all the time.',
+  'Нагрів шин увімкнено: ваші 0–100 і зупинка — на тих шинах, які зараз під авто, а заводські цифри порівнюйте з вимкненим нагрівом.':
+    'Tire heating is on: your 0–100 and your stop are on the tires the car has right now, so compare the factory figures with the heating off.',
 };

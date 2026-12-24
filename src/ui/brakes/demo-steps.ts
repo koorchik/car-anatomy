@@ -3,10 +3,16 @@
 // plays, and tests/brake-demos.test.ts plays every step in Node and holds the text to them. A chunk with its own English
 // (brakes-demos): the page fetches it when a demonstration is opened.
 
+import { editBrakes } from '../../brake-designer/edit.ts';
+import { WET_WATER } from '../../brakes/fluid.ts';
+import { brakePage } from '../../data/brakes.ts';
 import { plural, t } from '../../i18n/t.ts';
 import type { DemoStep, TimeMode } from '../../shell/section.ts';
+import type { BrakeDesign } from '../../brake-designer/design.ts';
 import type { DemoAct } from './demo-act.ts';
 import type { BrakeDemoId } from './demos.ts';
+import { pageOptions, withOption } from './page-brakes.ts';
+import { withPageShare } from './setup.ts';
 import { inG, num, pct } from './words.ts';
 
 export { PedalTrace } from './pedal-trace.ts';
@@ -38,7 +44,7 @@ export const DEMO_FACTS = {
     diagonalFirstG: 0.4, diagonalFirst500G: 0.38,
   },
   abs: { riseS: 0.07, topBar: 62, slip: 0.17, heldBar: 40, againBar: 67, cycles: 6, cycleS: 0.18 },
-  boiling: { laps: 8, discC: 829, fluidC: 49, boilsOldC: 155, minutes: 11.5, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 633, peakC: 163 },
+  boiling: { laps: 8, discC: 829, fluidC: 49, boilsOldC: 155, minutes: 11.5, soundMm: 26, sunkMm: 84, boilsFreshC: 230, discCoolC: 632, peakC: 163 },
   warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.21, kmh: 100, turnsPerS: 15, structureC: 650, discC: 478 },
 } as const;
 
@@ -64,7 +70,7 @@ function gt3(): BrakeDemoStep[] {
     {
       title: t('Більше сили вперед'),
       text: t('Повзунок розподілу стоїть на {n} %. Тепер першими стають передні: кермо вже нічого не змінить, зате авто їде прямо. Спиняється воно пізніше, за {m} м: на передніх шинах більша частина ваги, а заблоковані вони тримають менше.', { n: num(100 * f.more), m: num(f.straightM) }),
-      act: { scene: 'balance', setup: { frontShare: f.more }, does: 'flat-out' },
+      act: { scene: 'balance', setup: {}, brakes: (made) => withPageShare(made, brakePage('fixed')!.balance!, f.more), does: 'flat-out' },
       mode: 'readable',
     },
     {
@@ -104,7 +110,7 @@ function circuit(): BrakeDemoStep[] {
       text: t('Тепер кожен контур має переднє колесо й протилежне заднє, тож без одного з них завжди лишається переднє гальмо. Без першого, разом із підсилювачем, та сама нога дає {a} замість {was}, а 500 Н дають {most}: стандарт виконано.', {
         a: inG(f.diagonalFirstG), was: inG(f.frontLostG), most: inG(f.diagonalFirst500G),
       }),
-      act: { scene: 'press', setup: { circuits: 'diagonal', broken: 'first' } },
+      act: { scene: 'press', setup: { broken: 'first' }, brakes: (made) => editBrakes(made, { circuits: 'diagonal' }) },
       mode: 'real',
     },
   ];
@@ -145,26 +151,29 @@ function abs(): BrakeDemoStep[] {
 
 function boiling(): BrakeDemoStep[] {
   const f = DEMO_FACTS.boiling;
-  const track = { option: 'iron', run: 'laps', laps: f.laps, pace: 1 } as const;
+  const track = { run: 'laps', laps: f.laps, pace: 1 } as const;
+  /** The iron discs of the standard car, and in them a fluid that has taken water, or a fresh one. */
+  const iron = (made: BrakeDesign): BrakeDesign => withOption(made, pageOptions(made.car).find(({ id }) => id === 'iron')!);
+  const old = (made: BrakeDesign): BrakeDesign => editBrakes(iron(made), { waterPct: 100 * WET_WATER });
   return [
     {
       title: t('Останні два кола'),
       text: t('{laps} на межі шин, чавунні диски й стара рідина, яка кипить уже на {boils}. На фініші диск має {disc}, а рідина лише {fluid}, і педаль тверда.', {
         laps: plural(f.laps, { one: t('{n} коло', { n: f.laps }), few: t('{n} кола', { n: f.laps }), many: t('{n} кіл', { n: f.laps }) }), boils: degrees(f.boilsOldC), disc: degrees(f.discC), fluid: degrees(f.fluidC),
       }),
-      act: { scene: 'heat', setup: { ...track, old: true }, from: { lapsLeft: 2 } },
+      act: { scene: 'heat', setup: track, brakes: old, from: { lapsLeft: 2 } },
       mode: 'readable',
     },
     {
       title: t('Авто стоїть'),
       text: t('Вітру немає, і жар диска йде крізь колодки в супорт. Диск холоне, а рідина гріється й за {min} хв закипає. Нога стискає пару: педаль іде на {now} мм замість {sound}.', { min: num(f.minutes, 1), now: num(f.sunkMm), sound: num(f.soundMm) }),
-      act: { scene: 'heat', setup: { ...track, old: true }, from: 'stand' },
+      act: { scene: 'heat', setup: track, brakes: old, from: 'stand' },
       mode: 'readable',
     },
     {
       title: t('Свіжа рідина й повільне коло'),
       text: t('На повільному колі диск віддає жар повітрю й стає з {disc} замість {was}. Рідина все одно нагріється до {peak}, але свіжа DOT 4 кипить аж на {boils}, і педаль лишається твердою.', { disc: degrees(f.discCoolC), was: degrees(f.discC), peak: degrees(f.peakC), boils: degrees(f.boilsFreshC) }),
-      act: { scene: 'heat', setup: { ...track, cool: true }, from: { lapsLeft: 1 }, on: true },
+      act: { scene: 'heat', setup: { ...track, cool: true }, brakes: iron, from: { lapsLeft: 1 }, on: true },
       mode: 'readable',
     },
   ];

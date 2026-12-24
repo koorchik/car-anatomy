@@ -209,7 +209,11 @@ export class Shell {
       setOpen: (side, open) => {
         if (!this.demoRoom.holds(side, open)) this.open[side] = open;
       },
-      reveal: (side) => {
+      reveal: (side, tab) => {
+        if (tab && this.shown) {
+          this.panelTab.set(this.shown.id, tab);
+          this.applyFrame();
+        }
         const other = side === 'right' ? 'left' : 'right';
         const over = phoneLayout() && this.open[other];
         this.demoRoom.chosen(side, true);
@@ -233,6 +237,12 @@ export class Shell {
         // 'Change parameters' comes and goes with the designer's frame.
         this.nav.redraw();
         this.relayout();
+      },
+      tab: (tab) => {
+        if (!this.shown || this.panelTab.get(this.shown.id) === tab) return;
+        this.panelTab.set(this.shown.id, tab);
+        elements.panel.scrollTop = 0;
+        this.applyFrame();
       },
     };
     elements.panelTabs.addEventListener('click', (event) => {
@@ -305,8 +315,8 @@ export class Shell {
         else if (demos.closeMenu() || this.tools.closeMenu() || demos.key('Escape')) return;
         else this.partCard.close();
       },
-      view: (mode) => view.set(mode),
-      currentView: () => view.mode,
+      view: (mode) => void view.set(mode),
+      nextView: () => view.next(),
       help: () => this.showHelp(true),
     });
     this.solidKey = shellKeys[0]!;

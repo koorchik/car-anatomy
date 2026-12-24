@@ -8,7 +8,7 @@
 //   tyre size: the placard of the 1990 190E 2.6 NHTSA tested.
 // - Toyota GR Supra (A90): wheelbase 2470 mm and 1410–1520 kg (Wikipedia). The strut in front and the five links at the
 //   rear, the tracks and the tyres are Toyota GB's technical specifications, which also give the 3.0 automatic's 1495
-//   kg without a driver, as the shared record has it; 50:50 is Toyota's own rounded claim (press pack), the centre of
+//   kg without a driver, as the shared record has it; the motor of the steering on the rack is in Toyota's 2020 kit; 50:50 is Toyota's own rounded claim (press pack), the centre of
 //   mass Car and Driver's measurement (19.5 in): all of it is in the shared record.
 // - Volkswagen Golf 7: the «modular performance suspension» at the rear, 49 kg, on the stronger versions (a trailing
 //   link, the spring link, the upper transverse link and the tie rod: four links, as the launch text names them), and
@@ -28,16 +28,16 @@
 import { CAR as SUPRA } from '../cars/toyota-gr-supra-a90.ts';
 import { t } from '../../i18n/t.ts';
 import { catalogueEntry } from '../../suspension-designer/catalogue.ts';
-import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
+import { figuresDesign, recordFigures, TYPICAL_RWD, designCorner, pageCar, type PageCar, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { ssfHeightM } from '../../vehicle/cg-height.ts';
 import { DRIVER_KG } from '../../vehicle/mass.ts';
 import { suspensionCarLink } from '../suspension-links.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/suspensions.ts';
 
-const W201: PageCar = {
+const W201 = pageCar({
   link: suspensionCarLink('multilink', 'mercedes-190-w201')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'mercedes-190-w201',
     massKg: 1302,
     frontShare: 0.544,
@@ -55,21 +55,21 @@ const W201: PageCar = {
     t('NHTSA зважила й виміряла 190 1987 року: 1302 кг, 54,4 % ваги спереду, центр мас на висоті 0,559 м.'),
   ],
   ...statedOf(STATED, 'multilink/mercedes-190-w201'),
-};
+});
 
-const SUPRA_A90: PageCar = {
+const SUPRA_A90 = pageCar({
   link: suspensionCarLink('multilink', 'toyota-gr-supra-a90')!,
-  design: figuresDesign(recordFigures(SUPRA, ['macpherson', 'multilink'])),
+  design: () => figuresDesign(recordFigures(SUPRA, ['macpherson', 'multilink'], { axles: [{ assist: 'electric-rack' }, {}] })),
   facts: [
     t('Спереду стійка Макферсон із подвійним шарніром унизу, ззаду п’ять тяг, важелі алюмінієві.'),
     t('Car and Driver виміряв висоту центра мас: 19,5 дюйма (495 мм). Розподіл ваги 50:50 заявляє сама Toyota, і це округлена цифра.'),
   ],
   ...statedOf(STATED, 'multilink/toyota-gr-supra-a90'),
-};
+});
 
-const GOLF_7: PageCar = {
+const GOLF_7 = pageCar({
   link: suspensionCarLink('multilink', 'vw-golf-7')!,
-  design: figuresDesign({
+  design: () => figuresDesign({
     car: 'vw-golf-7',
     massKg: 1385 + DRIVER_KG,
     frontShare: 0.615,
@@ -86,7 +86,7 @@ const GOLF_7: PageCar = {
     t('ADAC зважив п’ятидверний Golf 2.0 TDI Highline разом з опціями: 1385 кг.'),
   ],
   ...statedOf(STATED, 'multilink/vw-golf-7'),
-};
+});
 
 const CIVIC_FK8: PageCar = {
   link: suspensionCarLink('multilink', 'civic-type-r-fk8')!,

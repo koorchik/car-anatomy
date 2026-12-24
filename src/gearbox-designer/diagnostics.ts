@@ -31,7 +31,7 @@ const FEW_STARTS = 1000;
 export const START_GRADE_PCT = 15;
 /** Top gear counts as an overdrive when its speed at the rev limit is this much above v_max [estimate]. @source gearboxes/verdicts */
 const OVERDRIVE_SHARE = 1.1;
-/** The helical base pair of NASA TM-106511 (20°, ε_α 1.38, ε_β 1.25) by the overlap law, dB (research §18.1). @source gearboxes/helical-base-noise */
+/** NASA's helical base pair (20°; ε_α 1.38 and ε_β 1.25 by TM-106647, table 1) by the overlap law, dB (research §18.1). @source gearboxes/helical-base-noise */
 const HELICAL_BASE_DB = whineDb({ epsAlpha: 1.38, epsBeta: 1.25 });
 
 const n0 = (v: number): string => Math.round(v).toLocaleString(numberLocale);

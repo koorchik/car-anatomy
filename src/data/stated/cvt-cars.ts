@@ -13,8 +13,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'rear.propshaft.tubeWallMm',
       'rear.propshaft.ujoints',
       'rear.propshaft.centreBearing',
-      'rear.propshaftLengthM',
-      'halfshaft',
       'lockupKmh',
       'differential',
       'rear.differential',

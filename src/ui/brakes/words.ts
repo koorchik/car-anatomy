@@ -6,7 +6,6 @@ import { t } from '../../i18n/t.ts';
 import { BRAKING_OVER_CORNERING, TYRE_MU } from '../../vehicle/tyre-data.ts';
 import type { SurfaceId } from '../../vehicle/surface.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
-import type { ValveKind } from './setup.ts';
 
 /** One a number of digits: toLocaleString makes a formatter at every call, and the dash writes ten numbers a frame. */
 const formats: Intl.NumberFormat[] = [];
@@ -30,13 +29,6 @@ export const surfaceName = (id: SurfaceId): string =>
     snow: () => t('Сніг'),
     ice: () => t('Лід'),
     gravel: () => t('Гравій'),
-  })[id]();
-
-export const valveName = (id: ValveKind): string =>
-  ({
-    none: () => t('Без регулятора'),
-    limiter: () => t('Регулятор'),
-    ebd: () => t('EBD'),
   })[id]();
 
 export const axleName = (end: AxleEnd): string => (end === 'front' ? t('передня вісь') : t('задня вісь'));

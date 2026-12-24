@@ -8,7 +8,9 @@ import type { ModelOptions } from '../../scene/stage.ts';
 import type { SceneModel } from '../../scene/model-types.ts';
 import type { PanelSizes, SectionContext, StatusCard, TimeCapabilities, TimeMode, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
+import type { BrakeDesign } from '../../brake-designer/design.ts';
 import type { DemoAct } from './demo-act.ts';
+import type { Query } from './page-brakes.ts';
 
 /** The page as a scene sees it. */
 export interface SceneHost {
@@ -16,6 +18,12 @@ export interface SceneHost {
   readonly page: BrakePage;
   readonly car: CarBody;
   readonly phone: boolean;
+  /** The brakes the page wears: the visitor's of the panel, or a demonstration's (page-brakes.ts). */
+  readonly brakes: BrakeDesign;
+  /** The address with what waits to be written into it. */
+  readonly query: Query;
+  /** The address with the car remembered as A in place of the one there now; null while nothing is compared. */
+  readonly a: Query | null;
   /** Puts the scene's model on the stage in place of whatever stands there, in the view and pulled apart as the visitor has it. */
   show(model: BrakeModel, options: ModelOptions): void;
   /** Writes keys of the scene into the address, a moment after the last change: null drops a key. Only a visitor's hand calls it: it takes the scene over from a demonstration. */
@@ -67,8 +75,10 @@ export interface BrakeScene {
   mount(host: SceneHost): void;
   /** The scene is shown: first, after another one, or on another page. It takes its keys from the address and shows its model. */
   enter(query: Readonly<Record<string, string>>): void;
-  /** The same page and scene with another address: it takes its keys anew. */
+  /** The same page and scene with another address, or the brakes changed in the page's panel, or A: it takes its keys, the page's brakes and A anew. */
   open(query: Readonly<Record<string, string>>): void;
+  /** The scene's keys of the address for what it shows now, a demonstration's settings too: what it would record. */
+  address(): Record<string, string | null>;
   /** Another scene, page or section comes: the scene lets go of everything held. The page takes its model off the stage. */
   leave(): void;
   /** Draws a frame; `dt` is 0 while the page is held still. */
