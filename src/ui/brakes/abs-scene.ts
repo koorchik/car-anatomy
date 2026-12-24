@@ -223,6 +223,7 @@ export class AbsScene implements SceneBody {
     const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
     const strip = this.host.el('brk-a-strip');
     const bottom = Math.ceil(height - tools.parent.getBoundingClientRect().top) + strip.offsetHeight + 2 * STRIP_GAP_PX + (small ? 44 : 0);
+    this.beside = false;
     if (!small) {
       const { panels } = this.host.ctx;
       const right = panels.isOpen('right') ? PANEL_RIGHT_W : 0;

@@ -14,7 +14,7 @@ import { stopRunOf, type StopRequest } from '../src/data/brake-stops.ts';
 import { wheelSizeOf } from '../src/data/brake-wheels.ts';
 import { brakePage, scenesOfPage } from '../src/data/brakes.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
-import { Kmh } from '../src/brakes/units.ts';
+import { Kmh, M } from '../src/brakes/units.ts';
 import { SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { AbsCornerModel, type AbsFrame } from '../src/scene/brakes/abs-corner.ts';
 import { BalanceModel } from '../src/scene/brakes/balance-model.ts';
@@ -22,6 +22,7 @@ import { SkidTrails } from '../src/scene/brakes/skid-trails.ts';
 import { drawCalls } from '../src/scene/car/detail.ts';
 import { AbsPlayback, joules, slipCurve } from '../src/ui/brakes/abs-playback.ts';
 import { absFactory, absFromQuery, absQuery, absRequests, absShown, clampAbs, kmhMax, type AbsSetup } from '../src/ui/brakes/abs-setup.ts';
+import { compareText } from '../src/ui/brakes/abs-words.ts';
 import { aboveCurve, askedByLock, firstLock, flatCard, FlatOut } from '../src/ui/brakes/flat-out.ts';
 import { FLAT_FACTORY, flatB, flatFromQuery, flatKmh, flatRequest, type FlatSetup } from '../src/ui/brakes/flat-setup.ts';
 import { factorySetup, setupQuery, splitOf, type BrakeSetup } from '../src/ui/brakes/setup.ts';
@@ -143,6 +144,14 @@ describe('the car without ABS', () => {
 });
 
 describe('the metres of the scene', () => {
+  // 32.55 and 40.5 m are written 32,6 and 40,5: the words under them say 7,9 and not the 8,0 of the unrounded pair.
+  it('differ by what the words under them say', () => {
+    const words = (a: number, b: number): string => compareText({ ...record.result, brakingM: M(a) }, { ...record.result, brakingM: M(b) });
+    expect(words(32.55, 40.5)).toContain('7,9 м');
+    expect(words(70.1, 51.1)).toContain('коротший на 19,0 м');
+    expect(words(32.55, 32.6)).toContain('різниці майже немає');
+  });
+
   // One car has one stopping distance: the scene and the page of distances ask for the very same run.
   it('are those of the page of stopping distances', () => {
     const cars = BRAKE_PAGE_IDS.filter((page) => scenesOfPage(page).includes('abs')).map((page) => BRAKE_PAGE_CAR[page]);

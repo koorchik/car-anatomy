@@ -92,6 +92,10 @@ interface Road {
   half: number;
 }
 
+/** Where the metres of a car that stands begin, px along the lane: `gap` past its nose, or past the mark of the measured stop where they would lie across it. */
+export const metresFrom = (nose: number, mark: number | null, gap: number, length: number): number =>
+  mark !== null && mark > nose + gap - 6 && mark < nose + gap + length ? mark + gap : nose + gap;
+
 export class StopView {
   /** The moment of each lane as last drawn: the dash reads it. */
   readonly moments: LaneMoment[] = [0, 1, 2, 3].map(() => newLaneMoment());
@@ -215,8 +219,7 @@ export class StopView {
       this.car(this.plans[i]!, this.moments[i]!, scale, view);
       g.restore();
       const nose = start + this.moments[i]!.x * perM;
-      const measuredM = p.measuredM[i];
-      this.lyingText(r, i, nose, road, strip, measuredM === null || measuredM === undefined ? null : start + (r.reactionM + measuredM) * perM);
+      this.lyingText(r, i, nose, road, strip, this.markAt(p, i, start, perM));
       g.restore();
     });
     this.ticks(start, end, this.width / 110, (u, label) => this.text(label, u, this.height - 4, 11.5, this.c.dim, 'center'));
@@ -232,7 +235,12 @@ export class StopView {
     }
   }
 
-  /** `markU` is where the mark of the measured stop stands: the metres go behind it rather than under it. */
+  /** Where the mark of the measured stop stands, px along a lane that begins at `start`. */
+  private markAt(p: StopPicture, i: number, start: number, perM: number): number | null {
+    const m = p.measuredM[i];
+    return m === null || m === undefined ? null : start + (p.results[i]!.reactionM + m) * perM;
+  }
+
   private lyingText(r: LaneResult, i: number, nose: number, road: Road, strip: number, markU: number | null): void {
     const m = this.moments[i]!;
     const size = Math.min(24, strip * 0.4);
@@ -240,10 +248,8 @@ export class StopView {
     if (r.failed && !r.tipped) this.text(t('не вийшло порахувати'), nose + 12, y, 13, this.c.bad, 'left');
     else if (m.phase === 'tipped') this.text(t('перекидається вперед'), nose + 12, y, 13, this.c.bad, 'left', 600);
     else if (m.phase === 'waiting') this.text(t('рахую…'), nose + 12, y, 13, this.c.dim, 'left');
-    else if (m.phase === 'stopped') {
-      const under = markU !== null && markU > nose + 4 && markU < nose + 10 + 3 * size;
-      this.text(t('{m} м', { m: num(totalM(r)!) }), under ? markU + 10 : nose + 10, y, size, this.c.bone, 'left', 600, DISPLAY);
-    } else if (m.phase === 'braking') this.text(num(3.6 * m.v), nose + 10, y, size * 0.8, this.c.dim, 'left', 600, DISPLAY);
+    else if (m.phase === 'stopped') this.text(t('{m} м', { m: num(totalM(r)!) }), metresFrom(nose, markU, 10, 3 * size), y, size, this.c.bone, 'left', 600, DISPLAY);
+    else if (m.phase === 'braking') this.text(num(3.6 * m.v), nose + 10, y, size * 0.8, this.c.dim, 'left', 600, DISPLAY);
   }
 
   // ---- The lanes standing up
@@ -289,11 +295,11 @@ export class StopView {
       this.car(this.plans[i]!, m, scale, view);
       g.restore();
       const nose = start - m.x * perM;
-      const say = (text: string, size: number, colour: string, family = DISPLAY): void => void this.text(text, x + laneW / 2, nose - 7, size, colour, 'center', 600, family);
+      const say = (text: string, size: number, colour: string, family = DISPLAY, u = nose - 7): void => void this.text(text, x + laneW / 2, u, size, colour, 'center', 600, family);
       if (r.failed && !r.tipped) this.fit(t('не вийшло порахувати'), x + 5, nose - 7, 12, room, this.c.bad);
       else if (m.phase === 'tipped') this.fit(t('перекидається вперед'), x + 5, nose - 7, 12, room, this.c.bad, 600);
       else if (m.phase === 'waiting') say(t('рахую…'), 12, this.c.dim, FONT);
-      else if (m.phase === 'stopped') say(t('{m} м', { m: num(totalM(r)!) }), 21, this.c.bone);
+      else if (m.phase === 'stopped') say(t('{m} м', { m: num(totalM(r)!) }), 21, this.c.bone, DISPLAY, start - metresFrom(start - nose, this.markAt(p, i, 0, perM), 7, 21));
       else if (m.phase === 'braking') say(num(3.6 * m.v), 17, this.c.dim);
     });
     if (this.firstM !== null) {
@@ -376,11 +382,9 @@ export class StopView {
 
   /** Where the measured stop would end. */
   private published(p: StopPicture, i: number, road: Road, perM: number, words: boolean, strip: number): void {
-    const m = p.measuredM[i];
-    if (m === null || m === undefined) return;
     const g = this.g;
-    const u = road.start + (p.results[i]!.reactionM + m) * perM;
-    if (u > road.end + 60) return;
+    const u = this.markAt(p, i, road.start, perM);
+    if (u === null || u > road.end + 60) return;
     g.strokeStyle = this.c.bone;
     g.lineWidth = 2;
     g.beginPath();

@@ -50,7 +50,8 @@ export function nowCard(now: Now): StatusCardContent | null {
 
 /** What the two stops say side by side. */
 export function compareText(withAbs: StopResult, without: StopResult): string {
-  const [a, b] = [withAbs.brakingM, without.brakingM];
+  // As the metres above them are written, so that the difference is theirs.
+  const [a, b] = [withAbs, without].map((r) => Math.round(10 * r.brakingM) / 10) as [number, number];
   const by = Math.abs(b - a);
   // The sign stays with its number.
   if (by < 0.02 * a) return t('Тут різниці майже немає: ABS лишає авто кероване, але не коротить шлях.');
