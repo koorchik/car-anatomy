@@ -84,6 +84,8 @@ export const DICTIONARIES = {
   'drivetrains-electric': { module: 'src/i18n/en/drivetrains-electric.ts', load: () => import('./en/drivetrains-electric.ts').then((m) => m.DRIVETRAINS_ELECTRIC_EN) },
   /** The tyres section: the five tyres side by side, their panel, chart and table. */
   tyres: { module: 'src/i18n/en/tyres.ts', load: () => import('./en/tyres.ts').then((m) => m.TYRES_EN) },
+  /** A type of tyre close by: its page, the scene of the patch and the short articles (src/ui/tyres/type-page.ts). */
+  'tyres-patch': { module: 'src/i18n/en/tyres-patch.ts', load: () => import('./en/tyres-patch.ts').then((m) => m.TYRES_PATCH_EN) },
   /** Its article (src/ui/tyres/article.ts), which comes after the page. */
   'tyres-article': { module: 'src/i18n/en/tyres-article.ts', load: () => import('./en/tyres-article.ts').then((m) => m.TYRES_ARTICLE_EN) },
   /** The brakes section: its types of brake, the scenes that work in the frame, their panels, charts and article. */

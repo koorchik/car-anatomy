@@ -16,6 +16,7 @@ import { loadDrivetrains } from '../ui/drivetrains/load.ts';
 import { FIRST_LAYOUT, OPEN_LAYOUTS } from '../ui/drivetrains/open-layouts.ts';
 import { OPEN_BRAKE_PAGES } from '../data/brake-links.ts';
 import { loadBrakes } from '../ui/brakes/load.ts';
+import { OPEN_TYRE_PAGES } from '../data/tyres.ts';
 import { loadTyres } from '../ui/tyres/load.ts';
 import { loadSuspensions } from '../ui/suspensions/load.ts';
 import { loadCar } from '../ui/car/load.ts';
@@ -119,16 +120,18 @@ export const SECTIONS: readonly SectionEntry[] = [
       { key: 'designer', href: '#/suspensions/designer' },
     ],
   },
-  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md). The comparison stands alone so far and its
-  // items are the types it can put in its first lane, so it is the catalogue's page. The types' own pages (T2c) take the
-  // items over and make it a tool; the timed laps (T4b) join the tabs after them.
+  // What holds a car on the road (docs/superpowers/plans/2026-12-23-tyres.md): five types side by side as a tool that
+  // walks its own list, and a page for each type that has one. The timed laps (T4b) join the tabs after them.
   {
     id: 'tyres',
     load: loadTyres,
-    openPages: [],
+    openPages: OPEN_TYRE_PAGES,
     catalogue: () => withDictionaries(['tyres'], () => import('../ui/tyres/catalogue.ts')).then((m) => m.TYRE_CATALOGUE),
-    kind: designerOr,
-    pages: [{ key: 'compare', href: '#/tyres' }],
+    kind: (route) => (route.page === 'compare' ? 'tool' : 'catalogue'),
+    pages: [
+      { key: 'compare', href: '#/tyres' },
+      { key: 'catalogue', href: '#/tyres/street' },
+    ],
   },
   // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, and the
   // stopping distance as a tool beside them. The designer (B8c) joins the tabs when it exists.

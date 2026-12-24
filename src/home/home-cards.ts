@@ -212,9 +212,12 @@ export function designerCards(sections: readonly SectionEntry[] = SECTIONS): Hom
   return [...cards.filter((card) => card.section === 'car').map((card) => ({ ...card, way: buildWay(parts) })), ...parts];
 }
 
-/** The sections' tools: pages beside a catalogue that walk their own list, such as the oil on track. */
+/**
+ * The sections' tools: pages beside a catalogue that walk their own list, such as the oil on track. The page a section
+ * opens on has the section's own card already (the comparison of the tyres).
+ */
 export function toolCards(sections: readonly SectionEntry[] = SECTIONS): HomeCard[] {
-  return pageCards('tool', sections);
+  return pageCards('tool', sections).filter(({ section, page }) => sections.find((entry) => entry.id === section)?.pages?.[0]?.key !== page);
 }
 
 export interface ReadyCar extends CarLayout {

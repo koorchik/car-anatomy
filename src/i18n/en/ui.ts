@@ -18,6 +18,7 @@ export const UI_EN: Record<string, string> = {
   'Підвіски': 'Suspensions',
   'Шини': 'Tires',
   'П’ять шин': 'Five tires',
+  'Шина зблизька': 'A tire up close',
   'Гальма': 'Brakes',
   'готуємо': 'coming soon',
   'Показники': 'Performance',
