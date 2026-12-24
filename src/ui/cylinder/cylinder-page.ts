@@ -328,7 +328,7 @@ export class CylinderPage {
       this.aim = null;
       this.work = this.preparing = run.prepare();
       const before = this.model;
-      this.model = new CylinderModel(run.own, spec.blockMaterial, this.reducedMotion, kind.id === 'diesel');
+      this.model = new CylinderModel(run.own, spec.blockMaterial, this.reducedMotion, kind.id === 'diesel', run.carburettor);
       this.showCycle();
       this.host.show(this.model, before, false);
       this.settled();
@@ -632,7 +632,7 @@ export class CylinderPage {
     this.showResult(shown);
     // The roof comes down on the piston with more compression: another chamber is another model.
     if (shown && shown.record.cylinder.compression !== model.cylinder.compression) {
-      this.model = new CylinderModel(shown.record.cylinder, run.engine.spec.blockMaterial, this.reducedMotion, this.kind.id === 'diesel');
+      this.model = new CylinderModel(shown.record.cylinder, run.engine.spec.blockMaterial, this.reducedMotion, this.kind.id === 'diesel', run.carburettor);
       this.model.setCycle(shown.record, run.hole);
       this.host.show(this.model, model, true);
     } else if (shown) model.setCycle(shown.record, run.hole);

@@ -1,7 +1,10 @@
 // What a visitor sets on the page «Inside the cylinder», and what the core is given for it. Pure.
 
 import type { Petrol } from '../../combustion/cylinder.ts';
+import { EVAPORATES, type Evaporation } from '../../combustion/evaporation.ts';
+import { freshMixture, heatCapacity, PETROL_VAPOUR_R } from '../../combustion/gas.ts';
 import { FUELS, type FuelId } from '../../designer/fuels.ts';
+import { DIRECT_COOLER } from '../../designer/physics.ts';
 import type { Engine } from '../../engine/kinematics.ts';
 import type { BarGauge, CrankDegrees, CrankRpm, JoulesPerKg, KelvinAbsolute, Millimetres } from '../../shared/units.ts';
 
@@ -20,6 +23,10 @@ export interface CylinderSetup {
   compression: number;
   lambda: number;
   fuel: PetrolId;
+  /** The fuel is sprayed into the cylinder, not into the port. */
+  direct: boolean;
+  /** Jets out of a small chamber round the plug light the charge. */
+  prechamber: boolean;
   spark: SparkChoice;
   /** Pressure in front of the intake valves over the one with the throttle open: 1 is open. */
   throttle: number;
@@ -89,6 +96,8 @@ export function clampSetup(s: CylinderSetup, engine: Engine): CylinderSetup {
     compression: Math.round(within(s.compression, COMPRESSION.from, COMPRESSION.to) * 10) / 10,
     lambda: Math.round(within(s.lambda, LAMBDA.from, LAMBDA.to) * 100) / 100,
     fuel: PETROLS.includes(s.fuel) ? s.fuel : 'ai95',
+    direct: s.direct === true,
+    prechamber: s.prechamber === true,
     spark: typeof s.spark === 'number' ? clampSpark(s.spark) : s.spark,
     throttle: round(within(s.throttle, THROTTLE.from, THROTTLE.to), THROTTLE.step),
     boost: s.boost === null ? null : (round(within(s.boost, BOOST.from, BOOST.to), BOOST.step) as BarGauge),
@@ -102,7 +111,7 @@ export function clampSetup(s: CylinderSetup, engine: Engine): CylinderSetup {
 }
 
 /** Every key but the spark's: two setups with these alike have the same sparks to choose from. */
-const POINT_KEYS = ['rpm', 'compression', 'lambda', 'fuel', 'throttle', 'boost', 'exhaustOpens', 'exhaustCloses', 'intakeOpens', 'intakeCloses', 'exhaustLift', 'intakeLift'] as const satisfies ReadonlyArray<Exclude<keyof CylinderSetup, 'spark'>>;
+const POINT_KEYS = ['rpm', 'compression', 'lambda', 'fuel', 'direct', 'prechamber', 'throttle', 'boost', 'exhaustOpens', 'exhaustCloses', 'intakeOpens', 'intakeCloses', 'exhaustLift', 'intakeLift'] as const satisfies ReadonlyArray<Exclude<keyof CylinderSetup, 'spark'>>;
 export const samePoint = (a: CylinderSetup, b: CylinderSetup): boolean => POINT_KEYS.every((key) => a[key] === b[key]);
 
 /** Under the bonnet the air comes in warmer than outside [estimate]; petrol's vapour has cooled it already. */
@@ -116,3 +125,15 @@ export function petrolOf(id: PetrolId): Petrol {
 
 /** The charge in front of the valves: an alcohol's vapour cools it further than petrol's (FuelData.chargeCooling). */
 export const chargeTemperature = (id: PetrolId): KelvinAbsolute => (INTAKE_AIR - (FUELS[id].chargeCooling - FUELS.ai95.chargeCooling)) as KelvinAbsolute;
+
+/** About what the charge has while it comes in: for the heat capacity alone. */
+const DRAWN_IN = 330;
+/**
+ * What a fuel sprayed into the cylinder takes from the gas there, by the designer's own number: a charge of λ 1 is cooler
+ * by DIRECT_COOLER than with the same fuel through the port. A richer one brings more fuel, and more cold.
+ */
+export function evaporationOf(id: PetrolId): Evaporation {
+  const { afr } = FUELS[id];
+  const cold = DIRECT_COOLER * heatCapacity(freshMixture(1 / afr, PETROL_VAPOUR_R), DRAWN_IN) * (afr + 1);
+  return { heat: cold as JoulesPerKg, ...EVAPORATES };
+}
