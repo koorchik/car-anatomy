@@ -134,6 +134,8 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     if (!this.present) return;
     clearTimeout(this.addressTimer);
     this.present = false;
+    // Asked for and left before the articles came: they must not open a panel of the page shown by then.
+    this.wantsMarks = false;
     this.scene?.leave();
     this.takeModelOff();
     this.scene = null;
