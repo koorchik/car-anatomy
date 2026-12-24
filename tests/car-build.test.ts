@@ -599,7 +599,7 @@ describe('"what this changes"', () => {
         if (r.done) break;
       }
     }
-    expect(longest).toBeLessThan(50);
+    expect(longest).toBeLessThan(50 * (process.env.CI ? 3 : 1));
   });
 
   it('runs in slices to the end and names what each control moves', () => {

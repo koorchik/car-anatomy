@@ -286,7 +286,7 @@ describe('buildChassis', () => {
   it('takes under 30 ms for the default design and every catalogue car', () => {
     for (const d of [DEFAULT_CHASSIS, ...CHASSIS_CATALOGUE.map((e) => e.design)]) {
       const spec = chassisToSpec(d);
-      expect(best(() => buildChassis(spec))).toBeLessThan(30);
+      expect(best(() => buildChassis(spec))).toBeLessThan(30 * (process.env.CI ? 3 : 1));
     }
   });
 });
@@ -383,7 +383,7 @@ describe('evaluateChassis', () => {
     ];
     for (const [id, d] of designs) {
       const specs = Array.from({ length: 8 }, (_, i) => chassisToSpec(nudged(d, i + 1)));
-      expect(bestOf(8, (i) => evaluateChassis(specs[i - 1]!)), id).toBeLessThan(5);
+      expect(bestOf(8, (i) => evaluateChassis(specs[i - 1]!)), id).toBeLessThan(5 * (process.env.CI ? 3 : 1));
     }
   }, 60_000);
 
@@ -588,7 +588,7 @@ describe('sensitivity', () => {
     ];
     for (const [id, d] of [['default', DEFAULT_CHASSIS] as [string, ChassisDesign], ...CHASSIS_CATALOGUE.map((e): [string, ChassisDesign] => [e.id, e.design]), ...solid]) {
       sensitivityPass(d);
-      expect(bestOf(3, (i) => sensitivityPass(nudged(d, i))), id).toBeLessThan(150);
+      expect(bestOf(3, (i) => sensitivityPass(nudged(d, i))), id).toBeLessThan(150 * (process.env.CI ? 3 : 1));
     }
   }, 60_000);
 

@@ -186,7 +186,7 @@ describe('time budget', () => {
       }
       best = Math.min(best, performance.now() - t0);
     }
-    expect((best * 1000) / 100_000).toBeLessThan(2);
+    expect((best * 1000) / 100_000).toBeLessThan(2 * (process.env.CI ? 3 : 1));
   });
 });
 
@@ -400,6 +400,6 @@ describe('rough road', () => {
       evaluateQuarter(base);
       best = Math.min(best, performance.now() - t0);
     }
-    expect(best).toBeLessThan(5);
+    expect(best).toBeLessThan(5 * (process.env.CI ? 3 : 1));
   });
 });

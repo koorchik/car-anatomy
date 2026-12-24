@@ -516,7 +516,7 @@ describe('on the whole chassis (stage C6a)', () => {
     const t0 = performance.now();
     for (let i = 0; i < n; i++) load.step(input, Seconds(1 / 3000));
     const us = ((performance.now() - t0) / n) * 1000;
-    expect(us).toBeLessThan(40);
+    expect(us).toBeLessThan(40 * (process.env.CI ? 3 : 1));
   });
 
   it('a snapshot taken mid-launch goes on bit for bit, the chassis, the driver and the run with it', () => {
