@@ -1,9 +1,10 @@
 // The setup panel every page of the tyres section shares: the road (its temperature, what lies on it, the water) and the
 // tyres (their type, the width of each axle, the profile, the pressure, the tread). A page puts roadSettingsHtml() and
-// tyreSettingsHtml() where its own controls leave room, works them with one SetupPanel and hides the control whose
-// values its lanes or its tyre already give.
+// tyreSettingsHtml() where its own controls leave room, or single controls in an order of its own (settingHtml), and
+// works those it has with one SetupPanel. It leaves out, or hides, the control whose values its lanes or its tyre give.
 //
-// Nothing here has an id: the pages of the section stay mounted side by side, and each works the panel under its root.
+// Nothing here has an id: the pages of the section stay mounted side by side, and each works the panel under its root. So
+// a slider has its name in aria-label: a label around both would name the figure written before it.
 
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
@@ -18,34 +19,42 @@ import type { Control } from './chain-pick.ts';
 import { roadTemperature, sizeWith } from './lanes.ts';
 import { clampNote } from './says.ts';
 import { factorySizes, typesUsed, type CompareState } from './state.ts';
-import { DEFAULT_SETTINGS, PRESSURE, profileRange, TEMPERATURE, TREAD, WATER, type TyreSettings } from './state-code.ts';
+import { DEFAULT_SETTINGS, PRESSURE, profileRange, TEMPERATURE, TREAD, WATER } from './state-code.ts';
 import { WIDTH_CHANGE } from '../../tyres/widths.ts';
 import { bar, degrees, mm, num, signed, sizeText, surfaceName } from './words.ts';
 
-type SliderKey = Exclude<keyof TyreSettings, 'speed'>;
+type SliderKey = Exclude<Control, 'type' | 'surface'>;
 
 const slider = (key: SliderKey, label: string, { min, max, step }: { min: number; max: number; step: number }): string => `<div class="ty-ctl" data-setup="${key}">
-      <label for="ty-set-${key}"><span class="ty-ctl-head"><span>${label}</span><output></output></span>
-      <input id="ty-set-${key}" type="range" min="${min}" max="${max}" step="${step}" /></label>
+      <span class="ty-ctl-head"><span aria-hidden="true">${label}</span><output></output></span>
+      <input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}" />
       <p class="ty-note"></p>
     </div>`;
 
-export const roadSettingsHtml = (): string => `${slider('temperature', t('Температура дороги'), TEMPERATURE)}
-    <div class="ty-ctl">
+const SETTINGS: Readonly<Record<Control, () => string>> = {
+  temperature: () => slider('temperature', t('Температура дороги'), TEMPERATURE),
+  surface: () => `<div class="ty-ctl" data-setup="surface">
       <span class="ty-ctl-head"><span>${t('Дорога')}</span></span>
-      <div class="segmented" data-setup-surface role="group" aria-label="${t('Дорога')}">${ROAD_SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
-    </div>
-    ${slider('water', t('Вода на дорозі'), WATER)}`;
-
-export const tyreSettingsHtml = (): string => `<div class="ty-ctl" data-setup="type">
+      <div class="segmented" role="group" aria-label="${t('Дорога')}">${ROAD_SURFACE_IDS.map((s) => `<button type="button" data-v="${s}" aria-pressed="false">${surfaceName(s)}</button>`).join('')}</div>
+    </div>`,
+  water: () => slider('water', t('Вода на дорозі'), WATER),
+  type: () => `<div class="ty-ctl" data-setup="type">
       <label><span class="ty-ctl-head"><span>${t('Тип шин')}</span></span>
       <select>${TYRE_IDS.map((id) => `<option value="${id}">${TYRE_NAMES[id]}</option>`).join('')}</select></label>
-    </div>
-    ${slider('front', t('Ширина спереду'), WIDTH_CHANGE)}
-    ${slider('rear', t('Ширина ззаду'), WIDTH_CHANGE)}
-    ${slider('profile', t('Профіль'), { min: -3, max: 3, step: 1 })}
-    ${slider('pressure', t('Тиск'), PRESSURE)}
-    ${slider('tread', t('Протектор'), TREAD)}`;
+    </div>`,
+  front: () => slider('front', t('Ширина спереду'), WIDTH_CHANGE),
+  rear: () => slider('rear', t('Ширина ззаду'), WIDTH_CHANGE),
+  profile: () => slider('profile', t('Профіль'), { min: -3, max: 3, step: 1 }),
+  pressure: () => slider('pressure', t('Тиск'), PRESSURE),
+  tread: () => slider('tread', t('Протектор'), TREAD),
+};
+
+/** One control, for a page that puts them in an order of its own. */
+export const settingHtml = (control: Control): string => SETTINGS[control]();
+
+export const roadSettingsHtml = (): string => (['temperature', 'surface', 'water'] as const).map(settingHtml).join('\n    ');
+
+export const tyreSettingsHtml = (): string => (['type', 'front', 'rear', 'profile', 'pressure', 'tread'] as const).map(settingHtml).join('\n    ');
 
 /** Why a width goes no further, by the bound it stands at. */
 export const boundNote = (why: WidthReason): string =>
@@ -80,28 +89,31 @@ export class SetupPanel {
   constructor(root: HTMLElement, handlers: SetupHandlers) {
     this.root = root;
     for (const key of ['temperature', 'water', 'front', 'rear', 'profile', 'pressure', 'tread'] as const) {
-      this.input(key).addEventListener('input', (event) => handlers.change({ [key]: Number((event.target as HTMLInputElement).value) }, key));
+      this.box(key)?.querySelector('input')!.addEventListener('input', (event) => handlers.change({ [key]: Number((event.target as HTMLInputElement).value) }, key));
     }
-    onSegment(this.surfaces(), (surface) => handlers.change({ surface: surface as RoadSurfaceId }, 'surface'));
-    const type = this.box('type').querySelector<HTMLSelectElement>('select')!;
-    type.addEventListener('change', () => handlers.change({ types: [type.value as TyreId] }, 'type'));
+    const surfaces = this.surfaces();
+    if (surfaces) onSegment(surfaces, (surface) => handlers.change({ surface: surface as RoadSurfaceId }, 'surface'));
+    const type = this.types();
+    type?.addEventListener('change', () => handlers.change({ types: [type.value as TyreId] }, 'type'));
   }
 
-  private box(key: string): HTMLElement {
-    return this.root.querySelector<HTMLElement>(`[data-setup="${key}"]`)!;
+  /** The control's place on the page; null where the page has none. */
+  private box(key: Control): HTMLElement | null {
+    return this.root.querySelector<HTMLElement>(`[data-setup="${key}"]`);
   }
 
-  private input(key: SliderKey): HTMLInputElement {
-    return this.box(key).querySelector<HTMLInputElement>('input')!;
+  private types(): HTMLSelectElement | null {
+    return this.box('type')?.querySelector<HTMLSelectElement>('select') ?? null;
   }
 
-  private surfaces(): HTMLElement {
-    return this.root.querySelector<HTMLElement>('[data-setup-surface]')!;
+  private surfaces(): HTMLElement | null {
+    return this.box('surface')?.querySelector<HTMLElement>('.segmented') ?? null;
   }
 
   private write(key: SliderKey, value: number, text: string, note: string, range: { min: number; max: number } | null = null): void {
     const box = this.box(key);
-    const input = this.input(key);
+    if (!box) return;
+    const input = box.querySelector('input')!;
     if (range) {
       input.min = String(range.min);
       input.max = String(range.max);
@@ -118,15 +130,20 @@ export class SetupPanel {
 
   /** Shows the settings; `hidden` are the controls the page itself stands for. */
   show(state: CompareState, hidden: readonly Control[]): void {
-    for (const key of ['type', 'front', 'rear', 'profile', 'pressure', 'tread'] as const) this.box(key).hidden = hidden.includes(key);
+    for (const key of ['type', 'front', 'rear', 'profile', 'pressure', 'tread'] as const) {
+      const box = this.box(key);
+      if (box) box.hidden = hidden.includes(key);
+    }
     const { surface } = state;
     const [type] = state.types;
     const road = roadTemperature(surface, state.temperature);
     this.write('temperature', state.temperature, degrees(state.temperature), clampNote({ state, road }));
-    setSegment(this.surfaces(), surface);
+    const surfaces = this.surfaces();
+    if (surfaces) setSegment(surfaces, surface);
     this.write('water', state.water, surface !== 'wet' ? t('немає') : state.water > 0 ? mm(state.water, 1) : t('тонка плівка'),
       surface !== 'wet' ? t('Вода стоїть лише на мокрій дорозі: торкнися повзунка, і дорога стане мокрою.') : state.water > 0 ? t('Канавки відводять частину води, решта підіймає шину.') : t('Дорога мокра, але калюж немає, як у тестах мокрого тертя.'));
-    this.box('type').querySelector('select')!.value = type!;
+    const types = this.types();
+    if (types) types.value = type!;
 
     const factory = factorySizes(state.car);
     const width = (key: 'front' | 'rear', axle: 0 | 1): void => {

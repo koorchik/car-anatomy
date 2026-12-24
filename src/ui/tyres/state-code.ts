@@ -6,13 +6,25 @@
 // car and this type allow (src/tyres/widths.ts); taken twice it changes nothing more.
 
 import { fromBase64Url, toBase64Url } from '../../shared/base64url.ts';
-import { BarDifference, Celsius, KmPerH, Millimetres } from '../../shared/units.ts';
-import type { PerAxle } from '../../tyres/shod.ts';
+import { BarDifference, Celsius, Degrees, KmPerH, Millimetres, Newtons } from '../../shared/units.ts';
+import type { Axle, PerAxle } from '../../tyres/shod.ts';
 import { profileSteps, WIDTH_CHANGE, widthRange } from '../../tyres/widths.ts';
 import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 import type { TyreDims } from '../../vehicle/tyre-rating.ts';
 
-export interface TyreSettings {
+/** The one wheel of the scenes of a type's page: which axle's size it has, what presses it and how it stands to the road. */
+export interface WheelSettings {
+  readonly axle: Axle;
+  readonly load: Newtons;
+  /** Slip angle. */
+  readonly slip: Degrees;
+  /** Slip along the wheel, %: positive drives, negative brakes. */
+  readonly along: number;
+  /** Negative leans the top towards the car. */
+  readonly camber: Degrees;
+}
+
+export interface TyreSettings extends WheelSettings {
   /** Of the road, as the visitor asked: the road itself may not go there (roadTemperature). */
   readonly temperature: Celsius;
   /** In the bend; null for the speed that tells the five cars apart. */
@@ -42,10 +54,17 @@ export const WATER = { min: Millimetres(0), max: Millimetres(10), step: 0.5 } as
 export const PRESSURE = { min: BarDifference(-0.8), max: BarDifference(0.8), step: 0.1 } as const;
 /** From the legal limit up; the top is the deepest tread a type is made with, and clamp takes it to the type's own. */
 export const TREAD = { min: Millimetres(1.6), max: Millimetres(10), step: 0.2 } as const;
+/** The scene's load and slips, as the suspensions' scene «Tyre» had them; the camber is as large as makers of cars and race teams set. */
+export const LOAD = { min: Newtons(2000), max: Newtons(8000), step: 100 } as const;
+export const SLIP = { min: Degrees(0), max: Degrees(15), step: 0.5 } as const;
+export const ALONG = { min: -30, max: 30, step: 1 } as const;
+export const CAMBER = { min: Degrees(-5), max: Degrees(5), step: 0.5 } as const;
+const AXLE = { min: 0, max: 1, step: 1 } as const;
 const PROFILE = { min: -3, max: 3, step: 1 } as const;
 
 export const DEFAULT_SETTINGS: TyreSettings = {
   temperature: Celsius(20), speed: null, water: Millimetres(0), front: Millimetres(0), rear: Millimetres(0), profile: 0, pressure: BarDifference(0), tread: null,
+  axle: 0, load: Newtons(4000), slip: Degrees(4), along: 0, camber: Degrees(0),
 };
 
 /** The nearest step inside a range, written as short as its step; null for no number at all. */
@@ -56,7 +75,10 @@ export function onStep(v: unknown, { min, max, step }: Range): number | null {
 }
 
 type Key = keyof TyreSettings;
-const RANGES: Readonly<Record<Key, Range>> = { temperature: TEMPERATURE, speed: SPEED, water: WATER, front: WIDTH_CHANGE, rear: WIDTH_CHANGE, profile: PROFILE, pressure: PRESSURE, tread: TREAD };
+const RANGES: Readonly<Record<Key, Range>> = {
+  temperature: TEMPERATURE, speed: SPEED, water: WATER, front: WIDTH_CHANGE, rear: WIDTH_CHANGE, profile: PROFILE, pressure: PRESSURE, tread: TREAD,
+  axle: AXLE, load: LOAD, slip: SLIP, along: ALONG, camber: CAMBER,
+};
 const KEYS = Object.keys(RANGES) as readonly Key[];
 
 /** The code, or null when everything is as made. */

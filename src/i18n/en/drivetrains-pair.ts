@@ -269,7 +269,7 @@ export const DRIVETRAINS_PAIR_EN: Record<string, string> = {
   'Ширину шини модель знає лише як запас бічної сили, це теж оцінка.': 'The model knows the width of a tire only as a reserve of side force; that is an estimate too.',
   'Протибуксовки й стабілізації немає: електроніка справжнього авто прибрала б газ або пригальмувала колесо.':
     'There is no traction or stability control: the electronics of a real car would cut the gas or brake a wheel.',
-  'Що вийшло': 'What came out',
+  'Що вийшло': 'What came of it',
   'Що дає сам привід': 'What the drive alone gives',
   'Що ще робить їх різними': 'What else sets them apart',
   'Яка вісь зривається першою': 'Which axle lets go first',

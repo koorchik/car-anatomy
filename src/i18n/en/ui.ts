@@ -20,6 +20,7 @@ export const UI_EN: Record<string, string> = {
   'Шини': 'Tires',
   'На час': 'Against the clock',
   'П’ять шин': 'Five tires',
+  'Шина зблизька': 'A tire up close',
   'Гальма': 'Brakes',
   'готуємо': 'coming soon',
   'Показники': 'Performance',

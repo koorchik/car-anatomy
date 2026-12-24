@@ -1,0 +1,322 @@
+// The pages of the types of tyre, #/tyres/<type>?s=<scene> (stage T3a): one page for every row of src/data/tyres.ts. It
+// owns the tyre: its type from the address, its car and its settings (`c`, `y`, the same code as the comparison's), the
+// panels with the article, the title, the strip of effects and the shell's places. The scene shown (type-scenes.ts)
+// brings its model and draws the frame.
+
+import './tyres.css';
+import './type.css';
+import { carBodyById } from '../../data/car-bodies.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
+import { tyrePage, type TyreSceneId } from '../../data/tyres.ts';
+import { t } from '../../i18n/t.ts';
+import type { ModelOptions } from '../../scene/stage.ts';
+import { kmhToMps } from '../../shared/units.ts';
+import type { FreezeOptions } from '../../shell/freeze.ts';
+import { leftLabel } from '../../shell/panels.ts';
+import { phoneLayout } from '../../shell/phone.ts';
+import { parseRoute } from '../../shell/routes.ts';
+import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { TYRE_IDS, type TyreId } from '../../vehicle/vehicle.ts';
+import { dashHeight } from '../widgets/dash-size.ts';
+import { compareHref, typeOfRoute } from './catalogue.ts';
+import { controlChain, type Control } from './chain-pick.ts';
+import { ChainStrip } from './chain-strip.ts';
+import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
+import { patchStateOf } from './patch-reading.ts';
+import { SetupPanel } from './setup-panel.ts';
+import { allowed, queryOf, TELLING_KMH, type CompareState } from './state.ts';
+import { showAttackLink, typeArticleHtml, typeModelHtml } from './type-article.ts';
+import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
+import { TYPE_SCENES, typeSceneModule } from './type-scenes.ts';
+import { esc, sizeText } from './words.ts';
+import { carOn } from './lanes.ts';
+
+const BODY_CLASS = 'section-tyre';
+const PANEL_CLOSED = 'panel-closed';
+/** The least window for both side panels beside the wheel, px, as on the other pages of the section. */
+const BOTH_PANELS = 1200;
+/** The address follows a slider only once it rests. */
+const ADDRESS_MS = 300;
+
+type Model = Parameters<TypeHost['show']>[0];
+
+export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
+  ctx!: SectionContext;
+  phone = false;
+  private type!: TyreId;
+  private state!: CompareState;
+  private readonly scenes = new Map<TyreSceneId, TypeScene>(TYPE_SCENES.map((scene) => [scene.id, scene.make()]));
+  private scene: TypeScene | null = null;
+  private model: Model | null = null;
+  private setup!: SetupPanel;
+  /** Space, in the words of the scene shown. */
+  private readonly goKeys = tyreKeys({ go: () => this.scene?.go() });
+  private chain!: ChainStrip;
+  /** The control touched last, which the strip of effects tells of. */
+  private touched: Control | null = null;
+  private present = false;
+  private borrowed: Array<() => void> = [];
+  private readonly found = new Map<string, HTMLElement>();
+  private readonly written = new Map<string, string>();
+  private explode = 0;
+  private figuresShown = false;
+  private addressTimer: ReturnType<typeof setTimeout> | undefined;
+  private homedFor: FreezeOptions | null = null;
+
+  mount(ctx: SectionContext): void {
+    this.ctx = ctx;
+    const { slots } = ctx;
+    const own = (part: 'setup' | 'about' | 'figures'): string => [...this.scenes].map(([id, scene]) => `<div ${SCENE_ATTR}="${id}">${scene[part]()}</div>`).join('');
+    slots.panel.add(`<div class="panel-scroll" id="typ-setup" data-panel-tab="settings" tabindex="0">${own('setup')}</div>
+  <div class="panel-scroll" id="typ-about" data-panel-tab="about" tabindex="0"><div id="typ-article"></div>${own('about')}${typeModelHtml()}</div>`);
+    slots.results.add(`<div class="panel-scroll ty-results" id="typ-results" tabindex="0">${own('figures')}</div>`);
+    for (const [id, scene] of this.scenes) {
+      const dash = document.createElement('template');
+      dash.innerHTML = scene.dash();
+      for (const column of Array.from(dash.content.children)) {
+        column.setAttribute(SCENE_ATTR, id);
+        slots.dash.add(column);
+      }
+    }
+    this.setup = new SetupPanel(this.el('typ-setup'), { change: (change, control) => this.edit(change, control) });
+    this.chain = new ChainStrip(ctx.status.card('tyre-chain'));
+    for (const scene of this.scenes.values()) scene.mount(this);
+    ctx.keys.bind(TYRE_PAGE_KEY_CONTEXTS[0], this.goKeys);
+    ctx.view.onChange((mode) => {
+      if (this.present) this.model?.setView(mode);
+    });
+  }
+
+  enter(route: Route, _from: Route | null): void {
+    const type = typeOfRoute(route);
+    if (!type) {
+      // A type still to come opens in the comparison, and what is no type at all opens it as it stands; the address keeps the car and the settings.
+      const asked = TYRE_IDS.find((id) => id === route.path[0]);
+      this.ctx.router.swap(asked ? parseRoute(compareHref(asked, route.query)) : { section: 'tyres', page: 'compare', path: [], query: route.query });
+      return;
+    }
+    const arriving = !this.present;
+    if (arriving) this.takePlaces();
+    clearTimeout(this.addressTimer);
+    const another = this.type !== type;
+    this.type = type;
+    this.state = patchStateOf(type, route.query);
+    if (arriving) this.touched = null;
+    if (another) {
+      this.el('typ-article').innerHTML = typeArticleHtml(type);
+      this.el('typ-about').scrollTop = 0;
+    }
+    this.showScene(route.query.s, arriving);
+    this.write();
+    if (arriving) {
+      this.ctx.time.refresh();
+      this.ctx.time.open(this.scene!.opens);
+    }
+  }
+
+  leave(): void {
+    // Only passed through, on the way to where an unknown address leads: nothing was taken.
+    if (!this.present) return;
+    clearTimeout(this.addressTimer);
+    this.present = false;
+    this.scene?.leave();
+    this.takeModelOff();
+    this.scene = null;
+    this.chain.show(null);
+    this.ctx.keys.use([]);
+    this.ctx.slots.partCard.hidden = true;
+    for (const giveBack of this.borrowed.reverse()) giveBack();
+    this.borrowed = [];
+  }
+
+  layout(viewport: Viewport): PanelSizes {
+    const { width, small } = viewport;
+    const { panels } = this.ctx;
+    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
+    const cover = this.scene?.cover?.(viewport);
+    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
+  }
+
+  laidOut(): void {
+    if (!this.present || !this.scene) return;
+    if (this.figuresShown !== this.wantsFigures()) this.showTitle();
+    this.scene.laidOut();
+  }
+
+  time(): TimeCapabilities {
+    return this.scene?.time() ?? { modes: ['real'] };
+  }
+
+  frame(dt: number): void {
+    if (!this.present) return;
+    const { stage, time: { frozen } } = this.ctx;
+    this.scene!.frame(frozen ? 0 : dt);
+    if (!frozen) this.homedFor = null;
+    else if (frozen !== this.homedFor) {
+      this.homedFor = frozen;
+      stage.freeze({ quality: frozen.quality, orbit: frozen.orbit });
+    }
+  }
+
+  // ---- For the scenes
+
+  edit(change: Partial<CompareState>, control: Control | null = this.touched): void {
+    this.touched = control;
+    this.state = allowed({ ...this.state, ...change });
+    this.scene!.change(this.state);
+    this.write();
+    clearTimeout(this.addressTimer);
+    this.addressTimer = setTimeout(() => this.writeAddress(), ADDRESS_MS);
+  }
+
+  show(model: Model, options: ModelOptions): void {
+    const { stage, view, slots } = this.ctx;
+    this.model = model;
+    model.setView(view.mode);
+    model.setExplode(this.explode);
+    stage.setModel(model, options);
+    slots.partCard.hidden = true;
+  }
+
+  el<T extends HTMLElement = HTMLElement>(id: string): T {
+    let el = this.found.get(id);
+    if (!el) this.found.set(id, (el = this.ctx.slots.root.querySelector<HTMLElement>(`#${id}`)!));
+    return el as T;
+  }
+
+  put(id: string, text: string): void {
+    if (this.written.get(id) === text) return;
+    this.written.set(id, text);
+    this.el(id).textContent = text;
+  }
+
+  // ---- The page and its scene
+
+  private showScene(asked: string | undefined, arriving: boolean): void {
+    const [first, ...rest] = tyrePage(this.type)!.scenes;
+    const id = rest.find((scene) => scene === asked) ?? first!;
+    if (this.scene?.id === id && !arriving) {
+      this.scene.change(this.state);
+      return;
+    }
+    this.scene?.leave();
+    this.takeModelOff();
+    this.scene = this.scenes.get(id)!;
+    for (const key of this.goKeys) key.label = this.scene.goLabel;
+    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
+    this.scene.enter(this.state);
+    this.ctx.time.refresh();
+  }
+
+  private takeModelOff(): void {
+    if (!this.model) return;
+    this.ctx.stage.release(this.model);
+    this.model.dispose();
+    this.model = null;
+  }
+
+  private writeAddress(): void {
+    clearTimeout(this.addressTimer);
+    if (!this.present) return;
+    const { c, y } = queryOf(this.state);
+    this.ctx.router.replace({ query: Object.fromEntries(Object.entries({ ...this.ctx.router.current.query, c, y }).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
+    this.showTitle();
+  }
+
+  // ---- What the page says
+
+  private write(): void {
+    const { state } = this;
+    // The wheel shown has one width; the other axle's keeps its own.
+    this.setup.show(state, [state.axle === 0 ? 'rear' : 'front']);
+    // On a dry road the chain has no word for the tread, and the scene does: a worn one holds a little more there.
+    const { touched } = this;
+    this.chain.show(touched && touched !== 'tread' ? controlChain(state, touched, kmhToMps(TELLING_KMH.dry)) : null);
+    showAttackLink(this.ctx.slots.root.querySelector('#typ-attack'), this.type, state.car);
+    this.showTitle();
+  }
+
+  private showTitle(): void {
+    const { state, type, ctx: { router } } = this;
+    this.figuresShown = this.wantsFigures();
+    const { scenes } = tyrePage(type)!;
+    const size = carOn(state, type).set.sizes[state.axle];
+    const sceneHref = (id: TyreSceneId): string => {
+      const { s: _s, demo: _demo, ...query } = router.current.query;
+      return router.href({ ...router.current, query: id === scenes[0] ? query : { ...query, s: id } });
+    };
+    this.ctx.title.set({
+      title: TYRE_NAMES[type],
+      sub: [esc(carBodyById(state.car)!.name), state.axle === 0 ? t('переднє колесо') : t('заднє колесо'), sizeText(size)].join(' · '),
+      ...(scenes.length > 1 ? { modes: scenes.map((id) => ({ key: id, label: typeSceneModule(id)!.label(), href: sceneHref(id), current: id === this.scene!.id })), modeLabel: t('Сцена') } : {}),
+      actions: this.figuresShown ? [{ key: 'typ-figures-open', label: leftLabel(), run: () => this.toggleFigures() }] : [],
+    });
+    document.title = t('{title}. Анатомія авто', { title: TYRE_NAMES[type] });
+  }
+
+  /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
+  private wantsFigures(): boolean {
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+  }
+
+  private toggleFigures(): void {
+    const { panels } = this.ctx;
+    const open = !panels.isOpen('left');
+    panels.setOpen('left', open);
+    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
+    panels.relayout();
+  }
+
+  // ---- The shell's shared places
+
+  private takePlaces(): void {
+    this.present = true;
+    const { slots, audio, keys, panels, stage, tools, view } = this.ctx;
+    // Nothing here sounds.
+    audio.suspend();
+    const small = phoneLayout();
+    this.phone = small;
+    const results = slots.results.parent;
+    const { body } = document;
+    const seen = view.mode;
+    let looked = false;
+    this.borrowed = [
+      this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
+      this.borrow(() => results.getAttribute('aria-label') ?? '', (v) => results.setAttribute('aria-label', v), leftLabel()),
+      // The body's classes are another section's modes but for the shell's own.
+      this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
+      this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
+      this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
+      // The road is glass and the floor lies out of sight under it.
+      this.borrow(() => stage.shadows, (v) => stage.setShadows(v), false),
+    ];
+    // The tread shows on the whole tyre only; a view the visitor has chosen here goes on with them.
+    if (seen !== 'solid') {
+      view.set('solid');
+      const stop = view.onChange(() => (looked = true));
+      this.borrowed.push(() => {
+        stop();
+        if (!looked) view.set(seen);
+      });
+    }
+    this.explode = 0;
+    tools.explode((x) => {
+      this.explode = x;
+      this.model?.setExplode(x);
+    });
+    this.borrowed.push(() => tools.explode(null));
+    slots.partCard.hidden = true;
+    keys.use(TYRE_PAGE_KEY_CONTEXTS);
+    panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
+    panels.setOpen('right', !small);
+    panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
+    panels.relayout();
+  }
+
+  /** Puts `value` in a shared place and gives back what was there on leaving. */
+  private borrow<T>(get: () => T, set: (v: T) => void, value: T): () => void {
+    const before = get();
+    set(value);
+    return () => set(before);
+  }
+}

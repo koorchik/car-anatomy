@@ -19,6 +19,7 @@ import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { TYRE_GHOST } from '../../scene/palette.ts';
 import { AttackModel, bendSteer, newAttackFrame } from '../../scene/tyres/attack-model.ts';
 import { leftLabel } from '../../shell/panels.ts';
+import { narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
@@ -60,7 +61,6 @@ import { bar, degrees, esc, inSentence, mm, num, sizeText, speedText } from './w
 
 const BODY_CLASS = 'tyres-attack';
 const PANEL_CLOSED = 'panel-closed';
-const PHONE = 860;
 /** The least window for both side panels beside the car, px, as on the comparison. */
 const BOTH_PANELS = 1200;
 const LOW_PX = 820;
@@ -375,7 +375,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   private view(): { home: readonly [number, number, number]; fitScale: number } {
     const company = this.state.ghosts.length ? 'ghosts' : 'alone';
-    return { home: company === 'ghosts' ? HOME_WITH_GHOSTS : HOME, fitScale: FIT[window.innerWidth <= PHONE ? 'phone' : 'desktop'][company] };
+    return { home: company === 'ghosts' ? HOME_WITH_GHOSTS : HOME, fitScale: FIT[narrowStage() ? 'phone' : 'desktop'][company] };
   }
 
   /** As many ghosts on the road as the panel has seats taken, each in its seat's colour. */
@@ -749,7 +749,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return window.innerWidth > PHONE && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
@@ -766,7 +766,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     this.present = true;
     const { slots, audio, keys, panels, stage, tools, view } = this.ctx;
     audio.suspend();
-    const small = window.innerWidth <= PHONE;
+    const small = phoneLayout();
     const results = slots.results.parent;
     const { body } = document;
     this.borrowed = [

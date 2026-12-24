@@ -128,10 +128,11 @@ describe('home', () => {
       const summary = SUMMARIES[entry.id]!;
       expect(summary.all).toBe(allLabel(catalogue.words, catalogue.count()));
       expect(summary.all).toMatch(/^Усі .+: \d+$/);
-      expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title());
+      expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title() ?? null);
       const markup = sectionCardHtml(card, summary, card === cards[0]);
       expect(markup).toContain(`>${summary.all}<`);
-      expect(markup).toContain(`Відкрити: ${summary.first!.replace(/&/g, '&amp;')}`);
+      // A section that opens on a tool (the comparison of the tyres) names that by its tab.
+      expect(markup).toContain(summary.first === null ? `>${tabLabel(`${entry.id}/${entry.pages![0]!.key}`)}<` : `Відкрити: ${summary.first.replace(/&/g, '&amp;')}`);
       expect(html).toContain(markup.trim().split('\n')[0]!);
       // Its designer and its other pages, under their tabs' names.
       for (const page of entry.pages!.slice(1)) expect(markup, `${entry.id}/${page.key}`).toContain(`href="${page.href}">${tabLabel(`${entry.id}/${page.key}`)}<`);
@@ -160,6 +161,8 @@ describe('home', () => {
     const sectionLinks = sectionCards().flatMap((card) => [card.first?.href, ...card.links.map((l) => l.href)]);
     for (const entry of SECTIONS) for (const page of entry.pages ?? []) {
       expect(sectionLinks, `${entry.id}/${page.key}`).toContain(page.href);
+      // The page a section opens on has the section's own card: a second one would say the same.
+      if (page === entry.pages![0]) continue;
       if (entry.kind(parseRoute(page.href)) !== 'catalogue') expect(keys, `${entry.id}/${page.key}`).toContain(`${entry.id}/${page.key}`);
     }
     for (const card of pages) {

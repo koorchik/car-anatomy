@@ -384,13 +384,13 @@
   fill: var(--bone);
 }
 
-@media (min-width: 861px) and (max-width: 1280px) {
+@media (min-width: 861px) and (min-height: 501px) and (max-width: 1280px) {
   .dash > .dash-col.tya-map-col {
     flex-basis: 140px;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 500px) {
   body.tyres-attack .engine-name .title-sub {
     display: block;
     margin: 0;

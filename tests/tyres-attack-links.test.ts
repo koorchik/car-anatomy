@@ -14,6 +14,7 @@ import { attackTypeHref, carLapHref, oilHref } from '../src/ui/tyres/attack-page
 import { ATTACK_CARS, stateOf } from '../src/ui/tyres/attack-state.ts';
 import { attackTarget, hasAttack } from '../src/ui/tyres/attack-target.ts';
 import { attackHref } from '../src/ui/tyres/pages.ts';
+import { typeArticleHtml } from '../src/ui/tyres/type-article.ts';
 import { TRACK_TYRE_IDS, TYRE_GROUPS } from '../src/vehicle/vehicle.ts';
 
 const routerAt = (hash: string): Router => new Router(() => ({ location: { hash, pathname: '/', search: '', origin: '' }, history: { replaceState: () => undefined } }) as unknown as Window);
@@ -53,6 +54,13 @@ describe('the ways to the laps against the clock', () => {
 
   it('lead from the article of every track type and from the car builder', () => {
     for (const type of TYRE_GROUPS.track) expect(opened(attackTypeHref(type)).state).toMatchObject({ car: ATTACK_CARS[0]!.id, tyre: type });
+    // The page of a track type names its own car; a car that does not lap gives way to the first.
+    for (const type of TYRE_GROUPS.track) {
+      expect(typeArticleHtml(type)).toContain('id="typ-attack"');
+      expect(opened(attackTypeHref(type, 'civic-type-r-fk8')).state).toMatchObject({ car: 'civic-type-r-fk8', tyre: type });
+      expect(attackTypeHref(type, 'luaz-969m')).toBe(attackTypeHref(type));
+    }
+    for (const type of [...TYRE_GROUPS.road, ...TYRE_GROUPS.winter]) expect(typeArticleHtml(type)).not.toContain('typ-attack');
     expect(opened(attackHref('slick', 'civic-type-r-fk8')!).state).toMatchObject({ car: 'civic-type-r-fk8', tyre: 'slick', ghosts: [] });
   });
 
