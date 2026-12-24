@@ -284,7 +284,8 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   private writeAddress(): void {
     clearTimeout(this.addressTimer);
     if (!this.present) return;
-    const query = { ...this.ctx.router.current.query, ...queryOf(this.state) };
+    const now = this.ctx.router.current.query;
+    const query = { ...now, ...queryOf(this.state, now) };
     this.ctx.router.replace({ query: Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined)) });
     this.showTitle();
   }
