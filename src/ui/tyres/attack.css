@@ -7,6 +7,18 @@
   --tya-hot: #ff8248;
 }
 
+/* The tool row takes the whole width under this stage, and the ruler would lie over the last of its buttons. */
+body.tyres-attack .scale-bar {
+  display: none;
+}
+
+/* Between two panels of a laptop the line of hints would lie over the section's tabs; the same is behind «?». */
+@media (max-width: 1439px) {
+  body.tyres-attack .hint {
+    display: none;
+  }
+}
+
 /* The four wheels */
 .tya-wheels {
   display: grid;

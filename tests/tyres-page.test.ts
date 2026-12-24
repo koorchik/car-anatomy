@@ -15,12 +15,12 @@ import { compareWalk, TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { BEND, best, compare, crossing, distanceAt, LEAVES_AT_M, offsetOf, placeOnPath, type Comparison } from '../src/ui/tyres/compare.ts';
 import { laneTreads, laneWidths, roadTemperature, usualLane } from '../src/ui/tyres/lanes.ts';
 import { chainNote, chainText } from '../src/ui/tyres/chain-strip.ts';
-import { pickChain, tellingLane, type Control } from '../src/ui/tyres/chain-pick.ts';
+import { pickChain, tellingLane, typeOfChain, type Control } from '../src/ui/tyres/chain-pick.ts';
 import { outlineOf } from '../src/ui/tyres/compare-view.ts';
 import { pointCardHtml, testsHtml } from '../src/ui/tyres/evidence.ts';
 import { curveOf, isMeasured } from '../src/ui/tyres/friction-chart.ts';
 import { stopHref } from '../src/ui/tyres/pages.ts';
-import { clampNote, reason, verdict } from '../src/ui/tyres/says.ts';
+import { clampNote, limitText, reason, verdict, WET_CHANGE } from '../src/ui/tyres/says.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, PRESSURE, WATER, type TyreSettings } from '../src/ui/tyres/state-code.ts';
 import { floatTests, waterCurves } from '../src/ui/tyres/water-chart.ts';
 import { allowed, COMPARE_CARS, DEFAULT_STATE, DEFAULT_TYPES, DIFFERS, factorySizes, queryOf, SPEED, stateOf, TELLING_KMH, TEMPERATURE, typesOf, withType, type CompareState } from '../src/ui/tyres/state.ts';
@@ -199,6 +199,13 @@ describe('five of one type', () => {
     expect(reason(at({ differ: 'tread', ...POOL }))).toContain('Воду 8 мм відводять канавки');
   });
 
+  it('do not send a visitor to a puddle for a difference a slick never has, nor call the same five both first and last', () => {
+    for (const water of [0, 0.5, 8]) expect(reason(at({ differ: 'tread', water: Millimetres(water), types: typesOf('slick') }))).not.toContain('різниця з’явиться');
+    expect(reason(at({ differ: 'tread', surface: 'ice', types: typesOf('slick') }))).toContain('канавок немає');
+    const alike = at({ ...POOL, types: ['winter', 'studded', 'winter', 'studded', 'winter'] });
+    expect(reason(alike)).toContain('усі спливають на');
+  });
+
   it('do not promise more of a wide tyre on snow than anybody measured', () => {
     for (const surface of ['snow', 'ice'] as const) expect(reason(at({ differ: 'width', surface })), surface).toContain('модель не знає');
   });
@@ -263,6 +270,14 @@ describe('the chain of effects over the bend', () => {
       expect(changed.length, control).toBe(control === 'surface' ? 2 : 1);
       expect(chain({}, control as Control).changed[0]!.of, control).toBe(control === 'surface' ? 'surface' : 'type');
     }
+  });
+
+  it('names whose tyres it tells of where five types stand beside them, unless it is the types it tells of', () => {
+    const cold = at({ temperature: Celsius(0) });
+    expect(typeOfChain(cold, pickChain(cold, 'temperature', 2))).toBe('touring');
+    expect(typeOfChain(cold, pickChain(cold, null, 2))).toBeNull();
+    const wide = at({ differ: 'width', temperature: Celsius(0) });
+    expect(typeOfChain(wide, pickChain(wide, 'temperature', 3))).toBeNull();
   });
 
   it('is told in one line, signed, and says where a change works', () => {
@@ -442,7 +457,20 @@ describe('the weather', () => {
 
 describe('the words', () => {
   it('name who left and who held', () => {
-    expect(verdict(at())).toBe('Винесло з дороги: зимові, шиповані. Втрималися: літні звичайні, всесезонні, напівсліки.');
+    expect(verdict(at())).toBe('Найшвидші тут літні звичайні: до 73 км/год. Винесло з дороги: зимові, шиповані. Втрималися: літні звичайні, всесезонні, напівсліки.');
+    expect(verdict(at({ temperature: Celsius(0) }))).toMatch(/^Найшвидші тут зимові: до 73/);
+    // The fastest are those the tables give the highest number, whatever its hidden tenths: 72.2 and 72.8 are both «72».
+    for (const surface of ['dry', 'wet', 'snow', 'ice'] as const)
+      for (let road = -20; road <= 45; road += 1) {
+        const c = at({ surface, temperature: Celsius(road) });
+        const limits = c.lanes.map((lane) => Number(limitText(lane, 'type')));
+        const top = Math.max(...limits);
+        const said = verdict(c).match(/^Найшвидші тут (.+?): до (\d+)/)!;
+        expect(Number(said[2]), `${surface} ${road}`).toBe(top);
+        expect(said[1]!.split(', '), `${surface} ${road}`).toHaveLength(limits.filter((v) => v === top).length);
+      }
+    // Where the lanes differ by their size the sentence under it tells who gains.
+    expect(verdict(at({ differ: 'width' }))).not.toContain('Найшвидші');
     expect(verdict(at({ speed: KmPerH(30) }))).toContain('всі п’ять');
     expect(verdict(at({ speed: SPEED.max }))).toContain('ніхто');
   });
@@ -465,11 +493,33 @@ describe('the words', () => {
       const says = reason(at({ temperature: Celsius(t) }));
       const figures = says.match(/0,\d\d/g)!;
       const [road] = says.match(/−?\d+(?= °C)/g)!;
-      if (says.includes('попереду зимових') || says.includes('попереду літніх')) {
+      if (/попереду (зимових|звичайних літніх)/.test(says)) {
         expect(Number(figures[0]!.replace(',', '.')), `${t} °C`).toBeGreaterThan(Number(figures[1]!.replace(',', '.')));
         expect(Number(road), `${t} °C`).not.toBe(t);
       } else expect(road, `${t} °C`).toBe(String(t));
     }
+  });
+});
+
+describe('the claims about the weather', () => {
+  it('call the change of places on a wet road the model\'s, between the two roads of the test', () => {
+    expect(WET_CHANGE.tested).toEqual([7, 16]);
+    expect(WET_CHANGE.model).toBeGreaterThan(WET_CHANGE.tested[0]);
+    expect(WET_CHANGE.model).toBeLessThan(WET_CHANGE.tested[1]);
+    for (const road of [0, 10, 20]) expect(reason(at({ temperature: Celsius(road) }))).toContain(`за моделлю біля ${WET_CHANGE.model}\u00a0°C`.replace('\u00a0', ' '));
+  });
+
+  it('say that a summer tyre of another test ahead of the winter one in the cold is only the model\'s', () => {
+    // One step of the walk from the page's own five: the street tyre's wet friction is the best tyre of a test on an M2.
+    const cold = at({ temperature: Celsius(0), types: typesOf('street') });
+    expect(verdict(cold)).toMatch(/^Найшвидші тут дорожні/);
+    expect(reason(cold)).toContain('в моделі дорожні не поступаються тут зимовим, не доведено');
+    for (const says of [reason(at({ temperature: Celsius(0) })), reason(at({ temperature: Celsius(20), types: typesOf('street') }))]) expect(says).not.toContain('не доведено');
+  });
+
+  it('call a figure an estimate wherever its curve is one', () => {
+    for (const [road, estimate] of [[0, true], [7, false], [16, false], [20, true]] as const) expect(reason(at({ temperature: Celsius(road) })).includes('(оцінка)'), `${road} °C`).toBe(estimate);
+    expect(reason(at({ surface: 'ice' }))).toContain('(оцінка)');
   });
 });
 

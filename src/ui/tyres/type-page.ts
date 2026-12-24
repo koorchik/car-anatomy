@@ -26,6 +26,7 @@ import { TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from './keys.ts';
 import { stopHref } from './pages.ts';
 import { patchStateOf } from './patch-reading.ts';
 import type { MarksArticle } from './marks-article.ts';
+import { roomForBoth } from './room.ts';
 import { SetupPanel } from './setup-panel.ts';
 import { allowed, queryOf, TELLING_KMH, type CompareState } from './state.ts';
 import { SCENE_ATTR, type TypeHost, type TypeScene } from './type-scene.ts';
@@ -35,8 +36,6 @@ import { carOn } from './lanes.ts';
 
 const BODY_CLASS = 'section-tyre';
 const PANEL_CLOSED = 'panel-closed';
-/** The least window for both side panels beside the wheel, px, as on the other pages of the section. */
-const BOTH_PANELS = 1200;
 /** The address follows a slider only once it rests. */
 const ADDRESS_MS = 300;
 
@@ -147,9 +146,9 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
   }
 
   layout(viewport: Viewport): PanelSizes {
-    const { width, small } = viewport;
+    const { width, height, small } = viewport;
     const { panels } = this.ctx;
-    if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
+    if (!small && !roomForBoth(width, height) && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
     const cover = this.scene?.cover?.(viewport);
     return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про шини'), ...(cover ? { cover } : {}) };
   }
@@ -312,14 +311,14 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */
   private wantsFigures(): boolean {
-    return !phoneLayout() && (window.innerWidth < BOTH_PANELS || !this.ctx.panels.isOpen('left'));
+    return !phoneLayout() && (!roomForBoth() || !this.ctx.panels.isOpen('left'));
   }
 
   private toggleFigures(): void {
     const { panels } = this.ctx;
     const open = !panels.isOpen('left');
     panels.setOpen('left', open);
-    if (open && window.innerWidth < BOTH_PANELS) panels.setOpen('right', false);
+    if (open && !roomForBoth()) panels.setOpen('right', false);
     panels.relayout();
   }
 
@@ -365,7 +364,7 @@ export class TypePage implements Omit<Section, 'id' | 'solidLabel'>, TypeHost {
     keys.use(TYRE_PAGE_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
     panels.setOpen('right', !small);
-    panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
+    panels.setOpen('left', !small && roomForBoth());
     panels.relayout();
   }
 

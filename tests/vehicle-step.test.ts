@@ -37,6 +37,7 @@ import type { DifferentialDef } from '../src/drivetrain/spec.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { driveOf } from '../src/car-designer/drive.ts';
+import { withTyreHeat } from '../src/car-designer/drive-tyres.ts';
 import { resolveBuild } from '../src/car-designer/resolve.ts';
 import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
@@ -46,6 +47,7 @@ import { BarGauge, Celsius, Metres, Millimetres } from '../src/shared/units.ts';
 import type { CarHeatSpec } from '../src/tyres/car-heat.ts';
 import { rubberOf } from '../src/tyres/rubber.ts';
 import { TYRE_TYPES } from '../src/tyres/types.ts';
+import { vehicleFrame } from '../src/vehicle/vehicle-frame.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import type { TyreId } from '../src/vehicle/vehicle.ts';
 
@@ -554,6 +556,65 @@ describe('on the whole chassis (stage C6a)', () => {
       }
       expect(copy.snapshot().values).toEqual(load.snapshot().values);
     }
+  });
+
+  it('tyres that can warm but are switched off change no bit, and the switch and its weather go over to the copy', () => {
+    const heated = withTyreHeat(civicRun);
+    const plain = launch(civicRun, 1 / 3000, 2.5).load;
+    const off = launch(heated, 1 / 3000, 2.5).load;
+    expect(off.chassis.v).toBe(plain.chassis.v);
+    expect(Array.from(off.vehicle.bus.omega)).toEqual(Array.from(plain.vehicle.bus.omega));
+    expect(vehicleFrame(off).tyres).toMatchObject({ on: false, share: new Float64Array(4).fill(1) });
+    expect(vehicleFrame(plain).tyres).toBeUndefined();
+
+    // Switched on under way, on a road of another warmth than the air: the copy of the other thread has heard of none of it.
+    const { sim, load } = onRoad(heated);
+    sim.startImmediately();
+    load.command({ kind: 'vehicle', action: 'tyreHeat', on: true, air: Celsius(4), road: Celsius(9) });
+    load.command({ kind: 'vehicle', action: 'launch', on: true });
+    for (let i = 0; i < 9000; i++) sim.step(1 / 3000);
+    const { tread } = vehicleFrame(load).tyres!;
+    expect(Math.max(...tread)).toBeGreaterThan(5);
+    const copy = new VehicleLoad(structuredClone(heated.spec));
+    copy.restore(structuredClone(load.snapshot()));
+    expect(vehicleFrame(copy).tyres).toEqual(vehicleFrame(load).tyres);
+    const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+    for (let i = 0; i < 3000; i++) {
+      input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      expect(copy.step(input, 1 / 3000).torqueNm).toBe(load.step(input, 1 / 3000).torqueNm);
+    }
+    expect(copy.snapshot().values).toEqual(load.snapshot().values);
+  });
+
+  it('a warmer road leaves the tyres as warm as they are; other air, or the switch, brings cold new ones', () => {
+    const { sim, load } = onRoad(withTyreHeat(civicRun));
+    const weather = (on: boolean, air: number, road: number): void => load.command({ kind: 'vehicle', action: 'tyreHeat', on, air: Celsius(air), road: Celsius(road) });
+    sim.startImmediately();
+    weather(true, 20, 20);
+    load.command({ kind: 'vehicle', action: 'launch', on: true });
+    for (let i = 0; i < 9000; i++) sim.step(1 / 3000);
+    const warm = Array.from(vehicleFrame(load).tyres!.tread);
+    expect(warm[0]).toBeGreaterThan(21);
+    weather(true, 20, 40);
+    expect(Array.from(vehicleFrame(load).tyres!.tread)).toEqual(warm);
+    weather(true, 5, 40);
+    expect(Array.from(vehicleFrame(load).tyres!.tread)).toEqual([5, 5, 5, 5]);
+  });
+
+  it('a burnout heats the tyres that spin, and leaves the other two as they were', () => {
+    const gt4 = withTyreHeat(driveOf(factoryBuild('porsche-718-cayman-gt4')));
+    const { sim, load } = onRoad(gt4);
+    sim.startImmediately();
+    load.command({ kind: 'vehicle', action: 'tyreHeat', on: true, air: Celsius(20), road: Celsius(20) });
+    for (let i = 0; i < 3000; i++) sim.step(1 / 3000);
+    load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
+    // The rear wheels stand on a painted line.
+    load.command({ kind: 'vehicle', action: 'road', gradeRad: 0, surfaceMu: [1, 1, 0.3, 0.3] });
+    sim.pedal = 1;
+    for (let i = 0; i < 9000; i++) sim.step(1 / 3000);
+    const [fl, fr, rl, rr] = vehicleFrame(load).tyres!.tread as unknown as [number, number, number, number];
+    expect(Math.min(rl, rr)).toBeGreaterThan(25);
+    expect(Math.max(Math.abs(fl - 20), Math.abs(fr - 20))).toBeLessThan(1);
   });
 
   it('mute mid-launch: the other thread\'s copy goes on from the same speed and keeps driving the run', () => {

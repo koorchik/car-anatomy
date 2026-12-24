@@ -688,4 +688,40 @@ export const CAR_EN: Record<string, string> = {
   'Зараз: ліворуч {l} °C, праворуч {r} °C, а на самій поверхні {fl} і {fr} °C.': 'Now: {l} °C on the left, {r} °C on the right, and {fl} and {fr} °C on the rubbed face itself.',
   'Гальмування з 105 км/год (або з найвищої швидкості збірки, якщо вона менша): нога тисне на всю, а водій тримає кожне колесо трохи нижче межі шини. Рух авто стає теплом: дивіться на диски в показнику «Гальма».':
     'Braking from 105 km/h (or from the build\'s top speed if that is lower): the foot presses all the way, and the driver holds each wheel a little under the tire\'s limit. The motion of the car turns into heat: watch the rotors in the «Brakes» gauge.',
+  // The tyres of the drive, which can warm (tyres plan, stage T5a).
+  'холодна': 'cold',
+  'у вікні': 'in window',
+  'перегріта': 'overheated',
+  '{n} бар': '{n} bar',
+  '{bar}, звичайний': '{bar}, the usual one',
+  'зчеплення {pct} %': 'grip {pct}%',
+  'Робоче вікно {from}–{to} °C': 'Working window {from}–{to} °C',
+  'Шини: {name}': 'Tires: {name}',
+  'Шини: {name}, гріються': 'Tires: {name}, warming up',
+  'Шини гріються': 'The tires heat up',
+  'Ковзання гріє гуму, а від її температури залежать зчеплення, тиск і знос. Колеса пофарбовано за температурою протектора.':
+    'Sliding heats the rubber, and grip, pressure and wear depend on its temperature. The wheels are colored by the temperature of the tread.',
+  'Зараз шина тримає однаково, холодна вона чи гаряча: так сайт рахує всі цифри авто. Увімкніть, і авто дістане холодні нові шини.':
+    'Now a tire holds the same whether it is cold or hot: that is how the site works out every figure of the car. Switch this on and the car gets cold, new tires.',
+  'Температура повітря': 'Air temperature',
+  'Температура дороги': 'Road temperature',
+  'В іншому повітрі авто знову на холодних нових шинах, а холодний тиск виставлено в ньому.':
+    'In other air the car is on cold, new tires again, and their cold pressure is set in that air.',
+  'Дорогу можна міняти на ходу: шини лишаються такими теплими, як були.': 'The road can be changed under way: the tires stay as warm as they were.',
+  'Діє, коли шини гріються.': 'Takes effect while the tires heat up.',
+  'Тип шин': 'Type of tire',
+  'З такими це авто й приїхало. Інший тип або тиск — інший розрахунок, тож авто стане на старт.':
+    'The car came on these. Another type or pressure is another calculation, so the car goes back to the start.',
+  'Авто приїхало на інших: {name}. Цифри на панелі пораховано вже для цих шин.': 'The car came on others: {name}. The figures on the dash are already for these tires.',
+  'Холодний тиск спереду': 'Cold pressure, front',
+  'Холодний тиск ззаду': 'Cold pressure, rear',
+  'Вікно температур, нагрів, знос і звичайний тиск — оцінки для типу шин, а не виміри якоїсь моделі.':
+    'The temperature window, the heating, the wear and the usual pressure are estimates for the type of tire, not measurements of any one model.',
+  'Порівняти з іншими шинами': 'Compare with other tires',
+  'Шини зараз тримають близько {pct} % звичайного зчеплення, тож водій повільніший у поворотах і гальмує раніше.':
+    'Right now the tires hold about {pct}% of their usual grip, so the driver is slower in corners and brakes earlier.',
+  'Водій-автомат не веде авто самою межею шин, тож тут вони гріються менше, ніж на колах, де авто йде межею весь час.':
+    'The automatic driver does not hold the car at the very limit of the tires, so they heat up less here than on the laps where the car is at the limit all the time.',
+  'Нагрів шин увімкнено: ваші 0–100 і зупинка — на тих шинах, які зараз під авто, а заводські цифри порівнюйте з вимкненим нагрівом.':
+    'Tire heating is on: your 0–100 and your stop are on the tires the car has right now, so compare the factory figures with the heating off.',
 };
