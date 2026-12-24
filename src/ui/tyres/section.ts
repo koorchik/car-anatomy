@@ -19,7 +19,7 @@ import { drivingMassKg } from '../../vehicle/mass.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
-import { pickChain, tellingLane, type Control } from './chain-pick.ts';
+import { pickChain, tellingLane, typeOfChain, type Control } from './chain-pick.ts';
 import { compareWalk } from './catalogue.ts';
 import { ChainStrip } from './chain-strip.ts';
 import { BEND, compare, type Comparison } from './compare.ts';
@@ -399,7 +399,9 @@ export class CompareTyres implements Omit<Section, 'id' | 'solidLabel'> {
   }
 
   private writeChain(): void {
-    this.chain.show(pickChain(this.comparison, this.touched, this.lane));
+    const chain = pickChain(this.comparison, this.touched, this.lane);
+    const type = typeOfChain(this.comparison, chain);
+    this.chain.show(chain, type ? TYRE_NAMES[type] : '');
   }
 
   private writeResults(): void {
