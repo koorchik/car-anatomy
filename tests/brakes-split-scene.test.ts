@@ -112,10 +112,10 @@ describe('the scene «A split road»', () => {
   });
 
   it('draws the pad as wide as a lost car needs', () => {
-    // The furthest of a sweep over both cars, their tyres and the hands: a car that spins on goes by chance, hence the room.
-    const lost = playOf('fixed', { splitKmh: SPLIT_RANGES.splitKmh.max, handRate: 15, handDelay: 0.4 });
+    // The furthest of a sweep over both cars, the tyres and the hands, 97 m: a car that spins on goes by chance, hence the room.
+    const lost = playOf('fixed', { splitKmh: SPLIT_RANGES.splitKmh.max, tyre: 'slick', handRate: 15, handDelay: 0.8 });
     const far = Math.max(...lost.path(1).map(([, y]) => Math.abs(y)));
-    expect(far).toBeGreaterThan(150);
+    expect(far).toBeGreaterThan(80);
     expect(far).toBeLessThan(0.8 * PAD_M);
     const ground = new SplitGround('ice', 'dry');
     let meshes = 0;

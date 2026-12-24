@@ -10,13 +10,19 @@ import type { TyreId } from '../vehicle/vehicle.ts';
 import { iceFriction, relativeGrip } from './friction.ts';
 import { TYRE_TYPES } from './types.ts';
 
-/** What the tread stands above a dry road during one stop or one bend [estimate]; a heat model takes its place. */
+/**
+ * What the tread stands above a dry road during one stop or one bend [estimate]; a heat model takes its place.
+ * @source tyres/tread-rise
+ */
 const DRY_TREAD_RISE = KelvinDifference(20);
 
 /** The temperature friction goes by when nobody runs a heat model: the road's own where water, snow or ice cools the tread. */
 export const treadTemperature = (surface: SurfaceId, road: Celsius): Celsius => (surface === 'dry' || surface === 'gravel' ? ((road + DRY_TREAD_RISE) as Celsius) : road);
 
-/** Cornering stiffness a kelvin takes: 20–25 % from the Flat-Trac's cold tyre to its hot one, with 50 and 90 °C put to those words by us [estimate]. */
+/**
+ * Cornering stiffness a kelvin takes: 20–25 % from the Flat-Trac's cold tyre to its hot one, with 50 and 90 °C put to those words by us [estimate].
+ * @source tyres/warm-stiffness
+ */
 const SOFTER_PER_K = 0.0064;
 
 /**

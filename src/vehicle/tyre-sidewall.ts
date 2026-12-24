@@ -4,15 +4,16 @@
 // the scene is built from the TyreSize this returns, so the picture and the decoder cannot disagree. No DOM and no text:
 // names of the parts live in the UI.
 //
-// Tables: load index (LI 50–130) and speed symbols as in the ETRTO tables reproduced by Wikipedia, «Tire code», read
-// 2026-11-26 (secondary source: the ETRTO standards manual and UN Regulation 30 annexes are not openly readable).
+// Tables: load indices up to 120 and the speed symbols from L to Y are those of UN Regulation 30 (Annex 4 and §2.34),
+// the higher indices those of Regulation 54. The slow letters B to K and the open-ended marks are in neither, so they
+// come from the ETRTO tables as Wikipedia, «Tire code», has them (read 2026-11-26).
 
 import { outerDiameterM, type TyreSize } from './tyre-size.ts';
 
 /** How the carcass plies run: R radial; D diagonal (cross-ply), also written as a dash; B bias-belted. */
 export type Construction = 'radial' | 'bias' | 'bias-belted';
 
-/** Load per tyre, kg, for load index 50–130 (the passenger-car and light-truck range). */
+/** Load per tyre, kg, for load index 50–130 (the passenger-car and light-truck range). @source tyres/service-tables */
 export const LOAD_INDEX_KG: Readonly<Record<number, number>> = {
   50: 190, 51: 195, 52: 200, 53: 206, 54: 212, 55: 218, 56: 224, 57: 230, 58: 236, 59: 243,
   60: 250, 61: 257, 62: 265, 63: 272, 64: 280, 65: 290, 66: 300, 67: 307, 68: 315, 69: 325,
@@ -27,7 +28,7 @@ export const LOAD_INDEX_KG: Readonly<Record<number, number>> = {
 
 /**
  * Highest speed for each speed symbol, km/h; `above` marks the open-ended ones ((W), (Y) and the old Z in «ZR»), whose
- * number is the bound the tyre is rated over, not its limit.
+ * number is the bound the tyre is rated over, not its limit. @source tyres/service-tables
  */
 export const SPEED_SYMBOL_KMH: Readonly<Record<string, { kmh: number; above?: true }>> = {
   // Below L: the slow symbols of space-saver spares, trailers and utility tyres.
@@ -37,7 +38,10 @@ export const SPEED_SYMBOL_KMH: Readonly<Record<string, { kmh: number; above?: tr
   W: { kmh: 270 }, '(W)': { kmh: 270, above: true }, Y: { kmh: 300 }, '(Y)': { kmh: 300, above: true },
 };
 
-/** The letter printed before the R on codes before 1991 (SR, HR, VR, ZR): VR meant over 210 km/h, not 240. */
+/**
+ * The letter printed before the R on codes before 1991 (SR, HR, VR, ZR): VR meant over 210 km/h, not 240.
+ * @source tyres/service-tables
+ */
 export const OLD_SPEED_KMH: Readonly<Record<string, { kmh: number; above?: true }>> = {
   S: { kmh: 180 }, H: { kmh: 210 }, V: { kmh: 210, above: true }, Z: { kmh: 240, above: true },
 };
@@ -64,7 +68,8 @@ export interface SidewallCode {
 }
 
 /** Sidewall height, % of the width, of a metric code without a ratio, as tyres were marked before low profiles
- *  («165 R13»): such tyres were the 80–82 series [estimate; the middle of what references give for them]. */
+ *  («165 R13»): such tyres were the 80–82 series [estimate; the middle of what references give for them].
+ *  @source tyres/old-aspect */
 export const OLD_RADIAL_ASPECT = 81;
 
 // The width, the aspect ratio unless the code is an old one, an optional old speed letter, the construction (R, D, B or
@@ -87,7 +92,7 @@ const INCHES = /^\s*(?:\d{1,2}[.,]\d{1,2}\s*(?:[SHV]?R|[-–D/])\s*\d{2}|(?:LT)?
 /** Whether a text is a size in inches: a true tyre code, but one that says other things than the metric code read here. */
 export const isInchSize = (code: string): boolean => INCHES.test(code.toUpperCase());
 
-/** Reads a sidewall code; null for anything that is not one, so the visitor's typing never throws. */
+/** Reads a sidewall code; null for anything that is not one, so the visitor's typing never throws. @source tyres/size-code */
 export function decodeSidewall(code: string): SidewallCode | null {
   const m = CODE.exec(code.toUpperCase());
   if (!m) return null;

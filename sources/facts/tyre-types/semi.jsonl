@@ -1,0 +1,4 @@
+{"field": "wet.mu", "found": 0.62, "doc": "press/sommerreifen-test-2018-6-sportliche-reifen-and-3-semi-slicks", "quote": "die Semis nach 38 bis 43 Metern", "verdict": "derived", "read": "2026-12-24", "note": "v²/(2·g·d) of the whole car with its anti-lock: 0.66 to 0.59 from 80 km/h."}
+{"field": "wet.band", "found": 0.08, "doc": "tyres/2026-autobild-track-day-tyre-test", "quote": "| 55.5 m | +8.30 m", "verdict": "derived", "read": "2026-12-24", "note": "Half the spread of five semi-slicks from 47.2 to 55.5 m; a newer one stopped far sooner on another road (0.89), so single tyres leave the band."}
+{"field": ["snow.mu", "ice.ofNordic"], "basis": "estimate", "note": "No test on snow or ice was found: such a tread has few edges and its compound is hard in the cold, so it stands below the road tyre."}
+{"field": "tread", "basis": "estimate", "note": "Less than a road tyre’s 8 mm, as its grooves are shallow; none was read in a test."}

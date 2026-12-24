@@ -70,13 +70,13 @@ export const TYRES_TYPES_EN: Record<string, string> = {
   'Зимова шина без шипів для півночі: гума ще м’якша, а ламелей більше, ніж у звичайної зимової. Її називають і «липучкою».':
     'A studless winter tire for the north: softer rubber still, and more sipes than an ordinary winter tire has. It is also called a friction tire.',
   'Лід і накатаний сніг. Що холодніший лід, то краще вона тримає: на ньому менше води.': 'Ice and packed snow. The colder the ice, the better it holds: there is less water on it.',
-  'Лід біля нуля: між гумою й льодом стоїть плівка води. А на асфальті такий м’який протектор слабший і за звичайну зимову (це оцінка).':
-    'Ice near its melting point: a film of water stands between the rubber and the ice. And on asphalt so soft a tread is weaker than even an ordinary winter tire (that is an estimate).',
+  'Лід біля нуля: між гумою й льодом стоїть плівка води. А на асфальті такий м’який протектор слабший і за звичайну зимову, на мокрому найбільше.':
+    'Ice near its melting point: a film of water stands between the rubber and the ice. And on asphalt so soft a tread is weaker than even an ordinary winter tire, on a wet road the most.',
   'Зимова шина з твердими шипами в блоках. Шип дряпає лід там, де гумі вже нема за що триматися.':
     'A winter tire with hard studs set in its blocks. A stud scratches the ice where the rubber has nothing left to hold.',
   'Мокрий лід біля нуля: тут шипи дають найбільше.': 'Wet ice near its melting point: this is where studs give the most.',
-  'На сильному морозі виграш від шипів майже зникає, бо й гума вже тримає. На асфальті вона не краща за фрикційну (це оцінка).':
-    'In hard frost the gain from the studs almost disappears, as the rubber holds by then too. On asphalt it is no better than the studless tire (that is an estimate).',
+  'На сильному морозі виграш від шипів майже зникає, бо й гума вже тримає. А на сухому асфальті шина з шипами зупиняється далі за фрикційну.':
+    'In hard frost the gain from the studs almost disappears, as the rubber holds by then too. And on dry asphalt a studded tire stops farther on than a studless one.',
   'Великі окремі блоки й широкі канавки між ними, щоб чіплятися за ґрунт і викидати його з протектора. Англійською такі шини звуть all-terrain, AT.':
     'Large separate blocks with wide grooves between them, to bite into the ground and throw it out of the tread. Such tires are called all-terrain, or AT.',
   'Каміння: блоки міцніші. У тесті ADAC на гравії легкова всесезонна наприкінці втратила шматки протектора, а позашляхові витримали.':
@@ -98,7 +98,13 @@ export const TYRES_TYPES_EN: Record<string, string> = {
   'На снігу з {v} км/год: {own} м, а зимова за {other} м.': 'On snow from {v} km/h: {own} m, a winter tire in {other} m.',
   'На мокрому з {v} км/год найкраща дорожня зупинилась за {own} м, напівсліки за {other} м.': 'In the wet from {v} km/h the best street tire stopped in {own} m, semi-slicks in {other} m.',
   'На стенді перегріта шина тримала на {n} % менше, ніж холодна.': 'On a test rig an overheated tire held {n}% less than a cold one.',
-  'Різні марки проїжджають від нової до стертої {n} км.': 'Different brands last {n} km from new to worn out.',
+  'На мокрому з {v} км/год різні марки одного розміру зупинилися за {n} м.': 'On a wet road from {v} km/h, different brands of one size stopped in {n} m.',
+  'На сухому асфальті зупинилася за {own} м, звичайна зимова тієї самої марки за {winter} м, а літня за {summer} м.':
+    'On dry asphalt it stopped in {own} m, the same brand’s ordinary winter tire in {winter} m, and its summer tire in {summer} m.',
+  'На сухому асфальті зупинилася за {own} м, а шина без шипів тієї самої марки за {other} м.':
+    'On dry asphalt it stopped in {own} m, and the same brand’s tire without studs in {other} m.',
+  'На сухому вісім позашляхових зупинилися за {own} м, а легкова всесезонна за {other} м.':
+    'On a dry road eight off-road tires stopped in {own} m, and a passenger car’s all-season tire in {other} m.',
   'Те саме авто проходить коло на {n} % швидше, ніж на дорожніх.': 'The same car laps {n}% faster than on street tires.',
   'Те саме авто проходить коло на {n} % швидше, ніж на напівсліках.': 'The same car laps {n}% faster than on semi-slicks.',
   'На мокрому з {v} км/год зупиняється за {own} м, а найкраща дорожня за {other} м.': 'In the wet from {v} km/h it stops in {own} m, the best street tire in {other} m.',

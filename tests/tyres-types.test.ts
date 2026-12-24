@@ -104,9 +104,11 @@ describe('the types’ pages', () => {
   it('call the brand as weighty as the type only where the tests’ stops overlap', () => {
     // From 80 km/h in the wet the winter tyres of one test took 33.5 to 51.4 m, and the summer one stops in 37.6 m.
     expect(withinSpread('winter')).toContain('touring');
-    // The best of the sporty road tyres took 29 m and the semi-slicks 38 to 43 m: no brand makes up for that, nor for a slick.
+    // Twenty street tyres of one size took 28.4 to 45.1 m, and the semi-slicks 38 to 43 m stand among them, but not the other way round.
+    expect(withinSpread('street')).toContain('semi');
     expect(withinSpread('semi')).not.toContain('street');
-    for (const id of ['street', 'slick', 'classic'] as const) {
+    // Of these nobody measured the spread in the wet.
+    for (const id of ['slick', 'classic'] as const) {
       expect(withinSpread(id), id).toEqual([]);
       expect(typeArticleHtml(id), id).not.toContain('вибір марки');
     }

@@ -142,9 +142,9 @@ describe('a type’s page', () => {
       // The list and the model agree about who has something to lose.
       expect(newFast!.dry >= 0.05, type).toBe(offered);
       if (!offered) continue;
-      expect(steps.map(({ rolls, water }) => [rolls, water]), type).toEqual([[40, 8], [80, 8], [80, 8], [40, 8]]);
+      expect(steps.map(({ rolls, water }) => [rolls, water]), type).toEqual([[35, 8], [70, 8], [70, 8], [35, 8]]);
       expect(newFast!.dry, type).toBeLessThan(newSlow!.dry / 2);
-      expect(newFast!.floats, type).toBeGreaterThan(kmhToMps(KmPerH(80)));
+      expect(newFast!.floats, type).toBeGreaterThan(kmhToMps(KmPerH(70)));
       expect(wornFast!.depth, type).toBeCloseTo(1.6, 6);
       expect(wornFast!.dry, type).toBe(0);
       expect(wornFast!.floats, type).toBeLessThan(newFast!.floats);

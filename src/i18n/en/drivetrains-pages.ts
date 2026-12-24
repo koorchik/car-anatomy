@@ -550,7 +550,7 @@ export const DRIVETRAINS_PAGES_EN: Record<string, string> = {
   // Part-time four-wheel drive: its panel, the tight turn and the steps of the creeper (stage V7d).
   'Двигун: {name}, модель конструктора': 'Engine: {name}, the designer’s model',
   'Тісний поворот': 'Tight turn',
-  'Гравій': 'Gravel',
+  'Накочений гравій': 'Packed gravel',
   'Закручування валів, Н·м': 'Wind-up of the shafts, N·m',
   'Мить повороту': 'Moment of the turn',
   'Вал до осі, об/хв': 'Shaft to the axle, rpm',
