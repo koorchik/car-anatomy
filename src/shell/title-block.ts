@@ -350,6 +350,8 @@ export class TitleBlock {
   private readonly drawn = new Map<Region, { html: string; node: Element | null }>();
   private actions: readonly PageAction[] = [];
   private stepNames: readonly string[] | undefined;
+  /** The width the rows were last fitted into, px. */
+  private fitted = 0;
   /** The reason shown under the tabs for an inactive mode tapped, and the timer that takes it away. */
   private why: { node: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
   /** The focus a row taken away had, for the same row of the page that comes in its place (a section's pages change). */
@@ -399,11 +401,13 @@ export class TitleBlock {
         return;
       }
       const at = event.target as HTMLElement;
-      const fold = at.closest?.('.chips-open') ?? at.closest?.('.action-chips')?.previousElementSibling;
+      const row = at.closest?.('.action-chips, .variant-chips');
+      const fold = at.closest?.('.chips-open') ?? row?.querySelector('[data-chip-more]') ?? row?.previousElementSibling;
       // A row already folded leaves Esc to the page, which closes the system's card with it.
-      if (event.key === 'Escape' && fold instanceof HTMLButtonElement && fold.getAttribute('aria-expanded') === 'true') {
+      if (event.key === 'Escape' && fold instanceof HTMLButtonElement && fold.matches('.chips-open, [data-chip-more]') && fold.getAttribute('aria-expanded') === 'true') {
         event.preventDefault();
-        openChips(fold, false);
+        if (fold.matches('.chips-open')) openChips(fold, false);
+        else toggleFold(fold);
         fold.focus();
         return;
       }
@@ -456,8 +460,8 @@ export class TitleBlock {
       const key = focusKey(itemsOf(was?.node), document.activeElement);
       if (key) this.lostFocus = { region, key };
       else if (this.lostFocus && document.activeElement !== document.body) this.lostFocus = null;
-      // A phone's row of chips stays where it was scrolled to.
-      const scrolled = [...(was?.node?.querySelectorAll('.action-chips') ?? [])].map((row) => row.scrollLeft);
+      // A phone's row of chips stays where it was scrolled to; another page's row, under a name of its own, starts anew.
+      const scrolled = new Map([...(was?.node?.querySelectorAll('.action-chips') ?? [])].map((row) => [row.getAttribute('aria-label'), row.scrollLeft]));
       was?.node?.remove();
       let node: Element | null = null;
       if (html) {
@@ -468,10 +472,10 @@ export class TitleBlock {
           if (after) after.after(node);
           else this.el.prepend(node);
           if (region === 'variants' || region === 'modes') showCurrent(node);
-          node.querySelectorAll('.action-chips').forEach((row, i) => {
-            row.scrollLeft = scrolled[i] ?? 0;
+          for (const row of node.querySelectorAll('.action-chips')) {
+            row.scrollLeft = scrolled.get(row.getAttribute('aria-label')) ?? 0;
             showCurrent(row);
-          });
+          }
           if (this.lostFocus?.region === region) {
             const target = focusAgain(itemsOf(node), this.lostFocus.key);
             // After the rows are folded: a chip may have folded away, or its whole row, and the focus then stands on the
@@ -498,7 +502,14 @@ export class TitleBlock {
     fitSteps(this.el, this.stepNames);
     fitLine(this.el.querySelector('h1'));
     fitLine(this.el.querySelector('.title-sub'));
-    for (const chips of this.el.querySelectorAll<HTMLElement>('.variant-chips, .action-chips')) foldRow(chips);
+    const rows = this.el.querySelectorAll<HTMLElement>('.variant-chips, .action-chips');
+    for (const chips of rows) foldRow(chips);
+    // A screen turned, or a window made as narrow as a phone's: the row that scrolls now starts from its first chip, and
+    // the one shown may stand past its end. Only then, or it would take a row the visitor scrolled out of their hands.
+    const width = this.el.clientWidth;
+    if (width === this.fitted) return;
+    this.fitted = width;
+    for (const chips of rows) showCurrent(chips);
   }
 
   /** Runs the action under `key` (D runs the demonstrations'); false when the page has none. */
