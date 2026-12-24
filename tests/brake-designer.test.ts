@@ -25,7 +25,7 @@ import { specProblems } from '../src/brakes/spec.ts';
 import { DUCT_FACTOR } from '../src/brakes/thermal.ts';
 import { Kmh, M, N } from '../src/brakes/units.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
-import { heatLapOf } from '../src/data/brake-heat.ts';
+import { replanOf } from '../src/data/brake-heat.ts';
 import { stopRunOf } from '../src/data/brake-stops.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { tyreRadiiM } from '../src/vehicle/car.ts';
@@ -473,7 +473,7 @@ describe('the diagnoses', { timeout: 60_000 }, () => {
   });
 
   it('see the iron of a track, and no paint on a ceramic disc', () => {
-    const lap = heatLapOf(GT4);
+    const lap = replanOf(GT4);
     const donor = donorOf(GT4);
     const iron = optionBrakes(GT4, 'iron');
     const track = drain(trackSteps(iron, donor, lap));

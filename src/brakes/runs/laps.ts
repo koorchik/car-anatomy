@@ -1,12 +1,10 @@
 // Lap after lap of the site's canonical lap: its speeds and accelerations, and the brakes that must make them.
 //
-// lapsRun keeps the lap it is given: what the brakes cannot give of what a corner asks is recorded as `missing`, which on
-// the road is braking earlier and a slower lap, and the car keeps the speeds of the trace. The leg may be what ends it,
-// or an axle that locks first: the lap counts on an ideal split, and a car without an anti-lock has none.
-//
-// hotLaps drives the first lap as given too, and plans each next one by what the heat of those before has left of the
-// brakes at its worst moment (lap-limit.ts): the driver brakes earlier, and the lap is slower. What is `missing` then is
-// only what a lap's own heat adds.
+// The first lap is driven as the site has it, and each next one is planned by what the heat of those before has left of
+// the brakes at its worst moment (lap-limit.ts): the driver brakes earlier, and the lap is slower. Within a lap the car
+// keeps the speeds of its trace, so what the brakes cannot give of what a corner asks is recorded as `missing`: on the
+// first laps all of it, later only what a lap's own heat adds. An axle that locks first may be what ends it too: the lap
+// counts on an ideal split, and a car without an anti-lock has none.
 // No DOM, no t().
 
 import type { LapTrace } from '../../vehicle/lap.ts';
@@ -15,7 +13,7 @@ import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { Track } from '../../vehicle/track.ts';
 import { WorstBrakes, type BrakeLimit } from '../lap-limit.ts';
 import type { BrakeSpec } from '../spec.ts';
-import type { M, Ms, Ms2, S } from '../units.ts';
+import type { Kg, M, Ms, Ms2, S } from '../units.ts';
 import { HeatRun, type HeatRunOptions } from './heat-run.ts';
 import { gearNear } from './overrun.ts';
 import { COOL_LAP, LAPS_MAX, LAPS_RUN, PACE, type LapsProtocol } from './protocols.ts';
@@ -29,19 +27,18 @@ const SHORT = 0.05;
 const LOOK_EVERY = 8;
 
 /** The same lap of the same car planned anew, its braking no more than a limit: null gives the canonical one. */
-export type Replan = (limit: BrakeLimit | null) => LapTrace;
+export interface Replan {
+  (limit: BrakeLimit | null): LapTrace;
+  /** What the car weighs in the plan. The run's may carry a load that the plan does not know. */
+  readonly massKg: Kg;
+}
 
-/** `trace` is the canonical lap of this car on these tyres (lapFor). @source brakes/lap-pace */
-export const lapsRun = (car: HeatCar, spec: BrakeSpec, trace: LapTrace, change: Partial<LapsProtocol> = {}, options: HeatRunOptions = {}): HeatRun => runOf(car, spec, trace, null, change, options);
-
-/** The same laps by a driver who brakes as early as the brakes of the lap before make him. `replan(null)` is the first. @source brakes/hot-laps */
-export const hotLaps = (car: HeatCar, spec: BrakeSpec, replan: Replan, change: Partial<LapsProtocol> = {}, options: HeatRunOptions = {}): HeatRun => runOf(car, spec, replan(null), replan, change, options);
-
-const runOf = (car: HeatCar, spec: BrakeSpec, trace: LapTrace, replan: Replan | null, change: Partial<LapsProtocol>, options: HeatRunOptions): HeatRun => {
+/** Laps by a driver who brakes as early as the brakes of the lap before make him. `replan(null)` is the first. @source brakes/hot-laps, brakes/lap-pace */
+export const hotLaps = (car: HeatCar, spec: BrakeSpec, replan: Replan, change: Partial<LapsProtocol> = {}, options: HeatRunOptions = {}): HeatRun => {
   const protocol = { ...LAPS_RUN, ...change };
   if (!(protocol.laps >= 1 && protocol.laps <= LAPS_MAX)) throw new Error(`${protocol.laps} laps: a run has 1 to ${LAPS_MAX}`);
   if (!(protocol.pace >= PACE.min && protocol.pace <= PACE.max)) throw new Error(`a pace of ${protocol.pace}: it goes from ${PACE.min} to ${PACE.max}`);
-  return new HeatRun(car, spec, options, (run) => laps(run, trace, replan, protocol));
+  return new HeatRun(car, spec, options, (run) => laps(run, replan, protocol));
 };
 
 /**
@@ -63,24 +60,25 @@ export function cornersOf({ n, kappa, sector }: Pick<Track, 'n' | 'kappa' | 'sec
 /**
  * What the brakes must be able to do on the planned lap, at the tyres' full limit, so that at `pace` of it, its
  * accelerations times the pace and its speeds times the root, the driver gets what they give. The plan adds the
- * drag at its own speed, and the car has that of its own.
+ * drag at its own speed over its own mass, and the car has that of its own.
  */
-function atPace(limit: BrakeLimit, pace: number, { massKg, roadLoad }: HeatCar['grip']): BrakeLimit {
-  if (pace === 1) return limit;
-  const drag = (v: number): number => roadLoadN(roadLoad, v, 0) / massKg;
+function forPlan(limit: BrakeLimit, pace: number, { massKg, roadLoad }: HeatCar['grip'], plannedKg: Kg): BrakeLimit {
+  if (pace === 1 && plannedKg === massKg) return limit;
+  const drag = (v: number, mass: number): number => roadLoadN(roadLoad, v, 0) / mass;
   return (v) => {
     const own = (v * Math.sqrt(pace)) as Ms;
-    return ((limit(own) + drag(own)) / pace - drag(v)) as Ms2;
+    return ((limit(own) + drag(own, massKg)) / pace - drag(v, plannedKg)) as Ms2;
   };
 }
 
-function* laps(run: HeatRun, first: LapTrace, replan: Replan | null, { laps: fast, pace: asked, engine, coolDown }: LapsProtocol): Generator<void, void> {
+function* laps(run: HeatRun, replan: Replan, { laps: fast, pace: asked, engine, coolDown }: LapsProtocol): Generator<void, void> {
   // Accelerations go with the square of the speed on the same line: a share of the limit is its root in speed.
   const share = Math.sqrt(asked);
   const cool = Math.min(share, Math.sqrt(COOL_LAP.pace));
   /** The speed over the trace's at a place of a lap: on the slow one the driver eases down to it, and stays there. */
   const slowerAt = (lap: number, i: number): number => (lap < fast ? share : Math.max(cool, share - ((share - cool) * i * track.ds) / COOL_LAP.easeM));
   const count = coolDown ? fast + 1 : fast;
+  const first = replan(null);
   let trace = first;
   const { track } = first;
   const n = first.t.length;
@@ -96,14 +94,14 @@ function* laps(run: HeatRun, first: LapTrace, replan: Replan | null, { laps: fas
     for (let i = 1; i < n; i++) if (Math.abs(first.v[i]! * share - v) < Math.abs(first.v[near]! * share - v)) near = i;
     return usual[near]!;
   };
-  const worst = replan ? new WorstBrakes(run.car, run.system) : null;
+  const worst = new WorstBrakes(run.car, run.system);
   const ask: BrakingAsk = { v: 0 as Ms, decel: 0 as Ms2, ay: 0 as Ms2, normal: G as Ms2, slope: 0, gear: null };
   run.phase = 'lap';
   run.v = (trace.v[0]! * share) as Ms;
   for (let lap = 0; lap < count; lap++) {
-    const limit = lap > 0 && worst ? worst.limit(gearAt) : null;
+    const limit = lap > 0 ? worst.limit(gearAt) : null;
     if (limit) {
-      trace = replan!(atPace(limit, asked, run.car.grip));
+      trace = replan(forPlan(limit, asked, run.car.grip, replan.massKg));
       gears = gearsOf(trace);
       yield;
     }
@@ -135,7 +133,7 @@ function* laps(run: HeatRun, first: LapTrace, replan: Replan | null, { laps: fas
         run.move(next, dt);
       }
       if (corners[i]! >= 0) corner[corners[i]!]! += dt;
-      if (worst && i % LOOK_EVERY === 0 && run.braking.pedal > 0) worst.look(run.system);
+      if (i % LOOK_EVERY === 0 && run.braking.pedal > 0) worst.look(run.system);
       yield;
     }
     const { coldest, hottest, pedalN, missing } = run.watch;

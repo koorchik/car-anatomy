@@ -3,11 +3,11 @@
 
 import { describe, expect, it } from 'vitest';
 import { withBrakeLimit, type BrakeLimit } from '../src/brakes/lap-limit.ts';
-import { cornersOf, lapsRun } from '../src/brakes/runs/laps.ts';
-import type { LapFigures } from '../src/brakes/runs/heat-record.ts';
+import { cornersOf, hotLaps } from '../src/brakes/runs/laps.ts';
+import type { HeatRecord, LapFigures } from '../src/brakes/runs/heat-record.ts';
 import { PEDAL_MAX } from '../src/brakes/pedal.ts';
 import { DUCT_FACTOR } from '../src/brakes/thermal.ts';
-import { Ms2, S } from '../src/brakes/units.ts';
+import { Kg, Ms2, S } from '../src/brakes/units.ts';
 import { brakeSpecOf, heatLapOf, heatRunOf, lapCarOf, replanOf, type HeatRequest } from '../src/data/brake-heat.ts';
 import { carById } from '../src/data/cars.ts';
 import { testTrack } from '../src/lubrication/scenario.ts';
@@ -16,6 +16,9 @@ import type { LapTrace } from '../src/vehicle/lap.ts';
 import { TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
 import { Metres } from '../src/shared/units.ts';
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
+import { encodeBrakes } from '../src/brake-designer/codec.ts';
+import { optionBrakes } from '../src/brake-designer/presets.ts';
+import { designRunOf } from '../src/data/brake-design-runs.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { cornerLosses, lapsLossHtml, lapsTableHtml, lapTime, lostSeconds } from '../src/ui/brakes/heat-laps.ts';
 import { heatFromQuery, type HeatPage } from '../src/ui/brakes/heat-setup.ts';
@@ -119,10 +122,30 @@ describe('hot laps', () => {
     expect(laps.at(-1)!.pedalN).toBe(PEDAL_MAX);
   });
 
+  // The plan has its accelerations at the tyres' limit and the weight of the empty car; the run has neither.
+  it.each([[1, 200], [0.9, 0], [0.8, 200]])('ask for no more than that at a pace of %f with %f kg in the boot either', (pace, rearLoadKg) => {
+    const laps = lapsOf(request(IRON, 'slick', { run: { kind: 'laps', laps: 8, pace }, rearLoadKg, change: { solid: true } }));
+    expect(grown(laps)).toBeGreaterThan(0.1);
+    expect(laps.at(-1)!.pedalN).toBe(PEDAL_MAX);
+    expect(laps.at(-1)!.missing).toBeLessThan(0.05);
+  });
+
+  it('are the designer’s laps of the same brakes too', () => {
+    const laps = 5;
+    const page = heatRunOf(request(IRON, 'slick', { run: { kind: 'laps', laps, pace: 1 } })).finish().result;
+    const designer = (designRunOf({ code: encodeBrakes(optionBrakes(GT4, IRON)), run: 'laps', tyre: 'slick' }).finish() as HeatRecord).result;
+    expect(designer.laps).toHaveLength(laps);
+    expect(designer.laps.at(-1)!.seconds).toBeCloseTo(page.laps.at(-1)!.seconds, 1);
+    // The designer's disc is described by fewer figures than the record's.
+    expect(Math.abs(designer.laps.at(-1)!.hottest[0] - page.laps.at(-1)!.hottest[0])).toBeLessThan(15);
+  });
+
   it('are the laps of the given trace to the bit while the brakes have enough', () => {
     const asked = request(null, 'semi');
     const planned = heatRunOf(asked).finish();
-    const given = lapsRun(lapCarOf(GT4, 'semi'), brakeSpecOf(GT4), heatLapOf(GT4, 'semi'), { laps: LAPS, pace: 1 }, asked.heat).finish();
+    const trace = heatLapOf(GT4, 'semi');
+    const car = lapCarOf(GT4, 'semi');
+    const given = hotLaps(car, brakeSpecOf(GT4), Object.assign(() => trace, { massKg: Kg(car.grip.massKg) }), { laps: LAPS, pace: 1 }, asked.heat).finish();
     expect(planned.samples).toBe(given.samples);
     expect(Array.from(planned.data)).toEqual(Array.from(given.data));
     expect(planned.result).toEqual(given.result);

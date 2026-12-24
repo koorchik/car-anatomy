@@ -66,14 +66,15 @@ export class WorstBrakes {
 
   /** The brakes of the run at a moment: remembered when their full force is the least so far. */
   look(system: BrakeSystem): void {
-    this.put(system.heat.map((h) => h.snapshot()));
+    const heat = system.heat.map((h) => h.snapshot());
+    this.put(heat);
     const { probe, omega, torque } = this;
     probe.torques(probe.press(PEDAL_MAX), omega, torque);
     let force = 0;
     for (let w = 0; w < WHEELS; w++) force += torque[w]! * omega[w]!;
     if (force >= this.weakest) return;
     this.weakest = force;
-    this.heat = system.heat.map((h) => h.snapshot());
+    this.heat = heat;
   }
 
   /**

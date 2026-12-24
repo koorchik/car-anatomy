@@ -5,7 +5,7 @@ import { changedBrakes, type BrakeChange } from '../brakes/change.ts';
 import { alongBrakes } from '../brakes/grip.ts';
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
 import { reaches, type HeatRun, type HeatRunOptions } from '../brakes/runs/heat-run.ts';
-import { withBrakeLimit } from '../brakes/lap-limit.ts';
+import { withBrakeLimit, type BrakeLimit } from '../brakes/lap-limit.ts';
 import { hotLaps, type LapsProtocol, type Replan } from '../brakes/runs/laps.ts';
 import { overrunOf, type Overrun } from '../brakes/runs/overrun.ts';
 import { withLoad, type HeatCar } from '../brakes/runs/quasi.ts';
@@ -99,7 +99,7 @@ const cars = new Map<string, HeatCar>();
 /** A car on these tyres and this road; its own tyres by default. It brakes on them as the stops of brake-stops.ts do. */
 export const heatCarOf = (id: string, tyre?: TyreId, surface: SurfaceId = 'dry'): HeatCar => carOn(id, tyre, surface, false);
 
-/** The same car for lapsRun: with the one μ both ways that the canonical lap has, so that its tyres hold just what the lap asks. */
+/** The same car for hotLaps: with the one μ both ways that the canonical lap has, so that its tyres hold just what the lap asks. */
 export const lapCarOf = (id: string, tyre?: TyreId): HeatCar => carOn(id, tyre, 'dry', true);
 
 function carOn(id: string, tyre: TyreId | undefined, surface: SurfaceId, lap: boolean): HeatCar {
@@ -151,12 +151,13 @@ export function replanOf(id: string, tyre?: TyreId): Replan {
   const { car, lap } = lapPartsOf(id);
   const spec = TYRES[tyre ?? car.tyre.id];
   let parts: [ReturnType<typeof lapPowertrain>, ReturnType<typeof gripModel>] | null = null;
-  return (limit) => {
+  const replan = (limit: BrakeLimit | null): LapTrace => {
     if (!limit) return heatLapOf(id, tyre);
     // Most brakes never need it.
     const [powertrain, grip] = (parts ??= [lapPowertrain(...lap), gripModel(gripChassisFor(car, spec))]);
     return simulateLap(testTrack(), lap[2], spec, powertrain, { grip: withBrakeLimit(grip, limit) });
   };
+  return Object.assign(replan, { massKg: Kg(lap[2].massKg) });
 }
 
 const TEN_KMH = 10 / 3.6;
