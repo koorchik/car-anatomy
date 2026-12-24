@@ -160,6 +160,7 @@ const SCREENS: Screen[] = [
   { id: 'ty-compare', hash: '#/tyres', kind: 'tool' },
   { id: 'ty-compare-snow', hash: '#/tyres?g=snow', kind: 'tool' },
   { id: 'ty-patch', hash: '#/tyres/street', kind: 'catalogue' },
+  { id: 'ty-rubber', hash: '#/tyres/winter?s=rubber', kind: 'catalogue' },
   { id: 'ty-attack', hash: '#/tyres/attack', kind: 'tool' },
   { id: 'brk-fixed', hash: '#/brakes', kind: 'catalogue' },
   { id: 'brk-floating', hash: '#/brakes/floating', kind: 'catalogue' },

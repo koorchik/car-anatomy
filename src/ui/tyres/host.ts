@@ -19,7 +19,7 @@ export const PAGE_AWAY = SHELL_PAGE_AWAY.tyres;
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
   compare: () => withDictionaries(['tyres'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
-  catalogue: () => withDictionaries(['tyres', 'tyres-patch'], () => import('./type-page.ts')).then((m) => new m.TypePage()),
+  catalogue: () => withDictionaries(['tyres', 'tyres-patch', 'tyres-rubber'], () => import('./type-page.ts')).then((m) => new m.TypePage()),
   attack: () => withDictionaries(['tyres', 'tyres-attack'], () => import('./attack-page.ts')).then((m) => new m.AttackPage()),
 };
 const FIRST = 'compare';

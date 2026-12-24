@@ -45,7 +45,7 @@ const GRID = 'rgba(241, 239, 230, 0.08)';
 const TEXT = 'rgba(241, 239, 230, 0.72)';
 const PAD = { left: 34, right: 8, top: 14, bottom: 20 };
 
-const tick = (v: number): string => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v) : v).toLocaleString(numberLocale, { maximumFractionDigits: 1 });
+const tick = (v: number): string => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v) : v).toLocaleString(numberLocale, { maximumFractionDigits: Math.abs(v) < 0.1 ? 2 : 1 });
 
 export class Chart {
   readonly canvas: HTMLCanvasElement;
