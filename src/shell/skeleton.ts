@@ -66,6 +66,7 @@ export function skeletonHtml(): string {
   <div class="table-overlay" id="table-overlay" hidden role="dialog" aria-modal="true" aria-label="${t('Усі двигуни')}">
     <div class="table-head">
       <div class="cat-head-text" id="table-head-text"></div>
+      <div class="table-tools" id="table-tools" hidden></div>
       <button class="btn" id="table-close" type="button">${t('Закрити')}</button>
     </div>
     <div class="table-scroll" id="table-body"></div>
@@ -125,6 +126,8 @@ export interface SkeletonElements {
   /** The TitleBlock's rows after the Crumbs, drawn by the shell (title-block.ts). */
   titleShared: HTMLElement;
   tableHeadText: HTMLElement;
+  /** The table's search and its groups (table-search.ts). */
+  tableTools: HTMLElement;
   hint: HTMLElement;
   sectionLoading: HTMLElement;
   stageLoading: HTMLElement;
@@ -232,6 +235,7 @@ export function skeletonOf(root: HTMLElement): { slots: ShellSlots; elements: Sk
     titleBlock: $('.engine-name'),
     titleShared: $('#title-shared'),
     tableHeadText: $('#table-head-text'),
+    tableTools: $('#table-tools'),
     hint: $('#hint'),
     sectionLoading: $('#section-loading'),
     stageLoading: $('#stage-loading'),

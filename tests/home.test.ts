@@ -130,7 +130,8 @@ describe('home', () => {
       expect(summary.all).toMatch(/^Усі .+: \d+$/);
       expect(summary.first, entry.id).toBe(catalogue.items().find((i) => i.id === catalogue.locate(parseRoute(entry.pages![0]!.href))?.item)?.title());
       const markup = sectionCardHtml(card, summary, card === cards[0]);
-      expect(markup).toContain(`>${summary.all}<`);
+      // The count is the way to that table: the shell opens it over the section's first page.
+      expect(markup).toContain(`<a href="${card.href}" data-table>${summary.all}<`);
       expect(markup).toContain(`Відкрити: ${summary.first!.replace(/&/g, '&amp;')}`);
       expect(html).toContain(markup.trim().split('\n')[0]!);
       // Its designer and its other pages, under their tabs' names.

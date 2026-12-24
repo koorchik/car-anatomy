@@ -372,6 +372,25 @@
   min-height: 1.5em;
 }
 
+/* The way to the section's table, over the name's link that covers the card. */
+.card-count a {
+  position: relative;
+  z-index: 1;
+  color: var(--bone);
+  border-bottom: 1px solid color-mix(in srgb, var(--ignition) 55%, transparent);
+}
+
+.card-count a:hover {
+  border-bottom-color: var(--ignition);
+}
+
+/* Room for a finger around the small letters. */
+.card-count a::after {
+  content: '';
+  position: absolute;
+  inset: -12px -10px;
+}
+
 .home-card .card-links {
   position: relative;
   display: flex;

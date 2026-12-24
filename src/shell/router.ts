@@ -20,7 +20,31 @@ export type RoutePatch = Partial<RouteTarget>;
 /** What the router needs of the browser, so that tests can hand it a stand-in. */
 export interface RouterWindow {
   location: { hash: string; readonly origin: string; readonly pathname: string; readonly search: string; replace(url: string): void };
-  history: { replaceState(data: unknown, unused: string, url?: string | null): void };
+  history: {
+    replaceState(data: unknown, unused: string, url?: string | null): void;
+    /** What an address needs of the history; the table over a page needs these too, and a stand-in may do without. */
+    readonly state?: unknown;
+    pushState?(data: unknown, unused: string, url?: string | null): void;
+    back?(): void;
+  };
+}
+
+/**
+ * What a history entry says of the table 'All …' over its page. 'own': the entry was added for the table, over the
+ * page's ('under'), so Back closes it. 'page': a link opened the page with its table, and one entry holds both, so Back
+ * returns to where the link was.
+ */
+type Cover = 'own' | 'page' | 'under';
+
+/** Where the visitor was in the table as they followed a card: Back brings the table back there. */
+export interface TableView {
+  query: string;
+  top: number;
+}
+
+interface EntryState {
+  table?: Cover;
+  view?: TableView;
 }
 
 /** The query of a target over the current one: its own keys, then the context the target does not mention. */
@@ -36,6 +60,12 @@ function withContext(current: Record<string, string>, query: Record<string, stri
 
 export class Router {
   private readonly win: () => RouterWindow;
+  /** The address as last written or arrived at. */
+  private last: string | null = null;
+  /** Whether the current entry is the table's own: what a page writes meanwhile belongs to the entry under it too. */
+  private over = false;
+  /** The way back to the page under the table has been asked of the browser and is not over yet. */
+  private closing = false;
 
   constructor(win: () => RouterWindow) {
     this.win = win;
@@ -56,7 +86,72 @@ export class Router {
       query: patch.query ? withContext(now.query, patch.query) : now.query,
     });
     const win = this.win();
-    if (win.location.hash !== hash) win.history.replaceState(null, '', hash);
+    // The entry keeps what it says of the table over it.
+    if (win.location.hash !== hash) win.history.replaceState(win.history.state ?? null, '', hash);
+    this.last = hash;
+  }
+
+  private get state(): EntryState {
+    return (this.win().history.state as EntryState | null | undefined) ?? {};
+  }
+
+  /** Whether the current entry shows the table 'All …' over its page. */
+  get covered(): boolean {
+    const { table } = this.state;
+    return table === 'own' || table === 'page';
+  }
+
+  /** Where the visitor left the table of the current entry. */
+  get tableView(): TableView | undefined {
+    return this.state.view;
+  }
+
+  /**
+   * The table opens over the page: on an entry of its own, or on the page's where a link led to both at once ('page').
+   * The address stays the page's. False while the last table is still closing.
+   */
+  cover(how: 'own' | 'page'): boolean {
+    if (this.closing) return false;
+    if (this.covered) return true;
+    const { history, location } = this.win();
+    const hash = location.hash;
+    this.last = hash;
+    if (how === 'own' && history.pushState) {
+      history.replaceState({ table: 'under' } satisfies EntryState, '', hash);
+      history.pushState({ table: 'own' } satisfies EntryState, '', hash);
+      this.over = true;
+    } else history.replaceState({ table: 'page' } satisfies EntryState, '', hash);
+    return true;
+  }
+
+  /** The table closes by hand (Esc, 'Close'): the same way Back closes it, or in place where it shares the page's entry. */
+  uncover(): void {
+    const { history, location } = this.win();
+    const { table } = this.state;
+    if (table === 'own' && history.back) {
+      this.closing = true;
+      history.back();
+    } else if (table === 'page') history.replaceState(null, '', location.hash);
+  }
+
+  /** Records where the visitor is in the table, as they follow a card of it. */
+  leaveTable(view: TableView): void {
+    if (this.covered) this.win().history.replaceState({ ...this.state, view }, '', this.win().location.hash);
+  }
+
+  /**
+   * The browser has arrived at an entry (popstate, hashchange): whether at another address. Back from the table to its
+   * page brings along what the page has written into its address under the table (a designer's code comes a moment late).
+   */
+  arrived(): boolean {
+    const win = this.win();
+    const under = this.state.table === 'under' && this.over && this.last !== null;
+    if (under && win.location.hash !== this.last) win.history.replaceState(win.history.state, '', this.last);
+    this.over = this.state.table === 'own';
+    this.closing = false;
+    const moved = win.location.hash !== this.last;
+    this.last = win.location.hash;
+    return moved;
   }
 
   /**
