@@ -64,7 +64,7 @@ export function clampSetup(s: CylinderSetup, engine: Engine): CylinderSetup {
 /** Under the bonnet the air comes in warmer than outside [estimate]; petrol's vapour has cooled it already. */
 export const INTAKE_AIR = 312;
 
-/** A fuel of the designer's as the core takes it. */
+/** A fuel of the designer's as the core takes it. Every vapour is petrol's: an alcohol's cooling is already net of the air its vapour pushes out. */
 export function petrolOf(id: PetrolId): Petrol {
   const { afr, lhv, octane } = FUELS[id];
   return { airPerFuel: afr, heat: (lhv * 1e6) as JoulesPerKg, octane };

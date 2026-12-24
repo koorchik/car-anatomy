@@ -3,10 +3,6 @@
  * section's chunk loads it after the shell's styles, and the engines' styles may not be loaded, so the article's own
  * classes are styled here. */
 
-body.section-car {
-  --dash-h: 0px;
-}
-
 body.section-car .dash,
 body.section-car #hint {
   display: none;
@@ -311,10 +307,6 @@ body.section-car #hint {
  * in the order action → tachometer → speed → pedals → gear selector → the mode's own column, and the scenario's words
  * in a status card over the stage. */
 
-body.section-car.car-lift {
-  --dash-h: 168px;
-}
-
 body.section-car.car-lift .dash,
 body.section-car.car-lap .dash {
   display: flex;
@@ -522,11 +514,6 @@ body.section-car .dash > .car-dash-extra {
 }
 
 @media (max-width: 860px) {
-  /* The phone's one dash height; the columns scroll sideways, the action column first (widgets.css). */
-  body.section-car.car-lift {
-    --dash-h: 176px;
-  }
-
   body.section-car .dash > .car-dash-tacho {
     flex: 0 0 150px;
   }

@@ -65,7 +65,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   private readonly pressures = new Map<CrankRpm, Pascals>();
   private from: ChargeState | null = null;
   /** Setups searched lately, for the way back to one of them. */
-  private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks }> = [];
+  private readonly found: Array<{ setup: CylinderSetup; sparks: Sparks; from: ChargeState }> = [];
 
   constructor(engine: Engine) {
     this.engine = engine;
@@ -113,14 +113,14 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     this.sparks = this.known(setup);
     const point = yield* this.point(setup);
     const guess = typeof setup.spark === 'number' ? setup.spark : this.sparks ? this.sparks[setup.spark] : this.spark;
-    const first = this.cycle(setup, point, guess);
+    const first = this.sparks && typeof setup.spark !== 'number' ? this.asFound(setup, point, this.sparks) : this.cycle(setup, point, guess);
     // Until the page has found its own spark, a knock of the last one says nothing of this setup.
     this.put(this.searching ? { ...first, knock: null } : first, fresh);
     if (this.sparks) return;
     yield;
     const sparks = yield* this.search(setup, point, guess);
     this.sparks = sparks;
-    if (typeof setup.spark !== 'number') this.put(this.cycle(setup, point, sparks[setup.spark]), false);
+    if (typeof setup.spark !== 'number') this.put(this.asFound(setup, point, sparks), false);
   }
 
   /** Two setups side by side, for a demonstration: `setup` on show and `against` as the cycle before. Both come at once. */
@@ -142,9 +142,15 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     const setup = clampSetup(asked, this.engine);
     const point = yield* this.point(setup);
     const sparks = this.known(setup) ?? (yield* this.search(setup, point, this.spark));
-    const cycle = this.cycle(setup, point, typeof setup.spark === 'number' ? setup.spark : sparks[setup.spark]);
+    const cycle = typeof setup.spark === 'number' ? this.cycle(setup, point, setup.spark) : this.asFound(setup, point, sparks);
     yield;
     return { cycle, sparks };
+  }
+
+  /** The cycle on a spark the page chose, from the charge it was found quiet on: beside the limit another start may knock. */
+  private asFound(setup: CylinderSetup, point: Operating, sparks: Sparks): CylinderCycle {
+    this.from = this.found.find((f) => f.sparks === sparks)?.from ?? this.from;
+    return this.cycle(setup, point, setup.spark === 'most' ? sparks.most : sparks.best);
   }
 
   private put(cycle: CylinderCycle, fresh: boolean): void {
@@ -187,6 +193,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     yield;
     const most = clampSpark(best.spark);
     const bound = yield* knockSearch(cylinder, { ...point, spark: most }, best.record.sums.next, SPARK_FROM as CrankDegrees);
+    let from = this.from ?? best.record.sums.next;
     let limit: CrankDegrees | null = null;
     let loud: CrankDegrees | null = null;
     let hopeless = false;
@@ -205,6 +212,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
         if (!hopeless || limit === SPARK_TO) break;
         limit = (limit + 1) as CrankDegrees;
       }
+      from = this.from ?? from;
       loud = SPARK_FROM as CrankDegrees;
       if (!hopeless && limit - 2 > SPARK_FROM && !knocks(SPARK_FROM)) {
         let quiet = SPARK_FROM;
@@ -218,7 +226,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
       }
     }
     const sparks: Sparks = { most, limit, loud, hopeless, best: Math.max(most, limit ?? most) as CrankDegrees };
-    this.found.unshift({ setup, sparks });
+    this.found.unshift({ setup, sparks, from });
     this.found.length = Math.min(this.found.length, 24);
     return sparks;
   }

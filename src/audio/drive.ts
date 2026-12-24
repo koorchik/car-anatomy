@@ -556,6 +556,7 @@ export class Drive {
     shown.brakes = at.brakes;
     shown.body = at.body;
     shown.launch = at.launch;
+    shown.mode = at.mode;
     shown.straight = at.straight;
     shown.lap = at.lap;
   }

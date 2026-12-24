@@ -74,7 +74,7 @@ export const HOW_EN: Record<string, string> = {
 
   // On the road, steps 7 to 9 (page.ts, road-controls.ts)
   'На дорозі показано записаний заїзд: у справжньому часі або сповільнено.': 'On the road a recorded run is shown: in real time or slowed down.',
-  'Поїхати': 'Drive',
+  'Поїхати': 'Drive this car',
   'Плавно': 'Gently',
   'До підлоги': 'To the floor',
   'Дорога': 'Road',

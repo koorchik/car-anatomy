@@ -25,6 +25,9 @@ export class Tacho {
   private maxRpm = 8000;
   private wearArc: SVGPathElement | null = null;
   private breakArc: SVGPathElement | null = null;
+  /** Drawn once a car asks for them: every other tachometer stays as it is. */
+  private shiftMarks: { up: SVGPathElement; down: SVGPathElement } | null = null;
+  private readonly shiftAt = { up: Number.NaN, down: Number.NaN };
   private shown = -100;
   private shownText = '';
 
@@ -79,6 +82,7 @@ export class Tacho {
         text.textContent = String(rpm / 1000);
       }
     }
+    this.shiftMarks = null;
     this.readout = this.add(svg, 'text', { x: cx, y: cy + 50, class: 'tacho-rpm', 'text-anchor': 'middle' });
     const unit = this.add(svg, 'text', { x: cx, y: cy + 64, class: 'tacho-unit', 'text-anchor': 'middle' });
     unit.textContent = t('об/хв');
@@ -105,6 +109,27 @@ export class Tacho {
     const wearTo = Math.min(cut, failure);
     this.wearArc.setAttribute('d', safe < wearTo ? arc(100, 100, 80, angle(safe), angle(wearTo)) : '');
     this.breakArc.setAttribute('d', failure < this.maxRpm ? arc(100, 100, 80, angle(failure), angle(this.maxRpm)) : '');
+  }
+
+  /** A wedge at the top of the rim, its point to the middle, under the needle. */
+  private shiftMark(way: string, half: number, height: number): SVGPathElement {
+    const mark = this.add(this.element, 'path', { d: `M 100 ${5 + height} l ${-half} ${-height} h ${2 * half} Z`, class: `tacho-shift-${way}` });
+    this.needle.before(mark);
+    return mark;
+  }
+
+  /** Marks on the rim where the gearbox will shift up and down by itself, rpm; NaN for none. */
+  setShift(up: number, down: number): void {
+    // No scale yet, no marks on it.
+    if (!this.needle || (!this.shiftMarks && Number.isNaN(up) && Number.isNaN(down))) return;
+    if (this.shiftMarks && Object.is(up, this.shiftAt.up) && Object.is(down, this.shiftAt.down)) return;
+    this.shiftAt.up = up;
+    this.shiftAt.down = down;
+    const marks = (this.shiftMarks ??= { down: this.shiftMark('down', 4, 12), up: this.shiftMark('up', 7, 17) });
+    for (const [mark, rpm] of [[marks.up, up], [marks.down, down]] as const) {
+      mark.setAttribute('visibility', Number.isNaN(rpm) ? 'hidden' : 'visible');
+      if (!Number.isNaN(rpm)) mark.setAttribute('transform', `rotate(${(SWEEP_START + (Math.min(rpm, this.maxRpm) / this.maxRpm) * SWEEP).toFixed(1)} 100 100)`);
+    }
   }
 
   update(rpm: number, limiter: boolean): void {

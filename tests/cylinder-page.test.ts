@@ -412,7 +412,7 @@ describe('the cylinder\'s run', () => {
 
   it('keeps both cycles inside the charts, with the swing of a knock on them', () => {
     const run = ready(S14);
-    setSpark(run, -55);
+    setSpark(run, -40);
     const { shown, before } = run;
     expect(shown!.knock).not.toBeNull();
     const top = pressureTop({ shown: shown!, before }) * 1e5;

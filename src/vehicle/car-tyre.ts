@@ -6,38 +6,20 @@
 // car holds μ and another one more or less than it by its own transfer.
 //
 // The suspension designer's estimate, the free car of the handling scene, the roll scene, the steering's figures and the
-// chassis of the live drive all take their tyre here. Traction on the straight (the gearbox pages, the live drive) keeps
-// the peak along at μ, and so do both directions in the drive-layout section, whose runs and quick figures are calibrated
-// to each other on the drivetrain's own tyre. A car that brakes on the whole chassis (the live drive, the recorded runs
-// of the beginner's route) does it on the car's own peak, as in the brakes section and the builder's figure from
-// 100 km/h: one car, one stop.
+// chassis of the live drive all take their tyre here. A drivetrain's tyre (tyre.ts, tyreFor) has the same peak along the
+// road at the car's mean wheel load, so a car pulls away on the tyre it stops on; across the road it keeps the lap's μ. A
+// car that brakes on the whole chassis (the live drive, the recorded runs of the beginner's route) does it on the peak at
+// the load its size is made for, as in the brakes section and the builder's figure from 100 km/h: one car, one stop.
 //
 // The size of each axle's tyre moves that load (tyre-rating.ts): a larger tyre under the same weight holds more of it and
 // answers at a smaller slip angle, so wide rear tyres take the car towards understeer.
 //
 // Plain data, so the audio worklet may load it.
 
-import { TYRE_MU } from './tyre-data.ts';
+import { PEAK_OVER_MU, TYRE_MU } from './tyre-data.ts';
 import { nominalLoadN, type TyreDims } from './tyre-rating.ts';
 import { tyreAt, type Tyre } from './tyre.ts';
 import type { TyreId } from './vehicle.ts';
-
-/** Peak friction of each tyre at a typical car's mean wheel load, over the μ the car holds on it: across the road and
- *  along it. Computed by typicalPeaks (src/suspension/lap.ts); tests/suspension-one-limit.test.ts keeps them so. */
-export const PEAK_OVER_MU: Readonly<Record<TyreId, { across: number; along: number }>> = {
-  classic: { across: 1.0985, along: 1.178 },
-  street: { across: 1.1344, along: 1.1665 },
-  semi: { across: 1.2129, along: 1.0512 },
-  slick: { across: 1.2599, along: 1.0799 },
-  touring: { across: 1.1148, along: 1.1603 },
-  track200: { across: 1.1537, along: 1.1724 },
-  allseason: { across: 1.1036, along: 1.1567 },
-  winter: { across: 1.0837, along: 1.15 },
-  nordic: { across: 1.0749, along: 1.1469 },
-  studded: { across: 1.0749, along: 1.1469 },
-  offroad: { across: 1.0894, along: 1.152 },
-  rain: { across: 1.0994, along: 1.1553 },
-};
 
 /** The tyres of the front and the rear axle. */
 export type AxleTyres = readonly [Tyre, Tyre];
@@ -72,7 +54,7 @@ export function onChassis(drive: Tyre, sizes: AxleSizes): AxleTyres {
   const at = (size: TyreDims | null): Tyre => {
     const nominal = size ? nominalLoadN(drive.id, size) : drive.wheelLoadN;
     const r = nominal / drive.wheelLoadN;
-    const t = tyreAt(drive.id, nominal, TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across, drive.mu);
+    const t = tyreAt(drive.id, nominal, TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across, drive.set.PDX1 * drive.set.LMUX);
     const { PDX1, PDX2, LMUX } = drive.set;
     const { set: braking } = tyreAt(drive.id, nominal, TYRE_MU[drive.id] * PEAK_OVER_MU[drive.id].across, drive.mu * PEAK_OVER_MU[drive.id].along);
     return { ...t, set: { ...t.set, LMUX, PDX1: PDX1 + (r - 1) * PDX2, PDX2: r * PDX2 }, braking };
