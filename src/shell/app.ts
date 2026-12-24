@@ -10,18 +10,22 @@ import { locale } from '../i18n/locale.ts';
 import { t } from '../i18n/t.ts';
 import { Stage } from '../scene/stage.ts';
 import { ShellAudio } from './audio-host.ts';
+import { DashEdges, dashPage } from './dash-edges.ts';
 import { ShellDemos } from './demos.ts';
 import type { FreezeOptions } from './freeze.ts';
 import { ShellIdle } from './idle.ts';
 import { helpHtml, keyHelp } from './key-help.ts';
 import { keyHintHtml } from './key-hint.ts';
+import { touchScreen } from './key-words.ts';
 import { SHELL_KEYS, shellBindings, ShellKeys } from './keys.ts';
 import { routeEntry, sectionLabel } from './menu-model.ts';
 import { ShellMenu } from './menu.ts';
+import { modalOpen } from './modal.ts';
 import { MODELS_ABOUT_ATTR } from './model-note.ts';
 import { ShellNav } from './nav.ts';
-import { framedSizes, leftLabel, panelTabs, panelTabsHtml, rightLabel, type PanelFrameSpec, type PanelTab } from './panels.ts';
+import { choosePanelTab, framedSizes, leftLabel, panelTabs, panelTabsHtml, type PanelFrameSpec, type PanelTab } from './panels.ts';
 import { NotFound } from './not-found.ts';
+import { ParamsSheet } from './params-sheet.ts';
 import { partUi } from './part-ui.ts';
 import type { SectionEntry } from './registry.ts';
 import { router, type Router } from './router.ts';
@@ -33,6 +37,7 @@ import type { AudioHost, KeyBinding, PanelControl, PanelSide, Section, SectionCo
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
 import { ShellStatus } from './status-cards.ts';
 import { ShellTime } from './time.ts';
+import { figuresHtml, type PageAction } from './title-block.ts';
 import { ShellToolRow } from './tool-row.ts';
 import { wireLanguages } from './top-bar.ts';
 import { ShellView } from './view.ts';
@@ -86,6 +91,8 @@ export class Shell {
   private readonly scaleBar: ScaleBar;
   /** Hides what a section put into the shared places while another one is shown. */
   private readonly sectionDom: SectionDom;
+  /** The arrows at the edges of a dash that scrolls sideways (dash-edges.ts). */
+  private readonly dashEdges: DashEdges;
   private readonly menu: ShellMenu;
   private readonly keys: ShellKeys;
   /** The shared navigation: 'All …', ItemNav, VariantList, the table and the keys ← → T [ ] D (nav.ts). */
@@ -93,6 +100,10 @@ export class Shell {
   /** The panels' frame each section on it asked for (panels.ts), and the right panel's tab it shows. */
   private readonly frames = new Map<string, PanelFrameSpec>();
   private readonly panelTab = new Map<string, PanelTab>();
+  /** The panel's tabs as last written. */
+  private tabsHtml = '';
+  /** A designer's parameters on a phone, over the lower half of the screen. */
+  private readonly sheet: ParamsSheet;
   /** The words the frame was last named after on a TitleBlock's drawing (nav.ts). */
   private framedWords: object | null = null;
   /** The panel's bodies the frame's tabs hide now, to be shown again when the tab or the page changes. */
@@ -137,7 +148,8 @@ export class Shell {
     // The first layout places the panel without sliding (start): a phone's would otherwise slide away across the whole
     // page at every load, and take the taps meant for the page while it does.
     elements.panel.classList.add('no-slide');
-    const places = [slots.backdrop, slots.actions, slots.title, slots.tools, slots.panel, slots.results, slots.dash, slots.table.head].map((slot) => slot.parent);
+    this.dashEdges = new DashEdges(root, () => router.current);
+    const places = [slots.backdrop, slots.actions, slots.title, slots.tools, slots.status, slots.panel, slots.results, slots.dash, slots.table.head].map((slot) => slot.parent);
     this.sectionDom = new SectionDom([root, ...places, elements.toolSection, elements.speedExtra, elements.statusList]);
     try {
       this.stage = new Stage(elements.canvas);
@@ -155,9 +167,9 @@ export class Shell {
     const help = elements.keysHelp;
     const about = elements.modelsAbout;
     // Under an overlay only the keys that reach everywhere work: Esc, mostly.
-    const keys = new ShellKeys(window, () => slots.table.isOpen || this.menu.sheetOpen || !help.hidden || !about.hidden || this.away);
+    const keys = new ShellKeys(window, () => this.away || modalOpen());
     this.keys = keys;
-    this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote });
+    this.time = new ShellTime(elements.speed, () => this.shown?.time() ?? NO_SECTION, { factor: elements.slowdownFactor, clock: elements.timeClock, note: elements.timeNote, what: elements.timeWhat, box: elements.speed.closest<HTMLElement>('.tool-group') });
     this.tools = new ShellToolRow({ row: elements.tools, explodeTool: elements.explodeTool, explode: elements.explode, section: elements.toolSection, speedExtra: elements.speedExtra });
     this.status = new ShellStatus({ box: elements.statusCards, strip: elements.statusStrip, list: elements.statusList });
     const demos = new ShellDemos({ card: elements.demoCard, menu: elements.demoMenu }, router, () => this.nav?.redraw());
@@ -169,6 +181,14 @@ export class Shell {
       setOpen: (side, open) => {
         this.open[side] = open;
       },
+      reveal: (side) => {
+        const other = side === 'right' ? 'left' : 'right';
+        const over = window.innerWidth <= PHONE_WIDTH && this.open[other];
+        if (this.open[side] && !over) return;
+        this.open[side] = true;
+        if (over) this.open[other] = false;
+        this.relayout();
+      },
       relayout: () => this.relayout(),
       frame: (spec) => {
         const id = this.shown?.id;
@@ -176,6 +196,8 @@ export class Shell {
         if (spec) this.frames.set(id, spec);
         else this.frames.delete(id);
         this.applyFrame();
+        // 'Change parameters' comes and goes with the designer's frame.
+        this.nav.redraw();
         this.relayout();
       },
     };
@@ -183,13 +205,27 @@ export class Shell {
       const button = (event.target as Element).closest<HTMLElement>('[data-panel-tab-button]');
       if (!button || !this.shown) return;
       this.panelTab.set(this.shown.id, button.dataset.panelTabButton as PanelTab);
+      elements.panel.scrollTop = 0;
       this.applyFrame();
     });
+    // The tabs are one stop of Tab, and the arrows go between them, as in any tablist.
+    elements.panelTabs.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const tabs = [...elements.panelTabs.querySelectorAll<HTMLElement>('[data-panel-tab-button]')];
+      const at = tabs.indexOf(event.target as HTMLElement);
+      if (at < 0) return;
+      event.preventDefault();
+      const next = tabs[(at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]!;
+      next.click();
+      next.focus();
+    });
+    this.sheet = new ParamsSheet(elements.panel, elements.panelTitleRow, { resized: () => this.relayout(), close: () => setPanel('right', false) });
     this.nav = new ShellNav(
       { topButton: elements.openTable, title: elements.titleShared, tableHead: elements.tableHeadText, table: slots.table },
       router,
       () => {
         this.refreshHint();
+        this.sheet.figures(figuresHtml(this.nav?.state?.figures ?? []));
         // The frame names the panel after the section's words, which come with its catalogue: once they are here. A
         // TitleBlock drawn again with the same words (a designer's name as it is typed) lays nothing out again.
         const words = this.nav?.words ?? null;
@@ -206,14 +242,25 @@ export class Shell {
         },
         step: (direction) => demos.key(direction < 0 ? 'ArrowLeft' : 'ArrowRight'),
         stepLabel: () => (demos.isOpen ? t('Попередній або наступний крок') : null),
+        change: () => (this.shown && this.frames.get(this.shown.id)?.kind === 'designer' ? changeParams : null),
       },
     );
+    const changeParams: PageAction = {
+      key: 'params',
+      label: t('Змінити параметри'),
+      run: () => {
+        setPanel('right', true);
+        this.sheet.focus();
+      },
+    };
     keys.onUse(() => this.refreshHint());
     this.context = { stage: this.stage, audio: this.audio, slots, router, idle: this.idle, runs: new ShellRuns(), keys, time: this.time, view, panels, title: this.nav.title, tools: this.tools, status: this.status, demos };
 
     const shellKeys = shellBindings({
       // Esc closes what is on top: the help, the sheet, the table, then the part's card.
       close: () => {
+        // The browser's own dialog (the forces' diagram) closes itself.
+        if (document.querySelector('dialog[open]')) return;
         if (!about.hidden) this.showAbout(false);
         else if (!help.hidden) this.showHelp(false);
         else if (this.menu.sheetOpen) this.menu.openSheet(false);
@@ -264,7 +311,6 @@ export class Shell {
     elements.tableClose.addEventListener('click', () => slots.table.open(false));
     partUi(this.stage, { canvas: elements.canvas, tip: elements.partTip, card: slots.partCard, callout: elements.partsCallout });
     this.scaleBar = new ScaleBar(this.stage, elements.scaleLine, elements.scaleLabel);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) this.stage.setOrbit(false);
     window.addEventListener('hashchange', () => this.go(router.current));
     // The pages' own links (a variant, the way to the designer, a row of the table) are plain `#/…` in their markup.
     // Followed, they keep the visitor's context as the router's writes do, so 'back to the car' stays on the next page.
@@ -273,6 +319,11 @@ export class Shell {
       const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#/"]');
       if (!link || link.target) return;
       const written = link.getAttribute('href')!;
+      // The way back over the page's name: a page with unsaved work of the visitor's asks first.
+      if (link.matches('.back-to-car, .sheet-back') && this.nav.holdsBack()) {
+        event.preventDefault();
+        return;
+      }
       // A mode that changes the page in place takes the place of the current history entry (Router.swap).
       if (link.hasAttribute('data-replace')) {
         event.preventDefault();
@@ -321,6 +372,8 @@ export class Shell {
     const cards = this.elements.statusCards;
     new ResizeObserver(() => document.documentElement.style.setProperty('--status-cards-h', `${cards.offsetHeight}px`)).observe(cards);
     this.relayout();
+    // The title block measures its words, which a font changes when it comes: some come only with the first page that uses them.
+    document.fonts.addEventListener('loadingdone', () => this.nav.fit());
     requestAnimationFrame(() => requestAnimationFrame(() => this.elements.panel.classList.remove('no-slide')));
     this.route = route;
     this.mark(route);
@@ -387,8 +440,8 @@ export class Shell {
   }
 
   /**
-   * The right panel's tabs and heading for a section on the shared frame (panels.ts): the chosen tab's bodies shown,
-   * the other's hidden. Nothing for a section that has not asked for the frame.
+   * The right panel's tabs for a section on the shared frame (panels.ts): the chosen tab's bodies shown, the other's
+   * hidden. Nothing for a section that has not asked for the frame.
    */
   private applyFrame(): void {
     const el = this.elements;
@@ -405,8 +458,10 @@ export class Shell {
     const tabs = panelTabs(spec, words);
     const chosen = this.panelTab.get(this.shown!.id) ?? spec.first ?? 'about';
     el.panelTabs.hidden = tabs.length === 0;
-    el.panelTabs.innerHTML = panelTabsHtml(tabs, chosen);
-    this.context.slots.panelTitle.textContent = rightLabel(spec, words);
+    // Written only when the page has other tabs, so that the one pressed keeps the focus.
+    const html = panelTabsHtml(tabs, 'about');
+    if (html !== this.tabsHtml) el.panelTabs.innerHTML = this.tabsHtml = html;
+    choosePanelTab(el.panelTabs.querySelectorAll<HTMLElement>('[data-panel-tab-button]'), chosen);
     if (!tabs.length) return;
     for (const body of el.panel.querySelectorAll<HTMLElement>('[data-panel-tab]')) {
       if (body.hidden || body.dataset.panelTab === chosen) continue;
@@ -418,7 +473,7 @@ export class Shell {
   /** The hint over the stage, from the keys the page has in use (key-hint.ts); empty until it has put any in use. */
   private refreshHint(): void {
     const keys = this.keys;
-    this.elements.hint.innerHTML = keyHintHtml(keys.used ? keys.stack : null, (context) => keys.of(context));
+    this.elements.hint.innerHTML = keyHintHtml(keys.used ? keys.stack : null, (context) => keys.of(context), touchScreen());
   }
 
   /**
@@ -495,6 +550,8 @@ export class Shell {
       this.away = false;
       this.lost.show(null);
       this.showHome(false);
+      // A closed panel stays out of reach once the card gives the page back.
+      this.elements.panel.inert = !this.open.right;
     }
     if (section !== this.shown) {
       if (this.shown) {
@@ -509,7 +566,11 @@ export class Shell {
       this.relayout();
     }
     section.enter(route, from);
+    // Another page or mode starts at its dash's own start, whatever the one before was scrolled to.
+    if (!from || dashPage(from) !== dashPage(route)) this.dashEdges.reset();
     this.demos.fromRoute(route);
+    // On a phone the panel itself scrolls, whatever stands in it: another page starts at its beginning.
+    if (from?.section !== route.section || from.page !== route.page || from.path.join('/') !== route.path.join('/')) this.elements.panel.scrollTop = 0;
   }
 
   /** No section shows this address: the card says so, and the page under it is left as on going to another section. */
@@ -625,18 +686,27 @@ export class Shell {
     const css = document.documentElement.style;
     el.resultsPanel.classList.toggle('closed', !this.open.left);
     el.resultsOpen.hidden = !(small && sizes.left > 0);
-    el.panelOpen.textContent = sizes.rightLabel;
-    el.panel.setAttribute('aria-label', sizes.rightLabel);
+    // The right panel's name on every place that says it, written here alone: a section that named the heading itself
+    // took the next section's words for its own as it left, and came back under them.
+    // A page whose code is still on its way has no words yet: the section's name stands, as while a section loads.
+    const label = sizes.rightLabel || sectionLabel(section.id);
+    for (const named of [this.context.slots.panelTitle, el.panelToggleClosed, el.panelOpen]) named.textContent = label;
+    el.panel.setAttribute('aria-label', label);
     // A framed page's left button and panel are named the same on every page (panels.ts); another page names its own.
     if (frame && words) {
       el.resultsOpen.textContent = leftLabel();
       const head = el.resultsPanel.querySelector('.results-head h2');
       if (head) head.textContent = leftLabel();
     }
+    // The one place that sets the dash's height: a page asks for it in its layout, and the next page's replaces it. On
+    // the body itself, over any rule a page's class on the body might bring.
+    document.body.style.setProperty('--dash-h', `${sizes.dash}px`);
     css.setProperty('--left-w', `${leftW}px`);
+    const sheetH = this.sheet.layout(small && frame?.kind === 'designer', this.open.right, height);
+    const covered = Math.max(sizes.cover?.bottom ?? 0, sheetH);
     el.panel.classList.toggle('closed', !this.open.right);
     // A closed panel slides out of sight but stays in the page: inert keeps the keyboard and screen readers out of it.
-    el.panel.inert = !this.open.right;
+    el.panel.inert = !this.open.right || !el.notFound.hidden;
     document.body.classList.toggle('panel-closed', !this.open.right);
     el.panelToggleClosed.hidden = this.open.right || small;
     // The button that brings a closed panel back stands over the right end of the top bar, which keeps clear of it.
@@ -648,10 +718,14 @@ export class Shell {
     css.setProperty('--stage-left', `${leftW}px`);
     css.setProperty('--panel-w', `${panelW}px`);
     css.setProperty('--stage-x', `${((leftW + (width - leftW - panelW) / 2) / width) * 100}%`);
+    this.nav.fit();
     // The view options wrap into more rows on a narrower stage; the model is framed above them as before.
     const toolsH = el.tools.offsetHeight + 8;
-    const topH = Math.max(small ? 90 : 60, sizes.cover?.top ?? 0);
-    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)) });
+    // On a phone a designer's title block carries the design's line and figures too, except over an open sheet.
+    const titleH = small ? (frame?.kind === 'designer' && sheetH === 0 ? 130 : 90) : 60;
+    const topH = Math.max(titleH, sizes.cover?.top ?? 0);
+    const bottomH = Math.max(covered, sizes.dash + (small ? Math.max(30, toolsH - 48) : Math.max(28, toolsH * 0.4)));
+    this.stage.resize(width, height, { left: Math.max(leftW, sizes.cover?.left ?? 0), right: Math.max(panelW, sizes.cover?.right ?? 0), top: topH, bottom: bottomH });
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
     section.laidOut?.();
@@ -661,7 +735,7 @@ export class Shell {
     requestAnimationFrame(this.frame);
     const frozen = this.time.frozen !== null;
     // A frozen page stands still: nothing drawn gets any time to move.
-    const dt = frozen ? 0 : Math.min(0.1, (now - this.lastFrame) / 1000);
+    const dt = frozen ? 0 : Math.max(0, Math.min(0.1, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
     this.audio.tick(dt, frozen);
     this.idle.run();
@@ -670,5 +744,6 @@ export class Shell {
     this.shown?.frame(dt, now);
     this.stage.render(dt);
     this.scaleBar.update();
+    this.dashEdges.update(now);
   };
 }

@@ -9,7 +9,10 @@ import { TYRE_MU } from './tyre-data.ts';
 
 export { AIR_DENSITY, G };
 
-export type TyreId = 'classic' | 'street' | 'semi' | 'slick';
+/** A type of tyre, never a brand. What each type does on every surface and at any temperature: src/tyres/types.ts. */
+export type TyreId =
+  | 'classic' | 'street' | 'semi' | 'slick'
+  | 'touring' | 'track200' | 'allseason' | 'winter' | 'nordic' | 'studded' | 'offroad' | 'rain';
 
 export interface TyreSpec {
   /** Pages show it through TYRE_NAMES (src/data/vehicle-names.ts). */
@@ -22,16 +25,33 @@ export interface TyreSpec {
  * Peak friction. Street: summer UHP tyres 1.0-1.15, a Corvette E-Ray on the skidpad 1.01 g. Semi-slicks: Cup 2-type
  * tyres 1.15-1.3, a 991 GT3 RS on Michelin Cup tyres 1.24 g. Slicks without downforce: 1.4-1.8. Classic: the tyres
  * of a 1980s car, which the oil page does not offer; 0.8 is an estimate. Sources and status in docs/vehicle-model.md.
+ * The other types are shares of the street tyre (STREET_SHARE in tyre-data.ts), each with its status in docs/tyre-model.md.
  */
 export const TYRES: Record<TyreId, TyreSpec> = {
   classic: { id: 'classic', mu: TYRE_MU.classic },
   street: { id: 'street', mu: TYRE_MU.street },
   semi: { id: 'semi', mu: TYRE_MU.semi },
   slick: { id: 'slick', mu: TYRE_MU.slick },
+  touring: { id: 'touring', mu: TYRE_MU.touring },
+  track200: { id: 'track200', mu: TYRE_MU.track200 },
+  allseason: { id: 'allseason', mu: TYRE_MU.allseason },
+  winter: { id: 'winter', mu: TYRE_MU.winter },
+  nordic: { id: 'nordic', mu: TYRE_MU.nordic },
+  studded: { id: 'studded', mu: TYRE_MU.studded },
+  offroad: { id: 'offroad', mu: TYRE_MU.offroad },
+  rain: { id: 'rain', mu: TYRE_MU.rain },
 };
 
-/** The tyres the oil page offers. */
-export const TYRE_IDS: readonly TyreId[] = ['street', 'semi', 'slick'];
+/** Every type a page may offer, from the plainest to the widest use; not the race rain tyre, which nobody has measured. */
+export const TYRE_IDS: readonly TyreId[] = [
+  'touring', 'street', 'track200', 'semi', 'slick', 'allseason', 'winter', 'nordic', 'studded', 'offroad', 'classic',
+];
+
+/** The tyres of a lap: what the oil page, the lap of the suspensions and their tables offer. */
+export const TRACK_TYRE_IDS: readonly TyreId[] = ['street', 'semi', 'slick'];
+
+/** The tyres the designers of the car and of the gearbox offer and take from a link. */
+export const DESIGNER_TYRE_IDS: readonly TyreId[] = ['classic', 'street', 'semi', 'slick'];
 
 export interface EngineMount {
   axis: 'longitudinal' | 'transverse';

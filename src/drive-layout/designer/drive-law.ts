@@ -50,8 +50,10 @@ export interface LinkState {
   /** Road speed, m/s, and the slip the better-driven tyres run at, which is what a slip-driven link feels. */
   v: number;
   slip: number;
-  /** The driver has closed every lock the link has: the centre's dog, the clutch he sets, a part-time drive's. */
+  /** The driver has closed every lock the link has: the centre's dog, a part-time drive's. */
   locked: boolean;
+  /** The clutch beside the centre gears is shut, which no dog is: electronics shuts it to pull away and opens it to turn. */
+  clutched: boolean;
 }
 
 /** Below this road speed the tyres' slip is that of this speed, m/s (runs.ts). */
@@ -87,8 +89,7 @@ export function linkLawOf(d: LinkParts, at: LinkState): LinkLaw {
   }
   const s = centre.frontShare;
   const g = s * gain(d, 'front') + (1 - s) * gain(d, 'rear');
-  // A clutch the driver sets is open, like the lock, until he closes it.
-  const extra = at.locked ? (centre.clutchNm ?? 0) : 0;
+  const extra = at.clutched ? (centre.clutchNm ?? 0) : 0;
   const gears = (toFront: number, toRear: number, nm: number): LinkLaw => ({ ...any, lo: Math.max(0, s - toRear), hi: Math.min(1, s + toFront), extraN: (nm + extra) * g });
   switch (device.kind) {
     case 'locked':

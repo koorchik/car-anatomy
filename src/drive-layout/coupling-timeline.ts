@@ -54,7 +54,7 @@ export const TIMELINE_STEPS: Readonly<Record<AxleName, readonly TimelineScript[]
   ],
   front: [
     { step: 'launch', input: 0.4, grade: 0, runInS: 0, atS: 0.6, endS: 1.6, from: DRY, to: REAR_LEFT },
-    { step: 'viscous', input: 0.4, grade: 0.12, runInS: 0, atS: 0.6, endS: 3.6, from: DRY, to: REAR_LEFT },
+    { step: 'viscous', input: 0.4, grade: 0.12, runInS: 0, atS: 0.6, endS: 3, from: DRY, to: REAR_LEFT },
     { step: 'brake', input: 0.4, grade: 0, runInS: 1, atS: 0.3, endS: 1.3, from: DRY, to: SNOW, brake: { g: 0.3, front: 0.8 } },
   ],
 };
@@ -263,7 +263,10 @@ const LEAST_STEP = 0.2;
 
 /** The first time the control asked for more and then for the same through a whole lag; null when it never did. */
 export function lagMark(r: TimelineRecord, lagS: number): LagMark | null {
-  const n = Math.round(lagS / r.sampleS);
+  const lag = lagS / r.sampleS;
+  // The lag may end between two samples: `n` is the later one, and what the plates hold is taken on the line between them.
+  const n = Math.ceil(lag - 1e-6);
+  const early = n - lag;
   if (n < 1) return null;
   for (let i = 0; i + n < r.samples; i++) {
     // The aim of sample i is that of the step before it: from a standing start there was none yet.
@@ -273,8 +276,8 @@ export function lagMark(r: TimelineRecord, lagS: number): LagMark | null {
     let steady = true;
     for (let k = 1; k <= n && steady; k++) steady = Math.abs(r.aimNm[i + k]! - aim) <= STEADY * aim;
     if (!steady) continue;
-    const nm = r.holdNm[i + n]!;
-    return { from: i * r.sampleS, t: (i + n) * r.sampleS, nm, aimNm: aim, share: (nm - from) / (aim - from) };
+    const nm = r.holdNm[i + n]! + early * (r.holdNm[i + n - 1]! - r.holdNm[i + n]!);
+    return { from: i * r.sampleS, t: (i + lag) * r.sampleS, nm, aimNm: aim, share: (nm - from) / (aim - from) };
   }
   return null;
 }
@@ -292,7 +295,7 @@ export interface TimelineFacts {
   /** The most any wheel of the axle on the poorer road ran ahead of the car, or behind it under the brakes, m/s. */
   spinV: number;
   endV: number;
-  /** The rims of the front and of the rear wheels at the end as a share of the car's speed: 1 rolls, 0 stands locked. */
+  /** The rims of the front and of the rear wheels over the last LATE_S as a share of the car's speed: 1 rolls, 0 stands locked. */
   endRims: readonly [number, number];
   /** When a viscous coupling's plates touched, s, and the shaft's torque just before and at most after; null when they did not. */
   hump: { t: number; beforeNm: number; mostNm: number } | null;
@@ -334,6 +337,6 @@ export function timelineFacts(r: TimelineRecord): TimelineFacts {
   }
   return {
     holdNm: mean(r.holdNm, before, at), hungNm, hungShare: share(hungNm, ownNm), lateHoldNm: mean(r.holdNm, late, last), lateHungNm, lateHungShare: share(lateHungNm, lateOwnNm), spinV, endV: r.v[last]!,
-    endRims: [r.frontV[last]! / r.v[last]!, r.rearV[last]! / r.v[last]!], hump,
+    endRims: [mean(r.frontV, late, last) / mean(r.v, late, last), mean(r.rearV, late, last) / mean(r.v, late, last)], hump,
   };
 }

@@ -94,7 +94,7 @@ export class BrakeRunner {
         if (!job) return;
         this.jobs.delete(data.id);
         if ('record' in data) job.resolve(data.record);
-        else job.reject(new Error(data.error));
+        else job.reject(new Error('error' in data ? data.error : 'a part nobody asked for'));
       };
       worker.onerror = () => this.giveUp();
       return (this.worker = worker);

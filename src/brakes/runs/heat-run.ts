@@ -14,17 +14,19 @@ import { BrakeSystem } from '../system.ts';
 import type { HeatOptions } from '../thermal.ts';
 import type { Celsius, J, M, Ms, Ms2, N, S } from '../units.ts';
 import {
-  HEAT_CAR, HEAT_STRIDE, HEAT_WHEEL, PHASES, type HeatCarChannel, type HeatPhase, type HeatRecord, type HeatResult, type HeatWheelChannel,
+  DEPTHS, HEAT_CAR, HEAT_STRIDE, HEAT_WHEEL, PHASES, type HeatCarChannel, type HeatPhase, type HeatRecord, type HeatResult, type HeatWheelChannel,
 } from './heat-record.ts';
 import { QuasiBraking, type BrakingAsk, type HeatCar } from './quasi.ts';
 
-/** The longest a car may stand after a run. */
+/** The longest a car may stand after a run. @source brakes/numerics */
 export const STAND_MAX = 1800 as S;
-/** The step of a car that brakes, of one that speeds up, and of one that stands. */
+/** The step of a car that brakes, of one that speeds up, and of one that stands. @source brakes/numerics */
 export const BRAKE_STEP = 0.01 as S;
+/** @source brakes/numerics */
 const ACCELERATE_STEP = 0.05 as S;
+/** @source brakes/numerics */
 const STAND_STEP = 1 as S;
-/** Nothing in a steady descent is quick, and the heat takes as many steps of its own as it needs. */
+/** Nothing in a steady descent is quick, and the heat takes as many steps of its own as it needs. @source brakes/numerics */
 const DESCEND_STEP = 0.1 as S;
 
 /** The steps of a run: while the foot comes down on the pedal, while it holds, speeding up, down a hill, standing. */
@@ -36,11 +38,11 @@ export interface HeatSteps {
   stand: S;
 }
 export const HEAT_STEPS: Readonly<HeatSteps> = { ramp: BRAKE_STEP, brake: BRAKE_STEP, accelerate: ACCELERATE_STEP, descend: DESCEND_STEP, stand: STAND_STEP };
-/** Time between two samples of the record in each phase. */
+/** Time between two samples of the record in each phase. @source brakes/numerics */
 const SAMPLE_EVERY: Readonly<Record<HeatPhase, number>> = { brake: 0.05, accelerate: 0.25, descend: 1, lap: 0.1, stand: 5 };
-/** Steps between two looks at the clock of a portion. */
+/** Steps between two looks at the clock of a portion. @source brakes/numerics */
 const STEPS_PER_LOOK = 16;
-/** A drive that pulls less than this never gets the car to its speed. */
+/** A drive that pulls less than this never gets the car to its speed. @source brakes/numerics */
 const LEAST_PULL = 0.05 as Ms2;
 
 export interface HeatRunOptions extends HeatOptions {
@@ -61,6 +63,7 @@ interface Watch {
   hottest: [Celsius, Celsius];
 }
 
+/** @source brakes/quasi-balance */
 export class HeatRun {
   readonly car: HeatCar;
   readonly system: BrakeSystem;
@@ -109,7 +112,19 @@ export class HeatRun {
 
   finish(): HeatRecord {
     while (!this.finished) this.finished = this.script.next().done === true;
-    return { samples: this.samples, data: this.rows.slice(0, this.samples * HEAT_STRIDE), result: this.result };
+    return this.record(this.result);
+  }
+
+  /**
+   * What the run has recorded so far, once its first lap is done, so that a page can start to play it while the rest is
+   * worked out; null before that, and for a run without laps. The whole record begins with the same samples.
+   */
+  early(): HeatRecord | null {
+    return this.result.laps.length > 0 ? this.record(structuredClone(this.result)) : null;
+  }
+
+  private record(result: HeatResult): HeatRecord {
+    return { samples: this.samples, data: this.rows.slice(0, this.samples * HEAT_STRIDE), result };
   }
 
   private *all(script: (run: HeatRun) => Generator<void, void>, stand: number): Generator<void, void> {
@@ -224,6 +239,18 @@ export class HeatRun {
       case 'powerW': return braking.powerAt(w, this.v);
       case 'mu': return system.friction(w, braking.omegaAt(w, this.v));
       case 'vapour': return system.vapour[w]!;
+      case 'third':
+      case 'twoThirds':
+      case 'inside': return system.heat[w]!.through(DEPTHS[channel]);
+      case 'toVanes': return system.heat[w]!.flows.vanes;
+      case 'toAir': {
+        const { inner, outer, rest } = system.heat[w]!.flows;
+        return inner + outer + rest;
+      }
+      case 'toLight': return system.heat[w]!.flows.radiation;
+      case 'toHub': return system.heat[w]!.flows.hub;
+      case 'toPads': return system.heat[w]!.flows.pads;
+      case 'toFluid': return system.heat[w]!.flows.fluid;
       default: return system.heat[w]![channel];
     }
   }

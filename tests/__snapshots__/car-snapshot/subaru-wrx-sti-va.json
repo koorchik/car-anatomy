@@ -19,7 +19,12 @@
   "drivingMassKg": 1611,
   "body": {
     "frontShare": 0.6,
-    "cgHeightM": null,
+    "cgHeightM": 0.53,
+    "cgKnown": {
+      "method": "ssf",
+      "factor": 1.45,
+      "ratedCar": "Subaru WRX 2020"
+    },
     "wheelbaseM": 2.65,
     "trackFrontM": 1.529,
     "trackRearM": 1.539,
@@ -34,8 +39,8 @@
     "lengthM": 4.595,
     "widthM": 1.796,
     "heightM": 1.476,
-    "frontOverhangM": 0.93,
-    "rearOverhangM": 1.015,
+    "frontOverhangM": 0.95,
+    "rearOverhangM": 0.995,
     "groundClearanceM": 0.124,
     "shape": "sedan",
     "profile": {

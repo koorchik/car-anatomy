@@ -43,38 +43,11 @@ body.section-brake-designer {
   accent-color: var(--ignition);
 }
 
-/* The line under the name: the car and what its brakes are, then the figures that say most. */
-.bkd-summary {
-  display: block;
-}
-
-.bkd-headline {
-  display: flex;
-  width: fit-content;
-  padding: 1px 6px;
-  margin-left: -6px;
-  background: var(--status-glass);
-  border-radius: var(--r-1);
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-3);
-  margin-top: var(--s-1);
-  font-size: 13.5px;
-  color: var(--bone);
-  font-variant-numeric: tabular-nums;
-}
-
-.bkd-headline small {
-  font-size: 12px;
-  color: var(--bone-dim);
-}
-
-.bkd-headline [data-severity='fatal'],
 .bkd-verdict[data-severity='fatal'],
 .bkd-finding[data-severity='fatal'] small {
   color: var(--bkd-bad-ink);
 }
 
-.bkd-headline [data-severity='warning'],
 .bkd-verdict[data-severity='warning'],
 .bkd-finding[data-severity='warning'] small {
   color: var(--warn);
@@ -525,21 +498,6 @@ body.section-brake-designer {
 }
 
 @media (max-width: 860px) {
-  /* The shell hides the line under a page's name on a phone; the figures stay, the summary goes. */
-  .engine-name .title-sub:has(> .bkd-headline) {
-    display: block;
-  }
-
-  .bkd-summary {
-    display: none;
-  }
-
-  .bkd-headline {
-    margin-top: 0;
-    font-size: 12.5px;
-    gap: 2px 10px;
-  }
-
   .dash > .bkd-chart-col {
     flex: 0 0 320px;
   }

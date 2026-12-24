@@ -9,7 +9,7 @@ import { engineById } from '../../data/engines.ts';
 import { gearboxById } from '../../data/gearboxes.ts';
 import { gearboxSpec } from '../../drivetrain/catalogue.ts';
 import { buildGearbox } from '../../drivetrain/topology.ts';
-import { BarGauge, Celsius, Degrees, G, Kilograms, KmPerH, kmhToMps, Litres, Metres, Milliseconds, PA_PER_BAR, Rpm } from '../../shared/units.ts';
+import { BarGauge, Celsius, CrankRpm, Degrees, G, Kilograms, KmPerH, kmhToMps, Litres, Metres, Milliseconds, PA_PER_BAR } from '../../shared/units.ts';
 import { drivingMassKg } from '../../vehicle/car.ts';
 import { SURFACE_MU } from '../../vehicle/surface.ts';
 import { HOW_CAR } from './steps.ts';
@@ -22,10 +22,13 @@ const FILLING = 0.95;
 const AIR_PER_FUEL = 14.7 * 0.9;
 /** Petrol, g/mL: the middle of EN 228's 0.720-0.775. */
 const PETROL_G_PER_ML = 0.75;
-/** Crank degrees from the spark's first flame to nine tenths burnt, and the revs they are read at: the plan's prototype. */
-const BURN = { angle: Degrees(37), at: Rpm(3000) };
-/** Peak pressure on the piston at full throttle: the same prototype. */
-const PEAK = BarGauge(65);
+/**
+ * One power stroke of the car's engine at full throttle in the site's own cylinder (src/combustion/) at the best spark,
+ * λ 0.9 and the air the performance model has it draw in: crank degrees from the spark to nine tenths burnt, and the
+ * peak pressure over the air outside. Rounded figures and not a run of the model, which the page would load and wait
+ * for; tests/how-steps.test.ts runs it and holds them to it. The revs are our choice: a middling speed.
+ */
+export const STROKE = { at: CrankRpm(3500), burn: Degrees(47), peak: BarGauge(69) } as const;
 /** A road tyre's pressure, an estimate for this car. */
 export const TYRE_PRESSURE = BarGauge(2.2);
 /** Water warmed from the tap to the boil, J per litre and degree. */
@@ -54,24 +57,29 @@ export interface HowFigures {
   snowLonger: number;
 }
 
+/** Engine turns for one of the wheels in each gear of the route's car, from the teeth of the gearbox and the final drive. */
+export function howTurns(): (gear: string) => number {
+  const box = buildGearbox(gearboxSpec(gearboxById(carById(HOW_CAR)!.gearbox!)!));
+  const final = DRIVE_CARS[HOW_CAR]!.finalDrive.ratio;
+  return (gear) => box.states.find((s) => s.name === gear)!.ratio! * final;
+}
+
 /** The figures of the route's car. */
 export function howFigures(): HowFigures {
   const car = carById(HOW_CAR)!;
-  const drive = DRIVE_CARS[HOW_CAR]!;
   const engine = engineById(car.engine)!;
   const mass = Kilograms(drivingMassKg(car));
   const pistonM2 = (Math.PI / 4) * (engine.bore / 1000) ** 2;
   const cylinderL = pistonM2 * engine.stroke;
   const fuelG = (cylinderL * FILLING * AIR_G_PER_L) / AIR_PER_FUEL;
-  const box = buildGearbox(gearboxSpec(gearboxById(car.gearbox!)!));
-  const ratio = (gear: string): number => box.states.find((s) => s.name === gear)!.ratio! * drive.finalDrive.ratio;
+  const turns = howTurns();
   const v = kmhToMps(STOP_FROM);
   return {
     mass,
     fuel: Litres(fuelG / PETROL_G_PER_ML / 1000),
-    burn: Milliseconds((BURN.angle / (6 * BURN.at)) * 1000),
-    carsOnPiston: (PEAK * PA_PER_BAR * pistonM2) / (mass * G),
-    turns: { first: ratio('1'), fifth: ratio('5') },
+    burn: Milliseconds((STROKE.burn / (6 * STROKE.at)) * 1000),
+    carsOnPiston: (STROKE.peak * PA_PER_BAR * pistonM2) / (mass * G),
+    turns: { first: turns('1'), fifth: turns('5') },
     outerFurther: Metres(2 * Math.PI * car.body.trackRearM),
     patchCm2: ((mass * G) / 4 / (TYRE_PRESSURE * PA_PER_BAR)) * 1e4,
     boiled: Litres((mass * v * v) / 2 / (WATER_J_PER_L_K * (WATER.to - WATER.from))),

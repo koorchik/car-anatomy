@@ -9,6 +9,8 @@ const FONT = "'Fira Sans', system-ui, sans-serif";
 const NAME_GAP = 13;
 /** And two times on the axis, px. */
 const TICK_PX = 30;
+/** Between the last figure of the axis and its end in words, px. */
+const TICK_GAP = 5;
 /** What is less than this share of the largest value under zero is let run over the axis. */
 const NEGLIGIBLE = 0.02;
 
@@ -136,7 +138,12 @@ export class TimeChart {
     // the last figure leaves room for the unit.
     const long = end > LONG_S;
     const tick = long ? axisStep(end, Math.min(8, (right - left) / TICK_PX)) : x(0.5) - x(0) < TICK_PX ? 1 : 0.5;
-    for (let s = 0; s < end - (long ? tick / 2 : 0.2); s += tick) text(num(s, tick < 1 ? 1 : 0), x(s), this.height - 3, s === 0 && this.low < 0 ? 'left' : 'center');
+    const free = right - g.measureText(model.endName).width - TICK_GAP;
+    for (let s = 0; s < end - (long ? tick / 2 : 0.2); s += tick) {
+      const label = num(s, tick < 1 ? 1 : 0);
+      if (s > 0 && x(s) + g.measureText(label).width / 2 > free) break;
+      text(label, x(s), this.height - 3, s === 0 && this.low < 0 ? 'left' : 'center');
+    }
     text(model.endName, right, this.height - 3, 'right');
     if (model.mark) {
       const at = x(model.mark.t);

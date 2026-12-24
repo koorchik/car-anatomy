@@ -51,6 +51,13 @@ const PLATE: DifferentialDef = { kind: 'plate', lockDrive: 0.3, lockCoast: 0.3 }
 
 const sameDevice = (a: DrivelineSetup, b: DrivelineSetup): boolean => a.device === b.device && DEVICE_NUMBERS[a.device].every((k) => a[k] === b[k]);
 
+/** The differential the visitor put in the driven axle, whichever that is in a lane; nothing for the car's own. */
+export const ownDeviceOf = (setup: DrivelineSetup, stock: DrivelineSetup): Pick<K2Request, 'devices'> => {
+  if (sameDevice(setup, stock)) return {};
+  const def = defOf(setup);
+  return { devices: { front: def, rear: def } };
+};
+
 /** 'All-wheel 41:59': the drive by its name; the page's own four-wheel drive has whatever link it has. */
 const driveName = (lane: 'fwd' | 'rwd' | 'split', split?: number): string => (lane === 'fwd' ? t('Передній') : lane === 'rwd' ? t('Задній') : split === undefined ? t('Повний') : t('Повний {split}', { split: splitLabel(split) }));
 
@@ -67,15 +74,19 @@ export function cornerRace(records: DrivelineRecords, setup: DrivelineSetup, sto
   const called = (name: string): string => t('{drive}, свій', { drive: name });
   if (setup.four) {
     const build = buildOf(setup.four, twoAxleDrive(records), stock.four!);
-    const { centre, frontDifferential: front, rearDifferential: rear } = build.options;
+    const { centre, frontDifferential: front, rearDifferential: rear, rearUnit } = build.options;
+    // The clutches of the rear wheels need the shaft from the front axle: a car on other axles has them not.
     const axles = { ...(front ? { front } : {}), ...(rear ? { rear } : {}) };
-    const other = (lane: 'fwd' | 'rwd'): CornerLane => ({ id: lane, drive: lane, color: lane, ...named(driveName(lane)), request: { ...base, lane, devices: axles } });
-    const request: K2Request = { ...base, lane: 'own', devices: { ...axles, ...(centre ? { centre } : {}) }, ...(build.mode === 'locked' ? { lockCentre: true } : {}), ...(build.level > 0 ? { centreClutch: build.level } : {}) };
+    const own4 = { ...axles, ...(rearUnit ? { rear: rearUnit } : {}), ...(centre && Object.keys(centre).length ? { centre } : {}) };
+    const { brakeVectoring } = setup.four;
+    const brakes = brakeVectoring === stock.four!.brakeVectoring ? {} : { brakes: { edl: driveline.brake?.edl ?? false, vectoring: brakeVectoring } };
+    const other = (lane: 'fwd' | 'rwd'): CornerLane => ({ id: lane, drive: lane, color: lane, ...named(driveName(lane)), request: { ...base, lane, devices: axles, ...brakes } });
+    const request: K2Request = { ...base, lane: 'own', devices: own4, ...brakes, ...(build.mode === 'locked' && !setup.four.car.twinClutch ? { lockCentre: true } : {}), ...(build.level > 0 ? { centreClutch: build.level } : {}) };
     return { records, corner, compare: 'drives', device: null, lanes: [{ id: 'own', drive: own, color: own, name: called(driveName(own)), short: driveName(own), request }, other('fwd'), other('rwd')] };
   }
   /** The device goes with the drive to whichever axle a lane has. */
   const on = (def: DifferentialDef): Pick<K2Request, 'devices'> => ({ devices: { front: def, rear: def } });
-  const devices = sameDevice(setup, stock) ? {} : on(defOf(setup));
+  const devices = ownDeviceOf(setup, stock);
   const mine: CornerLane = { id: 'own', drive: own, color: own, ...(compare === 'device' ? named(deviceName(setup.device)) : { name: called(driveName(own)), short: driveName(own) }), request: { ...base, lane: 'own', ...devices } };
   if (compare === 'device') {
     const [kind, def]: [AxleDeviceKind, DifferentialDef] = setup.device !== 'open' ? ['open', OPEN] : stock.device === 'open' ? ['plate', PLATE] : [stock.device, defOf(stock)];
@@ -115,9 +126,9 @@ export function answerText(record: K2Record): string {
   const change = understeerChange(record);
   const n = num(Math.abs(change) * DEG, 1);
   const said = {
-    wide: () => t('За півсекунди авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.', { n }),
-    in: () => t('За півсекунди авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.', { n }),
-    even: () => t('За півсекунди поворот майже не змінився: різниця {n}°.', { n }),
+    wide: () => t('За секунду авто повертає так, ніби передні колеса випрямили на {n}°: його виносить назовні.', { n }),
+    in: () => t('За секунду авто повертає так, ніби передні колеса довернули ще на {n}°: його закручує всередину.', { n }),
+    even: () => t('За секунду поворот майже не змінився: різниця {n}°.', { n }),
   }[answerOf(change)]();
   const goneS = k2Duration(record) - GAS_S;
   const s = num(goneS, 1);
@@ -134,7 +145,7 @@ const gasText = ({ pedal }: CornerSetup): string => (pedal === 1 ? t('газ д�
 export const turnText = (corner: CornerSetup): string =>
   t('Коло {r} м, {v} км/год, {g} g убік. На помаранчевій смузі {gas}, а кермо стоїть.', { r: num(corner.radiusM), v: num(corner.speedKmh), g: num(lateralG(corner), 2), gas: gasText(corner) });
 
-/** What the drive takes of each axle's lateral grip half a second after the gas (research §3.3). */
+/** What the drive takes of each axle's lateral grip a second after the gas (research §3.3). */
 export function gripText(race: CornerRace, record: K2Record): string {
   const unsteady = startText(record);
   if (unsteady) return unsteady;
@@ -146,10 +157,10 @@ export function gripText(race: CornerRace, record: K2Record): string {
   const answer = answerOf(understeerChange(record));
   const said =
     driveline.driven === 'both'
-      ? t('Тяга ділиться на дві осі: за півсекунди після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.', { front, rear })
+      ? t('Тяга ділиться на дві осі: за секунду після газу вона забрала {front} % бічного зчеплення передньої і {rear} % задньої.', { front, rear })
       : driveline.driven === 'front'
-        ? t('За півсекунди після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.', { front, rear })
-        : t('За півсекунди після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.', { front, rear });
+        ? t('За секунду після газу тяга забрала {front} % бічного зчеплення передньої осі, а в задньої {rear} %.', { front, rear })
+        : t('За секунду після газу тяга забрала {rear} % бічного зчеплення задньої осі, а в передньої {front} %.', { front, rear });
   // The rule of thumb, where the run bears it out: on a tight circle at a crawl a front drive may pull its nose in.
   const so = driveline.driven === 'front' && answer === 'wide' ? ` ${t('Перед тримає гірше, і авто виносить.')}` : driveline.driven === 'rear' && answer === 'in' ? ` ${t('Зад тримає гірше, і авто закручує.')}` : '';
   return `${rule} ${said}${so} ${t('Дивіться на кола тертя: стрілка тяги росте, і вбік місця лишається менше.')}`;
@@ -163,7 +174,7 @@ export const yawText = (nm: number): string => {
 
 const tracksOf = (race: CornerRace): [number, number] => [race.records.car.body.trackFrontM, race.records.car.body.trackRearM];
 
-/** Mean yaw moment of the drive over the first half a second of the gas, N·m, a lane. */
+/** Mean yaw moment of the drive over the first second of the gas, N·m, a lane. */
 export const yawOf = (race: CornerRace, record: K2Record): number => meanDriveYawNm(record, tracksOf(race));
 
 /** The two devices against each other, by the moment each gave and by what it came from. */
@@ -172,7 +183,7 @@ export function deviceText(race: CornerRace, runs: readonly K2Record[]): string 
   if (unsteady) return unsteady;
   const [a, b] = [yawOf(race, runs[0]!), yawOf(race, runs[1]!)];
   const [mine, other] = race.lanes;
-  const said = t('Різна тяга коліс повертає авто (дуга рискання). Середня за півсекунди: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
+  const said = t('Різна тяга коліс повертає авто (дуга рискання). Середня за секунду: {a} — {na}, {b} — {nb}.', { a: mine!.name.toLowerCase(), na: yawText(a), b: other!.name.toLowerCase(), nb: yawText(b) });
   if (race.device !== 'plate' && race.device !== 'helical') return said;
   const why = a > Math.max(0, b)
     ? innerSpins(runs[0]!, GAS_S + ANSWER_S, tyreFor(race.records.car).set, race.records.driveline.driven === 'front' ? 0 : 1)

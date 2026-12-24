@@ -34,7 +34,7 @@ export const resultsHtml = (): string => `<p class="gbx-mode-note"><b id="gbc-ru
     <button class="btn" id="gbc-again" type="button">${t('Ще раз')}</button>
   </div>`;
 
-export const dashHtml = (): string => `${engineColumnHtml('gbc-action')}
+export const dashHtml = (): string => `${engineColumnHtml('gbc-action', 'sound')}
     <section class="tacho-wrap gbx-tacho" id="gbc-tacho"></section>
     <section class="gbx-gears-col gbc-figures-col">
       <h4>${t('Число')} <span id="gbc-ratio"></span></h4>

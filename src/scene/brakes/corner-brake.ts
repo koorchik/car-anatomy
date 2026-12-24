@@ -15,7 +15,7 @@
 // Nothing is allocated in a frame (tests/brake-3d.test.ts).
 
 import * as THREE from 'three';
-import type { BrakeSpec, DiscBrake } from '../../brakes/spec.ts';
+import type { DiscBrake } from '../../brakes/spec.ts';
 import type { Celsius, M, Pa, Rad } from '../../brakes/units.ts';
 import { outerDiameterM, type TyreSize } from '../../vehicle/tyre-size.ts';
 import { MM } from '../geometry.ts';
@@ -28,7 +28,7 @@ import * as calliper from './calliper.ts';
 import { CORNER_BRAKE_PARTS } from './corner-parts.ts';
 import { bolts, DETAIL, hatOutline, hubOutline, paintDabs, ringGeometry, ringSection, roundAxis, vanes } from './disc.ts';
 import { brakeMaterial, cutAway, newBrakeLook, RING_NODES, type BrakeMaterialOptions, type HeatField, type HeatMode } from './heat-material.ts';
-import { cornerLayout, M_TO_SCENE, TOUCH_PA, type CornerLayout } from './layout.ts';
+import { cornerLayout, M_TO_SCENE, RIM_WELL, TOUCH_PA, type CornerLayout } from './layout.ts';
 import { cast, castSection, fuse, sectionFaces, turned, type Outline } from './shapes.ts';
 
 /** Temperatures of one brake, °C. */
@@ -41,6 +41,8 @@ export interface BrakeTemperatures {
   fluid: Celsius;
   /** Through the cheek from the rubbing face inwards, any number of them; without them the face's heat fades to the bulk. */
   nodes?: ArrayLike<number>;
+  /** The hottest the bulk has been in a run that is played back: the paint goes by it, back as well. Without it the model remembers for itself. */
+  hottest?: Celsius;
 }
 
 export interface BrakeFrame {
@@ -60,20 +62,14 @@ export interface CornerBrakeOptions {
   detail?: 'high' | 'low';
 }
 
-/** What of a car's brakes this model draws at one axle; null for a drum. */
-export function discCorner(spec: BrakeSpec, axle: 'front' | 'rear'): Pick<CornerBrakeOptions, 'brake' | 'parkingDrumM'> | null {
-  const brake = spec[axle];
-  if (brake.kind !== 'disc') return null;
-  return { brake, parkingDrumM: axle === 'rear' && spec.parking.kind === 'drum-in-disc' ? spec.parking.shoes.radiusM : null };
-}
+export { discCorner } from './layout.ts';
 
 /** Pressure at which the fluid is drawn at its brightest. */
 export const FULL_PRESSURE_PA = 1.2e7;
 /** The angle the section cut opens. */
 const CUT_BY = THREE.MathUtils.degToRad(100);
-/** Rim width as a share of the section's, and how deep the wheel's drop centre goes [for the drawing]. */
+/** Rim width as a share of the section's [for the drawing]. */
 const RIM_SHARE = 0.86;
-const RIM_WELL = 0.16;
 
 /** Share of the ring's heat over the hub's that crosses the bolts of a two-piece disc [for the picture]. */
 const HAT_JOINED = 0.4;
@@ -303,6 +299,11 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     return mesh;
   }
 
+  /** Whether the section cut leaves out a place of the parts that stand, in the hub's frame: what is drawn over them is gone there too. */
+  cutsAt(y: number, z: number): boolean {
+    return cutAway(this.look, y, z);
+  }
+
   private add(name: PieceName, key: string, geometry: THREE.BufferGeometry, material: THREE.Material, { spins = false, shadow = true, order = 0 } = {}): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geometry, material), key);
     mesh.renderOrder = order;
@@ -407,7 +408,9 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     uHub.value = t.hub;
     uPad.value = t.pad;
     uFluid.value = t.fluid;
-    if (t.bulk > this.hottest) this.heatPaint(t.bulk);
+    if (t.hottest !== undefined && t.hottest < this.hottest) this.resetPaint();
+    const hot = t.hottest ?? t.bulk;
+    if (hot > this.hottest) this.heatPaint(hot);
   }
 
   /** Turns the dabs whose temperature the disc passes, once and for all. */

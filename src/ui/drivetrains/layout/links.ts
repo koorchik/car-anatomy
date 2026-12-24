@@ -20,7 +20,12 @@ export interface PageLink {
   href: string;
   /** What is there: 'Engine: …'. */
   text: string;
+  /** Parts the page shows of this very car beyond those it is about. */
+  also?: readonly string[];
 }
+
+/** The propshaft and what holds it, which the page of the differentials shows of its own car alone. */
+const PROPSHAFT = ['drv.prop-rear', 'drv.ujoint', 'drv.flex-disc', 'drv.centre-bearing'] as const;
 
 /** A car with motors has neither its engine nor its gearbox on the site: the hybrid's page has two motors at work in one case. */
 export const pageLinks = (records: LayoutRecords): PageLink[] => (hasMotors(records) ? electricLinks() : gearedLinks(records));
@@ -40,7 +45,10 @@ function gearedLinks({ car, gearbox }: DrivelineRecords): PageLink[] {
   ];
   const box = gearbox.id.split('/');
   if (pageShown('gearboxes', box[0]!)) links.push({ id: 'gearbox', href: formatRoute({ section: 'gearboxes', page: 'catalogue', path: box, query: {} }), text: t('Коробка: {name}', { name: gearbox.name }) });
-  if (pageShown('gearboxes', 'differential')) links.push({ id: 'differential', href: differentialHref(), text: car.id === DIFFERENTIAL_PAGE_CAR ? t('Цей самий міст і кардан: як працює диференціал') : t('Як працює диференціал і самоблок') });
+  if (pageShown('gearboxes', 'differential')) {
+    const own = car.id === DIFFERENTIAL_PAGE_CAR;
+    links.push({ id: 'differential', href: differentialHref(), text: own ? t('Цей самий міст і кардан: як працює диференціал') : t('Як працює диференціал і самоблок'), ...(own ? { also: PROPSHAFT } : {}) });
+  }
   if (car.packaging && pageShown('car', car.id)) links.push({ id: 'overview', href: formatRoute({ section: 'car', page: 'overview', path: [car.id], query: {} }), text: t('Усе авто: {name}', { name: car.name }) });
   return links;
 }
@@ -57,8 +65,8 @@ const ABOUT: Record<PageLink['id'], readonly string[]> = {
 /** The cards of the parts with the link to the page about each, for the model shown: they go before the registry's own. */
 export function linkedParts(links: readonly PageLink[]): PartDictionary {
   const cards: Record<string, PartInfo> = {};
-  for (const { id, href, text } of links) {
-    for (const key of ABOUT[id]) {
+  for (const { id, href, text, also = [] } of links) {
+    for (const key of [...ABOUT[id], ...also]) {
       const own = DRIVELINE_PARTS[key] ?? BODY_PARTS[key];
       if (own) cards[key] = { name: own.name, text: `${own.text} <a href="${esc(href)}">${esc(text)}</a>` };
     }

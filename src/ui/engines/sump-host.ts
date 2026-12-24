@@ -7,6 +7,7 @@
 // frame; the live readout is a status card; the tool row has the views, and the speeds stand inactive with their
 // reason, because the lap keeps its own clock (×1 and ×¼ in the dash).
 
+import { levelWhenIdle } from '../../designer/engine-level.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import type { SystemLayer } from '../../scene/systems/layer.ts';
@@ -53,6 +54,8 @@ export class SumpMode {
       showEngine: (next, keepCamera) => {
         s.drive.setEngine(next);
         s.showEngine(next, keepCamera);
+        // An engine from the designer has no loudness of its own.
+        levelWhenIdle(next, (step) => s.ctx.idle.add(step), () => this.on && s.engine === next, (_, trim) => s.drive.setTrim(trim));
         if (!keepCamera) this.lookAtOil();
         return s.model!;
       },
@@ -68,9 +71,10 @@ export class SumpMode {
         if (more.parentElement !== card.el) card.el.append(more);
       },
       volume: {
-        get: () => s.dash.volume,
-        set: (value) => s.dash.setVolume(value),
-        unmute: () => s.dash.unmute(),
+        get: () => s.ctx.audio.level.volume,
+        set: (value) => s.ctx.audio.level.setVolume(value),
+        // The page's sound button is its sound on and off: switched on it must not stay silent under a mute left on.
+        unmute: () => s.ctx.audio.level.setMuted(false),
       },
       // The lap drives the engine under load (lap-trace-load.ts), not through drive.lock: the locked path has no boost.
       sound: (lap) => {
@@ -88,9 +92,7 @@ export class SumpMode {
         if (!drive.wantsRunning || state === 'off' || state === 'stopping') {
           s.demoMode = false;
           // The page may have been left, or the sound switched off, while the audio was starting.
-          void drive.ensureAudio().then(() => {
-            if (this.soundWanted && this.on) drive.start();
-          });
+          void drive.startWhenReady(() => this.soundWanted && this.on);
         }
         if (!was) drive.lock(null);
         if (lap === 'idle') {
@@ -157,8 +159,6 @@ export class SumpMode {
       delete settings.dataset.panelTab;
       if (about) delete about.dataset.panelTab;
     }
-    // Named before the section's words are here and the frame takes over, so the panel does not read as the catalogue's.
-    if (on) ctx.slots.panelTitle.textContent = t('Про оливу');
     ctx.panels.frame(on ? { kind: 'catalogue', settings: true, about: t('Про оливу') } : null);
     if (!on) {
       // The frame gives back the bodies its tabs hid: this page's stay away with it.
@@ -200,15 +200,7 @@ export class SumpMode {
     document.body.classList.toggle('sump-mode', on);
     for (const id of ['sump-host', 'sump-dash']) $(id).hidden = !on;
     if (on) {
-      if (s.onDesigner) {
-        s.designer?.page.leave();
-        s.designer?.regions(false);
-        s.onDesigner = false;
-        document.body.classList.remove('designer-mode');
-        $('designer-host').hidden = true;
-        $('results-panel').hidden = true;
-        $('health').hidden = true;
-      }
+      s.leaveDesigner();
       // Out of the catalogue's frame first, which shows again the body its tabs hid; then the catalogue's bodies away, so
       // that this page's frame (regions) neither shows nor hides them.
       panels.frame(null);
@@ -246,7 +238,7 @@ export class SumpMode {
       systems.sim.oilSupply = 1;
       if (this.forcesBefore) balance?.show(true);
       stage.fitScale = 0.68;
-      stage.setOrbit(!s.reducedMotion);
+      stage.setOrbit(true);
     }
     // Space plays the lap here and , . move through it; the layer keys and the ignition stay off. The speeds stand
     // inactive here (EnginesSection.time) and come back after.
@@ -259,7 +251,8 @@ export class SumpMode {
   /** Each address of the page: loads its code the first time, then hands it the route. */
   enter(): void {
     void SUMP.load().then(({ SumpPage }) => {
-      if (!this.on) return;
+      // Another page, or another section, came while the code was loading: its name and frame are not this page's.
+      if (!this.on || this.section.away) return;
       if (!this.page) {
         const { slots, status } = this.section.ctx;
         this.page = new SumpPage(this.host);

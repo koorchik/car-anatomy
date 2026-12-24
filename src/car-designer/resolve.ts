@@ -4,10 +4,14 @@
 // - A transverse engine takes only a transverse gearbox and a longitudinal one only a longitudinal gearbox, so a gearbox
 //   of the other kind than the donor's (a layshaft box against a transaxle), or a catalogue box that sat across its car
 //   when the donor's engine sits along it (or the other way), is replaced by the donor's own.
-// - The donor sets the drive, unless the build puts it on other axles (driveline).
+// - The donor sets the drive, unless the build puts it on other axles or has a drive of the drivetrain designer
+//   (driveline). Such a design is made on one car, so another donor's does not go in.
 // - A unit that names nothing (an unknown engine, gearbox, chassis or tyre) falls back to the donor's.
-// - Nested designs go through their sections' resolvers (resolveDesign, resolveGearboxDesign, resolveChassis).
-// - Choosing what the donor already has is the donor's: the same build has one form, and one link.
+// - Nested designs go through their sections' resolvers (resolveDesign, resolveGearboxDesign, resolveChassis,
+//   the drivetrain designer's resolveDriveline).
+// - Choosing what the build has anyway is no choice: the same build has one form, and one link. That goes for the donor's
+//   units, for the final drive and the differential of the build's own gearbox (own.ts), and for a unit that comes back
+//   from its designer as the catalogue has it (recognise.ts).
 //
 // It takes anything (a link from someone else decodes to any JSON), never throws and is idempotent:
 // resolveBuild(resolveBuild(x)) is resolveBuild(x).
@@ -26,15 +30,21 @@ import { resolveGearboxDesign } from '../gearbox-designer/constraints.ts';
 import { DIFF_CHOICES, type DiffChoice, type GearboxDesign, type GearboxType } from '../gearbox-designer/design.ts';
 import { catalogueEntry } from '../suspension-designer/catalogue.ts';
 import { resolveChassis } from '../suspension-designer/constraints.ts';
+import { isFactory as isOwnDriveline, resolveDriveline as resolveDrivelineDesign } from '../drive-layout/designer/constraints.ts';
 import { CARS } from '../data/cars.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
-import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { DESIGNER_TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
 import {
   DEFAULT_DONOR, donorById, FINAL_DRIVE, FRONT_SHARE, IDEAL_GEARS, IDEAL_SPREAD, type BuildEngine, type BuildGearbox, type CarBuild, type DrivelineChoice,
 } from './build.ts';
-import { onAxles } from './driveline.ts';
+import { donorGearboxType } from './donor-gearbox.ts';
+import { designable, onAxles } from './driveline.ts';
+import { gearboxBase, ownDiff } from './own.ts';
+import { catalogueEngine, catalogueGearbox, catalogueSuspension } from './recognise.ts';
+
+export { donorGearboxType };
 
 /** What resolveBuild changed and why; diagnostics.ts says it in words. */
 export type ResolveNote =
@@ -46,7 +56,8 @@ export type ResolveNote =
   | { id: 'suspension'; asked: string }
   | { id: 'tyre' }
   | { id: 'lubrication-rotary' }
-  | { id: 'driveline' };
+  | { id: 'driveline' }
+  | { id: 'driveline-donor' };
 
 type EngineAxis = EngineMount['axis'];
 
@@ -55,13 +66,6 @@ const own = (o: Record<string, unknown>, key: string): unknown => (Object.hasOwn
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const round = (v: number, step: number): number => Number((Math.round(v / step) * step).toFixed(6));
-
-/** The gearbox kind a donor's layout takes: its own box's, or by where and how the engine sits. */
-export function donorGearboxType(car: CarRecord): GearboxType {
-  const own = car.gearbox ? gearboxById(car.gearbox) : undefined;
-  if (own) return own.layout.kind as GearboxType;
-  return car.mount.axis === 'longitudinal' && car.mount.position === 'front' && car.drive === 'rwd' ? 'layshaft' : 'transaxle';
-}
 
 /** How a catalogue gearbox's engine sat in its car: a transverse transaxle and a longitudinal one are different units. */
 const gearboxAxis = (id: string): EngineAxis | undefined => {
@@ -148,13 +152,20 @@ function resolveSuspension(raw: unknown, car: CarRecord, notes: ResolveNote[]): 
   return isObject(design) ? { design: resolveChassis(design) } : null;
 }
 
-const validSize = (s: string): boolean => {
+/** Whether the tyre and chassis models take a size: a radial of the sizes they were made for. */
+export const validSize = (s: string): boolean => {
   try {
     const t = parseTyreSize(s);
     return t.rimIn >= 10 && t.rimIn <= 24 && t.widthMm >= 125 && t.widthMm <= 355 && t.aspect >= 25 && t.aspect <= 80;
   } catch {
     return false;
   }
+};
+
+/** The same tyre, however its size is written (a design keeps numbers, and drops the speed letters). */
+const sameSize = (a: string, b: string): boolean => {
+  const [x, y] = [parseTyreSize(a), parseTyreSize(b)];
+  return x.widthMm === y.widthMm && x.aspect === y.aspect && x.rimIn === y.rimIn;
 };
 
 /** The donor's tyre size on its driven axle (the rear on four-wheel drive, as the lap takes it). */
@@ -164,12 +175,13 @@ function resolveTyre(raw: unknown, car: CarRecord, notes: ResolveNote[]): CarBui
   if (!isObject(raw)) return null;
   const id = own(raw, 'id');
   const size = own(raw, 'size');
-  if (typeof id !== 'string' || !Object.hasOwn(TYRES, id) || typeof size !== 'string' || !validSize(size)) {
-    notes.push({ id: 'tyre' });
-    return null;
-  }
-  const tyre = { id: id as TyreId, size: size.trim() };
-  return tyre.id === car.tyre.id && tyre.size === drivenTyreSize(car) ? null : tyre;
+  const known = DESIGNER_TYRE_IDS.includes(id as TyreId);
+  const fits = typeof size === 'string' && validSize(size);
+  // What cannot be read of a tyre is the donor's; what can, stays.
+  if (!known || !fits) notes.push({ id: 'tyre' });
+  const made = drivenTyreSize(car);
+  const tyre = { id: known ? (id as TyreId) : car.tyre.id, size: fits && !sameSize(size, made) ? size.trim() : made };
+  return tyre.id === car.tyre.id && tyre.size === made ? null : tyre;
 }
 
 function resolveLubrication(raw: unknown, engine: BuildEngine, notes: ResolveNote[]): CarBuild['lubrication'] {
@@ -191,6 +203,15 @@ function resolveLubrication(raw: unknown, engine: BuildEngine, notes: ResolveNot
 /** The axles the build drives: null for the donor's own, however the link says it. */
 function resolveDriveline(raw: unknown, car: CarRecord, notes: ResolveNote[]): DrivelineChoice | null {
   if (raw === null || raw === undefined) return null;
+  const design = isObject(raw) ? own(raw, 'design') : undefined;
+  if (isObject(design) && designable(car.id)) {
+    if (own(design, 'donor') !== car.id) {
+      notes.push({ id: 'driveline-donor' });
+      return null;
+    }
+    const resolved = resolveDrivelineDesign(design);
+    return isOwnDriveline(resolved) ? null : { design: resolved };
+  }
   const drive = drivelineById(car.id);
   const driven = isObject(raw) ? own(raw, 'driven') : undefined;
   if (!drive || !('gearbox' in drive.power) || !isObject(raw) || (driven !== 'front' && driven !== 'rear' && driven !== 'both')) {
@@ -213,23 +234,49 @@ export function resolveBuildWithNotes(input: unknown): { build: CarBuild; notes:
     if (asked !== undefined) notes.push({ id: 'donor', asked: String(asked).slice(0, 40) });
     car = donorById(DEFAULT_DONOR)!;
   }
-  const engine = resolveEngine(own(raw, 'engine'), car, notes);
-  const gearbox = resolveGearbox(own(raw, 'gearbox'), car, notes);
-  const fd = own(raw, 'finalDrive');
-  // An ideal box's top gear sits at the limiter at v_max whatever the final drive: it has none of its own.
-  const finalDrive = gearbox && 'ideal' in gearbox ? null : finite(fd) ? round(clamp(fd, FINAL_DRIVE.min, FINAL_DRIVE.max), 0.01) : null;
-  const diff = own(raw, 'differential');
-  const differential = DIFF_CHOICES.includes(diff as DiffChoice) ? (diff as DiffChoice) : null;
+  let engine = resolveEngine(own(raw, 'engine'), car, notes);
+  let lube = own(raw, 'lubrication');
+  if ('design' in engine) {
+    const { design } = engine;
+    const id = catalogueEngine(design, car);
+    if (id) {
+      engine = { catalogue: id };
+      // Its sump and oil are the build's own to change.
+      if (!isObject(lube) && design.layout !== 'rotary') lube = { sump: effectiveSump(design), oilL: effectiveOilL(design) };
+    }
+  }
   const driveline = resolveDriveline(own(raw, 'driveline'), car, notes);
+  let gearbox = resolveGearbox(own(raw, 'gearbox'), car, notes);
+  const fd = own(raw, 'finalDrive');
+  let finalDrive = finite(fd) ? round(clamp(fd, FINAL_DRIVE.min, FINAL_DRIVE.max), 0.01) : null;
+  const diff = own(raw, 'differential');
+  let differential = DIFF_CHOICES.includes(diff as DiffChoice) ? (diff as DiffChoice) : null;
+  const box = (g: BuildGearbox | null) => ({ donor: car!.id, gearbox: g, driveline });
+  if (gearbox && 'design' in gearbox) {
+    const known = catalogueGearbox(gearbox.design, car, gearboxChoices(car), (id) => ownDiff(box({ catalogue: id })));
+    if (known) {
+      gearbox = known.id === car.gearbox ? null : { catalogue: known.id };
+      finalDrive ??= known.finalDrive;
+      differential ??= known.differential;
+    }
+  }
+  // An ideal box's top gear sits at the limiter at v_max whatever the final drive: it has none of its own.
+  if ((gearbox && 'ideal' in gearbox) || (finalDrive !== null && finalDrive === round(gearboxBase(box(gearbox)).finalDrive, 0.01))) finalDrive = null;
+  if (differential !== null && differential === ownDiff(box(gearbox)).diff) differential = null;
+  let suspension = resolveSuspension(own(raw, 'suspension'), car, notes);
+  if (suspension && 'design' in suspension) {
+    const id = catalogueSuspension(suspension.design, car, driveline);
+    if (id) suspension = id === car.id ? null : { catalogue: id };
+  }
   const build: CarBuild = {
     donor: car.id,
     engine,
     gearbox,
     finalDrive,
     differential,
-    suspension: resolveSuspension(own(raw, 'suspension'), car, notes),
+    suspension,
     tyre: resolveTyre(own(raw, 'tyre'), onAxles(car, driveline), notes),
-    lubrication: resolveLubrication(own(raw, 'lubrication'), engine, notes),
+    lubrication: resolveLubrication(lube, engine, notes),
     driveline,
   };
   return { build, notes };

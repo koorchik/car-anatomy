@@ -4,8 +4,9 @@
 // are drawn and not measured. The figures of the design do not read any of this.
 //
 // Two shapes the plan (plan.ts) has no picture for are drawn as the nearest one it has:
-//   - a clutch that hangs the axle over the gearbox on the far one stands behind the gearbox, in the place of the centre
-//     gears, and not on the nose of that axle: the frame then asks for the coupling there (`mode`);
+//   - a clutch that hangs the axle over the gearbox on the far one, and one the design puts behind the gearbox, stand there
+//     in the place of the centre gears: the frame then asks for the coupling (`mode`). Only behind a longitudinal box with
+//     the front final drive in its case does the plan have a picture of its own for a coupling at the gearbox;
 //   - a gearbox with its final drive in its case that turns only the far axle keeps the case and gets a shaft from it;
 //   - behind a dual-clutch box the design's shafts turn at wheel speed (k2-lanes.ts), which leaves the axles pairs of 1:1.
 //     Both are drawn with the donor's final drive, so whoever turns the shafts takes the ratio of the drawn teeth.
@@ -107,16 +108,26 @@ function gearedInputs(d: DrivelineDesign, donor: GearedDonor): DesignInputs {
   }
   let { link } = made;
   let mode: CentreMode | null = null;
-  if (hungAxle(link) === near) {
-    mode = link!.kind === 'coupling' ? 'coupling' : null;
-    link = atGearbox(link!);
+  let cut: DrivelineInputs['cut'];
+  const hung = hungAxle(link);
+  const atBox = link?.kind === 'coupling' && link.place === 'gearbox';
+  // The only gearbox the plan stands a coupling behind, or takes a way forward from (plan.ts).
+  const planned = near === 'front' && !donor.transverse && finalDriveInBox(box);
+  if (link && hung && (atBox ? !planned : hung === near)) {
+    if (link.kind === 'coupling') {
+      mode = 'coupling';
+      if (link.decoupler) cut = { axle: hung, side: link.decoupler };
+    }
+    link = inCentre(link);
   }
-  const driveline: Driveline = { ...made, front, rear, link, driveline: { diffOutputs: places, propshaft } };
-  return { inputs: { car, driveline, engine, gearbox: box }, mode, added };
+  // The donor's own way forward goes from a unit behind its gearbox, so it is there whenever such a unit is.
+  const frontShaft = planned && d.driven === 'both' && (hung === null || atBox) ? own.driveline.frontShaft : undefined;
+  const driveline: Driveline = { ...made, front, rear, link, driveline: { diffOutputs: places, propshaft, ...(frontShaft ? { frontShaft } : {}) } };
+  return { inputs: { car, driveline, engine, gearbox: box, ...(cut ? { cut } : {}) }, mode, added };
 }
 
-/** A clutch that hangs the near axle as a unit behind the gearbox, in the centre gears' place. */
-const atGearbox = (link: InterAxleLink): InterAxleLink => ({
+/** A clutch between the axles as a unit behind the gearbox, in the centre gears' place. */
+const inCentre = (link: InterAxleLink): InterAxleLink => ({
   kind: 'centre',
   centre: { device: link.kind === 'centre' ? link.centre.device : { kind: 'open' }, frontShare: 0.5, lock: false },
 });

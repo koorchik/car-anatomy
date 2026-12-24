@@ -30,7 +30,7 @@ describe('the brake designer’s title block', () => {
       expect(brakes.kind(route)).toBe('designer');
       const html = titleBlockHtml({ ...title, ...itemNavModel(brakes, catalogue, route) });
       expect(regionsOf(html)).toEqual(['title', 'sub', 'item-nav', 'modes']);
-      expect(html).toContain('>Свої гальма</h1>');
+      expect(html).toContain('>Конструктор гальм</h1>');
       expect(html).toMatch(/>Усі гальма: \d+</);
       expect(html).not.toMatch(/item-(prev|next|designer)/);
     });

@@ -5,7 +5,7 @@ import type { BrakePerformance } from '../../../brake-designer/evaluate.ts';
 import type { BrakeDesign } from '../../../brake-designer/design.ts';
 import type { Severity } from '../../../brake-designer/diagnostics.ts';
 import { t } from '../../../i18n/t.ts';
-import type { PageAction, TitleState } from '../../../shell/title-block.ts';
+import type { PageAction, TitleFigure, TitleState } from '../../../shell/title-block.ts';
 import { esc } from '../words.ts';
 import { DESIGNER_SCENES, type DesignerSceneId } from './route.ts';
 import { brakeLine, donorName, metricText, SCENE_NAMES, VERDICTS } from './words.ts';
@@ -23,17 +23,17 @@ export interface DesignerTitle {
 }
 
 export function designerTitle({ design, perf, worst, scene, sceneHref, noStop, actions = [] }: DesignerTitle): TitleState {
-  const item = (label: string, value: string): string => `<span><small>${esc(label)}</small> ${esc(value)}</span>`;
-  const verdict = worst ?? 'clean';
-  const headline = [
-    item(t('перший стоп'), metricText('firstStop', perf.first.metres)),
-    item(t('десятий'), metricText('tenthStop', perf.tenth.metres)),
-    `<span data-severity="${verdict}">${esc(VERDICTS[verdict]())}</span>`,
-  ].join('');
+  const tone = worst === null ? 'ok' : worst === 'fatal' ? 'bad' : worst === 'warning' ? 'warn' : undefined;
+  const figures: TitleFigure[] = [
+    { label: t('перший стоп'), value: metricText('firstStop', perf.first.metres) },
+    { label: t('десятий'), value: metricText('tenthStop', perf.tenth.metres) },
+    { value: VERDICTS[worst ?? 'clean'](), tone },
+  ];
   const summary = t('{car} · спереду {front} · ззаду {rear}', { car: donorName(design.car), front: brakeLine(design, 'F'), rear: brakeLine(design, 'R') });
   return {
-    title: t('Свої гальма'),
-    sub: `<span class="bkd-summary">${esc(summary)}</span><span class="bkd-headline">${headline}</span>`,
+    title: t('Конструктор гальм'),
+    sub: esc(summary),
+    figures,
     modes: DESIGNER_SCENES.map((id) => ({ key: id, label: SCENE_NAMES[id](), href: sceneHref(id), current: id === scene, replace: true, ...(id === 'stop' && noStop ? { disabled: noStop } : {}) })),
     modeLabel: t('Сцена'),
     actions,

@@ -257,6 +257,11 @@ describe('what is left', () => {
 });
 
 describe('balance shafts take out their own order and nothing else', () => {
+  it('V6 TDI: the split pins leave a first-order couple, and its own shaft takes it out', () => {
+    expect(forces('v6-90/audi-30-tdi-ea897', 0).left()).toEqual(['couple1', 'couple2']);
+    expect(forces('v6-90/audi-30-tdi-ea897').left()).toEqual(['couple2']);
+  });
+
   it('inline three: one shaft against the crank cancels the first-order couple', () => {
     const without = forces('i3', 0).residual();
     const bf = forces('i3', 1);

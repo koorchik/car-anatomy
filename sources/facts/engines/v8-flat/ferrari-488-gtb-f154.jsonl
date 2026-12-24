@@ -1,0 +1,7 @@
+{"searched":["design.rpmLimit","design.fuel","firing.order","design.numbering","design.intakePhaseRange","design.exhaustPhaseRange"],"read":"2026-12-23"}
+{"field":["design.bore","design.stroke"],"found":[86.5,83],"unit":"mm","doc":"ferrari/ferrari-488-gtb-2015","quote":"Bore and stroke 86,5 x 83 mm","verdict":"confirms","was":[86.5,83],"read":"2026-12-23"}
+{"field":"powerHp","found":670,"unit":"PS","doc":"catalogues/2015-2019-ferrari-488-gtb-encycarpedia-com","quote":"670 ps @ 8,000 RPM","verdict":"weak","was":670,"read":"2026-12-23"}
+{"field":"powerRpm","found":8000,"unit":"rpm","doc":"catalogues/2015-2019-ferrari-488-gtb-encycarpedia-com","quote":"670 ps @ 8,000 RPM","verdict":"weak","was":8000,"read":"2026-12-23"}
+{"field":"torqueNm","found":760,"unit":"N·m","doc":"catalogues/ferrari-488-gtb-2015-no-badge-carsales-com-au","also":["catalogues/2015-2019-ferrari-488-gtb-encycarpedia-com"],"quote":"760Nm @ 3000-6750rpm","verdict":"weak","was":760,"read":"2026-12-23"}
+{"field":"torqueRpm","found":3000,"unit":"rpm","doc":"catalogues/ferrari-488-gtb-2015-no-badge-carsales-com-au","also":["catalogues/2015-2019-ferrari-488-gtb-encycarpedia-com"],"quote":"760Nm @ 3000-6750rpm","verdict":"weak","was":3000,"read":"2026-12-23"}
+{"field":"design.compression","found":9.4,"unit":":1","doc":"catalogues/ferrari-488-gtb-2015-no-badge-carsales-com-au","also":["catalogues/2015-2019-ferrari-488-gtb-encycarpedia-com"],"quote":"Compression ratio 9.4","verdict":"weak","was":9.4,"read":"2026-12-23"}

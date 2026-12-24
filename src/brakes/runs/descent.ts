@@ -4,28 +4,20 @@
 
 import { G } from '../../vehicle/constants.ts';
 import type { BrakeSpec } from '../spec.ts';
-import type { Ms, Ms2, S } from '../units.ts';
+import type { Ms2 } from '../units.ts';
 import { HeatRun, type HeatRunOptions } from './heat-run.ts';
+import { ALPINE_RUN, type DescentProtocol } from './protocols.ts';
 import type { BrakingAsk, HeatCar } from './quasi.ts';
 
-export interface DescentProtocol {
-  /** Fall over way, 0.08 for 8 %. */
-  grade: number;
-  speed: Ms;
-  lasts: S;
-  /** 0-based; null: the clutch is open, or the box in neutral. */
-  gear: number | null;
-}
+export { ALPINE_RUN, type DescentProtocol };
 
-export const ALPINE_RUN: DescentProtocol = { grade: 0.08, speed: (60 / 3.6) as Ms, lasts: 1200 as S, gear: null };
-
-/** The driver takes back what the car has gained within about this time, s, and no quicker than the run steps. */
+/** The driver takes back what the car has gained within about this time, s, and no quicker than the run steps. @source brakes/descent-driver */
 const CORRECT_S = 2;
-/** So much over the asked speed, and the brakes have lost the car. */
+/** So much over the asked speed, and the brakes have lost the car. @source brakes/descent-driver */
 const LOST = 1.1;
-/** So much over it, and the run is over: nobody rides it out. */
+/** So much over it, and the run is over: nobody rides it out. @source brakes/descent-driver */
 const RUNAWAY = 1.5;
-/** How the driver stops on the level at the foot of the hill, m/s²: as on any road. */
+/** How the driver stops on the level at the foot of the hill, m/s²: as on any road. @source brakes/descent-driver */
 const HALT = 3 as Ms2;
 
 export const descentRun = (car: HeatCar, spec: BrakeSpec, change: Partial<DescentProtocol> = {}, options: HeatRunOptions = {}): HeatRun => {

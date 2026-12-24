@@ -15,9 +15,12 @@ import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
+import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
+import { BRAKING_OVER_CORNERING } from '../src/vehicle/tyre-data.ts';
+import { longitudinalPeakN } from '../src/vehicle/tyre.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 
 const E30 = 'bmw-m3-e30';
@@ -53,19 +56,23 @@ function moment(r: StopRecord, t: number): YawMoments {
 }
 
 describe('the moment of a split road', () => {
-  it('gives the E30 about 4 kN·m before anyone reacts', () => {
+  it('gives the E30 about 4 kN·m times the μ its tyres hold, before anyone reacts', () => {
     const chassis = brakeChassis(E30, 'street');
     const track = M(chassis.corners[FL]!.y - chassis.corners[FR]!.y);
-    // Half the car's weight brakes with 0.9 g more on one side.
+    // With μ = 1 half the car's weight brakes with 0.9 g more on one side.
     const byHand = splitMomentNm(N(chassis.massKg * G), SURFACE_MU.ice, SURFACE_MU.dry, track);
     expect(byHand).toBeGreaterThan(3600);
     expect(byHand).toBeLessThan(4400);
+    // The street tyre holds more than that along the road (BRAKING_OVER_CORNERING, and its peak over the car's own μ).
+    const tyres = chassisTyres(chassis);
+    const weight = chassis.corners.reduce((sum, c) => sum + c.staticN, 0);
+    const mu = chassis.corners.reduce((sum, c, w) => sum + longitudinalPeakN(tyres[w < RL ? 0 : 1].set, c.staticN), 0) / weight;
+    expect(mu).toBeGreaterThan(BRAKING_OVER_CORNERING.street);
     const r = split({});
     let most = 0;
     for (let t = 0; t < 0.3; t += r.sampleS) most = Math.max(most, -moment(r, t).along);
     // To the right, where the road holds.
-    expect(most).toBeGreaterThan(3600);
-    expect(most).toBeLessThan(4600);
+    expect(Math.abs(most / (mu * byHand) - 1)).toBeLessThan(0.1);
   });
 
   it('counts both kinds of force about the centre of mass', () => {
@@ -103,9 +110,21 @@ describe('the hands decide', () => {
   }
 
   it('hands that come late lose the car, and the delay gives them a little more time', () => {
-    const late = { ...DEFAULT_HANDS, delayS: S(0.55) };
-    expect(yawOf(split({ selectLow: true }, late))).toBeGreaterThan(15);
-    expect(yawOf(split({ selectLow: true, yawDelayS: S(2) }, late))).toBeLessThan(15);
+    // How late the hands may begin and still keep the car under 15°. The time follows from the moment the tyres make, so
+    // it is looked for and not written down.
+    const STEP_S = 0.05;
+    const latest = (yawDelayS: S): number => {
+      let delayS = DEFAULT_HANDS.delayS as number;
+      while (delayS < 1 && yawOf(split({ selectLow: true, yawDelayS }, { ...DEFAULT_HANDS, delayS: S(delayS + STEP_S) })) < 15) delayS += STEP_S;
+      return delayS;
+    };
+    const none = latest(NONE);
+    const delayed = latest(S(2));
+    // Without the delay a person half a second late (a surprised driver's reaction [estimate]) is too late.
+    expect(none).toBeLessThan(0.5);
+    expect(delayed).toBeGreaterThan(none + STEP_S / 2);
+    // A little: it wins tenths of a second and saves nobody who does nothing.
+    expect(delayed).toBeLessThan(none + 0.5);
   });
 
   it('they begin after their delay and turn no faster than they can', () => {

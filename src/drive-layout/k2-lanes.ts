@@ -46,6 +46,17 @@ const WHEEL_SPEED_FLOOR_SHAFT = { ...FLOOR_SHAFT, tubeOuterMm: 120, tubeWallMm: 
 const FAR_SHARE = 0.7;
 const NEAR_SHARE = 0.35;
 
+/** Two clutches take their drive from the other axle's shaft, which these lanes have not: an open differential stands in their place. */
+const withoutTwin = (axle: DrivenAxle): DrivenAxle => (axle.device.kind === 'twin-clutch' ? { ...axle, device: { kind: 'open' } } : axle);
+
+/** The gearbox ends in its own final drive: a dual-clutch one always, a transaxle by its case. */
+export const finalDriveInCase = (box: LaneCar['box']): boolean => box.kind === 'dct' || !!box.finalDrive;
+
+/** The shaft under the floor to an axle that had none: from a transaxle at the other end, or from a gearbox amidships. */
+export const floorShaft = ({ car, box }: LaneCar): NonNullable<Shaft> => ({
+  ...(box.kind === 'dct' && !box.finalDrive ? WHEEL_SPEED_FLOOR_SHAFT : FLOOR_SHAFT), lengthM: car.body.wheelbaseM * (finalDriveInCase(box) ? FAR_SHARE : NEAR_SHARE),
+});
+
 const other = (axle: AxleName): AxleName => (axle === 'front' ? 'rear' : 'front');
 
 /**
@@ -57,13 +68,13 @@ export function laneDriveline(own: Driveline, lane: K2Lane, { car, box }: LaneCa
   if ('motors' in own.power) throw new Error(`${own.car}: the lanes change the axles behind a gearbox, not motors`);
   const dual = box.kind === 'dct' && !box.finalDrive;
   /** The final drive is in the gearbox's case. */
-  const inBox = dual || !!box.finalDrive;
+  const inBox = finalDriveInCase(box);
   const radii = tyreRadiiM(car);
   const from: AxleName = own.driven === 'both' ? 'rear' : own.driven;
   /** An axle of the car: its own, or the other one's copy, geared for this end's tyres unless the box holds its gears. */
   const axle = (end: AxleName, geared = true): DrivenAxle => {
     const mine = own[end];
-    if (mine) return mine;
+    if (mine) return withoutTwin(mine);
     const copy = own[other(end)];
     if (!copy) throw new Error(`${own.car}: no driven axle to copy`);
     return { ...copy, shaft: null, finalDrive: geared ? { ...copy.finalDrive, ratio: (copy.finalDrive.ratio * radii[end]) / radii[other(end)] } : copy.finalDrive };
@@ -80,12 +91,12 @@ export function laneDriveline(own: Driveline, lane: K2Lane, { car, box }: LaneCa
     };
   }
   const link: InterAxleLink = { kind: 'centre', centre: { device: { kind: 'open' }, frontShare: splitFront, lock: true } };
-  if (own.driven === 'both') return { ...own, link };
+  if (own.driven === 'both') return { ...own, link, front: own.front && withoutTwin(own.front), rear: own.rear && withoutTwin(own.rear) };
   const shaftOf = (end: AxleName): Shaft => {
     const mine = own[end]?.shaft;
     if (mine) return mine;
     if (inBox && end === from) return dual ? WHEEL_SPEED_CASE_SHAFT : CASE_SHAFT;
-    return { ...(dual ? WHEEL_SPEED_FLOOR_SHAFT : FLOOR_SHAFT), lengthM: car.body.wheelbaseM * (inBox ? FAR_SHARE : NEAR_SHARE) };
+    return floorShaft({ car, box });
   };
   const both = (end: AxleName): DrivenAxle => {
     const a = axle(end);

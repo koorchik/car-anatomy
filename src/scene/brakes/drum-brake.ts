@@ -23,6 +23,7 @@ import {
   adjusterGeometry, axialOf, casingGeometry, cylinderGeometry, drumPort, holdDownGeometry, housingGeometry, leverGeometry, leverPlace, liningGeometry, M_TO_SCENE,
   pistonGeometry, plateGeometry, returnSpringGeometry, shoeGeometry, supportGeometry, trackGeometry, unitRodGeometry, type DrumAxial,
 } from './drum-geometry.ts';
+import { brakeMaterial, type BrakeLook } from './heat-material.ts';
 import { DrumLayout, movedY, movedZ, newMotion, type DrumSetup, type Motion, type Pt, type Which } from './drum-layout.ts';
 import type { PartDictionary } from '../parts-registry.ts';
 import { drumParts } from './drum-parts.ts';
@@ -76,6 +77,9 @@ interface Materials {
   plate: THREE.MeshStandardMaterial;
   shoe: THREE.MeshStandardMaterial;
   lining: THREE.MeshStandardMaterial;
+  /** The second shoe's own, so that each can be marked by what the drum does to it (setShoeMark). */
+  shoe1: THREE.MeshStandardMaterial;
+  lining1: THREE.MeshStandardMaterial;
   cylinder: THREE.MeshStandardMaterial;
   cylinderGlass: THREE.MeshStandardMaterial;
   /** The same steel for each part that is made of it: a failure lights up one part, not all of its metal. */
@@ -93,6 +97,8 @@ interface Materials {
 function materials(): Materials {
   const bump = castBumpTexture();
   const steel = (): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: '#b9bdc1', metalness: 0.9, roughness: 0.3 });
+  const shoe = (): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: '#a3acb3', metalness: 0.55, roughness: 0.45 });
+  const lining = (): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: '#7a4f36', metalness: 0, roughness: 0.9 });
   return {
     iron: new THREE.MeshStandardMaterial({ color: '#5d6266', metalness: 0.75, roughness: 0.6, bumpMap: bump, bumpScale: 0.35 }),
     ironGlass: glassMaterial('#bcd9e4', 0.03, 0.4),
@@ -100,8 +106,10 @@ function materials(): Materials {
     section: new THREE.MeshStandardMaterial({ color: '#c9a86a', metalness: 0.1, roughness: 0.7 }),
     hub: new THREE.MeshStandardMaterial({ color: '#8d9093', metalness: 0.9, roughness: 0.35 }),
     plate: new THREE.MeshStandardMaterial({ color: '#2b3034', metalness: 0.4, roughness: 0.65 }),
-    shoe: new THREE.MeshStandardMaterial({ color: '#a3acb3', metalness: 0.55, roughness: 0.45 }),
-    lining: new THREE.MeshStandardMaterial({ color: '#7a4f36', metalness: 0, roughness: 0.9 }),
+    shoe: shoe(),
+    lining: lining(),
+    shoe1: shoe(),
+    lining1: lining(),
     cylinder: new THREE.MeshStandardMaterial({ color: '#6b6f74', metalness: 0.7, roughness: 0.5, bumpMap: bump, bumpScale: 0.25 }),
     cylinderGlass: glassMaterial('#bcd9e4', 0.06, 0.55),
     track: steel(),
@@ -221,8 +229,8 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
 
     // ---- The shoes ----
     for (const shoe of SHOES) {
-      this.mesh(this.shoes[shoe], shoeGeometry(layout, shoe), m.shoe, 'brk.shoe', true);
-      this.mesh(this.shoes[shoe], liningGeometry(layout, shoe), m.lining, 'brk.lining');
+      this.mesh(this.shoes[shoe], shoeGeometry(layout, shoe), shoe === 0 ? m.shoe : m.shoe1, 'brk.shoe', true);
+      this.mesh(this.shoes[shoe], liningGeometry(layout, shoe), shoe === 0 ? m.lining : m.lining1, 'brk.lining');
       this.middle.add(this.shoes[shoe]);
     }
     this.pistons = tag(this.instances(pistonGeometry(layout), m.piston, 2), pressed);
@@ -503,9 +511,36 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     this.setView(this.view);
   }
 
+  /**
+   * Paints the drum, the shoes, the cylinder and the hub by the temperatures of a look (heat-material.ts), the glass of the
+   * X-ray too. Once, before the first frame: the materials get their shaders then.
+   */
+  setHeat(look: BrakeLook): void {
+    const { m, layout } = this;
+    const rubbedR = layout.shoes.radiusM * S;
+    const drum = { kind: 'drum', rubbedR, wall: 0.08 * layout.k, bore: 0.2 * rubbedR } as const;
+    for (const material of [m.iron, m.ironGlass, m.section, m.track]) brakeMaterial(material, { look, heat: drum });
+    brakeMaterial(m.hub, { look, heat: { kind: 'hub' } });
+    for (const material of [m.shoe, m.lining]) brakeMaterial(material, { look, heat: { kind: 'pad' } });
+    for (const material of [m.cylinder, m.cylinderGlass, m.piston]) brakeMaterial(material, { look, heat: { kind: 'fluid' } });
+  }
+
   setArrows(on: boolean): void {
     this.arrowsOn = on;
     if (this.last) this.drawForces(this.last);
+  }
+
+  /**
+   * Lights each shoe with a colour, its lining the brighter: `strength` 0 leaves it as it is. A failure or a highlight
+   * set later goes over it, so set the marks before them.
+   */
+  setShoeMark(shoe: Which, color: string, strength: number): void {
+    const { m } = this;
+    const [web, lining] = shoe === 0 ? [m.shoe, m.lining] : [m.shoe1, m.lining1];
+    web.emissive.set(color);
+    web.emissiveIntensity = 0.22 * strength;
+    lining.emissive.set(color);
+    lining.emissiveIntensity = strength;
   }
 
   setExplode(amount: number): void {

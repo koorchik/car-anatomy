@@ -27,12 +27,12 @@ import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import { lateralPeakN, longitudinalPeakN, mfEval, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 import { RL, WHEELS } from '../../vehicle/wheel-bus.ts';
+import { PEDAL_MAX } from '../pedal.ts';
 import type { BrakeSystem } from '../system.ts';
-import type { M, Ms, Ms2, N, RadS, S, W } from '../units.ts';
+import type { Kg, M, Ms, Ms2, N, RadS, S, W } from '../units.ts';
 import { heldGear, type Overrun } from './overrun.ts';
 
-/** The most a test's driver presses (FMVSS 135: 65–500 N). */
-export const PEDAL_MAX = 500 as N;
+export { PEDAL_MAX };
 
 /** The car of a heat run, besides its brakes. */
 export interface HeatCar {
@@ -46,13 +46,15 @@ export interface HeatCar {
   pull(v: Ms): N;
 }
 
-const slippery = (tyre: Tyre, share: number): Tyre => ({ ...tyre, set: { ...tyre.set, LMUX: tyre.set.LMUX * share, LMUY: tyre.set.LMUY * share } });
-
-/** The same tyres on a road with a share of dry friction (SURFACE_MU), as every peak of the shared model takes it. */
-export const onSurface = (grip: GripChassis, share: number): GripChassis => ({
-  ...grip,
-  tyres: [slippery(grip.tyres[0], share), slippery(grip.tyres[1], share)],
-});
+/**
+ * The car with a load over its rear axle, as withRearLoad of balance.ts has it: at the height of its own centre of mass,
+ * so what grows is the mass, the rear share and with the mass what goes over to the outer wheels. Its tyres stay.
+ */
+export function withLoad(car: HeatCar, load: Kg): HeatCar {
+  const { grip } = car;
+  const more = (grip.massKg + load) / grip.massKg;
+  return { ...car, grip: { ...grip, massKg: grip.massKg + load, frontShare: grip.frontShare / more, transferPerAy: [grip.transferPerAy[0] * more, grip.transferPerAy[1] * more] } };
+}
 
 /** What a step asks: the state the car is in and what the driver wants of it. */
 export interface BrakingAsk {
@@ -68,15 +70,16 @@ export interface BrakingAsk {
   gear: number | null;
 }
 
-/** Points of the table of a tyre's slip over the share of its peak it uses. */
+/** Points of the table of a tyre's slip over the share of its peak it uses. @source brakes/numerics */
 const TABLE_POINTS = 64;
-/** Rounds of the loads. */
+/** Rounds of the loads. @source brakes/numerics */
 const MAX_ROUNDS = 40;
-/** The state stands still when a round moves the brake force by less than this share. */
+/** The state stands still when a round moves the brake force by less than this share. @source brakes/numerics */
 const SETTLED = 1e-7;
-/** Halvings of the foot's force: 500 N down to some micronewtons. */
+/** Halvings of the foot's force: 500 N down to some micronewtons. @source brakes/numerics */
 const HALVINGS = 26;
 
+/** @source brakes/quasi-balance */
 export class QuasiBraking {
   readonly car: HeatCar;
   readonly system: BrakeSystem;

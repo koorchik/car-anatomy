@@ -14,7 +14,15 @@ import { brakeGlyph } from './glyph.ts';
 import { brakesHref, brakesOfRoute, brakesOpen } from './pages.ts';
 import { axleName, inG, splitLabel } from './words.ts';
 
-const ITEMS: readonly CatalogueItem[] = BRAKE_PAGES.filter((p) => brakesOpen(p.id)).map((p) => ({ id: p.id, href: brakesHref(p.id), title: p.title, group: () => '', variants: [] }));
+/** The types in a word or two, for the neighbours' buttons. */
+const SHORT: Readonly<Record<string, () => string>> = {
+  fixed: () => t('Нерухома'),
+  floating: () => t('Плаваюча'),
+  drum: () => t('Барабанні'),
+  blended: () => t('За проводом'),
+};
+
+const ITEMS: readonly CatalogueItem[] = BRAKE_PAGES.filter((p) => brakesOpen(p.id)).map((p) => ({ id: p.id, href: brakesHref(p.id), title: p.title, short: SHORT[p.id], group: () => '', variants: [] }));
 
 function numbers(page: BrakePage): Array<{ label: string; value: string }> {
   if (!page.balance) return [];
@@ -53,6 +61,7 @@ export const BRAKE_CATALOGUE: SectionCatalogue = {
     return page ? formatRoute({ section: 'brakes', page: 'designer', path: ['from', page.car], query }) : route.page === 'designer' ? null : '#/brakes/designer';
   },
   count: () => BRAKE_PAGES.length,
+  types: ({ n, of }) => t('Тип {n} з {of}', { n, of }),
   keep: ['s', 'g', 't'],
   table: async () => ({
     intro: t('Чим гальмо притискає колодки, кожне на справжньому авто. Числа — розрахунок моделі, а не дані виробників.'),

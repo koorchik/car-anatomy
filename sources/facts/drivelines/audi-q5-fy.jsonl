@@ -1,0 +1,2 @@
+{"searched":["link.coupling.maxNm","link.coupling.lagS","rear.finalDrive","driveline.frontShaft","link.coupling.decouple","front.finalDrive.kind"],"read":"2026-12-23","note":"No first-hand source with this value was found."}
+{"searched":["front.shaft","front.halfshaft","rear.shaft","rear.halfshaft","wheelInertia","driveline.diffOutputs","driveline.propshaft"],"read":"2026-12-23","note":"Hidden parameter of the model: no maker's document with this dimension, position or inertia was found."}

@@ -150,6 +150,9 @@ export class WheelBars {
     this.feet = [plan.front, plan.rear].flatMap(({ wheels, tyre }) => wheels.map(([x, y, z]) => new THREE.Vector3(y * M, (z + tyre.radiusMm / 1000) * M + BAR.over, x * M)));
     this.mesh = inert(new THREE.InstancedMesh(outOfFrame(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), overlayMaterial(OVERLAY_WHITE), PARTS * WHEELS), ON_TOP - 1);
     this.mesh.frustumCulled = false;
+    // Until the first update there is no load to show, and an instance nobody placed is a white cube on the front axle.
+    this.matrix.makeScale(0, 0, 0);
+    for (let i = 0; i < PARTS * WHEELS; i++) this.mesh.setMatrixAt(i, this.matrix);
     this.group.add(this.mesh);
     this.group.traverse((o) => (o.userData.noFit = true));
   }

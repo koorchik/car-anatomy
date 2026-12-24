@@ -16,9 +16,6 @@ export function brakeKeys(actions: { press(on: boolean): void }, label = t('Га
       // After a move of a slider the foot is a press of Space away, as the gas is on the engines' pages.
       reach: 'controls',
       down: (event) => {
-        // What Space itself works, a button, a link or a checkbox, takes it, as a keyboard expects.
-        const el = event.target as { closest?: (selector: string) => unknown } | null;
-        if (typeof el?.closest === 'function' && el.closest('button, a[href], [role="button"], select, summary, input[type="checkbox"]')) return false;
         event.preventDefault();
         if (!event.repeat) actions.press(true);
         return true;

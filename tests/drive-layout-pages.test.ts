@@ -1,6 +1,7 @@
 // The layout pages of the drivetrains section (stage V5b1): every open page builds its rig and its model, the scene
 // 'Power flow' shows the powers the solver has, and no control of the panel is dead.
 import { describe, expect, it, vi } from 'vitest';
+import { linksIn } from './source-links-in.ts';
 import { carById } from '../src/data/cars.ts';
 import { cgHeightOf, factorySetup, LAYOUT_CARS, layoutPage, LAYOUT_PAGES, scenesOf, type DriveLayoutId } from '../src/data/drive-layouts.ts';
 import { drivelineRecords } from '../src/data/driveline-drive.ts';
@@ -22,8 +23,8 @@ import { buildEngine } from '../src/engine/kinematics.ts';
 import { DrivelineModel } from '../src/scene/driveline/model.ts';
 import { DrivelineOverlays } from '../src/scene/driveline/overlays.ts';
 import { DRIVELINE_PARTS } from '../src/scene/driveline/parts.ts';
-import type { SurfaceId } from '../src/vehicle/surface.ts';
-import { LAYOUT_PAGE_OF_CAR } from '../src/vehicle/car-systems.ts';
+import type { RoadSurfaceId } from '../src/vehicle/surface.ts';
+import { LAYOUT_PAGE_OF_CAR, LAYOUT_PAGE_OF_VARIANT } from '../src/vehicle/car-systems.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 import { compareHref, DRIVETRAIN_CATALOGUE, layoutItemHref, layoutShown } from '../src/ui/drivetrains/catalogue.ts';
@@ -351,7 +352,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
     for (const id of ['fwd', 'fr', 'mr'] as const) expect(rr.share, id).toBeGreaterThan(swing(id).share + 0.05);
   });
 
-  const boundG = (id: DriveLayoutId, surface: SurfaceId): number => {
+  const boundG = (id: DriveLayoutId, surface: RoadSurfaceId): number => {
     const car = carById(carOf(id))!;
     const own = launchCarOf(car, LAYOUT_CARS[car.id]!.powerHp, { ...factorySetup(car), surface });
     return limitG(own, laneLimit(own, ownLane(car), 0.5));
@@ -362,7 +363,7 @@ describe('where the weight goes on the pages of one driven axle', () => {
     expect(boundG('fwd', 'snow')).toBeGreaterThan(boundG('fr', 'snow'));
     // The same car, tyres and weight with its rear axle driven instead.
     const civic = carById(carOf('fwd'))!;
-    const lead = (surface: SurfaceId): number => {
+    const lead = (surface: RoadSurfaceId): number => {
       const car = launchCarOf(civic, LAYOUT_CARS[civic.id]!.powerHp, { ...factorySetup(civic), surface });
       return laneLimit(car, 'fwd', 0.5).thrustN / laneLimit(car, 'rwd', 0.5).thrustN;
     };
@@ -403,15 +404,15 @@ describe('the articles', () => {
     if (id !== 'mr') expect(words).toContain(`${LAYOUT_CARS[car.id]!.powerHp} к.с.`);
   });
 
-  it('name the Ukrainian cars of their kinds, quoted without the magazine', async () => {
+  it('name the Ukrainian cars of their kinds, quoted by the plants’ manuals', async () => {
     expect(await text('fwd')).toContain('ЗАЗ-1102 «Таврія»');
     const rr = await text('rr');
     expect(rr).toContain('ЗАЗ-968М');
-    expect(rr).toContain('Заводські дані ЗАЗ-968А і 968М, опубліковані 1975 і 1980');
-    expect(rr).toMatch(/40,5 %.*59,5 %/);
+    expect(rr).toContain('За заводським посібником з експлуатації (1984)');
+    expect(rr).toMatch(/38 % і 62 %/);
     for (const id of OPEN_LAYOUTS) {
       const article = await LAYOUT_ROWS[id].article();
-      expect(`${await text(id)} ${article.sources.join(' ')}`, id).not.toMatch(/рул[ьеё]|рулём|zr\.ru|журнал/i);
+      expect(`${await text(id)} ${linksIn(article.sources).join(' ')}`, id).not.toMatch(/рул[ьеё]|рулём|zr\.ru|журнал/i);
     }
   });
 });
@@ -446,6 +447,7 @@ describe('the pages and their addresses', () => {
 
   it('are the ones the shell knows before the section’s data: the page of each car of the site’s own layouts', () => {
     expect(LAYOUT_PAGE_OF_CAR).toEqual(Object.fromEntries(OPEN_LAYOUTS.map((id) => [carOf(id), id])));
+    expect(LAYOUT_PAGE_OF_VARIANT).toEqual(Object.fromEntries(LAYOUT_PAGES.flatMap((p) => p.variants.map((car) => [car, p.id]))));
   });
 
   it('take over the old addresses of the gearboxes’ page of the four-wheel drives', () => {
@@ -529,6 +531,8 @@ describe.each(ONE_AXLE)('the page %s', (id) => {
       expect(part.text, key).toContain('<a href="#/');
       if (key.startsWith('drv.')) expect(DRIVELINE_PARTS[key], key).toBeDefined();
     }
+    // The propshaft leads to the differentials' page only from the car that page shows it on.
+    expect('drv.prop-rear' in linkedParts(links)).toBe(id === 'fr');
   });
 });
 

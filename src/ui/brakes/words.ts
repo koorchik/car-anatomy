@@ -27,6 +27,7 @@ export const surfaceName = (id: SurfaceId): string =>
     wet: () => t('Мокро'),
     snow: () => t('Сніг'),
     ice: () => t('Лід'),
+    gravel: () => t('Гравій'),
   })[id]();
 
 export const valveName = (id: ValveKind): string =>

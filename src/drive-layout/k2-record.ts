@@ -43,8 +43,12 @@ export const K2_WHEEL = [
   'driveNm', 'omega', 'angle', 'travel',
   /** Speed of the wheel over the road along its own heading, m/s, and its slip angle, rad (stage V2c2). */
   'vx', 'alpha',
-  /** What the wheel's brake is set to, N·m, and the height of the road under it, m (stage V8b). */
-  'brakeNm', 'road',
+  /** What the wheel's brake is set to, N·m, and the heat it has taken since the first sample, J (stage V8c). */
+  'brakeNm', 'brakeJ',
+  /** The height of the road under the wheel, m (stage V8b). */
+  'road',
+  /** Capacity of the wheel's own clutch, N·m, and its friction power, W; 0 on an axle without them (vectoring-axle.ts). */
+  'sideNm', 'sideW',
 ] as const;
 
 export type K2CarChannel = (typeof K2_CAR)[number];
@@ -81,7 +85,7 @@ export interface K2Record {
   to100MS: number | null;
   /** The front wheels lifted and the car went over backwards (a high, light, tail-heavy one): the record ends there. */
   overturned: boolean;
-  /** The car turned sideways to its way on the circle (SPUN_RAD): the record ends there. */
+  /** The car turned sideways to its way on the circle, or off the straight of a launch (SPUN_RAD): the record ends there. */
   spun: boolean;
   /** The circle's car held the speed asked for on its radius when the record began; false: its tyres or its engine did
    *  not let it, and the record shows what it did instead. True for every other run. */

@@ -3,17 +3,26 @@
 // brings the same system back into focus.
 
 import { describe, expect, it } from 'vitest';
+import { factoryBuild } from '../src/car-designer/build.ts';
+import { evaluateBuild } from '../src/car-designer/evaluate.ts';
+import { drivelineJump } from '../src/car-designer/routes.ts';
+import { cameFromCar } from '../src/car-designer/store.ts';
+import { encodeDriveline } from '../src/drive-layout/designer/codec.ts';
+import { factoryDesign } from '../src/drive-layout/designer/constraints.ts';
+import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
+import { BRAKE_PAGE_CAR } from '../src/data/brake-links.ts';
+import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
 import { carById } from '../src/data/cars.ts';
 import { suspensionCarLink } from '../src/data/suspension-links.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { steeringCar } from '../src/suspension-designer/steering-cars.ts';
 import { pageScenesOf, scenesOf } from '../src/ui/suspensions/scenes.ts';
-import { backToCar, onCar } from '../src/shell/menu-model.ts';
+import { backLabel, backToCar, onCar } from '../src/shell/menu-model.ts';
 import { pageHasCar, pageShown } from '../src/shell/registry.ts';
-import { formatRoute, parseRoute } from '../src/shell/routes.ts';
+import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
-import { CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
+import { BRAKE_PAGE_OF_CAR, CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
 
 const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
 const cases = OVERVIEW_CARS.flatMap((carId) => CAR_SYSTEMS.map((system) => [carId, system] as const));
@@ -34,8 +43,8 @@ describe('the overview drills into the sections', () => {
   it.each(cases)('%s: %s leads to a page of its section with this car', (carId, system) => {
     const car = carById(carId)!;
     const target = drillTarget(car, system, shown);
-    // The brakes and the body have no section yet: their card alone explains them.
-    if (system === 'brakes' || system === 'body') {
+    // The body has no section, and a car no brakes' page stands on keeps the card of its brakes alone.
+    if (system === 'body' || (system === 'brakes' && !brakesOf(carId))) {
       expect(target).toBeNull();
       return;
     }
@@ -198,6 +207,32 @@ describe('the final drive and the halfshafts (stage V11a)', () => {
   });
 });
 
+describe('the brakes (stage B7c)', () => {
+  it('know the same page of a car as the section does', () => {
+    expect(BRAKE_PAGE_OF_CAR).toEqual(Object.fromEntries(Object.entries(BRAKE_PAGE_CAR).map(([page, car]) => [car, page])));
+    for (const { car, page } of BRAKE_RECORDS) expect(BRAKE_PAGE_OF_CAR[car]).toBe(page);
+  });
+
+  it.each([['porsche-718-cayman-gt4', 'fixed'], ['bmw-m3-e30', 'floating']])('%s: lead to its own page and come back, whatever the visitor opened there', (carId, page) => {
+    const target = drillTarget(carById(carId)!, 'brakes', shown)!;
+    expect(formatRoute(target)).toBe(`#/brakes/${page}?car=${carId}`);
+    for (const from of [`#/brakes/${page}?car=${carId}`, `#/brakes/${page}?s=balance&car=${carId}`, `#/brakes/drum?car=${carId}`, `#/brakes?car=${carId}`]) expect(back(from, carId, 'brakes'), from).toBe('brakes');
+    // Reached some other way, the page names its car by itself.
+    const on = onCar(parseRoute(`#/brakes/${page}`))!;
+    expect(on.name).toBe(carById(carId)!.name);
+    expect(parseRoute(on.href).query.focus).toBe('brakes');
+  });
+
+  it('say nothing of a car on a page whose car the overview does not have', () => {
+    for (const page of ['drum', 'blended']) expect(onCar(parseRoute(`#/brakes/${page}`)), page).toBeNull();
+  });
+
+  it('keep the card alone while the section is not there', () => {
+    const without: PageShown = (section, page, car) => section !== 'brakes' && shown(section, page, car);
+    expect(drillTarget(carById('bmw-m3-e30')!, 'brakes', without)).toBeNull();
+  });
+});
+
 describe('the WRX STI and the page of its layout (stages C8b and V7a)', () => {
   const sti = carById('subaru-wrx-sti-va')!;
 
@@ -222,7 +257,28 @@ describe('the WRX STI and the page of its layout (stages C8b and V7a)', () => {
       // The page is about what shares the torque out, whatever system the visitor came for.
       expect(parseRoute(on!.href).query.focus).toBe('final-drive');
     }
+    // Another car of the page is that car's, which the overview has not.
+    expect(onCar(parseRoute('#/drivetrains/centre-lsd/audi-q5-8r'))).toBeNull();
     // The GR Yaris and the Land Cruiser are no cars of the overview.
     for (const page of ['hang-on', 'full-time']) expect(onCar(parseRoute(`#/drivetrains/${page}`)), page).toBeNull();
+  });
+});
+
+describe('the drivetrain designer and the way back (stage V9c)', () => {
+  it.each(OVERVIEW_CARS)('%s: opened from the car it comes back to the final drive', (carId) => {
+    expect(back(`#/drivetrains/designer/from/${carId}?car=${carId}`, carId, 'final-drive')).toBe('final-drive');
+    // The page writes its design into the address over the one it was opened with.
+    const code = encodeDriveline(factoryDesign(carId));
+    expect(back(`#/drivetrains/designer/${code}?car=${carId}`, carId, 'halfshafts')).toBe('halfshafts');
+  });
+
+  it.each(OVERVIEW_CARS)('%s: opened from the car builder it goes back to the build', (carId) => {
+    const target = drivelineJump(evaluateBuild(factoryBuild(carId)))!;
+    const route = parseRoute(formatRoute(target as Route));
+    expect(route).toMatchObject({ section: 'drivetrains', page: 'designer', query: { car: carId, ret: 'car' } });
+    expect(designFromPath(route.path)).toEqual(factoryDesign(carId));
+    expect(cameFromCar(route)).toBe(true);
+    expect(backLabel(route)).toBe('← До конструктора авто');
+    expect(parseRoute(backToCar(route)!)).toMatchObject({ section: 'car', page: 'designer', path: [] });
   });
 });

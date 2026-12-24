@@ -181,7 +181,7 @@ describe('The figures of the brake designer', () => {
     for (const d of designs) {
       const perf = perfOf(d);
       const state = designerTitle({ design: d, perf, worst: diagnoseBrakes(d, perf)[0]?.severity ?? null, scene: 'balance', sceneHref: (s) => `#${s}`, noStop: canStop(d.car) ? undefined : 'why' });
-      expect(state.title).toBe('Свої гальма');
+      expect(state.title).toBe('Конструктор гальм');
       expect(state.sub).not.toMatch(BROKEN);
       expect(state.modes!.map((m) => m.key)).toEqual([...DESIGNER_SCENES]);
       expect(state.modes!.find((m) => m.current)!.key).toBe('balance');

@@ -23,6 +23,7 @@ export const LAYOUT_ROWS: Readonly<Record<OpenLayoutId, LayoutPageRow>> = {
   'centre-lsd': { article: () => withDictionaries(['drivetrains-centre-lsd'], () => import('../../data/drive-layouts/centre-lsd.ts')).then((m) => m.CENTRE_LSD_ARTICLE) },
   'hang-on': { article: () => withDictionaries(['drivetrains-hang-on'], () => import('../../data/drive-layouts/hang-on.ts')).then((m) => m.HANG_ON_ARTICLE) },
   'hang-on-rear': { article: () => withDictionaries(['drivetrains-hang-on-rear'], () => import('../../data/drive-layouts/hang-on-rear.ts')).then((m) => m.HANG_ON_REAR_ARTICLE) },
+  vectoring: { article: () => withDictionaries(['drivetrains-vectoring'], () => import('../../data/drive-layouts/vectoring.ts')).then((m) => m.VECTORING_ARTICLE) },
   electric: { article: () => withDictionaries(['drivetrains-electric'], () => import('../../data/drive-layouts/electric.ts')).then((m) => m.ELECTRIC_ARTICLE) },
 };
 
@@ -31,6 +32,9 @@ export const layoutOpen = (id: string): id is OpenLayoutId => OPEN_LAYOUTS.some(
 /** The address of a layout's page; a car other than its own stands after it. */
 export const layoutHref = (id: DriveLayoutId, car?: string): string =>
   formatRoute({ section: 'drivetrains', page: 'catalogue', path: car && car !== layoutPage(id)!.car ? [id, car] : [id], query: {} });
+
+/** The page of two cars standing beside each other (stage W6). */
+export const pairHref = (a: string, b: string): string => formatRoute({ section: 'drivetrains', page: 'pair', path: [a, b], query: {} });
 
 /** The page and the car an address asks for: a layout nobody knows or whose page is still to come gives null, a car the page has not its own. */
 export function layoutOfRoute(route: Route, pages: readonly DriveLayoutPage[] = LAYOUT_PAGES): { id: OpenLayoutId; car: string } | null {

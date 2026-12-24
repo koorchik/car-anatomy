@@ -596,7 +596,7 @@ export const CATALOGUE: CatalogueEntry[] = [
   },
   {
     id: 'v6-90',
-    title: 'V6 із кутом 90°, нерівні спалахи',
+    title: 'V6 із кутом 90°',
     example: 'Buick 231 (до 1977 р.)',
     firing: { order: [1, 6, 5, 4, 3, 2], intervals: [150, 90, 150, 90, 150, 90] },
     factory: { idleRpm: 650, revTimeS: 1.6, rough: 0.9 },
@@ -1124,6 +1124,8 @@ export const CATALOGUE: CatalogueEntry[] = [
       charger: 'quadturbo',
       boostBar: 0.95,
       turboSizeHp: 200,
+      // Water takes up to 130 degrees off the charge (Bugatti, «W16 engine, the last of its kind»): nearly all the compressor gave it.
+      intercooler: 0.9,
       fuel: 'ai98',
       lambda: 0.88,
       headerLength: 600,

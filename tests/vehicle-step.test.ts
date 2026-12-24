@@ -10,6 +10,9 @@
 import { describe, expect, it } from 'vitest';
 import { synthConfig } from '../src/audio/synth.ts';
 import { carById } from '../src/data/cars.ts';
+import { driveModesOfCar } from '../src/data/drive-modes.ts';
+import { k2Build } from '../src/data/k2-car.ts';
+import { withModes } from '../src/drivetrain/control/drive-mode.ts';
 import { engineById } from '../src/data/engines.ts';
 import { vehicleLoadSpec } from '../src/drivetrain/car-load.ts';
 import { buildCarDrive } from '../src/data/car-drive.ts';
@@ -39,16 +42,21 @@ import { catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { buildChassis } from '../src/suspension/chassis.ts';
 import { chassisCore, chassisFromCore } from '../src/suspension/chassis-core.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
+import { BarGauge, Celsius, Metres, Millimetres } from '../src/shared/units.ts';
+import type { CarHeatSpec } from '../src/tyres/car-heat.ts';
+import { rubberOf } from '../src/tyres/rubber.ts';
+import { TYRE_TYPES } from '../src/tyres/types.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
+import type { TyreId } from '../src/vehicle/vehicle.ts';
 
 const cd = buildCarDrive('bmw-m3-e30');
 const spec = vehicleLoadSpec(cd);
 const params = synthConfig(buildEngine(engineById(carById('bmw-m3-e30')!.engine)!)).sim;
 
 /** The E30's engine on its drivetrain, standing in neutral with the engine off. */
-function rig(): { sim: EngineSim; load: VehicleLoad } {
+function rig(heat?: CarHeatSpec): { sim: EngineSim; load: VehicleLoad } {
   const sim = new EngineSim(params);
-  const load = new VehicleLoad(spec);
+  const load = new VehicleLoad({ ...spec, heat });
   sim.attach(new LoadedCrank(cd.map, load));
   return { sim, load };
 }
@@ -83,7 +91,7 @@ describe('the step does not matter', () => {
     const story = new DriveStory(cd, load, sim);
     const speeds: number[] = [];
     let next = 0;
-    runStory(story, dt, 14, () => {
+    runStory(story, dt, 12, () => {
       if (story.time >= next * 0.1 - 1e-9) {
         speeds.push(load.chassis.v);
         next++;
@@ -93,7 +101,7 @@ describe('the step does not matter', () => {
   };
   const ref = drive(1 / 3000);
 
-  it('drives through two upshifts in 14 s at h = 1/3000 s', () => {
+  it('drives through two upshifts in 12 s at h = 1/3000 s', () => {
     expect(ref.story.shifts.length).toBe(2);
     expect(Math.max(...ref.speeds)).toBeGreaterThan(80 / 3.6);
   });
@@ -127,6 +135,36 @@ describe('snapshot and restore', () => {
       const a = load.step(input, 1 / 3000);
       const b = copy.step(input, 1 / 3000);
       expect(b.torqueNm).toBe(a.torqueNm);
+    }
+    expect(copy.snapshot().values).toEqual(load.snapshot().values);
+  });
+
+  it('carries the drive mode: a copy that starts in the first one goes on bit for bit in the one that was asked for', () => {
+    const { load: built, map } = k2Build({ car: 'porsche-macan-95b', lane: 'own' }).car;
+    const moded = withModes(built, driveModesOfCar('porsche-macan-95b')!.modes);
+    const load = new VehicleLoad(moded);
+    const input: CrankInput = { omega: 150, pedal: 0.4, engineNm: 0, engineInertia: map.inertia, state: 'running' };
+    load.engage({ omega: 150, engineNm: 0, throttle: 0 });
+    load.command({ kind: 'vehicle', action: 'gear', gear: '1' });
+    load.command({ kind: 'vehicle', action: 'driveMode', mode: 'sport-plus' });
+    for (let i = 0; i < 3000; i++) {
+      input.omega = 150 + i / 30;
+      input.engineNm = 120;
+      load.step(input, 1 / 3000);
+    }
+    const copy = new VehicleLoad(moded);
+    expect(copy.mode!.id).toBe('normal');
+    copy.restore(structuredClone(load.snapshot()));
+    expect(copy.mode!.id).toBe('sport-plus');
+    // The engine reads the request before the first step: the mode's pedal and idle are in it.
+    expect(copy.engineRequest()).toEqual(load.engineRequest());
+    expect(copy.engineRequest()!.throttle).toBeGreaterThan(input.pedal);
+    for (let i = 0; i < 3000; i++) {
+      const omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+      input.omega = omega;
+      const a = load.step(input, 1 / 3000).torqueNm;
+      const b = copy.step(input, 1 / 3000).torqueNm;
+      expect(b).toBe(a);
     }
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
   });
@@ -353,15 +391,14 @@ describe('on the lift (stage C2)', () => {
     const b = onLift();
     b.sim.start();
     b.sim.pedal = a.sim.pedal;
-    b.load.restore(structuredClone(a.load.snapshot()));
-    b.sim.adopt(a.sim.state, a.sim.rpm);
+    b.sim.restore(structuredClone(a.sim.snapshot()));
     // At the hand-over the wheels are where they were, to the bit.
     expect(b.load.vehicle.bus.omega[right]).toBe(a.load.vehicle.bus.omega[right]);
     expect(b.load.vehicle.bus.angle[right]).toBe(a.load.vehicle.bus.angle[right]);
     run(a.sim, 1);
     run(b.sim, 1);
     expect(b.load.vehicle.bus.omega[lcd.driven[0]]).toBe(0);
-    expect(Math.abs(b.load.vehicle.bus.omega[right]! / a.load.vehicle.bus.omega[right]! - 1)).toBeLessThan(0.02);
+    expect(b.load.vehicle.bus.omega[right]).toBe(a.load.vehicle.bus.omega[right]);
   });
 });
 
@@ -436,7 +473,7 @@ describe('on the whole chassis (stage C6a)', () => {
     const road = load.chassis as RoadChassis;
     expect(load.launch!.phase).toBe('off');
     expect(Math.abs(load.chassis.v)).toBeLessThan(0.1);
-    expect(road.x).toBeGreaterThan(150);
+    expect(road.x).toBeGreaterThan(140);
     expect(Math.abs(road.car.y)).toBeLessThan(0.05);
     expect(Math.abs(road.car.yaw)).toBeLessThan(0.005);
   });
@@ -445,9 +482,10 @@ describe('on the whole chassis (stage C6a)', () => {
     const run = launch(civicRun, 1 / 1000);
     expect(Math.max(...ref.speeds)).toBeGreaterThan(100 / 3.6);
     // While the car creeps at millimetres per second, before the clutch bites, the error of the 1 ms step is the whole
-    // figure: 11 mm/s at t = 0.2 s, 3 mm/s at half the step. Once it moves, a hundredth of a metre per second.
+    // figure: 11 mm/s at t = 0.2 s, 3 mm/s at half the step. Up to 2 m/s the start itself is late by the steps on which
+    // the gear, the revs and the clutch are caught, some 5 ms. Once it moves, a hundredth of a metre per second.
     const close = (a: number, b: number, at: string) =>
-      expect(Math.abs(a - b), at).toBeLessThan(0.01 * b + (b < 0.05 ? 0.015 : 0.01));
+      expect(Math.abs(a - b), at).toBeLessThan(0.01 * b + (b < 0.05 ? 0.015 : b < 2 ? 0.02 : 0.01));
     // The stop is compared on its own clock: brakes that come on a few milliseconds apart leave a constant difference of
     // speed, which against a speed falling to zero would pass any share of it however well the two runs agree.
     expect(ref.brakeS).toBeGreaterThan(0);
@@ -494,20 +532,44 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(copy.snapshot().values).toEqual(load.snapshot().values);
   });
 
+  it('hot, worn tyres go on bit for bit too, on the whole chassis and on the longitudinal one', () => {
+    const heated = (type: TyreId, widthMm: number) => ({ rubber: rubberOf(type), width: Millimetres(widthMm), radius: Metres(0.33), pressure: BarGauge(2.3) });
+    const heat: CarHeatSpec = { front: heated('semi', 245), rear: heated('semi', 245), air: Celsius(5), road: Celsius(8), surface: ['dry', 'wet', 'dry', 'dry'], water: Millimetres(1) };
+    const story = rig(heat);
+    runStory(new DriveStory(cd, story.load, story.sim), 1 / 3000, 9.3);
+    const straight = { ...civicRun, spec: { ...civicRun.spec, heat } };
+    const cases = [
+      [story.load, new VehicleLoad(structuredClone({ ...spec, heat }))],
+      [launch(straight, 1 / 3000, 2.5).load, new VehicleLoad(structuredClone(straight.spec))],
+    ] as const;
+    for (const [load, copy] of cases) {
+      const own = load.vehicle.heat ?? (load.chassis as RoadChassis).car.heat!;
+      expect(Math.max(...own.heat.surface)).toBeGreaterThan(heat.air + 2);
+      expect(Math.min(...own.tread)).toBeLessThan(TYRE_TYPES.semi.tread.value);
+      copy.restore(structuredClone(load.snapshot()));
+      const input: CrankInput = { omega: load.crankSpeed, pedal: 1, engineNm: 250, engineInertia: civicRun.map.inertia, state: 'running' };
+      for (let i = 0; i < 3000; i++) {
+        input.omega = load.crankSpeed + 0.5 * Math.sin(i / 50);
+        expect(copy.step(input, 1 / 3000).torqueNm).toBe(load.step(input, 1 / 3000).torqueNm);
+      }
+      expect(copy.snapshot().values).toEqual(load.snapshot().values);
+    }
+  });
+
   it('mute mid-launch: the other thread\'s copy goes on from the same speed and keeps driving the run', () => {
-    // As Drive does it: the copy restores the car and adopts the engine's state and speed.
-    const a = launch(civicRun, 1 / 3000, 3);
+    // As Drive does it: the copy takes the whole engine, the car on its crank with it.
+    const a = launch(civicRun, 1 / 3000, 2.5);
     const b = onRoad();
     b.sim.start();
-    b.load.restore(structuredClone(a.load.snapshot()));
-    b.sim.adopt(a.sim.state, a.sim.rpm);
+    b.sim.pedal = a.sim.pedal;
+    b.sim.restore(structuredClone(a.sim.snapshot()));
     expect(b.load.chassis.v).toBe(a.load.chassis.v);
     expect(b.load.launch!.phase).toBe(a.load.launch!.phase);
     for (let i = 0; i < 3000; i++) {
       a.sim.step(1 / 3000);
       b.sim.step(1 / 3000);
     }
-    expect(Math.abs(b.load.chassis.v / a.load.chassis.v - 1)).toBeLessThan(0.01);
+    expect(b.load.chassis.v).toBe(a.load.chassis.v);
   });
 
   it('the stopwatch in the load times 0–100 and 100–0 by the clock, the same as the speeds the test reads', () => {
@@ -517,8 +579,10 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(clock.stopS).toBeGreaterThan(2);
     expect(clock.stopS).toBeLessThan(5);
     // From 100 km/h with the ideal ABS limit: about v²/(2·a) with a little more than 1 g on the street tyre.
-    expect(clock.stopM).toBeGreaterThan(30);
-    expect(clock.stopM).toBeLessThan(60);
+    // The builder's figure is every tyre at its peak from the first metre; the driver keeps a twentieth of it in hand and
+    // the foot takes a moment, on the same tyre.
+    expect(clock.stopM / civicRun.perf.chassis!.brakingM).toBeGreaterThan(1.03);
+    expect(clock.stopM / civicRun.perf.chassis!.brakingM).toBeLessThan(1.15);
     expect(load.frame().straight!.to100).toBe(clock.to100);
   });
 

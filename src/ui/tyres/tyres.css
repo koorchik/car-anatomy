@@ -1,0 +1,593 @@
+/* The comparison of tyres (src/ui/tyres/). Only tokens here: tests/ui-tokens.test.ts allows this file no literal colour
+ * or radius but the palette's. A lane's colour comes from src/scene/palette.ts as --lane. */
+
+/* The bend is a flat picture in place of the 3D stage. */
+body.section-tyres .stage-canvas,
+body.section-tyres .scale-bar,
+body.section-tyres .parts-callout,
+body.section-tyres .hint {
+  display: none;
+}
+
+/* Between the title and the tool row, and between the panels. */
+.ty-bend {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--left-w, 0px) + 18px);
+  right: calc(var(--panel-w) + 18px);
+  top: calc(var(--title-bottom, 200px) + var(--status-cards-h, 0px) + 2 * var(--s-2));
+  bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-5));
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.panel-closed .ty-bend {
+  right: 18px;
+}
+
+/* The chain of effects (chain-strip.ts): what was changed, the patch, the friction, the car. On a desktop its card lies
+ * along the whole stage, over the picture. */
+@media (min-width: 861px) {
+  body.section-tyres .status-cards {
+    top: calc(var(--title-bottom, 200px) + var(--s-2));
+    left: calc(var(--left-w, 0px) + 18px);
+    right: calc(var(--panel-w) + 18px);
+    width: auto;
+  }
+
+  body.section-tyres.panel-closed .status-cards {
+    right: 18px;
+  }
+
+  .status-card[data-card='tyre-chain'] {
+    padding: var(--s-1) var(--s-3);
+    container-type: inline-size;
+  }
+
+  .ty-chain-box {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+  }
+
+  .ty-chain-box .ty-chain {
+    flex: 1;
+  }
+
+  .ty-chain-box .ty-chain-note {
+    flex: 0 0 132px;
+  }
+
+  /* Between two open panels of a laptop the note goes under the cells, which need the whole width for their words. */
+  @container (max-width: 620px) {
+    .ty-chain-box {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .ty-chain-box .ty-chain-note {
+      flex: none;
+    }
+
+    .ty-chain b {
+      font-size: 14.5px;
+    }
+  }
+}
+
+/* Its words stand in the cells. */
+.status-card[data-card='tyre-chain'] .status-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ty-chain {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-3) 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ty-chain li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.ty-chain li + li::before {
+  content: '→';
+  position: absolute;
+  left: -19px;
+  color: var(--bone-dim);
+}
+
+.ty-pic {
+  flex: none;
+  color: var(--bone-dim);
+}
+
+.ty-chain li:last-child .ty-pic {
+  color: var(--bone);
+}
+
+.ty-chain b,
+.ty-chain small {
+  display: block;
+  line-height: 1.2;
+}
+
+.ty-chain b {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ty-chain small {
+  font-size: 12px;
+  color: var(--bone-dim);
+}
+
+.ty-chain-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--bone-dim);
+}
+
+.ty-chain-note:empty {
+  display: none;
+}
+
+.ty-picture {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#ty-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-2);
+}
+
+/* The test behind a tapped point of the chart, over the picture's lower edge, next to the chart. */
+.ty-point {
+  position: absolute;
+  right: var(--s-3);
+  bottom: var(--s-3);
+  max-width: min(360px, calc(100% - 2 * var(--s-3)));
+  padding: var(--s-3) 48px var(--s-3) var(--s-4);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  box-shadow: var(--card-shadow);
+}
+
+.ty-point[hidden] {
+  display: none;
+}
+
+.ty-point h3 {
+  margin: 0 0 var(--s-1);
+  font-size: 15px;
+}
+
+.ty-point p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.ty-point-close {
+  position: absolute;
+  top: var(--s-1);
+  right: var(--s-1);
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.ty-verdict,
+.ty-reason {
+  flex: none;
+  margin: 0;
+}
+
+.ty-verdict {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ty-reason {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+/* The key to the picture lies in the corner the outermost lane leaves free. */
+.ty-legend {
+  position: absolute;
+  top: var(--s-1);
+  right: var(--s-1);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: var(--s-1) var(--s-2);
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--bone);
+  background: var(--tools-glass);
+  border-radius: var(--r-2);
+  pointer-events: none;
+}
+
+.ty-legend > span:empty {
+  display: none !important;
+}
+
+.ty-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ty-key {
+  width: 12px;
+  height: 12px;
+}
+
+.ty-key-circle {
+  border: 1.5px solid var(--bone);
+  border-radius: 50%;
+}
+
+.ty-key-arrow,
+.ty-key-over {
+  width: 18px;
+  height: 3px;
+  background: var(--bone);
+}
+
+/* DRIVE_OVERLAY.circleFull of the palette. */
+.ty-key-over {
+  background: #ff3b30;
+}
+
+.ty-chip {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  background: var(--lane);
+}
+
+/* The panel's controls */
+.ty-ctl {
+  margin: 0 0 var(--s-4);
+  padding: 0;
+  border: 0;
+}
+
+.ty-ctl-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: 2px;
+}
+
+.ty-ctl-head output {
+  font-weight: 600;
+}
+
+.ty-ctl input[type='range'] {
+  display: block;
+  width: 100%;
+}
+
+.ty-ctl select {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  font: inherit;
+  color: var(--bone);
+  background: var(--petrol-deep);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+
+.ty-types legend {
+  padding: 0;
+  margin-bottom: var(--s-1);
+}
+
+.ty-types label {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--s-1);
+}
+
+.ty-note {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bone-dim);
+}
+
+.ty-table + .ty-note {
+  margin-top: var(--s-2);
+}
+
+.ty-note:empty {
+  display: none;
+}
+
+.ty-ctl[hidden],
+.ty-chart-col[hidden] {
+  display: none !important;
+}
+
+/* Five widths, pressures or treads as rows of buttons. */
+.ty-lanes button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--bone);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  cursor: pointer;
+}
+
+.ty-lanes button:hover {
+  background: var(--petrol-deep);
+}
+
+.ty-lanes button[aria-pressed='true'] {
+  background: var(--petrol-deep);
+  border-color: var(--rule);
+}
+
+.ty-lanes small {
+  margin-left: auto;
+  padding-left: var(--s-2);
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+/* What differs, under the button that starts the drive. */
+.ty-differ-title {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.ty-differ .segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.ty-differ .segmented button {
+  min-width: 0;
+  padding-inline: 2px;
+  font-size: 13.5px;
+}
+
+.dash > .action-col#ty-action {
+  flex: 0 0 214px;
+}
+
+.ty-differ select {
+  display: none;
+}
+
+/* The left panel */
+.ty-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.ty-table th,
+.ty-table td {
+  padding: 5px 0 5px 6px;
+  text-align: right;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+}
+
+.ty-table thead th {
+  font-size: 13px;
+  color: var(--bone-dim);
+}
+
+.ty-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  line-height: 1.25;
+}
+
+/* A width or a pressure stands on one line beside its colour. */
+.ty-short .ty-table tbody th {
+  white-space: nowrap;
+}
+
+.ty-table tr.lost td {
+  color: var(--warn);
+}
+
+/* The dash */
+.dash > .ty-chart-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.ty-chart-col h4 b {
+  font-weight: inherit;
+}
+
+.ty-chart-col h4 span {
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+/* The canvas lies out of the flow: its own pixels must not widen the column they were measured from. */
+.ty-chart-box {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#ty-chart,
+#ty-water {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* A finger on the chart drags the line «now», not the page. */
+  touch-action: none;
+}
+
+/* A laptop: the tool row on one line leaves the bend its height. */
+@media (min-width: 861px) and (max-width: 1599px) {
+  body.section-tyres .view-tools {
+    gap: var(--s-2);
+    padding-inline: var(--s-2);
+  }
+
+  body.section-tyres .view-tools .segmented button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+  .ty-chain b {
+    font-size: 14px;
+  }
+
+  .ty-pic {
+    width: 20px;
+  }
+}
+
+@media (min-width: 861px) and (max-height: 800px) {
+  .ty-bend {
+    top: calc(var(--title-bottom, 200px) + var(--status-cards-h, 0px) + var(--s-2) + var(--s-1));
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 60px) + var(--s-3) + var(--s-2));
+  }
+
+  .ty-legend {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  /* Which car, road and speed: nothing else on a phone's first screen says it. */
+  body.section-tyres .engine-name .title-sub {
+    display: block;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .ty-bend {
+    left: 10px;
+    right: 10px;
+    top: calc(var(--title-bottom, 200px) + var(--s-3));
+    bottom: calc(var(--dash-h) + var(--tool-row-h, 44px) + 2 * var(--s-3) + min(var(--status-cards-h, 40px), 54px));
+  }
+
+  /* Opened, the chain lies over the verdict's words. */
+  .status-card[data-card='tyre-chain'] {
+    background: var(--petrol);
+  }
+
+  body.section-tyres .status-strip {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .ty-chain {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ty-chain li:nth-child(3)::before {
+    content: none;
+  }
+
+  .ty-chain-note {
+    margin-top: var(--s-2);
+  }
+
+  /* A column too narrow for four words. */
+  .ty-differ .segmented {
+    display: none;
+  }
+
+  .ty-differ select {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--bone);
+    background: var(--petrol-deep);
+    border: 1px solid var(--rule);
+    border-radius: var(--r-2);
+  }
+
+  .ty-verdict {
+    font-size: 14px;
+  }
+
+  .ty-reason {
+    font-size: 12.5px;
+  }
+
+  /* «About the tyres» says the rest; the picture keeps its height. */
+  .ty-legend {
+    display: none;
+  }
+
+  /* The button and the whole chart stand side by side: a chart that is dragged cannot be scrolled to. */
+  .dash > .action-col#ty-action {
+    flex: 0 0 116px;
+  }
+
+  .dash > .dash-col.ty-chart-col {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .ty-chart-col h4 {
+    gap: 0;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .ty-solid {
+    display: none;
+  }
+}

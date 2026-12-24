@@ -1,0 +1,6 @@
+{"searched":["torqueNm","design.rpmLimit","design.compression","design.fuel","design.blockMaterial","design.sump"],"read":"2026-12-23"}
+{"searched":["design.headerLength"],"read":"2026-12-23","note":"A parameter of the sound model, nothing first-hand looked at gives it."}
+{"field":"powerHp","found":110,"unit":"hp","doc":"press/1967-mazda-cosmo-sport-pebble-beach-auctions-2016","also":["catalogues/mazda-cosmo-l10a-1-0-wankel-110-hp-1967"],"quote":"110 BHP at 7,000 RPM","verdict":"confirms","was":110,"read":"2026-12-23"}
+{"field":"powerRpm","found":7000,"unit":"rpm","doc":"press/1967-mazda-cosmo-sport-pebble-beach-auctions-2016","also":["catalogues/mazda-cosmo-l10a-1-0-wankel-110-hp-1967"],"quote":"110 BHP at 7,000 RPM","verdict":"confirms","was":7000,"read":"2026-12-23"}
+{"field":"torqueNm","found":130,"unit":"N·m","doc":"encyclopedia/en-mazda-wankel-engine","quote":"110 hp (82 kW) at 7000 rpm and 130 N⋅m (96 lbf⋅ft) at 3500 rpm, but both numbers were","verdict":"weak","was":130,"read":"2026-12-23"}
+{"field":"torqueRpm","found":3500,"unit":"rpm","doc":"encyclopedia/en-mazda-wankel-engine","quote":"110 hp (82 kW) at 7000 rpm and 130 N⋅m (96 lbf⋅ft) at 3500 rpm, but both numbers were","verdict":"weak","was":3500,"read":"2026-12-23"}

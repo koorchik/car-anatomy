@@ -5,11 +5,13 @@
 //
 // A race asks for all its lanes at once (race, stage V5c). Two workers share them where the machine has the threads, and
 // a lane still queued for a race nobody waits for any more is left out, so a slider moved twice costs one race and a part.
+// A worker without a run for a while ends (WORKER_IDLE_MS): the records are the page's, and the next run starts another.
 
 import type { K2Request, K2RunRequest } from '../../data/k2-car.ts';
 import type { K2Record } from '../../drive-layout/k2-record.ts';
 import type { CircleRun } from '../../drive-layout/k2-runs.ts';
 import { withDictionaries } from '../../i18n/dictionaries.ts';
+import { WORKER_IDLE_MS } from '../../shared/worker-jobs.ts';
 
 interface Answer {
   id: number;
@@ -23,8 +25,11 @@ const KEEP = 24;
 const pause = (): Promise<void> => new Promise((done) => setTimeout(done));
 
 /** The key of a request, in one order of its fields: the same description, the same run. */
-export const k2Key = ({ car, lane, design, figures: f = {}, splitFront, surfaceMu, devices, lockCentre, centreClutch, lashScale, run = {} }: K2Request): string =>
-  JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, inOrder(devices), lockCentre, centreClutch, runKey(run), ...(lashScale === undefined ? [] : [{ lashScale }]), ...(design === undefined ? [] : [design])]);
+export const k2Key = ({ car, lane, design, figures: f = {}, splitFront, surfaceMu, devices, lockCentre, centreClutch, lashScale, brakes, sideSplit, mode, run = {} }: K2Request): string => {
+  // What most requests do not have, by name: absent, it leaves the key as it was.
+  const more = inOrder({ design, lashScale, brakes, sideSplit, mode }) as unknown[];
+  return JSON.stringify([car, lane, lane === 'split' ? splitFront : null, f.massKg, f.frontShare, f.cgHeightM, surfaceMu, inOrder(devices), lockCentre, centreClutch, runKey(run), ...(more.length ? [more] : [])]);
+};
 
 /** Plain data with every object as its pairs in the order of their names, and without the fields left undefined. */
 const inOrder = (v: unknown): unknown =>
@@ -38,7 +43,7 @@ const inOrder = (v: unknown): unknown =>
 /** A run's changes to its protocol, in one order of their names. */
 const runKey = (run: K2RunRequest): unknown => {
   const { kind = 'launch', step, ...rest } = run as Partial<CircleRun>;
-  return [kind, step && [step.atS, step.pedal, step.hands], step === null, Object.entries(rest).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))];
+  return [kind, step && [step.atS, step.pedal, step.hands, ...(step.pullG === undefined ? [] : [step.pullG])], step === null, Object.entries(rest).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))];
 };
 
 /** Threads a machine must have for a second worker: the page, the 3D and another worker of the section want theirs. */
@@ -58,6 +63,8 @@ interface Job {
 interface Slot {
   worker: Worker;
   job: Job | null;
+  /** Ends the worker, while it has no run. */
+  idle: ReturnType<typeof setTimeout> | undefined;
 }
 
 export class K2Runner {
@@ -137,6 +144,7 @@ export class K2Runner {
       const slot = this.slots.find((s) => !s.job) ?? this.start();
       if (!slot) return;
       const job = (slot.job = this.queue.shift()!);
+      clearTimeout(slot.idle);
       slot.worker.postMessage({ id: job.id, request: job.request });
     }
   }
@@ -147,7 +155,7 @@ export class K2Runner {
     if (!this.slots || this.slots.length >= most) return null;
     try {
       const worker = new Worker(new URL('../../drive-layout/k2-runs-worker.ts', import.meta.url), { type: 'module' });
-      const slot: Slot = { worker, job: null };
+      const slot: Slot = { worker, job: null, idle: undefined };
       worker.onmessage = (e: MessageEvent<Answer>) => {
         const job = slot.job;
         if (!job || job.id !== e.data.id) return;
@@ -155,6 +163,7 @@ export class K2Runner {
         if (e.data.record) job.resolve(e.data.record);
         else job.reject(new Error(e.data.error ?? 'K2 worker failed'));
         this.feed();
+        if (!slot.job) slot.idle = setTimeout(() => this.end(slot), WORKER_IDLE_MS);
       };
       worker.onerror = () => this.giveUp();
       this.slots.push(slot);
@@ -165,15 +174,26 @@ export class K2Runner {
     }
   }
 
+  private end(slot: Slot): void {
+    this.slots = this.slots?.filter((s) => s !== slot) ?? null;
+    slot.worker.terminate();
+  }
+
   /** A worker that cannot load: everything the workers owe and everything after runs on this thread. */
   private giveUp(): void {
     const slots = this.slots ?? [];
     this.slots = null;
     const owed = [...slots.flatMap((s) => (s.job ? [s.job] : [])), ...this.queue.splice(0)];
-    for (const { worker } of slots) worker.terminate();
+    for (const { worker, idle } of slots) {
+      clearTimeout(idle);
+      worker.terminate();
+    }
     for (const job of owed) job.reject(new Error('K2 worker failed to load'));
   }
 }
 
 /** The section's runs: the comparison page and the scenes of the layout pages ask for the same cars. */
 export const k2Runs = new K2Runner();
+
+/** The runs the scenes and the designer ask for one by one: apart from k2Runs, whose races drop what others still wait for. */
+export const k2Singles = new K2Runner();

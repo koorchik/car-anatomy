@@ -8,30 +8,41 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { DONORS, factoryBuild, isFactory, type CarBuild } from '../src/car-designer/build.ts';
 import { decodeBuild, encodeBuild } from '../src/car-designer/codec.ts';
-import { buildControls, editBuild } from '../src/car-designer/controls.ts';
-import { diagnoseBuild } from '../src/car-designer/diagnostics.ts';
+import { buildControls, editBuild, type NumberControl } from '../src/car-designer/controls.ts';
+import { diagnoseBuild, noteText } from '../src/car-designer/diagnostics.ts';
 import { evaluateBuild, oilAndWear, type CarPerformance } from '../src/car-designer/evaluate.ts';
 import { carMetrics } from '../src/car-designer/metrics.ts';
 import { factoryPresets, oddPresets } from '../src/car-designer/presets.ts';
 import { publishedRows, ZERO_TO_100, ZERO_TO_100_EXCEPTIONS } from '../src/car-designer/published.ts';
 import { gearboxChoices, resolveBuild, resolveBuildWithNotes } from '../src/car-designer/resolve.ts';
+import { drivelineJump } from '../src/car-designer/routes.ts';
+import { keepBuild, keptBuild, previousBuild, putInCar, resetBuildStore, takePut } from '../src/car-designer/store.ts';
+import { drivelineDesignOf } from '../src/car-designer/driveline.ts';
+import type { DrivelineDesign } from '../src/drive-layout/designer/design.ts';
 import { controlTries, runPass, sensitivityPass } from '../src/car-designer/sensitivity.ts';
 import { engineById, engineFacts } from '../src/data/engines.ts';
 import { gearboxById } from '../src/data/gearboxes.ts';
 import { editDesign, designFromSpec } from '../src/designer/presets.ts';
+import { factoryDesign, resolveDriveline } from '../src/drive-layout/designer/constraints.ts';
+import { evaluateDriveline } from '../src/drive-layout/designer/evaluate.ts';
 import { crankFrontZMm, engineEnvelope } from '../src/engine/envelope.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { drivenGripN, evaluateGearbox } from '../src/gearbox-designer/evaluate.ts';
+import type { GearboxType } from '../src/gearbox-designer/design.ts';
 import { designVehicle } from '../src/gearbox-designer/vehicle.ts';
 import { designFromRecord, withGearboxType } from '../src/gearbox-designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
 import { MM } from '../src/scene/geometry.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
-import { vehicleSpec } from '../src/vehicle/car.ts';
+import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
+import { cgHeightM, drivingMassKg, vehicleSpec } from '../src/vehicle/car.ts';
 
 // The rotary model draws its glow sprites on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+
+/** A design of the drivetrain designer on a donor's own drive. */
+const designedDrive = (donor: string, patch: Partial<DrivelineDesign> = {}): DrivelineDesign => resolveDriveline({ ...factoryDesign(donor), ...patch });
 
 const figures = (p: CarPerformance): string => JSON.stringify(carMetrics(p).map((m) => [m.id, Number.isFinite(m.value) ? Math.round(m.value * 1e4) : null]));
 
@@ -89,7 +100,8 @@ describe('the axles a build drives', () => {
       const one = of({ donor: STI, driveline: { driven } });
       expect(one.zeroTo100S!, driven).toBeGreaterThan(own.zeroTo100S! + 1);
       expect(one.car.drive).toBe(driven === 'front' ? 'fwd' : 'rwd');
-      expect(one.massKg).toBe(own.massKg);
+      // The STI sheds the axle it no longer drives, and what leads to it.
+      expect(one.massKg, driven).toBeLessThan(own.massKg - 15);
       expect(one.gearbox.gears.map((g) => g.ratio)).toEqual(own.gearbox.gears.map((g) => g.ratio));
     }
     const civic = of({ donor: 'civic-type-r-fk8' });
@@ -102,6 +114,22 @@ describe('the axles a build drives', () => {
     expect(at(0.45)).toBeLessThan(at(0.85));
   });
 
+  it('weigh what the drivetrain designer says the same layout weighs, and carry it where it hangs', () => {
+    for (const [donor, driven] of [[STI, 'front'], [STI, 'rear'], ['bmw-m3-e30', 'front'], ['porsche-718-cayman-gt4', 'front'], ['porsche-911-carrera-t-992', 'front']] as const) {
+      const own = of({ donor });
+      const p = of({ donor, driveline: { driven } });
+      const open = resolveDriveline({ ...factoryDesign(donor), driven, deviceF: 'open', deviceR: 'open' });
+      const { addedKg, frontShare } = evaluateDriveline(open).car;
+      // The build copies the differential the donor has, some kilogram heavier than an open one.
+      expect(Math.abs(p.massDeltaKg - addedKg), `${donor} ${driven}`).toBeLessThan(3.5);
+      expect(p.frontShare, `${donor} ${driven}`).toBeCloseTo(frontShare, 2);
+      expect(own.massDeltaKg).toBe(0);
+    }
+    const both = of({ donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: 0.5 } });
+    expect(both.massDeltaKg).toBeGreaterThan(40);
+    expect(both.frontShare).toBeLessThan(both.donor.body.frontShare);
+  });
+
   it('reach the chassis: the split is the build\'s, and the donor\'s own stays its chassis design\'s', () => {
     expect(of({ donor: STI, driveline: { driven: 'both', frontShare: 0.3 } }).chassisDesign!.driveFront).toBe(0.3);
     expect(of({ donor: STI }).chassisDesign!.driveFront).toBe(catalogueEntry(STI)!.design.driveFront);
@@ -111,6 +139,152 @@ describe('the axles a build drives', () => {
   it('leave the STI\'s gearbox to the STI: its case holds the drive of the other axle', () => {
     expect(gearboxChoices(DONORS.find((c) => c.id === STI)!)).toContain('subaru-ty856');
     expect(gearboxChoices(DONORS.find((c) => c.id === 'porsche-911-carrera-t-992')!)).not.toContain('subaru-ty856');
+  });
+});
+
+describe('a drive of the drivetrain designer', () => {
+  const CIVIC = 'civic-type-r-fk8';
+  const of = (d: DrivelineDesign): CarPerformance => evaluateBuild(resolveBuild({ donor: d.donor, driveline: { design: d } }));
+
+  it.each([
+    [CIVIC, { driven: 'both', cls: 'permanent', centreSplit: 0.3 }],
+    [CIVIC, { driven: 'both', cls: 'coupling', couplingMode: 'viscous' }],
+    ['porsche-718-cayman-gt4', { driven: 'front' }],
+    ['bmw-m3-e30', { cgHeightM: 0.65 }],
+  ] as Array<[string, Partial<DrivelineDesign>]>)('%s with %o: weighs, balances and pulls away as that designer says', (donor, patch) => {
+    const d = designedDrive(donor, patch);
+    const p = of(d);
+    const { car, dry } = evaluateDriveline(d);
+    expect(drivingMassKg(p.car)).toBeCloseTo(car.massKg, 6);
+    expect(p.frontShare).toBeCloseTo(car.frontShare, 6);
+    expect(cgHeightM(p.car)).toBeCloseTo(cgHeightM(of(designedDrive(donor)).car) + d.cgHeightM - designedDrive(donor).cgHeightM, 6);
+    // Two quasi-static models of one car on one description of what joins its axles.
+    expect(Math.abs(p.zeroTo100S! / dry.toHundredS! - 1)).toBeLessThan(0.03);
+  });
+
+  it('brings its differentials and its split to the box and the chassis', () => {
+    const p = of(designedDrive(CIVIC, { driven: 'both', cls: 'permanent', centreSplit: 0.4, deviceR: 'plate' }));
+    expect(p.gearboxDesign.diff).toBe('plate');
+    expect(p.chassisDesign!).toMatchObject({ drive: 'awd', driveFront: 0.4 });
+    // One that hangs its other axle on a clutch drives the first alone until it slips; the chassis takes 90 % at most.
+    expect(of(designedDrive(CIVIC, { driven: 'both', cls: 'coupling' })).chassisDesign!.driveFront).toBe(0.9);
+  });
+
+  it('leaves the chassis its own split where a closed dog has none, or where the design joins the axles as the donor does', () => {
+    const own = (id: string): number => of(designedDrive(id)).chassisDesign!.driveFront;
+    const dog = { driven: 'both', cls: 'part-time' } as const;
+    expect(of(designedDrive(CIVIC, { ...dog, dogEngaged: true })).chassisDesign!.driveFront).toBe(own(CIVIC));
+    expect(of(designedDrive(CIVIC, { ...dog, dogEngaged: false })).chassisDesign!.driveFront).toBe(0.9);
+    // Only the centre of mass moved: the tyres' drive is split as before.
+    expect(of(designedDrive('subaru-wrx-sti-va', { cgHeightM: 0.6 })).chassisDesign!.driveFront).toBe(own('subaru-wrx-sti-va'));
+  });
+
+  it('keeps the differential the visitor chose last: the one of a gearbox put in after the drive', () => {
+    resetBuildStore(() => null);
+    try {
+      const d = designedDrive(CIVIC, { driven: 'both', cls: 'permanent', deviceR: 'plate', lockDriveR: 0.5 });
+      keepBuild(resolveBuild({ donor: CIVIC, driveline: { design: d } }));
+      const { gearboxDesign } = evaluateBuild(resolveBuild(keptBuild()));
+      expect(gearboxDesign).toMatchObject({ diff: 'plate', lockDrive: 0.5 });
+      // Back from the gearbox designer with other gears alone: the drive is as it was.
+      putInCar({ gearbox: gearboxDesign });
+      expect(resolveBuild(keptBuild()).driveline).toEqual({ design: d });
+      putInCar({ gearbox: { ...gearboxDesign, diff: 'helical', tbr: 3 } });
+      const build = resolveBuild(keptBuild());
+      expect(evaluateBuild(build).gearboxDesign).toMatchObject({ diff: 'helical', tbr: 3 });
+      // The panel shows what the figures use.
+      const control = buildControls(build).find((c) => c.id === 'differential')!;
+      expect(control.get(build)).toBe('helical');
+      const again = resolveBuild({ ...build, driveline: { design: d } });
+      expect(control.get(again)).toBe(evaluateBuild(again).gearboxDesign.diff);
+    } finally {
+      resetBuildStore(() => null);
+    }
+  });
+
+  it.each([CIVIC, 'bmw-m3-e30', 'subaru-wrx-sti-va'])('%s: the differential chosen here goes to the drivetrain designer and comes back', (id) => {
+    resetBuildStore(() => null);
+    const there = (p: CarPerformance): DrivelineDesign => designFromPath(drivelineJump(p)!.path)!;
+    try {
+      const asMade = evaluateBuild(factoryBuild(id));
+      expect(there(asMade)).toEqual(factoryDesign(id));
+      for (const build of [
+        editBuild(factoryBuild(id), { differential: 'locked' }),
+        resolveBuild({ donor: id, driveline: { design: designedDrive(id, { driven: 'both', cls: 'coupling' }) }, differential: 'locked' }),
+        resolveBuild({ donor: id, gearbox: { design: { ...asMade.gearboxDesign, diff: 'locked' } }, finalDrive: 4.5 }),
+      ]) {
+        const p = evaluateBuild(build);
+        keepBuild(build);
+        putInCar({ driveline: there(p) });
+        const { gearboxDesign } = evaluateBuild(resolveBuild(keptBuild()));
+        expect(gearboxDesign).toMatchObject({ diff: 'locked', finalDrive: p.gearboxDesign.finalDrive });
+      }
+      // The maker's drive put in over a gearbox design that had another differential: the drive's is the last word.
+      putInCar({ driveline: factoryDesign(id) });
+      const back = resolveBuild(keptBuild());
+      expect(back.driveline).toBeNull();
+      expect(evaluateBuild(back).gearboxDesign).toMatchObject({ diff: asMade.gearboxDesign.diff, finalDrive: 4.5 });
+    } finally {
+      resetBuildStore(() => null);
+    }
+  });
+
+  it('has a slider for the split of any centre gears, which stays on the donor\'s own figure', () => {
+    const sti = factoryBuild('subaru-wrx-sti-va');
+    const split = (b: CarBuild) => buildControls(b).find((c) => c.id === 'frontSplit')! as NumberControl;
+    expect(split(sti).get(sti)).toBe(0.41);
+    const moved = split(sti).set(sti, 0.5);
+    expect(split(moved).get(moved)).toBe(0.5);
+    expect(split(moved).set(moved, 0.41)).toEqual(sti);
+    // An old link's simple change may split beyond what a design may: the slider shows and keeps it.
+    const old = resolveBuild({ donor: CIVIC, driveline: { driven: 'both', frontShare: 0.1 } });
+    expect(split(old).get(old)).toBe(0.1);
+    expect(split(old).set(old, 0.2).driveline).toEqual({ driven: 'both', frontShare: 0.2 });
+    // A car that drives one axle has no split to set.
+    expect(split(factoryBuild(CIVIC))).toBeUndefined();
+  });
+
+  it('goes back to the drivetrain designer as it stands, and a simple change as the nearest design', () => {
+    const d = designedDrive(CIVIC, { driven: 'both', cls: 'coupling', deviceR: 'plate' });
+    expect(drivelineDesignOf(resolveBuild({ donor: CIVIC, driveline: { design: d } }))).toEqual(d);
+    expect(drivelineDesignOf({ donor: CIVIC, driveline: null })).toEqual(designedDrive(CIVIC));
+    expect(drivelineDesignOf({ donor: CIVIC, driveline: { driven: 'both', frontShare: 0.35 } })).toMatchObject({ donor: CIVIC, driven: 'both', cls: 'permanent', centreDevice: 'open', centreSplit: 0.35 });
+  });
+
+  it('is put into the kept build of its car, and starts a build of its car in place of any other', () => {
+    resetBuildStore(() => null);
+    try {
+      const d = designedDrive(CIVIC, { driven: 'both' });
+      keepBuild(resolveBuild({ donor: CIVIC, engine: { catalogue: 'i6' }, differential: 'plate' }));
+      putInCar({ driveline: d });
+      expect(takePut()).toMatchObject({ unit: { driveline: d }, kind: 'driveline' });
+      expect(previousBuild()).toMatchObject({ donor: CIVIC });
+      // Its own differentials come with it; the engine stays.
+      expect(resolveBuild(keptBuild())).toMatchObject({ donor: CIVIC, engine: { catalogue: 'i6' }, driveline: { design: d }, differential: null });
+      keepBuild(resolveBuild({ donor: 'bmw-m3-e30', engine: { catalogue: 'i6' } }));
+      putInCar({ driveline: d });
+      expect(takePut()).toMatchObject({ unit: { driveline: d }, kind: 'driveline-car' });
+      expect(previousBuild()).toMatchObject({ donor: 'bmw-m3-e30' });
+      expect(resolveBuild(keptBuild())).toEqual(resolveBuild({ donor: CIVIC, driveline: { design: d } }));
+    } finally {
+      resetBuildStore(() => null);
+    }
+  });
+});
+
+describe('80–120 km/h in one gear', () => {
+  it('spins the engine up with the car, as the standing start does', () => {
+    for (const donor of ['bmw-m3-e30', 'porsche-911-carrera-t-992']) {
+      const p = evaluateBuild(factoryBuild(donor));
+      const g = p.gearbox.gears[p.elasticGear - 1]!;
+      const v = designVehicle(p.gearboxDesign);
+      // Behind this gear's ratio the engine and its flywheel alone are worth J·(i/r)² of mass at the tyres.
+      expect(g.movedKg, donor).toBeGreaterThan(v.massKg + (v.map.inertia + v.flywheelInertia) * (g.overall / v.radius) ** 2);
+      // The time is the change of momentum over what is left of the engine's force, so it cannot beat the best force there.
+      const { kmh, gears, roadLoadN } = p.gearbox.traction;
+      const left = Math.max(...kmh.map((x, i) => (x >= 80 && x <= 120 ? (gears[p.elasticGear - 1]![i] ?? 0) - roadLoadN[i]! : 0)));
+      expect(p.eightyTo120S!, donor).toBeGreaterThan(((40 / 3.6) * g.movedKg) / left);
+    }
   });
 });
 
@@ -182,6 +356,8 @@ function sampleBuilds(): CarBuild[] {
     resolveBuild({ ...sti, finalDrive: 4.4, differential: 'plate', tyre: { id: 'semi', size: '265/35 R18' } }),
     resolveBuild({ ...sti, driveline: { driven: 'rear' } }),
     resolveBuild({ ...civic, driveline: { driven: 'both', frontShare: 0.35 }, tyre: { id: 'semi', size: '265/30 R20' } }),
+    resolveBuild({ ...civic, driveline: { design: designedDrive('civic-type-r-fk8', { driven: 'both', cls: 'permanent', centreSplit: 0.3, deviceR: 'plate' }) }, finalDrive: 4.4 }),
+    resolveBuild({ ...sti, driveline: { design: designedDrive('subaru-wrx-sti-va', { driven: 'both', cls: 'coupling', cgHeightM: 0.6 }) } }),
   ];
 }
 
@@ -219,6 +395,8 @@ describe('links', () => {
       { donor: 'subaru-wrx-sti-va', driveline: 'all' },
       { donor: 'subaru-wrx-sti-va', driveline: { driven: 'left' }, gearbox: { catalogue: 'manual-rwd' } },
       { donor: 'bmw-m3-e30', driveline: { driven: 'both', frontShare: 7 } },
+      { donor: 'bmw-m3-e30', driveline: { code: '%%%' } },
+      { donor: 'bmw-m3-e30', driveline: { design: { donor: 'bmw-m3-e30', driven: 'all', centreSplit: 'x', cgHeightM: -4 } } },
     ];
     for (const w of wrecks) {
       const b = decodeBuild(enc(w));
@@ -231,6 +409,20 @@ describe('links', () => {
       expect(decodeBuild(encodeBuild(b!)), JSON.stringify(w)).toEqual(b);
     }
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('give a reason for a refused gearbox that is true of the box and the car', () => {
+    const text = (donor: string, type: GearboxType): string => {
+      const own = designFromRecord(gearboxById(DONORS.find((c) => c.id === donor)!.gearbox!)!);
+      const { build, notes } = resolveBuildWithNotes({ ...factoryBuild(donor), gearbox: { design: withGearboxType(own, type) } });
+      expect(build.gearbox).toBeNull();
+      return noteText(notes[0]!).text;
+    };
+    // Only the E30 has its engine along the car at the front, and only the two-shaft box has the final drive that is in its way.
+    expect(text('bmw-m3-e30', 'transaxle')).toContain('Двовальна коробка');
+    for (const [donor, type] of [['bmw-m3-e30', 'dct'], ['bmw-m3-e30', 'dog'], ['porsche-718-cayman-gt4', 'transaxle'], ['porsche-718-cayman-gt4', 'layshaft'], ['civic-type-r-fk8', 'dct']] as const) {
+      expect(text(donor, type), `${type} in ${donor}`).not.toMatch(/Двовальна|спереду/);
+    }
   });
 
   it('say what they had to change', () => {
@@ -246,7 +438,12 @@ describe('links', () => {
     expect(rotary.build.lubrication).toBeNull();
     expect(rotary.notes.map((n) => n.id)).toEqual(['lubrication-rotary']);
     expect(resolveBuildWithNotes({ donor: 'subaru-wrx-sti-va', driveline: { driven: 'left' } }).notes).toEqual([{ id: 'driveline' }]);
+    // A drive is made on a car, whose mass and engine it was drawn for: it goes into no other.
+    const other = resolveBuildWithNotes({ donor: 'civic-type-r-fk8', driveline: { design: designedDrive('bmw-m3-e30', { driven: 'both' }) } });
+    expect(other.build).toEqual(factoryBuild('civic-type-r-fk8'));
+    expect(other.notes).toEqual([{ id: 'driveline-donor' }]);
     // Choosing what the donor already has is the donor's: one build, one link.
+    for (const { id } of DONORS) expect(resolveBuild({ donor: id, driveline: { design: designedDrive(id) } }), id).toEqual(factoryBuild(id));
     expect(resolveBuild({ donor: 'civic-type-r-fk8', driveline: { driven: 'front' } })).toEqual(factoryBuild('civic-type-r-fk8'));
     expect(resolveBuild({ donor: 'subaru-wrx-sti-va', driveline: { driven: 'both', frontShare: 0.41 } })).toEqual(factoryBuild('subaru-wrx-sti-va'));
     expect(resolveBuild({ ...factoryBuild('civic-type-r-fk8'), gearbox: { catalogue: 'manual-transaxle' }, suspension: { catalogue: 'civic-type-r-fk8' }, tyre: { id: 'street', size: '245/30 R20' } })).toEqual(factoryBuild('civic-type-r-fk8'));
@@ -265,6 +462,9 @@ describe('resolveBuild', () => {
       { donor: 'subaru-wrx-sti-va', driveline: { driven: 'both' } },
       { donor: 'civic-type-r-fk8', driveline: { driven: 'both', frontShare: -3 } },
       { donor: 'civic-type-r-fk8', driveline: { driven: 'rear', frontShare: 0.5, extra: true }, tyre: { id: 'street', size: '245/30 R20' } },
+      { donor: 'civic-type-r-fk8', driveline: { design: { donor: 'civic-type-r-fk8', driven: 'both', centreSplit: 0.31415926, couplingNm: 1e9 } } },
+      { donor: 'civic-type-r-fk8', driveline: { design: { driven: 'both' } } },
+      { donor: 'civic-type-r-fk8', driveline: { design: designedDrive('bmw-m3-e30', { driven: 'front' }) } },
       { donor: 'civic-type-r-fk8', suspension: { design: { massKg: -5, layoutF: 'nothing' } }, gearbox: { ideal: { gears: 7.4, spread: 3.333 } } },
     ];
     for (const x of inputs) {
@@ -302,6 +502,45 @@ describe('no control is dead', () => {
         const labels = c.options(b).map(([, label]) => label);
         expect(new Set(labels).size, c.id).toBe(labels.length);
       }
+    }
+  });
+
+  it('every option a choice offers can be chosen', () => {
+    for (const car of DONORS) {
+      const b = resolveBuild({ ...factoryBuild(car.id), tyre: { id: 'slick', size: car.tyre.sizeRear ?? car.tyre.size } });
+      for (const c of buildControls(b)) {
+        if (c.kind !== 'choice') continue;
+        for (const [value, label] of c.options(b)) {
+          const next = c.set(b, value);
+          expect(c.get(next), `${car.id} ${c.id}: ${label}`).toBe(value);
+          if (c.id === 'tyreSize') expect(next.tyre?.id, `${car.id}: the compound on ${label}`).toBe('slick');
+        }
+      }
+    }
+    // A size that cannot be read is the donor's; the compound beside it stays.
+    const { build, notes } = resolveBuildWithNotes({ donor: 'civic-type-r-fk8', tyre: { id: 'slick', size: '5.90-13' } });
+    expect(build.tyre).toEqual({ id: 'slick', size: '245/30 R20' });
+    expect(notes).toEqual([{ id: 'tyre' }]);
+  });
+
+  it('choosing back what the car has gives the car as made', () => {
+    for (const car of DONORS) {
+      const made = factoryBuild(car.id);
+      const boxes = [null, ...gearboxChoices(car).filter((id) => id !== car.gearbox).map((id) => ({ catalogue: id }))];
+      for (const gearbox of boxes) {
+        const b = resolveBuild({ ...made, gearbox });
+        for (const c of buildControls(b)) {
+          if (c.kind === 'choice') {
+            const own = c.get(b);
+            for (const [other] of c.options(b)) if (c.id !== 'donor' && c.id !== 'engine' && c.id !== 'gearbox') expect(c.set(c.set(b, other), own), `${car.id} ${c.id}: ${other} and back`).toEqual(b);
+          } else if (c.id === 'finalDrive') {
+            // The slider goes by hundredths, and the Civic's own is 4.111.
+            const own = Math.round(c.get(b) / c.step) * c.step;
+            expect(c.set(c.set(b, 5), own), `${car.id}: the final drive and back`).toEqual(b);
+          }
+        }
+      }
+      expect(isFactory(resolveBuild(made))).toBe(true);
     }
   });
 

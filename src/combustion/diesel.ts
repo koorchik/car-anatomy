@@ -17,7 +17,7 @@ export const VAPORISING_S = 0.1e-3 as Seconds;
 export const BURNING_S = 0.45e-3 as Seconds;
 /** What the main injection waits for in the hot gas a pilot has left: 0.17 to 0.25 ms from 1000 to 4000 rpm (Polito, read off). */
 export const AFTER_PILOT_S = 0.2e-3 as Seconds;
-/** Share of the fuel's heat that reaches the gas [estimate]. */
+/** Share of the fuel's heat that reaches the gas where the spray has air enough; under the smoke limit mixedShare() takes more [estimate]. */
 export const DIESEL_EFFICIENCY = 0.97;
 /**
  * Air the fire takes over what its fuel needs; the rest stays aside until the exhaust opens [fitted: from 1 to 1.5 the
@@ -246,4 +246,25 @@ export function steepestRise(r: CycleRecord): number {
     if (burnRate(r, i) > 0) best = Math.max(best, (r.pressure[(i + 1) % r.samples]! - r.pressure[i]!) / r.step);
   }
   return best;
+}
+
+/** The compressed air's and the fire's heat ratio, near enough to take the piston's own work out of a rise [estimate]. */
+const RISE_GAMMA = 1.33;
+
+/**
+ * The steepest rise that the fire alone gives, Pa per crank degree, and where: what the pressure gains over a gas that only
+ * the piston squeezes and lets go. steepestRise mixes the two, and under boost the piston's part hides the fire's.
+ */
+export function fireRise(r: CycleRecord): { rate: number; angle: CrankDegrees } {
+  let rate = 0;
+  let at = 0;
+  for (let i = 0; i < r.samples; i++) {
+    if (burnRate(r, i) <= 0) continue;
+    const j = (i + 1) % r.samples;
+    const p = (r.pressure[i]! + r.pressure[j]!) / 2;
+    const v = (r.volume[i]! + r.volume[j]!) / 2;
+    const rise = (r.pressure[j]! - r.pressure[i]! + (RISE_GAMMA * p * (r.volume[j]! - r.volume[i]!)) / v) / r.step;
+    if (rise > rate) [rate, at] = [rise, (i + 0.5) * r.step];
+  }
+  return { rate, angle: (at >= 360 ? at - 720 : at) as CrankDegrees };
 }

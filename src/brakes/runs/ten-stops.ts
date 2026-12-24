@@ -6,20 +6,12 @@ import { steadyLimits } from '../../suspension/lap.ts';
 import { G } from '../../vehicle/constants.ts';
 import { roadLoadN } from '../../vehicle/road-load.ts';
 import type { BrakeSpec } from '../spec.ts';
-import type { M, Ms, Ms2, S } from '../units.ts';
+import type { M, Ms2, S } from '../units.ts';
 import { HeatRun, type HeatRunOptions } from './heat-run.ts';
+import { TEN_STOPS_RUN, type StopsProtocol } from './protocols.ts';
 import type { BrakingAsk, HeatCar } from './quasi.ts';
 
-export interface StopsProtocol {
-  stops: number;
-  from: Ms;
-  /** What the driver wants, m/s²; null: all that the tyres have. */
-  decel: Ms2 | null;
-  /** 0-based, the box stays in it; null: the clutch is open. */
-  gear: number | null;
-}
-
-export const TEN_STOPS_RUN: StopsProtocol = { stops: 10, from: (100 / 3.6) as Ms, decel: null, gear: null };
+export { TEN_STOPS_RUN, type StopsProtocol };
 
 /** More than any tyre of the site has: the driver wants whatever there is. */
 const ALL = (4 * G) as Ms2;
@@ -29,7 +21,8 @@ export const stopsRun = (car: HeatCar, spec: BrakeSpec, change: Partial<StopsPro
   return new HeatRun(car, spec, options, (run) => stops(run, protocol));
 };
 
-function* stops(run: HeatRun, { stops: count, from, decel, gear }: StopsProtocol): Generator<void, void> {
+/** The script itself, for a run that goes on after its last stop (hot-stop.ts). */
+export function* stops(run: HeatRun, { stops: count, from, decel, gear }: StopsProtocol): Generator<void, void> {
   const { massKg, roadLoad } = run.car.grip;
   const most = steadyLimits(run.car.grip).braking;
   const { ramp, brake } = run.steps;

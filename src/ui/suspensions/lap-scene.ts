@@ -26,7 +26,7 @@ import { Metres } from '../../shared/units.ts';
 import { newLapSample, sampleLap, timeAtDistance } from '../../vehicle/lap.ts';
 import { lapDistanceOf, lapDistanceParam } from '../../vehicle/lap-moment.ts';
 import { buildTrack, TEST_CIRCUIT, type Track } from '../../vehicle/track.ts';
-import { TYRE_IDS, TYRES, type TyreId } from '../../vehicle/vehicle.ts';
+import { TRACK_TYRE_IDS, TYRES, type TyreId } from '../../vehicle/vehicle.ts';
 import { LapGg, LapMap } from './lap-gauges.ts';
 import type { LapSceneData, SceneLap } from './lap-job.ts';
 import { LapRunner } from './lap-runner.ts';
@@ -79,7 +79,7 @@ export const lapPanelHtml = (): string => `<section class="susp-lap-controls sus
       <div class="susp-ctl">
         <span class="susp-ctl-head"><span>${t('Шини')}</span></span>
         <div class="segmented" role="group" aria-label="${t('Шини')}" id="susp-lap-tyre">
-          ${TYRE_IDS.map((id) => `<button type="button" data-v="${id}" aria-pressed="false">${TYRE_NAMES[id]}</button>`).join('')}
+          ${TRACK_TYRE_IDS.map((id) => `<button type="button" data-v="${id}" aria-pressed="false">${TYRE_NAMES[id]}</button>`).join('')}
         </div>
       </div>
       <button type="button" class="btn" id="susp-lap-point" aria-pressed="false">${t('Точкова модель')}</button>
@@ -171,7 +171,7 @@ export class LapScene {
    * its tyres (t=) and a distance from the start to land on (ls=).
    */
   open(pageCar: string | null, query: Record<string, string>): void {
-    const tyre = (TYRE_IDS as readonly string[]).includes(query.t ?? '') ? (query.t as TyreId) : undefined;
+    const tyre = (TRACK_TYRE_IDS as readonly string[]).includes(query.t ?? '') ? (query.t as TyreId) : undefined;
     const car = pageCar && isLapCar(pageCar) ? pageCar : undefined;
     const s = lapDistanceOf(query);
     if (s !== null) this.pendingS = s;
@@ -468,9 +468,5 @@ export class LapScene {
       const el = this.$(box);
       widget.resize(el.clientWidth, el.clientHeight);
     }
-  }
-
-  dispose(): void {
-    this.runner.dispose();
   }
 }

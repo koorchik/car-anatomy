@@ -22,6 +22,8 @@ export const UNIT_KG = {
   centreGears: 6,
   dog: 3,
   coupling: 8,
+  /** The dog in a halfshaft of a hung axle, with its case and what moves it. */
+  decoupler: 2,
   /** The second gear train of a transfer case, and a pair of hub reductions. */
   lowRange: 20,
   hubs: 14,
@@ -30,6 +32,9 @@ export const UNIT_KG = {
 } as const;
 
 const tubeKg = (outerMm: number, wallMm: number, lengthM: number): number => (Math.PI * (outerMm - wallMm) * wallMm * lengthM * STEEL) / 1e6;
+
+/** A propshaft with its joints. */
+export const shaftKg = (s: NonNullable<DrivenAxle['shaft']>): number => tubeKg(s.tubeOuterMm, s.tubeWallMm, s.lengthM) + s.ujoints * UNIT_KG.joint;
 
 function deviceKg({ device }: DrivenAxle): number {
   return UNIT_KG.device[device.kind === 'coupling' ? 'viscous' : device.kind === 'open' && device.lock ? 'dog' : device.kind];
@@ -54,11 +59,11 @@ export function drivelineMass(d: Driveline, boxAxle: AxleName | null): Driveline
   const { link } = d;
   const motors = 'motors' in d.power ? d.power.motors : null;
   let middle = 0;
-  for (const axle of [d.front, d.rear]) if (axle?.shaft) middle += tubeKg(axle.shaft.tubeOuterMm, axle.shaft.tubeWallMm, axle.shaft.lengthM) + axle.shaft.ujoints * UNIT_KG.joint;
+  for (const axle of [d.front, d.rear]) if (axle?.shaft) middle += shaftKg(axle.shaft);
   if (link && link.kind !== 'none') {
     middle += UNIT_KG.takeOff;
     if (link.kind === 'dog') middle += UNIT_KG.dog;
-    else if (link.kind === 'coupling') middle += UNIT_KG.coupling;
+    else if (link.kind === 'coupling') middle += UNIT_KG.coupling + (link.decoupler ? UNIT_KG.decoupler : 0);
     else {
       const { centre } = link;
       const gears = centre.frontShare > 0 && centre.frontShare < 1 && centre.device.kind !== 'locked';

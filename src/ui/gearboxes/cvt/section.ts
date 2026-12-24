@@ -28,6 +28,7 @@ import { CvtModel, type CvtFrame } from '../../../scene/gearbox/cvt-model.ts';
 import { registerParts } from '../../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../../shell/freeze.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../../shell/section.ts';
+import { dashHeight } from '../../widgets/dash-size.ts';
 import { Tacho } from '../../widgets/tacho.ts';
 import { EngineColumn } from '../engine-column.ts';
 import { OWN_KEY_CONTEXTS, playbackKeys } from '../keys.ts';
@@ -90,18 +91,18 @@ export class CvtSection implements Section {
   /** Time shown, s from the start (negative on the brake). */
   private at = -HOLD_S;
   private endWait = 0;
+  /** With reduced motion the run stands at its start until the visitor plays it. */
+  private waiting = false;
   private demo = false;
   private explode = 0;
   private glow = true;
-  private volume = 0.8;
-  private muted = false;
   private engineOn = false;
   private homedFor: FreezeOptions | null = null;
   private low = 0;
   private high = 0;
   private chartAt = Number.NaN;
   private chartCount = 0;
-  private readonly lent = new Map<HTMLElement, { text?: string; hidden?: boolean }>();
+  private readonly lent = new Map<HTMLElement, { hidden?: boolean }>();
   private fitScaleBefore = 0.68;
   private toolsHBefore = '';
   private readonly shown: Record<string, string> = {};
@@ -140,18 +141,8 @@ export class CvtSection implements Section {
     this.tacho = new Tacho();
     this.el('gbc-tacho').append(this.tacho.element);
     this.tacho.configure(this.engine.spec.redlineRpm);
-    this.ignition = new EngineColumn(this.el('gbc-action'), {
-      primary: () => void this.toggleIgnition(),
-      mute: (muted) => {
-        this.muted = muted;
-        this.syncSound();
-      },
-      volume: (value) => {
-        this.volume = value;
-        this.muted = value === 0;
-        this.syncSound();
-      },
-    });
+    this.ignition = new EngineColumn(this.el('gbc-action'), { primary: () => void this.toggleIgnition() }, 'sound');
+    this.ignition.follow(ctx.audio.level);
     // The gas asks for the standing start again, a silent engine starting first; S and M as on every page with sound.
     ctx.keys.bind(
       KEY_CONTEXT,
@@ -170,6 +161,7 @@ export class CvtSection implements Section {
     // and the scale bar stand above it through --tools-h, as on the other gearbox pages.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.measureTools()).observe(slots.tools.parent);
     this.startRun();
+    this.waiting = ctx.time.calm;
     this.showPage();
     this.present();
   }
@@ -226,7 +218,6 @@ export class CvtSection implements Section {
     this.ctx.stage.fitScale = this.fitScaleBefore;
     this.model = null;
     for (const [el, was] of this.lent) {
-      if (was.text !== undefined) el.textContent = was.text;
       if (was.hidden !== undefined) el.hidden = was.hidden;
     }
     this.lent.clear();
@@ -245,9 +236,9 @@ export class CvtSection implements Section {
     document.documentElement.style.setProperty('--tools-h', `${Math.round(row.offsetHeight + (Number.isFinite(above) ? above : 12))}px`);
   }
 
-  layout({ width }: Viewport): PanelSizes {
+  layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: this.ctx.slots.dash.parent.offsetHeight, rightLabel: t('Про коробку') };
+    return { right: narrow ? 340 : 380, left: narrow ? 330 : 370, dash: dashHeight(212, small), rightLabel: t('Про коробку') };
   }
 
   time(): TimeCapabilities {
@@ -286,7 +277,6 @@ export class CvtSection implements Section {
     const { view, panels, stage, time } = this.ctx;
     // The shared frame names the panels: 'About the transmission' on the right, 'Performance' on the left.
     panels.frame(ownPageFrame());
-    this.lend('#panel-toggle-closed', t('Про коробку'));
     this.lendHidden('#results-panel', false);
     this.lendHidden('#hint', true);
     document.title = t('{title}. Анатомія авто', { title: t('Варіатор') });
@@ -330,6 +320,7 @@ export class CvtSection implements Section {
     this.run = new CvtRun(this.cd, { mode: this.mode, ...(this.mode === 'eco' ? { pedal: ECO_PEDAL, cruiseKmh: ECO_CRUISE_KMH } : {}), seconds: RUN_S, holdS: HOLD_S, every: SAMPLE_S });
     this.at = -HOLD_S;
     this.endWait = 0;
+    this.waiting = false;
     this.chartAt = Number.NaN;
     this.chartCount = 0;
     this.schedule();
@@ -366,6 +357,7 @@ export class CvtSection implements Section {
   private again(): void {
     this.at = -HOLD_S;
     this.endWait = 0;
+    this.waiting = false;
     this.chartAt = Number.NaN;
   }
 
@@ -408,11 +400,6 @@ export class CvtSection implements Section {
     if (opened) this.ctx.time.set('slowdown', 0.25);
   }
 
-  private syncSound(): void {
-    this.drive.setVolume(this.volume, this.muted);
-    this.ignition.setMuted(this.muted);
-  }
-
   private async toggleIgnition(): Promise<void> {
     const drive = this.drive;
     if (this.engineOn) {
@@ -425,9 +412,7 @@ export class CvtSection implements Section {
     }
     this.engineOn = true;
     this.ignition.show(true);
-    await drive.ensureAudio();
-    if (!this.engineOn) return;
-    drive.start();
+    await drive.startWhenReady();
   }
 
   // ---- Frame ----
@@ -439,11 +424,11 @@ export class CvtSection implements Section {
     if (!run.done) this.compute();
     const samples = run.samples;
     if (!samples.length) return;
-    const play = frozen ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1);
+    const play = frozen || this.waiting ? 0 : dt * (time.mode === 'slowdown' ? time.factor : 1);
     const last = samples[samples.length - 1]!;
     if (run.done && this.at >= last.t) {
       this.endWait += dt;
-      if (this.endWait > END_PAUSE_S) this.again();
+      if (this.endWait > END_PAUSE_S && !time.calm) this.again();
     } else {
       this.at = Math.min(this.at + play, last.t);
     }
@@ -544,15 +529,6 @@ export class CvtSection implements Section {
 
   private el<T extends HTMLElement = HTMLElement>(id: string): T {
     return this.root.querySelector<T>(`#${id}`)!;
-  }
-
-  private lend(selector: string, text: string): void {
-    const el = this.ctx.slots.root.querySelector<HTMLElement>(selector);
-    if (!el) return;
-    const was = this.lent.get(el) ?? {};
-    if (was.text === undefined) was.text = el.textContent ?? '';
-    this.lent.set(el, was);
-    el.textContent = text;
   }
 
   private lendHidden(selector: string, hidden: boolean): void {

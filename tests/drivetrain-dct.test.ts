@@ -85,10 +85,21 @@ describe('12. the dual-clutch box (drivetrain-dynamics, in the shift-quality lab
     expect(fast.timeS).toBeLessThan(comfort.timeS);
   });
 
-  it('a comfortable shift jerks less than the ordinary one, for more heat', () => {
-    expect(lab.comfort.run.figures.jerk).toBeLessThan(0.95 * lab.normal.run.figures.jerk);
-    expect(lab.comfort.run.figures.dipNm).toBeLessThan(1.02 * lab.normal.run.figures.dipNm);
-    expect(lab.comfort.run.figures.heatKJ).toBeGreaterThan(lab.normal.run.figures.heatKJ);
+  it('a comfortable shift jerks less than the ordinary one on every box of the page, for more heat', () => {
+    for (const id of [DCT.base, ...DCT.variants].map((r) => r.id)) {
+      const [normal, comfort] = (['normal', 'comfort'] as const).map((c) => (id === 'dct' ? lab[c] : runDctLab(dctLabInput(id), caseOf(c))).run);
+      expect(comfort!.figures.jerk, id).toBeLessThan(0.9 * normal!.figures.jerk);
+      expect(comfort!.figures.heatKJ, id).toBeGreaterThan(normal!.figures.heatKJ);
+      // The output falls by no more than the ratios ask: a longer torque phase only lets it get there.
+      const before = comfort!.outputNm[frameAt(comfort!, comfort!.requestS) - 1]!;
+      expect(comfort!.figures.dipNm, id).toBeLessThan((1 - comfort!.ratioTo / comfort!.ratioFrom) * before);
+    }
+  });
+
+  it('the jerk of a shift does not hang on where in a frame the clutch locks', () => {
+    // The same shift from starts 0.1 % of the revs apart: the lock moves through the frame, the shift stays the same.
+    const jerks = [0, 1, 2, 3, 4].map((k) => runDctLab(input, { ...caseOf('comfort'), startShare: 0.6 + k * 6e-4 }).run.figures.jerk);
+    expect(Math.max(...jerks) / Math.min(...jerks)).toBeLessThan(1.05);
   });
 });
 
