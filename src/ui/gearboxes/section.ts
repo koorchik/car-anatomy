@@ -39,7 +39,7 @@ import { t } from '../../i18n/t.ts';
 import { GEARBOX_PARTS } from '../../scene/gearbox/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
-import { phoneLayout } from '../../shell/phone.ts';
+import { narrowStage, phoneLayout } from '../../shell/phone.ts';
 import type { DemoEntry, PanelFrameSpec, PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { beforeStartWords } from '../../shell/time.ts';
 import { shoeOf, type Shoe } from '../../tyres/shoes.ts';
@@ -410,9 +410,9 @@ export class GearboxSection implements Section {
 
   layout({ width, small }: Viewport): PanelSizes {
     const narrow = width < 1500;
-    // The lab's card stands over the stage at its left on a desktop: the close-up is framed beside it. On a phone the
-    // card is a sheet over the dash.
-    const card = this.lab && !small ? demoCardRect() : null;
+    // The lab's card stands over the stage at its left on a desktop and on a phone held sideways: the close-up is
+    // framed beside it. On an upright phone the card is a sheet over the dash.
+    const card = this.lab && !narrowStage() ? demoCardRect() : null;
     return {
       right: narrow ? 360 : 400,
       // In the car the left panel holds the drive panel instead of the settings.

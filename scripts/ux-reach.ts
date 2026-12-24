@@ -56,8 +56,9 @@ export const REACH_PROBE = `(() => {
     }
     const hit = document.elementFromPoint(x, y);
     if (!hit || !(el.contains(hit) || (label && label.contains(hit)))) {
-      // Inside a scroller of its own another of its elements (a foot that sticks) gives way to a scroll.
-      if (!(hit && s.some((p) => p !== hit && p.contains(hit)))) covered.push({ name: name(el), box: box(b), under: hit ? what(hit) : 'nothing' });
+      // Inside a scroller of its own another of its elements (a foot that sticks) gives way to a scroll, and so does what
+      // lies under the button at the dash's edge that scrolls it (dash-edges.ts).
+      if (!(hit && s.length && hit.closest('.dash-edge')) && !(hit && s.some((p) => p !== hit && p.contains(hit)))) covered.push({ name: name(el), box: box(b), under: hit ? what(hit) : 'nothing' });
       continue;
     }
     // A link in the middle of a sentence is a word of it.

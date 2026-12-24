@@ -530,6 +530,9 @@ body.section-how .engine-name::after {
 
   .how-control input[type='range'] {
     height: 26px;
+  }
+}
+
 /* A phone held sideways: the card stands beside the car for the height under the page's row, and scrolls. */
 @media (max-height: 500px) and (min-width: 560px) {
   #app .how-card {
