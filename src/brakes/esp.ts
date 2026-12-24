@@ -32,8 +32,6 @@ import { PA_PER_BAR, type Ms, type Ms2, type Nm, type Pa, type RadS, type S } fr
 export const OVERSTEER_BAND = 0.05 as RadS;
 /** @source brakes/esp-gains */
 export const UNDERSTEER_BAND = 0.1 as RadS;
-/** The band widens with the turn asked for, by this share of it: in a tight bend a car turns by up to a tenth more than its characteristic speed says. @source brakes/esp-gains */
-const BAND_PER_TURN = 0.07;
 /** @source brakes/esp-gains */
 export const LET_GO_BAND = 0.02 as RadS;
 /** Pressure for each rad/s past LET_GO_BAND, Pa, and the most. @source brakes/esp-gains */
@@ -47,7 +45,7 @@ export const LEARNS_S = 0.1 as S;
 /** @source brakes/esp-gains */
 export const FORGETS_S = 1.5 as S;
 /** The turn may be this much sharper than what the car shows holds, and the car shows less than asked past this share and this much more, m/s². @source brakes/esp-gains */
-export const TURN_MARGIN = 1.15;
+export const TURN_MARGIN = 1.2;
 /** @source brakes/esp-gains */
 const SHORT_BY = 0.5 as Ms2;
 /** It takes no road to hold less than this, m/s²: ice. @source brakes/esp-gains */
@@ -106,7 +104,7 @@ export class StabilityControl implements BrakeController {
     // car itself turns left, and the rear one while it turns right and not enough.
     const oversteer = over * yawRate > 0;
     const wheel = over > 0 ? (oversteer ? FR : RR) : oversteer ? FL : RL;
-    if (wheel !== this.wheel) this.wheel = off > (oversteer ? OVERSTEER_BAND : UNDERSTEER_BAND) + BAND_PER_TURN * Math.abs(this.wanted) ? wheel : NO_WHEEL;
+    if (wheel !== this.wheel) this.wheel = off > (oversteer ? OVERSTEER_BAND : UNDERSTEER_BAND) ? wheel : NO_WHEEL;
     else if (off < LET_GO_BAND) this.wheel = NO_WHEEL;
     if (this.wheel === NO_WHEEL) return;
     const more = Math.min(MOST_PRESSURE, PRESSURE_PER_RAD_S * (off - LET_GO_BAND));

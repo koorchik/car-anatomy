@@ -18,7 +18,7 @@ import { espFit, espMooseOf, sineDwellOf, sineDwellSeriesOf, steadyCornering, st
 import { brakeChassis } from '../src/data/brake-stops.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
 import { MooseSearch } from '../src/suspension/moose.ts';
-import { newSkidpadTrace, SkidpadRun } from '../src/suspension/skidpad.ts';
+import { newSkidpadTrace, SKIDPAD_RADIUS_M, SkidpadRun } from '../src/suspension/skidpad.ts';
 import { G } from '../src/vehicle/constants.ts';
 import { FL, FR, RL, RR, WHEELS } from '../src/vehicle/wheel-bus.ts';
 
@@ -77,8 +77,9 @@ describe('the test of FMVSS 126', () => {
 // The runs are many seconds of a car's time, and the machine is shared.
 describe('stability control on a dry road', { timeout: 60_000 }, () => {
   const lost: number[] = [];
-  for (const { car, tyre } of CARS)
-    it(`${car}: every amplitude of the rule stays within 35 and 20 %, and goes 1.83 m aside where it is asked to`, () => {
+  // The GT4 on road tyres too: its own semi-slicks forgive it the most.
+  for (const { car, tyre } of [...CARS, { car: GT4, tyre: 'street' } as const])
+    it(`${car}, ${tyre}: every amplitude of the rule stays within 35 and 20 %, and goes 1.83 m aside where it is asked to`, () => {
       const on = sineDwellSeriesOf({ car, tyre, esp: true });
       const off = sineDwellSeriesOf({ car, tyre, esp: false });
       const without = off.finish();
@@ -95,7 +96,7 @@ describe('stability control on a dry road', { timeout: 60_000 }, () => {
     });
 
   it('takes no more than 0.3 m of the way aside', () => {
-    expect(lost.length).toBeGreaterThan(24);
+    expect(lost.length).toBeGreaterThan(36);
     expect(Math.max(...lost)).toBeLessThan(0.3);
   });
 });
@@ -111,8 +112,8 @@ describe('stability control on wet and snow', { timeout: 60_000 }, () => {
         expect(on.slip).toBeLessThan(dwell({ car, tyre, surface, esp: false }).slip);
       });
 
-  // The prototype of the research had the GT4 at 97 % on wet at 8° too. On the tyres the site has now it holds that, at
-  // 5 %, and loses the road from 10° on.
+  // The prototype of the research had the GT4 at 97 % on wet at 8° too, with the front tyre on both axles. On its own
+  // wider rear tyres it holds that, at 4 %, and loses the road from 9° on.
   it('without it the same steering spins the car: the GT4 on snow at 8°, on wet at 14°, the Tesla on both at 8°', () => {
     const off = (car: string, tyre: 'semi' | 'street', surface: 'wet' | 'snow', deg = 8): number => Math.abs(dwell({ car, tyre, surface, esp: false }, (deg * DEG) as Rad).first);
     expect(off(GT4, 'semi', 'snow')).toBeGreaterThan(0.8);
@@ -180,6 +181,26 @@ describe('the wheel it brakes', () => {
       expect(new Set(log.wheel).has(FL)).toBe(true);
     });
 
+  it('is the other one of the axle for the same bend the other way', () => {
+    const chassis = brakeChassis(E30, 'street');
+    const { characteristicMs } = steadyCornering(chassis);
+    const [left, right] = [1, -1].map((side) => {
+      const esp = new StabilityControl(unitCarOf(new FreeCar(chassis)), characteristicMs);
+      const seen: number[][] = [];
+      for (let k = 0; k < 6000; k++) {
+        const t = k / 3000;
+        const demand = newBrakeDemand();
+        const sense = { ...newSensorReadings(), driver: new Float64Array(4), speed: Ms(20), steer: (side * 0.1 * Math.sin(3 * t)) as Rad, yawRate: RadS(side * 0.7 * Math.sin(3 * t - 0.6)), ay: side * 6 * Math.sin(3 * t - 0.4) };
+        esp.step(sense as never, demand, S(1 / 3000));
+        const [fl, fr, rl, rr] = demand.raise as unknown as [number, number, number, number];
+        seen.push(side > 0 ? [fl, fr, rl, rr] : [fr, fl, rr, rl]);
+      }
+      return seen;
+    });
+    expect(right).toEqual(left);
+    expect([0, 1, 2, 3].filter((w) => left!.some((raise) => raise[w]! > 0)).length).toBeGreaterThan(2);
+  });
+
   it('is braked on top of the foot, and the anti-lock still has the last word', () => {
     const chassis = brakeChassis(GT4, 'semi');
     const unitCar = unitCarOf(new FreeCar(chassis));
@@ -246,11 +267,11 @@ describe('where there is nothing to correct', { timeout: 60_000 }, () => {
   /** Every sample a run recorded, in one array. */
   const bytes = (trace: ReturnType<typeof newSkidpadTrace>): number[] => Object.values(trace).flatMap((x) => (typeof x === 'number' ? [x] : [...(x as Float32Array)]));
 
-  it('a steady circle at 0.5 g is the one without a unit, bit for bit', () => {
+  it.each([12, 20, SKIDPAD_RADIUS_M, 80])('a steady circle at 0.5 g is the one without a unit, bit for bit: %d m of radius', (radiusM) => {
     for (const { car, tyre } of CARS) {
       const chassis = brakeChassis(car, tyre);
-      const plain = new SkidpadRun(chassis, { untilG: 0.5 });
-      const fitted = new SkidpadRun(chassis, { untilG: 0.5 });
+      const plain = new SkidpadRun(chassis, { untilG: 0.5, radiusM });
+      const fitted = new SkidpadRun(chassis, { untilG: 0.5, radiusM });
       const { log } = fitUnit(fitted.car, espFit(car, chassis), fitted.trace);
       plain.finish();
       fitted.finish();
@@ -258,6 +279,23 @@ describe('where there is nothing to correct', { timeout: 60_000 }, () => {
       expect(bytes(fitted.trace), car).toEqual(bytes(plain.trace));
       expect([fitted.car.x, fitted.car.r, ...fitted.car.bus.omega]).toEqual([plain.car.x, plain.car.r, ...plain.car.bus.omega]);
     }
+  });
+
+  // A driven wheel does not bound the speed from below, and the Tesla has no other. Its accelerometer reads a part of
+  // what holds it in the bend as slowing down, and a unit that believed that would brake it for a spin it is not in.
+  it('knows how fast the Tesla goes round a tight bend with every wheel driven', () => {
+    const chassis = brakeChassis(TESLA, 'street');
+    const run = new SkidpadRun(chassis, { untilG: 0.8, radiusM: 15 });
+    const { unit } = fitUnit(run.car, espFit(TESLA, chassis), run.trace);
+    const step = run.car.step.bind(run.car);
+    let off = 0;
+    run.car.step = (dt) => {
+      step(dt);
+      off = Math.max(off, Math.abs(unit.estimator.speed - run.car.u));
+    };
+    run.finish();
+    expect(run.car.u).toBeGreaterThan(10);
+    expect(off).toBeLessThan(0.3);
   });
 
   it('so are a straight and the slow steer of the rule up to 0.5 g', () => {
