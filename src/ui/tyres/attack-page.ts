@@ -35,6 +35,7 @@ import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { articleHtml } from './attack-article.ts';
 import { attackChain, type SetRun } from './attack-chain.ts';
+import { attackHeading } from './attack-first-text.ts';
 import { compareRuns } from './attack-compare.ts';
 import { WheelGauges } from './attack-gauges.ts';
 import { firstLaps, gapAt, ghostAhead } from './attack-ghosts.ts';
@@ -814,13 +815,14 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'>, DemoStage
   private showTitle(): void {
     const { state } = this;
     this.figuresShown = this.wantsFigures();
+    const heading = attackHeading(state);
     this.ctx.title.set({
       title: t('На час'),
       sub: [esc(carOf(state).name), esc(inSentence(state.tyre)), t('дорога {at}', { at: degrees(state.road) })].join(' · '),
       walk: { prev: this.neighbour(-1), next: this.neighbour(1) },
       actions: this.figuresShown ? [{ key: 'tya-figures', label: leftLabel(), run: () => this.toggleFigures() }] : [],
     });
-    document.title = t('{title}. Анатомія авто', { title: t('На час') });
+    document.title = t('{title}. Анатомія авто', { title: heading.title });
   }
 
   /** A narrow desktop has room for one side panel: the left one waits behind a button of the title. A phone has it in the top bar. */

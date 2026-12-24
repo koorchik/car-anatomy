@@ -33,7 +33,7 @@ const HEAT: SceneFacts = {
   spaceLabel: () => t('Пустити заїзд або зупинити'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
-const loadHeat = () => withDictionaries(['brakes-heat', 'brakes-corner', 'brake-drum', 'driving'], () => import('./heat-scene.ts')).then((m) => new m.HeatScene());
+const loadHeat = () => withDictionaries(['brakes-heat', 'brakes-corner', 'brake-drum', 'driving', 'lubrication-common'], () => import('./heat-scene.ts')).then((m) => new m.HeatScene());
 
 const SERVO: SceneFacts = {
   id: 'servo',
@@ -80,7 +80,7 @@ const ESP: SceneFacts = {
   spaceLabel: () => t('Пустити заїзд або зупинити'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
-const loadEsp = () => withDictionaries(['brakes-esp', 'driving', 'car-common'], () => import('./esp-scene.ts')).then((m) => new m.EspScene());
+const loadEsp = () => withDictionaries(['lubrication-common', 'brakes-esp', 'driving', 'car-common'], () => import('./esp-scene.ts')).then((m) => new m.EspScene());
 
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },

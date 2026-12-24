@@ -387,4 +387,6 @@ export const CYLINDER_EN: Dictionary = {
   'наскільки паливо, упорснуте в циліндр, холодить заряд за λ = 1: бензин на 14 °C, а спирти на 49. Стільки виміряли для бензину й E85 на двигуні, що мав обидва види впорскування; у конструкторі ті самі цифри;': 'how much fuel injected into the cylinder cools the charge at λ = 1: gasoline by 14 °C, alcohols by 49. That was measured with gasoline and E85 on an engine that had both kinds of injection; the designer uses the same figures;',
   'туман і струмінь бензину, форсунки й мить, коли вони бризкають;': 'the mist and the spray of gasoline, the injectors and the moment they spray;',
   'струмені з передкамери. Наскільки з ними коротше горить, узято з одного виміряного двигуна (патент MAHLE): там порівняли свічку й передкамеру за тих самих обертів і тяги;': 'the jets from the prechamber. How much shorter the burn is with them is taken from one measured engine (a MAHLE patent) that compared a plug and a prechamber at the same rpm and load;',
+  // As the card about the models calls it (article.ts)
+  'Що рахується': 'What is computed',
 };

@@ -28,7 +28,7 @@ export interface Rubber extends Pick<TyreType, 'dry' | 'wet' | 'snow' | 'ice' | 
  * All estimates. 3·10⁻⁸ takes the 718 Cayman GT4's semi-slick down by some 0.05 mm on a canonical lap, so a set lasts a
  * few hundred kilometres of circuit; and a road tyre at the 2 J a metre that everyday driving slides away by it some
  * 45 000 km, which is what tests of life find. Real rubber goes faster than its work when it slides hard, and a power of
- * it is left out here.
+ * it is left out here. @source tyres/wear-rate
  */
 const WEAR_RATE: Readonly<Record<TyreId, number>> = {
   touring: 2.5e-8, street: 3e-8, track200: 3e-8, semi: 3e-8, slick: 5e-8, rain: 8e-8,

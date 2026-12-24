@@ -131,8 +131,8 @@ export const LATE_HANDS: Readonly<Partial<Record<BrakePageId, Pick<SplitSetup, '
  * slider: with the pressure at once and by degrees (tests/brakes-split-scene.test.ts looks for them).
  */
 export const LAST_HANDS: Readonly<Partial<Record<BrakePageId, { atOnce: number; byDegrees: number }>>> = {
-  fixed: { atOnce: 0.3, byDegrees: 0.5 },
-  floating: { atOnce: 0.2, byDegrees: 0.3 },
+  fixed: { atOnce: 0.4, byDegrees: 0.6 },
+  floating: { atOnce: 0.2, byDegrees: 0.4 },
 };
 
 /** The car of A, its driver's hands with it, on the road of the page. */

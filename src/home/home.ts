@@ -7,7 +7,7 @@
 import './home.css';
 import { locale } from '../i18n/locale.ts';
 import { plural, t } from '../i18n/t.ts';
-import { modelsAbout } from '../shell/model-note.ts';
+import { modelsAbout } from '../shell/models-about.ts';
 import { SECTIONS } from '../shell/registry.ts';
 import type { SectionId } from '../shell/routes.ts';
 import { carArt } from '../ui/car/car-art.ts';

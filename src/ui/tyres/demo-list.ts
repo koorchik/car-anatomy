@@ -27,7 +27,7 @@ export const TYRE_DEMOS: readonly TyreDemo[] = [
   { id: 'summer-on-snow', page: 'compare', title: () => t('Літня на снігу') },
   { id: 'wider-not-bigger', page: 'catalogue', scene: 'patch', title: () => t('Ширше — не більше') },
   // Only tyres that are still on the road at the demonstration's speed with a new tread: the others have nothing to lose with it.
-  { id: 'aquaplaning', page: 'catalogue', scene: 'water', types: ['touring', 'street', 'allseason', 'winter', 'nordic', 'studded', 'offroad'], title: () => t('Спливання') },
+  { id: 'aquaplaning', page: 'catalogue', scene: 'water', types: ['touring', 'street', 'track200', 'allseason', 'winter', 'nordic', 'studded', 'offroad', 'classic'], title: () => t('Спливання') },
   { id: 'cold-slick', page: 'attack', title: () => t('Холодний слік') },
   { id: 'overheat', page: 'attack', title: () => t('Перегрів') },
 ];

@@ -13,9 +13,10 @@ import { backLabel, backToCar, crumbTabs, menuItems, onCar, sectionLabel, tabLab
 import type { SectionEntry } from './registry.ts';
 import type { Route } from './routes.ts';
 
-/** What a section tells of a route without its 3D: a chunk of its own with no styles (SectionEntry.text). Plain text but `html`. */
+/** What a section tells of a route without its 3D: a chunk of its own with no styles (SectionEntry.text). Plain text but `sub` and `html`. */
 export interface FirstText {
   title: string;
+  /** Markup allowed, as in the shell's own title block (TitleState.sub): the engine's link under a gearbox's name. */
   sub?: string;
   /** The right panel: its heading, whether its tabs stand under it, the note about the models and the page's own article. */
   panel?: { heading: string; tabs: boolean; note: string; html: string };
@@ -117,7 +118,7 @@ export function bootFrameHtml(route: Route, sections: readonly SectionEntry[], l
   const name = text?.title ?? frameName(route, sections);
   return [
     bar,
-    `<main><div class="engine-name">${crumbsHtml(route, sections, link)}<h1>${esc(name)}</h1>${text?.sub ? `<p class="boot-sub">${esc(text.sub)}</p>` : ''}</div>`,
+    `<main><div class="engine-name">${crumbsHtml(route, sections, link)}<h1>${esc(name)}</h1>${text?.sub ? `<p class="boot-sub">${text.sub}</p>` : ''}</div>`,
     text?.card ? cardHtml(text.card) : small && text?.panel ? `<section class="boot-card boot-article" tabindex="0">${text.panel.html}</section>` : '',
     `${progressHtml()}</main>`,
     place.left ? '<div class="boot-left"></div>' : '',
@@ -125,6 +126,9 @@ export function bootFrameHtml(route: Route, sections: readonly SectionEntry[], l
     place.dash ? '<div class="boot-dash"></div>' : '',
   ].join('');
 }
+
+/** An article on the screen this long is being read. */
+const READING_MS = 2000;
 
 /** The frame in the document. */
 export class BootFrame {
@@ -136,6 +140,8 @@ export class BootFrame {
   private words: FirstText | null = null;
   private small = false;
   private share: number | null = null;
+  /** When the article came to stand before the visitor, ms of performance.now(). */
+  private articleAt: number | null = null;
 
   constructor(doc: Document, sections: readonly SectionEntry[], link: Link, isSmall: () => boolean) {
     this.el = doc.createElement('div');
@@ -153,6 +159,7 @@ export class BootFrame {
   draw(route: Route, text: FirstText | null = null): void {
     this.route = route;
     this.words = text;
+    this.articleAt = null;
     const small = (this.small = this.isSmall());
     const place = framePlace(route, small);
     const el = this.el;
@@ -172,6 +179,7 @@ export class BootFrame {
   text(route: Route, text: FirstText | null): void {
     if (!text || !this.shown || this.route !== route) return;
     this.words = text;
+    if (text.panel && !this.small) this.articleAt ??= performance.now();
     const next = this.el.ownerDocument.createElement('div');
     next.innerHTML = bootFrameHtml(route, this.sections, this.link, this.small, text);
     const progress = this.el.querySelector('.boot-progress');
@@ -186,6 +194,11 @@ export class BootFrame {
   /** The window turned into a phone's or out of it: the frame takes the other layout, as the page will. */
   resized(): void {
     if (this.shown && this.route && this.isSmall() !== this.small) this.draw(this.route, this.words);
+  }
+
+  /** The visitor has the article before them long enough to be reading it: the page keeps it open (Shell.start). */
+  get reading(): boolean {
+    return this.shown && this.articleAt !== null && performance.now() - this.articleAt >= READING_MS;
   }
 
   /** How much of the page's code has come, 0 to 1; null while nobody can tell. */
@@ -212,7 +225,12 @@ export class BootFrame {
     const doc = this.el.ownerDocument;
     this.el.remove();
     if (!read) return;
-    const article = [...doc.querySelectorAll<HTMLElement>('#panel .panel-scroll')].find((el) => el.offsetParent !== null);
-    if (article) article.scrollTop = read;
+    // An article that is a chunk of its own is written a moment after the page stands.
+    const goOn = (frames: number): void => {
+      const article = [...doc.querySelectorAll<HTMLElement>('#panel .panel-scroll')].find((el) => el.offsetParent !== null);
+      if (article) article.scrollTop = read;
+      if (frames && !article?.scrollTop) requestAnimationFrame(() => goOn(frames - 1));
+    };
+    goOn(10);
   }
 }

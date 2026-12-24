@@ -26,6 +26,7 @@ import { SUMP_CARS } from '../../src/data/sump-cars.ts';
 import { SUSPENSION_PAGES } from '../../src/data/suspensions.ts';
 import { catalogueDesign } from '../../src/designer/catalogue.ts';
 import { DRIVER_KG } from '../../src/vehicle/mass.ts';
+import { GRAVEL, REFERENCE, ROLLING_RESISTANCE, TYRE_TYPES } from '../../src/tyres/types.ts';
 import { SURFACE_MU } from '../../src/vehicle/surface.ts';
 import * as TYRE_DATA from '../../src/vehicle/tyre-data.ts';
 
@@ -37,6 +38,12 @@ interface Known {
   /** What the record itself states, where the whole also has what a model or a page gives it. */
   written: () => unknown;
 }
+/** A record of figures that each carry their status, as the figures alone: the status is what the register works out. */
+const valuesOf = (at: unknown): unknown => {
+  if (typeof at !== 'object' || at === null) return at;
+  if ('value' in at && 'status' in at) return valuesOf(at.value);
+  return Object.fromEntries(Object.entries(at).map(([key, v]) => [key, valuesOf(v)]));
+};
 const build = (): Map<string, Known> => {
   const all = new Map<string, Known>();
   const put = (name: string, whole: () => unknown, written = whole): void => {
@@ -77,6 +84,9 @@ const build = (): Map<string, Known> => {
     }
   }
   put('tyres', () => TYRE_DATA);
+  // What the types have in common stands once, and not in each of them.
+  put('tyre-types/any', () => ({ gravel: valuesOf(GRAVEL), REFERENCE, ROLLING_RESISTANCE }));
+  add('tyre-types', Object.values(TYRE_TYPES).map(({ id, dryShare: _share, gravel: _gravel, ...own }) => [id, valuesOf(own)]));
   put('surfaces', () => ({ SURFACE_MU }));
   return all;
 };
@@ -136,4 +146,4 @@ export function placeOf(record: string, field: string): Place {
 }
 
 /** A path is made of names and numbers, not of words about them. */
-const FIELD = /^(?:[A-Za-z][A-Za-z0-9_]*|\d+)$/;
+const FIELD = /^(?:[A-Za-z][A-Za-z0-9_-]*|\d+)$/;

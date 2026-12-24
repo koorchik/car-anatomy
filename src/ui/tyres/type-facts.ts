@@ -40,7 +40,9 @@ const changed = (id: string): string => {
   const [a, b] = figure(id, 'change').percent.map(Math.abs) as [number, number];
   return range([Math.min(a, b), Math.max(a, b)]);
 };
-const kilometres = (id: string): string => range(figure(id, 'life').km);
+/** A stop beside another type's in the same test, and that other stop. */
+const besideOwn = (id: string): string => range(figure(id, 'stopBeside').metres);
+const besideOther = (id: string): string => plain(figure(id, 'stopBeside').otherMetres);
 const road = (id: string): string => {
   const [cold, hot] = testOf(id).road!;
   return cold === hot ? t('{n} °C', { n: num(cold) }) : t('{from}…{to} °C', { from: num(cold), to: num(hot) });
@@ -70,7 +72,7 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
       text: () => t('На мокрому з {v} км/год найкраща дорожня зупинилась за {own} м, напівсліки за {other} м.', { v: from('ams-wet-street'), own: metres('ams-wet-street'), other: metres('ams-wet-semi') }),
     },
     { tests: ['flat-trac-hot-peak'], text: () => t('На стенді перегріта шина тримала на {n} % менше, ніж холодна.', { n: changed('flat-trac-hot-peak') }) },
-    { tests: ['tcs26-life-summer'], text: () => t('Різні марки проїжджають від нової до стертої {n} км.', { n: kilometres('tcs26-life-summer') }) },
+    { tests: ['adac25-wet-street'], text: () => t('На мокрому з {v} км/год різні марки одного розміру зупинилися за {n} м.', { v: from('adac25-wet-street'), n: metres('adac25-wet-street') }) },
   ],
   track200: [
     { tests: ['m240i-street-track200'], text: () => t('Те саме авто проходить коло на {n} % швидше, ніж на дорожніх.', { n: gain('m240i-street-track200') }) },
@@ -139,10 +141,15 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
   nordic: [
     { tests: ['vti-ice0-nordic'], text: () => t('На льоду при {road} зимова шина, зроблена під шипи, але без них, мала тертя {mu}.', { road: road('vti-ice0-nordic'), mu: friction('vti-ice0-nordic') }) },
     { tests: ['vti-cold-nordic'], text: () => t('Та сама шина на холоднішому льоду, {road}: {mu}.', { road: road('vti-cold-nordic'), mu: friction('vti-cold-nordic') }) },
+    {
+      tests: ['brand-dry-nordic', 'brand-dry-winter'],
+      text: () => t('На сухому асфальті зупинилася за {own} м, звичайна зимова тієї самої марки за {winter} м, а літня за {summer} м.', { own: besideOwn('brand-dry-nordic'), winter: besideOwn('brand-dry-winter'), summer: besideOther('brand-dry-nordic') }),
+    },
   ],
   studded: [
     { tests: ['vti-ice0-studded', 'vti-ice0-nordic'], text: () => t('На льоду при {road} тертя {mu}, а в шини без шипів {other}.', { road: road('vti-ice0-studded'), mu: friction('vti-ice0-studded'), other: friction('vti-ice0-nordic') }) },
     { tests: ['vti-cold-studded', 'vti-cold-nordic'], text: () => t('На холоднішому льоду, {road}, різниця менша: {mu} проти {other}.', { road: road('vti-cold-studded'), mu: friction('vti-cold-studded'), other: friction('vti-cold-nordic') }) },
+    { tests: ['brand-dry-studded', 'brand-dry-nordic'], text: () => t('На сухому асфальті зупинилася за {own} м, а шина без шипів тієї самої марки за {other} м.', { own: besideOwn('brand-dry-studded'), other: besideOwn('brand-dry-nordic') }) },
   ],
   offroad: [
     {
@@ -153,6 +160,7 @@ export const TYPE_FACTS: Readonly<Record<TyreId, readonly TypeFact[]>> = {
       },
     },
     { tests: ['adac-wet-offroad-worst'], text: () => t('Найгірша з них із {v} км/год зупинилась аж за {n} м.', { v: from('adac-wet-offroad-worst'), n: metres('adac-wet-offroad-worst') }) },
+    { tests: ['adac-dry-offroad'], text: () => t('На сухому вісім позашляхових зупинилися за {own} м, а легкова всесезонна за {other} м.', { own: besideOwn('adac-dry-offroad'), other: besideOther('adac-dry-offroad') }) },
   ],
   classic: [],
   rain: [],

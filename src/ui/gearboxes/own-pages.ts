@@ -6,6 +6,8 @@
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 import { t } from '../../i18n/t.ts';
+import type { FirstText } from '../../shell/boot-frame.ts';
+import type { Route } from '../../shell/routes.ts';
 import type { Section, SectionId } from '../../shell/section.ts';
 
 /** A page's own Section, as the gearbox section's host mounts it; `drive` is what window.__engine reaches. */
@@ -18,6 +20,8 @@ export interface OwnPage {
   readonly section: SectionId;
   /** The page's name: its h1, its item in the catalogue, its card in the table. */
   title(): string;
+  /** What the page says before its 3D is here (SectionEntry.text), a chunk of its own. */
+  text(route: Route): Promise<FirstText>;
   /** The page's chunk with its dictionaries, fetched the first time its address is opened. */
   load(): Promise<OwnPageSection>;
 }
@@ -28,6 +32,7 @@ export const OWN_PAGES: readonly OwnPage[] = [
     id: 'automatic',
     section: 'gearboxes',
     title: () => t('Гідромеханічний автомат'),
+    text: (route) => withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-automatic', 'gearbox-shift-lab', 'engine-records', 'gearbox-records', 'driving'], () => import('./automatic/first-text.ts')).then((m) => m.firstText(route)),
     load: async () => {
       const { AutomaticSection } = await withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-automatic', 'gearbox-shift-lab', 'engine-records', 'gearbox-records', 'driving'], () => import('./automatic/section.ts'));
       return new AutomaticSection();
@@ -37,6 +42,7 @@ export const OWN_PAGES: readonly OwnPage[] = [
     id: 'cvt',
     section: 'gearboxes',
     title: () => t('Варіатор'),
+    text: (route) => withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-cvt', 'engine-records', 'gearbox-records', 'driving'], () => import('./cvt/first-text.ts')).then((m) => m.firstText(route)),
     load: async () => {
       const { CvtSection } = await withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-cvt', 'engine-records', 'gearbox-records', 'driving'], () => import('./cvt/section.ts'));
       return new CvtSection();
@@ -46,6 +52,7 @@ export const OWN_PAGES: readonly OwnPage[] = [
     id: 'dct',
     section: 'gearboxes',
     title: () => t('Коробка з двома зчепленнями'),
+    text: (route) => withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-dct', 'gearbox-shift-lab', 'engine-records', 'gearbox-records', 'driving'], () => import('./dct/first-text.ts')).then((m) => m.firstText(route)),
     load: async () => {
       const { DctSection } = await withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-dct', 'gearbox-shift-lab', 'engine-records', 'gearbox-records', 'driving'], () => import('./dct/section.ts'));
       return new DctSection();
@@ -55,6 +62,7 @@ export const OWN_PAGES: readonly OwnPage[] = [
     id: 'power-split',
     section: 'gearboxes',
     title: () => t('Гібрид із розподілом потужності'),
+    text: (route) => withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-power-split', 'engine-records', 'gearbox-records', 'driving'], () => import('./power-split/first-text.ts')).then((m) => m.firstText(route)),
     load: async () => {
       const { PowerSplitSection } = await withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-power-split', 'engine-records', 'gearbox-records', 'driving'], () => import('./power-split/section.ts'));
       return new PowerSplitSection();
@@ -64,6 +72,7 @@ export const OWN_PAGES: readonly OwnPage[] = [
     id: 'sequential',
     section: 'gearboxes',
     title: () => t('Кулачкова коробка'),
+    text: (route) => withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-sequential', 'engine-records', 'gearbox-records', 'driving'], () => import('./sequential/first-text.ts')).then((m) => m.firstText(route)),
     load: async () => {
       const { SequentialSection } = await withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-sequential', 'engine-records', 'gearbox-records', 'driving'], () => import('./sequential/section.ts'));
       return new SequentialSection();
@@ -73,6 +82,7 @@ export const OWN_PAGES: readonly OwnPage[] = [
     id: 'differential',
     section: 'gearboxes',
     title: () => t('Диференціал і кардан'),
+    text: (route) => withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-differential', 'engine-records', 'gearbox-records'], () => import('./differential/first-text.ts')).then((m) => m.firstText(route)),
     load: async () => {
       const { DifferentialSection } = await withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-differential', 'engine-records', 'gearbox-records'], () => import('./differential/section.ts'));
       return new DifferentialSection();

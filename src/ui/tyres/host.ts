@@ -9,18 +9,22 @@ import { t } from '../../i18n/t.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import { PAGE_AWAY as SHELL_PAGE_AWAY } from '../../shell/section-dom.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { PagePlaces } from '../widgets/page-places.ts';
 import './host.css';
 
-type Page = Pick<Section, 'mount' | 'enter' | 'leave' | 'frame' | 'layout' | 'laidOut' | 'time'>;
+type Page = Pick<Section, 'mount' | 'enter' | 'leave' | 'frame' | 'layout' | 'laidOut' | 'time'> & {
+  /** Fetches what the address asks of the page beyond its own code, before the page is first shown. */
+  prepare?(route: Route): Promise<void>;
+};
 
 /** The attribute that hides a page's elements while another page is shown (host.css). */
 export const PAGE_AWAY = SHELL_PAGE_AWAY.tyres;
 
 /** The section's pages by their name in the address table (src/shell/routes.ts). */
 const PAGES: Readonly<Record<string, () => Promise<Page>>> = {
-  compare: () => withDictionaries(['tyres', 'driving'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
-  catalogue: () => withDictionaries(['tyres', 'tyres-patch', 'tyres-rubber', 'tyres-water', 'driving'], () => import('./type-page.ts')).then((m) => new m.TypePage()),
-  attack: () => withDictionaries(['tyres', 'tyres-attack', 'driving', 'car-common'], () => import('./attack-page.ts')).then((m) => new m.AttackPage()),
+  compare: () => withDictionaries(['tyres', 'tyre-names'], () => import('./section.ts')).then((m) => new m.CompareTyres()),
+  catalogue: () => withDictionaries(['tyres', 'tyres-patch', 'tyre-names'], () => import('./type-page.ts')).then((m) => new m.TypePage()),
+  attack: () => withDictionaries(['tyres', 'tyres-attack', 'tyre-names', 'car-body'], () => import('./attack-page.ts')).then((m) => new m.AttackPage()),
 };
 const FIRST = 'compare';
 const pageId = (route: Route): string => (route.page in PAGES ? route.page : FIRST);
@@ -39,14 +43,14 @@ export class TyresHost implements Section {
   /** The page the last route asked for, so a chunk that comes late does not open over a later address. */
   private wanted = FIRST;
   private readonly mounted = new Set<string>();
-  private readonly owned = new Map<Element, string>();
+  private readonly owned = new PagePlaces<string>(() => this.places(), PAGE_AWAY);
   /** Whether the section itself is on screen (between the shell's enter and leave). */
   private onScreen = false;
 
   /** Fetches the page of the section's first address before the shell shows the section. */
   async prepare(route: Route): Promise<void> {
     this.wanted = pageId(route);
-    await this.load(this.wanted);
+    await (await this.load(this.wanted)).prepare?.(route);
   }
 
   mount(ctx: SectionContext): void {
@@ -81,38 +85,30 @@ export class TyresHost implements Section {
   /** Mounts a page once and claims what it put into the places. */
   private mountPage(id: string, page: Page): void {
     if (this.mounted.has(id)) return;
-    const before = new Set<Element>();
-    for (const place of this.places()) for (const el of Array.from(place.children)) before.add(el);
+    this.owned.claim(null);
     page.mount(this.ctx);
     this.mounted.add(id);
-    for (const place of this.places()) for (const el of Array.from(place.children)) if (!before.has(el) && !this.owned.has(el)) this.owned.set(el, id);
-  }
-
-  /** Shows the elements of page `id` and hides the others'. */
-  private reveal(id: string): void {
-    for (const [el, owner] of this.owned) {
-      if (!el.isConnected) {
-        this.owned.delete(el);
-        continue;
-      }
-      if (owner === id) el.removeAttribute(PAGE_AWAY);
-      else el.setAttribute(PAGE_AWAY, '');
-    }
+    this.owned.claim(id);
   }
 
   enter(route: Route, from: Route | null): void {
+    // What came while other sections were on is theirs.
+    if (!this.onScreen) this.owned.claim(null);
     this.onScreen = true;
     const id = pageId(route);
     this.wanted = id;
     const page = this.pages.get(id);
     if (!page) {
       // The page shown stays until the other's code is here.
-      this.load(id).then(
+      const code = this.load(id).then((made) => made.prepare?.(route));
+      this.ctx.loading.page(code);
+      code.then(
         () => {
           const current = this.ctx.router.current;
           if (this.onScreen && this.wanted === id && current.section === 'tyres' && pageId(current) === id) this.enter(current, from);
         },
-        (error: unknown) => console.error(error),
+        // The shell has said so, and asks for it again (ctx.loading).
+        () => undefined,
       );
       return;
     }
@@ -120,6 +116,8 @@ export class TyresHost implements Section {
       page.enter(route, from);
       return;
     }
+    // A scene that came on demand has added its own since the page was mounted.
+    if (this.shown !== null) this.owned.claim(this.shown, [this.ctx.slots.dash.parent]);
     this.page?.leave(route);
     // The shared TitleBlock and panels' frame are the section's in the shell: each page says its own on every arrival, so
     // what the other page said goes first.
@@ -128,7 +126,7 @@ export class TyresHost implements Section {
     this.ctx.demos.offer([]);
     this.mountPage(id, page);
     this.shown = id;
-    this.reveal(id);
+    this.owned.reveal(id);
     // Another page of the section is no page this one has been entered from: it takes its places anew.
     page.enter(route, null);
     this.ctx.time.refresh();
@@ -137,6 +135,7 @@ export class TyresHost implements Section {
 
   leave(to: Route): void {
     this.onScreen = false;
+    if (this.shown !== null) this.owned.claim(this.shown, [this.ctx.slots.dash.parent]);
     this.page?.leave(to);
     this.shown = null;
   }

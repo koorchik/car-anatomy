@@ -52,9 +52,11 @@ export interface AttackSpec {
   readonly resetAfter: number | null;
 }
 
+/** @source tyres/warming-laps */
 export const WARMING_LAPS = 2;
-/** The grip a driver takes while he warms the tyres. */
+/** The grip a driver takes while he warms the tyres. @source tyres/warming-laps */
 const WARM_SHARE = 0.8;
+/** @source tyres/numerics */
 const PASSES = 2;
 
 /** A lap of the run. Of each wheel at each track sample, as the car comes to it: index sample · 4 + wheel, FL, FR, RL, RR. */

@@ -31,6 +31,8 @@ import type { PageChoice } from './pages.ts';
 import { LineChart, PlanView, WHEEL_COLORS, type ChartSpec } from './steering-charts.ts';
 import './steering-scene.css';
 
+export { STEERING_PARTS } from '../../scene/suspension/steering-parts.ts';
+
 const DEG = Math.PI / 180;
 /** The panel's reach, as the designer's (constraints.ts): rack travel per turn, mm; box ratio; variable gain; drag link,
  *  degrees; scrub radius, mm. */

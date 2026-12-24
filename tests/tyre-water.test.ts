@@ -19,19 +19,19 @@ describe('the speed a tyre floats up at', () => {
     expect(mpsToKmh(horneSpeed(BarGauge(2.3)))).toBeCloseTo(10.35 * Math.sqrt(33.36) * 1.609, 0);
   });
 
-  it('falls for a wider tyre as one test of three widths found', () => {
-    // −5 % at 255 and −13 % at 285 mm against 225: excerpts of a test nobody has checked, hence within two points.
-    const change = (widthMm: number): number => 100 * (kmh({ width: Millimetres(widthMm) }) / kmh({}) - 1);
-    expect(Math.abs(change(255) + 5)).toBeLessThan(2);
-    expect(Math.abs(change(285) + 13)).toBeLessThan(2);
+  it('falls for a wider tyre by the root of the width', () => {
+    for (const widthMm of [195, 255, 285]) expect(kmh({ width: Millimetres(widthMm) }) / kmh({})).toBeCloseTo(Math.sqrt(225 / widthMm), 12);
   });
 
-  it('is 80–88 km/h on 8 mm of water with a new tread, 58–68 with 4 mm of it left', () => {
-    // TCS: 80–86 km/h, read. The worn tyre's 63 km/h is an excerpt nobody has checked, hence the wide bound.
-    expect(kmh({})).toBeGreaterThan(80);
-    expect(kmh({})).toBeLessThan(88);
-    expect(kmh({ tread: Millimetres(4) })).toBeGreaterThan(58);
-    expect(kmh({ tread: Millimetres(4) })).toBeLessThan(68);
+  it('is 80–86 km/h on 8 mm of water with a new tread, and falls with the tread as the worn tyres of a test did', () => {
+    // The TCS on 235/55 R17.
+    const wide = kmh({ width: Millimetres(235) });
+    expect(wide).toBeGreaterThan(80);
+    expect(wide).toBeLessThan(86);
+    // The ADAC on 185/65 R15: −12 % with 4 mm of the eight and −22 % with two; within five points.
+    const left = (tread: number): number => 100 * (kmh({ tread: Millimetres(tread) }) / kmh({}) - 1);
+    expect(Math.abs(left(4) + 12)).toBeLessThan(5);
+    expect(Math.abs(left(2) + 22)).toBeLessThan(5);
   });
 
   it('never falls under 0.6 of Horne’s speed, bald, wide and in deep water', () => {

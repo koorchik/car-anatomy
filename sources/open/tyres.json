@@ -1,13 +1,4 @@
 {
- "figures": {
-  "tyres": 1400
- },
- "code": {
-  "src/vehicle/tyre-curves.ts": 5,
-  "src/vehicle/tyre-data.ts": 9,
-  "src/vehicle/tyre-rating.ts": 2,
-  "src/vehicle/tyre-sidewall.ts": 5,
-  "src/vehicle/tyre-size.ts": 6,
-  "src/vehicle/tyre.ts": 7
- }
+ "figures": {},
+ "code": {}
 }

@@ -24,7 +24,7 @@ import { editChassis } from '../../suspension-designer/edit.ts';
 import { brakeInboardAt, choiceDesign, designCorner, independentTwin, solidSpec } from '../../suspension-designer/page-cars.ts';
 import type { PageChoice } from './pages.ts';
 import { SolidChart, type SolidChartSeries } from './solid-chart.ts';
-import { PAGE_COLORS } from './travel-scene.ts';
+import { PAGE_COLORS } from './page-colors.ts';
 import './solid-scene.css';
 
 const DEG = Math.PI / 180;

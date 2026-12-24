@@ -2,8 +2,8 @@
 // (scripts/tyre-table.ts prints it, tests/tyre-types.test.ts holds the rows it names). A row keeps the figure as it was
 // published and says nothing of the model; tyre-check.ts turns it into friction.
 //
-// 'measured' is a primary source that was read. 'unchecked' is a search excerpt or somebody's account of a test whose
-// page would not open: such a row is not shown to a visitor until a person has checked the page (shownTests).
+// 'measured' is the page of whoever ran the test, and it was read. 'unchecked' is somebody else's account of a test, or an
+// excerpt of a page that would not open: such a row is not shown to a visitor (shownTests).
 //
 // The research (docs/research/tyres.md) also names tests that left no figure to hold a model against: the order of the
 // types at 0–8 °C, winter tyres of 205–275 mm, studs on dry asphalt, seconds gained on a lap whose own time nobody told
@@ -31,6 +31,8 @@ export type TyreFigure =
   | { readonly kind: 'stopBeside'; readonly metres: Span<Metres>; readonly other: TyreId; readonly otherMetres: Metres }
   /** So much longer than another type's stop. */
   | { readonly kind: 'stopLonger'; readonly fromKmh: KmPerH; readonly byMetres: Metres; readonly than: TyreId }
+  /** So many per cent longer than another type's stop, by the best and by the worst tyre. */
+  | { readonly kind: 'stopLongerBy'; readonly percent: Span<number>; readonly than: TyreId }
   /** Still at this speed where a car on the other type has stopped. */
   | { readonly kind: 'stillAt'; readonly fromKmh: KmPerH; readonly kmh: KmPerH; readonly when: TyreId }
   | { readonly kind: 'friction'; readonly mu: Span<FrictionCoefficient> }
@@ -51,11 +53,9 @@ export type Change =
   | { readonly tread: Span<Celsius> }
   | { readonly fromColdToHot: true }
   /** Against the same tyre when new. */
-  | { readonly wornTo: Millimetres }
   | { readonly treadDepthShare: number }
   | { readonly bar: Span<BarGauge> }
   | { readonly pressureShare: number }
-  | { readonly widthMm: Span<Millimetres> }
   /** Against the same stop with locked wheels. */
   | { readonly antiLock: true };
 
@@ -100,35 +100,54 @@ export const TYRE_SOURCES = {
     url: 'https://github.com/Brandonscampbs/Endurance-Sim/tree/HEAD/Real-Car-Data-And-Stats/Tire%20Models%20from%20TTC',
   },
   wsdot: { title: 'WSDOT WA-RD 551.1 (VTI, 1991)', url: 'https://digitalarchives.wa.gov/do/1E58EFEC99EC65C17476A4E77F2BDD33.pdf' },
-  'adac-worn': { title: 'ADAC, worn winter tyres (autoservicepraxis.de)', url: null },
+  'tcs-2026-summer': { title: 'TCS, Ratgeber Sommerreifen 2026', url: 'https://www.tcs.ch/mam/Digital-Media/PDF/Booklets/ratgeber-sommerreifen-2026.pdf' },
+  'adac-street': {
+    title: 'ADAC, Sommerreifentest 2025, 225/40 R18',
+    url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/sommerreifen/225-40-r18/continental-sportcontact7-id-4986/',
+  },
+  'adac-touring-2026': {
+    title: 'ADAC, Sommerreifentest 2026, 225/50 R17',
+    url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/sommerreifen/225-50-r17-2026/continental-premiumcontact-7-id-5128/',
+  },
+  'adac-winter': {
+    title: 'ADAC, Winterreifentest 2025, 225/40 R18',
+    url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/winterreifen/225-40-r18/semperit-speed-grip-5-id-5063/',
+  },
+  'adac-allseason': {
+    title: 'ADAC, Ganzjahresreifentest 2025, 225/45 R17',
+    url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/ganzjahresreifen/225-45-r17/michelin-crossclimate-2-id-5038/',
+  },
+  'sport-auto-allseason': { title: 'sport auto, Allwetterreifen 225/45 R18, 11/2020', url: 'https://www.maxxis.com/media/988089/sportauto-test.pdf' },
+  'vti-2022': { title: 'VTI, Tyres and traffic safety, 2022', url: 'https://nvfnorden.org/wp-content/uploads/2022/10/16-Tires-and-safety.pdf' },
+  'adac-worn': { title: 'ADAC, Test abgefahrene Reifen, 2023', url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/sicherheit/abgefahrene-reifen/' },
   'motor-authority': { title: 'Motor Authority, winter tires in the dry and cold', url: 'https://www.motorauthority.com/news/1114452_do-winter-tires-help-when-its-dry-and-cold' },
-  'tr-width': { title: 'Tyre Reviews, 225 vs 255 vs 285', url: 'https://www.tyrereviews.com/Article/Do-wider-tyres-give-you-more-grip-225-vs-255-vs-285-wide-tyres.htm' },
-  'tr-pressure': { title: 'Tyre Reviews, tyre pressure', url: 'https://www.tyrereviews.com/Article/The-Effect-of-Tyre-Pressure-on-Tyre-Performance.htm' },
+  'tr-pressure': { title: 'Vi Bilagare, tyre pressure (Tyre Reviews)', url: 'https://www.tyrereviews.com/Article/The-Effect-of-Tyre-Pressure-on-Tyre-Performance.htm' },
   'tr-road-track': { title: 'Tyre Reviews, Road vs Trackday Tyres', url: 'https://www.tyrereviews.com/Article/Road-VS-Trackday-Tyres-Mega-Test.htm' },
   'tr-seven-types': {
-    title: 'Tyre Reviews, seven types of one brand',
+    title: 'Tyre Reviews, six types of one brand, 2019',
     url: 'https://www.tyrereviews.com/Tyre-Tests/Summer-All-Season-All-Weather-Winter-Nordic-and-Studded-Tyres.htm',
   },
-  'tirerack-ice': { title: 'Tire Rack, ice', url: 'https://www.tirerack.com/tires/tests/testDisplay.jsp?ttid=116' },
   'tirerack-pressure': {
     title: 'Tire Rack, Confirming Optimal Track Tire Pressures',
     url: 'https://www.tirerack.com/tires/tests/confirming-optimal-track-tire-pressures-14-extreme-performance-competition-tires-tested-on-a-bmw-m2?ttid=357',
   },
-  'tirerack-tread': { title: 'Tire Rack, tread depth in the wet', url: 'https://www.tirerack.com/upgrade-garage/how-much-does-tire-tread-depth-affect-wet-braking' },
   'autobild-m2cs': { title: 'AutoBild sportscars, Track Day Tyre Test 2026', url: 'https://www.tyrereviews.com/Tyre-Tests/2026-AutoBild-Track-Day-Tyre-Test.htm' },
   'adac-at': { title: 'ADAC, All-Terrain-Reifen im Test, 2025', url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/spezielle-reifentests/all-terrain-reifen-test/' },
-  'adac-summer': { title: 'ADAC, Summer Tyre Test 2024', url: 'https://www.tyrereviews.com/Tyre-Tests/2024-ADAC-Summer-Tyre-Test.htm' },
-  'car-and-driver': { title: 'Car and Driver, Corvette E-Ray', url: null },
-  'bmw5-tv': { title: 'A television test of a BMW 5 Series (motor-talk.de)', url: null },
+  'adac-summer': {
+    title: 'ADAC, Sommerreifentest 2024, 215/55 R17',
+    url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/reifen/reifentest/sommerreifen/215-55-r17/continental-premiumcontact-7-id-4796/',
+  },
+  'car-and-driver': { title: 'Car and Driver, Corvette E-Ray, 2025', url: 'https://www.caranddriver.com/news/a69811929/2026-chevy-corvette-e-ray-all-season-tires-skidpad-record-test/' },
   'gt4-n1': { title: 'auto motor und sport, Porsche 718 Cayman GT4', url: 'https://www.auto-motor-und-sport.de/test/porsche-718-cayman-gt4-bremsentest/' },
-  nhtsa: { title: 'NHTSA, SAE 1999-01-1287', url: null },
+  nhtsa: { title: 'NHTSA, SAE 1999-01-1287', url: 'https://www.nhtsa.gov/sites/nhtsa.dot.gov/files/sae1999-01-1287.pdf' },
 } as const satisfies Record<string, TyreSource>;
 
 export type TyreSourceId = keyof typeof TYRE_SOURCES;
 
 const degrees = (cold: number, hot: number): Span<Celsius> => [Celsius(cold), Celsius(hot)];
-const WORN: Change = { wornTo: Millimetres(4) };
-const wide = (from: number, to: number): Change => ({ widthMm: [Millimetres(from), Millimetres(to)] });
+/** Winter tyres of 8 mm, worn to 4 and to 2 mm. */
+const HALF_WORN: Change = { treadDepthShare: 0.5 };
+const QUARTER_LEFT: Change = { treadDepthShare: 0.25 };
 const stop = (fromKmh: number, best: number, worst: number = best): TyreFigure => ({ kind: 'stop', fromKmh: KmPerH(fromKmh), metres: [Metres(best), Metres(worst)] });
 /** A test in miles per hour and feet, which gives the row its odd decimals. */
 const stopInFeet = (mph: number, best: number, worst: number = best): TyreFigure => stop(mph * 1.609344, best * 0.3048, worst * 0.3048);
@@ -136,6 +155,8 @@ const beside = (other: TyreId, otherMetres: number, best: number, worst: number 
   kind: 'stopBeside', metres: [Metres(best), Metres(worst)], other, otherMetres: Metres(otherMetres),
 });
 const longer = (fromKmh: number, byMetres: number, than: TyreId): TyreFigure => ({ kind: 'stopLonger', fromKmh: KmPerH(fromKmh), byMetres: Metres(byMetres), than });
+/** Per cent longer than another type's stop. */
+const longerBy = (than: TyreId, least: number, most: number = least): TyreFigure => ({ kind: 'stopLongerBy', percent: [least, most], than });
 const friction = (low: number, high: number): TyreFigure => ({ kind: 'friction', mu: [FrictionCoefficient(low), FrictionCoefficient(high)] });
 const skidpad = (g: number): TyreFigure => ({ kind: 'skidpad', g: [Gravities(g), Gravities(g)] });
 const lapGain = (than: TyreId, least: number, most: number = least): TyreFigure => ({ kind: 'lapGain', percent: [least, most], than });
@@ -174,6 +195,46 @@ export const TYRE_TESTS: readonly TyreTest[] = [
     { id: 'tcs26-life-allseason', type: 'allseason', surface: 'dry', size: '225/45 R17', figure: life(34_670, 67_960) },
     { id: 'tcs26-life-winter', type: 'winter', surface: 'dry', size: '205/55 R16', figure: life(33_400, 52_800) },
   ]),
+  // The best tyre of each season, four years later.
+  ...from('tcs-2026-summer', 'measured', [
+    { id: 'tcs26s-dry-touring', type: 'touring', surface: 'dry', size: '205/55 R16', road: degrees(30, 36), figure: stop(80, 23) },
+    { id: 'tcs26s-dry-winter', type: 'winter', surface: 'dry', size: '205/55 R16', road: degrees(30, 36), figure: stop(80, 26.5) },
+    { id: 'tcs26s-dry-allseason', type: 'allseason', surface: 'dry', size: '205/55 R16', road: degrees(30, 36), figure: stop(80, 26) },
+    { id: 'tcs26s-wet7-touring', type: 'touring', surface: 'wet', size: '175/65 R14 T', road: degrees(7, 7), figure: stop(80, 41) },
+    { id: 'tcs26s-wet7-winter', type: 'winter', surface: 'wet', size: '175/65 R14 T', road: degrees(7, 7), figure: stop(80, 35.5) },
+    { id: 'tcs26s-wet7-allseason', type: 'allseason', surface: 'wet', size: '175/65 R14 T', road: degrees(7, 7), figure: stop(80, 33) },
+  ]),
+  // Whole fields of one size, the best tyre and the worst, on one track.
+  ...from('adac-street', 'measured', [
+    { id: 'adac25-dry-street', type: 'street', surface: 'dry', figure: stop(100, 34.8, 39.5) },
+    { id: 'adac25-wet-street', type: 'street', surface: 'wet', figure: stop(80, 28.4, 45.1) },
+  ], { size: '225/40 R18' }),
+  ...from('adac-summer', 'measured', [
+    { id: 'adac24-dry-touring', type: 'touring', surface: 'dry', figure: stop(100, 35.4, 40.9) },
+    { id: 'adac24-wet-touring', type: 'touring', surface: 'wet', figure: stop(80, 28.5, 35.1) },
+  ], { size: '215/55 R17' }),
+  ...from('adac-touring-2026', 'measured', [
+    { id: 'adac26-dry-touring', type: 'touring', surface: 'dry', figure: stop(100, 33.9, 36.7) },
+    { id: 'adac26-wet-touring', type: 'touring', surface: 'wet', figure: stop(80, 30.1, 37.9) },
+  ], { size: '225/50 R17' }),
+  ...from('adac-winter', 'measured', [
+    { id: 'adac25-dry-winter', type: 'winter', surface: 'dry', figure: stop(100, 41.4, 46.2) },
+    { id: 'adac25-wet-winter', type: 'winter', surface: 'wet', figure: stop(80, 31.7, 47.1) },
+    { id: 'adac25-snow-winter', type: 'winter', surface: 'snow', figure: stop(30, 9.2, 12.2) },
+    { id: 'adac25-ice-winter', type: 'winter', surface: 'ice', figure: stop(20, 15.2, 21.1) },
+  ], { size: '225/40 R18' }),
+  ...from('adac-allseason', 'measured', [
+    { id: 'adac25-dry-allseason', type: 'allseason', surface: 'dry', figure: stop(100, 38, 45.3) },
+    { id: 'adac25-wet-allseason', type: 'allseason', surface: 'wet', figure: stop(80, 31.3, 42.6) },
+    { id: 'adac25-snow-allseason', type: 'allseason', surface: 'snow', figure: stop(30, 9, 12.5) },
+    { id: 'adac25-ice-allseason', type: 'allseason', surface: 'ice', figure: stop(20, 14.2, 18.7) },
+  ], { size: '225/45 R17' }),
+  // Cold asphalt, wet and dry, whose temperature the magazine does not give: a summer and a winter tyre beside seven all-season ones.
+  ...from('sport-auto-allseason', 'measured', [
+    { id: 'sa20-cold-dry-winter', type: 'winter', surface: 'dry', figure: beside('touring', 36.6, 43.8) },
+    { id: 'sa20-cold-dry-allseason', type: 'allseason', surface: 'dry', figure: beside('touring', 36.6, 39.6, 43.8) },
+    { id: 'sa20-aquaplaning', type: 'allseason', surface: 'wet', water: Millimetres(9), figure: floats(90.2, 97.2) },
+  ], { car: 'BMW 330i', size: '225/45 R18' }),
   // One all-season tyre, the best of the test in the dry, beside a summer and a winter tyre of its own brand. The article
   // gives the metres without the speed; 100 is the magazine's usual dry stop [estimate].
   ...from('ams-allseason', 'measured', [
@@ -224,79 +285,84 @@ export const TYRE_TESTS: readonly TyreTest[] = [
     { id: 'vti-cold-nordic', type: 'nordic', surface: 'ice', road: degrees(-14, -1), figure: friction(0.09, 0.25) },
     { id: 'vti-cold-studded', type: 'studded', surface: 'ice', road: degrees(-14, -1), figure: friction(0.14, 0.26) },
   ]),
+  // Smooth ice of −3 °C: the winter and the summer tyre beside the Nordic one, in three series of stops.
+  ...from('vti-2022', 'measured', [
+    { id: 'vti22-ice-winter', type: 'winter', surface: 'ice', road: degrees(-3, -3), figure: longerBy('nordic', 16, 45) },
+    { id: 'vti22-ice-allseason', type: 'allseason', surface: 'ice', road: degrees(-3, -3), figure: longerBy('nordic', 50) },
+    { id: 'vti22-ice-touring', type: 'touring', surface: 'ice', road: degrees(-3, -3), figure: longerBy('nordic', 53) },
+    { id: 'vti22-snow-winter', type: 'winter', surface: 'snow', figure: longerBy('nordic', 6) },
+    { id: 'vti22-snow-studded', type: 'studded', surface: 'snow', figure: longerBy('nordic', 2) },
+  ]),
+  // One brand's tyre of each type on one car, by the stop. The seventh, an all-season tyre without the snowflake mark
+  // (60.24 m on snow, 57.9 on ice), is of a kind the site has no type for, and the summer tyre was not taken to the ice.
+  ...from('tr-seven-types', 'measured', [
+    { id: 'brand-dry-winter', type: 'winter', surface: 'dry', figure: beside('touring', 25.62, 29.74) },
+    { id: 'brand-dry-nordic', type: 'nordic', surface: 'dry', figure: beside('touring', 25.62, 31.58) },
+    { id: 'brand-dry-studded', type: 'studded', surface: 'dry', figure: beside('touring', 25.62, 33.21) },
+    { id: 'brand-snow-studded', type: 'studded', surface: 'snow', figure: beside('nordic', 33.87, 32.83) },
+    { id: 'brand-snow-allseason', type: 'allseason', surface: 'snow', figure: beside('nordic', 33.87, 35.19) },
+    { id: 'brand-snow-touring', type: 'touring', surface: 'snow', figure: beside('nordic', 33.87, 98.62) },
+    { id: 'brand-ice-studded', type: 'studded', surface: 'ice', figure: beside('nordic', 26.78, 24.23) },
+    { id: 'brand-ice-winter', type: 'winter', surface: 'ice', figure: beside('nordic', 26.78, 43.25) },
+    { id: 'brand-ice-allseason', type: 'allseason', surface: 'ice', figure: beside('nordic', 26.78, 48.45) },
+  ], { size: '205/55 R16' }),
+  // Five winter tyres as new, with 4 and with 2 mm: the mean of what each lost.
+  ...from('adac-worn', 'measured', [
+    { id: 'worn4-aquaplaning', type: 'winter', surface: 'wet', figure: change('aquaplaning-speed', HALF_WORN, -12) },
+    { id: 'worn2-aquaplaning', type: 'winter', surface: 'wet', figure: change('aquaplaning-speed', QUARTER_LEFT, -22) },
+    { id: 'worn2-wet-stop', type: 'winter', surface: 'wet', figure: change('stop', QUARTER_LEFT, 17) },
+    { id: 'worn4-snow-traction', type: 'winter', surface: 'snow', figure: change('traction', HALF_WORN, -8.8) },
+    { id: 'worn2-snow-traction', type: 'winter', surface: 'snow', figure: change('traction', QUARTER_LEFT, -15.9) },
+    { id: 'worn4-snow-stop', type: 'winter', surface: 'snow', figure: change('stop', HALF_WORN, 12.4) },
+    { id: 'worn2-snow-stop', type: 'winter', surface: 'snow', figure: change('stop', QUARTER_LEFT, 20.5) },
+  ], { size: '185/65 R15' }),
+  // The best stop of a comparison, on tyres "rolled warm": below the eighty degrees where the maker opens their window.
+  ...from('gt4-n1', 'measured', [
+    { id: 'gt4-semi', type: 'semi', surface: 'dry', car: 'Porsche 718 Cayman GT4', figure: stop(100, 34.4) },
+  ]),
+  // A steady turn of 300 feet: the same model on both tyres.
+  ...from('car-and-driver', 'measured', [
+    { id: 'eray-allseason', type: 'allseason', surface: 'dry', figure: skidpad(1.01) },
+    { id: 'eray-street', type: 'street', surface: 'dry', figure: skidpad(1.08) },
+  ], { car: 'Chevrolet Corvette E-Ray' }),
+  // Nine cars on some 5 cm of loose crushed limestone, from 35 mph; the friction is read off the chart of the stops.
+  ...from('nhtsa', 'measured', [
+    { id: 'gravel-stop', type: 'touring', surface: 'gravel', figure: friction(0.36, 0.46) },
+    { id: 'gravel-abs', type: 'touring', surface: 'gravel', figure: change('stop', { antiLock: true }, 27.2) },
+  ]),
   // Eight all-terrain tyres beside one passenger car's all-season tyre: the best of them in the wet, which stopped in
   // "just under 40 metres", and the worst.
   ...from('adac-at', 'measured', [
     { id: 'adac-wet-offroad', type: 'offroad', surface: 'wet', figure: longer(80, 6, 'allseason') },
+    { id: 'adac-dry-offroad', type: 'offroad', surface: 'dry', figure: beside('allseason', 41, 46.1, 49.3) },
+    { id: 'adac-snow-offroad', type: 'offroad', surface: 'snow', figure: stop(30, 10.9, 12.8) },
     { id: 'adac-wet-offroad-worst', type: 'offroad', surface: 'wet', figure: stop(80, 48.8) },
   ], { size: '225/65 R17' }),
 
-  // Excerpts from here on.
+  // Accounts and excerpts from here on.
   ...from('motor-authority', 'unchecked', [
     { id: 'cold-dry-touring', type: 'touring', surface: 'dry', road: degrees(-4, -4), figure: stopInFeet(60, 127, 130) },
     { id: 'cold-dry-winter', type: 'winter', surface: 'dry', road: degrees(-4, -4), figure: stopInFeet(60, 157, 165) },
   ]),
-  ...from('adac-summer', 'unchecked', [{ id: 'adac24-dry-touring', type: 'touring', surface: 'dry', figure: stop(100, 35.4, 40.9) }]),
-  // Six degrees is the air of a December day.
-  ...from('gt4-n1', 'unchecked', [
-    { id: 'gt4-cold-semi', type: 'semi', surface: 'dry', car: 'Porsche 718 Cayman GT4', road: degrees(6, 6), figure: stop(100, 34.4) },
-  ]),
   ...from('autobild-m2cs', 'unchecked', [
     { id: 'm2cs-dry-semi', type: 'semi', surface: 'dry', figure: stop(100, 28.8, 30.9) },
     { id: 'm2cs-wet-semi', type: 'semi', surface: 'wet', figure: stop(100, 47, 55.5) },
-    { id: 'm2cs-wet-slick', type: 'slick', surface: 'wet', figure: stop(100, 89.9) },
-    { id: 'm2cs-wet-track200', type: 'track200', surface: 'wet', figure: stop(100, 47.2) },
+    // Beside the middle of four semi-slicks (50.1 to 55.5 m); the fifth, by its grooves the most a road tyre, stopped in 47.
+    { id: 'm2cs-wet-slick', type: 'slick', surface: 'wet', figure: beside('semi', 52.6, 113.8) },
+    { id: 'm2cs-wet-track200', type: 'track200', surface: 'wet', figure: beside('semi', 52.6, 47.2) },
     { id: 'm2cs-semi-slick', type: 'slick', surface: 'dry', figure: lapGain('semi', 0.6) },
   ], { car: 'BMW M2 CS' }),
-  ...from('car-and-driver', 'unchecked', [
-    { id: 'eray-allseason', type: 'allseason', surface: 'dry', figure: skidpad(1.01) },
-    { id: 'eray-street', type: 'street', surface: 'dry', figure: skidpad(1.08) },
-  ], { car: 'Chevrolet Corvette E-Ray' }),
   ...from('tirerack-pressure', 'unchecked', [{ id: 'm2-skidpad-semi', type: 'semi', surface: 'dry', car: 'BMW M2', figure: skidpad(1.12) }]),
-  // Seven types of one brand; the speed the stops began at was not in the excerpt. The seventh is an all-season tyre
-  // without the snowflake mark (60.2 m on snow), a kind the site has no type for.
-  ...from('tr-seven-types', 'unchecked', [
-    { id: 'seven-snow-studded', type: 'studded', surface: 'snow', figure: beside('nordic', 33.9, 32.8) },
-    { id: 'seven-snow-allseason', type: 'allseason', surface: 'snow', figure: beside('nordic', 33.9, 35.2) },
-    { id: 'seven-snow-touring', type: 'touring', surface: 'snow', figure: beside('nordic', 33.9, 98.6) },
-    { id: 'seven-ice-studded', type: 'studded', surface: 'ice', figure: beside('nordic', 26.8, 24.2) },
-    { id: 'seven-ice-allseason', type: 'allseason', surface: 'ice', figure: beside('nordic', 26.8, 43.3, 48.5) },
-    { id: 'seven-ice-touring', type: 'touring', surface: 'ice', figure: beside('nordic', 26.8, 57.9) },
-  ]),
-  ...from('tirerack-ice', 'unchecked', [
-    { id: 'rink-nordic', type: 'nordic', surface: 'ice', figure: stopInFeet(10, 21) },
-    { id: 'rink-allseason', type: 'allseason', surface: 'ice', figure: stopInFeet(10, 40) },
-    { id: 'rink-touring', type: 'touring', surface: 'ice', figure: stopInFeet(10, 47) },
-  ]),
-  ...from('tr-width', 'unchecked', [
-    { id: 'width-255-aquaplaning', type: 'street', surface: 'wet', figure: change('aquaplaning-speed', wide(225, 255), -5) },
-    { id: 'width-285-aquaplaning', type: 'street', surface: 'wet', figure: change('aquaplaning-speed', wide(225, 285), -13) },
-  ]),
-  ...from('bmw5-tv', 'unchecked', [
-    { id: 'width-255-wet-stop', type: 'street', surface: 'wet', car: 'BMW 5 Series', figure: change('stop', wide(225, 255), 1.5) },
-  ]),
   ...from('tr-pressure', 'unchecked', [
     { id: 'pressure-low-wet-stop', type: 'street', surface: 'wet', figure: change('stop', { bar: [BarGauge(2.4), BarGauge(1.7)] }, 8.9) },
+    { id: 'pressure-low-dry-stop', type: 'street', surface: 'dry', figure: change('stop', { bar: [BarGauge(2.4), BarGauge(1.7)] }, -0.8) },
+    { id: 'pressure-high-dry-stop', type: 'street', surface: 'dry', figure: change('stop', { bar: [BarGauge(2.4), BarGauge(3.1)] }, 1.4) },
+    { id: 'pressure-low-aquaplaning', type: 'street', surface: 'wet', figure: change('aquaplaning-speed', { bar: [BarGauge(2.4), BarGauge(1.7)] }, -10.6) },
+    { id: 'pressure-high-aquaplaning', type: 'street', surface: 'wet', figure: change('aquaplaning-speed', { bar: [BarGauge(2.4), BarGauge(3.1)] }, 4.1) },
     { id: 'pressure-high-wet-stop', type: 'street', surface: 'wet', figure: change('stop', { bar: [BarGauge(2.4), BarGauge(3.1)] }, -0.1) },
-  ]),
-  ...from('adac-worn', 'unchecked', [
-    { id: 'worn-snow-stop', type: 'winter', surface: 'snow', tread: Millimetres(4), figure: longer(30, 3.2, 'winter') },
-    { id: 'worn-snow-traction', type: 'winter', surface: 'snow', figure: change('traction', WORN, -50) },
-    { id: 'worn-wet-stop', type: 'winter', surface: 'wet', figure: change('stop', WORN, 7) },
-    { id: 'worn-aquaplaning-new', type: 'winter', surface: 'wet', figure: floats(87) },
-    { id: 'worn-aquaplaning-4mm', type: 'winter', surface: 'wet', tread: Millimetres(4), figure: floats(63) },
-  ], { size: '185/60 R14' }),
-  ...from('tirerack-tread', 'unchecked', [
-    { id: 'tread-new-wet', type: 'touring', surface: 'wet', figure: stopInFeet(60, 205) },
-    { id: 'tread-4-32-wet', type: 'touring', surface: 'wet', tread: Millimetres(3.2), figure: stopInFeet(60, 270) },
-    { id: 'tread-2-32-wet', type: 'touring', surface: 'wet', tread: Millimetres(1.6), figure: stopInFeet(60, 400) },
   ]),
   ...from('tr-road-track', 'unchecked', [
     { id: 'v70a-warm-up', type: 'semi', surface: 'dry', figure: { kind: 'warmUp', first: Seconds(83.4), best: Seconds(82.9) } },
-  ]),
-  ...from('nhtsa', 'unchecked', [
-    // Nine cars on some 5 cm of loose crushed limestone.
-    { id: 'gravel-abs', type: 'touring', surface: 'gravel', figure: change('stop', { antiLock: true }, 27.2) },
   ]),
 ];
 

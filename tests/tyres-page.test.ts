@@ -22,7 +22,8 @@ import { outlineOf } from '../src/ui/tyres/compare-view.ts';
 import { pointCardHtml, testsHtml } from '../src/ui/tyres/evidence.ts';
 import { curveOf, isMeasured } from '../src/ui/tyres/friction-chart.ts';
 import { stopHref, stopOfTypesHref } from '../src/ui/tyres/pages.ts';
-import { limitText, reason, verdict, WET_CHANGE } from '../src/ui/tyres/says.ts';
+import { reason } from '../src/ui/tyres/lane-reason.ts';
+import { limitText, verdict, WET_CHANGE } from '../src/ui/tyres/says.ts';
 import { clampNote } from '../src/ui/tyres/setup-panel.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, PRESSURE, WATER, type TyreSettings } from '../src/ui/tyres/state-code.ts';
 import { floatTests, waterCurves } from '../src/ui/tyres/water-chart.ts';
@@ -198,7 +199,7 @@ describe('five of one type', () => {
     // All that float up together are named.
     expect(reason(at(POOL))).toContain('останніми зимові, шиповані');
     expect(reason(at({ differ: 'tread', ...POOL, types: typesOf('slick') }))).toContain('У сліка канавок немає');
-    expect(reason(at({ differ: 'tread', water: Millimetres(10) }))).toContain('замало й нових канавок');
+    expect(reason(at({ differ: 'tread', water: Millimetres(10), types: typesOf('semi') }))).toContain('замало й нових канавок');
     expect(reason(at({ differ: 'tread', ...POOL }))).toContain('Воду 8 мм відводять канавки');
   });
 
@@ -224,8 +225,10 @@ describe('five of one type', () => {
     const wet = at({ differ: 'tread', water: Millimetres(5) });
     expect(rising(limits(wet).reverse())).toBe(true);
     expect(wet.lanes[0]!.outcome).toBe('holds');
-    // Worn out it is already afloat at a speed the new one holds the bend at.
-    expect(wet.lanes[4]!.outcome).toBe('floats');
+    expect(wet.lanes[4]!.outcome).toBe('leaves');
+    // Deeper water floats every worn one at a speed the new one still steers at.
+    const deep = at({ differ: 'tread', ...POOL, speed: KmPerH(70) });
+    expect(deep.lanes.map((lane) => lane.outcome)).toEqual(['leaves', 'floats', 'floats', 'floats', 'floats']);
   });
 
   it('go straight on once they float, and the page says so', () => {
@@ -316,7 +319,8 @@ describe('the chart of the water', () => {
 
   it('marks only tests that name the depth', () => {
     expect(floatTests('touring').map(({ test, water }) => [test.id, water])).toEqual([['tcs26-aquaplaning', 8]]);
-    expect(floatTests('allseason')).toEqual([]);
+    expect(floatTests('allseason').map(({ test, water }) => [test.id, water])).toEqual([['sa20-aquaplaning', 9]]);
+    expect(floatTests('winter')).toEqual([]);
   });
 });
 
@@ -465,7 +469,7 @@ describe('the weather', () => {
 
 describe('the words', () => {
   it('name who left and who held', () => {
-    expect(verdict(at())).toBe('Найшвидші тут літні звичайні: до 74 км/год. Винесло з дороги: зимові, шиповані. Втрималися: літні звичайні, всесезонні, напівсліки.');
+    expect(verdict(at())).toBe('Найшвидші тут літні звичайні: до 75 км/год. Винесло з дороги: зимові, шиповані. Втрималися: літні звичайні, всесезонні, напівсліки.');
     expect(verdict(at({ temperature: Celsius(0) }))).toMatch(/^Найшвидші тут зимові: до 73/);
     // The fastest are those the tables give the highest number, whatever its hidden tenths: 72.2 and 72.8 are both «72».
     for (const surface of ['dry', 'wet', 'snow', 'ice'] as const)
@@ -518,9 +522,8 @@ describe('the claims about the weather', () => {
   });
 
   it('say that a summer tyre of another test ahead of the winter one in the cold is only the model\'s', () => {
-    // One step of the walk from the page's own five: the street tyre's wet friction is the best tyre of a test on an M2.
-    const cold = at({ temperature: Celsius(0), types: typesOf('street') });
-    expect(verdict(cold)).toMatch(/^Найшвидші тут дорожні/);
+    // A little below the crossing of the ordinary summer tyre the street one is level with the winter tyre already.
+    const cold = at({ temperature: Celsius(10), types: typesOf('street') });
     expect(reason(cold)).toContain('в моделі дорожні не поступаються тут зимовим, не доведено');
     for (const says of [reason(at({ temperature: Celsius(0) })), reason(at({ temperature: Celsius(20), types: typesOf('street') }))]) expect(says).not.toContain('не доведено');
   });

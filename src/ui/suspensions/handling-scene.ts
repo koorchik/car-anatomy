@@ -22,7 +22,7 @@ import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
-import { TYRE_NAMES } from '../../data/vehicle-names.ts';
+import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { HandlingModel, newHandlingFrame, type HandlingFrame } from '../../scene/suspension/handling-model.ts';
 import type { RollModelOptions } from '../../scene/suspension/roll-model.ts';
@@ -55,8 +55,8 @@ import {
 } from './handling-manoeuvres.ts';
 import { ManoeuvreChart } from './manoeuvre-chart.ts';
 import type { PageChoice } from './pages.ts';
-import { barSeat, frontRelay } from './roll-scene.ts';
-import { inertiaNote } from './roll-text.ts';
+import { barSeat, frontRelay } from './scene-axles.ts';
+import { inertiaNote } from './inertia-note.ts';
 
 /** Wall time a frame may spend running ahead, ms. */
 const RUN_BUDGET_MS = 6;

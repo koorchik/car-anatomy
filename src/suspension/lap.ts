@@ -24,7 +24,7 @@
 // No DOM, no three.js, no text (src/suspension/ rules).
 
 import type { Chassis } from './chassis.ts';
-import { rollModel } from './statics.ts';
+import { rollModel } from './roll-model.ts';
 import { AERO_HEIGHT_ESTIMATE_M } from './wheel-forces.ts';
 import { fitTyre, sizeFactors } from '../tyres/size.ts';
 import { BarGauge } from '../shared/units.ts';

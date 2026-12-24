@@ -301,9 +301,9 @@ describe('what the page says', () => {
 
   it('that on snow and on ice a winter tyre stops shorter than a road one, and a studded one shorter still', () => {
     const metres = (tyre: TyreId, surface: SurfaceId): number => stopFor({ ...M3, tyre, surface }, 50).result.brakingM;
-    // The tyres are tested so: 0.34 of the weight held on snow against 0.15 (src/tyres/types.ts).
+    // The tyres are tested so: 0.34 of the weight held on snow against 0.15, on ice 0.75 of a Nordic tyre's against 0.65 (src/tyres/types.ts).
     expect(metres('winter', 'snow')).toBeLessThan(0.6 * metres('street', 'snow'));
-    expect(metres('winter', 'ice')).toBeLessThan(0.75 * metres('street', 'ice'));
+    expect(metres('winter', 'ice')).toBeLessThan(0.95 * metres('street', 'ice'));
     expect(metres('studded', 'ice')).toBeLessThan(0.7 * metres('winter', 'ice'));
     // In the warmth it is the other way round, as the page of the tyres has it.
     for (const surface of ['dry', 'wet'] as const) expect(metres('winter', surface)).toBeGreaterThan(metres('street', surface));

@@ -2,9 +2,10 @@
 // nothing but the list of pages a visitor can open and the chunk to fetch.
 
 import { withDictionaries } from '../../i18n/dictionaries.ts';
+import type { FirstText } from '../../shell/boot-frame.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { Section } from '../../shell/section.ts';
-import { ownPagesOf } from './own-pages.ts';
+import { ownPage, ownPagesOf } from './own-pages.ts';
 
 /**
  * The gearbox pages built so far, by the id in `#/gearboxes/<page>` (every variant of a page shown is shown too, at
@@ -23,4 +24,12 @@ export async function loadGearboxes(route: Route): Promise<Section> {
   const designer = route.page === 'designer' ? withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'gearbox-designer', 'gearbox-dct', 'gearbox-sequential', 'engine-records', 'gearbox-records', 'driving', 'car-common'], () => import('../gearbox-designer/page.ts')) : null;
   const [{ GearboxPages }] = await Promise.all([withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'engine-records', 'gearbox-records', 'driving'], () => import('./pages.ts')), designer?.catch(() => null)]);
   return new GearboxPages();
+}
+
+/** What the route's page says before its 3D is here (SectionEntry.text). */
+export async function gearboxText(route: Route): Promise<FirstText | null> {
+  if (route.page !== 'catalogue') return null;
+  const own = ownPage('gearboxes', route.path[0] ?? '');
+  if (own) return own.text(route);
+  return withDictionaries(['engine-common', 'gearboxes', 'gearbox-parts', 'engine-records', 'gearbox-records'], () => import('./first-text.ts')).then((m) => m.firstText(route));
 }

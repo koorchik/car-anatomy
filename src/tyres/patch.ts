@@ -10,7 +10,7 @@ import { outerDiameterM } from '../vehicle/tyre-size.ts';
 import type { TyreId } from '../vehicle/vehicle.ts';
 import { sizeFactors } from './size.ts';
 
-/** The patch is some eight tenths of the section wide (research §3) [estimate]. */
+/** The patch is some eight tenths of the section wide (research §3) [estimate]. @source tyres/patch-width */
 const PATCH_OF_SECTION = 0.8;
 
 export interface LoadedTyre {

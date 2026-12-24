@@ -418,4 +418,6 @@ export const BRAKES_DESIGNER_EN: Record<string, string> = {
   'Гальмівна рідина': 'Brake fluid',
   'Н': 'N',
   'бар': 'bar',
+  // The unit of the deceleration
+  'g': 'g',
 };

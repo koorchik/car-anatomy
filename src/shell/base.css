@@ -15,8 +15,8 @@
   --dash-h: 212px;
   --panel-w: 400px;
   --top-h: 52px;
-  --body: 'Fira Sans', system-ui, sans-serif;
-  --display: 'Fira Sans Extra Condensed', 'Fira Sans', system-ui, sans-serif;
+  --body: 'Fira Sans', 'Fira Sans Fallback', system-ui, sans-serif;
+  --display: 'Fira Sans Extra Condensed', 'Fira Sans Extra Condensed Fallback', 'Fira Sans', system-ui, sans-serif;
   /* The shared layout's tokens (docs/superpowers/plans/2026-12-05-ux-unify.md, visual tokens): a clean
    * diagnosis, its warning and its fault, the spacing steps, the radii and the layers. Section CSS takes these instead of literals
    * (tests/ui-tokens.test.ts). */

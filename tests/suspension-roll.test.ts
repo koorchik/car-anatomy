@@ -9,7 +9,8 @@ import { designCorner, TYPICAL_RWD } from '../src/suspension-designer/page-cars.
 import { ROLL_HOT_HATCH, rollChassis, rollSpec, withBars, type BarChoice } from '../src/suspension-designer/roll-cars.ts';
 import { factorySetup, resolveCorner } from '../src/suspension/setup.ts';
 import { axleRollCentre, rigidRollGradient, steadyRoll, type RollState } from '../src/suspension/roll.ts';
-import { rollModel, understeerGradient } from '../src/suspension/statics.ts';
+import { rollModel } from '../src/suspension/roll-model.ts';
+import { understeerGradient } from '../src/suspension/statics.ts';
 import { chryslerHtml, understeerCaption, wheelsCaption } from '../src/ui/suspensions/roll-text.ts';
 import { SCENES } from '../src/ui/suspensions/scenes.ts';
 
