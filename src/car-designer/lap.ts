@@ -12,7 +12,7 @@ import type { Design, PublishedFigures } from '../designer/design.ts';
 import type { Performance } from '../designer/physics.ts';
 import { DRIVELINE, lapPowertrain, testTrack } from '../lubrication/scenario.ts';
 import { lapTorqueCurve } from '../designer/lap-torque.ts';
-import { CrankRpm, Newtons, type Metres, type MetresPerS, type NewtonMetres } from '../shared/units.ts';
+import { CrankRpm, type Newtons, type Metres, type MetresPerS, type NewtonMetres } from '../shared/units.ts';
 import { gripChassisFor, transferLap } from '../suspension/lap.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { CANONICAL_LAP_LEVEL, simulateLap, type LapTrace } from '../vehicle/lap.ts';
@@ -49,7 +49,7 @@ export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: Cran
         if (rpm > redlineRpm) continue;
         const engineRpm = k === 0 ? Math.max(rpm, launchRpm) : rpm;
         if (engineRpm < idleRpm) continue;
-        const force = (torqueAt(CrankRpm(engineRpm)) * g.overall * g.efficiency) / tyreRadiusM;
+        const force = (torqueAt(engineRpm as CrankRpm) * g.overall * g.efficiency) / tyreRadiusM;
         if (force > best) {
           best = force;
           bestRpm = engineRpm;
@@ -57,13 +57,13 @@ export function ratioPowertrain(gears: readonly RealGear[], torqueAt: (rpm: Cran
         }
       }
       if (best < 0) {
-        out.forceN = Newtons(0);
+        out.forceN = 0 as Newtons;
         out.rpm = redlineRpm;
         out.gear = gears.length;
         return;
       }
-      out.forceN = Newtons(best);
-      out.rpm = CrankRpm(bestRpm);
+      out.forceN = best as Newtons;
+      out.rpm = bestRpm as CrankRpm;
       out.gear = bestGear;
     },
   };

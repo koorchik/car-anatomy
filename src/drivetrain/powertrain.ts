@@ -7,7 +7,7 @@
 // pages launch (runs.ts RUN.launchShare). The tyre's slip is the lap's grip limit, not the engine's speed.
 // No DOM and no text data: the caller finds the car's drive (src/data/car-drive.ts lapCarDrive, lapAwdDrive).
 
-import { CrankRpm, Newtons, type NewtonMetres } from '../shared/units.ts';
+import { CrankRpm, type NewtonMetres, type Newtons } from '../shared/units.ts';
 import type { DriveSample, Powertrain } from '../vehicle/powertrain.ts';
 import { overallRatio, primaryRadius, type AwdDrive } from './awd.ts';
 import { awdForceFromInput } from './awd-figures.ts';
@@ -77,7 +77,7 @@ export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions)
   /** Force in gear k with the engine at `engineRpm` and the gearbox input at the road's speed. */
   const force = (k: number, v: number, engineRpm: number): number => {
     const omegaIn = gearRpm(k, v) / RPM;
-    return d.force(k, o.torqueAt(CrankRpm(engineRpm)), omegaIn) * radiusScale;
+    return d.force(k, o.torqueAt(engineRpm as CrankRpm), omegaIn) * radiusScale;
   };
   return {
     idleRpm: CrankRpm(o.idleRpm),
@@ -109,13 +109,13 @@ export function gearedPowertrain(d: GearedDrive, o: DrivetrainPowertrainOptions)
       }
       if (best < 0) {
         // Past the limiter in top: no drive, the engine sits at the limiter.
-        out.forceN = Newtons(0);
-        out.rpm = CrankRpm(redlineRpm);
+        out.forceN = 0 as Newtons;
+        out.rpm = redlineRpm as CrankRpm;
         out.gear = gears.length;
         return;
       }
-      out.forceN = Newtons(best);
-      out.rpm = CrankRpm(bestRpm);
+      out.forceN = best as Newtons;
+      out.rpm = bestRpm as CrankRpm;
       out.gear = bestGear;
     },
   };
