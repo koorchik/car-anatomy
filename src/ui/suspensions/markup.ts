@@ -65,11 +65,11 @@ export const obstacleLabel = (id: ObstacleId): string =>
 /** What the obstacle is, for the line under the buttons. */
 export const obstacleSize = (id: ObstacleId): string =>
   ({
-    bump: t('горб 50 мм × 0,5 м'),
-    hump: t('лежачий поліцейський 70 мм × 1 м'),
-    pothole: t('яма 60 мм × 0,4 м'),
-    kerb: t('край бордюру 100 мм'),
-    'kerb-hard': t('край бордюру 120 мм'),
+    bump: t('Горб 50 мм × 0,5 м'),
+    hump: t('Лежачий поліцейський 70 мм × 1 м'),
+    pothole: t('Яма 60 мм × 0,4 м'),
+    kerb: t('Край бордюру 100 мм'),
+    'kerb-hard': t('Край бордюру 120 мм'),
   })[id];
 
 const wheelLabel = (id: WheelId): string => ({ steel: t('Сталеві'), cast: t('Литі'), forged: t('Ковані') })[id];

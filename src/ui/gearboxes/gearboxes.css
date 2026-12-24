@@ -235,6 +235,13 @@ body.gbx-car .gbx-pedal .latch {
   color: #f08a3c;
 }
 
+/* Over the first visit's hint, which stands at the same corner. */
+@media (min-width: 861px) and (min-height: 501px) {
+  body:has(.parts-callout:not([hidden])) .gbx-wheel-road {
+    bottom: calc(var(--dash-h) + var(--tools-h, 74px) + 52px);
+  }
+}
+
 /* Beside the card of a demonstration, not from under it. */
 @media (min-width: 861px) and (min-height: 501px) {
   body.demo-open .gbx-wheel-road {
