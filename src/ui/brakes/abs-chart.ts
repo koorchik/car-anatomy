@@ -14,7 +14,7 @@ const r1 = (v: number): string => String(Math.round(v * 10) / 10);
 
 // ---- The slip curve ----
 
-const S = { w: 330, h: 176, left: 30, right: 8, top: 10, bottom: 24 } as const;
+const S = { w: 330, h: 176, left: 38, right: 8, top: 10, bottom: 24 } as const;
 /** The way the point came over this long, s of the record, in so many steps. */
 const TAIL_S = 0.12;
 const TAIL_STEPS = 12;
