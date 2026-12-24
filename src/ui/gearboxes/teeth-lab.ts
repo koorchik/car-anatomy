@@ -190,7 +190,7 @@ export class TeethLab {
     this.at = Math.max(0, Math.min(this.steps.length - 1, index));
     const step = this.steps[this.at]!;
     if (!step.free || !keep) this.settings = { ...LAB_DEFAULTS, ...step.settings };
-    this.host.time.set('slowdown', step.factor);
+    this.host.time.open('slowdown', step.factor);
     // The angle first: a pair that binds stands at it, and its overlap is found there.
     this.theta = 0;
     this.compute(true);

@@ -18,6 +18,7 @@ import { compareMetrics, snapshot, type Metric } from '../../designer/sensitivit
 import { DESIGNER_ACTIONS } from '../../i18n/designer-actions.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
 import type { StatusCard } from '../../shell/section.ts';
@@ -121,7 +122,11 @@ export class DesignerPage {
   private trimTimer = 0;
   /** The loudness the engine plays at: the factory's, then the last one measured. */
   private trim: number | undefined;
-  private urlTimer = 0;
+  /** The address with the design's code, and the design kept for the next visit. */
+  private readonly address = new DesignAddress(router, {
+    target: () => designerAddress(this.design, router.current),
+    keep: () => this.intoCar.keep(),
+  });
   private drawRequested = false;
   private active = false;
   private broken = false;
@@ -131,10 +136,7 @@ export class DesignerPage {
     card: () => this.host.carCard(),
     code: () => encodeDesign(this.design),
     unit: () => ({ engine: this.design }),
-    settle: () => {
-      window.clearTimeout(this.urlTimer);
-      router.replace(designerAddress(this.design, router.current));
-    },
+    settle: () => this.address.commit(),
   });
 
   constructor(host: DesignerHost) {
@@ -236,7 +238,10 @@ export class DesignerPage {
     gearbox.type = 'button';
     gearbox.className = 'btn';
     gearbox.textContent = t('Підібрати коробку');
-    gearbox.addEventListener('click', () => router.push({ section: 'gearboxes', page: 'designer', path: ['engine', encodeDesign(this.design)], query: {} }));
+    gearbox.addEventListener('click', () => {
+      this.address.commit();
+      router.push({ section: 'gearboxes', page: 'designer', path: ['engine', encodeDesign(this.design)], query: {} });
+    });
     actions.append(random, reset, this.copyButton, gearbox);
 
     this.factoryNote.className = 'factory-note';
@@ -299,7 +304,7 @@ export class DesignerPage {
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.soundTimer);
     window.clearTimeout(this.trimTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
     // The rattle of a worn engine belongs to this design: the next page's engine is on the same synth.
     this.host.health(this.condition, null, 0);
   }
@@ -317,7 +322,7 @@ export class DesignerPage {
     this.pushSound();
     // Another design altogether: its loudness has nothing to do with the last one's, so it is measured at once.
     this.scheduleTrim(0);
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   private apply(patch: DesignPatch): void {
@@ -339,7 +344,7 @@ export class DesignerPage {
     this.scheduleRebuild();
     this.scheduleSound();
     this.scheduleTrim();
-    this.scheduleUrl();
+    this.address.schedule();
   }
 
   /** Called when a slider is let go: the sound can catch up right away. */
@@ -422,14 +427,6 @@ export class DesignerPage {
       };
       step();
     }, delay);
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.active) return;
-      this.intoCar.write(designerAddress(this.design, router.current));
-    }, 300);
   }
 
   /** A rebuilt or repaired engine is as good as new. */

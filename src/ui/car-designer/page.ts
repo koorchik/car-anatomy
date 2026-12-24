@@ -7,8 +7,8 @@
 //   - the figures as soon as the models give them: evaluateSteps runs in slices of SLICE_MS on timers, so a build of
 //     four section models never holds the page, however slowly it draws (a newer change drops the older slices);
 //   - the 3D at most every REBUILD_INTERVAL_MS, and only when what it draws changed (assemblyKey);
-//   - the address after URL_DELAY_MS; the store (memory and local storage) at once, so a jump right after a change
-//     takes the build as the visitor left it;
+//   - the address once a change is over (design-address.ts), before its figures are in if they take a while; the store
+//     (memory and local storage) with the figures, so a jump right after a change takes the build as the visitor left it;
 //   - oil and wear on the lap after OIL_DELAY_MS of quiet, and "what this changes" after HINTS_DELAY_MS, both in
 //     slices too.
 //
@@ -36,9 +36,11 @@ import { BODY_PARTS, CAR_PARTS } from '../../scene/car/parts.ts';
 import { registerParts } from '../../scene/parts-registry.ts';
 import type { Stage } from '../../scene/stage.ts';
 import { compareMetrics, type Metric } from '../../shared/sensitivity-core.ts';
+import { DesignAddress } from '../widgets/design-address.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { PANEL_LEFT_W, PANEL_RIGHT_W } from '../../shell/panels.ts';
 import type { PanelSizes, Route, SectionContext, StatusCard, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import { isDriveRoute } from '../car/overview-cars.ts';
 import { BuildPanel, type BuildUnit } from './panel.ts';
 import { putCard, type PutIn } from './put-note.ts';
 import { BuildResults, type PinnedBuild } from './results.ts';
@@ -47,7 +49,6 @@ import '../car/car.css';
 import './car-designer.css';
 
 export const REBUILD_INTERVAL_MS = 130;
-const URL_DELAY_MS = 300;
 const OIL_DELAY_MS = 500;
 const HINTS_DELAY_MS = 1200;
 /** Work one slice gives the models, ms, and the pause after it: the figures of a change get most of the thread, the
@@ -106,7 +107,10 @@ export class CarDesignerPage {
   private builtKey = '';
   private lastRebuild = -Infinity;
   private rebuildTimer = 0;
-  private urlTimer = 0;
+  /** The build a control has asked for whose figures are not in yet, null once they are: the address and the store take it. */
+  private asked: CarBuild | null = null;
+  /** The address with the build's code; from mount on. */
+  private address!: DesignAddress;
   private shown = false;
   private small = false;
   private borrowed: Array<() => void> = [];
@@ -125,6 +129,14 @@ export class CarDesignerPage {
 
   mount(ctx: SectionContext): void {
     this.ctx = ctx;
+    this.address = new DesignAddress(ctx.router, {
+      target: () => carDesignerRoute((this.asked ?? this.build)!),
+      keep: () => {
+        if (this.asked) keepBuild(this.asked);
+      },
+      // The same page's address with m=drive is the drive of a link's build, which the overview shows.
+      allowed: () => !isDriveRoute(ctx.router.current),
+    });
     registerParts(BODY_PARTS);
     registerParts(CAR_PARTS);
     const presets = { factory: factoryPresets(), odd: oddPresets() };
@@ -195,7 +207,7 @@ export class CarDesignerPage {
     if (!kind && this.build && JSON.stringify(raw) === JSON.stringify(this.build)) {
       if (first) this.refresh();
       if (source === 'broken-link') this.panel.setNote(SOURCE_NOTES['broken-link']!());
-      this.scheduleUrl();
+      this.address.schedule();
       this.pump();
       return;
     }
@@ -266,7 +278,7 @@ export class CarDesignerPage {
     if (!this.shown) return;
     this.shown = false;
     window.clearTimeout(this.rebuildTimer);
-    window.clearTimeout(this.urlTimer);
+    this.address.leave();
     window.clearTimeout(this.laterTimer);
     window.clearTimeout(this.hintsTimer);
     window.clearTimeout(this.pumpTimer);
@@ -293,6 +305,7 @@ export class CarDesignerPage {
     this.put = put;
     this.panel.setPrevious(!!previousBuild());
     this.before = null;
+    this.asked = null;
     this.panel.clearEffects();
     this.panel.setNote(note);
     this.evaluate(raw, null);
@@ -317,6 +330,11 @@ export class CarDesignerPage {
     this.panel.setNote('');
     this.dropPut();
     this.evaluate(next, controlId);
+    // The models may take a while: the change is in the address and the store before their figures are in.
+    if (this.job) {
+      this.asked = next;
+      this.address.schedule();
+    }
   }
 
   /** Starts the models on a build; the figures arrive a slice at a time. */
@@ -350,8 +368,10 @@ export class CarDesignerPage {
     } catch (error) {
       // A model that throws on a build leaves the last figures standing; the console says why.
       console.error(error);
-      if (job === this.job) this.job = null;
-      else this.later = null;
+      if (job === this.job) {
+        this.job = null;
+        this.asked = null;
+      } else this.later = null;
       this.results.setPending(false);
       return;
     }
@@ -364,6 +384,7 @@ export class CarDesignerPage {
   /** The figures of the build are in: numbers, panel, keep it, then the 3D and the address. */
   private arrive(p: CarPerformance, controlId: string | null): void {
     this.evaluations++;
+    this.asked = null;
     this.build = p.build;
     this.perf = p;
     this.diagnoses = diagnoseBuild(p);
@@ -374,7 +395,7 @@ export class CarDesignerPage {
     this.panel.sync(p.build, this.jumps(p));
     if (controlId && this.before) this.panel.showEffects(controlId, compareMetrics(this.before.metrics, carMetrics(p)).slice(0, 6));
     this.scheduleRebuild();
-    this.scheduleUrl();
+    this.address.schedule();
     if (this.put) this.startPut(p, this.put);
     else this.laterTimer = window.setTimeout(() => this.startOil(p), OIL_DELAY_MS);
   }
@@ -465,8 +486,7 @@ export class CarDesignerPage {
         diagnoses: this.diagnoses,
         drive: (target) => {
           // The address this page has yet to write goes in first, so Back from the drive brings the build as left.
-          window.clearTimeout(this.urlTimer);
-          if (this.build) this.ctx.router.replace(carDesignerRoute(this.build));
+          this.address.commit();
           this.ctx.router.push(target);
         },
       }),
@@ -549,17 +569,6 @@ export class CarDesignerPage {
     }
     if (text) note.set({ text, tone: 'info' });
     note.show(!!text);
-  }
-
-  private scheduleUrl(): void {
-    window.clearTimeout(this.urlTimer);
-    this.urlTimer = window.setTimeout(() => {
-      if (!this.shown || !this.build) return;
-      // A jump into a unit's designer may be under way (its hashchange not handled yet): its address must stay.
-      const now = this.ctx.router.current;
-      if (now.section !== 'car' || now.page !== 'designer') return;
-      this.ctx.router.replace(carDesignerRoute(this.build));
-    }, URL_DELAY_MS);
   }
 
   frame(): void {

@@ -265,7 +265,7 @@
 
 /* A section being fetched: its name and two grey lines over the stage, its head in the panel, «Завантажую…». */
 .engine-name.loading > :not(.title-nav):not(.section-loading) {
-  visibility: hidden;
+  display: none;
 }
 
 .section-loading {
@@ -274,6 +274,22 @@
 
 .section-loading p {
   margin: 0 0 var(--s-2);
+}
+
+/* A phone hides the title's other lines: not what became of the page. */
+.engine-name .section-loading p {
+  display: block;
+}
+
+/* A part of the page that did not come: under the title and over the model, so on a backing of its own. */
+.section-loading.of-part {
+  width: fit-content;
+  margin-top: var(--s-2);
+  padding: var(--s-3);
+  border-left: 3px solid var(--bad);
+  border-radius: var(--r-1);
+  background: var(--status-glass);
+  color: var(--bone);
 }
 
 .section-loading .loading-name {

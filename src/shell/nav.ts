@@ -238,9 +238,12 @@ export class ShellNav {
     return (this.entry && this.states.get(this.entry.id)?.wayBack?.()) ?? false;
   }
 
-  /** The words of the section shown, once its catalogue is here. */
-  get words(): SectionCatalogue['words'] | null {
-    return this.catalogue?.words ?? null;
+  /**
+   * The words of a section, once its catalogue is here; null for any but the one of the address. The navigation goes to
+   * the coming section while the one shown has yet to leave, whose panel must not take the other's name meanwhile.
+   */
+  wordsOf(section: string): SectionCatalogue['words'] | null {
+    return this.entry?.id === section ? (this.catalogue?.words ?? null) : null;
   }
 
   private get catalogue(): SectionCatalogue | null {

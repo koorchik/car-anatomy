@@ -182,7 +182,7 @@ export class CylinderMode {
     // Its card closes first, while the page is still there to be put back.
     if (!on) s.ctx.demos.offer([]);
     const { stage, time, panels } = s.ctx;
-    const { balance, dyno } = s.features;
+    const { balance } = s.features;
     this.on = on;
     document.body.classList.toggle('cylinder-mode', on);
     const { settings, dash } = this.makePlaces();
@@ -193,7 +193,7 @@ export class CylinderMode {
       panels.frame(null);
       $('article').hidden = true;
       s.settings.root.hidden = true;
-      dyno?.setActive(false);
+      s.features.dropDyno();
       this.forcesBefore = balance?.isOn ?? false;
       balance?.show(false);
       // The cylinder is worked out, not heard: the engine stops and waits off the stage.
@@ -214,7 +214,8 @@ export class CylinderMode {
       if (s.model) s.placeModel(s.model, false);
       this.regions(false);
       if (this.forcesBefore) balance?.show(true);
-      stage.setOrbit(!s.reducedMotion);
+      s.features.catchUp();
+      stage.setOrbit(true);
     }
     s.useKeys();
     time.refresh();
@@ -269,8 +270,10 @@ export class CylinderMode {
 
   /** Each address of the page: loads its code the first time, then hands it the route. */
   enter(): void {
-    void CYLINDER.load().then(({ CylinderPage }) => {
-      const s = this.section;
+    const s = this.section;
+    const code = CYLINDER.load();
+    if (!this.page) s.ctx.loading.part(code);
+    code.then(({ CylinderPage }) => {
       if (!this.on || s.away) return;
       const { ctx } = s;
       if (!this.page) {
@@ -331,6 +334,6 @@ export class CylinderMode {
       ctx.panels.relayout();
       // Last: an address with ?demo= opens its card at once, on a page that is all there.
       ctx.demos.offer(this.page.demos());
-    });
+    }, () => undefined);
   }
 }

@@ -24,6 +24,8 @@ export interface SystemsHost {
   markers?(markers: CycleMarkers | null): void;
   /** After a layer was switched on or off, so the address can say which are on. */
   switched?(): void;
+  /** The layers' code is on its way: the page says so, and offers `retry` when it does not come. */
+  loading?(code: Promise<unknown>, retry: () => void): void;
   /**
    * Shows or hides the readout, for a page that holds it in a card of its own (a status card). Left out, the readout
    * element itself is shown and hidden.
@@ -269,12 +271,16 @@ export class SystemsView {
     this.lastText = 0;
   }
 
+  private readonly layersAgain = (): void => this.buildLayers();
+
   /** Loads the layers' code if need be and builds the layers of the model on stage. */
   private buildLayers(): void {
     const target = this.target;
     if (!target || this.layers) return;
     // Loaded the first time a layer is wanted, as most visits never switch one on; an address with `l=` starts it early.
-    void LAYER_CODE.load().then(({ SystemsLayers }) => {
+    const code = LAYER_CODE.load();
+    if (!LAYER_CODE.value) this.host.loading?.(code, this.layersAgain);
+    code.then(({ SystemsLayers }) => {
       // Another engine may have come on stage meanwhile; its own attach builds its layers.
       if (this.target !== target || this.layers) return;
       const layers = new SystemsLayers(target.engine, target.model, this.reducedMotion);
@@ -282,7 +288,7 @@ export class SystemsView {
       layers.setExplode(this.explode);
       for (const id of this.on) layers.set(id, true);
       this.layers = layers;
-    });
+    }, () => undefined);
   }
 
   /** Same model on stage, new figures: the designer's mixture, ignition or boost moved. */
