@@ -179,8 +179,6 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Заблокований': 'Locked',
   'Передній': 'Front',
   'Задній': 'Rear',
-  'Класичні шини': 'Classic tires',
-  'Дорожні шини': 'Street tires',
   'Напівсліки': 'Semi-slicks',
   'Сліки': 'Slicks',
   'Конусів на {gear}-й': 'Cones on gear {gear}',

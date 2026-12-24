@@ -342,4 +342,7 @@ export const UI_EN: Record<string, string> = {
   'Шиповані': 'Studded',
   'Позашляхові': 'All-terrain',
   'Гоночні дощові': 'Race rain',
+  'Для дороги': 'For the road',
+  'Для зими': 'For winter',
+  'Для треку': 'For the track',
 };

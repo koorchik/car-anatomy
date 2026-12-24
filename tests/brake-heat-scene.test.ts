@@ -27,7 +27,7 @@ import { failureCard, fluidPeak, heatFigures, highest, phaseText, soakCard } fro
 import { SCENE_MODULES } from '../src/ui/brakes/scenes.ts';
 import { readChanges, tyresOf, writeChanges } from '../src/ui/brakes/setup.ts';
 import { TEST_CIRCUIT, buildTrack } from '../src/vehicle/track.ts';
-import { DESIGNER_TYRE_IDS, type TyreId } from '../src/vehicle/vehicle.ts';
+import type { TyreId } from '../src/vehicle/vehicle.ts';
 
 const pageOf = (id: BrakePageId): HeatPage => {
   const car = carBodyById(BRAKE_PAGE_CAR[id])!;
@@ -225,7 +225,7 @@ describe('what the runs teach', () => {
       return stopRunOf({ car: page.car, tyre, fromKmh }).finish().result.brakingM / result.stops[0]!.metres;
     };
     for (const id of BRAKE_PAGE_IDS.filter((page) => page !== 'drum')) {
-      for (const tyre of DESIGNER_TYRE_IDS.filter((offered) => tyresOf(pageOf(id).tyre).includes(offered))) expect(Math.abs(over(pageOf(id), tyre) - 1), `${id} ${tyre}`).toBeLessThan(0.08);
+      for (const tyre of (['classic', 'street', 'semi', 'slick'] as const).filter((offered) => tyresOf(pageOf(id).tyre).includes(offered))) expect(Math.abs(over(pageOf(id), tyre) - 1), `${id} ${tyre}`).toBeLessThan(0.08);
     }
     expect(Math.abs(over(drum, drum.tyre) - 1)).toBeLessThan(0.05);
     // Why the driver of the drums does not press all they can there.
