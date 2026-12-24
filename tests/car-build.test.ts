@@ -35,6 +35,7 @@ import { MM } from '../src/scene/geometry.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
 import { cgHeightM, drivingMassKg, vehicleSpec } from '../src/vehicle/car.ts';
+import { roadLoadN } from '../src/vehicle/road-load.ts';
 
 // The rotary model draws its glow sprites on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -265,6 +266,22 @@ describe('a drive of the drivetrain designer', () => {
       expect(resolveBuild(keptBuild())).toEqual(resolveBuild({ donor: CIVIC, driveline: { design: d } }));
     } finally {
       resetBuildStore(() => null);
+    }
+  });
+});
+
+describe('fuel at a steady speed', () => {
+  it('is the work against the road load at the efficiency a petrol engine has under a light load, better at 120 than at 90', () => {
+    const PETROL_J_PER_L = 32.2e6;
+    for (const { id } of DONORS) {
+      const p = evaluateBuild(factoryBuild(id));
+      const share = (kmh: number, litres: number): number => (roadLoadN(p.vehicle.roadLoad, kmh / 3.6, 0) * 100_000) / (litres * PETROL_J_PER_L);
+      const [slow, fast] = [share(90, p.fuel90!), share(120, p.fuel120!)];
+      // Far from full load the throttle costs a good part of the 35–40 % such an engine reaches at its best.
+      expect(slow, id).toBeGreaterThan(0.15);
+      expect(fast, id).toBeLessThan(0.35);
+      expect(fast, id).toBeGreaterThan(slow);
+      expect(p.fuel120!, id).toBeGreaterThan(p.fuel90!);
     }
   });
 });

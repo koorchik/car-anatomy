@@ -12,10 +12,13 @@
 import { roadLoadRule } from '../vehicle/road-load.ts';
 import type { CarPerformance } from './evaluate.ts';
 
+/** @source vehicle/published-bounds */
 export const VMAX_CALIBRATED = 0.02;
+/** @source vehicle/published-bounds */
 export const VMAX_EPA = 0.07;
+/** @source vehicle/published-bounds */
 export const ZERO_TO_100 = 0.15;
-/** The gearbox section's own bound on its 0–100 km/h against the maker's (tests/drivetrain-vehicle). */
+/** The gearbox section's own bound on its 0–100 km/h against the maker's (tests/drivetrain-vehicle). @source vehicle/published-bounds */
 export const ZERO_TO_100_SECTION = 0.25;
 
 /**

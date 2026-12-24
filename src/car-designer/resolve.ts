@@ -90,6 +90,7 @@ export function gearboxChoices(car: CarRecord): string[] {
 /** The engine's own design: the catalogue's copy, or the visitor's design. */
 export const engineDesignOf = (engine: BuildEngine): Design => ('design' in engine ? engine.design : designFromSpec(engineById(engine.catalogue)!));
 
+/** @source vehicle/build-bounds */
 function resolveEngine(raw: unknown, car: CarRecord, notes: ResolveNote[]): BuildEngine {
   if (isObject(raw)) {
     const id = own(raw, 'catalogue');
@@ -105,6 +106,7 @@ function resolveEngine(raw: unknown, car: CarRecord, notes: ResolveNote[]): Buil
   return { catalogue: car.engine };
 }
 
+/** @source vehicle/build-bounds */
 function resolveGearbox(raw: unknown, car: CarRecord, notes: ResolveNote[]): BuildGearbox | null {
   if (!isObject(raw)) return null;
   const type = donorGearboxType(car);
@@ -152,6 +154,7 @@ function resolveSuspension(raw: unknown, car: CarRecord, notes: ResolveNote[]): 
   return isObject(design) ? { design: resolveChassis(design) } : null;
 }
 
+/** @source vehicle/build-bounds */
 const validSize = (s: string): boolean => {
   try {
     const t = parseTyreSize(s);
@@ -176,6 +179,7 @@ function resolveTyre(raw: unknown, car: CarRecord, notes: ResolveNote[]): CarBui
   return tyre.id === car.tyre.id && tyre.size === drivenTyreSize(car) ? null : tyre;
 }
 
+/** @source vehicle/build-bounds */
 function resolveLubrication(raw: unknown, engine: BuildEngine, notes: ResolveNote[]): CarBuild['lubrication'] {
   if (!isObject(raw)) return null;
   const design = engineDesignOf(engine);
@@ -192,7 +196,7 @@ function resolveLubrication(raw: unknown, engine: BuildEngine, notes: ResolveNot
   return sump === effectiveSump(design) && oilL === round(effectiveOilL(design), 0.1) ? null : { sump, oilL };
 }
 
-/** The axles the build drives: null for the donor's own, however the link says it. */
+/** The axles the build drives: null for the donor's own, however the link says it. @source vehicle/build-bounds */
 function resolveDriveline(raw: unknown, car: CarRecord, notes: ResolveNote[]): DrivelineChoice | null {
   if (raw === null || raw === undefined) return null;
   const design = isObject(raw) ? own(raw, 'design') : undefined;
@@ -216,7 +220,7 @@ function resolveDriveline(raw: unknown, car: CarRecord, notes: ResolveNote[]): D
   return drive.link?.kind === 'centre' && drive.link.centre.device.kind === 'open' && round(drive.link.centre.frontShare, 0.01) === frontShare ? null : { driven, frontShare };
 }
 
-/** The build as it can be, and what had to change. */
+/** The build as it can be, and what had to change. @source vehicle/build-bounds */
 export function resolveBuildWithNotes(input: unknown): { build: CarBuild; notes: ResolveNote[] } {
   const raw = isObject(input) ? input : {};
   const notes: ResolveNote[] = [];

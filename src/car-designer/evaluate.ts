@@ -80,12 +80,13 @@ import { donorGearboxType, drivenTyreSize, resolveBuildWithNotes, type ResolveNo
 
 const KMH = 3.6;
 const RPM = 30 / Math.PI;
-/** Steps of the 80–120 km/h integration. */
+/** Steps of the 80–120 km/h integration. @source vehicle/elasticity */
 const ELASTIC_STEPS = 40;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Caches. A build changes one unit at a time, so the others keep their models.
 
+/** @source vehicle/numerics */
 const CACHE = 48;
 function remember<T>(cache: Map<string, T>, key: string, make: () => T): T {
   const hit = cache.get(key);
@@ -156,6 +157,7 @@ function donorEngine(car: CarRecord): { design: Design; engine: Engine; box: Box
 // ---------------------------------------------------------------------------------------------------------------------
 // Placing the engine.
 
+/** @source vehicle/numerics */
 const corners = (box: Box3): Vec3[] =>
   [0, 1, 2, 3, 4, 5, 6, 7].map((i): Vec3 => [(i & 1 ? box.max : box.min)[0], (i & 2 ? box.max : box.min)[1], (i & 4 ? box.max : box.min)[2]]);
 
@@ -213,6 +215,7 @@ export const donorGearbox = (car: CarRecord): GearboxDesign | null => (car.gearb
 /**
  * An ideal box as a gearbox design with top gear at `overallTop` (engine speed per wheel speed): the gear count and
  * spread in a geometric ladder, teeth picked by the designer.
+ * @source vehicle/ideal-top-gear
  */
 function idealDesign(car: CarRecord, donorType: GearboxType, ideal: IdealGearbox, overallTop: number): GearboxDesign {
   // The stand-in box takes any gear count from three to ten (IDEAL_GEARS), which a dual-clutch box does not (six to
@@ -256,6 +259,7 @@ function idealDesign(car: CarRecord, donorType: GearboxType, ideal: IdealGearbox
  * How much longer an ideal box's top gear should be than in `perf` so that v_max falls at the engine's peak power, the
  * longest that still gains speed: the gearbox model's wheel power in top gear, moved along the speed axis (the same
  * power at the same engine speed), against the road load. Null when the curve says nothing.
+ * @source vehicle/ideal-top-gear
  */
 function peakPowerStretch(perf: GearboxPerformance, rl: RoadLoadCoeffs): number | null {
   const tr = perf.traction;
@@ -338,7 +342,7 @@ function rebaseGearbox(g: GearboxDesign, donor: CarRecord, car: CarRecord, rl: R
 
 /** 80–120 km/h at full load in one gear, s, from the gearbox model's traction curve, no more than the driven tyres
  *  pull (drivenGripN); null if the gear cannot. The engine's force has to spin up everything that turns with the wheels
- *  too, as in the standing start; the tyres' own only moves the car. */
+ *  too, as in the standing start; the tyres' own only moves the car. @source vehicle/elasticity */
 function elasticity(perf: GearboxPerformance, v: DesignVehicle, gear: number, massKg: number): number | null {
   const tr = perf.traction;
   const forces = tr.gears[gear - 1];
@@ -434,7 +438,8 @@ function chassisPerf(d: ChassisDesign): ChassisPerformance | null {
 // ---------------------------------------------------------------------------------------------------------------------
 // Cruise fuel.
 
-/** Fuel at a steady cruise, l/100 km: the engine model finds the throttle (or, in a diesel, the mixture) for the power. */
+/** Fuel at a steady cruise, l/100 km: the engine model finds the throttle (or, in a diesel, the mixture) for the power.
+ * @source vehicle/cruise-fuel */
 function cruiseFuel(design: Design, rpm: number, kw: number, kmh: number): number | null {
   if (!(rpm > 0) || !(kw > 0)) return null;
   const model = new Model({ ...design, factory: null });
@@ -525,7 +530,7 @@ export interface CarPerformance {
 /** The donor's chassis design: the suspension catalogue's copy of the donor, or none. */
 const donorChassis = (car: CarRecord): ChassisDesign | null => catalogueEntry(car.id)?.design ?? null;
 
-/** The build's evaluation, a heavy part between yields (see the header). */
+/** The build's evaluation, a heavy part between yields (see the header). @source vehicle/numerics */
 export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, void> {
   const { build, notes } = resolveBuildWithNotes(input);
   const donor = donorById(build.donor)!;
@@ -802,7 +807,7 @@ export interface OilAndWear {
   wearPerLap: number;
 }
 
-/** Steps of the oil model between the yields of oilAndWearSteps: a few milliseconds of work. */
+/** Steps of the oil model between the yields of oilAndWearSteps: a few milliseconds of work. @source vehicle/numerics */
 const OIL_SLICE = 500;
 
 /** Oil and wear on the lap, the oil model's laps sliced between yields so a page spreads it over frames (the same

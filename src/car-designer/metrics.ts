@@ -15,7 +15,7 @@ export interface CarMetric extends Metric {
   level: MetricLevel;
 }
 
-/** Figures of a build; NaN where a model has nothing to say (no chassis, a gear that cannot pull). */
+/** Figures of a build; NaN where a model has nothing to say (no chassis, a gear that cannot pull). @source vehicle/numerics */
 export function carMetrics(p: CarPerformance): CarMetric[] {
   const pct = (id: string, name: string, value: number | null, level: MetricLevel): CarMetric => ({ id, name, value: value ?? Number.NaN, format: 'percent', level });
   const val = (id: string, name: string, value: number | null, unit: string, digits: number, scale: number, level: MetricLevel): CarMetric => ({

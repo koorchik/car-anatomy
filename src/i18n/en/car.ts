@@ -117,6 +117,7 @@ export const CAR_EN: Record<string, string> = {
   'ширина без дзеркал': 'the width without mirrors',
   'що саме включає маса': 'what exactly the weight includes',
   'куди дивиться двигун': 'which way the engine faces',
+  'Преса, каталоги й енциклопедії: {list}.': 'Press, catalogs and encyclopedias: {list}.',
   'звис спереду': 'front overhang',
   'звис ззаду': 'rear overhang',
   'дорожній просвіт': 'ground clearance',

@@ -14,6 +14,8 @@
 // asks for a DriveCar with the driveline's geometry (diffOutputs, the propshaft), which a CVT car does not have yet.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'subaru-forester-sj',
@@ -31,13 +33,5 @@ export const CAR: CarRecord = {
   roadLoad: { a: 152.4, b: 1.2836, c: 0.5536, source: 'EPA test car list MY2014 (14tstcar.csv): FORESTER, 2.5 L, CVT, axle 3.70, vehicle EBF-RE15; the same row in the lists of 2015 and 2016' },
   aero: null,
   published: { vmaxKmh: 196, vmaxLimited: false, vmaxGear: null, zeroTo100S: 9.9 },
-  sources: [
-    'https://media.subaru.com/download.do?id=394',
-    'https://media.subaru.com/pressrelease/716/1/2014-subaru-forester-press-kit',
-    'https://www.epa.gov/sites/default/files/2016-07/14tstcar.csv',
-    'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v08300/v08313R001.pdf',
-    'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
-    'https://web.archive.org/web/20130923063728/http://subaru.ua/model/forester/characteristics',
-  ],
-  unverified: ['body.cgHeightM', 'published.vmaxKmh', 'published.zeroTo100S'],
+  ...statedOf(STATED, 'subaru-forester-sj'),
 };

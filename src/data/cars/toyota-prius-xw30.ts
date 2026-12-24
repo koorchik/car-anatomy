@@ -12,6 +12,8 @@
 // power-split (stage K15b).
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'toyota-prius-xw30',
@@ -29,14 +31,5 @@ export const CAR: CarRecord = {
   roadLoad: { a: 90.005, b: 0.1983, c: 0.4171, source: 'EPA test car list MY2010 (10tstcar.csv): PRIUS, 1.8 L, CVT, axle 3.27, vehicle 10-ZW1H; the same row in the lists of 2011-2015' },
   aero: null,
   published: { vmaxKmh: 180, vmaxLimited: true, vmaxGear: null, zeroTo100S: 10.4 },
-  sources: [
-    'https://web.archive.org/web/20101226001731/http://pressroom.toyota.com/pr/tms/toyota/document/10_Prius_Product_Info_final.pdf',
-    'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/Prius-gen3-UK-launch-pack-2009.pdf',
-    'https://www.epa.gov/sites/default/files/2016-07/10tstcar.csv',
-    'https://nrd-static.nhtsa.dot.gov/reports/vehdb/v00000/v07300/v07358R001.pdf',
-    'https://static.nhtsa.gov/nhtsa/downloads/Safercar/Safercar_data.csv',
-    'https://attachments.priuschat.com/attachment-files/2024/06/251841_3rd_gen_-_Timing_Chain_Cover_Install.pdf',
-    'https://info.ornl.gov/sites/publications/Files/Pub26762.pdf',
-  ],
-  unverified: ['body.cgHeightM', 'published.vmaxLimited'],
+  ...statedOf(STATED, 'toyota-prius-xw30'),
 };

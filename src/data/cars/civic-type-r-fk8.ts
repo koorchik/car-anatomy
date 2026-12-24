@@ -11,6 +11,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'civic-type-r-fk8',
@@ -47,25 +49,5 @@ export const CAR: CarRecord = {
     intercooler: { at: [0.82, 0, 0.36], side: 'centre' },
   },
   published: { vmaxKmh: 272, vmaxLimited: false, vmaxGear: null, zeroTo100S: 5.7 },
-  sources: [
-    'https://hondanews.eu/eu/en/cars/media/pressreleases/108909/2017-honda-civic-type-r1',
-    'https://hondanews.com/en-US/honda-automobiles/releases/2017-civic-type-r-specifications-features',
-    'https://en.wikipedia.org/wiki/Honda_Civic_Type_R',
-    'https://www.epa.gov/sites/default/files/2018-06/17tstcar-2018-05-30.xlsx',
-    'https://www.honda.co.jp/auto-archive/civic/type-r/2021/common/pdf/civictype-r_spec_list.pdf',
-  ],
-  unverified: [
-    'massBasis',
-    'mount',
-    'body.cgHeightM',
-    'dimensions.frontOverhangM',
-    'dimensions.rearOverhangM',
-    'dimensions.profile',
-    'packaging.crankFront',
-    'packaging.bay',
-    'packaging.exhaustExit.at',
-    'packaging.fuelTank',
-    'packaging.radiator',
-    'packaging.intercooler',
-  ],
+  ...statedOf(STATED, 'civic-type-r-fk8'),
 };

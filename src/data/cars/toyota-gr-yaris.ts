@@ -13,6 +13,8 @@
 
 import type { CarRecord } from '../../vehicle/car.ts';
 import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
+import { statedOf } from '../../shared/stated.ts';
+import { STATED } from '../stated/cars.ts';
 
 export const CAR: CarRecord = {
   id: 'toyota-gr-yaris',
@@ -40,16 +42,5 @@ export const CAR: CarRecord = {
     profile: { bonnetFront: [0.7, 0.74], cowl: [-0.38, 0.99], roofX: [-1.2, -2.3] },
   },
   published: { vmaxKmh: 230, vmaxLimited: true, vmaxGear: null, zeroTo100S: 5.5 },
-  sources: [
-    'https://media.toyota.co.uk/?p=11533',
-    'https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure-downloads/gr-yaris.pdf',
-    'https://cdn.uc.assets.prezly.com/f64bd841-53eb-419f-8818-d44d4706f17e/-/inline/no/GR%20Yaris%202024_DPL_Specs%20sheet.pdf',
-  ],
-  unverified: [
-    'body.frontShare',
-    'body.cgHeightM',
-    'aero.areaM2',
-    'mount.front',
-    'dimensions.profile',
-  ],
+  ...statedOf(STATED, 'toyota-gr-yaris'),
 };
