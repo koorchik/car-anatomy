@@ -12,6 +12,9 @@ import { TYRE_FILES, TYRE_VERTICAL } from '../../vehicle/tyre-data.ts';
 import { contactPatch } from '../../vehicle/tyre-patch.ts';
 import { longitudinalPeakN, mfForces, newMfForces, type Tyre } from '../../vehicle/tyre.ts';
 
+/** How far past a change of the valves nextPhase stands, and how far before one a part of the cycle ends, s. */
+const PAST_S = 1e-4;
+const HAIR_S = 2e-5;
 /** The pump turns at this speed, rad/s: 3000 rpm [illustration], and runs on for so long after a valve last let fluid out, s. */
 const PUMP_RAD_S = 100 * Math.PI;
 const PUMP_ON_S = 0.3;
@@ -112,8 +115,9 @@ export class AbsPlayback {
   /** Whether the pump turns at `t`. */
   pumping(t: number): boolean {
     const { samples, sampleS } = this.record;
-    const i = Math.min(samples - 2, Math.max(0, Math.floor(t / sampleS)));
-    return this.pump[i + 1]! > this.pump[i]!;
+    // Like the valves, by the sample it is in and not by the one to come.
+    const i = Math.min(samples - 1, Math.max(1, Math.floor(t / sampleS)));
+    return this.pump[i]! > this.pump[i - 1]!;
   }
 
   /** The first moment the valves of the wheel do `phase`, or the wheel stands (`phase` null), s; null when it never comes. */
@@ -152,7 +156,11 @@ export class AbsPlayback {
     return out;
   }
 
-  /** From when to when a part of the stop goes for a wheel, s; without its valves at work the whole stop. */
+  /**
+   * From when to when a part of the stop goes for a wheel, s; without its valves at work the whole stop. A part stands at
+   * its end, so it ends a hair before the valves change: the picture there is still the one its words are about. The
+   * hold between the outlet's shutting and the inlet's opening belongs to the refill.
+   */
   stretch(part: AbsStretch, wheel: number): readonly [from: number, until: number] {
     const { brakeAtS } = this.record;
     const next = (phase: number, from: number): number => {
@@ -161,9 +169,9 @@ export class AbsPlayback {
     };
     const dump = this.first(VALVE.dump, wheel);
     if (part === 'whole' || dump === null) return [brakeAtS, this.duration];
-    if (part === 'rise') return [brakeAtS, dump];
-    const build = next(VALVE.build, dump);
-    return part === 'release' ? [dump, build] : [build, next(VALVE.dump, build)];
+    if (part === 'rise') return [brakeAtS, dump - HAIR_S];
+    const shut = this.nextPhase(dump, wheel) ?? this.duration;
+    return part === 'release' ? [dump, shut - PAST_S - HAIR_S] : [shut, next(VALVE.dump, shut) - PAST_S - HAIR_S];
   }
 
   private valveAt(t: number, wheel: number): number {
@@ -177,7 +185,7 @@ export class AbsPlayback {
     const valve = stopWheelAt('valve', wheel);
     const from = Math.min(samples - 1, Math.max(0, Math.floor(t / sampleS + 1e-6)));
     const now = data[from * STOP_STRIDE + valve]!;
-    for (let i = from + 1; i < samples; i++) if (data[i * STOP_STRIDE + valve] !== now) return i * sampleS + 1e-4;
+    for (let i = from + 1; i < samples; i++) if (data[i * STOP_STRIDE + valve] !== now) return i * sampleS + PAST_S;
     return null;
   }
 }

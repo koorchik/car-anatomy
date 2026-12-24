@@ -7,6 +7,7 @@ import { FMVSS_135, newPedalState, PedalChain, TEST_PEDAL, type PedalCar } from 
 import { noFaults } from '../src/brakes/hydraulics.ts';
 import { tyreGrip } from '../src/brakes/grip.ts';
 import { criticalDecelG, lockPoints } from '../src/brakes/balance.ts';
+import { VALVE } from '../src/brakes/control.ts';
 import { discPulse, PedalStand } from '../src/brakes/pedal-pulse.ts';
 import { M } from '../src/brakes/units.ts';
 import { panicStory } from '../src/brakes/runs/panic.ts';
@@ -46,6 +47,9 @@ function actOf<S extends BrakeSceneId>(id: BrakeDemoId, step: number, scene: S) 
   if ((act.scene as BrakeSceneId) !== scene) throw new Error(`${id} ${step} plays in ${act.scene}`);
   return act as Extract<typeof act, { scene: S }>;
 }
+
+/** A figure of the words is the one the page itself writes for the run beside them: rounded, and to the same digit. */
+const reads = (run: number, words: number, digits = 0): void => expect(run.toFixed(digits)).toBe(words.toFixed(digits));
 
 describe('the table', () => {
   it('has five, each in a scene its page shows, and opens each from its address', () => {
@@ -111,8 +115,12 @@ describe('the GT3’s brakes on the lighter-tailed car', () => {
     expect(made.frontShare).toBeCloseTo(f.gt4Front, 2);
     expect(twin.frontShare).toBeCloseTo(f.gt3Front, 2);
     expect(factory.frontShare).toBeCloseTo(f.share, 3);
-    expect(criticalDecelG(made, factory.frontShare)).toBeCloseTo(f.idealGt4G, 1.9);
-    expect(criticalDecelG(twin, factory.frontShare)).toBeCloseTo(f.idealGt3G, 2);
+    reads(criticalDecelG(made, factory.frontShare), f.idealGt4G, 2);
+    reads(criticalDecelG(twin, factory.frontShare), f.idealGt3G, 2);
+    // Beyond it, and not before, the rear is the one that has less left.
+    for (const [car, g] of [[made, f.idealGt4G], [twin, f.idealGt3G]] as const)
+      for (const [mu, first] of [[g - 0.05, 'front'], [g + 0.05, 'rear']] as const)
+        expect(lockPoints(car, splitOf(factory), { mu, slideMu: mu }, 2).first, `${car.frontShare} ${mu}`).toBe(first);
   });
 
   it('2: as made, the rear locks first and turns the car round', { timeout: 60_000 }, () => {
@@ -151,34 +159,40 @@ describe('a lost circuit', () => {
     const chain = new PedalChain(pressSpec(own, setup), car);
     const faults = writeFaults(setup, noFaults());
     const state = chain.solve(footN, faults, newPedalState());
-    const [askedG, mm] = [state.askedG, 1000 * state.line.pedalTravelM];
-    return { askedG, mm, most: chain.solve(TEST_PEDAL, faults, state).slowsG };
+    const [askedG, slowsG, mm] = [state.askedG, state.slowsG, 1000 * state.line.pedalTravelM];
+    return { askedG, slowsG, mm, most: chain.solve(TEST_PEDAL, faults, state).slowsG };
   };
   const step = (i: number) => pressed({ ...factory, ...actOf('lost-circuit', i, 'press').setup });
 
   it('1: the sound brakes give 1 g for this foot', () => {
-    expect(Math.abs(footN - f.footN)).toBeLessThan(3);
+    reads(footN, f.footN);
     const { askedG, mm } = step(0);
     expect(askedG).toBeCloseTo(1, 6);
-    expect(Math.abs(mm - f.travelMm)).toBeLessThan(0.6);
+    reads(mm, f.travelMm);
   });
 
   it('2 and 3: without the rear most is left, without the front less than the standard asks', () => {
     const [rear, front] = [step(1), step(2)];
-    expect(rear.askedG).toBeCloseTo(f.rearLostG, 2);
-    expect(Math.round(rear.mm)).toBe(f.rearLostMm);
-    expect(front.askedG).toBeCloseTo(f.frontLostG, 2);
-    expect(Math.round(front.mm)).toBe(f.frontLostMm);
-    expect(front.most).toBeCloseTo(f.frontLost500G, 2);
+    reads(rear.askedG, f.rearLostG, 2);
+    // The brakes ask for more than the front tyres hold alone: the car slows by this and not by what is asked.
+    reads(rear.slowsG, f.rearLostRoadG, 2);
+    expect(rear.slowsG).toBeLessThan(rear.askedG);
+    reads(rear.mm, f.rearLostMm);
+    reads(front.askedG, f.frontLostG, 2);
+    expect(front.slowsG).toBeCloseTo(front.askedG, 6);
+    reads(front.mm, f.frontLostMm);
+    reads(front.most, f.frontLost500G, 2);
     expect(front.most).toBeLessThan(FMVSS_135.failedG);
     expect(FMVSS_135.failedG).toBeCloseTo(f.requiredG, 2);
     expect(factory.circuits).toBe('front-rear');
   });
 
   it('4: diagonal circuits always leave a front brake', () => {
-    const act = actOf('lost-circuit', 3, 'press');
-    expect(step(3).askedG).toBeCloseTo(f.diagonalFirstG, 2);
-    expect(pressed({ ...factory, ...act.setup, broken: 'second' }).askedG).toBeCloseTo(f.diagonalSecondG, 2);
+    const { askedG, slowsG, most } = step(3);
+    reads(askedG, f.diagonalFirstG, 2);
+    expect(slowsG).toBeCloseTo(askedG, 6);
+    reads(most, f.diagonalFirst500G, 2);
+    expect(most).toBeGreaterThan(FMVSS_135.failedG);
     expect(own.booster.kind).toBe('line-vacuum');
   });
 });
@@ -198,20 +212,28 @@ describe('one cycle of the ABS', () => {
     const [rise, release, refill, whole] = parts as [readonly [number, number], readonly [number, number], readonly [number, number], readonly [number, number]];
     expect(rise[0]).toBe(play.record.brakeAtS);
     expect(release[0]).toBeCloseTo(rise[1], 3);
-    expect(refill[0]).toBe(release[1]);
+    expect(refill[0]).toBeCloseTo(release[1], 3);
     expect(whole).toEqual([play.record.brakeAtS, play.duration]);
     // Each part of the cycle takes some seconds on the screen: neither gone at once nor a wait.
     for (const [from, until] of [rise, release, refill]) expect((until - from) / demoSteps('abs-cycle')[0]!.factor!).toBeGreaterThan(1.5);
     expect((refill[1] - release[0]) / 0.02).toBeLessThan(15);
   });
 
+  it('stands at the end of a step with the valves that its words are about', () => {
+    expect(parts.slice(0, 3).map(([, until]) => play.at(until).valve[WHEEL])).toEqual([VALVE.open, VALVE.dump, VALVE.build]);
+    expect(parts.slice(0, 2).map(([, until]) => play.pumping(until))).toEqual([false, true]);
+    // The wheel is on its way back while the outlet is still open, and rolls when the fluid returns.
+    const slipAt = (t: number): number => -play.at(t).slip[WHEEL]!;
+    expect(slipAt(parts[1]![1])).toBeLessThan(slipAt((parts[1]![0] + parts[1]![1]) / 2) - 0.03);
+  });
+
   it('has the pressures and the slip that the words state', () => {
     const [rise, release, refill] = parts;
     expect(rise![1] - rise![0]).toBeCloseTo(f.riseS, 2);
-    expect(Math.abs(bar(rise![1]) - f.topBar)).toBeLessThan(1.5);
-    expect(-play.at(rise![1]).slip[WHEEL]!).toBeCloseTo(f.slip, 1.7);
-    expect(Math.abs(bar(release![1]) - f.heldBar)).toBeLessThan(1.5);
-    expect(Math.abs(bar(refill![1]) - f.againBar)).toBeLessThan(1.5);
+    reads(bar(rise![1]), f.topBar);
+    reads(-100 * play.at(rise![1]).slip[WHEEL]!, 100 * f.slip);
+    reads(bar(release![1]), f.heldBar);
+    reads(bar(refill![1]), f.againBar);
     const cycles = play.record.result.cyclesPerS[WHEEL]!;
     expect(Math.round(cycles)).toBe(f.cycles);
     expect(1 / cycles).toBeCloseTo(f.cycleS, 2);
@@ -274,8 +296,8 @@ describe('the fluid after the finish', () => {
     expect(setupOf(0).laps).toBe(f.laps);
     expect(old.result.laps).toHaveLength(f.laps);
     sampleHeat(old, old.result.standsAt!, m);
-    expect(Math.abs(m.bulk[0]! - f.discC)).toBeLessThan(5);
-    expect(Math.abs(m.fluid[0]! - f.fluidC)).toBeLessThan(2);
+    reads(m.bulk[0]!, f.discC);
+    reads(m.fluid[0]!, f.fluidC);
   });
 
   it('2: boils while the car stands, not before, and the pedal sinks', () => {
@@ -283,7 +305,7 @@ describe('the fluid after the finish', () => {
     expect(heatRequest(setupOf(1), page)).toEqual(heatRequest(setupOf(0), page));
     expect(Math.round(boils)).toBe(f.boilsOldC);
     expect(first).not.toBeNull();
-    expect((first! - old.result.standsAt!) / 60).toBeCloseTo(f.minutes, 0.8);
+    reads((first! - old.result.standsAt!) / 60, f.minutes, 1);
     expect(Math.round(1000 * sunk)).toBe(f.sunkMm);
     expect(Math.round(1000 * sound)).toBe(f.soundMm);
   });
@@ -294,8 +316,8 @@ describe('the fluid after the finish', () => {
     expect(Math.round(boils)).toBe(f.boilsFreshC);
     expect(fresh.result.laps.at(-1)!.cool).toBe(true);
     sampleHeat(fresh, fresh.result.standsAt!, m);
-    expect(Math.abs(m.bulk[0]! - f.discCoolC)).toBeLessThan(5);
-    expect(Math.abs(fresh.result.fluidMax - f.peakC)).toBeLessThan(1);
+    reads(m.bulk[0]!, f.discCoolC);
+    reads(fresh.result.fluidMax, f.peakC);
   });
 });
 
@@ -326,7 +348,7 @@ describe('the «warped» disc', () => {
     const { stops } = heatRunOf(heatRequest(setupOf(2), page)).finish().result;
     const hottest = Math.max(...stops.map((s) => s.after[0]));
     expect(stops).toHaveLength(10);
-    expect(Math.abs(hottest - f.discC)).toBeLessThan(5);
+    reads(hottest, f.discC);
     expect(Math.max(...stops.map((s) => s.face[0]))).toBeLessThan(f.structureC - 100);
   });
 });

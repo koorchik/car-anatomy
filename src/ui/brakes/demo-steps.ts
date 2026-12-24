@@ -7,7 +7,7 @@ import { plural, t } from '../../i18n/t.ts';
 import type { DemoStep, TimeMode } from '../../shell/section.ts';
 import type { DemoAct } from './demo-act.ts';
 import type { BrakeDemoId } from './demos.ts';
-import { inG, num, splitLabel } from './words.ts';
+import { inG, num, pct } from './words.ts';
 
 export { PedalTrace } from './pedal-trace.ts';
 
@@ -25,16 +25,22 @@ export const DEMO_FACTS = {
     /** Share of the weight on the front axle, standing with a driver. */
     gt4Front: 0.44, gt3Front: 0.39,
     share: 0.655,
-    /** The deceleration for which that share is the ideal one, g. */
+    /** The deceleration for which that share is the ideal one, g: beyond it the rear is the first to lock. */
     idealGt4G: 1.13, idealGt3G: 1.25,
     kmh: 160, spinM: 115, spinDeg: 86,
     more: 0.7, straightM: 99,
     wetG: 0.79,
   },
-  circuit: { footN: 230, travelMm: 47, rearLostG: 0.85, rearLostMm: 121, frontLostG: 0.15, frontLostMm: 106, frontLost500G: 0.24, requiredG: 0.25, diagonalFirstG: 0.24, diagonalSecondG: 0.61 },
-  abs: { riseS: 0.04, topBar: 56, slip: 0.17, heldBar: 27, againBar: 53, cycles: 6, cycleS: 0.17 },
-  boiling: { laps: 8, discC: 820, fluidC: 50, boilsOldC: 155, minutes: 11.5, soundMm: 23, sunkMm: 82, boilsFreshC: 230, discCoolC: 630, peakC: 163 },
-  warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.32, kmh: 100, turnsPerS: 15, structureC: 650, discC: 470 },
+  circuit: {
+    footN: 228, travelMm: 48,
+    /** What the brakes ask of the road without the rear ones, and what the front tyres hold of it. */
+    rearLostG: 0.85, rearLostRoadG: 0.7, rearLostMm: 121,
+    frontLostG: 0.15, frontLostMm: 106, frontLost500G: 0.24, requiredG: 0.25,
+    diagonalFirstG: 0.24, diagonalFirst500G: 0.4,
+  },
+  abs: { riseS: 0.04, topBar: 57, slip: 0.16, heldBar: 27, againBar: 53, cycles: 6, cycleS: 0.17 },
+  boiling: { laps: 8, discC: 820, fluidC: 50, boilsOldC: 155, minutes: 11.5, soundMm: 23, sunkMm: 82, boilsFreshC: 230, discCoolC: 627, peakC: 163 },
+  warped: { runoutMm: 0.05, depositMm: 0.01, pedalMm: 0.32, kmh: 100, turnsPerS: 15, structureC: 650, discC: 469 },
 } as const;
 
 const degrees = (v: number): string => t('{n} °C', { n: num(v) });
@@ -44,8 +50,8 @@ function gt3(): BrakeDemoStep[] {
   return [
     {
       title: t('Розподіл для важчого хвоста'),
-      text: t('Cayman GT4 дістав гальма від 911 GT3. У 911 спереду лише {gt3} % ваги, у GT4 {gt4} %. Під 911 розподіл {split} ідеальний до {a}, а в легшого ззаду GT4 тільки до {b}. Далі першою зривається задня вісь.', {
-        gt3: num(100 * f.gt3Front), gt4: num(100 * f.gt4Front), split: splitLabel(f.share), a: inG(f.idealGt3G), b: inG(f.idealGt4G),
+      text: t('Cayman GT4 дістав гальма від 911 GT3, і вперед вони віддають {split} % сили. У 911 спереду лише {gt3} % ваги, у GT4 {gt4} %. Тому в 911 задні колеса стають першими лише за сповільнення понад {a}, а в легшого ззаду GT4 вже понад {b}.', {
+        gt3: num(100 * f.gt3Front), gt4: num(100 * f.gt4Front), split: pct(f.share), a: inG(f.idealGt3G), b: inG(f.idealGt4G),
       }),
       act: { scene: 'balance', setup: {}, does: 'hold' },
       mode: 'readable',
@@ -76,13 +82,13 @@ function circuit(): BrakeDemoStep[] {
   return [
     {
       title: t('Обидва контури цілі'),
-      text: t('Нога тисне приблизно {n} Н, і гальма просять 1 g. Педаль пройшла {mm} мм.', { n: num(f.footN), mm: num(f.travelMm) }),
+      text: t('Нога тисне {n} Н, і гальма просять 1 g. Педаль пройшла {mm} мм.', { n: num(f.footN), mm: num(f.travelMm) }),
       act: { scene: 'press', setup: {} },
       mode: 'real',
     },
     {
       title: t('Зник задній контур'),
-      text: t('Рідина витекла, і задні колеса не гальмують. Та сама нога дає ще {g}, бо більшу частину роботи роблять передні. Але педаль провалюється до {mm} мм: поршень порожнього контуру спершу має дійти до упору.', { g: inG(f.rearLostG), mm: num(f.rearLostMm) }),
+      text: t('Рідина витекла, і задні колеса не гальмують. Передні роблять більшу частину роботи, тож та сама нога просить ще {g}, і {road} з них шини втримають. Але педаль провалюється до {mm} мм: поршень порожнього контуру спершу має дійти до упору.', { g: inG(f.rearLostG), road: inG(f.rearLostRoadG), mm: num(f.rearLostMm) }),
       act: { scene: 'press', setup: { broken: 'second' } },
       mode: 'real',
     },
@@ -96,8 +102,8 @@ function circuit(): BrakeDemoStep[] {
     },
     {
       title: t('Якби контури йшли навхрест'),
-      text: t('Тепер кожен контур має переднє колесо й протилежне заднє, тож без одного з них завжди лишається переднє гальмо. Без першого це {a} замість {was}, без другого було б {b}: підсилювач тут стоїть лише в першому.', {
-        a: inG(f.diagonalFirstG), was: inG(f.frontLostG), b: inG(f.diagonalSecondG),
+      text: t('Тепер кожен контур має переднє колесо й протилежне заднє, тож без одного з них завжди лишається переднє гальмо. Без першого, разом із підсилювачем, та сама нога дає {a} замість {was}, а 500 Н уже {most}: стандарт виконано.', {
+        a: inG(f.diagonalFirstG), was: inG(f.frontLostG), most: inG(f.diagonalFirst500G),
       }),
       act: { scene: 'press', setup: { circuits: 'diagonal', broken: 'first' } },
       mode: 'real',
@@ -130,7 +136,7 @@ function abs(): BrakeDemoStep[] {
     },
     {
       title: t('Так до самої зупинки'),
-      text: `${t('Один цикл триває близько {s} с, тож переднє колесо проходить їх {n} на секунду, і педаль дрижить. Це ABS працює: не відпускайте.', { s: num(f.cycleS, 2), n: num(f.cycles) })} ${t('Розмах тут рахує модель, а справжній блок його згладжує.')}`,
+      text: `${t('У середньому цикл триває {s} с, тож переднє колесо проходить їх {n} на секунду, і педаль дрижить. Це ABS працює: не відпускайте.', { s: num(f.cycleS, 2), n: num(f.cycles) })} ${t('Розмах тут рахує модель, а справжній блок його згладжує.')}`,
       act: { scene: 'abs', setup: {}, stretch: 'whole' },
       mode: 'readable',
       pedal: true,

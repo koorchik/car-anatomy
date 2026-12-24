@@ -5,8 +5,8 @@ import type { Dictionary } from '../english.ts';
 export const BRAKES_DEMOS_EN: Dictionary = {
   '{n} °C': '{n} °C',
   'Розподіл для важчого хвоста': 'A split for a heavier tail',
-  'Cayman GT4 дістав гальма від 911 GT3. У 911 спереду лише {gt3} % ваги, у GT4 {gt4} %. Під 911 розподіл {split} ідеальний до {a}, а в легшого ззаду GT4 тільки до {b}. Далі першою зривається задня вісь.':
-    'The Cayman GT4 got its brakes from the 911 GT3. The 911 has only {gt3}% of its weight at the front, the GT4 {gt4}%. For the 911 a {split} split is ideal up to {a}, for the GT4 with its lighter tail only up to {b}. Beyond that the rear axle lets go first.',
+  'Cayman GT4 дістав гальма від 911 GT3, і вперед вони віддають {split} % сили. У 911 спереду лише {gt3} % ваги, у GT4 {gt4} %. Тому в 911 задні колеса стають першими лише за сповільнення понад {a}, а в легшого ззаду GT4 вже понад {b}.':
+    'The Cayman GT4 got its brakes from the 911 GT3, and they send {split}% of the force to the front. The 911 has only {gt3}% of its weight there, the GT4 {gt4}%. So in the 911 the rear wheels lock first only above {a}, and in the GT4 with its lighter tail already above {b}.',
   'До упору зі {n} км/год': 'Flat out from {n} km/h',
   'Електроніку вимкнено. Першими стають задні колеса й перестають тримати вбік, хвіст обганяє ніс. Авто спиняється за {m} м, розвернувшись на {deg}°. Справжній GT4 такого не дозволить: у нього є ABS.':
     'The electronics are off. The rear wheels lock first and stop holding the car sideways, and the tail overtakes the nose. The car stops in {m} m, turned by {deg}°. A real GT4 will not let this happen: it has ABS.',
@@ -17,16 +17,16 @@ export const BRAKES_DEMOS_EN: Dictionary = {
   'Шини тримають менше, на ніс переходить менше ваги, і за {g} першими стають уже передні. Сталий розподіл ідеальний лише для одного сповільнення, тому в сучасному авто задні гальма притримує електроніка.':
     'The tires hold less, less weight moves to the nose, and at {g} it is the front wheels that lock first. A fixed split is ideal for one deceleration only, so in a modern car electronics hold the rear brakes back.',
   'Обидва контури цілі': 'Both circuits sound',
-  'Нога тисне приблизно {n} Н, і гальма просять 1 g. Педаль пройшла {mm} мм.': 'The foot presses with about {n} N, and the brakes ask for 1 g. The pedal has traveled {mm} mm.',
+  'Нога тисне {n} Н, і гальма просять 1 g. Педаль пройшла {mm} мм.': 'The foot presses with {n} N, and the brakes ask for 1 g. The pedal has traveled {mm} mm.',
   'Зник задній контур': 'The rear circuit is lost',
-  'Рідина витекла, і задні колеса не гальмують. Та сама нога дає ще {g}, бо більшу частину роботи роблять передні. Але педаль провалюється до {mm} мм: поршень порожнього контуру спершу має дійти до упору.':
-    'The fluid has leaked out, and the rear wheels do not brake. The same foot still gives {g}, because the front ones do most of the work. But the pedal sinks to {mm} mm: the piston of the empty circuit has to reach its stop first.',
+  'Рідина витекла, і задні колеса не гальмують. Передні роблять більшу частину роботи, тож та сама нога просить ще {g}, і {road} з них шини втримають. Але педаль провалюється до {mm} мм: поршень порожнього контуру спершу має дійти до упору.':
+    'The fluid has leaked out, and the rear wheels do not brake. The front ones do most of the work, so the same foot still asks for {g}, and the tires will hold {road} of it. But the pedal sinks to {mm} mm: the piston of the empty circuit has to reach its stop first.',
   'Зник передній контур': 'The front circuit is lost',
   'Лишилися самі задні барабани без підсилювача: {g} від тієї ж ноги, педаль на {mm} мм. Навіть 500 Н дають {most}, а стандарт США для авто з несправним контуром вимагає {need}.':
     'Only the rear drums are left, without a booster: {g} from the same foot, with the pedal at {mm} mm. Even 500 N gives {most}, while the US standard asks a car with a failed circuit for {need}.',
   'Якби контури йшли навхрест': 'If the circuits went diagonally',
-  'Тепер кожен контур має переднє колесо й протилежне заднє, тож без одного з них завжди лишається переднє гальмо. Без першого це {a} замість {was}, без другого було б {b}: підсилювач тут стоїть лише в першому.':
-    'Now each circuit has a front wheel and the opposite rear one, so with one of them lost a front brake always remains. Without the first that is {a} instead of {was}; without the second it would be {b}, because the booster here is in the first one only.',
+  'Тепер кожен контур має переднє колесо й протилежне заднє, тож без одного з них завжди лишається переднє гальмо. Без першого, разом із підсилювачем, та сама нога дає {a} замість {was}, а 500 Н уже {most}: стандарт виконано.':
+    'Now each circuit has a front wheel and the opposite rear one, so with one of them lost a front brake always remains. Without the first, and the booster with it, the same foot gives {a} instead of {was}, and 500 N gives {most}: the standard is met.',
   'Колесо зривається': 'The wheel lets go',
   'Час іде у 50 разів повільніше. За {s} с після дотику тиск доходить до {bar} бар, шина віддає все, що має, і ковзання росте до {slip} %. Ще мить, і колесо стане.':
     'Time runs 50 times slower. {s} s after the touch the pressure reaches {bar} bar, the tire gives all it has, and the slip grows to {slip}%. A moment more and the wheel will lock.',
@@ -37,8 +37,8 @@ export const BRAKES_DEMOS_EN: Dictionary = {
   'Колесо котиться, і блок пускає рідину назад малими порціями, доки тиск не дійде до {bar} бар. Рідина йде з-під ноги, педаль опускається. Далі все спочатку.':
     'The wheel rolls, and the unit lets fluid back in small portions until the pressure reaches {bar} bar. The fluid comes from under the foot, and the pedal goes down. Then it all starts again.',
   'Так до самої зупинки': 'And so on until the car stops',
-  'Один цикл триває близько {s} с, тож переднє колесо проходить їх {n} на секунду, і педаль дрижить. Це ABS працює: не відпускайте.':
-    'One cycle takes about {s} s, so a front wheel goes through {n} of them a second, and the pedal trembles. That is the ABS at work: do not let go.',
+  'У середньому цикл триває {s} с, тож переднє колесо проходить їх {n} на секунду, і педаль дрижить. Це ABS працює: не відпускайте.':
+    'A cycle takes {s} s on average, so a front wheel goes through {n} of them a second, and the pedal trembles. That is the ABS at work: do not let go.',
   'Розмах тут рахує модель, а справжній блок його згладжує.': 'The size of the motion here is the model’s; a real unit smooths it.',
   '{n} коло': '{n} lap',
   '{n} кола': '{n} laps',
