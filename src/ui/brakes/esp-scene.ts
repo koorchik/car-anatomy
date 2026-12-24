@@ -15,6 +15,7 @@ import { startsOnMotors, type GasPlace } from '../../data/brake-esp-request.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { PeakSlip } from '../../drive-layout/overlay-frame.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { EspModel, type EspPose } from '../../scene/brakes/esp-model.ts';
 import type { PathPoint } from '../../scene/brakes/path-trace.ts';
 import { DRIVE_OVERLAY, ESP_COLOUR } from '../../scene/palette.ts';
@@ -398,7 +399,7 @@ export class EspScene implements SceneBody {
       const r = play?.record.result;
       if (r?.event === 'dwell') {
         // A run that ended before the rule looks has nothing to show there.
-        const left = (share: number, i: 0 | 1): string => (play!.duration < RULE_AT[i].t ? '—' : `${num(100 * share)} %`);
+        const left = (share: number, i: 0 | 1): string => (play!.duration < RULE_AT[i].t ? '—' : percentText(num(100 * share)));
         put('first', left(r.first, 0));
         put('second', left(r.second, 1));
         put('aside', num(r.aside, 1));

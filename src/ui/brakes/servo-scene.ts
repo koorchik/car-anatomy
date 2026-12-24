@@ -124,7 +124,7 @@ export class ServoScene implements SceneBody {
       <div class="brk-shoe" id="brk-s-shoe-0"><span id="brk-s-name-0"></span><i class="brk-bar" aria-hidden="true"><i id="brk-s-bar-0"></i></i><b id="brk-s-share-0"></b></div>
       <div class="brk-shoe" id="brk-s-shoe-1"><span id="brk-s-name-1"></span><i class="brk-bar" aria-hidden="true"><i id="brk-s-bar-1"></i></i><b id="brk-s-share-1"></b></div>
       <p class="brk-s-jump" id="brk-s-jump"></p>
-      <p class="brk-note brk-s-typical">${t('Розміри барабана типові, а не самого ЛуАЗ')}</p>
+      <p class="brk-note brk-s-typical">${t('Барабан 230 мм, як у ЛуАЗ, а розміри накладок — оцінка')}</p>
     </section>
     <section class="dash-col brk-slope-col" id="brk-s-slope-col">${servoSlopeHtml()}<p id="brk-s-slope-text"></p></section>`;
   }

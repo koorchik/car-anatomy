@@ -10,6 +10,7 @@
 // The section owns the stage and the time; this module owns the lap model while its scene is shown.
 
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
 import { lapTyreOf } from '../../data/lap-tyre.ts';
@@ -437,7 +438,7 @@ export class LapScene {
       { id: 'ax', label: t('Поздовжнє'), value: t('{value} g', { value: num(smp.ax / G, 2) }) },
       { id: 'front', label: t('Передні колеса, кН'), value: loads(0, 1) },
       { id: 'rear', label: t('Задні колеса, кН'), value: loads(2, 3) },
-      { id: 'grip', label: t('Найбільша частка зчеплення колеса'), value: `${num(w.worst * 100, 0)} %`, alarm: this.point && w.worst > OVERFULL },
+      { id: 'grip', label: t('Найбільша частка зчеплення колеса'), value: percentText(num(w.worst * 100, 0)), alarm: this.point && w.worst > OVERFULL },
     ];
     const html = rows.map((r) => `<div class="susp-number${r.alarm ? ' alarm' : ''}" data-row="${r.id}"><dt>${r.label}</dt><dd>${r.value}</dd></div>`).join('');
     this.$('susp-lap-numbers').innerHTML = html;

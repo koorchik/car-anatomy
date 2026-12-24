@@ -76,7 +76,7 @@ export const HOME_EN: Record<string, string> = {
   'Коло на Porsche 911': 'A lap in the Porsche 911',
   'Дискові, барабанні й рекуперативні. Загальмуй і подивись, яка вісь зірветься першою.':
     'Disc, drum and regenerative. Brake and see which axle lets go first.',
-  'Літні, всесезонні, зимові, сліки: п’ять однакових авто в одному повороті. Намочи дорогу або засип її снігом і подивись, хто втримається.':
+  'Літні, всесезонні, зимові, напівсліки й шиповані: п’ять однакових авто на одному повороті. Намочи дорогу або засип її снігом і подивись, які втримаються.':
     'Summer, all-season, winter, slicks: five identical cars in one bend. Wet the road or cover it with snow and see which one holds.',
   'Один циліндр у розрізі, такт за тактом. Посунь іскру й подивись, скільки роботи втрачено.': 'One cylinder cut open, stroke by stroke. Shift the spark and see how much work is lost.',
   'Чотири авто бачать перешкоду одночасно. Вибери швидкість, шини й дорогу та подивись, хто де зупиниться.':

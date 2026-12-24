@@ -11,6 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { G, MetresPerS2, Milliseconds } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
@@ -60,7 +61,7 @@ const VIEWS: readonly PitchView[] = ['side', 'rear'];
 
 const fmt = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const viewLabel = (v: PitchView): string => ({ side: t('Збоку'), rear: t('Ззаду') })[v];
-const antiLabel = (a: AntiChoice): string => (a === 'car' ? t('Як в авто') : `${a} %`);
+const antiLabel = (a: AntiChoice): string => (a === 'car' ? t('Як в авто') : percentText(a));
 
 /** Whether the shown state is as good as the target: well under a pixel and a newton. */
 function closeStates(a: PitchState, b: PitchState): boolean {
@@ -369,7 +370,7 @@ export class PitchScene {
     pageCar.textContent = choice?.car ? choice.car.link.name : t('Авто сторінки');
     // On the live-axle page the Mustang is the page's own car: one button for it.
     this.$('susp-pitch-car-mustang').hidden = choice?.car?.link.car === MUSTANG_ID;
-    this.$('susp-pitch-anti-value').textContent = `${pct(built.anti.braking[0])} %`;
+    this.$('susp-pitch-anti-value').textContent = percentText(pct(built.anti.braking[0]));
     const inboard = this.$<HTMLInputElement>('susp-pitch-inboard');
     inboard.checked = this.inboard;
     inboard.disabled = !canInboard;

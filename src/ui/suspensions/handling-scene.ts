@@ -17,6 +17,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { DEG_PER_RAD, Degrees, G, MetresPerS2, Milliseconds, Seconds } from '../../shared/units.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import { CARS } from '../../data/cars.ts';
@@ -197,7 +198,7 @@ export const handlingPanelHtml = (): string => `<section class="susp-handling-co
         <button type="button" class="btn" id="susp-handling-drv-reset">${t('Типовий водій')}</button>
       </div>
       <p class="susp-note">${t('Модель: кузов на чотирьох колесах, рух площиною й обертання коліс, шина Magic Formula. Привід — проста заглушка: однаковий момент на ведучі колеса, як у відкритого диференціала. Податливість ілюстративна: кожне переднє колесо повертає з повороту на {deg}° на кілоньютон бічної сили, ззаду — ні; число підібране так, щоб її частка в недостатній поворотності типового авто сторінки Макферсона була такою, як в авто 1 GM do Brasil.', { deg: fmt(COMPLIANCE_ILLUSTRATIVE.steerPerN[0] * 1000 * DEG_PER_RAD, 2) })}</p>
-      <p class="susp-note">${t('Шину взято таку, щоб типове авто з перенесенням ваги тримало μ шини, для дорожньої спортивної — 1,14. Але частина зчеплення тут іде на те, щоб тягти авто по колу проти опору шин, тож межа нижча, ніж дали б самі піки шин. Конструктор рахує той самий поворот і показує ту саму межу. З тестами журналів вона розходиться від кількох відсотків до восьмої частини, в обидва боки: дорожня шина моделі одна на всі авто, а справжні різняться. Порівнюй авто й налаштування між собою, а не з журналом.')}</p>
+      <p class="susp-note">${t('Шину взято таку, щоб типове авто з перенесенням ваги тримало μ шини, для дорожньої спортивної — 1,14. Але частина зчеплення тут іде на те, щоб тягти авто по колу проти опору шин, тож межа нижча, ніж дали б самі піки шин. Конструктор рахує той самий поворот і показує ту саму межу. З тестами журналів вона розходиться на 3–12 % в обидва боки: дорожня шина моделі одна на всі авто, а справжні різняться. Порівнюй авто й налаштування між собою, а не з журналом.')}</p>
     </section>`;
 
 /** The manoeuvre's article (filled for the one chosen), in the panel's tab about the suspension. */
@@ -660,7 +661,7 @@ export class HandlingScene {
     setSegment(this.$('susp-handling-tyre'), design.tyre);
     const rear = this.$<HTMLInputElement>('susp-handling-rear');
     if (document.activeElement !== rear) rear.value = String(Math.round(this.edits.rearSteer * 100));
-    this.$('susp-handling-rear-value').textContent = `${signed(this.edits.rearSteer * 100, 0)} %`;
+    this.$('susp-handling-rear-value').textContent = percentText(signed(this.edits.rearSteer * 100, 0));
     setSegment(this.$('susp-handling-camera'), this.camera);
     const m = this.manoeuvre;
     setSegment(this.$('susp-handling-manoeuvre'), m);
@@ -875,7 +876,7 @@ export class HandlingScene {
       return [
         ['yaw', t('Швидкість рискання'), t('{value}°/с', { value: fmt(this.sample.r * DEG_PER_RAD, 1) })],
         ['response', t('Час реакції'), r ? t('{value} с', { value: fmt(r.responseTime, 2) }) : '—'],
-        ['overshoot', t('Перерегулювання рискання'), r ? `${fmt(r.overshoot * 100, 0)} %` : '—'],
+        ['overshoot', t('Перерегулювання рискання'), r ? percentText(fmt(r.overshoot * 100, 0)) : '—'],
       ];
     }
     if (run instanceof MooseSearch) {
@@ -1011,7 +1012,7 @@ export class HandlingScene {
       return `<div class="susp-bd-row">
           <span class="susp-bd-label">${termLabel(term)}</span>
           <span class="susp-bd-bar"><i style="--c: ${TERM_COLORS[term]}; ${v >= 0 ? 'left: 50%' : `right: 50%`}; width: ${width.toFixed(1)}%"></i></span>
-          <span class="susp-bd-value">${t('{value}°/g', { value: signed(v * DEG_PER_RAD, 2) })} <small>${fmt(share, 0)} %</small></span>
+          <span class="susp-bd-value">${t('{value}°/g', { value: signed(v * DEG_PER_RAD, 2) })} <small>${percentText(fmt(share, 0))}</small></span>
         </div>`;
     }).join('');
     box.innerHTML = `${head}${rows}

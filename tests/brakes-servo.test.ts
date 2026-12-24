@@ -281,9 +281,13 @@ describe('the words of the scene', () => {
     expect(gain('duplex', 0.45, 60)).toBe('клин');
   });
 
-  it('call the geometry typical and not the LuAZ’s own', () => {
-    expect(servoFiguresHtml()).toContain('Барабан типовий');
-    expect(servoFiguresHtml()).toContain('розмірів гальм самого ЛуАЗ ми не знайшли');
+  it('give the drum and the disc the sizes of their records and call the linings an estimate', () => {
+    const drum = brakesOf('luaz-969m')!.spec.front;
+    const disc = brakesOf('bmw-m3-e30')!.spec.front;
+    if (drum.kind !== 'drum' || disc.kind !== 'disc') throw new Error('the page sets a drum against a disc');
+    expect(servoFiguresHtml()).toContain(`Барабан ${Math.round(drum.radiusM * 2000)} мм і колісні циліндри ${Math.round(drum.cylinderM * 1000)} мм`);
+    expect(servoFiguresHtml()).toContain(`${Math.round(disc.outerM * 1000)} × ${Math.round(disc.thicknessM * 1000)} мм`);
+    expect(servoFiguresHtml()).toContain('розміри накладок — оцінка');
   });
 
   it('stand on the drum page alone, and it opens on them', () => {

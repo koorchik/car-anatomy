@@ -54,7 +54,7 @@ export const BRAKES_SERVO_EN: Dictionary = {
   'Тертя +{n} %: {kind} {drum}, диск {disc}': 'Friction +{n}%: {kind} {drum}, disc {disc}',
   '{kind} {drum}, диск {disc}': '{kind} {drum}, disc {disc}',
   'Тертя +{n} % — і сила рівно на стільки ж': 'Friction +{n}%, and the force by exactly as much',
-  'Розміри барабана типові, а не самого ЛуАЗ': 'The drum’s sizes are typical, not the LuAZ’s own',
+  'Барабан 230 мм, як у ЛуАЗ, а розміри накладок — оцінка': 'The drum’s sizes are typical, not the LuAZ’s own',
   'Тримає до {n} %': 'Holds up to {n}%',
   'Натисніть кнопку': 'Press the button',
   'Натисніть кнопку або тримайте пробіл': 'Press the button or hold Space',
@@ -80,7 +80,7 @@ export const BRAKES_SERVO_EN: Dictionary = {
 
   // The left panel
   'Що тут відбувається': 'What happens here',
-  'Барабан типовий, для 13-дюймових коліс: розмірів гальм самого ЛуАЗ ми не знайшли. Диск узято від BMW M3 E30, його розміри теж оцінка.':
+  'Барабан 230 мм і колісні циліндри 25 мм — із заводського посібника з ремонту ЛуАЗ-969М (1983), а розміри накладок — оцінка. Диск — передній у BMW M3 E30: 280 × 25 мм за омологаційною формою FISA. Радіус, на якому тисне колодка, оцінено.':
     'The drum is a typical one for 13-inch wheels: we did not find the sizes of the LuAZ’s own brakes. The disc brake is that of a BMW M3 E30, its sizes also an estimate.',
   'Якщо тертя зросте на {n} %': 'If friction grows by {n}%',
   'Сила': 'Force',

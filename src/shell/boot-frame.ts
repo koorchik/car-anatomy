@@ -9,6 +9,7 @@
 // nothing of the page ever finds it.
 
 import { t } from '../i18n/t.ts';
+import { percentText } from '../i18n/units.ts';
 import { onePanel } from './phone.ts';
 import { stageShort, stageTight } from './stage-words.ts';
 import { backLabel, backToCar, crumbTabs, menuItems, onCar, sectionLabel, tabLabel } from './menu-model.ts';
@@ -232,7 +233,7 @@ export class BootFrame {
     const percent = Math.floor(share * 100);
     bar.style.setProperty('--done', String(share));
     bar.setAttribute('aria-valuenow', String(percent));
-    this.el.querySelector('.boot-share')!.textContent = `${percent} %`;
+    this.el.querySelector('.boot-share')!.textContent = percentText(percent);
   }
 
   /** The download failed: the frame stays, and no longer says that the page is coming (bootNotice says what became of it). */

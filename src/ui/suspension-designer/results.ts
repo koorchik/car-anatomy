@@ -5,6 +5,7 @@
 // pale ghost on every graph. Figures follow every change at once; the graphs come with them, from curves.ts.
 
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { DEG_PER_RAD, G } from '../../shared/units.ts';
 import type { ChassisPerformance } from '../../suspension/evaluate-chassis.ts';
 import type { InvariantPoints } from '../../suspension/evaluate.ts';
@@ -38,9 +39,9 @@ export function headlineRows(perf: ChassisPerformance, steering: SteeringPerform
     ['ride', t('Частота кузова F / R'), pair(hz(f.rideHz), hz(r.rideHz))],
     ['zeta', t('Демпфування кузова F / R'), pair(fmt(f.body.zeta, 2), fmt(r.body.zeta, 2))],
     ['comfort', t('Прискорення кузова на дорозі'), t('{value} м/с²', { value: fmt(perf.comfortAw, 2) })],
-    ['grip', t('Зчеплення на поганій дорозі'), `${fmt(perf.roughGrip * 100, 1)}%`],
+    ['grip', t('Зчеплення на поганій дорозі'), percentText(fmt(perf.roughGrip * 100, 1))],
     ['roll', t('Крен'), t('{value}°/g', { value: fmt(perf.rollPerG * DEG_PER_RAD, 1) })],
-    ['transfer', t('Частка перенесення спереду'), `${fmt(perf.frontTransferShare * 100, 0)}%`],
+    ['transfer', t('Частка перенесення спереду'), percentText(fmt(perf.frontTransferShare * 100, 0))],
     ['understeer', t('Недостатня поворотність'), `${t('{value}°/g', { value: fmt(perf.understeerPerG * DEG_PER_RAD, 2) })}${critical}`],
     ['skidpad', t('Межа на скідпеді'), t('{value} g', { value: fmt(perf.skidpadAcc / G, 2) })],
     ['braking', t('Гальмівний шлях 100–0 з ABS'), t('{value} м', { value: fmt(perf.brakingM, 1) })],
@@ -87,7 +88,7 @@ export class DesignerResults {
     this.verdict.className = 'sd-verdict';
     this.numbers.className = 'sd-numbers';
     this.note.className = 'sd-card-note';
-    this.note.textContent = t('Недостатня поворотність — оцінка: податливість підвіски й керма ілюстративна, однакова для всіх авто, а склад шин на обох осях однаковий. Межа на скідпеді — та сама, що в сцені «Поворот на швидкості»: коло 300 футів, шини тягнуть авто проти власного опору. Гальмівний шлях рахується від першого дотику до педалі, а ABS тримає 96 % того, що мають шини. З тестами журналів обидві цифри розходяться здебільшого до 10 %: там шини свої, а тут одна типова на весь клас.');
+    this.note.textContent = t('Недостатня поворотність — оцінка: податливість підвіски й керма умовна, однакова для всіх авто, а склад гуми шин на обох осях однаковий. Межа на скідпеді — та сама, що в сцені «Поворот на швидкості»: коло 300 футів, шини тягнуть авто, долаючи власний опір. Гальмівний шлях рахується від першого дотику до педалі, а з ABS шини дають 96 % свого зчеплення. З тестами журналів межа розходиться на 3–12 % в обидва боки, а гальмівний шлях — щонайбільше на 9 %: там у кожного авто свої шини, а тут одна типова на весь клас.');
     this.diagnoses.className = 'sd-diagnoses';
     this.diagnoses.id = 'sd-diagnoses';
     this.charts.className = 'sd-charts';

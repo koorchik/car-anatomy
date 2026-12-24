@@ -5,6 +5,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { LOAD_SHARE } from '../../scene/palette.ts';
 import { DEG_PER_RAD, G } from '../../shared/units.ts';
 import { axleTransfer, type RollState } from '../../suspension/roll.ts';
@@ -45,7 +46,7 @@ export function rollRows(s: RollState, f: RollFacts): RollRow[] {
   const rows: RollRow[] = [
     { id: 'ay', label: t('Бокове прискорення'), value: t('{value} g', { value: fmt(s.ay / G, 2) }) },
     { id: 'roll', label: t('Крен кузова'), value: t('{deg}° ({grad}°/g)', { deg: fmt(Math.abs(s.roll) * DEG_PER_RAD, 1), grad: fmt(f.gradient * G * DEG_PER_RAD, 1) }) },
-    { id: 'share', label: t('Перенесення спереду'), value: Number.isFinite(share) ? `${pct(share)} %` : '—' },
+    { id: 'share', label: t('Перенесення спереду'), value: Number.isFinite(share) ? percentText(pct(share)) : '—' },
   ];
   f.axles.forEach((k, n) => {
     const rc = f.rollCentres[n]!;
@@ -137,7 +138,7 @@ export function chryslerHtml(model: { heightMm: number; gradient: number }[]): s
     .map((m, i) => {
       // Chrysler gives one range for all three heights.
       const measured = i === 0 ? `<td rowspan="${model.length}">${fmt(4.43, 2)}–${fmt(4.46, 2)}</td>` : '';
-      const change = i === 0 ? '' : ` (${signed(((m.gradient - base) / base) * 100, 0)} %)`;
+      const change = i === 0 ? '' : ` (${percentText(signed(((m.gradient - base) / base) * 100, 0))})`;
       return `<tr><td>${fmt(m.heightMm, 0)}</td>${measured}<td>${fmt(m.gradient * G * DEG_PER_RAD, 2)}${change}</td></tr>`;
     })
     .join('');

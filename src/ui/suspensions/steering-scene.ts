@@ -11,6 +11,7 @@
 
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import { SteeringModel } from '../../scene/suspension/steering-model.ts';
@@ -496,7 +497,7 @@ export class SteeringScene {
       { id: 'ratio', label: t('Передатне число, центр / упор'), value: `${fmt(perf.ratioCentre, 1)} / ${fmt(perf.ratioLock, 1)}` },
       { id: 'turns', label: t('Обертів від упору до упору'), value: fmt(perf.turnsLockToLock, 2) },
       { id: 'circle', label: t('Діаметр розвороту'), value: t('{value} м', { value: fmt(perf.turningCircleM, 1) }) },
-      { id: 'ackermann', label: t('Частка Аккермана на упорі'), value: `${fmt(perf.ackermann * 100, 0)} %` },
+      { id: 'ackermann', label: t('Частка Аккермана на упорі'), value: percentText(fmt(perf.ackermann * 100, 0)) },
       { id: 'camber', label: t('Розвал зовнішнього колеса'), value: deg(outerCamber, 2) },
       { id: 'lift', label: t('Підйом носа'), value: `↑ ${t('{value} мм', { value: fmt(Math.max(0, lift) * 1000, 1) })}` },
       { id: 'torque', label: t('Зусилля при {g} g, з підсилювачем / без', { g: fmt(STEER_LEVEL_G, 1) }), value: `${fmt(perf.torqueNm, 1)} / ${nm(perf.manualTorqueNm)}` },

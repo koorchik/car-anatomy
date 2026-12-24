@@ -121,7 +121,7 @@ describe('the numbers in the words', () => {
     expect(textOf('gears')).toContain('12 обертів');
     expect(Math.round(f.turns.first)).toBe(12);
     expect(f.turns.first).toBeCloseTo(3.717 * 3.25, 1);
-    expect(textOf('gears')).toContain('трохи більше ніж трьох');
+    expect(textOf('gears')).toContain('трохи більше ніж три оберти');
     expect(f.turns.fifth).toBeCloseTo(3.25, 2);
   });
 

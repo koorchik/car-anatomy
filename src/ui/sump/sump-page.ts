@@ -19,6 +19,7 @@ import { buildEngine, type Engine } from '../../engine/kinematics.ts';
 import { SUMP_KINDS, systemsOf, type SumpKind, type SystemsSpec } from '../../engine/systems-spec.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { percentText } from '../../i18n/units.ts';
 import { ACCUMULATOR_DEAD_L, ACCUMULATOR_L } from '../../lubrication/constants.ts';
 import { buildersRule } from '../../lubrication/bearings.ts';
 import { worstMoments, type OilMoment, type Phase } from '../../lubrication/events.ts';
@@ -910,7 +911,7 @@ export class SumpPage {
     const percent = Math.max(0, Math.round(this.health * 100));
     this.bearingBar.style.width = `${percent}%`;
     this.bearingBar.classList.toggle('low', this.health < 0.35);
-    this.bearingText.textContent = `${percent}%`;
+    this.bearingText.textContent = percentText(percent);
     this.bearingText.parentElement?.setAttribute('aria-valuenow', String(percent));
     const smp = this.sample;
     const sector = smp.sector >= 0 ? sectorName(this.trace!.track.sectors[smp.sector]!.id) : '';

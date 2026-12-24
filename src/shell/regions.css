@@ -860,7 +860,7 @@ a.cat-card-link:hover {
   .item-nav:has(.item-short) .item-all {
     flex: 1 1 0;
     padding-inline: var(--s-1);
-    font-size: 14px;
+    font-size: 13px;
     /* Two lines on a narrow phone rather than a second row of buttons. */
     line-height: 1.15;
     white-space: normal;
