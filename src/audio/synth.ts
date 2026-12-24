@@ -52,7 +52,7 @@ const PRIMARY_SOUND_SPEED = 600; // m/s
 /** @source sound/speed-of-sound */
 const HOT_SOUND_SPEED = 480; // m/s
 /** The port in the head belongs to the primary: a header's length is given from the flange, and the valve sits this far behind it [typical]. @source sound/head-port */
-const PORT_M = 0.09;
+export const PORT_M = 0.09;
 /** @source sound/speed-of-sound */
 const COLD_SOUND_SPEED = 345; // m/s in intake air
 /**

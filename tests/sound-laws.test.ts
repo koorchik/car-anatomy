@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { aWeighted } from '../src/audio/a-weight.ts';
 import { Biquad, Delay, Noise, OnePoleHP, OnePoleLP, softClip, softUnclip } from '../src/audio/dsp.ts';
-import { cylinderVolume, EngineSynth, synthConfig } from '../src/audio/synth.ts';
+import { cylinderVolume, EngineSynth, PORT_M, synthConfig } from '../src/audio/synth.ts';
 import { engineById } from '../src/data/engines.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 
@@ -114,7 +114,7 @@ describe('the engine’s pipes and pulses', () => {
     const { cyl, groups } = held(3000);
     const speed = (kelvin: number): number => Math.sqrt(1.35 * 287 * kelvin);
     const pipeM = engineById('i4')!.exhaust.pipeM;
-    expect(Math.abs((cyl[0]!.cfg.headerM * FS) / cyl[0]!.header.delay / speed(950) - 1)).toBeLessThan(0.02);
+    expect(Math.abs(((cyl[0]!.cfg.headerM + PORT_M) * FS) / cyl[0]!.header.delay / speed(950) - 1)).toBeLessThan(0.02);
     expect(Math.abs((pipeM * FS) / groups[0]!.pipe.delay / speed(600) - 1)).toBeLessThan(0.02);
   });
 

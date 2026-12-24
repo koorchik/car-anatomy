@@ -58,7 +58,7 @@ describe('the suspension pages', () => {
 
   it('tell what of a car is not verified, and not what a sentence of the article tells already', () => {
     const words = (page: string, car: string): string[] => unverifiedWords(pageCar(suspensionPage(page)!, car)!);
-    expect(words('macpherson', 'porsche-718-cayman-gt4')).toEqual(['розподіл ваги між осями', 'висота центра мас', 'чи перевернуті й передні амортизатори (у 3D вони звичайні)']);
+    expect(words('macpherson', 'porsche-718-cayman-gt4')).toEqual(['висота центра мас', 'чи перевернуті й передні амортизатори (у 3D вони звичайні)']);
     // The Beetle's front stands in for trailing arms, and its facts say so.
     expect(words('swing-axle', 'vw-beetle')).toEqual(['висота центра мас', 'розмір шин']);
     expect(words('multilink', 'toyota-gr-supra-a90')).toEqual([]);
