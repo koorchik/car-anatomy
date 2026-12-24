@@ -36,12 +36,13 @@ export function fromStep(hash: string, id: HowStepId): string {
 }
 
 /**
- * The section whose whole catalogue the row ends with, 'All engines: 132': the one its first chip leads to, so the
- * brakes' own takes the place of the suspensions' together with the chip. A step without chips is about whole cars.
+ * The section whose whole catalogue the row ends with, 'All engines: 132': the step's own (HowStep.all), or the one its
+ * first chip leads to, so the brakes' own takes the place of the suspensions' together with the chip. A step without
+ * chips is about whole cars.
  */
 export function allSection(step: HowStep, open?: (hash: string) => boolean): SectionId {
   const [first] = shownOthers(step, open);
-  return (first && oneOf(SECTION_IDS, parseRoute(first.href).section)) ?? 'car';
+  return step.all ?? (first && oneOf(SECTION_IDS, parseRoute(first.href).section)) ?? 'car';
 }
 
 /** Where 'All engines: 132' leads: the section's first page, over which the shell opens the table (data-table). */

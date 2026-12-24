@@ -8,7 +8,7 @@
 
 import { t } from '../../i18n/t.ts';
 import { HOW_STEP_IDS, HOW_STEP_TITLES, type HowStepId } from '../../shell/how-steps.ts';
-import { addressOf, type RouteTarget } from '../../shell/routes.ts';
+import { addressOf, type RouteTarget, type SectionId } from '../../shell/routes.ts';
 import type { CarSystem } from '../../vehicle/car-systems.ts';
 import type { CarId } from '../../data/ids.ts';
 
@@ -53,6 +53,8 @@ export interface HowStep {
   readonly motion: 'turning' | 'rest';
   /** «Other ways»: other kinds of the same part, the plan's list. */
   readonly others: readonly HowOther[];
+  /** The section whose whole catalogue ends the row, where the first chip leads elsewhere (others.ts, allSection). */
+  readonly all?: SectionId;
 }
 
 export const HOW_STEPS: readonly HowStep[] = [
@@ -160,6 +162,7 @@ export const HOW_STEPS: readonly HowStep[] = [
       { label: () => t('хто рушить першим'), href: '#/drivetrains' },
       { label: () => t('шина зблизька'), href: '#/tyres/street?s=patch' },
     ],
+    all: 'tyres',
   },
   {
     id: 'spring',

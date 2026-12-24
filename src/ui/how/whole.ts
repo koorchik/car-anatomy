@@ -41,7 +41,7 @@ export const standsWords = (car: Pick<CarRecord, 'name' | 'mount' | 'drive'>): s
   t('{car}: двигун стоїть {where}, а сила йде {wheels}.', { car: car.name, where: WHERE[car.mount.position][car.mount.axis](), wheels: WHEELS[car.drive]() });
 
 /** The sections behind the doors with a number, in the order the route met their parts. */
-export const DOOR_SECTIONS = ['engines', 'gearboxes', 'drivetrains', 'suspensions'] as const satisfies readonly SectionId[];
+export const DOOR_SECTIONS = ['engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'] as const satisfies readonly SectionId[];
 export type DoorSection = (typeof DOOR_SECTIONS)[number];
 
 const DOOR_NAMES: Record<DoorSection, () => string> = {
@@ -49,6 +49,8 @@ const DOOR_NAMES: Record<DoorSection, () => string> = {
   gearboxes: () => t('Коробки'),
   drivetrains: () => t('Приводи'),
   suspensions: () => t('Підвіски'),
+  tyres: () => t('Шини'),
+  brakes: () => t('Гальма'),
 };
 
 /** 'Engines: 48'; without its number until the section's catalogue has come. */

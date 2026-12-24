@@ -537,16 +537,17 @@ body.demo-wide .how-card .demo-card-text {
   flex: 0 1 auto;
 }
 
+/* The card reaches down over the place of the first visit's hint, which would show half its words from under it, and
+ * asks for something else to try. */
+body.section-how .parts-callout {
+  display: none;
+}
+
 @media (max-width: 860px), (max-height: 500px) {
   /* The sheet stands on the window's edge and is itself what the other regions keep above of (--dash-h). */
   .how-card {
     bottom: 0;
     max-height: 50vh;
-  }
-
-  /* The step's part turns where the first visit's hint would lie, and the card asks for something else to try. */
-  body.section-how .parts-callout {
-    display: none;
   }
 
   /* The route's name stands over the car already: its line goes to the words, and the counter between the buttons. */
@@ -858,7 +859,7 @@ body.demo-wide .how-card .demo-card-text {
   }
 
   .how-doors {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     margin-bottom: var(--s-1);
   }
 
