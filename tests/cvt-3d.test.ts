@@ -13,6 +13,7 @@ import { ratioLimits, variatorLength, variatorPose } from '../src/drivetrain/var
 import { CVT_PARTS } from '../src/scene/gearbox/cvt-parts.ts';
 import { chainLoop, CvtModel } from '../src/scene/gearbox/cvt-model.ts';
 import { MM } from '../src/scene/geometry.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -117,7 +118,7 @@ describe('the CVT model', () => {
   it('has a card for every part it tags, and keeps to the budget', () => {
     const keys = new Set<string>();
     model.group.traverse((o) => o.userData.part && keys.add(o.userData.part as string));
-    for (const key of keys) expect(CVT_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(CVT_PARTS, key), key).toBeDefined();
     expect(keys.size).toBeGreaterThanOrEqual(7);
     const { draws, triangles } = model.drawStats();
     expect(draws).toBeLessThan(150);

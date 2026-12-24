@@ -27,6 +27,7 @@ import { brakeMaterial, type BrakeLook } from './heat-material.ts';
 import { DrumLayout, movedY, movedZ, newMotion, type DrumSetup, type Motion, type Pt, type Which } from './drum-layout.ts';
 import type { PartDictionary } from '../parts-registry.ts';
 import { drumParts } from './drum-parts.ts';
+import type { PartKey } from '../part-keys.ts';
 
 const S = M_TO_SCENE;
 
@@ -315,7 +316,7 @@ export class DrumBrakeModel implements SceneModel<DrumFrame> {
     this.update({ angle: 0, forward: true, travel: 0, forceN: 0 as N, by: 'cylinder', mu: 0 });
   }
 
-  private mesh(on: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, part: string, shadow = false): THREE.Mesh {
+  private mesh(on: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, part: PartKey, shadow = false): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geometry, material), part);
     mesh.castShadow = shadow;
     on.add(mesh);

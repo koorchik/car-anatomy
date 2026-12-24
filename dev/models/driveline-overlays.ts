@@ -18,6 +18,7 @@ import { G } from '../../src/vehicle/constants.ts';
 import { tubeTorsion } from '../../src/drivetrain/final-drive.ts';
 import { lateralPeakN, longitudinalPeakN, mfForces, newMfForces, tyreFor } from '../../src/vehicle/tyre.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const CAR = 'subaru-wrx-sti-va';
 const RAD = Math.PI / 180;
@@ -193,7 +194,7 @@ export default defineModel({
       },
       set: (_key, next) => apply(next),
       setView: (view) => model.setView(view),
-      part: (key) => AWD_PARTS[key],
+      part: (key) => partIn(AWD_PARTS, key),
       dispose: () => {
         overlays.dispose();
         label.dispose();

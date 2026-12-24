@@ -33,6 +33,7 @@ import { relayGear } from './relay-linkage.ts';
 import { STEERING_PARTS } from './steering-parts.ts';
 import { STEER_ARC } from '../palette.ts';
 import { RIG_HEAVE_M } from '../../suspension/steering-rig.ts';
+import type { PartKey } from '../part-keys.ts';
 
 export interface SteeringFrame {
   /** Steering-wheel angle, rad, positive to the left. */
@@ -353,7 +354,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
   }
 
   /** A motor-coloured part with its card. */
-  private motor(geo: THREE.BufferGeometry, key: string): THREE.Mesh {
+  private motor(geo: THREE.BufferGeometry, key: PartKey): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geo, this.m.motor), key);
     mesh.castShadow = true;
     this.own.add(mesh);
@@ -362,7 +363,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
   }
 
   /** A dark housing with its card, hidden in the mechanism view. */
-  private housing(geo: THREE.BufferGeometry, key: string): THREE.Mesh {
+  private housing(geo: THREE.BufferGeometry, key: PartKey): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geo, this.m.dark), key);
     mesh.castShadow = true;
     this.own.add(mesh);
@@ -371,7 +372,7 @@ export class SteeringModel implements SceneModel<SteeringFrame> {
     return mesh;
   }
 
-  private hoses(points: THREE.Vector3[][], key: string): void {
+  private hoses(points: THREE.Vector3[][], key: PartKey): void {
     const mesh = tag(new THREE.Mesh(mergeAll(points.map((p) => hose(p, DRAW.hoseR))), this.m.hose), key);
     this.own.add(mesh);
     // Gone with the pump, the valve and the cylinder they join, or they would hang in the air.

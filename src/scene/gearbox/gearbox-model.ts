@@ -24,6 +24,7 @@ import { freeInstances, tag, type SceneModel, type ViewMode } from '../model-typ
 import { DAMAGE as DAMAGE_COLOR, HIGHLIGHT as HIGHLIGHT_COLORS, POWER } from '../palette.ts';
 import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts';
 import { releaseGeometry } from './geometry-cache.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** What the model draws in a frame; TablePose of src/drivetrain/table-drive.ts has this shape. */
 export interface GearboxFrame {
@@ -242,7 +243,7 @@ export class GearboxModel implements SceneModel<GearboxFrame> {
     return Math.min(shaft + NEEDLE * this.a, shaft + 0.5 * (rf - shaft));
   }
 
-  private partOfGear(m: MemberView): string {
+  private partOfGear(m: MemberView): PartKey {
     const spec = this.box.spec;
     if (m.id === spec.input) return 'gbx-input';
     if (m.id === spec.output) return 'gbx-mainshaft';
@@ -452,7 +453,7 @@ export class GearboxModel implements SceneModel<GearboxFrame> {
     const outline = section.getPoints();
     const reach = Math.max(...outline.map((p) => p.length())) / MM;
 
-    const shell = (geometry: THREE.BufferGeometry, part: string, order: number): THREE.Mesh => {
+    const shell = (geometry: THREE.BufferGeometry, part: PartKey, order: number): THREE.Mesh => {
       const mesh = tag(new THREE.Mesh(geometry, solid), part);
       mesh.userData.ownOrder = order;
       mesh.renderOrder = order;

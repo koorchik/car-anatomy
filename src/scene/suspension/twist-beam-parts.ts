@@ -4,8 +4,10 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 import { SUSPENSION_PARTS } from './parts.ts';
+import { keysOf } from '../../shared/keys.ts';
+import type { PartKey } from '../part-keys.ts';
 
-const OWN: Record<string, PartInfo> = {
+export const TWIST_BEAM_PARTS = {
   'susp.twist-beam': {
     name: t('Скручувана балка'),
     text: t('Поперечка між двома важелями, жорстка на згин і м’яка на кручення: зазвичай профіль, відкритий донизу. Коли обидва колеса йдуть угору разом, вона лише повертається з важелями. Коли одне колесо йде вгору, а друге ні, вона закручується, і цей опір працює як стабілізатор. Жовта смужка на ній показує закручування.'),
@@ -42,14 +44,14 @@ const OWN: Record<string, PartInfo> = {
     name: t('Кузов'),
     text: t('Підлога над віссю, кронштейни сайлентблоків і чашки пружин та амортизаторів.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 const SHARED = ['susp.tyre', 'susp.wheel', 'susp.brake-disc'] as const;
 
 /** Cards of the parts a twist beam draws, under the keys it tags them with (`key` adds the axle's space). */
-export function twistBeamParts(bar: boolean, key: (k: string) => string = (k) => k): Record<string, PartInfo> {
+export function twistBeamParts(bar: boolean, key: (k: PartKey) => PartKey = (k) => k): Record<string, PartInfo> {
   const out: Record<string, PartInfo> = {};
-  for (const [k, info] of Object.entries(OWN)) if (bar || k !== 'susp.twist-beam-bar') out[key(k)] = info;
-  for (const k of SHARED) out[key(k)] = SUSPENSION_PARTS[k]!;
+  for (const k of keysOf(TWIST_BEAM_PARTS)) if (bar || k !== 'susp.twist-beam-bar') out[key(k)] = TWIST_BEAM_PARTS[k];
+  for (const k of SHARED) out[key(k)] = SUSPENSION_PARTS[k];
   return out;
 }

@@ -14,6 +14,7 @@ import { pageShown } from '../../../shell/registry.ts';
 import { formatRoute } from '../../../shell/routes.ts';
 import { DIFFERENTIAL_PAGE_CAR } from '../../../vehicle/car-systems.ts';
 import { esc } from '../words.ts';
+import { partIn } from '../../../scene/parts-registry.ts';
 
 export interface PageLink {
   id: 'engine' | 'gearbox' | 'motors' | 'differential' | 'overview';
@@ -67,7 +68,7 @@ export function linkedParts(links: readonly PageLink[]): PartDictionary {
   const cards: Record<string, PartInfo> = {};
   for (const { id, href, text, also = [] } of links) {
     for (const key of [...ABOUT[id], ...also]) {
-      const own = DRIVELINE_PARTS[key] ?? BODY_PARTS[key];
+      const own = partIn(DRIVELINE_PARTS, key) ?? partIn(BODY_PARTS, key);
       if (own) cards[key] = { name: own.name, text: `${own.text} <a href="${esc(href)}">${esc(text)}</a>` };
     }
   }

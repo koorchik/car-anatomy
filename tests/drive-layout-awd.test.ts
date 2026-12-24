@@ -28,6 +28,7 @@ import { clutchesOf, shaftsOf } from '../src/ui/drivetrains/layout/stage.ts';
 import { LAYOUT_ROWS } from '../src/ui/drivetrains/pages.ts';
 import { wheelEnergy } from '../src/vehicle/wheel.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast-aluminium texture is painted on a canvas; the tests need only the geometry.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -167,7 +168,7 @@ describe.each(PAGES)('the flow of power on the page %s', (id) => {
     expect(html).not.toMatch(/undefined|NaN/);
     for (const [key, part] of Object.entries(linkedParts(links))) {
       expect(part.text, key).toContain('<a href="#/');
-      if (key.startsWith('drv.')) expect(DRIVELINE_PARTS[key], key).toBeDefined();
+      if (key.startsWith('drv.')) expect(partIn(DRIVELINE_PARTS, key), key).toBeDefined();
     }
   });
 });

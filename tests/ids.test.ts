@@ -11,6 +11,7 @@ import {
   CAR_IDS, ELECTRIC_CAR_IDS, ENGINE_PAGE_IDS, GEARBOX_PAGE_IDS, isBodyCarId, isCarId, isElectricCarId, isEnginePageId, isGearboxPageId, PAGELESS_GEARBOX_IDS,
   type BodyCarId, type CarId, type CatalogueEngineId, type GearboxId,
 } from '../src/data/ids.ts';
+import type { PartKey, TrainPart } from '../src/scene/part-keys.ts';
 
 describe('the lists of ids', () => {
   it('are the registries they name, in their order', () => {
@@ -50,7 +51,11 @@ describe('the lists of ids', () => {
       const list: readonly BodyCarId[] = ['bmw-m3-e30', 'bmw-m3'];
       // @ts-expect-error: a car looked up under a misspelt id
       const record: keyof typeof CARS = 'bmw-m3-e36';
-      void [car, motors, engine, box, table, list, record];
+      // @ts-expect-error: a part no dictionary has a card for
+      const part: PartKey = 'susp.sprung';
+      // @ts-expect-error: a part of a driveline carries no prefix of its own
+      const inTrain: TrainPart = 'drv.crown';
+      void [car, motors, engine, box, table, list, record, part, inTrain];
     };
     expect(typed).toBeTypeOf('function');
   });

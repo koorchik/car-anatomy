@@ -15,6 +15,7 @@ import { contactPatch } from '../../src/vehicle/tyre-patch.ts';
 import { outerDiameterM } from '../../src/vehicle/tyre-size.ts';
 import { TYRE_IDS, type TyreId } from '../../src/vehicle/vehicle.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const FACTORY = { widthMm: 245, aspect: 35, rimIn: 20 };
 
@@ -62,7 +63,7 @@ export default defineModel({
       set: (_key, next) => draw(next),
       setView: (view) => model.setView(view),
       setExplode: (amount) => model.setExplode(amount),
-      part: (key) => PATCH_PARTS[key],
+      part: (key) => partIn(PATCH_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

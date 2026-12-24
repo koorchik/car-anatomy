@@ -15,6 +15,7 @@ import { lathe } from '../gearbox/scene-base.ts';
 import { extrude, gearShape, hullShape, merge, MM, zCylinder } from '../geometry.ts';
 import type { HubPlan } from './plan.ts';
 import { M, wrap, type TrainKit } from './train.ts';
+import type { TrainPart } from '../part-keys.ts';
 
 /** The gears stand this far inboard of the wheel's middle, and are this wide, mm. */
 export const HUB_GEARS_IN = 72;
@@ -46,7 +47,7 @@ export class HubReducer {
     const x = (wheelX - out * HUB_GEARS_IN) * MM;
     const cut = { module, helix: 0, pressureAngle: 20, shift: 0, faceWidth: FACE };
     /** Lays a gear cut round Z along X. */
-    const across = (geometry: THREE.BufferGeometry, part: string, angle: number): THREE.Group => {
+    const across = (geometry: THREE.BufferGeometry, part: TrainPart, angle: number): THREE.Group => {
       const holder = new THREE.Group();
       holder.rotation.y = Math.PI / 2;
       const mesh = kit.mesh(kit.keep(geometry), material, part);

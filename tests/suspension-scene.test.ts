@@ -11,6 +11,7 @@ import { EventRoad, RoadBuffer } from '../src/suspension/road.ts';
 import { jtektCorner } from '../src/suspension/templates/macpherson.ts';
 import type { Vec3 } from '../src/suspension/spec.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -117,7 +118,7 @@ describe('MacPherson corner in 3D', () => {
       for (const k of (o.userData.instanceParts as string[] | undefined) ?? []) all.add(k);
     });
     for (const key of FULL_CORNER) expect(shownKeys(model.group), key).toContain(key);
-    for (const key of all) expect(SUSPENSION_PARTS[key], key).toBeDefined();
+    for (const key of all) expect(partIn(SUSPENSION_PARTS, key), key).toBeDefined();
     for (const key of Object.keys(SUSPENSION_PARTS)) expect(key.startsWith('susp.'), key).toBe(true);
     model.dispose();
   });

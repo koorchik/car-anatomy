@@ -23,6 +23,7 @@ import { castAluminiumMaterial } from '../materials.ts';
 import { tag, type SceneModel } from '../model-types.ts';
 import { acquireGearGeometry, drawnGear, type MeshQuality } from './gear-mesh.ts';
 import { GearboxSceneBase, lathe } from './scene-base.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** What the model draws in a frame. */
 export interface CvtFrame {
@@ -223,7 +224,7 @@ export class CvtModel extends GearboxSceneBase implements SceneModel<CvtFrame> {
     const steel = () => this.own(new THREE.MeshStandardMaterial({ color: '#b9bec4', metalness: 0.85, roughness: 0.32 }));
     this.chainZ = -desc.pulleyZ * MM;
 
-    const pulley = (member: string, side: 1 | -1, key: string, offset: number): PulleyView => {
+    const pulley = (member: string, side: 1 | -1, key: PartKey, offset: number): PulleyView => {
       const axis = axisOf(member);
       const frame = new THREE.Group();
       frame.position.set(axis.x * MM, axis.y * MM, this.chainZ);

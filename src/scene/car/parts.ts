@@ -8,7 +8,7 @@ import type { PartInfo } from '../parts-info.ts';
 export { BODY_PARTS } from './body-parts.ts';
 
 /** Cards of the car's own bodies (stage C1a): the exhaust line, the radiator, the intercooler, the fuel tank and its line (C8d). */
-export const CAR_PARTS: Record<string, PartInfo> = {
+export const CAR_PARTS = {
   'car.exhaust-pipe': {
     name: t('Вихлопна труба'),
     text: t('Труба від турбіни (або від колектора в двигуна без турбіни) до зрізу ззаду. Її шлях задає компоновка авто, а не звук: довжину для звуку підібрано окремо, тож глушник стоїть там, куди її доводить звук, якщо лінія це дозволяє.'),
@@ -57,7 +57,7 @@ export const CAR_PARTS: Record<string, PartInfo> = {
     name: t('Паливний бак'),
     text: t('Бак лежить спереду, між передніми колесами перед салоном: двигун ззаду, тож місце в носі вільне. Форма тут умовна.'),
   },
-};
+} satisfies Record<string, PartInfo>;
 
 /** Systems of a car the overview knows: every model's root carries one as userData.system (car-systems.ts). */
 export type { CarSystem } from '../../vehicle/car-systems.ts';

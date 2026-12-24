@@ -16,6 +16,7 @@ import { glowOf, HEAT_LEGEND, RING_NODES, scaleColour } from '../src/scene/brake
 import { GAP_SCALE } from '../src/scene/brakes/layout.ts';
 import { drawCalls, drawn } from '../src/scene/car/detail.ts';
 import { DAMAGE, DISC_GLOW, HEAT_PAINT, HEAT_SCALE } from '../src/scene/palette.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 interface Corner {
   name: string;
@@ -316,7 +317,7 @@ describe.each(CORNERS)('$name', ({ options }) => {
   });
 
   it('has a card for every part', () => {
-    for (const mesh of meshes(model)) expect(CORNER_BRAKE_PARTS[mesh.userData.part as string], mesh.userData.part as string).toBeDefined();
+    for (const mesh of meshes(model)) expect(partIn(CORNER_BRAKE_PARTS, mesh.userData.part as string), mesh.userData.part as string).toBeDefined();
   });
 });
 

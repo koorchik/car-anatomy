@@ -15,6 +15,7 @@ import { HOW_CAR, HOW_STEPS } from '../src/ui/how/steps.ts';
 import { DOOR_SECTIONS, doors, standsWords, WHOLE_CARS, wholeHtml } from '../src/ui/how/whole.ts';
 import type { CarAssembly as Car } from '../src/scene/car/assembly.ts';
 import type { Degrees } from '../src/shared/units.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
@@ -277,7 +278,7 @@ describe('another car on the stage', () => {
     expect(bmw.group.visible).toBe(true);
     expect(partCard.hidden).toBe(true);
     // Its parts are spoken of in the route's short words, which hold on every car (part-words.ts).
-    for (const key of ['car.intercooler', 'header', 'crank']) expect(scene.shown.parts[key], key).toBe(HOW_PARTS[key]);
+    for (const key of ['car.intercooler', 'header', 'crank']) expect(scene.shown.parts[key], key).toBe(partIn(HOW_PARTS, key));
     scene.frame(0.02);
     scene.frame(0.02);
     expect(Math.abs((own.extras as THREE.Group).children.length)).toBe(1);

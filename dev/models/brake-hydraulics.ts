@@ -18,6 +18,7 @@ import { HydraulicsModel, type HydraulicsFrame } from '../../src/scene/brakes/hy
 import { carPlacement, pressPlacement } from '../../src/scene/brakes/hydraulics-layout.ts';
 import { defineModel, type Values } from '../model-api.ts';
 import type { BodyCarId } from '../../src/data/ids.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const BY_WIRE: Booster = { kind: 'by-wire', paPerN: 3e4 as Pa, maxPa: Pa(1.6e7), simulatorNPerM: 2500 };
 const SYSTEMS: Record<string, { title: string; car: BodyCarId; booster?: Booster }> = {
@@ -138,7 +139,7 @@ export default defineModel({
         model.setGhost(alpha);
         for (const b of brakes) b.model.setGhost(alpha);
       },
-      part: (key) => model.parts[key] ?? CORNER_BRAKE_PARTS[key] ?? DRUM_BRAKE_PARTS[key],
+      part: (key) => model.parts[key] ?? partIn(CORNER_BRAKE_PARTS, key) ?? partIn(DRUM_BRAKE_PARTS, key),
       dispose() {
         for (const b of brakes) {
           model.group.remove(b.model.group);

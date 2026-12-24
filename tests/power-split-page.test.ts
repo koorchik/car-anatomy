@@ -22,6 +22,7 @@ import { drivenTyreRadiusM } from '../src/vehicle/car.ts';
 import { HybridLoad } from '../src/vehicle/hybrid-load.ts';
 import { HOLD_RPM, powerSplitDemo, type SplitControls, type SplitDemoStep, type SplitView } from '../src/ui/gearboxes/power-split/demo.ts';
 import { nomogramColumns, powerSplitNomogramSvg } from '../src/ui/gearboxes/power-split/nomogram-svg.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -168,7 +169,7 @@ describe('the power-split model', () => {
     model.group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) keys.add(o.userData.part as string);
     });
-    for (const key of keys) expect(POWER_SPLIT_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(POWER_SPLIT_PARTS, key), key).toBeDefined();
     expect([...keys]).toEqual(expect.arrayContaining(['gbx-mg1', 'gbx-mg2', 'gbx-mg1-stator', 'gbx-mg2-stator', 'gbx-ps-planet', 'gbx-ps-ring']));
     model.setView('mechanism');
     let statorShown = false;

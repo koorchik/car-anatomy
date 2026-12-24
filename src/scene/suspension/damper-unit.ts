@@ -19,6 +19,7 @@ import { tag } from '../model-types.ts';
 import { merge } from '../geometry.ts';
 import { boss, type CoilDetail, CoilSpring, lathe, latheAlong, placeAlong, ringProfile, rodBetween } from './geometry.ts';
 import type { CornerMaterials } from './materials.ts';
+import type { PartKey } from '../part-keys.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -28,7 +29,7 @@ export interface DamperUnitSize {
   /** A MacPherson strut (tube on the knuckle, bearing in the top mount) or a coilover. */
   strut: boolean;
   /** Part of the damper's body: 'susp.strut' or 'susp.damper'. */
-  part: string;
+  part: PartKey;
   /** Radii of the tube and the rod, the coil's mean radius, its turns and closed end turns, scene units. */
   tubeR: number;
   rodR: number;

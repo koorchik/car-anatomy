@@ -28,6 +28,7 @@ import type { AxlePlan, DrivePlan } from './plan.ts';
 import { M, wrap, type TrainKit } from './train.ts';
 import { STAGED_CASE_HALF, type VectoringPlan } from './vectoring-plan.ts';
 import { buildSideClutches, STAGED_HOUSING, stagedCase, SuperpositionStages } from './vectoring-unit.ts';
+import type { TrainPart } from '../part-keys.ts';
 
 /** Crown wheel's outer pitch diameter as drawn, mm, and the width of its teeth: a passenger car's usual size. */
 const CROWN_DIAMETER = 188;
@@ -170,7 +171,7 @@ export class AxleUnit {
     const d = this.toPinion();
     const body = new THREE.Vector3(-this.spinSign * this.way, 0, 0);
     // A twin clutch's pair has its overspeed in its teeth, and a card of its own.
-    const [crownPart, pinionPart] = plan.vectoring?.kind === 'twin-clutch' ? ['overdrive-crown', 'overdrive-pinion'] : ['crown', 'pinion'];
+    const [crownPart, pinionPart] = plan.vectoring?.kind === 'twin-clutch' ? (['overdrive-crown', 'overdrive-pinion'] as const) : (['crown', 'pinion'] as const);
     const crownMesh = kit.mesh(crownGeom, kit.gearSteel, crownPart);
     this.orient(crownMesh, body.clone().negate(), d);
     // A gap of the crown wheel faces the pinion's tooth.
@@ -229,7 +230,7 @@ export class AxleUnit {
 
   private buildHousing(which: AxlePlan['which']): void {
     const { kit, plan } = this;
-    const unit: Record<VectoringPlan['kind'], string> = { 'twin-clutch': 'twin-unit', superposition: 'sport-diff' };
+    const unit: Record<VectoringPlan['kind'], TrainPart> = { 'twin-clutch': 'twin-unit', superposition: 'sport-diff' };
     const staged = plan.vectoring?.kind === 'superposition';
     const parts = [alongX(staged ? lathe(STAGED_HOUSING, 40) : lathe([[0, -126], [66, -126], [108, -80], [117, -20], [112, 50], [70, 112], [0, 112]], 40))];
     if (plan.flangeM !== null && !plan.coupled) {

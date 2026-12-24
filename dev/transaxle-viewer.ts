@@ -16,6 +16,7 @@ import { TransaxleModel } from '../src/scene/gearbox/transaxle-model.ts';
 import { transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { flywheelRadiusMm } from '../src/vehicle/packaging.ts';
 import type { ModelDef } from './model-api.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 export function transaxleViewer(recordId: string, title: string): ModelDef {
   const record = gearboxById(recordId)!;
@@ -78,7 +79,7 @@ export function transaxleViewer(recordId: string, title: string): ModelDef {
         setExplode: (amount) => model.setExplode(amount),
         setHighlight: (on) => model.setHighlight(on),
         setGhost: (alpha) => model.setGhost(alpha),
-        part: (key) => GEARBOX_PARTS[key],
+        part: (key) => partIn(GEARBOX_PARTS, key),
         dispose: () => model.dispose(),
       };
     },

@@ -34,6 +34,7 @@ import { bolts, DETAIL, hatOutline, hubOutline, paintDabs, ringGeometry, ringSec
 import { brakeMaterial, cutAway, newBrakeLook, RING_NODES, type BrakeMaterialOptions, type HeatField, type HeatMode } from './heat-material.ts';
 import { CALLIPER_AT, cornerLayout, M_TO_SCENE, RIM_WELL, SHAPE_SCALE, TOUCH_PA, type CornerLayout } from './layout.ts';
 import { cast, castSection, fuse, sectionFaces, sector, slab, turned, type Outline } from './shapes.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** Temperatures of one brake, °C. */
 export interface BrakeTemperatures {
@@ -340,14 +341,14 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     return cutAway(this.look, y, z);
   }
 
-  private add(name: PieceName, key: string, geometry: THREE.BufferGeometry, material: THREE.Material, { spins = false, shadow = true, order = 0 } = {}): THREE.Mesh {
+  private add(name: PieceName, key: PartKey, geometry: THREE.BufferGeometry, material: THREE.Material, { spins = false, shadow = true, order = 0 } = {}): THREE.Mesh {
     const mesh = tag(new THREE.Mesh(geometry, material), key);
     mesh.renderOrder = order;
     return this.mount(name, mesh, spins, shadow);
   }
 
   /** The faces that close the wedge of a piece, shown with the section cut alone. */
-  private addSection(name: PieceName, key: string, cuts: ReadonlyArray<{ a: number; outlines: readonly Outline[] }>, colour: string, options: Partial<BrakeMaterialOptions> = {}): THREE.Mesh | null {
+  private addSection(name: PieceName, key: PartKey, cuts: ReadonlyArray<{ a: number; outlines: readonly Outline[] }>, colour: string, options: Partial<BrakeMaterialOptions> = {}): THREE.Mesh | null {
     const geometry = sectionFaces(cuts);
     if (!geometry) return null;
     // A sawn face: the part's own colour, matt, and dark enough for light straight on it to leave the metals apart.
@@ -549,7 +550,7 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
     }
   }
 
-  private ownMaterials(part: string | null = null): Set<THREE.MeshStandardMaterial> {
+  private ownMaterials(part: PartKey | null = null): Set<THREE.MeshStandardMaterial> {
     const out = new Set<THREE.MeshStandardMaterial>();
     const wanted = (mesh: THREE.Object3D): boolean => part === null || mesh.userData.part === part;
     for (const piece of this.pieces.values()) for (const node of piece.nodes) if (wanted(node)) out.add((node as THREE.Mesh).material as THREE.MeshStandardMaterial);
@@ -560,7 +561,7 @@ export class CornerBrakeModel implements SceneModel<BrakeFrame> {
   /** Marks a part in every view, so that the X-ray's glass shows it as well. */
   setFailure(part: string | null): void {
     this.damaged.clear();
-    if (part) for (const m of this.ownMaterials(part)) this.damaged.add(m);
+    if (part) for (const m of this.ownMaterials(part as PartKey)) this.damaged.add(m);
     this.relight();
   }
 

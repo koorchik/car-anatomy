@@ -45,6 +45,7 @@ import { COLUMN_DZ, RoadStrip, type RoadView } from './road-strip.ts';
 import { CornerSchematic, type SchematicPoints } from './schematic.ts';
 import { ROAD_SAMPLES, roadPressUniforms, type RoadPressUniforms } from './tyre-press.ts';
 import { caliperGeometry, discGeometry, wheelGeometry } from './wheel-geometry.ts';
+import type { AxleSpace, PartKey } from '../part-keys.ts';
 
 export { DRAWING, springWireM } from './drawing.ts';
 
@@ -139,7 +140,7 @@ export interface CornerModelOptions {
    * A space put into every part key: 'front' turns susp.spring into susp.front.spring. Two axles of one chassis have
    * different cards for the same part (a strut's spring, a link's), and the keys must tell them apart.
    */
-  partSpace?: string;
+  partSpace?: AxleSpace;
   /** The car's own disc brake, from its record (src/scene/brakes/car-corner.ts), in place of the typical one. */
   brake?: OwnBrake;
   /** 'low' where the corner is one of a whole car's: the tyre and the spring are turned finer than a car shows, and share its triangles. */
@@ -169,7 +170,7 @@ const TYRE_DETAIL = { high: { round: 120, across: 44 }, low: { round: 84, across
 const COIL_DETAIL: Record<'high' | 'low', CoilDetail> = { high: [], low: [20, 6] };
 
 /** A part key in a space: susp.spring → susp.front.spring. */
-export const spacedKey = (key: string, space: string | undefined): string => (space && key.startsWith('susp.') ? `susp.${space}.${key.slice(5)}` : key);
+export const spacedKey = (key: PartKey, space: AxleSpace | undefined): PartKey => (space && key.startsWith('susp.') ? `susp.${space}.${key.slice(5)}` : key);
 
 /** A mesh that swaps material with the view. */
 interface Shell {
@@ -267,7 +268,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
   private readonly bodyShell: THREE.Mesh | null;
   private readonly subframe: THREE.Mesh | null;
   /** The part keys' space (CornerModelOptions.partSpace). */
-  private readonly space: string | undefined;
+  private readonly space: AxleSpace | undefined;
   /** Links of a single pivot arm that only hold it to its axis (never drawn), and the arm itself, rigid with the hub. */
   private readonly hiddenLinks: ReadonlySet<string>;
   private readonly rigidArm: string | null;
@@ -484,7 +485,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
         end({ at: lug(1), kind: 'lug' }),
         end({ at: lug(-1), kind: 'lug' }),
       ];
-      const knuckleMesh = tag(new THREE.Mesh(knuckleGeometry({ hub, ends: wheelEnds, rootShare: 0.5 }), m.knuckle), split.knucklePart);
+      const knuckleMesh = tag(new THREE.Mesh(knuckleGeometry({ hub, ends: wheelEnds, rootShare: 0.5 }), m.knuckle), split.knucklePart as PartKey);
       this.knuckle.add(knuckleMesh);
       this.carrier = new THREE.Group();
       this.body.add(this.carrier);
@@ -505,7 +506,7 @@ export class CornerModel implements SceneModel<CornerFrame> {
         ...armTo(root, below),
         ...this.linkSet.arms.flatMap((a) => armTo(root, { ...end({ at: a.ball0, kind: 'ball' }), via: [behind] })),
       ];
-      const carrierMesh = tag(new THREE.Mesh(merge(carrierParts), m.carrier), split.carrierPart);
+      const carrierMesh = tag(new THREE.Mesh(merge(carrierParts), m.carrier), split.carrierPart as PartKey);
       this.carrier.add(carrierMesh, ...unit.onKnuckle);
       axisTop = Math.max(pivots.above.y, upper.y);
     } else {
@@ -671,17 +672,17 @@ export class CornerModel implements SceneModel<CornerFrame> {
 
   /** Puts the part space into every key the corner tagged, and gives back its cards under the spaced keys. */
   private spaceKeys(parts: Record<string, PartInfo>): Record<string, PartInfo> {
-    const key = (k: string): string => spacedKey(k, this.space);
+    const key = (k: PartKey): PartKey => spacedKey(k, this.space);
     this.group.traverse((o) => {
       const d = o.userData;
-      if (typeof d.part === 'string') d.part = key(d.part);
-      for (const name of ['partOf', 'instanceParts']) if (Array.isArray(d[name])) d[name] = (d[name] as string[]).map(key);
+      if (typeof d.part === 'string') d.part = key(d.part as PartKey);
+      for (const name of ['partOf', 'instanceParts']) if (Array.isArray(d[name])) d[name] = (d[name] as PartKey[]).map(key);
     });
-    return Object.fromEntries(Object.entries(parts).map(([k, info]) => [key(k), info]));
+    return Object.fromEntries(Object.entries(parts).map(([k, info]) => [key(k as PartKey), info]));
   }
 
   /** The key of one of the corner's own parts, in its space. */
-  private key(part: string): string {
+  private key(part: PartKey): PartKey {
     return spacedKey(part, this.space);
   }
 

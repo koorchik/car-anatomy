@@ -10,6 +10,7 @@ import { PARTS } from '../../src/scene/parts-info.ts';
 import { PistonEngineModel } from '../../src/scene/piston-engine.ts';
 import { RotaryEngineModel } from '../../src/scene/rotary-engine.ts';
 import { defineModel, type Values } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 /** The engine page's scale: the largest piston of the page gets an arrow as long as its bore. */
 const pageArrowScale = (id: string): number => arrowScale(pageChoices(id).map((c) => buildEngine(engineById(c.id)!)));
@@ -97,7 +98,7 @@ export default defineModel({
       },
       setView: (view) => model.setView(view),
       setExplode: (amount) => model.setExplode(amount),
-      part: (key) => PARTS[key],
+      part: (key) => partIn(PARTS, key),
       dispose() {
         overlay.dispose();
         model.dispose();

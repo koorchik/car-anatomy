@@ -10,6 +10,7 @@ import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { PLANETARY_PARTS } from '../src/scene/gearbox/planetary-parts.ts';
 import { PlanetaryModel } from '../src/scene/gearbox/planetary-model.ts';
 import { buildRingGeometry } from '../src/scene/gearbox/ring-mesh.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -73,7 +74,7 @@ describe('the planetary model', () => {
     model.group.traverse((o) => {
       if (o.userData.part) keys.add(o.userData.part as string);
     });
-    for (const key of keys) expect(PLANETARY_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(PLANETARY_PARTS, key), key).toBeDefined();
     for (const key of ['gbx-pl-sun', 'gbx-pl-planet', 'gbx-pl-carrier', 'gbx-pl-ring', 'gbx-pl-brake', 'gbx-pl-clutch', 'gbx-pl-drum', 'gbx-pl-case']) expect(keys.has(key), key).toBe(true);
     model.setView('xray');
     const { draws, triangles } = model.drawStats();

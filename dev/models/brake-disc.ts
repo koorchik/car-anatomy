@@ -11,6 +11,7 @@ import { CORNER_BRAKE_PARTS } from '../../src/scene/brakes/corner-parts.ts';
 import type { HeatMode } from '../../src/scene/brakes/heat-material.ts';
 import { defineModel, type Values } from '../model-api.ts';
 import type { BodyCarId } from '../../src/data/ids.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const CARS: Record<string, { title: string; car: BodyCarId; option?: string }> = {
   pccb: { title: '718 GT4, PCCB', car: 'porsche-718-cayman-gt4' },
@@ -102,7 +103,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => CORNER_BRAKE_PARTS[key],
+      part: (key) => partIn(CORNER_BRAKE_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

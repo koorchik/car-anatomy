@@ -9,6 +9,7 @@ import { buildGearbox } from '../../src/drivetrain/topology.ts';
 import { POWER_SPLIT_PARTS } from '../../src/scene/gearbox/power-split-parts.ts';
 import { PowerSplitModel } from '../../src/scene/gearbox/power-split-model.ts';
 import { defineModel } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const box = buildGearbox(gearboxSpec(gearboxById('power-split')!));
 const kin = splitKinematics(box);
@@ -50,7 +51,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => POWER_SPLIT_PARTS[key],
+      part: (key) => partIn(POWER_SPLIT_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

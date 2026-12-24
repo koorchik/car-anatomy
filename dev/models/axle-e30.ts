@@ -7,6 +7,7 @@ import type { DiffDevice, RigAngles, WheelGround } from '../../src/drivetrain/di
 import { DIFF_AXLE_PARTS } from '../../src/scene/gearbox/axle-parts.ts';
 import { AxleModel } from '../../src/scene/gearbox/axle-model.ts';
 import { defineModel } from '../model-api.ts';
+import { partIn } from '../../src/scene/parts-registry.ts';
 
 const RAD = Math.PI / 30;
 
@@ -85,7 +86,7 @@ export default defineModel({
       setExplode: (amount) => model.setExplode(amount),
       setHighlight: (on) => model.setHighlight(on),
       setGhost: (alpha) => model.setGhost(alpha),
-      part: (key) => DIFF_AXLE_PARTS[key],
+      part: (key) => partIn(DIFF_AXLE_PARTS, key),
       dispose: () => model.dispose(),
     };
   },

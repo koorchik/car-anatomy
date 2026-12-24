@@ -22,6 +22,7 @@ import { TransaxleModel } from '../src/scene/gearbox/transaxle-model.ts';
 import type { SceneModel } from '../src/scene/model-types.ts';
 import { blockBackZMm, gearboxToCar, transaxleStubs } from '../src/vehicle/gearbox-place.ts';
 import { crankFrontZMm, engineToCar } from '../src/vehicle/packaging.ts';
+import { partIn } from '../src/scene/parts-registry.ts';
 
 // The cast aluminium's bump map is drawn on a canvas, which nothing here looks at.
 const context = new Proxy({}, { get: () => () => ({ addColorStop: () => {} }), set: () => true });
@@ -189,7 +190,7 @@ describe.each(BOXES)('$id', ({ id, car: carId }) => {
       expect(o.userData.part, o.type).toBeDefined();
       keys.add(o.userData.part as string);
     });
-    for (const key of keys) expect(GEARBOX_PARTS[key], key).toBeDefined();
+    for (const key of keys) expect(partIn(GEARBOX_PARTS, key), key).toBeDefined();
     for (const key of ['gbx-final-drive', 'gbx-diff-case', 'gbx-halfshaft', 'gbx-cv-joint', 'gbx-bellhousing', 'gbx-case']) expect(keys.has(key), key).toBe(true);
   });
 

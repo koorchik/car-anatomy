@@ -5,7 +5,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const AWD_PARTS: Record<string, PartInfo> = {
+export const AWD_PARTS = {
   'gbx-awd-gearbox': {
     name: t('Коробка передач'),
     text: t('Механічна коробка авто. Її вихід крутить роздавальну коробку або міжосьовий диференціал.'),
@@ -102,4 +102,4 @@ export const AWD_PARTS: Record<string, PartInfo> = {
     name: t('Лід'),
     text: t('Зчеплення в десять разів менше, ніж на сухому асфальті (оцінка). Колесо на льоду проковзує, щойно момент на ньому перевищить те, що тримає лід.'),
   },
-};
+} satisfies Record<string, PartInfo>;

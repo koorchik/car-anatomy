@@ -35,6 +35,9 @@ export function registerParts(parts: PartDictionary): void {
   }
 }
 
+/** The part a dictionary has under a mesh's key: the key is text by then, and it may be another dictionary's. */
+export const partIn = (parts: PartDictionary, key: string): PartInfo | undefined => parts[key];
+
 /** The part a key names, or null when no registered dictionary has it. */
 export function partInfo(key: string): PartInfo | null {
   return entries.get(key) ?? null;

@@ -29,6 +29,7 @@ import * as solid from './hydraulics-geometry.ts';
 import { faultWheel, hydraulicsLayout, lineLengthOf, wheelsOf, type HydraulicsLayout, type LinePiece, type Placement, type ServoLayout } from './hydraulics-layout.ts';
 import { hydraulicParts } from './hydraulic-parts.ts';
 import { M_TO_SCENE } from './layout.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** What the modulator's valves and pump are doing. */
 export interface ValveFrame {
@@ -357,7 +358,7 @@ export class HydraulicsModel implements SceneModel<HydraulicsFrame> {
     return this.add(name, mesh);
   }
 
-  private addShell(name: PieceName, key: string, geometry: solid.Shell, colour: string, metalness: number, roughness: number, at: THREE.Vector3, glassWhenCut = false): void {
+  private addShell(name: PieceName, key: PartKey, geometry: solid.Shell, colour: string, metalness: number, roughness: number, at: THREE.Vector3, glassWhenCut = false): void {
     const look = this.look(colour, metalness, roughness);
     const mesh = this.add(name, tag(new THREE.Mesh(geometry.whole, look), key), at, 4);
     this.shells.push({ mesh, ...geometry, solid: look, glass: glassMaterial(colour === COLOUR.can ? '#9fb0b8' : colour, 0.06, 0.5), glassWhenCut });
@@ -652,11 +653,11 @@ export class HydraulicsModel implements SceneModel<HydraulicsFrame> {
     this.place();
   }
 
-  private ownMaterials(part: string | null = null): Set<THREE.MeshStandardMaterial> {
+  private ownMaterials(part: PartKey | null = null): Set<THREE.MeshStandardMaterial> {
     const out = new Set<THREE.MeshStandardMaterial>();
     for (const meshes of this.pieces.values()) {
       for (const mesh of meshes as THREE.Mesh[]) {
-        const { part: own, partOf, instanceParts } = mesh.userData as { part?: string; partOf?: string[]; instanceParts?: string[] };
+        const { part: own, partOf, instanceParts } = mesh.userData as { part?: PartKey; partOf?: string[]; instanceParts?: string[] };
         if (part !== null && own !== part && !partOf?.includes(part) && !instanceParts?.includes(part)) continue;
         const shell = this.shells.find((s) => s.mesh === mesh);
         if (shell) out.add(shell.solid).add(shell.glass);
@@ -668,7 +669,7 @@ export class HydraulicsModel implements SceneModel<HydraulicsFrame> {
 
   setFailure(part: string | null): void {
     for (const undo of this.failures) undo();
-    this.failures = part ? [...this.ownMaterials(part)].map(markDamaged) : [];
+    this.failures = part ? [...this.ownMaterials(part as PartKey)].map(markDamaged) : [];
   }
 
   setHighlight(on: boolean): void {

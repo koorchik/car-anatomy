@@ -7,7 +7,7 @@ import type { PartDictionary } from '../parts-registry.ts';
 import { CORNER_BRAKE_PARTS } from './corner-parts.ts';
 import { hydraulicParts } from './hydraulic-parts.ts';
 
-export const ABS_PARTS: PartDictionary = {
+export const ABS_PARTS = {
   'brk.patch': {
     name: t('Пляма контакту'),
     text: t('Тут шина торкається дороги, і все гальмування йде через цю пляму завбільшки з долоню. Зелена частина протектора тримається за асфальт, червона вже ковзає. Коли колесо заблоковано, ковзає вся пляма. Тут її намальовано довшою, ніж вона є: довжину взято як хорду круглого колеса.'),
@@ -16,6 +16,6 @@ export const ABS_PARTS: PartDictionary = {
     name: t('Мітки ковзання'),
     text: t('Мітки на шині й на дорозі стоять через однакову відстань. Колесо, що котиться, ставить кожну свою мітку на наступну мітку дороги. Коли воно ковзає, його мітки відстають.'),
   },
-};
+} satisfies PartDictionary;
 
 export const absParts = (spec: BrakeSpec): PartDictionary => ({ ...CORNER_BRAKE_PARTS, ...hydraulicParts(spec), ...ABS_PARTS });

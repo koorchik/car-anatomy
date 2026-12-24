@@ -6,12 +6,12 @@ import type { PartDictionary } from '../parts-registry.ts';
 import { BRAKE_PARTS } from './parts.ts';
 
 /** The model's own part. */
-export const REGEN_PARTS: PartDictionary = {
+export const REGEN_PARTS = {
   'brk.battery': {
     name: t('Тягова батарея'),
     text: t('Лежить у підлозі між осями. Зеленим заповнено стільки, скільки в ній заряду, а кульки — це енергія цього гальмування. Майже повна або холодна батарея приймає менше, а повна не бере нічого. Розмір і місце намальовано приблизно.'),
   },
-};
+} satisfies PartDictionary;
 
 /** The model's cards beside the driveline's. */
 export const regenParts = (): PartDictionary => ({

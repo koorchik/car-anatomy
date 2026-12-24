@@ -16,6 +16,7 @@ import { placedPoints, UNDERFLOOR_FROM_M, type Box3 } from '../../vehicle/packag
 import { merge, tubeAlong } from '../geometry.ts';
 import { toScene } from './car-frame.ts';
 import { SimpleModel } from './simple-model.ts';
+import type { PartKey } from '../part-keys.ts';
 
 /** Sizes, m: typical of a car of this size. Width across the car, height, depth along it. */
 export const ANCILLARY = {
@@ -147,7 +148,7 @@ function underCurve(from: HoseEnd, port: Vec3, front: Box3, keepOut: readonly Bo
 
 class ExchangerModel extends SimpleModel {
   /** A core of fins between two end tanks, standing across the car. */
-  protected core(at: Vec3, size: CoreSize, part: string): void {
+  protected core(at: Vec3, size: CoreSize, part: PartKey): void {
     const finSolid = this.material('#4e5a60', 0.6, 0.55);
     const tankSolid = this.material('#2f3438', 0.3, 0.6);
     const glass = this.glass('#cfe3ea', 0.06, 0.45);
@@ -158,7 +159,7 @@ class ExchangerModel extends SimpleModel {
     this.shell(merge(tanks), tankSolid, glass, part);
   }
 
-  protected hose(points: THREE.Vector3[], radius: number, material: THREE.MeshStandardMaterial, part: string): void {
+  protected hose(points: THREE.Vector3[], radius: number, material: THREE.MeshStandardMaterial, part: PartKey): void {
     this.solid(tubeAlong(points, radius * 10, 32, 10), material, part);
   }
 
@@ -255,7 +256,7 @@ export interface TankTunnel {
  * bottom would sit on them.
  */
 export class FuelTankModel extends SimpleModel {
-  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnels: readonly TankTunnel[] = [], part = 'car.fuel-tank') {
+  constructor(at: Vec3, highlight: THREE.ColorRepresentation, tunnels: readonly TankTunnel[] = [], part: PartKey = 'car.fuel-tank') {
     super(highlight);
     const { width, height, depth } = ANCILLARY.fuelTank;
     const w = width / 2;

@@ -33,15 +33,15 @@ const HELICAL_PAIRS = 3;
 
 const wrap = (a: number): number => a - Math.floor(a / TAU) * TAU;
 
-/** How the model that owns the parts makes them: its meshes, and the cached geometry it gives back when disposed. */
-export interface PartMaker {
-  mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: string): THREE.Mesh;
+/** How the model that owns the parts makes them, under the keys it has cards for (`Part`): its meshes, and the cached geometry it gives back when disposed. */
+export interface PartMaker<Part extends string> {
+  mesh(geometry: THREE.BufferGeometry, material: THREE.Material, part: Part): THREE.Mesh;
   /** Keeps a geometry of the cache until the model is disposed. */
   keep(geometry: THREE.BufferGeometry): THREE.BufferGeometry;
 }
 
-export interface DiffGearsOptions {
-  maker: PartMaker;
+export interface DiffGearsOptions<Part extends string> {
+  maker: PartMaker<Part>;
   quality: MeshQuality;
   /** Turns with the case. */
   caseSpin: THREE.Group;
@@ -52,19 +52,19 @@ export interface DiffGearsOptions {
   darkSteel: THREE.Material;
   /** Of the plates that turn with the case. */
   plate: THREE.Material;
-  keys: { side: string; spider: string; plates: string; lock: string; helical: string };
+  keys: { side: Part; spider: Part; plates: Part; lock: Part; helical: Part };
   /** The devices to build. */
   built: (device: DiffDevice) => boolean;
 }
 
-export class DiffGears {
-  private readonly o: DiffGearsOptions;
+export class DiffGears<Part extends string = string> {
+  private readonly o: DiffGearsOptions<Part>;
   private readonly spiders: THREE.Group[] = [];
   private readonly helicalPinions: Array<{ spin: THREE.Group; sign: number }> = [];
   private readonly devices: Record<DiffDevice, THREE.Object3D[]> = { open: [], plate: [], helical: [], locked: [] };
   private device: DiffDevice | null = null;
 
-  constructor(options: DiffGearsOptions) {
+  constructor(options: DiffGearsOptions<Part>) {
     this.o = options;
     const { maker, quality, caseSpin, sides, steel, gearSteel, keys, built } = options;
     if (built('helical')) this.buildHelical();

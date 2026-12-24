@@ -6,7 +6,7 @@
 import { t } from '../../i18n/t.ts';
 import type { PartInfo } from '../parts-info.ts';
 
-export const STEERING_PARTS: Record<string, PartInfo> = {
+export const STEERING_PARTS = {
   'susp.steering-wheel': {
     name: t('Кермо'),
     text: t('Рульове колесо. Його кут механізм перетворює на кут коліс: передатне число показує, у скільки разів кермо повертається більше, ніж колеса. На моделі воно повертається на той самий кут, що й у цифрах.'),
@@ -63,4 +63,4 @@ export const STEERING_PARTS: Record<string, PartInfo> = {
     name: t('Кулак моста'),
     text: t('Повертається на двох кульових опорах у вилці на кінці балки моста. Від кожного кулака йде рульовий важіль до поперечної тяги, а від правого ще й важіль до поздовжньої.'),
   },
-};
+} satisfies Record<string, PartInfo>;
