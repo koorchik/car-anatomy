@@ -11,7 +11,7 @@ import type { ViewMode } from '../model-types.ts';
 import { ROAD_FILM } from '../palette.ts';
 
 /** The pad to each side of the line, and the grass beyond, m [illustration]. */
-export const PAD_M = 240;
+export const PAD_M = 160;
 const GRASS_M = 60;
 /** How much of the asphalt each covering hides [illustration]: not all, for the page's own light words stand over it. */
 const COVERS: Readonly<Record<Exclude<SurfaceId, 'dry'>, number>> = { wet: 0.6, snow: 0.42, ice: 0.46, gravel: 0.6 };

@@ -3,11 +3,12 @@
 // load, as its pressure grows with the square of speed. What is left, the dry share, multiplies the wet friction of
 // grip.ts, which was measured on a thin film.
 //
-//   V_a = 86 km/h · √(p / 2.3 bar) · √(225 mm / w) · √(3.2 mm / h_e),   h_e = max(h − φ·D, 0.5 mm), but no more than h,
+//   V_a = 85 km/h · √(p / 2.3 bar) · √(225 mm / w) · √(4.8 mm / h_e),   h_e = max(h − φ·D, 0.5 mm), but no more than h,
 //
 // h the water, D the tread, φ the share of the tread that takes water out (TyreType.grooves). √p is Horne's, √(1/w) and
-// √(1/h) Gengenbach's. Two numbers were fitted to two tests, 86 km/h of a new tyre and 0.6 through a worn one [estimate];
-// other widths it foretells. It does not know the profile: a 225/40 R18 floated at 76 km/h, not 86.
+// √(1/h) Gengenbach's. Two numbers were fitted to two tests [estimate]: 85 km/h to new tyres of 235/55 R17, which floated
+// at 80 to 86 on 8 mm (TCS), and φ = 0.4 of a road pattern to winter tyres worn from 8 to 4 and to 2 mm, which lost 12 and
+// 22 % of the speed (ADAC). Other widths it foretells. It does not know the profile: a 225/40 R18 floated at 76 km/h.
 //
 // Nothing allocates, so a step may ask.
 
@@ -22,7 +23,7 @@ export interface WetTyre {
   readonly grooves: number;
 }
 
-const FITTED = { speed: kmhToMps(KmPerH(86)), bar: 2.3, widthMm: 225, waterMm: 3.2 } as const;
+const FITTED = { speed: kmhToMps(KmPerH(85)), bar: 2.3, widthMm: 225, waterMm: 4.8 } as const;
 /** Some water is left under any tread, though never more than stands on the road: a film thinner than this lifts less,
  *  so the first drop changes nothing. */
 const LEAST_WATER = Millimetres(0.5);

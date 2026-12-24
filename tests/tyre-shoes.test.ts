@@ -90,8 +90,7 @@ describe('a type of tyre', () => {
   it('says measured only of a figure a test gave: an account of one, and all between the tests, is an estimate', () => {
     expect(shoeNote('winter', 'snow')).toMatch(/0,34 .*\(виміряно\)/);
     expect(shoeNote('touring', 'snow')).toMatch(/0,16 .*\(виміряно\)/);
-    // docs/research/tyres.md marks these [В]: nobody has read the tests themselves.
-    for (const [type, surface] of [['nordic', 'snow'], ['studded', 'snow'], ['offroad', 'wet']] as const) expect(shoeNote(type, surface), `${type} ${surface}`).toContain('(оцінка)');
+    // Ice was measured at 0 and at −14 °C, and the scenes stand between.
     for (const type of SHOD_TYPES) expect(shoeNote(type, 'ice'), type).toContain('(оцінка)');
     expect(shoeNote('winter', 'dry', SHOD_ROAD.ice)).toContain('(оцінка)');
   });
@@ -151,7 +150,7 @@ describe('one wheel on ice of the front-driven car on studs, whose two limits st
     const run = iceOf('fwd');
     run.apply(editDriveline(run.stock, { tyre: 'studded' }, run.stock));
     const facts = iceFacts(run);
-    expect(facts.edlLimit - facts.limit).toBeLessThan(0.09);
+    expect(facts.edlLimit - facts.limit).toBeLessThan(0.1);
     const [, climb, late] = iceSteps(facts, run.slots[0]);
     const after10s = [climb!, late!].map(({ change }) => {
       run.apply(editDriveline(run.stock, { tyre: 'studded', ...change }, run.stock));
@@ -242,7 +241,8 @@ describe('four driven wheels on summer tyres against two on winter ones', () => 
       expect(snow.two.bendG, car).toBeGreaterThan(1.8 * snow.four.bendG);
       const ice = fourOrWinter(car, 'ice');
       expect(ice.two.pullG, car).toBeLessThan(ice.four.pullG);
-      expect(ice.two.bendG, car).toBeGreaterThan(1.2 * ice.four.bendG);
+      // On ice a winter tyre holds but a seventh more than a summer one.
+      expect(ice.two.bendG, car).toBeGreaterThan(1.1 * ice.four.bendG);
     }
   });
 

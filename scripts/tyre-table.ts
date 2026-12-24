@@ -51,6 +51,7 @@ function printed(figure: TyreFigure): string {
     case 'stop': return `${figure.fromKmh.toFixed(0)}–0: ${span(figure.metres, 1)} m`;
     case 'stopBeside': return `${span(figure.metres, 1)} m, ${figure.other} ${figure.otherMetres} m`;
     case 'stopLonger': return `${figure.fromKmh}–0: ${figure.byMetres > 0 ? '+' : ''}${figure.byMetres} m to ${figure.than}`;
+    case 'stopLongerBy': return `+${span(figure.percent, 0)} % to ${figure.than}`;
     case 'stillAt': return `${figure.fromKmh}–0: at ${figure.kmh} km/h when ${figure.when} stands`;
     case 'friction': return `μ ${span(figure.mu, 2)}`;
     case 'skidpad': return `${span(figure.g, 2)} g`;

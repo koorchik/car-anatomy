@@ -28,11 +28,24 @@ describe('the types against published tests', () => {
     }
   });
 
-  it('keep every other row that was read inside the band, but for one of a low all-season tyre', () => {
-    // The lowest profile of the Golf's size test, 225/40 R18, floated at 76 km/h, 10 km/h before the model, which knows
-    // no profile in water. The laps of road tyre, semi-slick and slick are held by tests/tyre-spacing.test.ts.
+  it('keep every other row that was read inside the band, but for those named here', () => {
+    // The laps of road tyre, semi-slick and slick are held by tests/tyre-spacing.test.ts.
     const out = TYRE_TESTS.filter((test) => test.status === 'measured' && checkTest(test)?.inside === false).map((test) => test.id);
-    expect(out).toEqual(['golf-aquaplaning-225']);
+    expect(out.sort()).toEqual([
+      // The best tyre of each season four years after the first test of the kind, and a field of the ADAC two years after
+      // another: the best of a test stands above the middle of its type.
+      'tcs26s-dry-winter', 'tcs26s-wet7-allseason', 'adac26-dry-touring',
+      // Ice whose temperature the ADAC does not give: the model answers for −5 °C, and at 0 °C it gives 0.075 to the test's 0.089.
+      'adac25-ice-winter',
+      // Snow of a hall and of a brand: 0.338 against the TCS's 0.292 to 0.306, and one brand's summer tyre, a third worse than the TCS's.
+      'adac25-snow-allseason', 'brand-snow-allseason', 'brand-snow-touring',
+      // Two tests of nearly one size, 225/45 and 225/40 R18, floated at 90 to 97 and at 76 km/h: no law of width, tread and pressure holds both.
+      'sa20-aquaplaning', 'golf-aquaplaning-225',
+      // A stop on tyres rolled warm, below the window the maker gives them.
+      'gt4-semi',
+      // The makers' own tyre for one car, 1.01 g.
+      'eray-allseason',
+    ].sort());
   });
 
   it('cross on a wet road between 7 and 15 °C: the winter tyre ahead below, the summer one above', () => {

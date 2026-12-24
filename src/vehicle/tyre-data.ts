@@ -191,7 +191,7 @@ export const SEDAN_PAC02: MfSet = {
  * a type gives its stiffness.
  */
 export const STREET_SHARE = {
-  touring: 0.9, track200: 1.07, allseason: 0.81, winter: 0.75, nordic: 0.72, studded: 0.72, offroad: 0.8, rain: 0.85,
+  touring: 0.9, track200: 1.07, allseason: 0.81, winter: 0.75, nordic: 0.74, studded: 0.7, offroad: 0.7, rain: 0.85,
 } as const satisfies Partial<Record<TyreId, number>>;
 type SharedType = keyof typeof STREET_SHARE;
 const sharing = <T>(of: (share: number) => T): Record<SharedType, T> =>
@@ -249,9 +249,9 @@ export const PEAK_OVER_MU: Readonly<Record<TyreId, { across: number; along: numb
   track200: { across: 1.2019, along: 1.0491 },
   allseason: { across: 1.1156, along: 1.0308 },
   winter: { across: 1.1004, along: 1.0272 },
-  nordic: { across: 1.0934, along: 1.0255 },
-  studded: { across: 1.0934, along: 1.0255 },
-  offroad: { across: 1.1129, along: 1.0302 },
+  nordic: { across: 1.0981, along: 1.0266 },
+  studded: { across: 1.089, along: 1.0244 },
+  offroad: { across: 1.089, along: 1.0244 },
   rain: { across: 1.1265, along: 1.0333 },
 };
 

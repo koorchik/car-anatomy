@@ -48,8 +48,8 @@ export const TYRES_ARTICLE_EN: Record<string, string> = {
     'What pressure and wear do to dry friction. On a test rig pressure hardly changed it, while a summer tire with 60% of its tread worn off held about 10% more there in the dry than a new one: this comparison does not count that yet, and “A tire up close” shows the wear.',
   'Сліду передніх коліс: насправді вони розганяють воду перед задніми. Тут задні мають ту саму воду, тож широкі задні шини спливають раніше, ніж насправді.':
     'The track of the front wheels: in reality they clear the water ahead of the rear ones. Here the rear ones meet the same water, so wide rear tires float sooner than they really do.',
-  'Глибшої води, ніж уміщує модель: на 10 мм широкі шини, стерті й нові, спливають майже однаково, і це груба оцінка.':
-    'Water deeper than the model can take: at 10 mm wide tires, worn and new, float almost alike, and that is a rough estimate.',
+  'Виміряного спливання у воді, глибшій за {mm} мм: таких тестів ми не читали, тож далі числа дає сама модель, і це груба оцінка.':
+    'Floating measured in water deeper than {mm} mm: we have read no such tests, so beyond that the figures are the model’s own, and that is a rough estimate.',
   'Обода: вважаємо, що до 40 мм різниці він приймає (оцінка). Перед покупкою дивись, що дозволяє виробник.':
     'The rim: it is taken to accept up to 40 mm of difference (an estimate). Before you buy, see what the manufacturer allows.',
 };
