@@ -77,7 +77,9 @@ describe('another view chosen on a step', () => {
   const stage = new Proxy({ renderer: { domElement: { addEventListener: () => {} } }, extras: new THREE.Group() } as Record<string, unknown>, { get: (o, key: string) => o[key] ?? (() => {}) });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const view = { mode: 'xray' as 'xray' | 'solid' | 'mechanism' };
-  const scene = new HowScene({ stage, view } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
+  // The computed fire of the first two steps may load meanwhile; its cycles are the business of how-fire.
+  const idle = { add: () => () => {} };
+  const scene = new HowScene({ stage, view, idle } as unknown as ConstructorParameters<typeof HowScene>[0], new HowLive(new SoundLevel()));
   scene.layout(true);
   scene.enter(false);
 
