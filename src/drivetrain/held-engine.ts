@@ -4,11 +4,20 @@
 // below. So the foot eases over the last of the slip, from the pedal's torque to about what the road asks at that speed,
 // and the car settles into it. No DOM, no text.
 
-/** The surplus of torque fades with this time constant, s, longer the harder the car was pulling, for the driveline to unwind with it [illustration]. */
+/**
+ * The surplus of torque fades with this time constant, s, longer the harder the car was pulling, for the driveline to unwind with it [illustration].
+ * @source drivetrains/held-hand-over
+ */
 const HAND_OVER_S = 0.35;
-/** The foot eases at most from this share of the engine's speed still slipping in the clutch [illustration]. */
+/**
+ * The foot eases at most from this share of the engine's speed still slipping in the clutch [illustration].
+ * @source drivetrains/held-hand-over
+ */
 export const HAND_OVER_SHARE = 0.6;
-/** Over the road's own demand, so that the losses on the way are met and the clutch closes [estimate]. */
+/**
+ * Over the road's own demand, so that the losses on the way are met and the clutch closes [estimate].
+ * @source drivetrains/held-hand-over
+ */
 const HAND_OVER_MARGIN = 1.15;
 
 /**

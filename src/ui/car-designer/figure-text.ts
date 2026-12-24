@@ -10,9 +10,9 @@ export const fmt = (v: number, digits: number): string => v.toLocaleString(numbe
 
 /** A figure as the page writes it, with its unit; a dash where the model has nothing to say. */
 export function valueText(m: CarMetric): string {
-  if (!Number.isFinite(m.value)) return '—';
+  if (!Number.isFinite(m.value)) return m.id === 'rearFirst' ? t('ніколи') : m.id === 'brakePedal' ? t('не дотисне') : '—';
   if (m.format === 'percent') return pctText(m);
-  const unit = m.unit ? (/^[°%]/.test(m.unit) ? m.unit : ` ${m.unit}`) : '';
+  const unit = m.unit ? (/^(°(?!C)|%)/.test(m.unit) ? m.unit : ` ${m.unit}`) : '';
   return `${fmt(m.value, m.digits ?? 0)}${unit}`;
 }
 

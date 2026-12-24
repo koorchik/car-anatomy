@@ -1,6 +1,6 @@
 // The car builder's panel of parameters (whole-car plan, the builder): where to start from (a donor as made or an odd
 // build), the designers' shared 'Reset' and 'Copy link' (src/ui/widgets/designer-actions.ts), and every control of src/car-designer/controls.ts in its group, with the way into the unit's own
-// designer right under the list of engines, gearboxes, drives and suspensions. What moving a control did shows under it
+// designer right under the list of engines, gearboxes, drives, suspensions and brakes. What moving a control did shows under it
 // at once. What it would do is behind its «?» and nowhere else (control-help.ts): the example comes from the "what this
 // changes" pass (sensitivity.ts), when the page has been idle.
 //
@@ -22,7 +22,7 @@ import { optionsHtml } from '../widgets/options.ts';
 import { chainHtml, chainText } from '../tyres/chain-strip.ts';
 import type { Chain } from '../../tyres/chain.ts';
 
-export type BuildUnit = 'engine' | 'gearbox' | 'driveline' | 'suspension';
+export type BuildUnit = 'engine' | 'gearbox' | 'driveline' | 'suspension' | 'brakes';
 
 export interface PresetOption {
   id: string;
@@ -48,6 +48,7 @@ const JUMP_LABELS: Record<BuildUnit, () => string> = {
   gearbox: () => t('Змінити коробку в конструкторі'),
   driveline: () => t('Змінити привід у конструкторі'),
   suspension: () => t('Змінити підвіску в конструкторі'),
+  brakes: () => t('Змінити гальма в конструкторі'),
 };
 
 /** A unit's list has the unit's own id, in the group of the same name; the way into its designer stands right under it. */

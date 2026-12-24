@@ -4,7 +4,7 @@
 // opens it from here (#/car/designer without a code).
 //
 // The build is kept as plain data, not as a link code, so that this module needs nothing but types: the engine, gearbox,
-// drivetrain and suspension designers import it without the builder's models. What it holds is not trusted: the builder reads it
+// drivetrain, suspension and brake designers import it without the builder's models. What it holds is not trusted: the builder reads it
 // through resolveBuild, as it reads a link from someone else.
 //
 // patchBuild holds the rules of what a change of one unit takes along, so that the builder's panel (editBuild) and a
@@ -13,6 +13,7 @@
 // or a suspension put in the car brings the tyres the visitor chose with it (tyreOf); the mass and the rest of the car stay
 // the build's (put-note.ts says so).
 
+import type { BrakeDesign } from '../brake-designer/design.ts';
 import type { Design } from '../designer/design.ts';
 import type { DrivelineDesign } from '../drive-layout/designer/design.ts';
 import type { GearboxDesign } from '../gearbox-designer/design.ts';
@@ -125,10 +126,10 @@ export function patchBuild(b: CarBuild, patch: Partial<CarBuild>): CarBuild {
 }
 
 /** A unit a designer puts into the car. */
-export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign } | { driveline: DrivelineDesign };
+export type CarUnit = { engine: Design } | { gearbox: GearboxDesign } | { suspension: ChassisDesign } | { driveline: DrivelineDesign } | { brakes: BrakeDesign };
 
 /** What came with "Put in the car"; 'driveline-car' is a drive of another car, which started a build of its own. */
-export type CarUnitKind = 'engine' | 'gearbox' | 'suspension' | 'driveline' | 'driveline-car';
+export type CarUnitKind = 'engine' | 'gearbox' | 'suspension' | 'driveline' | 'driveline-car' | 'brakes';
 
 /** A unit put in the car: the build it went into is previousBuild(). */
 export interface Put {
@@ -152,7 +153,7 @@ export function takePut(): Put | null {
  * visitor's choice for this one.
  */
 function tyreOf(unit: CarUnit, { donor, tyre: kept }: CarBuild): CarBuild['tyre'] {
-  if ('engine' in unit || 'driveline' in unit) return null;
+  if ('engine' in unit || 'driveline' in unit || 'brakes' in unit) return null;
   const on = (tyre: BuildTyre): BuildTyre => ({ ...(kept?.other ? { other: kept.other } : {}), ...(kept?.bar && kept.id === tyre.id ? { bar: kept.bar } : {}), ...tyre });
   if ('gearbox' in unit) return unit.gearbox.car === donor ? on({ id: unit.gearbox.tyre, size: unit.gearbox.tyreSize }) : null;
   const d = unit.suspension;
@@ -202,6 +203,8 @@ export function withUnit(base: CarBuild, unit: CarUnit): CarBuild {
     if (box && typeof box === 'object') Object.assign(patch, { gearbox: { design: withDiffFrom(box, unit.driveline) }, finalDrive: base.finalDrive ?? null });
     return here ? patchBuild(base, patch) : ({ donor, driveline: { design: unit.driveline } } as CarBuild);
   }
+  // Another car's brakes go in too: resolveBuild makes them fit these rims.
+  if ('brakes' in unit) return patchBuild(base, { brakes: { design: unit.brakes } });
   const patch: Partial<CarBuild> =
     'engine' in unit ? { engine: { design: unit.engine } } : 'gearbox' in unit ? { gearbox: { design: unit.gearbox } } : { suspension: { design: unit.suspension } };
   // What a kept build holds is not trusted: only an object can be a drive's design.
@@ -215,16 +218,17 @@ export function withUnit(base: CarBuild, unit: CarUnit): CarBuild {
 /**
  * "Put in the car": the kept build with this unit in place of its own, kept again; the build as it was stays the one to
  * go back to (previousBuild). Without a kept build the unit goes into an empty one, which resolveBuild turns into the
- * default donor with it. The builder resolves what it opens.
+ * default donor with it, but for brakes and a drive, which know their car. The builder resolves what it opens.
  */
 export function putInCar(unit: CarUnit): void {
   const raw = keptBuild();
   const kept = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as CarBuild) : null;
-  const next = withUnit(kept ?? ({} as CarBuild), unit);
+  // Brakes start with the car they were made for; the other parts, with the default donor.
+  const next = withUnit(kept ?? (('brakes' in unit ? { donor: unit.brakes.car } : {}) as CarBuild), unit);
   // The part the build has already changes nothing: the build to go back to stays the one before it.
   const changed = !kept || !same(next, kept);
   if (changed) keepPrevious(kept);
   keepBuild(next);
   const elsewhere = 'driveline' in unit && kept && kept.donor !== undefined && kept.donor !== unit.driveline.donor;
-  lastPut = { unit, changed, kind: 'driveline' in unit ? (elsewhere ? 'driveline-car' : 'driveline') : 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension' };
+  lastPut = { unit, changed, kind: 'driveline' in unit ? (elsewhere ? 'driveline-car' : 'driveline') : 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'brakes' in unit ? 'brakes' : 'suspension' };
 }
