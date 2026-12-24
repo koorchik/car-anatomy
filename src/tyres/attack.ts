@@ -9,6 +9,7 @@
 // All laps are flying ones, as every lap of simulateLap: the first begins at speed on cold tyres. What the model leaves
 // out: the way out of the pits, wind, temperature across the tread, the driver, who here always finds the limit.
 
+import { setState, stateOf } from '../shared/state.ts';
 import { G, type Celsius, type Joules, type MetresPerS, type Millimetres, type Newtons, type Seconds, type SquareMetres, type Watts } from '../shared/units.ts';
 import { lapSlipPower } from '../suspension/lap-slip.ts';
 import { newWheelGrip } from '../suspension/lap-wheels.ts';
@@ -98,7 +99,7 @@ export class AttackRun {
   private heat: TyreHeat;
   private readonly tread: Float64Array;
   /** The state the lap in work began in. */
-  private readonly nodes: Float64Array;
+  private nodes: Float64Array;
   private readonly treadBefore: Float64Array;
   /** The chassis on the friction the lap in work was given, sample by sample. */
   private readonly chassis: GripChassis;
@@ -114,7 +115,7 @@ export class AttackRun {
     this.total = this.warming + spec.laps;
     this.heat = new TyreHeat([front, front, rear, rear], air, road);
     this.tread = Float64Array.from(this.heat.tyres, (tyre) => tyre.tread ?? tyre.rubber.tread);
-    this.nodes = new Float64Array(this.heat.snapshotSize());
+    this.nodes = stateOf(this.heat);
     this.treadBefore = new Float64Array(WHEELS);
     this.chassis = { ...car.chassis, tyres: [ownFriction(car.chassis.tyres[0]), ownFriction(car.chassis.tyres[1])] };
     this.shares = { front: evenShares(car.track.n, this.shareOf(FL)).front, rear: evenShares(car.track.n, this.shareOf(RL)).rear };
@@ -135,7 +136,7 @@ export class AttackRun {
     const { car } = this.spec;
     const warming = this.laps.length < this.warming;
     const trace = lapOnShares(car, warming ? scaled(this.shares, WARM_SHARE) : this.shares);
-    this.heat.restore(this.nodes, 0);
+    setState(this.heat, this.nodes);
     this.tread.set(this.treadBefore);
     const last = ++this.pass === PASSES;
     const each = (): Float32Array => new Float32Array(last ? WHEELS * car.track.n : 0);
@@ -213,11 +214,11 @@ export class AttackRun {
     const tyres = heat.tyres.map((tyre, w) => ({ ...tyre, pressure: coldPressure(tyre.pressure, heat.gas[w]! as Celsius, air) }));
     this.keep();
     this.heat = new TyreHeat(tyres, air, road);
-    this.heat.restore(this.nodes, 0);
+    setState(this.heat, this.nodes);
   }
 
   private keep(): void {
-    this.heat.snapshot(this.nodes, 0);
+    this.nodes = stateOf(this.heat);
     this.treadBefore.set(this.tread);
   }
 }

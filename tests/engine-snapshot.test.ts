@@ -115,8 +115,8 @@ const CASES: Case[] = [
   { name: 'on the straight\'s run in a car with two clutches', ...straight('porsche-718-cayman-gt4'), seconds: 2, pedal: 0, commands: [launch] },
   { name: 'on the lap with its driver', engine: lapCar.engine.spec, load: lapDriveSpec(lapCar), map: lapCar.map, seconds: 5, pedal: 0 },
   { name: 'in an automatic', engine: supra.car.engine, load: automaticLoadSpec(supra), map: supra.map, seconds: 1.3, pedal: 0.7, first: [command({ kind: 'automatic', action: 'select', selector: 'P' })], commands: [command({ kind: 'automatic', action: 'select', selector: 'D' })] },
-  { name: 'in a car with a CVT', engine: forester.engine, load: cvtLoadSpec(forester), map: forester.map, seconds: 1.3, pedal: 0.7, commands: [command({ kind: 'cvt', action: 'select', selector: 'D' })] },
-  { name: 'in a hybrid', engine: prius.engine, load: hybridLoadSpec(prius), map: prius.map, seconds: 1.3, pedal: 0, commands: [command({ kind: 'hybrid', action: 'select', selector: 'D' }), command({ kind: 'hybrid', action: 'pedal', value: 0.7 })] },
+  { name: 'in a car with a CVT', engine: forester.engine, load: cvtLoadSpec(forester), map: forester.map, seconds: 1.3, pedal: 0.7, commands: [command({ kind: 'cvt', action: 'pedal', value: 0.7 })] },
+  { name: 'in a hybrid', engine: prius.engine, load: hybridLoadSpec(prius), map: prius.map, seconds: 1.3, pedal: 0, commands: [command({ kind: 'hybrid', action: 'pedal', value: 0.7 })] },
 ];
 
 describe('a copy of the engine that takes the state of the other', () => {

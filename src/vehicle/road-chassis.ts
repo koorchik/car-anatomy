@@ -18,6 +18,7 @@
 // Built from plain data (RoadSpec: the chassis as chassisCore gives it, the tyre and the drivetrain's rolling radii),
 // so the audio thread derives nothing. No DOM: the worklet steps it inside VehicleLoad.
 
+import type { State } from '../shared/state.ts';
 import type { Chassis, ChassisCorner } from '../suspension/chassis.ts';
 import { chassisFromCore, type ChassisCore } from '../suspension/chassis-core.ts';
 import { CirclePath, DEFAULT_DRIVER, PathFollower, StraightPath, type DriverParams, type Path } from '../suspension/driver.ts';
@@ -98,8 +99,6 @@ export class RoadChassis implements ChassisPort {
   /** The circuit, on the lap; null on the straight. */
   readonly track: TrackPath | null;
   private readonly path: Path;
-  /** Kept for the 'road' command; the free car's road is flat. */
-  gradeRad = 0;
 
   constructor(spec: RoadSpec) {
     this.spec = spec;
@@ -192,56 +191,29 @@ export class RoadChassis implements ChassisPort {
    * that of the state before the last step (the coupling is one step late, free-car.ts), so the loads, toe and camber
    * the tyres read travel too: observe() on the restored state would give the newer ones.
    */
-  snapshotSize(): number {
-    return this.car.snapshotSize() + PathFollower.SNAPSHOT + 1 + 5 * WHEELS + 5;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    let o = offset;
-    this.car.snapshot(out, o);
-    o += this.car.snapshotSize();
-    this.driver.snapshot(out, o);
-    o += PathFollower.SNAPSHOT;
-    out[o++] = this.car.steer;
-    for (let i = 0; i < WHEELS; i++) out[o++] = this.car.sim.surfaceMu[i]!;
-    for (let i = 0; i < WHEELS; i++) out[o++] = this.car.bus.fy[i]!;
-    out[o++] = this.car.ax;
-    out[o++] = this.car.ay;
-    out[o++] = this.car.yawAcc;
-    const e = this.car.sim.out;
-    for (let i = 0; i < WHEELS; i++) {
-      out[o++] = e.fz[i]!;
-      out[o++] = e.toe[i]!;
-      out[o++] = e.camberRoad[i]!;
+  carry(state: State): void {
+    const { car } = this;
+    const { sim } = car;
+    car.carry(state);
+    this.driver.carry(state);
+    car.steer = state.num(car.steer);
+    state.array(sim.surfaceMu);
+    state.array(car.bus.fy);
+    car.ax = state.num(car.ax);
+    car.ay = state.num(car.ay);
+    car.yawAcc = state.num(car.yawAcc);
+    if (state.reading) {
+      this.track?.forget();
+      sim.ax = car.ax;
+      sim.ay = car.ay;
+      sim.v = car.u;
+      sim.observe();
     }
-    out[o++] = e.pitch;
-    out[o++] = e.roll;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    let o = offset;
-    this.car.restore(from, o);
-    this.track?.forget();
-    o += this.car.snapshotSize();
-    this.driver.restore(from, o);
-    o += PathFollower.SNAPSHOT;
-    this.car.steer = from[o++]!;
-    for (let i = 0; i < WHEELS; i++) this.car.sim.surfaceMu[i] = from[o++]!;
-    for (let i = 0; i < WHEELS; i++) this.car.bus.fy[i] = from[o++]!;
-    const car = this.car;
-    car.ax = from[o++]!;
-    car.ay = from[o++]!;
-    car.yawAcc = from[o++]!;
-    car.sim.ax = car.ax;
-    car.sim.ay = car.ay;
-    car.sim.v = car.u;
-    const e = car.sim.observe();
-    for (let i = 0; i < WHEELS; i++) {
-      e.fz[i] = from[o++]!;
-      e.toe[i] = from[o++]!;
-      e.camberRoad[i] = from[o++]!;
-    }
-    e.pitch = from[o++]!;
-    e.roll = from[o++]!;
+    const e = sim.out;
+    state.array(e.fz);
+    state.array(e.toe);
+    state.array(e.camberRoad);
+    e.pitch = state.num(e.pitch);
+    e.roll = state.num(e.roll);
   }
 }

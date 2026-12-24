@@ -11,6 +11,7 @@
 // on where it came from, so the touch is remembered. The falling damping of the hot fluid itself is left out.
 // The figures (ViscousHumpDef) are estimates for every car: no maker publishes them. No DOM: the worklet may run it.
 
+import type { State } from '../../shared/state.ts';
 import type { DrivetrainSolver } from '../solver.ts';
 import { elementIndex, memberIndex } from '../core.ts';
 import type { ViscousHumpDef } from '../spec.ts';
@@ -62,20 +63,10 @@ export class ViscousHumpControl {
     solver.command[this.element] = this.capacity;
   }
 
-  /** Numbers in a snapshot; the solver's own carries the element's command and heat counter. */
-  snapshotSize(): number {
-    return 3;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.riseK;
-    out[o + 1] = this.touching ? 1 : 0;
-    out[o + 2] = this.lastJ;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.riseK = from[o]!;
-    this.touching = from[o + 1] === 1;
-    this.lastJ = from[o + 2]!;
+  /** The solver's own state has the element's command and heat counter. */
+  carry(state: State): void {
+    this.riseK = state.num(this.riseK);
+    this.touching = state.flag(this.touching);
+    this.lastJ = state.num(this.lastJ);
   }
 }

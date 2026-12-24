@@ -5,6 +5,7 @@
 // with a_x of the step before, split equally left and right. Every wheel may stand on its own surface. The wheels'
 // spin is not here: wheel.ts integrates it for every chassis. No DOM: the worklet runs it.
 
+import type { State } from '../shared/state.ts';
 import { G } from '../shared/units.ts';
 import { cgHeightM, tyreRadiiM, type CarBody } from './car.ts';
 import type { ChassisPort } from './chassis-port.ts';
@@ -103,30 +104,13 @@ export class LongitudinalChassis implements ChassisPort {
    * The body's motion and the road under it: the grade, each wheel's surface and the wheels off the ground. A road set
    * by a command is state too, since the car's commands are not replayed when the other thread takes over.
    */
-  snapshotSize(): number {
-    return 4 + 2 * WHEELS;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.v;
-    out[offset + 1] = this.x;
-    out[offset + 2] = this.ax;
-    out[offset + 3] = this.gradeRad;
-    for (let i = 0; i < WHEELS; i++) {
-      out[offset + 4 + i] = this.surfaceMu[i]!;
-      out[offset + 4 + WHEELS + i] = this.lifted[i]!;
-    }
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.v = from[offset]!;
-    this.x = from[offset + 1]!;
-    this.ax = from[offset + 2]!;
-    this.gradeRad = from[offset + 3]!;
-    for (let i = 0; i < WHEELS; i++) {
-      this.surfaceMu[i] = from[offset + 4 + i]!;
-      this.lifted[i] = from[offset + 4 + WHEELS + i]!;
-    }
+  carry(state: State): void {
+    this.v = state.num(this.v);
+    this.x = state.num(this.x);
+    this.ax = state.num(this.ax);
+    this.gradeRad = state.num(this.gradeRad);
+    state.array(this.surfaceMu);
+    state.array(this.lifted);
   }
 }
 

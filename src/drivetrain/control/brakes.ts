@@ -32,6 +32,7 @@
 // Signs of ISO 8855: δ is positive to the left, and in a left turn the left wheel is the inner one. No DOM: the worklet
 // runs it inside DrivelineControl (driveline.ts), and the rigs step it on their own.
 
+import type { State } from '../../shared/state.ts';
 import type { CarRecord } from '../../vehicle/car.ts';
 import { G } from '../../vehicle/constants.ts';
 import { LOW_SPEED_MS } from '../../vehicle/tyre.ts';
@@ -273,26 +274,12 @@ export class BrakeControl {
     return f;
   }
 
-  /** Numbers in a snapshot. */
-  static readonly SNAPSHOT = 2 + 4 * WHEELS;
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.edl ? 1 : 0;
-    out[o + 1] = this.vectoring ? 1 : 0;
-    out.set(this.torque, o + 2);
-    out.set(this.integral, o + 2 + WHEELS);
-    out.set(this.wheelV, o + 2 + 2 * WHEELS);
-    out.set(this.heatJ, o + 2 + 3 * WHEELS);
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.edl = from[o] !== 0;
-    this.vectoring = from[o + 1] !== 0;
-    for (let i = 0; i < WHEELS; i++) {
-      this.torque[i] = from[o + 2 + i]!;
-      this.integral[i] = from[o + 2 + WHEELS + i]!;
-      this.wheelV[i] = from[o + 2 + 2 * WHEELS + i]!;
-      this.heatJ[i] = from[o + 2 + 3 * WHEELS + i]!;
-    }
+  carry(state: State): void {
+    this.edl = state.flag(this.edl);
+    this.vectoring = state.flag(this.vectoring);
+    state.array(this.torque);
+    state.array(this.integral);
+    state.array(this.wheelV);
+    state.array(this.heatJ);
   }
 }

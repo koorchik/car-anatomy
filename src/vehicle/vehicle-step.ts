@@ -12,6 +12,7 @@
 
 import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
+import type { State } from '../shared/state.ts';
 import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import type { ChassisPort } from './chassis-port.ts';
 import type { LongitudinalTyre, TyreLongForce, TyreLongState } from './tyre.ts';
@@ -89,47 +90,21 @@ export class VehicleStep {
     this.time += dt;
   }
 
-  /** Numbers in a snapshot: the drivetrain, each wheel's (see snapshot), the chassis, the time, the tyres' heat. */
-  snapshotSize(): number {
-    return this.solver.snapshotSize() + 5 * WHEELS + this.chassis.snapshotSize() + 1 + (this.heat?.snapshotSize() ?? 0);
-  }
-
   /**
-   * Flat state for the hand-over between threads: the wheels' spin and angle and the tyres' deflection, and off the bus
-   * what a control or a driver in the load reads of the last step before this one writes it anew, the wheels' speed over
-   * the road and their rolling radius. Everything else on the bus is rebuilt on every step first.
+   * For the hand-over between threads: the drivetrain, the wheels' spin and angle and the tyres' deflection, and off the
+   * bus what a control or a driver in the load reads of the last step before this one writes it anew, the wheels' speed
+   * over the road and their rolling radius. Everything else on the bus is rebuilt on every step first.
    */
-  snapshot(out: Float64Array, offset: number): void {
-    let o = offset;
-    this.solver.snapshot(out, o);
-    o += this.solver.snapshotSize();
-    for (let i = 0; i < WHEELS; i++) {
-      out[o++] = this.bus.omega[i]!;
-      out[o++] = this.bus.angle[i]!;
-      out[o++] = this.tyreStates[i]!.u;
-      out[o++] = this.bus.vx[i]!;
-      out[o++] = this.bus.rEff[i]!;
-    }
-    this.chassis.snapshot(out, o);
-    o += this.chassis.snapshotSize();
-    out[o] = this.time;
-    this.heat?.snapshot(out, o + 1);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    let o = offset;
-    this.solver.restore(from, o);
-    o += this.solver.snapshotSize();
-    for (let i = 0; i < WHEELS; i++) {
-      this.bus.omega[i] = from[o++]!;
-      this.bus.angle[i] = from[o++]!;
-      this.tyreStates[i]!.u = from[o++]!;
-      this.bus.vx[i] = from[o++]!;
-      this.bus.rEff[i] = from[o++]!;
-    }
-    this.chassis.restore(from, o);
-    o += this.chassis.snapshotSize();
-    this.time = from[o]!;
-    this.heat?.restore(from, o + 1);
+  carry(state: State): void {
+    const { bus } = this;
+    this.solver.carry(state);
+    state.array(bus.omega);
+    state.array(bus.angle);
+    for (const tyre of this.tyreStates) tyre.u = state.num(tyre.u);
+    state.array(bus.vx);
+    state.array(bus.rEff);
+    this.chassis.carry(state);
+    this.time = state.num(this.time);
+    this.heat?.carry(state);
   }
 }

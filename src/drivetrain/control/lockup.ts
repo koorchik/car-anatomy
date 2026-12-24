@@ -3,6 +3,8 @@
 // NVH measure (research §9). So the controller does not lock: it holds the slip near SLIP_TARGET_RPM with the clamp,
 // a proportional and an integral term on the slip error, after a fill ramp [estimates of the gains and the target].
 
+import type { State } from '../../shared/state.ts';
+
 const RPM = 30 / Math.PI;
 
 /** Slip the controller holds, rpm [estimate inside the gearbox plan's 30–60]. @source gearboxes/lockup-clutch */
@@ -40,20 +42,9 @@ export class LockupControl {
     return this.command;
   }
 
-  /** Numbers in a snapshot (the automatic's control carries them between threads). */
-  snapshotSize(): number {
-    return 3;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.command;
-    out[o + 1] = this.integral;
-    out[o + 2] = this.filled;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.command = from[o]!;
-    this.integral = from[o + 1]!;
-    this.filled = from[o + 2]!;
+  carry(state: State): void {
+    this.command = state.num(this.command);
+    this.integral = state.num(this.integral);
+    this.filled = state.num(this.filled);
   }
 }

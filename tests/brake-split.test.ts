@@ -16,6 +16,7 @@ import { Kmh, M, Ms, N, Pa, PA_PER_BAR, RadS, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
 import { brakesOf } from '../src/data/brake-records.ts';
 import { brakeChassis, stopRunOf } from '../src/data/brake-stops.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { chassisTyres } from '../src/suspension/chassis-tyres.ts';
 import { freeCarOf } from '../src/suspension/own-tyres.ts';
@@ -292,9 +293,7 @@ describe('the frame', () => {
       car.step(dt);
     };
     for (let k = 0; k < 1500; k++) go(false);
-    const state = new Float64Array(a.snapshotSize());
-    a.snapshot(state, 0);
-    b.restore(state, 0);
+    setState(b, stateOf(a));
     for (let k = 0; k < 900; k++) go(true);
   });
 });

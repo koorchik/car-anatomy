@@ -10,6 +10,7 @@ import { engineById, engineFacts } from '../src/data/engines.ts';
 import { SUMP_CARS } from '../src/data/sump-cars.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { lapFor } from '../src/lubrication/scenario.ts';
+import { stateOf } from '../src/shared/state.ts';
 import { BarGauge, Celsius, Joules, Metres, MetresPerS, Millimetres, Newtons, Seconds, SquareMetres, Watts } from '../src/shared/units.ts';
 import { chassisFromCore } from '../src/suspension/chassis-core.ts';
 import { FreeCar } from '../src/suspension/free-car.ts';
@@ -227,13 +228,7 @@ describe('a car with it', () => {
       car.place(0, 0, 0, 25, 0);
       run(car, 3);
     }
-    expect(off.snapshotSize()).toBe(without.snapshotSize());
-    const values = (car: FreeCar): Float64Array => {
-      const out = new Float64Array(car.snapshotSize());
-      car.snapshot(out, 0);
-      return out;
-    };
-    expect(values(off)).toEqual(values(without));
+    expect(stateOf(off)).toEqual(stateOf(without));
     expect([...without.bus.surfaceMu]).toEqual([1, 1, 1, 1]);
   });
 

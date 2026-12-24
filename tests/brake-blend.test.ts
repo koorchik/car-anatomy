@@ -14,6 +14,7 @@ import { REGEN } from '../src/data/brake-regen.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { MOTOR_EFFICIENCY } from '../src/drivetrain/battery.ts';
 import { REGEN_FADE_SPEED, REGEN_G } from '../src/drivetrain/control/motors.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { G } from '../src/shared/units.ts';
 import { WHEELS } from '../src/vehicle/wheel-bus.ts';
 
@@ -271,9 +272,7 @@ describe('the run', () => {
         for (let k = 0; k < 40; k++) x.step(N(5500), input, S(1 / 3000));
       };
       go(a);
-      const kept = new Float64Array(a.snapshotSize() + 2);
-      a.snapshot(kept, 1);
-      b.restore(kept, 1);
+      setState(b, stateOf(a));
       go(a);
       go(b);
       expect(b.frictionN).toBe(a.frictionN);

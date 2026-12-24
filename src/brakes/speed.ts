@@ -25,6 +25,7 @@
 //
 // Each wheel's speed is brought to the centre of mass by the yaw rate and the steer. No DOM; allocates nothing.
 
+import type { State } from '../shared/state.ts';
 import { G } from '../shared/units.ts';
 import { RL, WHEELS } from '../vehicle/wheel-bus.ts';
 import type { SensorReadings, UnitCar } from './control.ts';
@@ -110,19 +111,10 @@ export class SpeedEstimator {
     this.underWheels(s);
   }
 
-  snapshotSize(): number {
-    return 1 + 3 * WHEELS;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.speed;
-    out.set(this.wheel, offset + 1);
-    out.set(this.accel, offset + 1 + WHEELS);
-    out.set(this.settled, offset + 1 + 2 * WHEELS);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.speed = from[offset]! as Ms;
-    [this.wheel, this.accel, this.settled].forEach((a, k) => a.set(from.subarray(offset + 1 + k * WHEELS, offset + 1 + (k + 1) * WHEELS)));
+  carry(state: State): void {
+    this.speed = state.num(this.speed);
+    state.array(this.wheel);
+    state.array(this.accel);
+    state.array(this.settled);
   }
 }

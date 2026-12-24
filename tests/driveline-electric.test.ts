@@ -11,6 +11,7 @@ import { electricBodyOf, electricDriveOf, electricVehicle, FRONT_MOTOR, REAR_MOT
 import { FINAL_DRIVE_EFFICIENCY } from '../src/drivetrain/final-drive.ts';
 import { stableStep } from '../src/drivetrain/modes.ts';
 import { carById } from '../src/data/cars.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { G } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { coeffsFromDrag, roadLoadN } from '../src/vehicle/road-load.ts';
@@ -467,17 +468,10 @@ describe('the state', () => {
   ])('%s: a snapshot goes on bit for bit in another copy', (_, o) => {
     const a = rig(o);
     run(a, 0.7);
-    const size = a.veh.snapshotSize() + a.control.snapshotSize();
-    const take = (r: Rig) => {
-      const out = new Float64Array(size);
-      r.veh.snapshot(out, 0);
-      r.control.snapshot(out, r.veh.snapshotSize());
-      return out;
-    };
-    const state = take(a);
+    const take = (r: Rig) => Float64Array.of(...stateOf(r.veh), ...stateOf(r.control));
     const b = rig();
-    b.veh.restore(state, 0);
-    b.control.restore(state, b.veh.snapshotSize());
+    setState(b.veh, stateOf(a.veh));
+    setState(b.control, stateOf(a.control));
     run(a, 0.5);
     run(b, 0.5);
     expect(Buffer.from(take(b).buffer).equals(Buffer.from(take(a).buffer))).toBe(true);

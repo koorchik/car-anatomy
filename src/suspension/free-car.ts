@@ -53,9 +53,10 @@
 // No DOM, no allocation in a step (a road segment is computed into its slot when a wheel reaches it): the same code may
 // run in the worklet.
 
+import type { State } from '../shared/state.ts';
 import { G, RAD_PER_DEG } from '../shared/units.ts';
 import type { Chassis } from './chassis.ts';
-import { ChassisSim, CHASSIS_DOF } from './chassis-sim.ts';
+import { ChassisSim } from './chassis-sim.ts';
 import { RoadBuffer, type WheelPaths } from './road.ts';
 import { CarHeat, type CarHeatSpec } from '../tyres/car-heat.ts';
 import { onBothAxles, type AxleTyres } from '../vehicle/car-tyre.ts';
@@ -465,37 +466,25 @@ export class FreeCar implements ChassisPort {
   }
 
   /** Planar state, the body's positions and velocities, the wheels' spin, the tyres' deflections and their heat. */
-  snapshotSize(): number {
-    return 7 + 2 * CHASSIS_DOF + 4 * WHEELS + (this.heat?.snapshotSize() ?? 0);
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    const s = [this.x, this.y, this.yaw, this.u, this.v, this.r, this.t];
-    for (let k = 0; k < 7; k++) out[offset + k] = s[k]!;
-    out.set(this.sim.pos, offset + 7);
-    out.set(this.sim.vel, offset + 7 + CHASSIS_DOF);
-    const w = offset + 7 + 2 * CHASSIS_DOF;
-    for (let i = 0; i < WHEELS; i++) {
-      out[w + i] = this.bus.omega[i]!;
-      out[w + WHEELS + i] = this.bus.angle[i]!;
-      out[w + 2 * WHEELS + i] = this.states[i]!.ux;
-      out[w + 3 * WHEELS + i] = this.states[i]!.uy;
+  carry(state: State): void {
+    this.x = state.num(this.x);
+    this.y = state.num(this.y);
+    this.yaw = state.num(this.yaw);
+    this.u = state.num(this.u);
+    this.v = state.num(this.v);
+    this.r = state.num(this.r);
+    this.t = state.num(this.t);
+    state.array(this.sim.pos);
+    state.array(this.sim.vel);
+    this.sim.rolledOver = state.flag(this.sim.rolledOver);
+    state.array(this.bus.omega);
+    state.array(this.bus.angle);
+    for (const tyre of this.states) {
+      tyre.ux = state.num(tyre.ux);
+      tyre.uy = state.num(tyre.uy);
     }
-    this.heat?.snapshot(out, w + 4 * WHEELS);
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    [this.x, this.y, this.yaw, this.u, this.v, this.r, this.t] = Array.from(from.subarray(offset, offset + 7)) as [number, number, number, number, number, number, number];
-    this.sim.pos.set(from.subarray(offset + 7, offset + 7 + CHASSIS_DOF));
-    this.sim.vel.set(from.subarray(offset + 7 + CHASSIS_DOF, offset + 7 + 2 * CHASSIS_DOF));
-    const w = offset + 7 + 2 * CHASSIS_DOF;
-    for (let i = 0; i < WHEELS; i++) {
-      this.bus.omega[i] = from[w + i]!;
-      this.bus.angle[i] = from[w + WHEELS + i]!;
-      this.states[i]!.ux = from[w + 2 * WHEELS + i]!;
-      this.states[i]!.uy = from[w + 3 * WHEELS + i]!;
-    }
-    this.heat?.restore(from, w + 4 * WHEELS);
+    this.heat?.carry(state);
+    if (!state.reading) return;
     this.readGround();
     this.sim.observe();
   }

@@ -18,6 +18,7 @@ import { modesOf, NEUTRAL_MODE, pedalThrottle, throttlePedal, withModes } from '
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
 import { fullLoadNm } from '../src/engine/torque-map.ts';
+import { stateSize } from '../src/shared/state.ts';
 import { G } from '../src/shared/units.ts';
 import type { RoadChassis } from '../src/vehicle/road-chassis.ts';
 import { VehicleLoad, type VehicleLoadSpec } from '../src/vehicle/vehicle-load.ts';
@@ -226,7 +227,7 @@ describe('a car without modes, and one in its own', () => {
     const a = plain.load.snapshot().values;
     const b = Array.from(moded.load.snapshot().values);
     expect(b.length).toBe(a.length + 1);
-    const line = plain.load.driveline!.snapshotSize();
+    const line = stateSize(plain.load.driveline!);
     b.splice(b.length - line - 1, 1);
     expect(b).toEqual(Array.from(a));
     expect(plain.load.frame().mode).toBeUndefined();

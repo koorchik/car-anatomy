@@ -23,6 +23,7 @@ import { DIFF_CASE, HUB_LEFT, PINION, SIDE_LEFT, SIDE_RIGHT } from '../src/drive
 import { dynamicRun, quasiStaticRun } from '../src/drivetrain/runs.ts';
 import { DrivetrainSolver, LOCKED, SLIP } from '../src/drivetrain/solver.ts';
 import type { ViscousHumpDef } from '../src/drivetrain/spec.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { RAD_S_PER_RPM } from '../src/shared/units.ts';
 import type { LongitudinalChassis } from '../src/vehicle/longitudinal.ts';
 import { SURFACE_MU } from '../src/vehicle/surface.ts';
@@ -533,11 +534,8 @@ describe('a viscous coupling with its hump', () => {
     const run = (s: DrivetrainSolver, c: ViscousHumpControl, seconds: number) => bench(ad, { front: 40, rear: 30, caseNm: 0, seconds, solver: s, each: (x) => c.step(x, H) });
     run(a, ca, 2);
     expect(ca.touching).toBe(true);
-    const flat = new Float64Array(a.snapshotSize() + ca.snapshotSize());
-    a.snapshot(flat, 0);
-    ca.snapshot(flat, a.snapshotSize());
-    b.restore(flat, 0);
-    cb.restore(flat, b.snapshotSize());
+    expect(setState(b, stateOf(a))).toBe(true);
+    expect(setState(cb, stateOf(ca))).toBe(true);
     // The anchors are the caller's.
     b.anchorAngle.set(a.anchorAngle);
     run(a, ca, 0.5);

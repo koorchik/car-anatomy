@@ -18,6 +18,7 @@ import { brakeControlSpec } from '../src/drivetrain/control/brakes.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { createLoad } from '../src/engine/loads.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { stateSize } from '../src/shared/state.ts';
 import { steadyLimits } from '../src/suspension/lap.ts';
 import { BRAKE_GRIP, STOP_KMH } from '../src/vehicle/launch-driver.ts';
 import type { SurfaceId } from '../src/vehicle/surface.ts';
@@ -62,7 +63,7 @@ describe('a car without its own brakes in the spec', () => {
     const [plain, own] = [onCrank(d), onCrank(d, withOwnBrakes(d).spec)];
     expect(plain.load.brakes).toBeNull();
     expect(vehicleFrame(plain.load).brakes).toBeUndefined();
-    expect(own.load.snapshot().values.length - plain.load.snapshot().values.length).toBe(own.load.brakes!.snapshotSize());
+    expect(own.load.snapshot().values.length - plain.load.snapshot().values.length).toBe(stateSize(own.load.brakes!));
     // The switch means nothing to it.
     plain.load.command({ kind: 'vehicle', action: 'brakesCold', on: true });
     for (const { load } of [plain, own]) load.command({ kind: 'vehicle', action: 'launch', on: true });

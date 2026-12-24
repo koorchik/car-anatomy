@@ -11,6 +11,7 @@ import { DRIVELINE_LASH_RAD, HALFSHAFT_LEFT, lashOf, PROPSHAFT } from '../src/dr
 import { SHUNT_TIP, shuntRun, swingHz } from '../src/drivetrain/shunt-lab.ts';
 import { DrivetrainSolver } from '../src/drivetrain/solver.ts';
 import { vehicleModes } from '../src/drivetrain/vehicle-modes.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 
 const CAR = 'bmw-m3-e30';
 
@@ -61,10 +62,8 @@ describe('backlash in a spring (Lagerberg and Egardt, ECC 2003)', () => {
     const a = pair(0.06);
     a.memberTorque[0] = 10;
     for (let i = 0; i < 400; i++) a.step(1e-4);
-    const snap = new Float64Array(a.snapshotSize());
-    a.snapshot(snap, 0);
     const b = pair(0.06);
-    b.restore(snap, 0);
+    setState(b, stateOf(a));
     b.memberTorque[0] = 10;
     for (let i = 0; i < 400; i++) {
       a.step(1e-4);

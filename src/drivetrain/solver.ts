@@ -46,6 +46,7 @@
 // after a flight across a tenth of the gap (LASH_KNOCK_TRAVEL), and with the wheel's angle carried on by its speed
 // over the step, since an anchor moves only after it.
 
+import type { State } from '../shared/state.ts';
 import { DOG, type DrivetrainCore, FRICTION, ONEWAY, SYNCHRO, VARIATOR } from './core.ts';
 import { converterTorques, newConverterPoint, type ConverterPoint } from './converter.ts';
 import { BELL_HOUSING_C, DISC_COOLING_S, LOCK_SLIP, SPIN_LOSS_FADE, SYNC_WINDOW, stribeckMu, stribeckSlope } from './elements.ts';
@@ -364,65 +365,34 @@ export class DrivetrainSolver {
     return e / 2;
   }
 
-  /** Numbers in a snapshot (snapshot, restore). */
-  snapshotSize(): number {
-    const { n } = this.core;
-    return 2 * n + 10 * this.core.elements.ids.length + 2 * this.core.members.length + 2 + this.backlash.length;
-  }
-
   /**
-   * Flat state for the hand-over between the audio thread and the main-thread copy: angles and speeds, every element's
-   * command, state, slip, torque, direction, heat and temperature, the members' outside torques and speed holds, the
-   * time and the loss counter. The anchors are the caller's; the rest is rebuilt on every step.
+   * For the hand-over between the audio thread and the main-thread copy, a solver of the same core. The anchors are the
+   * caller's; the rest is rebuilt on every step.
    */
-  snapshot(out: Float64Array, offset: number): void {
-    let o = offset;
-    const put = (a: ArrayLike<number>) => {
-      for (let i = 0; i < a.length; i++) out[o++] = a[i]!;
-    };
-    put(this.phi);
-    put(this.phiDot);
-    put(this.command);
-    put(this.state);
-    put(this.slip);
-    put(this.torque);
-    put(this.slipDir);
-    put(this.crossed);
-    put(this.energy);
-    put(this.temperature);
-    put(this.memberTorque);
-    put(this.drive);
-    put(this.ratio);
-    put(this.ratioRate);
-    out[o++] = this.time;
-    out[o++] = this.lossEnergy;
-    put(this.backlash);
-  }
-
-  /** Takes the state of snapshot() back, from a solver of the same core. */
-  restore(from: Float64Array, offset: number): void {
-    let o = offset;
-    const take = (a: { length: number; [i: number]: number }) => {
-      for (let i = 0; i < a.length; i++) a[i] = from[o++]!;
-    };
-    take(this.phi);
-    take(this.phiDot);
-    take(this.command);
-    take(this.state);
-    take(this.slip);
-    take(this.torque);
-    take(this.slipDir);
-    take(this.crossed);
-    take(this.energy);
-    take(this.temperature);
-    take(this.memberTorque);
-    take(this.drive);
-    take(this.ratio);
-    take(this.ratioRate);
+  carry(state: State): void {
+    state.array(this.phi);
+    state.array(this.phiDot);
+    state.array(this.command);
+    state.array(this.state);
+    state.array(this.slip);
+    state.array(this.torque);
+    state.array(this.slipDir);
+    state.array(this.crossed);
+    state.array(this.energy);
+    state.array(this.temperature);
+    state.array(this.memberTorque);
+    state.array(this.drive);
+    state.array(this.ratio);
+    state.array(this.ratioRate);
+    this.time = state.num(this.time);
+    this.lossEnergy = state.num(this.lossEnergy);
+    this.converterEnergy = state.num(this.converterEnergy);
+    // The controls of a car with a converter read these two of the last step before the next works them out anew.
+    this.converter.turbine = state.num(this.converter.turbine);
+    this.converter.tr = state.num(this.converter.tr);
+    state.array(this.backlash);
+    if (!state.reading) return;
     this.updateVariators();
-    this.time = from[o++]!;
-    this.lossEnergy = from[o++]!;
-    take(this.backlash);
     this.lashLow.set(this.backlash);
     this.lashHigh.set(this.backlash);
     // Contact is decided afresh at the next step from where each gap stands.

@@ -16,6 +16,7 @@
 // The state is the temperatures, the treads, the shares, and the work of the 10 ms that are not over. What the tyres are
 // made of follows from it, so a restored copy goes on bit for bit. Nothing allocates in a step: the audio worklet runs it.
 
+import type { State } from '../shared/state.ts';
 import type { Celsius, Joules, MetresPerS, Millimetres, Newtons, Seconds, SquareMetres, Watts } from '../shared/units.ts';
 import { SURFACE_IDS, type SurfaceId } from '../vehicle/surface.ts';
 import { newTyreSlip, tyreSlip, type TyreSlip } from '../vehicle/tyre-slip.ts';
@@ -178,41 +179,15 @@ export class CarHeat {
     stiffenInto(this.tyres[i]!, this.made![i < 2 ? 0 : 1], pressureStiffness(this.heat.pressure(i) / pressure) * wornStiffness(treadLost(rubber, this.tread[i]! as Millimetres)));
   }
 
-  snapshotSize(): number {
-    return this.heat.snapshotSize() + 4 * WHEELS + 4;
-  }
-
-  snapshot(out: Float64Array, offset: number): void {
-    this.heat.snapshot(out, offset);
-    let o = offset + this.heat.snapshotSize();
-    for (let i = 0; i < WHEELS; i++) {
-      out[o++] = this.tread[i]!;
-      out[o++] = this.share[i]!;
-      out[o++] = this.work[i]!;
-      out[o++] = SURFACE_IDS.indexOf(this.surface[i]!);
-    }
-    out[o++] = this.elapsed;
-    out[o++] = this.running ? 1 : 0;
-    out[o++] = this.heat.air;
-    out[o] = this.heat.road;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.heat.restore(from, offset);
-    let o = offset + this.heat.snapshotSize();
-    // First the weather: the pressures below are of its air.
-    const last = o + 4 * WHEELS;
-    this.elapsed = from[last]!;
-    this.running = from[last + 1] === 1;
-    this.heat.air = from[last + 2] as Celsius;
-    this.heat.road = from[last + 3] as Celsius;
-    for (let i = 0; i < WHEELS; i++) {
-      this.tread[i] = from[o++]!;
-      this.share[i] = from[o++]!;
-      this.work[i] = from[o++]!;
-      this.surface[i] = SURFACE_IDS[from[o++]!]!;
-      this.refit(i);
-    }
+  carry(state: State): void {
+    this.heat.carry(state);
+    state.array(this.tread);
+    state.array(this.share);
+    state.array(this.work);
+    for (let i = 0; i < WHEELS; i++) this.surface[i] = state.pick(SURFACE_IDS, this.surface[i]!);
+    this.elapsed = state.num(this.elapsed);
+    this.running = state.flag(this.running);
+    if (state.reading) for (let i = 0; i < WHEELS; i++) this.refit(i);
   }
 
   /** For a page: new, or into the frame it had before. */

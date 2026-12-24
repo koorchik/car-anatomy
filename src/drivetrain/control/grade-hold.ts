@@ -4,6 +4,8 @@
 // cannot hold the speed, the map shifts back down, the lower gear gathers speed and the map shifts up again, for ever.
 // No DOM and no text: it runs on the audio thread and its state goes into the snapshot.
 
+import type { State } from '../../shared/state.ts';
+
 /** The low-pass, s [estimate: over the halfshafts' swing, under the seconds a hunt takes]. @source drivetrains/grade-hold */
 const FILTER_S = 0.5;
 
@@ -24,19 +26,9 @@ export class GradeHold {
     this.resistN = this.force - massKg * accel;
   }
 
-  snapshotSize(): number {
-    return 3;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.resistN;
-    out[o + 1] = this.speed;
-    out[o + 2] = this.force;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.resistN = from[o]!;
-    this.speed = from[o + 1]!;
-    this.force = from[o + 2]!;
+  carry(state: State): void {
+    this.resistN = state.num(this.resistN);
+    this.speed = state.num(this.speed);
+    this.force = state.num(this.force);
   }
 }

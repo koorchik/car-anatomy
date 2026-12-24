@@ -10,6 +10,7 @@ import { lapDriveSpec } from '../src/car-designer/drive-lap.ts';
 import { awdCarById } from '../src/data/awd-cars.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
 import { declutched } from '../src/vehicle/lap-driver.ts';
 import { LapSplit, SHIFT_TAIL_S } from '../src/vehicle/lap-split.ts';
@@ -101,10 +102,8 @@ describe('the lap split', () => {
     a.start(1, 10);
     a.classify(1.1, true, 0);
     a.add(1.1, 12.5);
-    const snap = new Float64Array(LapSplit.SNAPSHOT);
-    a.snapshot(snap, 0);
     const b = new LapSplit(new Float32Array(50).fill(30), 2, 100);
-    b.restore(snap, 0);
+    setState(b, stateOf(a));
     for (const x of [a, b]) {
       x.classify(1.15, false, 0.97);
       x.add(1.2, 15);

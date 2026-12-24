@@ -34,7 +34,8 @@ import { LAUNCH_RPM, type ManualControl } from '../drivetrain/control/manual.ts'
 import { clampPedal } from '../drivetrain/elements.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
-import { readRequest, REQUEST_SIZE, writeRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
+import { carryRequest, type CrankInput, type EngineRequest } from '../engine/load.ts';
+import type { State } from '../shared/state.ts';
 import type { LongitudinalTyre } from './tyre.ts';
 import { FL, FR, WHEELS, type WheelBus } from './wheel-bus.ts';
 
@@ -444,33 +445,17 @@ export class LaunchDriver {
     return this.request;
   }
 
-  static readonly SNAPSHOT = 8 + 2 * WHEELS + REQUEST_SIZE;
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = LAUNCH_PHASES.indexOf(this.phase);
-    out[o + 1] = this.time;
-    out[o + 2] = this.gear;
-    out[o + 3] = this.clamp;
-    out[o + 4] = this.ramp;
-    out[o + 5] = this.felt;
-    out[o + 6] = this.slip;
-    out[o + 7] = this.grip;
-    out.set(this.brakeCap, o + 8);
-    out.set(this.slipFelt, o + 8 + WHEELS);
-    writeRequest(this.request, out, o + 8 + 2 * WHEELS);
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.phase = LAUNCH_PHASES[from[o]!] ?? 'off';
-    this.time = from[o + 1]!;
-    this.gear = from[o + 2]!;
-    this.clamp = from[o + 3]!;
-    this.ramp = from[o + 4]!;
-    this.felt = from[o + 5]!;
-    this.slip = from[o + 6]!;
-    this.grip = from[o + 7]!;
-    this.brakeCap.set(from.subarray(o + 8, o + 8 + WHEELS));
-    this.slipFelt.set(from.subarray(o + 8 + WHEELS, o + 8 + 2 * WHEELS));
-    readRequest(this.request, from, o + 8 + 2 * WHEELS);
+  carry(state: State): void {
+    this.phase = state.pick(LAUNCH_PHASES, this.phase);
+    this.time = state.num(this.time);
+    this.gear = state.num(this.gear);
+    this.clamp = state.num(this.clamp);
+    this.ramp = state.num(this.ramp);
+    this.felt = state.num(this.felt);
+    this.slip = state.num(this.slip);
+    this.grip = state.num(this.grip);
+    state.array(this.brakeCap);
+    state.array(this.slipFelt);
+    carryRequest(state, this.request);
   }
 }

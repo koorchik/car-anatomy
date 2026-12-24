@@ -15,6 +15,7 @@
 // The driver's parameters are part of the scenario (look-ahead time, its least distance, the steer rate, the gains)
 // and are the same for every car it drives. No DOM, nothing allocated per step.
 
+import type { State } from '../shared/state.ts';
 import { G } from '../shared/units.ts';
 
 export interface DriverParams {
@@ -212,20 +213,11 @@ export class PathFollower {
     this.offset = 0;
   }
 
-  /** Numbers in snapshot(): the steer, the integral and the last offset. */
-  static readonly SNAPSHOT = 3;
-
-  /** The driver's state as flat numbers, for the hand-over between threads (stage C6a). */
-  snapshot(out: Float64Array, offset: number): void {
-    out[offset] = this.steer;
-    out[offset + 1] = this.integral;
-    out[offset + 2] = this.offset;
-  }
-
-  restore(from: Float64Array, offset: number): void {
-    this.steer = from[offset]!;
-    this.integral = from[offset + 1]!;
-    this.offset = from[offset + 2]!;
+  /** For the hand-over between threads (stage C6a). */
+  carry(state: State): void {
+    this.steer = state.num(this.steer);
+    this.integral = state.num(this.integral);
+    this.offset = state.num(this.offset);
   }
 
   /** The steer for a car at (x, y) heading `yaw` at speed `u` turning at `yawRate`, after `dt` seconds of steering

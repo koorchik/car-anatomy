@@ -22,6 +22,7 @@ import {
 } from '../src/drivetrain/driveline.ts';
 import { DIFF_CASE, SIDE_LEFT, SIDE_RIGHT } from '../src/drivetrain/final-drive.ts';
 import { setSideClutches, type SuperpositionDef, type TwinClutchDef } from '../src/drivetrain/vectoring-axle.ts';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { G } from '../src/shared/units.ts';
 import { longitudinalSpec } from '../src/vehicle/longitudinal.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
@@ -466,9 +467,7 @@ describe('the control', () => {
     const [a, b] = [new VectoringControl(s, TWIN, body, REAR), new VectoringControl(s, TWIN, body, REAR)];
     const input = at({ ay: 3, driveNm: 1200 });
     for (let i = 0; i < 100; i++) a.step(s, H, input);
-    const state = new Float64Array(a.snapshotSize());
-    a.snapshot(state, 0);
-    b.restore(state, 0);
+    setState(b, stateOf(a));
     for (const c of [a, b]) c.step(s, H, input);
     expect([b.left, b.right]).toEqual([a.left, a.right]);
   });

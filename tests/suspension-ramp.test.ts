@@ -2,6 +2,7 @@
 // at an angle, what they do to the four loads, the ramp wheel's force leaning back, and a flat road staying the flat road.
 
 import { describe, expect, it } from 'vitest';
+import { setState, stateOf } from '../src/shared/state.ts';
 import { G, RAD_PER_DEG } from '../src/shared/units.ts';
 import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { TYPICAL_RWD } from '../src/suspension-designer/page-cars.ts';
@@ -68,7 +69,6 @@ describe('a flat road', () => {
     const a = freeCarOf(rwd);
     const b = freeCarOf(rwd, { paths: { left: flat, right: flat } });
     for (const car of [a, b]) car.place(0, 0, 0, 20, 0);
-    const [sa, sb] = [new Float64Array(a.snapshotSize()), new Float64Array(b.snapshotSize())];
     for (let k = 0; k < 4000; k++) {
       for (const car of [a, b]) {
         car.steer = 0.05 * Math.sin(k / 400);
@@ -76,9 +76,7 @@ describe('a flat road', () => {
         car.step(0.001);
       }
     }
-    a.snapshot(sa, 0);
-    b.snapshot(sb, 0);
-    expect(Array.from(sb)).toEqual(Array.from(sa));
+    expect(stateOf(b)).toEqual(stateOf(a));
     expect(Array.from(b.sim.out.fz)).toEqual(Array.from(a.sim.out.fz));
   });
 
@@ -263,18 +261,14 @@ describe('RoadChassis over a ramp', () => {
       road.postStep(bus, 0.001);
     }
   };
-  const state = (road: RoadChassis): number[] => {
-    const s = new Float64Array(road.snapshotSize());
-    road.snapshot(s, 0);
-    return Array.from(s);
-  };
+  const state = (road: RoadChassis): number[] => Array.from(stateOf(road));
 
   it('takes the ramp as plain data, and a copy restored on it goes on bit for bit', () => {
     const a = new RoadChassis(structuredClone(spec));
     drive(a, 2.2);
     expect(a.car.tanSlope[0]).toBeGreaterThan(0.3);
     const b = new RoadChassis(structuredClone(spec));
-    b.restore(Float64Array.from(state(a)), 0);
+    setState(b, stateOf(a));
     expect(state(b)).toEqual(state(a));
     drive(a, 0.5);
     drive(b, 0.5);

@@ -37,6 +37,7 @@ import { WHEELS, type WheelBus } from '../../vehicle/wheel-bus.ts';
 import { stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { EngineTorqueMap } from '../../engine/torque-map.ts';
+import type { State } from '../../shared/state.ts';
 import { roadLoadN, type RoadLoadCoeffs } from '../../vehicle/road-load.ts';
 import { GradeHold } from './grade-hold.ts';
 import { LockupControl } from './lockup.ts';
@@ -288,9 +289,6 @@ const CAP_BAND = 0.2;
  * @source gearboxes/lockup-schedule
  */
 const HELD_SLIP = 10;
-
-/** @source gearboxes/numerics */
-const SNAPSHOT = 29;
 
 export class AutomaticControl {
   readonly spec: AutomaticSpec;
@@ -785,55 +783,37 @@ export class AutomaticControl {
     this.phase = 'finish';
   }
 
-  snapshotSize(): number {
-    return SNAPSHOT + this.lockupControl.snapshotSize() + this.gradeHold.snapshotSize();
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    const v = [
-      SELECTOR.indexOf(this.selector), this.gear, this.target, SHIFT_PHASES.indexOf(this.phase), this.brake, this.pedal,
-      this.traction ? 1 : 0, this.capOn ? 1 : 0, this.lockupHold ? 1 : 0, this.lockupOn ? 1 : 0, this.kickdown ? 1 : 0,
-      this.off, this.on, this.from, this.timer, this.dwell, this.sign0, this.released ? 1 : 0, this.late, this.tIn0,
-      this.gap0, this.cOn, this.cOff, this.cut, this.te0, this.tcs, this.maxNm === Number.POSITIVE_INFINITY ? -1 : this.maxNm,
-      this.heldLockup ? 1 : 0, this.throttle ?? -1,
-    ];
-    for (let i = 0; i < SNAPSHOT; i++) out[o + i] = v[i]!;
-    this.lockupControl.snapshot(out, o + SNAPSHOT);
-    this.gradeHold.snapshot(out, o + SNAPSHOT + this.lockupControl.snapshotSize());
-  }
-
-  restore(from: Float64Array, o: number): void {
-    const v = (i: number) => from[o + i]!;
-    this.selector = SELECTOR[v(0)] ?? 'N';
-    this.gear = v(1);
-    this.target = v(2);
-    this.phase = SHIFT_PHASES[v(3)] ?? 'engaged';
-    this.brake = v(4);
-    this.pedal = v(5);
-    this.traction = v(6) === 1;
-    this.capOn = v(7) === 1;
-    this.lockupHold = v(8) === 1;
-    this.lockupOn = v(9) === 1;
-    this.kickdown = v(10) === 1;
-    this.off = v(11);
-    this.on = v(12);
-    this.from = v(13);
-    this.timer = v(14);
-    this.dwell = v(15);
-    this.sign0 = v(16);
-    this.released = v(17) === 1;
-    this.late = v(18);
-    this.tIn0 = v(19);
-    this.gap0 = v(20);
-    this.cOn = v(21);
-    this.cOff = v(22);
-    this.cut = v(23);
-    this.te0 = v(24);
-    this.tcs = v(25);
-    this.maxNm = v(26) < 0 ? Number.POSITIVE_INFINITY : v(26);
-    this.heldLockup = v(27) === 1;
-    this.throttle = v(28) < 0 ? null : v(28);
-    this.lockupControl.restore(from, o + SNAPSHOT);
-    this.gradeHold.restore(from, o + SNAPSHOT + this.lockupControl.snapshotSize());
+  carry(state: State): void {
+    this.selector = state.pick(SELECTOR, this.selector);
+    this.gear = state.num(this.gear);
+    this.target = state.num(this.target);
+    this.phase = state.pick(SHIFT_PHASES, this.phase);
+    this.brake = state.num(this.brake);
+    this.pedal = state.num(this.pedal);
+    this.traction = state.flag(this.traction);
+    this.capOn = state.flag(this.capOn);
+    this.lockupHold = state.flag(this.lockupHold);
+    this.lockupOn = state.flag(this.lockupOn);
+    this.kickdown = state.flag(this.kickdown);
+    this.off = state.num(this.off);
+    this.on = state.num(this.on);
+    this.from = state.num(this.from);
+    this.timer = state.num(this.timer);
+    this.dwell = state.num(this.dwell);
+    this.sign0 = state.num(this.sign0);
+    this.released = state.flag(this.released);
+    this.late = state.num(this.late);
+    this.tIn0 = state.num(this.tIn0);
+    this.gap0 = state.num(this.gap0);
+    this.cOn = state.num(this.cOn);
+    this.cOff = state.num(this.cOff);
+    this.cut = state.num(this.cut);
+    this.te0 = state.num(this.te0);
+    this.tcs = state.num(this.tcs);
+    this.maxNm = state.num(this.maxNm);
+    this.heldLockup = state.flag(this.heldLockup);
+    this.throttle = state.maybe(this.throttle, null);
+    this.lockupControl.carry(state);
+    this.gradeHold.carry(state);
   }
 }

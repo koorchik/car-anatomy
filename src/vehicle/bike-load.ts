@@ -1,23 +1,17 @@
-// A motorcycle as a load on the crank (stage K17a), the way VehicleLoad is a car. LoadedCrank integrates the crank;
-// the bike takes it through the primary spring alone, an outside angle of the drivetrain (BIKE_CRANK_SLOT). One step:
-//   1. the crank angle moves on with the crank speed of this step;
-//   2. the sequential control sets the clutch and the dogs, and asks for the ignition cut or a blip;
-//   3. the drivetrain steps against the crank and the rear wheel;
-//   4. the rear wheel, carrying the bike and rider at its rolling radius (no slip), takes the cush rubbers' torque
-//      against the road load and the brake;
-//   5. the torque the primary spring passed to the crank goes back with its slope.
-// Everything comes in as plain data (BikeLoadSpec, built by bikeLoadSpec in src/drivetrain/bike-runs.ts). No DOM, no text.
+// A motorcycle as a load on the crank (stage K17a; the skeleton is geared-load.ts). Its damper is the primary spring. In a
+// step the sequential control sets the clutch and the dogs, and asks for the ignition cut or a blip; the drivetrain steps
+// against the crank and the rear wheel; and the rear wheel, carrying the bike and rider at its rolling radius (no slip),
+// takes the cush rubbers' torque against the road load and the brake. The spec is built by bikeLoadSpec
+// (src/drivetrain/bike-runs.ts). No DOM, no text.
 
-import type { DrivetrainCore } from '../drivetrain/core.ts';
 import { SequentialControl, type SeqPhase, type SequentialSpec } from '../drivetrain/control/sequential.ts';
 import { DrivetrainSolver } from '../drivetrain/solver.ts';
-import type { CrankInput, CrankLoad, EngineRequest, LoadCommand, LoadTorque } from '../engine/load.ts';
+import type { CrankInput, EngineRequest, LoadCommand } from '../engine/load.ts';
+import type { State } from '../shared/state.ts';
+import { GearedLoad, type GearedReadings, type GearedSnapshot, type GearedSpec } from './geared-load.ts';
 import { roadLoadN, type RoadLoadCoeffs } from './road-load.ts';
 
-export interface BikeLoadSpec {
-  kind: 'bike';
-  /** The drivetrain with the crank and the rear wheel outside it, on their anchor slots. */
-  drivetrain: DrivetrainCore;
+export interface BikeLoadSpec extends GearedSpec<'bike'> {
   /** The primary spring (on the crank) and the cush rubbers (on the wheel), spring indices; their anchor slots. */
   damper: number;
   cush: number;
@@ -31,22 +25,14 @@ export interface BikeLoadSpec {
   roadLoad: RoadLoadCoeffs;
   /** Rear brake with the pedal down, N·m. */
   brakeNm: number;
-  /** Longest stable step, s. */
-  maxStepS: number;
 }
 
-export interface BikeReadings {
-  kind: 'bike';
-  samples: number;
-  seconds: number;
-  /** Road speed, m/s, and distance, m, at the end. */
-  speed: number;
-  distance: number;
+export interface BikeReadings extends GearedReadings<'bike'> {
   gear: string;
   phase: SeqPhase;
-  /** Mean torque the bike took from the crank, N·m. */
-  crankNm: number;
 }
+
+export type BikeSnapshot = GearedSnapshot<'bike'>;
 
 /** One dog going in: when, which gear, the speed difference it met (rad/s, at the dog) and the impact's energy, J. */
 export interface DogKnock {
@@ -57,35 +43,30 @@ export interface DogKnock {
 }
 
 /** @source gearboxes/bike-road-load */
-export class BikeLoad implements CrankLoad<BikeReadings> {
-  readonly spec: BikeLoadSpec;
+export class BikeLoad extends GearedLoad<BikeLoadSpec, BikeReadings> {
   readonly solver: DrivetrainSolver;
   readonly control: SequentialControl;
-  crankAngle = 0;
-  crankSpeed = 0;
   /** The rear wheel's angle, rad, and speed, rad/s; the road speed is ω·r. */
   wheelAngle = 0;
   wheelSpeed = 0;
   /** Grade, rad, uphill positive. */
   gradeRad = 0;
-  time = 0;
   /** Every dog that went in since the bike was put on the crank (the knock events of the solver). */
   readonly knocks: DogKnock[] = [];
-  private readonly torque: LoadTorque = { torqueNm: 0, dTorque: 0 };
   private readonly request: EngineRequest = {};
   private pedal = 0;
-  private sum = { samples: 0, seconds: 0, crankNm: 0 };
   /** Each dog's slip before the step, to report the speed difference it closed with. */
   private readonly slipBefore: Float64Array;
 
   constructor(spec: BikeLoadSpec) {
-    this.spec = spec;
-    this.solver = new DrivetrainSolver(spec.drivetrain);
+    const solver = new DrivetrainSolver(spec.drivetrain);
+    super(spec, { solver, slot: spec.crankSlot, damper: spec.damper, hubs: new Float64Array(0) });
+    this.solver = solver;
     this.control = new SequentialControl(spec.control);
     this.slipBefore = new Float64Array(spec.drivetrain.elements.ids.length);
     // The drum's start detent: its dog is in.
     const d = spec.control.detents[spec.control.start]!;
-    if (d.dog >= 0) this.solver.command[d.dog] = 1;
+    if (d.dog >= 0) solver.command[d.dog] = 1;
   }
 
   get speed(): number {
@@ -96,28 +77,10 @@ export class BikeLoad implements CrankLoad<BikeReadings> {
     return this.wheelAngle * this.spec.radiusM;
   }
 
-  active(): boolean {
-    return true;
-  }
-
-  inertia(): number {
-    return 0;
-  }
-
-  maxStepS(): number {
-    return this.spec.maxStepS;
-  }
-
-  step(input: CrankInput, dt: number): LoadTorque {
-    if (!(dt > 0)) return this.torque;
+  protected move(input: CrankInput, dt: number): void {
     const sp = this.spec;
     const s = this.solver;
-    this.crankAngle += dt * input.omega;
-    this.crankSpeed = input.omega;
-    this.time += dt;
     this.pedal = input.pedal;
-    s.anchorAngle[sp.crankSlot] = this.crankAngle;
-    s.anchorSpeed[sp.crankSlot] = input.omega;
     s.anchorAngle[sp.wheelSlot] = this.wheelAngle;
     s.anchorSpeed[sp.wheelSlot] = this.wheelSpeed;
     this.control.step(s, input, dt);
@@ -137,15 +100,6 @@ export class BikeLoad implements CrankLoad<BikeReadings> {
     const w = trial > hold ? trial - hold : trial < -hold ? trial + hold : 0;
     this.wheelSpeed = w;
     this.wheelAngle += dt * w;
-
-    const S = s.core.springs;
-    const t = this.torque;
-    t.torqueNm = -s.springApplied[sp.damper]!;
-    t.dTorque = S.damping[sp.damper]! + S.stiffness[sp.damper]! * dt;
-    this.sum.samples += 1;
-    this.sum.seconds += dt;
-    this.sum.crankNm += t.torqueNm;
-    return t;
   }
 
   private takeKnocks(): void {
@@ -178,21 +132,18 @@ export class BikeLoad implements CrankLoad<BikeReadings> {
   /** The page drives the control directly (it runs the bike on the main thread); commands are for another thread. */
   command(_cmd: LoadCommand): void {}
 
-  engage(): void {}
-
   readings(): BikeReadings {
-    const n = Math.max(1, this.sum.samples);
-    const r: BikeReadings = {
-      kind: 'bike',
-      samples: this.sum.samples,
-      seconds: this.sum.seconds,
-      speed: this.speed,
-      distance: this.distance,
-      gear: this.control.gearIn(this.solver),
-      phase: this.control.phase,
-      crankNm: this.sum.crankNm / n,
-    };
-    this.sum = { samples: 0, seconds: 0, crankNm: 0 };
-    return r;
+    const { samples, seconds, crankNm } = this.mean();
+    return { kind: 'bike', samples, seconds, speed: this.speed, distance: this.distance, gear: this.control.gearIn(this.solver), phase: this.control.phase, crankNm };
+  }
+
+  override carry(state: State): void {
+    super.carry(state);
+    this.pedal = state.num(this.pedal);
+    this.wheelAngle = state.num(this.wheelAngle);
+    this.wheelSpeed = state.num(this.wheelSpeed);
+    this.gradeRad = state.num(this.gradeRad);
+    this.solver.carry(state);
+    this.control.carry(state);
   }
 }

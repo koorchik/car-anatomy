@@ -17,6 +17,7 @@ import { BrakeSystem, HEAT_STEP, type PressureUnit } from '../src/brakes/system.
 import { DISC_LIMITS, DUCT_FACTOR } from '../src/brakes/thermal.ts';
 import { Celsius, Kg, Kmh, M, M3, Ms, Ms2, N, S } from '../src/brakes/units.ts';
 import { ColdBrakes } from '../src/brakes/wheel-brakes.ts';
+import { setState, stateOf, type State } from '../src/shared/state.ts';
 import { RL, WHEELS } from '../src/vehicle/wheel-bus.ts';
 import { importsOf } from './import-graph.ts';
 
@@ -98,14 +99,8 @@ describe('the brake system', () => {
       for (let w = 0; w < WHEELS; w++) this.out[w] = foot[w]! * (this.share[w]! -= (0.01 + 0.001 * w) * dt * sensors.v);
       return this.out;
     }
-    snapshotSize(): number {
-      return WHEELS;
-    }
-    snapshot(out: Float64Array, offset: number): void {
-      out.set(this.share, offset);
-    }
-    restore(from: Float64Array, offset: number): void {
-      this.share.set(from.subarray(offset, offset + WHEELS));
+    carry(state: State): void {
+      state.array(this.share);
     }
   }
 
@@ -123,33 +118,27 @@ describe('the brake system', () => {
         system.afterStep(torque, omega, v, dt);
       }
     };
-    const size = made().snapshotSize();
-    const all = (system: BrakeSystem<{ v: number }>): Float64Array => {
-      const out = new Float64Array(size + 3);
-      system.snapshot(out, 3);
-      return out;
-    };
     const one = made();
     one.water = 0.035;
     one.faults.boosterFailed = true;
     one.faults.broken = [false, true];
     one.faults.airM3 = [M3(2e-7), M3(1e-7)];
     drive(one, 0, 4001);
-    const taken = all(one);
+    const taken = stateOf(one);
     // Only a whole circuit stands at nothing: the broken one, its pressure and the torque that it would have made.
-    const idle = [...taken.subarray(3)].filter((x) => x === 0).length;
+    const idle = [...taken].filter((x) => x === 0).length;
     expect(one.vapour[0]).toBeGreaterThan(0);
-    expect(taken[3 + 2]).toBeGreaterThan(0);
+    expect(taken[2]).toBeGreaterThan(0);
     expect(idle).toBeLessThanOrEqual(1 + 4 * (WHEELS / 2));
 
     const two = made();
-    two.restore(taken, 3);
-    expect(all(two)).toEqual(taken);
+    setState(two, taken);
+    expect(stateOf(two)).toEqual(taken);
     expect(two.foot).toEqual(one.foot);
     expect(two.vapour).toEqual(one.vapour);
     drive(one, 4001, 8000);
     drive(two, 4001, 8000);
-    expect(all(two)).toEqual(all(one));
+    expect(stateOf(two)).toEqual(stateOf(one));
     expect(two.foot).toEqual(one.foot);
   });
 

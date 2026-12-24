@@ -24,12 +24,13 @@
 // It steps on the audio thread inside VehicleLoad: plain numbers, no allocation, no text.
 
 import type { CrankInput } from '../../engine/load.ts';
+import type { State } from '../../shared/state.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { pedalClamp, stribeckMu } from '../elements.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
 import type { SynchroDef } from '../spec.ts';
-import { DRIVER_SYNCHRO_SIZE, DriverSynchro } from '../synchro.ts';
+import { DriverSynchro } from '../synchro.ts';
 import type { AmtSpec } from './amt.ts';
 import type { DctCarSpec } from './dct-car.ts';
 
@@ -114,8 +115,6 @@ const BLIP_CLAMP = 0.2;
 const CLUTCHLESS_OVERSHOOT = 0.04;
 
 const RAD = Math.PI / 30;
-/** @source gearboxes/numerics */
-const CONTROL_SIZE = 12;
 
 /** @source gearboxes/auto-clutch */
 export class ManualControl {
@@ -312,40 +311,21 @@ export class ManualControl {
     this.phase = this.clamp < 1 ? 'closing' : 'engaged';
   }
 
-  /** Numbers in a snapshot. */
-  snapshotSize(): number {
-    return CONTROL_SIZE + DRIVER_SYNCHRO_SIZE;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.target;
-    out[o + 1] = this.sleeve;
-    out[o + 2] = this.travel;
-    out[o + 3] = this.autoClutch ? 1 : 0;
-    out[o + 4] = this.pedal;
-    out[o + 5] = this.brake;
-    out[o + 6] = PHASES.indexOf(this.phase);
-    out[o + 7] = this.clamp;
-    out[o + 8] = this.revMatch ? 1 : 0;
-    out[o + 9] = this.matching;
-    out[o + 10] = this.lastTarget;
-    out[o + 11] = this.overshot ? 1 : 0;
-    this.synchro.snapshot(out, o + CONTROL_SIZE);
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.target = from[o]!;
-    this.sleeve = from[o + 1]!;
-    this.travel = from[o + 2]!;
-    this.autoClutch = from[o + 3]! !== 0;
-    this.pedal = from[o + 4]!;
-    this.brake = from[o + 5]!;
-    this.phase = PHASES[from[o + 6]!] ?? 'engaged';
-    this.clamp = from[o + 7]!;
-    this.revMatch = from[o + 8]! !== 0;
-    this.matching = from[o + 9]!;
-    this.lastTarget = from[o + 10]!;
-    this.overshot = from[o + 11]! !== 0;
-    this.synchro.restore(from, o + CONTROL_SIZE);
+  carry(state: State): void {
+    this.target = state.num(this.target);
+    this.sleeve = state.num(this.sleeve);
+    this.travel = state.num(this.travel);
+    this.autoClutch = state.flag(this.autoClutch);
+    this.pedal = state.num(this.pedal);
+    this.brake = state.num(this.brake);
+    this.phase = state.pick(PHASES, this.phase);
+    this.clamp = state.num(this.clamp);
+    this.revMatch = state.flag(this.revMatch);
+    this.matching = state.num(this.matching);
+    this.lastTarget = state.num(this.lastTarget);
+    this.overshot = state.flag(this.overshot);
+    this.lastOmega = state.num(this.lastOmega);
+    this.blip = state.num(this.blip);
+    this.synchro.carry(state);
   }
 }

@@ -16,6 +16,7 @@
 // It steps on the audio thread's terms inside BikeLoad: plain numbers, no allocation, no text.
 
 import type { CrankInput } from '../../engine/load.ts';
+import type { State } from '../../shared/state.ts';
 import { stribeckMu } from '../elements.ts';
 import { drumNeutral, drumNext } from '../layouts/sequential.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
@@ -83,8 +84,6 @@ const LET_GO_SHARE = 1.15;
 const HOLD_SHARE = 1.3;
 
 const RAD = Math.PI / 30;
-/** @source gearboxes/numerics */
-const SIZE = 13;
 
 /** @source gearboxes/sequential-shift */
 export class SequentialControl {
@@ -293,39 +292,19 @@ export class SequentialControl {
     this.phase = this.clamp < 1 ? 'closing' : 'ready';
   }
 
-  snapshotSize(): number {
-    return SIZE;
-  }
-
-  snapshot(out: Float64Array, o: number): void {
-    out[o] = this.detent;
-    out[o + 1] = this.target;
-    out[o + 2] = this.t;
-    out[o + 3] = SEQ_PHASES.indexOf(this.phase);
-    out[o + 4] = this.clamp;
-    out[o + 5] = this.brake;
-    out[o + 6] = this.cut ? 1 : 0;
-    out[o + 7] = this.blip;
-    out[o + 8] = this.out ? 1 : 0;
-    out[o + 9] = this.turned;
-    out[o + 10] = this.shifts;
-    out[o + 11] = this.cutLeft;
-    out[o + 12] = this.refusedRpm;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.detent = from[o]!;
-    this.target = from[o + 1]!;
-    this.t = from[o + 2]!;
-    this.phase = SEQ_PHASES[from[o + 3]!] ?? 'ready';
-    this.clamp = from[o + 4]!;
-    this.brake = from[o + 5]!;
-    this.cut = from[o + 6]! !== 0;
-    this.blip = from[o + 7]!;
-    this.out = from[o + 8]! !== 0;
-    this.turned = from[o + 9]!;
-    this.shifts = from[o + 10]!;
-    this.cutLeft = from[o + 11]!;
-    this.refusedRpm = from[o + 12]!;
+  carry(state: State): void {
+    this.detent = state.num(this.detent);
+    this.target = state.num(this.target);
+    this.t = state.num(this.t);
+    this.phase = state.pick(SEQ_PHASES, this.phase);
+    this.clamp = state.num(this.clamp);
+    this.brake = state.num(this.brake);
+    this.cut = state.flag(this.cut);
+    this.blip = state.num(this.blip);
+    this.out = state.flag(this.out);
+    this.turned = state.num(this.turned);
+    this.shifts = state.num(this.shifts);
+    this.cutLeft = state.num(this.cutLeft);
+    this.refusedRpm = state.num(this.refusedRpm);
   }
 }

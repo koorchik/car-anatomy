@@ -22,6 +22,8 @@
 // No DOM, nothing allocated per step. Snapshot and restore with the lap driver, so the audio thread's lap and the
 // main-thread copy's are one.
 
+import type { State } from '../shared/state.ts';
+
 /** The sets of the breakdown, in this order everywhere. */
 export const SPLIT_KINDS = ['shift', 'offLimit', 'chassis'] as const;
 export type SplitKind = (typeof SPLIT_KINDS)[number];
@@ -115,33 +117,17 @@ export class LapSplit {
     this.l2Now = 0;
   }
 
-  static readonly SNAPSHOT = 15;
-
-  snapshot(out: Float64Array, o: number): void {
-    out.set(this.now, o);
-    out.set(this.last, o + 3);
-    out[o + 6] = this.liveNow;
-    out[o + 7] = this.l2Now;
-    out[o + 8] = this.liveLast;
-    out[o + 9] = this.l2Last;
-    out[o + 10] = this.lastFlying ? 1 : 0;
-    out[o + 11] = this.kind;
-    out[o + 12] = this.shiftUntil;
-    out[o + 13] = this.sAt;
-    out[o + 14] = this.tAt;
-  }
-
-  restore(from: Float64Array, o: number): void {
-    this.now.set(from.subarray(o, o + 3));
-    this.last.set(from.subarray(o + 3, o + 6));
-    this.liveNow = from[o + 6]!;
-    this.l2Now = from[o + 7]!;
-    this.liveLast = from[o + 8]!;
-    this.l2Last = from[o + 9]!;
-    this.lastFlying = from[o + 10] === 1;
-    this.kind = from[o + 11] === SHIFT ? SHIFT : from[o + 11] === CHASSIS ? CHASSIS : OFF_LIMIT;
-    this.shiftUntil = from[o + 12]!;
-    this.sAt = from[o + 13]!;
-    this.tAt = from[o + 14]!;
+  carry(state: State): void {
+    state.array(this.now);
+    state.array(this.last);
+    this.liveNow = state.num(this.liveNow);
+    this.l2Now = state.num(this.l2Now);
+    this.liveLast = state.num(this.liveLast);
+    this.l2Last = state.num(this.l2Last);
+    this.lastFlying = state.flag(this.lastFlying);
+    this.kind = state.num(this.kind);
+    this.shiftUntil = state.num(this.shiftUntil);
+    this.sAt = state.num(this.sAt);
+    this.tAt = state.num(this.tAt);
   }
 }

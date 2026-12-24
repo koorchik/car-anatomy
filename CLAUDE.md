@@ -64,7 +64,7 @@ shared <- engine, vehicle, suspension, drivetrain, lubrication, systems, brakes,
        <- scene <- ui, home <- shell/registry.ts (лише ліниві імпорти)
 ```
 
-Стан ядра, що переходить між потоками, має бути в `snapshot` і `restore`. У кроці й у кадрі нічого не виділяємо.
+Стан ядра, що переходить між потоками, має бути в `carry` навантаження (`src/shared/state.ts`) чи в `snapshot` і `restore` двигуна. У кроці й у кадрі нічого не виділяємо.
 
 ### Карта тек
 

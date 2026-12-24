@@ -16,6 +16,7 @@ node scripts/page-voice.ts [авто]             # WAV голосу сторі�
 node scripts/designer-table.ts                # модель конструктора проти заводських цифр
 node scripts/burn-table.ts [id...]            # піковий тиск, детонація й іскра конструктора проти циклу в циліндрі
 node scripts/cylinder-table.ts                # цикл у циліндрі проти джерел за обертами й час одного циклу
+node scripts/load-hash.ts [частина id]        # хеш руху кожного навантаження за сталою програмою; --cost: час і байти на крок
 node scripts/dyno-table.ts                    # кожен двигун на стенді: прив'язка, гальмо, турбіна
 node scripts/gearbox-table.ts [id...]         # числа коробок із зубців, стани й несучі зачеплення
 node scripts/sump-table.ts [id...]            # олива на треку: картер × шини × рівень оливи
