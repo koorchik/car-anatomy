@@ -326,4 +326,10 @@ export const BRAKES_EN: Record<string, string> = {
   'Сила мотора й сила колодок під кожним колесом': 'The force of the motor and of the pads under each wheel',
   'Гальмувати або зупинити показ': 'Brake or pause the playback',
   'Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»': 'The stop plays in real time. “Slow motion” slows it down',
+  // The demonstrations (src/ui/brakes/demos.ts)
+  'Гальма GT3 на іншому авто': 'The GT3’s brakes on another car',
+  'Зник один контур': 'One circuit is lost',
+  'Чому педаль дрижить': 'Why the pedal trembles',
+  'Рідина закипає після фінішу': 'The fluid boils after the finish',
+  '«Поведений» диск': 'The “warped” rotor',
 };

@@ -26,3 +26,19 @@ export function demoSheetCover(): { cover: { top: number; bottom: number } } | R
   const title = document.querySelector('.engine-name')?.getBoundingClientRect();
   return card && card.height > 0 ? { cover: { top: Math.round(title?.bottom ?? 0), bottom: Math.round(window.innerHeight - card.top) } } : {};
 }
+
+/** The title's last row on a phone holds only the short button of the demonstrations: the model may stand beside it. */
+const DEMO_ROW_PX = 40;
+/** The least of the stage left between the title and a phone's sheet, px: a model framed in less is a speck. */
+const SHEET_MODEL_MIN_PX = 140;
+
+/**
+ * The same for a page whose step shows something on the model itself: the model may stand beside the title's last row, and
+ * keeps SHEET_MODEL_MIN_PX however tall the step's words make the sheet. The page lays out anew after each step.
+ */
+export function demoModelCover(titleBottom: number, height: number): { top: number; bottom: number } | null {
+  const sheet = demoCardRect();
+  if (!sheet || sheet.height === 0) return null;
+  const top = Math.max(0, Math.ceil(titleBottom) - DEMO_ROW_PX);
+  return { top, bottom: Math.min(Math.ceil(height - sheet.top) + 6, Math.max(0, height - top - SHEET_MODEL_MIN_PX)) };
+}

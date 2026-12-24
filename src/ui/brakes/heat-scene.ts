@@ -7,6 +7,7 @@
 // the ones set now, and their curves lie under both on every screen.
 
 import { boilingPoint } from '../../brakes/fluid.ts';
+import { discPulse, type DiscPulse } from '../../brakes/pedal-pulse.ts';
 import { HEAT_CAR, HEAT_STRIDE, heatCarChannel, newHeatMoment, sampleHeat, type HeatMoment, type HeatRecord } from '../../brakes/runs/heat-record.ts';
 import { TEN_STOPS_RUN } from '../../brakes/runs/protocols.ts';
 import type { BrakeSpec, DiscFace, PadCompound } from '../../brakes/spec.ts';
@@ -14,7 +15,7 @@ import { brakesOf } from '../../data/brake-records.ts';
 import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { t } from '../../i18n/t.ts';
 import { HEAT_LEGEND, HEAT_WAYS, type HeatMode } from '../../scene/brakes/heat-legend.ts';
-import { HEAT_HOME, HeatModel } from '../../scene/brakes/heat-model.ts';
+import { HEAT_EDGE, HEAT_HOME, HeatModel } from '../../scene/brakes/heat-model.ts';
 import { BRAKE_FLUID, HEAT_CURVE, HEAT_PAINT, HEAT_WAY } from '../../scene/palette.ts';
 import type { PanelSizes, StatusCard, Viewport } from '../../shell/section.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
@@ -30,12 +31,12 @@ import { HeatMap } from './heat-map.ts';
 import { HeatPlayback } from './heat-playback.ts';
 import { HeatRunner, LATER } from './heat-runner.ts';
 import {
-  AXLES, BRAKES_PART, clampHeat, descentMaxKmh, DUCTS, FACES, factoryHeat, FLUIDS, GEARS, HEAT_RANGES, heatControls, heatFromQuery, heatQuery, heatRequest, HEAT_RUNS, heatSpec, PADS, runsOf, sameBrakes,
+  AXLES, BRAKES_PART, clampHeat, descentMaxKmh, DUCTS, FACES, factoryHeat, FLUIDS, GEARS, HEAT_RANGES, heatControls, heatFromQuery, heatQuery, heatRequest, HEAT_RUNS, heatSpec, PADS, runsOf, sameBrakes, shapeOf,
   type Ducts, type Gear, type HeatNumber, type HeatPage, type HeatRunKind, type HeatSetup,
 } from './heat-setup.ts';
-import { discsName, ductsName, endName, faceName, failureCard, fluidPeak, gearName, heatFigures, heatNotesHtml, padName, phaseText, runName, soakCard, wayName, type HeatBand } from './heat-words.ts';
+import { discsName, ductsName, endName, faceName, failureCard, fluidPeak, gearName, heatFigures, heatNotesHtml, padName, phaseText, pulseFigures, runName, soakCard, wayName, type HeatBand, type HeatFigure } from './heat-words.ts';
 import type { SceneBody } from './lazy-scene.ts';
-import type { SceneHost } from './scene.ts';
+import type { PedalCurve, SceneDemo, SceneHost } from './scene.ts';
 import { tyresOf } from './setup.ts';
 import { esc, inG, num } from './words.ts';
 import './heat.css';
@@ -81,6 +82,10 @@ const READINGS = [
   { id: 'pedal', color: HEAT_CURVE.pedal, name: () => t('педаль') },
   { id: 'decel', color: HEAT_CURVE.decel, name: () => t('сповільнення') },
 ] as const;
+
+/** The curve of the pedal in a demonstration's card: so many turns of the wheel, and so much of a rise, mm. */
+const PEDAL_TURNS = 2;
+const PEDAL_TOP_MM = 0.3;
 
 /** A window too low for the title, the tools and the disc keeps the disc this tall, under the tools if it must. */
 const MODEL_MIN_PX = 200;
@@ -138,6 +143,7 @@ export class HeatScene implements SceneBody {
       <h3>${t('Кола')}</h3>
       ${slider('laps', t('Скільки кіл'))}
       ${slider('pace', t('Темп водія'))}
+      ${choice('cool', t('Повільне коло перед зупинкою'), YES_NO, (v) => (v === 'yes' ? t('Так') : t('Ні')))}
     </div>
     <h3>${t('Гальма')}</h3>
     ${choice('axle', t('Яке гальмо показати'), AXLES, endName)}
@@ -149,6 +155,8 @@ export class HeatScene implements SceneBody {
     ${choice('old', t('Її вік'), YES_NO, (v) => (v === 'yes' ? t('Стара') : t('Свіжа')))}
     ${choice('ducts', t('Повітроводи до гальм'), DUCTS, ductsName)}
     ${slider('bootKg', t('Вантаж над задньою віссю'))}
+    ${slider('runoutMm', t('Биття диска'))}
+    ${slider('depositMm', t('Слід колодки на диску'))}
     ${choice<TyreId>('tyre', t('Шини'), [], (id) => TYRE_NAMES[id])}`;
   }
 
@@ -212,6 +220,7 @@ export class HeatScene implements SceneBody {
     pick<PadCompound>('pad', (pad) => ({ pad }));
     pick<HeatSetup['fluid']>('fluid', (fluid) => ({ fluid }));
     pick<YesNo>('old', (v) => ({ old: v === 'yes' }));
+    pick<YesNo>('cool', (v) => ({ cool: v === 'yes' }));
     pick<Ducts>('ducts', (ducts) => ({ ducts }));
     pick<TyreId>('tyre', (tyre) => ({ tyre }));
     onSegment(host.el('brk-h-run'), (v) => this.play(v as HeatRunKind));
@@ -262,7 +271,7 @@ export class HeatScene implements SceneBody {
     host.el<HTMLInputElement>('brk-h-speedKmh').max = String(descentMaxKmh(this.page));
     host.el('brk-h-notes').innerHTML = heatNotesHtml(page.id);
     const has = heatControls(this.page);
-    for (const key of ['option', 'solid', 'face', 'pad', 'gear'] as const) host.el(`brk-h-${key}-ctl`).hidden = !has.has(key);
+    for (const key of ['option', 'solid', 'face', 'pad', 'gear', 'runoutMm', 'depositMm'] as const) host.el(`brk-h-${key}-ctl`).hidden = !has.has(key);
     const runs = runsOf(this.page);
     for (const button of host.el('brk-h-run').querySelectorAll('button')) button.hidden = !runs.includes(button.dataset.v as HeatRunKind);
     this.modelKey = '';
@@ -270,11 +279,14 @@ export class HeatScene implements SceneBody {
   }
 
   open(query: Readonly<Record<string, string>>): void {
+    this.letGo();
     this.take(heatFromQuery(query, this.page), false);
   }
 
   leave(): void {
     window.clearTimeout(this.asking);
+    this.letGo();
+    this.edge = false;
     this.runner.forget('now');
     this.runner.forget('a');
     for (const later of LATER) this.runner.forget(later);
@@ -295,11 +307,88 @@ export class HeatScene implements SceneBody {
     return { top, bottom: Math.min(bottom, Math.max(0, height - top - MODEL_MIN_PX)) };
   }
 
+  // ---- A demonstration ----
+
+  readonly demo: SceneDemo = {
+    play: (act) => {
+      if (act.scene !== 'heat') return;
+      this.a = null;
+      this.onward = act.on ?? false;
+      this.playback.restart('ready');
+      const { from } = act;
+      this.then = (record) => {
+        if (from === 'stand') this.playback.stand();
+        else {
+          this.playback.restart('playing');
+          if (typeof from === 'object') this.playback.seek(record.result.laps.at(-from.lapsLeft)?.at ?? 0);
+        }
+      };
+      this.take(clampHeat({ ...factoryHeat(this.page), ...act.setup }, this.page), false);
+      this.lookAlong(act.edge ?? false);
+    },
+    keep: () => {
+      const { a } = this;
+      const back = this.playback.keep();
+      return () => {
+        this.onward = false;
+        this.a = a;
+        // The run of the address may still have to be worked out: until then it stands where it stood.
+        back();
+        this.then = back;
+        this.ask();
+        this.showModel();
+        this.write();
+        this.lookAlong(false);
+      };
+    },
+    pedal: () => this.pedalCurve(),
+  };
+  /** What waits for the whole of the run asked for. */
+  private then: ((record: HeatRecord) => void) | null = null;
+  /** The pulse of the disc as it is set: worked out once a setup, for the card draws it in every frame. */
+  private pulseOf: { setup: HeatSetup; pulse: DiscPulse | null } | null = null;
+  /** The camera looks along the disc. */
+  private edge = false;
+  /** The car's stand follows the halt by itself. */
+  private onward = false;
+
+  /** The run is the visitor's again: nothing a demonstration has asked of it is still to come. */
+  private letGo(): void {
+    this.then = null;
+    this.onward = false;
+  }
+
+  private lookAlong(edge: boolean): void {
+    if (edge === this.edge) return;
+    this.edge = edge;
+    if (edge) this.laidOut();
+    else this.host.ctx.stage.focusWhole({ home: true, durationS: 0 });
+  }
+
+  /** A layout frames the model from where the camera looked. */
+  laidOut(): void {
+    if (this.edge && this.model) this.host.ctx.stage.focusWhole({ direction: HEAT_EDGE, durationS: 0 });
+  }
+
+  /** The pedal over the last turns of the wheel, with the pads on the disc: the print lifts it. */
+  private pedalCurve(): PedalCurve | null {
+    const { model, page, setup, moment } = this;
+    if (this.pulseOf?.setup !== setup) this.pulseOf = { setup, pulse: discPulse(heatSpec(setup, page), setup.axle, shapeOf(setup)) };
+    const { pulse } = this.pulseOf;
+    if (!model || !pulse) return null;
+    const on = moment.pressure[this.wheel]! > 0 ? 1 : 0;
+    const up = (turns: number): number => 1000 * pulse.pedalM * on * model.printUnder(2 * Math.PI * turns);
+    const at = this.spin / (2 * Math.PI);
+    return { at, span: PEDAL_TURNS, height: up, lo: 0, hi: PEDAL_TOP_MM, now: t('на {n} мм угору', { n: num(up(at), 2) }), axis: t('Педаль за два оберти колеса') };
+  }
+
   // ---- What the visitor does ----
 
-  /** Any change of the setup, from the panel or a demonstration. */
+  /** Any change of the setup from the panel. */
   edit(change: Partial<HeatSetup>): void {
+    this.letGo();
     const next = clampHeat({ ...this.setup, ...change }, this.page);
+    this.edge = false;
     this.take(next, false);
     this.host.record(heatQuery(this.setup, this.page, this.host.ctx.router.current.query.b));
   }
@@ -375,6 +464,10 @@ export class HeatScene implements SceneBody {
       this.record = record;
       this.whole = whole;
       if (whole) {
+        // A run asked for before the last change may still come: what waits is not for it.
+        const then = setup === this.setup ? this.then : null;
+        if (then) this.then = null;
+        then?.(record);
         this.askBand();
         this.prepareLaps();
       }
@@ -455,14 +548,19 @@ export class HeatScene implements SceneBody {
     const { setup, a, page, host } = this;
     const pair = a !== null && !host.phone;
     const specs: BrakeSpec[] = pair ? [heatSpec(a, page), heatSpec(setup, page)] : [heatSpec(setup, page)];
+    const shapes = pair ? [shapeOf(a), shapeOf(setup)] : [shapeOf(setup)];
     const key = JSON.stringify([setup.axle, specs]);
-    if (key === this.modelKey) return;
+    if (key === this.modelKey) {
+      this.model?.setShapes(shapes);
+      return;
+    }
     const { model: before } = this;
     const kept = before !== null && before.units.length === specs.length;
     this.modelKey = key;
     this.model = new HeatModel({ specs, axle: setup.axle, detail: host.phone ? 'low' : 'high', ...(pair ? { names: ['A', t('Зараз')] } : {}) });
     this.model.setHeatMode(this.mode);
     this.model.setCut(this.cut);
+    this.model.setShapes(shapes);
     this.draw(0, 0);
     host.show(this.model, { home: [...HEAT_HOME], keepCamera: kept, fitScale: host.phone ? 1 : pair ? 0.64 : 0.8 });
   }
@@ -475,6 +573,7 @@ export class HeatScene implements SceneBody {
     const { time } = host.ctx;
     const pace = playback.pace(setup.run, time.mode, time.factor);
     const before = playback.state;
+    if (this.onward && before === 'stopped') playback.toggle();
     const went = record ? playback.advance(dt * pace) : 0;
     if (playback.state !== before || pace !== this.toldPace) this.writeAction();
     this.draw(dt, went > 0 ? this.turned(dt) : 0);
@@ -528,6 +627,10 @@ export class HeatScene implements SceneBody {
     put('brk-h-pace-value', t('{n} %', { n: num(100 * setup.pace) }));
     put('brk-h-pace-note', t('яку частку зчеплення шин бере водій; 100 % — межа'));
     put('brk-h-bootKg-value', t('{n} кг', { n: num(setup.bootKg) }));
+    put('brk-h-runoutMm-value', t('{n} мм', { n: num(setup.runoutMm, 2) }));
+    put('brk-h-runoutMm-note', t('на скільки край диска ходить за оберт; Tesla допускає 0,05 мм'));
+    put('brk-h-depositMm-value', t('{n} мм', { n: num(setup.depositMm, 3) }));
+    put('brk-h-depositMm-note', t('наскільки диск там товщий; Tesla допускає 0,01 мм'));
     // The lap of the site is driven without a load, and the brakes are what is asked here.
     put('brk-h-bootKg-note', setup.run === 'laps' ? t('швидкість на колі лишається та сама, тож гальма мають більше роботи') : '');
     put('brk-h-gear-note', setup.gear === 'n' ? t('авто тримають самі гальма') : t('двигун бере частину роботи на себе'));
@@ -535,7 +638,7 @@ export class HeatScene implements SceneBody {
     put('brk-h-ducts-note', t('оцінка: +25 або +50 % до обдуву'));
     put('brk-h-option-note', setup.option === factory.option ? t('як на моделі сайту') : t('стандартні диски GT4'));
     const pressed: Record<string, string> = {
-      run: setup.run, gear: setup.gear, axle: setup.axle, option: setup.option ?? OWN, solid: yes(setup.solid), face: setup.face, pad: setup.pad, fluid: setup.fluid, old: yes(setup.old), ducts: setup.ducts, tyre: setup.tyre,
+      run: setup.run, gear: setup.gear, axle: setup.axle, option: setup.option ?? OWN, solid: yes(setup.solid), face: setup.face, pad: setup.pad, fluid: setup.fluid, old: yes(setup.old), ducts: setup.ducts, cool: yes(setup.cool), tyre: setup.tyre,
     };
     for (const [id, value] of Object.entries(pressed)) setSegment(host.el(`brk-h-${id}`), value);
     // Nobody dabs a drum: its rubbed face is inside.
@@ -622,8 +725,9 @@ export class HeatScene implements SceneBody {
       table.innerHTML = `<tbody><tr><td>${t('Рахуємо заїзд…')}</td></tr></tbody>`;
       return;
     }
-    const now = heatFigures(record, setup.run, setup.axle, this.failures.boils, this.isDrum, this.band);
-    const then = a && recordA && recordA.result.standsAt !== null ? heatFigures(recordA, setup.run, setup.axle, boilingPoint(heatSpec(a, page).fluid), this.isDrum) : null;
+    const pulse = (s: HeatSetup): HeatFigure[] => pulseFigures(heatSpec(s, page), setup.axle, shapeOf(s));
+    const now = [...heatFigures(record, setup.run, setup.axle, this.failures.boils, this.isDrum, this.band), ...pulse(setup)];
+    const then = a && recordA && recordA.result.standsAt !== null ? [...heatFigures(recordA, setup.run, setup.axle, boilingPoint(heatSpec(a, page).fluid), this.isDrum), ...pulse(a)] : null;
     const head = then ? `<thead><tr><td></td><th scope="col">A</th><th scope="col">${t('Зараз')}</th></tr></thead>` : '';
     table.innerHTML = `${head}<tbody>${now.map(({ id, label, value }) => `<tr><th scope="row">${esc(label)}</th>${then ? `<td>${esc(then.find((f) => f.id === id)?.value ?? '')}</td>` : ''}<td>${esc(value)}</td></tr>`).join('')}</tbody>`;
     if (a && sameBrakes(a, setup)) table.insertAdjacentHTML('beforeend', `<caption>${t('Поки що обидва однакові: змініть щось у «Налаштувати».')}</caption>`);

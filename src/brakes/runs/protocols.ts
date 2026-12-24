@@ -1,7 +1,7 @@
 // What the heat runs ask of a driver, apart from the runs themselves: a page that only sets these up and plays the
 // records does not load the car, its lap and its powertrain with them.
 
-import type { Ms, Ms2, S } from '../units.ts';
+import type { M, Ms, Ms2, S } from '../units.ts';
 
 export interface StopsProtocol {
   stops: number;
@@ -33,10 +33,14 @@ export interface LapsProtocol {
   pace: number;
   /** Whether the engine helps, in the gear that has it as fast as on the lap; false: the clutch is open at every braking. */
   engine: boolean;
+  /** Whether a slow lap follows them (COOL_LAP), so that the discs give their heat to the air before the car stands. */
+  coolDown: boolean;
 }
 
 /** @source brakes/numerics */
 export const LAPS_MAX = 15;
 /** @source brakes/lap-pace */
 export const PACE = { min: 0.6, max: 1 } as const;
-export const LAPS_RUN: LapsProtocol = { laps: 8, pace: 1, engine: true };
+export const LAPS_RUN: LapsProtocol = { laps: 8, pace: 1, engine: true, coolDown: false };
+/** The slow lap: the share of the tyres' limit it uses, a quarter, which is half the speed, and the way over which the driver eases down to it [chosen]. @source brakes/cool-lap */
+export const COOL_LAP = { pace: 0.25, easeM: 600 as M } as const;

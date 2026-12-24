@@ -8,6 +8,7 @@ import { demoCardHtml, demoCountLabel, demoFromRoute, demoKeyMove, demoMenuHtml,
 import { formatRoute, parseRoute } from '../src/shell/routes.ts';
 import { actionsHtml } from '../src/shell/title-block.ts';
 import { CAR_DEMO_IDS } from '../src/ui/gearboxes/car-demos.ts';
+import { BRAKE_DEMOS, brakeDemoAddress, demosOfPage } from '../src/ui/brakes/demos.ts';
 import { demoAddress, GEARBOX_DEMOS, type GearboxDemoPage } from '../src/ui/gearboxes/demo-card.ts';
 
 const DEMO = {
@@ -129,6 +130,21 @@ describe("the gearbox pages' demonstrations and labs", () => {
         const closed = { ...route, query: Object.fromEntries(Object.entries(demoQuery(route.query, null)).filter((e): e is [string, string] => e[1] !== null)) };
         expect(formatRoute(closed), address).toBe(address.replace(`?demo=${id}`, ''));
       }
+    }
+  });
+});
+
+describe("the brakes' pages' demonstrations", () => {
+  it('lists the five of the plan by page, each with a name, and opens each from its address', () => {
+    expect(BRAKE_DEMOS.map(({ page, id }) => `${page} ${id}`)).toEqual(['fixed gt3-brakes', 'drum lost-circuit', 'floating abs-cycle', 'fixed boiling', 'floating warped-disc']);
+    for (const demo of BRAKE_DEMOS) {
+      expect(demo.title(), demo.id).toMatch(/\S/);
+      const address = brakeDemoAddress(demo);
+      const route = parseRoute(address);
+      expect([route.section, route.path[0]], address).toEqual(['brakes', demo.page]);
+      expect(demoFromRoute(route, demosOfPage(demo.page)), address).toBe(demo.id);
+      const closed = { ...route, query: Object.fromEntries(Object.entries(demoQuery(route.query, null)).filter((e): e is [string, string] => e[1] !== null)) };
+      expect(formatRoute(closed), address).toBe(`#/brakes/${demo.page}`);
     }
   });
 });
