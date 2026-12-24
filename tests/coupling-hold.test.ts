@@ -2,6 +2,7 @@
 // comes in once and stays, whatever the page of two cars side by side shows of it; on a dry road it still opens.
 import { describe, expect, it } from 'vitest';
 import { driveModesOfCar } from '../src/data/drive-modes.ts';
+import { PAIR_CARS } from '../src/data/driveline-pairs.ts';
 import { pairCar } from '../src/data/pair-cars.ts';
 import { BothAxlesCar, type PairDrive } from '../src/drive-layout/pair-rig.ts';
 import { RELEASE_LAG_S } from '../src/drivetrain/control/coupling.ts';
@@ -106,6 +107,36 @@ describe('a steady hill with ice under the driven axle', () => {
       }
     }
   }, 60_000);
+});
+
+describe('pulling away on the hill', () => {
+  it('the brakes hold a car with a coupling no longer than its drive needs to beat the hill, ice or not', () => {
+    for (const id of LETS_GO) {
+      const w = new Watched(id);
+      const run = w.drive(1, { throttle: 0.2, road: w.ice, grade: 0.06 });
+      expect(run.at(-1)!.v, id).toBeGreaterThan(0.5);
+      expect(Math.min(...run.map((s) => s.v)), id).toBeGreaterThan(-0.1);
+    }
+  }, 60_000);
+
+  it('the car settles at the held engine speed without its pull ever falling away', () => {
+    for (const id of PAIR_CARS) {
+      for (const throttle of [0.2, 0.5, 1]) {
+        const car = pairCar(id);
+        car.apply({ throttle, road: 'dry', grade: 0.06 });
+        car.go(true);
+        const pull: number[] = [];
+        for (let t = 0; t < 14; t += DT) {
+          car.advance(DT);
+          const { frontN, rearN } = car.readings();
+          pull.push(frontN + rearN);
+        }
+        const what = `${id}, pedal ${throttle}`;
+        const settled = pull.at(-1)!;
+        expect(Math.min(...pull.slice(pull.indexOf(Math.max(...pull)))) / settled, what).toBeGreaterThan(0.65);
+      }
+    }
+  }, 120_000);
 });
 
 describe('letting go', () => {

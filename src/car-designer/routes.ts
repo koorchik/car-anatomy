@@ -4,10 +4,11 @@
 //   #/car/designer/from/<car>  a donor as made, for the overview's "build your own on this base";
 //   #/car/designer/<code>?m=drive  the build on the straight (stage C6a): the car section's overview page shows it
 //                              (src/ui/car/drive-mode.ts), not the builder.
-// And the jumps into the unit designers: "Change … in the designer" opens the engine, gearbox, drivetrain or suspension designer
-// with the build's unit and `ret=car` (plus `car=` with the donor, the visitor's context the router keeps). The build
+// And the jumps into the unit designers: "Change … in the designer" opens the engine, gearbox, drivetrain, suspension or brake
+// designer with the build's unit and `ret=car` (plus `car=` with the donor, the visitor's context the router keeps). The build
 // itself is never nested in those addresses: it waits in the store, and "Put in the car" brings the unit back there.
 
+import { encodeBrakes } from '../brake-designer/codec.ts';
 import { encodeDesign } from '../designer/codec.ts';
 import { DESIGN_ENGINE } from '../gearbox-designer/engine-source.ts';
 import { encodeGearboxDesign } from '../gearbox-designer/codec.ts';
@@ -16,6 +17,7 @@ import type { RouteTarget } from '../shell/router.ts';
 import type { Route } from '../shell/routes.ts';
 import { encodeChassis } from '../suspension-designer/codec.ts';
 import { DEFAULT_DONOR, donorById, factoryBuild, isFactory, type CarBuild } from './build.ts';
+import { brakesOfBuild } from './brakes.ts';
 import { decodeBuildRaw, encodeBuild } from './codec.ts';
 import { donorGearboxType } from './donor-gearbox.ts';
 import type { CarPerformance } from './evaluate.ts';
@@ -117,3 +119,11 @@ export const drivelineDrill = (p: Pick<CarPerformance, 'build' | 'gearboxDesign'
 export function suspensionJump(p: CarPerformance): RouteTarget | null {
   return p.chassisDesign ? { section: 'suspensions', page: 'designer', path: [encodeChassis(p.chassisDesign)], query: jumpQuery(p) } : null;
 }
+
+/** "Change the brakes in the designer": the build's brakes on its donor, stopped on the build's tyres where these are not the donor's. */
+export const brakesJump = (p: Pick<CarPerformance, 'build' | 'donor' | 'car'>): RouteTarget => ({
+  section: 'brakes',
+  page: 'designer',
+  path: [encodeBrakes(brakesOfBuild(p.build))],
+  query: { ...jumpQuery(p), ...(p.car.tyre.id !== p.donor.tyre.id ? { t: p.car.tyre.id } : {}) },
+});

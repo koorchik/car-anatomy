@@ -1,0 +1,105 @@
+// The laps against the clock, worked out for the page: a request of its panel becomes a run of the core
+// (src/tyres/attack.ts), and every lap goes to the page the moment it is ready. The same queue serves a worker
+// (attack-worker.ts) and, where none can start, the page's own thread (attack-runner.ts). It has one run at a time: a
+// later request, a slider that has moved on, takes the place of the one in work.
+
+import { CARS } from '../../data/cars.ts';
+import { engineById, engineFacts } from '../../data/engines.ts';
+import { designFromSpec } from '../../designer/presets.ts';
+import { attackSpec } from '../../lubrication/attack-scenario.ts';
+import { lapFor, lapPowertrain } from '../../lubrication/scenario.ts';
+import type { BarGauge, Celsius, Seconds } from '../../shared/units.ts';
+import { AttackRun, type AttackLap, type AttackPace, type AttackSpec } from '../../tyres/attack.ts';
+import { vehicleSpec } from '../../vehicle/car.ts';
+import type { LapTrace } from '../../vehicle/lap.ts';
+import type { TyreId } from '../../vehicle/vehicle.ts';
+
+export interface AttackRequest {
+  readonly car: string;
+  readonly tyre: TyreId;
+  readonly front: BarGauge;
+  readonly rear: BarGauge;
+  readonly air: Celsius;
+  readonly road: Celsius;
+  readonly laps: number;
+  readonly pace: AttackPace;
+}
+
+/** A lap on its way to the page: without the circuit, which the page has. */
+export type SentLap = Omit<AttackLap, 'trace'> & { readonly trace: Omit<LapTrace, 'track'> };
+
+export type AttackMessage = { readonly id: number; readonly request: AttackRequest } | { readonly stop: true };
+export type AttackAnswer =
+  | { readonly id: number; readonly lap: SentLap }
+  /** The canonical lap of this car on tyres of this type, whose friction never changes. */
+  | { readonly id: number; readonly canonical: Seconds }
+  | { readonly id: number; readonly done: true }
+  | { readonly id: number; readonly error: string };
+
+type Powertrain = AttackSpec['car']['powertrain'];
+const powertrains = new Map<string, Powertrain>();
+
+function partsOf(car: string) {
+  const record = CARS[car]!;
+  const vehicle = vehicleSpec(record);
+  const design = designFromSpec(engineById(record.engine)!);
+  const published = engineFacts(record.engine) ?? null;
+  return { record, vehicle, design, published };
+}
+
+/** The core's spec of a request. */
+export function specOf({ car, tyre, front, rear, ...rest }: AttackRequest): AttackSpec {
+  const { record, vehicle, design, published } = partsOf(car);
+  let powertrain = powertrains.get(car);
+  if (!powertrain) powertrains.set(car, (powertrain = lapPowertrain(design, published, vehicle)));
+  return attackSpec(record, vehicle, powertrain, { ...rest, tyre, sizes: null, pressures: [front, rear], resetAfter: null });
+}
+
+/** The time of the canonical lap, the one the oil page and the suspensions' lap scene have. */
+export function canonicalTime({ car, tyre }: AttackRequest): Seconds {
+  const { vehicle, design, published } = partsOf(car);
+  return lapFor(design, published, vehicle, tyre).lapTime as Seconds;
+}
+
+const sent = ({ trace: { track: _track, ...trace }, ...lap }: AttackLap): SentLap => ({ ...lap, trace });
+
+/** Answers requests through `send`, half a lap at a time, hearing its messages in between. */
+export function serveAttack(send: (answer: AttackAnswer) => void): (message: AttackMessage) => void {
+  let job: { id: number; request: AttackRequest; run: AttackRun | null; told: number } | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const work = (): void => {
+    timer = null;
+    if (!job) return;
+    const { id, request } = job;
+    try {
+      const run = (job.run ??= new AttackRun(specOf(request)));
+      if (job.told > 0 && job.told === run.laps.length && run.done) {
+        send({ id, done: true });
+        job = null;
+        return;
+      }
+      run.advance(1);
+      if (run.laps.length > job.told) {
+        send({ id, lap: sent(run.laps[job.told]!) });
+        // The first lap is what the visitor waits for; the line it is held against can come after it.
+        if (job.told++ === 0) send({ id, canonical: canonicalTime(request) });
+      }
+      timer = setTimeout(work, 0);
+    } catch (error) {
+      job = null;
+      send({ id, error: String(error) });
+    }
+  };
+
+  return (message) => {
+    if ('stop' in message) {
+      job = null;
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      return;
+    }
+    job = { ...message, run: null, told: 0 };
+    timer ??= setTimeout(work, 0);
+  };
+}

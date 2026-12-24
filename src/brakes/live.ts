@@ -34,6 +34,8 @@ export interface LiveBrakesSpec {
   spec: BrakeSpec;
   /** Rolling radius of each wheel, in the order of wheel-bus.ts. */
   radius: M[];
+  /** Times the forced air over the discs: a design with ducts (HeatOptions.airflow). */
+  airflow?: number;
 }
 
 /** What a page shows of the brakes; wheels in the order FL, FR, RL, RR. */
@@ -79,12 +81,12 @@ export class LiveBrakes {
   private readonly coldForce = new Float64Array(PEDAL_POINTS + 1);
 
   /** `car`: the free car whose sensors the electronics read; without one the brakes have none. */
-  constructor({ spec, radius }: LiveBrakesSpec, car: FreeCar | null = null) {
+  constructor({ spec, radius, airflow }: LiveBrakesSpec, car: FreeCar | null = null) {
     this.car = car;
     const unitCar = car && spec.abs ? unitCarOf(car) : null;
     this.unit = unitCar && new BrakeUnit(unitCar, electronicsOf(spec, unitCar));
     this.antiLock = this.unit?.controllers.find((c) => c instanceof AntiLockControl) ?? null;
-    this.system = new BrakeSystem(spec, { radius, ...(this.unit ? { unit: this.unit } : {}) });
+    this.system = new BrakeSystem(spec, { radius, ...(airflow ? { airflow } : {}), ...(this.unit ? { unit: this.unit } : {}) });
     this.systemSize = this.system.snapshotSize();
     const hydraulics = new Hydraulics(spec);
     const cold = new ColdBrakes(spec);

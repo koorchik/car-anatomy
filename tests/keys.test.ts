@@ -13,7 +13,8 @@ import { SHELL_KEYS, shellBindings, ShellKeys } from '../src/shell/keys.ts';
 import type { KeyBinding } from '../src/shell/section.ts';
 import { ENGINE_KEY_CONTEXTS, engineKeys } from '../src/ui/engines/keys.ts';
 import { DESIGNER_KEY_CONTEXTS as DRIVE_DESIGNER_KEY_CONTEXTS, DRIVETRAIN_KEY_CONTEXTS, drivetrainKeys, LAYOUT_KEY_CONTEXTS, MOTION_KEY_CONTEXTS, PAIR_KEY_CONTEXTS } from '../src/ui/drivetrains/keys.ts';
-import { TYRE_KEY_CONTEXTS, tyreKeys } from '../src/ui/tyres/keys.ts';
+import { ATTACK_KEY_CONTEXTS, attackKeys } from '../src/ui/tyres/attack-keys.ts';
+import { TYRE_KEY_CONTEXTS, TYRE_PAGE_KEY_CONTEXTS, tyreKeys } from '../src/ui/tyres/keys.ts';
 import { BRAKE_DESIGNER_KEY_CONTEXTS, BRAKE_KEY_CONTEXTS, brakeKeys } from '../src/ui/brakes/keys.ts';
 import { STOP_KEY_CONTEXTS, stopKeys } from '../src/ui/brakes/stop/keys.ts';
 import { SUSPENSION_KEY_CONTEXTS, sceneEventLabel, suspensionKeys } from '../src/ui/suspensions/keys.ts';
@@ -26,7 +27,8 @@ import { LIFT_KEY_CONTEXT, liftKeys } from '../src/ui/car/lift-keys.ts';
 import { CENTRE_KEY_CONTEXT, centreKeys } from '../src/ui/car/centre-keys.ts';
 import { DRIVE_KEY_CONTEXT, driveKeys } from '../src/ui/car/drive-keys.ts';
 import { LAP_KEY_CONTEXT, lapKeys } from '../src/ui/car/lap-keys.ts';
-import { ROAD_KEY_CONTEXT, roadKeys } from '../src/ui/how/road-controls.ts';
+import { roadKeys } from '../src/ui/how/road-controls.ts';
+import { ROAD_STEP_IDS } from '../src/ui/how/road-steps.ts';
 import { gearSelectorKeys } from '../src/ui/widgets/gear-selector.ts';
 import { howKeyContext, howKeys } from '../src/ui/how/how-keys.ts';
 import type { HowStepId } from '../src/ui/how/steps.ts';
@@ -69,6 +71,8 @@ function siteKeys(): ShellKeys {
   keys.bind(OWN_KEY_CONTEXTS.sequential, sequentialKeys({ gas: noop, shift: noop, neutral: noop, brake: noop, ignition: noop, mute: noop }));
   keys.bind(OWN_KEY_CONTEXTS.powerSplit, powerSplitKeys({ gas: noop, ignition: noop, mute: noop, brake: noop }));
   keys.bind(TYRE_KEY_CONTEXTS[0], tyreKeys({ go: noop }));
+  keys.bind(TYRE_PAGE_KEY_CONTEXTS[0], tyreKeys({ go: noop }));
+  keys.bind(ATTACK_KEY_CONTEXTS[0], attackKeys({ toggle: noop, step: noop, mute: noop }));
   keys.bind(BRAKE_KEY_CONTEXTS[0], brakeKeys({ press: noop }));
   keys.bind(STOP_KEY_CONTEXTS[0], stopKeys({ toggle: noop }));
   keys.bind(BRAKE_DESIGNER_KEY_CONTEXTS[0], brakeKeys({ press: noop }));
@@ -77,7 +81,7 @@ function siteKeys(): ShellKeys {
   keys.bind(CENTRE_KEY_CONTEXT, centreKeys(noop));
   keys.bind(LAP_KEY_CONTEXT, lapKeys(() => true));
   keys.bind(OVERVIEW_KEY_CONTEXT, overviewKeys(() => false));
-  keys.bind(ROAD_KEY_CONTEXT, roadKeys(noop));
+  for (const step of ROAD_STEP_IDS) keys.bind(howKeyContext(step), roadKeys(step, noop));
   const done = (): boolean => true;
   for (const [step, bindings] of Object.entries(howKeys({ gas: done, ignition: done, mute: done, clutch: done, shift: done }))) keys.bind(howKeyContext(step as HowStepId), bindings);
   return keys;
@@ -101,6 +105,8 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [...MOTION_KEY_CONTEXTS, SHELL_KEYS],
   [...SUSPENSION_KEY_CONTEXTS, SHELL_KEYS],
   [...TYRE_KEY_CONTEXTS, SHELL_KEYS],
+  [...TYRE_PAGE_KEY_CONTEXTS, SHELL_KEYS],
+  [...ATTACK_KEY_CONTEXTS, SHELL_KEYS],
   [...BRAKE_KEY_CONTEXTS, SHELL_KEYS],
   [...STOP_KEY_CONTEXTS, SHELL_KEYS],
   [...BRAKE_DESIGNER_KEY_CONTEXTS, SHELL_KEYS],
@@ -114,7 +120,7 @@ const STACKS: ReadonlyArray<readonly string[]> = [
   [LIFT_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [DRIVE_KEY_CONTEXT, CENTRE_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
   [LAP_KEY_CONTEXT, OVERVIEW_KEY_CONTEXT, SHELL_KEYS],
-  [ROAD_KEY_CONTEXT, SHELL_KEYS],
+  ...ROAD_STEP_IDS.map((step) => [howKeyContext(step), SHELL_KEYS]),
   [SHELL_KEYS],
 ];
 

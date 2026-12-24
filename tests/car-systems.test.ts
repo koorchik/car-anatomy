@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { factoryBuild } from '../src/car-designer/build.ts';
 import { evaluateBuild } from '../src/car-designer/evaluate.ts';
 import { drivelineJump } from '../src/car-designer/routes.ts';
-import { cameFromCar } from '../src/car-designer/store.ts';
+import { encodeBuild } from '../src/car-designer/codec.ts';
+import { cameFromCar, forgetHeldBuild, keepBuild } from '../src/car-designer/store.ts';
 import { encodeDriveline } from '../src/drive-layout/designer/codec.ts';
 import { factoryDesign } from '../src/drive-layout/designer/constraints.ts';
 import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
@@ -16,11 +17,17 @@ import { carById } from '../src/data/cars.ts';
 import { suspensionCarLink } from '../src/data/suspension-links.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { steeringCar } from '../src/suspension-designer/steering-cars.ts';
+import { carOfDesign, designStart } from '../src/ui/suspension-designer/starts.ts';
+import { choiceOf } from '../src/ui/suspensions/pages.ts';
 import { pageScenesOf, scenesOf } from '../src/ui/suspensions/scenes.ts';
-import { backLabel, backToCar, onCar } from '../src/shell/menu-model.ts';
-import { pageHasCar, pageShown } from '../src/shell/registry.ts';
+import { chosenCarPages } from '../src/shell/car-pages.ts';
+import { backLabel, backToCar, menuItems, onCar } from '../src/shell/menu-model.ts';
+import { itemNavModel } from '../src/shell/nav.ts';
+import { pageHasCar, pageShown, SECTIONS } from '../src/shell/registry.ts';
+import { Router } from '../src/shell/router.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
 import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { compareCarOf } from '../src/ui/drivetrains/race.ts';
 import { layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
 import { BRAKE_PAGE_OF_CAR, CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
 
@@ -280,5 +287,135 @@ describe('the drivetrain designer and the way back (stage V9c)', () => {
     expect(cameFromCar(route)).toBe(true);
     expect(backLabel(route)).toBe('← До конструктора авто');
     expect(parseRoute(backToCar(route)!)).toMatchObject({ section: 'car', page: 'designer', path: [] });
+  });
+});
+
+describe('the chosen car stays chosen (stage X10)', () => {
+  const items = (hash: string) => menuItems(SECTIONS, parseRoute(hash), (link) => link, chosenCarPages);
+  const itemHref = (hash: string, id: string): string => items(hash).find((item) => item.id === id)!.href!;
+  const tabHref = (hash: string, id: string, key: string): string => items(hash).find((item) => item.id === id)!.tabs.find((tab) => tab.key === key)!.href;
+
+  it('drills into the axle the card is about, on a page with both of the car’s', () => {
+    const cayman = carById('porsche-718-cayman-gt4')!;
+    for (const [system, end] of [['front-suspension', 'F'], ['rear-suspension', 'R'], ['steering', 'F'], ['wheels', 'F']] as const) {
+      const target = drillTarget(cayman, system, shown)!;
+      const choice = choiceOf(target.path, target.query);
+      expect(choice.car?.link.car).toBe(cayman.id);
+      expect(choice.car?.link.end, system).toBe(end);
+    }
+  });
+
+  it.each(OVERVIEW_CARS)('%s: the front card opens the front axle and the rear card the rear, wherever a page has them', (carId) => {
+    const car = carById(carId)!;
+    for (const [system, end] of [['front-suspension', 'F'], ['rear-suspension', 'R']] as const) {
+      const target = drillTarget(car, system, shown)!;
+      const choice = choiceOf(target.path, target.query);
+      if (target.path.length > 1) expect(choice.car!.link.end, system).toBe(end);
+    }
+    // A page with both axles of an overview car opens on the rear: the way back from a bare address counts on it.
+    if (car.suspension!.front === car.suspension!.rear) expect(suspensionCarLink(car.suspension!.front, carId)?.end).toBe('R');
+  });
+
+  it.each(OVERVIEW_CARS.flatMap((carId) => CAR_SYSTEMS.map((system) => [carId, system] as const)))('%s: from %s «✎ Змінити в конструкторі» keeps the car', async (carId, system) => {
+    const target = drillTarget(carById(carId)!, system, shown);
+    if (!target) return;
+    const entry = SECTIONS.find((s) => s.id === target.section)!;
+    const win = { location: { hash: formatRoute(target), origin: '', pathname: '/', search: '', replace: () => undefined }, history: { replaceState: () => undefined } };
+    const router = new Router(() => win);
+    const { nav } = itemNavModel(entry, await entry.catalogue(), parseRoute(formatRoute(target)), (hash) => router.link(hash));
+    // A gearbox the designer cannot copy has no link at all; every link there is names its start and the car.
+    if (!nav?.designer) return void expect(target.section).not.toBe('suspensions');
+    const designer = parseRoute(nav.designer.href);
+    expect(designer.query.car).toBe(carId);
+    expect(designer.path[0]).toBe('from');
+    if (target.section === 'engines') expect(designer.path.slice(1).join('/')).toBe(carById(carId)!.engine);
+    if (target.section === 'drivetrains' || target.section === 'suspensions') expect(designer.path[1]).toBe(carId);
+    if (target.section === 'suspensions') {
+      const start = designStart(designer.path[1]!)!;
+      expect(start.design.car).toBe(carId);
+      expect(carOfDesign(start.design)).toEqual({ name: carById(carId)!.name, changed: false });
+    }
+  });
+
+  it('comes back to the axle the visitor looked at last, and to the wheels from the tyre', () => {
+    const cayman = carById('porsche-718-cayman-gt4')!;
+    const page = `#/suspensions/macpherson/${cayman.id}`;
+    const back = (hash: string, came: Parameters<typeof returnFocus>[2]) => {
+      const from = parseRoute(`${hash}${hash.includes('?') ? '&' : '?'}car=${cayman.id}`);
+      return returnFocus(cayman, parseRoute(backToCar(from)!).query.focus as never, came, shown, from);
+    };
+    expect(back(`${page}?axle=front`, 'front-suspension')).toBe('front-suspension');
+    expect(back(`${page}?axle=rear`, 'front-suspension')).toBe('rear-suspension');
+    expect(back(`${page}?axle=front`, 'rear-suspension')).toBe('front-suspension');
+    expect(back(`${page}?axle=rear`, 'wheels')).toBe('rear-suspension');
+    // A scene of the whole car on the way is no change of the axle; an old link to the tyre is still about the wheels.
+    expect(back(`${page}?s=tyre&axle=rear`, 'rear-suspension')).toBe('rear-suspension');
+    expect(back(`${page}?s=tyre`, null)).toBe('wheels');
+    expect(back(page, null)).toBe('rear-suspension');
+  });
+
+  it('takes the car along to a page that has nothing of it, so the section after it still knows the car', () => {
+    for (const carId of OVERVIEW_CARS) {
+      for (const item of items(`#/car/${carId}`)) {
+        if (item.id === 'car') continue;
+        for (const href of [item.href!, ...item.tabs.map((tab) => tab.href)]) {
+          expect(parseRoute(href).query.car, href).toBe(carId);
+          expect(itemHref(href, 'suspensions'), href).toBe(itemHref(`#/car/${carId}`, 'suspensions'));
+        }
+      }
+      expect(tabHref(`#/car/${carId}`, 'engines', 'cylinder')).toBe(`#/cylinder/${carById(carId)!.engine}?car=${carId}`);
+    }
+    // The comparison of the drives takes the car the visitor came with (compareCarOf).
+    expect(compareCarOf(parseRoute(tabHref('#/car/bmw-m3-e30', 'drivetrains', 'compare')).query)).toBe('bmw-m3-e30');
+  });
+
+  it('leads every item of the menu to the chosen car’s page of the section', () => {
+    for (const carId of OVERVIEW_CARS) {
+      const car = carById(carId)!;
+      for (const from of [`#/brakes?car=${carId}`, `#/car/${carId}?m=lift`]) {
+        for (const [id, system] of [['engines', 'engine'], ['gearboxes', 'gearbox'], ['drivetrains', 'final-drive'], ['suspensions', 'front-suspension']] as const) {
+          const target = drillTarget(car, system, shown)!;
+          // The WRX STI's gearbox has no page of its own yet: its section opens as it always does.
+          const href = target.section === id ? formatRoute(target) : `${SECTIONS.find((s) => s.id === id)!.pages![0]!.href}?car=${carId}`;
+          expect(itemHref(from, id), `${from}: ${id}`).toBe(href);
+        }
+        expect(itemHref(from, 'car')).toBe(`#/car/${carId}`);
+        expect(tabHref(from, 'engines', 'sump')).toBe(formatRoute(drillTarget(car, 'oil', shown)!));
+      }
+    }
+  });
+
+  it('leads the menu where it always led without a car, and past a car the site does not have', () => {
+    const plain = items('#/brakes').map((item) => item.href);
+    expect(plain.length).toBeGreaterThan(5);
+    expect(plain).toEqual(items('#/brakes').map((item) => item.id).map((id) => SECTIONS.find((s) => s.id === id)!.pages![0]!.href));
+    for (const car of ['no-such-car', 'constructor']) expect(items(`#/brakes?car=${car}`).map((item) => item.href), car).toEqual(plain);
+    // A designed engine (the LuAZ's) has no page of the catalogue: the section opens as it always does.
+    expect(itemHref('#/drivetrains?car=luaz-969m', 'engines')).toBe(`${SECTIONS[0]!.pages![0]!.href}?car=luaz-969m`);
+    expect(itemHref('#/drivetrains?car=luaz-969m', 'drivetrains')).toContain('#/drivetrains/part-time');
+  });
+
+  it('puts the page shown before the car: another engine’s oil, not the car’s', () => {
+    expect(tabHref('#/engines/v10?car=civic-type-r-fk8', 'engines', 'sump')).toBe('#/sump/v10');
+    expect(itemHref('#/engines/v10?car=civic-type-r-fk8', 'engines')).toContain('#/engines/i4/civic-type-r-k20c1');
+  });
+
+  it('leads the builder’s tabs to its donor, from its own address, a link’s build and the kept one', () => {
+    const donor = 'porsche-718-cayman-gt4';
+    const code = encodeBuild(factoryBuild(donor));
+    for (const hash of [`#/car/designer/from/${donor}`, `#/car/designer/${code}`, `#/car/designer/${code}?m=drive`]) {
+      expect(tabHref(hash, 'car', 'overview'), hash).toBe(`#/car/${donor}`);
+      expect(tabHref(hash, 'car', 'lap'), hash).toBe(`#/car/${donor}?m=lap`);
+    }
+    expect(tabHref(`#/car/designer/${code}`, 'car', 'drive')).toBe(`#/car/${donor}?m=drive`);
+    // The drive of a build stays the build's.
+    expect(tabHref(`#/car/designer/${code}?m=drive`, 'car', 'drive')).toBe(`#/car/designer/${code}?m=drive`);
+    keepBuild(factoryBuild(donor));
+    try {
+      expect(tabHref('#/car/designer', 'car', 'overview')).toBe(`#/car/${donor}`);
+    } finally {
+      forgetHeldBuild();
+    }
+    expect(tabHref('#/car/designer', 'car', 'overview')).toBe(`#/car/${OVERVIEW_CARS[0]}`);
   });
 });

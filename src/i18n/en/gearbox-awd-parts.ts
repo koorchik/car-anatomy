@@ -45,4 +45,5 @@ export const GEARBOX_AWD_PARTS_EN: Record<string, string> = {
   'Шина на диску. Жовта мітка на боковині показує, як колесо крутиться.': 'A tire on its wheel. The yellow mark on the sidewall shows how the wheel turns.',
   'Сухий асфальт під колесом. Мітки біжать назад зі швидкістю центру колеса.': 'Dry asphalt under the wheel. The marks run back at the speed of the wheel\'s center.',
   'Зчеплення в десять разів менше, ніж на сухому асфальті (оцінка). Колесо на льоду проковзує, щойно момент на ньому перевищить те, що тримає лід.': 'A tenth of the grip of dry asphalt (an estimate). The wheel on ice spins as soon as its torque is more than the ice can hold.',
+  'Лід': 'Ice',
 };

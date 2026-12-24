@@ -18,8 +18,7 @@ export const HOW_STEP_TITLES: Readonly<Record<HowStepId, () => string>> = {
   differential: () => t('Диференціал'),
   tyre: () => t('Шина'),
   spring: () => t('Пружина й амортизатор'),
-  // In the plural: one t() text has one English, and the singular is already the dynamometer's absorber.
-  brakes: () => t('Гальма'),
+  brakes: () => t('Гальмо'),
   whole: () => t('Одне авто з багатьох'),
 };
 
