@@ -25,7 +25,6 @@ import { G } from '../../vehicle/constants.ts';
 import type { TyreId } from '../../vehicle/vehicle.ts';
 import { RL } from '../../vehicle/wheel-bus.ts';
 import { ActionColumn, actionColumnHtml } from '../widgets/action-column.ts';
-import { demoCardRect } from '../widgets/demo-cover.ts';
 import { HeatChart } from './heat-chart.ts';
 import { HeatFailures } from './heat-failure.ts';
 import { HeatMap } from './heat-map.ts';
@@ -301,10 +300,9 @@ export class HeatScene implements SceneBody {
   }
 
   /** The disc fills the stage, so it is framed under the title and over the tools, as high as a low window leaves it. */
-  cover({ height, small }: Viewport): PanelSizes['cover'] {
+  cover({ height }: Viewport): PanelSizes['cover'] {
     const { title, tools } = this.host.ctx.slots;
-    // Beside a demonstration's card (section.ts, coverOf) the disc is clear of the title too, and may be as tall as the stage.
-    const top = !small && demoCardRect() ? 0 : Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
+    const top = Math.ceil(title.parent.getBoundingClientRect().bottom) + 6;
     const bottom = Math.ceil(height - tools.parent.getBoundingClientRect().top);
     return { top, bottom: Math.min(bottom, Math.max(0, height - top - MODEL_MIN_PX)) };
   }

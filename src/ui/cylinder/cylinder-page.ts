@@ -458,7 +458,8 @@ export class CylinderPage {
     return kinds.flatMap((kind) => kind.demos.map((demo) => ({ kind, demo }))).map(({ kind, demo }) => ({
       id: demo.id,
       title: demo.title,
-      steps: demo.steps,
+      // Every step reads its line on the chart, which stands in the dash.
+      steps: demo.steps.map(({ title, text }) => ({ title, text, dash: true })),
       run: (step, extra) => {
         const { run } = this;
         if (!run) return;
