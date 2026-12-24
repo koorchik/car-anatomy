@@ -1,0 +1,61 @@
+/* The line drawings (src/ui/car/car-art.ts, src/home/home-art.ts): their lines and fills in the site's colours. They
+ * come with car-art.ts: a car is drawn on the home page and in the table 'All cars'. */
+
+.art * {
+  transform-box: view-box;
+  vector-effect: non-scaling-stroke;
+}
+
+.art path,
+.art circle,
+.art rect {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art .a-line {
+  stroke: color-mix(in srgb, var(--bone) 55%, transparent);
+}
+
+.art .a-strong {
+  stroke: color-mix(in srgb, var(--bone) 92%, transparent);
+}
+
+.art .a-ghost {
+  stroke: color-mix(in srgb, var(--bone) 18%, transparent);
+}
+
+.art .a-hot {
+  stroke: var(--ignition);
+}
+
+.art .a-cool {
+  stroke: var(--intake);
+}
+
+.art .a-hot-soft {
+  fill: color-mix(in srgb, var(--ignition) 22%, transparent);
+}
+
+.art .a-fill-dark {
+  fill: var(--petrol-deep);
+}
+
+.art .a-fill-body {
+  fill: color-mix(in srgb, var(--intake) 7%, transparent);
+}
+
+/* Cars on a box 220 × 84: their strokes stay thin at the cards' small sizes. */
+.art-car path,
+.art-car circle,
+.art-car rect {
+  stroke-width: 1.6;
+}
+
+.art-hero path,
+.art-hero circle,
+.art-hero rect {
+  stroke-width: 2.2;
+}

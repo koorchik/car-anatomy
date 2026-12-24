@@ -29,6 +29,7 @@ import type { TransaxleDesc } from '../../drivetrain/layouts/transaxle.ts';
 import type { TablePose } from '../../drivetrain/table-drive.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
+import { dashKeys, keyMark } from '../../shell/key-words.ts';
 import type { RunStore } from '../../shell/section.ts';
 import type { DynoRuns } from '../dyno/dyno-panel.ts';
 import { PAGE_LASH, type CarDemo, type CarDemoStep, type CarVariant, type DemoControls, type DemoView } from './car-demos.ts';
@@ -55,6 +56,8 @@ const CLUTCH_KEY_DOWN = 8;
 const CLUTCH_KEY_UP = 0.6;
 /** Below this the pedal does not hold the clutch open: pedalClamp's band starts at 0.75 (elements.ts). */
 const CLUTCH_DOWN = 0.75;
+/** The keys the sentences name; none on a touch screen. */
+const KEYS = dashKeys();
 /** The stall message stays this long, s. */
 const STALL_S = 6;
 
@@ -279,7 +282,7 @@ export class CarMode {
     // Handed back to the auto clutch, the pedal is no longer where the arrows left it.
     if (s.autoClutch && !this.demo?.held) this.clutchPointer = null;
     this.clutchSent = -1;
-    this.el('gbx-clutch-key').textContent = s.autoClutch ? t('авто') : 'C';
+    this.el('gbx-clutch-key').textContent = s.autoClutch ? t('авто') : keyMark('KeyC');
   }
 
   /** Why the engine cannot be started now, or null: with the driver's clutch, only in neutral or with it down. */
@@ -287,7 +290,7 @@ export class CarMode {
     const f = this.drive().snapshot().vehicle;
     if (!this.cd || !f || this.panel.settings.autoClutch) return null;
     if (f.lever === 'N' || this.clutchPedal >= CLUTCH_DOWN) return null;
-    return t('Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).');
+    return t('Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.', KEYS);
   }
 
   /**
@@ -557,12 +560,12 @@ export class CarMode {
     this.wasRunning = running;
     this.stalledFor = Math.max(0, this.stalledFor - dt);
     const crunches = snap.vehicle?.crunches ?? 0;
-    if (crunches > this.crunchesSeen) this.say(t('Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення (C) або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.'), 5);
+    if (crunches > this.crunchesSeen) this.say(t('Хрускіт: оберти не вирівнялися, і муфта проскочила кільце синхронізатора. Вичавіть зчеплення{clutch} або вирівняйте оберти: перед нижчою передачею дайте газу в нейтралі, перед вищою відпустіть газ.', KEYS), 5);
     this.crunchesSeen = crunches;
     if (this.note && (this.note.left -= dt) <= 0) this.note = null;
     let text = '';
     if (this.note) text = this.note.text;
-    else if (this.stalledFor > 0 && !running) text = t('Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення (C) або поставте нейтраль і заведіть знову.');
+    else if (this.stalledFor > 0 && !running) text = t('Двигун заглух: зчеплення замкнулося, а обертів не вистачило. Вичавіть зчеплення{clutch} або поставте нейтраль і заведіть знову.', KEYS);
     else if (this.panel.settings.hints && running && snap.vehicle && snap.vehicle.shift === 'engaged') {
       const hint = shiftHint(this.cd!, gear, snap.rpm, snap.vehicle.speed, snap.throttle);
       if (hint) text = hint.direction === 'up' ? t('Перемкніть вище: {gear}', { gear: hint.to }) : t('Перемкніть нижче: {gear}', { gear: hint.to });

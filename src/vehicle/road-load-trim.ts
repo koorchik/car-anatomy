@@ -8,11 +8,11 @@ export const ROAD_LOAD_TRIM: RoadLoadTrim = {
   rolling: { aPerKg: 0.08619, bPerKg: 0.0020682 },
   areaShare: 0.8585,
   cars: {
-    'bmw-m3-e30': { rule: 'vmax', cdA: 0.7113 },
-    'bmw-m3-e46': { rule: 'brochure', cdA: 0.7216 },
-    'luaz-969m': { rule: 'vmax', cdA: 2.7016 },
-    'porsche-718-cayman-gt4': { rule: 'brochure', cdA: 0.7187 },
+    'bmw-m3-e30': { rule: 'vmax', cdA: 0.7117 },
+    'bmw-m3-e46': { rule: 'brochure', cdA: 0.7165 },
+    'luaz-969m': { rule: 'vmax', cdA: 3.0787 },
+    'porsche-718-cayman-gt4': { rule: 'vmax', cdA: 0.7338 },
     'porsche-cayman-s-981': { rule: 'vmax', cdA: 0.6035 },
-    'toyota-gr-yaris': { rule: 'brochure', cdA: 0.8284 },
+    'toyota-gr-yaris': { rule: 'brochure', cdA: 0.8247 },
   },
 };

@@ -215,6 +215,12 @@
   background: var(--petrol-up);
 }
 
+.chip:disabled,
+.chip[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* A chip that is a toggle (a car's system in focus) is a button: the page's font, and a hand over it. */
 button.chip {
   font-family: inherit;
@@ -784,6 +790,12 @@ input[type='range']::-moz-range-thumb {
   margin: 0;
 }
 
+/* A slider in a panel has a line of its own. */
+.panel input[type='range'],
+.results-panel input[type='range'] {
+  width: 100%;
+}
+
 /* The line under every panel's head: what kind of model the page shows (model-note.ts). */
 .model-note {
   flex: none;
@@ -1077,14 +1089,40 @@ input[type='range']::-moz-range-thumb {
     --top-h: 46px;
   }
 
+  /* The panel scrolls as a whole, so the note about the models goes with the text; its head and tabs stay. */
   .panel {
+    display: block;
     width: 100%;
     bottom: 0;
     z-index: 12;
+    overflow-y: auto;
+    scrollbar-color: var(--petrol-lit) transparent;
+    scrollbar-width: thin;
+  }
+
+  .panel > .panel-scroll {
+    overflow: visible;
+  }
+
+  /* A long button (a page's demonstration) breaks its words instead of making the panel wider than the phone. */
+  .panel > .panel-scroll .btn {
+    white-space: normal;
+  }
+
+  .panel > .panel-head,
+  .panel > .panel-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--petrol);
+  }
+
+  .panel > .panel-tabs {
+    top: var(--top-h);
   }
 
   .dash {
-    grid-template-columns: 1fr 138px 86px;
+    grid-template-columns: minmax(0, 1fr) 84px 150px;
   }
 
   .sections,

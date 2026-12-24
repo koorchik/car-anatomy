@@ -6,12 +6,12 @@
 //   its ratio as a typed-in one, so a copy of the E30's box with a coarser module still has the E30's ratios. A pair the
 //   picker cannot cut at the new module keeps its teeth (module-fit.ts). A wider face only widens the hand-set pairs.
 // - The first engineering change (anything but the name) drops the factory record: from then on the model's figures
-//   stand alone.
+//   stand alone, and a name out of the catalogue says that the box is changed (changedName).
 
 import { drivenSize, resolveGearboxDesign } from './constraints.ts';
 import type { GearboxDesign, PairSetting } from './design.ts';
 import { isModuleKey, mainPickable, moduleAsked, pickedAt, recut } from './module-fit.ts';
-import { withGearboxType } from './presets.ts';
+import { changedName, withGearboxType } from './presets.ts';
 import { faceFor, handRatios, speedPart, type WidePart } from './to-spec.ts';
 
 /** Changes that do not touch the engineering. */
@@ -23,7 +23,8 @@ export function editGearboxDesign(d: GearboxDesign, asked: Partial<GearboxDesign
   const patch = { ...asked };
   // A module no pair of the box can be cut at stops at the last one they can.
   for (const key of Object.keys(patch)) if (isModuleKey(key) && Number.isFinite(patch[key])) patch[key] = moduleAsked(d, key, patch[key]!);
-  if (patch.type !== undefined && patch.type !== d.type) return withGearboxType({ ...d, ...patch }, patch.type);
+  const name = patch.name ?? changedName(d.name);
+  if (patch.type !== undefined && patch.type !== d.type) return { ...withGearboxType({ ...d, ...patch }, patch.type), name };
   const next: GearboxDesign = { ...d, ...patch, ratios: [...(patch.ratios ?? d.ratios)], pairs: [...(patch.pairs ?? d.pairs)], cones: [...(patch.cones ?? d.cones)] };
   const has = (key: keyof GearboxDesign): boolean => key in patch && patch[key] !== d[key];
   const n = d.gears;
@@ -110,6 +111,6 @@ export function editGearboxDesign(d: GearboxDesign, asked: Partial<GearboxDesign
   // The first engineering change hands over from the factory record to the model's own figures. A patch that sets a
   // value it already has (a panel echoing its own state) changes nothing and keeps the record.
   const changed = (key: keyof GearboxDesign): boolean => JSON.stringify(patch[key]) !== JSON.stringify(d[key]);
-  if ((Object.keys(patch) as Array<keyof GearboxDesign>).some((key) => !COSMETIC.has(key) && changed(key))) next.factory = null;
+  if ((Object.keys(patch) as Array<keyof GearboxDesign>).some((key) => !COSMETIC.has(key) && changed(key))) Object.assign(next, { factory: null, name });
   return resolveGearboxDesign(next);
 }

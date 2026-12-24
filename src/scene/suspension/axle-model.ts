@@ -76,6 +76,8 @@ export interface IndependentAxleOptions {
   antiRollBar: boolean;
   /** A stripe along the bar that shows its twist (the roll scene); left off elsewhere, where the bar is just a part. */
   barStripe?: boolean;
+  /** The car's own brakes on this axle (CornerModelOptions.brake). */
+  brake?: CornerModelOptions['brake'];
 }
 
 const X = new THREE.Vector3(1, 0, 0);
@@ -283,7 +285,7 @@ export class IndependentAxleModel implements AxleModel {
     this.which = options.which;
     const space = options.which;
     const key = (k: string): string => spacedKey(k, space);
-    const cornerOptions: CornerModelOptions = { road: false, bodyPieces: false, rackEnd: false, partSpace: space, ...(options.wheel ? { wheel: options.wheel } : {}) };
+    const cornerOptions: CornerModelOptions = { road: false, bodyPieces: false, rackEnd: false, partSpace: space, ...(options.wheel ? { wheel: options.wheel } : {}), ...(options.brake ? { brake: options.brake } : {}) };
     this.left = new CornerModel(options.corner, null, cornerOptions);
     this.right = new CornerModel(options.corner, null, cornerOptions);
     for (const c of [this.left, this.right]) c.setOverlays({ forces: false, laser: false });

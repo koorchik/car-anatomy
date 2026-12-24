@@ -19,6 +19,7 @@ import { pageShown } from '../shell/registry.ts';
 import { carLinks, carsWithEngine, pageIndex } from '../vehicle/links.ts';
 import { intervalPattern, num } from './article-format.ts';
 import { VALVETRAIN_FIELD_NAMES, valvetrainArticleHtml, valvetrainFigures } from './valvetrain-article.ts';
+import { numberedSources } from './source-links.ts';
 
 const escapeHtml = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -210,7 +211,8 @@ function voiceText(s: EngineSpec): string {
   const turbo = s.aspiration === 'turbo' || s.aspiration === 'twin-turbo' || s.aspiration === 'quad-turbo';
   if (turbo) parts.push(s.turboWhine >= 0.8 ? t('гучний свист турбіни') : s.turboWhine >= 0.3 ? t('чутний свист турбіни') : t('свист турбіни ледь чутний'));
   if (turbo && s.fuel !== 'diesel') parts.push(s.blowoff >= 0.8 ? t('скид тиску в атмосферу') : s.blowoff > 0 ? t('тихий скид тиску') : t('скид тиску назад у впуск, без пшику'));
-  if (s.exhaust.groups.length > 1) parts.push(t('випускні групи розділені'));
+  // Two manifolds into one turbine are apart only as far as the turbine.
+  if (s.exhaust.groups.length > 1) parts.push(s.aspiration === 'turbo' && s.layout.kind !== 'inline' ? t('випускні колектори рядів сходяться в одній турбіні') : t('випускні групи розділені'));
   if (s.fuel !== 'diesel') parts.push(s.pops >= 0.7 ? t('часті прострели') : s.pops >= 0.3 ? t('заводські прострели у спортивному режимі') : s.pops > 0 ? t('зрідка хлопки на скиданні газу') : t('без прострелів'));
   return t('Голос: {parts}.', { parts: parts.join(', ') });
 }
@@ -236,7 +238,7 @@ function factsHtml(facts: EngineFacts, voice: string, rotary: boolean, assumed: 
   const verify = unknown.length || rod ? `<p class="verify">${unknown.length ? t('Не вдалося звірити з першоджерелом: {fields}.', { fields: unknown.join(', ') }) : ''}${rod}</p>` : '';
   const typical = assumed.length ? `<p class="verify">${t('У джерелах цього немає, тож узято типове для такого двигуна: {fields}.', { fields: assumed.join(', ') })}</p>` : '';
   const sources = facts.sources.length
-    ? `<p class="note small">${t('Джерела: {links}', { links: facts.sources.slice(0, 5).map((url, i) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${i + 1}</a>`).join(', ') })}</p>`
+    ? `<p class="note small">${t('Джерела: {links}', { links: numberedSources(facts.sources.slice(0, 5)) })}</p>`
     : '';
   return `<h3>${escapeHtml(facts.name)}</h3>
     ${facts.note ? `<p>${escapeHtml(facts.note)}</p>` : ''}

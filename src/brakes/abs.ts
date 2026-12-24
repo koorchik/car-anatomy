@@ -47,26 +47,35 @@ import { askAtMost, type BrakeController, type BrakeDemand, type BrakeSense, typ
 import type { BrakeSpec } from './spec.ts';
 import { PA_PER_BAR, type Ms2, type Pa, type S } from './units.ts';
 
-/** The law of the header. Shares of the tyre's own peak slip, g, Pa/s and s. */
+/** The law of the header. Shares of the tyre's own peak slip, g, Pa/s and s. @source brakes/abs-thresholds */
 export const RELEASE_OVER_PEAK = 1.2;
+/** @source brakes/abs-thresholds */
 export const RELEASE_DECEL_G = 1.2;
+/** @source brakes/abs-thresholds */
 export const FIRST_DUMP_PA_S = 450 * PA_PER_BAR;
+/** @source brakes/abs-thresholds */
 export const DUMP_PA_S = 250 * PA_PER_BAR;
+/** @source brakes/abs-thresholds */
 export const RETURN_PA_S = 300 * PA_PER_BAR;
+/** @source brakes/abs-thresholds */
 export const RETURN_SHARE = 0.95;
+/** @source brakes/abs-thresholds */
 export const PROBE_PA_S = 60 * PA_PER_BAR;
+/** @source brakes/abs-thresholds */
 export const PROBE_AFTER_S = 0.06;
+/** @source brakes/abs-thresholds */
 export const PROBE_PA_S2 = 1500 * PA_PER_BAR;
-/** Share of the peak slip the tyre itself must have taken up before a wheel counts as breaking away [ours]. */
+/** Share of the peak slip the tyre itself must have taken up before a wheel counts as breaking away [ours]. @source brakes/abs-thresholds */
 const TAKEN_SHARE = 0.5;
-/** The least share of the dry peak slip the unit goes down to, and how late the share follows the deceleration, s [ours]. */
+/** The least share of the dry peak slip the unit goes down to, and how late the share follows the deceleration, s [ours]. @source brakes/abs-thresholds */
 const LEAST_SHARE = 0.2;
+/** @source brakes/abs-thresholds */
 const LEARNS_S = 0.2;
-/** The peak is the dry one again where a tyre takes this long to take up its slip, s: its relaxation length over the speed [ours]. */
+/** The peak is the dry one again where a tyre takes this long to take up its slip, s: its relaxation length over the speed [ours]. @source brakes/abs-thresholds */
 const SLOW_TYRE_S = 0.1;
-/** A wheel that gains speed by this much, g, has turned back for certain, and the dump ends [ours]. */
+/** A wheel that gains speed by this much, g, has turned back for certain, and the dump ends [ours]. @source brakes/abs-thresholds */
 const RECOVERS_G = 2;
-/** Below this speed the anti-lock lets the wheels lock, m/s: the slip has no meaning there [estimate]. */
+/** Below this speed the anti-lock lets the wheels lock, m/s: the slip has no meaning there [estimate]. @source brakes/abs-thresholds */
 export const ABS_MIN_MS = 1.5;
 
 /** Phases of a wheel. */
@@ -78,6 +87,7 @@ export const sensedSlip = (sense: Readonly<BrakeSense>, wheel: number): number =
   return ground > ABS_MIN_MS ? (ground - sense.wheel[wheel]!) / ground : 0;
 };
 
+/** @source brakes/abs-phases */
 export class AntiLockControl implements BrakeController {
   readonly place = 'anti-lock' as const;
   /** PHASE of each wheel. */
@@ -214,16 +224,19 @@ export class AntiLockControl implements BrakeController {
   }
 }
 
-/** The rear axle is held when it slips more than the front by this share of the peak slip, and let on under it [ours]. */
+/** The rear axle is held when it slips more than the front by this share of the peak slip, and let on under it [ours]. @source brakes/ebd-control */
 const EBD_MARGIN = 0.1;
-/** How fast the rear pressure follows the foot again, Pa/s [ours]. */
+/** How fast the rear pressure follows the foot again, Pa/s [ours]. @source brakes/ebd-control */
 const EBD_BUILD_PA_S = 100 * PA_PER_BAR;
-/** And falls while the rear still slips more by twice the margin; alone it has to be quick enough for a wheel on its way to locking. */
+/** And falls while the rear still slips more by twice the margin; alone it has to be quick enough for a wheel on its way to locking. @source brakes/ebd-control */
 const EBD_DUMP_PA_S = 100 * PA_PER_BAR;
+/** @source brakes/ebd-control */
 const EBD_ALONE_DUMP_PA_S = 300 * PA_PER_BAR;
 /** Without an anti-lock the rear axle is let slip no more than this share of its peak, however much the front slides [ours]. */
+/** @source brakes/ebd-control */
 const EBD_ALONE_SHARE = 0.6;
 
+/** @source brakes/ebd-control */
 export class AxleSplitControl implements BrakeController {
   readonly place = 'limit' as const;
   private readonly peak: Float64Array;

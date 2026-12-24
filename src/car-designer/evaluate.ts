@@ -6,6 +6,8 @@
 //   designer's model (the engine designer's estimate for both engines, the gearbox designer's for both gearboxes), so a
 //   difference of masses comes from one model; the change sits where the unit sits (the engine at its box's centre, the
 //   gearbox at the end of the donor engine's crank);
+// - a drive of the drivetrain designer (stage V9c) adds what that designer weighs its parts at, over the axle or between
+//   the axles where each stands, and moves the height of the centre of mass by as much as the visitor moved it there;
 // - centre of mass height: the donor's plus the engine's shift. The engine keeps its lowest point where the donor's
 //   engine had it, but never sits higher than the donor's crank, so a shallower (dry) pan lowers it;
 // - 0–100, 0–400 m, v_max and its gear: the gearbox designer's quasi-static model (evaluateGearbox) with this engine's
@@ -27,7 +29,7 @@
 // frames (sensitivity.ts); evaluateBuild runs it through. The input goes through resolveBuild first.
 
 import { engineById, engineFacts } from '../data/engines.ts';
-import { lapCarDrive } from '../data/car-drive.ts';
+import { lapAwdDrive, lapCarDrive } from '../data/car-drive.ts';
 import { gearboxById } from '../data/gearboxes.ts';
 import type { Design, PublishedFigures } from '../designer/design.ts';
 import { FUELS } from '../designer/fuels.ts';
@@ -67,9 +69,10 @@ import { engineToCar } from '../vehicle/packaging.ts';
 import { topSpeed } from '../vehicle/powertrain.ts';
 import { roadLoadCoeffs, roadLoadN, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import type { TyreId, VehicleSpec } from '../vehicle/vehicle.ts';
-import { donorById, type CarBuild, type IdealGearbox } from './build.ts';
+import { donorById, FRONT_SHARE, type CarBuild, type IdealGearbox } from './build.ts';
 import { chassisInCar } from './chassis-in-car.ts';
-import { buildLine, drivelineChange, onAxles } from './driveline.ts';
+import { factoryDesign as ownDriveline } from '../drive-layout/designer/constraints.ts';
+import { axleBringsDiff, buildLine, drivelineChange, drivenFrontShare, onAxles } from './driveline.ts';
 import { buildLap, buildLapPowertrain, type LapBox } from './lap.ts';
 import { gearboxCopy } from './own.ts';
 import { donorGearboxType, drivenTyreSize, resolveBuildWithNotes, type ResolveNote } from './resolve.ts';
@@ -320,7 +323,7 @@ function rebaseGearbox(g: GearboxDesign, donor: CarRecord, car: CarRecord, rl: R
     crr: rl.a / (m * G),
   };
   if (build.finalDrive !== null) Object.assign(patch, { finalDrive: build.finalDrive, finalPair: null });
-  if (line && !(build.gearbox && 'design' in build.gearbox)) {
+  if (line && axleBringsDiff(build)) {
     const { device } = line.driveline[mainAxle(line.driveline)]!;
     if (device.kind !== 'twin-clutch' && device.kind !== 'superposition') Object.assign(patch, designDiff(device));
   }
@@ -530,14 +533,17 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const kind: CarPerformance['gearboxKind'] = g === null ? 'donor' : 'catalogue' in g ? 'catalogue' : 'design' in g ? 'design' : 'ideal';
   const donorGearboxMassKg = donorBox ? gearboxMassKg(donorBox) : 0;
 
+  const drive = build.driveline && 'design' in build.driveline ? build.driveline.design : null;
+  const raisedM = drive ? drive.cgHeightM - ownDriveline(donor.id).cgHeightM : 0;
+
   // The car with the new units, before the gearbox's own mass is known for an ideal box (it weighs the donor's). `box`: the
   // gearbox when it is of another kind than the donor's, which the shafts to a second axle follow.
   const place = (gearboxDelta: number, box?: LaneCar['box']): CarRecord => {
-    const drive = drivelineChange(donor, build.driveline, base, box);
-    const driveKg = drive.frontKg + drive.middleKg + drive.rearKg;
+    const added = drivelineChange(donor, build.driveline, base, box);
+    const addedKg = added.frontKg + added.middleKg + added.rearKg;
     // An axle moved to the other end may weigh nothing more, and still leans on the other wheels.
-    const driveMoved = drive.frontKg !== 0 || drive.middleKg !== 0 || drive.rearKg !== 0;
-    if (engineDelta === 0 && gearboxDelta === 0 && !driveMoved && fit.crankDropMm === 0 && !build.tyre) return base;
+    const driveMoved = added.frontKg !== 0 || added.middleKg !== 0 || added.rearKg !== 0;
+    if (engineDelta === 0 && gearboxDelta === 0 && !driveMoved && raisedM === 0 && fit.crankDropMm === 0 && !build.tyre) return base;
     const M = drivingMassKg(donor);
     const a = donor.body.wheelbaseM * (1 - donor.body.frontShare);
     const x0 = -a;
@@ -547,19 +553,19 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
     // The gearbox bolts to the end of the donor engine's crank.
     const gz = engineToCar(donor.mount, [0, 0, donorOwn.box.min[2]]);
     const gAt: Vec3 = [gz[0] + donor.packaging!.crankFront[0], gz[1] + donor.packaging!.crankFront[1], gz[2] + donor.packaging!.crankFront[2]];
-    const M1 = M + engineDelta + gearboxDelta + driveKg;
+    const M1 = M + engineDelta + gearboxDelta + addedKg;
     // The axles weigh on their own wheels, the shafts between them on both alike. Their height is left out, as the
     // drivetrain designer leaves it.
-    const driveX = -donor.body.wheelbaseM * (drive.rearKg + drive.middleKg / 2);
+    const driveX = -donor.body.wheelbaseM * (added.rearKg + added.middleKg / 2);
     const x1 = (M * x0 + perf.massKg * e1[0] - donorPerf.massKg * e0[0] + gearboxDelta * gAt[0] + driveX) / M1;
-    const z1 = ((M + driveKg) * z0 + perf.massKg * e1[2] - donorPerf.massKg * e0[2] + gearboxDelta * gAt[2]) / M1;
+    const z1 = ((M + addedKg) * z0 + perf.massKg * e1[2] - donorPerf.massKg * e0[2] + gearboxDelta * gAt[2]) / M1 + raisedM;
     const size = tyre.size;
     const tyres = base.drive === 'fwd' ? { ...donor.tyre, id: tyre.id, size } : { ...donor.tyre, id: tyre.id, ...(donor.tyre.sizeRear ? { sizeRear: size } : { size }) };
-    const moved = engineDelta !== 0 || gearboxDelta !== 0 || driveMoved || fit.crankDropMm !== 0;
+    const moved = engineDelta !== 0 || gearboxDelta !== 0 || driveMoved || fit.crankDropMm !== 0 || raisedM !== 0;
     return {
       ...base,
       engine: engineId,
-      massKg: donor.massKg + engineDelta + gearboxDelta + driveKg,
+      massKg: donor.massKg + engineDelta + gearboxDelta + addedKg,
       body: moved ? { ...donor.body, frontShare: 1 + x1 / donor.body.wheelbaseM, cgHeightM: z1 } : donor.body,
       tyre: tyres,
     };
@@ -643,9 +649,9 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const gearboxReliability = assessGearbox(gearbox);
   // The donor's own box laps as the canonical lap drives it (lapPowertrain) only with its own final drive: that path
   // knows nothing of the build's, so with another final drive (the panel rounds it to 0.01) it laps on the new overall
-  // ratios, as any other box. The same goes for a build on other axles. A donor without a real box on the canonical lap
-  // stays on the stand-in (lap.ts).
-  if (kind !== 'ideal' && lapCarDrive(donor.id) && (build.driveline || kind === 'catalogue' || kind === 'design' || (kind === 'donor' && build.finalDrive !== null && Math.abs(build.finalDrive - donorBox!.finalDrive) > 0.005))) {
+  // ratios, as any other box. The same goes for a build on other axles. A donor whose canonical lap runs on the stand-in box
+  // stays on it, or a final drive would seem to move the lap by what separates the two boxes.
+  if (kind !== 'ideal' && (lapCarDrive(donor.id) || lapAwdDrive(donor.id)) && (build.driveline || kind === 'catalogue' || kind === 'design' || (kind === 'donor' && build.finalDrive !== null && Math.abs(build.finalDrive - donorBox!.finalDrive) > 0.005))) {
     lapBox = { kind: 'real', gears: gearbox.gears.map((x) => ({ overall: x.overall, efficiency: x.efficiency })) };
   }
   yield;
@@ -654,7 +660,9 @@ export function* evaluateSteps(input: unknown): Generator<void, CarPerformance, 
   const ownChassis = build.suspension === null ? donorChassis(donor) : 'catalogue' in build.suspension ? (catalogueEntry(build.suspension.catalogue)?.design ?? null) : build.suspension.design;
   const placed = ownChassis ? chassisInCar(ownChassis, car) : null;
   // A chosen split of the drive reaches the chassis too; the donor's own axles keep what its chassis design says.
-  const chassisDesign = placed && build.driveline?.driven === 'both' ? { ...placed, driveFront: build.driveline.frontShare } : placed;
+  const driveFront = build.driveline && drivenFrontShare(build.driveline);
+  // Within the suspension designer's own range (0.1 to 0.9), so its page opens the same chassis.
+  const chassisDesign = placed && driveFront !== null ? { ...placed, driveFront: Math.min(FRONT_SHARE.max, Math.max(FRONT_SHARE.min, driveFront)) } : placed;
   // The chassis's spec and its model are two heavy parts.
   if (chassisDesign) chassisSpec(chassisDesign);
   yield;

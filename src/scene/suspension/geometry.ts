@@ -156,6 +156,11 @@ export function tyreProfile(freeR: number, rimR: number, width: number, beadWidt
   return [...inner, ...pts.filter(([r]) => r > rimR + wall * 0.3), ...outer];
 }
 
+/** Thickness of a rim's barrel: 6 mm. */
+const RIM_SHELL = 0.06;
+/** The radius left inside a rim's barrel at its drop centre: a brake that reaches farther out does not go into the wheel. */
+export const rimRoom = (rimR: number, well: number): number => rimR - RIM_SHELL - well;
+
 /**
  * Wheel rim as a thin shell of revolution, [radius, axial], a loop with the tyre side first (towards +axial, so its
  * normals face out): inboard flange, bead seat, drop centre, outboard bead seat and flange, then back along the inside
@@ -163,7 +168,7 @@ export function tyreProfile(freeR: number, rimR: number, width: number, beadWidt
  */
 export function rimProfile(rimR: number, rimWidth: number, well = 0.25): Array<[number, number]> {
   const h = rimWidth / 2;
-  const t = 0.06; // 6 mm shell
+  const t = RIM_SHELL;
   const flange = rimR + 0.2;
   return [
     [rimR - t, -h - 0.03],

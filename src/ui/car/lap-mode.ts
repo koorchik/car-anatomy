@@ -273,7 +273,6 @@ export class CarLapMode {
     this.panel.hidden = false;
     if (first) {
       this.ctx.audio.resume();
-      this.name(t('Про коло'));
     }
     if (this.car?.id !== car.id || this.model !== model) {
       if (this.model && this.model !== model) this.rest(this.model);
@@ -312,20 +311,10 @@ export class CarLapMode {
     this.model = null;
     this.road?.group.removeFromParent();
     document.body.classList.remove('car-lap');
-    this.name(t('Про авто'));
     this.showDash(false);
     this.panel.hidden = true;
     this.ctx.audio.suspend();
     this.syncButtons();
-  }
-
-  /** The panel's name in its title, on the desktop's button that brings it back and for screen readers. */
-  private name(text: string): void {
-    const root = this.ctx.slots.root;
-    this.ctx.slots.panelTitle.textContent = text;
-    const toggle = root.querySelector<HTMLElement>('#panel-toggle-closed');
-    if (toggle) toggle.textContent = text;
-    root.querySelector('#panel')?.setAttribute('aria-label', text);
   }
 
   /** The model as the overview shows it: level, wheels straight, engine stopped. */
@@ -395,7 +384,7 @@ export class CarLapMode {
         peak: fmt(peak * 100),
       }),
       t('Коло авто їде лише на заводських шинах: на напівсліках і сліках модель шасі з типовою геометрією й оцінкою центру мас відриває внутрішні колеса або перекидається раніше, ніж відпускають шини.'),
-      t('Притискної сили немає, опір повітря один для всіх швидкостей. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.'),
+      t('Притискної сили немає, а коефіцієнт опору повітря однаковий на всіх швидкостях: сама сила росте з квадратом швидкості. Температури шин, гальм і оливи немає: олива стоїть на 120 °C. ABS і ESC немає, лише ідеальна межа зчеплення.'),
       t('Олива рахується для заводського картера, повного рівня й без акумулятора, як на сторінці оливи. Двигун у моделі оливи не нахиляється разом із креном кузова.'),
     ];
     this.$('car-lap-limits-list').innerHTML = limits.map((line) => `<li>${line}</li>`).join('');

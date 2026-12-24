@@ -596,7 +596,7 @@ export const CATALOGUE: CatalogueEntry[] = [
   },
   {
     id: 'v6-90',
-    title: 'V6 із кутом 90°, нерівні спалахи',
+    title: 'V6 із кутом 90°',
     example: 'Buick 231 (до 1977 р.)',
     firing: { order: [1, 6, 5, 4, 3, 2], intervals: [150, 90, 150, 90, 150, 90] },
     factory: { idleRpm: 650, revTimeS: 1.6, rough: 0.9 },

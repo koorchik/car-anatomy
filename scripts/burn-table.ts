@@ -2,9 +2,8 @@
 // or early spark costs. Run after changing src/designer/burn.ts or src/combustion/:
 //   node scripts/burn-table.ts [engine id...]
 
-import { knockLimit } from '../src/combustion/knock.ts';
 import { runCycle } from '../src/combustion/cycle.ts';
-import { findMbt } from '../src/combustion/mbt.ts';
+import { findMbt, knockLimit } from '../src/combustion/mbt.ts';
 import { FULL_THROTTLE, SANDIA, sandiaAt } from '../src/combustion/reference.ts';
 import { engineById } from '../src/data/engines.ts';
 import { timingKept } from '../src/designer/burn.ts';

@@ -24,19 +24,18 @@ import { assessGearbox, type GearboxReliability } from '../../gearbox-designer/r
 import { compareGearboxMetrics, gearboxMetrics, gearboxSnapshot, type GearboxMetric } from '../../gearbox-designer/sensitivity.ts';
 import { geometryKey } from '../../gearbox-designer/to-spec.ts';
 import { t } from '../../i18n/t.ts';
-import { BACK_TO_BUILD, cameFromCar, putInCar } from '../../car-designer/store.ts';
-import { CARS } from '../../data/cars.ts';
 import { router, type RouteTarget } from '../../shell/router.ts';
 import type { Route } from '../../shell/routes.ts';
+import type { StatusCard } from '../../shell/section.ts';
 import type { TitleState } from '../../shell/title-block.ts';
 import { DESIGNER_WORDS, designerActionsRow } from '../widgets/designer-actions.ts';
-import { gearboxDesignerTitle, gearboxDesignSummary, gearboxDesignTitle } from './title.ts';
+import { IntoCar } from '../widgets/into-car.ts';
+import { gearboxDesignerTitle, gearboxDesignFigures, gearboxDesignSummary, gearboxDesignTitle } from './title.ts';
 import { GearboxControlsPanel, type GearboxPatch } from './controls-panel.ts';
 import { GearboxResultsPanel, type Pinned } from './results-panel.ts';
 import { designTableLayout } from './table-layout.ts';
 import './gearbox-designer.css';
 
-const STORAGE_KEY = 'car-anatomy.gearbox-design';
 const REBUILD_INTERVAL_MS = 130;
 const SOUND_DELAY_MS = 240;
 const URL_DELAY_MS = 300;
@@ -54,12 +53,16 @@ export interface GearboxDesignerHost {
   soundEngine(d: GearboxDesign): void;
   /** The page's name, the line under it and its actions, for the shell's TitleBlock. */
   heading(state: TitleState): void;
+  /** A figure points at one of its causes: the panel of parameters comes out, if it is closed. */
+  showParams(): void;
   /** "Drive" was pressed: start the engine now, while the click still lets the sound start. */
   startEngine(): void;
   /** Plays the run back through the 3D box and the sound; `at` hears the time of every frame, and null at the end. */
   play(run: DesignRun, at: (time: number | null) => void): void;
   /** The design the run was made for changed: stop playing it back. */
   stopPlay(): void;
+  /** The status card that asks about changes the car has not got (into-car.ts). */
+  carCard(): StatusCard;
 }
 
 export class GearboxDesignerPage {
@@ -92,6 +95,17 @@ export class GearboxDesignerPage {
   private running = false;
   /** The design the shown run of "Drive" belongs to; its figures say nothing of another design. */
   private runFor: GearboxDesign | null = null;
+  /** 'Put in the car' and the way back to the car builder. */
+  private readonly intoCar = new IntoCar({
+    kind: 'gearbox',
+    card: () => this.host.carCard(),
+    code: () => encodeGearboxDesign(this.design),
+    unit: () => ({ gearbox: this.design }),
+    settle: () => {
+      window.clearTimeout(this.urlTimer);
+      router.replace(gearboxDesignerRoute(this.design));
+    },
+  });
 
   constructor(host: GearboxDesignerHost) {
     this.host = host;
@@ -103,7 +117,10 @@ export class GearboxDesignerPage {
       drive: () => void this.drive(),
       pin: () => this.pin(true),
       unpin: () => this.pin(false),
-      focus: (id) => this.controls.focus(id),
+      focus: (id) => {
+        this.host.showParams();
+        this.controls.focus(id);
+      },
     });
     this.buildHeader();
     this.controlsHost.className = 'gbd-params';
@@ -131,17 +148,9 @@ export class GearboxDesignerPage {
     return gearboxDesignSummary(this.design);
   }
 
-  /** What the TitleBlock shows (title.ts): 'Put in the car' among the actions when the visitor came from the car builder. */
+  /** What the TitleBlock shows (title.ts). */
   titleState(): TitleState {
-    return gearboxDesignerTitle(this.design, cameFromCar(router.current) ? () => this.putInCar() : null, CARS[router.current.query.car ?? '']);
-  }
-
-  /** Back into the car builder's build with this gearbox (whole-car plan, the way there and back). */
-  putInCar(): void {
-    // The address this page has yet to write would land over the builder's once the push is made: drop it.
-    window.clearTimeout(this.urlTimer);
-    putInCar({ gearbox: this.design });
-    router.push(BACK_TO_BUILD);
+    return { ...gearboxDesignerTitle(this.design, this.intoCar.actions(), gearboxDesignFigures(this.perf, this.rel)), ...this.intoCar.title() };
   }
 
   /** The presets build their designs (teeth and all): only when they are first needed. */
@@ -166,7 +175,7 @@ export class GearboxDesignerPage {
     nameLabel.textContent = t('Назва');
     this.nameInput.id = 'gbd-name';
     this.nameInput.className = 'param-text';
-    this.nameInput.maxLength = 60;
+    this.nameInput.maxLength = 80;
     this.nameInput.placeholder = t('Своя коробка');
     this.nameInput.addEventListener('input', () => this.apply({ name: this.nameInput.value }, 'name'));
 
@@ -241,30 +250,34 @@ export class GearboxDesignerPage {
     if (first === 'engine') {
       const engine = `${DESIGN_ENGINE}${rest[0] ?? ''}`;
       if (!engineSource(engine)) return null;
-      return editGearboxDesign(GearboxDesignerPage.stored() ?? resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN), { engine });
+      return editGearboxDesign(GearboxDesignerPage.stored(route) ?? resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN), { engine });
     }
     if (first) return decodeGearboxDesign(first);
-    return GearboxDesignerPage.stored();
+    return GearboxDesignerPage.stored(route);
   }
 
-  private static stored(): GearboxDesign | null {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? decodeGearboxDesign(saved) : null;
-    } catch {
-      return null;
-    }
+  private static stored(route: Route): GearboxDesign | null {
+    const saved = IntoCar.savedCode('gearbox', route);
+    return saved ? decodeGearboxDesign(saved) : null;
   }
 
+  /** Opens a design; without one, the starting design: the one on the page may be the car's. */
   enter(design: GearboxDesign | null): void {
     this.active = true;
     this.lastGeometry = '';
     this.lastSound = '';
-    this.setDesign(design ?? this.design);
+    this.open(design ?? resolveGearboxDesign(DEFAULT_GEARBOX_DESIGN));
+  }
+
+  /** Another address's design, on the page already or as it opens. */
+  open(design: GearboxDesign): void {
+    this.setDesign(design);
+    this.intoCar.enter(router.current);
   }
 
   leave(): void {
     this.active = false;
+    this.intoCar.leave();
     window.clearTimeout(this.rebuildTimer);
     window.clearTimeout(this.soundTimer);
     window.clearTimeout(this.urlTimer);
@@ -275,6 +288,7 @@ export class GearboxDesignerPage {
     this.before = null;
     this.controls.clearEffects();
     this.design = resolveGearboxDesign(design);
+    this.intoCar.edited();
     this.recompute();
     this.nameInput.value = this.design.name;
     this.requestDraw();
@@ -286,6 +300,7 @@ export class GearboxDesignerPage {
   private apply(patch: GearboxPatch, id: string): void {
     if (this.before?.id !== id) this.before = { id, metrics: this.metrics() };
     this.design = editGearboxDesign(this.design, patch);
+    this.intoCar.edited();
     // A new name keeps the run; anything else makes it another box's.
     if (id === 'name') {
       if (this.runFor) this.runFor = this.design;
@@ -325,7 +340,9 @@ export class GearboxDesignerPage {
       this.factoryNote.textContent =
         this.design.type === 'dct'
           ? t('Коробка з каталогу без змін, з її опублікованими числами. Обидва вторинні вали конструктор ставить на одній міжосьовій, тож частину зубців підібрав сам. Перша інженерна зміна вмикає розрахунок за моделлю.')
-          : t('Коробка з каталогу без змін: числа передач опубліковані, а зубці, модулі й ширини — реконструкція під ці числа. Перша інженерна зміна вмикає розрахунок за моделлю.');
+          : this.design.factory && !recordById(this.design.factory.gearbox)?.unverified.includes('teeth')
+            ? t('Коробка з каталогу без змін: числа передач і зубці опубліковані, а модулі й ширини — наша реконструкція. Перша інженерна зміна вмикає розрахунок за моделлю.')
+            : t('Коробка з каталогу без змін: числа передач опубліковані, а зубці, модулі й ширини — реконструкція під ці числа. Перша інженерна зміна вмикає розрахунок за моделлю.');
       this.presetNote.hidden = this.presetNoted !== this.design;
       if (document.activeElement !== this.nameInput) this.nameInput.value = this.design.name;
       this.controls.sync(this.design, this.perf);
@@ -366,13 +383,7 @@ export class GearboxDesignerPage {
     window.clearTimeout(this.urlTimer);
     this.urlTimer = window.setTimeout(() => {
       if (!this.active) return;
-      const target = gearboxDesignerRoute(this.design);
-      router.replace(target);
-      try {
-        localStorage.setItem(STORAGE_KEY, target.path[0]!);
-      } catch {
-        // A private window can refuse storage; the address still holds the design.
-      }
+      this.intoCar.write(gearboxDesignerRoute(this.design));
     }, URL_DELAY_MS);
   }
 

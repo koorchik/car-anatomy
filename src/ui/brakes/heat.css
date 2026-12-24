@@ -1,0 +1,270 @@
+/* The scene 'Heat' of the brakes' pages (heat-scene.ts). Only tokens here: tests/ui-tokens.test.ts allows this file no
+ * literal colour or radius; the curves' and the paint's colours come from the palette through the markup. */
+
+/* The dash */
+.dash > #brk-h-action {
+  flex: 0 0 236px;
+}
+
+.brk-h-runs button {
+  flex: 1;
+  padding-inline: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dash > .brk-h-chart-col {
+  flex: 1 1 520px;
+  gap: 4px;
+  min-width: 0;
+  padding-block: 8px 6px;
+}
+
+.brk-h-head {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brk-h-reads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s-3);
+  align-items: baseline;
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--bone-dim);
+}
+
+.brk-h-reads b {
+  color: var(--bone);
+}
+
+.brk-h-phase {
+  min-width: 172px;
+}
+
+.brk-h-read {
+  white-space: nowrap;
+}
+
+.brk-h-read[hidden] {
+  display: none;
+}
+
+.brk-h-read b {
+  display: inline-block;
+  min-width: 3.4em;
+}
+
+.brk-h-read i {
+  display: inline-block;
+  width: 12px;
+  margin-right: 5px;
+  vertical-align: 3px;
+  border-top: 3px solid var(--c);
+}
+
+.brk-h-read i.dashed {
+  border-top-style: dashed;
+}
+
+.brk-h-remember {
+  flex: none;
+  padding: 3px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.brk-h-chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.brk-h-chart canvas,
+.brk-h-map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.dash > .brk-h-map-col {
+  flex: 0 0 210px;
+  padding: 6px;
+}
+
+.dash > .brk-h-map-col.brk-h-none {
+  display: none;
+}
+
+.brk-h-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The left panel */
+.brk-h-table {
+  width: 100%;
+  margin-bottom: var(--s-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+
+.brk-h-table th {
+  padding: 3px 0;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--bone-dim);
+}
+
+.brk-h-table td,
+.brk-h-table thead th {
+  padding: 3px 0 3px var(--s-2);
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.brk-h-table caption {
+  caption-side: bottom;
+  font-size: 13px;
+  text-align: left;
+  color: var(--bone-dim);
+}
+
+.brk-h-ways th {
+  position: relative;
+  padding-left: 24px;
+}
+
+.brk-h-scale {
+  position: relative;
+  height: 32px;
+}
+
+.brk-h-scale i {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  border-radius: var(--r-1);
+}
+
+.brk-h-scale span {
+  position: absolute;
+  top: 16px;
+  font-size: 12px;
+  color: var(--bone-dim);
+  transform: translateX(-50%);
+}
+
+.brk-h-check {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  margin-top: var(--s-2);
+  font-size: 14px;
+}
+
+.brk-h-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ignition);
+}
+
+#brk-h-look {
+  margin-bottom: var(--s-2);
+}
+
+.brk-h-dabs {
+  display: flex;
+  gap: var(--s-4);
+  margin: 0 0 var(--s-1);
+  padding: 0;
+  list-style: none;
+}
+
+.brk-h-dabs li {
+  font-size: 14px;
+}
+
+.brk-h-dabs i {
+  display: inline-block;
+  width: 12px;
+  height: 18px;
+  margin-right: 6px;
+  vertical-align: -4px;
+  background: var(--fresh);
+  border-radius: var(--r-1);
+}
+
+.brk-h-dabs .turned i {
+  background: var(--turned);
+}
+
+.brk-h-dabs .turned {
+  font-weight: 600;
+}
+
+/* A phone: the action and the chart in sight, the lap a swipe away. */
+@media (max-width: 860px) {
+  .dash > #brk-h-action {
+    flex-basis: 132px;
+    padding-inline: 6px;
+  }
+
+  .brk-h-runs button {
+    padding: 4px 2px;
+    font-size: 11px;
+    white-space: normal;
+  }
+
+  .dash > .brk-h-chart-col {
+    flex: 0 0 calc(100vw - 150px);
+    padding-inline: 6px;
+  }
+
+  .brk-h-head {
+    gap: 4px;
+    align-items: flex-start;
+  }
+
+  .brk-h-reads {
+    gap: 0 8px;
+    font-size: 11.5px;
+  }
+
+  .brk-h-phase {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .brk-h-read b {
+    min-width: 0;
+  }
+
+  #brk-h-read-surface,
+  #brk-h-read-pedal,
+  #brk-h-read-decel {
+    display: none;
+  }
+
+  .brk-h-remember {
+    max-width: 88px;
+    padding: 2px 6px;
+    font-size: 11.5px;
+    white-space: normal;
+  }
+
+  .dash > .brk-h-map-col {
+    flex-basis: 170px;
+  }
+}

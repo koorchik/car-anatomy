@@ -2,14 +2,10 @@
 // of its own to show them. A picture stands still until its card is hovered or focused; then CSS plays it (home.css),
 // and with reduced motion it never moves. The slider-crank's keyframes are computed here, so the piston and the rod
 // move as a real crank drives them. No text: labels, where a picture has them, come in from the caller through t().
+// A car from the side is drawn by src/ui/car/car-art.ts, which the table 'All cars' shares.
 
-import type { ArtId, CarLayout } from './home-cards.ts';
-
-const r1 = (x: number): string => String(Math.round(x * 10) / 10);
-
-function svg(viewBox: string, body: string, className = ''): string {
-  return `<svg class="art${className ? ` ${className}` : ''}" viewBox="${viewBox}" aria-hidden="true" focusable="false">${body}</svg>`;
-}
+import { BODIES, ENGINE_BOX, engineBlock, r1, svg, wheel } from '../ui/car/car-art.ts';
+import type { ArtId } from './home-cards.ts';
 
 /** A spur gear centred on 0,0 with its first tooth on the +x axis. */
 function gearPath(teeth: number, pitch: number, depth: number): string {
@@ -199,111 +195,25 @@ function oilArt(): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Cars from the side, facing right: the outline of the body, where the engine sits and which wheels it drives.
+// Inside the cylinder: the flame from the plug over the piston, and the loop of the pressure with its dot.
 
-interface Body {
-  outline: string;
-  windows: string;
-  /** Wheel centres along the box. */
-  rear: number;
-  front: number;
-  /** A wing, a scoop, an intake: lines of the body's own. */
-  extra?: string;
-}
-
-/**
- * On a box 220 × 84: ground at 74, wheels of radius 14 with their centres at 60, so a unit is about 23 mm and each body
- * keeps its car's length, height, wheelbase and overhangs roughly to scale.
- */
-const BODIES: Record<CarLayout['body'], Body> = {
-  // Civic Type R FK8: a long hatch with a raked screen and its wing over the tailgate.
-  hatch: {
-    outline:
-      'M13 62 L12 45 C12 37 16 32 22 29 L30 25 C46 19 62 15 86 14 C100 13 112 14 120 17 L150 34 C170 37 190 40 202 43 C207 45 209 50 208 56 L206 63 L185 63 A19 19 0 0 0 147 63 L69 63 A19 19 0 0 0 31 63 Z',
-    windows: 'M31 29 C45 23 60 19 76 18 L80 32 L34 33 Z M86 18 C100 17 110 17 116 19 L138 33 L90 33 Z',
-    extra: 'M14 25 H36 M24 25 L26 30 M190 41 L200 43',
-    rear: 50,
-    front: 166,
-  },
-  // 911 (992): the engine behind the rear axle, a roof that runs in one arc down to the tail.
-  fastback: {
-    outline:
-      'M14 61 L14 50 C14 42 18 38 26 35 C40 29 52 22 66 17 C80 13 98 12 110 14 C120 16 128 20 138 28 L150 35 C168 37 186 39 198 42 C206 44 209 49 208 56 L207 62 L184 62 A19 19 0 0 0 146 62 L79 62 A19 19 0 0 0 41 62 Z',
-    windows: 'M56 28 C66 21 78 18 90 17 L94 31 L52 31 Z M100 17 C112 16 122 19 130 25 L140 32 L102 32 Z',
-    extra: 'M18 40 H30',
-    rear: 60,
-    front: 165,
-  },
-  // M3 (E30): a box with an upright screen and pillar, a flat roof and the spoiler on the boot.
-  sedan: {
-    outline:
-      'M11 62 L11 42 L16 39 L44 37 L58 35 L72 19 C74 17.5 76 17 80 17 L118 17 C121 17 123 18 125 20 L140 34 L192 37 C197 37 199 39 199 42 L199 62 L181 62 A19 19 0 0 0 143 62 L71 62 A19 19 0 0 0 33 62 Z',
-    windows: 'M64 33 L75 21 L95 20 L95 33 Z M100 20 L118 20 C120 20 121 21 122 22 L133 33 L100 33 Z',
-    extra: 'M12 37 L32 36',
-    rear: 52,
-    front: 162,
-  },
-  // WRX STI: a modern saloon, its big wing on the boot and the scoop on the bonnet.
-  saloon: {
-    outline:
-      'M9 62 L9 44 C9 40 11 38 15 37 L40 34 C52 25 64 18 80 15 C96 13 112 14 122 17 C128 19 134 24 146 33 C170 36 188 39 200 42 C205 44 207 48 206 55 L205 62 L183 62 A19 19 0 0 0 145 62 L69 62 A19 19 0 0 0 31 62 Z',
-    windows: 'M48 32 C58 24 68 19 82 18 L84 32 Z M90 18 C104 17 114 18 120 20 C126 23 132 28 138 32 L90 32 Z',
-    extra: 'M11 25 H38 M17 25 L19 36 M32 25 L33 34 M160 36 L176 37',
-    rear: 50,
-    front: 164,
-  },
-  // 718 Cayman GT4: the engine ahead of the rear axle, an intake behind the door and a wing on stalks.
-  'mid-coupe': {
-    outline:
-      'M14 61 L14 46 C14 42 16 40 20 39 L46 36 C58 34 68 30 78 24 C88 17 100 15 110 15 C122 15 130 19 140 27 L152 35 C170 37 188 40 199 43 C205 45 207 49 206 56 L205 62 L182 62 A19 19 0 0 0 144 62 L75 62 A19 19 0 0 0 37 62 Z',
-    windows: 'M80 30 C88 22 96 19 104 19 L104 31 Z M110 19 C120 19 128 22 134 27 L140 32 L110 32 Z',
-    extra: 'M12 24 H40 M20 24 L22 38 M34 24 L35 36 M78 41 C82 39 86 39 90 41 L88 48 L79 47 Z',
-    rear: 56,
-    front: 163,
-  },
-};
-
-/** Where the engine block sits in the box, by where the car carries it. */
-const ENGINE_BOX: Record<CarLayout['engine'], (body: Body) => { x: number; y: number; w: number }> = {
-  front: (b) => ({ x: b.front - 27, y: 37, w: 24 }),
-  mid: (b) => ({ x: b.rear + 6, y: 35, w: 28 }),
-  rear: (b) => ({ x: b.rear - 36, y: 37, w: 28 }),
-};
-
-function wheel(x: number, driven: boolean): string {
-  return `<g class="car-wheel${driven ? ' driven' : ''}" style="transform-origin:${x}px 60px">
-      <circle class="${driven ? 'a-hot' : 'a-strong'} a-fill-dark" cx="${x}" cy="60" r="14" />
-      <circle class="a-line" cx="${x}" cy="60" r="8" />
-      <path class="a-line" d="M${x} 52 V68 M${x - 8} 60 H${x + 8}" />
-    </g>`;
-}
-
-function engineBlock(box: { x: number; y: number; w: number }): string {
-  const { x, y, w } = box;
-  return `<rect class="a-hot a-hot-soft" x="${x}" y="${y}" width="${w}" height="14" rx="2" />
-    <path class="a-hot" d="M${r1(x + w / 3)} ${y} V${y + 14} M${r1(x + (2 * w) / 3)} ${y} V${y + 14}" />`;
-}
-
-/** A car from the side: body, windows, engine and the driven wheels marked in the ignition colour. */
-export function carArt(layout: CarLayout, className = 'art-car'): string {
-  const body = BODIES[layout.body];
-  const block = ENGINE_BOX[layout.engine](body);
-  const drives = { rear: layout.drive !== 'fwd', front: layout.drive !== 'rwd' };
-  const from = r1(block.x + block.w / 2);
-  // The drive from the engine to each driven axle, along the floor.
-  const shafts = [drives.rear ? `M${from} 57 H${body.rear}` : '', drives.front ? `M${from} 57 H${body.front}` : ''].filter(Boolean).join(' ');
+function cylinderArt(): string {
   return svg(
-    '0 0 220 84',
+    '0 0 240 140',
     `
-    <path class="a-ghost" d="M4 74 H216" />
-    <path class="a-strong a-fill-body" d="${body.outline}" />
-    <path class="a-line" d="${body.windows}" />
-    ${body.extra ? `<path class="a-line" d="${body.extra}" />` : ''}
-    ${wheel(body.rear, drives.rear)}
-    ${wheel(body.front, drives.front)}
-    ${shafts ? `<path class="a-cool" d="${shafts}" stroke-width="2.5" />` : ''}
-    ${engineBlock(block)}`,
-    className,
+    <path class="a-fill-dim" d="M28 24 H98 V62 H28 Z" />
+    <g clip-path="url(#art-cylinder-clip)"><circle class="a-hot-soft" cx="63" cy="22" r="33" /><circle class="a-hot" cx="63" cy="22" r="33" /></g>
+    <defs><clipPath id="art-cylinder-clip"><path d="M28 24 H98 V62 H28 Z" /></clipPath></defs>
+    <path class="a-strong" d="M28 134 V24 H98 V134" />
+    <path class="a-line" d="M63 4 V28 M58 28 H68" />
+    <path class="a-strong" d="M31 62 H95 V96 H31 Z" />
+    <path class="a-line" d="M31 70 H95 M31 77 H95" />
+    <path class="a-cool" d="M63 86 L72 134" stroke-width="3" />
+    <path class="a-line" d="M126 14 V122 H228" />
+    <path class="a-fill-body" d="M138 104 C140 40 142 24 148 24 C160 26 172 90 216 104 C190 112 160 116 138 104 Z" />
+    <path class="a-hot" d="M138 104 C140 40 142 24 148 24 C160 26 172 90 216 104 C190 112 160 116 138 104 Z" stroke-width="2.5" />
+    <circle class="a-strong" cx="156" cy="42" r="5" />`,
+    'art-cylinder',
   );
 }
 
@@ -470,6 +380,33 @@ function carDesignerArt(): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The tyres: five of them from the front, each with its own tread, and a bend one of them does not hold.
+
+function tyreArt(): string {
+  const treads = [
+    // Ribs and slanted grooves, the summer tyre's.
+    'M-7 -34 V34 M0 -34 V34 M7 -34 V34 M-13 -20 L-7 -26 M13 -20 L7 -26 M-13 4 L-7 -2 M13 4 L7 -2 M-13 28 L-7 22 M13 28 L7 22',
+    // Blocks, the winter one's.
+    'M0 -34 V34 M-13 -24 L0 -16 L13 -24 M-13 -8 L0 0 L13 -8 M-13 8 L0 16 L13 8 M-13 24 L0 32 L13 24',
+    // The two grooves of a semi-slick.
+    'M-5 -34 V34 M5 -34 V34',
+  ];
+  const tyre = (x: number, tread: string, hot: boolean): string => `<g transform="translate(${x} 66)">
+      <rect class="${hot ? 'a-hot' : 'a-strong'} a-fill-dark" x="-15" y="-36" width="30" height="72" rx="8" />
+      <path class="${hot ? 'a-hot' : 'a-line'}" d="${tread}" />
+    </g>`;
+  return svg(
+    '0 0 240 140',
+    `${tyre(38, treads[0]!, false)}${tyre(82, treads[1]!, true)}${tyre(126, treads[2]!, false)}
+    <path class="a-line" d="M160 126 C160 74 186 38 232 30 M184 126 C184 88 202 62 232 56" />
+    <path class="a-hot" d="M172 126 C172 92 168 62 152 28" stroke-dasharray="6 5" />
+    <path class="a-cool" d="M176 126 C176 80 196 50 232 43" />
+    <path class="a-ghost" d="M12 104 H148" />`,
+    'art-tyre',
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // The brake: a drilled disc that turns between the pads of its caliper.
 
 function brakeArt(): string {
@@ -522,6 +459,35 @@ function howArt(): string {
   );
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The stopping distance: three cars from above that saw the obstacle together, each with its way behind it, dashed
+// while the driver reacted and solid where it braked. The last one goes on past the place where the first stands.
+
+function stopArt(): string {
+  const [nose, pedal] = [62, 96];
+  const car = (y: number, end: number, locked: boolean): string => {
+    const wheels = [18, 50].flatMap((x) => [y - 11, y + 11].map((w) => `<path class="${locked ? 'a-hot' : 'a-line'}" d="M${x - 5} ${w} H${x + 5}" stroke-width="5" />`)).join('');
+    return `<path class="a-cool" d="M${nose} ${y} H${pedal}" stroke-width="3" stroke-dasharray="5 7" />
+    <path class="${locked ? 'a-line' : 'a-cool'}" d="M${pedal} ${locked ? `${y - 7} H${end} M${pedal} ${y + 7}` : y} H${end}" stroke-width="4" />
+    <g class="move-lane" style="--go:${end - nose}px">
+      ${wheels}
+      <rect class="a-strong a-fill-dark" x="4" y="${y - 12}" width="58" height="24" rx="9" />
+      <path class="a-hot" d="M5 ${y - 7} V${y - 3} M5 ${y + 3} V${y + 7}" stroke-width="3" />
+    </g>`;
+  };
+  return svg(
+    '0 0 240 140',
+    `
+    <path class="a-ghost" d="M4 47 H236 M4 93 H236" />
+    <path class="a-ghost" d="M${pedal} 6 V134" />
+    <path class="a-line" d="M152 6 V134" stroke-dasharray="6 6" />
+    ${car(24, 152, false)}
+    ${car(70, 186, false)}
+    ${car(116, 230, true)}`,
+    'art-stop',
+  );
+}
+
 const ARTS: Record<ArtId, () => string> = {
   car: wholeCarArt,
   how: howArt,
@@ -529,8 +495,11 @@ const ARTS: Record<ArtId, () => string> = {
   gearbox: gearboxArt,
   drivetrain: drivetrainArt,
   suspension: suspensionArt,
+  tyre: tyreArt,
   brake: brakeArt,
   oil: oilArt,
+  cylinder: cylinderArt,
+  stop: stopArt,
   'engine-designer': engineDesignerArt,
   'gearbox-designer': gearboxDesignerArt,
   'drivetrain-designer': drivetrainDesignerArt,

@@ -5,7 +5,7 @@ import type { LaunchLane, LimitedBy } from '../../drive-layout/launch-bound.ts';
 import type { RaceRuns } from '../../drive-layout/launch-replay.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
-import type { SurfaceId } from '../../vehicle/surface.ts';
+import type { RoadSurfaceId } from '../../vehicle/surface.ts';
 
 export const num = (v: number, digits = 0): string => (Number(v.toFixed(digits)) === 0 ? 0 : v).toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('-', '−');
 
@@ -77,7 +77,7 @@ export const limitWord = (by: LimitedBy): string =>
     lift: () => t('передок відривається'),
   })[by]();
 
-export const surfaceName = (id: SurfaceId): string =>
+export const surfaceName = (id: RoadSurfaceId): string =>
   ({
     dry: () => t('Сухо'),
     wet: () => t('Мокро'),
@@ -86,6 +86,12 @@ export const surfaceName = (id: SurfaceId): string =>
   })[id]();
 
 export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/** A label whose unit, its last word, stays whole when a narrow column wraps it: a line may break after the slash of m/s. */
+export const unitWhole = (label: string): string => label.replace(/\S+$/, (unit) => `<span class="dlp-unit">${unit}</span>`);
+
+/** Plain text whose km/h stays whole at the end of a line: a word joiner after the slash of a unit. */
+export const unitsWhole = (text: string): string => text.replace(/(\p{L}\/)(?=\p{L})/gu, '$1\u2060');
 
 /** The two groups of the section's navigation. */
 export const groupName = (group: DriveLayoutGroup): string => (group === 'one-axle' ? t('Один ведучий міст') : t('Повний привід'));

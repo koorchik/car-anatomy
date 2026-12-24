@@ -11,6 +11,7 @@
 // reason with a code (LimitReason), and the page words it.
 
 import { CARS } from '../data/cars.ts';
+import { CROSS_PLY_ASPECT } from '../vehicle/tyre-size.ts';
 import { RIM_CLEARANCE_M } from '../suspension/templates/tyre-height.ts';
 import {
   AXLE_KEYS, BOX_GEARS, CAR_KEYS, DAMPER_CHOICES, DAMPER_KINDS, DRIVES, FRONT_LAYOUTS, KNUCKLES, REAR_LAYOUTS, STRUT_DAMPERS,
@@ -134,14 +135,16 @@ export function axleRange(d: ChassisDesign, end: AxleEnd, key: AxleNumericKey, a
     case 'trackMm':
       return fixed(1100, 1900);
     case 'tyreWidthMm':
-      return fixed(135, 355);
+      // From the 4.00-18 of a car of the 1920s.
+      return fixed(100, 355);
     case 'rimIn':
       return fixed(13, 22);
     case 'tyreAspect': {
       const pct = (outer: number): number => ((outer - a.rimIn * 25.4) / (2 * a.tyreWidthMm)) * 100;
       const min = Math.max(25, pct(TYRE_MIN_MM));
-      const max = Math.min(85, pct(TYRE_MAX_MM));
-      return { min, max, minWhy: min > 25 ? 'tyre-size' : undefined, maxWhy: max < 85 ? 'tyre-size' : undefined };
+      // A cross-ply tyre stands almost as tall as it is wide.
+      const max = Math.min(CROSS_PLY_ASPECT, pct(TYRE_MAX_MM));
+      return { min, max, minWhy: min > 25 ? 'tyre-size' : undefined, maxWhy: max < CROSS_PLY_ASPECT ? 'tyre-size' : undefined };
     }
     case 'kingpinOffsetMm':
       return fixed(5, 60);

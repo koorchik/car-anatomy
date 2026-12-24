@@ -13,6 +13,7 @@ import type { ChassisDesign } from '../suspension-designer/design.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { DrivelineChoice } from './build.ts';
 import { chassisOnTyres } from './chassis-in-car.ts';
+import { drivenFrontShare } from './driveline.ts';
 import { gearboxCopy, type DiffFields } from './own.ts';
 
 /** The same plain data, numbers within `tol`. */
@@ -78,14 +79,16 @@ export function catalogueSuspension(d: ChassisDesign, car: CarRecord, driveline:
   const alike = (c: ChassisDesign): boolean =>
     c.layoutF === d.layoutF && c.layoutR === d.layoutR && Math.abs(c.trackMmF - d.trackMmF) <= CHASSIS_TOL && Math.abs(c.trackMmR - d.trackMmR) <= CHASSIS_TOL;
   const entries = CHASSIS_CATALOGUE.filter((e) => alike(e.design)).sort((a, b) => Number(b.id === car.id) - Number(a.id === car.id));
+  // A chosen split of the drive reaches the chassis too (evaluate.ts).
+  const driveFront = driveline && drivenFrontShare(driveline);
   for (const { id, design } of entries) {
     const there = chassisOnTyres(design, {
       F: { tyreWidthMm: d.tyreWidthMmF, tyreAspect: d.tyreAspectF, rimIn: d.rimInF },
       R: { tyreWidthMm: d.tyreWidthMmR, tyreAspect: d.tyreAspectR, rimIn: d.rimInR },
     });
-    // The car's part first: the limits read it. A chosen split of the drive reaches the chassis too (evaluate.ts).
+    // The car's part first: the limits read it.
     const context = Object.fromEntries(NOT_THE_CHASSIS.map((k) => [k, d[k]])) as Partial<ChassisDesign>;
-    const copy = resolveChassis({ ...there, ...context, ...(driveline?.driven === 'both' ? { driveFront: driveline.frontShare } : {}) });
+    const copy = resolveChassis({ ...there, ...context, ...(driveFront === null ? {} : { driveFront }) });
     if (same(without(d, NOT_THE_CHASSIS), without(copy, NOT_THE_CHASSIS), CHASSIS_TOL)) return id;
   }
   return null;

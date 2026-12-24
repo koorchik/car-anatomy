@@ -15,10 +15,12 @@
 // 0.20152 / 0.026254 (lbf, mph). The record takes the one whose air drag is nearest the sheet's Cd 0.35 on 2.61 m², the
 // last, which has the least drag as well.
 //
-// NHTSA has not rated a Macan. auto motor und sport weighed 54.4 % on the front axle, of a car on 21-inch wheels. The rest
-// is estimated: the overhangs, the clearance and the side profile.
+// NHTSA has not rated a Macan. auto motor und sport weighed 54.4 % on the front axle, of a car on 21-inch wheels;
+// the years and the clearance, 202 mm, are its data sheet's of a car on air suspension, which does not say for which one
+// the 202 mm is. The rest is estimated: the overhangs and the side profile.
 
 import type { CarRecord } from '../../vehicle/car.ts';
+import { CG_CLASS_M } from '../../vehicle/cg-height.ts';
 
 export const CAR: CarRecord = {
   id: 'porsche-macan-95b',
@@ -31,7 +33,7 @@ export const CAR: CarRecord = {
   massKg: 1845,
   massBasis: 'kerb',
   drive: 'awd',
-  body: { frontShare: 0.544, cgHeightM: null, wheelbaseM: 2.807, trackFrontM: 1.655, trackRearM: 1.651, inertia: null, seat: null },
+  body: { frontShare: 0.544, cgHeightM: CG_CLASS_M.crossover, cgKnown: { method: 'class' }, wheelbaseM: 2.807, trackFrontM: 1.655, trackRearM: 1.651, inertia: null, seat: null },
   tyre: { size: '265/45 R20', sizeRear: '295/40 R20', id: 'street', measuredOn: { size: '235/55 R19', sizeRear: '255/50 R19' } },
   roadLoad: { a: 205.7, b: 2.0052, c: 0.58437, source: 'EPA test car list MY2022 (22-testcar-2023-06-13.xlsx): Macan, 2.0 L, 261 hp, 7-speed, 4.67 axle, vehicle ECFE-95BII-22, configurations 4 and 8' },
   aero: null,
@@ -41,24 +43,23 @@ export const CAR: CarRecord = {
     heightM: 1.621,
     frontOverhangM: 0.92,
     rearOverhangM: 0.999,
-    groundClearanceM: 0.2,
+    groundClearanceM: 0.202,
     shape: 'wagon',
     profile: { bonnetFront: [0.72, 0.94], cowl: [-0.6, 1.13], roofX: [-1.4, -2.8] },
   },
   published: { vmaxKmh: 232, vmaxLimited: false, vmaxGear: null, zeroTo100S: 6.4, quicker: { mode: 'Sport Plus', zeroTo100S: 6.2 } },
   sources: [
+    'https://www.auto-motor-und-sport.de/test/kosten-realverbrauch-porsche-macan/technische-daten/',
     'https://newsroom.porsche.com/dam/jcr:b47ff7c0-5982-4f32-8831-b3eda1ad486e/PAG_Macan_TD_EN.pdf',
     'https://newsroom.porsche.com/dam/jcr:ad3f096e-4983-4ade-8298-51a9e739327b/PAG_Macan_EN.pdf',
     'https://static.nhtsa.gov/odi/tsbs/2022/MC-10217272-0001.pdf',
     'https://www.epa.gov/system/files/documents/2023-06/22-testcar-2023-06-13.xlsx',
   ],
   unverified: [
-    'years',
     'body.frontShare',
     'body.cgHeightM',
     'dimensions.frontOverhangM',
     'dimensions.rearOverhangM',
-    'dimensions.groundClearanceM',
     'dimensions.profile',
   ],
 };

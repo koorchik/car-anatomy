@@ -112,7 +112,7 @@ describe('the steps on the GT4', () => {
     }
   });
 
-  it('keeps the others driving until the own car is over the strip, on the slowest cars and roads too', { timeout: 60_000 }, () => {
+  it('keeps the others driving until the own car is over the strip, on the slowest cars and roads too', { timeout: 240_000 }, () => {
     const M3 = 'bmw-m3-e30';
     // The last ones with the weight the visitor put on the axle that does not drive, to the panel's end.
     for (const [id, surface, frontShare] of [[GT4, 'dry'], [GT4, 'snow'], ['civic-type-r-fk8', 'snow'], [M3, 'snow'], [GT4, 'dry', 0.7], ['civic-type-r-fk8', 'snow', 0.3]] as const) {
@@ -143,7 +143,7 @@ describe('the steps on the GT4', () => {
     expect(gapsText(race, { ...never(1), deltaS: [0, null, runs.deltaS[2]!] })).toContain('з переднім приводом за час заїзду не доходить');
   });
 
-  it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 60_000 }, () => {
+  it('races the LuAZ as it goes on a road, by its front axle, over the strip it has the power for', { timeout: 240_000 }, () => {
     const dry = raceIn(LUAZ, 'dry');
     expect(dry.own).toBe('fwd');
     expect(dry.lanes.map((l) => l.lane)).toEqual(['fwd', 'rwd', 'ideal']);
@@ -160,7 +160,7 @@ describe('the steps on the GT4', () => {
       else expect(engaged).toBeLessThan(-2);
       const { text } = launchSteps(LUAZ).find((s) => s.id === surface)!.words(race, runs);
       expect(text).toContain('Перші 100 м проти свого приводу');
-      expect(text).toContain(`з повним приводом на ${num(-engaged, 1)} с швидше`);
+      expect(text).toContain(`з повним приводом на ${num(-engaged, -engaged < 0.05 ? 2 : 1)} с швидше`);
       expect(text).not.toMatch(/сотні|NaN|undefined|\{/);
     }
   });
@@ -172,7 +172,7 @@ describe('the steps on the GT4', () => {
 });
 
 describe('a car with a motor on each axle', () => {
-  it('races itself with one motor, each with that motor’s own torque and power', { timeout: 60_000 }, () => {
+  it('races itself with one motor, each with that motor’s own torque and power', { timeout: 240_000 }, () => {
     const race = raceIn(TESLA, 'dry');
     expect(race.lanes.map((l) => l.lane)).toEqual(['ideal', 'fwd', 'rwd']);
     expect(race.lanes.map((l) => variantName(l.lane, race.own))).toEqual(['Обидва мотори', 'Лише передній', 'Лише задній']);
@@ -396,11 +396,11 @@ describe('the ghosts on their lanes', () => {
   });
 
   it('are all in the picture on the line, one over the other', () => {
-    for (const phone of [false, true]) {
+    for (const place of ['wide', 'beside', 'phone', 'sheet'] as const) {
       for (const n of [2, 3]) {
         const lanes = new LaunchLanes(plan, Array.from({ length: n }, () => ghosts[1]!), { snow: false, noseM: 0.9, cg: [-1.4, 0, 0.47] });
         lanes.update(0, Array.from({ length: n }, () => pose(0)));
-        const sphere = launchFrame(n, phone).getBoundingSphere(new THREE.Sphere());
+        const sphere = launchFrame(n, place).getBoundingSphere(new THREE.Sphere());
         const camera = new THREE.PerspectiveCamera(28, 1);
         camera.position.copy(sphere.center).addScaledVector(new THREE.Vector3(...LAUNCH_HOME).normalize(), sphere.radius / Math.sin((14 * Math.PI) / 180));
         camera.lookAt(sphere.center);

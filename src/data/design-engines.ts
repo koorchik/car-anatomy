@@ -21,22 +21,24 @@ export interface DesignEngine {
   /** The same design, readable: only what differs from the designer's default; the crank follows the firing order. */
   design: Partial<Design>;
   firing: number[];
-  /** Output trim of its sound (src/designer/loudness.ts, measureTrim), measured once: a page must not wait for it. */
+  /** Output trim of its sound (src/designer/loudness.ts, measureTrim at the catalogue's level), measured once: a page must not wait for it. */
   trim: number;
   /** What was published about the real engine; the model lands beside it. */
   facts: EngineFacts;
 }
 
 const MEMZ_969A_CODE =
-  'eyJuYW1lIjoi0JzQtdCc0JctOTY50JAiLCJsYXlvdXQiOiJ2ZWUiLCJudW1iZXJpbmciOiJzZXF1ZW50aWFsIiwiYm9yZSI6NzYsInN0cm9rZSI6NjYsInJvZExlbmd0aCI6MTI4LCJjb21wcmVzc2lvbiI6Ny4yLCJjcmFua1ByZXNldCI6ImN1c3RvbSIsInZhbHZldHJhaW4iOiJvaHYiLCJ2YWx2ZXNQZXJDeWwiOjIsImludGFrZVZhbHZlIjozMSwiZXhoYXVzdFZhbHZlIjoyOCwibGlmdCI6OCwiaW50YWtlRHVyYXRpb24iOjI0MCwiZXhoYXVzdER1cmF0aW9uIjoyMjAsImxvYmVTZXBhcmF0aW9uIjoxMDYsInNwcmluZ0ZvcmNlIjo0MDAsInJ1bm5lckxlbmd0aCI6NDAwLCJydW5uZXJEaWEiOjE2LCJmdWVsIjoiYWk5MiIsImxhbWJkYSI6MC43OCwiaWduaXRpb25PZmZzZXQiOi0xNCwiZnVlbFN5c3RlbSI6ImNhcmJ1cmV0dG9yIiwiY29vbGluZyI6ImZhbiIsImlnbml0aW9uIjoiZGlzdHJpYnV0b3IiLCJoZWFkZXJMZW5ndGgiOjUwMCwiaGVhZGVyRGlhIjoyOSwicGlwZURpYSI6MzQsInBpcGVMZW5ndGgiOjIyMDAsImNhdGFseXN0IjpmYWxzZSwibXVmZmxlck9wZW4iOjAuMiwicmFzcCI6MC4yLCJwb3BzIjowLCJycG1MaW1pdCI6NDgwMCwic3dpdGNoUnBtIjo0NTAwLCJ0aHJvd3MiOltbMzE1LDBdLFsxMzUsMV0sWzIyNSwwXSxbNDUsMV1dfQ';
+  'eyJuYW1lIjoi0JzQtdCc0JctOTY50JAiLCJsYXlvdXQiOiJ2ZWUiLCJudW1iZXJpbmciOiJzZXF1ZW50aWFsIiwiYm9yZSI6NzYsInN0cm9rZSI6NjYsInJvZExlbmd0aCI6MTI4LCJjb21wcmVzc2lvbiI6Ny4yLCJjcmFua1ByZXNldCI6ImN1c3RvbSIsInZhbHZldHJhaW4iOiJvaHYiLCJ2YWx2ZXNQZXJDeWwiOjIsImV4aGF1c3RWYWx2ZSI6MzIsImxpZnQiOjgsImludGFrZUR1cmF0aW9uIjoyNjAsImV4aGF1c3REdXJhdGlvbiI6MjYwLCJsb2JlU2VwYXJhdGlvbiI6MTEwLCJzcHJpbmdGb3JjZSI6NDAwLCJydW5uZXJMZW5ndGgiOjQwMCwicnVubmVyRGlhIjoxNiwiZnVlbCI6ImFpOTIiLCJsYW1iZGEiOjAuNzgsImlnbml0aW9uT2Zmc2V0IjotMTUsImZ1ZWxTeXN0ZW0iOiJjYXJidXJldHRvciIsImNvb2xpbmciOiJmYW4iLCJpZ25pdGlvbiI6ImRpc3RyaWJ1dG9yIiwiaGVhZGVyTGVuZ3RoIjo1MDAsImhlYWRlckRpYSI6MjksInBpcGVEaWEiOjM0LCJwaXBlTGVuZ3RoIjoyMjAwLCJjYXRhbHlzdCI6ZmFsc2UsIm11ZmZsZXJPcGVuIjowLjIsInJhc3AiOjAuMiwicG9wcyI6MCwicnBtTGltaXQiOjQ4MDAsInN3aXRjaFJwbSI6NDUwMCwidGhyb3dzIjpbWzMxNSwwXSxbMTM1LDFdLFsyMjUsMF0sWzQ1LDFdXX0';
 
 /**
  * MeMZ-969A of the LuAZ-969M: an air-cooled 90° V4 of 76 × 66 mm with a carburettor and two valves a cylinder.
- * Published: 40 hp at 4100-4300 rpm, 7.6 kgf·m (74.5 N·m) at 2700-2900 rpm, compression 7.2, firing order 1-3-4-2.
- * Nothing about its breathing was published, so the valves, cams, runners, mixture and spark below are fitted to those
- * two points: the model gives 42 hp at 4290 rpm and 81 N·m at 2650 rpm. The bore and stroke (1198 cm³) are the
- * maker's; the rod, the flywheel and the rev limit are estimates. Which cylinder
- * wears which number is a guess too: 1 and 2 stand in one bank here, and even firing then asks for four pins in two planes.
+ * The plant's figures: 40 hp nominal at 4200-4400 rpm (repair manual, 1983), 42 hp gross at 4200 and 74.5 N·m gross at
+ * 2700-2900 rpm (owner's manual, 1989), compression 7.2, firing order 1-3-4-2, cylinders 1 and 2 in one bank and 3 and
+ * 4 in the other (fig. 8 of the owner's manual). Its breathing is the repair manual's too: heads of 34 and 32 mm, the
+ * intake open from 20° before top centre to 60° after bottom centre and the exhaust from 60° before to 20° after,
+ * measured at a valve clearance of 0.45 mm. The runners, the mixture and the spark are fitted: with them the model gives
+ * 42.0 hp at 4200 rpm and 74.5 N·m at 2700 rpm. The rod, the flywheel, the lift at the valve (the cam gives 6.1 mm, the
+ * rocker's ratio is not printed) and the rev limit are estimates.
  */
 export const MEMZ_969A: DesignEngine = {
   id: `${DESIGN_ENGINE_PREFIX}${MEMZ_969A_CODE}`,
@@ -55,19 +57,19 @@ export const MEMZ_969A: DesignEngine = {
     flywheelKg: 9,
     valvetrain: 'ohv',
     valvesPerCyl: 2,
-    intakeValve: 31,
-    exhaustValve: 28,
+    intakeValve: 34,
+    exhaustValve: 32,
     lift: 8,
-    intakeDuration: 240,
-    exhaustDuration: 220,
-    lobeSeparation: 106,
+    intakeDuration: 260,
+    exhaustDuration: 260,
+    lobeSeparation: 110,
     springForce: 400,
     rpmLimit: 4800,
     runnerLength: 400,
     runnerDia: 16,
     fuel: 'ai92',
     lambda: 0.78,
-    ignitionOffset: -14,
+    ignitionOffset: -15,
     headerLength: 500,
     headerDia: 29,
     pipeDia: 34,
@@ -82,7 +84,7 @@ export const MEMZ_969A: DesignEngine = {
     ignition: 'distributor',
   },
   firing: [1, 3, 4, 2],
-  trim: 0.284,
+  trim: 0.402,
   facts: {
     name: t('МеМЗ-969А'),
     cars: [t('ЛуАЗ-969М')],
@@ -94,8 +96,8 @@ export const MEMZ_969A: DesignEngine = {
     torqueNm: 74.5,
     torqueRpm: 2800,
     voiceEvidence: 'default',
-    unverified: ['rodLength', 'intakeValve', 'exhaustValve', 'intakeDuration', 'exhaustDuration', 'runnerLength', 'runnerDia', 'rpmLimit', 'flywheelKg'],
-    sources: ['https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969%D0%9C'],
+    unverified: ['rodLength', 'lift', 'runnerLength', 'runnerDia', 'rpmLimit', 'flywheelKg'],
+    sources: ['https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m', 'https://ride-classic.com/library/instrukciya-luaz-969m'],
   },
 };
 

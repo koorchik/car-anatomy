@@ -43,8 +43,12 @@ export const K2_WHEEL = [
   'driveNm', 'omega', 'angle', 'travel',
   /** Speed of the wheel over the road along its own heading, m/s, and its slip angle, rad (stage V2c2). */
   'vx', 'alpha',
-  /** What the wheel's brake is set to, N·m, and the height of the road under it, m (stage V8b). */
-  'brakeNm', 'road',
+  /** What the wheel's brake is set to, N·m, and the heat it has taken since the first sample, J (stage V8c). */
+  'brakeNm', 'brakeJ',
+  /** The height of the road under the wheel, m (stage V8b). */
+  'road',
+  /** Capacity of the wheel's own clutch, N·m, and its friction power, W; 0 on an axle without them (vectoring-axle.ts). */
+  'sideNm', 'sideW',
 ] as const;
 
 export type K2CarChannel = (typeof K2_CAR)[number];

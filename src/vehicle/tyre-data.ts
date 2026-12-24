@@ -9,7 +9,7 @@
 
 import type { TyreId } from './vehicle.ts';
 
-/** The tyre choices of the site: the three of the lap plus a narrow tyre of the 1980s (TyreId has all four). */
+/** The tyre choices of the site: every type there is. */
 export type TyreChoice = TyreId;
 
 export type TyreFileId = 'sedan-pac02' | 'mf-185-80r14';
@@ -66,12 +66,20 @@ export const TYRE_FILES: Record<TyreFileId, TyreVertical> = {
 };
 
 /** The file each tyre choice takes its vertical data from. Semi-slicks and slicks are illustrative variants of the
- *  sedan set, so they share its carcass. */
+ *  sedan set, so they share its carcass, and so do the types that are a share of the street tyre. */
 export const TYRE_VERTICAL: Record<TyreChoice, TyreFileId> = {
   street: 'sedan-pac02',
   semi: 'sedan-pac02',
   slick: 'sedan-pac02',
   classic: 'mf-185-80r14',
+  touring: 'sedan-pac02',
+  track200: 'sedan-pac02',
+  allseason: 'sedan-pac02',
+  winter: 'sedan-pac02',
+  nordic: 'sedan-pac02',
+  studded: 'sedan-pac02',
+  offroad: 'sedan-pac02',
+  rain: 'sedan-pac02',
 };
 
 export const tyreVertical = (choice: TyreChoice): TyreVertical => TYRE_FILES[TYRE_VERTICAL[choice]];
@@ -83,7 +91,8 @@ export const tyreVertical = (choice: TyreChoice): TyreVertical => TYRE_FILES[TYR
  */
 export const PRESSURE_KT_SLOPE = 0.8;
 
-/** Vertical stiffness at a cold gauge pressure, N/m. Pressure changes nothing else (suspensions plan, the tyre). */
+/** Vertical stiffness at a cold gauge pressure, N/m. What pressure does to the cornering stiffness, to the length of the
+ *  patch and in water is in src/tyres/ (size.ts, water.ts). */
 export function verticalStiffness(tyre: TyreVertical, pressureBar: number): number {
   return tyre.ktNm * (1 + PRESSURE_KT_SLOPE * (pressureBar - tyre.nominalBar) / tyre.nominalBar);
 }
@@ -191,32 +200,68 @@ export const SEDAN_PAC02: MfSet = {
 };
 
 /**
+ * The types with no tyre file of their own hold a share of the street tyre's dry friction (docs/research/tyres.md, §8;
+ * src/tyres/types.ts has the status of each). The slip and the cornering stiffness take the same share, so such a tyre
+ * peaks at the street tyre's slip and its whole curve is the street tyre's, lower or higher: an estimate, as no test of
+ * a type gives its stiffness.
+ */
+export const STREET_SHARE = {
+  touring: 0.92, track200: 1.07, allseason: 0.87, winter: 0.77, nordic: 0.72, studded: 0.72, offroad: 0.8, rain: 0.85,
+} as const satisfies Partial<Record<TyreId, number>>;
+type SharedType = keyof typeof STREET_SHARE;
+const sharing = <T>(of: (share: number) => T): Record<SharedType, T> =>
+  Object.fromEntries(Object.entries(STREET_SHARE).map(([id, share]) => [id, of(share)])) as Record<SharedType, T>;
+
+/**
  * Longitudinal slip stiffness of the brush form, C_κ/F_z, per tyre (gearbox plan: 22 street, 26 semi-slick, 30 slick,
  * from the .tir files of the suspension research; classic 20 from PKX1 19.7 of mf_185_80R14). The semi-slick and slick
  * MF sets below scale PKX1 to the same ratios, so the brush form and the MF are one tyre for every choice.
  */
-export const BRUSH_SLIP_STIFFNESS: Record<TyreId, number> = { classic: 20, street: 22, semi: 26, slick: 30 };
+export const BRUSH_SLIP_STIFFNESS: Record<TyreId, number> = { classic: 20, street: 22, semi: 26, slick: 30, ...sharing((share) => 22 * share) };
 
 /**
- * Peak friction of each choice, the same along and across (TYRES in vehicle.ts says where the numbers come from). Here
- * as plain data so that the tyre step, which the audio worklet runs, loads no names.
+ * What a whole car holds on each choice, the lap's one μ along and across (TYRES in vehicle.ts says where the numbers
+ * come from); its tyres' peaks are that times PEAK_OVER_MU. Here as plain data so that the tyre step, which the audio
+ * worklet runs, loads no names.
  */
-export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: 1.0, semi: 1.25, slick: 1.6 };
+export const TYRE_MU: Record<TyreId, number> = { classic: 0.8, street: 1.0, semi: 1.25, slick: 1.6, ...STREET_SHARE };
 
 /**
  * What a whole car holds braking over what it holds on a skidpad. A measured road tyre has more of a peak along the road
  * than across it, as its file says (PDX1/PDY1: 1.12 on the 245/40 R18, 1.16 on the 185/80 R14), and tests of road cars
  * say the same: 1.02–1.15 over five cars with both figures from one test, two of them second-hand
  * (docs/suspension-model.md). TYRE_MU of the semi-slick and the slick comes from no such pair, and their sets are our
- * variants, so they keep one μ both ways.
- * The whole-chassis models (car-tyre.ts) and the brakes section (src/brakes/grip.ts) brake by it; the lap and the
- * drivetrain hold μ in both directions.
+ * variants, so they keep one μ both ways. A type that is a share of the street tyre brakes as it does.
+ * The whole-chassis models (car-tyre.ts), the brakes section (src/brakes/grip.ts) and the drivetrains (tyre.ts, tyreFor)
+ * hold it along the road; only the lap keeps one μ in both directions.
  */
 export const BRAKING_OVER_CORNERING: Record<TyreId, number> = {
   classic: MF_185_80R14.PDX1 / MF_185_80R14.PDY1,
   street: SEDAN_PAC02.PDX1 / SEDAN_PAC02.PDY1,
   semi: 1,
   slick: 1,
+  ...sharing(() => SEDAN_PAC02.PDX1 / SEDAN_PAC02.PDY1),
+};
+
+/**
+ * Peak friction of each tyre at a typical car's mean wheel load, over the μ the car holds on it: across the road and
+ * along it. A whole car holds less than its tyre at that load, because the load it moves makes the tyres hold less;
+ * along the road BRAKING_OVER_CORNERING is in it. Computed by typicalPeaks (src/suspension/lap.ts);
+ * tests/suspension-one-limit.test.ts keeps them so.
+ */
+export const PEAK_OVER_MU: Readonly<Record<TyreId, { across: number; along: number }>> = {
+  classic: { across: 1.0985, along: 1.178 },
+  street: { across: 1.1344, along: 1.1665 },
+  semi: { across: 1.2129, along: 1.0512 },
+  slick: { across: 1.2599, along: 1.0799 },
+  touring: { across: 1.1148, along: 1.1603 },
+  track200: { across: 1.1537, along: 1.1724 },
+  allseason: { across: 1.1036, along: 1.1567 },
+  winter: { across: 1.0837, along: 1.15 },
+  nordic: { across: 1.0749, along: 1.1469 },
+  studded: { across: 1.0749, along: 1.1469 },
+  offroad: { across: 1.0894, along: 1.152 },
+  rain: { across: 1.0994, along: 1.1553 },
 };
 
 /** The street set with its cornering stiffness multiplied, and its slip stiffness as BRUSH_SLIP_STIFFNESS has it. */
@@ -246,4 +291,5 @@ export const TYRE_SETS: Record<TyreId, MfSet> = {
   street: SEDAN_PAC02,
   semi: stiffer(1.3, BRUSH_SLIP_STIFFNESS.semi),
   slick: stiffer(2, BRUSH_SLIP_STIFFNESS.slick),
+  ...sharing((share) => stiffer(share, BRUSH_SLIP_STIFFNESS.street * share)),
 };

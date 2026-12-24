@@ -5,11 +5,12 @@
 
 import * as THREE from 'three';
 import type { CarAssembly } from '../../scene/car/assembly.ts';
-import { drawCalls, drawn } from '../../scene/car/detail.ts';
+import { drawCalls, drawn, LEFT_OUT_LAYER } from '../../scene/car/detail.ts';
 import { PHONE_DRAWS } from '../../scene/car/road-look.ts';
 import { HighlightOverlay } from '../../scene/car/highlight-overlay.ts';
 import { POWER } from '../../scene/palette.ts';
 import { isRoadStep } from './road-steps.ts';
+import type { CarSystem } from '../../vehicle/car-systems.ts';
 import type { HowPlace, HowStep, HowStepId } from './steps.ts';
 
 export interface PlaceParts {
@@ -44,10 +45,22 @@ const LIT: Partial<Record<HowStepId, PlaceParts>> = {
   spring: { keys: ['susp.front.spring'], pick: 'left' },
   // The disc is left as it is: it glows by the heat a stop puts into it (road.ts).
   brakes: { keys: ['susp.front.caliper'], pick: 'left' },
+  // Where the way of the force begins; past it the gears and the shafts light themselves (CarAssembly.glowPower).
+  whole: { keys: ['crank', 'flywheel', 'gbx-input', 'gbx-ta-input'] },
 };
+
+/**
+ * What the route has not spoken of. On the last step, the whole car, a phone leaves it out, one after another, until the
+ * way of the force fits its calls and triangles: a flat six with two turbochargers (the 911) nearly fills them alone.
+ */
+const UNTOLD: { systems: readonly CarSystem[]; parts: readonly string[] } = { systems: ['fuel', 'cooling', 'air', 'exhaust'], parts: ['header', 'chain', 'cam', 'gbx-reverse-idler', 'gbx-ta-reverse-idler'] };
 
 /** What a phone leaves free on the steps of the road for what stands there beside the car (road.ts): draws and triangles. */
 export const ROAD_ROOM = { draws: 10, triangles: 12_000 } as const;
+/** The same on the last step, for the lift (its draws are counted) and the gas that burns in the cylinders. */
+const WHOLE_ROOM = { draws: 0, triangles: 4_000 } as const;
+/** Lines and coolers a phone gives for the light on the crankshaft, where they are enough; a car without its exhaust would lose more by it. */
+const FOR_THE_CRANK: readonly CarSystem[] = ['fuel', 'cooling', 'air'];
 
 /** The triangles a phone may draw in the overview (the whole-car plan), here of the whole model, however the visitor turns it. */
 export const PHONE_TRIANGLES = 300_000;
@@ -86,31 +99,89 @@ export function stepBox(model: CarAssembly, step: HowStep): THREE.Box3 | null {
  * which the caller takes off before the next step. On a phone the focus brings a model
  * back whole beside every ghost, and on some steps that is more than the overview's calls or triangles: the ghosts of the inner
  * models then go, those the step does not speak of first, and the body and the wheels stay to say which car it is.
+ * `beside`: the draws of what stands on the stage outside the car, the lift.
  */
-export function showStep(model: CarAssembly, step: HowStep, phone: boolean): HighlightOverlay | null {
+export function showStep(model: CarAssembly, step: HowStep, phone: boolean, beside = 0): HighlightOverlay | null {
   const ghosts = [
     { root: model.engineModel.group, systems: ['engine', 'gearbox'] },
     { root: model.gearboxModel.group, systems: ['gearbox', 'final-drive', 'engine'] },
     ...(model.axleModel ? [{ root: model.axleModel.group, systems: ['final-drive'] }] : []),
   ];
   for (const { root } of ghosts) root.visible = true;
+  bringBack(model);
   model.glowPower(false);
   model.focusSystem(step.system);
   // The line of fuel, which the engine in focus shows running, belongs to the step of the drop alone.
   model.fuelTank?.setFlow(step.id === 'fuel');
-  const parts = LIT[step.id];
-  const light = parts ? new HighlightOverlay(partsOf(model, parts).filter(({ mesh }) => mesh.layers.isEnabled(0)), POWER) : null;
-  const spare = isRoadStep(step.id) ? ROAD_ROOM : { draws: 0, triangles: 0 };
-  const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - spare.draws - drawCalls(model.group);
-  if (phone && step.system) {
+  const spare = isRoadStep(step.id) ? ROAD_ROOM : step.system ? { draws: 0, triangles: 0 } : WHOLE_ROOM;
+  const room = (): number => PHONE_DRAWS.budget - PHONE_DRAWS.reserve - spare.draws - beside - drawCalls(model.group);
+  const triangles = (): number => PHONE_TRIANGLES - spare.triangles - drawnTriangles(model.group);
+  const lit = LIT[step.id] ? partsOf(model, LIT[step.id]!).filter(({ mesh }) => mesh.layers.isEnabled(0)) : [];
+  const light = lit.length && step.system ? new HighlightOverlay(lit, POWER) : null;
+  if (!step.system) return wholeWay(model, phone, room, triangles, lit);
+  if (phone) {
     for (const { root, systems } of [...ghosts].reverse()) {
-      if (room() >= 0 && drawnTriangles(model.group) <= PHONE_TRIANGLES - spare.triangles) break;
+      if (room() >= 0 && triangles() >= 0) break;
       if (!systems.includes(step.system)) root.visible = false;
     }
   }
-  // The whole way lit from the engine to the wheels, as much of it as a phone has calls left for.
-  if (!step.system) model.glowPower(true, phone, room());
+  // On the gearbox's step, what the lever's gear sends the force to, as much of it as a phone has calls left for.
+  if (step.id === 'gears') model.glowPower(true, phone, room());
   return light;
+}
+
+/**
+ * The whole way lit, from the crankshaft to the driven wheels. On a phone the glow is the lift's light one with the
+ * driven wheels, which show best in a small picture, and what the route has not spoken of makes room for it. The
+ * crankshaft is lit with them where the lines and coolers make room for that too: on the route's own car they do.
+ */
+function wholeWay(model: CarAssembly, phone: boolean, room: () => number, triangles: () => number, crank: Array<{ mesh: THREE.Mesh }>): HighlightOverlay | null {
+  model.glowPower(true, phone);
+  if (!phone) return new HighlightOverlay(crank, POWER);
+  const { drive } = model.car;
+  const wheels = partsOf(model, { keys: [...(drive === 'rwd' ? [] : ['susp.front.wheel']), ...(drive === 'fwd' ? [] : ['susp.rear.wheel'])] });
+  let light = new HighlightOverlay(wheels, POWER);
+  const short = (): boolean => room() < 0 || triangles() < 0;
+  const drop = (systems: readonly CarSystem[]): THREE.Object3D[] =>
+    systems.flatMap((system) => {
+      const root = model.systems[system];
+      if (!root?.visible || !short()) return [];
+      root.visible = false;
+      return [root];
+    });
+  drop(UNTOLD.systems);
+  for (const key of UNTOLD.parts) {
+    if (!short()) break;
+    for (const { mesh } of partsOf(model, { keys: [key] })) {
+      if (!mesh.layers.isEnabled(0)) continue;
+      mesh.layers.set(LEFT_OUT_LAYER);
+      mesh.userData.untold = true;
+    }
+  }
+  if (short()) {
+    // Short still: the lift's own rule, which leaves the halfshafts dark (CarAssembly.glowPower), and no wheels.
+    light.dispose();
+    model.glowPower(false);
+    model.glowPower(true, true, triangles() < 0 ? 0 : room());
+    return null;
+  }
+  light.dispose();
+  light = new HighlightOverlay([...wheels, ...crank], POWER);
+  const given = drop(FOR_THE_CRANK);
+  if (!short()) return light;
+  for (const root of given) root.visible = true;
+  light.dispose();
+  return new HighlightOverlay(wheels, POWER);
+}
+
+/** What a phone left out of the whole car, drawn again. */
+function bringBack(model: CarAssembly): void {
+  for (const system of UNTOLD.systems) if (model.systems[system]) model.systems[system].visible = true;
+  model.group.traverse((o) => {
+    if (!o.userData.untold) return;
+    o.layers.set(0);
+    delete o.userData.untold;
+  });
 }
 
 /** Triangles of what is drawn now, for the budget. */

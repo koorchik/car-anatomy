@@ -1,22 +1,23 @@
 // The heat runs of a car by its id: finds its brakes, tyres, engine and gears, and hands them to the runs of
 // src/brakes/runs/, which know no catalogue. The worker (brake-heat-worker.ts), the script and the tests ask here.
 
+import { changedBrakes, type BrakeChange } from '../brakes/change.ts';
 import { alongBrakes } from '../brakes/grip.ts';
 import { descentRun, type DescentProtocol } from '../brakes/runs/descent.ts';
 import type { HeatRun, HeatRunOptions } from '../brakes/runs/heat-run.ts';
 import { lapsRun, type LapsProtocol } from '../brakes/runs/laps.ts';
 import { overrunOf, type Overrun } from '../brakes/runs/overrun.ts';
-import { onSurface, type HeatCar } from '../brakes/runs/quasi.ts';
+import { withLoad, type HeatCar } from '../brakes/runs/quasi.ts';
 import { stopsRun, TEN_STOPS_RUN, type StopsProtocol } from '../brakes/runs/ten-stops.ts';
 import type { BrakeSpec } from '../brakes/spec.ts';
-import { M, Ms, N } from '../brakes/units.ts';
+import { Kg, M, Ms, N } from '../brakes/units.ts';
 import { decodeDesign } from '../designer/codec.ts';
 import type { Design } from '../designer/design.ts';
 import { designFromSpec } from '../designer/presets.ts';
 import { overallRatio, primaryRadius } from '../drivetrain/awd.ts';
 import { primaryAxle } from '../drivetrain/awd-car.ts';
 import { lapFor } from '../lubrication/scenario.ts';
-import { gripChassisFor } from '../suspension/lap.ts';
+import { gripChassisFor, onSurface } from '../suspension/lap.ts';
 import { tyreRadiiM, vehicleSpec, type CarBody } from '../vehicle/car.ts';
 import type { LapTrace } from '../vehicle/lap.ts';
 import { drivingMassKg } from '../vehicle/mass.ts';
@@ -33,12 +34,16 @@ import { engineById, engineFacts } from './engines.ts';
 /** Which run of which car. Plain data: it goes to the worker as it is. A lap is always dry. */
 export interface HeatRequest {
   car: string;
-  /** Of the car's brakes (BrakeOption.id); its standard ones by default. */
+  /** One of the car's `options` (BrakeOption.id); by default the brakes of the record itself, on the GT4 its ceramic discs. */
   option?: string | null;
   tyre?: TyreId;
   surface?: SurfaceId;
   run: ({ kind: 'stops' } & Partial<StopsProtocol>) | ({ kind: 'descent' } & Partial<DescentProtocol>) | ({ kind: 'laps' } & Partial<LapsProtocol>);
   heat?: HeatRunOptions;
+  /** What is changed on those brakes: discs, pads, fluid. */
+  change?: BrakeChange;
+  /** Load over the rear axle, kg. A lap keeps the speeds of the car without it. */
+  rearLoadKg?: number;
 }
 
 /** The brakes of a car, or of one of its options. */
@@ -79,6 +84,7 @@ function overrunFor(car: string): Overrun {
 /**
  * The pull of a car whose drive the site has no gears of: its published 0–100 km/h as one constant power, an estimate.
  * The runs only need how long the brakes cool between two stops.
+ * @source brakes/stops-start
  */
 function pullOfFigure(car: CarBody): (v: Ms) => N {
   const seconds = car.published.zeroTo100S;
@@ -130,17 +136,18 @@ export function heatLapOf(id: string, tyre?: TyreId): LapTrace {
   return lapFor(design, engineFacts(car.engine) ?? design.factory?.published ?? null, vehicleSpec(car), tyre ?? car.tyre.id);
 }
 
-/** From where a car stops when nobody says: 100 km/h, or the whole tens that it reaches with ease. */
-function stopsFrom(id: string): Ms {
-  const top = carBodyById(id)!.published.vmaxKmh * 0.95;
-  return top > 100 ? TEN_STOPS_RUN.from : Ms((Math.floor(top / 10) * 10) / 3.6);
-}
+/** The whole tens of km/h that a car reaches with ease. @source brakes/stops-start */
+export const easyTop = (id: string): Ms => Ms((Math.floor((carBodyById(id)!.published.vmaxKmh * 0.95) / 10) * 10) / 3.6);
+
+/** From where a car stops when nobody says: 100 km/h, or the most that it reaches with ease. @source brakes/stops-start */
+export const stopsFrom = (id: string): Ms => Ms(Math.min(TEN_STOPS_RUN.from, easyTop(id)));
 
 /** The run of a request, to be advanced. The same request gives the same bits. */
 export function heatRunOf(request: HeatRequest): HeatRun {
-  const { car: id, option, tyre, surface, run, heat } = request;
-  const spec = brakeSpecOf(id, option);
-  if (run.kind === 'laps') return lapsRun(lapCarOf(id, tyre), spec, heatLapOf(id, tyre), run, heat);
-  const car = heatCarOf(id, tyre, surface);
+  const { car: id, option, tyre, surface, run, heat, change, rearLoadKg = 0 } = request;
+  const spec = changedBrakes(brakeSpecOf(id, option), change);
+  const loaded = (car: HeatCar): HeatCar => (rearLoadKg > 0 ? withLoad(car, Kg(rearLoadKg)) : car);
+  if (run.kind === 'laps') return lapsRun(loaded(lapCarOf(id, tyre)), spec, heatLapOf(id, tyre), run, heat);
+  const car = loaded(heatCarOf(id, tyre, surface));
   return run.kind === 'stops' ? stopsRun(car, spec, { from: stopsFrom(id), ...run }, heat) : descentRun(car, spec, run, heat);
 }

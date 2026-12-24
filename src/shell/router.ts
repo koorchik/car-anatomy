@@ -59,6 +59,16 @@ export class Router {
     if (win.location.hash !== hash) win.history.replaceState(null, '', hash);
   }
 
+  /**
+   * replace() for a page that writes its address a moment after a change (a designer's code): nothing once the address
+   * names another page. That page's hashchange or its code may still be on the way, and the late write would put the
+   * visitor back on the page they have just left.
+   */
+  keep(target: RouteTarget): void {
+    const now = this.current;
+    if (now.section === target.section && now.page === target.page) this.replace(target);
+  }
+
   /** Goes to a route: a new history entry, and the hashchange that opens it. */
   push(target: RouteTarget): void {
     this.win().location.hash = this.href(target);

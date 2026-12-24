@@ -355,6 +355,7 @@ export class Drive {
   /**
    * The engine stands still at once, with no run-down: for a section that silences the engine (ShellAudio.suspend).
    * A stop would only freeze the run-down with the audio thread, and the visitor would hear the rest of it on coming back.
+   * Take the load off first: its state on the audio thread is given up.
    */
   halt(): void {
     this.wanted = false;
@@ -552,8 +553,10 @@ export class Drive {
     shown.auto = at.auto;
     shown.dct = at.dct;
     shown.driveline = at.driveline;
+    shown.brakes = at.brakes;
     shown.body = at.body;
     shown.launch = at.launch;
+    shown.mode = at.mode;
     shown.straight = at.straight;
     shown.lap = at.lap;
   }

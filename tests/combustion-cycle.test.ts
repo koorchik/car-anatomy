@@ -11,8 +11,8 @@ import { burntMakeup, newTiedHeat, tiedHeat } from '../src/combustion/dissociati
 import { LEANEST, RICHEST } from '../src/combustion/burn.ts';
 import { flameHolding, flameOf, newFlame, raySolidAngle } from '../src/combustion/flame.ts';
 import { burntGas, enthalpy, freshMixture, heatCapacity } from '../src/combustion/gas.ts';
-import { knockIntegral, knockLimit } from '../src/combustion/knock.ts';
-import { findMbt, mbtSearch } from '../src/combustion/mbt.ts';
+import { knockIntegral } from '../src/combustion/knock.ts';
+import { findMbt, knockLimit, mbtSearch } from '../src/combustion/mbt.ts';
 import { AJ133, AJ133_FIRED, FULL_THROTTLE, PART_THROTTLE, PETROL, SANDIA, sandiaAt, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
 import { liftShare, openArea, orificeFlow } from '../src/combustion/valve-flow.ts';
 import { engineById } from '../src/data/engines.ts';

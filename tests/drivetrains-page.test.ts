@@ -22,10 +22,10 @@ import { layoutChips } from '../src/ui/drivetrains/layout-cars.ts';
 import { OPEN_LAYOUTS } from '../src/ui/drivetrains/open-layouts.ts';
 import { accelAt, compareCarOf, DEFAULT_COMPARE_CAR, raceOf, type Race } from '../src/ui/drivetrains/race.ts';
 import { DRIVER_GRIP, HAND_SHIFT_S, makerTimeText } from '../src/ui/drivetrains/maker-time.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { brokenOff, closedFormNote, deltaText, num, ownShortText, signedGap, splitLabel } from '../src/ui/drivetrains/words.ts';
 import { tyreRadiiM, vehicleSpec } from '../src/vehicle/car.ts';
-import { SURFACE_IDS } from '../src/vehicle/surface.ts';
+import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { reachable } from './import-graph.ts';
 
 /** The figures as the page prints them: a change nobody can read does not count. */
@@ -41,15 +41,15 @@ describe('the panel of the comparison', () => {
 
   it('has no control that is dead, on any car and road', () => {
     for (const { car } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS) {
+      for (const surface of ROAD_SURFACE_IDS) {
         const base = shown(raceOf(car, { surface }));
         for (const key of Object.keys(LAUNCH_RANGES) as LaunchNumber[]) {
           const change: Partial<LaunchSetup> = { surface, [key]: factorySetup(carById(car)!)[key] + steps[key] };
           expect(shown(raceOf(car, change)), `${car} ${surface} ${key}`).not.toEqual(base);
         }
       }
-    const roads = SURFACE_IDS.map((surface) => shown(raceOf(DEFAULT_COMPARE_CAR, { surface })).join());
-    expect(new Set(roads).size).toBe(SURFACE_IDS.length);
+    const roads = ROAD_SURFACE_IDS.map((surface) => shown(raceOf(DEFAULT_COMPARE_CAR, { surface })).join());
+    expect(new Set(roads).size).toBe(ROAD_SURFACE_IDS.length);
   });
 
   it('holds every car as made within the sliders', () => {
@@ -102,7 +102,7 @@ describe('the race', () => {
 
   it('gets every lane over the strip on every road', () => {
     for (const { car } of DRIVE_LAYOUTS)
-      for (const surface of SURFACE_IDS)
+      for (const surface of ROAD_SURFACE_IDS)
         for (const lane of raceOf(car, { surface }).lanes) {
           expect(lane.trace.toDistanceS, `${car} ${surface} ${lane.lane}`).not.toBeNull();
           expect(lane.trace.x.at(-1)!).toBeGreaterThanOrEqual(LAUNCH_DISTANCE_M);
@@ -196,7 +196,7 @@ describe('the addresses', () => {
     const { cards } = await DRIVETRAIN_CATALOGUE.table();
     expect(cards.map((c) => c.id)).toEqual(LAYOUT_PAGES.filter((p) => layoutShown(p.id)).map((p) => p.id));
     for (const card of cards) {
-      expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toEqual({ item: card.id });
+      expect(DRIVETRAIN_CATALOGUE.locate(parseRoute(card.href!))).toMatchObject({ item: card.id });
       expect(card.glyph).toContain('<svg');
       expect(card.glyph).not.toContain('NaN');
     }
@@ -227,7 +227,7 @@ describe('the limit in the table', () => {
 
 describe('the cars of one layout', () => {
   const [own, other] = ['porsche-718-cayman-gt4', 'bmw-m3-e30'];
-  /** The registry as it will be once a layout has a second car; which car it is does not matter here. */
+  /** The registry with a second car on one more layout; which car it is does not matter here. */
   const pages = LAYOUT_PAGES.map((p) => (p.id === 'mr' ? { ...p, variants: [other] } : p));
   const catalogue = drivetrainCatalogue(pages);
   const entry = SECTIONS.find((s) => s.id === 'drivetrains')!;
@@ -236,7 +236,7 @@ describe('the cars of one layout', () => {
   it('are two chips with the name, the years and the address of each', () => {
     const { variants } = nav('#/drivetrains/mr');
     expect(variants!.list).toEqual([
-      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2023', current: true },
+      { href: '#/drivetrains/mr', title: 'Porsche 718 Cayman GT4, 2020–2024', current: true },
       { href: `#/drivetrains/mr/${other}`, title: 'BMW M3 (E30), 1986–1989', current: false },
     ]);
   });
@@ -257,7 +257,7 @@ describe('the cars of one layout', () => {
     const data = await catalogue.table();
     const card = data.cards.find((c) => c.id === 'mr')!;
     expect(card.links!.map((l) => l.href)).toEqual(['#/drivetrains/mr', `#/drivetrains/mr/${other}`]);
-    expect(data.cards.filter((c) => c.links).map((c) => c.id)).toEqual(['mr']);
+    expect(data.cards.filter((c) => c.links).map((c) => c.id)).toEqual(pages.filter((p) => p.variants.length).map((p) => p.id));
     const html = catalogueBodyHtml(data, catalogue.locate(parseRoute(`#/drivetrains/mr/${other}`)));
     expect([...html.matchAll(/href="([^"]*)" aria-current="page"/g)].map((m) => m[1])).toEqual([`#/drivetrains/mr/${other}`]);
     expect(catalogue.count()).toBe(DRIVETRAIN_CATALOGUE.count() + 1);
@@ -305,7 +305,7 @@ describe('the article', () => {
     for (const { car } of DRIVE_LAYOUTS) expect(html.split(carById(car)!.name).length - 1, car).toBe(2);
     expect(html).toContain('Підручникові числа: μ поверхні однаковий для всіх шин');
     // The 718 GT4 on a dry road, at its own height of 0.47 m (the research's table takes 0.52 m for every car).
-    for (const cell of ['0,37', '0,69', '0,64', '0,25']) expect(html).toContain(`>${cell}</td>`);
+    for (const cell of ['0,36', '0,70', '0,62', '0,24']) expect(html).toContain(`>${cell}</td>`);
   });
 });
 

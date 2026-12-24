@@ -24,20 +24,22 @@ import { WHEELS } from '../vehicle/wheel-bus.ts';
 import type { SensorReadings, UnitCar } from './control.ts';
 import type { Ms, S } from './units.ts';
 
-/** More than this on a wheel holds it, Pa: a fraction of a bar only closes the pads' gap. */
+/** More than this on a wheel holds it, Pa: a fraction of a bar only closes the pads' gap. @source brakes/speed-estimate-limits */
 const HOLDS_PA = 2e4;
-/** More than this on a hub pushes or drags the wheel, N·m. */
+/** More than this on a hub pushes or drags the wheel, N·m. @source brakes/speed-estimate-limits */
 const PUSHES_NM = 5;
-/** A wheel keeps to the car while their accelerations differ by less than this, m/s²: half of 1 g, where a wheel let go gains speed at 2 g and more even on ice [ours]. */
+/** A wheel keeps to the car while their accelerations differ by less than this, m/s²: half of 1 g, where a wheel let go gains speed at 2 g and more even on ice [ours]. @source brakes/speed-estimate-limits */
 const KEEPS_MS2 = 0.5 * G;
-/** For how long it has to, s, before the car is taken to be no slower than it, and no faster [ours: 10–30 and 30–50 ms, and 0.3–1 g above, change no stop by 1 %]. */
+/** For how long it has to, s, before the car is taken to be no slower than it, and no faster [ours: 10–30 and 30–50 ms, and 0.3–1 g above, change no stop by 1 %]. @source brakes/speed-estimate-limits */
 const SETTLES_S = 0.02;
+/** @source brakes/speed-estimate-limits */
 const ROLLS_S = 0.05;
-/** Time constant of the filter on each wheel's acceleration, s [ours]. */
+/** Time constant of the filter on each wheel's acceleration, s [ours]. @source brakes/speed-estimate-limits */
 const ACCEL_FILTER_S = 0.005;
-/** The most the accelerometer is taken to be wrong by, m/s²: a nose 3° down, or a slope of 5 % [ours]. */
+/** The most the accelerometer is taken to be wrong by, m/s²: a nose 3° down, or a slope of 5 % [ours]. @source brakes/speed-estimate-limits */
 const SENSOR_ERROR = 0.05 * G;
 
+/** @source brakes/speed-estimate */
 export class SpeedEstimator {
   speed = 0 as Ms;
   /** Each wheel's own speed, ω·r, and the road's under it along its heading by the estimate, m/s. */

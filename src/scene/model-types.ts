@@ -21,6 +21,8 @@ export interface FrameState {
   held?: boolean;
   /** Multiplier for visible shaking; 0 turns it off. */
   shake: number;
+  /** How big the charge is that burns, of a full one: its flash is as much fainter. A full one when left out. */
+  charge?: number;
   /** Variable valve gear as the engine computer has it now. */
   valves?: ValveState;
 }

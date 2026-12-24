@@ -33,10 +33,12 @@
 // less half the dog's slip.
 // `letGo` (stage W3): the same thresholds on an axle with whole halfshafts. The coupling holds nothing while nobody needs the
 // axle, and clamps as its control has it the moment somebody does; the shafts behind it turn with the wheels all along.
-// No DOM: the worklet may run it.
+// A drive mode (stage W10, drive-mode.ts) may keep the plates pre-clamped, close them harder for the throttle and call the
+// axle needed sooner; `mode` is null on a car without modes. No DOM: the worklet may run it.
 
 import { memberIndex, elementIndex } from '../core.ts';
 import { DECOUPLED_DRAG_NM } from '../final-drive.ts';
+import type { CouplingMode } from './drive-mode.ts';
 import type { DrivetrainSolver } from '../solver.ts';
 import type { DecoupleRule, LetGoRule, SpeedTaper } from '../spec.ts';
 
@@ -85,6 +87,9 @@ export interface CouplingIds {
 export const DECOUPLE_PHASES = ['joined', 'opening', 'apart', 'syncing'] as const;
 export type DecouplePhase = (typeof DECOUPLE_PHASES)[number];
 
+/** What somebody keeps the cut axle at, whatever the rule would do; null leaves it to the rule. */
+export type AxleHold = 'apart' | 'joined' | null;
+
 /** The share of the clamp a taper leaves at road speed v, m/s. */
 export function taperShare(t: SpeedTaper, v: number): number {
   const x = (Math.abs(v) - t.fromMs) / (t.toMs - t.fromMs);
@@ -106,18 +111,25 @@ export function couplingSlip(slip: number, rear: number, lead: number): number {
   return slip * turn <= 0 ? slip : Math.sign(slip) * Math.max(0, Math.abs(slip) - Math.abs(turn));
 }
 
-/** What a coupling's control asks for, N·m: at this slip (couplingSlip, rad/s), throttle (0–1) and share of parking (parkingShare). */
-export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | 'control'>, slip: number, throttle: number, parking = 0): number {
+/**
+ * What a coupling's control asks for, N·m: at this slip (couplingSlip, rad/s), throttle (0–1), share of parking
+ * (parkingShare) and drive mode. A car being parked goes easy on its plates in every mode: the mode's pre-clamp yields as
+ * the pedal's does.
+ */
+export function couplingTarget({ maxNm, control }: Pick<CouplingDef, 'maxNm' | 'control'>, slip: number, throttle: number, parking = 0, mode: CouplingMode | null = null): number {
   const fromSlip = maxNm * Math.min(1, Math.abs(slip) / COUPLING_FULL_SLIP);
-  if (control !== 'predictive') return fromSlip;
-  const pedal = Math.min(1, Math.max(0, throttle));
-  return Math.max(fromSlip, maxNm * (pedal - parking * Math.max(0, pedal - PARKING_CLAMP)));
+  const eased = (share: number): number => maxNm * (share - parking * Math.max(0, share - PARKING_CLAMP));
+  const kept = mode && mode.preloadNm > 0 ? eased(Math.min(1, mode.preloadNm / maxNm)) : 0;
+  const ahead = control === 'predictive' ? eased(Math.min(1, Math.max(0, mode ? mode.gain * throttle : throttle))) : 0;
+  return Math.max(fromSlip, ahead, kept);
 }
 
 export class CouplingControl {
   readonly def: CouplingDef;
   /** The capacity the plates hold now, N·m. */
   capacity = 0;
+  /** The drive mode's changes, set by whoever steps the control; they travel as the mode does (VehicleLoad). */
+  mode: CouplingMode | null = null;
   /** What the control asked for at the last step, N·m: the capacity is on its way there. */
   aim = 0;
   private readonly element: number;
@@ -126,6 +138,8 @@ export class CouplingControl {
   /** The cut halfshaft, on an axle that has one: element indices, the dog's two halves, the side the axle is on. */
   private readonly cut: { dog: number; drag: number; inner: number; outer: number; hung: 1 | -1; ratio: number } | null = null;
   phase: DecouplePhase = 'joined';
+  /** A visitor's hand on the dog (AwdRig.setAxleHold). A command of a rig that is never handed over, so no snapshot has it. */
+  hold: AxleHold = null;
   /** How long nobody has needed the axle, s. */
   private quietS = 0;
   /** How far the shaft lagged its wheels on the last step, rad/s: a change of its sign is the dog's halves passing each other. */
@@ -186,7 +200,7 @@ export class CouplingControl {
     }
     const lead = steerLead(steerRad);
     slip = couplingSlip(slip, rear, lead);
-    let target = open ? 0 : couplingTarget(this.def, slip, throttle, parkingShare(speed, throttle, lead));
+    let target = open ? 0 : couplingTarget(this.def, slip, throttle, parkingShare(speed, throttle, lead), this.mode);
     if (taper) target *= taperShare(taper, speed);
     if (cut) {
       target = this.decouple(solver, h, slip, behind, throttle, open, target);
@@ -213,7 +227,10 @@ export class CouplingControl {
 
   /** Whether the pedal or the slip, against the driven shaft's speed, asks for the axle behind the coupling. */
   private wanted(rule: LetGoRule, slip: number, driven: number, throttle: number): boolean {
-    return throttle > rule.throttle || Math.abs(slip) > Math.max(COUPLING_FULL_SLIP, rule.slip * Math.abs(driven));
+    const { mode } = this;
+    if (mode && mode.preloadNm > 0) return true;
+    const wake = mode ? mode.wake : 1;
+    return throttle > wake * rule.throttle || Math.abs(slip) > wake * Math.max(COUPLING_FULL_SLIP, rule.slip * Math.abs(driven));
   }
 
   /**
@@ -226,10 +243,11 @@ export class CouplingControl {
     const { cut, front, rear } = this;
     const { hung } = cut!;
     const driven = solver.memberSpeed(hung === 1 ? front : rear);
-    const wanted = !open && this.wanted(rule, slip, driven, throttle);
+    const { hold } = this;
+    const wanted = hold ? hold === 'joined' : !open && this.wanted(rule, slip, driven, throttle);
     if (this.phase === 'joined') {
       this.quietS = wanted ? 0 : this.quietS + h;
-      if (this.quietS < rule.holdS) return target;
+      if (this.quietS < rule.holdS && hold !== 'apart') return target;
       this.phase = 'opening';
       return 0;
     }

@@ -31,13 +31,13 @@ import { readSensors, unitCarOf } from './free-car-unit.ts';
 import { BLEND_CAR, BLEND_STRIDE, BLEND_WHEEL, type BlendCarChannel, type BlendEnd, type BlendRecord, type BlendWheelChannel } from './blend-record.ts';
 import { PEDAL_MAX, STOP_STEP_S } from './stop.ts';
 
-/** The asked braking grows to its full over this time [estimate: a foot in no hurry]. */
+/** The asked braking grows to its full over this time [estimate: a foot in no hurry]. @source brakes/blend-defaults */
 export const ASK_RAMP_S = 0.5 as S;
-/** Steps between two samples of the record: 10 ms. */
+/** Steps between two samples of the record: 10 ms. @source brakes/numerics */
 const STEPS_PER_SAMPLE = 30;
-/** The car has stopped below this speed, m/s. */
+/** The car has stopped below this speed, m/s. @source brakes/numerics */
 const STOPPED_MS = 0.05;
-/** Slower than this a recorded slip is read at it, m/s. */
+/** Slower than this a recorded slip is read at it, m/s. @source brakes/numerics */
 const SLOWEST_MS = 0.5;
 
 export interface BlendSetup extends BlendOptions {
@@ -51,11 +51,14 @@ export interface BlendSetup extends BlendOptions {
   rampS?: S;
   /** Each wheel's surface as a share of dry friction (SURFACE_MU); dry by default. */
   surfaceMu?: ArrayLike<number>;
+  /** What each wheel ploughs up on a loose surface when it slides (SURFACE_PLOUGH); nothing by default. */
+  plough?: ArrayLike<number>;
   heat?: HeatOptions;
   /** The longest a run may take. */
   maxS?: S;
 }
 
+/** @source brakes/regen-share */
 export class BlendRun {
   readonly car: FreeCar;
   readonly system: BrakeSystem<SensorReadings>;
@@ -95,6 +98,7 @@ export class BlendRun {
     this.setup = setup;
     const car = (this.car = new FreeCar(setup.chassis, { tyre: setup.tyre }));
     if (setup.surfaceMu) car.sim.surfaceMu.set(setup.surfaceMu);
+    if (setup.plough) car.plough.set(setup.plough);
     const { front, rear } = setup.car.motors;
     if (front) car.wheelInertia.fill(front.inertia / 2, 0, RL);
     if (rear) car.wheelInertia.fill(rear.inertia / 2, RL, WHEELS);

@@ -34,7 +34,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Найслабша пара {teeth} у {gear}-й передачі: {stress} МПа в корені зубця з {limit} на моменті {torque} Н·м.':
     'Weakest pair {teeth} in gear {gear}: {stress} MPa at the tooth root of {limit} at a torque of {torque} N·m.',
   'Більше в цій передачі не пропустять шини або зчеплення.': 'The tires or the clutch let no more through in this gear.',
-  'Зубці реконструйовано, тож це лише порядок величини.': 'The teeth are reconstructed, so this is only a rough figure.',
+  'Розміри зубців реконструйовано, тож це лише порядок величини.': 'The tooth sizes are reconstructed, so this is only a rough figure.',
   'Відламало зубець у {gear}-й передачі.': 'A tooth broke off in gear {gear}.',
   'Контакт зубців': 'Tooth contact',
   'Пара {teeth} у {gear}-й передачі: {stress} МПа на робочій поверхні з {limit}. Понад межу поверхня викришується.':
@@ -74,11 +74,11 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Зубці {gear}-ї передачі зламаються': 'The teeth of gear {gear} will break',
   'Ресурс зубців {gear}-ї передачі обмежений': 'The teeth of gear {gear} have a limited life',
   'Зубцям {gear}-ї передачі цього забагато': 'This is too much for the teeth of gear {gear}',
-  'Пара {teeth} навантажена на {pct}% від межі. Зубці реконструйовано, тож це лише порядок величини, але такий запас серійна коробка навряд чи має.':
-    'Pair {teeth} is loaded to {pct}% of its limit. The teeth are reconstructed, so this is only a rough figure, but a production transmission is unlikely to have that much in reserve.',
+  'Пара {teeth} навантажена на {pct}% від межі. Розміри зубців реконструйовано, тож це лише порядок величини, але такий запас серійна коробка навряд чи має.':
+    'Pair {teeth} is loaded to {pct}% of its limit. The tooth sizes are reconstructed, so this is only a rough figure, but a production transmission is unlikely to have that much in reserve.',
   'Запас зубців відомий лише приблизно': 'The strength of the teeth is known only roughly',
-  'Виробник не публікує зубців і ширин цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct}%, але до {spread}% це може бути похибка реконструкції, а не слабка коробка.':
-    'The maker does not publish the teeth and widths of this transmission, so we reconstructed them to match the published ratios. The highest load here is {pct}%, but up to {spread}% that may be the error of the reconstruction, not a weak transmission.',
+  'Виробник не публікує всіх розмірів зубців цієї коробки, тож ми реконструювали їх під опубліковані числа. Найбільше навантаження тут {pct}%, але до {spread}% це може бути похибка реконструкції, а не слабка коробка.':
+    'The maker does not publish every size of this transmission’s teeth, so we reconstructed them to match the published ratios. The highest load here is {pct}%, but up to {spread}% that may be the error of the reconstruction, not a weak transmission.',
   'На повному газу пара {teeth} витримає близько {starts} стартів: корінь зубця навантажено на {pct}% від межі.':
     'At full throttle pair {teeth} lasts about {starts} starts: the tooth root is loaded to {pct}% of its limit.',
   'Ширший зубець, грубіший модуль першої, більша міжосьова або менше число першої.': 'A wider face, a coarser module on first, a larger center distance or a lower first gear ratio.',
@@ -277,8 +277,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'На цій коробці майже нічого не змінилось.': 'Hardly anything changed on this transmission.',
   'Число кожної передачі можна задати вручну; порожнє поле повертає його до прогресії.': 'Any gear\'s ratio can be typed in; an empty field hands it back to the progression.',
   'пряма': 'direct',
-  '{name}, змінена': '{name}, modified',
-  'Поставити цю коробку в авто не вийде: {car} бере лише коробку іншої будови ({type}).': 'This transmission cannot go into the car: the {car} only takes one of another kind ({type}).',
+  'Моя {name}, змінена': 'My {name}, modified',
   'з проміжним валом': 'with a countershaft',
   'двовальна': 'two-shaft',
   'з двома зчепленнями': 'dual-clutch',
@@ -287,6 +286,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   'Справжні коробки': 'Real transmissions',
   'Дивні коробки': 'Odd transmissions',
   'Коробка з каталогу без змін, з її опублікованими числами. Обидва вторинні вали конструктор ставить на одній міжосьовій, тож частину зубців підібрав сам. Перша інженерна зміна вмикає розрахунок за моделлю.': 'The catalog transmission unchanged, with its published ratios. The designer places both output shafts at one center distance, so it picked some of the teeth itself. The first engineering change switches to the model\'s own figures.',
+  'Коробка з каталогу без змін: числа передач і зубці опубліковані, а модулі й ширини — наша реконструкція. Перша інженерна зміна вмикає розрахунок за моделлю.': 'The catalog transmission unchanged: the ratios and the teeth are published, while the modules and widths are our reconstruction. The first engineering change switches to the model\'s own figures.',
   'Коробка з каталогу без змін: числа передач опубліковані, а зубці, модулі й ширини — реконструкція під ці числа. Перша інженерна зміна вмикає розрахунок за моделлю.': 'The catalog transmission unchanged: the ratios are published, while the teeth, modules and widths are our reconstruction to match them. The first engineering change switches to the model\'s own figures.',
   'З проміжним валом момент іде через постійну пару на проміжний вал і назад на співвісний вторинний: так можна зробити пряму передачу. Двовальна має одну пару на передачу, а головна передача стоїть у тому самому картері. З двома зчепленнями — це дві коробки в одній: непарні передачі на одному валу, парні на другому, і наступна передача чекає ввімкнена. Кулачкова послідовна, як у мотоцикла, вмикає передачі кулачками без синхронізаторів і по черзі.':
     'With a countershaft the torque goes through the constant-mesh pair to the countershaft and back to the output shaft in line with the input: that allows a direct gear. A two-shaft transmission has one pair per gear, and the final drive sits in the same case. A dual-clutch transmission is two transmissions in one: the odd gears on one shaft, the even ones on the other, and the next gear waits engaged. A sequential dog box, as on a motorcycle, engages its gears with dogs, without synchronizers, one after another.',
@@ -381,4 +381,7 @@ export const GEARBOX_DESIGNER_EN: Record<string, string> = {
   // engine-source.ts and controls.ts: an engine from the engine designer.
   'Двигун з конструктора': 'Engine from the designer',
   '{name} (свій)': '{name} (own)',
+  // title.ts: the figures under the page's name.
+  '0–100': '0–100',
+  'Макс.': 'Top',
 };

@@ -9,7 +9,8 @@ import { BLEND_STRIDE, blendDuration, newBlendMoment, sampleBlend, type BlendMom
 import { ASK_RAMP_S } from '../src/brakes/runs/blend.ts';
 import { ABS_MIN_MS } from '../src/brakes/abs.ts';
 import { Celsius, Kmh, Ms, Ms2, N, S } from '../src/brakes/units.ts';
-import { blendRunOf, REGEN, type BlendRequest } from '../src/data/brake-blend.ts';
+import { blendRunOf, type BlendRequest } from '../src/data/brake-blend.ts';
+import { REGEN } from '../src/data/brake-regen.ts';
 import { BRAKE_RECORDS } from '../src/data/brake-records.ts';
 import { MOTOR_EFFICIENCY } from '../src/drivetrain/battery.ts';
 import { REGEN_FADE_SPEED, REGEN_G } from '../src/drivetrain/control/motors.ts';

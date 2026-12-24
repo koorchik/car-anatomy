@@ -19,6 +19,7 @@ import { fullLoadNm } from '../src/engine/torque-map.ts';
 import { buildGearbox } from '../src/drivetrain/topology.ts';
 import { nonEpaRule, roadLoadCoeffs, roadLoadN, roadLoadRule } from '../src/vehicle/road-load.ts';
 import { AutomaticLoad } from '../src/vehicle/automatic-load.ts';
+import { gripBoundS } from './grip-bound.ts';
 
 const CAR = 'toyota-gr-supra-a90';
 const car = carById(CAR)!;
@@ -297,11 +298,13 @@ describe('2–3. the GR Supra (drivetrain-vehicle)', () => {
     expect(Math.abs(capped.driftKmh)).toBeLessThan(0.5);
   }, 120_000);
 
-  it('3. 0–100 km/h within ±25 % of the published 4.3 s (its top speed is limited, so the ±7 % check of v_max does not apply)', () => {
-    // The site's street tyre (μ about 1.0) and a traction control stand in for the car's Michelin Pilot Super Sport and
-    // its launch control: the model is slower, but inside the band.
+  it('3. 0–100 km/h within ±15 % of the published 4.3 s, which its tyres allow (its top speed is limited, so the ±7 % check of v_max does not apply)', () => {
+    // The site's street tyre and a traction control stand in for the car's Michelin Pilot Super Sport and its launch
+    // control, so the model is the slower one.
     const run = automaticRun(ad, engine, { seconds: 10 });
-    expect(Math.abs(run.zeroTo100S! / car.published.zeroTo100S! - 1)).toBeLessThan(0.25);
+    expect(car.published.zeroTo100S!).toBeGreaterThan(gripBoundS(car));
+    expect(run.zeroTo100S!).toBeGreaterThan(car.published.zeroTo100S!);
+    expect(run.zeroTo100S! / car.published.zeroTo100S! - 1).toBeLessThan(0.15);
   }, 60_000);
 
   it('4. the chassis pushes against the EPA row of vehicle W047372: 46.2 + 0·v + 0.01991·v² lbf, ±1 N at 100 km/h', () => {

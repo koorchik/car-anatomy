@@ -13,14 +13,16 @@ import { registerParts } from '../../scene/parts-registry.ts';
 import type { ModelOptions } from '../../scene/stage.ts';
 import type { FreezeOptions } from '../../shell/freeze.ts';
 import { parseRoute, type Route } from '../../shell/routes.ts';
-import type { PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
+import type { KeyBinding, PanelSizes, SectionContext, TimeCapabilities, Viewport } from '../../shell/section.ts';
 import type { CarBody } from '../../vehicle/car.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
+import { fillSiteFigures } from '../widgets/factory-model.ts';
 import { brakeArticleHtml } from './article.ts';
 import { BRAKE_KEY_CONTEXTS, brakeKeys } from './keys.ts';
 import { brakesHref, brakesOfRoute, FIRST_BRAKES } from './pages.ts';
 import { SCENE_ATTR, type BrakeModel, type BrakeScene, type SceneHost } from './scene.ts';
 import { SCENE_MODULES, sceneModule } from './scenes.ts';
+import { showSuspensionLink } from './suspension-link.ts';
 import { esc } from './words.ts';
 import './brakes.css';
 
@@ -57,7 +59,15 @@ export class BrakePages implements SceneHost {
   private readonly found = new Map<string, HTMLElement>();
   private explode = 0;
   private overlaysOn = true;
+  private overlaysBox: Element | null = null;
+  /** Between a scene's enter and its leave. */
+  private sceneOn = false;
+  private readonly keys: KeyBinding[] = brakeKeys({ press: (on) => this.present && this.scene.press(on) });
+  /** What Space does in a scene that says nothing of it. */
+  private readonly spaceHeld = this.keys[0]!.label;
   private figuresShown = false;
+  /** What the model was last framed beside (BrakeScene.cover). */
+  private covered = '';
   private homedFor: FreezeOptions | null = null;
   private recording: { timer: number; query: Record<string, string | null> } | null = null;
 
@@ -67,7 +77,7 @@ export class BrakePages implements SceneHost {
     registerParts(BRAKE_PARTS);
     registerParts(BODY_PARTS);
     const own = (part: 'panel' | 'figures'): string => [...this.scenes].map(([id, s]) => `<div ${SCENE_ATTR}="${id}">${s[part]()}</div>`).join('');
-    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}</div>
+    slots.panel.add(`<div class="panel-scroll" id="brk-setup" data-panel-tab="settings" tabindex="0">${own('panel')}<p class="brk-note" hidden><a id="brk-suspension" href="#/suspensions"></a></p></div>
   <div class="panel-scroll" id="brk-about" data-panel-tab="about" tabindex="0"></div>`);
     slots.results.add(`<div class="panel-scroll brk-results" id="brk-results" tabindex="0">${own('figures')}</div>`);
     for (const [id, scene] of this.scenes) {
@@ -79,7 +89,7 @@ export class BrakePages implements SceneHost {
       }
     }
     for (const scene of this.scenes.values()) scene.mount(this);
-    ctx.keys.bind(BRAKE_KEY_CONTEXTS[0], brakeKeys({ press: (on) => this.present && this.scene.press(on) }));
+    ctx.keys.bind(BRAKE_KEY_CONTEXTS[0], this.keys);
     ctx.view.onChange((mode) => {
       if (this.present) this.model?.setView(mode);
     });
@@ -100,6 +110,8 @@ export class BrakePages implements SceneHost {
     const asked = scenes.find((scene) => scene === route.query.s) ?? scenes[0]!;
     this.showScene(asked, route.query, another || arriving);
     this.showTitle();
+    // The title says how high it stands only now, and another scene may keep other room.
+    if (JSON.stringify(this.coverOf(this.viewport)) !== this.covered) this.ctx.panels.relayout();
     if (arriving) {
       this.ctx.time.refresh();
       this.ctx.time.open(this.scene.opens);
@@ -112,22 +124,39 @@ export class BrakePages implements SceneHost {
     this.present = false;
     this.dropRecord();
     this.scene.leave();
+    this.sceneOn = false;
     this.takeModelOff();
+    // What a scene that came late put on the page is not among what the host hides under another page.
+    for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = true;
     this.ctx.keys.use([]);
     this.ctx.slots.partCard.hidden = true;
     for (const giveBack of this.borrowed.reverse()) giveBack();
     this.borrowed.length = 0;
   }
 
-  layout({ width, small }: Viewport): PanelSizes {
+  private get viewport(): Viewport {
+    const { innerWidth: width, innerHeight: height } = window;
+    return { width, height, small: width <= PHONE };
+  }
+
+  private coverOf(viewport: Viewport): PanelSizes['cover'] {
+    return this.present ? (this.scene as BrakeScene | undefined)?.cover?.(viewport) : undefined;
+  }
+
+  layout(viewport: Viewport): PanelSizes {
+    const { width, small } = viewport;
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про гальма') };
+    const cover = this.coverOf(viewport);
+    this.covered = JSON.stringify(cover);
+    return { right: 380, left: 320, dash: dashHeight(212, small), rightLabel: t('Про гальма'), ...(cover ? { cover } : {}) };
   }
 
   laidOut(): void {
     // The first layout of an arrival comes before its scene.
-    if (this.present && this.scene && this.figuresShown !== this.wantsFigures()) this.showTitle();
+    if (!this.present || !this.scene) return;
+    if (this.figuresShown !== this.wantsFigures()) this.showTitle();
+    this.scene.laidOut?.();
   }
 
   time(): TimeCapabilities {
@@ -167,6 +196,8 @@ export class BrakePages implements SceneHost {
         const { query: changed } = this.recording!;
         this.recording = null;
         router.replace({ query: { ...router.current.query, ...changed } });
+        // The scenes' tabs are links that carry the settings: without this the other scene would open as made.
+        this.showTitle();
       }, RECORD_AFTER_MS),
     };
   }
@@ -205,6 +236,7 @@ export class BrakePages implements SceneHost {
         // The visitor may have gone on to another page while the article came.
         if (this.page !== page) return;
         about.innerHTML = brakeArticleHtml(page, article, car);
+        fillSiteFigures(about, car);
         about.scrollTop = 0;
       },
       (error: unknown) => console.error(error),
@@ -219,16 +251,26 @@ export class BrakePages implements SceneHost {
       next.open(query);
       return;
     }
-    if (this.model) {
-      before?.leave();
-      this.takeModelOff();
-    }
+    // Asked of the scene and not of the model: a scene may still be waiting for its models.
+    if (this.sceneOn) before?.leave();
+    this.takeModelOff();
     this.scene = next;
+    this.sceneOn = true;
+    this.nameShared();
     for (const el of this.ctx.slots.root.querySelectorAll<HTMLElement>(`[${SCENE_ATTR}]`)) el.hidden = el.getAttribute(SCENE_ATTR) !== id;
     next.enter(query);
     next.frame(0);
     this.ctx.time.refresh();
     if (before && before !== next && before.opens !== next.opens) this.ctx.time.open(next.opens);
+  }
+
+  /** The shared switch and Space in the words of the scene shown. */
+  private nameShared(): void {
+    const { label, title } = this.scene.overlays?.() ?? { label: t('Сили'), title: t('Сили, кола тертя й навантаження') };
+    const box = this.overlaysBox as HTMLElement;
+    box.title = title;
+    box.querySelector('.tool-label')!.textContent = label;
+    this.keys[0]!.label = this.scene.spaceLabel?.() ?? this.spaceHeld;
   }
 
   private takeModelOff(): void {
@@ -242,6 +284,7 @@ export class BrakePages implements SceneHost {
 
   private showTitle(): void {
     const { page, car, scene } = this;
+    showSuspensionLink(this.el('brk-suspension'), scene.id, car.id);
     this.figuresShown = this.wantsFigures();
     const scenes = scenesHere(page.id);
     const { router } = this.ctx;
@@ -283,14 +326,11 @@ export class BrakePages implements SceneHost {
     const small = window.innerWidth <= PHONE;
     this.phone = small;
     const results = slots.results.parent;
-    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const { body } = document;
     this.borrowed.push(
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про гальма')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${this.dashPx(small)}px`),
       this.borrow(() => stage.fitScale, (v) => (stage.fitScale = v), stage.fitScale),
       this.borrow(() => stage.orbit, (v) => stage.setOrbit(v), false),
       // No floor shadow on a phone: the shadow pass would draw every big body a second time.
@@ -298,15 +338,15 @@ export class BrakePages implements SceneHost {
     );
     const hint = slots.root.querySelector<HTMLElement>('#hint');
     if (hint) this.borrowed.push(this.borrow(() => hint.hidden, (v) => (hint.hidden = v), true));
-    if (toggle) this.borrowed.push(this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про гальма')));
     this.explode = 0;
     tools.explode((x) => {
       this.explode = x;
       this.model?.setExplode(x);
     });
     const holder = document.createElement('template');
-    holder.innerHTML = `<label class="tool brk-overlays" title="${t('Сили, кола тертя й навантаження')}"><span class="tool-label">${t('Сили')}</span><input type="checkbox" id="brk-overlays" /></label>`;
+    holder.innerHTML = `<label class="tool brk-overlays"><span class="tool-label"></span><input type="checkbox" id="brk-overlays" /></label>`;
     const box = holder.content.firstElementChild!;
+    this.overlaysBox = box;
     const check = box.querySelector('input')!;
     check.checked = this.overlaysOn;
     check.addEventListener('change', () => {
@@ -323,12 +363,6 @@ export class BrakePages implements SceneHost {
     panels.setOpen('right', !small && window.innerWidth >= BOTH_PANELS);
     panels.setOpen('left', !small);
     panels.relayout();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(212, small);
-    if (this.present) document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 
   /** Puts `value` in a shared place and gives back what was there on leaving. */

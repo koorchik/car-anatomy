@@ -18,9 +18,10 @@ import { finalRatio } from '../src/drivetrain/layouts/transaxle.ts';
 import { SLIP } from '../src/drivetrain/solver.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
 import { peakTorque } from '../src/engine/torque-map.ts';
-import { siteZeroTo100 } from '../src/ui/drivetrains/site-time-job.ts';
+import { siteZeroTo100 } from '../src/data/site-time.ts';
 import { transaxleDiffOutput } from '../src/vehicle/gearbox-place.ts';
 import type { VehicleStep } from '../src/vehicle/vehicle-step.ts';
+import { linksIn } from './source-links-in.ts';
 
 const ID = 'porsche-911-carrera-4-992';
 const car = carById(ID)!;
@@ -48,11 +49,14 @@ describe('the records', () => {
     expect(car.dimensions!.heightM - carreraT.dimensions!.heightM).toBeCloseTo(0.007, 6);
     expect(carreraT.dimensions!.lengthM - car.dimensions!.lengthM).toBeCloseTo(0.011, 6);
     expect(car.massKg).toBeGreaterThan(carreraT.massKg);
-    expect(car.body.frontShare).toBeGreaterThan(carreraT.body.frontShare);
+    // Transport Canada prints 38/62 for the Carrera 4 in whole per cent, and NHTSA weighed 37.8 % on a rear-driven Carrera:
+    // the front drive's 50 kg do not show at that rounding, but they cannot lighten the front axle.
+    expect(car.body.frontShare).toBe(0.38);
+    expect(car.body.frontShare).toBeGreaterThanOrEqual(carreraT.body.frontShare);
   });
 
   it('name a source for the driveline and only real fields of it as unverified', () => {
-    for (const url of line.sources) expect(url).toMatch(/^https:\/\//);
+    for (const url of linksIn(line.sources)) expect(url).toMatch(/^https:\/\//);
     expect(new Set(line.unverified).size).toBe(line.unverified.length);
     for (const path of line.unverified) {
       const value = path.split('.').reduce<unknown>((v, key) => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined), line);
@@ -153,7 +157,7 @@ describe('the run', () => {
     expect(siteZeroTo100(ID)).toBeCloseTo(run.zeroTo100S!, 6);
   }, 60_000);
 
-  it('misses the 4.2 s of the PDK by the shift of the manual: without the break in the drive it is within +5/−15 %', () => {
+  it('is slower than the 4.2 s of the PDK by the shift of the manual: without the break in the drive it is within +5/−15 %', () => {
     const t = run.zeroTo100S!;
     // The pull breaks once, between first and second: the time the car hardly gains speed, after the launch.
     const v = run.speeds;
@@ -161,8 +165,8 @@ describe('the run', () => {
     for (let i = 101; i / 100 < t; i++) if ((v[i]! - v[i - 1]!) / 0.01 < 1) broken += 0.01;
     expect(broken).toBeGreaterThan(0.25);
     expect(broken).toBeLessThan(0.6);
-    // The whole run is slower than the car's, and the page says why (the note in LAYOUT_CARS). Porsche's own cars lose
-    // more: the Carrera S takes 4.2 s with this gearbox and 3.5 s with the PDK (releases of April 2020 and 2019).
+    // The whole run is slower than the PDK's published time, so the page says why (the note in LAYOUT_CARS). Porsche's own
+    // cars lose more: the Carrera S takes 4.2 s with this gearbox and 3.5 s with the PDK (releases of April 2020 and 2019).
     expect(t).toBeGreaterThan(PUBLISHED);
     expect(t).toBeLessThan((4.2 / 3.5) * PUBLISHED);
     // What a dual-clutch box saves, the break itself, brings it inside.

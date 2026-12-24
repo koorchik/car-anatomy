@@ -99,6 +99,8 @@ export interface CycleRecord {
   /** kg/s, positive into the cylinder at the intake and out of it at the exhaust. */
   readonly intakeFlow: Float64Array;
   readonly exhaustFlow: Float64Array;
+  /** W, out of the gas into the roof, the crown and the liner together; negative where the walls warm a cold charge. */
+  readonly wallHeat: Float64Array;
   /** The fuel's way through a diesel's cycle; null in a petrol one. */
   diesel: DieselRecord | null;
   sums: CycleSums;
@@ -138,6 +140,7 @@ export function newRecord(cylinder: Cylinder, operating: Operating): CycleRecord
     exhaustLift: array(),
     intakeFlow: array(),
     exhaustFlow: array(),
+    wallHeat: array(),
     diesel: operating.injection ? newDieselRecord(samples) : null,
     sums: {
       grossPressure: 0 as Pascals, netPressure: 0 as Pascals, pumpingPressure: 0 as Pascals, netWork: 0 as Joules, efficiency: 0,
@@ -407,6 +410,7 @@ function shutPart(s: Setup, g: GasState): void {
     const dV = v2 - v;
     const waiting = entrained - mb;
     driveStep(s, shape, s.travel[at(k)]! as Metres, v, p, tu, tb, mu, mb, entrained, waiting, radius, burning, dt);
+    r.wallHeat[at(k)] = -(drive.freshHeat + drive.burntHeat) / dt;
     if (spray) drive.burns = Math.min(takes, mu);
     if (burning > 0) {
       radius = Math.max(radius, drive.radius);
@@ -446,6 +450,7 @@ function shutPart(s: Setup, g: GasState): void {
     lost -= drive.freshHeat + drive.burntHeat;
     released += dm * (1 - f) * s.mixtureHeat;
     write(k + 1);
+    r.wallHeat[at(k + 1)] = -(drive.freshHeat + drive.burntHeat) / dt;
     const x1 = r.burnt[at(k + 1)]!;
     if (x0 < 0.1 && x1 >= 0.1) sums.ca10 = interpolate(0.1, x0, x1, phi, step) as CrankDegrees;
     if (x0 < 0.5 && x1 >= 0.5) sums.ca50 = interpolate(0.5, x0, x1, phi, step) as CrankDegrees;
@@ -524,6 +529,7 @@ function openPart(s: Setup, g: GasState): void {
     let v = v0;
     let inflow = 0;
     let outflow = 0;
+    let taken = 0;
     const pStart = p;
     for (let j = 0; j < parts; j++) {
       const phi = k * step + (j + 0.5) * ds;
@@ -597,7 +603,9 @@ function openPart(s: Setup, g: GasState): void {
         }
       }
       const area = chamber.crown + (Math.PI * bore * v) / chamber.area;
-      heat -= woschni(bore, p, t, swirl) * area * (t - WALL_K) * dt;
+      const toWalls = woschni(bore, p, t, swirl) * area * (t - WALL_K) * dt;
+      heat -= toWalls;
+      taken += toWalls;
       mf = Math.max(0, mf + dFresh);
       mb = Math.max(0, mb + dBurnt);
       t += (heat - p * dV) / ((mf + mb) * cv);
@@ -617,6 +625,7 @@ function openPart(s: Setup, g: GasState): void {
     r.flameRadius[i] = 0;
     r.intakeFlow[i] = inflow / (step * s.perDegree);
     r.exhaustFlow[i] = outflow / (step * s.perDegree);
+    r.wallHeat[i] = taken / (step * s.perDegree);
     if (r.diesel) writeFuel(r.diesel, i, s.spray ?? NO_FUEL);
   }
   // The first sample of the next cycle: nothing of it has burnt yet.

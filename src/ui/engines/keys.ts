@@ -17,15 +17,18 @@ export interface EngineKeyActions {
   closeHelp(): boolean;
   /** The oil page's lap takes the key: true when it did something with it. */
   lap(event: KeyboardEvent): boolean;
+  /** The cylinder page's cycle takes the key, as the lap does. */
+  cycle(event: KeyboardEvent): boolean;
 }
 
 /** The contexts of the engine pages, the most specific first, as each page puts them in use. */
 export const ENGINE_KEY_CONTEXTS = {
   catalogue: ['engines'],
   sump: ['engines/sump', 'engines'],
+  cylinder: ['engines/cylinder', 'engines'],
 } as const satisfies Record<string, readonly string[]>;
 
-export function engineKeys(actions: EngineKeyActions): { engines: KeyBinding[]; sump: KeyBinding[] } {
+export function engineKeys(actions: EngineKeyActions): { engines: KeyBinding[]; sump: KeyBinding[]; cylinder: KeyBinding[] } {
   const gas: Pick<KeyBinding, 'label' | 'down' | 'up'> = {
     label: t('Газ'),
     down: (event) => {
@@ -71,5 +74,16 @@ export function engineKeys(actions: EngineKeyActions): { engines: KeyBinding[]; 
     // tool row's.
     { codes: ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'ArrowUp', 'KeyS'], label: null, down: lap },
   ];
-  return { engines, sump };
+  // The cylinder page plays its cycle with the same keys, a degree a step. It has no engine to start, hear or feed.
+  const cycle = (event: KeyboardEvent): boolean => {
+    if (!actions.cycle(event)) return false;
+    event.preventDefault();
+    return true;
+  };
+  const cylinder: KeyBinding[] = [
+    { codes: ['Space'], label: t('Крутити або пауза'), hint: t('пауза'), down: cycle },
+    { codes: ['Comma', 'Period'], label: t('На градус назад або вперед'), down: cycle },
+    { codes: ['Digit4', 'Digit5', 'Digit6', 'Digit7', 'ArrowUp', 'KeyS', 'KeyM'], label: null, down: cycle },
+  ];
+  return { engines, sump, cylinder };
 }

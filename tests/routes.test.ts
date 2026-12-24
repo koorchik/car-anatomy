@@ -11,7 +11,7 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { Router, type RouterWindow } from '../src/shell/router.ts';
 import { CONTEXT_KEYS, formatRoute, HOME, parseRoute, PATTERNS, QUERY_KEYS, RESERVED, type Route, type SectionId } from '../src/shell/routes.ts';
 import { designerAddress, designerRoute, DesignerPage } from '../src/ui/designer/designer-page.ts';
-import { catalogueEngineId, enginesPage, featureQuery, routeLayers } from '../src/ui/engines/routes.ts';
+import { catalogueEngineId, enginesPage, featureQuery, routeForces, routeLayers } from '../src/ui/engines/routes.ts';
 import { SumpPage } from '../src/ui/sump/sump-page.ts';
 import { suspensionLapTarget } from '../src/ui/sump/lap-links.ts';
 import { carLapTarget } from '../src/ui/car/lap-cars.ts';
@@ -257,6 +257,12 @@ describe('routes', () => {
     expect(routeLayers(parseRoute('#/engines/i4?l=air,oil,nonsense'))).toEqual(['oil', 'air']);
     expect(routeLayers(parseRoute('#/engines/i4?l=oil%2Cfuel'))).toEqual(['oil', 'fuel']);
     expect(routeLayers(parseRoute('#/engines/i4?l='))).toEqual([]);
+    // The arrows of the inertia forces are a word of the same list, after the layers.
+    expect(routeForces(parseRoute('#/engines/i4'))).toBeNull();
+    expect(routeForces(parseRoute('#/engines/i4?l=oil'))).toBe(false);
+    expect(routeForces(parseRoute('#/engines/i4?l=oil,forces'))).toBe(true);
+    expect(featureQuery(false, [], true)).toEqual({ m: null, l: 'forces' });
+    expect(featureQuery(false, ['air', 'oil'], true)).toEqual({ m: null, l: 'oil,air,forces' });
     for (const [key, value] of Object.entries(featureQuery(true, ['air', 'fuel', 'coolant', 'oil']))) {
       const known = QUERY_KEYS.find((k) => k.key === key)!;
       expect(known.sections, key).toContain('engines');
@@ -268,7 +274,7 @@ describe('routes', () => {
     const keys = QUERY_KEYS.map((k) => k.key);
     expect(new Set(keys).size).toBe(keys.length);
     for (const key of CONTEXT_KEYS) expect(keys).toContain(key);
-    const sections: SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'brakes'];
+    const sections: SectionId[] = ['car', 'engines', 'gearboxes', 'drivetrains', 'suspensions', 'tyres', 'brakes'];
     for (const k of QUERY_KEYS) {
       expect(k.sections.length, k.key).toBeGreaterThan(0);
       for (const s of k.sections) expect(sections, k.key).toContain(s);
@@ -278,6 +284,18 @@ describe('routes', () => {
 });
 
 describe('router', () => {
+  it("keeps a page's late write off the address of the page the visitor has gone on to", () => {
+    const win = fakeWindow('#/designer');
+    const router = new Router(() => win);
+    router.keep({ section: 'engines', page: 'designer', path: ['code'] });
+    expect(win.location.hash).toBe('#/designer/code');
+    for (const next of ['#/brakes', '#/engines/v8-cross', '#/gearboxes/designer', '#/']) {
+      win.location.hash = next;
+      router.keep({ section: 'engines', page: 'designer', path: ['code'] });
+      expect(win.location.hash).toBe(next);
+    }
+  });
+
   it('keeps car= and ret= through several edits in the designer', () => {
     const start = encodeDesign(DEFAULT_DESIGN);
     const win = fakeWindow(`#/designer/${start}?car=civic-type-r-fk8&ret=car`);

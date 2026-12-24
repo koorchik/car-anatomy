@@ -2,7 +2,7 @@
 // and 100–0): a driver in the load who takes the pedals and the lever while it runs, so the audio thread and the
 // main-thread copy drive the same car and a mute mid-launch goes on from the same speed. It follows the protocol the
 // quasi-static model takes for its 0–100 km/h (runs.ts, RUN) with the real engine on the crank:
-//   - rev: first gear in with the clutch open, the engine brought up to the launch speed, as a driver revs it before
+//   - rev: first gear in with the clutch open, then the engine brought up to the launch speed, as a driver revs it before
 //     letting the clutch out; the quasi-static start begins there, with the engine already at that speed;
 //   - launch: the throttle floored and the engine's torque held to what the driven tyres take
 //     (EngineRequest.maxNm), ramped in over RUN's launch ramp; the clutch slips to hold the engine at the launch speed
@@ -12,7 +12,7 @@
 //     torque goes over TORQUE_RAMP_S, the clutch opens, the lever moves, the throttle brings the engine to the new
 //     gear's speed, and after SHIFT_S with the gear in the clutch closes and the torque comes back;
 //   - a dual-clutch box (LaunchSpec.powerShift) shifts without lifting: at the shift speed, less what the engine gains
-//     over the swap's fill and torque phases (SWAP_LEAD_S), the lever asks for the next gear and the foot stays down
+//     over the swap's fill and torque phases (DCT_TUNING), the lever asks for the next gear and the foot stays down
 //     while the box swaps its clutches (control/dct-car.ts), as its quasi-static model shifts with no pause;
 //   - with both axles driven the grip is that of all four wheels, as awd-runs.ts has it, and so is the slip while the centre
 //     is tied; behind an open one he goes by the wheel that slips the most (slipShare); its box may turn
@@ -22,11 +22,15 @@
 //     of what its tyre can take: the ideal limit of an ABS, which the model has instead of one (the plan's honest
 //     limits);
 //   - the car stands: the brake comes off (the straight is flat), and the visitor has the car again, in neutral.
+// A car with drive modes (stage W10) starts as its mode has it (LaunchDriver.how): the foot goes
+// down from idle and the clutch holds the engine at the box's own pull-away speed ('pedal'), or the launch control holds the
+// engine at the launch speed with the throttle open until the turbo has its boost, and then lets the clutch take it
+// ('control'). Without modes the run is the protocol above.
 // The brake, the lever or the clutch from the visitor ends it (VehicleLoad's commands), and so does an engine that
 // stops. No DOM, nothing allocated per step.
 
 import { DCT_TUNING } from '../drivetrain/control/dct.ts';
-import type { ManualControl } from '../drivetrain/control/manual.ts';
+import { LAUNCH_RPM, type ManualControl } from '../drivetrain/control/manual.ts';
 import { clampPedal } from '../drivetrain/elements.ts';
 import type { DrivetrainSolver } from '../drivetrain/solver.ts';
 import { LOCKED } from '../drivetrain/solver.ts';
@@ -76,7 +80,7 @@ const GRIP = 0.98;
 /** The clutch closes after a shift in this time, s: about the quasi-static pause's own, which closes at once. */
 const CLOSE_S = 0.05;
 /** The brakes take each tyre to this share of its peak: short of the peak, where a wheel would lock [estimate]. */
-const BRAKE_GRIP = 0.95;
+export const BRAKE_GRIP = 0.95;
 /** The launch brakes from this speed, km/h, so 100–0 starts from a car already past 100. */
 export const STOP_KMH = 105;
 /** The engine counts as held by the tyres from this share of what they allow: the torque it reports is a step old. */
@@ -99,8 +103,12 @@ const FEEL_S = 0.05;
 const EASE = 0.4;
 /** Below this road speed the driver allows the slip of this speed, m/s: the tyre's low-speed range (runs.ts). */
 const SLIP_SPEED = 3;
-/** A dual-clutch box's swap reaches the end of its torque phase this long after it is asked for, s (DCT_TUNING). */
-const SWAP_LEAD_S = DCT_TUNING.fillS + DCT_TUNING.torqueS;
+/** The box's own pull-away speed at a floored throttle, rad/s: where a start without the launch control holds the engine. */
+const PULL_AWAY_OMEGA = (LAUNCH_RPM[1] * Math.PI) / 30;
+/** The launch control holds the engine for so long before the clutch closes, s [estimate: a small turbo is up by then]. */
+const CONTROL_HOLD_S = 1.5;
+/** How fast it brings the engine to the launch speed, 1/s [estimate]. */
+const CONTROL_GAIN = 20;
 
 export const LAUNCH_PHASES = ['off', 'rev', 'launch', 'drive', 'lift', 'shift', 'close', 'brake', 'swap'] as const;
 export type LaunchPhase = (typeof LAUNCH_PHASES)[number];
@@ -110,6 +118,9 @@ export type BrakingMu = (wheel: number, fz: number) => number;
 
 export class LaunchDriver {
   readonly spec: LaunchSpec;
+  /** The start of the drive mode (DriveModeDef.launch) and the pace of its swaps (ShiftMode.time), set by VehicleLoad. */
+  how: 'pedal' | 'control' | null = null;
+  swapTime = 1;
   phase: LaunchPhase = 'off';
   /** Seconds in this phase. */
   private time = 0;
@@ -268,11 +279,25 @@ export class LaunchDriver {
     const centre = sp.freeCentre;
     this.centreFree = !!centre && !(centre.lock >= 0 && s.state[centre.lock] === LOCKED) && !(centre.clutch >= 0 && s.command[centre.clutch]! > 0);
     switch (this.phase) {
-      case 'rev':
+      case 'rev': {
+        // First goes in before the engine is revved: an engine with a low launch speed would pass it while the
+        // synchroniser still slows the clutch's disc, and the clutch would then bite on the overshoot.
+        const inGear = control.gearIn(s) === this.gearName(control, 0);
         this.clamp = 0;
-        req.throttle = input.omega < sp.launchOmega ? 1 : 0;
-        if (input.omega >= REV_SHARE * sp.launchOmega && control.gearIn(s) === this.gearName(control, 0)) this.to('launch');
+        if (this.how === 'pedal') {
+          req.throttle = 0;
+          if (inGear) this.to('launch');
+          break;
+        }
+        req.throttle = inGear && input.omega < sp.launchOmega ? 1 : 0;
+        if (this.how === 'control' && inGear) {
+          req.throttle = 1;
+          req.maxNm = Math.max(0, CONTROL_GAIN * input.engineInertia * (sp.launchOmega - input.omega));
+          if (this.time < CONTROL_HOLD_S) break;
+        }
+        if (inGear && input.omega >= REV_SHARE * sp.launchOmega) this.to('launch');
         break;
+      }
       case 'launch': {
         this.ramp = Math.min(1, this.time / LAUNCH_RAMP_S);
         req.throttle = 1;
@@ -281,7 +306,7 @@ export class LaunchDriver {
         // pull-away does, at the protocol's speed); it waits for the gear to be in.
         const inGear = control.gearIn(s) === this.gearName(control, this.gear);
         if (inGear) {
-          let want = input.engineNm + HOLD_GAIN * input.engineInertia * (input.omega - sp.launchOmega);
+          let want = input.engineNm + HOLD_GAIN * input.engineInertia * (input.omega - (this.how === 'pedal' ? Math.min(PULL_AWAY_OMEGA, sp.launchOmega) : sp.launchOmega));
           // Never more than the tyres take: on snow what brings a revved engine down to the launch speed would spin the
           // wheels. The engine gives that much less instead.
           if (want > grip) {
@@ -318,7 +343,7 @@ export class LaunchDriver {
           const l = sp.driven[0]!;
           const radius = (bus.rEff[l]! + bus.rEff[sp.driven[1]!]!) / 2 || 0.3;
           const rising = (Math.max(0, this.felt) / radius) * this.overall(control, this.gear);
-          if (input.omega + rising * SWAP_LEAD_S >= gears[this.gear]!.shiftOmega) {
+          if (input.omega + rising * (DCT_TUNING.fillS + DCT_TUNING.torqueS * this.swapTime) >= gears[this.gear]!.shiftOmega) {
             control.target = gears[this.gear + 1]!.index;
             this.to('swap');
           }

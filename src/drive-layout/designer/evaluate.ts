@@ -16,7 +16,7 @@ import { SURFACE_MU, type SurfaceId } from '../../vehicle/surface.ts';
 import { biasRatio } from '../../drivetrain/diff-rig.ts';
 import { sideClutchMaxNm } from '../../drivetrain/vectoring-axle.ts';
 import { fullLoadTorque } from '../../drivetrain/engine-stub.ts';
-import { FINAL_DRIVE_EFFICIENCY } from '../../drivetrain/final-drive.ts';
+import { CASE_INERTIA, FINAL_DRIVE_EFFICIENCY, PINION_INERTIA, PROPSHAFT_FITTINGS, tubeInertia } from '../../drivetrain/final-drive.ts';
 import { BRAKE_GRIP, BRAKE_YAW_PER_TURN } from '../../drivetrain/control/brakes.ts';
 import { LEAD_BAND, TWIN_CLUTCH_MAX_SHARE, YAW_PER_TURN } from '../../drivetrain/control/vectoring.ts';
 import { couplingSlip, couplingTarget, parkingShare, steerLead, taperShare, type CouplingDef } from '../../drivetrain/control/coupling.ts';
@@ -103,7 +103,10 @@ export interface ClutchDemand {
   /** The most of the drive the second axle gets at that start, and what its load would ask. */
   share: number;
   idealShare: number;
-  /** Time its clutches take to nine tenths of their capacity, s; null for a fluid, which waits for nobody. */
+  /**
+   * Time its clutches take to nine tenths of their capacity, s, with the time an axle cut off at a halfshaft takes to
+   * bring its shaft back up to its wheels at 100 km/h; null for a fluid, which waits for nobody.
+   */
   readyS: number | null;
   /** How far the second axle runs ahead of the road with its clutches shut, by its gears and both axles' tyres, as a share; 0 for a fluid. */
   lead: number;
@@ -462,6 +465,19 @@ function windupOf(car: DesignCar, parts: LinkParts | null): Windup {
   return { shaftNm, wheelNm: shaftNm * ratio, ofTied: tied > 0 ? shaftNm / tied : 0, by: dog ? 'dog' : 'clutch', speedGap: ahead - 1 };
 }
 
+/** Road speed the shaft of a cut-off axle is brought back up at, m/s: the one its rule was sized by (decouple-estimates.ts). */
+const RETURN_MS = 100 / 3.6;
+
+/** Time the coupling takes to bring a standing shaft with its pinion and crown wheel up to its wheels, s. */
+function returnS({ link, ...driveline }: Driveline, parts: LinkParts, axle: AxleName): number {
+  const rule = link?.kind === 'coupling' ? link.coupling.decouple : undefined;
+  if (!rule) return 0;
+  const shaft = driveline[axle]?.shaft;
+  const { ratio, radiusM } = parts[axle];
+  const inertia = PINION_INERTIA + 2 * PROPSHAFT_FITTINGS + (shaft ? tubeInertia(shaft.tubeOuterMm, shaft.tubeWallMm, shaft.lengthM) : 0) + CASE_INERTIA / ratio ** 2;
+  return (inertia * RETURN_MS * ratio) / radiusM / rule.syncNm;
+}
+
 interface TurnBalance {
   tyresNm: number;
   holdsNm: number;
@@ -525,7 +541,7 @@ function clutchDemand(d: DrivelineDesign, car: DesignCar, parts: LinkParts | nul
     needNm: (idealShare * thrust) / k,
     capacityNm: holds / k,
     share: Math.min(1, bound === 0 ? holds / thrust : bound, holds / thrust),
-    readyS: lagS === null ? null : lagS * Math.LN10,
+    readyS: lagS === null ? null : lagS * Math.LN10 + returnS(car.driveline, parts, axle),
     lead: leadOf(d, parts),
     heatW: cruise?.clutchW ?? 0,
     tyreW: cruise?.tyreW ?? 0,
@@ -594,7 +610,10 @@ function efficiencyOf(d: DrivelineDesign, driveline: Driveline, front: number, l
     sum += (name === 'front' ? front : 1 - front) * eta;
   }
   if (!both || electric || d.cls === 'permanent') return sum;
-  return (sum - LOSS.idle) / (1 + lost);
+  // A shaft whose axle is cut off at a halfshaft stands on such a cruise (counted so for a pack at the axle too, where the
+  // propshaft would still turn: the core has the pack ahead of it).
+  const stands = driveline.link?.kind === 'coupling' && driveline.link.coupling.decouple !== undefined;
+  return (sum - (stands ? 0 : LOSS.idle)) / (1 + lost);
 }
 
 /** What tells one way to drive from another: the driven axles, and with two of them what stands between. */

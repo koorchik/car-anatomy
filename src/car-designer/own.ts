@@ -10,7 +10,7 @@ import { designFromRecord } from '../gearbox-designer/presets.ts';
 import { designDiff } from '../gearbox-designer/vehicle.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import { donorById, type CarBuild } from './build.ts';
-import { buildDriveline, onAxles } from './driveline.ts';
+import { axleBringsDiff, buildDriveline, onAxles } from './driveline.ts';
 
 /** What decides the gearbox of a build. */
 export type BoxOf = Pick<CarBuild, 'donor' | 'gearbox' | 'driveline'>;
@@ -40,11 +40,11 @@ export function gearboxBase(b: BoxOf): GearboxDesign {
 }
 
 /** The build's driveline where the differential sits in an axle of its own and not in the gearbox (evaluate.ts). */
-const lineOf = (b: BoxOf): Driveline | null => buildDriveline(donorById(b.donor)!, b.driveline, carOf(b));
+export const lineOf = (b: BoxOf): Driveline | null => buildDriveline(donorById(b.donor)!, b.driveline, carOf(b));
 
 /** The differential a build drives with where it chooses none, in the gearbox designer's fields. */
 export function ownDiff(b: BoxOf): DiffFields {
-  const line = b.gearbox && 'design' in b.gearbox ? null : lineOf(b);
+  const line = axleBringsDiff(b) ? lineOf(b) : null;
   const device = line && line[mainAxle(line)]!.device;
   if (device && device.kind !== 'twin-clutch' && device.kind !== 'superposition') return designDiff(device);
   const { diff, lockDrive, lockCoast, preloadNm, tbr } = gearboxBase(b);

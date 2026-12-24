@@ -149,6 +149,7 @@ describe('a start that waits for the sound', () => {
 
 it('no page waits for the sound by itself: a start after ensureAudio() would miss that the page was left', () => {
   const own = globSync('src/ui/**/*.ts').filter((file) => /\bensureAudio\(/.test(readFileSync(file, 'utf8')));
-  // The lap's sound button opens the sound inside the click and starts nothing; the hybrid's control starts its engine.
-  expect(own.sort()).toEqual(['src/ui/car/lap-mode.ts', 'src/ui/gearboxes/power-split/section.ts']);
+  // The sound buttons of the lap and of «How a car works» open the sound inside the click and start nothing; the
+  // hybrid's control starts its engine.
+  expect(own.sort()).toEqual(['src/ui/car/lap-mode.ts', 'src/ui/gearboxes/power-split/section.ts', 'src/ui/how/scene.ts']);
 });

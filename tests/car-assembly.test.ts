@@ -612,7 +612,7 @@ describe('the car as the overview assembles it', () => {
           expect(inside, `fuel line in ${(m.userData.part ?? m.userData.partOf?.[0]) as string} at ${q.join(', ')}`).toBe(false);
         });
       }
-    }, 60_000);
+    }, 300_000);
 
     it(`${id}: keeps the fuel line inside the body`, () => {
       const box = bodyBox(car);

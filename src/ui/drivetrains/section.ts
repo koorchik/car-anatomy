@@ -19,11 +19,12 @@ import { leftLabel } from '../../shell/panels.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { formatRoute, parseRoute } from '../../shell/routes.ts';
 import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, TitleState, Viewport } from '../../shell/section.ts';
-import { SURFACE_IDS, type SurfaceId } from '../../vehicle/surface.ts';
+import { ROAD_SURFACE_IDS, type RoadSurfaceId } from '../../vehicle/surface.ts';
 import { ActionColumn } from '../widgets/action-column.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { AccelChart } from './accel-chart.ts';
 import { articleHtml } from './article.ts';
+import { compareModes } from './compare-modes.ts';
 import { cgHeightNote, frontShareNote } from './figure-notes.ts';
 import { boundRuns, k2RaceRequests, k2RaceRuns } from './k2-race.ts';
 import { k2Runs } from './k2-runner.ts';
@@ -34,6 +35,7 @@ import { makerTimeText } from './maker-time.ts';
 import { layoutHref, layoutOpen } from './pages.ts';
 import { COMPARE_CARS, compareCarOf, raceOf, type Race } from './race.ts';
 import { RaceView, type LaneWords } from './race-view.ts';
+import { layoutShort } from './short-names.ts';
 import { siteTimes } from './site-time.ts';
 import { brokenOff, deltaText, esc, laneName, limitWord, num, ownShortText, pct, signedGap, splitLabel, surfaceName, TIE_S, weightPct } from './words.ts';
 import './lanes.css';
@@ -101,7 +103,7 @@ export class DrivetrainsSection implements Section {
       const here = ctx.router.current;
       ctx.router.push({ ...here, query: { ...here.query, c: (event.target as HTMLSelectElement).value } });
     });
-    onSegment(this.el('dl-surface'), (value) => this.edit({ surface: value as SurfaceId }));
+    onSegment(this.el('dl-surface'), (value) => this.edit({ surface: value as RoadSurfaceId }));
     for (const key of NUMBERS) this.el<HTMLInputElement>(`dl-${key}`).addEventListener('input', (event) => this.edit({ [key]: Number((event.target as HTMLInputElement).value) }));
     this.el('dl-factory').addEventListener('click', () => {
       this.change = {};
@@ -129,8 +131,8 @@ export class DrivetrainsSection implements Section {
     const arriving = !this.present;
     if (arriving) this.takePlaces();
     const car = compareCarOf(route.query);
-    const asked = route.query.g as SurfaceId | undefined;
-    const surface = asked !== undefined && SURFACE_IDS.includes(asked) ? asked : 'dry';
+    const asked = route.query.g as RoadSurfaceId | undefined;
+    const surface = asked !== undefined && ROAD_SURFACE_IDS.includes(asked) ? asked : 'dry';
     const was = this.change.surface ?? 'dry';
     if (car !== this.carId) {
       this.carId = car;
@@ -172,7 +174,7 @@ export class DrivetrainsSection implements Section {
     // narrower, or the right panel opened again beside the left one. The left one gives way.
     const { panels } = this.ctx;
     if (!small && width < BOTH_PANELS && panels.isOpen('left') && panels.isOpen('right')) panels.setOpen('left', false);
-    return { right: 380, left: 320, dash: this.dashPx(small), rightLabel: t('Про привід') };
+    return { right: 380, left: 320, dash: dashHeight(168, small), rightLabel: t('Про привід') };
   }
 
   laidOut(): void {
@@ -251,7 +253,7 @@ export class DrivetrainsSection implements Section {
     this.recompute();
   }
 
-  private writeSurface(surface: SurfaceId): void {
+  private writeSurface(surface: RoadSurfaceId): void {
     const { g: _g, ...query } = this.ctx.router.current.query;
     this.ctx.router.replace({ query: surface === 'dry' ? query : { ...query, g: surface } });
   }
@@ -495,6 +497,7 @@ export class DrivetrainsSection implements Section {
     this.ctx.title.set({
       title: t('Хто рушить першим'),
       sub: `${esc(record.name)} · ${esc(surfaceName(setup.surface).toLowerCase())}`,
+      modes: compareModes('compare'),
       actions: [
         ...(this.figuresShown ? [{ key: 'dl-figures', label: leftLabel(), run: () => this.toggleFigures() }] : []),
         ...(layoutOpen(layout) ? [{ key: 'dl-layout', label: t('Його привід у 3D'), run: () => this.ctx.router.push(parseRoute(layoutHref(layout))) }] : []),
@@ -511,7 +514,7 @@ export class DrivetrainsSection implements Section {
     const at = COMPARE_CARS.indexOf(this.carId);
     const link = (step: number) => {
       const car = COMPARE_CARS[(at + step + COMPARE_CARS.length) % COMPARE_CARS.length]!;
-      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id) };
+      return { href: formatRoute({ section: 'drivetrains', page: 'compare', path: [], query: { c: car, ...(g ? { g } : {}) } }), title: layoutLabel(layoutOfCar(car)!.id), short: layoutShort(layoutOfCar(car)!.id) };
     };
     return { prev: link(-1), next: link(1) };
   }
@@ -558,16 +561,12 @@ export class DrivetrainsSection implements Section {
     audio.suspend();
     const small = window.innerWidth <= PHONE;
     const results = slots.results.parent;
-    const toggle = slots.root.querySelector<HTMLElement>('#panel-toggle-closed');
     const body = document.body;
     this.borrowed = [
-      this.borrow(() => slots.panelTitle.textContent ?? '', (v) => (slots.panelTitle.textContent = v), t('Про привід')),
       this.borrow(() => results.hidden, (v) => (results.hidden = v), false),
       // The body's classes are another section's modes but for the shell's own.
       this.borrow(() => body.className, (v) => (body.className = v), [BODY_CLASS, ...(body.classList.contains(PANEL_CLOSED) ? [PANEL_CLOSED] : [])].join(' ')),
-      this.borrow(() => body.style.getPropertyValue('--dash-h'), (v) => (v ? body.style.setProperty('--dash-h', v) : body.style.removeProperty('--dash-h')), `${dashHeight(168, small)}px`),
     ];
-    if (toggle) this.borrowed.push(this.borrow(() => toggle.textContent ?? '', (v) => (toggle.textContent = v), t('Про привід')));
     slots.partCard.hidden = true;
     keys.use(DRIVETRAIN_KEY_CONTEXTS);
     panels.frame({ kind: 'catalogue', settings: true, left: true, first: 'settings' });
@@ -575,12 +574,6 @@ export class DrivetrainsSection implements Section {
     panels.setOpen('left', !small && window.innerWidth >= BOTH_PANELS);
     this.ctx.time.refresh();
     panels.relayout();
-  }
-
-  private dashPx(small: boolean): number {
-    const height = dashHeight(168, small);
-    document.body.style.setProperty('--dash-h', `${height}px`);
-    return height;
   }
 
   /** Puts `value` in a shared place and gives back what was there on leaving. */

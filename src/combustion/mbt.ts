@@ -1,8 +1,10 @@
-// The best spark: the one that gives the most work over the whole cycle (MBT, minimum advance for best torque).
+// The best spark: the one that gives the most work over the whole cycle (MBT, minimum advance for best torque). And the
+// earliest one the end gas stands: between the two an engine's computer picks the later.
 
 import type { CrankDegrees } from '../shared/units.ts';
 import { newRecord, runCycle, simulate, type CycleRecord } from './cycle.ts';
 import { SPARK_EARLIEST, type ChargeState, type Cylinder, type Operating } from './cylinder.ts';
+import { knockOf } from './knock.ts';
 
 export interface BestSpark {
   spark: CrankDegrees;
@@ -75,4 +77,84 @@ export function findMbt(cylinder: Cylinder, operating: Operating, out?: CycleRec
     const next = search.next();
     if (next.done) return next.value;
   }
+}
+
+/** How early the search for the knock limit looks unless told otherwise, and how near it comes, degrees. */
+const LIMIT_EARLIEST = -60 as CrankDegrees;
+const LIMIT_WITHIN = 0.25;
+
+/**
+ * The earliest spark without knock, within a quarter of a degree and on the quiet side of it: null where even a spark at
+ * `earliest` does not knock, the latest spark tried (40) where everything does. It starts from operating.spark, so the best
+ * spark or the last limit makes it short; `from` is the settled charge, as BestSpark.record.sums.next has it. Yields after
+ * every cycle, as mbtSearch does.
+ */
+export function* knockSearch(cylinder: Cylinder, operating: Operating, from?: ChargeState | null, earliest: CrankDegrees = LIMIT_EARLIEST): Generator<void, CrankDegrees | null, void> {
+  const trial: Operating = { ...operating, step: TRIAL_STEP };
+  const scratch = newRecord(cylinder, trial);
+  let charge: ChargeState | null = operating.trapped ?? from ?? null;
+  for (let i = charge ? SETTLING : 0; i < SETTLING; i++) {
+    charge = simulate(cylinder, trial, scratch, charge, 1).sums.next;
+    yield;
+  }
+  const knocks = (spark: number): boolean => knockOf(simulate(cylinder, { ...trial, spark: spark as CrankDegrees }, scratch, charge, 1)) !== null;
+
+  // Walk to a pair of sparks with the limit between them, then halve the way.
+  let quiet = Math.min(SPARK_LATEST, Math.max(earliest, operating.spark as number));
+  let loud = quiet;
+  if (knocks(quiet)) {
+    yield;
+    for (;;) {
+      if (quiet >= SPARK_LATEST) return SPARK_LATEST as CrankDegrees;
+      loud = quiet;
+      quiet = Math.min(SPARK_LATEST, quiet + COARSE);
+      const still = knocks(quiet);
+      yield;
+      if (!still) break;
+    }
+  } else {
+    yield;
+    for (;;) {
+      if (loud <= earliest) return null;
+      quiet = loud;
+      loud = Math.max(earliest, loud - COARSE);
+      const now = knocks(loud);
+      yield;
+      if (now) break;
+    }
+  }
+  while (quiet - loud > LIMIT_WITHIN) {
+    const middle = (quiet + loud) / 2;
+    if (knocks(middle)) loud = middle;
+    else quiet = middle;
+    yield;
+  }
+  return quiet as CrankDegrees;
+}
+
+/** knockSearch run to its end. */
+export function knockLimitedSpark(cylinder: Cylinder, operating: Operating, from?: ChargeState | null): CrankDegrees | null {
+  const search = knockSearch(cylinder, operating, from);
+  for (;;) {
+    const next = search.next();
+    if (next.done) return next.value;
+  }
+}
+
+export interface KnockLimit {
+  /** The best spark's cycle, and how much later the first one without knock comes: 0 where the best does not knock. */
+  best: CycleRecord;
+  retard: CrankDegrees;
+  record: CycleRecord;
+}
+
+/** What knock costs the best spark with petrol of this octane number; null when no spark is free of it. */
+export function knockLimit(cylinder: Cylinder, operating: Operating, octane: number): KnockLimit | null {
+  const burning: Operating = { ...operating, fuel: { ...operating.fuel, octane } };
+  const { spark, record: best } = findMbt(cylinder, burning);
+  if (!knockOf(best)) return { best, retard: 0 as CrankDegrees, record: best };
+  const limit = knockLimitedSpark(cylinder, { ...burning, spark }, best.sums.next);
+  if (limit === null || limit <= spark) return { best, retard: 0 as CrankDegrees, record: best };
+  if (limit >= SPARK_LATEST) return null;
+  return { best, retard: (limit - spark) as CrankDegrees, record: runCycle(cylinder, { ...burning, spark: limit }) };
 }

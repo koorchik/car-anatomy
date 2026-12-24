@@ -12,8 +12,8 @@ export const CONTROL_GROUPS: readonly ControlGroup[] = ['car', 'layout', 'centre
 export interface DrivelineControl {
   key: DesignKey;
   group: ControlGroup;
-  /** 'overrun': it works with the foot off the gas, which only a run with a coast shows. */
-  only?: 'overrun';
+  /** 'overrun': it works with the foot off the gas, which only a run with a coast shows. 'place': it moves a part of the picture, and the same torque goes through it wherever it stands. */
+  only?: 'overrun' | 'place';
 }
 
 const group = (g: ControlGroup, ...keys: DesignKey[]): DrivelineControl[] => keys.map((key) => ({ key, group: g }));
@@ -24,6 +24,8 @@ export const DRIVELINE_CONTROLS: readonly DrivelineControl[] = [
   ...group('layout', 'driven', 'cls', 'primary', 'dogEngaged'),
   ...group('centre', 'centreDevice', 'centreSplit', 'lockPlus', 'lockMinus', 'centrePreload', 'centreLock', 'centreClutchNm'),
   ...group('coupling', 'couplingMode', 'centreViscous', 'couplingNm', 'couplingLagS', 'overspeed'),
+  { key: 'couplingPlace', group: 'coupling', only: 'place' },
+  ...group('coupling', 'decoupler'),
   ...group('front', 'deviceF', 'lockDriveF'),
   { key: 'lockCoastF', group: 'front', only: 'overrun' },
   ...group('front', 'tbrF', 'preloadF', 'clutchNmF', 'stageF'),

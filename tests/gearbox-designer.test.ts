@@ -100,7 +100,7 @@ function randomDesign(r: Random): GearboxDesign {
     massKg: junk(between(r, 300, 3500)),
     drive: junk(pick(r, ['fwd', 'rwd', 'awd'])),
     frontShare: junk(between(r, 0.2, 0.8)),
-    tyreSize: junk(pick(r, ['225/45 R16', '245/30 R20', 'P225/75R15', 'size'])),
+    tyreSize: junk(pick(r, ['205/55 R15', '245/30 R20', 'P225/75R15', 'size'])),
     tyre: junk(pick(r, ['classic', 'street', 'semi', 'slick', 'ice'])),
     cdA: junk(between(r, 0.1, 2)),
     crr: junk(between(r, 0, 0.05)),
@@ -197,7 +197,14 @@ describe('1. resolveGearboxDesign', () => {
     expect(old.gears).toBe(6);
     expect(old.cones).toHaveLength(6);
     expect(resolveGearboxDesign(old)).toEqual(old);
-    expect(encodeGearboxDesign(DEFAULT_GEARBOX_DESIGN)).toBe(btoa('{}').replace(/=+$/, ''));
+  });
+
+  it('a link made before the M3 E30 took the tyre of its data sheet keeps the one it was made with', () => {
+    // Such a link left out the starting car's 225/45 R16, so that stays what a link leaves out.
+    const plain = decodeGearboxDesign(btoa('{}'))!;
+    expect(plain).toEqual({ ...DEFAULT_GEARBOX_DESIGN, tyreSize: '225/45 R16' });
+    expect(encodeGearboxDesign(plain)).toBe(btoa('{}').replace(/=+$/, ''));
+    expect(atob(encodeGearboxDesign(DEFAULT_GEARBOX_DESIGN))).toBe('{"tyreSize":"205/55 R15"}');
   });
 });
 
@@ -639,10 +646,13 @@ describe('6. directions', () => {
   });
 
   it('a larger centre distance lowers first gear\'s bending at the same ratios', () => {
-    const wide = editGearboxDesign(own, { centreMm: own.centreMm + 8 });
+    // Both boxes from the picker: a new centre distance takes the copy's constant-mesh pair back too, and the picker's
+    // splits the ratio its own way.
+    const picked = resolveGearboxDesign({ ...own, pairs: own.pairs.map(() => null), mainPair: null });
+    const wide = editGearboxDesign(picked, { centreMm: own.centreMm + 8 });
     const e = evaluateGearbox(wide);
     e.gears.forEach((g, i) => expect(Math.abs(g.ratio / base.gears[i]!.ratio - 1)).toBeLessThan(0.03));
-    expect(bending(wide)).toBeLessThan(base.strength[0]!.bending);
+    expect(bending(wide)).toBeLessThan(bending(picked));
   });
 
   it('a coarser module on first lowers its bending', () => {
@@ -710,6 +720,19 @@ describe('the factory record and edits', () => {
     expect(editGearboxDesign(e30, { cones: e30.cones.map(() => 2) }).factory).toBeNull();
   });
 
+  it('a changed catalogue box says so in its name, once; the visitor\'s own name stays', () => {
+    const changed = `Моя ${e30.name}, змінена`;
+    const heavier = editGearboxDesign(e30, { clampN: e30.clampN + 100 });
+    expect(heavier.name).toBe(changed);
+    expect(editGearboxDesign(heavier, { gears: 4 }).name).toBe(changed);
+    expect(editGearboxDesign(e30, { type: 'dog' }).name).toBe(changed);
+    expect(editGearboxDesign(e30, { clampN: e30.clampN }).name).toBe(e30.name);
+    const mine = editGearboxDesign(e30, { name: 'Стріла · 1' });
+    expect(editGearboxDesign(mine, { type: 'dct' }).name).toBe('Стріла · 1');
+    expect(editGearboxDesign(mine, { gears: 4 }).name).toBe('Стріла · 1');
+    for (const p of [...catalogueGearboxPresets(), ...publishedRatioPresets()]) expect(editGearboxDesign(p.design, { faceWidth: p.design.faceWidth + 1 }).name, p.id).toBe(`Моя ${p.name}, змінена`);
+  });
+
   it('a change of module, helix or centre hands the copy\'s teeth back to the picker with their ratios', () => {
     for (const patch of [{ module: e30.module + 0.25 }, { helix: e30.helix - 4 }, { centreMm: e30.centreMm + 6 }] as Array<Partial<GearboxDesign>>) {
       const d = editGearboxDesign(e30, patch);
@@ -717,7 +740,7 @@ describe('the factory record and edits', () => {
       evaluateGearbox(d).gears.forEach((g, i) => expect(Math.abs(g.ratio / before[i]!.ratio - 1), JSON.stringify(patch)).toBeLessThan(0.03));
     }
     // A wider face keeps the teeth and widens them.
-    const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 2 });
+    const wide = editGearboxDesign(e30, { faceWidth: e30.faceWidth + 4 });
     wide.pairs.forEach((p, i) => p && expect(p.teeth).toEqual(e30.pairs[i]!.teeth));
     expect(wide.pairs[1]!.faceWidth).toBeGreaterThan(e30.pairs[1]!.faceWidth);
   });

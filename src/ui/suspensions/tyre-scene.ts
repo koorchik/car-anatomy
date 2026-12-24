@@ -8,6 +8,7 @@
 // The pressure is the corner's: the scene writes it through the Setup panel, so the bump scene uses the same tyre
 // stiffness (the build order, P1a moved the pressure law there).
 
+import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { paintPatch, SLIDE_COLOR, STICK_COLOR } from '../../scene/suspension/patch-paint.ts';
@@ -58,7 +59,7 @@ const signed = (v: number, digits: number): string => {
   return r > 0 ? `+${fmt(r, digits)}` : r < 0 ? `−${fmt(-r, digits)}` : fmt(0, digits);
 };
 
-const tyreLabel = (id: TyreId): string => ({ classic: t('Класичні'), street: t('Дорожні'), semi: t('Напівсліки'), slick: t('Сліки') })[id];
+const tyreLabel = (id: TyreId): string => TYRE_NAMES[id];
 
 export interface TyreState {
   tyre: TyreId;
@@ -222,7 +223,7 @@ export const tyrePanelHtml = (): string => `<section class="susp-bump-controls s
         ${row('tyre-r-defl', t('Прогин шини'))}
         ${row('tyre-r-len', t('Довжина плями'))}
       </dl>
-      <p class="susp-note">${t('Оцінка: жорсткість росте лінійно з тиском, k = k₀·(1 + 0,8·Δp/p₀), а довжина плями йде за прогином шини δ = F/k за Magic Formula 6.1 з числами однієї виміряної шини. Від розміру шини залежать і її жорсткість, і навантаження, на яке її розраховано. Як тиск змінює бічну й поздовжню силу, модель не знає. Тиск спільний зі сценою «Перешкода» й панеллю «Налаштувати».')}</p>
+      <p class="susp-note">${t('Оцінка: жорсткість росте лінійно з тиском, k = k₀·(1 + 0,8·Δp/p₀), а довжина плями йде за прогином шини δ = F/k за Magic Formula 6.1 з числами однієї виміряної шини. Від розміру шини залежать і її жорсткість, і навантаження, на яке її розраховано. Бічної й поздовжньої сили тиск у цій сцені не змінює, хоча насправді змінює: у тесті на стенді дорожня шина з тиском на 20 % вищим була під великим навантаженням жорсткіша вбік на 10 %, а на межі тримала майже стільки ж. Тиск спільний зі сценою «Перешкода» й панеллю «Налаштувати».')}</p>
     </section>`;
 
 /** The scene's article, in the panel's tab about the suspension. */

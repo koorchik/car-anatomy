@@ -1,12 +1,12 @@
 // The article of the page «Rear engine» (#/drivetrains/rr), on the Porsche 911 Carrera T (992) with the manual gearbox.
 // Its sources, read for docs/research/drivetrains.md §5.2 and §7.4: Porsche's October 2022 release for Porsche Torque
 // Vectoring «with a mechanical rear differential lock» and the tyres, its US technical specifications for the figures of
-// the record; the locking values are a secondary source's and the text says so. Porsche gives no weight split. What a
+// the record; the locking values are a secondary source's and the text says so. Porsche gives no weight split; 38 : 62 is in the
+// table of measurements of AUTO BILD's test of the car, manual, 1518 kg. What a
 // rear engine does in a turn, under braking and to the cooling is Wikipedia's article on the layout.
 //
-// The ZAZ: the plant's data for the 968A (1975) and the 968M (1980), quoted by what they are and when they came out; the
-// research document alone names the archive. The split of 40.5 : 59.5 is the 968A's, fully laden, and the gearbox's
-// ratios are the same in both and in the LuAZ-969A. English: src/i18n/en/drivetrains-rr.ts.
+// The ZAZ: the plant's owner's manual of the 968M (1984, pp. 11-13) for the masses on the axles and the gears, which are
+// those of the LuAZ-969M's repair manual (1983). English: src/i18n/en/drivetrains-rr.ts.
 
 import { t } from '../../i18n/t.ts';
 import type { LayoutArticle } from '../drive-layouts.ts';
@@ -20,7 +20,7 @@ export const RR_ARTICLE: LayoutArticle = {
   car: () =>
     t('911 Carrera T віддає 385 к.с. лише на задні колеса. Porsche ставить сюди систему Porsche Torque Vectoring із механічним блокуванням заднього диференціала. У моделі це дисковий самоблок: 22 % блокування під тягою й 27 % під гальмуванням двигуном, тож колесо, що тримає, отримує до 1,56 раза більший момент, ніж те, що буксує. Задні шини ширші за передні, 305 мм проти 245: ззаду і ваги більше, і вся тяга.'),
   verify: () =>
-    t('Не звірено з першоджерелом: блокування 22 і 27 % (зі стороннього джерела, Porsche для цього авто їх не дає) і те, що самоблок саме дисковий. Поділ ваги 38:62 і висоту центра мас 0,47 м Porsche не публікує, це оцінки. Оцінені також розміри піввісей, інерція коліс і те, як стоять вали в коробці. Модель бере одну шину для обох осей, а в справжнього авто задні ширші. Момент інерції рискання теж оцінено, з маси й бази за середнім відношенням авто, які виміряла NHTSA: ваги двигуна далеко за віссю в ньому не видно, тож сцени цього ефекту не показують.'),
+    t('Не звірено з першоджерелом: блокування 22 і 27 % (зі стороннього джерела, Porsche для цього авто їх не дає) і те, що самоблок саме дисковий. Поділ ваги 38:62 наміряла редакція AUTO BILD на такому самому авто, і стільки ж вийшло в NHTSA на звичайному 911 Carrera з PDK. Porsche його не публікує. Висота центра мас 0,47 м — оцінка. Оцінені також розміри піввісей, інерція коліс і те, як стоять вали в коробці. Модель бере одну шину для обох осей, а в справжнього авто задні ширші. Момент інерції рискання теж оцінено, з маси й бази за середнім відношенням авто, які виміряла NHTSA: ваги двигуна далеко за віссю в ньому не видно, тож сцени цього ефекту не показують.'),
   pros: [
     () => t('Під час розгону на ведучих колесах найбільше ваги: найкращий старт з одним ведучим мостом'),
     () => t('На гальмуванні вага переходить уперед, осі навантажені рівніше, і гальмують усі чотири колеса'),
@@ -34,17 +34,18 @@ export const RR_ARTICLE: LayoutArticle = {
     () => t('Рідинному охолодженню потрібні радіатори спереду й довгі труби до них'),
   ],
   others: [
-    () => t('ЗАЗ-968М, український седан із V4 повітряного охолодження за задньою віссю. Заводські дані ЗАЗ-968А і 968М, опубліковані 1975 і 1980, дають повністю завантаженому 968А 40,5 % ваги спереду й 59,5 % ззаду. Числа передач 3,8 / 2,12 / 1,41 / 0,96 ті самі, що в ЛуАЗ-969: один набір шестерень працює в одному авто ззаду, а в іншому спереду'),
+    () => t('ЗАЗ-968М, український седан із V4 повітряного охолодження за задньою віссю. За заводським посібником з експлуатації (1984), споряджене авто важить 840 кг: 320 кг на передніх колесах і 520 на задніх, тобто 38 % і 62 %. Числа передач 3,8 / 2,12 / 1,409 / 0,964 ті самі, що в ЛуАЗ-969М: один набір шестерень працює в одному авто ззаду, а в іншому спереду'),
     () => t('Volkswagen Beetle: опозитна четвірка повітряного охолодження ззаду, місце для багажу спереду'),
     () => t('Tatra 77 1934 року, одне з перших серійних авто з двигуном ззаду'),
   ],
   seeAlso: ['mr', 'fr', 'hang-on-rear'],
   sources: [
+    'https://www.autobild.de/artikel/porsche-911-carrera-t-28462099.html',
     'https://newsroom.porsche.com/en/2022/products/porsche-new-911-carrera-t-touring-world-premiere-30087.html',
     'https://newsroom.porsche.com/dam/jcr:f50e6bb0-6e82-4062-b167-532afdf23ac9/992%20911%20Carrera%20T%20Technical%20Specifications.pdf',
     'https://drives.today/posts/525/tech/technology-explained-porsche-torque-vectoring/wilhelm-lutjeharms.html',
-    'https://uk.wikipedia.org/wiki/%D0%97%D0%90%D0%97-968',
-    'https://uk.wikipedia.org/wiki/%D0%9B%D1%83%D0%90%D0%97-969',
+    'https://ride-classic.com/sites/default/files/books/2020-09/3a3968m.pdf',
+    'https://ride-classic.com/library/rukovodstvo-po-remontu-luaz-969m',
     'https://en.wikipedia.org/wiki/Rear-engine,_rear-wheel-drive_layout',
   ],
 };

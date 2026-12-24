@@ -4,9 +4,11 @@
 // - A transverse engine takes only a transverse gearbox and a longitudinal one only a longitudinal gearbox, so a gearbox
 //   of the other kind than the donor's (a layshaft box against a transaxle), or a catalogue box that sat across its car
 //   when the donor's engine sits along it (or the other way), is replaced by the donor's own.
-// - The donor sets the drive, unless the build puts it on other axles (driveline).
+// - The donor sets the drive, unless the build puts it on other axles or has a drive of the drivetrain designer
+//   (driveline). Such a design is made on one car, so another donor's does not go in.
 // - A unit that names nothing (an unknown engine, gearbox, chassis or tyre) falls back to the donor's.
-// - Nested designs go through their sections' resolvers (resolveDesign, resolveGearboxDesign, resolveChassis).
+// - Nested designs go through their sections' resolvers (resolveDesign, resolveGearboxDesign, resolveChassis,
+//   the drivetrain designer's resolveDriveline).
 // - Choosing what the build has anyway is no choice: the same build has one form, and one link. That goes for the donor's
 //   units, for the final drive and the differential of the build's own gearbox (own.ts), and for a unit that comes back
 //   from its designer as the catalogue has it (recognise.ts).
@@ -28,16 +30,17 @@ import { resolveGearboxDesign } from '../gearbox-designer/constraints.ts';
 import { DIFF_CHOICES, type DiffChoice, type GearboxDesign, type GearboxType } from '../gearbox-designer/design.ts';
 import { catalogueEntry } from '../suspension-designer/catalogue.ts';
 import { resolveChassis } from '../suspension-designer/constraints.ts';
+import { isFactory as isOwnDriveline, resolveDriveline as resolveDrivelineDesign } from '../drive-layout/designer/constraints.ts';
 import { CARS } from '../data/cars.ts';
 import type { CarRecord } from '../vehicle/car.ts';
 import type { EngineMount } from '../vehicle/vehicle.ts';
 import { parseTyreSize } from '../vehicle/tyre-size.ts';
-import { TYRES, type TyreId } from '../vehicle/vehicle.ts';
+import { DESIGNER_TYRE_IDS, type TyreId } from '../vehicle/vehicle.ts';
 import {
   DEFAULT_DONOR, donorById, FINAL_DRIVE, FRONT_SHARE, IDEAL_GEARS, IDEAL_SPREAD, type BuildEngine, type BuildGearbox, type CarBuild, type DrivelineChoice,
 } from './build.ts';
 import { donorGearboxType } from './donor-gearbox.ts';
-import { onAxles } from './driveline.ts';
+import { designable, onAxles } from './driveline.ts';
 import { gearboxBase, ownDiff } from './own.ts';
 import { catalogueEngine, catalogueGearbox, catalogueSuspension } from './recognise.ts';
 
@@ -53,7 +56,8 @@ export type ResolveNote =
   | { id: 'suspension'; asked: string }
   | { id: 'tyre' }
   | { id: 'lubrication-rotary' }
-  | { id: 'driveline' };
+  | { id: 'driveline' }
+  | { id: 'driveline-donor' };
 
 type EngineAxis = EngineMount['axis'];
 
@@ -171,7 +175,7 @@ function resolveTyre(raw: unknown, car: CarRecord, notes: ResolveNote[]): CarBui
   if (!isObject(raw)) return null;
   const id = own(raw, 'id');
   const size = own(raw, 'size');
-  const known = typeof id === 'string' && Object.hasOwn(TYRES, id);
+  const known = DESIGNER_TYRE_IDS.includes(id as TyreId);
   const fits = typeof size === 'string' && validSize(size);
   // What cannot be read of a tyre is the donor's; what can, stays.
   if (!known || !fits) notes.push({ id: 'tyre' });
@@ -199,6 +203,15 @@ function resolveLubrication(raw: unknown, engine: BuildEngine, notes: ResolveNot
 /** The axles the build drives: null for the donor's own, however the link says it. */
 function resolveDriveline(raw: unknown, car: CarRecord, notes: ResolveNote[]): DrivelineChoice | null {
   if (raw === null || raw === undefined) return null;
+  const design = isObject(raw) ? own(raw, 'design') : undefined;
+  if (isObject(design) && designable(car.id)) {
+    if (own(design, 'donor') !== car.id) {
+      notes.push({ id: 'driveline-donor' });
+      return null;
+    }
+    const resolved = resolveDrivelineDesign(design);
+    return isOwnDriveline(resolved) ? null : { design: resolved };
+  }
   const drive = drivelineById(car.id);
   const driven = isObject(raw) ? own(raw, 'driven') : undefined;
   if (!drive || !('gearbox' in drive.power) || !isObject(raw) || (driven !== 'front' && driven !== 'rear' && driven !== 'both')) {

@@ -8,13 +8,14 @@ import type { AxleDeviceId, CentreDeviceId, CouplingMode, DesignKey, DriveClass,
 import { hangsOnCoupling, hasCentreGears, twinClutchAxle } from '../../../drive-layout/designer/design.ts';
 import type { Finding, FindingCode, Severity } from '../../../drive-layout/designer/diagnostics.ts';
 import type { DriveMetricId } from '../../../drive-layout/designer/sensitivity.ts';
+import { engineAxisOf, forcedAxle, type EngineAxis } from '../../../drive-layout/designer/engine-axis.ts';
 import type { DrivelinePreset } from '../../../drive-layout/designer/presets.ts';
 import type { DesignRunKind, RunProblem } from '../../../drive-layout/designer/runnable.ts';
-import type { AxleName } from '../../../drivetrain/awd-car.ts';
+import type { AxleName, CouplingPlace } from '../../../drivetrain/awd-car.ts';
 import type { DrivenAxles } from '../../../drivetrain/driveline-record.ts';
 import { t } from '../../../i18n/t.ts';
 import type { AddedPart } from '../../../scene/driveline/design-inputs.ts';
-import { num } from '../words.ts';
+import { num, splitLabel } from '../words.ts';
 
 type Word = () => string;
 
@@ -59,6 +60,8 @@ export const FIELD_NAMES: Record<DesignKey, Word> = {
   couplingLagS: () => t('Запізнення муфти'),
   couplingMode: () => t('Що стискає муфту'),
   overspeed: () => t('Перевищення швидкості другої осі'),
+  couplingPlace: () => t('Де стоїть муфта'),
+  decoupler: () => t('Кулачок у піввісі відчіпляє другу вісь'),
   deviceF: () => t('Що між передніми колесами'),
   deviceR: () => t('Що між задніми колесами'),
   lockDriveF: () => t('Блокування під тягою'),
@@ -120,6 +123,8 @@ export const FIELD_HELP: Record<DesignKey, Word> = {
   couplingLagS: () => t('Скільки часу минає від команди до зусилля. За цей час перша вісь уже встигає пробуксувати.'),
   couplingMode: () => t('Насос чекає на проковзування. Електроніка стискає муфту за педаллю, ще до нього. В’язка рідина не чекає команд узагалі.'),
   overspeed: () => t('Шестерні крутять другу вісь трохи швидше, тож вона тягне вперед, щойно стиснуто диски. Невелику різницю беруть шини, а диски не проковзують. Що більше перевищення, то дужче осі тягнуть одна проти одної на рівній дорозі, а слабка муфта проковзує й гріється.'),
+  couplingPlace: () => t('За коробкою розімкнена муфта відпускає весь вал до другої осі, тож із кулачком у піввісі він може стояти. Біля моста вал завжди крутиться разом із коробкою. Момент через муфту той самий.'),
+  decoupler: () => t('Коли друга вісь не потрібна, кулачок розмикає одну піввісь, і головна передача стоїть, а з муфтою за коробкою стоїть і вал до неї. Втрат менше, але перед увімкненням муфта має спершу їх розкрутити. Із самоблоком кулачок не допоміг би: головну передачу крутила б ціла піввісь. З колісними редукторами й перевищенням швидкості модель його не рахує.'),
   deviceF: DEVICE, deviceR: DEVICE,
   lockDriveF: LOCK_SHARE, lockDriveR: LOCK_SHARE,
   lockCoastF: () => t('Діє, коли колеса крутять двигун: авто на спуску або без газу. На цифри ліворуч не впливає.'),
@@ -156,9 +161,11 @@ const DEVICES: Record<AxleDeviceId, Word> = {
   superposition: () => t('Диференціал із накладальними ступенями'),
 };
 
+const PLACES: Record<CouplingPlace, Word> = { gearbox: () => t('За коробкою'), axle: () => t('Біля моста') };
+
 /** The words of an option of a field; the donor's options are its own names. */
 export function optionName(key: DesignKey, value: string): string {
-  const list = (key === 'driven' || key === 'primary' ? DRIVEN : key === 'cls' ? CLASSES : key === 'centreDevice' ? CENTRES : key === 'couplingMode' ? MODES : DEVICES) as Record<string, Word>;
+  const list = (key === 'driven' || key === 'primary' ? DRIVEN : key === 'cls' ? CLASSES : key === 'centreDevice' ? CENTRES : key === 'couplingMode' ? MODES : key === 'couplingPlace' ? PLACES : DEVICES) as Record<string, Word>;
   return key === 'donor' ? donorName(value) : list[value]!();
 }
 
@@ -193,10 +200,14 @@ export const NUMBER_LOOKS: Record<NumberKey, NumberLook> = {
   motorKwF: { by: 1, digits: 0, unit: t('кВт') }, motorKwR: { by: 1, digits: 0, unit: t('кВт') },
 };
 
+/** A number beside its unit; the language says whether a per cent stands apart. */
+const inUnit = (n: string, unit: string): string =>
+  unit === '%' ? t('{n} %', { n }) : !unit || unit === '°' || unit === '×' ? `${n}${unit}` : `${n} ${unit}`;
+
 /** A number of a design with its unit. */
 export function valueText(key: NumberKey, value: number): string {
   const look = NUMBER_LOOKS[key];
-  return `${num(value * look.by, look.digits)}${look.unit ? `${look.unit === '×' ? '' : ' '}${look.unit}` : ''}`;
+  return inUnit(num(value * look.by, look.digits), look.unit);
 }
 
 // ---- The design in a line ----
@@ -208,7 +219,7 @@ export function driveText(d: DrivelineDesign): string {
   if (d.driven !== 'both') return d.driven === 'front' ? t('передній привід') : t('задній привід');
   if (d.cls === 'electric') return t('повний привід, мотор на кожній осі');
   if (d.cls === 'part-time') return t('повний привід, другу вісь підключає водій');
-  if (d.cls === 'permanent') return t('повний привід, міжосьовий диференціал {split}', { split: `${num(100 * d.centreSplit)}:${num(100 - 100 * d.centreSplit)}` });
+  if (d.cls === 'permanent') return t('повний привід, міжосьовий диференціал {split}', { split: splitLabel(d.centreSplit) });
   if (twinClutchAxle(d)) return t('повний привід, дві муфти на другій осі');
   return hangsOnCoupling(d) && d.couplingMode === 'viscous' ? t('повний привід, в’язкісна муфта') : t('повний привід, муфта другої осі');
 }
@@ -217,14 +228,42 @@ const PRESETS: Record<string, Word> = {
   'gt4-fwd': () => t('718 Cayman GT4 з переднім приводом'),
   'civic-awd-30-70': () => t('Civic Type R з повним приводом 30:70'),
   'luaz-full-time': () => t('ЛуАЗ із міжосьовим диференціалом'),
+  // Cars as made whose drive says more than their name.
+  'audi-q5-8r': () => t('Audi Q5 2008'),
+  'audi-q5-fy': () => t('Як в Audi Q5 ultra'),
+  'porsche-macan-95b': () => t('Як у Porsche Macan'),
 };
 const PRESET_NOTES: Record<string, Word> = {
   'gt4-fwd': () => t('Двигун у базі, а тягнуть передні колеса: під час розгону вага тікає саме з них.'),
   'civic-awd-30-70': () => t('Передньопривідне авто дістало задній міст і вільний міжосьовий, який більше дає назад.'),
   'luaz-full-time': () => t('Замість кулачків — вільний міжосьовий із замком: можна їхати з чотирма ведучими й асфальтом.'),
+  'audi-q5-8r': () => t('За коробкою стоїть самоблокувальний міжосьовий диференціал: чотири колеса тягнуть завжди, 40:60.'),
+  'audi-q5-fy': () => t('Тягнуть передні колеса. Муфта за коробкою підключає задні, а кулачок у задній піввісі дає кардану стояти, коли вони не потрібні.'),
+  'porsche-macan-95b': () => t('Тягнуть задні колеса, а муфта за коробкою підключає передні. Вал до них крутиться завжди.'),
 };
-export const presetName = (p: DrivelinePreset): string => (p.factory ? donorName(p.id) : PRESETS[p.id]!());
-export const presetNote = (p: DrivelinePreset): string => (p.factory ? t('Привід цього авто, як його зробив виробник.') : PRESET_NOTES[p.id]!());
+export const presetName = (p: DrivelinePreset): string => PRESETS[p.id]?.() ?? donorName(p.id);
+export const presetNote = (p: DrivelinePreset): string => PRESET_NOTES[p.id]?.() ?? t('Привід цього авто, як його зробив виробник.');
+
+// ---- Which way the engine lies ----
+
+export const AXIS_NAMES: Record<EngineAxis, Word> = { longitudinal: () => t('Уздовж'), transverse: () => t('Поперек') };
+export const ENGINE_NAME: Word = () => t('Двигун');
+export const ENGINE_HELP: Word = () =>
+  t('Двигун у своєму авто не повернеш, тому конструктор бере інше авто: те, де двигун стоїть так, а привід найближчий до твого. Уздовж коробка лежить на осі авто, тож вал до другої осі виходить просто з неї. Поперек вона лежить біля передніх коліс, і назад потрібна ще конічна пара.');
+/** Why the front axle of a car with its engine across cannot be left without drive. */
+export const TRANSVERSE_NOTE: Word = () => t('Двигун стоїть поперек, і коробка лежить біля передніх коліс. Тому передня вісь завжди ведуча й перша, а задню можна лише додати.');
+
+/** What turning the engine did, in a sentence; `back`: to the design it was turned from. */
+export function turnNote(was: DrivelineDesign, now: DrivelineDesign, back = false): string {
+  const car = donorName(now.donor);
+  if (back) return t('Двигун стоїть, як стояв: знову {car} з тим самим приводом.', { car });
+  const forced = forcedAxle(was, now);
+  if (forced?.as === 'driven') return t('Поперек двигун стоїть у {car}: його коробка лежить біля передніх коліс, тож тепер тягнуть вони.', { car });
+  if (forced) return t('Поперек двигун стоїть у {car}: його коробка лежить біля передніх коліс, тож головною стала передня вісь.', { car });
+  return engineAxisOf(now) === 'transverse'
+    ? t('Поперек двигун стоїть у {car}, тож тепер це твоє авто, а привід перейшов на нього.', { car })
+    : t('Уздовж двигун стоїть у {car}, тож тепер це твоє авто, а привід перейшов на нього.', { car });
+}
 
 // ---- Figures ----
 
@@ -268,7 +307,7 @@ export const METRIC_NOTES: Partial<Record<DriveMetricId, Word>> = {
 
 export const metricText = (id: DriveMetricId, value: number): string => {
   const { digits, unit } = METRICS[id];
-  return `${num(value, digits)}${unit === '°' || !unit ? unit : ` ${unit}`}`;
+  return inUnit(num(value, digits), unit);
 };
 
 // ---- Findings ----
@@ -392,7 +431,6 @@ export const runNote = (d: DrivelineDesign, kind: DesignRunKind, kmh: number): s
     hasCentreGears(d) && d.centreClutchNm > 0 ? (kind === 'launch' ? t('Муфта на міжосьовому замкнена.') : t('Муфта на міжосьовому відкрита.')) : '',
   ].filter(Boolean).join(' ');
 export const PROBLEMS: Record<RunProblem, Word> = {
-  'side-clutches': () => t('Прогін поки не вміє керувати окремою муфтою кожного колеса. Цифри ліворуч її враховують.'),
   motors: () => t('Авто з моторами на осях поки вміє лише старт.'),
 };
 

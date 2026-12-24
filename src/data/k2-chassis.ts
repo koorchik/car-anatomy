@@ -2,8 +2,7 @@
 // not have yet, a stand-in of typical axles with the layouts below on the record's mass, wheelbase, tracks and tyres. A
 // stand-in is not the car's suspension: its hardpoints, springs, dampers and bars are the designer's typical ones, so a
 // page may show how the car's drive pushes and turns it, but no figure of its suspension. The height of its centre of
-// mass is the record's too, and a record without one stands at a passenger car's: a scene of the drivetrains section asks
-// for its own (cgHeightOf, drive-layouts.ts) in K2Figures.cgHeightM, 0.72 m for the Land Cruiser. It goes the day the car gets
+// mass is the record's too. It goes the day the car gets
 // its file in src/data/chassis/.
 
 import { catalogueEntry } from '../suspension-designer/catalogue.ts';
@@ -22,6 +21,8 @@ const STAND_INS: Readonly<Record<string, CarFigures['layouts']>> = {
   'audi-q5-8r': ['multilink', 'double-wishbone'],
   'audi-q5-fy': ['multilink', 'multilink'],
   'porsche-macan-95b': ['multilink', 'double-wishbone'],
+  // MacPherson struts in front, a multi-link axle behind: Ford of Europe's technical specifications of the car, its record's source.
+  'ford-focus-rs-mk3': ['macpherson', 'multilink'],
   // Trailing arms on torsion bars at all four wheels (its record): the section draws no car with steered ones.
   'luaz-969m': ['trailing-arm', 'trailing-arm'],
 };

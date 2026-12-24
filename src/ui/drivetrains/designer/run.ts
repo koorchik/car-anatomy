@@ -23,7 +23,7 @@ import { SURFACE_MU, type SurfaceId } from '../../../vehicle/surface.ts';
 import { ActionColumn, actionColumnHtml } from '../../widgets/action-column.ts';
 import { k2Singles } from '../k2-runner.ts';
 import { TimeChart } from '../layout/time-chart.ts';
-import { num, pct, signed, signedGap, surfaceName, TIE_S } from '../words.ts';
+import { num, pct, signed, signedGap, surfaceName, TIE_S, unitsWhole } from '../words.ts';
 import type { DesignStage } from './stage.ts';
 import { PROBLEMS, RUN_NAMES, runNote } from './words.ts';
 
@@ -199,7 +199,7 @@ export class RunDeck {
   }
 
   private get problem() {
-    return runProblem(this.design, this.kind, donorOf(this.design.donor).kind === 'motors');
+    return runProblem(this.kind, donorOf(this.design.donor).kind === 'motors');
   }
 
   private get end(): number {
@@ -239,7 +239,7 @@ export class RunDeck {
     this.failed = false;
     this.write();
     const factory = factoryDesign(design.donor);
-    const compared = !isFactory(design) && runProblem(factory, kind, donorOf(design.donor).kind === 'motors') === null;
+    const compared = !isFactory(design) && runProblem(kind, donorOf(design.donor).kind === 'motors') === null;
     try {
       const own = k2Singles.get(runRequest(design, kind, surface));
       // The donor's own run is only a line to compare with: without it the design still drives.
@@ -330,7 +330,7 @@ export class RunDeck {
   private write(): void {
     const { host, kind, surface, problem } = this;
     for (const [id, v] of [['dld-kind', kind], ['dld-surface', surface]] as const) for (const b of host.el(id).querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
-    this.put('dld-run-note', problem ? PROBLEMS[problem]() : runNote(this.design, kind, circleKmh(this.design.donor, surface)));
+    this.put('dld-run-note', problem ? PROBLEMS[problem]() : unitsWhole(runNote(this.design, kind, circleKmh(this.design.donor, surface))));
     this.put('dld-chart-title', kind === 'launch' ? t('Швидкість, км/год') : t('Поворотність, °: плюс — назовні'));
     host.el('dld-chart').setAttribute('aria-label', kind === 'launch' ? t('Швидкість від часу') : t('Поворотність від часу'));
     host.el('dld-chart').parentElement!.classList.toggle('dld-idle', !this.record);

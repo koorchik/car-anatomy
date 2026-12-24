@@ -49,6 +49,38 @@
   color: var(--bone-dim);
 }
 
+/* What the mode shown does, under the buttons. It takes no width or height of its group, so the tools beside it keep
+ * their line: it stands in the gap over the next line, or in room added at the row's foot. */
+.time-what {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 1px);
+  margin: 0;
+  font-size: 12px;
+  line-height: 14px;
+  white-space: nowrap;
+  color: var(--bone-dim);
+}
+
+@media (min-width: 861px) {
+  .tool-row:has(.time-what:not([hidden])) {
+    row-gap: calc(var(--s-4) + var(--s-2));
+  }
+
+  .tool-row.speed-last:has(.time-what:not([hidden])) {
+    padding-bottom: calc(var(--s-2) + 12px);
+  }
+}
+
+/* A page where nothing moves: the words alone, as tall as the buttons they stand for. */
+.tool-group.still .time-row {
+  min-height: 34px;
+}
+
+.tool-group.still .time-note {
+  margin-left: 0;
+}
+
 /* Why the mode clicked cannot be chosen: a note over the buttons, so that the row keeps its width, and over what
  * floats above the row (the first visit's hint). */
 .tool-speed {
@@ -133,6 +165,21 @@
   color: var(--bone-dim);
 }
 
+.status-lines {
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
 /* DemoMenu: the list under «Демонстрації: N ▾». */
 .demo-menu {
   position: fixed;
@@ -188,6 +235,11 @@
   color: var(--petrol-deep);
   border-radius: var(--r-2);
   box-shadow: var(--card-shadow);
+}
+
+/* The first visit's hint would show half its words from under the card: it waits until the card closes. */
+body.demo-open .parts-callout {
+  display: none;
 }
 
 .demo-card-head,
@@ -297,7 +349,7 @@
     align-items: flex-end;
     gap: var(--s-3);
     width: max-content;
-    max-width: calc(100vw - 20px);
+    max-width: calc(100vw - 36px);
     padding: var(--s-3);
     background: var(--petrol);
     border: 1px solid var(--rule);
@@ -323,6 +375,16 @@
     max-width: 100%;
   }
 
+  .time-what {
+    position: static;
+    white-space: normal;
+  }
+
+  /* Why a mode cannot be chosen takes the place of what the shown one does. */
+  .time-row:has(.time-note.why:not([hidden])) + .time-what {
+    display: none;
+  }
+
   .tool-group.open .time-note {
     position: static;
     flex-basis: 100%;
@@ -336,6 +398,22 @@
 
   .tool-group.open .segmented button {
     min-height: 40px;
+  }
+
+  /* The model stands still: the words themselves in the row, with no menu to open for them. */
+  .tool-group.still > .tool-menu-open {
+    display: none;
+  }
+
+  .tool-row .tool-group.still > .tool-group-body {
+    position: static;
+    display: flex;
+    width: auto;
+    min-height: 40px;
+    align-items: center;
+    padding: 0 var(--s-2);
+    background: none;
+    border: 0;
   }
 
   /* One strip over the tool row; a tap opens the cards above it. */

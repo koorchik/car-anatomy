@@ -2,6 +2,7 @@
 
 import type { Aspiration, EngineSpec, Family, Fuel } from '../engine/spec.ts';
 import type { BreathingCurve } from '../engine/systems-spec.ts';
+import { ATM_BAR } from '../engine/torque-map.ts';
 import { ruleSchedule, type VariableValves } from '../engine/valve-control.ts';
 import { firingFromCrank, layoutDef } from './crank.ts';
 import { safeCounterweight } from './constraints.ts';
@@ -194,7 +195,8 @@ export function designToSpec(d: Design, perf: SpecInputs): EngineSpec {
       catches: factory ? undefined : perf.catches,
       trim: factory?.trim,
       intakeM: d.runnerLength / 1000,
-      supercharger: d.charger === 'roots' || d.charger === 'centrifugal',
+      supercharger: d.charger === 'roots' || d.charger === 'centrifugal' ? d.charger : false,
+      ...(d.charger === 'none' ? {} : { boostRatio: 1 + d.boostBar / ATM_BAR }),
       flywheelKg: d.flywheelKg,
       counterweightMm: rotary ? undefined : safeCounterweight(d.bore, d.stroke, d.rodLength),
       reciprocatingKg: rotary ? undefined : reciprocatingMass(d),

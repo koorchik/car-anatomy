@@ -15,7 +15,7 @@ import { AIR_DENSITY, G } from '../vehicle/constants.ts';
 import { roadLoadCoeffs, type RoadLoadCoeffs } from '../vehicle/road-load.ts';
 import { parseTyreSize, rollingRadiusM } from '../vehicle/tyre-size.ts';
 import { loadRatio } from '../vehicle/tyre-rating.ts';
-import { longitudinalPeakN, staticWheelLoadN, tyreAt, type Tyre } from '../vehicle/tyre.ts';
+import { driveTyreAt, longitudinalPeakN, staticWheelLoadN, type Tyre } from '../vehicle/tyre.ts';
 import { dctClutches } from './dct-layout.ts';
 import { axleOutside, DEFAULT_GEARBOX_DESIGN, type GearboxDesign } from './design.ts';
 import { engineSource } from './engine-source.ts';
@@ -55,7 +55,7 @@ export interface DesignVehicle {
   /** The axle the box drives; of a car that drives both, the one always driven. */
   drive: GearboxDesign['drive'];
   /** Both axles pull (line.ts, stage V3a2); `freeShare`: the front share free centre gears hold, so the weaker axle limits both, or null where a lock or a coupling lets each pull what it can. Absent: one driven axle. */
-  both?: { freeShare: number | null };
+  both?: { freeShare: number | null; link?: LinkGrip };
   clutch: FrictionDef;
   damper: DamperDef;
   /** The clutch's part that turns with the input shaft while the clutch is open, kg·m² (clutchInputInertia). */
@@ -92,15 +92,22 @@ export function designClutches(d: GearboxDesign): FrictionDef[] {
   return [{ faces, rIn: d.clutchMm / 3, rOut: d.clutchMm / 2, ...mu, stribeck: DRY_STRIBECK, clampN: d.clampN, actuator: wet ? 'hydraulic' : 'diaphragm' }];
 }
 
+/** The most two driven axles pull through what joins them, N, from what the tyres of each hold: `t` seconds after its clutch was asked to close, at `v` m/s. */
+export type LinkGrip = (frontN: number, rearN: number, at: { t: number; v: number }) => number;
+/** Long after the start: a clutch has closed. */
+const SETTLED = { t: 60, v: 0 };
+
 /**
  * The most the driven tyres pull at these axle loads, N: one axle's pair, or both pairs, where free centre gears hold
- * them to the weaker axle at their split, as the driver of awd-runs.ts is.
+ * them to the weaker axle at their split, as the driver of awd-runs.ts is. A car that says what its link passes (`link`)
+ * is bound by that.
  */
-export function axleGripN(v: Pick<DesignVehicle, 'tyre' | 'drive' | 'both'>, frontN: number, rearN: number): number {
+export function axleGripN(v: Pick<DesignVehicle, 'tyre' | 'drive' | 'both'>, frontN: number, rearN: number, at = SETTLED): number {
   const pair = (load: number): number => 2 * longitudinalPeakN(v.tyre.set, load / 2);
   if (!v.both) return pair(v.drive === 'rwd' ? rearN : frontN);
   const front = pair(frontN);
   const rear = pair(rearN);
+  if (v.both.link) return v.both.link(front, rear, at);
   const s = v.both.freeShare;
   return s === null ? front + rear : Math.min(front + rear, front / s, rear / (1 - s));
 }
@@ -182,7 +189,7 @@ export interface DesignEngine {
 export function designTyre(d: GearboxDesign): Tyre {
   const base = CARS[d.car]!;
   const made = d.drive === 'fwd' ? base.tyre.size : (base.tyre.sizeRear ?? base.tyre.size);
-  return tyreAt(d.tyre, staticWheelLoadN(base) * loadRatio(parseTyreSize(d.tyreSize), parseTyreSize(made)));
+  return driveTyreAt(d.tyre, staticWheelLoadN(base) * loadRatio(parseTyreSize(d.tyreSize), parseTyreSize(made)));
 }
 
 const vehicles = new Map<string, DesignVehicle>();

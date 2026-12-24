@@ -71,7 +71,7 @@
 // read from `impossible` and for the designer's rollover diagnosis.
 
 import type { Chassis } from './chassis.ts';
-import { newWheelSample, type WheelSample } from './chassis-axle.ts';
+import { newWheelSample, type WheelSample } from './axle-tables.ts';
 import { bumpStopForce, damperForce, G, springForce, tyreNormalForce } from './forces.ts';
 import { brakesOnKnuckle, newTyreShare, WheelForces, type TyreShare } from './wheel-forces.ts';
 

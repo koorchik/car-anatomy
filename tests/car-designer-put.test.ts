@@ -3,10 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { DONORS, factoryBuild, type CarBuild } from '../src/car-designer/build.ts';
+import { plainDesign } from '../src/car-designer/driveline.ts';
 import { evaluateBuild, type CarPerformance } from '../src/car-designer/evaluate.ts';
+import { comparedWith, planPut } from '../src/car-designer/put.ts';
 import { gearboxChoices, resolveBuild } from '../src/car-designer/resolve.ts';
 import { engineJump, gearboxJump, suspensionJump } from '../src/car-designer/routes.ts';
-import { keepBuild, keptBuild, patchBuild, putInCar, resetBuildStore, takePut, type CarUnit } from '../src/car-designer/store.ts';
+import { keepBuild, keptBuild, patchBuild, previousBuild, putInCar, resetBuildStore, takePut, type CarUnit } from '../src/car-designer/store.ts';
 import { engineById } from '../src/data/engines.ts';
 import { decodeDesign } from '../src/designer/codec.ts';
 import { designFromSpec, editDesign } from '../src/designer/presets.ts';
@@ -19,7 +21,7 @@ import { decodeChassis } from '../src/suspension-designer/codec.ts';
 import { axleOf } from '../src/suspension-designer/design.ts';
 import { editChassis } from '../src/suspension-designer/edit.ts';
 import { parseTyreSize } from '../src/vehicle/tyre-size.ts';
-import { putNote } from '../src/ui/car-designer/put-note.ts';
+import { putText, putTitle } from '../src/ui/car-designer/put-note.ts';
 
 /** The designs the three designers open with from a build, through their own links. */
 function opened(p: CarPerformance): { engine: Extract<CarUnit, { engine: unknown }>; gearbox: Extract<CarUnit, { gearbox: unknown }>; suspension: Extract<CarUnit, { suspension: unknown }> } {
@@ -36,8 +38,9 @@ function put(from: CarBuild, unit: CarUnit): { p: CarPerformance; note: string }
   resetBuildStore(() => null);
   keepBuild(from);
   putInCar(unit);
-  const p = evaluateBuild(keptBuild());
-  return { p, note: putNote(p, takePut()!) };
+  const { outcome, raw } = planPut(takePut()!.kind, keptBuild(), previousBuild());
+  const p = evaluateBuild(raw);
+  return { p, note: `${putTitle({ outcome, unit }, p)} ${putText({ outcome, unit }, p, comparedWith(previousBuild(), p.donor.id))}`.trim() };
 }
 
 describe('a unit put back from its designer', () => {
@@ -97,8 +100,8 @@ describe('a unit put back from its designer', () => {
     const alike = put(made, { suspension: editChassis(units.suspension.suspension, wide) });
     const designer = evaluateBuild({ ...made, tyre: { id: 'slick', size: '305/30 R20' } });
     expect(alike.p.chassis!.brakingM).toBeCloseTo(designer.chassis!.brakingM, 1);
-    expect(note).toContain('маса й розподіл ваги');
-    expect(note).not.toContain('шини');
+    expect(note).toMatch(/Авто лишило своє: маса: .* кг, а не 1\s000 кг/);
+    expect(note).not.toContain('; шини');
     expect(note).toContain('Шини взято з конструктора: 305/30 R20, сліки.');
     // Only the tyres changed: the suspension is the catalogue's, and the note still says whose the tyres are.
     expect(alike.p.build.suspension).toBeNull();
@@ -106,7 +109,7 @@ describe('a unit put back from its designer', () => {
     expect(put(alike.p.build, { suspension: editChassis(units.suspension.suspension, { ...wide, barMmF: 27 }) }).note).toBe('В авто стоїть підвіска з конструктора.');
     const box = put(made, { gearbox: editGearboxDesign(units.gearbox.gearbox, { tyre: 'semi', massKg: 1000 }) });
     expect(box.p.build.tyre?.id).toBe('semi');
-    expect(box.note).toContain('Не взято з конструктора, бо належить авто: маса й розподіл ваги.');
+    expect(box.note).toMatch(/Авто лишило своє: маса: .* кг, а не 1\s000 кг/);
     // A box looked up on another car does not bring that car's wheels.
     const stranger = put(made, { gearbox: designFromRecord(gearboxById('manual-transaxle/porsche-911-carrera-t-992')!) });
     expect(stranger.p.build.tyre).toBeNull();
@@ -118,7 +121,17 @@ describe('a unit put back from its designer', () => {
     const { gearbox } = opened(evaluateBuild(made)).gearbox;
     const { p, note } = put(made, { gearbox: withGearboxType(gearbox, 'dct') });
     expect(p.build.gearbox).toBeNull();
-    expect(note).toBe('Коробка такої будови цьому авто не підійде: стоїть власна коробка авто.');
+    expect(note).toMatch(/^Коробка не стала: Honda Civic Type R.* такої не приймає\. Збірка лишилася, як була\.$/);
+  });
+});
+
+describe('a drive put in the car', () => {
+  it('is named, and one made on another car says that the build starts from that one', () => {
+    const driveline = plainDesign('civic-type-r-fk8', 'both');
+    expect(put(factoryBuild('civic-type-r-fk8'), { driveline }).note).toBe('В авто стоїть привід із конструктора.');
+    const { p, note } = put(factoryBuild('bmw-m3-e30'), { driveline });
+    expect(p.build.donor).toBe('civic-type-r-fk8');
+    expect(note).toBe('Цей привід зроблено для іншого авто, тож збірка почалася з нього.');
   });
 });
 

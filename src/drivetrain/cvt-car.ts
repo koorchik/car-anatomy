@@ -32,6 +32,7 @@ import { operatingLine } from './power-split-car.ts';
 import type { DamperDef, DifferentialDef, VariatorDef } from './spec.ts';
 import { buildGearbox, type Gearbox } from './topology.ts';
 import { ratioLimits } from './variator.ts';
+import type { Source } from '../shared/stated.ts';
 
 const RPM = 30 / Math.PI;
 
@@ -54,7 +55,7 @@ export interface CvtCar {
   halfshaft: { diameterMm: number; lengthM: number };
   /** One wheel with its tyre, hub and brake disc, kg·m². */
   wheelInertia: number;
-  sources: string[];
+  sources: readonly Source[];
   /** Field paths not confirmed against a source. */
   unverified: string[];
 }

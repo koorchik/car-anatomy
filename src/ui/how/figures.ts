@@ -57,24 +57,29 @@ export interface HowFigures {
   snowLonger: number;
 }
 
+/** Engine turns for one of the wheels in each gear of the route's car, from the teeth of the gearbox and the final drive. */
+export function howTurns(): (gear: string) => number {
+  const box = buildGearbox(gearboxSpec(gearboxById(carById(HOW_CAR)!.gearbox!)!));
+  const final = DRIVE_CARS[HOW_CAR]!.finalDrive.ratio;
+  return (gear) => box.states.find((s) => s.name === gear)!.ratio! * final;
+}
+
 /** The figures of the route's car. */
 export function howFigures(): HowFigures {
   const car = carById(HOW_CAR)!;
-  const drive = DRIVE_CARS[HOW_CAR]!;
   const engine = engineById(car.engine)!;
   const mass = Kilograms(drivingMassKg(car));
   const pistonM2 = (Math.PI / 4) * (engine.bore / 1000) ** 2;
   const cylinderL = pistonM2 * engine.stroke;
   const fuelG = (cylinderL * FILLING * AIR_G_PER_L) / AIR_PER_FUEL;
-  const box = buildGearbox(gearboxSpec(gearboxById(car.gearbox!)!));
-  const ratio = (gear: string): number => box.states.find((s) => s.name === gear)!.ratio! * drive.finalDrive.ratio;
+  const turns = howTurns();
   const v = kmhToMps(STOP_FROM);
   return {
     mass,
     fuel: Litres(fuelG / PETROL_G_PER_ML / 1000),
     burn: Milliseconds((STROKE.burn / (6 * STROKE.at)) * 1000),
     carsOnPiston: (STROKE.peak * PA_PER_BAR * pistonM2) / (mass * G),
-    turns: { first: ratio('1'), fifth: ratio('5') },
+    turns: { first: turns('1'), fifth: turns('5') },
     outerFurther: Metres(2 * Math.PI * car.body.trackRearM),
     patchCm2: ((mass * G) / 4 / (TYRE_PRESSURE * PA_PER_BAR)) * 1e4,
     boiled: Litres((mass * v * v) / 2 / (WATER_J_PER_L_K * (WATER.to - WATER.from))),

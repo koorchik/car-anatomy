@@ -17,28 +17,26 @@
 // factor k(n), so the gears stay in mesh.
 
 import type { Drive } from '../../audio/drive.ts';
-import { buildAnyDrive } from '../../data/car-drive.ts';
 import { centreLevelsOf } from '../../data/centre-levels.ts';
 import type { AwdDrive } from '../../drivetrain/awd.ts';
 import type { CarDrive } from '../../drivetrain/car-model.ts';
-import { DrivePose } from '../../drivetrain/drive-pose.ts';
-import { liftLoadSpec, liftSpec, outsideRatio, overallRatio } from '../../drivetrain/lift-load.ts';
-import type { TablePose } from '../../drivetrain/table-drive.ts';
+import { outsideRatio, overallRatio } from '../../drivetrain/lift-load.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import type { CarAssembly, CarFrame } from '../../scene/car/assembly.ts';
 import { LiftRig } from '../../scene/car/lift-model.ts';
-import { readableDegreesPerSecond } from '../../shell/time.ts';
+import { dashKeys, keyMark } from '../../shell/key-words.ts';
 import type { SectionContext, StatusCard } from '../../shell/section.ts';
 import { LIFT } from '../../vehicle/lift.ts';
 import type { VehicleLoadSpec } from '../../vehicle/vehicle-load.ts';
-import { FL, FR, RL, RR } from '../../vehicle/wheel-bus.ts';
+import { FL, FR } from '../../vehicle/wheel-bus.ts';
 import { clampPedal } from '../../drivetrain/elements.ts';
 import { dashHeight } from '../widgets/dash-size.ts';
 import { footPedalKeys } from '../widgets/foot-pedal.ts';
 import { CarDash } from './car-dash.ts';
 import { CentreDash } from './centre-dash.ts';
 import { whole, type CentreReadings } from './centre-readings.ts';
+import { LiftDrive } from './lift-drive.ts';
 import { LIFT_KEY_CONTEXT, liftKeys } from './lift-keys.ts';
 import { liftReadings, type LiftReadings } from './lift-readings.ts';
 import '../engines/engines.css';
@@ -48,10 +46,8 @@ const RAISE_S = 2.5;
 /** The brake pedal and its key ease toward floored (on the lift no tyre can lock), and how fast, 1/s. */
 const PEDAL_BRAKE = 1;
 const BRAKE_RATE = 6;
-/** The left wheel's own brake, of its floored torque: far more than a hanging wheel's differential can push against. */
-const WHEEL_BRAKE = 0.3;
-/** How hard the engine shakes in its mounts in the car, of the engine page's [estimate]. */
-const ENGINE_SHAKE = 0.3;
+/** The left wheel's own brake, of its floored torque: well over what a hanging wheel's differential pushes against (the WRX STI needs 0.31). */
+const WHEEL_BRAKE = 0.5;
 /**
  * The clutch's key and pedal press it down at this rate, 1/s, and let it up linearly at the second, so a pull-away can
  * be fed: the gearbox page's car (car-mode.ts) [estimate].
@@ -69,6 +65,9 @@ const PHONE_DRAWS = 250;
 const PHONE_SLACK = 17;
 /** A stall's or a refused start's caption stays this long, s. */
 const NOTE_S = 6;
+
+/** The keys the sentences name; none on a touch screen. */
+const KEYS = dashKeys();
 
 // Built once: the dash writes its figures every frame, and toLocaleString with options builds a formatter per call.
 const FORMATS = [0, 1, 2, 3].map((d) => new Intl.NumberFormat(numberLocale, { minimumFractionDigits: d, maximumFractionDigits: d }));
@@ -101,11 +100,11 @@ export class LiftMode {
   /** The left and right wheels the dash reads and the brake holds: the driven ones, the rear ones with both axles driven. */
   private driven: [number, number] = [FL, FR];
   private spec: VehicleLoadSpec | null = null;
-  private pose: DrivePose | null = null;
+  /** The car on the crank, its commands and its angles. */
+  private lifted: LiftDrive | null = null;
   private rig: LiftRig | null = null;
   /** How far up the car is, m, toward LIFT.heightM. */
   private height = 0;
-  private pausedForMute = false;
   /** How far the pointer or the arrows press the brake, 0–1. */
   private brakePointer = 0;
   private brakeKey = false;
@@ -129,11 +128,6 @@ export class LiftMode {
   /** The page is laid out for a phone (dashHeight): the power's way glows lighter there. */
   private small = false;
   private shown = { crank: '', left: '', right: '', case: '' };
-  /** «Readable» time: the angles last reported and the angles shown, which move on by k(n) of their change. */
-  private readonly raw = { theta: 0, wheels: new Float64Array(4), angles: [] as number[] };
-  private readonly view = { theta: 0, wheels: new Float64Array(4), angles: [] as number[] };
-  private readonly shownPose: TablePose = { angles: [], sleeves: {}, meshPower: [] };
-  private fresh = true;
 
   constructor(ctx: SectionContext) {
     this.ctx = ctx;
@@ -171,7 +165,7 @@ export class LiftMode {
   }
 
   private get drive(): Drive | null {
-    return this.model ? this.ctx.audio.drive(this.model.engine) : null;
+    return this.lifted?.drive ?? null;
   }
 
   /** An element of the lift's own, found in its dash even while it is out of the page (show). */
@@ -221,19 +215,14 @@ export class LiftMode {
   enter(model: CarAssembly): void {
     if (this.model === model) return;
     if (this.model) this.leave();
-    const cd = buildAnyDrive(model.car.id);
-    const spec = liftLoadSpec(cd);
+    const { audio, stage, keys } = this.ctx;
+    const lifted = new LiftDrive(audio, model);
+    const { cd, spec, drive } = lifted;
     this.model = model;
+    this.lifted = lifted;
     this.cd = cd;
     this.spec = spec;
-    this.driven = liftSpec(cd).driven;
-    this.pose = new DrivePose(model.gearboxModel.box, spec.drivetrain, cd.box);
-    const { audio, stage, keys } = this.ctx;
-    audio.resume();
-    const drive = audio.drive(model.engine);
-    drive.setEngine(model.engine);
-    drive.setTorqueMap(cd.map);
-    drive.setLoad(spec);
+    this.driven = lifted.driven;
     this.syncSound();
     this.carDash.tacho.configure(model.engine.spec.redlineRpm);
     this.rig = new LiftRig(model.car);
@@ -242,7 +231,6 @@ export class LiftMode {
     this.leftBraked = false;
     this.brakeSent = -1;
     this.brakeValue = 0;
-    this.fresh = true;
     this.shown = { crank: '', left: '', right: '', case: '' };
     this.carDash.setGears(spec.control.gears.filter((g) => g.name !== 'R').length);
     this.$('lift-wheel-brake').setAttribute('aria-pressed', 'false');
@@ -273,15 +261,8 @@ export class LiftMode {
   leave(): void {
     const model = this.model;
     if (!model) return;
-    const drive = this.drive!;
     this.carDash.pedal.reset();
-    drive.setLoad(null);
-    drive.setTorqueMap(null);
-    drive.stop();
-    if (this.pausedForMute) {
-      this.pausedForMute = false;
-      drive.pause(false);
-    }
+    this.lifted!.leave();
     this.carDash.engine(false);
     model.group.position.y = 0;
     model.glowPower(false);
@@ -295,7 +276,7 @@ export class LiftMode {
     this.model = null;
     this.cd = null;
     this.spec = null;
-    this.pose = null;
+    this.lifted = null;
     this.brakeKey = false;
     this.brakePointer = 0;
     this.clutchKey = false;
@@ -356,7 +337,7 @@ export class LiftMode {
 
   private drawAutoClutch(): void {
     this.$('lift-auto-clutch').setAttribute('aria-pressed', String(this.autoClutch));
-    this.$('lift-clutch-key').textContent = this.autoClutch ? t('авто') : 'C';
+    this.$('lift-clutch-key').textContent = this.autoClutch ? t('авто') : keyMark('KeyC');
   }
 
   /** The driver's foot on the clutch, by the key or the pointer: the auto clutch lets go of it. */
@@ -409,13 +390,9 @@ export class LiftMode {
 
   /** The site's volume and mute; muted, the audio thread stops and the main-thread copy steps the car on. */
   private syncSound(): void {
-    const drive = this.drive;
-    if (!drive) return;
+    if (!this.lifted) return;
     const { volume, muted } = this.ctx.audio.level;
-    if (muted !== this.pausedForMute) {
-      this.pausedForMute = muted;
-      drive.pause(muted);
-    }
+    this.lifted.silence(muted);
     this.carDash.muted(muted);
     this.carDash.volume(volume);
   }
@@ -433,7 +410,7 @@ export class LiftMode {
     // With the driver's clutch the engine starts only in neutral or with the clutch down, as the car's interlock has it.
     const lever = drive.snapshot().vehicle?.lever ?? 'N';
     if (!this.autoClutch && lever !== 'N' && this.clutchPedal < CLUTCH_DOWN) {
-      this.say(t('Щоб завести, вичавіть зчеплення (C) або поставте нейтраль (N).'));
+      this.say(t('Щоб завести, вичавіть зчеплення{clutch} або поставте нейтраль{neutral}.', KEYS));
       return;
     }
     this.stopAsked = false;
@@ -460,8 +437,8 @@ export class LiftMode {
    */
   frame(dt: number, frame: CarFrame, readable: boolean): void {
     const model = this.model;
-    const drive = this.drive;
-    if (!model || !drive || !this.cd || !this.pose) return;
+    const { lifted, drive } = this;
+    if (!model || !lifted || !drive || !this.cd) return;
     this.carDash.pedal.frame(dt);
     this.height = Math.min(LIFT.heightM, this.height + (dt * LIFT.heightM) / RAISE_S);
     model.group.position.y = this.height * 10;
@@ -486,7 +463,7 @@ export class LiftMode {
     this.carDash.tacho.update(snap.rpm, running && snap.fuelCut && snap.rpm > spec.redlineRpm - 200);
     if (running !== this.carDash.engineOn && !drive.startPending) this.carDash.engine(running);
     if (this.wasRunning && !running && !this.stopAsked && !drive.startPending) {
-      this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення (C) або поставте нейтраль (N) і заведіть знову (S).'));
+      this.say(t('Двигун заглух: зчеплення лишилося замкненим, і колеса зупинили колінвал. Вичавіть зчеплення{clutch} або поставте нейтраль{neutral} і заведіть знову{start}.', KEYS));
     }
     this.wasRunning = running;
     // The auto clutch's pedal: how far it has opened the clutch, so its work shows.
@@ -496,52 +473,7 @@ export class LiftMode {
     if (r) this.drawDash(r);
 
     // The angles: as reported in real time, slowed by k(n) in «Readable» time.
-    const pose = this.pose.update(v, dt);
-    const k = readable && snap.rpm > 1 ? readableDegreesPerSecond(snap.rpm, spec.idleRpm, spec.redlineRpm) / (6 * snap.rpm) : 1;
-    const raw = this.raw;
-    const view = this.view;
-    // In real time the shown angles are the reported ones; «Readable» starts from wherever they stand.
-    if (this.fresh || !readable || raw.angles.length !== pose.angles.length) {
-      this.fresh = false;
-      raw.theta = view.theta = snap.angle;
-      raw.wheels.set(v.wheelAngle);
-      view.wheels.set(v.wheelAngle);
-      raw.angles = Array.from(pose.angles);
-      view.angles = Array.from(pose.angles);
-    }
-    view.theta += k * (snap.angle - raw.theta);
-    raw.theta = snap.angle;
-    for (let i = 0; i < 4; i++) {
-      view.wheels[i]! += k * (v.wheelAngle[i]! - raw.wheels[i]!);
-      raw.wheels[i] = v.wheelAngle[i]!;
-    }
-    for (let i = 0; i < pose.angles.length; i++) {
-      view.angles[i]! += k * (pose.angles[i]! - raw.angles[i]!);
-      raw.angles[i] = pose.angles[i]!;
-    }
-    const e = frame.engine;
-    e.theta = view.theta;
-    e.rpm = snap.rpm;
-    e.load = snap.load;
-    e.fuelCut = snap.fuelCut;
-    e.running = running;
-    e.boost = snap.boost;
-    e.dt = dt;
-    e.held = false;
-    e.shake = ENGINE_SHAKE;
-    e.valves = snap.valves;
-    const shown = this.shownPose;
-    shown.angles = view.angles;
-    shown.sleeves = pose.sleeves;
-    shown.meshPower = pose.meshPower;
-    if (pose.clutch) shown.clutch = pose.clutch;
-    frame.gearbox = shown;
-    // In place: the axles copy the values, and a frame of the lift allocates nothing for them.
-    const { front, rear } = frame.chassis;
-    front.spin[0] = view.wheels[FL]!;
-    front.spin[1] = view.wheels[FR]!;
-    rear.spin[0] = view.wheels[RL]!;
-    rear.spin[1] = view.wheels[RR]!;
+    lifted.frame(dt, snap, frame, readable ? lifted.readable(snap.rpm) : null);
 
     // The power's way glows while a gear holds and the clutch passes torque to the wheels.
     const glow = v.gear !== 'N' && v.clutch > 0.5 && running;
@@ -586,12 +518,12 @@ export class LiftMode {
     const auto = this.autoClutch;
     switch (r.stage) {
       case 'off':
-        return t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).');
+        return t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун{start}.', KEYS);
       case 'neutral': {
         const gears = `1–${this.spec ? this.spec.control.gears.filter((g) => g.name !== 'R').length : 1}`;
         return auto
           ? t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Увімкніть передачу ({gears}) і додайте газу: автозчеплення рушить само.', { gears })
-          : t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення (C), увімкніть передачу ({gears}) і плавно відпустіть.', { gears });
+          : t('Нейтраль: колінвал і первинний вал крутяться, а колеса стоять. Вичавіть зчеплення{clutch}, увімкніть передачу ({gears}) і плавно відпустіть.', { ...KEYS, gears });
       }
       case 'coasting':
         return t('Нейтраль: двигун від коліс відключено, і вони крутяться самі, поки їх не зупинить тертя в маточинах.');
@@ -605,11 +537,11 @@ export class LiftMode {
         if (auto) return t('Гальмо: колеса зупиняються. Автозчеплення при цьому розмикається, і двигун не глухне. Вимкніть автозчеплення, і без педалі зчеплення двигун заглухне, як у житті.');
         return this.clutchPedal >= CLUTCH_DOWN
           ? t('Гальмо: колеса зупиняються, а вичавлене зчеплення відокремлює від них двигун, тож він не глухне.')
-          : t('Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його (C), інакше двигун заглухне, як у житті.');
+          : t('Гальмо: колеса зупиняються, а зчеплення замкнене. Вичавіть його{clutch}, інакше двигун заглухне, як у житті.', KEYS);
       case 'declutched':
         return auto
-          ? t('Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу (пробіл або педаль), і воно плавно замкнеться.', { gear: r.gear })
-          : t('Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення (C), і колеса рушать.', { gear: r.gear });
+          ? t('Передача {gear} увімкнена, а автозчеплення розімкнене: на холостих воно не рушає, щоб двигун не заглух. Додайте газу{gas}, і воно плавно замкнеться.', { ...KEYS, gear: r.gear })
+          : t('Передача {gear} увімкнена, а зчеплення розімкнене, тож двигун крутиться сам, а колеса стоять. Плавно відпустіть зчеплення{clutch}, і колеса рушать.', { ...KEYS, gear: r.gear });
       case 'wheel-braked':
         return this.wheelBrakedText(r);
       case 'uneven':
@@ -699,11 +631,11 @@ export class LiftMode {
   private show(on: boolean): void {
     // Only the dash of the mode on show is in the page, so its ids (#ignition, #pedal) stay unique beside the drive's.
     const parent = this.ctx.slots.dash.parent;
-    for (const el of this.carDash.columnsWith(this.centre.column)) {
+    for (const el of this.carDash.columnsWith([this.centre.column])) {
       if (on) parent.append(el);
       else el.remove();
     }
-    if (on) this.card.set({ title: t('На підйомнику'), text: t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун (S).') });
+    if (on) this.card.set({ title: t('На підйомнику'), text: t('Авто стоїть на лапах підйомника, колеса висять. Запустіть двигун{start}.', KEYS) });
     this.card.show(on);
     document.body.classList.toggle('car-lift', on);
   }

@@ -22,6 +22,7 @@ import { CARS } from '../../data/cars.ts';
 import { CHASSIS_CARS } from '../../data/chassis.ts';
 import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
+import { TYRE_NAMES } from '../../data/vehicle-names.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { HandlingModel, newHandlingFrame, type HandlingFrame } from '../../scene/suspension/handling-model.ts';
 import type { RollModelOptions } from '../../scene/suspension/roll-model.ts';
@@ -46,6 +47,7 @@ import { axleOf, withAxle, type AxleEnd, type ChassisDesign } from '../../suspen
 import { designCorner } from '../../suspension-designer/page-cars.ts';
 import { handlingBaseDesign, inertiaSource, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice } from '../../suspension-designer/roll-cars.ts';
 import type { TyreChoice } from '../../vehicle/tyre-data.ts';
+import { brakeLinkHtml, showBrakeLink } from './brake-link.ts';
 import { HANDLING_COLORS, HandlingChart, type SteerSeries } from './handling-chart.ts';
 import {
   BRAKE_DECELS_G, chartOf, defaultDriver, DRIVER_RANGES, groundOf, hasDriver, MANOEUVRES, manoeuvreLabel, mooseRunAt, newRun, runDone,
@@ -76,7 +78,7 @@ const signed = (v: number, digits: number): string => (Number(v.toFixed(digits))
 const BAR_CHOICES = ['none', 'factory', 'thick'] as const;
 const barLabel = (c: Exclude<BarChoice, number>): string => ({ none: t('Немає'), factory: t('Заводський'), thick: t('Товстий') })[c];
 const TYRE_CHOICES: readonly TyreChoice[] = ['classic', 'street', 'semi', 'slick'];
-const tyreLabel = (c: TyreChoice): string => ({ street: t('Дорожні'), semi: t('Напівсліки'), slick: t('Сліки'), classic: t('Класичні вузькі') })[c];
+const tyreLabel = (c: TyreChoice): string => (c === 'classic' ? t('Класичні вузькі') : TYRE_NAMES[c]);
 type Camera = 'behind' | 'top';
 const cameraLabel = (c: Camera): string => ({ behind: t('Позаду'), top: t('Зверху') })[c];
 const termLabel = (term: UndersteerTerm): string =>
@@ -163,6 +165,7 @@ export const handlingPanelHtml = (): string => `<section class="susp-handling-co
       ${segmented('susp-handling-manoeuvre', t('Маневр'), MANOEUVRES.map((m) => [m, manoeuvreLabel(m)]))}
       <p class="susp-caption" id="susp-handling-car"></p>
       <p class="susp-caption" id="susp-handling-result"></p>
+      ${brakeLinkHtml('susp-handling-brakes')}
       <div class="susp-handling-breakdown" id="susp-handling-breakdown"></div>
       <dl class="susp-numbers susp-handling-numbers-phone" id="susp-handling-numbers-phone"></dl>
       <div id="susp-handling-decel-box">
@@ -562,6 +565,7 @@ export class HandlingScene {
     this.writeControls(design);
     this.writeLegend();
     this.$('susp-handling-car').textContent = this.carLine(built);
+    showBrakeLink(this.$<HTMLAnchorElement>('susp-handling-brakes'), 'handling', built.carId);
     this.$('susp-handling-article').innerHTML = article(this.manoeuvre);
     this.writeBreakdown(true);
     this.writeAge = Infinity;
