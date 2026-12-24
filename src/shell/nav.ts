@@ -14,6 +14,7 @@ import type { SectionEntry } from './registry.ts';
 import type { Router } from './router.ts';
 import { formatRoute, parseRoute, type Route, type SectionId } from './routes.ts';
 import type { KeyBinding, TableOverlay } from './section.ts';
+import type { TableSearch } from './table-search.ts';
 import { TitleBlock, type PageAction, type PageWalk, type TitleBlockModel, type TitleState } from './title-block.ts';
 
 /** The neighbours ItemNav walks to: the catalogue's on a catalogue page, or the page's own list (TitleState.walk). */
@@ -158,6 +159,8 @@ export interface NavElements {
   /** The words of the table's head. */
   tableHead: HTMLElement;
   table: TableOverlay;
+  /** The table's search and its line of groups, which draw its cards again as the visitor types. */
+  search?: TableSearch;
 }
 
 export class ShellNav {
@@ -220,7 +223,7 @@ export class ShellNav {
     this.tableAt = null;
     if (this.catalogues.has(entry.id)) {
       this.render();
-      if (table) void this.openTable();
+      if (table) void this.showTable('page');
       return;
     }
     this.render();
@@ -229,7 +232,7 @@ export class ShellNav {
         this.catalogues.set(entry.id, catalogue);
         if (this.entry !== entry) return;
         this.render();
-        if (table && this.visit === visit) void this.openTable();
+        if (table && this.visit === visit) void this.showTable('page');
       },
       (error: unknown) => console.error(error),
     );
@@ -334,17 +337,55 @@ export class ShellNav {
     this.tableAt = formatRoute(parseRoute(hash));
   }
 
-  /** The table 'All …' of the section shown, the item shown marked. */
+  /** The table over the page shown, on an entry of its own in the browser's history: Back closes it. */
   async openTable(): Promise<void> {
+    if (!this.el.table.isOpen) await this.showTable('own');
+  }
+
+  /** Closes the table by hand (Esc, 'Close'): the page under it stays, and Back does not lead to the table again. */
+  closeTable(): void {
+    this.el.table.open(false);
+    this.router.uncover();
+  }
+
+  /**
+   * A card or another link of the table was followed: the table goes, and Back brings it back where it was. False for a
+   * link to the very page under the table, which leads nowhere: the table just closes.
+   */
+  followFromTable(hash: string): boolean {
+    if (formatRoute(parseRoute(this.router.link(hash))) === formatRoute(this.router.current)) {
+      this.closeTable();
+      return false;
+    }
+    if (this.el.search) this.router.leaveTable(this.el.search.view);
+    this.el.table.open(false);
+    return true;
+  }
+
+  /** The browser arrived at a history entry (popstate): the table opens or closes as the entry says. */
+  arrived(): void {
+    const moved = this.router.arrived();
+    // A table still being made for the entry left does not open over this one.
+    this.visit++;
+    if (!this.router.covered) this.el.table.open(false);
+    // Another address: its page comes first, and the table opens over it (update).
+    else if (moved) this.tableOn(formatRoute(this.router.current));
+    else if (!this.el.table.isOpen) void this.showTable('page');
+  }
+
+  /** The table 'All …' of the section shown, the item shown marked; where the visitor left it, if Back led here. */
+  private async showTable(how: 'own' | 'page'): Promise<void> {
     const catalogue = this.catalogue;
     const route = this.route;
     if (!catalogue || !route) return;
     const visit = this.visit;
     const data = await catalogue.table();
     // Another page came while the cards were being made.
-    if (this.visit !== visit) return;
+    if (this.visit !== visit || !this.router.cover(how)) return;
     const words = catalogue.words;
-    this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count(), data);
-    this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, catalogue.locate(route)));
+    this.el.tableHead.innerHTML = catalogueHeadHtml(words, catalogue.count());
+    const current = catalogue.locate(route);
+    this.el.table.show(allLabel(words, catalogue.count()), catalogueBodyHtml(data, current));
+    this.el.search?.fill(data, catalogue.count(), current, this.router.tableView);
   }
 }

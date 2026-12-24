@@ -26,7 +26,7 @@ export function designerTitle({ perf, site, worst, actions = [], homeless = fals
     return m ? [{ label, value: metricText(id, m.value) }] : [];
   };
   const tone = worst === null ? 'ok' : worst === 'fatal' ? 'bad' : worst === 'warning' ? 'warn' : undefined;
-  const headline = [...item(t('0–100 сухо'), 'dry100'), ...item(t('на снігу'), 'snow100'), ...item(t('колесо на льоду'), 'ice'), { value: VERDICTS[worst ?? 'clean'](), tone } satisfies TitleFigure];
+  const headline = [...item(t('0–100 сухо'), 'dry100'), ...item(t('на снігу'), 'snow100'), ...item(t('колесо на льоду'), 'ice'), { value: VERDICTS[worst ?? 'clean'](), tone, opens: '#dld-findings' } satisfies TitleFigure];
   const why = homeless ? `<span class="dld-homeless">${esc(t('{car} у конструкторі авто поки немає, тож його привід там не поставити.', { car: donorName(design.donor) }))}</span>` : '';
   return { title: t('Конструктор приводу'), sub: `${esc(donorName(design.donor))} · ${esc(driveText(design))}${why}`, figures: headline, actions };
 }

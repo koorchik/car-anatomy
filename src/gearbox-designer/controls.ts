@@ -5,7 +5,7 @@
 import { CARS } from '../data/cars.ts';
 import { DRIVE_CARS } from '../data/drive-cars.ts';
 import { t } from '../i18n/t.ts';
-import type { TyreId } from '../vehicle/vehicle.ts';
+import { TYRE_OPTIONS } from '../data/tyre-names.ts';
 import type { NumericKey } from './constraints.ts';
 import type { GearboxDesign } from './design.ts';
 import { engineSource } from './engine-source.ts';
@@ -44,9 +44,12 @@ export interface NumberControl extends ControlBase {
   step?: number;
 }
 
+/** A value, its name and the group of the list it stands in. */
+export type GearboxOption = [value: string | number, name: string, group?: string];
+
 export interface ChoiceControl extends ControlBase {
   kind: 'choice';
-  options: (d: GearboxDesign) => Array<[string | number, string]>;
+  options: (d: GearboxDesign) => GearboxOption[];
   /** The value now and the patch that sets one: a gear's cones live in an array. */
   get: (d: GearboxDesign) => string | number;
   patch: (d: GearboxDesign, value: string | number) => Partial<GearboxDesign>;
@@ -55,7 +58,7 @@ export interface ChoiceControl extends ControlBase {
 export type GearboxControl = NumberControl | ChoiceControl;
 
 const num = (key: NumericKey, group: ControlGroup, label: string, extra: Partial<NumberControl> = {}): NumberControl => ({ id: key, key, group, label, kind: 'number', ...extra });
-const choice = (key: keyof GearboxDesign, group: ControlGroup, label: string, options: (d: GearboxDesign) => Array<[string | number, string]>, extra: Partial<ChoiceControl> = {}): ChoiceControl => ({
+const choice = (key: keyof GearboxDesign, group: ControlGroup, label: string, options: (d: GearboxDesign) => GearboxOption[], extra: Partial<ChoiceControl> = {}): ChoiceControl => ({
   id: key, key, group, label, kind: 'choice', options, get: (d) => d[key] as string | number, patch: (_d, value) => ({ [key]: value }) as Partial<GearboxDesign>, ...extra,
 });
 
@@ -75,7 +78,6 @@ const CHOICES = {
   damper: [['disc', t('Демпфер у диску')], ['dmf', t('Двомасовий маховик')], ['stiff', t('Жорсткий диск')]],
   diff: [['open', t('Вільний')], ['plate', t('Пакетний самоблок')], ['helical', t('Гвинтовий самоблок')], ['locked', t('Заблокований')]],
   drive: [['fwd', t('Передній')], ['rwd', t('Задній')]],
-  tyre: [['classic', t('Класичні шини')], ['street', t('Дорожні шини')], ['semi', t('Напівсліки')], ['slick', t('Сліки')]],
 } satisfies Record<string, Array<[string, string]>>;
 
 const fixed = (list: Array<[string, string]>) => (): Array<[string, string]> => list;
@@ -147,7 +149,7 @@ export function gearboxControls(d: GearboxDesign): GearboxControl[] {
     num('massKg', 'car', t('Маса авто')),
     choice('drive', 'car', t('Привід'), fixed(CHOICES.drive), { applies: (x) => finalInside(x) && !ownLine(x.car) }),
     num('frontShare', 'car', t('Вага на передній осі')),
-    choice('tyre', 'car', t('Шини'), () => CHOICES.tyre as Array<[TyreId, string]>),
+    choice('tyre', 'car', t('Шини'), () => TYRE_OPTIONS.map(({ id, name, group }): GearboxOption => [id, name, group])),
     num('cdA', 'car', t('Аеродинамічний опір')),
     num('crr', 'car', t('Опір кочення')),
   ];

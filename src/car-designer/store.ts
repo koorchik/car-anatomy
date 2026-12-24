@@ -19,7 +19,7 @@ import type { GearboxDesign } from '../gearbox-designer/design.ts';
 import type { ChassisDesign } from '../suspension-designer/design.ts';
 import type { RouteTarget } from '../shell/router.ts';
 import type { Route } from '../shell/routes.ts';
-import type { CarBuild } from './build.ts';
+import type { BuildTyre, CarBuild } from './build.ts';
 
 /** The key in local storage (the whole-car plan's). */
 export const BUILD_STORAGE_KEY = 'car-anatomy.car-build';
@@ -134,6 +134,8 @@ export type CarUnitKind = 'engine' | 'gearbox' | 'suspension' | 'driveline' | 'd
 export interface Put {
   unit: CarUnit;
   kind: CarUnitKind;
+  /** The build did not have it yet, so previousBuild() is the one it went into. */
+  changed: boolean;
 }
 
 /** What "Put in the car" did since the builder last asked, once: the builder's note tells what became of it. */
@@ -144,16 +146,20 @@ export function takePut(): Put | null {
 }
 
 /**
- * The tyres a unit was designed on, for the build: its compound and the driven axle's size. Null for a design that
- * stands on another car (a preset's), whose tyres are not this visitor's choice for this one.
+ * The tyres a unit was designed on, for the build: its compound and the size of the driven axle, of both from a
+ * suspension. What the unit's design has no word for (the other axle's size, the pressures) stays the build's, the
+ * pressures while the type does. Null for a design that stands on another car (a preset's), whose tyres are not this
+ * visitor's choice for this one.
  */
-function tyreOf(unit: CarUnit, donor: unknown): CarBuild['tyre'] {
+function tyreOf(unit: CarUnit, { donor, tyre: kept }: CarBuild): CarBuild['tyre'] {
   if ('engine' in unit || 'driveline' in unit) return null;
-  if ('gearbox' in unit) return unit.gearbox.car === donor ? { id: unit.gearbox.tyre, size: unit.gearbox.tyreSize } : null;
+  const on = (tyre: BuildTyre): BuildTyre => ({ ...(kept?.other ? { other: kept.other } : {}), ...(kept?.bar && kept.id === tyre.id ? { bar: kept.bar } : {}), ...tyre });
+  if ('gearbox' in unit) return unit.gearbox.car === donor ? on({ id: unit.gearbox.tyre, size: unit.gearbox.tyreSize }) : null;
   const d = unit.suspension;
   if (d.car !== donor) return null;
-  const size = d.drive === 'fwd' ? `${d.tyreWidthMmF}/${d.tyreAspectF} R${d.rimInF}` : `${d.tyreWidthMmR}/${d.tyreAspectR} R${d.rimInR}`;
-  return { id: d.tyre, size };
+  const front = `${d.tyreWidthMmF}/${d.tyreAspectF} R${d.rimInF}`;
+  const rear = `${d.tyreWidthMmR}/${d.tyreAspectR} R${d.rimInR}`;
+  return on(d.drive === 'fwd' ? { id: d.tyre, size: front, other: rear } : { id: d.tyre, size: rear, other: front });
 }
 
 /** The suffix of the axle a gearbox design's differential fields are about: mainAxle in line-car.ts, of a drive's design. */
@@ -201,7 +207,7 @@ export function withUnit(base: CarBuild, unit: CarUnit): CarBuild {
   // What a kept build holds is not trusted: only an object can be a drive's design.
   const drive = base.driveline && typeof base.driveline === 'object' && 'design' in base.driveline ? base.driveline.design : null;
   if ('gearbox' in unit && drive && typeof drive === 'object') patch.driveline = { design: withDiffOf(drive, unit.gearbox) };
-  const tyre = tyreOf(unit, base.donor);
+  const tyre = tyreOf(unit, base);
   if (tyre) patch.tyre = tyre;
   return patchBuild(base, patch);
 }
@@ -216,8 +222,9 @@ export function putInCar(unit: CarUnit): void {
   const kept = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as CarBuild) : null;
   const next = withUnit(kept ?? ({} as CarBuild), unit);
   // The part the build has already changes nothing: the build to go back to stays the one before it.
-  if (!kept || !same(next, kept)) keepPrevious(kept);
+  const changed = !kept || !same(next, kept);
+  if (changed) keepPrevious(kept);
   keepBuild(next);
   const elsewhere = 'driveline' in unit && kept && kept.donor !== undefined && kept.donor !== unit.driveline.donor;
-  lastPut = { unit, kind: 'driveline' in unit ? (elsewhere ? 'driveline-car' : 'driveline') : 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension' };
+  lastPut = { unit, changed, kind: 'driveline' in unit ? (elsewhere ? 'driveline-car' : 'driveline') : 'engine' in unit ? 'engine' : 'gearbox' in unit ? 'gearbox' : 'suspension' };
 }

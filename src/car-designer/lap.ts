@@ -18,6 +18,7 @@ import { CANONICAL_LAP_LEVEL, simulateLap, type LapTrace } from '../vehicle/lap.
 import { idealGearbox, topSpeed, type DriveSample, type Powertrain } from '../vehicle/powertrain.ts';
 import { TYRES, type TyreId, type VehicleSpec } from '../vehicle/vehicle.ts';
 import type { IdealGearbox } from './build.ts';
+import { changedSizes } from './tyres.ts';
 
 /** Engine speed at which a slipping clutch holds the engine while the car moves off, as the stand-in box has it. */
 const LAUNCH_SHARE = 0.55;
@@ -90,6 +91,11 @@ export function buildLapPowertrain(design: Design, published: PublishedFigures |
 /** The canonical lap of the build's car on its tyres. L2 needs the car's record for its weight transfer, and the donor's
  *  for the tyres: what the build changes in weight and size moves their grip from the donor's (lap.ts, gripChassisFor). */
 export function buildLap(car: CarRecord, donor: CarRecord, vehicle: VehicleSpec, tyre: TyreId, pt: Powertrain): LapTrace {
-  if (CANONICAL_LAP_LEVEL === 'L2') return transferLap(testTrack(), vehicle, TYRES[tyre], pt, gripChassisFor(car, TYRES[tyre], donor));
+  if (CANONICAL_LAP_LEVEL === 'L2') {
+    // Sizes go in apart from the car, which else stands on the donor's.
+    const sizes = changedSizes(car.tyre, donor.tyre);
+    const grip = sizes ? gripChassisFor({ ...car, tyre: { ...donor.tyre, id: tyre } }, TYRES[tyre], donor, sizes) : gripChassisFor(car, TYRES[tyre], donor);
+    return transferLap(testTrack(), vehicle, TYRES[tyre], pt, grip);
+  }
   return simulateLap(testTrack(), vehicle, TYRES[tyre], pt);
 }
