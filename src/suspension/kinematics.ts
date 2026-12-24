@@ -166,12 +166,14 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
   private readonly ev = new Float64Array(3);
 
   private tables: AxleTable | null = null;
+  private readonly stepM: number;
 
   /**
    * With `table: false` the grid is built on first use, so a few exact solves (buildAxleLite) do not pay for it; the
-   * default builds it at once and throws there if the corner cannot travel its whole range.
+   * default builds it at once and throws there if the corner cannot travel its whole range. `stepM` makes the grid's
+   * largest step another than GRID_STEP_M: a coarse table for one steady state (evaluate-chassis.ts).
    */
-  constructor(spec: AxleSpec<L>, options: { table?: boolean } = {}) {
+  constructor(spec: AxleSpec<L>, options: { table?: boolean; stepM?: number } = {}) {
     this.spec = spec;
     const link: AnyCornerLinkage = spec.linkage;
     // A single pivot axis has a closed form (solve-pivot.ts); links go through Newton.
@@ -236,6 +238,7 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
     this.seats = seats ? seats.upperM + seats.lowerM : 0;
     const shaft = spec.halfshaft;
     this.shaftLength = shaft ? dist(shaft.diffOutput, shaft.outerJoint) : 0;
+    this.stepM = options.stepM ?? GRID_STEP_M;
     if (options.table !== false) this.tables = this.build();
   }
 
@@ -514,7 +517,7 @@ export class Axle<L extends AnyCornerLinkage = CornerLinkage> {
 
   private build(): AxleTable {
     const { bumpM, droopM } = this.spec.travel;
-    const n = Math.ceil((bumpM + droopM) / GRID_STEP_M - 1e-9) + 1;
+    const n = Math.ceil((bumpM + droopM) / this.stepM - 1e-9) + 1;
     const step = (bumpM + droopM) / (n - 1);
     const travel0 = -droopM;
     const pose = new Float64Array(POSE_SIZE * n);

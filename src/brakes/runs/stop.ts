@@ -20,7 +20,7 @@
 // force times the speed at which it slides over the road. No DOM.
 
 import { AntiLock } from '../../suspension/brake-turn.ts';
-import { BRAKE_RAMP_S } from '../../suspension/braking-peak.ts';
+import { BRAKE_ASKED_G, BRAKE_RAMP_S } from '../../suspension/braking-peak.ts';
 import { ROLLOVER_RAD } from '../../suspension/chassis-sim.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
 import type { FreeCar } from '../../suspension/free-car.ts';
@@ -314,7 +314,7 @@ export function idealStopM(setup: Pick<StopSetup, 'chassis' | 'tyre' | 'fromMs' 
   const abs = new AntiLock(car);
   car.place(0, 0, 0, setup.fromMs, 0);
   while (car.u > STOPPED_MS && car.t < 120) {
-    car.setDrive(-1.5 * G * Math.min(1, car.t / BRAKE_RAMP_S));
+    car.setDrive(-BRAKE_ASKED_G * G * Math.min(1, car.t / BRAKE_RAMP_S));
     abs.apply(car, stepS);
     car.step(stepS);
     if (car.sim.rolledOver) return null;

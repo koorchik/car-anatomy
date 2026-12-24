@@ -2,6 +2,7 @@
 // what each control of the panel moves, what the weather changes, and what the page says of it.
 
 import { describe, expect, it } from 'vitest';
+import { BRAKE_PAGE_CAR } from '../src/data/brake-links.ts';
 import { OPEN_TYRE_PAGES } from '../src/data/tyres.ts';
 import { shownTests, TYRE_SOURCES, TYRE_TESTS } from '../src/data/tyre-tests.ts';
 import { BarDifference, Celsius, Degrees, G, KmPerH, Metres, Millimetres, mpsToKmh, Newtons, Seconds } from '../src/shared/units.ts';
@@ -11,6 +12,7 @@ import { gripChassisFor, onSurface, steadyLimits } from '../src/suspension/lap.t
 import { surfaceShare, treadTemperature } from '../src/tyres/grip.ts';
 import { ROAD_SURFACE_IDS } from '../src/vehicle/surface.ts';
 import { TYRE_IDS, TYRES, type TyreId } from '../src/vehicle/vehicle.ts';
+import { comparisonFromQuery, lanesOf, STOP_CARS } from '../src/ui/brakes/stop/comparison.ts';
 import { compareWalk, TYRE_CATALOGUE } from '../src/ui/tyres/catalogue.ts';
 import { BEND, best, compare, crossing, distanceAt, LEAVES_AT_M, offsetOf, placeOnPath, type Comparison } from '../src/ui/tyres/compare.ts';
 import { laneTreads, laneWidths, roadTemperature, usualLane } from '../src/ui/tyres/lanes.ts';
@@ -19,7 +21,7 @@ import { pickChain, tellingLane, typeOfChain, type Control } from '../src/ui/tyr
 import { outlineOf } from '../src/ui/tyres/compare-view.ts';
 import { pointCardHtml, testsHtml } from '../src/ui/tyres/evidence.ts';
 import { curveOf, isMeasured } from '../src/ui/tyres/friction-chart.ts';
-import { stopHref } from '../src/ui/tyres/pages.ts';
+import { stopHref, stopOfTypesHref } from '../src/ui/tyres/pages.ts';
 import { limitText, reason, verdict, WET_CHANGE } from '../src/ui/tyres/says.ts';
 import { clampNote } from '../src/ui/tyres/setup-panel.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, PRESSURE, WATER, type TyreSettings } from '../src/ui/tyres/state-code.ts';
@@ -574,5 +576,14 @@ describe('the way to the stopping distance', () => {
     expect(stopHref(DEFAULT_STATE, brakes([]))).toBeNull();
     expect(stopHref(DEFAULT_STATE, brakes(['stop']))).toBe('#/brakes/stop?t=touring&g=wet&c=porsche-718-cayman-gt4');
     expect(stopHref({ ...DEFAULT_STATE, types: typesOf('winter'), surface: 'snow', car: 'luaz-969m' }, brakes(['stop']))).toBe('#/brakes/stop?t=winter&g=snow&c=luaz-969m');
+  });
+
+  it('puts the types of the comparison side by side there, on the same car and road', () => {
+    const lanes = (state: CompareState) => lanesOf(comparisonFromQuery(parseRoute(stopOfTypesHref(state, brakes(['stop']))!).query));
+    expect(lanes({ ...DEFAULT_STATE, surface: 'snow' }).map((l) => [l.car, l.tyre, l.surface])).toEqual(DEFAULT_STATE.types.slice(0, 4).map((type) => [DEFAULT_STATE.car, type, 'snow']));
+    // Nothing of the types to compare, or no brakes of this car on that page: the first type and the road go along.
+    expect(stopOfTypesHref({ ...DEFAULT_STATE, differ: 'width' }, brakes(['stop']))).toBe(stopHref(DEFAULT_STATE, brakes(['stop'])));
+    expect(new Set(lanes({ ...DEFAULT_STATE, car: 'civic-type-r-fk8' }).map((l) => l.tyre))).toEqual(new Set([DEFAULT_STATE.types[0]]));
+    expect([...STOP_CARS].sort()).toEqual(Object.values(BRAKE_PAGE_CAR).sort());
   });
 });

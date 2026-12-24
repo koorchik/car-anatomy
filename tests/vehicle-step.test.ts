@@ -640,10 +640,9 @@ describe('on the whole chassis (stage C6a)', () => {
     expect(clock.stopS).toBeGreaterThan(2);
     expect(clock.stopS).toBeLessThan(5);
     // From 100 km/h with the ideal ABS limit: about v²/(2·a) with a little more than 1 g on the street tyre.
-    // The builder's figure is every tyre at its peak from the first metre; the driver keeps a twentieth of it in hand and
-    // the foot takes a moment, on the same tyre.
-    expect(clock.stopM / civicRun.perf.chassis!.brakingM).toBeGreaterThan(1.03);
-    expect(clock.stopM / civicRun.perf.chassis!.brakingM).toBeLessThan(1.15);
+    // The builder's figure is the same stop in closed form: the same foot, and an anti-lock that holds nearly as much of
+    // the tyres as this driver, who keeps a twentieth of them in hand.
+    expect(Math.abs(clock.stopM / civicRun.perf.chassis!.brakingM - 1)).toBeLessThan(0.05);
     expect(load.frame().straight!.to100).toBe(clock.to100);
   });
 

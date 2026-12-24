@@ -22,6 +22,7 @@ import { decodeChassis, encodeChassis } from '../src/suspension-designer/codec.t
 import { CHASSIS_CATALOGUE, catalogueChassis } from '../src/suspension-designer/catalogue.ts';
 import { CHASSIS_PRESETS, ODD_PRESETS, chassisPreset, randomChassis, seededRandom } from '../src/suspension-designer/presets.ts';
 import { editChassis, withLayout } from '../src/suspension-designer/edit.ts';
+import { ANTI_LOCK_HOLDS } from '../src/suspension/braking-peak.ts';
 import { evaluateChassis, type ChassisPerformance } from '../src/suspension/evaluate-chassis.ts';
 import { chassisCharacter, diagnoseChassis } from '../src/suspension-designer/diagnostics.ts';
 import { CHASSIS_CONTROLS, controlsFor } from '../src/suspension-designer/controls.ts';
@@ -467,7 +468,7 @@ describe('evaluateChassis', () => {
     expect(own[1]!.axles[0].rideHz).toBeLessThan(0.8 * own[0]!.axles[0].rideHz);
   });
 
-  it('with an ideal ABS the brake balance sets which axle locks first, not the stopping distance', () => {
+  it('with ABS the brake balance sets which axle locks first, not the stopping distance', () => {
     const at = (brakeFront: number) => evaluateChassis(chassisToSpec(editChassis(DEFAULT_CHASSIS, { brakeFront })));
     const front = at(0.9);
     const rear = at(0.4);
@@ -475,22 +476,24 @@ describe('evaluateChassis', () => {
     expect(front.brakingM).toBeCloseTo(rear.brakingM, 9);
     expect(front.firstLock).toBe(0);
     expect(rear.firstLock).toBe(1);
-    // Without ABS a balance far from the grip of each axle locks sooner; the best balance reaches what ABS gets.
-    for (const p of [front, rear]) expect(p.lockAcc).toBeLessThan(p.brakingAcc);
+    /** What the tyres have, of which the ABS holds a general share. */
+    const peak = (p: ChassisPerformance): number => p.brakingAcc / ANTI_LOCK_HOLDS;
+    // Without ABS a balance far from the grip of each axle locks sooner; the best balance reaches the tyres' peaks.
+    for (const p of [front, rear]) expect(p.lockAcc).toBeLessThan(peak(p));
     let best = 0;
     for (let beta = 0.4; beta <= 0.9; beta += 0.005) best = Math.max(best, at(beta).lockAcc);
-    expect(best).toBeGreaterThan(0.995 * front.brakingAcc);
-    expect(best).toBeLessThanOrEqual(front.brakingAcc * (1 + 1e-9));
+    expect(best).toBeGreaterThan(0.995 * peak(front));
+    expect(best).toBeLessThanOrEqual(peak(front) * (1 + 1e-9));
     // A rear-engined car (the Corvair, 38 % on the front) stops in about the same distance as a front-heavy one on the
     // same tyres, and its own share of the brakes is a rear-engined car's: a nose-heavy one's would lock its front wheels
     // early.
     const design = chassisPreset('corvair-swing-axle')!.design();
     const corvair = evaluateChassis(chassisToSpec(design));
-    expect(corvair.lockAcc).toBeGreaterThan(0.95 * corvair.brakingAcc);
+    expect(corvair.lockAcc).toBeGreaterThan(0.95 * peak(corvair));
     const noseHeavy = evaluateChassis(chassisToSpec(editChassis(design, { brakeFront: 0.7 })));
     expect(noseHeavy.brakingM).toBeCloseTo(corvair.brakingM, 9);
     expect(noseHeavy.firstLock).toBe(0);
-    expect(noseHeavy.lockAcc).toBeLessThan(0.8 * noseHeavy.brakingAcc);
+    expect(noseHeavy.lockAcc).toBeLessThan(0.8 * peak(noseHeavy));
   });
 
   it('a live axle under drive unloads one rear wheel, and the final drive sets how much', () => {

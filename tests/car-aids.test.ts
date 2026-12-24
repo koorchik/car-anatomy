@@ -25,7 +25,7 @@ const frame = (change: Partial<AidsFrame>, wheel?: number): AidsFrame => {
 
 describe('the line and the lamp', () => {
   it('say what they do now, how often they did, and why they do not', () => {
-    expect(aidsText(frame({}))).toBe('ESP чекає');
+    expect(aidsText(frame({}))).toBe('Проста ESP моделі чекає');
     expect(aidsText(frame({ on: false }, FL))).toBe('ESP вимкнено');
     expect(aidsText(frame({ asleep: true }))).toBe('ESP не втручається в заїзд');
     expect(aidsText(frame({}, FR))).toBe('ESP гальмує переднє праве');
