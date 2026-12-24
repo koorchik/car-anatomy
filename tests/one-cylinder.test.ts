@@ -21,6 +21,7 @@ import { designFromSpec } from '../src/designer/presets.ts';
 import { designToSpec } from '../src/designer/to-spec.ts';
 import { airPerCylinder, chargedWith, cylinderOf } from '../src/engine/cylinder-of.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
+import { opensTwice } from '../src/engine/systems-spec.ts';
 import type { CrankDegrees, CrankRpm, Degrees, KelvinAbsolute, Kilograms, Metres, Pascals } from '../src/shared/units.ts';
 
 /** Of the rev limit: about where the torque and where the power is greatest. */
@@ -65,7 +66,7 @@ function compare(id: string, share: number): Compared {
   });
   if (diesel) {
     const fuel = (air / (DIESEL.airPerFuel * design.lambda)) as Kilograms;
-    const pilot = ['common-rail', 'unit-injector'].includes(engine.spec.systems?.fuelSystem ?? '');
+    const pilot = opensTwice(engine.spec.systems?.fuelSystem ?? 'diesel-pump');
     const operating = { ...start, fuel: DIESEL, injection: injectionOf(fuel, fuel, ownStart(rpm as CrankRpm), pilot) };
     return against(runCycle(cylinder, chargedWith(cylinder, operating, air)).sums, null);
   }

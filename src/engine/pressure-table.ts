@@ -19,7 +19,7 @@ import { dieselStart } from '../systems/diesel-start.ts';
 import { PA_PER_BAR, type BarAbsolute, type CrankDegrees, type CrankRpm, type Degrees, type KelvinAbsolute, type Kilograms, type Metres, type Pascals } from '../shared/units.ts';
 import { cylinderOf } from './cylinder-of.ts';
 import type { Engine } from './kinematics.ts';
-import { hasPetrolRail } from './systems-spec.ts';
+import { hasPetrolRail, opensTwice } from './systems-spec.ts';
 import { airOf, exhaustBarFor } from './torque-ripple.ts';
 
 /** What the cylinder is given besides the engine's own metal. */
@@ -55,7 +55,7 @@ const RON = { na: 95, charged: 98 };
 /** @source combustion/pressure-conditions */
 const PETROL_LAMBDA = 0.92;
 /** @source combustion/pressure-conditions */
-const DIESEL_LAMBDA = 1.4;
+export const DIESEL_LAMBDA = 1.4;
 /** In front of the valves: under a bonnet, or behind the charger's cooler [estimate]. @source combustion/pressure-conditions */
 const INTAKE_K = 315 as KelvinAbsolute;
 /** How much petrol sprayed into the cylinder cools the charge there, which the core counts as cooler air [estimate, as the designer's]. @source combustion/pressure-conditions */
@@ -64,8 +64,6 @@ const SPRAY_COOLS = 20;
 const LOW = 0.3;
 /** Where the search for the best spark starts, at idle; each point goes on from the last one's. @source combustion/pressure-grid */
 const FIRST_SPARK = -16 as CrankDegrees;
-/** The injection systems whose injectors open twice, as the fuel layer has them. */
-const WITH_PILOT = ['common-rail', 'unit-injector'];
 /** Slower than this a diesel's delay was never measured (LEAST_RPM of the core), and neither engine idles there. @source combustion/pressure-grid */
 const SLOWEST = 500;
 
@@ -132,7 +130,7 @@ class Bench {
     // The full fuel is that of the highest charge: as much more as the charge is.
     const full = ((fuel * this.top) / charge) as Kilograms;
     const start = -dieselStart(charge / this.top, speed, this.engine.spec.redlineRpm) as CrankDegrees;
-    const pilot = WITH_PILOT.includes(this.engine.spec.systems?.fuelSystem ?? '');
+    const pilot = opensTwice(this.engine.spec.systems?.fuelSystem ?? 'diesel-pump');
     return runCycle(this.cylinder, { ...point, lambda, injection: injectionOf(fuel, full, start, pilot) }, this.scratch);
   }
 }

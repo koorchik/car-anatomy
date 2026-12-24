@@ -97,7 +97,7 @@ export class CarMode {
   private readonly shod: (tyre: Shoe) => void;
   readonly inset: WheelRoad;
   private cd: CarDrive | null = null;
-  /** The records the car on the crank was built from, its map with the firing torque's table (dmf-lab.ts). */
+  /** The records the car on the crank was built from. */
   private records: CarDriveRecords | null = null;
   /** A demonstration's variant of the car on the crank (stage K18b), or null for the car's own. */
   private variant: CarVariant | null = null;

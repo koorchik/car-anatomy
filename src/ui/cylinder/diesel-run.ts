@@ -14,6 +14,7 @@ import { designFromSpec } from '../../designer/presets.ts';
 import { shownSystems } from '../../designer/systems.ts';
 import { airPerCylinder, chargeSearch, cylinderOf } from '../../engine/cylinder-of.ts';
 import type { Engine } from '../../engine/kinematics.ts';
+import { opensTwice } from '../../engine/systems-spec.ts';
 import type { CrankDegrees, CrankRpm, Degrees, Joules, KgPerS, Kilograms, Metres, Pascals } from '../../shared/units.ts';
 import { clampDiesel, DIESEL_AIR, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageCycle, PageRun } from './kind.ts';
@@ -23,8 +24,6 @@ import { pageRpm } from './setup.ts';
 export type DieselCycle = PageCycle<DieselSetup>;
 
 const EXHAUST = 1.05e5 as Pascals;
-/** Injectors whose own valve or solenoid can open twice: they give a pilot from the factory. */
-const TWICE = ['unit-injector', 'common-rail'];
 
 const flat = (engine: Engine): Cylinder => ({ ...cylinderOf(engine), roof: 0 as Degrees, plugOffset: 0 as Metres });
 
@@ -56,7 +55,7 @@ export class DieselRun implements PageRun<DieselSetup> {
     this.own = flat(engine);
     this.design = designFromSpec(engine.spec);
     this.prechamber = !this.design.directInjection;
-    this.opensTwice = TWICE.includes(shownSystems(this.design).fuelSystem);
+    this.opensTwice = opensTwice(shownSystems(this.design).fuelSystem);
     this.factory = clampDiesel(
       { rpm: pageRpm(engine), compression: this.own.compression, lambda: this.design.lambda, start: 'own', pilot: this.opensTwice },
       engine,

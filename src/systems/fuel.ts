@@ -3,7 +3,7 @@
 
 import { mod, type Engine } from '../engine/kinematics.ts';
 import type { ValveTiming } from '../engine/spec.ts';
-import { hasPetrolRail, hasPortInjectors, isDieselSystem, type SystemsSpec } from '../engine/systems-spec.ts';
+import { hasPetrolRail, hasPortInjectors, isDieselSystem, opensTwice, type SystemsSpec } from '../engine/systems-spec.ts';
 import { interpolate } from '../engine/valve-control.ts';
 import { airParams, airStep, newAirState } from './air.ts';
 import { dieselStart } from './diesel-start.ts';
@@ -220,7 +220,7 @@ export class FuelModel {
       st.injectStart = mod(cycle - soi, cycle);
       st.injectEnd = mod(st.injectStart + span, cycle);
       st.pulseMs = (span / degPerSecond) * 1000;
-      if (system === 'common-rail' || system === 'unit-injector') {
+      if (opensTwice(system)) {
         st.pilotEnd = mod(st.injectStart - 12, cycle);
         st.pilotStart = mod(st.pilotEnd - 1.5, cycle);
       }
