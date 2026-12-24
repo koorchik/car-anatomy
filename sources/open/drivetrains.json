@@ -48,6 +48,7 @@
   "src/drive-layout/launch-pose.ts": 1,
   "src/drive-layout/launch-replay.ts": 2,
   "src/drive-layout/overlay-frame.ts": 5,
+  "src/drive-layout/pair-motion.ts": 8,
   "src/drive-layout/pair-rig.ts": 9,
   "src/drive-layout/ramp-driver.ts": 11,
   "src/drive-layout/ramp-pose.ts": 3,

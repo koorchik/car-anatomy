@@ -226,4 +226,7 @@ export const DRIVETRAINS_EN: Record<string, string> = {
   // Why a scene is inactive on one of its cars (src/data/drive-layouts.ts)
   'Ця сцена про шестерні 41:59 і муфту DCCD, а їх має лише WRX STI. Свій самоблок Q5 показує в «Потоці потужності».':
     'This scene is about the 41:59 gears and the DCCD clutch, which only the WRX STI has. The Q5 shows its own limited-slip center in “Power flow”.',
+  'Слизький старт': 'Slippery start',
+  'Газ у повороті': 'Gas in a turn',
+  'Повної моделі одного з цих авто ще немає, тож заїзду для пари не порахувати': 'One of these cars has no full model yet, so the pair cannot be run',
 };
