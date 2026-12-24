@@ -8,9 +8,10 @@ const CONTROLS = new Map(CHASSIS_CONTROLS.map((c) => [c.key as string, c]));
 /** Whether a parameter of a page car's design is read by the layout it has: the design keeps those of every other too. */
 function read(design: ChassisDesign, key: string): boolean {
   const end = key.at(-1) as AxleEnd;
-  // Two parameters are no controls of the designer's panel, and what is a strut's or a wishbone's says itself.
+  // Three parameters are no controls of the designer's panel, and what is a strut's or a wishbone's says itself.
   if (key.startsWith('strutDamper')) return axleOf(design, end).layout === 'macpherson';
   if (key.startsWith('tieRodZMm')) return isWishbone(axleOf(design, end).layout);
+  if (key.startsWith('steerArmAhead')) return end === 'F' && isWishbone(axleOf(design, end).layout);
   const control = CONTROLS.get(key);
   return control !== undefined && (control.applies?.(design) ?? true);
 }
@@ -28,7 +29,7 @@ const PAGE_CARS: readonly Basis[] = [
   { field: 'design.tyre', basis: 'estimate', by: 'suspension/classic-tyre-year' },
   { field: 'design.dampers', basis: 'estimate', note: 'Passive dampers stand for whatever the car has.' },
   { field: 'design.finalDrive', basis: 'estimate', by: 'suspension/typical-corner' },
-  typical('wishbone-typical', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm', 'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm'),
+  typical('wishbone-typical', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm', 'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'steerArmAhead'),
   typical('split-knuckle', 'kingpinOffsetMm'),
   typical('pivot-typical', 'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'sweepDeg'),
   typical('twist-beam-typical', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm', 'beamBushDzMm', 'beamTorsionNmRad'),

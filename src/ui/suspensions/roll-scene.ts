@@ -17,6 +17,7 @@ import { DRIVE_CARS } from '../../data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../../data/suspensions.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { RollModel, type RollAxle, type RollBeamAxle, type RollSolidAxle, type RollView } from '../../scene/suspension/roll-model.ts';
+import { relayGear, type RelayGear } from '../../scene/suspension/relay-linkage.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { carChassis, type CarChassis } from '../../suspension/car-chassis.ts';
 import type { Chassis } from '../../suspension/chassis.ts';
@@ -35,6 +36,7 @@ import {
   BAR_RANGE_MM, barMmOf, barsStated, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice,
   type InertiaSource,
 } from '../../suspension-designer/roll-cars.ts';
+import { chassisToSpec } from '../../suspension-designer/to-spec.ts';
 import { pageName, type PageChoice } from './pages.ts';
 import { RollChart, type CamberSeries } from './roll-chart.ts';
 import {
@@ -97,9 +99,19 @@ const barControlHtml = (end: 'F' | 'R'): string => `<div class="susp-ctl">
 /** One axle of a whole-car model: its two corners, a twist beam or a solid axle. */
 export type SceneAxle = RollAxle | RollBeamAxle | RollSolidAxle;
 
+/** The box and its relay linkage an independent front axle is drawn with, null for a rack. A page car whose front stands
+ *  in for one the designer cannot build keeps the rack: the linkage of its own box is not the relay one
+ *  (src/suspension-designer/steering-cars.ts, the Beetle). */
+export function frontRelay(design: ChassisDesign, carId: string | null): RelayGear | null {
+  if (carId !== null && SUSPENSION_PAGES.some((p) => p.cars.some((c) => c.link.car === carId && c.frontStandIn))) return null;
+  const steering = chassisToSpec(design).steering;
+  return steering && !steering.beam ? relayGear(steering.gear) : null;
+}
+
 /** The two axles of a design as the whole-car models draw them (the roll and the pitch scenes): a twist beam (stage
- *  P6a) or a solid axle (stage P6b) whole, an independent one as its two corners. */
-export function sceneAxles(design: ChassisDesign): [SceneAxle, SceneAxle] {
+ *  P6a) or a solid axle (stage P6b) whole, an independent one as its two corners, with
+ *  the steering gear of the page car `carId` (frontRelay). */
+export function sceneAxles(design: ChassisDesign, carId: string | null = null): [SceneAxle, SceneAxle] {
   const axle = (end: 'F' | 'R', which: 'front' | 'rear'): SceneAxle => {
     const a = axleOf(design, end);
     if (isSolid(a.layout)) {
@@ -113,7 +125,7 @@ export function sceneAxles(design: ChassisDesign): [SceneAxle, SceneAxle] {
     }
     const c = designCorner(design, end);
     const corner = resolveCorner(c, factorySetup(c));
-    return { which, corner, barMm: barSeat(corner) ? a.barMm : 0 };
+    return { which, corner, barMm: barSeat(corner) ? a.barMm : 0, relay: end === 'F' ? frontRelay(design, carId) : null };
   };
   return [axle('F', 'front'), axle('R', 'rear')];
 }
@@ -441,7 +453,7 @@ export class RollScene {
     return new RollModel({
       view: this.view,
       chassis,
-      axles: sceneAxles(design),
+      axles: sceneAxles(design, carId),
       shell: this.view === 'car' ? sceneShell(carId) : null,
     });
   }

@@ -1,6 +1,7 @@
 // The anti-roll bar the 3D draws (axle-model.ts) is the car's own: its diameter is the design's (or the chassis record's
 // on the car overview), an axle without a bar has none, and whatever its thickness it clears the spring, the damper, the
-// links, the halfshaft, the rack, the subframe and the wheel over the travel, in roll and at the lock.
+// links, the halfshaft, the rack (or the steering linkage ahead of the wheels), the subframe and the wheel over the
+// travel, in roll and at the lock.
 
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -9,10 +10,12 @@ import { CHASSIS_CARS } from '../src/data/chassis.ts';
 import { DRIVE_CARS } from '../src/data/drive-cars.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { axleFrame, IndependentAxleModel, type AxleFrame } from '../src/scene/suspension/axle-model.ts';
+import type { RelayGear } from '../src/scene/suspension/relay-linkage.ts';
 import { ChassisModel } from '../src/scene/suspension/chassis-model.ts';
 import { catalogueEntry } from '../src/suspension-designer/catalogue.ts';
 import { axleOf } from '../src/suspension-designer/design.ts';
 import { pageDesign } from '../src/suspension-designer/from-setup.ts';
+import { THICK_BAR_MM } from '../src/suspension-designer/roll-cars.ts';
 import { carChassis } from '../src/suspension/car-chassis.ts';
 import { sceneAxles } from '../src/ui/suspensions/roll-scene.ts';
 
@@ -24,15 +27,17 @@ const partOf = (o: THREE.Object3D): string => String(o.userData.part ?? '');
 
 /** Every independent axle of the suspension pages' cars that has a bar, each once. */
 const AXLES = (() => {
-  const out = new Map<string, { which: 'front' | 'rear'; corner: ConstructorParameters<typeof IndependentAxleModel>[0]['corner']; barMm: number }>();
+  const out = new Map<string, { which: 'front' | 'rear'; corner: ConstructorParameters<typeof IndependentAxleModel>[0]['corner']; barMm: number; relay?: RelayGear | null }>();
   for (const page of SUSPENSION_PAGES)
     for (const car of page.cars) {
       const design = pageDesign(page, car);
-      for (const [k, axle] of sceneAxles(design).entries()) {
+      for (const [k, axle] of sceneAxles(design, car.link.car).entries()) {
         const name = `${car.link.car} ${axle.which}`;
         if (!('corner' in axle) || out.has(name)) continue;
         expect(axle.barMm, name).toBe(axleOf(design, k === 0 ? 'F' : 'R').barMm);
         if (axle.barMm > 0) out.set(name, axle);
+        // The Corvair has no bar, but the roll scene lets the visitor give it one, beside a linkage ahead of its wheels.
+        else if (axle.relay) out.set(name, { ...axle, barMm: THICK_BAR_MM });
       }
     }
   return out;

@@ -14,6 +14,7 @@ import type { PartInfo } from '../parts-info.ts';
 import { factorySetup, resolveCorner } from '../../suspension/setup.ts';
 import type { AxleSpec, ChassisAxleSpec, ChassisSpec, CornerSpec, TwistBeamLinkage } from '../../suspension/spec.ts';
 import { axleFrame, IndependentAxleModel, type AxleModel } from './axle-model.ts';
+import { relayGear } from './relay-linkage.ts';
 import { TwistBeamModel } from './twist-beam-model.ts';
 
 /** The wheel of one axle as the 3D draws it, m. */
@@ -111,7 +112,7 @@ export class SpecChassisModel implements SceneModel<null> {
         const attempt = (barMm: number): AxleModel | null => {
           try {
             const resolved = resolveCorner(corner, factorySetup(corner));
-            return new IndependentAxleModel({ which, corner: resolved, wheel: input.wheels[which], barMm });
+            return new IndependentAxleModel({ which, corner: resolved, wheel: input.wheels[which], barMm, relay: which === 'front' && spec.steering ? relayGear(spec.steering.gear) : null });
           } catch {
             return null;
           }

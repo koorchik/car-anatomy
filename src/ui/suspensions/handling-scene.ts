@@ -55,7 +55,7 @@ import {
 } from './handling-manoeuvres.ts';
 import { ManoeuvreChart } from './manoeuvre-chart.ts';
 import type { PageChoice } from './pages.ts';
-import { barSeat } from './roll-scene.ts';
+import { barSeat, frontRelay } from './roll-scene.ts';
 import { inertiaNote } from './roll-text.ts';
 
 /** Wall time a frame may spend running ahead, ms. */
@@ -630,7 +630,7 @@ export class HandlingScene {
       roll: {
         chassis,
         axles: [
-          { which: 'front', corner: front, barMm: bar('F', front) },
+          { which: 'front', corner: front, barMm: bar('F', front), relay: frontRelay(design, carId) },
           { which: 'rear', corner: rear, barMm: bar('R', rear) },
         ],
         shell,

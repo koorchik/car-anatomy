@@ -142,6 +142,9 @@ export interface PageCar extends Stated {
   /** The design's front axle stands in for one the designer cannot build (the 2CV's leading arms, the Beetle's
    *  trailing arms): the page shows the rear, and the steering scene says its front is not the car's. */
   frontStandIn?: true;
+  /** What a document prints of the whole steering: steering-wheel angle over the road wheels', and turns from lock to
+   *  lock. The steering scene tells them, and a rack that stands in for the car's own gear is set to them. */
+  steering?: { ratio: number; turns: number };
   /** Where the engine sits, for a rear-driven car without a record of its own (src/data/cars.ts); a car with one has
    *  it there (enginePosition). Tells the braking and acceleration scene whether a propshaft runs along the car. */
   engineAt?: EngineMount['position'];
