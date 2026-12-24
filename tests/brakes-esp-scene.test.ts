@@ -413,7 +413,9 @@ describe('what became of the car', () => {
     const play = playOf('fixed', setup);
     play.at(2.8);
     expect(play.now.wheel).toBe(2);
-    expect(espCard(play, 2.8, setup, 93)).toMatchObject({ title: 'Гальмо переводить тягу на друге колесо', text: expect.stringContaining('на 93 км/год швидше за дорогу') });
+    const card = espCard(play, 2.8, setup, 93);
+    expect(card.title).toBe('Гальмо переводить тягу на друге колесо');
+    expect(card.text).toContain('на 93 км/год швидше за дорогу');
     expect(espCard(play, 2.8, setup, 2).title).toBe('Гальмо тримає колесо, що буксує');
   });
 
