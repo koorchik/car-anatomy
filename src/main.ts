@@ -15,7 +15,7 @@ import { locale } from './i18n/locale.ts';
 import { begin, bootNotice, reloadsForNewBuild } from './shell/boot.ts';
 import { BootFrame } from './shell/boot-frame.ts';
 import { LoadCount, readSizes, watchChunks } from './shell/boot-progress.ts';
-import { lacksPage } from './shell/catalogue.ts';
+import { lacksPage, pageName } from './shell/catalogue.ts';
 import type { FreezeOptions } from './shell/freeze.ts';
 import { phoneLayout } from './shell/phone.ts';
 import { SECTIONS, sectionEntry } from './shell/registry.ts';
@@ -74,21 +74,19 @@ const tellProgress = (): void => {
 const stopWatching = watchChunks(document.head, chunks, tellProgress);
 
 /**
- * The route's name and text, as soon as their chunks are here. A page without them opens all the same. An address of no
- * page (lacksPage) gets no text of another one: the frame keeps the section's name until the shell's card says so.
+ * The route's name and text, as soon as their chunks are here: the name with the catalogue, the lighter of the two. A page
+ * without them opens all the same. An address of no page (lacksPage) gets no text of another one: the frame keeps the
+ * section's name until the shell's card says so.
  */
 async function textFirst(route: Route): Promise<void> {
   const entry = sectionEntry(route);
   if (entry.id !== route.section) return;
-  try {
-    const [text, catalogue] = await Promise.all([entry.text?.(route) ?? null, entry.catalogue().catch(() => null)]);
-    if (catalogue && lacksPage(catalogue, route)) return;
-    if (entry.text) return frame.text(route, text);
-    const item = catalogue?.items().find((one) => one.id === catalogue.locate(route)?.item);
-    if (item) frame.text(route, { title: item.title() });
-  } catch (error) {
-    console.error(error);
-  }
+  const text = entry.text?.(route).catch((error: unknown) => (console.error(error), null));
+  const catalogue = await entry.catalogue().catch(() => null);
+  if (catalogue && lacksPage(catalogue, route)) return;
+  const title = catalogue && entry.kind(route) === 'catalogue' ? pageName(catalogue, route) : null;
+  if (title) frame.text(route, { title });
+  if (text) frame.text(route, await text);
 }
 
 /** The address the frame shows, and the wait for its text. */
