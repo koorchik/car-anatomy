@@ -230,23 +230,31 @@ export const RAD_PER_DEG = Math.PI / 180;
 export const DEG_PER_RAD = 180 / Math.PI;
 export const RAD_S_PER_RPM = Math.PI / 30;
 export const RPM_PER_RAD_S = 30 / Math.PI;
+/** @source vehicle/units */
 export const M_PER_MM = 0.001;
+/** The scene's unit is 100 mm. @source vehicle/units */
 export const SCENE_PER_MM = 0.01;
+/** @source vehicle/units */
 export const M_PER_SCENE = 0.1;
 export const MM_PER_SCENE = 100;
+/** @source vehicle/units */
 export const PA_PER_BAR = 1e5;
 /** One metric horsepower is 735.49875 W, and the whole site rounds the inverse: 1000 / 735.49875 is 1.3596216. @source engines/units */
 export const HP_PER_KW = 1.35962;
-/** The same horsepower unrounded, so the two multiply to a millionth less than 1. */
+/** The same horsepower unrounded, so the two multiply to a millionth less than 1. @source engines/units */
 export const KW_PER_HP = 0.73549875;
 export const KMH_PER_MPS = 3.6;
 /** A kilogram-force: what a maker's kgf·m or a weight in kilograms becomes in newtons. Gravity in a model is G. @source vehicle/gravity */
 export const KGF_N = 9.80665;
+/** @source vehicle/units */
 export const KG_PER_LB = 0.45359237;
+/** @source vehicle/units */
 export const N_PER_LBF = 4.4482216;
+/** @source vehicle/units */
 export const KMH_PER_MPH = 1.609344;
+/** @source vehicle/units */
 export const MPS_PER_MPH = 0.44704;
-/** 0 °C from absolute zero. */
+/** 0 °C from absolute zero. @source vehicle/units */
 export const KELVIN_AT_0C = 273.15;
 /** Standard gravity as the whole site takes it, m/s². @source vehicle/gravity */
 export const G = 9.81 as MetresPerS2;

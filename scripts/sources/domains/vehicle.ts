@@ -29,6 +29,6 @@ export const DOMAIN: Domain = {
   id: 'vehicle',
   title: 'Авто, коло й опір руху',
   records: { cars: CAR, 'electric-cars': CAR, surfaces: {} },
-  code: ['src/vehicle', 'src/car-designer'],
+  code: ['src/vehicle', 'src/car-designer', 'src/shared/units.ts'],
   docs: ['docs/vehicle-model.md'],
 };
