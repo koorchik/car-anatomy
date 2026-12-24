@@ -791,8 +791,6 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'layout.desc.speeds[5].output',
       'layout.desc.speeds[6].output',
       'layout.desc.reverse.output',
-      'layout.desc.speeds[2].cones',
-      'layout.desc.reverse.cones',
       'layout.desc.clutches',
       'layout.desc.pressureAngle',
       'layout.desc.meshEfficiency',

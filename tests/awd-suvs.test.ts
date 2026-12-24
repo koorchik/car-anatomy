@@ -71,12 +71,10 @@ describe('the gearboxes', () => {
     const { front, driveline } = lineOf(id);
     const off = (ratio: number) => Math.abs(ratio / front!.finalDrive.ratio - 1);
     if (id === Q5_8R) {
-      // The real one is a spur pair and a bevel pair, 35:31 × 33:8. The one pair drawn for them is the nearest there is
-      // with a pinion of at least 8 teeth and a crown wheel of up to 60.
-      expect(front!.finalDrive.ratio).toBeCloseTo((35 / 31) * (33 / 8), 3);
-      let nearest = Infinity;
-      for (let pinion = 8; pinion <= 60 / 4; pinion++) nearest = Math.min(nearest, off(Math.round(front!.finalDrive.ratio * pinion) / pinion));
-      expect(off(dctFinalRatio(descOf(id), 0))).toBeCloseTo(nearest, 9);
+      // A spur pair at the unit behind the box, 35:31, drives the side shaft, and the box has the bevel pair, 33:8.
+      const [unit, side] = (driveline.frontShaft as { teeth: [number, number] }).teeth;
+      expect([unit, side]).toEqual([31, 35]);
+      expect(front!.finalDrive.ratio).toBeCloseTo((side / unit) * dctFinalRatio(descOf(id), 0), 3);
     } else expect(off(dctFinalRatio(descOf(id), 0))).toBeLessThan(0.002);
     expect(driveline.frontShaft).toBeDefined();
     const first = buildGearbox(spec).states.find((s) => s.name === '1')!;
