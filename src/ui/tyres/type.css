@@ -9,8 +9,8 @@
 }
 
 /* Between two panels the tool row takes two lines, and the ruler would lie over its buttons; the dash gives the patch in
- * millimetres (roomForBoth in room.ts opens both from 1200 px, and only over 800 px of height). */
-@media (min-width: 1200px) and (max-width: 1599px) and (min-height: 801px) {
+ * millimetres (roomForBoth in room.ts opens both here). */
+@media (min-width: 1440px) and (max-width: 1599px) and (min-height: 861px) {
   body.section-tyre .scale-bar {
     display: none;
   }
