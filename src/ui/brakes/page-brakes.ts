@@ -121,7 +121,7 @@ type Field = CarKey | AxleKey | DesignKey;
  */
 export const SCENE_FIELDS: Readonly<Record<BrakeSceneId, readonly Field[]>> = {
   balance: ['outerMm', 'pistons', 'boreMm', 'pad', 'shoes', 'lining', 'drumMm', 'cylinderMm', 'limiter', 'limiterBar'],
-  press: ['outerMm', 'calliper', 'pistons', 'boreMm', 'pad', 'shoes', 'lining', 'drumMm', 'cylinderMm', 'booster', 'boosterGain', 'circuits', 'limiter', 'limiterBar'],
+  press: ['outerMm', 'calliper', 'pistons', 'boreMm', 'pad', 'shoes', 'lining', 'drumMm', 'cylinderMm', 'pedalRatio', 'booster', 'boosterGain', 'barPerN', 'maxBar', 'simulatorNmm', 'masterMm', 'circuits', 'limiter', 'limiterBar'],
   heat: ['outerMm', 'thicknessMm', 'vanes', 'face', 'material', 'pad', 'shoes', 'drumMm', 'lining', 'fluid', 'waterPct', 'ducts'],
   abs: ['boreMm', 'pad', 'abs'],
   'mu-split': ['abs', 'yawDelay', 'selectLow'],

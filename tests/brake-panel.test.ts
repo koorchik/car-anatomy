@@ -64,10 +64,11 @@ const FIGURES: Readonly<Record<BrakeSceneId, (p: Page, d: BrakeDesign) => unknow
   },
   press: ({ car, radii, balance, body, page }, brakes) => {
     const chain = new PedalChain(brakesToSpec(brakes), { ...car, radii, mu: tyreGrip(body, balance.tyre, 'dry').mu });
-    // How the circuits go is seen once one of them is broken: the button for it stands beside.
+    // How the circuits go is seen once one of them is broken, and what is behind a pedal by wire once its pump has failed:
+    // the buttons for both stand beside.
     // A light foot and a heavy one: a booster gives its gain up to its knee.
-    return ([['none', 120], ['none', 400], ['first', 400]] as const).map(([broken, foot]) => {
-      const { askedG, line, torqueNm } = chain.solve(N(foot), writeFaults({ ...factoryPress(page.car), brakes, broken }, noFaults()), newPedalState());
+    return ([['none', 120, false], ['none', 400, false], ['first', 400, false], ['none', 400, true]] as const).map(([broken, foot, boosterFailed]) => {
+      const { askedG, line, torqueNm } = chain.solve(N(foot), writeFaults({ ...factoryPress(page.car), brakes, broken, boosterFailed }, noFaults()), newPedalState());
       return [askedG, line.pedalTravelM, ...torqueNm];
     });
   },
@@ -104,8 +105,8 @@ const SCENES = BRAKE_PAGE_IDS.flatMap((id) => scenesHere(id).filter((scene) => s
 describe.each(SCENES)('the brakes in the panel of %s, the scene %s', (id, scene) => {
   const p = pageOf(id);
   const base = pageBase(p.page.car);
-  // A valve has a pressure to set once it is there.
-  const bases = [base, ...(sceneControls(scene, base).some((c) => c.key === 'limiter') && !base.limiter ? [editPage(base, 'limiter', true, p.balance)] : [])];
+  // A valve has a pressure to set once it is there, and the other pedal has settings of its own.
+  const bases = [base, ...pageOptions(p.page.car).map((option) => withOption(base, option)), ...(sceneControls(scene, base).some((c) => c.key === 'limiter') && !base.limiter ? [editPage(base, 'limiter', true, p.balance)] : [])];
 
   it('has no dead row', () => {
     const tried = new Set<string>();
