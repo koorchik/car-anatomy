@@ -7,7 +7,7 @@ import { t } from '../../i18n/t.ts';
 import type { BarGauge, CrankDegrees, CrankRpm, Millimetres } from '../../shared/units.ts';
 import type { PageControl } from './kind.ts';
 import type { CylinderRun } from './run.ts';
-import { BOOST, compressionRange, EVENTS, LAMBDA, LIFT, PETROLS, rpmRange, RPM_STEP, SPARK_FROM, SPARK_TO, THROTTLE, type CylinderSetup, type LiftKey, type ValveKey } from './setup.ts';
+import { BOOST, compressionRange, EVENTS, lambdaRange, LIFT, PETROLS, rpmRange, RPM_STEP, SPARK_FROM, SPARK_TO, THROTTLE, type CylinderSetup, type LiftKey, type ValveKey } from './setup.ts';
 import { angleText, bar, eventText, fmt } from './words.ts';
 
 export type ControlSpec = PageControl<CylinderSetup, CylinderRun>;
@@ -45,7 +45,7 @@ const lambda: ControlSpec = {
   key: 'lambda',
   label: t('Суміш'),
   ends: [t('багата'), t('бідна')],
-  range: () => LAMBDA,
+  range: (run) => lambdaRange(run.engine),
   value: (run) => run.setup.lambda,
   mark: (run) => run.factory.lambda,
   text: (value) => t('λ {n}', { n: fmt(value, 2) }),

@@ -153,21 +153,22 @@ describe('a design of the engine designer on the cylinder page', () => {
     }
   });
 
-  it('opens however odd it is, and says its work in joules where it gives none', () => {
+  it('opens however odd it is, and says its work in joules where it does not work', () => {
     const odd: Partial<Design>[] = [
-      { compression: 4 }, { compression: 26 }, { exhaustValve: 10 }, { exhaustDuration: 340 }, { lambda: 0.65 }, { bore: 220, stroke: 20 }, { rpmLimit: 1500 },
-      // Squeezed too little to light, and with more fuel than air.
-      { fuel: 'diesel', compression: 10.5 }, { fuel: 'diesel', compression: 26, lambda: 0.65 },
+      { compression: 4 }, { compression: 26 }, { exhaustValve: 10 }, { exhaustDuration: 340 }, { lambda: 0.65 }, { lambda: 1.5 }, { bore: 220, stroke: 20 }, { rpmLimit: 1500 },
+      // Squeezed too little to light, once with a turbo whose pressure alone still turns it, and with more fuel than air.
+      { fuel: 'diesel', compression: 10.5 }, { fuel: 'diesel', compression: 4, charger: 'turbo', boostBar: 1 }, { fuel: 'diesel', compression: 26, lambda: 0.65 },
     ];
     for (const over of odd) {
       const { kind, run } = open(`#/cylinder/design/${encodeDesign(designed(over))}`);
       const what = JSON.stringify(over);
       expect(Number.isFinite(run.factoryWork), what).toBe(true);
       expect(run.factory.compression, what).toBeCloseTo(designed(over).compression, 1);
+      expect(Math.abs(run.factory.lambda - designed(over).lambda), what).toBeLessThan(0.026);
       for (const short of [true, false]) {
         const said = kind.result(run, short, false).map(({ text }) => text).join(' ');
         expect(said, what).not.toMatch(/NaN|undefined|null|\{/);
-        expect(/Робота -?[\d\s]+ Дж/.test(said), `${what} ${said}`).toBe(run.factoryWork! <= 0);
+        expect(/Робота -?[\d\s]+ Дж/.test(said), `${what} ${said}`).toBe(run.shown!.record.sums.efficiency < 0.05);
       }
     }
   });

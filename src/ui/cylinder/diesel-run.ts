@@ -5,7 +5,7 @@
 // The head is flat and the injector in the middle, as in a direct-injection diesel; the bowl is the piston's
 // (scene/cylinder/bowl.ts). The core knows only the volume of it.
 
-import { runCycle } from '../../combustion/cycle.ts';
+import { runCycle, type CycleSums } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Injection, Operating } from '../../combustion/cylinder.ts';
 import { DIESEL, holeOf, injectionOf } from '../../combustion/injector.ts';
 import type { Design } from '../../designer/design.ts';
@@ -17,7 +17,7 @@ import type { Engine } from '../../engine/kinematics.ts';
 import type { CrankDegrees, CrankRpm, Degrees, Joules, KgPerS, Kilograms, Metres, Pascals } from '../../shared/units.ts';
 import { clampDiesel, DIESEL_AIR, startOf, type DieselSetup } from './diesel-setup.ts';
 import type { PageCycle, PageRun } from './kind.ts';
-import { atRevs } from './run.ts';
+import { atRevs, shareOf } from './run.ts';
 import { pageRpm } from './setup.ts';
 
 export type DieselCycle = PageCycle<DieselSetup>;
@@ -42,6 +42,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   shown: DieselCycle | null = null;
   before: DieselCycle | null = null;
   factoryWork: Joules | null = null;
+  private opened: CycleSums | null = null;
   readonly searching = false;
   private points: ReadonlyArray<{ rpm: number; fillRatio: number }> | null = null;
   /** Its injectors can open twice in a cycle. */
@@ -77,7 +78,8 @@ export class DieselRun implements PageRun<DieselSetup> {
 
   *prepare(): Generator<void, void, void> {
     yield* this.change(this.factory, false);
-    this.factoryWork = this.shown!.record.sums.netWork;
+    this.opened = this.shown!.record.sums;
+    this.factoryWork = this.opened.netWork;
   }
 
   *change(asked: DieselSetup, fresh: boolean): Generator<void, void, void> {
@@ -102,7 +104,7 @@ export class DieselRun implements PageRun<DieselSetup> {
   }
 
   share(cycle: DieselCycle | null): number | null {
-    return cycle && this.factoryWork !== null && this.factoryWork > 0 ? cycle.record.sums.netWork / this.factoryWork : null;
+    return shareOf(cycle, this.opened);
   }
 
   private air(rpm: CrankRpm): Kilograms {

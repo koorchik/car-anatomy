@@ -9,7 +9,7 @@
 // charge is the cylinder's own answer. Another compression or fuel meets the same manifold, as it would in the metal.
 
 import { earlyClosingSearch } from '../../combustion/breathing.ts';
-import { runCycle } from '../../combustion/cycle.ts';
+import { runCycle, type CycleSums } from '../../combustion/cycle.ts';
 import type { ChargeState, Cylinder, Operating } from '../../combustion/cylinder.ts';
 import { knockOf } from '../../combustion/knock.ts';
 import { knockSearch, mbtSearch } from '../../combustion/mbt.ts';
@@ -29,6 +29,16 @@ const OUTSIDE = 1.013;
 const LEAST_INLET = 0.25e5 as Pascals;
 /** Where the search for the best spark starts, and what is shown until it is over. */
 const FIRST_SPARK = -25 as CrankDegrees;
+
+/**
+ * Less of the fuel's heat than this is a charge that never lit, though a charger's pressure may still push the piston a
+ * little: to be a per cent of that says nothing. A designer's engine may be so.
+ */
+const LEAST_EFFICIENCY = 0.05;
+
+/** The work of a cycle over the one its page opened with; null while there is none, or where that one did not work. */
+export const shareOf = (cycle: PageCycle | null, opened: CycleSums | null): number | null =>
+  cycle && opened && opened.efficiency > LEAST_EFFICIENCY ? cycle.record.sums.netWork / opened.netWork : null;
 
 export type CylinderCycle = PageCycle<CylinderSetup>;
 
@@ -78,6 +88,7 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   sparksBefore: Sparks | null = null;
   /** The work of a cycle as the page opens: its 100 %, and the spark of the most work there. */
   factoryWork: Joules | null = null;
+  private opened: CycleSums | null = null;
   /** And its air. */
   factoryAir: Kilograms | null = null;
   anchor: CrankDegrees = FIRST_SPARK;
@@ -163,7 +174,8 @@ export class CylinderRun implements PageRun<CylinderSetup> {
   /** The work before the page has everything: the charge, a first cycle, the sparks. */
   *prepare(): Generator<void, void, void> {
     yield* this.change(this.factory, false);
-    this.factoryWork = this.shown!.record.sums.netWork;
+    this.opened = this.shown!.record.sums;
+    this.factoryWork = this.opened.netWork;
     this.factoryAir = this.shown!.record.sums.air;
     this.anchor = this.sparks!.most;
   }
@@ -210,9 +222,8 @@ export class CylinderRun implements PageRun<CylinderSetup> {
     return yield* earlyClosingSearch(this.cylinder(setup), point, cycle.record.sums.air);
   }
 
-  /** The work on show over the factory's, or null while that is not known, or where the engine as it is gives none. */
   share(cycle: CylinderCycle | null): number | null {
-    return cycle && this.factoryWork !== null && this.factoryWork > 0 ? cycle.record.sums.netWork / this.factoryWork : null;
+    return shareOf(cycle, this.opened);
   }
 
   private *settled(asked: CylinderSetup): Generator<void, { cycle: CylinderCycle; sparks: Sparks }, void> {

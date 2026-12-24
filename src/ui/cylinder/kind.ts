@@ -39,7 +39,7 @@ export interface PageRun<S extends PageSetup = PageSetup> {
   /** The cycle on show, and the one before the visitor's last move. */
   shown: PageCycle<S> | null;
   before: PageCycle<S> | null;
-  /** The work of a cycle as the page opens: its 100 %. */
+  /** The work of a cycle as the page opens: the 100 % of share(), where the engine works at all. */
   factoryWork: Joules | null;
   /** The cycle on show is not this setup's own yet. */
   readonly searching: boolean;
@@ -52,6 +52,7 @@ export interface PageRun<S extends PageSetup = PageSetup> {
   prepare(): Generator<void, void, void>;
   change(asked: S, fresh: boolean): Generator<void, void, void>;
   compare(asked: S, against: S | null): Generator<void, void, void>;
+  /** Null until the page knows what to compare with, and where the engine as it is does not work. */
   share(cycle: PageCycle<S> | null): number | null;
 }
 

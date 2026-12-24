@@ -51,6 +51,8 @@ export function holding<R extends { from: number; to: number; step: number }>(ra
 }
 export const compressionRange = (engine: Engine): { from: number; to: number; step: number } => holding(COMPRESSION, engine.spec.compression);
 export const LAMBDA = { from: 0.7, to: 1.4, step: 0.01 } as const;
+/** The mixture of the engine's own: a designer's may be as rich or as lean as still burns (combustion/burn.ts has the same ends). */
+export const lambdaRange = (engine: Engine): { from: number; to: number; step: number } => holding(LAMBDA, engine.spec.systems?.lambda ?? 1);
 export const RPM_STEP = 100;
 /** The core stands less, but there the charge is mostly old gas and the flame dies. */
 export const THROTTLE = { from: 0.1, to: 1, step: 0.01 } as const;
@@ -90,11 +92,12 @@ const lift = (mm: number): Millimetres => round(within(mm, LIFT.from, LIFT.to), 
 export function clampSetup(s: CylinderSetup, engine: Engine): CylinderSetup {
   const rpm = rpmRange(engine);
   const squeeze = compressionRange(engine);
+  const mixture = lambdaRange(engine);
   const intakeOpens = event(s, 'intakeOpens');
   return {
     rpm: within(Math.round(s.rpm / RPM_STEP) * RPM_STEP, rpm.from, rpm.to) as CrankRpm,
     compression: Math.round(within(s.compression, squeeze.from, squeeze.to) * 10) / 10,
-    lambda: Math.round(within(s.lambda, LAMBDA.from, LAMBDA.to) * 100) / 100,
+    lambda: Math.round(within(s.lambda, mixture.from, mixture.to) * 100) / 100,
     fuel: PETROLS.includes(s.fuel) ? s.fuel : 'ai95',
     spark: typeof s.spark === 'number' ? clampSpark(s.spark) : s.spark,
     throttle: round(within(s.throttle, THROTTLE.from, THROTTLE.to), THROTTLE.step),

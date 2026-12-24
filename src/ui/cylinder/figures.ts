@@ -38,7 +38,7 @@ export const was = (value: string, before: string | undefined): string =>
 /** What the lower loop takes from the work the gas has given, or adds to it: the strokes that change the gas. */
 export const loopShare = ({ record }: PageCycle): number => record.sums.pumpingPressure / record.sums.grossPressure;
 
-/** A cycle's work over the one the page opened with; in joules where that one gives none, as a designer's engine may. */
+/** A cycle's work over the one the page opened with; in joules where that one does not work, as a designer's engine may not. */
 const workOf = (run: PageRun, cycle: PageCycle): string => {
   const share = run.share(cycle);
   return share === null ? t('{n} Дж', { n: fmt(cycle.record.sums.netWork) }) : percent(share);
@@ -50,7 +50,7 @@ export function workLine(run: PageRun, short = false): LinePart[] {
   const { shown, before } = run;
   if (!shown || run.factoryWork === null) return [];
   const n = was(workOf(run, shown), before && !short ? workOf(run, before) : undefined);
-  return [{ text: run.factoryWork > 0 ? t('Робота {n} від початкової.', { n }) : t('Робота {n}.', { n }) }];
+  return [{ text: run.share(shown) !== null ? t('Робота {n} від початкової.', { n }) : t('Робота {n}.', { n }) }];
 }
 
 /** 'takes 23 %' of the lower loop, or what it adds where the inlet presses harder than the exhaust. */
