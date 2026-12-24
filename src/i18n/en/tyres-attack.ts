@@ -135,6 +135,7 @@ export const TYRES_ATTACK_EN: Dictionary = {
   'Порівняння A і B': 'Comparing A and B',
   'Запам’ятати як A': 'Remember as A',
   'Забути A': 'Forget A',
+  'заїзд A': 'run A',
   'Запам’ятай цей заїзд, зміни щось у панелі й подивись коло за колом, скільки це коштувало.': 'Remember this run, change something in the panel and see lap by lap what it cost.',
   'Зараз їде той самий заїзд, що й A. Зміни щось у панелі «Налаштувати».': 'The run now is A itself. Change something in the ‘Setup’ panel.',
   'Тепер': 'Now',

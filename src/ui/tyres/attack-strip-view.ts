@@ -8,7 +8,7 @@ import type { Strip } from './attack-strip.ts';
 import { esc } from './words.ts';
 
 export const stripHtml = (): string => `<section class="dash-col tya-strip-col" id="tya-strip-col">
-      <h4><b>${t('Кола')}</b> <span>${t('що вище точка, то швидше')}</span> <span class="tya-line-key" id="tya-line-key"></span></h4>
+      <h4><b>${t('Кола')}</b> <span>${t('що вище точка, то швидше')}</span> <span class="tya-line-key" id="tya-line-key"></span> <span class="tya-a-key" id="tya-a-key" hidden>${t('заїзд A')}</span></h4>
       <ul class="tya-rivals" id="tya-rivals" aria-label="${t('Різниця з привидами на цьому метрі')}"></ul>
       <div class="tya-strip" id="tya-strip" role="group" aria-label="${t('Вибір кола')}"></div>
     </section>`;

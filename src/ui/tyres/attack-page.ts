@@ -653,6 +653,7 @@ export class AttackPage implements Omit<Section, 'id' | 'solidLabel'> {
     const strip = stripOf(result.laps, result.canonical, lines.map((line) => line.laps));
     this.strip.draw(strip, lapsDriven(settings), lines.map((line) => line.colour));
     this.strip.select(this.state.lap);
+    this.el('tya-a-key').hidden = !aside || aside.result === result;
     if (this.failed) this.sayFailed();
     else if (result.done) {
       this.put('tya-says', runText(strip, result.laps, settings));

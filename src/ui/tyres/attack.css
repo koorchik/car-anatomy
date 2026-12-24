@@ -130,12 +130,17 @@
   color: var(--bone-dim);
 }
 
-.tya-line-key:not(:empty)::before {
+.tya-line-key:not(:empty)::before,
+.tya-a-key::before {
   content: '';
   display: inline-block;
   width: 18px;
   margin: 0 5px 3px 8px;
   border-top: 2px dashed var(--ignition);
+}
+
+.tya-a-key::before {
+  border-top: 2px dotted var(--bone);
 }
 
 /* The runs beside the visitor's: each in its colour of TYRE_GHOST (src/scene/palette.ts). */
