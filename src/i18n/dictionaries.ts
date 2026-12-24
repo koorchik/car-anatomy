@@ -90,6 +90,8 @@ export const DICTIONARIES = {
   brakes: { module: 'src/i18n/en/brakes.ts', load: () => import('./en/brakes.ts').then((m) => m.BRAKES_EN) },
   /** The page of the stopping distance (src/ui/brakes/stop/). */
   'brakes-stop': { module: 'src/i18n/en/brakes-stop.ts', load: () => import('./en/brakes-stop.ts').then((m) => m.BRAKES_STOP_EN) },
+  /** The brake designer's page (src/ui/brakes/designer/): its parameters, figures, findings, scenes and runs. */
+  'brakes-designer': { module: 'src/i18n/en/brakes-designer.ts', load: () => import('./en/brakes-designer.ts').then((m) => m.BRAKES_DESIGNER_EN) },
   'brakes-fixed': { module: 'src/i18n/en/brakes-fixed.ts', load: () => import('./en/brakes-fixed.ts').then((m) => m.BRAKES_FIXED_EN) },
   'brakes-floating': { module: 'src/i18n/en/brakes-floating.ts', load: () => import('./en/brakes-floating.ts').then((m) => m.BRAKES_FLOATING_EN) },
   'brakes-drum': { module: 'src/i18n/en/brakes-drum.ts', load: () => import('./en/brakes-drum.ts').then((m) => m.BRAKES_DRUM_EN) },

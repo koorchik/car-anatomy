@@ -44,6 +44,7 @@ export const PATTERNS: readonly Pattern[] = [
   // The types' own pages (stage T2c) and the timed laps (T4b) are still to come: until then their addresses are nobody's.
   { section: 'tyres', page: 'compare', prefix: ['tyres'], bare: true },
   { section: 'brakes', page: 'stop', prefix: ['brakes', 'stop'] },
+  { section: 'brakes', page: 'designer', prefix: ['brakes', 'designer'] },
   { section: 'brakes', page: 'catalogue', prefix: ['brakes'] },
   { section: 'car', page: 'designer', prefix: ['car', 'designer'] },
   // The beginner's route, a step a word: #/how/gears (src/ui/how/steps.ts).
@@ -88,7 +89,7 @@ export const RESERVED: Readonly<Record<SectionId, readonly string[]>> = {
   suspensions: ['designer'],
   // The timed laps, #/tyres/attack; no type of tyre may take the word.
   tyres: ['attack'],
-  // The stopping distance has its page; the designer (stage B8c) is still to come. No type of brake may take their words.
+  // The words of the designer and of the stopping distance, which no type of brake may take.
   brakes: ['designer', 'stop'],
   car: ['designer'],
 };
@@ -116,7 +117,7 @@ export const QUERY_KEYS: readonly QueryKey[] = [
       suspensions: ['bump', 'road', 'shaker', 'travel', 'roll', 'pitch', 'lap', 'tyre', 'handling', 'steering', 'springs', 'active', 'axle'],
       drivetrains: ['flow', 'launch', 'corner', 'ice', 'steer', 'air', 'split', 'tight-turn', 'low', 'timeline', 'vector'],
       tyres: ['patch', 'rubber', 'water'],
-      brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp'],
+      brakes: ['balance', 'press', 'servo', 'heat', 'abs', 'mu-split', 'regen', 'esp', 'stop'],
     },
   },
   { key: 'demo', sections: ['engines', 'gearboxes', 'drivetrains', 'tyres', 'brakes'], meaning: 'demonstration of the page' },

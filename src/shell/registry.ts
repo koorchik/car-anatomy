@@ -130,8 +130,8 @@ export const SECTIONS: readonly SectionEntry[] = [
     kind: designerOr,
     pages: [{ key: 'compare', href: '#/tyres' }],
   },
-  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, and the
-  // stopping distance as a tool beside them. The designer (B8c) joins the tabs when it exists.
+  // How a car stops (docs/superpowers/plans/2026-12-23-brakes.md): a type of brake a page, the
+  // stopping distance as a tool beside them, and the designer.
   {
     id: 'brakes',
     load: loadBrakes,
@@ -141,6 +141,7 @@ export const SECTIONS: readonly SectionEntry[] = [
     pages: [
       { key: 'catalogue', href: '#/brakes' },
       { key: 'stop', href: '#/brakes/stop' },
+      { key: 'designer', href: '#/brakes/designer' },
     ],
   },
   // The overview of a car (stage C1c gives it the menu's item; `?home=car` still opens it at the root, routes.ts homeFor).
