@@ -17,20 +17,24 @@
 //   - a downshift the engine could not take below its rev limit is refused, as the PDK's unit refuses it;
 //   - in either mode the box shifts down before the engine lugs (LUG_SHARE of idle);
 //   - in the automatic mode (`auto`, the PDK's D) the box picks the gear by the shift map control/automatic.ts derives
-//     from the engine's full-load curve (shiftMap), read at the undriven wheels' speed (driven wheels spinning up call
-//     for no upshift: with no traction control the engine then sits on its limiter), and never shifts down into a gear
-//     whose engine speed would pass that gear's own full-pedal upshift; in the manual mode (M, the paddles) the visitor does, and the box
-//     holds the gear up to the rev limit, as the PDK of a GT car does. A driver in the load (the straight's run, the
+//     from the engine's full-load curve (shiftMap). It goes up at whichever comes first: the road's speed, or the
+//     engine's own speed at the map's line once it has held it for a moment. The tyres that drive always slip a little,
+//     so at a floored pedal the engine can be on its limiter before the road is at the line, and the road alone would
+//     then never call the next gear. Wheels that spin are waited out for longer, and they never take the box past the
+//     gears the map uses at this speed of the road, so a start on snow does not run it up to its top gear (engineCalls).
+//     It goes down only when the road and the driven wheels are both under the line: the engine that called the gear
+//     does not lose it to the road in the next step. In the manual mode (M, the paddles) the visitor picks the gear, and
+//     the box holds it up to the rev limit, as the PDK of a GT car does. A driver in the load (the straight's run, the
 //     lap's driver) holds the lever in both: the map waits.
 // Plain numbers, no allocation per step, no text: it steps on the audio thread inside VehicleLoad.
 
 import type { CrankInput, EngineRequest } from '../../engine/load.ts';
 import type { State } from '../../shared/state.ts';
-import { type CrankNm, type CrankRadPerS, type CrankRpm, type Metres, type MetresPerS2, RAD_S_PER_RPM, type Seconds } from '../../shared/units.ts';
+import { type CrankNm, type CrankRadPerS, type CrankRpm, type Metres, type MetresPerS, type MetresPerS2, RAD_S_PER_RPM, Seconds } from '../../shared/units.ts';
 import type { WheelBus } from '../../vehicle/wheel-bus.ts';
 import { WHEELS } from '../../vehicle/wheel-bus.ts';
 import { LOCKED, type DrivetrainSolver } from '../solver.ts';
-import { mapAt, type ShiftMap } from './automatic.ts';
+import { LIMIT_MARGIN_RPM, mapAt, type ShiftMap } from './automatic.ts';
 import { DCT_TUNING, DctControl, type DctControlSpec } from './dct.ts';
 import type { DriveModeSpec } from './drive-mode.ts';
 import type { ManualControl } from './manual.ts';
@@ -48,9 +52,11 @@ export interface DctCarSpec extends DctControlSpec {
   radiusM: Metres;
   /**
    * The undriven wheels (WheelBus slots) and their rolling radius, m: the road speed the map reads, as the box's unit
-   * takes it from the wheel speed sensors, so driven wheels spinning up do not call for an upshift.
+   * takes it from the wheel speed sensors, so driven wheels spinning up do not call for an upshift. Null with both
+   * axles driven, where no wheel shows the road: the map then reads the car's speed, as the units of its brakes and its
+   * coupling reckon it.
    */
-  roadWheels: [number, number];
+  roadWheels: [number, number] | null;
   roadRadiusM: Metres;
   idleRpm: CrankRpm;
   limitRpm: CrankRpm;
@@ -69,6 +75,25 @@ const BLIP_LEAD_S = 0.05;
 const LUG_SHARE = 1.4;
 /** The car moves forward above this road speed, m/s: the box shifts on the move only. @source gearboxes/dct-in-car */
 const MOVING = 0.5;
+/**
+ * The engine calls the next gear after this long at the map's line, s [estimate]: several times the swing of the
+ * driveline, and short enough that the engine does not sit on its limiter.
+ * @source gearboxes/dct-in-car
+ */
+export const REVS_HOLD_S = Seconds(0.5);
+/**
+ * The wait begins this far past the line, rpm [estimate]: halfway from a floored pedal's line to the limiter. A car that
+ * has reached its top speed just short of the limiter keeps the gear it reached it in: the 718 does its 300 km/h in sixth,
+ * and seventh would not hold it.
+ * @source gearboxes/dct-in-car
+ */
+const CALL_RISE_RPM = LIMIT_MARGIN_RPM / 2;
+/**
+ * And after this long while the driven wheels spin, s [estimate]: most of a start's wheelspin is over by then. They spin
+ * once the road is under the line at which the map would take the next gear back.
+ * @source gearboxes/dct-in-car
+ */
+export const SPIN_HOLD_S = Seconds(0.75);
 /** The foot is off below this pedal, and on above this one: the pre-selection follows it with this hysteresis. @source gearboxes/dct-in-car */
 const FOOT_OFF = 0.05;
 /** @source gearboxes/dct-in-car */
@@ -88,6 +113,8 @@ export class DctDrive {
   /** Engine speed on the last step, rad/s, and how fast it rose over it, rad/s², for the blip's look ahead. */
   private lastOmega = 0;
   private rising = 0;
+  /** For how long the engine has been at the map's line for the next gear, s: it runs back while the engine is under it. */
+  private called = 0;
   /** The free side waits for the next gear down (true) or up. */
   private down = false;
   private readonly request: EngineRequest = {};
@@ -160,21 +187,24 @@ export class DctDrive {
    * Sets the clutches, the sleeves and the brakes for the coming step. `leverHeld`: a driver in the load works the lever
    * (the straight's run, the lap's driver), so the automatic mode leaves the gear to it. `foot`: the throttle of whoever
    * drives, 0–1, which such a driver asks for past the visitor's pedal; the gear that waits goes by it. `ay`: how hard the
-   * car pulls sideways, m/s², for a drive mode that holds its gear in a corner.
+   * car pulls sideways, m/s², for a drive mode that holds its gear in a corner. `speed`: the car's, for a box whose wheels
+   * are all driven (DctCarSpec.roadWheels).
    */
-  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: Seconds, leverHeld: boolean, foot = input.pedal, ay = 0): void {
+  step(m: ManualControl, s: DrivetrainSolver, bus: WheelBus, input: CrankInput, dt: Seconds, leverHeld: boolean, speed: MetresPerS, foot = input.pedal, ay = 0): void {
     const tcu = this.tcu;
     const sp = this.spec;
     const G = this.forward;
     const omegaOut = s.memberSpeed(sp.output);
-    const v = ((bus.omega[sp.roadWheels[0]]! + bus.omega[sp.roadWheels[1]]!) / 2) * sp.roadRadiusM;
+    const road = sp.roadWheels;
+    const v = road ? ((bus.omega[road[0]]! + bus.omega[road[1]]!) / 2) * sp.roadRadiusM : speed;
     const moving = omegaOut * sp.radiusM > MOVING;
     if (!this.active) {
       const inGear = this.boxGear(m.sleeve);
       const g = inGear >= 0 && inGear < G ? sp.gears[inGear]! : null;
       const held = !!g && s.state[g.synchro] === LOCKED && s.state[g.clutch] === LOCKED;
       const cruising = held && m.phase === 'engaged' && m.clamp >= 1 && moving && input.state === 'running';
-      if (cruising && !leverHeld && (this.auto || inGear > 0)) this.choose(m, input, v, inGear, omegaOut, ay);
+      if (cruising && !leverHeld && (this.auto || inGear > 0)) this.choose(m, input, v, inGear, omegaOut, ay, dt);
+      else this.called = 0;
       if (cruising) this.refuseOverRev(m, omegaOut);
       const target = this.boxGear(m.target);
       if (cruising && target >= 0 && target < G && target !== inGear) {
@@ -242,22 +272,42 @@ export class DctDrive {
   }
 
   /** The automatic mode's gear, and the lug guard of both: the target the lever gets. */
-  private choose(m: ManualControl, input: CrankInput, v: number, g: number, omegaOut: number, ay: number): void {
+  private choose(m: ManualControl, input: CrankInput, v: number, g: number, omegaOut: number, ay: number, dt: number): void {
     const sp = this.spec;
     let want = g;
     if (this.auto) {
       const { map, top } = this;
       const pedal = input.pedal;
-      // Down by the road's speed, but never into a gear that would turn the engine past its own full-pedal upshift.
-      while (want > 0 && v < mapAt(map, map.down[want - 1]!, pedal) && omegaOut * sp.gears[want - 1]!.ratio < map.fullRpm[want - 1]! * RAD_S_PER_RPM) want--;
+      // The road's speed the driven wheels stand for: the map's lines read against the engine's own speed in the gear.
+      const driven = omegaOut * sp.radiusM;
+      while (want > 0 && Math.max(v, driven) < mapAt(map, map.down[want - 1]!, pedal)) want--;
       const upAt = this.upPedal(pedal, ay);
       if (want === g) while (want < top && v >= mapAt(map, map.up[want]!, upAt)) want++;
+      if (this.engineCalls(g, v, driven, upAt, dt) && want === g) want = g + 1;
       // Out of a gear the mode leaves out, once the one below can take the speed.
       if (want === g && g > top && omegaOut * sp.gears[top]!.ratio < map.fullRpm[top]! * RAD_S_PER_RPM) want = top;
     } else if (g > 0 && input.omega < LUG_SHARE * sp.idleRpm * RAD_S_PER_RPM) {
       want = g - 1;
     }
-    if (want !== g) m.target = sp.manual[want]!;
+    if (want !== g) {
+      m.target = sp.manual[want]!;
+      this.called = 0;
+    }
+  }
+
+  /**
+   * The engine's own call for the gear after g: it went past the map's line and has held the line for a moment since,
+   * longer while the driven wheels spin; and the next gear is one the car's own map uses at this speed of the road, if
+   * only at the lightest pedal.
+   */
+  private engineCalls(g: number, v: number, driven: number, pedal: number, dt: number): boolean {
+    const { map } = this;
+    if (g >= this.top) return false;
+    const rise = this.called > 0 ? 0 : (CALL_RISE_RPM * RAD_S_PER_RPM * this.spec.radiusM) / this.spec.gears[g]!.ratio;
+    const on = driven >= mapAt(map, map.up[g]!, pedal) + rise;
+    this.called = Math.min(SPIN_HOLD_S, Math.max(0, this.called + (on ? dt : -dt)));
+    const spins = v < mapAt(map, map.down[g]!, pedal);
+    return on && v >= this.spec.map.up[g]![0]! && this.called >= (spins ? SPIN_HOLD_S : REVS_HOLD_S);
   }
 
   /** A downshift on the move whose gear would turn the engine past its limit stays a request the box refuses. */
@@ -305,5 +355,6 @@ export class DctDrive {
     this.lastOmega = state.num(this.lastOmega);
     this.down = state.flag(this.down);
     this.rising = state.num(this.rising);
+    this.called = state.num(this.called);
   }
 }
