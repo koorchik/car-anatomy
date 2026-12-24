@@ -94,8 +94,8 @@ export function manualSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore): Manua
 function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: ManualSpec['gears']): DctCarSpec {
   const control = dctControlSpecOf(cd, core);
   const manual = [...control.gears, control.reverse].map((g) => gears.findIndex((x) => x.name === g.name));
-  // With both axles driven no wheel shows the road's speed by itself: the map takes the rear ones'.
-  const driven: readonly number[] = 'awd' in cd ? [FL, FR] : cd.driven;
+  // With both axles driven no wheel shows the road's speed by itself.
+  const driven: readonly number[] = 'awd' in cd ? [FL, FR, RL, RR] : cd.driven;
   const radiusM = 'awd' in cd ? primaryRadius(cd) : cd.radius[cd.driven[0]]!;
   const map = shiftMap({
     ratios: cd.gears.map((g) => g.ratio),
@@ -109,9 +109,9 @@ function dctCarSpec(cd: CarDrive | AwdDrive, core: DrivetrainCore, gears: Manual
   // Ahead of the final drives the output is a shaft of the box, which turns that much faster and against the crank.
   const ahead = control.gears[0]!.ratio < 0;
   const perOutput = ahead && 'awd' in cd ? (-radiusM * cd.gears[0]!.ratio) / overallRatio(cd, cd.gears[0]!.name) : radiusM;
-  const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i)) as [number, number];
+  const undriven = [FL, FR, RL, RR].filter((i) => !driven.includes(i));
   return {
-    ...control, manual, map, radiusM: Metres(perOutput), roadWheels: undriven, roadRadiusM: Metres(cd.radius[undriven[0]]!),
+    ...control, manual, map, radiusM: Metres(perOutput), roadWheels: undriven.length ? undriven as [number, number] : null, roadRadiusM: Metres(cd.radius[undriven[0] ?? RL]!),
     idleRpm: cd.map.idleRpm, limitRpm: cd.map.limitRpm, powerOffNm: CrankNm(POWER_OFF_SHARE * peakTorque(cd.map).nm),
   };
 }

@@ -223,7 +223,7 @@ export class VehicleLoad extends GearedLoad<VehicleLoadSpec, VehicleReadings> {
     const run = this.launch?.engineRequest() ?? this.lap?.engineRequest();
     const foot = run?.throttle ?? this.throttleOf(input.pedal);
     const { sideways } = this;
-    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, this.leverHeld, foot, sideways);
+    if (this.dct) this.dct.step(this.control, s, veh.bus, input, dt, this.leverHeld, this.chassis.v, foot, sideways);
     else if (this.amt) this.amt.step(this.control, s, veh.bus, input, dt);
     else this.control.step(s, veh.bus, input, dt);
     const bus = veh.bus;
