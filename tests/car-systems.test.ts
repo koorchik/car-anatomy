@@ -12,7 +12,7 @@ import { factoryDesign } from '../src/drive-layout/designer/constraints.ts';
 import { designFromPath } from '../src/ui/drivetrains/designer/route.ts';
 import { BRAKE_PAGE_CAR } from '../src/data/brake-links.ts';
 import { BRAKE_RECORDS, brakesOf } from '../src/data/brake-records.ts';
-import { carById } from '../src/data/cars.ts';
+import { CARS, carById } from '../src/data/cars.ts';
 import { suspensionCarLink } from '../src/data/suspension-links.ts';
 import { SUSPENSION_PAGES } from '../src/data/suspensions.ts';
 import { steeringCar } from '../src/suspension-designer/steering-cars.ts';
@@ -20,12 +20,23 @@ import { pageScenesOf, scenesOf } from '../src/ui/suspensions/scenes.ts';
 import { backLabel, backToCar, onCar } from '../src/shell/menu-model.ts';
 import { pageHasCar, pageShown } from '../src/shell/registry.ts';
 import { formatRoute, parseRoute, type Route } from '../src/shell/routes.ts';
-import { OVERVIEW_CARS } from '../src/ui/car/overview-cars.ts';
+import { OVERVIEW_CARS, OVERVIEW_LINKS } from '../src/ui/car/overview-cars.ts';
 import { layoutOfRoute } from '../src/ui/drivetrains/pages.ts';
 import { BRAKE_PAGE_OF_CAR, CAR_SYSTEMS, drillTarget, focusForRoute, isCarSystem, returnFocus, type PageShown } from '../src/vehicle/car-systems.ts';
 
 const shown: PageShown = (section, page, car) => pageShown(section, page) && (car === undefined || pageHasCar(section, page, car));
 const cases = OVERVIEW_CARS.flatMap((carId) => CAR_SYSTEMS.map((system) => [carId, system] as const));
+
+describe('what the menu knows of a car without its record', () => {
+  it.each(OVERVIEW_LINKS)('$id is as its record has it', (link) => {
+    const { id, name, engine, gearbox, suspension } = carById(link.id)!;
+    expect(link).toEqual({ id, name, engine, gearbox, suspension });
+  });
+
+  it('is enough for the way back: no other car has suspension pages of its own', () => {
+    expect(Object.values(CARS).filter((car) => car.suspension && !OVERVIEW_CARS.includes(car.id)).map((car) => car.id)).toEqual([]);
+  });
+});
 
 /** The system the overview brings back after «← До авто» from `hash`, having gone in from `came`. */
 const back = (hash: string, carId: string, came: string): string | null => {

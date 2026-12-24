@@ -215,7 +215,7 @@ const LAYER_SYSTEM: Record<string, CarSystem> = { oil: 'oil', coolant: 'cooling'
  * page's steering and tyre scenes, the final drive for the drivetrains, the brakes for their section, and otherwise the front or rear suspension by which end of the car the page's layout
  * is. Null for a page about none of them.
  */
-export function focusForRoute(route: RouteLike, car: CarRecord | undefined): CarSystem | null {
+export function focusForRoute(route: RouteLike, car: Pick<CarRecord, 'suspension'> | undefined): CarSystem | null {
   switch (route.section) {
     case 'engines': {
       if (route.page === 'sump') return 'oil';
