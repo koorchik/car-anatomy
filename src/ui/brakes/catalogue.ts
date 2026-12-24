@@ -9,7 +9,7 @@ import { brakeCarOf } from '../../data/brake-cars.ts';
 import { carBodyById } from '../../data/car-bodies.ts';
 import { t } from '../../i18n/t.ts';
 import type { CatalogueItem, SectionCatalogue } from '../../shell/catalogue.ts';
-import type { Route } from '../../shell/routes.ts';
+import { formatRoute, type Route } from '../../shell/routes.ts';
 import { brakeGlyph } from './glyph.ts';
 import { brakesHref, brakesOfRoute, brakesOpen } from './pages.ts';
 import { axleName, inG, splitLabel } from './words.ts';
@@ -52,6 +52,13 @@ export const BRAKE_CATALOGUE: SectionCatalogue = {
     if (route.section !== 'brakes' || route.page !== 'catalogue') return null;
     const id = brakesOfRoute(route);
     return id && { item: id };
+  },
+  // From a type of brake, its own car's brakes on the tyres and the road of the page; the designer itself has nowhere to go.
+  designerHref: (route) => {
+    const id = brakesOfRoute(route);
+    const page = route.page === 'catalogue' && BRAKE_PAGES.find((p) => p.id === id);
+    const query = Object.fromEntries(Object.entries(route.query).filter(([key]) => key === 't' || key === 'g'));
+    return page ? formatRoute({ section: 'brakes', page: 'designer', path: ['from', page.car], query }) : route.page === 'designer' ? null : '#/brakes/designer';
   },
   count: () => BRAKE_PAGES.length,
   types: ({ n, of }) => t('Тип {n} з {of}', { n, of }),

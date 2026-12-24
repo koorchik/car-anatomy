@@ -188,6 +188,14 @@ describe('routes', () => {
     expect(RESERVED.drivetrains).toContain('designer');
   });
 
+  it('takes the brake designer before the types of brake', () => {
+    expect(parseRoute('#/brakes/designer')).toEqual({ section: 'brakes', page: 'designer', path: [], query: {} });
+    const option = '#/brakes/designer/from/porsche-718-cayman-gt4/iron?s=stop&g=wet';
+    expect(parseRoute(option)).toMatchObject({ page: 'designer', path: ['from', 'porsche-718-cayman-gt4', 'iron'], query: { s: 'stop', g: 'wet' } });
+    expect(formatRoute(parseRoute(option))).toBe(option);
+    expect(RESERVED.brakes).toContain('designer');
+  });
+
   it('writes the addresses the pages wrote before the router', () => {
     const design = designFromSpec(engineById('i4')!);
     expect(formatRoute({ ...designerRoute(design), query: {} })).toBe(`#/designer/${encodeDesign(design)}`);

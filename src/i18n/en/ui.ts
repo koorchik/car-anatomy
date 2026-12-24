@@ -15,6 +15,7 @@ export const UI_EN: Record<string, string> = {
   'Дві схеми поруч': 'Two layouts side by side',
   'Конструктор приводу': 'Drivetrain designer',
   'Дві схеми в русі': 'Two layouts on the move',
+  'Конструктор гальм': 'Brake designer',
   'Підвіски': 'Suspensions',
   'Шини': 'Tires',
   'П’ять шин': 'Five tires',
