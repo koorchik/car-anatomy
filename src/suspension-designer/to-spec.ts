@@ -39,9 +39,10 @@ const PRESET_KNEE_MS = 0.1;
  *  compact car then turns in 10.9 m (the middle of the outer tyre), as such cars do. An estimate.
  *  @source suspension/typical-lock */
 export const LOCK_TYPICAL_DEG = 38;
-/** Pitman arm of a box on an independent axle (with a centre link and an idler arm), m: an estimate.
- *  @source suspension/steered-beam-typical */
-export const IDLER_PITMAN_ARM_M = 0.14;
+/** Pitman arm of a box on an independent axle (with a centre link and an idler arm), m: an estimate, with
+ *  which the one page car that has such a box, the Corvair, comes to the ratio its manual prints.
+ *  @source suspension/idler-typical */
+export const IDLER_PITMAN_ARM_M = 0.1;
 
 /** The lock of a design, degrees: its own, or the one its car's published turning circle asks for, or the typical. */
 export function lockShown(d: ChassisDesign): number {

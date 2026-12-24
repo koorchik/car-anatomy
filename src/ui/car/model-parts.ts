@@ -4,5 +4,5 @@
 import { withDictionaries } from '../../i18n/dictionaries.ts';
 
 export function bringModelParts(): void {
-  withDictionaries(['engines', 'gearbox-parts', 'gearbox-differential', 'gearbox-dct', 'gearbox-awd'], () => import('../../scene/car/model-parts.ts')).catch((error: unknown) => console.error(error));
+  withDictionaries(['engine-common', 'gearbox-parts', 'gearbox-differential', 'gearbox-dct', 'gearbox-awd'], () => import('../../scene/car/model-parts.ts')).catch((error: unknown) => console.error(error));
 }

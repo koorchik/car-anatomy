@@ -2,9 +2,8 @@
 // still say 'coming soon', the tabs of each and the way back to the car the visitor came from. Built from the sections'
 // registry (registry.ts), so a section that registers a page gets its item without touching the menu.
 
-import { carById } from '../data/cars.ts';
 import { t } from '../i18n/t.ts';
-import { OVERVIEW_CARS } from '../ui/car/overview-cars.ts';
+import { OVERVIEW_LINKS } from '../ui/car/overview-cars.ts';
 import { BRAKE_PAGE_OF_CAR, carOfLayoutPath, DIFFERENTIAL_PAGE_CAR, focusForRoute } from '../vehicle/car-systems.ts';
 import { howBackLabel, howBackShort, stepOfReturn } from './how-steps.ts';
 import type { MenuPage, SectionEntry } from './registry.ts';
@@ -184,7 +183,7 @@ export function backToCar(route: Route): string | null {
   const car = route.query.car;
   if (!car) return null;
   // The system the page is about: the overview brings back the one the visitor came from (car-systems.ts).
-  const focus = focusForRoute(route, carById(car));
+  const focus = focusForRoute(route, OVERVIEW_LINKS.find((c) => c.id === car));
   return formatRoute({ section: 'car', page: 'overview', path: [car], query: focus ? { focus } : {} });
 }
 
@@ -210,7 +209,7 @@ export function backForms(route: Pick<Route, 'query'>): string[] {
 export function onCar(route: Route): { href: string; name: string } | null {
   if (route.query.car) return null;
   const path = route.path.join('/');
-  const cars = OVERVIEW_CARS.map((id) => carById(id)!).filter((car) => {
+  const cars = OVERVIEW_LINKS.filter((car) => {
     if (route.section === 'engines') return route.page === 'catalogue' && path === car.engine;
     if (route.section === 'brakes') return route.page === 'catalogue' && BRAKE_PAGE_OF_CAR[car.id] === route.path[0];
     if (route.section === 'drivetrains') return route.page === 'catalogue' && carOfLayoutPath(route.path) === car.id;

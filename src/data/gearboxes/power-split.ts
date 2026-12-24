@@ -20,8 +20,7 @@
 
 import type { GearboxArticle, GearboxPage, GearboxRecord } from '../../drivetrain/catalogue.ts';
 import { applyGearboxEnglish } from '../../i18n/en/apply-gearbox.ts';
-import { GEARBOX_POWER_SPLIT_ARTICLE_EN, GEARBOX_POWER_SPLIT_EN } from '../../i18n/en/gearbox-power-split.ts';
-import { locale } from '../../i18n/locale.ts';
+import { recordText } from '../../i18n/english.ts';
 import { GEARBOX_PAGE_NAMES } from '../gearbox-names.ts';
 import { statedOf } from '../../shared/stated.ts';
 import { STATED } from '../stated/gearboxes.ts';
@@ -93,4 +92,4 @@ const ARTICLE: GearboxArticle = {
 
 export const POWER_SPLIT: GearboxPage = { id: 'power-split', base: TOYOTA_P410, variants: [], article: ARTICLE };
 
-if (locale === 'en') applyGearboxEnglish(POWER_SPLIT, GEARBOX_POWER_SPLIT_EN, GEARBOX_POWER_SPLIT_ARTICLE_EN);
+applyGearboxEnglish(POWER_SPLIT, recordText('gearbox-records'));

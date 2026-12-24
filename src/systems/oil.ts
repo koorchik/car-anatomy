@@ -21,8 +21,8 @@ export const RELIEF_BAR_HEAVY = BarGauge(5.9);
 /** Where this engine's relief valve opens: a boosted engine and a diesel have a stronger spring. */
 export const reliefBarOf = (spec: EngineSpec): BarGauge => (spec.aspiration !== 'na' || spec.fuel === 'diesel' ? RELIEF_BAR_HEAVY : RELIEF_BAR);
 
-/** Piston jets start to open here and are fully open this much higher (estimate; makers open them sooner). @source lubrication/piston-jets */
-export const JET_OPEN_BAR = BarGauge(2.0);
+/** Piston jets start to open here, the lower end of Audi's 1.5-1.8 bar, and are fully open this much higher (estimate). @source lubrication/piston-jets */
+export const JET_OPEN_BAR = BarGauge(1.5);
 /** @source lubrication/piston-jets */
 export const JET_SPAN_BAR = 0.75;
 /** Conductance of fully open jets as a share of the bearings' (estimate). @source lubrication/piston-jets */

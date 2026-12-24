@@ -27,8 +27,9 @@ export const EU_LABEL: readonly LabelClass[] = [
 /** 49 CFR 575.104: the friction of a locked wheel that each traction grade must be over on both wet surfaces; C is the rest. */
 export const UTQG_TRACTION = { AA: { asphalt: 0.54, concrete: 0.38 }, A: { asphalt: 0.47, concrete: 0.35 }, B: { asphalt: 0.38, concrete: 0.26 } } as const;
 
-/** Where the article read what it says. */
+/** Where the article read what it says. The indices' tables (src/vehicle/tyre-sidewall.ts) are the one secondary source: ETRTO's manual is not open. */
 export const MARK_SOURCES = {
+  indices: { title: 'Wikipedia, Tire code', url: 'https://en.wikipedia.org/wiki/Tire_code' },
   label: { title: 'Regulation (EU) 2020/740, Annex I', url: 'https://www.legislation.gov.uk/eur/2020/740/annex/I/adopted' },
   utqg: { title: '49 CFR 575.104', url: 'https://www.law.cornell.edu/cfr/text/49/575.104' },
   dot: { title: '49 CFR 574.5', url: 'https://www.law.cornell.edu/cfr/text/49/574.5' },

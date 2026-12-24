@@ -306,13 +306,13 @@ export const VARIANT_TEXT_EN: Record<string, FactsTextEn> = {
   },
   'b4/porsche-718-2-0': {
     name: 'Porsche 718 Cayman 2.0 turbo',
-    note: 'A single turbocharger with a conventional wastegate sits where a six-cylinder would have two cylinders and makes 1.4 bar. Porsche deliberately uses exhaust pipes of different lengths to remove the rough tone, and the turbine smooths the pulses, so Car and Driver describes the sound as raspy and unlike a WRX. The real engine also switches the lift of its intake and exhaust valves (VarioCam Plus). Porsche does not say by how much or at what engine speed, so the lift is fixed here.',
+    note: 'A single turbocharger with a conventional wastegate sits where a six-cylinder would have two cylinders and makes 1.4 bar. Porsche deliberately uses exhaust pipes of different lengths to remove the rough tone, and the turbine smooths the pulses, so Car and Driver describes the sound as raspy and unlike a WRX. VarioCam Plus switches the lift of both the intake and the exhaust valves. Porsche does not say by how much or at what engine speed, so the low cam and the switching speed here are estimates.',
     cars: ['Porsche 718 Cayman', 'Porsche 718 Boxster'],
     years: '2016-2025',
   },
   'b4/porsche-718-2-5': {
     name: 'Porsche 718 Cayman S 2.5 turbo VTG',
-    note: 'A larger 102 mm bore and a variable-geometry turbine. Boost is lower at 1.0 bar, and torque is higher. The exhaust is the same, so the tone is close to the 2.0 L, but the larger displacement gives the pulses more energy. The real engine also switches the lift of its intake and exhaust valves (VarioCam Plus). Porsche does not say by how much or at what engine speed, so the lift is fixed here.',
+    note: 'A larger 102 mm bore and a variable-geometry turbine. Boost is lower at 1.0 bar, and torque is higher. The exhaust is the same, so the tone is close to the 2.0 L, but the larger displacement gives the pulses more energy. VarioCam Plus switches the lift of both the intake and the exhaust valves. Porsche does not say by how much or at what engine speed, so the low cam and the switching speed here are estimates.',
     cars: ['Porsche 718 Cayman S', 'Porsche 718 Boxster S'],
     years: '2016-2025',
   },

@@ -4,7 +4,7 @@
 // longest of them.
 
 import { LOUDNESS_TRIM } from '../audio/loudness-trim.ts';
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import { trimSteps } from './loudness.ts';
 

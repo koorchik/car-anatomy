@@ -30,7 +30,7 @@ export interface DesignEngine {
 }
 
 const MEMZ_969A_CODE =
-  'eyJuYW1lIjoi0JzQtdCc0JctOTY50JAiLCJsYXlvdXQiOiJ2ZWUiLCJudW1iZXJpbmciOiJzZXF1ZW50aWFsIiwiYm9yZSI6NzYsInN0cm9rZSI6NjYsInJvZExlbmd0aCI6MTI4LCJjb21wcmVzc2lvbiI6Ny4yLCJjcmFua1ByZXNldCI6ImN1c3RvbSIsImJhbGFuY2VTaGFmdHMiOjEsInZhbHZldHJhaW4iOiJvaHYiLCJ2YWx2ZXNQZXJDeWwiOjIsImV4aGF1c3RWYWx2ZSI6MzIsImxpZnQiOjgsImludGFrZUR1cmF0aW9uIjoyNjAsImV4aGF1c3REdXJhdGlvbiI6MjYwLCJsb2JlU2VwYXJhdGlvbiI6MTEwLCJzcHJpbmdGb3JjZSI6NDAwLCJydW5uZXJMZW5ndGgiOjQwMCwicnVubmVyRGlhIjoxNiwiZnVlbCI6ImFpOTIiLCJsYW1iZGEiOjAuNzgsImlnbml0aW9uT2Zmc2V0IjotMTEsImZ1ZWxTeXN0ZW0iOiJjYXJidXJldHRvciIsImNvb2xpbmciOiJmYW4iLCJpZ25pdGlvbiI6ImRpc3RyaWJ1dG9yIiwiaGVhZGVyTGVuZ3RoIjo1MDAsImhlYWRlckRpYSI6MjksInBpcGVEaWEiOjI4LCJwaXBlTGVuZ3RoIjoyMjAwLCJjYXRhbHlzdCI6ZmFsc2UsIm11ZmZsZXJPcGVuIjowLjIsInJhc3AiOjAuMiwicG9wcyI6MCwicnBtTGltaXQiOjQ4MDAsInN3aXRjaFJwbSI6NDUwMCwidGhyb3dzIjpbWzMxNSwwXSxbMTM1LDFdLFsyMjUsMF0sWzQ1LDFdXX0';
+  'eyJuYW1lIjoi0JzQtdCc0JctOTY50JAiLCJsYXlvdXQiOiJ2ZWUiLCJudW1iZXJpbmciOiJzZXF1ZW50aWFsIiwiYm9yZSI6NzYsInN0cm9rZSI6NjYsInJvZExlbmd0aCI6MTI4LCJjb21wcmVzc2lvbiI6Ny4yLCJjcmFua1ByZXNldCI6ImN1c3RvbSIsImJhbGFuY2VTaGFmdHMiOjEsInZhbHZldHJhaW4iOiJvaHYiLCJ2YWx2ZXNQZXJDeWwiOjIsImV4aGF1c3RWYWx2ZSI6MzIsImxpZnQiOjgsImludGFrZUR1cmF0aW9uIjoyNjAsImV4aGF1c3REdXJhdGlvbiI6MjYwLCJsb2JlU2VwYXJhdGlvbiI6MTEwLCJzcHJpbmdGb3JjZSI6NDAwLCJydW5uZXJMZW5ndGgiOjQwMCwicnVubmVyRGlhIjoxNiwiZnVlbCI6ImFpOTIiLCJsYW1iZGEiOjAuNzYsImlnbml0aW9uT2Zmc2V0IjotMTEsImZ1ZWxTeXN0ZW0iOiJjYXJidXJldHRvciIsImNvb2xpbmciOiJmYW4iLCJpZ25pdGlvbiI6ImRpc3RyaWJ1dG9yIiwiaGVhZGVyTGVuZ3RoIjo1MDAsImhlYWRlckRpYSI6MjksInBpcGVEaWEiOjI4LCJwaXBlTGVuZ3RoIjoyMjAwLCJjYXRhbHlzdCI6ZmFsc2UsIm11ZmZsZXJPcGVuIjowLjIsInJhc3AiOjAuMiwicG9wcyI6MCwicnBtTGltaXQiOjQ4MDAsInN3aXRjaFJwbSI6NDUwMCwidGhyb3dzIjpbWzMxNSwwXSxbMTM1LDFdLFsyMjUsMF0sWzQ1LDFdXX0';
 
 /**
  * MeMZ-969A of the LuAZ-969M: an air-cooled 90° V4 of 76 × 66 mm with a carburettor and two valves a cylinder.
@@ -42,8 +42,8 @@ const MEMZ_969A_CODE =
  * The centrifugal regulator's printed table (repair manual, retyped copy, pp. 207-210) puts the full-throttle spark
  * near 25° at 2700 and 34° at 4200 rpm, some 11° later than the cylinder model's best (src/combustion), and the manual
  * describes one balance shaft: through the hollow camshaft, geared 1:1 against the crank, a weight at each end
- * (pp. 31-32). The runners, the exhaust pipe and the mixture are fitted: with them the model gives 41.4 hp at 4200 rpm
- * and 75.2 N·m at 2700 rpm. The rod, the flywheel, the lift at the valve (the cam gives 6.1 mm, the rocker's ratio is
+ * (pp. 31-32). The runners, the exhaust pipe and the mixture are fitted: with them the model gives 41.7 hp at 4200 rpm
+ * and 75.5 N·m at 2700 rpm. The rod, the flywheel, the lift at the valve (the cam gives 6.1 mm, the rocker's ratio is
  * not printed) and the rev limit are estimates.
  */
 const LUAZ_STATED = statedOf(STATED, 'luaz-969m');
@@ -77,7 +77,7 @@ export const MEMZ_969A: DesignEngine = {
     runnerLength: 400,
     runnerDia: 16,
     fuel: 'ai92',
-    lambda: 0.78,
+    lambda: 0.76,
     ignitionOffset: -11,
     headerLength: 500,
     headerDia: 29,

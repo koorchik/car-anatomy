@@ -52,7 +52,7 @@ function shown(corner: CornerSpec) {
 /** A twist beam as its page shows it: the points the 3D draws and its numbers at a few pairs of travels. */
 function beamShown(page: SuspensionPage, car: PageCar | null) {
   const design = car?.design ?? page.base.design!();
-  const { axle: spec, bar } = beamSpec(design, car ? car.link.end : page.base.end);
+  const { axle: spec, barMm } = beamSpec(design, car ? car.link.end : page.base.end);
   const axle = new TwistBeamAxle(spec);
   const s = newBeamSample();
   const states = [[0, 0], [0.04, 0], [0.04, 0.04], [0.08, -0.04]].map(([zL, zR]) => {
@@ -66,7 +66,7 @@ function beamShown(page: SuspensionPage, car: PageCar | null) {
     bush: p(spec.linkage.bush),
     shearCentre: p(spec.linkage.shearCentre),
     torsionNmRad: spec.linkage.torsionNmPerRad,
-    bar,
+    barMm,
     spring: { rate: r(spec.spring.rate, 0), body: p(spec.spring.body), wheel: p(spec.spring.wheel as Vec3) },
     states,
   };

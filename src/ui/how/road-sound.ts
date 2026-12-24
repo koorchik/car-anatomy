@@ -4,11 +4,14 @@
 
 import type { Drive } from '../../audio/drive.ts';
 import type { Engine } from '../../engine/kinematics.ts';
+import { registerLoad } from '../../engine/load-registry.ts';
 import type { AudioHost } from '../../shell/section.ts';
 import { newLapFollow } from '../../vehicle/lap-trace-follow.ts';
-import { lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
+import { LapTraceLoad, lapTraceSpec } from '../../vehicle/lap-trace-load.ts';
 import { newRoadMoment, type RoadCar, type RoadMoment, type RoadRecord } from '../../vehicle/road-record.ts';
 import { roadFollow } from './road-readings.ts';
+
+registerLoad('lap-trace', LapTraceLoad);
 
 /** How often the load hears where the run is, ms: about the rate its regulator reads ahead at (lap-trace-load.ts). */
 const EVERY_MS = 50;

@@ -22,6 +22,7 @@ import { hybridLoadSpec, type PowerSplitDrive } from '../../../drivetrain/power-
 import { mg1StillKmh, outputOfRoad, readableScale, SplitAngles } from '../../../drivetrain/power-split-view.ts';
 import type { Gearbox } from '../../../drivetrain/topology.ts';
 import { buildEngine, type Engine } from '../../../engine/kinematics.ts';
+import { registerLoad } from '../../../engine/load-registry.ts';
 import { numberLocale } from '../../../i18n/locale.ts';
 import { t } from '../../../i18n/t.ts';
 import { POWER_SPLIT_PARTS } from '../../../scene/gearbox/power-split-parts.ts';
@@ -33,7 +34,7 @@ import type { PanelSizes, Route, Section, SectionContext, TimeCapabilities, View
 import { dashKeys } from '../../../shell/key-words.ts';
 import { readableDegreesPerSecond } from '../../../shell/time.ts';
 import { drivenTyreRadiusM } from '../../../vehicle/car.ts';
-import type { HybridLoadSpec, HybridReadings } from '../../../vehicle/hybrid-load.ts';
+import { HybridLoad, type HybridLoadSpec, type HybridReadings } from '../../../vehicle/hybrid-load.ts';
 import { footPedalKeys } from '../../widgets/foot-pedal.ts';
 import { dashHeight } from '../../widgets/dash-size.ts';
 import { Pedal } from '../../widgets/pedal.ts';
@@ -51,6 +52,8 @@ import '../gearboxes.css';
 import '../automatic/automatic.css';
 import './power-split.css';
 import { pageLookup, type PageLookup } from '../page-scope.ts';
+
+registerLoad('hybrid', HybridLoad);
 
 const PAGE_ID = 'power-split';
 const CAR_ID = 'toyota-prius-xw30';

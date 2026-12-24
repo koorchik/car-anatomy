@@ -4,11 +4,15 @@
 import { describe, expect, it } from 'vitest';
 import { runCycle } from '../src/combustion/cycle.ts';
 import type { Cylinder, Operating } from '../src/combustion/cylinder.ts';
-import { ignitionDelay, knockOf, KNOCK_SHARE, ringFrequency } from '../src/combustion/knock.ts';
+import { ignitionDelay, knockIntegral, knockOf, KNOCK_SHARE, ringFrequency } from '../src/combustion/knock.ts';
 import { findMbt, knockLimitedSpark, knockSearch } from '../src/combustion/mbt.ts';
-import { F1A, F1A_PLAIN, FULL_THROTTLE, PETROL, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
+import { F1A, F1A_PLAIN, FULL_THROTTLE, L15B7_POINTS, l15b7At, PETROL, SANDIA, SQUARE_HALF_LITRE } from '../src/combustion/reference.ts';
 import { FUELS, type FuelId } from '../src/designer/fuels.ts';
-import { CrankDegrees, CrankRpm, JoulesPerKg, KelvinAbsolute, Metres, Pascals } from '../src/shared/units.ts';
+import { FRICTION_BAR, GROSS_PER_CHARGE } from '../src/engine/cycle-torque.ts';
+import { chargedWith } from '../src/engine/cylinder-of.ts';
+import { LATEST_HALF } from '../src/engine/pressure-table.ts';
+import { CrankDegrees, CrankRpm, JoulesPerKg, KelvinAbsolute, Kilograms, Metres, PA_PER_BAR, Pascals } from '../src/shared/units.ts';
+import { evaporationOf } from '../src/ui/cylinder/setup.ts';
 
 /** The page's own way with a fuel (src/ui/cylinder/setup.ts): vapour cools the charge, less or more than petrol's does. */
 const burning = (id: FuelId, rest: Partial<Operating> = {}): Operating => {
@@ -165,5 +169,57 @@ describe('more compression', () => {
     expect(shares.slice(0, 2)).toEqual([0, 0]);
     expect(shares[2]).toBeGreaterThan(0.1);
     expect(shares[3]).toBeGreaterThan(shares[2]!);
+  });
+});
+
+describe('a boosted engine on the bench: the Honda 1.5 L the EPA measured on petrol of 96 and 91 octane', () => {
+  // What came out of the cylinder with the measured air, temperature, back pressure and spark.
+  const runs = L15B7_POINTS.map((p) => {
+    const { cylinder, operating } = l15b7At(p);
+    const charged = chargedWith(cylinder, { ...operating, evaporation: evaporationOf('ai95') }, Kilograms(p.air));
+    const record = runCycle(cylinder, charged);
+    return { p, name: `${p.octane} octane, ${p.speed} rpm, ${p.brake} bar`, cylinder, charged, record, later: p.spark - knockLimitedSpark(cylinder, charged)! };
+  });
+
+  it('does not knock at the spark its computer chose, which comes 0 to 15° after the earliest the model allows', () => {
+    for (const { name, record, later, p } of runs) {
+      expect(knockIntegral(record, p.octane), name).toBeLessThan(1);
+      expect(knockIntegral(record, p.octane), name).toBeGreaterThan(0.55);
+      expect(later, name).toBeGreaterThan(-0.5);
+      expect(later, name).toBeLessThan(15);
+    }
+    const mean = runs.reduce((sum, r) => sum + r.later, 0) / runs.length;
+    expect(mean).toBeGreaterThan(3);
+    expect(mean).toBeLessThan(9);
+  });
+
+  it('takes a later spark on 91 octane at the same speed and load, as the engine did', () => {
+    const { cylinder, charged } = runs.find(({ p }) => p.octane === 96.1 && p.speed === 2501 && p.brake > 17)!;
+    const limit = (octane: number): number => knockLimitedSpark(cylinder, { ...charged, fuel: { ...PETROL, octane } })!;
+    // Measured at 2500 rpm and 17.1 to 17.3 bar: 3.2° before TDC and 0.3°.
+    expect(limit(91) - limit(96.1)).toBeGreaterThan(1.5);
+    expect(limit(91) - limit(96.1)).toBeLessThan(6);
+  });
+
+  it('has 12.5 bar of work from an atmosphere in its manifold, which the article\'s chart takes for every petrol engine', () => {
+    const perCharge = L15B7_POINTS.map((p) => (p.brake + FRICTION_BAR.petrol) / (p.inlet / 1.013));
+    expect(Math.abs(perCharge.reduce((sum, v) => sum + v, 0) / perCharge.length / GROSS_PER_CHARGE.petrol - 1)).toBeLessThan(0.02);
+    for (const v of perCharge) expect(Math.abs(v / GROSS_PER_CHARGE.petrol - 1)).toBeLessThan(0.08);
+  });
+
+  it('burns half of the charge no later than the site\'s grid of pressures allows', () => {
+    const latest = Math.max(...runs.map(({ record }) => record.sums.ca50!));
+    expect(latest).toBeLessThan(LATEST_HALF);
+    expect(latest).toBeGreaterThan(LATEST_HALF - 3);
+    for (const { ca50 } of SANDIA) expect(ca50).toBeLessThanOrEqual(LATEST_HALF);
+  });
+
+  it('gives within a bar and a half of the pressure on its crank, and gas 180 to 400° hotter at the valves than before the turbine', () => {
+    for (const { name, record, p } of runs) {
+      expect(Math.abs(record.sums.netPressure / PA_PER_BAR - p.brake), name).toBeLessThan(1.5);
+      const hotter = record.sums.exhaustTemperature - 273 - p.turbine;
+      expect(hotter, name).toBeGreaterThan(180);
+      expect(hotter, name).toBeLessThan(400);
+    }
   });
 });

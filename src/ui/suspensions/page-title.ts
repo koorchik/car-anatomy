@@ -9,7 +9,6 @@ import type { RouteTarget } from '../../shell/router.ts';
 import type { PageAction, PageMode, TitleState } from '../../shell/title-block.ts';
 import { choicePath, titleOf, type PageChoice } from './pages.ts';
 import { defaultSceneOf, pageScenesOf, sceneLabel, scenesOf, type SceneId } from './scenes.ts';
-import { TYRE_HEADING } from './tyre-scene.ts';
 
 /** The target of a scene of a page: the page's own scene has no `s=`; the axle the address asked for stays; `extra` adds the scene's own keys (the lap's tyres). */
 export function sceneTarget(choice: PageChoice, scene: SceneId, extra: Record<string, string | null> = {}): RouteTarget {
@@ -36,13 +35,10 @@ export function sceneModes(
   }));
 }
 
-/**
- * The TitleBlock's state for a page in a scene. The tyre scene's tyre belongs to no page: its line says what the scene
- * shows, while the name, the neighbours and the cars stay the page's, so ← → still go to another type.
- */
-export function pageTitle(choice: PageChoice, scene: SceneId, modes: PageMode[], actions: PageAction[] = []): TitleState {
+/** The TitleBlock's state for a page, whichever of its scenes is shown. */
+export function pageTitle(choice: PageChoice, modes: PageMode[], actions: PageAction[] = []): TitleState {
   const heading = titleOf(choice);
-  return { title: heading.title, sub: escapeHtml(scene === 'tyre' ? TYRE_HEADING.sub : heading.sub), modes, modeLabel: t('Сцена'), actions };
+  return { title: heading.title, sub: escapeHtml(heading.sub), modes, modeLabel: t('Сцена'), actions };
 }
 
 /** The line under the name is markup in the TitleBlock: a car's name or a source may hold '&' or '<'. */

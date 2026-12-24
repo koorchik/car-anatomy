@@ -48,7 +48,7 @@ export interface DriveBuild<D extends CarDrive | AwdDrive = CarDrive | AwdDrive>
   engine: Engine;
   map: EngineTorqueMap;
   cd: D;
-  /** The car on the crank, on the whole chassis, as plain data for createLoad on either thread. */
+  /** The car on the crank, on the whole chassis, as plain data that either thread builds a VehicleLoad from. */
   spec: VehicleLoadSpec;
 }
 

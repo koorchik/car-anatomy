@@ -79,7 +79,7 @@ describe('coolant pump and thermostat', () => {
     expect(sim.state.thermal.coolantFlow).toBeLessThan(27);
   });
 
-  it('keeps the radiator shut until the wax melts and opens it fully above 100 C', () => {
+  it('keeps the radiator shut until the wax melts and opens it fully at 95 C', () => {
     for (let tC = 20; tC < 110; tC += 0.5) expect(thermostatTarget(tC + 0.5)).toBeGreaterThanOrEqual(thermostatTarget(tC));
     expect(thermostatTarget(THERMOSTAT_OPEN_C)).toBe(0);
     expect(thermostatTarget(THERMOSTAT_FULL_C)).toBe(1);
@@ -107,13 +107,13 @@ describe('the idle a page shows without running the engine', () => {
 });
 
 describe('warm-up', () => {
-  it('a 2-litre engine idling warms from the street to 88 C in 10 to 18 minutes', () => {
+  it('a 2-litre engine idling warms from the street to its thermostat in 10 to 18 minutes', () => {
     const sim = simFor(plain, 'cold');
     let reached = -1;
     let oilReached = -1;
     let coolantAt80 = -1;
     run(sim, frame(plain), 40, (t) => {
-      if (reached < 0 && sim.state.thermal.engineC >= 88) reached = t;
+      if (reached < 0 && sim.state.thermal.engineC >= THERMOSTAT_OPEN_C) reached = t;
       if (coolantAt80 < 0 && sim.state.thermal.engineC >= 80) coolantAt80 = t;
       if (oilReached < 0 && sim.state.thermal.oilC >= 80) oilReached = t;
     });
@@ -122,8 +122,8 @@ describe('warm-up', () => {
     // The oil lags behind the coolant: it only picks up heat as fast as it circulates.
     expect(oilReached - coolantAt80).toBeGreaterThanOrEqual(60);
     // Idling warm, the thermostat barely opens and holds the coolant just above its opening.
-    expect(sim.state.thermal.engineC).toBeGreaterThan(88);
-    expect(sim.state.thermal.engineC).toBeLessThan(92);
+    expect(sim.state.thermal.engineC).toBeGreaterThan(THERMOSTAT_OPEN_C);
+    expect(sim.state.thermal.engineC).toBeLessThan(THERMOSTAT_OPEN_C + 4);
     expect(sim.state.thermal.thermostat).toBeLessThan(0.3);
   });
 
@@ -256,8 +256,8 @@ describe('every engine of the catalogue', () => {
     for (const e of catalogue) {
       if (systemsOf(e.spec).cooling !== 'liquid') continue;
       // Three minutes on screen, and then long enough to settle.
-      expect(settle(e, {}, 60).state.thermal.engineC, `${e.spec.id} after 3 min`).toBeGreaterThanOrEqual(85);
-      expect(settle(e, {}, 300).state.thermal.engineC, `${e.spec.id} settled`).toBeGreaterThanOrEqual(85);
+      expect(settle(e, {}, 60).state.thermal.engineC, `${e.spec.id} after 3 min`).toBeGreaterThanOrEqual(THERMOSTAT_OPEN_C - 3);
+      expect(settle(e, {}, 300).state.thermal.engineC, `${e.spec.id} settled`).toBeGreaterThanOrEqual(THERMOSTAT_OPEN_C - 3);
     }
   });
 });

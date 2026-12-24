@@ -1,14 +1,15 @@
-// Ukrainian text is the source and its own key: t('Запустити двигун'). English lives in src/i18n/en/: UI_EN (the
-// shell and what every page shares) comes with this module, a section's or feature's dictionary with its lazy chunk
-// (dictionaries.ts).
+// Ukrainian text is the source and its own key: t('Запустити двигун'). English lives in src/i18n/en/: LOADER_EN, the few
+// words the loader itself says (the menu's names, the page on its way), comes with this module; UI_EN, the shell's and
+// what every page shares, comes before the first chunk the loader fetches, and a section's or feature's dictionary with
+// its own lazy chunk (dictionaries.ts).
 
 import { ENGLISH, registerDictionary } from './english.ts';
-import { UI_EN } from './en/ui.ts';
+import { LOADER_EN } from './en/loader.ts';
 import { locale } from './locale.ts';
 
 export { registerDictionary };
 
-registerDictionary('ui', UI_EN);
+registerDictionary('loader', LOADER_EN);
 
 /** Translates a source string. `{name}` in the text is filled from `values`. */
 export function t(source: string, values?: Record<string, string | number>): string {

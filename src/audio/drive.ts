@@ -4,13 +4,13 @@
 import type { Engine } from '../engine/kinematics.ts';
 import type { AnyLoadReadings, LoadCommand, LoadFrame, LoadReadings, LoadSpec } from '../engine/load.ts';
 import { LoadedCrank, type CrankReadings } from '../engine/loaded-crank.ts';
-import { createLoad } from '../engine/loads.ts';
+import { buildLoad, requireLoad } from '../engine/load-registry.ts';
 import { EngineSim, type EngineState } from '../engine/sim.ts';
 import type { EngineTorqueMap } from '../engine/torque-map.ts';
 import type { ValveState } from '../engine/valve-control.ts';
 import type { LadderRung } from './load-ladder.ts';
 import type { LoadMethod } from './process-meter.ts';
-import { synthConfig, type ListenPosition, type SynthConfig } from './synth.ts';
+import { synthConfig, type ListenPosition, type SynthConfig } from './synth-config.ts';
 import type { WorkletCommand, WorkletReport } from './worklet.ts';
 import workletUrl from './worklet.ts?worker&url';
 
@@ -414,8 +414,12 @@ export class Drive {
     this.post({ type: 'torqueMap', map });
   }
 
-  /** Puts a load on the crank, or takes it off with null. A new load starts in its resting state. */
+  /**
+   * Puts a load on the crank, or takes it off with null. A new load starts in its resting state. The module that calls
+   * this registers the load's kind (registerLoad): an unknown one throws here and leaves the crank as it was.
+   */
   setLoad(spec: LoadSpec | null): void {
+    if (spec) requireLoad(spec.kind);
     this.loadSpec = spec;
     // A new load starts at rest: its angles are not eased toward from the old one's (the box would spin back).
     this.shownFrame = null;
@@ -434,7 +438,7 @@ export class Drive {
     this.readingQueue = [];
     if (!this.torqueMap || !this.loadSpec) this.local.attach(null);
     else if (this.local.crank && !newLoad) this.local.crank.setMap(this.torqueMap);
-    else this.local.attach(new LoadedCrank(this.torqueMap, createLoad(this.loadSpec)));
+    else this.local.attach(new LoadedCrank(this.torqueMap, buildLoad(this.loadSpec)));
   }
 
   private queueReading(reading: CrankReadings<AnyLoadReadings>): void {

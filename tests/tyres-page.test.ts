@@ -20,7 +20,8 @@ import { outlineOf } from '../src/ui/tyres/compare-view.ts';
 import { pointCardHtml, testsHtml } from '../src/ui/tyres/evidence.ts';
 import { curveOf, isMeasured } from '../src/ui/tyres/friction-chart.ts';
 import { stopHref } from '../src/ui/tyres/pages.ts';
-import { clampNote, limitText, reason, verdict, WET_CHANGE } from '../src/ui/tyres/says.ts';
+import { limitText, reason, verdict, WET_CHANGE } from '../src/ui/tyres/says.ts';
+import { clampNote } from '../src/ui/tyres/setup-panel.ts';
 import { clamp, decode, DEFAULT_SETTINGS, encode, PRESSURE, WATER, type TyreSettings } from '../src/ui/tyres/state-code.ts';
 import { floatTests, waterCurves } from '../src/ui/tyres/water-chart.ts';
 import { allowed, COMPARE_CARS, DEFAULT_STATE, DEFAULT_TYPES, DIFFERS, factorySizes, queryOf, SPEED, stateOf, TELLING_KMH, TEMPERATURE, typesOf, withType, type CompareState } from '../src/ui/tyres/state.ts';
@@ -98,7 +99,7 @@ describe('the address', () => {
 
 describe('the code of the settings', () => {
   const built: TyreSettings = {
-    axle: 1, load: Newtons(5200), slip: Degrees(7.5), along: -12, camber: Degrees(-3),
+    axle: 1, load: Newtons(5200), slip: Degrees(7.5), along: -12, camber: Degrees(-3), rubber: Celsius(95), rolls: KmPerH(95),
     temperature: Celsius(4), speed: KmPerH(71), water: Millimetres(6.5), front: Millimetres(20), rear: Millimetres(-10), profile: 1, pressure: BarDifference(-0.4), tread: Millimetres(3.4),
   };
   const bounds = { factory: factorySizes('porsche-718-cayman-gt4'), deepest: Millimetres(8), surface: 'wet' as const };

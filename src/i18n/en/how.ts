@@ -1,7 +1,7 @@
 // English for «How a car works», the beginner's route (src/ui/how/): the words of its ten steps, the page around them
 // and «About the route». The page's chunk registers it (src/ui/car/load.ts and host.ts), before the 3D's own.
 export const HOW_EN: Record<string, string> = {
-  // The steps (steps.ts); their names are the shell's too and stand in UI_EN (src/shell/how-steps.ts)
+  // The steps (steps.ts); their names are the shell's too and stand in LOADER_EN (src/shell/how-steps.ts)
   'У циліндр, металеву трубу всередині двигуна, заходить повітря, а крихітний розпилювач додає до нього бензин: на повному газі лише одну краплю. Свічка підпалює цю суміш іскрою. За дві тисячні секунди все згоряє, і розжарений газ шукає, куди розширитися.':
     'Air enters the cylinder, a metal tube inside the engine, and a tiny nozzle adds gasoline to it: at full throttle just one drop. A spark plug lights the mixture. In two thousandths of a second it has all burned, and the red-hot gas looks for a way to expand.',
   'зменш краплю і подивись, як слабшає спалах.': 'make the drop smaller and watch the flash get weaker.',
@@ -134,8 +134,8 @@ export const HOW_EN: Record<string, string> = {
   'Зовнішнє колесо їде по колу, радіус якого більший на відстань між колесами. Тож за повне коло різниця — ця відстань, помножена на 2π: {m} м. Наскільки крутий сам поворот, не має значення.':
     'The outer wheel follows a circle whose radius is larger by the distance between the wheels. So over a full circle the difference is that distance times 2π: {m} m. How tight the turn itself is does not matter.',
   'листівка': 'a postcard',
-  'На колесо припадає приблизно чверть ваги авто. Якщо тиск у шині {bar} бар, дороги торкається близько {cm} см² гуми, а листівка А6 має 155 см². Обрис плями разом із канавками протектора більший: його показує сцена «Шина». Тиск — оцінка.':
-    'Each wheel carries about a quarter of the car’s weight. With {bar} bar in the tire about {cm} cm² of rubber touch the road, and an A6 postcard has 155 cm². The outline of the patch together with the grooves of the tread is larger: the “Tire” scene shows it. The pressure is an estimate.',
+  'На колесо припадає приблизно чверть ваги авто. Якщо тиск у шині {bar} бар, дороги торкається близько {cm} см² гуми, а листівка А6 має 155 см². Обрис плями разом із канавками протектора більший: його показує сцена «Пляма» розділу «Шини». Тиск — оцінка.':
+    'Each wheel carries about a quarter of the car’s weight. With {bar} bar in the tire about {cm} cm² of rubber touch the road, and an A6 postcard has 155 cm². The outline of the patch together with the grooves of the tread is larger: the “Patch” scene of the “Tires” section shows it. The pressure is an estimate.',
   'півтора літра води': 'a liter and a half of water',
   'Енергії руху авто масою {kg} кг на швидкості {v} км/год вистачить, щоб нагріти {l} л води від 20 до 100 °C.':
     'The energy of motion of a car of {kg} kg at {v} km/h is enough to heat {l} L of water from 20 to 100 °C.',

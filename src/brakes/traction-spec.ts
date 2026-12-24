@@ -18,7 +18,12 @@ function passes(device: AxleDevice): Pick<BrakeControlDef, 'bias' | 'preloadNm'>
     case 'superposition':
     case 'viscous':
       return {};
-    default:
+    case 'open':
+    case 'plate':
+    case 'helical':
+    case 'torsen':
+    case 'coupling':
+    case 'locked':
       return { bias: biasRatio(device), ...('preloadNm' in device && device.preloadNm ? { preloadNm: device.preloadNm } : {}) };
   }
 }

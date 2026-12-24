@@ -120,7 +120,7 @@ export function systemsOf(spec: EngineSpec): SystemsSpec {
     boostBar: boosted ? 0.8 : 0,
     intercooler: boosted && spec.aspiration !== 'supercharged' ? 0.7 : 0,
     supercharger: spec.aspiration === 'supercharged' ? 'roots' : null,
-    afr: diesel ? 14.5 : 14.7,
+    afr: diesel ? 14.5 : 14.6,
     lhvMJ: diesel ? 42.7 : 43,
     lambda: diesel ? 1.4 : 0.9,
     ignitionOffset: 0,

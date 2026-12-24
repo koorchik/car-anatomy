@@ -17,7 +17,7 @@
 // The run is worked out in portions: advance() takes the wall time it may use, and however it is cut the record is the
 // same, bit for bit. The runs of the route are route-runs.ts. No DOM, no text.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { solveMinNorm } from '../drivetrain/linalg.ts';
 import type { Engine } from '../engine/kinematics.ts';
 import { LoadedCrank } from '../engine/loaded-crank.ts';

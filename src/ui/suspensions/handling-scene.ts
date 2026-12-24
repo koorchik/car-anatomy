@@ -55,7 +55,7 @@ import {
 } from './handling-manoeuvres.ts';
 import { ManoeuvreChart } from './manoeuvre-chart.ts';
 import type { PageChoice } from './pages.ts';
-import { barSeat } from './roll-scene.ts';
+import { barSeat, frontRelay } from './roll-scene.ts';
 import { inertiaNote } from './roll-text.ts';
 
 /** Wall time a frame may spend running ahead, ms. */
@@ -625,13 +625,13 @@ export class HandlingScene {
     } catch {
       // No rack on this axle: the wheels are drawn straight.
     }
-    const bar = (end: AxleEnd): boolean => axleOf(design, end).barMm > 0;
+    const bar = (end: AxleEnd, at: ResolvedCorner): number => (barSeat(at) ? axleOf(design, end).barMm : 0);
     return {
       roll: {
         chassis,
         axles: [
-          { which: 'front', corner: front, antiRollBar: bar('F') && barSeat(front) },
-          { which: 'rear', corner: rear, antiRollBar: bar('R') && barSeat(rear) },
+          { which: 'front', corner: front, barMm: bar('F', front), relay: frontRelay(design, carId) },
+          { which: 'rear', corner: rear, barMm: bar('R', rear) },
         ],
         shell,
       },

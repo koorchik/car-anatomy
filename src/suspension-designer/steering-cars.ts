@@ -2,11 +2,16 @@
 // it adds on the MacPherson page. The scene takes the page's car (pageDesign) and steers its front axle; the designer's
 // chain (chassisToSpec) gives the ChassisSpec the steering rig reads, so the scene and the designer agree.
 //
-// - An independent front axle is steered by a rack here: the 3D of an independent axle has no pitman arm. A car whose
-//   documents name a box (the Corvair's recirculating ball, the Beetle's worm and roller) keeps it in its design, and the
-//   scene steers it by the rack and says so (`gearSwapped`). A box with a pitman arm, a centre link and an idler arm was
-//   decision 20's front axle (the Mercedes-Benz 190, build order A1), but no primary source confirmed the W201's gear
-//   (src/data/steering-examples.ts), so the scene does not show a car whose gear is unconfirmed and not a rack: the
+// - An independent front axle is steered by its design's gear: a rack, or a box with a pitman arm, a relay rod and an
+//   idler arm (relay-linkage.ts draws it). The Chevrolet Corvair is the page car with such a box: its shop manual names
+//   the gear, the linkage, its place ahead of the wheels, 23.5:1 over all and the outer wheel's angle at 20° of the
+//   inner one; the lengths of the arms are the site's, chosen to give those figures (templates/double-wishbone.ts).
+// - A box whose linkage is another one is not drawn as that: the Volkswagen Beetle's two tie rods start at the arm of
+//   its worm-and-roller box, with no idler arm and no relay rod, on an axle of trailing arms the designer cannot build.
+//   Its front is a stand-in (PageCar.frontStandIn), so the scene steers it by a rack set to the printed overall ratio and
+//   turns, and says so (`gearSwapped`).
+// - Decision 20's car for the box was the Mercedes-Benz 190 (build order A1), but no primary source confirmed the W201's
+//   gear (src/data/steering-examples.ts), and the scene does not show a car whose gear is unconfirmed and not a rack: the
 //   W201 has no steering scene, rather than a rack it never had.
 // - A steered solid axle needs a track bar for the drag link to match (the Jeep Wrangler YJ has one beside its leaf
 //   springs, per Wikipedia). The solid axle model locates an axle by its leaves or by rods and a track bar, not both, so a
@@ -28,7 +33,7 @@ import { pageDesign } from './from-setup.ts';
 import type { PageCar, SuspensionPage } from './page-cars.ts';
 import { chassisToSpec } from './to-spec.ts';
 import type { KnuckleKind } from '../suspension/spec.ts';
-import type { SteeringGearKind } from '../suspension/steering.ts';
+import { VARIABLE_RAMP_RAD, type SteeringGearKind } from '../suspension/steering.ts';
 import { STEER_LEVEL_G } from '../suspension/evaluate-steering.ts';
 
 /** First years of production power steering and of electric assist (Wikipedia, «Power steering»; see the header).
@@ -54,7 +59,7 @@ export interface SteeringCar {
   /** The design's front axle is the designer's stand-in for the car's own (PageCar.frontStandIn). */
   frontStandIn: boolean;
   assistBasis: AssistBasis;
-  /** The car's own gear where the scene steers it by a rack instead (see the header). */
+  /** The car's own gear where the scene steers its stand-in front by a rack instead (see the header). */
   gearSwapped: SteeringGearKind | null;
   /** Whether a document names the car's gear. */
   gearStated: boolean;
@@ -66,6 +71,24 @@ export interface SteeringCar {
 export function steeringUnconfirmed(car: PageCar | null): boolean {
   const ex = car ? STEERING_EXAMPLES.find((e) => e.id === car.link.car) : undefined;
   return !!ex && ex.linkage !== 'drag-link' && ex.gear !== 'rack' && ex.unverified.includes('gear');
+}
+
+/** Turns of the ramp of a variable gear that a gear without one would need for as much: ∫₀^θ of the gain is
+ *  θ + (v − 1)·(θ − 2R/3) past the ramp R (steering.ts). */
+const RAMP_LOST_RAD = (2 * VARIABLE_RAMP_RAD) / 3;
+
+/** The rack that steers a stand-in front with the printed overall ratio on centre and the printed turns from lock to lock:
+ *  its travel per turn, and the gain toward the lock that the stand-in's own arms leave to it. */
+function standInRack(design: ChassisDesign, printed: PageCar['steering'] | null): Partial<ChassisDesign> {
+  const rack: Partial<ChassisDesign> = { steeringGearF: 'rack', variableRatioF: 1 };
+  if (!printed) return rack;
+  const now = editChassis(design, rack);
+  const perf = evaluateSteering(chassisToSpec(now));
+  if (!perf) return rack;
+  const rackMmPerRevF = (axleOf(now, 'F').rackMmPerRev * perf.ratioCentre) / printed.ratio;
+  const theta = printed.turns * Math.PI;
+  const even = (2 * Math.PI * perf.lock.travel * 1000) / rackMmPerRevF;
+  return { ...rack, rackMmPerRevF, variableRatioF: 1 + (even - theta) / (theta - RAMP_LOST_RAD) };
 }
 
 /** The design the steering scene starts from for a page's car; null where it has no steering scene. */
@@ -82,10 +105,9 @@ export function steeringCar(page: SuspensionPage, car: PageCar | null): Steering
       patch.solidLateralF = 'panhard';
       leafSwapped = true;
     }
-  } else if (front.steeringGear !== 'rack') {
-    // The 3D has no centre link for an independent axle's box (see the header).
+  } else if (front.steeringGear !== 'rack' && car?.frontStandIn) {
     gearSwapped = front.steeringGear;
-    patch.steeringGearF = 'rack';
+    Object.assign(patch, standInRack(design, car.steering ?? null));
   }
   const year = car ? firstYear(car.link.years) : null;
   let assistBasis: AssistBasis = 'typical';

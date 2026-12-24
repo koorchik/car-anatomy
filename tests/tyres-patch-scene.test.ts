@@ -7,7 +7,7 @@ import { OPEN_TYRE_PAGES, TYRE_PAGES } from '../src/data/tyres.ts';
 import { degToRad, Degrees, Metres, Millimetres, Newtons, Radians, Seconds } from '../src/shared/units.ts';
 import { areaOf, printEdges } from '../src/tyres/patch.ts';
 import { TYRE_IDS } from '../src/vehicle/vehicle.ts';
-import { asMade, factoryPrint, forceCamber, loadCurves, loadCurvesKey, measuredTo, patchStateOf, readPatch, SWEPT_LOADS } from '../src/ui/tyres/patch-reading.ts';
+import { asMade, factoryPrint, forceCamber, loadCurves, loadCurvesKey, measuredTo, patchShares, patchStateOf, readPatch, SWEPT_LOADS } from '../src/ui/tyres/patch-reading.ts';
 import { allowed, COMPARE_CARS, type CompareState } from '../src/ui/tyres/state.ts';
 import { LOAD } from '../src/ui/tyres/state-code.ts';
 
@@ -106,6 +106,15 @@ describe('the controls', () => {
     expect(told(set({ rear: mmOf(10) }))).toEqual(told(STREET));
     const steps = [-1, 1].map((profile) => set({ profile })).filter((state) => state.profile !== 0);
     for (const state of steps) expect(told(state)).not.toEqual(told(STREET));
+  });
+
+  it('tells what sticks and what slides so that the two make a hundred', () => {
+    const shares = (adhesion: number) => patchShares({ contact: { ...readPatch(STREET).contact, adhesion } });
+    expect(shares(0.004)).toEqual(shares(0));
+    expect(shares(0.996)).toEqual({ stick: 100, slide: 0 });
+    // Rounded apart, both halves would go up.
+    expect(shares(0.595)).toEqual({ stick: 60, slide: 40 });
+    expect(shares(0.594)).toEqual({ stick: 59, slide: 41 });
   });
 
   it('holds the forces at the camber the curves are good for while the picture leans on', () => {

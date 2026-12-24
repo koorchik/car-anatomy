@@ -67,7 +67,7 @@ export function sizeWords(read: SidewallCode): string {
   return [
     t('Ширина {width}. Боковина — {aspect} % від неї, тобто {wall} заввишки.', { width: mm(widthMm), aspect: num(aspect), wall: mm(sidewallMm) }),
     aspectAssumed ? t('Цього відсотка в написі немає: узято звичайний для старих шин.') : '',
-    t('Каркас {kind}. Обід {rim}″, а все колесо {outer} у діаметрі.', { kind: CONSTRUCTION[construction](), rim: num(rimIn, rimIn % 1 ? 1 : 0), outer: mm(outerDiameterMm) }),
+    t('Каркас {kind}. Обід {rim}″, тобто {rimMm}, а все колесо {outer} у діаметрі.', { kind: CONSTRUCTION[construction](), rim: num(rimIn, rimIn % 1 ? 1 : 0), rimMm: mm(25.4 * rimIn), outer: mm(outerDiameterMm) }),
   ].filter(Boolean).join(' ');
 }
 
@@ -89,7 +89,8 @@ const ENTRIES: Readonly<Record<Mark, { title(): string; body(): string }>> = {
   service: {
     title: () => t('Навантаження і швидкість'),
     body: () => `<p id="typ-mark-service"></p>
-      <p>${t('XL означає посилену шину: вона везе більше за звичайну того самого розміру, і це вже враховано в індексі.')}</p>`,
+      <p>${t('XL означає посилену шину: вона везе більше за звичайну того самого розміру, і це вже враховано в індексі.')}</p>
+      <p class="ty-note">${t('Таблиці індексів — ETRTO, у переказі Вікіпедії: {link}', { link: source('indices') })}</p>`,
   },
   ms: {
     title: () => t('M+S: болото і сніг'),

@@ -2,20 +2,14 @@
 
 import { DESIGN_ENGINES } from '../data/design-engines.ts';
 import { ENGINE_VARIANTS } from '../data/engine-variants.ts';
-import { CATALOGUE, ENGINES, engineDesign } from '../data/engines.ts';
-import type { EngineSpec } from '../engine/spec.ts';
+import { CATALOGUE, ENGINES } from '../data/engines.ts';
 import { t } from '../i18n/t.ts';
 import { resolveDesign } from './constraints.ts';
 import { DEFAULT_DESIGN, isRotary, type ChargerKind, type Design, type DesignLayout, type Muffler } from './design.ts';
 import { FUELS, type FuelId } from './fuels.ts';
 import { SYSTEM_KEYS } from './systems.ts';
 
-/** A catalogue engine as a design: its own configuration, ready to be changed. */
-export function designFromSpec(spec: EngineSpec): Design {
-  const design = engineDesign(spec.id);
-  if (!design) throw new Error(`No catalogue entry for ${spec.id}`);
-  return design;
-}
+export { designFromSpec } from './from-spec.ts';
 
 /**
  * The exhaust that usually comes with a layout. It shapes the sound far more than the angle of the cylinders:

@@ -8,17 +8,15 @@
 // This follows the structure of the pipe models in the Sound Design Toolkit and of
 // Baldan et al., "Physically informed car engine sound synthesis" (2015).
 
-import { mod, type Engine } from '../engine/kinematics.ts';
-import { EngineSim, type EngineSnapshot, type SimParams } from '../engine/sim.ts';
-import type { ValveTiming } from '../engine/spec.ts';
-import type { SuperchargerKind } from '../engine/systems-spec.ts';
+import { mod } from '../engine/kinematics.ts';
+import { EngineSim, type EngineSnapshot } from '../engine/sim.ts';
 import { interpolate, liveTiming } from '../engine/valve-control.ts';
-import { LOUDNESS_TRIM } from './loudness-trim.ts';
 import { AllPass, Biquad, Delay, Noise, OnePoleHP, OnePoleLP, Pipe, softClip } from './dsp.ts';
 import { GearVoice } from './gear-voice.ts';
+import type { ListenPosition, SynthConfig, SynthCylinder } from './synth-config.ts';
 import { TyreVoice, TYRES_AT } from './tyre-voice.ts';
 
-export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
+export { synthConfig, runnerOffsets, type ListenPosition, type SynthConfig, type SynthCylinder, type SynthValves } from './synth-config.ts';
 
 /**
  * The gears' whine at each listening position, against its level by the exhaust (gearbox plan, mixing) [estimates].
@@ -28,11 +26,11 @@ export type ListenPosition = 'exhaust' | 'bay' | 'cabin';
  * anywhere. The cabin's filter takes the engine's highs and the bay's mix has less exhaust, so the whine's share grows
  * there by itself: these gains keep it 20–25 dBA under on the pull in second in every car that whines
  * (tests/drivetrain-sound.test.ts 5), the largest share in the cabin, where the box reaches through the floor and the
- * tunnel. The M3 E46, whose cabin hears the least of its engine, bounds the cabin's from above; the E30 bounds the
- * bay's from below and the Civic keeps the two apart, so both sit within a tenth of a decibel of a bound.
+ * tunnel. The M3 E46, whose cabin hears the least of its engine, bounds the cabin's from above, half a decibel off; the
+ * boosted 911 Carrera T bounds the bay's from below and keeps the two apart.
  * @source sound/gear-mix
  */
-export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.538, cabin: 0.73 };
+export const GEAR_AT: Record<ListenPosition, number> = { exhaust: 1, bay: 0.548, cabin: 0.755 };
 /**
  * The box's own noises, its crunch, knocks and rattle, outside the car and in its cabin [estimates]. The housing that
  * whines gives them off as well, so from under the hood into the cabin they grow as much as the whine does.
@@ -61,143 +59,6 @@ const COLD_SOUND_SPEED = 345; // m/s in intake air
  * @source sound/quarter-wave
  */
 const RUNNER_END = -0.55;
-
-export interface SynthCylinder {
-  fire: number;
-  /** Crank angle at which the exhaust opens. */
-  evo: number;
-  /** Crank angle at which the intake opens. */
-  ivo: number;
-  group: number;
-  headerM: number;
-}
-
-export interface SynthConfig {
-  sim: SimParams;
-  cylinders: SynthCylinder[];
-  groupPans: number[];
-  pipeM: number;
-  open: number;
-  rasp: number;
-  trim: number;
-  isDiesel: boolean;
-  /** Exhaust port opens abruptly, as in a Wankel engine. */
-  sharpPort: boolean;
-  rough: number;
-  pops: number;
-  /** Audible share of the turbo's whistle. */
-  turboWhine: number;
-  /** Audible share of the boost dumped when the throttle closes. */
-  blowoff: number;
-  displacementCc: number;
-  /** Number of turbochargers, 0 for none. */
-  turbos: number;
-  /** Power one turbocharger is sized for, hp: a small wheel turns faster. */
-  turboHp: number;
-  /** Mechanical supercharger, a whine locked to the crank. */
-  supercharger: SuperchargerKind | null;
-  /** Intake runner length, metres. */
-  intakeM: number;
-  /** Variable valve gear: what the live events are measured against. The gear itself is in sim.valves. */
-  valves?: SynthValves;
-}
-
-export interface SynthValves {
-  /** Events at park on the main cam, which evo and ivo of each cylinder already hold. */
-  timing: ValveTiming;
-  compression: number;
-  /** Rod length over stroke, for the cylinder volume at the moment the exhaust opens. */
-  rodRatio: number;
-}
-
-/** Share of the spacing of two rotors, or two cylinders [estimate, fitted to recordings of one car, an RX-8]. @source sound/runner-offsets */
-const PAIR_OFF_CENTRE = 0.25;
-
-/**
- * How much longer (+) or shorter (-) each cylinder's primary pipe is than the collector's average, metres, by cylinder
- * number. The collector sits amidships of the cylinders it serves, so the end ones reach further along the crank. Two
- * rotors or two cylinders would then be exactly alike, which no manifold makes them: there it sits PAIR_OFF_CENTRE of
- * their spacing to one side. The path difference grows into a phase difference with frequency, which is one source of a
- * real engine's orders between the firing ones (SAE 2003-01-1657 for Y-pipe branches; compared with recordings in
- * docs/engine-sound-model.md).
- * @source sound/runner-offsets
- */
-export function runnerOffsets(engine: Engine): Map<number, number> {
-  const offsets = new Map<number, number>();
-  for (const group of engine.spec.exhaust.groups) {
-    const served = engine.cylinders.filter((c) => group.includes(c.n));
-    const zs = served.map((c) => c.z);
-    const [low, high] = [Math.min(...zs), Math.max(...zs)];
-    const pair = new Set(zs).size === 2;
-    const middle = (low + high) / 2 + (pair ? PAIR_OFF_CENTRE * (high - low) : 0);
-    const reach = zs.map((z) => Math.abs(z - middle));
-    const mean = reach.reduce((a, b) => a + b, 0) / Math.max(1, reach.length);
-    served.forEach((c, i) => offsets.set(c.n, (reach[i]! - mean) / 1000));
-  }
-  return offsets;
-}
-
-/** Shortest primary pipe the offsets may leave, metres. @source sound/runner-offsets */
-const MIN_RUNNER_M = 0.1;
-
-/** @source sound/crank-events, sound/rotor-ports */
-export function synthConfig(engine: Engine, trimOverride?: number): SynthConfig {
-  const spec = engine.spec;
-  const header = spec.exhaust.headerM;
-  const groups = spec.exhaust.groups;
-  const groupOf = new Map<number, number>();
-  groups.forEach((g, i) => g.forEach((n) => groupOf.set(n, i)));
-  const pans = spec.exhaust.pans ?? groups.map(() => 0);
-  const offsets = runnerOffsets(engine);
-  const isRotary = engine.isRotary;
-  const turbos = { na: 0, turbo: 1, 'twin-turbo': 2, 'quad-turbo': 4, supercharged: 0 }[spec.aspiration];
-  const tuning = spec.tuning;
-  return {
-    sim: {
-      cylinders: spec.cylinders,
-      cycle: engine.cycle,
-      // A rotor fires once per shaft turn, a piston once every two.
-      firesPerRev: isRotary ? spec.cylinders : spec.cylinders / 2,
-      idleRpm: spec.idleRpm,
-      redlineRpm: spec.redlineRpm,
-      revTimeS: spec.revTimeS,
-      rough: spec.rough,
-      turbo: turbos > 0,
-      torqueTable: tuning?.torqueTable,
-      boostLagS: tuning?.boostLagS,
-      catches: tuning?.catches,
-      boostRatio: tuning?.boostRatio,
-      supercharger: tuning?.supercharger || undefined,
-      valves: spec.vvt,
-    },
-    cylinders: engine.cylinders.map((c) => ({
-      fire: c.fire,
-      // A Wankel chamber is at 25 % of its cycle when its flank uncovers the port.
-      evo: mod(c.fire + (isRotary ? 0.22 * engine.cycle : engine.timing.exhaustOpen), engine.cycle),
-      ivo: mod(c.fire + (isRotary ? 0.48 * engine.cycle : engine.timing.intakeOpen), engine.cycle),
-      group: groupOf.get(c.n) ?? 0,
-      // Lengths given pipe by pipe already hold their differences.
-      headerM: typeof header === 'number' ? Math.max(MIN_RUNNER_M, header + (offsets.get(c.n) ?? 0)) : (header[c.n - 1] ?? 0.6),
-    })),
-    groupPans: pans,
-    pipeM: spec.exhaust.pipeM,
-    open: spec.exhaust.open,
-    rasp: spec.exhaust.rasp,
-    trim: trimOverride ?? tuning?.trim ?? LOUDNESS_TRIM[spec.id] ?? 0.4,
-    isDiesel: spec.fuel === 'diesel',
-    sharpPort: isRotary,
-    rough: spec.rough,
-    pops: spec.pops,
-    turboWhine: spec.turboWhine,
-    blowoff: spec.blowoff,
-    displacementCc: engine.displacementCc,
-    turbos,
-    turboHp: spec.turboHp,
-    supercharger: tuning?.supercharger || null,
-    intakeM: tuning?.intakeM ?? 0.32,
-    valves: spec.vvt && !isRotary ? { timing: engine.timing, compression: spec.compression, rodRatio: spec.rodRatio } : undefined,
-  };
-}
 
 /** Cylinder volume over the chamber volume at a crank angle after firing TDC. @source sound/cylinder-volume */
 export function cylinderVolume(compression: number, rodRatio: number, angleDeg: number): number {
@@ -409,7 +270,7 @@ const SUCTION_SLOPE = 0.7;
 const SUCTION_BEND = 4.5;
 /**
  * A pressure wave travels faster where it is stronger, so its crest catches up with its front: that edge is the rasp of
- * a race exhaust. Seconds a unit of amplitude gains on the way: a crest a fifth of a bar high runs about a tenth faster
+ * a race exhaust. Seconds a unit of amplitude gains on the way: a crest a fifth of a bar high runs about a sixth faster
  * than sound, some 0.5 ms over two metres [estimate]. `rasp` sets the share of it.
  * @source sound/wave-steepening
  */

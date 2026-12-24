@@ -1,10 +1,12 @@
 /// <reference types="vitest/config" />
 import { configDefaults } from 'vitest/config';
 import { defineConfig } from 'vite';
+import { chunkSizes } from './scripts/chunk-sizes.ts';
 
 // Relative base so the build works from any GitHub Pages sub-path.
 export default defineConfig({
   base: './',
+  plugins: [chunkSizes()],
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
   // Scratch output and the headless browser's profile live there: their HTML files would reload the open page.
   server: { watch: { ignored: ['**/.tmp/**', '**/.playwright-mcp/**'] } },

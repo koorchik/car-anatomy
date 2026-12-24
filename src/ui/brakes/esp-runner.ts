@@ -8,7 +8,7 @@ export class EspRunner extends SlotRunner<EspSceneRequest, EspAnswer> {
   constructor() {
     super({
       worker: () => new Worker(new URL('../../data/brake-esp-worker.ts', import.meta.url), { type: 'module' }),
-      here: async () => (await withDictionaries(['engines', 'presets', 'systems', 'driveline-parts'], () => import('../../data/brake-esp-scene.ts'))).espSceneRunOf,
+      here: async () => (await withDictionaries(['engine-common', 'engine-records', 'gearbox-records', 'driveline-parts'], () => import('../../data/brake-esp-scene.ts'))).espSceneRunOf,
     });
   }
 }

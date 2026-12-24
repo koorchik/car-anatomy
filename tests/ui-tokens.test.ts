@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 /** Literal colours and radii outside the tokens, per file, as they stand: lower a count when a file loses some. */
 const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/home/home.css': { colours: 19, radii: 5 },
-  'src/shell/shell.css': { colours: 24, radii: 18 },
+  'src/shell/shell.css': { colours: 23, radii: 17 },
   'src/ui/balance-panel.css': { colours: 3, radii: 5 },
   'src/ui/car-designer/car-designer.css': { colours: 10, radii: 3 },
   'src/ui/car/car.css': { colours: 10, radii: 2 },
@@ -26,7 +26,7 @@ const ALLOWED: Record<string, { colours: number; radii: number }> = {
   'src/ui/gearboxes/power-split/power-split.css': { colours: 1, radii: 0 },
   'src/ui/gearboxes/sequential/sequential.css': { colours: 5, radii: 1 },
   'src/ui/suspension-designer/designer.css': { colours: 4, radii: 4 },
-  'src/ui/suspensions/suspensions.css': { colours: 24, radii: 8 },
+  'src/ui/suspensions/suspensions.css': { colours: 23, radii: 7 },
 };
 
 const files = (dir: string): string[] =>
@@ -88,7 +88,7 @@ describe("an article's words", () => {
     const words = ['.lead', '.figures', '.note', '.note.small', '.verify', '.pros-cons ul', '.cars'];
     const selectors = (file: string): string[] =>
       [...readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1]!.split(',').map((s) => s.trim()));
-    expect(selectors('src/shell/shell.css')).toEqual(expect.arrayContaining(words));
+    expect(selectors('src/shell/frame.css')).toEqual(expect.arrayContaining(words));
     for (const file of files('src').filter((f) => !f.startsWith('src/shell/'))) expect(selectors(file).filter((s) => words.includes(s)), file).toEqual([]);
   });
 });

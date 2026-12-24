@@ -8,7 +8,7 @@
 import { CARS } from '../../data/cars.ts';
 import { engineById, engineFacts } from '../../data/engines.ts';
 import { SUMP_CARS } from '../../data/sump-cars.ts';
-import { designFromSpec } from '../../designer/presets.ts';
+import { designFromSpec } from '../../designer/from-spec.ts';
 import { buildEngine } from '../../engine/kinematics.ts';
 import { systemsOf } from '../../engine/systems-spec.ts';
 import type { LubeRun } from '../../lubrication/run.ts';

@@ -18,7 +18,7 @@ import { SolidAxle, newSolidSample } from '../suspension/solid-kinematics.ts';
 import { buildAxleLite } from '../suspension/axle-lite.ts';
 import { widenCorner } from '../suspension/car-chassis.ts';
 import { macphersonJtekt } from '../suspension/templates/macpherson.ts';
-import { doubleWishbone } from '../suspension/templates/double-wishbone.ts';
+import { doubleWishbone, LINKAGE_AHEAD } from '../suspension/templates/double-wishbone.ts';
 import { multilink, multilinkDefaults } from '../suspension/templates/multilink.ts';
 import { pushrod, pushrodDefaults } from '../suspension/templates/pushrod.ts';
 import { pivotAxle } from '../suspension/templates/pivot.ts';
@@ -110,6 +110,7 @@ function drawLayout(a: AxleParams, end: AxleEnd, drive: Drive): AxleSpec<AnyAxle
         kpiDeg: a.kpiDeg,
         casterDeg: a.casterDeg,
         scrubM: a.scrubMm / 1000,
+        ...(a.steerArmAhead ? LINKAGE_AHEAD : {}),
         tieRodZM: a.tieRodZMm / 1000,
         tieRodDzM: a.tieRodDzMm / 1000,
         steered: end === 'F',
@@ -229,7 +230,7 @@ export function buildAxleGeometry(a: AxleParams, end: AxleEnd, drive: Drive, whe
  *  strut's damper, which the spec carries for the drawing. */
 const GEOMETRY_KEYS = [
   'layout', 'trackMm', 'knuckle', 'strutDamper', 'kingpinOffsetMm', 'kpiDeg', 'casterDeg', 'scrubMm', 'lowerArmMm', 'upperArmMm',
-  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'sweepDeg',
+  'upperAngleDeg', 'lowerPivotZMm', 'lowerBallZMm', 'upperBallZMm', 'svAngleDeg', 'tieRodZMm', 'tieRodDzMm', 'steerArmAhead', 'sweepDeg',
   'pivotArmMm', 'pivotYMm', 'pivotDzMm', 'pivotSvDeg', 'beamPos', 'shearDzMm', 'beamArmMm', 'beamBushInMm',
   'beamBushDzMm', 'beamTorsionNmRad', 'solidLateral', 'solidLinks', 'lowerLinkMm', 'upperLinkMm', 'linkAngleDeg',
   'upperLinkAngleDeg', 'lateralZMm', 'diffOutputYMm', 'diffOutputDzMm', 'camberDeg', 'toeDeg', 'tyreWidthMm',

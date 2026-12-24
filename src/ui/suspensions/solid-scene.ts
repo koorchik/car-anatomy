@@ -14,7 +14,7 @@ import { t } from '../../i18n/t.ts';
 import { actionColumnHtml } from '../widgets/action-column.ts';
 import type { ViewMode } from '../../scene/model-types.ts';
 import { BIND_FULL_M } from '../../scene/suspension/solid-axle-model.ts';
-import { SolidRigModel, solidWheel } from '../../scene/suspension/solid-rig-model.ts';
+import { solidBar, SolidRigModel, solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import { onSegment, setSegment } from '../../shell/segmented.ts';
 import { Axle } from '../../suspension/kinematics.ts';
 import { cornerCamberRoad, SolidRig, type SolidRigInput, type SolidRigOut } from '../../suspension/solid-rig.ts';
@@ -389,6 +389,7 @@ export class SolidScene {
         spec: b.spec,
         wheel: solidWheel(a),
         brakeInboard: brakeInboardAt(design, end),
+        bar: solidBar(a),
       });
       this.model.setView(this.host.viewMode());
       if (this.active) this.host.showModel(this.model, keep);

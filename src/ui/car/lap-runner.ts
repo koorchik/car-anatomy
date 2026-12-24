@@ -23,6 +23,6 @@ export class CarLapRunner {
 
   /** The job on this thread. */
   private here(car: string): Promise<CarLapData> {
-    return withDictionaries(['engines', 'presets', 'systems', 'lubrication'], () => import('./lap-job.ts')).then((m) => m.carLapData(car));
+    return withDictionaries(['engine-common', 'lubrication-common', 'engine-records', 'gearbox-records'], () => import('./lap-job.ts')).then((m) => m.carLapData(car));
   }
 }

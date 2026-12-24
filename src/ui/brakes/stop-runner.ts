@@ -11,7 +11,7 @@ export class StopRunner extends SlotRunner<StopRequest, StopRecord> {
   constructor() {
     super({
       worker: () => new Worker(new URL('../../data/brake-stops-worker.ts', import.meta.url), { type: 'module' }),
-      here: async () => (await withDictionaries(['engines', 'presets', 'systems'], () => import('../../data/brake-stops.ts'))).stopRunOf,
+      here: async () => (await withDictionaries(['engine-common', 'engine-records', 'gearbox-records'], () => import('../../data/brake-stops.ts'))).stopRunOf,
     });
   }
 }

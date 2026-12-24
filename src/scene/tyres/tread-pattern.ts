@@ -10,7 +10,7 @@ import { TREAD_EDGE, type TreadPattern } from './tread-data.ts';
 export { TREAD_PATTERNS } from './tread-data.ts';
 
 /** Rim width as a share of the section's, as the wheels beside it have it (tyre-model.ts). */
-const RIM_SHARE = 0.86;
+export const RIM_SHARE = 0.86;
 
 /** The outline of the unloaded tyre. */
 export interface Outline {

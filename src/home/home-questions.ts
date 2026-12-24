@@ -68,7 +68,6 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
     { ask: () => t('Що робить підвіска, коли колесо наїжджає на перешкоду?'), href: '#/suspensions/macpherson?s=bump' },
     { ask: () => t('Чому авто виносить назовні повороту?'), href: '#/suspensions/macpherson?s=handling' },
     { ask: () => t('Чи тримає жорстка підвіска краще на поганій дорозі?'), href: '#/suspensions/macpherson?s=road' },
-    { ask: () => t('Чому шина тримає, лише коли трохи ковзає?'), href: '#/suspensions/macpherson?s=tyre' },
     { ask: () => t('Чому внутрішнє колесо повертає крутіше за зовнішнє?'), href: '#/suspensions/macpherson?s=steering' },
     { ask: () => t('Чому порожнє авто трясе більше, ніж завантажене?'), href: '#/suspensions/macpherson?s=springs' },
     { ask: () => t('Чому колесо нахиляється, коли підвіска стискається?'), href: '#/suspensions/double-wishbone?s=travel' },
@@ -77,7 +76,10 @@ export const QUESTIONS: Readonly<Record<Exclude<SectionId, 'car'>, readonly Ques
     { ask: () => t('Чому на нерозрізному мосту одне колесо нахиляє друге?'), href: '#/suspensions/live-axle?s=axle' },
     { ask: () => t('Скільки зчеплення лишається в кожної шини на колі?'), href: '#/suspensions/macpherson?s=lap' },
   ],
-  tyres: [{ ask: () => t('Чому зимові шини влітку тримають гірше?'), href: '#/tyres?g=dry' }],
+  tyres: [
+    { ask: () => t('Чому зимові шини влітку тримають гірше?'), href: '#/tyres?g=dry' },
+    { ask: () => t('Чому шина тримає, лише коли трохи ковзає?'), href: '#/tyres/street?s=patch' },
+  ],
   brakes: [
     // On the M3 of this page: the fixed caliper's Cayman GT4 is the exception, its rear brakes are too strong for it.
     { ask: () => t('Чому передні гальма сильніші за задні?'), href: '#/brakes/floating?s=balance' },

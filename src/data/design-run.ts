@@ -6,7 +6,7 @@
 // layouts below, as the cars there do: the run shows what the drive does to the car, not its suspension. Main thread,
 // worker, scripts and tests.
 
-import { synthConfig } from '../audio/synth.ts';
+import { synthConfig } from '../audio/synth-config.ts';
 import { decodeDriveline } from '../drive-layout/designer/codec.ts';
 import { hasCentreGears, type DrivelineDesign } from '../drive-layout/designer/design.ts';
 import { donorOf, type ElectricDonor, type GearedDonor } from '../drive-layout/designer/donors.ts';

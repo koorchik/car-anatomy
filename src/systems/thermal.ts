@@ -9,10 +9,10 @@ import { fourStrokeLitres, strokeM } from './size.ts';
 
 /** Model seconds per second on screen. @source lubrication/warmup-speed */
 export const WARMUP_SPEED = 20;
+/** Between Subaru's 80-84 C without a turbocharger and Porsche's 81. @source lubrication/thermostat */
+export const THERMOSTAT_OPEN_C = 82;
 /** @source lubrication/thermostat */
-export const THERMOSTAT_OPEN_C = 88;
-/** @source lubrication/thermostat */
-export const THERMOSTAT_FULL_C = 100;
+export const THERMOSTAT_FULL_C = 95;
 /**
  * Flaps in the fan housing of an air-cooled engine, worked by a thermostat in the warm air: shut on a cold engine, fully
  * open here, C of the finned metal (the Beetle's and the Fiat 126's workshop manuals describe them; the temperatures and
@@ -224,8 +224,8 @@ export class ThermalModel {
       s.engineC = AMBIENT_C;
       s.oilC = AMBIENT_C;
     } else {
-      s.engineC = liquid ? 89 : this.params.cooling === 'fan' ? 86 : 75;
-      s.oilC = liquid ? 90 : 88;
+      s.engineC = liquid ? 83 : this.params.cooling === 'fan' ? 86 : 75;
+      s.oilC = liquid ? 85 : 88;
     }
     // Idling warm, the thermostat stands barely open.
     s.thermostat = liquid ? Math.min(0.04, thermostatTarget(s.engineC)) : this.params.cooling === 'fan' ? flapTarget(s.engineC) : 0;

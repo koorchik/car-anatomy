@@ -68,9 +68,13 @@ describe('the dots of the charge', () => {
   });
 
   it('go out through the intake again where the piston blows some of the charge back', () => {
-    const { dots } = dotsOf(RUNS.get('b6')!.shown!.record);
+    // With its phasers at rest the flat six shuts its intake late, 88° after the bottom.
+    const run = new CylinderRun(RUNS.get('b6')!.engine);
+    for (const _ of run.prepare());
+    for (const _ of run.compare({ ...run.factory, ...run.resting }, null));
+    const r = run.shown!.record;
+    const { dots } = dotsOf(r);
     expect(dots.returning).toBeGreaterThan(20);
-    const r = RUNS.get('b6')!.shown!.record;
     for (let i = dots.count - dots.returning; i < dots.count; i++) {
       expect(dots.leaves[i]!).toBeGreaterThan(dots.enters[i]!);
       expect(dots.leaves[i]!).toBeLessThanOrEqual(r.cylinder.intake.closes);

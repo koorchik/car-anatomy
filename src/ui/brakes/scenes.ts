@@ -24,7 +24,7 @@ const PRESS: SceneFacts = {
     return { modes: ['real'], unavailable: { readable: why, slow: why, slowdown: why } };
   },
 };
-const loadPress = () => withDictionaries(['brakes-press', 'brake-hydraulics', 'brakes-corner', 'brake-drum'], () => import('./press-scene.ts')).then((m) => new m.PressScene());
+const loadPress = () => withDictionaries(['brakes-press', 'brake-hydraulics', 'brakes-corner', 'brake-drum', 'driving'], () => import('./press-scene.ts')).then((m) => new m.PressScene());
 
 const HEAT: SceneFacts = {
   id: 'heat',
@@ -33,7 +33,7 @@ const HEAT: SceneFacts = {
   spaceLabel: () => t('Пустити заїзд або зупинити'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
-const loadHeat = () => withDictionaries(['brakes-heat', 'brakes-corner', 'brake-drum'], () => import('./heat-scene.ts')).then((m) => new m.HeatScene());
+const loadHeat = () => withDictionaries(['brakes-heat', 'brakes-corner', 'brake-drum', 'driving'], () => import('./heat-scene.ts')).then((m) => new m.HeatScene());
 
 const SERVO: SceneFacts = {
   id: 'servo',
@@ -49,7 +49,7 @@ const ABS: SceneFacts = {
   spaceLabel: () => t('Загальмувати або зупинити показ'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.1, 0.05, 0.02], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
-const loadAbs = () => withDictionaries(['brakes-abs', 'brakes-corner', 'brake-hydraulics'], () => import('./abs-scene.ts')).then((m) => new m.AbsScene());
+const loadAbs = () => withDictionaries(['brakes-abs', 'brakes-corner', 'brake-hydraulics', 'driving', 'car-common'], () => import('./abs-scene.ts')).then((m) => new m.AbsScene());
 
 const SPLIT: SceneFacts = {
   id: 'mu-split',
@@ -58,7 +58,7 @@ const SPLIT: SceneFacts = {
   spaceLabel: () => t('Загальмувати або зупинити показ'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
-const loadSplit = () => withDictionaries(['brakes-split'], () => import('./split-scene.ts')).then((m) => new m.SplitScene());
+const loadSplit = () => withDictionaries(['brakes-split', 'driving', 'car-common'], () => import('./split-scene.ts')).then((m) => new m.SplitScene());
 
 const REGEN: SceneFacts = {
   id: 'regen',
@@ -71,7 +71,7 @@ const REGEN: SceneFacts = {
     unavailable: { slow: t('Тут їде все авто, а не один двигун'), readable: t('Гальмування грає в справжньому часі. Сповільнити його можна «Уповільненням»') },
   }),
 };
-const loadRegen = () => withDictionaries(['brakes-regen', 'driveline-parts'], () => import('./regen-scene.ts')).then((m) => new m.RegenScene());
+const loadRegen = () => withDictionaries(['brakes-regen', 'driveline-parts', 'driving', 'car-common'], () => import('./regen-scene.ts')).then((m) => new m.RegenScene());
 
 const ESP: SceneFacts = {
   id: 'esp',
@@ -80,7 +80,7 @@ const ESP: SceneFacts = {
   spaceLabel: () => t('Пустити заїзд або зупинити'),
   time: () => ({ modes: ['readable', 'real', 'slowdown'], slowdown: [0.5, 0.25, 0.1], unavailable: { slow: t('Тут їде все авто, а не один двигун') } }),
 };
-const loadEsp = () => withDictionaries(['brakes-esp'], () => import('./esp-scene.ts')).then((m) => new m.EspScene());
+const loadEsp = () => withDictionaries(['brakes-esp', 'driving', 'car-common'], () => import('./esp-scene.ts')).then((m) => new m.EspScene());
 
 export const SCENE_MODULES: readonly SceneModule[] = [
   { id: 'balance', label: () => t('Між осями'), make: () => new BalanceScene() },

@@ -11,7 +11,6 @@ import { DEFAULT_DESIGN, type Design } from '../src/designer/design.ts';
 import { evaluate } from '../src/designer/physics.ts';
 import { designFromSpec } from '../src/designer/presets.ts';
 import { buildEngine } from '../src/engine/kinematics.ts';
-import type { CrankDegrees } from '../src/shared/units.ts';
 import { parseRoute } from '../src/shell/routes.ts';
 
 const context = new Proxy({}, { get: (_, name) => (name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {}), set: () => true });
@@ -20,7 +19,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, style: 
 const { articleHtml } = await import('../src/ui/article.ts');
 const { cylinderChoice, DEFAULT_CYLINDER } = await import('../src/ui/cylinder/choice.ts');
 const { KINDS, kindOf } = await import('../src/ui/cylinder/kinds.ts');
-const { atRevs, CylinderRun, finish } = await import('../src/ui/cylinder/run.ts');
+const { atRevs, finish } = await import('../src/ui/cylinder/run.ts');
 
 const ALL = ENGINES.flatMap((e) => pageChoices(e.id).map((c) => c.id));
 const isPiston = (id: string): boolean => engineById(id)!.layout.kind !== 'wankel';
@@ -36,32 +35,17 @@ const open = (address: string) => {
 const designed = (over: Partial<Design>): Design => resolveDesign({ ...DEFAULT_DESIGN, throws: [], factory: null, ...over });
 
 /** Mean pressure the performance model has the gas press with over the two strokes with the valves shut, bar, at some revs. */
-function pressedByModel(design: Design, rpm: number): { gross: number; retard: number } {
+function pressedByModel(design: Design, rpm: number): number {
   const points = evaluate(design).points.map((p) => {
     // The energy's friction has the accessories in it, as shares of the same fuel.
     const friction = (p.energy.friction / p.energy.brake) * p.bmepBar;
-    return { rpm: p.rpm, gross: p.bmepBar + friction + p.pumpingBar, retard: p.knockRetard };
+    return { rpm: p.rpm, gross: p.bmepBar + friction + p.pumpingBar };
   });
-  return { gross: atRevs(points, rpm, 'gross'), retard: atRevs(points, rpm, 'retard') };
+  return atRevs(points, rpm, 'gross');
 }
-
-/**
- * Engines whose cylinder parts from the performance model by more than 15 %, with the range each is in. The petrol one is
- * held back by knock: the two models have one formula for it over two charges, and the cylinder's end gas is squeezed by a
- * flame of its own, so its limit falls elsewhere.
- */
-const APART: Record<string, { from: number; to: number; why: 'waits longer' | 'as every diesel' }> = {
-  // The spark waits longer than the performance model's; at that one's spark the two agree.
-  'v8-cross/camaro-ss-lt1': { from: 0.75, to: 0.85, why: 'waits longer' },
-  // The cylinder is 8 to 15 % above for every diesel: this one is a hair past the line, with nothing of its own behind it.
-  'i6d/mercedes-s400d-om656': { from: 1.15, to: 1.18, why: 'as every diesel' },
-};
 
 describe('the engines of the cylinder page', () => {
   it('are all of the site\'s with pistons: each cycle is finite and gives what evaluate has from the same air', () => {
-    const seen: string[] = [];
-    const diesels: number[] = [];
-    const late: Array<{ id: string; ratio: number }> = [];
     for (const id of PISTON) {
       const { choice, kind, run } = open(`#/cylinder/${id}`);
       expect(choice.id).toBe(id);
@@ -73,36 +57,12 @@ describe('the engines of the cylinder page', () => {
       // What the page says of the engine is the engine's own, whatever the sliders offer.
       expect(Math.abs(run.factory.compression - choice.spec.compression), id).toBeLessThan(0.051);
 
-      const model = pressedByModel(choice.design, run.setup.rpm);
-      const ratio = record.sums.grossPressure / 1e5 / model.gross;
-      const apart = APART[id];
-      if (choice.spec.fuel === 'diesel' && !apart) diesels.push(ratio);
-      if (!apart) {
-        expect(Math.abs(ratio - 1), `${id} ${ratio.toFixed(2)}`).toBeLessThan(0.15);
-        continue;
-      }
-      seen.push(id);
-      expect(ratio, id).toBeGreaterThan(apart.from);
-      expect(ratio, id).toBeLessThan(apart.to);
-      // The reason given is the reason.
-      if (apart.why === 'as every diesel') {
-        late.push({ id, ratio });
-        continue;
-      }
-      const petrol = new CylinderRun(run.engine, choice.design);
-      finish(petrol.prepare());
-      const { most, best } = petrol.sparks!;
-      const grossAt = (spark: number): number => {
-        finish(petrol.change({ ...petrol.factory, spark: spark as CrankDegrees }, false));
-        return petrol.shown!.record.sums.grossPressure / 1e5;
-      };
-      expect(best - most, id).toBeGreaterThan(model.retard + 10);
-      expect(Math.abs(grossAt(most + model.retard) / model.gross - 1), id).toBeLessThan(0.1);
+      const ratio = record.sums.grossPressure / 1e5 / pressedByModel(choice.design, run.setup.rpm);
+      // Diesels lie in a band of their own, 7 to 15 % above: one bias of the two models. No engine has an exception.
+      const [from, to] = choice.spec.fuel === 'diesel' ? [1.05, 1.15] : [0.9, 1.1];
+      expect(ratio, id).toBeGreaterThan(from);
+      expect(ratio, id).toBeLessThan(to);
     }
-    expect(new Set(seen)).toEqual(new Set(Object.keys(APART)));
-    // One bias of the two models, not a dozen: all diesels lie in a narrow band above, and the exception next to its top.
-    expect(Math.min(...diesels)).toBeGreaterThan(1.05);
-    for (const { id, ratio } of late) expect(ratio - Math.max(...diesels), id).toBeLessThan(0.02);
   }, 240_000);
 
   it('leave the list with the kinds the plan asks for, the page\'s own first', () => {
@@ -135,7 +95,7 @@ describe('a design of the engine designer on the cylinder page', () => {
     expect(run.own.bore).toBeCloseTo(0.09, 9);
     expect(run.own.stroke).toBeCloseTo(0.07, 9);
     expect(run.factory).toMatchObject({ compression: 12, fuel: 'ai98', lambda: design.lambda });
-    const { gross } = pressedByModel(design, run.setup.rpm);
+    const gross = pressedByModel(design, run.setup.rpm);
     expect(Math.abs(run.shown!.record.sums.grossPressure / 1e5 / gross - 1)).toBeLessThan(0.25);
   });
 
