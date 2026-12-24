@@ -351,6 +351,13 @@ body.brakes-stop .hint {
   }
 }
 
+/* A phone held sideways: the lanes take the legend's line too. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .brs-legend {
+    display: none;
+  }
+}
+
 @media (max-width: 860px), (max-height: 500px) {
   /* What is compared, how fast and on what road: nothing else on the first screen of a phone says it. */
   body.brakes-stop .engine-name .title-sub {
