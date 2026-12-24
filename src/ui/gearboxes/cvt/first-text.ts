@@ -38,7 +38,7 @@ export function cvtWords(zeroTo100S: number | null = null): { title: string; sub
       low: limits.low * reduction,
       high: limits.high * reduction,
       lengthMm: variatorLength(variator),
-      car: { name: car.name, years: car.years, finalDrive: cvtCarById(CVT_PAGE_CAR)!.finalDrive.ratio, massKg: car.massKg, tyre: car.tyre.size, zeroTo100S: car.published.zeroTo100S, vmaxKmh: car.published.vmaxKmh },
+      car: { name: car.name, years: car.years.replace('-', '–'), finalDrive: cvtCarById(CVT_PAGE_CAR)!.finalDrive.ratio, massKg: car.massKg, tyre: car.tyre.size, zeroTo100S: car.published.zeroTo100S, vmaxKmh: car.published.vmaxKmh },
       engine,
       modelZeroTo100S: zeroTo100S,
     }),

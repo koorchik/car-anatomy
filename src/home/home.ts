@@ -90,7 +90,7 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
       (car) => `<a class="home-car" href="#/car/${car.id}">
           ${carArt(car)}
           <span class="car-name">${esc(car.name)}</span>
-          <span class="car-years">${esc(car.years)}</span>
+          <span class="car-years">${esc(car.years.replace('-', '–'))}</span>
           <span class="car-line">${esc(car.line)}</span>
         </a>`,
     )
@@ -100,7 +100,7 @@ export function homeHtml(summaries: Partial<Record<SectionId, CatalogueSummary>>
       (car) => `<div class="home-car parts-car">
           ${carArt(car)}
           <span class="car-name">${esc(car.name)}</span>
-          <span class="car-years">${esc(car.years)}</span>
+          <span class="car-years">${esc(car.years.replace('-', '–'))}</span>
           <span class="car-line">${esc(car.line)}</span>
           <span class="car-links">${car.links.map((link) => `<a href="${esc(link.href)}">${esc(link.label)}</a>`).join('')}</span>
         </div>`,

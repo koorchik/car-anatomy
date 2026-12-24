@@ -29,7 +29,7 @@ export function differentialArticleHtml(f: DiffArticleFacts): string {
     [t('Диференціал'), t('дисковий самоблок, блокування {pct} %', { pct: num(f.lockPct) })],
     [t('Кардан'), t('еластична муфта, передня труба зі шліцами й проміжною опорою, два карданні шарніри')],
     [t('Піввісі'), t('по ШРУСу з кожного кінця')],
-    [t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}`],
+    [t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years.replace('-', '–'))}`],
   ];
   const sources = `<p class="note small">${t('Джерела: {links}', { links: numberedSources(f.sources) })}</p>`;
   return `<h3>${t('Задній міст · {car}', { car: escapeHtml(f.car.name) })}</h3>

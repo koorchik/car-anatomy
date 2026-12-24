@@ -42,7 +42,7 @@ export function cvtArticleHtml(f: CvtFacts): string {
     [t('Знижувальна пара'), `${f.desc.reduction.teeth[1]}/${f.desc.reduction.teeth[0]}`],
   ];
   if (p.ratedTorqueNm !== null) rows.push([t('Розрахунковий момент'), t('{nm} Н·м', { nm: num(p.ratedTorqueNm) })]);
-  rows.push([t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}, ${t('маса {kg} кг', { kg: num(f.car.massKg) })}, ${escapeHtml(f.car.tyre)}`]);
+  rows.push([t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years.replace('-', '–'))}, ${t('маса {kg} кг', { kg: num(f.car.massKg) })}, ${escapeHtml(f.car.tyre)}`]);
   rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}`]);
   const published = `<p class="note">${t('Опублікований діапазон {low}–{high}; модель дає {mlow}–{mhigh}.', { low: num(p.ratios[0] ?? 0, 3), high: num(p.ratios[p.ratios.length - 1] ?? 0, 3), mlow: num(f.low, 3), mhigh: num(f.high, 3) })}</p>`;
   const zero = f.modelZeroTo100S === null ? '' : t('Модель розганяється до 100 км/год за {model} с; опубліковано {published} с, але для європейського авто з іншою головною передачею.', { model: num(f.modelZeroTo100S, 1), published: num(f.car.zeroTo100S ?? 0, 1) });

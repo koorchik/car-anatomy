@@ -36,7 +36,7 @@ export function automaticArticleHtml(f: AutomaticFacts): string {
     [t('Сателітів у рядах'), f.desc.sets.map((s) => String(s.planets)).join(' · ')],
   ];
   if (p.ratedTorqueNm !== null) rows.push([t('Розрахунковий момент'), t('{nm} Н·м', { nm: num(p.ratedTorqueNm) })]);
-  rows.push([t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}`]);
+  rows.push([t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years.replace('-', '–'))}`]);
   rows.push([t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}`]);
   const published = `<p class="note">${t('Опубліковані числа: {ratios}, задній {reverse}. Зубці рядів дають їх до останнього знака.', { ratios: p.ratios.map((r) => num(r, 3)).join(' · '), reverse: num(p.reverse ?? 0, 3) })}</p>`;
   const verify = record.verifyNote ? `<p class="verify">${escapeHtml(record.verifyNote)}</p>` : '';

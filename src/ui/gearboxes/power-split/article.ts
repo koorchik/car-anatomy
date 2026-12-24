@@ -45,7 +45,7 @@ export function powerSplitArticleHtml(f: PowerSplitFacts): string {
     ['MG2', t('{kw} кВт, {nm} Н·м, до {rpm} об/хв', { kw: num(d.mg2.maxKw), nm: num(d.mg2.maxNm), rpm: num(d.mg2.maxRpm) })],
     [t('Батарея'), t('{v} В, {ah} А·год, {kw} кВт', { v: num(f.battery.nominalV, 1), ah: num(f.battery.capacityAh, 1), kw: num(f.battery.maxDischargeKw) })],
     [t('Потужність системи'), t('{kw} кВт', { kw: num(f.systemKw) })],
-    [t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years)}`],
+    [t('Автомобіль'), `${escapeHtml(f.car.name)}, ${escapeHtml(f.car.years.replace('-', '–'))}`],
     [t('Двигун'), `<a class="sibling" href="${f.engine.href}">${escapeHtml(f.engine.name)}</a>${power}`],
   ];
   const still = `<p class="note">${t('MG1 стоїть, коли коронна крутиться в ({s} + {r})/{r} = {k} раза швидше за двигун: коли двигун крутиться на 1000 об/хв, це {a} км/год, на 2000 об/хв — {b} км/год. Якщо авто їде швидше або двигун крутиться повільніше, MG1 крутиться назад.', { s: d.split.sun, r: d.split.ring, k: num((d.split.sun + d.split.ring) / d.split.ring, 3), a: num(f.stillKmh[0]), b: num(f.stillKmh[1]) })}</p>`;
