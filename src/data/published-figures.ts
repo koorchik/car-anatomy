@@ -13,16 +13,15 @@ export type FigureId = 'zeroTo100' | 'stop' | 'vmax';
 /** Why a model's figure is not the published one. */
 export type ReasonId =
   // 0–100 km/h: the protocol of the run (drivetrain/runs.ts); a box without a break in the pull has no shifts to blame.
-  | 'careful-start' | 'careful-start-shifts'
+  // A run quicker than the published one: nothing disturbs the model's driver, and no wind its road.
+  | 'careful-start' | 'careful-start-shifts' | 'clean-start'
   // The stop: what the tyres hold, or a test that gives the mean of stops one after another. A shorter stop than any test's:
   // the model's road is flat and its wheel sensors are exact, so its anti-lock keeps closer to the peak.
   | 'tyre-grip' | 'clean-stop' | 'repeated-stops'
   // The same stop in the live drive (stopInDrive).
   | 'careful-stop'
   // The top speed: where the road load comes from (roadLoadRule), or the maker's limiter.
-  | 'load-epa' | 'load-fitted' | 'load-brochure' | 'speed-limiter'
-  /** They agree: nothing to explain. */
-  | 'close';
+  | 'load-epa' | 'load-fitted' | 'load-brochure' | 'speed-limiter';
 
 export interface PublishedFigure {
   figure: FigureId;
@@ -37,8 +36,11 @@ export interface PublishedFigure {
   reason: ReasonId;
 }
 
-/** Within this share the two figures are the same to a visitor. */
+/** Within this share a single published figure and the model's agree; the page says so with the share (factory-model.ts). */
 export const CLOSE = 0.02;
+
+/** The digits every page gives a figure in: s and m to a tenth, km/h whole. */
+export const FIGURE_DIGITS: Record<FigureId, number> = { zeroTo100: 1, stop: 1, vmax: 0 };
 
 /** The box that shifts without a break in the pull, by the gearbox page. */
 const powerShifts = (car: CarBody): boolean => !!(car as Partial<CarRecord>).gearbox?.startsWith('dct');
@@ -82,13 +84,45 @@ function publishedStops(car: CarBody): PublishedFigure[] {
  */
 export const stopInDrive = (p: PublishedFigure): PublishedFigure => ({ ...p, reason: 'careful-stop' });
 
-/** Said even where the two figures agree: it is what makes them agree, or what the figure is. */
-const ALWAYS: ReadonlySet<ReasonId> = new Set(['load-fitted']);
+/** Where a model's figure stands beside the published one. */
+export type Verdict =
+  /** Between the lowest and the highest measured. */
+  | { at: 'within' }
+  /** Within CLOSE of the one published figure. */
+  | { at: 'close' }
+  /** `by` over the highest published, or under the lowest, as the figures shown differ; why, where a reason is known. */
+  | { at: 'above' | 'below'; by: number; reason: ReasonId | null };
 
-/** The reason to show beside a model's figure: none needed where it lies in the published range or next to it. */
-export function reasonOf(p: PublishedFigure, model: number): ReasonId {
-  if (ALWAYS.has(p.reason)) return p.reason;
+/** What each reason explains: a model's figure over the published one, under it, or either. */
+const EXPLAINS: Record<ReasonId, 'above' | 'below' | 'either'> = {
+  'careful-start': 'above',
+  'careful-start-shifts': 'above',
+  'clean-start': 'below',
+  'tyre-grip': 'above',
+  'clean-stop': 'below',
+  'repeated-stops': 'below',
+  'careful-stop': 'above',
+  'load-epa': 'either',
+  'load-fitted': 'either',
+  'load-brochure': 'either',
+  'speed-limiter': 'above',
+};
+/** The reason of a run or a stop that comes out shorter than anybody published, whatever would make it longer. */
+const SHORTER: Partial<Record<FigureId, ReasonId>> = { zeroTo100: 'clean-start', stop: 'clean-stop' };
+
+const shownAs = (figure: FigureId, v: number): number => Number(v.toFixed(FIGURE_DIGITS[figure]));
+
+/**
+ * The model's figure against the published one, in the digits both are shown in, so that the difference is the one a
+ * visitor reads off them. Several measured figures are a span, and only inside it they agree; a single one has CLOSE.
+ */
+export function compareFigure(p: PublishedFigure, model: number): Verdict {
   const [lo, hi] = p.range;
-  if (model >= lo * (1 - CLOSE) && model <= hi * (1 + CLOSE)) return 'close';
-  return p.reason === 'tyre-grip' && model < lo ? 'clean-stop' : p.reason;
+  const m = shownAs(p.figure, model);
+  if (m >= lo && m <= hi && lo < hi) return { at: 'within' };
+  if (lo === hi && Math.abs(m - lo) <= lo * CLOSE) return { at: 'close' };
+  const at = m > hi ? 'above' : 'below';
+  const known = EXPLAINS[p.reason];
+  const reason = known === 'either' || known === at ? p.reason : at === 'below' ? (SHORTER[p.figure] ?? null) : null;
+  return { at, by: shownAs(p.figure, Math.abs(m - (at === 'above' ? hi : lo))), reason };
 }

@@ -45,7 +45,7 @@ import { ScaleBar } from './scale-bar.ts';
 import { SectionDom } from './section-dom.ts';
 import type { AudioHost, KeyBinding, PanelControl, PanelSide, PanelSizes, Section, SectionContext, TimeCapabilities } from './section.ts';
 import { skeletonHtml, skeletonOf, type SkeletonElements } from './skeleton.ts';
-import { crosses, DESKTOP_BACK, stageShort, stageTight, titleRows, toolsUnfolded } from './stage-words.ts';
+import { CLEAR_BACK, crosses, DESKTOP_BACK, stageShort, stageTight, titleRows, toolsUnfolded } from './stage-words.ts';
 import { ShellStatus } from './status-cards.ts';
 import { TableSearch } from './table-search.ts';
 import { ShellTime } from './time.ts';
@@ -930,7 +930,7 @@ export class Shell {
   }
 
   /** What the stage's words leave the model on a computer, for Stage.resize; null on a phone, whose insets say it all. */
-  private stageRoom(insets: Insets, dashH: number, cover: PanelSizes['cover'], rows: readonly ScreenBox[]): StageRoom | null {
+  private stageRoom(insets: Insets, dashH: number, { cover, clearOfWords }: PanelSizes, rows: readonly ScreenBox[]): StageRoom | null {
     if (phoneLayout()) return null;
     const { hint, tools, topBar } = this.elements;
     // And what a section keeps in a corner of the stage (the switches of an engine's systems).
@@ -940,7 +940,8 @@ export class Shell {
     return {
       bounds: { left: insets.left, right: window.innerWidth - insets.right, top: Math.max(topBar.offsetHeight, cover?.top ?? 0), bottom: window.innerHeight - Math.max(dashH, cover?.bottom ?? 0) },
       over: over.filter((b) => b.right > b.left && b.bottom > b.top),
-      ...(toolsUnfolded({ width: window.innerWidth, height: window.innerHeight }) ? { mostBack: DESKTOP_BACK } : {}),
+      clear: clearOfWords,
+      ...(toolsUnfolded({ width: window.innerWidth, height: window.innerHeight }) ? { mostBack: clearOfWords ? CLEAR_BACK : DESKTOP_BACK } : {}),
     };
   }
 
@@ -1067,7 +1068,7 @@ export class Shell {
     const rows = this.wordsOver();
     this.framedTitle = this.titleKey(rows);
     this.keepHintClear(rows);
-    this.stage.resize(width, height, insets, this.stageRoom(insets, dashH, sizes.cover, this.wordsOver(true)));
+    this.stage.resize(width, height, insets, this.stageRoom(insets, dashH, sizes, this.wordsOver(true)));
     // The panel's width moved the status cards' column, which may meet the title block now or no longer.
     this.status.keepClear(null);
     this.cardsFoot();

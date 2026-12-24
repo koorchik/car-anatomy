@@ -14,7 +14,7 @@ import { stopRunOf } from '../src/data/brake-stops.ts';
 import { Kmh } from '../src/brakes/units.ts';
 import { carBodyById } from '../src/data/car-bodies.ts';
 import { carById } from '../src/data/cars.ts';
-import { CLOSE, publishedFigures, reasonOf, stopInDrive, type PublishedFigure, type ReasonId } from '../src/data/published-figures.ts';
+import { CLOSE, compareFigure, publishedFigures, stopInDrive, type PublishedFigure, type ReasonId } from '../src/data/published-figures.ts';
 import { siteFigure } from '../src/data/site-figures.ts';
 import { LoadedCrank } from '../src/engine/loaded-crank.ts';
 import { EngineSim } from '../src/engine/sim.ts';
@@ -25,7 +25,7 @@ import { carArticleHtml } from '../src/ui/car/article.ts';
 import { ownTyre } from '../src/ui/brakes/stop/comparison.ts';
 import { figuresHtml } from '../src/shell/title-block.ts';
 import { headlineFigures } from '../src/ui/car-designer/title.ts';
-import { factoryModelHtml, figureRowHtml, publishedOf, publishedText } from '../src/ui/widgets/factory-model.ts';
+import { factoryModelHtml, figureRowHtml, publishedOf, publishedText, verdictText } from '../src/ui/widgets/factory-model.ts';
 import type { BodyCarId } from '../src/data/ids.ts';
 import { Seconds } from '../src/shared/units.ts';
 
@@ -46,6 +46,7 @@ describe('the reasons', () => {
     const holds: Record<ReasonId, () => boolean> = {
       'careful-start': () => model > hi,
       'careful-start-shifts': () => model > hi,
+      'clean-start': () => model < lo,
       'tyre-grip': () => model > hi,
       'clean-stop': () => model < lo,
       'repeated-stops': () => model < lo,
@@ -55,13 +56,14 @@ describe('the reasons', () => {
       'load-fitted': () => Math.abs(model / hi - 1) <= CLOSE,
       'load-brochure': () => roadLoadRule(carBodyById(id)!) === 'brochure',
       'speed-limiter': () => model > hi,
-      close: () => model >= lo * (1 - CLOSE) && model <= hi * (1 + CLOSE),
     };
-    expect(holds[reasonOf(p, model)](), `${id} ${p.figure} ${model} against ${p.range.join('–')}`).toBe(true);
+    const verdict = compareFigure(p, model);
+    if (verdict.at === 'within') expect(model > lo - 0.05 && model < hi + 0.05, id).toBe(true);
+    else if (verdict.at === 'close') expect(Math.abs(model / hi - 1), id).toBeLessThan(CLOSE + 0.01);
+    else expect(verdict.reason && holds[verdict.reason](), `${id} ${p.figure} ${model} against ${p.range.join('–')}`).toBe(true);
   });
 
-  // On its own semi-slicks the GT4 stops in the drive within 2 % of what the magazines measured, so nothing is left to explain.
-  it.each([['porsche-718-cayman-gt4', 'close'], ['bmw-m3-e30', 'careful-stop']] as const)('%s: the drive stops longest and says so, and the car builder within 5 % of the brakes’ own run', (id, reason) => {
+  it.each(['porsche-718-cayman-gt4', 'bmw-m3-e30'] as const)('%s: the drive stops longest and says so, and the car builder within 5 % of the brakes’ own run', (id) => {
     const published = publishedOf(carById(id)!, 'stop')!;
     const drive = driveOf(factoryBuild(id));
     const sim = new EngineSim(synthConfig(drive.engine).sim);
@@ -78,7 +80,7 @@ describe('the reasons', () => {
     const live = load.frame().straight!.stopM!;
     const own = modelOf(id, published)!;
     const builder = evaluateBuild(factoryBuild(id)).chassis!.brakingM;
-    expect(reasonOf(stopInDrive(published), live)).toBe(reason);
+    expect(compareFigure(stopInDrive(published), live)).toMatchObject({ at: 'above', reason: 'careful-stop' });
     expect(live).toBeGreaterThan(published.range[1]);
     expect(live).toBeGreaterThan(own);
     expect(Math.abs(builder / own - 1)).toBeLessThan(0.05);
@@ -92,12 +94,33 @@ describe('the reasons', () => {
     }
     // The magazines drove the GT4 on the semi-slicks its page stands on: there the model stops it 3 % shorter than the best of them.
     const published = publishedOf(GT4, 'stop')!;
-    expect(reasonOf(published, siteFigure({ car: GT4.id, figure: 'stop', fromKmh: 100, tyre: brakePage('fixed')!.balance!.tyre })!)).toBe('clean-stop');
+    expect(compareFigure(published, siteFigure({ car: GT4.id, figure: 'stop', fromKmh: 100, tyre: brakePage('fixed')!.balance!.tyre })!)).toMatchObject({ at: 'below', reason: 'clean-stop' });
   }, 60_000);
 
   it('gives the shifts no blame on a box that shifts under full load', () => {
     expect(publishedOf(GT4, 'zeroTo100')!.reason).toBe('careful-start');
     expect(publishedOf(CIVIC, 'zeroTo100')!.reason).toBe('careful-start-shifts');
+  });
+});
+
+describe('which side the model stands on', () => {
+  const stop = publishedOf(GT4, 'stop')!;
+  const run = publishedOf(GT4, 'zeroTo100')!;
+
+  it('agrees with a span only inside it, and says how far out it is and why', () => {
+    expect(verdictText(stop, 33)).toBe('Модель потрапляє в межі виміряного.');
+    expect(verdictText(stop, 31.7)).toMatch(/^У моделі шлях на 0,5 м коротший за найкоротший виміряний\. Дорога в моделі рівна/);
+    expect(verdictText(stopInDrive(stop), 35.06)).toMatch(/^У моделі шлях на 0,7 м довший за найдовший виміряний\. Водій «Їзди»/);
+  });
+
+  it('agrees with a single figure within the share it names', () => {
+    expect(verdictText(run, 3.93)).toBe('Модель сходиться з опублікованою цифрою: різниця не більша за 2 %.');
+    expect(verdictText(run, 3.8)).toMatch(/^Модель швидша на 0,1 с\. .*вітру немає/);
+    expect(verdictText(publishedOf(CIVIC, 'zeroTo100')!, 6.12)).toMatch(/^Модель повільніша на 0,4 с\. Водій моделі рушає обережно/);
+  });
+
+  it('gives no reason that explains the other side', () => {
+    expect(compareFigure({ ...publishedOf(GT4, 'vmax')!, reason: 'speed-limiter' }, 280)).toEqual({ at: 'below', by: 22, reason: null });
   });
 });
 
@@ -107,7 +130,7 @@ describe('the widget', () => {
     expect(html).toContain('<dt>Розгін 0–100 км/год</dt>');
     expect(html).toContain('<small>завод</small> <b>5,7 с</b>');
     expect(html).toContain('<small>модель</small> <b>6,9 с</b>');
-    expect(html).toContain('class="fm-why">Водій моделі рушає обережно');
+    expect(html).toContain('class="fm-why">Модель повільніша на 1,2 с. Водій моделі рушає обережно');
   });
 
   it('calls a road test’s stops measured, as a range, and a figure nobody checked unverified', () => {

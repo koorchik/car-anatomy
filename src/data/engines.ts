@@ -3,7 +3,7 @@ import type { Design } from '../designer/design.ts';
 import { designEngineById } from './design-engines.ts';
 import { ENGINE_VARIANTS } from './engine-variants.ts';
 import { applyEnglish } from '../i18n/en/apply.ts';
-import { recordText } from '../i18n/english.ts';
+import { recordText, SITE_NAMES } from '../i18n/english.ts';
 import type { EngineSpec } from '../engine/spec.ts';
 import type { CatalogueEngineId } from './ids.ts';
 
@@ -1240,7 +1240,7 @@ export const CATALOGUE: CatalogueEntry[] = [
 ];
 
 const english = recordText('engine-records');
-if (english) applyEnglish(CATALOGUE, ENGINE_VARIANTS, english);
+if (english) applyEnglish(CATALOGUE, ENGINE_VARIANTS, english, SITE_NAMES);
 
 export const ENGINES: EngineSpec[] = CATALOGUE.map((entry) => catalogueSpec(entry));
 

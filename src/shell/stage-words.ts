@@ -24,6 +24,8 @@ export const stageShort = (size: StageSize): boolean => size.height < SHORT_PX |
 const DESKTOP: StageSize = { width: 1400, height: 840 };
 /** How far the camera goes back for the words there at most: no model below 0.85 of the size its page frames it at. */
 export const DESKTOP_BACK = 1.18;
+/** The same for a page that keeps its model clear of the words (PanelSizes.clearOfWords). */
+export const CLEAR_BACK = 1.4;
 export const toolsUnfolded = (window: StageSize): boolean => window.width >= DESKTOP.width && window.height >= DESKTOP.height;
 
 /** How far the tool row folds: spread out, the section's tools behind '⋯ Tools', all three groups behind their buttons. */

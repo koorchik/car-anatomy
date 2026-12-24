@@ -297,7 +297,8 @@ const FIT_STEPS = 3;
 
 /**
  * Keeps a line that does not wrap on its one line: a size or more smaller where it is wider than the block, and, where
- * even that is not enough, cut with its whole text in the tooltip. A line that may wrap (a phone's) is never wider.
+ * even that is not enough, in two rows (regions.css, the line under a catalogue page’s name) or cut with its whole text
+ * in the tooltip. A line that may wrap (a phone’s) is never wider.
  */
 function fitLine(line: HTMLElement | null): void {
   if (!line) return;

@@ -269,16 +269,27 @@ export const CAR_EN: Record<string, string> = {
   'з двома зчепленнями, {n}-ступенева': 'dual-clutch, {n}-speed',
   'Маховик крутить кошик двох мокрих зчеплень у картері коробки: одне веде вал непарних передач, друге — вал парних. Поки одне везе авто, на другому валу вже ввімкнено наступну передачу, тож перемикання — це лише перехід з одного зчеплення на інше, без розриву тяги. Головна пара й диференціал у тому самому картері, тож від коробки одразу йдуть піввісі до коліс.':
     'The flywheel turns the basket of two wet clutches in the gearbox case: one drives the shaft of the odd gears, the other the shaft of the even ones. While one drives the car, the next gear is already engaged on the other shaft, so a shift is a swap of the clutches with no break in the pull. The final drive and differential sit in the same case, so the halfshafts run straight from the gearbox to the wheels.',
-  'Коробка з двома зчепленнями: увімкнено — передачі вибирає вона сама (D), вимкнено — ти, кнопками передач або цифрами, як пелюстками (M)':
-    'Dual-clutch gearbox: when on, it picks the gears itself (D); when off, you do, with the gear buttons or the number keys, as with paddles (M)',
-  'Передачі: коробка (D)': 'Shifting: gearbox (D)',
-  'Передачі: ти (M)': 'Shifting: you (M)',
-  'Передачі: коробка': 'Shifting: gearbox',
+  // Who shifts in the drive (src/ui/car/gear-owner.ts)
+  'Хто перемикає передачі': 'Who shifts the gears',
+  'водій': 'driver',
+  'коробка (D)': 'gearbox (D)',
+  'ти': 'you',
+  'Передачі вмикає водій': 'The driver shifts',
+  'Передачі вибирає коробка': 'The gearbox shifts',
+  'Передачі вмикаєш ти, 1–{n}': 'You shift, 1–{n}',
+  // The one line of the drive's card on the move (DriveMode.statusLine)
+  'Колеса заблоковані й ковзають': 'The wheels are locked and sliding',
+  'Педалі твої': 'The pedals are yours',
+  'Водій веде коло сам': 'The driver is on the lap',
+  'Коло {n}: {diff} до розрахункового': 'Lap {n}: {diff} to the calculated one',
+  'Гальмування до зупинки': 'Braking to a stop',
+  'Розгін на повному газу': 'Full-throttle launch',
+  'Їдеш ти': 'You are driving',
   '{gear}, чекає {next}': '{gear}, {next} waiting',
   'Перемикання без розриву тяги: наступна передача вже ввімкнена на другому валу, одне зчеплення замикається, друге розмикається, а газ не скинуто.':
     'A shift with no break in the pull: the next gear is already engaged on the other shaft, one clutch clamps as the other lets go, and the throttle stays open.',
-  'Газ{gas} і гальмо{brake}: передачі вибирає коробка (D), а наступна вже чекає на другому валу. Вимкни «Передачі: коробка», щоб перемикати самому (1–{n}).':
-    'Gas{gas} and brake{brake}: the gearbox picks the gears (D), with the next one waiting on the other shaft. Switch off “Shifting: gearbox” to shift yourself (1–{n}).',
+  'Газ{gas} і гальмо{brake}: передачі вибирає коробка (D), а наступна вже чекає на другому валу. Щоб перемикати самому, натисни передачу (1–{n}).':
+    'Gas{gas} and brake{brake}: the gearbox picks the gears (D), with the next one waiting on the other shaft. To shift yourself, press a gear (1–{n}).',
   'Передачі вибираєш ти (1–{n}), як пелюстками: коробка тримає передачу до відсічки, сама понижує її лише перед зупинкою, а пониження, після якого двигун вийшов би за межу обертів, не виконує.':
     'You pick the gears (1–{n}), as with paddles: the gearbox holds a gear up to the rev limiter, downshifts by itself only before a stop, and refuses a downshift that would take the engine past its rev limit.',
   'Авто стоїть на лапах підйомника, колеса висять. Запусти двигун{start}.': 'The car stands on the lift’s arms with its wheels hanging. Start the engine{start}.',
@@ -427,6 +438,7 @@ export const CAR_EN: Record<string, string> = {
   'двигун стоїть': 'engine off',
   '{s} с, {m} м': '{s} s, {m} m',
   'Кермо тримає водій-автомат.': 'An automatic driver steers.',
+  'Швидка модель не рахує підвіски, а тут їде повне авто, тож час заїзду трохи інший.': 'The quick model leaves the suspension out, and here the full car drives, so the run’s time is slightly different.',
   'після заїзду': 'after the run',
   'Кермо тримає водій-автомат. 0–100 за моделлю конструктора: {qs} с.': 'An automatic driver handles the steering. 0–100 according to the car builder’s model: {qs} s.',
   'Кермо тримає водій-автомат. 0–100 за моделлю коробки й приводу: {qs} с.': 'An automatic driver handles the steering. 0–100 according to the gearbox and drivetrain model: {qs} s.',
@@ -491,8 +503,6 @@ export const CAR_EN: Record<string, string> = {
   'Траса': 'Road',
   'Розгін на прямій': 'Launch on the straight',
   'Темп водія, у відсотках від швидкості розрахункового кола': 'The driver’s pace, as a percentage of the canonical lap’s speed',
-  'Передачі: водій': 'Shifting: driver',
-  'Передачі: ти': 'Shifting: you',
   'Останнє коло': 'Last lap',
   'Розрахункове коло — {l2}, у темпі {pace} % — {pred}, а за планом водія, який зважає на межу авто на поворотах, — {plan}.':
     'Calculated lap: {l2}; at a pace of {pace}%: {pred}; the driver’s plan with the car’s limit in the corners: {plan}.',

@@ -112,6 +112,11 @@ export interface PanelSizes {
    */
   cover?: { top?: number; left?: number; right?: number; bottom?: number };
   /**
+   * On a computer the page's words keep off the model all but a hair, and the camera steps back for it as far as it
+   * must: for a page of one model at a time, which no neighbour's size is read against.
+   */
+  clearOfWords?: boolean;
+  /**
    * What a step's card of the page's own has taken of a computer's window, as a demonstration's does (demo-room.ts): the
    * shell folds the tool row beside it and makes it wide by the same rules. The card has the shell's class .demo-card.
    */

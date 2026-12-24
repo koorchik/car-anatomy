@@ -7,7 +7,7 @@
 // line (publishedText) for a dash or a headline that shows the model's figure already. A page that has no model of its own
 // at hand leaves the row waiting and calls fillSiteFigures, which asks the shared worker.
 
-import { publishedFigures, reasonOf, type FigureId, type PublishedFigure, type ReasonId } from '../../data/published-figures.ts';
+import { CLOSE, compareFigure, FIGURE_DIGITS, publishedFigures, type FigureId, type PublishedFigure, type ReasonId } from '../../data/published-figures.ts';
 import { numberLocale } from '../../i18n/locale.ts';
 import { t } from '../../i18n/t.ts';
 import { KMH_PER_MPH } from '../../shared/units.ts';
@@ -19,15 +19,16 @@ import './factory-model.css';
 const num = (v: number, digits: number): string => v.toLocaleString(numberLocale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-const UNITS: Record<FigureId, { digits: number; text(value: string): string }> = {
-  zeroTo100: { digits: 1, text: (value) => t('{value} с', { value }) },
-  stop: { digits: 1, text: (value) => t('{value} м', { value }) },
-  vmax: { digits: 0, text: (value) => t('{value} км/год', { value }) },
+const UNITS: Record<FigureId, (value: string) => string> = {
+  zeroTo100: (value) => t('{value} с', { value }),
+  stop: (value) => t('{value} м', { value }),
+  vmax: (value) => t('{value} км/год', { value }),
 };
 
 const REASONS: Record<ReasonId, () => string> = {
   'careful-start': () => t('Водій моделі рушає обережно, без контролю старту й на типових шинах свого класу.'),
   'careful-start-shifts': () => t('Водій моделі рушає обережно, на типових шинах свого класу, і витрачає на кожне перемикання 0,25 с.'),
+  'clean-start': () => t('Дорога в моделі рівна й суха, вітру немає, а водій не помиляється на старті.'),
   'tyre-grip': () => t('Типові шини моделі тримають під час гальмування менше, ніж шини у випробуванні.'),
   'clean-stop': () => t('Дорога в моделі рівна, а датчики коліс не помиляються, тож ABS тримає шини ближче до межі, ніж у випробуванні.'),
   'repeated-stops': () => t('Виміряне — середнє з кількох зупинок поспіль, а модель гальмує один раз, холодними гальмами.'),
@@ -36,8 +37,25 @@ const REASONS: Record<ReasonId, () => string> = {
   'load-fitted': () => t('Опір руху підібрано саме під заводську швидкість, тож вони сходяться.'),
   'load-brochure': () => t('Опір руху пораховано за Cd і площею авто з брошури, а не за заїздами.'),
   'speed-limiter': () => t('Заводську швидкість обмежує електроніка, а в моделі цього обмеження немає.'),
-  close: () => t('Модель сходиться з опублікованою цифрою.'),
 };
+
+/** On which side of the published figure the model stands, and by how much. A stop has a span of tests to stand beside. */
+function sideText({ figure, range: [lo, hi] }: PublishedFigure, at: 'above' | 'below', by: string): string {
+  if (figure === 'zeroTo100') return at === 'above' ? t('Модель повільніша на {by}.', { by }) : t('Модель швидша на {by}.', { by });
+  if (figure === 'vmax') return at === 'above' ? t('Модель швидша на {by}.', { by }) : t('Модель повільніша на {by}.', { by });
+  if (lo === hi) return at === 'above' ? t('У моделі шлях довший на {by}.', { by }) : t('У моделі шлях коротший на {by}.', { by });
+  return at === 'above' ? t('У моделі шлях на {by} довший за найдовший виміряний.', { by }) : t('У моделі шлях на {by} коротший за найкоротший виміряний.', { by });
+}
+
+/** The line under the two figures: that they agree and within what, or on which side the model stands, by how much and why. */
+export function verdictText(p: PublishedFigure, model: number): string {
+  const v = compareFigure(p, model);
+  // What the road load was fitted to is why they agree.
+  if (v.at === 'close') return p.reason === 'load-fitted' ? REASONS['load-fitted']() : t('Модель сходиться з опублікованою цифрою: різниця не більша за {n} %.', { n: String(Math.round(CLOSE * 100)) });
+  if (v.at === 'within') return t('Модель потрапляє в межі виміряного.');
+  const side = sideText(p, v.at, figureText(p.figure, v.by));
+  return v.reason ? `${side} ${REASONS[v.reason]()}` : side;
+}
 
 /** What the figure is. A stop names the speed it is from, in miles too where the test was run in them. */
 export function figureName(p: Pick<PublishedFigure, 'figure' | 'fromKmh'>): string {
@@ -48,12 +66,12 @@ export function figureName(p: Pick<PublishedFigure, 'figure' | 'fromKmh'>): stri
 }
 
 /** A figure with its unit, in the digits every page gives it. */
-export const figureText = (figure: FigureId, value: number): string => UNITS[figure].text(num(value, UNITS[figure].digits));
+export const figureText = (figure: FigureId, value: number): string => UNITS[figure](num(value, FIGURE_DIGITS[figure]));
 
 function rangeText({ figure, range: [lo, hi] }: PublishedFigure): string {
   const unit = UNITS[figure];
-  const { digits } = unit;
-  return unit.text(lo === hi ? num(lo, digits) : `${num(lo, digits)}–${num(hi, digits)}`);
+  const digits = FIGURE_DIGITS[figure];
+  return unit(lo === hi ? num(lo, digits) : `${num(lo, digits)}–${num(hi, digits)}`);
 }
 
 const whose = (p: PublishedFigure): string => (p.by === 'maker' ? t('завод') : t('виміряно'));
@@ -68,17 +86,19 @@ export interface FigureRow {
   published: PublishedFigure;
   /** The model's figure; null when it has none; undefined while it is worked out, or until `waits` happens. */
   model: number | null | undefined;
+  /** The visitor's own run gave the model's figure, not the quick estimate. */
+  driven?: boolean;
   /** What the model's figure waits for, in place of the dots («after the run»). */
   waits?: string;
 }
 
 const pair = (cls: string, who: string, value: string): string => `<span class="${cls}"><small>${esc(who)}</small> <b>${esc(value)}</b></span>`;
 
-export function figureRowHtml({ published: p, model, waits }: FigureRow): string {
+export function figureRowHtml({ published: p, model, driven, waits }: FigureRow): string {
   const maker = p.checked ? rangeText(p) : t('{value} (не звірено)', { value: rangeText(p) });
-  const own = model === null ? '' : ` ${pair('fm-model', t('модель'), model === undefined ? (waits ?? '…') : figureText(p.figure, model))}`;
+  const own = model === null ? '' : ` ${pair('fm-model', driven ? t('заїзд') : t('модель'), model === undefined ? (waits ?? '…') : figureText(p.figure, model))}`;
   // The reason stands from the start where the figure waits for the visitor; it goes when the two turn out to agree.
-  const why = model === null ? '' : model === undefined ? REASONS[p.reason]() : REASONS[reasonOf(p, model)]();
+  const why = model === null ? '' : model === undefined ? REASONS[p.reason]() : verdictText(p, model);
   const waiting = model === undefined && !waits ? ' aria-busy="true"' : '';
   return `<div class="fm-row" data-fm="${p.figure}"${p.fromKmh === undefined ? '' : ` data-fm-from="${p.fromKmh}"`}${waiting}><dt>${esc(figureName(p))}</dt><dd class="fm-pair">${pair('fm-published', whose(p), maker)}${own}</dd>${why ? `<dd class="fm-why">${esc(why)}</dd>` : ''}</div>`;
 }
