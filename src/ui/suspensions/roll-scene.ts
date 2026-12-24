@@ -31,7 +31,7 @@ import { rollModel, understeerGradient } from '../../suspension/statics.ts';
 import { axleOf, isDriven, isSolid, type ChassisDesign } from '../../suspension-designer/design.ts';
 import { brakeInboardAt, carName, designCorner, solidSpec, TYPICAL_RWD, type SuspensionPage } from '../../suspension-designer/page-cars.ts';
 import { beamSpec } from '../../suspension-designer/beam-page.ts';
-import { solidWheel } from '../../scene/suspension/solid-rig-model.ts';
+import { solidBar, solidWheel } from '../../scene/suspension/solid-rig-model.ts';
 import {
   BAR_RANGE_MM, barMmOf, barsStated, inertiaSource, ROLL_HOT_HATCH, rollChassis, rollSpec, sceneCarOf, withBars, type BarChoice,
   type InertiaSource,
@@ -115,7 +115,7 @@ export function sceneAxles(design: ChassisDesign, carId: string | null = null): 
   const axle = (end: 'F' | 'R', which: 'front' | 'rear'): SceneAxle => {
     const a = axleOf(design, end);
     if (isSolid(a.layout)) {
-      return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end) }, tyre: solidTyre(a) };
+      return { which, solid: { spec: solidSpec(design, end), wheel: solidWheel(a), brakeInboard: brakeInboardAt(design, end), bar: solidBar(a) }, tyre: solidTyre(a) };
     }
     if (a.layout === 'twist-beam') {
       const { axle: spec, barMm } = beamSpec(design, end);
