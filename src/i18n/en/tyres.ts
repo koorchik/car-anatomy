@@ -171,6 +171,8 @@ export const TYRES_EN: Record<string, string> = {
   'ширина ззаду': 'rear width',
   'ширина шин': 'width of the tires',
   'тиск': 'pressure',
+  'тиск спереду': 'pressure, front',
+  'тиск ззаду': 'pressure, rear',
   'протектор': 'tread',
   'вода на дорозі': 'water on the road',
   'дорога, тепер {at}': 'the road, now {at}',

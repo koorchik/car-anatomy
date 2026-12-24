@@ -33,6 +33,19 @@
 // less half the dog's slip.
 // `letGo` (stage W3): the same thresholds on an axle with whole halfshafts. The coupling holds nothing while nobody needs the
 // axle, and clamps as its control has it the moment somebody does; the shafts behind it turn with the wheels all along.
+// Both rules remember a slippery road. Slip alone cannot say when to let go: with the axle in, nothing slips on ice either, so
+// a control that asks only for the slip opens a second after it has cured it, lets the driven axle spin and grabs again, for
+// ever. This one keeps what the driven axle could pass when it slipped, `grip`, and compares it with all the drive asks of
+// both axles, which the engine's torque tells a real unit and which holds the hill and the rolling already:
+//   slipping:            grip ← the driven shaft's torque
+//   held, not slipping:  grip ← the most that shaft has carried since; on a dry stretch it rises by itself
+//   let go:              only when |both shafts| < LET_GO_SHARE·grip through holdS, so the driven axle can pull alone; then
+//                        the plates open over RELEASE_LAG_S, a slip on the way brings them back, and the road is forgotten.
+// Until then the plates hold at least CLAMP_MARGIN·(both shafts − grip), what the driven axle has to leave to the other one.
+// Audi describes its own the same way (technology portal, state of February 2016): activated once a wheel is within a
+// threshold of its limit of grip, reactively only on a sudden change of the road, and with "generally sufficient time" for
+// letting go; snow on a straight road at a steady speed may be driven on the front axle. VW keeps the Haldex plates closed on
+// a slippery surface (SSP 206) and clamps them so that they do not slip going straight (SSP 333). No maker gives the figures.
 // A drive mode (stage W10, drive-mode.ts) may keep the plates pre-clamped, close them harder for the throttle and call the
 // axle needed sooner; `mode` is null on a car without modes. No DOM: the worklet may run it.
 
@@ -58,6 +71,16 @@ export const BRAKE_ON = 0.02;
 const OPEN_SHARE = 1e-3;
 /** The halfshaft's dog goes in with less slip than this between its halves, rad/s of the wheel [estimate: a small dog's teeth]. */
 export const DECOUPLER_IN_SLIP = 2;
+/** A slippery road is let go of once the whole drive is less than this share of what the driven axle has shown to hold [estimate]. @source drivetrains/coupling-memory */
+export const LET_GO_SHARE = 0.8;
+/** The driven shaft counts as spinning its tyres only while it carries more than this share of the whole drive [estimate: below the grip of ice on any hill a car climbs]. @source drivetrains/coupling-memory */
+const SWING_SHARE = 0.1;
+/** On such a road the plates hold this many times what has to cross them, so that they do not slip [estimate]. @source drivetrains/coupling-memory */
+const CLAMP_MARGIN = 1.2;
+/** The control reads the shafts' torques as means over this long, s: past the driveline's own swinging, some 3 Hz [estimate]. @source drivetrains/coupling-memory */
+const TORQUE_MEAN_S = 0.3;
+/** Lag of the plates as nobody needs the axle any more, s: letting go has time, unlike closing [estimate]. @source drivetrains/coupling-memory */
+export const RELEASE_LAG_S = 0.2;
 export { DECOUPLE_ESTIMATE, LET_GO_ESTIMATE } from '../decouple-estimates.ts';
 
 export interface CouplingDef {
@@ -79,6 +102,8 @@ export interface CouplingIds {
   element: string;
   front: string;
   rear: string;
+  /** The springs of the shaft to the axle driven directly and to the one behind the coupling; a rule to let that go reads them. */
+  shafts?: { driven: string; hung: string; primary: 'front' | 'rear' };
   /** The cut halfshaft of the axle behind the coupling: its dog, the drag that stops the shaft, the pinion and the final drive's ratio. */
   decoupler?: { dog: string; drag: string; hung: 'front' | 'rear'; ratio: number };
 }
@@ -142,6 +167,11 @@ export class CouplingControl {
   hold: AxleHold = null;
   /** How long nobody has needed the axle, s. */
   private quietS = 0;
+  /** The two shafts as spring indices, their mean torques, N·m, and the most the driven one held on a slippery road, −1 on any other. */
+  private readonly shafts: { driven: number; hung: number; ahead: 1 | -1 } | null = null;
+  private drivenNm = 0;
+  private hungNm = 0;
+  private grip = -1;
   /** How far the shaft lagged its wheels on the last step, rad/s: a change of its sign is the dog's halves passing each other. */
   private lastBehind = 0;
 
@@ -162,6 +192,11 @@ export class CouplingControl {
     const idle = def.letGo;
     if (idle && (rule || ids.decoupler)) throw new Error('coupling: letting go is for an axle on whole halfshafts, decoupling for a cut one');
     if (idle && !(idle.throttle >= 0 && idle.throttle < 1 && idle.slip > 0 && idle.holdS > 0)) throw new Error('coupling: a rule to let go needs a throttle from 0 to 1, a positive slip and hold');
+    if (rule || idle) {
+      const at = (id: string | undefined): number => solver.core.springs.ids.indexOf(id ?? '');
+      this.shafts = { driven: at(ids.shafts?.driven), hung: at(ids.shafts?.hung), ahead: ids.shafts?.primary === 'rear' ? -1 : 1 };
+      if (this.shafts.driven < 0 || this.shafts.hung < 0) throw new Error('coupling: a rule to let the axle go needs the shafts to both axles');
+    }
     if (ids.decoupler) {
       const { dog, drag, hung, ratio } = ids.decoupler;
       const E = solver.core.elements;
@@ -201,18 +236,29 @@ export class CouplingControl {
     const lead = steerLead(steerRad);
     slip = couplingSlip(slip, rear, lead);
     let target = open ? 0 : couplingTarget(this.def, slip, throttle, parkingShare(speed, throttle, lead), this.mode);
+    const rule = this.def.decouple ?? this.def.letGo;
+    if (rule) {
+      const { driven, ahead } = this.shafts!;
+      // A shaft that runs ahead with next to no torque swings on its springs; a tyre that spins passes what the road gives.
+      const spins = this.slips(rule, slip, solver.memberSpeed(this.front)) && Math.sign(slip) * ahead * solver.springTorque(driven) > SWING_SHARE * this.pullNm;
+      this.feelRoad(solver, h, spins, brake > BRAKE_ON);
+      if (this.grip >= 0 && !open) target = Math.max(target, Math.min(maxNm, CLAMP_MARGIN * (this.pullNm - this.grip)));
+    }
     if (taper) target *= taperShare(taper, speed);
     if (cut) {
       target = this.decouple(solver, h, slip, behind, throttle, open, target);
       this.lastBehind = behind;
     } else if (this.def.letGo) {
-      this.quietS = !open && this.wanted(this.def.letGo, slip, solver.memberSpeed(this.front), throttle) ? 0 : this.quietS + h;
-      if (this.quietS >= this.def.letGo.holdS) target = 0;
+      const wanted = !open && (this.wanted(this.def.letGo, slip, solver.memberSpeed(this.front), throttle) || (!this.lettingGo && this.leansOn));
+      this.quietS = wanted ? 0 : this.quietS + h;
+      if (this.lettingGo) target = 0;
     }
     this.aim = target;
-    this.capacity = target + (this.capacity - target) * Math.exp(-h / lagS);
+    const releasing = !open && (this.phase === 'opening' || this.lettingGo);
+    this.capacity = target + (this.capacity - target) * Math.exp(-h / (releasing ? RELEASE_LAG_S : lagS));
     // The lag alone would leave a trace of clamp for ever, and any command above zero can hold the plates.
     if ((open || this.phase === 'opening' || this.phase === 'apart' || this.lettingGo) && this.capacity < OPEN_SHARE * maxNm) this.capacity = 0;
+    if (this.capacity === 0 && !open) this.grip = -1;
     solver.command[this.element] = this.capacity;
     if (cut) {
       solver.command[cut.dog] = this.apart ? 0 : 1;
@@ -225,12 +271,51 @@ export class CouplingControl {
     return !!this.def.letGo && this.quietS >= this.def.letGo.holdS;
   }
 
+  /** All the drive passes to both axles, N·m at the speed the coupling's halves share. */
+  private get pullNm(): number {
+    return Math.abs(this.drivenNm + this.hungNm);
+  }
+
+  /** Whether the driven axle, on the road it slipped on, could not pull alone with something to spare. */
+  private get leansOn(): boolean {
+    return this.grip >= 0 && this.pullNm > LET_GO_SHARE * this.grip;
+  }
+
+  /**
+   * What the step tells of the road: the shafts' mean torques, and what the driven axle holds where it spins under its own
+   * torque or has done so. Against the brakes a shaft carries more than the road gives, which proves nothing.
+   */
+  private feelRoad(solver: DrivetrainSolver, h: number, spins: boolean, braked: boolean): void {
+    const { driven, hung } = this.shafts!;
+    const share = 1 - Math.exp(-h / TORQUE_MEAN_S);
+    const now = solver.springTorque(driven);
+    // The first slip on a road starts the mean afresh: what the shaft carried before it, against a hill hold for one, was not the road's.
+    this.drivenNm = spins && this.grip < 0 ? now : this.drivenNm + share * (now - this.drivenNm);
+    this.hungNm += share * (solver.springTorque(hung) - this.hungNm);
+    const held = Math.abs(this.drivenNm);
+    if (spins) this.grip = held;
+    else if (this.grip >= 0 && !braked) this.grip = Math.max(this.grip, held);
+  }
+
+  /**
+   * The road under the car is another one, so what the driven axle held on the last one says nothing. A real unit reads that
+   * off the ESC's estimate of the road, which this model has not: whoever changes the ground tells it (AwdRig.setGround, a load's 'road' command).
+   */
+  forgetRoad(): void {
+    this.grip = -1;
+  }
+
+  /** Whether the slip is past the rule's threshold, against the driven shaft's speed. */
+  private slips(rule: LetGoRule, slip: number, driven: number): boolean {
+    return Math.abs(slip) > (this.mode ? this.mode.wake : 1) * Math.max(COUPLING_FULL_SLIP, rule.slip * Math.abs(driven));
+  }
+
   /** Whether the pedal or the slip, against the driven shaft's speed, asks for the axle behind the coupling. */
   private wanted(rule: LetGoRule, slip: number, driven: number, throttle: number): boolean {
     const { mode } = this;
     if (mode && mode.preloadNm > 0) return true;
     const wake = mode ? mode.wake : 1;
-    return throttle > wake * rule.throttle || Math.abs(slip) > wake * Math.max(COUPLING_FULL_SLIP, rule.slip * Math.abs(driven));
+    return throttle > wake * rule.throttle || this.slips(rule, slip, driven);
   }
 
   /**
@@ -246,7 +331,7 @@ export class CouplingControl {
     const { hold } = this;
     const wanted = hold ? hold === 'joined' : !open && this.wanted(rule, slip, driven, throttle);
     if (this.phase === 'joined') {
-      this.quietS = wanted ? 0 : this.quietS + h;
+      this.quietS = wanted || (!open && this.leansOn) ? 0 : this.quietS + h;
       if (this.quietS < rule.holdS && hold !== 'apart') return target;
       this.phase = 'opening';
       return 0;
@@ -278,10 +363,15 @@ export class CouplingControl {
 
   /** Numbers a snapshot takes besides `capacity`, which its reader keeps (DrivelineControl): none without a rule to let go or a cut halfshaft. */
   snapshotSize(): number {
-    return this.cut ? 3 : this.def.letGo ? 1 : 0;
+    return (this.cut ? 3 : this.def.letGo ? 1 : 0) + (this.shafts ? 3 : 0);
   }
 
   snapshot(out: Float64Array, o: number): void {
+    if (this.shafts) {
+      out[o++] = this.drivenNm;
+      out[o++] = this.hungNm;
+      out[o++] = this.grip;
+    }
     if (this.def.letGo) out[o] = this.quietS;
     if (!this.cut) return;
     out[o] = DECOUPLE_PHASES.indexOf(this.phase);
@@ -290,6 +380,11 @@ export class CouplingControl {
   }
 
   restore(from: Float64Array, o: number): void {
+    if (this.shafts) {
+      this.drivenNm = from[o++]!;
+      this.hungNm = from[o++]!;
+      this.grip = from[o++]!;
+    }
     if (this.def.letGo) this.quietS = from[o]!;
     if (!this.cut) return;
     this.phase = DECOUPLE_PHASES[from[o]!] ?? 'joined';

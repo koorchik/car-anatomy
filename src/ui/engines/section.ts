@@ -440,7 +440,7 @@ export class EnginesSection implements Section {
 
   /** Switches the panels and the engine between the catalogue, the designer and the tool pages. */
   private applyRoute(): void {
-    const { stage, panels, slots, router } = this.ctx;
+    const { stage, panels, router } = this.ctx;
     // The page shown stays until the designer's code is here.
     if (this.page() === 'designer' && !this.designerHost()) {
       const code = DESIGNER.load();
@@ -468,14 +468,10 @@ export class EnginesSection implements Section {
     }
     if (wanted === 'sump' || wanted === 'cylinder') {
       if (!tools[wanted].on) tools[wanted].set(true);
-      slots.table.open(false);
       tools[wanted].enter();
       return;
     }
-    if (left && wanted !== 'designer') {
-      this.catalogue.load(this.catalogue.resolveEngine(), true);
-      slots.table.open(false);
-    }
+    if (left && wanted !== 'designer') this.catalogue.load(this.catalogue.resolveEngine(), true);
     const wantsDesigner = this.page() === 'designer';
     const small = phoneLayout();
     if (wantsDesigner !== this.onDesigner) {
@@ -502,10 +498,7 @@ export class EnginesSection implements Section {
       }
       panels.relayout();
     }
-    if (this.onDesigner && designer) {
-      designer.enter(router.current);
-      slots.table.open(false);
-    }
+    if (this.onDesigner && designer) designer.enter(router.current);
   }
 
   /** The tools under the stage and the pages' own clicks. */
