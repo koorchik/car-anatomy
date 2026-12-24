@@ -337,6 +337,23 @@ describe('the chosen car stays chosen (stage X10)', () => {
     }
   });
 
+  it('comes back to the axle the visitor looked at last, and to the wheels from the tyre', () => {
+    const cayman = carById('porsche-718-cayman-gt4')!;
+    const page = `#/suspensions/macpherson/${cayman.id}`;
+    const back = (hash: string, came: Parameters<typeof returnFocus>[2]) => {
+      const from = parseRoute(`${hash}${hash.includes('?') ? '&' : '?'}car=${cayman.id}`);
+      return returnFocus(cayman, parseRoute(backToCar(from)!).query.focus as never, came, shown, from);
+    };
+    expect(back(`${page}?axle=front`, 'front-suspension')).toBe('front-suspension');
+    expect(back(`${page}?axle=rear`, 'front-suspension')).toBe('rear-suspension');
+    expect(back(`${page}?axle=front`, 'rear-suspension')).toBe('front-suspension');
+    expect(back(`${page}?axle=rear`, 'wheels')).toBe('rear-suspension');
+    // A scene of the whole car on the way is no change of the axle; an old link to the tyre is still about the wheels.
+    expect(back(`${page}?s=tyre&axle=rear`, 'rear-suspension')).toBe('rear-suspension');
+    expect(back(`${page}?s=tyre`, null)).toBe('wheels');
+    expect(back(page, null)).toBe('rear-suspension');
+  });
+
   it('takes the car along to a page that has nothing of it, so the section after it still knows the car', () => {
     for (const carId of OVERVIEW_CARS) {
       for (const item of items(`#/car/${carId}`)) {

@@ -238,11 +238,11 @@ export function focusForRoute(route: RouteLike, car: CarRecord | undefined): Car
     case 'suspensions': {
       const page = route.path[0];
       if (car?.suspension && page === car.suspension.rear && page !== car.suspension.front) return 'rear-suspension';
-      // A page with both of the car's axles names the one shown; it opens on the rear (suspension-links.ts `end`).
-      if (car && bothAxlesOn(car, page) && route.path[1] === car.id && route.query.axle !== 'front' && route.query.s !== 'steering') return 'rear-suspension';
-      // The front page's steering and tyre scenes are the steering's and the wheels'.
+      // The front page's steering and tyre scenes are the steering's and the wheels', whichever axle a page with both shows.
       const scene = route.query.s;
-      return scene !== undefined && Object.hasOwn(SCENE_SYSTEM, scene) ? SCENE_SYSTEM[scene as FrontScene] : 'front-suspension';
+      if (scene !== undefined && Object.hasOwn(SCENE_SYSTEM, scene)) return SCENE_SYSTEM[scene as FrontScene];
+      // A page with both of the car's axles names the one shown; it opens on the rear (suspension-links.ts `end`).
+      return car && bothAxlesOn(car, page) && route.path[1] === car.id && route.query.axle !== 'front' ? 'rear-suspension' : 'front-suspension';
     }
     default:
       return null;
@@ -262,6 +262,9 @@ export function returnFocus(car: CarRecord, asked: CarSystem, came: CarSystem | 
   const target = drillTarget(car, came, shown);
   if (!target) return asked;
   const own = drillTarget(car, asked, shown);
-  const samePage = !!own && own.section === target.section && own.page === target.page && own.path.join('/') === target.path.join('/');
+  // The two axles of one page (`axle=`) are two places: whoever went from the front to the rear comes back to the rear.
+  // Its steering and tyre scenes are on the way from either.
+  const sameAxle = !!own && (own.query.s !== undefined || own.query.axle === target.query.axle);
+  const samePage = sameAxle && own.section === target.section && own.page === target.page && own.path.join('/') === target.path.join('/');
   return focusForRoute(target, car) === asked || samePage ? came : asked;
 }
