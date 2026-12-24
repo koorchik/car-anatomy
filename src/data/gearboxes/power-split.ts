@@ -8,7 +8,8 @@
 //   reduction 2.636 and the ring-to-differential ratio (77/24)(55/54) = 3.27: ORNL/TM-2010/253, Table 2.6 (primary,
 //   a teardown);
 // - the differential ratio 3.267 (Toyota GB's 2009 launch pack, primary), which the teeth give as 3.2677;
-// - MG2: 60 kW, 207 N·m, 13 500 rpm (ORNL Table 2.1 and Toyota); MG1: 42 kW (ORNL, Toyota); the rotors' masses and
+// - MG2: 60 kW, 207 N·m, 13 900 rpm (Toyota's own paper on the P410, EVS24, Table 1; ORNL's Table 2.1 prints 13 500 for
+//   the last); MG1: 42 kW (ORNL, Toyota); the rotors' masses and
 //   diameters (ORNL Tables 2.7 and 2.9), from which the inertias here are a thick cylinder's; the stators and the
 //   stacks' lengths (the same tables), and the order along the axis, MG1 between the bell housing and the gears (§2.3.1).
 //
@@ -42,14 +43,14 @@ export const TOYOTA_P410: GearboxRecord = {
       diffDirection: 170,
       // Rotor inertias: ½·m·(r_o² + r_i²) of ORNL's 3.93 kg, 151.3/90 mm generator rotor and 6.7 kg, 160.4/51 mm motor rotor.
       mg1: { id: 'MG1', maxNm: 48, maxKw: 42, maxRpm: 10000, rotorInertia: 0.0152 },
-      mg2: { id: 'MG2', maxNm: 207, maxKw: 60, maxRpm: 13500, rotorInertia: 0.0237 },
+      mg2: { id: 'MG2', maxNm: 207, maxKw: 60, maxRpm: 13900, rotorInertia: 0.0237 },
       meshEfficiency: 0.99,
     },
   },
   published: { ratios: [], reverse: null, ratedTorqueNm: null, centreMm: null, finalDrive: 3.267 },
   verifyNote:
     'Усі зубці обох планетарних рядів, проміжної пари й головної передачі, а також кількість сателітів узято з розбирання коробки в звіті ORNL/TM-2010/253 (таблиця 2.6). Вони дають число від коронної до диференціала 3,268, а Toyota пише 3,267. ' +
-    'Потужність, момент і оберти MG2 (60 кВт, 207 Н·м, 13 500 об/хв) і потужність MG1 (42 кВт) дають ORNL і Toyota. Момент MG1 (48 Н·м) і його межу обертів (10 000 об/хв) для цього покоління не опубліковано: ми взяли момент, що тримає двигун на його найбільшому моменті з запасом у п’яту частину, і оберти з запасом. ' +
+    'Потужність, момент і оберти MG2 (60 кВт, 207 Н·м, 13 900 об/хв) дає Toyota у статті своїх інженерів про цю коробку (EVS24, 2009); ORNL друкує 13 500 об/хв. Потужність MG1 (42 кВт) дають ORNL і Toyota. Момент MG1 (48 Н·м) і його межу обертів (10 000 об/хв) для цього покоління не опубліковано: ми взяли момент, що тримає двигун на його найбільшому моменті з запасом у п’яту частину, і оберти з запасом. ' +
     'Модуль, кут нахилу й ширина зубців, зміщення профілю сонячної шестерні (30 + 2·23 = 76, а не 78, тож без зміщення сонячна, сателіти й коронна не стали б на одне водило), точні місця рядів і моторів уздовж осі — наша оцінка; порядок (MG1 між дзвоном картера й рядами, MG2 за ними) і розміри пластин обох моторів дає те саме розбирання ORNL. ' +
     'Керування (коли запускати двигун, на яких обертах його тримати, скільки брати з батареї) Toyota не публікує. Ми написали своє за тим, що каже Toyota: рушання й рух до 70 км/год на електриці, двигун на сильній педалі, обмеження 180 км/год.',
   ...statedOf(STATED, 'power-split'),

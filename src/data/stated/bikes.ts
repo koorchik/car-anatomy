@@ -6,6 +6,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
   'honda-cg125': {
     sources: [
       'https://www.atlashonda.com.pk/cg-125-red/',
+      'https://www.todomecanica.com/component/k2/download/9151_dcbe15200f4291edc264d05255897701.html',
     ],
     secondary: [
       'https://www.jtsprockets.com/catalogue/model/s166',
@@ -20,8 +21,8 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'brakeNm',
       'primaryNmPerRad',
       'basketInertia',
-      'clutch',
       'published.powerHp',
+      'clutch',
     ],
   },
 };

@@ -17,5 +17,6 @@
 {"field":"rear.finalDrive.kind","basis":"estimate","note":"A bevel pair turns the drive through a right angle in the rear axle, and a hypoid one is what such axles have. Audi’s text does not name it."}
 {"field":["front.device.kind","rear.device.kind"],"basis":"estimate","note":"Audi’s text names a lock by the brakes (EDL) and none in the axles’ differentials."}
 {"field":"front.shaft","basis":"estimate","note":"The side shaft from the centre differential back to the front pinion; Audi’s text says that it is hollow, without a size."}
-{"field":"driveline.frontShaft","basis":"estimate","note":"Audi’s text gives the angle to the gearbox, 7.2°. Where the shaft begins and ends beside the box is ours."}
 {"field":"driveline.propshaft","basis":"estimate","note":"From the middle of the centre differential, 14 cm behind the back wall of the reconstructed gearbox, to the rear pinion."}
+{"field":"driveline.frontShaft.teeth","found":[31,35],"unit":"teeth [driver, driven]","doc":"workshop-manuals/allocation-of-gearbox-to-engine-audi-q5-mk1-2008-2017","quote":"35 : 31","verdict":"confirms","was":[31,35],"read":"2026-12-24","note":"The spur pair ahead of the bevel pair 33:8. That it stands at the unit's end of the side shaft is from Audi's press text of 2008, whose shaft at 7.2° takes «a slanted, beveloid gear»."}
+{"field":"driveline.frontShaft.points","basis":"estimate","note":"Audi’s text gives the angle to the gearbox, 7.2°. Where the shaft begins and ends beside the box is ours."}

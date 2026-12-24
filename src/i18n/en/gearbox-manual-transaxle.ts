@@ -8,7 +8,7 @@ export const GEARBOX_MANUAL_TRANSAXLE_EN: Record<string, GearboxTextEn> = {
       'The gear ratios 3.625 / 2.115 / 1.529 / 1.125 / 0.911 / 0.734, the 3.757 reverse and the 4.111 final drive come from the Honda Europe specifications of the 2017 Civic Type R. ' +
       'The tooth counts, modules, helix angles and center distances are our reconstruction. Honda Europe cuts its figures off after the third place rather than rounding them: for the same car Honda in the US gives sixth as 0.735 and reverse as 3.758. Our 36/49 = 0.73469 and 3.7579 give both forms. ' +
       'The 18/74 final drive is suggested by the Civic Type R FL5 with its 3.842 = 73/19 final drive: the tooth sum is the same (92), so in the same case both pairs run on one center distance. ' +
-      'No pair through a single reverse idler that fits between shafts 80 mm apart gives 3.757, so we took a compound idler (19 → 34 and 20 → 42). Whether it has a synchronizer is not certain: the model has one, while the form Australia’s motorsport federation filled in for this car marks none. ' +
+      'No pair through a single reverse idler that fits between shafts 80 mm apart gives 3.757, so we took a compound idler (19 → 34 and 20 → 42). By the form Australia’s motorsport federation filled in for this car, reverse has no synchronizer, so in the model dogs engage it. ' +
       'The 80 mm center distance, the shaft positions, the face widths, the helix hand, the order of the sleeves (1–2 on the output shaft, 3–4 and 5–6 on the input shaft) and the place of the differential are estimates.',
   },
   'manual-transaxle/porsche-911-carrera-t-992': {

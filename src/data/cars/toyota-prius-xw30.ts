@@ -1,7 +1,7 @@
 // Toyota Prius of the third generation (XW30), the power-split page's car (owner decision A2). Curb weight 3042 lb
 // (1380 kg), the tyres P195/65 R15 and the 0-60 mph time come from Toyota's 2010 Prius product information; the
 // wheelbase, tracks with 15-inch wheels, 0-100 km/h in 10.4 s and the top speed of 112 mph (180 km/h) from Toyota GB's
-// 2009 launch pack. Neither says what holds the car at 180 km/h; at that speed MG2 turns close to its 13 500 rpm
+// 2009 launch pack. Neither says what holds the car at 180 km/h; at that speed MG2 turns close to its 13 900 rpm
 // rating (ORNL), so the car is taken as limited, and that is listed as unverified. The weight split is NHTSA's
 // weighing of a 2011 Prius (test 7358: 841.0 and 559.7 kg). The height of the centre of mass follows from NHTSA's rollover
 // risk of the 2011-2015 car, 12.1 %, a static stability factor of 1.36 (cg-height.ts): no measurement of the height, so it

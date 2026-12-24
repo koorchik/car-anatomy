@@ -197,7 +197,7 @@ exports[`the gearbox page power-split > shows the Toyota Prius P410 as pinned 1`
       "id": "MG2",
       "maxKw": 60,
       "maxNm": 207,
-      "maxRpm": 13500,
+      "maxRpm": 13900,
       "member": "S2",
     },
   ],
