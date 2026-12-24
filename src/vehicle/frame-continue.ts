@@ -4,28 +4,48 @@
 
 import type { VehicleFrame } from './vehicle-frame.ts';
 
-type Turning = 'phi' | 'wheelAngle';
-/** 'copy': as reported. 'keep': the same in every frame of a car. `by`: angles, rad, that move on by these speeds, rad/s. */
-type Course = 'copy' | 'keep' | { by: 'phiDot' | 'wheelOmega' };
+/** 'keep': the same in every frame of a car. 'continue': angles, rad, that move on by their speeds. Else the reported value. */
+type Course = 'keep' | 'continue' | ((to: VehicleFrame, at: VehicleFrame) => void);
 
+// Each field is copied by its name, and nothing is given back: a read by a changing key allocates a number, and so does
+// a returned one. That each line copies its own field is tests/frame-continue.test.ts.
 const FIELDS = {
   kind: 'keep',
-  phi: { by: 'phiDot' }, wheelAngle: { by: 'wheelOmega' },
-  phiDot: 'copy', wheelOmega: 'copy', wheelRadius: 'copy',
-  speed: 'copy', distance: 'copy', accel: 'copy', time: 'copy',
-  gear: 'copy', selected: 'copy', lever: 'copy', shift: 'copy',
-  clutch: 'copy', clutchSlip: 'copy', brake: 'copy', clutchC: 'copy', clutchJ: 'copy', driveNm: 'copy',
-  blip: 'copy', crunchHz: 'copy', crunches: 'copy',
-  auto: 'copy', body: 'copy', dct: 'copy', driveline: 'copy', brakes: 'copy', tyres: 'copy', mode: 'copy',
-  launch: 'copy', straight: 'copy', lap: 'copy',
-} as const satisfies { [K in keyof Required<VehicleFrame>]: K extends Turning ? { by: 'phiDot' | 'wheelOmega' } : 'copy' | 'keep' };
+  phi: 'continue',
+  wheelAngle: 'continue',
+  phiDot: (to, at) => { to.phiDot = at.phiDot; },
+  wheelOmega: (to, at) => { to.wheelOmega = at.wheelOmega; },
+  wheelRadius: (to, at) => { to.wheelRadius = at.wheelRadius; },
+  speed: (to, at) => { to.speed = at.speed; },
+  distance: (to, at) => { to.distance = at.distance; },
+  accel: (to, at) => { to.accel = at.accel; },
+  time: (to, at) => { to.time = at.time; },
+  gear: (to, at) => { to.gear = at.gear; },
+  selected: (to, at) => { to.selected = at.selected; },
+  lever: (to, at) => { to.lever = at.lever; },
+  shift: (to, at) => { to.shift = at.shift; },
+  clutch: (to, at) => { to.clutch = at.clutch; },
+  clutchSlip: (to, at) => { to.clutchSlip = at.clutchSlip; },
+  brake: (to, at) => { to.brake = at.brake; },
+  clutchC: (to, at) => { to.clutchC = at.clutchC; },
+  clutchJ: (to, at) => { to.clutchJ = at.clutchJ; },
+  driveNm: (to, at) => { to.driveNm = at.driveNm; },
+  blip: (to, at) => { to.blip = at.blip; },
+  crunchHz: (to, at) => { to.crunchHz = at.crunchHz; },
+  crunches: (to, at) => { to.crunches = at.crunches; },
+  auto: (to, at) => { to.auto = at.auto; },
+  body: (to, at) => { to.body = at.body; },
+  dct: (to, at) => { to.dct = at.dct; },
+  driveline: (to, at) => { to.driveline = at.driveline; },
+  brakes: (to, at) => { to.brakes = at.brakes; },
+  tyres: (to, at) => { to.tyres = at.tyres; },
+  mode: (to, at) => { to.mode = at.mode; },
+  launch: (to, at) => { to.launch = at.launch; },
+  straight: (to, at) => { to.straight = at.straight; },
+  lap: (to, at) => { to.lap = at.lap; },
+} as const satisfies Record<keyof VehicleFrame, Course>;
 
-const COPIED: ReadonlyArray<keyof VehicleFrame> = keysOf((c) => c === 'copy');
-const TURNING = (keysOf((c) => typeof c === 'object') as Turning[]).map((key) => [key, FIELDS[key].by] as const);
-
-function keysOf(is: (course: Course) => boolean): Array<keyof VehicleFrame> {
-  return (Object.keys(FIELDS) as Array<keyof VehicleFrame>).filter((key) => is(FIELDS[key]));
-}
+const COPIES = Object.values(FIELDS).filter((course) => typeof course === 'function');
 
 /** The most a report is run ahead of, s. @source sound/numerics */
 const AHEAD_S = 0.1;
@@ -61,15 +81,12 @@ export function continueFrame(shown: VehicleFrame | null, at: VehicleFrame, age:
     // Another car, or the first frame: from where it is now.
     const ahead = Math.min(age, AHEAD_S);
     const first = { ...at };
-    for (const [angle, by] of TURNING) first[angle] = at[angle].map((v, k) => v + at[by][k]! * ahead);
+    first.phi = at.phi.map((v, k) => v + at.phiDot[k]! * ahead);
+    first.wheelAngle = at.wheelAngle.map((v, k) => v + at.wheelOmega[k]! * ahead);
     return first;
   }
-  for (let i = 0; i < TURNING.length; i++) {
-    const [angle, by] = TURNING[i]!;
-    continueAngles(shown[angle], at[angle], at[by], age, dt);
-  }
-  // Checked by the table and not by the compiler: a key of the loop is any of them.
-  const to = shown as unknown as Record<string, unknown>;
-  for (let i = 0; i < COPIED.length; i++) to[COPIED[i]!] = at[COPIED[i]!];
+  continueAngles(shown.phi, at.phi, at.phiDot, age, dt);
+  continueAngles(shown.wheelAngle, at.wheelAngle, at.wheelOmega, age, dt);
+  for (let i = 0; i < COPIES.length; i++) COPIES[i]!(shown, at);
   return shown;
 }
