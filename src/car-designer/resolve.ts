@@ -161,6 +161,7 @@ function resolveSuspension(raw: unknown, car: CarRecord, notes: ResolveNote[]): 
   return isObject(design) ? { design: resolveChassis(design) } : null;
 }
 
+/** @source vehicle/build-bounds */
 function resolveLubrication(raw: unknown, engine: BuildEngine, notes: ResolveNote[]): CarBuild['lubrication'] {
   if (!isObject(raw)) return null;
   const design = engineDesignOf(engine);
