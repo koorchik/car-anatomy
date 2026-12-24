@@ -75,7 +75,7 @@ async function browser(...hashes: string[]) {
   show();
   const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 20));
   await settle();
-  return { router, nav, win, search, settle, table, back: () => go(at - 1), forward: () => go(at + 1), entries, at: () => at };
+  return { router, nav, win, search, settle, table, go, back: () => go(at - 1), forward: () => go(at + 1), entries, at: () => at };
 }
 
 describe('the table in the history', () => {
@@ -173,6 +173,41 @@ describe('the table in the history', () => {
     b.router.replace({ path: ['newer'] });
     expect(b.win.location.hash).toBe('#/designer/newer');
     expect(b.entries[1]!.hash).toBe('#/designer/new');
+  });
+
+  it('keeps each page its own address when a jump over several entries ends under another table', async () => {
+    const b = await browser('#/engines/i4');
+    await b.nav.openTable();
+    b.nav.followFromTable('#/engines/i6');
+    b.win.location.hash = '#/engines/i6';
+    await b.nav.openTable();
+    expect(b.entries).toHaveLength(4);
+    b.go(0);
+    await b.settle();
+    expect(b.entries.map((e) => e.hash)).toEqual(['#/engines/i4', '#/engines/i4', '#/engines/i6', '#/engines/i6']);
+    expect(b.table.isOpen).toBe(false);
+  });
+
+  it('does not open over the page the visitor went to while its cards were being made', async () => {
+    const b = await browser('#/engines/i4');
+    const catalogue = await SECTIONS.find((s) => s.id === 'engines')!.catalogue();
+    const table = catalogue.table;
+    let made = (): void => undefined;
+    const slow = vi.spyOn(catalogue, 'table').mockImplementation(async () => {
+      await new Promise<void>((done) => (made = done));
+      return table.call(catalogue);
+    });
+    const opening = b.nav.openTable();
+    // The home page has no table and draws no navigation.
+    b.win.location.hash = '#/';
+    made();
+    await opening;
+    slow.mockRestore();
+    expect(b.table.isOpen).toBe(false);
+    expect(b.entries).toEqual([
+      { hash: '#/engines/i4', state: null },
+      { hash: '#/', state: null },
+    ]);
   });
 
   it('is opened by the first link of the home page, before the shell is here', () => {

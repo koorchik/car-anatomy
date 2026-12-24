@@ -360,6 +360,8 @@ export class ShellNav {
   /** The browser arrived at a history entry (popstate): the table opens or closes as the entry says. */
   arrived(): void {
     const moved = this.router.arrived();
+    // A table still being made for the entry left does not open over this one.
+    this.visit++;
     if (!this.router.covered) this.el.table.open(false);
     // Another address: its page comes first, and the table opens over it (update).
     else if (moved) this.tableOn(formatRoute(this.router.current));

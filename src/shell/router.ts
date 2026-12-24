@@ -44,6 +44,8 @@ export interface TableView {
 
 interface EntryState {
   table?: Cover;
+  /** The same on the table's own entry and on the page's under it: which two belong together. */
+  pair?: string;
   view?: TableView;
 }
 
@@ -62,8 +64,8 @@ export class Router {
   private readonly win: () => RouterWindow;
   /** The address as last written or arrived at. */
   private last: string | null = null;
-  /** Whether the current entry is the table's own: what a page writes meanwhile belongs to the entry under it too. */
-  private over = false;
+  /** The pair of the current entry when it is the table's own: what a page writes meanwhile belongs to the entry under it too. */
+  private over: string | null = null;
   /** The way back to the page under the table has been asked of the browser and is not over yet. */
   private closing = false;
 
@@ -88,7 +90,8 @@ export class Router {
     const win = this.win();
     // The entry keeps what it says of the table over it.
     if (win.location.hash !== hash) win.history.replaceState(win.history.state ?? null, '', hash);
-    this.last = hash;
+    // As the browser holds it, which may write a letter its own way.
+    this.last = win.location.hash;
   }
 
   private get state(): EntryState {
@@ -108,18 +111,21 @@ export class Router {
 
   /**
    * The table opens over the page: on an entry of its own, or on the page's where a link led to both at once ('page').
-   * The address stays the page's. False while the last table is still closing.
+   * The address stays the page's. False while the last table is still closing, or when the visitor is already on the
+   * way to another address.
    */
   cover(how: 'own' | 'page'): boolean {
     if (this.closing) return false;
     if (this.covered) return true;
     const { history, location } = this.win();
     const hash = location.hash;
+    if (this.last !== null && hash !== this.last) return false;
     this.last = hash;
     if (how === 'own' && history.pushState) {
-      history.replaceState({ table: 'under' } satisfies EntryState, '', hash);
-      history.pushState({ table: 'own' } satisfies EntryState, '', hash);
-      this.over = true;
+      const pair = Math.random().toString(36).slice(2);
+      history.replaceState({ table: 'under', pair } satisfies EntryState, '', hash);
+      history.pushState({ table: 'own', pair } satisfies EntryState, '', hash);
+      this.over = pair;
     } else history.replaceState({ table: 'page' } satisfies EntryState, '', hash);
     return true;
   }
@@ -142,12 +148,14 @@ export class Router {
   /**
    * The browser has arrived at an entry (popstate, hashchange): whether at another address. Back from the table to its
    * page brings along what the page has written into its address under the table (a designer's code comes a moment late).
+   * Only to its own page: a jump over several entries may end on the page under another table.
    */
   arrived(): boolean {
     const win = this.win();
-    const under = this.state.table === 'under' && this.over && this.last !== null;
+    const { table, pair } = this.state;
+    const under = table === 'under' && this.over !== null && pair === this.over && this.last !== null;
     if (under && win.location.hash !== this.last) win.history.replaceState(win.history.state, '', this.last);
-    this.over = this.state.table === 'own';
+    this.over = table === 'own' ? (pair ?? null) : null;
     this.closing = false;
     const moved = win.location.hash !== this.last;
     this.last = win.location.hash;
