@@ -60,7 +60,7 @@ function wordsFor(record: string, origins: ReadonlyMap<Figure, Origin>, { words 
   const without = [...origins].filter(([, o]) => o.state === 'unverified' || o.state === 'open').map(([f]) => f.path);
   // A field the record takes over from another one is not among its figures, but it was looked for all the same.
   const own = [...origins.keys()].map((f) => f.path);
-  const found = factsFor(record).filter(isFinding).flatMap(fieldsOf);
+  const found = factsFor(record).filter(isFinding).filter((f) => f.verdict !== 'corrects').flatMap(fieldsOf);
   for (const row of factsFor(record)) {
     if (isSearch(row) && !row.absent) without.push(...row.searched.filter((f) => !defaults.includes(f) && !own.some((p) => covers(f, p)) && !found.some((p) => covers(p, f))));
   }

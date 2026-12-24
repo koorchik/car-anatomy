@@ -1568,6 +1568,7 @@ export const STATED: Readonly<Record<string, Stated>> = {
       'https://en.wikipedia.org/wiki/Mercedes-Benz_M176/M177/M178_engine',
     ],
     unverified: [
+      'firingOrder',
       'phaseRange',
       'fuel',
       'boostBar',
