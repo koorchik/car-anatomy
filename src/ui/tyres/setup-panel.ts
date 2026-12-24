@@ -3,7 +3,8 @@
 // tyreSettingsHtml() where its own controls leave room, or single controls in an order of its own (settingHtml), and
 // works those it has with one SetupPanel. It leaves out, or hides, the control whose values its lanes or its tyre give.
 //
-// Nothing here has an id: the pages of the section stay mounted side by side, and each works the panel under its root.
+// Nothing here has an id: the pages of the section stay mounted side by side, and each works the panel under its root. So
+// a slider has its name in aria-label: a label around both would name the figure written before it.
 
 import { TYRE_NAMES } from '../../data/tyre-names.ts';
 import { t } from '../../i18n/t.ts';
@@ -23,8 +24,8 @@ import { bar, degrees, mm, num, signed, sizeText, surfaceName } from './words.ts
 type SliderKey = Exclude<Control, 'type' | 'surface'>;
 
 const slider = (key: SliderKey, label: string, { min, max, step }: { min: number; max: number; step: number }): string => `<div class="ty-ctl" data-setup="${key}">
-      <label><span class="ty-ctl-head"><span>${label}</span><output></output></span>
-      <input type="range" min="${min}" max="${max}" step="${step}" /></label>
+      <span class="ty-ctl-head"><span aria-hidden="true">${label}</span><output></output></span>
+      <input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}" />
       <p class="ty-note"></p>
     </div>`;
 

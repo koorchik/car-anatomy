@@ -12,8 +12,8 @@ import { ALONG, CAMBER, LOAD, SLIP } from './state-code.ts';
 import { esc } from './words.ts';
 
 const slider = (key: string, label: string, { min, max, step }: { min: number; max: number; step: number }, note = ''): string => `<div class="ty-ctl" data-wheel="${key}">
-      <label><span class="ty-ctl-head"><span>${label}</span><output></output></span>
-      <input type="range" min="${min}" max="${max}" step="${step}" /></label>
+      <span class="ty-ctl-head"><span aria-hidden="true">${label}</span><output></output></span>
+      <input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}" />
       <p class="ty-note">${note}</p>
     </div>`;
 
